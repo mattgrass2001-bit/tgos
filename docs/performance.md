@@ -1,7 +1,7 @@
 # TGOS compatibility and performance testing
 
 Status: framework complete. Every result comes from a **VIRTUAL** lab machine, except the time of one start of a real PC
-(end of §4), and nothing in this document is a
+(end of §4) and two games run on that PC without a measurement (§5), and nothing in this document is a
 performance claim about physical hardware. Milestone M7. Raw results live in `evidence/M7/`:
 
 - Fedora 45 prototype, 2026-12-02 (lab clock 2026-12-03): a smoke round (`run-20261202-r2`, §4) and a storage/network
@@ -206,7 +206,7 @@ After the restart 0.1.7 followed `stable` under its rule, and the verdict was me
 0.1.7 from GitHub under the rule, and `ujust tgos-updates desktop` brought the desktop image back (VIRTUAL, over ssh as
 root, no NVIDIA card in the VM; 17 checks passed, [log](../evidence/M5/0.1.7/github-nvidia.txt)). On the first real PC
 (PHYSICAL, DEVELOPMENT.md E-062 to E-064, [record](../evidence/physical/first-start-2026-12-10.md)) 0.1.7 was installed by hand,
-and the updater app's "Start update" asked `stable` on GitHub and found the version that already runs. That PC's one start so far,
+and the updater app's "Start update" asked `stable` on GitHub and found the version that already runs. That PC's first start,
 in Protected Gaming Mode, took 38.525 s by `systemd-analyze`: firmware 13.817, boot loader 5.997, kernel 3.540, initrd 3.605,
 userspace 11.565 ([log](../evidence/physical/first-start-2026-12-10/system.txt)). It is no comparison of the modes: General
 mode was not started there, and the bench was not run. Not shown yet:

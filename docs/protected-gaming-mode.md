@@ -9,7 +9,7 @@ Players: read §3 (what stops working, and which kernel parameters of your own m
 §6 (recovery). §1, §2 and §7 explain every parameter and restriction for maintainers. The restrictions were checked
 against the kernel sources in [research/R6](../research/R6-kernel-security.md).
 
-> **Validated on virtual hardware. On physical hardware, one start of one PC is shown.** In a VM, TGOS 0.1.7 in Protected Gaming Mode gets `met_on_virtual_tpm`,
+> **Validated on virtual hardware. On physical hardware, one PC is shown ([status](status.md)).** In a VM, TGOS 0.1.7 in Protected Gaming Mode gets `met_on_virtual_tpm`,
 > the best possible result on a virtual TPM, from its local check and from remote attestation (DEVELOPMENT.md E-057, also
 > for a system installed from the unattended lab ISO, [judgement](../evidence/M5/0.1.7/iso/judged-install.txt)). A 0.1.5 system installed by hand from the delivered ISO gets it from
 > its local check (E-052). So does a 0.1.6 system installed by hand from the delivered ISO (E-055,

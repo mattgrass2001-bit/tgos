@@ -1,0 +1,93 @@
+# Working on TGOS
+
+This file is for AI agents and people who continue the project. The repository is the only source of truth. No
+conversation, chat history or private note is needed, and none should be trusted over what the repository says.
+
+**Read next:** [docs/status.md](docs/status.md) (where everything stands), then [docs/roadmap.md](docs/roadmap.md)
+(what to do next, with acceptance criteria). The [README](README.md) explains the project to the public.
+
+## What TGOS is
+
+A research prototype. It is a Linux gaming system built as a bootc image on top of Bazzite, plus Python tools in
+`src/tgos`: a TPM attestation agent, a development verifier, a policy engine and a dashboard. Its aim is to meet the
+platform requirements that anti-cheat vendors publish, first of all Epic's EAC Linux v2, and to meet them legitimately.
+The command `tgos` has the subcommands `status`, `attest`, `verifier`, `verify-result`, `mode` and `bootentries`
+(`src/tgos/cli.py`). Its verdict exit codes: `met` 0, `not_met` 1, error 2, `met_on_virtual_tpm` 3, no privilege 4,
+unauthenticated result 5.
+
+## Rules that are never broken
+
+1. **Never circumvent, patch out, deceive or disable an anti-cheat. Never fabricate attestation evidence, never
+   impersonate Windows, never hide virtualization.** If a goal can only be reached that way, it is not reached; write
+   down why. ([DEVELOPMENT.md section 0](DEVELOPMENT.md#0-ground-rules-from-the-project-brief))
+2. **Never overclaim.** Every result says whether it was seen on real hardware (PHYSICAL) or in a lab VM (VIRTUAL).
+   Nothing is done without linked evidence, and an instruction nobody has tried is marked **[UNTESTED]**. A virtual TPM
+   must never give `met`: remotely the TPM's endorsement certificate ensures it, locally only the detection of the VM
+   does (docs/known-issues.md, KI-42). The levels are defined in [docs/status.md](docs/status.md#verification-levels).
+3. **Keep the security invariants** in [docs/security-invariants.md](docs/security-invariants.md). A change that
+   weakens one needs a decision record ([docs/decisions.md](docs/decisions.md)) and a test.
+4. **The repository is public.** Never commit personal data: user names, home-directory paths, e-mail addresses,
+   serial numbers, MAC addresses, disk ids, a TPM's endorsement certificate, local account names, or details of the
+   owner's private setup. (The project's GitHub account name is public: it is part of every installed system's update
+   address.) Scan every diff before you push. For example:
+   `git diff origin/main... | grep -nE "/home/|/var/home|@[a-z0-9.-]+\.(com|org|net)|([0-9a-f]{2}:){5}|ata-|wwn-|BEGIN CERTIFICATE"`.
+   GitHub's push protection catches secrets, not personal data.
+5. **The development PC belongs to the project's owner.** It runs TGOS next to Windows, and the owner plays games with
+   anti-cheat on it. Never clear the TPM, never create persistent TPM handles, never cause a TPM lockout (Windows uses the
+   same TPM). Never touch the Windows partitions. Never restart the PC, and never close the owner's programs. Never run a
+   test that loads a refused kernel module (N-08a) except right before a restart: the kernel keeps the module's name in its
+   measurement list until then.
+6. **Signing keys, accounts and money are the owner's.** Never read, copy or use the update-signing keys. Never type
+   passwords, create accounts or buy anything. Things only the owner can do are listed in
+   [docs/roadmap.md](docs/roadmap.md#waiting-for-the-owner).
+
+## Where things are
+
+Each fact has one home. Link to it, and do not copy it.
+
+| Question | Home |
+|---|---|
+| Where does everything stand? What is proven, and how well? | [docs/status.md](docs/status.md) |
+| What comes next, and when is it done? | [docs/roadmap.md](docs/roadmap.md) |
+| What is broken or unsolved? | [docs/known-issues.md](docs/known-issues.md) |
+| Why is it built this way? What was rejected (for example Keylime, D-004, and a signed UKI, D-019)? | [docs/decisions.md](docs/decisions.md) |
+| What must the code always keep true? | [docs/security-invariants.md](docs/security-invariants.md) |
+| How do I build, test, release and record results? | [docs/build-and-test.md](docs/build-and-test.md) |
+| How does it work? | [docs/architecture.md](docs/architecture.md), [docs/attestation-protocol.md](docs/attestation-protocol.md), [image/README.md](image/README.md) |
+| Risks, and the requirements behind every check | [docs/threat-model.md](docs/threat-model.md), [docs/requirements-matrix.md](docs/requirements-matrix.md) |
+| What happened, experiment by experiment | [DEVELOPMENT.md](DEVELOPMENT.md) section 4 (rows E-001 onwards), section 5 (milestones) |
+| How a user installs, updates and recovers | [docs/install-and-recovery.md](docs/install-and-recovery.md) |
+| How to test on real hardware | [docs/physical-validation.md](docs/physical-validation.md) |
+| The project's brief | [docs/project-brief.md](docs/project-brief.md) (never edited) |
+
+The repository map is in the [README](README.md#repository-map). The evidence is in [evidence/](evidence/README.md).
+
+## How work is done here
+
+- **Start of a session:** run `git fetch`, then read docs/status.md and the open pull requests. A branch named `wip/...`
+  holds unfinished work, and its `HANDOFF-*.md` says what is left. Continue there instead of starting again.
+- **Branches:** a change to the image (`image/`, `src/`, `data/`, `packaging/`) lands on `dev` first. Every push to
+  `dev` builds both images on GitHub and publishes them as untested developer builds. `main` gets a new version only
+  after a release run in the lab and a tag. Documents, evidence and lab tools about a released version go to `main`
+  through a pull request. Details: [docs/build-and-test.md](docs/build-and-test.md).
+- **Save early.** Long multi-agent runs can stop at a usage limit without warning. That happened on 2026-12-11 and
+  stopped half the 0.1.8 work. Commit unfinished work to a `wip/` branch and push it before and during long runs.
+- **Prove, then claim.** A change counts as done only when someone who did not write it has tried to break it: an
+  independent prover or reviewer. The project has worked this way since its first review rounds (DEVELOPMENT.md
+  section 5, milestone M3). Show that each new test fails on the old code.
+- **Record it.** Every experiment gets a row in DEVELOPMENT.md section 4, with the next free number. The last row is
+  E-069; E-070 is reserved for the restart tests on `wip/restart-tests`, so the next new experiment is E-071. Raw output goes under `evidence/`. A choice between alternatives gets a
+  record in docs/decisions.md. When a fact about the current state changes, update docs/status.md and search the
+  other documents for the old wording. Many of them repeat the current state, and E-069 had to change twelve documents.
+- **Tests and checks before every commit:** see [docs/build-and-test.md](docs/build-and-test.md). In short, from the
+  repository's root: `PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/ bench/tests/` (pytest from a venv
+  outside the lab; on the development PC one test fails, KI-20). The unit tests take
+  under a minute on the development PC and about two in the lab. The link check is
+  `python3 -I tools/linkcheck.py . <files>`; it always exits with 0, so read its last line ("0 broken links").
+- **Root and the lab:** the lab runs as root on the development PC and is started by the owner (see docs/status.md).
+  Without root you can still read, write code and documents, and run the unit tests.
+
+## Writing style
+
+The documents use plain English with short, concrete sentences, exact names in backticks, and links to the evidence.
+They contain no marketing words. Say what was seen, where, and with which version. Say what was not shown, too.

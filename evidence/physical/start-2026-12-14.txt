@@ -1,0 +1,28 @@
+# PHYSICAL. The first real PC, start of 2026-12-14, TGOS 0.1.7 in Protected Gaming Mode; read the same day, without root.
+# The status check during the start said not_met, for the same reason as at the first start (E-064) and at every start between
+# (starts-2026-12-10-to-14.txt): the boot splash's process plymouthd was still alive when PM-2 counted the processes that keep
+# CAP_SYS_RAWIO. The certificate warning came again too.
+# The fix for both is unreleased work on the branch wip/0.1.8 (part "status"). See docs/known-issues.md.
+# journalctl -b 0 -o short-monotonic -u plymouth-start -u plymouth-quit-wait -u plymouth-quit -u tgos-status (seconds since the kernel started):
+[    3.982042] systemd[1]: Starting plymouth-start.service - Show Plymouth Boot Screen...
+[    4.021178] systemd[1]: Started plymouth-start.service - Show Plymouth Boot Screen.
+[   11.423902] systemd[1]: Starting plymouth-quit-wait.service - Hold until boot process finishes up...
+[   11.424583] systemd[1]: Starting plymouth-quit.service - Terminate Plymouth Boot Screen...
+[   11.447555] systemd[1]: Finished plymouth-quit-wait.service - Hold until boot process finishes up.
+[   11.447756] systemd[1]: Finished plymouth-quit.service - Terminate Plymouth Boot Screen.
+[   11.456613] systemd[1]: Starting tgos-status.service - TGOS platform status snapshot (policy engine, for the security dashboard)...
+[   11.657599] tgos-dashboard-helper[3304]: /usr/lib/tgos/src/tgos/policy/measured.py:293: CryptographyDeprecationWarning: Parsed a serial number which wasn't positive (i.e., it was negative or zero), which is disallowed by RFC 5280. Loading this certificate will cause an exception in a future release of cryptography.
+[   11.657599] tgos-dashboard-helper[3304]:   mb.db_certs.append(x509.load_der_x509_certificate(ent.data).subject.rfc4514_string())
+[   11.738995] tgos-dashboard-helper[3304]: wrote /run/tgos/status.json: EAC v2 local verdict not_met
+[   11.754383] systemd[1]: tgos-status.service: Deactivated successfully.
+[   11.754563] systemd[1]: Finished tgos-status.service - TGOS platform status snapshot (policy engine, for the security dashboard).
+
+# systemctl show plymouth-start.service (microseconds since the kernel started): when plymouthd itself was gone
+ExecMainExitTimestampMonotonic=11635583
+# = 11.636 s: 0.19 s after the units that end the splash finished (11.448 s), 0.18 s after the check began (11.457 s).
+
+# From /run/tgos/status.json, the snapshot this check wrote: the verdict and the PM-2 entry
+verdict: not_met failing: ['PM-2']
+generator: tgos.dashboard.helper 0.1.7 | kernel: 7.3.5-ogc3.1.fc45.x86_64 | virtualization: none | exit code: 1
+PM-2: fail - Protected Gaming Mode enforcement not proven in force (read from this machine's running kernel and /run/tgos): 1 live process(es) in the initial user namespace can still use CAP_SYS_RAWIO: 733:plymouthd (recorded at the drop) - each can change an IOMMU group's domain type until it exits (after the drop only processes started before it keep the capability).
+remediation: plymouthd (the boot splash) started before the capability drop and normally exits when the login screen appears: run tgos status again after logging in.

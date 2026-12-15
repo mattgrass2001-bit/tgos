@@ -9,7 +9,7 @@ Nothing has been sent to any vendor, and no vendor has accepted or reviewed TGOS
 repository has been public since 2026-12-10 ([github.com/mattgrass2001-bit/tgos](https://github.com/mattgrass2001-bit/tgos)), but it has no licence yet.
 
 > **What this submission claims, and what it does not.** TGOS has met every published EAC Linux v2 platform
-> requirement **in a lab on virtual hardware** (QEMU/KVM, OVMF Secure Boot, swtpm vTPM, emulated IOMMU) **and in one
+> requirement **in a lab on virtual hardware** (QEMU/KVM, OVMF Secure Boot, swtpm vTPM, emulated IOMMU) **and in the first
 > start of one physical PC** ([record](../evidence/physical/first-start-2026-12-10.md), E-064), as
 > judged by TGOS's own development verifier. On a virtual TPM that verifier never says more than
 > `met_on_virtual_tpm`. For the physical PC it said `met`, but it ran on that same PC, and the status check that TGOS
@@ -140,8 +140,8 @@ A system installed from the ISO of 0.1.6 or 0.1.7 is set to take its updates fro
   ([log](../evidence/M5/0.1.7/github-nvidia.txt), E-059).
 - **Not shown yet:** a version taken back on GitHub; an NVIDIA card; a change of version on a physical PC. There the
   updater app's "Start update" ([record](../evidence/physical/first-start-2026-12-10.md), E-064) and the daily update,
-  started by its timer ([log](../evidence/physical/first-start-2026-12-10/update-by-timer.txt), E-069), have only asked GitHub,
-  accepted the signed image and found the version that already ran. [DEVELOPMENT.md](../DEVELOPMENT.md) section 5a
+  started by its timer ([log](../evidence/physical/first-start-2026-12-10/update-by-timer.txt), E-069), have only asked GitHub
+  under the signature rule and found the version that already ran. [DEVELOPMENT.md](../DEVELOPMENT.md) section 5a
   says where it stands.
 - **Not attested.** The PC checks the signature when it loads an update. A verifier does not see that check and still
   cannot tell which image ran (§5.1). The limits of the update path are in §9.
@@ -409,7 +409,7 @@ TGOS still accepts is in §5.1. The details are in [DEVELOPMENT.md](../DEVELOPME
 
 ## 9. Validation status and limits
 
-- **Virtual, except one start of one physical PC.** Every other boot result above comes from QEMU/KVM, and every other
+- **Virtual, except the first start of one physical PC.** Every other boot result above comes from QEMU/KVM, and every other
   attestation from OVMF + swtpm (the parameter sweeps and the single-word boots of finding 9 ran without EFI and without
   a TPM). On 2026-12-10 the project lead installed TGOS 0.1.7 by hand, at the second try (E-062, E-063), next to Windows
   on a PC with a Gigabyte Z890 board, Intel PTT and Secure Boot on, and started it. In that start `sudo tgos status` said
@@ -422,7 +422,7 @@ TGOS still accepts is in §5.1. The details are in [DEVELOPMENT.md](../DEVELOPME
   - Attacks on the attestation that need no restart were repeated there with the real TPM: another TPM's keys, old, late and
     changed evidence, hidden keys, a forged result. Each was refused, by the TPM or by the verifier
     ([record](../evidence/physical/security-2026-12-11.md), E-067).
-  - Not tested on a physical PC: a second start, General mode, the negative tests that need a restart, the kernel's refusal of
+  - Not tested on a physical PC: a later start checked after the login, General mode, the negative tests that need a restart, the kernel's refusal of
     foreign modules, other firmware (threat-model R13), an AMD fTPM and a discrete TPM.
     [physical-validation.md](physical-validation.md) is the protocol.
 - **No NVIDIA card and no AMD CPU.** The NVIDIA-open image boots protected and the kernel accepts the driver's Universal
@@ -474,7 +474,7 @@ TGOS still accepts is in §5.1. The details are in [DEVELOPMENT.md](../DEVELOPME
 ## 10. Reproducing our results
 
 - Source, build scripts and tests: this repository (README.md).
-- The lab needs Fedora 45 with `/dev/kvm`; packages and first steps are in [README.md](../README.md#quick-start-lab). The
+- The lab is a container with Fedora 45 and needs Linux with `/dev/kvm` and podman; first steps are in [README.md](../README.md#quick-start-lab). The
   scripts replace older evidence files, so work on a copy.
 - Image build: `lab/image-build.sh`. The base is pinned by digest and downloaded first if it is missing; the build itself
   has no network. A second build of the 0.1.7 desktop image, from the same files with other file times,

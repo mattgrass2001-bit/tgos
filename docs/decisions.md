@@ -1,0 +1,922 @@
+# TGOS decision records
+
+**As of 2026-12-14.** This file holds the project's decisions between alternatives: what was chosen, why, what was
+rejected and why, and what follows from it. It does not say where the work stands; [roadmap.md](roadmap.md) and the
+documents it links do. E-0xx numbers are rows of the experiment log in
+[DEVELOPMENT.md section 4](../DEVELOPMENT.md#4-experiments--failures). VIRTUAL means a lab VM (QEMU/KVM, OVMF with
+Secure Boot, swtpm, emulated VT-d), PHYSICAL means real hardware.
+
+## What a record is
+
+A record describes one decision: its context, the choice, the alternatives that were rejected and why, its
+consequences, and links to the code, tests and evidence behind it. A record links to the documents that own the
+details instead of repeating them.
+
+- **D-001 to D-009** were written in DEVELOPMENT.md section 3 while the decisions were made. They moved here on
+  2026-12-14 word for word. Only their relative links were changed, so that they resolve from `docs/`. Each got a short
+  header with its status, the date it was decided and the experiments that support or changed it. Their corrections
+  ("Corrected on 2026-12-08: ...") are part of the original text.
+- **D-010 onward** were written down on 2026-12-14 from older records: the experiment log, review records, lead
+  briefs, the threat model and the code. Each record names its sources in its last line; line numbers there refer to
+  commit `5c9b454`, the state of `main` the records were written from. Where the sources give no date or no reason,
+  the record says so.
+
+## How to add a record
+
+1. Take the next free number: after this pass, D-034. Never renumber a record, never reuse a number, and never delete
+   a record.
+2. Write these fields: **Status** (accepted; superseded by D-0xx; partly superseded by D-0xx), **Decided** (the date,
+   and where it comes from), **Context**, **Decision**, **Rejected alternatives and why**, **Consequences**,
+   **Evidence** (relative links). A record written down after the decision ends with "Written down on DATE from:
+   SOURCES". The heading is `### D-0xx` alone, so that links to `#d-0xx` work here, on GitHub and in
+   `tools/linkcheck.py`; the title follows in bold on the next line.
+3. Add it to the index below.
+4. When a new decision replaces an old one, write a new record and change only the old one's status to "superseded by
+   D-0xx" or "partly superseded by D-0xx". A wrong fact in a record is corrected in place, with "Corrected on DATE:",
+   as D-002 to D-005 and D-009 do.
+5. A change that weakens a security invariant needs a record and a test ([CLAUDE.md](../CLAUDE.md), rule 3).
+
+Open decisions that only the project's owner can take are not recorded here until they are taken. They are listed in
+[roadmap.md](roadmap.md#waiting-for-the-owner).
+
+## Index
+
+| ID | Decision | Status | Decided |
+|---|---|---|---|
+| [D-001](#d-001) | VM platform: WSL2 + QEMU/KVM + OVMF (Secure Boot) + swtpm | partly superseded by D-010 | 2026-12-01 |
+| [D-002](#d-002) | Base distribution: Bazzite (Universal Blue), as a bootc-derived image pinned by digest | accepted | 2026-12-01 or 02 |
+| [D-003](#d-003) | Protected Gaming Mode is the default boot; "General (developer) mode" is the extra entry | accepted | 2026-12-01 to 03 |
+| [D-004](#d-004) | Attestation: purpose-built independent verifier, not Keylime | accepted | by 2026-12-01 |
+| [D-005](#d-005) | Physical TPM trust store = Microsoft's signed TrustedTpm package; lenient anchors, strict paths | accepted, amended in place | 2026-12-02 |
+| [D-006](#d-006) | `ptrace_scope=1` in Protected Gaming Mode; handhelds are not a protected-by-default target yet | accepted | 2026-12-02 or 03 |
+| [D-007](#d-007) | Seal the pre-OS measurements with IMA's `boot_aggregate`; identify the boot path by reference digests | accepted, extended in place | 2026-12-02 |
+| [D-008](#d-008) | Epic's Linux path: official launcher and service, no TGOS kernel-parameter change | accepted | 2026-12-03 |
+| [D-009](#d-009) | The verdict counts Epic's list, measured command-line integrity and runtime enforcement | accepted | 2026-12-04 |
+| [D-010](#d-010) | The lab runs in one container on the TGOS PC, not in WSL | accepted; partly supersedes D-001 | 2026-12-11 |
+| [D-011](#d-011) | The lab's disk files take all their space at once; never a sparse file on NTFS | accepted | 2026-12-11 |
+| [D-012](#d-012) | Updates come from GitHub's registry, signed with TGOS's own two update keys | accepted | 2026-12-08 |
+| [D-013](#d-013) | Image changes land on `dev` first; `main` gets released versions | accepted | 2026-12-09 |
+| [D-014](#d-014) | The image's label carries TGOS's release date; its own date field stays the Bazzite base's | accepted | 2026-12-08 and 10 |
+| [D-015](#d-015) | The IOMMU domain-type lock drops `CAP_SYS_RAWIO`; no SELinux lock | accepted | 2026-12-02 |
+| [D-016](#d-016) | On the owner's PC: no change to the TPM, and N-08a only right before a restart | accepted | 2026-12-11 |
+| [D-017](#d-017) | TGOS's own hardening is reported, not counted in the verdict | accepted | 2026-12-04 |
+| [D-018](#d-018) | The vendor submission stays an unsent draft | accepted | not recorded |
+| [D-019](#d-019) | The boot path is shim → GRUB → kernel with `kargs.d`, not a signed UKI | accepted | 2026-12-01 |
+| [D-020](#d-020) | Lockdown level `integrity`, not `confidentiality` | accepted | by 2026-12-01 |
+| [D-021](#d-021) | General-mode entries: a generated block, only for TGOS deployments, chosen for one boot | accepted | 2026-12-01 to 04 |
+| [D-022](#d-022) | The NVIDIA image is the same Containerfile on Bazzite's `nvidia-open` base | accepted | 2026-12-03 |
+| [D-023](#d-023) | Facts that the attesting machine reports can only add failures | accepted | 2026-12-02 |
+| [D-024](#d-024) | K-6: an explicit measured weakening counts even when it is the default; unreviewed words pass | accepted | 2026-12-04 |
+| [D-025](#d-025) | Round 4c: the code frozen for 0.1.2, four verifier limits documented instead of fixed | accepted | 2026-12-07 |
+| [D-026](#d-026) | The firmware-log rules stay strict; a relaxation for incomplete logs waits for real logs | accepted | 2026-12-08 |
+| [D-027](#d-027) | The installer: Anaconda ISO with the image inside; the kickstart writes the protected parameters | accepted | 2026-12-03 and 08 |
+| [D-028](#d-028) | An older signed version is accepted: it is the way to take a bad version back | accepted | 2026-12-08 |
+| [D-029](#d-029) | Going back: `hold`, Bazzite's rollback tools closed, no health check of TGOS's own | accepted | 2026-12-08 to 10 |
+| [D-030](#d-030) | 0.1.6 was published with known issues | accepted | 2026-12-09 |
+| [D-031](#d-031) | Tests record facts, judge them separately, and use the real programs | accepted | 2026-12-03 to 11 |
+| [D-032](#d-032) | Device-unique data of real PCs stays out of the public repository | accepted | 2026-12-02 and 08 |
+| [D-033](#d-033) | A title is `fully_verified` only after a whole match | accepted | 2026-12-11 |
+
+## Records
+
+### D-001
+
+**VM platform: WSL2 + QEMU/KVM + OVMF (Secure Boot) + swtpm** *(user-approved 2026-12-01)*
+
+> - **Status:** partly superseded by [D-010](#d-010): the lab no longer runs in WSL2 on Windows. QEMU/KVM, OVMF with
+>   Secure Boot and swtpm are still the lab's VM platform.
+> - **Decided:** 2026-12-01 (in the heading).
+> - **Related:** E-001 to E-004 (WSL2 and nested KVM set up), E-010 (quirks of the lab tools), E-026 (the WSL lab moved
+>   to the SSD), E-066 (the lab moved into a container on the TGOS PC).
+
+- **Why:** only route on Windows 11 Home that gives a vTPM 2.0 with an EK certificate (swtpm_setup), OVMF builds
+  with Secure Boot and distribution/Microsoft keys, measured boot into the vTPM, qcow2 snapshots/rollback, and a
+  Linux-native toolchain (podman/bootc for image builds, tpm2-tools) in one place.
+- **Rejected:** Hyper-V (not available on Home); VirtualBox 7.2.14 (VBoxSDS disabled; slower on top of Hyper-V;
+  vTPM EK-certificate support unclear; would still need a Linux build VM); QEMU for Windows (no swtpm backend on
+  Windows → no vTPM); VMware Workstation (account-gated download).
+- **Host impact:** WSL package install + a new WSL distro on D:. No boot configuration, partition, firmware or
+  security-setting changes (VirtualMachinePlatform/HypervisorPlatform were already enabled).
+
+### D-002
+
+**Base distribution: Bazzite (Universal Blue), as a bootc-derived image pinned by digest**
+
+> - **Status:** accepted; corrected in place on 2026-12-08.
+> - **Decided:** the record gives no date: 2026-12-01 or 2026-12-02. [R8](../research/R8-distro-evaluation.md)
+>   recommended Bazzite on 2026-12-01, and the lab inspected its kernel that day (E-013). On 2026-12-02 an SELinux
+>   policy was built from the Bazzite 45.20261125 base ([evidence](../evidence/M4/selinux-lock-rejected.txt), line 2).
+> - **Related:** E-013, E-027 (NVIDIA modules signed with the Universal Blue key), E-048 (stock Bazzite refuses an
+>   unsigned module), E-060 (the newer Bazzite base); [D-019](#d-019), [D-022](#d-022).
+
+- **Evidence:** [R8](../research/R8-distro-evaluation.md) ranking + lab inspection of `ghcr.io/ublue-os/bazzite:stable`
+  45.20261125 (digest `sha256:b0c3d992…`): kernel `7.3.5-ogc3.1.fc45` and all out-of-tree modules (xone, openrazer,
+  v4l2loopback, nct6687d, …) signed by **Universal Blue** (`spki d4a2d02f…`, same key as `/etc/pki/akmods/certs/akmods-ublue.der`,
+  valid to 2124) — on Epic's well-known list; Fedora shim 16.1 + GRUB 2.12 (Microsoft → Fedora CA chain); bootc 1.17 /
+  ostree 2026.4 with composefs, read-only sysroot, rollback; cosign-signed images; NVIDIA variant ships ublue-signed modules.
+- **Why not stock Fedora:** NVIDIA needs RPM Fusion akmods signed with a *local* MOK (not well-known; RPM Fusion
+  declined pre-signed modules). **Why not Ubuntu 26.04 (contingency):** no `bpf` in `CONFIG_LSM`, less gaming polish,
+  no image-based atomic updates by default. **openSUSE:** IOMMU passthrough by default. **Nobara/CachyOS:** EAC CAs not on Epic's public list.
+- **Known gap closed by TGOS:** Bazzite's OGC kernel has *no* lockdown-on-Secure-Boot (`CONFIG_LOCK_DOWN_IN_EFI_SECURE_BOOT`
+  absent, `LOCK_DOWN_KERNEL_FORCE_NONE`, `MODULE_SIG_FORCE` unset) → stock Bazzite with SB on runs lockdown `none` and allows kexec.
+  `SECURITY_LOCKDOWN_LSM_EARLY=y`, so explicit `lockdown=integrity` works.
+  *Corrected on 2026-12-08:* this entry also said that it accepts unsigned modules. It does not while Secure Boot is on: IMA's architecture
+  policy (`CONFIG_IMA_ARCH_POLICY=y`) switches signature enforcement on, and the same kernel refuses an unsigned module in TGOS's General
+  mode ([probe](../evidence/M6/tgos-dev-0.1.2/N-08b/enforcement-probe.json)). The measured command line does not show this, so TGOS
+  still sets `module.sig_enforce=1`. Stock Bazzite itself was probed later and refuses the unsigned module as well (E-048).
+
+### D-003
+
+**Protected Gaming Mode is the default boot; "General (developer) mode" is the extra entry**
+
+> - **Status:** accepted; corrected in place on 2026-12-08.
+> - **Decided:** the record gives no date: between 2026-12-01, when a protected entry first booted on Fedora (E-012,
+>   E-014), and 2026-12-03, when the TGOS image booted protected by default (E-028).
+> - **Related:** E-012, E-014, E-028, E-039 and E-042 (General entries only for TGOS deployments); [D-019](#d-019),
+>   [D-021](#d-021).
+
+- Protected kernel parameters ship in the image via `/usr/lib/bootc/kargs.d/` → bootc itself keeps them on the default
+  deployment across updates (the robust path). A TGOS service generates a **General** GRUB entry in `/boot/grub2/custom.cfg`
+  (sourced by bootupd's static `41_custom.cfg`) = same deployment minus protected parameters, `tgos.mode=general`.
+- Rationale: Epic's post — "the more distributions that meet these requirements by default, the fewer players will need
+  to change their setup". Users who need kexec, kernel debugging or direct hardware access pick General explicitly; that boot is
+  measured differently (PCR 8), so it can never be mistaken for a protected boot. (*Corrected on 2026-12-08:* General mode does not help with
+  unsigned modules. Own or DKMS modules need an enrolled key in both modes, and SB-3 fails in both while that key is enrolled.)
+- Validated mechanism on classic Fedora first (E-012/E-014); bootc variant validated in M5.
+
+### D-004
+
+**Attestation: purpose-built independent verifier, not Keylime**
+
+> - **Status:** accepted; corrected in place on 2026-12-08.
+> - **Decided:** the record gives no date. The verifier core was first tested against TPM output on 2026-12-01 (E-008,
+>   E-009, E-011).
+> - **Related:** E-008, E-009, E-011, E-019 (relying-party challenge), E-033 (protocol hardening), E-057 (remote
+>   attestation of 0.1.7, VIRTUAL), E-064 and E-067 (a physical TPM, with the verifier on the same PC, PHYSICAL);
+>   [D-023](#d-023).
+
+- Pure-Python verifier (no tpm2-tools on the verifier side) so vendors can audit it (about 1.5 kLoC when this was decided, 7,600 lines with comments in 0.1.2): TPM structures, quote, MakeCredential,
+  EK chain, TCG log replay with data↔digest binding, policy. Keylime remains the reference for fleet use ([R9](../research/R9-attestation-prior-art.md)).
+- Two round trips per attestation and no separate enrolment (corrected on 2026-12-08: this said "one round trip after enrolment";
+  `src/tgos/evidence.py`). The quote nonce = SHA-256("tgos-attest-v1"‖session‖ActivateCredential secret‖optional relying-party
+  challenge, since E-019), so one quote proves freshness **and** AK residency in the certified TPM. Results are Ed25519-signed and
+  always carry a disclaimer that this is a development verifier and not an anti-cheat vendor's decision; virtual TPMs can only
+  yield `met_on_virtual_tpm`.
+
+### D-005
+
+**Physical TPM trust store = Microsoft's signed TrustedTpm package; lenient anchors, strict paths**
+
+> - **Status:** accepted; amended in place on 2026-12-08 (round 4, E-042, changed the rule for non-strict
+>   intermediates).
+> - **Decided:** 2026-12-02 (E-016, E-017).
+> - **Related:** E-015 (the EK chain of the development PC's Intel PTT, read from Windows, PHYSICAL), E-016, E-017,
+>   E-042.
+
+- `data/tpm-roots` imported by `tools/tpm_roots.py` from Microsoft's Authenticode-signed `TrustedTpm.cab` (52 roots /
+  341 intermediates, 9 vendors incl. AMD fTPM, which R9 could not source elsewhere). Hash-pinned; provenance in `index.json`.
+- Real TPM PKI violates strict DER (E-016). Policy: non-strict certificates may be **anchors** (trusted by pinning: only
+  subject, key, validity used) but never intermediates; extension fields of leaf certificates may be read from the signed
+  TBS bytes when strict parsing fails, with a warning surfaced in the result. Every signature is verified over original bytes.
+  (Corrected on 2026-12-08: "never intermediates" ended with round 4, E-042. A non-strict intermediate is now used if `index.json`
+  pins its hash and its signature verifies with a trust anchor; that holds for all seven in the package. Certificates from the TPM
+  are still never read leniently.)
+- TPM-stored EK chains (TCG indices 0x01C00100+) are accepted as *untrusted path material* (`ek_chain`, ≤16 certs).
+
+### D-006
+
+**ptrace_scope=1 in Protected Gaming Mode; handhelds are not a protected-by-default target yet**
+
+> - **Status:** accepted. Whether TGOS's own hardening should count in the verdict is open for the owner
+>   ([roadmap.md](roadmap.md#waiting-for-the-owner)); today it does not ([D-017](#d-017)).
+> - **Decided:** the record gives no date: 2026-12-02 or 2026-12-03. The security suite of 2026-12-02 was written while
+>   the prototype still measured scope 2 (E-021, E-038). Scope 2 was tested with Wine on 2026-12-02
+>   ([log](../evidence/M7/compat/ptrace-scope-wine-xproc-ab.txt)), and the image was rebuilt with `ptrace_scope=1` on
+>   2026-12-03 (E-025).
+> - **Related:** E-014, E-021, E-025, E-038, E-058; [performance.md](performance.md) F1;
+>   [threat-model.md](threat-model.md) R12.
+
+- `ptrace_scope=2` would very likely break Proton (wineserver needs `PR_SET_PTRACER` exceptions, honoured only at scope ≤1:
+  research R6/R7, flagged by docs + synthesis). Protected mode measures `sysctl.kernel.yama.ptrace_scope=1`; K-9 warns only
+  at 0. Game-memory protection is the anti-cheat's own BPF LSM program (EAC-8). Raise to 2 only after Wine/Proton is
+  tested under it. (*Tested since:* scope 2 breaks Wine's access to its own processes, [performance.md](performance.md) F1, so it stays at 1.)
+- Bazzite's OGC kernel dropped `lockdown` from CONFIG_LSM on 2026-08-03 so `ryzenadj` TDP control keeps working on handhelds,
+  and `ujust check-anticheat` tells handheld users to hold off on lockdown (fact-checked, R1). EAC v2 still requires
+  lockdown (IOMMU is exempt for handhelds). So the protected-by-default image targets desktops; a handheld variant needs
+  TDP control through lockdown-compatible interfaces first. Known blocker, not hidden.
+
+### D-007
+
+**Seal the pre-OS measurements with IMA's boot_aggregate; identify the boot path by reference digests**
+
+> - **Status:** accepted; extended in place by round 3 (E-034) and round 4 (E-042, written in on 2026-12-08).
+> - **Decided:** 2026-12-02 (E-020 names it as the design of the round-2 fixes).
+> - **Related:** E-018 (the append attack), E-020, E-023, E-034, E-036, E-042; [D-019](#d-019).
+
+- Replay binds the *digest sequence per PCR*, not *when* an event was extended, and the TPM never binds event types, PCR
+  labels or event data that is not hashed. Root can extend PCRs 0-15 after boot. First-occurrence rules (E-018) only help
+  when a genuine event exists; on boots whose PCR 8 is genuinely empty (UKI/systemd-boot) a single appended event wins
+  (review eventlog-1/policy-2, critical). Fix: quote PCR 10, replay the IMA log (template digests recomputed from template
+  data), and require IMA's first entry `boot_aggregate` = H(PCR 0..9 at kernel init, before userspace) to equal
+  H(replayed TCG PCR 0..9). Any post-boot extension of PCR 0-9 then fails, however events are relabelled or ordered.
+- Device paths and labels are attacker-editable; only digests count. The first PCR 4 application must be a
+  Microsoft-signed shim on an Authenticode-digest allowlist (`data/reference/`), and a well-known `db` authority must exist.
+- Kernel command lines are interpreted with the kernel's own `next_arg()` semantics, exact sysctl names, allowlisted IOMMU
+  tokens, and protected boots must have a "clean" command line (review policy-1/3/4/6).
+- Round 3 (E-034): IMA can be kept from extending PCR 10 (kdump-mode `ima=off`, `initcall_blacklist=security_initcall_late`
+  on 7.x or `init_ima` on older kernels, TPM-bypass), so the boot path may not rely on the seal. TGOS accepts exactly
+  shim → allowlisted GRUB build → one kernel, judged on PCR 4 order. GRUB is pinned by Authenticode digest
+  (`data/reference/grub-allowlist.json`) because Fedora also signs `grubx64-cc.efi`, which measures nothing into PCR 8.
+  The firmware `db` authority must precede shim's SbatLevel in PCR 7, MokList/MokListX must be in PCR 14, and the
+  measured line may not disable or weaken IMA. `lab/image-build.sh` refuses an image whose shim or GRUB is not on the
+  allowlists ([0.1.3 check](../evidence/M4/0.1.3/desktop/boot-path-refcheck.txt)).
+- Round 4 (E-042; added on 2026-12-08): MokManager may run between shim and GRUB, if its digest is listed with that shim build.
+
+### D-008
+
+**Epic's Linux path: official launcher and service, no TGOS kernel-parameter change (2026-12-03)**
+
+> - **Status:** accepted.
+> - **Decided:** 2026-12-03 (in the heading).
+> - **Related:** E-024, E-031 (Epic's EAC service installed on TGOS, VIRTUAL), E-065 (the first games with an
+>   anti-cheat, PHYSICAL), E-068 (what Epic's launcher checks, VIRTUAL).
+
+- Fortnite went live on Linux on 2026-12-02: the Windows build under Proton, from the Epic Games Launcher, protected by
+  EAC v2 (eBPF + a system service, no kernel module). Epic lists Bazzite among the tested distributions. Its player guide
+  gives Bazzite four parameters: `lockdown=integrity iommu.passthrough=0 intel_iommu=on sysctl.kernel.kexec_load_disabled=1`
+  (evidence/sources/epic-eac-linux-v2-beta-2026-12-03.md). Protected Gaming Mode already measures all four, so TGOS
+  changes nothing in its parameters.
+- TGOS never redistributes Epic's binaries. `ujust install-epic-games-launcher` downloads Epic's official AppImage on the
+  user's request (Fedora-family systems are supported with the AppImage). `ujust install-eac-helper` runs Epic's
+  documented `easyanticheat_eos_setup install standalone`, and only Flatpak launchers need it. Both ship in image 0.1.1.
+- Bazzite already ships `ujust check-anticheat` (a runtime readiness check). TGOS keeps it as an independent second
+  opinion next to its measured `tgos status`.
+
+### D-009
+
+**The verdict counts Epic's list, measured command-line integrity and runtime enforcement (2026-12-04)**
+
+> - **Status:** accepted.
+> - **Decided:** 2026-12-04 (in the heading); drafted on 2026-12-03 as "D-008" in the round-4 lead brief.
+> - **Related:** E-036 (the round-3 review that found the bypass), E-042, E-043, E-044, E-045, E-058; [D-017](#d-017),
+>   [D-023](#d-023), [D-024](#d-024).
+
+- **Decision.** `eac_linux_v2_platform_requirements` is met only if all of these pass:
+  - TGOS's 12 checks for Epic's eight published requirements (corrected on 2026-12-08: this said "Epic's 12 published checks"): TPM-1, MB-1, MB-2, SB-1..3, K-1..5, IO-1;
+  - **K-6:** no integrity-weakening or boot-control parameter on the measured kernel command line;
+  - **PM-2:** Protected Gaming Mode's runtime enforcement is in force. This applies only on TGOS protected boots
+    (measured `tgos.mode=protected`); elsewhere it is n/a.
+
+  UNKNOWN or missing in any of these means `not_met`. The list lives in `tgos.policy.checks.VERDICT_CHECKS`, and the
+  dashboard imports it. Round 4 first drafted this as "D-008"
+  ([brief](../evidence/fixes/round4/lead-brief.md)).
+- **Why.** The round-3 review showed root could add `init=/bin/sh`, a kernel debugger,
+  `efi=no_disable_early_pci_dma` or `systemd.mask=tgos-protected-hardening.service` to the protected entry and still
+  get `met_on_virtual_tpm` (bypass F1, image IMG-1). A masked hardening unit also went unnoticed. Epic's requirements
+  presuppose that the measured boot is the one whose properties are reported.
+- **Consequences:**
+  - honest but weakening parameters now fail the verdict (`mitigations=off`, `nokaslr`, ...);
+  - four K-6 entries are reported but not counted, each for a stated reason: `vfio_pci.ids` (IO-1 judges the IOMMU),
+    `ima_appraise=` (ignored under Secure Boot), `selinux=0` and `enforcing=0` (K-7 reports SELinux). Values of `lockdown=`,
+    `module.sig_enforce=` and the kexec sysctl that have no effect are reported the same way; K-2, K-3 and K-4 judge those;
+  - remote PM-2 facts are attester-reported, so they can only add failures; an attester that reports nothing gets
+    n/a, and a remote verifier never sees an `/etc` mask;
+  - removing `tgos.mode=protected` makes PM-2 n/a, so the boot is judged like any distribution: Epic's 12 + K-6.
+
+### D-010
+
+**The lab runs in one container on the TGOS PC, not in WSL**
+
+- **Status:** accepted. Partly supersedes [D-001](#d-001): the WSL2 part. QEMU/KVM, OVMF with Secure Boot and swtpm are
+  still the lab's VM platform.
+- **Decided:** 2026-12-11 (E-066).
+- **Context:** Until 0.1.7 the lab ran in WSL2 on the development PC's Windows (D-001). Then the project moved to the
+  same PC running TGOS 0.1.7 (DEVELOPMENT.md section 5a). TGOS's `/usr` is read-only, and people use the PC every day.
+- **Decision:** everything that `lab/*.sh` needs runs in one rootful podman container with systemd and Fedora 45
+  (`lab/host-container.sh`, [Containerfile](../lab/host-container/Containerfile)). Nothing is installed on the PC. The
+  container gets the KVM, tun, fuse and loop devices only, not the disks or the TPM; a private network behind NAT; a
+  read-only `/sys`; and by default at most 70 % of the PC's memory. It needs root (`sudo lab/host-container.sh ...`).
+  The PC stays in Protected Gaming Mode while the lab runs.
+- **Rejected alternatives and why:** installing the lab's tools on the PC: its `/usr` is read-only and it is in daily
+  use ([lab record](../evidence/fixes/real-pc/lab/README.md)). The WSL lab: the PC runs TGOS now (E-066).
+- **Consequences:** the limits guard against a mistake in a test script, not against hostile software: root in the
+  container has every capability, and the kernel is the PC's own. The container cannot open the PC's disks, Windows'
+  partition, TPM, memory or NVRAM ([limits](../evidence/fixes/real-pc/lab/limits.txt)). 0.1.7, built there from its tag,
+  has the release's image id. The lab's disk: [D-011](#d-011).
+- **Evidence:** E-066; [lab record](../evidence/fixes/real-pc/lab/README.md);
+  [lab/host-container.sh](../lab/host-container.sh) (header).
+- Written down on 2026-12-14 from: DEVELOPMENT.md E-066 and section 5a ("Lab"); evidence/fixes/real-pc/lab/README.md;
+  lab/host-container.sh lines 1-19.
+
+### D-011
+
+**The lab's disk files take all their space at once; never a sparse file on NTFS**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-11, after the first lab disk on the TGOS PC failed.
+- **Context:** The PC's SSD is too small for the lab. The lab's data lies in one file on the PC's hard disk, with a
+  write cache (dm-writecache) in a second file on the SSD (`lab/host-container/slow-disk.sh`). The first image file was
+  a sparse file on the hard disk's NTFS file system. After 3.5 hours it lay in 230,000 pieces. NTFS allows 256 KB for
+  the list of a file's pieces; this list had 712 KB, and the kernel's NTFS driver gave up, later even for reading.
+  Nothing was lost.
+- **Decision:** both files take all their space when they are made (`create` uses `fallocate`), and `up` refuses a
+  sparse image. On NTFS the driver only tells where the image lies; then the script unmounts that disk, and the lab
+  works on those places of the partition through the device mapper. Three settings make the hard disk usable: the cache
+  keeps emptying itself under load, the disk queue is deeper, and programs that ask for a flush after every small file
+  no longer wait for it (the device is set to `write through`).
+- **Rejected alternatives and why:** a sparse file on NTFS: the failure above. Waiting for each flush: 4 MB/s instead of
+  44 MB/s while `bootc` filled a disk image.
+- **Consequences:** while the lab is up, nothing can mount that disk. A power failure can cost the last writes and in
+  the worst case the lab's file system, so the lab keeps nothing that cannot be made again. The two files belong
+  together: the image is never mounted alone. (Earlier, in WSL, the lab had moved from the hard disk to the SSD for
+  speed: E-026.)
+- **Evidence:** [lab record](../evidence/fixes/real-pc/lab/README.md), "What went wrong on the way";
+  [slow-disk.sh](../lab/host-container/slow-disk.sh).
+- Written down on 2026-12-14 from: evidence/fixes/real-pc/lab/README.md (table "What went wrong on the way");
+  lab/host-container/slow-disk.sh lines 1-20, 34 and 58-64; DEVELOPMENT.md E-026 and section 5a ("Lab").
+
+### D-012
+
+**Updates come from GitHub's registry, signed with TGOS's own two update keys**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-08: updates from GitHub were the project lead's decision of that day (DEVELOPMENT.md section 5,
+  "Updates from GitHub"). The design below came from the reviews of 2026-12-08 and 2026-12-09 and was built into 0.1.6
+  (E-054).
+- **Context:** The brief asks for reliable and secure operating system updates ([project-brief.md](project-brief.md)).
+  Updates from GitHub were built into 0.1.6. Before that, updates were shown only with the lab's own registry and a lab
+  key (E-037), and a system with 0.1.5 has neither TGOS's update rule nor its keys ([threat-model.md](threat-model.md)
+  §4.6).
+- **Decision:**
+  - An installed system follows the tag `stable` of the project's packages on GitHub's registry (`tgos`, and
+    `tgos-nvidia` for the NVIDIA image). The installer writes this source; the addresses are in
+    [data/update-source.json](../data/update-source.json).
+  - One `sigstoreSigned` rule with `matchRepository` covers the project's whole namespace, with two keys: a main key and
+    a spare ([update-source.py](../image/build/update-source.py), `rules_for`). `tgos-update-rule.service` puts it back
+    at every start.
+  - GitHub rebuilds each tagged version and signs it only if its digest equals the one that passed the lab's release
+    test (`release/tested-images.json`). The signing job runs nothing from the image
+    ([image.yml](../.github/workflows/image.yml), header).
+  - `stable` moves only in a manual run with a version, forwards or back, after a check that reads the images without a
+    login, as a PC does.
+  - Developer builds are published untested in packages of their own, `tgos-dev` and `tgos-nvidia-dev`, signed with the
+    same key ([D-013](#d-013)).
+- **Rejected alternatives and why:**
+  - A rule for two exact names: Bazzite's `ujust toggle-nvk` derives the name `tgos-nvidia-open`, which then fell to
+    "accept anything" (review GH-4).
+  - `stable` moved by any run on a tag: any run on an old tag moved it, and going back on purpose was not prepared
+    (UY-2).
+  - The check "like a PC" while logged in: private packages looked published (PC-6, UY-4).
+  - A separate key for developer builds: it needs that key in every image, and it was left out so that a PC with 0.1.6
+    can follow the developer builds ([threat-model.md](threat-model.md) §4.6). `matchRepository` and the workflow keep
+    developer builds away from `stable`; a changed workflow is stopped only by review.
+  - Signing with a key that the previous version did not ship: no PC would accept it (image.yml, header).
+- **Consequences:** the update keys sign update images only; the boot chain is unchanged (D-002). The GitHub account
+  must never be renamed or deleted, because its name is in the origin of every installed system
+  ([data/update-source.json](../data/update-source.json)). The first change from 0.1.5 to the published address is
+  protected by HTTPS only. An older signed version is accepted ([D-028](#d-028)). Where the private keys are kept is an
+  open item for the owner ([roadmap.md](roadmap.md#waiting-for-the-owner)). Shown: a real update from GitHub's registry
+  and a new version found by the daily update, VIRTUAL (E-056, E-059); on the real PC the daily update, started by its
+  timer, asked `stable` and found nothing newer, PHYSICAL (E-069). No real PC has changed version yet.
+- **Evidence:** E-054 to E-059, E-069; [reviews of the update path](../evidence/fixes/updates/review-0.1.6.md);
+  [threat-model.md](threat-model.md) §4.6.
+- Written down on 2026-12-14 from: DEVELOPMENT.md section 5 ("Updates from GitHub"), section 5a, E-037, E-054 to E-059,
+  E-069; evidence/fixes/updates/review-0.1.6.md (PC-1, PC-6, UY-2, UY-4, UY-5, GH-2, GH-4); .github/workflows/image.yml
+  lines 1-28; data/update-source.json; image/build/update-source.py lines 45-46; docs/threat-model.md §4.6.
+
+### D-013
+
+**Image changes land on `dev` first; `main` gets released versions**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-09, with the developer branch (E-054; [threat-model.md](threat-model.md) §4.6 dates the branch).
+- **Context:** Since 0.1.6 installed PCs follow `stable` on GitHub's registry ([D-012](#d-012)).
+- **Decision:** every change of the image lands on `dev` first. Every push to `dev` builds both images on GitHub and
+  publishes them signed and untested as `tgos-dev:latest` and `tgos-nvidia-dev:latest`; only a PC whose owner chose them
+  follows them (`ujust tgos-updates dev`). `main` gets what passed a release run in the lab, and a tag `vX.Y.Z`, which
+  starts the signing of the tested digests. Documents and evidence about a released version go to `main`. DEVELOPMENT.md
+  section 5a says "directly"; since 2026-12-11 such changes reached `main` through pull requests (#1 to #3 in the
+  history of `main`), and [CLAUDE.md](../CLAUDE.md) asks for that.
+- **Rejected alternatives and why:** none recorded.
+- **Consequences:** each push to `dev` costs about 45 minutes of GitHub's machines and reaches at once everybody who
+  follows the developer builds. A push to `dev` runs `.github/scripts/dev.sh` from the pushed commit with the signing
+  key, so a stolen push token is a stolen update key (DEVELOPMENT.md section 6; the owner's open item about a GitHub
+  environment, [roadmap.md](roadmap.md#waiting-for-the-owner)). Bringing `dev` up to `main` is a housekeeping item
+  before the next push to `dev` ([roadmap.md](roadmap.md#housekeeping)).
+- **Evidence:** E-054; [image.yml](../.github/workflows/image.yml), header; [threat-model.md](threat-model.md) §4.6.
+- Written down on 2026-12-14 from: DEVELOPMENT.md section 5a ("Developer branch `dev`") and section 6 ("The signing key
+  on GitHub"), E-054; .github/workflows/image.yml lines 1-14; `git log` of `main` (merges #1 to #3, 2026-12-11 and
+  2026-12-14); CLAUDE.md ("Branches").
+
+### D-014
+
+**The image's label carries TGOS's release date; its own date field stays the Bazzite base's**
+
+- **Status:** accepted.
+- **Decided:** the label on 2026-12-08 (first review of the update path, PC-3 and UY-3; built into 0.1.6). The base's
+  date in the image's own date field on 2026-12-10 (E-055 c).
+- **Context:** An image has a label `org.opencontainers.image.created` and a date field of its own (`created`). The
+  build sets the date field from `SOURCE_DATE_EPOCH`, taken from the base image's date, so that the build is
+  reproducible ([lab/image-build.sh](../lab/image-build.sh), lines 73-85). Bazzite's updater warns every day once the
+  running image is older than a month ([image/Containerfile](../image/Containerfile), lines 38-39). rpm-ostree, which
+  Bazzite's updater uses on a PC with local rpm-ostree changes, refuses an image with an older date ("chronologically
+  older") unless it is given `--allow-downgrade` (E-055 c).
+- **Decision:** the label carries TGOS's release date (`TGOS_RELEASED`). The image's own date field stays the date of
+  its Bazzite base, on purpose.
+- **Rejected alternatives and why:** no date of TGOS's own: every PC would warn daily that there has been no update for
+  over a month (PC-3). TGOS's release date in the date field: a PC with local rpm-ostree changes could then never follow
+  a version that is taken back without `--allow-downgrade`; with the base's date it follows within one base.
+- **Consequences:** Bazzite's updater app shows the base's date as "Last Update" and calls the image "bazzite:stable";
+  the name belongs to the owner's open item about Fedora's and Bazzite's names. Across a change of the Bazzite base,
+  such a PC still needs `sudo rpm-ostree upgrade --allow-downgrade`, or the boot menu and `ujust tgos-updates hold`.
+  Shown in a container with the real bootc, ostree and rpm-ostree and test images, not on a PC (E-055).
+- **Evidence:** [taken-back record](../evidence/fixes/updates/taken-back/README.md); E-055; [review
+  record](../evidence/fixes/updates/review-0.1.6.md) (PC-3).
+- Written down on 2026-12-14 from: DEVELOPMENT.md E-055 and section 5a ("Not changed in 0.1.7, on purpose");
+  image/Containerfile lines 38-39 and 65; lab/image-build.sh lines 73-85; evidence/fixes/updates/taken-back/README.md
+  lines 22-24; evidence/fixes/updates/review-0.1.6.md (PC-3, UY-3).
+
+### D-015
+
+**The IOMMU domain-type lock drops `CAP_SYS_RAWIO`; no SELinux lock**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-02 (E-022).
+- **Context:** Root can give an IOMMU group whose devices have no driver an `identity` (passthrough) domain by writing
+  `/sys/kernel/iommu_groups/<n>/type`. DMA from that device then bypasses translation, which undoes the measured
+  `iommu.passthrough=0`. The kernel checks `CAP_SYS_ADMIN` and `CAP_SYS_RAWIO` for this write, not lockdown.
+- **Decision:** on protected boots `tgos-protected-hardening.service` removes `CAP_SYS_RAWIO` from PID 1's capability
+  bounding set and from the usermode-helper set, early in the boot. No process started afterwards, root included, gets
+  it back until the next boot ([image/README.md](../image/README.md#iommu-domain-type-lock-mechanism-proof-and-limits)).
+- **Rejected alternatives and why:** the first design, an SELinux module that labels `/sys/kernel/iommu_groups`, with
+  `secure_mode_policyload`. SELinux enforces nothing for permissive domains, the Bazzite/Fedora policy has 31 of them,
+  and `unconfined_t` may transition into any domain, so root could step around the lock. It also froze every SELinux
+  boolean change for the boot ([analysis](../evidence/M4/selinux-lock-rejected.txt)). TGOS no longer changes the SELinux
+  policy at all.
+- **Consequences:** in Protected Gaming Mode raw ATA/SCSI commands (SMART of SATA disks, `hdparm`), MSR reads
+  (`turbostat`) and `FIBMAP` are lost, and a program with a forced `cap_sys_rawio` file capability cannot start, even
+  for root (E-040). Root cannot open `/proc/kcore` in Protected Gaming Mode (VIRTUAL, E-047; on 0.1.7:
+  [log](../evidence/M7/proton-tgos-0.1.7/protected.txt)). A mask of the unit is reported locally by PM-2 and, when it is
+  on the measured line, by K-6; a remote verifier cannot see an `/etc` mask ([threat-model.md](threat-model.md) R2,
+  [PARTIAL]). A lockdown gate for this write in the kernel is one of the upstream proposals of roadmap task 8.
+- **Evidence:** E-022; [experiment](../evidence/M4/iommu-lock-experiment-fc45.txt) (VIRTUAL, Fedora 45 VM); test N-11 of
+  the security suite in every release run; [protected-gaming-mode.md](protected-gaming-mode.md) §2.
+- Written down on 2026-12-14 from: DEVELOPMENT.md E-022, E-040, E-047; image/README.md lines 81-130;
+  evidence/M4/selinux-lock-rejected.txt; docs/threat-model.md R2; docs/protected-gaming-mode.md §2; docs/roadmap.md task
+  8.
+
+### D-016
+
+**On the owner's PC: no change to the TPM, and N-08a only right before a restart**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-11, when the security suite's attacks were first run on the real PC (E-067).
+- **Context:** The development PC is the owner's. It runs TGOS next to Windows, Windows uses the same TPM, and the owner
+  plays games with anti-cheat on it ([CLAUDE.md](../CLAUDE.md), rule 5). Test N-08a tries to load kernel modules that
+  the kernel must refuse, to write to `/dev/mem` and to a CPU register, and to use kexec. The kernel enters the refused
+  modules into its list of measured files (IMA, PCR 10) and into its log until the next restart, and every attestation
+  until then sends that list.
+- **Decision:** `lab/suite/physical.py` runs only the tests that need no restart. It loads keys into the TPM for a
+  moment and signs quotes. It stores nothing in the TPM, clears nothing and tries no password, and it compares the TPM's
+  lockout counter, stored keys and NV indices before and after. N-08a runs only when `--only` names it, as the last
+  thing before a restart, with no game started in between.
+- **Rejected alternatives and why:** N-08a together with the other tests: nobody knows what an anti-cheat makes of
+  refused module names in the measured list.
+- **Consequences:** N-08a has not run on physical hardware; [physical-validation.md](physical-validation.md) step 6
+  lists it as still to be run. Only `summary.txt` and `summary.json` of a run are published; the `raw` folder holds the
+  TPM's certificate ([D-032](#d-032)). On the real PC the 13 tests without a restart passed, and the TPM's lockout
+  counter, stored keys and NV indices were as before (PHYSICAL, E-067).
+- **Evidence:** E-067; [record](../evidence/physical/security-2026-12-11.md);
+  [lab/suite/physical.py](../lab/suite/physical.py) (module docstring).
+- Written down on 2026-12-14 from: DEVELOPMENT.md E-067; lab/suite/physical.py lines 1-22;
+  evidence/physical/security-2026-12-11.md lines 20-35; docs/physical-validation.md lines 110-125; CLAUDE.md rule 5.
+
+### D-017
+
+**TGOS's own hardening is reported, not counted in the verdict**
+
+- **Status:** accepted. Whether it should count is a question for the owner
+  ([roadmap.md](roadmap.md#waiting-for-the-owner)).
+- **Decided:** 2026-12-04: the lead's decision on review finding DV-R01 in round 4b
+  ([brief](../evidence/fixes/round4b/lead-brief.md), "Lead decisions"). It rests on D-006 and D-009.
+- **Context:** Protected Gaming Mode measures hardening that Epic does not ask for: Yama's `ptrace_scope=1`,
+  `kptr_restrict=1`, `dmesg_restrict=1`, `unprivileged_bpf_disabled=1` and `perf_event_paranoid=2`
+  ([data/protected-kargs.conf](../data/protected-kargs.conf), TGOS-K-9). These sysctls and the LSMs Yama, SELinux,
+  Landlock and IPE are reported, by K-9 among others (DEVELOPMENT.md section 6). A round-4 review finding (DV-R01, rated
+  high) showed that a measured protected line that lowers these sysctls still gets `met`; its skeptic refuted it
+  (severity nit).
+- **Decision:** K-9 stays informational. A measured protected line that lowers TGOS's own sysctls is a truthful
+  measurement: K-9 reports it, and game memory protection is the anti-cheat's BPF LSM job (EAC-8, judged by K-5). PM-2's
+  sysctl part checks only that the running values are the measured ones, and its text says "as measured". PM-1, K-7,
+  K-8, K-9, IO-2, CPU-1 and VIRT-1 do not count ([checks.py](../src/tgos/policy/checks.py), the comment above
+  `EPIC_EAC_V2_CHECKS`).
+- **Rejected alternatives and why:** counting them: `met` would then be stricter than Epic asks (DEVELOPMENT.md section
+  6).
+- **Consequences:** a measured protected line that drops Yama or lowers `ptrace_scope` stays `met`; K-9 shows a warning
+  ([threat-model.md](threat-model.md) R4). The sweep on TGOS's real line lists every such word (E-058).
+- **Evidence:** [round-4b brief](../evidence/fixes/round4b/lead-brief.md); E-058; [threat-model.md](threat-model.md) R4.
+- Written down on 2026-12-14 from: evidence/fixes/round4b/lead-brief.md lines 27-33;
+  evidence/fixes/round4/review-summary.md (DV-R01); data/protected-kargs.conf lines 21-29; DEVELOPMENT.md section 6
+  ("Should TGOS's own hardening count in the verdict?"), E-058; src/tgos/policy/checks.py lines 1468-1478;
+  docs/threat-model.md R4.
+
+### D-018
+
+**The vendor submission stays an unsent draft**
+
+- **Status:** accepted. Whether to send it is open for the owner ([roadmap.md](roadmap.md#waiting-for-the-owner)).
+- **Decided:** not recorded. DEVELOPMENT.md milestone M8 calls "not sent" the project lead's decision; the current draft
+  is dated 2026-12-11.
+- **Context:** [vendor-submission.md](vendor-submission.md) is a technical submission to Epic's EAC Linux v2 team, with
+  sections for other anti-cheat vendors, that links into this repository.
+- **Decision:** it stays a draft for the project lead to review and send. Nothing has been sent to any vendor. Two
+  decisions come first, and both are the lead's: a licence for the repository, which has none, and whether to send.
+- **Rejected alternatives and why:** none recorded.
+- **Consequences:** no vendor has accepted or reviewed TGOS (the submission's header says so). TGOS's results come from
+  its own development verifier and say that they are not an anti-cheat vendor's decision (D-004).
+- **Evidence:** [vendor-submission.md](vendor-submission.md), header; [final-report.md](final-report.md), next steps.
+- Written down on 2026-12-14 from: DEVELOPMENT.md section 5 (M8) and section 6 ("Vendor submission");
+  docs/vendor-submission.md lines 6-7; docs/final-report.md line 282; README.md line 87.
+
+### D-019
+
+**The boot path is shim → GRUB → kernel with `kargs.d`, not a signed UKI**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-01 (E-006).
+- **Context:** Epic asks for protections that are explicitly enabled at boot time, so a verifier must find the kernel
+  parameters in a measurement. E-006 found where each boot path measures the kernel command line. GRUB measures it into
+  PCR 8 as a `kernel_cmdline:` event whose digest is the SHA-256 of the text, so the text is bound to the TPM. A UKI
+  carries its command line inside the signed image and measures it into PCR 11.
+- **Decision:** TGOS boots Fedora's shim, Fedora's GRUB and Bazzite's kernel. The protected parameters ship in
+  `/usr/lib/bootc/kargs.d/`, bootc puts them on the boot entry, and GRUB measures them into PCR 8
+  ([architecture.md](architecture.md) §3, D-003).
+- **Rejected alternatives and why:** a signed UKI. Its command line cannot change without signing the UKI again, which
+  needs a key of TGOS's own or distribution-signed add-ons (E-006); that key would have to be on Epic's list, and a UKI
+  also makes systemd extend PCRs 0-7 ([research-report.md](research-report.md), "GRUB + kargs.d vs signed UKIs"). TGOS
+  keeps no key of its own in the protected boot chain (TGOS-KEY-1 in [requirements-matrix.md](requirements-matrix.md),
+  D-002).
+- **Consequences:** the command line is measured, not signed (research-report.md). A verifier therefore judges the
+  measured line: K-6 ([D-009](#d-009)) and the accepted boot path in PCR 4 order, which is exactly shim, a listed GRUB
+  build and one kernel ([D-007](#d-007), round 3).
+- **Evidence:** E-005, E-006; [architecture.md](architecture.md) §3; [research-report.md](research-report.md).
+- Written down on 2026-12-14 from: DEVELOPMENT.md E-005, E-006, D-007; docs/research-report.md lines 103 and 237;
+  docs/architecture.md line 87; data/protected-kargs.conf lines 2-3.
+
+### D-020
+
+**Lockdown level `integrity`, not `confidentiality`**
+
+- **Status:** accepted.
+- **Decided:** the date is not recorded. The first protected boot, on 2026-12-01, already ran with lockdown
+  `[integrity]` (E-014).
+- **Context:** Kernel lockdown has two levels. Epic's requirement names integrity. Confidentiality also blocks
+  `/proc/kcore`, kprobes, tracefs and `bpf_probe_read_kernel`.
+- **Decision:** the protected entry measures `lockdown=integrity`
+  ([data/protected-kargs.conf](../data/protected-kargs.conf)). K-3 passes only for integrity. A measured or running
+  `confidentiality` gives UNKNOWN, and so `not_met` ([checks.py](../src/tgos/policy/checks.py), K-3).
+- **Rejected alternatives and why:** confidentiality. It withdraws `bpf_probe_read_kernel`, which libbpf's
+  `BPF_CORE_READ` uses, so many eBPF programs, possibly EAC's own, would fail to load
+  ([research/R6](../research/R6-kernel-security.md); [protected-gaming-mode.md
+  §1.1](protected-gaming-mode.md#11-why-integrity-not-confidentiality)). Epic's launcher's own check does not accept it
+  either (E-068, VIRTUAL).
+- **Consequences:** kprobes, tracefs and uprobes, `bpf_probe_read_kernel` and most of perf stay open to root. Closing
+  them while a game runs is the job of the anti-cheat's own eBPF LSM program; a TGOS baseline policy is planned
+  ([threat-model.md](threat-model.md) R5). `/proc/kcore` is closed by the IOMMU lock instead ([D-015](#d-015)).
+- **Evidence:** E-014, E-068; [launcher record](../evidence/M7/eac/launcher-check/README.md).
+- Written down on 2026-12-14 from: data/protected-kargs.conf lines 7-8; docs/protected-gaming-mode.md §1.1 and §2;
+  research/R6-kernel-security.md lines 96-98 and 123; src/tgos/policy/checks.py lines 1026-1058;
+  evidence/M7/eac/launcher-check/README.md lines 24 and 47; DEVELOPMENT.md E-014, E-068.
+
+### D-021
+
+**General-mode entries: a generated block, only for TGOS deployments, chosen for one boot**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-01 (grubby rejected, E-012); 2026-12-03 (entries only for TGOS deployments: the L3 design in the
+  [round-4 brief](../evidence/fixes/round4/lead-brief.md)); 2026-12-04 (no entries while the default deployment is known
+  not to be TGOS: an extension, accepted in the [round-4b brief](../evidence/fixes/round4b/lead-brief.md)).
+- **Context:** D-003 makes the protected entry the default, so the General entry is the extra one. On the Fedora
+  prototype the first protected entry, made with `grubby --add-kernel`, did not boot: grubby strips `/boot` from the
+  paths, assuming a separate `/boot` partition (E-012). After `bootc switch` to stock Bazzite, TGOS's shutdown unit
+  wrote a General entry for Bazzite, and nothing maintained the block afterwards (L3, E-039).
+- **Decision:** [bootentries.py](../src/tgos/bootentries.py) writes a marked block into `/boot/grub2/custom.cfg`, which
+  bootupd's static `41_custom.cfg` sources. The block has one entry for each TGOS deployment (one whose root holds
+  `usr/lib/bootc/kargs.d/10-tgos-protected.toml`), named `tgos-general-<n>` by the deployment's index, each inside `if [
+  -f <its kernel> ]`. It is removed when no deployment is TGOS, and when the default deployment is known not to be TGOS.
+  `tgos mode general` selects General for the next boot only, through GRUB's `next_entry`. Modes change only through a
+  restart.
+- **Rejected alternatives and why:** `grubby --add-kernel` (E-012; the prototype cloned the default BLS file instead).
+  Entries for every deployment: stale entries for stock Bazzite (L3). Switching in place: kexec keeps the PCRs of the
+  first boot, and protected mode disables kexec ([architecture.md
+  §4.1](architecture.md#41-how-mode-switching-preserves-measured-boot-integrity)).
+- **Consequences:** GRUB measures each `[ -f ]` test into PCR 8; the policy's PCR 8 grammar counts it neither as a
+  kernel load nor as a command line (bootentries.py, module docstring). The block is written again at every boot and at
+  shutdown; `tgos bootentries remove` deletes it by hand, and on a TGOS system the services write it again. General mode
+  never meets Epic's requirements: K-3, K-4 and IO-1 fail there (VIRTUAL, E-028).
+- **Evidence:** E-012, E-028, E-039, E-042; [leave test](../evidence/M5/leave-test-0.1.1.txt);
+  [architecture.md](architecture.md) §4.1 and §4.2.
+- Written down on 2026-12-14 from: DEVELOPMENT.md E-012, E-028, E-039, E-042; evidence/fixes/round4/lead-brief.md lines
+  118-140; evidence/fixes/round4b/lead-brief.md lines 34-35; src/tgos/bootentries.py lines 1-56; docs/architecture.md
+  lines 162-210.
+
+### D-022
+
+**The NVIDIA image is the same Containerfile on Bazzite's `nvidia-open` base**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-03 (E-027); the image first booted on 2026-12-04 (E-041, VIRTUAL).
+- **Context:** D-002 chose Bazzite partly because its NVIDIA variant ships kernel modules signed with the Universal Blue
+  key, which is on Epic's list. E-027 checked Bazzite's `nvidia-open` base of the same release: the same kernel, and all
+  38 out-of-tree modules, NVIDIA's included, signed with that key.
+- **Decision:** TGOS's NVIDIA image is built from the same Containerfile on that base, pinned by digest
+  (`lab/image-build.sh --base … --variant nvidia-open`), and published as `tgos-nvidia`. It has no ISO of its own: a PC
+  is installed from the desktop ISO and changes with `ujust tgos-updates nvidia`.
+- **Rejected alternatives and why:** an NVIDIA path with keys of TGOS's own: not needed (E-027, "NVIDIA path without new
+  keys"), and TGOS keeps no key in the protected chain (D-002). The guide names `ujust tgos-updates nvidia`, not
+  Bazzite's `ujust toggle-nvk`; that recipe asks for `tgos-nvidia-open` (review GH-4), a name under which TGOS publishes
+  nothing.
+- **Consequences:** no new keys. The NVIDIA image has never run with an NVIDIA card: in the lab the kernel accepted the
+  driver's signature and the driver stopped with "No such device" (VIRTUAL, E-041, E-059). A physical test with an
+  NVIDIA card is part of roadmap task 4.
+- **Evidence:** E-027, E-041, E-059; [module signatures](../evidence/M4/nvidia-variant-module-signatures.txt);
+  [physical-validation.md](physical-validation.md), equipment matrix.
+- Written down on 2026-12-14 from: DEVELOPMENT.md E-027, E-041, E-059, D-002 and section 5a ("Published on 2026-12-10");
+  docs/physical-validation.md line 21; docs/install-and-recovery.md line 381; evidence/fixes/updates/review-0.1.6.md
+  (GH-4).
+
+### D-023
+
+**Facts that the attesting machine reports can only add failures**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-02 (fixes FIX-5 and FIX-6 of the M6 suite, E-021); kept for PM-2 in round 4 (D-009).
+- **Context:** In remote attestation some facts are not bound to the TPM quote: the IOMMU groups and their domain types,
+  the CPU vendor, the SMBIOS chassis type, the active LSMs, and the state of the runtime enforcement. The machine's own
+  software reports them. The M6 suite found two full bypasses by a lying attester: an Intel boot without
+  `intel_iommu=on` that claimed an AMD CPU, and a boot with `iommu.passthrough=1` that claimed a tablet chassis to get
+  the handheld exemption. Both were judged `met_on_virtual_tpm`.
+- **Decision:** a fact that the attester reports can add a failure, but a pass never rests on it alone. In remote
+  attestation IO-1 requires `intel_iommu=on` whatever CPU vendor is claimed, and the handheld exemption is granted only
+  by an explicit policy of the verifier (`EvalContext.treat_as_handheld`), never by attester data. Local evaluation
+  keeps the vendor rule and the exemption.
+- **Rejected alternatives and why:** trusting the reported CPU vendor and chassis type: those were the two bypasses.
+- **Consequences:** remote PM-2 can show a failure but never prove that the enforcement runs (D-009). MB-3 can show that
+  the running command line differs from the measured one, never that it matches ([architecture.md](architecture.md)
+  §4.1). Handhelds are never exempted in remote attestation ([threat-model.md](threat-model.md) R12). A virtual TPM
+  never gives `met` (D-004).
+- **Evidence:** E-021; [security report](../evidence/M6/security-report.md) (FIX-5, FIX-6);
+  [checks.py](../src/tgos/policy/checks.py) (module docstring and IO-1).
+- Written down on 2026-12-14 from: DEVELOPMENT.md E-021, D-009; evidence/M6/security-report.md lines 102-103;
+  src/tgos/policy/checks.py lines 1-19 and 1135-1146; docs/threat-model.md R12.
+
+### D-024
+
+**K-6: an explicit measured weakening counts even when it is the default; unreviewed words pass**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-04 (lead decisions in the [round-4b brief](../evidence/fixes/round4b/lead-brief.md)).
+- **Context:** D-009 made K-6 count in the verdict. Round 4's verdict engineer reviewed which K-6 findings may stay
+  advisory. Two words that K-6 counts, `proc_mem.force_override=always` and `debugfs=on`, are this kernel's defaults
+  anyway.
+- **Decision:** the advisory set of D-009 (`vfio_pci.ids`, `ima_appraise=`, `selinux=0`, `enforcing=0`) is accepted,
+  each with its reason in `K6_ADVISORY` ([cmdline.py](../src/tgos/policy/cmdline.py)). `proc_mem.force_override=always`
+  and `debugfs=on` stay counted: an explicit measured weakening is still a weakening. K-6 stays a reject list: a word
+  that nobody reviewed passes. Three checks look for gaps for the TGOS kernel and image: the words the kernel reads
+  outside its parameter tables, taken from its machine code; the keys that systemd, dracut and the image's other
+  programs read; and a sweep that boots the kernel once with every parameter it knows (VIRTUAL, E-044, again on TGOS's
+  real line in E-058).
+- **Rejected alternatives and why:** not counting a word because it only states the default: as above. The records do
+  not say whether an allowlist of known-good words was considered.
+- **Consequences:** honest settings that weaken the system fail on purpose; the check's detail names the reason, and its
+  advice says what to do ([threat-model.md](threat-model.md) R13 and R14). Words that were reviewed and are not counted
+  are listed in `K6_REVIEWED`, each with its reason.
+- **Evidence:** [round-4b brief](../evidence/fixes/round4b/lead-brief.md); E-044, E-058;
+  [threat-model.md](threat-model.md) R14.
+- Written down on 2026-12-14 from: evidence/fixes/round4b/lead-brief.md lines 36-39; src/tgos/policy/cmdline.py lines
+  706-730; docs/threat-model.md lines 426-475; docs/architecture.md (K-6 note in §9); DEVELOPMENT.md E-044, E-058.
+
+### D-025
+
+**Round 4c: the code frozen for 0.1.2, four verifier limits documented instead of fixed**
+
+- **Status:** accepted. The four limits still stand.
+- **Decided:** 2026-12-07 (the lead's [round-4c brief](../evidence/fixes/round4c/lead-brief.md)).
+- **Context:** Round 4b closed its 18 items, and its two reviewers still found gaps.
+- **Decision:** the round closes exactly its list, with one engineer and one prover, and then the code is frozen for
+  0.1.2. New findings are written down with a severity. Only a critical one stops the release: `met` or
+  `met_on_virtual_tpm` reachable with protection weakened by one measured word, or a common honest machine rejected.
+  Four limits of the development verifier are documented, not fixed: it keeps every appraised evidence body (disk
+  space); it has no CPU limit per client address; two client addresses together can take all connection slots; and
+  `usrhash=`, `roothash=` and `systemd.verity_*` are not judged, like `ostree=`.
+- **Rejected alternatives and why:** none recorded.
+- **Consequences:** the limits are written in [attestation-protocol.md](attestation-protocol.md) §2.1, §10 and §12 and
+  in [threat-model.md](threat-model.md) §4.5 and R10. E-044 records the items of the list as closed.
+- **Evidence:** [round-4c brief](../evidence/fixes/round4c/lead-brief.md); E-044.
+- Written down on 2026-12-14 from: evidence/fixes/round4c/lead-brief.md lines 1-10 and 26-31;
+  docs/attestation-protocol.md lines 84-89, 454 and §12; docs/threat-model.md §4.5 and R10; DEVELOPMENT.md E-044.
+
+### D-026
+
+**The firmware-log rules stay strict; a relaxation for incomplete logs waits for real logs**
+
+- **Status:** accepted, to be decided again with logs of real PCs (roadmap task 7).
+- **Decided:** 2026-12-08 (review of ordinary honest machines, HW-1 and HW-3; 0.1.5, E-052).
+- **Context:** MB-1 requires that the replay of PCR 0 to 9 and 14 equals the TPM, although the policy reads facts only
+  from PCR 4, 7, 8, 9 and 14. Some firmware writes an incomplete log; the known case is the Exit Boot Services events
+  missing in PCR 5. On such a PC MB-1 fails at every start, and nearly every other check becomes unknown. A reviewer
+  prototyped a less strict rule: replay only the five PCRs that are read, and compare IMA's `boot_aggregate` with the
+  TPM's own PCR 0 to 9.
+- **Decision:** the check stays strict; only its advice changed, and it names the firmware. `tools/check-windows-pc.py`
+  finds such a PC from Windows before TGOS is installed. Firmware applications measured before shim also stay `NOT_MET`;
+  that was an earlier decision (FF3-6), which the review confirmed.
+- **Rejected alternatives and why:** building the relaxed rule in now: no log of such a PC was available to test it, and
+  nobody knows whether Epic's service accepts such a log ([threat-model.md](threat-model.md) R13).
+- **Consequences:** some honest PCs are `not_met`. That is a loss of availability, not a bypass. On the one physical PC
+  whose log could be read, the whole log matches the TPM, and MB-1 passes under TGOS (PHYSICAL, E-053, E-064).
+- **Evidence:** [honest machines review](../evidence/fixes/hands-on/honest-machines.md) (HW-1, HW-3);
+  [threat-model.md](threat-model.md) R13; E-052, E-053, E-064.
+- Written down on 2026-12-14 from: evidence/fixes/hands-on/honest-machines.md lines 393-404 and 446-451;
+  docs/threat-model.md lines 386-395; DEVELOPMENT.md section 6 ("PCs with an incomplete firmware log"), E-052, E-053,
+  E-064.
+
+### D-027
+
+**The installer: Anaconda ISO with the image inside; the kickstart writes the protected parameters**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-03 (the first installation from an ISO, E-030); the language and disk choices of the delivered
+  ISO on 2026-12-08 (E-051, E-052).
+- **Context:** `lab/image-iso.sh` builds the ISOs with bootc-image-builder. Anaconda then installs the image with the
+  kickstart command `ostreecontainer`, which does not read `/usr/lib/bootc/kargs.d`, and bootc later applies only
+  changes of kargs.d ([image/README.md](../image/README.md#installation-media)).
+- **Decision:**
+  - The delivered ISO is interactive: the person installing chooses language, keyboard, time zone, disk and account.
+    Nothing is erased without that choice; with two disks none is ticked beforehand
+    ([review](../evidence/fixes/hands-on/interactive-iso-review.md)). The image is inside the ISO; the installation
+    needs no network.
+  - `installer/protected-kargs.ks` applies the deployed image's kargs.d parameters with `ostree admin instutil set-kargs
+    --merge` and fails the installation if one is missing. It also writes the General entry, and
+    `bluetooth.disable_ertm=1`, so that Bazzite's hardware setup does not restart the PC once more.
+  - Like Bazzite's installer, the ISO queues the Universal Blue key as a MOK when Secure Boot is on; a person confirms
+    it in MokManager.
+  - The installer's packages come from Fedora 45's repositories, and every RPM is checked against the Fedora 45 key
+    after each ISO build.
+  - The installer ISO is not published; only the update images are public (README.md).
+- **Rejected alternatives and why:** relying on `ostreecontainer` for kargs.d: it does not read them. `rpm-ostree
+  rebase` from Bazzite: it does not read kargs.d either; `bootc switch` does. Why the ISO is not published is not
+  recorded beyond "Only the updates are meant to be public".
+- **Consequences:** an installed system boots protected from its first start (VIRTUAL, E-030, E-046). The ISOs are not
+  reproducible. The key enrollment needs a person at the screen; on the first real PC the password was not on the screen
+  that asked for it (PHYSICAL, E-063).
+- **Evidence:** [image/README.md](../image/README.md#installation-media); E-030, E-046, E-051, E-052, E-063;
+  [interactive ISO review](../evidence/fixes/hands-on/interactive-iso-review.md).
+- Written down on 2026-12-14 from: image/README.md lines 132-175; README.md lines 83-87; DEVELOPMENT.md E-030, E-046,
+  E-051, E-052, E-063 and section 5a; docs/architecture.md §7 ("Publication").
+
+### D-028
+
+**An older signed version is accepted: it is the way to take a bad version back**
+
+- **Status:** accepted. The risk stays open on purpose.
+- **Decided:** 2026-12-08 (first review of the update path, UY-6).
+- **Context:** bootc compares only digests, and a signature names the repository but neither the tag nor a date. So a PC
+  accepts any signed TGOS image under the rule ([D-012](#d-012)), an older one too.
+- **Decision:** no protection against older versions. Moving `stable` back to an older signed version is the project's
+  emergency brake when a version turns out to be bad.
+- **Rejected alternatives and why:** closing it: it is also the emergency brake (UY-6).
+- **Consequences:** whoever can write to the package, or forge the TLS connection to the registry, can give PCs an old
+  signed TGOS ([threat-model.md](threat-model.md) §4.6, [OPEN]). Bazzite has the same property. The brake does not reach
+  every PC: a PC that already loaded the bad version starts it once, and a PC with local rpm-ostree changes goes back
+  only within the same Bazzite base ([D-014](#d-014)). A version taken back was shown only in a container with test
+  images and a test registry, not on GitHub (E-055).
+- **Evidence:** [review record](../evidence/fixes/updates/review-0.1.6.md) (UY-6); [taken-back
+  record](../evidence/fixes/updates/taken-back/README.md); E-055.
+- Written down on 2026-12-14 from: evidence/fixes/updates/review-0.1.6.md line 24; docs/threat-model.md line 180;
+  .github/workflows/image.yml lines 15-18; DEVELOPMENT.md E-055.
+
+### D-029
+
+**Going back: `hold`, Bazzite's rollback tools closed, no health check of TGOS's own**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-08 to 2026-12-10 (the reviews of the update path; `ostree admin set-default` in 0.1.7, E-057).
+- **Context:** With Bazzite's daily updater a rollback does not last: the updater stages the newest signed image again
+  (PC-2, UY-1). Bazzite's updater app ("Rollback Last Update"), its Rebase page and the Bazzite Portal's rollback and
+  "update track" actions roll back only until the next daily update, or rebase TGOS to stock Bazzite (PC-5,
+  PC2-GUI-ROLLBACK, F1-PORTAL-ROLLBACK, F2-PORTAL-REBASE).
+- **Decision:** `ujust tgos-updates hold` pins the running version. When the running version already follows that
+  address, the helper makes it the next start: 0.1.6 with `bootc rollback`, 0.1.7 with `ostree admin set-default`. The
+  updater app's rollback card is hidden and its Rebase page is off, and TGOS's own `bazzite-rollback-helper` explains
+  the TGOS way and stops. TGOS adds no health check of its own: the automatic way back is Bazzite's greenboot.
+- **Rejected alternatives and why:** `bootc rollback` in the helper: it refuses when the other version has local
+  rpm-ostree changes, and the advice 0.1.6 then gave, `sudo rpm-ostree rollback`, puts a third, pinned version first,
+  after which the updater loads the bad one again (REV4-R4). Bazzite's rollback and rebase tools as they are: the
+  reasons in the context. An active health check: not added; the review left it at documentation (UY-7), and the records
+  give no further reason.
+- **Consequences:** a hang or a black screen does not trigger the way back; the user picks the previous version in the
+  boot menu ([protected-gaming-mode.md](protected-gaming-mode.md) §6). Since 0.1.7 every release build runs the helper
+  against the real bootc, ostree and rpm-ostree in containers: 241 facts in 28 scenarios (VIRTUAL, E-057).
+- **Evidence:** [review record](../evidence/fixes/updates/review-0.1.6.md); [architecture.md](architecture.md) §7;
+  E-055, E-057.
+- Written down on 2026-12-14 from: evidence/fixes/updates/review-0.1.6.md (PC-2, PC-5, UY-1, UY-7, PC2-GUI-ROLLBACK,
+  HOLD-NOOP, F1-PORTAL-ROLLBACK, F2-PORTAL-REBASE, REV4-R4); docs/architecture.md lines 336-352;
+  docs/protected-gaming-mode.md line 333; DEVELOPMENT.md E-055, E-057.
+
+### D-030
+
+**0.1.6 was published with known issues**
+
+- **Status:** accepted. A decision for one release; 0.1.7 fixed the issues.
+- **Decided:** 2026-12-09, after the fourth review of the update path, by the project lead's assistant.
+- **Context:** The fourth review of 0.1.6 found faults in the helper `ujust tgos-updates`: `hold` in the newest version
+  asked nothing, `nvidia` and `desktop` ended a hold, and one piece of advice was wrong in a rare state. The fifth
+  review found one more that 0.1.6 has too (E-055).
+- **Decision:** publish 0.1.6 with them as known issues, written in the guide, and fix them on `dev` for 0.1.7. The
+  reason given: none of them lets an unsigned or untested image in or loses data, and the one rated important needs
+  three rare things at once.
+- **Rejected alternatives and why:** none recorded.
+- **Consequences:** a PC that still runs 0.1.6 has these issues until it loads 0.1.7; the ways out are in
+  [install-and-recovery.md §6](install-and-recovery.md#6-updates).
+- **Evidence:** [review record](../evidence/fixes/updates/review-0.1.6.md) (fourth and fifth review); E-055, E-057.
+- Written down on 2026-12-14 from: evidence/fixes/updates/review-0.1.6.md lines 70-80; DEVELOPMENT.md section 5a ("Known
+  issues of 0.1.6"), E-055, E-057.
+
+### D-031
+
+**Tests record facts, judge them separately, and use the real programs**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-03 to 2026-12-11, one lesson at a time (dates below).
+- **Context:** Several tests passed or failed for the wrong reason. Each rule below names the experiment that showed it.
+- **Decision:**
+  - Each negative variant of an update test is its own image with its own digest (2026-12-03, E-037). Signatures attach
+    to the manifest digest, so one image pushed under three tags carried the valid signature under every tag;
+    `lab/image-update-test.sh publish` now stops if two digests collide.
+  - Only refusal errnos (EPERM, EACCES, EKEYREJECTED, ...) count as a refusal, and a crashed probe helper is an error
+    (2026-12-03, E-038). On the real PC a refusal counts only if the TPM itself gives the reason (2026-12-11, E-067).
+  - Boot every kernel parameter instead of only reading sources (2026-12-08, E-044): three rounds of reading had missed
+    `nolapic`, and one sweep takes 12 minutes. Run the sweep on TGOS's real protected line (2026-12-10, E-058).
+  - Release scripts record facts, and `lab/release_judge.py` decides pass or fail (2026-12-08, E-045).
+  - The automatic installation of every release is in German (2026-12-08, E-051, E-052): every system not set up in
+    English was NOT MET, because TGOS's runtime hardening recognised the kernel's refusal by its English text.
+  - Run the real tool, not a stand-in (2026-12-09, E-054): a stand-in accepts what the real tool refuses. The helper
+    runs against the real bootc, ostree and rpm-ostree, and the signing scripts against the real skopeo, in every
+    release build since 0.1.7 (E-057).
+- **Rejected alternatives and why:** in each case the earlier way, for the failure named.
+- **Consequences:** every release run records facts and judges them with `lab/release_judge.py`, installs in German, and
+  runs the helper and the signing scripts against the real programs (E-045, E-052, E-057). The plan for 0.1.8 runs the
+  sweep on the real line again for its new kernel (DEVELOPMENT.md section 5a). A new test is shown to fail on the old
+  code ([CLAUDE.md](../CLAUDE.md), "Prove, then claim").
+- **Evidence:** E-037, E-038, E-044, E-045, E-051, E-054, E-057, E-058, E-067; [physical security
+  record](../evidence/physical/security-2026-12-11.md).
+- Written down on 2026-12-14 from: DEVELOPMENT.md E-037, E-038, E-044, E-045, E-051, E-054, E-057, E-058, E-067;
+  evidence/physical/security-2026-12-11.md ("What this adds to the lab's results");
+  evidence/fixes/updates/review-0.1.6.md (last section).
+
+### D-032
+
+**Device-unique data of real PCs stays out of the public repository**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-02 (E-015: device-unique certificates kept out of the repository); applied to all evidence before
+  it was published, on 2026-12-08 ([evidence/README.md](../evidence/README.md)).
+- **Context:** The repository is public, since 2026-12-10. An EK certificate and EK public key are a permanent, globally
+  unique hardware identifier, and a firmware log carries SMBIOS serial numbers and GPT GUIDs
+  ([attestation-protocol.md](attestation-protocol.md) §12).
+- **Decision:** the certificate and the firmware logs of the real PC are never part of the project; logs read from
+  Windows stay on the PC (E-053). Evidence is redacted before it is committed: the Windows user name and the PC's
+  network name are replaced by `user` and `lab-pc`, serial numbers are cut, the TPM's key names, register values and
+  disk ids are cut in the physical results, and names, ids, room codes and network addresses in game logs are replaced
+  by `<...>`. `lab/suite/physical.py` keeps its raw output, with the TPM's certificate and keys, in a folder only root
+  can read, and writes `summary.txt` and `summary.json` for publishing.
+- **Rejected alternatives and why:** publishing the raw output of the physical tests: it holds the TPM's certificate
+  (`lab/suite/physical.py`), a permanent, globally unique identifier of the PC
+  ([attestation-protocol.md](attestation-protocol.md) §12).
+- **Consequences:** the real PC's certificate and firmware log cannot be checked again from the repository; the records
+  give the results and say what was cut. Personal data that is already in the public history (E-061) can only be removed
+  by rewriting that history, which is the owner's decision ([roadmap.md](roadmap.md#waiting-for-the-owner)).
+  [CLAUDE.md](../CLAUDE.md) rule 4 makes this a check before every push.
+- **Evidence:** [evidence/README.md](../evidence/README.md); E-015, E-053, E-061, E-067.
+- Written down on 2026-12-14 from: DEVELOPMENT.md E-015, E-053, E-061 and section 6 ("Personal data in the public
+  history"); evidence/README.md lines 43-55; lab/suite/physical.py lines 21-22; docs/attestation-protocol.md §12.
+
+### D-033
+
+**A title is `fully_verified` only after a whole match**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-11 (E-065).
+- **Context:** Until then `fully_verified` asked for an anti-cheat-protected online session joined in Protected Gaming
+  Mode. On 2026-12-11 a game with EAC joined one room in an EAC session on the real PC, for at most 33 seconds
+  (PHYSICAL, E-065).
+- **Decision:** `fully_verified` needs a whole match played in an anti-cheat-protected online session, in Protected
+  Gaming Mode, with saved evidence. A room joined for seconds never qualifies, nor does an executable that only
+  launches. `bench/gen_game_matrix.py --check` refuses `fully_verified` without an evidence list of existing files.
+- **Rejected alternatives and why:** the earlier definition, which asked only for joining a protected session (E-065).
+- **Consequences:** no title is `fully_verified` ([game-compatibility-matrix.md](game-compatibility-matrix.md)). The
+  first one is roadmap task 5.
+- **Evidence:** E-065; [games record](../evidence/physical/games-2026-12-11.md);
+  [bench/gen_game_matrix.py](../bench/gen_game_matrix.py).
+- Written down on 2026-12-14 from: DEVELOPMENT.md E-065; bench/gen_game_matrix.py lines 24-30 and 79-84; the same file
+  at commit 5a10286, lines 25-28.

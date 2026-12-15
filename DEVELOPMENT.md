@@ -42,127 +42,24 @@ Status legend: `DONE (evidence)` · `IN PROGRESS` · `BLOCKED (reason)` · `TODO
 
 ## 3. Decisions
 
-### D-001 — VM platform: WSL2 + QEMU/KVM + OVMF (Secure Boot) + swtpm  *(user-approved 2026-12-01)*
-- **Why:** only route on Windows 11 Home that gives a vTPM 2.0 with an EK certificate (swtpm_setup), OVMF builds
-  with Secure Boot and distribution/Microsoft keys, measured boot into the vTPM, qcow2 snapshots/rollback, and a
-  Linux-native toolchain (podman/bootc for image builds, tpm2-tools) in one place.
-- **Rejected:** Hyper-V (not available on Home); VirtualBox 7.2.14 (VBoxSDS disabled; slower on top of Hyper-V;
-  vTPM EK-certificate support unclear; would still need a Linux build VM); QEMU for Windows (no swtpm backend on
-  Windows → no vTPM); VMware Workstation (account-gated download).
-- **Host impact:** WSL package install + a new WSL distro on D:. No boot configuration, partition, firmware or
-  security-setting changes (VirtualMachinePlatform/HypervisorPlatform were already enabled).
+The decision records are in [docs/decisions.md](docs/decisions.md). D-001 to D-009 were written here while the
+decisions were made and moved there on 2026-12-14, word for word, each with a header that gives its status, the date
+it was decided and the experiments that support or changed it. The numbers stay: "D-009" in any document means
+[D-009 in docs/decisions.md](docs/decisions.md#d-009). Records from D-010 on were written down there on 2026-12-14
+from this log and the other records, and a new decision gets the next free number there, not here. The index of all
+records is at the top of that file.
 
-### D-002 — Base distribution: Bazzite (Universal Blue), as a bootc-derived image pinned by digest
-- **Evidence:** [R8](research/R8-distro-evaluation.md) ranking + lab inspection of `ghcr.io/ublue-os/bazzite:stable`
-  45.20261125 (digest `sha256:b0c3d992…`): kernel `7.3.5-ogc3.1.fc45` and all out-of-tree modules (xone, openrazer,
-  v4l2loopback, nct6687d, …) signed by **Universal Blue** (`spki d4a2d02f…`, same key as `/etc/pki/akmods/certs/akmods-ublue.der`,
-  valid to 2124) — on Epic's well-known list; Fedora shim 16.1 + GRUB 2.12 (Microsoft → Fedora CA chain); bootc 1.17 /
-  ostree 2026.4 with composefs, read-only sysroot, rollback; cosign-signed images; NVIDIA variant ships ublue-signed modules.
-- **Why not stock Fedora:** NVIDIA needs RPM Fusion akmods signed with a *local* MOK (not well-known; RPM Fusion
-  declined pre-signed modules). **Why not Ubuntu 26.04 (contingency):** no `bpf` in `CONFIG_LSM`, less gaming polish,
-  no image-based atomic updates by default. **openSUSE:** IOMMU passthrough by default. **Nobara/CachyOS:** EAC CAs not on Epic's public list.
-- **Known gap closed by TGOS:** Bazzite's OGC kernel has *no* lockdown-on-Secure-Boot (`CONFIG_LOCK_DOWN_IN_EFI_SECURE_BOOT`
-  absent, `LOCK_DOWN_KERNEL_FORCE_NONE`, `MODULE_SIG_FORCE` unset) → stock Bazzite with SB on runs lockdown `none` and allows kexec.
-  `SECURITY_LOCKDOWN_LSM_EARLY=y`, so explicit `lockdown=integrity` works.
-  *Corrected on 2026-12-08:* this entry also said that it accepts unsigned modules. It does not while Secure Boot is on: IMA's architecture
-  policy (`CONFIG_IMA_ARCH_POLICY=y`) switches signature enforcement on, and the same kernel refuses an unsigned module in TGOS's General
-  mode ([probe](evidence/M6/tgos-dev-0.1.2/N-08b/enforcement-probe.json)). The measured command line does not show this, so TGOS
-  still sets `module.sig_enforce=1`. Stock Bazzite itself was probed later and refuses the unsigned module as well (E-048).
-
-### D-003 — Protected Gaming Mode is the default boot; "General (developer) mode" is the extra entry
-- Protected kernel parameters ship in the image via `/usr/lib/bootc/kargs.d/` → bootc itself keeps them on the default
-  deployment across updates (the robust path). A TGOS service generates a **General** GRUB entry in `/boot/grub2/custom.cfg`
-  (sourced by bootupd's static `41_custom.cfg`) = same deployment minus protected parameters, `tgos.mode=general`.
-- Rationale: Epic's post — "the more distributions that meet these requirements by default, the fewer players will need
-  to change their setup". Users who need kexec, kernel debugging or direct hardware access pick General explicitly; that boot is
-  measured differently (PCR 8), so it can never be mistaken for a protected boot. (*Corrected on 2026-12-08:* General mode does not help with
-  unsigned modules. Own or DKMS modules need an enrolled key in both modes, and SB-3 fails in both while that key is enrolled.)
-- Validated mechanism on classic Fedora first (E-012/E-014); bootc variant validated in M5.
-
-### D-004 — Attestation: purpose-built independent verifier, not Keylime
-- Pure-Python verifier (no tpm2-tools on the verifier side) so vendors can audit it (about 1.5 kLoC when this was decided, 7,600 lines with comments in 0.1.2): TPM structures, quote, MakeCredential,
-  EK chain, TCG log replay with data↔digest binding, policy. Keylime remains the reference for fleet use ([R9](research/R9-attestation-prior-art.md)).
-- Two round trips per attestation and no separate enrolment (corrected on 2026-12-08: this said "one round trip after enrolment";
-  `src/tgos/evidence.py`). The quote nonce = SHA-256("tgos-attest-v1"‖session‖ActivateCredential secret‖optional relying-party
-  challenge, since E-019), so one quote proves freshness **and** AK residency in the certified TPM. Results are Ed25519-signed and
-  always carry a disclaimer that this is a development verifier and not an anti-cheat vendor's decision; virtual TPMs can only
-  yield `met_on_virtual_tpm`.
-
-### D-005 — Physical TPM trust store = Microsoft's signed TrustedTpm package; lenient anchors, strict paths
-- `data/tpm-roots` imported by `tools/tpm_roots.py` from Microsoft's Authenticode-signed `TrustedTpm.cab` (52 roots /
-  341 intermediates, 9 vendors incl. AMD fTPM, which R9 could not source elsewhere). Hash-pinned; provenance in `index.json`.
-- Real TPM PKI violates strict DER (E-016). Policy: non-strict certificates may be **anchors** (trusted by pinning: only
-  subject, key, validity used) but never intermediates; extension fields of leaf certificates may be read from the signed
-  TBS bytes when strict parsing fails, with a warning surfaced in the result. Every signature is verified over original bytes.
-  (Corrected on 2026-12-08: "never intermediates" ended with round 4, E-042. A non-strict intermediate is now used if `index.json`
-  pins its hash and its signature verifies with a trust anchor; that holds for all seven in the package. Certificates from the TPM
-  are still never read leniently.)
-- TPM-stored EK chains (TCG indices 0x01C00100+) are accepted as *untrusted path material* (`ek_chain`, ≤16 certs).
-
-### D-006 — ptrace_scope=1 in Protected Gaming Mode; handhelds are not a protected-by-default target yet
-- `ptrace_scope=2` would very likely break Proton (wineserver needs `PR_SET_PTRACER` exceptions, honoured only at scope ≤1:
-  research R6/R7, flagged by docs + synthesis). Protected mode measures `sysctl.kernel.yama.ptrace_scope=1`; K-9 warns only
-  at 0. Game-memory protection is the anti-cheat's own BPF LSM program (EAC-8). Raise to 2 only after Wine/Proton is
-  tested under it. (*Tested since:* scope 2 breaks Wine's access to its own processes, [performance.md](docs/performance.md) F1, so it stays at 1.)
-- Bazzite's OGC kernel dropped `lockdown` from CONFIG_LSM on 2026-08-03 so `ryzenadj` TDP control keeps working on handhelds,
-  and `ujust check-anticheat` tells handheld users to hold off on lockdown (fact-checked, R1). EAC v2 still requires
-  lockdown (IOMMU is exempt for handhelds). So the protected-by-default image targets desktops; a handheld variant needs
-  TDP control through lockdown-compatible interfaces first. Known blocker, not hidden.
-
-### D-007 — Seal the pre-OS measurements with IMA's boot_aggregate; identify the boot path by reference digests
-- Replay binds the *digest sequence per PCR*, not *when* an event was extended, and the TPM never binds event types, PCR
-  labels or event data that is not hashed. Root can extend PCRs 0-15 after boot. First-occurrence rules (E-018) only help
-  when a genuine event exists; on boots whose PCR 8 is genuinely empty (UKI/systemd-boot) a single appended event wins
-  (review eventlog-1/policy-2, critical). Fix: quote PCR 10, replay the IMA log (template digests recomputed from template
-  data), and require IMA's first entry `boot_aggregate` = H(PCR 0..9 at kernel init, before userspace) to equal
-  H(replayed TCG PCR 0..9). Any post-boot extension of PCR 0-9 then fails, however events are relabelled or ordered.
-- Device paths and labels are attacker-editable; only digests count. The first PCR 4 application must be a
-  Microsoft-signed shim on an Authenticode-digest allowlist (`data/reference/`), and a well-known `db` authority must exist.
-- Kernel command lines are interpreted with the kernel's own `next_arg()` semantics, exact sysctl names, allowlisted IOMMU
-  tokens, and protected boots must have a "clean" command line (review policy-1/3/4/6).
-- Round 3 (E-034): IMA can be kept from extending PCR 10 (kdump-mode `ima=off`, `initcall_blacklist=security_initcall_late`
-  on 7.x or `init_ima` on older kernels, TPM-bypass), so the boot path may not rely on the seal. TGOS accepts exactly
-  shim → allowlisted GRUB build → one kernel, judged on PCR 4 order. GRUB is pinned by Authenticode digest
-  (`data/reference/grub-allowlist.json`) because Fedora also signs `grubx64-cc.efi`, which measures nothing into PCR 8.
-  The firmware `db` authority must precede shim's SbatLevel in PCR 7, MokList/MokListX must be in PCR 14, and the
-  measured line may not disable or weaken IMA. `lab/image-build.sh` refuses an image whose shim or GRUB is not on the
-  allowlists ([0.1.3 check](evidence/M4/0.1.3/desktop/boot-path-refcheck.txt)).
-- Round 4 (E-042; added on 2026-12-08): MokManager may run between shim and GRUB, if its digest is listed with that shim build.
-
-### D-008 — Epic's Linux path: official launcher and service, no TGOS kernel-parameter change (2026-12-03)
-- Fortnite went live on Linux on 2026-12-02: the Windows build under Proton, from the Epic Games Launcher, protected by
-  EAC v2 (eBPF + a system service, no kernel module). Epic lists Bazzite among the tested distributions. Its player guide
-  gives Bazzite four parameters: `lockdown=integrity iommu.passthrough=0 intel_iommu=on sysctl.kernel.kexec_load_disabled=1`
-  (evidence/sources/epic-eac-linux-v2-beta-2026-12-03.md). Protected Gaming Mode already measures all four, so TGOS
-  changes nothing in its parameters.
-- TGOS never redistributes Epic's binaries. `ujust install-epic-games-launcher` downloads Epic's official AppImage on the
-  user's request (Fedora-family systems are supported with the AppImage). `ujust install-eac-helper` runs Epic's
-  documented `easyanticheat_eos_setup install standalone`, and only Flatpak launchers need it. Both ship in image 0.1.1.
-- Bazzite already ships `ujust check-anticheat` (a runtime readiness check). TGOS keeps it as an independent second
-  opinion next to its measured `tgos status`.
-
-### D-009 — The verdict counts Epic's list, measured command-line integrity and runtime enforcement (2026-12-04)
-- **Decision.** `eac_linux_v2_platform_requirements` is met only if all of these pass:
-  - TGOS's 12 checks for Epic's eight published requirements (corrected on 2026-12-08: this said "Epic's 12 published checks"): TPM-1, MB-1, MB-2, SB-1..3, K-1..5, IO-1;
-  - **K-6:** no integrity-weakening or boot-control parameter on the measured kernel command line;
-  - **PM-2:** Protected Gaming Mode's runtime enforcement is in force. This applies only on TGOS protected boots
-    (measured `tgos.mode=protected`); elsewhere it is n/a.
-
-  UNKNOWN or missing in any of these means `not_met`. The list lives in `tgos.policy.checks.VERDICT_CHECKS`, and the
-  dashboard imports it. Round 4 first drafted this as "D-008"
-  ([brief](evidence/fixes/round4/lead-brief.md)).
-- **Why.** The round-3 review showed root could add `init=/bin/sh`, a kernel debugger,
-  `efi=no_disable_early_pci_dma` or `systemd.mask=tgos-protected-hardening.service` to the protected entry and still
-  get `met_on_virtual_tpm` (bypass F1, image IMG-1). A masked hardening unit also went unnoticed. Epic's requirements
-  presuppose that the measured boot is the one whose properties are reported.
-- **Consequences:**
-  - honest but weakening parameters now fail the verdict (`mitigations=off`, `nokaslr`, ...);
-  - four K-6 entries are reported but not counted, each for a stated reason: `vfio_pci.ids` (IO-1 judges the IOMMU),
-    `ima_appraise=` (ignored under Secure Boot), `selinux=0` and `enforcing=0` (K-7 reports SELinux). Values of `lockdown=`,
-    `module.sig_enforce=` and the kexec sysctl that have no effect are reported the same way; K-2, K-3 and K-4 judge those;
-  - remote PM-2 facts are attester-reported, so they can only add failures; an attester that reports nothing gets
-    n/a, and a remote verifier never sees an `/etc` mask;
-  - removing `tgos.mode=protected` makes PM-2 n/a, so the boot is judged like any distribution: Epic's 12 + K-6.
+| ID | Decision | Status |
+|---|---|---|
+| [D-001](docs/decisions.md#d-001) | VM platform: WSL2 + QEMU/KVM + OVMF (Secure Boot) + swtpm | partly superseded by D-010 |
+| [D-002](docs/decisions.md#d-002) | Base distribution: Bazzite (Universal Blue), as a bootc-derived image pinned by digest | accepted |
+| [D-003](docs/decisions.md#d-003) | Protected Gaming Mode is the default boot; "General (developer) mode" is the extra entry | accepted |
+| [D-004](docs/decisions.md#d-004) | Attestation: purpose-built independent verifier, not Keylime | accepted |
+| [D-005](docs/decisions.md#d-005) | Physical TPM trust store = Microsoft's signed TrustedTpm package; lenient anchors, strict paths | accepted, amended in place |
+| [D-006](docs/decisions.md#d-006) | `ptrace_scope=1` in Protected Gaming Mode; handhelds are not a protected-by-default target yet | accepted |
+| [D-007](docs/decisions.md#d-007) | Seal the pre-OS measurements with IMA's `boot_aggregate`; identify the boot path by reference digests | accepted, extended in place |
+| [D-008](docs/decisions.md#d-008) | Epic's Linux path: official launcher and service, no TGOS kernel-parameter change | accepted |
+| [D-009](docs/decisions.md#d-009) | The verdict counts Epic's list, measured command-line integrity and runtime enforcement | accepted |
 
 ## 4. Experiments & failures
 
@@ -230,7 +127,7 @@ Status legend: `DONE (evidence)` · `IN PROGRESS` · `BLOCKED (reason)` · `TODO
 | E-061 | 2026-12-10 | **The hand-off made ready for the project lead's PC: TGOS 0.1.7 checked against its parts, and a one-command setup that leaves Claude Code waiting for the sign-in.** The lead asked for the stick to be "preconfigured for this hardware" with Claude "ready to be signed in". (a) A check of files, nothing started on the PC: its device list, exported read-only on its Windows (`tools/windows-devices.ps1`), checked inside the 0.1.7 image of the stick's ISO with `tools/hw-support.py` ([record](evidence/handoff/hardware-support-0.1.7.txt)). (b) VIRTUAL lab: `tools/set-up-this-pc.sh`, copied to the stick's data partition, run as the normal user on `tgos-iso` (Secure Boot, vTPM, vIOMMU; installed from the lab's unattended 0.1.6 ISO, updated to 0.1.7 by its daily update, switched to the NVIDIA image and back, E-059: not a fresh 0.1.7 install), from a FAT32 image attached as a USB stick and mounted with the desktop's options, with the user's files of earlier runs removed; once with `--yes` and once through a terminal that answers the questions, with a sudo that asks for a password (`lab/handoff-setup-test.sh`, `lab/pty-drive.py`, [log](evidence/handoff/setup-test.txt)). (c) Two rounds of independent review before the stick was written: four reviewers (the real PC, security and privacy, the lead's steps, the evidence), then three (are the fixes real, new bugs, the claims against the final logs), each finding attacked by a skeptic ([record](evidence/handoff/review.md)) | **(a)** Every essential device has a matching driver and the firmware its chip needs: Radeon RX 9070 XT (amdgpu with the 20 files of Navi 48: GC 12.0.1, PSP and SMU 14.0.3, DCN 4.0.1, SDMA 7.0.1, VCN 5.0.0; Mesa 26.3.1, whose RADV, 64- and 32-bit, and radeonsi know gfx1201), Intel graphics (i915 and xe, the MTL firmware), RTL8125 (r8169), RTL8922AE Wi-Fi 7 (rtw89_8922ae; Broadcom's wl also matches by class but is blacklisted) and its Bluetooth (btusb, btrtl), NVMe, SATA, USB 3 and USB4, both HD audio controllers, the TPM (tpm_crb built in). No NVIDIA card, so the desktop image on the stick is the right one; the check found nothing to add to TGOS. Not in the device list: the other USB devices and the sound codecs. **(b)** 68 checks pass. The test system had no web browser and no Flatpak. The setup checks Claude Code's release list against Anthropic's pinned release key and the program against it (the refusals: `tests/test_setup_verify.py`, throwaway keys), installs it (native, `~/.local`), installs Firefox as a Flatpak of the user and makes it the default for https links (read with xdg-mime; Firefox itself started headless and drew a page; no link was opened in a desktop session), and puts in place the project at GitHub's `main` with `CLAUDE.md`, the assistant's notes (also under the path the shell shows), the old PC's user names for `tools/redact.py`, the settings, gh from Homebrew and a valid launcher. Konsole takes the launcher's options; Claude Code's first start shows its welcome and waits for the first setup question, before the sign-in, and leaves no session file; the launcher passes the hand-off prompt until a first start produced a session, and only in one window. TGOS's own check runs, its first result is never overwritten, and three wrong passwords check nothing. A second run installs nothing; nothing is written to the stick. The verdict (met on a virtual TPM), which files in `/etc` differ from the image and their contents, the layered packages, the booted image and the system's Flatpaks are the same before and after. **(c)** 30 findings (27 confirmed), then 20 (17 confirmed); every confirmed one was dealt with before the stick was written (for SEC-2 and SEC-8 by stating them; the decisions are the lead's) | **Nothing in TGOS was changed for this PC.** The stick's installer is the release ISO's files, boot code and EFI partition, with new partition tables and media checksum (149 bytes); no 0.1.7 test installed from the interactive ISO (the release run installs from the unattended one), and the stick image was booted only to the installer's welcome page. What is specific is the developer's home folder; outside it only Homebrew's `/home/linuxbrew` changes (gh). The lab test found one fault in the setup on its first try (`ln` took the notes folder's name, which begins with `-`, for an option). The review found the serious one that the lab had missed because it never looked: a fresh TGOS has no web browser, so the Claude sign-in could not have been completed on this PC (GitHub's code can be typed on a phone). It also found statements that said more than was checked (the stick's installer "unchanged", a file check read as a hardware test, a ten-second limit on the blue screen that applies only to a different screen, the saved status output called device-unique), an install fallback that would have skipped the signature check, and two standing risks: both signing keys still on this PC, and a push token on the development PC is as good as the update key (section 6). Not testable in the lab: the two sign-ins, windows on a real screen, and links opened in a desktop session. While the stick was being written, a check clone on Windows stopped at nine evidence file names that are too long for Windows, and they turned out to carry the old Windows user name (tracked since 0.1.5, public since 2026-12-10): `tools/redact.py` had only ever looked at file contents. It now renames file and folder names too (test), and the nine were renamed; the old names stay in the public history (section 6). The first physical result comes when the lead lets the setup run `sudo tgos status`; the output (TGOS's checks and verdict) stays in the home folder until it has been read for anything identifying |
 | E-062 | 2026-12-10 | **The first installation on real hardware (PHYSICAL), stopped at the boot loader; the cause reproduced; the PC cleaned; the same layout installed in the lab.** The lead installed the 0.1.7 stick into about 159 GB of free space next to Windows on the Samsung disk of their PC ([record](evidence/physical/first-install-2026-12-10.md)) | **PHYSICAL:** the stick starts, the installer's pages work on the RX 9070 XT, automatic partitioning used only the free space. Then: `Bootloader write config: grub2-mkconfig: Child process exited with code 1`. "GPU failed to initialize" at the start is a side issue: the installer has the graphics drivers but none of their firmware. **VIRTUAL** (`lab/beside-windows-test.sh`, a copy of the PC's EFI partition): the same error, word for word, with the files as they were ([log](evidence/M5/0.1.7/beside-windows/stale.txt)); without the old Linux's files 0.1.7 installs next to Windows, starts with Secure Boot, meets the requirements on a virtual TPM and leaves Windows' 138 boot files and its partitions unchanged ([log](evidence/M5/0.1.7/beside-windows/clean.txt)) | The EFI partition that TGOS shares with Windows still held `EFI/fedora/grub.cfg` of a Linux that was gone; ostree then takes GRUB for the active boot loader and runs `grub2-mkconfig`, which cannot work in the installer. No lab test had shared Windows' EFI partition, and the instructions named only a separate disk. At the lead's request the old files, their firmware entry and the two partitions of the failed attempt were removed from the PC (two backups; script checked by three reviewers first). **Permanent fix for the installer:** `image/installer/shared-efi.ks` (ostree leaves the boot loader to bootupd; it stops before it would replace the files of a Linux that is still there). With it the same old files no longer stop the 0.1.7 lab installer, and the result is the same as on the clean layout ([log](evidence/M5/0.1.7/beside-windows/stale-with-fix.txt)). It is in both ISO builds from the next version on (unit test); to check there: that the interactive ISO, whose kickstart text is in `interactive-defaults.ks`, runs it too |
 | E-063 | 2026-12-10 | **The second installation on real hardware (PHYSICAL) went through; the first start stopped at the missing kernel key.** Same PC and place as E-062, after the cleanup | **PHYSICAL:** 0.1.7 installed into the free space next to Windows; the firmware starts TGOS's shim and GRUB (entry "Bazzite", first in the boot order); then `bad shim signature` / `you need to load the kernel first`. The blue screen had come up, but the lead did not know the password it asks for, and the request was dropped (no `MokNew` left, `MokListRT` with Fedora's key only, read from Windows) | The password `universalblue` stands in the guide and on the stick, not where it is needed, and the assistant's last message had only said that the screen might not come. With the lead's explicit yes the request was put back from Windows: the bytes of mokutil's own `MokNew`, `MokAuth` and `MokTimeout`, made in a lab VM from the key file of the 0.1.7 image and tried there first (variables written, blue screen, password, key enrolled), then written with Windows' firmware variable function and read back identical; Secure Boot stayed on, and only the person at the blue screen can enroll the key. **Open:** the password has to be on screen at that moment (the installer's last page, a line in TGOS's GRUB error path); a way back to the blue screen that needs neither Secure Boot off nor another system. The Windows clock was six hours ahead after both installations, so the installer did set the hardware clock to UTC although Windows was there: the guide (section 3, "The clock") says otherwise |
-| E-064 | 2026-12-10 and 11 | **TGOS runs on a real PC and meets the requirements there; its physical TPM attests it (PHYSICAL).** The 0.1.7 of E-063 started at 23:30 CST, after the lead had confirmed the kernel key at the blue screen. The assistant, now running on that system, read its journal, its state files and the installer's log, ran TGOS's own check, and attested the PC against the development verifier with `--require-physical` (on the same PC, as a normal user) ([record](evidence/physical/first-start-2026-12-10.md)) | **`met`, the project's first that is not on a virtual TPM:** `sudo tgos status` with exit code 0, all 14 counted checks pass; `sudo tgos attest` with exit code 0, `hardware_trust: physical`, Intel PTT through Intel's on-die certificates, the result's signature valid with the pinned key. Secure Boot, lockdown, 30 translated IOMMU groups, no failed service; every essential device has its driver and firmware, and the Radeon draws with acceleration. The updater app asked GitHub, accepted the signed image and found the version that already runs | **Two faults that no VM had shown.** (a) The check during the start said `not_met` (PM-2): `plymouth-quit-wait.service` ended 191 ms before `plymouthd` did, and `tgos-status.service` began in between (in a lab VM the gap was 0 to 33 ms, [log](evidence/fixes/round4b/protocol/dvr07_live.txt)). Nothing is less protected, but a new owner sees a red result first. To fix: wait for the process, not for the unit. (b) The clock was six hours ahead in Windows and, at the first start of TGOS, for 12 seconds. **This corrects E-063:** the installer did find Windows and did write local time into the clock chip, as the guide says, but its time service was still running, and the kernel then wrote UTC over it (concluded from the log, the chip and the kernel's source, not watched). To fix in the installer: stop the time service, then write the chip. Not shown: a second start, General mode, the tests that need a restart, a change of version on real hardware, another PC, and what an anti-cheat decides |
+| E-064 | 2026-12-10 and 11 | **TGOS runs on a real PC and meets the requirements there; its physical TPM attests it (PHYSICAL).** The 0.1.7 of E-063 started at 23:30 CST, after the lead had confirmed the kernel key at the blue screen. The assistant, now running on that system, read its journal, its state files and the installer's log, ran TGOS's own check, and attested the PC against the development verifier with `--require-physical` (on the same PC, as a normal user) ([record](evidence/physical/first-start-2026-12-10.md)) | **`met`, the project's first that is not on a virtual TPM:** `sudo tgos status` with exit code 0, all 14 counted checks pass; `sudo tgos attest` with exit code 0, `hardware_trust: physical`, Intel PTT through Intel's on-die certificates, the result's signature valid with the pinned key. Secure Boot, lockdown, 30 translated IOMMU groups, no failed service; every essential device has its driver and firmware, and the Radeon draws with acceleration. The updater app asked GitHub, accepted the signed image and found the version that already runs | **Two faults that no VM had shown.** (a) The check during the start said `not_met` (PM-2): `plymouth-quit-wait.service` ended 191 ms before `plymouthd` did, and `tgos-status.service` began in between (in a lab VM the gap was 0 to 33 ms, [log](evidence/fixes/round4b/protocol/dvr07_live.txt)). Nothing is less protected, but a new owner sees a red result first. To fix: wait for the process, not for the unit. (b) The clock was six hours ahead in Windows and, at the first start of TGOS, for 12 seconds. **This corrects E-063:** the installer did find Windows and did write local time into the clock chip, as the guide says, but its time service was still running, and the kernel then wrote UTC over it (concluded from the log, the chip and the kernel's source, not watched). To fix in the installer: stop the time service, then write the chip. Not shown: a second start, General mode, the tests that need a restart, a change of version on real hardware, another PC, and what an anti-cheat decides. **Later (2026-12-14):** the PC started 9 more times, all in Protected Gaming Mode; the status check during the start said `not_met` at all 8 of them that reached it, and the status unit was not run again after a login ([record](evidence/physical/starts-2026-12-10-to-14.txt)) |
 | E-065 | 2026-12-11 | **The first games with an anti-cheat on TGOS (PHYSICAL).** 0.1.7 in Protected Gaming Mode on the lead's PC, in the same start as E-064. (a) Goose Goose Duck, Easy Anti-Cheat through Valve's Proton Experimental, played by the lead; the assistant only read the logs. (b) The native Linux client of Unturned with BattlEye, against a server of our own on the same PC, started by scripts and played by nobody ([lab/games](lab/games)). (c) Epic's launcher for Linux, started once for 75 seconds without an account ([record](evidence/physical/games-2026-12-11.md)) | **(a)** EAC's module for Linux loaded in both runs; in the second the game joined an online room in an EAC session, and the game was closed after at most 33 seconds there. No violation, no kick. **(b)** BattlEye loaded on both sides; connected for 14 minutes and 45 seconds, until the script's time limit; no kick. **(c)** The launcher's own check for EAC Linux v2: "EAC readiness checked: 0 failing ([])". The kernel's log has no refusal by SELinux, IPE or lockdown; `sudo tgos status` said `met` before and after | Nobody played a whole match, so nothing is `fully_verified`: that status now asks for a whole match, not only for joining a protected session. The launcher's line got its counter-check the same day (E-068). Open: BattlEye through Proton, a game company's own server with BattlEye, and Fortnite with EAC's service, which needs somebody with an Epic account |
 | E-066 | 2026-12-11 | **The lab on a PC that runs TGOS itself.** The old one ran in WSL on Windows; the PC now runs TGOS. Everything that `lab/*.sh` needs now lives in one container with systemd and Fedora 45 (`lab/host-container.sh`); the PC stays in Protected Gaming Mode and nothing is installed on it ([record](evidence/fixes/real-pc/lab/README.md)) | **Works.** VMs with KVM, Secure Boot and software TPMs, image builds, loop devices and containers inside the container. 0.1.7 built there from its tag has the release's image id `fee3ac3c...`, so a third place gives the identical image. 1,748 unit tests pass, 5 are skipped. The README's quick start runs as written in an empty lab, in two minutes ([log](evidence/fixes/real-pc/lab/quick-start.txt)). The container cannot open the PC's disks, Windows' partition, TPM, memory or NVRAM ([check](evidence/fixes/real-pc/lab/limits.txt)) | This guards against mistakes, not against hostile software: root in the container has every capability. Found on the way: podman's default address range exists twice with a container in a container; a write cache (dm-writecache) stays full under load with its default setting. The record says why the five tests are skipped |
 | E-067 | 2026-12-11 | **Attacks on the attestation, tried with a real TPM (PHYSICAL).** 0.1.7 in Protected Gaming Mode on the lead's PC, in the same start as E-064. New: `lab/suite/physical.py` repeats the security suite's tests that need no restart on the PC it runs on, with the suite's own attacking agent ([record](evidence/physical/security-2026-12-11.md)) | **13 passed, 0 failed, in three minutes:** another TPM's keys and secrets, evidence sent again, too late or changed, hidden keys, a smaller quote, a forged result, and a sysctl that root changes. Each was refused by Intel's firmware TPM, by the verifier or by the named check; every genuine attestation in between was `met` with `hardware_trust: physical`. Afterwards the PC was `met`, with the kernel's taint value and the TPM's lockout counter, stored keys and NV indices as before | Two reviews read the script before it ran. Their most important finds: a TPM that gives no answer would have counted as a refusal, and the suite's agent did not send the certificate authorities that this TPM alone stores, so that even genuine evidence would have failed. **Not run: N-08a** (foreign modules, `/dev/mem`, kexec), because the kernel keeps the refused modules' names in its list of measured files until the next restart, and people play on this PC; it is the last thing to do before a restart ([physical-validation.md](docs/physical-validation.md), step 6). Open: the tests that need a restart, a verifier on another machine |
@@ -280,10 +177,14 @@ Every result below is VIRTUAL (QEMU/KVM, OVMF Secure Boot, swtpm, emulated VT-d)
   registry, signed on GitHub, published (the packages public), a real update from GitHub's registry (0.1.5 to 0.1.6, E-056), and the first new version that an installed
   PC found by itself with its daily update: 0.1.6 to 0.1.7, signed on GitHub and given to all PCs as `stable` (E-057, E-059); the NVIDIA image loaded from GitHub with
   `ujust tgos-updates nvidia` (E-059 d). On the first real PC the timer started the daily update by itself (E-069). Not shown: an NVIDIA GPU, a change of version on a physical PC.
-- [ ] **Physical PCs**, PHYSICAL: on one PC 0.1.7 is installed next to Windows, has started once, and was `met` locally and in an attestation by its real TPM, with the verifier on the same PC (E-062 to E-064,
+- [ ] **Physical PCs**, PHYSICAL: on one PC 0.1.7 is installed next to Windows, has started 10 times by 2026-12-14 (see docs/status.md), and was `met` locally and in an attestation by its real TPM, with the verifier on the same PC (E-062 to E-064,
   [record](evidence/physical/first-start-2026-12-10.md)); the attacks that need no restart were refused there (E-067). Open: the tests that need a restart, and at least two more kinds of PC (section 6).
 
-## 5a. Status (2026-12-11)
+## 5a. Status on 2026-12-11 (history)
+
+> This section records the state on 2026-12-11, when the project moved to the first real PC. It is not updated any
+> more. The current state is in [docs/status.md](docs/status.md), the open problems are in
+> [docs/known-issues.md](docs/known-issues.md), and the next tasks are in [docs/roadmap.md](docs/roadmap.md).
 
 - **TGOS runs on a real PC and meets the requirements there** (E-064, [record](evidence/physical/first-start-2026-12-10.md)). The lead's PC started 0.1.7 on 2026-12-10 at 23:30 CST, next to Windows. `sudo tgos status` says `met`, and so does an attestation
   signed by its real TPM, judged by the development verifier on the same PC. On the way there the first installation stopped at an old Linux's GRUB file (E-062), and the second needed the kernel key first (E-063).
@@ -334,7 +235,10 @@ Every result below is VIRTUAL (QEMU/KVM, OVMF Secure Boot, swtpm, emulated VT-d)
 - **Lab:** since 2026-12-11 it runs on the PC under TGOS itself, in one container: `sudo lab/host-container.sh run CMD` ([record](evidence/fixes/real-pc/lab/README.md), E-066). It may use 22 GB of the PC's 30 GB of memory. Its data lies on the PC's hard disk
   with a write cache on the SSD (`lab/host-container/slow-disk.sh`); after a restart of the PC `/var/srv/tgos-lab-tools/READ-ME.txt` on it says how to bring it back. The lab in WSL is not used any more.
 
-## 6. Remaining tasks / open questions
+## 6. Open tasks on 2026-12-11 (history)
+
+> This list records the open tasks of 2026-12-11 and is not updated any more. Every item that is still open is now in
+> [docs/roadmap.md](docs/roadmap.md) or [docs/known-issues.md](docs/known-issues.md).
 
 - **Physical validation** (R13): at least three machines (Intel PTT, AMD fTPM, a discrete TPM; AMD and NVIDIA GPUs),
   following [physical-validation.md](docs/physical-validation.md). The first one is the project lead's PC (Intel PTT, AMD and Intel graphics): installed, started once, `met` locally and by attestation, with the verifier on the same PC (E-062 to E-064), and the attacks that need no restart were refused (E-067). Still open there: N-08a and the tests that need

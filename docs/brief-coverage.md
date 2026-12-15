@@ -2,7 +2,7 @@
 
 This document compares the project with its brief, [project-brief.md](project-brief.md), from the first to the last sentence. It was written on
 2026-12-08 for TGOS 0.1.3, brought up to TGOS 0.1.5 on the same day, to TGOS 0.1.6 on 2026-12-10 and to TGOS 0.1.7 later that day. The evidence since then is
-listed in [DEVELOPMENT.md](../DEVELOPMENT.md) E-049 to E-064. 0.1.6 added updates from GitHub (E-054). 0.1.7 is 0.1.6 plus the fixes of the fourth and fifth
+listed in [DEVELOPMENT.md](../DEVELOPMENT.md) E-049 to E-069. 0.1.6 added updates from GitHub (E-054). 0.1.7 is 0.1.6 plus the fixes of the fourth and fifth
 reviews of the update path and of the hands-on sessions, and `ujust tgos-updates dev` for the developer builds, on the same Bazzite base. Its release run was on
 2026-12-10 (E-057).
 "By hand" means with mouse and keyboard on the screen of a virtual machine. The operator was the project's AI assistant, not a human tester.
@@ -22,9 +22,9 @@ not installed that way. On 2026-12-10 the project lead, a human, installed it on
 
 Each bullet or requirement of the brief has one row. Only two lists share a row: the six steps of section 9 and the five categories of section 7.
 
-PHYSICAL means one real PC, the project lead's: the installation of 0.1.7 and one start of it ([E-064](../evidence/physical/first-start-2026-12-10.md)). After the login all 14 checks that count passed there.
+PHYSICAL means one real PC, the project lead's: the installation of 0.1.7 and its first start ([E-064](../evidence/physical/first-start-2026-12-10.md)). After the login all 14 checks that count passed there.
 The attacks on the attestation that need no restart were refused there too ([E-067](../evidence/physical/security-2026-12-11.md)).
-A second start, General mode, the negative tests that need a restart and other kinds of PC are missing, so no row is "done" for physical hardware.
+A later start checked after the login, General mode, the negative tests that need a restart and other kinds of PC are missing, so no row is "done" for physical hardware.
 
 ## Summary
 
@@ -32,17 +32,17 @@ A second start, General mode, the negative tests that need a restart and other k
 |---|---|
 | done | 48 |
 | done, VIRTUAL | 49 |
-| partly | 26 |
-| not done | 3 |
+| partly | 27 |
+| not done | 2 |
 | all | 126 |
 
 **The most important gaps, in order**
 
-1. **Only one physical PC has run TGOS, in one start.** The brief asks for physical TPM support, IOMMU protection and trust in the platform. On the project
+1. **Only one physical PC has run TGOS, and its results come from its first start.** The brief asks for physical TPM support, IOMMU protection and trust in the platform. On the project
    lead's PC (Intel PTT, a Radeon and Intel graphics) TGOS's own check and an attestation signed by the real TPM say `met`
    ([E-064](../evidence/physical/first-start-2026-12-10.md)). The check that runs during the start had said `not_met`, a fault of TGOS that is still to be fixed.
    Attacks on the attestation that need no restart were refused there as well ([E-067](../evidence/physical/security-2026-12-11.md)).
-   Not shown on real hardware: a second start, General mode, the negative tests that need a restart, an AMD or discrete TPM, an NVIDIA card, and a verifier on a separate
+   Not shown on real hardware: a later start checked after the login, General mode, the negative tests that need a restart, an AMD or discrete TPM, an NVIDIA card, and a verifier on a separate
    machine. Needed: more test machines and the rest of [physical-validation.md](physical-validation.md).
 2. **No whole match has been played, and no vendor has accepted TGOS.** On that PC Easy Anti-Cheat (Goose Goose Duck, through Proton) let the player into an online
    room for seconds, and BattlEye (Unturned, native, against a server of our own) stayed connected for almost 15 minutes ([E-065](../evidence/physical/games-2026-12-11.md)). Fortnite needs
@@ -245,9 +245,9 @@ A second start, General mode, the negative tests that need a restart and other k
 | Security readiness dashboard | Section 5 above | done, VIRTUAL |
 | Architecture documentation | [architecture.md](architecture.md) | done |
 | Threat model | [threat-model.md](threat-model.md) | done |
-| Game compatibility matrix | [game-compatibility-matrix.md](game-compatibility-matrix.md), 43 titles | done |
+| Game compatibility matrix | [game-compatibility-matrix.md](game-compatibility-matrix.md), 45 titles | done |
 | Performance benchmarks | [performance.md](performance.md) | partly: measured on the Fedora prototype and on 0.1.1, without a GPU. The full benchmark was not repeated on 0.1.6 or 0.1.7 |
-| Installation and recovery instructions | [install-and-recovery.md](install-and-recovery.md). Installer, first start, missing Secure Boot key and extra key were done by hand ([0.1.4](../evidence/M5/0.1.4/by-hand/README.md), [0.1.5](../evidence/M5/0.1.5/by-hand/README.md)); installer and first start again with [0.1.6](../evidence/M5/0.1.6/by-hand/README.md). One real USB stick was written and read back with the project's own tool ([log](../evidence/physical/usb-stick-0.1.6.txt)). On one real PC the project lead did the installation, the key and the first start (PHYSICAL, E-062 to E-064, [record](../evidence/physical/first-start-2026-12-10.md)). The first installation stopped at an old Linux's GRUB file, and the first start at the missing key; both are in the guide's recovery table. With GitHub's registry, these update steps of the guide worked on an installed system in a lab VM, with commands over ssh as root: the change of a 0.1.5 system to `stable` ([log](../evidence/M5/0.1.6/github-update.txt)); on 0.1.7 `sudo bootc upgrade`, the plain `ujust tgos-updates`, and `hold` and its end; the daily update that the guide describes, which loaded 0.1.7 on a 0.1.6 by itself, started at once by the operator ([log](../evidence/M5/0.1.7/github-update.txt)); and on 0.1.7 `ujust tgos-updates nvidia` and `desktop`, in a VM without an NVIDIA card ([log](../evidence/M5/0.1.7/github-nvidia.txt)) | partly: some steps are still marked [UNTESTED], such as custom partitioning and the basic graphics mode. Not shown for updates: following the developer builds, a version taken back on GitHub, and the timer that starts the daily update. Of the helper, only the plain `ujust tgos-updates` and `hold` were run by hand on 0.1.6: the first answered "Image specification is unchanged.", and `hold` ended with the registry's "unauthorized", because the packages were still private ([record](../evidence/M5/0.1.6/by-hand/README.md)). They were made public later that morning. Then `hold` and its end worked by hand in the desktop of the same VM, each with the desktop's password window ([record](../evidence/M5/0.1.6/by-hand-public/README.md)) |
+| Installation and recovery instructions | [install-and-recovery.md](install-and-recovery.md). Installer, first start, missing Secure Boot key and extra key were done by hand ([0.1.4](../evidence/M5/0.1.4/by-hand/README.md), [0.1.5](../evidence/M5/0.1.5/by-hand/README.md)); installer and first start again with [0.1.6](../evidence/M5/0.1.6/by-hand/README.md). One real USB stick was written and read back with the project's own tool ([log](../evidence/physical/usb-stick-0.1.6.txt)). On one real PC the project lead did the installation, the key and the first start (PHYSICAL, E-062 to E-064, [record](../evidence/physical/first-start-2026-12-10.md)). The first installation stopped at an old Linux's GRUB file, and the first start at the missing key; both are in the guide's recovery table. With GitHub's registry, these update steps of the guide worked on an installed system in a lab VM, with commands over ssh as root: the change of a 0.1.5 system to `stable` ([log](../evidence/M5/0.1.6/github-update.txt)); on 0.1.7 `sudo bootc upgrade`, the plain `ujust tgos-updates`, and `hold` and its end; the daily update that the guide describes, which loaded 0.1.7 on a 0.1.6 by itself, started at once by the operator ([log](../evidence/M5/0.1.7/github-update.txt)); and on 0.1.7 `ujust tgos-updates nvidia` and `desktop`, in a VM without an NVIDIA card ([log](../evidence/M5/0.1.7/github-nvidia.txt)) | partly: some steps are still marked [UNTESTED], such as custom partitioning and the basic graphics mode. Not shown for updates: following the developer builds, a version taken back on GitHub, and a change of version on a physical PC (there the timer has started the daily update, which found no newer version: [E-069](../evidence/physical/first-start-2026-12-10/update-by-timer.txt)). Of the helper, only the plain `ujust tgos-updates` and `hold` were run by hand on 0.1.6: the first answered "Image specification is unchanged.", and `hold` ended with the registry's "unauthorized", because the packages were still private ([record](../evidence/M5/0.1.6/by-hand/README.md)). They were made public later that morning. Then `hold` and its end worked by hand in the desktop of the same VM, each with the desktop's password window ([record](../evidence/M5/0.1.6/by-hand-public/README.md)) |
 | Documentation of unresolved technical and publisher-dependent blockers | [final-report.md §4](final-report.md), [research-report.md §4.5](research-report.md), [threat-model.md §7](threat-model.md) | done |
 | Technical submission suitable for review by Epic and other vendors | [vendor-submission.md](vendor-submission.md). Prepared, not sent. The evidence it links to is in the repository, which has been public since 2026-12-10 ([check](../evidence/M4/0.1.6/public-repository-check.txt)) | done |
 
@@ -261,5 +261,5 @@ A second start, General mode, the negative tests that need a restart and other k
 | Maintain a persistent DEVELOPMENT.md | [DEVELOPMENT.md](../DEVELOPMENT.md): decisions, experiments with failures, milestones, remaining tasks | done |
 | Prefer measurable results, and never mark a requirement as completed without evidence | Links in [DEVELOPMENT.md](../DEVELOPMENT.md) and [final-report.md](final-report.md). Two audits still had to correct 98 statements ([results](../evidence/docs-pass/results.md)) and 66 more ([last audit](../evidence/docs-pass/final-audit.md)) | done |
 | Do not treat Linux limitations as insurmountable; investigate them from first principles | Runtime lock for the IOMMU ([experiment](../evidence/M4/iommu-lock-experiment-fc45.txt)), parameter sweep ([DEVELOPMENT.md](../DEVELOPMENT.md) E-044), [R3 §5](../research/R3-windows-platform-security-and-maa.md) on kernel integrity | done |
-| Ultimate objective: Linux as a trustworthy, high-performance platform for competitive AAA games, with assurances comparable to Windows or better | [threat-model.md §6](threat-model.md) | not done: only one physical PC, in one start ([E-064](../evidence/physical/first-start-2026-12-10.md)), no whole match of a game and no vendor's acceptance, and Linux has no VBS/HVCI equivalent on bare metal. It needs more test machines, the vendors and upstream kernel work |
+| Ultimate objective: Linux as a trustworthy, high-performance platform for competitive AAA games, with assurances comparable to Windows or better | [threat-model.md §6](threat-model.md) | not done: only one physical PC, with results from its first start ([E-064](../evidence/physical/first-start-2026-12-10.md)), no whole match of a game and no vendor's acceptance, and Linux has no VBS/HVCI equivalent on bare metal. It needs more test machines, the vendors and upstream kernel work |
 | Begin with the host, the requirements, the foundation and the virtual environment, then implement | [DEVELOPMENT.md](../DEVELOPMENT.md) §1 to §3, milestones M0 to M2 | done |
