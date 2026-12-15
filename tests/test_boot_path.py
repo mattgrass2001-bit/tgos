@@ -43,6 +43,7 @@ KERNEL_LSM = "lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm"   # run
 ALMA_VENDOR_DB = (("9dd8a2ac-0977-4aef-99a0-e794fd2a31fe", "almalinux-ev-codesign-sectigo-2022"),
                   ("33d81fe3-5ec0-44f8-ab02-c9da554f63d8", "almalinux-ev-codesign-sslcom-2022"),
                   ("50413300-1ac7-49da-b755-bb0d93e634b6", "almalinux-secure-boot-ca"))
+ALMA_SHIM_AUTHENTICODE = "c84e8605b1b2f69d7f09dbc09aebffba0fa4beb1a50f87f60b08876be05cd884"   # AlmaLinux 8/9/10 shim 16.1
 ALMA_SHIM_IN_LAB = Path("/srv/tgos-lab/keys-src/almalinux/shim-x64-20261202T201416Z-644741/root/boot/efi/EFI/almalinux/shimx64.efi")
 
 _spec = importlib.util.spec_from_file_location("refvalues_tool", ROOT / "tools" / "refvalues.py")
@@ -71,6 +72,13 @@ def record(pcr: int, etype: int, data: bytes, payload: bytes | None = None) -> b
     p = data if payload is None else payload
     digests = struct.pack("<H", 0x0004) + hashlib.sha1(p).digest() + struct.pack("<H", 0x000B) + hashlib.sha256(p).digest()
     return struct.pack("<III", pcr, etype, 2) + digests + struct.pack("<I", len(data)) + data
+
+
+def boot_application(data: bytes, authenticode_hex: str) -> bytes:
+    """A PCR 4 boot application as firmware or shim measures it: the image's Authenticode SHA-256 is the digest."""
+    d = bytes.fromhex(authenticode_hex)
+    return (struct.pack("<III", 4, tcg.EV_EFI_BOOT_SERVICES_APPLICATION, 2) + struct.pack("<H", 0x0004)
+            + hashlib.sha1(d).digest() + struct.pack("<H", 0x000B) + d + struct.pack("<I", len(data)) + data)
 
 
 def relabel(rec: bytes, etype: int | None = None, data: bytes | None = None) -> bytes:
@@ -379,13 +387,17 @@ def test_alma_vendor_db_is_the_real_shims_vendor_db():
 
 
 def _alma_boot(moklist: bytes, authority_key: str = "almalinux-secure-boot-ca") -> tuple[bytes, dict[str, bytes]]:
-    """A stock AlmaLinux-style boot: shim mirrors its vendor_db wholesale into MokListRT and measures it into PCR 14;
-    the shim authority that verified GRUB is a vendor_db entry (logged as 'vendor_db')."""
+    """A stock AlmaLinux-style boot: AlmaLinux's shim (the first PCR 4 application) mirrors its vendor_db wholesale into
+    MokListRT and measures it into PCR 14; the shim authority that verified GRUB is a vendor_db entry (logged as
+    'vendor_db'). Up to the audit of 2026-12-15 (SB-4) the vector's Fedora shim stayed in PCR 4: a boot that cannot
+    happen, since that shim has no vendor_db, and SB-3 now accepts a vendor_db leaf only from the shim that carries it."""
     raw, _ = protected_boot()
     head, recs = split(raw)
     mok = index_of(raw, lambda e: e.pcr == 14 and e.text() == "MokList")
     auth = index_of(raw, lambda e: is_authority(e, "MokListRT"))
+    shim = index_of(raw, lambda e: e.pcr == 4 and e.type == tcg.EV_EFI_BOOT_SERVICES_APPLICATION)
     owner = next(o for o, k in ALMA_VENDOR_DB if k == authority_key)
+    recs[shim - 1] = boot_application(tcg.parse(raw).events[shim - 1].data, ALMA_SHIM_AUTHENTICODE)
     recs[mok - 1] = record(14, tcg.EV_IPL, b"MokList\x00", moklist)
     recs[auth - 1] = record(7, tcg.EV_EFI_VARIABLE_AUTHORITY,
                             var_data(uefi.SHIM_LOCK_GUID, "vendor_db", uefi.guid_bytes(owner) + wk_der(authority_key)))

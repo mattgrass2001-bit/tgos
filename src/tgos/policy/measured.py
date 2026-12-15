@@ -82,6 +82,13 @@ Round 4b:
     a line's initcall_blacklist keeps from existing (K-4: kernel.kexec_load_disabled). K-6 counts every
     initcall_blacklist= finding on every line, also names TGOS does not know, so HARMLESS_INITCALLS now also has the three
     AF_ALG initcalls that distributions tell users to blacklist against CVE-2026-31431.
+
+Audit 2026-12-15 (evidence/audit-2026-12-15/fixes/policy.md):
+  * SB-1: a PCR 7 event's type is not covered by its digest. Every PCR 7 event that interpret() reads under its logged type
+    and then skips (a separator that is not the first or not zero; a configuration or SPDM device policy event after the
+    separator or repeated) also goes to pcr7_unexplained, so SB-2 fails: it may be a relabelled authority.
+  * LOG-1: MOK lists and 'devdb' are read through uefi's bounded parser (uefi.MAX_SIGNATURE_ENTRIES); the 'devdb' policy
+    is only counted, from the list headers.
 """
 from __future__ import annotations
 
@@ -194,7 +201,10 @@ class MeasuredBoot:
     separator_errors: list[int] = field(default_factory=list)
     unbound_events: list[str] = field(default_factory=list)
     anomalies: list[str] = field(default_factory=list)   # structural evidence of post-boot PCR extension/tampering
-    pcr7_unexplained: list[str] = field(default_factory=list)   # PCR 7 events the policy could not evaluate (SB-2 fails)
+    # PCR 7 events the policy could not evaluate (SB-2 fails): unbound, undecodable, of a type PCR 7's writers never log,
+    # an unknown action, and (audit 2026-12-15, SB-1) every event read under its logged type and then skipped - a
+    # separator that is not the first or not zero, a configuration or SPDM policy event after the separator or repeated.
+    pcr7_unexplained: list[str] = field(default_factory=list)
     firmware_version: str = ""
     notes: list[str] = field(default_factory=list)
     # Round 4. PCR 4 boot-attempt markers (by digest) after the first application: (event index, marker text).
@@ -270,20 +280,29 @@ def interpret(log: tcg.EventLog, bound_pcrs: set[int] | None = None, shims=None)
         if ev.index in bad:
             continue
         if ev.type == tcg.EV_SEPARATOR:
+            odd = []
             if ev.data not in (b"\x00\x00\x00\x00", b""):
                 mb.separator_errors.append(ev.pcr)
+                odd.append("data other than zero")
             separators[ev.pcr] = separators.get(ev.pcr, 0) + 1
             if ev.pcr <= 7 and separators[ev.pcr] > 1:
                 mb.anomalies.append(f"#{ev.index}: second EV_SEPARATOR in PCR {ev.pcr}")
+                odd.append("not the first")
+            if ev.pcr == 7 and odd:     # audit SB-1: the type is not digest-bound, the event may be a relabelled authority
+                mb.pcr7_unexplained.append(f"#{ev.index} EV_SEPARATOR ({', '.join(odd)})")
         if ev.type == tcg.EV_S_CRTM_VERSION and isinstance(ev.decoded, str):
             mb.firmware_version = ev.decoded
         if ev.pcr == 7 and ev.type == tcg.EV_EFI_VARIABLE_DRIVER_CONFIG and isinstance(ev.decoded, uefi.VariableData):
             v = ev.decoded
+            # Audit SB-1: an event skipped here is not read as an authority either; its type is not digest-bound, so it
+            # may be one (shim's MOK authority relabelled after the separator, a firmware 'db' authority before it).
             if separators.get(7):
                 mb.anomalies.append(f"#{ev.index}: PCR 7 configuration event '{v.name}' after the PCR 7 separator (post-boot injection?)")
+                mb.pcr7_unexplained.append(f"#{ev.index} configuration event '{v.name}' after the separator")
                 continue
             if v.name in seen_config:
                 mb.anomalies.append(f"#{ev.index}: duplicate PCR 7 configuration event '{v.name}' (first one is authoritative)")
+                mb.pcr7_unexplained.append(f"#{ev.index} second configuration event '{v.name}'")
                 continue
             seen_config.add(v.name)
             if v.name == "SecureBoot":
@@ -371,17 +390,22 @@ def _spdm_event(ev: tcg.Event, mb: MeasuredBoot, after_separator: bool, seen_pol
         mb.pcr7_unexplained.append(f"#{ev.index} {ev.type_name} for '{v.name}'")
         return
     if ev.type == tcg.EV_EFI_SPDM_DEVICE_POLICY:
+        # Audit SB-1: a skipped policy event may be a relabelled 'devdb' device authority, which SB-2 must name.
         if after_separator:     # measured with the Secure Boot policy variables, before the PCR 7 separator
             mb.anomalies.append(f"#{ev.index}: PCR 7 SPDM device policy 'devdb' after the PCR 7 separator (post-boot "
                                 "injection?)")
+            mb.pcr7_unexplained.append(f"#{ev.index} SPDM device policy 'devdb' after the separator")
             return
         if v.key in seen_policy:
             mb.anomalies.append(f"#{ev.index}: duplicate PCR 7 SPDM device policy 'devdb' (the first one is authoritative)")
+            mb.pcr7_unexplained.append(f"#{ev.index} second SPDM device policy 'devdb'")
             return
         seen_policy.add(v.key)
-        try:
-            n = sum(len(sl.entries) for sl in uefi.parse_signature_lists(v.data))
+        try:      # the headers only (audit LOG-1): the entries are counted, never built
+            n = uefi.count_signature_entries(v.data)
             what = f"{n} signature entr{'y' if n == 1 else 'ies'}" if v.data else "variable absent or empty"
+        except uefi.SignatureListTooLong as exc:
+            what = f"{len(v.data)} bytes, {exc}"
         except uefi.UEFIParseError as exc:
             what = f"{len(v.data)} bytes that are not EFI_SIGNATURE_LISTs ({exc})"
         mb.spdm_device_policy.append(f"#{ev.index}: devdb ({what})")
@@ -719,6 +743,9 @@ def bind_mok_variables(mb: MeasuredBoot, variables: dict[str, bytes]) -> dict[st
 
 
 def mok_certificates(raw: bytes) -> list[Authority]:
+    """The entries of a MokListRT, in order. Raises uefi.UEFIParseError for a list that is not a concatenation of
+    EFI_SIGNATURE_LISTs and uefi.SignatureListTooLong beyond uefi.MAX_SIGNATURE_ENTRIES entries (audit LOG-1); SB-3 turns
+    both into a FAIL with the reason (audit SB-3)."""
     out = []
     for sl in uefi.parse_signature_lists(raw):
         for ent in sl.entries:
