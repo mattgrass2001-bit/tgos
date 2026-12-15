@@ -170,6 +170,34 @@ def extensions(c: Cert) -> list[tuple[str, bool, bytes]]:
     return out
 
 
+def oid_sizes(buf: bytes, start: int, end: int) -> list[tuple[int, int]]:
+    """(content bytes, longest sub-identifier in bytes) of every OBJECT IDENTIFIER in buf[start:end], also inside OCTET
+    STRING and BIT STRING values that hold DER (extension values, keys). ValueError if buf[start:end] is not DER."""
+    out, pos = [], start
+    while pos < end:
+        if pos + 2 > end or buf[pos + 1] in (0x80, 0x85, 0x86, 0x87, 0x88):
+            raise ValueError("not DER")
+        tag, cs, nxt = tlv(buf, pos)
+        if nxt > end:
+            raise ValueError("not DER")
+        pos = nxt
+        if tag == 0x06:
+            run = longest = 0
+            for b in buf[cs:nxt]:
+                run += 1
+                longest = max(longest, run)
+                run = run if b & 0x80 else 0
+            out.append((nxt - cs, longest))
+        elif tag & 0x20:
+            out += oid_sizes(buf, cs, nxt)
+        elif tag in (0x03, 0x04):
+            try:
+                out += oid_sizes(buf, cs + (tag == 0x03), nxt)
+            except (IndexError, ValueError):
+                pass                                      # not DER inside (a signature, a key's raw bytes)
+    return out
+
+
 def with_issuer(c: Cert, issuer: bytes) -> Cert:
     """`c` with `issuer` (a DER Name) as its issuer; unsigned until Cert.copy() signs it."""
     f = c.fields[1:] if c.fields[0][0] == 0xA0 else c.fields
@@ -318,8 +346,9 @@ def survey() -> None:
     files = [(k, c) for k in ("physical", "intermediates") for c in load_real(k)]
     for d in sorted(VEC.glob("*/ek-rsa-cert.der")) + sorted(VEC.glob("lab-swtpm-ca-*.pem")):
         files += [("vector", Cert(x, d.relative_to(REPO).as_posix())) for x in certs_in(d)]
-    critical, plain, eku_cas, outside = {}, {}, [], []
+    critical, plain, eku_cas, outside, oids = {}, {}, [], [], []
     for kind, c in files:
+        oids += oid_sizes(c.der, 0, len(c.der))
         for oid, crit, value in extensions(c):
             (critical if crit else plain)[oid] = (critical if crit else plain).get(oid, 0) + 1
             if oid == "2.5.29.37" and kind != "vector":
@@ -336,6 +365,8 @@ def survey() -> None:
     print(f"strict certificates outside their validity period on {NOW:%Y-%m-%d}: {len(outside)}")
     for x in outside:
         print(f"  {x}")
+    print(f"OBJECT IDENTIFIERs: {len(oids)}; the longest has {max(n for n, _ in oids)} bytes, the longest "
+          f"sub-identifier {max(m for _, m in oids)} bytes")
     print(f"CA certificates with an extendedKeyUsage: {len(eku_cas)}; the purposes they name:")
     for purposes, n in sorted({e.split(": ", 1)[1]: sum(x.split(': ', 1)[1] == e.split(': ', 1)[1] for x in eku_cas)
                                for e in eku_cas}.items()):

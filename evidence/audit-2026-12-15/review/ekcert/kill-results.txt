@@ -1,0 +1,4 @@
+== M9: test_ok_kill_m9_an_expired_pinned_non_strict_intermediate_is_refused 1 failed, 3 passed, 13 deselected in 2.75s 
+== M10: 4 passed, 13 deselected in 2.52s 
+== M11: test_ok_kill_m10_m11_an_end_entity_certificate_cannot_issue[cA=FALSE] 1 failed, 3 passed, 13 deselected in 0.18s 
+== M14: test_ok_kill_m14_a_leaf_not_signed_by_the_genuine_intermediate_it_names_is_refused 1 failed, 3 passed, 13 deselected in 0.17s 
