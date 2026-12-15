@@ -45,7 +45,8 @@ class FakeTpm:
 
 
 def info(maker: bytes, v1: int, v2: int, vendor: bytes = b"", virt: str | None = "none") -> T.TpmInfo:
-    return T.read_linux(virt, send=FakeTpm(props(maker, v1, v2, vendor)))
+    """An Intel processor, so that the host's processor never adds the faulTPM note (D-048; tests/test_firmware_flaws.py has those)."""
+    return T.read_linux(virt, send=FakeTpm(props(maker, v1, v2, vendor)), cpu=("GenuineIntel", 6, 0))
 
 
 # --- the command and the answer -------------------------------------------------------------------------------------------------------------
@@ -197,7 +198,8 @@ def test_intel_firmware_that_activision_names(v1, expected):
 
 
 def test_only_amd_and_intel_get_firmware_notes_and_a_vm_gets_none():
-    assert ids(info(b"IFX", 0x0003005C, 5)) == [] and ids(info(b"NTC", (302 << 16) | 12, 0)) == []
+    assert ids(info(b"NTC", (302 << 16) | 12, 0)) == []
+    assert ids(info(b"IFX", 0x0003005C, 5)) == ["ROCA"]           # only the ROCA test of an Infineon chip (D-048), not a firmware note
     assert ids(info(b"AMD", 0x0003005C, 5, virt="qemu")) == ["VIRTUAL"]
     assert ids(info(b"MSFT", 1, 2, b"Pluton.TPM.A")) == ["PLUTON"]
     assert "TPM-1 warns" in info(b"AMD", 0x0003005C, 5, virt="qemu").notes[0].text
@@ -292,11 +294,11 @@ def test_the_windows_precheck_names_the_tpm_and_keeps_its_exit_status(monkeypatc
         assert pc.main(["--no-games"]) == 0                                       # INFO lines never change the exit status
     out = capsys.readouterr().out
     assert out.count("[INFO] TPM type: AMD fTPM") == 1 and out.count("[INFO] TPM firmware: AMD lists fTPM firmware 3.*.0.*") == 1
-    assert out.count("The TPM's firmware is on a list of faulty firmware") == 1                  # once: only after the AMD run
+    assert out.count("The TPM's firmware or key is on a list of faulty ones") == 1             # once: only after the AMD run
 
 
 def test_the_windows_precheck_reads_the_tpm_with_the_same_bytes():
     """collect() sends tpminfo.command() through Windows' TPM Base Services (Tbsip_Submit_Command); the bytes are the same."""
     src = (T.__file__.rsplit("/src/", 1)[0] + "/tools/check-windows-pc.py")
     text = open(src, encoding="utf-8").read()
-    assert "tpminfo.read_properties(lambda cmd: submit(tbs, ctx, cmd))" in text
+    assert "send = lambda cmd: submit(tbs, ctx, cmd)" in text and "tpminfo.read_properties(send)" in text

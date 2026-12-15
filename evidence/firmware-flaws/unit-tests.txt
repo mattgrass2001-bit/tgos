@@ -1,0 +1,64 @@
+# Unit tests for E-103 (D-048), 2026-12-15, cloud container (Python 3.13.18), no real TPM, board or Windows
+
+## The new tests on dev before this change (c710df5, the merge base): the modules do not exist
+
+$ PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/test_firmware_flaws.py
+ERROR tests/test_firmware_flaws.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+1 error in 0.16s
+
+## The final tests (test_firmware_flaws.py, test_tpm_info.py) on the code the prover checked (013cf89)
+
+FAILED tests/test_firmware_flaws.py::test_an_infineon_tpm_whose_certificate_has_the_fingerprint_gets_a_warning
+FAILED tests/test_firmware_flaws.py::test_the_faultpm_note_says_no_more_than_the_paper
+FAILED tests/test_firmware_flaws.py::test_the_chipset_in_a_boards_name[Pro WS W790E-SAGE SE-W790]
+FAILED tests/test_firmware_flaws.py::test_the_chipset_in_a_boards_name[B450A PRO MAX-B450]
+FAILED tests/test_firmware_flaws.py::test_the_chipset_in_a_boards_name[H610E-IM-H610]
+FAILED tests/test_firmware_flaws.py::test_only_a_bios_from_before_2025_is_known_to_lack_the_fix[01/01/2025-info]
+FAILED tests/test_firmware_flaws.py::test_only_a_bios_from_before_2025_is_known_to_lack_the_fix[12/17/2025-info]
+FAILED tests/test_firmware_flaws.py::test_only_a_bios_from_before_2025_is_known_to_lack_the_fix[03/02/2026-info]
+FAILED tests/test_firmware_flaws.py::test_only_a_bios_from_before_2025_is_known_to_lack_the_fix[-info]
+FAILED tests/test_firmware_flaws.py::test_only_a_bios_from_before_2025_is_known_to_lack_the_fix[2024-01-01-info]
+FAILED tests/test_firmware_flaws.py::test_only_a_bios_from_before_2025_is_known_to_lack_the_fix[13/01/2024-info]
+FAILED tests/test_firmware_flaws.py::test_only_a_bios_from_before_2025_is_known_to_lack_the_fix[06/12/19-info]
+FAILED tests/test_firmware_flaws.py::test_the_makers_lists[ASRockRack-Z790-True]
+FAILED tests/test_firmware_flaws.py::test_the_makers_lists[ASRockRack-W680-True]
+FAILED tests/test_firmware_flaws.py::test_each_makers_whole_list_is_the_sources
+FAILED tests/test_firmware_flaws.py::test_what_the_maker_asks_to_set_is_named_in_both_notes
+FAILED tests/test_firmware_flaws.py::test_gigabytes_x670e_is_counted_by_tgos_not_named_by_gigabyte
+FAILED tests/test_firmware_flaws.py::test_a_listed_maker_without_a_known_chipset_gets_a_hint_and_others_get_nothing
+FAILED tests/test_firmware_flaws.py::test_a_laptop_gets_no_hint
+FAILED tests/test_firmware_flaws.py::test_windows_remembers_old_devices_so_there_the_name_wins
+FAILED tests/test_firmware_flaws.py::test_the_dma_protection_note_does_not_promise_protection_on_a_flawed_board
+FAILED tests/test_firmware_flaws.py::test_the_windows_precheck_reads_the_board_through_windows_own_functions
+FAILED tests/test_firmware_flaws.py::test_asrock_rack_is_named_as_itself
+23 failed, 226 passed in 1.40s
+
+## The final tests on the first version, with only boardinfo.py and ekroca.py copied onto dev (tpminfo, cli, dashboard, pre-check old)
+
+73 failed, 84 passed (the first test file; the 84 that pass test the two copied modules themselves). Failing tests per name:
+      5 FAILED tests/test_firmware_flaws.py::test_an_amd_ftpm_of_zen_1_to_3_gets_the_faultpm_note
+      1 FAILED tests/test_firmware_flaws.py::test_an_infineon_tpm_whose_certificate_has_the_fingerprint_gets_a_warning
+      1 FAILED tests/test_firmware_flaws.py::test_an_infineon_tpm_with_a_good_key_gets_an_information_note
+      7 FAILED tests/test_firmware_flaws.py::test_fixed_or_unlisted_st_firmware_gets_no_note
+      5 FAILED tests/test_firmware_flaws.py::test_no_faultpm_note_for_zen_4_and_5_or_an_unknown_processor
+      1 FAILED tests/test_firmware_flaws.py::test_no_faultpm_note_in_a_vm_or_for_another_tpm
+      1 FAILED tests/test_firmware_flaws.py::test_only_a_separate_infineon_chip_is_tested
+      1 FAILED tests/test_firmware_flaws.py::test_st_firmware_on_sts_list_gets_a_warning_with_the_fixed_version
+      1 FAILED tests/test_firmware_flaws.py::test_tgos_status_shows_the_board_and_keeps_its_exit_code
+      5 FAILED tests/test_firmware_flaws.py::test_the_certificate_is_read_only_when_a_refusal_cannot_count_towards_a_lockout
+      1 FAILED tests/test_firmware_flaws.py::test_the_dashboard_shows_the_board_and_checks_every_field
+      1 FAILED tests/test_firmware_flaws.py::test_the_faultpm_note_says_no_more_than_the_paper
+      1 FAILED tests/test_firmware_flaws.py::test_the_processor_is_read_from_cpuinfo
+      1 FAILED tests/test_firmware_flaws.py::test_the_st_list_is_only_for_st - TypeEr...
+      1 FAILED tests/test_firmware_flaws.py::test_the_windows_closing_sentences - Att...
+      1 FAILED tests/test_firmware_flaws.py::test_the_windows_precheck_names_the_board_and_keeps_its_exit_status
+      1 FAILED tests/test_firmware_flaws.py::test_the_windows_precheck_reads_the_board_through_windows_own_functions
+      5 FAILED tests/test_firmware_flaws.py::test_the_windows_processor_strings
+     32 FAILED tests/test_firmware_flaws.py::test_the_zen_generation_follows_the_kernel
+      1 FAILED tests/test_firmware_flaws.py::test_without_a_certificate_or_with_an_error_the_note_says_not_tested
+
+## The whole suite after the fixes
+
+$ PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/ bench/tests/
+2835 passed, 59 skipped in 77.68s (0:01:17)
