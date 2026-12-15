@@ -1069,3 +1069,133 @@ def test_control_no_change_to_a_tpm_supplied_intermediate_raises_or_gives_trust(
         if res.ok:
             bad.append((i, pos, "ok with a changed intermediate"))
     assert bad == [], bad[:5]
+
+
+# =====================================================================================================================
+# KI-90: Intel's on-die PTT CA restricts its key to 2.23.133.8.12 (seen on the development PC's Intel PTT, PHYSICAL,
+# evidence/physical/ek-rules-2026-12-15.md). RE-1's EKU chaining refused it, so every PC whose PTT chain runs through
+# such a CA got `not_met`. The purpose now counts, but only in a chain that ends at a key of Intel's On-Die CA hierarchy.
+# =====================================================================================================================
+ODCA_PURPOSE = x509.ObjectIdentifier("2.23.133.8.12")
+INTEL_ODIE = ROOTS / "physical" / "intel"
+
+
+def _spki_sha256(pub) -> str:
+    return hashlib.sha256(pub.public_bytes(DER, serialization.PublicFormat.SubjectPublicKeyInfo)).hexdigest()
+
+
+def on_die_chain(*, ptt_eku: list | None = None, kernel_eku: list | None = None, rom_eku: list | None = None):
+    """The shape of the development PC's Intel PTT chain, as read from its TPM on 2026-12-15 (names, constraints and
+    extension OIDs only): root (physical anchor) -> ROM CA (pathLen 4) -> Kernel CA (pathLen 3) -> PTT CA (pathLen 2) ->
+    EK. Each of the three CAs from the TPM has keyCertSign and the EKU 2.23.133.8.12 only; the stored Intel CAs above
+    them have no EKU. `[]` leaves a CA's EKU out. Returns (root key, root, [PTT CA, Kernel CA, ROM CA] as the TPM sends
+    them, PTT CA key)."""
+    rk, rootc = root("OnDie Like Root")
+    romk, kk, pk = ca_key(), ca_key(), ca_key()
+    rom = make_cert("ROM CA", "OnDie Like Root", romk.public_key(), rk, ca=True, pathlen=4, key_usage=CA_KU,
+                    eku=[ODCA_PURPOSE] if rom_eku is None else rom_eku)
+    kernel = make_cert("Kernel CA", "ROM CA", kk.public_key(), romk, ca=True, pathlen=3, key_usage=CA_KU,
+                       eku=[ODCA_PURPOSE] if kernel_eku is None else kernel_eku)
+    ptt = make_cert("PTT CA", "Kernel CA", pk.public_key(), kk, ca=True, pathlen=2, key_usage=CA_KU,
+                    eku=[ODCA_PURPOSE] if ptt_eku is None else ptt_eku)
+    return rk, rootc, [ptt, kernel, rom], pk
+
+
+@pytest.fixture
+def as_intel_on_die(monkeypatch):
+    """Make a test root count as a key of Intel's On-Die CA hierarchy (Intel's own keys cannot sign test certificates).
+    On code before KI-90 the table does not exist and nothing reads it, so the tests there fail for the refusal itself."""
+    keys = dict(getattr(ekcert, "INTEL_ON_DIE_ANCHOR_KEYS", {}))
+    monkeypatch.setattr(ekcert, "INTEL_ON_DIE_ANCHOR_KEYS", keys, raising=False)
+
+    def mark(key):
+        keys[_spki_sha256(key.public_key() if isinstance(key, x509.Certificate) else key)] = "test root"
+    return mark
+
+
+def test_ki90_the_pinned_on_die_keys_are_those_of_the_stored_intel_anchors():
+    """INTEL_ON_DIE_ANCHOR_KEYS holds exactly the keys of the stored On-Die root and its two CA2 intermediates, which
+    test_ekcert_intel_odca.py pins by hash (two sources). Not the EPID EK root, not the DICE roots."""
+    st = ekcert.TrustStore()
+    st.add_dir(INTEL_ODIE, "physical")
+    keys = {a.label: _spki_sha256(a.public_key) for a in st.anchors}
+    on_die = {"intel/OnDie_CA_RootCA_Certificate.cer", "intel/ODCA_CA2_CSME_Intermediate.cer",
+              "intel/ODCA_CA2_OSSE_Intermediate.cer"}
+    assert {keys[label] for label in on_die} == set(ekcert.INTEL_ON_DIE_ANCHOR_KEYS)
+    assert not {k for label, k in keys.items() if label not in on_die} & set(ekcert.INTEL_ON_DIE_ANCHOR_KEYS)
+
+
+@pytest.mark.parametrize("ptt_eku, kernel_eku, rom_eku", [(None, None, None), (None, [], []),
+                                                          ([ODCA_PURPOSE, DICE_KP_ECA], None, None)],
+                         ids=["as-on-the-development-pc", "ptt-ca-only", "ptt-ca-with-another-purpose"])
+def test_ki90_the_on_die_ptt_ca_issues_ek_certificates_under_intels_on_die_anchor(tmp_path, ek, as_intel_on_die,
+                                                                                   ptt_eku, kernel_eku, rom_eku):
+    """Fails on ae04419 (RE-1 refused the PTT CA: "may not issue EK certificates ... 2.23.133.8.12")."""
+    _, rootc, chain, pk = on_die_chain(ptt_eku=ptt_eku, kernel_eku=kernel_eku, rom_eku=rom_eku)
+    as_intel_on_die(rootc)
+    res = validate(ek_leaf("PTT CA", ek[0], pk), ek, physical_store(tmp_path, rootc), chain)
+    assert accepted(res), res.problems
+
+
+def test_ki90_the_on_die_purpose_issues_nothing_under_any_other_anchor(tmp_path, ek):
+    """The same chain under a physical anchor that is not Intel's On-Die CA: whoever made that hierarchy chose the
+    purpose, and nothing says what it means there."""
+    _, rootc, chain, pk = on_die_chain()
+    res = validate(ek_leaf("PTT CA", ek[0], pk), ek, physical_store(tmp_path, rootc), chain)
+    assert refused(res, "CN=PTT CA", "only under Intel's On-Die CA", "2.23.133.8.12"), res.problems
+
+
+@pytest.mark.parametrize("purpose", ["2.23.133.8.2", "2.23.133.8.3", "2.23.133.8.13", "2.23.133.8", "2.23.133.8.12.1",
+                                     "2.23.133.5.4.100.12"])
+def test_ki90_no_other_purpose_issues_ek_certificates_even_under_intels_on_die_anchor(tmp_path, ek, as_intel_on_die,
+                                                                                        purpose):
+    """Only 2.23.133.8.12 itself: not its neighbours in TCG's key-purpose arc, not a longer or shorter OID, not the DICE
+    ECA purpose (RE-1 stays closed under Intel's anchor too)."""
+    _, rootc, chain, pk = on_die_chain(ptt_eku=[x509.ObjectIdentifier(purpose)])
+    as_intel_on_die(rootc)
+    res = validate(ek_leaf("PTT CA", ek[0], pk), ek, physical_store(tmp_path, rootc), chain)
+    assert refused(res, "CN=PTT CA", "may not issue EK certificates"), res.problems
+
+
+def test_ki90_a_dice_embedded_ca_is_still_refused_under_intels_on_die_anchor(tmp_path, ek, as_intel_on_die):
+    rootc, chain, eca_key = dice_eca_chain()
+    as_intel_on_die(rootc)
+    res = validate(ek_leaf("Layer1 ECA", ek[0], eca_key), ek, physical_store(tmp_path, rootc), chain)
+    assert refused(res, "Layer1 ECA", "2.23.133.8.1"), res.problems
+
+
+def test_ki90_the_leaf_still_needs_the_ek_profile(tmp_path, ek, as_intel_on_die):
+    """2.23.133.8.12 is a purpose for the CA only: a leaf that names it instead of tcg-kp-EKCertificate is no EK
+    certificate (EK-1)."""
+    _, rootc, chain, pk = on_die_chain()
+    as_intel_on_die(rootc)
+    res = validate(ek_leaf("PTT CA", ek[0], pk, eku=[ODCA_PURPOSE]), ek, physical_store(tmp_path, rootc), chain)
+    assert refused(res, "lacks tcg-kp-EKCertificate"), res.problems
+
+
+@pytest.mark.parametrize("intel", [True, False], ids=["intel-anchor", "other-anchor"])
+def test_ki90_a_pinned_non_strict_intermediate_with_the_on_die_purpose(tmp_path, ek, as_intel_on_die, intel):
+    """The walk's second way to an anchor: a hash-pinned non-strict intermediate restricted to 2.23.133.8.12."""
+    st, ik, name = lenient_trust_set(tmp_path, extra=((x509.ExtendedKeyUsage([ODCA_PURPOSE]), False),))
+    assert len(st.usable_lenient()) == 1, st.skipped
+    if intel:
+        as_intel_on_die(st.usable_lenient()[0].verified_by.public_key)
+    res = validate(ek_leaf(name, ek[0], ik), ek, st)
+    assert accepted(res) if intel else refused(res, "only under Intel's On-Die CA"), (res.chain, res.problems)
+
+
+@pytest.mark.parametrize("intel", [True, False], ids=["intel-anchor", "other-anchor"])
+def test_ki90_e2e_the_verdict_through_the_real_verifier(tmp_path, as_intel_on_die, intel):
+    """The development PC's case through the real Verifier: an EK certificate from an on-die PTT CA gives `met` with
+    TPM-1 PASS under Intel's On-Die anchor (it gave `not_met` on ae04419), and never under another anchor."""
+    tpm = S.SimTPM(tmp_path)
+    _, rootc, chain, pk = on_die_chain()
+    if intel:
+        as_intel_on_die(rootc)
+    sess, result = _run_attestation(tmp_path, physical_store(tmp_path, rootc), tpm,
+                                    ek_leaf("PTT CA", tpm.ek, pk).public_bytes(DER), [c.public_bytes(DER) for c in chain])
+    if intel:
+        assert sess["ek_certificate"]["ok"] and sess["ek_certificate"]["trust"] == "physical", sess["ek_certificate"]
+        assert _tpm1(result) == "pass" and _verdict(result) == "met"
+    else:
+        assert not sess["ek_certificate"]["ok"] and _tpm1(result) != "pass" and _verdict(result) != "met"
