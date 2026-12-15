@@ -1,0 +1,513 @@
+{
+ "across": {
+  "avg_fps": {
+   "cv_pct": 10.955082222473669,
+   "max": 547.3217692823399,
+   "mean": 481.51768908586456,
+   "min": 421.7017064746246,
+   "n": 5,
+   "sd": 52.75065875511158
+  },
+  "coverage": {
+   "cv_pct": 0.00021864576388960606,
+   "max": 0.999938655286091,
+   "mean": 0.9999359699739765,
+   "min": 0.9999337129714663,
+   "n": 5,
+   "sd": 2.1863176399565427e-06
+  },
+  "cpu_load_mean": {
+   "cv_pct": 2.186912206548412,
+   "max": 67.18355577156744,
+   "mean": 65.53819259738484,
+   "min": 63.74829943846514,
+   "n": 5,
+   "sd": 1.4332627338634167
+  },
+  "duration_s": {
+   "cv_pct": 0.287718149690817,
+   "max": 3.925,
+   "mean": 3.9122,
+   "min": 3.903,
+   "n": 5,
+   "sd": 0.01125610945220414
+  },
+  "fps_0_1pct_low": {
+   "cv_pct": 21.497588311722602,
+   "max": 250.58072082050185,
+   "mean": 200.29925001817804,
+   "min": 149.40805603935186,
+   "n": 5,
+   "sd": 43.05950816037587
+  },
+  "fps_0_1pct_low_mean": {
+   "cv_pct": 43.6181737519973,
+   "max": 246.17535809283027,
+   "mean": 165.4477626174135,
+   "min": 89.5398101457559,
+   "n": 5,
+   "sd": 72.16529256725545
+  },
+  "fps_1pct_low": {
+   "cv_pct": 8.634209079095847,
+   "max": 346.5435263520708,
+   "mean": 310.4651263171503,
+   "min": 275.8113044683188,
+   "n": 5,
+   "sd": 26.80620812390178
+  },
+  "fps_1pct_low_mean": {
+   "cv_pct": 18.11201400848665,
+   "max": 297.05940891118814,
+   "mean": 246.7568544326851,
+   "min": 178.56795135536902,
+   "n": 5,
+   "sd": 44.69263604174893
+  },
+  "frames_over_100ms": {
+   "cv_pct": null,
+   "max": 0.0,
+   "mean": 0.0,
+   "min": 0.0,
+   "n": 5,
+   "sd": 0.0
+  },
+  "frames_over_33ms": {
+   "cv_pct": null,
+   "max": 0.0,
+   "mean": 0.0,
+   "min": 0.0,
+   "n": 5,
+   "sd": 0.0
+  },
+  "frames_over_50ms": {
+   "cv_pct": null,
+   "max": 0.0,
+   "mean": 0.0,
+   "min": 0.0,
+   "n": 5,
+   "sd": 0.0
+  },
+  "gpu_load_mean": {
+   "cv_pct": null,
+   "max": 0.0,
+   "mean": 0.0,
+   "min": 0.0,
+   "n": 5,
+   "sd": 0.0
+  },
+  "hitch_events": {
+   "cv_pct": null,
+   "max": 0.0,
+   "mean": 0.0,
+   "min": 0.0,
+   "n": 5,
+   "sd": 0.0
+  },
+  "hitch_events_per_min": {
+   "cv_pct": null,
+   "max": 0.0,
+   "mean": 0.0,
+   "min": 0.0,
+   "n": 5,
+   "sd": 0.0
+  },
+  "hitch_frames": {
+   "cv_pct": null,
+   "max": 0.0,
+   "mean": 0.0,
+   "min": 0.0,
+   "n": 5,
+   "sd": 0.0
+  },
+  "last_hitch_at_s": {
+   "cv_pct": null,
+   "max": 0.0,
+   "mean": 0.0,
+   "min": 0.0,
+   "n": 5,
+   "sd": 0.0
+  },
+  "max_ms": {
+   "cv_pct": 74.41424885852818,
+   "max": 19.9628,
+   "mean": 10.797736,
+   "min": 4.07077,
+   "n": 5,
+   "sd": 8.035054138126887
+  },
+  "mean_abs_delta_ms": {
+   "cv_pct": 4.721052809176165,
+   "max": 0.3602276731328807,
+   "mean": 0.3351681725336244,
+   "min": 0.3180640911854103,
+   "n": 5,
+   "sd": 0.015823466424863094
+  },
+  "mean_ms": {
+   "cv_pct": 10.774987614098409,
+   "max": 2.371344447144593,
+   "mean": 2.096522770930855,
+   "min": 1.827078797379504,
+   "n": 5,
+   "sd": 0.22590006889455239
+  },
+  "median_ms": {
+   "cv_pct": 13.50174805148821,
+   "max": 2.3705249999999998,
+   "mean": 2.0489319999999998,
+   "min": 1.74484,
+   "n": 5,
+   "sd": 0.2766416363863184
+  },
+  "n": {
+   "cv_pct": 11.014088196174006,
+   "max": 2137.0,
+   "mean": 1884.0,
+   "min": 1646.0,
+   "n": 5,
+   "sd": 207.50542161591827
+  },
+  "p95_ms": {
+   "cv_pct": 7.024279487762969,
+   "max": 3.0089875,
+   "mean": 2.8066421,
+   "min": 2.544756,
+   "n": 5,
+   "sd": 0.1971463853252198
+  },
+  "p99_9_ms": {
+   "cv_pct": 21.48894818247483,
+   "max": 6.693079520000012,
+   "mean": 5.182143010000019,
+   "min": 3.990729999999995,
+   "n": 5,
+   "sd": 1.1135880261606454
+  },
+  "p99_ms": {
+   "cv_pct": 8.63641469894384,
+   "max": 3.6256672000000116,
+   "mean": 3.2402487800000017,
+   "min": 2.8856403999999998,
+   "n": 5,
+   "sd": 0.2798413219182686
+  },
+  "stdev_ms": {
+   "cv_pct": 22.007156256565953,
+   "max": 0.6500351862702342,
+   "mean": 0.5006551049087108,
+   "min": 0.38509588154357927,
+   "n": 5,
+   "sd": 0.11017995124373417
+  },
+  "time_lost_pct": {
+   "cv_pct": null,
+   "max": 0.0,
+   "mean": 0.0,
+   "min": 0.0,
+   "n": 5,
+   "sd": 0.0
+  }
+ },
+ "kind": "frames",
+ "level": {
+  "level": "VIRTUAL",
+  "software_rendered": true,
+  "software_rendered_reason": "no graphics card under /sys/class/drm"
+ },
+ "mangohud": {
+  "cpu": "Intel Xeon Processor @ 2.30GHz",
+  "kernel": "6.18.44-fc-v1782",
+  "os": "Ubuntu 24.04.5 LTS"
+ },
+ "n_ok": 5,
+ "n_runs": 5,
+ "runs": [
+  {
+   "cache_usage": {
+    "by_dir": {
+     "dxvk": {
+      "bytes": 0,
+      "files": 0
+     },
+     "mesa": {
+      "bytes": 1325396,
+      "files": 15
+     },
+     "nvidia": {
+      "bytes": 0,
+      "files": 0
+     },
+     "vkd3d": {
+      "bytes": 0,
+      "files": 0
+     }
+    },
+    "bytes": 1325396,
+    "files": 15
+   },
+   "excluded_because": null,
+   "exit_code": -15,
+   "metrics": {
+    "avg_fps": 421.7017064746246,
+    "coverage": 0.9999337129714663,
+    "cpu_load_mean": 67.18355577156744,
+    "duration_s": 3.903,
+    "fps_0_1pct_low": 239.62399927326823,
+    "fps_0_1pct_low_mean": 228.2807945084772,
+    "fps_1pct_low": 304.80361350779884,
+    "fps_1pct_low_mean": 273.88860434906104,
+    "frames_over_100ms": 0,
+    "frames_over_33ms": 0,
+    "frames_over_50ms": 0,
+    "gpu_load_mean": 0.0,
+    "hitch_events": 0,
+    "hitch_events_per_min": 0.0,
+    "hitch_frames": 0,
+    "last_hitch_at_s": 0.0,
+    "max_ms": 4.50206,
+    "mean_abs_delta_ms": 0.3180640911854103,
+    "mean_ms": 2.371344447144593,
+    "median_ms": 2.3705249999999998,
+    "n": 1646,
+    "p95_ms": 3.0089875,
+    "p99_9_ms": 4.173204700000002,
+    "p99_ms": 3.280801,
+    "stdev_ms": 0.4034047992730164,
+    "time_lost_pct": 0.0
+   },
+   "ok": true,
+   "run": 1,
+   "warnings": []
+  },
+  {
+   "cache_usage": {
+    "by_dir": {
+     "dxvk": {
+      "bytes": 0,
+      "files": 0
+     },
+     "mesa": {
+      "bytes": 1325396,
+      "files": 15
+     },
+     "nvidia": {
+      "bytes": 0,
+      "files": 0
+     },
+     "vkd3d": {
+      "bytes": 0,
+      "files": 0
+     }
+    },
+    "bytes": 1325396,
+    "files": 15
+   },
+   "excluded_because": null,
+   "exit_code": -15,
+   "metrics": {
+    "avg_fps": 460.2277451522346,
+    "coverage": 0.9999357176281606,
+    "cpu_load_mean": 64.89662131782946,
+    "duration_s": 3.924,
+    "fps_0_1pct_low": 250.58072082050185,
+    "fps_0_1pct_low_mean": 246.17535809283027,
+    "fps_1pct_low": 325.4429156040277,
+    "fps_1pct_low_mean": 297.05940891118814,
+    "frames_over_100ms": 0,
+    "frames_over_33ms": 0,
+    "frames_over_50ms": 0,
+    "gpu_load_mean": 0.0,
+    "hitch_events": 0,
+    "hitch_events_per_min": 0.0,
+    "hitch_frames": 0,
+    "last_hitch_at_s": 0.0,
+    "max_ms": 4.07077,
+    "mean_abs_delta_ms": 0.33546727977839336,
+    "mean_ms": 2.1728372757475083,
+    "median_ms": 2.172895,
+    "n": 1806,
+    "p95_ms": 2.77195,
+    "p99_9_ms": 3.990729999999995,
+    "p99_ms": 3.0727355000000007,
+    "stdev_ms": 0.38509588154357927,
+    "time_lost_pct": 0.0
+   },
+   "ok": true,
+   "run": 2,
+   "warnings": []
+  },
+  {
+   "cache_usage": {
+    "by_dir": {
+     "dxvk": {
+      "bytes": 0,
+      "files": 0
+     },
+     "mesa": {
+      "bytes": 1325396,
+      "files": 15
+     },
+     "nvidia": {
+      "bytes": 0,
+      "files": 0
+     },
+     "vkd3d": {
+      "bytes": 0,
+      "files": 0
+     }
+    },
+    "bytes": 1325396,
+    "files": 15
+   },
+   "excluded_because": null,
+   "exit_code": -15,
+   "metrics": {
+    "avg_fps": 547.3217692823399,
+    "coverage": 0.9999377171784175,
+    "cpu_load_mean": 63.74829943846514,
+    "duration_s": 3.904,
+    "fps_0_1pct_low": 179.82761954569602,
+    "fps_0_1pct_low_mean": 97.5925860864202,
+    "fps_1pct_low": 346.5435263520708,
+    "fps_1pct_low_mean": 238.21096634501328,
+    "frames_over_100ms": 0,
+    "frames_over_33ms": 0,
+    "frames_over_50ms": 0,
+    "gpu_load_mean": 0.0,
+    "hitch_events": 0,
+    "hitch_events_per_min": 0.0,
+    "hitch_frames": 0,
+    "last_hitch_at_s": 0.0,
+    "max_ms": 19.1266,
+    "mean_abs_delta_ms": 0.32620137827715356,
+    "mean_ms": 1.827078797379504,
+    "median_ms": 1.74484,
+    "n": 2137,
+    "p95_ms": 2.544756,
+    "p99_9_ms": 5.560881040000031,
+    "p99_ms": 2.8856403999999998,
+    "stdev_ms": 0.5590238570525139,
+    "time_lost_pct": 0.0
+   },
+   "ok": true,
+   "run": 3,
+   "warnings": []
+  },
+  {
+   "cache_usage": {
+    "by_dir": {
+     "dxvk": {
+      "bytes": 0,
+      "files": 0
+     },
+     "mesa": {
+      "bytes": 1325396,
+      "files": 15
+     },
+     "nvidia": {
+      "bytes": 0,
+      "files": 0
+     },
+     "vkd3d": {
+      "bytes": 0,
+      "files": 0
+     }
+    },
+    "bytes": 1325396,
+    "files": 15
+   },
+   "excluded_because": null,
+   "exit_code": -15,
+   "metrics": {
+    "avg_fps": 452.75388799494783,
+    "coverage": 0.999938655286091,
+    "cpu_load_mean": 65.04089513574661,
+    "duration_s": 3.905,
+    "fps_0_1pct_low": 182.0558544120723,
+    "fps_0_1pct_low_mean": 165.65026425358403,
+    "fps_1pct_low": 299.72427165353537,
+    "fps_1pct_low_mean": 246.0573412027939,
+    "frames_over_100ms": 0,
+    "frames_over_33ms": 0,
+    "frames_over_50ms": 0,
+    "gpu_load_mean": 0.0,
+    "hitch_events": 0,
+    "hitch_events_per_min": 0.0,
+    "hitch_frames": 0,
+    "last_hitch_at_s": 0.0,
+    "max_ms": 6.32645,
+    "mean_abs_delta_ms": 0.3358804402942841,
+    "mean_ms": 2.2087054943438913,
+    "median_ms": 2.18418,
+    "n": 1768,
+    "p95_ms": 2.9957010000000004,
+    "p99_9_ms": 5.492819790000057,
+    "p99_ms": 3.336399799999996,
+    "stdev_ms": 0.50571580040421,
+    "time_lost_pct": 0.0
+   },
+   "ok": true,
+   "run": 4,
+   "warnings": []
+  },
+  {
+   "cache_usage": {
+    "by_dir": {
+     "dxvk": {
+      "bytes": 0,
+      "files": 0
+     },
+     "mesa": {
+      "bytes": 1325396,
+      "files": 15
+     },
+     "nvidia": {
+      "bytes": 0,
+      "files": 0
+     },
+     "vkd3d": {
+      "bytes": 0,
+      "files": 0
+     }
+    },
+    "bytes": 1325396,
+    "files": 15
+   },
+   "excluded_because": null,
+   "exit_code": -15,
+   "metrics": {
+    "avg_fps": 525.5833365251757,
+    "coverage": 0.9999340468057473,
+    "cpu_load_mean": 66.82159132331556,
+    "duration_s": 3.925,
+    "fps_0_1pct_low": 149.40805603935186,
+    "fps_0_1pct_low_mean": 89.5398101457559,
+    "fps_1pct_low": 275.8113044683188,
+    "fps_1pct_low_mean": 178.56795135536902,
+    "frames_over_100ms": 0,
+    "frames_over_33ms": 0,
+    "frames_over_50ms": 0,
+    "gpu_load_mean": 0.0,
+    "hitch_events": 0,
+    "hitch_events_per_min": 0.0,
+    "hitch_frames": 0,
+    "last_hitch_at_s": 0.0,
+    "max_ms": 19.9628,
+    "mean_abs_delta_ms": 0.3602276731328807,
+    "mean_ms": 1.9026478400387785,
+    "median_ms": 1.77222,
+    "n": 2063,
+    "p95_ms": 2.711816,
+    "p99_9_ms": 6.693079520000012,
+    "p99_ms": 3.6256672000000116,
+    "stdev_ms": 0.6500351862702342,
+    "time_lost_pct": 0.0
+   },
+   "ok": true,
+   "run": 5,
+   "warnings": []
+  }
+ ],
+ "schema": "tgos-gameperf/1"
+}

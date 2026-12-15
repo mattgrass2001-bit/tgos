@@ -574,7 +574,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   ([selection](../evidence/M6/tgos-dev-0.1.7/phases/general/precondition.txt)), ends `not_met` (N-05); the kexec
   transition is caught (N-06); `kexec_load` and `kexec_file_load` are refused on the protected boot (N-08a)
   ([report](../evidence/M6/tgos-dev-0.1.7/security-report.md)). Needs physical: no mode switch has been tried on the real
-  PC; the tests that need a restart wait on the branch `wip/restart-tests` (E-070).
+  PC; the tests that need a restart are written but not yet rehearsed (`HANDOFF-restart-tests.md`, E-070).
 - **If broken:** a player starts a game in Protected Gaming Mode and then weakens the running system without the verdict
   noticing.
 
@@ -616,10 +616,23 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
 
 - **Rule:** an installed TGOS accepts an image under the project's namespace (`namespace` in
   `data/update-source.json`) only with a sigstore signature made for that repository by one of its two update keys, and
-  puts this rule back at every start, before `uupd` and `uupd-manual` run.
+  puts this rule back at every start, before `uupd` and `uupd-manual` run. On `dev` (0.1.8, the second audit's fix) it
+  also puts back the two key files that the rule names, and rpm-ostree asks for an administrator's password before a
+  program of the desktop user rolls the PC back, drops a loaded update, or stops, locks or blocks root's update (UNIT; not
+  closed: uupd's own checks of load, memory and network, which any program can make fail at the update's time).
 - **Details:** the build adds the rule (`sigstoreSigned`, two different P-256 keys, `matchRepository`) to the base's
   `policy.json`, whose default must be `reject`, and stops if a rule for the namespace exists already.
-  `tgos-update-rule.service` restores the rule and removes narrower rules that would win. Drop-ins make `uupd`,
+  `tgos-update-rule.service` restores the rule and removes narrower rules that would win. It reads a `policy.json` with
+  a byte that is not UTF-8 as containers/image does, with U+FFFD in its place, instead of stopping (KI-100), and it
+  replaces a key file in `/etc/pki/containers` that differs from the image's copy in `/usr/etc`, is missing or is a link,
+  because an update keeps a changed `/etc` file and a new key would never arrive (KI-101, D-072). It opens these files
+  without blocking and reads them only if they are regular files of a sane size; anything else is replaced, the rule is
+  repaired before the keys are looked at, and the unit has a start timeout (the review of E-152, RU-2). A link, a second name, another owner or a mode that group or others may write at `policy.json` or at a key makes it write the file again as root's own 0644 file (RU2-1). The image also makes uupd's lock file `/run/uupd.lock` root-only (`tmpfiles.d`, RU2-2, **[UNTESTED]** on a running system). TGOS's polkit rule
+  `49-tgos-rpm-ostree.rules`, read before the base's, gives rpm-ostree's actions that change what the next start runs
+  (rollback, cleanup, cancel, package changes, deploy, rebase, boot configuration), and those that can keep root's update
+  from it (`upgrade`, whose `--lock-finalization` stages a version that never applies, and the downloads of
+  `repo-refresh`, which keep the daemon busy), back rpm-ostree's own default, an administrator's password; the base
+  answered yes for rollback, cleanup, cancel, package changes, upgrade and downloads (KI-96, D-071). Drop-ins make `uupd`,
   `uupd-manual`, `rpm-ostreed` and `bootc-fetch-apply-updates` read `/etc/containers/policy.json`, not a file in root's
   home. On GitHub only the two signing steps get the private key: tested versions are signed only from a tag and only
   with the digest in `release/tested-images.json`, developer builds only under names that end in `-dev`, and `stable`
@@ -629,6 +642,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   are the owner's ([CLAUDE.md](../CLAUDE.md)).
 - **Enforced in:** `image/build/update-source.py`; `image/files/usr/libexec/tgos/tgos-update-rule` and
   `tgos-update-rule.service`; the drop-ins `10-tgos-policy.conf` in `image/files/usr/lib/systemd/system/`;
+  `image/files/usr/share/polkit-1/rules.d/49-tgos-rpm-ostree.rules` and `image/build/polkit-check.py` (`dev`);
   `.github/workflows/image.yml`; `.github/scripts/sign.sh`, `sign-in-container.sh`, `dev-in-container.sh`,
   `stable-in-container.sh`, `registry.sh`.
 - **Tests:** `tests/test_update_source.py::test_every_image_of_the_namespace_needs_the_projects_signature_and_nothing_else_changes`,
@@ -645,7 +659,16 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `tests/test_update_source.py::test_the_developer_step_signs_only_names_that_end_in_dev`,
   `tests/test_update_source.py::test_every_variable_reaches_the_container_and_no_secret_is_on_a_command_line`,
   `tests/test_update_source.py::test_the_workflow_gives_away_as_little_as_possible`,
-  `tests/test_release_judge.py::test_negative_step_that_accepted_the_images_fails`.
+  `tests/test_release_judge.py::test_negative_step_that_accepted_the_images_fails`;
+  on `dev`: `tests/test_audit2_updates.py` (U-1: `test_u1_a_desktop_process_cannot_change_the_next_start_without_an_administrators_password`,
+  `test_u1_every_action_that_changes_the_next_start_gets_rpm_ostrees_own_defaults_back`,
+  `test_u1_the_build_stops_if_a_rule_could_decide_before_tgos`; U-2:
+  `test_u2_a_policy_that_containers_image_reads_gets_tgos_rule_back_even_with_a_non_utf8_byte`; U-3:
+  `test_u3_tgos_update_rule_says_signed_while_the_trusted_key_is_somebody_elses`,
+  `test_u3_a_missing_or_linked_key_is_put_back`) and `tests/test_audit2_updates_review.py` (RU-1:
+  `test_rr1_a_desktop_program_cannot_keep_the_next_update_from_the_next_start_without_a_password`; RU-2:
+  `test_rr2_a_fifo_at_a_key_path_does_not_hang_the_unit`, `test_ru2_a_fifo_at_the_policy_does_not_hang_and_the_rule_comes_back`,
+  `test_ru2_whatever_the_key_check_raises_the_rule_is_put_back_first`).
 - **Level:** PHYSICAL, accepting only: the one real PC follows `stable` under the rule; the updater app accepted the
   signed image and found the version that runs (E-064), and the daily update, started by its timer, asked for `stable`
   under the same rule and found no newer version (E-069,
@@ -653,7 +676,8 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   refused ([6 facts](../evidence/M5/0.1.7/judged-negative.txt)); real updates from GitHub's registry with its real
   signature and keys ([E-056](../evidence/M5/0.1.6/github-update.txt), [E-059](../evidence/M5/0.1.7/github-update.txt));
   the signing scripts with the real skopeo against a test registry ([log](../evidence/M4/0.1.7/github-scripts.txt)).
-  Needs physical: a refusal, and any change of version, on a real PC. Open by design: an older signed version is
+  Needs physical: a refusal, and any change of version, on a real PC. The key restore, the UTF-8 reading and the polkit
+  rule on `dev` are UNIT only: no polkitd, VM or PC has run them (node stood in for polkitd's duktape). Open by design: an older signed version is
   accepted ([D-028](decisions.md#d-028)), and whoever holds both the account and a key is not stopped
   ([R8](threat-model.md#r8--compromised-signing-key--open-by-nature)).
 - **If broken:** whoever can write to the package, or forge the TLS connection to the registry, installs their own

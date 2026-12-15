@@ -136,14 +136,20 @@ def test_the_build_passes_the_variant_on_and_the_image_has_its_own_date():
 # --- at every start: the rule is still there (review PC-1 and UY-10) ----------------------------------------------------------------------------------------------------------
 def rule(tmp_path: Path, policy, monkeypatch, default=None):
     m = module("update_rule", FILES / "usr/libexec/tgos/tgos-update-rule")
+    monkeypatch.setattr(m, "ROOT_UID", os.geteuid())           # the files of the test are the test user's, as root's are on a PC (failed for any run that is not root's)
     (tmp_path / "etc").mkdir()
     (tmp_path / "rules.json").write_text(json.dumps(us.rules_for(SRC)))
     if policy is not None:
         (tmp_path / "etc/policy.json").write_text(policy if isinstance(policy, str) else json.dumps(policy))
     if default is not None:
         (tmp_path / "default.json").write_text(json.dumps(default))
-    for name, f in (("RULES", "rules.json"), ("POLICY", "etc/policy.json"), ("FROM_IMAGE", "default.json"), ("ROOTS_OWN", "roots-own.json")):
+    for name, f in (("RULES", "rules.json"), ("POLICY", "etc/policy.json"), ("FROM_IMAGE", "default.json"), ("ROOTS_OWN", "roots-own.json"),
+                    ("ETC", "etc"), ("IMAGE_ETC", "usr-etc")):
         monkeypatch.setattr(m, name, tmp_path / f)
+    for k in SRC["keys"]:                                       # the keys that the rule names, the PC's and the image's (KI-101), both as shipped
+        for d in ("etc", "usr-etc"):
+            (tmp_path / d / k[len("/etc/"):]).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(FILES / k.lstrip("/"), tmp_path / d / k[len("/etc/"):])
     before = (tmp_path / "etc/policy.json").stat().st_ino if policy is not None else None
     rc = m.main()
     after = tmp_path / "etc/policy.json"

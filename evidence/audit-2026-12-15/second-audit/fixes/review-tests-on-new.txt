@@ -1,0 +1,53 @@
+# tests/test_audit2_updates_review.py and tests/test_audit2_updates.py on the review round's fix (branch local/fix-updates, working tree before its commit), 2026-12-15, Python 3.13.18, node v22.23.5
+$ PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider -rA --tb=line tests/test_audit2_updates_review.py tests/test_audit2_updates.py
+..............................................                           [100%]
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/test_audit2_updates_review.py::test_rr2_a_fifo_at_a_key_path_does_not_hang_the_unit
+PASSED tests/test_audit2_updates_review.py::test_rr2_a_huge_key_file_does_not_stop_the_policy_repair
+PASSED tests/test_audit2_updates_review.py::test_rr_control_a_foreign_key_is_put_back_and_the_policy_repaired
+PASSED tests/test_audit2_updates_review.py::test_ru2_a_fifo_at_the_policy_does_not_hang_and_the_rule_comes_back
+PASSED tests/test_audit2_updates_review.py::test_ru2_a_sparse_terabyte_policy_does_not_end_the_program_and_keep_an_open_rule
+PASSED tests/test_audit2_updates_review.py::test_ru2_a_policy_just_over_the_read_limit_does_not_keep_an_open_rule
+PASSED tests/test_audit2_updates_review.py::test_ru2_a_link_at_the_policy_is_still_repaired_into_a_file
+PASSED tests/test_audit2_updates_review.py::test_ru2_a_fifo_at_the_images_key_copy_does_not_hang_and_fails_the_unit
+PASSED tests/test_audit2_updates_review.py::test_ru2_a_folder_at_the_policy_is_named_and_fails_the_unit_without_a_traceback
+PASSED tests/test_audit2_updates_review.py::test_ru2_whatever_the_key_check_raises_the_rule_is_put_back_first
+PASSED tests/test_audit2_updates_review.py::test_ru2_the_unit_has_a_start_timeout
+PASSED tests/test_audit2_updates_review.py::test_gap_the_build_check_exits_1_when_it_finds_something
+PASSED tests/test_audit2_updates_review.py::test_gap_the_build_check_refuses_a_link_for_tgos_rule
+PASSED tests/test_audit2_updates_review.py::test_gap_a_key_that_cannot_be_put_back_fails_the_unit_and_is_not_called_signed
+PASSED tests/test_audit2_updates_review.py::test_rr1_a_desktop_program_cannot_keep_the_next_update_from_the_next_start_without_a_password
+PASSED tests/test_audit2_updates.py::test_u1_the_recorded_base_rule_grants_rollback_cleanup_and_install_without_a_password
+PASSED tests/test_audit2_updates.py::test_u1_a_desktop_process_cannot_change_the_next_start_without_an_administrators_password
+PASSED tests/test_audit2_updates.py::test_u1_every_action_that_changes_the_next_start_gets_rpm_ostrees_own_defaults_back[subject0-auth_admin_keep]
+PASSED tests/test_audit2_updates.py::test_u1_every_action_that_changes_the_next_start_gets_rpm_ostrees_own_defaults_back[subject1-auth_admin_keep]
+PASSED tests/test_audit2_updates.py::test_u1_every_action_that_changes_the_next_start_gets_rpm_ostrees_own_defaults_back[subject2-auth_admin]
+PASSED tests/test_audit2_updates.py::test_u1_every_action_that_changes_the_next_start_gets_rpm_ostrees_own_defaults_back[subject3-auth_admin]
+PASSED tests/test_audit2_updates.py::test_u1_status_and_the_dashboard_ask_nothing_new
+PASSED tests/test_audit2_updates.py::test_u1_the_rule_is_ecmascript_5_and_runs
+PASSED tests/test_audit2_updates.py::test_u1_the_rule_is_read_before_the_bases_and_installed_from_the_image_files
+PASSED tests/test_audit2_updates.py::test_u1_the_builds_step_3_installs_the_rule_and_keeps_the_bases_folder
+PASSED tests/test_audit2_updates.py::test_u1_the_build_stops_if_a_rule_could_decide_before_tgos[None-None]
+PASSED tests/test_audit2_updates.py::test_u1_the_build_stops_if_a_rule_could_decide_before_tgos[change1-40-ublue.rules]
+PASSED tests/test_audit2_updates.py::test_u1_the_build_stops_if_a_rule_could_decide_before_tgos[change2-10-mine.rules]
+PASSED tests/test_audit2_updates.py::test_u1_the_build_stops_if_a_rule_could_decide_before_tgos[change3-etc/polkit-1/rules.d/49-tgos-rpm-ostree.rules]
+PASSED tests/test_audit2_updates.py::test_u1_the_build_stops_if_a_rule_could_decide_before_tgos[change4-None]
+PASSED tests/test_audit2_updates.py::test_u1_the_build_stops_if_a_rule_could_decide_before_tgos[change5-None]
+PASSED tests/test_audit2_updates.py::test_u1_the_build_stops_if_a_rule_could_decide_before_tgos[missing-is missing]
+PASSED tests/test_audit2_updates.py::test_u1_the_build_stops_if_a_rule_could_decide_before_tgos[0600-mode 0644]
+PASSED tests/test_audit2_updates.py::test_u1_the_image_files_pass_the_build_check
+PASSED tests/test_audit2_updates.py::test_u2_a_policy_that_containers_image_reads_gets_tgos_rule_back_even_with_a_non_utf8_byte
+PASSED tests/test_audit2_updates.py::test_u2_a_right_file_with_a_non_utf8_byte_is_named_and_not_written
+PASSED tests/test_audit2_updates.py::test_u2_the_images_copy_is_read_the_same_way_when_the_file_is_missing
+PASSED tests/test_audit2_updates.py::test_u2_a_file_that_nothing_can_read_is_still_left_alone[byte-outside-a-string]
+PASSED tests/test_audit2_updates.py::test_u2_a_file_that_nothing_can_read_is_still_left_alone[not-json]
+PASSED tests/test_audit2_updates.py::test_u3_tgos_update_rule_says_signed_while_the_trusted_key_is_somebody_elses
+PASSED tests/test_audit2_updates.py::test_u3_a_missing_or_linked_key_is_put_back[missing]
+PASSED tests/test_audit2_updates.py::test_u3_a_missing_or_linked_key_is_put_back[link]
+PASSED tests/test_audit2_updates.py::test_u3_a_missing_or_linked_key_is_put_back[other]
+PASSED tests/test_audit2_updates.py::test_u3_keys_that_are_the_images_are_not_written
+PASSED tests/test_audit2_updates.py::test_u3_without_the_images_copy_nothing_is_written_and_the_journal_says_so
+PASSED tests/test_audit2_updates.py::test_u3_the_service_may_write_the_key_folder_and_the_keys_are_in_the_images_etc
+46 passed in 0.83s
+(exit status 0)

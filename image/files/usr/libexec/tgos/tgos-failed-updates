@@ -12,7 +12,8 @@ a list of the versions that failed here, by the digest of their image:
   before UNIT   runs before the daily update (uupd) and before an update started in Bazzite's updater app (uupd-manual): it notes,
                 for that unit, what is loaded for the next start.
   after UNIT    runs after them: if that run loaded a listed version for the next start, it is removed again (rpm-ostree cleanup
-                --pending), and the journal says why. What was loaded before (by hand, to try it once more) stays. Another change
+                --pending), and the journal says why. At a shutdown without rpm-ostree's service (the bootc path), bootc says what was
+                loaded, and ostree is told not to write it into the boot menu (ostree admin lock-finalization; E-173, D-086). What was loaded before (by hand, to try it once more) stays. Another change
                 that was loaded before (`rpm-ostree install`, kernel parameters) was replaced by the update and is not loaded
                 afterwards either: the journal names it, so that it can be made again (KI-92).
 
@@ -53,6 +54,12 @@ SELF = "/usr/libexec/tgos/tgos-failed-updates"            # run again as root fo
 UPDATERS = ["uupd.service", "uupd-manual.service", "bootc-fetch-apply-updates.service"]   # bootc's update is no rpm-ostree transaction
 LOCK = "after.lock"                                       # in BEFORE: one `after` at a time (the daily update and the updater app)
 DIGEST = re.compile(r"sha256:[0-9a-f]{64}")
+# ostree's own mark that the loaded deployment is not to be written into the boot menu at the shutdown (ostree-sysroot-private.h,
+# _OSTREE_SYSROOT_RUNSTATE_STAGED_LOCKED). `ostree admin lock-finalization` writes it next to the mark in the loaded deployment's own data.
+LOCKED = Path("/run/ostree/staged-deployment-locked")
+# s: the waits at a shutdown on the bootc path (E-173). With rpm-ostree's status (30 s), systemctl (2 x 10 s), bootc (2 x 30 s) and
+# the lock (2 x 60 s) they end within 230 s, inside the updaters' TimeoutStopSec= of 600 s (30-tgos-update-kargs.conf).
+BOOTC_WAIT, LOCK_WAIT = 30, 60
 CHECKSUM = re.compile(r"[0-9a-f]{64}")
 
 
@@ -283,12 +290,74 @@ def settled() -> list[dict]:
         return doc["deployments"]
     except (subprocess.CalledProcessError, subprocess.TimeoutExpired, ValueError, KeyError, TypeError):
         if stopping():
-            log(4, "the PC shuts down, and rpm-ostree's service cannot be asked now: an update that this run loaded is not checked "
-                   "against the versions that failed here. If it is one of them, it starts once more, and greenboot takes it back again "
-                   "if it fails its health check; a version left with `ujust tgos-updates back` stays on the list.")
+            by_bootc = None if service_alive() else bootc_loaded()     # KI-55's gap on the bootc path (E-173)
+            if by_bootc is not None:
+                return by_bootc
+            log(4, "the PC shuts down, rpm-ostree's service cannot be asked now, and bootc cannot tell either: an update that this run "
+                   "loaded is not checked against the versions that failed here. If it is one of them, it starts once more, and greenboot "
+                   "takes it back again if it fails its health check; a version left with `ujust tgos-updates back` stays on the list.")
             unchecked()
             return []
         raise
+
+
+def service_alive() -> bool:
+    """Whether rpm-ostree's service still runs although it cannot be asked (the bus may be gone): then it may still load an update after
+    bootc has been asked, and bootc's answer is not used. Unknown counts as yes."""
+    try:
+        return ask(["systemctl", "is-active", "rpm-ostreed.service"]).strip() not in ("inactive", "failed")
+    except (OSError, subprocess.SubprocessError):
+        return True
+
+
+def bootc_loaded() -> list[dict] | None:
+    """At a shutdown without rpm-ostree's service: what is loaded for the next start, as bootc says it, in rpm-ostree's words as far as
+    `after` needs them; [] if nothing is loaded. On the bootc path, `bootc upgrade` runs inside the updater and needs no service, and rpm-ostree's
+    service cannot be started while the PC shuts down (KI-55, D-061). bootc reads ostree itself and needs no service either; uupd reads the same
+    field to see what it loaded (`bootc status --format=json`, `.status.staged.image.imageDigest`, drv/system/system.go). None if bootc
+    cannot tell: an error, or a loaded deployment with local rpm-ostree changes, which bootc does not name (the rpm-ostree path)."""
+    try:
+        staged = json.loads(run(["bootc", "status", "--format=json"], BOOTC_WAIT))["status"]["staged"]
+        if staged is None:
+            return []
+        image = staged["image"]
+        if staged.get("incompatible") is not False or not isinstance(image, dict) or not DIGEST.fullmatch(str(image.get("imageDigest"))):
+            return None
+        ref = image.get("image") if isinstance(image.get("image"), dict) else {}
+        where = "docker://" if ref.get("transport") == "registry" else f"{ref.get('transport')}:"
+        return [{"staged": True, "booted": False, "version": str(image.get("version") or ""),
+                 "container-image-reference": where + str(ref.get("image")), "container-image-reference-digest": image["imageDigest"],
+                 "finalization-locked": staged.get("downloadOnly"), "read-by": "bootc"}]   # None: an older bootc
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError, AttributeError):
+        return None
+
+
+def keep_out(new: dict) -> bool:
+    """At a shutdown without rpm-ostree's service: tell ostree not to write the loaded deployment into the boot menu. ostree writes it when
+    ostree-finalize-staged.service stops, after the updater (see the drop-in); with its finalization locked it does not, and the next start
+    runs what would have started without the update (`ostree admin lock-finalization`, ostree 2023.8 and later; bootc's `--download-only`
+    uses the same lock). It needs no service, but it takes ostree's lock and waits for it, so it gets LOCK_WAIT. Checked by bootc again:
+    the same deployment must still be loaded (if another one was loaded in the meantime, the lock may have landed on it, and it is taken
+    back: review of E-173, L1), and locked (`downloadOnly`; an older bootc does not say it, then ostree's own mark in /run counts)."""
+    try:
+        run(["ostree", "admin", "lock-finalization"], LOCK_WAIT)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    again = bootc_loaded()
+    if again is None:
+        return LOCKED.exists()                              # bootc cannot tell now: the mark that the command writes
+    now = loaded(again)
+    if now is None:
+        return True                                         # nothing is loaded any more: nothing listed starts
+    if digest(now) != digest(new):
+        try:
+            run(["ostree", "admin", "lock-finalization", "--unlock"], LOCK_WAIT)
+        except (OSError, subprocess.SubprocessError):
+            pass
+        return False
+    if now.get("finalization-locked") is not None:
+        return now["finalization-locked"] is True
+    return LOCKED.exists()
 
 
 def unchecked_file() -> Path:
@@ -335,14 +404,25 @@ def after_locked(unit: str, entries: dict) -> int:
         log(5, f"version {name(new)} failed on this PC before, but it was loaded before this update (by hand?): it stays")
         return 0
     e = entries[digest(new)]
-    drop_loaded()
-    if digest(loaded(deployments())) == digest(new):
-        log(3, f"version {name(new)} failed on this PC on {e.get('failed_at')}, but it could not be removed again: it starts next")
-        return 1
+    if new.get("read-by") == "bootc":                       # at a shutdown, without rpm-ostree's service (E-173)
+        # The note as for an update that could not be checked, also when the lock holds: until a VM has shown the lock at a real shutdown,
+        # a person's entry must not end if the version starts after all (review of E-173, L2). If it does not start, the note does nothing.
+        unchecked()
+        if not keep_out(new):
+            log(3, f"version {name(new)} failed on this PC on {e.get('failed_at')}, but it could not be kept out of the boot menu at this "
+                   "shutdown: it starts next")
+            return 1
+        gone = ("It does not start: the PC shuts down, and ostree was told not to write it into the boot menu (`ostree admin "
+                "lock-finalization`);")
+    else:
+        drop_loaded()
+        if digest(loaded(deployments())) == digest(new):
+            log(3, f"version {name(new)} failed on this PC on {e.get('failed_at')}, but it could not be removed again: it starts next")
+            return 1
+        gone = "It was removed again;"
     why = (f"which was left with `ujust tgos-updates back` on {e.get('failed_at')}" if e.get("by") == "user" else
            f"which failed its start-up health check on this PC on {e.get('failed_at')} and was taken back by greenboot")
-    log(4, f"the update loaded version {name(new)} again, {why}. It was removed again; the next version that is published is loaded "
-           "as usual.")
+    log(4, f"the update loaded version {name(new)} again, {why}. {gone} the next version that is published is loaded as usual.")
     if isinstance(info, dict) and info.get("name"):
         log(4, replaced(info))
     return 0

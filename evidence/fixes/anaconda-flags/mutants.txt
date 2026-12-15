@@ -1,0 +1,12 @@
+# evidence/fixes/anaconda-flags/mutants.py after the review (2026-12-15T13:07:00Z, cloud container, UNIT): 10 of 10 caught
+none                                                           53 passed in 1.81s
+P1 the graphical page stays in the list without the flag       2 failed, 51 passed in 1.75s
+P2 the graphical page reads the flag directly                  2 failed, 51 passed in 1.75s
+P3 the text page about the key: automatic counts as no         1 failed, 52 passed in 1.79s
+P4 the text page about the key: ksprompt counts as yes         1 failed, 52 passed in 1.67s
+P5 the text page about the key reads ksprompt directly         1 failed, 52 passed in 1.62s
+P6 the password page is left out without the flag              2 failed, 51 passed in 1.54s
+P7 the password page: ksprompt counts as no                    2 failed, 51 passed in 1.62s
+P8 the password page reads the flags directly                  3 failed, 50 passed in 1.65s
+P9 a missing GTK 3 is not caught                               1 failed, 52 passed in 1.62s
+P10 a missing GTK 3 stays a ValueError                         1 failed, 52 passed in 1.74s

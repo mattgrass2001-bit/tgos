@@ -1,0 +1,8 @@
+# 528ce63: round-2 tests
+FAILED ../../../..review/updates/round2/test_review_round2.py::test_rr2x_a_link_from_policy_json_into_a_users_file_is_not_kept
+FAILED ../../../..review/updates/round2/test_review_round2.py::test_rr2x_a_policy_json_that_others_may_write_is_not_kept_writable
+FAILED ../../../..review/updates/round2/test_review_round2.py::test_rr2x_a_hard_linked_key_is_put_back
+FAILED ../../../..review/updates/round2/test_review_round2.py::test_rr2x_ki96_names_uupds_lock_file_as_a_residual
+4 failed, 4 passed in 1.27s
+# 528ce63: first-round reviewer tests, unchanged
+7 passed in 0.18s
