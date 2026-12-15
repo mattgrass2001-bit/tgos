@@ -73,13 +73,17 @@ INTEL_ON_DIE_ANCHOR_KEYS = {
     "c41d0c203022aa2f2758bd1eab527d6a64a99c7cb820f030649b276e753b72a8": "ODCA CA2 CSME Intermediate CA",
     "2fd3194de47380c8b45caf6fd0fb1ab34850d52950eb5f95de633eca2a9ee528": "ODCA CA2 OSSE Intermediate CA",
 }
-# KI-62 residual (E-210, D-105): a CA whose certificate carries DICE evidence (TCG DICE's arc 2.23.133.5.4: TcbInfo .1,
-# UEID .4, MultiTcbInfo .5 and the rest; Open DICE's 1.3.6.1.4.1.11129.2.1.24) is a DICE layer CA. Its key belongs to
-# the firmware layer it certifies, so whoever runs that layer can sign a certificate with any profile. Such a CA issues
-# EK certificates only if its EKU names tcg-kp-EKCertificate, or under Intel's own anchors (the On-Die CA above and
-# Intel's DICE SubCA below), whose firmware layers TGOS trusts as Intel's, as it trusts Intel's on-die PTT CA (D-066).
+# KI-62 residual (E-210, D-105): a CA whose certificate carries DICE evidence is a DICE layer CA: an extension in TCG
+# DICE's arc 2.23.133.5.4 (TcbInfo .1, UEID .4, MultiTcbInfo .5 and the rest) or Open DICE's 1.3.6.1.4.1.11129.2.1.24,
+# or a key purpose in TCG DICE's arc (tcg-dice-kp, 2.23.133.5.4.100, for instance tcg-dice-kp-eca next to
+# anyExtendedKeyUsage; review RK-1). Its key belongs to the firmware layer it certifies, so whoever runs that layer can
+# sign a certificate with any profile. Such a CA issues EK certificates only if its EKU names tcg-kp-EKCertificate, or
+# in a chain that ends at one of Intel's own anchors (the On-Die CA above, Intel's DICE SubCA below). Below those every
+# DICE layer CA is trusted as Intel's, whatever Intel product it belongs to, as Intel's on-die PTT CA is (D-066).
 DICE_EXTENSION_ARC = "2.23.133.5.4."
 OID_OPEN_DICE = "1.3.6.1.4.1.11129.2.1.24"
+DICE_NAMES = {"2.23.133.5.4.1": "TcbInfo", "2.23.133.5.4.4": "UEID", "2.23.133.5.4.5": "MultiTcbInfo",
+              OID_OPEN_DICE: "Open DICE", "2.23.133.5.4.100.12": "tcg-dice-kp-eca"}
 # SHA-256 of the SubjectPublicKeyInfo of data/tpm-roots/physical/intel/Intel_DICE_SubCA_CAID343_1_001.cer. Not the DCP
 # DICE Global Root above it: that root certifies other DCP licensees too (tests/test_audit_ekcert.py, section KI-62).
 INTEL_DICE_ANCHOR_KEYS = {
@@ -847,8 +851,20 @@ def _intel_firmware_anchor(anchor: TrustAnchor) -> bool:
 
 
 def _dice_extensions(exts: dict[str, tuple[bool, bytes]]) -> tuple[str, ...]:
-    """The DICE evidence extensions among `exts` (KI-62): TCG DICE's arc 2.23.133.5.4 and Open DICE's extension."""
-    return tuple(sorted(oid for oid in exts if oid.startswith(DICE_EXTENSION_ARC) or oid == OID_OPEN_DICE))
+    """The DICE evidence extensions among `exts`, in the certificate's order (KI-62): TCG DICE's arc 2.23.133.5.4 and
+    Open DICE's extension."""
+    return tuple(oid for oid in exts if oid.startswith(DICE_EXTENSION_ARC) or oid == OID_OPEN_DICE)
+
+
+def _dice_layer(dice_exts: tuple[str, ...], eku) -> str:
+    """KI-62 (D-105): '' if the CA may issue EK certificates under any anchor, else how it is a DICE layer CA without
+    the EK purpose. DICE evidence: its DICE extensions and the key purposes of its EKU in TCG DICE's arc (RK-1)."""
+    evidence = list(dice_exts) + [p for p in eku or () if p.startswith(DICE_EXTENSION_ARC)]
+    if not evidence or (eku is not None and OID_TCG_KP_EK_CERTIFICATE.dotted_string in eku):
+        return ""
+    shown = ", ".join(f"{DICE_NAMES[o]} {o}" if o in DICE_NAMES else o for o in evidence[:3])
+    return (f"DICE evidence {shown}{' ...' if len(evidence) > 3 else ''}; "
+            f"{'no extended key usage' if eku is None else 'an extended key usage without tcg-kp-EKCertificate'}")
 
 
 def _strict_dice(cert: x509.Certificate) -> tuple[str, ...]:
@@ -964,10 +980,9 @@ def _validate_ek_certificate(cert_der: bytes, ek: PublicArea, store: TrustStore,
         if _odca_purpose_only(parent_eku):
             odca_only.append(parent_name)
         # KI-62 (D-105): a DICE layer CA without the EK purpose; judged once the anchor is known
-        parent_dice = parent.dice if isinstance(parent, LenientIntermediate) else _strict_dice(parent)
-        if parent_dice and (parent_eku is None or OID_TCG_KP_EK_CERTIFICATE.dotted_string not in parent_eku):
-            dice_layers.append(f"{parent_name} (DICE extension {', '.join(parent_dice[:3])}"
-                               f"{' ...' if len(parent_dice) > 3 else ''})")
+        why = _dice_layer(parent.dice if isinstance(parent, LenientIntermediate) else _strict_dice(parent), parent_eku)
+        if why:
+            dice_layers.append(f"{parent_name} ({why})")
         if isinstance(parent, LenientIntermediate):
             anchor = final_anchor = parent.verified_by
             res.trust, res.anchor = anchor.klass, anchor.label
@@ -992,15 +1007,16 @@ def _validate_ek_certificate(cert_der: bytes, ek: PublicArea, store: TrustStore,
                             f"CAs, KI-90) and neither tcg-kp-EKCertificate (2.23.133.8.1) nor anyExtendedKeyUsage, and "
                             f"the chain ends at {final_anchor.label} (EKU chaining)")
     if dice_layers and final_anchor is not None:
+        which = (f"{dice_layers[0]} is a DICE layer CA" if len(dice_layers) == 1
+                 else f"{'; '.join(dice_layers)}: each is a DICE layer CA")
         if _intel_firmware_anchor(final_anchor):
-            res.warnings.append(f"{'; '.join(dice_layers)}: a DICE layer CA whose extended key usage does not name "
-                                f"tcg-kp-EKCertificate; accepted because the chain ends at Intel's {final_anchor.label}, "
-                                "whose firmware layers are trusted as Intel's (D-105)")
+            res.warnings.append(f"{which}; accepted because the chain ends at Intel's {final_anchor.label}, below which "
+                                "DICE layer CAs are trusted as Intel's (D-105)")
         else:
-            res.problems.append(f"{'; '.join(dice_layers)} is a DICE layer CA: its key belongs to the firmware layer it "
-                                "certifies, and its extended key usage does not name tcg-kp-EKCertificate "
-                                f"(2.23.133.8.1); such a CA issues EK certificates only under Intel's own anchors, and "
-                                f"the chain ends at {final_anchor.label} (KI-62, D-105)")
+            res.problems.append(f"{which}: its key belongs to the firmware layer it certifies, and only a CA whose "
+                                "extended key usage names tcg-kp-EKCertificate (2.23.133.8.1) issues EK certificates "
+                                f"under any anchor; the chain ends at {final_anchor.label}, not at one of Intel's own "
+                                "anchors (KI-62, D-105)")
     if res.trust == "virtual" or res.model.lower() == "swtpm" or res.manufacturer_id == "00001014":
         res.trust = "virtual" if res.trust != "untrusted" else "untrusted"
         res.warnings.append("software/virtual TPM: proves the attestation path only, not physical platform trust")
