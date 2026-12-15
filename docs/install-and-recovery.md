@@ -54,12 +54,15 @@ says what has to be changed, for example Secure Boot, the TPM or the IOMMU. It n
 nothing.
 
 1. Install Python 3.11 or newer, for example from the Microsoft Store.
-2. Copy the project folder to the PC (for this check, `src` and `tools` in it are enough) and open it in File Explorer.
+2. Copy the project folder to the PC (for this check, `src`, `tools` and `data` in it are enough) and open it in File Explorer.
 3. Click into the address bar at the top, type `powershell` and press Enter.
 4. In the window that opens, type `python tools\check-windows-pc.py` and press Enter.
 
 Each line with `[FIX ]` names something to change. The program also compares the firmware's measurement log with the TPM,
-which is what TGOS's most important check depends on. On the PC this project is developed on it finds nothing to change
+which is what TGOS's most important check depends on. At the end it lists those of your games (from Steam, the Epic Games
+Launcher and the Riot Client) that TGOS's game list knows, and which of them to keep playing on Windows, for example VALORANT and
+League of Legends. For that part it needs PyYAML: type `python -m pip install pyyaml` first. Unit-tested only (E-101); **[UNTESTED]** on
+Windows. On the PC this project is developed on it finds nothing to change
 ([result](../evidence/physical/windows-precheck.md)).
 
 | What the PC needs | Why | Firmware setting (names vary by vendor) |
@@ -335,13 +338,14 @@ Windows expects
   on local time if it has a network connection. In TGOS run `sudo timedatectl set-local-rtc 0`, then let Windows correct its
   clock once **[UNTESTED]** ([known-issues.md](known-issues.md), KI-50).
 
-**Your games.** Since 0.1.8, `ujust tgos-games` (or `tgos games`, without `sudo`) reads your Steam libraries and says for each
-installed game that is on TGOS's [game list](game-compatibility-matrix.md) what that list knows: "Linux path open", "No Linux path
+**Your games.** Since 0.1.8, `ujust tgos-games` (or `tgos games`, without `sudo`) reads your Steam libraries and the Epic games
+you installed with Heroic or legendary, and says for each installed game that is on TGOS's [game list](game-compatibility-matrix.md) what that list knows: "Linux path open", "No Linux path
 yet" or "Needs Windows" (play those on Windows), with the anti-cheat. `ujust tgos-games all` also lists every game on the list, for
-games from other launchers, which are not read yet ([known-issues.md](known-issues.md), KI-70). The dashboard's Games page shows the
+games from other launchers (the Epic Games Launcher run through Wine or Proton, Lutris), which are not read yet
+([known-issues.md](known-issues.md), KI-70). For Fortnite from Heroic it adds that Epic names its own launcher as the way. The dashboard's Games page shows the
 same, your games first. None of this is a promise that a game lets you in: its publisher and its anti-cheat decide that on their
 servers. Nothing is sent anywhere, but `tgos games --json` contains your game names: think before you share it. Unit-tested only,
-with Steam libraries written by the tests (E-100); **[UNTESTED]** on a PC.
+with libraries written by the tests (E-100, E-101); **[UNTESTED]** on a PC.
 
 **Remote attestation: players do not need it.** `sudo tgos attest --verifier URL --verifier-key KEY` talks to TGOS's
 development verifier, not to Epic's. Use an `https://` URL: plain `http://` is accepted only to the same machine or with

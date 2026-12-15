@@ -507,12 +507,16 @@ def test_f7_names_and_problems_are_cleaned_and_short(tmp_path):
 
 
 # --- other launchers: Heroic and legendary (Linux), the Epic Games Launcher and the Riot Client (Windows pre-check) -----------------------------
-def legendary(home: Path, rel: str = ".config/heroic/legendaryConfig/legendary/installed.json", **games) -> Path:
-    """legendary's installed.json as legendary-gl 0.21.1 writes it: {AppName: InstalledGame.__dict__}."""
+def legendary(home: Path, rel: str = ".config/heroic/legendaryConfig/legendary/installed.json", gone: tuple = (), **games) -> Path:
+    """legendary's installed.json as legendary-gl 0.21.1 writes it: {AppName: InstalledGame.__dict__}. Each game's folder is made, except
+    for the AppNames in `gone`."""
     f = home / rel
     f.parent.mkdir(parents=True, exist_ok=True)
-    f.write_text(json.dumps({k: {"app_name": k, "install_path": f"/games/{k}", "title": t, "version": "1", "is_dlc": k.endswith("DLC"),
-                                 "platform": "Windows"} for k, t in games.items()}, indent=2, sort_keys=True))
+    for k in games:
+        if k not in gone:
+            (home / "Games/Heroic" / k).mkdir(parents=True, exist_ok=True)
+    f.write_text(json.dumps({k: {"app_name": k, "install_path": str(home / "Games/Heroic" / k), "title": t, "version": "1",
+                                 "is_dlc": k.endswith("DLC"), "platform": "Windows"} for k, t in games.items()}, indent=2, sort_keys=True))
     return f
 
 
@@ -541,7 +545,7 @@ def test_a_game_in_two_launchers_is_listed_once(tmp_path):
     entries = real_entries()
     next(e for e in entries if e["id"] == "dead-by-daylight")["launcher_ids"] = {"epic": ["Brill"]}
     rep = G.match(G.read_library(tmp_path), entries)
-    assert [m.id for m in rep.listed] == ["dead-by-daylight"] and rep.games_listed == 2 and rep.not_listed == []
+    assert [m.id for m in rep.listed] == ["dead-by-daylight"] and rep.games_listed == 1 and rep.not_listed == []   # prover 2, finding 8
 
 
 def test_launcher_ids_are_checked():
@@ -619,7 +623,7 @@ def test_the_windows_precheck_names_the_games_to_keep_on_windows(tmp_path):
              "These have a Linux path that TGOS meets", "ELDEN RING", "Fortnite (anti-cheat: Easy Anti-Cheat, BattlEye)"]
     assert [text.index(x) for x in order] == sorted(text.index(x) for x in order), text
     assert "2 other installed game(s) are not on TGOS's list" in text and "choose Windows in the boot menu" in text
-    assert counts == {"read": True, "not_listed": 2, "windows": 3, "pending": 1, "verified": 2, "unknown": 0}
+    assert counts == {"read": True, "verified": 0, "open": 2, "pending": 1, "windows": 3, "unknown": 0, "not_listed": 2}   # finding 1
     assert not any(isinstance(v, str) for v in counts.values())                # the --json file gets no names
 
 
@@ -629,7 +633,7 @@ def test_the_windows_precheck_without_launchers_and_without_pyyaml(tmp_path, mon
     assert pc.assess_games(rep) == (["No list of installed games was found (Steam, the Epic Games Launcher, the Riot Client)."], {"read": False})
     monkeypatch.setattr(pc.games, "load_game_list", lambda *a: (None, "", "PyYAML is not installed; cannot read the game list."))
     assert pc.print_games() is None
-    assert "py -m pip install pyyaml" in capsys.readouterr().out
+    assert "python -m pip install pyyaml" in capsys.readouterr().out          # the command of docs/install-and-recovery.md
 
 
 def test_the_windows_precheck_reads_windows_style_library_paths_only_on_windows(tmp_path):
@@ -650,8 +654,8 @@ def test_the_windows_precheck_prints_games_and_writes_only_counts(tmp_path, monk
     out = capsys.readouterr().out
     assert "Your games (from the lists of Steam, the Epic Games Launcher and the Riot Client" in out and "    VALORANT (anti-cheat: Riot Vanguard)" in out
     saved = json.loads(out_file.read_text())
-    assert saved[-1] == {"result": "INFO", "item": "Games", "counts": {"read": True, "not_listed": 2, "windows": 3, "pending": 1,
-                                                                        "verified": 2, "unknown": 0}}
+    assert saved[-1] == {"result": "INFO", "item": "Games", "counts": {"read": True, "verified": 0, "open": 2, "pending": 1, "windows": 3,
+                                                                        "unknown": 0, "not_listed": 2}}
     assert "VALORANT" not in out_file.read_text() and "Stardew" not in out_file.read_text()
     assert pc.main(["--no-games"]) == 0 and "Your games" not in capsys.readouterr().out
 
@@ -659,3 +663,102 @@ def test_the_windows_precheck_prints_games_and_writes_only_counts(tmp_path, monk
         raise ModuleNotFoundError("No module named 'winreg'")
     monkeypatch.setattr(pc, "collect_games", boom)
     assert pc.main([]) == 0 and "Not checked: ModuleNotFoundError" in capsys.readouterr().out
+
+
+# --- the second prover's findings (evidence/games/prover-2/FINDINGS.md) ----------------------------------------------------------------------
+def test_p2_f2_json_that_nests_too_deep_is_a_problem_not_a_crash(tmp_path):
+    f = tmp_path / ".config/heroic/legendaryConfig/legendary/installed.json"
+    f.parent.mkdir(parents=True)
+    f.write_text("[" * 100000)
+    lib = G.read_library(tmp_path)
+    assert lib.others == [] and len(lib.problems) == 1 and "not JSON" in lib.problems[0]
+    epic = tmp_path / "Manifests"
+    epic.mkdir()
+    (epic / "deep.item").write_text("{\"a\":" * 100000)
+    problems: list[str] = []
+    G.read_epic_manifests(epic, lib, problems)
+    assert len(problems) == 1 and "not JSON" in problems[0]
+
+
+def test_p2_f3_the_precheck_names_no_user_folder_when_the_game_list_is_missing(monkeypatch, capsys, tmp_path):
+    pc = precheck()
+    monkeypatch.setattr(pc.games, "GAMES_CANDIDATES", (tmp_path / "home" / "someone" / "data/games/games.yaml",))
+    monkeypatch.delenv("TGOS_GAMES_FILE", raising=False)
+    assert pc.print_games() is None
+    out = capsys.readouterr().out
+    assert "Copy the folder data of this project next to src and tools." in out and "someone" not in out
+
+
+def test_p2_f4_epic_add_ons_and_engine_plugins_are_no_games(tmp_path):
+    epic = tmp_path / "Manifests"
+    epic_item(epic, "A", AppName="Fortnite", DisplayName="Fortnite", AppCategories=["public", "games", "applications"])
+    epic_item(epic, "B", AppName="ab12", MainGameAppName="Fortnite", DisplayName="A pack of Fortnite")
+    epic_item(epic, "C", AppName="cd34", DisplayName="Some add-on", AppCategories=["public", "addons"])
+    epic_item(epic, "D", AppName="ef56", DisplayName="A launchable add-on", AppCategories=["addons", "addons/launchable"])
+    epic_item(epic, "E", AppName="gh78", DisplayName="An engine plugin", AppCategories=["plugins", "engine"])
+    epic_item(epic, "F", AppName="ij90", DisplayName="Another plugin", CompatibleApps=["UE_5.3", "UE_5.4"])
+    epic_item(epic, "G", AppName="Sage", MainGameAppName="Sage", DisplayName="Overcooked")
+    lib = G.Library()
+    G.read_epic_manifests(epic, lib, [])
+    assert [o.name for o in lib.others] == ["Fortnite", "A launchable add-on", "Overcooked"]
+
+
+def test_p2_f5_other_launchers_are_capped_once_and_quickly(tmp_path, monkeypatch):
+    monkeypatch.setattr(G, "MAX_OTHER", 3)
+    lib, problems = G.Library(), []
+    for i in range(6):
+        G._add_other(lib, G.OtherApp("epic", f"g{i % 5}", f"G{i}"), problems)
+    assert [o.id for o in lib.others] == ["g0", "g1", "g2"] and len(problems) == 1 and "only the first 3" in problems[0]
+    assert "_other_keys" not in G.asdict(lib)                                   # the --json output keeps its fields
+
+
+def test_p2_f6_the_precheck_prints_names_the_console_cannot_show(monkeypatch):
+    import io
+    pc = precheck()
+    out, err = (io.TextIOWrapper(io.BytesIO(), encoding="cp1252") for _ in range(2))   # a redirected console on Windows
+    monkeypatch.setattr(pc.sys, "stdout", out)
+    monkeypatch.setattr(pc.sys, "stderr", err)
+    monkeypatch.setattr(pc.sys, "platform", "linux")
+    assert pc.main([]) == 2 and out.errors == err.errors == "replace"
+    print("\u30a8\u30eb\u30c7\u30f3\u30ea\u30f3\u30b0 ELDEN RING", file=out)             # would raise UnicodeEncodeError before
+    out.flush()
+    assert out.buffer.getvalue() == b"??????? ELDEN RING\n"
+
+
+def test_p2_f7_fortnite_from_heroic_names_epics_own_way(tmp_path):
+    legendary(tmp_path, Fortnite="Fortnite")
+    (m,) = G.match(G.read_library(tmp_path), real_entries(), "protected").listed
+    assert m.advice.kind == "open" and m.advice.text.endswith(G.THROUGH_HEROIC)
+    windows = tmp_path / "win"
+    epic_item(windows / "Manifests", "A", AppName="Fortnite", DisplayName="Fortnite")
+    lib = G.Library()
+    G.read_epic_manifests(windows / "Manifests", lib, [])
+    (m,) = G.match(lib, real_entries(), "protected").listed
+    assert G.THROUGH_HEROIC not in m.advice.text                                # the Epic Games Launcher itself: no such note
+
+
+def test_p2_f8_old_copies_test_versions_and_old_steam_folders(tmp_path):
+    legendary(tmp_path, ".config/legendary/installed.json", gone=("Fortnite",), Fortnite="Fortnite")   # left behind after Heroic moved it
+    (m,) = G.match(G.read_library(tmp_path), real_entries()).listed
+    assert m.fully_installed is False
+    lib = G.Library()
+    riot = tmp_path / "Riot Games/Metadata"
+    riot_product(riot, "league_of_legends.pbe")
+    G.read_riot_metadata(riot, lib, [])
+    rep = G.match(lib, real_entries())
+    assert [(m.id, m.launcher_id) for m in rep.listed] == [("league-of-legends", "league_of_legends.pbe")] and rep.not_listed == []
+    pc = precheck()
+    old = tmp_path / "Old Steam"
+    old.mkdir()                                                                  # the registry still names it; no steamapps in it
+    rep = G.match(pc.read_games({"steam": str(old), "epic": None, "riot": None}, tmp_path), real_entries())
+    assert not rep.steam_found and not rep.found
+
+
+def test_p2_f10_home_with_backslashes_and_windows_paths(tmp_path):
+    from pathlib import PureWindowsPath
+    assert G._tilde("C:\\Users\\x\\Steam and C:\\Users\\x/Steam", PureWindowsPath("C:\\Users\\x")) == "~\\Steam and ~/Steam"
+    if os.name != "nt":
+        return
+    root = steam(tmp_path)                                                        # only on Windows is C:\... an absolute path
+    library_file(root, Path("D:\\SteamLibrary"))
+    assert Path("D:\\SteamLibrary") in G.library_folders(root, [], tmp_path)

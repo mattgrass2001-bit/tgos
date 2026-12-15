@@ -469,7 +469,7 @@ class DashboardWindow(Adw.ApplicationWindow):
         box.append(label(gv.message, "dim-label"))
         for p in gv.problems:
             box.append(label(f"Game list problem: {p}", "warning"))
-        # Your games first: the listed games of this user's Steam libraries, with the same advice as `tgos games` (tgos.games.advice).
+        # Your games first: the listed games of this user's libraries (Steam, Heroic, legendary), with the same advice as `tgos games` (tgos.games.advice).
         lib = gv.library
         if lib.read:
             # the same colours as the review status below: only a recorded whole match is green

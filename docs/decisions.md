@@ -1017,3 +1017,31 @@ Open decisions that only the project's owner can take are not recorded here unti
   `--dump-model` contains the player's game names; `--no-library` leaves the library out of the dashboard's.
 - **Evidence:** E-100; [prover's report](../evidence/games/prover/PROVER.md), [fixes](../evidence/games/FIXES.md),
   [tests](../evidence/games/unit-tests.txt); `tests/test_games_library.py`.
+
+### D-046
+
+**`tgos games` reads Epic games from Heroic and legendary; the Windows pre-check names the games to keep on Windows**
+
+- **Status:** accepted. It adds to [D-045](#d-045) and changes none of its rules.
+- **Decided:** 2026-12-15 (E-101).
+- **Context:** D-045 read only Steam (KI-70). Fortnite, VALORANT and League of Legends have no Steam app, and they are what many
+  players ask about first. On Linux, Epic games are installed with Heroic or legendary, which share one file format. VALORANT and
+  League of Legends cannot be installed on Linux at all (their anti-cheat, Vanguard, runs only on Windows), so the moment a player needs
+  to hear about them is before installing TGOS, on Windows, where `tools/check-windows-pc.py` already runs.
+- **Decision:** (1) On Linux, `tgos games` and the dashboard also read legendary's `installed.json` (Heroic's own copy, Heroic's Flatpak
+  and legendary's own folder) and match an Epic game by its AppName through a new optional field of the game list, `launcher_ids`
+  (`epic: [Fortnite]`, `riot: [valorant.live]`, `riot: [league_of_legends.live]`). (2) The Windows pre-check reads Steam's libraries,
+  the Epic Games Launcher's `Manifests\*.item` files and the Riot Client's `Metadata` folder with the same code, and prints which of the
+  player's listed games to keep on Windows. The game names go to the screen only; its `--json` file gets one count per status. The games
+  never change its exit status. (3) A game found through Heroic or legendary whose open path is EAC Linux v2 gets one more sentence:
+  Epic names its own launcher, through Proton, as the way, and TGOS has not recorded a start through Heroic or legendary.
+- **Rejected alternatives and why:** (1) Reading the Epic Games Launcher run through Wine or Proton on Linux: its files sit in a Wine
+  prefix that can be anywhere (Steam's `compatdata`, Lutris, Bottles); guessing prefixes reads folders the player did not point to.
+  It stays open (KI-70). (2) Lutris, GOG and the itch.io app: their files were not checked, and none of the listed games needs them yet.
+  (3) Treating a game from Heroic like one from Epic's own launcher: Epic tested its launcher, and nobody recorded a start through
+  Heroic, so the advice says that. (4) Writing the game names into the pre-check's `--json` file: that file is meant to be shared
+  (physical-validation.md step 0), and the names say what a person plays.
+- **Consequences:** `launcher_ids` is checked like `steam_appid` (`bench/gen_game_matrix.py --check`, `test_launcher_ids_are_checked`).
+  The pre-check needs the folder `data` and PyYAML for the game part; without them it says so and checks the firmware as before.
+- **Evidence:** E-101; [the second prover's findings and their fixes](../evidence/games/prover-2/FIXES.md),
+  [tests](../evidence/games/prover-2/unit-tests.txt); `tests/test_games_library.py`.

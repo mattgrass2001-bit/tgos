@@ -13,9 +13,10 @@ identifies the PC except the names of its graphics adapters and, in a section of
 
 It cannot see what Linux will do on this PC. "Nothing found" is therefore no promise: it means that the known obstacles in the firmware are not there.
 
-It also reads which of your games are on TGOS's game list (data/games/games.yaml; needs PyYAML: py -m pip install pyyaml), from the lists of Steam, the
-Epic Games Launcher and the Riot Client on this PC, and says which of them you would keep playing on Windows. Their names are printed on the screen only,
-never written to the --json file, which gets the counts. --no-games leaves this out. The games never change the exit status.
+It also reads which of your games are on TGOS's game list (the folder data, next to src and tools; needs PyYAML: python -m pip install pyyaml), from
+the lists of Steam, the Epic Games Launcher and the Riot Client on this PC, and says which of them you would keep playing on Windows. Their names are
+printed on the screen only, never written to the --json file, which gets the counts per status. --no-games leaves this out. The games never change the
+exit status.
 Exit status: 0 nothing found, 1 something to change, 2 the PC could not be read."""
 from __future__ import annotations
 
@@ -143,6 +144,7 @@ def assess(facts: dict) -> list[tuple[str, str, str]]:
 
 # --- your games (no Windows needed for the judging; tests/test_games_library.py) ---------------------------------------------------------------------------
 
+GAME_KINDS = ("verified", "open", "pending", "windows", "unknown")   # tgos.games.ORDER: the --json file counts each
 GAME_GROUPS = (   # (advice kinds, heading): the games one keeps on Windows first
     (("windows",), "Keep Windows for these: their anti-cheat runs only on Windows"),
     (("pending",), "Keep Windows for these too: their anti-cheat could run on Linux, but the publisher has not turned it on"),
@@ -153,8 +155,10 @@ GAME_GROUPS = (   # (advice kinds, heading): the games one keeps on Windows firs
 
 def read_games(places: dict, home: Path) -> games.Library:
     """`places`: {"steam": Steam's folder or None, "epic": the Epic Games Launcher's Manifests folder or None, "riot": the Riot Client's Metadata
-    folder or None}. Nothing else is read: no Heroic and no legendary on Windows."""
-    lib = games.read_library(home, roots=[Path(places["steam"])] if places.get("steam") else [], other_launchers=False)
+    folder or None}. Nothing else is read: no Heroic and no legendary on Windows. A Steam folder without steamapps (the registry still names it
+    after Steam was removed) is not read."""
+    steam = Path(places["steam"]) if places.get("steam") else None
+    lib = games.read_library(home, roots=[steam] if steam is not None and games.steamapps_dir(steam) is not None else [], other_launchers=False)
     problems: list[str] = []
     if places.get("epic"):
         games.read_epic_manifests(Path(places["epic"]), lib, problems)
@@ -168,10 +172,10 @@ def assess_games(rep: games.Report) -> tuple[list[str], dict]:
     """(lines to print, counts for the --json file). Names go to the screen only."""
     if not rep.found:
         return ["No list of installed games was found (Steam, the Epic Games Launcher, the Riot Client)."], {"read": False}
-    lines, counts = [], {"read": True, "not_listed": len(rep.not_listed)}
+    lines = []
+    counts = {"read": True, **{k: sum(m.advice.kind == k for m in rep.listed) for k in GAME_KINDS}, "not_listed": len(rep.not_listed)}
     for kinds, heading in GAME_GROUPS:
         group = [m for m in rep.listed if m.advice.kind in kinds]
-        counts[kinds[0]] = len(group)
         if group:
             lines.append(f"{heading}:")
             for m in group:
@@ -313,6 +317,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--json", metavar="FILE", help="also write the result to this file")
     ap.add_argument("--no-games", action="store_true", help="do not look at the installed games")
     a = ap.parse_args(argv)
+    for stream in (sys.stdout, sys.stderr):   # a game's name may not fit the console's code page (cp1252 when the output is redirected)
+        try:
+            stream.reconfigure(errors="replace")
+        except (AttributeError, ValueError):
+            pass
     if sys.platform != "win32":
         print("This check runs on Windows. On an installed TGOS use: sudo tgos status", file=sys.stderr)
         return 2
@@ -346,7 +355,12 @@ def print_games() -> dict | None:
     data, _, err = games.load_game_list()
     print("\nYour games (from the lists of Steam, the Epic Games Launcher and the Riot Client on this PC; nothing was sent anywhere):")
     if data is None:
-        print(f"    Not checked: {err}" + (" To check them: py -m pip install pyyaml" if "PyYAML" in err else ""))
+        if "PyYAML" in err:
+            print("    Not checked: PyYAML is not installed. To check them: python -m pip install pyyaml")
+        elif games.find_game_list() is None:   # the message would name the folders it looked in, with the user's name: it is not printed
+            print("    Not checked: TGOS's game list was not found. Copy the folder data of this project next to src and tools.")
+        else:
+            print(f"    Not checked: {games.clean(games._tilde(err, Path.home()))}")
         return None
     try:
         entries, _ = games.list_entries(data)

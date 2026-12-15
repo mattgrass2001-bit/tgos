@@ -1,8 +1,9 @@
 """Which of the games on this PC have a Linux path, and which need Windows? (`tgos games`, the dashboard's Games page)
 
-It reads the Steam libraries of the user who runs it and matches the installed games, by their Steam app id, against TGOS's game list
+It reads the game libraries of the user who runs it and matches the installed games, by their Steam app id or their launcher's name for
+them (launcher_ids), against TGOS's game list
 (data/games/games.yaml, schema tgos-games/1). It reads files only: it runs no program, needs no root and no network, and sends nothing.
-Decision D-045.
+Decisions D-045 and D-046.
 
 What it may say comes from the game list's status, never from this PC's measurements (those belong to `tgos status`):
 
@@ -16,8 +17,10 @@ What it may say comes from the game list's status, never from this PC's measurem
 It never says that a game "works" or "is supported": whether a game lets a player in is decided by its publisher and its anti-cheat's
 servers (the dashboard's NOT_A_GAME_DECISION). A game that is not in the list gets no judgement at all.
 
-Only Steam is read so far: the native Steam of Bazzite, and the Flatpak and Snap ones. Other launchers (Epic Games Launcher, Heroic,
-Lutris) are not read; `tgos games --all` lists the whole game list for them.
+On Linux it reads Steam (the native Steam of Bazzite, and the Flatpak and Snap ones) and the Epic games that Heroic or legendary
+installed. The Epic Games Launcher run through Wine or Proton, Lutris, GOG and the other launchers are not read (KI-70); `tgos games --all`
+lists the whole game list for them. The Windows pre-check (tools/check-windows-pc.py) uses the same code for Steam, the Epic Games Launcher
+and the Riot Client on Windows (decision D-046).
 """
 from __future__ import annotations
 
@@ -89,6 +92,8 @@ ANTI_CHEAT_NAMES = {   # the same names as the dashboard (tgos.dashboard.model.A
 }
 NOT_A_PROMISE = "This is no promise that a game lets you play: its publisher and its anti-cheat decide that on their servers."
 NO_MATCH_YET = "TGOS has not recorded a whole match of any game yet."
+THROUGH_HEROIC = ("You installed it with Heroic or legendary. Epic names its own Epic Games Launcher, run through Proton, as the way to play "
+                  "it on Linux; TGOS has not recorded a start of it through Heroic or legendary.")
 
 
 class VdfError(ValueError):
@@ -242,8 +247,8 @@ def read_vdf(path: Path) -> dict:
 def read_json(path: Path) -> object:
     try:
         return json.loads(read_small(path).decode("utf-8-sig", errors="replace"))
-    except ValueError as exc:                      # json.JSONDecodeError, RecursionError is not raised below the size limit
-        raise VdfError(f"not JSON: {_short(str(exc))}") from None
+    except (ValueError, RecursionError) as exc:    # json.JSONDecodeError; "[" * 100000 is below the size limit but nests too deep
+        raise VdfError(f"not JSON: {_short(str(exc)) or 'nested too deep'}") from None
 
 
 # --------------------------------------------------------------------------------------------------------------
@@ -265,6 +270,7 @@ class OtherApp:
     id: str
     name: str
     fully_installed: bool = True
+    through: str = ""     # the program that installed it, if not the launcher itself: "heroic-or-legendary"
 
 
 @dataclass
@@ -429,13 +435,23 @@ LEGENDARY_FILES = (
 MAX_OTHER = 5000
 
 
-def _add_other(lib: Library, app: OtherApp) -> None:
-    if all((o.launcher, o.id) != (app.launcher, app.id) for o in lib.others) and len(lib.others) < MAX_OTHER:
-        lib.others.append(app)
+def _add_other(lib: Library, app: OtherApp, problems: list[str]) -> None:
+    """Each (launcher, id) once; at most MAX_OTHER games, and one problem when more are found."""
+    seen = lib.__dict__.setdefault("_other_keys", {(o.launcher, o.id) for o in lib.others})   # not a field: asdict() leaves it out
+    if (app.launcher, app.id) in seen:
+        return
+    if len(lib.others) >= MAX_OTHER:
+        if not lib.__dict__.get("_other_capped"):
+            lib.__dict__["_other_capped"] = True
+            problems.append(f"more than {MAX_OTHER} games of other launchers; only the first {MAX_OTHER} were read")
+        return
+    seen.add((app.launcher, app.id))
+    lib.others.append(app)
 
 
 def read_legendary(path: Path, lib: Library, problems: list[str]) -> None:
-    """Epic games installed with Heroic or legendary. DLC is left out: it is no game of its own."""
+    """Epic games installed with Heroic or legendary. DLC is left out: it is no game of its own. A game whose install_path is gone (an
+    old copy of the file, after Heroic moved legendary's folder to its own) counts as not fully installed."""
     try:
         if not path.is_file():
             return
@@ -454,7 +470,30 @@ def read_legendary(path: Path, lib: Library, problems: list[str]) -> None:
         if not isinstance(app, str) or not app:
             continue
         title = game.get("title") if isinstance(game.get("title"), str) else ""
-        _add_other(lib, OtherApp("epic", clean(app, 120), clean(title, 120) or clean(app, 120), True))
+        where = game.get("install_path")
+        try:
+            there = not (isinstance(where, str) and where and "\0" not in where and Path(where).is_absolute()) or Path(where).is_dir()
+        except OSError:
+            there = False
+        _add_other(lib, OtherApp("epic", clean(app, 120), clean(title, 120) or clean(app, 120), there, "heroic-or-legendary"), problems)
+
+
+def epic_item_is_game(item: dict) -> bool:
+    """False for what the Epic Games Launcher installs besides games: Unreal Engine and its tools (bIsApplication false), a game's
+    add-ons (MainGameAppName names another app; AppCategories "addons" without "addons/launchable"), Unreal Engine plugins (AppCategories
+    "plugins", or CompatibleApps naming UE_ versions)."""
+    if item.get("bIsApplication") is False:
+        return False
+    main = item.get("MainGameAppName")
+    if isinstance(main, str) and main and main != item.get("AppName"):
+        return False
+    cats = [c.lower() for c in item.get("AppCategories", []) if isinstance(c, str)] if isinstance(item.get("AppCategories"), list) else []
+    if "plugins" in cats or ("addons" in cats and "addons/launchable" not in cats):
+        return False
+    compat = item.get("CompatibleApps")
+    if isinstance(compat, list) and any(isinstance(c, str) and c.startswith("UE_") for c in compat):
+        return False
+    return True
 
 
 def read_epic_manifests(folder: Path, lib: Library, problems: list[str]) -> None:
@@ -477,11 +516,11 @@ def read_epic_manifests(folder: Path, lib: Library, problems: list[str]) -> None
         if not isinstance(item, dict) or not isinstance(item.get("AppName"), str) or not item["AppName"]:
             problems.append(f"{folder / name}: no AppName")
             continue
-        if item.get("bIsApplication") is False:
-            continue                              # Unreal Engine and its tools, not a game
+        if not epic_item_is_game(item):
+            continue
         title = item.get("DisplayName") if isinstance(item.get("DisplayName"), str) else ""
         _add_other(lib, OtherApp("epic", clean(item["AppName"], 120), clean(title, 120) or clean(item["AppName"], 120),
-                                 item.get("bIsIncompleteInstall") is not True))
+                                 item.get("bIsIncompleteInstall") is not True), problems)
 
 
 RIOT_SUFFIX = ".product_settings.yaml"
@@ -489,8 +528,9 @@ RIOT_SUFFIX = ".product_settings.yaml"
 
 def read_riot_metadata(folder: Path, lib: Library, problems: list[str]) -> None:
     """The Riot Client's products on Windows: C:\\ProgramData\\Riot Games\\Metadata\\<product>\\<product>.product_settings.yaml, where
-    <product> is valorant.live, league_of_legends.live or bacon.live (Legends of Runeterra). Only the file names are read (as the crate
-    game-scanner 1.1.1 does, src/riotgames)."""
+    <product> is valorant.live, league_of_legends.live or bacon.live (Legends of Runeterra); a test version has another ending (.pbe).
+    Only the file names are read; the crate game-scanner 1.1.1 (src/riotgames) finds the same files and also reads RiotClientInstalls.json,
+    which TGOS does not need."""
     try:
         subs = [e for e in os.scandir(folder) if e.is_dir(follow_symlinks=False)]
     except FileNotFoundError:
@@ -508,7 +548,7 @@ def read_riot_metadata(folder: Path, lib: Library, problems: list[str]) -> None:
         for f in sorted(files):
             product = f[:-len(RIOT_SUFFIX)]
             if product:
-                _add_other(lib, OtherApp("riot", clean(product, 120), clean(product, 120), True))
+                _add_other(lib, OtherApp("riot", clean(product, 120), clean(product, 120), True), problems)
 
 
 # --------------------------------------------------------------------------------------------------------------
@@ -687,18 +727,18 @@ class Report:
     steam_roots: list[str] = field(default_factory=list)
     libraries: list[str] = field(default_factory=list)
     listed: list[Match] = field(default_factory=list)       # installed games that TGOS's list knows, and the ways of playing them it lists
-    games_listed: int = 0                                   # how many installed games those are
+    games_listed: int = 0                                   # how many installed games those are (a game in two launchers once)
     other_launchers: list[str] = field(default_factory=list)   # launchers besides Steam whose games were found (epic, riot)
     other_sources: list[str] = field(default_factory=list)     # their files and folders that were read
+    not_listed: list[str] = field(default_factory=list)     # names of installed games it does not know
+    tools: int = 0
+    problems: list[str] = field(default_factory=list)
+    note: str = NOT_A_PROMISE
 
     @property
     def found(self) -> bool:
         """Some launcher's list of games was read."""
         return self.steam_found or bool(self.other_sources)
-    not_listed: list[str] = field(default_factory=list)     # names of installed games it does not know
-    tools: int = 0
-    problems: list[str] = field(default_factory=list)
-    note: str = NOT_A_PROMISE
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -706,7 +746,8 @@ class Report:
 
 def match(lib: Library, entries: list[dict], mode: str | None = None) -> Report:
     by, problems = steam_index(entries)
-    rep = Report(mode=mode, steam_found=bool(lib.roots), steam_roots=list(lib.roots), libraries=list(lib.folders), tools=lib.tools,
+    counted: set[str] = set()                     # the listed games that are installed, by the list's id: a game in two launchers once
+    rep = Report(mode=mode, steam_found=bool(lib.folders), steam_roots=list(lib.roots), libraries=list(lib.folders), tools=lib.tools,
                  problems=list(lib.problems) + problems, note=promise_note(entries))
     for app in lib.apps:
         found = by.get(app.appid)
@@ -715,7 +756,7 @@ def match(lib: Library, entries: list[dict], mode: str | None = None) -> Report:
             continue
         own = [e for e in found if number(e.get("steam_appid")) == app.appid]
         if own:
-            rep.games_listed += 1
+            counted.update(str(e["id"]) for e in own)
         else:
             rep.not_listed.append(app.name)       # only another way of playing it is listed (FACEIT for Counter-Strike 2)
         for e in found:
@@ -730,20 +771,26 @@ def match(lib: Library, entries: list[dict], mode: str | None = None) -> Report:
     rep.other_sources = list(lib.other_sources)
     for o in lib.others:
         found = by_launcher.get((o.launcher, o.id))
+        if not found and o.launcher == "riot" and "." in o.id:
+            found = by_launcher.get((o.launcher, o.id.rsplit(".", 1)[0] + ".live"))   # a test version (.pbe) of the same game
         if not found:
             rep.not_listed.append(o.name)
             continue
-        rep.games_listed += 1
+        counted.update(str(e["id"]) for e in found)
         for e in found:
             status = e.get("status") if isinstance(e.get("status"), str) else "not_tested"
             profile = e.get("profile") if isinstance(e.get("profile"), str) else None
             ac = [str(a) for a in e["anti_cheat"]] if isinstance(e.get("anti_cheat"), list) else []
-            rep.listed.append(Match(str(e["id"]), str(e["title"]), None, o.name, o.fully_installed, status, ac, profile, advice(e, mode),
+            a = advice(e, mode)
+            if o.through == "heroic-or-legendary" and profile == "eac-linux-v2" and a.kind in ("verified", "open"):
+                a = Advice(a.kind, a.headline, f"{a.text} {THROUGH_HEROIC}")
+            rep.listed.append(Match(str(e["id"]), str(e["title"]), None, o.name, o.fully_installed, status, ac, profile, a,
                                     launcher=o.launcher, launcher_id=o.id))
     seen: set[str] = set()                        # one line per listed game, also if two launchers have it
     rep.listed = [m for m in sorted(rep.listed, key=lambda m: (ORDER.index(m.advice.kind), m.title.lower(), m.via))
                   if not (m.id in seen or seen.add(m.id))]
     rep.not_listed = sorted(set(rep.not_listed), key=str.lower)
+    rep.games_listed = len(counted)
     return rep
 
 
@@ -765,7 +812,7 @@ def add_arguments(p) -> None:
     p.add_argument("--all", action="store_true", help="also list every game on TGOS's list, installed or not (for games from other launchers)")
     p.add_argument("--details", action="store_true", help="also print each listed game's blocker text from the game list")
     p.add_argument("--games", help="game list (default: the installed data/games/games.yaml)")
-    p.add_argument("--home", help="read the Steam libraries below this home directory (default: $HOME)")
+    p.add_argument("--home", help="read the game libraries (Steam, Heroic, legendary) below this home directory (default: $HOME)")
 
 
 def _print_report(rep: Report, entries: list[dict], show_all: bool, details: bool, out=None) -> None:
@@ -782,7 +829,7 @@ def _print_report(rep: Report, entries: list[dict], show_all: bool, details: boo
     w()
     if not rep.found:
         w("No game library was found for this user: neither Steam's nor that of Heroic or legendary. Other launchers (the Epic Games")
-        w("Launcher, Lutris) are not read yet: see the whole list with: tgos games --all")
+        w("Launcher run through Wine or Proton, Lutris) are not read yet: see the whole list with: tgos games --all")
     else:
         if not rep.listed:
             w("None of your installed games is on TGOS's list of games with an anti-cheat.")
@@ -805,7 +852,8 @@ def _print_report(rep: Report, entries: list[dict], show_all: bool, details: boo
             w("  " + "; ".join(rep.not_listed))
             w()
     if rep.found:
-        w("Games from the Epic Games Launcher itself, Lutris and others are not read yet: see the whole list with: tgos games --all")
+        w("Games of the Epic Games Launcher run through Wine or Proton, of Lutris and of other launchers are not read yet:")
+        w("see the whole list with: tgos games --all")
         w()
     if show_all:
         w("Every game on TGOS's list:")
