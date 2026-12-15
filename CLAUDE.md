@@ -57,6 +57,7 @@ Each fact has one home. Link to it, and do not copy it.
 | Risks, and the requirements behind every check | [docs/threat-model.md](docs/threat-model.md), [docs/requirements-matrix.md](docs/requirements-matrix.md) |
 | What each anti-cheat asks for, what TGOS gives, what is missing, and which work would move the most titles | [docs/anti-cheat-trust-gap.md](docs/anti-cheat-trust-gap.md) (a summary that links to the homes above) |
 | Which everyday annoyances of Linux gaming (keyboard pop-up, `gamemoderun`, shader stutter, Wi-Fi lag, ...) are fixed in the image, ranked, with the ones left | [docs/linux-annoyances.md](docs/linux-annoyances.md) |
+| Which other projects build parts of TGOS (Bazzite's EAC v2 tools, fwupd, `systemd-report`, game lists, benchmark tools), and what to reuse or send upstream instead of building | [docs/related-projects.md](docs/related-projects.md) |
 | What happened, experiment by experiment | [DEVELOPMENT.md](DEVELOPMENT.md) section 4 (rows E-001 onwards), section 5 (milestones) |
 | How a user installs, updates and recovers | [docs/install-and-recovery.md](docs/install-and-recovery.md) |
 | How to test on real hardware | [docs/physical-validation.md](docs/physical-validation.md) |
