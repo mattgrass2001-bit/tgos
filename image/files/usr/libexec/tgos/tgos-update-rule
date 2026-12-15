@@ -15,6 +15,10 @@ Every file is opened without blocking and read only if it is a regular file of a
 for it; a sparse file of a terabyte would end it with a MemoryError. A key file that is anything else is put back. A policy.json that is anything else is replaced by the image's
 copy with TGOS's rule, as a missing one is: the container tools would read a FIFO, or a large file, all the same. The rule is repaired before the keys are looked at, and nothing
 that a key file does stops that.
+
+The content is not all (the review of E-152, RU2-1). A file that a desktop program can still write after the repair would let it open the rule again, and root's daily update would
+read that. So a `policy.json` that is a link, has more than one name, is not root's or is writable by group or others is rewritten as a root-owned 0644 regular file (its content read
+through the link, so the administrator's other rules stay), and a key file with one of these marks is put back like a different one.
 """
 import errno
 import json
@@ -32,6 +36,7 @@ ETC = Path("/etc")
 IMAGE_ETC = Path("/usr/etc")                                       # the image's own /etc, as ostree keeps it
 MAX_POLICY = 1 << 20                # bytes. Bazzite's policy.json has about 1 KiB; a larger file is not one that a person wrote
 MAX_KEY = 1 << 16                   # bytes. A PEM public key has a few hundred
+ROOT_UID = 0                        # the owner that a file of the rule must have (the tests, which run as another user, change it)
 
 
 def log(prio: int, msg: str) -> None:
@@ -51,18 +56,34 @@ def write(path: Path, data: bytes) -> None:
         raise
 
 
+def writable_by_others(st: os.stat_result) -> str:
+    """Why a program that is not root could change the file behind ST, or an empty string: it has another name (a hard link), is not root's, or is writable by group or others.
+    (A link is looked at by the caller: lstat shows it, and fstat of the open file does not.)"""
+    if stat.S_ISLNK(st.st_mode):
+        return "a link"
+    if st.st_nlink > 1:
+        return f"{st.st_nlink} names (a hard link)"
+    if st.st_uid != ROOT_UID:
+        return "not owned by root"
+    if st.st_mode & 0o022:
+        return f"mode {stat.S_IMODE(st.st_mode):04o}"
+    return ""
+
+
 class NotAFile(OSError):
     """PATH is a FIFO, a folder, a device, a socket or a link (with FOLLOW false), or larger than allowed."""
 
 
-def read_file(path: Path, limit: int, follow: bool = True) -> bytes:
+def read_file(path: Path, limit: int, follow: bool = True, owned: bool = False) -> bytes:
     """The bytes of PATH if it is a regular file of at most LIMIT bytes; NotAFile if it is anything else, OSError if it cannot be read.
     It is opened without blocking (a FIFO with no writer does not stop the program) and, unless FOLLOW, without following a link. The
     type and the size are looked at before the file is opened (a FIFO or a device is never opened), and again on the open file, so a file
-    swapped in between is not read either (RU-2)."""
+    swapped in between is not read either (RU-2). With OWNED the file must also be root's alone and not writable by others (RU2-1), as lstat and fstat show it."""
     def check(st: os.stat_result) -> None:
         if not stat.S_ISREG(st.st_mode):
             raise NotAFile(errno.EINVAL, f"not a regular file ({stat.filemode(st.st_mode)})", str(path))
+        if owned and (why := writable_by_others(st)):
+            raise NotAFile(errno.EPERM, f"{why}", str(path))
         if st.st_size > limit:
             raise NotAFile(errno.EFBIG, f"{st.st_size} bytes, more than {limit}", str(path))
     check(os.stat(path) if follow else os.lstat(path))
@@ -91,7 +112,7 @@ def text_of(path: Path) -> str:
 
 
 def keys(rules: dict) -> tuple[list[str], list[str]]:
-    """Put back the key files in /etc that RULES name, from the image's copy in /usr/etc, if they differ, are missing or are links. Returns the files put back, and the
+    """Put back the key files in /etc that RULES name, from the image's copy in /usr/etc, if they differ, are missing, are links or are not root's alone. Returns the files put back, and the
     files that could not be checked or put back."""
     put, failed = [], []
     for name in sorted({k for rule in rules.values() for r in rule for k in r.get("keyPaths", []) + [r.get("keyPath")] if k}):
@@ -105,7 +126,7 @@ def keys(rules: dict) -> tuple[list[str], list[str]]:
             failed.append(name)
             continue
         try:
-            if read_file(mine, len(want), follow=False) == want:       # a link, a FIFO, a folder or a larger file is not the image's key
+            if read_file(mine, len(want), follow=False, owned=True) == want:       # a link, a FIFO, a folder, a larger file or one that others may write is not the image's key
                 continue
         except OSError:
             pass
@@ -151,6 +172,10 @@ def roots_own() -> None:
 def fix_policy(rules: dict) -> tuple[bool, bool]:
     """Repair POLICY. Returns (whether it holds TGOS's rule now, whether it was written)."""
     source, why = POLICY, ""
+    try:
+        unsafe = writable_by_others(os.lstat(POLICY))                 # a link is judged by itself here; its content is read through it below
+    except OSError:
+        unsafe = ""
     if not POLICY.exists() and FROM_IMAGE.exists():                  # stat only: a FIFO is not opened here (a dangling link counts as missing)
         source, why = FROM_IMAGE, "the file was missing"
     try:
@@ -167,13 +192,15 @@ def fix_policy(rules: dict) -> tuple[bool, bool]:
     except (OSError, ValueError, AttributeError) as e:
         log(3, f"{POLICY} cannot be read ({e}): updates cannot be loaded. The original is {FROM_IMAGE}")
         return False, False
-    if not wrong and not removed and not why:
+    if not wrong and not removed and not why and not unsafe:
         return True, False
     try:
         write(POLICY, (json.dumps(policy, indent=4) + "\n").encode())
     except OSError as e:
         log(3, f"{POLICY} cannot be written ({e}): the rule that updates must be signed is not put back")
         return False, False
+    if unsafe and not why:
+        log(5, f"{POLICY} was {unsafe}: written again as a file of root's alone, with the same rules")
     if wrong or why:
         log(5, f"{POLICY}: put back the rule that updates must be signed ({why or 'missing or different for ' + ', '.join(wrong)})")
     if removed:

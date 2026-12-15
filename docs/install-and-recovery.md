@@ -581,7 +581,7 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   D-072) it also puts back TGOS's two keys in `/etc/pki/containers` (`tgos-updates.pub`, `tgos-updates-backup.pub`) if they
   were changed, removed or made links: a key of your own there is replaced at the next start **[UNTESTED]**. For images of your
   own, use another address with a key file of another name. Anything at these paths that is not a regular file of a sane size
-  (a FIFO, a device, a file of more than 1 MiB) is replaced by the image's copy too, and the journal names it **[UNTESTED]**.
+  (a FIFO, a device, a `policy.json` of more than 1 MiB, a key larger than the image's copy) is replaced by the image's copy too, and the journal names it. So is a link at these paths, a file with a second name, one that is not root's or one that group or others may write; a link at `policy.json` is replaced by a file with the same rules **[UNTESTED]**.
 - **`rpm-ostree` without `sudo` asks for the password.** On `dev` (unreleased, UNIT only; KI-96, D-071), `rpm-ostree rollback`,
   `cleanup`, `cancel`, `install`, `uninstall`, `upgrade` (also `upgrade --check`) and `refresh-md`, typed without `sudo` or
   started by a program of your desktop, ask for an administrator's password in the desktop's password window, as `kargs`,

@@ -426,7 +426,7 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   "signed" origin checks only the default rule. It also removes narrower rules under the namespace, which would win. On
   `dev` (unreleased, UNIT; KI-100, KI-101, D-072) it also puts back the two key files in `/etc/pki/containers` from the
   image's copy in `/usr/etc`, for the same reason, and reads a file with a byte that is not UTF-8 as containers/image does.
-  It reads these files only if they are regular files of a sane size, without blocking, and replaces anything else.
+  It reads these files only if they are regular files of a sane size, without blocking, and replaces anything else, also a link, a file with a second name, one that is not root's or one that others may write (RU2-1). `tmpfiles.d/tgos-uupd-lock.conf` makes uupd's lock root's alone (RU2-2).
   TGOS's polkit rule `49-tgos-rpm-ostree.rules` (KI-96, D-071) asks for an administrator's password before rpm-ostree
   rolls back, drops a loaded update, cancels root's transaction, changes packages, upgrades (`--lock-finalization` could
   stage a version that never applies) or downloads (a busy daemon refuses root's update); Bazzite's own rule asked none.

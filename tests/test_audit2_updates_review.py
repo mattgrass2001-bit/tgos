@@ -43,13 +43,14 @@ RULES = us.rules_for(us.load_source(REPO / "data/update-source.json"))
 
 # The program runs in a child process (python3 -I), so that a hang can be stopped by a timeout; the paths are pointed at TMP.
 RUNNER = textwrap.dedent("""
-    import importlib.machinery, importlib.util, sys
+    import importlib.machinery, importlib.util, os, sys
     from pathlib import Path
     prog, root = sys.argv[1], Path(sys.argv[2])
     spec = importlib.util.spec_from_loader("rule", importlib.machinery.SourceFileLoader("rule", prog))
     m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
     m.RULES, m.POLICY, m.FROM_IMAGE, m.ROOTS_OWN = root/"rules.json", root/"etc/containers/policy.json", root/"usr-etc/containers/policy.json", root/"roots-own.json"
     m.ETC, m.IMAGE_ETC = root/"etc", root/"usr-etc"
+    m.ROOT_UID = os.geteuid()              # the files of the test are the test user's, as root's are on a PC
     sys.exit(m.main())
 """)
 

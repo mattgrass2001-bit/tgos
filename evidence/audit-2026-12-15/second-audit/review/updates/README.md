@@ -41,3 +41,9 @@ RU-1 rests on ([output](../../fixes/update-path-source.txt)). The reviewer's cop
   first group of [updates_mutants_round2.py](../../fixes/updates_mutants_round2.py), 8 of them adapted to the new code
   ([output](../../fixes/updates-mutants-round2.txt)).
 - On the answer, the reviewer's own tests, run unchanged from the branch's checkout, give 7 passed.
+
+## Round 2
+
+The second review (of `528ce63`, verdict needs fixes, minor) is in [round2/](round2/): its tests (`test_review_round2.py`), planted faults
+(`mutants2.py`, [result](round2/mutants2-result.txt)), the upstream sources it read, and its findings RU2-1 to RU2-3. The answers are in the record's
+[Review](../../fixes/updates.md#round-2-of-the-review-ru2-1-to-ru2-3) section.

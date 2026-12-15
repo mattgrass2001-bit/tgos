@@ -627,7 +627,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   replaces a key file in `/etc/pki/containers` that differs from the image's copy in `/usr/etc`, is missing or is a link,
   because an update keeps a changed `/etc` file and a new key would never arrive (KI-101, D-072). It opens these files
   without blocking and reads them only if they are regular files of a sane size; anything else is replaced, the rule is
-  repaired before the keys are looked at, and the unit has a start timeout (the review of E-152, RU-2). TGOS's polkit rule
+  repaired before the keys are looked at, and the unit has a start timeout (the review of E-152, RU-2). A link, a second name, another owner or a mode that group or others may write at `policy.json` or at a key makes it write the file again as root's own 0644 file (RU2-1). The image also makes uupd's lock file `/run/uupd.lock` root-only (`tmpfiles.d`, RU2-2, **[UNTESTED]** on a running system). TGOS's polkit rule
   `49-tgos-rpm-ostree.rules`, read before the base's, gives rpm-ostree's actions that change what the next start runs
   (rollback, cleanup, cancel, package changes, deploy, rebase, boot configuration), and those that can keep root's update
   from it (`upgrade`, whose `--lock-finalization` stages a version that never applies, and the downloads of

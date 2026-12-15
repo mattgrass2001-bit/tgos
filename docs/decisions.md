@@ -1850,8 +1850,13 @@ Open decisions that only the project's owner can take are not recorded here unti
   `ujust` recipes (`pkexec`) are unchanged. Bazzite's own `ujust` recipes were not read; one that runs these commands as
   the user now asks. A program of the desktop that asks rpm-ostree for these actions in the background would now open the
   password window; none was found. Not closed by any polkit rule: uupd skips the daily update when the 5-minute load,
-  the memory use or the network is above its limits, so a program of the desktop that keeps one of them high at the
-  update's time still keeps the update away (a residual, [KI-96](known-issues.md)). A later base whose rule is named
+  the memory use or the network is above its limits, or the network is metered (a user can mark a connection so without a
+  password), so a program of the desktop that keeps one of them high at the update's time still keeps the update away
+  (a residual, [KI-96](known-issues.md)). One more way was closed by a file instead of a rule (the second review, RU2-2):
+  uupd's lock `/run/uupd.lock` is created 0644 and never removed, and `flock` needs only read access, so a program could hold
+  it and end every later run at once with exit 0. `image/files/usr/lib/tmpfiles.d/tgos-uupd-lock.conf` (`f /run/uupd.lock 0600 root root -`)
+  makes it root's alone before uupd runs; uupd opens an existing file without changing its mode (uupd 1.5.10, `pkg/filelock`). On a running system
+  that is **[UNTESTED]**. A later base whose rule is named
   before `49-tgos-rpm-ostree.rules` and names rpm-ostree stops the build, and a person decides. A rule that answers for
   every action without naming rpm-ostree is not seen by the check.
 - **Evidence:** E-152; [record](../evidence/audit-2026-12-15/second-audit/fixes/updates.md);
@@ -1897,12 +1902,12 @@ Open decisions that only the project's owner can take are not recorded here unti
   can still change the key between two starts, as with the rule itself (outside the threat model). When the image's keys
   change, every PC gets them at the first start of the new version. Since the review of E-152 (RU-2) the program reads a
   key file only if it is a regular file no larger than the image's copy, without following a link and without blocking;
-  a FIFO, a device or a larger file is put back like a changed one. It repairs `policy.json` before it looks at the keys,
+  a FIFO, a device or a larger file is put back like a changed one. Since the second review (RU2-1) a key that has a second name, is not root's or is writable by group or others is put back too (checked on the opened file), and a `policy.json` with one of these marks, or that is a link, is written again as a root-owned 0644 file, with its content read through the link so that the administrator's other rules stay: a program that can still write the file after the repair could open the rule again, and root's daily update reads it. It repairs `policy.json` before it looks at the keys,
   and an error in the key check fails the unit after the rule is back. The unit has a start timeout of 60 s, so a hang
   cannot hold `uupd`, which waits for it, for ever.
 - **Evidence:** E-152; [record](../evidence/audit-2026-12-15/second-audit/fixes/updates.md);
   [review](../evidence/audit-2026-12-15/second-audit/review/updates/README.md); `tests/test_audit2_updates.py`
-  (`test_u3_*`); `tests/test_audit2_updates_review.py` (`test_rr2_*`, `test_ru2_*`); [INV-16](security-invariants.md#inv-16);
+  (`test_u3_*`); `tests/test_audit2_updates_review.py` (`test_rr2_*`, `test_ru2_*`), `tests/test_audit2_updates_review2.py` (`test_rr2x_*`, `test_gap2_*`); [INV-16](security-invariants.md#inv-16);
   [KI-101](known-issues.md); `/usr/etc` seen on installed systems:
   [VIRTUAL](../evidence/fixes/real-pc/menu/update-and-key-file.txt),
   [PHYSICAL](../evidence/physical/settings-2026-12-15.txt).

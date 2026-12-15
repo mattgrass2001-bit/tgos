@@ -12,6 +12,7 @@ from __future__ import annotations
 import importlib.machinery
 import importlib.util
 import json
+import os
 import re
 import shutil
 import stat
@@ -270,6 +271,7 @@ def run_rule(tmp_path: Path, monkeypatch, raw_policy: bytes | None, image_policy
         monkeypatch.setattr(m, name, f)
     monkeypatch.setattr(m, "ETC", etc, raising=False)                # the fix's names; the old program has none and ignores them
     monkeypatch.setattr(m, "IMAGE_ETC", image_etc, raising=False)
+    monkeypatch.setattr(m, "ROOT_UID", os.geteuid(), raising=False)   # the files of the test are the test user's, as root's are on a PC
     if prepare:
         prepare(tmp_path)
     try:

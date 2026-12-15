@@ -364,6 +364,9 @@ those of the answer.
 | RU-1 (medium) | `upgrade` and `repo-refresh`, left to the base's yes, still let a desktop program keep updates from the next start: `rpm-ostree upgrade --lock-finalization`, and the downloads of `repo-refresh` | Both actions ask for the password now (13 actions). See below |
 | RU-2 (low) | A FIFO or a sparse terabyte at a key path stops `tgos-update-rule` before it repairs the policy; a FIFO at `policy.json` hangs it too | Only regular files of a sane size are read, without blocking; the policy is repaired first; the unit has a start timeout |
 | RU-3 (test gaps) | Three planted faults survived: `polkit-check.py` always exits 0; a link at TGOS's rule passes the check; a key write that fails is not counted | Three tests, one for each; 69 of 69 planted faults caught |
+| RU2-1 (low) | The second review (round 2, `528ce63`): `tgos-update-rule` checks only the content. A `policy.json` that is a link into a user's file, has mode 0666, or a key that is a hard link to another file, is kept; a desktop program can open the rule after the start's repair, and root's daily update reads it | `writable_by_others()` looks at the `lstat` of `policy.json` and at the `fstat` of an opened key: a link, a second name, an owner other than root or a mode with a write bit for group or others make the program write the file again as a root-owned 0644 file (the policy's content is read through the link, so the administrator's other rules stay). Three ported tests, one more for the other marks |
+| RU2-2 (low) | uupd's `/run/uupd.lock` is created 0644 and never removed, and `flock` needs read access only: after the first run of a start any program can hold it, and every later run ends at once with exit 0 and no message. KI-96 and D-071 left out the metered network | `image/files/usr/lib/tmpfiles.d/tgos-uupd-lock.conf` (`f /run/uupd.lock 0600 root root -`); the lock and the metered network are residuals or mitigations in KI-96, D-071 and the threat-model row. **[UNTESTED]** on a running system |
+| RU2-3 (test gaps) | Five planted faults survived: no `fstat` check (B3), `O_NONBLOCK` dropped (B4), "signed" after a policy repair (B6), a policy read without following a link (B8), `AttributeError` not caught (B10) | The reviewer's four `test_gap2_*` tests ported; every non-equivalent fault is caught ([output](updates-mutants-round3.txt)). B11 is a race only |
 
 ### RU-1: the decision
 
@@ -449,12 +452,36 @@ link at `policy.json`, an exception from the key check, and the unit's timeout. 
 - Facts in the upstream sources: 28 of 28 hold ([script](update_path_source.py), [output](update-path-source.txt)).
 - Whole suite: 3509 passed, 63 skipped ([output](whole-suite-review-round.txt)).
 
+### Round 2 of the review: RU2-1 to RU2-3
+
+The reviewer's second round (`528ce63`, verdict needs fixes, minor) is in [../review/updates/round2/](../review/updates/round2/). It confirmed the
+answer to RU-1: the reviewer's first-round claim about bootc was wrong, and `repo-refresh` stays protected because rpm-ostree's daemon refuses root's
+update while a transaction runs. Level: UNIT.
+
+- **RU2-1.** `tgos-update-rule`: `writable_by_others()` (a link, a second name, an owner other than root, a mode `& 0o022`) is applied to the `lstat` of `policy.json` and,
+  through `read_file(..., owned=True)`, to the `lstat` and the `fstat` of each key file. A policy with one of these marks is written again with the same
+  rules as a root-owned 0644 file; a key with one is put back like a different one. `ROOT_UID` is a module constant so that tests, which run as another
+  user, can stand in for root. Tests: `test_rr2x_*` (three of the reviewer's) and `test_ru3_a_hard_linked_policy_*` in
+  [tests/test_audit2_updates_review2.py](../../../../tests/test_audit2_updates_review2.py).
+- **RU2-2.** uupd 1.5.10's `OpenLockfile` is `os.OpenFile(path, O_APPEND|O_WRONLY|O_CREATE, 0666)` and `AcquireLock` is `flock(LOCK_EX|LOCK_NB)`
+  (five tries, a second apart): an existing 0600 file is opened by root as it is, its mode is not changed, and a program that is not root cannot open
+  it for reading, so it cannot lock it (read in [pkg_filelock_filelock.go](../review/updates/round2/upstream/pkg_filelock_filelock.go); run with a stand-in as
+  root and as uid 65534 in `test_ru3_a_root_only_lock_stops_a_program_of_the_desktop_and_not_uupd`). The file `tgos-uupd-lock.conf` is installed by
+  step 3 of `build.sh` (every file of `image/files`, mode 0644) and passes `udev-check.py` (a regular file, no device). That systemd-tmpfiles
+  creates it before uupd's first run on a real system, and that SELinux allows uupd's open, are **[UNTESTED]**. The reviewer's lock test, which showed the
+  premise, is adapted to show the effect of the new file; the test of the records (`test_ru3_ki96_d071_and_the_threat_model_*`) checks that
+  KI-96, D-071 and the threat-model row name the lock and the metered network.
+- **RU2-3.** The four `test_gap2_*` tests are ported. The reviewer's `mutants2.py`, adapted to this tree ([script](reviewer_mutants2_adapted.py)), and this
+  fix's own set ([script](updates_mutants_round3.py)) are in [updates-mutants-round3.txt](updates-mutants-round3.txt). B11 (the read loop without
+  its stop at the limit) differs only when a file grows during the read: a race that no test makes, so it is reported and not counted.
+- **Wording.** `docs/install-and-recovery.md` said "more than 1 MiB" for all these files; for a key the limit is the size of the image's copy.
+
 ### Still [UNTESTED] after the review
 
 Lab checks 10 to 13 above, and everything in "Not shown" of U-1 to U-3. In particular: that polkitd loads the rule; that
 no program of the desktop calls `upgrade` or `repo-refresh` in the background; that the lock and the busy daemon behave on a
 running system as their sources say; that a FIFO at a key path or at `policy.json` ends the unit within a second there.
-The answers to the review are not reviewed yet.
+The answers to the second round of the review (RU2-1 to RU2-3) are not reviewed yet. Also **[UNTESTED]**: that the tmpfiles line takes effect on a real system, and what a dotfiles manager does with a link that is replaced at the start.
 
 ## Records
 
