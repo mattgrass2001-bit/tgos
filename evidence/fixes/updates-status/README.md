@@ -65,7 +65,7 @@ Then the service: "it runs now", "its last run failed, and it tries again within
   and the 348 others pass ([output](old-code.txt)).
 - [mutants.py](mutants.py) plants 51 faults, each in a copy of the repository, and runs both test files. A copy without a fault
   runs first and must pass. A fault in the Python program that does not compile, or one in the recipe that `bash -n` refuses,
-  counts as void, not as caught. Result: [mutants.txt](mutants.txt). Rerun from the repository's root:
+  counts as void, not as caught. Result: 51 of 51 caught ([mutants.txt](mutants.txt)). Rerun from the repository's root:
   `python3 evidence/fixes/updates-status/mutants.py > evidence/fixes/updates-status/mutants.txt` (about fifteen minutes).
   The first full run missed one of the 51: an update in the state `deactivating` not counted as running. The stand-in for
   `systemctl is-active` answered "active" for every running unit, so that state never reached the program. It now answers
