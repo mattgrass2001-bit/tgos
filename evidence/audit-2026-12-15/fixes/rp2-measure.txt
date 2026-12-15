@@ -1,0 +1,15 @@
+# PYTHONPATH=src python3 evidence/audit-2026-12-15/fixes/rp2_measure.py   (second round, branch local/fix-policy; Python 3.13.18, cryptography 50.0.1)
+30 long-subject certificates in MokListRT (6402963 bytes): SB-3 fail, detail 8521, evidence 8650
+one PCR 7 authority, unknown certificate with a long subject: SB-2 fail, detail 399, evidence 348; K-1 fail, detail 54, evidence 475
+one PCR 7 authority, well-known key with a long subject: SB-2 pass, detail 196, evidence 64; K-1 pass, detail 431, evidence 667
+one PCR 7 authority, SPDM device authority with a long subject: SB-2 warn, detail 751, evidence 348; K-1 pass, detail 431, evidence 475
+signed result, genuine boot: 13465 bytes, met_on_virtual_tpm
+signed result, 30 long-subject certificates in MokListRT: 30782 bytes, not_met
+
+# the same with src/ and data/ as at 2dd667d (the first round), exported with git archive
+30 long-subject certificates in MokListRT (6402993 bytes): SB-3 fail, detail 5760961, evidence 5760940
+one PCR 7 authority, unknown certificate with a long subject: SB-2 fail, detail 192147, evidence 192091; K-1 fail, detail 54, evidence 475
+one PCR 7 authority, well-known key with a long subject: SB-2 pass, detail 196, evidence 64; K-1 pass, detail 431, evidence 192410
+one PCR 7 authority, SPDM device authority with a long subject: SB-2 warn, detail 192499, evidence 192091; K-1 pass, detail 431, evidence 475
+signed result, genuine boot: 13465 bytes, met_on_virtual_tpm
+signed result, 30 long-subject certificates in MokListRT: 11535362 bytes, not_met

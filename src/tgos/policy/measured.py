@@ -89,6 +89,9 @@ Audit 2026-12-15 (evidence/audit-2026-12-15/fixes/policy.md):
     separator or repeated) also goes to pcr7_unexplained, so SB-2 fails: it may be a relabelled authority.
   * LOG-1: MOK lists and 'devdb' are read through uefi's bounded parser (uefi.MAX_SIGNATURE_ENTRIES); the 'devdb' policy
     is only counted, from the list headers.
+  * Independent review, second round. RP-1: a configuration event for a variable outside PCR7_CONFIGURATION, a
+    missing PCR 7 separator, and shim's SbatLevel before the separator are unexplained too. RP-2: subjects and issuers
+    are cut to TEXT_LIMIT characters.
 """
 from __future__ import annotations
 
@@ -159,6 +162,16 @@ _ALLOWED_TYPES = {
     14: {tcg.EV_IPL, tcg.EV_SEPARATOR},
 }
 _PCR7_ACTIONS = {"DMA Protection Disabled": "note", "UEFI Debug Mode": "anomaly"}
+# The variables firmware measures into PCR 7 as Secure Boot configuration (EV_EFI_VARIABLE_DRIVER_CONFIG): EDK2
+# (Tcg2Dxe MeasureAllSecureVariables; Variable RuntimeDxe Measurement.c mVariableType, whose 'devdb' is an SPDM device
+# policy) and U-Boot (efi_tcg2.c secure_variables; its DeployedMode and AuditMode go to PCR 1), read 2026-12-15; the
+# TCG PFP from memory. Every recorded log has exactly the first five. Audit review RP-1: any other name may be a
+# relabelled authority (shim logs 'MokListRT', 'Shim', 'vendor_db', 'SbatLevel', 'MokSBState' and 'db'), so it is
+# unexplained, wherever the separator is. Firmware that measures a vendor variable here fails closed (none is known).
+PCR7_CONFIGURATION = frozenset({"SecureBoot", "PK", "KEK", "db", "dbx", "dbt", "dbr"})
+# Audit review RP-2: a certificate's subject or issuer can be as long as the certificate, and SB-2, SB-3, K-1 and the
+# signed result name it. Longer texts are cut to this many characters, and say how long they were.
+TEXT_LIMIT = 256
 MOK_MEASUREMENTS = ("MokList", "MokListX", "MokListTrusted")     # shim's PCR 14 order (mok.c mok_state_variable_data)
 # Round 4b (M1). shim 15.6+ (every listed 15.8/16.1 build) logs its MokPolicy variable into PCR 14 directly after
 # MokListTrusted when the variable exists (mok.c: MOK_MIRROR_DELETE_FIRST | MOK_VARIABLE_LOG, .pcr = 14; tpm_log_event:
@@ -203,7 +216,9 @@ class MeasuredBoot:
     anomalies: list[str] = field(default_factory=list)   # structural evidence of post-boot PCR extension/tampering
     # PCR 7 events the policy could not evaluate (SB-2 fails): unbound, undecodable, of a type PCR 7's writers never log,
     # an unknown action, and (audit 2026-12-15, SB-1) every event read under its logged type and then skipped - a
-    # separator that is not the first or not zero, a configuration or SPDM policy event after the separator or repeated.
+    # separator that is not the first or not zero, a configuration or SPDM policy event after the separator or
+    # repeated - and (review RP-1) a configuration event for a variable firmware does not measure, a missing PCR 7
+    # separator, and shim's SbatLevel before the separator.
     pcr7_unexplained: list[str] = field(default_factory=list)
     firmware_version: str = ""
     notes: list[str] = field(default_factory=list)
@@ -220,6 +235,12 @@ class MeasuredBoot:
     # not logged). Informational only: PCR 14 is outside the IMA seal and its labels are not digest-bound, so a value
     # here never makes a check pass.
     mok_policy: int | None = None
+
+
+def cut(text: str, limit: int = TEXT_LIMIT) -> str:
+    """`text`, or its first `limit` characters and its length (audit review RP-2). Display text only: no decision reads
+    a subject or an issuer; keys are matched by the SHA-256 of their public key."""
+    return text if len(text) <= limit else f"{text[:limit]}… [{len(text)} characters]"
 
 
 def _cert_authority(name: str, data: bytes) -> Authority:
@@ -253,7 +274,7 @@ def _certificate_authority(name: str, raw: bytes, der: bytes) -> Authority:
         if len(raw) == 16 + 32:
             a.kind, a.subject = "hash", f"image hash {raw[16:].hex()[:16]}…"
         return a
-    a.subject, a.issuer = subject, issuer
+    a.subject, a.issuer = cut(subject), cut(issuer)
     a.spki_sha256 = hashlib.sha256(spki).hexdigest()
     a.cert_sha256 = hashlib.sha256(der).hexdigest()
     a.kind = "x509"
@@ -305,6 +326,14 @@ def interpret(log: tcg.EventLog, bound_pcrs: set[int] | None = None, shims=None)
                 mb.pcr7_unexplained.append(f"#{ev.index} second configuration event '{v.name}'")
                 continue
             seen_config.add(v.name)
+            if v.name not in PCR7_CONFIGURATION:
+                # Audit review RP-1: with the separator late or absent, shim's kernel authority relabelled as
+                # configuration was the first configuration event named 'MokListRT', read here and skipped.
+                mb.anomalies.append(f"#{ev.index}: PCR 7 configuration event '{v.name}', a variable that firmware does "
+                                    "not measure as Secure Boot configuration (relabelled event?)")
+                mb.pcr7_unexplained.append(f"#{ev.index} configuration event '{v.name}', which firmware does not "
+                                           "measure")
+                continue
             if v.name == "SecureBoot":
                 mb.secure_boot_raw = v.data
                 mb.secure_boot = v.data == b"\x01"
@@ -323,6 +352,13 @@ def interpret(log: tcg.EventLog, bound_pcrs: set[int] | None = None, shims=None)
                 if mb.sbat_level:
                     mb.anomalies.append(f"#{ev.index}: duplicate SbatLevel authority event")
                     continue
+                if not separators.get(7):
+                    # Audit review RP-1: firmware measures the PCR 7 separator before any boot application runs, so it
+                    # precedes shim's first PCR 7 measurement. Without it there, configuration and authority events
+                    # cannot be told apart (an option ROM's 'db' authority may still come before the separator).
+                    mb.anomalies.append(f"#{ev.index}: shim's SbatLevel before the PCR 7 separator (relabelled or late "
+                                        "separator?)")
+                    mb.pcr7_unexplained.append(f"#{ev.index} shim's SbatLevel before the PCR 7 separator")
                 mb.sbat_level = v.data.decode(errors="replace").strip()
                 mb.authorities.append(Authority(variable="SbatLevel", raw_data=v.data, kind="sbat", index=ev.index))
             else:
@@ -357,6 +393,11 @@ def interpret(log: tcg.EventLog, bound_pcrs: set[int] | None = None, shims=None)
                 continue
             mb.uki_sections.append(ev.text())
             mb.bootloader = "uki" if mb.bootloader == "unknown" else mb.bootloader
+    if not separators.get(7) and any(e.pcr == 7 and e.type != tcg.EV_NO_ACTION for e in log.events):
+        # Audit review RP-1: without a PCR 7 separator nothing marks the end of the configuration.
+        mb.anomalies.append("PCR 7 has no EV_SEPARATOR: the end of the Secure Boot configuration is not marked "
+                            "(relabelled event?)")
+        mb.pcr7_unexplained.append("no PCR 7 separator")
     _check_event_types(log, mb)
     shims = shims if shims is not None else default_shim_allowlist()
     _pcr4_applications(log, mb, shims)

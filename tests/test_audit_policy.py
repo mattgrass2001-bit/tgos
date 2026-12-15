@@ -6,6 +6,9 @@ every event's data bound to its digest, and run the real evaluate() as `tgos sta
 bound, the IMA seal ok) and the real Verifier (quote ok, IMA seal ok). Every test fails on the code before the fix, except
 the ones whose docstring starts with "Control", which check an attack's premise or that an honest input keeps its result.
 Ported from the auditors' proof tests in evidence/audit-2026-12-15/proof-tests/ (measured/, eventlog/, checks/ CMD-3).
+
+The last part holds the independent reviewer's tests (evidence/audit-2026-12-15/review/policy/): test_rp1_* and test_rp2_*
+fail on the first round's fix and pass on the second round's; test_holds_* pass on both by design.
 """
 from __future__ import annotations
 
@@ -417,3 +420,342 @@ def test_control_the_genuine_vector_keeps_its_signed_result(vfy):
     checks, state, _ = remote(vfy, GENUINE)
     assert state == "met_on_virtual_tpm"
     assert [checks[i]["status"] for i in ("MB-2", "SB-2", "SB-3", "K-1")] == [PASS] * 4
+
+
+# === Independent review of the fixes (evidence/audit-2026-12-15/review/policy/) ==========================================
+# test_rp1_* and test_rp2_* fail on the first round's code (2dd667d) and pass on the second round's. test_holds_* are the
+# reviewer's attempts that the first round already stopped: they pass on both and catch planted faults that the tests
+# above missed (the reviewer's mutants M4, M6, M10 and M15).
+def separator7(raw: bytes) -> tcg.Event:
+    return next(e for e in tcg.parse(raw).by_pcr(7) if e.type == tcg.EV_SEPARATOR)
+
+
+def records(raw: bytes) -> dict[int, bytes]:
+    return {i: raw[a:b] for i, a, b in S.records(raw)}
+
+
+def move_separator_after(raw: bytes, after_index: int) -> bytes:
+    """Firmware that measures the PCR 7 separator only after event `after_index` (the TCG PFP and EDK2 measure it before
+    any boot application runs). The PCR 7 order changes; the simulated TPM extends the replay of this log."""
+    sep = separator7(raw)
+    nxt = next(e.index for e in tcg.parse(raw).events if e.index > after_index)
+    return S.rewrite(raw, replace={sep.index: None}, insert_before={nxt: records(raw)[sep.index]})
+
+
+def drop_separator(raw: bytes) -> bytes:
+    """Firmware that never measures a PCR 7 separator."""
+    return S.rewrite(raw, replace={separator7(raw).index: None})
+
+
+def kernel_mok_authority_as(raw: bytes, etype: int, entry: bytes) -> bytes:
+    """shim verified the kernel with `entry` from MokListRT; only the logged TYPE of that PCR 7 event is changed. `raw`
+    must still have the genuine numbering (relabel first, then move or drop the separator)."""
+    auth = G.kernel_authority(GENUINE)
+    assert G.kernel_authority(raw).index == auth.index
+    log = S.rewrite(raw, replace={auth.index: S.tcg_event(7, etype, G.variable(auth.decoded.vendor_guid, "MokListRT",
+                                                                                entry))})
+    assert tcg.check_all(tcg.parse(log)) == []
+    return log
+
+
+LATE = ["separator-after-the-kernel-authority", "no-pcr7-separator"]
+
+
+def without_an_early_separator(log: bytes, where: str) -> bytes:
+    sbat = next(e.index for e in tcg.parse(GENUINE).by_pcr(7) if getattr(e.decoded, "name", "") == "SbatLevel")
+    return (drop_separator(log) if where == "no-pcr7-separator" else
+            move_separator_after(log, sbat if where == "separator-after-sbatlevel" else G.kernel_authority(GENUINE).index))
+
+
+@pytest.mark.parametrize("where", LATE)
+def test_rp1_an_own_mok_relabelled_as_configuration_fails_sb2_without_an_early_separator(where):
+    """Review RP-1. With the PCR 7 separator late or absent, the owner's own kernel key relabelled as a configuration
+    event was the first configuration event named 'MokListRT': read, skipped and not reported. SB-2 passed and named
+    only well-known authorities."""
+    _guid, c, _key = G.crafted()
+    moklist = GENUINE_MOKLIST + G.esl(G.SHIM_OWNER, c)
+
+    def build(etype: int) -> bytes:
+        return without_an_early_separator(kernel_mok_authority_as(with_moklist(moklist), etype, G.SHIM_OWNER + c), where)
+    control = local(build(tcg.EV_EFI_VARIABLE_AUTHORITY), moklist)       # logged as what it is: named, SB-2 fails
+    assert control["SB-2"].status == FAIL and G.ATTACKER in control["SB-2"].detail, control["SB-2"].detail
+    checks = local(build(tcg.EV_EFI_VARIABLE_DRIVER_CONFIG), moklist)
+    assert checks["SB-2"].status == FAIL and "cannot evaluate" in checks["SB-2"].detail, checks["SB-2"].detail
+    assert checks["K-1"].status == FAIL, checks["K-1"].detail
+
+
+@pytest.mark.parametrize("where", LATE)
+def test_rp1_a_kernel_verified_by_microsofts_uefi_ca_as_a_mok_is_not_hidden_by_relabelling(where):
+    """Review RP-1. Microsoft UEFI CA 2011 enrolled as a MOK verified the kernel (shim logs it under 'MokListRT'). Logged
+    as what it is, K-1's role rule fails (control). Relabelled as a configuration event, SB-2, SB-3 and K-1 all passed."""
+    moklist = GENUINE_MOKLIST + G.esl(MS_OWNER, wk_der("microsoft-uefi-ca-2011"))
+
+    def build(etype: int) -> bytes:
+        return without_an_early_separator(
+            kernel_mok_authority_as(with_moklist(moklist), etype, MS_OWNER + wk_der("microsoft-uefi-ca-2011")), where)
+    control = local(build(tcg.EV_EFI_VARIABLE_AUTHORITY), moklist)
+    assert control["K-1"].status == FAIL and "after shim" in control["K-1"].detail, control["K-1"].detail
+    checks = local(build(tcg.EV_EFI_VARIABLE_DRIVER_CONFIG), moklist)
+    assert checks["SB-3"].status == PASS                 # Microsoft's CA is Epic-listed: SB-3 cannot see the problem
+    assert checks["SB-2"].status == FAIL, checks["SB-2"].detail
+    assert checks["K-1"].status == FAIL, checks["K-1"].detail
+
+
+def test_rp1_the_real_verifier_signs_not_met_for_microsofts_uefi_ca_relabelled_before_a_late_separator(vfy):
+    """Review RP-1 end to end (quote ok, IMA seal ok): before the second round the real Verifier signed
+    met_on_virtual_tpm."""
+    moklist = GENUINE_MOKLIST + G.esl(MS_OWNER, wk_der("microsoft-uefi-ca-2011"))
+
+    def build(etype: int) -> bytes:
+        return without_an_early_separator(
+            kernel_mok_authority_as(with_moklist(moklist), etype, MS_OWNER + wk_der("microsoft-uefi-ca-2011")), LATE[0])
+    _, control_state, _ = remote(vfy, build(tcg.EV_EFI_VARIABLE_AUTHORITY), moklist)
+    assert control_state == "not_met"
+    checks, state, _ = remote(vfy, build(tcg.EV_EFI_VARIABLE_DRIVER_CONFIG), moklist)
+    assert state == "not_met", (state, {i: checks[i]["status"] for i in ("MB-2", "SB-2", "SB-3", "K-1")})
+    assert checks["SB-2"]["status"] == FAIL and checks["K-1"]["status"] == FAIL
+
+
+@pytest.mark.parametrize("name", ["MokListRT", "Shim", "vendor_db", "SbatLevel"])
+def test_rp1_a_configuration_event_for_a_variable_firmware_does_not_measure_fails_sb2(name):
+    """Review RP-1, the name rule alone (the separator stays where firmware put it). Firmware measures only SecureBoot,
+    PK, KEK, db, dbx, dbt and dbr as PCR 7 configuration (TCG PFP; EDK2 Tcg2Dxe and U-Boot efi_tcg2.c); shim's
+    authorities carry the names tested here. Such an event before the separator was read and skipped."""
+    _guid, c, _key = G.crafted()
+    event = S.tcg_event(7, tcg.EV_EFI_VARIABLE_DRIVER_CONFIG, G.variable(uefi.SHIM_LOCK_GUID, name, G.SHIM_OWNER + c))
+    log = S.rewrite(GENUINE, insert_before={separator7(GENUINE).index: event})
+    assert tcg.check_all(tcg.parse(log)) == []
+    c7 = local(log)
+    assert c7["SB-2"].status == FAIL and f"'{name}'" in c7["SB-2"].detail, c7["SB-2"].detail
+    assert c7["K-1"].status == FAIL
+
+
+def test_control_the_secure_boot_variables_that_firmware_measures_stay_configuration():
+    """Control (passes before the second round too): 'dbt' and 'dbr', which firmware measures when they exist, are
+    configuration before the separator; nothing is unexplained and the genuine results hold."""
+    esl = G.esl(MS_OWNER, wk_der("microsoft-uefi-ca-2011"))
+    events = b"".join(S.tcg_event(7, tcg.EV_EFI_VARIABLE_DRIVER_CONFIG,
+                                  G.variable(uefi.EFI_IMAGE_SECURITY_DATABASE, n, esl)) for n in ("dbt", "dbr"))
+    log = S.rewrite(GENUINE, insert_before={separator7(GENUINE).index: events})
+    assert B.interp(log).pcr7_unexplained == []
+    c = local(log)
+    assert [c[i].status for i in ("MB-2", "SB-2", "SB-3", "K-1")] == [PASS] * 4
+
+
+@pytest.mark.parametrize("where", ["separator-after-sbatlevel", *LATE])
+def test_rp1_a_pcr7_separator_after_shims_sbatlevel_or_none_fails_sb2_and_k1(where):
+    """Review RP-1, the separator rule alone (nothing relabelled). Firmware measures the PCR 7 separator before any boot
+    application runs (TCG PFP; EDK2 right after the Secure Boot variables), so shim's SbatLevel follows it. Without that,
+    configuration events cannot be told apart from authorities. An option ROM authority before the separator stays
+    allowed (tests/test_boot_path.py, test_option_rom_authority_warns_and_is_excluded_from_k1)."""
+    c = local(without_an_early_separator(GENUINE, where))
+    assert c["SB-2"].status == FAIL and "separator" in c["SB-2"].detail, c["SB-2"].detail
+    assert c["K-1"].status == FAIL and "separator" in c["K-1"].detail, c["K-1"].detail
+
+
+def test_rp1_a_log_without_a_pcr7_separator_fails_sb2_also_without_shims_sbatlevel():
+    """Review RP-1, the separator rule without shim's SbatLevel to place it (K-1 fails for the missing SbatLevel anyway):
+    without a PCR 7 separator nothing marks the end of the configuration."""
+    sbat = next(e.index for e in tcg.parse(GENUINE).by_pcr(7) if getattr(e.decoded, "name", "") == "SbatLevel")
+    log = drop_separator(S.rewrite(GENUINE, replace={sbat: None}))
+    c = local(log)
+    assert c["SB-2"].status == FAIL and "no PCR 7 separator" in c["SB-2"].detail, c["SB-2"].detail
+
+
+def big_subject_cert(attrs: int, width: int = 60, public_key=None) -> bytes:
+    """A certificate whose subject has `attrs` OU attributes of `width` characters (about attrs * width bytes). With
+    `public_key`, it carries that key (signed by another: SB-2, SB-3 and K-1 match keys, not signatures)."""
+    import datetime
+
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from cryptography.x509.oid import NameOID
+
+    key = ec.generate_private_key(ec.SECP256R1())
+    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "TGOS test long subject")]
+                     + [x509.NameAttribute(NameOID.ORGANIZATIONAL_UNIT_NAME, f"{i:08d}".ljust(width, "x"))
+                        for i in range(attrs)])
+    since = datetime.datetime(2025, 1, 1)
+    return (x509.CertificateBuilder().subject_name(name)
+            .issuer_name(x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "TGOS test")]))
+            .public_key(public_key or key.public_key()).serial_number(1).not_valid_before(since)
+            .not_valid_after(since + datetime.timedelta(days=30)).sign(key, hashes.SHA256())
+            .public_bytes(serialization.Encoding.DER))
+
+
+def long_names_moklist() -> bytes:
+    """MokListRT with 30 certificates whose subjects have about 190,000 characters each (6.4 MB)."""
+    return GENUINE_MOKLIST + G.esl(G.SHIM_OWNER, big_subject_cert(3000)) * 30
+
+
+def test_rp2_the_sb3_listing_cuts_each_name():
+    """Review RP-2. SB-3 named at most 32 entries but each at full length: 30 such certificates gave a 5.8 MB detail and
+    as much evidence."""
+    moklist = long_names_moklist()
+    sb3 = local(with_moklist(moklist), moklist)["SB-3"]
+    assert sb3.status == FAIL and sb3.detail.count("OU=00002999x") == 30       # each still named by its start
+    assert len(sb3.detail) < 16384, len(sb3.detail)
+    assert len(json.dumps(sb3.evidence)) < 16384, len(json.dumps(sb3.evidence))
+    assert sb3.evidence["not_well_known_count"] == 30
+    assert all(len(n) < 300 for n in sb3.evidence["not_well_known"] + sb3.evidence["shim_vendor_db"])
+
+
+def test_rp2_the_real_verifier_signs_a_short_result_for_a_moklist_of_long_names(vfy):
+    """Review RP-2 end to end: before the second round the signed result was 11.5 MB, larger than the 6.4 MB list."""
+    _, _, genuine = remote(vfy, GENUINE)
+    moklist = long_names_moklist()
+    checks, state, res = remote(vfy, with_moklist(moklist), moklist)
+    assert state == "not_met" and checks["SB-3"]["status"] == FAIL
+    assert len(json.dumps(res)) < len(json.dumps(genuine)) + 32768, len(json.dumps(res))
+
+
+def _long_text_boots() -> dict[str, bytes]:
+    ms = wk_der("microsoft-uefi-ca-2011")
+    ms_key = x509.load_der_x509_certificate(ms).public_key()
+    auth, db = G.kernel_authority(GENUINE), firmware_db_authority()
+    owner = uuid.UUID("11111111-2222-3333-4444-555555555555").bytes_le
+    return {
+        "unknown certificate": S.rewrite(GENUINE, replace={auth.index: S.tcg_event(
+            7, auth.type, G.variable(auth.decoded.vendor_guid, "MokListRT", G.SHIM_OWNER + big_subject_cert(3000)))}),
+        "well-known key": S.rewrite(GENUINE, replace={db.index: S.tcg_event(
+            7, db.type, G.variable(uefi.EFI_IMAGE_SECURITY_DATABASE, "db",
+                                   MS_OWNER + big_subject_cert(3000, public_key=ms_key)))}),
+        "SPDM device authority": S.rewrite(GENUINE, insert_before={auth.index: S.tcg_event(
+            7, EV_SPDM_AUTHORITY, B.var_data(DEVDB_GUID, "devdb", owner + big_subject_cert(3000)))}),
+    }
+
+
+@pytest.mark.parametrize("case", list(_long_text_boots()))
+def test_rp2_sb2_and_k1_cut_long_certificate_subjects(case):
+    """Review RP-2: SB-2 and K-1 also named certificate subjects at full length (older code). A certificate with a
+    subject of about 190,000 characters, in a PCR 7 authority. The key is still named by the start of its subject.
+    (Variable names need no cut: the event log parser refuses names longer than 1024 characters.)"""
+    log = _long_text_boots()[case]
+    assert tcg.check_all(tcg.parse(log)) == []
+    c = local(log)
+    for i in ("SB-2", "K-1"):
+        assert len(c[i].detail) < 8192, (i, len(c[i].detail))
+        assert len(json.dumps(c[i].evidence)) < 8192, (i, len(json.dumps(c[i].evidence)))
+    sb2_names = c["SB-2"].evidence["unknown"] + c["SB-2"].evidence["spdm_device_authorities"]
+    if case == "well-known key":        # Microsoft's key: K-1 accepts it, names it by the index, keeps the subject's start
+        assert c["K-1"].status == PASS and "Microsoft Corporation UEFI CA 2011" in c["K-1"].detail, c["K-1"].detail
+        assert c["K-1"].evidence["db_authorities"][0].startswith("OU=00002999x")
+    else:
+        assert c["SB-2"].status == (FAIL if case == "unknown certificate" else WARN), c["SB-2"].detail[:300]
+        assert "OU=00002999x" in c["SB-2"].detail and len(sb2_names) == 1 and sb2_names[0].startswith("OU=00002999x")
+
+
+# --- the reviewer's attempts that the first round already stopped (they must keep failing) -------------------------------
+@pytest.mark.parametrize("etype", [tcg.EV_NO_ACTION, tcg.EV_EFI_PLATFORM_FIRMWARE_BLOB, tcg.EV_EFI_ACTION, tcg.EV_ACTION,
+                                   EV_SPDM_POLICY, EV_SPDM_AUTHORITY, tcg.EV_IPL, tcg.EV_EFI_VARIABLE_BOOT,
+                                   tcg.EV_POST_CODE])
+def test_holds_other_relabels_of_the_kernel_authority(etype):
+    _guid, c, _key = G.crafted()
+    moklist = GENUINE_MOKLIST + G.esl(G.SHIM_OWNER, c)
+    auth = G.kernel_authority(GENUINE)
+    log = S.rewrite(with_moklist(moklist), replace={auth.index: S.tcg_event(
+        7, etype, G.variable(auth.decoded.vendor_guid, "MokListRT", G.SHIM_OWNER + c))})
+    if etype == tcg.EV_NO_ACTION:      # never extended: PCR 7's replay no longer equals the TPM's, so MB-1 fails
+        assert tcg.parse(log).replay("sha256")[7] != tcg.parse(with_moklist(moklist)).replay("sha256")[7]
+        return
+    checks = local(log, moklist)
+    assert checks["SB-2"].status == FAIL and checks["K-1"].status == FAIL, checks["SB-2"].detail
+
+
+def test_holds_the_genuine_separator_cannot_be_relabelled_away():
+    """Relabelling the genuine PCR 7 separator, so that a later relabelled authority would count as 'before the
+    separator'."""
+    sep = separator7(GENUINE)
+    for etype in (tcg.EV_EFI_ACTION, tcg.EV_EFI_VARIABLE_DRIVER_CONFIG, tcg.EV_EFI_VARIABLE_AUTHORITY, tcg.EV_ACTION,
+                  tcg.EV_POST_CODE):
+        checks = local(S.rewrite(GENUINE, replace={sep.index: S.tcg_event(7, etype, sep.data)}))
+        assert checks["SB-2"].status == FAIL, (etype, checks["SB-2"].detail)
+
+
+def test_holds_a_lone_pcr7_separator_with_data_other_than_zero_fails_sb2():
+    """The only PCR 7 separator carries data other than zero (an error separator, or a relabelled event on firmware that
+    measures none): it cannot mark the end of the configuration. Catches the reviewer's mutant M4."""
+    sep = separator7(GENUINE)
+    log = S.rewrite(GENUINE, replace={sep.index: S.tcg_event(7, tcg.EV_SEPARATOR, b"\x01\x00\x00\x00")})
+    assert tcg.check_all(tcg.parse(log)) == []
+    checks = local(log)
+    assert checks["SB-2"].status == FAIL and "data other than zero" in checks["SB-2"].detail, checks["SB-2"].detail
+
+
+def test_holds_microsoft_ca_enrolled_as_a_mok_fails_k1_by_role():
+    """No relabelling: the kernel verified by Microsoft UEFI CA 2011 enrolled as a MOK, logged as 'MokListRT'. Catches
+    the reviewer's mutant M10 (role rule only for authorities logged as 'db')."""
+    ms = MS_OWNER + wk_der("microsoft-uefi-ca-2011")
+    moklist = GENUINE_MOKLIST + G.esl(MS_OWNER, wk_der("microsoft-uefi-ca-2011"))
+    checks = local(kernel_mok_authority_as(with_moklist(moklist), tcg.EV_EFI_VARIABLE_AUTHORITY, ms), moklist)
+    assert checks["SB-3"].status == PASS            # Microsoft's CA is Epic-listed: SB-3 cannot see the problem
+    assert checks["K-1"].status == FAIL and "role db" in checks["K-1"].detail, checks["K-1"].detail
+
+
+@pytest.mark.parametrize("key_id", ["microsoft-uefi-ca-2011", "microsoft-uefi-ca-2023", "microsoft-option-rom-uefi-ca-2023"])
+def test_holds_a_firmware_db_authority_appended_after_shim_fails_k1(key_id):
+    """An extra 'db' authority after SbatLevel, next to the genuine kernel authority (firmware LoadImage of a
+    Microsoft-signed program, or an option ROM dispatched after shim started): K-1 fails closed."""
+    ev = S.tcg_event(7, tcg.EV_EFI_VARIABLE_AUTHORITY,
+                     G.variable(uefi.EFI_IMAGE_SECURITY_DATABASE, "db", MS_OWNER + wk_der(key_id)))
+    checks = local(S.rewrite(GENUINE, insert_before={G.kernel_authority(GENUINE).index: ev}))
+    assert checks["K-1"].status == FAIL
+
+
+def test_holds_a_second_sbatlevel_cannot_hide_a_db_authority():
+    """A 'db' authority placed between two SbatLevel events still counts as after the (first) SbatLevel."""
+    sbat = next(e for e in tcg.parse(GENUINE).by_pcr(7)
+                if e.type == tcg.EV_EFI_VARIABLE_AUTHORITY and e.decoded.name == "SbatLevel")
+    auth = G.kernel_authority(GENUINE)
+    log = S.rewrite(GENUINE, replace={auth.index: S.tcg_event(7, tcg.EV_EFI_VARIABLE_AUTHORITY, G.variable(
+        uefi.EFI_IMAGE_SECURITY_DATABASE, "db", MS_OWNER + wk_der("microsoft-uefi-ca-2011")))},
+        insert_before={auth.index: records(GENUINE)[sbat.index]})
+    assert local(log)["K-1"].status == FAIL
+
+
+def test_holds_a_device_authority_relabelled_as_a_second_device_policy():
+    """Firmware measures the 'devdb' policy once, before the separator. A device authority before the separator,
+    relabelled as a second policy, must not be hidden. Catches the reviewer's mutant M6."""
+    owner = uuid.UUID("11111111-2222-3333-4444-555555555555").bytes_le
+    policy = S.tcg_event(7, EV_SPDM_POLICY, B.var_data(DEVDB_GUID, "devdb", B.esl(B.device_cert_der())))
+    second = S.tcg_event(7, EV_SPDM_POLICY, B.var_data(DEVDB_GUID, "devdb", owner + B.device_cert_der()))
+    log = S.rewrite(GENUINE, insert_before={separator7(GENUINE).index: policy + second})
+    assert tcg.check_all(tcg.parse(log)) == []
+    checks = local(log)
+    assert checks["SB-2"].status == FAIL, checks["SB-2"].detail
+
+
+def test_holds_4096_empty_lists_and_one_more():
+    """Lists that hold no entry: the cap on lists, not the cap on entries, must stop them. Catches the reviewer's mutant
+    M15."""
+    empty = uefi.guid_bytes(uefi.EFI_CERT_X509_GUID) + struct.pack("<III", 28, 0, 16)
+    assert len(uefi.parse_signature_lists(empty * 4096)) == 4096
+    with pytest.raises(uefi.SignatureListTooLong):
+        uefi.parse_signature_lists(empty * 4097)
+
+
+def test_holds_4096_certificates_pass_sb3_and_one_more_fails():
+    der = wk_der("fedora-secure-boot-ca-20200709")
+    moklist = G.esl(G.SHIM_OWNER, der) * 4096
+    c = local(with_moklist(moklist), moklist)
+    assert c["SB-3"].status == PASS, c["SB-3"].detail[:300]
+    over = moklist + G.esl(G.SHIM_OWNER, der)
+    c = local(with_moklist(over), over)
+    assert c["SB-3"].status == FAIL and "4096" in c["SB-3"].detail, c["SB-3"].detail[:300]
+
+
+def test_holds_sb4_judges_by_the_first_shim_not_by_any_shim_in_pcr4():
+    """AlmaLinux's shim measured as a later application, after Fedora's: SB-3 still judges by the first one."""
+    log, moklist = leaf_enrolled()
+    apps = [e for e in tcg.parse(log).by_pcr(4) if e.type == tcg.EV_EFI_BOOT_SERVICES_APPLICATION]
+    log = S.rewrite(log, insert_before={apps[1].index: B.app(apps[0].data, ALMA_SHIM)})
+    c = local(log, moklist)
+    assert c["SB-3"].status == FAIL and "Fedora 45" in c["SB-3"].detail, c["SB-3"].detail
+
+
+def test_holds_cmd3_a_missing_check_fails_and_tpm1_na_is_satisfied():
+    checks = all_satisfied()
+    checks[0].status = NA                                    # TPM-1 n/a counts as satisfied (the design before CMD-3)
+    assert eac_v2_verdict(checks)["state"] == "met"
+    del checks[VERDICT_CHECKS.index("K-6")]
+    assert eac_v2_verdict(checks)["state"] == "not_met"
