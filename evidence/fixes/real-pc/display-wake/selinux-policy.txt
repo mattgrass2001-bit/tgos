@@ -1,0 +1,34 @@
+# SELinux: may udev's programs (domain udev_t) read /dev/kmsg, the ACPI tables and DMI, and write one line to /dev/kmsg?
+# The policy of the development PC (/etc/selinux/targeted/policy/policy.35, TGOS 0.1.7), read with setools-console's sesearch and seinfo in a Fedora 45 container, 2026-12-15. THEORETICAL: no denial or success was seen in a real run.
+
+== sesearch -A -s udev_t -t kmsg_device_t -c chr_file
+allow devices_unconfined_type device_node:chr_file { append audit_access create execute execute_no_trans getattr ioctl link lock map mounton open quotaon read relabelfrom relabelto rename setattr swapon unlink watch watch_mount watch_mountns watch_reads watch_sb watch_with_perm write };
+allow domain kmsg_device_t:chr_file { append getattr ioctl lock open write }; [ domain_can_write_kmsg ]:True
+== sesearch -A -s udev_t -t sysfs_t -c file
+allow domain file_type:file map; [ domain_can_mmap_files ]:True
+allow domain sysfs_t:file { getattr ioctl lock open read };
+allow files_unconfined_type file_type:file execmod; [ selinuxuser_execmod ]:True
+allow files_unconfined_type file_type:file { append audit_access create execute execute_no_trans getattr ioctl link lock map mounton open quotaon read relabelfrom relabelto rename setattr swapon unlink watch watch_mount watch_mountns watch_reads watch_sb watch_with_perm write };
+allow filesystem_unconfined_type filesystem_type:file { append audit_access create execmod execute execute_no_trans getattr ioctl link lock map mounton open quotaon read relabelfrom relabelto rename setattr swapon unlink watch watch_mount watch_mountns watch_reads watch_sb watch_with_perm write };
+== sesearch -A -s udev_t -t bin_t -c file
+allow domain base_ro_file_type:file { getattr ioctl lock open read };
+allow domain file_type:file map; [ domain_can_mmap_files ]:True
+allow files_unconfined_type file_type:file execmod; [ selinuxuser_execmod ]:True
+allow files_unconfined_type file_type:file { append audit_access create execute execute_no_trans getattr ioctl link lock map mounton open quotaon read relabelfrom relabelto rename setattr swapon unlink watch watch_mount watch_mountns watch_reads watch_sb watch_with_perm write };
+== sesearch -A -s udev_t -t sysfs_t -c lnk_file
+allow domain file_type:lnk_file map; [ domain_can_mmap_files ]:True
+allow domain sysfs_t:lnk_file { getattr read };
+allow files_unconfined_type file_type:lnk_file { append audit_access create execmod execute getattr ioctl link lock map mounton open quotaon read relabelfrom relabelto rename setattr swapon unlink watch watch_mount watch_mountns watch_reads watch_sb watch_with_perm write };
+allow filesystem_unconfined_type filesystem_type:lnk_file { append audit_access create execmod execute getattr ioctl link lock map mounton open quotaon read relabelfrom relabelto rename setattr swapon unlink watch watch_mount watch_mountns watch_reads watch_sb watch_with_perm write };
+
+== sesearch -A -s udev_t -c capability2 -p syslog; seinfo -a devices_unconfined_type -x | grep udev_t; seinfo -a files_unconfined_type -x | grep udev_t
+allow udev_t udev_t:capability2 { audit_read block_suspend bpf checkpoint_restore epolwakeup perfmon syslog wake_alarm };
+	udev_t
+	udev_t
+
+
+== sesearch -A -s udev_t -t kernel_t -c system -p syslog_read   (opening /dev/kmsg for reading: devkmsg_open -> security_syslog(READ_ALL) -> system:syslog_read on kernel_t; added after the review)
+allow kern_unconfined kernel_t:system { disable enable halt ipc_info module_load module_request reboot reload start status stop syslog_console syslog_mod syslog_read undefined };
+allow unconfined_domain_type domain:system { disable enable halt ipc_info module_load module_request reboot reload start status stop syslog_console syslog_mod syslog_read undefined };
+== sesearch --dontaudit -s udev_t -t kernel_t -c system -p syslog_read
+(no rule)

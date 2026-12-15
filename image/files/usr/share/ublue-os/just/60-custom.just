@@ -13,6 +13,22 @@ tgos-status:
     rc=$?
     [[ $rc == 1 || $rc == 3 ]] || exit $rc
 
+# Which of your installed games have a Linux path, and which need Windows: "all" also lists every game TGOS knows (reads your Steam libraries and Heroic's Epic games; no password, sends nothing)
+[group("tgos")]
+tgos-games WHAT="":
+    #!/usr/bin/bash
+    # Not through pkexec: the command reads the libraries of the user who runs it, and refuses root. Exit 1 (no game library found) is an
+    # answer, not an error of this recipe. quote(): the word reaches bash as one quoted string, never as code.
+    case {{ quote(WHAT) }} in
+        "") args=() ;;
+        all) args=(--all) ;;
+        details) args=(--details) ;;
+        *) echo "usage: ujust tgos-games [all|details]"; exit 2 ;;
+    esac
+    /usr/bin/tgos games "${args[@]}"
+    rc=$?
+    [[ $rc == 1 ]] || exit $rc
+
 # Restart into Protected Gaming Mode or General (developer) mode
 [group("tgos")]
 tgos-mode MODE="":

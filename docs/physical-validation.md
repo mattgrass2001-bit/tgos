@@ -23,7 +23,7 @@ without explicit permission. For that first PC the project lead gave it.
 
 ## Procedure per machine
 0. **Before anything is installed,** if Windows is on the machine: `python tools\check-windows-pc.py --json precheck.json` in this repository. It is read-only and needs no administrator rights. Keep the
-   file. If it finds that the firmware's log does not match the TPM, TGOS will say `not_met` on this machine (MB-1): record the PCR numbers and the firmware version, and look for a firmware update first.
+   file. It lists the owner's games on the screen only; the file gets their counts per status, no names. If it finds that the firmware's log does not match the TPM, TGOS will say `not_met` on this machine (MB-1): record the PCR numbers and the firmware version, and look for a firmware update first.
 1. **Firmware.** Load defaults; enable TPM 2.0, VT-d/AMD-Vi (and "Kernel DMA protection"/pre-boot DMA protection if
    offered); Secure Boot **enabled with the standard (Microsoft) keys**; record firmware version and Secure Boot db/dbx
    update state.

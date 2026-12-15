@@ -1,0 +1,26 @@
+# 2026-12-15T06:08:21Z, dev at f4b2576 plus this change, Python 3.13.18, cloud container (UNIT). Last line of pytest for tests/test_failed_updates.py per form.
+$ python3 -I evidence/fixes/failed-updates/mutants.py
+old (dev at f4b2576)                                       6 failed, 1 passed, 30 errors in 2.55s
+none                                                       37 passed in 0.18s
+M1 the journal is not read                                 14 failed, 23 passed in 0.28s
+M2 the journal of every start is read                      15 failed, 22 passed in 0.23s
+M3 the journal of every unit is read                       15 failed, 22 passed in 0.24s
+M4 GRUB's choice is noted too                              1 failed, 36 passed in 0.17s
+M5 also when the running version does not start next       1 failed, 36 passed in 0.17s
+M6 the same image with other parameters is listed          1 failed, 36 passed in 0.19s
+M7 the running version is listed                           10 failed, 27 passed in 0.22s
+M8 a staged deployment counts as the failed one            1 failed, 36 passed in 0.17s
+M9 a version that starts healthy stays listed              1 failed, 36 passed in 0.17s
+M10 the list is readable by root only                      1 failed, 36 passed in 0.16s
+M11 the list grows for ever                                1 failed, 36 passed in 0.18s
+M12 before notes nothing                                   2 failed, 35 passed in 0.17s
+M13 both updaters share one note                           1 failed, 36 passed in 0.17s
+M14 what was loaded before the update is removed too       1 failed, 36 passed in 0.17s
+M15 nothing is removed                                     3 failed, 34 passed in 0.21s
+M16 a failed removal is not noticed                        1 failed, 36 passed in 0.19s
+M17 errors reach greenboot and the updater                 1 failed, 36 passed in 0.23s
+M18 any unit name is taken                                 4 failed, 33 passed in 0.23s
+M19 the priority prefix also outside the journal           1 failed, 36 passed in 0.20s
+M20 the drop-in passes no unit                             1 failed, 36 passed in 0.22s
+M21 the drop-in keeps the 15 s stop timeout                1 failed, 36 passed in 0.18s
+M22 the drop-in may let the update run before greenboot    1 failed, 36 passed in 0.17s

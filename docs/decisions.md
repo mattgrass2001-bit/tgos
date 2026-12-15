@@ -23,8 +23,8 @@ details instead of repeating them.
 
 ## How to add a record
 
-1. Take the next free number: after this pass, D-034. Never renumber a record, never reuse a number, and never delete
-   a record.
+1. Take the next number of the block that the coordinator gave your thread ([CLAUDE.md](../CLAUDE.md), "Record it"), so
+   the index may have gaps. Never renumber a record, never reuse a number, and never delete a record.
 2. Write these fields: **Status** (accepted; superseded by D-0xx; partly superseded by D-0xx), **Decided** (the date,
    and where it comes from), **Context**, **Decision**, **Rejected alternatives and why**, **Consequences**,
    **Evidence** (relative links). A record written down after the decision ends with "Written down on DATE from:
@@ -76,6 +76,9 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-031](#d-031) | Tests record facts, judge them separately, and use the real programs | accepted | 2026-12-03 to 11 |
 | [D-032](#d-032) | Device-unique data of real PCs stays out of the public repository | accepted | 2026-12-02 and 08 |
 | [D-033](#d-033) | A title is `fully_verified` only after a whole match | accepted | 2026-12-11 |
+| [D-034](#d-034) | An owner's report without a record is listed apart from runs and has no level | accepted | 2026-12-15 |
+| [D-036](#d-036) | The automatic updates skip a version that greenboot took back on this PC | accepted | 2026-12-15 |
+| [D-055](#d-055) | An AMD card that amdgpu would power down through ATPX on a desktop stays powered (udev rule) | accepted | 2026-12-15 |
 
 ## Records
 
@@ -944,6 +947,154 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Evidence:** [owner's report](../evidence/owner-reports/fortnite-2026-12-15.md);
   [bench/gen_game_matrix.py](../bench/gen_game_matrix.py); `test_reports_are_shown_apart_and_change_nothing` in
   [bench/tests/test_bench.py](../bench/tests/test_bench.py).
+
+### D-036
+
+**The automatic updates skip a version that greenboot took back on this PC**
+
+- **Status:** accepted. It adds to [D-029](#d-029) and changes none of it.
+- **Decided:** 2026-12-15 (E-087).
+- **Context:** greenboot takes a new version back by itself after it failed its start-up health check at four starts. The daily
+  update (`uupd`) follows `stable`, which still names the failed version, so it loads that version again the next day, and after
+  the next restart the PC goes through the failed starts once more. That repeats every day until the user finds `ujust
+  tgos-updates hold` ([install-and-recovery.md](install-and-recovery.md) §6), and a hold then stops every later version too,
+  security fixes included, until the user ends it.
+- **Decision:** `/usr/libexec/tgos/tgos-failed-updates`. greenboot runs it after every healthy start (`green.d`): if greenboot
+  wrote "FALLBACK BOOT DETECTED!" into the journal of this start, which it does only after its own way back from failed health
+  checks, the digest of the version it left goes on a list in `/var/lib/tgos/failed-updates.json`. A listed version that has now
+  started healthy comes off it. The daily update (`uupd.service`) and an update started in Bazzite's updater app
+  (`uupd-manual.service`) run it before and after, each with its own note (`ExecStartPre=-`, `ExecStopPost=-`, `%N`): if this
+  run loaded a listed version for the next start, `rpm-ostree cleanup --pending` removes it again. The PC keeps following its
+  address, and the next version that is published, with another digest, is loaded as usual. A version loaded by hand (`sudo
+  bootc upgrade`) before the update stays, so the user can try it once more. The build stops on a greenboot that was not read
+  for this (0.16.4 to 0.16.7).
+- **Rejected alternatives and why:** (1) An automatic `hold` after the way back: it stops every later version, so a PC would
+  miss the fixed version and every security fix until the user acts. (2) A health check of TGOS's own: still not added, for
+  D-029's reasons; this change only remembers greenboot's verdict. (3) Recording in the failed version (`red.d`): the failed
+  version may not have the program; the version that came back is the one installed before, which is the one that has it. (4)
+  Noting greenboot's other way back too, when GRUB started another version than the loaded one ("GRUB kernel fallback
+  detected"): greenboot cannot tell a version that GRUB could not start from a choice in the boot menu, and a user who picked
+  the older entry has not seen the new one fail. It is logged and not noted. (5) Reading greenboot's GRUB variables instead of
+  its words: they are cleared during the way back. (6) greenboot's message of the day (`/etc/motd.d/boot-status`): it says the
+  same for both ways back.
+- **Consequences:** a version that failed here for a passing reason (a watchdog restart during the first starts, for example) is
+  skipped until a newer one is published or the user loads it by hand. If the project moves `stable` back to a version that is
+  on this PC's list ([D-028](#d-028)), this PC does not load it; it stays on the version it runs. The drop-ins give
+  `uupd.service` and `uupd-manual.service` 180 s to stop instead of Bazzite's 15 s, so that the removal fits: a shutdown during
+  an update may wait that long. A shutdown or restart while an update is running may still start the listed version once
+  (`ostree-finalize-staged.service` and the update's stop are not ordered); greenboot then takes it back again. `ujust update` shows
+  only uupd's own lines (read in Bazzite's source, not seen), so the line that says the version was removed again is in the
+  journal only. The list holds 20 versions at most. Not shown yet: a real greenboot way back with the program in place
+  (VIRTUAL); greenboot's words were read in its source, not seen in the program.
+- **Evidence:** E-087, [record](../evidence/fixes/failed-updates/README.md); `tests/test_failed_updates.py`; [D-029](#d-029);
+  [fallback log of 0.1.7](../evidence/M5/0.1.7/fallback.txt) (greenboot's lines of a way back).
+
+### D-045
+
+**A player's own games are matched with the game list on the PC, from Steam's files, by the list's status only**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-15 (E-100).
+- **Context:** The game list (`data/games/games.yaml`) says for 45 titles whether their anti-cheat has a Linux path. The dashboard showed
+  all 45 in the list's order. A player who wants to know which of their own games they can play on TGOS, and which need Windows, had to
+  look each one up. A player decides this before installing TGOS and before starting a game.
+- **Decision:** `tgos games` (`src/tgos/games.py`), `ujust tgos-games` and the dashboard's Games page read the Steam libraries of the
+  user who runs them (native, Flatpak, Snap, and every library named in `libraryfolders.vdf`), match the installed apps by their Steam app
+  id, and show for each listed game one of five headlines that follow only the list's status: "Played on TGOS", "Linux path open", "No
+  Linux path yet", "Needs Windows", "Unknown". A way of playing that has no Steam app of its own (FACEIT for Counter-Strike 2) is named
+  through a new optional field, `played_via_steam_appid`. A game that is not on the list gets no judgement. The command reads files
+  only: it runs no program, uses no network, sends nothing, refuses root and shows the home directory as `~`. The texts never say that a
+  game works or is supported, and every output ends with the note that the publisher and the anti-cheat decide on their servers.
+- **Rejected alternatives and why:** (1) Judging a game by this PC's measurements as well: that is the job of `tgos status` and the
+  dashboard's checks, which already show it per game; the advice only points to `ujust tgos-status`. (2) A community list of anti-cheat
+  games (for example areweanticheatyet.com) for the games that are not on TGOS's list: its entries are not reviewed by the project, and
+  showing them next to the reviewed ones would blur what TGOS has checked. It can come later as a separate, labelled source. (3) Valve's
+  Steam Deck rating for every installed game: it needs the network, and a rating is about Valve's hardware, not TGOS (the list's header
+  says so). (4) Reading Epic Games Launcher, Heroic and Lutris now: their formats on Linux were not checked; Steam covers 40 of the 45
+  titles (KI-70). (5) Running the scan as root through `pkexec`, like `tgos status`: it reads a user's own files, and a root process
+  that parses files a user controls is a risk with no gain.
+- **Consequences:** The dashboard reads paths that the user controls for the first time. It does so in a separate thread with a 3 s
+  limit, so a sleeping or missing disk cannot hold up the window. The output of `tgos games --json` and of the dashboard's
+  `--dump-model` contains the player's game names; `--no-library` leaves the library out of the dashboard's.
+- **Evidence:** E-100; [prover's report](../evidence/games/prover/PROVER.md), [fixes](../evidence/games/FIXES.md),
+  [tests](../evidence/games/unit-tests.txt); `tests/test_games_library.py`.
+
+### D-046
+
+**`tgos games` reads Epic games from Heroic and legendary; the Windows pre-check names the games to keep on Windows**
+
+- **Status:** accepted. It adds to [D-045](#d-045) and changes none of its rules.
+- **Decided:** 2026-12-15 (E-101).
+- **Context:** D-045 read only Steam (KI-70). Fortnite, VALORANT and League of Legends have no Steam app, and they are what many
+  players ask about first. On Linux, Epic games are installed with Heroic or legendary, which share one file format. VALORANT and
+  League of Legends cannot be installed on Linux at all (their anti-cheat, Vanguard, runs only on Windows), so the moment a player needs
+  to hear about them is before installing TGOS, on Windows, where `tools/check-windows-pc.py` already runs.
+- **Decision:** (1) On Linux, `tgos games` and the dashboard also read legendary's `installed.json` (Heroic's own copy, Heroic's Flatpak
+  and legendary's own folder) and match an Epic game by its AppName through a new optional field of the game list, `launcher_ids`
+  (`epic: [Fortnite]`, `riot: [valorant.live]`, `riot: [league_of_legends.live]`). (2) The Windows pre-check reads Steam's libraries,
+  the Epic Games Launcher's `Manifests\*.item` files and the Riot Client's `Metadata` folder with the same code, and prints which of the
+  player's listed games to keep on Windows. The game names go to the screen only; its `--json` file gets one count per status. The games
+  never change its exit status. (3) A game found through Heroic or legendary whose open path is EAC Linux v2 gets one more sentence:
+  Epic names its own launcher, through Proton, as the way, and TGOS has not recorded a start through Heroic or legendary.
+- **Rejected alternatives and why:** (1) Reading the Epic Games Launcher run through Wine or Proton on Linux: its files sit in a Wine
+  prefix that can be anywhere (Steam's `compatdata`, Lutris, Bottles); guessing prefixes reads folders the player did not point to.
+  It stays open (KI-70). (2) Lutris, GOG and the itch.io app: their files were not checked, and none of the listed games needs them yet.
+  (3) Treating a game from Heroic like one from Epic's own launcher: Epic tested its launcher, and nobody recorded a start through
+  Heroic, so the advice says that. (4) Writing the game names into the pre-check's `--json` file: that file is meant to be shared
+  (physical-validation.md step 0), and the names say what a person plays.
+- **Consequences:** `launcher_ids` is checked like `steam_appid` (`bench/gen_game_matrix.py --check`, `test_launcher_ids_are_checked`).
+  The pre-check needs the folder `data` and PyYAML for the game part; without them it says so and checks the firmware as before.
+- **Evidence:** E-101; [the second prover's findings and their fixes](../evidence/games/prover-2/FIXES.md),
+  [tests](../evidence/games/prover-2/unit-tests.txt); `tests/test_games_library.py`.
+
+### D-055
+
+**An AMD card that amdgpu would power down through ATPX on a desktop stays powered**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-15 (the screen of the development PC that never came back after the monitor was off, E-120,
+  [record](../evidence/fixes/real-pc/display-wake/README.md)).
+- **Context:** amdgpu powers a card down 5 s after the last monitor on it disconnects. With two display devices and an
+  ATPX method in the BIOS it does that through ATPX, a laptop's power switch, and the kernel never asks whether the PC
+  is a laptop. Some desktop BIOSes carry ATPX from a laptop design. On the Gigabyte Z890 EAGLE WIFI7, and on two ASUS
+  Z890 boards upstream, the method aborts at an ACPI object that does not exist (AE_NOT_FOUND); at the next wake the
+  card's link does not come back, and the screen stays dark until a restart (KI-80). Why the card does not answer was
+  not shown. No kernel fix exists, and TGOS does not change the kernel or the
+  initramfs ([D-002](#d-002)).
+- **Decision:** a udev rule, `image/files/usr/lib/udev/rules.d/70-tgos-amdgpu-atpx.rules`, runs
+  `/usr/libexec/tgos/tgos-gpu-runtime-pm` when amdgpu takes a PCI display device (`bind`, and `add` at the coldplug
+  after the initramfs). The program only reads. It answers yes when the PC is not portable (SMBIOS chassis type, ACPI
+  profile, a system battery) and the kernel log says that amdgpu chose ATPX for this card. When the log does not say,
+  it reads amdgpu's driver-wide line about ATPX; without that, it answers yes when the PC has exactly two display
+  devices of the classes amdgpu counts, the card is not removable, and an ACPI table holds an ATPX method or the tables
+  cannot be read. A way forced with `amdgpu.runpm=1` or `2` is left as the user set it. The rule then writes
+  `on` to the card's `power/control`, which forbids runtime power management until the next start. The program writes
+  its answer and reason to the kernel log.
+- **Rejected alternatives and why:**
+  1. `amdgpu.runpm=0` in the image's `kargs.d`: it switches runtime power management off for every AMD card, on
+     laptops too, where ATPX or BOCO is how the chip is switched off and the battery needs it. It is also a kernel
+     parameter of every TGOS PC, which K-6 and the measured command line would have to know.
+  2. `amdgpu.runpm=1` (force BACO) in the image: the card stays a PowerXpress client, and vga_switcheroo still calls
+     the broken ATPX method at every runtime suspend and resume (read in the kernel's source). Upstream #6221 says the
+     card then comes back, with the ACPI errors at every power-down; it was never tried on this PC. It would also apply to
+     laptops, where it replaces a way that works. The program leaves a forced way alone when a user chooses it.
+  3. Telling owners to switch the processor's graphics off in the firmware: it is the owner's setting, costs Quick Sync
+     and a second set of outputs, and was not tried.
+  4. Keeping every desktop's AMD card powered: simpler and independent of the kernel's words, but it takes runtime power
+     management from desktops where it works (a monitor on the processor's graphics, games offloaded to the card), and
+     the fault of those cards (KI-81) was not seen on a TGOS PC. Left as an open decision.
+  5. A kernel patch (a DMI quirk, or a check that ATPX's objects exist): TGOS uses Universal Blue's signed kernel
+     ([D-002](#d-002)); this belongs upstream.
+- **Consequences:** on an affected desktop the card stays powered while no monitor is connected to it (some watts more
+  than a powered-down card, not measured). A start without a connected monitor gives the rule about 3.8 s (on this PC
+  the real root's udev was up 1.2 s after amdgpu had started); a card that powered down before it cannot be saved, and
+  the program then logs a warning instead of writing. Deciding before amdgpu's first power-down would need the
+  initramfs or the kernel, which D-002 keeps unchanged. Anything that writes `auto` to the card's `power/control` later brings
+  the fault back. If the kernel's words change, the program falls back to the ACPI tables, which errs towards keeping
+  the card powered.
+- **Evidence:** [record](../evidence/fixes/real-pc/display-wake/README.md);
+  [tests/test_gpu_runtime_pm.py](../tests/test_gpu_runtime_pm.py);
+  [image/files/usr/libexec/tgos/tgos-gpu-runtime-pm](../image/files/usr/libexec/tgos/tgos-gpu-runtime-pm).
 
 ### D-050
 
