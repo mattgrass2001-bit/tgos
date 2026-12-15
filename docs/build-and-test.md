@@ -526,8 +526,9 @@ are dated seconds apart (0.1.8: `2026-12-07T04:43:55Z` and `2026-12-07T04:44:02Z
 `skopeo inspect docker://ghcr.io/OWNER/tgos:VERSION | jq -r .Created` and the same for `tgos-nvidia`. `lab/image-build.sh` then gives both
 images that date where it is later than the base's. Leave it in `lab/bases.sh` until a base newer than it comes; a later version on the
 older base would otherwise be refused in the same way. Empty, the build is unchanged: GitHub built the same digests with and without the
-change (E-176). That a PC with local changes takes such an image was not tried in a VM **[UNTESTED]**. The lab has the tools for it, not yet
-run (E-200): `lab/takeback-image.sh v0.1.7 2026-12-07T04:44:02Z` builds 0.1.7's code on its own base with that floor and pushes it to the lab
+change (E-176). That a PC with local changes takes such an image was seen in a VM on 2026-12-15 (E-200, VIRTUAL, [record](../evidence/M5/0.1.8/layered-update-0.1.7-floor/README.md)): the VM took it by
+its daily update without `--allow-downgrade` and kept its package, after the lab had cleared uupd's failed state from the refused runs
+(`systemctl reset-failed`). Not shown: the NVIDIA image, a release through GitHub, a PC. The lab's tools for it: `lab/takeback-image.sh v0.1.7 2026-12-07T04:44:02Z` builds 0.1.7's code on its own base with that floor and pushes it to the lab
 registry as `tgos:0.1.7-floor`, and `lab/layered-update-test.sh 0.1.8 cowsay 0.1.7-floor` then moves `stable` to it after the refused step.
 The run that moves `stable` prints both images' dates and, when the new version is dated
 before the one `stable` holds, shows a warning for each image that names KI-09 and the floor; it moves `stable` all the same, because the

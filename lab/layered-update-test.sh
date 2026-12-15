@@ -6,7 +6,7 @@
 #   lab/layered-update-test.sh VERSION [PACKAGE [TAKEBACK]]      (VM tgos-dev from snapshot m6-protected-0.1.7; default PACKAGE cowsay)
 #
 # TAKEBACK (KI-09, D-088): a tag of the lab registry that holds a take-back image dated no earlier than VERSION, such as 0.1.7-floor from lab/takeback-image.sh. After the
-# refused step, `stable` goes to it, uupd runs once more as its timer starts it, and the VM restarts into it if it was loaded. [UNTESTED]: nobody has run this step yet (E-200).
+# refused step, `stable` goes to it, uupd runs once more as its timer starts it, and the VM restarts into it if it was loaded. It ran once in the lab on 2026-12-15 (E-200, VIRTUAL: the take-back was loaded and started).
 #
 # The 0.1.7 image is the lab's own build of v0.1.7 (localhost/tgos:dev); it is pushed signed as registry tgos:0.1.7. The timer is moved by a runtime drop-in
 # (/run, gone at the next start; OnActiveSec=30s, RandomizedDelaySec=0) so that it fires 30 s later: uupd.service then runs exactly as its timer starts it. Evidence: evidence/M5/VERSION/layered-update/, with TAKEBACK evidence/M5/VERSION/layered-update-TAKEBACK/.
