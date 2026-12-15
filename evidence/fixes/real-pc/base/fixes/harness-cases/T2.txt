@@ -1,0 +1,8 @@
+##### T2 (tmpfiles): Z /dev/input 0666 - - -
+--- udev-check.py exit 1
+udev-check: usr/lib/tmpfiles.d/90-case.conf:1 gives away /dev/input/event*, /dev/input/js*, /dev/input/mouse*: Z /dev/input 0666 - - -
+--- real
+systemd-tmpfiles exit 0
+600 0 0 dev/uhid
+600 0 0 dev/uinput
+666 0 0 dev/input/event50

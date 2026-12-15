@@ -1,0 +1,51 @@
+# 2026-12-11T11:21:26Z VIRTUAL: random udev rules, judged by image/build/udev-check.py and by the real udev (udevadm test) in the lab VM base-uhid
+# 'MISSED' = the real udev opens the device or runs a program, and the check says nothing. The check may report more than udev does (maybe counts as yes).
+
+## udev-check.py of the work tree (sha256 0cfe6e43b383dfaf)
+# kvm, udev 262, 10000 random sets of rules (seed 2), each for 19 devices: /dev/uhid, /dev/uinput, /dev/vhci, 3 x the device itself, its lights, 3 x its event node, 4 x /dev/input/event*, its mouse node, /dev/input/mouse*, its js node, /dev/input/js*, /dev/hidraw*
+  udev does it   reported      32710
+  udev does not  not reported  110797
+  udev does not  reported      46493
+RESULT: PASS
+
+## the script before its last correction (sha256 ff149c0df015b374): can this comparison find a mistake?
+# kvm, udev 262, 400 random sets of rules (seed 1), each for 19 devices: /dev/uhid, /dev/uinput, /dev/vhci, 3 x the device itself, its lights, 3 x its event node, 4 x /dev/input/event*, its mouse node, /dev/input/mouse*, its js node, /dev/input/js*, /dev/hidraw*
+  udev does it   MISSED        153
+  udev does it   reported      1258
+  udev does not  not reported  4972
+  udev does not  reported      1217
+MISSED for /dev/uhid (change):
+  TEST=="/sys/class/misc", MODE="0660", RUN{builtin}+="uaccess"
+MISSED for /dev/vhci (change):
+  TEST=="/sys/class/misc", MODE="0660", RUN{builtin}+="uaccess"
+MISSED for /dev/uhid (add):
+  OPTIONS+="link_priority=1"
+  LABEL="b", GOTO="a"
+  ENV{ID_INPUT}=="", TAG+="uaccess", ENV{X}="1"
+  LABEL="c"
+MISSED for /dev/vhci (add):
+  OPTIONS+="link_priority=1"
+  LABEL="b", GOTO="a"
+  ENV{ID_INPUT}=="", TAG+="uaccess", ENV{X}="1"
+  LABEL="c"
+MISSED for /dev/uhid (change):
+  LABEL="b"
+  ENV{MAJOR}==i"10", ENV{X}="1"
+  LABEL="b"
+  SYSCTL{kernel.ostype}=="Linux", RUN{builtin}+="uaccess", TAG+="seat"
+MISSED for /dev/vhci (change):
+  LABEL="b"
+  ENV{MAJOR}==i"10", ENV{X}="1"
+  LABEL="b"
+  SYSCTL{kernel.ostype}=="Linux", RUN{builtin}+="uaccess", TAG+="seat"
+MISSED for /dev/uhid (add):
+  GOTO="c", ENV{SYSTEMD_WANTS}+="x.service"
+  GOTO="b", ENV{ID_INPUT_JOYSTICK}="1", TAG+="xaccess-x"
+  # /run/udev/rules.d/60-z.rules
+  LABEL="a"
+MISSED for /dev/vhci (add):
+  GOTO="c", ENV{SYSTEMD_WANTS}+="x.service"
+  GOTO="b", ENV{ID_INPUT_JOYSTICK}="1", TAG+="xaccess-x"
+  # /run/udev/rules.d/60-z.rules
+  LABEL="a"
+RESULT: FAIL

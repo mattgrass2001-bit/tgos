@@ -1,0 +1,11 @@
+# TGOS: in the place of the file of the same name from Bazzite's package logitech-trueforce, which also gave /dev/uhid to everybody (KERNEL=="uhid", MODE="0666").
+#
+# Whoever may open /dev/uhid can make keyboards, mice and controllers of any name, maker and number. Every program would have been able to type, aim and click like that, and to
+# start the kernel's drivers and the root programs of other rules for devices that do not exist. The line was for logi-ffb, a program that is not in the image: it makes a second,
+# virtual Logitech wheel for the DirectInput force feedback of a few games (its authors name iRacing, Le Mans Ultimate, RaceRoom and rFactor 2). Here it needs root.
+# The wheel's own driver, its settings, TrueForce and the force feedback of all other games do not use /dev/uhid.
+#
+# So /dev/uhid belongs to root, as in Fedora and in TGOS 0.1.7. image/build/udev-check.py stops the build if a rule of the base gives it away.
+
+# The virtual wheel that logi-ffb made as root: the person at the screen may use it.
+KERNEL=="hidraw*", SUBSYSTEM=="hidraw", KERNELS=="0003:046D:C2DD.*", TAG+="uaccess", MODE="0660"

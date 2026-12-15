@@ -1,0 +1,81 @@
+# 2026-12-11T08:55:26Z just 1.59.0, Bazzite '45.20261207'
+
+## 1. Bazzite's own recipe, as in the new base
+$ ujust check-anticheat --unset-kargs   (answer on the question, if there is one: y)
+  | [FAIL] BPF LSM active
+  |        Couldn't read the active LSMs from /sys/kernel/security/lsm
+  | 
+  | 6 of 10 checks failed. Fix the items above, then reboot and run this again.
+  | Kernel argument changes take effect after a reboot.
+  | 
+  | This will run: rpm-ostree kargs --delete-if-present=lockdown=integrity --delete-if-present=iommu.passthrough=0 --delete-if-present=intel_iommu=on --delete-if-present=sysctl.kernel.kexec_load_disabled=1
+  | Remove EAC's kernel arguments? EAC Linux v2 games won't run without them. [y/N] 
+  | Done. Reboot to apply, then run 'ujust check-anticheat' to check.
+  exit 0; commands that change the boot entry: 1
+  > rpm-ostree kargs --delete-if-present=lockdown=integrity --delete-if-present=iommu.passthrough=0 --delete-if-present=intel_iommu=on --delete-if-present=sysctl.kernel.kexec_load_disabled=1
+  ok    it takes lockdown=integrity away: 1
+
+## 2. with TGOS's recipes (60-custom.just)
+  ok    ujust --show names TGOS's way: 1
+$ ujust check-anticheat --unset-kargs   (answer on the question, if there is one: y)
+  | Nothing changed. On TGOS these kernel parameters belong to Protected Gaming Mode. To run without them, change the mode; that takes one restart,
+  | and Protected Gaming Mode stays as it is for the next time:
+  |   ujust tgos-mode general      restart into General mode (games with Easy Anti-Cheat for Linux may refuse to start there)
+  |   ujust tgos-mode protected    restart into Protected Gaming Mode
+  exit 1; commands that change the boot entry: 0
+  ok    exit: 1
+  ok    commands that were run as root: 0
+$ ujust check-anticheat --set-kargs   (answer on the question, if there is one: y)
+  | Nothing changed. Protected Gaming Mode has these kernel parameters already, and more of them.
+  |   ujust tgos-mode protected         restart into Protected Gaming Mode, if this is General mode
+  |   ujust tgos-restore-parameters     put the parameters back, if something removed them from the boot entry
+  exit 1; commands that change the boot entry: 0
+  ok    exit: 1
+  ok    commands that were run as root: 0
+$ ujust check-anticheat --something   (answer on the question, if there is one: y)
+  | usage: ujust check-anticheat
+  exit 2; commands that change the boot entry: 0
+  ok    exit: 2
+  ok    commands that were run as root: 0
+
+## 3. without an option: Bazzite's check runs as before (its answers are those of this container, not of a PC)
+$ ujust check-anticheat   (answer on the question, if there is one: y)
+  | Easy Anti-Cheat Linux v2 readiness check
+  | Requirements: https://www.easy.ac/support/articles#linux-setup
+  | 
+  | [FAIL] Secure Boot enabled
+  |        Enable Secure Boot in your BIOS (mokutil says: EFI variables are not supported on this system)
+  |        Before you turn it on, run 'ujust enroll-secure-boot-key' and reboot to enroll Bazzite's key, or this system won't boot.
+  |        Follow this guide to set it up: https://docs.bazzite.gg/General/Installation_Guide/secure_boot/
+  | [FAIL] Only well-known Machine Owner Keys
+  |        Couldn't read the enrolled keys (mokutil says: EFI variables are not supported on this system)
+  | [PASS] TPM 2.0
+  | [FAIL] Measured boot
+  |        No TPM boot measurements found
+  | [FAIL] Signed kernel
+  |        Couldn't find the running kernel at /usr/lib/modules/7.3.5-ogc3.1.fc45.x86_64/vmlinuz
+  | [SKIP] Signed kernel modules
+  |        Bazzite's drivers are only trusted with Secure Boot on. See the guide above.
+  | [PASS] IOMMU enabled, passthrough disabled
+  | [FAIL] Kernel lockdown integrity mode
+  |        Lockdown mode is 'unavailable'. EAC needs lockdown=integrity on the kernel command line. Set up Secure Boot first. With Secure Boot off, lockdown stops Bazzite's drivers, like NVIDIA's, from loading.
+  | [PASS] Kexec disabled
+  | [FAIL] BPF LSM active
+  |        Couldn't read the active LSMs from /sys/kernel/security/lsm
+  | 
+  | 6 of 10 checks failed. Fix the items above, then reboot and run this again.
+  | Kernel argument changes take effect after a reboot.
+  exit 0; commands that change the boot entry: 0
+  ok    Bazzite's checks ran: 10
+  ok    commands that change the boot entry: 0
+
+## 4. the Portal's button runs the same command
+488:      - id: "check-anticheat"
+491:        script: 'ujust check-anticheat; status=$?; echo; echo "Press Enter to close..."; read -r _; exit $status'
+
+## 5. ujust --list shows it once
+70:    check-anticheat ACTION=""                         # Bazzite's own readiness check for Easy Anti-Cheat Linux v2: an independent second opinion beside tgos-status
+  ok    lines with the name: 1
+
+facts: 11 ok, 0 wrong
+RESULT: PASS
