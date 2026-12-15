@@ -317,8 +317,9 @@ handheld variant (`bazzite-deck`), not GNOME, not the image for NVIDIA's closed 
    (NVIDIA: `tgos-nvidia`), with the rule in `/etc` (also if root has a `policy.json` of its own), and bootc shows the download
    of a few GB. bootc puts TGOS's protected kernel parameters on the new boot entry. If the switch fails or is stopped, the PC
    stays on Bazzite; the rule stays too, which concerns only TGOS's images.
-4. **Restart.** TGOS starts in Protected Gaming Mode. During this first start it writes its General entries and the file
-   `TGOS-KERNEL-KEY.cer` (§2 step 5); they are in the boot menu from the next start on. Check the result (§3).
+4. **Restart.** TGOS starts in Protected Gaming Mode. During this first start it writes its General entries, which are in
+   the boot menu from the next start on, and since 0.1.8 the file `TGOS-KERNEL-KEY.cer` (§2 step 5); 0.1.7, the version
+   published now, does not write that file. Check the result (§3).
 
 What the ISO does and this way does not: the clock with Windows (§3, "The clock"), the rule that every administrator needs a
 password (it only warns), and the page about the blue screen; Bazzite's installer has enrolled the same kernel key already, if
