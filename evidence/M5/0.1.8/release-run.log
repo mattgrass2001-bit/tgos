@@ -1,112 +1,41 @@
-##### 08:19:48 start: release-all.sh --from m6-protected-0.1.7 (commit ae04419; the container lab on the development PC, data on its SSD; lab memory 8 GB (container limit, no swap), LAB_MEM_RESERVE_MB=25395, BIB_CPUS=default)
-[lab 08:19:48] === TGOS 0.1.8: 1. build
+##### 09:09:45 start: release-all.sh --from m6-protected-0.1.7 (commit 3e08846; the container lab on the development PC, data on its SSD; lab memory 8 GB (container limit, no swap), LAB_MEM_RESERVE_MB=25395, BIB_CPUS=default)
+[lab 09:09:45] === TGOS 0.1.8: 1. build
 
-=================== [08:19:48Z] local registry
+=================== [09:09:45Z] local registry
 {}registry up at http://registry.tgos.lab:5000
 key tgos-lab-updates: public 14807ba5f568ebbd…
 key foreign: public 2044ee74c3c6cd6e…
-[lab 08:19:49] TGOS 0.1.8: release build
-[lab 08:19:49] unit tests
-3002 passed, 12 skipped in 74.78s (0:01:14)
-[lab 08:21:04] freezing the code in /srv/tgos-lab/snap/release-0.1.8 and restarting the lab verifier from it
-[lab 08:21:05] building the desktop image (with a bit-identical rebuild check)
-missing: 0
-[lab 08:21:58] reproducibility check: rebuilding with --no-cache as localhost/tgos:0.1.8-repro, from a context with other file times (a month older than the base, like an old working tree)
-[lab 08:22:37] built localhost/tgos:0.1.8 id=f4202f296493d29cd8c8739a18afd0606b55a5c4aebda02f193ad8eb928541e2 digest=sha256:ad2f7a5a19ef678ea3a8d441deb0849db728db795bc8bf8dea5f2a6adcdb27c7 in 43s; evidence in /work/tgos/evidence/M4/0.1.8/desktop
-localhost/tgos:0.1.8 f4202f296493d29cd8c8739a18afd0606b55a5c4aebda02f193ad8eb928541e2 sha256:ad2f7a5a19ef678ea3a8d441deb0849db728db795bc8bf8dea5f2a6adcdb27c7
-PASS  bootc container lint: /work/tgos/evidence/M4/0.1.8/desktop/bootc-lint.txt
-PASS  kernel, shim, GRUB and modules unchanged from Bazzite: no change below the boot payload paths
-PASS  shim and GRUB builds are in the reference lists: /work/tgos/evidence/M4/0.1.8/desktop/boot-path-refcheck.txt
-PASS  bit-identical rebuild: RESULT: identical image id (config + layer digests)
-RESULT: PASS (4/4 facts)
-[lab 08:22:37] the update helper of the image against the real bootc, ostree and rpm-ostree daemon
-RESULT: PASS (241 facts in 28 scenarios, each with at least its number)
-evidence: /work/tgos/evidence/M4/0.1.8/helper.txt
-[lab 08:23:31] the signing and publishing scripts of GitHub with the real skopeo, against a throw-away registry
-RESULT: PASS (39 facts)
-[lab 08:23:45] building the NVIDIA-open image
-missing: 0
-[lab 08:24:39] built localhost/tgos-nvidia:0.1.8 id=d8573dd9adc7065bbd0635a10e315fba0f1cd4cefba4c811ff939ef49cd206f2 digest=sha256:215781d148e2b34e1c36eb3e0b28ac6e3fbfa1ee629dd5f88098cc121cc60070 in 43s; evidence in /work/tgos/evidence/M4/0.1.8/nvidia-open
-localhost/tgos-nvidia:0.1.8 d8573dd9adc7065bbd0635a10e315fba0f1cd4cefba4c811ff939ef49cd206f2 sha256:215781d148e2b34e1c36eb3e0b28ac6e3fbfa1ee629dd5f88098cc121cc60070
-PASS  bootc container lint: /work/tgos/evidence/M4/0.1.8/nvidia-open/bootc-lint.txt
-PASS  kernel, shim, GRUB and modules unchanged from Bazzite: no change below the boot payload paths
-PASS  shim and GRUB builds are in the reference lists: /work/tgos/evidence/M4/0.1.8/nvidia-open/boot-path-refcheck.txt
-RESULT: PASS (3/3 facts)
-[lab 08:24:39] publishing to registry.tgos.lab:5000 (lab update key)
+[lab 09:09:45] TGOS 0.1.8: release build
+[lab 09:09:45] unit tests
+........................................................................ [ 95%]
+........................................................................ [ 97%]
+........................................................................ [ 99%]
+..................                                                       [100%]
+=================================== FAILURES ===================================
+___ test_a_folder_that_cannot_be_searched_is_reported_not_a_traceback[args3] ___
 
-=================== [08:24:39Z] publish localhost/tgos:0.1.8 (tgos 0.1.8) to registry.tgos.lab:5000
-tgos:0.1.8 signed with the lab update key (41s)
-tgos:unsigned pushed without a signature (localhost/tgos-update-test:unsigned)
-tgos:foreign signed with the untrusted key (localhost/tgos-update-test:foreign)
---- digests: 0.1.8 sha256:734b1f42e1d4e91bd7a1a3a86d49521f93b5199c14933e1911b3970c2b4febc1 | unsigned sha256:208d0ef22e1871f61db791feed386b749f104ffa3ab8d681a338ab0be3c90645 | foreign sha256:00dd62333e07c05117ba2e259840a479557ee896166fe4c9e7a5f1c7d4daa6b9
---- tags: {"name":"tgos","tags":["0.1.8","sha256-e8d7ea6fdf59357c8aaae4d18ea965105f3098247404bd0075377a0b9e108ebc.sig","unsigned","foreign","sha256-376f6a892e12de6226c03718c896af9d799b13c307ee804cea8b4df83cf0bb55.sig","sha256-734b1f42e1d4e91bd7a1a3a86d49521f93b5199c14933e1911b3970c2b4febc1.sig","sha256-00dd62333e07c05117ba2e259840a479557ee896166fe4c9e7a5f1c7d4daa6b9.sig"]}
-# TGOS 0.1.8 release build, 2026-12-15T08:26:53+00:00 (lab/release-build.sh; LAB registry and LAB signing key)
-verifier code: /srv/tgos-lab/snap/release-0.1.8
-update helper with the real programs: RESULT: PASS (241 facts in 28 scenarios, each with at least its number)
-desktop:     localhost/tgos:0.1.8 id f4202f296493d29cd8c8739a18afd0606b55a5c4aebda02f193ad8eb928541e2 registry sha256:734b1f42e1d4e91bd7a1a3a86d49521f93b5199c14933e1911b3970c2b4febc1
-nvidia-open: localhost/tgos-nvidia:0.1.8 id d8573dd9adc7065bbd0635a10e315fba0f1cd4cefba4c811ff939ef49cd206f2 registry sha256:d938f5dfffccb053082fd9276848e15c4f1682829871357f7360a35a50b937c2
-unit tests:  3002 passed, 12 skipped in 74.78s (0:01:14)
-RESULT: PASS
-[lab 08:26:53] === TGOS 0.1.8: 2. release test
-[lab 08:26:53] stage update: tgos-dev from m6-protected-0.1.7 to 0.1.8
-[lab 08:26:54] reverted tgos-dev to m6-protected-0.1.7
-[lab 08:27:36] ssh is up after ~15s
-system state: running
-PASS  unsigned image: bootc switch failed: rc=1
-PASS  unsigned image: refused because of its signature: A signature was required, but no signature exists
-PASS  unsigned image: nothing staged: None
-PASS  foreign image: bootc switch failed: rc=1
-PASS  foreign image: refused because of its signature: cryptographic signature verification failed
-PASS  foreign image: nothing staged: None
-RESULT: PASS (6/6 facts)
-##### unsigned and foreign-signed images refused: RESULT: PASS (6/6 facts)
-PASS  before: booted tgos 0.1.7: 45.20261125-tgos.0.1.7
-PASS  before: attestation: met_on_virtual_tpm, trust virtual, authenticated, mode protected, seal ok
-PASS  signed switch accepted: rc=0
-PASS  after update: booted tgos 0.1.8: 45.20261207-tgos.0.1.8
-PASS  after update: attestation: met_on_virtual_tpm, trust virtual, authenticated, mode protected, seal ok
-PASS  after update: updates accepted only with TGOS's signature: in force
-PASS  rolled back: booted tgos 0.1.7: 45.20261125-tgos.0.1.7
-PASS  rolled back: attestation: met_on_virtual_tpm, trust virtual, authenticated, mode protected, seal ok
-PASS  rolled back: updates accepted only with TGOS's signature: in force
-PASS  rolled forward: booted tgos 0.1.8: 45.20261207-tgos.0.1.8
-PASS  rolled forward: attestation: met_on_virtual_tpm, trust virtual, authenticated, mode protected, seal ok
-PASS  rolled forward: updates accepted only with TGOS's signature: in force
-RESULT: PASS (12/12 facts)
-##### update 0.1.7 -> 0.1.8, rollback, roll-forward: RESULT: PASS (12/12 facts)
-[lab 08:37:53] snapshot m6-protected-0.1.8 deleted
-[lab 08:37:53] snapshot m6-protected-0.1.8 created
-[lab 08:37:53] stage fallback (an update that does not come up)
-[lab 08:37:54] reverted tgos-dev to m6-protected-0.1.7
-[lab 08:38:34] ssh is up after ~15s
-system state: running
-PASS  before: booted tgos 0.1.7: 45.20261125-tgos.0.1.7
-PASS  signed switch accepted: rc=0
-PASS  0.1.8 started and failed its health check: 4 start(s)
-PASS  0.1.7 came back without a person: 0.1.7 pass
-PASS  after: booted tgos 0.1.7: 45.20261125-tgos.0.1.7
-PASS  after: attestation: met_on_virtual_tpm, trust virtual, authenticated, mode protected, seal ok
-RESULT: PASS (6/6 facts)
-##### 0.1.8 does not come up: back to 0.1.7 by itself: RESULT: PASS (6/6 facts)
-[lab 08:49:04] stage runtime
-[lab 08:49:06] reverted tgos-dev to m6-protected-0.1.8
-[lab 08:49:42] ssh is up after ~12s
-system state: running
->>> 0 baseline: PASS - local met_on_virtual_tpm with PM-2 pass, remote met_on_virtual_tpm
->>> d (baseline): PASS - tgos bootentries status: up to date, key file and key entry included (exit 0)
->>> a1 masked: PASS - local not_met with PM-2 failing
->>> d (a-masked): PASS - tgos bootentries status: up to date, key file and key entry included (exit 0)
->>> a2 unmasked: PASS - local met_on_virtual_tpm with PM-2 pass (remote: met_on_virtual_tpm)
->>> d (a-unmasked): PASS - tgos bootentries status: up to date, key file and key entry included (exit 0)
->>> b sysctl restart: PASS - ptrace_scope stays 1, PM-2 pass, K-9 pass (verdict met_on_virtual_tpm)
->>> c1 karg remote: PASS - remote attestation not_met naming K-6
->>> c1 karg local: PASS - local status not_met naming K-6 (PM-2 fail)
->>> d (c-karg): PASS - tgos bootentries status: up to date, key file and key entry included (exit 0)
->>> c2 karg deleted: PASS - remote and local met_on_virtual_tpm
->>> d (c-clean): PASS - tgos bootentries status: up to date, key file and key entry included (exit 0)
-##### runtime enforcement: RESULT: PASS (every runtime check)
-[lab 08:58:25] stage suite (complete security suite)
-[lab 08:58:29] reverted tgos-dev to m6-protected-0.1.8
-[lab 08:59:04] ssh is up after ~12s
-system state: running
-##### 09:07:47 stopped by hand (systemctl stop) in step 2, stage suite: candidate 3 (3e08846) supersedes candidate 2 (ae04419); the records of this run are partial
+args = ['sound-idle', 'off']
+
+    @pytest.mark.parametrize("args", [[], ["sound-idle"], ["sound-idle", "on"], ["sound-idle", "off"]])
+    def test_a_folder_that_cannot_be_searched_is_reported_not_a_traceback(args):
+        d = readable_dir()
+        try:
+            home = d / "home"
+            (home / ".config" / "wireplumber").mkdir(parents=True)
+            home.chmod(0o777)
+            (home / ".config").chmod(0o777)
+            (home / ".config" / "wireplumber").chmod(0)
+            os.chown(home / ".config" / "wireplumber", 65534, 65534)
+            done = as_nobody(d, home, *args)
+            assert "Traceback" not in done.stderr, done.stderr
+            if args[1:] in (["on"], ["off"]):
+>               assert done.returncode == 1
+E               AssertionError: assert 0 == 1
+E                +  where 0 = CompletedProcess(args=['setpriv', '--reuid=65534', '--regid=65534', '--clear-groups', '/usr/bin/python3', '-I', '/tmp/...v88/tgos-tweak', 'sound-idle', 'off'], returncode=0, stdout='sound-idle is off already. Nothing changed.\n', stderr='').returncode
+
+tests/test_everyday_tweaks.py:400: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_everyday_tweaks.py::test_a_folder_that_cannot_be_searched_is_reported_not_a_traceback[args3]
+1 failed, 3387 passed, 14 skipped in 79.29s (0:01:19)
+error: unit tests failed (/work/tgos/evidence/M4/0.1.8/unit-tests.txt)
+##### chain exit 1
