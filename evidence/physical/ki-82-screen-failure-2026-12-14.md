@@ -45,3 +45,34 @@ system memory, `ttm.pages_limit` 4,037,076 pages (15.4 GiB, half of the PC's 31 
 `cat /sys/class/drm/card*/device/mem_info_vram_used` (and `..._gtt_used`) every few seconds while gaming with the same
 programs open, or MangoHud's VRAM line, would show whether the card's memory fills up, and which program's start makes
 it jump. Not done: it needs a person at the PC.
+
+## Why Xwayland aborted (added later on 2026-12-15, E-125)
+
+Xwayland's core dump (`coredumpctl info`) shows the abort in Mesa's radeonsi driver, not in Xwayland's own code:
+
+```
+#0 abort (libc.so.6)
+#1 amdgpu_ctx_set_sw_reset_status (libgallium-26.3.1.so)
+#2 amdgpu_cs_submit_ib (libgallium-26.3.1.so)
+```
+
+In Mesa 26.3.1, `src/gallium/winsys/amdgpu/drm/amdgpu_cs.cpp`, a command submission that the kernel rejects (here with
+`-ENOMEM`, the kernel's "Not enough memory for command submission!") marks the context as lost, and a context that was
+not created as robust (`PIPE_CONTEXT_LOSE_CONTEXT_ON_RESET`) ends the whole process with `abort()`; Mesa's comment
+says the only alternative would look like a hang. Xwayland's glamor creates no robust context: its `glamor_egl.c`,
+`xwayland-glamor.c` and `xwayland-glamor-gbm.c` (xserver master, read on 2026-12-15) contain no robustness or reset
+notification. KWin's commits failed the same way and KWin survived, so the loss of Steam and Fortnite came from
+Xwayland's abort: both were X clients.
+
+## What TGOS could change, and why it does not (E-125)
+
+| Idea | Why not now |
+|---|---|
+| Keep Xwayland alive on a rejected submission | Needs a robust context in Xwayland's glamor and code that recovers from a lost one: an upstream change to Xwayland, not a setting |
+| Run Proton games as Wayland clients (`PROTON_ENABLE_WAYLAND=1`), so that an Xwayland abort does not end the game | Steam would still end with Xwayland, and Proton's Wayland driver is not the default of Proton or Bazzite; setting it for every game is not backed by any test here |
+| More system memory for the card (`ttm.pages_limit`, `amdgpu.gttsize`) | Which limit was reached is not known: the card's memory, its share of system memory, or the PC's memory, which was also under load. A kernel parameter for one unexplained event is not evidence-based |
+| A warning when the card's memory is nearly full | Nothing showed how full it was; a guessed threshold could warn on every heavy game |
+
+What would justify a change: a second case with the card's memory use logged (`mem_info_vram_used`,
+`mem_info_gtt_used`, the PC's free memory) in the minutes before it. Read on 2026-12-15 with the desktop apps open and
+no game, the card used 1.1 GB of its memory and 0.2 GB of system memory ([settings](settings-2026-12-15.txt)).

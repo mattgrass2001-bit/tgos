@@ -1,0 +1,29 @@
+# Gaming-relevant settings of the development PC, read without root (2026-12-15, TGOS 0.1.7 in Protected Gaming Mode)
+# Nothing was changed, started or benchmarked. Read with sysfs, sysctl, tuned-adm, busctl and the kernel's config file.
+
+## CPU (Intel Core Ultra 7 270K Plus)
+intel_pstate: active; driver/governor/EPP per CPU:
+  scaling_driver:  24 intel_pstate 
+  scaling_governor:  24 performance 
+  energy_performance_preference:  24 default 
+  no_turbo=0 hwp_dynamic_boost=0
+tuned: throughput-performance-bazzite (tuned's own recommendation: balanced); power profile (tuned-ppd): s "performance"
+sched_ext: disabled, no scx scheduler loaded (scx_loader inactive until this read: the query `scxctl get` started it by D-Bus activation; it switched nothing); kernel 7.3.5-ogc3.1.fc45.x86_64: CONFIG_PREEMPT_DYNAMIC=y CONFIG_HZ=1000 
+
+## Memory, scheduler, storage
+  vm.max_map_count=2147483642
+  vm.swappiness=10
+  kernel.sched_autogroup_enabled=1
+  kernel.split_lock_mitigate=0
+  vm.dirty_ratio=40
+  transparent_hugepage: enabled always [madvise] never, defrag always defer defer+madvise [madvise] never
+  /dev/ntsync: crw-rw-rw-
+  zram swap: /dev/zram0 zstd 15.4G
+  I/O scheduler nvme0n1: none mq-deadline [kyber] bfq 
+  I/O scheduler sda: none mq-deadline kyber [bfq] 
+  PCIe ASPM policy: [default] performance powersave powersupersave 
+
+## Radeon RX 9070 XT (amdgpu)
+  power_dpm_force_performance_level: auto; power profile:  0 BOOTUP_DEFAULT*
+  ppfeaturemask in this start: 0xfff7bfff (an overdrive mask is staged for the next start by a local change, not by TGOS)
+  memory now (desktop apps open, no game): vram used 1122213888 of 17095983104 bytes, gtt used 194392064 of 16535863296; ttm.pages_limit 4037076 pages
