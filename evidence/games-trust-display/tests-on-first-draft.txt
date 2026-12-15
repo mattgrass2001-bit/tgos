@@ -1,0 +1,54 @@
+# New tests of E-108 run on the first draft b6624f6 (before the independent review's findings were fixed), 2026-12-15
+# Command: PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/test_games_library.py bench/tests/test_bench.py --tb=line
+# with both test files copied from the final E-108 branch. Long URLs shortened with '...(longer)'.
+
+tests/test_games_library.py:801: assert ('no verifier of Riot Games is known to check a TGOS PC' in "TGOS's Protected Gaming Mode is built to give a verifier proof of the boot (Secure Boot, the TPM, the measured boot), but no verifier of Riot Games checks a TGOS PC, so this changes nothing for the g
+tests/test_games_library.py:818: AssertionError: assert ('xxxxxxxxxxxx...xxxxxxxxxxxxx' == 'xxxxxxxxxxxx...xxxxxxxxxx...'
+tests/test_games_library.py:818: AssertionError: assert ('xxxxxxxxxxxx...xxxxxxxxxxxxx' == 'xxxxxxxxxxxx...xxxxxxxxxx...'
+tests/test_games_library.py:818: AssertionError: assert ('xxxxxxxxxxxx...xxxxxxxxxxxxx' == 'xxxxxxxxxxxx...xxxxxxxxxx...'
+tests/test_games_library.py:818: AssertionError: assert ('xxxxxxxxxxxx...xxxxxxxxxxxxx' == 'xxxxxxxxxxxx...xxxxxxxxxx...'
+tests/test_games_library.py:818: AssertionError: assert ('xxxxxxxxxxxx...xxxxxxxxxxxxx' == 'xxxxxxxxxxxx...xxxxxxxxxx...'
+tests/test_games_library.py:818: AssertionError: assert ('xxxxxxxxxxxx...xxxxxxxxxxxxx' == 'xxxxxxxxxxxx...xxxxxxxxxx...'
+tests/test_games_library.py:818: AssertionError: assert ('xxxxxxxxxxxx...xxxxxxxxxxxxx' == 'xxxxxxxxxxxx...xxxxxxxxxx...'
+tests/test_games_library.py:818: AssertionError: assert ('xxxxxxxxxxxx...xxxxxxxxxxxxx' == 'xxxxxxxxxxxx...xxxxxxxxxx...'
+tests/test_games_library.py:818: AssertionError: assert ('xxxxxxxxxxxx...xxxxxxxxxxxxx' == 'xxxxxxxxxxxx...xxxxxxxxxx...'
+tests/test_games_library.py:818: AssertionError: assert ('xxxxxxxxxxxx...xxxxxxxxxxxxx' == 'xxxxxxxxxxxx...xxxxxxxxxx...'
+tests/test_games_library.py:818: AssertionError: assert ('xxxxxxxxxxxx...xxxxxxxxxxxxx' == 'xxxxxxxxxxxx...xxxxxxxxxx...'
+tests/test_games_library.py:818: AssertionError: assert ('xxxxxxxxxxxx...xxxxxxxxxxxxx' == 'xxxxxxxxxxxx...xxxxxxxxxx...'
+tests/test_games_library.py:818: AssertionError: assert ('xxxxxxxxxxxx...xxxxxxxxxxxxx' == 'xxxxxxxxxxxx...xxxxxxxxxx...'
+tests/test_games_library.py:818: AssertionError: assert ('xxxxxxxxxxxx...xxxxxxxxxxxxx' == 'xxxxxxxxxxxx...xxxxxxxxxx...'
+tests/test_games_library.py:827: AssertionError: assert [TrustStateme...s for them.')] == []
+tests/test_games_library.py:827: AssertionError: assert [TrustStateme...s for them.')] == []
+tests/test_games_library.py:827: AssertionError: assert [TrustStateme...s for them.')] == []
+tests/test_games_library.py:827: AssertionError: assert [TrustStateme...s for them.')] == []
+tests/test_games_library.py:827: AssertionError: assert [TrustStateme...s for them.')] == []
+tests/test_games_library.py:829: assert not True
+tests/test_games_library.py:836: AssertionError: assert '2026-01-02T10:00:00' == '2026-01-02'
+tests/test_games_library.py:848: assert "the list's reading (tgos games --details gives their words and the source)." in 'Your games and TGOS (from Steam, and from Heroic or legendary for Epic games, on this PC; nothing was sent anywhere)\...ou play: its publisher and its anti-cheat decide that on t
+tests/test_games_library.py:913: AssertionError: assert ('pass' == 'warn'
+FAILED tests/test_games_library.py::test_publisher_statements_are_read_as_the_list_holds_them_and_change_no_advice
+FAILED tests/test_games_library.py::test_a_malformed_statement_is_left_out[bad0]
+FAILED tests/test_games_library.py::test_a_malformed_statement_is_left_out[bad1]
+FAILED tests/test_games_library.py::test_a_malformed_statement_is_left_out[bad2]
+FAILED tests/test_games_library.py::test_a_malformed_statement_is_left_out[bad3]
+FAILED tests/test_games_library.py::test_a_malformed_statement_is_left_out[bad4]
+FAILED tests/test_games_library.py::test_a_malformed_statement_is_left_out[bad5]
+FAILED tests/test_games_library.py::test_a_malformed_statement_is_left_out[bad6]
+FAILED tests/test_games_library.py::test_a_malformed_statement_is_left_out[bad7]
+FAILED tests/test_games_library.py::test_a_malformed_statement_is_left_out[bad8]
+FAILED tests/test_games_library.py::test_a_malformed_statement_is_left_out[bad9]
+FAILED tests/test_games_library.py::test_a_malformed_statement_is_left_out[bad10]
+FAILED tests/test_games_library.py::test_a_malformed_statement_is_left_out[bad11]
+FAILED tests/test_games_library.py::test_a_malformed_statement_is_left_out[bad12]
+FAILED tests/test_games_library.py::test_a_malformed_statement_is_left_out[bad13]
+FAILED tests/test_games_library.py::test_a_statement_from_another_list_cannot_reach_the_terminal_with_control_characters[https://example.org/a b]
+FAILED tests/test_games_library.py::test_a_statement_from_another_list_cannot_reach_the_terminal_with_control_characters[https://example.org/\x1b[2J]
+FAILED tests/test_games_library.py::test_a_statement_from_another_list_cannot_reach_the_terminal_with_control_characters[https://example.org/\nfake line]
+FAILED tests/test_games_library.py::test_a_statement_from_another_list_cannot_reach_the_terminal_with_control_characters[https://example.org/\u202e]
+FAILED tests/test_games_library.py::test_a_statement_from_another_list_cannot_reach_the_terminal_with_control_characters[https://a...(longer)]
+FAILED tests/test_games_library.py::test_a_statement_from_another_list_cannot_reach_the_terminal_with_control_characters[javascript:alert(1)]
+FAILED tests/test_games_library.py::test_a_statement_date_is_a_day - Assertio...
+FAILED tests/test_games_library.py::test_cli_shows_publisher_statements_and_points_to_tgos_status
+FAILED tests/test_games_library.py::test_dashboard_shows_each_statement_next_to_this_pcs_checks
+FAILED tests/test_games_library.py::test_this_pc_is_green_only_on_a_physical_pc_measured_by_the_root_helper
+25 failed, 139 passed, 8 skipped in 7.56s

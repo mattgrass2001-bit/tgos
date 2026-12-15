@@ -1,0 +1,68 @@
+$ tgos games 
+Your games and TGOS (from Steam, and from Heroic or legendary for Epic games, on this PC; nothing was sent anywhere)
+This start: Protected Gaming Mode.
+
+Linux path open:
+  Counter-Strike 2 (Valve matchmaking), anti-cheat: Valve Anti-Cheat
+      The game has a Linux version, and its anti-cheat runs there.
+  Rocket League, anti-cheat: Easy Anti-Cheat
+      The publisher opened a Linux path for this game's anti-cheat; the game runs through Proton.
+
+Needs Windows:
+  Apex Legends, anti-cheat: Javelin
+      Javelin runs only on Windows; its maker offers no Linux version. Play it on Windows.
+      Publisher on attestation: says Linux lacks it (Apex Legends anti-cheat team (EA / Respawn), quoted by PC Gamer, 2024-10-31)
+  Battlefield 6, anti-cheat: Javelin
+      Javelin runs only on Windows; its maker offers no Linux version. Play it on Windows.
+      Publisher on Secure Boot, TPM 2.0: requires it on Windows (Electronic Arts, 2025-08-04)
+  Counter-Strike 2 on FACEIT, anti-cheat: FACEIT  [played through Counter-Strike 2]
+      FACEIT runs only on Windows; its maker offers no Linux version. Play it on Windows.
+      Publisher on Secure Boot, TPM 2.0, attestation: requires it on Windows (FACEIT Support, 2025-12-22)
+
+Where a publisher names Secure Boot, a TPM or attestation, it is shown under the game as TGOS's list records it; which of
+the three a statement is about is the list's reading (tgos games --details gives their words and the source). `tgos games` reads no measurements: what this PC proves about Secure Boot, its TPM and its measured boot is shown by `ujust tgos-status`.
+
+Games of the Epic Games Launcher run through Wine or Proton, of Lutris and of other launchers are not read yet:
+see the whole list with: tgos games --all
+
+This is no promise that a game lets you play: its publisher and its anti-cheat decide that on their servers.
+Game list: data/games/games.yaml
+
+$ tgos games --details
+Your games and TGOS (from Steam, and from Heroic or legendary for Epic games, on this PC; nothing was sent anywhere)
+This start: Protected Gaming Mode.
+
+Linux path open:
+  Counter-Strike 2 (Valve matchmaking), anti-cheat: Valve Anti-Cheat
+      The game has a Linux version, and its anti-cheat runs there.
+      Why: Not run end-to-end by TGOS. Linux path: native Linux client with Valve Anti-Cheat (VAC, no platform requirements); Valve rates it Playable on Steam Deck and SteamOS (2026-12-02). Third-party platforms (FACEIT, ESEA) are separate entries.
+  Rocket League, anti-cheat: Easy Anti-Cheat
+      The publisher opened a Linux path for this game's anti-cheat; the game runs through Proton.
+      Why: Not run end-to-end by TGOS. Linux path: Psyonix made Easy Anti-Cheat required for online play on PC on 2026-04-28 and wrote 'Steam Deck and Linux are also supported'; Valve rates it Verified on Steam Deck and Steam Machine, Playable on SteamOS (read 2026-12-15 through a web-fetch tool; raw report not saved). No platform requirements are published for this path.
+
+Needs Windows:
+  Apex Legends, anti-cheat: Javelin
+      Javelin runs only on Windows; its maker offers no Linux version. Play it on Windows.
+      Why: PC anti-cheat moved from Easy Anti-Cheat to EA Javelin Anticheat on 2026-09-29; the Steam page now discloses 'EA Javelin Anticheat' as kernel-level. Javelin has no Linux version. EA had already blocked Linux and Steam Deck in October 2024, saying it could not tell a genuine Steam Deck from a cheat claiming to be one. Valve: Unsupported (UnsupportedAntiCheat_Other). EA's job listing for anti-cheat engineering says EA is 'exploring SteamOS' for Javelin (undated; reported 2026-12-07; evidence/sources/ea-javelin-steamos-2026-12-15.md); EA has published no Linux requirements.
+      Publisher on attestation: says Linux lacks it (Apex Legends anti-cheat team (EA / Respawn), quoted by PC Gamer, 2024-10-31)
+        'There is currently no reliable way for us to differentiate a legitimate Steam Deck from a malicious cheat' 'claiming to be a Steam Deck (via Linux)'; 'The openness of the Linux operating systems makes it an attractive one for cheaters and cheat developers.' EA names neither attestation, Secure Boot nor a TPM; that it cannot verify which platform it talks to is our reading of what is missing. TGOS's Protected Gaming Mode is built to give a verifier proof of the boot (Secure Boot, the TPM, the measured boot; not which kernel modules were loaded), but no verifier of Electronic Arts / Respawn is known to check a TGOS PC, so this changes nothing for the game on Linux. Source: https://www.pcgamer.com/games/battle-royale/apex-legends-ditches-steam-deck-support-ea-says-linux-is-a-path-for-a-variety-of-impactful-exploits-and-cheats/
+  Battlefield 6, anti-cheat: Javelin
+      Javelin runs only on Windows; its maker offers no Linux version. Play it on Windows.
+      Why: EA Javelin Anticheat (kernel-level, Windows-only) with mandatory Windows Secure Boot and strict TPM 2.0 enforcement since 2026-08-28; EA lists 'Virtual Machines and Emulation' among the threats it blocks. No Linux path. Valve: Unsupported (SteamOSDoesNotSupport). EA's job listing for anti-cheat engineering says EA is 'exploring SteamOS' for Javelin (undated; reported 2026-12-07; evidence/sources/ea-javelin-steamos-2026-12-15.md); EA has published no Linux requirements.
+      Publisher on Secure Boot, TPM 2.0: requires it on Windows (Electronic Arts, 2025-08-04)
+        'Secure Boot is a requirement to play Battlefield 6 on PC'; it lets EA's team use 'related dependent security features like TPM'. EA lists 'Virtual Machines and Emulation' among the cheating it targets. A requirement for Windows PCs. Even where a TGOS PC has the same, that does not open the game on Linux: TGOS's game list records no Linux path of the game that asks for them. Source: https://www.ea.com/games/battlefield/battlefield-6/news/secure-boot-information
+  Counter-Strike 2 on FACEIT, anti-cheat: FACEIT  [played through Counter-Strike 2]
+      FACEIT runs only on Windows; its maker offers no Linux version. Play it on Windows.
+      Why: FACEIT Anti-Cheat is available only for Windows 10 and 11 (boot-time kernel driver); TPM 2.0 attestation has been mandatory since 2025-11-25, with IOMMU + VBS enforced in waves (all players above 3,000 Elo). No Linux client by design.
+      Publisher on Secure Boot, TPM 2.0, attestation: requires it on Windows (FACEIT Support, 2025-12-22)
+        'From November 25th 2025, TPM 2.0 being enabled will be mandatory for all players wanting to play on FACEIT'; Secure Boot 'will be required to be enabled for all players from 25th of November 2025 onwards'; 'Together, Secure Boot and TPM 2.0 can create a verifiable report that guarantees your PC started up' without unauthorised software. The page does not mention Linux (article published 2025-10-09, last updated 2025-12-22). A requirement for Windows PCs. Even where a TGOS PC has the same, that does not open the game on Linux: TGOS's game list records no Linux path of the game that asks for them. Source: https://support.faceit.com/hc/en-us/articles/22851956652956-Known-issues-with-Anti-Cheat-Requirements
+
+Where a publisher names Secure Boot, a TPM or attestation, it is shown under the game as TGOS's list records it; which of
+the three a statement is about is the list's reading. `tgos games` reads no measurements: what this PC proves about Secure Boot, its TPM and its measured boot is shown by `ujust tgos-status`.
+
+Games of the Epic Games Launcher run through Wine or Proton, of Lutris and of other launchers are not read yet:
+see the whole list with: tgos games --all
+
+This is no promise that a game lets you play: its publisher and its anti-cheat decide that on their servers.
+Game list: data/games/games.yaml
+

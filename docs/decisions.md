@@ -103,6 +103,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-070](#d-070) | Plain `http://` to a loopback verifier only when root or the agent's own user owns the answering socket | accepted | 2026-12-15 |
 | [D-080](#d-080) | Microsoft's 2023 Secure Boot certificates in the firmware are shown, not judged, and counted only by their exact bytes | accepted | 2026-12-15 |
 | [D-081](#d-081) | The firmware's dbx is compared with Microsoft's signed updates, the optional revocations kept apart, and shown, not judged | accepted | 2026-12-15 |
+| [D-095](#d-095) | What publishers say about Secure Boot, a TPM or attestation is recorded per title, with its source, and changes no status | accepted | 2026-12-15 |
+| [D-096](#d-096) | `tgos games` shows the publishers' statements and points to `tgos status`; the dashboard puts this PC's checks next to each, never green unless measured here on a physical PC | accepted | 2026-12-15 |
 
 ## Records
 
@@ -995,7 +997,8 @@ Open decisions that only the project's owner can take are not recorded here unti
   (`uupd-manual.service`) run it before and after, each with its own note (`ExecStartPre=-`, `ExecStopPost=-`, `%N`): if this
   run loaded a listed version for the next start, `rpm-ostree cleanup --pending` removes it again. The PC keeps following its
   address, and the next version that is published, with another digest, is loaded as usual. A version loaded by hand (`sudo
-  bootc upgrade`) before the update stays, so the user can try it once more. The build stops on a greenboot that was not read
+  bootc upgrade`) before the update stays, so the user can try it once more. Another change loaded by hand before the
+  update (`rpm-ostree install`, kernel parameters) was replaced by the update and goes with it, and so does a `ujust tgos-updates` switch or an earlier update that was loaded; since E-172 the journal names it (KI-92). The build stops on a greenboot that was not read
   for this (0.16.4 to 0.16.7).
 - **Rejected alternatives and why:** (1) An automatic `hold` after the way back: it stops every later version, so a PC would
   miss the fixed version and every security fix until the user acts. (2) A health check of TGOS's own: still not added, for
@@ -1950,3 +1953,70 @@ Open decisions that only the project's owner can take are not recorded here unti
   release, 0.1.8 and older keep the old way, and the documents say so. UNIT only: no VM or PC has run it.
 - **Evidence:** `tests/test_failed_updates.py`, `tests/test_update_source.py`, [record](../evidence/fixes/updates-back/README.md),
   [first review](../evidence/fixes/updates-back/review.md), [second review](../evidence/fixes/updates-back/review-2.md).
+
+### D-095
+
+**What publishers say about Secure Boot, a TPM or attestation is recorded per title, with its source, and changes no status**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-15 (E-107).
+- **Context:** TGOS is built to give what anti-cheats ask of a PC's boot: Secure Boot, a TPM 2.0 and a measured boot that a verifier can
+  check. For several titles the publisher or the anti-cheat's maker has said something about exactly that: Riot and EA said that Linux
+  cannot prove the PC's state (`VAN-1`, `EA-2`), and Activision, EA, FACEIT, Riot, Ubisoft and the Delta Force team require Secure Boot or a
+  TPM of Windows PCs. These statements were spread over blocker texts and the [requirements matrix](requirements-matrix.md); the game list
+  could not say for which titles TGOS's own work is what a publisher names as missing.
+- **Decision:** An optional field `trust_signals` in `data/games/games.yaml`: per statement its kind (`said_missing_on_linux`,
+  `required_on_windows`, `required_on_linux`), the signals it is about (`secure_boot`, `tpm`, `attestation`), what was said (their words in
+  quotation marks, our summary outside them), by whom, the statement's date, an http(s) source and, optionally, rows of the requirements
+  matrix. `bench/gen_game_matrix.py` checks it (rows must exist in the requirements matrix; a Linux requirement needs a title with a
+  Linux path) and lists it in its own section of the game matrix. Which signal a statement is about is our reading, and the matrix says so.
+  Like a report (D-034), a statement never changes a status, a count or a blocker; a test checks that the matrix without the field differs
+  only by that section and one sentence.
+- **Rejected alternatives and why:** (1) A new status such as "blocked by platform trust": the status says whether a Linux path is open,
+  and a statement does not open one; a second axis in the status would mix the two. (2) A separate file of statements: the statements
+  belong to titles, and a separate file would repeat titles, ids and sources that can drift apart. (3) Only the "said missing on Linux"
+  kind: the Windows requirements show where TGOS already has the same firmware features and only the vendor's Linux client or verifier is
+  missing, which is the other half of the question. (4) Reading the signal from the text by a program: the statements use different
+  words (EA names none of the three), so the reading is a person's, written down and reviewed.
+- **Consequences:** `tgos games` and the dashboard ignored the field at first; since [D-096](#d-096) they show it, still without changing
+  advice, a status or the verdict. A statement is a dated quote: it must be read again when a list
+  refresh touches its title, and a newer statement is added, not written over. The kinds do not say how hard a gap is to close; that is
+  in [anti-cheat-trust-gap.md](anti-cheat-trust-gap.md).
+- **Evidence:** `bench/tests/test_bench.py` (`test_trust_signals_are_shown_apart_and_change_nothing`, the `trust_signals` cases of
+  `test_validation_rejects_bad_entries`), [record](../evidence/games-refresh-2026-12-15/README.md),
+  [review](../evidence/games-refresh-2026-12-15/review-REPORT.md).
+
+### D-096
+
+**`tgos games` shows the publishers' statements and points to `tgos status`; the dashboard puts this PC's checks next to each, never green unless measured here on a physical PC**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-15 (E-108).
+- **Context:** Since [D-095](#d-095) the game list records, for 11 titles, what the publisher said about Secure Boot, a TPM or
+  attestation. Only the generated matrix showed it. A player looks at `tgos games` and the dashboard's Games page, and the useful question
+  there is the pair: what does the publisher ask for or say is missing, and what has TGOS shown about this PC for the same thing. The two
+  tools differ: `tgos games` runs without root and reads no measurements ([D-045](#d-045)); the dashboard already shows `tgos status`'s
+  checks and the last attestation.
+- **Decision:** Both read the field through one parser, `tgos.games.trust_statements`, which drops a malformed statement, makes the text
+  safe to print (no control characters, cut to a length) and accepts only an `http(s)://` source of printable ASCII. `tgos games` prints
+  one line per statement under the game (the signals, the kind, who, when); `--details` adds the words, what the statement means for a TGOS
+  PC and the source; below the games it says that the signals are the list's reading and that `ujust tgos-status` shows what this PC
+  proves. The dashboard shows each statement and, next to it, the checks of `tgos status` for the same signals: SB-1 for Secure Boot, TPM-1
+  for the TPM, MB-1 and MB-2 for attestation, and for attestation also the current result of the verifier configured for TGOS, named as
+  not the publisher's. That row is green only if every check passes, VIRT-1 says the PC is physical, the status was measured on this machine as
+  root (the root helper's snapshot or `pkexec tgos status`) and is current, and, for attestation, a current result says MET; otherwise it is at most WARNING (a virtual machine, an unknown platform,
+  a status file or test data, a stale snapshot) or UNKNOWN (a check missing, no current attestation), and the text says which.
+- **Rejected alternatives and why:** (1) Reading `/run/tgos/status.json` in `tgos games`: it would break D-045's promise that
+  `tgos games` reads no measurements, and a file read without the dashboard's source and staleness checks could show an old or untrusted
+  result as this PC's. A pointer to `ujust tgos-status` costs one line. (2) Folding a statement into the game's advice or status (for
+  example "needs Windows" because a publisher requires a TPM there): a statement opens or closes no Linux path ([D-095](#d-095)); advice
+  stays the status's. (3) One green or red mark per game for "the publisher's requirement is met": no publisher checks a TGOS PC, so a
+  mark would claim the publisher's verdict. The row shows TGOS's own checks, labelled as such. (4) Counting MB-1 and MB-2 alone as
+  attestation: they are this PC's own checks of its event log; nobody outside the PC has seen them until a verifier checks the boot.
+- **Consequences:** The statements change no advice, status or verdict (tested for every real entry). The texts avoid "playable",
+  "supported", "works on" and "compatible" (tested). The mapping of signals to checks (`TRUST_CHECKS` in `src/tgos/dashboard/model.py`)
+  must follow the checks if their ids change. Only UNIT: the dashboard's window was not opened.
+- **Evidence:** `tests/test_games_library.py` (`test_publisher_statements_are_read_as_the_list_holds_them_and_change_no_advice`,
+  `test_a_malformed_statement_is_left_out`, `test_a_statement_from_another_list_cannot_reach_the_terminal_with_control_characters`,
+  `test_this_pc_is_green_only_on_a_physical_pc_measured_by_the_root_helper` and others),
+  [record](../evidence/games-trust-display/README.md), [review](../evidence/games-trust-display/review-REPORT.md).

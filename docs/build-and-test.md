@@ -208,6 +208,7 @@ their logs hold the player's name and ids and are never published as they are), 
 | `lab/github-update-test.sh` | `OLD-UNATTENDED-ISO [--by-itself]` | deletes `tgos-iso`, installs the previous version in it and lets it update from GitHub's registry; `evidence/M5/VERSION/github-update.txt` |
 | `lab/github-nvidia-test.sh` | `[VM]` (`tgos-iso`) | `ujust tgos-updates nvidia` from GitHub, and back; `evidence/M5/VERSION/github-nvidia.txt` |
 | `lab/bazzite-switch-test.sh` | `[STOCK-UNATTENDED-ISO]` | deletes `tgos-iso`, installs a stock Bazzite in it (builds that ISO if none is given) and runs `tools/switch-from-bazzite.py` as guide §2.1 says, with a refused switch under other keys, and back with `bootc rollback`; `evidence/fixes/first-boot/bazzite-switch.txt` **[UNTESTED]**: nobody has run it yet |
+| `lab/updates-back-test.sh` | `--from SNAPSHOT [IMAGE]` | reverts `tgos-dev` to SNAPSHOT (for example `m6-protected-0.1.8`; the snapshot is kept), serves two versions made from IMAGE (default `localhost/tgos:dev`, which must have `back`: 0.1.8's candidate 4 has none; GitHub's developer build has it) one after the other at one lab address, and runs `ujust tgos-updates back` in six cases: the newer version running, the daily update after it (and back while it runs), the older version starting next, the newer one started once from the boot menu, "try it once more", and the older one started from the boot menu; `evidence/fixes/updates-back/vm.txt` **[UNTESTED]**: nobody has run it yet |
 | `tools/tested-images.py` | `show VERSION NAME`, `keys VERSION`, `before VERSION`, `add VERSION NAME=DIGEST...`, `shipped` | reads and writes `release/tested-images.json` |
 
 `lab/lib.sh` holds the helpers that every script sources; `lab/bases.sh` pins the two Bazzite bases. The bench (`bench/run.py`,
@@ -262,7 +263,7 @@ with the results shown.
 | Check | Command | Expected |
 |---|---|---|
 | Links and heading anchors in Markdown | `python3 -I tools/linkcheck.py . README.md CLAUDE.md DEVELOPMENT.md docs/*.md evidence/README.md` | last line `0 broken links`. The tool always exits with 0: read that line |
-| The game matrix is valid and up to date | `python3 -I bench/gen_game_matrix.py --check` | `OK: 45 games valid, docs/game-compatibility-matrix.md up to date`; exit code 1 if it is out of date |
+| The game matrix is valid and up to date | `python3 -I bench/gen_game_matrix.py --check` | `OK: 53 games valid, docs/game-compatibility-matrix.md up to date`; exit code 1 if it is out of date |
 | shim reference list | `python3 -I tools/refvalues.py verify` | `20 allowlisted shim builds`, `OK` |
 | GRUB reference list | `python3 -I tools/refvalues.py verify-grub` | `2 allowlisted GRUB builds`, `OK` |
 | Well-known keys | `python3 -I tools/wellknown_keys.py verify` | `13 keys, 9 Epic owners` and `OK: every SPKI and certificate pin matches; every Epic-listed owner is covered` |
@@ -291,7 +292,7 @@ run **[UNTESTED]**.
 
 | VM | Made by | Used by |
 |---|---|---|
-| `tgos-dev` | `lab/image-validate.sh create`, last run for 0.1.0 ([log](../evidence/M5/tgos-dev-create.txt)). Since then it has gone from one version to the next: each release test starts from the previous version's snapshot | the release test, the security suite's TGOS target |
+| `tgos-dev` | `lab/image-validate.sh create`, last run for 0.1.0 ([log](../evidence/M5/tgos-dev-create.txt)). Since then it has gone from one version to the next: each release test starts from the previous version's snapshot | the release test, the security suite's TGOS target, `lab/updates-back-test.sh` (from a snapshot) |
 | `tgos-iso` | `lab/image-install-test.sh`, `lab/github-update-test.sh` and `lab/bazzite-switch-test.sh`, which delete it and install it again | steps 4 and 5 of a release, the GitHub tests, the way from stock Bazzite |
 | `fc45-generic` | Fedora 45's Generic cloud image (E-005, 2026-12-01); no command for it is recorded | the security suite's default target (the Fedora prototype), `lab/xcheck-credential.sh` |
 

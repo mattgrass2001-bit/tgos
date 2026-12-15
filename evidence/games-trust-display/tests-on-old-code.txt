@@ -1,0 +1,59 @@
+# New tests of E-108 run on the code before the change: origin/dev f85c8ed (2026-12-15)
+# Command: PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/test_games_library.py bench/tests/test_bench.py
+# with tests/test_games_library.py and bench/tests/test_bench.py copied from the E-108 branch.
+
+E           AttributeError: module 'tgos.games' has no attribute 'trust_statements'
+E       AttributeError: module 'tgos.games' has no attribute 'trust_statements'
+E       AttributeError: module 'tgos.games' has no attribute 'trust_statements'
+E       AttributeError: module 'tgos.games' has no attribute 'trust_statements'
+E       AttributeError: module 'tgos.games' has no attribute 'trust_statements'
+E       AttributeError: module 'tgos.games' has no attribute 'trust_statements'
+E       AttributeError: module 'tgos.games' has no attribute 'trust_statements'
+E       AttributeError: module 'tgos.games' has no attribute 'trust_statements'
+E       AttributeError: module 'tgos.games' has no attribute 'trust_statements'
+E       AttributeError: module 'tgos.games' has no attribute 'trust_statements'
+E       AttributeError: module 'tgos.games' has no attribute 'trust_statements'
+E       AttributeError: module 'tgos.games' has no attribute 'trust_statements'
+E       AttributeError: module 'tgos.games' has no attribute 'trust_statements'
+E       AttributeError: module 'tgos.games' has no attribute 'trust_statements'
+E       AttributeError: module 'tgos.games' has no attribute 'trust_statements'
+E       AttributeError: module 'tgos.games' has no attribute 'trust_statements'
+E       AttributeError: module 'tgos.games' has no attribute 'trust_statements'
+E       AttributeError: module 'tgos.games' has no attribute 'trust_statements'
+E       AttributeError: module 'tgos.games' has no attribute 'trust_statements'
+E       AttributeError: module 'tgos.games' has no attribute 'trust_statements'
+E       AttributeError: module 'tgos.games' has no attribute 'trust_statements'
+E       AttributeError: module 'tgos.games' has no attribute 'trust_statements'
+E       AssertionError: assert (0 == 0 and 'Publisher on attestation: says Linux lacks it (Apex Legends anti-cheat team' in 'Your games and TGOS (from Steam, and from Heroic or legendary for Epic games, on this PC; nothing was sent anywhere)\... play: its publisher and its anti-cheat decide that on their servers.\nGame list: /tmp/oldcode/data/games/games.yaml\n')
+E       AttributeError: 'GameView' object has no attribute 'trust'
+E       AttributeError: module 'tgos.dashboard.model' has no attribute 'trust_on_this_pc'
+E       assert ('f"Publisher on {' in '"""GTK4 + libadwaita front end of the TGOS security dashboard. Runs UNPRIVILEGED.\n\nIt renders tgos.dashboard.model....0)\n        return False\n\n\ndef run(args) -> int:\n    app = DashboardApp(args)\n    return app.run([sys.argv[0]])\n')
+E       AttributeError: module 'tgos.games' has no attribute 'TRUST_KINDS'
+FAILED tests/test_games_library.py::test_publisher_statements_are_read_as_the_list_holds_them_and_change_no_advice
+FAILED tests/test_games_library.py::test_a_malformed_statement_is_left_out[bad0]
+FAILED tests/test_games_library.py::test_a_malformed_statement_is_left_out[bad1]
+FAILED tests/test_games_library.py::test_a_malformed_statement_is_left_out[bad2]
+FAILED tests/test_games_library.py::test_a_malformed_statement_is_left_out[bad3]
+FAILED tests/test_games_library.py::test_a_malformed_statement_is_left_out[bad4]
+FAILED tests/test_games_library.py::test_a_malformed_statement_is_left_out[bad5]
+FAILED tests/test_games_library.py::test_a_malformed_statement_is_left_out[bad6]
+FAILED tests/test_games_library.py::test_a_malformed_statement_is_left_out[bad7]
+FAILED tests/test_games_library.py::test_a_malformed_statement_is_left_out[bad8]
+FAILED tests/test_games_library.py::test_a_malformed_statement_is_left_out[bad9]
+FAILED tests/test_games_library.py::test_a_malformed_statement_is_left_out[bad10]
+FAILED tests/test_games_library.py::test_a_malformed_statement_is_left_out[bad11]
+FAILED tests/test_games_library.py::test_a_malformed_statement_is_left_out[bad12]
+FAILED tests/test_games_library.py::test_a_malformed_statement_is_left_out[bad13]
+FAILED tests/test_games_library.py::test_a_statement_from_another_list_cannot_reach_the_terminal_with_control_characters[https://example.org/a b]
+FAILED tests/test_games_library.py::test_a_statement_from_another_list_cannot_reach_the_terminal_with_control_characters[https://example.org/\x1b[2J]
+FAILED tests/test_games_library.py::test_a_statement_from_another_list_cannot_reach_the_terminal_with_control_characters[https://example.org/\nfake line]
+FAILED tests/test_games_library.py::test_a_statement_from_another_list_cannot_reach_the_terminal_with_control_characters[https://example.org/\u202e]
+FAILED tests/test_games_library.py::test_a_statement_from_another_list_cannot_reach_the_terminal_with_control_characters[https://aaaaaaaaaaaaaaaaaaaa...(longer)]
+FAILED tests/test_games_library.py::test_a_statement_from_another_list_cannot_reach_the_terminal_with_control_characters[javascript:alert(1)]
+FAILED tests/test_games_library.py::test_a_statement_date_is_a_day - Attribut...
+FAILED tests/test_games_library.py::test_cli_shows_publisher_statements_and_points_to_tgos_status
+FAILED tests/test_games_library.py::test_dashboard_shows_each_statement_next_to_this_pcs_checks
+FAILED tests/test_games_library.py::test_this_pc_is_green_only_on_a_physical_pc_measured_by_the_root_helper
+FAILED tests/test_games_library.py::test_the_dashboard_renders_the_publisher_and_this_pc_rows
+FAILED bench/tests/test_bench.py::test_tgos_games_names_the_kinds_and_signals_as_the_matrix_does
+27 failed, 137 passed, 8 skipped in 7.28s

@@ -17,6 +17,10 @@ What it may say comes from the game list's status, never from this PC's measurem
 It never says that a game "works" or "is supported": whether a game lets a player in is decided by its publisher and its anti-cheat's
 servers (the dashboard's NOT_A_GAME_DECISION). A game that is not in the list gets no judgement at all.
 
+What a publisher or an anti-cheat's maker said about Secure Boot, a TPM or attestation (the list's optional `trust_signals`, decision
+D-095) is shown next to a listed game as the list records it: who said it, when, the words and the source. It changes no advice. What
+this PC proves about the same is `tgos status`'s to say; `tgos games` points there (D-096) and the dashboard shows both (TrustView).
+
 On Linux it reads Steam (the native Steam of Bazzite, and the Flatpak and Snap ones) and the Epic games that Heroic or legendary
 installed. The Epic Games Launcher run through Wine or Proton, Lutris, GOG and the other launchers are not read (KI-70); `tgos games --all`
 lists the whole game list for them. The Windows pre-check (tools/check-windows-pc.py) uses the same code for Steam, the Epic Games Launcher
@@ -24,6 +28,7 @@ and the Riot Client on Windows (decision D-046).
 """
 from __future__ import annotations
 
+import datetime as dt
 import json
 import os
 import re
@@ -60,6 +65,8 @@ MAX_VDF_DEPTH = 32
 MAX_MANIFESTS = 20000                   # per library: more is not a Steam library
 MAX_LIBRARIES = 64
 MAX_TEXT = 300                          # a problem or a name taken from a file is cut to this length
+DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", re.ASCII)
+URL = re.compile(r"https?://[!-~]+", re.ASCII)  # a statement's source: printable ASCII, no spaces or control characters   # a statement's date, when the list was read as JSON (YAML gives a date)
 DIGITS = re.compile(r"[0-9]{1,10}")     # ASCII only: str.isdigit() also takes '²' and Arabic-Indic digits, which int() refuses or reads
 STATE_FULLY_INSTALLED = 4               # EAppState k_EAppStateFullyInstalled in an appmanifest's StateFlags
 # Steam's own tools are apps with manifests too. They are not games, and the two anti-cheat runtimes are installed by Steam itself when a
@@ -88,10 +95,20 @@ ANTI_CHEAT_NAMES = {   # the same names as the dashboard (tgos.dashboard.model.A
     "xigncode": "XIGNCODE3", "denuvo-anti-cheat": "Denuvo Anti-Cheat", "punkbuster": "PunkBuster",
     "mhyprot": "mhyprot", "hyperion": "Hyperion (Byfron)", "ace": "Anti-Cheat Expert",
     "nexon-game-security": "Nexon Game Security", "kss": "Krafton Security Services",
-    "netease-game-security": "NetEase Game Security",
+    "netease-game-security": "NetEase Game Security", "blizzard-warden": "Warden (Blizzard)",
 }
 NOT_A_PROMISE = "This is no promise that a game lets you play: its publisher and its anti-cheat decide that on their servers."
 NO_MATCH_YET = "TGOS has not recorded a whole match of any game yet."
+# The game list's trust_signals (bench/gen_game_matrix.py TRUST_KINDS and TRUST_SIGNALS; a test compares the labels).
+TRUST_KINDS = {
+    "said_missing_on_linux": "Says Linux lacks it",
+    "required_on_windows": "Requires it on Windows",
+    "required_on_linux": "Requires it on Linux",
+}
+TRUST_SIGNALS = {"secure_boot": "Secure Boot", "tpm": "TPM 2.0", "attestation": "attestation"}
+MAX_STATEMENT = 1000                    # a statement's words, as the list holds them; longer ones are cut
+SEE_STATUS = ("`tgos games` reads no measurements: what this PC proves about Secure Boot, its TPM and its measured boot is shown by "
+              "`ujust tgos-status`.")
 THROUGH_HEROIC = ("You installed it with Heroic or legendary. Epic names its own Epic Games Launcher, run through Proton, as the way to play "
                   "it on Linux; TGOS has not recorded a start of it through Heroic or legendary.")
 
@@ -701,6 +718,61 @@ def advice(entry: dict, mode: str | None = None) -> Advice:
 
 
 @dataclass
+class TrustStatement:
+    """One `trust_signals` entry of the game list, as shown to a player."""
+    kind: str               # said_missing_on_linux | required_on_windows | required_on_linux
+    label: str              # TRUST_KINDS[kind]
+    signals: list[str]      # the signals' ids (secure_boot, tpm, attestation)
+    signal_names: list[str]
+    said: str               # their words in quotation marks, the list's summary outside them
+    by: str
+    date: str
+    source: str
+    meaning: str            # what it means for this game on TGOS, from the kind alone
+
+
+def trust_meaning(kind: str, publisher: str, dashboard: bool = False) -> str:
+    """What a statement of this kind means for the game on TGOS. The dashboard shows this PC's checks next to it, `tgos games` points there."""
+    who = publisher or "the publisher"
+    if kind == "said_missing_on_linux":
+        return (f"TGOS's Protected Gaming Mode is built to give a verifier proof of the boot (Secure Boot, the TPM, the measured boot; not "
+                f"which kernel modules were loaded), but no verifier of {who} is known to check a TGOS PC, so this changes nothing for the "
+                "game on Linux.")
+    if kind == "required_on_windows":
+        return ("A requirement for Windows PCs. Even where a TGOS PC has the same, that does not open the game on Linux: TGOS's game list "
+                "records no Linux path of the game that asks for them.")
+    if dashboard:
+        return "The game's Linux path asks for this; the platform readiness above counts everything that TGOS checks for it."
+    return "The game's Linux path asks for this; whether this PC meets it is shown by `ujust tgos-status`."
+
+
+def trust_statements(entry: dict) -> list[TrustStatement]:
+    """The entry's well-formed `trust_signals` (a known kind and signals, words, who, a date and an http(s) source); others are left out."""
+    raw = entry.get("trust_signals")
+    if not isinstance(raw, list):
+        return []
+    publisher = clean(entry["publisher"]) if isinstance(entry.get("publisher"), str) else ""
+    out = []
+    for t in raw:
+        if not isinstance(t, dict):
+            continue
+        kind, sig, said, by, source = t.get("kind"), t.get("signals"), t.get("said"), t.get("by"), t.get("source")
+        date = t.get("date")
+        if not isinstance(kind, str) or kind not in TRUST_KINDS or not isinstance(sig, list) or not sig \
+                or not all(isinstance(x, str) and x in TRUST_SIGNALS for x in sig):
+            continue
+        if not all(isinstance(x, str) and x.strip() for x in (said, by, source)) or not URL.fullmatch(source) or len(source) > MAX_TEXT \
+                or not (isinstance(date, dt.date) or (isinstance(date, str) and DATE.fullmatch(date))):
+            continue
+        sig = list(dict.fromkeys(sig))
+        day = (date.date() if isinstance(date, dt.datetime) else date).isoformat() if isinstance(date, dt.date) else date
+        # the list may come from --games: its words reach a terminal, so no control characters (clean)
+        out.append(TrustStatement(kind, TRUST_KINDS[kind], sig, [TRUST_SIGNALS[x] for x in sig], clean(said, MAX_STATEMENT), clean(by),
+                                  day, source, trust_meaning(kind, publisher)))
+    return out
+
+
+@dataclass
 class Match:
     id: str
     title: str
@@ -714,6 +786,7 @@ class Match:
     via: bool = False      # a way of playing the installed Steam game (played_via_steam_appid), not a game of the library itself
     launcher: str = "steam"
     launcher_id: str = ""  # Steam's app id as text, Epic's AppName, or the Riot Client's product name
+    trust: list[TrustStatement] = field(default_factory=list)   # what the publisher said about Secure Boot, a TPM or attestation
 
 
 def promise_note(entries: list[dict]) -> str:
@@ -767,7 +840,8 @@ def match(lib: Library, entries: list[dict], mode: str | None = None) -> Report:
             profile = e.get("profile") if isinstance(e.get("profile"), str) else None
             ac = [str(a) for a in e["anti_cheat"]] if isinstance(e.get("anti_cheat"), list) else []
             rep.listed.append(Match(str(e["id"]), str(e["title"]), app.appid, app.name, app.fully_installed, status, ac, profile,
-                                    advice(e, mode), via=not any(x is e for x in own), launcher_id=str(app.appid)))
+                                    advice(e, mode), via=not any(x is e for x in own), launcher_id=str(app.appid),
+                                    trust=trust_statements(e)))
     by_launcher, more = launcher_index(entries)
     rep.problems += more
     rep.other_launchers = sorted({o.launcher for o in lib.others})
@@ -788,7 +862,7 @@ def match(lib: Library, entries: list[dict], mode: str | None = None) -> Report:
             if o.through == "heroic-or-legendary" and profile == "eac-linux-v2" and a.kind in ("verified", "open"):
                 a = Advice(a.kind, a.headline, f"{a.text} {THROUGH_HEROIC}")
             rep.listed.append(Match(str(e["id"]), str(e["title"]), None, o.name, o.fully_installed, status, ac, profile, a,
-                                    launcher=o.launcher, launcher_id=o.id))
+                                    launcher=o.launcher, launcher_id=o.id, trust=trust_statements(e)))
     seen: set[str] = set()                        # one line per listed game, also if two launchers have it
     rep.listed = [m for m in sorted(rep.listed, key=lambda m: (ORDER.index(m.advice.kind), m.title.lower(), m.via))
                   if not (m.id in seen or seen.add(m.id))]
@@ -813,7 +887,8 @@ def current_mode(cmdline_path: Path = Path("/proc/cmdline")) -> str | None:
 def add_arguments(p) -> None:
     p.add_argument("--json", action="store_true", help="print the report as JSON (format tgos-games-on-this-pc/1)")
     p.add_argument("--all", action="store_true", help="also list every game on TGOS's list, installed or not (for games from other launchers)")
-    p.add_argument("--details", action="store_true", help="also print each listed game's blocker text from the game list")
+    p.add_argument("--details", action="store_true",
+                   help="also print each listed game's blocker text, and the words and source of what its publisher said, from the game list")
     p.add_argument("--games", help="game list (default: the installed data/games/games.yaml)")
     p.add_argument("--home", help="read the game libraries (Steam, Heroic, legendary) below this home directory (default: $HOME)")
 
@@ -849,6 +924,15 @@ def _print_report(rep: Report, entries: list[dict], show_all: bool, details: boo
                 w(f"      {m.advice.text}")
                 if details and blockers.get(m.id):
                     w(f"      Why: {blockers[m.id]}")
+                for t in m.trust:
+                    w(f"      Publisher on {', '.join(t.signal_names)}: {t.label[0].lower() + t.label[1:]} ({t.by}, {t.date})")
+                    if details:
+                        w(f"        {t.said} {t.meaning} Source: {t.source}")
+            w()
+        if any(m.trust for m in rep.listed):
+            w("Where a publisher names Secure Boot, a TPM or attestation, it is shown under the game as TGOS's list records it; which of")
+            w("the three a statement is about is the list's reading" + ("." if details else " (tgos games --details gives their words and the source).")
+              + " " + SEE_STATUS)
             w()
         if rep.not_listed:
             w(f"Not on TGOS's list ({len(rep.not_listed)}): TGOS has no information about these games.")
@@ -894,7 +978,8 @@ def cli_main(args) -> int:
         d = rep.to_dict()
         if args.all:
             d["all"] = [{"id": str(e["id"]), "title": str(e["title"]), "steam_appid": e.get("steam_appid"),
-                         "anti_cheat": anti_cheat_names(e), "advice": asdict(advice(e, rep.mode))} for e in entries]
+                         "anti_cheat": anti_cheat_names(e), "advice": asdict(advice(e, rep.mode)),
+                         "trust": [asdict(t) for t in trust_statements(e)]} for e in entries]
         print(json.dumps(d, indent=2, ensure_ascii=False))
     else:
         _print_report(rep, entries, args.all, args.details)

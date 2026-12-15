@@ -275,6 +275,134 @@ def test_a_retry_of_the_update_after_an_error_still_removes_it(fu):
     assert pc.next_start() == GOOD
 
 
+
+def test_a_change_loaded_by_hand_that_the_update_replaced_is_named(fu):
+    """KI-92 (second final review, B-2): a change loaded by hand and not yet started (`rpm-ostree install foo`, kernel parameters) is the starting
+    point of rpm-ostree's update, so the listed version it loads carries it. Removing that version removes the change too: only one deployment
+    can be loaded. The journal now says so and names it, so that it can be made again."""
+    by_hand = dep("0.1.8", GOOD, staged=True, checksum="d" * 64) | {"requested-packages": ["foo", "vlc"]}
+    pc = on(fu, PC([by_hand, dep("0.1.8", GOOD, booted=True) | {"requested-packages": ["vlc"]}, dep("0.1.9", BAD)]))
+    fu.save([{"digest": BAD}])
+    assert fu.main(["x", "before", "uupd"]) == 0
+    note = (fu.BEFORE / "loaded-before-uupd").read_text().splitlines()
+    assert note[0] == GOOD and json.loads(note[1]) == {"name": f"0.1.8 (ghcr.io/mattgrass2001-bit/tgos:stable, {GOOD[:19]})", "own": "package foo",
+                                                       "kind": "change"}
+    pc.update(BAD, "0.1.9")
+    pc.deps[0]["requested-packages"] = ["foo", "vlc"]       # rpm-ostree builds the update on the loaded change
+    assert fu.main(["x", "after", "uupd"]) == 0
+    assert pc.next_start() == GOOD and not any(d.get("staged") for d in pc.deps)
+    said = [msg for _, msg in fu.logged]
+    assert any("It was removed again" in m for m in said)
+    assert [p for p, m in fu.logged if m.startswith("what was loaded for the next start before this update, 0.1.8 (")
+            and "with package foo, is not loaded any more" in m and "It was a change of the running version, made by hand" in m
+            and "sudo rpm-ostree install NAME" in m] == [4], said                    # a warning (review of E-172, F-9)
+
+
+def test_a_kernel_parameter_loaded_by_hand_is_named_by_its_version(fu):
+    """rpm-ostree's JSON has no kernel parameters: a change of the running image with no package of its own is named by its version."""
+    pc = on(fu, PC([dep("0.1.8", GOOD, staged=True, checksum="d" * 64), dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)]))
+    fu.save([{"digest": BAD}])
+    daily_update(fu, pc, BAD, "0.1.9")
+    assert pc.next_start() == GOOD
+    assert any(m.startswith(f"what was loaded for the next start before this update, 0.1.8 (ghcr.io/mattgrass2001-bit/tgos:stable, {GOOD[:19]}), is not")
+               and "sudo rpm-ostree kargs" in m for _, m in fu.logged), fu.logged
+
+
+def test_with_nothing_loaded_before_the_update_only_the_removal_is_said(fu):
+    pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)]))
+    fu.save([{"digest": BAD}])
+    daily_update(fu, pc, BAD, "0.1.9")
+    assert (fu.BEFORE / "loaded-before-uupd").read_text() == "\n\n"
+    assert [m for _, m in fu.logged if "removed again" in m] and not [m for _, m in fu.logged if "before this update" in m]
+
+
+def test_the_own_changes_are_counted_against_the_version_that_runs_not_the_first_entry(fu):
+    """Review of E-172, F-7: started from the boot menu, the running version is not the first entry. A package the running version has
+    (vlc) is not the loaded change's own, even if the first entry lacks it; only foo is."""
+    loaded_ = dep("0.1.8", GOOD, staged=True, checksum="d" * 64) | {"requested-packages": ["vlc", "foo"]}
+    on(fu, PC([loaded_, dep("0.1.9", NEXT), dep("0.1.8", GOOD, booted=True) | {"requested-packages": ["vlc"]}]))
+    assert fu.main(["x", "before", "uupd"]) == 0
+    note = (fu.BEFORE / "loaded-before-uupd").read_text().splitlines()
+    assert json.loads(note[1])["own"] == "package foo" and json.loads(note[1])["kind"] == "change"
+
+
+@pytest.mark.parametrize("own", [[], ["foo"]], ids=["nothing-of-its-own", "a-package-of-its-own"])
+def test_an_update_that_an_earlier_run_loaded_is_named_as_such(fu, own):
+    """Review of E-172, F-3: what was loaded before need not be a change by hand. An update loaded by yesterday's run (0.1.10, not listed)
+    is replaced when the address now serves a listed version; only a package it had of its own is to be made again."""
+    pc = on(fu, PC([dep("0.1.10", NEXT, staged=True) | {"requested-packages": own}, dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)]))
+    fu.save([{"digest": BAD}])
+    daily_update(fu, pc, BAD, "0.1.9")
+    m = [m for _, m in fu.logged if "before this update" in m]
+    assert len(m) == 1 and "0.1.10 (ghcr.io/mattgrass2001-bit/tgos:stable" in m[0] and "another version that an earlier update had loaded" in m[0]
+    assert "rpm-ostree kargs" not in m[0]
+    assert ("with package foo," in m[0] and "Make its changes of its own again (`sudo rpm-ostree install NAME`" in m[0]) is bool(own), m[0]
+    assert ("rpm-ostree install" in m[0]) is bool(own)
+
+
+def test_a_loaded_switch_to_another_address_is_named_as_such(fu):
+    """A `ujust tgos-updates` switch loaded for the next start (here to the NVIDIA image) that the update replaced: run that command again.
+    Packages the running version has too are not named; one of the switch's own is."""
+    switched = dep("0.1.8", NEXT, staged=True) | {"container-image-reference": REF.replace("/tgos:", "/tgos-nvidia:"),
+                                                  "requested-packages": ["vlc", "foo"]}
+    pc = on(fu, PC([switched, dep("0.1.8", GOOD, booted=True) | {"requested-packages": ["vlc"]}, dep("0.1.9", BAD)]))
+    fu.save([{"digest": BAD}])
+    daily_update(fu, pc, BAD, "0.1.9")
+    m = [m for _, m in fu.logged if "before this update" in m]
+    assert len(m) == 1 and "tgos-nvidia:stable" in m[0] and "with package foo," in m[0] and "vlc" not in m[0]
+    assert "run that command again" in m[0] and "Make its changes of its own again" in m[0]
+
+
+def test_a_before_that_fails_leaves_no_note_of_an_earlier_run(fu):
+    """Review of E-172, F-5: a note of an earlier run could make `after` keep a listed version or name a wrong change."""
+    pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)]))
+    fu.BEFORE.mkdir(parents=True)
+    (fu.BEFORE / "loaded-before-uupd").write_text(BAD + "\n" + json.dumps({"name": "old", "own": "", "kind": "change"}) + "\n")
+    pc.service = False                                      # rpm-ostree's service cannot be asked
+    assert fu.main(["x", "before", "uupd"]) == 1 and not (fu.BEFORE / "loaded-before-uupd").exists()
+    pc.service = True
+    fu.save([{"digest": BAD}])
+    pc.update(BAD, "0.1.9")
+    assert fu.main(["x", "after", "uupd"]) == 0 and pc.next_start() == GOOD        # the listed version is removed, not kept for the old note
+    assert not [m for _, m in fu.logged if "before this update" in m]
+
+
+def test_a_removal_that_does_not_work_names_no_replaced_change(fu, monkeypatch):
+    """Review of E-172, F-8: the replaced change is named only when the update is really gone."""
+    pc = on(fu, PC([dep("0.1.8", GOOD, staged=True, checksum="d" * 64) | {"requested-packages": ["foo"]}, dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)]))
+    fu.save([{"digest": BAD}])
+    assert fu.main(["x", "before", "uupd"]) == 0
+    pc.update(BAD, "0.1.9")
+    monkeypatch.setattr(fu, "drop_loaded", lambda: None)
+    assert fu.main(["x", "after", "uupd"]) == 1 and pc.next_start() == BAD
+    assert not [m for _, m in fu.logged if "before this update" in m] and [m for _, m in fu.logged if "could not be removed again" in m]
+
+
+def test_an_old_note_of_one_line_or_a_broken_second_line_names_nothing(fu):
+    for note in (BAD.replace("b", "e") + "\n", "\n{not json\n", "\n[1, 2]\n"):
+        pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)]))
+        fu.save([{"digest": BAD}])
+        fu.BEFORE.mkdir(parents=True, exist_ok=True)
+        (fu.BEFORE / "loaded-before-uupd").write_text(note)
+        pc.update(BAD, "0.1.9")
+        fu.logged.clear()
+        assert fu.main(["x", "after", "uupd"]) == 0 and pc.next_start() == GOOD, note
+        assert [m for _, m in fu.logged if "removed again" in m] and not [m for _, m in fu.logged if "before this update" in m], note
+
+
+def test_the_own_changes_are_those_the_running_version_does_not_have(fu):
+    running = dep("0.1.8", GOOD, booted=True) | {"requested-packages": ["vlc"], "requested-base-removals": ["firefox"]}
+    loaded_ = dep("0.1.8", GOOD, staged=True) | {"requested-packages": ["vlc", "foo"], "requested-local-packages": ["tool-1.0-1.fc45.x86_64"],
+                                                 "requested-base-removals": ["firefox"], "requested-base-local-replacements": ["mesa-25.0"],
+                                                 "initramfs-etc": ["/etc/crypttab"]}
+    assert fu.own_changes(loaded_, running) == "initramfs settings, package foo, package tool-1.0-1.fc45.x86_64, replaced mesa-25.0"
+    assert fu.own_changes(running, running) == "" and fu.own_changes(running, None) == "package vlc, removed firefox"
+    # a replacement from a repository, as `ujust tgos-updates` reads it; shapes rpm-ostree does not write are left out, never an error (F-4);
+    # white space in a name never splits the journal line (F-6)
+    odd = {"requested-base-remote-replacements": [["updates-testing", ["mesa-1", "mesa-2"]], "kernel-6.18"], "requested-packages": "foo",
+           "requested-base-removals": [7, None, "fire\nfox"], "initramfs-etc": 3}
+    assert fu.own_changes(odd, None) == "removed fire fox, replaced from updates-testing: mesa-1 mesa-2, replaced kernel-6.18"
+
 # --- a shutdown while the update runs (D-036, corrected 2026-12-15) ---------------------------------------------------------------------
 def shutdown_during_update(fu, pc, digest, version, steps):
     """The daily update has asked rpm-ostree for the version; the PC starts to shut down, which stops uupd and its client. rpm-ostree's
@@ -1050,3 +1178,108 @@ def test_an_updater_state_that_cannot_be_read_counts_as_running(fu, monkeypatch,
     fu.ask = no_systemctl
     ask(fu, monkeypatch, "y")
     assert fu.main(["x", "back"]) == 1 and "An update is running right now" in capsys.readouterr().out and acted(pc) == []
+
+
+# --- the VM test of back (lab/updates-back-test.sh) ------------------------------------------------------------------------------------------------------------------------------
+LAB = REPO / "lab/updates-back-test.sh"
+LAB_VERSIONS = {"VA": v("0.1.8"), "VB": v("0.1.9"), "SA": "0.1.8", "SB": "0.1.9"}   # its older and newer version, as the stand-in's
+
+
+def lab_words(text: str) -> list[tuple[int, str, list[str], list[str]]]:
+    """What the VM test judges by the program's words: for each command whose output it keeps (`o=$(...)`) and then checks with lines
+    `prog "$o" "WORDS" "WHAT"`, its case, its kind (back or journal), those words, and the words that its lines `lacks "$o" ...` must not
+    find, with the stand-in's versions put in."""
+    found, case = [], None
+    for line in text.splitlines():
+        m = re.match(r'step "case (\d+):', line)
+        case = int(m[1]) if m else case
+        m = re.match(r"\s*o=\$\((\w+)", line)
+        if m:
+            found.append([case, m[1], [], []])
+        m = re.match(r'\s*(prog|lacks) "\$o" "((?:[^"\\]|\\.)*)" "', line)
+        if m:
+            assert case is not None and found, line
+            words = re.sub(r"\$\{?(VA|VB|SA|SB)\}?", lambda x: LAB_VERSIONS[x[1]], re.sub(r"\\(.)", r"\1", m[2]))
+            assert "$" not in words, line
+            found[-1][2 if m[1] == "prog" else 3].append(words)
+    return [(c, kind, ws, no) for c, kind, ws, no in found if ws]
+
+
+def from_the_menu(pc, digest):
+    """A start of the entry with DIGEST from the boot menu: it runs once, and the order of the boot menu stays."""
+    pc.deps = [dict(d, booted=d["container-image-reference-digest"] == digest) for d in pc.deps if not d.get("staged")]
+
+
+def run_the_lab_cases(fu, monkeypatch, capsys) -> list[tuple[int, str, str]]:
+    """The six cases of lab/updates-back-test.sh, in its order, with the stand-in: (case, kind, what the program said) for each command of the
+    VM test that is judged by the program's words: what `back` printed, or what went into the journal since the last such look."""
+    said = []
+
+    def back(case, answer=None, root=True, rc=0):
+        if answer is not None:
+            ask(fu, monkeypatch, answer, root)
+        assert fu.main(["x", "back"]) == rc
+        said.append((case, "back", capsys.readouterr().out))
+
+    def journal(case):
+        said.append((case, "journal", "".join(msg + "\n" for _, msg in fu.logged)))
+
+    def since_now():
+        fu.logged.clear()
+        capsys.readouterr()
+    pc = on(fu, PC([dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)]))   # after its setup: the newer version runs
+    since_now()
+    back(1, "n", rc=1)                                          # 1: no; yes as the person over ssh (pkexec cannot ask: 127); yes as root; again
+    with monkeypatch.context() as m:
+        m.setattr(fu.subprocess, "run", lambda cmd, env=None, check=False: subprocess.CompletedProcess(cmd, 127))
+        back(1, "y", root=False, rc=127)
+    back(1, "y")
+    back(1)
+    restart(pc)
+    fu.main(["x", "record"])
+    pc.units = {"uupd.service"}                                 # 2: while the daily update runs; then it loads the newer version again
+    since_now()
+    back(2, rc=1)
+    pc.units = set()
+    daily_update(fu, pc, BAD, v("0.1.9"))
+    journal(2)
+    back(3)                                                     # 3: the older version runs and starts next
+    from_the_menu(pc, BAD)                                      # 4: the newer version, still skipped, from the boot menu
+    since_now()
+    fu.main(["x", "record"])
+    journal(4)
+    back(4)
+    restart(pc)
+    pc.update(BAD, v("0.1.9"))                                  # 5: sudo bootc upgrade, restart
+    restart(pc)
+    since_now()
+    fu.main(["x", "record"])
+    journal(5)
+    assert listed(fu) == []
+    from_the_menu(pc, GOOD)                                     # 6: the older version from the boot menu
+    fu.main(["x", "record"])
+    since_now()
+    back(6)
+    assert pc.next_start() == GOOD and by(fu) == [(BAD, "user")]
+    return said
+
+
+def test_the_vm_test_of_back_looks_for_what_the_program_says(fu, monkeypatch, capsys):
+    """lab/updates-back-test.sh judges a VM run by the program's words, each in the output of one command. Its cases run here with the stand-in,
+    command by command, so that a sentence that changes in the program, or a wrong one in the lab test, fails here and not hours later in
+    the lab (review of the lab test, L-5: matched per command, not per case)."""
+    want = lab_words(LAB.read_text())
+    assert sorted({c for c, *_ in want}) == [1, 2, 3, 4, 5, 6] and sum(len(no) for *_, no in want) == 2
+    said = run_the_lab_cases(fu, monkeypatch, capsys)
+    assert [(c, k) for c, k, *_ in want] == [(c, k) for c, k, _ in said]
+    missing = [(c, w, out) for (c, _, ws, _), (_, _, out) in zip(want, said) for w in ws if w not in out]
+    unwanted = [(c, w, out) for (c, _, _, no), (_, _, out) in zip(want, said) for w in no if w in out]
+    assert missing == [] and unwanted == []
+
+
+def test_the_vm_test_of_back_is_bash_and_ends_in_a_result():
+    text = LAB.read_text()
+    assert subprocess.run(["bash", "-n", str(LAB)], capture_output=True, text=True).returncode == 0
+    assert "[UNTESTED]" in text.splitlines()[2]                 # nobody has run it yet: say so until someone has
+    assert 'echo "RESULT: FAIL"' in text and 'echo "RESULT: PASS' in text and '"$OUT"' in text
+    assert 'podman run --rm --network=none --entrypoint /usr/bin/grep "$IMAGE" -q back-now "$P"' in text   # an image without back is refused
