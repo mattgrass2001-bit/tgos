@@ -39,7 +39,7 @@ before each join. Modes: Battle Royale (`BRRoot`) and Blitz (`BlitzRoot`), from 
 |---|---|---|
 | 2026-12-13 19:32 to 19:33 | 1 min 13 s | the lobby only |
 | 2026-12-13 19:33 to 19:49 | 15 min 56 s | **2 Battle Royale matches**: bus at 19:35:35 and 19:43:24; the player was eliminated at 19:41:10 and 19:48:39 and went back to the lobby 43 and 36 s later |
-| 2026-12-14 19:02 to 19:18 | 15 min 6 s | the lobby only; ended by the crash of KI-82 (hitches of 1 to 2 s from 19:14, the log stops at 19:18:00, when Xwayland aborted) |
+| 2026-12-14 19:02 to 19:18 | 15 min 6 s | the lobby only; ended by the crash of KI-82 (hitches of 1 to 5 s from 19:14, the log stops at 19:18:00, when Xwayland aborted) |
 | 2026-12-14 19:18 | 21 s | a start that only reached the lobby |
 | 2026-12-14 19:19 to 19:52 | 33 min 3 s | **6 matches**: one Battle Royale (bus 19:25:00, eliminated 19:35:15) and five Blitz. **Two Blitz matches were won:** joined 19:38:34, bus 19:38:49, the server's match state `InProgress` to `WaitingPostMatch` and `EndGame` at 19:42:29, with a winning placement for the local player and the Victory Royale animation, then on to the next match at 19:43:11; and joined 19:44:21, bus 19:44:36, the same at 19:47:52, then on at 19:48:52. In the other three Blitz matches the player was eliminated (19:38:16, 19:44:02, 19:51:21). The launcher logged "Game session ended" after 1,985 s |
 

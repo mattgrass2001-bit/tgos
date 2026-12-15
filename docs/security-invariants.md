@@ -287,8 +287,8 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
 - **Level:** PHYSICAL, one Intel PTT only: its chain was read from Windows
   ([record](../evidence/physical/intel-ptt-ek-chain.md), E-015) and, under TGOS, reached Intel's pinned root in the
   attestation that the real TPM signed ([result](../evidence/physical/first-start-2026-12-10/attest-protected.cleaned.json),
-  E-064), by the code of 0.1.7: the rules added in 0.1.8 need a PHYSICAL re-check on that PC (its on-die certificates are not
-  stored; if one fails a new rule, TPM-1 fails closed); with another TPM's EK and certificate, the TPM could not open the session's secret and the quote sent
+  E-064), by the code of 0.1.7, and by 0.1.8's rules after the fix of KI-90 (E-142,
+  [record](../evidence/physical/ek-rules-2026-12-15.md); its on-die certificates are not stored); with another TPM's EK and certificate, the TPM could not open the session's secret and the quote sent
   without it was refused (N-09e, [record](../evidence/physical/security-2026-12-11.md)). VIRTUAL: the lab's own CA for
   swtpm, N-09e ([report](../evidence/M6/tgos-dev-0.1.7/security-report.md)). Needs physical: AMD fTPM and discrete
   TPMs.

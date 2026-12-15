@@ -1465,7 +1465,8 @@ Open decisions that only the project's owner can take are not recorded here unti
      shutdown comes while uupd still updates Flatpaks.
   3. Waiting without a limit: a slow download would hold the shutdown up for as long as it runs.
 - **Consequences:** a shutdown that comes while rpm-ostree is at work can take up to 120 s longer, plus one question to rpm-ostree
-  (at most 30 s). That happens only when this PC has a failed version on its list. The wait is for any transaction, also one that
+  (at most 30 s). *Corrected on 2026-12-15 (final review B-6, UNIT with a fake clock):* the wait can last up to
+  about 165 s, and about 285 s with the removal; still within `TimeoutStopSec=600`. That happens only when this PC has a failed version on its list. The wait is for any transaction, also one that
   the user started, because the program cannot tell them apart. D-060's drop-in (`30-`, read after this one) sets 600 s per stop
   command, more than the `20-` drop-in's 180 s.
   Still open: on the bootc path, `bootc upgrade` runs inside the updater and needs no service. rpm-ostree's service ends 60 s
