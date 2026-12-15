@@ -586,12 +586,31 @@ def dump_model(env_extra: dict, *args: str) -> dict:
     return json.loads(out.stdout)
 
 
+FORGED_AT = 1234567890      # the forged snapshot's time: no snapshot that tgos-status.service writes carries it
+FORGED_MARK = "zq-forged-run-dir-zq"    # written into every text of the forged folder: nothing real carries it
+
+
 def test_tgos_run_dir_is_ignored_without_the_testing_flag(tmp_path):
+    # The dashboard then reads this PC's own /run/tgos/status.json. A PC that runs TGOS has one, and it may say met
+    # (KI-20). So the test asks whether anything of the forged folder was read, not what the verdict is.
     d = forged_status_dir(tmp_path)
+    forged = json.loads((d / "status.json").read_text())
+    forged["meta"].update(generated_at=FORGED_AT, kernel_release=FORGED_MARK, os=FORGED_MARK, boot_id=FORGED_MARK)
+    for c in forged["checks"]:
+        c["title"], c["detail"] = f"{c.get('title', '')} {FORGED_MARK}", f"{c.get('detail', '')} {FORGED_MARK}"
+    (d / "status.json").write_text(json.dumps(forged))
+    (d / "attest-last.json").write_text(json.dumps({"result": FORGED_MARK, "message": FORGED_MARK, "at": FORGED_AT}))
+    assert FORGED_MARK not in str(tmp_path)
     m = dump_model({"TGOS_RUN_DIR": str(d)})
-    assert m["source"]["kind"] != "helper" and m["source"]["path"] == "/run/tgos/status.json"
-    assert m["verdict"]["label"] != "MET" and not m["verdict"]["label"].startswith("MET")
+    plain = dump_model({"TGOS_RUN_DIR": ""})    # the same PC without TGOS_RUN_DIR
+    assert FORGED_MARK not in json.dumps(m)
+    assert m["source"]["kind"] in ("helper", "none") and m["source"]["path"] == "/run/tgos/status.json"
+    assert (m["source"]["kind"], m["source"]["generated_at"]) == (plain["source"]["kind"], plain["source"]["generated_at"])
+    assert m["source"]["generated_at"] != FORGED_AT
+    if m["source"]["kind"] == "none":       # no snapshot of this PC (GitHub, the lab): then nothing may say met
+        assert m["verdict"]["label"] != "MET" and not m["verdict"]["label"].startswith("MET")
     assert any("TGOS_RUN_DIR is set but ignored" in n["text"] for n in m["notices"])
+    assert not any("TGOS_RUN_DIR is set but ignored" in n["text"] for n in plain["notices"])
 
 
 def test_the_testing_flag_shows_tgos_run_dir_as_untrusted(tmp_path):

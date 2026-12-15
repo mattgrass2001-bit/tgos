@@ -78,13 +78,13 @@ The repository map is in the [README](README.md#repository-map). The evidence is
   independent prover or reviewer. The project has worked this way since its first review rounds (DEVELOPMENT.md
   section 5, milestone M3). Show that each new test fails on the old code.
 - **Record it.** Every experiment gets a row in DEVELOPMENT.md section 4, with the next free number. The last row is
-  E-079 (E-071 to E-079 are the unreleased 0.1.8 work); E-070 is reserved for the restart tests on `wip/restart-tests`,
-  so the next new experiment is E-080. Raw output goes under `evidence/`. A choice between alternatives gets a
+  E-080 (E-071 to E-079 are the unreleased 0.1.8 work); E-070 is reserved for the restart tests on `wip/restart-tests`,
+  so the next new experiment is E-081. Raw output goes under `evidence/`. A choice between alternatives gets a
   record in docs/decisions.md. When a fact about the current state changes, update docs/status.md and search the
   other documents for the old wording. Many of them repeat the current state, and E-069 had to change twelve documents.
 - **Tests and checks before every commit:** see [docs/build-and-test.md](docs/build-and-test.md). In short, from the
   repository's root: `PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/ bench/tests/` (pytest from a venv
-  outside the lab; on the development PC one test fails, KI-20). The unit tests take
+  outside the lab; on the development PC `main` has one failing test, KI-20, fixed on `dev`). The unit tests take
   under a minute on the development PC and about two in the lab. The link check is
   `python3 -I tools/linkcheck.py . <files>`; it always exits with 0, so read its last line ("0 broken links").
 - **Root and the lab:** the lab runs as root on the development PC and is started by the owner (see docs/status.md).

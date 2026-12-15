@@ -297,11 +297,11 @@ Commit and push after every step: a usage limit can stop any run at any moment.
    record; record numbers cited in code comments are right.
    *State (2026-12-15):* done. E-071 to E-075: the engineers' work of 2026-12-11 (VIRTUAL), narrowed where a prover showed a claim too
    wide, with each prover's result in the last column. E-076 to E-079: the provers and the fixes of 2026-12-15 (UNIT). No code
-   comment or test cites an E-07x number. The next free number is E-080; E-070 stays reserved.
+   comment or test cites an E-07x number. The next free number was E-080; E-080 now records KI-20 (2026-12-15), so it is E-081. E-070 stays reserved.
 6. **All unit tests pass.** *Accepted when:* in the lab container the whole suite (`tests` and `bench/tests`) has no failure, and on a
    copy of the tree on the development PC only the known failure remains,
    `tests/test_round4_protocol.py::test_tgos_run_dir_is_ignored_without_the_testing_flag` (that PC runs TGOS and has a real
-   `/run/tgos/status.json`), with the known skips (ISO tools, skopeo and root, the lab's kernels); `python3 -I bench/gen_game_matrix.py
+   `/run/tgos/status.json`; since E-080 on `dev` that test no longer fails there, so expect no failure), with the known skips (ISO tools, skopeo and root, the lab's kernels); `python3 -I bench/gen_game_matrix.py
    --check` says OK. Today (2026-12-14, a `git archive` copy of `35c2bb0` on the development PC, Python 3.15.2): 1 failed (that one),
    1911 passed, 48 skipped; `main` at `5c9b454` the same way: 1 failed, 1715 passed, 37 skipped. In the lab on 2026-12-11 the shared
    tree, with every part's changes as they stood at 11:20 UTC, gave 1956 passed, 4 skipped
@@ -321,8 +321,9 @@ Commit and push after every step: a usage limit can stop any run at any moment.
    *State (2026-12-15):* done in part. `dev` was brought up to `main` (PR 8) and the work merged in one pull request per part:
    kernel (PR 9), status (PR 10), menu (PR 11), base (PR 12), installer (PR 13), records and `TGOS_RELEASED` (PR 14); each passed
    the unit tests on GitHub (Python 3.13). The build of `e633d6c` (run 49462893501) stopped at the udev check, which read the real base for the
-   first time; the step of `base-rule.sh` printed both messages in both build jobs ([base record](evidence/fixes/real-pc/base/FIXES.md#the-first-build-on-github-2026-12-15-handoff-018md-step-7)). Fixed
-   in the pull request that followed; its build is the next to check.
+   first time; the step of `base-rule.sh` printed both messages in both build jobs ([base record](evidence/fixes/real-pc/base/FIXES.md#the-first-build-on-github-2026-12-15-handoff-018md-step-7)). The build
+   of `37794b8` (PR 15) printed the whole list, 433 rules of the real base; PR 16 judges them (same record). Its build is the next
+   to check.
 8. **The release run** ([README.md](README.md#build-a-release-lab)): set `TGOS_RELEASED` (`image/Containerfile:40`) to the release day,
    then `bash lab/release-all.sh --from m6-protected-0.1.7`. Its steps, from the script's header:
    1. build: unit tests, both images, a bit-identical rebuild, signed publication in the lab (`lab/release-build.sh`, `evidence/M4/0.1.8`);

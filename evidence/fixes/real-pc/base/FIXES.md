@@ -283,3 +283,41 @@ Tests: `test_a_program_that_only_removes_the_node_gives_nothing_away` and `test_
 `tests/test_base_checks.py`; the cases that must pass failed on the old check (9 failed, 9 passed), UNIT. A failed build now prints
 every line of the image's checks before the end of its log (`lab/image-build.sh`), so the next build on GitHub shows whatever the
 cut-off part held. That `udev 262` refuses to set `DEVNAME` itself was not checked; the check does not rely on it.
+
+### The second build on GitHub, 2026-12-15
+
+The push of `dev` at `37794b8` (the merge of PR 15, run 49467217317) stopped at `udev-check.py` again, and printed the whole list:
+433 rules in 10 files, the same in both jobs ([github-build-2026-12-15-2.txt](github-build-2026-12-15-2.txt)). The rules that remove a
+node and the CUPS lines no longer showed. What changed afterwards:
+
+- 415 rules of `40-usb_modeswitch.rules` ask `ATTR{idVendor}`, an attribute of the USB device itself, and 2 of `80-gpu-reset.rules` ask
+  `ENV{DEVNAME}=="/dev/dri/card0"`. For real hardware the check answered "maybe" to every such question. It now answers exactly: the
+  node of real hardware is a class device whose own attributes are only `dev`, `uevent` and `power/...` (`ATTR`, not `ATTRS`, and not
+  through `device/`, `subsystem`, `driver` or `..`), and `DEVNAME` is the kernel's name of the node, as it already was for devices made
+  with `/dev/uinput` (a rule cannot rename a node).
+- 17 rules were read and put into `KNOWN` with the reason, by their whole text: `11-dm-lvm.rules` and `95-dm-notify.rules` (lvm2),
+  `70-uaccess.rules` (cameras, systemd), 9 of `80-stelladaptor-joystick.rules` and 2 of `99-fanatec*.rules` (`evdev-joystick` sets dead
+  zones), `90-dolphin-motion.rules` (motion sensors to the person at the screen), and two that give nodes to a group: `99-fanatec.rules`
+  (`games`) and `99-razer.rules` (`plugdev`). Only the printed line of each was seen, not the rest of its file. The groups are KI-53.
+
+Tests: `test_what_a_node_of_real_hardware_is_asked_about_itself` (its three cases that must pass failed on the check of PR 15) and the
+seventeen new entries in `test_every_rule_that_was_read_is_named_as_it_stands_there`, which must each be found by the check and stop the
+build once changed. On a folder with the 433 printed lines, the check now passes; the real base is tried by the next build on GitHub. UNIT.
+
+### The second prover, 2026-12-15
+
+An independent prover tried to break the three relaxations above (the ones of PR 15 and the first version of PR 16), in a cloud
+container with udev 255 (`udevadm test` on a real device there) and systemd's source: verdict needs_fixes
+([report](prover2/REPORT.md)). What was done with each finding:
+
+| Finding | What was done |
+|---|---|
+| F1 high: `ATTR{/device/x}`, `.//`, `//` and names with `%` or `$` (filled in by udev) reach the parent, and the new exact answer let them pass | Only a plain name (`x` or `power/x`) is answered exactly; everything else is "maybe". For the other devices, leading `/` and `./` are cut and names with `%` or `$` are "maybe" (E4, older than 0.1.8) |
+| F2 medium: DEVNAME can be changed by the hardware database, `IMPORT{cmdline}` and `IMPORT{parent}` patterns that udev fills in | `devname_fixed()` fails on all three. `$devnode` and `%N` always pass. Open: whether an `IMPORT{program}` can print a `DEVNAME=` line (B5, KI-49) |
+| F3 low to medium: `ENV{DEVNAME}` and `ENV{SUBSYSTEM}` answered exactly after an import that may have set them; event numbers 256 to 1022 never tried | Exact only while no import can have set them; `NUMBERS` now reaches 1023. The two rules of `80-gpu-reset.rules` were read and stand in `KNOWN` in case an import in the base makes their question "maybe" |
+| F4 medium: `KNOWN` matches a rule's text, not its file; `99-razer.rules`' test of Razer's number was not seen | The reason now says what happens without that test (every input node to `plugdev`, as every input node goes to `input`); KI-53 says the same. Pinning an entry to its whole file needs the file, which was not seen |
+| F5 medium: a program for another device can open input nodes by path (`chmod 0666 /dev/hidraw*` for a USB device) | Every rule's programs are searched for the input nodes' names and for `uaccess`, whatever device the rule is for (`NAMES_INPUT`). A script's insides are still not read |
+
+Tests: `test_what_the_second_prover_found_stops_the_build` (18 of the prover's cases) and
+`test_the_shapes_of_the_real_base_still_pass_with_a_hardware_database`: 19 failed on the check before (PR 16's first commit),
+all pass after. Whole suite as given in the pull request. The real base is tried by the next build on GitHub. UNIT.
