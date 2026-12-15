@@ -1,0 +1,29 @@
+# pci.ids (https://github.com/pciutils/pciids, file pci.ids, Version: 2026.12.14), vendor 8086, the desktop chipsets' LPC/eSPI controllers.
+# Extract for src/tgos/status/boardinfo.py PCH (checked by tests/test_firmware_flaws.py). W790's line (7a8a) is listed but not used: see the module.
+	0684  H470 Chipset LPC/eSPI Controller
+	0685  Z490 Chipset LPC/eSPI Controller
+	0687  Q470 Chipset LPC/eSPI Controller
+	0697  W480 Chipset LPC/eSPI Controller
+	4384  Q570 Chipset eSPI Controller
+	4385  Z590 Chipset eSPI Controller
+	4386  H570 Chipset eSPI Controller
+	4387  B560 Chipset eSPI Controller
+	4388  H510 Chipset eSPI Controller
+	438f  W580 Chipset eSPI Controller
+	7a04  Z790 Chipset eSPI Controller
+	7a05  H770 Chipset eSPI Controller
+	7a06  B760 Chipset eSPI Controller
+	7a83  Q670 Chipset eSPI Controller
+	7a84  Z690 Chipset eSPI Controller
+	7a85  H670 Chipset eSPI Controller
+	7a86  B660 Chipset eSPI Controller
+	7a87  H610 Chipset eSPI Controller
+	7a88  W680 Chipset eSPI Controller
+	7a8a  W790 Chipset eSPI Controller
+	7f03  Q870 Chipset eSPI Controller
+	7f04  Z890 Chipset eSPI Controller
+	7f06  B860 Chipset eSPI Controller
+	7f07  H810 Chipset eSPI Controller
+	7f08  W880 Chipset eSPI Controller
+	a3c8  B460 Chipset LPC/eSPI Controller
+	a3da  H410 Chipset LPC/eSPI Controller

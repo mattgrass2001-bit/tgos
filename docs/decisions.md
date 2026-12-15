@@ -82,12 +82,17 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-041](#d-041) | The EK pseudonym is computed over the key, version 2 | accepted | 2026-12-15 |
 | [D-042](#d-042) | An EK leaf must be for an EK | accepted (extends D-005) | 2026-12-15 |
 | [D-043](#d-043) | An EK intermediate must have been valid when it issued its child | accepted (amends D-042) | 2026-12-15 |
+| [D-045](#d-045) | A player's own games are matched with the game list on the PC, by the list's status only | accepted | 2026-12-15 |
+| [D-046](#d-046) | `tgos games` reads Epic games from Heroic and legendary; the Windows pre-check names the games to keep on Windows | accepted | 2026-12-15 |
+| [D-047](#d-047) | This PC's TPM and faulty TPM firmware are shown, not judged | accepted | 2026-12-15 |
+| [D-048](#d-048) | Known firmware flaws of the board and the TPM are shown, not judged, and only as far as a source states them | accepted | 2026-12-15 |
 | [D-055](#d-055) | An AMD card that amdgpu would power down through ATPX on a desktop stays powered (udev rule) | accepted | 2026-12-15 |
 | [D-056](#d-056) | The health of SATA disks is read once at each start of Protected Gaming Mode, before the capability lock | accepted | 2026-12-15 |
 | [D-060](#d-060) | A loaded update gets the kernel parameters of its `kargs.d` also on the `rpm-ostree` path | accepted | 2026-12-15 |
 | [D-061](#d-061) | At a shutdown during an update, the check for failed versions waits for rpm-ostree's service | accepted | 2026-12-15 |
 | [D-065](#d-065) | A release candidate is pinned on a branch `release/...` and built there, not as a build of `dev` | accepted | 2026-12-15 |
 | [D-066](#d-066) | A CA restricted to `2.23.133.8.12` may issue EK certificates, but only under Intel's On-Die CA | accepted | 2026-12-15 |
+| [D-062](#d-062) | One desktop notice at the login when this start does not meet the anti-cheat requirements | accepted | 2026-12-15 |
 
 ## Records
 
@@ -1271,6 +1276,41 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Evidence:** E-102; [prover's report](../evidence/tpm/prover/REPORT.md), [fixes and sources](../evidence/tpm/FIXES.md),
   [tests](../evidence/tpm/unit-tests.txt); `tests/test_tpm_info.py`.
 
+### D-048
+
+**Known firmware flaws of the board and the TPM are shown, not judged: TGOS names only what a source states for that hardware**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-15 (E-103).
+- **Context:** Riot found in 2025 that the firmware of some ASUS, GIGABYTE, MSI and ASRock boards said that it protected memory
+  against devices before the start but switched the IOMMU on too late (CERT VU#382314: CVE-2025-11901, -14302, -14303, -14304). Riot's
+  Vanguard may ask for the BIOS update before VALORANT starts (`VAN-3`). The makers name chipsets, not boards or BIOS versions. KI-71
+  listed three TPM flaws that TGOS did not detect: ROCA (Infineon, CVE-2017-15361), TPM-Fail (ST33, CVE-2019-16863; Intel PTT,
+  CVE-2019-11090) and faulTPM (AMD fTPM, Zen 1 to 3). `TGOS-FW-1` asks for BIOS and TPM firmware to be checked against such lists.
+- **Decision:** `src/tgos/status/boardinfo.py` reads the board's maker and model, the BIOS's version and date, the chipset (the Intel
+  chipset's PCI id, else a chipset in the board's name) and the firmware's Kernel DMA Protection flag (ACPI DMAR or IVRS). It warns
+  when the maker lists the chipset and the BIOS is dated before 2025: the flaw was found in 2025, so such a BIOS cannot have the fix. A
+  newer BIOS gets an information note, because no list that TGOS uses says which versions have the fix. `tpminfo.py` adds ST's list of
+  TPM-Fail firmware (warning) and a faulTPM note for an AMD fTPM on a processor the Linux kernel counts as Zen 1 to 3 (information);
+  `ekroca.py` tests the RSA endorsement certificate of an Infineon TPM for ROCA's fingerprint (warning if found). `tgos status`, the
+  dashboard and the Windows pre-check show all of it; none of it changes a check, the verdict or an exit code (as D-047).
+- **Rejected alternatives and why:** (1) Comparing BIOS versions with a list: the makers published none in their advisories, and a
+  version string means something else for each maker. (2) Trusting the Kernel DMA Protection flag: the flaw was firmware that set it
+  without protecting the start; the flag is shown, never taken as proof. (3) A warning for every BIOS of a listed chipset: a BIOS from
+  2026 most likely has the fix, and a warning would ask players to do what they did. (4) ROCA by Infineon's firmware version: no primary
+  list of affected versions could be read (Microsoft's ADV170012 and Infineon's page need a browser), and a firmware update leaves the
+  factory certificate's key as it was; the key itself is the exact test. (5) Reading the EK certificate with an owner or lockout-counted
+  authorization: the read is made only when the index allows its own empty password and is exempt from the lockout counter
+  (TPMA_NV_AUTHREAD and TPMA_NV_NO_DA), so a refusal can never count towards a lockout. (6) Detecting TPM-Fail on Intel PTT: Intel lists
+  fixed versions of its Management Engine, not of the TPM's reported firmware, and no source maps one to the other. (7) Rejecting a ROCA
+  key in the verifier: that belongs to the EK checks, which another thread is changing; it is proposed there.
+- **Consequences:** `tgos status` reads `/sys/class/dmi/id` (four values, never a serial number or UUID), the PCI ids of ISA bridges,
+  the first bytes of the DMAR and IVRS tables, `/proc/cpuinfo`, and on an Infineon TPM up to 4 KB of its endorsement certificate, which
+  is tested and never printed or kept. The Windows pre-check reads the same through the registry, `GetSystemFirmwareTable` and Windows'
+  TPM Base Services. What is not covered is in KI-72.
+- **Evidence:** E-103; [prover's report](../evidence/firmware-flaws/prover/REPORT.md), [fixes and sources](../evidence/firmware-flaws/FIXES.md),
+  [tests](../evidence/firmware-flaws/unit-tests.txt); `tests/test_firmware_flaws.py`.
+
 ### D-055
 
 **An AMD card that amdgpu would power down through ATPX on a desktop stays powered**
@@ -1407,6 +1447,36 @@ Open decisions that only the project's owner can take are not recorded here unti
   was read in the units and not seen in a VM.
 - **Evidence:** E-132, [record](../evidence/fixes/failed-updates/README.md),
   [shutdown-source.txt](../evidence/fixes/failed-updates/shutdown-source.txt); `tests/test_failed_updates.py`.
+
+### D-062
+
+**One desktop notice at the login when this start does not meet the anti-cheat requirements**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-15 (E-135).
+- **Context:** whether a PC meets the requirements was shown only by `tgos status` and the TGOS Security Dashboard. A new player is
+  not told that either exists: after the first login Bazzite's welcome window and Steam come up. A PC whose firmware has the IOMMU
+  or Secure Boot off is `NOT_MET`, and the first sign is a game with Easy Anti-Cheat that does not start
+  ([newcomer's reading](../evidence/fixes/first-boot/README.md), row 7).
+- **Decision:** an XDG autostart entry, `/etc/xdg/autostart/org.tgos.LoginNotice.desktop`, runs `tgos-dashboard --login-notice`
+  at the login. It waits up to 180 s for the result that `tgos-status.service` writes for this start (`/run/tgos/status.json`,
+  root's only, `meta.boot_id` of this start) and shows one notice through the desktop's notification service if the verdict is
+  `not_met`: the failed checks by name, or in General mode, which never meets them, that a restart brings Protected Gaming Mode
+  back. A click on it (and its button, where the desktop shows one) opens the dashboard for 30 minutes. Nothing is shown for
+  `met` and `met_on_virtual_tpm`, or when no trusted result of this start comes; a VM whose checks fail gets the notice like a PC.
+  One notice per start and login (a mark in `$XDG_RUNTIME_DIR`). If the desktop's notification service does not answer yet, it
+  asks again for a minute; if it never answers, the mark goes, and the next login tries again.
+- **Rejected alternatives and why:**
+  1. Opening the dashboard at every login: a window nobody asked for, also when everything is met.
+  2. A notice from the root service itself: a system service has no desktop session to show it in.
+  3. `notify-send`: it is not certain to be in the image; the dashboard already needs PyGObject, which talks to the same service.
+  4. A notice also for `met_on_virtual_tpm`: VMs are the lab's, and their result is never `met` on purpose (KI-42).
+- **Consequences:** a player in General mode sees the notice at every login of that start, also when they chose General on
+  purpose. After 30 minutes a click on a notice that the desktop keeps in its history does nothing. A user switches it off in the desktop's autostart settings, or with a file of their own of the same name in
+  `~/.config/autostart` that says `Hidden=true`. It measures nothing and changes nothing; it repeats the root service's result.
+  UNIT only: the notification service of KDE Plasma was replaced by a stand-in in the tests, so how Plasma shows the notice and
+  its actions is **[UNTESTED]**.
+- **Evidence:** E-135; `src/tgos/dashboard/notice.py`, `tests/test_login_notice.py`.
 
 ### D-056
 
