@@ -1,0 +1,283 @@
+#!/usr/bin/python3 -I
+"""Read the health of SATA disks once at the start of Protected Gaming Mode, before the capability lock, and warn the person at the screen.
+
+Why. A SATA disk's health (SMART) is read with raw ATA commands, and the kernel lets only a process with CAP_SYS_RAWIO send them. Protected
+Gaming Mode takes that capability from every process for the whole start (tgos-protected-hardening: the IOMMU domain type lock), so udisks,
+smartd and KDE's disk monitor can no longer read a SATA disk's health: udisks fails every 10 minutes and smartd skips the disk (KI-34,
+DEVELOPMENT.md E-121). A failing disk would then give no warning. NVMe disks are not affected (their health needs no raw commands).
+
+How. `tgos-disk-health check` runs as tgos-disk-health.service right after the switch to the real root, ordered before
+tgos-protected-hardening, which drops the capability (D-056). Its only capability is CAP_SYS_RAWIO, /sys is read-only for it (so it cannot
+change an IOMMU group's type), and the only place it may write is its own directory, /run/tgos-disk-health (not /run/tgos, where the lock
+writes its own results). With that capability it can send any ATA command to the disks it may open; it sends only read commands.
+
+For each whole disk behind the kernel's ATA layer (not USB, not NVMe, not SAS) it runs `smartctl --json -H -A -l error`. smartctl's own
+command timeout is 60 s, and a command that waits in the kernel cannot be killed, so the program does not wait for a smartctl that has not
+ended in time: it kills it, waits half a second, and goes on, with a total limit of 12 s. The result file is written before the first disk
+and after each one, without serial numbers, so a hanging disk does not take the others' results with it. A disk that did not answer is a
+warning too. A smartctl left waiting in the kernel still holds CAP_SYS_RAWIO when the lock is set: it is recorded as a holder and PM-2
+fails until it ends (fails closed, INV-13).
+
+Run again after the lock (a manual start), it would only get "unknown" for every disk: it then leaves the file of this start as it is.
+
+`tgos-disk-health notify` runs in the desktop session (tgos-disk-health-notify.service, a user unit) and shows a desktop notification for
+each disk that is failing or shows warning signs. Nothing for a healthy disk. Between starts nothing watches the SATA disks; General mode
+keeps the usual monitors.
+
+The verdicts, from smartctl's exit status (smartctl(8), "EXIT STATUS") and the disk's own counters of bad sectors:
+  failing  bit 3 (the disk's own SMART status says it is failing), the JSON's smart_status.passed false, or bit 4 (an attribute that
+           predicts failure is at or below its threshold now)
+  warning  bit 5 (such an attribute was below its threshold in the past), the disk did not answer in time, or above 0 in one of
+           Reallocated_Sector_Ct, Current_Pending_Sector, Offline_Uncorrectable (by smartctl's name for the attribute, the first number
+           of its formatted raw value, so that a drive whose maker uses the id for something else is not misread); bit 2 (some SMART
+           command failed) is added as a reason
+  unknown  bits 0 or 1 (smartctl could not run or could not open the disk), or bit 2 with nothing else found
+  ok       none of these
+Bit 6 (the disk's error log has entries) is kept in the file as a count and in the journal, not shown on the desktop: the log never empties.
+"""
+import json
+import os
+import re
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+NAME = "tgos-disk-health"
+SMARTCTL = "/usr/bin/smartctl"
+RESULT = Path("/run/tgos-disk-health/disk-health.json")
+SCHEMA = "tgos-disk-health/1"
+PER_DISK_SECONDS = 8
+TOTAL_SECONDS = 12                   # the unit's TimeoutStartSec= is 20 s
+COUNTERS = {"Reallocated_Sector_Ct": "reallocated sectors", "Current_Pending_Sector": "sectors waiting to be reallocated",
+            "Offline_Uncorrectable": "sectors that could not be read"}
+DISK = re.compile(r"sd[a-z]+$")
+CAP_SYS_RAWIO = 17
+
+
+def clean(text) -> str:
+    """Letters, digits and plain punctuation only: no markup (<b>, <a href>) and no control characters from what a disk reports."""
+    return re.sub(r"[^\w .,'()/+:-]", "", str(text or ""), flags=re.A)[:120]
+
+
+def log(prio: int, msg: str) -> None:
+    print(f"<{prio}>{msg}", flush=True)
+
+
+def ata_disks(sys_root: Path = Path("/sys")) -> list[str]:
+    """Whole disks (sda, sdb, ...) that sit behind the kernel's ATA layer: their device path runs through an ataN port. USB disks (their
+    path runs through a USB host), NVMe disks and disks behind a SAS controller are left out."""
+    found = []
+    for blk in sorted((sys_root / "class/block").glob("sd*")):
+        if not DISK.fullmatch(blk.name):
+            continue
+        try:
+            path = os.path.realpath(blk / "device")
+        except OSError:
+            continue
+        parts = path.split("/")
+        if any(re.fullmatch(r"ata\d+", p) for p in parts) and not any(p.startswith("usb") for p in parts):
+            found.append(blk.name)
+    return found
+
+
+def counter(attr: dict) -> int | None:
+    """The first number of smartctl's formatted raw value (attribute 5's default raw16 format shows the count first), else the raw value."""
+    raw = attr.get("raw") or {}
+    m = re.match(r"\s*(\d+)", str(raw.get("string") or ""))
+    if m:
+        return int(m.group(1))
+    return raw.get("value") if isinstance(raw.get("value"), int) else None
+
+
+def judge(report: dict, exit_status: int) -> tuple[str, list[str]]:
+    """(verdict, reasons) from smartctl's JSON report and exit status."""
+    if exit_status & 0b11:
+        return "unknown", [f"smartctl could not open or query the disk (exit status {exit_status})"]
+    reasons, warn = [], []
+    failing = False
+    if exit_status & 8 or (report.get("smart_status") or {}).get("passed") is False:
+        failing = True
+        reasons.append("the disk's own health check says it is failing")
+    if exit_status & 16:
+        failing = True
+        reasons.append("a value that predicts failure is at or below its limit")
+    if exit_status & 32:
+        warn.append("a value that predicts failure was below its limit in the past")
+    for attr in ((report.get("ata_smart_attributes") or {}).get("table") or []):
+        if isinstance(attr, dict) and attr.get("name") in COUNTERS:
+            n = counter(attr)
+            if isinstance(n, int) and n > 0:
+                warn.append(f"{n} {COUNTERS[attr['name']]}")
+    if exit_status & 4:
+        warn.append("some SMART commands to the disk failed")
+    if failing:
+        return "failing", reasons + warn
+    if warn and warn != ["some SMART commands to the disk failed"]:
+        return "warning", warn
+    if warn:
+        return "unknown", warn
+    return "ok", []
+
+
+def run_smartctl(name: str, seconds: float) -> tuple[int | None, str]:
+    """(exit status, stdout); exit status None if smartctl did not end in time. A smartctl that waits for the disk in the kernel cannot be
+    killed until its command ends, so it is not waited for: it is left behind, and the program goes on."""
+    p = subprocess.Popen([SMARTCTL, "--json=c", "-H", "-A", "-l", "error", f"/dev/{name}"], stdout=subprocess.PIPE,
+                         stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL, text=True)
+    try:
+        out, _ = p.communicate(timeout=max(seconds, 0.1))
+        return p.returncode, out
+    except subprocess.TimeoutExpired:
+        p.send_signal(signal.SIGKILL)
+        try:
+            p.wait(timeout=0.5)
+        except subprocess.TimeoutExpired:
+            pass
+        return None, ""
+
+
+def read_disk(name: str, seconds: float = PER_DISK_SECONDS, run=None) -> dict:
+    """What smartctl says about /dev/NAME, reduced to what the notification and a reader of the file need. No serial number."""
+    entry = {"disk": name, "model": "", "verdict": "unknown", "reasons": [], "exit_status": None}
+    try:
+        status, out = (run or run_smartctl)(name, seconds)
+    except OSError as e:
+        entry["reasons"] = [f"smartctl could not be started: {clean(e.strerror or e)}"]
+        return entry
+    if status is None:
+        entry["verdict"], entry["reasons"] = "warning", [f"the disk did not answer within {seconds:.0f} s"]
+        return entry
+    try:
+        report = json.loads(out or "{}")
+    except ValueError:
+        report = {}
+    report = report if isinstance(report, dict) else {}
+    entry["exit_status"] = status
+    entry["model"] = clean(report.get("model_name") or report.get("model_family"))[:80]
+    entry["verdict"], entry["reasons"] = judge(report, status if status >= 0 else 1)
+    temp = (report.get("temperature") or {}).get("current")
+    hours = (report.get("power_on_time") or {}).get("hours")
+    errors = ((report.get("ata_smart_error_log") or {}).get("summary") or {}).get("count")
+    if isinstance(temp, int):
+        entry["temperature_c"] = temp
+    if isinstance(hours, int):
+        entry["power_on_hours"] = hours
+    if isinstance(errors, int) and errors > 0:
+        entry["error_log_entries"] = errors
+    return entry
+
+
+def boot_id() -> str:
+    try:
+        return Path("/proc/sys/kernel/random/boot_id").read_text().strip()
+    except OSError:
+        return ""
+
+
+def has_rawio(status: Path = Path("/proc/self/status")) -> bool:
+    try:
+        for line in status.read_text().splitlines():
+            if line.startswith("CapEff:"):
+                return bool(int(line.split()[1], 16) >> CAP_SYS_RAWIO & 1)
+    except (OSError, ValueError, IndexError):
+        pass
+    return False
+
+
+def write_result(doc: dict, path: Path = RESULT) -> None:
+    """Atomically, readable by everybody (the notification runs as the user)."""
+    fd, tmp = tempfile.mkstemp(prefix=".disk-health.", dir=path.parent)
+    try:
+        with os.fdopen(fd, "w") as f:
+            json.dump(doc, f, indent=1, sort_keys=True)
+            f.write("\n")
+        os.chmod(tmp, 0o644)
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+
+
+def check(sys_root: Path = Path("/sys"), path: Path = RESULT, run=None, clock=time.monotonic, rawio=has_rawio) -> int:
+    if not rawio():
+        log(5, "no CAP_SYS_RAWIO: a SATA disk's health can only be read before the lock at the start; the result of this start stays as it is")
+        return 0
+    names = ata_disks(sys_root)
+    doc = {"schema": SCHEMA, "boot_id": boot_id(), "time": int(time.time()), "complete": False,
+           "disks": [{"disk": n, "model": "", "verdict": "unknown", "reasons": ["not read yet"], "exit_status": None} for n in names],
+           "note": "Read once at the start of Protected Gaming Mode, before CAP_SYS_RAWIO was dropped; not watched until the next start."}
+    write_result(doc, path)
+    deadline = clock() + TOTAL_SECONDS
+    for i, n in enumerate(names):
+        left = deadline - clock()
+        if left <= 0.5:
+            doc["disks"][i]["reasons"] = ["not read: the time for all disks had run out"]
+            continue
+        d = read_disk(n, min(PER_DISK_SECONDS, left), run)
+        doc["disks"][i] = d
+        write_result(doc, path)
+        what = f"/dev/{d['disk']}" + (f" ({d['model']})" if d["model"] else "")
+        extra = f"; {d['error_log_entries']} entries in its error log" if d.get("error_log_entries") else ""
+        if d["verdict"] in ("failing", "warning"):
+            log(4, f"{what}: {d['verdict']}: " + "; ".join(d["reasons"]) + extra)
+        elif d["verdict"] == "unknown":
+            log(5, f"{what}: health unknown: " + "; ".join(d["reasons"]) + extra)
+        else:
+            log(6, f"{what}: ok{extra}")
+    doc["complete"] = True
+    write_result(doc, path)
+    if not names:
+        log(6, "no SATA disk to check")
+    return 0
+
+
+def messages(doc: dict, current_boot: str) -> list[tuple[str, str, str]]:
+    """(urgency, title, body) for each disk that is failing or shows warning signs, from a result file of this start only."""
+    if not isinstance(doc, dict) or doc.get("schema") != SCHEMA or doc.get("boot_id") != current_boot:
+        return []
+    out = []
+    for d in doc.get("disks") or []:
+        if not isinstance(d, dict) or d.get("verdict") not in ("failing", "warning") or not DISK.fullmatch(str(d.get("disk", ""))):
+            continue
+        name = clean(d.get("model")) or f"/dev/{d['disk']}"
+        reasons = "; ".join(clean(r) for r in (d.get("reasons") or [])[:4])
+        if d["verdict"] == "failing":
+            out.append(("critical", f"The disk {name} is failing",
+                        f"{reasons}. Copy your files to another disk now. TGOS checked it at this start; Protected Gaming Mode cannot "
+                        "watch it while the PC runs."))
+        else:
+            out.append(("normal", f"The disk {name} shows warning signs",
+                        f"{reasons}. Keep a copy of your files elsewhere. TGOS checks SATA disks at every start of Protected Gaming Mode."))
+    return out
+
+
+def notify(path: Path = RESULT, run=subprocess.run) -> int:
+    try:
+        doc = json.loads(path.read_text())
+    except (OSError, ValueError):
+        return 0
+    for urgency, title, body in messages(doc, boot_id()):
+        try:
+            run(["notify-send", "--app-name=TGOS", "--icon=drive-harddisk", f"--urgency={urgency}", title, body], timeout=30)
+        except (OSError, subprocess.TimeoutExpired):
+            print(f"{NAME}: {title}: {body}", file=sys.stderr)
+    return 0
+
+
+def main(argv: list[str]) -> int:
+    if argv[1:] == ["check"]:
+        return check()
+    if argv[1:] == ["notify"]:
+        return notify()
+    print(f"usage: {NAME} check|notify", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

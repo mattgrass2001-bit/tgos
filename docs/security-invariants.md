@@ -493,7 +493,11 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   carries `tgos.mode=protected`. It removes the capability with a systemd drop-in in `/run` and `daemon-reexec`, which
   locks every IOMMU group's domain type, checks that a new process cannot change one, and records the boot id and every
   earlier process that still holds the capability (pid, start time, name). `tgos-protected-sysctl.service` puts the
-  measured sysctl values back after `systemd-sysctl` and records them.
+  measured sysctl values back after `systemd-sysctl` and records them. `tgos-disk-health.service` (D-056) runs just
+  before the drop with `CAP_SYS_RAWIO` as its only capability, `/sys` read-only (so it cannot change an IOMMU group's
+  type) and only its own directory writable (not `/run/tgos`). Its program has ended before the drop: the hardening
+  unit is ordered after it, and the program bounds itself to about 12.5 s. A `smartctl` it left behind, stuck on a disk
+  that does not answer, is recorded as a holder and fails PM-2 like any other.
 - **Why:** [D-009](decisions.md#d-009), [D-015](decisions.md#d-015) (the lock drops `CAP_SYS_RAWIO`);
   [R2](threat-model.md#r2--runtime-iommu-downgrade-on-an-unbound-device--partial-closed-for-a-running-protected-boot-not-attestable),
   [R10](threat-model.md#r10--the-deployment-is-not-pinned-and-userspace-and-etc-are-not-measured--open);
@@ -513,7 +517,9 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `tests/test_verdict_r4.py::test_img1_part_b_local_status_sees_the_unmeasured_mask`,
   `tests/test_verdict_r4b.py::test_p_mut_v29_pm2_requires_the_iommu_type_lock_to_be_reported_active`,
   `tests/test_image_runtime.py::test_hardening_result_records_boot_id_and_rawio_holders`,
-  `tests/test_image_runtime.py::test_sysctl_rerun_restores_and_is_idempotent`. The drop itself, in the shell script, has
+  `tests/test_image_runtime.py::test_sysctl_rerun_restores_and_is_idempotent`,
+  `tests/test_disk_health.py::test_the_check_runs_before_the_lock_ends_before_it_and_may_touch_only_disks_and_its_own_directory`,
+  `tests/test_disk_health.py::test_the_lock_is_not_ordered_before_the_check`. The drop itself, in the shell script, has
   no unit test.
 - **Level:** PHYSICAL: on the real PC the hardening result was `ok` with the lock active, and a new process's write of an
   IOMMU group type was refused with "Permission denied"

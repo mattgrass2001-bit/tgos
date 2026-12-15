@@ -1,0 +1,37 @@
+== the new test files on this tree
+tests/test_everyday_tweaks.py                    57 passed in 5.70s
+== the same tests on an image without the new files (the old image)
+tests/test_everyday_tweaks.py                    57 failed in 1.60s
+== mutants: a copy of image/files with one change; every line must say 'failed'
+bluetooth: autoswitch stays true               4 failed, 53 passed in 5.16s
+bluetooth: setting renamed                     2 failed, 55 passed in 5.39s
+sound: timeout 5                               1 failed, 56 passed in 5.28s
+sound: inputs left out                         1 failed, 56 passed in 5.02s
+sound: no pattern mark                         1 failed, 56 passed in 5.81s
+cursor: variable 0                             1 failed, 56 passed in 5.70s
+no mark line in the files                      1 failed, 56 passed in 5.17s
+foreign files overwritten and removed          21 failed, 36 passed in 4.43s
+links followed                                 3 failed, 54 passed in 4.58s
+mode 0600                                      1 failed, 56 passed in 5.23s
+on writes again when it is on                  1 failed, 56 passed in 5.17s
+relative XDG_CONFIG_HOME accepted              1 failed, 56 passed in 4.79s
+restarts WirePlumber itself                    1 failed, 56 passed in 5.93s
+writes beside the settings folder instead      37 failed, 20 passed in 3.83s
+a folder or a pipe at the path is read         2 failed, 55 passed in 65.40s (0:01:05)
+a text that cannot be decoded counts as off    2 failed, 55 passed in 5.07s
+an error while looking (folder not searchable) is not caught 4 failed, 53 passed in 4.97s
+off removes the whole folder                   2 failed, 55 passed in 5.08s
+a file with our mark counts as ours            7 failed, 50 passed in 5.50s
+other line ends read as ours                   2 failed, 55 passed in 5.48s
+a relative HOME accepted                       1 failed, 56 passed in 5.47s
+a failed removal exits 0                       1 failed, 56 passed in 5.75s
+list calls a foreign file off                  1 failed, 56 passed in 5.78s
+a link above the file is written through       1 failed, 56 passed in 5.23s
+temporary file in another folder               1 failed, 56 passed in 5.30s
+temporary file left behind                     1 failed, 56 passed in 5.52s
+a parallel removal is an error                 1 failed, 56 passed in 5.37s
+recipe: the name is split and expanded         1 failed, 56 passed in 5.54s
+recipe: the arguments are split and expanded   1 failed, 56 passed in 5.12s
+recipe: typed words reach the shell            2 failed, 55 passed in 4.89s
+recipe: root allowed                           1 failed, 56 passed in 5.95s
+recipe: asks for a password                    2 failed, 55 passed in 4.62s

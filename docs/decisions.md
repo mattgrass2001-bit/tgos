@@ -87,6 +87,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-047](#d-047) | This PC's TPM and faulty TPM firmware are shown, not judged | accepted | 2026-12-15 |
 | [D-048](#d-048) | Known firmware flaws of the board and the TPM are shown, not judged, and only as far as a source states them | accepted | 2026-12-15 |
 | [D-055](#d-055) | An AMD card that amdgpu would power down through ATPX on a desktop stays powered (udev rule) | accepted | 2026-12-15 |
+| [D-056](#d-056) | The health of SATA disks is read once at each start of Protected Gaming Mode, before the capability lock | accepted | 2026-12-15 |
 | [D-060](#d-060) | A loaded update gets the kernel parameters of its `kargs.d` also on the `rpm-ostree` path | accepted | 2026-12-15 |
 | [D-061](#d-061) | At a shutdown during an update, the check for failed versions waits for rpm-ostree's service | accepted | 2026-12-15 |
 
@@ -473,7 +474,7 @@ Open decisions that only the project's owner can take are not recorded here unti
   for root (E-040). Root cannot open `/proc/kcore` in Protected Gaming Mode (VIRTUAL, E-047; on 0.1.7:
   [log](../evidence/M7/proton-tgos-0.1.7/protected.txt)). A mask of the unit is reported locally by PM-2 and, when it is
   on the measured line, by K-6; a remote verifier cannot see an `/etc` mask ([threat-model.md](threat-model.md) R2,
-  [PARTIAL]). A lockdown gate for this write in the kernel is one of the upstream proposals of roadmap task 8.
+  [PARTIAL]). A lockdown gate for this write in the kernel is one of the upstream proposals of roadmap task 8. *(Since 2026-12-15, [D-056](#d-056): the SATA disks' health is read once at each start, before the drop.)*
 - **Evidence:** E-022; [experiment](../evidence/M4/iommu-lock-experiment-fc45.txt) (VIRTUAL, Fedora 45 VM); test N-11 of
   the security suite in every release run; [protected-gaming-mode.md](protected-gaming-mode.md) §2.
 - Written down on 2026-12-14 from: DEVELOPMENT.md E-022, E-040, E-047; image/README.md lines 81-130;
@@ -1441,3 +1442,62 @@ Open decisions that only the project's owner can take are not recorded here unti
   was read in the units and not seen in a VM.
 - **Evidence:** E-132, [record](../evidence/fixes/failed-updates/README.md),
   [shutdown-source.txt](../evidence/fixes/failed-updates/shutdown-source.txt); `tests/test_failed_updates.py`.
+
+### D-056
+
+**The health of SATA disks is read once at each start of Protected Gaming Mode, before the capability lock**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-15 (KI-34, after the development PC's journal showed udisks failing every 10 minutes and smartd
+  skipping its SATA disk in Protected Gaming Mode, E-121).
+- **Context:** a SATA disk's health (SMART) is read with raw ATA commands, which the kernel allows only with
+  `CAP_SYS_RAWIO`. Protected Gaming Mode removes that capability from every process for the whole start, so that no
+  process can change an IOMMU group's domain type ([D-015](#d-015), INV-13). Without SMART, a failing SATA disk gives no
+  warning. NVMe disks are not affected. The kernel offers no intended other way to a SATA disk's health: SCSI LOG SENSE,
+  which an unprivileged reader may send, is not translated for ATA disks, and `drivetemp` gives only the temperature.
+  (THEORETICAL, read in Linux v7.3.5, not tried: ATA_12 pass-through shares opcode 0xa1 with GPCMD_BLANK, which
+  `scsi_cmd_allowed()` lets a process that opened the disk for writing send without `CAP_SYS_RAWIO`. That alias is no way
+  for TGOS to build on.)
+- **Decision:** `tgos-disk-health.service` runs right after the switch to the real root, ordered before
+  `tgos-protected-hardening.service`, only on protected boots. It runs `smartctl --json -H -A -l error` (read
+  commands only) for every whole disk that the kernel's ATA layer drives (not USB, not NVMe, not SAS), at most 8 s each
+  and 12 s in all; a `smartctl` that has not ended by then is killed and not waited for. It writes
+  `/run/tgos-disk-health/disk-health.json` without serial numbers, before the first disk and after each one, and names a
+  failing or suspect disk in the journal. Its only capability is `CAP_SYS_RAWIO`, with which it could send any ATA
+  command, writes included, to the `sd` disks it may open; `/sys` is read-only for it, so it cannot change an IOMMU
+  group's type even before the drop; it has no network, and it may write only its own directory, not `/run/tgos`, where
+  the lock writes its results. A manual start is refused, and without the capability it changes nothing. The user unit
+  `tgos-disk-health-notify.service` shows a desktop notification for each failing or suspect disk at the login.
+- **Rejected alternatives and why:**
+  1. A daemon that keeps `CAP_SYS_RAWIO` after the drop, sandboxed, with PM-2 allowing it: a living holder of the
+     capability is exactly what INV-13 forbids, and a remote verifier could not tell it from any other holder.
+  2. Leaving it to General mode: a player who stays in Protected Gaming Mode would never be warned.
+  3. `drivetemp` (the kernel's SATA temperature sensor): temperature is not health.
+  4. Running the check later in parallel and letting the hardening unit wait for it: more moving parts for the same
+     result, and the lock would start later.
+- **Consequences:** the health is read once per start, not watched while the PC runs. A disk that is asleep at the
+  start is woken by the reads. Each start of Protected Gaming Mode takes longer by the time the reads take (not
+  measured), at most about 12.5 s when disks do not answer: the program bounds itself, and the unit does not wait for a
+  left-behind `smartctl` (`KillMode=process`). Such a `smartctl`, stuck in the kernel on a disk that does not answer
+  (smartctl's own command timeout is 60 s), still holds the capability at the drop: it is recorded as a holder and PM-2
+  fails until it ends (fails closed, INV-13). A disk that did not answer is shown as a warning. USB disks are not read
+  (their bridges vary). udisks still logs its failures every 10 minutes.
+- **Evidence:** [image/files/usr/libexec/tgos/tgos-disk-health](../image/files/usr/libexec/tgos/tgos-disk-health),
+  [tests/test_disk_health.py](../tests/test_disk_health.py); E-124, [record](../evidence/fixes/disk-health/README.md)
+  with the independent review. Not yet seen at a real start.
+
+### D-050
+
+**A fix that gives something up is an opt-in file in the person's settings, not a default of the image**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-15 (the everyday-annoyances thread; [E-110](../DEVELOPMENT.md)).
+- **Context:** Five everyday fixes became image defaults ([E-086](../DEVELOPMENT.md)): each costs little and helps nearly everybody who has the complaint. Three more do not fit that: a Bluetooth headset that stays in
+  music quality loses its own microphone; sound devices that never sleep use more power and stay busy; a software cursor may use more power and helps only some graphics cards.
+- **Decision:** those three are files that `ujust tgos-tweaks NAME on` writes into the person's own settings folder (`$XDG_CONFIG_HOME` or `~/.config`), and `off` removes. The helper writes no file below `/usr` or `/etc`, asks for
+  no password, starts no program, removes only a file whose whole text is its own, and refuses a link (also as a folder above the file; the settings folder itself may be one), an edited file and anything that is not a plain file. The recipe refuses to run as root. A default is for a complaint where the cost is small and the same for everybody.
+- **Rejected alternatives and why:** (1) Defaults in the image, with a note on how to turn them off: the headset's microphone is what many people buy a headset for, and the cursor file helps only a few cards. (2) A `ujust` recipe that writes below
+  `/etc` with `pkexec`: it would change the system for a trade-off of one person, and it would be a file that an image update has to carry. (3) Only a paragraph of instructions: the files are short, and people copy them wrongly
+  (WirePlumber changed its file format between 0.4 and 0.5).
+- **Consequences:** The files live in the person's home, so a new image changes nothing there (KI-75). Whether WirePlumber and KWin read them is [UNTESTED].
+- **Evidence:** [docs/linux-annoyances.md](linux-annoyances.md), `tests/test_everyday_tweaks.py`, [record](../evidence/fixes/everyday-tweaks/README.md).

@@ -218,12 +218,17 @@ Five small image defaults for annoyances that Linux gamers repeat, from the rank
 unchanged, shader caches of 10 GiB, Wi-Fi power saving off, and NetworkManager never renaming the PC. UNIT only (E-086): their tests read the files, and nothing
 was started as an image or on a PC. They are not in a release.
 
+Three more are opt-in, because each gives something up: `ujust tgos-tweaks` turns on a Bluetooth headset that keeps its music quality when a program opens a
+microphone, sound devices that do not go to sleep after 5 seconds (no pop after a pause), and a software mouse cursor. Each is one file in the person's own
+settings folder (D-050, E-110). UNIT only: no WirePlumber or KWin has read the files. They are not in a release.
+
 ### Fixes on `dev` beside the five parts
 
 | Fix | Highest level | Record |
 |---|---|---|
 | The dashboard test that failed on every PC that runs TGOS (KI-20) | UNIT | E-080 |
 | An AMD card that amdgpu would power down through ATPX on a desktop stays powered, so that the screen comes back (KI-80, D-055) | The fault and the workaround's effect PHYSICAL; the rule UNIT, and udev's test mode on the PC | E-120, [record](../evidence/fixes/real-pc/display-wake/README.md) |
+| The health of SATA disks is read once at each start of Protected Gaming Mode, before the capability lock, with a desktop warning (KI-34, D-056) | UNIT; not started anywhere | E-124 |
 
 ### Restart tests (branch `wip/restart-tests`)
 
