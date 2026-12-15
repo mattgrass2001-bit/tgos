@@ -39,7 +39,10 @@ applied, and the experiments were recorded as E-071 to E-079 ([status.md](status
 the lab and then the owner: the lab's unit tests, the release run with what the provers could not show
 without a VM, the update with a layered package, a final review, the tag. `HANDOFF-0.1.8.md` there gives the state of each
 part and the remaining steps in detail. Its section 7 lists the decisions for the owner that the 2026-12-15 work raised,
-among them whether the description of KI-47 may go public, with the push to `dev`, before a release fixes it.
+among them whether the description of KI-47 may go public, with the push to `dev`, before a release fixes it. The same
+holds for the audit's findings, which are public in the repository as soon as it is pushed (KI-60 to KI-69). The audit's
+fixes (E-090 to E-095, UNIT) are or will be on `dev`: four independent reviewers have tried to break them and the second
+rounds fixed what they found (E-095); the lab's release run must show what they could not (a VM boot with the command lines of KI-60; a PHYSICAL re-check of the EK rules on the development PC, KI-62).
 
 Done when:
 - each of the five parts (kernel, menu, status, base, installer) has an independent prover's report that found no

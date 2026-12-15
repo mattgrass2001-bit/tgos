@@ -70,12 +70,21 @@ for u in tgos-bootentries.service tgos-bootentries-finalize.service tgos-mok-che
   ln -sfn "../$u" "/usr/lib/systemd/system/multi-user.target.wants/$u"; done
 ln -sfn ../tgos-protected-hardening.service /usr/lib/systemd/system/sysinit.target.wants/tgos-protected-hardening.service
 ln -sfn ../tgos-protected-sysctl.service /usr/lib/systemd/system/sysinit.target.wants/tgos-protected-sysctl.service
+ln -sfn ../tgos-disk-health.service /usr/lib/systemd/system/sysinit.target.wants/tgos-disk-health.service
+install -d -m 0755 /usr/lib/systemd/user/graphical-session.target.wants
+ln -sfn ../tgos-disk-health-notify.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-disk-health-notify.service
 # Unit syntax check: fail only on diagnostics about our own unit files. (/run is a tmpfs during this RUN step, so
 # the state systemd-analyze leaves in /run never reaches the image; bootc lint: nonempty-run-tmp.)
 systemd-analyze verify --man=no /usr/lib/systemd/system/tgos-*.service >"$REPORT_DIR/systemd-analyze-verify.txt" 2>&1 \
   || echo "systemd-analyze verify exit $? (see report)" >>"$REPORT_DIR/systemd-analyze-verify.txt"
 cat "$REPORT_DIR/systemd-analyze-verify.txt"
-if grep -E '^/usr/lib/systemd/system/tgos-[^:]+:[0-9]+:' "$REPORT_DIR/systemd-analyze-verify.txt"; then
+# --user needs a runtime directory, which a build step does not have; without one it checks nothing ("Failed to initialize manager").
+XDG_RUNTIME_DIR=$(mktemp -d) systemd-analyze verify --user --man=no /usr/lib/systemd/user/tgos-*.service >>"$REPORT_DIR/systemd-analyze-verify.txt" 2>&1 \
+  || echo "systemd-analyze verify --user exit $? (see report)" >>"$REPORT_DIR/systemd-analyze-verify.txt"
+if grep -E 'Failed to initialize manager' "$REPORT_DIR/systemd-analyze-verify.txt"; then
+  echo "systemd-analyze could not check the TGOS units" >&2; exit 1
+fi
+if grep -E '^/usr/lib/systemd/(system|user)/tgos-[^:]+:[0-9]+:' "$REPORT_DIR/systemd-analyze-verify.txt"; then
   echo "systemd-analyze reported problems in TGOS units" >&2; exit 1
 fi
 for u in /usr/lib/systemd/system/tgos-*.service; do

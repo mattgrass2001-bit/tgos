@@ -1,0 +1,13 @@
+[Unit]
+Description=TGOS: tell the person at the screen if a SATA disk was found failing at this start
+Documentation=file:///usr/share/doc/tgos/image-README.md
+# KI-34, D-056. Reads /run/tgos-disk-health/disk-health.json, written by tgos-disk-health.service before the capability lock, and shows a desktop
+# notification for each disk that is failing or shows signs of wear. Nothing for a healthy disk, nothing in General mode (no file).
+# Static user unit: pulled in by /usr/lib/systemd/user/graphical-session.target.wants/ (part of the immutable image).
+ConditionPathExists=/run/tgos-disk-health/disk-health.json
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/tgos/tgos-disk-health notify
