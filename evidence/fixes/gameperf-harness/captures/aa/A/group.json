@@ -1,0 +1,75 @@
+{
+ "command": [
+  "vkcube",
+  "--width",
+  "1280",
+  "--height",
+  "720",
+  "--present_mode",
+  "0"
+ ],
+ "created": "2026-12-15T12:08:39+00:00",
+ "design": {
+  "cache_mode": "inherit",
+  "fps_limit": null,
+  "groups_in_invocation": 2,
+  "hitch_rule": {
+   "cluster_gap_s": 0.25,
+   "factor": 3.0,
+   "floor_ms": 20.0
+  },
+  "invocation": "20261215T120839Z",
+  "mangohud_wrapper": true,
+  "memory_cap_bytes": null,
+  "memory_cap_how": "none (the person asked for no cap)",
+  "runs_requested": 5,
+  "seconds": 4,
+  "trim_start_s": 0.0,
+  "warmup": 1
+ },
+ "env": {
+  "LP_NUM_THREADS": "2"
+ },
+ "inherited_env": {
+  "VK_ICD_FILENAMES": "/usr/share/vulkan/icd.d/lvp_icd.json"
+ },
+ "kind": "frames",
+ "level": {
+  "level": "VIRTUAL",
+  "software_rendered": true,
+  "software_rendered_reason": "no graphics card under /sys/class/drm"
+ },
+ "name": "aa",
+ "notes": "",
+ "phase": null,
+ "python": "3.13.18",
+ "removed_env": [],
+ "scene": "vkcube 1280x720, immediate present, software renderer",
+ "schema": "tgos-gameperf/1",
+ "settings": {},
+ "setup": {
+  "ambient_memory_limit_bytes": null,
+  "cmdline": "mitigations=auto,no_guest_host,no_guest_guest quiet swiotlb=noforce psi=1 rcupdate.rcu_cpu_stall_cputime=1",
+  "cmdline_sha256": "999a856af15e",
+  "cpu_boost": null,
+  "cpu_epp": null,
+  "cpu_governor": null,
+  "cpu_model": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+  "cpu_scaling_driver": null,
+  "cpu_threads": 4,
+  "gpus": [],
+  "intel_no_turbo": null,
+  "kernel_release": "6.18.44-fc-v1782",
+  "loadavg_1m": 2.18,
+  "mem_available_kib": 16099784,
+  "mem_total_kib": 16473196,
+  "on_battery": null,
+  "os": "Ubuntu 24.04.5 LTS",
+  "os_image_version": null,
+  "power_profile": null,
+  "swap_total_kib": 0,
+  "tgos_mode": null,
+  "virtualization": "docker"
+ },
+ "variant": "A"
+}

@@ -1,0 +1,186 @@
+== A/B: llvmpipe with 1 thread against 4 (a variable with a known direction)
+[1/10] A run-01: starting (log 1 s after start, for 4 s)
+    MangoHud finished its log; 1791 frames, 456.2 fps, 1% low 261.2, 0 hitch events
+[2/10] B run-01: starting (log 1 s after start, for 4 s)
+    MangoHud finished its log; 2152 frames, 544.9 fps, 1% low 284.7, 1 hitch events
+[3/10] B run-02: starting (log 1 s after start, for 4 s)
+    MangoHud finished its log; 2114 frames, 535.5 fps, 1% low 371.4, 0 hitch events
+[4/10] A run-02: starting (log 1 s after start, for 4 s)
+    MangoHud finished its log; 2017 frames, 512.0 fps, 1% low 260.2, 0 hitch events
+[5/10] A run-03: starting (log 1 s after start, for 4 s)
+    MangoHud finished its log; 1897 frames, 481.5 fps, 1% low 258.7, 0 hitch events
+[6/10] B run-03: starting (log 1 s after start, for 4 s)
+    MangoHud finished its log; 2234 frames, 565.7 fps, 1% low 359.0, 0 hitch events
+[7/10] B run-04: starting (log 1 s after start, for 4 s)
+    MangoHud finished its log; 1790 frames, 454.0 fps, 1% low 300.7, 1 hitch events
+[8/10] A run-04: starting (log 1 s after start, for 4 s)
+    MangoHud finished its log; 1720 frames, 437.0 fps, 1% low 252.3, 0 hitch events
+[9/10] A run-05: starting (log 1 s after start, for 4 s)
+    MangoHud finished its log; 1568 frames, 397.5 fps, 1% low 272.5, 0 hitch events
+[10/10] B run-05: starting (log 1 s after start, for 4 s)
+    MangoHud finished its log; 1734 frames, 440.1 fps, 1% low 319.9, 0 hitch events
+A: captures/ab/A/report.md
+B: captures/ab/B/report.md
+# Frame times: A against B
+
+- A: `captures/ab/A`  (5 usable runs)
+- B: `captures/ab/B`  (5 usable runs)
+- Variable under test: LP_NUM_THREADS 1 (A) against 4 (B)
+- Differences between A and B that were declared as the variable: `env:LP_NUM_THREADS`
+- A and B were run in one invocation, alternating: yes
+
+- Level of A: **VIRTUAL**, **software-rendered** (no graphics card under /sys/class/drm). A virtual machine: says nothing about a player's PC. The CPU drew the pictures, so the frame times describe the software renderer, not a GPU.
+- Level of B: **VIRTUAL**, **software-rendered** (no graphics card under /sys/class/drm). A virtual machine: says nothing about a player's PC. The CPU drew the pictures, so the frame times describe the software renderer, not a GPU.
+
+## Overall: **better**
+
+Rule: a change counts only when both groups have at least 5 runs, p <= 0.0125 (0.05 divided by the 4 headline metrics), and the change of the mean is larger than the larger run-to-run coefficient of variation and than 2.0 %.
+
+| metric | A mean (sd, n) | B mean (sd, n) | change | p | verdict |
+|---|---|---|---|---|---|
+| **average fps** | 456.85 (43.49, 5) | 508.05 (56.94, 5) | +11.2 % | 0.1508 | no difference found |
+| **1 % low fps** | 260.98 (7.30, 5) | 327.15 (37.19, 5) | +25.4 % | 0.0079 | better |
+| **hitches per minute** | 0.00 (0.00, 5) | 6.08 (8.33, 5) | - | 0.4444 | no difference found |
+| **time lost to hitches, %** | 0.00 (0.00, 5) | 0.22 (0.30, 5) | - | 0.4444 | no difference found |
+| 0.1 % low fps | 185.55 (39.18, 5) | 173.92 (39.30, 5) | -6.3 % | 0.6349 | shown only |
+| 1 % low fps (mean of worst 1 %) | 218.64 (21.16, 5) | 224.79 (44.69, 5) | +2.8 % | 0.8095 | shown only |
+| p99 frame time, ms | 3.83 (0.11, 5) | 3.09 (0.35, 5) | -19.5 % | 0.0079 | shown only |
+| slowest frame, ms | 7.08 (2.42, 5) | 14.62 (8.48, 5) | +106.3 % | 0.0952 | shown only |
+| frame-to-frame change, ms | 0.28 (0.02, 5) | 0.33 (0.04, 5) | +16.3 % | 0.0476 | shown only |
+| GPU load, % (MangoHud) | 0.00 (0.00, 5) | 0.00 (0.00, 5) | - | 1.0000 | shown only |
+| CPU load, % (MangoHud) | 45.60 (0.78, 5) | 64.73 (1.09, 5) | +41.9 % | 0.0079 | shown only |
+
+Rows in bold are the headline metrics that decide the overall word; the others are shown without a verdict (their p-values are not corrected for the number of tests).
+
+## What this does not show
+
+- Frame times of one scene on one machine. Another scene, another resolution or another driver can give another answer.
+- Input latency (click to photon) is not frame time and is not measured here.
+- Whether a hitch is a shader compile or something else (loading, streaming, garbage collection). The cold/warm comparison attributes the difference to first-use work, nothing more.
+- MangoHud's overlay costs a little; it is in every number, so a comparison between two groups is fair, a comparison with a run without MangoHud is not.
+
+exit 0
+== A/A: the same setup twice (must not show a difference)
+[1/10] A run-01: starting (log 1 s after start, for 4 s)
+    MangoHud finished its log; 1901 frames, 484.1 fps, 1% low 282.1, 0 hitch events
+[2/10] A2 run-01: starting (log 1 s after start, for 4 s)
+    MangoHud finished its log; 2126 frames, 539.9 fps, 1% low 315.1, 0 hitch events
+[3/10] A2 run-02: starting (log 1 s after start, for 4 s)
+    MangoHud finished its log; 2332 frames, 592.3 fps, 1% low 338.0, 0 hitch events
+[4/10] A run-02: starting (log 1 s after start, for 4 s)
+    MangoHud finished its log; 2029 frames, 514.4 fps, 1% low 320.2, 0 hitch events
+[5/10] A run-03: starting (log 1 s after start, for 4 s)
+    MangoHud finished its log; 1879 frames, 477.1 fps, 1% low 301.4, 0 hitch events
+[6/10] A2 run-03: starting (log 1 s after start, for 4 s)
+    MangoHud finished its log; 2335 frames, 592.4 fps, 1% low 336.6, 0 hitch events
+[7/10] A2 run-04: starting (log 1 s after start, for 4 s)
+    MangoHud finished its log; 2529 frames, 641.3 fps, 1% low 395.3, 0 hitch events
+[8/10] A run-04: starting (log 1 s after start, for 4 s)
+    MangoHud finished its log; 2651 frames, 672.2 fps, 1% low 434.3, 0 hitch events
+[9/10] A run-05: starting (log 1 s after start, for 4 s)
+    MangoHud finished its log; 2195 frames, 556.0 fps, 1% low 323.8, 0 hitch events
+[10/10] A2 run-05: starting (log 1 s after start, for 4 s)
+    MangoHud finished its log; 1851 frames, 470.4 fps, 1% low 261.1, 0 hitch events
+A: captures/aa/A/report.md
+A2: captures/aa/A2/report.md
+# Frame times: A against B
+
+- A: `captures/aa/A`  (5 usable runs)
+- B: `captures/aa/A2`  (5 usable runs)
+- Differences between A and B that were declared as the variable: none
+- **A and B have the same configuration**: this is a noise check (A/A), not a comparison of two settings.
+- A and B were run in one invocation, alternating: yes
+
+- Level of A: **VIRTUAL**, **software-rendered** (no graphics card under /sys/class/drm). A virtual machine: says nothing about a player's PC. The CPU drew the pictures, so the frame times describe the software renderer, not a GPU.
+- Level of B: **VIRTUAL**, **software-rendered** (no graphics card under /sys/class/drm). A virtual machine: says nothing about a player's PC. The CPU drew the pictures, so the frame times describe the software renderer, not a GPU.
+
+## Overall: **no difference found**
+
+Rule: a change counts only when both groups have at least 5 runs, p <= 0.0125 (0.05 divided by the 4 headline metrics), and the change of the mean is larger than the larger run-to-run coefficient of variation and than 2.0 %.
+
+| metric | A mean (sd, n) | B mean (sd, n) | change | p | verdict |
+|---|---|---|---|---|---|
+| **average fps** | 540.73 (79.79, 5) | 567.26 (64.93, 5) | +4.9 % | 0.5952 | no difference found |
+| **1 % low fps** | 332.35 (59.34, 5) | 329.21 (48.33, 5) | -0.9 % | 0.9206 | no difference found |
+| **hitches per minute** | 0.00 (0.00, 5) | 0.00 (0.00, 5) | - | 1.0000 | no difference found |
+| **time lost to hitches, %** | 0.00 (0.00, 5) | 0.00 (0.00, 5) | - | 1.0000 | no difference found |
+| 0.1 % low fps | 239.02 (35.74, 5) | 235.74 (83.82, 5) | -1.4 % | 0.9603 | shown only |
+| 1 % low fps (mean of worst 1 %) | 279.55 (47.66, 5) | 280.67 (70.53, 5) | +0.4 % | 0.9603 | shown only |
+| p99 frame time, ms | 3.08 (0.47, 5) | 3.09 (0.47, 5) | +0.6 % | 0.9524 | shown only |
+| slowest frame, ms | 7.15 (4.69, 5) | 5.80 (2.88, 5) | -18.9 % | 0.6349 | shown only |
+| frame-to-frame change, ms | 0.20 (0.03, 5) | 0.21 (0.06, 5) | +6.1 % | 0.7143 | shown only |
+| GPU load, % (MangoHud) | 0.00 (0.00, 5) | 0.00 (0.00, 5) | - | 1.0000 | shown only |
+| CPU load, % (MangoHud) | 66.74 (3.39, 5) | 68.11 (3.88, 5) | +2.0 % | 0.5556 | shown only |
+
+Rows in bold are the headline metrics that decide the overall word; the others are shown without a verdict (their p-values are not corrected for the number of tests).
+
+## What this does not show
+
+- Frame times of one scene on one machine. Another scene, another resolution or another driver can give another answer.
+- Input latency (click to photon) is not frame time and is not measured here.
+- Whether a hitch is a shader compile or something else (loading, streaming, garbage collection). The cold/warm comparison attributes the difference to first-use work, nothing more.
+- MangoHud's overlay costs a little; it is in every number, so a comparison between two groups is fair, a comparison with a run without MangoHud is not.
+
+exit 0
+== cold shader cache against warm
+[1/10] main-cold run-01: starting (log 1 s after start, for 4 s)
+    MangoHud finished its log; 1754 frames, 447.3 fps, 1% low 310.5, 0 hitch events; cache 15 files 1294 KiB
+[2/10] main-warm run-01: starting (log 1 s after start, for 4 s)
+    MangoHud finished its log; 1784 frames, 451.9 fps, 1% low 301.4, 0 hitch events; cache 15 files 1294 KiB
+[3/10] main-cold run-02: starting (log 1 s after start, for 4 s)
+    MangoHud finished its log; 1941 frames, 494.7 fps, 1% low 252.6, 0 hitch events; cache 15 files 1294 KiB
+[4/10] main-warm run-02: starting (log 1 s after start, for 4 s)
+    MangoHud finished its log; 2340 frames, 593.3 fps, 1% low 398.0, 0 hitch events; cache 15 files 1294 KiB
+[5/10] main-cold run-03: starting (log 1 s after start, for 4 s)
+    MangoHud finished its log; 2221 frames, 568.4 fps, 1% low 341.4, 0 hitch events; cache 15 files 1294 KiB
+[6/10] main-warm run-03: starting (log 1 s after start, for 4 s)
+    MangoHud finished its log; 2034 frames, 516.2 fps, 1% low 317.3, 1 hitch events; cache 15 files 1294 KiB
+[7/10] main-cold run-04: starting (log 1 s after start, for 4 s)
+    MangoHud finished its log; 1894 frames, 481.5 fps, 1% low 231.2, 0 hitch events; cache 15 files 1294 KiB
+[8/10] main-warm run-04: starting (log 1 s after start, for 4 s)
+    MangoHud finished its log; 2289 frames, 581.2 fps, 1% low 300.4, 1 hitch events; cache 15 files 1294 KiB
+[9/10] main-cold run-05: starting (log 1 s after start, for 4 s)
+    MangoHud finished its log; 2322 frames, 593.3 fps, 1% low 361.0, 0 hitch events; cache 15 files 1294 KiB
+[10/10] main-warm run-05: starting (log 1 s after start, for 4 s)
+    MangoHud finished its log; 1664 frames, 423.7 fps, 1% low 315.1, 0 hitch events; cache 15 files 1294 KiB
+main-cold: captures/stalls/main-cold/report.md
+main-warm: captures/stalls/main-warm/report.md
+# Shader stalls: A (cold cache) against B (warm cache)
+
+- A: `captures/stalls/main-cold`  (5 usable runs)
+- B: `captures/stalls/main-warm`  (5 usable runs)
+- Differences between A and B that were declared as the variable: `design:cache_mode`
+- A and B were run in one invocation, alternating: yes
+
+- Level of A: **VIRTUAL**, **software-rendered** (no graphics card under /sys/class/drm). A virtual machine: says nothing about a player's PC. The CPU drew the pictures, so the frame times describe the software renderer, not a GPU.
+- Level of B: **VIRTUAL**, **software-rendered** (no graphics card under /sys/class/drm). A virtual machine: says nothing about a player's PC. The CPU drew the pictures, so the frame times describe the software renderer, not a GPU.
+
+- The cold runs did fill the harness's cache directories (15, 15, 15, 15, 15 files): the shaders were compiled during those runs.
+
+## Overall: **no difference found**
+
+Rule: a change counts only when both groups have at least 5 runs, p <= 0.0167 (0.05 divided by the 3 headline metrics), and the change of the mean is larger than the larger run-to-run coefficient of variation and than 2.0 %.
+
+| metric | A mean (sd, n) | B mean (sd, n) | change | p | verdict |
+|---|---|---|---|---|---|
+| **hitches per minute** | 0.00 (0.00, 5) | 6.09 (8.34, 5) | - | 0.4444 | no difference found |
+| **time lost to hitches, %** | 0.00 (0.00, 5) | 0.30 (0.45, 5) | - | 0.4444 | no difference found |
+| **second of the last hitch** | 0.00 (0.00, 5) | 0.33 (0.53, 5) | - | 0.4444 | no difference found |
+| 0.1 % low fps | 190.54 (30.77, 5) | 190.81 (53.62, 5) | +0.1 % | 1.0000 | shown only |
+| 1 % low fps (mean of worst 1 %) | 232.82 (34.50, 5) | 235.17 (61.33, 5) | +1.0 % | 0.9921 | shown only |
+| p99 frame time, ms | 3.44 (0.67, 5) | 3.10 (0.34, 5) | -10.0 % | 0.3413 | shown only |
+| slowest frame, ms | 8.22 (1.96, 5) | 16.24 (15.48, 5) | +97.7 % | 0.4127 | shown only |
+| frame-to-frame change, ms | 0.31 (0.05, 5) | 0.31 (0.04, 5) | -1.8 % | 0.8730 | shown only |
+| GPU load, % (MangoHud) | 0.00 (0.00, 5) | 0.00 (0.00, 5) | - | 1.0000 | shown only |
+| CPU load, % (MangoHud) | 63.71 (1.74, 5) | 64.49 (1.95, 5) | +1.2 % | 0.5476 | shown only |
+
+Rows in bold are the headline metrics that decide the overall word; the others are shown without a verdict (their p-values are not corrected for the number of tests).
+
+## What this does not show
+
+- Frame times of one scene on one machine. Another scene, another resolution or another driver can give another answer.
+- Input latency (click to photon) is not frame time and is not measured here.
+- Whether a hitch is a shader compile or something else (loading, streaming, garbage collection). The cold/warm comparison attributes the difference to first-use work, nothing more.
+- MangoHud's overlay costs a little; it is in every number, so a comparison between two groups is fair, a comparison with a run without MangoHud is not.
+
+exit 0

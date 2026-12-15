@@ -1,0 +1,298 @@
+{
+ "alpha": 0.0125,
+ "min_runs": 5,
+ "min_effect_pct": 2.0,
+ "n_a": 5,
+ "n_b": 5,
+ "headline": {
+  "avg_fps": {
+   "a": {
+    "n": 5,
+    "mean": 540.7272599993661,
+    "sd": 79.79276623195305,
+    "cv_pct": 14.756564378138917,
+    "min": 477.0744016343193,
+    "max": 672.1713430971687
+   },
+   "b": {
+    "n": 5,
+    "mean": 567.2618663171525,
+    "sd": 64.93161191381019,
+    "cv_pct": 11.446496894876297,
+    "min": 470.4451154456301,
+    "max": 641.2856360545178
+   },
+   "alpha": 0.0125,
+   "delta": 26.53460631778637,
+   "delta_pct": 4.9072070673517505,
+   "p": 0.5952380952380952,
+   "verdict": "no difference found",
+   "label": "average fps"
+  },
+  "fps_1pct_low": {
+   "a": {
+    "n": 5,
+    "mean": 332.3549669419199,
+    "sd": 59.34297302688605,
+    "cv_pct": 17.855298981361823,
+    "min": 282.125647478361,
+    "max": 434.2539517109605
+   },
+   "b": {
+    "n": 5,
+    "mean": 329.2069011234078,
+    "sd": 48.332662546248436,
+    "cv_pct": 14.681545976501344,
+    "min": 261.05332405723857,
+    "max": 395.3150423698665
+   },
+   "alpha": 0.0125,
+   "delta": -3.148065818512066,
+   "delta_pct": -0.9471998711131646,
+   "p": 0.9206349206349206,
+   "verdict": "no difference found",
+   "label": "1 % low fps"
+  },
+  "hitch_events_per_min": {
+   "a": {
+    "n": 5,
+    "mean": 0.0,
+    "sd": 0.0,
+    "cv_pct": null,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "b": {
+    "n": 5,
+    "mean": 0.0,
+    "sd": 0.0,
+    "cv_pct": null,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "alpha": 0.0125,
+   "delta": 0.0,
+   "delta_pct": null,
+   "p": 1.0,
+   "verdict": "no difference found",
+   "label": "hitches per minute"
+  },
+  "time_lost_pct": {
+   "a": {
+    "n": 5,
+    "mean": 0.0,
+    "sd": 0.0,
+    "cv_pct": null,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "b": {
+    "n": 5,
+    "mean": 0.0,
+    "sd": 0.0,
+    "cv_pct": null,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "alpha": 0.0125,
+   "delta": 0.0,
+   "delta_pct": null,
+   "p": 1.0,
+   "verdict": "no difference found",
+   "label": "time lost to hitches, %"
+  }
+ },
+ "info": {
+  "fps_0_1pct_low": {
+   "a": {
+    "n": 5,
+    "mean": 239.0200785930982,
+    "sd": 35.736936286613314,
+    "cv_pct": 14.951436924029709,
+    "min": 199.7672312221814,
+    "max": 293.4551461732363
+   },
+   "b": {
+    "n": 5,
+    "mean": 235.73532014689536,
+    "sd": 83.82229535001939,
+    "cv_pct": 35.55780071386275,
+    "min": 96.9994199434685,
+    "max": 318.27230589176753
+   },
+   "alpha": 0.0125,
+   "delta": -3.2847584462028294,
+   "delta_pct": -1.3742604661237352,
+   "p": 0.9603174603174603,
+   "verdict": "shown only",
+   "label": "0.1 % low fps"
+  },
+  "fps_1pct_low_mean": {
+   "a": {
+    "n": 5,
+    "mean": 279.54655606860126,
+    "sd": 47.660961493575996,
+    "cv_pct": 17.049382458455295,
+    "min": 233.33547224182885,
+    "max": 343.9064615183954
+   },
+   "b": {
+    "n": 5,
+    "mean": 280.670648155911,
+    "sd": 70.53194986051024,
+    "cv_pct": 25.1297919194351,
+    "min": 166.1416299683124,
+    "max": 354.47658941167526
+   },
+   "alpha": 0.0125,
+   "delta": 1.124092087309748,
+   "delta_pct": 0.40211265812693237,
+   "p": 0.9603174603174603,
+   "verdict": "shown only",
+   "label": "1 % low fps (mean of worst 1 %)"
+  },
+  "p99_ms": {
+   "a": {
+    "n": 5,
+    "mean": 3.0753229600000003,
+    "sd": 0.46858669427166605,
+    "cv_pct": 15.23699137835156,
+    "min": 2.3028000000000004,
+    "max": 3.54452
+   },
+   "b": {
+    "n": 5,
+    "mean": 3.09271598,
+    "sd": 0.4745438557189446,
+    "cv_pct": 15.343919674089975,
+    "min": 2.5296279999999984,
+    "max": 3.830635
+   },
+   "alpha": 0.0125,
+   "delta": 0.017393019999999648,
+   "delta_pct": 0.5655672664701091,
+   "p": 0.9523809523809523,
+   "verdict": "shown only",
+   "label": "p99 frame time, ms"
+  },
+  "max_ms": {
+   "a": {
+    "n": 5,
+    "mean": 7.145354,
+    "sd": 4.693703701931983,
+    "cv_pct": 65.68888961879262,
+    "min": 3.50702,
+    "max": 15.0434
+   },
+   "b": {
+    "n": 5,
+    "mean": 5.796006,
+    "sd": 2.8819807628313554,
+    "cv_pct": 49.72356417214467,
+    "min": 3.85145,
+    "max": 10.8673
+   },
+   "alpha": 0.0125,
+   "delta": -1.349348,
+   "delta_pct": -18.884270814294155,
+   "p": 0.6349206349206349,
+   "verdict": "shown only",
+   "label": "slowest frame, ms"
+  },
+  "mean_abs_delta_ms": {
+   "a": {
+    "n": 5,
+    "mean": 0.20145035817772228,
+    "sd": 0.030579771032734435,
+    "cv_pct": 15.179804746614817,
+    "min": 0.16202047773584904,
+    "max": 0.24149751052631577
+   },
+   "b": {
+    "n": 5,
+    "mean": 0.21367394563575032,
+    "sd": 0.05682477708632868,
+    "cv_pct": 26.59415349740291,
+    "min": 0.16287350870253164,
+    "max": 0.3043705135135135
+   },
+   "alpha": 0.0125,
+   "delta": 0.01222358745802804,
+   "delta_pct": 6.067791374808191,
+   "p": 0.7142857142857143,
+   "verdict": "shown only",
+   "label": "frame-to-frame change, ms"
+  },
+  "gpu_load_mean": {
+   "a": {
+    "n": 5,
+    "mean": 0.0,
+    "sd": 0.0,
+    "cv_pct": null,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "b": {
+    "n": 5,
+    "mean": 0.0,
+    "sd": 0.0,
+    "cv_pct": null,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "alpha": 0.0125,
+   "delta": 0.0,
+   "delta_pct": null,
+   "p": 1.0,
+   "verdict": "shown only",
+   "label": "GPU load, % (MangoHud)"
+  },
+  "cpu_load_mean": {
+   "a": {
+    "n": 5,
+    "mean": 66.73868648474607,
+    "sd": 3.3893843650490445,
+    "cv_pct": 5.078590160481701,
+    "min": 61.39521116559789,
+    "max": 69.87657248291572
+   },
+   "b": {
+    "n": 5,
+    "mean": 68.10564301433774,
+    "sd": 3.883150008671914,
+    "cv_pct": 5.701656774394487,
+    "min": 63.71735108738632,
+    "max": 74.03373507718696
+   },
+   "alpha": 0.0125,
+   "delta": 1.3669565295916755,
+   "delta_pct": 2.0482221056360013,
+   "p": 0.5555555555555556,
+   "verdict": "shown only",
+   "label": "CPU load, % (MangoHud)"
+  }
+ },
+ "overall": "no difference found",
+ "focus": "frames",
+ "a": "aa/A",
+ "b": "aa/A2",
+ "variable_text": "",
+ "comparable": {
+  "ok": true,
+  "variable": [],
+  "stray": [],
+  "declared_but_equal": [],
+  "same_configuration": true
+ },
+ "interleaved": true,
+ "level_a": {
+  "level": "VIRTUAL",
+  "software_rendered": true,
+  "software_rendered_reason": "no graphics card under /sys/class/drm"
+ },
+ "level_b": {
+  "level": "VIRTUAL",
+  "software_rendered": true,
+  "software_rendered_reason": "no graphics card under /sys/class/drm"
+ }
+}

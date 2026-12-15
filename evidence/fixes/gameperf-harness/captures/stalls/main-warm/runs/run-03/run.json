@@ -1,0 +1,118 @@
+{
+ "cache_usage": {
+  "by_dir": {
+   "dxvk": {
+    "bytes": 0,
+    "files": 0
+   },
+   "mesa": {
+    "bytes": 1325396,
+    "files": 15
+   },
+   "nvidia": {
+    "bytes": 0,
+    "files": 0
+   },
+   "vkd3d": {
+    "bytes": 0,
+    "files": 0
+   }
+  },
+  "bytes": 1325396,
+  "files": 15
+ },
+ "exit_code": -15,
+ "loadavg_1m_before": 3.6,
+ "mangohud_system_line": {
+  "cpu": "Intel Xeon Processor @ 2.30GHz",
+  "cpuscheduler": "",
+  "driver": "",
+  "gpu": "",
+  "kernel": "6.18.44-fc-v1782",
+  "os": "Ubuntu 24.04.5 LTS",
+  "ram": "16473196"
+ },
+ "mem_available_kib_before": 16056212,
+ "metrics": {
+  "avg_fps": 516.22751576829,
+  "coverage": 0.999924226250547,
+  "cpu_load_mean": 65.44428805309734,
+  "duration_s": 3.94,
+  "fps_0_1pct_low": 107.65813191646025,
+  "fps_0_1pct_low_mean": 76.47551865696754,
+  "fps_1pct_low": 317.2736497602854,
+  "fps_1pct_low_mean": 174.2105648254933,
+  "frames_over_100ms": 0,
+  "frames_over_33ms": 0,
+  "frames_over_50ms": 0,
+  "gpu_load_mean": 0.0,
+  "hitch_events": 1,
+  "hitch_events_per_min": 15.227950317648673,
+  "hitch_frames": 1,
+  "hitch_rule": {
+   "cluster_gap_s": 0.25,
+   "factor": 3.0,
+   "floor_ms": 20.0,
+   "threshold_ms": 20.0
+  },
+  "last_hitch_at_s": 1.2201414789999994,
+  "max_ms": 20.4037,
+  "mean_abs_delta_ms": 0.33675833448106246,
+  "mean_ms": 1.9371303726647,
+  "median_ms": 1.8468499999999999,
+  "n": 2034,
+  "p95_ms": 2.6726044999999994,
+  "p99_9_ms": 9.288662010000067,
+  "p99_ms": 3.1518533000000004,
+  "per_frame_log": true,
+  "stdev_ms": 0.6985942937241815,
+  "time_lost_pct": 0.47097131642009804,
+  "warnings": [],
+  "worst_hitches": [
+   {
+    "at_s": 1.22,
+    "end_s": 1.241,
+    "frames": 1,
+    "longest_ms": 20.404,
+    "lost_ms": 18.557
+   }
+  ]
+ },
+ "output_tail": [
+  "sh: 1: glxinfo: not found",
+  "[2026-12-15 12:10:44.962] [MANGOHUD] [error] [file_utils.cpp:46] Error opening directory '/sys/class/hwmon/': No such file or directory",
+  "[2026-12-15 12:10:44.962] [MANGOHUD] [error] [cpu.cpp:461] Could not find cpu temp sensor location",
+  "[2026-12-15 12:10:44.962] [MANGOHUD] [error] [file_utils.cpp:46] Error opening directory '/sys/class/hwmon/': No such file or directory",
+  "Selected GPU 0: llvmpipe (LLVM 20.1.2, 256 bits), type: Cpu",
+  "[2026-12-15 12:10:44.978] [MANGOHUD] [error] [pci_ids.cpp:31] can't find file pci.ids",
+  "[2026-12-15 12:10:44.978] [MANGOHUD] [info] [overlay.cpp:808] Uploading is disabled (permit_upload = 0)",
+  "[2026-12-15 12:10:45.002] [MANGOHUD] [error] [file_utils.cpp:46] Error opening directory '/sys/class/hwmon/': No such file or directory",
+  "[2026-12-15 12:10:45.502] [MANGOHUD] [error] [file_utils.cpp:46] Error opening directory '/sys/class/hwmon/': No such file or directory",
+  "[2026-12-15 12:10:46.004] [MANGOHUD] [error] [file_utils.cpp:46] Error opening directory '/sys/class/hwmon/': No such file or directory",
+  "[2026-12-15 12:10:46.504] [MANGOHUD] [error] [file_utils.cpp:46] Error opening directory '/sys/class/hwmon/': No such file or directory",
+  "[2026-12-15 12:10:47.006] [MANGOHUD] [error] [file_utils.cpp:46] Error opening directory '/sys/class/hwmon/': No such file or directory",
+  "[2026-12-15 12:10:47.508] [MANGOHUD] [error] [file_utils.cpp:46] Error opening directory '/sys/class/hwmon/': No such file or directory",
+  "[2026-12-15 12:10:48.009] [MANGOHUD] [error] [file_utils.cpp:46] Error opening directory '/sys/class/hwmon/': No such file or directory",
+  "[2026-12-15 12:10:48.511] [MANGOHUD] [error] [file_utils.cpp:46] Error opening directory '/sys/class/hwmon/': No such file or directory",
+  "[2026-12-15 12:10:49.011] [MANGOHUD] [error] [file_utils.cpp:46] Error opening directory '/sys/class/hwmon/': No such file or directory",
+  "[2026-12-15 12:10:49.511] [MANGOHUD] [error] [file_utils.cpp:46] Error opening directory '/sys/class/hwmon/': No such file or directory",
+  "[2026-12-15 12:10:49.946] [MANGOHUD] [info] [logging.cpp:67] /tmp/tgos-gameperf-mh-edr5uc40/vkcube_2026-12-15_12-10-45_summary.csv",
+  "[2026-12-15 12:10:50.012] [MANGOHUD] [error] [file_utils.cpp:46] Error opening directory '/sys/class/hwmon/': No such file or directory",
+  "[2026-12-15 12:10:50.514] [MANGOHUD] [error] [file_utils.cpp:46] Error opening directory '/sys/class/hwmon/': No such file or directory",
+  "[2026-12-15 12:10:51.014] [MANGOHUD] [error] [file_utils.cpp:46] Error opening directory '/sys/class/hwmon/': No such file or directory",
+  "[2026-12-15 12:10:51.516] [MANGOHUD] [error] [file_utils.cpp:46] Error opening directory '/sys/class/hwmon/': No such file or directory",
+  "[2026-12-15 12:10:52.016] [MANGOHUD] [error] [file_utils.cpp:46] Error opening directory '/sys/class/hwmon/': No such file or directory",
+  "[2026-12-15 12:10:52.519] [MANGOHUD] [error] [file_utils.cpp:46] Error opening directory '/sys/class/hwmon/': No such file or directory",
+  "[2026-12-15 12:10:53.019] [MANGOHUD] [error] [file_utils.cpp:46] Error opening directory '/sys/class/hwmon/': No such file or directory"
+ ],
+ "peak_rss_mib": {
+  "harness": 18.9,
+  "largest_child_so_far": 112.4
+ },
+ "run": 3,
+ "started": "2026-12-15T12:10:44+00:00",
+ "stop": "terminated",
+ "stopped_because": "MangoHud finished its log",
+ "wall_seconds": 8.4,
+ "warnings": []
+}

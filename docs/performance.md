@@ -1,5 +1,9 @@
 # TGOS compatibility and performance testing
 
+This page is about the M7 bench: TGOS's two modes against each other, in lab VMs, with synthetic loads. For frame times,
+shader-compile stalls and boot time of real games on a real PC, and for the rule that no tuning change is made without a
+measurement, see [game-performance-measurement.md](game-performance-measurement.md) (`bench/gameperf.py`, E-114).
+
 Status: framework complete. Every result comes from a **VIRTUAL** lab machine, except the time of one start of a real PC
 (end of §4) and two games run on that PC without a measurement (§5), and nothing in this document is a
 performance claim about physical hardware. Milestone M7. Raw results live in `evidence/M7/`:

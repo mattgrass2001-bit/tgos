@@ -123,6 +123,7 @@ patch any anti-cheat, does not impersonate Windows, and adds no signing keys of 
 | Know about games and speed | [docs/game-compatibility-matrix.md](docs/game-compatibility-matrix.md), [docs/performance.md](docs/performance.md) |
 | Know what each anti-cheat asks of the platform, and what TGOS still lacks | [docs/anti-cheat-trust-gap.md](docs/anti-cheat-trust-gap.md) |
 | Know which everyday annoyances of Linux gaming TGOS has fixed, and which it has not | [docs/linux-annoyances.md](docs/linux-annoyances.md) |
+| Measure game performance (frame times, shader stalls, boot time) and keep the result as evidence | [docs/game-performance-measurement.md](docs/game-performance-measurement.md) |
 | Understand the design and its limits | [docs/architecture.md](docs/architecture.md), [docs/threat-model.md](docs/threat-model.md), [docs/requirements-matrix.md](docs/requirements-matrix.md) |
 | Test it on real hardware | [docs/physical-validation.md](docs/physical-validation.md) |
 | Repeat the lab, or build a release | [Quick start](#quick-start-lab) and [Build a release](#build-a-release-lab) below, [image/README.md](image/README.md) |
