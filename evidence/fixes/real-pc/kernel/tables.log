@@ -1,0 +1,97 @@
+tables.py method proof and 7.3.5 -> 7.3.6 kernel tables (VIRTUAL, lab). 2026-12-11T07:59:20Z
+
+SHA-256 of the inputs:
+  k735/vmlinuz 4da7444c0b19515b5e0ba302d59e73cc2be5fb491fe803451df4f9d296354016
+  k735/System.map 8cddfc651c51aac073b6723945f4580f4a6f4030eccba4a2591be185feda3bd7
+  k735/config 5c6b6687231074734d833139efc5385138ffb6426d9fc336019ed557a1acbfae
+  k736/vmlinuz bdf8e89daa152f482a73aadff4878cf89fe05e6ceab6716de732fe0fe7381562
+  k736/System.map aad6a80274ec6aaac65e25f8ccf489750e50dfac0033fa7866b0ba3cf31229fe
+  k736/config c81f25ce06d2f142d20932c71a1eaa943b707181024c14b63a8e2be145f0d3f4
+
+=== METHOD CHECK: regenerate the committed 7.3.5 fixtures, they must match (early byte-for-byte; initcalls but for the tool-name header line) ===
+  early-words 7.3.5: data identical to the committed fixture
+  early-words 7.3.5: byte-for-byte identical (header too)
+  initcalls 7.3.5: data identical to the committed fixture (only the generated-by header line differs)
+
+=== 7.3.5 -> 7.3.6: EARLY WORDS (x86 words outside the parameter tables) ===
+  no difference: the 42 early words are the same on both kernels (so K-6 covers them unchanged)
+
+=== 7.3.5 -> 7.3.6: INITCALLS ===
+  rows: 7.3.5 991, 7.3.6 991
+  only name change (function column), everything else is source-line churn:
+337c337
+< 5	dquot	dquot_init
+---
+> 5	dquot	init_fs_dquot_sysctls
+
+=== 7.3.5 -> 7.3.6: KERNEL PARAMETER TABLES (names, handler, level) ===
+params-735.txt: 992 rows, SHA-256 dfcfcb98d152e68e8991cea8dca4e647c7fcb4ded7221a36eaeed252dcc78971
+params-736.txt: 992 rows, SHA-256 b1e0e2a4b920f0aa85f160da8f6275c5e9da8a8785fc53406b5fc9557384e656
+  diff of the parameter tables (name handler level):
+1c1
+< # __setup table: 437 entries (0xffffffff84bbbcb0..0xffffffff84bbe5a8); 'early' = early_param()
+---
+> # __setup table: 437 entries (0xffffffff84bbddf0..0xffffffff84bc06e8); 'early' = early_param()
+439c439
+< # kernel_param table: 555 entries (0xffffffff83615170..0xffffffff8361a828)
+---
+> # kernel_param table: 555 entries (0xffffffff83616490..0xffffffff8361bb48)
+791c791
+< param	-1	nvme.quirks	quirks_param_ops
+---
+> param	6	nvme.quirks	quirks_param_ops
+
+=== 7.3.5 -> 7.3.6: whole-kernel compare (tables.py compare) ===
+parameters (kind, name): 992 entries before, 992 now; gone: none; new: none
+with their level: 992 entries before, 992 now; gone: [('param', '-1', 'nvme.quirks')]; new: [('param', '6', 'nvme.quirks')]
+with their handler: 992 entries before, 992 now; gone: none; new: none
+initcalls (level, object, function): 990 before, 990 now; gone: [('5', 'dquot', 'dquot_init')]; new: [('5', 'dquot', 'init_fs_dquot_sysctls')]
+handlers: 510 different functions before, 510 now; parameters whose handler's code changed (calls by name, text by text, other addresses left out): 3
+  setup rdinit= rdinit_setup: 20 -> 20 instructions
+      @@ -15 +15 @@
+      -cmp $0x20,%rbx
+      +cmp $0x21,%rbx
+  setup init= init_setup: 19 -> 19 instructions
+      @@ -14 +14 @@
+      -cmp $0x20,%rbx
+      +cmp $0x21,%rbx
+  setup reserve_mem= reserve_mem: 101 -> 106 instructions
+      @@ -21 +21 @@
+      -mov %rax,%r12
+      +mov %rax,%rbp
+      @@ -33 +32,0 @@
+      -mov %rax,%rbp
+      @@ -35,0 +35,10 @@
+      +mov %rbp,%rdx
+      +or %rax,%rdx
+      +test $0xfff,%edx
+      +je (here)
+      +mov <ADDR>,%rdi
+      +call _printk
+      +call (here)
+      +test %rax,%rax
+      +mov $0x1000,%edx
+      +cmovne %rax,%rdx
+      @@ -37,0 +47 @@
+      +mov %rdx,%r12
+      @@ -62,2 +72,2 @@
+      -mov $0x40,%eax
+      -mov %r12,%rsi
+      +mov %r12,%rdx
+      +mov %rbp,%rsi
+      @@ -65,3 +74,0 @@
+      -cmp %rax,%rbp
+      -cmovb %rax,%rbp
+      -mov %rbp,%rdx
+      @@ -73,2 +80,2 @@
+      -mov %rbp,%rsi
+      -mov %r12,%rdi
+      +mov %r12,%rsi
+      +mov %rbp,%rdi
+      @@ -83 +90 @@
+      -mov %r12,%rsi
+      +mov %rbp,%rsi
+      @@ -100,2 +106,0 @@
+      -nopl 0x0(%rax)
+      -data16 cs nopw 0x0(%rax,%rax,1)
+text constants of the handlers that differ: 0

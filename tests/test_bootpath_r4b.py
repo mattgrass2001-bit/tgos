@@ -260,8 +260,11 @@ def test_m1_conflicting_log_orders_and_changed_binaries_are_noticed(tmp_path):
 
 
 # === DV-R02 support: the initcalls ima_seal_params() knows ============================================================
-def tgos_initcalls() -> list[tuple[str, str, int, str]]:
-    rows = (FIX / "kernel" / "initcalls-7.3.5-ogc3.1.fc45.x86_64.tsv").read_text().splitlines()
+KERNELS = sorted(p.name.removeprefix("initcalls-").removesuffix(".tsv") for p in (FIX / "kernel").glob("initcalls-*.tsv"))
+
+
+def tgos_initcalls(kernel: str) -> list[tuple[str, str, int, str]]:
+    rows = (FIX / "kernel" / f"initcalls-{kernel}.tsv").read_text().splitlines()
     return [(lv, obj, int(line), fn) for lv, obj, line, fn in (r.split("\t") for r in rows if not r.startswith("#"))]
 
 
@@ -274,12 +277,13 @@ def counted(p: measured.ImaSealParams) -> list[str]:
     return p.disables + getattr(p, "security_initcalls", [])
 
 
-def test_dvr02_every_measured_sysctl_has_its_registering_initcall():
+@pytest.mark.parametrize("kernel", KERNELS)
+def test_dvr02_every_measured_sysctl_has_its_registering_initcall(kernel):
     """Each sysctl of the protected line, the TGOS kernel initcall that registers it, and a line that blacklists it."""
     kargs = (ROOT / "data" / "protected-kargs.conf").read_text().splitlines()
     keys = [line.split("=")[0].removeprefix("sysctl.") for line in kargs if line.startswith("sysctl.")]
     assert len(keys) == 6 and set(keys) == set(measured.SYSCTL_REGISTRARS)
-    names = {fn for *_, fn in tgos_initcalls()}
+    names = {fn for *_, fn in tgos_initcalls(kernel)}
     for key in keys:
         registrars = measured.SYSCTL_REGISTRARS[key]
         assert set(registrars) <= names
@@ -302,18 +306,20 @@ RELEVANT = {"drivers/iommu and pci-dma (EAC-5)": ("iommu", "iommu_sysfs", "dma_i
             "TPM (seal)": ("tpm", "tpm_tis", "tpm_crb")}
 
 
+@pytest.mark.parametrize("kernel", KERNELS)
 @pytest.mark.parametrize("area", list(RELEVANT))
-def test_dvr02_every_relevant_initcall_of_the_tgos_kernel_is_classified(area):
+def test_dvr02_every_relevant_initcall_of_the_tgos_kernel_is_classified(area, kernel):
     """Completeness against the TGOS kernel's own initcall list, on a line WITHOUT tgos.mode=protected (only the TPM area
     was counted there before)."""
-    fns = sorted({fn for _, obj, _, fn in tgos_initcalls() if obj in RELEVANT[area]})
+    fns = sorted({fn for _, obj, _, fn in tgos_initcalls(kernel) if obj in RELEVANT[area]})
     assert fns and [fn for fn in fns if not counted(seal(f"initcall_blacklist={fn}"))] == []
 
 
-def test_dvr02_the_tables_name_real_initcalls_only():
+@pytest.mark.parametrize("kernel", KERNELS)
+def test_dvr02_the_tables_name_real_initcalls_only(kernel):
     """A typo in a table would silently protect nothing: every name is an initcall of the TGOS kernel (acpi_cpufreq_init is
     the init function of a module), and no name is both harmless and security-relevant."""
-    names = {fn for *_, fn in tgos_initcalls()}
+    names = {fn for *_, fn in tgos_initcalls(kernel)}
     tables = set(measured.IMA_DEPENDENCY_INITCALLS) | set(measured.SECURITY_INITCALLS)
     assert tables <= names and measured.HARMLESS_INITCALLS - names == {"acpi_cpufreq_init"}
     assert not tables & measured.HARMLESS_INITCALLS
@@ -344,7 +350,7 @@ def test_dvr02_the_copy_fail_mitigations_are_harmless_on_every_line(vfy, fn):
     on the protected line it failed MB-2 and K-6 before."""
     extra = f"initcall_blacklist={fn}"
     p = seal(extra)
-    assert fn in {f for *_, f in tgos_initcalls()} and p.all() == [] and p.security_initcalls == [] and p.ignored
+    assert all(fn in {f for *_, f in tgos_initcalls(k)} for k in KERNELS) and p.all() == [] and p.security_initcalls == [] and p.ignored
     res, control = R4.honest(vfy, PROT, R4.with_kargs(PROT, extra), extra), R4.honest(vfy, PROT, S.raw_log(PROT))
     assert R4.verdict(control)["state"] == "met_on_virtual_tpm" and R4.same_verdict(res, control), R4.verdict(res)
     assert seal(f"{extra},ecdh_init").disables and seal(f"{extra},kexec_core_sysctl_init").security_initcalls

@@ -1,0 +1,17 @@
+tcp_cubic.bic_scale=0: the ONE word whose effect differs between 7.3.5 and 7.3.6 (param_sweep, intel bios). VIRTUAL. 2026-12-11T08:07:32Z
+Not a protection difference: tcp_cubic is TCP congestion control (no Epic requirement). 7.3.5 divides by zero in cubictcp_register and
+panics at boot; 7.3.6 rejects the value and boots. An upstream robustness fix. The sweep therefore saw noboot on 7.3.5, a normal boot on 7.3.6.
+
+### k735
+[    0.000000] Command line: console=ttyS0,115200 loglevel=7 panic=-1 rdinit=/init intel_iommu=on tcp_cubic.bic_scale=0
+[    0.008144] Kernel command line: console=ttyS0,115200 loglevel=7 panic=-1 rdinit=/init intel_iommu=on tcp_cubic.bic_scale=0
+[    0.254564] Oops: divide error: 0000 [#1] SMP NOPTI
+[    0.265388] RIP: 0010:cubictcp_register+0x52/0x80
+[    0.273714] RIP: 0010:cubictcp_register+0x52/0x80
+[    0.273722] Kernel panic - not syncing: Attempted to kill init! exitcode=0x0000000b
+
+### k736
+[    0.000000] Command line: console=ttyS0,115200 loglevel=7 panic=-1 rdinit=/init intel_iommu=on tcp_cubic.bic_scale=0
+[    0.008384] Kernel command line: console=ttyS0,115200 loglevel=7 panic=-1 rdinit=/init intel_iommu=on tcp_cubic.bic_scale=0
+[    0.256662] tcp_cubic: invalid beta 717 or bic_scale 0
+S:END=1

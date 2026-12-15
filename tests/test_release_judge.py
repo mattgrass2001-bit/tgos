@@ -175,6 +175,9 @@ def test_build_evidence(tmp_path):
     (tmp_path / "image-diff-vs-bazzite.txt").write_text("C /usr/lib/modules/7.3.5/vmlinuz\n")
     (tmp_path / "reproducibility.txt").write_text("RESULT: image ids DIFFER; differing layer content follows\n")
     assert failed(rj.judge_build(tmp_path, repro=True)) == ["kernel, shim, GRUB and modules unchanged from Bazzite", "bit-identical rebuild"]
+    # the judge names no kernel version: 0.1.8's kernel 7.3.6 is judged the same way (kernel part's needs)
+    (tmp_path / "image-diff-vs-bazzite.txt").write_text("C /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/vmlinuz\n")
+    assert failed(rj.judge_build(tmp_path, repro=True)) == ["kernel, shim, GRUB and modules unchanged from Bazzite", "bit-identical rebuild"]
 
 
 def test_missing_evidence_never_passes(tmp_path, capsys):

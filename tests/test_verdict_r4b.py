@@ -234,8 +234,10 @@ def test_dv_r04_words_after_a_bare_double_dash_reach_init_too():
 
 
 # === DV-R04b: the equivalents of mitigations=off, efi=noruntime and nokaslr ============================================
-# Every CPU-vulnerability switch the TGOS kernel (7.3.5-ogc3.1.fc45) registers in arch/x86/kernel/cpu/bugs.c and mm/pti.c,
-# read from its own __setup table and machine code: evidence/fixes/round4b/verdict/{kernel_params,handler_strings}.txt.
+# Every CPU-vulnerability switch the TGOS kernel of 0.1.7 (7.3.5-ogc3.1.fc45) registers in arch/x86/kernel/cpu/bugs.c and
+# mm/pti.c, read from its own __setup table and machine code: evidence/fixes/round4b/verdict/{kernel_params,handler_strings}.txt.
+# The kernel of 0.1.8 (7.3.6-ogc4.1.fc45) has the same parameter table and the same code for these handlers
+# (evidence/fixes/real-pc/kernel/tables.log: only init=, rdinit= and reserve_mem= changed).
 SWITCHES = ["spectre_v2=off", "spectre_v2_user=off", "spec_store_bypass_disable=off", "spectre_bhi=off", "l1tf=off", "mds=off",
             "tsx_async_abort=off", "mmio_stale_data=off", "reg_file_data_sampling=off", "srbds=off",
             "gather_data_sampling=off", "retbleed=off", "spec_rstack_overflow=off", "indirect_target_selection=off", "tsa=off",
@@ -448,7 +450,7 @@ NO_ISOLATION = [a for a in PROTECTED_ARGV if a != "amd_iommu=force_isolation"]
 
 @pytest.mark.parametrize("mode", ["local", "remote"])
 @pytest.mark.parametrize("release, exempt", [
-    ("7.3.5-ogc3.1.fc45.x86_64", False), ("6.17.9-300.fc43.x86_64", False), ("", False),
+    ("7.3.5-ogc3.1.fc45.x86_64", False), ("7.3.6-ogc4.1.fc45.x86_64", False), ("6.17.9-300.fc43.x86_64", False), ("", False),
     ("7.4.0-200.fc45.x86_64", True), ("7.10.1", True), ("8.0.0", True)])
 def test_dv_r08_with_force_isolation_the_exemption_follows_the_kernel(mode, release, exempt):
     """Linux up to 7.3 gives PASID-capable devices an identity domain, and amd_iommu=force_isolation (TGOS's protected line)
@@ -462,7 +464,7 @@ def test_dv_r08_with_force_isolation_the_exemption_follows_the_kernel(mode, rele
         assert c["IO-1"].evidence["amd_apu_igpu_exempt"] == []
 
 
-@pytest.mark.parametrize("release", ["7.3.5-ogc3.1.fc45.x86_64", "7.4.0-200.fc45.x86_64"])
+@pytest.mark.parametrize("release", ["7.3.5-ogc3.1.fc45.x86_64", "7.3.6-ogc4.1.fc45.x86_64", "7.4.0-200.fc45.x86_64"])
 def test_dv_r08_without_force_isolation_the_exemption_stays_and_names_the_real_mechanism(release):
     _, c, v = cs.appraise(NO_ISOLATION, "remote", **dict(cs.amd_runtime(cs._igpu()), kernel_release=release))
     assert c["IO-1"].status == PASS and v["state"] == "met"
