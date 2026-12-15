@@ -4,7 +4,7 @@ name: Unit tests
 #
 # Python 3.13 runs inside the official python image, so the workflow needs no action besides the checkout that image.yml already pins. The image is pinned by digest.
 # To move to a newer Python or a newer patch release: change the tag and the digest together (docker buildx imagetools inspect python:3.13-bookworm).
-# Only pytest, cryptography and PyYAML are installed; tests that need lab tools (xorriso, grub, the unpacked kernel, root-only checks) skip themselves.
+# Only jq (for the update-source tests), pytest, cryptography and PyYAML are installed; tests that need lab tools (xorriso, grub, the unpacked kernel, CAP_SYS_RAWIO) skip themselves.
 # This is the unit tests only: it says nothing about real hardware (PHYSICAL) and replaces neither the release test in the lab nor docs/build-and-test.md.
 on:
   pull_request:
@@ -33,6 +33,8 @@ jobs:
       - name: Install the test dependencies
         run: |
           python --version
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends jq
           python -m pip install --no-cache-dir pytest cryptography pyyaml
       - name: Run the unit tests
         env:
