@@ -117,6 +117,11 @@ class Finding(NamedTuple):
     text: str
 
 
+def show(text: str) -> str:
+    """Text for a terminal: a path in Steam's list can hold control characters (a terminal would act on an escape sequence)."""
+    return "".join(c if c.isprintable() else f"\\x{ord(c):02x}" for c in text)
+
+
 def gib(n: int) -> str:
     return f"{n / GIB:.0f} GiB"
 
@@ -219,17 +224,17 @@ def main(argv: list[str]) -> int:
     problems = checked = 0
     for vdf in vdfs:
         try:
-            libs = libraries(parse_vdf(Path(vdf).read_text(encoding="utf-8", errors="replace")))
-        except (OSError, ValueError) as e:
-            print(f"{vdf}: cannot be read as a list of libraries ({e}).", file=sys.stderr)
+            libs = libraries(parse_vdf(Path(vdf).read_text(encoding="utf-8-sig", errors="replace")))
+        except (OSError, ValueError, RecursionError) as e:                  # RecursionError: braces nested thousands deep
+            print(f"{show(vdf)}: cannot be read as a list of libraries ({e if not isinstance(e, RecursionError) else 'nested too deep'}).", file=sys.stderr)
             return 2
-        print(f"Steam's list: {vdf}: {len(libs)} library folder{'s' if len(libs) != 1 else ''}")
+        print(f"Steam's list: {show(vdf)}: {len(libs)} library folder{'s' if len(libs) != 1 else ''}")
         for lib in libs:
             checked += 1
             look, findings = check(lib, home, mounts)
-            print(f"\n{lib}\n  Drive: {look}")
+            print(f"\n{show(lib)}\n  Drive: {show(look)}")
             for f in findings:
-                print(f"  {f.level.upper()}: {f.text}")
+                print(f"  {f.level.upper()}: {show(f.text)}")
             if not findings:
                 print("  Nothing wrong found.")
             problems += sum(f.level == "problem" for f in findings)

@@ -88,8 +88,8 @@ pmutant "drives: one list counted twice" $G $D '(r := os.path.realpath(c)) not i
 pmutant "drives: an unreadable mount table is a clean bill" $G $D '        print(f"The table of mounts cannot be read ({e}).", file=sys.stderr)
         return 2' '        print(f"The table of mounts cannot be read ({e}).", file=sys.stderr)
         return 0'
-pmutant "drives: a cut list is skipped" $G $D '            print(f"{vdf}: cannot be read as a list of libraries ({e}).", file=sys.stderr)
-            return 2' '            print(f"{vdf}: cannot be read as a list of libraries ({e}).", file=sys.stderr)
+pmutant "drives: a cut list is skipped" $G $D '            print(f"{show(vdf)}: cannot be read as a list of libraries ({e if not isinstance(e, RecursionError) else '"'"'nested too deep'"'"'}).", file=sys.stderr)
+            return 2' '            print(f"{show(vdf)}: cannot be read as a list of libraries.", file=sys.stderr)
             continue'
 pmutant "drives: it creates a folder" $G $D '        if not os.access(raw, os.W_OK | os.X_OK):' '        os.makedirs(raw + "/steamapps", exist_ok=True)
         if not os.access(raw, os.W_OK | os.X_OK):'
@@ -97,3 +97,7 @@ pmutant "drives: escapes of the list not read" $G $D 'lambda e: {"n": "\n", "t":
 pmutant "drives: comments of the list read as words" $G $D '|//[^\n]*|' '|'
 pmutant "drives: recipe shows an error banner" $G usr/share/ublue-os/just/60-custom.just '[no-exit-message]
 check-game-drives:' 'check-game-drives:'
+mutant "drives: control characters printed as they are" $G $D 's/^    return "".join(c if c.isprintable() else f"\\\\x{ord(c):02x}" for c in text)/    return text/'
+mutant "drives: a byte order mark breaks the list" $G $D 's/encoding="utf-8-sig"/encoding="utf-8"/'
+mutant "drives: deep nesting is a traceback" $G $D 's/except (OSError, ValueError, RecursionError) as e:/except (OSError, ValueError) as e:/'
+mutant "drives: /var not a system mount" $G $D 's|SYSTEM_MOUNTS = {"/", "/var", |SYSTEM_MOUNTS = {"/", |'

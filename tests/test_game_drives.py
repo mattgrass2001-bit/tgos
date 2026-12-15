@@ -306,6 +306,76 @@ def test_it_changes_nothing_and_starts_no_program(box):
     assert not re.search(r"\bsubprocess\b|os\.system|os\.popen|os\.exec|os\.remove|os\.unlink|os\.chmod|os\.chown|shutil\.(rmtree|move|copy)|open\([^)]*[\"']w", src)
 
 
+# --- real shapes of the files: a layout like Bazzite's, a byte order mark, deep nesting, control characters ---------------------------------------
+
+BAZZITE_TABLE = "\n".join([
+    "22 1 0:21 / / ro,relatime shared:1 - overlay composefs ro,lowerdir=/run/ostree",
+    "30 22 0:40 /root/var /var rw,relatime shared:5 - btrfs /dev/nvme0n1p3 rw,ssd,subvol=/root",
+    "31 30 0:40 /root/var/home /var/home rw,relatime shared:5 - btrfs /dev/nvme0n1p3 rw,ssd,subvol=/root",
+    "50 22 259:5 / /var/mnt/games rw,nosuid,nodev,relatime shared:9 - ext4 /dev/nvme1n1p1 rw",
+    "51 22 8:17 / /run/media/player/DATA rw,nosuid,nodev,relatime shared:10 - btrfs /dev/sdb1 rw",
+])
+
+
+def as_if_on_bazzite(m, monkeypatch):
+    """The program's own functions on a made-up Fedora-Atomic layout: /home is /var/home, /mnt is /var/mnt, the folders exist and are writable."""
+    def real(p):
+        for a, b in (("/home/", "/var/home/"), ("/mnt/", "/var/mnt/")):
+            if p.startswith(a):
+                return b + p[len(a):]
+        return p
+    monkeypatch.setattr(m.os.path, "realpath", real)
+    monkeypatch.setattr(m.os.path, "isdir", lambda p: True)
+    monkeypatch.setattr(m.os, "access", lambda p, mode: True)
+    monkeypatch.setattr(m.shutil, "disk_usage", lambda p: SimpleNamespace(total=900 * m.GIB, used=100 * m.GIB, free=800 * m.GIB))
+
+
+def test_the_usual_bazzite_layout_gets_no_problem(monkeypatch):
+    m = load()
+    as_if_on_bazzite(m, monkeypatch)
+    mounts = m.read_mounts(BAZZITE_TABLE)
+    home = "/var/home/player"
+    for lib in ("/var/home/player/.local/share/Steam", "/home/player/.local/share/Steam", "/mnt/games", "/var/mnt/games", "/run/media/player/DATA/SteamLibrary", "/home/player/Games"):
+        look, findings = m.check(lib, home, mounts)
+        assert [f for f in findings if f.level == "problem"] == [], (lib, look, findings)
+    assert [f.level for f in m.check("/var/mnt/games", home, mounts)[1]] == ["note"]                   # the /var note, and only that
+    assert m.check("/mnt/games", home, mounts)[1] == []
+
+
+def test_the_same_layout_with_the_drive_not_mounted_is_found(monkeypatch):
+    m = load()
+    as_if_on_bazzite(m, monkeypatch)
+    without = m.read_mounts("\n".join(l for l in BAZZITE_TABLE.splitlines() if "nvme1n1p1" not in l))
+    _, findings = m.check("/mnt/games", "/var/home/player", without)
+    assert any(f.level == "problem" and "probably not mounted" in f.text for f in findings)
+
+
+def test_a_list_with_a_byte_order_mark_and_windows_line_ends_is_read(box):
+    text = vdf(str(box.lib)).replace("\n", "\r\n")
+    (box.tmp / "l.vdf").write_bytes(b"\xef\xbb\xbf" + text.encode())
+    (box.tmp / "mi").write_text("\n".join([ROOT_LINE, mount_line(str(box.real), "ext4")]) + "\n")
+    done = subprocess.run([sys.executable, "-I", str(HELPER), "--vdf", str(box.tmp / "l.vdf"), "--mountinfo", str(box.tmp / "mi"), "--home", str(box.home)], capture_output=True, text=True,
+                          env={"PATH": os.environ["PATH"]}, timeout=30)
+    assert done.returncode == 0 and "Nothing wrong found." in done.stdout, done.stdout + done.stderr
+
+
+def test_braces_nested_thousands_deep_are_an_error_not_a_traceback(box):
+    (box.tmp / "l.vdf").write_text('"libraryfolders" ' + '{ "0" ' * 5000)
+    (box.tmp / "mi").write_text(ROOT_LINE + "\n")
+    done = subprocess.run([sys.executable, "-I", str(HELPER), "--vdf", str(box.tmp / "l.vdf"), "--mountinfo", str(box.tmp / "mi"), "--home", str(box.home)], capture_output=True, text=True,
+                          env={"PATH": os.environ["PATH"]}, timeout=60)
+    assert done.returncode == 2 and "Traceback" not in done.stderr and "cannot be read" in done.stderr
+
+
+def test_control_characters_in_a_path_are_not_sent_to_the_terminal(box):
+    (box.tmp / "l.vdf").write_text('"libraryfolders" { "0" { "path" "/no/such\x1b[31mred\x07\x08\r/folder" } }')
+    (box.tmp / "mi").write_text(ROOT_LINE + "\n")
+    done = subprocess.run([sys.executable, "-I", str(HELPER), "--vdf", str(box.tmp / "l.vdf"), "--mountinfo", str(box.tmp / "mi"), "--home", str(box.home)], capture_output=True, text=True,
+                          env={"PATH": os.environ["PATH"]}, timeout=30)
+    assert done.returncode == 1
+    assert not re.search(r"[\x00-\x08\x0b-\x1f\x7f]", done.stdout + done.stderr), repr(done.stdout)
+
+
 # --- the recipe and the image ---------------------------------------------------------------------------------------------------------
 
 needs_just = pytest.mark.skipif(shutil.which("just") is None, reason="just is not installed (pip install rust-just)")
