@@ -792,7 +792,8 @@ def test_other_changes_of_the_boot_entry_do_not_stop_it(tmp_path, file, text):
 def test_bazzites_recipe_counts_as_read_only_while_tgos_recipe_runs_in_its_place(tmp_path):
     root = words_root(tmp_path)
     assert rc.check(root) == [] and set(rc.KNOWN_WORDS) == {
-        (JUST + "96-bazzite-anticheat.just", "check-anticheat"), ("usr/lib/python3*/site-packages/tuned/plugins/plugin_bootloader.py", ""), ("usr/lib/tuned/profiles/aws/tuned.conf", "")}
+        (JUST + "96-bazzite-anticheat.just", "check-anticheat"), ("usr/lib/python3*/site-packages/tuned/plugins/plugin_bootloader.py", ""), ("usr/lib/tuned/profiles/aws/tuned.conf", ""),
+        ("usr/libexec/tgos/tgos-update-kargs", "")}
     ours = root / JUST / "60-custom.just"
     ours.write_text(ours.read_text().replace('\ncheck-anticheat ACTION="":\n', '\ncheck-eac ACTION="":\n'))
     assert [f.split(" may ")[0] for f in rc.check(root)] == [JUST + "96-bazzite-anticheat.just (recipe check-anticheat)"]

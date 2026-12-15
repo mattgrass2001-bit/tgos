@@ -35,6 +35,7 @@ DEPLOY = Path("/ostree/deploy")                       # <osname>/deploy/<checksu
 STATE = Path("/run/tgos")                             # kargs-before-<unit>, kargs-followed (deployments of this start), kargs.lock
 BUSY = "Transaction in progress"                      # rpm-ostree 2026.3, src/daemon/rpmostreed-sysroot.cxx
 KARGS_D = Path("usr/lib/bootc/kargs.d")
+PROTECTED_CONF = Path("/usr/lib/tgos/data/protected-kargs.conf")   # Protected Gaming Mode's parameters, as this version knows them
 ARCH = os.uname().machine                             # bootc compares match-architectures with Rust's names: x86_64, aarch64
 # A word that every parser reads the same way (no quote, no backslash, no space), as TGOS's protected start requires
 # (src/tgos/policy/cmdline.py), and not an option of rpm-ostree.
@@ -110,6 +111,23 @@ def same(a: str, b: str) -> bool:
     ka, _, va = a.partition("=")
     kb, _, vb = b.partition("=")
     return ka.replace("-", "_") == kb.replace("-", "_") and ("=" in a) == ("=" in b) and va == vb
+
+
+def key(word: str) -> str:
+    return word.partition("=")[0].replace("-", "_")
+
+
+def protected_keys() -> set[str]:
+    """The names of Protected Gaming Mode's parameters (data/protected-kargs.conf of this version; `lsm=@LSM@` there names lsm)."""
+    return {key(w) for line in PROTECTED_CONF.read_text().splitlines() for w in line.split("#")[0].split()}
+
+
+def kept_protected(removed: list[str], want: list[str]) -> list[str]:
+    """The words of `removed` that this program does not delete: a parameter of Protected Gaming Mode goes only when the new kargs.d
+    gives it another value (a new lsm= list, for example), never when the new version simply no longer names it. image/build/
+    rollback-check.py stops the build for a program that may take such a parameter away; this is why it lets this one pass."""
+    names, given = protected_keys(), {key(w) for w in want}
+    return [w for w in removed if key(w) in names and key(w) not in given]
 
 
 def diff(old: list[str], new: list[str]) -> tuple[list[str], list[str]]:
@@ -201,6 +219,10 @@ def apply(unit: str) -> int:
         log(6, f"{name} has no /usr/lib/bootc/kargs.d: its kernel parameters stay as they are")
         return 0
     added, removed = diff(old, want)
+    if kept := kept_protected(removed, want):
+        removed = [w for w in removed if w not in kept]
+        log(4, f"{name} no longer names the protected parameter(s) {' '.join(kept)} in its kargs.d: they stay on its boot entry. "
+               "TGOS takes a protected parameter away only when a version gives it another value (D-060).")
     if not added and not removed:
         follow(new)
         return 0

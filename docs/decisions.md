@@ -1175,7 +1175,11 @@ Open decisions that only the project's owner can take are not recorded here unti
   kargs.d keeps the parameters as they are, while bootc adds the old kargs.d's words again; when the running version is not
   the next start, nothing is changed, while bootc still uses the running version's kargs.d. The drop-ins give each stop
   command 600 s instead of D-036's 180 s, so a shutdown that starts while the program changes the parameters can wait that
-  long. Not shown with the real rpm-ostree, in a VM or on a PC (UNIT only).
+  long. Not shown with the real rpm-ostree, in a VM or on a PC (UNIT only). Added on 2026-12-15 (E-133): a parameter of
+  `data/protected-kargs.conf` that the new version no longer names stays on the boot entry, unlike with bootc, and the journal
+  says so; it goes only when the new version gives it another value (a new `lsm=` list). `image/build/rollback-check.py` stops
+  the build for a program that may take a protected parameter away, and it lets this one pass for that reason (`KNOWN_WORDS`).
+  The first version of this program had no such rule, and every dev build stopped there.
 - **Evidence:** E-130, [record](../evidence/fixes/update-kargs/README.md); `tests/test_update_kargs.py`;
   [upstream-source.txt](../evidence/fixes/update-kargs/upstream-source.txt).
 
