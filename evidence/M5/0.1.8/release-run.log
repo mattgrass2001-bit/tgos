@@ -134,3 +134,23 @@ RESULT: PASS (10/10 facts)
 [lab 10:51:31] reverted tgos-dev to m6-protected-0.1.8
 [lab 10:52:10] ssh is up after ~15s
 system state: running
+PASS  NVIDIA image 0.1.8 booted: registry.tgos.lab:5000/tgos-nvidia:0.1.8 45.20261207-tgos.0.1.8
+PASS  NVIDIA variant: VARIANT_ID bazzite-nvidia-open
+PASS  all five NVIDIA modules signed by Universal Blue: nvidia: ublue kernel, nvidia_drm: ublue kernel, nvidia_modeset: ublue kernel, nvidia_peermem: ublue kernel, nvidia_uvm: ublue kernel
+PASS  kernel accepted the driver's signature in Protected Gaming Mode: No such device
+PASS  local status: met_on_virtual_tpm []
+PASS  NVIDIA image: attestation: met_on_virtual_tpm, trust virtual, authenticated, mode protected, seal ok
+RESULT: PASS (6/6 facts)
+##### NVIDIA-open image: RESULT: PASS (6/6 facts)
+[lab 11:05:54] reverted tgos-dev to m6-protected-0.1.8
+# TGOS 0.1.8 release test on tgos-dev, stages update,fallback,runtime,suite,leave,nvidia, finished 2026-12-15T11:05:54+00:00 (VIRTUAL lab)
+unsigned and foreign-signed images refused: RESULT: PASS (6/6 facts)
+update 0.1.7 -> 0.1.8, rollback, roll-forward: RESULT: PASS (12/12 facts)
+0.1.8 does not come up: back to 0.1.7 by itself: RESULT: PASS (6/6 facts)
+runtime enforcement: RESULT: PASS (every runtime check)
+security suite: RESULT: PASS (3/3 facts)
+leaving TGOS: RESULT: PASS (10/10 facts)
+NVIDIA-open image: RESULT: PASS (6/6 facts)
+RELEASE TEST: PASS
+[lab 11:05:55] === TGOS 0.1.8: 3. ISOs
+[lab 11:05:55] building iso-interactive (anaconda-iso) from localhost/tgos:0.1.8 -> /srv/tgos-lab/images/tgos/tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso (log /srv/tgos-lab/build/logs/bib-iso-interactive-20261215T110555Z.log)
