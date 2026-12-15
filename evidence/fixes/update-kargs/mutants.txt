@@ -1,0 +1,20 @@
+# 2026-12-15T06:30:39Z, dev at ef3432c plus this change, Python 3.13.18, cloud container (UNIT). Last line of pytest for tests/test_update_kargs.py per form.
+$ python3 -I evidence/fixes/update-kargs/mutants.py
+old (dev at ef3432c)                                     5 failed, 31 errors in 0.47s
+none                                                     36 passed in 0.17s
+K1 nothing is appended                                   9 failed, 27 passed in 0.24s
+K2 nothing is deleted                                    4 failed, 32 passed in 0.15s
+K3 the whole new kargs.d is appended                     7 failed, 29 passed in 0.21s
+K4 it also runs while the PC shuts down                  2 failed, 34 passed in 0.20s
+K5 also when the running version is not the next start   1 failed, 35 passed in 0.20s
+K6 a missing folder reads as no parameters               1 failed, 35 passed in 0.19s
+K7 match-architectures is ignored                        1 failed, 35 passed in 0.20s
+K8 every file is read, not only *.toml                   1 failed, 35 passed in 0.19s
+K9 unknown keys are accepted                             1 failed, 35 passed in 0.19s
+K10 any word is passed on                                3 failed, 33 passed in 0.20s
+K11 '-' and '_' are two characters                       1 failed, 35 passed in 0.19s
+K12 'No changes' counts as a failure                     1 failed, 35 passed in 0.19s
+K13 a failure of rpm-ostree is not reported              1 failed, 35 passed in 0.19s
+K14 errors reach the updater                             8 failed, 28 passed in 0.30s
+K15 the drop-in does not run it                          1 failed, 35 passed in 0.19s
+K16 the drop-in keeps the shorter stop timeout           1 failed, 35 passed in 0.19s

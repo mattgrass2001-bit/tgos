@@ -1,0 +1,161 @@
+#!/usr/bin/python3 -I
+"""Give a loaded update the kernel parameters of its kargs.d also on a PC with local rpm-ostree changes (KI-08, DEVELOPMENT.md E-130,
+docs/decisions.md D-060).
+
+A TGOS image carries the parameters of Protected Gaming Mode in /usr/lib/bootc/kargs.d. `bootc upgrade` compares that folder of the
+running version with the new one's and applies the difference to the new boot entry. A PC with local rpm-ostree changes (packages
+installed with `rpm-ostree install`, for example) cannot use bootc; its updates go through `rpm-ostree upgrade`, which copies the old
+parameters as they are. A version that adds, changes or drops a parameter then starts without that change, and `tgos status` fails
+until the user runs `ujust tgos-restore-parameters` and restarts.
+
+  apply   runs after the daily update (uupd) and after an update started in Bazzite's updater app (uupd-manual). If an update is
+          loaded for the next start, it does what bootc would have done: the parameters that the new version's kargs.d adds are
+          appended to that update's boot entry, and those it no longer has are removed (`rpm-ostree kargs --append-if-missing=
+          --delete-if-present=`). Where bootc has done it already, rpm-ostree changes nothing. A parameter that the user removed and
+          that the new version does not change stays removed, as with bootc.
+
+Only the loaded update changes, never the running version. Nothing happens while the PC shuts down, and this program never stops an
+update: whatever goes wrong in it is only written to the journal, and `tgos status` still names a missing parameter.
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+import tomllib
+from pathlib import Path
+
+DEPLOY = Path("/ostree/deploy")                       # <osname>/deploy/<checksum>.<serial>: the files of every deployment
+KARGS_D = Path("usr/lib/bootc/kargs.d")
+ARCH = os.uname().machine                             # bootc compares match-architectures with Rust's names: x86_64, aarch64
+# A word that every parser reads the same way (no quote, no backslash, no space), as TGOS's protected start requires
+# (src/tgos/policy/cmdline.py), and not an option of rpm-ostree.
+WORD = re.compile(r"[A-Za-z0-9_.,:/+@%][!#-&(-[\]-~]*")
+
+
+def to_journal() -> bool:
+    """Whether stdout is the journal itself (systemd's JOURNAL_STREAM), so that a <N> prefix sets the priority."""
+    try:
+        dev, ino = (int(x) for x in os.environ.get("JOURNAL_STREAM", "").split(":"))
+        st = os.fstat(sys.stdout.fileno())
+        return (st.st_dev, st.st_ino) == (dev, ino)
+    except (ValueError, OSError):
+        return False
+
+
+def log(prio: int, msg: str) -> None:
+    print((f"<{prio}>" if to_journal() else "") + msg, flush=True)
+
+
+def run(cmd: list[str], timeout: int = 30) -> subprocess.CompletedProcess:
+    return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, check=False)
+
+
+def stopping() -> bool:
+    """The PC is shutting down: rpm-ostree's service may be gone, and nothing should start a change now."""
+    return run(["systemctl", "is-system-running"], 10).stdout.strip() == "stopping"
+
+
+def deployments() -> list[dict]:
+    p = run(["rpm-ostree", "status", "--json"])
+    if p.returncode != 0:
+        raise RuntimeError(f"rpm-ostree status: exit {p.returncode}: {p.stderr.strip()[:300]}")
+    return json.loads(p.stdout)["deployments"]
+
+
+def root(d: dict) -> Path:
+    osname, checksum, serial = d.get("osname"), d.get("checksum"), d.get("serial")
+    if not (isinstance(osname, str) and re.fullmatch(r"[A-Za-z0-9_.-]+", osname) and isinstance(checksum, str)
+            and re.fullmatch(r"[0-9a-f]{64}", checksum) and isinstance(serial, int) and not isinstance(serial, bool) and serial >= 0):
+        raise RuntimeError(f"rpm-ostree names no deployment folder ({osname!r}, {checksum!r}, {serial!r})")
+    return DEPLOY / osname / "deploy" / f"{checksum}.{serial}"
+
+
+def kargs_d(top: Path) -> list[str]:
+    """The words of every *.toml in the deployment's kargs.d, in bootc's order (file names sorted; a file whose match-architectures
+    does not name this PC's is skipped). Like bootc, a file that is not exactly `kargs` and `match-architectures` is an error."""
+    if not (top / "usr/lib").is_dir():                 # never read a missing deployment as one without parameters: that would drop them all
+        raise RuntimeError(f"{top} is no deployment's folder")
+    d = top / KARGS_D
+    if not d.is_dir():
+        return []
+    words: list[str] = []
+    for f in sorted((p for p in d.iterdir() if p.suffix == ".toml"), key=lambda p: p.name):
+        doc = tomllib.loads(f.read_text())
+        if set(doc) - {"kargs", "match-architectures"} or not isinstance(doc.get("kargs"), list) \
+                or not all(isinstance(k, str) for k in doc["kargs"]):
+            raise ValueError(f"{f}: not a kargs.d file (bootc-kernel-arguments(7))")
+        arches = doc.get("match-architectures")
+        if arches is not None and (not isinstance(arches, list) or ARCH not in arches):
+            continue
+        for entry in doc["kargs"]:                    # bootc joins the entries with spaces and reads the result as one command line
+            for w in entry.split():
+                if not WORD.fullmatch(w):
+                    raise ValueError(f"{f}: {w!r} is not a plain kernel parameter")
+                words.append(w)
+    return words
+
+
+def same(a: str, b: str) -> bool:
+    """bootc's equality of two parameters: the same value, and the same name where '-' and '_' are one character."""
+    ka, _, va = a.partition("=")
+    kb, _, vb = b.partition("=")
+    return ka.replace("-", "_") == kb.replace("-", "_") and ("=" in a) == ("=" in b) and va == vb
+
+
+def diff(old: list[str], new: list[str]) -> tuple[list[str], list[str]]:
+    """bootc's compute_apply_kargs_diff (bootc 1.17.1, crates/lib/src/bootc_kargs.rs): what the new kargs.d adds, what it drops."""
+    added = [w for i, w in enumerate(new) if not any(same(w, o) for o in old) and not any(same(w, x) for x in new[:i])]
+    removed = [w for i, w in enumerate(old) if not any(same(w, n) for n in new) and not any(same(w, x) for x in old[:i])]
+    return added, removed
+
+
+def apply() -> int:
+    if stopping():
+        log(5, "the PC is shutting down: the kernel parameters of a loaded update are not checked now")
+        return 0
+    deps = deployments()
+    new = next((d for d in deps if d.get("staged") is True), None)
+    if new is None:
+        return 0
+    left = [d for d in deps if d.get("staged") is not True]
+    base = left[0] if left else None
+    if base is None or base.get("checksum") == new.get("checksum"):
+        return 0                                       # the same version with other parameters: the same kargs.d
+    if base.get("booted") is not True:
+        # rpm-ostree takes the parameters of the next start, bootc those of the running version; which one the update started from
+        # cannot be told then, and a wrong guess would change parameters the user set.
+        log(4, "the running version is not the next start's (started from the boot menu?): the loaded update's kernel parameters are "
+               "not checked. After the restart, tgos status names a missing one.")
+        return 0
+    added, removed = diff(kargs_d(root(base)), kargs_d(root(new)))
+    if not added and not removed:
+        return 0
+    what = ", ".join([f"+{w}" for w in added] + [f"-{w}" for w in removed])
+    p = run(["rpm-ostree", "kargs", "--unchanged-exit-77", *[f"--append-if-missing={w}" for w in added],
+             *[f"--delete-if-present={w}" for w in removed]], 300)
+    if p.returncode == 77:
+        log(6, f"the loaded update {new.get('version') or ''} already has the kernel parameters of its kargs.d ({what})")
+        return 0
+    if p.returncode != 0:
+        log(3, f"the kernel parameters of the loaded update {new.get('version') or ''} could not be changed ({what}): rpm-ostree "
+               f"kargs: exit {p.returncode}: {p.stderr.strip()[:300]}. After the restart, run: ujust tgos-restore-parameters")
+        return 1
+    log(5, f"the loaded update {new.get('version') or ''} changes TGOS's kernel parameters; they were changed on its boot entry as "
+           f"bootc would have done it ({what})")
+    return 0
+
+
+def main(argv: list[str]) -> int:
+    if argv[1:] != ["apply"]:
+        print(f"usage: {Path(argv[0]).name} apply", file=sys.stderr)
+        return 2
+    try:
+        return apply()
+    except Exception as exc:  # noqa: BLE001 - never stop an update; say why instead
+        log(3, f"apply: {exc!r}")
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

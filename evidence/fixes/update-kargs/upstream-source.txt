@@ -1,0 +1,57 @@
+# bootc 1.17.1, rpm-ostree 2026.3, uupd 1.5.9 (raw.githubusercontent.com at those tags), read by upstream-source.py.
+# bootc_kargs.rs: https://raw.githubusercontent.com/bootc-dev/bootc/v1.17.1/crates/lib/src/bootc_kargs.rs
+# rpmostree-builtin-kargs.cxx: https://raw.githubusercontent.com/coreos/rpm-ostree/v2026.3/src/app/rpmostree-builtin-kargs.cxx
+# rpmostreed-os.cxx: https://raw.githubusercontent.com/coreos/rpm-ostree/v2026.3/src/daemon/rpmostreed-os.cxx
+# rpmostreed-transaction-types.cxx: https://raw.githubusercontent.com/coreos/rpm-ostree/v2026.3/src/daemon/rpmostreed-transaction-types.cxx
+# rpmostree-sysroot-core.cxx: https://raw.githubusercontent.com/coreos/rpm-ostree/v2026.3/src/daemon/rpmostree-sysroot-core.cxx
+# rpmostree-sysroot-upgrader.cxx: https://raw.githubusercontent.com/coreos/rpm-ostree/v2026.3/src/daemon/rpmostree-sysroot-upgrader.cxx
+# rpmostree-clientlib.cxx: https://raw.githubusercontent.com/coreos/rpm-ostree/v2026.3/src/app/rpmostree-clientlib.cxx
+# uupd-rpmostree.go: https://raw.githubusercontent.com/ublue-os/uupd/v1.5.9/drv/rpmostree/rpmostree.go
+# uupd-system.go: https://raw.githubusercontent.com/ublue-os/uupd/v1.5.9/drv/system/system.go
+# uupd-main.go: https://raw.githubusercontent.com/ublue-os/uupd/v1.5.9/main.go
+# uupd-root.go: https://raw.githubusercontent.com/ublue-os/uupd/v1.5.9/cmd/root.go
+# uupd-update.go: https://raw.githubusercontent.com/ublue-os/uupd/v1.5.9/cmd/update.go
+holds: bootc: the new kargs.d's words that the old one lacks are added
+    bootc_kargs.rs:56: let added_kargs: Vec<_> = remote_kargs
+holds: bootc: the old kargs.d's words that the new one lacks are removed
+    bootc_kargs.rs:60: let removed_kargs: Vec<_> = existing_kargs
+holds: bootc: removed words go with remove_exact
+    bootc_kargs.rs:69: new_kargs.remove_exact(arg);
+holds: bootc: added words are added
+    bootc_kargs.rs:72: new_kargs.add(arg);
+holds: bootc: it starts from the merge deployment's parameters
+    bootc_kargs.rs:211: let mut kargs = ostree::Deployment::bootconfig(merge_deployment)
+holds: bootc: the old kargs.d is the merge deployment's
+    bootc_kargs.rs:220: let existing_kargs = get_kargs_in_root(merge_root, sys_arch)?;
+holds: bootc: kargs.d files are read in sorted order
+    bootc_kargs.rs:116: let entries = d.filenames_filtered_sorted(|_, name| Config::filename_matches(name))?;
+holds: bootc: only *.toml files
+    bootc_kargs.rs:44: matches!(Utf8Path::new(name).extension(), Some("toml"))
+holds: bootc: a file is skipped when match-architectures does not name this architecture
+    bootc_kargs.rs:252: .map(|arches| arches.iter().any(|s| s == sys_arch))
+holds: bootc: a file with another key is an error
+    bootc_kargs.rs:32: #[serde(rename_all = "kebab-case", deny_unknown_fields)]
+holds: bootc: the entries of a file are joined into one command line
+    bootc_kargs.rs:255: Some(Cmdline::from(de.kargs.join(" ")))
+holds: rpm-ostree upgrade: a new deployment takes the parameters of the first deployment (the loaded one, else the default)
+    rpmostree-sysroot-upgrader.cxx:1384: = ostree_deployment_get_bootconfig (self->origin_merge_deployment);
+holds: rpm-ostree: the first deployment of the OS is the origin merge deployment
+    rpmostree-sysroot-core.cxx:250: rpmostree_syscore_get_origin_merge_deployment (OstreeSysroot *self, const char *osname)
+holds: rpm-ostree kargs: without --deploy-index it reads the pending deployment's parameters
+    rpmostree-builtin-kargs.cxx:246: gboolean is_pending = !opt_import_proc_cmdline;
+holds: rpm-ostree kargs: ... which is the origin merge deployment
+    rpmostreed-os.cxx:1576: target_deployment = rpmostree_syscore_get_origin_merge_deployment (ot_sysroot, osname);
+holds: rpm-ostree kargs: --append-if-missing compares whole words with the current parameters
+    rpmostreed-transaction-types.cxx:2799: if (!g_strv_contains (kargs_strv, arg))
+holds: rpm-ostree kargs: --delete-if-present compares with the parameters before the change
+    rpmostreed-transaction-types.cxx:2809: if (g_strv_contains (existing_kargs_strv, arg))
+holds: rpm-ostree kargs: an unchanged result writes nothing
+    rpmostreed-transaction-types.cxx:2706: kernel_arg_apply (KernelArgTransaction *self, RpmOstreeSysrootUpgrader *upgrader,
+holds: rpm-ostree: --unchanged-exit-77 then exits 77
+    rpmostree-clientlib.cxx:692: invocation->exit_code = RPM_OSTREE_EXIT_UNCHANGED;
+holds: uupd: its rpm-ostree driver runs `rpm-ostree upgrade`
+    uupd-rpmostree.go:143: cli := []string{binaryPath, "upgrade"}
+holds: uupd: its system driver runs `bootc upgrade`
+    uupd-system.go:112: cli := []string{binaryPath, "upgrade", "--quiet", "--progress-fd", "3"}
+holds: uupd catches no signal: none of uupd-rpmostree.go, uupd-system.go, uupd-main.go, uupd-root.go, uupd-update.go imports os/signal
+all hold
