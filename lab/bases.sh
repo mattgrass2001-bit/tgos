@@ -3,6 +3,13 @@
 DESKTOP_BASE=ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f
 NVIDIA_BASE="${NVIDIA_BASE:-ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07}"
 
+# The earliest date that an image may carry (KI-09, D-088). Empty: an image's date is its base's creation time, as it always was. rpm-ostree refuses an image whose date is
+# older than the one it runs ("chronologically older"), and a PC with local rpm-ostree changes is updated by rpm-ostree. So a version that is to take such PCs back from a
+# bad version on a newer base must not carry an older date than the bad version: put the bad version's date here, as `skopeo inspect` names it ("Created", for example
+# 2026-12-07T04:43:55Z). lab/image-build.sh uses it where it is later than the base's date. Leave it here until a base newer than it comes: a later version on the older base
+# would otherwise be refused in the same way. Only here, never from the environment: the lab and GitHub must build the same image.
+IMAGE_DATE_FLOOR=""
+
 # Universal Blue's public key, with which every Bazzite is signed: https://github.com/ublue-os/bazzite/blob/main/cosign.pub (read on 2026-12-11), the same file as
 # /etc/pki/containers/ublue-os.pub in the bases of 0.1.7 and 0.1.8. The hash is here so that another key needs two changes that a person sees, not one.
 UBLUE_KEY="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/ublue-os.pub"
