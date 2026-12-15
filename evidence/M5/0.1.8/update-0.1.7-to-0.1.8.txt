@@ -1,20 +1,20 @@
-# signed update 0.1.7 -> 0.1.8 on tgos-dev (snapshot m6-protected-0.1.7), 2026-12-15T06:37:16+00:00, VIRTUAL lab; verifier code 0.1.8
+# signed update 0.1.7 -> 0.1.8 on tgos-dev (snapshot m6-protected-0.1.7), 2026-12-15T08:27:39+00:00, VIRTUAL lab; verifier code 0.1.8
 
-=================== [06:37:16Z] trust configuration in tgos-dev (what a published TGOS image would ship in /etc)
+=================== [08:27:39Z] trust configuration in tgos-dev (what a published TGOS image would ship in /etc)
 policy for registry.tgos.lab:5000/tgos: [{"type": "sigstoreSigned", "keyPath": "/etc/pki/containers/tgos-lab-updates.pub", "signedIdentity": {"type": "matchRepository"}}]
 default: [{'type': 'reject'}] | docker catch-all: [{'type': 'insecureAcceptAnything'}]
 
-=================== [06:37:17Z] bootc switch to registry.tgos.lab:5000/tgos:unsigned (must be refused)
+=================== [08:27:40Z] bootc switch to registry.tgos.lab:5000/tgos:unsigned (must be refused)
 error: Switching: Switching (ostree): Preparing import: Fetching manifest: failed to invoke method OpenImage: A signature was required, but no signature exists
 rc=1
 staged after refusal: None
 
-=================== [06:37:20Z] bootc switch to registry.tgos.lab:5000/tgos:foreign (must be refused)
+=================== [08:27:43Z] bootc switch to registry.tgos.lab:5000/tgos:foreign (must be refused)
 error: Switching: Switching (ostree): Preparing import: Fetching manifest: failed to invoke method OpenImage: cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature
 rc=1
 staged after refusal: None
 
-=================== [06:37:21Z] before the update
+=================== [08:27:44Z] before the update
 --- bootc status
 booted    localhost/tgos:dev 45.20261125-tgos.0.1.7 sha256:046d51fb955a
 staged    None None 
@@ -51,13 +51,13 @@ tgos-updates
     VIRT-1  warn     VIRTUAL TPM: the EK certificate chains to a virtual trust anchor, so the platform is virtual or emulated whatever the attester reports (atte
     MB-3    unknown  Attester-reported /proc/cmdline equals the measured kernel_cmdline (not verifiable; this check can only reveal a mismatch).
 
-=================== [06:37:23Z] bootc switch --enforce-container-sigpolicy registry.tgos.lab:5000/tgos:0.1.8
+=================== [08:27:46Z] bootc switch --enforce-container-sigpolicy registry.tgos.lab:5000/tgos:0.1.8
 layers already present: 155; layers needed: 103 (2.8 GB)
-Deploying...done (12 seconds)
+Deploying...done (22 seconds)
 Pruned images: 0 (layers: 0, objsize: 5.7 kB)
 Queued for next boot: ostree-image-signed:docker://registry.tgos.lab:5000/tgos:0.1.8
   Version: 45.20261207-tgos.0.1.8
-  Digest: sha256:e8d7ea6fdf59357c8aaae4d18ea965105f3098247404bd0075377a0b9e108ebc
+  Digest: sha256:734b1f42e1d4e91bd7a1a3a86d49521f93b5199c14933e1911b3970c2b4febc1
 rc=0
 apiVersion: org.containers.bootc/v1
 kind: BootcHost
@@ -78,12 +78,12 @@ status:
         signature: containerPolicy
       version: 45.20261207-tgos.0.1.8
       timestamp: 2026-12-15T00:00:00Z
-      imageDigest: sha256:e8d7ea6fdf59357c8aaae4d18ea965105f3098247404bd0075377a0b9e108ebc
+      imageDigest: sha256:734b1f42e1d4e91bd7a1a3a86d49521f93b5199c14933e1911b3970c2b4febc1
 
-=================== [06:45:45Z] reboot into the new deployment (default entry)
+=================== [08:35:58Z] reboot into the new deployment (default entry)
 ssh up in the new boot after 37s; system state: running
 --- bootc status
-booted    registry.tgos.lab:5000/tgos:0.1.8 45.20261207-tgos.0.1.8 sha256:e8d7ea6fdf59
+booted    registry.tgos.lab:5000/tgos:0.1.8 45.20261207-tgos.0.1.8 sha256:734b1f42e1d4
 staged    None None 
 rollback  localhost/tgos:dev 45.20261125-tgos.0.1.7 sha256:046d51fb955a
 --- os-release: VERSION="45.20261207-tgos.0.1.8 (Bazzite 45.20261207, Kinoite)" BUILD_ID="TGOS 0.1.8 release on Bazzite Stable (F45.20261207)" IMAGE_VERSION="45.20261207-tgos.0.1.8" 
@@ -106,6 +106,7 @@ menuentry 'TGOS does not start: bad shim signature? Let this PC trust the TGOS k
 --- TGOS ujust recipes
 install-eac-helper
 install-epic-games-launcher
+tgos-games
 tgos-mode
 tgos-restore-parameters
 tgos-status
@@ -119,14 +120,14 @@ tgos-updates
     VIRT-1  warn     VIRTUAL TPM: the EK certificate chains to a virtual trust anchor, so the platform is virtual or emulated whatever the attester reports (atte
     MB-3    unknown  Attester-reported /proc/cmdline equals the measured kernel_cmdline (not verifiable; this check can only reveal a mismatch).
 
-=================== [06:46:24Z] bootc rollback (previous deployment becomes the default)
+=================== [08:36:38Z] bootc rollback (previous deployment becomes the default)
 Next boot: rollback deployment
 rc=0
 ssh up in the new boot after 28s; system state: running
 --- bootc status
 booted    localhost/tgos:dev 45.20261125-tgos.0.1.7 sha256:046d51fb955a
 staged    None None 
-rollback  registry.tgos.lab:5000/tgos:0.1.8 45.20261207-tgos.0.1.8 sha256:e8d7ea6fdf59
+rollback  registry.tgos.lab:5000/tgos:0.1.8 45.20261207-tgos.0.1.8 sha256:734b1f42e1d4
 --- os-release: VERSION="45.20261125-tgos.0.1.7 (Bazzite 45.20261125, Kinoite)" BUILD_ID="TGOS 0.1.7 dev-20261215 on Bazzite Stable (F45.20261125)" IMAGE_VERSION="45.20261125-tgos.0.1.7" 
 --- /proc/cmdline: BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1
 --- lockdown none [integrity] confidentiality kexec_load_disabled=1 iommu types:       6 DMA 
@@ -159,12 +160,12 @@ tgos-updates
     VIRT-1  warn     VIRTUAL TPM: the EK certificate chains to a virtual trust anchor, so the platform is virtual or emulated whatever the attester reports (atte
     MB-3    unknown  Attester-reported /proc/cmdline equals the measured kernel_cmdline (not verifiable; this check can only reveal a mismatch).
 
-=================== [06:47:00Z] roll forward again (bootc rollback swaps back)
+=================== [08:37:14Z] roll forward again (bootc rollback swaps back)
 Next boot: rollback deployment
 rc=0
 ssh up in the new boot after 28s; system state: running
 --- bootc status
-booted    registry.tgos.lab:5000/tgos:0.1.8 45.20261207-tgos.0.1.8 sha256:e8d7ea6fdf59
+booted    registry.tgos.lab:5000/tgos:0.1.8 45.20261207-tgos.0.1.8 sha256:734b1f42e1d4
 staged    None None 
 rollback  localhost/tgos:dev 45.20261125-tgos.0.1.7 sha256:046d51fb955a
 --- os-release: VERSION="45.20261207-tgos.0.1.8 (Bazzite 45.20261207, Kinoite)" BUILD_ID="TGOS 0.1.8 release on Bazzite Stable (F45.20261207)" IMAGE_VERSION="45.20261207-tgos.0.1.8" 
@@ -187,6 +188,7 @@ menuentry 'TGOS does not start: bad shim signature? Let this PC trust the TGOS k
 --- TGOS ujust recipes
 install-eac-helper
 install-epic-games-launcher
+tgos-games
 tgos-mode
 tgos-restore-parameters
 tgos-status
@@ -199,4 +201,4 @@ tgos-updates
     CPU-1   unknown  ATTESTER-REPORTED (not TPM-bound; cannot pass remotely): SMEP, SMAP, UMIP active; CET: user_shstk, ibt
     VIRT-1  warn     VIRTUAL TPM: the EK certificate chains to a virtual trust anchor, so the platform is virtual or emulated whatever the attester reports (atte
     MB-3    unknown  Attester-reported /proc/cmdline equals the measured kernel_cmdline (not verifiable; this check can only reveal a mismatch).
-# finished 2026-12-15T06:47:35+00:00
+# finished 2026-12-15T08:37:49+00:00
