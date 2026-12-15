@@ -1,0 +1,10 @@
+B3 no fstat check: 1 failed, 3 passed, 4 deselected in 0.16s
+  FAILED review-updates/round2/test_review_round2.py::test_gap2_a_policy_swapped_for_a_fifo_after_the_type_check_is_still_replaced
+B4 O_NONBLOCK dropped: 1 failed, 3 passed, 4 deselected in 10.22s
+  FAILED review-updates/round2/test_review_round2.py::test_gap2_a_policy_swapped_for_a_fifo_after_the_type_check_is_still_replaced
+B6 signed after a policy repair: 1 failed, 3 passed, 4 deselected in 0.15s
+  FAILED review-updates/round2/test_review_round2.py::test_gap2_signed_is_not_said_when_the_policy_was_repaired
+B8 policy read without following a link: 1 failed, 3 passed, 4 deselected in 0.14s
+  FAILED review-updates/round2/test_review_round2.py::test_gap2_a_link_at_policy_json_keeps_the_administrators_other_rules
+B10 AttributeError not caught: 1 failed, 3 passed, 4 deselected in 0.15s
+  FAILED review-updates/round2/test_review_round2.py::test_gap2_a_policy_of_the_wrong_shape_does_not_stop_the_key_check

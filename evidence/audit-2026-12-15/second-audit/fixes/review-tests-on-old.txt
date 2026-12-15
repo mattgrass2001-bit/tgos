@@ -1,0 +1,157 @@
+# tests/test_audit2_updates_review.py and tests/test_audit2_updates.py (both as committed in this round) on local/fix-updates b8e9f8d (git archive, the first round's fix; only these two test files put in), 2026-12-15, Python 3.13.18, node v22.23.5
+$ cd <old> && PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider -rA --tb=line tests/test_audit2_updates_review.py tests/test_audit2_updates.py
+FF.FF..F.FF...F..FFFF.........................                           [100%]
+=================================== FAILURES ===================================
+E   subprocess.TimeoutExpired: Command '['/usr/local/bin/python3', '-I', '-c', '\nimport importlib.machinery, importlib.util, sys\nfrom pathlib import Path\nprog, root = sys.argv[1], Path(sys.argv[2])\nspec = importlib.util.spec_from_loader("rule", importlib.machinery.SourceFileLoader("rule", prog))\nm = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)\nm.RULES, m.POLICY, m.FROM_IMAGE, m.ROOTS_OWN = root/"rules.json", root/"etc/containers/policy.json", root/"usr-etc/containers/policy.json", root/"roots-own.json"\nm.ETC, m.IMAGE_ETC = root/"etc", root/"usr-etc"\nsys.exit(m.main())\n', '<old>/image/files/usr/libexec/tgos/tgos-update-rule', '<tmp>']' timed out after 10 seconds
+
+During handling of the above exception, another exception occurred:
+E   Failed: tgos-update-rule hangs on a FIFO at a key path (the unit would never finish, and uupd waits behind it)
+<old>/tests/test_audit2_updates_review.py:97: Failed: tgos-update-rule hangs on a FIFO at a key path (the unit would never finish, and uupd waits behind it)
+E   AssertionError: exit 1; rule left: [{'type': 'insecureAcceptAnything'}]; stderr tail: ['MemoryError']
+    assert [{'type': 'insecureAcceptAnything'}] != [{'type': 'insecureAcceptAnything'}]
+<old>/tests/test_audit2_updates_review.py:123: AssertionError: exit 1; rule left: [{'type': 'insecureAcceptAnything'}]; stderr tail: ['MemoryError']
+E   subprocess.TimeoutExpired: Command '['/usr/local/bin/python3', '-I', '-c', '\nimport importlib.machinery, importlib.util, sys\nfrom pathlib import Path\nprog, root = sys.argv[1], Path(sys.argv[2])\nspec = importlib.util.spec_from_loader("rule", importlib.machinery.SourceFileLoader("rule", prog))\nm = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)\nm.RULES, m.POLICY, m.FROM_IMAGE, m.ROOTS_OWN = root/"rules.json", root/"etc/containers/policy.json", root/"usr-etc/containers/policy.json", root/"roots-own.json"\nm.ETC, m.IMAGE_ETC = root/"etc", root/"usr-etc"\nsys.exit(m.main())\n', '<old>/image/files/usr/libexec/tgos/tgos-update-rule', '<tmp>']' timed out after 10 seconds
+
+During handling of the above exception, another exception occurred:
+E   Failed: tgos-update-rule hangs on a FIFO at policy.json (the unit would never finish, and uupd waits behind it)
+<old>/tests/test_audit2_updates_review.py:97: Failed: tgos-update-rule hangs on a FIFO at policy.json (the unit would never finish, and uupd waits behind it)
+E   AssertionError: (1, '', 'xt_of(source))
+                              ~~~~~~~^^^^^^^^
+        File "<old>/image/files/usr/libexec/tgos/tgo...cal/lib/python3.13/pathlib/_abc.py", line 626, in read_bytes
+          return f.read()
+                 ~~~~~~^^
+      MemoryError
+      ')
+    assert (1099511627776 < (1 << 20))
+     +  where 1099511627776 = os.stat_result(st_mode=33188, st_ino=1122581, st_dev=65024, st_nlink=1, st_uid=0, st_gid=0, st_size=1099511627776, st_atime=1797330190, st_mtime=1797330190, st_ctime=1797330190).st_size
+     +    where os.stat_result(st_mode=33188, st_ino=1122581, st_dev=65024, st_nlink=1, st_uid=0, st_gid=0, st_size=1099511627776, st_atime=1797330190, st_mtime=1797330190, st_ctime=1797330190) = stat()
+     +      where stat = PosixPath('<tmp>').stat
+<old>/tests/test_audit2_updates_review.py:157: AssertionError: (1, '', 'xt_of(source))
+E   subprocess.TimeoutExpired: Command '['/usr/local/bin/python3', '-I', '-c', '\nimport importlib.machinery, importlib.util, sys\nfrom pathlib import Path\nprog, root = sys.argv[1], Path(sys.argv[2])\nspec = importlib.util.spec_from_loader("rule", importlib.machinery.SourceFileLoader("rule", prog))\nm = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)\nm.RULES, m.POLICY, m.FROM_IMAGE, m.ROOTS_OWN = root/"rules.json", root/"etc/containers/policy.json", root/"usr-etc/containers/policy.json", root/"roots-own.json"\nm.ETC, m.IMAGE_ETC = root/"etc", root/"usr-etc"\nsys.exit(m.main())\n', '<old>/image/files/usr/libexec/tgos/tgos-update-rule', '<tmp>']' timed out after 10 seconds
+
+During handling of the above exception, another exception occurred:
+E   Failed: tgos-update-rule hangs on a FIFO at the image's key copy (the unit would never finish, and uupd waits behind it)
+<old>/tests/test_audit2_updates_review.py:97: Failed: tgos-update-rule hangs on a FIFO at the image's key copy (the unit would never finish, and uupd waits behind it)
+E   AssertionError: main() returned "MemoryError('planted')"; the open rule for ghcr.io/mattgrass2001-bit survived
+    assert [{'type': 'in...eptAnything'}] == [{'type': 'si...Repository'}}]
+      
+      At index 0 diff: {'type': 'insecureAcceptAnything'} != {'type': 'sigstoreSigned', 'keyPaths': ['/etc/pki/containers/tgos-updates.pub', '/etc/pki/containers/tgos-updates-backup.pub'], 'signedIdentity': {'type': 'matchRepository'}}
+      Use -v to get more diff
+<old>/tests/test_audit2_updates_review.py:230: AssertionError: main() returned "MemoryError('planted')"; the open rule for ghcr.io/mattgrass2001-bit survived
+E   AssertionError: [Unit]
+      Description=TGOS: updates are accepted only with the project's signature
+      Documentation=file:///usr/share/doc/tgos/image-README.md
+      # Static unit: pulled in by /usr/lib/systemd/system/multi-user.target.wants/ (part of the immutable image).
+      After=local-fs.target
+      Before=uupd.service uupd-manual.service
+      
+      [Service]
+      Type=oneshot
+      ExecStart=/usr/libexec/tgos/tgos-update-rule
+      # It may write two folders (the rule, and the two keys it names: KI-101), has no network and no capability. "-": a missing key folder
+      # does not stop the unit; the program then names the keys it cannot put back.
+      ProtectSystem=strict
+      ReadWritePaths=/etc/containers -/etc/pki/containers
+      # read-only: the program looks whether root has a policy.json of its own, and says so
+      ProtectHome=read-only
+      PrivateNetwork=yes
+      PrivateTmp=yes
+      PrivateDevices=yes
+      ProtectKernelTunables=yes
+      ProtectKernelModules=yes
+      ProtectControlGroups=yes
+      NoNewPrivileges=yes
+      CapabilityBoundingSet=
+      
+    assert (None)
+<old>/tests/test_audit2_updates_review.py:238: AssertionError: [Unit]
+E   AssertionError: an active local wheel session gets, without a password: {'org.projectatomic.rpmostree1.upgrade': 'yes', 'org.projectatomic.rpmostree1.repo-refresh': 'yes'}
+    assert False
+     +  where False = all(<generator object test_rr1_a_desktop_program_cannot_keep_the_next_update_from_the_next_start_without_a_password.<locals>.<genexpr> at 0x7f7d2b435490>)
+<old>/tests/test_audit2_updates_review.py:313: AssertionError: an active local wheel session gets, without a password: {'org.projectatomic.rpmostree1.upgrade': 'yes', 'org.projectatomic.rpmostree1.repo-refresh': 'yes'}
+E   AssertionError: {'org.projectatomic.rpmostree1.rollback': 'auth_admin_keep', 'org.projectatomic.rpmostree1.cleanup': 'auth_admin_keep'...mostree1.install-uninstall-packages': 'auth_admin_keep', 'org.projectatomic.rpmostree1.cancel': 'auth_admin_keep', ...}
+    assert {'org.project...in_keep', ...} == {'org.project...in_keep', ...}
+      
+      Omitting 11 identical items, use -vv to show
+      Differing items:
+      {'org.projectatomic.rpmostree1.repo-refresh': 'yes'} != {'org.projectatomic.rpmostree1.repo-refresh': 'auth_admin_keep'}
+      {'org.projectatomic.rpmostree1.upgrade': 'yes'} != {'org.projectatomic.rpmostree1.upgrade': 'auth_admin_keep'}
+      Use -v to get more diff
+<old>/tests/test_audit2_updates.py:150: AssertionError: {'org.projectatomic.rpmostree1.rollback': 'auth_admin_keep', 'org.projectatomic.rpmostree1.cleanup': 'auth_admin_keep'...mostree1.install-uninstall-packages': 'auth_admin_keep', 'org.projectatomic.rpmostree1.cancel': 'auth_admin_keep', ...}
+E   AssertionError: {'org.projectatomic.rpmostree1.rollback': 'auth_admin_keep', 'org.projectatomic.rpmostree1.cleanup': 'auth_admin_keep'...mostree1.install-uninstall-packages': 'auth_admin_keep', 'org.projectatomic.rpmostree1.cancel': 'auth_admin_keep', ...}
+    assert {'org.project...in_keep', ...} == {'org.project...in_keep', ...}
+      
+      Omitting 11 identical items, use -vv to show
+      Differing items:
+      {'org.projectatomic.rpmostree1.repo-refresh': 'yes'} != {'org.projectatomic.rpmostree1.repo-refresh': 'auth_admin_keep'}
+      {'org.projectatomic.rpmostree1.upgrade': 'yes'} != {'org.projectatomic.rpmostree1.upgrade': 'auth_admin_keep'}
+      Use -v to get more diff
+<old>/tests/test_audit2_updates.py:150: AssertionError: {'org.projectatomic.rpmostree1.rollback': 'auth_admin_keep', 'org.projectatomic.rpmostree1.cleanup': 'auth_admin_keep'...mostree1.install-uninstall-packages': 'auth_admin_keep', 'org.projectatomic.rpmostree1.cancel': 'auth_admin_keep', ...}
+E   AssertionError: {'org.projectatomic.rpmostree1.rollback': 'auth_admin', 'org.projectatomic.rpmostree1.cleanup': 'auth_admin', 'org.projectatomic.rpmostree1.install-uninstall-packages': 'auth_admin', 'org.projectatomic.rpmostree1.cancel': 'auth_admin', ...}
+    assert {'org.project...h_admin', ...} == {'org.project...h_admin', ...}
+      
+      Omitting 11 identical items, use -vv to show
+      Differing items:
+      {'org.projectatomic.rpmostree1.repo-refresh': 'yes'} != {'org.projectatomic.rpmostree1.repo-refresh': 'auth_admin'}
+      {'org.projectatomic.rpmostree1.upgrade': 'yes'} != {'org.projectatomic.rpmostree1.upgrade': 'auth_admin'}
+      Use -v to get more diff
+<old>/tests/test_audit2_updates.py:150: AssertionError: {'org.projectatomic.rpmostree1.rollback': 'auth_admin', 'org.projectatomic.rpmostree1.cleanup': 'auth_admin', 'org.projectatomic.rpmostree1.install-uninstall-packages': 'auth_admin', 'org.projectatomic.rpmostree1.cancel': 'auth_admin', ...}
+E   AssertionError: {'org.projectatomic.rpmostree1.rollback': 'auth_admin', 'org.projectatomic.rpmostree1.cleanup': 'auth_admin', 'org.projectatomic.rpmostree1.install-uninstall-packages': 'auth_admin', 'org.projectatomic.rpmostree1.cancel': 'auth_admin', ...}
+    assert {'org.project...h_admin', ...} == {'org.project...h_admin', ...}
+      
+      Omitting 11 identical items, use -vv to show
+      Differing items:
+      {'org.projectatomic.rpmostree1.repo-refresh': 'yes'} != {'org.projectatomic.rpmostree1.repo-refresh': 'auth_admin'}
+      {'org.projectatomic.rpmostree1.upgrade': 'yes'} != {'org.projectatomic.rpmostree1.upgrade': 'auth_admin'}
+      Use -v to get more diff
+<old>/tests/test_audit2_updates.py:150: AssertionError: {'org.projectatomic.rpmostree1.rollback': 'auth_admin', 'org.projectatomic.rpmostree1.cleanup': 'auth_admin', 'org.projectatomic.rpmostree1.install-uninstall-packages': 'auth_admin', 'org.projectatomic.rpmostree1.cancel': 'auth_admin', ...}
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/test_audit2_updates_review.py::test_rr_control_a_foreign_key_is_put_back_and_the_policy_repaired
+PASSED tests/test_audit2_updates_review.py::test_ru2_a_policy_just_over_the_read_limit_does_not_keep_an_open_rule
+PASSED tests/test_audit2_updates_review.py::test_ru2_a_link_at_the_policy_is_still_repaired_into_a_file
+PASSED tests/test_audit2_updates_review.py::test_ru2_a_folder_at_the_policy_is_named_and_fails_the_unit_without_a_traceback
+PASSED tests/test_audit2_updates_review.py::test_gap_the_build_check_exits_1_when_it_finds_something
+PASSED tests/test_audit2_updates_review.py::test_gap_the_build_check_refuses_a_link_for_tgos_rule
+PASSED tests/test_audit2_updates_review.py::test_gap_a_key_that_cannot_be_put_back_fails_the_unit_and_is_not_called_signed
+PASSED tests/test_audit2_updates.py::test_u1_the_recorded_base_rule_grants_rollback_cleanup_and_install_without_a_password
+PASSED tests/test_audit2_updates.py::test_u1_a_desktop_process_cannot_change_the_next_start_without_an_administrators_password
+PASSED tests/test_audit2_updates.py::test_u1_status_and_the_dashboard_ask_nothing_new
+PASSED tests/test_audit2_updates.py::test_u1_the_rule_is_ecmascript_5_and_runs
+PASSED tests/test_audit2_updates.py::test_u1_the_rule_is_read_before_the_bases_and_installed_from_the_image_files
+PASSED tests/test_audit2_updates.py::test_u1_the_builds_step_3_installs_the_rule_and_keeps_the_bases_folder
+PASSED tests/test_audit2_updates.py::test_u1_the_build_stops_if_a_rule_could_decide_before_tgos[None-None]
+PASSED tests/test_audit2_updates.py::test_u1_the_build_stops_if_a_rule_could_decide_before_tgos[change1-40-ublue.rules]
+PASSED tests/test_audit2_updates.py::test_u1_the_build_stops_if_a_rule_could_decide_before_tgos[change2-10-mine.rules]
+PASSED tests/test_audit2_updates.py::test_u1_the_build_stops_if_a_rule_could_decide_before_tgos[change3-etc/polkit-1/rules.d/49-tgos-rpm-ostree.rules]
+PASSED tests/test_audit2_updates.py::test_u1_the_build_stops_if_a_rule_could_decide_before_tgos[change4-None]
+PASSED tests/test_audit2_updates.py::test_u1_the_build_stops_if_a_rule_could_decide_before_tgos[change5-None]
+PASSED tests/test_audit2_updates.py::test_u1_the_build_stops_if_a_rule_could_decide_before_tgos[missing-is missing]
+PASSED tests/test_audit2_updates.py::test_u1_the_build_stops_if_a_rule_could_decide_before_tgos[0600-mode 0644]
+PASSED tests/test_audit2_updates.py::test_u1_the_image_files_pass_the_build_check
+PASSED tests/test_audit2_updates.py::test_u2_a_policy_that_containers_image_reads_gets_tgos_rule_back_even_with_a_non_utf8_byte
+PASSED tests/test_audit2_updates.py::test_u2_a_right_file_with_a_non_utf8_byte_is_named_and_not_written
+PASSED tests/test_audit2_updates.py::test_u2_the_images_copy_is_read_the_same_way_when_the_file_is_missing
+PASSED tests/test_audit2_updates.py::test_u2_a_file_that_nothing_can_read_is_still_left_alone[byte-outside-a-string]
+PASSED tests/test_audit2_updates.py::test_u2_a_file_that_nothing_can_read_is_still_left_alone[not-json]
+PASSED tests/test_audit2_updates.py::test_u3_tgos_update_rule_says_signed_while_the_trusted_key_is_somebody_elses
+PASSED tests/test_audit2_updates.py::test_u3_a_missing_or_linked_key_is_put_back[missing]
+PASSED tests/test_audit2_updates.py::test_u3_a_missing_or_linked_key_is_put_back[link]
+PASSED tests/test_audit2_updates.py::test_u3_a_missing_or_linked_key_is_put_back[other]
+PASSED tests/test_audit2_updates.py::test_u3_keys_that_are_the_images_are_not_written
+PASSED tests/test_audit2_updates.py::test_u3_without_the_images_copy_nothing_is_written_and_the_journal_says_so
+PASSED tests/test_audit2_updates.py::test_u3_the_service_may_write_the_key_folder_and_the_keys_are_in_the_images_etc
+FAILED tests/test_audit2_updates_review.py::test_rr2_a_fifo_at_a_key_path_does_not_hang_the_unit
+FAILED tests/test_audit2_updates_review.py::test_rr2_a_huge_key_file_does_not_stop_the_policy_repair
+FAILED tests/test_audit2_updates_review.py::test_ru2_a_fifo_at_the_policy_does_not_hang_and_the_rule_comes_back
+FAILED tests/test_audit2_updates_review.py::test_ru2_a_sparse_terabyte_policy_does_not_end_the_program_and_keep_an_open_rule
+FAILED tests/test_audit2_updates_review.py::test_ru2_a_fifo_at_the_images_key_copy_does_not_hang_and_fails_the_unit
+FAILED tests/test_audit2_updates_review.py::test_ru2_whatever_the_key_check_raises_the_rule_is_put_back_first
+FAILED tests/test_audit2_updates_review.py::test_ru2_the_unit_has_a_start_timeout
+FAILED tests/test_audit2_updates_review.py::test_rr1_a_desktop_program_cannot_keep_the_next_update_from_the_next_start_without_a_password
+FAILED tests/test_audit2_updates.py::test_u1_every_action_that_changes_the_next_start_gets_rpm_ostrees_own_defaults_back[subject0-auth_admin_keep]
+FAILED tests/test_audit2_updates.py::test_u1_every_action_that_changes_the_next_start_gets_rpm_ostrees_own_defaults_back[subject1-auth_admin_keep]
+FAILED tests/test_audit2_updates.py::test_u1_every_action_that_changes_the_next_start_gets_rpm_ostrees_own_defaults_back[subject2-auth_admin]
+FAILED tests/test_audit2_updates.py::test_u1_every_action_that_changes_the_next_start_gets_rpm_ostrees_own_defaults_back[subject3-auth_admin]
+12 failed, 34 passed in 30.76s
+(exit status 1)

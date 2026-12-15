@@ -597,7 +597,18 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   shared. Each version has its own `/etc`, so system settings you changed after the update are not in the older one.
 - If you changed `/etc/containers/policy.json` yourself, TGOS puts its own rule for updates back at every start
   (`tgos-update-rule.service`) and leaves your rules alone, except rules for single images under `ghcr.io/mattgrass2001-bit`:
-  they would win over TGOS's rule, so they are removed, and the journal names them.
+  they would win over TGOS's rule, so they are removed, and the journal names them. On `dev` (unreleased, UNIT only; KI-101,
+  D-072) it also puts back TGOS's two keys in `/etc/pki/containers` (`tgos-updates.pub`, `tgos-updates-backup.pub`) if they
+  were changed, removed or made links: a key of your own there is replaced at the next start **[UNTESTED]**. For images of your
+  own, use another address with a key file of another name. Anything at these paths that is not a regular file of a sane size
+  (a FIFO, a device, a `policy.json` of more than 1 MiB, a key larger than the image's copy) is replaced by the image's copy too, and the journal names it. So is a link at these paths, a file with a second name, one that is not root's or one that group or others may write; a link at `policy.json` is replaced by a file with the same rules **[UNTESTED]**.
+- **`rpm-ostree` without `sudo` asks for the password.** On `dev` (unreleased, UNIT only; KI-96, D-071), `rpm-ostree rollback`,
+  `cleanup`, `cancel`, `install`, `uninstall`, `upgrade` (also `upgrade --check`) and `refresh-md`, typed without `sudo` or
+  started by a program of your desktop, ask for an administrator's password in the desktop's password window, as `kargs`,
+  `rebase` and `deploy` already did. Bazzite let any program of yours run them without one, and so make an older version the
+  next start, drop a loaded update, or keep the next update from applying. In a terminal without the desktop, use `sudo`.
+  `rpm-ostree status` asks nothing, as before, and the daily update, the updater app's "Start update" (both run as root) and
+  `ujust tgos-updates` are not changed **[UNTESTED]**.
 
 How these updates were tested, and the issues of 0.1.6 with their ways out, are in [§8](#8-how-updates-were-tested-and-issues-of-old-versions).
 

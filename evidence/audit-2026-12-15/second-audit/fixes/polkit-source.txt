@@ -1,0 +1,60 @@
+$ python3 -I evidence/audit-2026-12-15/second-audit/fixes/polkit_source.py check <dir>   (2026-12-15, after fetch)
+# polkit 127 and rpm-ostree 2026.3, raw.githubusercontent.com at those tags, read by polkit_source.py.
+# polkitbackendinteractiveauthority.c: https://raw.githubusercontent.com/polkit-org/polkit/127/src/polkitbackend/polkitbackendinteractiveauthority.c
+# polkitbackendduktapeauthority.c: https://raw.githubusercontent.com/polkit-org/polkit/127/src/polkitbackend/polkitbackendduktapeauthority.c
+# polkitbackendcommon.c: https://raw.githubusercontent.com/polkit-org/polkit/127/src/polkitbackend/polkitbackendcommon.c
+# org.projectatomic.rpmostree1.policy: https://raw.githubusercontent.com/coreos/rpm-ostree/v2026.3/src/daemon/org.projectatomic.rpmostree1.policy
+# rpmostreed-os.cxx: https://raw.githubusercontent.com/coreos/rpm-ostree/v2026.3/src/daemon/rpmostreed-os.cxx
+# rpmostreed-sysroot.cxx: https://raw.githubusercontent.com/coreos/rpm-ostree/v2026.3/src/daemon/rpmostreed-sysroot.cxx
+# rpmostreed-transaction.cxx: https://raw.githubusercontent.com/coreos/rpm-ostree/v2026.3/src/daemon/rpmostreed-transaction.cxx
+# Makefile-daemon.am: https://raw.githubusercontent.com/coreos/rpm-ostree/v2026.3/Makefile-daemon.am
+holds: polkitd: uid 0 is authorized for everything, before any rule is asked
+    polkitbackendinteractiveauthority.c:1234: special case: uid 0, root, is _always_ authorized for anything */
+holds: polkitd: rules come from /etc, /run, /usr/local/share and /usr/share
+    polkitbackendduktapeauthority.c:257: rules_dirs[0] = g_strdup (PACKAGE_SYSCONF_DIR "/polkit-1/rules.d");
+holds: polkitd: only files that end in .rules
+    polkitbackendduktapeauthority.c:129: g_str_has_suffix (name, ".rules"))
+holds: polkitd: the files of all folders are sorted together
+    polkitbackendduktapeauthority.c:144: files = g_list_sort (files, (GCompareFunc) polkit_backend_common_rules_file_name_cmp);
+holds: polkitd: ... by their name (strcmp), and for one name /etc before /usr
+    polkitbackendcommon.c:471: ret = g_strcmp0 (a_base, b_base);
+holds: rpm-ostree: no rules file of its own (only the .policy file is installed)
+    Makefile-daemon.am:92: polkit_policy_DATA = $(srcdir)/src/daemon/org.projectatomic.rpmostree1.policy
+holds: rpm-ostree's default for rollback: an administrator's password, kept in an active session
+    org.projectatomic.rpmostree1.policy:77: <action id="org.projectatomic.rpmostree1.rollback">
+holds: rpm-ostree's default for cleanup: the same
+    org.projectatomic.rpmostree1.policy:119: <action id="org.projectatomic.rpmostree1.cleanup">
+holds: rpm-ostree's default for cancel: the same
+    org.projectatomic.rpmostree1.policy:109: <action id="org.projectatomic.rpmostree1.cancel">
+holds: rpm-ostree's default for install-uninstall-packages: the same
+    org.projectatomic.rpmostree1.policy:11: <action id="org.projectatomic.rpmostree1.install-uninstall-packages">
+holds: rpm-ostree's default for client-management: yes in an active session
+    org.projectatomic.rpmostree1.policy:152: <action id="org.projectatomic.rpmostree1.client-management">
+holds: rpmostreed: a caller with uid 0 is authorized without polkit
+    rpmostreed-sysroot.cxx:860: *out_authorized = (uid == 0);
+holds: rpmostreed: ... and that is asked first for the OS interface's methods
+    rpmostreed-os.cxx:97: if (!rpmostreed_sysroot_authorize_direct (sysroot, invocation, &authorized, &local_error))
+holds: rpmostreed: Rollback and ClearRollbackTarget need rollback
+    rpmostreed-os.cxx:167: g_strcmp0 (method_name, "Rollback") == 0
+holds: rpmostreed: Cleanup needs cleanup
+    rpmostreed-os.cxx:163: g_strcmp0 (method_name, "Cleanup") == 0)
+holds: rpmostreed: PkgChange needs install-uninstall-packages
+    rpmostreed-os.cxx:172: g_strcmp0 (method_name, "PkgChange") == 0)
+holds: rpmostreed: Upgrade and AutomaticUpdateTrigger need upgrade
+    rpmostreed-os.cxx:138: g_strcmp0 (method_name, "Upgrade") == 0
+holds: rpmostreed: Deploy needs deploy
+    rpmostreed-os.cxx:133: "Deploy") == 0)
+holds: rpmostreed: kernel arguments and the initramfs need bootconfig
+    rpmostreed-os.cxx:158: "KernelArgs") == 0
+holds: rpmostreed: UpdateDeployment with packages needs install-uninstall-packages
+    rpmostreed-os.cxx:226: || no_layering)
+holds: rpmostreed: the Sysroot's Cancel needs cancel
+    rpmostreed-sysroot.cxx:491: g_strcmp0 (method_name, "Cancel") == 0)
+holds: rpmostreed: RegisterClient is allowed for a user with an active session, and never asks interactively
+    rpmostreed-sysroot.cxx:498: // We never do interactive auth for these
+holds: rpmostreed: GetOS and Reload are always allowed
+    rpmostreed-sysroot.cxx:484: GetOS() and Reload() are always allowed */
+holds: rpmostreed: only root or the user who started a transaction may connect to it (and cancel it there)
+    rpmostreed-transaction.cxx:209: if (peer_uid != 0 && peer_uid != priv->initiating_uid)
+24 of 24 facts hold
+(exit status 0)

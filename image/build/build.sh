@@ -42,8 +42,9 @@ python3 -m compileall -q -j0 --invalidation-mode checked-hash /usr/lib/tgos/src
 
 # --- 3. system files (units, helpers, polkit action) -------------------------------------------------------
 # (Python bytecode caches that a test run may leave next to the helpers are never installed.)
+# A folder that the base has keeps its owner and mode; only a missing one is made. (polkit's rules.d, for one, may be polkitd's with mode 0700.)
 (cd "$CTX/image/files" && find . -type d -name __pycache__ -prune -o -type d -print) | while read -r d; do
-  install -d -m 0755 "/$d"; done
+  [[ -d "/$d" ]] || install -d -m 0755 "/$d"; done
 (cd "$CTX/image/files" && find . -type d -name __pycache__ -prune -o -type f ! -name '*.pyc' -print) | while read -r f; do
   # A stand-in must never replace the real program: if a later base ships its own gamemoderun (GameMode back in Bazzite) or game-performance, ours is left out.
   if [[ ( $f == ./usr/bin/gamemoderun || $f == ./usr/bin/game-performance ) && -e "/${f#./}" ]]; then
@@ -117,6 +118,9 @@ python3 -m compileall -q -j0 --invalidation-mode checked-hash /usr/lib/tgos/src
 python3 "$CTX/image/build/rollback-check.py"
 # No udev rule may give input devices to everybody, or run a program as root for a device that any program can make up (Bazzite 45.20261207 opened /dev/uhid).
 python3 "$CTX/image/build/udev-check.py"
+# No polkit rule may decide on rpm-ostree's actions before TGOS's, which asks for an administrator's password before rpm-ostree changes what the next
+# start runs (KI-96, D-071: the base's own rule answers yes for rollback, cleanup, cancel and install without one).
+python3 "$CTX/image/build/polkit-check.py"
 
 # --- 8. self-checks ------------------------------------------------------------------------------------------
 /usr/bin/tgos --version

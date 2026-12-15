@@ -141,7 +141,7 @@ def step3(root: Path, ctx: Path) -> subprocess.CompletedProcess:
     end = build.index('install -D -m 0644 "$CTX/image/README.md"')
     block = build[start:end]
     block = block.replace('"/$d"', '"$ROOT/$d"').replace('"/${f#./}"', '"$ROOT/${f#./}"')
-    assert block.count("$ROOT") == 3, block
+    assert block.count("$ROOT") == 4, block                     # two for folders (test and make), two for files (test and install)
     return subprocess.run(["bash", "-euo", "pipefail", "-c", block], env={**ENV, "CTX": str(ctx), "ROOT": str(root)}, capture_output=True, text=True, timeout=60)
 
 

@@ -1,0 +1,75 @@
+without a fault: 221 passed in 4.70s
+--- the reviewer's faults (28)
+caught   rule: YES instead of AUTH_ADMIN_KEEP: tests/test_audit2_updates.py::test_u1_a_desktop_process_cannot_change_the_next_start_without_an_administrators_password
+caught   rule: YES for everybody: tests/test_audit2_updates.py::test_u1_a_desktop_process_cannot_change_the_next_start_without_an_administrators_password
+caught   rule: local OR active gets keep: tests/test_audit2_updates.py::test_u1_every_action_that_changes_the_next_start_gets_rpm_ostrees_own_defaults_back[subject2-auth_admin]
+caught   rule: drop bootconfig: tests/test_audit2_updates.py::test_u1_every_action_that_changes_the_next_start_gets_rpm_ostrees_own_defaults_back[subject0-auth_admin_keep]
+caught   rule: drop rebase: tests/test_audit2_updates.py::test_u1_every_action_that_changes_the_next_start_gets_rpm_ostrees_own_defaults_back[subject0-auth_admin_keep]
+caught   rule: drop install-uninstall-packages: tests/test_audit2_updates.py::test_u1_a_desktop_process_cannot_change_the_next_start_without_an_administrators_password
+caught   rule: drop repo-modify (last item): tests/test_audit2_updates.py::test_u1_every_action_that_changes_the_next_start_gets_rpm_ostrees_own_defaults_back[subject0-auth_admin_keep]
+caught   rule: off by one (> 0 skips rollback): tests/test_audit2_updates.py::test_u1_a_desktop_process_cannot_change_the_next_start_without_an_administrators_password
+caught   rule: typo in an action id: tests/test_audit2_updates.py::test_u1_every_action_that_changes_the_next_start_gets_rpm_ostrees_own_defaults_back[subject0-auth_admin_keep]
+caught   rule: ES6 let: tests/test_audit2_updates.py::test_u1_the_rule_is_ecmascript_5_and_runs
+caught   rule: ES6 includes(): tests/test_audit2_updates.py::test_u1_the_rule_is_ecmascript_5_and_runs
+caught   rule: renamed to sort after the base (zz-): tests/test_audit2_updates.py::test_u1_a_desktop_process_cannot_change_the_next_start_without_an_administrators_password
+caught   rule: moved to /etc/polkit-1/rules.d: tests/test_audit2_updates.py::test_u1_the_rule_is_ecmascript_5_and_runs
+caught   check: earlier means <= (flags itself): tests/test_audit2_updates.py::test_u1_the_build_stops_if_a_rule_could_decide_before_tgos[None-None]
+caught   check: never stops: tests/test_audit2_updates_review.py::test_gap_the_build_check_exits_1_when_it_finds_something
+caught   check: a link is accepted: tests/test_audit2_updates_review.py::test_gap_the_build_check_refuses_a_link_for_tgos_rule
+caught   build: check before the packaging hooks: tests/test_audit2_updates.py::test_u1_the_rule_is_read_before_the_bases_and_installed_from_the_image_files
+caught   decode: errors=ignore instead of replace: tests/test_audit2_updates.py::test_u2_a_policy_that_containers_image_reads_gets_tgos_rule_back_even_with_a_non_utf8_byte
+caught   decode: latin-1 fallback: tests/test_audit2_updates.py::test_u2_a_policy_that_containers_image_reads_gets_tgos_rule_back_even_with_a_non_utf8_byte
+caught   decode: strict, read outside the guard (adapted): tests/test_audit2_updates.py::test_u2_a_policy_that_containers_image_reads_gets_tgos_rule_back_even_with_a_non_utf8_byte
+caught   keys: compare only the size (adapted): tests/test_audit2_updates.py::test_u3_tgos_update_rule_says_signed_while_the_trusted_key_is_somebody_elses
+caught   keys: an existing file counts as right (adapted): tests/test_audit2_updates.py::test_u3_tgos_update_rule_says_signed_while_the_trusted_key_is_somebody_elses
+caught   keys: follow links (link to right bytes is fine) (adapted): tests/test_audit2_updates.py::test_u3_a_missing_or_linked_key_is_put_back[link]
+caught   keys: compare ignoring whitespace (adapted): tests/test_audit2_updates.py::test_u3_a_missing_or_linked_key_is_put_back[other]
+caught   keys: a failed write is not counted: tests/test_audit2_updates_review.py::test_gap_a_key_that_cannot_be_put_back_fails_the_unit_and_is_not_called_signed
+caught   keys: written in place through a link: tests/test_audit2_updates.py::test_u3_a_missing_or_linked_key_is_put_back[link]
+caught   keys: only the first key checked: tests/test_audit2_updates.py::test_u3_tgos_update_rule_says_signed_while_the_trusted_key_is_somebody_elses
+caught   main: a failed key is not an error (adapted): tests/test_audit2_updates.py::test_u3_without_the_images_copy_nothing_is_written_and_the_journal_says_so
+--- the first round's faults (25)
+caught   U-1 rollback left out of the rule: tests/test_audit2_updates.py::test_u1_a_desktop_process_cannot_change_the_next_start_without_an_administrators_password
+caught   U-1 cleanup left out of the rule: tests/test_audit2_updates.py::test_u1_a_desktop_process_cannot_change_the_next_start_without_an_administrators_password
+caught   U-1 cancel left out of the rule: tests/test_audit2_updates.py::test_u1_a_desktop_process_cannot_change_the_next_start_without_an_administrators_password
+caught   U-1 deploy left out of the rule: tests/test_audit2_updates.py::test_u1_every_action_that_changes_the_next_start_gets_rpm_ostrees_own_defaults_back[subject0-auth_admin_keep]
+caught   U-1 reload-daemon asks too (replaces 'upgrade asks too'): tests/test_audit2_updates.py::test_u1_status_and_the_dashboard_ask_nothing_new
+caught   U-1 client-management asks too: tests/test_audit2_updates.py::test_u1_status_and_the_dashboard_ask_nothing_new
+caught   U-1 AUTH_SELF_KEEP instead of an administrator: tests/test_audit2_updates.py::test_u1_a_desktop_process_cannot_change_the_next_start_without_an_administrators_password
+caught   U-1 kept also for remote sessions: tests/test_audit2_updates.py::test_u1_every_action_that_changes_the_next_start_gets_rpm_ostrees_own_defaults_back[subject2-auth_admin]
+caught   U-1 an arrow function (duktape cannot run it): tests/test_audit2_updates.py::test_u1_the_rule_is_ecmascript_5_and_runs
+caught   U-1 the file sorts after the base's: tests/test_audit2_updates.py::test_u1_a_desktop_process_cannot_change_the_next_start_without_an_administrators_password
+caught   U-1 build makes existing folders 0755 again: tests/test_audit2_updates.py::test_u1_the_rule_is_read_before_the_bases_and_installed_from_the_image_files
+caught   U-1 build does not run the check: tests/test_audit2_updates.py::test_u1_the_rule_is_read_before_the_bases_and_installed_from_the_image_files
+caught   U-1 check ignores /etc: tests/test_audit2_updates.py::test_u1_the_build_stops_if_a_rule_could_decide_before_tgos[change2-10-mine.rules]
+caught   U-1 check ignores a file of the same name in /etc: tests/test_audit2_updates.py::test_u1_the_build_stops_if_a_rule_could_decide_before_tgos[change3-etc/polkit-1/rules.d/49-tgos-rpm-ostree.rules]
+caught   U-1 check ignores the mode: tests/test_audit2_updates.py::test_u1_the_build_stops_if_a_rule_could_decide_before_tgos[0600-mode 0644]
+caught   U-2 strict decoding again: tests/test_audit2_updates.py::test_u2_a_policy_that_containers_image_reads_gets_tgos_rule_back_even_with_a_non_utf8_byte
+caught   U-2 no word in the journal: tests/test_audit2_updates.py::test_u2_a_policy_that_containers_image_reads_gets_tgos_rule_back_even_with_a_non_utf8_byte
+caught   U-2 decoding errors make the file unreadable: tests/test_audit2_updates.py::test_u2_a_policy_that_containers_image_reads_gets_tgos_rule_back_even_with_a_non_utf8_byte
+caught   U-3 keys not checked (adapted): tests/test_audit2_updates.py::test_u3_tgos_update_rule_says_signed_while_the_trusted_key_is_somebody_elses
+caught   U-3 a link counts as right (adapted): tests/test_audit2_updates.py::test_u3_a_missing_or_linked_key_is_put_back[link]
+caught   U-3 a missing image copy is ignored (adapted): tests/test_audit2_updates.py::test_u3_without_the_images_copy_nothing_is_written_and_the_journal_says_so
+caught   U-3 a failure ends with 0 (adapted): tests/test_audit2_updates.py::test_u2_a_file_that_nothing_can_read_is_still_left_alone[byte-outside-a-string]
+caught   U-3 'signed' said after a key was put back (adapted): tests/test_audit2_updates.py::test_u3_tgos_update_rule_says_signed_while_the_trusted_key_is_somebody_elses
+caught   U-3 key written with mode 0600: tests/test_audit2_updates.py::test_u3_a_missing_or_linked_key_is_put_back[missing]
+caught   U-3 the unit may not write the key folder: tests/test_audit2_updates.py::test_u3_the_service_may_write_the_key_folder_and_the_keys_are_in_the_images_etc
+--- new faults of this round (16)
+caught   RU-1 upgrade left out of the rule: tests/test_audit2_updates.py::test_u1_every_action_that_changes_the_next_start_gets_rpm_ostrees_own_defaults_back[subject0-auth_admin_keep]
+caught   RU-1 repo-refresh left out of the rule: tests/test_audit2_updates.py::test_u1_every_action_that_changes_the_next_start_gets_rpm_ostrees_own_defaults_back[subject0-auth_admin_keep]
+caught   RU-1 upgrade asks only outside an active local session: tests/test_audit2_updates.py::test_u1_every_action_that_changes_the_next_start_gets_rpm_ostrees_own_defaults_back[subject0-auth_admin_keep]
+caught   RU-2 keys read as before (read_bytes, follows links, no guard): tests/test_audit2_updates_review.py::test_rr2_a_fifo_at_a_key_path_does_not_hang_the_unit
+caught   RU-2 the image's key copy read without the guard: tests/test_audit2_updates_review.py::test_ru2_a_fifo_at_the_images_key_copy_does_not_hang_and_fails_the_unit
+caught   RU-2 the policy read without the guard: tests/test_audit2_updates_review.py::test_ru2_a_fifo_at_the_policy_does_not_hang_and_the_rule_comes_back
+caught   RU-2 opened blocking, no check before the open: tests/test_audit2_updates_review.py::test_rr2_a_fifo_at_a_key_path_does_not_hang_the_unit
+caught   RU-2 any type is read: tests/test_audit2_updates_review.py::test_ru2_a_fifo_at_the_policy_does_not_hang_and_the_rule_comes_back
+caught   RU-2 a policy that is not a regular file is left alone: tests/test_audit2_updates_review.py::test_ru2_a_fifo_at_the_policy_does_not_hang_and_the_rule_comes_back
+caught   RU-2 the policy's read limit is too small for a real file: tests/test_audit2_updates.py::test_u2_a_policy_that_containers_image_reads_gets_tgos_rule_back_even_with_a_non_utf8_byte
+caught   RU-2 the keys are checked first, with no catch: tests/test_audit2_updates_review.py::test_ru2_whatever_the_key_check_raises_the_rule_is_put_back_first
+caught   RU-2 the catch around the keys takes only OSError: tests/test_audit2_updates_review.py::test_ru2_whatever_the_key_check_raises_the_rule_is_put_back_first
+caught   RU-2 an exception from the key check is not counted: tests/test_audit2_updates_review.py::test_ru2_whatever_the_key_check_raises_the_rule_is_put_back_first
+caught   RU-2 a failed write of the policy is not caught: tests/test_audit2_updates_review.py::test_ru2_a_folder_at_the_policy_is_named_and_fails_the_unit_without_a_traceback
+caught   RU-2 the unit has no start timeout: tests/test_audit2_updates_review.py::test_ru2_the_unit_has_a_start_timeout
+caught   RU-2 the unit's start timeout is infinity: tests/test_audit2_updates_review.py::test_ru2_the_unit_has_a_start_timeout
+69 of 69 planted faults caught; survived: []
+exit 0

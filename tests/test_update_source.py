@@ -142,8 +142,13 @@ def rule(tmp_path: Path, policy, monkeypatch, default=None):
         (tmp_path / "etc/policy.json").write_text(policy if isinstance(policy, str) else json.dumps(policy))
     if default is not None:
         (tmp_path / "default.json").write_text(json.dumps(default))
-    for name, f in (("RULES", "rules.json"), ("POLICY", "etc/policy.json"), ("FROM_IMAGE", "default.json"), ("ROOTS_OWN", "roots-own.json")):
+    for name, f in (("RULES", "rules.json"), ("POLICY", "etc/policy.json"), ("FROM_IMAGE", "default.json"), ("ROOTS_OWN", "roots-own.json"),
+                    ("ETC", "etc"), ("IMAGE_ETC", "usr-etc")):
         monkeypatch.setattr(m, name, tmp_path / f)
+    for k in SRC["keys"]:                                       # the keys that the rule names, the PC's and the image's (KI-101), both as shipped
+        for d in ("etc", "usr-etc"):
+            (tmp_path / d / k[len("/etc/"):]).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(FILES / k.lstrip("/"), tmp_path / d / k[len("/etc/"):])
     before = (tmp_path / "etc/policy.json").stat().st_ino if policy is not None else None
     rc = m.main()
     after = tmp_path / "etc/policy.json"
