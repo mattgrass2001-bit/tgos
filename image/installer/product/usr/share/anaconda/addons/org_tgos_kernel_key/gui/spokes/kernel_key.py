@@ -1,6 +1,7 @@
 """The page between "Reboot System" and the restart: the question of the blue screen, and the answers (see org_tgos_kernel_key/kernel_key.py).
 
 The installation is finished and good when this page comes, so nothing here may spoil it: no request, no page; a fault in here, no page; nobody there, the PC restarts after a while.
+With Secure Boot off no request is queued; then the page says instead how to turn Secure Boot on without locking TGOS out (E-137).
 Anaconda 45.30 cannot skip the last page of its list (it looks for one more), so the page is always made and leaves by itself when there is nothing to say."""
 import gi
 
@@ -51,14 +52,18 @@ class KernelKeySpoke(StandaloneSpoke):
 
     def refresh(self):
         super().refresh()
-        shown = False
+        shown = None
         try:
             if facts.key_is_queued():
                 self._fill()
-                shown = True
+                shown = "the question"
+            elif facts.secure_boot_off():
+                self._fill_off()
+                shown = "Secure Boot is off"
         except Exception:  # pylint: disable=broad-except
             log.exception("TGOS: the page about the kernel key has a fault; going on without it")
-        log.info("TGOS: page about the kernel key: %s", "shown" if shown else "nothing to say")
+            shown = None
+        log.info("TGOS: page about the kernel key: %s", shown or "nothing to say")
         if shown:
             GLib.timeout_add_seconds(SECONDS, self._button_on)
             GLib.timeout_add_seconds(MINUTES * 60, self._leave)
@@ -74,23 +79,43 @@ class KernelKeySpoke(StandaloneSpoke):
         self.window.emit("continue-clicked")
         return GLib.SOURCE_REMOVE
 
-    def _fill(self):
+    def _start(self, title):
+        """The page's frame: the one button, the title, and words large enough to read from a chair on every screen."""
         really_hide(self.window.get_quit_button())
         self.window.get_continue_button().set_label("_Restart now")
         self.window.set_may_continue(False)
-        self.window.set_property("window-name", "ONE QUESTION AFTER THE RESTART")
-
-        # Large enough to read from a chair on every screen: the size of the words follows the size of the screen.
+        self.window.set_property("window-name", title)
         width, height = self.main_window.get_size()
         px = max(13, round(22 * min(width / 1280, height / 800)))
         style = Gtk.CssProvider()
         style.load_from_data(CSS.format(px=px, big=round(px * 1.35), small=round(px * 0.8)).encode())
         Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), style, Gtk.STYLE_PROVIDER_PRIORITY_USER)
-
         page = self.builder.get_object("kernelKey-action_area")
         page.set_spacing(px)
+        return page, px
+
+    def _fill(self):
+        page, px = self._start("ONE QUESTION AFTER THE RESTART")
         page.pack_start(self._label("TGOS is installed. When the PC restarts, a blue screen asks whether it may trust the key that signs the TGOS kernel. "
                                     "TGOS starts only after these answers:"), False, False, 0)
+        self._answers(page, px)
+        page.pack_start(self._label("Write this down now, or take a photo of this screen.", "big"), False, False, 0)
+        page.pack_end(self._label(f"If nobody presses the button, the PC restarts by itself after {MINUTES} minutes.", "small"), False, False, 0)
+        page.show_all()
+
+    def _fill_off(self):
+        page, px = self._start(facts.OFF_TITLE)
+        page.pack_start(self._label("TGOS is installed. " + facts.OFF_INTRO), False, False, 0)
+        for number, step in enumerate(facts.OFF_STEPS, 1):
+            page.pack_start(self._label(f"{number}. {step}", "big" if number == 1 else ""), False, False, 0)
+        self._answers(page, px)
+        page.pack_start(self._label(facts.OFF_BITLOCKER), False, False, 0)
+        page.pack_start(self._label("Write this down now, or take a photo of this screen.", "big"), False, False, 0)
+        page.pack_end(self._label(f"If nobody presses the button, the PC restarts by itself after {MINUTES} minutes.", "small"), False, False, 0)
+        page.show_all()
+
+    def _answers(self, page, px):
+        """The blue screen's questions and the answers, on blue."""
         steps = Gtk.Grid(column_spacing=px * 2, row_spacing=round(px * 0.6))
         steps.get_style_context().add_class("blue")
         steps.attach(self._label("The blue screen says", "head"), 1, 0, 1, 1)
@@ -102,13 +127,10 @@ class KernelKeySpoke(StandaloneSpoke):
         steps.foreach(lambda label: label.set_valign(Gtk.Align.BASELINE))
         page.pack_start(steps, False, False, 0)
         page.pack_start(self._label(facts.HOW), False, False, 0)
-        page.pack_start(self._label("Write this down now, or take a photo of this screen.", "big"), False, False, 0)
-        page.pack_end(self._label(f"If nobody presses the button, the PC restarts by itself after {MINUTES} minutes.", "small"), False, False, 0)
-        page.show_all()
 
     @staticmethod
     def _label(text, *styles):
         label = Gtk.Label(label=text, xalign=0, wrap=True)
-        for style in styles:
+        for style in filter(None, styles):
             label.get_style_context().add_class(style)
         return label

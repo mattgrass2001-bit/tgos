@@ -265,6 +265,7 @@ flowchart TB
 | **Collectors** — runtime security state from kernel interfaces, plus the state of TGOS's enforcement units | [status/collectors.py](../src/tgos/status/collectors.py) | **[VERIFIED, virtual]** on the TGOS image (E-028, E-052, E-054) |
 | **TPM type** — the TPM's maker and firmware (one TPM2_GetCapability) and firmware on a list of faulty versions; faulTPM by processor; ROCA in an Infineon TPM's EK certificate (NV_ReadPublic, NV_Read only without lockout counting); shown by `tgos status`, the dashboard and the Windows pre-check, never part of the verdict | [status/tpminfo.py](../src/tgos/status/tpminfo.py), [status/ekroca.py](../src/tgos/status/ekroca.py) | UNIT only (E-102, E-103, [D-047](decisions.md#d-047), [D-048](decisions.md#d-048)) |
 | **Board and BIOS** — the board's maker and model, the BIOS's version and date, the chipset, the Kernel DMA Protection flag, and the pre-boot DMA flaw (CERT VU#382314) by the makers' chipset lists; shown the same way, never part of the verdict | [status/boardinfo.py](../src/tgos/status/boardinfo.py) | UNIT only (E-103, [D-048](decisions.md#d-048)) |
+| **Secure Boot certificates** — which of Microsoft's 2011 and 2023 certificates are in the firmware's KEK and db, counted by their exact bytes, and what a missing 2023 certificate means; shown the same way, never part of the verdict | [status/sbcerts.py](../src/tgos/status/sbcerts.py) | UNIT only (E-105, [D-080](decisions.md#d-080)) |
 | **Attestation agent** — gathers TPM-signed evidence (tpm2-tools) | [agent/agent.py](../src/tgos/agent/agent.py) | **[VERIFIED, virtual]** E-011/E-014, E-052, E-054 |
 | **Development verifier** — independent, pure-Python appraiser | [verifier/service.py](../src/tgos/verifier/service.py) | **[VERIFIED, virtual]** E-011/E-014, E-052, E-054 |
 | **TPM core** — quote, MakeCredential, EK-cert, structures | [tpm/*.py](../src/tgos/tpm/) | **[VERIFIED]** E-008/E-009 |
@@ -509,7 +510,7 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   enrolled **[VERIFIED, physical]** (E-063, E-064).
   The installer of 0.1.8 adds `image/installer/clock.ks` (the clock chip stays as a Windows beside it keeps it), a password
   rule for users and a page of its own in text mode, a page before the restart with the questions and answers of the blue
-  screen, the kernel's key as `TGOS-KERNEL-KEY.cer` on the EFI partition, and `xconfig --startxonboot`. Shown with the 0.1.7
+  screen (on `dev`, with Secure Boot off, the order in which to turn it on instead, E-137, UNIT), the kernel's key as `TGOS-KERNEL-KEY.cer` on the EFI partition, and `xconfig --startxonboot`. Shown with the 0.1.7
   ISOs and the changed files put in, in the lab **[VERIFIED, virtual]** (E-075,
   [record](../evidence/fixes/real-pc/installer/README.md)); no ISO with the 0.1.8 image exists yet.
   The lab installed the unattended variant of 0.1.7 without a person, in German and with the real MokManager step:

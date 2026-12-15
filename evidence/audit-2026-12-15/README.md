@@ -55,15 +55,15 @@ is in [Review](#review) below (E-095). The records say what changed, the tests t
 |---|---|---|---|
 | [fixes/cmdline.md](fixes/cmdline.md) | CMD-1, CMD-2 and CMD-4 to CMD-7 | E-091 | [KI-60](../../docs/known-issues.md) |
 | [fixes/policy.md](fixes/policy.md) | SB-1, SB-2, SB-3, SB-4, LOG-1, CMD-3 | E-092 | KI-61, KI-64, KI-66, KI-67 |
-| [fixes/ekcert.md](fixes/ekcert.md) | EK-1 to EK-5 | E-093 | KI-62, KI-67, KI-68 (side finding, open) |
+| [fixes/ekcert.md](fixes/ekcert.md) | EK-1 to EK-5 | E-093 | KI-62, KI-67, KI-68 (side finding; the AMD part fixed in [fixes/ki68.md](fixes/ki68.md), E-096) |
 | [fixes/verifier.md](fixes/verifier.md) | TPM-1/VER-1, TPM-2/VER-2, TPM-3, VER-3, VER-4, VER-5 | E-094 | KI-63, KI-65, KI-67 |
 
 Decisions: [D-040](../../docs/decisions.md#d-040) (K-6 readers), [D-041](../../docs/decisions.md#d-041) (the EK pseudonym),
-[D-042](../../docs/decisions.md#d-042) (the EK leaf), [D-043](../../docs/decisions.md#d-043) (an expired intermediate). The audit itself is E-090. Open after the fixes and the review: two PCR 7 relabelling cases (THEORETICAL), an EK
+[D-042](../../docs/decisions.md#d-042) (the EK leaf), [D-043](../../docs/decisions.md#d-043) (an expired intermediate), [D-044](../../docs/decisions.md#d-044) (anchors from outside the package). The audit itself is E-090. Open after the fixes and the review: two PCR 7 relabelling cases (THEORETICAL), an EK
 leaf with no EKU but a TCG subjectAltName naming a TPM maker is still accepted and a DICE CA with no EKU still issues
-(KI-62), the ports of systemd, dracut and kmod follow their sources but no boot has shown them (KI-60), 36 AMD fTPM
-intermediates do not chain and a certificate dated after the expired Infineon intermediate's end is refused (KI-68). The
-dashboard's lenient readers (KI-69) were fixed later by E-104 ([record](../fixes/dashboard-strict/README.md)).
+(KI-62), the ports of systemd, dracut and kmod follow their sources but no boot has shown them (KI-60), and a certificate
+dated after the expired Infineon intermediate's end is refused (KI-68). The dashboard's lenient readers (KI-69) were fixed
+later by E-104 ([record](../fixes/dashboard-strict/README.md)).
 
 ## Review
 

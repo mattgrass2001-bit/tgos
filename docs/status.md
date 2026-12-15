@@ -54,10 +54,11 @@ at the next start. Only the unreleased 0.1.8 fixes it ([known-issues.md](known-i
 ([audit](../evidence/audit-2026-12-15/README.md), E-090). The two critical ones let a crafted kernel command line pass K-6 and
 give `met` on a line without `tgos.mode=protected`, through how systemd and kmod read `/proc/cmdline` (THEORETICAL on their
 side). Independent reviewers then broke the first fixes in several places (E-095), among them two more critical bypasses of the
-command-line fix. Everything found is fixed on `dev` only, unreleased, at level UNIT (E-091 to E-095, and E-104 for the
+command-line fix. Everything found is fixed on `dev` only, unreleased, at level UNIT (E-091 to E-096, and E-104 for the
 dashboard's readers;
-[KI-60 to KI-69](known-issues.md); [D-040 to D-043](decisions.md)). Still open: residuals of the EK checks (KI-62), stored AMD
-and Infineon chains that reach no anchor (KI-68), and a boot that shows how
+[KI-60 to KI-69](known-issues.md); [D-040 to D-044](decisions.md)). The 36 AMD fTPM intermediates now reach two stored AMD
+roots (KI-68, D-044, E-096: UNIT, no real AMD fTPM chain seen). Still open: residuals of the EK checks (KI-62), an Infineon
+certificate dated after its expired intermediate's end (KI-68), and a boot that shows how
 systemd, dracut and kmod read the line. On the development PC's real Intel PTT, 0.1.8's stricter EK rules first gave `not_met` (E-140,
 KI-90); with the fix ([D-066](decisions.md#d-066), E-141) the same PC gives `met`, `hardware_trust: physical` again (PHYSICAL,
 E-142, [record](../evidence/physical/ek-rules-2026-12-15.md)). Every EK pseudonym changes value once
@@ -137,6 +138,7 @@ and MB-3 were `unknown`, as designed: an attester's claim cannot prove them.
 | Which installed games are on the list, and what their status means for the player (`tgos games`, `ujust tgos-games`, the dashboard's Games page) | UNIT: Steam libraries, and Heroic's and legendary's Epic games, written by the tests; two independent provers' findings fixed. On `dev` (0.1.8), unreleased. Not read: the Epic Games Launcher in Wine or Proton, Lutris (KI-70) | E-100, [fixes](../evidence/games/FIXES.md), [D-045](decisions.md#d-045); E-101, [fixes](../evidence/games/prover-2/FIXES.md), [D-046](decisions.md#d-046) | A real Steam library and a real Heroic on a PC; the window |
 | This PC's TPM (maker, firmware) and firmware that AMD, Activision, ST or the Linux kernel call faulty; faulTPM on AMD fTPMs of Zen 1 to 3; ROCA in an Infineon TPM's endorsement certificate (`tgos status`, the dashboard, the Windows pre-check); shown only, never part of the verdict | UNIT: a fake TPM in the tests; two independent provers' findings fixed. On `dev` (0.1.8), unreleased. TPM-Fail on Intel PTT is not detected (KI-71) | E-102, E-103, [fixes and sources](../evidence/tpm/FIXES.md), [D-047](decisions.md#d-047), [D-048](decisions.md#d-048) | A real AMD fTPM, Intel PTT, Pluton, ST33 and Infineon TPM; tpm.msc on Windows |
 | This PC's board and BIOS, the firmware's Kernel DMA Protection flag, and the pre-boot DMA flaw of boards that ASUS, GIGABYTE, MSI, ASRock and ASRock Rack listed (CERT VU#382314; `tgos status`, the dashboard, the Windows pre-check); shown only, never part of the verdict | UNIT: board files and ACPI tables made in the tests; an independent prover's findings fixed. On `dev` (0.1.8), unreleased. The makers name chipsets, not BIOS versions: only a BIOS from before 2025 is known to lack the fix (KI-72) | E-103, [fixes and sources](../evidence/firmware-flaws/FIXES.md), [D-048](decisions.md#d-048) | A real board's data and ACPI tables; the registry and `GetSystemFirmwareTable` on Windows |
+| Microsoft's 2023 Secure Boot certificates in the firmware's KEK and db (KEK 2K CA 2023, Windows UEFI CA 2023, UEFI CA 2023, Option ROM UEFI CA 2023; `tgos status`, the dashboard, the Windows pre-check); shown only, never part of the verdict | UNIT: lists made in the tests and the lab's OVMF logs; an independent prover's findings fixed. On `dev` (0.1.9), unreleased. TGOS's shim carries signatures under both UEFI CA 2011 and 2023, so it starts with either; a future shim may need the 2023 one (KI-73) | E-105, [record](../evidence/secureboot-certs/README.md), [D-080](decisions.md#d-080) | A real PC's KEK and db; Windows' `UEFICA2023Status`; whether Windows Update, a BIOS update or `fwupdmgr update` adds the certificates |
 | Performance | VIRTUAL, on a Fedora prototype and TGOS 0.1.1, without a GPU | [performance.md](performance.md), E-040 | **Yes** |
 | Reproducible builds | The desktop image id was identical in the lab, on GitHub and in the E-066 container. ISOs are not reproducible | [reproducibility](../evidence/M4/reproducibility.txt), [image/README.md](../image/README.md) | - |
 | Publication on GitHub: only tested digests are signed | Done on GitHub's real service | `.github/workflows/image.yml`, E-059 | - |
@@ -226,6 +228,8 @@ microphone, sound devices that do not go to sleep after 5 seconds (no pop after 
 settings folder (D-050, E-110). UNIT only: no WirePlumber or KWin has read the files. They are not in a release.
 
 `ujust check-game-drives` is a read-only check of the folders where Steam keeps games: a drive that is not mounted, NTFS or FAT, read-only, `noexec`, no permission to write, little space (D-051, E-111). UNIT only: it has run on made-up lists and mount tables, not on a PC.
+
+One core dump is cut at 2 GiB (`/usr/lib/systemd/coredump.conf.d/90-tgos-core-size.conf`, D-052, E-112), so that a crashed program is copied, compressed and read up to 2 GiB instead of up to 32 GiB; a core that is cut has no stacks. UNIT only; the freeze it is meant for was reported once and its cause is not known. A freeze at full memory and the DualSense touchpad are not changed: the base already ships `systemd-oomd`, zram and `ds-inhibit` (KI-77).
 
 ### Fixes on `dev` beside the five parts
 

@@ -1,0 +1,27 @@
+$ python3 -I evidence/audit-2026-12-15/second-audit/fixes/local_mutants.py   # on the fixed code (local/fix-local), UNIT
+unchanged copy: 73 passed in 5.94s
+caught       L-1 the listener is never judged: 2 failing, e.g. test_l1_the_agent_hands_the_tpm_identity_and_logs_to_any_loopback_listener
+caught       L-1 any uid is trusted: 2 failing, e.g. test_l1_the_agent_hands_the_tpm_identity_and_logs_to_any_loopback_listener
+caught       L-1 a closed (TIME_WAIT) end counts: 1 failing, e.g. test_l1_a_closed_server_end_does_not_count_as_roots
+caught       L-1 the listening port is judged, not this connection: 3 failing, e.g. test_l1_the_answering_socket_is_judged_not_the_listening_port
+caught       L-1 IPv4-mapped server ends are not recognised: 1 failing, e.g. test_l1_ipv6_and_ipv4_mapped_server_ends_are_found
+caught       L-1 the allowance does not reach the connection: 1 failing, e.g. test_l1_attest_checks_the_listener_unless_plain_http_is_allowed
+caught       L-1 localhost is accepted again: 3 failing, e.g. test_l1_localhost_is_refused_for_plain_http[http://localhost:8080]
+caught       L-2 the answer is read whole: 1 failing, e.g. test_l2_an_answer_is_read_with_a_bound
+caught       L-2 the size check is gone: 3 failing, e.g. test_l2_the_agent_buffers_an_answer_of_any_size_before_any_check
+caught       L-2 refusal text not cut: 1 failing, e.g. test_l2_a_long_refusal_text_is_cut
+caught       L-2 refusal body read whole: 1 failing, e.g. test_l2_a_refusal_is_read_with_a_bound
+caught       L-2 session refusal text not cut: 1 failing, e.g. test_l2_a_refused_session_text_is_cut
+caught       L-2 latest.json written without a bound: 1 failing, e.g. test_l2_a_small_deeply_nested_answer_cannot_become_a_huge_saved_file
+caught       L-2 tgos status reads latest.json whole: 1 failing, e.g. test_l2_tgos_status_reads_latest_json_with_a_bound
+caught       L-3 an ended task is counted again: 2 failing, e.g. test_l3_a_user_namespace_task_that_exits_during_the_scan_is_counted_as_a_holder
+caught       L-3 any ENOENT skips the task, listed or not: 1 failing, e.g. test_l3_control_enoent_for_a_task_that_is_still_listed_counts
+caught       L-3 ESRCH is not taken as ended: 1 failing, e.g. test_l3_a_task_that_is_gone_with_esrch_is_left_out
+caught       L-4 no output is read as none: 3 failing, e.g. test_l4_a_failing_systemd_detect_virt_in_a_vm_is_read_as_bare_metal
+caught       L-4 any output is taken whatever the exit code: 1 failing, e.g. test_l4_an_answer_that_is_not_one_of_its_own_falls_back_to_the_cpu_flag
+caught       L-5 an unclear ONLINE_EK_CERT counts as yes: 5 failing, e.g. test_l5_the_online_ek_certificate_opt_out_is_ignored[ONLINE_EK_CERT=nope]
+caught       L-5 keys are case-sensitive: 5 failing, e.g. test_l5_the_online_ek_certificate_opt_out_is_ignored[online_ek_cert=no]
+caught       L-5 quotes are kept: 9 failing, e.g. test_l5_control_the_documented_default_and_a_clear_yes_ask_the_service[online_ek_cert='true'\n]
+caught       L-5 an unreadable file keeps the lookup on: 1 failing, e.g. test_l5_a_config_that_cannot_be_read_does_not_enable_the_lookup
+caught       L-5 unknown keys are not reported: 1 failing, e.g. test_l5_unknown_keys_and_unclear_values_are_reported
+24 of 24 planted faults caught

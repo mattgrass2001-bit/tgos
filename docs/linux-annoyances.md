@@ -5,7 +5,7 @@ base (Bazzite) already handles, and ranks the rest by how many people they hit a
 image. It is about everyday use, not about platform trust. The anti-cheat side is in
 [anti-cheat-trust-gap.md](anti-cheat-trust-gap.md).
 
-Nothing here was run on a real PC or in a VM. Every change listed as done is **UNIT**: a test reads the file that goes into
+Nothing here was run on a real PC. A few statements cite TGOS's own earlier VM runs and are labelled VIRTUAL. Every change listed as done is **UNIT**: a test reads the file that goes into
 the image (or runs the helper program) ([status.md](status.md#verification-levels)). Whether the fix works on a PC is **[UNTESTED]** and each item
 says how to check it.
 
@@ -20,7 +20,7 @@ every entry there is a problem that users hit often enough for the maintainers t
 
 - No complaints were counted. The rank is a judgement from how often a problem shows up in those places, how badly it
   spoils a game session, and how small the fix is.
-- Only the base's documentation was read, not its files. Where this page says "the base does not do it", it means that
+- For items 1 to 13 only the base's documentation was read, not its files; for the DualSense and memory-pressure notes and item 14, Bazzite's build scripts, systemd's source and TGOS's own records of the base were read as well. Where this page says "the base does not do it", it means that
   its documentation lists the fix as something the user must do. Each item gives a command that checks it on a running TGOS.
 - Problems that need a particular GPU, board or headset cannot be settled in a cloud container. They are listed below,
   under "Not done".
@@ -44,6 +44,7 @@ Impact is how many users meet it and how much it spoils a session. Effort is the
 | 11 | The mouse cursor flickers or disappears on some graphics cards (Plasma) | Low to medium: depends on the card | One small file, may cost power: opt-in | On `dev`, opt-in, UNIT: [11](#11-a-cursor-that-flickers-or-disappears) |
 | 12 | A second game drive that is not mounted at login, is read-only, belongs to root or is full: Steam cannot install there (the person's own words are in threads that were not read) | Medium to high: everybody with a second drive | The same read-only check | On `dev`, UNIT: [12](#12-a-game-drive-that-is-not-mounted-read-only-without-permission-or-full) |
 | 13 | A game library under `/var`, which Steam's container may not see (one news report) | Low: one report, not tried on TGOS | A note in the same check | On `dev`, UNIT: [13](#13-a-library-under-var) |
+| 14 | A desktop that stands still for a while after a program crashes, while systemd-coredump copies, compresses and reads its memory (one thread: Brave or Kodi; a game under Proton could be far bigger, not seen) | Low to medium: one thread, cause not found | One small config file | On `dev`, UNIT: [14](#14-a-desktop-that-stands-still-after-a-program-crashes) |
 
 ## Already handled by the base or by Fedora
 
@@ -73,6 +74,15 @@ These came up in the research and need nothing from TGOS. "Seen" means TGOS has 
   `systemctl show -p DefaultTimeoutStopUSec`. [UNTESTED]
 - **The file indexer (Baloo) reading the whole home folder.** Fedora's package narrows the default folders to Documents, Music, Pictures, Videos and Downloads (a participant in
   [KDE's forum](https://discuss.kde.org/t/discussion-on-baloo-defaults/39526); their role is not named there). The base was not read.
+- **A PlayStation controller's touchpad that moves the desktop pointer.** Handled in Steam, as far as one forum answer says; not known elsewhere (KI-77, c). Bazzite's build script installs the package `ds-inhibit` and enables `ds-inhibit.service` in the desktop build
+  (`build_files/bazzite/07-install-packages.sh` and `12-finalize.sh` on the `main` branch, read on 2026-12-15). TGOS has seen it: the package is in the base's list of packages
+  ([manifest](../evidence/fixes/real-pc/base/prover/logs/desktop-manifest.json)) and a process `ds-inhibit` runs in the runtime checks of 0.1.3 to 0.1.5 (VIRTUAL, for example
+  [status-a-masked.json](../evidence/M5/0.1.5/runtime-checks/status-a-masked.json)). An answer in Universal Blue's forum thread of September 2024 says that it detects Steam and turns off the touchpad, and that the Deck image has it
+  ([thread](https://universal-blue.discourse.group/t/disable-ps5-controller-touchpad/4140)); the build script of 2026 installs it in the desktop build too, so that answer is probably out of date. The original poster of that thread (September 2024, desktop image) had the touchpad
+  act as a mouse in a game, and was told to blacklist a kernel module; whether `ds-inhibit` closes that case was not tried. Its source was not read, so what it does outside Steam (Lutris, Heroic, a game started from a terminal) is not known. A post of August 2025 says that people who
+  want the touchpad as a mouse on the desktop image disable that service, so there it is what keeps the touchpad from acting as a mouse. A udev rule that makes libinput ignore the touchpad for good (`ENV{LIBINPUT_IGNORE_DEVICE}="1"`, the rule that users post) would make
+  that permanent, also for people who use the touchpad as a pointer, and the gap that it would close is not shown, so none was added. `image/build/udev-check.py` accepts such a rule (tried on a draft: it passes), so the earlier note that a rule needs a change of that check
+  was too careful. Check on a running TGOS: `systemctl status ds-inhibit`, then connect a DualSense and move a finger on its touchpad with Steam running and not running. [UNTESTED]
 
 ## The five fixes
 
@@ -284,6 +294,25 @@ folder where games are kept. The helper is `image/files/usr/libexec/tgos/tgos-ga
 - **The check.** For a library whose path in Steam's list starts with `/var/` and is not inside the person's home folder, a NOTE (not a problem): what the report says (one report, "not tried on TGOS"), and to add the library again by its `/mnt/NAME` path in Steam's Storage settings.
 - **Test.** `tests/test_game_drives.py`.
 
+## The core dump limit
+
+### 14. A desktop that stands still after a program crashes
+
+- **What people see.** One Fedora thread (tagged Fedora 42; Brave or Kodi having a problem) describes a desktop that cannot switch windows or type while `systemd-coredump` uses about 75% CPU (htop); a second poster reports the same freeze and that storage use grows a lot
+  ([thread](https://discussion.fedoraproject.org/t/coredump-causing-computer-freeze/180064)). The cause was not found and no fix was confirmed there. No game and no core size is named. This is one source: the item is small on purpose.
+- **What was read.** `coredump.conf(5)` of systemd 257 ([page](https://www.freedesktop.org/software/systemd/man/257/coredump.conf.html)): `ProcessSizeMax=` and `ExternalSizeMax=` default to 32 GiB on 64-bit systems, and a core is written to disk before it is processed.
+  The source of systemd v258 (`src/coredump/coredump.c`, read from its repository): with the default `Storage=external` it copies at most `MIN(RLIMIT_CORE, MAX(ProcessSizeMax, ExternalSizeMax))` bytes of the crashed program's memory, compresses the copy into a second file, and reads it for a stack trace.
+  A core cut at the limit is marked `COREDUMP_TRUNCATED=1` in the journal entry; the text "Core file was truncated to ... bytes" is logged only with `Compress=no`. That a game under Proton holds more than 2 GiB is an estimate, not measured. Whether a Steam game's process has a core size limit above zero was not checked:
+  where it is zero nothing is copied and this change does nothing. The file system and the processor of the PCs in the thread are not known.
+- **The change.** `/usr/lib/systemd/coredump.conf.d/90-tgos-core-size.conf` sets both values to 2 GiB, so that one crash copies, compresses and reads at most 2 GiB of the program's memory (and writes the compressed copy besides) instead of up to 32 GiB.
+  Cost: **a cut core has no stacks.** The kernel writes the stacks last, so the cut takes them first: in a test with a small native program (a 400 MiB heap), gdb could not read the call chain from a core that was cut 0.1% short
+  ([record](../evidence/fixes/memory-and-cores/cut-core-experiment.txt); native, not Proton, not run through systemd-coredump). A crash of a program over 2 GiB stays recorded (program, signal, time) but gets no stack trace. Cores of smaller programs are whole.
+  This is a default although it gives something up (D-050): what goes is the stack trace of the biggest crashes, which a player rarely needs (not measured), and the way back is one file. Storage, compression and the other limits are not touched.
+  The way back: a file of the same name (or an empty one) in `/etc/systemd/coredump.conf.d`. A developer who needs the stack of a big program raises the limit that way for the run.
+- **Not known.** That this removes the freeze (the thread's cause is not known; the stack-trace step or the compression may be what uses the processor), and how often a cut core matters. [UNTESTED]
+- **Check on a running TGOS.** `systemd-analyze cat-config systemd/coredump.conf` lists the file; `coredumpctl list` and `du -sh /var/lib/systemd/coredump` show what a crash left; after a crash of a big program `journalctl -t systemd-coredump -o verbose | grep COREDUMP_TRUNCATED` shows `COREDUMP_TRUNCATED=1` when the limit worked. [UNTESTED]
+- **Test.** `tests/test_coredump_limit.py` (the file is read byte by byte, and the real `systemd-analyze` is asked which files it reads for the whole image tree), [record](../evidence/fixes/memory-and-cores/README.md).
+
 ## Not done
 
 (Items A and B, the Bluetooth headset and the Windows drive, are now items 6 and 7 above. The letters C and D stay as they were, because other pages link to them.)
@@ -308,13 +337,15 @@ needs a hybrid NVIDIA laptop to try on.
 - An Xbox controller that loops on Bluetooth: it needs a firmware update from Windows.
 - Windows' Fast Startup that locks the network or the drives: the fix is in Windows.
 - A crackling or popping sound that item 10 does not cure: the cause is a device and a setting, not one default.
-- A system that freezes when memory runs out. Bazzite's maintainer said in a forum thread that it ships systemd-oomd with Fedora's configuration; swap is zram; users there layered earlyoom or set a swap file and zswap, and the thread names no official fix
-  ([thread](https://universal-blue.discourse.group/t/bug-report-bazzite-does-not-handle-oom-properly/11911)). A setting chosen without measuring on a PC that runs out of memory could kill games sooner, so nothing was changed.
-- A PlayStation controller's touchpad that moves the desktop pointer. Search results show threads with these titles, which were not read: "PlayStation 5 DualSense Controller only acting as a Mouse via its touchpad"
-  ([Fedora Discussion](https://discussion.fedoraproject.org/t/playstation-5-dualsense-controller-only-acting-as-a-mouse-via-its-touchpad/126984)) and "Disable PS5 controller touchpad?"
-  ([Universal Blue forum](https://universal-blue.discourse.group/t/disable-ps5-controller-touchpad/4140)). A udev rule is the usual cure; the image's udev check reads udev rules (`image/build/udev-check.py`, KI-49), so a rule needs a controller to try
-  and a change of that check. Not started.
-- Looked at and left out for thin evidence: a desktop that freezes while systemd-coredump handles a crashed game (one Fedora thread, no confirmed cause).
+- A system that freezes when memory runs out. What ships, as far as it could be read: the base's service `systemd-oomd` with Fedora's configuration (a Bazzite maintainer in
+  [a forum thread](https://universal-blue.discourse.group/t/bug-report-bazzite-does-not-handle-oom-properly/11911)), swap on zram made by `zram-generator` (a maintainer says, in
+  [issue 3409](https://github.com/ublue-os/bazzite/issues/3409), that he raised its size from RAM/4 to RAM/2, each up to 4096 MB, and that a swap file will not be considered there; Bazzite's [guide](https://docs.bazzite.gg/Advanced/swapfile/) tells a person how to make one; a commit named on that page speaks of a cap of 16 GB, so the size on a 32 GB PC is not clear), and `dmemcg-booster` (the build script enables it).
+  TGOS has seen both units start in a VM run of 2026-12-02 (VIRTUAL, console lines 1094 and 1111 of [boot-009-general.log](../evidence/M7/run-20261202-r2/serial/boot-009-general.log)); the values were not read from a TGOS system.
+  The reports do not agree on a cause or a cure: more RAM, `earlyoom`, or a swap file with zswap helped some posters (forum thread 11911), and in thread 8318 (a handheld that restarted) none of the suggested changes was confirmed, while one poster reports four hours without a crash after going back to a Fedora 41 image; Fedora's own bug of an oomd that does not kill in time
+  ([bug 2248071](https://bugzilla.redhat.com/show_bug.cgi?id=2248071)) was rejected as a Fedora 40 blocker and closed when Fedora 41 ended, and its upstream issue was open when that bug page was last updated (2024-05-10); a Fedora 44 user with 16 GB reports the same freeze with default zram
+  ([thread](https://discussion.fedoraproject.org/t/serious-oom-problems-with-zram-installing-fedora-44-with-zswap/189385)). Adding `earlyoom` would put another program in the image, and no source shows that it works better; a threshold chosen without a PC that runs out of memory could kill games sooner. So **nothing was changed**.
+  What a run needs: a PC with 16 or 32 GB, a game and a memory hog, with `cat /proc/pressure/memory`, `oomctl`, `zramctl`, `swapon --show` and `journalctl -u systemd-oomd` saved before, during and after the freeze.
+  Then a change to oomd's limit or to the zram size can be chosen from numbers (KI-77).
 - The Denuvo lock after more than five Proton changes in a day: the game's choice.
 
 ## What would count as proof

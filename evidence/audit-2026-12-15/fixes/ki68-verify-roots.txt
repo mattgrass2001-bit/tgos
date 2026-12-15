@@ -1,0 +1,13 @@
+physical/amd/AMDTPM_RSA_Root_264D39A23CEB5D5B49D610044EEBD121.crt
+  sha256 67bd2472a546751caca5f358a78f80727531671338960a9bcfdfbe6a34d0c6a1 matches index: True
+  self-signed: subject == issuer True, signature verifies True
+  BasicConstraints cA=True (critical True); keyCertSign=True (critical True)
+  valid 2014-10-23 to 2039-10-23; key id 578c545f796951421221a4a578acdb5f682f89c8
+  stored intermediates it verifies (exact issuer name + signature): 18; listed in the index entry: 18; lists agree: True
+physical/amd/AMDTPM_ECC_Root_23452201D41C5AB064032BD23F158FEF.crt
+  sha256 14aac9fd58471a612afd75d8c0955daf99f091b1863702f9e0d4113faf234f9d matches index: True
+  self-signed: subject == issuer True, signature verifies True
+  BasicConstraints cA=True (critical True); keyCertSign=True (critical True)
+  valid 2016-01-01 to 2041-01-01; key id f21ad0f8e8a306e9cbcd387e86726317dbc1beb9
+  stored intermediates it verifies (exact issuer name + signature): 18; listed in the index entry: 18; lists agree: True
+stored package intermediates naming that issuer: 36; verified by neither root: 0

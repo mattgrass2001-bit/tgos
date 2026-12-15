@@ -82,11 +82,15 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-041](#d-041) | The EK pseudonym is computed over the key, version 2 | accepted | 2026-12-15 |
 | [D-042](#d-042) | An EK leaf must be for an EK | accepted (extends D-005) | 2026-12-15 |
 | [D-043](#d-043) | An EK intermediate must have been valid when it issued its child | accepted (amends D-042) | 2026-12-15 |
+| [D-044](#d-044) | Trust anchors from outside the signed package | accepted (extends D-042's trust set); UNIT | 2026-12-15 |
 | [D-045](#d-045) | A player's own games are matched with the game list on the PC, by the list's status only | accepted | 2026-12-15 |
 | [D-046](#d-046) | `tgos games` reads Epic games from Heroic and legendary; the Windows pre-check names the games to keep on Windows | accepted | 2026-12-15 |
 | [D-047](#d-047) | This PC's TPM and faulty TPM firmware are shown, not judged | accepted | 2026-12-15 |
 | [D-048](#d-048) | Known firmware flaws of the board and the TPM are shown, not judged, and only as far as a source states them | accepted | 2026-12-15 |
 | [D-049](#d-049) | Vendors get short briefs; the long submission is their annex, and nothing is sent without the owner | accepted (drafts) | 2026-12-15 |
+| [D-050](#d-050) | A fix that gives something up is an opt-in file in the person's settings, not a default of the image | accepted | 2026-12-15 |
+| [D-051](#d-051) | The check of the game drives is read-only and does not set up mounts | accepted | 2026-12-15 |
+| [D-052](#d-052) | One core dump is cut at 2 GiB; nothing is changed for memory pressure or the DualSense touchpad | accepted | 2026-12-15 |
 | [D-055](#d-055) | An AMD card that amdgpu would power down through ATPX on a desktop stays powered (udev rule) | accepted | 2026-12-15 |
 | [D-056](#d-056) | The health of SATA disks is read once at each start of Protected Gaming Mode, before the capability lock | accepted | 2026-12-15 |
 | [D-060](#d-060) | A loaded update gets the kernel parameters of its `kargs.d` also on the `rpm-ostree` path | accepted | 2026-12-15 |
@@ -95,8 +99,10 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-066](#d-066) | A CA restricted to `2.23.133.8.12` may issue EK certificates, but only under Intel's On-Die CA | accepted | 2026-12-15 |
 | [D-062](#d-062) | One desktop notice at the login when this start does not meet the anti-cheat requirements | accepted | 2026-12-15 |
 | [D-063](#d-063) | From stock Bazzite to TGOS: a program of its own writes TGOS's update rule, then `bootc switch` | accepted | 2026-12-15 |
+| [D-070](#d-070) | Plain `http://` to a loopback verifier only when root or the agent's own user owns the answering socket | accepted | 2026-12-15 |
 | [D-071](#d-071) | rpm-ostree asks for an administrator's password before it changes what the next start runs, or keeps root's update from it | accepted; UNIT | 2026-12-15 |
 | [D-072](#d-072) | The update keys stay in `/etc` and are put back from the image's copy at every start | accepted; UNIT | 2026-12-15 |
+| [D-080](#d-080) | Microsoft's 2023 Secure Boot certificates in the firmware are shown, not judged, and counted only by their exact bytes | accepted | 2026-12-15 |
 
 ## Records
 
@@ -1131,7 +1137,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Consequences:** the PHYSICAL `met` of E-064 came from the code of 0.1.7. The PC's on-die certificates are not stored,
   so it is not shown that they pass; a failure gives `not_met`, never a false `met`, and needs a PHYSICAL re-check.
   Chains through the Infineon intermediate that expired on 2025-10-20 are refused now, and 36 AMD fTPM paths have no
-  anchor ([KI-68](known-issues.md)). Chains through the expired Infineon intermediate are refused only for a certificate
+  anchor ([KI-68](known-issues.md); since E-096 and [D-044](#d-044) they reach the AMDTPM roots). Chains through the expired Infineon intermediate are refused only for a certificate
   dated after it expired ([D-043](#d-043)).
 - **Amendment, EKU chaining (E-095, RE-1):** the first round judged only the leaf, so a CA whose EKU restricts its key to
   other purposes could issue a certificate with the full EK profile. The reviewer's case is a DICE Embedded CA (`cA=TRUE`,
@@ -1192,6 +1198,56 @@ Open decisions that only the project's owner can take are not recorded here unti
   `_CA_02` ([KI-68](known-issues.md)). A real TPM that Infineon certified has not been seen with these checks.
 - **Evidence:** E-095; [record](../evidence/audit-2026-12-15/fixes/ekcert.md#re-4-an-intermediate-that-expired-after-it-issued-d-043);
   `tests/test_audit_ekcert.py` (`test_re4_*`, `test_control_re4_*`, `test_kill_m9_*`); [INV-08](security-invariants.md#inv-08).
+
+### D-044
+
+**Trust anchors from outside the signed package**
+
+- **Status:** accepted. UNIT.
+- **Decided:** 2026-12-15 (E-096, [KI-68](known-issues.md)).
+- **Context:** `data/tpm-roots` comes from Microsoft's Authenticode-signed TrustedTpm package. The package ships 36 AMD
+  fTPM intermediates that name the issuer `CN=AMDTPM,O=Advanced Micro Devices,ST=CA,L=Sunnyvale,C=US,OU=Engineering`, but
+  not the roots with that name. No stored anchor had it, so no AMD fTPM EK chain reached an anchor: `trust=untrusted`, a
+  false `not_met` on AMD fTPM PCs (never a false `met`). The intermediates' AIA URLs lead to the two roots. Plain HTTP
+  proves nothing by itself.
+- **Decision:** a certificate from outside the package is stored as an anchor only if all of this holds: it is one strict
+  X.509 certificate; it is self-signed and the self-signature verifies; it is a CA (`cA=TRUE`, `keyCertSign` if it has a
+  keyUsage); it is not stored yet (same SHA-256 or same public key); and its key verifies, with the issuer name matching
+  exactly, at least one stored intermediate that came from the signed package. `tools/tpm_roots.py add-anchor` checks this
+  and writes an index entry with its own `source` (URL, fetch date, the check, the intermediates it verifies). The two AMD
+  roots, fetched on 2026-12-15 ([raw files](../evidence/fetched/amd-ftpm-aia-2026-12-15/README.md)), are stored this way:
+  the RSA-2048 root verifies the 18 `AMD-fTPM-RSA-*` intermediates and the ECC P-256 root the 18 `AMD-fTPM-ECC-*` ones.
+  They are trusted because of (1) and (2) together: (1) each is self-signed, and (2) its key verifies intermediates that
+  came in Microsoft's signed package. Anyone can build a certificate that carries a public key; only the self-signature
+  under that key needs the private key. So a self-signed certificate under a key that signed Microsoft-shipped
+  intermediates can only be made by the holder of that key. (3) The RSA root's key id `578c545f...` is named in a public
+  article about AMD's fTPM PKI; that is corroboration only, not independent evidence: the key id is the SHA-1 of the key
+  and already appears as the authority key id in all 36 package intermediates. The transport proves nothing. `import-trustedtpm` deletes `physical/` and
+  `intermediates/`: it now saves such anchors first and re-adds each through the same checks against the new intermediates;
+  one that fails is dropped and printed.
+- **Rejected alternatives and why:** (1) Leave AMD fTPM untrusted: every AMD fTPM PC would get a false `not_met`, and the
+  fix is one pair of public certificates. (2) Store the 36 intermediates themselves as anchors: it would give narrower
+  trust (only those 36, not every CA the roots' keys signed) and needs no input fetched over HTTP. It would cost the
+  walk's checks on those 36, because an anchor's `pathLen`, `keyCertSign` and EKU are not read, and the root's validity
+  period would no longer bound them; each refresh would also have to treat 36 files as anchors. The roots were chosen
+  because this keeps the walk's checks on the intermediates and keeps the chain shape the TPM sends; the wider trust is
+  accepted below, not denied. (3) Fetch the roots at run time (AIA): the verifier would trust a network answer over
+  plain HTTP and would need the network. (4) Trust a certificate from any URL that is self-signed and has the right name:
+  anyone can make such a certificate; the key must verify a package intermediate.
+- **Risk accepted:** the check shows that the new root's key signed intermediates of the signed package, not that AMD
+  published the root. If Microsoft's package held an intermediate signed by someone else's key, the matching root would be
+  accepted. Anchors' own constraints (pathLen, keyUsage, EKU) are not read, as for every anchor. **Wider trust than the
+  package lists (RK-1):** as anchors, the two AMDTPM roots admit every CA that the two AMDTPM keys ever signed, including
+  a CA that the TPM sends in its own chain (`extra_intermediates`), not only the 36 intermediates in Microsoft's signed
+  package, and revocation is not checked (CRL and OCSP at `ftpm.amd.com` exist and are not used). What still limits it:
+  the walk's EKU chaining (D-042), `pathLen`, `keyCertSign`, the validity period of each CA, and the profile of the leaf
+  EK certificate. Both roots expire before all 36 intermediates: the RSA root on 2039-10-23 (its 18 intermediates run to
+  2042-2049) and the ECC root on 2041-01-01 (its 18 run to 2042-2049). After those dates these paths stop reaching an
+  anchor, unless AMD publishes renewed roots.
+- **Consequences:** the stored chain check gives 340 of 341 intermediates `ok`; the one refused is Infineon `_CA_01`
+  (dated after it expired, D-043). Anchors: 54. No real AMD fTPM EK certificate was checked (UNIT, not PHYSICAL).
+- **Evidence:** E-096; [record](../evidence/audit-2026-12-15/fixes/ki68.md); `tests/test_tpm_roots_supplementary.py`;
+  [data/tpm-roots/README.md](../data/tpm-roots/README.md).
 
 ### D-045
 
@@ -1675,6 +1731,45 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Evidence:** E-136; `tests/test_switch_from_bazzite.py`; the review's planted faults
   ([log](../evidence/fixes/first-boot/switch-mutants.txt)).
 
+### D-070
+
+**Plain `http://` to a loopback verifier only when root or the agent's own user owns the answering socket**
+
+- **Status:** accepted. UNIT.
+- **Decided:** 2026-12-15 (E-151, audit finding L-1).
+- **Context:** the agent took plain `http://` to a loopback address as safe. Any process of any user can listen on a
+  loopback port from `net.ipv4.ip_unprivileged_port_start` (1024) up, the development verifier's 8080 included, and the
+  user of the active session may start `tgos-attest.service` without a password. The root agent sent the EK, its
+  certificate, the AK and the event log to that listener before any signature was checked, and the TPM quoted a session
+  the listener chose ([KI-97](known-issues.md)). The flows that must keep working: the lab's verifier
+  (`lab/verifier-start.sh`, a root unit on `127.0.0.1:8080`, reached by guests at `http://10.0.2.2:8080` with
+  `ALLOW_INSECURE_HTTP=yes`), the unit tests' in-process verifiers, and `lab/suite/physical.py`, whose verifier runs as
+  the user who called sudo on a random port.
+- **Decision:** over plain `http://` the agent sends nothing until it knows who owns the other end of the connection.
+  After the TCP handshake and before the first byte, it reads `/proc/net/tcp` and `tcp6` and finds the one live entry
+  (`ESTABLISHED` or `SYN_RECV`) whose local address is its peer and whose remote address is its own. The connection is
+  used only if that socket belongs to root or to the agent's own user. Every request is a new connection and is checked
+  again. `--allow-insecure-http` and `ALLOW_INSECURE_HTTP=yes` turn the check off, as they already allowed plain `http://`
+  where anyone could answer. Plain `http://localhost` is refused: the address must be written out (`127.0.0.1`,
+  `[::1]`).
+- **Rejected alternatives and why:** (1) plain-http loopback only below `ip_unprivileged_port_start`: the development
+  verifier's default 8080 and the random port of `lab/suite/physical.py` are above it, and root can lower the value
+  (to 0, as some container runtimes do inside their containers), so the rule would both break the documented flow and
+  depend on a setting. (2) The verifier proves its pinned key before anything is sent: it needs a key pinned (the
+  service runs without one), a new step in the protocol, and a listener that relays to the real verifier passes the
+  proof and still reads the plain-text evidence; only encryption to the verifier would stop that, which is `https://`. (3) Checking who owns the listening
+  port, by port: raced by a listener that binds between the check and the connection, and blind to `SO_REUSEPORT` groups
+  and to `[::1]` against `127.0.0.1`. The chosen check reads the socket of this very connection. (4) Plain http only
+  with the allowance, also to loopback: breaks the lab's and the tests' root-run verifiers for no gain. (5) `SO_PEERCRED`:
+  only for Unix sockets.
+- **Consequences:** a verifier started as an ordinary user on the same PC, as on the real PC on 2026-12-10 (E-064), needs
+  `--allow-insecure-http`, and then any local user who takes the port first gets the data for that run;
+  `lab/suite/physical.py` passes the flag. A socket that root created and handed to another process (socket activation
+  with `User=`, a root proxy in front of a user's service) is trusted. A verifier in another network namespace is not
+  listed and is refused. A checked request is refused when the agent's environment sends it through a proxy (`http_proxy`; the review's RL-1 found that the check would otherwise judge the proxy's socket, and a root-run proxy passes it on to whoever listens on the verifier's port): the message names `no_proxy`, `https://` and the allowance. Connecting directly instead was rejected: it would ignore a proxy the administrator set, without a word. `https://` keeps its proxy.
+- **Evidence:** E-151; [record](../evidence/audit-2026-12-15/second-audit/fixes/local.md);
+  `tests/test_audit2_local.py` (`test_l1_*`); [INV-10](security-invariants.md#inv-10), [INV-19](security-invariants.md#inv-19).
+
 ### D-051
 
 **The check of the game drives is read-only and does not set up mounts**
@@ -1811,3 +1906,55 @@ Open decisions that only the project's owner can take are not recorded here unti
   [KI-101](known-issues.md); `/usr/etc` seen on installed systems:
   [VIRTUAL](../evidence/fixes/real-pc/menu/update-and-key-file.txt),
   [PHYSICAL](../evidence/physical/settings-2026-12-15.txt).
+
+### D-052
+
+**One core dump is cut at 2 GiB; nothing is changed for memory pressure or the DualSense touchpad**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-15 (the everyday-annoyances thread; [E-112](../DEVELOPMENT.md)).
+- **Context:** Three complaints were looked at: a system that freezes when memory runs out, a desktop that stands still while `systemd-coredump` handles a crashed program, and a PlayStation controller's touchpad that moves the pointer.
+  Bazzite ships `systemd-oomd` with Fedora's configuration, swap on zram, and `ds-inhibit` for the DualSense (E-112). systemd copies up to 32 GiB of a crashed program's memory to disk, compresses it and reads it for a stack trace, when the program's core size limit allows it (not checked for Steam games), and a game under Proton may hold far more than 2 GiB (an estimate, not measured).
+  No source gives a confirmed cure for the freeze at full memory; the thread about the core dump freeze did not find its cause.
+- **Decision:** `/usr/lib/systemd/coredump.conf.d/90-tgos-core-size.conf` sets `ProcessSizeMax=` and `ExternalSizeMax=` to 2 GiB (both: systemd copies at most the larger one). `systemd-oomd`, zram, swap and the touchpad stay as the base has them.
+- **Rejected alternatives and why:** (1) `Storage=none` or a size of 0, no core dumps at all: it takes away the cores that `coredumpctl` and a developer use, for a problem that one thread reports. (2) A lower pressure limit or duration for `systemd-oomd`, a bigger zram, a swap file or `earlyoom`: no source gives
+  values that are better, a Bazzite maintainer refused a swap file as a default (issue 3409; Bazzite's guide tells a person how to make one), Fedora's bug about an oomd that kills too late was closed with its upstream issue open when the bug page was last updated, and a threshold chosen without a PC that runs out of memory could kill games sooner. (3) A udev rule that makes libinput ignore the DualSense's touchpad: `ds-inhibit` is
+  installed and enabled in Bazzite's desktop build and, by one forum answer, turns the touchpad off while Steam runs; what it does outside Steam was not read (KI-77, c). A rule would make that permanent, also for people who use the touchpad as a pointer, and the gap that it would close is not shown. (4) A recipe that turns the core limit on for people who want it: it writes in `/etc`, which D-050 rejected for a trade-off of one person.
+- **Consequences:** A core of a program over 2 GiB is cut and has no stacks (the kernel writes them last; seen with gdb on a small native program, [record](../evidence/fixes/memory-and-cores/cut-core-experiment.txt)): the crash is recorded, with `COREDUMP_TRUNCATED=1` in its journal entry, but gets no stack trace. It is a default although it gives something up (D-050), because what goes is the stack trace of the biggest crashes, which a player rarely needs (not measured), and the way back is one file in `/etc`. The three open points are in KI-77. The limit was not run on a PC.
+- **Evidence:** [docs/linux-annoyances.md](linux-annoyances.md) (item 14 and the notes under "Already handled" and "Needs hardware"), `tests/test_coredump_limit.py`, [record](../evidence/fixes/memory-and-cores/README.md).
+
+### D-080
+
+**Microsoft's 2023 Secure Boot certificates in the firmware are shown, not judged, and counted only by their exact bytes**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-15 (E-105).
+- **Context:** Microsoft's Secure Boot certificates of 2011 expired in 2026: KEK CA 2011 on 2026-06-24, UEFI CA 2011 on 2026-06-27 and
+  Windows Production PCA 2011 on 2026-10-19 ([Microsoft KB5062710](https://support.microsoft.com/en-us/topic/windows-secure-boot-certificate-expiration-and-ca-updates-7ff40d33-95dc-4c3c-8725-a9b95457578e)).
+  Firmware does not check expiry dates, so TGOS's shim keeps starting. It is Fedora 45's shim-x64 16.1-7 and carries one signature under
+  each of UEFI CA 2011 and UEFI CA 2023 (`tests/fixtures/shim`, read by a test). But since 2026-06-26 Microsoft returns only binaries signed
+  with the 2023 UEFI CA ([Microsoft's signing article, "Update 6/26/26"](https://techcommunity.microsoft.com/blog/hardware-dev-center/signing-with-the-new-2023-microsoft-uefi-certificates-what-submitters-need-to-kn/4455787)),
+  so a future shim starts only where db holds Microsoft UEFI CA 2023. Microsoft also writes that PCs without the 2023 KEK "lose the ability
+  to install Secure Boot security updates after June 2026" ([Microsoft](https://techcommunity.microsoft.com/blog/windows-itpro-blog/act-now-securpire-in-june-2026/4426856)).
+  `TGOS-FW-1` and `WIN-1` ([requirements matrix](requirements-matrix.md)) asked for this check; nothing in TGOS read the firmware's
+  lists before.
+- **Decision:** `src/tgos/status/sbcerts.py` reads PK, KEK, db, SecureBoot and SetupMode from efivarfs and names which of Microsoft's
+  seven certificates (the three of 2011, the four of 2023) are in KEK and db. A certificate counts only when its DER bytes are exactly
+  Microsoft's file: their SHA-256 values come from Microsoft's PKI repository and are byte-identical in `microsoft/secureboot_objects`
+  ([fetch log](../evidence/secureboot-certs/fetch-2026-12-15.txt)). A missing Microsoft UEFI CA 2023 or KEK 2K CA 2023 is a warning;
+  a missing Windows UEFI CA 2023 or Option ROM UEFI CA 2023 is information. `tgos status`, the dashboard and the Windows pre-check show
+  it. The Windows pre-check reads the lists from the firmware's measurement log of this start and Windows' own state of the update
+  (`UEFICA2023Status`, [KB5068202](https://support.microsoft.com/en-us/kb/5068202)). Nothing of it changes a check, the verdict or an
+  exit code (as D-047 and D-048).
+- **Rejected alternatives and why:** (1) Matching certificates by subject name: a name can be copied, and the repository matches keys
+  by bytes, never by name (`data/wellknown-keys/`). (2) Counting the 2023 certificates in the verdict: Epic has not said whether it
+  requires them, and the Secure Boot policy files belong to the security audit's work. TGOS's own shim starts with either certificate.
+  (3) Installing the certificates from TGOS: a change of db or KEK changes PCR 7, can make Windows with BitLocker ask for its recovery
+  key, and the KEK needs the PC maker's signature. Windows Update, the maker's BIOS and fwupd do it; TGOS only says so. (4) Naming the
+  other entries of KEK and db: they are the PC maker's or owner's certificates and could identify the PC; they are counted, not named.
+  (5) Reading dbx as well: the revocation of a Microsoft certificate in dbx is not part of this record (KI-73).
+- **Consequences:** `tgos status` reads five more EFI variables, up to 256 KiB each. The texts advise Windows Update, a BIOS update or
+  `fwupdmgr update`; none of these was tried on a TGOS PC (**[UNTESTED]**). What a card does whose option ROM carries only the 2023
+  signature is inferred from how Secure Boot works, not seen. The limits are in [KI-73](known-issues.md).
+- **Evidence:** `tests/test_secure_boot_certs.py`, [record](../evidence/secureboot-certs/README.md),
+  [review](../evidence/secureboot-certs/review/REPORT.md).
