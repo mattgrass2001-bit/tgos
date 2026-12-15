@@ -4,12 +4,14 @@
 <policyconfig>
   <vendor>TGOS</vendor>
   <!-- pkexec of the tgos CLI, used by the dashboard to select the boot mode and restart (tgos mode
-       protected|general with the reboot option) and, when the systemd units are not installed, as a fallback
-       for tgos status and tgos attest. Same requirement as polkit's default for pkexec (administrator
-       authentication, no caching); this file only makes the authentication dialog say what is being run. -->
+       protected|general with the reboot option) where the image's mode helper is absent and, when the trigger or the
+       systemd units are not installed, as a fallback for tgos status and tgos attest; ujust tgos-status and tgos-mode use
+       it too. Same requirement as polkit's default for pkexec (administrator authentication, no caching), and like
+       polkit's default the message shows the whole command line (KI-99, D-074): one fixed text would hide the arguments,
+       which can name another verifier or other folders. -->
   <action id="org.tgos.dashboard.run-tgos">
     <description>Run TGOS platform tools as administrator</description>
-    <message>Authentication is required to run TGOS platform tools as administrator (re-measure the platform, run remote attestation, or select the boot mode and restart)</message>
+    <message>Authentication is required to run this TGOS command as administrator: $(command_line)</message>
     <icon_name>org.tgos.Dashboard</icon_name>
     <defaults>
       <allow_any>auth_admin</allow_any>
@@ -17,5 +19,20 @@
       <allow_active>auth_admin</allow_active>
     </defaults>
     <annotate key="org.freedesktop.policykit.exec.path">@TGOS_BIN@</annotate>
+  </action>
+  <!-- The dashboard's Refresh and Run attestation (D-073, KI-95): pkexec tgos-dashboard-trigger status|attest starts
+       tgos-status.service or tgos-attest.service with the job mode fail. The user of the active local session
+       needs no password; nobody else may (no: not even with a password, so no dialog either). The helper accepts exactly
+       one of the two words, and the units take no parameters. -->
+  <action id="org.tgos.dashboard.trigger">
+    <description>Re-measure this computer or attest it (TGOS dashboard)</description>
+    <message>Authentication is required to re-measure this computer or attest it: $(command_line)</message>
+    <icon_name>org.tgos.Dashboard</icon_name>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">@LIBEXECDIR@/tgos/tgos-dashboard-trigger</annotate>
   </action>
 </policyconfig>
