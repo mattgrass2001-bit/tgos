@@ -1,0 +1,31 @@
+
+=================== [06:17:54Z] create tgos-dev
+base disk image: /srv/tgos-lab/images/tgos/tgos-45.20261125-tgos.0.1.7-x86_64-LAB.qcow2 (5.4G), sha256 b2c744fe6594c18119fb2e76e2035222d435da6f1f5f97e812f37ddefab0e55d
+Universal Blue kernel key from the image: subject=O=Universal Blue, OU=kernel signing, CN=ublue kernel, emailAddress=security@universal-blue.org sha256 Fingerprint=4E:5C:68:47:4C:B1:33:FD:89:84:D9:59:97:62:CE:CE:91:00:C3:E6:CD:8A:97:09:AE:AA:BD:85:DD:9E:70:D1 
+SPKI sha256: d4a2d02f646009ad6e2ea837db17c54f7d5923146922752380896122314459f9 | well-known entry: ('universal-blue-ksign-20240711', 'Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel)', ['mok', 'kernel-signer', 'module-signer'], 'epic_listed')
+[lab 06:17:55] vTPM provisioned (EK certificate issuer: lab CA in /srv/tgos-lab/swtpm-ca)
+[lab 06:17:55] created VM tgos-dev at /srv/tgos-lab/vms/tgos-dev (ssh port 2222)
+INFO: reading qcow2 edk2 varstore from /srv/tgos-lab/vms/tgos-dev/vars-sb.qcow2.orig
+INFO: var store range: 0x64 -> 0x40000
+INFO: create variable MokList
+INFO: add MokList cert file /srv/tgos-lab/keys/akmods-ublue.der
+INFO: writing qcow2 edk2 varstore to /srv/tgos-lab/vms/tgos-dev/vars-sb.qcow2
+--- MokList in /srv/tgos-lab/vms/tgos-dev/vars-sb.qcow2 after enrollment (lab shortcut for the MokManager confirmation):
+MokList             : blob: 1510 bytes
+PK                  : blob: 976 bytes
+SecureBootEnable    : bool: ON
+db                  : blob: 7636 bytes
+
+=================== [06:17:56Z] first boot: enable sshd over the serial console (lab only)
+[lab 06:17:56] started tgos-dev (pid 17332; 6144 MiB; sb=on tpm=on iommu=on; ssh 127.0.0.1:2222)
+]3008;end=8c06b
+$ systemctl is-active sshd
+]3008;start=1e4486ea-885f-4931-9730-fcff5102af43;type=command;machineid=b72997aa858a4d10819de8d67d9b45a2;user=tgos;hostname=bazzite;bootid=550d7672-c214-48e0-9a0f-425f6c0ed5a0;pid=3317;cwd=/var/home/tgos\active
+__RC__=0
+ssh up after 0s
+enabled
+Rebooting to apply karg changes
+bazzite-hardware-setup.service: Deactivated successfully.
+Stopped bazzite-hardware-setup.service - Configure Bazzite for current hardware.
+bazzite-hardware-setup.service: Consumed 482ms CPU time over 24.830s wall clock time, 307.1M memory peak.
+[lab 06:19:17] tgos-dev stopped

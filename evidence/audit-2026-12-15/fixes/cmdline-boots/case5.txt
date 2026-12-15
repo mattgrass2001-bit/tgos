@@ -1,0 +1,45 @@
+===== KI-60 case 5: words [-- -- rd.break] 2026-12-15T09:33:24Z
+[lab 09:33:25] reverted tgos-dev to m6-protected-0.1.8
+[lab 09:34:00] ssh is up after ~12s
+--- running before: 0.1.8 tgos.mode=protected 
+base entry: ostree-2.conf (version 2); General line from custom.cfg tgos-general-0; the kernel there: ($root)/boot/ostree/default-b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/vmlinuz-7.3.6-ogc4.1.fc45.x86_64
+one-shot entry options: options root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/0 bluetooth.disable_ertm=1 quiet rhgb tgos.mode=general -- -- rd.break
+boot_success=1
+next_entry=ki60-5
+--- no ssh within 300 s: the serial console
+
+switch_root:/var/roothome# 
+>>> cat /proc/cmdline
+cat /proc/cmdline
+BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/0 bluetooth.disable_ertm=1 quiet rhgb tgos.mode=general -- -- rd.break
+switch_root:/var/roothome# 
+>>> echo PID1=$(readlink /proc/1/exe) SHELL_PID=$$ ROOT=$(stat -c %m / 2>/dev/null)
+echo PID1=$(readlink /proc/1/exe) SHELL_PID=$$ ROOT=$((stat -c %m / 2>/dev/null)
+PID1=/usr/lib/systemd/systemd SHELL_PID=578 ROOT=/
+switch_root:/var/roothome# 
+>>> ls /sysroot 2>/dev/null | head -3; findmnt -n -o SOURCE,TARGET / /sysroot 2>/dev/null
+ls /sysroot 2>/dev/null | head -3; findmnt -n -o SOURCCE,TARGET / /sysroot 2>/dev/null
+sh: head: command not found
+switch_root:/var/roothome# 
+>>> systemctl --no-pager is-system-running 2>&1 | head -1
+systemctl --no-pager is-system-running 2>&1 | head -1 switch_root:/var/roothome# systemctl --no-pager is-system-running 2>&1 | head -1
+sh: head: command not found
+switch_root:/var/roothome# 
+--- serial log of this boot (the end)
+[  OK  ] Closed sshd-unix-local.socket - Op…temd-ssh-generator, AF_UNIX Local).
+[  OK  ] Finished dracut-initqueue.service - dracut initqueue hook.
+         Starting dracut-pre-mount.service - dracut pre-mount hook...
+[  OK  ] Finished dracut-pre-mount.service - dracut pre-mount hook.
+         Starting dracut-mount.service - dracut mount hook...
+[  OK  ] Finished dracut-mount.service - dracut mount hook.
+         Starting dracut-pre-pivot.service …racut pre-pivot and cleanup hook...
+[    2.656024] dracut-pre-pivot[552]: Warning: Break before switch_root
+         Starting dracut-emergency.service - Dracut Emergency Shell...
+Entering emergency mode. Exit the shell to continue.
+switch_root:/var/roothome# cat /proc/cmdline
+switch_root:/var/roothome# echo PID1=$(readlink /proc/1/exe) SHELL_PID=$$ ROOT=$((stat -c %m / 2>/dev/null)
+switch_root:/var/roothome# ls /sysroot 2>/dev/null | head -3; findmnt -n -o SOURCCE,TARGET / /sysroot 2>/dev/null
+switch_root:/var/roothome# systemctl --no-pager is-system-running 2>&1 | head -1 switch_root:/var/roothome# systemctl --no-pager is-system-running 2>&1 | head -1
+switch_root:/var/roothome# 
+[lab 09:44:28] tgos-dev stopped
+===== end of case 5 2026-12-15T09:44:28Z

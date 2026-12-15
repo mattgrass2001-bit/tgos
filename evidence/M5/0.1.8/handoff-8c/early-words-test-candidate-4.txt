@@ -1,0 +1,6 @@
+# 2026-12-15T11:38:52Z commit ec446e5 (candidate 4) in the lab; kernels as in stage-kernels-candidate-4.txt
+tests/test_round4c.py::test_cover_every_userspace_key_has_a_decision[userspace-keys-tgos-0.1.1.tsv] PASSED [ 25%]
+tests/test_round4c.py::test_cover_every_userspace_key_has_a_decision[userspace-keys-tgos-0.1.8.tsv] PASSED [ 50%]
+tests/test_round4c.py::test_cover_early_words_fixture_matches_the_kernel[early-words-7.3.5-ogc3.1.fc45.x86_64.tsv] PASSED [ 75%]
+tests/test_round4c.py::test_cover_early_words_fixture_matches_the_kernel[early-words-7.3.6-ogc4.1.fc45.x86_64.tsv] PASSED [100%]
+======================= 4 passed, 93 deselected in 0.82s =======================
