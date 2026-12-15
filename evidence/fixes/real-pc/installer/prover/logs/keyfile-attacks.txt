@@ -1,0 +1,68 @@
+=== 1: a FAT32 ESP with Windows' files, no key file yet
+TGOS: the kernel key is on the EFI partition as TGOS-KERNEL-KEY.cer
+  exit=0
+  files at the top: EFI ESP TGOS-KERNEL-KEY.cer 
+  key file: the right key
+  free:     0 bytes
+  Windows' files: unchanged
+=== 1b: the same again (the right file is there)
+TGOS: the kernel key is on the EFI partition as TGOS-KERNEL-KEY.cer
+  exit=0
+  files at the top: EFI ESP TGOS-KERNEL-KEY.cer 
+  key file: the right key
+  free:     0 bytes
+=== 2: nearly full ESP, an OLD different key file on it
+  files at the top: EFI ESP TGOS-KERNEL-KEY.cer filler.bin 
+  key file: NOT the key
+  free:     0 bytes
+cp: error writing 'mnt/esp/TGOS-KERNEL-KEY.cer.new': Operation not permitted
+TGOS: WARNING: the kernel key could not be copied to the EFI partition; TGOS tries again at its first start
+  exit=0
+  files at the top: EFI ESP TGOS-KERNEL-KEY.cer filler.bin 
+  key file: NOT the key
+  free:     0 bytes
+  Windows' files: unchanged
+=== 3: completely full ESP, no key file
+cp: error writing 'mnt/esp/TGOS-KERNEL-KEY.cer.new': Operation not permitted
+TGOS: WARNING: the kernel key could not be copied to the EFI partition; TGOS tries again at its first start
+  exit=0
+  files at the top: EFI ESP filler.bin 
+  free:     0 bytes
+  Windows' files: unchanged
+=== 4: read-only ESP
+cp: cannot create regular file 'mnt/esp/TGOS-KERNEL-KEY.cer.new': Read-only file system
+TGOS: WARNING: the kernel key could not be copied to the EFI partition; TGOS tries again at its first start
+  exit=0
+  files at the top: EFI ESP 
+  free:     0 bytes
+=== 5: a folder with the name of the temporary file
+cmp: mnt/esp/TGOS-KERNEL-KEY.cer: Is a directory
+TGOS: WARNING: the kernel key could not be copied to the EFI partition; TGOS tries again at its first start
+  exit=0
+  files at the top: EFI ESP TGOS-KERNEL-KEY.cer 
+  free:     0 bytes
+  ls: cannot access 'mnt/esp/TGOS-KERNEL-KEY.cer.new': No such file or directory
+  mnt/esp/TGOS-KERNEL-KEY.cer:
+  total 1
+  drwx------ 1 root root 0 Dec 15 02:09 .
+  drwx------ 1 root root 0 Jan  1  1970 ..
+=== 6: a folder with the name of the key file
+cmp: mnt/esp/TGOS-KERNEL-KEY.cer: Is a directory
+cmp: mnt/esp/TGOS-KERNEL-KEY.cer: Is a directory
+TGOS: WARNING: the kernel key could not be copied to the EFI partition; TGOS tries again at its first start
+  exit=0
+  files at the top: EFI ESP TGOS-KERNEL-KEY.cer 
+  free:     0 bytes
+  total 2
+  drwx------ 1 root root    0 Dec 15 02:09 .
+  drwx------ 1 root root    0 Jan  1  1970 ..
+  -rwx------ 1 root root 1466 Dec 15 02:09 TGOS-KERNEL-KEY.cer.new
+=== 7: the name in lower case, another content
+TGOS: the kernel key is on the EFI partition as TGOS-KERNEL-KEY.cer
+  exit=0
+  files at the top: EFI ESP TGOS-KERNEL-KEY.cer 
+  key file: the right key
+  free:     0 bytes
+=== 8: /boot/efi not mounted (folder only)
+TGOS: no EFI partition at mnt/esp - no key file
+  exit=0

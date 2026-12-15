@@ -1,0 +1,6 @@
+2026-12-11T08:11:25Z started, chip 2026-12-11T02:11:25 (America/Chicago), Secure Boot on, tgos-45.20261125-tgos.0.1.7-x86_64-installer.iso
+2026-12-11 08:11:25Z  chip 2026-12-11 02:11:25 = real time -6:00:00  start
+2026-12-11 08:11:26Z  chip 2026-12-11 02:11:25 = real time -6:00:01  <- the guest wrote the chip (1x)
+2026-12-11 08:12:22Z  chip 2026-12-11 08:12:22 = real time +0:00:00  <- the guest wrote the chip (1x)
+2026-12-11 08:13:22Z  chip 2026-12-11 08:13:22 = real time +0:00:00  
+2026-12-11 08:13:33Z  the VM has ended

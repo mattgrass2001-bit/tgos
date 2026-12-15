@@ -63,6 +63,9 @@ gssh 'set +e
   echo "--- language: $(tr "\n" " " </etc/locale.conf) keyboard: $(tr "\n" " " </etc/vconsole.conf) time zone: $(timedatectl show -p Timezone --value)"
   echo "--- failed services: $(systemctl --failed --no-legend --plain | cut -d" " -f1 | tr "\n" " ")"
   echo "--- installer logs"; sudo cat /root/tgos-ks-mok.log 2>/dev/null | tail -5; sudo tail -3 /root/tgos-ks-bootentries.log 2>/dev/null; sudo cat /root/tgos-install-report.txt 2>/dev/null | head -30
+  echo "--- the clock chip (installer log)"; sudo cat /root/tgos-ks-clock.log 2>&1
+  echo "--- the key file (installer log)"; sudo cat /root/tgos-ks-key-file.log 2>&1
+  echo "--- the key file now"; sudo ls -l /boot/efi/TGOS-KERNEL-KEY.cer 2>&1; sudo cmp /etc/pki/akmods/certs/akmods-ublue.der /boot/efi/TGOS-KERNEL-KEY.cer 2>&1 && echo "TGOS-KERNEL-KEY.cer is the kernel key"
   echo "--- tgos mode status"; tgos mode status
   echo "--- bootc status"; sudo bootc status 2>&1 | head -20' 2>&1
 

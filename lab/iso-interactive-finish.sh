@@ -8,8 +8,11 @@
 #     ticked, and "Delete all" in the next window then means both. Without a kickstart file Anaconda selects a disk only if there is just one;
 #   * leaves the hardware clock on local time, also without Windows on the PC, and wants every page opened although its value is right.
 # So the same text goes to the place for an installer's defaults, /usr/share/anaconda/interactive-defaults.ks, and inst.ks= is removed from the boot menu. The file gets there through
-# images/product.img, which Anaconda's start program unpacks into the running installer. Nothing else on the medium changes: the kernel, shim, GRUB, the installer system (install.img)
-# and the container are the ones that bootc-image-builder wrote. OUT.iso appears only when every check at the end has passed.
+# images/product.img, which Anaconda's start program unpacks into the running installer. The files in image/installer/product go the same way, each to the place that it has there:
+#   * etc/anaconda/conf.d/90-tgos.conf: a user needs a password; usr/share/anaconda/addons/org_tgos_user_password: the same in text mode;
+#   * usr/share/anaconda/addons/org_tgos_kernel_key: says before the restart what the blue screen will ask, and the password for it.
+# Nothing else on the medium changes: the kernel, shim, GRUB, the installer system (install.img) and the container are the ones that bootc-image-builder wrote. OUT.iso appears only when
+# every check at the end has passed.
 set -euo pipefail
 umask 022
 IN="${1:?IN.iso}"; FINAL="${2:?OUT.iso}"; OUT="$FINAL.part"
@@ -28,7 +31,12 @@ grep -q '^%include /run/install/repo/osbuild-base.ks$' "$W/osbuild.ks" || die "u
 if grep -qE '^ *(clearpart|autopart|ignoredisk|zerombr|reqpart|part|reboot|poweroff|text|cmdline|user|rootpw) ?' "$W/osbuild.ks" "$W/osbuild-base.ks"; then
   die "the kickstart answers a question that the person has to answer"
 fi
+PRODUCT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/image/installer/product"
 D="$W/product/usr/share/anaconda"; mkdir -p "$D" "$W/add/images"
+cp -r "$PRODUCT/." "$W/product/"
+find "$W/product" -name __pycache__ -prune -exec rm -rf {} +                                    # left there by whoever ran the add-on's tests
+[[ -z "$(find "$W/product" ! -type d ! -type f)" ]] || die "$PRODUCT has something else than files and folders"
+find "$W/product" -type d -exec chmod 0755 {} + ; find "$W/product" -type f -exec chmod 0644 {} +   # unpacking gives the installer's own folders these rights
 { cat <<'HEAD'
 # TGOS: defaults of the interactive installer (lab/iso-interactive-finish.sh). Below the first section it is the same text as /osbuild.ks of this medium, which is not used.
 # The menu's "Rescue a TGOS system" loads this file too. It would run the scripts below on the system that it has mounted, and stop with an error. This section runs before the file is read:
@@ -94,5 +102,5 @@ iso "$OUT" -extract /container "$W/container"           # what gets installed: t
 checkisomd5 "$OUT" >/dev/null 2>&1 || die "the medium's own checksum is wrong"
 [[ ! -e "$FINAL" ]] || die "$FINAL appeared while this script was running"
 mv "$OUT" "$FINAL"
-echo "interactive ISO: defaults in images/product.img ($(stat -c %s "$W/add/images/product.img") bytes), no kickstart file in the boot menu;" \
-  "start records, EFI programs, installer system and $(grep -c . "$W/blobs.sha256") container parts unchanged"
+echo "interactive ISO: defaults and $(( $(find "$W/product" -type f | grep -c .) - 1 )) more files in images/product.img ($(stat -c %s "$W/add/images/product.img") bytes)," \
+  "no kickstart file in the boot menu; start records, EFI programs, installer system and $(grep -c . "$W/blobs.sha256") container parts unchanged"
