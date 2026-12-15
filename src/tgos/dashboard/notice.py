@@ -92,6 +92,13 @@ def update_notice_for(note: dict) -> LoginNotice | None:
                            f"{went} Updates skip {left or 'that version'}; the next version comes as usual.", opens_dashboard=False)
     if kind == "went_back_unlisted":                        # greenboot went back, but nothing could be put on that list
         return LoginNotice("TGOS went back to the previous version", went, opens_dashboard=False)
+    ended = (f"The update {left or 'that was loaded'} did not finish starting, several times in a row, so this PC runs "
+             f"{now or 'the previous version'} again.")
+    if kind == "count_ended":                               # GRUB started the previous version when the count of starts ended (D-112)
+        return LoginNotice("TGOS went back to the previous version",
+                           f"{ended} Updates skip {left or 'that version'}; the next version comes as usual.", opens_dashboard=False)
+    if kind == "count_ended_unlisted":
+        return LoginNotice("TGOS went back to the previous version", ended, opens_dashboard=False)
     if kind == "not_started":
         return LoginNotice("TGOS started the previous version",
                            f"This start runs {now or 'the previous version'} instead of the update {left or 'that was loaded'}. "

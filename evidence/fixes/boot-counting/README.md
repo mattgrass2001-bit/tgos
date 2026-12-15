@@ -102,7 +102,7 @@ New: KI-115 (a new kernel that this PC does not trust) and KI-116 (the never-wri
 ## Not shown, and what is left
 
 - No run in a VM. A lab case for the first-start hang would need a new version whose kernel or initrd never reaches `multi-user.target`.
-- **A way to close the gap (not built):** a unit of TGOS sets `boot_counter` when an update is written into the boot menu, as the
+- **A way to close the gap (built on `dev` as E-224, [D-112](../../../docs/decisions.md#d-112), [record](../count-starts/README.md); UNIT, no VM run):** a unit of TGOS sets `boot_counter` when an update is written into the boot menu, as the
   shell version of greenboot did before greenboot-rs. A passing first start clears it (fact 4), and a first start that hangs would then
   be counted from the next start on. It must also write `boot_success=0`, because on PCs with the line of fact 2 GRUB never does, and
   grubenv still says `boot_success=1` from the last good start. It must not arm the counter for an update whose finalization is locked.

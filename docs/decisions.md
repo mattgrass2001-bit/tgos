@@ -128,6 +128,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-108](#d-108) | The development verifier keeps at most 1 GiB of evidence and results and rotates its audit log: the oldest records go first | accepted; UNIT | 2026-12-15 |
 | [D-110](#d-110) | At the login, one desktop notice says that greenboot took an update back, or that GRUB started the previous version instead of it | accepted | 2026-12-15 |
 | [D-111](#d-111) | `ujust tgos-updates status` says in words what updates do on this PC, and changes nothing | accepted; UNIT | 2026-12-15 |
+| [D-112](#d-112) | TGOS starts greenboot's count of starts at the shutdown that writes an update into the boot menu, so that a first start that never reaches the health check is counted too | accepted; UNIT, VM run pending | 2026-12-15 |
 
 ## Records
 
@@ -878,7 +879,9 @@ Open decisions that only the project's owner can take are not recorded here unti
   source):* a hang at a new version's first start is never counted, because greenboot sets its counter only after a failed
   check. A hang after a failed check is counted, one start per restart. A kernel that GRUB cannot start at the first start
   after an update brings the previous version back in the same start, until the daily update loads it again
-  ([KI-10](known-issues.md), [record](../evidence/fixes/boot-counting/README.md)). Since 0.1.7 every release build runs the helper
+  ([KI-10](known-issues.md), [record](../evidence/fixes/boot-counting/README.md)). *Amended on 2026-12-15 by [D-112](#d-112) (`dev`,
+  UNIT):* TGOS starts greenboot's count at the shutdown that writes an update into the boot menu, so a first start that never reaches
+  the check is counted too. Since 0.1.7 every release build runs the helper
   against the real bootc, ostree and rpm-ostree in containers: 241 facts in 28 scenarios (VIRTUAL, E-057).
 - **Evidence:** [review record](../evidence/fixes/updates/review-0.1.6.md); [architecture.md](architecture.md) §7;
   E-055, E-057.
@@ -2821,6 +2824,58 @@ Open decisions that only the project's owner can take are not recorded here unti
   - UNIT only: real output of rpm-ostree and systemd on a PC is **[UNTESTED]**.
 - **Evidence:** E-223; `image/files/usr/libexec/tgos/tgos-failed-updates`, `image/files/usr/share/ublue-os/just/60-custom.just`,
   `tests/test_failed_updates.py`, `tests/test_update_source.py`, [record](../evidence/fixes/updates-status/README.md).
+
+### D-112
+
+**TGOS starts greenboot's count of starts at the shutdown that writes an update into the boot menu, so that a first start that never reaches the health check is counted too**
+
+- **Status:** accepted; UNIT, VM run pending. It amends [D-029](#d-029)'s consequence "a hang does not trigger the way back" and adds
+  no health check of TGOS's own: the check is still greenboot's.
+- **Decided:** 2026-12-15 ([E-224](../DEVELOPMENT.md)).
+- **Context:** greenboot 0.16.4 to 0.16.7 sets `boot_counter` only after a failed health check, and GRUB's part of greenboot counts
+  only with it. A new version whose first start never reaches the check (a kernel panic, a root file system that is not mounted, an
+  emergency shell, a hang) therefore starts again at every restart ([KI-10](known-issues.md), E-177,
+  [record](../evidence/fixes/boot-counting/README.md)). The daily update makes every version a first start on every PC.
+- **Decision:**
+  - A drop-in adds `ExecStop=-/usr/libexec/tgos/tgos-failed-updates arm` to `greenboot-set-rollback-trigger.service`, after
+    greenboot's own `ExecStop=` (which writes the trigger, the id of the update). At that shutdown `arm` writes `boot_counter`
+    (greenboot's `GREENBOOT_MAX_BOOT_ATTEMPTS` plus one: four starts by default, as greenboot gives a version whose check fails),
+    `boot_success=0` (on PCs with fact 2's glued line GRUB never writes it) and `tgos_counted=<the trigger's id>`.
+  - It does so only when an update is loaded, greenboot's trigger names it, its finalization is not locked (D-086), greenboot is not
+    counting failed starts of the running version itself, and greenboot's check passed in this very start (`record`'s note of this
+    start, D-110). Anything unclear leaves GRUB's environment as it is.
+  - `unfinalized` (D-089) clears the count together with the trigger when the update was not written into the boot menu, but only
+    a count that `tgos_counted` names; greenboot's own count stays greenboot's.
+  - When the count ends, GRUB starts the previous version and sets `boot_counter=-1`; greenboot sees its trigger's deployment not
+    running, makes the previous version the default, and its check passes. `record` then lists the left version with
+    `"why": "count"` (D-036's list, so updates skip it), but only when `tgos_counted` names it, and the login notice says that the
+    update "did not finish starting, several times in a row" (kinds `count_ended`, `count_ended_unlisted`).
+  - The build fails if greenboot's trigger unit loses the lines this relies on, or if another drop-in for it exists.
+- **Rejected alternatives and why:**
+  1. Leave KI-10 as it is, with the boot menu as the way out: a person who does not know the menu restarts into the same hang every
+     time, and the daily update brings each version to every PC.
+  2. Count only where `boot_success=1` at shutdown: on PCs with fact 2's glued `save_env` line it can be left from an older start
+     (review F3). The note of this start is written only after a passing check.
+  3. Count every update regardless of the check in this start: where greenboot's check never finishes (a masked health-check unit,
+     a check that waits forever) the count would keep the PC on an old version for good, without a word (review F3).
+  4. A count of exactly greenboot's setting: a version whose check fails would get three starts instead of four (review F2).
+  5. Skip the count when the trigger names the running version (an update of kernel parameters only): it would protect nothing
+     either way (below), and the plain rule is easier to test.
+- **Consequences:**
+  - A version that works but whose first four starts all end before greenboot's check passes (switched off at the login screen four
+    times, power cuts) is left and skipped like a failed one until the next version. Every pass through GRUB counts, also the
+    "UEFI Firmware Settings" entry and TGOS's key entry; Windows starts through the firmware and does not.
+  - An update of kernel parameters only has the running version's id: when its count ends greenboot sees its own deployment, the
+    old entry's check passes and clears the count, and the next start is the hanging entry again, without a count. Not worse than
+    before.
+  - A PC on which greenboot's check never passes gets no count, as before. A PC whose `grub.cfg` lacks greenboot's fragment never
+    counts.
+  - The way back after a failed check keeps its four starts. That the whole chain works at a real shutdown and start is
+    **[UNTESTED]**: no VM has run it ([record](../evidence/fixes/count-starts/README.md), "Not shown").
+- **Evidence:** E-224; `image/files/usr/libexec/tgos/tgos-failed-updates`,
+  `image/files/usr/lib/systemd/system/greenboot-set-rollback-trigger.service.d/20-tgos-count-starts.conf`, `image/build/build.sh`,
+  `tests/test_unfinalized_trigger.py`, `tests/test_failed_updates.py`, [record](../evidence/fixes/count-starts/README.md),
+  [review](../evidence/fixes/count-starts/review.md).
 
 ### D-095
 
