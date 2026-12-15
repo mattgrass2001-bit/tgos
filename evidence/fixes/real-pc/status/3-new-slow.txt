@@ -1,0 +1,76 @@
+# VIRTUAL (lab VM, vTPM). Code of tgos-status.service: new. Splash process: slow.
+# 45.20261125-tgos.0.1.7, kernel 7.3.5-ogc3.1.fc45.x86_64, SecureBoot enabled, boot of 2026-12-11T08:51:15Z
+# the service sees these two changed files:
+94ae6b9ae13e4807c07e0fc6ace20dd75e9678a358032d2f7b3634aca4b02486  helper.py
+aa714c51a58849d64cc09a29230188b112a94d2f244984943ad5f19bb1afcf1d  measured.py
+
+## recorded at the capability drop (/run/tgos/protected-hardening.json), and the same start?
+result ok | this start: True | rawio_holders [{"pid": 472, "comm": "plymouthd", "starttime": 85}]
+
+## journal (seconds since the start of the kernel)
+[    0.857166] systemd[1]: Starting plymouth-start.service - Show Plymouth Boot Screen...
+[    0.895720] systemd[1]: Started plymouth-start.service - Show Plymouth Boot Screen.
+[    2.655757] tgos-protected-hardening[643]: started before the bounding-set drop and still holding CAP_SYS_RAWIO (pid:starttime:comm; recorded in /run/tgos/protected-hardening.json, tgos status fails PM-2 while one is alive): 472:85:plymouthd
+[    2.658416] tgos-protected-hardening[643]: IOMMU domain type lock active: CAP_SYS_RAWIO dropped from PID 1's bounding set (CapBnd 000001ffffffffff -> 000001fffffdffff), self-test: refused group=1 error=Permission denied; 6 IOMMU groups (DMA ); dev.tty.ldisc_autoload=0
+[    2.659076] systemd[1]: Finished tgos-protected-hardening.service - TGOS Protected Gaming Mode runtime hardening (IOMMU domain type lock: no CAP_SYS_RAWIO this boot).
+[    2.735046] systemd[1]: Starting status-lab-slow.service - LAB: the splash process ends 1 s later (strace holds plymouthd at its last system call)...
+[    2.830429] sh[805]: /usr/local/bin/strace: Process 472 attached
+[    2.824010] systemd[1]: Started status-lab-slow.service - LAB: the splash process ends 1 s later (strace holds plymouthd at its last system call).
+[    3.040737] sh[805]: /usr/local/bin/strace: Process 872 attached
+[    6.125099] systemd[1]: Starting plymouth-quit-wait.service - Hold until boot process finishes up...
+[    6.126753] systemd[1]: Starting plymouth-quit.service - Terminate Plymouth Boot Screen...
+[    6.180329] systemd[1]: Finished plymouth-quit-wait.service - Hold until boot process finishes up.
+[    6.180629] systemd[1]: Finished plymouth-quit.service - Terminate Plymouth Boot Screen.
+[    6.186486] systemd[1]: Starting tgos-status.service - TGOS platform status snapshot (policy engine, for the security dashboard)...
+[    7.201861] systemd[1]: status-lab-slow.service: Deactivated successfully.
+[    7.420020] tgos-dashboard-helper[2360]: waited 0.99 s for the end of processes from before the capability drop: 472:plymouthd
+[    7.420020] tgos-dashboard-helper[2360]: wrote /run/tgos/status.json: EAC v2 local verdict met_on_virtual_tpm
+[    7.432030] systemd[1]: tgos-status.service: Deactivated successfully.
+[    7.432178] systemd[1]: Finished tgos-status.service - TGOS platform status snapshot (policy engine, for the security dashboard).
+
+## when plymouthd was gone (systemctl show plymouth-start.service, microseconds since the start of the kernel)
+ExecMainExitTimestampMonotonic=7201177
+ExecMainPID=472
+
+## the last system calls of plymouthd (strace: pid, time of day, call, <duration>)
+472   1796979081.470183 ioctl(7</tty1>, TCGETS2, {c_iflag=ICRNL|IUTF8, c_oflag=NL0|CR0|TAB0|BS0|VT0|FF0|OPOST|ONLCR, c_cflag=B38400|CS8|CREAD|HUPCL, c_lflag=ECHOE|ECHOK|ECHOCTL|ECHOKE, ...}) = 0 <0.00
+472   1796979081.470192 ioctl(7</tty1>, TCSETS2, {c_iflag=ICRNL|IXON|IUTF8, c_oflag=NL0|CR0|TAB0|BS0|VT0|FF0|OPOST|ONLCR, c_cflag=B38400|CS8|CREAD|HUPCL, c_lflag=ISIG|ICANON|ECHO|ECHOE|ECHOK|IEXTEN|EC
+472   1796979081.470206 munmap(0x7fa4940ed000, 5308416) = 0 <0.000215>
+472   1796979081.470547 ioctl(7</tty1>, VT_SETMODE, 0x7ffea766b3a0) = 0 <0.000002>
+472   1796979081.470556 ioctl(7</tty1>, PIO_CMAP, "\x00\x00\x00\xaa\x00\x00\x00\xaa\x00\xaa\x55\x00\x00\x00\xaa\xaa\x00\xaa\x00\xaa\xaa\xaa\xaa\xaa\x55\x55\x55\xff\x55\x55\x55\xff"...) = 0 <0.000002>
+472   1796979081.470580 close(7</tty1>) = 0 <0.000010>
+472   1796979081.470785 close(9</kmsg>) = 0 <0.000002>
+472   1796979081.470837 ioctl(7</dev/console>, TIOCCONS) = 0 <0.000004>
+472   1796979081.470847 close(7</dev/console>) = 0 <0.000003>
+472   1796979081.470856 close(8</ptmx>) = 0 <0.000007>
+472   1796979081.470875 munmap(0x7fa4a2e8c000, 122880) = 0 <0.000010>
+472   1796979081.470903 close(12</input/event3>) = 0 <0.006297>
+472   1796979081.477215 munmap(0x7fa4a2e63000, 122880) = 0 <0.000013>
+472   1796979081.477252 close(14</input/event2>) = 0 <0.008689>
+472   1796979081.485961 munmap(0x7fa4a2eb5000, 122880) = 0 <0.000010>
+472   1796979081.485995 close(13</input/event0>) = 0 <0.006973>
+472   1796979081.492988 munmap(0x7fa4a2e3a000, 122880) = 0 <0.000010>
+472   1796979081.493019 close(15</input/event1>) = 0 <0.006542>
+472   1796979081.499585 close(10<socket:[1883]>) = 0 <0.000698>
+472   1796979081.500440 close(16<socket:[17076]>) = 0 <0.000005>
+472   1796979081.500459 close(18<socket:[17082]>) = 0 <0.000002>
+472   1796979081.500487 close(2</null>) = 0 <0.000001>
+472   1796979081.500598 exit_group(0)   = ?
+872   1796979082.501539 +++ exited with 0 +++
+472   1796979082.521544 +++ exited with 0 +++
+
+## the recorded processes now
+472 plymouthd | gone
+
+## active since (microseconds since the start of the kernel)
+Id=plymouth-quit-wait.service ActiveEnterTimestampMonotonic=6180264
+Id=plasmalogin.service ActiveEnterTimestampMonotonic=6194697
+Id=multi-user.target ActiveEnterTimestampMonotonic=7432946
+Id=graphical.target ActiveEnterTimestampMonotonic=7433028
+
+## the snapshot that the dashboard shows
+verdict: met_on_virtual_tpm | not passed: ['TPM-1 warn', 'VIRT-1 warn']
+PM-2 pass: Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither masked nor failed, and the measured sysctl values are unchanged since boot (as measured; see K-9 for TGOS's baseline). Processes that held CAP_SYS_RAWIO when the capability was dropped have exited since: 472:plymouthd.
+
+## the dashboard of the user, without its window (tgos-dashboard --dump-model)
+{'state': 'met_on_virtual_tpm', 'label': 'MET ON VIRTUAL TPM (VIRTUAL MACHINE)'}

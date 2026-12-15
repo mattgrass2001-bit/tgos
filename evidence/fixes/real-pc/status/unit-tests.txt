@@ -1,0 +1,14 @@
+# The whole suite in the lab container, 2026-12-11T11:20Z. The tree is commit c7d9a44 with the changes of all sections of 0.1.8 as they were at that time (not committed).
+# PYTHONPATH=src python3 -m pytest -q -rsf
+94ae6b9ae13e4807c07e0fc6ace20dd75e9678a358032d2f7b3634aca4b02486  src/tgos/dashboard/helper.py
+aa714c51a58849d64cc09a29230188b112a94d2f244984943ad5f19bb1afcf1d  src/tgos/policy/measured.py
+758ea3c14db7070a624891412c858d6991bd38fb6f36fe7bfda3f2dcdfd09f66  packaging/dashboard/tgos-status.service
+6d85bb8294adc437e1be26ad9366a36e8796981e2488a040669395c1ea95a9e3  tests/test_dashboard_helper.py
+89fe57931767275f8b329e8c96900f2e98e5e99be035765193bbb40da02ea8ee  tests/test_dashboard_packaging.py
+8bb0495fb2ea9a42cd3f26cc2b6f866ccfb8398a62b9fd025e1e40792eac1339  tests/test_certificate_reading.py
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_hands_on.py:106: no German messages on this machine (glibc-langpack-de)
+SKIPPED [1] tests/test_image_runtime.py:236: binfmt_misc not mounted on this host
+SKIPPED [1] tests/test_image_runtime.py:317: this process has no CAP_SYS_RAWIO in its bounding set
+SKIPPED [1] tests/test_vectors_core.py:129: no GRUB command line in UKI boots
+1956 passed, 4 skipped in 67.50s (0:01:07)

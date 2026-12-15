@@ -357,7 +357,10 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   one kernel; nothing may run before shim. PCR 7 must show a well-known boot CA (Microsoft's UEFI CA) as a `db` authority
   before shim's SbatLevel, and every authority that verified the boot path must be on TGOS's well-known list. SB-2 and
   SB-3 accept only keys pinned by the SHA-256 of their public key in `data/wellknown-keys/index.json`; a MOK that is not
-  on that list fails SB-3. Labels and device paths never count, only digests.
+  on that list fails SB-3. Labels and device paths never count, only digests. An authority's shape comes from the name of
+  its variable, never from its bytes: only shim's own `Shim` entry is a bare certificate, every other one is an
+  `EFI_SIGNATURE_DATA` whose first 16 bytes (the owner GUID) are never read as part of a certificate. Whoever enrols a MOK
+  chooses those bytes ([KI-47](known-issues.md), fixed in 0.1.8).
 - **Why:** [D-007](decisions.md#d-007), [D-002](decisions.md#d-002), [D-019](decisions.md#d-019) (shim, GRUB and
   kernel, no signed UKI), [D-026](decisions.md#d-026) (the firmware-log rules stay strict);
   [threat model §4.1](threat-model.md#41-firmware--boot-chain-shim--grub--kernel),
@@ -373,6 +376,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `tests/test_bootpath_anchor.py::test_grub_allowlist_loader_fails_closed`,
   `tests/test_wellknown_keys.py::test_loader_rejects_a_pem_that_does_not_match_its_pin`,
   `tests/test_policy.py::test_rogue_mok_enrolled_and_measured_fails`,
+  `tests/test_mok_owner_guid.py` (a crafted owner GUID; 0.1.8),
   `tests/test_policy.py::test_mok_list_substitution_is_detected`,
   `tests/test_append_attack.py::test_appended_benign_moklist_is_rejected`.
 - **Level:** VIRTUAL: N-01 (Secure Boot off), N-07 (a self-made MOK; the kernel loaded a module signed with it, and only
