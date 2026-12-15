@@ -1,0 +1,52 @@
+# TGOS: the programs of the person at the screen get no node of a keyboard, a mouse or another pointer that reads, grabs or makes keystrokes or pointer input
+# (KI-83, D-075, D-077).
+#
+# Rules of the base give the person at the screen ("uaccess") the device nodes of hundreds of keyboards and mice, named by their USB numbers. openrgb-udev-rules
+# (60-openrgb.rules) asks SUBSYSTEMS=="usb|hidraw" together with the USB numbers, which holds for every node below the USB device: its event and mouse nodes, its hidraw and
+# hiddev nodes and its USB node. Solaar's 42-logitech-unify-permissions.rules gives every hidraw node of a Logitech device, Valve's 60-steam-input.rules every node below a
+# Valve USB device and every hidraw node of a Valve HID device. With such a node any program of that person, one without a window too, can read every keystroke (event, hidraw
+# and hiddev nodes; the USB node once it has taken the interface from the kernel's driver), take the keyboard away from the desktop (EVIOCGRAB), and write keys and pointer
+# movements into the device's own node, where they look as if the device made them. The desktop's isolation of input does not help: these nodes do not go through it.
+#
+# This file is read after those rules and after systemd's 70-uaccess.rules, and before systemd's 73-seat-late.rules, which gives the access to every node that has the tag
+# "uaccess" among its current tags at that point (TAG=="uaccess|xaccess-*", RUN{builtin}+="uaccess"). It takes the tag away from:
+#   * event and mouse nodes with keys or a pointer (ID_INPUT_KEY, ID_INPUT_KEYBOARD, ID_INPUT_MOUSE, ID_INPUT_POINTINGSTICK, ID_INPUT_TOUCHPAD, ID_INPUT_TOUCHSCREEN,
+#     ID_INPUT_TABLET, ID_INPUT_TABLET_PAD, set by input_id or the hardware database), unless the node is a game controller (ID_INPUT_JOYSTICK): games read controllers
+#     through these nodes, and systemd's 70-uaccess.rules gives them for that reason. Motion sensors (ID_INPUT_ACCELEROMETER) keep it;
+#   * the USB node of a device with a keyboard or mouse interface of the boot protocol (03/01/01, 03/01/02), except Valve's: Valve's controllers have a keyboard and a mouse
+#     interface of their own (the controller's keyboard and mouse emulation), and Valve's rule gives their USB node; whether Steam needs it was not checked;
+#   * hidraw and hiddev nodes of a HID interface whose report descriptor declares keyboard input. /usr/libexec/tgos/tgos-hid-keyboard reads the descriptor; when it cannot
+#     tell, the tag goes too. One exception (D-077, KI-109): a hidraw node whose own HID device has Valve's vendor number and declares Valve's vendor-defined collection besides
+#     the keyboard keeps it ("valve-controller"). That is a Valve controller whose keyboard collection carries the keys that its lizard mode makes from buttons and pads, in one
+#     HID device with the reports that Steam Input reads: the Steam Controller over Bluetooth, the 2026 controller's single interface. Those keys stay readable.
+# Other hidraw and hiddev nodes keep it: lighting and settings programs (OpenRGB, Solaar, Steam for its controllers) talk to interfaces of the maker's own kind. Where a mouse
+# takes its lighting or settings on an interface that also declares a keyboard (Logitech's G mice, wired and through a Lightspeed receiver), that interface goes too. What
+# this costs and how to get one device back: docs/linux-annoyances.md.
+#
+# The desktop is not affected: KWin, gamescope and Xwayland open keyboards and pointers through systemd-logind (TakeDevice), which does not use these rights.
+# It needs systemd 261 or newer: udev 260 and older still match a tag that TAG-= took away when the device has no database entry yet (a new device, every device at boot);
+# image/build/build.sh refuses an older udev. systemd keeps a tag that a rule took away in the device's list of tags it ever had, and its uaccess helper asks that list:
+# image/build/udev-check.py stops the build if a rule gives an input or USB node back after this file, gives it an xaccess-* tag that this file does not take away, starts the
+# uaccess helper for it otherwise, or changes before this file a property that it reads (ID_INPUT_JOYSTICK, ID_INPUT_KEY, ID_INPUT_KEYBOARD, ID_INPUT_MOUSE,
+# ID_USB_INTERFACES; in a rule or the hardware database). systemd's own 70-uaccess.rules gives "xaccess-debug-appliance" with "uaccess" to what its hardware database calls a
+# debug appliance (70-debug-appliance.hwdb: a few USB numbers of flashing and debug modes); that tag too would start the helper, so it goes wherever "uaccess" goes.
+
+ACTION=="remove", GOTO="tgos_input_access_end"
+TAG!="uaccess|xaccess-debug-appliance", GOTO="tgos_input_access_end"
+
+SUBSYSTEM=="input", KERNEL=="event*|mouse*", ENV{ID_INPUT_JOYSTICK}!="1", ENV{ID_INPUT_KEY}=="1", TAG-="uaccess", TAG-="xaccess-debug-appliance"
+SUBSYSTEM=="input", KERNEL=="event*|mouse*", ENV{ID_INPUT_JOYSTICK}!="1", ENV{ID_INPUT_KEYBOARD}=="1", TAG-="uaccess", TAG-="xaccess-debug-appliance"
+SUBSYSTEM=="input", KERNEL=="event*|mouse*", ENV{ID_INPUT_JOYSTICK}!="1", ENV{ID_INPUT_MOUSE}=="1", TAG-="uaccess", TAG-="xaccess-debug-appliance"
+SUBSYSTEM=="input", KERNEL=="event*|mouse*", ENV{ID_INPUT_JOYSTICK}!="1", ENV{ID_INPUT_POINTINGSTICK}=="1", TAG-="uaccess", TAG-="xaccess-debug-appliance"
+SUBSYSTEM=="input", KERNEL=="event*|mouse*", ENV{ID_INPUT_JOYSTICK}!="1", ENV{ID_INPUT_TOUCHPAD}=="1", TAG-="uaccess", TAG-="xaccess-debug-appliance"
+SUBSYSTEM=="input", KERNEL=="event*|mouse*", ENV{ID_INPUT_JOYSTICK}!="1", ENV{ID_INPUT_TOUCHSCREEN}=="1", TAG-="uaccess", TAG-="xaccess-debug-appliance"
+SUBSYSTEM=="input", KERNEL=="event*|mouse*", ENV{ID_INPUT_JOYSTICK}!="1", ENV{ID_INPUT_TABLET}=="1", TAG-="uaccess", TAG-="xaccess-debug-appliance"
+SUBSYSTEM=="input", KERNEL=="event*|mouse*", ENV{ID_INPUT_JOYSTICK}!="1", ENV{ID_INPUT_TABLET_PAD}=="1", TAG-="uaccess", TAG-="xaccess-debug-appliance"
+
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ENV{ID_USB_INTERFACES}=="*:030101:*|*:030102:*", ATTR{idVendor}!="28de", TAG-="uaccess", TAG-="xaccess-debug-appliance"
+
+SUBSYSTEM=="hidraw", KERNEL=="hidraw*", PROGRAM=="/usr/libexec/tgos/tgos-hid-keyboard %S%p", RESULT=="none|valve-controller", GOTO="tgos_input_access_end"
+SUBSYSTEM=="usbmisc", KERNEL=="hiddev*", PROGRAM=="/usr/libexec/tgos/tgos-hid-keyboard %S%p", RESULT=="none", GOTO="tgos_input_access_end"
+SUBSYSTEM=="hidraw|usbmisc", KERNEL=="hidraw*|hiddev*", TAG-="uaccess", TAG-="xaccess-debug-appliance"
+
+LABEL="tgos_input_access_end"

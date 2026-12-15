@@ -246,17 +246,20 @@ def test_the_rule_on_github_is_tried_with_a_foreign_key(tmp_path, podman, rc, sa
 # --- /dev/uhid and the other ways to make input -----------------------------------------------------------------------------------------------------------------------------
 uc = module("udev_check", REPO / "image" / "build" / "udev-check.py")
 OURS = "usr/lib/udev/rules.d/71-logi-ffb-uhid.rules"
+TAKER = "usr/lib/udev/rules.d/72-tgos-input-access.rules"                     # TGOS's: udev-check stops the build without it (KI-83)
 BASE_RULES = {"50-udev-default.rules": 'SUBSYSTEM=="input", IMPORT{builtin}="input_id"\nSUBSYSTEM=="input", GROUP="input"\nSUBSYSTEM=="input", KERNEL=="js[0-9]*", MODE="0664"\n',
               "60-steam-input.rules": 'KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"\n'
                                       'KERNEL=="hidraw*", ATTRS{idVendor}=="28de", MODE="0660", TAG+="uaccess"\n'}
 
 
 def udev_root(root: Path, **rules) -> Path:
-    """The udev rules of a base, with one more file 70-new.rules (or others: file names with _ for -)."""
+    """The udev rules of a base and TGOS's 72-tgos-input-access.rules, with one more file 70-new.rules (or others: file names with _ for -)."""
     for name, text in {**BASE_RULES, **{k.replace("_", "-") + ".rules": v for k, v in rules.items()}}.items():
         f = root / "usr/lib/udev/rules.d" / name
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text(text)
+    if not (root / TAKER).exists():
+        shutil.copy(FILES / TAKER, root / TAKER)
     return root
 
 
@@ -316,7 +319,7 @@ def test_a_rule_that_gives_input_away_stops_the_build(tmp_path, rule, device):
     found = uc.check(udev_root(tmp_path, **{"70_new": "# x\n" + rule + "\n"}))
     gives = [f for f in found if " gives away " in f]                          # (a program that names the node is also reported as such)
     assert len(gives) == 1 and re.match(rf"usr/lib/udev/rules\.d/70-new\.rules:\d gives away {re.escape(device)}: ", gives[0]), found
-    assert all(" gives away " in f or " names an input node " in f for f in found), found
+    assert all(" gives away " in f or " names an input node " in f or " changes a property that 72-tgos-input-access.rules reads" in f for f in found), found
 
 
 @linux
@@ -351,7 +354,6 @@ def test_a_rule_that_runs_a_program_for_a_made_up_device_stops_the_build(tmp_pat
     'SUBSYSTEM!="hidraw", GOTO="end"\nATTRS{idVendor}=="046d", GOTO="apply"\nGOTO="end"\nLABEL="apply"\nTAG+="uaccess", MODE="0660"\nLABEL="end"',
     'SUBSYSTEM=="input", ENV{ID_INPUT_JOYSTICK}=="?*", TAG+="uaccess"',                                                        # systemd's own: game controllers
     'SUBSYSTEM!="input", GOTO="end"\nENV{ID_INPUT_JOYSTICK}!="?*", GOTO="end"\nTAG+="uaccess"\nLABEL="end"',
-    'TAG=="uaccess|xaccess-*", ENV{MAJOR}!="", RUN{builtin}+="uaccess"',                                                       # systemd's own: the last step for the devices with the tag
     'KERNEL=="js*", TAG+="uaccess"',                                                                                          # keyboards and mice have no such node
     'KERNEL=="uhid", GOTO="end"\nSUBSYSTEM=="misc", KERNEL=="uhid", MODE="0666"\nLABEL="end"',
     'SUBSYSTEM=="tty", KERNEL=="ttyUSB*", MODE="0666"',
@@ -393,7 +395,7 @@ def test_a_program_that_only_removes_the_node_gives_nothing_away(tmp_path, rules
     root = udev_root(tmp_path, **{"51_these_are_not_joysticks_rm": rules + "\n"})
     (root / "usr/lib/udev/hwdb.d").mkdir(parents=True, exist_ok=True)                            # PROVER: a base has a hardware database; without one every property counts
     (root / "usr/lib/udev/hwdb.d/60-x.hwdb").write_text("evdev:name:x:*\n KEYBOARD_KEY_1=x\n")
-    found = uc.check(root)
+    found = [f for f in uc.check(root) if " changes a property that 72-tgos-input-access.rules reads" not in f]      # (an import of ID_* may bring ID_INPUT_*: RI-4)
     assert bool(found) == stops and all("51-these-are-not-joysticks-rm.rules" in f for f in found), found
 
 
@@ -465,7 +467,8 @@ def test_the_shapes_of_the_real_base_still_pass_with_a_hardware_database(tmp_pat
     (root / "usr/lib/udev/hwdb.d/60-x.hwdb").write_text(CAMERA["60-x.hwdb"])
     assert uc.check(root) == []
     (root / "usr/lib/udev/rules.d/10-a.rules").write_text('SUBSYSTEM=="input", IMPORT{file}="/run/x"\n')      # DEVNAME may change: only $devnode still passes
-    assert [f.partition(" ")[0] for f in uc.check(root)] == ["usr/lib/udev/rules.d/51-these-are-not-joysticks-rm.rules:1"], uc.check(root)
+    found = [f for f in uc.check(root) if " changes a property that 72-tgos-input-access.rules reads" not in f]      # (the import may bring ID_INPUT_* too: RI-4)
+    assert [f.partition(" ")[0] for f in found] == ["usr/lib/udev/rules.d/51-these-are-not-joysticks-rm.rules:1"], found
 
 
 @linux
@@ -537,6 +540,7 @@ def record_of_the_base(root: Path) -> Path:
     record = (REPO / "evidence/fixes/real-pc/base/wheel-package.txt").read_text().split("=================== the base of 0.1.7")[0]
     rules = root / "usr/lib/udev/rules.d"
     rules.mkdir(parents=True)
+    shutil.copy(FILES / TAKER, root / TAKER)                                    # (TGOS's own, which the base does not have)
     for name, body in re.findall(r"^--- /usr/lib/udev/rules\.d/(\S+)\n(.*?)(?=^--- |^## )", record, re.M | re.S):
         (rules / name).write_text(body)
     for name, line in re.findall(r"^/usr/lib/udev/rules\.d/(\S+?):\d+:(.*uinput.*)$", record, re.M):
@@ -652,12 +656,13 @@ def test_a_hardware_database_that_sets_a_command_stops_the_build(tmp_path):
 @linux
 def test_every_rule_that_was_read_is_named_as_it_stands_there(tmp_path):
     """KNOWN holds the whole text of a rule. If a later base changes it, somebody has to read it again."""
-    assert len(uc.KNOWN) == 40 and {f for f, _ in uc.KNOWN} == {
+    assert len(uc.KNOWN) == 42 and {f for f, _ in uc.KNOWN} == {
         "50-udev-default.rules", "99-fanatec-wheel-perms.rules", "99-hori-wheel.rules", "60-steam-input.rules", "71-powera-gdu.rules", "71-seat.rules", "80-iio-sensor-proxy.rules",
         "80-libinput-device-groups.rules", "90-libinput-fuzz-override.rules", "99-input-remapper.rules", "70-logitech-trueforce.rules", "60-fido-id.rules", "99-systemd.rules",
         # read on 2026-12-15, from the first builds on GitHub
         "11-dm-lvm.rules", "95-dm-notify.rules", "70-uaccess.rules", "80-stelladaptor-joystick.rules", "90-dolphin-motion.rules", "99-fanatec.rules", "99-razer.rules",
-        "80-gpu-reset.rules"}
+        "80-gpu-reset.rules",
+        "72-tgos-input-access.rules"}                                                                   # TGOS's own (KI-83)
     assert all(reason for reason in uc.KNOWN.values())
     for n, (name, text) in enumerate(uc.KNOWN):
         for change, expect in ((text, 0), (text + ', ENV{X}="1"', 1)):
@@ -668,7 +673,8 @@ def test_every_rule_that_was_read_is_named_as_it_stands_there(tmp_path):
             (root / "usr/lib/udev/rules.d" / name).write_text(change + "\n")
             (root / "usr/lib/udev/hwdb.d").mkdir(parents=True, exist_ok=True)                          # as libgphoto2's: cameras by their interface class too
             (root / "usr/lib/udev/hwdb.d/20-camera.hwdb").write_text("usb:v*p*d*dc*dsc*dp*ic06isc01ip01*\n ID_GPHOTO2=1\n")
-            assert bool(uc.check(root)) == bool(expect) and len(uc.found(root)) >= 1, (name, change)
+            found = [f for f in uc.check(root) if " changes a property that 72-tgos-input-access.rules reads" not in f]    # (00-first's import: RI-4)
+            assert bool(found) == bool(expect) and len(uc.found(root)) >= 1, (name, change)
 
 
 def test_the_file_of_the_base_is_replaced_and_keeps_its_other_rule():

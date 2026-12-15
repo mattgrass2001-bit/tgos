@@ -1,0 +1,33 @@
+dbus-broker-launch: dbus-broker-launch 37, at unix:path=/tmp/tgos-dbus-qop1jv7f/dbus-broker-input-remapper-2.2.1/bus.socket
+
+$ tgos-other: dbus-test-tool echo --name=inputremapper.Control
+exit 124 (owned the name and served until stopped)
+
+$ tgos-input: dbus-test-tool echo --name=inputremapper.Control
+exit 124 (owned the name and served until stopped)
+
+$ tgos-admin: dbus-test-tool echo --name=inputremapper.Control
+exit 124 (owned the name and served until stopped)
+
+$ root: dbus-test-tool echo --name=inputremapper.Control (in the background)
+running
+
+$ root: dbus-send --bus=unix:path=/tmp/tgos-dbus-qop1jv7f/dbus-broker-input-remapper-2.2.1/bus.socket --print-reply --dest=inputremapper.Control /inputremapper/Control inputremapper.Control.hello string:tgos
+exit 0
+method return time=1797335695.931368 sender=:1.4 -> destination=:1.5 serial=3 reply_serial=2
+
+$ tgos-admin: dbus-send --bus=unix:path=/tmp/tgos-dbus-qop1jv7f/dbus-broker-input-remapper-2.2.1/bus.socket --print-reply --dest=inputremapper.Control /inputremapper/Control inputremapper.Control.hello string:tgos
+exit 0
+method return time=1797335695.935309 sender=:1.4 -> destination=:1.6 serial=4 reply_serial=2
+
+$ tgos-input: dbus-send --bus=unix:path=/tmp/tgos-dbus-qop1jv7f/dbus-broker-input-remapper-2.2.1/bus.socket --print-reply --dest=inputremapper.Control /inputremapper/Control inputremapper.Control.hello string:tgos
+exit 0
+method return time=1797335695.938871 sender=:1.4 -> destination=:1.7 serial=5 reply_serial=2
+
+$ tgos-other: dbus-send --bus=unix:path=/tmp/tgos-dbus-qop1jv7f/dbus-broker-input-remapper-2.2.1/bus.socket --print-reply --dest=inputremapper.Control /inputremapper/Control inputremapper.Control.hello string:tgos
+exit 0
+method return time=1797335695.942198 sender=:1.4 -> destination=:1.8 serial=6 reply_serial=2
+
+dbus-broker's messages to the journal:
+Ready
+Dispatched 31 messages @ 8(±7)μs / message.
