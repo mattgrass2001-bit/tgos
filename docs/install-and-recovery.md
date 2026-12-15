@@ -407,6 +407,9 @@ Windows expects
 - **Windows keeps the clock on UTC** (you have set `RealTimeIsUniversal` in Windows): the installer of 0.1.8 puts the clock
   on local time if it has a network connection. In TGOS run `sudo timedatectl set-local-rtc 0`, then let Windows correct its
   clock once **[UNTESTED]** ([known-issues.md](known-issues.md), KI-50).
+- **The installation stopped with an error** after the installer had set the clock: Windows may show a wrong time. Let
+  Windows set its clock again (Settings, Time & language, Date & time, "Sync now"). The installer of 0.1.8 leaves UTC in the clock then; the next one
+  puts local time back on its way out (`dev` only, **[UNTESTED]**; [known-issues.md](known-issues.md), KI-51).
 
 **Your games.** Since 0.1.8, `ujust tgos-games` (or `tgos games`, without `sudo`) reads your Steam libraries and the Epic games
 you installed with Heroic or legendary, and says for each installed game that is on TGOS's [game list](game-compatibility-matrix.md) what that list knows: "Linux path open", "No Linux path
