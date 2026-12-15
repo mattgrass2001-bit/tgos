@@ -15,7 +15,7 @@
 
 **To try TGOS on a spare PC, read sections 1 to 3. Section 7 is for problems; section 8 holds the records of the update
 tests.** A PC with Bazzite can switch instead of installing: [§2.1](#21-from-an-installed-bazzite-instead-of-the-iso)
-(**[UNTESTED]**, on `dev`). Read section 2 to its end before you begin,
+(tried in a VM only, E-147; on `dev`). Read section 2 to its end before you begin,
 and keep this guide open on another device, because the PC itself is busy then. The links called "picture" show the real
 screens of versions 0.1.4, 0.1.5 and 0.1.6. What is different from 0.1.8 on is marked "since 0.1.8". The changes of its
 installer were tried in VMs, on the ISO of 0.1.7 ([record](../evidence/fixes/real-pc/installer/README.md)).
@@ -296,7 +296,9 @@ before the restart.
 
 ### 2.1 From an installed Bazzite instead of the ISO
 
-**[UNTESTED]: no PC and no VM has done this yet. On `dev`, not in a released version yet (E-136, D-063).** The ISO is not published, so a
+**Tried in a VM only: one run on 2026-12-15 passed, from a stock Bazzite 45.20261207 to 0.1.8 from GitHub (E-147, VIRTUAL,
+[record](../evidence/fixes/first-boot/bazzite-switch.txt)). No real PC has done it yet. On `dev`, not in a released version yet
+(E-136, D-063).** The ISO is not published, so a
 PC that already runs Bazzite can switch to TGOS instead. It needs Bazzite's KDE desktop (`ghcr.io/ublue-os/bazzite`) or its
 image for NVIDIA's open driver (`ghcr.io/ublue-os/bazzite-nvidia-open`), set up as in §1, with Secure Boot on. Not the
 handheld variant (`bazzite-deck`), not GNOME, not the image for NVIDIA's closed driver. Your files in `/home` stay.

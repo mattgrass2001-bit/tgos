@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # The way to TGOS from an installed stock Bazzite (E-136, D-063; guide §2.1), in a VM: tools/switch-from-bazzite.py on a stock Bazzite,
-# GitHub's real registry and TGOS's real keys. [UNTESTED]: written in a cloud container without KVM; nobody has run it yet.
+# GitHub's real registry and TGOS's real keys. First run: 2026-12-15, RESULT: PASS, 32 checks (E-147, VIRTUAL;
+# evidence/fixes/first-boot/bazzite-switch.txt).
 #
 #   lab/bazzite-switch-test.sh [STOCK-UNATTENDED-ISO]
 #
