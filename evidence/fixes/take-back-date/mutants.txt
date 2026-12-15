@@ -1,0 +1,24 @@
+passes  with a floor set in lab/bases.sh, as in a take-back's release run: 23 passed in 7.05s
+caught  the floor never read: 18 failed, 5 passed in 12.45s
+caught  the floor always used, also when the base is later: 5 failed, 18 passed in 6.88s
+caught  the earlier of the two dates: 6 failed, 17 passed in 4.14s
+caught  the date decided after the context got its times: 2 failed, 21 passed in 3.96s
+caught  the build given the base's date, not the chosen one: 2 failed, 21 passed in 3.93s
+caught  no check of the form: any text date(1) reads: 9 failed, 14 passed in 4.37s
+caught  a looser form: no seconds needed: 1 failed, 22 passed in 4.20s
+caught  a looser form: any zone: 1 failed, 22 passed in 3.76s
+caught  a looser form: no anchor at the start: 1 failed, 22 passed in 3.86s
+caught  an impossible day passes the form and is not refused: 2 failed, 21 passed in 3.35s
+caught  a bad floor only warned about: 2 failed, 21 passed in 3.99s
+caught  the floor taken from the environment: 22 failed, 1 passed in 1.57s
+caught  the floor set twice in lab/bases.sh: 22 failed, 1 passed in 1.34s
+caught  a floor later than now accepted: 1 failed, 22 passed in 4.45s
+caught  a floor decades later than now accepted: 1 failed, 22 passed in 3.92s
+caught  lowercase t and z accepted: 1 failed, 22 passed in 3.81s
+caught  the floor only for the desktop image: 3 failed, 20 passed in 3.98s
+caught  the floor only for the NVIDIA image: 15 failed, 8 passed in 3.88s
+caught  an equal floor named as the date used: 1 failed, 22 passed in 3.71s
+caught  the floor not named in the log: 6 failed, 17 passed in 3.99s
+caught  the record of the build does not name the floor: 1 failed, 22 passed in 4.18s
+caught  the record of the build changed without a floor: 1 failed, 22 passed in 3.76s
+22 of 22 caught
