@@ -1,7 +1,8 @@
 # greenboot's trigger for an update that never reached the boot menu (KI-116, D-089, E-178)
 
 UNIT: written and tested in a cloud container on 2026-12-15, with stand-ins for `grub2-editenv`, bootc, rpm-ostree and `mount`. The fault
-itself was seen in a VM (case 7 of E-170's lab run, VIRTUAL); the fix was not run in a VM or on a PC.
+itself was seen in a VM (case 7 of E-170's lab run, VIRTUAL). *Since then the fix was seen in a VM too:* case 7 of the second lab
+run passed (E-201, VIRTUAL, [record](../updates-back/e201/README.md)). Not on a PC.
 
 ## The fault
 
@@ -78,6 +79,7 @@ changed:
 
 ## Not shown
 
-- Any run in a VM or on a PC with the fix. Case 7 of `lab/updates-back-test.sh` and case 1's answer need the second lab run.
+- A PC with the fix. In a VM it ran once: case 7 of `lab/updates-back-test.sh` and case 1's answer passed (E-201, VIRTUAL,
+  [record](../updates-back/e201/README.md)).
 - The rpm-ostree path at a shutdown, in 0.1.8 or `dev`: read in the source, not seen.
 - A PC with deployments of two stateroots: bootc compares only deployments of the running one's stateroot, as greenboot's `main` does.
