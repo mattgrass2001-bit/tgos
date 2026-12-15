@@ -171,6 +171,7 @@ def uk(tmp_path, monkeypatch):
     monkeypatch.setattr(m, "DEPLOY", tmp_path / "ostree/deploy")
     monkeypatch.setattr(m, "STATE", tmp_path / "run/tgos")
     monkeypatch.setattr(m, "ARCH", "x86_64")
+    monkeypatch.setattr(m, "PROTECTED_CONF", REPO / "data/protected-kargs.conf")        # in the image: /usr/lib/tgos/data/
     m.slept = []
     monkeypatch.setattr(m.time, "sleep", lambda s: m.slept.append(s))
     m.logged = []
@@ -225,9 +226,37 @@ def test_a_changed_parameter_is_replaced_not_doubled(uk, tmp_path):
 
 
 def test_a_parameter_that_the_new_version_drops_goes(uk, tmp_path):
+    pc = pc_with(uk, tmp_path, kargs=ROOT + PROTECTED + ["init_on_free=1"], kargsd=kd(PROTECTED + ["init_on_free=1"]))
+    daily(uk, pc, "0.1.9", kd(PROTECTED))
+    assert pc.of(pc.staged()) == ROOT + PROTECTED
+
+
+def test_a_protected_parameter_goes_only_for_another_value_of_it(uk, tmp_path):
+    """Unlike bootc: a parameter of data/protected-kargs.conf that the new version no longer names stays on the boot entry, and the
+    journal says so. image/build/rollback-check.py lets this program pass only because of this (KNOWN_WORDS). A new value (lsm=) is
+    applied as bootc does."""
     pc = pc_with(uk, tmp_path)
-    daily(uk, pc, "0.1.9", kd([w for w in PROTECTED if w != "iommu.strict=1"]))
-    assert "iommu.strict=1" not in pc.of(pc.staged()) and len(pc.of(pc.staged())) == len(ROOT + PROTECTED) - 1
+    by_bootc = PC(tmp_path / "bootc", V8, ROOT + PROTECTED)
+    dropped = [w for w in PROTECTED if w not in ("iommu.strict=1", "lockdown=integrity")]
+    by_bootc.update("0.1.9", kd(dropped), by="bootc")
+    assert daily(uk, pc, "0.1.9", kd(dropped)) == 0
+    assert pc.of(pc.staged()) == ROOT + PROTECTED
+    assert "iommu.strict=1" not in by_bootc.of(by_bootc.staged())                    # bootc would have taken it away
+    assert any(prio == 4 and "iommu.strict=1" in msg and "lockdown=integrity" in msg and "stay on its boot entry" in msg
+               for prio, msg in uk.logged)
+    assert not any("--delete-if-present=" in " ".join(c) for c in kargs_calls(pc))
+
+
+def test_a_protected_parameter_with_another_value_is_replaced_while_a_dropped_one_stays(uk, tmp_path):
+    pc = pc_with(uk, tmp_path)
+    daily(uk, pc, "0.1.9", kd([LSM_NEW if w == LSM_OLD else w for w in PROTECTED if w != "iommu.strict=1"]))
+    got = pc.of(pc.staged())
+    assert LSM_OLD not in got and LSM_NEW in got and "iommu.strict=1" in got
+
+
+def test_every_protected_name_is_read_from_the_list(uk):
+    names = uk.protected_keys()
+    assert names == {uk.key(w) for w in PROTECTED} and "lsm" in names and "intel_iommu" in names
 
 
 def test_a_parameter_the_user_removed_stays_removed(uk, tmp_path):
@@ -247,7 +276,7 @@ def test_the_bases_own_kargs_d_files_count_too(uk, tmp_path):
 
 CASES = [
     ("adds", [PROTECTED + ["init_on_free=1"]], ROOT + PROTECTED),
-    ("drops", [PROTECTED[:-1]], ROOT + PROTECTED),
+    ("drops one of its own", [PROTECTED + ["init_on_free=1"], PROTECTED + ["page_alloc.shuffle=1"]], ROOT + PROTECTED),
     ("changes lsm", [[LSM_NEW if w == LSM_OLD else w for w in PROTECTED]], ROOT + PROTECTED),
     ("user removed one, new adds one", [PROTECTED + ["page_alloc.shuffle=1"]], ROOT + PROTECTED[1:]),
     ("user added one", [PROTECTED + ["init_on_free=1"]], ROOT + PROTECTED + ["nowatchdog"]),
@@ -459,7 +488,7 @@ def test_if_the_loaded_update_went_away_the_copy_of_the_running_version_is_remov
     versions, or by the user). rpm-ostree then puts the change on a copy of the running version, which must not start."""
     pc = pc_with(uk, tmp_path)
     pc.vanish = True
-    assert daily(uk, pc, "0.1.9", kd([w for w in PROTECTED if w != "iommu.strict=1"])) == 1
+    assert daily(uk, pc, "0.1.9", kd(PROTECTED + ["init_on_free=1"])) == 1
     assert pc.staged() is None and ["rpm-ostree", "cleanup", "--pending"] in pc.calls
     assert any(p == 3 and "went away" in msg for p, msg in uk.logged)
 
@@ -508,9 +537,29 @@ def test_the_build_checks_the_script():
     assert SCRIPT.stat().st_mode & 0o111 and SCRIPT.read_text().startswith("#!/usr/bin/python3 -I\n")
 
 
-def test_nothing_in_it_looks_like_a_rollback_to_the_build_check():
+def rollback_check():
     rc = importlib.util.spec_from_loader("rollback_check", importlib.machinery.SourceFileLoader("rollback_check", str(REPO / "image/build/rollback-check.py")))
     m = importlib.util.module_from_spec(rc)
     rc.loader.exec_module(m)
+    return m
+
+
+def test_nothing_in_it_looks_like_a_rollback_to_the_build_check():
+    m = rollback_check()
     for f in [SCRIPT, *DROPINS]:
         assert not m.COMMAND.search(f.read_text()), f
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="the build check runs on Linux")
+def test_the_build_check_lets_it_pass_only_as_a_read_place(tmp_path):
+    """The dev build of 2026-12-15 stopped here (GitHub run 49484626346): rollback-check.py reads `--delete-if-present={w}` as a program
+    that may take a protected parameter away. It passes only through its KNOWN_WORDS entry, which rests on kept_protected()."""
+    from test_update_source import bazzite_root
+    m = rollback_check()
+    root = bazzite_root(tmp_path)
+    (root / "usr/libexec/tgos").mkdir(parents=True)
+    shutil.copy(SCRIPT, root / "usr/libexec/tgos/tgos-update-kargs")
+    assert m.check(root) == []
+    m.KNOWN_WORDS.pop(("usr/libexec/tgos/tgos-update-kargs", ""))
+    found = m.check(root)
+    assert len(found) == 1 and "usr/libexec/tgos/tgos-update-kargs may take a protected kernel parameter away" in found[0], found
