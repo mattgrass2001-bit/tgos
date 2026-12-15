@@ -274,7 +274,7 @@ def nested_lists(size: int, depth: int = 32) -> bytes:
 def genuine_evidence_bodies() -> list[tuple[str, bytes]]:
     """Evidence exactly as the real agent serialises it (json.dumps of Evidence.to_json()), from the genuine vectors."""
     out = []
-    for vm in ("fc45-generic", "fc45-uki", "tgos-dev-protected", "tgos-dev-general"):
+    for vm in ("fc45-generic", "fc45-uki", "tgos-dev-protected", "tgos-dev-general", "tgos-0.1.8-protected", "tgos-0.1.8-general"):
         tpm_like = {"ek_public": (VEC / vm / "ek.pub").read_bytes(), "ak_public": (VEC / vm / "ak.pub").read_bytes()}
         doc = {"format": "tgos-evidence/1", "session_id": "0" * 32, "ek_public": _b64(tpm_like["ek_public"]),
                "ek_certificate": None, "ak_public": _b64(tpm_like["ak_public"]),

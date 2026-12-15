@@ -137,7 +137,8 @@ Lab confirmation of this exact structure on the stock-Fedora vector (shim→GRUB
 > (DEVELOPMENT.md D-002, E-013). **[VERIFIED, virtual]** on the actual TGOS image (E-028): SB-2 names
 > `db: Microsoft Corporation UEFI CA 2011`, `MokListRT: Fedora Secure Boot CA (20200709)` (shim → GRUB) and
 > `MokListRT: Universal Blue` (kernel); SB-3 binds the two-entry MokListRT to PCR 14. Genuine vectors:
-> `tests/vectors/tgos-dev-{protected,general}`.
+> `tests/vectors/tgos-dev-{protected,general}` (0.1.1, kernel 7.3.5) and `tests/vectors/tgos-0.1.8-{protected,general}`
+> (0.1.8, kernel 7.3.6; E-214).
 
 ---
 

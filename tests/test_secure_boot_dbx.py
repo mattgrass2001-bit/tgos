@@ -148,8 +148,9 @@ def test_the_lab_vms_dbx_holds_all_of_microsofts_list(path):
     assert i.text == "the firmware holds Microsoft's 2023 certificates" and i.status == "info"
 
 
-def test_six_lab_dbx_files():
-    assert len(LAB_DBX) == 6
+def test_eight_lab_dbx_files():
+    """fc45-generic, -mokmanager, -mokpolicy, -uki, tgos-dev-general, -protected (0.1.1) and tgos-0.1.8-general, -protected."""
+    assert len(LAB_DBX) == 8
 
 
 def test_the_newest_revocations_missing():
