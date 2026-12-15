@@ -27,6 +27,7 @@ import time
 from pathlib import Path
 
 from .. import __version__
+from ..evidence import strict_json_loads
 from .model import SNAPSHOT_FORMAT
 from .sources import ATTEST_RUN, ATTESTATION_CONF, RUN_DIR, STATUS_SNAPSHOT, load_attestation_conf
 
@@ -38,6 +39,7 @@ HARDENING_RESULT = RUN_DIR / "protected-hardening.json"     # tgos-protected-har
 JUST_STARTED = 180      # seconds of uptime; after that only as long as systemd is still starting the system
 WAIT_LIMIT = 15.0       # seconds in all; then the snapshot is taken all the same
 WAIT_STEP = 0.1         # seconds between two looks
+MAX_ERROR_BODY = 64 * 1024  # bytes of a verifier's refusal that are read for its reason
 
 
 def run_tgos_status() -> tuple[dict, int]:
@@ -46,7 +48,9 @@ def run_tgos_status() -> tuple[dict, int]:
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):
         rc = cli.main(["status", "--json"])
-    return json.loads(buf.getvalue()), rc
+    # Read as the dashboard reads the snapshot (KI-69): output that is not strict JSON becomes an error snapshot here
+    # (build_snapshot), with its reason, instead of a file that the dashboard refuses without one.
+    return strict_json_loads(buf.getvalue()), rc
 
 
 def read_tpm_clock(timeout: int = 10) -> tuple[dict | None, str]:
@@ -222,11 +226,19 @@ def cmd_status(args) -> int:
 
 
 def _http_error_text(exc) -> str:
+    """The verifier's reason for refusing, for the run record. The body is another party's text: the `error` of a strict
+    JSON object if it has a text one (an unpaired surrogate would make the record unreadable, KI-69), else the body's
+    first 300 characters as decoded (an undecodable byte becomes U+FFFD, never a surrogate)."""
     try:
-        body = exc.read().decode(errors="replace")
-        return json.loads(body).get("error") or body[:300]
+        body = exc.read(MAX_ERROR_BODY).decode(errors="replace")
     except Exception:  # noqa: BLE001
         return str(exc)
+    try:
+        doc = strict_json_loads(body)
+    except ValueError:
+        doc = None
+    error = doc.get("error") if isinstance(doc, dict) else None
+    return error[:300] if isinstance(error, str) and error else body[:300]
 
 
 def cmd_attest(args) -> int:
