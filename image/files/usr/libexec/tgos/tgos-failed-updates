@@ -29,11 +29,22 @@ a list of the versions that failed here, by the digest of their image:
                 entry the next start: after `back`, the very version that was left (E-170's lab run). When the running deployment is
                 the default one, which a real fallback or a choice in the boot menu never is, this clears the two variables first, as
                 greenboot's own main (unreleased) does (BootState::UnfinalizedUpdate). While greenboot counts failed starts
-                (boot_counter is set) it leaves them: greenboot needs the trigger to go back when the count ends.
+                (boot_counter is set) it leaves them: greenboot needs the trigger to go back when the count ends. A count that `arm`
+                started for that very update is cleared with them (tgos_counted names it).
+  arm           runs at every shutdown right after greenboot has written its trigger (a drop-in of greenboot-set-rollback-trigger
+                .service; KI-10, E-224, D-112). greenboot counts the starts of a new version only after its first failed health check
+                (boot_counter), so a version whose first start never reaches the check (a kernel panic, a root file system that is not
+                mounted, an emergency shell, a hang) started again at every restart. This starts greenboot's count when an update is
+                to be written into the boot menu: boot_counter (GREENBOOT_MAX_BOOT_ATTEMPTS, else 3) and boot_success=0, which GRUB's
+                part of greenboot reads at the next starts. A start that passes the check clears the count, as greenboot does after
+                every passing check. When the count ends, GRUB starts the previous version, and `record` puts the version on the list.
+                Not when ostree will not write the update (its finalization is locked: D-086, `bootc upgrade --download-only`), and not
+                while greenboot counts failed starts of the running version itself.
 
-Only greenboot's own way back after failed health checks counts. When greenboot instead finds that GRUB started another version than
-the loaded one, the cause may be a version GRUB could not load, but also a choice in the boot menu: that is not put on the list. The
-desktop is told of both (E-222).
+Only greenboot's own way back after failed health checks counts, and the end of the count of starts (GRUB set boot_counter=-1 when it
+started the previous version; E-224). When greenboot instead finds that GRUB started another version than the loaded one while no
+count ended, the cause may be a version GRUB could not load, but also a choice in the boot menu: that is not put on the list. The
+desktop is told of all of them (E-222).
 
 Nothing else changes. The PC keeps following its address and its signature rule, and the next version that is published is loaded as
 usual. This program never stops a start or an update: whatever goes wrong in it is only written to the journal.
@@ -87,6 +98,12 @@ CHECKSUM = re.compile(r"[0-9a-f]{64}")
 # greenboot version until a person has read it again (evidence/fixes/boot-counting/).
 GRUBENV = Path("/boot/grub2/grubenv")
 TRIGGER = ("greenboot_next_deployment_id", "fallback")
+# greenboot's count of starts (src/lib/grub.rs set_boot_counter, set_boot_status; 08_greenboot.cfg: GRUB counts down while boot_counter is
+# set and boot_success=0, and at 0 starts entry 1 and sets boot_counter=-1) and its setting for the count (src/main.rs, GreenbootConfig).
+COUNT = ("boot_counter", "boot_success")
+COUNTED = "tgos_counted"                                    # TGOS's own variable: the trigger's id for which `arm` started the count
+GREENBOOT_CONF = Path("/etc/greenboot/greenboot.conf")
+STAGED = Path("/run/ostree/staged-deployment")               # ostree's mark of a loaded deployment (_OSTREE_SYSROOT_RUNSTATE_STAGED)
 OSTREE_BOOTED = Path("/run/ostree-booted")
 MOUNTS = Path("/proc/mounts")
 EDITENV_WAIT = 10
@@ -214,19 +231,23 @@ def record() -> int:
         log(5, f"version {name(running)} started healthy now; updates load it again")
         changed = True
     said, grub = greenboot_said()
-    if grub and not said:
+    ended = bool(grub) and not said and count_ended()
+    if grub and not said and not ended:
         log(6, "greenboot kept the version that GRUB started instead of the loaded one (a version GRUB could not start, or a choice "
                "in the boot menu): not noted on the list; the desktop is told at the login")
-    other = failed_one(deps) if said else None
-    if said and other is None:
-        log(4, f"greenboot went back ({said!r}), but the next start's second choice is no other image: nothing noted")
+    other = failed_one(deps) if said or ended else None
+    if (said or ended) and other is None:
+        log(4, f"greenboot went back ({(said or grub)!r}), but the next start's second choice is no other image: nothing noted")
     if other is not None and digest(other) not in {e["digest"] for e in entries}:
         entries.append({"digest": digest(other), "image": str(other.get("container-image-reference") or ""),
                         "version": str(other.get("version") or ""), "failed_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-                        "came_back_to": str((running or {}).get("version") or ""), "greenboot": said[:200]})
-        log(4, f"version {name(other)} failed its start-up health check on this PC, and greenboot went back to "
-               f"{name(running or {})}. Updates will not load it again; the next version that is published is loaded as usual. "
-               "To try it once more: sudo bootc upgrade (with local rpm-ostree changes: sudo rpm-ostree upgrade), then restart.")
+                        "came_back_to": str((running or {}).get("version") or ""), "greenboot": (said or grub)[:200]}
+                       | ({"why": "count"} if ended else {}))
+        what = ("did not finish starting on this PC (no start passed greenboot's check before the count of starts ended), and GRUB "
+                "started" if ended else "failed its start-up health check on this PC, and greenboot went back to")
+        log(4, f"version {name(other)} {what} {name(running or {})}. Updates will not load it again; the next version that is "
+               "published is loaded as usual. To try it once more: sudo bootc upgrade (with local rpm-ostree changes: sudo rpm-ostree "
+               "upgrade), then restart.")
         changed = True
     on_disk = {e["digest"] for e in load(quiet=True)} if other is not None else set()
     unsaved = None
@@ -241,9 +262,9 @@ def record() -> int:
     # version the next start, so the second entry is the update.
     kind, left = "none", None
     if other is not None and (unsaved is None or digest(other) in on_disk):
-        kind, left = "went_back", other
-    elif said:
-        kind, left = "went_back_unlisted", other
+        kind, left = ("count_ended" if ended else "went_back"), other
+    elif said or ended:
+        kind, left = ("count_ended_unlisted" if ended else "went_back_unlisted"), other
     elif grub:
         kind, left = "not_started", failed_one(deps)
     try:
@@ -253,6 +274,16 @@ def record() -> int:
     if unsaved is not None:
         raise unsaved
     return 0
+
+
+def count_ended() -> bool:
+    """Whether GRUB's part of greenboot started the previous version because the count of starts ended (it sets boot_counter=-1 then,
+    and nothing else does; greenboot clears it only after its check passed, after green.d). Unreadable: no."""
+    try:
+        return grub_vars().get(COUNT[0]) == "-1"
+    except (OSError, subprocess.SubprocessError) as exc:
+        log(4, f"GRUB's environment cannot be read ({exc!r}): whether the count of starts ended is not known")
+        return False
 
 
 def note_file() -> Path:
@@ -510,6 +541,8 @@ def after_locked(unit: str, entries: dict) -> int:
             return 1
         gone = "It was removed again;"
     why = (f"which was left with `ujust tgos-updates back` on {e.get('failed_at')}" if e.get("by") == "user" else
+           f"which did not finish starting on this PC on {e.get('failed_at')}, so that GRUB started the previous version"
+           if e.get("why") == "count" else
            f"which failed its start-up health check on this PC on {e.get('failed_at')} and was taken back by greenboot")
     log(4, f"the update loaded version {name(new)} again, {why}. {gone} the next version that is published is loaded as usual.")
     if isinstance(info, dict) and info.get("name"):
@@ -553,7 +586,7 @@ def boot_writable() -> bool | None:
     return found
 
 
-def clear_trigger() -> None:
+def edit_env(*args: str) -> None:
     """grub2-editenv, as greenboot itself writes these variables, with /boot made writable for the time as greenboot does it
     (with_boot_rw: `mount -o remount,rw`, then `remount,bind,ro`), in the same unit (PrivateMounts=yes). The first makes the file system
     writable everywhere, the second makes only this unit's mount read-only again: greenboot leaves /boot so at every start, and this adds
@@ -562,10 +595,15 @@ def clear_trigger() -> None:
     if was is False:
         run(["mount", "-o", "remount,rw", "/boot"], EDITENV_WAIT)
     try:
-        run(["grub2-editenv", str(GRUBENV), "unset", *TRIGGER], EDITENV_WAIT)
+        run(["grub2-editenv", str(GRUBENV), *args], EDITENV_WAIT)
     finally:
         if was is False:
             run(["mount", "-o", "remount,bind,ro", "/boot"], EDITENV_WAIT)
+
+
+def clear_trigger(counted: bool = False) -> None:
+    """greenboot's trigger, and the count that `arm` started for it when COUNTED names it."""
+    edit_env("unset", *TRIGGER, *((COUNT[0], COUNTED) if counted else ()))
 
 
 def unfinalized() -> int:
@@ -575,9 +613,19 @@ def unfinalized() -> int:
         return 0
     env = grub_vars()
     expected = env.get(TRIGGER[0], "")
+    counting, counted = env.get(COUNT[0], ""), env.get(COUNTED, "")
+    if counted and not counting:
+        # A start passed greenboot's check (which clears the count) since `arm` started it, or nothing counts any more: the name is
+        # done. Removed, so that it can never be taken for a later count of greenboot's own. A failure here stops nothing below.
+        try:
+            edit_env("unset", COUNTED)
+        except (OSError, subprocess.SubprocessError) as exc:
+            log(4, f"{COUNTED} could not be removed from GRUB's environment ({exc!r})")
+        counted = ""
     if not expected:
         return 0
-    if env.get("boot_counter", "") != "":
+    ours = bool(counting) and counted == expected
+    if counting and not ours:
         # greenboot counts failed starts of the running version and goes back at the end of the count only while its trigger is set
         # (health_check: "Boot counter exhausted and next-deployment-id is set"). Its own fallback step then goes back at once.
         log(5, f"greenboot's trigger names {expected[:19]} as the next start while greenboot counts failed starts "
@@ -595,11 +643,52 @@ def unfinalized() -> int:
             log(4, f"greenboot's trigger names {expected[:19]} as the next start and {ident[:19]} runs, but {manager} cannot tell "
                    "whether it is the default one: left alone")
         return 0                                            # GRUB's fallback or a choice in the boot menu: greenboot's own case
-    clear_trigger()
+    clear_trigger(ours)
+    count = f", and the count of its starts that was started for it ({COUNT[0]}, {COUNTED}; E-224)," if ours else ""
     log(4, f"greenboot's trigger names {expected[:19]} as the next start, but {ident[:19]} runs and is the boot menu's first entry: the "
            f"update was not written into the boot menu at the last shutdown (or is named another way now). The trigger "
-           f"({', '.join(TRIGGER)}) is cleared, so that greenboot does not take this start for GRUB's fallback and make the boot menu's "
-           f"other entry the next start ({manager}'s way back; KI-116, D-089)")
+           f"({', '.join(TRIGGER)}){count} is cleared, so that greenboot does not take this start for GRUB's fallback and make the boot "
+           f"menu's other entry the next start ({manager}'s way back; KI-116, D-089)")
+    return 0
+
+
+# --- counting the first starts of an update (KI-10, D-112) ----------------------------------------------------------------------------
+def attempts() -> int:
+    """GREENBOOT_MAX_BOOT_ATTEMPTS of greenboot's setting, as greenboot reads it (a whole number; default 3). Out of 1 to 99: 3."""
+    try:
+        text = GREENBOOT_CONF.read_text()
+    except OSError:
+        return 3
+    for line in text.splitlines():
+        key, _, value = line.partition("=")
+        if key.strip() == "GREENBOOT_MAX_BOOT_ATTEMPTS":
+            value = value.split("#", 1)[0].strip().strip('"').strip("'")
+            return int(value) if value.isdigit() and 1 <= int(value) <= 99 else 3
+    return 3
+
+
+def arm() -> int:
+    """At the shutdown, right after greenboot wrote its trigger: start greenboot's count of starts for the update that is to be written
+    into the boot menu. Anything unclear leaves GRUB's environment as it is: then greenboot does what it did before."""
+    if not OSTREE_BOOTED.exists() or not STAGED.exists():
+        return 0                                            # nothing is loaded: nothing is written into the boot menu
+    env = grub_vars()
+    expected = env.get(TRIGGER[0], "")
+    if not expected:
+        log(4, "an update is loaded, but greenboot's trigger names none: its starts are not counted")
+        return 0
+    if LOCKED.exists():
+        log(6, f"the loaded update {expected[:19]} is locked and will not be written into the boot menu (D-086): its starts are not counted")
+        return 0
+    if env.get(COUNT[0], "") != "":
+        log(5, f"greenboot counts failed starts of the running version (boot_counter={env[COUNT[0]]}): left to greenboot; the starts "
+               f"of {expected[:19]} are not counted")
+        return 0
+    n = attempts()
+    edit_env("set", f"{COUNT[0]}={n}", f"{COUNT[1]}=0", f"{COUNTED}={expected}")
+    log(5, f"the update {expected[:19]} is written into the boot menu now: greenboot counts its starts (boot_counter={n}). A start "
+           "that passes greenboot's check ends the count; if none does, GRUB starts the previous version after that many starts "
+           "(KI-10, D-112)")
     return 0
 
 
@@ -785,7 +874,8 @@ def daily() -> str:
 
 def what_failed(e: dict) -> str:
     when = str(e.get("failed_at") or "")[:10]
-    why = "left with `ujust tgos-updates back`" if e.get("by") == "user" else "failed its start-up checks here"
+    why = ("left with `ujust tgos-updates back`" if e.get("by") == "user" else
+           "did not finish starting here" if e.get("why") == "count" else "failed its start-up checks here")
     return f"{short(e) if e.get('version') else 'an unknown version'} ({e['digest'][7:19]}), {why}{' on ' + when if when else ''}"
 
 
@@ -982,10 +1072,10 @@ def back_now(bad_digest: str, good_checksum: str) -> int:
 
 def main(argv: list[str]) -> int:
     unit = argv[2] if len(argv) == 3 else ""
-    if not ((len(argv) == 2 and argv[1] in ("record", "back", "unfinalized", "status")) or
+    if not ((len(argv) == 2 and argv[1] in ("record", "back", "unfinalized", "status", "arm")) or
             (len(argv) == 3 and argv[1] in ("before", "after") and re.fullmatch(r"[A-Za-z0-9_.@-]{1,64}", unit)) or
             (len(argv) == 4 and argv[1] == "back-now" and DIGEST.fullmatch(argv[2]) and CHECKSUM.fullmatch(argv[3]))):
-        print(f"usage: {Path(argv[0]).name} record | before UNIT | after UNIT | unfinalized | back | status", file=sys.stderr)
+        print(f"usage: {Path(argv[0]).name} record | before UNIT | after UNIT | unfinalized | arm | back | status", file=sys.stderr)
         return 2
     if argv[1] == "back-now" and os.geteuid() != 0:
         print("back-now needs root; run: ujust tgos-updates back", file=sys.stderr)
@@ -999,6 +1089,8 @@ def main(argv: list[str]) -> int:
             return back_now(argv[2], argv[3])
         if argv[1] == "unfinalized":
             return unfinalized()
+        if argv[1] == "arm":
+            return arm()
         return record() if argv[1] == "record" else {"before": before, "after": after}[argv[1]](unit)
     except Exception as exc:  # noqa: BLE001 - never stop a start or an update; say why instead
         log(3, f"{argv[1]}: {exc!r}")

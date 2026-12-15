@@ -70,6 +70,7 @@ class PC:
         self.bootc, self.download_only, self.lock_file = True, True, None   # bootc can tell; it shows downloadOnly (newer bootc)
         self.failed, self.bootc_says = set(), {}            # units that failed; what bootc says differently of the loaded deployment
         self.stages_meanwhile = None                        # (digest, version) loaded by someone else right before the lock
+        self.grubenv = {"boot_success": "1"}                # GRUB's environment, as grub2-editenv lists it (None: it cannot be read)
 
     def run(self, cmd, timeout=120):
         self.calls.append(cmd)
@@ -138,6 +139,10 @@ class PC:
             return "Staged deployment is now " + ("finalization locked\n" if lock else "queued to apply on shutdown\n")
         if cmd == JOURNAL_CMD:
             return self.journal
+        if cmd == ["grub2-editenv", "/boot/grub2/grubenv", "list"]:   # E-224: whether GRUB's count of starts ended
+            if getattr(self, "grubenv", None) is None:
+                raise subprocess.CalledProcessError(1, cmd, "", "error: cannot open /boot/grub2/grubenv")
+            return "".join(f"{k}={v}\n" for k, v in self.grubenv.items())
         raise AssertionError(f"unexpected command {cmd}")
 
     def ask(self, cmd, timeout=10):
@@ -403,6 +408,92 @@ def test_the_note_is_what_the_notice_reads(desk):
     on(desk, PC([dep("0.1.9", BAD, booted=True), dep("0.1.8", GOOD)]))
     desk.main(["x", "record"])
     assert notice.update_notice_for(told(desk)) is None
+
+
+# --- the end of the count of starts (KI-10, D-112, E-224) -----------------------------------------------------------------------------------
+# `arm` started greenboot's count of starts at the shutdown that wrote the update into the boot menu. The update never passed greenboot's
+# check, and at the end of the count GRUB started entry 1 and set boot_counter=-1. greenboot saw another deployment than its trigger's
+# ("GRUB kernel fallback detected"), made the running version the default one, and its check passed; green.d runs `record` before greenboot
+# clears the count.
+def test_a_version_that_did_not_finish_starting_goes_on_the_list(desk):
+    pc = on(desk, PC([dep("45.20261214-tgos.0.1.8", GOOD, booted=True), dep("45.20261215-tgos.0.1.9", BAD)], journal=GRUB))
+    pc.grubenv = {"boot_success": "0", "boot_counter": "-1", "tgos_counted": BAD}
+    assert desk.main(["x", "record"]) == 0 and listed(desk) == [BAD]
+    entry = desk.load()[0]
+    assert entry["why"] == "count" and entry["came_back_to"] == "45.20261214-tgos.0.1.8" and "GRUB kernel fallback detected" in entry["greenboot"]
+    assert (told(desk)["kind"], told(desk)["left"], told(desk)["now"]) == ("count_ended", "0.1.9", "0.1.8")
+    assert any("did not finish starting on this PC" in m and prio == 4 for prio, m in desk.logged)
+    assert not any("not noted on the list" in m for _, m in desk.logged)
+    assert ["grub2-editenv", "/boot/grub2/grubenv", "list"] in pc.calls
+
+
+@pytest.mark.parametrize("grubenv", [{"boot_success": "1"}, {"boot_success": "0", "boot_counter": "2"}, {"boot_counter": "0"},
+                                     {"boot_counter": "-1 "}, {}])
+def test_grubs_choice_while_the_count_has_not_ended_stays_off_the_list(desk, grubenv):
+    """A choice of the previous version in the boot menu, or a kernel GRUB could not load, while starts are still counted: D-036 as before."""
+    pc = on(desk, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=GRUB))
+    pc.grubenv = grubenv
+    assert desk.main(["x", "record"]) == 0 and listed(desk) == []
+    assert told(desk)["kind"] == "not_started"
+
+
+def test_an_unreadable_grub_environment_counts_as_no_ended_count(desk):
+    pc = on(desk, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=GRUB))
+    pc.grubenv = None
+    assert desk.main(["x", "record"]) == 0 and listed(desk) == [] and told(desk)["kind"] == "not_started"
+    assert any(prio == 4 and "whether the count of starts ended is not known" in m for prio, m in desk.logged)
+
+
+@pytest.mark.parametrize("journal", [NORMAL, BACK])
+def test_grubs_environment_is_read_only_after_grubs_choice(desk, journal):
+    """boot_counter=-1 without greenboot's GRUB line: nothing new (greenboot's own way back, or a start without a trigger)."""
+    pc = on(desk, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=journal))
+    pc.grubenv = {"boot_counter": "-1"}
+    desk.main(["x", "record"])
+    assert ["grub2-editenv", "/boot/grub2/grubenv", "list"] not in pc.calls
+    assert told(desk)["kind"] == ("went_back" if journal == BACK else "none")
+    assert "why" not in (desk.load() or [{}])[0]
+
+
+def test_an_ended_count_that_cannot_be_saved_is_told_without_the_list(desk, monkeypatch):
+    pc = on(desk, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=GRUB))
+    pc.grubenv = {"boot_counter": "-1"}
+
+    def full(entries):
+        raise OSError(28, "No space left on device")
+    monkeypatch.setattr(desk, "save", full)
+    assert desk.main(["x", "record"]) == 1 and listed(desk) == []
+    assert (told(desk)["kind"], told(desk)["left"]) == ("count_ended_unlisted", "0.1.9")
+
+
+def test_an_ended_count_of_the_same_image_lists_nothing(desk):
+    pc = on(desk, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.8", GOOD, checksum="other")], journal=GRUB))
+    pc.grubenv = {"boot_counter": "-1"}
+    desk.main(["x", "record"])
+    assert listed(desk) == [] and (told(desk)["kind"], told(desk)["left"]) == ("count_ended_unlisted", "")
+    assert any("second choice is no other image" in m for _, m in desk.logged)
+
+
+def test_a_version_that_did_not_finish_starting_is_kept_out_and_named_so(fu, capsys):
+    fu.STATE.parent.mkdir(parents=True)
+    fu.STATE.write_text(json.dumps({"format": fu.FORMAT, "entries": [
+        {"digest": BAD, "version": "45.20261215-tgos.0.1.9", "failed_at": "2026-12-15T09:00:00Z", "why": "count"}]}))
+    pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.7", NEXT)]))
+    daily_update(fu, pc, BAD, "0.1.9")
+    assert pc.next_start() == GOOD
+    assert any("which did not finish starting on this PC on 2026-12-15T09:00:00Z, so that GRUB started the previous version" in m
+               for _, m in fu.logged)
+    pc.shows = TIMER_ON
+    fu.SOURCE = REPO / "data/update-source.json"
+    fu.main(["x", "status"])
+    assert f"  - 0.1.9 ({BAD[7:19]}), did not finish starting here on 2026-12-15" in capsys.readouterr().out.splitlines()
+
+
+def test_a_version_that_did_not_finish_starting_comes_off_the_list_when_it_starts_healthy(fu):
+    fu.STATE.parent.mkdir(parents=True)
+    fu.STATE.write_text(json.dumps({"format": fu.FORMAT, "entries": [{"digest": BAD, "version": "0.1.9", "why": "count"}]}))
+    on(fu, PC([dep("0.1.9", BAD, booted=True), dep("0.1.8", GOOD)]))
+    assert fu.main(["x", "record"]) == 0 and listed(fu) == []
 
 
 # --- what updates do on this PC: ujust tgos-updates status (E-223, D-111) -----------------------------------------------------------------------------------------------------
@@ -1332,7 +1423,9 @@ def restart(pc):
 
 
 def acted(pc):
-    return [c for c in pc.calls if c[:3] != ["rpm-ostree", "status", "--json"] and c[0] != "systemctl"]
+    """The commands that may change something (questions left out: rpm-ostree's status, systemctl, GRUB's environment listed)."""
+    return [c for c in pc.calls if c[:3] != ["rpm-ostree", "status", "--json"] and c[0] != "systemctl"
+            and c != ["grub2-editenv", "/boot/grub2/grubenv", "list"]]
 
 
 def by(fu):
