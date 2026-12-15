@@ -1,0 +1,16 @@
+# greenboot-rs (github.com/fedora-iot/greenboot-rs), read 2026-12-15: the facts tgos-failed-updates relies on, per tag.
+# paths: GREENBOOT_INSTALL_PATHS names /usr/lib/greenboot and /etc/greenboot; green: green.d is run; fallback/grubfb: the two phrases in src/main.rs;
+# motd: /etc/motd.d/boot-status is written; order: the 'in progress' message is written before run_green() in health_check().
+v0.16.4 438eb96 paths=2 green=1 fallback=3 grubfb=2 motd=2 order=1
+v0.16.5 6efc3c1 paths=2 green=1 fallback=3 grubfb=2 motd=2 order=1
+v0.16.6 5fc51ee paths=2 green=1 fallback=3 grubfb=2 motd=2 order=1
+v0.16.7 75cfd60 paths=2 green=1 fallback=3 grubfb=2 motd=2 order=1
+# The exact lines (v0.16.6, src/main.rs):
+214:    let success = journal_output.contains("Rollback successful");
+243:            "GRUB kernel fallback detected: expected deployment {expected_id}, booted {booted_id}"
+258:                    "FALLBACK BOOT DETECTED! Default {manager} deployment has been rolled back.\n"
+300:                log::info!("GRUB kernel fallback detected - new deployment failed to boot");
+322:                        "FALLBACK BOOT DETECTED! Default {manager} deployment has been rolled back."
+325:                        log::info!("FALLBACK BOOT DETECTED! Cannot determine the deployment type.")
+343:        "Greenboot healthcheck is in progress",
+427:                        log::info!("Rollback successful");

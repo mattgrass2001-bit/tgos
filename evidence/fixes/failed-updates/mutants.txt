@@ -1,0 +1,17 @@
+# 2026-12-15T05:47:55Z, dev at f4b2576 plus this change, Python 3.13.18, cloud container (UNIT). Last line of pytest for tests/test_failed_updates.py per form.
+$ python3 -I evidence/fixes/failed-updates/mutants.py
+old (dev at f4b2576)                                    5 failed, 1 passed, 18 errors in 0.29s
+none                                                    24 passed in 0.14s
+M1 the journal is not read                              2 failed, 22 passed in 0.14s
+M2 an old message of the day counts                     1 failed, 23 passed in 0.12s
+M3 always the entry after the running one               1 failed, 23 passed in 0.13s
+M4 the same image with other parameters is listed       1 failed, 23 passed in 0.13s
+M5 a version that starts healthy stays listed           1 failed, 23 passed in 0.14s
+M6 what was loaded before the update is removed too     1 failed, 23 passed in 0.13s
+M7 nothing is removed                                   2 failed, 22 passed in 0.14s
+M8 a failed removal is not noticed                      1 failed, 23 passed in 0.12s
+M9 errors reach greenboot and the updater               1 failed, 23 passed in 0.15s
+M10 the list is readable by root only                   1 failed, 23 passed in 0.13s
+M11 the list grows for ever                             1 failed, 23 passed in 0.14s
+M12 before notes nothing                                2 failed, 22 passed in 0.15s
+M13 a staged deployment counts as the failed one        1 failed, 23 passed in 0.14s
