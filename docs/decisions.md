@@ -109,6 +109,9 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-072](#d-072) | The update keys stay in `/etc` and are put back from the image's copy at every start | accepted; UNIT | 2026-12-15 |
 | [D-073](#d-073) | The dashboard starts its units through a pkexec trigger with one word, not through a polkit rule for `manage-units` | accepted | 2026-12-15 |
 | [D-074](#d-074) | Attestation files named on the command line are untrusted; the pkexec dialog for `tgos` shows the command line; programs by absolute path | accepted | 2026-12-15 |
+| [D-075](#d-075) | Keyboards and mice lose the tag `uaccess` before systemd gives it; a hidraw node by its report descriptor | accepted | 2026-12-15 |
+| [D-076](#d-076) | input-remapper's service: only root owns its bus name, only root and `wheel` call it | accepted | 2026-12-15 |
+| [D-077](#d-077) | A Valve controller keeps a hidraw node that also declares lizard mode's keyboard; no other exception by maker | accepted | 2026-12-15 |
 | [D-080](#d-080) | Microsoft's 2023 Secure Boot certificates in the firmware are shown, not judged, and counted only by their exact bytes | accepted | 2026-12-15 |
 | [D-081](#d-081) | The firmware's dbx is compared with Microsoft's signed updates, the optional revocations kept apart, and shown, not judged | accepted | 2026-12-15 |
 | [D-085](#d-085) | A person goes back from a bad update with one command, and only the version left is skipped | accepted | 2026-12-15 |
@@ -1864,6 +1867,128 @@ Open decisions that only the project's owner can take are not recorded here unti
   listed and is refused. A checked request is refused when the agent's environment sends it through a proxy (`http_proxy`; the review's RL-1 found that the check would otherwise judge the proxy's socket, and a root-run proxy passes it on to whoever listens on the verifier's port): the message names `no_proxy`, `https://` and the allowance. Connecting directly instead was rejected: it would ignore a proxy the administrator set, without a word. `https://` keeps its proxy.
 - **Evidence:** E-151; [record](../evidence/audit-2026-12-15/second-audit/fixes/local.md);
   `tests/test_audit2_local.py` (`test_l1_*`); [INV-10](security-invariants.md#inv-10), [INV-19](security-invariants.md#inv-19).
+
+### D-075
+
+**Keyboards and mice lose the tag `uaccess` before systemd gives it; a hidraw node by its report descriptor**
+
+- **Status:** accepted. UNIT.
+- **Decided:** 2026-12-15 (E-154, KI-83).
+- **Context:** `openrgb-udev-rules` tags every node below about 120 keyboards and many mice with `uaccess` (`SUBSYSTEMS=="usb|hidraw"` matches the USB
+  device as a parent), and Solaar's rule every hidraw node of a Logitech device. systemd's `73-seat-late.rules` then gives the person at the screen
+  read and write access to the event, mouse, hidraw, hiddev and USB nodes. Each of these carries keystrokes (the USB node after taking the interface
+  from usbhid, which needs no capability), and an event node also lets a program grab the keyboard and type into it ([KI-83](known-issues.md)).
+  OpenRGB needs the hidraw node of the interface it drives, a few of its detectors the USB node; Steam needs its controllers' hidraw and USB nodes;
+  games read controllers through event nodes. The desktop opens keyboards and mice through logind, not through these ACLs.
+- **Decision:** `72-tgos-input-access.rules`, read after every rule that tags and before 73-seat-late, takes the tag from nodes that have it: event and
+  mouse nodes with `ID_INPUT_KEY`, `ID_INPUT_KEYBOARD`, `ID_INPUT_MOUSE`, `ID_INPUT_POINTINGSTICK`, `ID_INPUT_TOUCHPAD`, `ID_INPUT_TOUCHSCREEN`,
+  `ID_INPUT_TABLET` or `ID_INPUT_TABLET_PAD` unless `ID_INPUT_JOYSTICK=1` (the four pointer kinds after the independent review, RI-5); USB nodes of
+  devices with a boot keyboard or boot mouse interface, except Valve's; hidraw and hiddev nodes whose HID device declares keyboard input, as
+  `/usr/libexec/tgos/tgos-hid-keyboard` reads the report descriptor (a Keyboard or Keypad collection, or a main item with a usage on the Keyboard/Keypad
+  page; when it cannot tell, the tag goes), with one exception for Valve's controllers ([D-077](#d-077)). With `uaccess` it takes systemd's own
+  `xaccess-debug-appliance` (70-uaccess.rules gives both to what its hardware database calls a debug appliance, and either starts the helper), and it
+  also looks at a node that has only that tag. The build refuses a udev older than 261, and `udev-check.py` stops a rule that gives the tag back
+  before systemd's step (to a USB node too, since the review's RI-3), an `xaccess-*` tag on such a node that the rule does not take away (or one given
+  after it), another start of the uaccess helper for it, and (since RI-4) a rule or hardware database entry read before the rule that changes a
+  property it reads (`ID_INPUT_JOYSTICK`, `ID_INPUT_KEY`, `ID_INPUT_KEYBOARD`, `ID_INPUT_MOUSE`, `ID_USB_INTERFACES`). The 14 such entries of systemd
+  v262.2's own `60-input-id.hwdb` were read and are named in its list; they call pedals, rudders and an RC adapter game controllers, and take keys
+  or the mouse from LED controllers and from Logitech keyboards and mice where input_id guessed wrong.
+- **Rejected alternatives and why:** (1) Event nodes only: hidraw, hiddev and USB nodes still carry every keystroke. (2) Every node below a tagged
+  device: RGB control of every keyboard and Steam's controllers would stop. (3) hidraw nodes by the interface's boot protocol only, without
+  reading the descriptor: keyboards that send keys on a second, non-boot interface (n-key rollover) would keep it. (4) Replacing or rewriting
+  `60-openrgb.rules`: over a thousand generated lines that change with every OpenRGB update, and it would not cover Solaar's file or the next package that does the
+  same. (5) A rule right after 60-openrgb that only undoes OpenRGB: the same problem with every other file. (6) Taking the hidraw nodes of every mouse
+  too: OpenRGB drives many mice through the mouse interface (147 of its detectors ask for the mouse collection), whose reports carry no keys. That
+  argument holds only for mice whose lighting interface declares no keyboard. As first written this entry said that mice keep their lighting; the
+  independent review (RI-2) showed that Logitech's G mice do not: they take HID++ (lighting, DPI) on an interface that also declares a keyboard
+  (a wired G502 X: interface 1; behind a Lightspeed receiver: the HID device that hid-logitech-dj makes for the mouse, which begins with a keyboard
+  descriptor), so this decision takes them (read in the sources and a published descriptor, not run). (7) Removing the package: the same loss of RGB,
+  and the next base brings it back. (8) Keeping the hidraw nodes of a USB device that has no boot keyboard interface (the review's suggestion for
+  RI-2): the boot protocol is a promise to the BIOS, not a list of what carries keys. Keyboards that send keys on a `03/00/00` interface (n-key
+  rollover; the G502 X's interface 1 is one) would keep them as long as the device has no boot keyboard interface, and a Bluetooth device has no USB
+  interfaces at all. No test can show that no real keyboard is built so. It would not even bring back Lightspeed mice: their receiver (`046d:c539`)
+  has a boot keyboard interface. (9) Leaving touchpads, touchscreens, tablets and pointing sticks out, as the first version did (RI-5): such a node
+  reads where the person touches or draws, and written to, it moves and clicks the desktop's pointer; the DualSense's touchpad is a node below a
+  device that OpenRGB names. Nothing of the desktop needs the ACL: KWin and gamescope open these devices through logind (gamescope's `wlserver.cpp`
+  creates a wlroots session and its libinput backend; wlroots' side was not read), and Steam reads the DualSense's touchpad through the controller's
+  hidraw node, which declares no keys and stays (read in SDL, not run). A program that reads a tablet or touchpad node itself loses it where a base rule
+  gave it; which ones the base has (OpenTabletDriver is not in it) was not checked.
+- **Consequences:** a program of the person at the screen can no longer read, grab or type into a keyboard's, mouse's or other pointer's event node,
+  or read keys from its hidraw, hiddev or USB node where the descriptor or the boot interface shows keys. Lighting and settings that a device takes on
+  an interface that also declares keys stop working in OpenRGB and Solaar: Logitech's G mice, wired and through a Lightspeed receiver, and a Logitech
+  keyboard's own HID device behind a receiver or over Bluetooth. The way back is a local rule for that one device, read after 72 and before 73, that names the device's own HID device; for a device
+  behind a receiver the receiver's USB numbers would also give back every keyboard paired with it (docs/linux-annoyances.md) [UNTESTED]. Left open:
+  a Logitech receiver's vendor interface (DJ reports carry the paired keyboards' keys), writable vendor interfaces, the USB node of a keyboard without
+  a boot interface, the keys of a Valve controller's lizard mode ([D-077](#d-077), KI-109), input-remapper's root reader-service while its GUI
+  is in use (KI-110), `/dev/uinput`, Xwayland and the group `input`.
+  `udev-check.py` does not follow a rule or hardware database entry that clears the touch and tablet properties: libwacom's database sets
+  `ID_INPUT_TABLET=0` on the keyboard and mouse nodes of the tablets it knows, which keep their key or mouse property. It relies on systemd 261's tag
+  semantics: on 255.4 and 259.5 the real udevadm still queued the uaccess helper (E-154).
+- **Evidence:** E-154; [record](../evidence/input-devices-2026-12-15/README.md); `tests/test_input_access.py`.
+
+### D-076
+
+**input-remapper's service: only root owns its bus name, only root and `wheel` call it**
+
+- **Status:** accepted. UNIT.
+- **Decided:** 2026-12-15 (E-154, KI-84).
+- **Context:** input-remapper's bus policy file allows every user to own `inputremapper.Control` and call it; the service runs as root (enabled by
+  Bazzite) and does not check the caller, so any account could make it grab devices and type into the session of the person at the screen
+  ([KI-84](known-issues.md)). Its users: the GUI and the autoload at login, which run as the person at the screen and call over the system bus; the
+  udev rule and the service, which run as root. TGOS's installer puts the person into `wheel`. dbus-broker reads `at_console` only for users compiled
+  into it.
+- **Decision:** TGOS replaces `/usr/share/dbus-1/system.d/inputremapper.Control.conf`: default `deny own` and `deny send_destination`; root
+  `allow own` and `allow send_destination`; group `wheel` `allow send_destination`. `image/build/dbus-check.py` reads the whole bus configuration as
+  the bus does and stops the build unless root may own and call, `wheel` may call, and nobody else may do either.
+- **Rejected alternatives and why:** (1) Root only: the GUI and the autoload at login stop working for the person at the screen. (2) `at_console`:
+  dbus-broker does not apply it to the person at the screen. (3) Disabling or masking the service: input-remapper stops loading key maps at boot,
+  the GUI starts it again with `pkexec` after a password, and while it runs the name is still open to everyone. (4) Removing input-remapper: a
+  feature of the base goes for a fault that a policy file narrows. (5) A caller check or polkit in the service, `set_config_dir` limited to the
+  caller's folder: the right fix, but it means changing input-remapper's Python code in the image, which every update of the package would undo
+  silently; it is left to upstream (draft in the record).
+- **Consequences:** other users and service accounts get `AccessDenied` and cannot own the name. A member of `wheel`, and so every program of the
+  person at the screen, can still call every method; the session is not protected from its own programs (as with `/dev/uinput`). A second account
+  that should use input-remapper must be in `wheel`. `rpm -V input-remapper` reports the file as changed. The bus is not the only way in: the
+  GUI's reader-service runs as root for up to 15 minutes after the GUI starts it and reads any device named on a pipe under `/tmp`. Every program
+  of the person's account can use those pipes, and another account can make them first ([KI-110](known-issues.md), medium; the independent
+  review's RI-6). This decision does not change that.
+- **Evidence:** E-154; [record](../evidence/input-devices-2026-12-15/README.md); `tests/test_input_access.py`;
+  [dbus runs](../evidence/input-devices-2026-12-15/dbus/summary.txt).
+
+### D-077
+
+**A Valve controller keeps a hidraw node that also declares lizard mode's keyboard; no other exception by maker**
+
+- **Status:** accepted. UNIT; the devices' side read in the sources, not run.
+- **Decided:** 2026-12-15 (E-154, the independent review's RI-1; [KI-109](known-issues.md)).
+- **Context:** [D-075](#d-075) takes every hidraw node whose report descriptor declares keys. Valve's controllers in "lizard mode" (without Steam)
+  make keys and a pointer from their buttons and pads, and their descriptors declare a keyboard for that. By cable, the 2015 Steam Controller, its
+  wireless dongle and the Steam Deck carry the keyboard and the mouse on USB interfaces of their own, and SDL reads the vendor interface, which
+  declares no keys (`HIDAPI_DriverSteam_IsSupportedDevice`: interface 2 by cable, 1 to 4 on the dongle; for the Deck SDL accepts every interface).
+  The Steam client's own code is closed and was not read; what it opens is inferred from SDL. Over Bluetooth the 2015 controller (`28DE:1106`, not
+  in hid-steam's table, so hid-generic) is one HID device for everything, and SDL takes any interface there. The 2026 controller
+  (`28DE:1302` by cable, `1303` over Bluetooth) has one interface for everything by cable too; hid-steam (Linux master) starts the
+  real device without a hidraw node and puts the node on a client HID device with the same descriptor and the same numbers. So D-075 as first written
+  would take these nodes from Steam Input. Valve's rule (steam-devices) gives them with `KERNELS=="000[356]:28DE:*"` and, in older versions,
+  `KERNELS=="*28DE:*"`. No real Valve controller's descriptor was read.
+- **Decision:** `tgos-hid-keyboard` answers `valve-controller` in place of `keyboard` for a hidraw node whose own HID device (the node's parent in
+  `/sys`, `BUS:28DE:PRODUCT.N`) carries Valve's vendor number and whose descriptor declares, besides the keyboard, a collection on a vendor-defined
+  page (0xFF00 to 0xFFFF; read strictly: every page that may count at the collection must be such a page). The rule keeps the tag on a hidraw node for
+  `none` or `valve-controller`; a hiddev node keeps it only for `none`. Event, mouse and USB nodes are not changed by this.
+- **Rejected alternatives and why:** (1) Valve's vendor number alone, as the review proposed (`KERNELS=="*:28DE:*"`): `KERNELS` matches any parent, so
+  a keyboard of another maker below a hub or a HID device with Valve's number would keep its node, and so would the Steam Deck's and the 2015
+  controller's keyboard interfaces, which Steam does not read. (2) Bluetooth only (bus `0005`): misses the 2026 controller by cable. (3) A list of
+  Valve's product numbers: it changes with every controller, and it does not tell a keyboard interface from the controller's own. (4) No exception:
+  Steam Input loses the 2015 controller over Bluetooth and the 2026 controller. (5) A vendor collection beside the keyboard for every maker: it gives
+  back every keyboard whose lighting collection is in the same HID device as its keys.
+- **Consequences:** Steam keeps these nodes; the tests show it in four cases, with Valve's older and current rules. A program of the person at the screen can
+  read the keys and pointer reports that such a controller makes in lizard mode, and write to it, as Steam does (KI-109). A device that claims Valve's
+  number and declares a keyboard and a vendor collection in one HID device keeps its hidraw node: the number is what the device says of itself. A
+  program cannot make up such a device (`/dev/uhid` is root's in TGOS); a keyboard built or reprogrammed to look like one can. The keyboard and mouse
+  interfaces of Valve's wired controllers, and every Valve HID device without a vendor collection, are taken as before. Not checked: the receivers
+  of the 2026 controller (`28DE:1304`, `1305`; SDL reads their interfaces 2 to 5), whose descriptors were not read; such an interface keeps its node
+  if it declares no keys or declares Valve's collection with them.
+- **Evidence:** E-154; [record](../evidence/input-devices-2026-12-15/README.md) section 9; `tests/test_input_access.py` (the `test_ri1_` tests).
 
 ### D-051
 
