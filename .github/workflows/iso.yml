@@ -1,0 +1,54 @@
+# Signs that a published installer ISO is the file that the lab's release run built and recorded (D-100). It signs with GitHub's artifact attestation
+# (Sigstore, tied to this repository and this workflow), not with a key of the project: the update-signing key never touches the ISO.
+#
+# GitHub refuses release files of 2 GiB or more, so the ISO is published in parts (NAME.part1, NAME.part2, ...). This workflow
+# downloads them from the release as anybody would, joins them in order, and computes their SHA-256 (.github/scripts/iso-check.sh).
+# Only if it equals both release/NAME.sha256 on main and the release run's record at the tag (evidence/M4/VERSION/iso/artifacts.txt)
+# does it attest "NAME has this SHA-256". It builds nothing and never runs anything from the ISO.
+#
+#   After a release with its parts is published:  gh workflow run iso.yml --ref main -f tag=v0.1.8
+#   To check a downloaded and joined ISO:           gh attestation verify NAME --repo mattgrass2001-bit/tgos \
+#     --signer-workflow mattgrass2001-bit/tgos/.github/workflows/iso.yml --source-ref refs/heads/main \
+#     --predicate-type https://github.com/mattgrass2001-bit/tgos/blob/main/docs/decisions.md#d-100
+name: iso
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "The published release whose installer ISO to check and attest, for example v0.1.8"
+        required: true
+
+permissions: {}
+
+concurrency:
+  group: tgos-iso
+  cancel-in-progress: false
+
+jobs:
+  attest:
+    name: check and attest the ISO of ${{ inputs.tag }}
+    # Only main: release/ on another branch is not the project's record.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Join the published parts and compare them with the recorded SHA-256
+        id: check
+        env:
+          TAG: ${{ inputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/iso-check.sh "$TAG"
+      - name: Attest that the ISO with this name has this SHA-256
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ steps.check.outputs.name }}
+          subject-digest: sha256:${{ steps.check.outputs.sha256 }}
+          predicate-type: https://github.com/mattgrass2001-bit/tgos/blob/main/docs/decisions.md#d-100
+          predicate-path: ${{ steps.check.outputs.predicate }}
