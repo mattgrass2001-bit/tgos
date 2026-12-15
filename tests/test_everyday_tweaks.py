@@ -283,7 +283,7 @@ def test_a_relative_home_is_refused(tmp_path):
     work = tmp_path / "work"
     (work / "rel").mkdir(parents=True)
     done = subprocess.run([sys.executable, "-I", str(HELPER), "sound-idle", "on"], capture_output=True, text=True, cwd=work, timeout=30, env={"PATH": os.environ["PATH"], "HOME": "rel"})
-    assert done.returncode != 0 and tree(work) == []
+    assert done.returncode == 1 and "no settings folder" in done.stderr and tree(work) == [], done
 
 
 def load_helper():
