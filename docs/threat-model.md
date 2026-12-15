@@ -251,6 +251,9 @@ Residuals:
   that mask. It gets only the facts the agent reports, which can add a failure and never prove the lock. An honest agent
   reports the missing lock; a lying one can report "ok", or leave the facts out (n/a), and the verdict stays met. A
   `systemd.mask=` on the kernel command line is measured and fails K-6.
+  A kernel patch that refuses the switch to `identity` under lockdown, and records the IOMMU state in IMA, is drafted
+  and was tried in QEMU (E-109, [D-097](decisions.md#d-097), [draft](upstream/iommu-lockdown-and-measurement.md)); it is
+  not sent, and no kernel that TGOS uses has it.
 - Without `tgos.mode=protected` on the line, PM-2 is n/a by design and the lock is not set at all. The boot is then
   judged like any other distribution: Epic's 12 checks and K-6. PM-1 (informational) shows the missing marker.
 - Processes started before the drop keep the capability and pass it on, and PM-2 fails while one is still running. On
