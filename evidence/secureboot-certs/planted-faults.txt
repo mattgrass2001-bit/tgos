@@ -1,0 +1,38 @@
+caught             F1 padding not cut
+caught             F2 DER length 0x83 refused
+caught             F3 certificate counted in any list type
+caught             F4 missing computed for empty stores
+caught             F5 db notes for an empty db
+caught             F6 setup mode without the PK check
+caught             F6b setup mode while Secure Boot is on
+caught             F7 4-byte efivarfs file read as b''
+caught             F8 size limit off by one
+caught             F9 KEK-2023 tests the 2011 KEK
+caught             F10 SECURE-BOOT-OFF always
+caught             F11 notes inside a VM
+caught             F12 third-party check only 2023
+caught             F13 UEFI-CA-2023 as info
+caught             F14 wrong store counts
+caught             F15 non-bytes value parsed
+caught             F16 read_linux without try
+caught             F17 KEK-MICROSOFT as warn
+caught             F18 one hash nibble changed
+caught             F19 warn on any note
+caught             F20 duplicates counted as other
+caught             F33 empty efivarfs read as setup mode
+caught             F34 SetupMode not read
+caught             F21 dashboard error text not shortened
+caught             F22 dashboard negative count
+caught             F23 dashboard text not shortened
+caught             F24 dashboard accepts read: 1
+caught             F25 closing for any note
+caught             F26 closing for THIRD-PARTY-CA too
+caught             F27 digest-mismatched entries used
+caught             F28 error 0 printed
+caught             F29 registry status not cut
+caught             F30 '(at this start)' dropped
+caught             F31 JSON key dropped
+caught             F32 pre-check ignores the SecureBoot state
+caught             F35 missing variable read as empty in the pre-check
+caught             F37 stale-log hint for every status
+37 of 37 caught

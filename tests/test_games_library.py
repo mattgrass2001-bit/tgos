@@ -762,3 +762,17 @@ def test_p2_f10_home_with_backslashes_and_windows_paths(tmp_path):
     root = steam(tmp_path)                                                        # only on Windows is C:\... an absolute path
     library_file(root, Path("D:\\SteamLibrary"))
     assert Path("D:\\SteamLibrary") in G.library_folders(root, [], tmp_path)
+
+
+def test_no_text_says_that_no_match_was_recorded_once_one_was():
+    """Release review of 0.1.8: the dashboard's default note and the test-environment list still said so after E-122."""
+    from tgos.dashboard.model import LibraryView
+    yaml = pytest.importorskip("yaml")
+    assert G.NO_MATCH_YET not in LibraryView().note
+    conclusion = yaml.safe_load((REPO / "data/games/anticheat-test-environments.yaml").read_text(encoding="utf-8"))["conclusion"]
+    assert "E-122" in conclusion and "no record of the run" not in conclusion
+
+
+def test_the_played_through_tooltip_is_a_whole_sentence():
+    text = (REPO / "src/tgos/dashboard/app.py").read_text(encoding="utf-8")
+    assert "this way of playing is not\"" not in text and "so TGOS cannot tell whether you use it.\"" in text

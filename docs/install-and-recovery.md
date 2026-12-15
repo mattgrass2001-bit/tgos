@@ -64,8 +64,9 @@ Each line with `[FIX ]` names something to change. The program also compares the
 which is what TGOS's most important check depends on. It names your TPM (for example "AMD fTPM") and its firmware version, and
 says if AMD, Activision or ST list that firmware as needing an update (E-102, E-103). It names your board, its BIOS and chipset, and
 says if the board's maker lists such boards as having the pre-boot DMA flaw that Riot found (CERT VU#382314): a BIOS from before 2025
-cannot have the fix, so install the newest one from the maker's support page (E-103). None of these lines stops TGOS; they are
-unit-tested only. At the end it
+cannot have the fix, so install the newest one from the maker's support page (E-103). It says whether the firmware holds Microsoft's 2023
+Secure Boot certificates, which a future shim may need, and how far Windows has got with adding them (E-105). None of these lines stops
+TGOS; they are unit-tested only. At the end it
 lists those of your games (from Steam, the Epic Games
 Launcher and the Riot Client) that TGOS's game list knows, and which of them to keep playing on Windows, for example VALORANT and
 League of Legends. For that part it needs PyYAML: type `python -m pip install pyyaml` first. Unit-tested only (E-101); **[UNTESTED]** on
@@ -219,7 +220,10 @@ that ISO, §6). Set up the firmware (§1) first.
    - Wait for "Complete!" and press **Reboot System**. **Since 0.1.8 one more page comes: it shows the questions of step 5 and
      the answers** ([picture](../evidence/fixes/real-pc/installer/04-page-before-the-restart.png)). Write them down or take a
      photo, then press **Restart now**; the button works after five seconds. If nobody presses it, the PC restarts by itself
-     after 30 minutes. The page does not come if step 5 will not come.
+     after 30 minutes. The page does not come if step 5 will not come. On `dev` (E-137, not in a released version yet): if
+     Secure Boot was off during the installation, step 5 does not come, and the page says instead how to turn Secure Boot on
+     without locking TGOS out, in the order of [§7.2](#72-bad-shim-signature-the-kernels-key-is-missing) steps 2 to 5
+     **[UNTESTED]** in a real installer.
    - Remove the stick when the screen goes dark. **Stay at the PC: the next screen needs you.**
 5. **Confirm the key. Do not just press Enter here.** The restart shows a blue screen
    ([picture](../evidence/M5/0.1.4/by-hand/07-mokmanager.png)) and waits. This is not a crash: it asks whether the PC may
@@ -407,8 +411,9 @@ servers. Nothing is sent anywhere, but `tgos games --json` contains your game na
 with libraries written by the tests (E-100, E-101); **[UNTESTED]** on a PC.
 
 **Remote attestation: players do not need it.** `sudo tgos attest --verifier URL --verifier-key KEY` talks to TGOS's
-development verifier, not to Epic's. Use an `https://` URL: plain `http://` is accepted only to the same machine or with
-`--allow-insecure-http` (lab networks). Without `--verifier-key`, and without a key in `/etc/tgos/attestation.conf`, the
+development verifier, not to Epic's. Use an `https://` URL: plain `http://` is accepted only to the same machine, written
+as `127.0.0.1` or `[::1]`, when the verifier there runs as root, or with `--allow-insecure-http` (lab networks, or a
+verifier you started as yourself). Without `--verifier-key`, and without a key in `/etc/tgos/attestation.conf`, the
 result is UNAUTHENTICATED (exit code 5). The verifier keeps all evidence it receives on its disk.
 
 ## 4. Fortnite and other EAC Linux v2 games

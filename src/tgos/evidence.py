@@ -39,11 +39,11 @@ def derive_nonce(session_id: str, secret: bytes, challenge: bytes = b"") -> byte
 
 
 def is_loopback_host(host: str | None) -> bool:
-    """Literal loopback addresses (127.0.0.0/8, ::1) and the name 'localhost'; nothing that needs DNS to decide."""
+    """Literal loopback addresses (127.0.0.0/8, ::1) only: nothing that needs a resolver to decide. The name
+    'localhost' is not one: it was tried as ::1 first, so a listener on [::1]:8080 got the connection while the
+    verifier ran on 127.0.0.1:8080 (audit L-1)."""
     if not host:
         return False
-    if host.lower() == "localhost":
-        return True
     try:
         return ipaddress.ip_address(host).is_loopback
     except ValueError:
@@ -54,9 +54,11 @@ def verifier_url_problem(url: str | None, allow_insecure_http: bool = False) -> 
     """Transport policy for the verifier URL (review verifier-4/agent-7). Returns why the URL must not be used, or None.
 
     https:// is always acceptable (certificate verification is on). Plain http:// is acceptable only to a loopback
-    address, or when the administrator explicitly allowed it (ALLOW_INSECURE_HTTP=yes / --allow-insecure-http): the
-    EK certificate (a permanent hardware identifier) and the event log would cross the network in clear, and an
-    on-path attacker could answer for the verifier."""
+    address written as one (127.0.0.1, [::1]), or when the administrator explicitly allowed it (ALLOW_INSECURE_HTTP=yes
+    / --allow-insecure-http): the EK certificate (a permanent hardware identifier) and the event log would cross the
+    network in clear, and an on-path attacker could answer for the verifier. To a loopback address the agent also
+    checks, before it sends anything, that root or its own user owns the socket that answers (agent.listener_problem,
+    audit L-1, D-070)."""
     try:
         u = urlsplit(url or "")
         host = u.hostname
@@ -64,6 +66,9 @@ def verifier_url_problem(url: str | None, allow_insecure_http: bool = False) -> 
         return f"verifier URL {url!r} is malformed ({exc})"
     if u.scheme not in ("http", "https") or not host:
         return f"verifier URL {url!r} must be an https:// URL (or http:// to a loopback address)"
+    if u.scheme == "http" and not allow_insecure_http and host.lower() == "localhost":
+        return ("refusing plain http:// to 'localhost': write the loopback address itself (http://127.0.0.1:PORT or "
+                "http://[::1]:PORT), so that it is clear which socket answers")
     if u.scheme == "http" and not is_loopback_host(host) and not allow_insecure_http:
         return (f"refusing plain http:// to the non-loopback verifier {host}: the EK certificate and the event log would "
                 "cross the network in clear and anyone on the path could answer for the verifier. Use https://, or allow "

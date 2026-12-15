@@ -79,7 +79,12 @@ Without `VERIFIER_URL` or without `VERIFIER_PUBLIC_KEY` the "Run attestation" ac
 explanation. A result is used (shown as valid, used for per-game readiness, Signature row PASS) only when its
 Ed25519 signature verifies with the pinned `VERIFIER_PUBLIC_KEY`; an unpinned result is shown as UNAUTHENTICATED and
 ignored, because anyone able to answer for the verifier could have produced it. Plain `http://` to a non-loopback
-verifier is refused (EK certificate and event log in clear) unless `ALLOW_INSECURE_HTTP=yes`.
+verifier is refused (EK certificate and event log in clear) unless `ALLOW_INSECURE_HTTP=yes`. Plain `http://` to a
+loopback verifier must name the address (`127.0.0.1`, `[::1]`, not `localhost`), and the agent sends nothing unless the
+socket that answers belongs to root (D-070): any local user can listen on a loopback port, and the user of the active
+session may start `tgos-attest.service` without a password. The file's syntax and safe defaults are in
+`attestation.conf.example`; `tgos attest`, `tgos status` and `tgos verify-result` read it with `tgos.attestconf`, and
+the dashboard with its own parser of the same rules.
 
 ## Honesty rules the UI enforces
 

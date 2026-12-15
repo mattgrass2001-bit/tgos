@@ -1,0 +1,8 @@
+# python3 -I local_closed_ends.py 55556 (cloud container, root, Linux 6.18, 2026-12-15; UNIT)
+running as uid 0; the listener runs as uid 65534
+connected: local port 55556, remote port 51684, state 01 (ESTABLISHED), uid 65534
+connected: local port 55556, remote port 0, state 0A (LISTEN), uid 65534
+server closed, client open: local port 55556, remote port 51684, state 05 (FIN_WAIT2), uid 0
+server closed, client open: local port 55556, remote port 0, state 0A (LISTEN), uid 65534
+both closed: local port 55556, remote port 0, state 0A (LISTEN), uid 65534
+both closed: local port 55556, remote port 51684, state 06 (TIME_WAIT), uid 0

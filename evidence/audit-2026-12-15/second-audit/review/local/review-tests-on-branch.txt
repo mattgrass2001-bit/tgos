@@ -1,0 +1,21 @@
+# review tests on local/fix-local ae53b8f (copy), root, UNIT
+    assert True is False
+     +  where True = AttestationConf(path='attestation.conf', present=True, verifier_url=None, verifier_public_key=None, allow_insecure_htt....conf:1: unknown key ONLINE_EK_CERTS (known: VERIFIER_URL, VERIFIER_PUBLIC_KEY, ALLOW_INSECURE_HTTP, ONLINE_EK_CERT)']).online_ek_cert
+review/local/test_review_local.py:87: AssertionError: 'ONLINE_EK_CERTS=no\n': problems ['attestation.conf:1: unknown key ONLINE_EK_CERTS (known: VERIFIER_URL, VERIFIER_PUBLIC_KEY, ALLOW_INSECURE_HTTP, ONLINE_EK_CERT)'], but the lookup stays on
+E   AssertionError: tpm2_getekcertificate was run (tpm2_getekcertificate) and nothing said why
+    assert (not [['tpm2_getekcertificate', '-u', 'ek.pub', '-o', 'ek-online.crt']] or 'ONLINE_EK_CERT' in '')
+review/local/test_review_local.py:102: AssertionError: tpm2_getekcertificate was run (tpm2_getekcertificate) and nothing said why
+=========================== short test summary info ============================
+FAILED ../tests/test_review_local.py::test_rl1_a_root_run_local_proxy_lets_another_users_listener_get_the_evidence
+FAILED ../tests/test_review_local.py::test_rl2_an_opt_out_the_parser_cannot_read_still_asks_the_tpm_maker[\ufeffONLINE_EK_CERT=no\n]
+FAILED ../tests/test_review_local.py::test_rl2_an_opt_out_the_parser_cannot_read_still_asks_the_tpm_maker[ONLINE_EK_CERT: no\n]
+FAILED ../tests/test_review_local.py::test_rl2_an_opt_out_the_parser_cannot_read_still_asks_the_tpm_maker[ONLINE_EK_CERT no\n]
+FAILED ../tests/test_review_local.py::test_rl2_an_opt_out_the_parser_cannot_read_still_asks_the_tpm_maker[Export ONLINE_EK_CERT=no\n]
+FAILED ../tests/test_review_local.py::test_rl2_an_opt_out_the_parser_cannot_read_still_asks_the_tpm_maker[ONLINE-EK-CERT=no\n]
+FAILED ../tests/test_review_local.py::test_rl2_an_opt_out_the_parser_cannot_read_still_asks_the_tpm_maker[ONLINE_EK_CERTS=no\n]
+FAILED ../tests/test_review_local.py::test_rl2_the_agent_does_not_say_why - A...
+PASSED ../tests/test_review_local.py::test_sound_reuseport_cannot_mix_owners
+PASSED ../tests/test_review_local.py::test_sound_a_chunked_endless_answer_is_bounded
+PASSED ../tests/test_review_local.py::test_sound_a_listener_that_passes_its_connection_on_is_judged_by_the_socket
+PASSED ../tests/test_review_local.py::test_rl3_an_end_the_kernel_does_not_list_is_refused
+8 failed, 4 passed in 1.23s
