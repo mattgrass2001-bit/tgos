@@ -22,6 +22,7 @@ import importlib.util
 import json
 import shutil
 import struct
+import sys
 import uuid
 from pathlib import Path
 
@@ -178,6 +179,7 @@ def esl(der: bytes) -> bytes:
 def _refvalues():
     spec = importlib.util.spec_from_file_location("refvalues_tool_r4", ROOT / "tools" / "refvalues.py")
     mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod             # Python 3.13: @dataclass looks its own module up in sys.modules
     spec.loader.exec_module(mod)
     return mod
 

@@ -19,6 +19,7 @@ import hashlib
 import importlib.util
 import json
 import struct
+import sys
 from pathlib import Path
 
 import pytest
@@ -46,6 +47,7 @@ ALMA_SHIM_IN_LAB = Path("/srv/tgos-lab/keys-src/almalinux/shim-x64-20261202T2014
 
 _spec = importlib.util.spec_from_file_location("refvalues_tool", ROOT / "tools" / "refvalues.py")
 refvalues = importlib.util.module_from_spec(_spec)
+sys.modules[_spec.name] = refvalues      # Python 3.13: @dataclass looks its own module up in sys.modules
 _spec.loader.exec_module(refvalues)
 
 
