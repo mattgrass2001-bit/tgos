@@ -277,8 +277,8 @@ Game controller input counts as desktop activity, so that Plasma does not lock t
 [physical-validation.md](physical-validation.md). On 2026-12-15 it came to `dev`, and the six findings of its safety review
 (S1 to S6) and the points of a second review without a VM were changed in code and tested with stand-ins for the PC
 (UNIT, E-175, [record](../evidence/fixes/restart-tests/README.md)). The rehearsal in a lab VM followed on 2026-12-15. One series and every bad case of
-`lab/suite/provoke_restarts.py` gave the expected results on 0.1.7 and 0.1.8 (VIRTUAL, E-175, [record](../evidence/fixes/restart-tests/rehearsal-2026-12-15/README.md)). It found a
-race in `restart()`, which is not fixed yet. Not yet: the VM cases of S1, S3 and S4, a safety review with the VM, and the run on the real PC (E-070).
+`lab/suite/provoke_restarts.py` gave the expected results on 0.1.7 and 0.1.8 (VIRTUAL, E-175, [record](../evidence/fixes/restart-tests/rehearsal-2026-12-15/README.md)). One run lost
+the series after its first restart, most likely through a window in `restart()` that the second review accepted (inferred from the code). The safety review with the VM is to decide on it. Not yet: the VM cases of S1, S3 and S4, a safety review with the VM, and the run on the real PC (E-070).
 Until the review, the program refuses a real PC. What is left: [HANDOFF-restart-tests.md](../HANDOFF-restart-tests.md).
 
 ## Latest test results

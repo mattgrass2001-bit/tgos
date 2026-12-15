@@ -13,7 +13,8 @@ in unit tests, without a VM (UNIT): the safety review's S1 to S6 are changed as 
 ([review.md](evidence/fixes/restart-tests/review.md)), found no blocker and four medium and nine low points; they are changed too
 (section 3). `tests/test_physical_restarts.py` tests all of it with stand-ins for the PC (40 of its 47 tests fail on `a158335`;
 54 planted faults are all caught). Record: [evidence/fixes/restart-tests/](evidence/fixes/restart-tests/README.md). Nothing of it
-has run in a VM, and the second review is not step 4 (it had no VM). Line numbers in this file refer to `a158335`; the files have changed since, so search by name.
+has run in a VM, and the second review is not step 4 (it had no VM). *Since 2026-12-15 it has: a recorded rehearsal in a lab VM
+on 0.1.7 and 0.1.8 (VIRTUAL, E-175, [record](evidence/fixes/restart-tests/rehearsal-2026-12-15/README.md)).* Line numbers in this file refer to `a158335`; the files have changed since, so search by name.
 
 State on 2026-12-14 (before the move to `dev`): the branch was `main` (`5c9b454`) plus the commit `a158335` plus this file. Line numbers below refer to
 `a158335`. Experiment numbers are used up to E-069; E-070 is kept for the first run of these tests on the real PC
@@ -231,8 +232,8 @@ real `/run/tgos/status.json`. No unit test covers `lab/suite/physical_restarts.p
 files compile, and `bash -n lab/suite/sync-rehearsal-vm.sh` passes.
 
 Never ran:
-- `lab/suite/provoke_restarts.py`, none of its cases.
-- A rehearsal of the final version that is recorded in the repository.
+- `lab/suite/provoke_restarts.py`, none of its cases (until 2026-12-15; since then every case, in a lab VM: VIRTUAL, E-175, [record](evidence/fixes/restart-tests/rehearsal-2026-12-15/README.md)).
+- A rehearsal of the final version that is recorded in the repository (until 2026-12-15: [record](evidence/fixes/restart-tests/rehearsal-2026-12-15/README.md)).
 - `lab/suite/physical.py` on the real PC after its refactoring (step 5, no restart, about 3 minutes). E-067 (13 passed,
   0 failed, PHYSICAL) used the version before it. The meaning reviewer replayed E-067's 13 results through the new code
   with stubs and got the same summaries (UNIT, not recorded).
@@ -291,8 +292,8 @@ N-09i), each start `met_on_virtual_tpm` or `not_met` as planned.
 
 **The bad cases:** `python3 lab/suite/provoke_restarts.py whole limit hang reset damaged`, then `hang_old_name` on its
 own. Each case copies the scripts into the VM again, changes the copy there, runs a series and prints what happened (the
-docstring calls the script `provoke.py`; it is `provoke_restarts.py`). Expected results, derived from the code and never
-run (THEORETICAL):
+docstring calls the script `provoke.py`; it is `provoke_restarts.py`). Expected results, derived from the code (THEORETICAL when they were written; on 2026-12-15 every case gave them in a lab VM on 0.1.7
+and 0.1.8, after a fix to the `hang` check: VIRTUAL, E-175, [record](evidence/fixes/restart-tests/rehearsal-2026-12-15/README.md)):
 
 | Case | What it changes in the VM's copy | Expected |
 |---|---|---|
@@ -317,7 +318,7 @@ same deployments, nothing staged), `rpm-ostree kargs` (unchanged: `intel_iommu=o
 |---|---|---|
 | 1 | Decide and make the changes of S1 to S5 (and S6) in `physical_restarts.py`, and the retry of S4 in `physical.py`; fix the name in `provoke_restarts.py`'s docstring | **Done in code on 2026-12-15 (UNIT, E-175).** Left for step 3: each change in a VM case (S1 at the three moments; S2 with `limit` and `damaged`: the VM ends in an ordinary start, `met_on_virtual_tpm`, no loop; S3 with a pretended update at 04:00 and the network early: nothing staged during the series, or the change named; S4: a failed `tgos attest` is tried once more and its error is in the result) |
 | 2 | Unit tests and static checks | **Done on 2026-12-15:** `tests/test_physical_restarts.py` (47 tests) and the whole suite in a cloud container ([record](evidence/fixes/restart-tests/README.md)); `py_compile` and `bash -n` pass. Run them again after every change |
-| 3 | A recorded rehearsal (VIRTUAL), from the VM reverted to `m6-protected-0.1.7`, and again on 0.1.8 (`m6-protected-0.1.8`) | One whole series and every case of section 5, with the expected results; any other result explained or fixed. Outputs, the script's SHA-256 and the VM's version kept in the repository (for example `evidence/fixes/real-pc/restart-tests/`, like the 0.1.8 parts). **Done on 2026-12-15 for every case of section 5 (VIRTUAL, E-175, [record](evidence/fixes/restart-tests/rehearsal-2026-12-15/README.md)):** the expected results on 0.1.7 and 0.1.8, after a fix to `provoke_restarts.py`'s `hang` check (a false alarm). One run of `damaged` met a race in `restart()` that lets `start()` remove the series while the restart goes on: explained, not fixed, for step 4. Left: the VM cases of S1, S3 and S4 that step 1 names |
+| 3 | A recorded rehearsal (VIRTUAL), from the VM reverted to `m6-protected-0.1.7`, and again on 0.1.8 (`m6-protected-0.1.8`) | One whole series and every case of section 5, with the expected results; any other result explained or fixed. Outputs, the script's SHA-256 and the VM's version kept in the repository (for example `evidence/fixes/real-pc/restart-tests/`, like the 0.1.8 parts). **Done on 2026-12-15 for every case of section 5 (VIRTUAL, E-175, [record](evidence/fixes/restart-tests/rehearsal-2026-12-15/README.md)):** the expected results on 0.1.7 and 0.1.8, after a fix to `provoke_restarts.py`'s `hang` check (a false alarm). In `whole`, `/etc` differed afterwards (files that an ordinary restart changes too; on 0.1.7 also eight drop-ins for root). One run of `damaged` lost the series after its first restart. The likely cause, inferred from the code and not reproduced, is the window in `restart()` that the second review's L2 accepted as "the safe side". Step 4 is to decide whether to keep that trade-off. Left: the VM cases of S1, S3 and S4 that step 1 names |
 | 4 | A safety review of the changed script with the VM, by a fresh agent (the second review of 2026-12-15 had no VM and does not count for this step) | It goes through the first one's list again (power cut at a restart and a start the next day, closed terminal, full disk, a hang until the time limit, a staged update, the real PC's boot order) and finds no blocker; its result is recorded |
 | 5 | Owner, real PC (PHYSICAL): step 5 of [the guide](docs/physical-validation.md#procedure-per-machine) once, with the refactored `physical.py` (no restart) | `13 passed, 0 failed`, and `AFTER` as in E-067. If not: stop and find out why |
 | 6 | Owner, real PC (PHYSICAL): step 6, after `REHEARSED` is `True`. The guide's `git clone` gets `main`, which has `physical_restarts.py` only after the next release: until then clone `dev` (`git clone -b dev` with the repository's URL). If `rpm-ostree status` shows a loaded update, restart first (the program refuses). The precaution of not starting it between 03:45 and 04:30 can go once step 3 has shown S3's change in a VM | The login works again within about 20 minutes. `summary.txt` says PHYSICAL and `0 failed`; every attestation had `hardware_trust: physical`. Afterwards: `sudo tgos status` says `met`; no `tgos-restart-tests` unit; no `a-tgos-suite-*` entry; no `next_entry`; `uupd.timer` active; `rpm-ostree kargs` unchanged |

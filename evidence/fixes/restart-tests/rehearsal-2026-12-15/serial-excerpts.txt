@@ -1,3 +1,5 @@
+# Lines of the VM rehearsal's console log (/srv/tgos-lab/vms/rehearsal/logs/serial.log) at the places that the README names.
+# Colour codes and terminal control sequences are removed, and so are the machine and boot ids that systemd sends to the terminal.
 
 ### 0.1.7 hang, first run: one changed start that hangs, then two resets close together (the second in the next start's firmware), no second hang (serial.log lines 32540 to 33600)
  32553: [   12.232335] reboot: Restarting system
