@@ -550,6 +550,43 @@ def test_a_base_that_takes_protected_parameters_away_stops_the_build(tmp_path, f
     assert len(found) == 1 and says in found[0] and "KNOWN_WORDS" in found[0], found
 
 
+# The forms that the prover of 0.1.8 found rollback-check.py missing (evidence/fixes/real-pc/base/prover/ptests/test_prover_rollback.py, F2), and two more of the kind
+UNSET = "rpm-ostree kargs --delete=lockdown=integrity\n"
+
+
+@linux
+@pytest.mark.parametrize("files, says", [
+    ({JUST + "80-x.just": "no-lockdown:\n    bash /usr/share/bazzite/unset.sh\n", "usr/share/bazzite/unset.sh": UNSET}, "usr/share/bazzite/unset.sh may take"),    # (bash needs no #!)
+    ({"usr/bin/fix": "#!/bin/bash\nOP=delete\nrpm-ostree kargs --$OP=lockdown=integrity\n"}, "usr/bin/fix may take a protected kernel parameter away (`--$`)"),
+    ({JUST + "80-y.just": 'import "/usr/share/bazzite/extra.just"\n', "usr/share/bazzite/extra.just": "no-lockdown:\n    " + UNSET},
+     "usr/share/bazzite/extra.just (recipe no-lockdown) may take"),
+    ({JUST + "80-y.just": "import? 'more/extra'\n", JUST + "more/extra": "no-lockdown:\n    " + UNSET}, JUST + "more/extra (recipe no-lockdown) may take"),
+    ({"etc/systemd/system/unlock.service": "[Service]\nType=oneshot\nExecStart=/usr/bin/" + UNSET}, "etc/systemd/system/unlock.service may take"),
+    ({"usr/lib/systemd/user/unlock.service": "[Service]\nExecStart=/usr/bin/pkexec /usr/bin/" + UNSET}, "usr/lib/systemd/user/unlock.service may take"),
+    ({"usr/lib/python3.14/site-packages/hhd/kargs.py": f'import subprocess\nsubprocess.run("{UNSET.strip()}", shell=True)\n'}, "site-packages/hhd/kargs.py may take"),
+    ({"etc/xdg/autostart/x.desktop": f"[Desktop Entry]\nExec=sh -c '{UNSET.strip()}'\n"}, "etc/xdg/autostart/x.desktop may take"),
+    ({"usr/bin/fix": "#!/bin/bash\n/usr/share/bazzite/switch\n", "usr/share/bazzite/switch": "#!/bin/sh\nrpm-ostree rebase ostree-image-signed:docker://ghcr.io/ublue-os/bazzite\n"},
+     "usr/share/bazzite/switch runs `rpm-ostree rebase`"),
+])
+def test_other_places_that_take_protected_parameters_away_stop_the_build(tmp_path, files, says):
+    root = words_root(tmp_path)
+    for name, text in files.items():
+        (root / name).parent.mkdir(parents=True, exist_ok=True)
+        (root / name).write_text(text)
+    found = rc.check(root)
+    assert len(found) == 1 and says in found[0], found
+
+
+@linux
+def test_only_what_runs_is_followed(tmp_path):
+    """A file that a recipe only shows is no program, and a script that does nothing of the kind passes."""
+    root = words_root(tmp_path, JUST + "80-x.just", "show:\n    cat /usr/share/bazzite/notes.txt\n    bash /usr/share/bazzite/fine.sh\n    /usr/share/bazzite/missing.sh\n")
+    (root / "usr/share/bazzite").mkdir(parents=True)
+    (root / "usr/share/bazzite/notes.txt").write_text("To leave the protected mode: " + UNSET)
+    (root / "usr/share/bazzite/fine.sh").write_text("#!/bin/bash\nrpm-ostree kargs | grep -q lockdown=integrity\n")
+    assert rc.check(root) == []
+
+
 @linux
 @pytest.mark.parametrize("file, text", [
     ("usr/bin/fix", "rpm-ostree kargs --delete-if-present=amd_iommu=off --delete-if-present=nomodeset"),                                     # bazzite-hardware-setup: good for TGOS

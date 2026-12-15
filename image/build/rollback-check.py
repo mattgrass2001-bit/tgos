@@ -5,7 +5,8 @@ A plain rollback lasts only until the daily update, and a rebase with Bazzite's 
 replaces /usr/bin/bazzite-rollback-helper, which Bazzite's `brh`, `bruh` and the Bazzite Portal run. That holds for the Bazzite that TGOS is built on today. This
 check makes a later Bazzite that calls rpm-ostree, bootc or ostree itself stop the build, so that a person reads the new place (fourth review, BUILD-CHECK-NARROW):
 
-  * every text file in the folders of SCAN is searched for such a command, with line continuations joined;
+  * every text file in the folders of SCAN is searched for such a command, with line continuations joined, and so is every just file that one of them imports and every
+    script that one of them starts by its whole path. Compiled programs are not read;
   * in the ujust files a match is allowed in the recipes of KNOWN, which were read; anywhere else it stops the build;
   * the file that the Bazzite Portal's desktop entry names must exist, and it is searched like the others;
   * /usr/bin/brh must be TGOS's file, and /usr/bin/bruh may only start it;
@@ -14,8 +15,11 @@ check makes a later Bazzite that calls rpm-ostree, bootc or ostree itself stop t
 The same files are searched for a command that takes a word of data/protected-kargs.conf from the boot entry, or sets another value for it. The base of 0.1.8 brought
 `ujust check-anticheat --unset-kargs`, which deletes lockdown=integrity and three others after one question; the next start is then no Protected Gaming Mode, and
 nothing says so. TGOS's way out of the protected mode is General mode, which leaves the protected entry as it is. A command that puts the word together while it runs
-cannot be judged here, so it counts too. So do a TuneD profile with another value for such a word, and a program that names the boot entries' folder and a protected word.
-KNOWN_WORDS names the places that were read.
+cannot be judged here, so it counts too, and so does an option whose name is put together (--$OP). So do a TuneD profile with another value for such a word, and a
+program that names the boot entries' folder and a protected word. KNOWN_WORDS names the places that were read.
+
+This is a guard for the build. Whether a PC is in Protected Gaming Mode is decided at run time from the measured command line and the running kernel, not here. What it
+does not read: compiled programs, and a script that is started by a name that is put together or by a path relative to somewhere else (docs/known-issues.md).
 """
 import argparse
 import re
@@ -25,8 +29,12 @@ from pathlib import Path
 
 COMMAND = re.compile(r"\b(rpm-ostree\s+(?:rollback|rebase|deploy)|bootc\s+(?:rollback|switch)|ostree\s+admin\s+(?:deploy|set-default))\b")
 TIP = re.compile(r"roll(?:ing)?[ _-]?back|rebase|\bbrh\b|\bbruh\b", re.I)
-SCAN = ("usr/bin", "usr/libexec", "usr/share/ublue-os", "usr/share/yafti", "usr/share/applications", "usr/lib/systemd/system", "etc/profile.d",
-        "usr/lib/ujust", "usr/lib/kernel/install.d", "usr/lib/tuned", "etc/tuned", "usr/lib/python3*/site-packages/tuned")
+SCAN = ("usr/bin", "usr/libexec", "usr/share/ublue-os", "usr/share/yafti", "usr/share/applications", "usr/lib/systemd", "etc/systemd", "etc/xdg/autostart", "etc/profile.d",
+        "usr/lib/ujust", "usr/lib/kernel/install.d", "usr/lib/tuned", "etc/tuned", "usr/lib/python3*/site-packages", "usr/lib64/python3*/site-packages")
+# Also searched: a just file that a searched one imports, and a script that a searched file starts by its whole path (prover of 0.1.8, F2)
+IMPORT = re.compile(r"^[ \t]*(?:import\??|mod\??[ \t]+\w+)[ \t]+(?:'([^']+)'|\"([^\"]+)\")", re.M)
+CALLED = re.compile(r"(?<![\w.$/-])(/(?:usr|etc|opt)/[^\s'\"`;|&<>(){}$\\]+)")
+SHELL = re.compile(r"(?:\b(?:bash|sh|zsh|dash|source|python3?|perl)|(?:^|[;&|(])[ \t]*\.)[ \t]+(?:-\S+[ \t]+)*['\"]?(/(?:usr|etc|opt)/[^\s'\"`;|&<>(){}$\\]+)", re.M)
 SKIP = ("usr/share/ublue-os/docs/",)                # Bazzite's handbook: pages to read, not programs. The guide of TGOS says what differs
 # (file, recipe): why this one may do it
 KNOWN = {
@@ -45,6 +53,7 @@ PROFILE = re.compile(r"^[ ]*cmdline\w*[ ]*=[ ]*(?!-)(.*)", re.M)                
 ENTRIES = re.compile(r"\bloader(?:\.\d)?/entries\b")                                    # who names this folder and a protected word may edit the boot entry by hand
 BY_HAND = re.compile(r"(?<![\w.$-])(?:" + "|".join(map(re.escape, PROTECTED)) + ")=")
 VARIABLE = re.compile(r"[$%{`]")
+NAMED_LATER = re.compile(r"""--["'{]*[$`]""")                                         # an option whose name is put together while it runs: --$OP=lockdown=integrity
 KNOWN_WORDS = {
     ("usr/share/ublue-os/just/96-bazzite-anticheat.just", "check-anticheat"): "TGOS's recipe of the same name runs in its place and never passes these options on",
     ("usr/lib/python3*/site-packages/tuned/plugins/plugin_bootloader.py", ""): "TuneD takes back only what it added itself; it keeps a list in /etc/tuned/bootcmdline",
@@ -92,6 +101,8 @@ def unprotects(body: str) -> str:
         return m[0]
     if (m := ENTRIES.search(body)) and BY_HAND.search(body):
         return m[0]
+    if (m := NAMED_LATER.search(body)) and re.search(r"\b(kargs|grubby)\b", body):
+        return m[0]
     changes = [(m[1], m[2] or m[3] or m[4] or "", m[0]) for m in OPTION.finditer(body)]
     changes += [("append", re.sub(r"^[+\\]|[\"']", "", m[1]), m[0].strip()) for m in PROFILE.finditer(body)]
     for option, words, text in changes:
@@ -110,10 +121,44 @@ def unprotects(body: str) -> str:
     return ""
 
 
+def is_just(path: Path) -> bool:
+    return path.name.endswith(".just") or path.name in ("justfile", "Justfile", ".justfile")
+
+
+def inside(root: Path, here: Path, name: str) -> Path:
+    """A path as the image sees it: a whole path from its root, another from the folder of the file that names it."""
+    return root / name.lstrip("/") if name.startswith("/") else here / name
+
+
+def followed(root: Path, files: set[Path]) -> tuple[set[Path], set[Path]]:
+    """The files to search, with every just file that one of them imports, every file that a shell or Python is told to run, and every script that one of them names by
+    its whole path (text that begins with #!, or a name that ends in .sh, .py or .just), as long as new ones come. And which of them are just files. (Before, a recipe could
+    run `bash /usr/share/x/unset.sh` or import a just file from another folder, and neither was read. Prover of 0.1.8, F2.)"""
+    justfiles = {p for p in files if is_just(p)}
+    todo, seen = sorted(files), set(files)
+    while todo:
+        path = todo.pop()
+        if (text := text_of(path)) is None:
+            continue
+        imports = {inside(root, path.parent, m[1] or m[2]) for m in IMPORT.finditer(text)} if path in justfiles else set()
+        justfiles |= {i for i in imports if i.is_file()}
+        run = imports | {inside(root, path.parent, m[1]) for m in SHELL.finditer(text)}
+        for target in run | {inside(root, path.parent, m[1]) for m in CALLED.finditer(text)}:
+            if target in seen or not target.is_file() or (script := text_of(target)) is None:
+                continue
+            if target in run or script.startswith("#!") or target.suffix in (".sh", ".py", ".just"):
+                seen.add(target)
+                todo.append(target)
+                if is_just(target):
+                    justfiles.add(target)
+    return seen, justfiles
+
+
 def check(root: Path) -> list[str]:
     found = []
     ours = {"", *recipes(text_of(root / "usr/share/ublue-os/just/60-custom.just") or "")}         # of two recipes with one name just runs TGOS's (build.sh looks)
     files = {p for d in SCAN for base in root.glob(d) for p in base.rglob("*")}
+    files, justfiles = followed(root, files)
     portal = sorted((root / "usr/share/applications").glob("*yafti*.desktop"))
     for entry in portal:                                          # the Portal's own list of actions, wherever a later Bazzite puts it
         for arg in re.findall(r"^Exec=\S*yafti\S*\s+(/\S+)", text_of(entry) or "", re.M):
@@ -126,7 +171,7 @@ def check(root: Path) -> list[str]:
         rel = path.relative_to(root).as_posix()
         if rel.startswith(SKIP) or (text := text_of(path)) is None:
             continue
-        parts = recipes(text) if rel.endswith(".just") or rel.endswith("/justfile") else {"": joined(text)}
+        parts = recipes(text) if path in justfiles else {"": joined(text)}
         for recipe, body in parts.items():
             if (m := COMMAND.search(body)) and (rel, recipe) not in KNOWN:
                 found.append(f"{rel}{' (recipe ' + recipe + ')' if recipe else ''} runs `{' '.join(m.group(1).split())}`: read it, then change it or add it to KNOWN")
