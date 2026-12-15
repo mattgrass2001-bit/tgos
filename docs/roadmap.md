@@ -14,8 +14,9 @@ a game account, a signing key, or a decision that is theirs.
 ### 1. Finish the restart tests and run them on the real PC (E-070) — owner for the last step
 
 The tests of [physical-validation.md](physical-validation.md) that need a restart have not been run on any real PC.
-A tool that runs them all as one command is written but unfinished, on the branch `wip/restart-tests`. Its
-`HANDOFF-restart-tests.md` says what is left and how to rehearse it in the lab.
+A tool that runs them all as one command is written but unfinished, on `dev` since 2026-12-15 (`lab/suite/physical_restarts.py`;
+the safety review's findings are changed in code, UNIT, E-175). [HANDOFF-restart-tests.md](../HANDOFF-restart-tests.md) says
+what is left and how to rehearse it in the lab.
 
 Done when:
 - every finding of the three reviews is applied or answered in the hand-off file, and an independent reviewer who did not
@@ -26,7 +27,7 @@ Done when:
   `/var/lib/tgos` were as before, apart from the results the tool writes (VIRTUAL, evidence linked);
 - `lab/suite/physical.py` (the tests without a restart) ran again on the real PC after its refactoring, with no restart
   and with the results of E-067 or an explanation of each difference (PHYSICAL);
-- the pull request into `main` is merged, and the hand-off file is deleted in it;
+- the work has reached `main` (it is on `dev` since 2026-12-15), and the hand-off file is deleted with the E-070 record;
 - **owner:** the owner ran the series on the real PC, and the results are recorded as E-070 (PHYSICAL).
 
 ### 2. Finish version 0.1.8 and release it — owner for root on the development PC
@@ -116,7 +117,7 @@ Decisions and actions only the owner can take. None of them blocks tasks 1 and 2
 | What | Why it matters | Where it is described |
 |---|---|---|
 | Start the lab after a restart of the development PC (root) | Agents have no root; the lab is down after every restart | [status.md](status.md#the-lab) |
-| Run the restart tests on the real PC (task 1) | Only the owner can restart that PC | `HANDOFF-restart-tests.md` on `wip/restart-tests` |
+| Run the restart tests on the real PC (task 1) | Only the owner can restart that PC | [HANDOFF-restart-tests.md](../HANDOFF-restart-tests.md) |
 | Record a whole match of more titles: Goose Goose Duck, Enlisted (task 5; Fortnite is done, E-122); and run `sudo tgos status` before and after the next one | Needs accounts and a person | [games record](../evidence/physical/games-2026-12-11.md) |
 | Move the spare update-signing key offline, and both private keys off the development PC | A stolen key is a stolen update channel (threat-model R8) | [known-issues.md](known-issues.md#security-residual-risks), KI-13 |
 | How to protect the signing key on GitHub (for example an environment with a required reviewer) | A push to `dev` runs code from the pushed commit with the key | [known-issues.md](known-issues.md#security-residual-risks), KI-14 |
@@ -128,3 +129,4 @@ Decisions and actions only the owner can take. None of them blocks tasks 1 and 2
 | A longer time limit for `/boot` to appear on very slow disks | Raised by the 0.1.8 work | [known-issues.md](known-issues.md#defects-in-tgos), KI-22 |
 | Whether TGOS's own hardening should count in the verdict | Today it is reported, not counted ([D-017](decisions.md#d-017)) | [known-issues.md](known-issues.md#open-decisions), KI-19 |
 | Whether to rewrite the public history to remove personal data (E-061) | Changes every commit id that installed systems and records name | [known-issues.md](known-issues.md#open-decisions), KI-15 |
+| Whether to overrule the working defaults of the everyday-annoyances work: no SELinux module for old Source engine games, and keeping the `game-performance` stand-in, Wi-Fi power saving off, the hostname mode and the 2 GiB core cut | They are recommendations that the coordinator set as defaults; the owner has not answered | [D-090](decisions.md#d-090), [D-091](decisions.md#d-091), KI-120 |

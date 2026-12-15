@@ -530,7 +530,7 @@ machine. What the first PC has passed is in that document's introduction. On the
 attacks on the attestation that need no restart are one command, `sudo python3 -B lab/suite/physical.py --out DIR` (13 passed,
 0 failed, in three minutes, on 2026-12-11; E-067). `--only N-08a` runs the test of the kernel, which leaves traces until the
 next restart, so it belongs right before one. The tests that need a restart, as one command, are unfinished work on
-`wip/restart-tests`; E-070 is reserved for them. The rules for the development PC (no restart by an agent, the TPM's stored
+`dev` (`lab/suite/physical_restarts.py`, [HANDOFF-restart-tests.md](../HANDOFF-restart-tests.md)); E-070 is reserved for their first run on the real PC. The rules for the development PC (no restart by an agent, the TPM's stored
 state and Windows' partitions left alone) are in [CLAUDE.md](../CLAUDE.md), rule 5. `DIR/raw` holds the TPM's certificate and
 stays private; only `DIR/summary.txt` and `DIR/summary.json` are made for publishing.
 

@@ -574,7 +574,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   ([selection](../evidence/M6/tgos-dev-0.1.7/phases/general/precondition.txt)), ends `not_met` (N-05); the kexec
   transition is caught (N-06); `kexec_load` and `kexec_file_load` are refused on the protected boot (N-08a)
   ([report](../evidence/M6/tgos-dev-0.1.7/security-report.md)). Needs physical: no mode switch has been tried on the real
-  PC; the tests that need a restart wait on the branch `wip/restart-tests` (E-070).
+  PC; the tests that need a restart are written but not yet rehearsed (`HANDOFF-restart-tests.md`, E-070).
 - **If broken:** a player starts a game in Protected Gaming Mode and then weakens the running system without the verdict
   noticing.
 
