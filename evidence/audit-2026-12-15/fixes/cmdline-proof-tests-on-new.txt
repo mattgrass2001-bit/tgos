@@ -1,0 +1,61 @@
+................FFFFF                                                    [100%]
+=================================== FAILURES ===================================
+_________ test_cmd3_verdict_counts_only_known_satisfied_states[error] __________
+evidence/audit-2026-12-15/proof-tests/checks/test_cmd_userspace_views.py:165: in test_cmd3_verdict_counts_only_known_satisfied_states
+    assert eac_v2_verdict(checks)["state"] == "not_met"
+E   AssertionError: assert 'met' == 'not_met'
+E     
+E     - not_met
+E     + met
+_________ test_cmd3_verdict_counts_only_known_satisfied_states[PASS ] __________
+evidence/audit-2026-12-15/proof-tests/checks/test_cmd_userspace_views.py:165: in test_cmd3_verdict_counts_only_known_satisfied_states
+    assert eac_v2_verdict(checks)["state"] == "not_met"
+E   AssertionError: assert 'met' == 'not_met'
+E     
+E     - not_met
+E     + met
+____________ test_cmd3_verdict_counts_only_known_satisfied_states[] ____________
+evidence/audit-2026-12-15/proof-tests/checks/test_cmd_userspace_views.py:165: in test_cmd3_verdict_counts_only_known_satisfied_states
+    assert eac_v2_verdict(checks)["state"] == "not_met"
+E   AssertionError: assert 'met' == 'not_met'
+E     
+E     - not_met
+E     + met
+__________ test_cmd3_verdict_counts_only_known_satisfied_states[None] __________
+evidence/audit-2026-12-15/proof-tests/checks/test_cmd_userspace_views.py:165: in test_cmd3_verdict_counts_only_known_satisfied_states
+    assert eac_v2_verdict(checks)["state"] == "not_met"
+E   AssertionError: assert 'met' == 'not_met'
+E     
+E     - not_met
+E     + met
+__________ test_cmd3_verdict_counts_only_known_satisfied_states[Fail] __________
+evidence/audit-2026-12-15/proof-tests/checks/test_cmd_userspace_views.py:165: in test_cmd3_verdict_counts_only_known_satisfied_states
+    assert eac_v2_verdict(checks)["state"] == "not_met"
+E   AssertionError: assert 'met' == 'not_met'
+E     
+E     - not_met
+E     + met
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED evidence/audit-2026-12-15/proof-tests/checks/test_cmd_userspace_views.py::test_cmd1_k6_counts_a_debug_shell_that_systemd_reads_between_single_quotes[remote-systemd.debug_shell=1]
+PASSED evidence/audit-2026-12-15/proof-tests/checks/test_cmd_userspace_views.py::test_cmd1_k6_counts_a_debug_shell_that_systemd_reads_between_single_quotes[remote-systemd.debug_shell]
+PASSED evidence/audit-2026-12-15/proof-tests/checks/test_cmd_userspace_views.py::test_cmd1_k6_counts_a_debug_shell_that_systemd_reads_between_single_quotes[remote-rd.systemd.debug_shell=1]
+PASSED evidence/audit-2026-12-15/proof-tests/checks/test_cmd_userspace_views.py::test_cmd1_k6_counts_a_debug_shell_that_systemd_reads_between_single_quotes[remote-systemd.break=pre-switch-root]
+PASSED evidence/audit-2026-12-15/proof-tests/checks/test_cmd_userspace_views.py::test_cmd1_k6_counts_a_debug_shell_that_systemd_reads_between_single_quotes[local-systemd.debug_shell=1]
+PASSED evidence/audit-2026-12-15/proof-tests/checks/test_cmd_userspace_views.py::test_cmd1_k6_counts_a_debug_shell_that_systemd_reads_between_single_quotes[local-systemd.debug_shell]
+PASSED evidence/audit-2026-12-15/proof-tests/checks/test_cmd_userspace_views.py::test_cmd1_k6_counts_a_debug_shell_that_systemd_reads_between_single_quotes[local-rd.systemd.debug_shell=1]
+PASSED evidence/audit-2026-12-15/proof-tests/checks/test_cmd_userspace_views.py::test_cmd1_k6_counts_a_debug_shell_that_systemd_reads_between_single_quotes[local-systemd.break=pre-switch-root]
+PASSED evidence/audit-2026-12-15/proof-tests/checks/test_cmd_userspace_views.py::test_cmd2_k6_counts_a_module_parameter_that_kmod_applies_after_dashes[remote-vfio.enable_unsafe_noiommu_mode=1]
+PASSED evidence/audit-2026-12-15/proof-tests/checks/test_cmd_userspace_views.py::test_cmd2_k6_counts_a_module_parameter_that_kmod_applies_after_dashes[remote-vfio_pci.disable_denylist=1]
+PASSED evidence/audit-2026-12-15/proof-tests/checks/test_cmd_userspace_views.py::test_cmd2_k6_counts_a_module_parameter_that_kmod_applies_after_dashes[remote-kvm.nx_huge_pages=off]
+PASSED evidence/audit-2026-12-15/proof-tests/checks/test_cmd_userspace_views.py::test_cmd2_k6_counts_a_module_parameter_that_kmod_applies_after_dashes[remote-kvm_intel.vmentry_l1d_flush=never]
+PASSED evidence/audit-2026-12-15/proof-tests/checks/test_cmd_userspace_views.py::test_cmd2_k6_counts_a_module_parameter_that_kmod_applies_after_dashes[local-vfio.enable_unsafe_noiommu_mode=1]
+PASSED evidence/audit-2026-12-15/proof-tests/checks/test_cmd_userspace_views.py::test_cmd2_k6_counts_a_module_parameter_that_kmod_applies_after_dashes[local-vfio_pci.disable_denylist=1]
+PASSED evidence/audit-2026-12-15/proof-tests/checks/test_cmd_userspace_views.py::test_cmd2_k6_counts_a_module_parameter_that_kmod_applies_after_dashes[local-kvm.nx_huge_pages=off]
+PASSED evidence/audit-2026-12-15/proof-tests/checks/test_cmd_userspace_views.py::test_cmd2_k6_counts_a_module_parameter_that_kmod_applies_after_dashes[local-kvm_intel.vmentry_l1d_flush=never]
+FAILED evidence/audit-2026-12-15/proof-tests/checks/test_cmd_userspace_views.py::test_cmd3_verdict_counts_only_known_satisfied_states[error]
+FAILED evidence/audit-2026-12-15/proof-tests/checks/test_cmd_userspace_views.py::test_cmd3_verdict_counts_only_known_satisfied_states[PASS ]
+FAILED evidence/audit-2026-12-15/proof-tests/checks/test_cmd_userspace_views.py::test_cmd3_verdict_counts_only_known_satisfied_states[]
+FAILED evidence/audit-2026-12-15/proof-tests/checks/test_cmd_userspace_views.py::test_cmd3_verdict_counts_only_known_satisfied_states[None]
+FAILED evidence/audit-2026-12-15/proof-tests/checks/test_cmd_userspace_views.py::test_cmd3_verdict_counts_only_known_satisfied_states[Fail]
+5 failed, 16 passed in 0.20s
