@@ -87,6 +87,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-060](#d-060) | A loaded update gets the kernel parameters of its `kargs.d` also on the `rpm-ostree` path | accepted | 2026-12-15 |
 | [D-061](#d-061) | At a shutdown during an update, the check for failed versions waits for rpm-ostree's service | accepted | 2026-12-15 |
 | [D-065](#d-065) | A release candidate is pinned on a branch `release/...` and built there, not as a build of `dev` | accepted | 2026-12-15 |
+| [D-066](#d-066) | A CA restricted to `2.23.133.8.12` may issue EK certificates, but only under Intel's On-Die CA | accepted | 2026-12-15 |
 
 ## Records
 
@@ -1128,7 +1129,9 @@ Open decisions that only the project's owner can take are not recorded here unti
   `keyCertSign`, the EKU `tcg-dice-kp-eca` only): under a physical anchor its leaf gave `trust=physical`, TPM-1 PASS and
   `met`. Now an intermediate (strict, or a pinned non-strict one) that has an EKU must name `tcg-kp-EKCertificate`
   (`2.23.133.8.1`) or `anyExtendedKeyUsage`; an intermediate without an EKU is not restricted (RFC 5280 4.2.1.12). All 199
-  stored CA certificates that carry an EKU name `2.23.133.8.1`, so no stored path changes. The no-EKU leniency (above)
+  stored CA certificates that carry an EKU name `2.23.133.8.1`, so no stored path changes. *Corrected on 2026-12-15:* the CAs that
+  come from the TPM were not looked at; Intel PTT's carry `2.23.133.8.12` only, and the development PC's chain was refused
+  (KI-90, [D-066](#d-066)). The no-EKU leniency (above)
   also needs a TPM maker from `TPM_MANUFACTURERS` (RE-2), not any value; a real maker missing from that table of 21 is
   refused when its EK certificate has no EKU.
 - **Accepted risks of the amendment:** (1) a DICE CA with no EKU and no critical DICE extension looks like any EK issuing
@@ -1496,3 +1499,33 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Evidence:** `.github/workflows/image-check.yml`, `tests/test_update_source.py`
   (`test_a_release_branch_is_built_like_the_tag_and_no_push_to_dev_cancels_it`),
   [build-and-test.md](build-and-test.md#what-starts-what); the cancelled runs are listed on GitHub under the workflow "TGOS image".
+### D-066
+
+**A CA restricted to `2.23.133.8.12` may issue EK certificates, but only under Intel's On-Die CA**
+
+- **Status:** accepted. It narrows the EKU chaining of [D-042](#d-042) (amendment RE-1) for one purpose.
+- **Decided:** 2026-12-15 (E-141), after the PHYSICAL check of candidate 2 (E-140).
+- **Context:** EKU chaining refused every CA whose extended key usage names neither `tcg-kp-EKCertificate` nor
+  `anyExtendedKeyUsage`. The development PC's Intel PTT sends three on-die CAs (ROM CA, Kernel CA, PTT CA) that carry only
+  `2.23.133.8.12`; the PTT CA issues the EK certificates. With the rule, that PC got `not_met` (KI-90). The meaning of
+  `2.23.133.8.12` is not in TCG's public OID registry (revision 0.74), and nothing else was found.
+- **Decision:** `2.23.133.8.12` counts as a purpose that may issue EK certificates when the chain ends at one of the keys
+  of Intel's On-Die CA hierarchy that `data/tpm-roots/physical/intel` holds (`INTEL_ON_DIE_ANCHOR_KEYS` in
+  `src/tgos/tpm/ekcert.py`: the root and the CSME and OSSE CA2 intermediates, by the SHA-256 of their public keys). Under
+  any other anchor a CA restricted to it is refused, with a problem that names it. Every other purpose stays refused.
+- **Rejected alternatives and why:**
+  1. Accept `2.23.133.8.12` under every anchor: its meaning is not published, and another hierarchy may use it for a key
+     that whoever runs the firmware controls (the case RE-1 closed for DICE).
+  2. Accept every purpose in TCG's key-purpose arc `2.23.133.8`: that arc also holds the AIK and the platform certificate
+     purposes, which do not issue EK certificates.
+  3. Judge only the stored CAs and trust the CAs from the TPM by their place in the chain: the TPM's chain is untrusted
+     path material (INV-21), and the DICE attack sends its ECA the same way.
+  4. Drop EKU chaining again: it closed a high finding (RE-1).
+  5. Bind by the anchor's name or by the file's folder: the key is what signs; a name can be repeated by another anchor that
+     an operator adds.
+- **Consequences:** the development PC's chain is expected to pass again (PHYSICAL re-check open). An Intel PTT of another
+  generation whose on-die CAs carry another purpose, or that ends at a new Intel anchor (a CA3), is refused until the table
+  or the purpose list is extended, with a test: `not_met`, never a false `met`. A key of the table that Intel lost control of
+  would let its holder issue EK certificates under this purpose, as it could already through a CA with no EKU.
+- **Evidence:** [record](../evidence/fixes/ki90/README.md), [the PHYSICAL check](../evidence/physical/ek-rules-2026-12-15.md);
+  `tests/test_audit_ekcert.py`, section KI-90.
