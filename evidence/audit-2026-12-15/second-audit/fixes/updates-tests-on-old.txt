@@ -1,0 +1,208 @@
+# tests/test_audit2_updates.py (as committed) on dev cf58885 (git archive, before the fix; only this test file added), 2026-12-15, Python 3.13.18, node v22.23.5
+$ cd <old> && PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider -rA --tb=line tests/test_audit2_updates.py
+.FFFFF.FFFFFFFFFFFFFFFF.FFFF.FF                                          [100%]
+=================================== FAILURES ===================================
+E   AssertionError: without a password the active desktop user (wheel) may: {"org.projectatomic.rpmostree1.rollback": "yes", "org.projectatomic.rpmostree1.cleanup": "yes", "org.projectatomic.rpmostree1.install-uninstall-packages": "yes", "org.projectatomic.rpmostree1.cancel": "yes"}. `rpm-ostree rollback` makes the previous deployment the next start; `rpm-ostree cleanup -p` drops a loaded update
+    assert not {'org.projectatomic.rpmostree1.rollback': 'yes', 'org.projectatomic.rpmostree1.cleanup': 'yes', 'org.projectatomic.rpmostree1.install-uninstall-packages': 'yes', 'org.projectatomic.rpmostree1.cancel': 'yes'}
+<old>/tests/test_audit2_updates.py:132: AssertionError: without a password the active desktop user (wheel) may: {"org.projectatomic.rpmostree1.rollback": "yes", "org.projectatomic.rpmostree1.cleanup": "yes", "org.projectatomic.rpmostree1.install-uninstall-packages": "yes", "org.projectatomic.rpmostree1.cancel": "yes"}. `rpm-ostree rollback` makes the previous deployment the next start; `rpm-ostree cleanup -p` drops a loaded update
+E   AssertionError: {'org.projectatomic.rpmostree1.rollback': 'yes', 'org.projectatomic.rpmostree1.cleanup': 'yes', 'org.projectatomic.rpmostree1.install-uninstall-packages': 'yes', 'org.projectatomic.rpmostree1.cancel': 'yes', ...}
+    assert {'org.project...': 'yes', ...} == {'org.project...in_keep', ...}
+      
+      Differing items:
+      {'org.projectatomic.rpmostree1.override': 'yes'} != {'org.projectatomic.rpmostree1.override': 'auth_admin_keep'}
+      {'org.projectatomic.rpmostree1.finalize-deployment': 'yes'} != {'org.projectatomic.rpmostree1.finalize-deployment': 'auth_admin_keep'}
+      {'org.projectatomic.rpmostree1.rebase': 'yes'} != {'org.projectatomic.rpmostree1.rebase': 'auth_admin_keep'}
+      {'org.projectatomic.rpmostree1.rollback': 'yes'} != {'org.projectatomic.rpmostree1.rollback': 'auth_admin_keep'}
+      {'org.projectatomic.rpmostree1.cleanup': 'yes'} != {'org.projectatomic.rpmostree1.cleanup': 'auth_admin_keep'}...
+      
+      ...Full output truncated (7 lines hidden), use '-vv' to show
+<old>/tests/test_audit2_updates.py:145: AssertionError: {'org.projectatomic.rpmostree1.rollback': 'yes', 'org.projectatomic.rpmostree1.cleanup': 'yes', 'org.projectatomic.rpmostree1.install-uninstall-packages': 'yes', 'org.projectatomic.rpmostree1.cancel': 'yes', ...}
+E   AssertionError: {'org.projectatomic.rpmostree1.rollback': 'yes', 'org.projectatomic.rpmostree1.cleanup': 'yes', 'org.projectatomic.rpmostree1.install-uninstall-packages': 'yes', 'org.projectatomic.rpmostree1.cancel': 'yes', ...}
+    assert {'org.project...': 'yes', ...} == {'org.project...in_keep', ...}
+      
+      Differing items:
+      {'org.projectatomic.rpmostree1.override': 'yes'} != {'org.projectatomic.rpmostree1.override': 'auth_admin_keep'}
+      {'org.projectatomic.rpmostree1.finalize-deployment': 'yes'} != {'org.projectatomic.rpmostree1.finalize-deployment': 'auth_admin_keep'}
+      {'org.projectatomic.rpmostree1.rebase': 'yes'} != {'org.projectatomic.rpmostree1.rebase': 'auth_admin_keep'}
+      {'org.projectatomic.rpmostree1.rollback': 'yes'} != {'org.projectatomic.rpmostree1.rollback': 'auth_admin_keep'}
+      {'org.projectatomic.rpmostree1.cleanup': 'yes'} != {'org.projectatomic.rpmostree1.cleanup': 'auth_admin_keep'}...
+      
+      ...Full output truncated (7 lines hidden), use '-vv' to show
+<old>/tests/test_audit2_updates.py:145: AssertionError: {'org.projectatomic.rpmostree1.rollback': 'yes', 'org.projectatomic.rpmostree1.cleanup': 'yes', 'org.projectatomic.rpmostree1.install-uninstall-packages': 'yes', 'org.projectatomic.rpmostree1.cancel': 'yes', ...}
+E   AssertionError: {'org.projectatomic.rpmostree1.rollback': 'yes', 'org.projectatomic.rpmostree1.cleanup': 'yes', 'org.projectatomic.rpmostree1.install-uninstall-packages': 'yes', 'org.projectatomic.rpmostree1.cancel': 'yes', ...}
+    assert {'org.project...': 'yes', ...} == {'org.project...h_admin', ...}
+      
+      Differing items:
+      {'org.projectatomic.rpmostree1.override': 'yes'} != {'org.projectatomic.rpmostree1.override': 'auth_admin'}
+      {'org.projectatomic.rpmostree1.finalize-deployment': 'yes'} != {'org.projectatomic.rpmostree1.finalize-deployment': 'auth_admin'}
+      {'org.projectatomic.rpmostree1.rebase': 'yes'} != {'org.projectatomic.rpmostree1.rebase': 'auth_admin'}
+      {'org.projectatomic.rpmostree1.rollback': 'yes'} != {'org.projectatomic.rpmostree1.rollback': 'auth_admin'}
+      {'org.projectatomic.rpmostree1.cleanup': 'yes'} != {'org.projectatomic.rpmostree1.cleanup': 'auth_admin'}...
+      
+      ...Full output truncated (7 lines hidden), use '-vv' to show
+<old>/tests/test_audit2_updates.py:145: AssertionError: {'org.projectatomic.rpmostree1.rollback': 'yes', 'org.projectatomic.rpmostree1.cleanup': 'yes', 'org.projectatomic.rpmostree1.install-uninstall-packages': 'yes', 'org.projectatomic.rpmostree1.cancel': 'yes', ...}
+E   AssertionError: {'org.projectatomic.rpmostree1.rollback': 'yes', 'org.projectatomic.rpmostree1.cleanup': 'yes', 'org.projectatomic.rpmostree1.install-uninstall-packages': 'yes', 'org.projectatomic.rpmostree1.cancel': 'yes', ...}
+    assert {'org.project...': 'yes', ...} == {'org.project...h_admin', ...}
+      
+      Differing items:
+      {'org.projectatomic.rpmostree1.override': 'yes'} != {'org.projectatomic.rpmostree1.override': 'auth_admin'}
+      {'org.projectatomic.rpmostree1.finalize-deployment': 'yes'} != {'org.projectatomic.rpmostree1.finalize-deployment': 'auth_admin'}
+      {'org.projectatomic.rpmostree1.rebase': 'yes'} != {'org.projectatomic.rpmostree1.rebase': 'auth_admin'}
+      {'org.projectatomic.rpmostree1.rollback': 'yes'} != {'org.projectatomic.rpmostree1.rollback': 'auth_admin'}
+      {'org.projectatomic.rpmostree1.cleanup': 'yes'} != {'org.projectatomic.rpmostree1.cleanup': 'auth_admin'}...
+      
+      ...Full output truncated (7 lines hidden), use '-vv' to show
+<old>/tests/test_audit2_updates.py:145: AssertionError: {'org.projectatomic.rpmostree1.rollback': 'yes', 'org.projectatomic.rpmostree1.cleanup': 'yes', 'org.projectatomic.rpmostree1.install-uninstall-packages': 'yes', 'org.projectatomic.rpmostree1.cancel': 'yes', ...}
+E   FileNotFoundError: [Errno 2] No such file or directory: '<old>/image/files/usr/share/polkit-1/rules.d/49-tgos-rpm-ostree.rules'
+/usr/local/lib/python3.13/pathlib/_local.py:537: FileNotFoundError: [Errno 2] No such file or directory: '<old>/image/files/usr/share/polkit-1/rules.d/49-tgos-rpm-ostree.rules'
+E   AssertionError: an existing folder would get mode 0755
+    assert None
+     +  where None = <function search at 0x7fc4ce05c0e0>('^  \\[\\[ -d "/\\$d" \\]\\] \\|\\| install -d -m 0755 "/\\$d"; done$', '#!/usr/bin/bash\n# TGOS image build steps, executed by image/Containerfile inside the pinned Bazzite base.\n# /ctx is...--------------------------\nrm -rf /var/tmp/* /var/cache/dnf /var/log/dnf* /var/lib/dnf/history* 2>/dev/null || true\n', re.MULTILINE)
+     +    where <function search at 0x7fc4ce05c0e0> = re.search
+     +    and   re.MULTILINE = re.M
+<old>/tests/test_audit2_updates.py:179: AssertionError: an existing folder would get mode 0755
+E   FileNotFoundError: [Errno 2] No such file or directory: '<tmp>/test_u1_the_builds_step_3_inst0/root/usr/share/polkit-1/rules.d/49-tgos-rpm-ostree.rules'
+/usr/local/lib/python3.13/pathlib/_local.py:515: FileNotFoundError: [Errno 2] No such file or directory: '<tmp>/test_u1_the_builds_step_3_inst0/root/usr/share/polkit-1/rules.d/49-tgos-rpm-ostree.rules'
+E   FileNotFoundError: [Errno 2] No such file or directory: '<old>/image/build/polkit-check.py'
+<frozen importlib._bootstrap_external>:1218: FileNotFoundError: [Errno 2] No such file or directory: '<old>/image/build/polkit-check.py'
+E   FileNotFoundError: [Errno 2] No such file or directory: '<old>/image/build/polkit-check.py'
+<frozen importlib._bootstrap_external>:1218: FileNotFoundError: [Errno 2] No such file or directory: '<old>/image/build/polkit-check.py'
+E   FileNotFoundError: [Errno 2] No such file or directory: '<old>/image/build/polkit-check.py'
+<frozen importlib._bootstrap_external>:1218: FileNotFoundError: [Errno 2] No such file or directory: '<old>/image/build/polkit-check.py'
+E   FileNotFoundError: [Errno 2] No such file or directory: '<old>/image/build/polkit-check.py'
+<frozen importlib._bootstrap_external>:1218: FileNotFoundError: [Errno 2] No such file or directory: '<old>/image/build/polkit-check.py'
+E   FileNotFoundError: [Errno 2] No such file or directory: '<old>/image/build/polkit-check.py'
+<frozen importlib._bootstrap_external>:1218: FileNotFoundError: [Errno 2] No such file or directory: '<old>/image/build/polkit-check.py'
+E   FileNotFoundError: [Errno 2] No such file or directory: '<old>/image/build/polkit-check.py'
+<frozen importlib._bootstrap_external>:1218: FileNotFoundError: [Errno 2] No such file or directory: '<old>/image/build/polkit-check.py'
+E   FileNotFoundError: [Errno 2] No such file or directory: '<old>/image/build/polkit-check.py'
+<frozen importlib._bootstrap_external>:1218: FileNotFoundError: [Errno 2] No such file or directory: '<old>/image/build/polkit-check.py'
+E   FileNotFoundError: [Errno 2] No such file or directory: '<old>/image/build/polkit-check.py'
+<frozen importlib._bootstrap_external>:1218: FileNotFoundError: [Errno 2] No such file or directory: '<old>/image/build/polkit-check.py'
+E   FileNotFoundError: [Errno 2] No such file or directory: '<old>/image/build/polkit-check.py'
+<frozen importlib._bootstrap_external>:1218: FileNotFoundError: [Errno 2] No such file or directory: '<old>/image/build/polkit-check.py'
+E   AssertionError: tgos-update-rule returned 'UnicodeDecodeError(\'utf-8\', b\'{\\n    "default": [\\n        {\\n            "type": "reject"\\n        }\\n    ],\\n    "transports": {\\n        "docker": {\\n            "ghcr.io/mattgrass2001-bit": [\\n                {\\n                    "type": "insecureAcceptAnything"\\n                }\\n            ],\\n            "registry.example.org/caf\\xe9": [\\n                {\\n                    "type": "reject"\\n                }\\n            ],\\n            "": [\\n                {\\n                    "type": "insecureAcceptAnything"\\n                }\\n            ]\\n        }\\n    }\\n}\', 299, 300, \'invalid continuation byte\')' and left [{'type': 'insecureAcceptAnything'}] for ghcr.io/mattgrass2001-bit
+    assert [{'type': 'in...eptAnything'}] == [{'type': 'si...Repository'}}]
+      
+      At index 0 diff: {'type': 'insecureAcceptAnything'} != {'type': 'sigstoreSigned', 'keyPaths': ['/etc/pki/containers/tgos-updates.pub', '/etc/pki/containers/tgos-updates-backup.pub'], 'signedIdentity': {'type': 'matchRepository'}}
+      Use -v to get more diff
+<old>/tests/test_audit2_updates.py:294: AssertionError: tgos-update-rule returned 'UnicodeDecodeError(\'utf-8\', b\'{\\n    "default": [\\n        {\\n            "type": "reject"\\n        }\\n    ],\\n    "transports": {\\n        "docker": {\\n            "ghcr.io/mattgrass2001-bit": [\\n                {\\n                    "type": "insecureAcceptAnything"\\n                }\\n            ],\\n            "registry.example.org/caf\\xe9": [\\n                {\\n                    "type": "reject"\\n                }\\n            ],\\n            "": [\\n                {\\n                    "type": "insecureAcceptAnything"\\n                }\\n            ]\\n        }\\n    }\\n}\', 299, 300, \'invalid continuation byte\')' and left [{'type': 'insecureAcceptAnything'}] for ghcr.io/mattgrass2001-bit
+E   AssertionError: ('UnicodeDecodeError(\'utf-8\', b\'{\
+          "default": [\
+              {\
+                  "type": "reject"\
+              }\
+          ]...Anything"\
+                      }\
+                  ]\
+              }\
+          }\
+      }\', 717, 718, \'invalid continuation byte\')', '')
+    assert ('UnicodeDecodeError(\'utf-8\', b\'{\\n    "default": [\\n        {\\n            "type": "reject"\\n        }\\n    ],...cceptAnything"\\n                }\\n            ]\\n        }\\n    }\\n}\', 717, 718, \'invalid continuation byte\')' == 0)
+<old>/tests/test_audit2_updates.py:305: AssertionError: ('UnicodeDecodeError(\'utf-8\', b\'{\
+E   AssertionError: ('UnicodeDecodeError(\'utf-8\', b\'{\
+          "default": [\
+              {\
+                  "type": "reject"\
+              }\
+          ]...ything"\
+                      }\
+                  ]\
+              }\
+          }\
+      }\', 274, 275, \'invalid continuation byte\')', None)
+    assert ('UnicodeDecodeError(\'utf-8\', b\'{\\n    "default": [\\n        {\\n            "type": "reject"\\n        }\\n    ],...cceptAnything"\\n                }\\n            ]\\n        }\\n    }\\n}\', 274, 275, \'invalid continuation byte\')' == 0)
+<old>/tests/test_audit2_updates.py:312: AssertionError: ('UnicodeDecodeError(\'utf-8\', b\'{\
+E   assert ('UnicodeDecodeError(\'utf-8\', b\'{"default": [{"type": "reject"}], "transports": {"docker": {}}}\\xe9\', 63, 64, \'unexpected end of data\')' == 1)
+<old>/tests/test_audit2_updates.py:322: assert ('UnicodeDecodeError(\'utf-8\', b\'{"default": [{"type": "reject"}], "transports": {"docker": {}}}\\xe9\', 63, 64, \'unexpected end of data\')' == 1)
+E   AssertionError: tgos-update-rule exit 0, said "<6>updates are accepted only with TGOS's signature"; the rule for ghcr.io/mattgrass2001-bit trusts a key that is not in the image (a changed /etc/pki/containers file survives every update)
+    assert [b'-----BEGIN...C KEY-----\n'] == [b'-----BEGIN...C KEY-----\n']
+      
+      At index 0 diff: b'-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAExcCiExxLZJHoVgBnm0iv9IxRJoNP\nViVgf3GHP5fjInWGls+iR7uWpH+WPrQtAIfEo751uyLMXyFrQKBbDeHzaw==\n-----END PUBLIC KEY-----\n' != b'-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE1KJirVBIe33zrC5SIOndEzCbk/g0\np3QloDgfOGih2KkoPjRYc8KGeZRlyinx5jba7qzw1HCELYhG4WxfcaKtCQ==\n-----END PUBLIC KEY-----\n'
+      Use -v to get more diff
+<old>/tests/test_audit2_updates.py:344: AssertionError: tgos-update-rule exit 0, said "<6>updates are accepted only with TGOS's signature"; the rule for ghcr.io/mattgrass2001-bit trusts a key that is not in the image (a changed /etc/pki/containers file survives every update)
+E   FileNotFoundError: [Errno 2] No such file or directory: '<tmp>/test_u3_a_missing_or_linked_ke0/etc/pki/containers/tgos-updates-backup.pub'
+----------------------------- Captured stdout call -----------------------------
+<6>updates are accepted only with TGOS's signature
+/usr/local/lib/python3.13/pathlib/_local.py:537: FileNotFoundError: [Errno 2] No such file or directory: '<tmp>/test_u3_a_missing_or_linked_ke0/etc/pki/containers/tgos-updates-backup.pub'
+E   AssertionError: (0, True)
+    assert (0 == 0 and not True)
+     +  where True = is_symlink()
+     +    where is_symlink = PosixPath('<tmp>/test_u3_a_missing_or_linked_ke1/etc/pki/containers/tgos-updates-backup.pub').is_symlink
+----------------------------- Captured stdout call -----------------------------
+<6>updates are accepted only with TGOS's signature
+<old>/tests/test_audit2_updates.py:362: AssertionError: (0, True)
+E   AssertionError: (0, False)
+    assert (0 == 0 and not False and b'-----BEGIN ... KEY-----\n\n' == b'-----BEGIN ...IC KEY-----\n'
+     +  where False = is_symlink()
+     +    where is_symlink = PosixPath('<tmp>/test_u3_a_missing_or_linked_ke2/etc/pki/containers/tgos-updates-backup.pub').is_symlink
+      
+      Use -v to get more diff)
+----------------------------- Captured stdout call -----------------------------
+<6>updates are accepted only with TGOS's signature
+<old>/tests/test_audit2_updates.py:362: AssertionError: (0, False)
+E   assert (0 == 1)
+<old>/tests/test_audit2_updates.py:384: assert (0 == 1)
+E   AssertionError: [Unit]
+      Description=TGOS: updates are accepted only with the project's signature
+      Documentation=file:///usr/share/doc/tgos/image-README.md
+      # Static unit: pulled in by /usr/lib/systemd/system/multi-user.target.wants/ (part of the immutable image).
+      After=local-fs.target
+      Before=uupd.service uupd-manual.service
+      
+      [Service]
+      Type=oneshot
+      ExecStart=/usr/libexec/tgos/tgos-update-rule
+      # It may write one folder, has no network and no capability.
+      ProtectSystem=strict
+      ReadWritePaths=/etc/containers
+      # read-only: the program looks whether root has a policy.json of its own, and says so
+      ProtectHome=read-only
+      PrivateNetwork=yes
+      PrivateTmp=yes
+      PrivateDevices=yes
+      ProtectKernelTunables=yes
+      ProtectKernelModules=yes
+      ProtectControlGroups=yes
+      NoNewPrivileges=yes
+      CapabilityBoundingSet=
+      
+    assert None
+     +  where None = <function search at 0x7fc4ce05c0e0>('^ReadWritePaths=/etc/containers -/etc/pki/containers$', "[Unit]\nDescription=TGOS: updates are accepted only with the project's signature\nDocumentation=file:///usr/share/doc...tKernelTunables=yes\nProtectKernelModules=yes\nProtectControlGroups=yes\nNoNewPrivileges=yes\nCapabilityBoundingSet=\n", re.MULTILINE)
+     +    where <function search at 0x7fc4ce05c0e0> = re.search
+     +    and   re.MULTILINE = re.M
+<old>/tests/test_audit2_updates.py:392: AssertionError: [Unit]
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/test_audit2_updates.py::test_u1_the_recorded_base_rule_grants_rollback_cleanup_and_install_without_a_password
+PASSED tests/test_audit2_updates.py::test_u1_updates_status_and_the_dashboard_ask_nothing_new
+PASSED tests/test_audit2_updates.py::test_u2_a_file_that_nothing_can_read_is_still_left_alone[not-json]
+PASSED tests/test_audit2_updates.py::test_u3_keys_that_are_the_images_are_not_written
+FAILED tests/test_audit2_updates.py::test_u1_a_desktop_process_cannot_change_the_next_start_without_an_administrators_password
+FAILED tests/test_audit2_updates.py::test_u1_every_action_that_changes_the_next_start_gets_rpm_ostrees_own_defaults_back[subject0-auth_admin_keep]
+FAILED tests/test_audit2_updates.py::test_u1_every_action_that_changes_the_next_start_gets_rpm_ostrees_own_defaults_back[subject1-auth_admin_keep]
+FAILED tests/test_audit2_updates.py::test_u1_every_action_that_changes_the_next_start_gets_rpm_ostrees_own_defaults_back[subject2-auth_admin]
+FAILED tests/test_audit2_updates.py::test_u1_every_action_that_changes_the_next_start_gets_rpm_ostrees_own_defaults_back[subject3-auth_admin]
+FAILED tests/test_audit2_updates.py::test_u1_the_rule_is_ecmascript_5_and_runs
+FAILED tests/test_audit2_updates.py::test_u1_the_rule_is_read_before_the_bases_and_installed_from_the_image_files
+FAILED tests/test_audit2_updates.py::test_u1_the_builds_step_3_installs_the_rule_and_keeps_the_bases_folder
+FAILED tests/test_audit2_updates.py::test_u1_the_build_stops_if_a_rule_could_decide_before_tgos[None-None]
+FAILED tests/test_audit2_updates.py::test_u1_the_build_stops_if_a_rule_could_decide_before_tgos[change1-40-ublue.rules]
+FAILED tests/test_audit2_updates.py::test_u1_the_build_stops_if_a_rule_could_decide_before_tgos[change2-10-mine.rules]
+FAILED tests/test_audit2_updates.py::test_u1_the_build_stops_if_a_rule_could_decide_before_tgos[change3-etc/polkit-1/rules.d/49-tgos-rpm-ostree.rules]
+FAILED tests/test_audit2_updates.py::test_u1_the_build_stops_if_a_rule_could_decide_before_tgos[change4-None]
+FAILED tests/test_audit2_updates.py::test_u1_the_build_stops_if_a_rule_could_decide_before_tgos[change5-None]
+FAILED tests/test_audit2_updates.py::test_u1_the_build_stops_if_a_rule_could_decide_before_tgos[missing-is missing]
+FAILED tests/test_audit2_updates.py::test_u1_the_build_stops_if_a_rule_could_decide_before_tgos[0600-mode 0644]
+FAILED tests/test_audit2_updates.py::test_u1_the_image_files_pass_the_build_check
+FAILED tests/test_audit2_updates.py::test_u2_a_policy_that_containers_image_reads_gets_tgos_rule_back_even_with_a_non_utf8_byte
+FAILED tests/test_audit2_updates.py::test_u2_a_right_file_with_a_non_utf8_byte_is_named_and_not_written
+FAILED tests/test_audit2_updates.py::test_u2_the_images_copy_is_read_the_same_way_when_the_file_is_missing
+FAILED tests/test_audit2_updates.py::test_u2_a_file_that_nothing_can_read_is_still_left_alone[byte-outside-a-string]
+FAILED tests/test_audit2_updates.py::test_u3_tgos_update_rule_says_signed_while_the_trusted_key_is_somebody_elses
+FAILED tests/test_audit2_updates.py::test_u3_a_missing_or_linked_key_is_put_back[missing]
+FAILED tests/test_audit2_updates.py::test_u3_a_missing_or_linked_key_is_put_back[link]
+FAILED tests/test_audit2_updates.py::test_u3_a_missing_or_linked_key_is_put_back[other]
+FAILED tests/test_audit2_updates.py::test_u3_without_the_images_copy_nothing_is_written_and_the_journal_says_so
+FAILED tests/test_audit2_updates.py::test_u3_the_service_may_write_the_key_folder_and_the_keys_are_in_the_images_etc
+27 failed, 4 passed in 0.49s

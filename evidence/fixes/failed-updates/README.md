@@ -108,4 +108,6 @@ Not shown:
 - On the bootc path, `bootc upgrade` runs inside the updater and needs no service. If rpm-ostree's service is not running then, and
   starting it during the shutdown is refused (not read), a listed version that bootc loaded just before the shutdown can still
   start once.
+  *Closed on 2026-12-15 by E-173 ([record](../bootc-shutdown/README.md), D-086, UNIT): systemd refuses that start (read in its
+  source), and `after` then asks bootc and has ostree keep the version out of the boot menu.*
 - A transaction that runs longer than 120 s.

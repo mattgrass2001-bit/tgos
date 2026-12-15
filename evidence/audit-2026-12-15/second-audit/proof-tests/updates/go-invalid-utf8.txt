@@ -1,0 +1,6 @@
+json.Valid: true
+json.Unmarshal error: <nil>
+scope "ghcr.io/NS" -> [map[type:insecureAcceptAnything]]
+scope "registry.example.org/caf�" -> [map[type:reject]]
+Decoder.Token key: "registry.example.org/caf�"
+Decoder.Token ended with: EOF after 29 tokens

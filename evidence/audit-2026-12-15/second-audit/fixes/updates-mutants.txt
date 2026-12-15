@@ -1,0 +1,30 @@
+# evidence/audit-2026-12-15/second-audit/fixes/updates_mutants.py on the fix (branch local/fix-updates, working tree before the commit), 2026-12-15, Python 3.13.18, node v22.23.5
+$ python3 -I evidence/audit-2026-12-15/second-audit/fixes/updates_mutants.py
+without a fault: 204 passed in 4.77s
+caught   U-1 rollback left out of the rule: tests/test_audit2_updates.py::test_u1_a_desktop_process_cannot_change_the_next_start_without_an_administrators_password
+caught   U-1 cleanup left out of the rule: tests/test_audit2_updates.py::test_u1_a_desktop_process_cannot_change_the_next_start_without_an_administrators_password
+caught   U-1 cancel left out of the rule: tests/test_audit2_updates.py::test_u1_a_desktop_process_cannot_change_the_next_start_without_an_administrators_password
+caught   U-1 deploy left out of the rule: tests/test_audit2_updates.py::test_u1_every_action_that_changes_the_next_start_gets_rpm_ostrees_own_defaults_back[subject0-auth_admin_keep]
+caught   U-1 upgrade asks too: tests/test_audit2_updates.py::test_u1_updates_status_and_the_dashboard_ask_nothing_new
+caught   U-1 client-management asks too: tests/test_audit2_updates.py::test_u1_updates_status_and_the_dashboard_ask_nothing_new
+caught   U-1 AUTH_SELF_KEEP instead of an administrator: tests/test_audit2_updates.py::test_u1_a_desktop_process_cannot_change_the_next_start_without_an_administrators_password
+caught   U-1 kept also for remote sessions: tests/test_audit2_updates.py::test_u1_every_action_that_changes_the_next_start_gets_rpm_ostrees_own_defaults_back[subject2-auth_admin]
+caught   U-1 an arrow function (duktape cannot run it): tests/test_audit2_updates.py::test_u1_the_rule_is_ecmascript_5_and_runs
+caught   U-1 the file sorts after the base's: tests/test_audit2_updates.py::test_u1_a_desktop_process_cannot_change_the_next_start_without_an_administrators_password
+caught   U-1 build makes existing folders 0755 again: tests/test_audit2_updates.py::test_u1_the_rule_is_read_before_the_bases_and_installed_from_the_image_files
+caught   U-1 build does not run the check: tests/test_audit2_updates.py::test_u1_the_rule_is_read_before_the_bases_and_installed_from_the_image_files
+caught   U-1 check ignores /etc: tests/test_audit2_updates.py::test_u1_the_build_stops_if_a_rule_could_decide_before_tgos[change2-10-mine.rules]
+caught   U-1 check ignores a file of the same name in /etc: tests/test_audit2_updates.py::test_u1_the_build_stops_if_a_rule_could_decide_before_tgos[change3-etc/polkit-1/rules.d/49-tgos-rpm-ostree.rules]
+caught   U-1 check ignores the mode: tests/test_audit2_updates.py::test_u1_the_build_stops_if_a_rule_could_decide_before_tgos[0600-mode 0644]
+caught   U-2 strict decoding again: tests/test_audit2_updates.py::test_u2_a_policy_that_containers_image_reads_gets_tgos_rule_back_even_with_a_non_utf8_byte
+caught   U-2 no word in the journal: tests/test_audit2_updates.py::test_u2_a_policy_that_containers_image_reads_gets_tgos_rule_back_even_with_a_non_utf8_byte
+caught   U-2 decoding errors make the file unreadable: tests/test_audit2_updates.py::test_u2_a_policy_that_containers_image_reads_gets_tgos_rule_back_even_with_a_non_utf8_byte
+caught   U-3 keys not checked: tests/test_audit2_updates.py::test_u3_tgos_update_rule_says_signed_while_the_trusted_key_is_somebody_elses
+caught   U-3 a link counts as right: tests/test_audit2_updates.py::test_u3_a_missing_or_linked_key_is_put_back[link]
+caught   U-3 a missing image copy is ignored: tests/test_audit2_updates.py::test_u3_without_the_images_copy_nothing_is_written_and_the_journal_says_so
+caught   U-3 a failure ends with 0: tests/test_audit2_updates.py::test_u3_without_the_images_copy_nothing_is_written_and_the_journal_says_so
+caught   U-3 'signed' said after a key was put back: tests/test_audit2_updates.py::test_u3_tgos_update_rule_says_signed_while_the_trusted_key_is_somebody_elses
+caught   U-3 key written with mode 0600: tests/test_audit2_updates.py::test_u3_a_missing_or_linked_key_is_put_back[missing]
+caught   U-3 the unit may not write the key folder: tests/test_audit2_updates.py::test_u3_the_service_may_write_the_key_folder_and_the_keys_are_in_the_images_etc
+25 of 25 planted faults caught
+(exit status 0)

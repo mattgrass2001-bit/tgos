@@ -102,6 +102,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-062](#d-062) | One desktop notice at the login when this start does not meet the anti-cheat requirements | accepted | 2026-12-15 |
 | [D-063](#d-063) | From stock Bazzite to TGOS: a program of its own writes TGOS's update rule, then `bootc switch` | accepted | 2026-12-15 |
 | [D-070](#d-070) | Plain `http://` to a loopback verifier only when root or the agent's own user owns the answering socket | accepted | 2026-12-15 |
+| [D-071](#d-071) | rpm-ostree asks for an administrator's password before it changes what the next start runs, or keeps root's update from it | accepted; UNIT | 2026-12-15 |
+| [D-072](#d-072) | The update keys stay in `/etc` and are put back from the image's copy at every start | accepted; UNIT | 2026-12-15 |
 | [D-080](#d-080) | Microsoft's 2023 Secure Boot certificates in the firmware are shown, not judged, and counted only by their exact bytes | accepted | 2026-12-15 |
 | [D-081](#d-081) | The firmware's dbx is compared with Microsoft's signed updates, the optional revocations kept apart, and shown, not judged | accepted | 2026-12-15 |
 | [D-095](#d-095) | What publishers say about Secure Boot, a TPM or attestation is recorded per title, with its source, and changes no status | accepted | 2026-12-15 |
@@ -1530,7 +1532,9 @@ Open decisions that only the project's owner can take are not recorded here unti
   command, more than the `20-` drop-in's 180 s.
   Still open: on the bootc path, `bootc upgrade` runs inside the updater and needs no service. rpm-ostree's service ends 60 s
   after its last use, and starting it during a shutdown may be refused (not read). A listed version that bootc loaded right
-  before a shutdown can then still start once. A wait longer than 120 s is not covered either. UNIT only: the order at a shutdown
+  before a shutdown can then still start once. *Closed in code on 2026-12-15 by [D-086](#d-086) (E-173, UNIT only, [UNTESTED] at a
+  real shutdown): systemd refuses that start (inferred from its source); `after` then asks bootc and locks the loaded deployment's
+  finalization, alternative 2 below with bootc's status as the second way to read the digest.* A wait longer than 120 s is not covered. UNIT only: the order at a shutdown
   was read in the units and not seen in a VM.
 - **Evidence:** E-132, [record](../evidence/fixes/failed-updates/README.md),
   [shutdown-source.txt](../evidence/fixes/failed-updates/shutdown-source.txt); `tests/test_failed_updates.py`.
@@ -1789,6 +1793,133 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Consequences:** The person runs the printed command. The recipe is useful only where Steam's list exists. Whether the messages are right on a PC is [UNTESTED] (KI-76).
 - **Evidence:** [docs/linux-annoyances.md](linux-annoyances.md), `tests/test_game_drives.py`, [record](../evidence/fixes/everyday-tweaks/README.md).
 
+### D-071
+
+**rpm-ostree asks for an administrator's password before it changes what the next start runs, or keeps root's update from it**
+
+- **Status:** accepted; widened by the review of E-152 (RU-1), which added `upgrade` and `repo-refresh`. UNIT: node stood
+  in for polkitd's duktape; no running polkitd has shown it.
+- **Decided:** 2026-12-15 (E-152).
+- **Context:** Bazzite's polkit rule `org.projectatomic.rpmostree1.rules` answers yes, without a password, for
+  rpm-ostree's `rollback`, `cleanup`, `cancel`, `install-uninstall-packages`, `upgrade`, `repo-refresh`, `reload-daemon`
+  and `client-management` (recorded in the lab images of 2026-12-03). rpm-ostree's own `.policy` file asks for an
+  administrator's password for all of them except `client-management`. So any program of the logged-in administrator could
+  make the previous, older version the next start (it still gets `met`, KI-29), drop the update that the daily updater
+  loaded, stop root's update, or layer packages ([KI-96](known-issues.md), second audit U-1). TGOS closed Bazzite's own
+  rollback tools for a different reason ([D-029](#d-029)), but not rpm-ostree's D-Bus interface. The review of the first
+  version (RU-1) found two more ways through the actions it had left to the base, read in the sources of rpm-ostree 2026.3,
+  ostree 2026.4, bootc 1.17.1 and uupd 1.5.10, not run
+  ([28 facts](../evidence/audit-2026-12-15/second-audit/fixes/update-path-source.txt)):
+  - `rpm-ostree upgrade --lock-finalization` stages the newest version locked, and ostree does not apply a locked
+    version at shutdown. rpm-ostree upgrades from the first deployment, so from that staged one; root's daily
+    `rpm-ostree upgrade` (uupd on a PC with local rpm-ostree changes) then finds "No upgrade available" and the lock
+    stays. On a PC without local changes, uupd's `bootc upgrade` undoes the lock.
+  - rpm-ostree's daemon refuses a new transaction while one runs, for every caller. A download through `repo-refresh`
+    (`refresh-md`, `DownloadUpdateRpmDiff`) is such a transaction, so a program that starts one again and again keeps
+    root's update from running.
+- **Decision:** `image/files/usr/share/polkit-1/rules.d/49-tgos-rpm-ostree.rules`, which polkitd reads before the base's
+  file (the files of all folders sorted by name, the first rule that answers decides), answers for 13 actions as rpm-ostree's
+  `.policy` does: `AUTH_ADMIN_KEEP` in an active local session, `AUTH_ADMIN` otherwise. The actions are `rollback`,
+  `cleanup`, `cancel`, `upgrade`, `repo-refresh`, `install-uninstall-packages`, `install-local-packages`, `override`,
+  `deploy`, `rebase`, `bootconfig`, `finalize-deployment` and `repo-modify`: every action that changes what the next start
+  runs or where packages come from, or that starts a transaction which can keep root's update from the next start.
+  `reload-daemon` and `client-management` are left to the base: every rpm-ostree command needs `client-management`, and
+  rpm-ostree never asks for it interactively. `image/build/polkit-check.py` stops the build if a rules file that polkitd
+  reads earlier names rpm-ostree's actions. Step 3 of `build.sh` no longer changes the mode of a folder that the base has.
+- **Rejected alternatives and why:**
+  - Leaving the base's rule and documenting it: a silent rollback to an older version that still gets `met`, or a daily
+    `cleanup -p`, needs no privilege at all. A password for commands that an owner rarely types costs little.
+  - `polkit.Result.NO` for these actions: going back must stay possible from the desktop ([D-028](#d-028); the
+    coordinator's constraint). With `NO`, a desktop user would need a terminal and `sudo`.
+  - Replacing or editing the base's file (the same name in `/usr` or `/etc`): a file in `/usr` would hide every later
+    change of the base's rule, and a file in `/etc` survives updates, so a change of TGOS's would never arrive (the
+    problem of KI-101). A separate file read first changes only the 13 actions.
+  - `AUTH_SELF` (the user's own password): an account outside `wheel` could then roll back with its own password, which is
+    more than rpm-ostree's own default allows. For the installer's first account, which is in `wheel`, the window is
+    the same.
+  - `AUTH_ADMIN` without keep: rpm-ostree's own default keeps the authorization for a few minutes in an active
+    session. Matching it is the least surprise; the harm is the same whether one or two commands follow.
+  - Leaving `upgrade` to the base (the first version): it lets a program lock the next update (above). A narrower rule is
+    not possible: polkit sees the action, not the method's options (`lock-finalization`), and `rpm-ostree upgrade --check`
+    and `--preview` use the same action. Its cost is a password for `rpm-ostree upgrade` typed without `sudo`. No program
+    of the desktop user was found that calls it in the background: the daily `uupd`, the updater app's "Start update"
+    (`uupd-manual.service`) and `rpm-ostreed-automatic` run as root, and the base has no Discover, GNOME Software or
+    PackageKit daemon. rpm-ostree asks polkit with interaction allowed, so such a program would open the password window
+    instead of failing silently. That nothing of the desktop does is not shown (lab check 10 of the record).
+  - Leaving `repo-refresh` to the base: the reviewer's reason, that a download makes uupd skip the update on the bootc
+    path, does not hold (uupd 1.5.10 runs the update after a check that found nothing, and uupd 1.5.9 did so in 0.1.7's
+    runs), but the busy daemon does. Its cost is a password for `rpm-ostree refresh-md` typed without `sudo`.
+  - An unlock step of TGOS's own after uupd (for example `rpm-ostree finalize-deployment` or a check of the staged
+    deployment's lock): it would act on a lock that root set on purpose, too, and adds a program on the update path. The
+    password closes the way for the desktop and leaves root's choices alone.
+- **Consequences:** `rpm-ostree rollback`, `cleanup`, `cancel`, `install`, `uninstall`, `override`, `upgrade` (also
+  `--check` and `--preview`) and `refresh-md` typed without `sudo` now ask for the password in the desktop's window. A text
+  console needs `sudo`. Root is never asked: the daily update, the updater app's "Start update", TGOS's services and
+  `ujust` recipes (`pkexec`) are unchanged. Bazzite's own `ujust` recipes were not read; one that runs these commands as
+  the user now asks. A program of the desktop that asks rpm-ostree for these actions in the background would now open the
+  password window; none was found. Not closed by any polkit rule: uupd skips the daily update when the 5-minute load,
+  the memory use or the network is above its limits, or the network is metered (a user can mark a connection so without a
+  password), so a program of the desktop that keeps one of them high at the update's time still keeps the update away
+  (a residual, [KI-96](known-issues.md)). One more way was closed by a file instead of a rule (the second review, RU2-2):
+  uupd's lock `/run/uupd.lock` is created 0644 and never removed, and `flock` needs only read access, so a program could hold
+  it and end every later run at once with exit 0. `image/files/usr/lib/tmpfiles.d/tgos-uupd-lock.conf` (`f /run/uupd.lock 0600 root root -`)
+  makes it root's alone before uupd runs; uupd opens an existing file without changing its mode (uupd 1.5.10, `pkg/filelock`). On a running system
+  that is **[UNTESTED]**. A later base whose rule is named
+  before `49-tgos-rpm-ostree.rules` and names rpm-ostree stops the build, and a person decides. A rule that answers for
+  every action without naming rpm-ostree is not seen by the check.
+- **Evidence:** E-152; [record](../evidence/audit-2026-12-15/second-audit/fixes/updates.md);
+  [audit](../evidence/audit-2026-12-15/second-audit/updates-audit.md);
+  [review](../evidence/audit-2026-12-15/second-audit/review/updates/README.md); `tests/test_audit2_updates.py`
+  (`test_u1_*`); `tests/test_audit2_updates_review.py` (`test_rr1_*`); [INV-16](security-invariants.md#inv-16);
+  [KI-96](known-issues.md).
+
+### D-072
+
+**The update keys stay in `/etc` and are put back from the image's copy at every start**
+
+- **Status:** accepted. UNIT. That `/usr/etc` holds the keys on a running TGOS, and that SELinux lets the unit write
+  `/etc/pki/containers`, are not shown.
+- **Decided:** 2026-12-15 (E-152).
+- **Context:** TGOS's rule for updates names two key files, `/etc/pki/containers/tgos-updates.pub` and
+  `tgos-updates-backup.pub`. An update keeps a changed `/etc` file (ostree's 3-way merge), and `tgos-update-rule`
+  compared only the rule, so a PC whose key file was changed once kept that key across every update. A new key after a
+  theft (threat model R8) would never reach it, and the journal said "signed" ([KI-101](known-issues.md), second audit
+  U-3).
+- **Decision:** the key paths stay in `/etc`. At every start `tgos-update-rule` compares each key file that the running
+  version's rule names under `/etc` with the image's copy in `/usr/etc` (ostree keeps the image's own `/etc` there), and
+  writes the image's bytes if the file differs, is missing or is a link. It logs each one, says "signed" only if nothing
+  was put back, and fails the unit if a copy cannot be read or written. The unit may write `/etc/pki/containers`.
+- **Rejected alternatives and why:**
+  - Option A, key paths in `/usr` (`/usr/etc/pki/containers/...` or `/usr/share/tgos/keys/...`), as the auditor
+    suggested. It is the cleaner end state, but not now:
+    - the `/etc` path is the one shown PHYSICAL to accept updates (E-064, E-069); a `/usr` path is shown with no real
+      bootc, rpm-ostree and SELinux;
+    - a mistake there fails closed on every PC at once, and the fix for it would have to be accepted under the broken
+      rule;
+    - the switch tool from stock Bazzite ([D-063](#d-063)) writes the rule into a running Bazzite, whose `/usr` it cannot
+      write;
+    - `lab/github-update-test.sh` swaps the `/etc` keys to show a refusal;
+    - every PC's `policy.json` would be rewritten once, with a journal line that reads like a repair.
+
+    It can follow once a lab run has shown a `/usr` path with the real tools.
+  - Logging a different key without putting it back: the stolen key would stay trusted, and the journal is not read on
+    a game PC.
+  - Doing nothing: the finding stays.
+- **Consequences:** on a PC whose keys are the image's, nothing is written and the journal is unchanged. A key that root
+  put at TGOS's path is replaced at the next start; images of one's own need another key file and another address. Root
+  can still change the key between two starts, as with the rule itself (outside the threat model). When the image's keys
+  change, every PC gets them at the first start of the new version. Since the review of E-152 (RU-2) the program reads a
+  key file only if it is a regular file no larger than the image's copy, without following a link and without blocking;
+  a FIFO, a device or a larger file is put back like a changed one. Since the second review (RU2-1) a key that has a second name, is not root's or is writable by group or others is put back too (checked on the opened file), and a `policy.json` with one of these marks, or that is a link, is written again as a root-owned 0644 file, with its content read through the link so that the administrator's other rules stay: a program that can still write the file after the repair could open the rule again, and root's daily update reads it. It repairs `policy.json` before it looks at the keys,
+  and an error in the key check fails the unit after the rule is back. The unit has a start timeout of 60 s, so a hang
+  cannot hold `uupd`, which waits for it, for ever.
+- **Evidence:** E-152; [record](../evidence/audit-2026-12-15/second-audit/fixes/updates.md);
+  [review](../evidence/audit-2026-12-15/second-audit/review/updates/README.md); `tests/test_audit2_updates.py`
+  (`test_u3_*`); `tests/test_audit2_updates_review.py` (`test_rr2_*`, `test_ru2_*`), `tests/test_audit2_updates_review2.py` (`test_rr2x_*`, `test_gap2_*`); [INV-16](security-invariants.md#inv-16);
+  [KI-101](known-issues.md); `/usr/etc` seen on installed systems:
+  [VIRTUAL](../evidence/fixes/real-pc/menu/update-and-key-file.txt),
+  [PHYSICAL](../evidence/physical/settings-2026-12-15.txt).
+
 ### D-052
 
 **One core dump is cut at 2 GiB; nothing is changed for memory pressure or the DualSense touchpad**
@@ -1937,7 +2068,8 @@ Open decisions that only the project's owner can take are not recorded here unti
   next, as before; otherwise with the same ostree call, because rpm-ostree's cleanup removes every deployment before the running one,
   the older version included; that removal reads the status itself right before, and `after` runs one at a time (a lock in
   `/run/tgos`), because the same call on an old list would move another entry. When an update at a shutdown could not be checked (the
-  gap of KI-55 on the bootc path), a note in `/var/lib/tgos` keeps a person's entry at the next start, once. Bazzite's rollback helper
+  gap of KI-55 on the bootc path; since [D-086](#d-086) only when bootc cannot tell either), a note in `/var/lib/tgos` keeps a person's
+  entry at the next start, once. Bazzite's rollback helper
   and the terminal tip name `back`. `image/build/rollback-check.py` lists the
   program as TGOS's own place that changes the next start.
 - **Rejected alternatives and why:** (1) Keep `hold` as the advice: it stops security fixes for as long as the person forgets to end it.
@@ -1966,6 +2098,72 @@ Open decisions that only the project's owner can take are not recorded here unti
   release, 0.1.8 and older keep the old way, and the documents say so. UNIT only: no VM or PC has run it.
 - **Evidence:** `tests/test_failed_updates.py`, `tests/test_update_source.py`, [record](../evidence/fixes/updates-back/README.md),
   [first review](../evidence/fixes/updates-back/review.md), [second review](../evidence/fixes/updates-back/review-2.md).
+
+### D-086
+
+**At a shutdown without rpm-ostree's service, bootc says what was loaded, and ostree keeps a listed version out of the boot menu**
+
+- **Status:** accepted. It closes the gap that [D-061](#d-061) left open; D-036's removal changes only at such a shutdown.
+- **Decided:** 2026-12-15 ([E-173](../DEVELOPMENT.md)).
+- **Context:** uupd updates with `bootc upgrade` when bootc's status calls the PC compatible (no local rpm-ostree changes; uupd's
+  `drv/system/system.go`), inside its own process and without rpm-ostree's service. That service ends 60 s after its last use, and
+  systemd refuses to start it while the PC shuts down (inferred from its source, not seen): a start that would replace the shutdown's
+  queued, irreversible job is "destructive" (`src/core/transaction.c`), and `rpm-ostreed.service` keeps the default
+  `Conflicts=shutdown.target`. So when the PC
+  shut down after bootc had loaded a listed version and while uupd still ran, `after` could not ask what was loaded, and ostree wrote
+  the version into the boot menu: it started once more. For a version a person left with `back`, a note ([D-085](#d-085)) kept the
+  skip.
+- **Decision:** when rpm-ostree's service cannot be asked at a shutdown and `systemctl is-active rpm-ostreed.service` says `inactive`
+  or `failed`, `after` asks bootc (`bootc status --format=json`; bootc reads ostree itself, and uupd reads the same
+  `.status.staged.image.imageDigest`). If the loaded deployment's digest is listed and was not loaded before the update, `after` writes D-085's note and
+  runs `ostree admin lock-finalization` (ostree 2023.8 and later), which needs no service but takes ostree's lock (60 s at most).
+  `ostree-finalize-staged.service` stops after the updater and then writes nothing into the boot menu; the next start runs what would
+  have started without the update. The lock is checked: bootc must still name the same deployment (else the lock is taken back with
+  `--unlock`, because it may have landed on another one) and say it is locked (`downloadOnly`); an older bootc does not say it, and
+  then ostree's mark in `/run/ostree/staged-deployment-locked` counts. The note is written also when the lock holds, until a VM shows
+  the lock at a real shutdown: if the version started after all, a person's skip would otherwise end. All waits together end within
+  230 s, inside the updaters' `TimeoutStopSec=600`. When bootc cannot tell (an error,
+  a deployment with local rpm-ostree changes, which bootc shows without an image, anything that is not a whole digest), when the
+  service may still run (any state but `inactive` and `failed`), or when the lock cannot be set or checked, it stays as before: the journal says so, and D-085's note is
+  written.
+- **Rejected alternatives and why:**
+  1. Start rpm-ostree's service at the shutdown: systemd refuses it (above).
+  2. Write ostree's mark in `/run` directly: it is ostree's private path (`ostree-sysroot-private.h`). The command writes it and the
+     mark in the loaded deployment's own data, and it is ostree's interface.
+  3. Use bootc's answer also while rpm-ostree's service still runs and only the bus is gone: the service could load an update after
+     bootc was asked, so "nothing listed is loaded" would not be sure.
+  4. Lock every update loaded at a shutdown ([D-061](#d-061)'s alternative 2 without the digest): it drops good updates.
+  5. Read the digest from ostree's commit metadata (`ostree show`): bootc and uupd already read it from bootc's status, and a third way
+     to read it would be one more place to keep right.
+- **Consequences:** a listed version that bootc loaded right before a shutdown no longer starts once more. The next daily update loads
+  it again (or a newer version) and removes it the usual way. ostree removes the unfinalized deployment's files at its next cleanup.
+  The rpm-ostree path keeps D-061's wait. UNIT only: read in ostree's, bootc's, uupd's, systemd's and rpm-ostree's source
+  ([source.txt](../evidence/fixes/bootc-shutdown/source.txt)); never seen at a real shutdown, in a VM or on a PC.
+- **Evidence:** `tests/test_failed_updates.py`, [record](../evidence/fixes/bootc-shutdown/README.md).
+
+### D-087
+
+**A flag that a later Anaconda renames loses the kernel-key pages, but keeps the page for a missing password**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-15 ([E-174](../DEVELOPMENT.md)), for KI-52.
+- **Context:** TGOS's installer add-ons read Anaconda's flags `automatedInstall` and `ksprompt` while their pages are loaded or put into
+  the list. Anaconda catches only `ImportError` while it loads them and nothing while it reads `completed` to make its list, and its
+  `Flags` is a dataclass with slots, so a renamed flag would raise `AttributeError` and stop the installer at its start. The flags are read with a default instead, and the default decides what a page
+  does when the flag is missing.
+- **Decision:** for the pages about the kernel key (graphical and text), a missing flag counts as an automatic installation: the page is
+  left out, as with every other fault in them. For the text page that asks for a missing password (KI-07), a missing flag counts as a
+  person being there: the page stays in the list. It leaves by itself, unseen, when every user has a password, and asks for one when a
+  user has none (any user with a name, as before).
+- **Rejected alternatives and why:** (1) The same default for all three pages: "left out" would let a user without a password through in
+  text mode, which KI-07's fix exists to stop; "kept" would make the kernel-key text page wait before every automatic
+  installation. (2) Catch `AttributeError` around the class body: the graphical page's `postForHub` is read when Python makes the class,
+  where a `try` around one name is no clearer than `getattr`.
+- **Consequences:** under such an Anaconda, an automatic installation with a user without a password (any user with a name, also one
+  that is not an administrator) waits at the password page; an
+  installation by a person shows no blue-screen answers (the guide still has them, §7.2). UNIT only; with Anaconda 45.30 both flags
+  exist and nothing changes.
+- **Evidence:** `tests/test_installer.py`, [record](../evidence/fixes/anaconda-flags/README.md).
 
 ### D-095
 
