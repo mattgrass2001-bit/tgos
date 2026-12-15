@@ -75,12 +75,15 @@ systemd-262.2-1.fc45.x86_64
 -rwxr-xr-x. 1 root root 343 Dec  7 04:43 /usr/bin/tgos
 
 /usr/libexec/tgos/:
-total 52
+total 96
 -rwxr-xr-x. 1 root root   657 Dec  7 04:43 tgos-dashboard-helper
+-rwxr-xr-x. 1 root root 12208 Dec  7 04:43 tgos-failed-updates
+-rwxr-xr-x. 1 root root 13209 Dec  7 04:43 tgos-gpu-runtime-pm
 -rwxr-xr-x. 1 root root  1046 Dec  7 04:43 tgos-mode
 -rwxr-xr-x. 1 root root  4407 Dec  7 04:43 tgos-mok-check
 -rwxr-xr-x. 1 root root 14033 Dec  7 04:43 tgos-protected-hardening
 -rwxr-xr-x. 1 root root 10984 Dec  7 04:43 tgos-protected-sysctl
+-rwxr-xr-x. 1 root root 15551 Dec  7 04:43 tgos-update-kargs
 -rwxr-xr-x. 1 root root  4368 Dec  7 04:43 tgos-update-rule
 
 ## units

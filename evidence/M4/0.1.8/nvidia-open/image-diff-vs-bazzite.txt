@@ -1,4 +1,4 @@
-# podman image diff ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07 localhost/tgos-nvidia:0.1.8 (2026-12-15T06:34:18Z)
+# podman image diff ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07 localhost/tgos-nvidia:0.1.8 (2026-12-15T08:24:33Z)
 # Directories whose metadata changed are listed as C. Nothing under /usr/lib/modules, /usr/lib/efi,
 # /usr/lib/bootupd or /boot may appear (kernel, shim, GRUB untouched).
 C /etc
@@ -17,12 +17,22 @@ D /etc/xdg/plasmakeyboardrc
 C /usr
 C /usr/bin
 C /usr/bin/bazzite-rollback-helper
+D /usr/bin/gamemoderun
 D /usr/bin/tgos
 D /usr/bin/tgos-dashboard
 C /usr/lib
+C /usr/lib/NetworkManager
+C /usr/lib/NetworkManager/conf.d
+D /usr/lib/NetworkManager/conf.d/90-tgos-hostname.conf
+D /usr/lib/NetworkManager/conf.d/90-tgos-wifi-powersave.conf
 C /usr/lib/bootc
 C /usr/lib/bootc/kargs.d
 D /usr/lib/bootc/kargs.d/10-tgos-protected.toml
+C /usr/lib/environment.d
+D /usr/lib/environment.d/60-tgos-shader-cache.conf
+C /usr/lib/greenboot
+C /usr/lib/greenboot/green.d
+D /usr/lib/greenboot/green.d/50-tgos-failed-updates
 C /usr/lib/os-release
 C /usr/lib/python3.15
 C /usr/lib/python3.15/site-packages
@@ -60,6 +70,7 @@ C /usr/lib/tmpfiles.d
 D /usr/lib/tmpfiles.d/tgos-dashboard.conf
 C /usr/lib/udev
 C /usr/lib/udev/rules.d
+D /usr/lib/udev/rules.d/70-tgos-amdgpu-atpx.rules
 C /usr/lib/udev/rules.d/71-logi-ffb-uhid.rules
 C /usr/lib64
 C /usr/lib64/python3.15

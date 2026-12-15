@@ -1,4 +1,4 @@
-# reproducibility check (2026-12-15T06:31:35Z): same context with other file times, --no-cache rebuild
-first build:  id 4e916cef0426bdc306227eaa13886ee91dc400212e3da74bb1e7039140246322
-second build: id 4e916cef0426bdc306227eaa13886ee91dc400212e3da74bb1e7039140246322
+# reproducibility check (2026-12-15T08:22:37Z): same context with other file times, --no-cache rebuild
+first build:  id f4202f296493d29cd8c8739a18afd0606b55a5c4aebda02f193ad8eb928541e2
+second build: id f4202f296493d29cd8c8739a18afd0606b55a5c4aebda02f193ad8eb928541e2
 RESULT: identical image id (config + layer digests)
