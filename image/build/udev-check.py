@@ -4,13 +4,17 @@
 A program that may open /dev/uhid or /dev/uinput can type, aim and click as if a keyboard or a mouse did it, under any name. One that may read other devices can log what is typed.
 The base of 0.1.8 brought a rule that gave /dev/uhid to every user, for one racing wheel (TGOS replaces that file, 71-logi-ffb-uhid.rules). So a person has to read
 
-  * a rule (or a line in tmpfiles.d) that lets everybody read or write a device that makes input or hands it out, or that runs chmod or setfacl for such a device;
+  * a rule (or a line in tmpfiles.d) that lets everybody read or write a device that makes input or hands it out, gives it to a user or a group other than root, or runs a
+    program as root or starts a unit for it: such a program can do the same (chown, install ...), and this check cannot read it;
   * a rule that gives such a device to the person at the screen ("uaccess") or to any session that asks for it ("xaccess-..."), and so to every program there, if it makes whole HID
     devices (PRIVATE), or if the rule is about every device of a kind on which typing can be read (TYPING), not only certain products. /dev/uinput may belong to the person at the
     screen: Steam Input needs it, as in every Bazzite;
   * a rule that runs a program as root, or starts a unit, for an input device that a program can make with /dev/uinput. Such a program chooses the device's name and numbers.
     (Rules about HID devices, such as the one that changes a Logitech wheel's driver, are not looked at: no program can make those up as long as /dev/uhid belongs to root.)
-  * a rule with a part that this check cannot read.
+  * a rule with a part that this check cannot read, or a static node that it does not follow.
+
+Patterns are matched with the C library's fnmatch(), as udev and systemd-tmpfiles match them, and files are listed as systemd 262 lists them. The prover of 0.1.8 found 30 lines
+that the real udev 255 and systemd-tmpfiles acted on and an earlier version of this check passed (evidence/fixes/real-pc/base/prover, F1); they are in the tests.
 
 What was read and is all right stands in KNOWN with the reason, by the rule's whole text: a rule that changes has to be read again.
 
@@ -18,9 +22,13 @@ The rules are not run but judged for every kind of device with yes, no or maybe,
 device can never have. One from /dev/uinput has no USB parent, for example, so a rule that asks for a USB vendor is not about it.
 """
 import argparse
+import ctypes
+import functools
+import os
 import re
+import shlex
+import stat
 import sys
-from fnmatch import fnmatchcase
 from pathlib import Path
 
 # A file hides one of the same name in a later folder
@@ -31,6 +39,20 @@ TOKEN = re.compile(r'([A-Z_]+)\s*(?:\{([^}]*)\})?\s*(==|!=|\+=|-=|:=|=)\s*([ei]?
 YES, MAYBE, NO = 2, 1, 0
 ASKS = ("==", "!=")
 NUMBERS = [*range(100), 100, 137, 255, 1023]
+FNM_CASEFOLD = 1 << 4
+
+
+@functools.cache
+def _libc():
+    libc = ctypes.CDLL(None)
+    libc.fnmatch.argtypes, libc.fnmatch.restype = (ctypes.c_char_p, ctypes.c_char_p, ctypes.c_int), ctypes.c_int
+    return libc
+
+
+def fnmatch(pattern: str, name: str, nocase: bool = False) -> bool:
+    """The C library's fnmatch(), with which udev and systemd-tmpfiles match: it knows classes such as [[:digit:]], [^...] and backslashes. (Python's fnmatch knows none of
+    them: KERNEL=="uh[[:alpha:]]d" did not fit "uhid" here, but did for udev. Prover of 0.1.8, F1.)"""
+    return _libc().fnmatch(pattern.encode(errors="surrogateescape"), name.encode(errors="surrogateescape"), FNM_CASEFOLD if nocase else 0) == 0
 
 
 class Device:
@@ -50,6 +72,11 @@ TYPING = ("/dev/hidraw*", "/dev/usb/hiddev*", "/dev/usbmon*", "/dev/input/event*
 # The attributes that name a product or its maker, and the properties that every keyboard has. A rule that asks for nothing but other attributes and these properties is about every
 # device of a kind.
 PRODUCT = ("idVendor", "idProduct", "bcdDevice", "manufacturer", "product", "serial", "interface", "name", "phys", "uniq", "modalias", "id/vendor", "id/product", "id/version")
+NUMBERED = ("idVendor", "idProduct", "bcdDevice", "id/vendor", "id/product", "id/version")
+ORDINARY = ("AT Translated Set 2 keyboard", "Generic USB Keyboard", "USB Keyboard", "HID Keyboard Device", "USB Optical Mouse", "Power Button", "isa0060/serio0/input0",
+            "usb-0000:00:14.0-1/input0", "input:b0011v0001p0001eAB41-e0,1,4,11,14,k71,72,ram4,l0,1,2,sfw", "hid:b0003g0001v00001A2Bp00003C4D")
+UNUSUAL = ("0000", "ffff", "1a2b", "e5c7")
+BUSES, HID_MAKERS = ("0003", "0005", "0006", "0018", "001F"), ("1A2B:3C4D.0001", "E5C7:9F80.0002")       # a HID device's name: bus, maker, product, number
 COMMON = ("ACTION", "DEV*", "DRIVER", "SUBSYSTEM", "MAJOR", "MINOR", "TAGS", "*SEAT", "ID_BUS", "ID_TYPE", "ID_PATH*", "ID_INPUT", "ID_INPUT_KEY*", "ID_INTEGRATION",
           "ID_USB_DRIVER", "ID_USB_INTERFACE*", "ID_USB_TYPE")
 NODES = [Device("/dev/uhid", ["uhid"], "misc", "", []), Device("/dev/vhci", ["vhci"], "misc", "", []), Device("/dev/uinput", ["uinput"], "misc", "", []),
@@ -70,13 +97,31 @@ BUILTIN = {"input_id": ["ID_INPUT*"], "path_id": ["ID_PATH*"], "keyboard": [], "
            "usb_id": ["ID_VENDOR*", "ID_MODEL*", "ID_REVISION", "ID_SERIAL*", "ID_TYPE", "ID_INSTANCE", "ID_BUS", "ID_USB_*"]}
 
 
+def masks(f: Path) -> bool:
+    """A link to /dev/null or an empty file: it hides the file of the same name in a later folder, and is no file of its own."""
+    try:
+        if f.is_symlink() and os.path.normpath(os.readlink(f)) == "/dev/null":
+            return True
+        st = f.stat()
+    except OSError:
+        return False
+    return stat.S_ISCHR(st.st_mode) and st.st_rdev == os.makedev(1, 3) or stat.S_ISREG(st.st_mode) and st.st_size == 0
+
+
 def files(root: Path, folders, suffix: str) -> list[Path]:
-    """The files that count, in the order in which they are read. A link to /dev/null hides the file of the same name in a later folder."""
-    seen = {}
+    """The files that count, in the order in which they are read, as systemd 262 lists them (CONF_FILES_REGULAR | CONF_FILES_FILTER_MASKED): only a mask hides the file of the
+    same name in a later folder. An entry that is neither a mask nor a regular file (a folder, a link that leads nowhere) is passed over, and the later file counts. (Before, such an
+    entry hid it from this check, but not from udev 262. Prover of 0.1.8, F1.)"""
+    seen, masked = {}, set()
     for d in folders:
         for f in sorted((root / d).glob("*" + suffix)):
-            seen.setdefault(f.name, f)
-    return [seen[n] for n in sorted(seen) if seen[n].is_file()]
+            if f.name in seen or f.name in masked:
+                continue
+            if masks(f):
+                masked.add(f.name)
+            elif f.is_file():
+                seen[f.name] = f
+    return [seen[n] for n in sorted(seen)]
 
 
 def rules(root: Path):
@@ -107,9 +152,7 @@ def hwdb_names(root: Path) -> set[str]:
 
 def answer(values, op: str, nocase: bool, pattern: str) -> int:
     """Does "a|b*" fit? All values: yes, some: maybe, none: no. The other way round for !=."""
-    if nocase:
-        values, pattern = [v.lower() for v in values], pattern.lower()
-    hits = sum(any(fnmatchcase(v, p) for p in pattern.replace("[^", "[!").split("|")) for v in values)
+    hits = sum(any(fnmatch(p, v, nocase) for p in pattern.split("|")) for v in values)
     got = YES if hits == len(values) else MAYBE if hits else NO
     return got if op == "==" else YES - got
 
@@ -136,21 +179,85 @@ def asks(token, dev: Device, env: set[str]) -> int:
         return MAYBE if plain in dev.attrs or re.match(r"\[|power/|.*\.\.", plain) else NO                    # ("[dmi/id]board_name" asks another device)
     if key == "ENV" and attr in ("DEVNAME", "SUBSYSTEM"):
         return answer((dev.nodes or [""]) if attr == "DEVNAME" else [dev.subsystem], op, nocase, value)
-    if key == "ENV" and attr not in env and not any("*" in e and fnmatchcase(attr, e) for e in env):
+    if key == "ENV" and attr not in env and not any("*" in e and fnmatch(e, attr) for e in env):
         return answer([""], op, nocase, value)                                                                # nothing sets it, so it is empty
     return MAYBE
 
 
+def narrow(key: str, attr: str, pattern: str, nocase: bool) -> bool:
+    """Does every alternative of a pattern fit only certain products? Not if it fits the empty string (a device without the attribute too) or begins with a wildcard
+    ("*Keyboard*", "[0-9a-f]*"), if it fits a value that ordinary keyboards and mice have or a number that no rule names, or, for a parent's name, if it fits HID devices of any
+    maker on one bus ("*0003:*"). (Before, "*|x", "[0-9a-f]*" and "*Keyboard*" counted as certain products. Prover of 0.1.8, F1.)"""
+    for p in pattern.split("|"):
+        if fnmatch(p, "", nocase):
+            return False
+        if key == "KERNELS":
+            if not re.search(r"[:*][0-9A-Fa-f]{4}", p) or any(all(fnmatch(p, f"{bus}:{maker}", nocase) for maker in HID_MAKERS) for bus in BUSES):
+                return False
+        elif p[:1] in ("*", "?", "[") or any(fnmatch(p, v, nocase) for v in (UNUSUAL if attr in NUMBERED else ORDINARY)):
+            return False
+    return True
+
+
 def picks(token) -> int:
     """1: only certain devices fit this condition, by their maker, their product or a kind that nobody types on. -1: all but such devices fit. 0: it is about something else."""
-    key, attr, op, _, value = token
+    key, attr, op, nocase, value = token
+    if key == "ENV" and not any(fnmatch(c, attr) for c in COMMON):                                          # a property that only certain devices have
+        alternatives = value.split("|")
+        if any(fnmatch(p, "", nocase) for p in alternatives) != (op == "=="):                                 # it does not hold without the property: ENV{X}=="?*", ENV{X}!=""
+            return 1
+        return -1 if op == "!=" or not any(fnmatch(p, v, nocase) for p in alternatives for v in ("0", "1", "x")) else 0          # ENV{X}=="" or !="1"; ENV{X}=="*" is all
     if key in ("ATTR", "ATTRS"):
-        certain = value.strip("?*") and re.sub(r"^(\./|device/)+", "", attr) in PRODUCT
-    elif key == "ENV":
-        certain = not any(fnmatchcase(attr, c) for c in COMMON)
+        attr = re.sub(r"^(\./|device/)+", "", attr)
+        certain = attr in PRODUCT and narrow(key, attr, value, nocase)
     else:
-        certain = key == "KERNELS" and re.search(r"[:*][0-9A-Fa-f]{4}", value)                                # the maker's number, as in "0003:046D:C2DD.*" and "*28DE:*"
-    return 0 if not certain else 1 if (op == "==") == bool(value) else -1
+        certain = key == "KERNELS" and narrow(key, attr, value, nocase)                                     # the maker's number, as in "0003:046D:C2DD.*" and "*28DE:*"
+    return 0 if not certain else 1 if op == "==" else -1
+
+
+def static_nodes(tokens) -> list[str]:
+    return [v.removeprefix("static_node=") for key, _, op, _, v in tokens if key == "OPTIONS" and op not in ASKS and v.startswith("static_node=")]
+
+
+def static_node(name: str) -> str | None:
+    """The node that OPTIONS+="static_node=NAME" gives its rights to at every start of udevd: it opens "/dev/" + NAME and follows links. None if NAME is not a plain name (".",
+    "..", "//", or a folder of links such as char/, block/ and by-id/): this check does not follow those. (Before, "./uhid" and "input/../uhid" were not read as /dev/uhid.
+    Prover of 0.1.8, F1.)"""
+    parts = name.split("/")
+    if any(p in ("", ".", "..") or p.startswith("by-") for p in parts) or parts[0] in ("char", "block"):
+        return None
+    return "/dev/" + name
+
+
+def braces(path: str) -> list[str]:
+    """{a,b} expanded, as glob() does it for systemd-tmpfiles (GLOB_BRACE)."""
+    m = re.search(r"\{([^{}]*)\}", path)
+    if not m:
+        return [path]
+    return [x for option in m[1].split(",") for x in braces(path[:m.start()] + option + path[m.end():])]
+
+
+def tmpfiles_paths(path: str) -> list[str]:
+    """The paths that a tmpfiles.d line names, as patterns: a specifier ("%h") may be anything, braces are expanded, and the path is cleaned as path_simplify() does it ("//",
+    "/./"); ".." is taken away too, which systemd-tmpfiles 255 refuses. (Before, "//dev/uhid", "/dev/./uhid" and "/dev/{uhid,uinput}" were not read. Prover of 0.1.8, F1.)"""
+    path = re.sub(r"%.", lambda m: "%" if m[0] == "%%" else "*", path)
+    paths = braces(path) if path.count("{") <= 8 else ["*"]                       # (more than that: anything)
+    return [os.path.normpath(re.sub(r"^/+", "/", p)) for p in paths]
+
+
+def tmpfiles_opens(part: list[str]) -> bool:
+    """Does a tmpfiles.d line give what it names to anybody but root: an ACL, an extended attribute (a security label), rights for others, or a user or group?"""
+    mode, user, group = (part[2:5] + ["-"] * 3)[:3]
+    if part[0][:1] in ("a", "A", "t", "T"):
+        return True
+    if mode != "-" and (not re.fullmatch(r"[:~]*[0-7]+", mode) or int(mode.lstrip(":~"), 8) & 0o006):
+        return True
+    return any(v.lstrip(":") not in ("-", "", "root", "0") for v in (user, group))
+
+
+def tmpfiles_covers(part: list[str], node: str) -> bool:
+    """Does the line act on this node: by its path, or (Z and A) on a folder above it?"""
+    return any(fnmatch(p, node) or part[0][:1] in ("Z", "A") and fnmatch(p.rstrip("/") + "/*", node) for p in tmpfiles_paths(part[1]))
 
 
 def for_device(all_rules, dev: Device, hwdb: set[str]):
@@ -165,7 +272,7 @@ def for_device(all_rules, dev: Device, hwdb: set[str]):
                 here = bool(here) or ways.pop(value)
         asked = [(t, MAYBE if t[0] in ("PROGRAM", "IMPORT") else asks(t, dev, env)) for t in tokens if t[2] in ASKS or t[0] in ("PROGRAM", "IMPORT")]
         applies = here is not None and all(a != NO for _, a in asked)
-        static = any(k == "OPTIONS" and f"/dev/{v.removeprefix('static_node=')}" in dev.nodes for k, _, _, _, v in tokens)
+        static = any(static_node(v) in dev.nodes for v in static_nodes(tokens))
         if not applies and not static:                                           # (a static node gets its rights at every start, whatever is asked and whoever gets here)
             continue
         picked = [picks(t) for t, a in asked if a == MAYBE]
@@ -187,50 +294,72 @@ def for_device(all_rules, dev: Device, hwdb: set[str]):
 
 
 def gives_away(dev: Device, tokens, every: bool) -> bool:
+    """Does the rule give such a device to anybody but root, or may it? A program that root runs for the device may (chown, chgrp, install ...), so every such program counts,
+    and so does every owner and group but root. (Before, only chmod and setfacl in a program counted, and owner and group not at all. Prover of 0.1.8, F1.)"""
+    if runs_as_root(tokens):
+        return True
     late = any(key == "TAG" and op == "==" and "uaccess" in value for key, _, op, _, value in tokens)          # systemd's own last step for the devices that have the tag
     for key, attr, op, _, value in tokens:
-        if key in ("RUN", "PROGRAM", "IMPORT") and re.search(r"\b(chmod|setfacl)\b", value):
+        if key in ("RUN", "PROGRAM", "IMPORT") and re.search(r"\b(chmod|chown|chgrp|setfacl)\b", value):
             return True
         if op in (*ASKS, "-="):
             continue
+        if key in ("OWNER", "GROUP") and value not in ("root", "0"):               # (with a group and no MODE udev makes it 0660)
+            return True
         if key == "MODE" and (not re.fullmatch(r"[0-7]+", value) or int(value, 8) & 0o006):
             return True
-        handed_out = re.fullmatch(r"uaccess|xaccess-.*", value) and (key == "TAG" or key == "RUN" and attr == "builtin" and not late)
+        handed_out = re.fullmatch(r"uaccess|xaccess-.*", value) and (key == "TAG" or key in ("RUN", "IMPORT") and attr == "builtin" and not late)
         if handed_out and (dev.what in PRIVATE or every and dev.what in TYPING):
             return True
     return False
 
 
+LATER = ("SYSTEMD_WANTS", "REMOVE_CMD")                                         # properties with which root starts a unit, or a command when the device goes away
+
+
 def runs_as_root(tokens) -> bool:
-    return any(key in ("RUN", "PROGRAM", "IMPORT") and attr in ("", "program") or key == "ENV" and attr == "SYSTEMD_WANTS" and op not in ASKS
+    return any(key in ("RUN", "PROGRAM", "IMPORT") and attr in ("", "program") or key == "ENV" and attr in LATER and op not in ASKS
                for key, attr, op, _, value in tokens if value)
 
 
+def fields(line: str) -> list[str]:
+    try:
+        return shlex.split(line)
+    except ValueError:
+        return line.split()
+
+
 def found(root: Path) -> list[tuple[Path, int, str, str]]:
-    """(file, line, text, what is wrong) for every rule that gives input away or runs a program for a made-up device."""
+    """(file, line, text, what is wrong) for every rule that gives input away or runs a program for a made-up device. One line for each rule and kind of wrong."""
     all_rules, hwdb, out = rules(root), hwdb_names(root), {}
-    for f, n, text, _ in all_rules:
+    for name in sorted(hwdb & set(LATER)):
+        out[root / HWDB[-1], 0, name, "the hardware database sets a property with which root runs a program"] = []
+    for f, n, text, tokens in all_rules:
         if re.sub(r"[\s,]", "", TOKEN.sub("", text)):
-            out[f, n, text] = ("has a part that this check cannot read", [])
+            out[f, n, text, "has a part that this check cannot read"] = []
+        if any(static_node(v) is None for v in static_nodes(tokens)):
+            out[f, n, text, "names a static node in a way that this check does not follow"] = []
     for dev in NODES:
         for f, n, text, tokens, every in for_device(all_rules, dev, hwdb):
             if gives_away(dev, tokens, every):
-                out.setdefault((f, n, text), ("gives away", []))[1].append(dev.what)
+                out.setdefault((f, n, text, "gives away"), []).append(dev.what)
     for f in files(root, TMPFILES, ".conf"):
         for n, line in enumerate(f.read_text(errors="replace").splitlines(), 1):
-            part = line.split()
-            for dev in NODES if len(part) > 2 and part[1].startswith("/dev/") else []:
-                opened = part[0][0] in "aA" or re.fullmatch(r"[:~]*[0-7]+", part[2]) and int(part[2].lstrip(":~"), 8) & 0o006                     # an ACL, or rights for everybody
-                if opened and any(fnmatchcase(node, part[1]) for node in dev.nodes):
-                    out.setdefault((f, n, " ".join(part)), ("gives away", []))[1].append(dev.what)
+            if line.lstrip().startswith("#") or len(part := fields(line)) < 2 or not tmpfiles_opens(part):
+                continue
+            for dev in NODES:
+                if any(tmpfiles_covers(part, node) for node in dev.nodes):
+                    out.setdefault((f, n, " ".join(line.split()), "gives away"), []).append(dev.what)
     for dev in MADE:
         for f, n, text, tokens, _ in for_device(all_rules, dev, hwdb):
             if runs_as_root(tokens):
-                out.setdefault((f, n, text), ("runs a program as root for what any program can make up with /dev/uinput:", []))[1].append(dev.what)
-    return [(f, n, text, f"{what} {', '.join(devices)}".strip()) for (f, n, text), (what, devices) in out.items()]
+                out.setdefault((f, n, text, "runs a program as root for what any program can make up with /dev/uinput:"), []).append(dev.what)
+    return [(f, n, text, f"{what} {', '.join(devices)}".strip()) for (f, n, text, what), devices in out.items()]
 
 
-# (file, the rule's whole text): why it is all right. All of them were in the base of 0.1.7 too, except the one of logitech-trueforce
+# (file, the rule's whole text): why it is all right. The first fifteen were read in the bases of 0.1.8; all of them were in the base of 0.1.7 too, except the one of
+# logitech-trueforce. The last six were added when owner, group, every program and every unit came to count (prover of 0.1.8, F1). Their text is systemd 262.2's as it stands in
+# systemd's source, and the package's as evidence/fixes/real-pc/base/wheel-package.txt shows it. Whether Fedora's text is the same shows at the next build of the image.
 WHEEL = "only a real racing wheel with this maker's USB number: its axes and buttons can be read and turned by other users' programs too"
 SETTINGS = " ".join("/sys/class/hidraw/%k/device/" + name for name in (
     "wheel_*", "range", "range_restore", "gain", "autocenter", "combine_pedals", "damper_level", "spring_level", "friction_level"))
@@ -256,6 +385,19 @@ KNOWN = {
     ("70-logitech-trueforce.rules", rf'''RUN+="/bin/sh -c 'for f in {SETTINGS}; do [ -e \"$$f\" ] || continue; chmod 0666 \"$$f\"; done'"'''):
         "only a real Logitech wheel: everybody may change its settings (range, force, pedals, lights). The one file among them that takes raw commands for the wheel, "
         "wheel_hidpp_debug, is not in the driver of the image",
+    ("50-udev-default.rules", 'SUBSYSTEM=="input", GROUP="input"'): "systemd's own: every input node belongs to the group input. TGOS's installer "
+        "puts its user into wheel only (lab/image-iso.sh); whoever is put into input later can read every keyboard",
+    ("50-udev-default.rules", 'ACTION=="remove", ENV{REMOVE_CMD}!="", RUN+="$env{REMOVE_CMD}"'): "systemd's own: when a device goes away it runs what a rule or the hardware "
+        "database put into REMOVE_CMD, and this check counts each of those as running a program",
+    ("60-fido-id.rules", 'SUBSYSTEM=="hidraw", IMPORT{program}="fido_id"'): "systemd's own: reads the HID description of the device in /sys and prints whether it is a "
+        "security key (FIDO); it changes no rights",
+    ("99-systemd.rules", 'ENV{ID_SMARTCARD_READER}=="?*", TAG+="systemd", ENV{SYSTEMD_WANTS}+="smartcard.target", ENV{SYSTEMD_USER_WANTS}+="smartcard.target"'):
+        "systemd's own: a smart-card reader starts the target of that name, which is no program",
+    ("99-systemd.rules", 'ENV{SYSTEMD_MACHINE_TAG}=="?*", TAG+="systemd", ENV{SYSTEMD_WANTS}+="systemd-machine-tag@$env{SYSTEMD_MACHINE_TAG}.service"'):
+        "systemd's own: a device with this property adds a word to the machine's tags in systemd-hostnamed (systemd-machine-tag@.service); nothing is done with the device",
+    ("70-logitech-trueforce.rules", 'SUBSYSTEM=="input", KERNEL=="event*", ATTRS{idVendor}=="046d", ATTRS{idProduct}=="c262|c266|c267|c26d|c26e|c268|c272|c276", '
+     'GROUP="input", MODE="0660", TAG+="uaccess"'): "only a real Logitech wheel with these USB numbers: its event nodes get the group that every input node has, and go to the "
+        "person at the screen",
 }
 
 

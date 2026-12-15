@@ -287,6 +287,16 @@ def udev_root(root: Path, **rules) -> Path:
     ('SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_INPUT_KEYBOARD}=="1", TAG+="uaccess"', "/dev/input/event*"),                # all keyboards
     ('SUBSYSTEM=="hidraw", ATTRS{idVendor}!="054c", TAG+="uaccess"', "/dev/hidraw*"),                                          # all makers but one
     ('ENV{ID_INPUT_JOYSTICK}=="1", GOTO="end"\nKERNEL=="event*", TAG+="uaccess"\nLABEL="end"', "/dev/input/event*"),          # all but game controllers
+    # to a group or a user: udev makes the mode 0660 when a group is given (prover of 0.1.8, F1). Who is in input or users on a PC was not shown
+    ('KERNEL=="uhid", GROUP="input", MODE="0660"', "/dev/uhid"),
+    ('KERNEL=="uinput", MODE="0660", GROUP="input", TAG+="uaccess"', "/dev/uinput"),
+    ('KERNEL=="uinput", GROUP="wheel"', "/dev/uinput"),
+    ('KERNEL=="uhid", OWNER="$env{WHO}"', "/dev/uhid"),
+    # a program that root runs for the node of a real device may give it away too (chown, install ...), whatever product it is for
+    ('SUBSYSTEM=="input", ATTRS{idVendor}=="046d", RUN+="/usr/bin/x"', "/dev/input/event*, /dev/input/js*, /dev/input/mouse*"),     # (no device from /dev/uinput
+    ('SUBSYSTEM=="hidraw", KERNELS=="0003:046D:*", RUN+="/usr/bin/x"', "/dev/hidraw*"),                                         # has a USB parent or a hidraw node)
+    ('KERNEL=="uhid", ENV{SYSTEMD_WANTS}+="x.service"', "/dev/uhid"),
+    ('KERNEL=="uhid", ENV{REMOVE_CMD}="/usr/bin/x"', "/dev/uhid"),                                                            # (systemd's rule runs it when the device goes)
 ])
 def test_a_rule_that_gives_input_away_stops_the_build(tmp_path, rule, device):
     """The base of 0.1.8 made /dev/uhid writable for everybody: any program could have typed and aimed as a keyboard and mouse of any name."""
@@ -306,13 +316,21 @@ def test_a_rule_that_gives_input_away_stops_the_build(tmp_path, rule, device):
 def test_a_rule_that_runs_a_program_for_a_made_up_device_stops_the_build(tmp_path, rule, device):
     """Steam's rule gives /dev/uinput to the person at the screen, so every program of that person can make an input device with any name and number."""
     found = uc.check(udev_root(tmp_path, **{"70_new": rule + "\n"}))
-    assert len(found) == 1 and re.search(rf"70-new\.rules:\d runs a program as root for what any program can make up with /dev/uinput: {device}", found[0]), found
+    made = [f for f in found if "make up" in f]                               # (the same program for a real device's node is counted of its own: see below)
+    assert len(made) == 1 and re.search(rf"70-new\.rules:\d runs a program as root for what any program can make up with /dev/uinput: {device}", made[0]), found
+    assert all(re.match(r"usr/lib/udev/rules\.d/70-new\.rules:\d (gives away|runs a program)", f) for f in found), found
 
 
 @linux
 @pytest.mark.parametrize("rule", [
-    'KERNEL=="uhid", GROUP="input", MODE="0660"',
-    'KERNEL=="uinput", MODE="0660", GROUP="input", TAG+="uaccess"',                                                            # Steam Input: as in every Bazzite
+    'KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"',                                     # Steam Input: as in every Bazzite
+    'ACTION!="remove", KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"',
+    'SUBSYSTEM=="misc", KERNEL=="uinput", TAG+="uaccess"',                                                                     # (the five of the base: wheel-package.txt)
+    'KERNEL=="hidraw*", KERNELS=="*28DE:*", MODE="0660", TAG+="uaccess"',                                                     # Steam's controllers over Bluetooth: one maker
+    'SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="Lic Pro Controller", TAG+="uaccess"',
+    'SUBSYSTEM=="hidraw", ATTRS{idVendor}=="046d", ATTRS{idProduct}=="c262|c266", TAG+="uaccess"',
+    'SUBSYSTEM=="input", ENV{ID_INPUT_JOYSTICK}=="", GOTO="end"\nKERNEL=="event*", TAG+="uaccess"\nLABEL="end"',            # joysticks only
+    'KERNEL=="kvm", GROUP="kvm", MODE="0660", OPTIONS+="static_node=kvm"',                                                     # a group for another device
     'SUBSYSTEM=="hidraw", KERNELS=="0003:046D:C2DD.*", TAG+="uaccess", MODE="0660"',
     'KERNEL=="hidraw*", ATTRS{idVendor}!="054c", GOTO="end"\nKERNEL=="hidraw*", TAG+="uaccess"\nLABEL="end"',                  # one maker's controllers
     'SUBSYSTEM!="hidraw", GOTO="end"\nATTRS{idVendor}=="046d", GOTO="apply"\nGOTO="end"\nLABEL="apply"\nTAG+="uaccess", MODE="0660"\nLABEL="end"',
@@ -323,8 +341,7 @@ def test_a_rule_that_runs_a_program_for_a_made_up_device_stops_the_build(tmp_pat
     'KERNEL=="uhid", GOTO="end"\nSUBSYSTEM=="misc", KERNEL=="uhid", MODE="0666"\nLABEL="end"',
     'SUBSYSTEM=="tty", KERNEL=="ttyUSB*", MODE="0666"',
     'ENV{DEVTYPE}=="usb_device", GOTO="apply"\nGOTO="end"\nLABEL="apply"\nMODE="0664"\nLABEL="end"',                           # as for printers: none of these kinds has a DEVTYPE
-    'SUBSYSTEM=="input", ATTRS{idVendor}=="046d", RUN+="/usr/bin/x"',                                                          # a device from /dev/uinput has no USB parent
-    'SUBSYSTEM=="hidraw", KERNELS=="0003:046D:*", RUN+="/usr/bin/x"',                                                          # ... and no hidraw node
+    'SUBSYSTEM=="leds", KERNEL=="*::RPM[1-5]", ATTRS{idVendor}=="046d", RUN+="/usr/bin/x"',                                    # a device from /dev/uinput has no USB parent
     'SUBSYSTEM=="input", RUN{builtin}+="kmod load hid-logitech-dd"',
     '# KERNEL=="uhid", MODE="0666"',
 ])
@@ -357,18 +374,120 @@ def test_etc_and_tmpfiles_count_as_on_a_pc(tmp_path):
     assert [f.partition(": ")[0] for f in uc.check(root)] == ["usr/lib/tmpfiles.d/a.conf:2 gives away /dev/uhid", "usr/lib/tmpfiles.d/a.conf:3 gives away /dev/input/event*"]
 
 
+# The lines with which the prover of 0.1.8 tried udev-check.py, as "id|kind|line" (kind: udev, udevd, tmpfiles). The prover ran each with the real udevadm, systemd-udevd or
+# systemd-tmpfiles of systemd 255 too (evidence/fixes/real-pc/base/prover/logs/cases-summary.txt): 30 of them opened /dev/uhid, /dev/uinput or input nodes that the check passed.
+PROVER_CASES = {line.split("|")[0]: line.split("|", 2)[1:] for f in ("cases.txt", "more.txt", "more2.txt")
+                for line in (REPO / "evidence/fixes/real-pc/base/prover/cases" / f).read_text().splitlines() if line and not line.startswith("#")}
+
+
+@linux
+@pytest.mark.parametrize("case", sorted(PROVER_CASES))
+def test_every_line_of_the_prover_stops_the_build(tmp_path, case):
+    """Classes ([[:digit:]]), owner and group, every program, static nodes with "./" or "..", and tmpfiles paths with "//", "/./", braces, a folder above the node, a user or a
+    group. (T7, /dev/input/../uhid, systemd-tmpfiles 255 refused, and C7 and A6 changed nothing in the prover's run: they count anyway.)"""
+    kind, line = PROVER_CASES[case]
+    if kind == "tmpfiles":
+        root = udev_root(tmp_path)
+        (root / "usr/lib/tmpfiles.d").mkdir(parents=True)
+        (root / "usr/lib/tmpfiles.d/90-case.conf").write_text(line + "\n")
+    else:
+        root = udev_root(tmp_path, **{"90_case": line.replace("\\n", "\n") + "\n"})
+    found = uc.check(root)
+    assert found and all(re.match(r"usr/lib/(udev/rules|tmpfiles)\.d/90-case\.(rules|conf):\d ", f) for f in found), found
+
+
+def record_of_the_base(root: Path) -> Path:
+    """The udev rules of the base of 0.1.8 that the record shows: the files of logitech-trueforce (wheel-package.txt), the five lines for /dev/uinput, and the rules in KNOWN, which
+    quote the base. TGOS's file stands in the place of 71-logi-ffb-uhid.rules."""
+    record = (REPO / "evidence/fixes/real-pc/base/wheel-package.txt").read_text().split("=================== the base of 0.1.7")[0]
+    rules = root / "usr/lib/udev/rules.d"
+    rules.mkdir(parents=True)
+    for name, body in re.findall(r"^--- /usr/lib/udev/rules\.d/(\S+)\n(.*?)(?=^--- |^## )", record, re.M | re.S):
+        (rules / name).write_text(body)
+    for name, line in re.findall(r"^/usr/lib/udev/rules\.d/(\S+?):\d+:(.*uinput.*)$", record, re.M):
+        with (rules / name).open("a") as f:
+            f.write(line + "\n")
+    for name, text in uc.KNOWN:
+        if text not in [r[2] for r in uc.rules(root) if r[0].name == name]:
+            with (rules / name).open("a") as f:
+                f.write(text + "\n")
+    return root
+
+
+@linux
+def test_what_the_record_shows_of_the_base_still_passes(tmp_path):
+    """Owner, group and every program count now. The rules of the base that the record shows still pass with TGOS's file, and the base's own file still stops the build at its
+    one line. (systemd 262.2's own rules were tried with evidence/fixes/real-pc/base/fixes/udev-check-base-like.txt; the whole base can only be tried by a real build.)"""
+    root = record_of_the_base(tmp_path)
+    assert {f.name for f in (root / "usr/lib/udev/rules.d").iterdir()} >= {"70-logitech-trueforce.rules", "72-logitech-g923-rebind.rules", "60-steam-input.rules", "99-systemd.rules"}
+    assert [f.partition(": ")[0] for f in uc.check(root)] == ["usr/lib/udev/rules.d/71-logi-ffb-uhid.rules:6 gives away /dev/uhid"]       # the base's file
+    shutil.copy(FILES / OURS, root / OURS)
+    assert uc.check(root) == []
+
+
+@linux
+def test_only_a_mask_hides_a_rule_file(tmp_path):
+    """systemd 262 passes over an entry in /etc that is neither a mask (a link to /dev/null, an empty file) nor a regular file, and reads the file of the same name in /usr/lib."""
+    root = udev_root(tmp_path, **{"70_new": 'KERNEL=="uhid", MODE="0666"\n'})
+    etc = root / "etc/udev/rules.d"
+    etc.mkdir(parents=True)
+    for make, hidden in ((lambda e: e.symlink_to("/nowhere/70-new.rules"), False), (lambda e: e.mkdir(), False), (lambda e: e.symlink_to("/dev/null"), True),
+                         (lambda e: e.write_text(""), True)):
+        entry = etc / "70-new.rules"
+        make(entry)
+        assert (uc.check(root) == []) == hidden, entry
+        entry.rmdir() if entry.is_dir() and not entry.is_symlink() else entry.unlink()
+
+
+@linux
+def test_tmpfiles_lines_for_other_devices_and_folders_pass(tmp_path):
+    """systemd 262.2's own lines for /dev (static-nodes-permissions.conf), TGOS's dashboard, and a node made with root's rights."""
+    root = udev_root(tmp_path)
+    (root / "usr/lib/tmpfiles.d").mkdir(parents=True)
+    (root / "usr/lib/tmpfiles.d/a.conf").write_text("""# comment: z /dev/uhid 0666 - - -
+z /dev/snd/seq      0660 - audio -
+z /dev/loop-control 0660 - disk  -
+z /dev/net/tun      0666 - -     -
+z /dev/kvm          0666 - kvm -
+z /dev/vhost-net    0666 - kvm -
+c! /dev/uinput 0600 - - - 10:223
+c! /dev/uhid 0600 root root - 10:239
+d /run/tgos 0755 root root -
+d /var/lib/tgos/attestation 0755 root root -
+Z /dev/snd 0660 - audio -
+z /dev/input 0755 - - -
+L /dev/uhid-link - - - - /dev/null
+""")
+    assert uc.check(root) == []
+    (root / "usr/lib/tmpfiles.d/a.conf").write_text("A /dev/input - - - - group:games:rw\nt /dev/uhid - - - - security.SMACK64=_\nz /dev/uhid :0606 - - -\n")
+    assert [f.partition(": ")[0] for f in uc.check(root)] == [
+        "usr/lib/tmpfiles.d/a.conf:1 gives away /dev/input/event*, /dev/input/js*, /dev/input/mouse*", "usr/lib/tmpfiles.d/a.conf:2 gives away /dev/uhid",
+        "usr/lib/tmpfiles.d/a.conf:3 gives away /dev/uhid"]
+
+
+@linux
+def test_a_hardware_database_that_sets_a_command_stops_the_build(tmp_path):
+    """systemd's own rule runs REMOVE_CMD when a device goes away (KNOWN), so a hardware database that sets it stops the build."""
+    root = udev_root(tmp_path)
+    (root / "usr/lib/udev/hwdb.d").mkdir(parents=True)
+    (root / "usr/lib/udev/hwdb.d/70-x.hwdb").write_text("evdev:name:*:*\n ID_INPUT_KEY=1\n")
+    assert uc.check(root) == []
+    (root / "usr/lib/udev/hwdb.d/70-x.hwdb").write_text("evdev:name:*:*\n REMOVE_CMD=/usr/bin/x\n")
+    assert uc.check(root) == ["usr/lib/udev/hwdb.d:0 the hardware database sets a property with which root runs a program: REMOVE_CMD"]
+
+
 @linux
 def test_every_rule_that_was_read_is_named_as_it_stands_there(tmp_path):
     """KNOWN holds the whole text of a rule. If a later base changes it, somebody has to read it again."""
-    assert len(uc.KNOWN) == 15 and {f for f, _ in uc.KNOWN} == {
+    assert len(uc.KNOWN) == 21 and {f for f, _ in uc.KNOWN} == {
         "50-udev-default.rules", "99-fanatec-wheel-perms.rules", "99-hori-wheel.rules", "60-steam-input.rules", "71-powera-gdu.rules", "71-seat.rules", "80-iio-sensor-proxy.rules",
-        "80-libinput-device-groups.rules", "90-libinput-fuzz-override.rules", "99-input-remapper.rules", "70-logitech-trueforce.rules"}
+        "80-libinput-device-groups.rules", "90-libinput-fuzz-override.rules", "99-input-remapper.rules", "70-logitech-trueforce.rules", "60-fido-id.rules", "99-systemd.rules"}
     assert all(reason for reason in uc.KNOWN.values())
     for n, (name, text) in enumerate(uc.KNOWN):
         for change, expect in ((text, 0), (text + ', ENV{X}="1"', 1)):
             root = udev_root(tmp_path / f"{n}-{expect}", **{"00_first": 'SUBSYSTEM=="input", IMPORT{builtin}="input_id"\n'})
             (root / "usr/lib/udev/rules.d" / name).write_text(change + "\n")
-            assert len(uc.check(root)) == expect and len(uc.found(root)) >= 1, (name, change)
+            assert bool(uc.check(root)) == bool(expect) and len(uc.found(root)) >= 1, (name, change)
 
 
 def test_the_file_of_the_base_is_replaced_and_keeps_its_other_rule():
