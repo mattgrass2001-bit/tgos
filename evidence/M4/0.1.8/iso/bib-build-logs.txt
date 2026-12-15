@@ -1,0 +1,24 @@
+== iso-interactive: bootc-image-builder --type anaconda-iso, 322s, log /srv/tgos-lab/build/logs/bib-iso-interactive-20261215T074337Z.log
+Build
+        "  echo \"Install finished\" > /dev/ttyS0 || true",
+  echo "Install finished" > /dev/ttyS0 || true
+Pipeline bootiso: c0339b1dd5712008a2a46fd775c5240a390994f08e3eca12a691ac50c9bb1bf2
+Build
+Pipelines
+Build complete!
+Results saved in .
+Checkpoints
+Build complete!
+Results saved in .
+== iso-unattended: bootc-image-builder --type anaconda-iso, 222s, log /srv/tgos-lab/build/logs/bib-iso-unattended-20261215T074917Z.log
+Build
+        "  echo \"Install finished\" > /dev/ttyS0 || true",
+  echo "Install finished" > /dev/ttyS0 || true
+Pipeline bootiso: ca9ea0b8545eea7d386087c1cfeb44313e627f8c0640982ead86954faa328140
+Build
+Pipelines
+Build complete!
+Results saved in .
+Checkpoints
+Build complete!
+Results saved in .

@@ -1,0 +1,21 @@
+# 2026-12-15T07:53:01Z: RPM signature check of the osbuild source cache (/srv/tgos-lab/build/bib-store/sources/org.osbuild.files)
+# keystore: an empty rpm root holding ONLY /usr/share/pki/rpm-gpg/RPM-GPG-KEY-fedora-45-primary
+#   pub   rsa4096 2025-07-29 [SCE]
+#         4F50 A611 4CD5 C697 6A7F  1179 655A 4B02 F577 861E
+#   uid                      Fedora (45) <fedora-45-primary@fedoraproject.org>
+#   
+NOT-RPM sha256:462d3d0aefb34a05f85c92841b2f1ea5bf7120e9149e214eab0c4e1a0ac9b00e: 15501 bytes, Python script, ASCII text executable
+NOT-RPM sha256:474ef6932d6b998ec97b122a9d86af024b988d64c243f3caf01dd9e5ed41618e: 26 bytes, ASCII text
+NOT-RPM sha256:780a83476ceaa5f880e8f38f536d657ef98f057f6210164ac7e61f889498f483: 19190 bytes, ASCII text
+NOT-RPM sha256:909a78815205c721335a5b1d19ff5da64fee9d7a4c9513be02a2b0d59e0b01d6: 29 bytes, ASCII text
+non-RPM inline files in the cache (not packages): 4
+checked 967 RPMs: 967 signed by Fedora 45 (4f50a6114cd5c6976a7f1179655a4b02f577861e) with valid header+payload digests, 0 failed
+kernel/shim/grub of the installer runtime:
+  anaconda-core anaconda-core-45.30-1.fc45.x86_64 RSA/SHA256, Fri Oct 16 12:50:30 2026, Key ID 655a4b02f577861e
+  bootc bootc-1.17.1-1.fc45.x86_64 RSA/SHA256, Thu Oct  8 23:32:00 2026, Key ID 655a4b02f577861e
+  grub2-efi-x64 grub2-efi-x64-2.12-83.fc45.x86_64 RSA/SHA256, Wed Oct 14 19:23:55 2026, Key ID 655a4b02f577861e
+  grub2-efi-x64-cdboot grub2-efi-x64-cdboot-2.12-83.fc45.x86_64 RSA/SHA256, Wed Oct 14 19:23:56 2026, Key ID 655a4b02f577861e
+  kernel-core kernel-core-7.3.8-300.fc45.x86_64 RSA/SHA256, Sun Dec  6 20:33:52 2026, Key ID 655a4b02f577861e
+  lorax lorax-45.4-1.fc45.x86_64 RSA/SHA256, Tue Sep 22 21:27:42 2026, Key ID 655a4b02f577861e
+  shim-x64 shim-x64-16.1-7.x86_64 RSA/SHA256, Tue Mar 31 19:44:12 2026, Key ID 655a4b02f577861e
+  skopeo skopeo-1.25.1-2.fc45.x86_64 RSA/SHA256, Mon Nov 16 02:05:34 2026, Key ID 655a4b02f577861e
