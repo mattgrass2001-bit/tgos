@@ -1,22 +1,33 @@
 == the new test file on this tree
-tests/test_coredump_limit.py                     7 passed in 0.04s
+tests/test_coredump_limit.py                     7 passed in 0.03s
 == the same tests on an image without the new file (the old image)
 tests/test_coredump_limit.py                     7 failed in 0.14s
 == mutants: a copy of image/files with one change; every line must say 'failed'
-only ProcessSizeMax set                        3 failed, 4 passed in 0.04s
-only ExternalSizeMax set                       3 failed, 4 passed in 0.04s
-ProcessSizeMax left at 32G                     2 failed, 5 passed in 0.05s
-ExternalSizeMax left at 32G                    2 failed, 5 passed in 0.07s
+only ProcessSizeMax set                        4 failed, 3 passed in 0.05s
+only ExternalSizeMax set                       4 failed, 3 passed in 0.04s
+ProcessSizeMax left at 32G                     2 failed, 5 passed in 0.06s
+ExternalSizeMax left at 32G                    2 failed, 5 passed in 0.05s
 limits of 512M (ordinary cores cut)            3 failed, 4 passed in 0.04s
 limits of 2 (bytes)                            3 failed, 4 passed in 0.04s
-unlimited (infinity)                           3 failed, 4 passed in 0.04s
-section [Core]                                 4 failed, 3 passed in 0.07s
-core dumps stopped (Storage=none)              2 failed, 5 passed in 0.04s
-compression turned off                         2 failed, 5 passed in 0.04s
-MaxUse changed                                 2 failed, 5 passed in 0.04s
+unlimited (infinity)                           4 failed, 3 passed in 0.08s
+section [Core]                                 4 failed, 3 passed in 0.05s
+core dumps stopped (Storage=none)              4 failed, 3 passed in 0.07s
+compression turned off                         4 failed, 3 passed in 0.05s
+MaxUse changed                                 4 failed, 3 passed in 0.05s
 comment without the cost                       1 failed, 6 passed in 0.04s
-comment without the way back                   1 failed, 6 passed in 0.04s
-comment claims the freeze is gone              1 failed, 6 passed in 0.04s
-folder named coredump.d                        7 failed in 0.15s
-folder named coredump.conf                     7 failed in 0.17s
+comment without the way back                   1 failed, 6 passed in 0.03s
+comment claims the freeze is gone              1 failed, 6 passed in 0.03s
+the sign in the comment is the Compress=no text 1 failed, 6 passed in 0.03s
+text after the section header                  4 failed, 3 passed in 0.05s
+section [DEFAULT] holds the keys               4 failed, 3 passed in 0.04s
+a no-break space after a value                 5 failed, 2 passed in 0.06s
+a form feed after a value                      3 failed, 4 passed in 0.04s
+a digit of another script (U+0662)             5 failed, 2 passed in 0.06s
+a byte order mark                              5 failed, 2 passed in 0.07s
+a later file in /etc sets 32G                  1 failed, 6 passed in 0.03s
+an empty file of our name in /etc hides ours   1 failed, 6 passed in 0.03s
+a second file in /usr/lib adds a key           2 failed, 5 passed in 0.04s
+the vendor folder is a link                    2 failed, 5 passed in 0.04s
+folder named coredump.d                        7 failed in 0.11s
+folder named coredump.conf                     7 failed in 0.12s
 Rerun: evidence/fixes/memory-and-cores/run.sh from the repository's root.
