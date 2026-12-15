@@ -72,7 +72,7 @@ with 0.1.8 ([D-041](decisions.md#d-041)).
 | `dev` | `main` plus the unreleased 0.1.8, merged on 2026-12-15 in one pull request per part (PRs 8 to 14). A push to `dev` builds both images on GitHub and publishes them as untested developer builds (`tgos-dev`, `tgos-nvidia-dev`) ([build-and-test.md](build-and-test.md#branches)). |
 | `next` | Commit `224162a` of 2026-12-10, behind `main`. Not used since. |
 | `wip/0.1.8` | Superseded: its work, with the provers' fixes and the records, is on `dev`. Kept for its history. |
-| `wip/restart-tests` | The unfinished tool for the restart tests on a real PC (E-070 is reserved for it). Its [HANDOFF-restart-tests.md](https://github.com/mattgrass2001-bit/tgos/blob/wip/restart-tests/HANDOFF-restart-tests.md) says what is left. |
+| `wip/restart-tests` | Superseded: its work is on `dev` since 2026-12-15 (E-175), with [HANDOFF-restart-tests.md](../HANDOFF-restart-tests.md). Delete the branch after the E-070 record. |
 | `v0.1.6`, `v0.1.7` | Release tags. |
 
 CI runs only on version tags, on pushes to `dev`, and when started by hand (`.github/workflows/image.yml`). Nothing runs on
@@ -158,12 +158,12 @@ Windows 11. It belongs to the project's owner, who plays games on it. The rules 
 | 2 Install | PHYSICAL, at the second try (E-062, E-063) |
 | 3 Local status | PHYSICAL, `met` after the login (E-064) |
 | 4 Attest, verifier on a second machine | Partly: the verifier ran on the same PC (E-064) |
-| 5 General mode | Not run |
-| 6 Negative tests | The part without a restart: PHYSICAL, 13 passed, 0 failed (E-067). The restart part: not run (roadmap task 1) |
+| 5 Attacks without a restart (`lab/suite/physical.py`) | PHYSICAL, 13 passed, 0 failed (E-067), with the version before its refactoring |
+| 6 The tests that need a restart, General mode among them (`lab/suite/physical_restarts.py`) | Not run (roadmap task 1); the program refuses a real PC until it is rehearsed in a VM |
 | 7 DMA | Not run; needs a DMA test card |
 | 8 Performance | Not run |
 
-The branch `wip/restart-tests` renumbers steps 5 and 6.
+The steps were renumbered on 2026-12-15 (E-175): step 5 was General mode by hand, step 6 the negative tests; both are in the new steps 5 and 6.
 
 Starts so far: the PC's journal holds 10 starts of 0.1.7 from 2026-12-10 to 2026-12-14, all in Protected Gaming Mode. All
 9 starts that reached the status check during the start said `not_met` (KI-01). Only the first start was checked again
@@ -247,12 +247,14 @@ Game controller input counts as desktop activity, so that Plasma does not lock t
 | An AMD card that amdgpu would power down through ATPX on a desktop stays powered, so that the screen comes back (KI-80, D-055) | The fault and the workaround's effect PHYSICAL; the rule UNIT, and udev's test mode on the PC | E-120, [record](../evidence/fixes/real-pc/display-wake/README.md) |
 | The health of SATA disks is read once at each start of Protected Gaming Mode, before the capability lock, with a desktop warning (KI-34, D-056) | UNIT; not started anywhere | E-124 |
 
-### Restart tests (branch `wip/restart-tests`)
+### Restart tests (on `dev`)
 
-`lab/suite/physical_restarts.py` runs every test that needs a restart as one command for the owner, step 6 of the
-branch's `docs/physical-validation.md`. It is unfinished: a safety review stopped with six open findings (S1 to S6), the
-bad cases (`lab/suite/provoke_restarts.py`) never ran, and nothing about it is recorded as evidence yet. Details are in
-`HANDOFF-restart-tests.md` on the branch.
+`lab/suite/physical_restarts.py` runs every test that needs a restart as one command for the owner, step 6 of
+[physical-validation.md](physical-validation.md). On 2026-12-15 it came to `dev`, and the six findings of its safety review
+(S1 to S6) and the points of a second review without a VM were changed in code and tested with stand-ins for the PC
+(UNIT, E-175, [record](../evidence/fixes/restart-tests/README.md)). Not yet: a rehearsal in a lab VM, its bad cases
+(`lab/suite/provoke_restarts.py`), a safety review with the VM, and the run on the real PC (E-070). Until the rehearsal and the
+review, the program refuses a real PC. What is left: [HANDOFF-restart-tests.md](../HANDOFF-restart-tests.md).
 
 ## Latest test results
 

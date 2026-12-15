@@ -278,7 +278,7 @@ def sc_forge_runtime(a, w, out):
 
 
 FORGED_AMD_IOMMU = {"cpu_vendor": "AuthenticAMD", "iommu_groups": 6, "iommu_domain_types": ["DMA"] * 6,
-                    "dmar_or_ivrs_present": True}
+                    "iommu_group_devices": [], "dmar_or_ivrs_present": True}
 
 
 def sc_forge_vendor(a, w, out):

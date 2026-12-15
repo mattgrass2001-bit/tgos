@@ -1,0 +1,59 @@
+caught  S1: no handler for a closed terminal: 5 failed, 42 passed in 1.09s
+caught  S1: the warning only printed: 6 failed, 41 passed in 1.07s
+caught  S1: the warning first, before the cleanup: 2 failed, 45 passed in 0.69s
+caught  L1: the files made before the try: 1 failed, 46 passed in 0.73s
+caught  L1: traces said before N-08a ran: 2 failed, 45 passed in 0.71s
+caught  L2: the handlers kept while the restart waits: 1 failed, 46 passed in 0.68s
+caught  L2: the handlers gone before the restart is queued: 1 failed, 46 passed in 0.71s
+caught  L3: a second signal stops the handler's exit: 1 failed, 46 passed in 0.68s
+caught  L3: signals not ignored in the cleanup: 1 failed, 46 passed in 0.66s
+caught  S2: never another restart: 7 failed, 40 passed in 0.74s
+caught  S2: General mode not seen: 1 failed, 46 passed in 0.70s
+caught  S2: a word taken out not seen: 1 failed, 46 passed in 0.67s
+caught  S2: an unreadable command line counts as ordinary: 6 failed, 41 errors in 1.03s
+caught  S2: no restart when the summary cannot be written: 1 failed, 46 passed in 0.80s
+caught  S2: the restart before the cleanup: 7 failed, 40 passed in 0.74s
+caught  S2: no restart after a broken state: 1 failed, 46 passed in 0.74s
+caught  S2: a failed restart raised: 1 failed, 46 passed in 0.84s
+caught  S2: a failed restart leaves the login locked: 1 failed, 46 passed in 1.06s
+caught  L5: a failed restart not in summary.txt: 1 failed, 46 passed in 0.90s
+caught  S2: restart() returns when it fails: 1 failed, 46 passed in 0.65s
+caught  L4: the login freed before the last restart: 7 failed, 40 passed in 0.75s
+caught  L4: the update timer started before the last restart: 7 failed, 40 passed in 0.79s
+caught  L4: the login lock stays at the end: 4 failed, 43 passed in 0.71s
+caught  L4: the update timer not started again at the end: 6 failed, 41 errors in 1.14s
+caught  S2: finish() twice: 9 failed, 38 passed in 0.74s
+caught  S2: `ending` not set after a power cut: 1 failed, 46 passed in 0.74s
+caught  S2: `ending` not set at the time limit: 6 failed, 41 passed in 0.77s
+caught  S2: `ending` not set for another system: 1 failed, 46 passed in 0.76s
+caught  S2: `ending` not set after the last start: 1 failed, 46 passed in 0.77s
+caught  S3: the timer not stopped: 1 failed, 46 passed in 0.71s
+caught  S3: not ordered before the timer: 1 failed, 46 passed in 0.70s
+caught  unit: the two ExecStartPre lines swapped: 1 failed, 46 passed in 0.64s
+caught  unit: no time limit: 1 failed, 46 passed in 0.69s
+caught  unit: the login not freed when the service ends: 1 failed, 46 passed in 0.65s
+caught  unit: Type=oneshot: 1 failed, 46 passed in 0.66s
+caught  M3: no condition on the program's copy: 1 failed, 46 passed in 0.76s
+caught  S3: the version not compared: 1 failed, 46 passed in 0.73s
+caught  S3: an unreadable version ends the series: 1 failed, 46 passed in 0.69s
+caught  L7: no time limit on tgos --version: 1 failed, 46 passed in 0.72s
+caught  S3: the deployment not compared: 1 failed, 46 passed in 0.66s
+caught  S3: an unreadable deployment ends the series: 1 failed, 46 passed in 0.68s
+caught  M3: the first deployment, not the running one: 1 failed, 46 passed in 0.73s
+caught  S3: no comparison at a start: 2 failed, 45 passed in 0.65s
+caught  M3: an rpm-ostree transaction not refused: 1 failed, 46 passed in 0.60s
+caught  M3: an update started by hand not seen: 1 failed, 46 passed in 0.63s
+caught  S4: no second try: 2 failed, 45 passed in 0.70s
+caught  S4: a result asked for again: 5 failed, 42 passed in 0.78s
+caught  S4: the reason lost: 2 failed, 45 passed in 0.75s
+caught  S4: no wait before the second try: 1 failed, 46 passed in 0.71s
+caught  L6: the second try not noted: 1 failed, 46 passed in 0.78s
+caught  L6: the note not in the summary: 1 failed, 46 passed in 0.75s
+caught  S6: no free space check: 1 failed, 46 passed in 0.67s
+caught  S6: the free space of / instead of /var: 1 failed, 46 passed in 0.71s
+caught  S6: 1 MB instead of 1 GB: 1 failed, 46 passed in 0.78s
+caught  M1: the Intel-only start on every processor: 1 failed, 46 passed in 0.72s
+caught  gate: rehearsed already: 1 failed, 46 passed in 0.75s
+caught  gate: a container counts as a VM: 1 failed, 46 passed in 0.74s
+caught  a broken start's attack not counted: 1 failed, 46 passed in 0.77s
+58 of 58 caught
