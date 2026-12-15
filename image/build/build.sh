@@ -163,6 +163,10 @@ bash -n /usr/lib/greenboot/green.d/50-tgos-failed-updates
 # with another greenboot stops the build until a person has read it the same way and added it here.
 gb=$(rpm -q --qf '%{VERSION}' greenboot)
 [[ " 0.16.4 0.16.5 0.16.6 0.16.7 " == *" $gb "* ]] || { echo "greenboot $gb has not been read for tgos-failed-updates (image/build/build.sh)" >&2; exit 1; }
+# `tgos-failed-updates unfinalized` (KI-116, D-089) runs as ExecStartPre= of greenboot's health check and writes greenboot's update
+# trigger with grub2-editenv. It makes /boot writable as greenboot does, which stays inside the unit only with PrivateMounts=yes.
+grep -qx 'PrivateMounts=yes' /usr/lib/systemd/system/greenboot-healthcheck.service || { echo "greenboot-healthcheck.service has no PrivateMounts=yes: 20-tgos-unfinalized.conf would remount /boot for the whole PC" >&2; exit 1; }
+command -v grub2-editenv >/dev/null || { echo "grub2-editenv is missing: tgos-failed-updates unfinalized cannot clear greenboot's trigger" >&2; exit 1; }
 # Of the two recipes check-anticheat TGOS's must be the one that runs: Bazzite's can take protected kernel parameters away. And Bazzite's check, which TGOS's recipe starts, must be there.
 [[ "$(ujust --show check-anticheat)" == *"ujust tgos-mode general"* ]] || { echo "ujust check-anticheat is not TGOS's recipe" >&2; exit 1; }
 just --justfile /usr/share/ublue-os/just/96-bazzite-anticheat.just --show check-anticheat >/dev/null
