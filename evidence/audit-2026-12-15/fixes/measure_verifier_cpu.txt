@@ -1,0 +1,14 @@
+# evidence/audit-2026-12-15/fixes/measure_verifier_cpu.py, level UNIT (cloud container, Python 3.13.18, no VM, no TPM)
+# CPU seconds (time.process_time) of parse_request_json + Verifier.appraise for one request; single runs, not averaged
+
+== old code (commit e091fe0 = dev 37794b8 + audit record)
+IMA list: 300000 entries, 9900000 bytes
+agent (SHA-256 PCR 0-15): request 13206358 bytes, parse + appraise 1.6 s CPU, not_met
+widest a TPM signs and the verifier uses (SHA-256 PCR 0-23): request 13206358 bytes, parse + appraise 1.8 s CPU, not_met
+audit TPM-1 (16 x SHA-256 PCR 0-63): request 13206582 bytes, parse + appraise 114.5 s CPU, not_met
+
+== fixed code (this branch)
+IMA list: 300000 entries, 9900000 bytes
+agent (SHA-256 PCR 0-15): request 13206358 bytes, parse + appraise 1.0 s CPU, not_met
+widest a TPM signs and the verifier uses (SHA-256 PCR 0-23): request 13206358 bytes, parse + appraise 1.0 s CPU, not_met
+audit TPM-1 (16 x SHA-256 PCR 0-63): request 13206582 bytes, parse + appraise 0.1 s CPU, refused: ...l): malformed quote: TPML_PCR_SELECTION: 16 entries, more than the 7 known hash algorithms (session left open)

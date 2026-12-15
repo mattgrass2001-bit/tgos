@@ -581,7 +581,7 @@ def test_p_mut_v23_mb2_and_k1_use_the_boot_path_remediation(harness, monkeypatch
     real = measured.boot_problem_remediation
     raw = B._preshim("boot option that ran and returned, then TGOS")
     c = S.by_id(B.honest(harness, B.PROT, raw))
-    expected = real(next(p for p in c["K-1"]["evidence"]["boot_path"]["problems"] if measured.P_PRESHIM in p))
+    expected = checks.with_bitlocker_note(real(next(p for p in c["K-1"]["evidence"]["boot_path"]["problems"] if measured.P_PRESHIM in p)))
     assert expected and c["MB-2"]["remediation"] == expected and c["K-1"]["remediation"] == expected
     monkeypatch.setattr(measured, "boot_problem_remediation", sentinel)
     c = S.by_id(B.honest(harness, B.PROT, raw))

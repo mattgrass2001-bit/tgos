@@ -1,0 +1,118 @@
+# Expected on the second round's code: every test of tests/test_audit_ekcert.py passes (the first round's 56 and the second round's 45); the round-4 tests and the auditor's proof tests pass; the reviewer's own tests give 16 passed and 2 failed, both on purpose (D-043, see evidence/audit-2026-12-15/review/ekcert/README.md); the whole suite passes.
+# On src/tgos/tpm/ekcert.py with SHA-256 9e5159f288688adb... (local/fix-ekcert, second round), 2026-12-15T07:26Z
+# Python 3.13.18, cryptography 50.0.1, pytest 9.1.1, a cloud container (UNIT)
+
+## COLUMNS=250 PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider -rA --tb=no tests/test_audit_ekcert.py
+PASSED tests/test_audit_ekcert.py::test_ek1_an_eku_without_the_ek_purpose_is_not_an_ek_certificate
+PASSED tests/test_audit_ekcert.py::test_ek1_any_extended_key_usage_is_not_the_ek_purpose
+PASSED tests/test_audit_ekcert.py::test_ek1_a_leaf_without_eku_and_without_the_tpm_san_is_not_an_ek_certificate
+PASSED tests/test_audit_ekcert.py::test_ek1_a_certificate_signing_key_is_not_an_ek[True-key_usage0-CA certificate]
+PASSED tests/test_audit_ekcert.py::test_ek1_a_certificate_signing_key_is_not_an_ek[True-None-CA certificate]
+PASSED tests/test_audit_ekcert.py::test_ek1_a_certificate_signing_key_is_not_an_ek[False-key_usage2-keyCertSign]
+PASSED tests/test_audit_ekcert.py::test_ek1_a_certificate_signing_key_is_not_an_ek[None-key_usage3-cRLSign]
+PASSED tests/test_audit_ekcert.py::test_ek1_a_non_strict_leaf_is_judged_from_its_signed_tbs
+PASSED tests/test_audit_ekcert.py::test_control_a_non_strict_intel_like_ek_certificate_is_accepted
+PASSED tests/test_audit_ekcert.py::test_control_a_leaf_without_eku_but_with_the_tpm_san_is_still_accepted
+PASSED tests/test_audit_ekcert.py::test_control_a_genuine_ek_profile_under_a_physical_anchor_is_met
+PASSED tests/test_audit_ekcert.py::test_ek1_e2e_a_dice_alias_style_certificate_never_gives_met
+PASSED tests/test_audit_ekcert.py::test_ek2_an_intermediate_outside_its_validity_period_is_not_trusted[expired-tpm]
+PASSED tests/test_audit_ekcert.py::test_ek2_an_intermediate_outside_its_validity_period_is_not_trusted[expired-store]
+PASSED tests/test_audit_ekcert.py::test_ek2_an_intermediate_outside_its_validity_period_is_not_trusted[not-yet-valid-tpm]
+PASSED tests/test_audit_ekcert.py::test_ek2_an_intermediate_outside_its_validity_period_is_not_trusted[not-yet-valid-store]
+PASSED tests/test_audit_ekcert.py::test_control_a_renewed_intermediate_is_used_instead_of_its_expired_copy
+PASSED tests/test_audit_ekcert.py::test_ek3_path_length_constraint_is_enforced
+PASSED tests/test_audit_ekcert.py::test_ek3_path_length_counts_every_ca_below[1-None]
+PASSED tests/test_audit_ekcert.py::test_ek3_path_length_counts_every_ca_below[0-None]
+PASSED tests/test_audit_ekcert.py::test_ek3_path_length_counts_every_ca_below[None-0]
+PASSED tests/test_audit_ekcert.py::test_control_path_length_constraints_that_are_met_are_accepted[2-1]
+PASSED tests/test_audit_ekcert.py::test_control_path_length_constraints_that_are_met_are_accepted[None-1]
+PASSED tests/test_audit_ekcert.py::test_control_path_length_constraints_that_are_met_are_accepted[None-None]
+PASSED tests/test_audit_ekcert.py::test_control_a_self_issued_ca_does_not_count_against_the_path_length
+PASSED tests/test_audit_ekcert.py::test_ek3_an_intermediate_without_keycertsign_cannot_issue
+PASSED tests/test_audit_ekcert.py::test_ek3_the_path_length_of_a_pinned_non_strict_intermediate_is_read_from_its_signed_tbs
+PASSED tests/test_audit_ekcert.py::test_control_a_pinned_non_strict_intermediate_built_here_is_used
+PASSED tests/test_audit_ekcert.py::test_ek3_a_pinned_non_strict_intermediate_without_keycertsign_is_not_used
+PASSED tests/test_audit_ekcert.py::test_ek3_a_pinned_non_strict_intermediate_keeps_its_path_length
+PASSED tests/test_audit_ekcert.py::test_ek4_malformed_extensions_give_a_result_not_an_exception[san-no-value]
+PASSED tests/test_audit_ekcert.py::test_ek4_malformed_extensions_give_a_result_not_an_exception[san-empty-oid]
+PASSED tests/test_audit_ekcert.py::test_ek4_malformed_extensions_give_a_result_not_an_exception[eku-empty-oid]
+PASSED tests/test_audit_ekcert.py::test_ek4_malformed_extensions_give_a_result_not_an_exception[eku-not-an-oid]
+PASSED tests/test_audit_ekcert.py::test_ek4_malformed_extensions_give_a_result_not_an_exception[bc-empty-boolean]
+PASSED tests/test_audit_ekcert.py::test_ek4_malformed_extensions_give_a_result_not_an_exception[bc-negative-pathlen]
+PASSED tests/test_audit_ekcert.py::test_ek4_malformed_extensions_give_a_result_not_an_exception[ku-unused-bit-set]
+PASSED tests/test_audit_ekcert.py::test_ek4_malformed_extensions_give_a_result_not_an_exception[eku-twice]
+PASSED tests/test_audit_ekcert.py::test_ek4_der_helpers_raise_value_error_on_short_input[empty]
+PASSED tests/test_audit_ekcert.py::test_ek4_der_helpers_raise_value_error_on_short_input[tag-only]
+PASSED tests/test_audit_ekcert.py::test_ek4_der_helpers_raise_value_error_on_short_input[empty-oid]
+PASSED tests/test_audit_ekcert.py::test_ek4_der_helpers_raise_value_error_on_short_input[open-oid]
+PASSED tests/test_audit_ekcert.py::test_ek4_der_helpers_raise_value_error_on_short_input[child-overruns-parent]
+PASSED tests/test_audit_ekcert.py::test_control_der_helpers_already_refused_a_cut_length_or_content[long-length-cut]
+PASSED tests/test_audit_ekcert.py::test_control_der_helpers_already_refused_a_cut_length_or_content[content-cut]
+PASSED tests/test_audit_ekcert.py::test_ek4_create_session_answers_rather_than_raising_an_internal_error
+PASSED tests/test_audit_ekcert.py::test_ek4_no_change_to_an_unsigned_leaf_raises[extensions]
+PASSED tests/test_audit_ekcert.py::test_ek4_no_change_to_an_unsigned_leaf_raises[certificate]
+PASSED tests/test_audit_ekcert.py::test_ek4_an_unsupported_public_key_gives_a_result
+PASSED tests/test_audit_ekcert.py::test_ek5_an_unknown_critical_extension_is_refused[leaf]
+PASSED tests/test_audit_ekcert.py::test_ek5_an_unknown_critical_extension_is_refused[intermediate]
+PASSED tests/test_audit_ekcert.py::test_ek5_an_unknown_critical_extension_is_refused[non-strict leaf]
+PASSED tests/test_audit_ekcert.py::test_ek5_an_unknown_critical_extension_is_refused[intermediate from the store]
+PASSED tests/test_audit_ekcert.py::test_ek5_a_pinned_non_strict_intermediate_with_an_unknown_critical_extension_is_not_used
+PASSED tests/test_audit_ekcert.py::test_control_the_critical_extensions_real_tpm_certificates_carry_are_accepted
+PASSED tests/test_audit_ekcert.py::test_ek5_every_critical_extension_of_the_stored_trust_set_and_the_vectors_is_known
+PASSED tests/test_audit_ekcert.py::test_re1_a_dice_embedded_ca_cannot_issue_an_ek_certificate
+PASSED tests/test_audit_ekcert.py::test_re1_e2e_an_ek_certificate_from_a_dice_embedded_ca_never_gives_met
+PASSED tests/test_audit_ekcert.py::test_re1_a_pinned_non_strict_intermediate_without_the_ek_purpose_cannot_issue
+PASSED tests/test_audit_ekcert.py::test_control_eku_chaining_lets_an_ek_issuing_ca_issue[ek]
+PASSED tests/test_audit_ekcert.py::test_control_eku_chaining_lets_an_ek_issuing_ca_issue[any]
+PASSED tests/test_audit_ekcert.py::test_control_eku_chaining_lets_an_ek_issuing_ca_issue[ek-and-pluton]
+PASSED tests/test_audit_ekcert.py::test_control_eku_chaining_lets_an_ek_issuing_ca_issue[no-eku]
+PASSED tests/test_audit_ekcert.py::test_control_re1_residual_a_dice_ca_without_any_eku_still_issues
+PASSED tests/test_audit_ekcert.py::test_control_re1_a_dice_ca_that_marks_its_tcbinfo_critical_is_refused
+PASSED tests/test_audit_ekcert.py::test_re2_a_manufacturer_outside_the_tcg_registry_does_not_replace_the_ek_eku[not a TPM maker]
+PASSED tests/test_audit_ekcert.py::test_re2_a_manufacturer_outside_the_tcg_registry_does_not_replace_the_ek_eku[id:00000000]
+PASSED tests/test_audit_ekcert.py::test_re2_a_manufacturer_outside_the_tcg_registry_does_not_replace_the_ek_eku[id:]
+PASSED tests/test_audit_ekcert.py::test_kill_m6_a_tcg_subjectaltname_without_the_manufacturer_does_not_replace_the_ek_eku
+PASSED tests/test_audit_ekcert.py::test_re3_the_round4_walk_filter_hides_only_the_leaf_profile_and_the_key_mismatch[EK certificate could not be checked: RuntimeError: boom]
+PASSED tests/test_audit_ekcert.py::test_re3_the_round4_walk_filter_hides_only_the_leaf_profile_and_the_key_mismatch[EK certificate extensions unreadable: extension 2.5.29.37 appears twice]
+PASSED tests/test_audit_ekcert.py::test_re3_the_round4_walk_filter_hides_only_the_leaf_profile_and_the_key_mismatch[EK certificate is not valid DER X.509: error parsing asn1 value]
+PASSED tests/test_audit_ekcert.py::test_re3_the_round4_walk_filter_hides_only_the_leaf_profile_and_the_key_mismatch[EK certificate carries an unknown critical extension 1.2.3.4 (RFC 5280 4.2: refused)]
+PASSED tests/test_audit_ekcert.py::test_re4_an_intermediate_that_expired_after_it_issued_the_ek_certificate_gives_a_warning[tpm]
+PASSED tests/test_audit_ekcert.py::test_re4_an_intermediate_that_expired_after_it_issued_the_ek_certificate_gives_a_warning[store]
+PASSED tests/test_audit_ekcert.py::test_re4_each_intermediate_is_judged_at_the_not_before_of_the_certificate_it_issued
+PASSED tests/test_audit_ekcert.py::test_re4_a_pinned_non_strict_intermediate_that_expired_after_it_issued_gives_a_warning
+PASSED tests/test_audit_ekcert.py::test_re4_the_stored_infineon_intermediates_are_judged_at_the_not_before_of_their_child
+PASSED tests/test_audit_ekcert.py::test_control_re4_an_expired_ek_certificate_is_only_a_warning
+PASSED tests/test_audit_ekcert.py::test_control_re4_a_certificate_dated_outside_its_expired_issuers_period_is_refused[after-it-expired]
+PASSED tests/test_audit_ekcert.py::test_control_re4_a_certificate_dated_outside_its_expired_issuers_period_is_refused[before-it-existed]
+PASSED tests/test_audit_ekcert.py::test_kill_m9_the_validity_of_a_pinned_non_strict_intermediate_is_checked[expired-before-it-issued]
+PASSED tests/test_audit_ekcert.py::test_kill_m9_the_validity_of_a_pinned_non_strict_intermediate_is_checked[not-yet-valid]
+PASSED tests/test_audit_ekcert.py::test_re5_a_long_object_identifier_in_the_unsigned_leaf_is_refused_cheaply[eku]
+PASSED tests/test_audit_ekcert.py::test_re5_a_long_object_identifier_in_the_unsigned_leaf_is_refused_cheaply[san]
+PASSED tests/test_audit_ekcert.py::test_control_a_long_extension_id_is_refused_cheaply_by_the_library
+PASSED tests/test_audit_ekcert.py::test_re5_oid_refuses_more_than_it_needs_to_read[one-sub-identifier-of-65-bytes]
+PASSED tests/test_audit_ekcert.py::test_re5_oid_refuses_more_than_it_needs_to_read[65-bytes-of-short-sub-identifiers]
+PASSED tests/test_audit_ekcert.py::test_re5_oid_refuses_more_than_it_needs_to_read[a-sub-identifier-of-20-bytes]
+PASSED tests/test_audit_ekcert.py::test_control_oid_reads_every_identifier_the_library_reads[uuid-arc-of-128-bits]
+PASSED tests/test_audit_ekcert.py::test_control_oid_reads_every_identifier_the_library_reads[63-bytes]
+PASSED tests/test_audit_ekcert.py::test_control_oid_reads_every_identifier_the_library_reads[ek-purpose]
+PASSED tests/test_audit_ekcert.py::test_control_oid_reads_every_identifier_the_library_reads[ecdsa-with-sha384]
+PASSED tests/test_audit_ekcert.py::test_kill_m10_m11_an_end_entity_certificate_cannot_issue[cA=FALSE]
+PASSED tests/test_audit_ekcert.py::test_kill_m10_m11_an_end_entity_certificate_cannot_issue[no-BasicConstraints]
+PASSED tests/test_audit_ekcert.py::test_kill_m14_a_leaf_not_signed_by_the_intermediate_it_names_is_refused
+PASSED tests/test_audit_ekcert.py::test_control_an_eku_marked_critical_without_the_ek_purpose_is_refused
+PASSED tests/test_audit_ekcert.py::test_control_a_same_name_ca_with_a_foreign_key_cannot_stretch_the_path
+PASSED tests/test_audit_ekcert.py::test_control_any_extended_key_usage_next_to_the_ek_purpose_is_accepted
+PASSED tests/test_audit_ekcert.py::test_control_no_change_to_a_tpm_supplied_intermediate_raises_or_gives_trust[extensions]
+PASSED tests/test_audit_ekcert.py::test_control_no_change_to_a_tpm_supplied_intermediate_raises_or_gives_trust[certificate]
+101 passed in 1.45s
+
+## PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/test_round4_protocol.py evidence/audit-2026-12-15/proof-tests/ekcert/
+56 passed in 12.00s
+
+## COLUMNS=250 PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider -rf --tb=no evidence/audit-2026-12-15/review/ekcert/
+FAILED evidence/audit-2026-12-15/review/ekcert/test_review_ekcert.py::test_re4_info_the_stored_infineon_intermediate_02_expires_on_2026_12_21 - TypeError: _strict_issuer_problems() missing 1 required keyword-only argument: 'child_not_before'
+FAILED evidence/audit-2026-12-15/review/ekcert/test_review_ekcert.py::test_ok_kill_m9_an_expired_pinned_non_strict_intermediate_is_refused - AssertionError: assert False
+2 failed, 16 passed in 0.81s
+
+## PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/ bench/tests/
+2196 passed, 50 skipped in 67.76s (0:01:07)

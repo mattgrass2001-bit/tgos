@@ -95,8 +95,16 @@ Windows. On the PC this project is developed on it finds nothing to change
   64 GB or more: §2 step 4, "Next to Windows on the same disk". If you unplug the disk with Windows for the installation, set
   the clock afterwards ([§3](#3-check-what-you-got), "The clock").
 - **Starting Windows afterwards:** TGOS's boot menu does not list Windows. Make TGOS the first entry in the firmware's boot
-  order (it may be called "Bazzite" there) and use the one-time boot menu when you want Windows, not the other way round: a
-  start of TGOS through the firmware's menu can fail the check MB-2 (§7) **[UNTESTED]**.
+  order (it is called "Bazzite" there in the lab's VMs) and start Windows the other way, once each time:
+  - from TGOS, type `boot-windows` in a terminal (§3). It asks for your password and restarts straight into Windows; the
+    start after that is TGOS again. It is Bazzite's: it sets the firmware's choice for the next start only (`efibootmgr
+    --bootnext`), so the firmware starts Windows itself, as from its one-time boot menu. Read in Bazzite's source,
+    **[UNTESTED]** on TGOS. Bazzite's `ujust setup-boot-windows-steam` puts the same command into Steam, but it also lets
+    every administrator account change the firmware's boot entries without a password;
+  - or use the firmware's one-time boot menu (§1).
+
+  Not the other way round: a start of TGOS through the firmware's menu can fail the check MB-2 (§7) **[UNTESTED]**. If
+  Windows starts by itself one day, see [§7](#7-recovery), "Other questions".
 - **Another Linux:** do not put TGOS next to it on the same disk. The installer of 0.1.7 stops with an error, after it has
   changed the disk, when any folder except `BOOT` on the EFI partition, from which the firmware starts the systems, holds the
   GRUB file (`grub.cfg`) of another Linux ([§7](#7-recovery), E-062). A Fedora-based Linux (Fedora, Bazzite, Nobara, Silverblue
@@ -316,7 +324,9 @@ the first one gave it ([output](../evidence/physical/first-start-2026-12-10/tgos
   ([record](../evidence/fixes/real-pc/status/README.md), VIRTUAL), so a PM-2 that fails right after the start is a finding:
   `journalctl -b -u tgos-status` names the process that it waited for.
 - The PC is in General mode, which never meets the requirements (§5).
-- A firmware setting (§1), or an extra Secure Boot key ([§7.3](#73-removing-an-extra-secure-boot-key-sb-3)).
+- A firmware setting (§1), or an extra Secure Boot key ([§7.3](#73-removing-an-extra-secure-boot-key-sb-3)). If Windows is
+  on this PC too, have its BitLocker recovery key ready before you change a firmware setting (§1). On `dev` (not in a
+  released version yet) every printed advice that sends you into firmware setup says so at its end (E-134).
 - A kernel parameter that you added, for example from a tuning guide. Parameters such as `mitigations=off`, `nokaslr`,
   `iommu=pt` or a `memmap=` workaround fail on purpose. [protected-gaming-mode.md §3.3](protected-gaming-mode.md) has the
   groups and shows how to remove one.
@@ -641,7 +651,7 @@ The bold words say what to do. The firmware setup is explained in §1, the termi
 | What fails | What to do |
 |---|---|
 | K-3, K-4 and IO-1, and the mode is General | **Restart.** General mode never meets the requirements (§5). |
-| SB-1, TPM-1 or IO-1, for example after a firmware update | **Re-enable Secure Boot with factory keys, the TPM and VT-d/AMD-Vi** (§1). Firmware updates can reset settings. If Secure Boot was off when you installed TGOS, turn it on and follow the steps that the PC then shows ([§7.2](#72-bad-shim-signature-the-kernels-key-is-missing)). With 0.1.7 and older do the second part of §7.2 from its step 2 on first, or TGOS will not start. |
+| SB-1, TPM-1 or IO-1, for example after a firmware update | **Re-enable Secure Boot with factory keys, the TPM and VT-d/AMD-Vi** (§1). If Windows is on this PC too, have its BitLocker recovery key ready first (§1). Firmware updates can reset settings. If Secure Boot was off when you installed TGOS, turn it on and follow the steps that the PC then shows ([§7.2](#72-bad-shim-signature-the-kernels-key-is-missing)). With 0.1.7 and older do the second part of §7.2 from its step 2 on first, or TGOS will not start. |
 | SB-2 and K-1, although Secure Boot is on | **Make the firmware enforce Secure Boot.** Some MSI boards show it as on and still start unsigned programs. "Image Execution Policy: Deny Execute" or "Secure Boot Preset: Maximum Security" is reported to help ([research R1, 2.4](../research/R1-eac-linux-v2.md)) **[UNTESTED]**. |
 | SB-3 (an unknown key) | **Remove the extra key:** [§7.3](#73-removing-an-extra-secure-boot-key-sb-3). |
 | K-6, or IO-1 names a parameter | **Run the `sudo rpm-ostree kargs --delete=…` command it prints, then restart.** A kernel parameter you added weakens the system ([protected-gaming-mode.md §3.3](protected-gaming-mode.md)). |
@@ -658,6 +668,7 @@ The bold words say what to do. The firmware setup is explained in §1, the termi
 | A restart button of the dashboard or `tgos mode … --reboot` says that the restart was refused | **Try again later.** Nothing was changed. Another program blocks restarts at the moment, for example while it writes firmware. `systemd-inhibit --list` names it. |
 | TPM cleared, or firmware updated | **You need not do anything.** Nothing in TGOS is sealed to the TPM, and the attestation key is created again when needed. If you set up TPM disk unlocking yourself (`ujust setup-luks-tpm-unlock`), expect to type your LUKS passphrase, the one of the disk, once and to enroll again **[UNTESTED]**. |
 | The screen stays dark after the monitor was off or its cable out, until a restart (an AMD graphics card, and the processor's graphics switched on in the firmware) | **Restart.** TGOS keeps such a card powered from the first version with the fix on (KI-80 says which). The board's firmware offers a laptop's switch for the card's power that cannot work on a desktop (KI-80 in [known-issues.md](known-issues.md)). On older versions, run `echo on \| sudo tee /sys/bus/pci/devices/0000:03:00.0/power/control` after every start (the card's address is `0000:` and the first column of `lspci -d 1002::0300`), or once `sudo rpm-ostree kargs --append-if-missing=amdgpu.runpm=0` and restart **[UNTESTED]**. `journalctl -k -t tgos-gpu-runtime-pm` says whether TGOS keeps the card powered and why. |
+| Windows starts instead of TGOS, for example after a firmware update | **Put TGOS first in the firmware's boot order again** (§1; the entry "Bazzite"). A firmware update can reset the boot order, as it can reset other settings, and some Windows updates are reported to put Windows first. Until then the firmware's one-time boot menu starts TGOS, but such a start can fail MB-2 **[UNTESTED]**. |
 | Go back to stock Bazzite | See [§7.1](#71-going-back-to-stock-bazzite). |
 
 ### 7.1 Going back to stock Bazzite
