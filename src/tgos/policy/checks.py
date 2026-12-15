@@ -24,7 +24,9 @@ import re
 from dataclasses import asdict, dataclass, field
 
 from ..eventlog import uefi
+from ..status import dbxlist
 from . import cmdline as kcmd
+from . import measured
 from .measured import MeasuredBoot, mok_certificates
 from .wellknown import WellKnownKeys
 
@@ -1031,6 +1033,8 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
                   f"Authenticode {k1_path.kernel.sha256[:16]}...); "
                   "every boot-path verifying authority is well-known"
                   + (f" ({len(option_rom)} option-ROM authority not counted)" if option_rom else "") + "."
+                  + f" No PCR 2 or PCR 4 measurement is on Microsoft's dbx list for 64-bit x86 PCs (as of "
+                    f"{dbxlist.LIST_DATE})."
                   if ok else "; ".join(reasons) + ".")
         # Review FF3-9/FF3-1: a boot-path problem measured.py can explain (an unlisted GRUB build after a rollback,
         # MokManager, firmware applications before shim) gets its own remediation; else the generic one.
@@ -1047,7 +1051,9 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
                    "db_authority_before_shim": bool(boot_ca_first),
                    "boot_path": {"grub": k1_path.grub.label if k1_path.grub else None,
                                  "kernel_sha256": k1_path.kernel.sha256 if k1_path.kernel else None,
-                                 "problems": k1_path.problems, "pcr9_consistency": k1_path.consistency}}))
+                                 "problems": k1_path.problems, "pcr9_consistency": k1_path.consistency},
+                   # D-078: the list this appraiser judged PCR 2 and PCR 4 against (in a signed result: the verifier's)
+                   "dbx_list": measured.dbx_evidence(mb)}))
 
     # The measured command line is read exactly as the kernel reads it (cmdline.py; review policy-1/4/10). A malformed
     # one (lost or non-UTF-8 bytes, embedded NUL, over-long) has no certain kernel view: nothing may pass from it.
