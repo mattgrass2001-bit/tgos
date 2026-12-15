@@ -482,6 +482,29 @@ L /dev/uhid-link - - - - /dev/null
 
 
 @linux
+@pytest.mark.parametrize("line, says", [
+    ("c /dev/myuhid 0666 - - - 10:239", "makes a device node that others may open"),                                          # /dev/uhid under another name
+    ("c /run/x/uinput 0660 - users - 10:223", "makes a device node that others may open"),
+    ("c /run/myuhid - - - - 10:239", "makes a device node that others may open"),                                             # without a mode: 0644
+    ("b+ /run/disk - - - - 8:0", "makes a device node that others may open"),
+    ("C /run/u 0666 - - - /dev/uhid", "copies a device node, which keeps its number"),
+    ("C /run/inp - - - - /dev/input\nz /run/inp/event50 0666 - - -", "copies a device node, which keeps its number"),            # the copy is opened by a later line
+    ("C /run/all - - - - /", "copies a device node, which keeps its number"),
+    ("c! /dev/uhid 0600 - - - 10:239", None),                                                                                   # as kmod's static nodes: root's only
+    ("c /run/x 0600 root root - 10:239", None),
+    ("C /etc/x - - - - /usr/share/factory/etc/x", None),
+    ("C /etc/x - - - -", None),
+])
+def test_a_tmpfiles_line_that_makes_or_copies_a_device_node_stops_the_build(tmp_path, line, says):
+    """A node is opened by its number, not by its name: systemd-tmpfiles 255 made /dev/myuhid 0666 with the number of /dev/uhid, and copied /dev/uhid with its number."""
+    root = udev_root(tmp_path)
+    (root / "usr/lib/tmpfiles.d").mkdir(parents=True)
+    (root / "usr/lib/tmpfiles.d/a.conf").write_text(line + "\n")
+    first = line.split("\n")[0]
+    assert uc.check(root) == ([f"usr/lib/tmpfiles.d/a.conf:1 {says}: {first}"] if says else []), uc.check(root)
+
+
+@linux
 @linux
 @pytest.mark.parametrize("hwdb, stops", [
     ("evdev:input:b*\n ID_FOO=1\n", True),                                                                                    # every input device

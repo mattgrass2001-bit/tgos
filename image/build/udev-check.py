@@ -11,6 +11,7 @@ The base of 0.1.8 brought a rule that gave /dev/uhid to every user, for one raci
     hardware database gives to every device of a kind names no products. /dev/uinput may belong to the person at the screen: Steam Input needs it, as in every Bazzite;
   * a rule that runs a program as root, or starts a unit, for an input device that a program can make with /dev/uinput. Such a program chooses the device's name and numbers.
     (Rules about HID devices, such as the one that changes a Logitech wheel's driver, are not looked at: no program can make those up as long as /dev/uhid belongs to root.)
+  * a line in tmpfiles.d that makes a device node (c, b) that others may open, or copies one (C): a node is opened by its number, whatever its name;
   * a rule with a part that this check cannot read, or a static node that it does not follow.
 
 Patterns are matched with the C library's fnmatch(), as udev and systemd-tmpfiles match them, values written e"..." are unescaped as udev does it, and files are listed
@@ -396,11 +397,18 @@ def found(root: Path) -> list[tuple[Path, int, str, str]]:
                 out.setdefault((f, n, text, "gives away"), []).append(dev.what)
     for f in files(root, TMPFILES, ".conf"):
         for n, line in enumerate(f.read_text(errors="replace").splitlines(), 1):
-            if line.lstrip().startswith("#") or len(part := fields(line)) < 2 or not tmpfiles_opens(part):
+            if line.lstrip().startswith("#") or len(part := fields(line)) < 2:
+                continue
+            text = " ".join(line.split())
+            if part[0][:1] in ("c", "b") and (tmpfiles_opens(part) or (part[2:3] or ["-"])[0] == "-"):          # (without a mode such a node gets 0644)
+                out[f, n, text, "makes a device node that others may open"] = []                           # (the number may be that of uhid or of a hidraw node)
+            if part[0][:1] == "C" and len(part) > 6 and any(tmpfiles_covers(["Z", part[6]], node) for dev in NODES for node in dev.nodes):
+                out[f, n, text, "copies a device node, which keeps its number"] = []
+            if not tmpfiles_opens(part):
                 continue
             for dev in NODES:
                 if any(tmpfiles_covers(part, node) for node in dev.nodes):
-                    out.setdefault((f, n, " ".join(line.split()), "gives away"), []).append(dev.what)
+                    out.setdefault((f, n, text, "gives away"), []).append(dev.what)
     for dev in MADE:
         for f, n, text, tokens, _ in for_device(all_rules, dev, hwdb, wide):
             if runs_as_root(tokens):
