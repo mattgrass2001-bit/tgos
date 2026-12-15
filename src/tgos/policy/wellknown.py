@@ -6,7 +6,8 @@ data/wellknown-keys/index.json and loading fails if a PEM file does not match it
 
 Roles decide how a key is treated beyond "well-known" (Epic-listed): an Epic-listed 'db' CA is a boot CA that K-1
 requires as a firmware 'db' authority; an 'option-rom'-only CA is named with an SB-2 WARN and never counted (review
-policy-9); a 'shim-vendor-db' leaf is accepted in MokListRT by SB-3 but never as a boot authority (review policy-7).
+policy-9); a 'shim-vendor-db' leaf is accepted in MokListRT by SB-3, only when the shim that ran carries it,
+but never as a boot authority (review policy-7; audit 2026-12-15, SB-4).
 The first-stage reference values (data/reference/shim-allowlist.json, Authenticode digests of Microsoft-signed shim
 builds; tools/refvalues.py) travel with the key list as `WellKnownKeys.shims` (K-1, review policy-5).
 
@@ -24,6 +25,11 @@ order (tools/refvalues.py add-pcr14 reads mok_state_variable_data[] from the bin
 MokList, MokListX, MokSBState, MokListTrusted, MokPolicy, the Ubuntu 15.4 build only the first three). The PCR 14 grammar
 accepts shim's optional MokPolicy measurement only for a build that logs it directly after MokListTrusted
 (ShimBuild.logs_after()).
+
+Audit 2026-12-15: an entry's "vendor_certs" (the certificates built into the binary, read by tools/refvalues.py) travel
+as ShimBuild.vendor_spki. SB-3 accepts a 'shim-vendor-db' leaf in MokListRT only when the shim build that ran carries it
+(SB-4): any other copy was enrolled as a MOK. K-1 accepts after shim's SbatLevel only authorities whose role verifies
+GRUB or a kernel (KERNEL_PATH_ROLES; SB-2).
 """
 from __future__ import annotations
 
@@ -46,6 +52,10 @@ ROLE_DB = "db"                          # in the UEFI 'db': firmware verifies fi
 ROLE_OPTION_ROM = "option-rom"          # signs only option ROMs / UEFI drivers: never a boot-path authority
 ROLE_SHIM_VENDOR_DB = "shim-vendor-db"  # built into a shim's vendor_db, mirrored into MokListRT; not a boot authority
 SIGNING_ROLES = {"shim-vendor", "mok", "kernel-signer", "module-signer", ROLE_SHIM_VENDOR_DB}
+# Audit 2026-12-15 (SB-2): the roles of a key that may verify an image once shim runs (GRUB, MokManager, the kernel). shim
+# checks the firmware's 'db' too, but Microsoft's UEFI CAs sign shims and other UEFI programs and the Option ROM CA signs
+# option ROMs; none of them signs GRUB or a Linux kernel. A module signer verifies modules in the kernel, never in PCR 7.
+KERNEL_PATH_ROLES = frozenset({"shim-vendor", "mok", "kernel-signer"})
 
 
 @dataclass(frozen=True)
@@ -62,10 +72,18 @@ class ShimBuild:
     # data), read from the binary's mok_state_variable_data[] by tools/refvalues.py add-pcr14. () = not recorded: the
     # PCR 14 grammar then accepts nothing optional after MokListTrusted for this build (fail closed).
     pcr14_log: tuple[str, ...] = ()
+    # Audit 2026-12-15 (SB-4): the SHA-256 of the public key of every certificate built into this binary (its
+    # vendor_cert, or each entry of its vendor_db), as tools/refvalues.py reads them from the .vendor_cert section
+    # ("vendor_certs"). shim mirrors them into MokListRT. () = not recorded: SB-3 then accepts no vendor_db leaf for it.
+    vendor_spki: tuple[str, ...] = ()
 
     @property
     def label(self) -> str:
         return f"{self.distro} {self.release} {self.package} {self.version}".strip()
+
+    def carries(self, spki_fp: str) -> bool:
+        """Whether a certificate with this public key is built into this shim binary (vendor_cert or vendor_db)."""
+        return (spki_fp or "").lower() in self.vendor_spki
 
     def logs_after(self, earlier: str, later: str) -> bool:
         """Whether this build logs `later` into PCR 14 directly after `earlier` (both in its table order)."""
@@ -91,8 +109,13 @@ class ShimAllowlist:
             cur = self._by_digest.setdefault(b.authenticode_sha256, b)
             if b.pcr14_log and cur.pcr14_log and b.pcr14_log != cur.pcr14_log:
                 raise ValueError(f"{source}: shim build {b.authenticode_sha256} is listed with two PCR 14 log orders")
+            if b.vendor_spki and cur.vendor_spki and set(b.vendor_spki) != set(cur.vendor_spki):
+                raise ValueError(f"{source}: shim build {b.authenticode_sha256} is listed with two sets of vendor "
+                                 "certificates")
             if b.pcr14_log and not cur.pcr14_log:      # the same binary listed twice (Fedora package, Bazzite image)
-                self._by_digest[b.authenticode_sha256] = replace(cur, pcr14_log=b.pcr14_log)
+                cur = self._by_digest[b.authenticode_sha256] = replace(cur, pcr14_log=b.pcr14_log)
+            if b.vendor_spki and not cur.vendor_spki:
+                self._by_digest[b.authenticode_sha256] = replace(cur, vendor_spki=b.vendor_spki)
             self._mokmanagers[b.authenticode_sha256] = (self._mokmanagers.get(b.authenticode_sha256, frozenset())
                                                         | frozenset(b.mokmanager))
 
@@ -114,7 +137,8 @@ class ShimAllowlist:
             builds.append(ShimBuild(d, e.get("distro", ""), e.get("release", ""), e.get("package", ""),
                                     e.get("version", ""), tuple(e["microsoft_signed_under"]),
                                     _mokmanager_digests(path, d, e.get("mokmanager", [])),
-                                    _pcr14_log(path, d, e.get("pcr14_log"))))
+                                    _pcr14_log(path, d, e.get("pcr14_log")),
+                                    _vendor_spki(path, d, e.get("vendor_certs"))))
         return cls(builds, source=str(path))
 
     def match(self, authenticode_hex: str) -> ShimBuild | None:
@@ -157,6 +181,22 @@ def _pcr14_log(path: Path, shim: str, listed) -> tuple[str, ...]:
             and len(set(listed)) == len(listed)):
         raise ValueError(f"{path}: {shim} 'pcr14_log' is not a list of distinct MOK variable names")
     return tuple(listed)
+
+
+def _vendor_spki(path: Path, shim: str, listed) -> tuple[str, ...]:
+    """Schema check of an entry's "vendor_certs" (audit 2026-12-15, SB-4): absent, or a list of objects that each carry
+    the "spki_sha256" of a certificate built into the binary. A malformed list raises (the loader fails closed)."""
+    if listed is None:
+        return ()
+    if not isinstance(listed, list):
+        raise ValueError(f"{path}: {shim} 'vendor_certs' is not a list")
+    out = []
+    for c in listed:
+        fp = _hex64(c.get("spki_sha256")) if isinstance(c, dict) else None
+        if fp is None:
+            raise ValueError(f"{path}: {shim} lists a vendor certificate without a valid spki_sha256")
+        out.append(fp)
+    return tuple(dict.fromkeys(out))
 
 
 @dataclass
@@ -227,6 +267,13 @@ class WellKnownKeys:
         CA 2023). Firmware logs it in PCR 7 for a GPU/NIC option ROM; it never signs a Linux boot path."""
         k = self.match(spki_fp)
         return bool(k and not k.epic_listed and ROLE_OPTION_ROM in k.roles and not set(k.roles) & SIGNING_ROLES)
+
+    def is_kernel_path_key(self, spki_fp: str) -> bool:
+        """A recognised key that may verify GRUB, MokManager or the kernel once shim runs: a shim vendor certificate, an
+        enrolled MOK or a kernel signer (KERNEL_PATH_ROLES). K-1 requires it of every authority shim logs after its
+        SbatLevel (audit 2026-12-15, SB-2); whether the key is Epic-listed is K-1's separate question."""
+        k = self.match(spki_fp)
+        return bool(k and KERNEL_PATH_ROLES & set(k.roles))
 
     def is_shim_vendor_db(self, spki_fp: str) -> bool:
         """A certificate built into a listed shim's vendor_db that is not itself a boot authority (SB-3 accepts it as

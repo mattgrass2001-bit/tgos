@@ -1,0 +1,156 @@
+# The second round's tests (from the independent review: test_rp1_*, test_rp2_*, test_holds_*, and one control) on the first round's code: src/ and data/ as at 2dd667d, exported with git archive
+# PYTHONPATH=<that src> python3 -m pytest -q -p no:cacheprovider --tb=line -rfp tests/test_audit_policy.py -k "rp1 or rp2 or holds or control_the_secure_boot_variables"   (Python 3.13.18, cryptography 50.0.1)
+# Expected: every test_rp1_* and test_rp2_* fails. The test_holds_* pass by design: they are attempts that the first round already stopped, kept so that a later change cannot reopen them (they catch the reviewer's mutants M4, M6, M10 and M15). The control passes on both.
+FFFFFFFFF.FFFFFFFFF.....................                                 [100%]
+=================================== FAILURES ===================================
+E   AssertionError: Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709)
+    assert ('pass' == 'fail'
+      
+      - fail
+      + pass)
+tests/test_audit_policy.py:483: AssertionError: Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709)
+E   AssertionError: Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709)
+    assert ('pass' == 'fail'
+      
+      - fail
+      + pass)
+tests/test_audit_policy.py:483: AssertionError: Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709)
+E   AssertionError: Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709)
+    assert 'pass' == 'fail'
+      
+      - fail
+      + pass
+tests/test_audit_policy.py:500: AssertionError: Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709)
+E   AssertionError: Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709)
+    assert 'pass' == 'fail'
+      
+      - fail
+      + pass
+tests/test_audit_policy.py:500: AssertionError: Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709)
+E   AssertionError: ('met_on_virtual_tpm', {'MB-2': 'pass', 'SB-2': 'pass', 'SB-3': 'pass', 'K-1': 'pass'})
+    assert 'met_on_virtual_tpm' == 'not_met'
+      
+      - not_met
+      + met_on_virtual_tpm
+tests/test_audit_policy.py:515: AssertionError: ('met_on_virtual_tpm', {'MB-2': 'pass', 'SB-2': 'pass', 'SB-3': 'pass', 'K-1': 'pass'})
+E   AssertionError: Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709); MokListRT: Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel)
+    assert ('pass' == 'fail'
+      
+      - fail
+      + pass)
+tests/test_audit_policy.py:529: AssertionError: Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709); MokListRT: Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel)
+E   AssertionError: Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709); MokListRT: Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel)
+    assert ('pass' == 'fail'
+      
+      - fail
+      + pass)
+tests/test_audit_policy.py:529: AssertionError: Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709); MokListRT: Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel)
+E   AssertionError: Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709); MokListRT: Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel)
+    assert ('pass' == 'fail'
+      
+      - fail
+      + pass)
+tests/test_audit_policy.py:529: AssertionError: Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709); MokListRT: Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel)
+E   AssertionError: Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709); MokListRT: Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel)
+    assert ('pass' == 'fail'
+      
+      - fail
+      + pass)
+tests/test_audit_policy.py:529: AssertionError: Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709); MokListRT: Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel)
+E   AssertionError: Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709); MokListRT: Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel)
+    assert ('pass' == 'fail'
+      
+      - fail
+      + pass)
+tests/test_audit_policy.py:552: AssertionError: Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709); MokListRT: Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel)
+E   AssertionError: Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709); MokListRT: Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel)
+    assert ('pass' == 'fail'
+      
+      - fail
+      + pass)
+tests/test_audit_policy.py:552: AssertionError: Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709); MokListRT: Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel)
+E   AssertionError: Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709); MokListRT: Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel)
+    assert ('pass' == 'fail'
+      
+      - fail
+      + pass)
+tests/test_audit_policy.py:552: AssertionError: Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709); MokListRT: Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel)
+E   AssertionError: Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709); MokListRT: Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel)
+    assert ('pass' == 'fail'
+      
+      - fail
+      + pass)
+tests/test_audit_policy.py:562: AssertionError: Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709); MokListRT: Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel)
+E   AssertionError: 5760961
+    assert 5760961 < 16384
+     +  where 5760961 = len('32 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709); Universal Blue kernel/akmods signing key...xxxxxxxxxxxxxxxxxxxxxxxxxxxx,OU=00000000xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx,CN=TGOS test long subject')
+     +    where '32 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709); Universal Blue kernel/akmods signing key...xxxxxxxxxxxxxxxxxxxxxxxxxxxx,OU=00000000xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx,CN=TGOS test long subject' = Check(id='SB-3', title='All enrolled MOKs are well-known', status='fail', basis='measured', detail='32 entries in MokL...xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx,CN=TGOS test long subject'], 'not_well_known_count': 30, 'shim_vendor_db': []}).detail
+tests/test_audit_policy.py:597: AssertionError: 5760961
+E   AssertionError: 11535362
+    assert 11535362 < (13465 + 32768)
+     +  where 11535362 = len('{"format": "tgos-attestation-result/1", "verifier": {"name": "tgos-dev-verifier", "version": "0.1.8", "mode": "DEVELO...elsewhere). Not an Easy Anti-Cheat decision: Epic\'s service performs its own checks."}, "hardware_trust": "virtual"}}')
+     +    where '{"format": "tgos-attestation-result/1", "verifier": {"name": "tgos-dev-verifier", "version": "0.1.8", "mode": "DEVELO...elsewhere). Not an Easy Anti-Cheat decision: Epic\'s service performs its own checks."}, "hardware_trust": "virtual"}}' = <function dumps at 0x7f85ac00e520>({'format': 'tgos-attestation-result/1', 'verifier': {'name': 'tgos-dev-verifier', 'version': '0.1.8', 'mode': 'DEVELOP...ision RICOCHET or any other anti-cheat vendor, whose services make their own decisions.', 'issued_at': 1797318906, ...})
+     +      where <function dumps at 0x7f85ac00e520> = json.dumps
+     +  and   13465 = len('{"format": "tgos-attestation-result/1", "verifier": {"name": "tgos-dev-verifier", "version": "0.1.8", "mode": "DEVELO...elsewhere). Not an Easy Anti-Cheat decision: Epic\'s service performs its own checks."}, "hardware_trust": "virtual"}}')
+     +    where '{"format": "tgos-attestation-result/1", "verifier": {"name": "tgos-dev-verifier", "version": "0.1.8", "mode": "DEVELO...elsewhere). Not an Easy Anti-Cheat decision: Epic\'s service performs its own checks."}, "hardware_trust": "virtual"}}' = <function dumps at 0x7f85ac00e520>({'format': 'tgos-attestation-result/1', 'verifier': {'name': 'tgos-dev-verifier', 'version': '0.1.8', 'mode': 'DEVELOP...ision RICOCHET or any other anti-cheat vendor, whose services make their own decisions.', 'issued_at': 1797318906, ...})
+     +      where <function dumps at 0x7f85ac00e520> = json.dumps
+tests/test_audit_policy.py:609: AssertionError: 11535362
+E   AssertionError: ('SB-2', 192147)
+    assert 192147 < 8192
+     +  where 192147 = len('Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709); MokLis...xxxxxxxxxxxxxxxxxxxxxxxxxxxx,OU=00000000xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx,CN=TGOS test long subject')
+     +    where 'Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709); MokLis...xxxxxxxxxxxxxxxxxxxxxxxxxxxx,OU=00000000xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx,CN=TGOS test long subject' = Check(id='SB-2', title='Boot chain verified only by well-known keys', status='fail', basis='measured', detail='Authori...xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx,CN=TGOS test long subject'], 'option_rom': [], 'spdm_device_authorities': []}).detail
+tests/test_audit_policy.py:637: AssertionError: ('SB-2', 192147)
+E   AssertionError: ('K-1', 192410)
+    assert 192410 < 8192
+     +  where 192410 = len('{"first_stage": {"sha256": "9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f", "allowlisted": "Fedora..._sha256": "ddc846e0eee958cee60d5db88b26d9cc153db6f9017c06bfb4df95387003e330", "problems": [], "pcr9_consistency": []}}')
+     +    where '{"first_stage": {"sha256": "9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f", "allowlisted": "Fedora..._sha256": "ddc846e0eee958cee60d5db88b26d9cc153db6f9017c06bfb4df95387003e330", "problems": [], "pcr9_consistency": []}}' = <function dumps at 0x7f85ac00e520>({'first_stage': {'sha256': '9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f', 'allowlisted': 'Fedora ...l_sha256': 'ddc846e0eee958cee60d5db88b26d9cc153db6f9017c06bfb4df95387003e330', 'problems': [], 'pcr9_consistency': []}})
+     +      where <function dumps at 0x7f85ac00e520> = json.dumps
+     +      and   {'first_stage': {'sha256': '9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f', 'allowlisted': 'Fedora ...l_sha256': 'ddc846e0eee958cee60d5db88b26d9cc153db6f9017c06bfb4df95387003e330', 'problems': [], 'pcr9_consistency': []}} = Check(id='K-1', title='Kernel signed with a well-known key', status='pass', basis='measured', detail="Secure Boot on; ..._sha256': 'ddc846e0eee958cee60d5db88b26d9cc153db6f9017c06bfb4df95387003e330', 'problems': [], 'pcr9_consistency': []}}).evidence
+tests/test_audit_policy.py:638: AssertionError: ('K-1', 192410)
+E   AssertionError: ('SB-2', 192499)
+    assert 192499 < 8192
+     +  where 192499 = len("Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709); MokLis...abase 'devdb', not the boot chain, and are not counted as boot authorities; Epic has not said whether it accepts them.")
+     +    where "Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709); MokLis...abase 'devdb', not the boot chain, and are not counted as boot authorities; Epic has not said whether it accepts them." = Check(id='SB-2', title='Boot chain verified only by well-known keys', status='warn', basis='measured', detail="Authori...xxxxxxxxxxxxxxxxxxxxxxxxx,OU=00000000xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx,CN=TGOS test long subject']}).detail
+tests/test_audit_policy.py:637: AssertionError: ('SB-2', 192499)
+=========================== short test summary info ============================
+FAILED tests/test_audit_policy.py::test_rp1_an_own_mok_relabelled_as_configuration_fails_sb2_without_an_early_separator[separator-after-the-kernel-authority]
+FAILED tests/test_audit_policy.py::test_rp1_an_own_mok_relabelled_as_configuration_fails_sb2_without_an_early_separator[no-pcr7-separator]
+FAILED tests/test_audit_policy.py::test_rp1_a_kernel_verified_by_microsofts_uefi_ca_as_a_mok_is_not_hidden_by_relabelling[separator-after-the-kernel-authority]
+FAILED tests/test_audit_policy.py::test_rp1_a_kernel_verified_by_microsofts_uefi_ca_as_a_mok_is_not_hidden_by_relabelling[no-pcr7-separator]
+FAILED tests/test_audit_policy.py::test_rp1_the_real_verifier_signs_not_met_for_microsofts_uefi_ca_relabelled_before_a_late_separator
+FAILED tests/test_audit_policy.py::test_rp1_a_configuration_event_for_a_variable_firmware_does_not_measure_fails_sb2[MokListRT]
+FAILED tests/test_audit_policy.py::test_rp1_a_configuration_event_for_a_variable_firmware_does_not_measure_fails_sb2[Shim]
+FAILED tests/test_audit_policy.py::test_rp1_a_configuration_event_for_a_variable_firmware_does_not_measure_fails_sb2[vendor_db]
+FAILED tests/test_audit_policy.py::test_rp1_a_configuration_event_for_a_variable_firmware_does_not_measure_fails_sb2[SbatLevel]
+FAILED tests/test_audit_policy.py::test_rp1_a_pcr7_separator_after_shims_sbatlevel_or_none_fails_sb2_and_k1[separator-after-sbatlevel]
+FAILED tests/test_audit_policy.py::test_rp1_a_pcr7_separator_after_shims_sbatlevel_or_none_fails_sb2_and_k1[separator-after-the-kernel-authority]
+FAILED tests/test_audit_policy.py::test_rp1_a_pcr7_separator_after_shims_sbatlevel_or_none_fails_sb2_and_k1[no-pcr7-separator]
+FAILED tests/test_audit_policy.py::test_rp1_a_log_without_a_pcr7_separator_fails_sb2_also_without_shims_sbatlevel
+FAILED tests/test_audit_policy.py::test_rp2_the_sb3_listing_cuts_each_name - ...
+FAILED tests/test_audit_policy.py::test_rp2_the_real_verifier_signs_a_short_result_for_a_moklist_of_long_names
+FAILED tests/test_audit_policy.py::test_rp2_sb2_and_k1_cut_long_certificate_subjects[unknown certificate]
+FAILED tests/test_audit_policy.py::test_rp2_sb2_and_k1_cut_long_certificate_subjects[well-known key]
+FAILED tests/test_audit_policy.py::test_rp2_sb2_and_k1_cut_long_certificate_subjects[SPDM device authority]
+PASSED tests/test_audit_policy.py::test_control_the_secure_boot_variables_that_firmware_measures_stay_configuration
+PASSED tests/test_audit_policy.py::test_holds_other_relabels_of_the_kernel_authority[3]
+PASSED tests/test_audit_policy.py::test_holds_other_relabels_of_the_kernel_authority[2147483656]
+PASSED tests/test_audit_policy.py::test_holds_other_relabels_of_the_kernel_authority[2147483655]
+PASSED tests/test_audit_policy.py::test_holds_other_relabels_of_the_kernel_authority[5]
+PASSED tests/test_audit_policy.py::test_holds_other_relabels_of_the_kernel_authority[2147483875]
+PASSED tests/test_audit_policy.py::test_holds_other_relabels_of_the_kernel_authority[2147483876]
+PASSED tests/test_audit_policy.py::test_holds_other_relabels_of_the_kernel_authority[13]
+PASSED tests/test_audit_policy.py::test_holds_other_relabels_of_the_kernel_authority[2147483650]
+PASSED tests/test_audit_policy.py::test_holds_other_relabels_of_the_kernel_authority[1]
+PASSED tests/test_audit_policy.py::test_holds_the_genuine_separator_cannot_be_relabelled_away
+PASSED tests/test_audit_policy.py::test_holds_a_lone_pcr7_separator_with_data_other_than_zero_fails_sb2
+PASSED tests/test_audit_policy.py::test_holds_microsoft_ca_enrolled_as_a_mok_fails_k1_by_role
+PASSED tests/test_audit_policy.py::test_holds_a_firmware_db_authority_appended_after_shim_fails_k1[microsoft-uefi-ca-2011]
+PASSED tests/test_audit_policy.py::test_holds_a_firmware_db_authority_appended_after_shim_fails_k1[microsoft-uefi-ca-2023]
+PASSED tests/test_audit_policy.py::test_holds_a_firmware_db_authority_appended_after_shim_fails_k1[microsoft-option-rom-uefi-ca-2023]
+PASSED tests/test_audit_policy.py::test_holds_a_second_sbatlevel_cannot_hide_a_db_authority
+PASSED tests/test_audit_policy.py::test_holds_a_device_authority_relabelled_as_a_second_device_policy
+PASSED tests/test_audit_policy.py::test_holds_4096_empty_lists_and_one_more
+PASSED tests/test_audit_policy.py::test_holds_4096_certificates_pass_sb3_and_one_more_fails
+PASSED tests/test_audit_policy.py::test_holds_sb4_judges_by_the_first_shim_not_by_any_shim_in_pcr4
+PASSED tests/test_audit_policy.py::test_holds_cmd3_a_missing_check_fails_and_tpm1_na_is_satisfied
+18 failed, 22 passed, 47 deselected in 1.85s
