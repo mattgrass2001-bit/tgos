@@ -1,0 +1,6 @@
+Who may own inputremapper.Control and call its method hello (yes = the bus let it through)
+bus          policy file            own tgos-other own tgos-input own tgos-admin own       root call       root call tgos-admin call tgos-input call tgos-other
+dbus-daemon  input-remapper-2.2.1              yes            yes            yes            yes             yes             yes             yes             yes
+dbus-daemon  tgos                               no             no             no            yes             yes             yes              no              no
+dbus-broker  input-remapper-2.2.1              yes            yes            yes            yes             yes             yes             yes             yes
+dbus-broker  tgos                               no             no             no            yes             yes             yes              no              no

@@ -1,0 +1,12 @@
+# The function older() of .github/scripts/stable-in-container.sh against ghcr.io, read-only, without a login (--authfile replaced by --no-creds), 2026-12-15T16:15:35Z
+# skopeo 1.13.3
+$ VERSION=0.1.7 older ghcr.io/mattgrass2001-bit/tgos 0.1.8   (stable is 0.1.8)
+ghcr.io/mattgrass2001-bit/tgos: image date of 0.1.7 2026-11-25T15:40:35Z, of 0.1.8 2026-12-07T04:43:55Z
+::warning::ghcr.io/mattgrass2001-bit/tgos:0.1.7 is dated 2026-11-25T15:40:35Z, before 0.1.8 (2026-12-07T04:43:55Z). PCs with added packages (local rpm-ostree changes) refuse an older image and stay on 0.1.8 (KI-09). To take them back too, build the version with IMAGE_DATE_FLOOR in lab/bases.sh (D-088).
+$ VERSION=0.1.7 older ghcr.io/mattgrass2001-bit/tgos-nvidia 0.1.8   (stable is 0.1.8)
+ghcr.io/mattgrass2001-bit/tgos-nvidia: image date of 0.1.7 2026-11-25T15:40:48Z, of 0.1.8 2026-12-07T04:44:02Z
+::warning::ghcr.io/mattgrass2001-bit/tgos-nvidia:0.1.7 is dated 2026-11-25T15:40:48Z, before 0.1.8 (2026-12-07T04:44:02Z). PCs with added packages (local rpm-ostree changes) refuse an older image and stay on 0.1.8 (KI-09). To take them back too, build the version with IMAGE_DATE_FLOOR in lab/bases.sh (D-088).
+$ VERSION=0.1.8 older ghcr.io/mattgrass2001-bit/tgos 0.1.8   (stable is 0.1.8)
+ghcr.io/mattgrass2001-bit/tgos: image date of 0.1.8 2026-12-07T04:43:55Z, of 0.1.8 2026-12-07T04:43:55Z
+$ VERSION=0.1.8 older ghcr.io/mattgrass2001-bit/tgos-nvidia 0.1.8   (stable is 0.1.8)
+ghcr.io/mattgrass2001-bit/tgos-nvidia: image date of 0.1.8 2026-12-07T04:44:02Z, of 0.1.8 2026-12-07T04:44:02Z

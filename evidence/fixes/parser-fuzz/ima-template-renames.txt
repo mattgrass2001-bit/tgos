@@ -1,0 +1,23 @@
+honest evidence: 200 met_on_virtual_tpm, seal ok
+entry 0 ('ima-ng', 'boot_aggregate') renamed to:
+  'ima-ngv2'       -> 200 met_on_virtual_tpm  seal ok       IMA boot_aggregate (PCR 0-9 when the kernel started, bound to the TPM through PCR 10) equa
+  'ima-sig'        -> 200 not_met             seal missing  IMA measurement list rejected: entry 0: template 'ima-sig' needs 3 fields, found 2
+  'ima-buf'        -> 200 not_met             seal missing  IMA measurement list rejected: entry 0: template 'ima-buf' needs 3 fields, found 2
+  'ima'            -> 200 not_met             seal missing  IMA measurement list rejected: entry 0: legacy event name longer than 255 bytes
+  'd|n-ng'         -> 200 not_met             seal missing  boot_aggregate uses sha1, which the kernel computes over PCR 0-7 only (not the boot loader
+  'd-ng|n-ng'      -> 200 met_on_virtual_tpm  seal ok       IMA boot_aggregate (PCR 0-9 when the kernel started, bound to the TPM through PCR 10) equa
+  'd-ngv2|n-ng'    -> 200 met_on_virtual_tpm  seal ok       IMA boot_aggregate (PCR 0-9 when the kernel started, bound to the TPM through PCR 10) equa
+  'n-ng|d-ng'      -> 200 not_met             seal missing  boot_aggregate unreadable: entry 0: first field of 'n-ng|d-ng' is not a digest
+  'x'              -> 200 not_met             seal missing  boot_aggregate unreadable: entry 0: unknown template 'x'
+  'ima-ng '        -> 200 not_met             seal missing  boot_aggregate unreadable: entry 0: unknown template 'ima-ng '
+entry 102 ('ima-ng', '/usr/lib/modules/7.3.5-ogc3.1.fc45.x86_64/kernel/sound/core/seq/snd-seq-dummy.ko') renamed to:
+  'ima-ngv2'       -> 200 met_on_virtual_tpm  seal ok       IMA boot_aggregate (PCR 0-9 when the kernel started, bound to the TPM through PCR 10) equa
+  'ima-sig'        -> 200 not_met             seal missing  IMA measurement list rejected: entry 102: template 'ima-sig' needs 3 fields, found 2
+  'ima-buf'        -> 200 not_met             seal missing  IMA measurement list rejected: entry 102: template 'ima-buf' needs 3 fields, found 2
+  'ima'            -> 200 not_met             seal missing  IMA measurement list rejected: entry 102: legacy event name longer than 255 bytes
+  'd|n-ng'         -> 200 met_on_virtual_tpm  seal ok       IMA boot_aggregate (PCR 0-9 when the kernel started, bound to the TPM through PCR 10) equa
+  'd-ng|n-ng'      -> 200 met_on_virtual_tpm  seal ok       IMA boot_aggregate (PCR 0-9 when the kernel started, bound to the TPM through PCR 10) equa
+  'd-ngv2|n-ng'    -> 200 met_on_virtual_tpm  seal ok       IMA boot_aggregate (PCR 0-9 when the kernel started, bound to the TPM through PCR 10) equa
+  'n-ng|d-ng'      -> 200 met_on_virtual_tpm  seal ok       IMA boot_aggregate (PCR 0-9 when the kernel started, bound to the TPM through PCR 10) equa
+  'x'              -> 200 met_on_virtual_tpm  seal ok       IMA boot_aggregate (PCR 0-9 when the kernel started, bound to the TPM through PCR 10) equa
+  'ima-ng '        -> 200 met_on_virtual_tpm  seal ok       IMA boot_aggregate (PCR 0-9 when the kernel started, bound to the TPM through PCR 10) equa

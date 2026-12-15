@@ -1,0 +1,252 @@
+# E-154 and the independent review's fixes: planted faults, one at a time, in a copy of the worktree (before the commit), 2026-12-15T13:32Z, in a container.
+# Command: python3 -I evidence/input-devices-2026-12-15/tools/planted-faults.py <worktree>
+# Tests run on each copy: tests/test_input_access.py tests/test_base_checks.py tests/test_gpu_runtime_pm.py
+
+CAUGHT  old code (dev 5ad8a12): 298 failed, 154 passed, 11 skipped in 16.66s
+          tests/test_input_access.py::test_a_node_that_no_rule_gives_is_left_alone
+          tests/test_input_access.py::test_an_xaccess_tag_brings_the_access_back
+          tests/test_input_access.py::test_dbus_check_lets_other_rules_be[<policy
+          tests/test_input_access.py::test_dbus_check_passes_tgos_policy_and_refuses_input_remappers_own
+          tests/test_input_access.py::test_dbus_check_reads_every_file_of_the_bus[<policy
+          tests/test_input_access.py::test_hid_nodes_lose_the_tag_where_the_descriptor_declares_keys[hiddev0-descriptors7-True]
+          tests/test_input_access.py::test_hid_nodes_lose_the_tag_where_the_descriptor_declares_keys[hiddev1-descriptors8-False]
+          tests/test_input_access.py::test_hid_nodes_lose_the_tag_where_the_descriptor_declares_keys[hidraw0-descriptors0-True]
+          ... and 201 more
+CAUGHT  the rule ordered after 73-seat-late.rules (74-): 288 failed, 164 passed, 11 skipped in 16.68s
+          tests/test_input_access.py::test_a_node_that_no_rule_gives_is_left_alone
+          tests/test_input_access.py::test_an_xaccess_tag_brings_the_access_back
+          tests/test_input_access.py::test_hid_nodes_lose_the_tag_where_the_descriptor_declares_keys[hiddev0-descriptors7-True]
+          tests/test_input_access.py::test_hid_nodes_lose_the_tag_where_the_descriptor_declares_keys[hiddev1-descriptors8-False]
+          tests/test_input_access.py::test_hid_nodes_lose_the_tag_where_the_descriptor_declares_keys[hidraw0-descriptors0-True]
+          tests/test_input_access.py::test_hid_nodes_lose_the_tag_where_the_descriptor_declares_keys[hidraw1-descriptors1-False]
+          tests/test_input_access.py::test_hid_nodes_lose_the_tag_where_the_descriptor_declares_keys[hidraw2-descriptors2-False]
+          tests/test_input_access.py::test_hid_nodes_lose_the_tag_where_the_descriptor_declares_keys[hidraw3-descriptors3-False]
+          ... and 195 more
+CAUGHT  wrong property: ID_INPUT_KEYBOARDS: 2 failed, 450 passed, 11 skipped in 55.05s
+          tests/test_input_access.py::test_keyboards_and_mice_lose_the_tag_and_game_controllers_keep_it[a
+          tests/test_input_access.py::test_the_rule_is_read_after_the_base_and_before_the_helper
+CAUGHT  no exception for game controllers: 5 failed, 447 passed, 11 skipped in 55.11s
+          tests/test_input_access.py::test_keyboards_and_mice_lose_the_tag_and_game_controllers_keep_it[a
+          tests/test_input_access.py::test_ri4_a_keyboard_called_a_game_controller_keeps_its_access_in_the_model
+          tests/test_input_access.py::test_ri5_pointer_nodes_lose_the_tag_and_controllers_and_sensors_keep_it[control:
+          tests/test_input_access.py::test_the_rule_is_read_after_the_base_and_before_the_helper
+CAUGHT  TAG+= instead of TAG-=: 226 failed, 226 passed, 11 skipped in 40.51s
+          tests/test_input_access.py::test_hid_nodes_lose_the_tag_where_the_descriptor_declares_keys[hiddev1-descriptors8-False]
+          tests/test_input_access.py::test_hid_nodes_lose_the_tag_where_the_descriptor_declares_keys[hidraw1-descriptors1-False]
+          tests/test_input_access.py::test_hid_nodes_lose_the_tag_where_the_descriptor_declares_keys[hidraw2-descriptors2-False]
+          tests/test_input_access.py::test_hid_nodes_lose_the_tag_where_the_descriptor_declares_keys[hidraw3-descriptors3-False]
+          tests/test_input_access.py::test_hid_nodes_lose_the_tag_where_the_descriptor_declares_keys[hidraw4-descriptors4-False]
+          tests/test_input_access.py::test_hid_nodes_lose_the_tag_where_the_descriptor_declares_keys[hidraw5-descriptors5-False]
+          tests/test_input_access.py::test_keyboards_and_mice_lose_the_tag_and_game_controllers_keep_it[a
+          tests/test_input_access.py::test_keyboards_and_mice_lose_the_tag_and_game_controllers_keep_it[the
+          ... and 152 more
+CAUGHT  mouse nodes left out (KERNEL=="event*"): 1 failed, 451 passed, 11 skipped in 40.62s
+          tests/test_input_access.py::test_keyboards_and_mice_lose_the_tag_and_game_controllers_keep_it[a
+CAUGHT  no USB line: 6 failed, 446 passed, 11 skipped in 60.04s (0:01:00)
+          tests/test_input_access.py::test_keyboards_and_mice_lose_the_tag_and_game_controllers_keep_it[a
+          tests/test_input_access.py::test_keyboards_and_mice_lose_the_tag_and_game_controllers_keep_it[the
+          tests/test_input_access.py::test_ri1_control_a_keyboard_on_a_hub_with_valves_number_loses_its_event_and_usb_nodes
+          tests/test_input_access.py::test_the_rule_is_read_after_the_base_and_before_the_helper
+          tests/test_input_access.py::test_the_rule_takes_systemds_xaccess_tag_from_keyboards_also_alone
+CAUGHT  no exception for Valve: 2 failed, 450 passed, 11 skipped in 60.03s (0:01:00)
+          tests/test_input_access.py::test_keyboards_and_mice_lose_the_tag_and_game_controllers_keep_it[a
+          tests/test_input_access.py::test_the_rule_is_read_after_the_base_and_before_the_helper
+CAUGHT  helper runs for untagged nodes too: 1 failed, 451 passed, 11 skipped in 57.46s
+          tests/test_input_access.py::test_a_node_that_no_rule_gives_is_left_alone
+CAUGHT  the rule leaves systemd's xaccess-debug-appliance: 5 failed, 447 passed, 11 skipped in 57.15s
+          tests/test_input_access.py::test_keyboards_and_mice_lose_the_tag_and_game_controllers_keep_it[a
+          tests/test_input_access.py::test_keyboards_and_mice_lose_the_tag_and_game_controllers_keep_it[the
+          tests/test_input_access.py::test_the_rule_takes_systemds_xaccess_tag_from_keyboards_also_alone
+          tests/test_input_access.py::test_udev_check_lets_other_rules_be[70-x.rules-ENV{ID_DEBUG_APPLIANCE}=="?*",
+          tests/test_input_access.py::test_udev_check_passes_the_images_rule_and_systemds_last_step
+CAUGHT  the rule skips a node that has only xaccess-debug-appliance: 1 failed, 451 passed, 11 skipped in 54.60s
+          tests/test_input_access.py::test_the_rule_takes_systemds_xaccess_tag_from_keyboards_also_alone
+CAUGHT  hidraw and hiddev nodes taken only when the helper says keyboard (open when it fails): 196 failed, 256 passed, 11 skipped in 40.14s
+          tests/test_input_access.py::test_hid_nodes_lose_the_tag_where_the_descriptor_declares_keys[hidraw5-descriptors5-False]
+          tests/test_input_access.py::test_ri3_control_udev_check_lets_usb_rules_before_the_file_be[60-steam-input.rules-SUBSYSTEMS=="usb",
+          tests/test_input_access.py::test_ri3_control_udev_check_lets_usb_rules_before_the_file_be[70-uaccess.rules-SUBSYSTEM=="usb",
+          tests/test_input_access.py::test_ri3_control_udev_check_lets_usb_rules_before_the_file_be[99-x.rules-SUBSYSTEM=="usb",
+          tests/test_input_access.py::test_ri4_control_systemds_own_hardware_database_passes
+          tests/test_input_access.py::test_ri4_control_udev_check_lets_harmless_settings_be[rules0-None]
+          tests/test_input_access.py::test_ri4_control_udev_check_lets_harmless_settings_be[rules1-None]
+          tests/test_input_access.py::test_ri4_control_udev_check_lets_harmless_settings_be[rules2-None]
+          ... and 136 more
+CAUGHT  helper always says none: 16 failed, 436 passed, 11 skipped in 54.36s
+          tests/test_input_access.py::test_hid_nodes_lose_the_tag_where_the_descriptor_declares_keys[hiddev1-descriptors8-False]
+          tests/test_input_access.py::test_hid_nodes_lose_the_tag_where_the_descriptor_declares_keys[hidraw1-descriptors1-False]
+          tests/test_input_access.py::test_hid_nodes_lose_the_tag_where_the_descriptor_declares_keys[hidraw2-descriptors2-False]
+          tests/test_input_access.py::test_hid_nodes_lose_the_tag_where_the_descriptor_declares_keys[hidraw3-descriptors3-False]
+          tests/test_input_access.py::test_hid_nodes_lose_the_tag_where_the_descriptor_declares_keys[hidraw4-descriptors4-False]
+          tests/test_input_access.py::test_ri1_control_a_valve_hiddev_node_that_declares_a_keyboard_is_taken
+          tests/test_input_access.py::test_ri1_the_helper_names_a_valve_controller_only_by_its_own_hid_device
+          tests/test_input_access.py::test_ri1_the_valve_exception_gives_no_keyboard_back[control:
+          ... and 4 more
+CAUGHT  helper ignores the page in force at the main item: 4 failed, 448 passed, 11 skipped in 54.36s
+          tests/test_input_access.py::test_hid_nodes_lose_the_tag_where_the_descriptor_declares_keys[hidraw4-descriptors4-False]
+          tests/test_input_access.py::test_ri1_the_helper_names_a_valve_controller_only_by_its_own_hid_device
+          tests/test_input_access.py::test_the_helper_finds_keyboard_input_in_a_report_descriptor[\t\x06\x05\x01\xa1\x01\xc0-True]
+          tests/test_input_access.py::test_the_helper_finds_keyboard_input_in_a_report_descriptor[\x06\x00\xff\t\x01\xa1\x01\x19\x00)e\x05\x07\x15\x00%eu\x08\x95\x06\x81\x00\xc0-True]
+CAUGHT  helper ignores Output and Feature items: 2 failed, 450 passed, 11 skipped in 59.32s
+          tests/test_input_access.py::test_the_helper_finds_keyboard_input_in_a_report_descriptor[\x06\x00\xff\t\x01\xa1\x01\x05\x07\x19\xe0)\xe7u\x01\x95\x08\x91\x02\xc0-True]
+          tests/test_input_access.py::test_the_helper_finds_keyboard_input_in_a_report_descriptor[\x06\x00\xff\t\x01\xa1\x01\x05\x07\x19\xe0)\xe7u\x01\x95\x08\xb1\x02\xc0-True]
+CAUGHT  helper reads the first HID device of a hiddev node only: 2 failed, 450 passed, 11 skipped in 54.36s
+          tests/test_input_access.py::test_hid_nodes_lose_the_tag_where_the_descriptor_declares_keys[hiddev1-descriptors8-False]
+          tests/test_input_access.py::test_the_helper_reads_the_hid_device_of_a_hidraw_node_and_every_one_of_a_hiddev_node
+CAUGHT  helper says none for a truncated descriptor: 4 failed, 448 passed, 11 skipped in 54.04s
+          tests/test_input_access.py::test_hid_nodes_lose_the_tag_where_the_descriptor_declares_keys[hidraw5-descriptors5-False]
+          tests/test_input_access.py::test_the_helper_reads_the_hid_device_of_a_hidraw_node_and_every_one_of_a_hiddev_node
+          tests/test_input_access.py::test_the_helper_refuses_what_it_cannot_read[\x05]
+          tests/test_input_access.py::test_the_helper_refuses_what_it_cannot_read[\x06\x00\xff\t\x01\xa1\x01\x15\x00&\xff]
+CAUGHT  udev-check without the rule's checks: 14 failed, 438 passed, 11 skipped in 46.92s
+          tests/test_input_access.py::test_ri3_a_later_rule_gives_the_usb_node_back_in_the_model
+          tests/test_input_access.py::test_ri3_udev_check_stops_a_rule_that_gives_a_usb_node_back[60-x.rules-SUBSYSTEM=="usb",
+          tests/test_input_access.py::test_ri3_udev_check_stops_a_rule_that_gives_a_usb_node_back[70-x.rules-SUBSYSTEM=="usb",
+          tests/test_input_access.py::test_ri3_udev_check_stops_a_rule_that_gives_a_usb_node_back[72-zz-usb.rules-SUBSYSTEM=="usb",
+          tests/test_input_access.py::test_ri3_udev_check_stops_a_rule_that_gives_a_usb_node_back[73-a-usb.rules-SUBSYSTEM=="usb",
+          tests/test_input_access.py::test_udev_check_stops_a_rule_that_undoes_it[60-x.rules-SUBSYSTEM=="hidraw",
+          tests/test_input_access.py::test_udev_check_stops_a_rule_that_undoes_it[70-x.rules-TAG=="uaccess|xaccess-*",
+          tests/test_input_access.py::test_udev_check_stops_a_rule_that_undoes_it[72-zz.rules-SUBSYSTEM=="input",
+          ... and 4 more
+CAUGHT  udev-check lets the helper start before the rule: 1 failed, 451 passed, 11 skipped in 59.57s
+          tests/test_input_access.py::test_udev_check_stops_a_rule_that_undoes_it[70-x.rules-TAG=="uaccess|xaccess-*",
+CAUGHT  udev-check misses xaccess tags: 5 failed, 447 passed, 11 skipped in 57.69s
+          tests/test_input_access.py::test_ri3_udev_check_stops_a_rule_that_gives_a_usb_node_back[60-x.rules-SUBSYSTEM=="usb",
+          tests/test_input_access.py::test_udev_check_stops_a_rule_that_undoes_it[60-x.rules-SUBSYSTEM=="hidraw",
+          tests/test_input_access.py::test_udev_check_stops_a_rule_that_undoes_it[72-zz.rules-SUBSYSTEM=="input",
+          tests/test_input_access.py::test_udev_check_stops_a_rule_that_undoes_it[73-a.rules-SUBSYSTEM=="hidraw",
+          tests/test_input_access.py::test_udev_check_stops_a_rule_that_undoes_it[99-x.rules-KERNEL=="mouse*",
+CAUGHT  udev-check accepts every xaccess tag before the rule: 2 failed, 450 passed, 11 skipped in 56.95s
+          tests/test_input_access.py::test_ri3_udev_check_stops_a_rule_that_gives_a_usb_node_back[60-x.rules-SUBSYSTEM=="usb",
+          tests/test_input_access.py::test_udev_check_stops_a_rule_that_undoes_it[60-x.rules-SUBSYSTEM=="hidraw",
+CAUGHT  udev-check accepts the rule's xaccess tag after the rule too: 2 failed, 450 passed, 11 skipped in 56.60s
+          tests/test_input_access.py::test_udev_check_stops_a_rule_that_undoes_it[72-zz.rules-SUBSYSTEM=="input",
+          tests/test_input_access.py::test_udev_check_stops_a_rule_that_undoes_it[73-a.rules-SUBSYSTEM=="hidraw",
+CAUGHT  build accepts udev 255: 1 failed, 451 passed, 11 skipped in 56.87s
+          tests/test_input_access.py::test_the_build_refuses_a_udev_that_would_ignore_the_rule
+CAUGHT  build does not run dbus-check: 1 failed, 451 passed, 11 skipped in 57.57s
+          tests/test_input_access.py::test_the_build_runs_both_checks_after_installing_the_files
+CAUGHT  bus: default context allows calls again: 8 failed, 444 passed, 11 skipped in 56.89s
+          tests/test_input_access.py::test_dbus_check_lets_other_rules_be[<policy
+          tests/test_input_access.py::test_dbus_check_passes_tgos_policy_and_refuses_input_remappers_own
+          tests/test_input_access.py::test_dbus_check_reads_every_file_of_the_bus[<policy
+          tests/test_input_access.py::test_tgos_policy_lets_root_own_and_call_and_wheel_call
+CAUGHT  bus: everybody instead of wheel: 8 failed, 444 passed, 11 skipped in 58.50s
+          tests/test_input_access.py::test_dbus_check_lets_other_rules_be[<policy
+          tests/test_input_access.py::test_dbus_check_passes_tgos_policy_and_refuses_input_remappers_own
+          tests/test_input_access.py::test_dbus_check_reads_every_file_of_the_bus[<policy
+          tests/test_input_access.py::test_tgos_policy_lets_root_own_and_call_and_wheel_call
+CAUGHT  bus: wheel may own the name: 1 failed, 451 passed, 11 skipped in 55.73s
+          tests/test_input_access.py::test_tgos_policy_lets_root_own_and_call_and_wheel_call
+CAUGHT  bus: no rule for wheel (the GUI would break): 7 failed, 445 passed, 11 skipped in 54.08s
+          tests/test_input_access.py::test_dbus_check_lets_other_rules_be[<policy
+          tests/test_input_access.py::test_dbus_check_passes_tgos_policy_and_refuses_input_remappers_own
+          tests/test_input_access.py::test_tgos_policy_lets_root_own_and_call_and_wheel_call
+CAUGHT  dbus-check ignores the console: 1 failed, 451 passed, 11 skipped in 54.92s
+          tests/test_input_access.py::test_dbus_check_reads_every_file_of_the_bus[<policy
+CAUGHT  dbus-check ignores the mandatory context: 3 failed, 449 passed, 11 skipped in 55.39s
+          tests/test_input_access.py::test_dbus_check_reads_every_file_of_the_bus[<policy
+CAUGHT  dbus-check ignores send_destination_prefix: 1 failed, 451 passed, 11 skipped in 64.71s (0:01:04)
+          tests/test_input_access.py::test_dbus_check_reads_every_file_of_the_bus[<policy
+CAUGHT  b0cfa60 code (before the review's fixes): 30 failed, 422 passed, 11 skipped in 38.75s
+          tests/test_input_access.py::test_ri1_steam_keeps_a_valve_controllers_hidraw_node_that_also_declares_lizard_modes_keyboard[the
+          tests/test_input_access.py::test_ri1_the_helper_names_a_valve_controller_only_by_its_own_hid_device
+          tests/test_input_access.py::test_ri3_a_later_rule_gives_the_usb_node_back_in_the_model
+          tests/test_input_access.py::test_ri3_udev_check_stops_a_rule_that_gives_a_usb_node_back[60-x.rules-SUBSYSTEM=="usb",
+          tests/test_input_access.py::test_ri3_udev_check_stops_a_rule_that_gives_a_usb_node_back[70-x.rules-SUBSYSTEM=="usb",
+          tests/test_input_access.py::test_ri3_udev_check_stops_a_rule_that_gives_a_usb_node_back[72-zz-usb.rules-SUBSYSTEM=="usb",
+          tests/test_input_access.py::test_ri3_udev_check_stops_a_rule_that_gives_a_usb_node_back[73-a-usb.rules-SUBSYSTEM=="usb",
+          tests/test_input_access.py::test_ri4_a_keyboard_called_a_game_controller_keeps_its_access_in_the_model
+          ... and 12 more
+CAUGHT  RI-1: the rule does not accept valve-controller: 199 failed, 253 passed, 11 skipped in 49.37s
+          tests/test_input_access.py::test_ri1_steam_keeps_a_valve_controllers_hidraw_node_that_also_declares_lizard_modes_keyboard[the
+          tests/test_input_access.py::test_ri3_control_udev_check_lets_usb_rules_before_the_file_be[60-steam-input.rules-SUBSYSTEMS=="usb",
+          tests/test_input_access.py::test_ri3_control_udev_check_lets_usb_rules_before_the_file_be[70-uaccess.rules-SUBSYSTEM=="usb",
+          tests/test_input_access.py::test_ri3_control_udev_check_lets_usb_rules_before_the_file_be[99-x.rules-SUBSYSTEM=="usb",
+          tests/test_input_access.py::test_ri4_control_systemds_own_hardware_database_passes
+          tests/test_input_access.py::test_ri4_control_udev_check_lets_harmless_settings_be[rules0-None]
+          tests/test_input_access.py::test_ri4_control_udev_check_lets_harmless_settings_be[rules1-None]
+          tests/test_input_access.py::test_ri4_control_udev_check_lets_harmless_settings_be[rules2-None]
+          ... and 136 more
+CAUGHT  RI-1: the Valve exception for every vendor: 8 failed, 444 passed, 11 skipped in 68.61s (0:01:08)
+          tests/test_input_access.py::test_hid_nodes_lose_the_tag_where_the_descriptor_declares_keys[hidraw3-descriptors3-False]
+          tests/test_input_access.py::test_hid_nodes_lose_the_tag_where_the_descriptor_declares_keys[hidraw4-descriptors4-False]
+          tests/test_input_access.py::test_ri1_the_helper_names_a_valve_controller_only_by_its_own_hid_device
+          tests/test_input_access.py::test_ri1_the_valve_exception_gives_no_keyboard_back[control:
+          tests/test_input_access.py::test_ri2_control_logitech_g_mice_lose_the_interface_that_also_declares_a_keyboard[control:
+          tests/test_input_access.py::test_ri2_control_the_way_back_for_one_mouse_names_its_own_hid_device
+CAUGHT  RI-1: the Valve exception without a vendor collection: 3 failed, 449 passed, 11 skipped in 67.99s (0:01:07)
+          tests/test_input_access.py::test_ri1_the_helper_names_a_valve_controller_only_by_its_own_hid_device
+          tests/test_input_access.py::test_ri1_the_valve_exception_gives_no_keyboard_back[control:
+CAUGHT  RI-1: the Valve exception by any parent's name: 2 failed, 450 passed, 11 skipped in 62.81s (0:01:02)
+          tests/test_input_access.py::test_ri1_the_helper_names_a_valve_controller_only_by_its_own_hid_device
+          tests/test_input_access.py::test_ri1_the_valve_exception_gives_no_keyboard_back[control:
+CAUGHT  RI-1: the vendor collection read loosely (either page): 1 failed, 451 passed, 11 skipped in 62.53s (0:01:02)
+          tests/test_input_access.py::test_ri1_the_helper_names_a_valve_controller_only_by_its_own_hid_device
+CAUGHT  RI-1: the Valve exception case-blind: 1 failed, 451 passed, 11 skipped in 54.34s
+          tests/test_input_access.py::test_ri1_the_helper_names_a_valve_controller_only_by_its_own_hid_device
+CAUGHT  RI-3: USB nodes not among what udev-check guards: 5 failed, 447 passed, 11 skipped in 57.12s
+          tests/test_input_access.py::test_ri3_a_later_rule_gives_the_usb_node_back_in_the_model
+          tests/test_input_access.py::test_ri3_udev_check_stops_a_rule_that_gives_a_usb_node_back[60-x.rules-SUBSYSTEM=="usb",
+          tests/test_input_access.py::test_ri3_udev_check_stops_a_rule_that_gives_a_usb_node_back[70-x.rules-SUBSYSTEM=="usb",
+          tests/test_input_access.py::test_ri3_udev_check_stops_a_rule_that_gives_a_usb_node_back[72-zz-usb.rules-SUBSYSTEM=="usb",
+          tests/test_input_access.py::test_ri3_udev_check_stops_a_rule_that_gives_a_usb_node_back[73-a-usb.rules-SUBSYSTEM=="usb",
+CAUGHT  RI-3: a USB node's own attributes unknown to udev-check: 3 failed, 449 passed, 11 skipped in 58.29s
+          tests/test_input_access.py::test_ri3_udev_check_stops_a_rule_that_gives_a_usb_node_back[60-x.rules-SUBSYSTEM=="usb",
+          tests/test_input_access.py::test_ri3_udev_check_stops_a_rule_that_gives_a_usb_node_back[73-a-usb.rules-SUBSYSTEM=="usb",
+          tests/test_input_access.py::test_ri4_udev_check_stops_a_rule_that_changes_what_the_file_reads[60-x.rules-SUBSYSTEM=="usb",
+CAUGHT  RI-4: udev-check does not look at what the rule reads: 14 failed, 438 passed, 11 skipped in 54.33s
+          tests/test_input_access.py::test_ri4_a_keyboard_called_a_game_controller_keeps_its_access_in_the_model
+          tests/test_input_access.py::test_ri4_udev_check_stops_a_hardware_database_entry_that_changes_what_the_file_reads[#
+          tests/test_input_access.py::test_ri4_udev_check_stops_a_hardware_database_entry_that_changes_what_the_file_reads[evdev:name:*Keyboard*:*\n
+          tests/test_input_access.py::test_ri4_udev_check_stops_a_hardware_database_entry_that_changes_what_the_file_reads[id-input:modalias:input:b0003v1A2Bp3C4D*\n
+          tests/test_input_access.py::test_ri4_udev_check_stops_a_hardware_database_entry_that_changes_what_the_file_reads[id-input:modalias:input:b0003v26CEp01A3*\n
+          tests/test_input_access.py::test_ri4_udev_check_stops_a_hardware_database_entry_that_changes_what_the_file_reads[usb:v1A2Bp3C4D*\n
+          tests/test_input_access.py::test_ri4_udev_check_stops_a_rule_that_changes_what_the_file_reads[60-x.rules-KERNEL=="mouse*",
+          tests/test_input_access.py::test_ri4_udev_check_stops_a_rule_that_changes_what_the_file_reads[60-x.rules-SUBSYSTEM=="input",
+          ... and 2 more
+CAUGHT  RI-4: udev-check skips the hardware database: 5 failed, 447 passed, 11 skipped in 57.54s
+          tests/test_input_access.py::test_ri4_udev_check_stops_a_hardware_database_entry_that_changes_what_the_file_reads[#
+          tests/test_input_access.py::test_ri4_udev_check_stops_a_hardware_database_entry_that_changes_what_the_file_reads[evdev:name:*Keyboard*:*\n
+          tests/test_input_access.py::test_ri4_udev_check_stops_a_hardware_database_entry_that_changes_what_the_file_reads[id-input:modalias:input:b0003v1A2Bp3C4D*\n
+          tests/test_input_access.py::test_ri4_udev_check_stops_a_hardware_database_entry_that_changes_what_the_file_reads[id-input:modalias:input:b0003v26CEp01A3*\n
+          tests/test_input_access.py::test_ri4_udev_check_stops_a_hardware_database_entry_that_changes_what_the_file_reads[usb:v1A2Bp3C4D*\n
+CAUGHT  RI-4: udev-check accepts ID_INPUT_JOYSTICK=1: 4 failed, 448 passed, 11 skipped in 57.56s
+          tests/test_input_access.py::test_ri4_a_keyboard_called_a_game_controller_keeps_its_access_in_the_model
+          tests/test_input_access.py::test_ri4_udev_check_stops_a_hardware_database_entry_that_changes_what_the_file_reads[id-input:modalias:input:b0003v1A2Bp3C4D*\n
+          tests/test_input_access.py::test_ri4_udev_check_stops_a_rule_that_changes_what_the_file_reads[60-x.rules-SUBSYSTEM=="input",
+          tests/test_input_access.py::test_ri4_udev_check_stops_a_rule_that_changes_what_the_file_reads[71-joy.rules-SUBSYSTEM=="input",
+CAUGHT  RI-4: udev-check accepts keys taken away: 5 failed, 447 passed, 11 skipped in 57.09s
+          tests/test_input_access.py::test_ri4_udev_check_stops_a_hardware_database_entry_that_changes_what_the_file_reads[#
+          tests/test_input_access.py::test_ri4_udev_check_stops_a_hardware_database_entry_that_changes_what_the_file_reads[evdev:name:*Keyboard*:*\n
+          tests/test_input_access.py::test_ri4_udev_check_stops_a_hardware_database_entry_that_changes_what_the_file_reads[id-input:modalias:input:b0003v26CEp01A3*\n
+          tests/test_input_access.py::test_ri4_udev_check_stops_a_rule_that_changes_what_the_file_reads[60-x.rules-KERNEL=="mouse*",
+          tests/test_input_access.py::test_ri4_udev_check_stops_a_rule_that_changes_what_the_file_reads[60-x.rules-SUBSYSTEM=="input",
+CAUGHT  RI-4: udev-check does not follow imports: 7 failed, 445 passed, 11 skipped in 58.52s
+          tests/test_input_access.py::test_ri4_udev_check_stops_a_rule_that_changes_what_the_file_reads[60-x.rules-SUBSYSTEM=="input",
+          tests/test_base_checks.py::test_a_program_that_only_removes_the_node_gives_nothing_away[SUBSYSTEM=="input",
+          tests/test_base_checks.py::test_the_shapes_of_the_real_base_still_pass_with_a_hardware_database
+          tests/test_base_checks.py::test_what_the_second_prover_found_stops_the_build[rules15-hwdb15]
+CAUGHT  RI-4: udev-check also counts rules after the file: 1 failed, 451 passed, 11 skipped in 62.84s (0:01:02)
+          tests/test_input_access.py::test_ri4_control_udev_check_lets_harmless_settings_be[rules0-None]
+CAUGHT  RI-4: udev-check skips ID_USB_INTERFACES: 2 failed, 450 passed, 11 skipped in 58.64s
+          tests/test_input_access.py::test_ri4_udev_check_stops_a_hardware_database_entry_that_changes_what_the_file_reads[usb:v1A2Bp3C4D*\n
+          tests/test_input_access.py::test_ri4_udev_check_stops_a_rule_that_changes_what_the_file_reads[60-x.rules-SUBSYSTEM=="usb",
+CAUGHT  RI-5: no line for touchpads: 2 failed, 450 passed, 11 skipped in 52.98s
+          tests/test_input_access.py::test_ri5_pointer_nodes_lose_the_tag_and_controllers_and_sensors_keep_it[the
+          tests/test_input_access.py::test_the_rule_is_read_after_the_base_and_before_the_helper
+CAUGHT  RI-5: no line for touchscreens: 2 failed, 450 passed, 11 skipped in 52.80s
+          tests/test_input_access.py::test_ri5_pointer_nodes_lose_the_tag_and_controllers_and_sensors_keep_it[a
+          tests/test_input_access.py::test_the_rule_is_read_after_the_base_and_before_the_helper
+CAUGHT  RI-5: no line for tablets: 2 failed, 450 passed, 11 skipped in 53.23s
+          tests/test_input_access.py::test_ri5_pointer_nodes_lose_the_tag_and_controllers_and_sensors_keep_it[a
+          tests/test_input_access.py::test_the_rule_is_read_after_the_base_and_before_the_helper
+CAUGHT  RI-5: no line for tablet pads: 2 failed, 450 passed, 11 skipped in 56.04s
+          tests/test_input_access.py::test_ri5_pointer_nodes_lose_the_tag_and_controllers_and_sensors_keep_it[a
+          tests/test_input_access.py::test_the_rule_is_read_after_the_base_and_before_the_helper
+CAUGHT  RI-5: no line for pointing sticks: 2 failed, 450 passed, 11 skipped in 49.32s
+          tests/test_input_access.py::test_ri5_pointer_nodes_lose_the_tag_and_controllers_and_sensors_keep_it[a
+          tests/test_input_access.py::test_the_rule_is_read_after_the_base_and_before_the_helper
+CAUGHT  the Keypad usage not counted (missed in the review): 2 failed, 450 passed, 11 skipped in 58.72s
+          tests/test_input_access.py::test_the_helper_counts_a_keypad_collection_as_a_keyboard[\x05\x01\t\x07\xa1\x01\x05\t\x19\x01)\x10\x15\x00%\x01u\x01\x95\x10\x81\x02\xc0]
+          tests/test_input_access.py::test_the_helper_counts_a_keypad_collection_as_a_keyboard[\x0b\x07\x00\x01\x00\xa1\x01\x05\t\x19\x01)\x10\x15\x00%\x01u\x01\x95\x10\x81\x02\xc0]
+53 of 53 planted faults caught

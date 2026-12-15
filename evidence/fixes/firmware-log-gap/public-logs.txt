@@ -1,0 +1,21 @@
+go-eventlog logs, SHA-256 bank: PCRs the test file gives, and those whose TGOS replay differs
+Rhel8GCE                   rhel8-uefi.bin                  sha256=091b92d8c9fc9936cc5ef4f67ea31fda933fe5369dd35127f153e44894e0f31f events=82 startup_locality=0 given=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 14] differ=[]
+UbuntuAmdSevGCE            ubuntu-1804-amd-sev.bin         sha256=3d6e21b5d6641acb2584efdc6a717fd44694047438836fc190e77af0479e7feb events=87 startup_locality=0 given=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9] differ=[]
+Ubuntu2104NoDbxGCE         ubuntu-2104-no-dbx.bin          sha256=8334fef7db8976292abeaf39e16abcecd8fc01f501bac50f8f6bd837425029c5 events=111 startup_locality=0 given=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 14] differ=[]
+Ubuntu2104NoSecureBootGCE  ubuntu-2104-no-secure-boot.bin  sha256=6645ffb4e044c05abed28d40449497ee94a8d7affd7329cf3e489b5a090671fd events=105 startup_locality=0 given=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 14] differ=[]
+Ubuntu2404AmdSevSnp        ubuntu-2404-amd-sevsnp.bin      sha256=40493c0796b7d4e8c2d66ca17de8f2dd9976432c1ee5fb08ce9f1abecd0ebbbe events=116 startup_locality=0 given=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 14] differ=[]
+GlinuxNoSecureBootLaptop   glinux-alex.bin                 sha256=80a84f8e59f7302c42bdaa535a5f8de3c3c85d8c1ad21c1c09cfdd22ca635d77 events=28 startup_locality=3 given=[0, 1, 2, 3, 4, 5, 6, 7] differ=[]
+ArchLinuxWorkstation       arch-linux-workstation.bin      sha256=de1fc4e751213429556a701680dd805ef25afe41e610606be87646d89b3d2408 events=24 startup_locality=0 given=[0, 1, 2, 3, 4, 5, 6, 7, 8] differ=[]
+Debian10GCE                debian-10.bin                   sha256=4746c93a0e5afa6b6042fd32a1160abdfc711f3b7bdf084ed8277fd365d459fc (no SHA-256 values in the test)
+COS85AmdSev                cos-85-amd-sev.bin              sha256=73a3449503019720fc4dedc6c6ce86a60af1120ecf80cd8552bc7d067729157c events=45 startup_locality=0 given=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9] differ=[]
+COS93AmdSev                cos-93-amd-sev.bin              sha256=a8ec9cc8d22131798eafb44240840aea0941478df6e687ec997937db35cba660 events=45 startup_locality=0 given=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9] differ=[]
+COS101AmdSev               cos-101-amd-sev.bin             sha256=b3dd8b8f5fc8eee57d44736aacaf382606fbf398d6a049f5234233ce06d8f3c5 events=48 startup_locality=0 given=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 14] differ=[]
+COS121AmdSev               cos-121-amd-sev.bin             sha256=7bbc9a164995e8e4794814a58cea5800608632f37434aa31b7c1b17bef9e3297 events=52 startup_locality=0 given=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 14] differ=[]
+GdcHost                    gdc-host.bin                    sha256=bb8712bdb8148921d03a2b14289a9271e8128879e350732306a36bbb396e7cc6 events=158 startup_locality=3 given=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 14] differ=[]
+
+go-attestation ebs_event_missing_eventlog sha256=46e4d2f09dd2404c77d7306a55ead66111c0529b6f26902e90feab084a93e180
+  TGOS refuses it: first event is not EV_NO_ACTION; SHA1-only (legacy) logs are not supported
+  PCR 5 event type 0x80000007: b'Calling EFI Application from Boot Option'
+  PCR 5 event type 0x00000004: b'\x00\x00\x00\x00'
+  PCR 5 event type 0x80000006: b'EFI PART'
+  38 records, SHA-1 only. PCR 5 replay e5781a2fd49c23a33b16bf0ba5f10efa1aa5d43c == test value: False; with the two Exit Boot Services events appended: True

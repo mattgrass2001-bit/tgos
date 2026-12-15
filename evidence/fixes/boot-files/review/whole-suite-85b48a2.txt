@@ -1,0 +1,4 @@
+# whole suite on 85b48a2 (review run, cloud container)
+# PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/ bench/tests/
+4791 passed, 64 skipped in 214.81s (0:03:34)
+exit=0

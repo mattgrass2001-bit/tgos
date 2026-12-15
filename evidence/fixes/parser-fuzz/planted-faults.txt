@@ -1,0 +1,27 @@
+F0 control (no change): 17 passed -> ok
+F1 TPM structures: the Reader's bounds check removed: 4 failed, 13 passed -> ok
+    test_a_parser_raises_only_its_own_error[tpm_attest]
+    test_a_parser_raises_only_its_own_error[tpm_public]
+    test_a_parser_raises_only_its_own_error[tpm_signature]
+    test_mutated_requests_never_get_a_server_error_or_a_met_with_a_changed_quote
+F2 event log: a bounds check and the struct.error safety net removed: 2 failed, 15 passed -> ok
+    test_a_parser_raises_only_its_own_error[eventlog]
+    test_an_event_log_cut_inside_a_record_is_refused
+F3 signature lists: the SignatureSize check removed: 2 failed, 15 passed -> ok
+    test_a_parser_raises_only_its_own_error[signature_lists]
+    test_signature_lists_with_boundary_sizes_are_refused_cleanly
+F4 IMA list: a bounds check removed: 1 failed, 16 passed -> ok
+    test_reframed_ima_lists_are_refused_or_accepted_whole
+F5 IMA list: the template digest check removed: 1 failed, 16 passed -> ok
+    test_a_parser_raises_only_its_own_error[ima]
+F6 policy: the attester's lsm list taken as given: 1 failed, 16 passed -> ok
+    test_any_runtime_report_still_gets_a_signed_result
+F7 verifier: the attester's /proc/cmdline taken as text: 1 failed, 16 passed -> ok
+    test_any_runtime_report_still_gets_a_signed_result
+F8 quote: the AK's RSA signature not checked: 2 failed, 15 passed -> ok
+    test_mutated_requests_never_get_a_server_error_or_a_met_with_a_changed_quote
+    test_the_met_check_fires_on_a_changed_quote_or_ima_entry
+F9 verifier: a malformed evidence body's TypeError not kept inside [masked: Evidence.from_dict type-checks every field and raises only ValueError, so this clause is defence in depth that no input reaches]: 17 passed -> ok
+F10 EK certificate: an unreadable extension list raises out of the check: 1 failed, 16 passed -> ok
+    test_a_parser_raises_only_its_own_error[ek_certificate]
+caught 9 of 9 faults; 1 guard(s) masked by an earlier check, as expected

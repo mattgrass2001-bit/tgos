@@ -1,0 +1,14 @@
+[
+  {
+    "kernel_version": "7.3.6-ogc4.1.fc45.x86_64",
+    "vmlinuz_sha256": "bdf8e89daa152f482a73aadff4878cf89fe05e6ceab6716de732fe0fe7381562",
+    "vmlinuz_authenticode_sha256": "b063c38eeef0b2810fa029ae1002f33c88eee5c9763e0e4e722efeaa3532b3e2",
+    "vmlinuz_size": 19680272,
+    "initrd": [
+      {
+        "sha256": "40beac2fe20a60ba7080b629f8efaa8bf07adcac9f6a5467bc3f06d757e8a836",
+        "size": 235677195
+      }
+    ]
+  }
+]

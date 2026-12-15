@@ -1,0 +1,36 @@
+fact | v0.16.4 | v0.16.6 | v0.16.7
+08_greenboot.cfg's commands are exactly the twelve listed below (one counting block; nothing else counts, sets a default or saves) | yes | yes | yes
+08_greenboot.cfg ends with a newline (without one, bootupd's '### END' line lands on `save_env boot_success`) | no | yes | yes
+the only writes of boot_counter in the crate's code (tests left out) are set_grub_var in set_boot_counter_at and unset_grub_var in unset_boot_counter_at; nothing else writes grubenv except grub.rs's three writers | yes | yes | yes
+set_boot_counter_at refuses to overwrite a counter that exists | yes | yes | yes
+set_boot_counter_at is called only by set_boot_counter, and set_boot_counter only once: in the health check's failure branch, when no counter exists (First health check failure) | yes | yes | yes
+a passing check sets boot_success=1 and clears the counter; a failed check sets boot_success=0 (greenboot itself, not GRUB) | yes | yes | yes
+at a shutdown with any staged deployment greenboot sets greenboot_next_deployment_id and fallback=1, and nothing else; it does not look at whether ostree's finalization is locked | yes | yes | yes
+that runs when the trigger unit stops, which is ordered after ostree-finalize-staged (so it stops before it) | yes | yes | yes
+at the next start, any other deployment than that id is taken for GRUB's fallback, written or not, and greenboot runs `bootc rollback` or `rpm-ostree rollback` (a swap of the first two) before its checks | yes | yes | yes
+a start of the expected deployment clears fallback before the checks; a passing check clears greenboot_next_deployment_id | yes | yes | yes
+the health check is pulled in only by multi-user.target and greenboot-success.target, and nothing pulls that target in except the health check (no emergency or rescue shell) | yes | yes | yes
+
+08_greenboot.cfg's commands, as checked above:
+    insmod increment
+    if [ -n "${boot_counter}" -a "${boot_success}" = "0" ]; then
+    if  [ "${boot_counter}" = "0" -o "${boot_counter}" = "-1" ]; then
+    set default=1
+    set boot_counter=-1
+    else
+    decrement boot_counter
+    fi
+    save_env boot_counter
+    fi
+    set boot_success=0
+    save_env boot_success
+
+greenboot main (unreleased, 2026-12-15) sets the counter in the same one place (failure branch, no counter yet) | yes
+greenboot main tells an update that was never finalized (booted deployment is the default) from a GRUB fallback and only clears the trigger | yes
+bootupd writes '### END <name> ###' straight after a fragment's text, with no newline of its own in front | yes
+GRUB's save_env deletes a named variable that is not set (so `save_env boot_success###` deletes nothing and saves nothing) | yes
+bootupd's static grub.cfg shows the menu (timeout_style=menu, timeout=1) | yes
+the cited 0.1.8 lab event log measured `save_env boot_success### END 08_greenboot.cfg` | yes
+lab event logs under evidence/ with that glued line: 170; with a plain `save_env boot_success`: 0 | yes
+
+every value as expected: yes

@@ -330,6 +330,8 @@ def test_the_rule_comes_with_the_image_and_passes_the_udev_check(tmp_path):
     root = tmp_path / "root"
     (root / "usr/lib/udev/rules.d").mkdir(parents=True)
     (root / "usr/lib/udev/rules.d" / RULE.name).write_text(RULE.read_text())
+    taker = "usr/lib/udev/rules.d/72-tgos-input-access.rules"                  # (without TGOS's rule for keyboards and mice the check stops the build, KI-83)
+    (root / taker).write_text((FILES / taker).read_text())
     run = subprocess.run([sys.executable, "-I", str(REPO / "image/build/udev-check.py"), "--root", str(root)], capture_output=True, text=True, timeout=120)
     assert run.returncode == 0, run.stderr
 

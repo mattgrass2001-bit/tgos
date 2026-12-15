@@ -1,0 +1,22 @@
+# E-154, 2026-12-15T12:23Z, UNIT, in a container: udev-check.py on a folder with what can be had of the base (not the base itself).
+# systemd v262.2's own rules.d (45 files), hwdb.d (38) and tmpfiles.d (25), fetched from raw.githubusercontent.com/systemd/systemd/v262.2
+# (the file lists from each folder's meson.build), put together by evidence/fixes/real-pc/base/fixes/tools/base-like-root.py with dev 5ad8a12's udev-check.py
+# (for the rules that its KNOWN quotes). Fedora's changes and Bazzite's other rules and hwdb files are not in it. sha256 of the files that matter here:
+#   54b8509d61ac662e92b5635df8c12735cfcca9f5756713f4aa49cd50a869d7dd  rules/70-uaccess.rules.in
+#   5d6c585ebd58ae728cc09a4bc3fbe2d4c84e84cdecd15df61b36865abee43ed5  rules/73-seat-late.rules.in
+#   dbfecf7ecbb5387b72f688340ea3b3920c3b3a8b65508229c6ddbb6d34e5d122  hwdb/70-debug-appliance.hwdb
+## systemd's xaccess lines (only line 130 can reach an input node)
+48:SUBSYSTEM=="drm", KERNEL=="renderD*", TAG+="uaccess", TAG+="xaccess-render"
+50:SUBSYSTEM=="accel", KERNEL=="accel*", TAG+="uaccess", TAG+="xaccess-accel"
+52:SUBSYSTEM=="kfd", KERNEL=="kfd", TAG+="uaccess", TAG+="xaccess-render"
+129:# Made available via xaccess additionally to support scenarios like headless testing machines.
+130:ENV{ID_DEBUG_APPLIANCE}=="?*", TAG+="uaccess", TAG+="xaccess-debug-appliance"
+## dev 5ad8a12's udev-check.py, without 72-tgos-input-access.rules
+udev-check: no rule gives input away or runs a program for a made-up device, except the 44 that were read
+exit 0
+## this fix's udev-check.py, with the rule as first written (it took only "uaccess"); the build would have stopped
+udev-check: usr/lib/udev/rules.d/70-uaccess.rules:130 gives an xaccess tag that 72-tgos-input-access.rules does not take away, or gives it after that file, to /dev/hidraw*, /dev/usb/hiddev*, /dev/input/event*, /dev/input/mouse*: ENV{ID_DEBUG_APPLIANCE}=="?*", TAG+="uaccess", TAG+="xaccess-debug-appliance"
+exit 1
+## this fix's udev-check.py, with the rule as committed (it takes xaccess-debug-appliance too)
+udev-check: no rule gives input away or runs a program for a made-up device, except the 46 that were read
+exit 0

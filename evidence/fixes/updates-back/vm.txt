@@ -1,0 +1,325 @@
+
+=================== [15:47:30Z] two versions from localhost/tgos:dev: older 45.20261207-tgos.0.1.8, newer 45.20261207-tgos.0.1.9 (the same files under the next TGOS number, made a day older; lab labels)
+--- this checkout: 0a90a9e64b6f39d06ea74b4c8430c8012a713fd7; localhost/tgos:dev: 7602c2110445f66358bc638516115d24f3ba3224bd196f265b1eca49f097efba dev-20261215 2026-12-07 04:43:55 +0000 UTC
+--- older: 45.20261207-tgos.0.1.8, made 2026-12-07 04:43:55 +0000 UTC
+--- newer: 45.20261207-tgos.0.1.9, made 2026-12-06 04:43:55 +0000 UTC
+2026/12/15 15:47:30 INFO Not using native diff for overlay, this may cause degraded performance for building images: kernel has CONFIG_OVERLAY_FS_REDIRECT_DIR enabled
+--- registry.tgos.lab:5000/tgos:back-test serves the older version: sha256:281381ca53df4878ec2c5d563c17dc07a5e526a3b82c14a2190fd0a16fc15a3f
+
+=================== [15:48:30Z] tgos-dev from the snapshot m6-protected-0.1.8, with the lab's rule for registry.tgos.lab:5000/tgos and without its daily timer
+[lab 15:48:31] reverted tgos-dev to m6-protected-0.1.8
+[lab 15:49:30] ssh is up after ~21s
+--- system state: running
+
+=================== [15:49:33Z] trust configuration in tgos-dev (what a published TGOS image would ship in /etc)
+policy for registry.tgos.lab:5000/tgos: [{"type": "sigstoreSigned", "keyPath": "/etc/pki/containers/tgos-lab-updates.pub", "signedIdentity": {"type": "matchRepository"}}]
+default: [{'type': 'reject'}] | docker catch-all: [{'type': 'insecureAcceptAnything'}]
+Removed '/etc/systemd/system/timers.target.wants/uupd.timer'.
+--- boot menu: *0.1.8#9a5aacfd78cf@registry.tgos.lab:5000/tgos:0.1.8 | 0.1.7#046d51fb955a@localhost/tgos:dev
+
+=================== [15:49:35Z] the PC follows registry.tgos.lab:5000/tgos:back-test: bootc switch to the older version, restart
+Queued for next boot: ostree-image-signed:docker://registry.tgos.lab:5000/tgos:back-test
+  Version: 45.20261207-tgos.0.1.8
+  Digest: sha256:281381ca53df4878ec2c5d563c17dc07a5e526a3b82c14a2190fd0a16fc15a3f
+rc=0
+--- after the restart: running
+--- boot menu: *0.1.8#281381ca53df | 0.1.8#9a5aacfd78cf@registry.tgos.lab:5000/tgos:0.1.8
++++ ok: the older version 0.1.8 runs and follows registry.tgos.lab:5000/tgos:back-test
++++ ok: it has the program under test (back-now in /usr/libexec/tgos/tgos-failed-updates)
+
+=================== [15:59:21Z] the newer version 0.1.9 is published at the same address; the daily update (uupd.service, started at once) loads it; restart
+2026/12/15 15:59:21 INFO Not using native diff for overlay, this may cause degraded performance for building images: kernel has CONFIG_OVERLAY_FS_REDIRECT_DIR enabled
+--- registry.tgos.lab:5000/tgos:back-test serves the newer version: sha256:fe1bff60fdd5be583e863f66789c1efa889580453ae103fd6bf89c8545d3bdeb
+uupd.service: exit 0
+--- boot menu: +0.1.9#fe1bff60fdd5 | *0.1.8#281381ca53df | 0.1.8#9a5aacfd78cf@registry.tgos.lab:5000/tgos:0.1.8
++++ ok: the daily update loaded the newer version for the next start
+--- after the restart: running
+--- boot menu: *0.1.9#fe1bff60fdd5 | 0.1.8#281381ca53df
++++ ok: the newer version runs; the older one is the previous entry in the boot menu
+--- what rpm-ostree says of the two: version, commit time, checksum
+    45.20261207-tgos.0.1.9 1796532235 32ead23df1e5
+    45.20261207-tgos.0.1.8 1796618635 ded952d86a3b
+--- times: the running one is earlier
++++ ok: the newer version has the earlier commit time, so going by the time would go the wrong way (D-085)
+--- skipped: none
+
+=================== [16:02:23Z] case 1: the newer version 0.1.9 runs and causes trouble. back, answered no
+You run version 45.20261207-tgos.0.1.9 (registry.tgos.lab:5000/tgos:back-test, sha256:fe1bff60fdd5). The older version 45.20261207-tgos.0.1.8 (registry.tgos.lab:5000/tgos:back-test, sha256:281381ca53df) is in the boot menu.
+back makes 0.1.8 start from the next restart on, and updates do not load 0.1.9 again.
+Updates go on: the next version that is published is loaded as usual. Your files in your home folder are not touched; system settings that changed since the update (a new password, a Wi-Fi network saved for all users) are as they were in 0.1.8.
+Keep 0.1.8 and skip 0.1.9? [y/N] n
+Nothing changed.
+error: recipe `tgos-updates` failed with exit code 1
+rc=1
++++ ok: back names the running, newer version
++++ ok: and the older one in the boot menu
++++ ok: the question, and the answer no
++++ ok: the answer no changes nothing
++++ ok: and ends with 1
+--- boot menu: *0.1.9#fe1bff60fdd5 | 0.1.8#281381ca53df
++++ ok: the boot menu is as before
+
+=================== [16:02:24Z] case 1: as the person over ssh, answered yes: pkexec has no way to ask for the password
+You run version 45.20261207-tgos.0.1.9 (registry.tgos.lab:5000/tgos:back-test, sha256:fe1bff60fdd5). The older version 45.20261207-tgos.0.1.8 (registry.tgos.lab:5000/tgos:back-test, sha256:281381ca53df) is in the boot menu.
+back makes 0.1.8 start from the next restart on, and updates do not load 0.1.9 again.
+Updates go on: the next version that is published is loaded as usual. Your files in your home folder are not touched; system settings that changed since the update (a new password, a Wi-Fi network saved for all users) are as they were in 0.1.8.
+Keep 0.1.8 and skip 0.1.9? [y/N] Error creating textual authentication agent: Error opening current controlling terminal for the process (`/dev/tty'): No such device or address
+y
+Nothing changed: pkexec could not get permission (no password window could be shown, or the password was not accepted).
+error: recipe `tgos-updates` failed with exit code 127
+rc=127
++++ FAILED: the question, and the answer yes (no 'Keep 0.1.8 and skip 0.1.9? [y/N] y' above)
++++ ok: pkexec refuses, and back says that nothing changed
++++ ok: and ends with pkexec's status (127: not authorized)
++++ ok: back does not say done
+--- boot menu: *0.1.9#fe1bff60fdd5 | 0.1.8#281381ca53df
++++ ok: the boot menu is as before
+--- skipped: none
+
+=================== [16:02:24Z] case 1: as root, answered yes
+You run version 45.20261207-tgos.0.1.9 (registry.tgos.lab:5000/tgos:back-test, sha256:fe1bff60fdd5). The older version 45.20261207-tgos.0.1.8 (registry.tgos.lab:5000/tgos:back-test, sha256:281381ca53df) is in the boot menu.
+back makes 0.1.8 start from the next restart on, and updates do not load 0.1.9 again.
+Updates go on: the next version that is published is loaded as usual. Your files in your home folder are not touched; system settings that changed since the update (a new password, a Wi-Fi network saved for all users) are as they were in 0.1.8.
+Keep 0.1.8 and skip 0.1.9? [y/N] y
+Done. Restart the computer now: 45.20261207-tgos.0.1.8 (registry.tgos.lab:5000/tgos:back-test, sha256:281381ca53df) starts.
+Updates do not load 45.20261207-tgos.0.1.9 (registry.tgos.lab:5000/tgos:back-test, sha256:fe1bff60fdd5) again; the next version that is published is loaded as usual. To try it once more later, run in 0.1.8: sudo bootc upgrade (with local rpm-ostree changes: sudo rpm-ostree upgrade), then restart.
+rc=0
++++ ok: back is done and asks for a restart into the older version
++++ ok: and says how to try the newer one again
++++ ok: and ends with 0
+--- boot menu: 0.1.8#281381ca53df | *0.1.9#fe1bff60fdd5
++++ ok: the older version starts next; the newer one still runs
+--- skipped: 0.1.9#fe1bff60fdd5/user
++++ ok: the newer version is on the list, left by the person
+Already done: 45.20261207-tgos.0.1.8 (registry.tgos.lab:5000/tgos:back-test, sha256:281381ca53df) starts next, and updates do not load 45.20261207-tgos.0.1.9 (registry.tgos.lab:5000/tgos:back-test, sha256:fe1bff60fdd5) again. Restart the computer now.
+rc=0
++++ ok: back again: already done
++++ ok: and the restart is still to come
+--- boot menu: 0.1.8#281381ca53df | *0.1.9#fe1bff60fdd5
++++ ok: the boot menu did not change
+
+=================== [16:02:31Z] case 1: restart
+--- after the restart: running
+--- boot menu: *0.1.8#281381ca53df | 0.1.9#fe1bff60fdd5
++++ ok: the older version runs, and the newer one is still in the boot menu
+--- marker: absent
++++ ok: the system settings are the older version's, as back said (a file written in /etc while the newer one ran is not there)
+--- skipped: 0.1.9#fe1bff60fdd5/user
++++ ok: the newer version is still on the list
+Current boot: protected
+tgos status: exit 3
++++ ok: the start is Protected Gaming Mode
++++ ok: the verdict: met on a virtual TPM
+
+=================== [16:02:59Z] case 2: the daily update runs; while it runs, back refuses
+uupd.service: activating
+An update is running right now. Nothing changed. Try again when it has finished (`ujust update` shows it).
+error: recipe `tgos-updates` failed with exit code 1
+rc=1
+--- uupd.service right after back: activating
++++ ok: back refuses while the daily update runs
++++ ok: and ends with 1
+uupd.service: inactive success 
+{"level":"DEBUG","msg":"Executed update check","module":"system","output":"No changes in: ostree-image-signed:docker://registry.tgos.lab:5000/tgos:back-test\n","update":false}
+{"level":"DEBUG","msg":"System update check reported no updates, running the system update to verify","module":"system"}
+{"level":"DEBUG","msg":"System module","module":"system","module_configuration":{"Title":"System","Description":"Bootc","Enabled":true,"MultiUser":false,"DryRun":false,"UserDescription":null}}
+{"level":"INFO","msg":"Updating","module":"system","status":"starting","output":"System module is starting.","title":"System","description":"Bootc","progress":0,"total":4,"step_progress":0,"overall":0}
+{"level":"DEBUG","msg":"Executing update","module":"system","cli":["/usr/bin/bootc","upgrade","--quiet","--progress-fd","3"]}
+{"level":"INFO","msg":"Updating","module":"system","status":"running","output":"Updating System (Deploying)","title":"System","description":"Deploying","progress":0,"total":4,"step_progress":90,"overall":23}
+{"level":"INFO","msg":"Command output","module":"system","status":"running","output":"{\"description\":\"Deploying Image\",\"id\":\"sha256:fe1bff60fdd5be583e863f66789c1efa889580453ae103fd6bf89c8545d3bdeb\",\"steps\":0,\"stepsCached\":0,\"stepsTotal\":3,\"subtasks\":[{\"completed\":false,\"description\":\"Merging Image\",\"id\":\"fetching\",\"subtask\":\"merging\"}],\"task\":\"staging\",\"type\":\"ProgressSteps\"}"}
+{"level":"INFO","msg":"Updating","module":"system","status":"running","output":"Updating System (Deploying)","title":"System","description":"Deploying","progress":0,"total":4,"step_progress":92.5,"overall":23}
+{"level":"INFO","msg":"Command output","module":"system","status":"running","output":"{\"description\":\"Deploying Image\",\"id\":\"sha256:fe1bff60fdd5be583e863f66789c1efa889580453ae103fd6bf89c8545d3bdeb\",\"steps\":1,\"stepsCached\":0,\"stepsTotal\":3,\"subtasks\":[{\"completed\":true,\"description\":\"Merging Image\",\"id\":\"fetching\",\"subtask\":\"merging\"},{\"completed\":true,\"description\":\"Pulling Bound Images\",\"id\":\"bound_images\",\"subtask\":\"bound_images\"},{\"completed\":false,\"description\":\"Deploying Image\",\"id\":\"deploying\",\"subtask\":\"deploying\"}],\"task\":\"st
+{"level":"INFO","msg":"Updating","module":"system","status":"running","output":"Updating System (Deploying)","title":"System","description":"Deploying","progress":0,"total":4,"step_progress":95,"overall":24}
+{"level":"INFO","msg":"Command output","module":"system","status":"running","output":"{\"description\":\"Deploying Image\",\"id\":\"sha256:fe1bff60fdd5be583e863f66789c1efa889580453ae103fd6bf89c8545d3bdeb\",\"steps\":2,\"stepsCached\":0,\"stepsTotal\":3,\"subtasks\":[{\"completed\":true,\"description\":\"Merging Image\",\"id\":\"fetching\",\"subtask\":\"merging\"},{\"completed\":true,\"description\":\"Pulling Bound Images\",\"id\":\"bound_images\",\"subtask\":\"bound_images\"},{\"completed\":true,\"description\":\"Deploying Image\",\"id\":\"deploying\",\"subtask\":\"deploying\"},{\"completed\":
+{"level":"INFO","msg":"System module has completed.","module":"system","status":"finished","exit_code":0,"output":"System module has completed."}
+{"level":"INFO","msg":"Updates Completed Successfully"}
+the update loaded version 45.20261207-tgos.0.1.9 (registry.tgos.lab:5000/tgos:back-test, sha256:fe1bff60fdd5) again, which was left with `ujust tgos-updates back` on 2026-12-15T16:02:30Z. It was removed again; the next version that is published is loaded as usual.
++++ ok: the daily update loaded the newer version again, and TGOS removed it
++++ ok: and the journal says why
+--- boot menu: *0.1.8#281381ca53df | 0.1.9#fe1bff60fdd5
++++ ok: nothing is loaded for the next start; the boot menu is as before
+
+=================== [16:04:36Z] case 3: the older version runs and starts next: back
+Already done: 45.20261207-tgos.0.1.8 (registry.tgos.lab:5000/tgos:back-test, sha256:281381ca53df) starts next, and updates do not load 45.20261207-tgos.0.1.9 (registry.tgos.lab:5000/tgos:back-test, sha256:fe1bff60fdd5) again.
+rc=0
++++ ok: back says that it is done
++++ ok: and asks for no restart
++++ ok: and ends with 0
+--- boot menu: *0.1.8#281381ca53df | 0.1.9#fe1bff60fdd5
++++ ok: the boot menu did not change
+
+=================== [16:04:37Z] case 4: the newer version, still skipped, is started once from the boot menu
+    /boot is mounted read-only; remounted read-write in a private mount namespace
+--- GRUB's next_entry=ostree-1: the entry of ostree:1, for the next start only
+--- after the restart: running
+--- GRUB left next_entry=; cleared here (not judged: not what back does)
+--- boot menu: 0.1.8#281381ca53df | *0.1.9#fe1bff60fdd5
++++ ok: the newer version runs from the boot menu; the older one still starts next
+ INFO  greenboot::greenboot > running green check /usr/lib/greenboot/green.d/50-tgos-failed-updates
+ INFO  greenboot::greenboot > green script /usr/lib/greenboot/green.d/50-tgos-failed-updates success!
+ INFO  greenboot::greenboot > version 45.20261207-tgos.0.1.9 (registry.tgos.lab:5000/tgos:back-test, sha256:fe1bff60fdd5) was started from the boot menu; updates still skip it, as `ujust tgos-updates back` asked
++++ ok: the start from the boot menu is noted as such
+--- skipped: 0.1.9#fe1bff60fdd5/user
++++ ok: the newer version is still on the list
+Already done: 45.20261207-tgos.0.1.8 (registry.tgos.lab:5000/tgos:back-test, sha256:281381ca53df) starts next, and updates do not load 45.20261207-tgos.0.1.9 (registry.tgos.lab:5000/tgos:back-test, sha256:fe1bff60fdd5) again. Restart the computer now.
+rc=0
++++ ok: back says that it is done
++++ ok: and asks for the restart into the older version
+--- after the restart: running
+--- boot menu: *0.1.8#281381ca53df | 0.1.9#fe1bff60fdd5
++++ ok: after the restart the older version runs
+
+=================== [16:05:31Z] case 5: try the newer version once more, as back's last line says: sudo bootc upgrade, restart
+Removed layers:   0     Size: 0 bytes
+Added layers:     0     Size: 0 bytes
+rc=0
+--- boot menu: +0.1.9#fe1bff60fdd5 | *0.1.8#281381ca53df | 0.1.9#fe1bff60fdd5
++++ ok: the newer version is loaded by hand
+--- after the restart: running
+--- boot menu: *0.1.9#fe1bff60fdd5 | 0.1.8#281381ca53df
++++ ok: the newer version runs and starts next
+ INFO  greenboot::greenboot > running green check /usr/lib/greenboot/green.d/50-tgos-failed-updates
+ INFO  greenboot::greenboot > green script /usr/lib/greenboot/green.d/50-tgos-failed-updates success!
+ INFO  greenboot::greenboot > version 45.20261207-tgos.0.1.9 (registry.tgos.lab:5000/tgos:back-test, sha256:fe1bff60fdd5) started healthy now; updates load it again
++++ ok: it comes off the list at its healthy start
+--- skipped: none
++++ ok: the list is empty
+
+=================== [16:06:29Z] case 6: the older version is started from the boot menu; back
+    /boot is mounted read-only; remounted read-write in a private mount namespace
+--- GRUB's next_entry=ostree-1: the entry of ostree:1, for the next start only
+--- after the restart: running
+--- GRUB left next_entry=; cleared here (not judged: not what back does)
+--- boot menu: 0.1.9#fe1bff60fdd5 | *0.1.8#281381ca53df
++++ ok: the older version runs from the boot menu; the newer one starts next
+You run version 45.20261207-tgos.0.1.8 (registry.tgos.lab:5000/tgos:back-test, sha256:281381ca53df). The newer version 45.20261207-tgos.0.1.9 (registry.tgos.lab:5000/tgos:back-test, sha256:fe1bff60fdd5) is in the boot menu too.
+back keeps 0.1.8 for the next starts, and updates do not load 0.1.9 again. No restart is needed.
+Updates go on: the next version that is published is loaded as usual. Your files in your home folder are not touched; system settings that changed since the update (a new password, a Wi-Fi network saved for all users) are as they were in 0.1.8.
+Keep 0.1.8 and skip 0.1.9? [y/N] y
+Done. 45.20261207-tgos.0.1.8 (registry.tgos.lab:5000/tgos:back-test, sha256:281381ca53df) starts next as well, and no restart is needed.
+Updates do not load 45.20261207-tgos.0.1.9 (registry.tgos.lab:5000/tgos:back-test, sha256:fe1bff60fdd5) again; the next version that is published is loaded as usual. To try it once more later, run in 0.1.8: sudo bootc upgrade (with local rpm-ostree changes: sudo rpm-ostree upgrade), then restart.
+rc=0
++++ ok: back names the running, older version
++++ ok: and the newer one in the boot menu
++++ ok: no restart is needed
++++ ok: back is done
++++ ok: and ends with 0
+--- boot menu: *0.1.8#281381ca53df | 0.1.9#fe1bff60fdd5
++++ ok: the running older version starts next
+--- skipped: 0.1.9#fe1bff60fdd5/user
++++ ok: the newer version is on the list again
+--- after the restart: running
+--- boot menu: *0.1.8#281381ca53df | 0.1.9#fe1bff60fdd5
++++ ok: after a restart the older version runs
+
+=================== [16:07:29Z] case 7: a shutdown while the daily update still runs, after bootc has loaded the skipped newer version (E-173, D-086)
+bootc: compatible
++++ ok: the VM has no local rpm-ostree changes, so uupd updates with bootc
+ExecStart=/usr/bin/uupd --log-level=debug --json
+journal of the start before: kept
++++ ok: uupd's command is the one that the hold below runs
++++ ok: the VM keeps the journal of a start after it ends (the shutdown is read from it)
+loaded for the next start (bootc): sha256:fe1bff60fdd5be583e863f66789c1efa889580453ae103fd6bf89c8545d3bdeb
+uupd.service: activating
+rpm-ostreed.service: inactive
+boot: 8694231e-5513-4d57-972f-abf8cd4bedf8
+Connection to 127.0.0.1 closed by remote host.
++++ ok: bootc loaded the newer, skipped version
++++ ok: and the updater still runs
++++ ok: and rpm-ostree's service has ended
+--- after the restart: running
+--- boot menu: 0.1.9#fe1bff60fdd5 | *0.1.8#281381ca53df
++++ FAILED: the newer version did not start: the older one runs, the boot menu is as before (expected it to begin with '*0.1.8#281381ca53df | 0.1.9#fe1bff60fdd5')
+Starting tgos-bootentries-finalize.service - TGOS: refresh General (developer) mode GRUB entries after staged-deployment finalization...
+Finished tgos-bootentries-finalize.service - TGOS: refresh General (developer) mode GRUB entries after staged-deployment finalization.
+SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=tgos-bootentries-finalize comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+ INFO  greenboot::greenboot > running green check /usr/lib/greenboot/green.d/50-tgos-failed-updates
+ INFO  greenboot::greenboot > green script /usr/lib/greenboot/green.d/50-tgos-failed-updates success!
+Starting ostree-finalize-staged-hold.service - Hold /boot Open for OSTree Finalize Staged Deployment...
+Started ostree-finalize-staged-hold.service - Hold /boot Open for OSTree Finalize Staged Deployment.
+SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=ostree-finalize-staged-hold comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+Finished ostree-finalize-staged.service - OSTree Finalize Staged Deployment.
+SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=ostree-finalize-staged comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+the update loaded version 45.20261207-tgos.0.1.9 (registry.tgos.lab:5000/tgos:back-test, sha256:fe1bff60fdd5) again, which was left with `ujust tgos-updates back` on 2026-12-15T16:07:02Z. It does not start: the PC shuts down, and ostree was told not to write it into the boot menu (`ostree admin lock-finalization`); the next version that is published is loaded as usual.
+Stopping ostree-finalize-staged.service - OSTree Finalize Staged Deployment...
+Not finalizing; deployment is locked for finalization
+ostree-finalize-staged.service: Deactivated successfully.
+Stopped ostree-finalize-staged.service - OSTree Finalize Staged Deployment.
+SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=ostree-finalize-staged comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+Stopping ostree-finalize-staged-hold.service - Hold /boot Open for OSTree Finalize Staged Deployment...
+Stopping tgos-bootentries-finalize.service - TGOS: refresh General (developer) mode GRUB entries after staged-deployment finalization...
+audit: type=1131 audit(1797350877.828:687): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=ostree-finalize-staged comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+ostree-finalize-staged-hold.service: Deactivated successfully.
+SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=ostree-finalize-staged-hold comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+Stopped ostree-finalize-staged-hold.service - Hold /boot Open for OSTree Finalize Staged Deployment.
+audit: type=1131 audit(1797350877.830:688): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=ostree-finalize-staged-hold comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+tgos-bootentries-finalize.service: Deactivated successfully.
+Stopped tgos-bootentries-finalize.service - TGOS: refresh General (developer) mode GRUB entries after staged-deployment finalization.
+SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=tgos-bootentries-finalize comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+audit: type=1131 audit(1797350877.868:689): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=tgos-bootentries-finalize comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
++++ ok: TGOS checked the update with bootc and locked it
++++ ok: ostree wrote nothing into the boot menu at the shutdown
++++ ok: and did not start to write it
+--- skipped: 0.1.9#fe1bff60fdd5/user
++++ ok: the newer version is still on the list
++++ ok: the note of the shutdown (D-085) was used at this start and removed
+
+=================== [16:08:30Z] case 8: a newer version that fails its start-up health check: greenboot goes back by itself, and the daily update does not load it again (E-087, D-036; KI-55)
+2026/12/15 16:08:30 INFO Not using native diff for overlay, this may cause degraded performance for building images: kernel has CONFIG_OVERLAY_FS_REDIRECT_DIR enabled
+--- registry.tgos.lab:5000/tgos:back-test serves the failing version 0.1.10: sha256:72f7e5386bc270dcbc2e59c7e2e5d5acf0294ed60d00f41209e1ec3bae7e3bb7
+-rwxr-xr-x. 1 root root 634 Dec 15 16:09 /etc/greenboot/check/required.d/50-tgos-lab-back-test.sh
+GREENBOOT_MAX_BOOT_ATTEMPTS=3
+greenboot-0.16.6-0.fc45.x86_64
++++ ok: the lab's health check is in place
+uupd.service: exit 0
+--- boot menu: +0.1.10#72f7e5386bc2 | 0.1.9#fe1bff60fdd5 | *0.1.8#281381ca53df
++++ FAILED: the daily update loaded the failing version 0.1.10, which is on no list (expected it to begin with '+0.1.10#72f7e5386bc2 | *0.1.8#281381ca53df')
+--- after 126 s: running
+--- greenboot-healthcheck.service: active
+--- the lab's health check at each start (time, digest, result, boot id):
+2026-12-15T16:10:35Z sha256:72f7e5386bc270dcbc2e59c7e2e5d5acf0294ed60d00f41209e1ec3bae7e3bb7 fail d4193ffd-a1d4-49b9-8046-31e7d4cf1d99
+2026-12-15T16:10:58Z sha256:72f7e5386bc270dcbc2e59c7e2e5d5acf0294ed60d00f41209e1ec3bae7e3bb7 fail 18112e05-52b8-4698-96ef-d3d87885087f
+2026-12-15T16:11:20Z sha256:72f7e5386bc270dcbc2e59c7e2e5d5acf0294ed60d00f41209e1ec3bae7e3bb7 fail 054a2e10-0bae-4e10-af74-0a6a5eb97849
+2026-12-15T16:11:41Z sha256:72f7e5386bc270dcbc2e59c7e2e5d5acf0294ed60d00f41209e1ec3bae7e3bb7 fail 9259c468-9eaf-4be0-90d0-d18ff4ba1515
+2026-12-15T16:12:09Z sha256:281381ca53df4878ec2c5d563c17dc07a5e526a3b82c14a2190fd0a16fc15a3f pass 1eb21be2-e883-4cb4-bd87-84b6db5f6e43
++++ ok: the failing version started and failed its health check
++++ ok: the last start was the older version, healthy
+--- grubenv: boot_success=1 
+--- boot menu: *0.1.8#281381ca53df | 0.1.10#72f7e5386bc2
++++ ok: greenboot went back to the older version by itself, and it starts next
+ INFO  greenboot::greenboot > running green check /usr/lib/greenboot/green.d/50-tgos-failed-updates
+ INFO  greenboot::greenboot > green script /usr/lib/greenboot/green.d/50-tgos-failed-updates success!
+ INFO  greenboot::greenboot > version 45.20261207-tgos.0.1.10 (registry.tgos.lab:5000/tgos:back-test, sha256:72f7e5386bc2) failed its start-up health check on this PC, and greenboot went back to 45.20261207-tgos.0.1.8 (registry.tgos.lab:5000/tgos:back-test, sha256:281381ca53df). Updates will not load it again; the next version that is published is loaded as usual. To try it once more: sudo bootc upgrade (with local rpm-ostree changes: sudo rpm-ostree upgrade), then restart.
++++ ok: TGOS noted that greenboot took the version back
+--- skipped: 0.1.9#fe1bff60fdd5/user 0.1.10#72f7e5386bc2/greenboot
++++ ok: the failing version is on the list, noted by greenboot's way back
++++ ok: and the version the person left is still on it
+uupd.service: exit 0
+--- boot menu: *0.1.8#281381ca53df | 0.1.10#72f7e5386bc2
++++ ok: the next daily update did not leave the failing version loaded
+{"level":"DEBUG","msg":"Executed update check","module":"system","output":"No changes in: ostree-image-signed:docker://registry.tgos.lab:5000/tgos:back-test\n","update":false}
+{"level":"DEBUG","msg":"System update check reported no updates, running the system update to verify","module":"system"}
+{"level":"DEBUG","msg":"System module","module":"system","module_configuration":{"Title":"System","Description":"Bootc","Enabled":true,"MultiUser":false,"DryRun":false,"UserDescription":null}}
+{"level":"INFO","msg":"Updating","module":"system","status":"starting","output":"System module is starting.","title":"System","description":"Bootc","progress":0,"total":4,"step_progress":0,"overall":0}
+{"level":"DEBUG","msg":"Executing update","module":"system","cli":["/usr/bin/bootc","upgrade","--quiet","--progress-fd","3"]}
+{"level":"INFO","msg":"Updating","module":"system","status":"running","output":"Updating System (Deploying)","title":"System","description":"Deploying","progress":0,"total":4,"step_progress":90,"overall":23}
+{"level":"INFO","msg":"Command output","module":"system","status":"running","output":"{\"description\":\"Deploying Image\",\"id\":\"sha256:72f7e5386bc270dcbc2e59c7e2e5d5acf0294ed60d00f41209e1ec3bae7e3bb7\",\"steps\":0,\"stepsCached\":0,\"stepsTotal\":3,\"subtasks\":[{\"completed\":false,\"description\":\"Merging Image\",\"id\":\"fetching\",\"subtask\":\"merging\"}],\"task\":\"staging\",\"type\":\"ProgressSteps\"}"}
+{"level":"INFO","msg":"Updating","module":"system","status":"running","output":"Updating System (Deploying)","title":"System","description":"Deploying","progress":0,"total":4,"step_progress":92.5,"overall":23}
+{"level":"INFO","msg":"Command output","module":"system","status":"running","output":"{\"description\":\"Deploying Image\",\"id\":\"sha256:72f7e5386bc270dcbc2e59c7e2e5d5acf0294ed60d00f41209e1ec3bae7e3bb7\",\"steps\":1,\"stepsCached\":0,\"stepsTotal\":3,\"subtasks\":[{\"completed\":true,\"description\":\"Merging Image\",\"id\":\"fetching\",\"subtask\":\"merging\"},{\"completed\":true,\"description\":\"Pulling Bound Images\",\"id\":\"bound_images\",\"subtask\":\"bound_images\"},{\"completed\":false,\"description\":\"Deploying Image\",\"id\":\"deploying\",\"subtask\":\"deploying\"}],\"task\":\"st
+{"level":"INFO","msg":"Updating","module":"system","status":"running","output":"Updating System (Deploying)","title":"System","description":"Deploying","progress":0,"total":4,"step_progress":95,"overall":24}
+{"level":"INFO","msg":"Command output","module":"system","status":"running","output":"{\"description\":\"Deploying Image\",\"id\":\"sha256:72f7e5386bc270dcbc2e59c7e2e5d5acf0294ed60d00f41209e1ec3bae7e3bb7\",\"steps\":2,\"stepsCached\":0,\"stepsTotal\":3,\"subtasks\":[{\"completed\":true,\"description\":\"Merging Image\",\"id\":\"fetching\",\"subtask\":\"merging\"},{\"completed\":true,\"description\":\"Pulling Bound Images\",\"id\":\"bound_images\",\"subtask\":\"bound_images\"},{\"completed\":true,\"description\":\"Deploying Image\",\"id\":\"deploying\",\"subtask\":\"deploying\"},{\"completed\":
+{"level":"INFO","msg":"System module has completed.","module":"system","status":"finished","exit_code":0,"output":"System module has completed."}
+{"level":"INFO","msg":"Updates Completed Successfully"}
+the update loaded version 45.20261207-tgos.0.1.10 (registry.tgos.lab:5000/tgos:back-test, sha256:72f7e5386bc2) again, which failed its start-up health check on this PC on 2026-12-15T16:12:09Z and was taken back by greenboot. It was removed again; the next version that is published is loaded as usual.
++++ ok: the daily update loaded it again, and TGOS removed it
++++ ok: and the journal says why
+--- after the restart: running
+--- boot menu: *0.1.8#281381ca53df | 0.1.10#72f7e5386bc2
++++ ok: after a restart the older version runs
++++ ok: the lab's health check is removed
+Current boot: protected
+tgos status: exit 3
++++ ok: the start is Protected Gaming Mode
++++ ok: the verdict: met on a virtual TPM
+[lab 16:13:16] tgos-dev stopped
+RESULT: FAIL

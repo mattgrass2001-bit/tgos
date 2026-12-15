@@ -1,0 +1,6 @@
+P0 unchanged copy (control): passes: 8 passed, 157 deselected in 0.25s
+P1 the leaf is read strictly again: CAUGHT by tests/test_audit_ekcert.py::test_ek4_a_leaf_keyusage_with_an_unused_bit_set_gives_a_result_not_an_exception
+P2 CAs read every set bit too: CAUGHT by tests/test_audit_ekcert.py::test_control_ki91_an_intermediate_keeps_the_strict_reading
+P3 unused bits not counted for the leaf: CAUGHT by tests/test_audit_ekcert.py::test_ki91_a_set_unused_bit_still_refuses_a_signing_leaf[03020704-keyCertSign]
+P4 no refusal of unused bits at all: CAUGHT by tests/test_audit_ekcert.py::test_control_ki91_an_intermediate_keeps_the_strict_reading
+P5 only the first byte read for the leaf: CAUGHT by tests/test_audit_ekcert.py::test_ki91_the_parser_reads_every_set_bit_only_when_asked

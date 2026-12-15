@@ -1,0 +1,17 @@
+Output sizes, 2026-12-15, cloud container (UNIT), Python 3.13.18. python3 -I evidence/fixes/output-bounds/output-size.py <tree> <label>
+
+tree: before: dev 428559c
+the protected lab log, nothing appended: log 50,720 B; checks JSON 10,964 B; largest K-1 1,438, K-10 1,225, K-9 988; verdict not_met; 0.0 s
+20,000 'Returning from EFI Application' actions in PCR 4: log 2,430,720 B; checks JSON 19,329,729 B; largest MB-2 10,281,360, K-1 9,039,620, K-10 1,225; verdict not_met; 0.2 s
+99,885 PCR 4 applications with empty paths: log 7,242,440 B; checks JSON 411,204 B; largest MB-2 400,882, K-1 1,573, K-10 1,225; verdict not_met; 0.5 s
+one PCR 4 application with a 300,059-character path: log 650,988 B; checks JSON 311,683 B; largest MB-2 301,393, K-1 1,541, K-10 1,225; verdict not_met; 0.0 s
+20,000 PCR 7 events that cannot be evaluated: log 1,599,610 B; checks JSON 1,409,842 B; largest MB-2 1,399,321, K-1 1,404, K-10 1,225; verdict not_met; 0.1 s
+98,000 unparseable PCR 7 authorities with distinct names: log 11,494,500 B; checks JSON 4,986,681 B; largest SB-2 4,976,285, K-10 1,225, K-1 1,223; verdict not_met; 1.0 s
+
+tree: after: this change
+the protected lab log, nothing appended: log 50,720 B; checks JSON 11,010 B; largest K-1 1,438, K-10 1,225, K-9 988; verdict not_met; 0.0 s
+20,000 'Returning from EFI Application' actions in PCR 4: log 2,430,720 B; checks JSON 12,700 B; largest MB-2 2,250, K-1 1,677, K-10 1,225; verdict not_met; 0.2 s
+99,885 PCR 4 applications with empty paths: log 7,242,440 B; checks JSON 11,782 B; largest K-1 1,573, MB-2 1,436, K-10 1,225; verdict not_met; 0.5 s
+one PCR 4 application with a 300,059-character path: log 650,988 B; checks JSON 11,934 B; largest MB-2 1,620, K-1 1,541, K-10 1,225; verdict not_met; 0.0 s
+20,000 PCR 7 events that cannot be evaluated: log 1,599,610 B; checks JSON 13,190 B; largest MB-2 2,645, K-1 1,404, K-10 1,225; verdict not_met; 0.1 s
+98,000 unparseable PCR 7 authorities with distinct names: log 11,494,500 B; checks JSON 11,863 B; largest SB-2 1,445, K-10 1,225, K-1 1,223; verdict not_met; 1.0 s

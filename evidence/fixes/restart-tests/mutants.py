@@ -18,16 +18,43 @@ MUTANTS = [
     ("L1: the files made before the try", R, "    try:                                                           # from here on, everything this run made goes again if it stops (L1)\n        st = start_files(a)\n",
      "    st = start_files(a)\n    try:\n"),
     ("L1: traces said before N-08a ran", R, "    traces, st = False, None\n", "    traces, st = True, None\n"),
-    ("L2: the handlers kept while the restart waits", R, "        for s in ph.STOP_SIGNALS[1:]:\n            signal.signal(s, signal.SIG_DFL)\n        time.sleep(120)", "        time.sleep(120)"),
-    ("L2: the handlers gone before the restart is queued", R, "    p = ph.sh(\"systemctl\", \"reboot\", *options)\n",
-     "    for s in ph.STOP_SIGNALS[1:]:\n        signal.signal(s, signal.SIG_DFL)\n    p = ph.sh(\"systemctl\", \"reboot\", *options)\n"),
+    # L2, changed by E-179: a stop signal while `systemctl reboot` runs is held until it is clear whether the restart is queued
+    ("L2: the handlers kept while the restart waits", R, "            for s in ph.STOP_SIGNALS[1:]:\n                signal.signal(s, signal.SIG_DFL)\n            for n in HELD:",
+     "            for n in HELD:"),
+    ("E-179: no signal held while the restart is queued", R, "    before = {s: signal.signal(s, hold) for s in ph.STOP_SIGNALS}\n", "    before = {s: signal.getsignal(s) for s in ph.STOP_SIGNALS}\n"),
+    ("E-179: the handlers gone before the restart is queued", R, "    before = {s: signal.signal(s, hold) for s in ph.STOP_SIGNALS}\n",
+     "    before = {s: signal.signal(s, signal.SIG_DFL) for s in ph.STOP_SIGNALS}\n"),
+    ("E-179: a stopping system not counted as a queued restart", R, "        queued = not p.returncode or stopping()\n", "        queued = not p.returncode\n"),
+    ("E-179: a held signal forgotten once the restart is queued", R, "            for n in HELD:\n                if n != signal.SIGINT:\n                    end_quietly(n)\n", ""),
+    ("E-179: a held Ctrl+C ends the program once the restart is queued", R, "                if n != signal.SIGINT:\n", "                if True:\n"),
+    ("E-179: Ctrl+C not ignored while the restart is under way", R, "            signal.signal(signal.SIGINT, signal.SIG_IGN)\n", ""),
+    ("E-179: the handlers not put back when no restart is queued", R, "            for s, h in before.items():\n                signal.signal(s, signal.SIG_DFL if h is None else h)\n", ""),
+    ("E-179: a held signal forgotten when no restart is queued", R, "            if HELD:\n                signal.raise_signal(HELD[0])", "            if False:\n                signal.raise_signal(HELD[0])"),
+    ("E-179: signals from an earlier restart() still held", R, "    HELD.clear()\n", ""),
+    ("E-179: any state but running counts as stopping", R, ".stdout.strip() == \"stopping\"", ".stdout.strip() != \"running\""),
+    ("E-179: no time limit when systemd is asked", R, "\"is-system-running\", timeout=30, group=True)", "\"is-system-running\", group=True)"),
+    ("E-179: ending quietly runs the handler", R, "    signal.signal(n, signal.SIG_DFL)\n    signal.raise_signal(n)", "    signal.raise_signal(n)"),
+    ("E-179: a held Ctrl+C with a stopping system counts as no restart (review 1)", R, "        queued = not p.returncode or stopping()\n",
+     "        queued = not p.returncode or (stopping() and signal.SIGINT not in HELD)\n"),
+    ("E-179: only the first held signal looked at (review 1)", R, "            for n in HELD:\n                if n != signal.SIGINT:\n", "            for n in HELD[:1]:\n                if n != signal.SIGINT:\n"),
+    ("E-179: `systemctl reboot` in the terminal's process group", R, "ph.sh(\"systemctl\", \"reboot\", *options, group=True, env=FULL_RESTART)", "ph.sh(\"systemctl\", \"reboot\", *options, env=FULL_RESTART)"),
+    ("E-179: `systemctl is-system-running` in the terminal's process group", R, "timeout=30, group=True)", "timeout=30)"),
+    ("E-179: sh() ignores group", P, "**({\"process_group\": 0} if group else {}))", "**({}))"),
+    ("E-179: no word that Ctrl+C stops nothing any more", R, "                print(\"The restart is under way: Ctrl+C no longer stops the tests.\", flush=True)\n", "                pass\n"),
+    # E-220: a full restart, never a soft reboot or a kexec
+    ("E-220: a soft reboot allowed", R, "{\"SYSTEMCTL_SKIP_AUTO_SOFT_REBOOT\": \"1\", ", "{"),
+    ("E-220: a kexec allowed", R, ", \"SYSTEMCTL_SKIP_AUTO_KEXEC\": \"1\"}", "}"),
+    ("E-220: the switch for the soft reboot off", R, "\"SYSTEMCTL_SKIP_AUTO_SOFT_REBOOT\": \"1\"", "\"SYSTEMCTL_SKIP_AUTO_SOFT_REBOOT\": \"0\""),
+    ("E-220: the variables not given to `systemctl reboot`", R, "*options, group=True, env=FULL_RESTART)", "*options, group=True)"),
+    ("E-220: sh() drops the variables", P, "env=dict(os.environ, **(env or {}))", "env=dict(os.environ)"),
+    ("E-179: ending quietly through the except branch", R, "    signal.signal(n, signal.SIG_DFL)\n    signal.raise_signal(n)", "    sys.exit(128 + n)"),
     ("L3: a second signal stops the handler's exit", R, "    for s in ph.STOP_SIGNALS:\n        signal.signal(s, signal.SIG_IGN)\n    sys.exit(f\"stopped by signal {n}\")", "    sys.exit(f\"stopped by signal {n}\")"),
     ("L3: signals not ignored in the cleanup", R, "        for s in ph.STOP_SIGNALS:                                  # nothing may interrupt the cleanup\n            signal.signal(s, signal.SIG_IGN)\n", ""),
     # S2: an early end in a changed start
     ("S2: never another restart", R, "        finally:\n            if restarting:\n                leave()\n\n\ndef start", "        finally:\n            pass\n\n\ndef start"),
     ("S2: General mode not seen", R, "    return \"tgos.mode=general\" in words or any(", "    return any("),
     ("S2: a word taken out not seen", R, " or any(w not in words for p in PLAN for w in p[4])", ""),
-    ("S2: an unreadable command line counts as ordinary", R, "        return True                                                # unknown counts as changed", "        return False"),
+    ("S2: an unreadable command line counts as ordinary", R, "        return True                                                # unknown counts as changed", "        return False                                               # unknown counts as changed"),
     ("S2: no restart when the summary cannot be written", R, "    finally:\n        try:\n            remove(restarting)\n        finally:\n            if restarting:\n                leave()\n\n\ndef start",
      "    finally:\n        remove(restarting)\n    if restarting:\n        leave()\n\n\ndef start"),
     ("S2: the restart before the cleanup", R, "        try:\n            remove(restarting)\n        finally:\n            if restarting:\n                leave()\n\n\ndef start",
@@ -41,7 +68,7 @@ MUTANTS = [
     ("L4: the update timer started before the last restart", R, "            NOLOGIN.write_text(LEAVING); NOLOGIN.chmod(0o644)\n",
      "            NOLOGIN.write_text(LEAVING); NOLOGIN.chmod(0o644); ph.sh(\"systemctl\", \"start\", \"--no-block\", \"uupd.timer\")\n"),
     ("L4: the login lock stays at the end", R, "    NOLOGIN.unlink(missing_ok=True)\n    if not ph.sh", "    if not ph.sh"),
-    ("L4: the update timer not started again at the end", R, "        ph.sh(\"systemctl\", \"start\", \"--no-block\", \"uupd.timer\")\n", ""),
+    ("L4: the update timer not started again at the end", R, "        ph.sh(\"systemctl\", \"start\", \"--no-block\", \"uupd.timer\")\n", "        pass\n"),
     ("S2: finish() twice", R, "        if ending:\n            raise\n", ""),
     ("S2: `ending` not set after a power cut", R, "            ending = True; finish(st); return 0\n        if not 0", "            finish(st); return 0\n        if not 0"),
     ("S2: `ending` not set at the time limit", R, "            ending = True; finish(st, \"it took too long\"); return 1", "            finish(st, \"it took too long\"); return 1"),
@@ -95,6 +122,9 @@ def main() -> int:
                 print(f"NOT APPLIED  {name} ({s.count(a)} matches)")
                 continue
             p.write_text(s.replace(a, b))
+            if subprocess.run([sys.executable, "-m", "py_compile", str(p)], capture_output=True).returncode:
+                print(f"VOID         {name}: the planted fault does not compile, so it proves nothing")
+                continue
             r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_physical_restarts.py"], cwd=w,
                                capture_output=True, text=True, timeout=600, env={"PYTHONPATH": "src", "PATH": "/usr/bin:/bin"})
             last = (r.stdout.strip().splitlines() or ["?"])[-1]

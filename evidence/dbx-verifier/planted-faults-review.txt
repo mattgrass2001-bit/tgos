@@ -1,0 +1,116 @@
+Planted faults after the independent review, 2026-12-15, cloud container (UNIT), Python 3.13.18: python3 evidence/dbx-verifier/planted-faults-review.py <repository> <scratch>.
+Each fault alone, in a copy of the working tree with the review's fixes; caught = a test of either file fails. 'by' names the failing tests.
+R1-R8 pass the first tests (as the review found) and are caught by the ported review tests; R9 and most P faults are caught by the first tests.
+
+CAUGHT P1 only X64 counts (X64_OPTIONAL dropped)
+    test_dbx_verdict.py: fails (11 failed, 22 passed in 0.51s) by test_a_pass_names_the_list_it_was_judged_against, test_a_revoked_program_in_the_kernels_place_is_not_met, test_a_windows_boot_manager_before_shim_is_named_as_revoked, test_an_allowlisted_grub_that_microsoft_revoked_fails, test_the_verdicts_table_is_both_of_microsofts_lists, test_the_verifier_refuses_a_revoked_program_on_a_virtual_tpm
+    test_dbx_verdict_review.py: fails (6 failed, 43 passed in 7.20s) by test_rx4_every_digest_of_the_list_is_counted_and_eight_are_named, test_rx_every_hit_is_reported, test_rx_optional_table_counts_in_pcr2
+CAUGHT P2 digest case: X64 keys in upper case
+    test_dbx_verdict.py: fails (12 failed, 21 passed in 6.35s) by test_a_revoked_program_in_the_kernels_place_is_not_met, test_an_allowlisted_mokmanager_that_microsoft_revoked_fails, test_an_allowlisted_shim_that_microsoft_revoked_later_fails, test_every_pcr2_and_pcr4_measurement_is_looked_up_by_its_digest, test_the_verdicts_table_is_both_of_microsofts_lists, test_the_verifier_refuses_a_revoked_program_on_a_virtual_tpm
+    test_dbx_verdict_review.py: fails (33 failed, 16 passed in 0.77s) by test_rx4_a_long_logged_device_path_is_cut, test_rx4_every_digest_of_the_list_is_counted_and_eight_are_named, test_rx4_one_revoked_digest_measured_many_times_is_named_once, test_rx4_the_count_alone_still_fails, test_rx_any_logged_type_is_looked_up, test_rx_every_hit_is_reported, test_rx_relabelled_as_action_with_contradicting_data_is_still_looked_up, test_rx_revocation_is_a_tpm_bound_problem_not_a_label
+CAUGHT P3 optional ones labelled X64
+    test_dbx_verdict.py: fails (7 failed, 26 passed in 0.49s) by test_a_revoked_program_in_the_kernels_place_is_not_met, test_a_windows_boot_manager_before_shim_is_named_as_revoked, test_an_allowlisted_grub_that_microsoft_revoked_fails, test_the_verdicts_table_is_both_of_microsofts_lists, test_the_verifier_refuses_a_revoked_program_on_a_virtual_tpm
+    test_dbx_verdict_review.py: fails (3 failed, 46 passed in 0.69s) by test_rx_every_hit_is_reported, test_rx_optional_table_counts_in_pcr2
+CAUGHT P4 wrong bank: SHA-1 digest looked up
+    test_dbx_verdict.py: fails (18 failed, 15 passed in 0.48s) by test_a_revoked_program_in_the_kernels_place_is_not_met, test_a_windows_boot_manager_before_shim_is_named_as_revoked, test_an_allowlisted_grub_that_microsoft_revoked_fails, test_an_allowlisted_mokmanager_that_microsoft_revoked_fails, test_an_allowlisted_shim_that_microsoft_revoked_later_fails, test_every_pcr2_and_pcr4_measurement_is_looked_up_by_its_digest, test_the_verifier_refuses_a_revoked_program_on_a_virtual_tpm, test_the_verifiers_own_list_counts
+    test_dbx_verdict_review.py: fails (35 failed, 14 passed in 1.00s) by test_rx4_a_long_logged_device_path_is_cut, test_rx4_every_digest_of_the_list_is_counted_and_eight_are_named, test_rx4_one_revoked_digest_measured_many_times_is_named_once, test_rx4_the_count_alone_still_fails, test_rx_any_logged_type_is_looked_up, test_rx_every_hit_is_reported, test_rx_optional_table_counts_in_pcr2, test_rx_relabelled_as_action_with_contradicting_data_is_still_looked_up, test_rx_revocation_is_a_tpm_bound_problem_not_a_label
+CAUGHT P5 PCR 2 not scanned
+    test_dbx_verdict.py: fails (2 failed, 31 passed in 0.48s) by test_every_pcr2_and_pcr4_measurement_is_looked_up_by_its_digest
+    test_dbx_verdict_review.py: fails (15 failed, 34 passed in 0.78s) by test_rx_any_logged_type_is_looked_up, test_rx_every_hit_is_reported, test_rx_optional_table_counts_in_pcr2
+CAUGHT P6 scan by logged type (applications and drivers only)
+    test_dbx_verdict.py: fails (1 failed, 32 passed in 0.38s) by test_every_pcr2_and_pcr4_measurement_is_looked_up_by_its_digest
+    test_dbx_verdict_review.py: fails (25 failed, 24 passed in 0.78s) by test_rx_any_logged_type_is_looked_up, test_rx_relabelled_as_action_with_contradicting_data_is_still_looked_up
+CAUGHT P7 EV_NO_ACTION records counted
+    test_dbx_verdict.py: fails (1 failed, 32 passed in 0.41s) by test_control_an_ev_no_action_record_is_not_a_measurement
+    test_dbx_verdict_review.py: passes (49 passed in 0.64s)
+CAUGHT P8 scan never called
+    test_dbx_verdict.py: fails (18 failed, 15 passed in 0.57s) by test_a_revoked_program_in_the_kernels_place_is_not_met, test_a_windows_boot_manager_before_shim_is_named_as_revoked, test_an_allowlisted_grub_that_microsoft_revoked_fails, test_an_allowlisted_mokmanager_that_microsoft_revoked_fails, test_an_allowlisted_shim_that_microsoft_revoked_later_fails, test_every_pcr2_and_pcr4_measurement_is_looked_up_by_its_digest, test_the_verifier_refuses_a_revoked_program_on_a_virtual_tpm, test_the_verifiers_own_list_counts
+    test_dbx_verdict_review.py: fails (35 failed, 14 passed in 0.82s) by test_rx4_a_long_logged_device_path_is_cut, test_rx4_every_digest_of_the_list_is_counted_and_eight_are_named, test_rx4_one_revoked_digest_measured_many_times_is_named_once, test_rx4_the_count_alone_still_fails, test_rx_any_logged_type_is_looked_up, test_rx_every_hit_is_reported, test_rx_optional_table_counts_in_pcr2, test_rx_relabelled_as_action_with_contradicting_data_is_still_looked_up, test_rx_revocation_is_a_tpm_bound_problem_not_a_label
+CAUGHT P9 revocations judged only on the GRUB path (after the early return)
+    test_dbx_verdict.py: fails (1 failed, 32 passed in 0.45s) by test_every_pcr2_and_pcr4_measurement_is_looked_up_by_its_digest
+    test_dbx_verdict_review.py: fails (1 failed, 48 passed in 0.77s) by test_rx4_one_revoked_digest_measured_many_times_is_named_once
+CAUGHT P10 empty list does not fail closed
+    test_dbx_verdict.py: fails (1 failed, 32 passed in 0.48s) by test_an_empty_list_fails_closed
+    test_dbx_verdict_review.py: fails (1 failed, 48 passed in 0.70s) by test_rx_empty_list_has_its_own_remediation
+CAUGHT P11 detail without the list's date and source
+    test_dbx_verdict.py: fails (18 failed, 15 passed in 0.95s) by test_a_revoked_program_in_the_kernels_place_is_not_met, test_a_windows_boot_manager_before_shim_is_named_as_revoked, test_an_allowlisted_grub_that_microsoft_revoked_fails, test_an_allowlisted_mokmanager_that_microsoft_revoked_fails, test_an_allowlisted_shim_that_microsoft_revoked_later_fails, test_every_pcr2_and_pcr4_measurement_is_looked_up_by_its_digest, test_the_verifier_refuses_a_revoked_program_on_a_virtual_tpm, test_the_verifiers_own_list_counts
+    test_dbx_verdict_review.py: fails (29 failed, 20 passed in 1.04s) by test_rx4_a_long_logged_device_path_is_cut, test_rx4_one_revoked_digest_measured_many_times_is_named_once, test_rx_any_logged_type_is_looked_up, test_rx_optional_table_counts_in_pcr2, test_rx_relabelled_as_action_with_contradicting_data_is_still_looked_up
+CAUGHT P12 allowlisted GRUB not named
+    test_dbx_verdict.py: fails (2 failed, 31 passed in 0.46s) by test_an_allowlisted_grub_that_microsoft_revoked_fails, test_the_verifiers_own_list_counts
+    test_dbx_verdict_review.py: passes (49 passed in 0.71s)
+CAUGHT P13 no specific remediation
+    test_dbx_verdict.py: fails (6 failed, 27 passed in 0.43s) by test_a_revoked_program_in_the_kernels_place_is_not_met
+    test_dbx_verdict_review.py: fails (2 failed, 47 passed in 0.77s) by test_rx4_one_revoked_digest_measured_many_times_is_named_once, test_rx4_the_count_alone_still_fails
+CAUGHT P14 K-1 skips revocations on a virtual TPM (met_on_virtual_tpm path)
+    test_dbx_verdict.py: fails (5 failed, 28 passed in 0.43s) by test_a_revoked_program_in_the_kernels_place_is_not_met, test_the_verifier_refuses_a_revoked_program_on_a_virtual_tpm, test_the_verifiers_own_list_counts
+    test_dbx_verdict_review.py: fails (2 failed, 47 passed in 0.65s) by test_rx4_every_digest_of_the_list_is_counted_and_eight_are_named, test_rx_optional_table_counts_in_pcr2
+CAUGHT P15 K-1 evidence lists no revocation
+    test_dbx_verdict.py: fails (8 failed, 25 passed in 0.47s) by test_a_revoked_program_in_the_kernels_place_is_not_met, test_the_verifier_refuses_a_revoked_program_on_a_virtual_tpm
+    test_dbx_verdict_review.py: fails (5 failed, 44 passed in 0.86s) by test_rx4_every_digest_of_the_list_is_counted_and_eight_are_named, test_rx4_one_revoked_digest_measured_many_times_is_named_once, test_rx_every_hit_is_reported
+CAUGHT P16 the verifier drops the revocations (verifier path missing)
+    test_dbx_verdict.py: fails (3 failed, 30 passed in 0.40s) by test_the_verifier_refuses_a_revoked_program_on_a_virtual_tpm, test_the_verifiers_own_list_counts
+    test_dbx_verdict_review.py: passes (49 passed in 1.28s)
+CAUGHT P17 generator guard removed
+    test_dbx_verdict.py: fails (6 failed, 27 passed in 0.57s) by test_the_generator_refuses_a_list_that_revokes_an_allowlisted_build
+    test_dbx_verdict_review.py: passes (49 passed in 0.65s)
+CAUGHT P18 generator guard reads the shim allowlist only
+    test_dbx_verdict.py: fails (2 failed, 31 passed in 0.49s) by test_the_generator_refuses_a_list_that_revokes_an_allowlisted_build
+    test_dbx_verdict_review.py: fails (1 failed, 48 passed in 0.68s) by test_control_the_generator_reads_both_real_allowlists_whole
+CAUGHT P19 generator guard ignores MokManagers
+    test_dbx_verdict.py: fails (2 failed, 31 passed in 0.48s) by test_the_generator_refuses_a_list_that_revokes_an_allowlisted_build
+    test_dbx_verdict_review.py: fails (2 failed, 47 passed in 0.68s) by test_control_the_generator_reads_both_real_allowlists_whole, test_rx_generator_stops_on_an_unreadable_allowlist
+CAUGHT R1 PCR 4/2 scan skips EV_IPL, EV_COMPACT_HASH, EV_POST_CODE (type-based exclusion)
+    test_dbx_verdict.py: passes (33 passed in 0.36s)
+    test_dbx_verdict_review.py: fails (6 failed, 43 passed in 0.79s) by test_rx_any_logged_type_is_looked_up
+CAUGHT R2 PCR 2 looked up only for driver and firmware-blob types
+    test_dbx_verdict.py: passes (33 passed in 0.51s)
+    test_dbx_verdict_review.py: fails (12 failed, 37 passed in 0.72s) by test_rx_any_logged_type_is_looked_up
+CAUGHT R3 X64_OPTIONAL ignored in PCR 2
+    test_dbx_verdict.py: passes (33 passed in 0.37s)
+    test_dbx_verdict_review.py: fails (3 failed, 46 passed in 0.74s) by test_rx_every_hit_is_reported, test_rx_optional_table_counts_in_pcr2
+CAUGHT R4 only the first hit recorded
+    test_dbx_verdict.py: passes (33 passed in 0.45s)
+    test_dbx_verdict_review.py: fails (5 failed, 44 passed in 0.75s) by test_rx4_every_digest_of_the_list_is_counted_and_eight_are_named, test_rx4_one_revoked_digest_measured_many_times_is_named_once, test_rx_every_hit_is_reported
+CAUGHT R5 events whose data contradicts the digest are skipped
+    test_dbx_verdict.py: passes (33 passed in 0.59s)
+    test_dbx_verdict_review.py: fails (1 failed, 48 passed in 0.73s) by test_rx_relabelled_as_action_with_contradicting_data_is_still_looked_up
+CAUGHT R6 revocations filed as PCR 9 label consistency, not TPM-bound problems
+    test_dbx_verdict.py: passes (33 passed in 0.36s)
+    test_dbx_verdict_review.py: fails (2 failed, 47 passed in 0.99s) by test_rx4_one_revoked_digest_measured_many_times_is_named_once, test_rx_revocation_is_a_tpm_bound_problem_not_a_label
+CAUGHT R7 empty-list remediation removed
+    test_dbx_verdict.py: passes (33 passed in 0.39s)
+    test_dbx_verdict_review.py: fails (1 failed, 48 passed in 0.76s) by test_rx_empty_list_has_its_own_remediation
+CAUGHT R8 generator: an unreadable allowlist is skipped (fail open)
+    test_dbx_verdict.py: passes (33 passed in 0.33s)
+    test_dbx_verdict_review.py: fails (4 failed, 45 passed in 0.68s) by test_rx_generator_stops_on_an_unreadable_allowlist
+CAUGHT R9 K-1 evidence 'entries' counts the X64 table only
+    test_dbx_verdict.py: fails (7 failed, 26 passed in 0.48s) by test_a_pass_names_the_list_it_was_judged_against, test_a_revoked_program_in_the_kernels_place_is_not_met
+    test_dbx_verdict_review.py: passes (49 passed in 0.72s)
+CAUGHT N1 RX-3: 'entries' not checked to be a list
+    test_dbx_verdict.py: passes (33 passed in 0.42s)
+    test_dbx_verdict_review.py: fails (1 failed, 48 passed in 0.66s) by test_rx_generator_stops_on_an_unreadable_allowlist
+CAUGHT N2 RX-3: a digest that is not 64 hexadecimal digits accepted
+    test_dbx_verdict.py: passes (33 passed in 0.39s)
+    test_dbx_verdict_review.py: fails (1 failed, 48 passed in 0.85s) by test_rx_generator_stops_on_an_unreadable_allowlist
+CAUGHT N3 RX-3: MokManager entries read without the check
+    test_dbx_verdict.py: passes (33 passed in 0.42s)
+    test_dbx_verdict_review.py: fails (1 failed, 48 passed in 0.73s) by test_rx_generator_stops_on_an_unreadable_allowlist
+CAUGHT N4 RX-4: no cap on the digests named in the detail
+    test_dbx_verdict.py: passes (33 passed in 0.48s)
+    test_dbx_verdict_review.py: fails (3 failed, 46 passed in 0.78s) by test_rx4_every_digest_of_the_list_is_counted_and_eight_are_named
+CAUGHT N5 RX-4: the count of the rest left out
+    test_dbx_verdict.py: passes (33 passed in 0.43s)
+    test_dbx_verdict_review.py: fails (4 failed, 45 passed in 0.75s) by test_rx4_every_digest_of_the_list_is_counted_and_eight_are_named, test_rx4_the_count_alone_still_fails
+CAUGHT N6 RX-4: one problem per event again (not grouped by digest)
+    test_dbx_verdict.py: passes (33 passed in 0.36s)
+    test_dbx_verdict_review.py: fails (1 failed, 48 passed in 0.76s) by test_rx4_one_revoked_digest_measured_many_times_is_named_once
+CAUGHT N7 RX-4: the logged device path not cut
+    test_dbx_verdict.py: passes (33 passed in 0.40s)
+    test_dbx_verdict_review.py: fails (1 failed, 48 passed in 0.71s) by test_rx4_a_long_logged_device_path_is_cut
+CAUGHT N8 RX-4: K-1's evidence lists every digest (no cap)
+    test_dbx_verdict.py: passes (33 passed in 0.35s)
+    test_dbx_verdict_review.py: fails (3 failed, 46 passed in 0.71s) by test_rx4_every_digest_of_the_list_is_counted_and_eight_are_named
+CAUGHT N9 RX-4: 'revoked_events' counts digests, not events
+    test_dbx_verdict.py: passes (33 passed in 0.36s)
+    test_dbx_verdict_review.py: fails (1 failed, 48 passed in 0.66s) by test_rx4_one_revoked_digest_measured_many_times_is_named_once
+37/37 caught

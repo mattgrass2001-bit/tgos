@@ -1,7 +1,7 @@
 # TGOS Architecture
 
 **How to read this.** This document explains how TGOS works; it does not track progress. Where everything stands, what
-is proven at which level, and the unreleased work after 0.1.7 (0.1.8, on `dev`) are in [status.md](status.md). The
+is proven at which level, and what 0.1.8 contains are in [status.md](status.md). The
 tags defined below map to the levels of [status.md](status.md#verification-levels): **[VERIFIED, physical]** is PHYSICAL;
 **[VERIFIED, virtual]** is VIRTUAL (lab VM: QEMU/KVM, OVMF with Secure Boot, swtpm, emulated VT-d); a plain
 **[VERIFIED]** rests on what is named next to it (unit tests, recorded test vectors or lab runs), so it is UNIT or VIRTUAL;
@@ -64,11 +64,11 @@ requirements; it is **not** "EAC-approved" — Epic's service makes its own deci
 ## 2. Base distribution (decision D-002)
 
 TGOS is a **bootc-derived image built `FROM ghcr.io/ublue-os/bazzite`**, pinned by digest
-`sha256:b0c3d992…` (Bazzite 45.20261125), keeping the Universal-Blue-signed kernel and out-of-tree modules
+`sha256:c2644983…` (Bazzite 45.20261207; 0.1.7 used `sha256:b0c3d992…`, 45.20261125), keeping the Universal-Blue-signed kernel and out-of-tree modules
 and the Fedora shim/GRUB **byte-for-byte**. Rationale and alternatives are in
 [research/R8](../research/R8-distro-evaluation.md); the short version:
 
-- Bazzite's kernel (`7.3.5-ogc3.1.fc45`) and every out-of-tree module (NVIDIA, xone, openrazer, v4l2loopback,
+- Bazzite's kernel (`7.3.6-ogc4.1.fc45`; 0.1.7 had `7.3.5-ogc3.1.fc45`) and every out-of-tree module (NVIDIA, xone, openrazer, v4l2loopback,
   nct6687d, …) are signed by the **Universal Blue** key (`/etc/pki/akmods/certs/akmods-ublue.der`, SPKI
   `d4a2d02f…`), which is on Epic's well-known list. This solves the NVIDIA-module problem that defeats stock
   Fedora, where RPM Fusion akmods are signed by a *local* MOK that is not well-known
@@ -123,7 +123,9 @@ exactly one kernel. MB-2 requires the same path whenever the log shows that GRUB
 be builds listed by Authenticode digest in [data/reference](../data/reference/README.md). When a key enrollment was
 pending, the MokManager listed with that shim may run in between. Consequences to know: a GRUB build that is not listed
 fails until it is added, and a boot that went through shim's fallback program (after the firmware lost its boot entries)
-can fail once (read from the shim source, not tested: R13 in [threat-model.md](threat-model.md)).
+can fail once (read from the shim source, not tested: R13 in [threat-model.md](threat-model.md)). Whatever the path, K-1
+also fails when any PCR 2 or PCR 4 measurement has the digest of a program on Microsoft's dbx list, whatever the PC's own
+dbx holds ([D-078](decisions.md#d-078), UNIT).
 
 Lab confirmation of this exact structure on the stock-Fedora vector (shim→GRUB→kernel, SecureBoot=1, one
 `kernel_cmdline:` in PCR 8, `db`+`MokListRT` authorities in PCR 7, three MOK events in PCR 14):
@@ -135,7 +137,8 @@ Lab confirmation of this exact structure on the stock-Fedora vector (shim→GRUB
 > (DEVELOPMENT.md D-002, E-013). **[VERIFIED, virtual]** on the actual TGOS image (E-028): SB-2 names
 > `db: Microsoft Corporation UEFI CA 2011`, `MokListRT: Fedora Secure Boot CA (20200709)` (shim → GRUB) and
 > `MokListRT: Universal Blue` (kernel); SB-3 binds the two-entry MokListRT to PCR 14. Genuine vectors:
-> `tests/vectors/tgos-dev-{protected,general}`.
+> `tests/vectors/tgos-dev-{protected,general}` (0.1.1, kernel 7.3.5) and `tests/vectors/tgos-0.1.8-{protected,general}`
+> (0.1.8, kernel 7.3.6; E-214).
 
 ---
 
@@ -265,7 +268,7 @@ flowchart TB
 | **Collectors** — runtime security state from kernel interfaces, plus the state of TGOS's enforcement units | [status/collectors.py](../src/tgos/status/collectors.py) | **[VERIFIED, virtual]** on the TGOS image (E-028, E-052, E-054) |
 | **TPM type** — the TPM's maker and firmware (one TPM2_GetCapability) and firmware on a list of faulty versions; faulTPM by processor; ROCA in an Infineon TPM's EK certificate (NV_ReadPublic, NV_Read only without lockout counting); shown by `tgos status`, the dashboard and the Windows pre-check, never part of the verdict | [status/tpminfo.py](../src/tgos/status/tpminfo.py), [status/ekroca.py](../src/tgos/status/ekroca.py) | UNIT only (E-102, E-103, [D-047](decisions.md#d-047), [D-048](decisions.md#d-048)) |
 | **Board and BIOS** — the board's maker and model, the BIOS's version and date, the chipset, the Kernel DMA Protection flag, and the pre-boot DMA flaw (CERT VU#382314) by the makers' chipset lists; shown the same way, never part of the verdict | [status/boardinfo.py](../src/tgos/status/boardinfo.py) | UNIT only (E-103, [D-048](decisions.md#d-048)) |
-| **Secure Boot certificates** — which of Microsoft's 2011 and 2023 certificates are in the firmware's KEK and db, counted by their exact bytes, and what a missing 2023 certificate means; and whether dbx holds the revocations of Microsoft's signed updates, by Microsoft's list (optional ones apart), and which Microsoft certificates it revokes; shown the same way, never part of the verdict | [status/sbcerts.py](../src/tgos/status/sbcerts.py), [status/dbxlist.py](../src/tgos/status/dbxlist.py) | UNIT only (E-105, E-106, [D-080](decisions.md#d-080), [D-081](decisions.md#d-081)) |
+| **Secure Boot certificates** — which of Microsoft's 2011 and 2023 certificates are in the firmware's KEK and db, counted by their exact bytes, and what a missing 2023 certificate means; and whether dbx holds the revocations of Microsoft's signed updates, by Microsoft's list (optional ones apart), and which Microsoft certificates it revokes; shown the same way, never part of the verdict. Microsoft's list itself counts in K-1: a PCR 2 or PCR 4 measurement on it fails the boot path ([D-078](decisions.md#d-078)) | [status/sbcerts.py](../src/tgos/status/sbcerts.py), [status/dbxlist.py](../src/tgos/status/dbxlist.py) | UNIT only (E-105, E-106, E-155, [D-080](decisions.md#d-080), [D-081](decisions.md#d-081)) |
 | **Attestation agent** — gathers TPM-signed evidence (tpm2-tools) | [agent/agent.py](../src/tgos/agent/agent.py) | **[VERIFIED, virtual]** E-011/E-014, E-052, E-054 |
 | **Development verifier** — independent, pure-Python appraiser | [verifier/service.py](../src/tgos/verifier/service.py) | **[VERIFIED, virtual]** E-011/E-014, E-052, E-054 |
 | **TPM core** — quote, MakeCredential, EK-cert, structures | [tpm/*.py](../src/tgos/tpm/) | **[VERIFIED]** E-008/E-009 |
@@ -416,7 +419,7 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
 - **Protected parameters survive updates** because they ship in `/usr/lib/bootc/kargs.d/` inside the image
   (decision D-003), not in a host-side GRUB edit that an update could drop. `rpm-ostree rebase` does not read that
   directory, so switch images with `bootc switch`. `rpm-ostree upgrade` does not read it either; it updates a PC with local
-  rpm-ostree changes. On `dev` (unreleased, [D-060](decisions.md#d-060), UNIT) `tgos-update-kargs` runs after the daily update and
+  rpm-ostree changes. Since 0.1.8 ([D-060](decisions.md#d-060), UNIT) `tgos-update-kargs` runs after the daily update and
   the updater app there and applies the difference between the two versions' kargs.d to the update they loaded, as `bootc upgrade`
   does; up to 0.1.7 a new parameter is missing after such an update (KI-08).
 - **Image signatures** — since 0.1.6 the image carries one `sigstoreSigned` rule for the project's namespace
@@ -539,9 +542,8 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   workflow added by someone with push rights can read: an open item (DEVELOPMENT.md section 6). GitHub's protections for the
   repository (secret scanning and push protection, private vulnerability reporting, rules for `main` and the version tags) are on
   since 2026-12-11 ([state](../evidence/M4/0.1.7/github-protections-2026-12-11.txt)). There is no
-  fixed schedule: Bazzite's security fixes reach a TGOS PC only when the project publishes a version with them. On 2026-12-10
-  Bazzite's stable is already 45.20261207 with kernel 7.3.6 (DEVELOPMENT.md section 5a); 0.1.7, like 0.1.6, is built on
-  45.20261125 (§2).
+  fixed schedule: Bazzite's security fixes reach a TGOS PC only when the project publishes a version with them. 0.1.7, like 0.1.6, was built on
+  45.20261125; 0.1.8 moved to 45.20261207 with kernel 7.3.6-ogc4.1 (§2).
   The installer ISO is not published, and the project has no licence yet.
 - **GRUB after a rollback** — bootupd updates GRUB on the EFI partition but never downgrades it, so an older deployment may
   run with a newer GRUB than its own reference list knows. Local status therefore also accepts GRUB builds listed by any
@@ -550,7 +552,13 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
 - **greenboot** — boot health checks that bring back the previous deployment by themselves after a new one failed four starts. Bazzite ships
   and enables it, and it works on TGOS **[VERIFIED, virtual]** (E-057, [log](../evidence/M5/0.1.7/fallback.txt): a lab-only check made
   0.1.7 fail, and 0.1.6 came back without a person). TGOS adds no health check of its own today, so only the checks of greenboot and
-  Bazzite decide. Nothing else triggers this way back: a hang or a black screen is not counted. On `dev` (unreleased, E-087,
+  Bazzite decide. Beyond that, only a kernel that GRUB cannot start at the first start after an update brings the previous
+  version back (greenboot sets GRUB's `fallback=1` when the update is loaded), and only until the daily update loads that version
+  again: `tgos-failed-updates` does not note this case (D-036). A hang is counted only after a first failed check,
+  because greenboot sets its counter then; a first start that never finishes the check, and a black screen on a running system,
+  are not (KI-10, E-177, read in the source). On `dev` TGOS starts greenboot's count at the shutdown that writes an update into the
+  boot menu, so a first start that hangs is counted too and the previous version starts at the fifth start (E-224,
+  [D-112](decisions.md#d-112), UNIT; seen in a lab VM, E-204, VIRTUAL, [record](../evidence/fixes/count-starts/vm-e204/README.md)). Since 0.1.8 (E-087,
   [D-036](decisions.md#d-036)) `tgos-failed-updates` remembers a version that greenboot took back, so that the daily update does not
   load it again the next day; up to 0.1.7 it does (KI-55). A person who finds that a new version causes trouble runs `ujust tgos-updates
   back` (on `dev`, E-170, [D-085](decisions.md#d-085)): the previous version becomes the next start, and the version left goes on the
@@ -561,7 +569,9 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   parameters that select the deployment (`ostree=`, `roothash=`, `usrhash=`, `systemd.verity_*`). The deployment is
   therefore not pinned ([threat-model.md](threat-model.md), R10). Keeping current with Bazzite updates (SbatLevel, dbx)
   helps, but what Bazzite's image carries reaches a TGOS PC only in a TGOS version (limits above); reference values per
-  release and a verifier-side deny-list are **[PLANNED]** ([research/R4 §F10.5](../research/R4-tpm-measured-boot.md)).
+  release and a verifier-side deny-list of kernels are **[PLANNED]** ([research/R4 §F10.5](../research/R4-tpm-measured-boot.md)).
+  Since E-155 K-1 refuses a PCR 2 or PCR 4 digest on Microsoft's dbx list, whatever the PC's dbx holds
+  ([D-078](decisions.md#d-078)); that list names boot loaders and boot managers, not kernels.
 
 ---
 
@@ -611,7 +621,9 @@ The verdict `eac_linux_v2_platform_requirements` (decision **D-009**) counts `VE
 - **K-6**: no parameter on the measured command line weakens the platform or, on the protected entry, takes control of the
   boot;
 - **PM-2**: the runtime enforcement of Protected Gaming Mode is in force. It applies only to boots whose measured line has
-  `tgos.mode=protected`, and is n/a elsewhere, so other distributions are judged by the first two points.
+  `tgos.mode=protected`, and is n/a elsewhere, so other distributions are judged by the first two points;
+- **K-10** (since 0.1.9, on `dev`; decision **D-106**): on the same protected boots only, the kernel (PCR 4) and the initrd
+  (PCR 9) are those of a published TGOS release (`data/reference/boot-files.json`); n/a elsewhere.
 
 | Verdict | Meaning | Exit code of `tgos status` |
 |---|---|---|
@@ -633,8 +645,9 @@ All other checks (MB-3, SB-4, K-7, K-8, K-9, IO-2, CPU-1, PM-1, VIRT-1) are info
 | 8 BPF LSM active | K-5 | measured `lsm=` (the request) + reported active LSMs | **[VERIFIED, virtual]** PASS |
 | — (TGOS, D-009) | K-6 | measured cmdline | **[VERIFIED, virtual]** PASS |
 | — (TGOS, D-009) | PM-2 | local: runtime; remote: attester-reported | **[VERIFIED, virtual]** PASS |
+| — (TGOS, D-106) | K-10 | measured (PCR 4 kernel, PCR 9 files, PCR 8 `initrd` command) | UNIT: PASS on the genuine VIRTUAL vectors of the 0.1.7 base and of 0.1.8 (E-211); not yet in a release |
 
-The results are those of TGOS 0.1.7 (E-057, [attestation](../evidence/M5/0.1.7/update-after-0.1.7-attest.json)).
+The results are those of TGOS 0.1.7 (E-057, [attestation](../evidence/M5/0.1.7/update-after-0.1.7-attest.json)), except K-10.
 
 **What K-6 does and does not do.** K-6 is a reject list, not an allowlist. It knows the parameters that switch off the
 IOMMU, kernel protections or CPU mitigations, replace init, open a debugger, or steer systemd on the protected entry, for
@@ -652,7 +665,7 @@ does not stop the verdict.
 one start **[VERIFIED, physical]** (E-064, [record](../evidence/physical/first-start-2026-12-10.md)). All 14 counted checks pass
 there, in `tgos status` and in `tgos attest` with `hardware_trust` `physical`; the verifier ran on the same PC. The check that
 runs during the start said `not_met`, because PM-2 found the boot splash still running: a fault of 0.1.7, repaired in 0.1.8
-(shown in a VM so far, E-073, [record](../evidence/fixes/real-pc/status/README.md)); the start of 2026-12-14 showed it again ([record](../evidence/physical/start-2026-12-14.txt)). The attacks of
+(shown in a VM, VIRTUAL, E-073, not yet on the real PC; [record](../evidence/fixes/real-pc/status/README.md)); the start of 2026-12-14 showed it again ([record](../evidence/physical/start-2026-12-14.txt)). The attacks of
 the security suite that need no restart were repeated there with the real TPM: 13 passed, 0 failed **[VERIFIED, physical]**
 (E-067, [record](../evidence/physical/security-2026-12-11.md)). Not shown yet: `met` at a second start, General mode, the
 negative tests that need a restart or must run just before one (N-08a), and any other PC (AMD fTPM, a discrete TPM, an

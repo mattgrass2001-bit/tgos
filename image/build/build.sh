@@ -119,6 +119,12 @@ python3 -m compileall -q -j0 --invalidation-mode checked-hash /usr/lib/tgos/src
 python3 "$CTX/image/build/rollback-check.py"
 # No udev rule may give input devices to everybody, or run a program as root for a device that any program can make up (Bazzite 45.20261207 opened /dev/uhid).
 python3 "$CTX/image/build/udev-check.py"
+# 72-tgos-input-access.rules takes the tag "uaccess" from keyboards and mice. udev 260 and older still find a tag that a rule took away when the device has no database entry
+# yet (a new device, every device at boot), so the rule would do nothing there (KI-83, D-075, E-154).
+udev_version=$(udevadm --version || true)
+[ "${udev_version%%[!0-9]*}" -ge 261 ] 2>/dev/null || { echo "udev '$udev_version' is older than 261: 72-tgos-input-access.rules would not work (D-075)" >&2; exit 1; }
+# Only root and the group wheel may call or own input-remapper's service, which runs as root (KI-84, D-076).
+python3 "$CTX/image/build/dbus-check.py"
 # No polkit rule may decide on rpm-ostree's actions before TGOS's, which asks for an administrator's password before rpm-ostree changes what the next
 # start runs (KI-96, D-071: the base's own rule answers yes for rollback, cleanup, cancel and install without one).
 python3 "$CTX/image/build/polkit-check.py"
@@ -146,6 +152,9 @@ assert {"lockdown", "lsm", "tgos.mode"} <= m.protected_keys(), m.protected_keys(
 print("tgos-update-kargs reads", len(words), "kernel parameters from /usr/lib/bootc/kargs.d")
 PY
 /usr/libexec/tgos/tgos-mode --bogus >/dev/null 2>&1 && { echo "tgos-mode accepted an unknown option" >&2; exit 1; }
+# The dashboard's trigger (D-073) runs as root for the active user without a password: it must refuse a job mode with its usage error.
+rc=0; /usr/libexec/tgos/tgos-dashboard-trigger status --job-mode=flush >/dev/null 2>&1 || rc=$?
+[[ $rc == 2 ]] || { echo "tgos-dashboard-trigger did not refuse a job mode (exit $rc)" >&2; exit 1; }
 bash -n /usr/lib/greenboot/green.d/50-tgos-failed-updates
 [[ -x /usr/lib/greenboot/green.d/50-tgos-failed-updates ]] || { echo "greenboot would not run 50-tgos-failed-updates: not executable" >&2; exit 1; }
 # tgos-failed-updates notices that greenboot took a failed version back by greenboot's own line in the journal of the next start
@@ -154,6 +163,19 @@ bash -n /usr/lib/greenboot/green.d/50-tgos-failed-updates
 # with another greenboot stops the build until a person has read it the same way and added it here.
 gb=$(rpm -q --qf '%{VERSION}' greenboot)
 [[ " 0.16.4 0.16.5 0.16.6 0.16.7 " == *" $gb "* ]] || { echo "greenboot $gb has not been read for tgos-failed-updates (image/build/build.sh)" >&2; exit 1; }
+# `tgos-failed-updates unfinalized` (KI-116, D-089) runs as ExecStartPre= of greenboot's health check and writes greenboot's update
+# trigger with grub2-editenv. It makes /boot writable for a moment as greenboot does, in greenboot's unit, which has PrivateMounts=yes.
+grep -qx 'PrivateMounts=yes' /usr/lib/systemd/system/greenboot-healthcheck.service || { echo "greenboot-healthcheck.service has no PrivateMounts=yes: 20-tgos-unfinalized.conf was written for greenboot's unit with it (D-089)" >&2; exit 1; }
+command -v grub2-editenv >/dev/null || { echo "grub2-editenv is missing: tgos-failed-updates unfinalized cannot clear greenboot's trigger" >&2; exit 1; }
+# `tgos-failed-updates arm` (KI-10, D-112) runs as a second ExecStop= of greenboot's trigger unit, after greenboot's own one (which writes
+# the trigger that it reads), and writes GRUB's environment in that unit's mount namespace. It also relies on that unit stopping before
+# ostree-finalize-staged.service.
+u=/usr/lib/systemd/system/greenboot-set-rollback-trigger.service
+grep -qx 'PrivateMounts=yes' "$u" || { echo "$u has no PrivateMounts=yes: 20-tgos-count-starts.conf was written for greenboot's unit with it (D-112)" >&2; exit 1; }
+grep -qx 'ExecStop=/usr/libexec/greenboot/greenboot set-rollback-trigger' "$u" || { echo "$u does not stop with greenboot's set-rollback-trigger: 20-tgos-count-starts.conf runs after it (D-112)" >&2; exit 1; }
+grep -qx 'After=ostree-finalize-staged.service rpm-ostreed.service' "$u" || { echo "$u is no longer ordered after ostree-finalize-staged.service: read it again for 20-tgos-count-starts.conf (D-112)" >&2; exit 1; }
+# Only TGOS's drop-in may change that unit: another one with an empty ExecStop= would drop `arm` without a word.
+[[ "$(ls -A "$u.d")" == "20-tgos-count-starts.conf" && ! -e "/etc/systemd/system/${u##*/}.d" ]] || { echo "another drop-in changes ${u##*/}: read it for 20-tgos-count-starts.conf (D-112)" >&2; exit 1; }
 # Of the two recipes check-anticheat TGOS's must be the one that runs: Bazzite's can take protected kernel parameters away. And Bazzite's check, which TGOS's recipe starts, must be there.
 [[ "$(ujust --show check-anticheat)" == *"ujust tgos-mode general"* ]] || { echo "ujust check-anticheat is not TGOS's recipe" >&2; exit 1; }
 just --justfile /usr/share/ublue-os/just/96-bazzite-anticheat.just --show check-anticheat >/dev/null
@@ -161,6 +183,27 @@ python3 -I -c 'import sys; sys.path.insert(0, "/usr/lib/tgos/src"); from tgos.po
 BOOT_AFTER=$(boot_path_digest)
 echo "boot path digest before=$BOOT_BEFORE after=$BOOT_AFTER" | tee "$REPORT_DIR/boot-path-digest.txt"
 [[ "$BOOT_BEFORE" == "$BOOT_AFTER" ]] || { echo "boot payload changed by the TGOS build - refusing" >&2; exit 1; }
+
+# --- 8b. the kernel and the initramfs are a published pair (K-10, D-106) -------------------------------------
+# The image's own list (data/reference/boot-files.json) must name this variant's kernel and initramfs as they are here, by their PCR 4 and
+# PCR 9 digests: an image whose files it does not list would boot to K-10 FAIL. At a change of base, add the new base's values first
+# (tools/bootfiles.py add, docs/build-and-test.md "Changing the base").
+TGOS_VARIANT="$TGOS_VARIANT" python3 -I -B - <<'PY' | tee "$REPORT_DIR/boot-files.txt"
+import os, sys
+from pathlib import Path
+sys.path.insert(0, "/usr/lib/tgos/src")
+from tgos.policy.bootfiles import IMAGES, BootFilesList, check_image_root, image_boot_files
+listed = BootFilesList.load("/usr/lib/tgos/data/reference/boot-files.json")
+image = IMAGES[os.environ["TGOS_VARIANT"]]
+for b in image_boot_files(Path("/")):
+    print(image, b["kernel_version"], "vmlinuz", b["vmlinuz_sha256"], "authenticode", b["vmlinuz_authenticode_sha256"],
+          "initramfs", b["initrd"][0]["sha256"])
+problems = list(listed.skipped) + check_image_root(Path("/"), image, listed)
+for p in problems:
+    print("boot files:", p, file=sys.stderr)
+print(f"{len(listed)} entries in {listed.source}; {len(problems)} problems")
+sys.exit(1 if problems else 0)
+PY
 
 # --- 9. cleanup (bootc lint: no leftovers in /var, /tmp) ------------------------------------------------------
 rm -rf /var/tmp/* /var/cache/dnf /var/log/dnf* /var/lib/dnf/history* 2>/dev/null || true

@@ -104,7 +104,7 @@ Epic has not published the evidence format its server checks
   guide and more. TGOS re-signs nothing: the boot chain is Microsoft, then Fedora, then Universal Blue, and all three
   owners are on Epic's list (`TGOS-KEY-1`). Whether Epic counts an unchanged Bazzite derivative under "Universal Blue"
   is not confirmed (blocker B1).
-- All 14 checks that count in TGOS's verdict are `met` on one PC with Intel PTT, locally and by remote attestation
+- All 14 checks that counted in 0.1.7's verdict are `met` on one PC with Intel PTT, locally and by remote attestation
   with the verifier on the same PC (PHYSICAL, E-064, [record](../evidence/physical/first-start-2026-12-10.md)). Virtual
   TPMs give `met_on_virtual_tpm`, never `met` (VIRTUAL).
 - Epic's launcher 0.133.0 says "EAC readiness checked: 0 failing" on that PC (PHYSICAL, E-065,
@@ -158,8 +158,9 @@ On Windows it refuses test-signing, kernel debugging and modified kernels, and i
 **What TGOS gives.** BattlEye's native client in Unturned connected to a server of our own and stayed connected with no
 kick; nobody played (PHYSICAL, E-065, [record](../evidence/physical/games-2026-12-11.md)). The Proton BattlEye Runtime has
 never run on TGOS. The Linux counterparts of `BE-2`, kernel lockdown and signed modules only, pass on the real PC
-(PHYSICAL, K-1 to K-3). There is no deny-list for `BE-3` (`TGOS-REV-1` not built; `WIN-6`: SBAT covers boot loaders
-only).
+(PHYSICAL, K-1 to K-3). There is no deny-list of kernels or modules for `BE-3`. `TGOS-REV-1` is built only for boot
+programs: since E-155 K-1 refuses a PCR 2 or PCR 4 digest on Microsoft's dbx list (UNIT, [D-078](decisions.md#d-078));
+`WIN-6`: SBAT covers boot loaders only.
 
 **What is missing.**
 
@@ -281,7 +282,7 @@ The properties behind most of the gaps above, across vendors.
 | A physical TPM, not a VM | EAC v2 (`EAC-PLAT`), Javelin, Vanguard, MAA | EK chain PHYSICAL for Intel PTT; AMD fTPM and discrete TPMs THEORETICAL | Yes, on more hardware |
 | What boots is pinned (kernel and initrd) | Any verifier (**Assumption**) | Not pinned; an exchanged initrd is not detected (KI-29, risk R10) | Yes (roadmap task 6) |
 | Kernel code loaded after boot | Vanguard's on-demand mode (`VAN-4`); Riot's 2024 reason | IMA measures it; the verifier ignores it (`WIN-17`) | Yes (`TGOS-IMA-1`) |
-| Vulnerable but validly signed kernels and modules refused | BattlEye (`BE-3`), Vanguard, Windows baseline (`MS-1`) | SBAT for boot loaders only (`WIN-6`) | Partly: a digest deny-list in the verifier (`TGOS-REV-1`). Whether a vendor uses it is the vendor's choice |
+| Vulnerable but validly signed kernels and modules refused | BattlEye (`BE-3`), Vanguard, Windows baseline (`MS-1`) | SBAT for boot loaders only (`WIN-6`); K-1 refuses boot programs on Microsoft's dbx list by digest (E-155, UNIT), which names no kernel | Partly: a digest deny-list of kernels and modules in the verifier (`TGOS-REV-1`). Whether a vendor uses it is the vendor's choice |
 | States at run time, not only requests (IOMMU, BPF LSM, enforcement) | EAC v2 (IOMMU, BPF LSM); Vanguard and FACEIT (IOMMU) | Reported by the attester: such a value can add a failure, never prove a pass (KI-30, [D-023](decisions.md#d-023)) | Partly: a measured posture event (`TGOS-MB-4`) and the upstream proposals of roadmap task 8 |
 | Hypervisor-enforced kernel integrity (VBS, HVCI) | Vanguard's on-demand mode, FACEIT for some players, EA (listed), Windows baseline | None (`WIN-7`, `WIN-8`) | No. Only a written profile that vendors may accept |
 | A protected game process (handle stripping, protected processes) | The Windows drivers of EAC, BattlEye, RICOCHET and Vanguard (`WIN-13`, `WIN-14`) | Yama `ptrace_scope=1`; root can still attach | Partly: a TGOS policy (`TGOS-BPF-1`). For EAC v2, Epic says its own eBPF programs do this (Vendor, [R1 §3](../research/R1-eac-linux-v2.md#3-how-the-v2-runtime-is-described-and-what-is-inferred)) |

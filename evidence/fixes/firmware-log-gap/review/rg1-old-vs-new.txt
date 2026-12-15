@@ -1,0 +1,34 @@
+code under test: src/tgos (gap_excused present: True)
+error separator in PCR 5:
+  whole log sent: MB-1 pass, MB-2 fail, verdict not_met
+  event left out: MB-1 fail, MB-2 pass, verdict not_met, quote ok True, seal ok
+second separator in PCR 5:
+  whole log sent: MB-1 pass, MB-2 fail, K-1 fail, verdict not_met
+  event left out: MB-1 fail, MB-2 pass, K-1 pass, verdict not_met, quote ok True, seal ok
+PCR 5 event text contradicts its digest:
+  whole log sent: MB-1 pass, MB-2 fail, verdict not_met
+  event left out: MB-1 fail, MB-2 pass, verdict not_met, quote ok True, seal ok
+root extends PCR 5 after boot, the whole log is sent (RG-6):
+  TPM-1 warn, quote ok True, MB-1 fail, seal mismatch, verdict not_met
+  TPM-1 detail: EK certificate chains to a VIRTUAL (not physical) trust anchor; AK proven resident via credential activation; 
+root extends PCR 8 after boot, the whole log is sent (RG-6):
+  TPM-1 fail, quote ok False, MB-1 fail, seal missing, verdict not_met
+  TPM-1 detail: EK chain ok=True, AK bound=True, quote ok=False. TPM: Intel tgos-sim
+
+--- the same on HEAD (before D-107) ---
+code under test: src/tgos (gap_excused present: False)
+error separator in PCR 5:
+  whole log sent: MB-1 pass, MB-2 fail, verdict not_met
+  event left out: MB-1 fail, MB-2 fail, verdict not_met, quote ok False, seal missing
+second separator in PCR 5:
+  whole log sent: MB-1 pass, MB-2 fail, K-1 fail, verdict not_met
+  event left out: MB-1 fail, MB-2 fail, K-1 unknown, verdict not_met, quote ok False, seal missing
+PCR 5 event text contradicts its digest:
+  whole log sent: MB-1 pass, MB-2 fail, verdict not_met
+  event left out: MB-1 fail, MB-2 fail, verdict not_met, quote ok False, seal missing
+root extends PCR 5 after boot, the whole log is sent (RG-6):
+  TPM-1 fail, quote ok False, MB-1 fail, seal missing, verdict not_met
+  TPM-1 detail: EK chain ok=True, AK bound=True, quote ok=False. TPM: Intel tgos-sim
+root extends PCR 8 after boot, the whole log is sent (RG-6):
+  TPM-1 fail, quote ok False, MB-1 fail, seal missing, verdict not_met
+  TPM-1 detail: EK chain ok=True, AK bound=True, quote ok=False. TPM: Intel tgos-sim

@@ -1,0 +1,34 @@
+Reviewer's planted faults for c033cc0 (E-155, D-078), one at a time in a copy of the tree (planted.py).
+author = tests/test_dbx_verdict.py (33 tests); reviewer = test_review_dbx.py (35 tests, 1 skipped in the copy: no evidence/).
+R1 and R2 give a false met / met_on_virtual_tpm (checked by hand: kernel relabelled EV_IPL; PCR 2 driver relabelled EV_EFI_RUNTIME_SERVICES_DRIVER).
+
+R1 PCR 4/2 scan skips EV_IPL, EV_COMPACT_HASH, EV_POST_CODE (type-based exclusion)
+  author: MISSED (33 passed in 0.42s)
+  reviewer: CAUGHT (6 failed, 28 passed, 1 skipped in 0.24s) by test_rx_any_logged_type_is_looked_up
+R2 PCR 2 looked up only for driver and firmware-blob types
+  author: MISSED (33 passed in 0.38s)
+  reviewer: CAUGHT (12 failed, 22 passed, 1 skipped in 0.26s) by test_rx_any_logged_type_is_looked_up
+R3 X64_OPTIONAL ignored in PCR 2
+  author: MISSED (33 passed in 0.51s)
+  reviewer: CAUGHT (3 failed, 31 passed, 1 skipped in 0.26s) by test_rx_every_hit_is_reported, test_rx_optional_table_counts_in_pcr2
+R4 only the first hit recorded
+  author: MISSED (33 passed in 0.55s)
+  reviewer: CAUGHT (1 failed, 33 passed, 1 skipped in 0.37s) by test_rx_every_hit_is_reported
+R5 events whose data contradicts the digest are skipped
+  author: MISSED (33 passed in 0.51s)
+  reviewer: CAUGHT (1 failed, 33 passed, 1 skipped in 0.23s) by test_rx_relabelled_as_action_with_contradicting_data_is_still_looked_up
+R6 revocations filed as PCR 9 label consistency, not TPM-bound problems
+  author: MISSED (33 passed in 0.53s)
+  reviewer: CAUGHT (1 failed, 33 passed, 1 skipped in 0.22s) by test_rx_revocation_is_a_tpm_bound_problem_not_a_label
+R7 empty-list remediation removed
+  author: MISSED (33 passed in 0.51s)
+  reviewer: CAUGHT (1 failed, 33 passed, 1 skipped in 0.42s) by test_rx_empty_list_has_its_own_remediation
+R8 generator: an unreadable allowlist is skipped (fail open)
+  author: MISSED (33 passed in 0.36s)
+  reviewer: CAUGHT (3 failed, 31 passed, 1 skipped in 0.25s) by test_rx_generator_stops_on_an_unreadable_allowlist
+R9 K-1 evidence 'entries' counts the X64 table only
+  author: CAUGHT (7 failed, 26 passed in 0.47s) by test_a_pass_names_the_list_it_was_judged_against, test_a_revoked_program_in_the_kernels_place_is_not_met
+  reviewer: MISSED (34 passed, 1 skipped in 0.24s)
+
+Author's tests: 1 of 9 caught (R9); missed R1-R8. Reviewer's tests: 8 of 9 (R9 is caught by the author's).
+Author's own planted-faults.py re-run: 19/19 caught (confirmed).

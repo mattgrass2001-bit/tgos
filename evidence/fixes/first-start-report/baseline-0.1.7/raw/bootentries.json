@@ -1,0 +1,45 @@
+{
+  "custom_cfg": "/boot/grub2/custom.cfg",
+  "entries_dir": "/boot/loader.0/entries",
+  "default_entries": [
+    {
+      "file": "ostree-2.conf",
+      "title": "TGOS (Bazzite-based) (ostree:0)",
+      "version": "2",
+      "ostree_index": 0,
+      "tgos_mode": "protected",
+      "options": "ostree=/ostree/boot.0/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected rhgb quiet root=UUID=<uuid> vconsole.keymap=us rootflags=subvol=root rw bluetooth.disable_ertm=1",
+      "tgos_deployment": true,
+      "general_id": "tgos-general-0",
+      "no_general_entry_reason": null
+    },
+    {
+      "file": "ostree-1.conf",
+      "title": "TGOS (Bazzite-based) (ostree:1)",
+      "version": "1",
+      "ostree_index": 1,
+      "tgos_mode": "protected",
+      "options": "ostree=/ostree/boot.0/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/1 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected rhgb quiet root=UUID=<uuid> vconsole.keymap=us rootflags=subvol=root rw bluetooth.disable_ertm=1",
+      "tgos_deployment": true,
+      "general_id": "tgos-general-1",
+      "no_general_entry_reason": null
+    }
+  ],
+  "general_entries": [
+    {
+      "id": "tgos-general-0",
+      "title": "TGOS (Bazzite-based) (ostree:0) - General (developer) mode"
+    },
+    {
+      "id": "tgos-general-1",
+      "title": "TGOS (Bazzite-based) (ostree:1) - General (developer) mode"
+    }
+  ],
+  "block_present": true,
+  "blocks": 1,
+  "up_to_date": true,
+  "errors": [],
+  "root_only": false,
+  "tgos_deployments": 2,
+  "notes": []
+}

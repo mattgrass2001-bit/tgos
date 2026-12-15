@@ -1,0 +1,53 @@
+without a fault: 419 passed in 7.12s
+caught  status writes the list: 6 failed, 413 passed in 9.60s
+caught  status is not a word of the program: 68 failed, 351 passed in 14.21s
+caught  status runs back: 68 failed, 351 passed in 14.84s
+caught  no running version counts as success: 1 failed, 418 passed in 8.17s
+caught  rpm-ostree's silence counts as success: 4 failed, 415 passed in 9.10s
+caught  rpm-ostree's failure shown as an exception: 4 failed, 415 passed in 10.59s
+caught  a timeout called an error: 1 failed, 418 passed in 8.55s
+caught  a held version taken for the tested ones: 9 failed, 410 passed in 10.45s
+caught  any tag taken for a held version: 3 failed, 416 passed in 9.24s
+caught  any developer tag taken for the developer builds: 3 failed, 416 passed in 9.06s
+caught  a digest pin not seen: 7 failed, 412 passed in 9.03s
+caught  any pin taken for a digest: 2 failed, 417 passed in 8.36s
+caught  a pin that is no digest ignored: 1 failed, 418 passed in 8.17s
+caught  a developer build called a build: 3 failed, 416 passed in 8.21s
+caught  the NVIDIA image called desktop: 4 failed, 415 passed in 7.82s
+caught  an address that only starts like TGOS's taken for it: 9 failed, 410 passed in 8.29s
+caught  a digest not split off: 7 failed, 412 passed in 8.79s
+caught  a registry's port taken for a tag: 1 failed, 418 passed in 8.19s
+caught  an address without the signature check said to be checked: 5 failed, 414 passed in 8.59s
+caught  a version that is not TGOS's called TGOS: 1 failed, 418 passed in 9.94s
+caught  a developer build without its digest: 1 failed, 418 passed in 7.78s
+caught  a loaded update not named: 3 failed, 416 passed in 7.35s
+caught  another next start not named: 3 failed, 416 passed in 7.67s
+caught  the next start told by its version number: 2 failed, 417 passed in 9.12s
+caught  the same build not seen: 1 failed, 418 passed in 8.65s
+caught  two builds without a digest taken for the same: 1 failed, 418 passed in 8.74s
+caught  a running update not said: 5 failed, 414 passed in 11.08s
+caught  rpm-ostree's own work not seen: 1 failed, 418 passed in 9.28s
+caught  an update in its last step not seen: 3 failed, 416 passed in 8.56s
+caught  systemctl's silence taken for a running update (review M1): 1 failed, 418 passed in 8.27s
+caught  systemctl's silence not said: 1 failed, 418 passed in 8.61s
+caught  a list it cannot read said to be empty: 1 failed, 418 passed in 8.34s
+caught  a list that is no JSON said to be empty: 1 failed, 418 passed in 9.48s
+caught  a list of another format said to be empty: 2 failed, 417 passed in 9.31s
+caught  a version left with back said to have failed: 1 failed, 418 passed in 8.74s
+caught  no date: 1 failed, 418 passed in 8.50s
+caught  an entry without a version not called unknown: 1 failed, 418 passed in 9.35s
+caught  a masked timer not seen: 2 failed, 417 passed in 8.02s
+caught  a missing timer not seen: 3 failed, 416 passed in 8.14s
+caught  a running timer said to be on after a restart: 1 failed, 418 passed in 8.14s
+caught  an enabled timer that is stopped said to be off: 1 failed, 418 passed in 8.07s
+caught  a disabled timer that runs said to be off: 1 failed, 418 passed in 7.96s
+caught  the next run not named: 12 failed, 407 passed in 7.93s
+caught  a failed run said to be successful: 2 failed, 417 passed in 8.20s
+caught  a run under way not said: 7 failed, 412 passed in 8.42s
+caught  a wait before another try said to be a run: 1 failed, 418 passed in 8.06s
+caught  no run since the start not seen: 1 failed, 418 passed in 7.58s
+caught  the recipe has no status: 1 failed, 418 passed in 9.26s
+caught  status asks for a password: 1 failed, 418 passed in 7.26s
+caught  status after the image's data is read: 1 failed, 418 passed in 9.02s
+caught  the usage line without status: 1 failed, 418 passed in 9.50s
+51 of 51 caught

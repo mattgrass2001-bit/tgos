@@ -174,6 +174,17 @@ def cmd_attest(args) -> int:
     return EXIT.get(r["verdicts"]["eac_linux_v2_platform_requirements"]["state"], 1)
 
 
+def _at_least_one(text: str) -> int:
+    """An argparse type: a whole number of at least 1 (a bad value is a usage error, exit 2, not a traceback)."""
+    try:
+        n = int(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"not a whole number: {text!r}") from None
+    if n < 1:
+        raise argparse.ArgumentTypeError(f"must be at least 1, not {n}")
+    return n
+
+
 def cmd_verifier(args) -> int:
     from .policy.wellknown import WellKnownKeys
     from .tpm.ekcert import TrustStore
@@ -209,7 +220,8 @@ def cmd_verifier(args) -> int:
                  max_sessions_per_client=(max(1, args.max_open_sessions // 16) if args.max_sessions_per_client is None
                                           else args.max_sessions_per_client),
                  max_connections_per_client=(max(1, args.max_connections // 2) if args.max_connections_per_client is None
-                                             else args.max_connections_per_client))
+                                             else args.max_connections_per_client),
+                 store_limit=None if args.store_limit is None else args.store_limit * 1024 * 1024)
     serve(v, args.host, args.port)
     return 0
 
@@ -349,6 +361,10 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--max-connections-per-client", type=int,
                    help="connections served at once per client address; more wait up to 10 s, then get 429 (default half "
                         "of --max-connections, so 8). Behind a reverse proxy set it to --max-connections")
+    s.add_argument("--store-limit", type=_at_least_one, metavar="MiB",
+                   help="MiB of evidence and signed results kept in <state>/results/; the oldest go first to make room, "
+                        "and an evidence body larger than the limit is not kept (default 1024). The audit log is rotated "
+                        "at 64 MiB with 3 old files")
     s.set_defaults(fn=cmd_verifier)
     s = sub.add_parser("verify-result", help="check the signature on a saved attestation result",
                        epilog="Exit codes: 0 valid for the pinned key, within its signed lifetime (and all --challenge/"

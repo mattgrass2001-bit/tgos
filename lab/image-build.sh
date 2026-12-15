@@ -9,7 +9,7 @@
 #    (Linux filesystem: podman build contexts on /mnt/c are slow); refuses CRLF line endings in scripts/units;
 #    brings in the base (lab/bases.sh), which must have Universal Blue's signature: nothing is built without it
 # 2. podman build --network=none (the build must not need the network) with a fixed SOURCE_DATE_EPOCH (base image
-#    creation time) and --rewrite-timestamp, so equal inputs should give an equal image digest (--repro-check
+#    creation time, or the date floor of lab/bases.sh where that is later) and --rewrite-timestamp, so equal inputs should give an equal image digest (--repro-check
 #    rebuilds with --no-cache under a second tag and compares the image ids)
 # 3. records digest, size, labels, `bootc container lint`, the generated kargs.d file, os-release, the TGOS
 #    payload and the file-level diff against the Bazzite base under evidence/M4/
@@ -76,6 +76,20 @@ CREATED=$(podman image inspect "$BASE_IMAGE" --format '{{ index .Labels "org.ope
 BASE_NAME=${BASE_IMAGE%@*}; BASE_DIGEST=${BASE_IMAGE#*@}
 BASE_REVISION=$(podman image inspect "$BASE_IMAGE" --format '{{ index .Labels "org.opencontainers.image.revision" }}')
 SDE=$(date -u -d "$CREATED" +%s)
+# The image's date is its base's creation time, unless lab/bases.sh sets a later date floor for a take-back version (KI-09, D-088). Unset, nothing differs from a build before it.
+FLOOR_NOTE=""
+if [[ -n "${IMAGE_DATE_FLOOR:-}" ]]; then
+  [[ "$IMAGE_DATE_FLOOR" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] && FLOOR=$(date -u -d "$IMAGE_DATE_FLOOR" +%s 2>/dev/null) \
+    || die "IMAGE_DATE_FLOOR in lab/bases.sh is not a date like 2026-12-07T04:43:55Z: '$IMAGE_DATE_FLOOR'; nothing is built"
+  # A floor is the date of a version that was published, so it lies in the past. A later one is a typing error, and would make the build depend on when it runs.
+  (( FLOOR <= $(date -u +%s) )) || die "IMAGE_DATE_FLOOR in lab/bases.sh, $IMAGE_DATE_FLOOR, is later than now; nothing is built"
+  if (( FLOOR > SDE )); then
+    SDE=$FLOOR; FLOOR_NOTE="the date floor of lab/bases.sh, $IMAGE_DATE_FLOOR, which is later than the base's date $CREATED"
+  else
+    FLOOR_NOTE="the base's date $CREATED; the date floor of lab/bases.sh, $IMAGE_DATE_FLOOR, is not later"
+  fi
+  log "image date: $FLOOR_NOTE"
+fi
 
 build() {  # build TAG LOGFILE [extra podman args]
   local tag="$1" logf="$2"; shift 2
@@ -129,6 +143,7 @@ SIZE=$(podman image inspect "$TAG" --format '{{.Size}}')
   echo "base signature:    Universal Blue's, checked in this run (lab/bases.sh)"
   echo "tgos version:      $TGOS_VERSION   image version: $IMAGE_VERSION   build id: $BUILD_ID"
   echo "SOURCE_DATE_EPOCH: $SDE (--rewrite-timestamp)"
+  [[ -z "$FLOOR_NOTE" ]] || echo "image date:        $FLOOR_NOTE"
   echo "context digest:    $CTX_DIGEST (sha256 of the sorted per-file sha256 list, $BUILD/ctx.sha256)"
   echo "podman:            $(podman --version)"
   echo; echo "## layers (newest first)"

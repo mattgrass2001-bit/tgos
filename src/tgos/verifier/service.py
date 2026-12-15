@@ -20,6 +20,7 @@ import socket
 import struct
 import threading
 import time
+from collections import OrderedDict
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -34,7 +35,7 @@ from ..evidence import (QUOTE_BANK, REQUIRED_BOUND_PCRS, Evidence, derive_nonce,
                         strict_b64decode, strict_json_loads, unb64)
 from ..evidence import _no_constant as evidence_no_constant
 from ..policy import measured as mbmod
-from ..policy.checks import FAIL, UNKNOWN, Check, EvalContext, RuntimeState, eac_v2_verdict, evaluate
+from ..policy.checks import FAIL, UNKNOWN, Check, EvalContext, RuntimeState, eac_v2_verdict, evaluate, gap_excused
 from ..policy.wellknown import WellKnownKeys
 from ..tpm import credential, ekcert, quote
 from ..tpm import structures as s
@@ -88,6 +89,23 @@ REQUEST_DEADLINE = 120
 MAX_SESSIONS_PER_CLIENT = 64         # 1/16 of MAX_OPEN_SESSIONS; `tgos verifier` keeps the ratio if that is changed
 MAX_CONNECTIONS_PER_CLIENT = 8       # half of MAX_CONNECTIONS; likewise
 CLIENT_SLOT_WAIT = 10
+# Disk (threat model §4.5 "fill the verifier's disk", D-108, E-217): every appraisal keeps its evidence body (up to
+# MAX_BODY, and up to three times that once re-encoded as canonical JSON with \u escapes) and its signed result in
+# <state>/results/, and every refusal adds a line to <state>/audit.jsonl. Before E-217 nothing bounded either: one client
+# address stored 1.6 GiB in 30 s (evidence/fixes/round4b/protocol/psess_appraisal_load.txt). results/ is kept under
+# STORE_LIMIT bytes: the oldest files (by modification time, also those from before a restart) are removed first, and an
+# evidence body larger than the whole limit is not kept. audit.jsonl is renamed to audit.jsonl.1 once it reaches
+# AUDIT_LIMIT bytes (.1 becomes .2, and so on), and AUDIT_KEEP old files are kept. Each audit field is cut to AUDIT_TEXT
+# characters and AUDIT_ITEMS list items, so one line has at most a few KiB; a line that would take audit.jsonl past
+# AUDIT_LIMIT rotates it first. So the state directory holds at most about STORE_LIMIT + (AUDIT_KEEP + 1) * AUDIT_LIMIT bytes, plus its two key
+# files, as long as the verifier is the only writer there (files that others add are counted from the next start). The
+# price: a client that sends enough pushes older evidence, results and audit lines out. An operator who must keep them
+# copies them elsewhere first.
+STORE_LIMIT = 1024 * 1024 * 1024
+AUDIT_LIMIT = 64 * 1024 * 1024
+AUDIT_KEEP = 3
+AUDIT_TEXT = 300
+AUDIT_ITEMS = 10
 ATTESTER_REPORTED = "attester-reported"
 PLATFORM_NOTE = ("tpm_* and ek_chain come from the EK certificate chain and are filled in only after credential "
                  "activation and the quote proved that this TPM holds the AK (basis 'tpm'). virtualization, kernel and os "
@@ -325,8 +343,80 @@ def _write_private(path: Path, data: bytes) -> None:
         f.write(data)
 
 
+class ResultStore:
+    """<state>/results/ under a size limit (D-108). It counts the files it found when it was made and the files it wrote
+    since; to make room it removes the oldest first (by modification time, then name). A file that someone else removed
+    is skipped, and one that someone else added is not counted until the next start. Thread-safe."""
+
+    def __init__(self, path: Path, limit: int):
+        if limit < 1:
+            raise ValueError("the store limit must be at least 1 byte")
+        self.path, self.limit = Path(path), limit
+        self.path.mkdir(mode=0o700, exist_ok=True)
+        self.lock = threading.Lock()
+        found = []
+        with os.scandir(self.path) as entries:
+            for e in entries:
+                if e.is_file(follow_symlinks=False):
+                    st = e.stat(follow_symlinks=False)
+                    found.append((st.st_mtime_ns, e.name, st.st_size))
+        found.sort()
+        self.files: OrderedDict[str, int] = OrderedDict((name, size) for _, name, size in found)   # oldest first
+        self.used = sum(self.files.values())
+
+    def holds(self, name: str) -> bool:
+        with self.lock:
+            return name in self.files
+
+    def put(self, name: str, data: bytes) -> bool:
+        """Write `data` as `name` after removing the oldest files until it fits. Data larger than the whole limit is not
+        written, and nothing is removed for it: returns False. A file that cannot be removed stays counted and the next
+        oldest goes instead; if that cannot make room, nothing is written (False). A failed write raises and leaves no
+        partial file."""
+        if len(data) > self.limit:
+            return False
+        target = self.path / name
+        with self.lock:
+            previous = self.files.pop(name, None)        # the same content-addressed body again: counted once
+            if previous is not None:
+                self.used -= previous
+            stuck: list[tuple[str, int]] = []
+            while self.used + len(data) > self.limit and self.files:
+                oldest, size = self.files.popitem(last=False)
+                try:
+                    (self.path / oldest).unlink()
+                except FileNotFoundError:
+                    pass                                  # removed by someone else: no longer on the disk
+                except OSError:
+                    stuck.append((oldest, size))          # still on the disk (review RD-3): still counted
+                    continue
+                self.used -= size
+            for kept, size in reversed(stuck):
+                self.files[kept] = size
+                self.files.move_to_end(kept, last=False)
+            if self.used + len(data) > self.limit:
+                if previous is not None:                 # the earlier copy is still there
+                    self.files[name] = previous
+                    self.used += previous
+                return False
+            try:
+                with open(target, "wb") as f:
+                    f.write(data)
+            except OSError:
+                try:
+                    if target.is_file() and not target.is_symlink():
+                        target.unlink()
+                except OSError:
+                    pass
+                raise
+            self.files[name] = len(data)
+            self.used += len(data)
+            return True
+
+
 def bind_ima_pcr10(quote_message: bytes, quote_signature: bytes, pcr_values: dict[str, dict[int, bytes]],
-                   ima_raw: bytes | None, event_log: tcg.EventLog | None) -> tuple[imamod.BootSeal, str]:
+                   ima_raw: bytes | None, event_log: tcg.EventLog | None,
+                   tpm_pcrs: dict[int, bytes] | None = None) -> tuple[imamod.BootSeal, str]:
     """Derive the quoted SHA-256 PCR 10 from the IMA measurement list - never from the attester - and evaluate the
     IMA boot_aggregate seal (review eventlog-1/policy-2).
 
@@ -376,7 +466,7 @@ def bind_ima_pcr10(quote_message: bytes, quote_signature: bytes, pcr_values: dic
                                 "replayed event log, reproduces the TPM-signed PCR digest, so its boot_aggregate is not "
                                 "TPM-bound."),
                 "No prefix of the IMA measurement list reproduces the quoted PCR 10.")
-    return (imamod.check_boot_aggregate(ima_log, bound, event_log),
+    return (imamod.check_boot_aggregate(ima_log, bound, event_log, tpm_pcrs=tpm_pcrs),
             f"PCR 10 equals the replay of the first {bound} of {len(ima_log.entries)} IMA measurements.")
 
 
@@ -427,18 +517,34 @@ def tpm_detail(ek: ekcert.EKCertResult) -> str:
     return text
 
 
+def _audit_value(value, depth: int = 0):
+    """One audit field, cut (review RD-1 of E-217): a string to AUDIT_TEXT characters, a list to AUDIT_ITEMS items, so
+    that one line stays a few KiB whatever a client sent (an EK problem can quote a certificate's issuer, and a session
+    request may have 1 MiB)."""
+    if isinstance(value, str):
+        return value if len(value) <= AUDIT_TEXT else value[:AUDIT_TEXT] + f"... ({len(value):,} characters)"
+    if isinstance(value, (list, tuple)):
+        items = [_audit_value(v, depth + 1) for v in value[:AUDIT_ITEMS]]
+        return items + ([f"... and {len(value) - AUDIT_ITEMS:,} more"] if len(value) > AUDIT_ITEMS else [])
+    if isinstance(value, dict) and depth < 2:
+        return {str(k)[:AUDIT_TEXT]: _audit_value(v, depth + 1) for k, v in list(value.items())[:AUDIT_ITEMS]}
+    if isinstance(value, (dict, list, tuple)):
+        return "..."
+    return value
+
+
 class Verifier:
     def __init__(self, trust: ekcert.TrustStore, wellknown: WellKnownKeys, state_dir: Path,
                  require_physical: bool = False, allow_missing_ek_cert: bool = False,
                  qualified_signer: str = "report", max_connections: int = MAX_CONNECTIONS,
                  max_appraisals: int = MAX_APPRAISALS, max_open_sessions: int = MAX_OPEN_SESSIONS,
                  max_sessions_per_client: int = MAX_SESSIONS_PER_CLIENT,
-                 max_connections_per_client: int = MAX_CONNECTIONS_PER_CLIENT):
+                 max_connections_per_client: int = MAX_CONNECTIONS_PER_CLIENT, store_limit: int | None = None):
         """qualified_signer: 'enforce' fails a quote whose TPMS_ATTEST.qualifiedSigner is not the AK's Qualified Name
         under the presented EK; 'report' only records the comparison in the result. `tgos verifier` enforces; the
         library default stays 'report' because simulation harnesses build quotes with placeholder signers.
         The per-client limits (P-SESS) apply to requests from the HTTP front end; a value at or above the global limit
-        switches that per-client limit off."""
+        switches that per-client limit off. store_limit: bytes kept in <state>/results/ (default STORE_LIMIT, D-108)."""
         if qualified_signer not in ("enforce", "report"):
             raise ValueError("qualified_signer must be 'enforce' or 'report'")
         if min(max_connections, max_appraisals, max_open_sessions, max_sessions_per_client,
@@ -461,6 +567,9 @@ class Verifier:
                                         if self.max_connections_per_client < max_connections else None)
         self._busy_refused, self._busy_logged = 0, 0.0
         self.state.mkdir(parents=True, exist_ok=True, mode=0o700)
+        # D-108: bounded disk use. The module's limits are read here, so a test or caller can lower them first.
+        self.store = ResultStore(self.state / "results", STORE_LIMIT if store_limit is None else store_limit)
+        self.audit_limit, self.audit_keep = AUDIT_LIMIT, AUDIT_KEEP
         keyfile = self.state / "verifier-ed25519.pem"
         if keyfile.exists():
             if keyfile.stat().st_mode & 0o077:
@@ -481,9 +590,26 @@ class Verifier:
 
     def _audit(self, event: str, **fields) -> None:
         """Append-only audit record for every session and appraisal outcome, including refusals (verifier-11)."""
-        rec = {"time": int(time.time()), "event": event, **fields}
-        with self.lock, open(self.state / "audit.jsonl", "a", encoding="utf-8") as f:
-            f.write(json.dumps(rec, sort_keys=True) + "\n")
+        rec = {"time": int(time.time()), "event": event, **{k: _audit_value(v) for k, v in fields.items()}}
+        line = json.dumps(rec, sort_keys=True) + "\n"
+        path = self.state / "audit.jsonl"
+        with self.lock:
+            try:
+                size = path.stat().st_size
+            except FileNotFoundError:
+                size = 0
+            # D-108: a line that would take the file past the limit first rotates it, keeping audit_keep old files (.1
+            # is the newest of them); so audit.jsonl always holds the latest record and no file passes the limit, unless
+            # one line alone is longer (a few KiB at most: _audit_value)
+            if size and size + len(line.encode()) > self.audit_limit:
+                for n in range(self.audit_keep, 0, -1):
+                    older = path.with_name(f"audit.jsonl.{n - 1}") if n > 1 else path
+                    if older.exists():
+                        os.replace(older, path.with_name(f"audit.jsonl.{n}"))
+                if self.audit_keep < 1:
+                    path.unlink()
+            with open(path, "a", encoding="utf-8") as f:
+                f.write(line)
 
     def note_busy(self, client: str, limit: str = "connections") -> None:
         """Count requests refused for capacity (503/429); log/audit at most every 10 s so a flood cannot flood the
@@ -650,10 +776,8 @@ class Verifier:
         except (ValueError, TypeError) as exc:
             raise VerifierError(f"evidence is not standard JSON: {exc} (session left open)") from None
         self._consume(sid, sess)
-        store = self.state / "results"
-        store.mkdir(exist_ok=True)
         evidence_sha = hashlib.sha256(evidence_blob).hexdigest()
-        (store / f"evidence-{evidence_sha}.json").write_bytes(evidence_blob)
+        evidence_stored = self.store.put(f"evidence-{evidence_sha}.json", evidence_blob)   # D-108: within the limit
         del evidence_blob
         nonce = derive_nonce(sid, sess.secret, sess.challenge)
         notes: list[str] = []
@@ -676,13 +800,36 @@ class Verifier:
         qv = quote.verify_quote(ev.quote_message, ev.quote_signature, sess.ak, nonce, pcr_values,
                                 required_pcrs={"sha256": set(REQUIRED_BOUND_PCRS)},
                                 expected_qualified_signer=expected_qn if enforce_qn else None, usable_banks=PCR_BANKS)
+        # D-107 (review HW-1): a firmware that leaves events out of its log in a PCR the policy never reads. Try once
+        # more with the attester's values for exactly those PCRs; every PCR the policy reads stays the replay's, and
+        # PCR 10 is derived from the IMA list again. If that quote verifies, the attester's values are the TPM's, MB-1
+        # still fails (log_bound below), and the seal is checked against the TPM's own PCR 0-9.
+        log_gap: tuple[int, ...] = ()
+        claimed = ev.quoted_pcrs.get("sha256", {})
+        unread = [p for p in REQUIRED_BOUND_PCRS if p not in mbmod.POLICY_PCRS]
+        if (log is not None and not qv.ok and qv.signature_valid and qv.nonce_matches and qv.pcr_digest_matches is False
+                and all(isinstance(claimed.get(p), bytes) for p in unread)
+                and any(claimed[p] != replayed.get(p) for p in unread)):
+            alt = {"sha256": dict(claimed)}
+            for p in mbmod.POLICY_PCRS:
+                alt["sha256"][p] = replayed[p]
+            seal2, note2 = bind_ima_pcr10(ev.quote_message, ev.quote_signature, alt, ev.ima_log, log,
+                                          tpm_pcrs=alt["sha256"])
+            qv2 = quote.verify_quote(ev.quote_message, ev.quote_signature, sess.ak, nonce, alt,
+                                     required_pcrs={"sha256": set(REQUIRED_BOUND_PCRS)},
+                                     expected_qualified_signer=expected_qn if enforce_qn else None,
+                                     usable_banks=PCR_BANKS)
+            gap = tuple(p for p in REQUIRED_BOUND_PCRS if alt["sha256"].get(p) != replayed.get(p))
+            if qv2.ok and gap and not set(gap) & set(mbmod.POLICY_PCRS):   # never a PCR the policy reads
+                log_gap, qv, seal, ima_note = gap, qv2, seal2, note2
         qn_matches = bool(qv.attest and hmac.compare_digest(qv.attest.qualified_signer, expected_qn))
         if not qv.ok and seal.state in (imamod.SEAL_OK, imamod.SEAL_MISMATCH):
             seal = imamod.BootSeal(imamod.SEAL_MISSING, "The quote did not verify, so PCR 10 and the IMA boot_aggregate "
                                    "are not TPM-bound.")
         if ima_note:
             notes.append(ima_note)
-        mb = mbmod.interpret(log, bound_pcrs=set(REQUIRED_BOUND_PCRS) if qv.ok else set(), shims=self.wk.shims) if log else None
+        mb = mbmod.interpret(log, bound_pcrs=set(REQUIRED_BOUND_PCRS) - set(log_gap) if qv.ok else set(),
+                             shims=self.wk.shims) if log else None
         mok_binding = mbmod.bind_mok_variables(mb, ev.uefi_variables) if mb else {}
         rt = RuntimeState(**{k: v for k, v in ev.runtime.items() if k in RuntimeState.__dataclass_fields__})
         # Trust labels only once this session proved the AK is in the certified TPM (review verifier-3), and - when the
@@ -692,9 +839,14 @@ class Verifier:
         trust = sess.ek_result.trust if tpm_verified else "untrusted"
         ctx = EvalContext(mode="remote", tpm_trust=trust, ek_ok=sess.ek_result.ok,
                           ak_bound=qv.nonce_matches and qv.signature_valid, quote_ok=qv.ok,
-                          log_bound=bool(qv.ok and qv.pcr_digest_matches and log is not None),
-                          log_detail=("Quote verified; event log replay of PCR " + ",".join(map(str, REQUIRED_BOUND_PCRS)) +
-                                      " matches the TPM-signed PCR digest." + (f" {ima_note}" if ima_note else ""))
+                          log_bound=bool(qv.ok and qv.pcr_digest_matches and log is not None and not log_gap),
+                          log_gap=log_gap,
+                          log_detail=(("Quote verified; event log replay of PCR " + ",".join(map(str, REQUIRED_BOUND_PCRS)) +
+                                       " matches the TPM-signed PCR digest." if not log_gap else
+                                       "Quote verified with the event log's replay of PCR " +
+                                       ",".join(map(str, mbmod.POLICY_PCRS)) + " and the attester's values of PCR " +
+                                       ",".join(map(str, log_gap)) + ", which the log does not replay (replay mismatch "
+                                       f"in PCR {list(log_gap)}).") + (f" {ima_note}" if ima_note else ""))
                           if qv.ok and log is not None else "; ".join(qv.problems + notes),
                           tpm_detail=tpm_detail(sess.ek_result),
                           mok_binding=mok_binding, mok_variables=ev.uefi_variables,
@@ -705,7 +857,7 @@ class Verifier:
                 if c.id == "TPM-1":
                     c.status, c.detail = "fail", c.detail + " Policy requires a physical TPM."
         # Runtime command line vs the measured one; a mismatch means kexec or tampering after boot. Never absent.
-        checks.append(runtime_cmdline_check(mb, rt, ctx.log_bound))
+        checks.append(runtime_cmdline_check(mb, rt, bool(ctx.log_bound or gap_excused(mb, ctx))))
         issued_at = int(time.time())
         result = {
             "format": "tgos-attestation-result/1",
@@ -730,8 +882,10 @@ class Verifier:
                      "measured_kernel_cmdline": mb.kernel_cmdline.raw if mb and mb.kernel_cmdline else None,
                      "mode": (mb.kernel_cmdline.last("tgos.mode") if mb and mb.kernel_cmdline else None) or "unknown",
                      "secure_boot": mb.secure_boot if mb else None,
-                     "authorities": [(self.wk.match(a.spki_sha256).name if self.wk.match(a.spki_sha256) else a.subject)
-                                     for a in (mb.authorities if mb else []) if a.is_certificate],
+                     # KI-112 review RB112-1: named once per kind, at most mbmod.LISTED_NAMED kinds
+                     "authorities": mbmod.named([(self.wk.match(a.spki_sha256).name if self.wk.match(a.spki_sha256)
+                                                  else a.subject) for a in (mb.authorities if mb else []) if a.is_certificate],
+                                                "authorities"),
                      "sbat_level": mb.sbat_level if mb else None,
                      "boot_seal": seal.to_dict()},
             "quote": {"ok": qv.ok, "problems": qv.problems,
@@ -748,9 +902,12 @@ class Verifier:
         }
         signed = {"result": result, "signature": base64.b64encode(self.key.sign(canonical(result))).decode(),
                   "verifier_public_key": self.public_key_b64, "signature_alg": "Ed25519(canonical-json)"}
-        (store / f"{int(time.time())}-{sid}.json").write_text(json.dumps(signed, indent=2))
+        result_stored = self.store.put(f"{int(time.time())}-{sid}.json", json.dumps(signed, indent=2).encode())
+        # review RD-2: the result may have pushed out the evidence (a limit between the two sizes); say what is kept
+        evidence_stored = evidence_stored and self.store.holds(f"evidence-{evidence_sha}.json")
         self._audit("appraised", session=sid, ek_pseudonym=result["subject"]["ek_pseudonym"],
-                    ak_name=result["subject"]["ak_name"], evidence_sha256=evidence_sha,
+                    ak_name=result["subject"]["ak_name"], evidence_sha256=evidence_sha, evidence_stored=evidence_stored,
+                    result_stored=result_stored,
                     verdict=result["verdicts"]["eac_linux_v2_platform_requirements"]["state"], trust=trust)
         return signed
 
@@ -908,7 +1065,10 @@ def make_handler(verifier: Verifier):
                                  "max_sessions_per_client": verifier.max_sessions_per_client,
                                  "max_connections_per_client": verifier.max_connections_per_client,
                                  "max_body": {"session_request": SESSION_LIMITS.max_bytes,
-                                              "evidence": EVIDENCE_LIMITS.max_bytes}})
+                                              "evidence": EVIDENCE_LIMITS.max_bytes},
+                                 "store_limit": verifier.store.limit,
+                                 "audit_log": {"limit": verifier.audit_limit,
+                                               "rotated_files_kept": verifier.audit_keep}})
             elif self.path == "/healthz":
                 self._send(200, {"ok": True})
             else:
@@ -1069,5 +1229,7 @@ def serve(verifier: Verifier, host: str = "127.0.0.1", port: int = 8080) -> None
     print(f"[verifier] listening on http://{host}:{port}  (DEVELOPMENT verifier; key {verifier.public_key_b64[:16]}…; "
           f"max {verifier.max_connections} concurrent connections, {verifier.max_connections_per_client} per client "
           f"address; max {verifier.max_open_sessions} open sessions, {verifier.max_sessions_per_client} per client "
-          f"address; qualifiedSigner check: {verifier.qualified_signer})", flush=True)
+          f"address; qualifiedSigner check: {verifier.qualified_signer}; results kept up to "
+          f"{verifier.store.limit // (1024 * 1024)} MiB, audit log rotated at {verifier.audit_limit // (1024 * 1024)} MiB "
+          f"with {verifier.audit_keep} old files)", flush=True)
     httpd.serve_forever()

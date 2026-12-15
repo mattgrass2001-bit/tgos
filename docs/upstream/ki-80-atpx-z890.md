@@ -13,7 +13,7 @@
    that the board does not have. A table with the same header on two ASUS Z890 boards suggests shared reference code;
    that is an inference, not shown.
 
-A fix for TGOS is written on `dev` (D-055; unreleased, not yet run at a real start): a udev rule keeps runtime power
+A fix for TGOS is in 0.1.8 (D-055; released on 2026-12-15, not yet run at a real start): a udev rule keeps runtime power
 management off for an AMD card that amdgpu runs through ATPX on a PC that is not portable. Fixes upstream would let that
 rule be removed one day.
 

@@ -71,9 +71,12 @@ a scan that takes linear time for every body bounds the structure.
 | IMA list | 300,000 entries (a genuine SHA-2 list that fits into 32 MiB has at most about 286,000) | the list is rejected: no IMA seal, PCR 10 cannot be derived, and TPM-1, MB-1 and MB-2 fail (§6) |
 | EK certificate and each `ek_chain` certificate | at most 16 KiB each, checked after base64 decoding and before anything else in the request is parsed (RE-5) | `400` "ek_certificate too large ..." (the session is not created); an OBJECT IDENTIFIER over 64 bytes, or a sub-identifier over 19 bytes, inside a certificate is a problem and the result is `untrusted` |
 | Certificate subject and issuer in SB-2, SB-3, K-1 and `boot.authorities` | cut to 256 characters (RP-2); a cut text ends with "... [N characters]" | a reader of the signed result must not expect the full name |
+| Per-event lists in MB-2, K-1, SB-2 and `boot.authorities` | texts that differ only in their event numbers are named once, "(and N more like it)"; at most 20 kinds, each cut to 1,024 characters, and one item counts the rest; MB-2's `boot_apps` names the first 20 paths and `boot_apps_total` counts them, SB-2's `authorities_total` the authorities (KI-112, E-215) | display only: the checks' results, the verdict and the remediation read every event |
 | Measured command line | the first 16 KiB are read; the kernel accepts 2,047 bytes | malformed: MB-2, K-2, K-3, K-4, IO-1 and K-6 fail |
 | Time to deliver a request | 30 s per socket operation, 120 s in total | connection closed |
 | Session | 120 s, single use | `400` |
+| Disk: evidence and signed results kept in `<state>/results/` | 1 GiB in all (`--store-limit`, in MiB; [D-108](decisions.md#d-108)) | the oldest files are removed first; an evidence body larger than the whole limit is not kept (the appraisal still runs); the audit record says what is kept |
+| Disk: `<state>/audit.jsonl` | 64 MiB, then renamed to `.1` (three old files kept); each field cut to 300 characters and 10 list items | the oldest audit file is removed |
 
 `503` means that the verifier is at its limit, `429` that this client address is at its own. Both carry `Retry-After: 5`.
 Neither is a verdict: nothing is signed, and a session that was open stays open until it expires.
@@ -98,9 +101,9 @@ served ([measurement](../evidence/fixes/round4b/protocol/psess_nat_burst.txt)).
 off) and limit clients in the proxy.
 
 **What these limits do not stop:** two client addresses together can occupy all connection slots, and 16 can fill the
-session table. CPU time per address is not limited. Every appraised evidence body is kept on disk in `<state>/results/`
-without a size limit. A verifier on a public network needs a proxy with its own limits and a quota for its state directory
-([threat-model.md §4.5](threat-model.md#45-development-verifier)).
+session table. CPU time per address is not limited. The disk limits ([D-108](decisions.md#d-108)) keep the state directory
+bounded, but a client that sends enough pushes older evidence, results and audit lines out. A verifier on a public network
+needs a proxy with its own limits ([threat-model.md §4.5](threat-model.md#45-development-verifier)).
 
 ---
 
@@ -334,7 +337,9 @@ larger one), no bank twice, and only hash algorithms it can name. Any other quot
 violations extend all-ones) and uses the shortest prefix that reproduces the quote's `pcrDigest`. The first entry,
 `boot_aggregate` = SHA-256(PCR 0‖…‖PCR 9), was read by the kernel before user space started. It must equal the replayed
 event log's PCR 0-9. Replay alone proves *what* PCRs 0-9 hold; the seal proves that it was there *when the kernel started*,
-so nothing was extended and appended after boot. Seal states ([eventlog/ima.py](../src/tgos/eventlog/ima.py)):
+so nothing was extended and appended after boot. An entry's template *name* is not part of what the kernel hashes, so it
+is not TPM-bound; a renamed first entry can only leave the seal as it was or make it `missing` (KI-136). Seal states
+([eventlog/ima.py](../src/tgos/eventlog/ima.py)):
 
 | State | Meaning | Effect in remote attestation |
 |---|---|---|
@@ -489,7 +494,14 @@ or 0x01; its value is informational. Any further PCR 14 event fails MB-2 and K-1
   - GRUB's PCR 9 measurements name the kernel and initrd and carry no EFI-stub tags (labels only);
   - every boot-path authority is well-known, and every authority that shim logs after its SbatLevel has the role `shim-vendor`,
     `mok` or `kernel-signer`. A firmware `db` CA such as Microsoft's UEFI CA, or an `option-rom` key, never verifies a
-    kernel, so it fails K-1 there.
+    kernel, so it fails K-1 there;
+  - no PCR 2 or PCR 4 extension (any logged type except `EV_NO_ACTION`) has the SHA-256 digest of a program on
+    Microsoft's dbx list for x64, the optional revocations included (`src/tgos/status/dbxlist.py`), whatever the PC's own
+    dbx holds ([D-078](decisions.md#d-078)). The verifier judges with its own copy of the list; the agent sends none. An
+    empty copy fails every boot. K-1's evidence `dbx_list` names the list's date, source and number of entries, and the
+    revoked digests in log order, at most 8, each with the PCR and event of its first measurement, its table, the date
+    Microsoft added it and how many events carry it; `revoked_digests` and `revoked_events` count all. The list is a
+    snapshot ([KI-111](known-issues.md)).
 
   K-1 does not compare the kernel or the initrd with a reference, so an old but validly signed kernel passes
   (threat-model R10). A GRUB build that the verifier's list does not have fails K-1 and MB-2 until the operator adds it
@@ -525,12 +537,14 @@ or 0x01; its value is informational. Any further PCR 14 event fails MB-2 and K-1
   line; `unknown` if they are equal, because the report proves nothing, or if one of them is missing.
 - **EAC v2 verdict** (`eac_v2_verdict`, decision D-009). It counts `VERDICT_CHECKS` in
   [policy/checks.py](../src/tgos/policy/checks.py): Epic's 12 published checks (TPM-1, MB-1, MB-2, SB-1, SB-2, SB-3, K-1,
-  K-2, K-3, K-4, K-5, IO-1), **K-6**, and **PM-2**, which applies to TGOS protected boots only.
-  - `not_met` — any of the 14 fails, is `unknown` or is missing, or has a status other than `pass`, `warn` and `n/a`;
+  K-2, K-3, K-4, K-5, IO-1), **K-6**, and **PM-2** and **K-10** (the kernel and the initrd of a published TGOS release,
+  D-106; since 0.1.9), which apply to TGOS protected boots only.
+  - `not_met` — any of the 15 fails, is `unknown` or is missing, or has a status other than `pass`, `warn` and `n/a`;
   - `met_on_virtual_tpm` — none of that, but TPM-1 is `warn` (virtual TPM);
   - `met` — none of that, on a physical TPM.
 
-  `warn` in SB-2 or K-6 and `n/a` in PM-2 do not prevent a `met`. All other checks are informational.
+  `warn` in SB-2 or K-6 and `n/a` in PM-2 or K-10 do not prevent a `met`. All other checks are informational. K-10 reads
+  the verifier's own list (its copy next to its shim allowlist, else the installed one); the evidence carries none.
 
 In remote attestation a TPM whose EK chains to a virtual anchor can therefore **never** yield `met`, only
 `met_on_virtual_tpm` — the honesty invariant. `tgos status` checks no EK certificate and recognises a virtual TPM only by

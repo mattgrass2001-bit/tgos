@@ -61,7 +61,8 @@ def look_again(active: bool, busy: bool, built_at: float | None, now: float) -> 
 
 def verdict_check_ids(present=()) -> tuple[str, ...]:
     """D-009: the checks that gate the 'EAC Linux v2 platform requirements' verdict - Epic's published list plus the
-    measured command-line integrity (K-6) and, on TGOS protected boots, the runtime enforcement (PM-2). ONE definition,
+    measured command-line integrity (K-6) and, on TGOS protected boots, the runtime enforcement (PM-2) and the published
+    kernel and initrd (K-10, D-106). ONE definition,
     in tgos.policy.checks; the dashboard keeps no copy. It uses tgos.policy.checks.VERDICT_CHECKS when the policy names
     the set so; otherwise it asks the policy's own verdict function which checks it counts: every id in `present` (the
     rows on screen) and EAC_V2_CHECKS is offered as FAILING, and the verdict's failing + not_evaluated lists are exactly
@@ -100,10 +101,14 @@ BASIS = {
     "measured+runtime": ("mixed", "MEASURED + RUNTIME",
                          "Combines a measured boot fact with a value reported by the running kernel."),
     # Remote attestation (review L2): what the attesting machine's own software sent is not bound to the TPM quote.
+    # KI-41: PM-2 is the one check that passes on this basis (INV-04's documented exception); say what that pass is worth.
     "attester-reported": ("attester", "ATTESTER-REPORTED",
-                          "Sent by the attesting machine's own software (the TGOS agent), NOT bound to the TPM quote. "
-                          "A verifier uses such a value only to add a failure: it can never make a check pass, and a "
-                          "dishonest attester can hide a problem here."),
+                          "Sent by the attesting machine's own software (the TGOS agent), NOT bound to the TPM quote, "
+                          "so a dishonest attester can hide a problem here. Such a value can add a failure. One check "
+                          "passes on it, PM-2 (Protected Gaming Mode's runtime enforcement): that PASS says only that the "
+                          "attester reported nothing wrong, never that the running state is proven, and the verdict "
+                          "counts it the same as no report (n/a, which the verdict accepts too). Platform facts with this "
+                          "basis are shown only."),
     "measured+attester-reported": ("mixed-attester", "MEASURED + ATTESTER-REPORTED",
                                    "A pass rests on a measured, TPM-bound boot parameter (what the boot requested). The "
                                    "running state it requested is only attester-reported: not bound to the TPM quote, "
@@ -127,7 +132,7 @@ PROVENANCE = {
 GROUPS = (
     ("boot", "Secure Boot and boot chain", ("SB-1", "SB-2", "SB-3", "SB-4")),
     ("tpm", "TPM and measured boot", ("TPM-1", "MB-1", "MB-2", "MB-3")),
-    ("kernel", "Kernel integrity", ("K-1", "K-2", "K-3", "K-4", "K-5", "K-6")),
+    ("kernel", "Kernel integrity", ("K-1", "K-2", "K-3", "K-4", "K-5", "K-6", "K-10")),
     ("dma", "DMA protection (IOMMU)", ("IO-1", "IO-2")),
     ("hardening", "System hardening", ("K-7", "K-8", "K-9", "CPU-1")),
     ("mode", "Boot mode, Protected Gaming Mode enforcement and disclosure", ("PM-1", "PM-2", "VIRT-1")),
@@ -158,7 +163,7 @@ TILES = (
     ("iommu", "IOMMU (DMA protection)", ("IO-1",),
      {"pass": "DMA remapping on, passthrough off", "fail": "IOMMU off or passthrough allowed",
       "n/a": "Not required for this device class"}),
-    # D-009: both count in the verdict as well (CheckRow.eac_v2 / "COUNTS IN VERDICT")
+    # D-009: these count in the verdict as well (CheckRow.eac_v2 / "COUNTS IN VERDICT")
     ("cmdline_integrity", "Boot parameters (K-6)", ("K-6",),
      {"pass": "No integrity-weakening or boot-control parameter measured",
       "fail": "An integrity-weakening or boot-control parameter was measured"}),
@@ -167,6 +172,10 @@ TILES = (
       "fail": "Runtime enforcement missing, masked, failed or drifted",
       "n/a": "Not a TGOS Protected Gaming Mode boot",
       "unknown": "Could not be determined"}),
+    ("boot_files", "Kernel and initrd (K-10)", ("K-10",),
+     {"pass": "The kernel and initrd of a published TGOS release",
+      "fail": "A kernel or initrd that no TGOS release published (an initramfs built on this PC, for example)",
+      "n/a": "Not a TGOS Protected Gaming Mode boot"}),
 )
 HARDWARE_TILES = {"secure_boot", "tpm", "measured_boot", "iommu"}
 GENERIC_TEXT = {"pass": "Requirement met", "fail": "Requirement not met", "warn": "Warning - see details",
@@ -240,7 +249,7 @@ class CheckRow:
     detail: str
     remediation: str
     requirement: str
-    eac_v2: bool                  # counts in the 'EAC Linux v2 platform requirements' verdict (D-009: incl. K-6, PM-2)
+    eac_v2: bool                  # counts in the 'EAC Linux v2 platform requirements' verdict (D-009: incl. K-6, PM-2, K-10)
     evidence: dict = field(default_factory=dict)
 
 
@@ -541,6 +550,8 @@ class Inputs:
     attestation: dict | None = None
     attestation_path: str = ""
     attestation_error: str = ""
+    games_untrusted: str = ""         # KI-106 (RD-4): "--games" or "$TGOS_GAMES_FILE" when a game list the user chose is read
+    attestation_untrusted: str = ""   # KI-98: the options that named the result or key file ("--attestation-file", ...)
     attest_run: dict | None = None
     games: dict | None = None
     games_path: str = ""
@@ -549,10 +560,10 @@ class Inputs:
     config: AttestationConfig = field(default_factory=AttestationConfig)
     now: float | None = None
     local_boot_id: str | None = None
-    tgos_command: str = "tgos"
+    tgos_command: str = "/usr/bin/tgos"
     mode_helper: str | None = None
-    status_unit: bool = False     # tgos-status.service installed
-    attest_unit: bool = False     # tgos-attest.service installed
+    status_unit: bool = False     # tgos-status.service and the trigger that starts it installed (actions.unit_startable)
+    attest_unit: bool = False     # tgos-attest.service and the trigger installed
 
 
 # --------------------------------------------------------------------------------------------------------------
@@ -845,6 +856,15 @@ def _verify_signature(signed: dict) -> bool:
     return verify_result_signature(signed)
 
 
+def untrusted_attestation(inp: Inputs) -> str:
+    """The command-line options that make the attestation result or its key a user's file (KI-98, RD-1): the two attestation options
+    and the two status sources the user chooses (--status-file, --testing-env-run-dir). The result embedded in such a status file
+    would be checked against root's pinned key, and its reset counter and mode come from that same file, so a genuine result of
+    another PC of the same verifier (or of an earlier boot) would look like this machine's. Empty when nothing was chosen."""
+    own = {"file": "--status-file", "testing": "--testing-env-run-dir"}.get(inp.status_source, "")
+    return " and ".join(x for x in (inp.attestation_untrusted, own) if x)
+
+
 def build_attestation(signed, inp: Inputs, current_mode: str, meta: dict, now: float | None = None) -> AttestationView:
     now = (time.time() if inp.now is None else inp.now) if now is None else now
     cfg = inp.config
@@ -854,6 +874,12 @@ def build_attestation(signed, inp: Inputs, current_mode: str, meta: dict, now: f
             text = f"Attestation result unreadable: {inp.attestation_error}"
         return AttestationView(False, False, "unknown", text, "not-checked", "", path=inp.attestation_path,
                                last_run=inp.attest_run)
+    untrusted = untrusted_attestation(inp)
+    if untrusted:     # KI-98, RD-1: a result or key from files the user chose is never this machine's result
+        return AttestationView(True, False, "warn",
+                               f"UNTRUSTED TEST DATA: the result or the verifier key comes from {untrusted} "
+                               "on the command line, not from root's files - not checked and not used.",
+                               "not-checked", "", path=inp.attestation_path, last_run=inp.attest_run)
     if not isinstance(signed, dict) or not isinstance(signed.get("result"), dict):
         return AttestationView(True, False, "fail", "Unrecognised attestation file (no signed result) - ignored.",
                                "not-checked", "", path=inp.attestation_path, last_run=inp.attest_run)
@@ -1189,6 +1215,8 @@ def build_games(inp: Inputs, local_by: dict[str, CheckRow], att: AttestationView
         gv.played_through = found[gv.id].steam_name if gv.on_this_pc and found[gv.id].via else ""
     items.sort(key=lambda gv: (0, rank[gv.id]) if gv.on_this_pc else (1, 0))       # stable: the rest keep the list's order
     msg = f"{len(items)} games from {path}" if path else f"{len(items)} games"
+    if inp.games_untrusted:
+        msg += f" (UNTRUSTED: a list chosen with {inp.games_untrusted}, not the image's)"
     return GamesView(True, path, msg, profiles=profiles, items=items, problems=problems, library=library)
 
 
@@ -1236,6 +1264,12 @@ def build_actions(inp: Inputs, mode: ModeView) -> list[ActionState]:
     acts = [ActionState("refresh", "Refresh", True,
                         "Re-run the policy engine as root (tgos-status.service, or pkexec tgos status --json).",
                         refresh_command(tg, inp.status_unit))]
+    if inp.attestation_untrusted:     # KI-98: like --status-file; Refresh only has root measure this machine again
+        why = (f"Showing attestation data from {inp.attestation_untrusted} on the command line: attestation and the mode "
+               "switches are disabled (start the dashboard without these options).")
+        return acts + [ActionState("attest", "Run attestation", False, why),
+                       ActionState("mode_protected", "Restart into Protected Gaming Mode", False, why),
+                       ActionState("mode_general", "Restart into General (developer) mode", False, why)]
     from ..evidence import verifier_url_problem   # stdlib-only module (no GTK, no TPM tooling)
     transport = verifier_url_problem(cfg.verifier_url, cfg.allow_insecure_http) if cfg.verifier_url else None
     if not cfg.verifier_url:
@@ -1265,7 +1299,8 @@ def build_actions(inp: Inputs, mode: ModeView) -> list[ActionState]:
 
 GATING_TEXT = ("Counts in the 'EAC Linux v2 platform requirements' verdict (D-009): Epic's published list, plus the "
                "measured kernel command-line integrity (K-6) and, on TGOS Protected Gaming Mode boots, the runtime "
-               "enforcement (PM-2). A FAIL, UNKNOWN or missing result in any of them means NOT MET.")
+               "enforcement (PM-2) and the published kernel and initrd (K-10). A FAIL, UNKNOWN or missing result in "
+               "any of them means NOT MET.")
 
 
 def legend(gating: tuple[str, ...] = VERDICT_CHECKS) -> dict:
@@ -1399,6 +1434,14 @@ def build_model(inp: Inputs) -> DashboardModel:
         notices.append(Notice("error", "UNTRUSTED TEST DATA: this status was read from $TGOS_RUN_DIR "
                                        "(--testing-env-run-dir), not from the root status helper. It is not this "
                                        "machine's verified state."))
+    if inp.games_untrusted and inp.games is not None:
+        notices.append(Notice("error", f"UNTRUSTED TEST DATA: the game list comes from {inp.games_untrusted}, not from the image. "
+                                       "Its requirement profiles say which checks a game needs, so a list that names none "
+                                       "would show every game as satisfied. Do not rely on the Games page."))
+    if untrusted_attestation(inp):
+        notices.append(Notice("error", f"UNTRUSTED TEST DATA: the attestation result or verifier key was named with "
+                                       f"{untrusted_attestation(inp)}. Files that the user chose are never used as this "
+                                       "machine's attestation."))
     if meta.get("error"):
         notices.append(Notice("error", f"Status helper error: {meta['error']}"))
     platform = build_platform(by, meta)

@@ -1,0 +1,4 @@
+message = "tgos-dashboard: error: --now (a fixed clock for tests) needs --status-file or --testing-env-run-dir: it would make root's own results look current\n"
+tgos-dashboard: error: --now (a fixed clock for tests) needs --status-file or --testing-env-run-dir: it would make root's own results look current
+FAILED evidence/audit-2026-12-15/second-audit/review/dashboard/test_review_dash.py::test_rd2_hidden_now_option_is_marked_untrusted
+1 failed, 4 passed in 0.37s

@@ -1,0 +1,134 @@
+
+=================== [16:38:44Z] tgos-dev started as the back test left it
+[lab 16:39:09] ssh is up after ~9s
+running
+-13 c05d60a64170475bb8360d933c5ad1ab Tue 2026-12-15 16:02:45 UTC Tue 2026-12-15 16:04:39 UTC
+-12 8a0464521bc545f7b58d23a74a382b67 Tue 2026-12-15 16:04:51 UTC Tue 2026-12-15 16:05:06 UTC
+-11 ff140115e49147ef81d0117948cfd1cc Tue 2026-12-15 16:05:18 UTC Tue 2026-12-15 16:06:03 UTC
+-10 3489872055d745eda827b8572c8105f1 Tue 2026-12-15 16:06:14 UTC Tue 2026-12-15 16:06:32 UTC
+ -9 b4e745401b274374a97ac3f9699dfb3e Tue 2026-12-15 16:06:44 UTC Tue 2026-12-15 16:07:05 UTC
+ -8 8694231e55134d57972fabf8cd4bedf8 Tue 2026-12-15 16:07:16 UTC Tue 2026-12-15 16:07:58 UTC
+ -7 d4b40a7841ff4f26850f68384e989b3e Tue 2026-12-15 16:08:10 UTC Tue 2026-12-15 16:10:14 UTC
+ -6 d4193ffda1d449b9804631e7d4cf1d99 Tue 2026-12-15 16:10:26 UTC Tue 2026-12-15 16:10:38 UTC
+ -5 18112e0552b8469896efd3d87885087f Tue 2026-12-15 16:10:50 UTC Tue 2026-12-15 16:11:00 UTC
+ -4 054a2e100bae4e10af740a6a5eb97849 Tue 2026-12-15 16:11:12 UTC Tue 2026-12-15 16:11:22 UTC
+ -3 9259c4689eaf4be090d0d18ff4ba1515 Tue 2026-12-15 16:11:34 UTC Tue 2026-12-15 16:11:49 UTC
+ -2 1eb21be2e8834cb4bd8784b6db5f6e43 Tue 2026-12-15 16:12:01 UTC Tue 2026-12-15 16:12:49 UTC
+ -1 c0e6b2f5ccdf411f808cbf3e4cb22b14 Tue 2026-12-15 16:13:01 UTC Tue 2026-12-15 16:13:15 UTC
+  0 caa61e03eaf74db8ac5e9bb0258e4f5b Tue 2026-12-15 16:38:54 UTC Tue 2026-12-15 16:39:09 UTC
+
+=================== [16:39:09Z] the shutdown of case 7 (boot 8694231e55134d57972fabf8cd4bedf8): greenboot's trigger and ostree's finalization
+2026-12-15T16:07:56+00:00 tgos systemd[1]: Stopping greenboot-set-rollback-trigger.service - Greenboot Rollback trigger...
+2026-12-15T16:07:56+00:00 tgos greenboot[3478]: none
+2026-12-15T16:07:56+00:00 tgos systemd[1]: cardwired.service: Consumed 328ms CPU time over 34.468s wall clock time, 354.1M memory peak.
+2026-12-15T16:07:56+00:00 tgos greenboot[3461]:  INFO  greenboot::handler > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:back-test","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:281381ca53df4878ec2c5d563c17dc07a5e526a3b82c14a2190fd0a16fc15a3f","timestamp":"2026-12-15T00:00:00Z","version":"45.20261207-tgos.0.1.8"})
+2026-12-15T16:07:56+00:00 tgos greenboot[3461]:  INFO  greenboot          > Setting rollback trigger for deployment: sha256:fe1bff60fdd5be583e863f66789c1efa889580453ae103fd6bf89c8545d3bdeb
+2026-12-15T16:07:56+00:00 tgos greenboot[3461]:  INFO  greenboot          > Initial /boot mount state: rw
+2026-12-15T16:07:56+00:00 tgos greenboot[3461]:  INFO  greenboot          > /boot is already rw; no remount needed
+2026-12-15T16:07:56+00:00 tgos systemd[2404]: plasma-login.service: Consumed 926ms CPU time over 31.995s wall clock time, 190.6M memory peak.
+2026-12-15T16:07:56+00:00 tgos systemd[2404]: plasma-wallpaper.service: Consumed 3.887s CPU time over 31.994s wall clock time, 270.6M memory peak.
+2026-12-15T16:07:56+00:00 tgos systemd[2404]: background.slice: Consumed 3.937s CPU time over 32.395s wall clock time, 280.6M memory peak.
+2026-12-15T16:07:56+00:00 tgos systemd[2404]: plasma-login-kwin_wayland.service: Consumed 2.474s CPU time over 32.540s wall clock time, 431.2M memory peak.
+2026-12-15T16:07:56+00:00 tgos systemd[2404]: session.slice: Consumed 3.501s CPU time over 32.830s wall clock time, 653.4M memory peak.
+2026-12-15T16:07:56+00:00 tgos systemd[1]: user@966.service: Consumed 7.554s CPU time over 32.966s wall clock time, 942M memory peak.
+2026-12-15T16:07:57+00:00 tgos systemd[1]: user-966.slice: Consumed 7.681s CPU time over 33.118s wall clock time, 984.3M memory peak.
+2026-12-15T16:07:57+00:00 tgos greenboot[3461]:  INFO  greenboot::grub    > Set grubenv: greenboot_next_deployment_id=sha256:fe1bff60fdd5be583e863f66789c1efa889580453ae103fd6bf89c8545d3bdeb
+2026-12-15T16:07:57+00:00 tgos systemd[1]: tuned.service: Consumed 288ms CPU time over 34.031s wall clock time, 72.6M memory peak.
+2026-12-15T16:07:57+00:00 tgos greenboot[3461]:  INFO  greenboot::grub    > Set grubenv: fallback=1
+2026-12-15T16:07:57+00:00 tgos greenboot[3461]:  INFO  greenboot          > Rollback trigger set successfully.
+2026-12-15T16:07:57+00:00 tgos systemd[1]: greenboot-set-rollback-trigger.service: Deactivated successfully.
+2026-12-15T16:07:57+00:00 tgos systemd[1]: Stopped greenboot-set-rollback-trigger.service - Greenboot Rollback trigger.
+2026-12-15T16:07:57+00:00 tgos tgos-failed-updates[3487]: the update loaded version 45.20261207-tgos.0.1.9 (registry.tgos.lab:5000/tgos:back-test, sha256:fe1bff60fdd5) again, which was left with `ujust tgos-updates back` on 2026-12-15T16:07:02Z. It does not start: the PC shuts down, and ostree was told not to write it into the boot menu (`ostree admin lock-finalization`); the next version that is published is loaded as usual.
+2026-12-15T16:07:57+00:00 tgos systemd[1]: uupd.service: Consumed 14.950s CPU time over 26.828s wall clock time, 1.3G memory peak.
+2026-12-15T16:07:57+00:00 tgos systemd[1]: greenboot-healthcheck.service: Deactivated successfully.
+2026-12-15T16:07:57+00:00 tgos systemd[1]: Stopped greenboot-healthcheck.service - Greenboot Health Checks Runner.
+2026-12-15T16:07:57+00:00 tgos systemd[1]: user.slice: Consumed 8.636s CPU time over 37.732s wall clock time, 1008.4M memory peak.
+2026-12-15T16:07:57+00:00 tgos systemd[1]: Stopping ostree-finalize-staged.service - OSTree Finalize Staged Deployment...
+2026-12-15T16:07:57+00:00 tgos ostree[3648]: Not finalizing; deployment is locked for finalization
+2026-12-15T16:07:57+00:00 tgos systemd[1]: ostree-finalize-staged.service: Deactivated successfully.
+2026-12-15T16:07:57+00:00 tgos systemd[1]: Stopped ostree-finalize-staged.service - OSTree Finalize Staged Deployment.
+2026-12-15T16:07:57+00:00 tgos systemd[1]: Stopping ostree-finalize-staged-hold.service - Hold /boot Open for OSTree Finalize Staged Deployment...
+2026-12-15T16:07:57+00:00 tgos systemd[1]: Stopping tgos-bootentries-finalize.service - TGOS: refresh General (developer) mode GRUB entries after staged-deployment finalization...
+2026-12-15T16:07:57+00:00 tgos kernel: audit: type=1131 audit(1797350877.828:687): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=ostree-finalize-staged comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+2026-12-15T16:07:57+00:00 tgos systemd[1]: ostree-finalize-staged-hold.service: Deactivated successfully.
+2026-12-15T16:07:57+00:00 tgos systemd[1]: Stopped ostree-finalize-staged-hold.service - Hold /boot Open for OSTree Finalize Staged Deployment.
+2026-12-15T16:07:57+00:00 tgos kernel: audit: type=1131 audit(1797350877.830:688): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=ostree-finalize-staged-hold comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+2026-12-15T16:07:57+00:00 tgos systemd[1]: tgos-bootentries-finalize.service: Deactivated successfully.
+2026-12-15T16:07:57+00:00 tgos systemd[1]: Stopped tgos-bootentries-finalize.service - TGOS: refresh General (developer) mode GRUB entries after staged-deployment finalization.
+2026-12-15T16:07:57+00:00 tgos kernel: audit: type=1131 audit(1797350877.868:689): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=tgos-bootentries-finalize comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+2026-12-15T16:07:57+00:00 tgos systemd[1]: Stopped tgos-protected-hardening.service - TGOS Protected Gaming Mode runtime hardening (IOMMU domain type lock: no CAP_SYS_RAWIO this boot).
+2026-12-15T16:07:58+00:00 tgos systemd-shutdown[1]: Syncing filesystems and block devices.
+
+=================== [16:39:10Z] the first start after it (boot d4b40a7841ff4f26850f68384e989b3e): greenboot
+2026-12-15T16:08:17+00:00 tgos systemd[1]: Starting greenboot-healthcheck.service - Greenboot Health Checks Runner...
+2026-12-15T16:08:17+00:00 tgos greenboot[2302]: none
+2026-12-15T16:08:18+00:00 tgos greenboot[2287]:  INFO  greenboot::handler > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:back-test","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:281381ca53df4878ec2c5d563c17dc07a5e526a3b82c14a2190fd0a16fc15a3f","timestamp":"2026-12-15T00:00:00Z","version":"45.20261207-tgos.0.1.8"})
+2026-12-15T16:08:18+00:00 tgos greenboot[2287]:  WARN  greenboot          > GRUB kernel fallback detected: expected deployment sha256:fe1bff60fdd5be583e863f66789c1efa889580453ae103fd6bf89c8545d3bdeb, booted sha256:281381ca53df4878ec2c5d563c17dc07a5e526a3b82c14a2190fd0a16fc15a3f
+2026-12-15T16:08:18+00:00 tgos greenboot[2287]:  INFO  greenboot          > GRUB kernel fallback detected - new deployment failed to boot
+2026-12-15T16:08:18+00:00 tgos greenboot[2287]:  INFO  greenboot          > Making GRUB fallback permanent by rolling back to the currently booted deployment
+2026-12-15T16:08:18+00:00 tgos greenboot[2287]:  INFO  greenboot::handler > Greenboot will now attempt to rollback to a previous deployment.
+2026-12-15T16:08:18+00:00 tgos greenboot[2287]:  INFO  greenboot::handler > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:back-test","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:281381ca53df4878ec2c5d563c17dc07a5e526a3b82c14a2190fd0a16fc15a3f","timestamp":"2026-12-15T00:00:00Z","version":"45.20261207-tgos.0.1.8"})
+2026-12-15T16:08:18+00:00 tgos greenboot[2287]:  INFO  greenboot::handler > Deployment manager 'bootc' detected, attempting rollback.
+2026-12-15T16:08:28+00:00 tgos greenboot[2390]: Next boot: rollback deployment
+2026-12-15T16:08:28+00:00 tgos greenboot[2287]:  INFO  greenboot          > Rollback to previous deployment completed successfully
+2026-12-15T16:08:28+00:00 tgos greenboot[2287]:  INFO  greenboot          > Initial /boot mount state: rw
+2026-12-15T16:08:28+00:00 tgos greenboot[2287]:  INFO  greenboot          > /boot is already rw; no remount needed
+2026-12-15T16:08:28+00:00 tgos greenboot[2287]:  INFO  greenboot::grub    > Clear grubenv: greenboot_next_deployment_id
+2026-12-15T16:08:28+00:00 tgos greenboot[2287]:  INFO  greenboot::grub    > Clear grubenv: fallback
+2026-12-15T16:08:28+00:00 tgos greenboot[2287]:  INFO  greenboot::handler > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:back-test","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:281381ca53df4878ec2c5d563c17dc07a5e526a3b82c14a2190fd0a16fc15a3f","timestamp":"2026-12-15T00:00:00Z","version":"45.20261207-tgos.0.1.8"})
+2026-12-15T16:08:28+00:00 tgos greenboot[2287]:  INFO  greenboot::greenboot > Skipping disabled script: 01_repository_dns_check.sh
+2026-12-15T16:08:28+00:00 tgos greenboot[2287]:  INFO  greenboot::greenboot > running required check /usr/lib/greenboot/check/required.d/02_watchdog.sh
+2026-12-15T16:08:28+00:00 tgos rpm-ostree[2254]: client(id:cli dbus:1.48 unit:greenboot-healthcheck.service uid:0) added; new total=1
+2026-12-15T16:08:28+00:00 tgos rpm-ostree[2254]: client(id:cli dbus:1.48 unit:greenboot-healthcheck.service uid:0) vanished; remaining=0
+2026-12-15T16:08:28+00:00 tgos greenboot[2287]:  INFO  greenboot::greenboot > required script /usr/lib/greenboot/check/required.d/02_watchdog.sh success!
+2026-12-15T16:08:28+00:00 tgos greenboot[2287]:  INFO  greenboot::greenboot > Device:        /dev/watchdog0
+2026-12-15T16:08:28+00:00 tgos greenboot[2287]: Identity:      iTCO_wdt [version 2]
+2026-12-15T16:08:28+00:00 tgos greenboot[2287]: Timeout:       30 seconds
+2026-12-15T16:08:28+00:00 tgos greenboot[2287]: Timeleft:      600 seconds
+2026-12-15T16:08:28+00:00 tgos greenboot[2287]: FLAG           DESCRIPTION               STATUS BOOT-STATUS
+2026-12-15T16:08:28+00:00 tgos greenboot[2287]: KEEPALIVEPING  Keep alive ping reply          0           0
+2026-12-15T16:08:28+00:00 tgos greenboot[2287]: MAGICCLOSE     Supports magic close char      0           0
+2026-12-15T16:08:28+00:00 tgos greenboot[2287]: SETTIMEOUT     Set timeout (in seconds)       0           0
+2026-12-15T16:08:28+00:00 tgos greenboot[2287]:  INFO  greenboot::greenboot > Skipping disabled script: 01_update_platforms_check.sh
+2026-12-15T16:08:28+00:00 tgos greenboot[2287]:  INFO  greenboot            > greenboot health-check passed.
+2026-12-15T16:08:28+00:00 tgos greenboot[2287]:  INFO  greenboot::greenboot > running green check /usr/lib/greenboot/green.d/50-tgos-failed-updates
+2026-12-15T16:08:28+00:00 tgos rpm-ostree[2254]: client(id:cli dbus:1.49 unit:greenboot-healthcheck.service uid:0) added; new total=1
+2026-12-15T16:08:28+00:00 tgos rpm-ostree[2254]: client(id:cli dbus:1.49 unit:greenboot-healthcheck.service uid:0) vanished; remaining=0
+2026-12-15T16:08:28+00:00 tgos greenboot[2287]:  INFO  greenboot::greenboot > green script /usr/lib/greenboot/green.d/50-tgos-failed-updates success!
+2026-12-15T16:08:28+00:00 tgos greenboot[2287]:  INFO  greenboot::greenboot > greenboot kept the version that GRUB started instead of the loaded one (a version GRUB could not start, or a choice in the boot menu): not noted
+2026-12-15T16:08:29+00:00 tgos greenboot[2287]:  INFO  greenboot::handler   > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:back-test","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:281381ca53df4878ec2c5d563c17dc07a5e526a3b82c14a2190fd0a16fc15a3f","timestamp":"2026-12-15T00:00:00Z","version":"45.20261207-tgos.0.1.8"})
+2026-12-15T16:08:29+00:00 tgos greenboot[2287]:  INFO  greenboot            > Initial /boot mount state: rw
+2026-12-15T16:08:29+00:00 tgos greenboot[2287]:  INFO  greenboot            > /boot is already rw; no remount needed
+2026-12-15T16:08:29+00:00 tgos greenboot[2287]:  INFO  greenboot::grub      > Set grubenv: boot_success=1
+2026-12-15T16:08:29+00:00 tgos greenboot[2287]:  INFO  greenboot::grub      > Clear grubenv: boot_counter
+2026-12-15T16:08:29+00:00 tgos systemd[1]: Finished greenboot-healthcheck.service - Greenboot Health Checks Runner.
+2026-12-15T16:08:29+00:00 tgos systemd[1]: Reached target greenboot-success.target - GreenBoot Healthcheck Success Target.
+2026-12-15T16:09:19+00:00 tgos sudo[3318]:     tgos : PWD=/var/home/tgos ; USER=root ; COMMAND=/usr/sbin/tee /etc/greenboot/check/required.d/50-tgos-lab-back-test.sh
+2026-12-15T16:09:19+00:00 tgos sudo[3321]:     tgos : PWD=/var/home/tgos ; USER=root ; COMMAND=/usr/sbin/chmod 0755 /etc/greenboot/check/required.d/50-tgos-lab-back-test.sh
+2026-12-15T16:09:53+00:00 tgos systemd[1]: Finished greenboot-set-rollback-trigger.service - Greenboot Rollback trigger.
+2026-12-15T16:10:04+00:00 tgos systemd[1]: Stopped target greenboot-success.target - GreenBoot Healthcheck Success Target.
+2026-12-15T16:10:04+00:00 tgos greenboot[4084]: none
+2026-12-15T16:10:04+00:00 tgos systemd[1]: greenboot-healthcheck.service: Deactivated successfully.
+2026-12-15T16:10:04+00:00 tgos systemd[1]: Stopped greenboot-healthcheck.service - Greenboot Health Checks Runner.
+2026-12-15T16:10:04+00:00 tgos systemd[1]: greenboot-healthcheck.service: Consumed 4.543s CPU time over 1min 47.057s wall clock time, 597.5M memory peak.
+2026-12-15T16:10:04+00:00 tgos systemd[1]: Stopping greenboot-set-rollback-trigger.service - Greenboot Rollback trigger...
+2026-12-15T16:10:05+00:00 tgos greenboot[4076]:  INFO  greenboot::handler > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:back-test","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:281381ca53df4878ec2c5d563c17dc07a5e526a3b82c14a2190fd0a16fc15a3f","timestamp":"2026-12-15T00:00:00Z","version":"45.20261207-tgos.0.1.8"})
+2026-12-15T16:10:05+00:00 tgos greenboot[4076]:  INFO  greenboot          > Setting rollback trigger for deployment: sha256:72f7e5386bc270dcbc2e59c7e2e5d5acf0294ed60d00f41209e1ec3bae7e3bb7
+2026-12-15T16:10:05+00:00 tgos greenboot[4076]:  INFO  greenboot          > Initial /boot mount state: rw
+2026-12-15T16:10:05+00:00 tgos greenboot[4076]:  INFO  greenboot          > /boot is already rw; no remount needed
+2026-12-15T16:10:05+00:00 tgos greenboot[4076]:  INFO  greenboot::grub    > Set grubenv: greenboot_next_deployment_id=sha256:72f7e5386bc270dcbc2e59c7e2e5d5acf0294ed60d00f41209e1ec3bae7e3bb7
+2026-12-15T16:10:05+00:00 tgos greenboot[4076]:  INFO  greenboot::grub    > Set grubenv: fallback=1
+2026-12-15T16:10:05+00:00 tgos greenboot[4076]:  INFO  greenboot          > Rollback trigger set successfully.
+2026-12-15T16:10:05+00:00 tgos systemd[1]: greenboot-set-rollback-trigger.service: Deactivated successfully.
+
+=================== [16:39:10Z] its grubenv now, and the deployments
+boot_success=1
+● ostree-image-signed:docker://registry.tgos.lab:5000/tgos:back-test
+                   Digest: sha256:281381ca53df4878ec2c5d563c17dc07a5e526a3b82c14a2190fd0a16fc15a3f
+                  Version: 45.20261207-tgos.0.1.8 (2026-12-07T04:43:55Z)
+  ostree-image-signed:docker://registry.tgos.lab:5000/tgos:back-test
+                   Digest: sha256:72f7e5386bc270dcbc2e59c7e2e5d5acf0294ed60d00f41209e1ec3bae7e3bb7
+                  Version: 45.20261207-tgos.0.1.10 (2026-12-05T04:43:55Z)
+greenboot-0.16.6-0.fc45.x86_64
+[lab 16:39:13] tgos-dev stopped
+##### greenboot-journal exit

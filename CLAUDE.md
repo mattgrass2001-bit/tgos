@@ -82,7 +82,7 @@ The repository map is in the [README](README.md#repository-map). The evidence is
 - **Record it.** Every experiment gets a row in DEVELOPMENT.md section 4. Since 2026-12-15 several threads work at once,
   and the numbers of experiments (E-), decisions (D-) and known issues (KI-) come from blocks that the project's coordinator
   gives each thread; take the next number of your own block, not the next number after the last row. The rows are
-  therefore not always in order and may have gaps. E-071 to E-079 are the unreleased 0.1.8 work, and E-070 is reserved for
+  therefore not always in order and may have gaps. E-071 to E-079 are the 0.1.8 work (released on 2026-12-15), and E-070 is reserved for
   the first run of the restart tests on the real PC (`HANDOFF-restart-tests.md`). Without a block, ask for one. Raw output goes under `evidence/`. A choice between alternatives gets a
   record in docs/decisions.md. When a fact about the current state changes, update docs/status.md and search the
   other documents for the old wording. Many of them repeat the current state, and E-069 had to change twelve documents.
@@ -90,7 +90,9 @@ The repository map is in the [README](README.md#repository-map). The evidence is
   repository's root: `PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/ bench/tests/` (pytest from a venv
   outside the lab; on the development PC `main` has one failing test, KI-20, fixed on `dev`). The unit tests take
   under a minute on the development PC and about two in the lab. The link check is
-  `python3 -I tools/linkcheck.py . <files>`; it always exits with 0, so read its last line ("0 broken links").
+  `python3 -I tools/linkcheck.py . <files>`; it exits with 1 when a link is broken and ends with "0 broken links" when none is.
+  `tests/test_linkcheck.py` checks the main documents (README, CLAUDE.md, DEVELOPMENT.md, SECURITY.md, the hand-off files, `docs/` and the
+  READMEs of `evidence/` and `image/`) in every run of the unit tests.
 - **Root and the lab:** the lab runs as root on the development PC and is started by the owner (see docs/status.md).
   Without root you can still read, write code and documents, and run the unit tests.
 

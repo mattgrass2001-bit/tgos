@@ -1,0 +1,4 @@
+# The review's proof tests (review/test_ki62_review.py) on af9327a, the reviewed commit
+FAILED review/test_ki62_review.py::test_rk1_a_ca_whose_eku_names_a_dice_purpose_and_any_eku_cannot_issue[eca+any]
+FAILED review/test_ki62_review.py::test_rk1_a_ca_whose_eku_names_a_dice_purpose_and_any_eku_cannot_issue[attestinit+eca+any]
+2 failed, 15 passed in 3.93s

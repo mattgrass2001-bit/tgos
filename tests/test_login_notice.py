@@ -295,3 +295,171 @@ def test_the_autostart_entry_is_installed_and_starts_the_notice(tmp_path):
     entry = cp["Desktop Entry"]
     assert entry["Exec"] == "tgos-dashboard --login-notice" and entry["Type"] == "Application"
     assert "Hidden" not in entry and "OnlyShowIn" not in entry and "NoDisplay" not in entry   # the desktop's autostart settings list it
+
+
+# --- the update notice (E-222, D-110) -------------------------------------------------------------------------------------
+# tgos-failed-updates writes /run/tgos/update-notice.json at every healthy start under greenboot (tests/test_failed_updates.py,
+# section "the note for the desktop"); `tgos-dashboard --update-notice` shows it once per start and login.
+
+def note(kind, left="0.1.9", now="0.1.8", boot_id=BOOT):
+    return {"format": "tgos-update-notice/1", "boot_id": boot_id, "kind": kind, "left": left, "now": now}
+
+
+def test_an_update_that_greenboot_took_back_is_told_with_both_versions():
+    n = notice.update_notice_for(note("went_back"))
+    assert n.title == "TGOS went back to the previous version" and n.opens_dashboard is False
+    assert n.body == ("The update 0.1.9 did not pass its checks at the start, so this PC runs 0.1.8 again. Updates skip 0.1.9; "
+                      "the next version comes as usual.")
+
+
+def test_an_update_that_grub_did_not_start_is_told_with_both_causes():
+    n = notice.update_notice_for(note("not_started"))
+    assert n.title == "TGOS started the previous version" and n.opens_dashboard is False
+    assert n.body.startswith("This start runs 0.1.8 instead of the update 0.1.9. Either the update could not start, or the "
+                             "previous version was chosen in the boot menu. The daily update can load it again.")
+    assert '"bad shim signature"' in n.body and "section 7.2" in n.body
+    assert n.body.endswith("To keep the older of the two versions and skip the newer one, run: ujust tgos-updates back (it says what it "
+                           "will do and asks first)")                    # back keeps the older one, whichever runs (review F-5)
+    assert "next restart" not in n.body                                  # greenboot made this version the next start (review F-3)
+
+
+def test_a_way_back_that_is_not_on_the_list_is_told_without_saying_that_updates_skip_it():
+    """greenboot went back, but tgos-failed-updates could not put the version on its list (review F-1, F-2)."""
+    n = notice.update_notice_for(note("went_back_unlisted"))
+    assert n.title == "TGOS went back to the previous version" and n.opens_dashboard is False
+    assert n.body == "The update 0.1.9 did not pass its checks at the start, so this PC runs 0.1.8 again."
+    n = notice.update_notice_for(note("went_back_unlisted", left=""))
+    assert n.body == "The update that was loaded did not pass its checks at the start, so this PC runs 0.1.8 again."
+
+
+def test_an_update_that_did_not_finish_starting_is_told_as_such():
+    """GRUB started the previous version because the count of starts ended (KI-10, D-112, E-224): the update never passed a check."""
+    n = notice.update_notice_for(note("count_ended"))
+    assert n.title == "TGOS went back to the previous version" and n.opens_dashboard is False
+    assert n.body == ("The update 0.1.9 did not finish starting, several times in a row, so this PC runs 0.1.8 again. Updates skip "
+                      "0.1.9; the next version comes as usual.")
+    n = notice.update_notice_for(note("count_ended_unlisted"))
+    assert n.body == "The update 0.1.9 did not finish starting, several times in a row, so this PC runs 0.1.8 again."
+    n = notice.update_notice_for(note("count_ended", left="", now=""))
+    assert n.body == ("The update that was loaded did not finish starting, several times in a row, so this PC runs the previous version "
+                      "again. Updates skip that version; the next version comes as usual.")
+
+
+def test_nothing_is_said_for_a_normal_start_or_a_note_of_another_kind():
+    for doc in (note("none"), note("something-new"), note("went_back") | {"format": "tgos-update-notice/2"},
+                {"kind": "went_back"}, {}):
+        assert notice.update_notice_for(doc) is None
+
+
+@pytest.mark.parametrize("bad", [None, 3, ["0.1.9"], "", "0.1.9\n<b>", "x" * 65])
+def test_a_version_that_is_no_short_line_of_text_is_not_shown(bad):
+    n = notice.update_notice_for(note("went_back", left=bad, now=bad))
+    assert n.body == ("The update that was loaded did not pass its checks at the start, so this PC runs the previous version "
+                      "again. Updates skip that version; the next version comes as usual.")
+    n = notice.update_notice_for(note("not_started", left=bad, now=bad))
+    assert n.body.startswith("This start runs the previous version instead of the update that was loaded. ")
+
+
+class NoteReader(Reader):
+    def __call__(self, path):
+        assert path == notice.UPDATE_NOTE == sources.RUN_DIR / "update-notice.json"
+        self.asked += 1
+        return self.answers.pop(0) if len(self.answers) > 1 else self.answers[0]
+
+
+def test_it_waits_for_the_note_of_this_start_longer_than_for_the_status():
+    slept = Slept()
+    old, new = note("went_back", boot_id="an-earlier-start"), note("went_back")
+    read = NoteReader([(None, "", ""), (old, "", ""), (new, "", "")])
+    assert notice.wait_for_update_note(read, lambda: BOOT, slept.append) == new and slept == [notice.STEP, notice.STEP]
+    slept.clear()
+    assert notice.wait_for_update_note(NoteReader([(old, "", "")]), lambda: BOOT, slept.append) is None
+    assert sum(slept) == notice.UPDATE_WAIT == 600 > notice.WAIT                   # greenboot's checks can take minutes
+    assert notice.wait_for_update_note(NoteReader([(new, "", "")]), lambda: None, slept.append) is None
+    close = note("went_back", boot_id=BOOT[:-1] + "0")                         # differs only in its last character (review F-6)
+    assert BOOT[-1] != "0" and notice.wait_for_update_note(NoteReader([(close, "", "")]), lambda: BOOT, Slept().append) is None
+    assert notice.wait_for_status(Reader([(status("not_met", ["SB-1"], boot_id=BOOT[:-1] + "0"), "", "")]), lambda: BOOT,
+                                  Slept().append) is None
+    read = NoteReader([(None, "", "/run/tgos/update-notice.json is writable by others")])
+    slept.clear()
+    assert notice.wait_for_update_note(read, lambda: BOOT, slept.append) is None and read.asked == 1 and slept == []
+
+
+def test_a_note_that_root_did_not_write_alone_gives_no_notice(tmp_path, monkeypatch, capsys):
+    run = tmp_path / "run-tgos"
+    run.mkdir(mode=0o755)
+    path = run / "update-notice.json"
+    path.write_text(json.dumps(note("went_back")))
+    os.chmod(path, 0o666)                                                              # anybody could have written it
+    monkeypatch.setattr(notice, "UPDATE_NOTE", path)
+    assert notice.wait_for_update_note(boot_id=lambda: BOOT, sleep=Slept().append) is None
+    assert "no notice" in capsys.readouterr().err
+    os.chmod(path, 0o644)
+    owner = path.stat().st_uid
+    if owner == 0:                                                                     # CI runs as root: the file is root's
+        assert notice.wait_for_update_note(boot_id=lambda: BOOT, sleep=Slept().append) == note("went_back")
+
+
+def test_the_update_notice_has_no_button_and_does_not_wait():
+    gio, glib = fakes([("ActionInvoked", (7, "default"))])
+    opened = []
+    n = notice.update_notice_for(note("went_back"))
+    assert notice.show(n, (gio, glib), on_open=lambda: opened.append(1))
+    (_name, _path, _iface, method, args, *_), = glib.bus.calls
+    app, _replaces, icon, title, body, actions, hints, _expire = args.value
+    assert method == "Notify" and (app, icon, title) == ("TGOS", "org.tgos.Dashboard", "TGOS went back to the previous version")
+    assert actions == [] and glib.bus.subscribed == {} and glib.timeouts == [] and glib.delivered == 0 and opened == []
+    assert body.startswith("The update 0.1.9 did not pass")
+
+
+def test_the_update_entry_runs_it_once_per_start_and_login(monkeypatch, tmp_path):
+    shown, notes = [], [note("none"), None, note("went_back"), note("went_back"), note("not_started")]
+    monkeypatch.setattr(notice, "wait_for_update_note", lambda: notes.pop(0))
+    monkeypatch.setattr(sources, "local_boot_id", lambda: BOOT)
+    monkeypatch.setattr(notice, "show", lambda n: shown.append(n.title) or True)
+    env = {"XDG_RUNTIME_DIR": str(tmp_path)}
+    assert notice.update_main(env) == 0 and notice.update_main(env) == 0 and shown == []     # nothing to say: no mark used up
+    assert not (tmp_path / "tgos").exists()
+    assert notice.update_main(env) == 0 and notice.update_main(env) == 0 and notice.update_main(env) == 0
+    assert shown == ["TGOS went back to the previous version"]
+    assert notice.mark_path(BOOT, env, "update-notice") == tmp_path / "tgos" / f"update-notice-{BOOT}"
+    assert notice.mark_path(BOOT, env, "update-notice").exists() and not notice.mark_path(BOOT, env).exists()
+    called = []
+    monkeypatch.setattr(notice, "update_main", lambda: called.append(1) or 0)
+    monkeypatch.setattr(notice, "main", lambda: pytest.fail("--update-notice ran the status notice"))
+    assert dash_main.main(["--update-notice"]) == 0 and called == [1]
+
+
+def test_the_status_notice_and_the_update_notice_have_their_own_marks(monkeypatch, tmp_path):
+    shown = []
+    monkeypatch.setattr(notice, "wait_for_status", lambda: status("not_met", ["SB-1"]))
+    monkeypatch.setattr(notice, "wait_for_update_note", lambda: note("not_started"))
+    monkeypatch.setattr(sources, "local_boot_id", lambda: BOOT)
+    monkeypatch.setattr(notice, "show", lambda n: shown.append(n.title) or True)
+    env = {"XDG_RUNTIME_DIR": str(tmp_path)}
+    assert notice.main(env) == 0 and notice.update_main(env) == 0 and notice.main(env) == 0 and notice.update_main(env) == 0
+    assert shown == ["TGOS: this PC does not meet the anti-cheat requirements", "TGOS started the previous version"]
+
+
+def test_a_desktop_that_never_answers_gets_the_update_notice_at_the_next_login(monkeypatch, tmp_path):
+    monkeypatch.setattr(notice, "wait_for_update_note", lambda: note("went_back"))
+    monkeypatch.setattr(sources, "local_boot_id", lambda: BOOT)
+    monkeypatch.setattr(notice, "show", lambda n: False)
+    env, slept = {"XDG_RUNTIME_DIR": str(tmp_path)}, []
+    assert notice.update_main(env, slept.append) == 0 and len(slept) == notice.TRIES - 1
+    assert not notice.mark_path(BOOT, env, "update-notice").exists()
+
+
+def test_the_update_autostart_entry_is_installed_and_starts_the_notice(tmp_path):
+    env = dict(os.environ, TGOS_PYTHONPATH=str(REPO / "src"), TGOS_BIN="/usr/bin/tgos", PYTHON=sys.executable)
+    out = subprocess.run(["bash", str(REPO / "packaging/dashboard/install.sh"), str(tmp_path)], capture_output=True, text=True,
+                         env=env, timeout=60)
+    assert out.returncode == 0, out.stderr
+    path = tmp_path / "etc/xdg/autostart/org.tgos.UpdateNotice.desktop"
+    assert path.stat().st_mode & 0o777 == 0o644
+    cp = configparser.ConfigParser(interpolation=None)
+    cp.optionxform = str
+    cp.read(path)
+    entry = cp["Desktop Entry"]
+    assert entry["Exec"] == "tgos-dashboard --update-notice" and entry["Type"] == "Application"
+    assert "Hidden" not in entry and "OnlyShowIn" not in entry and "NoDisplay" not in entry

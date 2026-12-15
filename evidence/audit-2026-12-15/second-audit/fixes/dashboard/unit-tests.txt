@@ -1,0 +1,3 @@
+# whole suite on the fix (based on dev 5b17700), 2026-12-15, cloud container, Python 3.13.18, node v22.23.5
+# PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/ bench/tests/
+3505 passed, 63 skipped in 96.66s (0:01:36)

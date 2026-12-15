@@ -9,26 +9,29 @@ Code: `src/tgos/dashboard/` (part of the `tgos` Python package). Start: `tgos-da
 
 | Component | Runs as | What it does |
 |---|---|---|
-| `tgos-dashboard` (GUI) | the desktop user (unprivileged) | Reads `/run/tgos/status.json` (a fixed path: only a root-owned file that nobody else can write, in a root-owned directory that nobody else can write, is used and labelled "Root status helper"; anything else is refused with an error notice), the attestation result, `games.yaml` and `/etc/tgos/attestation.conf`; re-verifies the attestation signature; renders. Never measures or infers anything itself. `TGOS_RUN_DIR` is ignored unless `--testing-env-run-dir` is given, and data read that way is shown as UNTRUSTED TEST DATA with privileged actions disabled. |
+| `tgos-dashboard` (GUI) | the desktop user (unprivileged) | Reads `/run/tgos/status.json` (a fixed path: only a root-owned file that nobody else can write, in a root-owned directory that nobody else can write, is used and labelled "Root status helper"; anything else is refused with an error notice), the attestation result, `games.yaml` and `/etc/tgos/attestation.conf`; re-verifies the attestation signature; renders. Never measures or infers anything itself. `TGOS_RUN_DIR` is ignored unless `--testing-env-run-dir` is given, and data read that way is shown as UNTRUSTED TEST DATA with privileged actions disabled. A result or key named with `--attestation-file` or `--attestation-conf` is shown as UNTRUSTED TEST DATA too and never used; Run attestation and the mode switches are then off (KI-98). It runs `/usr/bin/pkexec` and the programs behind it by absolute paths, never through `PATH` (KI-99). |
 | `tgos-status.service` | root (hardened, no network) | `tgos-dashboard-helper status`: runs exactly `tgos status --json` (tgos.status.collectors + tgos.policy.checks) in-process, adds a `meta` block (time, boot id, boot time, TPM reset counter via `tpm2_readclock`, kernel, virtualization) and writes `/run/tgos/status.json` (0644) atomically. Enabled at boot (`multi-user.target`), re-run on demand. At boot it runs after the splash: plymouthd predates the Protected Gaming Mode capability drop and holds CAP_SYS_RAWIO until it exits, which fails PM-2. The unit is ordered after the units that end the splash (`After=plymouth-quit.service plymouth-quit-wait.service`, ordering only). They are over a moment before the process is, so the helper then waits for the processes that `/run/tgos/protected-hardening.json` recorded at the drop: only during the start (three minutes, or as long as systemd is starting the system), 15 s at most, and the journal says for which and how long. One that stays is counted by PM-2. Without plymouth there is nothing to wait for. |
 | `tgos-attest.service` | root | `tgos-dashboard-helper attest`: remote attestation (`tgos.agent.agent.attest`) to `VERIFIER_URL` from `/etc/tgos/attestation.conf`, run record in `/run/tgos/attest-last.json`, then refreshes the snapshot. On demand only. |
 | `org.tgos.LoginNotice.desktop` (XDG autostart, `/etc/xdg/autostart`) | the desktop user (unprivileged) | `tgos-dashboard --login-notice` (`tgos.dashboard.notice`): at the login, waits up to 180 s for the `/run/tgos/status.json` of this start (root's only, as for the GUI, and `meta.boot_id` of this boot) and, if the verdict is `not_met`, shows one notice through `org.freedesktop.Notifications` with the failed checks (General mode: that a restart brings Protected Gaming Mode back); its `default` action (a click) and `open` action (a button, where shown) open the dashboard for 30 minutes. Nothing for `met`, `met_on_virtual_tpm` or no trusted result. One per start and login (a mark in `$XDG_RUNTIME_DIR/tgos`, taken back if the notification service never answered within about a minute). Measures and changes nothing (D-062, E-135). |
-| polkit rule `50-tgos-dashboard.rules` | polkitd | The user of the **active local** session may `start`/`restart` exactly these two parameterless units without a password. Nothing else. |
-| polkit action `org.tgos.dashboard.run-tgos` | polkitd | Labels `pkexec <TGOS_BIN> …` (admin authentication, same as polkit's default for pkexec): used for `tgos mode protected|general --reboot` where the image's helper `/usr/libexec/tgos/tgos-mode` (polkit action `org.tgos.mode.switch`, which the dashboard uses on TGOS) is absent, and as a fallback for `tgos status --json` / `tgos attest` when the units are absent. |
+| `org.tgos.UpdateNotice.desktop` (XDG autostart, `/etc/xdg/autostart`) | the desktop user (unprivileged) | `tgos-dashboard --update-notice` (`tgos.dashboard.notice.update_main`): at the login, waits up to 600 s for `/run/tgos/update-notice.json`, which `tgos-failed-updates record` writes under greenboot after every healthy start (root's only, `boot_id` of this boot), and shows one notice without a button when greenboot went back to the previous version after failed start-up checks (and whether updates skip the version left) or GRUB started the previous version instead of the loaded update. Nothing for a normal start. One per start and login (its own mark in `$XDG_RUNTIME_DIR/tgos`). Measures and changes nothing (D-110, E-222). |
+| `tgos-dashboard-trigger` (`/usr/libexec/tgos`) | root, through pkexec | `pkexec /usr/libexec/tgos/tgos-dashboard-trigger status\|attest`: runs `/usr/bin/systemctl --no-ask-password start --job-mode=fail` for `tgos-status.service` or `tgos-attest.service` and waits for it (`fail`: a start that would reverse a job already queued, such as a stop job of a shutdown or an isolate, fails instead). Exactly one of the two words; anything else is refused (exit 2). How the dashboard's Refresh and Run attestation start the units (D-073). |
+| polkit action `org.tgos.dashboard.trigger` | polkitd | `yes` for the user of the **active local** session, `no` for everybody else (no dialog either), for the trigger only (`exec.path`). There is no polkit rule for systemd's `manage-units`: systemd gives a rule only the unit and the verb, never the job mode, so a yes there would also allow `--job-mode=flush`, which cancels every queued job of the system (KI-95). |
+| polkit action `org.tgos.dashboard.run-tgos` | polkitd | Labels `pkexec <TGOS_BIN> …` (admin authentication, same as polkit's default for pkexec; the dialog shows the whole command line, KI-99): used for `tgos mode protected|general --reboot` where the image's helper `/usr/libexec/tgos/tgos-mode` (polkit action `org.tgos.mode.switch`, which the dashboard uses on TGOS) is absent, as a fallback for `tgos status --json` / `tgos attest` when the units or the trigger are absent, and by `ujust tgos-status` and `ujust tgos-mode`. |
 
 ## Files installed by `install.sh DESTDIR`
 
 ```
 /usr/bin/tgos-dashboard                                   GUI launcher (python3 -I)
 /usr/libexec/tgos/tgos-dashboard-helper                   root helper launcher (python3 -I)
+/usr/libexec/tgos/tgos-dashboard-trigger                  pkexec helper that starts the two units (python3 -I)
 /usr/lib/systemd/system/tgos-status.service               + multi-user.target.wants symlink, preset
 /usr/lib/systemd/system/tgos-attest.service
 /usr/lib/systemd/system-preset/80-tgos-dashboard.preset
 /usr/lib/tmpfiles.d/tgos-dashboard.conf                   /run/tgos, /var/lib/tgos{,/attestation} (0755)
-/usr/share/polkit-1/actions/org.tgos.dashboard.policy
-/usr/share/polkit-1/rules.d/50-tgos-dashboard.rules
+/usr/share/polkit-1/actions/org.tgos.dashboard.policy     the actions run-tgos and trigger
 /usr/share/applications/org.tgos.Dashboard.desktop
 /etc/xdg/autostart/org.tgos.LoginNotice.desktop          the login notice (tgos-dashboard --login-notice)
+/etc/xdg/autostart/org.tgos.UpdateNotice.desktop         the update notice (tgos-dashboard --update-notice)
 /usr/share/icons/hicolor/scalable/apps/org.tgos.Dashboard.svg
 /usr/share/doc/tgos-dashboard/{README.md,attestation.conf.example}
 ```
@@ -36,6 +39,9 @@ Code: `src/tgos/dashboard/` (part of the `tgos` Python package). Start: `tgos-da
 Variables: `PREFIX`, `BINDIR`, `LIBEXECDIR`, `UNITDIR`, `PYTHON`, `TGOS_PYTHONPATH` (directory containing the
 `tgos` package if it is not in python3's site-packages; the launchers also probe `/usr/lib/tgos/src`,
 `/usr/share/tgos/src`, `/usr/local/lib/tgos/src`), `TGOS_BIN` (path of the `tgos` CLI; default `$BINDIR/tgos`).
+The window runs the trigger at `/usr/libexec/tgos/tgos-dashboard-trigger` and the CLI at `/usr/bin/tgos` or
+`/usr/local/bin/tgos`, whichever exists first: with another `LIBEXECDIR` it falls back to `pkexec` of the CLI, which asks
+for an administrator's password.
 
 The image build must also install the `tgos` package (including `tgos/dashboard/` with its `icons/` directory)
 and the data files `data/wellknown-keys/` and `data/games/games.yaml` next to it (`<root>/src/tgos` +

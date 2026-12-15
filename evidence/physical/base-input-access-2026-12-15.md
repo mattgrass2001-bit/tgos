@@ -6,6 +6,9 @@ Read on 2026-12-15 on the development PC, TGOS 0.1.7 (base Bazzite 45.20261125),
 called. Found by the read-only sweep of everyday hardware problems (E-127) and confirmed by an independent check. The person's account
 name and the keyboard's model are left out.
 
+Since E-154 (on `dev`, 0.1.9, unreleased) both are mitigated in the image: see KI-83 and KI-84 in
+[known-issues.md](../../docs/known-issues.md) and the [fix record](../input-devices-2026-12-15/README.md). This record stays as it was read.
+
 ## KI-83: OpenRGB's udev rules give the session's programs a gaming keyboard's input nodes
 
 The base ships `openrgb-udev-rules-1.0~rc2-4.20260126git74cbdcc.fc45` with `/usr/lib/udev/rules.d/60-openrgb.rules`. The file has

@@ -12,7 +12,14 @@ The base of 0.1.8 brought a rule that gave /dev/uhid to every user, for one raci
   * a rule that runs a program as root, or starts a unit, for an input device that a program can make with /dev/uinput. Such a program chooses the device's name and numbers.
     (Rules about HID devices, such as the one that changes a Logitech wheel's driver, are not looked at: no program can make those up as long as /dev/uhid belongs to root.)
   * a line in tmpfiles.d that makes a device node (c, b) that others may open, or copies one (C): a node is opened by its number, whatever its name;
-  * a rule with a part that this check cannot read, or a static node that it does not follow.
+  * a rule with a part that this check cannot read, or a static node that it does not follow;
+  * anything that undoes TGOS's 72-tgos-input-access.rules, which takes keyboards and mice away from the person at the screen (KI-83, D-075): the file is missing, masked or
+    hidden by another of its name; systemd's uaccess helper is started in a file read before it; a later rule, read before that helper, gives a hidraw, hiddev, event, mouse or
+    USB node the tag again; a rule gives such a node an xaccess-... tag that 72-tgos-input-access.rules does not take away, or gives it after that file (the helper then asks for
+    the tag "uaccess" among the tags that the node ever had, which a rule cannot take away); a rule starts the helper for such a node without asking for the tag; or a rule read
+    before that file, or the hardware database, changes a property that it reads, so that it may pass a keyboard or a mouse over: ID_INPUT_JOYSTICK set (a keyboard called
+    a game controller), ID_INPUT_KEY, ID_INPUT_KEYBOARD or ID_INPUT_MOUSE set to anything but 1, ID_USB_INTERFACES set at all, or an import that may bring one of them
+    (independent review of E-154, RI-3 and RI-4). What the hardware database of the base does so was read and stands in KNOWN, entry by entry.
 
 Patterns are matched with the C library's fnmatch(), as udev and systemd-tmpfiles match them, values written e"..." are unescaped as udev does it, and files are listed
 as systemd 262 lists them. The prover of 0.1.8 found 30 lines that the real udev 255 and systemd-tmpfiles acted on and an earlier version of this check passed
@@ -212,7 +219,7 @@ def asks(token, dev: Device, env: set[str]) -> int:
         # ATTR asks the device itself, ATTRS its parents too. The node of real hardware is a class device whose own attributes the kernel fixes: dev, uevent and power/...
         # (an idVendor is the USB device's, so 40-usb_modeswitch.rules' ATTR{idVendor}=="..." is not about it; the first builds on GitHub, 2026-12-15). Only a plain name is
         # answered so: udev also reads "/device/x", ".//device/x", and names with % or $ that it fills in first, such as "%Pdevice/x" (second prover, F1)
-        return MAYBE if attr in dev.attrs or attr.startswith("power/") else NO
+        return MAYBE if attr in dev.attrs or "*" in dev.attrs or attr.startswith("power/") else NO          # ("*": a USB device's own node, which has many)
     if dev.parents is None:
         return MAYBE
     if key == "KERNELS":                                                                                      # the keys with an S at the end also ask the parents
@@ -427,6 +434,98 @@ def fields(line: str) -> list[str]:
         return line.split()
 
 
+TAKER = "72-tgos-input-access.rules"                                           # TGOS's: takes the tag "uaccess" from keyboards and mice (KI-83, D-075)
+TAKEN = ("/dev/hidraw*", "/dev/usb/hiddev*", "/dev/input/event*", "/dev/input/mouse*", "/dev/bus/usb/*")
+# A USB device's own node (/dev/bus/usb/BBB/DDD), which TAKER takes from keyboards and mice. It is not among NODES: the base gives many USB devices to their users, and that
+# is not what the rest of this check is about. (Independent review of E-154, RI-3: a later rule could give it back unseen.)
+USB_DEVICE = Device("/dev/bus/usb/*", ["usb1", "usb2", "1-1", "1-2", "2-1", "1-1.4", "3-2.1", "1-1.4.2"], "usb", None, None, ["*"], ["DEVTYPE"])
+# The properties that TAKER reads, for each kind of node: a value that may pass a keyboard or a mouse over. ID_INPUT_JOYSTICK set (other than to "" or "0") makes TAKER keep
+# the node, as a game controller; ID_INPUT_KEY, ID_INPUT_KEYBOARD and ID_INPUT_MOUSE set to anything but "1" take away what it asks for; ID_USB_INTERFACES is usb_id's alone.
+# (The touch and tablet properties that TAKER also asks for are not followed: libwacom's database sets ID_INPUT_TABLET=0 on the keyboard and mouse nodes of the tablets it knows, which
+# still have ID_INPUT_KEY or ID_INPUT_MOUSE. A residual of KI-83.)
+READS = {"/dev/input/event*": ("ID_INPUT_JOYSTICK", "ID_INPUT_KEY", "ID_INPUT_KEYBOARD", "ID_INPUT_MOUSE"),
+         "/dev/input/mouse*": ("ID_INPUT_JOYSTICK", "ID_INPUT_KEY", "ID_INPUT_KEYBOARD", "ID_INPUT_MOUSE"), "/dev/bus/usb/*": ("ID_USB_INTERFACES",)}
+
+
+def unmarks(prop: str, op: str, value: str) -> bool:
+    """Can this setting of a property that TAKER reads make it pass a keyboard or a mouse over? A value with % or $ may be anything; += adds to what is there."""
+    if prop == "ID_INPUT_JOYSTICK":
+        return op == "+=" or value not in ("", "0")
+    if prop in ("ID_INPUT_KEY", "ID_INPUT_KEYBOARD", "ID_INPUT_MOUSE"):
+        return op == "+=" or value != "1"
+    return prop == "ID_USB_INTERFACES"
+
+
+def hwdb_settings(root: Path):
+    """(file, line, the entry's matches, property, value) for every property line of the hardware database, as systemd reads it: an empty line ends an entry, a comment is
+    skipped, and a property may begin with ":" or "=" (its priority)."""
+    for f in files(root, HWDB, ".hwdb"):
+        matches = []
+        for n, line in enumerate(f.read_text(errors="replace").splitlines(), 1):
+            if not line.strip():
+                matches = []
+            elif line.lstrip().startswith("#"):
+                continue
+            elif not line[0].isspace():
+                matches.append(line.strip())
+            elif prop := re.match(r"\s+[:=]?([^\s#=]+)=(.*)$", line):
+                yield f, n, tuple(matches), prop[1], prop[2].rstrip()
+
+
+def changes_what_taker_reads(root: Path, all_rules, hwdb, wide) -> dict:
+    """Rules read before TAKER, and the hardware database, that may set a property that TAKER reads (READS) to a value that passes a keyboard or a mouse over. An import
+    from a file, or of a pattern that fits one of those names, counts too. (Programs that root runs for an input node are found as "gives away" and read by a person.)"""
+    out = {}
+    for dev in [*NODES, USB_DEVICE]:
+        props = READS.get(dev.what, ())
+        for f, n, text, tokens, _ in for_device(all_rules, dev, hwdb, wide) if props else []:
+            if f.name >= TAKER:
+                continue
+            for key, attr, op, _, value in tokens:
+                if op in ASKS:
+                    continue
+                if key == "ENV" and attr in props and unmarks(attr, op, value) or key == "IMPORT" and (
+                        attr == "file" or attr in ("parent", "db", "cmdline") and (re.search(r"[%$]", value) or any(fnmatch(v, p) for v in value.split("|") for p in props))):
+                    out.setdefault((f, n, text, f"changes a property that {TAKER} reads, before it ({attr if key == 'ENV' else key + '{' + attr + '}=' + value}), for"),
+                                   []).append(dev.what)
+    for f, n, matches, prop, value in hwdb_settings(root):
+        if any(prop in props for props in READS.values()) and unmarks(prop, "=", value):
+            out[f, n, f"{' | '.join(matches)}: {prop}={value}", f"the hardware database changes a property that {TAKER} reads, so that it may pass a keyboard or a mouse over"] = []
+    return out
+
+
+def starts_uaccess(tokens) -> bool:
+    """Does the rule start systemd's uaccess helper, which gives the node to the person at the screen?"""
+    return any(key in ("RUN", "IMPORT") and attr == "builtin" and op not in ASKS and value.split()[:1] == ["uaccess"] for key, attr, op, _, value in tokens)
+
+
+def undoes_taker(root: Path, all_rules, hwdb, wide) -> dict:
+    """What would undo 72-tgos-input-access.rules. systemd 262 gives a node to the person at the screen when 73-seat-late.rules finds the tag "uaccess" (or an xaccess-... tag)
+    among the node's current tags and starts the uaccess helper; TAKER takes the tag away just before. The helper itself asks for "uaccess" among every tag that the node ever had
+    (udev-builtin-uaccess.c), and TAG-= cannot take a tag from that list."""
+    out = {}
+    listed = {f.name: f for f in files(root, RULES, ".rules")}
+    if listed.get(TAKER) != root / RULES[-1] / TAKER:
+        out[root / RULES[-1] / TAKER, 0, TAKER, "TGOS's rule that takes keyboards and mice from the person at the screen is missing, masked or hidden by another file (KI-83)"] = []
+    helper = max((f.name for f, _, _, tokens in all_rules if starts_uaccess(tokens)), default="")
+    taken = {value for f, _, _, tokens in all_rules if f.name == TAKER for key, _, op, _, value in tokens if key == "TAG" and op == "-="}       # the tags that TAKER takes away
+    for dev in [*NODES, USB_DEVICE]:
+        if dev.what not in TAKEN:
+            continue
+        for f, n, text, tokens, _ in for_device(all_rules, dev, hwdb, wide):
+            given = [value for key, _, op, _, value in tokens if key == "TAG" and op not in (*ASKS, "-=")]
+            # an xaccess tag starts the helper as "uaccess" does; one that TAKER takes away (systemd's xaccess-debug-appliance) may come before it, as "uaccess" may.
+            # (A tag filled in from a property, as 73-seat-late.rules' seat, is not followed.)
+            if any(re.fullmatch(r"xaccess-.*", v) and not (f.name < TAKER and v in taken) for v in given):
+                out.setdefault((f, n, text, f"gives an xaccess tag that {TAKER} does not take away, or gives it after that file, to"), []).append(dev.what)
+            if "uaccess" in given and TAKER < f.name <= helper:
+                out.setdefault((f, n, text, f"gives the tag uaccess back after {TAKER} to"), []).append(dev.what)
+            # RUN{builtin} runs after the last rule, whatever has been taken away by then: only a start that asks for the tag after TAKER is systemd's last step
+            if starts_uaccess(tokens) and (f.name < TAKER or not any(key == "TAG" and op == "==" and "uaccess" in value for key, _, op, _, value in tokens)):
+                out.setdefault((f, n, text, f"starts the uaccess helper before {TAKER}, or without asking for the tag uaccess, for"), []).append(dev.what)
+    return out
+
+
 def found(root: Path) -> list[tuple[Path, int, str, str]]:
     """(file, line, text, what is wrong) for every rule that gives input away or runs a program for a made-up device. One line for each rule and kind of wrong."""
     all_rules, hwdb, wide, out = rules(root), hwdb_names(root), hwdb_wide(root), {}
@@ -458,6 +557,8 @@ def found(root: Path) -> list[tuple[Path, int, str, str]]:
             for dev in NODES:
                 if any(tmpfiles_covers(part, node) for node in dev.nodes):
                     out.setdefault((f, n, text, "gives away"), []).append(dev.what)
+    out.update(undoes_taker(root, all_rules, hwdb, wide))
+    out.update(changes_what_taker_reads(root, all_rules, hwdb, wide))
     for dev in MADE:
         for f, n, text, tokens, _ in for_device(all_rules, dev, hwdb, wide):
             if runs_as_root(without_removal(tokens, fixed)):
@@ -531,10 +632,57 @@ KNOWN = {
     ("99-razer.rules", 'SUBSYSTEM=="usb|input|hid", GROUP:="plugdev"'): "openrazer's: the nodes that this file reaches go to the group plugdev. Its test of Razer's USB "
         "number was not seen; without it every input node goes to plugdev, as 50-udev-default.rules gives every input node to the group input. TGOS's installer puts its user "
         "into wheel only; whoever is put into plugdev can read and write those nodes (KI-53)",
+    **{("72-tgos-input-access.rules", f'SUBSYSTEM=="{s}", KERNEL=="{k}*", PROGRAM=="/usr/libexec/tgos/tgos-hid-keyboard %S%p", RESULT=="{r}", '
+        'GOTO="tgos_input_access_end"'): "TGOS's own (KI-83, D-075, D-077): reads the report descriptors of the node's HID device in /sys and prints keyboard, none or "
+       "valve-controller; it changes no rights, and unless it prints none (or, for a hidraw node, valve-controller) the next line takes the node away from the person at the "
+       "screen" for s, k, r in (("hidraw", "hidraw", "none|valve-controller"), ("usbmisc", "hiddev", "none"))},
     **{("80-gpu-reset.rules", f'ACTION=="change", ENV{{DEVNAME}}=="/dev/dri/card0", ENV{{RESET}}=="1", {cond}, RUN+="{run}"'): "the GPU's reset event: kills the process that the "
        "event names, or restarts the login screen; it changes no rights on any node. (The check answers its DEVNAME question exactly only while no import can have set it)"
        for cond, run in (('ENV{PID}!="0"', "/sbin/kill -9 %E{PID}"), ('ENV{FLAGS}=="1"', "/usr/sbin/systemctl restart sddm"))},
 }
+
+
+# Lines of game-devices-udev (the base's 71-*-gdu.rules) that set ID_INPUT_JOYSTICK before 72-tgos-input-access.rules, so that Steam Input and SDL read
+# these controllers as controllers: each names one controller by its exact name (one name prefix) or by 8BitDo's USB numbers. The first builds on GitHub
+# printed all 24 (2026-12-15, the check of the independent review's RI-4). A keyboard that carried one of these names or numbers would keep its node as a
+# controller does (KI-83, a residual); a line that matches more, or sets more, still stops the build.
+GDU = ("game-devices-udev: one game controller, named by its exact name or its maker's USB numbers, counts as a joystick so that Steam Input and SDL read it; "
+       "the rule keeps its node as a controller's")
+_GDU_LINE = 'ACTION!="remove", {s}=="input", {m}, ENV{{ID_INPUT_JOYSTICK}}="1", TAG+="uaccess"'
+KNOWN_GDU = {(f, _GDU_LINE.format(s=s, m=m)): GDU for f, s, m in (
+    *(("71-8bitdo-gdu.rules", "SUBSYSTEM", f'ATTRS{{name}}=="{n}"') for n in (
+        "8Bitdo FC30 GamePad", "8Bitdo FC30 II", "8Bitdo NES30 GamePad", "8Bitdo SFC30 GamePad", "8Bitdo SNES30 GamePad", "8Bitdo FC30 Pro",
+        "8Bitdo NES30 Pro", "8Bitdo SF30 Pro", "8Bitdo SN30 Pro", "8BitDo SN30 Pro+", "8Bitdo SF30 Pro 8BitDo SN30 Pro+", "8Bitdo Joy",
+        "8Bitdo NES30 Arcade", "8Bitdo Zero GamePad", "8Bitdo N64 GamePad", "8BitDo Pro 2", "8BitDo Pro 3", "8BitDo Arcade Stick",
+        "8BitDo Ultimate 2 Wireless")),
+    *(("71-8bitdo-gdu.rules", "SUBSYSTEM", f'ATTR{{id/vendor}}=="2dc8", ATTR{{id/product}}=="{p}"') for p in ("6006", "6003", "6009")),
+    ("71-8bitdo-gdu.rules", "SUBSYSTEMS", 'ATTRS{id/product}=="3010", ATTRS{id/vendor}=="2dc8"'),
+    ("71-personal_communication_systems_inc-gdu.rules", "SUBSYSTEM", 'ATTRS{name}=="Twin USB Gamepad*"'))}
+
+# Entries of the hardware database that change a property that 72-tgos-input-access.rules reads (independent review of E-154, RI-4): (file, "matches: PROPERTY=value"): why
+# it is all right. They are systemd v262.2's 60-input-id.hwdb (sha256 fae575e3...; tests/fixtures/udev), each named by systemd's comment; the base has systemd 262.2. A
+# device that the database calls a game controller keeps its node (as a game controller does); "id-input:modalias:" matches one product's vendor and product numbers.
+CONTROLLER = "a game controller that input_id does not recognise as one (systemd's comment names it); no keyboard, so the rule keeps its node as a controller's"
+STILL_KEYS = ("a keyboard that systemd says is no mouse; its node keeps ID_INPUT_KEY and ID_INPUT_KEYBOARD (input_id sets them for its keys; the entry does not touch them), "
+              "and the rule takes it by those")
+NO_INPUT = "systemd says this is no input device (it also sets ID_INPUT to 0 or nothing): an LED or RGB controller that reports itself as a mouse or a keyboard"
+KNOWN_HWDB = {("60-input-id.hwdb", f"{m}: {s}"): why for m, s, why in (
+    ("id-input:modalias:input:b0003v07C0p1125*", "ID_INPUT_MOUSE=", "Code Mercenaries' 'Virtual RC USB', an adapter for a model's remote control in simulators: " + CONTROLLER),
+    ("id-input:modalias:input:b0003v07C0p1125*", "ID_INPUT_JOYSTICK=1", "Code Mercenaries' 'Virtual RC USB': " + CONTROLLER),
+    ("id-input:modalias:input:b0003v2516p01C9*", "ID_INPUT_MOUSE=0", "Cooler Master's 'ARGB GEN-2 controller': " + NO_INPUT),
+    ("id-input:modalias:input:b0003v1781p0898*", "ID_INPUT_JOYSTICK=1", "'GOLD WARRIOR SIM PhoenixRC 10411R', a simulator's remote-control adapter: " + CONTROLLER),
+    ("id-input:modalias:input:b0005v045Ep0B22e0517*", "ID_INPUT_JOYSTICK=1", "Microsoft's 'XBox Series Elite controller' over Bluetooth: " + CONTROLLER),
+    ("id-input:modalias:input:b0003v046DpC098e0111-e0,1,2,3,* | id-input:modalias:input:b0003v046DpC0A9e0111-e0,1,2,3,*", "ID_INPUT_KEYBOARD=0",
+     "Logitech's G502 X Lightspeed and PRO X3 SUPERSTRIKE by cable, 'the macro/G-key interface is not a keyboard': the entry leaves ID_INPUT_KEY, which input_id sets "
+     "for its keys, and the rule takes the node by that"),
+    ("id-input:modalias:input:b0005v046DpB35Fe0022*", "ID_INPUT_MOUSE=0", "Logitech's G915 TKL over Bluetooth: " + STILL_KEYS),
+    ("id-input:modalias:input:b0003v046Dp408Ae0111*", "ID_INPUT_MOUSE=0", "Logitech's MX Keys: " + STILL_KEYS),
+    ("id-input:modalias:input:b0003v046Dp4066e0111*", "ID_INPUT_MOUSE=0", "Logitech's Craft keyboard: " + STILL_KEYS),
+    ("id-input:modalias:input:b0003v068Ep00F2*", "ID_INPUT_JOYSTICK=1", "CH Products' Pro Pedals: " + CONTROLLER),
+    ("id-input:modalias:input:b0003v044FpB68F*", "ID_INPUT_JOYSTICK=1", "Thrustmaster's T.Pendular Rudder: " + CONTROLLER),
+    ("id-input:modalias:input:b0003v26CEp01A2*", "ID_INPUT_KEY=", "ASRock's 'LED Controller': " + NO_INPUT),
+    ("id-input:modalias:input:b0003v06A3p0763*", "ID_INPUT_JOYSTICK=1", "Saitek's PLC Pro Flight Rudder Pedals: " + CONTROLLER),
+    ("id-input:modalias:input:b0003v11FFpA701*", "ID_INPUT_JOYSTICK=1", "PXN's HB S handbrake: " + CONTROLLER))}
 
 
 # Lines of tmpfiles.d that were read: (file, the line with single spaces): why it is all right. The four of CUPS were found by the first build on GitHub (2026-12-15).
@@ -543,7 +691,9 @@ KNOWN_LINES = {("cups-lp.conf", f"c /dev/lp{n} 0660 root lp - 6:{n}"): LP for n 
 
 
 def check(root: Path) -> list[str]:
-    return [f"{f.relative_to(root)}:{n} {what}: {text}" for f, n, text, what in found(root) if (f.name, text) not in KNOWN and (f.name, text) not in KNOWN_LINES]
+    return [f"{f.relative_to(root)}:{n} {what}: {text}" for f, n, text, what in found(root)
+            if (f.name, text) not in KNOWN and (f.name, text) not in KNOWN_LINES and (f.name, text) not in KNOWN_HWDB
+            and not ((f.name, text) in KNOWN_GDU and what.startswith(f"changes a property that {TAKER} reads"))]
 
 
 def main() -> int:
@@ -554,7 +704,7 @@ def main() -> int:
     for line in bad:
         print("udev-check:", line, file=sys.stderr)
     if not bad:
-        print(f"udev-check: no rule gives input away or runs a program for a made-up device, except the {len(KNOWN) + len(KNOWN_LINES)} that were read")
+        print(f"udev-check: no rule gives input away or runs a program for a made-up device, except the {len(KNOWN) + len(KNOWN_LINES) + len(KNOWN_HWDB) + len(KNOWN_GDU)} that were read")
     return 1 if bad else 0
 
 
