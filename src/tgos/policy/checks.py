@@ -840,7 +840,8 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
         if mb.separator_errors:
             problems.append(f"measurement error separators in PCR {sorted(set(mb.separator_errors))}")
         if mb.anomalies:
-            problems.append("event-log structure shows post-boot PCR extension or an ambiguous boot: " + "; ".join(mb.anomalies[:4]))
+            problems.append("event-log structure shows post-boot PCR extension or an ambiguous boot: "
+                            + "; ".join(measured.named(mb.anomalies, "anomalies", limit=4)))
             queue += [("anomaly", a) for a in mb.anomalies]
         cmdline_problems = kcmd.integrity_problems(mb.kernel_cmdline)  # policy-1/6: malformed, bootconfig, unclean line
         problems += cmdline_problems
@@ -855,7 +856,7 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
             # MokManager, an unlisted GRUB after a rollback, post-boot extension...); the prefix must not frame them.
             problems.append("the boot path is not the one TGOS accepts for PCR 8's GRUB kernel load (shim -> [a listed "
                             "MokManager] -> an allowlisted GRUB -> one kernel): "
-                            + "; ".join((boot_path.problems + boot_path.consistency)[:3]))
+                            + "; ".join(measured.named(boot_path.problems + boot_path.consistency, "problems", limit=3)))
             queue += [("boot", p) for p in boot_path.problems + boot_path.consistency]
         seal_params = ima_seal_params(mb.kernel_cmdline)
         if seal_params.disables:
@@ -894,12 +895,15 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
                   "; ".join(problems) or (f"{len(mb.boot_apps)} boot applications measured; boot loader: {mb.bootloader}."
                                           + path_note + sealed.get(ctx.boot_seal or "", "")),
                   mb2_remedy,
-                  "EAC-4", {"boot_apps": [a.path for a in mb.boot_apps], "bootloader": mb.bootloader, "anomalies": mb.anomalies,
+                  "EAC-4", {"boot_apps": [measured.cut(a.path) for a in mb.boot_apps[:measured.LISTED_NAMED]],
+                            "boot_apps_total": len(mb.boot_apps),          # KI-112: the first LISTED_NAMED paths, cut
+                            "bootloader": mb.bootloader, "anomalies": measured.named(mb.anomalies, "anomalies"),
                             "boot_seal": ctx.boot_seal,
                             "boot_path": {"grub": boot_path.grub.label if boot_path.grub else None,
                                           "kernel_pcr4_event": boot_path.kernel.index if boot_path.kernel else None,
-                                          "problems": boot_path.problems,
-                                          "pcr9_consistency (event labels, not digest-bound)": boot_path.consistency},
+                                          "problems": measured.named(boot_path.problems, "problems"),
+                                          "pcr9_consistency (event labels, not digest-bound)":
+                                              measured.named(boot_path.consistency, "labels")},
                             "ima_seal_parameters": seal_params.all()}))
 
     # --- Secure Boot ---------------------------------------------------------------------------------------------
@@ -936,7 +940,8 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
         device_warn = _device_authority_warning(mb, wk)
         st = (FAIL if (unknown or non_cert or not boot_certs or mb.pcr7_unexplained)
               else (WARN if option_rom or device_warn else PASS))
-        detail = ("Authorities used (PCR 7): " + "; ".join(names)) if (certs or non_cert) else "No certificate authorities measured in PCR 7."
+        detail = (("Authorities used (PCR 7): " + "; ".join(measured.named(names, "authorities")))      # KI-112 review RB112-1
+                  if (certs or non_cert) else "No certificate authorities measured in PCR 7.")
         if certs and not boot_certs:
             detail += ". No boot-path authority: only option-ROM authorities are logged."
         if mb.pcr7_unexplained:
@@ -956,10 +961,13 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
                   "" if st == PASS else ("No action needed for the boot chain; the warning concerns "
                                          + " and ".join(concerns) + "." if st == WARN else
                                          "Boot only components signed by well-known keys (see Epic's list); custom-signed boot paths are fine for the general boot entry but not for protected play."),
-                  "EAC-3", {"unknown": [a.subject for a in unknown] + [a.subject or a.variable for a in non_cert],
-                            "option_rom": [a.subject for a in option_rom],
-                            "spdm_device_authorities": [str(getattr(a, "subject", "") or getattr(a, "kind", "") or a)
-                                                        for a in (getattr(mb, "device_authorities", None) or [])]}))
+                  "EAC-3", {"unknown": measured.named([a.subject for a in unknown] + [a.subject or a.variable for a in non_cert],
+                                                      "authorities"),
+                            "option_rom": measured.named([a.subject for a in option_rom], "authorities"),
+                            "authorities_total": len(certs) + len(non_cert),
+                            "spdm_device_authorities": measured.named(
+                                [str(getattr(a, "subject", "") or getattr(a, "kind", "") or a)
+                                 for a in (getattr(mb, "device_authorities", None) or [])], "authorities")}))
 
     first_app = mb.boot_apps[0] if mb is not None and mb.boot_apps else None
     first_shim = wk.shims.match(first_app.sha256) if first_app else None
@@ -1069,7 +1077,7 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
             reasons.append("no boot application measured in PCR 4")
         elif first_shim is None:
             reasons.append(f"unknown first-stage boot application (PCR 4 #{first_app.index}: Authenticode SHA-256 "
-                           f"{first_app.sha256[:16]}..., logged as '{first_app.path or first_app.type_name}') - not a "
+                           f"{first_app.sha256[:16]}..., logged as '{measured.cut(first_app.path or first_app.type_name)}') - not a "
                            f"Microsoft-signed shim build in the reference allowlist ({len(wk.shims)} builds"
                            + (f"; allowlist unavailable: {wk.shims.source}" if not len(wk.shims) else "") + ")"
                            + (f"; it ran before the allowlisted {wk.shims.match(later_shim.sha256).label} shim "
@@ -1119,7 +1127,7 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
                   + (f" ({len(option_rom)} option-ROM authority not counted)" if option_rom else "") + "."
                   + f" No PCR 2 or PCR 4 measurement is on Microsoft's dbx list for 64-bit x86 PCs (as of "
                     f"{dbxlist.LIST_DATE})."
-                  if ok else "; ".join(reasons) + ".")
+                  if ok else "; ".join(measured.named(reasons, "reasons")) + ".")
         # Review FF3-9/FF3-1: a boot-path problem measured.py can explain (an unlisted GRUB build after a rollback,
         # MokManager, firmware applications before shim) gets its own remediation; else the generic one.
         k1_remedy = "" if ok else next(
@@ -1131,11 +1139,12 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
                   k1_remedy, "EAC-1",
                   {"first_stage": {"sha256": first_app.sha256 if first_app else None,
                                    "allowlisted": first_shim.label if first_shim else None},
-                   "db_authorities": [a.subject for a in boot_ca],
+                   "db_authorities": measured.named([a.subject for a in boot_ca], "authorities"),
                    "db_authority_before_shim": bool(boot_ca_first),
                    "boot_path": {"grub": k1_path.grub.label if k1_path.grub else None,
                                  "kernel_sha256": k1_path.kernel.sha256 if k1_path.kernel else None,
-                                 "problems": k1_path.problems, "pcr9_consistency": k1_path.consistency},
+                                 "problems": measured.named(k1_path.problems, "problems"),
+                                 "pcr9_consistency": measured.named(k1_path.consistency, "labels")},
                    # D-078: the list this appraiser judged PCR 2 and PCR 4 against (in a signed result: the verifier's)
                    "dbx_list": measured.dbx_evidence(mb)}))
 
