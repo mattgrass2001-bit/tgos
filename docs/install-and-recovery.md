@@ -520,7 +520,7 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   but for addresses of their own, and a signature counts only for its address: a PC that follows the tested versions never
   accepts one.
 
-- **A new version causes trouble:** **on `dev` since 2026-12-15, not in a released version yet** (E-170, E-201: UNIT, and a lab VM run that passed after two fixes; **[UNTESTED]** on a
+- **A new version causes trouble:** **on `dev` since 2026-12-15, not in a released version yet** (E-170, E-201: UNIT, and a lab VM run without local rpm-ostree changes that passed after two fixes; **[UNTESTED]** on a
   PC): run `ujust tgos-updates back` in a terminal and restart. It names the version you run and the older one in the boot
   menu and asks first; then it asks for your password. The older version starts from the next restart on, and the daily update does
   not load the newer one again; the next version that is published is loaded as usual. If the new version does not get as far as the
@@ -534,7 +534,9 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   in your home folder stay as they are; system settings that changed since the update (a new password, a Wi-Fi network saved for all
   users) are as they were in the older version. Choosing the version you left once in the boot menu does not end the skip; to try it
   again for good, run `sudo bootc upgrade` (with local rpm-ostree changes: `sudo rpm-ostree upgrade`) in the version you went back to,
-  then restart. In 0.1.8 and older, which do not have `back`, do this instead,
+  then restart. With local rpm-ostree changes, a shutdown while the daily update loads the version you left was not tried in a VM
+  (KI-116, E-202): if that version is first in the boot menu after such a start, run `ujust tgos-updates back` once more **[UNTESTED]**.
+  In 0.1.8 and older, which do not have `back`, do this instead,
   in this order: start the previous version from the boot menu (the entries with
   `ostree:1`), run `ujust tgos-updates hold` in a terminal, and restart. Without the hold the updater installs the same version
   again the next day; `sudo bootc rollback` alone does not last for the same reason, and neither Bazzite's updater app nor the

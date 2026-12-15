@@ -1560,7 +1560,8 @@ Open decisions that only the project's owner can take are not recorded here unti
   was read in the units and not seen in a VM. *Later, 2026-12-15:* at a real shutdown in a VM (VIRTUAL, case 7 of E-170's lab run,
   [record](../evidence/fixes/updates-back/README.md#the-lab-run-virtual-2026-12-15)) the updater's stop came before ostree's finalization and the lock held, but greenboot
   then made the kept-out version the next start ([KI-116](known-issues.md), open): the gap is not closed. The wait on the
-  rpm-ostree path is still not seen.
+  rpm-ostree path is still not seen. *Later (E-201, VIRTUAL, [record](../evidence/fixes/updates-back/e201/README.md)):* with D-089 on `dev` the same case passed; the
+  older version still ran after one more restart. 0.1.8 keeps the gap; the rpm-ostree path is E-202's.
 - **Evidence:** E-132, [record](../evidence/fixes/failed-updates/README.md),
   [shutdown-source.txt](../evidence/fixes/failed-updates/shutdown-source.txt); `tests/test_failed_updates.py`.
 
@@ -2551,7 +2552,8 @@ Open decisions that only the project's owner can take are not recorded here unti
   release, 0.1.8 and older keep the old way, and the documents say so. UNIT only: no VM or PC has run it. *Later, 2026-12-15:* one
   VIRTUAL run of `lab/updates-back-test.sh` (E-170, [record](../evidence/fixes/updates-back/README.md#the-lab-run-virtual-2026-12-15)): 81 of 84 checks
   ok. Open: the answer echoed from a pipe comes after pkexec's line in a log (low), and [KI-116](known-issues.md) (high), which can
-  undo `back` after a shutdown during the daily update. Not run on a PC.
+  undo `back` after a shutdown during the daily update. Not run on a PC. *Later, 2026-12-15:* both are fixed on `dev` (E-178, D-089)
+  and passed in a second VM run (E-201, VIRTUAL, 88 of 88 checks, [record](../evidence/fixes/updates-back/e201/README.md)); the rpm-ostree path at a shutdown is E-202's.
 - **Evidence:** `tests/test_failed_updates.py`, `tests/test_update_source.py`, [record](../evidence/fixes/updates-back/README.md),
   [first review](../evidence/fixes/updates-back/review.md), [second review](../evidence/fixes/updates-back/review-2.md).
 

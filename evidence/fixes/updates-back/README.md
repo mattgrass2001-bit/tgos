@@ -1,6 +1,7 @@
 # `ujust tgos-updates back`: going back from a bad update without stopping updates (E-170, D-085)
 
-**Level: UNIT, and one VIRTUAL run with 3 of 84 checks failed (below).** Nothing here ran on a PC. In the tests rpm-ostree, ostree,
+**Level: UNIT, and two VIRTUAL runs: the first with 3 of 84 checks failed (below), the second, with E-178's fixes, 88 of 88 (E-201,
+[record](e201/README.md)).** Nothing here ran on a PC. In the tests rpm-ostree, ostree,
 journalctl and pkexec are stand-ins; the lab run used the real ones in a VM.
 
 ## The problem a newcomer had

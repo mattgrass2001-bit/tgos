@@ -31,9 +31,13 @@ The first run had 84 checks, 3 of them failed. Case 7 has four more checks now, 
 Everything that passed in E-170 passed again. That includes cases 2 to 6, D-086's lock at the shutdown ("Not finalizing; deployment is
 locked for finalization"), greenboot's own way back in case 8, and the start in Protected Gaming Mode with `met_on_virtual_tpm` at the end.
 
+A review of these records found 11 points, all confirmed; 10 are handled, and the script's header is left to the updates thread
+([review.md](review.md)).
+
 ## Not shown
 
 - A PC (PHYSICAL), and `pkexec`'s password window in a terminal on the desktop.
 - The rpm-ostree path at a shutdown, on 0.1.8 or on `dev`. That is E-202's question; its lab test is `lab/rpmostree-shutdown-test.sh`.
-- The parts of the fix that this test cannot reach in a VM: a real GRUB fallback, a choice in the boot menu, and a start while
-  greenboot counts failed starts. The unit tests cover them (E-178).
+- What the fix itself decides at a choice in the boot menu made while greenboot's trigger is set, at a GRUB fallback, and at the
+  starts greenboot counts. It logs only when it clears. Case 8 did run four counted failed starts and GRUB's fallback with the fix in
+  the image, and greenboot's way back still worked. The unit tests cover the branches (E-178).
