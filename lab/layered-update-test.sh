@@ -9,11 +9,11 @@
 # refused step, `stable` goes to it, uupd runs once more as its timer starts it, and the VM restarts into it if it was loaded. [UNTESTED]: nobody has run this step yet (E-200).
 #
 # The 0.1.7 image is the lab's own build of v0.1.7 (localhost/tgos:dev); it is pushed signed as registry tgos:0.1.7. The timer is moved by a runtime drop-in
-# (/run, gone at the next start; OnActiveSec=30s, RandomizedDelaySec=0) so that it fires 30 s later: uupd.service then runs exactly as its timer starts it. Evidence: evidence/M5/VERSION/layered-update/.
+# (/run, gone at the next start; OnActiveSec=30s, RandomizedDelaySec=0) so that it fires 30 s later: uupd.service then runs exactly as its timer starts it. Evidence: evidence/M5/VERSION/layered-update/, with TAKEBACK evidence/M5/VERSION/layered-update-TAKEBACK/.
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 need skopeo podman python3 curl
 VER="${1:?VERSION}"; PKG="${2:-cowsay}"; TAKEBACK="${3:-}"; VM=tgos-dev; REG=registry.tgos.lab:5000; KEYS="$LAB_KEYS/image-signing"
-EV="$REPO/evidence/M5/$VER/layered-update"; mkdir -p "$EV"
+EV="$REPO/evidence/M5/$VER/layered-update${TAKEBACK:+-$TAKEBACK}"; mkdir -p "$EV"   # a take-back run keeps the records of the run without one (E-145)
 gssh() { "$REPO/lab/vm-ssh.sh" "$VM" "$@"; }
 step() { echo; echo "=================== [$(date -u +%H:%M:%SZ)] $*"; }
 boot_id() { gssh 'cat /proc/sys/kernel/random/boot_id' 2>/dev/null || true; }
