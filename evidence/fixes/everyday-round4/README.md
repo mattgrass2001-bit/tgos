@@ -7,7 +7,7 @@
 - `run.sh` reruns the checks in about half a minute: the new tests on this tree (18 pass), on an image without the new file (18 fail), against 17 mutants of `image/files/usr/bin/game-performance`, the file mode,
   and 6 mutants of the install loop in `image/build/build.sh` (a copy of the repository's folders is changed, never the real files). A mutant whose `sed` expression fails or changes nothing is reported as that, not as a result.
 - `run-output.txt` is its output on the final tree.
-- `review.md` is the independent reviewer's report on the first version (see below). Only the owner's first name, which it quoted from the removed section, was replaced by "the owner" (CLAUDE.md rule 4).
+- `review.md` is the independent reviewer's report on the first version (see below). Only two things were replaced (CLAUDE.md rule 4): the owner's first name, which it quoted from the removed section, by "the owner", and a third party's e-mail address inside a kernel-list link, by a note.
 
 ## What the round found (the reasons are in docs/linux-annoyances.md)
 
