@@ -126,6 +126,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-106](#d-106) | The verdict counts K-10 on TGOS protected boots: the kernel and the initrd of a published release, by PCR 4 and PCR 9 digests | accepted; UNIT and VIRTUAL vectors | 2026-12-15 |
 | [D-107](#d-107) | A firmware log that does not replay in a PCR the policy never reads still fails MB-1, but no longer hides the other checks | accepted; UNIT | 2026-12-15 |
 | [D-110](#d-110) | At the login, one desktop notice says that greenboot took an update back, or that GRUB started the previous version instead of it | accepted | 2026-12-15 |
+| [D-111](#d-111) | `ujust tgos-updates status` says in words what updates do on this PC, and changes nothing | accepted; UNIT | 2026-12-15 |
 
 ## Records
 
@@ -1569,7 +1570,7 @@ Open decisions that only the project's owner can take are not recorded here unti
   [record](../evidence/fixes/updates-back/README.md#the-lab-run-virtual-2026-12-15)) the updater's stop came before ostree's finalization and the lock held, but greenboot
   then made the kept-out version the next start ([KI-116](known-issues.md), open): the gap is not closed. The wait on the
   rpm-ostree path is still not seen. *Later (E-201, VIRTUAL, [record](../evidence/fixes/updates-back/e201/README.md)):* with D-089 on `dev` the same case passed; the
-  older version still ran after one more restart. 0.1.8 keeps the gap; the rpm-ostree path is E-202's.
+  older version still ran after one more restart. 0.1.8 keeps the gap; on the rpm-ostree path it was seen in a VM (E-202, [record](../evidence/fixes/rpmostree-shutdown/README.md)).
 - **Evidence:** E-132, [record](../evidence/fixes/failed-updates/README.md),
   [shutdown-source.txt](../evidence/fixes/failed-updates/shutdown-source.txt); `tests/test_failed_updates.py`.
 
@@ -2561,7 +2562,8 @@ Open decisions that only the project's owner can take are not recorded here unti
   VIRTUAL run of `lab/updates-back-test.sh` (E-170, [record](../evidence/fixes/updates-back/README.md#the-lab-run-virtual-2026-12-15)): 81 of 84 checks
   ok. Open: the answer echoed from a pipe comes after pkexec's line in a log (low), and [KI-116](known-issues.md) (high), which can
   undo `back` after a shutdown during the daily update. Not run on a PC. *Later, 2026-12-15:* both are fixed on `dev` (E-178, D-089)
-  and passed in a second VM run (E-201, VIRTUAL, 88 of 88 checks, [record](../evidence/fixes/updates-back/e201/README.md)); the rpm-ostree path at a shutdown is E-202's.
+  and passed in a second VM run (E-201, VIRTUAL, 88 of 88 checks, [record](../evidence/fixes/updates-back/e201/README.md)); on the rpm-ostree path at a shutdown D-089 held for a version that greenboot took back (E-202, VIRTUAL,
+  [record](../evidence/fixes/rpmostree-shutdown/README.md)); a version left with `back` was not run there.
 - **Evidence:** `tests/test_failed_updates.py`, `tests/test_update_source.py`, [record](../evidence/fixes/updates-back/README.md),
   [first review](../evidence/fixes/updates-back/review.md), [second review](../evidence/fixes/updates-back/review-2.md).
 
@@ -2721,7 +2723,9 @@ Open decisions that only the project's owner can take are not recorded here unti
   file system writable outside the unit too, as greenboot's own step does at every start; this adds nothing to that. UNIT only: case 7
   of `lab/updates-back-test.sh` checks it in a VM and has not been run with the fix. *Later, 2026-12-15:* it has (E-201, VIRTUAL,
   [record](../evidence/fixes/updates-back/e201/README.md)). TGOS cleared greenboot's trigger at the start after the locked shutdown, greenboot did not take that start for
-  GRUB's fallback, and after one more restart the older version still ran. Not on a PC; the rpm-ostree path is E-202's. A PC with a deployment of another stateroot first in
+  GRUB's fallback, and after one more restart the older version still ran. Not on a PC. On the rpm-ostree path, with a package layered,
+  the same held for a version that greenboot took back (E-202, VIRTUAL, [record](../evidence/fixes/rpmostree-shutdown/README.md)); there
+  0.1.8, without the fix, made the failed version the default again. A version left with `back` was not run there. A PC with a deployment of another stateroot first in
   the boot menu is handled as greenboot's `main` handles it: bootc compares only deployments of the running one's stateroot.
 - **Evidence:** `tests/test_unfinalized_trigger.py`, [record](../evidence/fixes/unfinalized-trigger/README.md),
   [review](../evidence/fixes/unfinalized-trigger/review.md).
@@ -2771,6 +2775,51 @@ Open decisions that only the project's owner can take are not recorded here unti
   - UNIT only. KDE Plasma's notification service and a real way back of greenboot with the note are **[UNTESTED]**.
 - **Evidence:** E-222; `image/files/usr/libexec/tgos/tgos-failed-updates`, `src/tgos/dashboard/notice.py`,
   `tests/test_failed_updates.py`, `tests/test_login_notice.py`, [record](../evidence/fixes/update-notice/README.md).
+
+### D-111
+
+**`ujust tgos-updates status` says in words what updates do on this PC, and changes nothing**
+
+- **Status:** accepted; UNIT.
+- **Decided:** 2026-12-15 ([E-223](../DEVELOPMENT.md)).
+- **Context:** `ujust tgos-updates` without a word follows the tested versions (D-085's recipe). On a held PC, or on one that
+  follows the developer builds, that changes where updates come from. So a person who only wanted to know could not ask without
+  changing something. `sudo bootc status` shows addresses and digests, not "held" or "developer builds"; it does not show the
+  versions that updates skip (D-036), nor whether the daily update (Universal Blue's `uupd.timer`) is on.
+- **Decision:**
+  - The word `status` makes the recipe start `tgos-failed-updates status` at once, as the person, before it reads anything
+    and without `pkexec`. No word still follows the tested versions.
+  - The program only asks and reads: `rpm-ostree status --json`, `systemctl is-active` of the updaters, `systemctl show` of
+    `uupd.timer` and `uupd.service`, `data/update-source.json` of the running image and the skip list. It writes nothing.
+  - It names the running version and where updates come from, in words: the tested versions, a held version, the developer
+    builds, one build held by its digest (with or without a tag), an address without TGOS's signature check, or an address
+    that TGOS does not publish to. Then a version loaded for the next start, or another version that starts next. That one
+    is told by its deployment, not by its number, because all developer builds carry one number; the same build under
+    another address (as after `hold`) or with other kernel parameters is called the same build.
+  - It says whether an update runs now, lists the skipped versions one per line with why and when, and says whether the
+    daily update's timer is on now and after a restart (`ujust toggle-updates` changes only the second), or masked. It
+    gives its next run, and its last run with the result.
+  - Where it cannot tell, it says so instead of guessing: rpm-ostree does not answer (exit 1), systemctl does not answer,
+    the list cannot be read as this user (it names the `sudo` command), or the list is damaged (then updates skip nothing).
+  - Wording and the independent review: [record](../evidence/fixes/updates-status/README.md).
+- **Rejected alternatives and why:**
+  1. Bare `ujust tgos-updates` first shows the state and then asks: it would change what the guide and D-085's tests
+     describe, and a PC in the middle of a bad update needs the plain command to keep working as it does.
+  2. A part of `tgos status`: that command gives the platform's verdict, with exit codes that scripts read (CLAUDE.md).
+     Updates are another question.
+  3. Reading the skip list through `pkexec`: a password prompt for a question that changes nothing. The output names the
+     `sudo` command instead.
+  4. Reusing `updating()`: it takes "cannot tell" for "an update runs", which is right before a change and wrong in a report
+     (review M1).
+- **Consequences:**
+  - Times are systemd's own text in the PC's time zone. systemd keeps the last run of `uupd.service` only for this start:
+    before the first run the output says "no run since the PC started" and points to the journal.
+  - After a failed run `uupd.service` waits 60 s and tries again (`Restart=on-failure`). The daily-update line says so, but
+    `systemctl is-active` calls that wait "activating", so in that minute the output also says that an update runs.
+  - Addresses are judged by the running image's `data/update-source.json`.
+  - UNIT only: real output of rpm-ostree and systemd on a PC is **[UNTESTED]**.
+- **Evidence:** E-223; `image/files/usr/libexec/tgos/tgos-failed-updates`, `image/files/usr/share/ublue-os/just/60-custom.just`,
+  `tests/test_failed_updates.py`, `tests/test_update_source.py`, [record](../evidence/fixes/updates-status/README.md).
 
 ### D-095
 

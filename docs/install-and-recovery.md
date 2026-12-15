@@ -499,8 +499,18 @@ nothing is loaded over a metered connection. A new TGOS on the same Bazzite is 1
   an update in over a month" means that this PC has run the same version for a month: nothing new was published, or the PC
   was not restarted after an update was loaded, or it is on hold (`sudo bootc status` shows a version number instead of
   `stable`; `ujust tgos-updates` ends the hold). The PC works, but it misses security fixes.
+- **What updates do on this PC.** `ujust tgos-updates status` says it in words and changes nothing (on `dev` since 2026-12-15,
+  not released yet; tested only with stand-ins, **[UNTESTED]** on a PC): the running version, whether updates follow the tested
+  versions, a held version or the developer builds, a version loaded for the next start, the versions that updates skip, and
+  whether the daily update is on, with its next and last run. It asks for no password. Only the list of skipped versions may
+  need `sudo` after `tgos attest`, and it says so.
+- **Automatic updates off or on.** Universal Blue's `ujust toggle-updates`, which Bazzite includes, switches the daily update's
+  timer off or on. It changes the timer from the next start on, not right away
+  ([its source](../evidence/fixes/updates-status/sources/README.md); **[UNTESTED]** on TGOS). `ujust tgos-updates status`
+  says which it is now and after a restart.
 
 ```sh
+ujust tgos-updates status      # what updates do on this PC; changes nothing (on dev, unreleased)
 sudo bootc status              # the running, the staged and the previous version, and where updates come from
 sudo bootc upgrade             # look for a new version now; it is used from the next restart
 ujust tgos-updates back        # go back from a version that causes trouble; updates skip only that one (on dev, unreleased)
@@ -538,8 +548,9 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   in your home folder stay as they are; system settings that changed since the update (a new password, a Wi-Fi network saved for all
   users) are as they were in the older version. Choosing the version you left once in the boot menu does not end the skip; to try it
   again for good, run `sudo bootc upgrade` (with local rpm-ostree changes: `sudo rpm-ostree upgrade`) in the version you went back to,
-  then restart. With local rpm-ostree changes, a shutdown while the daily update loads the version you left was not tried in a VM
-  (KI-116, E-202): if that version is first in the boot menu after such a start, run `ujust tgos-updates back` once more **[UNTESTED]**.
+  then restart. With local rpm-ostree changes the same shutdown was tried in a VM for a version that greenboot took back, and `dev` kept
+  the older version (KI-116, E-202); 0.1.8 did not: the failed version became the default again (the next paragraph's way back, not
+  tried in this state **[UNTESTED]**; `hold` drops packages added with rpm-ostree and asks first).
   In 0.1.8 and older, which do not have `back`, do this instead,
   in this order: start the previous version from the boot menu (the entries with
   `ostree:1`), run `ujust tgos-updates hold` in a terminal, and restart. Without the hold the updater installs the same version

@@ -1,0 +1,78 @@
+E-223: tests/test_failed_updates.py and tests/test_update_source.py as they are in this change, run on dev 0a6cb5c (before the change).
+Command, in a worktree of 0a6cb5c with the two test files copied in:
+  PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/test_failed_updates.py tests/test_update_source.py -rf
+All 70 new tests and the 1 changed one (the usage line of test_the_helper_hands_back_to_the_program_before_it_reads_anything) fail;
+the 348 tests from before pass. Only the names of the failed tests are kept here.
+
+FAILED tests/test_failed_updates.py::test_status_says_what_updates_do_and_changes_nothing
+FAILED tests/test_failed_updates.py::test_status_names_the_address_in_words[ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable-the tested versions of the desktop image]
+FAILED tests/test_failed_updates.py::test_status_names_the_address_in_words[ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-nvidia:stable-the tested versions of the NVIDIA image]
+FAILED tests/test_failed_updates.py::test_status_names_the_address_in_words[ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:0.1.8-nothing newer: held on version 0.1.8 of the desktop image (`ujust tgos-updates hold`)]
+FAILED tests/test_failed_updates.py::test_status_names_the_address_in_words[ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-nvidia:0.1.8-nothing newer: held on version 0.1.8 of the NVIDIA image (`ujust tgos-updates hold`)]
+FAILED tests/test_failed_updates.py::test_status_names_the_address_in_words[ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-dev:latest-the developer builds of the desktop image, made before any test has run on them (`ujust tgos-updates dev`)]
+FAILED tests/test_failed_updates.py::test_status_names_the_address_in_words[ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-nvidia-dev:latest-the developer builds of the NVIDIA image, made before any test has run on them (`ujust tgos-updates dev`)]
+FAILED tests/test_failed_updates.py::test_status_names_the_address_in_words[ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-dev@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-nothing newer: held on one developer build of the desktop image, aaaaaaaaaaaa]
+FAILED tests/test_failed_updates.py::test_status_names_the_address_in_words[ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-dev:latest@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-nothing newer: held on one developer build of the desktop image, aaaaaaaaaaaa]
+FAILED tests/test_failed_updates.py::test_status_names_the_address_in_words[ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-nothing newer: held on one build of the desktop image, aaaaaaaaaaaa]
+FAILED tests/test_failed_updates.py::test_status_names_the_address_in_words[ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-nothing newer: held on one build of the desktop image, aaaaaaaaaaaa]
+FAILED tests/test_failed_updates.py::test_status_names_the_address_in_words[ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-nvidia-dev@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-nothing newer: held on one developer build of the NVIDIA image, aaaaaaaaaaaa]
+FAILED tests/test_failed_updates.py::test_status_names_the_address_in_words[ostree-unverified-registry:ghcr.io/mattgrass2001-bit/tgos:stable-the tested versions of the desktop image WITHOUT a check of TGOS's signature (`ujust tgos-updates` sets the signed address again)]
+FAILED tests/test_failed_updates.py::test_status_names_the_address_in_words[ostree-unverified-image:docker://ghcr.io/mattgrass2001-bit/tgos:stable-the tested versions of the desktop image WITHOUT a check of TGOS's signature (`ujust tgos-updates` sets the signed address again)]
+FAILED tests/test_failed_updates.py::test_status_names_the_address_in_words[ostree-unverified-registry:ghcr.io/mattgrass2001-bit/tgos-dev:latest-the developer builds of the desktop image, made before any test has run on them (`ujust tgos-updates dev`) WITHOUT a check of TGOS's signature (`ujust tgos-updates` sets the signed address again)]
+FAILED tests/test_failed_updates.py::test_status_names_the_address_in_words[ostree-unverified-registry:ghcr.io/mattgrass2001-bit/tgos:0.1.8-nothing newer: held on version 0.1.8 of the desktop image (`ujust tgos-updates hold`) WITHOUT a check of TGOS's signature (`ujust tgos-updates` sets the signed address again)]
+FAILED tests/test_failed_updates.py::test_status_names_the_address_in_words[ostree-unverified-registry:ghcr.io/mattgrass2001-bit/tgos@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-nothing newer: held on one build of the desktop image, aaaaaaaaaaaa WITHOUT a check of TGOS's signature (`ujust tgos-updates` sets the signed address again)]
+FAILED tests/test_failed_updates.py::test_status_names_the_address_in_words[ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:latest-ghcr.io/mattgrass2001-bit/tgos:latest, which is not an address that TGOS publishes to; `ujust tgos-updates` brings the PC back to the tested versions]
+FAILED tests/test_failed_updates.py::test_status_names_the_address_in_words[ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:0.1.8-rc1-ghcr.io/mattgrass2001-bit/tgos:0.1.8-rc1, which is not an address that TGOS publishes to; `ujust tgos-updates` brings the PC back to the tested versions]
+FAILED tests/test_failed_updates.py::test_status_names_the_address_in_words[ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-dev:0.1.8-ghcr.io/mattgrass2001-bit/tgos-dev:0.1.8, which is not an address that TGOS publishes to; `ujust tgos-updates` brings the PC back to the tested versions]
+FAILED tests/test_failed_updates.py::test_status_names_the_address_in_words[ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-dev-ghcr.io/mattgrass2001-bit/tgos-dev, which is not an address that TGOS publishes to; `ujust tgos-updates` brings the PC back to the tested versions]
+FAILED tests/test_failed_updates.py::test_status_names_the_address_in_words[ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-dev:stable-ghcr.io/mattgrass2001-bit/tgos-dev:stable, which is not an address that TGOS publishes to; `ujust tgos-updates` brings the PC back to the tested versions]
+FAILED tests/test_failed_updates.py::test_status_names_the_address_in_words[ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:dev-ghcr.io/mattgrass2001-bit/tgos:dev, which is not an address that TGOS publishes to; `ujust tgos-updates` brings the PC back to the tested versions]
+FAILED tests/test_failed_updates.py::test_status_names_the_address_in_words[ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-extra:stable-ghcr.io/mattgrass2001-bit/tgos-extra:stable, which is not an address that TGOS publishes to; `ujust tgos-updates` brings the PC back to the tested versions]
+FAILED tests/test_failed_updates.py::test_status_names_the_address_in_words[ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-nvidia-open:stable-ghcr.io/mattgrass2001-bit/tgos-nvidia-open:stable, which is not an address that TGOS publishes to; `ujust tgos-updates` brings the PC back to the tested versions]
+FAILED tests/test_failed_updates.py::test_status_names_the_address_in_words[ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos@sha256:abc-ghcr.io/mattgrass2001-bit/tgos@sha256:abc, which is not an address that TGOS publishes to; `ujust tgos-updates` brings the PC back to the tested versions]
+FAILED tests/test_failed_updates.py::test_status_names_the_address_in_words[ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-ghcr.io/mattgrass2001-bit/tgos:stable@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, which is not an address that TGOS publishes to; `ujust tgos-updates` brings the PC back to the tested versions]
+FAILED tests/test_failed_updates.py::test_status_reads_a_registry_with_a_port
+FAILED tests/test_failed_updates.py::test_status_of_a_pc_that_runs_no_tgos_image
+FAILED tests/test_failed_updates.py::test_status_names_a_loaded_update_and_another_next_start
+FAILED tests/test_failed_updates.py::test_status_tells_developer_builds_apart_by_their_digest
+FAILED tests/test_failed_updates.py::test_status_says_when_the_next_start_is_the_same_build
+FAILED tests/test_failed_updates.py::test_status_says_when_an_update_runs[units0-activating]
+FAILED tests/test_failed_updates.py::test_status_says_when_an_update_runs[units1-active]
+FAILED tests/test_failed_updates.py::test_status_says_when_an_update_runs[units2-deactivating]
+FAILED tests/test_failed_updates.py::test_status_says_when_an_update_runs[units3-reloading]
+FAILED tests/test_failed_updates.py::test_status_says_when_an_update_runs[units4-refreshing]
+FAILED tests/test_failed_updates.py::test_status_says_when_rpm_ostree_works_for_an_update
+FAILED tests/test_failed_updates.py::test_status_does_not_guess_when_systemctl_does_not_answer
+FAILED tests/test_failed_updates.py::test_status_says_plainly_when_rpm_ostree_does_not_answer[fault0-it took too long]
+FAILED tests/test_failed_updates.py::test_status_says_plainly_when_rpm_ostree_does_not_answer[fault1-it gave an error]
+FAILED tests/test_failed_updates.py::test_status_says_plainly_when_rpm_ostree_does_not_answer[fault2-it gave an error]
+FAILED tests/test_failed_updates.py::test_status_says_plainly_when_rpm_ostree_does_not_answer[fault3-it gave an error]
+FAILED tests/test_failed_updates.py::test_status_lists_the_skipped_versions_and_why
+FAILED tests/test_failed_updates.py::test_status_says_how_to_see_a_list_it_cannot_read
+FAILED tests/test_failed_updates.py::test_status_says_when_the_list_is_damaged[{not json]
+FAILED tests/test_failed_updates.py::test_status_says_when_the_list_is_damaged[{"format": "tgos-failed-updates/0", "entries": []}]
+FAILED tests/test_failed_updates.py::test_status_says_when_the_list_is_damaged[["sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"]]
+FAILED tests/test_failed_updates.py::test_status_says_what_the_daily_update_does[timer0-service0-switched off (uupd.timer is disabled); `ujust toggle-updates` turns it on again from the next start; last run ended Tue 2026-12-15 04:03:12 CST, successfully]
+FAILED tests/test_failed_updates.py::test_status_says_what_the_daily_update_does[timer1-service1-on until the next restart, then off (uupd.timer is disabled), next run Wed 2026-12-16 04:00:00 CST; last run ended]
+FAILED tests/test_failed_updates.py::test_status_says_what_the_daily_update_does[timer2-service2-switched off (uupd.timer is not enabled);]
+FAILED tests/test_failed_updates.py::test_status_says_what_the_daily_update_does[timer3-service3-on from the next start (it is not running now); last run ended]
+FAILED tests/test_failed_updates.py::test_status_says_what_the_daily_update_does[timer4-service4-on, next run Wed 2026-12-16 04:00:00 CST;]
+FAILED tests/test_failed_updates.py::test_status_says_what_the_daily_update_does[timer5-service5-on, next run]
+FAILED tests/test_failed_updates.py::test_status_says_what_the_daily_update_does[timer6-service6-switched off for good (uupd.timer is masked): no update comes by itself.]
+FAILED tests/test_failed_updates.py::test_status_says_what_the_daily_update_does[timer7-service7-switched off for good (uupd.timer is masked): no update comes by itself.]
+FAILED tests/test_failed_updates.py::test_status_says_what_the_daily_update_does[timer8-service8-its timer (uupd.timer) is not on this system, or systemd does not answer.]
+FAILED tests/test_failed_updates.py::test_status_says_what_the_daily_update_does[timer9-service9-its timer (uupd.timer) is not on this system, or systemd does not answer.]
+FAILED tests/test_failed_updates.py::test_status_says_what_the_daily_update_does[timer10-service10-on; last run ended Tue 2026-12-15 04:03:12 CST, successfully.]
+FAILED tests/test_failed_updates.py::test_status_says_what_the_daily_update_does[timer11-service11-on, next run Wed 2026-12-16 04:00:00 CST; last run ended Tue 2026-12-15 04:03:12 CST, with an error (exit-code; journalctl -b -u uupd.service says why).]
+FAILED tests/test_failed_updates.py::test_status_says_what_the_daily_update_does[timer12-service12-with an error (unknown; journalctl]
+FAILED tests/test_failed_updates.py::test_status_says_what_the_daily_update_does[timer13-service13-on, next run Wed 2026-12-16 04:00:00 CST; no run since the PC started (`journalctl -u uupd.service` lists earlier ones).]
+FAILED tests/test_failed_updates.py::test_status_says_what_the_daily_update_does[timer14-service14-on, next run Wed 2026-12-16 04:00:00 CST; its last run failed, and it tries again within a minute.]
+FAILED tests/test_failed_updates.py::test_status_says_what_the_daily_update_does[timer15-service15-; it runs now.]
+FAILED tests/test_failed_updates.py::test_status_says_what_the_daily_update_does[timer16-service16-; it runs now.]
+FAILED tests/test_failed_updates.py::test_status_says_what_the_daily_update_does[timer17-service17-; it runs now.]
+FAILED tests/test_failed_updates.py::test_status_says_what_the_daily_update_does[timer18-service18-; it runs now.]
+FAILED tests/test_failed_updates.py::test_status_without_the_address_file_or_a_running_version
+FAILED tests/test_failed_updates.py::test_status_needs_no_root_and_no_password
+FAILED tests/test_update_source.py::test_the_helper_hands_back_to_the_program_before_it_reads_anything
+FAILED tests/test_update_source.py::test_status_hands_over_to_the_program_before_it_reads_anything
+71 failed, 348 passed in 12.10s
