@@ -147,6 +147,21 @@ def card(*children, spacing: int = 6, css: str = "") -> Gtk.Box:
     return b
 
 
+def info_card(title: str, status: str, text: str, lines: list[str], notes: list[dict], note: str) -> Gtk.Box:
+    """A card for what `tgos status` only shows (the TPM, the board): a head line, extra lines, each note with its sources, the note."""
+    head = hbox(10, status_icon({"warn": "warn", "info": "n/a"}.get(status, "unknown"), 24),
+                vbox(2, label(title, "tgos-tile-title"), label(text)))
+    head.append(Gtk.Box(hexpand=True))
+    head.append(provenance_badge("local"))
+    parts = [head] + [label(line, "tgos-mono") for line in lines]
+    for n in notes:
+        parts.append(hbox(8, status_icon("warn" if n["level"] == "warn" else "n/a", 16), label(n["text"])))
+        if n["sources"]:
+            parts.append(label("Sources: " + ", ".join(n["sources"]), "dim-label", "tgos-section-note", selectable=True))
+    parts.append(label(note, "dim-label", "tgos-section-note"))
+    return card(*parts, spacing=8, css="tgos-tile")
+
+
 def action_row(title: str, subtitle: str = "", status: str | None = None) -> Adw.ActionRow:
     row = Adw.ActionRow()
     row.set_use_markup(False)          # check texts contain '<', '&' etc.
@@ -388,20 +403,12 @@ class DashboardWindow(Adw.ApplicationWindow):
         box.append(card(mode_head, label(f"{md.source_check}: {md.detail}", "tgos-mono"),
                         label(md.explanation, "dim-label", "tgos-section-note"), btns, spacing=8, css="tgos-tile"))
 
-        # this PC's TPM (shown only; tgos.status.tpminfo, D-047)
-        tp = m.tpm
-        tpm_head = hbox(10, status_icon({"warn": "warn", "info": "n/a"}.get(tp.status, "unknown"), 24),
-                        vbox(2, label("This PC's TPM", "tgos-tile-title"),
-                             label(tp.text + (f", firmware {tp.firmware}" if tp.firmware else ""))))
-        tpm_head.append(Gtk.Box(hexpand=True))
-        tpm_head.append(provenance_badge("local"))
-        tpm_parts = [tpm_head]
-        for n in tp.notes:
-            tpm_parts.append(hbox(8, status_icon("warn" if n["level"] == "warn" else "n/a", 16), label(n["text"])))
-            if n["sources"]:
-                tpm_parts.append(label("Sources: " + ", ".join(n["sources"]), "dim-label", "tgos-section-note", selectable=True))
-        tpm_parts.append(label(tp.note, "dim-label", "tgos-section-note"))
-        box.append(card(*tpm_parts, spacing=8, css="tgos-tile"))
+        # this PC's TPM and board (shown only; tgos.status.tpminfo and boardinfo, D-047, D-048)
+        tp, bd = m.tpm, m.board
+        box.append(info_card("This PC's TPM", tp.status, tp.text + (f", firmware {tp.firmware}" if tp.firmware else ""), [], tp.notes,
+                             tp.note))
+        box.append(info_card("This PC's board and BIOS", bd.status, bd.text,
+                             [f"Kernel DMA Protection: {bd.dma_protection}"] if bd.dma_protection else [], bd.notes, bd.note))
 
         # tiles
         fb = Gtk.FlowBox()
