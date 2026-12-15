@@ -71,6 +71,7 @@ a scan that takes linear time for every body bounds the structure.
 | IMA list | 300,000 entries (a genuine SHA-2 list that fits into 32 MiB has at most about 286,000) | the list is rejected: no IMA seal, PCR 10 cannot be derived, and TPM-1, MB-1 and MB-2 fail (§6) |
 | EK certificate and each `ek_chain` certificate | at most 16 KiB each, checked after base64 decoding and before anything else in the request is parsed (RE-5) | `400` "ek_certificate too large ..." (the session is not created); an OBJECT IDENTIFIER over 64 bytes, or a sub-identifier over 19 bytes, inside a certificate is a problem and the result is `untrusted` |
 | Certificate subject and issuer in SB-2, SB-3, K-1 and `boot.authorities` | cut to 256 characters (RP-2); a cut text ends with "... [N characters]" | a reader of the signed result must not expect the full name |
+| Per-event lists in MB-2, K-1, SB-2 and `boot.authorities` | texts that differ only in their event numbers are named once, "(and N more like it)"; at most 20 kinds, each cut to 1,024 characters, and one item counts the rest; MB-2's `boot_apps` names the first 20 paths and `boot_apps_total` counts them, SB-2's `authorities_total` the authorities (KI-112, E-215) | display only: the checks' results, the verdict and the remediation read every event |
 | Measured command line | the first 16 KiB are read; the kernel accepts 2,047 bytes | malformed: MB-2, K-2, K-3, K-4, IO-1 and K-6 fail |
 | Time to deliver a request | 30 s per socket operation, 120 s in total | connection closed |
 | Session | 120 s, single use | `400` |
