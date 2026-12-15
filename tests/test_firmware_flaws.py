@@ -703,3 +703,35 @@ def test_the_windows_precheck_reads_the_board_through_windows_own_functions():
                    "boardinfo.describe(", "tpminfo.with_roca(", "cpu=cpu", "pci_current=False", 'cpu[0] == "GenuineIntel"'):
         assert needle in text, needle
     assert "Serial" not in text and "UUID" not in text
+
+
+def test_asrock_rack_is_named_as_itself():
+    assert board("ASRockRack", "W680D4U", "01/01/2024", pci=[(0x8086, 0x7A88)]).notes[0].text.startswith("ASRock Rack lists")
+    assert board("ASRock", "Z790 Taichi", "01/01/2024").notes[0].text.startswith("ASRock lists")
+
+
+def test_the_windows_pci_ids_and_registry_values(monkeypatch):
+    """A stand-in for winreg: the subkeys of Enum\\PCI as Windows names them."""
+    from test_check_windows_pc import pc
+    keys = ["VEN_8086&DEV_7A04&SUBSYS_86941043&REV_11", "VEN_10DE&DEV_2684&SUBSYS_16F110DE&REV_A1", "ROOT_HUB30", "ven_8086&dev_4385&x"]
+
+    class Key:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    def enum_key(k, i):
+        if i >= len(keys):
+            raise OSError("no more")
+        return keys[i]
+
+    fake = types.SimpleNamespace(HKEY_LOCAL_MACHINE=1, KEY_READ=0, OpenKey=lambda *a: Key(), EnumKey=enum_key,
+                                 QueryValueEx=lambda k, name: ({"BaseBoardProduct": "PRIME Z790-P", "BIOSVersion": 5}[name], 1))
+    monkeypatch.setitem(__import__("sys").modules, "winreg", fake)
+    assert pc.pci_ids() == [(0x8086, 0x7A04), (0x10DE, 0x2684), (0x8086, 0x4385)]
+    reg = pc.registry()
+    assert reg("x", "BaseBoardProduct") == "PRIME Z790-P" and reg("x", "BIOSVersion") is None
+    fake.OpenKey = lambda *a: (_ for _ in ()).throw(OSError("denied"))
+    assert pc.pci_ids() == [] and reg("x", "BaseBoardProduct") is None
