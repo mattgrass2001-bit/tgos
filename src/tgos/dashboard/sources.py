@@ -12,6 +12,7 @@ import stat
 from pathlib import Path
 from urllib.parse import urlparse
 
+from .. import games as _games
 from .model import AttestationConfig, Inputs
 
 # The TRUSTED status location is fixed (review PROTO-3): the root helper (tgos-status.service) writes it, and only a
@@ -24,13 +25,9 @@ ATTEST_RUN = RUN_DIR / "attest-last.json"
 TESTING_RUN_DIR_ENV = "TGOS_RUN_DIR"
 ATTESTATION_LATEST = Path("/var/lib/tgos/attestation/latest.json")
 ATTESTATION_CONF = Path("/etc/tgos/attestation.conf")
-# <root>/src/tgos/dashboard/sources.py -> <root>/data (same layout rule as tgos.policy.wellknown.DEFAULT_DIR)
-PACKAGE_DATA = Path(__file__).resolve().parents[3] / "data"
-GAMES_CANDIDATES = (
-    PACKAGE_DATA / "games" / "games.yaml",
-    Path("/usr/share/tgos/data/games/games.yaml"),
-    Path("/usr/share/tgos/games/games.yaml"),
-)
+# The game list is found and read by tgos.games, the one home of that rule (`tgos games` reads it the same way).
+PACKAGE_DATA = _games.PACKAGE_DATA
+GAMES_CANDIDATES = _games.GAMES_CANDIDATES
 MAX_JSON = 16 * 1024 * 1024
 
 
@@ -142,33 +139,11 @@ def load_attestation_conf(path: Path = ATTESTATION_CONF) -> AttestationConfig:
 
 
 def find_games_file(explicit: str | None = None) -> Path | None:
-    if explicit:
-        return Path(explicit)
-    env = os.environ.get("TGOS_GAMES_FILE")
-    if env:
-        return Path(env)
-    for p in GAMES_CANDIDATES:
-        if p.exists():
-            return p
-    return None
+    return _games.find_game_list(explicit)
 
 
 def load_games(explicit: str | None = None) -> tuple[dict | None, str, str]:
-    path = find_games_file(explicit)
-    if path is None:
-        where = ", ".join(str(p) for p in GAMES_CANDIDATES)
-        return None, "", f"Game list not installed (looked for {where})."
-    try:
-        import yaml
-    except ImportError:
-        return None, str(path), "PyYAML is not installed; cannot read the game list."
-    try:
-        data = yaml.safe_load(path.read_text(encoding="utf-8"))
-    except FileNotFoundError:
-        return None, str(path), f"Game list not found: {path}"
-    except (OSError, UnicodeDecodeError, yaml.YAMLError) as exc:
-        return None, str(path), f"Game list unreadable: {exc}"
-    return data, str(path), ""
+    return _games.load_game_list(explicit)
 
 
 def local_boot_id() -> str | None:
@@ -202,10 +177,12 @@ def pick_attestation(status: dict | None, latest: dict | None) -> tuple[dict | N
 
 def gather(status_file: str | None = None, games_file: str | None = None, attestation_file: str | None = None,
            attestation_conf: str | None = None, status_override: dict | None = None,
-           status_override_source: str = "pkexec", env_run_dir: bool = False) -> Inputs:
+           status_override_source: str = "pkexec", env_run_dir: bool = False, library_home: str | None = None,
+           read_library: bool = True) -> Inputs:
     """Collect every input. status_override is used for data obtained directly from `pkexec tgos status --json`.
     env_run_dir (--testing-env-run-dir): read status.json / attest-last.json from $TGOS_RUN_DIR, shown as UNTRUSTED test
-    data (source 'testing'); without it TGOS_RUN_DIR is ignored and only the root helper's /run/tgos is read."""
+    data (source 'testing'); without it TGOS_RUN_DIR is ignored and only the root helper's /run/tgos is read.
+    library_home: whose Steam libraries the Games page shows (default: the user who runs the dashboard; never root's)."""
     from .actions import ATTEST_UNIT, STATUS_UNIT, mode_helper, unit_installed
     inp = Inputs(tgos_command=tgos_command(), local_boot_id=local_boot_id(), mode_helper=mode_helper(),
                  status_unit=unit_installed(STATUS_UNIT), attest_unit=unit_installed(ATTEST_UNIT))
@@ -248,4 +225,9 @@ def gather(status_file: str | None = None, games_file: str | None = None, attest
         inp.attest_run = run
     inp.config = load_attestation_conf(Path(attestation_conf) if attestation_conf else ATTESTATION_CONF)
     inp.games, inp.games_path, inp.games_error = load_games(games_file)
+    if read_library and (library_home or os.geteuid() != 0):
+        try:
+            inp.library = _games.read_library(Path(library_home) if library_home else Path.home())
+        except (OSError, RuntimeError) as exc:        # Path.home() without a home directory, for example
+            inp.source_notes.append(f"Your game libraries could not be read: {exc}")
     return inp

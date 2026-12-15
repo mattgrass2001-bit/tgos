@@ -37,6 +37,7 @@ import re
 import time
 from dataclasses import asdict, dataclass, field
 
+from .. import games as _games
 from ..policy import checks as policy_checks
 from .actions import attest_command, mode_command, refresh_command
 
@@ -193,13 +194,7 @@ PUBLISHER_STATUS = {
     "not_tested": ("untested", "Not tested"),
 }
 
-ANTI_CHEAT_NAMES = {
-    "easy-anti-cheat": "Easy Anti-Cheat", "eac": "Easy Anti-Cheat", "battleye": "BattlEye",
-    "ricochet": "RICOCHET", "vanguard": "Riot Vanguard", "faceit": "FACEIT", "javelin": "Javelin",
-    "vac": "Valve Anti-Cheat", "valve-anti-cheat": "Valve Anti-Cheat", "gameguard": "nProtect GameGuard",
-    "xigncode": "XIGNCODE3", "denuvo-anti-cheat": "Denuvo Anti-Cheat", "punkbuster": "PunkBuster",
-    "mhyprot": "mhyprot", "hyperion": "Hyperion (Byfron)", "ace": "Anti-Cheat Expert",
-}
+ANTI_CHEAT_NAMES = _games.ANTI_CHEAT_NAMES      # one table for the dashboard and `tgos games`
 
 PLATFORM_LOCAL_OK = "Platform requirements satisfied (locally verified)"
 NOT_A_GAME_DECISION = ("Platform readiness is not game availability. Whether a game runs on Linux is decided by its "
@@ -384,6 +379,21 @@ class GameView:
     sources: list[str]
     last_reviewed: str
     virtual_platform: bool = False
+    on_this_pc: bool = False      # found in this user's Steam libraries (tgos.games); installed games come first
+    advice_kind: str = ""         # tgos.games.advice: verified | open | pending | windows | unknown
+    advice_headline: str = ""
+    advice: str = ""
+
+
+@dataclass
+class LibraryView:
+    read: bool = False            # the user's Steam libraries were looked for
+    steam_found: bool = False
+    message: str = ""
+    installed: list[str] = field(default_factory=list)      # ids of listed games found on this PC, in the order of tgos.games.match
+    not_listed: list[str] = field(default_factory=list)     # names of installed games that the list does not know
+    problems: list[str] = field(default_factory=list)
+    note: str = _games.NOT_A_PROMISE
 
 
 @dataclass
@@ -395,6 +405,7 @@ class GamesView:
     profiles: dict = field(default_factory=dict)
     items: list[GameView] = field(default_factory=list)
     problems: list[str] = field(default_factory=list)
+    library: LibraryView = field(default_factory=LibraryView)
 
 
 @dataclass
@@ -461,6 +472,7 @@ class Inputs:
     games: dict | None = None
     games_path: str = ""
     games_error: str = ""
+    library: object = None        # tgos.games.Library of the user who runs the dashboard; None: not read
     config: AttestationConfig = field(default_factory=AttestationConfig)
     now: float | None = None
     local_boot_id: str | None = None
@@ -912,7 +924,25 @@ def readiness(required: list[str], by: dict[str, CheckRow], basis: str, attested
     return Readiness(state, label, status, basis, list(required), **ev)
 
 
-def build_games(inp: Inputs, local_by: dict[str, CheckRow], att: AttestationView, platform: PlatformView) -> GamesView:
+def build_library(inp: Inputs, entries: list[dict], mode: str) -> tuple[LibraryView, dict[str, object]]:
+    """The games of this user's Steam libraries that the list knows (tgos.games.match: the same rule as `tgos games`)."""
+    lib = inp.library
+    if lib is None:
+        return LibraryView(message="Your game libraries were not read."), {}
+    rep = _games.match(lib, entries, mode if mode in ("protected", "general", "unmarked") else None)
+    if not rep.steam_found:
+        msg = "No Steam library was found for you. Other launchers (Epic Games Launcher, Heroic, Lutris) are not read yet."
+    elif rep.listed:
+        msg = (f"{len(rep.listed)} of your installed Steam games " + ("is" if len(rep.listed) == 1 else "are") + " on TGOS's list; "
+               f"{len(rep.not_listed)} other " + ("game is" if len(rep.not_listed) == 1 else "games are") + " not on it.")
+    else:
+        msg = f"None of your {len(rep.not_listed)} installed Steam games is on TGOS's list of games with an anti-cheat."
+    view = LibraryView(True, rep.steam_found, msg, [m.id for m in rep.listed], list(rep.not_listed), list(rep.problems))
+    return view, {m.id: m for m in rep.listed}
+
+
+def build_games(inp: Inputs, local_by: dict[str, CheckRow], att: AttestationView, platform: PlatformView,
+                mode: str = "unknown") -> GamesView:
     path = inp.games_path
     if inp.games is None:
         msg = inp.games_error or "Game list not installed."
@@ -967,8 +997,16 @@ def build_games(inp: Inputs, local_by: dict[str, CheckRow], att: AttestationView
             profile_title=ptitle, platform=plat, attested=attested, publisher_status=raw_status,
             publisher_status_kind=kind, publisher_status_label=plabel, blocker=_str(e.get("blocker")),
             sources=srcs, last_reviewed=_str(e.get("last_reviewed")), virtual_platform=bool(platform.is_virtual)))
+        a = _games.advice(e, mode if mode in ("protected", "general", "unmarked") else None)
+        items[-1].advice_kind, items[-1].advice_headline, items[-1].advice = a.kind, a.headline, a.text
+    usable = [e for e in games if isinstance(e, dict) and e.get("id") and e.get("title")]
+    library, found = build_library(inp, usable, mode)
+    rank = {gid: i for i, gid in enumerate(library.installed)}
+    for gv in items:
+        gv.on_this_pc = gv.id in found
+    items.sort(key=lambda gv: (0, rank[gv.id]) if gv.on_this_pc else (1, 0))       # stable: the rest keep the list's order
     msg = f"{len(items)} games from {path}" if path else f"{len(items)} games"
-    return GamesView(True, path, msg, profiles=profiles, items=items, problems=problems)
+    return GamesView(True, path, msg, profiles=profiles, items=items, problems=problems, library=library)
 
 
 UNTRUSTED_SOURCES = ("file", "testing")      # shown, but never as this machine's state; no privileged actions
@@ -1101,7 +1139,7 @@ def build_model(inp: Inputs) -> DashboardModel:
     summary = ([mode_tile] + tiles + [att_tile]) if status else [att_tile]
     if inp.config.problems:
         notices.extend(Notice("warning", p) for p in inp.config.problems)
-    games = build_games(inp, by, att, platform)
+    games = build_games(inp, by, att, platform, mode.current)
     return DashboardModel(
         format=MODEL_FORMAT, generated_at=now, source=source, platform=platform, verdict=verdict, mode=mode,
         summary=summary, groups=build_groups(rows), problems=build_problems(rows), attestation=att, games=games,

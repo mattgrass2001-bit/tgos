@@ -49,6 +49,7 @@ CSS = """
 .tgos-prov-verifier { border-color: #613583; color: #613583; background-color: rgba(145,65,172,0.08); }
 .tgos-virtual { background-color: #c64600; color: #ffffff; }
 .tgos-dev { background-color: #1c1c1c; color: #f6d32d; }
+.tgos-installed { background-color: #1a5fb4; color: #ffffff; }
 .tgos-tile { padding: 12px 14px; }
 .tgos-tile-title { font-weight: 700; }
 .tgos-verdict { padding: 16px 18px; }
@@ -269,7 +270,8 @@ class DashboardWindow(Adw.ApplicationWindow):
         a = self.args
         inp = gather(a.status_file, a.games, a.attestation_file, a.attestation_conf,
                      status_override=self.status_override if not a.status_file else None,
-                     env_run_dir=getattr(a, "testing_env_run_dir", False))
+                     env_run_dir=getattr(a, "testing_env_run_dir", False), library_home=getattr(a, "library_home", None),
+                     read_library=not getattr(a, "no_library", False))
         if a.now is not None:
             inp.now = a.now
         self.model = build_model(inp)
@@ -467,11 +469,28 @@ class DashboardWindow(Adw.ApplicationWindow):
         box.append(label(gv.message, "dim-label"))
         for p in gv.problems:
             box.append(label(f"Game list problem: {p}", "warning"))
+        # Your games first: the listed games of this user's Steam libraries, with the same advice as `tgos games` (tgos.games.advice).
+        lib = gv.library
+        if lib.read:
+            # the same colours as the review status below: only a recorded whole match is green
+            advice_status = {"verified": "pass", "open": "warn", "pending": "warn", "windows": "fail", "unknown": "unknown"}
+            yours = group("Your games on this PC", lib.message)
+            mine = [gm for gm in gv.items if gm.on_this_pc]
+            for gm in mine:
+                yours.add(action_row(f"{gm.title}: {gm.advice_headline}", gm.advice, advice_status.get(gm.advice_kind, "unknown")))
+            if lib.not_listed:
+                yours.add(action_row("Not on TGOS's list", "TGOS has no information about these: " + "; ".join(lib.not_listed)))
+            for p in lib.problems:
+                yours.add(action_row("Could not read", p, "unknown"))
+            yours.add(action_row("What this means", lib.note))
+            box.append(yours)
         pub_status = {"verified": "pass", "platform": "warn", "pending": "warn", "blocked": "fail", "untested": "unknown",
                       "unknown": "unknown"}
         for gm in gv.items:
             ac = ", ".join(gm.anti_cheat_names) or "no anti-cheat listed"
             g = group(gm.title, f"{gm.publisher} - anti-cheat: {ac}")
+            if gm.on_this_pc:
+                g.set_header_suffix(flag_badge("ON THIS PC", "tgos-installed", "Found in your Steam library"))
             pr = action_row("Platform readiness on this machine", gm.platform.label, gm.platform.status)
             pr.add_suffix(provenance_badge("local"))
             if gm.virtual_platform and gm.platform.state in ("satisfied", "not_satisfied", "not_evaluated"):
