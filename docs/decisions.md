@@ -23,8 +23,8 @@ details instead of repeating them.
 
 ## How to add a record
 
-1. Take the next free number: after this pass, D-034. Never renumber a record, never reuse a number, and never delete
-   a record.
+1. Take the next number of the block that the coordinator gave your thread ([CLAUDE.md](../CLAUDE.md), "Record it"), so
+   the index may have gaps. Never renumber a record, never reuse a number, and never delete a record.
 2. Write these fields: **Status** (accepted; superseded by D-0xx; partly superseded by D-0xx), **Decided** (the date,
    and where it comes from), **Context**, **Decision**, **Rejected alternatives and why**, **Consequences**,
    **Evidence** (relative links). A record written down after the decision ends with "Written down on DATE from:

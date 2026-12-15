@@ -35,10 +35,11 @@ Impact is how many users meet it and how much it spoils a session. Effort is the
 | 2 | A game closes at once after it was started, because its launch options begin with `gamemoderun` | High: the line is copied from guides and videos | One small script | On `dev`, UNIT: [2](#2-games-that-close-at-once-because-of-gamemoderun) |
 | 3 | Shader stutter comes back because the shader caches are full (1 GB by default in Mesa and in NVIDIA's driver) | Medium to high | One config file | On `dev`, UNIT: [3](#3-shader-stutter-from-full-shader-caches) |
 | 4 | Lag spikes on Wi-Fi from the adapter's power saving | Medium: only Wi-Fi users | One config file | On `dev`, UNIT: [4](#4-wi-fi-lag-spikes) |
-| 5 | A Bluetooth headset drops to the low-quality "headset" sound when a game opens a microphone | Medium | Small, but a trade-off | Not done: [A](#a-bluetooth-headset-drops-to-low-quality-sound) |
-| 6 | A game library on a Windows (NTFS) drive: games do not start, or lose their save data | Medium: dual-boot users | A check and a message | Not done: [B](#b-game-library-on-an-ntfs-drive) |
-| 7 | Source engine games: missing voice lines and custom maps, because SELinux blocks MP3 decoding | Low to medium | An SELinux policy: touches a security boundary | Not done, needs a decision: [C](#c-source-engine-games-and-selinux) |
-| 8 | Commands from guides that the image does not have (`prime-run` and others) | Low | Needs an NVIDIA laptop to check | Not done: [D](#d-other-commands-from-guides) |
+| 5 | The PC's name changes while the session runs: with no static hostname NetworkManager renames it after DHCP, once or twice per start | Medium: broken sessions are possible, and no stable name on the network | One config file | On `dev`, UNIT: [5](#5-the-pcs-name-changes-during-a-session) |
+| 6 | A Bluetooth headset drops to the low-quality "headset" sound when a game opens a microphone | Medium | Small, but a trade-off | Not done: [A](#a-bluetooth-headset-drops-to-low-quality-sound) |
+| 7 | A game library on a Windows (NTFS) drive: games do not start, or lose their save data | Medium: dual-boot users | A check and a message | Not done: [B](#b-game-library-on-an-ntfs-drive) |
+| 8 | Source engine games: missing voice lines and custom maps, because SELinux blocks MP3 decoding | Low to medium | An SELinux policy: touches a security boundary | Not done, needs a decision: [C](#c-source-engine-games-and-selinux) |
+| 9 | Commands from guides that the image does not have (`prime-run` and others) | Low | Needs an NVIDIA laptop to check | Not done: [D](#d-other-commands-from-guides) |
 
 ## Already handled by the base or by Fedora
 
@@ -59,7 +60,7 @@ These came up in the research and need nothing from TGOS. "Seen" means TGOS has 
   (its [issues page](https://docs.bazzite.gg/General/issues_and_resolutions/index.html)).
 - **`/dev/ntsync` for Proton:** Bazzite ships it (research note R7-11).
 
-## The four fixes
+## The five fixes
 
 Each fix is a file in `image/files/`, which the build installs as it is (`image/build/build.sh`, step 3). Each has its own
 test file, and each of its tests fails on the old image, which has no such file. The pull requests go to `dev` one at
@@ -140,6 +141,38 @@ a time; the table above says which are in.
 - **Check on a running TGOS.** `NetworkManager --print-config` shows `wifi.powersave=2` in `[connection]`; after a
   connection is up, `iw dev <name> get power_save` says `off`. [UNTESTED]
 - **Test.** `tests/test_shader_and_wifi_defaults.py`.
+
+### 5. The PC's name changes during a session
+
+- **What people see.** A PC with an empty or missing `/etc/hostname` has no static name. NetworkManager then renames it
+  after the name that DHCP or a reverse DNS lookup gives (its `hostname-mode` is `default`), when a network comes up and
+  again when a lease changes ([bug 2120039](https://bugzilla.redhat.com/show_bug.cgi?id=2120039): the name changed at a
+  lease renewal, and the maintainer called it intended). An image starts like that. A related Bazzite report is of a name that
+  fell back to the image's default after an update, with an empty `/etc/hostname`
+  ([Universal Blue forum](https://universal-blue.discourse.group/t/hostname-changed-on-update/7835)); that is another
+  mechanism, which this fix does not change. On KDE a name that changed while the system started once broke the login screen
+  and X programs, because X authority entries are tied to the name
+  ([Red Hat bug 1370222](https://bugzilla.redhat.com/show_bug.cgi?id=1370222), fixed in KDE's login manager in 2017).
+  On the owner's PC `hostnamectl` shows no static hostname, and the journal has NetworkManager setting the name "from
+  DHCPv4" and systemd-hostnamed taking it as the transient name, once or twice per start
+  ([note](../evidence/physical/hostname-renaming-2026-12-15.md): PHYSICAL, relayed; the raw output stays out of this public
+  repository because it holds the PC's names).
+- **When it helps.** Only if the PC has no static name. `hostnamectl` shows "Static hostname:" empty or unset in that case,
+  as on the owner's PC. If it shows a name, NetworkManager already leaves the PC alone ("If a valid static hostname is
+  set, NetworkManager will skip the update", NetworkManager.conf(5)), and the cause of a changing name is somewhere else.
+- **The fix.** `image/files/usr/lib/NetworkManager/conf.d/90-tgos-hostname.conf` sets `hostname-mode=none` in `[main]`:
+  "NetworkManager will not manage the transient hostname and will never set it"
+  ([NetworkManager.conf(5)](https://networkmanager.dev/docs/api/latest/NetworkManager.conf.html)). The PC then keeps the
+  name that os-release gives (`DEFAULT_HOSTNAME`, "tgos", written by `image/build/branding.py`). A name that the person set
+  with `hostnamectl set-hostname` is static, and NetworkManager never replaced it, so it stays.
+- **Cost.** Nobody gets a name from the router any more, and two PCs with this image on one network have the same name until
+  one gets another with `hostnamectl set-hostname`. Someone who wants the old behaviour writes a file of the same name in
+  `/etc/NetworkManager/conf.d` with `hostname-mode=default`.
+- **Not done.** Writing a static name at install (the installer could ask for one) is a bigger change and needs a VM.
+- **Check on a running TGOS.** `NetworkManager --print-config` shows `hostname-mode=none` in `[main]`; `hostnamectl` shows
+  the same transient name for a whole session, and a renewed lease does not change it. [UNTESTED]
+- **Test.** `tests/test_hostname_default.py` reads the file and models NetworkManager's rules for shadowing and order, so a
+  file of `/etc` with the same name, or a later file, that undoes the setting fails it.
 
 ## Not done
 

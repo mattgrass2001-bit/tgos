@@ -297,7 +297,7 @@ Commit and push after every step: a usage limit can stop any run at any moment.
    record; record numbers cited in code comments are right.
    *State (2026-12-15):* done. E-071 to E-075: the engineers' work of 2026-12-11 (VIRTUAL), narrowed where a prover showed a claim too
    wide, with each prover's result in the last column. E-076 to E-079: the provers and the fixes of 2026-12-15 (UNIT). No code
-   comment or test cites an E-07x number. The next free number was E-080; E-080 now records KI-20 and E-087 the skipped updates (2026-12-15; E-081 to E-086 were claimed by open pull requests), so it is E-088. E-070 stays reserved.
+   comment or test cites an E-07x number. The next free number was E-080; E-080 now records KI-20 and E-087 the skipped updates (2026-12-15). New numbers now come from per-thread blocks (CLAUDE.md, "Record it"). E-070 stays reserved.
 6. **All unit tests pass.** *Accepted when:* in the lab container the whole suite (`tests` and `bench/tests`) has no failure, and on a
    copy of the tree on the development PC only the known failure remains,
    `tests/test_round4_protocol.py::test_tgos_run_dir_is_ignored_without_the_testing_flag` (that PC runs TGOS and has a real

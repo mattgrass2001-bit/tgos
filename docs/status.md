@@ -190,6 +190,13 @@ lab's release run, which must also show in a VM what the provers could not.
 | kernel | Tables and tests for kernel 7.3.6; K-6 counts `virtio_mmio.device` | UNIT and VIRTUAL; genuine 7.3.6 boot vectors are missing | None, by design; needs applied ([record](../evidence/fixes/real-pc/kernel/FIXES.md)) |
 | installer | Clock chip, a required password, a page with the MOK answers, the key file, text mode (KI-03, KI-04, KI-07) | VIRTUAL on 0.1.7 ISOs with the changed files; report written afterwards from the record | good, six low findings: F1, F4 and F5 fixed; F2, F3 and F6 open (KI-50 to KI-52) ([result](../evidence/fixes/real-pc/installer/prover/PROVER.md), [fixes](../evidence/fixes/real-pc/installer/FIXES.md)) |
 
+### Everyday defaults (branch `dev`)
+
+Five small image defaults for annoyances that Linux gamers repeat, from the ranked list in
+[linux-annoyances.md](linux-annoyances.md): Plasma Keyboard's hold-a-key pop-up off, a `gamemoderun` that starts the program
+unchanged, shader caches of 10 GiB, Wi-Fi power saving off, and NetworkManager never renaming the PC. UNIT only (E-086): their tests read the files, and nothing
+was started as an image or on a PC. They are not in a release.
+
 ### Restart tests (branch `wip/restart-tests`)
 
 `lab/suite/physical_restarts.py` runs every test that needs a restart as one command for the owner, step 6 of the

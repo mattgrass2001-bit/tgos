@@ -1,7 +1,7 @@
 # Known issues and unsolved problems
 
 **As of 2026-12-15.** This page is the home of every known defect, limitation and open problem of TGOS. The IDs KI-01
-to KI-55 are stable: never renumber or reuse one. When an issue is fixed in a release, mark it "fixed in 0.1.x" with
+to KI-55 are stable: never renumber or reuse one. A new issue takes the next number of its thread's block (CLAUDE.md). When an issue is fixed in a release, mark it "fixed in 0.1.x" with
 the evidence, and keep the row. The security residual risks R1 to R14 have their home in
 [threat-model.md](threat-model.md) section 5. They are listed here only by one line ([below](#security-residual-risks)).
 What is planned is in [roadmap.md](roadmap.md). The verification levels (PHYSICAL, VIRTUAL, UNIT, THEORETICAL) are
