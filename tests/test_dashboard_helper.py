@@ -188,7 +188,8 @@ def boot(tmp_path, monkeypatch, capsys):
     Whether and how long the helper waited is told by its own pauses (`slept`, each `WAIT_STEP`), not by the time a run took:
     a busy machine can stall any run for seconds (a CI run took 4.4 s for an empty file, without a single pause), and a stall
     makes the pauses fewer, never more. Times are only checked from below, or against the 30 s that a process which stays
-    lives."""
+    lives. Still timed: the short processes end 0.2 to 1 s after they start, so a stall of that length BEFORE the helper's first
+    look finds them gone and fails the tests that expect a wait (review of E-131)."""
     from tgos.status import collectors
     has_cap, readlink, clock = collectors._has_cap, os.readlink, time.clock_gettime
     monkeypatch.setattr(collectors, "_has_cap", lambda mask: has_cap(mask, 0))

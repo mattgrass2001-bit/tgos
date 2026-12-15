@@ -1,4 +1,4 @@
-# 2026-12-15T07:06Z, the test files of this change on dev at 3b825ae, Python 3.13.18, cloud container as root (UNIT). Last line of pytest per run; only the 11 tests of the wait (-k).
+# 2026-12-15T07:06Z, the test files of this change on dev at 3b825ae (run before the move onto 11e64de, which changes none of these tests), Python 3.13.18, cloud container as root (UNIT). Last line of pytest per run; only the 11 tests of the wait (-k).
 $ python3 -I evidence/fixes/test-reliability/dashboard-check.py
 old                                                      11 passed, 13 deselected in 6.51s
 old stall                                                1 failed, 10 passed, 13 deselected in 7.31s

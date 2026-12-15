@@ -1,4 +1,4 @@
-# 2026-12-15T07:06Z, dev at 3b825ae plus this change, Python 3.13.18, cloud container: root sets up the folders, the tests run as nobody (UNIT).
+# 2026-12-15T07:06Z, dev at 3b825ae plus this change (run before the move onto 11e64de, which changes none of these tests), Python 3.13.18, cloud container: root sets up the folders, the tests run as nobody (UNIT).
 $ sudo bash evidence/fixes/test-reliability/lab-paths.sh 3b825ae    # the three files of dev before the fix
 ## /srv/tgos-lab 755, its keys-src, r3anchor-grub and kernels 700 (root); the tests as nobody
 ERROR tests/test_boot_path.py - PermissionError: [Errno 13] Permission denied...
