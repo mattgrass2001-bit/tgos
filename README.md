@@ -86,7 +86,9 @@ patch any anti-cheat, does not impersonate Windows, and adds no signing keys of 
   public since 2026-12-10 (DEVELOPMENT.md section 5a says where the publication stands). The installer ISO of 0.1.7,
   `tgos-45.20261125-tgos.0.1.7-x86_64-installer.iso` (SHA-256 `67f807a8fa13ebdc7b2e9fbe46440724b9bdb14be0df88c06d8fd4807a860aa9`,
   [build record](evidence/M4/0.1.7/iso/artifacts.txt)), is in `release/` of the original project folder, next to the one of
-  0.1.6; git has only their checksum files. If your copy does not have it, [build it](#build-a-release-lab). The project has no licence yet.
+  0.1.6; git has only their checksum files. If your copy does not have it, [build it](#build-a-release-lab). A PC with stock
+  Bazzite can switch to TGOS instead ([guide §2.1](docs/install-and-recovery.md#21-from-an-installed-bazzite-instead-of-the-iso),
+  on `dev`, **[UNTESTED]**). The project has no licence yet.
 
 ## What it consists of
 - **Base:** a bootc image derived from Bazzite (Universal Blue), pinned by digest. Microsoft UEFI CA → Fedora shim →
