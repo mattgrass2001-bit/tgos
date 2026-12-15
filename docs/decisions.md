@@ -86,6 +86,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-046](#d-046) | `tgos games` reads Epic games from Heroic and legendary; the Windows pre-check names the games to keep on Windows | accepted | 2026-12-15 |
 | [D-047](#d-047) | This PC's TPM and faulty TPM firmware are shown, not judged | accepted | 2026-12-15 |
 | [D-048](#d-048) | Known firmware flaws of the board and the TPM are shown, not judged, and only as far as a source states them | accepted | 2026-12-15 |
+| [D-049](#d-049) | Vendors get short briefs; the long submission is their annex, and nothing is sent without the owner | accepted (drafts) | 2026-12-15 |
 | [D-055](#d-055) | An AMD card that amdgpu would power down through ATPX on a desktop stays powered (udev rule) | accepted | 2026-12-15 |
 | [D-056](#d-056) | The health of SATA disks is read once at each start of Protected Gaming Mode, before the capability lock | accepted | 2026-12-15 |
 | [D-060](#d-060) | A loaded update gets the kernel parameters of its `kargs.d` also on the `rpm-ostree` path | accepted | 2026-12-15 |
@@ -1311,6 +1312,28 @@ Open decisions that only the project's owner can take are not recorded here unti
   TPM Base Services. What is not covered is in KI-72.
 - **Evidence:** E-103; [prover's report](../evidence/firmware-flaws/prover/REPORT.md), [fixes and sources](../evidence/firmware-flaws/FIXES.md),
   [tests](../evidence/firmware-flaws/unit-tests.txt); `tests/test_firmware_flaws.py`.
+
+### D-049
+
+**Vendors get short briefs; the long submission is their annex, and nothing is sent without the owner**
+
+- **Status:** accepted (drafts). Sending stays the owner's decision (D-018, KI-17), after a licence (KI-16).
+- **Decided:** 2026-12-15, on the coordinator's request for a vendor-engagement packet.
+- **Context:** [vendor-submission.md](vendor-submission.md) (2026-12-11) is a long technical document for Epic, with a short
+  section for other vendors. Since then Fortnite became `fully_verified` (E-122), and an audit found faults in the released
+  version (KI-47, KI-60 to KI-69). A vendor or publisher reading it first would meet 500 lines before the asks.
+- **Decision:** three short briefs in [outreach/](outreach/README.md): Epic's EAC Linux v2 team, BattlEye with the publishers
+  of BattlEye titles not open on Linux, and a generic one for other vendors and publishers. Each says what TGOS does by
+  design, how a verifier can check a PC, what has been shown with its level and evidence, what is not shown with the known
+  faults of the released version, and what we ask. None asks for an exception. vendor-submission.md stays the technical
+  annex; its section 9 and question 3 were brought up to date. The facts keep their homes; the outreach README lists the
+  ones to check again before sending.
+- **Rejected alternatives and why:** rewriting vendor-submission.md into one document for all vendors (too long for a first
+  contact, and most of it is Epic-specific); one brief only (BattlEye and the publishers ask different questions than Epic).
+- **Consequences:** two places summarise the same results, so a change of state must be corrected in both (the README's
+  table says which facts). An independent check of every claim against the evidence found 15 points before the drafts
+  were committed; what was changed for each is in the [claim check](../evidence/outreach/claim-check-2026-12-15.md).
+- **Evidence:** [outreach/](outreach/README.md); the claim check.
 
 ### D-055
 
