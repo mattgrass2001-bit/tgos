@@ -470,7 +470,7 @@ TGOS still accepts is in §5.1. The details are in [DEVELOPMENT.md](../DEVELOPME
     terminal greeting no longer names Bazzite's image, and a switch that fails ends with a plain sentence (same record,
     E-057). Its release build tests the helper against the real bootc, ostree and rpm-ostree daemon, in containers with
     test images: 241 facts in 28 scenarios ([log](../evidence/M4/0.1.7/helper.txt)). For a PC that still runs 0.1.6,
-    until it has loaded 0.1.7, [install-and-recovery.md](install-and-recovery.md#6-updates) §6 gives the way out. Not
+    until it has loaded 0.1.7, [install-and-recovery.md](install-and-recovery.md#8-how-updates-were-tested-and-issues-of-old-versions) §8 gives the way out. Not
     fixed: Bazzite's updater app still calls the image "bazzite:stable", which belongs to the open item about Fedora's
     and Bazzite's names and logos, and it shows the date of the Bazzite base as the last update. That date is kept on
     purpose: the image's own date stays that of its base.
