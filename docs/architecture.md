@@ -1,7 +1,7 @@
 # TGOS Architecture
 
 **How to read this.** This document explains how TGOS works; it does not track progress. Where everything stands, what
-is proven at which level, and the unreleased work after 0.1.7 (branch `wip/0.1.8`) are in [status.md](status.md). The
+is proven at which level, and the unreleased work after 0.1.7 (0.1.8, on `dev`) are in [status.md](status.md). The
 tags defined below map to the levels of [status.md](status.md#verification-levels): **[VERIFIED, physical]** is PHYSICAL;
 **[VERIFIED, virtual]** is VIRTUAL (lab VM: QEMU/KVM, OVMF with Secure Boot, swtpm, emulated VT-d); a plain
 **[VERIFIED]** rests on what is named next to it (unit tests, recorded test vectors or lab runs), so it is UNIT or VIRTUAL;

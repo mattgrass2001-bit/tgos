@@ -317,7 +317,7 @@ What goes into the image and why: [image/README.md](../image/README.md). How it 
 2. **The base**, pinned by digest. On `main` the desktop base stands in three places, which agree: `BASE_IMAGE` in
    `lab/image-build.sh` (the lab's and GitHub's builds of the desktop image use it), `DESKTOP_BASE` in `lab/bases.sh` (the
    image whose tools GitHub's scripts use), and the defaults of `BASE_IMAGE` and the `BASE_*` arguments in
-   `image/Containerfile`. The NVIDIA base is `NVIDIA_BASE` in `lab/bases.sh`. The unfinished work on `wip/0.1.8` makes
+   `image/Containerfile`. The NVIDIA base is `NVIDIA_BASE` in `lab/bases.sh`. The unreleased 0.1.8 on `dev` makes
    `lab/image-build.sh` take the base from `lab/bases.sh` and build only from a base with Universal Blue's signature.
 3. **The image**, in the lab shell:
 

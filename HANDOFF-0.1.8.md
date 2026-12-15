@@ -1,4 +1,4 @@
-# Hand-off: the unfinished TGOS 0.1.8 (branch `wip/0.1.8`)
+# Hand-off: the unfinished TGOS 0.1.8 (on `dev`, first on the branch `wip/0.1.8`)
 
 Written on 2026-12-14 for an agent that has nothing but this repository. It describes commit `35c2bb0`, whose parent is `5c9b454`,
 the `main` of that day. **Do not merge this branch as it is.** No independent prover has checked any of it, no release run has used
@@ -10,7 +10,9 @@ of all five parts, and the experiment rows E-071 to E-079. Everything new is UNI
 PHYSICAL. The status prover found a **critical fault older than 0.1.8**, in 0.1.5 to 0.1.7, the released version included: an
 enrolled key could read as the Universal Blue kernel key ([known-issues.md](docs/known-issues.md), KI-47). It is fixed in this
 work, in no release. Sections 1 to 7 still describe `35c2bb0` where they are not marked; a mark *(2026-12-15)* says what changed.
-Still true: **do not merge this branch as it is**; no release run has used it, and it is not on `dev`.
+*(2026-12-15, later)* A final review found the work ready for the release run (step 10, state note), and step 7 merged it
+into `dev` in one pull request per part (PRs 8 to 14, `dev` at `e633d6c`). `wip/0.1.8` is superseded: continue on `dev`.
+No release run has used it yet.
 
 Levels used below: **PHYSICAL** (seen on real hardware, record linked), **VIRTUAL** (seen in a lab VM: QEMU/KVM, OVMF with Secure
 Boot, swtpm, emulated IOMMU; record linked), **UNIT** (unit tests or build-time checks only), **THEORETICAL** (written, or read in
@@ -31,7 +33,7 @@ logs are not in the repository; repeat such a result before you rely on it.
   installer's engineer stopped before its report. The provers of menu, status and base stopped before theirs; the installer's prover
   never started. The version string is already 0.1.8 (`src/tgos/__init__.py`, `image/Containerfile`).
 - The brief and the four reports are not part of `35c2bb0`; commit them together with this file. The brief names the work tree and
-  the branch of that day (`fix/real-pc-findings`); the work is now on `wip/0.1.8`.
+  the branch of that day (`fix/real-pc-findings`); the work was then on `wip/0.1.8` and is now on `dev`.
 - *(2026-12-15)* The installer's report exists, written afterwards from its record
   ([REPORT.md](evidence/fixes/real-pc/installer/REPORT.md)). Each part except kernel has an independent prover's result in
   `evidence/fixes/real-pc/<part>/prover/PROVER.md` and the fixes of its findings in `FIXES.md` beside it. Each `FIXES.md`, and the
@@ -316,6 +318,9 @@ Commit and push after every step: a usage limit can stop any run at any moment.
    ([image.yml](.github/workflows/image.yml), its header). *Accepted when:* `dev` contains `main` and this work; the run for the pushed
    commit passes all its jobs; in each of its four jobs the step of `base-rule.sh` printed "a foreign key is refused" and "this machine
    loads only images that Universal Blue has signed" (the first run of that step on GitHub); the run is noted in the base part's record.
+   *State (2026-12-15):* done in part. `dev` was brought up to `main` (PR 8) and the work merged in one pull request per part:
+   kernel (PR 9), status (PR 10), menu (PR 11), base (PR 12), installer (PR 13), records and `TGOS_RELEASED` (PR 14); each passed
+   the unit tests on GitHub (Python 3.13). The build of the last commit, `e633d6c`, was still running when this was written.
 8. **The release run** ([README.md](README.md#build-a-release-lab)): set `TGOS_RELEASED` (`image/Containerfile:40`) to the release day,
    then `bash lab/release-all.sh --from m6-protected-0.1.7`. Its steps, from the script's header:
    1. build: unit tests, both images, a bit-identical rebuild, signed publication in the lab (`lab/release-build.sh`, `evidence/M4/0.1.8`);

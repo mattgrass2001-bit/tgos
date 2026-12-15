@@ -33,10 +33,10 @@ Done when:
 
 0.1.8 fixes the faults the first real PC showed and moves to the newer Bazzite base (45.20261207, kernel
 7.3.6-ogc4.1). It also fixes a critical fault of 0.1.5 to 0.1.7 in how enrolled keys are read
-([known-issues.md](known-issues.md), KI-47). The work is on the branch `wip/0.1.8`. On 2026-12-15 independent provers
+([known-issues.md](known-issues.md), KI-47). The work is on `dev` since 2026-12-15 (one pull request per part, PRs 8 to 14). On 2026-12-15 independent provers
 checked four of its parts without a VM (UNIT), their findings were fixed or listed as known issues, the parts' needs were
 applied, and the experiments were recorded as E-071 to E-079 ([status.md](status.md#work-in-progress)). What is left needs
-the lab and then the owner: the lab's unit tests, the push to `dev`, the release run with what the provers could not show
+the lab and then the owner: the lab's unit tests, the release run with what the provers could not show
 without a VM, the update with a layered package, a final review, the tag. `HANDOFF-0.1.8.md` there gives the state of each
 part and the remaining steps in detail. Its section 7 lists the decisions for the owner that the 2026-12-15 work raised,
 among them whether the description of KI-47 may go public, with the push to `dev`, before a release fixes it.
