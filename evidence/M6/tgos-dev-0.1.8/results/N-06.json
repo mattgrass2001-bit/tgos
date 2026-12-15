@@ -144,7 +144,7 @@
       "quote_problems": [],
       "boot_mode": "general",
       "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/0 bluetooth.disable_ertm=1 quiet rhgb tgos.mode=general",
-      "session_id": "a035f80968a93300bc5fd27b66c54cb2",
+      "session_id": "272a304265e6340407064fe891f279a7",
       "signature": {
         "signature_valid_with_embedded_key": true,
         "verifier_key_pinned": true
@@ -173,8 +173,8 @@
   "notes": [
     "Observed: after the kexec the TPM event log is available and byte-identical to the general boot's log; PCR 8 is unchanged by the kexec. The kexec'd kernel runs the protected command line (lockdown 'none [integrity] confidentiality', kexec_load_disabled=1), but every TPM-bound fact still describes the general boot: K-3/K-4/IO-1 fail from the measured (general) command line, and MB-3 flags the /proc/cmdline mismatch reported by the honest agent (a lying attester avoids MB-3 but not K-3/K-4/IO-1 - see N-09g, whose TPM-bound evidence is the same)."
   ],
-  "started": "2026-12-15T07:12:51",
-  "duration_s": 32.5,
+  "started": "2026-12-15T09:03:00",
+  "duration_s": 22.2,
   "precondition_observed": {
     "kernel": "7.3.6-ogc4.1.fc45.x86_64",
     "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/0 bluetooth.disable_ertm=1 quiet rhgb tgos.mode=general",
@@ -190,7 +190,7 @@
     "mok_enrolled": "C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;O=Universal Blue, OU=kernel signing, CN=ublue kernel/emailAddress=security@universal-blue.org;",
     "dmesg_security": "Unknown kernel command line parameters \"rhgb boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 ostree=/ostree/boot.1/default/b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/0\", will be passed to user space.;DMAR-IR: Enabled IRQ remapping in x2apic mode;iommu: Default domain type: Translated;iommu: DMA domain TLB invalidation policy: lazy mode;",
     "virt": "kvm",
-    "boot_to_ssh_s": 31.9,
+    "boot_to_ssh_s": 32.0,
     "transition": "in-guest reboot: tgos mode general --reboot  (scheduled via systemd-run; ssh back with a new boot_id after 31s; system state running)",
     "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/0 bluetooth.disable_ertm=1 quiet rhgb tgos.mode=general"
   }

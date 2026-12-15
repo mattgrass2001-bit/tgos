@@ -19,7 +19,7 @@
         "step": "eventlog-data-digest: create session",
         "http_status": 200,
         "verifier_response": {
-          "session_id": "59b8ece21bf711290ff0a9f595299aff",
+          "session_id": "807216ffcf4504fe46ed10c252770091",
           "expires_in": 120,
           "challenge": null,
           "ek_certificate": {
@@ -71,8 +71,8 @@
     "evidence/M6/tgos-dev-0.1.8/N-09c/eventlog-data-digest.json"
   ],
   "notes": [],
-  "started": "2026-12-15T07:12:48",
-  "duration_s": 1.4,
+  "started": "2026-12-15T09:02:58",
+  "duration_s": 1.2,
   "precondition_observed": {
     "kernel": "7.3.6-ogc4.1.fc45.x86_64",
     "cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/0 bluetooth.disable_ertm=1 quiet rhgb tgos.mode=general",
@@ -88,7 +88,7 @@
     "mok_enrolled": "C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;O=Universal Blue, OU=kernel signing, CN=ublue kernel/emailAddress=security@universal-blue.org;",
     "dmesg_security": "Unknown kernel command line parameters \"rhgb boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 ostree=/ostree/boot.1/default/b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/0\", will be passed to user space.;DMAR-IR: Enabled IRQ remapping in x2apic mode;iommu: Default domain type: Translated;iommu: DMA domain TLB invalidation policy: lazy mode;",
     "virt": "kvm",
-    "boot_to_ssh_s": 31.9,
+    "boot_to_ssh_s": 32.0,
     "transition": "in-guest reboot: tgos mode general --reboot  (scheduled via systemd-run; ssh back with a new boot_id after 31s; system state running)",
     "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/0 bluetooth.disable_ertm=1 quiet rhgb tgos.mode=general"
   }

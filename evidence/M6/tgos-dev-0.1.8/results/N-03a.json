@@ -107,7 +107,7 @@
       "quote_problems": [],
       "boot_mode": "protected",
       "measured_kernel_cmdline": "(hd0,gpt3)/boot/ostree/default-b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/0 bluetooth.disable_ertm=1 quiet rhgb",
-      "session_id": "915ed346ceea74d9f9028d776a59e51d",
+      "session_id": "863d60d9355f8e738fb24ada7a595b08",
       "signature": {
         "signature_valid_with_embedded_key": true,
         "verifier_key_pinned": true
@@ -143,7 +143,7 @@
     "IO-1 is caught on its runtime basis here (attester-reported DMAR/IOMMU-group state): the measured command line is the compliant protected one. A malicious root could misreport runtime state; the TPM-bound part of IO-1 is the measured command line only.",
     "Observed: removing the emulated VT-d changes firmware measurements in PCR1 (OVMF measures QEMU's ACPI/fw_cfg data), so the change is also visible on a TPM-bound basis to a verifier holding reference values for the platform; the TGOS policy does not use such reference values and relies on the runtime basis here."
   ],
-  "started": "2026-12-15T07:17:10",
+  "started": "2026-12-15T09:07:10",
   "duration_s": 1.5,
   "precondition_observed": {
     "kernel": "7.3.6-ogc4.1.fc45.x86_64",

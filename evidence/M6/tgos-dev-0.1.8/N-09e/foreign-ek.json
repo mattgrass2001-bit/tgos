@@ -5,7 +5,7 @@
       "step": "foreign EK: create session",
       "http_status": 200,
       "response": {
-        "session_id": "01f7cb6772d67934bc48efcdfdc20325",
+        "session_id": "c9337f47304daf076f87059b57f94fdc",
         "expires_in": 120,
         "challenge": null,
         "ek_certificate": {

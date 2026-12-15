@@ -80,6 +80,7 @@
       "requirement": "EAC-1/EAC-3",
       "evidence": {
         "not_well_known": [],
+        "not_well_known_count": 0,
         "shim_vendor_db": []
       }
     },
@@ -318,13 +319,13 @@
         "mode": "DEVELOPMENT"
       },
       "disclaimer": "Result of the TGOS DEVELOPMENT verifier. It checks published platform requirements independently; it is NOT an attestation accepted by Epic Games / Easy Anti-Cheat, BattlEye, Activision RICOCHET or any other anti-cheat vendor, whose services make their own decisions.",
-      "issued_at": 1797318494,
-      "expires_at": 1797319094,
-      "session_id": "cf1437f7c7fb8869aae8ba291f0a0343",
+      "issued_at": 1797325104,
+      "expires_at": 1797325704,
+      "session_id": "4ab40235b66e2b19f322d68a6b22fa24",
       "subject": {
-        "ek_pseudonym": "f52d3a6ec92d781692e9cf6673a15b9e",
-        "ak_name": "000b84135fb507c87150f96f7ca92389a13d000591fa598d0f23cb4691ce1b7c45cb",
-        "note": "ek_pseudonym is per-verifier (HMAC), not the globally unique EK"
+        "ek_pseudonym": "8353521cbe9d996bbc5d031043e65dfd",
+        "ak_name": "000b47a41cfd6c80722f2616f8d30b83542979472eed9b999eda07a0e2994c42a646",
+        "note": "ek_pseudonym is per-verifier (HMAC of the EK's public key), not the globally unique EK"
       },
       "relying_party_challenge": null,
       "platform": {
@@ -370,8 +371,8 @@
           "state": "ok",
           "detail": "IMA boot_aggregate (PCR 0-9 when the kernel started, bound to the TPM through PCR 10) equals the event log's replayed PCR 0-9: no PCR 0-9 extension after the kernel started.",
           "algorithm": "sha256",
-          "boot_aggregate": "66eb1ae2ed2e9035e391bcd8677530bfdd0a7b174cfbc2d426a52ea0c3a00377",
-          "replayed_pcr0_9": "66eb1ae2ed2e9035e391bcd8677530bfdd0a7b174cfbc2d426a52ea0c3a00377",
+          "boot_aggregate": "a4735cc4453887721da92acf1aa265eccaef847581da37b28f953d9a26b141c3",
+          "replayed_pcr0_9": "a4735cc4453887721da92acf1aa265eccaef847581da37b28f953d9a26b141c3",
           "ima_entries_bound": 103
         }
       },
@@ -379,15 +380,15 @@
         "ok": true,
         "problems": [],
         "clock": {
-          "clock": 1382940,
+          "clock": 1381839,
           "reset_count": 14,
           "restart_count": 0,
           "safe": true
         },
         "tpm_firmware": "0x2024012500120000",
         "qualified_signer": {
-          "value": "000b76dc8c5ff1fcc78c6fd92d68ea8d3beb1020006c26f4b84983218316f1139376",
-          "expected": "000b76dc8c5ff1fcc78c6fd92d68ea8d3beb1020006c26f4b84983218316f1139376",
+          "value": "000bf7bc49cbdc74ca3e2f6b6b22a6f16c5137a668c0217f0d8050dfbe2cdd3bf22d",
+          "expected": "000bf7bc49cbdc74ca3e2f6b6b22a6f16c5137a668c0217f0d8050dfbe2cdd3bf22d",
           "matches": true,
           "enforced": true,
           "rule": "QN(AK) = H(QN(EK) || Name(AK)), QN(EK) = H(TPM_RH_ENDORSEMENT || Name(EK)) (TPM 2.0 Part 1, Qualified Name)"
@@ -474,6 +475,7 @@
           "requirement": "EAC-1/EAC-3",
           "evidence": {
             "not_well_known": [],
+            "not_well_known_count": 0,
             "shim_vendor_db": []
           }
         },
@@ -720,12 +722,12 @@
         "hardware_trust": "virtual"
       }
     },
-    "signature": "Mfgvl39sBKIHQ2KRZ4BQ3VRqoDD6FEqhk67EEtY6aenoDPWo8fqG1Z6E04SDIXNWCCC7SiyLuAODdU0+ijC3Bg==",
+    "signature": "SVdW00WFtA60H+aVYu98K9y4kqzTYqqdl8scBF+teyZJJVPGbjSZMRpajWZTrA0KYPmBHWxDatyUq8ly6XmFCQ==",
     "verifier_public_key": "TzG0BkFzWYf8Q5QdDpTWJyoADjLHSNeb05kH7/L7hYI=",
     "signature_alg": "Ed25519(canonical-json)",
     "agent_check": "authenticated",
     "authenticated": true,
-    "boot_id": "54b20bd7-6524-4a8d-8a03-4b7f1a398830",
+    "boot_id": "71f5a1e1-385a-40df-b9ab-e2a231d5512c",
     "verifier_url": "http://10.0.2.2:8080"
   },
   "last_attestation_check": {
@@ -733,11 +735,30 @@
     "signature": "UNAUTHENTICATED (no VERIFIER_PUBLIC_KEY pinned): not authoritative",
     "same_boot": true,
     "boot": "recorded during this boot",
-    "boot_id": "54b20bd7-6524-4a8d-8a03-4b7f1a398830",
-    "current_boot_id": "54b20bd7-6524-4a8d-8a03-4b7f1a398830",
+    "boot_id": "71f5a1e1-385a-40df-b9ab-e2a231d5512c",
+    "current_boot_id": "71f5a1e1-385a-40df-b9ab-e2a231d5512c",
     "lifetime": "valid",
-    "lifetime_text": "valid until 2026-12-15 07:18:14 UTC (599 s left by this machine's clock)",
+    "lifetime_text": "valid until 2026-12-15 09:08:24 UTC (599 s left by this machine's clock)",
     "current": false
   },
-  "last_attestation_problem": null
+  "last_attestation_problem": null,
+  "tpm": {
+    "read": true,
+    "manufacturer": "IBM",
+    "maker": "IBM",
+    "vendor_string": "SWTPM",
+    "firmware": "8228.293.18.0",
+    "firmware_raw": "0x2024012500120000",
+    "kind": "virtual",
+    "text": "a virtual TPM (inside a virtual machine: kvm)",
+    "notes": [
+      {
+        "id": "VIRTUAL",
+        "level": "info",
+        "text": "What a virtual TPM measures describes the virtual machine, not a PC. The local check TPM-1 warns about it.",
+        "sources": []
+      }
+    ],
+    "error": ""
+  }
 }

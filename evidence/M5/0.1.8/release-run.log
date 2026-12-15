@@ -92,3 +92,21 @@ RESULT: PASS (6/6 facts)
 [lab 08:49:06] reverted tgos-dev to m6-protected-0.1.8
 [lab 08:49:42] ssh is up after ~12s
 system state: running
+>>> 0 baseline: PASS - local met_on_virtual_tpm with PM-2 pass, remote met_on_virtual_tpm
+>>> d (baseline): PASS - tgos bootentries status: up to date, key file and key entry included (exit 0)
+>>> a1 masked: PASS - local not_met with PM-2 failing
+>>> d (a-masked): PASS - tgos bootentries status: up to date, key file and key entry included (exit 0)
+>>> a2 unmasked: PASS - local met_on_virtual_tpm with PM-2 pass (remote: met_on_virtual_tpm)
+>>> d (a-unmasked): PASS - tgos bootentries status: up to date, key file and key entry included (exit 0)
+>>> b sysctl restart: PASS - ptrace_scope stays 1, PM-2 pass, K-9 pass (verdict met_on_virtual_tpm)
+>>> c1 karg remote: PASS - remote attestation not_met naming K-6
+>>> c1 karg local: PASS - local status not_met naming K-6 (PM-2 fail)
+>>> d (c-karg): PASS - tgos bootentries status: up to date, key file and key entry included (exit 0)
+>>> c2 karg deleted: PASS - remote and local met_on_virtual_tpm
+>>> d (c-clean): PASS - tgos bootentries status: up to date, key file and key entry included (exit 0)
+##### runtime enforcement: RESULT: PASS (every runtime check)
+[lab 08:58:25] stage suite (complete security suite)
+[lab 08:58:29] reverted tgos-dev to m6-protected-0.1.8
+[lab 08:59:04] ssh is up after ~12s
+system state: running
+##### 09:07:47 stopped by hand (systemctl stop) in step 2, stage suite: candidate 3 (3e08846) supersedes candidate 2 (ae04419); the records of this run are partial

@@ -80,6 +80,7 @@
       "requirement": "EAC-1/EAC-3",
       "evidence": {
         "not_well_known": [],
+        "not_well_known_count": 0,
         "shim_vendor_db": []
       }
     },
@@ -268,7 +269,7 @@
       "title": "Protected Gaming Mode runtime enforcement",
       "status": "pass",
       "basis": "runtime",
-      "detail": "Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither masked nor failed, and the measured sysctl values are unchanged since boot (as measured; see K-9 for TGOS's baseline). Processes that held CAP_SYS_RAWIO when the capability was dropped have exited since: 471:plymouthd.",
+      "detail": "Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither masked nor failed, and the measured sysctl values are unchanged since boot (as measured; see K-9 for TGOS's baseline). Processes that held CAP_SYS_RAWIO when the capability was dropped have exited since: 473:plymouthd.",
       "remediation": "",
       "requirement": "TGOS-PM-2",
       "evidence": {
@@ -321,13 +322,13 @@
         "mode": "DEVELOPMENT"
       },
       "disclaimer": "Result of the TGOS DEVELOPMENT verifier. It checks published platform requirements independently; it is NOT an attestation accepted by Epic Games / Easy Anti-Cheat, BattlEye, Activision RICOCHET or any other anti-cheat vendor, whose services make their own decisions.",
-      "issued_at": 1797318877,
-      "expires_at": 1797319477,
-      "session_id": "dbbd9159a5e7eb03b0f41f7d074885fe",
+      "issued_at": 1797325468,
+      "expires_at": 1797326068,
+      "session_id": "78441c56123bd10812f15add1ae4cc8d",
       "subject": {
-        "ek_pseudonym": "f52d3a6ec92d781692e9cf6673a15b9e",
-        "ak_name": "000b84135fb507c87150f96f7ca92389a13d000591fa598d0f23cb4691ce1b7c45cb",
-        "note": "ek_pseudonym is per-verifier (HMAC), not the globally unique EK"
+        "ek_pseudonym": "8353521cbe9d996bbc5d031043e65dfd",
+        "ak_name": "000b47a41cfd6c80722f2616f8d30b83542979472eed9b999eda07a0e2994c42a646",
+        "note": "ek_pseudonym is per-verifier (HMAC of the EK's public key), not the globally unique EK"
       },
       "relying_party_challenge": null,
       "platform": {
@@ -382,15 +383,15 @@
         "ok": true,
         "problems": [],
         "clock": {
-          "clock": 1210433,
+          "clock": 1183006,
           "reset_count": 14,
           "restart_count": 0,
           "safe": true
         },
         "tpm_firmware": "0x2024012500120000",
         "qualified_signer": {
-          "value": "000b76dc8c5ff1fcc78c6fd92d68ea8d3beb1020006c26f4b84983218316f1139376",
-          "expected": "000b76dc8c5ff1fcc78c6fd92d68ea8d3beb1020006c26f4b84983218316f1139376",
+          "value": "000bf7bc49cbdc74ca3e2f6b6b22a6f16c5137a668c0217f0d8050dfbe2cdd3bf22d",
+          "expected": "000bf7bc49cbdc74ca3e2f6b6b22a6f16c5137a668c0217f0d8050dfbe2cdd3bf22d",
           "matches": true,
           "enforced": true,
           "rule": "QN(AK) = H(QN(EK) || Name(AK)), QN(EK) = H(TPM_RH_ENDORSEMENT || Name(EK)) (TPM 2.0 Part 1, Qualified Name)"
@@ -477,6 +478,7 @@
           "requirement": "EAC-1/EAC-3",
           "evidence": {
             "not_well_known": [],
+            "not_well_known_count": 0,
             "shim_vendor_db": []
           }
         },
@@ -571,7 +573,7 @@
           "status": "fail",
           "basis": "measured",
           "detail": "[measured] IOMMU parameters other than intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0|n|no|off (any case) iommu.strict=1|y|yes|on (any case) and, accepted but not needed, amd_iommu=on iommu=on iommu=1 iommu=nopt: iommu.passthrough=1 (the kernel matches comma-list elements by prefix: 'iommu=pt,' is passthrough, 'intel_iommu=offline' is off; booleans must be plain words that every kernel version reads the same way); [attester-reported, not TPM-bound] 6 IOMMU groups in identity (passthrough) domains.",
-          "remediation": "Remove iommu.passthrough=1 from the default boot entry: sudo rpm-ostree kargs --delete=iommu.passthrough=1, then reboot. Enable VT-d / AMD-Vi (IOMMU) in firmware setup, then restart.",
+          "remediation": "Remove iommu.passthrough=1 from the default boot entry: sudo rpm-ostree kargs --delete=iommu.passthrough=1, then reboot. Enable VT-d / AMD-Vi (IOMMU) in firmware setup, then restart. If Windows with BitLocker is on this PC, have its recovery key ready first.",
           "requirement": "EAC-5",
           "evidence": {
             "handheld": false,
@@ -664,7 +666,7 @@
           "title": "Protected Gaming Mode runtime enforcement",
           "status": "pass",
           "basis": "attester-reported",
-          "detail": "Enforcement in force (attester-reported, not TPM-bound): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither masked nor failed, and the measured sysctl values are unchanged since boot (as measured; see K-9 for TGOS's baseline). Processes that held CAP_SYS_RAWIO when the capability was dropped have exited since: 476:plymouthd. Attester-reported facts can only add a failure: a remote verifier cannot see the running system itself (e.g. an /etc mask).",
+          "detail": "Enforcement in force (attester-reported, not TPM-bound): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither masked nor failed, and the measured sysctl values are unchanged since boot (as measured; see K-9 for TGOS's baseline). Processes that held CAP_SYS_RAWIO when the capability was dropped have exited since: 473:plymouthd. Attester-reported facts can only add a failure: a remote verifier cannot see the running system itself (e.g. an /etc mask).",
           "remediation": "",
           "requirement": "TGOS-PM-2",
           "evidence": {
@@ -728,24 +730,43 @@
         "hardware_trust": "virtual"
       }
     },
-    "signature": "NkTNZb3frJFo6Tmknb+fNxgrPibgWnca5c+VtcuwsELWukJ9K/3S3JB6zCU9hRTg8596HYmeMv3oN8CIHhxVDw==",
+    "signature": "+lNyRICaCeZ4Nu6v30XNNylVtD4gE/gDMTVJ/sHoTYTYzj26TADJTGt80FY8pevOqsn4r9msasIa1G5MBha6AA==",
     "verifier_public_key": "TzG0BkFzWYf8Q5QdDpTWJyoADjLHSNeb05kH7/L7hYI=",
     "signature_alg": "Ed25519(canonical-json)",
     "agent_check": "authenticated",
     "authenticated": true,
-    "boot_id": "2ef5714b-dc13-429e-9095-ea48484d6c1b",
+    "boot_id": "2caf37b1-f6e0-43c2-80d1-27d8fb5bfa9f",
     "verifier_url": "http://10.0.2.2:8080"
   },
   "last_attestation_check": {
     "authenticated": null,
     "signature": "UNAUTHENTICATED (no VERIFIER_PUBLIC_KEY pinned): not authoritative",
     "same_boot": false,
-    "boot": "FROM AN EARLIER BOOT (boot_id 2ef5714b-dc13-429e-9095-ea48484d6c1b, this boot 54cb9bb1-f971-43d1-be3b-0826ef34f325)",
-    "boot_id": "2ef5714b-dc13-429e-9095-ea48484d6c1b",
-    "current_boot_id": "54cb9bb1-f971-43d1-be3b-0826ef34f325",
+    "boot": "FROM AN EARLIER BOOT (boot_id 2caf37b1-f6e0-43c2-80d1-27d8fb5bfa9f, this boot 729c91e2-95c4-4fc7-bcc1-a0fd2aca573a)",
+    "boot_id": "2caf37b1-f6e0-43c2-80d1-27d8fb5bfa9f",
+    "current_boot_id": "729c91e2-95c4-4fc7-bcc1-a0fd2aca573a",
     "lifetime": "valid",
-    "lifetime_text": "valid until 2026-12-15 07:24:37 UTC (569 s left by this machine's clock)",
+    "lifetime_text": "valid until 2026-12-15 09:14:28 UTC (564 s left by this machine's clock)",
     "current": false
   },
-  "last_attestation_problem": null
+  "last_attestation_problem": null,
+  "tpm": {
+    "read": true,
+    "manufacturer": "IBM",
+    "maker": "IBM",
+    "vendor_string": "SWTPM",
+    "firmware": "8228.293.18.0",
+    "firmware_raw": "0x2024012500120000",
+    "kind": "virtual",
+    "text": "a virtual TPM (inside a virtual machine: kvm)",
+    "notes": [
+      {
+        "id": "VIRTUAL",
+        "level": "info",
+        "text": "What a virtual TPM measures describes the virtual machine, not a PC. The local check TPM-1 warns about it.",
+        "sources": []
+      }
+    ],
+    "error": ""
+  }
 }

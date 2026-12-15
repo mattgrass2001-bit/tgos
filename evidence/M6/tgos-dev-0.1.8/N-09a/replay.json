@@ -7,13 +7,13 @@
       "response": {
         "error": "unknown, expired or already used session"
       },
-      "session_id": "e85c9308464a96dd17c4b7e067ed26cf"
+      "session_id": "6d952428d9e2e1d672d6151551559d60"
     },
     {
       "step": "replay B: old evidence (old session_id inside) to a NEW session: create session",
       "http_status": 200,
       "response": {
-        "session_id": "1ccecc1ccce04dcf64f672459ccc722a",
+        "session_id": "7e3d64a112a5dad2ae0d0a92d53ac2a8",
         "expires_in": 120,
         "challenge": null,
         "ek_certificate": {
@@ -34,14 +34,14 @@
       "response": {
         "error": "evidence is for a different session (session left open)"
       },
-      "session_id": "1ccecc1ccce04dcf64f672459ccc722a",
-      "replayed_from": "e85c9308464a96dd17c4b7e067ed26cf"
+      "session_id": "7e3d64a112a5dad2ae0d0a92d53ac2a8",
+      "replayed_from": "6d952428d9e2e1d672d6151551559d60"
     },
     {
       "step": "replay C: old evidence with session_id rewritten to a NEW session: create session",
       "http_status": 200,
       "response": {
-        "session_id": "d16e1decb11525ed04882c9cb9cfbe1b",
+        "session_id": "30c0524a57ca3d0b5dc5e128be99a0b2",
         "expires_in": 120,
         "challenge": null,
         "ek_certificate": {
@@ -62,8 +62,8 @@
       "response": {
         "error": "the quote is not this session's activation token (signed by the session's AK over the nonce derived from the activated credential): nonce (extraData) mismatch: stale or replayed quote (session left open)"
       },
-      "session_id": "d16e1decb11525ed04882c9cb9cfbe1b",
-      "replayed_from": "e85c9308464a96dd17c4b7e067ed26cf"
+      "session_id": "30c0524a57ca3d0b5dc5e128be99a0b2",
+      "replayed_from": "6d952428d9e2e1d672d6151551559d60"
     }
   ]
 }

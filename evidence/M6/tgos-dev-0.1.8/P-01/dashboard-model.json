@@ -1,13 +1,13 @@
 {
   "format": "tgos-dashboard-model/1",
-  "generated_at": 1797318581.4646428,
+  "generated_at": 1797325191.8894424,
   "source": {
     "kind": "file",
     "label": "Status file given on the command line (not measured on this machine by the dashboard)",
     "path": "/var/tmp/tgos-suite/out/dashboard-status.json",
-    "generated_at": 1797318581.0,
-    "generated_at_text": "2026-12-15 07:09:41 UTC",
-    "age_seconds": 0.4646427631378174,
+    "generated_at": 1797325191.0,
+    "generated_at_text": "2026-12-15 08:59:51 UTC",
+    "age_seconds": 0.8894424438476562,
     "stale": false,
     "stale_reason": "",
     "error": "",
@@ -15,7 +15,7 @@
       "kernel_release": "7.3.6-ogc4.1.fc45.x86_64",
       "os": "TGOS (Bazzite-based)",
       "virtualization": "kvm",
-      "boot_id": "679dd5eb-87e1-4909-bc91-ffe0591c1169"
+      "boot_id": "c607dce1-eacc-4b4b-a70c-4aecc66778ca"
     }
   },
   "platform": {
@@ -290,7 +290,7 @@
       "status": "pass",
       "status_label": "PASS",
       "text": "Runtime enforcement of the protected boot in force",
-      "detail": "PM-2: Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither masked nor failed, and the measured sysctl values are unchanged since boot (as measured; see K-9 for TGOS's baseline). Processes that held CAP_SYS_RAWIO when the capability was dropped have exited since: 470:plymouthd.",
+      "detail": "PM-2: Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither masked nor failed, and the measured sysctl values are unchanged since boot (as measured; see K-9 for TGOS's baseline). Processes that held CAP_SYS_RAWIO when the capability was dropped have exited since: 471:plymouthd.",
       "check_ids": [
         "PM-2"
       ],
@@ -378,6 +378,7 @@
           "eac_v2": true,
           "evidence": {
             "not_well_known": [],
+            "not_well_known_count": 0,
             "shim_vendor_db": []
           }
         },
@@ -769,7 +770,7 @@
           "basis_label": "RUNTIME",
           "provenance": "local",
           "provenance_label": "Local verification",
-          "detail": "Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither masked nor failed, and the measured sysctl values are unchanged since boot (as measured; see K-9 for TGOS's baseline). Processes that held CAP_SYS_RAWIO when the capability was dropped have exited since: 470:plymouthd.",
+          "detail": "Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither masked nor failed, and the measured sysctl values are unchanged since boot (as measured; see K-9 for TGOS's baseline). Processes that held CAP_SYS_RAWIO when the capability was dropped have exited since: 471:plymouthd.",
           "remediation": "",
           "requirement": "TGOS-PM-2",
           "eac_v2": true,
@@ -958,18 +959,23 @@
           "not_applicable": []
         },
         "attested": null,
-        "publisher_status": "platform_requirements_satisfied",
-        "publisher_status_kind": "platform",
-        "publisher_status_label": "Platform requirements satisfied per review; not run end-to-end",
-        "blocker": "Epic enabled the Linux path on 2026-12-02 (beta): the Windows build runs through Proton from the Epic Games Launcher, protected by EAC Linux v2 (no kernel module; Epic's eBPF logic plus a system service that runs while the game runs). Tournaments and Steam Deck / Steam Machine are excluded by Epic. Epic lists Bazzite - TGOS's base - among the distributions it tested; TGOS keeps the Universal Blue-signed Bazzite kernel and its Protected Gaming Mode measures a superset of the kernel parameters Epic's player guide gives for Bazzite. TGOS's own development verifier finds every counted check met on one physical PC with its real TPM (met, DEVELOPMENT.md E-064) and in the lab on a virtual one (met_on_virtual_tpm). On that PC Epic's launcher for Linux finds nothing missing either ('EAC readiness checked: 0 failing', its own local check, 2026-12-11, E-065). No record of a run: on 2026-12-15 the project's owner reported that Fortnite plays fully on TGOS with no issues, but gave no version, mode, machine, match or log (reported, not recorded: evidence/owner-reports/fortnite-2026-12-15.md; the status stays). Epic's server-side attestation verdict for a TGOS machine has not been observed in a record; the anti-cheat system service installs on TGOS (systemd-sysext over the read-only /usr) and starts in Protected Gaming Mode without CAP_SYS_RAWIO (lab, install-only, E-031), but its behaviour during a protected game session is untested.",
+        "publisher_status": "fully_verified",
+        "publisher_status_kind": "verified",
+        "publisher_status_label": "Fully verified: run end-to-end by TGOS with evidence",
+        "blocker": "Fully verified on one PC: on 2026-12-14 two whole online Blitz matches were played and won in Easy Anti-Cheat sessions on the development PC (Radeon RX 9070 XT) with TGOS 0.1.7 in Protected Gaming Mode, among 8 matches on 2026-12-13 and 14 with no violation and no kick (PHYSICAL, DEVELOPMENT.md E-122). TGOS's own verdict at match time was not recorded; at each start it said not_met for PM-2 alone, because of the boot splash (KI-01). Epic enabled the Linux path on 2026-12-02 (beta): the Windows build runs through Proton from the Epic Games Launcher, protected by EAC Linux v2 (no kernel module; Epic's eBPF logic plus a system service that runs while the game runs). Tournaments and Steam Deck / Steam Machine are excluded by Epic. Epic lists Bazzite - TGOS's base - among the distributions it tested; TGOS keeps the Universal Blue-signed Bazzite kernel and its Protected Gaming Mode measures a superset of the kernel parameters Epic's player guide gives for Bazzite. TGOS's own development verifier finds every counted check met on one physical PC with its real TPM (met, DEVELOPMENT.md E-064) and in the lab on a virtual one (met_on_virtual_tpm). On that PC Epic's launcher for Linux finds nothing missing either ('EAC readiness checked: 0 failing', its own local check, 2026-12-11, E-065). The owner's report of 2026-12-15 (evidence/owner-reports/fortnite-2026-12-15.md) came before the PC's logs were read; E-122 is the record. The anti-cheat system service installs on TGOS (systemd-sysext over the read-only /usr, the game's own setup) and ran in Protected Gaming Mode without CAP_SYS_RAWIO through all 8 matches with no error (E-031, E-122). Epic's server-side verdict was not seen beyond Epic letting the PC play.",
         "sources": [
           "https://onlineservices.epicgames.com/news/eac-linux-v2-brings-fortnite-to-linux-in-beta",
           "https://www.easy.ac/support/articles#linux-setup",
           "https://launcher.epicgames.com/#faq-linux",
           "https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2"
         ],
-        "last_reviewed": "2026-12-04",
-        "virtual_platform": true
+        "last_reviewed": "2026-12-15",
+        "virtual_platform": true,
+        "on_this_pc": false,
+        "played_through": "",
+        "advice_kind": "verified",
+        "advice_headline": "Played on TGOS",
+        "advice": "A whole match in Protected Gaming Mode was recorded on one TGOS PC. Easy Anti-Cheat Linux v2 checks this PC's security: play it in Protected Gaming Mode; `ujust tgos-status` shows whether this PC meets what it checks."
       },
       {
         "id": "rust",
@@ -1022,7 +1028,12 @@
           "https://www.gamingonlinux.com/2022/10/facepunch-put-out-a-fresh-statement-on-rust-for-steam-deck-linux/"
         ],
         "last_reviewed": "2026-12-02",
-        "virtual_platform": true
+        "virtual_platform": true,
+        "on_this_pc": false,
+        "played_through": "",
+        "advice_kind": "pending",
+        "advice_headline": "No Linux path yet",
+        "advice": "Easy Anti-Cheat could run on Linux, but the publisher has not turned it on for this game. Play it on Windows."
       },
       {
         "id": "goose-goose-duck",
@@ -1058,7 +1069,12 @@
           "https://store.steampowered.com/app/1568590/"
         ],
         "last_reviewed": "2026-12-11",
-        "virtual_platform": true
+        "virtual_platform": true,
+        "on_this_pc": false,
+        "played_through": "",
+        "advice_kind": "open",
+        "advice_headline": "Linux path open",
+        "advice": "The publisher opened a Linux path for this game's anti-cheat; the game runs through Proton."
       },
       {
         "id": "dead-by-daylight",
@@ -1093,7 +1109,12 @@
           "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=381210&l=english"
         ],
         "last_reviewed": "2026-12-02",
-        "virtual_platform": true
+        "virtual_platform": true,
+        "on_this_pc": false,
+        "played_through": "",
+        "advice_kind": "open",
+        "advice_headline": "Linux path open",
+        "advice": "The publisher opened a Linux path for this game's anti-cheat; the game runs through Proton."
       },
       {
         "id": "elden-ring",
@@ -1128,7 +1149,12 @@
           "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=1245620&l=english"
         ],
         "last_reviewed": "2026-12-02",
-        "virtual_platform": true
+        "virtual_platform": true,
+        "on_this_pc": false,
+        "played_through": "",
+        "advice_kind": "open",
+        "advice_headline": "Linux path open",
+        "advice": "The publisher opened a Linux path for this game's anti-cheat; the game runs through Proton."
       },
       {
         "id": "elden-ring-nightreign",
@@ -1163,7 +1189,12 @@
           "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=2622380&l=english"
         ],
         "last_reviewed": "2026-12-02",
-        "virtual_platform": true
+        "virtual_platform": true,
+        "on_this_pc": false,
+        "played_through": "",
+        "advice_kind": "open",
+        "advice_headline": "Linux path open",
+        "advice": "The publisher opened a Linux path for this game's anti-cheat; the game runs through Proton."
       },
       {
         "id": "halo-infinite",
@@ -1199,7 +1230,12 @@
           "https://www.gamingonlinux.com/2024/03/halo-infinite-added-easy-anti-cheat-enabled-for-linux-steam-deck/"
         ],
         "last_reviewed": "2026-12-02",
-        "virtual_platform": true
+        "virtual_platform": true,
+        "on_this_pc": false,
+        "played_through": "",
+        "advice_kind": "open",
+        "advice_headline": "Linux path open",
+        "advice": "The publisher opened a Linux path for this game's anti-cheat; the game runs through Proton."
       },
       {
         "id": "hunt-showdown-1896",
@@ -1235,7 +1271,12 @@
           "https://www.gamingonlinux.com/2023/02/hunt-showdown-added-easy-anti-cheat-for-steam-deck-linux/"
         ],
         "last_reviewed": "2026-12-02",
-        "virtual_platform": true
+        "virtual_platform": true,
+        "on_this_pc": false,
+        "played_through": "",
+        "advice_kind": "open",
+        "advice_headline": "Linux path open",
+        "advice": "The publisher opened a Linux path for this game's anti-cheat; the game runs through Proton."
       },
       {
         "id": "lost-ark",
@@ -1271,7 +1312,12 @@
           "https://www.gamingonlinux.com/2025/07/lost-ark-from-amazon-games-appears-to-have-enabled-the-anti-cheat-for-linux-steamos/"
         ],
         "last_reviewed": "2026-12-02",
-        "virtual_platform": true
+        "virtual_platform": true,
+        "on_this_pc": false,
+        "played_through": "",
+        "advice_kind": "open",
+        "advice_headline": "Linux path open",
+        "advice": "The publisher opened a Linux path for this game's anti-cheat; the game runs through Proton."
       },
       {
         "id": "vrchat",
@@ -1307,7 +1353,12 @@
           "https://hello.vrchat.com/blog/vrchat-security-update"
         ],
         "last_reviewed": "2026-12-02",
-        "virtual_platform": true
+        "virtual_platform": true,
+        "on_this_pc": false,
+        "played_through": "",
+        "advice_kind": "open",
+        "advice_headline": "Linux path open",
+        "advice": "The publisher opened a Linux path for this game's anti-cheat; the game runs through Proton."
       },
       {
         "id": "smite-2",
@@ -1343,7 +1394,12 @@
           "https://www.gamingonlinux.com/2024/01/smite-2-announced-with-steam-deck-support-from-titan-forge-and-hi-rez-studios/"
         ],
         "last_reviewed": "2026-12-02",
-        "virtual_platform": true
+        "virtual_platform": true,
+        "on_this_pc": false,
+        "played_through": "",
+        "advice_kind": "open",
+        "advice_headline": "Linux path open",
+        "advice": "The publisher opened a Linux path for this game's anti-cheat; the game runs through Proton."
       },
       {
         "id": "brawlhalla",
@@ -1379,7 +1435,12 @@
           "https://www.gamingonlinux.com/2021/10/brawlhalla-to-get-easy-anti-cheat-dev-puts-up-beta-with-eac-working-on-linux-with-proton"
         ],
         "last_reviewed": "2026-12-02",
-        "virtual_platform": true
+        "virtual_platform": true,
+        "on_this_pc": false,
+        "played_through": "",
+        "advice_kind": "open",
+        "advice_headline": "Linux path open",
+        "advice": "The publisher opened a Linux path for this game's anti-cheat; the game runs through Proton."
       },
       {
         "id": "for-honor",
@@ -1432,7 +1493,12 @@
           "https://gamingonlinux.com/2026/09/ubisofts-for-honor-will-block-steamos-linux-on-september-10"
         ],
         "last_reviewed": "2026-12-02",
-        "virtual_platform": true
+        "virtual_platform": true,
+        "on_this_pc": false,
+        "played_through": "",
+        "advice_kind": "pending",
+        "advice_headline": "No Linux path yet",
+        "advice": "Easy Anti-Cheat could run on Linux, but the publisher has not turned it on for this game. Play it on Windows."
       },
       {
         "id": "apex-legends",
@@ -1469,7 +1535,12 @@
           "https://www.pcgamer.com/games/battle-royale/apex-legends-ditches-steam-deck-support-ea-says-linux-is-a-path-for-a-variety-of-impactful-exploits-and-cheats/"
         ],
         "last_reviewed": "2026-12-02",
-        "virtual_platform": true
+        "virtual_platform": true,
+        "on_this_pc": false,
+        "played_through": "",
+        "advice_kind": "windows",
+        "advice_headline": "Needs Windows",
+        "advice": "Javelin runs only on Windows; its maker offers no Linux version. Play it on Windows."
       },
       {
         "id": "battlefield-6",
@@ -1506,7 +1577,12 @@
           "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=2807960&l=english"
         ],
         "last_reviewed": "2026-12-02",
-        "virtual_platform": true
+        "virtual_platform": true,
+        "on_this_pc": false,
+        "played_through": "",
+        "advice_kind": "windows",
+        "advice_headline": "Needs Windows",
+        "advice": "Javelin runs only on Windows; its maker offers no Linux version. Play it on Windows."
       },
       {
         "id": "ea-sports-fc-26",
@@ -1542,7 +1618,12 @@
           "https://store.steampowered.com/app/3405690/"
         ],
         "last_reviewed": "2026-12-02",
-        "virtual_platform": true
+        "virtual_platform": true,
+        "on_this_pc": false,
+        "played_through": "",
+        "advice_kind": "windows",
+        "advice_headline": "Needs Windows",
+        "advice": "Javelin runs only on Windows; its maker offers no Linux version. Play it on Windows."
       },
       {
         "id": "rainbow-six-siege-x",
@@ -1579,7 +1660,12 @@
           "https://partner.steamgames.com/doc/steamhardware/proton?l=english"
         ],
         "last_reviewed": "2026-12-02",
-        "virtual_platform": true
+        "virtual_platform": true,
+        "on_this_pc": false,
+        "played_through": "",
+        "advice_kind": "pending",
+        "advice_headline": "No Linux path yet",
+        "advice": "BattlEye could run on Linux, but the publisher has not turned it on for this game. Play it on Windows."
       },
       {
         "id": "destiny-2",
@@ -1616,7 +1702,12 @@
           "https://www.gamingonlinux.com/2022/03/bungie-say-a-big-fat-no-to-proton-and-steam-deck-for-destiny-2/"
         ],
         "last_reviewed": "2026-12-02",
-        "virtual_platform": true
+        "virtual_platform": true,
+        "on_this_pc": false,
+        "played_through": "",
+        "advice_kind": "pending",
+        "advice_headline": "No Linux path yet",
+        "advice": "BattlEye could run on Linux, but the publisher has not turned it on for this game. Play it on Windows."
       },
       {
         "id": "marathon",
@@ -1652,7 +1743,12 @@
           "https://www.gamingonlinux.com/2026/01/marathon-from-bungie-is-out-march-5th-likely-unplayable-on-steamos-linux"
         ],
         "last_reviewed": "2026-12-02",
-        "virtual_platform": true
+        "virtual_platform": true,
+        "on_this_pc": false,
+        "played_through": "",
+        "advice_kind": "pending",
+        "advice_headline": "No Linux path yet",
+        "advice": "BattlEye could run on Linux, but the publisher has not turned it on for this game. Play it on Windows."
       },
       {
         "id": "gta-online",
@@ -1688,7 +1784,12 @@
           "https://www.gamingonlinux.com/2024/09/grand-theft-auto-v-gets-battleye-anti-cheat-breaks-online-play-on-steam-deck-linux"
         ],
         "last_reviewed": "2026-12-02",
-        "virtual_platform": true
+        "virtual_platform": true,
+        "on_this_pc": false,
+        "played_through": "",
+        "advice_kind": "pending",
+        "advice_headline": "No Linux path yet",
+        "advice": "BattlEye could run on Linux, but the publisher has not turned it on for this game. Play it on Windows."
       },
       {
         "id": "unturned",
@@ -1727,7 +1828,12 @@
           "https://docs.smartlydressedgames.com/en/stable/servers/server-hosting.html"
         ],
         "last_reviewed": "2026-12-11",
-        "virtual_platform": true
+        "virtual_platform": true,
+        "on_this_pc": false,
+        "played_through": "",
+        "advice_kind": "open",
+        "advice_headline": "Linux path open",
+        "advice": "The game has a Linux version, and its anti-cheat runs there."
       },
       {
         "id": "escape-from-tarkov",
@@ -1763,7 +1869,12 @@
           "https://partner.steamgames.com/doc/steamhardware/proton?l=english"
         ],
         "last_reviewed": "2026-12-02",
-        "virtual_platform": true
+        "virtual_platform": true,
+        "on_this_pc": false,
+        "played_through": "",
+        "advice_kind": "pending",
+        "advice_headline": "No Linux path yet",
+        "advice": "BattlEye could run on Linux, but the publisher has not turned it on for this game. Play it on Windows."
       },
       {
         "id": "dune-awakening",
@@ -1799,7 +1910,12 @@
           "https://www.gamingonlinux.com/2025/05/dune-awakening-will-have-battleye-enabled-for-linux-steamos-steam-deck/"
         ],
         "last_reviewed": "2026-12-02",
-        "virtual_platform": true
+        "virtual_platform": true,
+        "on_this_pc": false,
+        "played_through": "",
+        "advice_kind": "open",
+        "advice_headline": "Linux path open",
+        "advice": "The publisher opened a Linux path for this game's anti-cheat; the game runs through Proton."
       },
       {
         "id": "arma-reforger",
@@ -1834,7 +1950,12 @@
           "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=1874880&l=english"
         ],
         "last_reviewed": "2026-12-02",
-        "virtual_platform": true
+        "virtual_platform": true,
+        "on_this_pc": false,
+        "played_through": "",
+        "advice_kind": "open",
+        "advice_headline": "Linux path open",
+        "advice": "The publisher opened a Linux path for this game's anti-cheat; the game runs through Proton."
       },
       {
         "id": "arma-3",
@@ -1870,7 +1991,12 @@
           "https://www.gamingonlinux.com/2021/12/more-battleye-titles-for-proton-on-linux-including-dayz-arma-3-now-supported/"
         ],
         "last_reviewed": "2026-12-02",
-        "virtual_platform": true
+        "virtual_platform": true,
+        "on_this_pc": false,
+        "played_through": "",
+        "advice_kind": "open",
+        "advice_headline": "Linux path open",
+        "advice": "The publisher opened a Linux path for this game's anti-cheat; the game runs through Proton."
       },
       {
         "id": "war-thunder",
@@ -1906,7 +2032,12 @@
           "https://store.steampowered.com/app/236390/"
         ],
         "last_reviewed": "2026-12-02",
-        "virtual_platform": true
+        "virtual_platform": true,
+        "on_this_pc": false,
+        "played_through": "",
+        "advice_kind": "open",
+        "advice_headline": "Linux path open",
+        "advice": "The game has a Linux version, and its anti-cheat runs there."
       },
       {
         "id": "dayz",
@@ -1942,7 +2073,12 @@
           "https://www.gamingonlinux.com/2021/12/more-battleye-titles-for-proton-on-linux-including-dayz-arma-3-now-supported/"
         ],
         "last_reviewed": "2026-12-02",
-        "virtual_platform": true
+        "virtual_platform": true,
+        "on_this_pc": false,
+        "played_through": "",
+        "advice_kind": "unknown",
+        "advice_headline": "Unknown",
+        "advice": "TGOS's sources about this game are missing or disagree, so TGOS makes no claim."
       },
       {
         "id": "call-of-duty-black-ops-7",
@@ -1979,7 +2115,12 @@
           "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=1938090&l=english"
         ],
         "last_reviewed": "2026-12-02",
-        "virtual_platform": true
+        "virtual_platform": true,
+        "on_this_pc": false,
+        "played_through": "",
+        "advice_kind": "windows",
+        "advice_headline": "Needs Windows",
+        "advice": "RICOCHET runs only on Windows; its maker offers no Linux version. Play it on Windows."
       },
       {
         "id": "call-of-duty-modern-warfare-4",
@@ -2016,7 +2157,12 @@
           "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=1938090&l=english"
         ],
         "last_reviewed": "2026-12-02",
-        "virtual_platform": true
+        "virtual_platform": true,
+        "on_this_pc": false,
+        "played_through": "",
+        "advice_kind": "windows",
+        "advice_headline": "Needs Windows",
+        "advice": "RICOCHET runs only on Windows; its maker offers no Linux version. Play it on Windows."
       },
       {
         "id": "call-of-duty-warzone",
@@ -2053,7 +2199,12 @@
           "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=1938090&l=english"
         ],
         "last_reviewed": "2026-12-02",
-        "virtual_platform": true
+        "virtual_platform": true,
+        "on_this_pc": false,
+        "played_through": "",
+        "advice_kind": "windows",
+        "advice_headline": "Needs Windows",
+        "advice": "RICOCHET runs only on Windows; its maker offers no Linux version. Play it on Windows."
       },
       {
         "id": "valorant",
@@ -2090,7 +2241,12 @@
           "https://support.riotgames.com/en-us/riot/performance/vanguard-security-requirements"
         ],
         "last_reviewed": "2026-12-02",
-        "virtual_platform": true
+        "virtual_platform": true,
+        "on_this_pc": false,
+        "played_through": "",
+        "advice_kind": "windows",
+        "advice_headline": "Needs Windows",
+        "advice": "Riot Vanguard runs only on Windows; its maker offers no Linux version. Play it on Windows."
       },
       {
         "id": "league-of-legends",
@@ -2126,7 +2282,12 @@
           "https://www.riotgames.com/en/news/vanguard-on-demand"
         ],
         "last_reviewed": "2026-12-02",
-        "virtual_platform": true
+        "virtual_platform": true,
+        "on_this_pc": false,
+        "played_through": "",
+        "advice_kind": "windows",
+        "advice_headline": "Needs Windows",
+        "advice": "Riot Vanguard runs only on Windows; its maker offers no Linux version. Play it on Windows."
       },
       {
         "id": "counter-strike-2-faceit",
@@ -2163,7 +2324,12 @@
           "https://support.faceit.com/hc/en-us/articles/23117181142556"
         ],
         "last_reviewed": "2026-12-02",
-        "virtual_platform": true
+        "virtual_platform": true,
+        "on_this_pc": false,
+        "played_through": "",
+        "advice_kind": "windows",
+        "advice_headline": "Needs Windows",
+        "advice": "FACEIT runs only on Windows; its maker offers no Linux version. Play it on Windows."
       },
       {
         "id": "counter-strike-2",
@@ -2199,7 +2365,12 @@
           "https://store.steampowered.com/app/730/"
         ],
         "last_reviewed": "2026-12-02",
-        "virtual_platform": true
+        "virtual_platform": true,
+        "on_this_pc": false,
+        "played_through": "",
+        "advice_kind": "open",
+        "advice_headline": "Linux path open",
+        "advice": "The game has a Linux version, and its anti-cheat runs there."
       },
       {
         "id": "dota-2",
@@ -2234,7 +2405,12 @@
           "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=570&l=english"
         ],
         "last_reviewed": "2026-12-02",
-        "virtual_platform": true
+        "virtual_platform": true,
+        "on_this_pc": false,
+        "played_through": "",
+        "advice_kind": "open",
+        "advice_headline": "Linux path open",
+        "advice": "The game has a Linux version, and its anti-cheat runs there."
       },
       {
         "id": "pubg-battlegrounds",
@@ -2244,7 +2420,7 @@
           "kss"
         ],
         "anti_cheat_names": [
-          "kss"
+          "Krafton Security Services"
         ],
         "profile": null,
         "profile_title": "",
@@ -2270,7 +2446,12 @@
           "https://store.steampowered.com/app/578080/"
         ],
         "last_reviewed": "2026-12-02",
-        "virtual_platform": true
+        "virtual_platform": true,
+        "on_this_pc": false,
+        "played_through": "",
+        "advice_kind": "windows",
+        "advice_headline": "Needs Windows",
+        "advice": "Krafton Security Services runs only on Windows; its maker offers no Linux version. Play it on Windows."
       },
       {
         "id": "delta-force",
@@ -2306,7 +2487,12 @@
           "https://deltaforce.garena.com/en/news/announcement/CNDZCB"
         ],
         "last_reviewed": "2026-12-02",
-        "virtual_platform": true
+        "virtual_platform": true,
+        "on_this_pc": false,
+        "played_through": "",
+        "advice_kind": "windows",
+        "advice_headline": "Needs Windows",
+        "advice": "Anti-Cheat Expert runs only on Windows; its maker offers no Linux version. Play it on Windows."
       },
       {
         "id": "maplestory",
@@ -2316,7 +2502,7 @@
           "nexon-game-security"
         ],
         "anti_cheat_names": [
-          "nexon-game-security"
+          "Nexon Game Security"
         ],
         "profile": null,
         "profile_title": "",
@@ -2342,7 +2528,12 @@
           "https://store.steampowered.com/app/216150/"
         ],
         "last_reviewed": "2026-12-02",
-        "virtual_platform": true
+        "virtual_platform": true,
+        "on_this_pc": false,
+        "played_through": "",
+        "advice_kind": "windows",
+        "advice_headline": "Needs Windows",
+        "advice": "Nexon Game Security runs only on Windows; its maker offers no Linux version. Play it on Windows."
       },
       {
         "id": "roblox",
@@ -2378,7 +2569,12 @@
           "https://gamingonlinux.com/2024/02/we-can-probably-say-a-final-goodbye-to-roblox-on-linux-with-wine-soon"
         ],
         "last_reviewed": "2026-12-02",
-        "virtual_platform": true
+        "virtual_platform": true,
+        "on_this_pc": false,
+        "played_through": "",
+        "advice_kind": "windows",
+        "advice_headline": "Needs Windows",
+        "advice": "Hyperion (Byfron) runs only on Windows; its maker offers no Linux version. Play it on Windows."
       },
       {
         "id": "helldivers-2",
@@ -2414,7 +2610,12 @@
           "https://areweanticheatyet.com/"
         ],
         "last_reviewed": "2026-12-02",
-        "virtual_platform": true
+        "virtual_platform": true,
+        "on_this_pc": false,
+        "played_through": "",
+        "advice_kind": "open",
+        "advice_headline": "Linux path open",
+        "advice": "The publisher opened a Linux path for this game's anti-cheat; the game runs through Proton."
       },
       {
         "id": "soulworker",
@@ -2450,7 +2651,12 @@
           "https://store.steampowered.com/app/1377580/"
         ],
         "last_reviewed": "2026-12-02",
-        "virtual_platform": true
+        "virtual_platform": true,
+        "on_this_pc": false,
+        "played_through": "",
+        "advice_kind": "open",
+        "advice_headline": "Linux path open",
+        "advice": "The publisher opened a Linux path for this game's anti-cheat; the game runs through Proton."
       },
       {
         "id": "eternal-return",
@@ -2486,7 +2692,12 @@
           "https://areweanticheatyet.com/"
         ],
         "last_reviewed": "2026-12-02",
-        "virtual_platform": true
+        "virtual_platform": true,
+        "on_this_pc": false,
+        "played_through": "",
+        "advice_kind": "open",
+        "advice_headline": "Linux path open",
+        "advice": "The publisher opened a Linux path for this game's anti-cheat; the game runs through Proton."
       },
       {
         "id": "black-desert",
@@ -2522,7 +2733,12 @@
           "https://areweanticheatyet.com/"
         ],
         "last_reviewed": "2026-12-02",
-        "virtual_platform": true
+        "virtual_platform": true,
+        "on_this_pc": false,
+        "played_through": "",
+        "advice_kind": "unknown",
+        "advice_headline": "Unknown",
+        "advice": "TGOS's sources about this game are missing or disagree, so TGOS makes no claim."
       },
       {
         "id": "marvel-rivals",
@@ -2532,7 +2748,7 @@
           "netease-game-security"
         ],
         "anti_cheat_names": [
-          "netease-game-security"
+          "NetEase Game Security"
         ],
         "profile": "proton-runtime",
         "profile_title": "User-mode anti-cheat runtime under Proton (per-title publisher opt-in; no platform security requirements published)",
@@ -2558,7 +2774,12 @@
           "https://store.steampowered.com/app/2767030/"
         ],
         "last_reviewed": "2026-12-02",
-        "virtual_platform": true
+        "virtual_platform": true,
+        "on_this_pc": false,
+        "played_through": "",
+        "advice_kind": "open",
+        "advice_headline": "Linux path open",
+        "advice": "The publisher opened a Linux path for this game's anti-cheat; the game runs through Proton."
       },
       {
         "id": "the-finals",
@@ -2596,10 +2817,25 @@
           "https://store.steampowered.com/app/2073850/"
         ],
         "last_reviewed": "2026-12-02",
-        "virtual_platform": true
+        "virtual_platform": true,
+        "on_this_pc": false,
+        "played_through": "",
+        "advice_kind": "open",
+        "advice_headline": "Linux path open",
+        "advice": "The publisher opened a Linux path for this game's anti-cheat; the game runs through Proton."
       }
     ],
-    "problems": []
+    "problems": [],
+    "library": {
+      "read": true,
+      "steam_found": false,
+      "message": "No game library was found for you: neither Steam's nor that of Heroic or legendary. Other launchers (the Epic Games Launcher run through Wine or Proton, Lutris) are not read yet.",
+      "installed": [],
+      "games_listed": 0,
+      "not_listed": [],
+      "problems": [],
+      "note": "This is no promise that a game lets you play: its publisher and its anti-cheat decide that on their servers."
+    }
   },
   "actions": [
     {
@@ -2699,5 +2935,20 @@
       ],
       "text": "Counts in the 'EAC Linux v2 platform requirements' verdict (D-009): Epic's published list, plus the measured kernel command-line integrity (K-6) and, on TGOS Protected Gaming Mode boots, the runtime enforcement (PM-2). A FAIL, UNKNOWN or missing result in any of them means NOT MET."
     }
+  },
+  "tpm": {
+    "read": true,
+    "status": "info",
+    "text": "a virtual TPM (inside a virtual machine: kvm)",
+    "firmware": "8228.293.18.0",
+    "notes": [
+      {
+        "id": "VIRTUAL",
+        "level": "info",
+        "text": "What a virtual TPM measures describes the virtual machine, not a PC. The local check TPM-1 warns about it.",
+        "sources": []
+      }
+    ],
+    "note": "Read from the TPM by `tgos status` (its maker and firmware version) and shown for information: no check and no verdict depends on it. The list of faulty firmware has only versions that AMD, Activision or the Linux kernel name."
   }
 }
