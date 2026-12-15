@@ -128,7 +128,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-108](#d-108) | The development verifier keeps at most 1 GiB of evidence and results and rotates its audit log: the oldest records go first | accepted; UNIT | 2026-12-15 |
 | [D-110](#d-110) | At the login, one desktop notice says that greenboot took an update back, or that GRUB started the previous version instead of it | accepted | 2026-12-15 |
 | [D-111](#d-111) | `ujust tgos-updates status` says in words what updates do on this PC, and changes nothing | accepted; UNIT | 2026-12-15 |
-| [D-112](#d-112) | TGOS starts greenboot's count of starts at the shutdown that writes an update into the boot menu, so that a first start that never reaches the health check is counted too | accepted; UNIT, VM run pending | 2026-12-15 |
+| [D-112](#d-112) | TGOS starts greenboot's count of starts at the shutdown that writes an update into the boot menu, so that a first start that never reaches the health check is counted too | accepted; UNIT; VIRTUAL (E-204, one lab VM run); not on a PC | 2026-12-15 |
 
 ## Records
 
@@ -880,7 +880,7 @@ Open decisions that only the project's owner can take are not recorded here unti
   check. A hang after a failed check is counted, one start per restart. A kernel that GRUB cannot start at the first start
   after an update brings the previous version back in the same start, until the daily update loads it again
   ([KI-10](known-issues.md), [record](../evidence/fixes/boot-counting/README.md)). *Amended on 2026-12-15 by [D-112](#d-112) (`dev`,
-  UNIT):* TGOS starts greenboot's count at the shutdown that writes an update into the boot menu, so a first start that never reaches
+  UNIT; VIRTUAL, E-204):* TGOS starts greenboot's count at the shutdown that writes an update into the boot menu, so a first start that never reaches
   the check is counted too. Since 0.1.7 every release build runs the helper
   against the real bootc, ostree and rpm-ostree in containers: 241 facts in 28 scenarios (VIRTUAL, E-057).
 - **Evidence:** [review record](../evidence/fixes/updates/review-0.1.6.md); [architecture.md](architecture.md) §7;
@@ -2829,7 +2829,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 
 **TGOS starts greenboot's count of starts at the shutdown that writes an update into the boot menu, so that a first start that never reaches the health check is counted too**
 
-- **Status:** accepted; UNIT, VM run pending. It amends [D-029](#d-029)'s consequence "a hang does not trigger the way back" and adds
+- **Status:** accepted; UNIT; VIRTUAL (E-204, one lab VM run); not on a PC. It amends [D-029](#d-029)'s consequence "a hang does not trigger the way back" and adds
   no health check of TGOS's own: the check is still greenboot's.
 - **Decided:** 2026-12-15 ([E-224](../DEVELOPMENT.md)).
 - **Context:** greenboot 0.16.4 to 0.16.7 sets `boot_counter` only after a failed health check, and GRUB's part of greenboot counts

@@ -105,10 +105,11 @@ The list that was here, "Not shown: needs a VM", with what [E-204](vm-e204/READM
   entry with `"why": "count"`; the note `count_ended`. Other kinds of hang (a kernel panic, a root file system that is not mounted,
   `rd.break`): not shown.
 - A version whose health check fails: **seen**, four starts with `arm`, then greenboot's own way back (`went_back`, listed by greenboot).
-- Whether Bazzite ships Fedora's `grub-boot-success.timer`: **yes**. The files are in `/usr/lib/systemd/user/`, and
-  `systemctl --global is-enabled grub-boot-success.timer` says `enabled`. So two minutes into a person's desktop session
-  `grub2-set-bootflag boot_success` would end a count. A version that hangs before greenboot's check never reaches a desktop, and one
-  whose check fails is restarted by greenboot itself. Whether a login ever ends a count was not run (no desktop login in the VM).
+- Whether Bazzite ships Fedora's `grub-boot-success.timer`: **yes**, enabled globally (`systemctl --global is-enabled`). Its units
+  ([vm-e204/grub-boot-success-units.txt](vm-e204/grub-boot-success-units.txt); THEORETICAL for their effect, from their text) run
+  `grub2-set-bootflag boot_success` two minutes into any ordinary user's login (`ConditionUser=!@system`): a desktop or game-mode
+  session, or ssh. A `boot_success=1` makes GRUB skip the next start's decrement, so it would end a count. Whether a login during a
+  count ends it was not run.
 - soft-reboot or kexec into the update: not shown.
 - Whether the real PC's `grub.cfg` contains greenboot's fragment: not read. The VM's does (its last line glued to the end marker, E-177's
   fact 2), and the count worked with it.

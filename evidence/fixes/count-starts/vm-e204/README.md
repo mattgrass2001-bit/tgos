@@ -21,7 +21,8 @@ A second update whose health check failed got four starts and greenboot's own wa
   (`ExecStop=-/usr/libexec/tgos/tgos-failed-updates arm`), and greenboot is `greenboot-0.16.6-0.fc45`.
 - **The test:** [lab/count-starts-test.sh](../../../../lab/count-starts-test.sh) `--from m6-protected-0.1.8 localhost/tgos:dev`
   ([e204.sh](e204.sh), [e204.log](e204.log), [vm.txt](vm.txt)). It was reviewed before its first run: five findings, all changed
-  ([review-script.md](review-script.md)). It makes three images from the dev image, each with a lab label, served signed one after
+  ([review-script.md](review-script.md)). The run used the script before its header comment was updated to name this run (sha256
+  `9d477717…` in e204.log); only that comment changed since. It makes three images from the dev image, each with a lab label, served signed one after
   the other at `registry.tgos.lab:5000/tgos:count-test`:
   - `older`, 0.1.8;
   - `hang`, 0.1.9, a day later, with, LAB ONLY, `systemd.unit=emergency.target` in its `/usr/lib/bootc/kargs.d`;
@@ -46,20 +47,25 @@ A second update whose health check failed got four starts and greenboot's own wa
 - **greenboot's fragment.** The VM's `/boot/grub2/grub.cfg` holds the lines of greenboot's `08_greenboot.cfg` (lines 72 to 92). Its
   last line is glued to the end marker: `save_env boot_success### END 08_greenboot.cfg ###`, which is fact 2 of E-177's record. The
   count worked all the same.
-- **Fedora's `grub-boot-success.timer` is shipped and enabled for desktop sessions.** The files are in `/usr/lib/systemd/user/`
-  (`grub-boot-success.service`, `grub-boot-success.timer`), and `systemctl --global is-enabled grub-boot-success.timer` says
-  `enabled`. Two minutes into a person's desktop session it runs `grub2-set-bootflag boot_success`, which also ends a count. Nobody
-  logged in to a desktop in this run, so it did not act here. A version that hangs before greenboot's check never reaches a desktop,
-  and one whose check fails is restarted by greenboot itself; whether a login ever ends a count was not run.
+- **Fedora's `grub-boot-success.timer` is shipped and enabled globally.** The files are in `/usr/lib/systemd/user/`, from
+  `grub2-tools`, and `systemctl --global is-enabled grub-boot-success.timer` says `enabled`. The units' text
+  ([grub-boot-success-units.txt](grub-boot-success-units.txt), read from the image after the run) has `ConditionUser=!@system` and
+  `OnActiveSec=2min`, then `grub2-set-bootflag boot_success`. So it runs in the user manager of any ordinary user's login of two
+  minutes or more: a desktop or game-mode session, and an ssh login such as the lab's `tgos`. A `boot_success=1` makes GRUB skip the
+  next start's decrement, so it ends a count. Whether it ran in the lab's ssh sessions was not looked at; the `bootc switch` session
+  lasted about 9 minutes. It could not change this count: the emergency starts had no ssh, the failing starts lasted about 21 s, and
+  `arm` writes `boot_success=0` at each update's shutdown.
 - **The journal of the hung starts is not kept.** `journalctl --list-boots` shows the shutdown's start and the fifth start, but none
   of the four emergency starts.
 - **`tgos_counted` stays.** It was still in grubenv after the count ended, without `boot_counter`. `arm` sets it again for the next
   update (its code), and `count_ended` reads it only together with `boot_counter=-1`. grubenv after case 2 was not printed.
+
+An independent review of these records found 11 points: 10 confirmed and handled, 1 refuted ([review.md](review.md)).
 
 ## Not shown
 
 - A PC (PHYSICAL), and greenboot 0.16.7.
 - A start that hangs in another way (a kernel panic, a root file system that is not mounted, `rd.break`). Only
   `systemd.unit=emergency.target` was used.
-- `grub-boot-success.timer` in a desktop session during a count, so whether a person's login ends a count early.
+- A login of two minutes or more (desktop, game mode or ssh) during a count, so whether `grub-boot-success.timer` ends a count early.
 - The rpm-ostree path (a PC with layered packages), soft-reboot or kexec, and an update of kernel parameters only.

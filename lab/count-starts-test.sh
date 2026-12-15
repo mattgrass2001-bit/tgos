@@ -19,7 +19,7 @@
 #      starts of it, the previous version at the fifth, a list entry with "why": "count", and the note of kind count_ended for the login.
 #   2  the failing version: four starts, greenboot's own way back, as before E-224.
 #   3  the order at the shutdowns of 1 and 2: `arm` runs after greenboot's own ExecStop=, within the unit's stop timeout.
-# Also recorded: greenboot's version, Fedora's grub-boot-success.timer (whether shipped and enabled for desktop sessions), and whether
+# Also recorded: greenboot's version, Fedora's grub-boot-success.timer (whether shipped and enabled for user logins), and whether
 # /boot/grub2/grub.cfg holds the lines of greenboot's 08_greenboot fragment.
 # Evidence: evidence/fixes/count-starts/vm-e204/vm.txt, which always ends in RESULT: PASS or FAIL.
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -184,7 +184,7 @@ gssh 'sudo systemctl reboot' >/dev/null 2>&1 || true; sleep 20; wait_ssh || true
 expect_state "*$A" "the older version $SA runs and follows $ADDR"
 o=$(gssh "grep -c 'def arm' $P; cat $DROPIN | grep '^ExecStop'; rpm -q greenboot; systemctl show -p TimeoutStopUSec -p ExecStop greenboot-set-rollback-trigger.service | cut -c1-300" 2>&1 || true); echo "$o"
 has "$o" "^ExecStop=-/usr/libexec/tgos/tgos-failed-updates arm" "the running version has arm's drop-in"
-echo "--- Fedora's grub-boot-success timer (ends a count two minutes into a desktop session, if it runs):"
+echo "--- Fedora's grub-boot-success timer (two minutes into a user's login it writes boot_success=1, which ends a count):"
 gssh 'systemctl list-unit-files "grub-boot-success*" --no-legend 2>&1; systemctl --global is-enabled grub-boot-success.timer 2>&1; ls -l /usr/lib/systemd/user/grub-boot-success* /usr/lib/systemd/user/timers.target.wants/ 2>&1 | head -8' 2>&1 || true
 echo "--- greenboot's fragment in /boot/grub2/grub.cfg:"
 gssh "sudo grep -nE 'boot_counter|boot_success|greenboot' /boot/grub2/grub.cfg | head -20; sudo grep -c 'decrement boot_counter' /boot/grub2/grub.cfg" 2>&1 || true
