@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -81,8 +82,7 @@ M = [
     ("R01", T + "gpreport.py", "    if not comp[\"ok\"]:\n        res[\"overall\"] = \"not comparable\"", "    if False:\n        res[\"overall\"] = \"not comparable\"", "groups that differ are judged"),
     ("R02", T + "gpreport.py", 'res["cold_proven"] = bool(cold_files) and all((x or 0) > 0 for x in cold_files)', 'res["cold_proven"] = bool(cold_files) and any((x or 0) > 0 for x in cold_files)', "one filled cache makes all cold runs cold"),
     ("R03", T + "gpreport.py", 'return setup_info.scrub(str(p))', "return str(p)", "an absolute home path in a report"),
-    ("R04", T + "gpreport.py", 'vary = list(vary) + ["design:cache_mode", "phase"]', 'vary = list(vary) + ["phase"]', "cold and warm cannot be compared"),
-    ("R05", T + "gpreport.py", 'vary = list(vary) + ["design:cache_mode", "phase"]', 'vary = list(vary) + ["design:cache_mode"]', "the phase of a stalls comparison counts as a stray difference"),
+    ("R04", T + "gpreport.py", 'vary = list(vary) + ["design:cache_mode"]', "vary = list(vary)", "cold and warm cannot be compared"),
     ("G01", "bench/gameperf.py", '    return 3 if res["overall"] in ("not comparable", "too few runs", "cold not proven", "no data") else 0', "    return 0", "an unjudged comparison exits with 0"),
     ("G02", "bench/gameperf.py", 'r.add_argument("--memory-max", default="8G"', 'r.add_argument("--memory-max", default="none"', "the 8 GB cap is not the default"),
     ("G03", "bench/gameperf.py", "    if not argv:\n        die(", "    if False:\n        die(", "run without a command goes on"),
@@ -107,10 +107,10 @@ M = [
     ("U4", T + "capture.py", 'if not m.get("n"):\n        return "the log holds no frames"', 'if False:\n        return "the log holds no frames"', "a log with no frames counts"),
     ("U5", T + "capture.py", 'if r.get("finished") is False:', "if False:", "a boot that had not finished counts"),
     ("U6", T + "gpreport.py", '"excluded_a": A["excluded"], "excluded_b": B["excluded"],', '"excluded_a": [], "excluded_b": [],', "left-out runs are not shown in the comparison"),
+    ("U7", T + "gpreport.py", 'parts = ([f"**left out: {r[\'excluded_because\']}**"] if not r.get("ok", True) else []) + list(r.get("warnings") or [])', 'parts = list(r.get("warnings") or [])', "the report does not say that a run was left out"),
     ("CM1", T + "abtest.py", '    flat["command"] = list(group.get("command") or [])\n', "", "two different commands are comparable"),
     ("CM2", T + "abtest.py", '    for k, v in (group.get("mangohud") or {}).items():          # what MangoHud\'s own system line says (driver, GPU, version)\n        flat[f"mangohud:{k}"] = v\n', "", "another driver or MangoHud version is comparable"),
     ("CM3", T + "abtest.py", '    flat["removed_env"] = list(group.get("removed_env") or [])\n', "", "a removed frame limiter is not compared"),
-    ("CM4", T + "abtest.py", '    flat["phase"] = group.get("phase")\n', "", "cold and warm are comparable without saying so"),
     ("CM5", T + "abtest.py", 'diff = sorted(set(diff) | {"setup:unrecorded"})', "diff = diff", "an unknown machine is comparable"),
     ("CM6", T + "abtest.py", 'd["p_method"] = "exact" if math.comb(len(a) + len(b), len(a)) <= MAX_EXACT else "sampled"', 'd["p_method"] = "exact"', "a sampled p-value is shown as exact"),
     ("CM7", T + "capture.py", 'if "gpu" not in system and system.get("raw_line"):', "if False:", "a GPU name with a comma is not compared"),
@@ -165,13 +165,22 @@ def main() -> int:
     work = Path(tempfile.mkdtemp(prefix="gameperf-mutants-"))
     cmd = [sys.executable, "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider", "bench/tests/test_gameperf.py"]
 
+    def default_signals():
+        # a job started with `&` in a shell ignores SIGINT, and the tests that interrupt the harness need it to work
+        signal.signal(signal.SIGINT, signal.SIG_DFL)
+        signal.signal(signal.SIGTERM, signal.SIG_DFL)
+
     def run(copy: Path) -> int:
         return subprocess.run(cmd, cwd=copy, env={"PATH": "/usr/bin:/bin", "PYTHONPATH": str(copy / "bench"), "HOME": str(work)},
-                              capture_output=True, text=True, timeout=300).returncode
+                              capture_output=True, text=True, timeout=300, preexec_fn=default_signals).returncode
 
     base = work / "base"
     shutil.copytree(REPO / "bench", base / "bench", ignore=shutil.ignore_patterns("__pycache__"))
-    print(f"# unchanged copy: pytest exit {run(base)} (0 = the tests pass, which they must)")
+    rc0 = run(base)
+    print(f"# unchanged copy: pytest exit {rc0} (0 = the tests pass, which they must)", flush=True)
+    if rc0 != 0:
+        print("# the tests fail on the unchanged code: every change would count as killed. Stopping.", flush=True)
+        return 2
     killed = survived = failed = 0
     for mid, fn, old, new, what in M:
         if only and mid not in only:
@@ -190,10 +199,10 @@ def main() -> int:
         except subprocess.TimeoutExpired:
             rc = 124
         if rc == 0:
-            print(f"{mid}\tSURVIVED\t{what}")
+            print(f"{mid}\tSURVIVED\t{what}", flush=True)
             survived += 1
         else:
-            print(f"{mid}\tkilled\t{what}")
+            print(f"{mid}\tkilled\t{what}", flush=True)
             killed += 1
         shutil.rmtree(copy, ignore_errors=True)
     print(f"# {killed} killed, {survived} survived, {failed} not applied, of {killed + survived + failed}")

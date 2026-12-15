@@ -153,7 +153,6 @@ def flatten_setup(group: dict) -> dict:
         flat[f"mangohud:{k}"] = v
     flat["scene"] = group.get("scene")
     flat["kind"] = group.get("kind")
-    flat["phase"] = group.get("phase")
     flat["command"] = list(group.get("command") or [])
     flat["removed_env"] = list(group.get("removed_env") or [])
     return flat

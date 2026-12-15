@@ -359,8 +359,10 @@ def test_environment_of_the_game(monkeypatch):
 def test_inherited_env_keeps_settings_and_drops_paths(monkeypatch):
     monkeypatch.setenv("HOME", "/home/alice")
     inh = capture.inherited_env({"DXVK_HUD": "fps", "WINEPREFIX": "/home/alice/p", "STEAM_COMPAT_DATA_PATH": "/home/alice/x",
-                                 "MANGOHUD_FPS_LIMIT": "30", "RADV_DEBUG": "/home/alice/log", "HOSTNAME": "pc", "PATH": "/bin"})
-    assert inh == {"DXVK_HUD": "fps", "RADV_DEBUG": "~/log"}
+                                 "MANGOHUD_FPS_LIMIT": "30", "RADV_DEBUG": "/home/alice/log", "HOSTNAME": "pc", "PATH": "/bin",
+                                 "MANGOHUD": "1", "MANGOHUD_CONFIG": "cpu_stats", "MANGOHUD_DLSYM": "1"})
+    # the harness sets MANGOHUD and MANGOHUD_CONFIG itself, so they are not "the caller's"; another MangoHud variable is
+    assert inh == {"DXVK_HUD": "fps", "RADV_DEBUG": "~/log", "MANGOHUD_DLSYM": "1"}
 
 
 # ------------------------------------------------------------------------------------------------ shader cache
@@ -595,6 +597,10 @@ def test_a_command_that_ends_by_itself(tmp_path):
     assert info["exit_code"] == 0
     log, summ, notes = capture.pick_csv(mh)
     assert log is not None and summ is not None and notes == []
+    # a game that closes itself a moment after the log is complete is given the time to do it (it exits with 0, it is not killed)
+    info = capture.run_one(FAKE, _fake_env(tmp_path, tmp_path / "mh3", FAKE_MODE="log-then-exit-late", FAKE_EXIT_AFTER="1"),
+                           mh_dir=tmp_path / "mh3", seconds=5, warmup=1, launch_timeout=10, grace=3.0, term_wait=1.5, poll=0.05, slack=0.5)
+    assert info["exit_code"] == 0 and info["stop"] == "exited"
     info = capture.run_one(FAKE, _fake_env(tmp_path, tmp_path / "mh2", FAKE_MODE="no-log"), mh_dir=tmp_path / "mh2", seconds=5, warmup=1,
                            launch_timeout=10, **FAST)
     assert info["exit_code"] == 3 and capture.pick_csv(tmp_path / "mh2")[2] == ["MangoHud wrote no log"]
@@ -961,7 +967,8 @@ def test_ctrl_c_and_sigterm_stop_the_game_and_remove_what_the_run_made(tmp_path,
     p = subprocess.Popen([sys.executable, str(BENCH / "gameperf.py"), "run", "--name", "x", "--scene", "s", "--out", str(tmp_path / "out"),
                           "--runs", "3", "--seconds", "5", "--warmup", "1", "--memory-max", "none", "--cache", "cold+warm",
                           "--cache-root", str(cache), "--no-wrapper", "--env", "FAKE_FRAMES=900", "--", *FAKE],
-                         env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+                         env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                         preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL))   # a job started with `&` ignores SIGINT
     try:
         t = time.monotonic() + 30
         while not pids.exists() and time.monotonic() < t:
@@ -989,6 +996,16 @@ def test_a_run_that_is_too_short_or_not_per_frame_is_left_out_with_the_reason(tm
     assert sa["n_ok"] == 0 and "only 100 frames" in sa["runs"][0]["excluded_because"]
     assert sb["n_ok"] == 0 and "not one row per frame" in sb["runs"][0]["excluded_because"]
     assert gpreport.compare_dirs(res["groups"]["A"], res["groups"]["B"], vary=["env:", "design:", "variant"])["overall"] == "no data"
+    assert "**left out: only 100 frames" in gpreport.render_group(res["groups"]["A"])
+
+
+def test_a_log_with_a_header_and_no_frames_is_left_out(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    empty = tmp_path / "empty.csv"
+    empty.write_text(make_log([]))
+    assert gameperf.main(["analyze", "--name", "n", "--scene", "s", "--out", "res", str(empty)]) == 0
+    sm = json.loads(Path("res/n/main/summary.json").read_text())
+    assert sm["n_ok"] == 0 and sm["runs"][0]["excluded_because"] == "the log holds no frames"
 
 
 def test_a_log_that_covers_less_than_the_asked_time_is_left_out(tmp_path, vm_setup):
@@ -1110,6 +1127,12 @@ def test_a_command_that_does_not_exist_is_said_plainly(tmp_path, capsys, vm_setu
                        "--", "/nonexistent/game"])
     err = capsys.readouterr().err
     assert e.value.code == 2 and "cannot start '/nonexistent/game'" in err and "Traceback" not in err
+
+
+def test_a_variant_label_that_leaves_the_results_folder_is_refused_also_without_the_command_line(tmp_path):
+    with pytest.raises(ValueError, match="variant label"):
+        capture.check_spec(_spec(tmp_path, variants=[("../x", {})]))
+    capture.check_spec(_spec(tmp_path, variants=[("A", {}), ("B", {})]))
 
 
 def test_report_on_something_that_is_not_a_group_is_an_error(tmp_path, capsys):

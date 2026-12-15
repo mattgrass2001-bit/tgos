@@ -56,7 +56,7 @@ columns) and computes:
 - **Hitches.** A frame is a hitch when it takes at least 3 times the median frame and at least 20 ms (so a 4 ms game is not
   flagged for 15 ms frames, which nobody sees). Hitch frames less than 0.25 s apart are one **event**. `hitch_events_per_min`
   counts events; `time_lost_pct` is the time the hitch frames took beyond the median, as a share of the whole log; the
-  worst events are listed with their time. These three numbers are the harness's own definitions, written into every
+  worst ten events are listed with their time in each run's `run.json` (`worst_hitches`), not in the report. These three numbers are the harness's own definitions, written into every
   group (`design.hitch_rule`); they are not a standard.
 - **Is it really per frame?** The frame times of a per-frame log add up to the wall-clock span of the log. `coverage` is that
   ratio. If it is not within 3 % of 1 (a log made with `log_interval` above 0 has one row per sampling tick, not per frame),

@@ -15,17 +15,17 @@ Rule: a change counts only when both groups have at least 5 runs, p <= 0.0125 (0
 
 | metric | A mean (sd, n) | B mean (sd, n) | change | p | verdict |
 |---|---|---|---|---|---|
-| **average fps** | 456.85 (43.49, 5) | 508.05 (56.94, 5) | +11.2 % | 0.1508 | no difference found |
-| **1 % low fps** | 260.98 (7.30, 5) | 327.15 (37.19, 5) | +25.4 % | 0.0079 | better |
-| **hitches per minute** | 0.00 (0.00, 5) | 6.08 (8.33, 5) | - | 0.4444 | no difference found |
-| **time lost to hitches, %** | 0.00 (0.00, 5) | 0.22 (0.30, 5) | - | 0.4444 | no difference found |
-| 0.1 % low fps | 185.55 (39.18, 5) | 173.92 (39.30, 5) | -6.3 % | 0.6349 | shown only |
-| 1 % low fps (mean of worst 1 %) | 218.64 (21.16, 5) | 224.79 (44.69, 5) | +2.8 % | 0.8095 | shown only |
-| p99 frame time, ms | 3.83 (0.11, 5) | 3.09 (0.35, 5) | -19.5 % | 0.0079 | shown only |
-| slowest frame, ms | 7.08 (2.42, 5) | 14.62 (8.48, 5) | +106.3 % | 0.0952 | shown only |
-| frame-to-frame change, ms | 0.28 (0.02, 5) | 0.33 (0.04, 5) | +16.3 % | 0.0476 | shown only |
+| **average fps** | 451.18 (23.33, 5) | 515.30 (75.37, 5) | +14.2 % | 0.0794 | no difference found |
+| **1 % low fps** | 262.75 (10.21, 5) | 336.74 (51.46, 5) | +28.2 % | 0.0079 | better |
+| **hitches per minute** | 0.00 (0.00, 5) | 0.00 (0.00, 5) | - | 1.0000 | no difference found |
+| **time lost to hitches, %** | 0.00 (0.00, 5) | 0.00 (0.00, 5) | - | 1.0000 | no difference found |
+| 0.1 % low fps | 185.23 (33.59, 5) | 220.60 (25.58, 5) | +19.1 % | 0.0873 | shown only |
+| 1 % low fps (mean of worst 1 %) | 223.09 (21.48, 5) | 271.40 (44.22, 5) | +21.7 % | 0.0238 | shown only |
+| p99 frame time, ms | 3.81 (0.15, 5) | 3.02 (0.40, 5) | -20.8 % | 0.0079 | shown only |
+| slowest frame, ms | 7.13 (1.65, 5) | 6.70 (1.15, 5) | -6.1 % | 0.6508 | shown only |
+| frame-to-frame change, ms | 0.29 (0.01, 5) | 0.31 (0.05, 5) | +5.7 % | 0.4762 | shown only |
 | GPU load, % (MangoHud) | 0.00 (0.00, 5) | 0.00 (0.00, 5) | - | 1.0000 | shown only |
-| CPU load, % (MangoHud) | 45.60 (0.78, 5) | 64.73 (1.09, 5) | +41.9 % | 0.0079 | shown only |
+| CPU load, % (MangoHud) | 46.00 (0.94, 5) | 66.60 (3.35, 5) | +44.8 % | 0.0079 | shown only |
 
 Rows in bold are the headline metrics that decide the overall word; the others are shown without a verdict (their p-values are not corrected for the number of tests).
 

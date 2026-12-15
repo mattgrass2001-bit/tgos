@@ -8,7 +8,7 @@
   "--present_mode",
   "0"
  ],
- "created": "2026-12-15T12:10:03+00:00",
+ "created": "2026-12-15T13:11:21+00:00",
  "design": {
   "cache_mode": "cold",
   "fps_limit": null,
@@ -18,7 +18,7 @@
    "factor": 3.0,
    "floor_ms": 20.0
   },
-  "invocation": "20261215T121003Z",
+  "invocation": "20261215T131121Z",
   "mangohud_wrapper": true,
   "memory_cap_bytes": null,
   "memory_cap_how": "none (the person asked for no cap)",
@@ -60,16 +60,28 @@
   "gpus": [],
   "intel_no_turbo": null,
   "kernel_release": "6.18.44-fc-v1782",
-  "loadavg_1m": 3.01,
-  "mem_available_kib": 16054896,
+  "loadavg_1m": 2.81,
+  "mem_available_kib": 16084700,
   "mem_total_kib": 16473196,
   "on_battery": null,
   "os": "Ubuntu 24.04.5 LTS",
   "os_image_version": null,
   "power_profile": null,
+  "sched_ext": null,
   "swap_total_kib": 0,
+  "sysctl": {
+   "kernel.numa_balancing": "0",
+   "kernel.sched_autogroup_enabled": "0",
+   "kernel.split_lock_mitigate": "1",
+   "vm.compaction_proactiveness": "20",
+   "vm.max_map_count": "65530",
+   "vm.page_lock_unfairness": "5",
+   "vm.swappiness": "60"
+  },
   "tgos_mode": null,
-  "virtualization": "docker"
+  "transparent_hugepage": "always [madvise] never",
+  "virtualization": "docker",
+  "zram_devices": 1
  },
  "variant": "main"
 }

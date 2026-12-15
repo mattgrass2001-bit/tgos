@@ -64,6 +64,12 @@ def display_path(path: str | Path) -> str:
         return setup_info.scrub(str(p))
 
 
+def _notes(r: dict) -> str:
+    """The notes of a run in the table: the reason it was left out first, then what the harness warned about."""
+    parts = ([f"**left out: {r['excluded_because']}**"] if not r.get("ok", True) else []) + list(r.get("warnings") or [])
+    return "; ".join(parts)
+
+
 def load_group(path: str | Path) -> dict:
     p = Path(path)
     meta = capture.read_json(p / "group.json")
@@ -114,13 +120,13 @@ def render_group(path: str | Path) -> str:
             cu = r.get("cache_usage") or {}
             L.append(f"| {r['run']} | {fmt(x.get('n'))} | {fmt(x.get('avg_fps'), 1)} | {fmt(x.get('fps_1pct_low'), 1)} | "
                      f"{fmt(x.get('hitch_events'))} | {fmt(x.get('time_lost_pct'))} | {fmt(cu.get('files'))} | "
-                     f"{'; '.join(r['warnings']) or ''} |")
+                     f"{_notes(r)} |")
     else:
         L += ["| boot | total s | userspace s | kernel+initrd s | notes |", "|---|---|---|---|---|"]
         for r in s["runs"]:
             x = r["metrics"]
             L.append(f"| {r['run']} | {fmt(x.get('total_s'), 1)} | {fmt(x.get('userspace_s'), 1)} | {fmt(x.get('kernel_initrd_s'), 1)} | "
-                     f"{'; '.join(r['warnings']) or ''} |")
+                     f"{_notes(r)} |")
     L.append("")
     st = m.get("setup") or {}
     if st:
@@ -155,7 +161,7 @@ def compare_dirs(a_dir: str, b_dir: str, *, vary: list[str], focus: str = "auto"
         if not ca.startswith("cold") or not cb.startswith("warm"):
             raise ValueError("`stalls` compares a cold-cache group (A) with a warm-cache group (B), in that order; "
                              f"A is {ca!r} and B is {cb!r}. Name them as in `compare A-cold B-warm` of a --cache cold+warm run")
-        vary = list(vary) + ["design:cache_mode", "phase"]
+        vary = list(vary) + ["design:cache_mode"]
         headline, info = abtest.STALL_HEADLINE, abtest.FRAME_INFO
     elif focus == "boot":
         headline, info = abtest.BOOT_HEADLINE, abtest.BOOT_INFO

@@ -2,7 +2,7 @@
 MANGOHUD_CONFIG names, as MangoHud would, and then behaves as FAKE_MODE says. Frame times come from the environment:
 FAKE_FRAME_MS (mean), FAKE_FRAMES, FAKE_COLD_HITCHES (extra 80 ms frames when the shader cache directory is empty),
 FAKE_STEP_MS (a sampled log: the rows are that far apart whatever the frame time says), FAKE_SEED (the same frames every run).
-FAKE_MODE: log-then-sleep (default), log-then-exit, launcher-first (ends at once, its child logs 1.5 s later), launcher-exits (the process that was started ends but leaves a child in
+FAKE_MODE: log-then-sleep (default), log-then-exit, log-then-exit-late, launcher-first (ends at once, its child logs 1.5 s later), launcher-exits (the process that was started ends but leaves a child in
 its group; FAKE_CHILD_IGNORE_TERM=1 makes the child ignore SIGTERM), ignore-term, no-log, never."""
 import os
 import random
@@ -57,6 +57,9 @@ if "FAKE_PIDFILE" in os.environ and mode not in ("launcher-exits",) and "FAKE_DE
     child = subprocess.Popen(["sleep", "300"])
     Path(os.environ["FAKE_PIDFILE"]).write_text(f"{os.getpid()} {child.pid}\n")
 if mode == "log-then-exit":
+    sys.exit(0)
+if mode == "log-then-exit-late":          # a game that closes itself a moment after its log is complete
+    time.sleep(float(os.environ.get("FAKE_EXIT_AFTER", "1")))
     sys.exit(0)
 if mode == "launcher-exits":
     ignore = (lambda: signal.signal(signal.SIGTERM, signal.SIG_IGN)) if os.environ.get("FAKE_CHILD_IGNORE_TERM") else None
