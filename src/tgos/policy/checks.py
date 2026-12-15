@@ -109,7 +109,7 @@ class RuntimeState:
     def amd_apu_igpu_identity_groups(self) -> list[dict]:
         """Identity-domain IOMMU groups that the AMD IOMMU driver itself gives an AMD APU's integrated GPU (review policy-8;
         premise corrected in round 4b, review DV-R08). drivers/iommu/amd/iommu.c amd_iommu_def_domain_type():
-          up to Linux 7.3 (the TGOS kernel is 7.3.5-ogc3.1; linux-7.3.y unchanged at 7.3.8): IOMMU_DOMAIN_IDENTITY for every
+          up to Linux 7.3 (the TGOS kernel is 7.3.6-ogc4.1; linux-7.3.y unchanged at 7.3.8): IOMMU_DOMAIN_IDENTITY for every
             PASID-capable device that is not untrusted, without memory encryption and SNP. iommu_init_device() records the
             PASID capability only if (iommu_default_passthrough() || !amd_iommu_force_isolation), so
             amd_iommu=force_isolation - on TGOS's protected line - suppresses it and the iGPU is translated. There is no
@@ -1292,7 +1292,8 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
     if cmd is not None:
         k6 = kcmd.k6_findings(cmd)
         # Round 3: parameters that keep IMA from extending PCR 10 at boot or weaken its boot_aggregate seal
-        # (measured.ima_seal_params, checked against Linux v7.3.5); the protected entry needs none of them. Round 4b
+        # (measured.ima_seal_params, checked against Linux v7.3.5, the kernel of 0.1.7; for 0.1.8's 7.3.6 see there); the
+        # protected entry needs none of them. Round 4b
         # (review DV-R02): its initcall_blacklist= findings count on EVERY line (_k6_seal_findings).
         known = set(k6.gating)
         k6.gating += [f for f in _k6_seal_findings(cmd) if f not in known]
