@@ -4,7 +4,8 @@
     python3 -I evidence/fixes/failed-updates/mutants.py
 
 Each mutant changes one exact piece of the program (or of the updaters' drop-in) in a copy of image/files, and the test file runs against
-that copy ($TGOS_TEST_IMAGE_FILES). "none" is the program as it is; "old" is image/files of dev before E-087 (no program at all).
+that copy ($TGOS_TEST_IMAGE_FILES). "none" is the program as it is; "old" is image/files of dev before E-087 (no program at all);
+"E-087 only" is the program before E-132 (a shutdown while the update runs), and M23 to M27 are about E-132.
 """
 import os
 import shutil
@@ -40,6 +41,13 @@ MUTANTS = {
     "M20 the drop-in passes no unit": [(DROPIN, "before %N", "before"), (DROPIN, "after %N", "after")],
     "M21 the drop-in keeps the 15 s stop timeout": [(DROPIN, "TimeoutStopSec=180\n", "")],
     "M22 the drop-in may let the update run before greenboot": [(DROPIN, "After=greenboot-healthcheck.service\n", "")],
+    # E-132: a shutdown while the update runs
+    "M23 at a shutdown it does not wait for rpm-ostree": [(SCRIPT, '    while doc.get("transaction") and stopping():', "    while False:")],
+    "M24 it waits for rpm-ostree also without a shutdown": [(SCRIPT, '    while doc.get("transaction") and stopping():',
+                                                             '    while doc.get("transaction"):')],
+    "M25 the wait at a shutdown has no end": [(SCRIPT, "        if time.monotonic() > deadline:", "        if False:")],
+    "M26 without rpm-ostree's service at a shutdown it fails": [(SCRIPT, "        if stopping():\n            log(4,", "        if False:\n            log(4,")],
+    "M27 the drop-in lets rpm-ostree's service stop first": [(DROPIN, "After=rpm-ostreed.service\n", "")],
 }
 
 
@@ -55,6 +63,10 @@ def main() -> None:
         old.mkdir()
         subprocess.run(f"git archive f4b2576 image/files | tar -x -C {old}", shell=True, check=True, cwd=REPO)
         print(f"{'old (dev at f4b2576)':58} {run(old / 'image/files')}")
+        e087 = Path(tmp) / "e087"                       # the program of E-087, before the shutdown change of E-132
+        e087.mkdir()
+        subprocess.run(f"git archive 05bdaff image/files | tar -x -C {e087}", shell=True, check=True, cwd=REPO)
+        print(f"{'E-087 only (dev at 05bdaff)':58} {run(e087 / 'image/files')}")
         for name, changes in MUTANTS.items():
             files = Path(tmp) / "m"
             shutil.rmtree(files, ignore_errors=True)

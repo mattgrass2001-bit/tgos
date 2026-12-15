@@ -80,6 +80,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-036](#d-036) | The automatic updates skip a version that greenboot took back on this PC | accepted | 2026-12-15 |
 | [D-055](#d-055) | An AMD card that amdgpu would power down through ATPX on a desktop stays powered (udev rule) | accepted | 2026-12-15 |
 | [D-060](#d-060) | A loaded update gets the kernel parameters of its `kargs.d` also on the `rpm-ostree` path | accepted | 2026-12-15 |
+| [D-061](#d-061) | At a shutdown during an update, the check for failed versions waits for rpm-ostree's service | accepted | 2026-12-15 |
 
 ## Records
 
@@ -985,8 +986,11 @@ Open decisions that only the project's owner can take are not recorded here unti
   skipped until a newer one is published or the user loads it by hand. If the project moves `stable` back to a version that is
   on this PC's list ([D-028](#d-028)), this PC does not load it; it stays on the version it runs. The drop-ins give
   `uupd.service` and `uupd-manual.service` 180 s to stop instead of Bazzite's 15 s, so that the removal fits: a shutdown during
-  an update may wait that long. A shutdown or restart while an update is running may still start the listed version once
-  (`ostree-finalize-staged.service` and the update's stop are not ordered); greenboot then takes it back again. `ujust update` shows
+  an update may wait that long. A shutdown or restart while an update is running may still start the listed version once; greenboot then takes it back
+  again. Corrected on 2026-12-15 (E-132): this record said that `ostree-finalize-staged.service` and the update's stop are not
+  ordered. They are, through `basic.target`: the update's stop, with its `ExecStopPost=`, ends before ostree writes a loaded update
+  into the boot menu (read in the units, not seen). What was open is rpm-ostree's service, which goes on loading the update after
+  the updater was stopped, and which may be stopped or not running; see [D-061](#d-061). `ujust update` shows
   only uupd's own lines (read in Bazzite's source, not seen), so the line that says the version was removed again is in the
   journal only. The list holds 20 versions at most. Not shown yet: a real greenboot way back with the program in place
   (VIRTUAL); greenboot's words were read in its source, not seen in the program.
@@ -1174,3 +1178,41 @@ Open decisions that only the project's owner can take are not recorded here unti
   long. Not shown with the real rpm-ostree, in a VM or on a PC (UNIT only).
 - **Evidence:** E-130, [record](../evidence/fixes/update-kargs/README.md); `tests/test_update_kargs.py`;
   [upstream-source.txt](../evidence/fixes/update-kargs/upstream-source.txt).
+
+### D-061
+
+**At a shutdown during an update, the check for failed versions waits for rpm-ostree's service**
+
+- **Status:** accepted. It adds to [D-036](#d-036).
+- **Decided:** 2026-12-15 (E-132).
+- **Context:** when the PC shuts down while the daily update or the updater app runs, systemd stops the updater and its
+  `rpm-ostree upgrade`. rpm-ostree's service goes on loading the update without its client: it cancels a transaction only if the
+  client went away before it started. `tgos-failed-updates after` runs in the updater's stop. It asked once what was loaded, found
+  nothing yet, and ended. The service could then finish loading a version that failed here. ostree writes a loaded update into the
+  boot menu last, after the updater's stop (through `basic.target`), so that version started once more, and greenboot took it back
+  again. rpm-ostree's service has no ordering against the updater, so at a shutdown it could also be stopped before the check
+  could ask it (read in the units and the source, [shutdown-source.txt](../evidence/fixes/failed-updates/shutdown-source.txt)).
+- **Decision:** the updaters' drop-ins (`20-tgos-failed-updates.conf`) add `After=rpm-ostreed.service`, so at a shutdown
+  rpm-ostree's service stops only after the check. When the PC shuts down (`systemctl is-system-running` says `stopping`),
+  `after` first waits while rpm-ostree's status names an active transaction, up to 120 s. Then it checks what is loaded and removes
+  a listed version as before. If the service cannot be asked during a shutdown, the journal says that a listed version may start
+  once more. Without a shutdown nothing changes: the updater waited for its own update, and a command that is still at work belongs
+  to someone else.
+- **Rejected alternatives and why:**
+  1. `rpm-ostree cancel` at a shutdown: shutdowns get quicker, but an update that was nearly loaded is lost too, and it also cancels
+     a command the user started.
+  2. Locking the loaded update's finalization with `ostree admin lock-finalization`, which needs no service: to know whether the
+     loaded update is a listed version, the program needs its image digest. That comes from rpm-ostree's or bootc's status, so a
+     second way to read it would be needed. Locking every update loaded during this run would also drop a good update whenever a
+     shutdown comes while uupd still updates Flatpaks.
+  3. Waiting without a limit: a slow download would hold the shutdown up for as long as it runs.
+- **Consequences:** a shutdown that comes while rpm-ostree is at work can take up to 120 s longer, plus one question to rpm-ostree
+  (at most 30 s). That happens only when this PC has a failed version on its list. The wait is for any transaction, also one that
+  the user started, because the program cannot tell them apart. D-060's drop-in (`30-`, read after this one) sets 600 s per stop
+  command, more than the `20-` drop-in's 180 s.
+  Still open: on the bootc path, `bootc upgrade` runs inside the updater and needs no service. rpm-ostree's service ends 60 s
+  after its last use, and starting it during a shutdown may be refused (not read). A listed version that bootc loaded right
+  before a shutdown can then still start once. A wait longer than 120 s is not covered either. UNIT only: the order at a shutdown
+  was read in the units and not seen in a VM.
+- **Evidence:** E-132, [record](../evidence/fixes/failed-updates/README.md),
+  [shutdown-source.txt](../evidence/fixes/failed-updates/shutdown-source.txt); `tests/test_failed_updates.py`.
