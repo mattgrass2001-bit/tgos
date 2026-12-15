@@ -109,7 +109,7 @@ class RuntimeState:
     def amd_apu_igpu_identity_groups(self) -> list[dict]:
         """Identity-domain IOMMU groups that the AMD IOMMU driver itself gives an AMD APU's integrated GPU (review policy-8;
         premise corrected in round 4b, review DV-R08). drivers/iommu/amd/iommu.c amd_iommu_def_domain_type():
-          up to Linux 7.3 (the TGOS kernel is 7.3.5-ogc3.1; linux-7.3.y unchanged at 7.3.8): IOMMU_DOMAIN_IDENTITY for every
+          up to Linux 7.3 (the TGOS kernel is 7.3.6-ogc4.1; linux-7.3.y unchanged at 7.3.8): IOMMU_DOMAIN_IDENTITY for every
             PASID-capable device that is not untrusted, without memory encryption and SNP. iommu_init_device() records the
             PASID capability only if (iommu_default_passthrough() || !amd_iommu_force_isolation), so
             amd_iommu=force_isolation - on TGOS's protected line - suppresses it and the iGPU is translated. There is no

@@ -1,0 +1,66 @@
+# VIRTUAL. The changed interactive ISO (new-d.iso: the files as they are in the tree) without a network and with Secure Boot off, on a disk like the real PC's, clock chip on Chicago's time,
+# time zone left at Anaconda's own choice (New York). The cable was plugged in only after "Complete!", to read the logs.
+#
+# The clock chip (rtc-watch.py). 11:19:33: Anaconda's hwclock writes a time that is three hours off: it had put its clock forward to the date of the medium. 11:19:36: TGOS's section
+# lets the chip go on as Windows left it. 11:20:07: "Reboot System" pressed; no page, the PC restarts two seconds later. 11:20:34: the first start of TGOS, now with a network: the
+# chip gets New York's time, as chosen in the installer.
+2026-12-11T11:10:59Z started, chip 2026-12-11T05:10:59 (America/Chicago), Secure Boot off, new-d.iso
+2026-12-11 11:10:59Z  chip 2026-12-11 05:10:59 = real time -6:00:00  start
+2026-12-11 11:11:00Z  chip 2026-12-11 05:10:59 = real time -6:00:01  <- the guest wrote the chip (1x)
+2026-12-11 11:12:00Z  chip 2026-12-11 05:11:59 = real time -6:00:01  
+2026-12-11 11:13:00Z  chip 2026-12-11 05:12:59 = real time -6:00:01  
+2026-12-11 11:14:00Z  chip 2026-12-11 05:13:59 = real time -6:00:01  
+2026-12-11 11:15:00Z  chip 2026-12-11 05:14:59 = real time -6:00:01  
+2026-12-11 11:16:00Z  chip 2026-12-11 05:15:59 = real time -6:00:01  
+2026-12-11 11:17:00Z  chip 2026-12-11 05:16:59 = real time -6:00:01  
+2026-12-11 11:18:00Z  chip 2026-12-11 05:17:59 = real time -6:00:01  
+2026-12-11 11:19:00Z  chip 2026-12-11 05:18:59 = real time -6:00:01  
+2026-12-11 11:19:33Z  chip 2026-12-11 08:07:04 = real time -3:12:29  <- the guest wrote the chip (1x)
+2026-12-11 11:19:36Z  chip 2026-12-11 05:19:34 = real time -6:00:02  <- the guest wrote the chip (1x)
+2026-12-11 11:20:09Z  chip 2026-12-11 05:20:08 = real time -6:00:01  the PC restarts; the installer's medium is taken out now
+2026-12-11 11:20:10Z  chip 2026-12-11 05:20:08 = real time -6:00:02  <- the guest wrote the chip (1x)
+2026-12-11 11:20:34Z  chip 2026-12-11 06:20:34 = real time -5:00:00  <- the guest wrote the chip (1x)
+#
+# The installer after "Complete!": TGOS's logs, the firmware's variables about keys (no request: no MokNew), /etc/adjtime, time zone, default target, the journal about the clock
+== clock log
+TGOS: the new system takes the clock chip for LOCAL, its time zone is America/New_York
+TGOS: now the installer's clock says 2026-12-11 08:07:06 UTC and the chip says 2026-12-11 08:07:06
+TGOS: is the installer's clock right? nobody knows: there was no network time, and nobody has set it
+TGOS: so the chip goes on from what it said when the installer started: that was Windows' time
+TGOS: the chip says 2026-12-11 05:19:34 now, as the new system expects it
+== key file, request
+TGOS: the kernel key is on the EFI partition as TGOS-KERNEL-KEY.cer
+TGOS: Secure Boot is off - no MOK enrollment queued (later: ujust enroll-secure-boot-key)
+MokListRT-605dab50-e046-4300-abb6-3dd810dd8b23
+MokListTrustedRT-605dab50-e046-4300-abb6-3dd810dd8b23
+MokListXRT-605dab50-e046-4300-abb6-3dd810dd8b23
+== adjtime, zone
+0.0 0 0.0
+0
+LOCAL
+../usr/share/zoneinfo/America/New_York
+== target
+/usr/lib/systemd/system/graphical.target
+== chronyd: inactive
+18:makestep 1.0 -1
+21:#rtcsync
+== journal
+Dec 11 05:11:15.372013 fedora kernel: rtc_cmos PNP0B00:00: setting system clock to 2026-12-11T05:11:12 UTC (1796965872)
+Dec 11 05:11:32.792508 fedora anaconda[2207]: program: Running... systemctl start chronyd
+Dec 11 05:11:32.821278 fedora chronyd[2525]: chronyd version 4.9 starting (+CMDMON +REFCLOCK +RTC +PRIVDROP +SCFILTER +SIGND +NTS +SECHASH +IPV6 +DEBUG)
+Dec 11 05:11:33.784468 fedora anaconda[2207]: program: Running... hwclock --hctosys --localtime
+Dec 11 05:11:34.000410 fedora anaconda[2207]: program: Return code of hwclock: 0
+Dec 11 05:11:34.000582 fedora anaconda[2207]: program: Running... /usr/bin/date --set=@1796975946
+Dec 11 07:59:32.663312 fedora chronyd[2525]: Forward time jump detected!
+Dec 11 08:01:00.829773 fedora org.fedoraproject.Anaconda.Boss[2261]: INFO:anaconda.modules.boss.boss:The installation has started.
+Dec 11 08:01:00.829874 fedora anaconda[2207]: anaconda: ui.gui.spokes.installation_progress: The installation has started.
+Dec 11 08:07:03.879163 fedora org.fedoraproject.Anaconda.Modules.Timezone[2305]: INFO:program:Running... hwclock --systohc --local
+Dec 11 08:07:04.500877 fedora org.fedoraproject.Anaconda.Modules.Timezone[2305]: DEBUG:program:Return code of hwclock: 0
+Dec 11 05:19:36.963054 fedora org.fedoraproject.Anaconda.Boss[2261]: INFO:anaconda.modules.boss.boss:The installation has succeeded.
+Dec 11 05:19:36.963114 fedora org.fedoraproject.Anaconda.Boss[2261]: INFO:anaconda.modules.boss.boss:The installation has stopped.
+Dec 11 05:19:36.964624 fedora anaconda[2207]: anaconda: ui.gui.spokes.installation_progress: The installation has finished.
+#
+# /tmp/anaconda.log when "Reboot System" is pressed (the installer's clock is Chicago's time here)
+05:20:06,991 DBG ui.common: Left spoke: ProgressSpoke
+05:20:06,992 INF org_tgos_kernel_key.gui.spokes.kernel_key: TGOS: page about the kernel key: nothing to say
+05:20:06,993 DBG ui.common: Entered spoke: KernelKeySpoke

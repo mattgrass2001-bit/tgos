@@ -1,0 +1,7 @@
+# 2026-12-11T11:33:24Z VIRTUAL: all unit tests of the work tree in the lab container (Python 3.15.2, pytest); other sections were still working in the same tree
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_hands_on.py:106: no German messages on this machine (glibc-langpack-de)
+SKIPPED [1] tests/test_image_runtime.py:236: binfmt_misc not mounted on this host
+SKIPPED [1] tests/test_image_runtime.py:317: this process has no CAP_SYS_RAWIO in its bounding set
+SKIPPED [1] tests/test_vectors_core.py:129: no GRUB command line in UKI boots
+1918 passed, 4 skipped in 56.90s

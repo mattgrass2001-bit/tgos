@@ -1,0 +1,51 @@
+# VIRTUAL. The first start of TGOS after the unchanged ISO of 0.1.7: the clock is six hours ahead until the network corrects it, 191 seconds after the start.
+# journalctl -b 0 -o short-monotonic, the lines about the clock
+[    0.624220] bazzite kernel: PM: RTC time: 08:50:19, date: 2026-12-11
+[    0.630879] bazzite kernel: rtc_cmos PNP0B00:00: RTC can wake from S4
+[    0.630942] bazzite kernel: rtc_cmos PNP0B00:00: registered as rtc0
+[    0.630995] bazzite kernel: rtc_cmos PNP0B00:00: setting system clock to 2026-12-11T08:50:19 UTC (1796979019)
+[    0.631052] bazzite kernel: rtc_cmos PNP0B00:00: alarms up to one day, y3k, 242 bytes nvram
+[   39.515868] bazzite systemd[1]: RTC configured in localtime, applying delta of -360 minutes to system time.
+[  153.879333] bazzite chronyd[1988]: chronyd version 4.9 starting (+CMDMON +REFCLOCK +RTC +PRIVDROP +SCFILTER +SIGND +NTS +SECHASH +IPV6 +DEBUG)
+[  154.831604] bazzite chronyd[1988]: Using leap second list /usr/share/zoneinfo/leap-seconds.list
+[  154.831842] bazzite chronyd[1988]: Loaded seccomp filter (level 2)
+[21790.913109] bazzite chronyd[1988]: Selected source (a server of 2.fedora.pool.ntp.org)
+[21790.913140] bazzite chronyd[1988]: System clock wrong by -21599.967071 seconds
+[  190.946082] bazzite chronyd[1988]: System clock was stepped by -21599.967071 seconds
+[  191.114853] bazzite chronyd[1988]: System clock TAI offset set to 37 seconds
+# /etc/adjtime
+0.0 0 0.0
+0
+LOCAL
+# timedatectl, later in the same start
+ 
+Warning: The system is configured to read the RTC time in the local time zone.
+         This mode cannot be fully supported. It will create various problems
+         with time zone changes and daylight saving time adjustments. The RTC
+         time is never updated, it relies on external facilities to maintain it.
+         If at all possible, use RTC in UTC by calling
+         'timedatectl set-local-rtc 0'.
+               Local time: Fri 2026-12-11 03:04:15 CST
+           Universal time: Fri 2026-12-11 09:04:15 UTC
+                 RTC time: Fri 2026-12-11 03:04:15
+                Time zone: America/Chicago (CST, -0600)
+System clock synchronized: yes
+              NTP service: active
+          RTC in local TZ: yes
+# EFI partition
+/boot/efi/EFI/Boot/BOOTIA32.EFI
+/boot/efi/EFI/Boot/bootx64.efi
+/boot/efi/EFI/Boot/fbia32.efi
+/boot/efi/EFI/Boot/fbx64.efi
+/boot/efi/EFI/fedora/BOOTIA32.CSV
+/boot/efi/EFI/fedora/bootuuid.cfg
+/boot/efi/EFI/fedora/BOOTX64.CSV
+/boot/efi/EFI/fedora/grub.cfg
+/boot/efi/EFI/fedora/grubia32.efi
+/boot/efi/EFI/fedora/grubx64.efi
+/boot/efi/EFI/fedora/mmia32.efi
+/boot/efi/EFI/fedora/mmx64.efi
+/boot/efi/EFI/fedora/shim.efi
+/boot/efi/EFI/fedora/shimia32.efi
+/boot/efi/EFI/fedora/shimx64.efi
+/boot/efi/EFI/Microsoft/Boot/bootmgfw.efi

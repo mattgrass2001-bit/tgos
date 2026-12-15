@@ -1,0 +1,274 @@
+# VIRTUAL: every judged fact of lab/image-helper-test.sh with the desktop trial image. The whole log has 127045 bytes (sha256 e52a800960c7937a); a release build writes its own to evidence/M4/VERSION/helper.txt.
+# The helper ujust tgos-updates of localhost/tgos:0.1.8-wip (id b7f73997fbe2) against the real bootc, ostree and rpm-ostree daemon
+# 2026-12-11T09:21:35+00:00, lab/image-helper-test.sh; VIRTUAL: one container of the image per scenario, test images with a fake kernel
+=================== scenario story
++++ ok: the update to 0.1.7 runs: *0.1.7@tgos:stable | 0.1.6@tgos:stable
++++ ok: hold names the version that would start
++++ ok: and what the restart removes
++++ ok: the question of hold names the running version; the answer: Keep 45.20261125-tgos.0.1.6 (ghcr.io/mattgrass2001-bit/tgos:stable)? [y/N] y
++++ ok: hold (status 0)
++++ ok: it asks for a restart, because a version was loaded
++++ ok: after the restart the held 0.1.6 runs, and 0.1.7 is gone: *0.1.6@tgos:0.1.6 | 0.1.6@tgos:stable
++++ ok: the daily updater finds nothing for a held PC
++++ ok: the plain helper (status 0)
++++ ok: 0.1.8 runs, the held 0.1.6 is the previous entry: *0.1.8@tgos:stable | 0.1.6@tgos:0.1.6
++++ ok: hold sees that the running version is already held
++++ ok: the question of hold in a held version; the answer: Make 45.20261125-tgos.0.1.6 (ghcr.io/mattgrass2001-bit/tgos:0.1.6) the next start, and keep it? [y/N] y
++++ ok: the other one stays
++++ ok: nothing had to be loaded
++++ ok: hold (status 0)
++++ ok: the running, held version is the next start: *0.1.6@tgos:0.1.6 | 0.1.8@tgos:stable
++++ ok: the daily updater leaves it alone
++++ ok: and after the updater and a restart it still runs: *0.1.6@tgos:0.1.6 | 0.1.8@tgos:stable
+=================== scenario answers
++++ ok: the updater has loaded 0.1.7: +0.1.7@tgos:stable | *0.1.6@tgos:stable
++++ ok: hold (n) names the loaded update
++++ ok: hold (n): the question, and what the helper read: Keep 45.20261125-tgos.0.1.6 (ghcr.io/mattgrass2001-bit/tgos:stable)? [y/N] n
++++ ok: hold (n) changes nothing: Nothing changed.
++++ ok: hold (n) (status 1)
++++ ok: after the answer n everything is as before: +0.1.7@tgos:stable | *0.1.6@tgos:stable
++++ ok: hold (eof) names the loaded update
++++ ok: hold (eof): the question, and what the helper read: Keep 45.20261125-tgos.0.1.6 (ghcr.io/mattgrass2001-bit/tgos:stable)? [y/N] 
++++ ok: hold (eof) changes nothing: Nothing changed.
++++ ok: hold (eof) (status 1)
++++ ok: after the answer eof everything is as before: +0.1.7@tgos:stable | *0.1.6@tgos:stable
++++ ok: hold (enter) names the loaded update
++++ ok: hold (enter): the question, and what the helper read: Keep 45.20261125-tgos.0.1.6 (ghcr.io/mattgrass2001-bit/tgos:stable)? [y/N] 
++++ ok: hold (enter) changes nothing: Nothing changed.
++++ ok: hold (enter) (status 1)
++++ ok: after the answer enter everything is as before: +0.1.7@tgos:stable | *0.1.6@tgos:stable
++++ ok: hold (y) (status 0)
++++ ok: the loaded update is replaced by the held version: +0.1.6@tgos:0.1.6 | *0.1.6@tgos:stable
++++ ok: hold again before the restart asks nothing
++++ ok: hold again (status 0)
++++ ok: after the restart the held version runs: *0.1.6@tgos:0.1.6 | 0.1.6@tgos:stable
+=================== scenario newest
++++ ok: hold in the newest version says that 0.1.6 would go
++++ ok: and what to do if the running one is the bad one
++++ ok: hold without an answer (status 1)
++++ ok: nothing changed: *0.1.7@tgos:stable | 0.1.6@tgos:stable
++++ ok: hold (y) (status 0)
++++ ok: with yes, 0.1.7 is held: *0.1.7@tgos:0.1.7 | 0.1.7@tgos:stable
+=================== scenario third
++++ ok: the state: 0.1.8@tgos:stable(+packages) | *0.1.6@tgos:0.1.6 | 0.1.7@tgos:stable(pinned)
++++ ok: hold (status 0)
++++ ok: the helper puts the running entry first
++++ ok: it does not advise rpm-ostree rollback, which would start the pinned 0.1.7
++++ ok: the running, held version is first: *0.1.6@tgos:0.1.6 | 0.1.8@tgos:stable(+packages) | 0.1.7@tgos:stable(pinned)
++++ ok: and after the daily updater and a restart it still runs: *0.1.6@tgos:0.1.6 | 0.1.8@tgos:stable(+packages) | 0.1.7@tgos:stable(pinned)
+=================== scenario pinned
++++ ok: the state: 0.1.8@tgos:stable | 0.1.7@tgos:stable(pinned) | *0.1.6@tgos:stable
++++ ok: the question names 0.1.8 and not the pinned 0.1.7
++++ ok: hold (status 0)
++++ ok: after the restart: the held version, and the pinned one is still there: *0.1.6@tgos:0.1.6 | 0.1.7@tgos:stable(pinned) | 0.1.6@tgos:stable
+=================== scenario images
++++ ok: nvidia on a held PC (status 0)
++++ ok: nvidia keeps the hold
++++ ok: the NVIDIA image of the held version runs: *0.1.6@tgos-nvidia:0.1.6 | 0.1.6@tgos:0.1.6
++++ ok: desktop sees that the running entry is the image asked for
++++ ok: desktop (status 0)
++++ ok: the desktop image is the next start again: *0.1.6@tgos:0.1.6 | 0.1.6@tgos-nvidia:0.1.6
++++ ok: and after the daily updater and a restart it runs, still held: *0.1.6@tgos:0.1.6 | 0.1.6@tgos-nvidia:0.1.6
++++ ok: follow again: 0.1.8: *0.1.8@tgos:stable | 0.1.6@tgos:0.1.6
++++ ok: nvidia on a PC without a hold holds nothing
++++ ok: the NVIDIA image runs: *0.1.8@tgos-nvidia:stable | 0.1.8@tgos:stable
++++ ok: desktop from the boot menu puts the desktop image first
++++ ok: the desktop image is the next start: *0.1.8@tgos:stable | 0.1.8@tgos-nvidia:stable
+=================== scenario local
++++ ok: the added packages are named
++++ ok: the removed package
++++ ok: the replacement, readable
++++ ok: the initramfs setting
++++ ok: no raw JSON in the question
++++ ok: the question about local changes; the answer: Continue? [y/N] n
++++ ok: no changes nothing: Nothing changed.
++++ ok: the answer no (status 0)
++++ ok: nothing was loaded: *0.1.6@tgos:stable(+packages)
+=================== scenario dev
++++ ok: dev warns
++++ ok: the question of dev; the answer: Follow the developer builds? [y/N] n
++++ ok: no changes nothing: Nothing changed.
++++ ok: dev, no (status 1)
++++ ok: dev, yes (status 0)
++++ ok: the question; the answer: Follow the developer builds? [y/N] y
++++ ok: the address of the developer builds
++++ ok: the developer build runs, the tested version is the previous entry: *0.1.9@tgos-dev:latest#2c64ed9a2b5e | 0.1.7@tgos:stable
++++ ok: dev on a PC that follows them asks nothing
++++ ok: and loads nothing
++++ ok: hold on a developer build (status 0)
++++ ok: hold says so
++++ ok: the question names the developer build with the start of its digest: Keep 45.20261220-tgos.0.1.9 (ghcr.io/mattgrass2001-bit/tgos-dev:latest, build 2c64ed9a2b5e)? [y/N] y
++++ ok: the developer build is held by its digest: *0.1.9@tgos-dev@DIGEST#2c64ed9a2b5e | 0.1.9@tgos-dev:latest#2c64ed9a2b5e
++++ ok: the daily updater finds nothing for a held developer build
++++ ok: the plain helper (status 0)
++++ ok: no word brings the tested versions back
++++ ok: the tested version runs again: *0.1.7@tgos:stable | 0.1.9@tgos-dev@DIGEST#2c64ed9a2b5e
+=================== scenario story2
++++ ok: the held 0.1.6 runs: *0.1.6@tgos:0.1.6 | 0.1.6@tgos:stable
++++ ok: hold on a PC that is held already (status 0)
++++ ok: it asks nothing
++++ ok: and loads nothing
++++ ok: and changes nothing: *0.1.6@tgos:0.1.6 | 0.1.6@tgos:stable
++++ ok: 0.1.8 was bad too: the held 0.1.6 from the boot menu: 0.1.8@tgos:stable | *0.1.6@tgos:0.1.6
++++ ok: hold sees that the running version is already held
++++ ok: without an answer nothing changes: Nothing changed.
++++ ok: hold without an answer (status 1)
++++ ok: the order is as before: 0.1.8@tgos:stable | *0.1.6@tgos:0.1.6
+=================== scenario words
++++ ok: an unknown word (status 2)
++++ ok: the helper names the words it knows
++++ ok: and changes nothing: the PC is still held: *0.1.6@tgos:0.1.6
++++ ok: dev (Y) (status 0)
++++ ok: the question; the answer in capitals: Follow the developer builds? [y/N] Y
++++ ok: a yes in capitals is a yes: +0.1.9@tgos-dev:latest#6aaa4ac44f27 | *0.1.6@tgos:0.1.6
+=================== scenario nvidia
++++ ok: the update to 0.1.7 of the NVIDIA image runs: *0.1.7@tgos-nvidia:stable | 0.1.6@tgos-nvidia:stable
++++ ok: hold (status 0)
++++ ok: hold keeps the NVIDIA image
++++ ok: the held NVIDIA version runs: *0.1.7@tgos-nvidia:0.1.7 | 0.1.7@tgos-nvidia:stable
++++ ok: the plain helper (status 0)
++++ ok: follow again: 0.1.8 of the NVIDIA image: *0.1.8@tgos-nvidia:stable | 0.1.7@tgos-nvidia:0.1.7
++++ ok: dev (status 0)
++++ ok: the developer builds of the NVIDIA image
++++ ok: the developer build of the NVIDIA image runs: *0.1.9@tgos-nvidia-dev:latest#bb94360a0db2 | 0.1.8@tgos-nvidia:stable
++++ ok: dev again (status 0)
++++ ok: dev on an NVIDIA PC that follows them asks nothing
++++ ok: hold on the developer build (status 0)
++++ ok: it is held by its digest: *0.1.9@tgos-nvidia-dev@DIGEST#bb94360a0db2 | 0.1.9@tgos-nvidia-dev:latest#bb94360a0db2
++++ ok: desktop on a held developer build (status 0)
++++ ok: the helper says that the hold ends
++++ ok: and it stays on the developer builds
++++ ok: the developer build of the desktop image runs: *0.1.9@tgos-dev:latest#5e65c8689494 | 0.1.9@tgos-nvidia-dev@DIGEST#bb94360a0db2
++++ ok: nvidia on a developer build that is not held (status 0)
++++ ok: the helper says nothing about a hold
++++ ok: and it stays on the developer builds
+=================== scenario devask
++++ ok: hold on a developer build says that the tested version would go
++++ ok: hold without an answer (status 1)
++++ ok: nothing changed: *0.1.9@tgos-dev:latest#7b383d11bf4a | 0.1.7@tgos:stable
++++ ok: the developer build is held: *0.1.9@tgos-dev@DIGEST#7b383d11bf4a | 0.1.9@tgos-dev:latest#7b383d11bf4a
++++ ok: dev on a held developer build (status 0)
++++ ok: it asks nothing
++++ ok: and loads what the address of the developer builds names
++++ ok: the PC follows the developer builds again: *0.1.9@tgos-dev:latest#7b383d11bf4a | 0.1.9@tgos-dev@DIGEST#7b383d11bf4a
+=================== scenario devplain
++++ ok: the developer build runs: *0.1.9@tgos-dev:latest#d1002aaaa4ec | 0.1.7@tgos:stable
++++ ok: the plain helper (status 0)
++++ ok: it sees that the running version follows the tested versions
++++ ok: it asks nothing
++++ ok: it puts the running version first and names the developer build: 45.20261207-tgos.0.1.7 (ghcr.io/mattgrass2001-bit/tgos:stable) starts next; 45.20261220-tgos.0.1.9 (ghcr.io/mattgrass2001-bit/tgos-dev:latest, build d1002aaaa4ec) stays as the previous version.
++++ ok: the tested version is the next start: *0.1.7@tgos:stable | 0.1.9@tgos-dev:latest#d1002aaaa4ec
++++ ok: the daily updater finds nothing
++++ ok: after the updater and a restart the tested version runs: *0.1.7@tgos:stable | 0.1.9@tgos-dev:latest#d1002aaaa4ec
+=================== scenario followmenu
++++ ok: the state: the held 0.1.6 is the next start, 0.1.8 runs from the boot menu: 0.1.6@tgos:0.1.6 | *0.1.8@tgos:stable
++++ ok: the plain helper (status 0)
++++ ok: it sees that the running version follows the tested versions
++++ ok: and loads nothing
++++ ok: 0.1.8 is the next start: *0.1.8@tgos:stable | 0.1.6@tgos:0.1.6
++++ ok: the daily updater finds nothing
++++ ok: after the updater and a restart 0.1.8 runs, and the PC follows the tested versions: *0.1.8@tgos:stable | 0.1.6@tgos:0.1.6
++++ ok: the state: 0.1.8@tgos-nvidia:stable | *0.1.8@tgos:stable
++++ ok: the plain helper (status 0)
++++ ok: it puts the running image first
++++ ok: the desktop image is the next start: *0.1.8@tgos:stable | 0.1.8@tgos-nvidia:stable
+=================== scenario devhold
++++ ok: hold (status 0)
++++ ok: hold names the developer build that would start: You run version 45.20261207-tgos.0.1.7 (ghcr.io/mattgrass2001-bit/tgos:stable). Without hold, the next start would run version 45.20261220-tgos.0.1.9 (ghcr.io/mattgrass2001-bit/tgos-dev:latest, build b5508757dd92).
++++ ok: hold in the tested version holds the tested version
++++ ok: after the restart the tested version runs, held: *0.1.7@tgos:0.1.7 | 0.1.7@tgos:stable
+=================== scenario dev2
++++ ok: the newer developer build runs: *0.1.9@tgos-dev:latest#582cf2a91c8f | 0.1.9@tgos-dev:latest#170c7d4b781a
++++ ok: hold (status 0)
++++ ok: hold names both builds, each with the start of its digest: You run version 45.20261220-tgos.0.1.9 (ghcr.io/mattgrass2001-bit/tgos-dev:latest, build 170c7d4b781a). Without hold, the next start would run version 45.20261220-tgos.0.1.9 (ghcr.io/mattgrass2001-bit/tgos-dev:latest, build 582cf2a91c8f).
++++ ok: the older developer build runs, held by its digest: *0.1.9@tgos-dev@DIGEST#170c7d4b781a | 0.1.9@tgos-dev:latest#170c7d4b781a
++++ ok: the newest developer build runs again: *0.1.9@tgos-dev:latest#582cf2a91c8f | 0.1.9@tgos-dev@DIGEST#170c7d4b781a
++++ ok: hold sees that the running build is already held
++++ ok: hold (status 0)
++++ ok: the held developer build is the next start: *0.1.9@tgos-dev@DIGEST#170c7d4b781a | 0.1.9@tgos-dev:latest#582cf2a91c8f
+=================== scenario devback
++++ ok: the second developer build runs, the first is the previous entry: *0.1.9@tgos-dev:latest#346dc0c1a34c | 0.1.9@tgos-dev:latest#c44210b03268
++++ ok: hold in the newest build names the build that would go
++++ ok: hold without an answer (status 1)
++++ ok: hold tells the two builds apart
++++ ok: hold (status 0)
++++ ok: the first build is held by its digest, and the second is gone: *0.1.9@tgos-dev@DIGEST#c44210b03268 | 0.1.9@tgos-dev:latest#c44210b03268
++++ ok: the daily updater finds nothing, although a newer developer build is published
+=================== scenario place2
++++ ok: the state: 0.1.8@tgos:stable | 0.1.7@tgos:stable(pinned) | *0.1.6@tgos:0.1.6
++++ ok: hold (status 0)
++++ ok: the helper puts the running entry first
++++ ok: the running, held version is first: *0.1.6@tgos:0.1.6 | 0.1.8@tgos:stable | 0.1.7@tgos:stable(pinned)
+=================== scenario sameimage
++++ ok: the state: 0.1.7@tgos:stable | *0.1.6@tgos:stable
++++ ok: desktop (status 0)
++++ ok: desktop does not put the older version first
++++ ok: the order is as before: 0.1.7@tgos:stable | *0.1.6@tgos:stable
++++ ok: the plain helper (status 0)
++++ ok: the plain helper does not put it first either
++++ ok: the order is still as before: 0.1.7@tgos:stable | *0.1.6@tgos:stable
+=================== scenario twice
++++ ok: the state: 0.1.7 is there twice: +0.1.7@tgos:stable | 0.1.7@tgos:stable | *0.1.6@tgos:stable
++++ ok: the question names 0.1.7 once
++++ ok: hold (status 0)
++++ ok: after the restart the held 0.1.6 runs, and both entries of 0.1.7 are gone: *0.1.6@tgos:0.1.6 | 0.1.6@tgos:stable
+=================== scenario kargs
++++ ok: a change of the running version is loaded: +0.1.6@tgos:stable | *0.1.6@tgos:stable
++++ ok: the next start has the parameter
++++ ok: hold sees the loaded change
++++ ok: hold (status 1)
++++ ok: and leaves it alone: +0.1.6@tgos:stable | *0.1.6@tgos:stable
++++ ok: the parameter is still loaded
++++ ok: the plain helper, which changes no address (status 0)
++++ ok: is not stopped
++++ ok: and loads nothing new: +0.1.6@tgos:stable | *0.1.6@tgos:stable
++++ ok: the parameter is still loaded
++++ ok: hold after the restart (status 0)
++++ ok: the held version is loaded: +0.1.6@tgos:0.1.6 | *0.1.6@tgos:stable | 0.1.6@tgos:stable
++++ ok: and it has the parameter
+=================== scenario kargsheld
++++ ok: the change is loaded: +0.1.6@tgos:0.1.6 | *0.1.6@tgos:0.1.6
++++ ok: the next start has the parameter
++++ ok: hold on a held PC (status 0)
++++ ok: the loaded change is still there: +0.1.6@tgos:0.1.6 | *0.1.6@tgos:0.1.6
++++ ok: and the next start still has the parameter
+=================== scenario cancelled
++++ ok: the state: 0.1.8@tgos:stable | *0.1.6@tgos:0.1.6
++++ ok: hold says that the order did not change
++++ ok: hold (status 1)
++++ ok: and does not say that the version is kept
++++ ok: nothing changed: 0.1.8@tgos:stable | *0.1.6@tgos:0.1.6
++++ ok: nvidia ends with the status of pkexec (status 126)
++++ ok: and says that nothing changed
++++ ok: a switch that was not allowed is not called done
++++ ok: nothing changed: 0.1.8@tgos:stable | *0.1.6@tgos:0.1.6
+=================== scenario nodaemon
++++ ok: the user's rpm-ostree cannot reach its daemon
++++ ok: the helper stops with its error (status 1)
++++ ok: it does not go on to a switch
++++ ok: nothing was loaded: *0.1.6@tgos:stable
+=================== scenario rootpolicy
++++ ok: without the setting, root's own policy counts for bootc (status 1)
++++ ok: nvidia (status 0)
++++ ok: the switch is loaded although root's own policy refuses every image: +0.1.7@tgos-nvidia:stable | *0.1.6@tgos:stable
+=================== scenario pending
++++ ok: the state: the loaded version has a package of its own: +0.1.7@tgos:stable(+packages) | *0.1.6@tgos:stable
++++ ok: the package of the loaded version is named
++++ ok: no changes nothing: Nothing changed.
++++ ok: the answer no (status 0)
++++ ok: nothing changed: +0.1.7@tgos:stable(+packages) | *0.1.6@tgos:stable
+=================== scenario local2
++++ ok: a package from a local file is named
++++ ok: a replacement from a local file is named
++++ ok: files for the initramfs are named
++++ ok: no raw JSON in the question
++++ ok: the answer yes (status 0)
++++ ok: the question about local changes; the answer: Continue? [y/N] y
++++ ok: with yes, the switch is loaded: +0.1.6@tgos-nvidia:stable | *0.1.6@tgos:stable(+packages)
+=================== scenario back
++++ ok: the PC runs 0.1.8: *0.1.8@tgos:stable
++++ ok: the daily updater (bootc upgrade) loads the older 0.1.7: +0.1.7@tgos:stable | *0.1.8@tgos:stable
++++ ok: after the restart the PC runs 0.1.7: *0.1.7@tgos:stable | 0.1.8@tgos:stable
++++ ok: and the updater then finds nothing
+facts per scenario (judged/at least): story 18/18 answers 21/21 newest 6/6 third 6/6 pinned 4/4 images 12/12 local 9/9 dev 18/18 story2 10/10 words 6/6 nvidia 20/20 devask 8/8 devplain 8/8 followmenu 11/11 devhold 4/4 dev2 8/8 devback 7/7 place2 4/4 sameimage 7/7 twice 4/4 kargs 13/13 kargsheld 5/5 cancelled 9/9 nodaemon 4/4 rootpolicy 3/3 pending 5/5 local2 7/7 back 4/4
+RESULT: PASS (241 facts in 28 scenarios, each with at least its number)

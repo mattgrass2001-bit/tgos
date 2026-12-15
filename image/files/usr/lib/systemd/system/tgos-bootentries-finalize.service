@@ -12,12 +12,15 @@ Documentation=file:///usr/share/doc/tgos/image-README.md
 # (new BLS entries + loader symlink swap) is complete - even though they are started later, on demand, by
 # ostree-finalize-staged.path: at shutdown all of them get their stop jobs in the same transaction (all conflict
 # with final.target), so the ordering applies. RequiresMountsFor= keeps /boot and /sysroot mounted until we are
-# done. The remaining dependencies mirror ostree-finalize-staged.service so the unit is active for the whole
-# session and is stopped (not just killed) when final.target is reached.
+# done. WantsMountsFor= does the same for the EFI partition, whose /TGOS-KERNEL-KEY.cer must be the certificate of the
+# kernel that the NEXT boot loads, but without one we still run. The remaining dependencies mirror
+# ostree-finalize-staged.service so the unit is active for the whole session and is stopped (not just killed) when
+# final.target is reached.
 # Static unit: pulled in by /usr/lib/systemd/system/multi-user.target.wants/ (part of the immutable image).
 DefaultDependencies=no
 ConditionPathExists=/run/ostree-booted
 RequiresMountsFor=/sysroot /boot
+WantsMountsFor=/boot/efi
 After=local-fs.target systemd-journal-flush.service
 Before=ostree-finalize-staged.service bootc-finalize-staged.service
 Before=basic.target final.target

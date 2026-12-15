@@ -1,0 +1,67 @@
+# The tests of this change with the code of 0.1.7 (helper.py, measured.py and tgos-status.service as of commit a0c608d). 14 tests are new, and all 14 fail.
+# python3 -m pytest -v tests/test_dashboard_helper.py tests/test_dashboard_packaging.py tests/test_certificate_reading.py
+d7a3a72f1d96fc683e1a147e5337ca2f53c75f224162cfbb4998ce3b46bdee7b  src/tgos/dashboard/helper.py
+2cb27452507c7537a6b273b0299c06538c29fbab0937a72f83f08a893e7994cb  src/tgos/policy/measured.py
+b3b75b48ce03d98bc2521af8a7669bc43d204349c6f14211550e205b61d929bf  packaging/dashboard/tgos-status.service
+tests/test_dashboard_helper.py::test_parse_readclock PASSED
+tests/test_dashboard_helper.py::test_run_tgos_status_captures_exactly_what_the_cli_prints PASSED
+tests/test_dashboard_helper.py::test_snapshot_adds_meta_and_keeps_status_verbatim PASSED
+tests/test_dashboard_helper.py::test_snapshot_on_collector_failure_is_an_error_not_a_status PASSED
+tests/test_dashboard_helper.py::test_collect_meta_fields PASSED
+tests/test_dashboard_helper.py::test_write_atomic_world_readable PASSED
+tests/test_dashboard_helper.py::test_helper_refuses_unprivileged_runs PASSED
+tests/test_dashboard_helper.py::test_attest_without_verifier_records_error PASSED
+tests/test_dashboard_helper.py::test_attest_unreachable_verifier_records_error PASSED
+tests/test_dashboard_helper.py::test_attest_success_records_state PASSED
+tests/test_dashboard_helper.py::test_the_snapshot_waits_for_a_process_from_before_the_drop FAILED
+tests/test_dashboard_helper.py::test_the_snapshot_waits_until_a_zombie_is_collected FAILED
+tests/test_dashboard_helper.py::test_a_process_that_stays_is_left_to_pm2 FAILED
+tests/test_dashboard_helper.py::test_it_waits_only_for_the_recorded_process_of_this_start FAILED
+tests/test_dashboard_helper.py::test_junk_in_the_result_file_neither_raises_nor_waits FAILED
+tests/test_dashboard_helper.py::test_it_waits_only_during_the_start FAILED
+tests/test_dashboard_helper.py::test_a_process_that_gave_the_capability_up_is_not_waited_for FAILED
+tests/test_dashboard_helper.py::test_a_fault_in_the_wait_does_not_cost_the_snapshot FAILED
+tests/test_dashboard_helper.py::test_command_plans PASSED
+tests/test_dashboard_helper.py::test_unit_installed PASSED
+tests/test_dashboard_helper.py::test_interpret_refresh PASSED
+tests/test_dashboard_helper.py::test_interpret_mode_switch PASSED
+tests/test_dashboard_helper.py::test_interpret_attest PASSED
+tests/test_dashboard_packaging.py::test_files_and_modes PASSED
+tests/test_dashboard_packaging.py::test_no_placeholders_left PASSED
+tests/test_dashboard_packaging.py::test_units PASSED
+tests/test_dashboard_packaging.py::test_the_boot_snapshot_waits_for_the_splash_without_depending_on_plymouth PASSED
+tests/test_dashboard_packaging.py::test_the_helpers_own_wait_fits_into_the_time_limit_of_the_unit FAILED
+tests/test_dashboard_packaging.py::test_polkit_action_and_rule PASSED
+tests/test_dashboard_packaging.py::test_desktop_file PASSED
+tests/test_dashboard_packaging.py::test_launchers_run_the_real_code PASSED
+tests/test_dashboard_packaging.py::test_gtk_front_end_compiles_and_imports_only_the_model_layer PASSED
+tests/test_dashboard_packaging.py::test_install_rejects_relative_paths PASSED
+tests/test_certificate_reading.py::test_a_vendor_certificate_in_the_db_costs_no_warning_and_changes_no_verdict FAILED
+tests/test_certificate_reading.py::test_an_authority_or_enrolled_key_with_such_a_serial_costs_no_warning_and_later_fails_closed FAILED
+tests/test_certificate_reading.py::test_a_certificate_that_the_library_refuses_late_fails_closed[a key algorithm that the library does not know] FAILED
+tests/test_certificate_reading.py::test_a_certificate_that_the_library_refuses_late_fails_closed[a name that is not valid text] FAILED
+tests/test_certificate_reading.py::test_only_this_one_warning_is_silenced_and_only_there FAILED
+E       AssertionError: the snapshot was taken while the process was still there: PM-2 would count it
+E       assert not True
+E       assert (not True)
+E       assert (True and 0 == 0 and 0.45 < 0.0004091629998583812)
+E       AssertionError: assert False
+E       AssertionError: assert False
+E       AssertionError: assert False
+E       AssertionError: assert False
+E           assert (0 == 0 and [] == ["did not wai...or('broken')"]
+E       AttributeError: module 'tgos.dashboard.helper' has no attribute 'WAIT_LIMIT'
+E           AssertionError: ["Parsed a serial number which wasn't positive (i.e., it was negative or zero), which is disallowed by RFC 5280. Loading this certificate will cause an exception in a futur
+E           assert not [<WarningMessage {message : CryptographyDeprecationWarning("Parsed a serial number which wasn't positive (i.e., it was negative or zero), which is disallowed by RFC 5280. Loadin
+E           AssertionError: ["Parsed a serial number which wasn't positive (i.e., it was negative or zero), which is disallowed by RFC 5280. Loading this certificate will cause an exception in a futur
+E           assert not [<WarningMessage {message : CryptographyDeprecationWarning("Parsed a serial number which wasn't positive (i.e., it was negative or zero), which is disallowed by RFC 5280. Loadin
+E           cryptography.exceptions.UnsupportedAlgorithm: Unknown key type: 1.2.840.10045.2.127
+E           ValueError: error parsing asn1 value: ParseError { kind: InvalidValue, location: ["subject"] }
+E           assert {'Parsed a se... that is odd'} == {'Parsed some... that is odd'}
+======================== 14 failed, 24 passed in 12.71s ========================
+
+# The same with the changed code:
+94ae6b9ae13e4807c07e0fc6ace20dd75e9678a358032d2f7b3634aca4b02486  src/tgos/dashboard/helper.py
+aa714c51a58849d64cc09a29230188b112a94d2f244984943ad5f19bb1afcf1d  src/tgos/policy/measured.py
+758ea3c14db7070a624891412c858d6991bd38fb6f36fe7bfda3f2dcdfd09f66  packaging/dashboard/tgos-status.service
+38 passed in 5.39s

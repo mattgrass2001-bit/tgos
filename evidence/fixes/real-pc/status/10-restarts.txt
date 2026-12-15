@@ -1,0 +1,52 @@
+# 2026-12-11T09:28:53Z VIRTUAL. 15 starts, processor time: none
+1 drop    2.609 | unit over    5.748 | check began    5.762 | plymouthd gone    5.776 | met_on_virtual_tpm | no wait
+2 drop    3.003 | unit over    8.336 | check began    8.343 | plymouthd gone    8.351 | met_on_virtual_tpm | no wait
+3 drop    2.825 | unit over    6.398 | check began    6.409 | plymouthd gone    6.426 | met_on_virtual_tpm | no wait
+4 drop    2.794 | unit over    7.304 | check began    7.311 | plymouthd gone    7.335 | met_on_virtual_tpm | no wait
+5 drop    2.726 | unit over    5.872 | check began    5.876 | plymouthd gone    5.900 | met_on_virtual_tpm | no wait
+6 drop    2.536 | unit over    5.763 | check began    5.778 | plymouthd gone    5.790 | met_on_virtual_tpm | no wait
+7 drop    2.814 | unit over    5.907 | check began    5.913 | plymouthd gone    5.932 | met_on_virtual_tpm | no wait
+8 drop    2.642 | unit over    6.298 | check began    6.306 | plymouthd gone    6.331 | met_on_virtual_tpm | no wait
+9 drop    2.751 | unit over    5.927 | check began    5.947 | plymouthd gone    5.953 | met_on_virtual_tpm | no wait
+10 drop    2.723 | unit over    7.304 | check began    7.314 | plymouthd gone    7.335 | met_on_virtual_tpm | no wait
+11 drop    2.689 | unit over    7.195 | check began    7.204 | plymouthd gone    7.224 | met_on_virtual_tpm | no wait
+12 drop    2.735 | unit over    6.007 | check began    6.016 | plymouthd gone    6.040 | met_on_virtual_tpm | no wait
+13 drop    2.591 | unit over    5.836 | check began    5.846 | plymouthd gone    5.863 | met_on_virtual_tpm | no wait
+14 drop    2.579 | unit over    7.082 | check began    7.086 | plymouthd gone    7.115 | met_on_virtual_tpm | no wait
+15 drop    2.611 | unit over    5.798 | check began    5.810 | plymouthd gone    5.819 | met_on_virtual_tpm | no wait
+# 2026-12-11T09:34:56Z end, load 9.27 9.16 10.93
+# 2026-12-11T09:34:56Z VIRTUAL. 15 starts, processor time: 100%
+1 drop    3.689 | unit over   14.591 | check began   14.594 | plymouthd gone   14.675 | met_on_virtual_tpm | no wait
+2 drop    3.712 | unit over   14.044 | check began   14.119 | plymouthd gone   14.126 | met_on_virtual_tpm | no wait
+3 drop    3.734 | unit over   16.098 | check began   16.104 | plymouthd gone   16.123 | met_on_virtual_tpm | no wait
+4 drop    3.680 | unit over   14.161 | check began   14.170 | plymouthd gone   14.176 | met_on_virtual_tpm | no wait
+5 drop    3.601 | unit over   13.633 | check began   13.698 | plymouthd gone   13.720 | met_on_virtual_tpm | no wait
+6 drop    3.793 | unit over   14.319 | check began   14.382 | plymouthd gone   14.400 | met_on_virtual_tpm | no wait
+7 drop    3.726 | unit over   16.345 | check began   16.350 | plymouthd gone   16.422 | met_on_virtual_tpm | no wait
+8 drop    3.713 | unit over   15.712 | check began   15.723 | plymouthd gone   15.801 | met_on_virtual_tpm | no wait
+9 drop    3.879 | unit over   14.899 | check began   14.906 | plymouthd gone   14.976 | met_on_virtual_tpm | no wait
+10 drop    3.641 | unit over   14.445 | check began   14.524 | plymouthd gone   14.539 | met_on_virtual_tpm | no wait
+11 drop    3.945 | unit over   14.759 | check began   14.836 | plymouthd gone   14.844 | met_on_virtual_tpm | no wait
+12 drop    3.788 | unit over   14.807 | check began   14.878 | plymouthd gone   14.887 | met_on_virtual_tpm | no wait
+13 drop    3.992 | unit over   14.985 | check began   14.992 | plymouthd gone   15.086 | met_on_virtual_tpm | no wait
+14 drop    3.791 | unit over   15.395 | check began   15.401 | plymouthd gone   15.486 | met_on_virtual_tpm | no wait
+15 drop    3.829 | unit over   15.541 | check began   15.549 | plymouthd gone   15.621 | met_on_virtual_tpm | no wait
+# 2026-12-11T09:45:07Z end, load 3.11 6.56 9.48
+# 2026-12-11T09:45:50Z VIRTUAL. 10 starts, processor time: none, disk operations per second: 150 (io.max: 252:0 rbps=max wbps=max riops=150 wiops=150)
+1 drop    2.639 | unit over   29.022 | check began   29.033 | plymouthd gone   29.050 | met_on_virtual_tpm | no wait
+2 drop    2.736 | unit over   30.800 | check began   30.808 | plymouthd gone   30.827 | met_on_virtual_tpm | no wait
+3 drop    2.667 | unit over   30.416 | check began   30.427 | plymouthd gone   30.451 | met_on_virtual_tpm | no wait
+4 drop    2.860 | unit over   30.788 | check began   30.801 | plymouthd gone   30.816 | met_on_virtual_tpm | no wait
+5 drop    2.781 | unit over   29.729 | check began   29.736 | plymouthd gone   29.765 | met_on_virtual_tpm | no wait
+6 drop    2.842 | unit over   31.301 | check began   31.308 | plymouthd gone   31.317 | met_on_virtual_tpm | no wait
+7 drop    2.658 | unit over   31.462 | check began   31.471 | plymouthd gone   31.499 | met_on_virtual_tpm | no wait
+8 drop    2.773 | unit over   31.777 | check began   31.785 | plymouthd gone   31.812 | met_on_virtual_tpm | no wait
+9 drop    2.656 | unit over   30.794 | check began   30.801 | plymouthd gone   30.819 | met_on_virtual_tpm | no wait
+10 drop    2.697 | unit over   32.538 | check began   32.546 | plymouthd gone   32.566 | met_on_virtual_tpm | no wait
+# 2026-12-11T09:57:36Z end, load 10.96 7.87 8.12
+# 2026-12-11T09:57:36Z VIRTUAL. 10 starts, processor time: none, disk operations per second: 40 (io.max: 252:0 rbps=max wbps=max riops=40 wiops=40)
+1 drop    2.825 | unit over   99.395 | check began   99.404 | plymouthd gone   99.432 | met_on_virtual_tpm | no wait
+2 drop    2.619 | unit over  128.294 | check began  128.308 | plymouthd gone  128.315 | met_on_virtual_tpm | no wait
+# 2026-12-11T10:29:31Z VIRTUAL. 15 starts, processor time: none, disk operations per second: none, its disk file not cached, load 12.34 15.11 13.79 (io.max: )
+1 NOT UP after 15 minutes, 2026-12-11T10:44:38Z, load 6.19 6.37 9.99
+memory: {'return': {}}

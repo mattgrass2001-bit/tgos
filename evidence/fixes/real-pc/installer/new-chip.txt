@@ -1,0 +1,80 @@
+# VIRTUAL. What the clock chip says while the changed installer runs (recorder: rtc-watch.py), once a minute and at every write. Windows expects -6:00:00.
+# chronyd is synchronised from 09:09:07 on (new-installer-clock.txt). 09:23:15: Anaconda's `hwclock --systohc --local`. 09:23:18: TGOS's section. A start of the VM or a restart of
+# the PC lets the firmware (OVMF) write the chip once, with the time that it has read there.
+2026-12-11T09:04:41Z started, chip 2026-12-11T03:04:41 (America/Chicago), Secure Boot on, new-a.iso
+2026-12-11 09:04:41Z  chip 2026-12-11 03:04:41 = real time -6:00:00  start
+2026-12-11 09:04:42Z  chip 2026-12-11 03:04:41 = real time -6:00:01  <- the guest wrote the chip (1x)
+2026-12-11 09:05:42Z  chip 2026-12-11 03:05:41 = real time -6:00:01  
+2026-12-11 09:06:42Z  chip 2026-12-11 03:06:41 = real time -6:00:01  
+2026-12-11 09:07:42Z  chip 2026-12-11 03:07:41 = real time -6:00:01  
+2026-12-11 09:08:42Z  chip 2026-12-11 03:08:41 = real time -6:00:01  
+2026-12-11 09:09:42Z  chip 2026-12-11 03:09:41 = real time -6:00:01  
+2026-12-11 09:10:42Z  chip 2026-12-11 03:10:41 = real time -6:00:01  
+2026-12-11 09:11:42Z  chip 2026-12-11 03:11:41 = real time -6:00:01  
+2026-12-11 09:12:42Z  chip 2026-12-11 03:12:41 = real time -6:00:01  
+2026-12-11 09:13:42Z  chip 2026-12-11 03:13:41 = real time -6:00:01  
+2026-12-11 09:14:42Z  chip 2026-12-11 03:14:41 = real time -6:00:01  
+2026-12-11 09:15:42Z  chip 2026-12-11 03:15:41 = real time -6:00:01  
+2026-12-11 09:16:43Z  chip 2026-12-11 03:16:41 = real time -6:00:02  
+2026-12-11 09:17:43Z  chip 2026-12-11 03:17:42 = real time -6:00:01  
+2026-12-11 09:18:43Z  chip 2026-12-11 03:18:42 = real time -6:00:01  
+2026-12-11 09:19:43Z  chip 2026-12-11 03:19:42 = real time -6:00:01  
+2026-12-11 09:20:43Z  chip 2026-12-11 03:20:42 = real time -6:00:01  
+2026-12-11 09:21:43Z  chip 2026-12-11 03:21:42 = real time -6:00:01  
+2026-12-11 09:22:43Z  chip 2026-12-11 03:22:42 = real time -6:00:01  
+2026-12-11 09:23:15Z  chip 2026-12-11 09:23:15 = real time +0:00:00  <- the guest wrote the chip (1x)
+2026-12-11 09:23:18Z  chip 2026-12-11 03:23:18 = real time -6:00:00  <- the guest wrote the chip (1x)
+2026-12-11 09:24:18Z  chip 2026-12-11 03:24:18 = real time -6:00:00  
+2026-12-11 09:25:18Z  chip 2026-12-11 03:25:18 = real time -6:00:00  
+2026-12-11 09:26:18Z  chip 2026-12-11 03:26:18 = real time -6:00:00  
+2026-12-11 09:27:18Z  chip 2026-12-11 03:27:18 = real time -6:00:00  
+2026-12-11 09:28:18Z  chip 2026-12-11 03:28:18 = real time -6:00:00  
+2026-12-11 09:29:19Z  chip 2026-12-11 03:29:19 = real time -6:00:00  
+2026-12-11 09:30:19Z  chip 2026-12-11 03:30:19 = real time -6:00:00  
+2026-12-11 09:31:19Z  chip 2026-12-11 03:31:19 = real time -6:00:00  
+2026-12-11 09:32:19Z  chip 2026-12-11 03:32:19 = real time -6:00:00  
+2026-12-11 09:33:19Z  chip 2026-12-11 03:33:19 = real time -6:00:00  
+2026-12-11 09:34:19Z  chip 2026-12-11 03:34:19 = real time -6:00:00  
+2026-12-11 09:35:19Z  chip 2026-12-11 03:35:19 = real time -6:00:00  
+2026-12-11 09:36:19Z  chip 2026-12-11 03:36:19 = real time -6:00:00  
+2026-12-11 09:37:19Z  chip 2026-12-11 03:37:19 = real time -6:00:00  
+2026-12-11 09:38:19Z  chip 2026-12-11 03:38:19 = real time -6:00:00  
+2026-12-11 09:39:19Z  chip 2026-12-11 03:39:19 = real time -6:00:00  
+2026-12-11 09:40:19Z  chip 2026-12-11 03:40:19 = real time -6:00:00  
+2026-12-11 09:41:19Z  chip 2026-12-11 03:41:19 = real time -6:00:00  
+2026-12-11 09:42:19Z  chip 2026-12-11 03:42:19 = real time -6:00:00  
+2026-12-11 09:43:19Z  chip 2026-12-11 03:43:19 = real time -6:00:00  
+2026-12-11 09:44:20Z  chip 2026-12-11 03:44:20 = real time -6:00:00  
+2026-12-11 09:45:20Z  chip 2026-12-11 03:45:20 = real time -6:00:00  
+2026-12-11 09:46:20Z  chip 2026-12-11 03:46:20 = real time -6:00:00  
+2026-12-11 09:47:20Z  chip 2026-12-11 03:47:20 = real time -6:00:00  
+2026-12-11 09:48:20Z  chip 2026-12-11 03:48:20 = real time -6:00:00  
+2026-12-11 09:49:20Z  chip 2026-12-11 03:49:20 = real time -6:00:00  
+2026-12-11 09:50:20Z  chip 2026-12-11 03:50:20 = real time -6:00:00  
+2026-12-11 09:51:20Z  chip 2026-12-11 03:51:20 = real time -6:00:00  
+2026-12-11 09:52:20Z  chip 2026-12-11 03:52:20 = real time -6:00:00  
+2026-12-11 09:53:20Z  chip 2026-12-11 03:53:20 = real time -6:00:00  
+2026-12-11 09:53:43Z  chip 2026-12-11 03:53:43 = real time -6:00:00  the PC restarts; the installer's medium is taken out now
+2026-12-11 09:53:44Z  chip 2026-12-11 03:53:43 = real time -6:00:01  <- the guest wrote the chip (1x)
+#
+# The same PC from its disk: two starts without the key (the request was used up), then the key from disk at 09:55, then the first start of TGOS.
+2026-12-11T09:54:05Z started, chip 2026-12-11T03:54:05 (America/Chicago), Secure Boot on, 
+2026-12-11 09:54:05Z  chip 2026-12-11 03:54:05 = real time -6:00:00  start
+2026-12-11 09:54:05Z  chip 2026-12-11 03:54:05 = real time -6:00:00  <- the guest wrote the chip (1x)
+2026-12-11 09:54:42Z  the VM has ended
+2026-12-11T09:54:43Z started, chip 2026-12-11T03:54:43 (America/Chicago), Secure Boot on, 
+2026-12-11 09:54:43Z  chip 2026-12-11 03:54:43 = real time -6:00:00  start
+2026-12-11 09:54:43Z  chip 2026-12-11 03:54:43 = real time -6:00:00  <- the guest wrote the chip (1x)
+2026-12-11 09:55:06Z  the VM has ended
+2026-12-11T09:55:07Z started, chip 2026-12-11T03:55:07 (America/Chicago), Secure Boot on, 
+2026-12-11 09:55:07Z  chip 2026-12-11 03:55:07 = real time -6:00:00  start
+2026-12-11 09:55:08Z  chip 2026-12-11 03:55:07 = real time -6:00:01  <- the guest wrote the chip (1x)
+2026-12-11 09:55:53Z  chip 2026-12-11 03:55:52 = real time -6:00:01  the PC restarts
+2026-12-11 09:55:53Z  chip 2026-12-11 03:55:52 = real time -6:00:01  <- the guest wrote the chip (1x)
+2026-12-11 09:56:53Z  chip 2026-12-11 03:56:52 = real time -6:00:01  
+2026-12-11 09:57:53Z  chip 2026-12-11 03:57:52 = real time -6:00:01  
+2026-12-11 09:58:30Z  chip 2026-12-11 03:58:30 = real time -6:00:00  <- the guest wrote the chip (1x)
+2026-12-11 09:59:31Z  chip 2026-12-11 03:59:31 = real time -6:00:00  
+2026-12-11 10:00:31Z  chip 2026-12-11 04:00:31 = real time -6:00:00  
+2026-12-11 10:01:31Z  chip 2026-12-11 04:01:31 = real time -6:00:00  
+2026-12-11 10:02:01Z  the VM has ended

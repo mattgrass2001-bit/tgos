@@ -22,6 +22,7 @@ import pytest
 
 import test_cmdline_semantics as cs          # genuine GRUB vector with GRUB's PCR 8 measurements redone for any argv
 import test_ima_seal as seal                 # real Verifier + simulated TPM (virtual EK anchor), log surgery helpers
+import test_round4c as r4c                    # _tsv, _reviewed_or_judged, counted, PROTECTED, GENERAL (no import cycle: it does not import this file)
 from test_ima_seal import harness            # noqa: F401  (module fixture: SimTPM + Verifier)
 from tgos.eventlog import ima, tcg
 from tgos.evidence import REQUIRED_BOUND_PCRS
@@ -416,3 +417,48 @@ def test_e2e_genuine_tgos_image_vectors_keep_their_verdicts(harness, vm, expecte
             assert c["K-5"]["basis"] == "measured+attester-reported"
         else:
             assert c["IO-1"]["status"] == FAIL and c["IO-1"]["basis"] == "measured"
+
+
+# === kernel section (0.1.8): every fixture of every kernel version is accounted for by the policy =====================
+# test_round4c checks only the FIRST (sorted) fixture of each kind, so installed 0.1.7 systems keep their fixtures. These loop over EVERY kernel
+# and image fixture, so a new kernel (7.3.6) and the new base's keys (0.1.8) are judged by the same policy too.
+FIXK = __import__("pathlib").Path(__file__).resolve().parent / "fixtures" / "kernel"
+EARLY_FIXTURES = sorted(FIXK.glob("early-words-*.tsv"))
+EFFECT_FIXTURES = sorted(FIXK.glob("param-effects-*.tsv"))
+USER_FIXTURES = sorted(FIXK.glob("userspace-keys-*.tsv"))
+_KEY_FORMS = ("", "=1", "=x", "=always", "=reboot", "=/x", "=emergency.target", "=4K@0xfe000000:5")      # the last reaches virtio_mmio.device
+
+
+@pytest.mark.parametrize("fx", EARLY_FIXTURES, ids=lambda p: p.name)
+def test_every_early_word_of_every_kernel_is_counted_judged_or_reviewed(fx):
+    """Across kernel versions: every early (x86) command-line word of EVERY kernel fixture is counted by K-6, judged by another check, or
+    reviewed-harmless. A future kernel whose early words gain an unaccounted entry fails here."""
+    missed = [(part, word) for part, lookup, word, *_ in r4c._tsv(fx)
+              if r4c._reviewed_or_judged(word) is None and word.split("=", 1)[0] not in ("console", "earlyprintk", "earlycon", "acpi")]
+    assert missed == [], f"{fx.name}: early words neither counted, judged nor reviewed: {missed}"
+
+
+@pytest.mark.parametrize("fx", EFFECT_FIXTURES, ids=lambda p: p.name)
+def test_every_param_effect_of_every_kernel_is_rejected_or_reasoned(fx):
+    """Every word a sweep found to change a protection is rejected by the real policy on the protected line (verdict not met), or carries a
+    non-empty reason. Keeps the fixture from drifting away from the policy on either kernel."""
+    rows = r4c._tsv(fx)
+    assert len(rows) > 20, fx.name
+    for word, _changed, decision, *_ in rows:
+        if decision == "rejected":
+            assert cs.appraise(cs.STOCK_ARGV + cs.PROTECTED + [word], "remote")[2]["failing"], f"{fx.name}: {word} says rejected but the policy accepts it"
+        else:
+            assert decision.startswith("accepted:") and decision[len("accepted:"):].strip(), f"{fx.name}: {word} carries no reason: {decision!r}"
+
+
+@pytest.mark.parametrize("fx", USER_FIXTURES, ids=lambda p: p.name)
+def test_every_userspace_key_of_every_image_has_a_decision(fx):
+    """Every user-space command-line key of EVERY image fixture is 'counted' (and the policy really counts it) or carries a reason. 0.1.8 adds
+    virtio_mmio.device=counted; this fails on the pre-0.1.8 policy, which had no rule for it."""
+    rows = r4c._tsv(fx)
+    assert len(rows) > 200, fx.name
+    for key, why, *_ in rows:
+        if why == "counted":
+            assert any(r4c.counted(r4c.PROTECTED + [key + v]) for v in _KEY_FORMS), f"{fx.name}: {key} says counted but the policy does not count it"
+        else:
+            assert why.strip(), f"{fx.name}: {key} carries no reason"
