@@ -1,5 +1,13 @@
 # TGOS Architecture
 
+**How to read this.** This document explains how TGOS works; it does not track progress. Where everything stands, what
+is proven at which level, and the unreleased work after 0.1.7 (branch `wip/0.1.8`) are in [status.md](status.md). The
+tags defined below map to the levels of [status.md](status.md#verification-levels): **[VERIFIED, physical]** is PHYSICAL;
+**[VERIFIED, virtual]** is VIRTUAL (lab VM: QEMU/KVM, OVMF with Secure Boot, swtpm, emulated VT-d); a plain
+**[VERIFIED]** rests on what is named next to it (unit tests, recorded test vectors or lab runs), so it is UNIT or VIRTUAL;
+**[IMPLEMENTED]** was not shown end to end when the text was written, and the evidence next to it says how far it got;
+**[PLANNED]** is not built.
+
 Trusted Gaming OS (TGOS) is a Linux gaming distribution that aims to meet the **published platform-integrity
 requirements** of modern anti-cheat — above all Epic's Easy Anti-Cheat (EAC) Linux v2, announced 2026-10-14
 ([research/R1](../research/R1-eac-linux-v2.md)) — *legitimately*: by configuring and measuring real Linux
@@ -13,7 +21,7 @@ This document describes TGOS 0.1.7 as built in the code and lab, and distinguish
 - **[PLANNED]** designed, not yet built.
 
 It is a design document, not a marketing document. Where a claim rests on virtual hardware, it says so; **[VERIFIED, physical]**
-marks what the only physical PC so far has shown (DEVELOPMENT.md E-062 to E-064). 0.1.6 added
+marks what the only physical PC so far has shown (DEVELOPMENT.md E-062 to E-065, E-067 and E-069). 0.1.6 added
 updates from GitHub (§7). 0.1.7 is 0.1.6 plus the fixes from the reviews of the update path and from the hands-on sessions,
 and `ujust tgos-updates dev` for the developer builds, on the same Bazzite base (DEVELOPMENT.md E-057). Its images are
 signed on GitHub and public, and `stable` has been 0.1.7 since 2026-12-10. In a lab VM, a 0.1.6 installed from its lab
@@ -112,7 +120,7 @@ exactly one kernel. MB-2 requires the same path whenever the log shows that GRUB
 be builds listed by Authenticode digest in [data/reference](../data/reference/README.md). When a key enrollment was
 pending, the MokManager listed with that shim may run in between. Consequences to know: a GRUB build that is not listed
 fails until it is added, and a boot that went through shim's fallback program (after the firmware lost its boot entries)
-can fail once.
+can fail once (read from the shim source, not tested: R13 in [threat-model.md](threat-model.md)).
 
 Lab confirmation of this exact structure on the stock-Fedora vector (shim→GRUB→kernel, SecureBoot=1, one
 `kernel_cmdline:` in PCR 8, `db`+`MokListRT` authorities in PCR 7, three MOK events in PCR 14):
@@ -608,8 +616,11 @@ does not stop the verdict.
 one start **[VERIFIED, physical]** (E-064, [record](../evidence/physical/first-start-2026-12-10.md)). All 14 counted checks pass
 there, in `tgos status` and in `tgos attest` with `hardware_trust` `physical`; the verifier ran on the same PC. The check that
 runs during the start said `not_met`, because PM-2 found the boot splash still running: a fault of TGOS, to be fixed in the
-next version. Not shown yet: a second start, General mode, the negative tests, and any other PC (AMD fTPM, a discrete TPM,
-an NVIDIA card). The protocol for those tests is [physical-validation.md](physical-validation.md).
+next version; the start of 2026-12-14 showed it again ([record](../evidence/physical/start-2026-12-14.txt)). The attacks of
+the security suite that need no restart were repeated there with the real TPM: 13 passed, 0 failed **[VERIFIED, physical]**
+(E-067, [record](../evidence/physical/security-2026-12-11.md)). Not shown yet: `met` at a second start, General mode, the
+negative tests that need a restart or must run just before one (N-08a), and any other PC (AMD fTPM, a discrete TPM, an
+NVIDIA card). The protocol for those tests is [physical-validation.md](physical-validation.md).
 
 ---
 

@@ -1,0 +1,33 @@
+# PHYSICAL. The first real PC: every start of TGOS 0.1.7 that its journal holds, 2026-12-10 to 2026-12-14. Read on 2026-12-14
+# from the PC's own journal, without root. The journal itself stays on the PC; these lines are the summary.
+#
+# Columns: when the start began (CST; the journal's last entry of that start minus its time since the kernel started, because the
+# first seconds of each start carry the clock chip's time, which was 6 hours off after the first start); the kernel; tgos.mode on
+# the kernel command line; the processes that still held CAP_SYS_RAWIO when tgos-protected-hardening.service dropped it; the
+# milliseconds between the end of plymouth-quit-wait.service and the start of tgos-status.service (the status check during the start);
+# and that check's verdict, with its time in seconds since the kernel started.
+#
+# Result: the status check during the start said not_met at all 9 starts that reached it. At all 10 starts, the boot splash's
+# process plymouthd still held CAP_SYS_RAWIO at the drop, and the check began 9 to 18 ms after the splash's wait unit ended.
+# Which check failed is known for the first start (first-start-2026-12-10/status-at-boot.json: PM-2, plymouthd) and for the last
+# (start-2026-12-14.txt: PM-2, plymouthd). The status files of the starts between are gone; they show the same pattern.
+# The start of 2026-12-11 was shut down 11.4 s after the kernel started, before the check ran.
+# The status unit (tgos-status.service, which the dashboard's Refresh also starts) ran again after the login only in the first
+# start (2908 s: met, E-064). In the other starts it ran once, so the dashboard's snapshot stayed not_met. Whether someone ran
+# `sudo tgos status` by hand is not in the unit's log. The fix is unreleased (branch wip/0.1.8, part "status"); see docs/known-issues.md.
+#
+# Commands: journalctl --list-boots; then for each start N:
+#   journalctl -b N -k --grep 'Linux version|Command line'
+#   journalctl -b N -u tgos-protected-hardening.service -u plymouth-quit-wait.service -u tgos-status.service
+
+start (CST)        kernel                     mode       held CAP_SYS_RAWIO at the drop     gap  check during the start
+2026-12-10 23:30   7.3.5-ogc3.1.fc45.x86_64   protected  plymouthd, systemd-hwdb          10 ms  not_met at 12.107 s
+2026-12-11 19:09   7.3.5-ogc3.1.fc45.x86_64   protected  plymouthd                            -  did not run (shut down at 11.4 s)
+2026-12-12 08:25   7.3.5-ogc3.1.fc45.x86_64   protected  plymouthd                        18 ms  not_met at 11.684 s
+2026-12-12 08:29   7.3.5-ogc3.1.fc45.x86_64   protected  plymouthd                         9 ms  not_met at 11.770 s
+2026-12-13 17:29   7.3.5-ogc3.1.fc45.x86_64   protected  plymouthd                        10 ms  not_met at 11.859 s
+2026-12-13 17:37   7.3.5-ogc3.1.fc45.x86_64   protected  plymouthd                         9 ms  not_met at 11.981 s
+2026-12-13 17:50   7.3.5-ogc3.1.fc45.x86_64   protected  plymouthd                        11 ms  not_met at 11.740 s
+2026-12-13 18:06   7.3.5-ogc3.1.fc45.x86_64   protected  plymouthd                        14 ms  not_met at 11.731 s
+2026-12-14 00:11   7.3.5-ogc3.1.fc45.x86_64   protected  plymouthd                        14 ms  not_met at 12.223 s
+2026-12-14 08:34   7.3.5-ogc3.1.fc45.x86_64   protected  plymouthd                         9 ms  not_met at 11.739 s

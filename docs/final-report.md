@@ -5,7 +5,7 @@ project with it point by point.
 
 **How to read it.** Results point to evidence in this repository, by a link or by number. "E-0xx" is a row in the development log,
 [DEVELOPMENT.md](../DEVELOPMENT.md). "VIRTUAL" means QEMU/KVM, OVMF Secure Boot, an swtpm virtual TPM and an emulated IOMMU in the lab.
-"PHYSICAL" means a real PC. **Only one has run TGOS, the project lead's, in one start of 0.1.7** (E-064, [record](../evidence/physical/first-start-2026-12-10.md)). §7 says what is still open, and §8 how to close it.
+"PHYSICAL" means a real PC. **Only one has run TGOS, the project lead's, and its results here come from its first start of 0.1.7** (E-064, [record](../evidence/physical/first-start-2026-12-10.md)). §7 says what is still open, and §8 how to close it.
 
 ## 1. Bottom line
 
@@ -66,7 +66,7 @@ project with it point by point.
 | Check of a PC before the installation | [`tools/check-windows-pc.py`](../tools/check-windows-pc.py) | Read-only, runs on Windows without administrator rights. On the one physical PC it has run on it finds nothing to change ([result](../evidence/physical/windows-precheck.md)) |
 | Documented blockers | §4; [requirements-matrix.md](requirements-matrix.md) (89 rows; all but one optional Windows feature are classified) | Current |
 | Submission to anti-cheat vendors | [vendor-submission.md](vendor-submission.md) | Draft. **Not sent**: that is the project lead's decision |
-| Development log | [DEVELOPMENT.md](../DEVELOPMENT.md) | Decisions D-001..D-009, experiments E-001..E-064, failures included |
+| Development log | [DEVELOPMENT.md](../DEVELOPMENT.md) | Decisions D-001..D-009, experiments E-001..E-069, failures included |
 
 ## 3. EAC Linux v2 requirements on TGOS
 
@@ -81,8 +81,8 @@ project with it point by point.
 | 7 | kexec disabled at boot | `sysctl.kernel.kexec_load_disabled=1` | pass (K-4) | pass (K-4) |
 | 8 | BPF LSM active | measured `lsm=` list with `bpf` | pass (K-5) | pass (K-5) |
 
-The last column is the project lead's PC after the login, in one start of 0.1.7 ([status](../evidence/physical/first-start-2026-12-10/tgos-status.txt), [attestation](../evidence/physical/first-start-2026-12-10/attest-protected.cleaned.json), E-064).
-The negative tests were not run there.
+The last column is the project lead's PC after the login, in its first start of 0.1.7 ([status](../evidence/physical/first-start-2026-12-10/tgos-status.txt), [attestation](../evidence/physical/first-start-2026-12-10/attest-protected.cleaned.json), E-064).
+Of the negative tests, only the attacks on the attestation that need no restart were run there, and each passed (E-067, §7).
 
 TGOS counts two things on top of Epic's list (decision D-009): no weakening or boot-controlling word on the measured command line (K-6), and, on
 its own protected boots, runtime enforcement (PM-2). Without them, root could add `init=/bin/sh` to the genuine protected entry and still "meet"
@@ -182,9 +182,9 @@ every item above. On the physical PC both pass too, but PM-2 had failed in the c
 
 - Everything is VIRTUAL except what one PC has shown: the project lead's, on which TGOS is also developed (Gigabyte Z890, Intel PTT, a Radeon and Intel graphics). Read under Windows: the EK certificate chain of its TPM (E-015), and that TGOS's parser gets from its firmware log exactly the values in that TPM (E-053).
   Written there and read back, identical bit by bit: a USB stick with the installer of 0.1.6 (E-054, [log](../evidence/physical/usb-stick-0.1.6.txt)), then of 0.1.7 ([log](../evidence/physical/usb-stick-0.1.7.txt)).
-  Installed from it next to Windows and started once: 0.1.7, which is `met` there, locally and in an attestation by the real TPM (E-062 to E-064, [record](../evidence/physical/first-start-2026-12-10.md)).
+  Installed from it next to Windows and started: 0.1.7, which is `met` there in its first start, locally and in an attestation by the real TPM (E-062 to E-064, [record](../evidence/physical/first-start-2026-12-10.md)).
   In the same start the attacks on the attestation that need no restart were repeated with the real TPM; each was refused (E-067, [record](../evidence/physical/security-2026-12-11.md)).
-  **Not shown on real hardware:** a second start, General mode and the negative tests that need a restart; a change of version; AMD fTPM, a discrete TPM, an NVIDIA card or any other PC; a verifier on a separate machine (it ran on the same PC).
+  **Not shown on real hardware:** a later start checked after the login, General mode and the negative tests that need a restart; a change of version; AMD fTPM, a discrete TPM, an NVIDIA card or any other PC; a verifier on a separate machine (it ran on the same PC).
   Every essential device of that PC has its driver, and the Radeon draws the desktop with acceleration. That is not a test of every function.
 - **Faults that the real PC showed, to be fixed in the next version** (E-062 to E-064):
   - The status check that runs during the start said `not_met` (PM-2), because the boot splash had not ended yet. The same check after the login said `met`.
@@ -232,7 +232,7 @@ every item above. On the physical PC both pass too, but PM-2 had failed in the c
   The VM has no NVIDIA card: the kernel accepted the driver's signature, the driver stopped with "No such device", and systemd said "degraded", because `nvidia-cdi-refresh` fails
   without a card, as in the release test. **Not shown yet:** the NVIDIA image with an NVIDIA card, a version taken back on GitHub,
   the helper of 0.1.7 run by hand, and a change of version on a physical PC. There the updater app's "Start update" has asked GitHub, accepted the signed image and found the version that
-  already runs (PHYSICAL, E-064, [journal](../evidence/physical/first-start-2026-12-10/journal.txt), part 4), and so has the daily update, started by its own timer (E-069, [log](../evidence/physical/first-start-2026-12-10/update-by-timer.txt)).
+  already runs (PHYSICAL, E-064, [journal](../evidence/physical/first-start-2026-12-10/journal.txt), part 4), and the daily update, started by its own timer, asked `stable` under the rule and found no newer version (E-069, [log](../evidence/physical/first-start-2026-12-10/update-by-timer.txt)).
   [DEVELOPMENT.md](../DEVELOPMENT.md) §5a says where the publication stands.
   It also describes the developer branch, new on 2026-12-09, from which 0.1.7 came: its builds are for a test PC and are signed without a test, under names of their own
   (`tgos-dev`, `tgos-nvidia-dev`). The installer ISO is not published.
@@ -271,6 +271,8 @@ every item above. On the physical PC both pass too, but PM-2 had failed in the c
 - Open risks: [threat-model.md](threat-model.md) §5. Expect false failures on real firmware (R13).
 
 ## 8. Next steps (in order)
+
+This list is the one of 2026-12-11. The maintained list, with acceptance criteria, is [roadmap.md](roadmap.md).
 
 1. **0.1.8 on the newer Bazzite base** (45.20261207, kernel 7.3.6; [DEVELOPMENT.md](../DEVELOPMENT.md) §5a): new kernel tables and a new parameter sweep for 7.3.6 on TGOS's real
    protected line (E-058), the checks of shim, GRUB and Universal Blue's keys for that base, and the fixes for the faults that the real PC showed (§7). 0.1.7 is done: tested, signed on GitHub, `stable` since 2026-12-10, and found by an installed 0.1.6

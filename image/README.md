@@ -6,9 +6,11 @@ DEVELOPMENT.md). This directory holds everything that turns the pinned Bazzite i
 installer configuration.
 
 > Development build. What has been built and checked is recorded in `evidence/M4/` (build, lint, artifacts) and
-> `evidence/M5/` (booting, installing, updating, leaving), per version; DEVELOPMENT.md has the summary. Every lab result is
+> `evidence/M5/` (booting, installing, updating, leaving), per version; DEVELOPMENT.md has the summary. Where everything
+> stands, the first physical PC (`evidence/physical/`) and the work after 0.1.7 included, is in [docs/status.md](../docs/status.md). Every lab result is
 > obtained on virtual hardware (QEMU/KVM, OVMF, swtpm) and says nothing about trust in a physical platform;
-> nothing here is an anti-cheat vendor's decision. The base is Bazzite's desktop image (`bazzite:stable`, KDE);
+> nothing here is an anti-cheat vendor's decision. The base is Bazzite's desktop image (`bazzite:stable`, KDE); a second
+> image, `tgos-nvidia`, is built the same way on `bazzite-nvidia-open` (both bases are pinned in `lab/bases.sh`);
 > handheld (`-deck`) variants are not a protected-by-default target yet (D-006: lockdown blocks ryzenadj TDP control).
 
 ## Build
@@ -20,7 +22,7 @@ host with rootful podman, from the repo root.
 lab/image-build.sh [--repro-check]          # -> localhost/tgos:dev, evidence in evidence/M4/
 lab/image-iso.sh --all                      # -> /srv/tgos-lab/images/tgos/: LAB qcow2, installer ISO, LAB unattended ISO
 lab/image-inspect.sh iso|qcow2 FILE [NAME]  # read-only sanity checks of the artifacts -> evidence/M4/inspect-NAME.txt
-lab/image-offline-tests.sh ks|grubenv|bootentries ...   # in-image tests that need no boot (evidence/M4/)
+lab/image-offline-tests.sh ks|grubenv|mokcheck|bootentries ...   # in-image tests that need no boot (evidence/M4/)
 ```
 
 `lab/image-build.sh` copies `image/ src/tgos data packaging` into `/srv/tgos-lab/build/ctx` (Linux filesystem),
@@ -41,14 +43,15 @@ after reviewing the change.
 | General (developer) mode | `tgos bootentries regenerate\|status\|remove` writes one GRUB `menuentry` per **TGOS** deployment into a TGOS-managed block of `/boot/grub2/custom.cfg` (bootupd's static GRUB configuration sources it after `blscfg` via `configs.d/41_custom.cfg`): same kernel/initrd/options as the deployment's BLS entry (`/boot/loader` -> `loader.N` followed) minus every protected parameter (from that deployment's own kargs.d file, the running image's, or `data/protected-kargs.conf`), plus `tgos.mode=general`. A deployment is a TGOS deployment when its root (found through the BLS entry's `ostree=` bootlink under `/sysroot`) ships `/usr/lib/bootc/kargs.d/10-tgos-protected.toml`; others (e.g. stock Bazzite) get no entry, and while the default deployment is not a TGOS deployment (after `bootc switch` to stock Bazzite, TGOS's shutdown unit finds Bazzite as the next boot) or no deployment is, there is no block at all: only TGOS's own units maintain it, and they do not run on that system. Ids follow the deployment index: `tgos-general-<n>` is deployment n's entry, so `tgos-general-0` is always the default deployment's (`tgos-general-1` the rollback's, when it is TGOS). Each entry is wrapped in `if [ -f <its kernel> ]; then ... fi`, so it disappears from the menu once its kernel is pruned (GRUB's `-f` lists the directory and opens no file: no PCR 9 event; the test itself is measured into PCR 8 as `grub_cmd: [ -f ... ]`, which the policy ignores; the menuentry text, and so its PCR 8 measurement, is unchanged). The block also shows the boot menu for five seconds instead of bootupd's one; only exactly that default is changed, so a hidden menu or another time stays. `tgos bootentries remove` deletes the block and leaves every other byte of `custom.cfg`. Idempotent (rewritten only when the content changes), atomic (temp file + fsync + rename), byte-exact outside the TGOS block (no newline translation), remounts `/boot` read-write only when it is read-only and only in a private mount namespace (like `ostree admin finalize-staged`). | `src/tgos/bootentries.py`, `tests/test_bootentries.py` |
 | Keeping the General entries current | `tgos-bootentries.service` (every boot, after `/boot` is mounted) and `tgos-bootentries-finalize.service`, whose `ExecStop=` runs at shutdown **after** `ostree-finalize-staged.service` / `bootc-finalize-staged.service` have written the staged deployment's BLS entry: it is ordered `Before=` them, and systemd stops units in the reverse of their start order, so the General entries always target the deployments the next boot will offer. | `files/usr/lib/systemd/system/` |
 | Mode switching | `tgos mode status [--json] \| protected [--reboot] \| general [--reboot]` (root). General = one-shot next boot of the default deployment's General entry `tgos-general-0` via GRUB `next_entry` (exactly what `grub2-reboot` writes into `/boot/grub2/grubenv`); refused when the default deployment is not a TGOS deployment (its General boot would not return to Protected Gaming Mode); protected = clear any pending selection, so the default (protected) entry boots. bootupd's static `grub.cfg` has no `next_entry` handling, so the TGOS block in `custom.cfg` adds it (and `tgos-bootentries.service` clears a selection GRUB could not clear). After any General boot the machine returns to Protected Gaming Mode. If the restart of `general --reboot` is refused (logind obeys shutdown locks, for example while firmware is written), the selection is undone. Desktop: `pkexec /usr/libexec/tgos/tgos-mode general --reboot` (fixed argument grammar), polkit action `org.tgos.mode.switch` (`auth_admin_keep` for active local sessions, `auth_admin` otherwise). | `src/tgos/mode.py`, `tests/test_mode.py`, `files/usr/libexec/tgos/tgos-mode`, `files/usr/share/polkit-1/actions/org.tgos.mode.policy` |
-| `ujust` recipes | `tgos-status`, `tgos-mode protected\|general`, `tgos-restore-parameters` (puts back every parameter of `/usr/lib/bootc/kargs.d/10-tgos-protected.toml` that is missing from the default boot entry: nothing else does, because bootc applies only changes between images), `install-epic-games-launcher`, `install-eac-helper` | `files/usr/share/ublue-os/just/60-custom.just`, `tests/test_hands_on.py`, `tests/test_honest_machines.py` |
+| `ujust` recipes | `tgos-status`, `tgos-mode protected\|general`, `tgos-updates [hold\|dev\|nvidia\|desktop]` ("Updates" below), `tgos-restore-parameters` (puts back every parameter of `/usr/lib/bootc/kargs.d/10-tgos-protected.toml` that is missing from the default boot entry: nothing else does, because bootc applies only changes between images), `install-epic-games-launcher`, `install-eac-helper` | `files/usr/share/ublue-os/just/60-custom.just`, `tests/test_hands_on.py`, `tests/test_honest_machines.py` |
 | Protected-mode hardening | `tgos-protected-hardening.service` (`ConditionKernelCommandLine=tgos.mode=protected`, right after the switch to the real root): **IOMMU domain type lock** by removing `CAP_SYS_RAWIO` from the system-wide capability bounding set (below), `dev.tty.ldisc_autoload=0`; self-test in a fresh process (`tgos-protected-selftest.service`); result in the journal and `/run/tgos/protected-hardening.json` (with the `boot_id` of the boot that wrote it and `rawio_holders`, the processes that predate the drop and still had `CAP_SYS_RAWIO`). `tgos status` check PM-2 verifies the lock itself (unit state, this file's `boot_id` and result, PID 1's and the usermode helper's bounding sets, live holders). General (developer) mode boots are untouched. | `files/usr/libexec/tgos/tgos-protected-hardening`, `files/usr/lib/systemd/system/tgos-protected-*.service` |
 | Measured sysctls | `tgos-protected-sysctl.service` (protected boots, after `systemd-sysctl`): re-applies every `sysctl.*` parameter of the measured command line (Bazzite's `10-default-yama-scope.conf` lowers `kernel.yama.ptrace_scope` to 0 otherwise) and writes the values in force to `/run/sysctl.d/99-tgos-protected.conf`, which sorts after every sysctl.d file of the image, so `systemctl restart systemd-sysctl` (`ujust reisub`), `sysctl --system` and tuned re-apply the measured values; `PartOf=systemd-sysctl.service` re-runs the unit when `systemd-sysctl` is restarted. Only targets that resolve to procfs files below `/proc/sys` are touched. Result: `/run/tgos/protected-sysctl.json` (with `boot_id`). | `files/usr/libexec/tgos/tgos-protected-sysctl`, `files/usr/lib/systemd/system/tgos-protected-sysctl.service`, `tests/test_image_runtime.py` |
 | MOK hygiene | `tgos-mok-check.service` (read-only file system and `/sys`, no network, and only `CAP_SYS_ADMIN`, without which the kernel shows an empty MOK table) compares `MokListRT` with `data/wellknown-keys` (SPKI-pinned, counted only if `epic_listed`) and logs a journal warning for every MOK that is not well-known; `/run/tgos/mok-check.json`. Never writes firmware state. | `files/usr/libexec/tgos/tgos-mok-check` |
 | Branding | os-release: `NAME=TGOS`, `ID=tgos`, `ID_LIKE="bazzite fedora"`, `PRETTY_NAME`, `IMAGE_ID=tgos`, `IMAGE_VERSION`, `OSTREE_VERSION`, `BUILD_ID`, `RELEASE_TYPE=development`; `VARIANT`/`VARIANT_ID`, `VERSION_ID`, `CPE_NAME`, logo unchanged (TGOS does not change the desktop variant or the Fedora release); Bazzite's home/support/bug URLs are kept only as `TGOS_BASE_*` attribution fields so TGOS problems are not reported to Bazzite. `/usr/share/ublue-os/image-info.json` is left as Bazzite ships it (Bazzite's hardware/user setup scripts read it). OCI labels likewise (`org.opencontainers.image.base.*`, `io.tgos.*`). | `build/branding.py`, `Containerfile` |
 | Packaging hooks | every `packaging/*/install.sh` runs with `DESTDIR=/` (argument `/` too), e.g. the security dashboard; a missing `packaging/` is tolerated. | `build/build.sh` |
 
-All TGOS units are **static** (no `[Install]` section) and linked into `sysinit.target.wants/` or
+All TGOS units in `files/` are **static** (no `[Install]` section), and all but `tgos-protected-selftest.service`, which
+the hardening unit starts, are linked into `sysinit.target.wants/` or
 `multi-user.target.wants/` under `/usr/lib/systemd/system`: they are part of the immutable `/usr` of every
 deployment, `systemctl is-enabled` reports `static`, and `systemctl disable` cannot switch the hardening off. A mask
 can (`systemctl mask`, a link in `/etc` that no PCR covers, or `systemd.mask=` on the kernel command line); the masked
@@ -142,13 +145,19 @@ and `SHA256SUMS`) in `/srv/tgos-lab/images/tgos/`; sizes and sums in `evidence/M
   `/srv/tgos-lab/images/tgos/lab-console-password`, mode 0600).
 * `tgos-<version>-x86_64-installer.iso` - **the deliverable**: Anaconda with the TGOS container embedded as an OCI
   layout (`/container`, offline installation). Interactive: the person installing chooses language, keyboard, time zone, disk and user
-  account; nothing is erased without that choice. The first three need two Anaconda modules that `lab/image-iso.sh` switches on. Kickstart fragments: `installer/protected-kargs.ks` +
-  `installer/interactive.ks`.
+  account; nothing is erased without that choice. The first three need two Anaconda modules that `lab/image-iso.sh` switches on. Kickstart fragments: `installer/shared-efi.ks` +
+  `installer/protected-kargs.ks` + `installer/update-source.ks` + `installer/interactive.ks`. `installer/shared-efi.ks` came after 0.1.7 (the 0.1.7 ISO
+  was built without it: `evidence/M4/0.1.7/iso/bib-config-interactive.toml`): it sets `sysroot.bootloader=none`, so that the
+  `grub.cfg` of a Linux that is gone from a shared EFI partition no longer stops the installation, and it stops before it would replace the boot
+  files of a Linux that is still installed (E-062). The first case was tried with the unattended 0.1.7 ISO plus this fragment, in a lab VM with a copy
+  of the first physical PC's EFI partition (`evidence/M5/0.1.7/beside-windows/stale-with-fix.txt`); the stop has only a unit test (`tests/test_hands_on.py`), and
+  whether the interactive ISO runs the fragment is not checked yet.
   `installer/protected-kargs.ks` also writes the General entry, so that the boot menu offers it on the very first start, and the one parameter that Bazzite's hardware setup
   would otherwise add on every PC with a restart of its own (`bluetooth.disable_ertm=1`, not a protected parameter).
 * `tgos-<version>-x86_64-LAB-unattended.iso` - **lab only**: wipes the VM's `vda` without asking, btrfs, user `tgos`
   (wheel, passwordless sudo) with the lab SSH key and the lab console password, serial console, powers off when
-  done. It installs in German on purpose: a program that reads translated messages fails only on a system that is not English. Fragments: `installer/unattended-lab.ks.in` + `installer/protected-kargs.ks`.
+  done. It installs in German on purpose: a program that reads translated messages fails only on a system that is not English. Fragments: `installer/unattended-lab.ks.in`,
+  then the four of the deliverable, so it queues the same MOK enrollment.
 
 Details that matter:
 
@@ -170,7 +179,7 @@ Details that matter:
 * **Installer runtime packages.** bootc-image-builder builds the Anaconda environment from the RPM repositories of
   the distribution named in the payload's os-release (`ID-VERSION_ID` = `tgos-45`); it has no definition for TGOS,
   does not fall back to `ID_LIKE`, and this version reads no repository files from disk
-  (`lab/image-bib-probe.sh`). The ISO builds pass Fedora 45's own repositories with `--force-repo`; as osbuild does
+  (`lab/image-bib-probe.sh`; its output, `evidence/M4/bib-repository-lookup.txt`, is not in the repository: **[UNVERIFIED]**). The ISO builds pass Fedora 45's own repositories with `--force-repo`; as osbuild does
   not GPG-check those, `lab/image-iso.sh` verifies **every** RPM in the osbuild source cache against the Fedora 45
   key alone after each ISO build and fails otherwise (`evidence/M4/installer-rpm-signatures.txt`).
 * **Updates.** Since 0.1.6 an installed system follows the project's own address (`data/update-source.json`:
@@ -195,7 +204,7 @@ Details that matter:
   bootc's own update service) and the helper's switch run with `CONTAINERS_POLICY_JSON=/etc/containers/policy.json`, so a policy in root's
   home is used only for what root runs by hand; `tgos-update-rule` names such a file in the journal. `ujust tgos-updates nvidia` changes
   to the NVIDIA image. **Developer builds:** `ujust tgos-updates dev` follows `tgos-dev:latest` (`tgos-nvidia-dev`), which GitHub builds
-  from every change of the developer branch before any test has run (`BUILD_ID=dev-gCOMMIT` in os-release); no word brings the tested
+  from every change of the developer branch before any test has run (`dev-g<commit>` in os-release's `BUILD_ID`); no word brings the tested
   versions back, and `hold` keeps a developer build by its digest. They carry the same signature key but live in repositories of their
   own, and the rule's `matchRepository` accepts a signature only for the repository it names. An installed 0.1.5 has neither the helper nor the keys: there, run
   `sudo bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos:stable` once (this first download is protected by
@@ -209,7 +218,9 @@ Details that matter:
 ## Reproducibility
 
 * Inputs pinned by digest: base `ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d`
-  (Bazzite 45.20261125), bootc-image-builder `@sha256:851523884a476a8131415c07084bd73d8d7d9ed084e3d3faf210feda59b64332`.
+  (Bazzite 45.20261125), NVIDIA base
+  `ghcr.io/ublue-os/bazzite-nvidia-open@sha256:98a6a6a31670cbfa005866c6d6de2e768409dd7cb9db25f324b20cc55294fb89` (the same version; both in `lab/bases.sh`),
+  bootc-image-builder `@sha256:851523884a476a8131415c07084bd73d8d7d9ed084e3d3faf210feda59b64332`.
   Use digests, never tags: `:stable` and `:latest` move.
 * No network during the image build; RPM versions are those of the pinned base.
 * `SOURCE_DATE_EPOCH` = the base image's `org.opencontainers.image.created`, plus `--rewrite-timestamp`, so file
@@ -232,13 +243,16 @@ image/Containerfile               two-stage build (context stage bind-mounted re
 image/build/build.sh              all build steps, run inside the base
 image/build/gen-kargs.py          kargs.d generator (+ JSON report in /usr/share/tgos/build/)
 image/build/branding.py           os-release branding (+ /usr/share/tgos/image-info.json)
+image/build/update-source.py      update address, signature rule and Bazzite updater changes ("Updates")
+image/build/rollback-check.py     stops the build if anything but TGOS's helper can take a PC back to an older version or to another image
 image/files/...                   installed verbatim (units, helpers, polkit action, /usr/bin/tgos)
 image/installer/*.ks*             kickstart fragments for the ISOs (assembled by lab/image-iso.sh)
 lab/image-build.sh                lab build + evidence (--repro-check: second --no-cache build, compare image ids)
 lab/image-iso.sh                  LAB qcow2 + ISOs via bootc-image-builder + RPM signature check + evidence
+lab/iso-interactive-finish.sh     finishes the installer ISO, so that Anaconda preselects no disk
 lab/image-inspect.sh              read-only artifact inspection (ISO, qcow2)
-lab/image-offline-tests.sh        in-image tests without booting: kickstart kargs logic, grubenv format, General
-                                  entries generated from the qcow2's real /boot
+lab/image-offline-tests.sh        in-image tests without booting: kickstart kargs logic, grubenv format, MOK check,
+                                  General entries generated from the qcow2's real /boot
 lab/image-bib-probe.sh            records why the ISO builds need --force-repo (bootc-image-builder repo lookup)
 lab/image-hardening-experiment.sh mechanism proof of the IOMMU domain type lock on a throw-away Fedora 45 VM
 lab/image-runtime-checks.sh       Protected Gaming Mode runtime enforcement on a booted TGOS VM: mask, sysctl restart,

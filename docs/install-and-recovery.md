@@ -1,11 +1,11 @@
 # Installing, updating and recovering TGOS
 
 > **Development build. Only one physical PC has run TGOS so far** ([physical-validation.md](physical-validation.md)): 0.1.7,
-> installed by hand next to Windows, in one start ([record](../evidence/physical/first-start-2026-12-10.md)).
+> installed by hand next to Windows ([record of its first start](../evidence/physical/first-start-2026-12-10.md)).
 > Unless it says otherwise, everything below
 > was exercised only on **virtual hardware** in the lab (QEMU/KVM, OVMF Secure Boot, swtpm vTPM). Steps that have not been
 > run anywhere are marked **[UNTESTED]**. The tests of version 0.1.7, the current one, are in DEVELOPMENT.md E-057, E-059
-> and E-062 to E-064
+> and E-062 to E-069
 > (numbers such as E-057 and D-006 are entries in that file), those of 0.1.6 in E-054 to E-056. The steps that a person does
 > with mouse and keyboard were done that way with 0.1.4 and 0.1.5, and the installation, the first start, `hold` and the
 > updater app again with 0.1.6; with 0.1.7 the installation, the first start and the updater app, on the physical PC

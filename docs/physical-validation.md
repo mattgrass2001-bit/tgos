@@ -1,9 +1,10 @@
 # Physical-hardware validation protocol
 
-Only one physical PC has run TGOS so far, in one start: the PC this project is developed on, with Intel PTT (the first class
+Only one physical PC has run TGOS so far: the PC this project is developed on, with Intel PTT (the first class
 below). 0.1.7 was installed on it by hand, next to Windows. Step 3 gave `met` there, and so did step 4, but with the verifier
-on the same PC instead of a second machine. Steps 5 to 8 were not run, so this PC is not "physically validated" yet
-([evidence](../evidence/physical/first-start-2026-12-10.md), DEVELOPMENT.md E-062 to E-064).
+on the same PC instead of a second machine. Of step 6 only its first part was run, the tests that need no restart, and it
+passed. Steps 5, 7 and 8 were not run, so this PC is not "physically validated" yet
+([evidence](../evidence/physical/first-start-2026-12-10.md), DEVELOPMENT.md E-062 to E-064, E-067).
 Every lab result uses OVMF, swtpm and an emulated IOMMU (virtual) and is labelled
 as such. Two links had been validated on the same PC before, under Windows: the EK certificate chain of its Intel PTT
 ([evidence](../evidence/physical/intel-ptt-ek-chain.md)), and that TGOS's parser gets from the log of its firmware exactly the values in its TPM
@@ -44,9 +45,11 @@ without explicit permission. For that first PC the project lead gave it.
    restart 0.1.7 ran and followed `stable`, and `tgos status` said met on a virtual TPM; all 33 checks passed
    ([VIRTUAL](../evidence/M5/0.1.7/github-update.txt)). The lab started that service at once over ssh
    (`sudo systemctl start uupd.service`) instead of waiting for its timer at 04:00.
-   **Not shown yet: the daily update started by its own timer, a version taken back on GitHub, and a change of version on a physical PC.**
+   **Not shown yet: a version taken back on GitHub, and a change of version on a physical PC.**
    On the first physical PC the updater app's "Start update" asked GitHub, accepted the signed image and found the version that
-   already runs ([PHYSICAL](../evidence/physical/first-start-2026-12-10.md), E-064).
+   already runs ([PHYSICAL](../evidence/physical/first-start-2026-12-10.md), E-064). The daily update, started by its own
+   timer, asked GitHub's `stable` there under the signature rule and found no newer version
+   ([PHYSICAL](../evidence/physical/first-start-2026-12-10/update-by-timer.txt), E-069).
    To test one version from start to end, run `ujust tgos-updates hold` once the machine runs 0.1.7
    and record `sudo bootc status`; `ujust tgos-updates` ends the hold.
    `hold` and `nvidia` load from GitHub's registry too. In both lab VMs `hold` worked, run as root over ssh. In the second
@@ -157,8 +160,9 @@ the word and the command that removes it (`sudo rpm-ostree kargs --delete='<word
 
 **PM-2 (runtime enforcement)** passes locally (basis `runtime`) and remotely (basis `attester-reported`). It fails:
 - while the boot splash is still running (`plymouthd` in the detail): log in and run `tgos status` again. TGOS's own check
-  during the start can hit that moment, as on the first physical PC, where the next check passed
-  ([PHYSICAL](../evidence/physical/first-start-2026-12-10.md), E-064);
+  during the start hit that moment at every start of the first physical PC that reached it, 9 of 9 from 2026-12-10 to 14
+  ([PHYSICAL](../evidence/physical/starts-2026-12-10-to-14.txt); [known-issues.md](known-issues.md), KI-01). In the first
+  start the next check passed ([PHYSICAL](../evidence/physical/first-start-2026-12-10.md), E-064);
 - if a measured sysctl was changed after boot: the detail names it and both values;
 - if `tgos-protected-hardening` or `tgos-protected-sysctl` is masked or failed. On real hardware a failed unit is a finding:
   save `journalctl -b -u tgos-protected-hardening.service` and `/run/tgos/protected-hardening.json`.

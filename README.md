@@ -58,7 +58,7 @@ patch any anti-cheat, does not impersonate Windows, and adds no signing keys of 
   Fedora's and Bazzite's names, and gives the date of the Bazzite base as the last update, on purpose (DEVELOPMENT.md
   sections 5a and 6). For a PC that still runs 0.1.6, [install-and-recovery.md §6](docs/install-and-recovery.md#6-updates)
   gives the way out, and also says how to stay on a version or go back.
-- **Only one physical PC has run it, in one start so far** (2026-12-10, DEVELOPMENT.md E-062 to E-064). The project lead
+- **Only one physical PC has run it so far** (first start 2026-12-10, DEVELOPMENT.md E-062 to E-064; every start since: [record](evidence/physical/starts-2026-12-10-to-14.txt)). The project lead
   installed 0.1.7 there by hand, next to Windows, from a USB stick ([log](evidence/physical/usb-stick-0.1.7.txt)). The
   first try stopped at an old Linux's GRUB file ([record](evidence/physical/first-install-2026-12-10.md)); the second,
   without that file, went through, and TGOS started once the kernel key had been confirmed. On that PC `sudo tgos status`
@@ -161,33 +161,17 @@ bash lab/vm-ssh.sh demo "sudo tgos status; sudo tgos attest --verifier http://10
 ```
 The scripts stop with an `error:` line if a program, image or VM is missing. The VM's console log is
 `/srv/tgos-lab/vms/demo/logs/serial.log`. To clean up, run `bash lab/vm-stop.sh demo` and delete `/srv/tgos-lab/vms/demo`;
-`vm-create.sh` refuses a name that exists. Unit tests: `PYTHONPATH=src python3 -m pytest -q tests/ bench/tests/`, for four of them
-first `bash lab/host-container/test-files.sh`. Back on the PC, `sudo lab/host-container.sh stop` removes the container and keeps the data.
+`vm-create.sh` refuses a name that exists. The other lab scripts, the unit tests, and what `sudo lab/host-container.sh stop`
+removes: [docs/build-and-test.md](docs/build-and-test.md).
 
 ## Build a release (lab)
-**The scripts replace old evidence.** `lab/image-build.sh` and `lab/image-iso.sh` write to `evidence/M4` unless you pass
-`--evidence DIR` to the first and set `EVID=DIR` for the second. `lab/release-all.sh` writes to the folders of the version in
-`src/tgos/__init__.py`. Before a new release, raise the version there and in `image/Containerfile` (also `TGOS_RELEASED`, the
-release date), or the evidence of the last version is overwritten.
-
-- **Image and ISO only:** [image/README.md](image/README.md). The first build downloads the Bazzite base image.
-- **Whole release** (70 to 90 minutes): `bash lab/release-all.sh --from m6-protected-0.1.7`. The name is the snapshot of the VM
-  `tgos-dev` with the previous version. The script resets `tgos-dev` to it, and deletes and reinstalls the VM `tgos-iso`. It
-  stops at the first failed step; after fixing the cause, add `--start-at STEP` (2 to 5) to continue, but only if no image was
-  built again: after any change under `image/`, `src/`, `data/` or `packaging/`, or to `lab/image-build.sh`, `lab/lib.sh` or
-  `lab/bases.sh` (GitHub's build runs them too), start at step 1.
-- **Publishing it** ([.github/workflows/image.yml](.github/workflows/image.yml)): commit `release/tested-images.json`, which the
-  last step writes, then `git tag vVERSION` and push the tag. GitHub builds both images again, compares their digests with that
-  file and signs them as `:VERSION`. Try it on one PC (`sudo bootc switch --enforce-container-sigpolicy
-  ghcr.io/mattgrass2001-bit/tgos:VERSION`), then run the workflow by hand with the version: that moves `stable`, which every
-  installed PC follows. A run with an older version takes all PCs back (two kinds of PC need a hand:
-  [install-and-recovery.md §6](docs/install-and-recovery.md#6-updates)). Until the tag is pushed, change none of those files:
-  GitHub must build exactly what the lab tested.
-- **In an empty lab** there is no `tgos-dev` yet. Before you raise the version, run `lab/image-build.sh`,
-  `lab/image-iso.sh --qcow2`, `lab/image-validate.sh create` (it writes to `evidence/M5`) and
-  `lab/vm-snapshot.sh tgos-dev create m6-protected-VERSION` **[UNTESTED]** as a sequence for the current version.
-- The ISOs are in `/srv/tgos-lab/images/tgos/`. Copy the one named `…-installer.iso` and its `.sha256` file to `release/` by
-  hand. **Never start a PC from the `…-LAB-unattended.iso`:** it is made to wipe a VM's disk without asking.
+A release is made in the lab with one command, after the version was raised in `src/tgos/__init__.py` and
+`image/Containerfile`: `bash lab/release-all.sh --from m6-protected-0.1.7`. It builds both images and the installer ISO, tests
+them in lab VMs (updates, rollback, the security suite, an installation from an ISO, Proton and the dashboard), and writes the
+two image digests to `release/tested-images.json`. GitHub then builds both images again from the version's tag, signs them only
+if their digests are the tested ones, and gives them to every installed PC when the project moves `stable`
+([.github/workflows/image.yml](.github/workflows/image.yml)). How to prepare, run, continue and publish a release, how to build
+the image and the ISOs alone, and how long each step took: [docs/build-and-test.md](docs/build-and-test.md#a-release).
 
 ## Honesty rules this project keeps
 Virtual results are labelled virtual; runtime self-reports never turn a measured failure into a pass; a result is
