@@ -24,6 +24,8 @@
 #   6  the older version started from the boot menu: back makes it the next start, without a restart
 #   7  a shutdown while the daily update still runs, after bootc has loaded the skipped newer version and rpm-ostree's service has
 #      ended: TGOS asks bootc and has ostree keep the version out of the boot menu (E-173, D-086)
+#   8  a third version, which fails a lab-only health check: greenboot goes back to the older version by itself, TGOS notes it, and
+#      the next daily update loads it again and removes it (E-087, D-036; KI-55's way back in a VM)
 # A choice in the boot menu is made as grub2-reboot makes it: GRUB's next_entry names the entry for one start (TGOS's block in custom.cfg
 # reads it; `tgos mode general` uses the same), the entry of ostree:1 by its id, the name of its file in /boot/loader/entries.
 # Evidence: evidence/fixes/updates-back/vm.txt, which always ends in RESULT: PASS or FAIL.
@@ -371,6 +373,61 @@ lacks "$o" "Finalizing staged deployment" "and did not start to write it"
 s=$(listed); echo "$s"; says "$s" "$B/user" "the newer version is still on the list"
 o=$(gssh 'sudo test -e /var/lib/tgos/failed-updates.unchecked && echo "the note: still there" || echo "the note: gone"' 2>&1 || true)
 says "$o" "the note: gone" "the note of the shutdown (D-085) was used at this start and removed"
+
+step "case 8: a newer version that fails its start-up health check: greenboot goes back by itself, and the daily update does not load it again (E-087, D-036; KI-55)"
+# A third image, the next TGOS number after the newer one, with a lab-only check in /etc/greenboot/check/required.d that fails in it and
+# passes in any other version, as lab/image-update-test.sh fallback does (its run on 0.1.7: evidence/M5/0.1.7/fallback.txt, four failed
+# starts, then the older version, about three minutes). /etc goes into the new deployment and /var is shared, so every start leaves one
+# line in the check's log. The images have the same files, so the check knows the failing one by the digest that bootc names, not by
+# os-release. Removed at the end of the case; if the script stops before that, the next run reverts the VM to its snapshot anyway.
+VC="${VB%.*}.$(( ${VB##*.} + 1 ))"; SC=${VC##*-tgos.}
+CHK=/etc/greenboot/check/required.d/50-tgos-lab-back-test.sh; LOGF=/var/lib/tgos-lab-back-test.log
+variant failing "$(( T - 2 * 86400 ))" "$VC" || { bad "the failing image cannot be made"; exit 1; }
+DC=$(publish failing) && [[ "$DC" == sha256:* && "$DC" != "$DA" && "$DC" != "$DB" ]] || { bad "the failing version cannot be published at $ADDR (digest '$DC')"; exit 1; }
+echo "--- $ADDR serves the failing version $SC: $DC"
+C="$SC#${DC:7:12}"
+gssh "sudo tee $CHK >/dev/null && sudo chmod 0755 $CHK && sudo rm -f $LOGF" <<EOF
+#!/usr/bin/bash
+# LAB ONLY (lab/updates-back-test.sh, case 8): the image $DC never passes its health check.
+d=\$(bootc status --format=json 2>/dev/null | python3 -I -c 'import json, sys; b = json.load(sys.stdin)["status"]["booted"] or {}; print((b.get("image") or {}).get("imageDigest", ""))' 2>/dev/null)
+if [[ "\$d" == "$DC" ]]; then r=fail; else r=pass; fi
+echo "\$(date -u +%FT%TZ) \${d:-no-digest} \$r \$(cat /proc/sys/kernel/random/boot_id)" >>$LOGF
+sync
+[[ \$r == pass ]]
+EOF
+o=$(gssh "ls -l $CHK; grep -E '^GREENBOOT_MAX' /etc/greenboot/greenboot.conf; rpm -q greenboot" 2>&1 || true); echo "$o"
+has "$o" "^-rwxr-xr-x.* $CHK" "the lab's health check is in place"
+o=$(gssh 'sudo timeout 1800 systemctl start uupd.service; echo "uupd.service: exit $?"' 2>&1 || true); echo "$o"
+expect_state "+$C | *$A" "the daily update loaded the failing version $SC, which is on no list"
+gssh 'sudo systemctl reboot' >/dev/null 2>&1 || true
+t0=$SECONDS
+until gssh "grep -q ' fail ' $LOGF && tail -1 $LOGF | grep -q ' pass '" >/dev/null 2>&1; do
+  (( SECONDS - t0 < 1500 )) || { echo "--- no healthy start within 1500 s"; break; }
+  sleep 5
+done
+echo "--- after $((SECONDS - t0)) s: $(gssh 'timeout 300 systemctl is-system-running --wait' 2>&1 | tail -1)"
+# The check logs "pass" before greenboot has run its green.d hooks (TGOS's record among them): wait until its unit has ended.
+echo "--- greenboot-healthcheck.service: $(gssh 'for _ in $(seq 1 150); do s=$(systemctl show -p ActiveState --value greenboot-healthcheck.service); [ "$s" = activating ] || break; sleep 2; done; echo "$s"' 2>&1 || true)"
+o=$(gssh "cat $LOGF" 2>&1 || true); echo "--- the lab's health check at each start (time, digest, result, boot id):"; echo "$o"
+has "$o" " ${DC} fail " "the failing version started and failed its health check"
+has "$(tail -1 <<<"$o")" " ${DA} pass " "the last start was the older version, healthy"
+echo "--- grubenv: $(gssh 'sudo grub2-editenv - list' 2>&1 | tr '\n' ' ')"
+expect_state "*$A | $C" "greenboot went back to the older version by itself, and it starts next"
+o=$(journal); echo "$o"
+prog "$o" "failed its start-up health check on this PC, and greenboot went back to $VA (" "TGOS noted that greenboot took the version back"
+s=$(listed); echo "$s"; says "$s" "$C/greenboot" "the failing version is on the list, noted by greenboot's way back"
+says "$s" "$B/user" "and the version the person left is still on it"
+# As in case 2, bootc is expected to load the version again although it is the second entry of the boot menu ([UNTESTED]; the stand-in
+# assumes it). If it does not, the state below still passes and the program's words are missing: read uupd's lines in the journal first.
+o=$(gssh 'sudo timeout 1800 systemctl start uupd.service; echo "uupd.service: exit $?"' 2>&1 || true); echo "$o"
+expect_state "*$A | $C" "the next daily update did not leave the failing version loaded"
+o=$(journal uupd.service); echo "$o"
+prog "$o" "It was removed again" "the daily update loaded it again, and TGOS removed it"
+prog "$o" "which failed its start-up health check on this PC on" "and the journal says why"
+reboot_wait
+expect_state "*$A | $C" "after a restart the older version runs"
+o=$(gssh "sudo rm -f $CHK $LOGF; ls $CHK 2>&1" 2>&1 || true)
+has "$o" "No such file" "the lab's health check is removed"
 protected
 "$REPO/lab/vm-stop.sh" "$VM" 2>&1 | tail -1
 } 2>&1 | tee "$OUT" || echo "+++ FAILED: the test stopped early (see above)" | tee -a "$OUT"
