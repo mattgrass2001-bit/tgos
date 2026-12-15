@@ -24,8 +24,14 @@ running start has no `amdgpu` argument.
 of 0.1.8's protected arguments, as listed in that deployment's own `/usr/lib/bootc/kargs.d/10-tgos-protected.toml` (`lockdown=integrity`
 to `tgos.mode=protected`). They also hold the two `amdgpu` arguments of the deployment that was staged before.
 
-**Not done:** removing `amdgpu.runpm=0` from the staged 0.1.8 (0.1.8 has its own fix for the dark screen, which needs runtime power
-management): that change waits for the owner's go-ahead. Until then the next start of the PC runs 0.1.8 with that workaround still in
-place. Not shown: the start of 0.1.8 on this PC, its verdict and attestation there.
+**Then, at 13:58 UTC:** `sudo rpm-ostree kargs --deploy-index=0 --delete=amdgpu.runpm=0`, which made the staged deployment again
+from the staged 0.1.8 with that one argument less (0.1.8 has its own fix for the dark screen, D-055, which needs runtime power
+management). Checked afterwards: index 0 is still staged, `45.20261207-tgos.0.1.8`, digest `sha256:f02beaea...`; its kernel
+arguments hold the fifteen protected ones and `amdgpu.ppfeaturemask=0xFFF7FFFF`, and no `amdgpu.runpm=0`; index 1 is the running
+0.1.7 (digest `sha256:2f3b5121...`) with no `amdgpu` argument, as before. Undo: `sudo rpm-ostree kargs --deploy-index=0
+--append=amdgpu.runpm=0`.
+
+**Not shown:** the start of 0.1.8 on this PC, its verdict and attestation there, and whether the screen comes back after sleep
+with 0.1.8's fix.
 
 Left out: the PC's disks (`root=` and `boot=` UUIDs), deployment checksums, and which package the owner installed.
