@@ -17,7 +17,7 @@ PC or in a VM: it is a reading (THEORETICAL), and the fixes are UNIT.
 | 4 | Starting Windows | The guide says to use the firmware's one-time boot menu each time. Bazzite's `boot-windows` (it sets the firmware's `BootNext` with `efibootmgr` and restarts) was not mentioned. Its Steam variant, `ujust setup-boot-windows-steam`, lets every administrator account change the firmware's boot entries without a password | **Fixed** in the guide (E-134), section 1; `boot-windows` read in Bazzite's source, **[UNTESTED]** on TGOS |
 | 5 | Windows starts instead of TGOS | After a firmware update (and, by reports, some Windows updates) Windows is first again. Section 7 had no row for it; the advice was only under MB-2 | **Fixed** in the guide (E-134): a row in section 7 |
 | 6 | Secure Boot off during the installation | The installer queues no key and says so only in `/root/tgos-ks-mok.log`; its page before the restart does not come. TGOS then starts with `NOT_MET` (SB-1) and nothing on the screen says so (row 7) | **Left** for the installer; row 7 would name SB-1 at the first login |
-| 7 | After the first login | Bazzite's welcome window and Steam come up. Whether this PC meets the requirements is only in the dashboard, which a newcomer does not know about. A PC with the IOMMU off in firmware (common on Intel boards) is `NOT_MET`, and the first sign is a game that does not start | **Fixed** (E-135, D-062, UNIT): one desktop notice at the login when this start does not meet them, with the failed checks and a button that opens the dashboard |
+| 7 | After the first login | Bazzite's welcome window and Steam come up. Whether this PC meets the requirements is only in the dashboard, which a newcomer does not know about. A PC with the IOMMU off in firmware (common on Intel boards) is `NOT_MET`, and the first sign is a game that does not start | **Fixed** (E-135, D-062, UNIT): one desktop notice at the login when this start does not meet them, with the failed checks; a click on it opens the dashboard |
 | 8 | The blue screen after the installation | The wrong answer is preselected, and the password is not on that screen (E-063) | Fixed in 0.1.8 (E-072, E-075): the page before the restart, the key as a file, the boot menu's way back |
 | 9 | The clock with Windows | The installer of 0.1.7 put the clock on UTC (E-064) | Fixed in 0.1.8 (E-075) |
 | 10 | Boot files of an old Linux | The installer of 0.1.7 stopped after it had changed the disk (E-062) | Fixed in 0.1.8 (E-075) |
@@ -50,11 +50,17 @@ Rows 8 to 11 are in [../real-pc/installer/README.md](../real-pc/installer/README
   result that `tgos-status.service` writes for this start, uses it only if root alone could have written it and it names
   this start's boot id, and shows one notice through `org.freedesktop.Notifications` if the verdict is `not_met`: "Not met:
   SB-1 (UEFI Secure Boot enabled), IO-1 (...)", at most four names and "and N more". In General mode it says that a restart
-  brings Protected Gaming Mode back. Its button opens the dashboard. Nothing for `met`, a virtual TPM, or no trusted result;
-  one notice per start and login. Why this way and not another: [D-062](../../../docs/decisions.md#d-062).
-- `tests/test_login_notice.py`: 11 tests; the module did not exist before. PyGObject and the desktop's notification service
-  are not in the test container, so `show` was driven with stand-ins for Gio and GLib that record the call and send the
-  service's signals.
+  brings Protected Gaming Mode back. A click on it, or its button where the desktop shows one, opens the dashboard. Nothing for
+  `met` and `met_on_virtual_tpm`, or without a trusted result; one notice per start and login, and if the desktop's
+  notification service never answers, the next login tries again. Why this way and not another:
+  [D-062](../../../docs/decisions.md#d-062).
+- `tests/test_login_notice.py`: 13 tests; the module did not exist before. PyGObject and the desktop's notification service
+  are not in the test container, so `show` was driven with stand-ins for Gio and GLib that record the calls and send the
+  service's signals. An independent review (Sonnet) found three planted faults that the first 11 tests missed (another
+  notice's click, another action, a met start using up the mark), and that a notice was lost for good when the desktop's
+  service was not ready at the login. All fixed: [notice-mutants.sh](notice-mutants.sh) plants nine faults, and the tests
+  catch all nine ([notice-mutants.txt](notice-mutants.txt)). Its other findings are in D-062: wording (a click, not only a
+  button; `met_on_virtual_tpm`, not every VM), PyGObject imported inside the guard, plain text for a service without markup.
 
 ## Not shown
 

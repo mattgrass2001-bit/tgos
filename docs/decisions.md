@@ -1235,16 +1235,19 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Decision:** an XDG autostart entry, `/etc/xdg/autostart/org.tgos.LoginNotice.desktop`, runs `tgos-dashboard --login-notice`
   at the login. It waits up to 180 s for the result that `tgos-status.service` writes for this start (`/run/tgos/status.json`,
   root's only, `meta.boot_id` of this start) and shows one notice through the desktop's notification service if the verdict is
-  `not_met`: the failed checks by name, or in General mode that a restart brings Protected Gaming Mode back. Its button opens the
-  dashboard. Nothing is shown when the requirements are met, on a virtual TPM, or when no trusted result of this start comes. One
-  notice per start and login (a mark in `$XDG_RUNTIME_DIR`).
+  `not_met`: the failed checks by name, or in General mode, which never meets them, that a restart brings Protected Gaming Mode
+  back. A click on it (and its button, where the desktop shows one) opens the dashboard for 30 minutes. Nothing is shown for
+  `met` and `met_on_virtual_tpm`, or when no trusted result of this start comes; a VM whose checks fail gets the notice like a PC.
+  One notice per start and login (a mark in `$XDG_RUNTIME_DIR`). If the desktop's notification service does not answer yet, it
+  asks again for a minute; if it never answers, the mark goes, and the next login tries again.
 - **Rejected alternatives and why:**
   1. Opening the dashboard at every login: a window nobody asked for, also when everything is met.
   2. A notice from the root service itself: a system service has no desktop session to show it in.
   3. `notify-send`: it is not certain to be in the image; the dashboard already needs PyGObject, which talks to the same service.
-  4. A notice also on a virtual TPM: VMs are the lab's, and their result is never `met` on purpose (KI-42).
+  4. A notice also for `met_on_virtual_tpm`: VMs are the lab's, and their result is never `met` on purpose (KI-42).
 - **Consequences:** a player in General mode sees the notice at every login of that start, also when they chose General on
-  purpose. A user switches it off in the desktop's autostart settings, or with a file of their own of the same name in
+  purpose. After 30 minutes a click on a notice that the desktop keeps in its history does nothing. A user switches it off in the desktop's autostart settings, or with a file of their own of the same name in
   `~/.config/autostart` that says `Hidden=true`. It measures nothing and changes nothing; it repeats the root service's result.
-  UNIT only: the notification service of KDE Plasma was replaced by a stand-in in the tests.
+  UNIT only: the notification service of KDE Plasma was replaced by a stand-in in the tests, so how Plasma shows the notice and
+  its actions is **[UNTESTED]**.
 - **Evidence:** E-135; `src/tgos/dashboard/notice.py`, `tests/test_login_notice.py`.

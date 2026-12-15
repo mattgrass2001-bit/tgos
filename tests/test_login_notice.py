@@ -5,6 +5,7 @@ The desktop's notification service and PyGObject are not in the test container: 
 that record what it sends and deliver the signals that the service would send."""
 from __future__ import annotations
 
+import builtins
 import configparser
 import json
 import os
@@ -80,8 +81,17 @@ class Reader:
         return self.answers.pop(0) if len(self.answers) > 1 else self.answers[0]
 
 
+class Slept(list):
+    """A stand-in for time.sleep that counts, and stops a wait that would never end."""
+
+    def append(self, seconds):
+        if len(self) > 1000:
+            raise AssertionError("the wait does not end")
+        super().append(seconds)
+
+
 def test_it_waits_for_the_result_of_this_start_and_no_longer():
-    slept = []
+    slept = Slept()
     old, new = status("not_met", ["SB-1"], boot_id="an-earlier-start"), status("not_met", ["SB-1"])
     read = Reader([(None, "", ""), (old, "", ""), (new, "", "")])
     assert notice.wait_for_status(read, lambda: BOOT, slept.append) == new and slept == [notice.STEP, notice.STEP]
@@ -98,7 +108,7 @@ def test_a_result_that_root_did_not_write_alone_gives_no_notice(tmp_path, monkey
     snap.write_text(json.dumps(status("not_met", ["SB-1"])))
     os.chmod(snap, 0o666)                                                             # anybody could have written it
     monkeypatch.setattr(sources, "STATUS_SNAPSHOT", snap)
-    slept = []
+    slept = Slept()
     assert notice.wait_for_status(boot_id=lambda: BOOT, sleep=slept.append) is None and slept == []
     assert "no notice" in capsys.readouterr().err
     read = Reader([(None, "", f"{snap} is writable by others")])
@@ -131,6 +141,7 @@ class FakeLoop:
 
     def run(self):
         for member, values in self.glib.signals:                                     # what the service sends while we wait
+            self.glib.delivered += 1
             for cb in self.glib.bus.subscribed.get(member, []):
                 cb(None, "org.freedesktop.Notifications", "/org/freedesktop/Notifications", "org.freedesktop.Notifications",
                    member, FakeVariant("", values))
@@ -143,13 +154,17 @@ class FakeLoop:
 
 
 class FakeBus:
-    def __init__(self, nid=7, fail=None):
-        self.nid, self.fail, self.calls, self.subscribed = nid, fail, [], {}
+    def __init__(self, nid=7, fail=None, caps=("actions", "body", "body-markup", "persistence")):
+        self.nid, self.fail, self.caps, self.calls, self.subscribed = nid, fail, list(caps), [], {}
 
-    def call_sync(self, *args):
+    def call_sync(self, name, path, iface, method, *args):
         if self.fail:
             raise self.fail
-        self.calls.append(args)
+        if method == "GetCapabilities":
+            assert args[0] is None and args[1] == "(as)"
+            return FakeVariant("(as)", (self.caps,))
+        assert not self.subscribed or set(self.subscribed) == {"ActionInvoked", "NotificationClosed"}
+        self.calls.append((name, path, iface, method, *args))
         return FakeVariant("(u)", (self.nid,))
 
     def signal_subscribe(self, sender, iface, member, path, arg0, flags, cb):
@@ -157,7 +172,7 @@ class FakeBus:
         self.subscribed.setdefault(member, []).append(cb)
 
 
-def fakes(signals=(), nid=7, fail=None):
+def fakes(signals=(), nid=7, fail=None, caps=("actions", "body", "body-markup", "persistence")):
     class Gio:
         class BusType:
             SESSION = "session"
@@ -187,12 +202,12 @@ def fakes(signals=(), nid=7, fail=None):
             GLib.timeouts.append(seconds)
 
     glib = GLib
-    glib.bus, glib.signals, glib.timed_out = FakeBus(nid, fail), list(signals), False
+    glib.bus, glib.signals, glib.timed_out, glib.delivered = FakeBus(nid, fail, caps), list(signals), False, 0
     return Gio, glib
 
 
-def test_the_notice_goes_to_the_service_with_one_button_that_opens_the_dashboard():
-    gio, glib = fakes([("ActionInvoked", (3, "default")), ("ActionInvoked", (7, "default"))])
+def test_the_notice_goes_to_the_service_and_a_click_opens_the_dashboard():
+    gio, glib = fakes([("ActionInvoked", (7, "default"))])
     opened = []
     n = notice.LoginNotice("TGOS: title", "Not met: <SB-1> & more")
     assert notice.show(n, (gio, glib), seconds=60, on_open=lambda: opened.append(1))
@@ -201,36 +216,70 @@ def test_the_notice_goes_to_the_service_with_one_button_that_opens_the_dashboard
                                                  "org.freedesktop.Notifications", "Notify", "(u)")
     assert args.sig == "(susssasa{sv}i)"
     app, replaces, icon, title, body, actions, hints, expire = args.value
-    assert (app, replaces, icon, title, actions, expire) == ("TGOS", 0, "org.tgos.Dashboard", "TGOS: title",
-                                                             ["default", "Open the dashboard"], 0)
-    assert body == "Not met: &lt;SB-1&gt; &amp; more"                                 # the service reads markup
+    assert (app, replaces, icon, title, expire) == ("TGOS", 0, "org.tgos.Dashboard", "TGOS: title", -1)
+    assert actions == ["default", "Open the dashboard", "open", "Open the dashboard"]   # a click, and a button where shown
+    assert body == "Not met: &lt;SB-1&gt; &amp; more"                                 # this service reads markup
     assert hints["desktop-entry"].value == "org.tgos.Dashboard" and hints["urgency"].value == 1
-    assert opened == [1] and glib.timeouts == [60]                                    # another notice's button (3) did nothing
+    assert opened == [1] and glib.timeouts == [60]
+    gio, glib = fakes([("ActionInvoked", (7, "open"))], caps=("actions", "body"))
+    assert notice.show(n, (gio, glib), on_open=lambda: opened.append(2)) and opened == [1, 2]
+    assert glib.bus.calls[0][4].value[4] == "Not met: <SB-1> & more"                  # a service without markup gets plain text
 
 
-def test_a_closed_notice_opens_nothing_and_no_service_breaks_nothing(capsys):
+def test_only_our_notice_and_only_its_own_action_open_the_dashboard():
     opened = []
-    gio, glib = fakes([("NotificationClosed", (7, 2))])
+    gio, glib = fakes([("ActionInvoked", (3, "default")), ("NotificationClosed", (3, 2))])    # another program's notice
+    assert notice.show(notice.LoginNotice("t", "b"), (gio, glib), on_open=lambda: opened.append(1))
+    assert opened == [] and glib.timed_out and glib.delivered == 2
+    gio, glib = fakes([("ActionInvoked", (7, "inline-reply")), ("ActionInvoked", (7, "default"))])
+    assert notice.show(notice.LoginNotice("t", "b"), (gio, glib), on_open=lambda: opened.append(1))
+    assert opened == [] and glib.delivered == 1                                       # another action ends the wait, opens nothing
+
+
+def test_a_closed_notice_opens_nothing_and_no_service_breaks_nothing(capsys, monkeypatch):
+    opened = []
+    gio, glib = fakes([("NotificationClosed", (7, 2)), ("ActionInvoked", (7, "default"))])
     assert notice.show(notice.LoginNotice("t", "b"), (gio, glib), on_open=lambda: opened.append(1)) and opened == []
-    gio, glib = fakes([])
-    assert notice.show(notice.LoginNotice("t", "b"), (gio, glib), on_open=lambda: opened.append(1)) and glib.timed_out
     gio, glib = fakes([], fail=RuntimeError("org.freedesktop.DBus.Error.ServiceUnknown"))
     assert notice.show(notice.LoginNotice("t", "b"), (gio, glib), on_open=lambda: opened.append(1)) is False
     assert opened == [] and "could not show the notice" in capsys.readouterr().err
+    real_import = builtins.__import__
+
+    def no_gi(name, *a, **k):
+        if name == "gi" or name.startswith("gi."):
+            raise ImportError("No module named 'gi'")
+        return real_import(name, *a, **k)
+    monkeypatch.setattr(builtins, "__import__", no_gi)
+    assert notice.show(notice.LoginNotice("t", "b")) is False                         # no PyGObject: no traceback either
+    monkeypatch.undo()
+    assert "could not show the notice" in capsys.readouterr().err
 
 
 def test_the_login_entry_runs_it_once(monkeypatch, tmp_path):
-    shown = []
-    monkeypatch.setattr(notice, "wait_for_status", lambda: status("not_met", ["SB-1"]))
+    shown, results = [], [status("met"), status("not_met", ["SB-1"]), status("not_met", ["SB-1"])]
+    monkeypatch.setattr(notice, "wait_for_status", lambda: results.pop(0))
     monkeypatch.setattr(sources, "local_boot_id", lambda: BOOT)
-    monkeypatch.setattr(notice, "show", lambda n: shown.append(n.title))
+    monkeypatch.setattr(notice, "show", lambda n: shown.append(n.title) or True)
     env = {"XDG_RUNTIME_DIR": str(tmp_path)}
+    assert notice.main(env) == 0 and shown == []                                      # met: nothing, and the mark is not used up
     assert notice.main(env) == 0 and notice.main(env) == 0 and len(shown) == 1
-    monkeypatch.setattr(notice, "wait_for_status", lambda: status("met"))
-    assert notice.main({"XDG_RUNTIME_DIR": str(tmp_path / "other")}) == 0 and len(shown) == 1
     called = []
     monkeypatch.setattr(notice, "main", lambda: called.append(1) or 0)
     assert dash_main.main(["--login-notice"]) == 0 and called == [1]
+
+
+def test_a_desktop_that_is_not_ready_yet_is_asked_again_and_a_lost_notice_comes_at_the_next_login(monkeypatch, tmp_path):
+    monkeypatch.setattr(notice, "wait_for_status", lambda: status("not_met", ["SB-1"]))
+    monkeypatch.setattr(sources, "local_boot_id", lambda: BOOT)
+    answers, slept = [False, False, True], []
+    monkeypatch.setattr(notice, "show", lambda n: answers.pop(0))
+    env = {"XDG_RUNTIME_DIR": str(tmp_path)}
+    assert notice.main(env, slept.append) == 0 and answers == [] and slept == [notice.STEP * 2] * 2
+    assert notice.mark_path(BOOT, env).exists()
+    answers, slept = [False] * notice.TRIES, []
+    env = {"XDG_RUNTIME_DIR": str(tmp_path / "second")}
+    assert notice.main(env, slept.append) == 0 and answers == [] and len(slept) == notice.TRIES - 1
+    assert not notice.mark_path(BOOT, env).exists()                                   # never shown: the next login tries again
 
 
 def test_the_autostart_entry_is_installed_and_starts_the_notice(tmp_path):

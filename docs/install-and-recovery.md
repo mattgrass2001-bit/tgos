@@ -264,7 +264,7 @@ that ISO, §6). Set up the firmware (§1) first.
      right end of the bar at the bottom.
    - **On `dev`, not in a released version yet** (E-135, UNIT only): if this start does not meet the anti-cheat requirements,
      one more notice, "TGOS: this PC does not meet the anti-cheat requirements", names the failed checks, for example SB-1
-     for Secure Boot; its button opens the dashboard (§3), which says what to do. In General mode it says that a restart
+     for Secure Boot; a click on it opens the dashboard (§3), which says what to do. In General mode it says that a restart
      brings Protected Gaming Mode back. It comes once per start and login, and never when everything is met. To switch it
      off for your account, use the desktop's autostart settings, or this line in a terminal **[UNTESTED]**:
      `mkdir -p ~/.config/autostart && printf '[Desktop Entry]\nHidden=true\n' > ~/.config/autostart/org.tgos.LoginNotice.desktop`
