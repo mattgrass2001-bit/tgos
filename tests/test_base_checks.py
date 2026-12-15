@@ -393,6 +393,28 @@ def test_a_program_that_only_removes_the_node_gives_nothing_away(tmp_path, rules
 
 
 @linux
+@pytest.mark.parametrize("rule, stops", [
+    # ATTR asks the device itself: the node of real hardware is a class device with only dev, uevent and power/ (40-usb_modeswitch.rules, GitHub, 2026-12-15)
+    ('ATTR{idVendor}=="12d1", ATTR{idProduct}=="1446", RUN+="usb_modeswitch \'/%k\'"', False),
+    ('ATTRS{idVendor}=="12d1", ATTRS{manufacturer}!="Android", ATTR{bInterfaceNumber}=="00", ATTR{bInterfaceClass}=="08", RUN+="usb_modeswitch \'%b/%k\'"', False),
+    ('ATTRS{idVendor}=="12d1", RUN+="usb_modeswitch \'/%k\'"', True),                                # ATTRS asks the parents too
+    ('ATTR{device/idVendor}=="12d1", RUN+="/usr/bin/x"', True),                                     # through the link to the parent
+    ('ATTR{../idVendor}=="12d1", RUN+="/usr/bin/x"', True),
+    ('ATTR{subsystem}=="input", RUN+="/usr/bin/x"', True),
+    ('ATTR{dev}=="13:64", RUN+="/usr/bin/x"', True),
+    ('ATTR{power/control}=="auto", MODE="0666"', True),
+    # DEVNAME is the kernel's name of the node, for real hardware too (80-gpu-reset.rules, GitHub, 2026-12-15)
+    ('ACTION=="change", ENV{DEVNAME}=="/dev/dri/card0", ENV{RESET}=="1", ENV{PID}!="0", RUN+="/sbin/kill -9 %E{PID}"', False),
+    ('ENV{DEVNAME}=="/dev/input/event*", RUN+="/usr/bin/x"', True),
+    ('ENV{DEVNAME}=="/dev/hidraw[0-9]", MODE="0666"', True),
+    ('ENV{DEVNAME}!="/dev/dri/card0", RUN+="/usr/bin/x"', True),
+])
+def test_what_a_node_of_real_hardware_is_asked_about_itself(tmp_path, rule, stops):
+    found = uc.check(udev_root(tmp_path, **{"70_new": rule + "\n"}))
+    assert bool(found) == stops and all("70-new.rules" in f for f in found), found
+
+
+@linux
 @pytest.mark.parametrize("lines, stops", [
     ("".join(f"c /dev/lp{n} 0660 root lp - 6:{n}\n" for n in range(4)), False),                     # as in the base (GitHub, 2026-12-15): the parallel port's printers
     ("# printers\nc  /dev/lp0  0660 root lp - 6:0\n", False),                                       # (spaces as the file has them do not matter)
@@ -576,14 +598,18 @@ def test_a_hardware_database_that_sets_a_command_stops_the_build(tmp_path):
 @linux
 def test_every_rule_that_was_read_is_named_as_it_stands_there(tmp_path):
     """KNOWN holds the whole text of a rule. If a later base changes it, somebody has to read it again."""
-    assert len(uc.KNOWN) == 21 and {f for f, _ in uc.KNOWN} == {
+    assert len(uc.KNOWN) == 38 and {f for f, _ in uc.KNOWN} == {
         "50-udev-default.rules", "99-fanatec-wheel-perms.rules", "99-hori-wheel.rules", "60-steam-input.rules", "71-powera-gdu.rules", "71-seat.rules", "80-iio-sensor-proxy.rules",
-        "80-libinput-device-groups.rules", "90-libinput-fuzz-override.rules", "99-input-remapper.rules", "70-logitech-trueforce.rules", "60-fido-id.rules", "99-systemd.rules"}
+        "80-libinput-device-groups.rules", "90-libinput-fuzz-override.rules", "99-input-remapper.rules", "70-logitech-trueforce.rules", "60-fido-id.rules", "99-systemd.rules",
+        # read on 2026-12-15, from the first builds on GitHub
+        "11-dm-lvm.rules", "95-dm-notify.rules", "70-uaccess.rules", "80-stelladaptor-joystick.rules", "90-dolphin-motion.rules", "99-fanatec.rules", "99-razer.rules"}
     assert all(reason for reason in uc.KNOWN.values())
     for n, (name, text) in enumerate(uc.KNOWN):
         for change, expect in ((text, 0), (text + ', ENV{X}="1"', 1)):
-            root = udev_root(tmp_path / f"{n}-{expect}", **{"00_first": 'SUBSYSTEM=="input", IMPORT{builtin}="input_id"\n'})
+            root = udev_root(tmp_path / f"{n}-{expect}", **{"00_first": 'SUBSYSTEM=="input", IMPORT{builtin}="input_id"\nIMPORT{builtin}="hwdb"\n'})
             (root / "usr/lib/udev/rules.d" / name).write_text(change + "\n")
+            (root / "usr/lib/udev/hwdb.d").mkdir(parents=True, exist_ok=True)                          # as libgphoto2's: cameras by their interface class too
+            (root / "usr/lib/udev/hwdb.d/20-camera.hwdb").write_text("usb:v*p*d*dc*dsc*dp*ic06isc01ip01*\n ID_GPHOTO2=1\n")
             assert bool(uc.check(root)) == bool(expect) and len(uc.found(root)) >= 1, (name, change)
 
 

@@ -283,3 +283,23 @@ Tests: `test_a_program_that_only_removes_the_node_gives_nothing_away` and `test_
 `tests/test_base_checks.py`; the cases that must pass failed on the old check (9 failed, 9 passed), UNIT. A failed build now prints
 every line of the image's checks before the end of its log (`lab/image-build.sh`), so the next build on GitHub shows whatever the
 cut-off part held. That `udev 262` refuses to set `DEVNAME` itself was not checked; the check does not rely on it.
+
+### The second build on GitHub, 2026-12-15
+
+The push of `dev` at `37794b8` (the merge of PR 15, run 49467217317) stopped at `udev-check.py` again, and printed the whole list:
+433 rules in 10 files, the same in both jobs ([github-build-2026-12-15-2.txt](github-build-2026-12-15-2.txt)). The rules that remove a
+node and the CUPS lines no longer showed. What changed afterwards:
+
+- 415 rules of `40-usb_modeswitch.rules` ask `ATTR{idVendor}`, an attribute of the USB device itself, and 2 of `80-gpu-reset.rules` ask
+  `ENV{DEVNAME}=="/dev/dri/card0"`. For real hardware the check answered "maybe" to every such question. It now answers exactly: the
+  node of real hardware is a class device whose own attributes are only `dev`, `uevent` and `power/...` (`ATTR`, not `ATTRS`, and not
+  through `device/`, `subsystem`, `driver` or `..`), and `DEVNAME` is the kernel's name of the node, as it already was for devices made
+  with `/dev/uinput` (a rule cannot rename a node).
+- 17 rules were read and put into `KNOWN` with the reason, by their whole text: `11-dm-lvm.rules` and `95-dm-notify.rules` (lvm2),
+  `70-uaccess.rules` (cameras, systemd), 9 of `80-stelladaptor-joystick.rules` and 2 of `99-fanatec*.rules` (`evdev-joystick` sets dead
+  zones), `90-dolphin-motion.rules` (motion sensors to the person at the screen), and two that give nodes to a group: `99-fanatec.rules`
+  (`games`) and `99-razer.rules` (`plugdev`). Only the printed line of each was seen, not the rest of its file. The groups are KI-53.
+
+Tests: `test_what_a_node_of_real_hardware_is_asked_about_itself` (its three cases that must pass failed on the check of PR 15) and the
+seventeen new entries in `test_every_rule_that_was_read_is_named_as_it_stands_there`, which must each be found by the check and stop the
+build once changed. On a folder with the 433 printed lines, the check now passes; the real base is tried by the next build on GitHub. UNIT.

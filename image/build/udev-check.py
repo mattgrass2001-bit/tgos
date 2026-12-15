@@ -205,6 +205,13 @@ def asks(token, dev: Device, env: set[str]) -> int:
         return answer([dev.subsystem], op, nocase, value)
     if key == "ENV" and attr == "DEVTYPE" and attr not in env:                                                # none of these kinds of devices has one
         return answer([""], op, nocase, value)
+    if key == "ENV" and attr in ("DEVNAME", "SUBSYSTEM"):                                                     # the kernel's, for real hardware too (a rule cannot rename a node)
+        return answer((dev.nodes or [""]) if attr == "DEVNAME" else [dev.subsystem], op, nocase, value)
+    if key == "ATTR" and dev.parents is None and not re.match(r"\[|(\./)*(device|subsystem|driver)(/|$)|.*\.\.", attr):
+        # ATTR asks the device itself, ATTRS its parents too. The node of real hardware is a class device whose own attributes the kernel fixes: dev, uevent and power/...
+        # (an idVendor is the USB device's, so 40-usb_modeswitch.rules' ATTR{idVendor}=="..." is not about it; the first builds on GitHub, 2026-12-15)
+        plain = re.sub(r"^(\./)+", "", attr)
+        return MAYBE if plain in dev.attrs or plain.startswith("power/") else NO
     if dev.parents is None:
         return MAYBE
     if key == "KERNELS":                                                                                      # the keys with an S at the end also ask the parents
@@ -216,8 +223,6 @@ def asks(token, dev: Device, env: set[str]) -> int:
     if key in ("ATTR", "ATTRS"):                                                                              # an attribute that is missing fits neither == nor !=
         plain = re.sub(r"^(\./|device/)+", "", attr)
         return MAYBE if plain in dev.attrs or re.match(r"\[|power/|.*\.\.", plain) else NO                    # ("[dmi/id]board_name" asks another device)
-    if key == "ENV" and attr in ("DEVNAME", "SUBSYSTEM"):
-        return answer((dev.nodes or [""]) if attr == "DEVNAME" else [dev.subsystem], op, nocase, value)
     if key == "ENV" and attr not in env and not any("*" in e and fnmatch(e, attr) for e in env):
         return answer([""], op, nocase, value)                                                                # nothing sets it, so it is empty
     return MAYBE
@@ -441,7 +446,8 @@ def found(root: Path) -> list[tuple[Path, int, str, str]]:
 
 
 # (file, the rule's whole text): why it is all right. The first fifteen were read in the bases of 0.1.8; all of them were in the base of 0.1.7 too, except the one of
-# logitech-trueforce. The last six were added when owner, group, every program and every unit came to count (prover of 0.1.8, F1). Their text is systemd 262.2's as it stands in
+# logitech-trueforce. The next six were added when owner, group, every program and every unit came to count (prover of 0.1.8, F1). The last seventeen were printed by the first
+# builds on GitHub, 2026-12-15. Their text is systemd 262.2's as it stands in
 # systemd's source, and the package's as evidence/fixes/real-pc/base/wheel-package.txt shows it. Whether Fedora's text is the same shows at the next build of the image.
 WHEEL = "only a real racing wheel with this maker's USB number: its axes and buttons can be read and turned by other users' programs too"
 SETTINGS = " ".join("/sys/class/hidraw/%k/device/" + name for name in (
@@ -481,6 +487,30 @@ KNOWN = {
     ("70-logitech-trueforce.rules", 'SUBSYSTEM=="input", KERNEL=="event*", ATTRS{idVendor}=="046d", ATTRS{idProduct}=="c262|c266|c267|c26d|c26e|c268|c272|c276", '
      'GROUP="input", MODE="0660", TAG+="uaccess"'): "only a real Logitech wheel with these USB numbers: its event nodes get the group that every input node has, and go to the "
         "person at the screen",
+    # The rest were printed by the first builds on GitHub (2026-12-15), which read the real base; only the line itself was seen, not the rest of its file.
+    ("11-dm-lvm.rules", 'IMPORT{program}="/usr/bin/dmsetup splitname --nameprefixes --noheadings --rows $env{DM_NAME}"'):
+        "lvm2's own: prints the parts of a device-mapper name (DM_NAME, which the kernel gives such devices) as properties; it changes no rights",
+    ("95-dm-notify.rules", 'ENV{DM_COOKIE}=="?*", RUN+="/usr/bin/dmsetup udevcomplete $env{DM_COOKIE}"'):
+        "lvm2's own: tells the tool that waits for a device-mapper event (DM_COOKIE, from the kernel) that udev is done with it; it changes no rights",
+    ("70-uaccess.rules", 'ENV{ID_GPHOTO2}=="?*", TAG+="uaccess"'): "systemd's own: gives the person at the screen what libgphoto2's hardware database calls a camera. "
+        "The database names cameras by USB number or by the still-image interface class; a keyboard or a HID node gets the property only if the hardware is built to look so",
+    **{("80-stelladaptor-joystick.rules", f'KERNEL=="event*", NAME="input/%k", ATTRS{{idVendor}}=="04d8", ATTRS{{idProduct}}=="{p}", ACTION=="add", '
+        'RUN+="/usr/bin/evdev-joystick --e /dev/input/%k --d 0"'): "only a real USB adapter for old joysticks with these USB numbers: evdev-joystick (linuxconsoletools) sets "
+       "the dead zone of its axes to 0; it changes no rights" for p in ("beef", "fa1d", "f947", "f809", "f6ec", "f6eb", "d4e2", "edec", "edd9")},
+    ("90-dolphin-motion.rules", 'SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="*Motion Sensors", TAG+="uaccess"'):
+        "Dolphin's: gives the person at the screen the motion sensors that the kernel's drivers for game controllers make (hid-playstation and hid-nintendo name them "
+        "'... Motion Sensors'). A device made with /dev/uinput under such a name belongs to the program that made it; a real keyboard would have to call itself so",
+    ("99-fanatec-wheel-perms.rules", 'RUN{program}+="/usr/bin/evdev-joystick --evdev $devnode --deadzone 0 --fuzz 0"'):
+        "evdev-joystick sets the dead zone and noise filter of the node's axes ($devnode is the kernel's name); it changes no rights",
+    ("99-fanatec.rules", "RUN+=\"/bin/sh -c '/usr/bin/evdev-joystick --evdev $devnode --deadzone 0 --fuzz 0 --flatness 0; /usr/bin/evdev-joystick --evdev $devnode "
+     "--axis 3 --min -128 --max 128; /usr/bin/evdev-joystick --evdev $devnode --axis 4 --min -128 --max 128'\""):
+        "evdev-joystick sets the dead zone, noise filter and range of the node's axes ($devnode is the kernel's name, put in by udev before the shell runs); it changes no rights",
+    ("99-fanatec.rules", 'SUBSYSTEMS=="usb", ATTRS{idVendor}=="0eb7", GROUP="games", MODE="0660"'):
+        "only a real racing wheel with this maker's USB number: its nodes go to the group games. TGOS's installer puts its user into wheel only; whoever is put into games "
+        "can read and write them (KI-53)",
+    ("99-razer.rules", 'SUBSYSTEM=="usb|input|hid", GROUP:="plugdev"'): "openrazer's: the nodes that this file reaches (its test of Razer's USB number was not seen) go "
+        "to the group plugdev, as 50-udev-default.rules gives every input node to the group input. TGOS's installer puts its user into wheel only; whoever is put into "
+        "plugdev can read and write those nodes (KI-53)",
 }
 
 
