@@ -5,14 +5,14 @@
 ## Where it goes, and why two places
 
 1. **First: a comment on [Mesa #16098](https://gitlab.freedesktop.org/mesa/mesa/-/work_items/16098).** That issue
-   already describes the fault and asks for the fix that would have kept Xwayland alive: do not treat `-ENOMEM` from a
-   command submission as a lost context. What TGOS adds is a second kind of victim. There the compositor died; here the
-   compositor survived and Xwayland died, with every X client.
+   already describes the fault and asks for the fix that would have avoided this abort (not tested): do not treat
+   `-ENOMEM` from a command submission as a lost context. What TGOS adds is a second kind of victim. There the
+   compositor died; here the compositor survived and Xwayland died, with every X client.
 2. **Then: a short comment on [xserver #1612](https://gitlab.freedesktop.org/xorg/xserver/-/work_items/1612)**, so that
    Xwayland's developers know of a trigger that is not a GPU reset.
 
 **Why not ask Xwayland only for a robust context.** Read in Mesa 26.3.1's `src/gallium/winsys/amdgpu/drm/amdgpu_cs.cpp`
-(THEORETICAL: read, not tested): once a context's software reset status is set, `amdgpu_cs_submit_ib` cancels every
+(THEORETICAL: read, not tested): once a context's software reset status is set, `amdgpu_cs_submit_ib` fails every
 later submission of that context with `-ECANCELED`. A robust context would not be aborted, but it would draw nothing
 more after the first rejected submission. Xwayland would then have to notice the loss and recreate its context, which
 is the hard part discussed in #1612. A robust context without recovery only turns a crash into a frozen Xwayland. The
@@ -29,8 +29,9 @@ fix that helps every program at once is the one #16098 asks for, in Mesa.
 > from Bazzite 45.20261125. One monitor, on the Radeon.
 >
 > **Workload:** a game under Proton waiting in its lobby (Fortnite, through Epic's launcher), Steam, a web browser and
-> an Electron app, all drawing on the Radeon. From about three minutes before, the game's frames stalled for one to two seconds
-> at a time (its own log). VRAM use was not being logged, so I cannot say how full it was.
+> an Electron app, all drawing on the Radeon. From about three minutes before, the game's frames stalled for one to
+> five seconds at a time (its own log: ten hitches over 1 s, the longest 4.7 s). VRAM use was not being logged, so I
+> cannot say how full it was.
 >
 > **What happened** (kernel log and journal, 2026-12-14, times in seconds):
 >
@@ -72,12 +73,13 @@ fix that helps every program at once is the one #16098 asks for, in Mesa.
 > So Xwayland was presenting an X client's frame (a Present copy) when its submission was rejected. As far as I can
 > read, Xwayland's EGL context (`hw/xwayland/xwayland-glamor-gbm.c`) is not created robust, so the `abort()` in
 > `amdgpu_ctx_set_sw_reset_status` applies. KWin went on running after its failed atomic commits, and the game was
-> started again a minute later and ran for half an hour without an error.
+> started again 11 s later, and from about 19:19 it ran for half an hour without an error.
 >
-> This supports request 1 above. Note also that making the client robust is not enough on its own: once `sw_status` is
-> set, `amdgpu_cs_submit_ib` returns `-ECANCELED` for every later submission of the context, so a robust Xwayland would
-> stop drawing after one transient `-ENOMEM` unless it recreated its context. Treating `-ENOMEM` (from TTM's `-ENOSPC`)
-> as "retry later, the context is intact" would have kept both Xwayland and its clients alive here.
+> This supports request 1 in the description. Note also that making the client robust is not enough on its own: once
+> `sw_status` is set, `amdgpu_cs_submit_ib` fails every later submission of the context with `-ECANCELED`, so a robust
+> Xwayland would stop drawing after one transient `-ENOMEM` unless it recreated its context. Treating `-ENOMEM` (possibly TTM's
+> `-ENOSPC`, which TTM turns into `-ENOMEM`) as "the context is intact" would have avoided this abort; whether later
+> submissions would then have succeeded while VRAM stayed full, I cannot tell (not tested).
 >
 > What I have not established: how full VRAM was, which program filled it, and which step in
 > `amdgpu_cs_parser_bos()` returned `-ENOMEM`. More log lines are available on request. Our notes:
@@ -94,7 +96,8 @@ should say whether the fixed Mesa version has reached Bazzite yet.
 > glamor's context is not robust. Seen with Xwayland 26.0.99.903, Mesa 26.3.1 and KWin 6.8.3 on an RX 9070 XT: KWin
 > survived its own failed atomic commits, Xwayland was aborted, and Steam and a game under Proton ended with it.
 > Details and the backtrace: mesa/mesa#16098 (our comment there). The kernel had not lost the context, so the fix asked
-> for in that issue (not treating `-ENOMEM` as a context reset) would avoid this case without any change in Xwayland.
+> for in that issue (not treating `-ENOMEM` as a context reset) would avoid this abort without any change in Xwayland
+> (from reading Mesa's source, not tested).
 
 ## What the drafts claim, and how well
 
@@ -103,4 +106,4 @@ should say whether the fixed Mesa version has reached Bazzite yet.
 | The log lines, times and the backtrace | PHYSICAL (the development PC's journal and core dump, read on 2026-12-15) | [KI-82 record](../../evidence/physical/ki-82-screen-failure-2026-12-14.md), E-123, E-125 |
 | Mesa aborts a non-robust context on a rejected submission, and cancels every later submission of a context whose status is set | THEORETICAL (Mesa 26.3.1's source, upstream tag; Terra's patches not read) | E-125, E-126 |
 | Xwayland's EGL context is not robust | THEORETICAL (Xwayland's source at the tag `xwayland-26.0.99.903` and master; Terra's patches not read) | E-125 |
-| Not treating `-ENOMEM` as a reset would have kept Xwayland alive | THEORETICAL (follows from the two rows above; not tested) | this draft |
+| Not treating `-ENOMEM` as a reset would have avoided the abort; whether drawing would then have gone on is not known | THEORETICAL (follows from the two rows above; not tested) | this draft |

@@ -8,28 +8,32 @@
    attached a patch there on 2025-09-22 that keeps amdgpu from using such ATPX methods, and the reporter said it worked.
    No such commit was found upstream on 2026-12-15. A third affected board, and a case where the card drives the
    monitor (so the fault costs the screen, not only a headless card), may help that patch along. The comment links
-   [#6221](https://gitlab.freedesktop.org/drm/amd/-/work_items/6221), which has the same BIOS table.
+   [#6221](https://gitlab.freedesktop.org/drm/amd/-/work_items/6221), whose board has a BIOS table with the same name.
 2. **A report to the board maker** (Gigabyte's support form). The fault is in the BIOS: the table names an ACPI object
-   that the board does not have. The same table on two ASUS Z890 boards suggests shared reference code; that is an
-   inference, not shown.
+   that the board does not have. A table with the same header on two ASUS Z890 boards suggests shared reference code;
+   that is an inference, not shown.
 
-TGOS already works around the fault in its image (D-055): a udev rule keeps runtime power management off for an AMD
-card that amdgpu runs through ATPX on a PC that is not portable. The reports would let that rule be removed one day.
+A fix for TGOS is written on `dev` (D-055; unreleased, not yet run at a real start): a udev rule keeps runtime power
+management off for an AMD card that amdgpu runs through ATPX on a PC that is not portable. Fixes upstream would let that
+rule be removed one day.
 
 ## A. Comment for drm/amd #4591
 
-> A third Z890 board with the same BIOS table, and here the fault costs the display: **Gigabyte Z890 EAGLE WIFI7**,
+> A third Z890 board with this BIOS table, and here the fault costs the display: **Gigabyte Z890 EAGLE WIFI7**,
 > BIOS F21 (AMI, 2026-06-11), Intel Core Ultra 7 270K Plus with its integrated graphics enabled (no monitor on it),
 > Radeon RX 9070 XT driving the only monitor over DisplayPort. Kernel 7.3.5 (Bazzite's 7.3.5-ogc3.1.fc45; the ATPX,
 > vga_switcheroo and PCI files are the same as upstream v7.3.5).
 >
-> The board has the same SSDT as #6221:
+> The board has an SSDT with the same header (ids, length, revision, compiler) as the one disassembled earlier in this
+> issue (the pastebin in the comment of 2025-11-08), whose ATPX function 2 calls `PEG0.PEGP._OFF` and `_ON`, and the
+> same ids as #6221:
 >
 > ```
 > ACPI: SSDT 0x000000004186B000 000CBD (v01 AmdRef AmdPeg   00001000 INTL 20210930)
 > ```
 >
-> and amdgpu takes ATPX at every start:
+> (I could not dump the table itself on this machine; I only have the kernel's table list.) amdgpu takes ATPX at every
+> start:
 >
 > ```
 > amdgpu: vga_switcheroo: detected switching method \_SB_.PC00.GFX0.ATPX handle
@@ -40,8 +44,9 @@ card that amdgpu runs through ATPX on a PC that is not portable. The reports wou
 > The card sits behind the root port `\_SB_.PC00.RP01` (00:06.0, with `_PR0`/`_PR3` power resources), its switch at
 > `RP01.PXSX`. There is no `\_SB.PC00.PEG0` on this board.
 >
-> When the monitor sleeps it drops its DisplayPort connection, and 5 s later the card runtime-suspends. In 2 of 10
-> starts this happened, and both times the card never came back until a hard reset:
+> This monitor drops its DisplayPort connection when it sleeps. With no monitor connected and the card idle for 5 s,
+> the card runtime-suspends. That happened in 2 of 10 starts, and both times the card never came back until a hard
+> reset:
 >
 > ```
 > ACPI BIOS Error (bug): Could not resolve symbol [\_SB.PC00.PEG0.PEGP._OFF], AE_NOT_FOUND
@@ -56,18 +61,20 @@ card that amdgpu runs through ATPX on a PC that is not portable. The reports wou
 >
 > One start logged 25 failed resumes in about an hour, the other 466 in 34 minutes, then no more tries; the PC ran on
 > with no picture.
-> With `power/control` set to `on` for the card (the same effect as `amdgpu.runpm=0`), a later start saw the monitor
-> drop its connection three times and come back twice, after 7 h 26 min and after 57 min, with no ATPX call.
+> With `power/control` set to `on` for the card (which should match `amdgpu.runpm=0`; not tried), a later start saw
+> the monitor drop its connection three times and come back twice, after 7 h 26 min and after 57 min, with no ATPX
+> error in the log.
 >
 > Two questions:
 >
 > 1. Could the "filter ATPX methods" patch from this issue go upstream? I could not find it in mainline or in
 >    `amd-staging-drm-next` (2026-12-15). I have not tested it.
-> 2. Independently of the BIOS: `amdgpu_atpx_power_state()` ignores the `-EIO` that
->    `amdgpu_atpx_set_discrete_state()` returns when the ATPX call fails, so the suspend goes on as if the card had been
->    switched off (and vga_switcheroo has already marked the bus D3cold). Would it make sense to fail the runtime
->    suspend, or stop using ATPX power control after the first failure? Then a broken BIOS would cost idle power
->    instead of the display. (This is from reading the source, not tested.)
+> 2. The failure is silent today: `amdgpu_atpx_power_state()` ignores the `-EIO` from
+>    `amdgpu_atpx_set_discrete_state()`, and `vga_switcheroo_power_switch()` is `void` and runs after
+>    `vga_switcheroo_runtime_suspend()` has suspended the device and marked the bus D3cold. Handling the error there
+>    would come too late for this board anyway: each lost start had exactly one `PEGP._OFF` failure, the first. So the
+>    useful check seems to be before the first power-down, for example at probe time, which is perhaps what the patch
+>    here does. (From reading v7.3.5 and mainline, not tested.)
 >
 > Possibly relevant to why this appeared only recently on this PC (an inference, not shown): b456f591f925 in 7.3.4
 > fixed a leaked runtime-PM reference that had kept many cards from ever suspending.
@@ -94,7 +101,7 @@ Fill in the angle brackets only in the vendor's form, never in this repository.
 > **Request:** remove the PowerXpress (ATPX) method from this desktop board's BIOS, or make it refer to the slot that
 > exists (`RP01`). PowerXpress is meant for laptops with switchable graphics.
 >
-> The same table and the same error are reported on ASUS Z890 boards:
+> A table with the same header and the same error are reported on ASUS Z890 boards:
 > https://gitlab.freedesktop.org/drm/amd/-/work_items/4591 and
 > https://gitlab.freedesktop.org/drm/amd/-/work_items/6221.
 > An AMD Linux driver developer described it there as a BIOS bug.
@@ -107,7 +114,7 @@ Fill in the angle brackets only in the vendor's form, never in this repository.
 |---|---|---|
 | The ATPX choice, the ACPI errors, the failed link and resumes, the two lost starts | PHYSICAL (the development PC's journal, 2026-12-10 to 2026-12-14) | [record](../../evidence/fixes/real-pc/display-wake/README.md), E-120 |
 | The SSDT `AmdRef`/`AmdPeg` is on this board; no `PEG0` (the card's slot is `RP01`) | PHYSICAL (the kernel's table list and sysfs `firmware_node`; the table's contents not read, which needs root) | [acpi-tables.txt](../../evidence/fixes/real-pc/display-wake/acpi-tables.txt), [on-the-pc.txt](../../evidence/fixes/real-pc/display-wake/on-the-pc.txt), E-126 |
-| `power/control` `on` prevents the fault | PHYSICAL (one start, three disconnects, two returns) | [after-workaround.txt](../../evidence/fixes/real-pc/display-wake/after-workaround.txt) |
-| amdgpu ignores the ATPX call's failure | THEORETICAL (v7.3.5 and mainline `amdgpu_atpx_handler.c`, read on 2026-12-15) | E-120, E-126 |
-| The power-control function is the one that calls `PEG0.PEGP` | From #6221's reading of the same table; on this PC only the method's name and the missing object are seen in the log | drm/amd #6221 |
+| `power/control` `on` prevents the fault | PHYSICAL (one start, three disconnects, two returns); `amdgpu.runpm=0` [UNTESTED] | [after-workaround.txt](../../evidence/fixes/real-pc/display-wake/after-workaround.txt) |
+| amdgpu ignores the ATPX call's failure, and vga_switcheroo could not pass it on | THEORETICAL (v7.3.5 and mainline `amdgpu_atpx_handler.c` and `vga_switcheroo.c`, read on 2026-12-15) | E-120, E-126 |
+| ATPX function 2 (power control) is the one that calls `PEG0.PEGP` | From the disassembly of a table with the same header on #4591's board (pastebin linked there on 2025-11-08) and #6221's description; on this PC only the method's name and the missing object are seen in the log | drm/amd #4591, #6221 |
 | The same table on several boards comes from shared reference code | Inference, not shown | this draft |

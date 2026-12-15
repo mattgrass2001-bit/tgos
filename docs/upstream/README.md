@@ -10,7 +10,7 @@ the draft has a placeholder in angle brackets, to be filled in only in the form 
 
 | Draft | For | Where it would go | TGOS record |
 |---|---|---|---|
-| [ki-82-xwayland-abort.md](ki-82-xwayland-abort.md) | A rejected command submission (`-ENOMEM`, the card's memory full) makes Mesa's radeonsi abort Xwayland, which ends Steam and the game | A comment on [Mesa #16098](https://gitlab.freedesktop.org/mesa/mesa/-/work_items/16098) (first), and a comment on [xserver #1612](https://gitlab.freedesktop.org/xorg/xserver/-/work_items/1612) | KI-82, E-123, E-125, [record](../../evidence/physical/ki-82-screen-failure-2026-12-14.md) |
+| [ki-82-xwayland-abort.md](ki-82-xwayland-abort.md) | A rejected command submission (`-ENOMEM`, most likely the card's memory full) makes Mesa's radeonsi abort Xwayland, which ends Steam and the game | A comment on [Mesa #16098](https://gitlab.freedesktop.org/mesa/mesa/-/work_items/16098) (first), and a comment on [xserver #1612](https://gitlab.freedesktop.org/xorg/xserver/-/work_items/1612) | KI-82, E-123, E-125, [record](../../evidence/physical/ki-82-screen-failure-2026-12-14.md) |
 | [ki-80-atpx-z890.md](ki-80-atpx-z890.md) | A desktop board's BIOS offers ATPX, whose power method calls a missing ACPI object, so amdgpu powers the card down and it never comes back | A comment on [drm/amd #4591](https://gitlab.freedesktop.org/drm/amd/-/work_items/4591), and a report to the board maker's support | KI-80, E-120, D-055, [record](../../evidence/fixes/real-pc/display-wake/README.md) |
 
 ## What was already reported upstream (checked on 2026-12-15, E-126)
@@ -31,13 +31,20 @@ Read through GitLab's public API and `gh`, without signing in. Other people's co
 - **[drm/amd #4591](https://gitlab.freedesktop.org/drm/amd/-/work_items/4591)** (opened 2025-09-21, open, ASUS ROG
   STRIX Z890-F, RX 9070 XT, card without a monitor). An AMD kernel maintainer called it a BIOS bug, said he would not
   expect ATPX on a desktop, and attached a patch that filters ATPX methods (2025-09-22). The reporter wrote on
-  2025-09-24 that with the patch the card stayed usable and runtime power management used BOCO instead. No commit with
+  2025-09-24 that with the patch the card no longer dropped out; his log of the next day shows `Using BOCO for runtime
+  pm`. In D3cold the card's fans then spun, which the maintainers put down to the platform. On 2025-11-08 the reporter
+  linked a disassembly of the table (`SSDT` `AmdRef`/`AmdPeg`, length 0x0CBD), in which ATPX function 2 calls
+  `\_SB.PC00.PEG0.PEGP._OFF` and `_ON`. The development PC's table has the same header (E-126). No commit with
   that change was found in mainline or in AMD's `amd-staging-drm-next` (the history of `amdgpu_atpx_handler.c`, and a
   search of mainline commits for "ATPX"). The patch itself could not be downloaded without signing in, so it was not
   read.
 - **[drm/amd #6221](https://gitlab.freedesktop.org/drm/amd/-/work_items/6221)** (opened 2026-11-30, open, ASUS TUF
   GAMING Z890-PRO WIFI, RX 9070 XT). The same BIOS table, `SSDT` with OEM id `AmdRef` and table id `AmdPeg`, calls the
   missing `\_SB.PC00.PEG0.PEGP._OFF` and `_ON`. No replies.
+- **[Mesa MR 45949](https://gitlab.freedesktop.org/mesa/mesa/-/merge_requests/45949)** (closed 2026-11-06, not
+  merged) tried to make video contexts robust so that a rejected submission would not abort the process. A reviewer
+  noted that a context which has had a reset rejects later submissions, so going on needs a new context: the same
+  limit as for a robust Xwayland (see the KI-82 draft).
 - **[drm/amd #5980](https://gitlab.freedesktop.org/drm/amd/-/work_items/5980)** (closed) is a different case: a hybrid
   ATPX and an external card without `_PR3`. Its fix, mainline commit `28f3d169f162` ("drm/amdgpu: require _PR3 for
   BOCO", now in mainline), does not change the choice of ATPX on this PC, where amdgpu logs no hybrid ATPX.
