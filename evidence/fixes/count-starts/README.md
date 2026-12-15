@@ -4,6 +4,8 @@ Level: **UNIT**. Seen only with stand-ins for GRUB's environment, greenboot and 
 systemd, GRUB and greenboot at a real shutdown and start is read in their sources (THEORETICAL) and is **[UNTESTED]** until the lab
 case named at the end has run.
 
+*Since 2026-12-15 also VIRTUAL, one run in a lab VM (E-204, [record](vm-e204/README.md)): see "Seen in a VM" at the end.*
+
 ## The gap
 
 greenboot 0.16.4 to 0.16.7 sets its counter of starts (`boot_counter` in GRUB's environment) only after a failed health check. A new
@@ -90,14 +92,24 @@ faults of its own: [review.md](review.md). Verdict "not ready", 1 high, 2 medium
 - [sources/](sources/) holds the lines of ostree's `ostree-sysroot-private.h` that name `/run/ostree/staged-deployment` and its lock;
   greenboot's sources are E-177's ([../boot-counting/sources/](../boot-counting/sources/)).
 
-## Not shown: needs a VM
+## Seen in a VM (E-204, VIRTUAL, one run) and still not shown
 
-- That systemd runs `arm` after greenboot's `ExecStop=` at a real shutdown, on greenboot 0.16.6 (0.1.8's base, whose trigger unit has no
-  `Conflicts=final.target`) and 0.16.7, within the unit's stop timeout.
-- The whole chain: a new version whose first start never reaches `multi-user.target`, four starts, the previous version at the fifth,
-  `record`'s list entry and the notice.
-- A version whose health check fails: four starts with `arm`, as before.
-- Whether Bazzite ships Fedora's `grub-boot-success.timer` (`grub2-set-bootflag boot_success` two minutes into a desktop session),
-  which would also end the count.
-- soft-reboot or kexec into the update (GRUB does not run; the count should stay and the check clear it).
-- Whether the real PC's `grub.cfg` contains greenboot's fragment at all.
+The list that was here, "Not shown: needs a VM", with what [E-204](vm-e204/README.md) saw on 2026-12-15 (`dev` at `bca03ec`, greenboot
+0.16.6, bootc's path, one run):
+
+- That systemd runs `arm` after greenboot's `ExecStop=` at a real shutdown, within the unit's stop timeout: **seen** on 0.16.6, at both
+  shutdowns ("Rollback trigger set successfully.", then `arm`'s line about 0.25 s later; the unit stopped about 1 s after it began, with
+  `TimeoutStopUSec=15s`). greenboot 0.16.7: not shown.
+- The whole chain: **seen** for a first start that stops in the emergency shell (`systemd.unit=emergency.target`, lab only). Four
+  starts, reset from outside; the previous version at the fifth; greenboot's "GRUB kernel fallback detected" and its way back; the list
+  entry with `"why": "count"`; the note `count_ended`. Other kinds of hang (a kernel panic, a root file system that is not mounted,
+  `rd.break`): not shown.
+- A version whose health check fails: **seen**, four starts with `arm`, then greenboot's own way back (`went_back`, listed by greenboot).
+- Whether Bazzite ships Fedora's `grub-boot-success.timer`: **yes**, enabled globally (`systemctl --global is-enabled`). Its units
+  ([vm-e204/grub-boot-success-units.txt](vm-e204/grub-boot-success-units.txt); THEORETICAL for their effect, from their text) run
+  `grub2-set-bootflag boot_success` two minutes into any ordinary user's login (`ConditionUser=!@system`): a desktop or game-mode
+  session, or ssh. A `boot_success=1` makes GRUB skip the next start's decrement, so it would end a count. Whether a login during a
+  count ends it was not run.
+- soft-reboot or kexec into the update: not shown.
+- Whether the real PC's `grub.cfg` contains greenboot's fragment: not read. The VM's does (its last line glued to the end marker, E-177's
+  fact 2), and the count worked with it.
