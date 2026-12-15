@@ -56,7 +56,7 @@ with its level today:
   `power/control` must still read `on`. The rule of [D-055](decisions.md#d-055) is written for the card's runtime power-down; that it
   also covers the resume path through ATPX is THEORETICAL ([known-issues.md](known-issues.md), KI-80).
 - **Independent review of what the release run changed.** The final reviews ran up to candidate 3
-  ([second review](../evidence/fixes/real-pc/final-review-2/README.md)); the lows KI-91 to KI-93 are open.
+  ([second review](../evidence/fixes/real-pc/final-review-2/README.md)); the lows KI-92 and KI-93 are open; KI-91 is fixed on `dev` (E-212).
 - The status part's report keeps six broken links (its prover's F5): the report is kept word for word.
 
 ### 3. The first change of version on a real PC — owner
