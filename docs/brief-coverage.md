@@ -76,7 +76,7 @@ A later start checked after the login, General mode, the negative tests that nee
    without an account (0.1.4); on the real PC the project lead used it signed in (E-065).
 8. **The source has no licence.** It became a Git repository only on 2026-12-08, so Git does not show the earlier history. Names, logos and support links of Fedora and
    Bazzite are still visible in the installer and on the desktop. That has to be settled before TGOS is given to other people. Since 2026-12-10 the repository
-   and the update images are public ([check](../evidence/M4/0.1.6/public-repository-check.txt), gap 4). The installer ISO of 0.1.8 has been published since 2026-12-15 ([D-100](decisions.md#d-100)).
+   and the update images are public ([check](../evidence/M4/0.1.6/public-repository-check.txt), gap 4). The installer ISO is not published.
 
 ## Introduction of the brief
 

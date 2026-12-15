@@ -4,7 +4,7 @@ root = pathlib.Path(sys.argv[1]); p = root / ".github/scripts/iso-check.sh"; ori
 M = [
  ("record not compared", '[[ $rec == "$want" ]] ||', 'true ||'),
  ("final compare skipped", '[[ $got == "$want" ]] ||', 'true ||'),
- ("missing part not checked", 'grep -qxF "$name.part$i" || fail', 'true || fail'),
+ ("missing part not checked", '(( found )) || fail', 'true || fail'),
  ("download error ignored", '--output - || exit 1; done', '--output - || true; done'),
  ("no-parts allowed", '(( n > 0 )) ||', 'true ||'),
  ("two checksum files allowed", '(( ${#sums[@]} == 1 )) ||', 'true ||'),
@@ -13,6 +13,8 @@ M = [
  ("unattended entry accepted", '$1 == "iso-interactive"', '$1 ~ /^iso-/'),
  ("parts lexically ordered", 'for ((i = 1; i <= n; i++)); do', 'for i in $(seq 1 $n | sort); do'),
  ("record entry ignores name", 'f = (substr($2, length($2) - length(n) + 1) == n)', 'f = 1'),
+ ("wrong jq filter for the assets", "--jq '.assets[].name'", "--jq '.assetz[].name'"),
+ ("wrong jq filter for the record", "--jq .content", "--jq .contentz"),
 ]
 caught = 0
 for name, a, b in M:

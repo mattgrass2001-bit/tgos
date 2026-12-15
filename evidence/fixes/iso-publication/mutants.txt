@@ -1,4 +1,4 @@
-# python3 evidence/fixes/iso-publication/mutate.py . (cloud container, main + this change, 2026-12-15T23:24:18Z)
+# python3 evidence/fixes/iso-publication/mutate.py . (cloud container, main + this change, 2026-12-15T23:36:19Z)
 CAUGHT   record not compared
 CAUGHT   final compare skipped
 CAUGHT   missing part not checked
@@ -10,4 +10,6 @@ CAUGHT   tag check loose
 CAUGHT   unattended entry accepted
 CAUGHT   parts lexically ordered
 CAUGHT   record entry ignores name
-11 of 11 caught
+CAUGHT   wrong jq filter for the assets
+CAUGHT   wrong jq filter for the record
+13 of 13 caught

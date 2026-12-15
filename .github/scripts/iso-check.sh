@@ -22,7 +22,7 @@ read -r want name rest <"${sums[0]}" || true
 
 # 2. The release run's record at the tag, read through the API (no tag is checked out).
 rec=$(gh api "repos/$REPO/contents/evidence/M4/$VER/iso/artifacts.txt?ref=refs/tags/$TAG" --jq .content | base64 -d |
-  awk -v n="/$name" '$1 == "iso-interactive" { f = (substr($2, length($2) - length(n) + 1) == n); next } /^[^ ]/ { f = 0 } f && $1 == "sha256" { print $2; exit }') ||
+  awk -v n="/$name" '{ sub(/\r$/, "") } $1 == "iso-interactive" { f = (substr($2, length($2) - length(n) + 1) == n); next } /^[^ ]/ { f = 0 } f && $1 == "sha256" && !done { print $2; done = 1 }') ||
   fail "no record of the release run at $TAG"
 [[ $rec == "$want" ]] || fail "the release run recorded ${rec:-nothing} for $name at $TAG; ${sums[0]} says $want"
 
@@ -34,7 +34,9 @@ for a in "${assets[@]}"; do [[ $a =~ ^"$name.part"[1-9][0-9]*$ ]] && n=$((n + 1)
 (( n > 0 )) || fail "the release $TAG has no parts of $name"
 parts=()
 for ((i = 1; i <= n; i++)); do
-  printf '%s\n' "${assets[@]}" | grep -qxF "$name.part$i" || fail "the release $TAG has $n parts of $name, but not $name.part$i"
+  found=0
+  for a in "${assets[@]}"; do [[ $a == "$name.part$i" ]] && found=1; done
+  (( found )) || fail "the release $TAG has $n parts of $name, but not $name.part$i"
   parts+=("$name.part$i")
 done
 
@@ -42,12 +44,16 @@ done
 got=$(for p in "${parts[@]}"; do gh release download "$TAG" --repo "$REPO" --pattern "$p" --output - || exit 1; done | sha256sum) ||
   fail "could not download the parts of $name"
 got=${got%% *}
-[[ $got == "$want" ]] || fail "the ${#parts[@]} parts of $name joined give $got, the tested ISO is $want"
+[[ $got == "$want" ]] || fail "the ${#parts[@]} parts of $name joined give $got, the recorded ISO is $want"
 
-pred=${RUNNER_TEMP:-$(mktemp -d)}/iso-check.json
+dir=${RUNNER_TEMP:-}
+[[ -n $dir ]] || dir=$(mktemp -d) || fail "no folder for the predicate"
+pred=$dir/iso-check.json
+parts_json=$(printf '%s\n' "${parts[@]}" | jq -R . | jq -s .) || fail "jq failed"
 jq -n --arg tag "$TAG" --arg name "$name" --arg sha "$got" --arg file "${sums[0]}" --arg rec "evidence/M4/$VER/iso/artifacts.txt" \
-  --argjson parts "$(printf '%s\n' "${parts[@]}" | jq -R . | jq -s .)" \
+  --argjson parts "$parts_json" \
   '{tag: $tag, iso: $name, sha256: $sha, parts_joined_in_order: $parts,
-    agrees_with: [($file + " on the branch that ran this check"), ($rec + " at " + $tag + " (the release run)")]}' >"$pred"
+    agrees_with: [($file + " on the branch that ran this check"), ($rec + " at " + $tag + " (the release run)")]}' >"$pred" ||
+  fail "could not write $pred"
 { echo "name=$name"; echo "sha256=$got"; echo "predicate=$pred"; } >>"$OUT"
-echo "$name: the ${#parts[@]} published parts joined give $got, the ISO that the release run of $TAG tested."
+echo "$name: the ${#parts[@]} published parts joined give $got, the SHA-256 that the release run of $TAG recorded."

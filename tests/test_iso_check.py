@@ -24,13 +24,17 @@ TAG = "v0.1.8"
 pytestmark = pytest.mark.skipif(not shutil.which("jq") or not shutil.which("sha256sum"), reason="needs jq and sha256sum")
 
 GH = r"""#!/usr/bin/env bash
-# Stand-in for gh: answers from $FAKE, logs every call.
+# Stand-in for gh: API answers are JSON files shaped like GitHub's, filtered with the real jq as gh's --jq does; logs every call.
 echo "$*" >>"$FAKE/calls"
-if [[ $1 == api && $2 == repos/owner/tgos/contents/evidence/M4/0.1.8/iso/artifacts.txt\?ref=refs/tags/v0.1.8 ]]; then
-  [[ -f $FAKE/artifacts.txt ]] || exit 1; base64 <"$FAKE/artifacts.txt"; exit 0
-fi
-if [[ $1 == api && $2 == repos/owner/tgos/releases/tags/v0.1.8 ]]; then
-  [[ -f $FAKE/assets.txt ]] || exit 1; cat "$FAKE/assets.txt"; exit 0
+if [[ $1 == api ]]; then
+  case $2 in
+    repos/owner/tgos/contents/evidence/M4/0.1.8/iso/artifacts.txt\?ref=refs/tags/v0.1.8) f=$FAKE/contents.json ;;
+    repos/owner/tgos/releases/tags/v0.1.8) f=$FAKE/release.json ;;
+    *) echo "stand-in gh: unexpected call: $*" >&2; exit 9 ;;
+  esac
+  [[ -f $f ]] || { echo "HTTP 404" >&2; exit 1; }
+  if [[ ${3:-} == --jq ]]; then jq -r "$4" "$f"; else cat "$f"; fi
+  exit
 fi
 if [[ $1 == release && $2 == download && $3 == v0.1.8 && $4 == --repo && $5 == owner/tgos && $6 == --pattern && $8 == --output && $9 == - ]]; then
   [[ -f $FAKE/parts/$7 ]] || exit 1; cat "$FAKE/parts/$7"; exit 0
@@ -68,13 +72,21 @@ def setup(tmp_path: Path, *, parts: list[bytes] | None = None, assets: list[str]
     (work / "release" / f"{NAME}.sha256").write_text(f"{release_sha}  {NAME}\n")
     for other in extra_sums:
         (work / "release" / f"{other}.sha256").write_text(f"{SHA}  {other}\n")
-    (fake / "artifacts.txt").write_text(artifacts() if record is None else record)
+    write_record(fake, artifacts() if record is None else record)
     parts = split(ISO, 3) if parts is None else parts
     for i, p in enumerate(parts, 1):
         (fake / "parts" / f"{NAME}.part{i}").write_bytes(p)
     names = [f"{NAME}.part{i}" for i in range(1, len(parts) + 1)] if assets is None else assets
-    (fake / "assets.txt").write_text("".join(a + "\n" for a in ["SHA256SUMS", *names]))
+    assets_json = [{"name": a, "size": 1, "state": "uploaded"} for a in ["SHA256SUMS", *names]]
+    (fake / "release.json").write_text(json.dumps({"tag_name": TAG, "draft": False, "assets": assets_json}))
     return tmp_path
+
+
+def write_record(fake: Path, text: str) -> None:
+    """The contents API's answer: base64 with a line break every 60 characters, as GitHub sends it."""
+    b = base64.b64encode(text.encode()).decode()
+    (fake / "contents.json").write_text(json.dumps({"type": "file", "encoding": "base64",
+                                                    "content": "\n".join(b[i:i + 60] for i in range(0, len(b), 60)) + "\n"}))
 
 
 def run(tmp: Path, tag: str = TAG) -> tuple[subprocess.CompletedProcess, dict[str, str]]:
@@ -126,6 +138,19 @@ def test_a_missing_part_fails_even_if_the_others_are_there(tmp_path):
     assert "not " + f"{NAME}.part2" in r.stderr
 
 
+def test_a_release_that_does_not_exist_fails(tmp_path):
+    tmp = setup(tmp_path)
+    (tmp / "fake/release.json").unlink()
+    r, o = run(tmp)
+    assert r.returncode == 1 and o == {}
+    assert "no release" in r.stderr
+
+
+def test_a_record_with_windows_line_ends_still_matches(tmp_path):
+    r, o = run(setup(tmp_path, record=artifacts().replace("\n", "\r\n")))
+    assert r.returncode == 0, r.stderr
+
+
 def test_a_release_without_parts_fails(tmp_path):
     r, o = run(setup(tmp_path, assets=[NAME + ".zip", "other.part1"]))
     assert r.returncode == 1 and o == {}
@@ -161,7 +186,7 @@ def test_the_record_of_another_interactive_iso_is_never_taken(tmp_path):
 
 def test_no_record_at_the_tag_fails(tmp_path):
     tmp = setup(tmp_path)
-    (tmp / "fake/artifacts.txt").unlink()
+    (tmp / "fake/contents.json").unlink()
     r, o = run(tmp)
     assert r.returncode == 1 and o == {}
 
