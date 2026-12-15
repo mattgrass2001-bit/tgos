@@ -457,7 +457,7 @@ def test_grubs_environment_is_read_only_after_grubs_choice(desk, journal):
 
 def test_an_ended_count_that_cannot_be_saved_is_told_without_the_list(desk, monkeypatch):
     pc = on(desk, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=GRUB))
-    pc.grubenv = {"boot_counter": "-1"}
+    pc.grubenv = {"boot_counter": "-1", "tgos_counted": BAD}
 
     def full(entries):
         raise OSError(28, "No space left on device")
@@ -468,10 +468,28 @@ def test_an_ended_count_that_cannot_be_saved_is_told_without_the_list(desk, monk
 
 def test_an_ended_count_of_the_same_image_lists_nothing(desk):
     pc = on(desk, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.8", GOOD, checksum="other")], journal=GRUB))
-    pc.grubenv = {"boot_counter": "-1"}
+    pc.grubenv = {"boot_counter": "-1", "tgos_counted": GOOD}
     desk.main(["x", "record"])
-    assert listed(desk) == [] and (told(desk)["kind"], told(desk)["left"]) == ("count_ended_unlisted", "")
-    assert any("second choice is no other image" in m for _, m in desk.logged)
+    assert listed(desk) == [] and (told(desk)["kind"], told(desk)["left"]) == ("not_started", "")
+
+
+@pytest.mark.parametrize("grubenv", [{"boot_counter": "-1"}, {"boot_counter": "-1", "tgos_counted": NEXT},
+                                     {"boot_counter": "-1", "tgos_counted": ""}])
+def test_an_end_of_a_count_for_another_version_is_not_this_ones(desk, grubenv):
+    """Review of E-224, F5: a -1 stays in GRUB's environment until a check passes. It counts only when tgos_counted names the version left:
+    otherwise a later update that never started would be listed as one that did not finish starting."""
+    pc = on(desk, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=GRUB))
+    pc.grubenv = grubenv
+    desk.main(["x", "record"])
+    assert listed(desk) == [] and told(desk)["kind"] == "not_started"
+
+
+def test_on_the_rpm_ostree_path_the_count_names_the_checksum(desk):
+    # greenboot names deployments there by rpm-ostree's checksum, and `arm` copies greenboot's id.
+    pc = on(desk, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD, checksum="e" * 64)], journal=GRUB))
+    pc.grubenv = {"boot_counter": "-1", "tgos_counted": "e" * 64}
+    desk.main(["x", "record"])
+    assert listed(desk) == [BAD] and told(desk)["kind"] == "count_ended"
 
 
 def test_a_version_that_did_not_finish_starting_is_kept_out_and_named_so(fu, capsys):

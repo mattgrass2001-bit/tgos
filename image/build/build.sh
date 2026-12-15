@@ -174,6 +174,8 @@ u=/usr/lib/systemd/system/greenboot-set-rollback-trigger.service
 grep -qx 'PrivateMounts=yes' "$u" || { echo "$u has no PrivateMounts=yes: 20-tgos-count-starts.conf was written for greenboot's unit with it (D-112)" >&2; exit 1; }
 grep -qx 'ExecStop=/usr/libexec/greenboot/greenboot set-rollback-trigger' "$u" || { echo "$u does not stop with greenboot's set-rollback-trigger: 20-tgos-count-starts.conf runs after it (D-112)" >&2; exit 1; }
 grep -qx 'After=ostree-finalize-staged.service rpm-ostreed.service' "$u" || { echo "$u is no longer ordered after ostree-finalize-staged.service: read it again for 20-tgos-count-starts.conf (D-112)" >&2; exit 1; }
+# Only TGOS's drop-in may change that unit: another one with an empty ExecStop= would drop `arm` without a word.
+[[ "$(ls -A "$u.d")" == "20-tgos-count-starts.conf" && ! -e "/etc/systemd/system/${u##*/}.d" ]] || { echo "another drop-in changes ${u##*/}: read it for 20-tgos-count-starts.conf (D-112)" >&2; exit 1; }
 # Of the two recipes check-anticheat TGOS's must be the one that runs: Bazzite's can take protected kernel parameters away. And Bazzite's check, which TGOS's recipe starts, must be there.
 [[ "$(ujust --show check-anticheat)" == *"ujust tgos-mode general"* ]] || { echo "ujust check-anticheat is not TGOS's recipe" >&2; exit 1; }
 just --justfile /usr/share/ublue-os/just/96-bazzite-anticheat.just --show check-anticheat >/dev/null

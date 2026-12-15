@@ -30,7 +30,14 @@ MUTANTS = [
     # arm: what it writes
     ("no boot_success=0 (GRUB of fact 2 then never counts)", F, "edit_env(\"set\", f\"{COUNT[0]}={n}\", f\"{COUNT[1]}=0\", f\"{COUNTED}={expected}\")", "edit_env(\"set\", f\"{COUNT[0]}={n}\", f\"{COUNTED}={expected}\")"),
     ("no name of the count", F, "edit_env(\"set\", f\"{COUNT[0]}={n}\", f\"{COUNT[1]}=0\", f\"{COUNTED}={expected}\")", "edit_env(\"set\", f\"{COUNT[0]}={n}\", f\"{COUNT[1]}=0\")"),
-    ("the count one too many", F, "    n = attempts()\n", "    n = attempts() + 1\n"),
+    ("the count without the first start (three starts, not four)", F, "    n = attempts() + 1 ", "    n = attempts() "),
+    ("the first of two settings taken", F, "            found = int(value) if value.isdigit() and 1 <= int(value) <= 99 else 3\n",
+     "            found = int(value) if value.isdigit() and 1 <= int(value) <= 99 else 3\n            break\n"),
+    # arm: only after a start whose check passed (review F3)
+    ("counted without a passing check", F, "    if not checked_now():\n", "    if False:\n"),
+    ("a note of another start taken", F, "and bool(me) and doc.get(\"boot_id\") == me", "and bool(me)"),
+    ("a note of another format taken", F, "isinstance(doc, dict) and doc.get(\"format\") == NOTE_FORMAT and", "isinstance(doc, dict) and"),
+    ("a damaged note stops arm", F, "        me = BOOT_ID.read_text().strip()\n    except (OSError, ValueError):", "        me = BOOT_ID.read_text().strip()\n    except OSError:"),
     ("greenboot's setting ignored", F, "        if key.strip() == \"GREENBOOT_MAX_BOOT_ATTEMPTS\":", "        if False:"),
     ("a setting of 0 taken", F, "1 <= int(value) <= 99", "0 <= int(value) <= 99"),
     ("a large setting taken", F, "1 <= int(value) <= 99", "1 <= int(value)"),
@@ -43,18 +50,17 @@ MUTANTS = [
     ("every count taken for ours", F, "    ours = bool(counting) and counted == expected\n", "    ours = bool(counting)\n"),
     ("our count left to greenboot", F, "    ours = bool(counting) and counted == expected\n", "    ours = False\n"),
     ("a stale name kept", F, "    if counted and not counting:\n", "    if False:\n"),
-    ("a stale name still counts", F, "            log(4, f\"{COUNTED} could not be removed from GRUB's environment ({exc!r})\")\n        counted = \"\"\n",
-     "            log(4, f\"{COUNTED} could not be removed from GRUB's environment ({exc!r})\")\n"),
     ("a failed removal of the name stops the rest", F, "        except (OSError, subprocess.SubprocessError) as exc:\n            log(4, f\"{COUNTED} could not be removed", "        except KeyError as exc:\n            log(4, f\"{COUNTED} could not be removed"),
     # record
-    ("the end of the count not seen", F, "        return grub_vars().get(COUNT[0]) == \"-1\"", "        return False"),
-    ("any count taken for its end", F, "        return grub_vars().get(COUNT[0]) == \"-1\"", "        return grub_vars().get(COUNT[0], \"\") != \"\""),
+    ("the end of the count not seen", F, "    return env.get(COUNT[0]) == \"-1\" and env.get(COUNTED", "    return False and env.get(COUNTED"),
+    ("any count taken for its end", F, "    return env.get(COUNT[0]) == \"-1\" and env.get(COUNTED", "    return env.get(COUNT[0], \"\") != \"\" and env.get(COUNTED"),
+    ("an end of any count taken (review F5)", F, " and env.get(COUNTED, \"\") in {digest(left), str(left.get(\"checksum\") or \"\")} - {\"\"}", ""),
+    ("the checksum of the rpm-ostree path not taken", F, "{digest(left), str(left.get(\"checksum\") or \"\")} - {\"\"}", "{digest(left)} - {\"\"}"),
     ("an unreadable environment stops record", F, "    except (OSError, subprocess.SubprocessError) as exc:\n        log(4, f\"GRUB's environment cannot be read", "    except KeyError as exc:\n        log(4, f\"GRUB's environment cannot be read"),
-    ("GRUB's environment read at every start", F, "    ended = bool(grub) and not said and count_ended()", "    ended = count_ended() and not said"),
+    ("GRUB's environment read at every start", F, "    ended = bool(grub) and not said and count_ended(failed_one(deps))", "    ended = count_ended(failed_one(deps)) and not said"),
     ("an ended count not marked", F, "                       | ({\"why\": \"count\"} if ended else {}))", "                       | {})"),
     ("an ended count told as greenboot's way back", F, "        kind, left = (\"count_ended\" if ended else \"went_back\"), other", "        kind, left = \"went_back\", other"),
     ("an unsaved ended count told as listed", F, "        kind, left = (\"count_ended_unlisted\" if ended else \"went_back_unlisted\"), other", "        kind, left = (\"count_ended\" if ended else \"went_back_unlisted\"), other"),
-    ("an ended count of the same image told as GRUB's choice", F, "    elif said or ended:\n        kind, left = (", "    elif said:\n        kind, left = ("),
     ("the ended count logged as GRUB's choice too", F, "    if grub and not said and not ended:\n", "    if grub and not said:\n"),
     # words
     ("after: an ended count named as a failed check", F, "           if e.get(\"why\") == \"count\" else\n           f\"which failed its start-up health check", "           if False else\n           f\"which failed its start-up health check"),
@@ -67,6 +73,7 @@ MUTANTS = [
     ("the drop-in runs at the start", D, "ExecStop=-/usr/libexec/tgos/tgos-failed-updates arm", "ExecStartPre=-/usr/libexec/tgos/tgos-failed-updates arm"),
     ("the build does not check greenboot's ExecStop", B, "grep -qx 'ExecStop=/usr/libexec/greenboot/greenboot set-rollback-trigger' \"$u\" || ", "true || "),
     ("the build does not check the order", B, "grep -qx 'After=ostree-finalize-staged.service rpm-ostreed.service' \"$u\" || ", "true || "),
+    ("the build does not look for other drop-ins", B, "[[ \"$(ls -A \"$u.d\")\" == \"20-tgos-count-starts.conf\" && ! -e \"/etc/systemd/system/${u##*/}.d\" ]] || ", "true || "),
 ]
 
 
