@@ -39,7 +39,11 @@ one), keep its `pathLenConstraint` (self-issued certificates do not count) and h
 `keyCertSign` (no keyUsage extension means it may sign). A critical extension that TGOS does not know makes a certificate
 unusable; the known ones are basicConstraints, keyUsage, extendedKeyUsage, subjectAltName, certificatePolicies and six
 that restrict nothing here. An intermediate that has an EKU must name `tcg-kp-EKCertificate` (`2.23.133.8.1`) or `anyExtendedKeyUsage` (EKU chaining; one
-with no EKU is not restricted). The leaf must be an EK certificate (see [D-042](../../docs/decisions.md#d-042)). Anchors are
+with no EKU is not restricted). One exception ([D-066](../../docs/decisions.md#d-066), KI-90): `2.23.133.8.12`, the purpose of
+Intel PTT's on-die CAs, counts only in a chain that ends at a key listed in `INTEL_ON_DIE_ANCHOR_KEYS`
+(`src/tgos/tpm/ekcert.py`): the keys of `physical/intel/OnDie_CA_RootCA_Certificate.cer`, `ODCA_CA2_CSME_Intermediate.cer`
+and `ODCA_CA2_OSSE_Intermediate.cer`. A refresh that adds another Intel On-Die anchor must add its key there, with a test;
+otherwise every PTT behind it is refused (fails closed). The leaf must be an EK certificate (see [D-042](../../docs/decisions.md#d-042)). Anchors are
 a pinned name and key; their own constraints are not read. For a pinned non-strict intermediate, path length, keyUsage
 and critical extensions are read from its signed TBS bytes. `index.json` has no per-anchor purpose, and
 `tools/tpm_roots.py` would drop one.
