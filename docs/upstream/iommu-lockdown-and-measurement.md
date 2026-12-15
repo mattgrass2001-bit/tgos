@@ -83,6 +83,10 @@ Run `get_maintainer.pl` again on the day of sending; the names change.
   `drivers/vfio/vfio_main.c` has no lockdown check today: in run L, VFIO's no-IOMMU mode worked under
   `lockdown=integrity`. Patch 2 follows both review points but does not gate that mode; patch 3 records it (the
   device shows as `type=unknown` and is counted as not translated).
+- Lockdown already guards other ways from root to devices: `LOCKDOWN_PCI_ACCESS` refuses PCI config writes and BAR
+  access through sysfs and `/proc` (`drivers/pci/pci-sysfs.c`, `proc.c`, `syscall.c`), because a device that can DMA
+  can change the kernel. The cover letter names it as the precedent. Separately, AMD's driver refuses to attach a device
+  to an identity domain when SEV-SNP is on (`drivers/iommu/amd/iommu.c`), for SNP's own reasons.
 - IMA critical data is used today by SELinux (`selinux-state`), device mapper, IMA's own policy and kexec records,
   `kernel_version`, and module loads. Nothing records the IOMMU.
 - No other proposal for either change was found (web searches of lore.kernel.org and the LKML archives).

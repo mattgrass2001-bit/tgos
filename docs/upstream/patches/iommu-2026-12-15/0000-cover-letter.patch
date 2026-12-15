@@ -8,7 +8,10 @@ kernel. The IOMMU is part of that protection: it keeps devices from
 writing to kernel memory by DMA. But since v5.11 root can switch an
 IOMMU group whose devices have no driver bound to an identity domain,
 through /sys/kernel/iommu_groups/<grp_id>/type, and no lockdown check
-applies. After that the group's devices can DMA anywhere.
+applies. After that the group's devices can DMA anywhere. Lockdown
+already refuses raw PCI access through sysfs and /proc
+(LOCKDOWN_PCI_ACCESS), because a device that can DMA can change the
+kernel; this is the same risk through the IOMMU.
 
 Remote attestation has a related gap. A verifier can read the kernel
 command line from the TPM event log (intel_iommu=on,
