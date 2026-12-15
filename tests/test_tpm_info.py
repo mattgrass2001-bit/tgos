@@ -89,14 +89,41 @@ def test_a_missing_device_no_root_and_anything_else_are_reported():
     assert "ZeroDivisionError" in T.read_linux(send=raise_(ZeroDivisionError("x"))).error
 
 
-def test_the_device_is_read_without_blocking(tmp_path, monkeypatch):
+def test_the_device_is_written_read_and_always_closed(tmp_path, monkeypatch):
     fifo = tmp_path / "tpmrm0"
-    os.mkfifo(fifo)                     # what is written comes back: enough to see the write, the wait and the read
+    os.mkfifo(fifo)                     # what is written comes back: enough to see one write and one read on one descriptor
+    opened, closed = [], []
+    real_open, real_close = os.open, os.close
+    monkeypatch.setattr(T.os, "open", lambda *a: opened.append(a[1]) or real_open(*a))
+    monkeypatch.setattr(T.os, "close", lambda fd: closed.append(fd) or real_close(fd))
     assert T.send_linux(b"\x80\x01ping", str(fifo)) == b"\x80\x01ping"
-    monkeypatch.setattr(T.select, "select", lambda r, w, x, t: ([], [], []))
-    with pytest.raises(T.TpmInfoError, match="did not answer within 5 s"):
-        T.send_linux(b"x", str(fifo))
+    assert opened[0] & os.O_CLOEXEC and not opened[0] & os.O_NONBLOCK and len(closed) == 1
+    monkeypatch.setattr(T.os, "write", lambda fd, b: 3)                          # a command not taken whole
+    with pytest.raises(T.TpmInfoError, match="not taken whole"):
+        T.send_linux(b"\x80\x01ping", str(fifo))
+    def broken(fd, b):
+        raise OSError(5, "Input/output error")
+    monkeypatch.setattr(T.os, "write", broken)
+    assert "Input/output error" in T.read_linux(send=lambda c: T.send_linux(c, str(fifo))).error
+    assert len(closed) == len(opened) == 3                                        # closed on every path
 
+
+def test_out_of_order_answers_and_moredata_at_the_end_send_no_extra_command():
+    class Odd(FakeTpm):
+        def __call__(self, cmd):
+            self.commands.append(cmd)
+            first = struct.unpack_from(">I", cmd, 14)[0]
+            if first == 0x105:          # two late properties and one below the range, out of order, "more to come"
+                got, more = [(0x10C, 0), (0x105, int.from_bytes(b"AMD\0", "big")), (0x100, 1)], 1
+            else:                       # the rest, and "more" again after the last wanted property
+                got, more = [(p, v) for p, v in self.table.items() if first <= p <= 0x10C], 1
+            body = struct.pack(">BII", more, 6, len(got)) + b"".join(struct.pack(">II", p, v) for p, v in got)
+            return struct.pack(">HII", 0x8001, 10 + len(body), 0) + body
+    tpm = Odd(props(b"AMD", 0x0003005C, 5))
+    i = T.read_linux("none", send=tpm)
+    assert len(tpm.commands) == 1 and i.manufacturer == "AMD" and i.firmware == ""        # 0x10C came: nothing after it is asked
+    tpm = Odd({0x105: 1, 0x106: 2})
+    assert T.read_linux("none", send=tpm).read and len(tpm.commands) == 1
 
 # --- what the TPM is -------------------------------------------------------------------------------------------------------------------------
 @pytest.mark.parametrize("maker, vendor, virt, kind, words", [
@@ -107,8 +134,10 @@ def test_the_device_is_read_without_blocking(tmp_path, monkeypatch):
     (b"IFX", b"SLB9672", "none", "chip", "a separate TPM chip by Infineon"),
     (b"NTC", b"NPCT75x", "none", "chip", "by Nuvoton"),
     (b"STM", b"", "none", "chip", "by STMicroelectronics"),
-    (b"IBM", b"SW   TPM", "none", "virtual", "swtpm"),
+    (b"IBM", b"SW   TPM", "none", "software", "TPM software (IBM's TPM 2.0 code, which swtpm runs), although no virtual machine"),
+    (b"IBM", b"SW   TPM", "qemu", "virtual", "inside a virtual machine: qemu"),
     (b"AMD", b"", "kvm", "virtual", "inside a virtual machine: kvm"),
+    (b"AMD", b"", "docker", "amd-ftpm", "AMD fTPM, a firmware TPM in the processor's security processor (seen from a container: docker)"),
     (b"XYZ", b"", "none", "other", "a TPM by XYZ"),
 ])
 def test_the_kind_of_tpm(maker, vendor, virt, kind, words):
@@ -141,9 +170,10 @@ def ids(i: T.TpmInfo) -> list[str]:
 def test_amd_firmware_against_amds_and_the_kernels_versions(v1, v2, firmware, expected):
     i = info(b"AMD", v1, v2)
     assert i.firmware == firmware and i.firmware_raw == f"0x{v1:08x}{v2:08x}" and ids(i) == expected
-    assert i.status == ("warn" if expected else "info")
+    assert i.status == ("warn" if "AMD-FTPM-ATTEST" in expected else "info")      # the stutter is only "info": Linux 6.5+ avoids it
     for n in i.notes:
-        assert n.level == "warn" and all(u.startswith("https://") for u in n.sources) and n.sources
+        assert n.level == ("info" if n.id == "AMD-FTPM-STUTTER" else "warn")
+        assert n.sources and all(u.startswith("https://") for u in n.sources)
 
 
 def test_the_stutter_rule_is_the_kernels():
@@ -170,6 +200,15 @@ def test_only_amd_and_intel_get_firmware_notes_and_a_vm_gets_none():
     assert ids(info(b"IFX", 0x0003005C, 5)) == [] and ids(info(b"NTC", (302 << 16) | 12, 0)) == []
     assert ids(info(b"AMD", 0x0003005C, 5, virt="qemu")) == ["VIRTUAL"]
     assert ids(info(b"MSFT", 1, 2, b"Pluton.TPM.A")) == ["PLUTON"]
+    assert "TPM-1 warns" in info(b"AMD", 0x0003005C, 5, virt="qemu").notes[0].text
+
+
+def test_software_tpm_without_a_detected_vm_says_that_the_local_checks_count_it():
+    """Prover 3, finding 1: in a VM that hides itself the local TPM-1 passes (KI-42); the note must not say otherwise."""
+    i = info(b"IBM", 0x20240125, 0x00120000, b"SW   TPM", virt="none")
+    (n,) = i.notes
+    assert (i.kind, n.id, n.level, i.status) == ("software", "SOFTWARE-TPM", "warn", "warn")
+    assert "count this TPM like a physical one" in n.text and "KI-42" in n.text and "never" not in n.text
 
 
 def test_no_note_says_more_than_its_sources():
@@ -180,7 +219,9 @@ def test_no_note_says_more_than_its_sources():
     attest = info(b"AMD", 0x0003005C, 5).notes[0].text
     assert "on Windows" in attest and "on Linux is not known" in attest
     stutter = info(b"AMD", 0x00030050, 0x00020001).notes[0].text
-    assert "on Windows" in stutter and "was not measured" in stutter
+    assert "for Windows" in stutter and "was not measured" in stutter and "AMD names" not in stutter
+    assert "3.57.y.5 and 6.0.18.6; which reading AMD meant is not known" in stutter                 # prover 3, finding 2
+    assert "does not always bring firmware above the kernel's limit" in stutter
 
 
 # --- tgos status, the dashboard, the Windows pre-check --------------------------------------------------------------------------------------
@@ -209,7 +250,11 @@ def test_tgos_status_shows_the_tpm_and_keeps_its_exit_code(monkeypatch, capsys):
 
 def test_the_dashboard_shows_what_status_read_and_checks_every_field():
     from tgos.dashboard.model import TpmView, build_tpm
-    assert build_tpm(None) == TpmView() and build_tpm({"tpm": "x"}).read is False
+    assert build_tpm(None) == TpmView() and build_tpm(None).text == "No status yet."
+    assert build_tpm({"tpm": "x"}).read is False and build_tpm({"checks": []}).text.startswith("Not reported")
+    for odd in (5, True, 1.5, "https://a.example/", {"a": 1}):                     # prover 3, finding 5
+        v = build_tpm({"tpm": {"read": True, "notes": [{"level": "warn", "text": "t", "sources": odd}]}})
+        assert v.notes[0]["sources"] == []
     assert build_tpm({"tpm": {"read": False, "error": "needs root"}}).text == "Not read: needs root"
     good = build_tpm({"tpm": info(b"AMD", 0x0003005C, 5).to_dict()})
     assert good.read and good.status == "warn" and good.firmware == "3.92.0.5" and good.notes[0]["id"] == "AMD-FTPM-ATTEST"
@@ -238,13 +283,16 @@ def test_the_windows_precheck_names_the_tpm_and_keeps_its_exit_status(monkeypatc
     assert "pa-420" in lines[2][2]
     assert [x for x in pc.assess(with_tpm) if x[0] == pc.FIX] == [x for x in pc.assess(plain) if x[0] == pc.FIX]
     nopcr = pc.assess(facts(pcrs={}, tpm_info=T.TpmInfo(error="busy").to_dict()))
-    assert ("INFO", "TPM type", "not read (busy)") in nopcr
+    assert ("INFO", "TPM type", "not read: busy") in nopcr
+    pluton = pc.assess(facts(tpm_info=info(b"MSFT", 1, 2, b"Pluton.TPM.A").to_dict()))
+    assert [w for k, w, t in pluton if t.startswith("Linux drives Pluton")] == ["TPM type"]   # not filed as "TPM firmware"
     monkeypatch.setattr(pc.sys, "platform", "win32")
     for f in (plain, with_tpm):
         monkeypatch.setattr(pc, "collect", lambda f=f: f)
         assert pc.main(["--no-games"]) == 0                                       # INFO lines never change the exit status
     out = capsys.readouterr().out
     assert out.count("[INFO] TPM type: AMD fTPM") == 1 and out.count("[INFO] TPM firmware: AMD lists fTPM firmware 3.*.0.*") == 1
+    assert out.count("The TPM's firmware is on a list of faulty firmware") == 1                  # once: only after the AMD run
 
 
 def test_the_windows_precheck_reads_the_tpm_with_the_same_bytes():

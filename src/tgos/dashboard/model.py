@@ -432,7 +432,7 @@ class TpmView:
     """This PC's TPM as `tgos status` read it (tgos.status.tpminfo, D-047). Shown only: no check and no verdict depends on it."""
     read: bool = False
     status: str = "unknown"        # info | warn | unknown
-    text: str = "Not reported: the status was measured by a tgos that does not read the TPM's type."
+    text: str = "No status yet."
     firmware: str = ""
     notes: list[dict] = field(default_factory=list)      # {"id", "level": warn | info, "text", "sources": [url, ...]}
     note: str = TPM_NOTE
@@ -1117,16 +1117,19 @@ def legend(gating: tuple[str, ...] = VERDICT_CHECKS) -> dict:
 
 def build_tpm(status: dict | None) -> TpmView:
     """The `tpm` block of `tgos status --json`. Every field is checked: a missing or odd block shows as not reported."""
-    raw = status.get("tpm") if isinstance(status, dict) else None
-    if not isinstance(raw, dict):
+    if not isinstance(status, dict):
         return TpmView()
+    raw = status.get("tpm")
+    if not isinstance(raw, dict):
+        return TpmView(text="Not reported: this status was measured by a tgos that does not read the TPM's type.")
     if raw.get("read") is not True:
         err = raw.get("error") if isinstance(raw.get("error"), str) else ""
         return TpmView(text=_short_text("Not read" + (f": {err}" if err else ".")))
     notes = []
     for n in raw.get("notes") if isinstance(raw.get("notes"), list) else []:
         if isinstance(n, dict) and n.get("level") in ("warn", "info") and isinstance(n.get("text"), str):
-            srcs = [u for u in n.get("sources") or [] if isinstance(u, str) and u.startswith("https://")][:4]
+            srcs = n.get("sources") if isinstance(n.get("sources"), list) else []
+            srcs = [u for u in srcs if isinstance(u, str) and u.startswith("https://")][:4]
             notes.append({"id": _short_text(str(n.get("id") or ""), 40), "level": n["level"], "text": _short_text(n["text"], 800),
                           "sources": srcs})
     text = raw.get("text") if isinstance(raw.get("text"), str) else ""

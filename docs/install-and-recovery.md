@@ -59,7 +59,9 @@ nothing.
 4. In the window that opens, type `python tools\check-windows-pc.py` and press Enter.
 
 Each line with `[FIX ]` names something to change. The program also compares the firmware's measurement log with the TPM,
-which is what TGOS's most important check depends on. At the end it lists those of your games (from Steam, the Epic Games
+which is what TGOS's most important check depends on. It names your TPM (for example "AMD fTPM") and its firmware version, and
+says if AMD or Activision list that firmware as needing a BIOS update; that never stops TGOS (E-102, unit-tested only). At the end it
+lists those of your games (from Steam, the Epic Games
 Launcher and the Riot Client) that TGOS's game list knows, and which of them to keep playing on Windows, for example VALORANT and
 League of Legends. For that part it needs PyYAML: type `python -m pip install pyyaml` first. Unit-tested only (E-101); **[UNTESTED]** on
 Windows. On the PC this project is developed on it finds nothing to change

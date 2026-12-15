@@ -4,7 +4,8 @@ pre-check). Decision D-047.
 One command is sent: TPM2_GetCapability for the fixed properties TPM_PT_MANUFACTURER to TPM_PT_FIRMWARE_VERSION_2 (TPM 2.0 Library,
 Part 2, 6.13). It reads no secret, needs no authorization (so it can never count towards a dictionary-attack lockout) and creates no
 object, session or handle. On Linux it goes through the kernel's resource manager (/dev/tpmrm0), which needs root; the Windows
-pre-check sends the same bytes through Windows' TPM Base Services.
+pre-check sends the same bytes through Windows' TPM Base Services. Like the PCR reads of `tgos status`, it waits while another program
+uses the TPM, and at most for the kernel's own command timeouts.
 
 What is found here is shown to the player. It never changes a check, the verdict or an exit code: the checks of `tgos status` decide
 those, and a virtual TPM is recognised there (VIRT-1, KI-42), not here.
@@ -12,19 +13,21 @@ those, and a virtual TPM is recognised there (VIRT-1, KI-42), not here.
 The firmware version is written as Windows' tpm.msc writes "Manufacturer Version" and fwupd writes the TPM's version: the four 16-bit
 halves of TPM_PT_FIRMWARE_VERSION_1 and _2, in decimal (AMD 0x0003005C, 0x00000005 is 3.92.0.5).
 
-The list of faulty firmware has only entries whose versions a primary source names in this form:
+The list of faulty firmware has only entries whose versions a primary source gives:
 
-  AMD-FTPM-ATTEST   AMD fTPM 3.*.0.*: attestation may fail on Windows (AMD PA-420); Activision asks for a BIOS update (Call of Duty)
-  AMD-FTPM-STUTTER  AMD fTPM 3.x below 3.87.0.5, 6.x below 6.0.24.6: short pauses on Windows (AMD PA-410); the Linux kernel's own
-                    thresholds (drivers/char/tpm/tpm-chip.c, tpm_amd_is_rng_defective, Linux 6.3 and 6.4)
-  INTC-302-303      Intel PTT 302.12.*.* and 303.12.*.*: "may need a firmware update" (Activision)
+  AMD-FTPM-ATTEST   warn  AMD fTPM 3.*.0.* (in this form): attestation may fail on Windows (AMD PA-420); Activision asks for a BIOS update
+  INTC-302-303      warn  Intel PTT 302.12.*.* and 303.12.*.* (in this form): "may need a firmware update" (Activision)
+  AMD-FTPM-STUTTER  info  AMD fTPM 3.x below 0x0003005700000005 and 6.x below 0x0006000000180006: the constants of the Linux kernel 6.3 and
+                          6.4 (drivers/char/tpm/tpm-chip.c, tpm_amd_is_rng_defective) for the stutter that AMD describes in PA-410 for
+                          Windows. Shown as 3.87.0.5 and 6.0.24.6; the kernel's comment writes them 3.57.y.5 and 6.0.18.6, and which
+                          reading AMD meant is not known. TGOS follows the constants, as the kernel did. Only "info": Linux 6.5 and newer
+                          does not use an AMD fTPM for random numbers, the use Linux tied to the stutter.
 
 Known flaws that are not on the list, because no primary source gives their versions in a form the TPM reports, are in KI-71.
 """
 from __future__ import annotations
 
 import os
-import select
 import struct
 from dataclasses import asdict, dataclass, field
 
@@ -38,10 +41,9 @@ PT_FIRMWARE_VERSION_2 = 0x10C
 WANTED = tuple(range(PT_MANUFACTURER, PT_FIRMWARE_VERSION_2 + 1))   # 0x105 to 0x10C: eight properties
 MAX_RESPONSE = 4096
 DEVICE = "/dev/tpmrm0"
-TIMEOUT = 5.0           # seconds; a TPM answers GetCapability in milliseconds
 
-# TCG TPM Vendor ID Registry (Family 1.2 and 2.0, version 1.07), as fwupd's plugins/tpm/tpm.quirk lists it: the four ASCII characters of
-# TPM_PT_MANUFACTURER, without trailing NUL or spaces.
+# TCG TPM Vendor ID Registry (Family 1.2 and 2.0, version 1.07), the codes as fwupd's plugins/tpm/tpm.quirk lists them: the four ASCII
+# characters of TPM_PT_MANUFACTURER, without trailing NUL or spaces. The names are the makers' own (fwupd writes "ST Microelectronics").
 MAKERS = {
     "AMD": "AMD", "ANT": "Ant Group", "ATML": "Atmel", "BRCM": "Broadcom", "CSCO": "Cisco", "FLYS": "Flyslice", "ROCC": "Rockchip",
     "GOOG": "Google", "HPI": "HPI", "HPE": "HPE", "IBM": "IBM", "IFX": "Infineon", "INTC": "Intel", "LEN": "Lenovo",
@@ -59,6 +61,7 @@ KIND_TEXT = {
     "microsoft": "a TPM by Microsoft: Pluton in the processor, or the virtual TPM of Hyper-V",
     "chip": "a separate TPM chip by {maker}",
     "virtual": "a virtual TPM ({why})",
+    "software": "TPM software ({why}), although no virtual machine was detected",
     "other": "a TPM by {maker}",
 }
 
@@ -66,6 +69,8 @@ PA_410 = "https://www.amd.com/en/resources/support-articles/faqs/pa-410.html"
 PA_420 = "https://www.amd.com/en/resources/support-articles/faqs/pa-420.html"
 ACTIVISION = "https://support.activision.com/articles/trusted-platform-module-and-secure-boot"
 KERNEL = "https://github.com/torvalds/linux/blob/v6.4/drivers/char/tpm/tpm-chip.c"
+# systemd-detect-virt prints these for containers. A container that is given /dev/tpmrm0 uses the host's TPM: it is judged by its maker.
+CONTAINERS = {"docker", "podman", "lxc", "lxc-libvirt", "systemd-nspawn", "openvz", "rkt", "wsl", "proot", "pouch"}
 
 
 class TpmInfoError(Exception):
@@ -88,7 +93,7 @@ class TpmInfo:
     vendor_string: str = ""         # TPM_PT_VENDOR_STRING_1 to _4, printable ASCII only
     firmware: str = ""              # a.b.c.d, as tpm.msc and fwupd write it
     firmware_raw: str = ""          # 0x + 16 hex digits: VERSION_1, VERSION_2 (as the Linux kernel prints it)
-    kind: str = ""                  # amd-ftpm | intel-ptt | pluton | microsoft | chip | virtual | other
+    kind: str = ""                  # amd-ftpm | intel-ptt | pluton | microsoft | chip | virtual | software | other
     text: str = ""
     notes: list[Note] = field(default_factory=list)
     error: str = ""
@@ -178,23 +183,30 @@ def describe(props: dict[int, int], virtualization: str | None = None) -> TpmInf
         info.firmware_raw = f"0x{v1:08x}{v2:08x}"
     info.kind, why = classify(info.manufacturer, info.vendor_string, virtualization)
     info.text = KIND_TEXT[info.kind].format(maker=info.maker, why=why)
-    if info.kind != "virtual" and v1 is not None and v2 is not None:
+    if virtualization in CONTAINERS:
+        info.text += f" (seen from a container: {virtualization})"
+    if info.kind not in ("virtual", "software") and v1 is not None and v2 is not None:
         info.notes = firmware_notes(info.manufacturer, v1, v2)
     if info.kind == "pluton":
         info.notes.append(Note("PLUTON", "info", "Linux drives Pluton as a TPM since kernel 6.3. No PC with Pluton has run TGOS yet."))
     elif info.kind == "virtual":
-        info.notes.append(Note("VIRTUAL", "info", "What a virtual TPM measures describes the virtual machine, not a PC; "
-                                                  "TGOS's checks never count it as a real TPM (KI-42)."))
+        info.notes.append(Note("VIRTUAL", "info", "What a virtual TPM measures describes the virtual machine, not a PC. The local "
+                                                  "check TPM-1 warns about it."))
+    elif info.kind == "software":
+        info.notes.append(Note("SOFTWARE-TPM", "warn", "The TPM's maker code is IBM's, whose TPM code software TPMs such as swtpm run. "
+                                                       "No virtual machine was detected, so the local checks count this TPM like a "
+                                                       "physical one; only remote attestation, through the TPM's endorsement "
+                                                       "certificate, shows that it is not one (KI-42)."))
     return info
 
 
 def classify(manufacturer: str, vendor_string: str, virtualization: str | None) -> tuple[str, str]:
     """(kind, why) for KIND_TEXT. Inside a virtual machine every TPM counts as virtual: a TPM passed through to a VM is rare, and
-    what the VM measures is not the PC's start anyway."""
-    if virtualization not in (None, "", "none", "unknown"):
+    what the VM measures is not the PC's start anyway. A container is no virtual machine: its TPM is the host's."""
+    if virtualization not in (None, "", "none", "unknown") and virtualization not in CONTAINERS:
         return "virtual", f"inside a virtual machine: {virtualization}"
     if manufacturer == "IBM":
-        return "virtual", "software: IBM's TPM 2.0 code, which swtpm runs" if vendor_string.startswith("SW") else "software by IBM"
+        return "software", "IBM's TPM 2.0 code, which swtpm runs" if vendor_string.startswith("SW") else "by IBM"
     if manufacturer == "AMD":
         return "amd-ftpm", ""
     if manufacturer == "INTC":
@@ -219,11 +231,13 @@ def firmware_notes(manufacturer: str, v1: int, v2: int) -> list[Note]:
                           [PA_420, ACTIVISION]))
     stutter = (version >> 48 == 3 and version < 0x0003005700000005) or (version >> 48 == 6 and version < 0x0006000000180006)
     if manufacturer == "AMD" and stutter:
-        notes.append(Note("AMD-FTPM-STUTTER", "warn",
-                          "AMD names this fTPM firmware as a cause of short pauses (stutter) on Windows: the fTPM works on the board's flash "
-                          "memory. A BIOS update based on AGESA 1.2.0.7 or newer brings the fixed firmware. Linux 6.5 and newer does not use "
-                          "an AMD fTPM as a source of random numbers, which is the use that Linux tied to the stutter; whether TGOS's own use "
-                          "of the TPM causes pauses here was not measured.",
+        notes.append(Note("AMD-FTPM-STUTTER", "info",
+                          "The Linux kernel 6.3 and 6.4 treated AMD fTPM firmware below 3.87.0.5 (6.x series: below 6.0.24.6) as the cause of "
+                          "the short pauses (stutter) that AMD describes for Windows, where the fTPM works on the board's flash memory. The "
+                          "kernel's comment writes these limits as 3.57.y.5 and 6.0.18.6; which reading AMD meant is not known. AMD says that "
+                          "a BIOS based on AGESA 1.2.0.7 or newer resolves the stutter, but a newer BIOS does not always bring firmware above "
+                          "the kernel's limit. Linux 6.5 and newer does not use an AMD fTPM as a source of random numbers, the use that Linux "
+                          "tied to the stutter; whether TGOS's own use of the TPM causes pauses here was not measured.",
                           [PA_410, KERNEL]))
     if manufacturer == "INTC" and a in (302, 303) and b == 12:
         notes.append(Note("INTC-302-303", "warn",
@@ -235,15 +249,14 @@ def firmware_notes(manufacturer: str, v1: int, v2: int) -> list[Note]:
 # --------------------------------------------------------------------------------------------------------------
 # reading it on Linux
 # --------------------------------------------------------------------------------------------------------------
-def send_linux(cmd: bytes, device: str = DEVICE, timeout: float = TIMEOUT) -> bytes:
-    """One command through the kernel's resource manager. Non-blocking, so that a TPM that does not answer cannot hold up
-    `tgos status` (and the status check during the start) for more than `timeout` seconds."""
-    fd = os.open(device, os.O_RDWR | os.O_NONBLOCK | os.O_CLOEXEC)
+def send_linux(cmd: bytes, device: str = DEVICE) -> bytes:
+    """One command through the kernel's resource manager: write it, read the answer (one read: MAX_RESPONSE is the kernel's
+    TPM_BUFSIZE). It blocks like the PCR reads of `tgos status` do: while another program uses the TPM, and at most for the kernel's own
+    command timeouts. A non-blocking write and a timeout would not bound it either: the kernel's poll and close wait for the command."""
+    fd = os.open(device, os.O_RDWR | os.O_CLOEXEC)
     try:
-        os.write(fd, cmd)
-        ready, _, _ = select.select([fd], [], [], timeout)
-        if not ready:
-            raise TpmInfoError(f"the TPM did not answer within {timeout:g} s")
+        if os.write(fd, cmd) != len(cmd):
+            raise TpmInfoError("the command was not taken whole")
         return os.read(fd, MAX_RESPONSE)
     finally:
         os.close(fd)

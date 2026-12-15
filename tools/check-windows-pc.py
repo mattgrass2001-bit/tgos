@@ -147,17 +147,20 @@ def assess(facts: dict) -> list[tuple[str, str, str]]:
     return out
 
 
+FIRMWARE_NOTES = ("AMD-FTPM-ATTEST", "AMD-FTPM-STUTTER", "INTC-302-303")
+
+
 def assess_tpm(info: dict | None) -> list[tuple[str, str, str]]:
     """INFO lines for the TPM's type and the notes about its firmware (tgos.status.tpminfo). INFO only: they never change the exit status."""
     if not isinstance(info, dict):
         return []
     if not info.get("read"):
-        return [(INFO, "TPM type", f"not read ({info.get('error') or 'no answer'})")]
+        return [(INFO, "TPM type", f"not read: {info.get('error') or 'no answer'}")]
     fw = f", firmware {info['firmware']}" if info.get("firmware") else ""
     out = [(INFO, "TPM type", f"{info.get('text')}{fw}")]
     for n in info.get("notes") or []:
         src = f" ({', '.join(n.get('sources') or [])})" if n.get("sources") else ""
-        out.append((INFO, "TPM firmware", f"{n.get('text')}{src}"))
+        out.append((INFO, "TPM firmware" if n.get("id") in FIRMWARE_NOTES else "TPM type", f"{n.get('text')}{src}"))
     return out
 
 
@@ -280,7 +283,7 @@ def collect() -> dict:
         try:
             facts["tpm_info"] = tpminfo.describe(tpminfo.read_properties(lambda cmd: submit(tbs, ctx, cmd))).to_dict()
         except (OSError, tpminfo.TpmInfoError, struct.error) as exc:
-            facts["tpm_info"] = tpminfo.TpmInfo(error=str(exc)).to_dict()
+            facts["tpm_info"] = tpminfo.TpmInfo(error=str(exc) or exc.__class__.__name__).to_dict()
         size = wintypes.UINT(0)
         tbs.Tbsi_Get_TCG_Log_Ex(0, None, ctypes.byref(size))                                    # TBS_TCGLOG_SRTM_CURRENT
         if size.value:
@@ -364,6 +367,9 @@ def main(argv: list[str] | None = None) -> int:
               "(https://aka.ms/myrecoverykey). Windows may ask for it at the next start.")
     else:
         print("Nothing found that speaks against trying TGOS on this PC. That is no promise: only a start of TGOS itself shows whether it works here.")
+    if any(w == "TPM firmware" for _, w, _ in result):
+        print("The TPM's firmware is on a list of faulty firmware (the INFO lines above). That does not stop TGOS, but a newer BIOS from the maker "
+              "of the board or PC is worth looking for, for Windows too.")
     counts = None if a.no_games else print_games()
     if a.json:
         out = [{"result": k, "item": w, "text": t} for k, w, t in result]
