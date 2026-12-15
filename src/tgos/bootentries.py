@@ -59,9 +59,13 @@ to GRUB on the EFI partition), where "Enroll key from disk" adds the key without
     keeps it equal to the certificate in the image and touches nothing else there (the partition can be Windows' too).
     Whatever goes wrong with it (no EFI partition, read-only, full, damaged) is a note, never a failed `regenerate`;
     `tgos bootentries status` exits 1 when the file is missing, different or unusable (sync_key_file).
-  * GRUB starts the entry by itself when the automatic start of the default entry fails (``fallback``, grub-core/normal/
-    menu.c grub_menu_execute_with_fallback). A key pressed in the menu switches GRUB's automatic start and with it the
-    fallback off, so the title has to speak for itself, too.
+  * GRUB starts the entry by itself when the automatic start of the default entry fails (``fallback``). The block names
+    the entry by its id, and that works only in Fedora's patched GRUB (seen in the lab VMs: evidence/fixes/real-pc/menu/
+    README.md, case missed-request). Upstream GRUB 2.12 reads ``fallback`` as entry numbers only (grub-core/normal/
+    menu.c get_and_remove_first_entry_number): with an id it gives up without a message, and the PC is back at 0.1.7's
+    dead end. No unit test can see this; the release run checks it on the real image (evidence/fixes/real-pc/menu/
+    FIXES.md, F5). A key pressed in the menu switches GRUB's automatic start and with it the fallback off, so the title
+    has to speak for itself, too.
   * The text asks the person to check the key before it is enrolled ("View key 0": the subject's CN and MokManager's
     SHA-1 [Fingerprint] of the file), computed from the same certificate that `regenerate` writes as the key file, so it
     follows a change of the base's key. An EFI partition can be written from Windows, too, and a wrong key that is
