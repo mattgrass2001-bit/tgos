@@ -73,7 +73,9 @@ upgrade`, the path its daily update takes (E-148, PHYSICAL); it starts at the PC
 new version and was `met` three ways:
 the status check during the start (this also proves the PM-2 fix of 0.1.8 on real hardware), `sudo tgos status` after
 the login, and an attestation by its real TPM. Recorded with PHYSICAL evidence. The first two, and the rest of task 2's list, are
-in the report of `tools/first-start-report.py` (E-225); the attestation is not.
+in the report of `tools/first-start-report.py` (E-225); the attestation is not. The same report from the development PC before the
+restart, with 0.1.7 running, is kept to compare with ([E-205](../evidence/fixes/first-start-report/baseline-0.1.7/README.md),
+PHYSICAL): the two version rows NOT SEEN, and KI-01, KI-02, KI-80 and KI-04 as in 0.1.7.
 
 ### 4. Physical validation beyond one PC — owner
 
@@ -123,6 +125,11 @@ such PCs (KI-18).
 Done when the two proposals are written and sent upstream: a lockdown gate for changing IOMMU domain types (risk R2),
 and a measured event that says the IOMMU is active.
 
+**Written (E-109, [D-097](decisions.md#d-097)), not sent:** three kernel patches as one RFC series (a fix for a crash that
+the tests found in unpatched Linux, the lockdown gate, and the IMA record), tried in QEMU with an emulated Intel IOMMU
+(VIRTUAL): [upstream/iommu-lockdown-and-measurement.md](upstream/iommu-lockdown-and-measurement.md). Sending is the
+owner's (table below): it needs the sender's name and sign-off.
+
 ## Housekeeping
 
 - Bring `dev` (and `next`) up to `main` after the release of 0.1.8 is merged.
@@ -144,6 +151,7 @@ Decisions and actions only the owner can take. None of them blocks task 1, excep
 | Restart the development PC into the staged 0.1.8 (the local workaround `amdgpu.runpm=0` is already removed from it, E-148), and let the monitor sleep once | The only test of the rule at a real start (`journalctl -k -t tgos-gpu-runtime-pm` must say "switched off"); the workaround would hide a fault of the rule | [known-issues.md](known-issues.md), KI-80; [record](../evidence/fixes/real-pc/display-wake/README.md) |
 | Fedora's and Bazzite's names and logos in the image | Must be settled before TGOS is given to other people | [known-issues.md](known-issues.md#open-decisions), KI-16 |
 | Whether to file the reports for other projects, and from which account | Drafts, not filed: comments on Mesa, Xwayland and drm/amd issues for KI-80 and KI-82, and a report to the board maker; filing needs accounts | [upstream/README.md](upstream/README.md), E-126 |
+| Whether to send the three kernel patches of task 8, under your name | Only the sender may add the `Signed-off-by` that certifies the patches, and must be able to answer the maintainers' questions; sending puts the name and address on public lists | [upstream/iommu-lockdown-and-measurement.md](upstream/iommu-lockdown-and-measurement.md), E-109 |
 | Whether to send the vendor submission | Draft, not sent | [vendor-submission.md](vendor-submission.md), KI-17 |
 | A longer time limit for `/boot` to appear on very slow disks | Raised by the 0.1.8 work | [known-issues.md](known-issues.md#defects-in-tgos), KI-22 |
 | Confirm that K-6 counts `virtio_mmio.device` | The kernel part of 0.1.8 chose it; the owner has not confirmed | [E-071](../DEVELOPMENT.md), [kernel record](../evidence/fixes/real-pc/kernel/README.md) |

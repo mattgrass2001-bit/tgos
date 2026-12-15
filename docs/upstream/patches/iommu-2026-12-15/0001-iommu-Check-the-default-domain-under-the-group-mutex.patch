@@ -1,0 +1,62 @@
+From 21e151cbdb8b30ac6246617df05679f5b78c7b61 Mon Sep 17 00:00:00 2001
+From: TGOS draft <draft@invalid>
+Date: Tue, 15 Dec 2026 14:16:56 +0000
+Subject: [RFC PATCH 1/3] iommu: Check the default domain under the group mutex
+ in store_type
+
+iommu_group_store_type() checks group->default_domain before it takes
+group->mutex, then dereferences it under the mutex to see whether a DMA
+domain can be switched to DMA-FQ in place. Since commit aa0958570f24
+("iommu: Add iommu_init/deinit_device() paired functions") the default
+domain is freed and the pointer set to NULL, under the same mutex, when
+the last device leaves the group, while the group and its sysfs files
+can live on. A write of "DMA-FQ" that races with the removal of the
+group's last device then dereferences NULL:
+
+  BUG: kernel NULL pointer dereference, address: 0000000000000000
+  RIP: 0010:iommu_group_store_type+0x165/0x210
+  Call Trace:
+   kernfs_fop_write_iter+0x150/0x1f0
+   vfs_write+0x2ac/0x540
+   ksys_write+0x6e/0xf0
+
+Seen in QEMU (q35, emulated Intel IOMMU) on v7.4-rc7: one task keeps
+writing "DMA-FQ" and "DMA" to the type file of an e1000e device's
+group, while another removes the device through sysfs and rescans the
+bus. The oops came within a second, in three of three runs.
+
+Check the default domain again once the mutex is held. The writer needs
+CAP_SYS_ADMIN and CAP_SYS_RAWIO.
+
+An AI coding assistant (Anthropic's Claude Opus 5.5) found this while
+testing other changes to this function, and wrote the fix and this
+changelog. It was tested only in QEMU; see the cover letter.
+
+Fixes: aa0958570f24 ("iommu: Add iommu_init/deinit_device() paired functions")
+---
+ drivers/iommu/iommu.c | 9 +++++++++
+ 1 file changed, 9 insertions(+)
+
+diff --git a/drivers/iommu/iommu.c b/drivers/iommu/iommu.c
+index b486b8bbd..9ce43ec35 100644
+--- a/drivers/iommu/iommu.c
++++ b/drivers/iommu/iommu.c
+@@ -3274,6 +3274,15 @@ static ssize_t iommu_group_store_type(struct iommu_group *group,
+ 		return -EINVAL;
+ 
+ 	mutex_lock(&group->mutex);
++	/*
++	 * The default domain is freed when the last device leaves the group,
++	 * which may have happened since the check above.
++	 */
++	if (!group->default_domain) {
++		ret = -EINVAL;
++		goto out_unlock;
++	}
++
+ 	/* We can bring up a flush queue without tearing down the domain. */
+ 	if (req_type == IOMMU_DOMAIN_DMA_FQ &&
+ 	    group->default_domain->type == IOMMU_DOMAIN_DMA) {
+-- 
+2.43.0
+

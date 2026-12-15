@@ -1,0 +1,21 @@
+diff --git a/drivers/iommu/iommu.c b/drivers/iommu/iommu.c
+index 5897c515e..a08c60ff1 100644
+--- a/drivers/iommu/iommu.c
++++ b/drivers/iommu/iommu.c
+@@ -36,6 +36,7 @@
+ #include <linux/ima.h>
+ #include <linux/seq_buf.h>
+ #include <linux/msi.h>
++#include <linux/delay.h>
+ #include <uapi/linux/iommufd.h>
+ #include <linux/generic_pt/iommu.h>
+ 
+@@ -1139,6 +1140,8 @@ static void iommu_measure_state(struct work_struct *work)
+ 	if (!triggers)
+ 		return;
+ 
++	msleep(3000);	/* TEST ONLY: widen the race window */
++
+ 	buf = kvmalloc(IOMMU_MEASURE_BUF_SIZE, GFP_KERNEL);
+ 	if (!buf) {
+ 		/* Still say that the state may have changed. */
