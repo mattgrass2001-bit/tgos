@@ -1,0 +1,323 @@
+# Everyday Linux gaming annoyances, ranked
+
+**As of 2026-12-15.** This page lists the complaints that Linux desktop and gaming users repeat most, says which ones the
+base (Bazzite) already handles, and ranks the rest by how many people they hit and how easily TGOS can fix them in its
+image. It is about everyday use, not about platform trust. The anti-cheat side is in
+[anti-cheat-trust-gap.md](anti-cheat-trust-gap.md).
+
+Nothing here was run on a real PC or in a VM. Every change listed as done is **UNIT**: a test reads the file that goes into
+the image (or runs the helper program) ([status.md](status.md#verification-levels)). Whether the fix works on a PC is **[UNTESTED]** and each item
+says how to check it.
+
+## How the list was made, and what it cannot show
+
+The research was done on 2026-12-15 from public pages: Bazzite's own documentation of known problems, Universal Blue's
+forum, KDE's forum and bug tracker, Fedora's forum, NVIDIA's developer forum, Arch and Manjaro forums, GamingOnLinux and
+Mesa's documentation. Bazzite's page of
+[common issues and resolutions](https://docs.bazzite.gg/General/issues_and_resolutions/index.html) and
+[common gaming issues](https://docs.bazzite.gg/Gaming/Common_gaming_issues/) were the best single sources, because
+every entry there is a problem that users hit often enough for the maintainers to write it down.
+
+- No complaints were counted. The rank is a judgement from how often a problem shows up in those places, how badly it
+  spoils a game session, and how small the fix is.
+- Only the base's documentation was read, not its files. Where this page says "the base does not do it", it means that
+  its documentation lists the fix as something the user must do. Each item gives a command that checks it on a running TGOS.
+- Problems that need a particular GPU, board or headset cannot be settled in a cloud container. They are listed below,
+  under "Not done".
+
+## Ranking
+
+Impact is how many users meet it and how much it spoils a session. Effort is the work for TGOS in its image.
+
+| Rank | Annoyance | Impact | Effort | State |
+|---|---|---|---|---|
+| 1 | Holding a letter key in a game opens a pop-up of accented characters (Plasma 6.7 and later); movement stops | High: every KDE user who holds W, A, S or D | One config file | On `dev`, UNIT: [1](#1-the-hold-a-key-pop-up-interrupts-games) |
+| 2 | A game closes at once after it was started, because its launch options begin with `gamemoderun` | High: the line is copied from guides and videos | One small script | On `dev`, UNIT: [2](#2-games-that-close-at-once-because-of-gamemoderun) |
+| 3 | Shader stutter comes back because the shader caches are full (1 GB by default in Mesa and in NVIDIA's driver) | Medium to high | One config file | On `dev`, UNIT: [3](#3-shader-stutter-from-full-shader-caches) |
+| 4 | Lag spikes on Wi-Fi from the adapter's power saving | Medium: only Wi-Fi users | One config file | On `dev`, UNIT: [4](#4-wi-fi-lag-spikes) |
+| 5 | The PC's name changes while the session runs: with no static hostname NetworkManager renames it after DHCP, once or twice per start | Medium: broken sessions are possible, and no stable name on the network | One config file | On `dev`, UNIT: [5](#5-the-pcs-name-changes-during-a-session) |
+| 6 | A Bluetooth headset drops to the low-quality "call" sound when a game or an app opens a microphone | Medium | One small file, but a trade-off: opt-in | On `dev`, opt-in, UNIT: [6](#6-a-bluetooth-headset-drops-to-low-quality-sound) |
+| 7 | A game library on a Windows (NTFS) drive: Bazzite calls it unsupported, with compatibility problems or data loss | Medium: dual-boot users | A read-only check and a message | On `dev`, UNIT: [7](#7-games-on-a-windows-drive) |
+| 8 | Source engine games: missing voice lines and custom maps, because SELinux blocks MP3 decoding | Low to medium | An SELinux policy: touches a security boundary | Not done, needs a decision: [C](#c-source-engine-games-and-selinux) |
+| 9 | Commands from guides that the image does not have (`prime-run` and others) | Low | Needs an NVIDIA laptop to check | Not done: [D](#d-other-commands-from-guides) |
+| 10 | Sound pops, crackles or starts late after a pause, because WirePlumber puts a sound device to sleep after 5 seconds | Medium: some hardware, TVs in particular | One small file, a trade-off: opt-in | On `dev`, opt-in, UNIT: [10](#10-sound-that-pops-after-a-pause) |
+| 11 | The mouse cursor flickers or disappears on some graphics cards (Plasma) | Low to medium: depends on the card | One small file, may cost power: opt-in | On `dev`, opt-in, UNIT: [11](#11-a-cursor-that-flickers-or-disappears) |
+| 12 | A second game drive that is not mounted at login, is read-only, belongs to root or is full: Steam cannot install there (the person's own words are in threads that were not read) | Medium to high: everybody with a second drive | The same read-only check | On `dev`, UNIT: [12](#12-a-game-drive-that-is-not-mounted-read-only-without-permission-or-full) |
+| 13 | A game library under `/var`, which Steam's container may not see (one news report) | Low: one report, not tried on TGOS | A note in the same check | On `dev`, UNIT: [13](#13-a-library-under-var) |
+
+## Already handled by the base or by Fedora
+
+These came up in the research and need nothing from TGOS. "Seen" means TGOS has evidence of its own.
+
+- **Too few memory maps** (games such as The Finals, Hogwarts Legacy, DayZ and Counter-Strike 2 crashed with the old limit
+  of 65530). Fedora and Ubuntu raised `vm.max_map_count` to 1048576 in 2024
+  ([GamingOnLinux](https://www.gamingonlinux.com/2024/04/arch-linux-changes-vmmax-map-count-to-match-fedora-ubuntu-for-better-gaming)).
+  The base is Fedora 45. Check on a running TGOS: `sysctl vm.max_map_count`. [UNTESTED]
+- **NVIDIA does not wake from sleep** after the card's memory was not saved. The NVIDIA image loads the driver with
+  `NVreg_PreserveVideoMemoryAllocations=1` (seen in the boot of the NVIDIA variant, VIRTUAL, without an NVIDIA card:
+  [record](../evidence/M5/nvidia-variant-boot-0.1.1.txt)). Other sleep problems of NVIDIA cards (the "flip event timeout"
+  and a frozen desktop shell) have no known fix in the image.
+- **No network or a lost Windows clock next to Windows:** the installer of 0.1.8 sets the clock chip right (KI-03), and
+  `tools/check-windows-pc.py` checks a Windows PC before the install. Windows' Fast Startup can only be turned off in Windows.
+- **NVIDIA runtime in Flatpak apps out of date after an update,** a Gigabyte board that does not wake, HDMI-CEC, a hybrid
+  laptop that runs games on the weak GPU, and the abandoned `iwd` back end: Bazzite has a service or a switch for each
+  (its [issues page](https://docs.bazzite.gg/General/issues_and_resolutions/index.html)).
+- **`/dev/ntsync` for Proton:** Bazzite ships it (research note R7-11).
+- **The screen locks or the PC sleeps while a game is played with a controller.** In January 2026 Plasma 6.6 was announced to count controller input as activity ("Using a game controller will now count as 'activity'", Nate Graham in
+  [GamingOnLinux](https://www.gamingonlinux.com/2026/01/kde-plasma-6-6-will-finally-stop-the-system-sleeping-when-gaming-with-a-controller); the bug was opened in 2013).
+  Whether the base's Plasma is that new was not read. Check on a running TGOS: `plasmashell --version`. [UNTESTED]
+- **Controllers that move the pointer and press keys on the desktop** ("Allow using as pointer and keyboard", on in Plasma 6.7.0; Start opened the menu, the sticks moved the mouse). The KDE maintainer called it an oversight and
+  turned it off by default in 6.7.1 ([KDE forum](https://discuss.kde.org/t/controller-setting-allow-using-as-pointer-and-keyboard-should-not-be-default/47983)); one user in that thread says an update turned it on again. Same check as above.
+- **Shutdown that waits 90 seconds for a service** ("a stop job is running"). Fedora's change for Fedora 38 cut the wait to 45 seconds
+  ([change page](https://fedoraproject.org/wiki/Changes/Shorter_Shutdown_Timer)); a Fedora forum thread is titled "45 second timeout at shutdown". That the base has it was not checked:
+  `systemctl show -p DefaultTimeoutStopUSec`. [UNTESTED]
+- **The file indexer (Baloo) reading the whole home folder.** Fedora's package narrows the default folders to Documents, Music, Pictures, Videos and Downloads (a participant in
+  [KDE's forum](https://discuss.kde.org/t/discussion-on-baloo-defaults/39526); their role is not named there). The base was not read.
+
+## The five fixes
+
+Each fix is a file in `image/files/`, which the build installs as it is (`image/build/build.sh`, step 3). Each has its own
+test file, and each of its tests fails on the old image, which has no such file. The pull requests go to `dev` one at
+a time; the table above says which are in.
+
+### 1. The hold-a-key pop-up interrupts games
+
+- **What people see.** Plasma 6.7 added "Alternate characters: Show popup when holding a key". Holding S in a game opens a
+  pop-up of ś š ş ß §, and the character stops. A Fedora user reported it for games on KDE 6.7.2
+  ([Fedora Discussion](https://discussion.fedoraproject.org/t/keyboard-presses-are-broken-in-games-due-to-os-wanting-me-to-choose-between-literals/197704)).
+  KDE's forum has more threads
+  ([one](https://discuss.kde.org/t/how-do-i-disable-the-hold-key-for-accents-feature-on-plasma-6-7/47848)).
+  Bazzite lists the manual fix under "Desktop environment" on its issues page. A KDE bug report about the same component
+  (plasma-keyboard 6.7.6) says the switch also stops a stuck-key fault
+  ([bug 529307](http://www.mail-archive.com/kde-bugs-dist@kde.org/msg1235675.html)).
+- **The fix.** `image/files/etc/xdg/plasmakeyboardrc` sets `diacriticsPopupEnabled=false` in `[General]`. That is the
+  key that the settings page writes when the box is cleared, in `~/.config/plasmakeyboardrc` (read from the same two
+  sources above). `/etc/xdg` is the system-wide default of KDE's configuration, and the person's own file wins over it.
+  The file does not lock the key. That the settings page writes an explicit `true` when someone turns the pop-up back
+  on, and so overrides the system default, is how KDE's configuration classes behave in general; it was not checked
+  for this component. [UNTESTED]
+- **Not covered.** The login screen has its own copy of the setting (Plasma Login Manager's home), which a game does not see.
+- **Check on a running TGOS.** `kreadconfig6 --file plasmakeyboardrc --group General --key diacriticsPopupEnabled`
+  prints `false`; hold a letter key in a text field: no pop-up. [UNTESTED]
+- **Test.** `tests/test_keyboard_popup_default.py`.
+
+### 2. Games that close at once because of `gamemoderun`
+
+- **What people see.** Many guides tell people to put `gamemoderun %command%` in a game's launch options. Bazzite removed
+  GameMode from its images (version 41.20250206, by a post on Universal Blue's forum), so the command does not exist and
+  the game does not start. Bazzite's page of common gaming issues says that games will not launch with that option and
+  that GameMode is neither installed nor supported ([page](https://docs.bazzite.gg/Gaming/Common_gaming_issues/));
+  the forum post says that none of the poster's Steam games would launch
+  ([thread](https://universal-blue.discourse.group/t/psa-gamemoderun-has-been-removed-from-bazzite/6687)).
+- **The fix.** `image/files/usr/bin/gamemoderun` starts the command it is given with `exec`: the same process, arguments,
+  environment (bash adds only `PWD`, `SHLVL` and `_`), signals, working directory and exit status. It says on standard
+  error that GameMode is not part of TGOS. Bazzite's page says that GameMode usually does nothing on modern hardware
+  and can lower performance, so little is lost. No library is loaded and no setting is changed. If a later base ships a
+  `gamemoderun` of its own, the build leaves TGOS's file out and prints a note, so the stand-in never replaces the real
+  program.
+- **Risk.** If a person layers the real `gamemode` package with `rpm-ostree`, this file may collide with the package's own
+  `/usr/bin/gamemoderun`; Bazzite does not support layering it. [UNTESTED]
+- **Check on a running TGOS.** Put `gamemoderun %command%` in a game's launch options: it starts.
+- **Test.** `tests/test_gamemoderun_shim.py` runs the script, and runs build.sh's install loop against a fake base with and
+  without a `gamemoderun`.
+
+### 3. Shader stutter from full shader caches
+
+- **What people see.** Games compile shaders while they run, and the result is kept in a cache of limited size. Mesa's
+  default is 1 GB ([Mesa documentation](https://docs.mesa3d.org/envvars)); NVIDIA's driver also stops at about 1 GB and
+  then deletes cached shaders, so a game compiles them again at every start
+  ([NVIDIA forum](https://forums.developer.nvidia.com/t/pre-compiled-shader-cache-cleaned-by-nvidia-driver-causing-stutter-when-launching-vulkan-apps/336196.md),
+  reports on drivers of the 5xx and 6xx series). Ubuntu's gaming guide recommends 12 GB or more for a 2 TB drive
+  ([page](https://discourse.ubuntu.com/t/gaming-on-26-04-lts/84950)).
+- **The fix.** `image/files/usr/lib/environment.d/60-tgos-shader-cache.conf` sets `MESA_SHADER_CACHE_MAX_SIZE=10G` and
+  `__GL_SHADER_DISK_CACHE_SIZE=10737418240` (the same 10 GiB) for the programs of the user's graphical session (systemd's
+  `environment.d`; an ssh login does not get them). It does not set `__GL_SHADER_DISK_CACHE_SKIP_CLEANUP`, which would remove
+  the limit altogether.
+- **Doubt about NVIDIA.** The people in NVIDIA's thread set that variable too, and one of them wrote that the raised size
+  alone still lost shaders between starts. So the NVIDIA line may not be enough. The Mesa line follows Mesa's documentation.
+- **Cost.** A cache can now grow to 10 GB before shaders are dropped. Deleting `~/.cache/mesa_shader_cache` and NVIDIA's
+  cache folder gives the space back.
+- **Not known.** Whether Steam overrides these values for the games it starts was not checked. The default matters most for
+  games started by other launchers and for NVIDIA's cache.
+- **Check on a running TGOS.** `systemctl --user show-environment | grep -E 'MESA_SHADER|__GL_SHADER'` after a login.
+  [UNTESTED]
+- **Test.** `tests/test_shader_and_wifi_defaults.py`.
+
+### 4. Wi-Fi lag spikes
+
+- **What people see.** Wi-Fi power saving makes the adapter sleep between packets, which shows as ping spikes in online
+  games. Bazzite documents the fix as a manual file edit ([page](https://docs.bazzite.gg/General/issues_and_resolutions/index.html));
+  a Fedora user wrote the same tip ([Fedora Discussion](https://discussion.fedoraproject.org/t/tip-lower-wifi-latency-by-disabling-wifi-power-management/74534)).
+- **The fix.** `image/files/usr/lib/NetworkManager/conf.d/90-tgos-wifi-powersave.conf` sets `wifi.powersave = 2`
+  (disabled) as the default of every connection that sets nothing itself.
+- **Cost.** A laptop on battery uses a little more power. A person who wants power saving back writes a file of the same
+  name in `/etc/NetworkManager/conf.d/` with `wifi.powersave = 3`, or sets it for one connection in the network settings.
+- **Check on a running TGOS.** `NetworkManager --print-config` shows `wifi.powersave=2` in `[connection]`; after a
+  connection is up, `iw dev <name> get power_save` says `off`. [UNTESTED]
+- **Test.** `tests/test_shader_and_wifi_defaults.py`.
+
+### 5. The PC's name changes during a session
+
+- **What people see.** A PC with an empty or missing `/etc/hostname` has no static name. NetworkManager then renames it
+  after the name that DHCP or a reverse DNS lookup gives (its `hostname-mode` is `default`), when a network comes up and
+  again when a lease changes ([bug 2120039](https://bugzilla.redhat.com/show_bug.cgi?id=2120039): the name changed at a
+  lease renewal, and the maintainer called it intended). An image starts like that. A related Bazzite report is of a name that
+  fell back to the image's default after an update, with an empty `/etc/hostname`
+  ([Universal Blue forum](https://universal-blue.discourse.group/t/hostname-changed-on-update/7835)); that is another
+  mechanism, which this fix does not change. On KDE a name that changed while the system started once broke the login screen
+  and X programs, because X authority entries are tied to the name
+  ([Red Hat bug 1370222](https://bugzilla.redhat.com/show_bug.cgi?id=1370222), fixed in KDE's login manager in 2017).
+  On the owner's PC `hostnamectl` shows no static hostname, and the journal has NetworkManager setting the name "from
+  DHCPv4" and systemd-hostnamed taking it as the transient name, once or twice per start
+  ([note](../evidence/physical/hostname-renaming-2026-12-15.md): PHYSICAL, relayed; the raw output stays out of this public
+  repository because it holds the PC's names).
+- **When it helps.** Only if the PC has no static name. `hostnamectl` shows "Static hostname:" empty or unset in that case,
+  as on the owner's PC. If it shows a name, NetworkManager already leaves the PC alone ("If a valid static hostname is
+  set, NetworkManager will skip the update", NetworkManager.conf(5)), and the cause of a changing name is somewhere else.
+- **The fix.** `image/files/usr/lib/NetworkManager/conf.d/90-tgos-hostname.conf` sets `hostname-mode=none` in `[main]`:
+  "NetworkManager will not manage the transient hostname and will never set it"
+  ([NetworkManager.conf(5)](https://networkmanager.dev/docs/api/latest/NetworkManager.conf.html)). The PC then keeps the
+  name that os-release gives (`DEFAULT_HOSTNAME`, "tgos", written by `image/build/branding.py`). A name that the person set
+  with `hostnamectl set-hostname` is static, and NetworkManager never replaced it, so it stays.
+- **Cost.** Nobody gets a name from the router any more, and two PCs with this image on one network have the same name until
+  one gets another with `hostnamectl set-hostname`. Someone who wants the old behaviour writes a file of the same name in
+  `/etc/NetworkManager/conf.d` with `hostname-mode=default`.
+- **Not done.** Writing a static name at install (the installer could ask for one) is a bigger change and needs a VM.
+- **Check on a running TGOS.** `NetworkManager --print-config` shows `hostname-mode=none` in `[main]`; `hostnamectl` shows
+  the same transient name for a whole session, and a renewed lease does not change it. [UNTESTED]
+- **Test.** `tests/test_hostname_default.py` reads the file and models NetworkManager's rules for shadowing and order, so a
+  file of `/etc` with the same name, or a later file, that undoes the setting fails it.
+
+## The opt-in fixes
+
+Three complaints have a fix that gives something up, so they are not defaults of the image. `ujust tgos-tweaks` turns each one on or off for the person who runs it:
+`ujust tgos-tweaks` lists them, `ujust tgos-tweaks NAME` says what one does and costs, and `ujust tgos-tweaks NAME on` or `off` writes or removes its file.
+
+- A tweak is one small file in the person's own settings folder (`~/.config`, or `$XDG_CONFIG_HOME` if it is an absolute path). Nothing is written below `/usr` or `/etc`, no password is asked, and the image does not change.
+- The helper (`image/files/usr/libexec/tgos/tgos-tweak`) changes files only. It does not restart WirePlumber or log anybody out; it says what to do.
+- Turning a tweak off removes only a file whose whole text is what the helper writes. A file of the same name that somebody else made or edited (also one that has the helper's mark), a link (a settings manager can make one; also as a folder
+  above the file), and anything that is not a plain file are never changed or removed. The settings folder itself may be a link.
+- The recipe refuses to run as root, because the files would go into root's settings.
+- Everything the helper writes is [UNTESTED] on a PC: no WirePlumber or KWin has read these files. The checks below say how to see it.
+
+### 6. A Bluetooth headset drops to low-quality sound
+
+- **What people see.** A game or an app opens a microphone, and the headset changes from its music profile to the call profile (HSP/HFP), which sounds much worse. Reports:
+  [Manjaro forum](https://forum.manjaro.org/t/bluetooth-headset-falls-into-headset-speech-optimised-low-quality-profile-when-running-games/179578),
+  [KDE bug 491511](https://bugs.kde.org/show_bug.cgi?id=491511), [Fedora Discussion](https://discussion.fedoraproject.org/t/bluetooth-headphones-disable-pipewire-autoswitching/130312).
+  WirePlumber's documentation says the setting `bluetooth.autoswitch-to-headset-profile` is on by default and that the device "is automatically switched to headset mode (HSP/HFP) when an application starts recording"
+  ([settings](https://pipewire.pages.freedesktop.org/wireplumber/daemon/configuration/settings.html)).
+- **The tweak `bluetooth-headset`.** `~/.config/wireplumber/wireplumber.conf.d/60-tgos-bluetooth-keep-quality.conf` sets `bluetooth.autoswitch-to-headset-profile = false` in `wireplumber.settings`. The headset stays in the music profile.
+- **Cost.** In the music profile the headset offers no microphone. A person who needs the headset's own microphone chooses the call profile by hand in the sound settings, or uses another microphone.
+- **Not known.** The thread on Fedora Discussion edits WirePlumber's system file instead; its first poster writes that they "managed to change the wireplumber config to disable this 'feature'" and gives no further result, and the one reply says it could not be tested.
+  The form used here is WirePlumber's own for settings in a fragment ([its documentation](https://pipewire.pages.freedesktop.org/wireplumber/daemon/configuration/modifying_configuration.html) shows it for another setting). The WirePlumber of the base was not read; fragments need version 0.5.
+  A value saved earlier with `wpctl settings --save` may win over a fragment (not checked). The setting for a single device (`bluetooth.disable-autoswitch` in `monitor.bluez.rules`) was not used.
+- **Check on a running TGOS.** After `systemctl --user restart wireplumber`, `wpctl settings` lists `bluetooth.autoswitch-to-headset-profile` as `false`; then open a game or a recorder with a headset connected: the profile stays. [UNTESTED]
+- **Test.** `tests/test_everyday_tweaks.py`.
+
+### 10. Sound that pops after a pause
+
+- **What people see.** WirePlumber puts a sound device to sleep after 5 seconds without sound; waking it can come with a pop, a crackle or a delay. A thread on Fedora Discussion (Fedora 40, after WirePlumber 0.5 changed its file format) describes delay, popping and cracking, and a reply gives the file below; the reply does not say whether it helped
+  ([thread](https://discussion.fedoraproject.org/t/audio-delay-crackling-popping/102599/14)). A PipeWire issue
+  ([pop on source start and stop, 2547](https://gitlab.freedesktop.org/pipewire/pipewire/-/issues/2547)) is about the same symptom, judging by its title; it was not read. WirePlumber's documentation names the default (5 seconds) and says that 0 disables the sleep and leaves the device busy
+  ([ALSA configuration](https://pipewire.pages.freedesktop.org/wireplumber/daemon/configuration/alsa.html)). A summary of Bazzite's repository that was not checked against it says that Bazzite ships such a rule for its Steam Deck images only.
+- **The tweak `sound-idle`.** `~/.config/wireplumber/wireplumber.conf.d/60-tgos-sound-no-idle-suspend.conf` adds a rule to `monitor.alsa.rules` that matches the nodes `~alsa_output.*` and `~alsa_input.*` and sets `session.suspend-timeout-seconds = 0`.
+- **Cost.** The devices stay awake and busy while the session runs: a little more power. Devices that are not ALSA nodes (Bluetooth, for example) are not changed.
+- **Not every pop.** A poster on a [Manjaro thread](https://forum.manjaro.org/t/how-to-configure-pipewire-to-stop-speaker-continiously-popping-before-first-sound-played/145524) set the same timeout to 0 (in WirePlumber 0.4's Lua file) and
+  still had a pop every second until the first sound played after login; a second file of the same kind did not help either, and the thread has no answer. So this tweak does not cure every pop.
+  What was set there is the old file format; whether the new one behaves differently was not shown.
+- **Check on a running TGOS.** After `systemctl --user restart wireplumber`, `pw-dump | grep suspend-timeout` shows `0` on the output node; a pause of ten seconds and then a sound starts without the pop. [UNTESTED]
+- **Test.** `tests/test_everyday_tweaks.py`.
+
+### 11. A cursor that flickers or disappears
+
+- **What people see.** On some graphics cards the mouse cursor flickers or vanishes in Plasma. Bazzite's page of common issues gives the fix: a file `~/.config/environment.d/99-kwin-force-sw-cursor.conf` with `KWIN_FORCE_SW_CURSOR=1`, and says: "This fix may negatively affect the battery life of your laptop or handheld"
+  ([page](https://docs.bazzite.gg/General/issues_and_resolutions/index.html)).
+- **The tweak `software-cursor`.** `~/.config/environment.d/99-tgos-software-cursor.conf` has the same line. KWin then draws the cursor itself.
+- **Cost.** It may use more power. It helps only the people whose cursor misbehaves, which is why it is not a default.
+- **Check on a running TGOS.** After the next login, `systemctl --user show-environment | grep KWIN_FORCE_SW_CURSOR` prints `KWIN_FORCE_SW_CURSOR=1`. That the cursor stops flickering needs the affected card. [UNTESTED]
+- **Test.** `tests/test_everyday_tweaks.py`.
+
+## The check of the game drives
+
+`ujust check-game-drives` reads Steam's list of library folders (`libraryfolders.vdf`, in Steam's folder under `~/.local/share`, `~/.steam` or the Flatpak's) and the kernel's table of mounts (`/proc/self/mountinfo`), and says what is wrong with each
+folder where games are kept. The helper is `image/files/usr/libexec/tgos/tgos-game-drives`.
+
+- It is read-only: it changes no file, starts no program, and asks for no password. It prints what is wrong and what to do, and does not do it. The last line says "Nothing was changed."
+- Exit status 0: nothing wrong found (a note is not a problem). 1: at least one problem. 2: the check could not be made (no list of libraries, a table of mounts that cannot be read, a list that is cut).
+- It does not judge a drive by its name or label, and it does not know what is on it: it reads only the folder, the mount that contains it (`findmnt -T FOLDER` shows the same) and the free space.
+- Everything it says about real PCs is **[UNTESTED]**: the tests use made-up lists and tables (UNIT).
+
+### 7. Games on a Windows drive
+
+- **What people see.** Bazzite's FAQ says that a Windows game library is unsupported there and can cause compatibility problems or data loss, that the same applies to FAT32 and exFAT, and that Btrfs or ext4 are
+  recommended for gaming drives ([FAQ](https://docs.bazzite.gg/General/FAQ/); the wording here is a paraphrase, not a quotation). Its page of common gaming issues tells people to keep games off NTFS partitions
+  ([page](https://docs.bazzite.gg/Gaming/Common_gaming_issues/)). TGOS is meant to run next to Windows, so its users meet this more than others.
+- **The check.** It names a library on `ntfs`, `ntfs3`, `ntfs-3g` or `fuse.ntfs-3g`, on `fuseblk` (a FUSE driver; usually NTFS, but it can be exFAT, and the message says so), and on FAT and exFAT (`vfat`, `msdos`, `exfat`, `fuse.exfat`).
+  For each of them it paraphrases Bazzite's FAQ (unsupported there, compatibility problems or data loss, Btrfs or ext4 recommended). For FAT and exFAT it adds that they have no Unix permissions and no symbolic links (a property of these file
+  systems, not a claim from the FAQ). It does not say that a game will fail to start: the FAQ does not say so, and this check has not seen it happen. For NTFS it adds that the Storage page of Steam's settings adds a drive. [UNTESTED]
+- **Not known.** Whether an NTFS drive mounted with options that give Unix permissions works for a given game was not tried; the check follows Bazzite's statement and does not judge options.
+- **Check on a running TGOS.** Put a library on an NTFS drive in Steam, run `ujust check-game-drives`: one PROBLEM about NTFS, exit status 1. [UNTESTED]
+- **Test.** `tests/test_game_drives.py`.
+
+### 12. A game drive that is not mounted, read-only, without permission or full
+
+- **What people see.** Two threads on Universal Blue's forum, found by title and not read: "Auto-Mounting Secondary Drives"
+  ([thread](https://universal-blue.discourse.group/t/auto-mounting-secondary-drives/970)) and "[ISSUE] Drive dissappears after reboot"
+  ([thread](https://universal-blue.discourse.group/t/issue-drive-dissappears-after-reboot/10099)). What Steam shows for a library on a drive that is not mounted (for example games as not installed) is **[UNTESTED]**: no source was read for it.
+  A third thread, "Steam library broken with error message", turned out to be about `LD_PRELOAD`, and is not used.
+- **The check.** For a folder that exists it says PROBLEM if: the drive is mounted read-only (in the mount's or the file system's options), or with `noexec`; the person cannot write in the folder (a drive mounted by root belongs to root; it prints
+  `sudo chown "$USER" FOLDER` with the folder quoted); or the folder is in a place for drives (`/mnt`, `/var/mnt`, `/media`, `/run/media`) but on the system's own drive (`/` or `/var`), which is what an unmounted drive's empty mount point looks like, and games installed
+  there would fill the system drive. That last case is a PROBLEM when the folder has no `steamapps` folder in it, and only a NOTE when it has one (Steam has used it, so it may be a plain folder of a PC with one drive; the note says that then it does not apply).
+  For a folder that is not there it says the drive is probably not mounted, and names the usual cure (mount it; or an entry in `/etc/fstab` with the option `nofail`). A drive that mounts on first use (`x-systemd.automount`) is mounted by the check's
+  first look at the folder, and the table is read again after that; if it is still `autofs`, a NOTE says to run the check again. A NOTE, not a problem, for less than 10 GiB free.
+- **Not done.** Setting up the mount. That changes `/etc/fstab` or a unit for a drive that this check cannot identify, so it only says what to do ([D-051](decisions.md#d-051)).
+- **Not known.** That the empty-mount-point test fits how TGOS mounts drives (it was built from how the mount table looks on Fedora-family systems, where `/mnt` is a link to `/var/mnt`).
+- **Check on a running TGOS.** `ujust check-game-drives` with a library on an unmounted drive, a read-only drive, and a drive owned by root: one PROBLEM each. [UNTESTED]
+- **Test.** `tests/test_game_drives.py`.
+
+### 13. A library under `/var`
+
+- **What people see.** A news report about a Steam beta says that Steam's client runs in a container that can see only certain folders, `/var` not among them, so a library there vanishes and its games show an Install button; `/mnt`, `/srv`, `/media`,
+  `/home` and `/opt` are named as working places ([mixed-news.com](https://mixed-news.com/en/steam-container-client-var-game-library-not-mounted-13743/)). The report does not mention Fedora's immutable systems. On them `/mnt` is a link to `/var/mnt`, so
+  whether a library at `/var/mnt/...` is hidden on TGOS is **[UNTESTED]**.
+- **The check.** For a library whose path in Steam's list starts with `/var/` and is not inside the person's home folder, a NOTE (not a problem): what the report says (one report, "not tried on TGOS"), and to add the library again by its `/mnt/NAME` path in Steam's Storage settings.
+- **Test.** `tests/test_game_drives.py`.
+
+## Not done
+
+(Items A and B, the Bluetooth headset and the Windows drive, are now items 6 and 7 above. The letters C and D stay as they were, because other pages link to them.)
+
+### C. Source engine games and SELinux
+
+Bazzite's page tells people to build an SELinux policy module from the audit log, and warns that it can weaken security.
+A policy module changes a security boundary of TGOS, so it needs a decision record and a review first
+([decisions.md](decisions.md)). Not started.
+
+### D. Other commands from guides
+
+`prime-run` (NVIDIA laptops) and `game-performance` (CachyOS) are pasted the same way as `gamemoderun`. A `prime-run`
+that sets NVIDIA's offload variables on a PC without an NVIDIA GPU would break OpenGL there, so it must check first. It
+needs a hybrid NVIDIA laptop to try on.
+
+### Needs hardware or work upstream
+
+- Waking from sleep on particular NVIDIA, AMD and board combinations; one GPU's lost video output after the display sleeps
+  is owned by a separate thread.
+- HDR and variable refresh rate: they depend on KDE, Mesa and the driver, not on the image.
+- An Xbox controller that loops on Bluetooth: it needs a firmware update from Windows.
+- Windows' Fast Startup that locks the network or the drives: the fix is in Windows.
+- A crackling or popping sound that item 10 does not cure: the cause is a device and a setting, not one default.
+- A system that freezes when memory runs out. Bazzite's maintainer said in a forum thread that it ships systemd-oomd with Fedora's configuration; swap is zram; users there layered earlyoom or set a swap file and zswap, and the thread names no official fix
+  ([thread](https://universal-blue.discourse.group/t/bug-report-bazzite-does-not-handle-oom-properly/11911)). A setting chosen without measuring on a PC that runs out of memory could kill games sooner, so nothing was changed.
+- A PlayStation controller's touchpad that moves the desktop pointer. Search results show threads with these titles, which were not read: "PlayStation 5 DualSense Controller only acting as a Mouse via its touchpad"
+  ([Fedora Discussion](https://discussion.fedoraproject.org/t/playstation-5-dualsense-controller-only-acting-as-a-mouse-via-its-touchpad/126984)) and "Disable PS5 controller touchpad?"
+  ([Universal Blue forum](https://universal-blue.discourse.group/t/disable-ps5-controller-touchpad/4140)). A udev rule is the usual cure; the image's udev check reads udev rules (`image/build/udev-check.py`, KI-49), so a rule needs a controller to try
+  and a change of that check. Not started.
+- Looked at and left out for thin evidence: a desktop that freezes while systemd-coredump handles a crashed game (one Fedora thread, no confirmed cause).
+- The Denuvo lock after more than five Proton changes in a day: the game's choice.
+
+## What would count as proof
+
+A fix here is done at the level **PHYSICAL** only when a person has started TGOS on a PC and seen the symptom go away,
+with the check command's output saved under `evidence/`. Until then it stays UNIT, and the document says so.

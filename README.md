@@ -4,8 +4,14 @@ A Linux gaming distribution that aims to **legitimately** meet the platform-inte
 asks for, first of all Epic's Easy Anti-Cheat (EAC) Linux v2 (announced 2026-10-14). It does not circumvent, deceive or
 patch any anti-cheat, does not impersonate Windows, and adds no signing keys of its own to the protected boot path.
 
-## What version 0.1.7 is, and is not
+## What version 0.1.8 is, and is not
 
+- **0.1.8 is the current version**, released on 2026-12-15 on Bazzite 45.20261207 with kernel 7.3.6-ogc4.1. It repairs the
+  faults that the first real PC showed with 0.1.7 and a critical fault of 0.1.5 to 0.1.7 in how enrolled keys are read
+  (KI-47, UNIT). Its release run passed every step in the lab (E-144, VIRTUAL). What is shown for it, and at which level:
+  [docs/status.md](docs/status.md#versions). Releasing raises no level. The next bullets were written for 0.1.7 and name the
+  version where it matters; 0.1.8's run is recorded in [evidence/M4/0.1.8](evidence/M4/0.1.8) and
+  [evidence/M5/0.1.8](evidence/M5/0.1.8/summary.txt).
 - **It is a research prototype, tested mostly on virtual hardware.** Its release run tried signed updates, rollback, the way
   back to stock Bazzite, an unattended installation from its ISO and the dashboard in VMs with a *virtual* TPM, and every
   step passed. The result is `met_on_virtual_tpm`:
@@ -56,7 +62,7 @@ patch any anti-cheat, does not impersonate Windows, and adds no signing keys of 
   real bootc, ostree and rpm-ostree in containers: 241 facts in 28 scenarios, [log](evidence/M4/0.1.7/helper.txt)). The
   third text is not changed: Bazzite's updater app calls the image "bazzite:stable", which belongs to the open item about
   Fedora's and Bazzite's names, and gives the date of the Bazzite base as the last update, on purpose (DEVELOPMENT.md
-  sections 5a and 6). For a PC that still runs 0.1.6, [install-and-recovery.md §6](docs/install-and-recovery.md#6-updates)
+  sections 5a and 6). For a PC that still runs 0.1.6, [install-and-recovery.md §8](docs/install-and-recovery.md#8-how-updates-were-tested-and-issues-of-old-versions)
   gives the way out, and also says how to stay on a version or go back.
 - **Only one physical PC has run it so far** (first start 2026-12-10, DEVELOPMENT.md E-062 to E-064; every start since: [record](evidence/physical/starts-2026-12-10-to-14.txt)). The project lead
   installed 0.1.7 there by hand, next to Windows, from a USB stick ([log](evidence/physical/usb-stick-0.1.7.txt)). The
@@ -64,7 +70,8 @@ patch any anti-cheat, does not impersonate Windows, and adds no signing keys of 
   without that file, went through, and TGOS started once the kernel key had been confirmed. On that PC `sudo tgos status`
   says `met`, and so does an attestation signed by its real TPM, judged by the development verifier on the same PC
   ([record](evidence/physical/first-start-2026-12-10.md)). The check that runs during the start said `not_met`, because it
-  came before the boot splash had ended: a fault of TGOS, to be fixed in the next version. Attacks on the attestation
+  came before the boot splash had ended: a fault of 0.1.7, repaired in 0.1.8 (shown in a virtual machine, VIRTUAL, not yet on the real PC,
+  [record](evidence/fixes/real-pc/status/README.md)). Attacks on the attestation
   that need no restart (another TPM's keys, old or changed evidence, a forged result) were tried there with the real TPM,
   and each was refused ([record](evidence/physical/security-2026-12-11.md), E-067). Not shown: a second start and
   what needs one (General mode, the other negative tests, a change of version), and any other PC (an AMD processor, a
@@ -74,18 +81,21 @@ patch any anti-cheat, does not impersonate Windows, and adds no signing keys of 
 - **No anti-cheat vendor has accepted or reviewed it.** The verifier in this repository is a development verifier, not fit
   for a public service ([limits](docs/threat-model.md)), and the [vendor submission](docs/vendor-submission.md) is a draft
   that has not been sent.
-- **Two games with an anti-cheat have run on it, and no whole match is recorded yet** ([record](evidence/physical/games-2026-12-11.md),
-  DEVELOPMENT.md E-065; that PC, Protected Gaming Mode). Easy Anti-Cheat loaded through Proton and let the player into an
-  online room (Goose Goose Duck, seconds only); BattlEye kept the native client of Unturned connected to a server of our own
-  for almost 15 minutes. Epic's launcher for Linux finds nothing missing on the PC (in lab VMs it names what is missing,
-  [record](evidence/M7/eac/launcher-check/README.md)), but Fortnite has no record of a run. The owner reports that it plays fully on TGOS, without a version, machine or log
-  ([report](evidence/owner-reports/fortnite-2026-12-15.md)). So no
-  game is called verified ([matrix](docs/game-compatibility-matrix.md)).
+- **One game is verified: Fortnite, with Easy Anti-Cheat Linux v2.** On that PC, with TGOS 0.1.7 in Protected Gaming Mode,
+  the owner played 8 online matches on 2026-12-13 and 14, each in its own EAC session, with no violation and no kick; two
+  Blitz matches were played to their end and won ([record](evidence/physical/fortnite-2026-12-13-and-14.md), DEVELOPMENT.md
+  E-122, read afterwards from the PC's logs). TGOS's own verdict at match time was not recorded. Earlier, Easy Anti-Cheat
+  let Goose Goose Duck into an online room for seconds, and BattlEye kept the native client of Unturned connected to a
+  server of our own for almost 15 minutes ([record](evidence/physical/games-2026-12-11.md), E-065). Every other title is
+  unverified ([matrix](docs/game-compatibility-matrix.md)).
 - **The installer is not published.** Only the updates are meant to be public, and their images on GitHub have been
   public since 2026-12-10 (DEVELOPMENT.md section 5a says where the publication stands). The installer ISO of 0.1.7,
   `tgos-45.20261125-tgos.0.1.7-x86_64-installer.iso` (SHA-256 `67f807a8fa13ebdc7b2e9fbe46440724b9bdb14be0df88c06d8fd4807a860aa9`,
   [build record](evidence/M4/0.1.7/iso/artifacts.txt)), is in `release/` of the original project folder, next to the one of
-  0.1.6; git has only their checksum files. If your copy does not have it, [build it](#build-a-release-lab). The project has no licence yet.
+  0.1.6; git has only their checksum files. The ISO of 0.1.8, `tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso` (SHA-256 `84d4999516961606bf7b9a962fd7936f8fd8a6a849fe54b363fc2c32f206a2a2`,
+  [build record](evidence/M4/0.1.8/iso/artifacts.txt)), was built and installed in the release run (VIRTUAL) and is not published either. If your copy does not have it, [build it](#build-a-release-lab). A PC with stock
+  Bazzite can switch to TGOS instead ([guide §2.1](docs/install-and-recovery.md#21-from-an-installed-bazzite-instead-of-the-iso),
+  **[UNTESTED]**). The project has no licence yet.
 
 ## What it consists of
 - **Base:** a bootc image derived from Bazzite (Universal Blue), pinned by digest. Microsoft UEFI CA → Fedora shim →
@@ -119,6 +129,7 @@ patch any anti-cheat, does not impersonate Windows, and adds no signing keys of 
 | Know what Protected Gaming Mode blocks, and why a check fails | [docs/protected-gaming-mode.md](docs/protected-gaming-mode.md) |
 | Know about games and speed | [docs/game-compatibility-matrix.md](docs/game-compatibility-matrix.md), [docs/performance.md](docs/performance.md) |
 | Know what each anti-cheat asks of the platform, and what TGOS still lacks | [docs/anti-cheat-trust-gap.md](docs/anti-cheat-trust-gap.md) |
+| Know which everyday annoyances of Linux gaming TGOS has fixed, and which it has not | [docs/linux-annoyances.md](docs/linux-annoyances.md) |
 | Understand the design and its limits | [docs/architecture.md](docs/architecture.md), [docs/threat-model.md](docs/threat-model.md), [docs/requirements-matrix.md](docs/requirements-matrix.md) |
 | Test it on real hardware | [docs/physical-validation.md](docs/physical-validation.md) |
 | Repeat the lab, or build a release | [Quick start](#quick-start-lab) and [Build a release](#build-a-release-lab) below, [image/README.md](image/README.md) |

@@ -1,0 +1,5 @@
+18603 bash -c pgrep -af qemu-system | head -2; bash lab/vm-snapshot.sh tgos-dev create m6-protected-0.1.7 2>&1 | tail -2; bash lab/vm-snapshot.sh tgos-dev list 2>&1 | tail -3
+[lab 06:21:11] snapshot m6-protected-0.1.7 created
+1       m6-protected-0.1.7      0 B 2026-12-15 06:21:11  0000:00:00.000          0
+firmware/TPM state captured for:
+  m6-protected-0.1.7

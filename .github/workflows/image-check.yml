@@ -1,0 +1,58 @@
+name: Image checks
+
+# Builds both images from a pull request into dev or main the way the developer build does, and with that runs every check of the image build
+# (image/build/build.sh: rollback-check.py, udev-check.py, the check that tgos-update-kargs reads the image's kargs.d, and the others). Nothing is uploaded,
+# signed or published: the job has read access only and no secrets. The unit tests (tests.yml) do not build the image. On 2026-12-15 a change passed them, was
+# merged, and every dev build after it stopped at rollback-check.py (DEVELOPMENT.md E-133).
+#
+# A push to a branch "release/..." (a release candidate, pinned at a commit of dev for the lab's release run) gets the same build. It is built the way the tag will
+# be built (no -dev build id), in a group of its own, so a later push to dev can never cancel it; before 2026-12-15 every merge into dev cancelled the dev build of
+# the candidate, and dev had to be held still until one passed (HANDOFF-0.1.8.md, step 7).
+on:
+  pull_request:
+    branches: [dev, main]
+    paths: ["image/**", "src/**", "data/**", "packaging/**", "lab/bases.sh", "release/**", "tools/tested-images.py", ".github/scripts/**", ".github/workflows/image*.yml"]
+  push:
+    branches: ["release/**"]
+
+permissions:
+  contents: read
+
+# A newer push to the same pull request or release branch replaces the build in progress. The group is not the one of image.yml, so a release or a dev build is never
+# pushed out, and a push to dev never pushes out this one.
+concurrency:
+  group: tgos-image-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: build ${{ matrix.name }} with every check
+    # Only the project's own branches: a pull request from a fork would run its code in privileged containers on this machine. Only people who may push to the
+    # repository can push a release branch.
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: tgos, variant: desktop }
+          - { name: tgos-nvidia, variant: nvidia-open }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Make room on the disk
+        run: bash .github/scripts/make-room.sh
+      - name: Take the Bazzite image only with Universal Blue's signature
+        run: bash .github/scripts/base-rule.sh
+      - name: Build the image (every check of the build runs; nothing is uploaded)
+        env:
+          NAME: ${{ matrix.name }}
+          VARIANT: ${{ matrix.variant }}
+          MUST_MATCH: "0"
+          DEV: "0"
+          SHA: ${{ github.sha }}
+        run: bash .github/scripts/build.sh

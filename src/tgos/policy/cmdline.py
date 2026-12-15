@@ -21,6 +21,13 @@ applied to the exact measured bytes (one character per byte, i.e. latin-1):
 
 A TGOS protected boot needs none of this: integrity_problems() requires its measured command line to be printable
 ASCII words separated by single spaces, without quote or backslash characters, so that every parser agrees.
+
+The kernel is not the only reader (audit 2026-12-15, CMD-1 and CMD-2). /proc/cmdline shows the same line, and user space
+reads it there with its own rules and to its end, '--' included: systemd (both ' and " quote), dracut, and kmod, whose
+modprobe applies 'module.param=value' options when it loads a module. K-6 judges what these readers apply in their
+reading too (userspace_findings(), module_option_findings()). Those ports were written from memory and then checked against
+the readers' sources (independent review, second round); no boot has shown them, so they are THEORETICAL; see "the line as
+user space reads /proc/cmdline" below.
 """
 from __future__ import annotations
 
@@ -58,6 +65,9 @@ class KernelCmdline:
     # what `rpm-ostree kargs --delete=` has to name.
     words: list[tuple[str, str | None]] = field(default_factory=list)
     marked: bool = False                               # tgos.mode=protected stands anywhere on the WHOLE line (see protected)
+    # Audit CMD-1/CMD-2: the bytes /proc/cmdline shows (without its newline): "BOOT_IMAGE=" + `data` for GRUB's string.
+    # User space reads the line from there (userspace_tokens, kmod_tokens). Empty in a hand-built object: no such readers.
+    proc: bytes = b""
 
     def last(self, key: str) -> str | None:
         """Value of the last occurrence (None if absent; '' for a bare flag)."""
@@ -160,6 +170,39 @@ class KernelCmdline:
         """The words arch/x86/lib/cmdline.c (and the decompressor's copy) look options up in: split at every byte
         <= 0x20, with no quoting and no "--" stop."""
         return self._x86_words
+
+    @cached_property
+    def userspace_tokens(self) -> tuple[tuple[str, str | None, str, str], ...]:
+        """(normalised name, value, the word, reader) of every word that a user-space reader takes from /proc/cmdline, in
+        every reading of USERSPACE_READERS (audit CMD-1); each (name, value) pair once, named with the first reading that
+        has it. Names are compared as the kernel's are ('-' equals '_': systemd's proc_cmdline_key_streq() does the same,
+        dracut's strcmp() less), and a word splits into name and value at its first '=' (dracut-getarg: as next_arg() does).
+        systemd reads /proc/cmdline with its trailing newline (read_full_file()); an unclosed quote takes it into the last word."""
+        line = self.proc.decode("latin-1")
+        with_newline = line + "\n"                     # systemd reads the file whole, newline included (review RC-4)
+
+        def split(words: list[str]) -> list[tuple[str, str | None, str]]:
+            return [(name, value if eq else None, w) for w in words for name, eq, value in [w.partition("=")]]
+        readings = (("systemd", split(systemd_split(with_newline))),
+                    ("systemd-escape", split(systemd_split(with_newline, retain_escape=False))),
+                    ("dracut", [(k, v, _tok(k, v)) for k, v in dracut_getarg_split(line)]), ("shell", split(shell_split(line))))
+        out: dict[tuple[str, str | None], tuple[str, str | None, str, str]] = {}
+        for reader, words in readings:
+            for name, value, w in words:
+                key = (_normalise_key(name), value)
+                out.setdefault(key, (*key, w, reader))
+        return tuple(out.values())
+
+    @cached_property
+    def kmod_tokens(self) -> tuple[tuple[str, str | None, str], ...]:
+        """("module.param" normalised, value, the option as "module.param=value") of every module option that modprobe takes
+        from /proc/cmdline (audit CMD-2): kmod_kcmdline() gives the options per module, and the kernel's module loader reads
+        each option text with parse_args() (kernel/module/main.c load_module()), i.e. with next_arg() once more."""
+        out = []
+        for spelled, module, text in _kmod_kcmdline(self.proc.decode("latin-1")):
+            for param, value in parse_args(text)[0]:
+                out.append((f"{module}.{param.replace('-', '_')}", value, f"{spelled}.{_tok(param, value)}"))
+        return tuple(dict.fromkeys(out))
 
 
 def kstrtobool(v: str | None, portable: bool = False) -> bool | None:
@@ -345,7 +388,8 @@ def parse(raw: str | bytes, strip_image: bool = True) -> KernelCmdline:
         cut = f" [cut here: {len(data)} bytes were measured]"
         data = data[:LINE_LIMIT - len(prefix)]
     tokens, rest = parse_args((prefix + data).decode("latin-1"))
-    out = KernelCmdline(raw=data.decode("utf-8", "replace") + cut, data=data, malformed=malformed, marked=marked)
+    out = KernelCmdline(raw=data.decode("utf-8", "replace") + cut, data=data, malformed=malformed, marked=marked,
+                        proc=prefix + data)
     if strip_image and tokens and tokens[0][0] == "BOOT_IMAGE":
         out.image = tokens.pop(0)[1] or ""
     out.words = list(tokens)
@@ -362,6 +406,183 @@ def _is(*vals):
 
 def _tok(k: str, v: str | None) -> str:
     return k if v is None else f"{k}={v}"
+
+
+# --- The line as user space reads /proc/cmdline (audit 2026-12-15, CMD-1 and CMD-2) --------------------------------------
+# K-6 judged the measured line only as the kernel splits it. But several words it counts on every line (D-009) are applied by
+# programs that read /proc/cmdline themselves, with their own rules and to its end (none of them stops at '--'):
+#   systemd  src/basic/proc-cmdline.c proc_cmdline_strv(), proc_cmdline_parse(), proc_cmdline_get_key(): the debug shell,
+#            breakpoints and systemd.wants= (src/debug-generator/debug-generator.c), and init= for the real root (systemctl
+#            switch-root without an init argument, which initrd-switch-root.service runs: src/systemctl/systemctl-switch-root.c)
+#   dracut   dracut-lib.sh getarg -> dracut-getarg (src/util/util.c in dracut-ng): rd.break, rd.shell (and init= in 80base's
+#            init.sh without systemd). dracut 111 no longer reads the old names rdbreak and rdshell.
+#   kmod     libkmod/libkmod-config.c kmod_config_parse_kcmdline(): 'module.param=value' options, which modprobe and udev's
+#            built-in kmod give a module when they load it (kmod_module_get_options(): for its name or for the alias it was
+#            loaded by)
+# The functions below were first written FROM MEMORY of those sources (systemd 262, dracut 111 and kmod 34, the versions of the
+# 0.1.8 image). The independent review of that fix read the sources (2026-12-15) and found two ports wrong (RC-1, RC-2) and
+# one detail missing (RC-4); they now follow the sources. They stay THEORETICAL until a VM boot with such a line shows what
+# the reader applied. Where a reading differs between versions, every candidate is taken, so that a word ANY of them sees
+# counts (fail closed). On a protected line all of them read the kernel's words: the clean-line rule forbids quotes,
+# backslashes, separators other than single spaces, and '--'.
+SYSTEMD_WHITESPACE = " \t\n\r"             # WHITESPACE (string-util-fundamental.h): extract_first_word()'s separators
+KMOD_SPACE = frozenset(" \t\n\v\f\r")      # kmod_config_parse_kcmdline(): the C space characters end an option (kmod 30 to 34)
+SHELL_IFS = " \t\n"                        # the shell's default IFS
+USERSPACE_READERS = {                      # how a finding names the reading it comes from
+    "systemd": "systemd's reading of /proc/cmdline, where ' and \" quote and a backslash is kept",
+    "systemd-escape": "an older systemd's reading of /proc/cmdline, where ' and \" quote and a backslash escapes",
+    "dracut": "dracut-getarg's reading of /proc/cmdline, with the kernel's quoting and no stop at '--'",
+    "shell": "a shell's word splitting of /proc/cmdline (dracut's older getarg), where quotes are ordinary characters",
+}
+KMOD_READER = "modprobe's reading of /proc/cmdline, which does not stop at '--'"
+
+
+def systemd_split(line: str, retain_escape: bool = True) -> list[str]:
+    """systemd's words of `line`. A port (THEORETICAL; checked against systemd 262's source by the review) of proc_cmdline_strv():
+    strv_split_full(&args, cmdline, NULL, EXTRACT_UNQUOTE|EXTRACT_RELAX|EXTRACT_RETAIN_ESCAPE), i.e. src/basic/extract-word.c
+    extract_first_word() in a loop. systemd gives it the whole file, so /proc/cmdline is read as `line` + "\n":
+      - separators are WHITESPACE (space, tab, newline, return), several count as one, leading ones are skipped;
+      - outside a quote, ' or " anywhere in a word opens a quote that only the same character closes; both are removed
+        (EXTRACT_UNQUOTE), and separators inside the quote belong to the word;
+      - EXTRACT_RETAIN_ESCAPE: a backslash is an ordinary character and is kept, inside quotes too. retain_escape=False reads
+        the line as a systemd without that flag does (versions differ): a backslash makes the next character literal and
+        goes, and a trailing one goes too (EXTRACT_RELAX);
+      - EXTRACT_RELAX: an unclosed quote ends at the end of the line, its text kept;
+      - '' or "" alone is an empty word, and strv_split_full() keeps it."""
+    out: list[str] = []
+    i, n = 0, len(line)
+    while True:
+        while i < n and line[i] in SYSTEMD_WHITESPACE:
+            i += 1
+        if i >= n:
+            return out
+        word: list[str] = []
+        quote = ""
+        while i < n:
+            c = line[i]
+            if c == "\\" and not retain_escape:
+                if i + 1 < n:
+                    word.append(line[i + 1])
+                i += 2
+                continue
+            if quote:
+                if c == quote:
+                    quote = ""
+                else:
+                    word.append(c)
+            elif c in "'\"":
+                quote = c
+            elif c in SYSTEMD_WHITESPACE:
+                break
+            else:
+                word.append(c)
+            i += 1
+        out.append("".join(word))
+
+
+def dracut_getarg_split(line: str) -> list[tuple[str, str | None]]:
+    """dracut's arguments of /proc/cmdline. A port (THEORETICAL; checked against dracut-ng 111's source by the review): getarg in
+    dracut-lib.sh calls dracut-getarg (src/util/util.c), which walks $CMDLINE with a copy of the kernel's next_arg() and compares
+    each name with strcmp(). The copy has the kernel's quoting (only '"', no escape) and the kernel's own isspace()
+    (kernel_isspace(), from lib/ctype.c: 0xA0 included; review RC-2, which reports the same in dracut 055, 059 and 105), but
+    no '--' stop: it is parse_args() without the stop. $CMDLINE is /etc/cmdline.d/*.conf, /etc/cmdline, /proc/cmdline and
+    /run/initramfs/cmdline.d/*.conf joined by getcmdline() in dracut-lib.sh: each line of a file read with 'read -r' (leading
+    and trailing spaces and tabs go), each put after a space, and the four parts joined with spaces, so /proc/cmdline's lines
+    stand between spaces and a space follows the last one. That changes only what stands inside a quote: an unclosed quote at
+    the end takes the space into its word (rd.shell="0 reads as rd.shell=0<SPACE>, which getargbool() takes as true). The files
+    are in the initramfs, which nothing here can read: they are taken as empty."""
+    cmdline = " ".join(part.strip(" \t") for part in line.split("\n")) + " "
+    out: list[tuple[str, str | None]] = []
+    pos, n = 0, len(cmdline)
+    while pos < n and cmdline[pos] in KSPACE:
+        pos += 1
+    while pos < n:
+        param, val, pos = next_arg(cmdline, pos)
+        out.append((param, val))
+    return out
+
+
+def shell_split(line: str) -> list[str]:
+    """A shell's words of /proc/cmdline: field splitting at IFS (space, tab, newline), quote characters ordinary. dracut's
+    getarg did this ('for _o in $CMDLINE') before dracut-getarg, and any script that splits $CMDLINE itself still does.
+    Taken as one more reading (fail closed): which dracut scripts still split this way is not shown."""
+    return [w for w in re.split(f"[{SHELL_IFS}]+", line) if w]
+
+
+def _kmod_underscores(name: str) -> str | None:
+    """kmod's underscores() (shared/util.c): '-' becomes '_', except inside [...]; a ']' outside one, or a '[' without its
+    ']', makes the name invalid (None: kcmdline_parse_result() logs and ignores the option)."""
+    out, i = [], 0
+    while i < len(name):
+        c = name[i]
+        if c == "]":
+            return None
+        if c == "[":
+            j = name.find("]", i)
+            if j < 0:
+                return None
+            out.append(name[i:j + 1])
+            i = j + 1
+            continue
+        out.append("_" if c == "-" else c)
+        i += 1
+    return "".join(out)
+
+
+def kmod_kcmdline(line: str) -> list[tuple[str, str]]:
+    """The module options modprobe takes from /proc/cmdline, as (module name as kmod keeps it, option text), in order."""
+    return [(name, text) for _, name, text in _kmod_kcmdline(line)]
+
+
+def _kmod_kcmdline(line: str) -> list[tuple[str, str, str]]:
+    """kmod_kcmdline(), with the module name as the line spells it in front (for the findings). A port (THEORETICAL; checked
+    against kmod 34's source by the review) of kmod_config_parse_kcmdline() (libkmod/libkmod-config.c), a state machine over the
+    whole line with no '--' stop:
+      - a word ends at a C space character (' ', tab, newline, vertical tab, form feed, return: KMOD_SPACE; review RC-1, the
+        same since kmod 30) or at the end of the line. 0xA0 is an ordinary character. /proc/cmdline's trailing newline ends the
+        last word as the end of the line does. kmod before 30 (only ' ' separated, other quote rules) is not modelled;
+      - every '"' toggles quoting. One as the first character of a word is skipped and put back before the value
+        ("m.p=a b" becomes p="a b"); one anywhere else before the value makes the word ignored; in the value it stays,
+        and a space in a quoted value belongs to it, while a quoted space before the value makes the word ignored;
+      - the module name ends at the first '.', the parameter at the first '=' after it. An '=' in the name or a second '.'
+        in the parameter makes the word ignored. A word with a module and a parameter but no '=' is a flag;
+      - kcmdline_parse_result(): 'modprobe.blacklist=' is a blacklist, not an option, and the module name goes through
+        underscores()."""
+    out: list[tuple[str, str, str]] = []
+    MOD, PARAM, VALUE, IGNORE = range(4)                  # noqa: N806 - kmod's STATE_MODNAME, _PARAM, _VALUE, _IGNORE
+    state, start, quote_start, quoted, dot, eq = MOD, 0, -1, False, -1, -1
+    s = line + "\0"
+    for p, c in enumerate(s):
+        if c == '"':
+            quoted = not quoted
+            if quoted and state == MOD and p == start:
+                quote_start, start = p, p + 1
+            elif state != VALUE:
+                state = IGNORE
+        elif c in KMOD_SPACE or c == "\0":
+            if quoted:
+                if state != VALUE:
+                    state = IGNORE                        # a quoted space outside the value
+                continue
+            if state in (PARAM, VALUE):                   # STATE_COMPLETE
+                module, text = s[start:dot], s[dot + 1:p]
+                if quote_start >= 0 and state == VALUE:   # put the skipped quote back before the value
+                    text = s[dot + 1:eq + 1] + '"' + s[eq + 1:p]
+                name = _kmod_underscores(module)
+                if name is not None and not (module == "modprobe" and text.startswith("blacklist=")):
+                    out.append((module, name, text))
+            state, start, quote_start = MOD, p + 1, -1
+        elif c == ".":
+            if state == MOD:
+                state, dot = PARAM, p
+            elif state == PARAM:
+                state = IGNORE
+        elif c == "=":
+            if state == PARAM:
+                state, eq = VALUE, p
+            elif state == MOD:
+                state = IGNORE
+    return out
 
 
 def as_written(cmd: KernelCmdline | None, token: str) -> str:
@@ -655,6 +876,26 @@ def _module_bool_on(v: str | None) -> bool:  # param_set_bool(): no value sets i
     return v is not None and (v == "" or kstrtobool(v) is True)
 
 
+# Independent review of the CMD-1/CMD-2 fix (found before it): systemd 262 src/debug-generator/debug-generator.c turns
+# systemd.debug_shell into "the boot wants debug-shell.service" and systemd.break=<name> into "wants breakpoint-<name>.service",
+# and it does the same for every systemd.wants=<unit> (rd.systemd.wants= in the initrd; one unit per word, the key compared
+# with streq(), the value put through unit_name_mangle(), which adds ".service" to a name without a unit type). systemd.unit=
+# (rd.systemd.unit= in the initrd) makes a unit the boot's default unit: src/core/main.c takes it if it is a valid unit name
+# and starts it (isolated, or only started where the unit refuses isolation), and the generator hangs the wanted units on it.
+# So these words name the same root shells as the debug words K-6 counts on every line, by another name. Only the units of
+# those debug words count here; every other unit word is judged only on the protected entry (UNIT_CONTROL).
+DEBUG_UNITS = ("debug-shell.service", "breakpoint-pre-udev.service", "breakpoint-pre-basic.service",
+               "breakpoint-pre-mount.service", "breakpoint-pre-switch-root.service")
+DEBUG_UNIT_WHY = "a root debug shell (what systemd.debug_shell or systemd.break starts)"
+
+
+def _debug_unit(v: str | None) -> bool:
+    """The value names one of DEBUG_UNITS, as written or as unit_name_mangle() completes it (debug-shell -> debug-shell.service).
+    Unit names are compared exactly, as systemd loads them. (PID 1 ignores systemd.unit=debug-shell, an invalid unit name; it
+    counts anyway, fail closed.)"""
+    return v is not None and (v in DEBUG_UNITS or v + ".service" in DEBUG_UNITS)
+
+
 DANGEROUS = {
     "selinux": (lambda v: _kul0(v) == 0, "disables SELinux"),
     "enforcing": (lambda v: _kul0(v) == 0, "puts SELinux in permissive mode"),
@@ -667,6 +908,10 @@ DANGEROUS = {
     "systemd.break": (lambda v: v is not None, "pauses the boot at a breakpoint with a root debug shell"),
     "rd.systemd.break": (lambda v: v is not None, "pauses the boot in the initrd with a root debug shell"),
     "rd.shell": (lambda v: v is not None and v not in DRACUT_FALSE, "allows an initramfs root shell"),
+    "systemd.wants": (_debug_unit, "adds to the boot " + DEBUG_UNIT_WHY),
+    "rd.systemd.wants": (_debug_unit, "adds to the initrd's boot " + DEBUG_UNIT_WHY),
+    "systemd.unit": (_debug_unit, "boots into " + DEBUG_UNIT_WHY),
+    "rd.systemd.unit": (_debug_unit, "boots the initrd into " + DEBUG_UNIT_WHY),
     "kgdboc": (lambda v: v is not None, "enables the kernel debugger"),
     "kgdbwait": (lambda v: v is not None, "enables the kernel debugger"),
     "ima_appraise": (_is("off", "fix", "log"), "disables IMA appraisal"),
@@ -986,6 +1231,9 @@ def _log_console_mmio(key: str, v: str) -> bool:
 
 
 _EFIFB_MODEL = re.compile(r"(i17|i20|i24|imac\d*|mini\d*|macbook\d*|mba\d*|mbp\d*)\Z")     # efifb_dmi_list[].optname
+# virtio_mmio.device=<size>@<baseaddr>:<irq>[:<id>] - drivers/virtio/virtio_mmio.c vm_cmdline_set() maps <baseaddr>. '@' then an address then the
+# irq ':' is what makes the kernel map memory; a value without them is rejected and maps nothing.
+_VIRTIO_MMIO = re.compile(r"[^@]*@[^:]+:")
 
 
 def _efifb_address(v: str) -> bool:
@@ -1011,10 +1259,23 @@ def log_address_findings(cmd: KernelCmdline) -> list[str]:
       video=efifb:...base:<address>   drivers/video/fbdev/efifb.c efifb_setup(): the frame buffer the console draws on, where
                         efifb drives the screen (simpledrm normally does). stride: and height: enlarge it beyond the real one, and the
                         names of old Macs (efifb:macbook, or video=macbook, because a value without ':' goes to every driver) set
-                        a fixed address (final review, FR-2). efifb:off, :nobgrt, :nowc, vesafb:off and modes are not counted."""
+                        a fixed address (final review, FR-2). efifb:off, :nobgrt, :nowc, vesafb:off and modes are not counted.
+      virtio_mmio.device=<size>@<address>:<irq>   drivers/virtio/virtio_mmio.c vm_cmdline_set() (CONFIG_VIRTIO_MMIO_CMDLINE_DEVICES=y): the kernel
+                        registers a platform device at <address>, maps it (ioremap), reads the magic and sets up a DMA-capable virtio device there.
+                        Shown live: evidence/fixes/real-pc/kernel/virtio_mmio.sh. Three things make it count where the HW-flagged module parameters
+                        (ramoops.mem_address) do not: the value's own parser is NOT module_param_hw, so lockdown=integrity does not refuse it
+                        (LOCKDOWN_MODULE_PARAMETERS is only for HWPARAM); the new base's systemd (262.2, has_virtio_mmio -> kmod_table) loads the
+                        driver by itself when the word is on the line, so it acts during the measured boot (262.1 did not); and it is a DMA-capable
+                        device at an address root chose. request_mem_region refuses System RAM and reserved ranges (so not kernel RAM), but the
+                        protected entry carries no such word and K-6 reads the measured line, like every other word here."""
     out = []
     for k, v, tok in cmd.tokens:
         if not v:
+            continue
+        if k == "virtio_mmio.device" and _VIRTIO_MMIO.match(v):
+            out.append(f"{tok}: maps a physical memory address given on the command line and puts a DMA-capable virtio device there - the kernel "
+                       "reads and writes its registers, and the 0.1.8 base's systemd (262.2) loads the driver for this word on its own, although "
+                       "lockdown is on")
             continue
         if k in ("earlyprintk", "earlycon", "console") and _log_console_mmio(k, v):
             what = "a kernel log console - whoever writes to /dev/kmsg"
@@ -1054,7 +1315,11 @@ def kexec_sysctl_blocked(cmd: KernelCmdline | None) -> list[str]:
 # compares names with '-' equal to '_'
 # (proc_cmdline_key_streq; _normalise_key does the same) and honours the 'rd.' form in the initrd, so every spelling
 # counts, whatever the value: the protected entry carries none of them. On other lines they are not judged (a
-# distribution may boot with systemd.unit=multi-user.target or systemd.mask= of its own units).
+# distribution may boot with systemd.unit=multi-user.target or systemd.mask= of its own units), except systemd.wants= and
+# systemd.unit= naming a debug unit (DEBUG_UNITS), which DANGEROUS counts on every line: the same shells as the debug words
+# that D-009 counts everywhere. emergency.target and rescue.target (systemd.unit=, the runlevel words) stay protected-only, as
+# IMG-1 decided, although on a locked root account coreos-sulogin-force-generator makes them password-less root shells too
+# (evidence/fixes/round4/verdict/systemd_dracut_facts.txt): counting them on every line would change D-009, an open question.
 UNIT_CONTROL = {
     "systemd.unit": "selects the boot target (emergency.target: a password-less root shell on Fedora's locked root via "
                     "coreos-sulogin-force-generator, without sysinit.target, i.e. without the IOMMU type lock)",
@@ -1130,6 +1395,27 @@ def init_option_words(cmd: KernelCmdline) -> list[str]:
             + [t for t in cmd.init_args if t.startswith("-")])
 
 
+# systemd 262 as PID 1 takes its default unit from its argv too: --unit=X or --unit X (src/core/main.c, OPTION_LONG("unit")),
+# and it takes a unique prefix (--un and --uni; '--u' is also --user). The lab saw '--unit x' and '--un rescue.target'
+# accepted (evidence/fixes/round4/skeptic/diff-verdict/sk_r04_systemd_argv.txt).
+UNIT_OPTIONS = ("--un", "--uni", "--unit")
+
+
+def init_argv_debug_units(cmd: KernelCmdline) -> list[str]:
+    """K-6, every line (review of the CMD-1/CMD-2 fix): an option of PID 1 that makes one of DEBUG_UNITS the default unit. Init's
+    argv is every word after a bare '--' and, before it, every dotless word the kernel does not know without a value; a dotless
+    word with a value goes into init's environment, and it is read as argv here as well (fail closed)."""
+    argv = [_tok(raw, v) for _, v, raw in cmd.spelled() if "." not in raw and (v is None or raw.startswith("-"))]
+    argv += cmd.init_args
+    out = []
+    for i, word in enumerate(argv):
+        name, eq, value = word.partition("=")
+        unit = value if eq else (argv[i + 1] if i + 1 < len(argv) else None)
+        if name in UNIT_OPTIONS and _debug_unit(unit):
+            out.append(f"{word if eq else word + ' ' + unit} (in init's argv: systemd's --unit): boots into {DEBUG_UNIT_WHY}")
+    return list(dict.fromkeys(out))
+
+
 def unit_control_params(cmd: KernelCmdline) -> list[str]:
     """IMG-1: unit-control, debug and init-environment words on a PROTECTED line (empty for other lines); DV-R04: and
     every option word for PID 1 (init_option_words)."""
@@ -1139,6 +1425,9 @@ def unit_control_params(cmd: KernelCmdline) -> list[str]:
     options = set(init_option_words(cmd))
     tokens = list(cmd.tokens)
     tokens += [(t.partition("=")[0].replace("-", "_"), t.partition("=")[2] if "=" in t else None, t) for t in cmd.init_args]
+    # Audit CMD-1: and every word as systemd and dracut read /proc/cmdline. On a clean protected line these are the kernel's
+    # words (the same findings); on any other protected line the clean-line rule fails already, and these name what is hidden.
+    tokens += [(k, v, word) for k, v, word, _ in cmd.userspace_tokens]
     for k, v, word in tokens:
         base = k[3:] if k.startswith("rd.") else k
         if base in UNIT_CONTROL or k in UNIT_CONTROL:
@@ -1169,9 +1458,75 @@ class K6Findings:
         return self.gating + self.advisory
 
 
+# Counted words that are parameters of modules a kernel may build as loadable modules (vfio, vfio_pci, kvm, kvm_intel; the
+# TGOS kernel does). The kernel then ignores them as boot parameters, and modprobe applies them from /proc/cmdline when it
+# loads the module (audit CMD-2). tests/test_audit_cmdline.py keeps this in step with DANGEROUS and _OTHER_OFF.
+_MODULE_OPTIONS = ("vfio.enable_unsafe_noiommu_mode", "vfio_pci.disable_denylist", "vfio_pci.ids", "kvm.nx_huge_pages",
+                   "kvm_intel.vmentry_l1d_flush")
+
+
+def userspace_findings(cmd: KernelCmdline) -> list[str]:
+    """K-6, every line (audit CMD-1): the words that user space applies (_USERSPACE) in every user-space reading of
+    /proc/cmdline (KernelCmdline.userspace_tokens), unless the kernel's reading already judged the same word: as a kernel
+    parameter, or as init's argument after '--' (k6_findings()). Which program applies which word is not modelled: each word
+    is judged in every reading (fail closed)."""
+    judged = set(cmd.params)
+    for tok in cmd.init_args:
+        name, eq, value = tok.partition("=")
+        judged.add((name.replace("-", "_"), value if eq else None))
+    out = []
+    for k, v, word, reader in cmd.userspace_tokens:
+        if k in _USERSPACE and (k, v) not in judged and DANGEROUS[k][0]("" if v is None else v):
+            out.append(f"{word} (in {USERSPACE_READERS[reader]}): {DANGEROUS[k][1]}")
+    return list(dict.fromkeys(out))
+
+
+def module_option_findings(cmd: KernelCmdline) -> K6Findings:
+    """K-6, every line (audit CMD-2): counted module parameters as modprobe takes them from /proc/cmdline
+    (KernelCmdline.kmod_tokens), unless the kernel's reading already judged the same parameter with the same rule (before
+    '--'). That leaves the options after '--' and those given for an alias:
+      - _MODULE_OPTIONS (with DANGEROUS' and _OTHER_OFF's rules), kgdb's switches (_kgdb_param) and virtio_mmio.device
+        (log_address_findings());
+      - an option for ANOTHER module name with a counted parameter's name counts too (the advisory vfio_pci.ids excepted):
+        modprobe gives a module the options of its name and of the alias it was loaded by (kmod_module_get_options(), from
+        memory: THEORETICAL), udev loads modules by modalias and the kernel asks for char-major-* names. TGOS does not have the
+        alias table, so the parameter's name decides; no other module is known to have such a parameter."""
+    out = K6Findings()
+    kernel = set(cmd.params)
+    where = f"a module option in {KMOD_READER}"
+    alias = "if modprobe loads {} by an alias of this name, the option applies to it"
+    for key, v, word in cmd.kmod_tokens:
+        module, _, param = key.partition(".")
+        val = "" if v is None else v
+        own = (key, v) in kernel
+        for rule in _MODULE_OPTIONS:
+            rmod, _, rparam = rule.partition(".")
+            pred, why = DANGEROUS.get(rule) or _OTHER_OFF[rule]
+            if rparam != param or not pred(val):
+                continue
+            if rmod == module:
+                if not own and rule in K6_ADVISORY:
+                    out.advisory.append(f"{word} ({where}): {why} - {K6_ADVISORY[rule]}")
+                elif not own:
+                    out.gating.append(f"{word} ({where}): {why}")
+            elif rule not in K6_ADVISORY:
+                out.gating.append(f"{word} ({where}): {why} - {alias.format(rmod)}")
+        if _kgdb_param(key) and not own:
+            out.gating.append(f"{word} ({where}): {_KGDB_WHY}")
+        elif _kgdb_param(param) and not _kgdb_param(key):
+            out.gating.append(f"{word} ({where}): {_KGDB_WHY} - {alias.format('a kgdb module')}")
+        if param == "device" and v and _VIRTIO_MMIO.match(v) and (module != "virtio_mmio" or not own):
+            out.gating.append(f"{word} ({where}): maps a physical memory address given on the command line and puts a DMA-capable "
+                              "virtio device there" + ("" if module == "virtio_mmio" else " - " + alias.format("virtio_mmio")))
+    out.gating = list(dict.fromkeys(out.gating))
+    out.advisory = list(dict.fromkeys(out.advisory))
+    return out
+
+
 def k6_findings(cmd: KernelCmdline) -> K6Findings:
     """K-6: everything on the measured command line that weakens platform integrity or controls the boot, read with
-    kernel (and, on protected lines, systemd/dracut) semantics, split into what counts in the verdict and what not."""
+    kernel semantics and as systemd, dracut and kmod read /proc/cmdline (audit CMD-1/CMD-2), split into what counts in the
+    verdict and what not."""
     out = K6Findings()
     gate, note = out.gating.append, out.advisory.append
     out.gating += integrity_problems(cmd)
@@ -1226,6 +1581,11 @@ def k6_findings(cmd: KernelCmdline) -> K6Findings:
         name = name.replace("-", "_")
         if name in _USERSPACE and DANGEROUS[name][0](value if "=" in tok else ""):
             gate(f"{tok} (after '--'): {DANGEROUS[name][1]}")
+    out.gating += userspace_findings(cmd)                                     # audit CMD-1
+    out.gating += init_argv_debug_units(cmd)                                  # review of the CMD-1/CMD-2 fix
+    modules = module_option_findings(cmd)                                     # audit CMD-2
+    out.gating += modules.gating
+    out.advisory += modules.advisory
     out.gating += unit_control_params(cmd)
     return out
 
@@ -1235,5 +1595,9 @@ def dangerous_params(cmd: KernelCmdline) -> list[str]:
     return k6_findings(cmd).all()
 
 
+# The DANGEROUS words that user space applies, read from /proc/cmdline to its end (userspace_findings(), and after '--' above):
+# dracut's rd.break and rd.shell, systemd-debug-generator's debug shell, breakpoints and wanted units, systemd's default unit,
+# and init=, which systemctl switch-root takes from /proc/cmdline when initrd-switch-root.service gives it no init (audit CMD-1
+# and its review; checked against the sources of systemd 262 and dracut-ng 111, THEORETICAL).
 _USERSPACE = ("rd.break", "rd.shell", "systemd.debug_shell", "rd.systemd.debug_shell", "systemd.break",
-              "rd.systemd.break")
+              "rd.systemd.break", "init", "systemd.wants", "rd.systemd.wants", "systemd.unit", "rd.systemd.unit")

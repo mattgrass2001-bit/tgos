@@ -1,0 +1,14 @@
+# offline check of Universal Blue's cosign signature of both pinned bases (payload rebuilt, its digest compared with the .sig manifest's layer, ECDSA verified with lab/ublue-os.pub)
+payload size 240 manifest says 240
+payload sha256 matches the blob digest: True
+signature: VALID for ghcr.io/ublue-os/bazzite sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f
+payload size 252 manifest says 252
+payload sha256 matches the blob digest: True
+signature: VALID for ghcr.io/ublue-os/bazzite-nvidia-open sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07
+# negative control, a key made here:
+payload size 240 manifest says 240
+payload sha256 matches the blob digest: True
+signature: INVALID InvalidSignature
+# lab/ublue-os.pub vs raw.githubusercontent.com/ublue-os/bazzite/main/cosign.pub:
+af78ecfda6eb21c35195af3739341715e9cfc3f2f5911dd9c10b0670547bf6e8  dl/bazzite-cosign.pub
+af78ecfda6eb21c35195af3739341715e9cfc3f2f5911dd9c10b0670547bf6e8  new/lab/ublue-os.pub

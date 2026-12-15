@@ -1,0 +1,34 @@
+### symlink-at-tmp (old code)
+result: {'path': '/tmp/menu-eng/mnt/boot/efi/TGOS-KERNEL-KEY.cer', 'state': 'written', 'note': ''}
+ESP: [('TGOS-KERNEL-KEY.cer', 'lrwxrwxrwx', 28)]
+victim now: b'0\x82\x05\x96ublue kernel ubl' len 1434 (was b'precious data\n')
+exit 0
+### dir-at-tmp (old code)
+result: {'path': '/tmp/menu-eng/mnt/boot/efi/TGOS-KERNEL-KEY.cer', 'state': 'failed', 'note': "[Errno 21] Is a directory: '/tmp/menu-eng/mnt/boot/efi/TGOS-KERNEL-KEY.tmp'"}
+result: {'path': '/tmp/menu-eng/mnt/boot/efi/TGOS-KERNEL-KEY.cer', 'state': 'failed', 'note': "[Errno 21] Is a directory: '/tmp/menu-eng/mnt/boot/efi/TGOS-KERNEL-KEY.tmp'"}
+key file is the image's cert: False
+ESP: [('TGOS-KERNEL-KEY.cer', '-rw-r--r--', 1434), ('TGOS-KERNEL-KEY.tmp', 'drwxr-xr-x', 40)]
+exit 0
+### full-with-other (old code)
+filled: No space left on device
+result: {'path': '/tmp/menu-eng/mnt/boot/efi/TGOS-KERNEL-KEY.cer', 'state': 'failed', 'note': '[Errno 28] No space left on device'}
+key file is the image's cert: False | still the other cert: True
+ESP: [('TGOS-KERNEL-KEY.cer', '-rw-r--r--', 1434), ('filler', '-rwxr-xr-x', 61440)]
+exit 0
+### fifo-at-key (old code)
+sync_key_file still running after 10.0s: True
+exit 0
+### efi-symlink (old code)
+result: {'path': '/tmp/menu-eng/mnt/boot/efi/TGOS-KERNEL-KEY.cer', 'state': 'none', 'note': 'no EFI partition is mounted at /tmp/menu-eng/mnt/boot/efi'}
+file written: False
+exit 0
+### dir-at-key-name (old code)
+result: {'path': '/tmp/menu-eng/mnt/boot/efi/TGOS-KERNEL-KEY.cer', 'state': 'failed', 'note': "[Errno 21] Is a directory: '/tmp/menu-eng/mnt/boot/efi/TGOS-KERNEL-KEY.cer'"}
+result: {'path': '/tmp/menu-eng/mnt/boot/efi/TGOS-KERNEL-KEY.cer', 'state': 'failed', 'note': "[Errno 21] Is a directory: '/tmp/menu-eng/mnt/boot/efi/TGOS-KERNEL-KEY.cer'"}
+ESP: ['TGOS-KERNEL-KEY.cer'] is dir: True
+exit 0
+### concurrent (old code)
+contents seen at the key file's name: {'absent': 776484, 'CERT': 4154, 'OTHER len=0': 448}
+runs not written/current: 2537 [{'path': '/tmp/menu-eng/mnt/boot/efi/TGOS-KERNEL-KEY.cer', 'state': 'failed', 'note': "[Errno 2] No such file or directory: '/tmp/menu-eng/mnt/boot/efi/TGOS-KERNEL-KEY.tmp' -> '/tmp/menu-eng/mnt/boot/efi/TGOS-KERNEL-KEY.cer'"}, {'path': '/tmp/menu-eng/mnt/boot/efi/TGOS-KERNEL-KEY.cer', 'state': 'failed', 'note': "[Errno 2] No such file or directory: '/tmp/menu-eng/mnt/boot/efi/TGOS-KERNEL-KEY.tmp' -> '/tmp/menu-eng/mnt/boot/efi/TGOS-KERNEL-KEY.cer'"}]
+ESP: [('TGOS-KERNEL-KEY.cer', '-rw-r--r--', 1434)]
+exit 0

@@ -110,7 +110,8 @@ CAP_SYS_RAWIO is removed from the capability bounding set early in every protect
 afterwards, root included, can switch an IOMMU group to passthrough (`/sys/kernel/iommu_groups/*/type`). Under lockdown
 most other uses of CAP_SYS_RAWIO are blocked anyway. What is lost on top:
 - raw ATA/SCSI commands, so SMART data of SATA disks and `hdparm` settings, and MSR *reads* (`turbostat`). This comes
-  from the kernel source and was not tested;
+  from the kernel source; for SMART it was seen on the development PC (E-121), the rest was not tested. Since `dev` (D-056;
+  UNIT only, never started) a unit reads the SATA disks' health once at each start, just before the drop, and ends before it;
 - programs installed with a **forced** `cap_sys_rawio` file capability (`getcap` shows `cap_sys_rawio=ep`). They do not
   start at all, even for root (DEVELOPMENT.md E-040; Fedora's `cyclictest` is one). No program in the TGOS images has
   it (both 0.1.1 images were scanned).
@@ -118,9 +119,11 @@ most other uses of CAP_SYS_RAWIO are blocked anyway. What is lost on top:
 **How you see that the enforcement runs.** Check PM-2 of `tgos status` looks at the running system: the lock of this boot
 is active, neither `tgos-protected-hardening` nor `tgos-protected-sysctl` is masked or failed, no process from before the
 lock still holds the capability, and the measured sysctl values are unchanged. The boot splash holds the capability until
-the login screen appears, so run `tgos status` after logging in. TGOS's own check during the start can come too early: on the one
-physical PC it said `NOT_MET` because of the splash, and the dashboard shows that until the next check. To be fixed in the next
-version (E-064, [record](../evidence/physical/first-start-2026-12-10.md)). A masked unit gives `NOT_MET` **[VERIFIED, virtual]**
+the login screen appears, so run `tgos status` after logging in. Up to 0.1.7 TGOS's own check during the start could come too
+early: on the one physical PC it said `NOT_MET` because of the splash, and the dashboard shows that until the next check (E-064,
+[record](../evidence/physical/first-start-2026-12-10.md)). Since 0.1.8 that check waits for the processes that were recorded at
+the lock to end, 15 s at most; one that stays still fails PM-2 **[VERIFIED, virtual]** (E-073,
+[record](../evidence/fixes/real-pc/status/README.md)). A `tgos status` typed while the splash still runs does not wait. A masked unit gives `NOT_MET` **[VERIFIED, virtual]**
 ([evidence](../evidence/M5/0.1.7/runtime-checks.txt), step a1). In remote attestation these facts are only what the
 machine reports about itself: they can add a failure, but they never prove that the enforcement is in force.
 
@@ -144,7 +147,7 @@ above takes away. On 0.1.7 root cannot open it in protected mode and can in Gene
 | **GPU passthrough to a VM** (VFIO) | **[UNTESTED]**. `iommu=pt`, which many guides add, makes the verdict fail (IO-1, K-6). `vfio-pci.ids=` alone gives a warning that does not count. | Leave out `iommu=pt`, or use **General mode**. |
 | **kdump crash dumps / kexec fast-reboot** | **Unavailable** (kexec disabled). | General mode. |
 | **Hibernate (suspend-to-disk)** | **Unavailable** (lockdown). Suspend-to-RAM is not blocked. | Suspend. **Do not hibernate in General mode either:** General is used for one start only, so the PC comes back in protected mode, which refuses the saved session, and unsaved work is lost. It needs a swap partition, which a normal installation does not have. |
-| **Read SMART data of a SATA disk, use `hdparm`** | Expected not to work (§2); not tested. | General mode. |
+| **Read SMART data of a SATA disk, use `hdparm`** | **Not while the PC runs**: udisks logs "SGIO v3 ioctl failed: Operation not permitted" every 10 minutes, and smartd skips the disk (PHYSICAL, E-121). KDE's disk health warnings need the same access (not seen). On `dev` (not yet in a version), `tgos-disk-health` reads the health of every SATA disk that the kernel's ATA layer drives (not USB) once at each start, before the lock, writes `/run/tgos-disk-health/disk-health.json` and shows a desktop warning for a disk that is failing or suspect (D-056; UNIT only, **[UNTESTED]** at a real start). `hdparm` not tested. | Look at the warning, or `cat /run/tgos-disk-health/disk-health.json` **[UNTESTED]**; for a full `smartctl` report, General mode **[UNTESTED]**. |
 | **Attach a debugger to a program that already runs** | Refused for a normal user (`ptrace_scope=1`). | Start the program from the debugger, or attach as root. |
 | Run a tool installed with a forced `cap_sys_rawio` file capability (e.g. `cyclictest` from `realtime-tests`) | **Does not start**: "Operation not permitted", even as root (§2). | General mode; or, as root, run a copy without the capability (`cp /usr/bin/cyclictest /var/tmp/`, without `-a`, then run the copy). |
 | Let **cardwire** (Bazzite's GPU manager) block a GPU, e.g. keep a laptop's discrete GPU off | **[UNTESTED]**. The daemon runs, but lockdown denies its eBPF programs the `bpf_probe_write_user` helper: 10 kernel-log lines "use of bpf to write user RAM is restricted" per protected boot (DEVELOPMENT.md E-041). Whether GPU blocking still works needs a hybrid-GPU machine. | If GPU blocking matters on your laptop, compare both modes and report the result. |
@@ -193,7 +196,7 @@ using them. Examples:
 | Hiding memory, also as a workaround for bad RAM | `memmap=…`, `mem=…` |
 | IOMMU and interrupts | `intel_iommu=off`, `amd_iommu=off`, `iommu=pt`, `iommu=soft`, `iommu.strict=0`, `nointremap`, `noapic`, `nolapic`, `acpi=off` |
 | Firmware and CPU microcode | `efi=noruntime`, `dis_ucode_ldr`, `microcode.amd_sha_check=off`, `clearcpuid=…` |
-| Debugging and rescue shells | `init=…`, `rd.break`, `systemd.debug_shell`, `kgdboc=…`, `debugfs=on` |
+| Debugging and rescue shells | `init=…`, `rd.break`, `systemd.debug_shell`, `systemd.wants=debug-shell.service` (also `systemd.unit=`, `rd.systemd.wants=`, `rd.systemd.unit=` and the `breakpoint-*.service` units), `kgdboc=…`, `debugfs=on` |
 | Skipping kernel start-up steps | `initcall_blacklist=…`, except for a short list of harmless names such as `simpledrm_platform_driver_init` |
 | Controlling systemd (protected entry only) | `systemd.unit=…`, `systemd.mask=…`, `emergency`, `rescue`, `single` |
 
@@ -255,6 +258,8 @@ General mode is always for one boot: the next start is protected again.
 `tgos-general-1` to the previous one. They are in `/boot/grub2/custom.cfg`, which TGOS updates at every boot and shutdown.
 An entry is shown only while its kernel exists. If the default system is not TGOS, for example after you switched to stock
 Bazzite, there are no General entries, and `tgos mode general` refuses. `sudo tgos bootentries status` shows the entries.
+Since 0.1.8 the block ends with one entry that is not a system, `tgos-enroll-key`, the way back to the key screen
+([install-and-recovery.md §7.2](install-and-recovery.md#72-bad-shim-signature-the-kernels-key-is-missing)).
 `sudo tgos bootentries remove` deletes the TGOS block and leaves the rest of the file alone; a running TGOS writes it again
 at the next shutdown or boot.
 
@@ -269,7 +274,9 @@ disabled, so there is no way into a protected measurement without a fresh boot (
 TGOS keeps Bazzite's kernel and modules, which Universal Blue signed (D-002). Secure Boot accepts them only after the
 **Universal Blue key is enrolled as a Machine Owner Key (MOK), once**. The installer queues the key
 ([`image/installer/interactive.ks`](../image/installer/interactive.ks), password `universalblue`, the same as Bazzite's),
-and you confirm it in MokManager at the first boot ([install-and-recovery.md §2](install-and-recovery.md)).
+and you confirm it in MokManager at the first boot ([install-and-recovery.md §2](install-and-recovery.md)). If that question
+was missed, the boot menu leads back to MokManager since 0.1.8
+([install-and-recovery.md §7.2](install-and-recovery.md#72-bad-shim-signature-the-kernels-key-is-missing)).
 
 The MOK list is measured into PCR 14. Every key in it must be well-known (SB-3); on a fresh TGOS installation these are
 Fedora's and Universal Blue's. Any other key, for example a leftover local DKMS key, fails the verdict. Since 0.1.6 TGOS
@@ -330,7 +337,7 @@ enrolled as MOKs and are not in the boot chain. A fresh 0.1.7 installation has t
    [install-and-recovery.md §7](install-and-recovery.md).
 
 **If a new version fails its start-up health check at four starts, the previous version returns by itself** **[VERIFIED, virtual]** (E-052; with 0.1.7 as the new version: E-057, [log](../evidence/M5/0.1.7/fallback.txt)). This is greenboot, which Bazzite ships and
-enables; TGOS adds no health check of its own. The checks that are active do not notice a black screen or a desktop that does not start: choose the previous version in the boot menu yourself then (step 2). In the lab a new version failed a health check on purpose at every start. It started four times, and then the
+enables; TGOS adds no health check of its own. Up to 0.1.7 the daily update loads the failed version again the next day (KI-55); on `dev` it no longer does ([D-036](decisions.md#d-036), UNIT). The checks that are active do not notice a black screen or a desktop that does not start: choose the previous version in the boot menu yourself then (step 2). In the lab a new version failed a health check on purpose at every start. It started four times, and then the
 previous version came back without anybody doing anything: in Protected Gaming Mode, and attested. A version that hangs before the check cannot restart by itself,
 so there it needs a restart by hand each time; that case was not tested.
 
@@ -362,13 +369,15 @@ are listed, on virtual hardware. The Wine test, the parameter review and the rev
 
 | Code | `tgos status` | `tgos attest` | `tgos verify-result` |
 |---|---|---|---|
-| 0 | met | met | signature valid for the pinned key, result within its lifetime, every `--challenge`/`--expect-ak-name`/`--expect-ek-pseudonym` matches |
+| 0 | met | met | signature valid for the pinned key, result within its lifetime, every `--challenge`/`--expect-ak-name`/`--expect-ek-pseudonym` matches ; the output ends with the signed verdict and `hardware_trust` (0.1.8), and 0 does not mean `met` |
 | 1 | not met | not met | signature invalid, result expired or without a valid expiry time, or a mismatch |
-| 2 | wrong command line | error or refusal: verifier unreachable or refusing, plain http not allowed, malformed answer, wrong pinned key | file or `--challenge` unreadable |
+| 2 | wrong command line | error or refusal: verifier unreachable or refusing, plain http not allowed, malformed answer (since 0.1.8 also one that cannot be shown, such as a missing or non-text field, a key twice, nesting too deep or an unpaired surrogate), wrong pinned key (also one in another base64 spelling), and any unexpected error (a traceback would exit 1, which means "not met") | file or `--challenge` unreadable (since 0.1.8 also a file with a key twice in an object, nesting too deep or an unpaired surrogate) |
 | 3 | met, but only on a virtual TPM | met, but only on a virtual TPM | - |
 | 4 | not run as root | - | - |
 | 5 | - | result **not authenticated** (no verifier key pinned), whatever verdict it carries | no verifier key pinned |
 
 `tgos mode` and `tgos bootentries`: 0 done; 1 failed or refused, and for `tgos bootentries status` also "not up to date";
-2 not run as root, or wrong command line. The two `status` actions do not need root, but may then be unable to read the boot
+since 0.1.8 `tgos bootentries status` returns 1 also when `TGOS-KERNEL-KEY.cer` on the EFI partition is missing, different
+from the image's certificate or not a regular file (a PC without an EFI partition, or a user who cannot read it, does not
+count; UNIT, [record](../evidence/fixes/real-pc/menu/FIXES.md)); 2 not run as root, or wrong command line. The two `status` actions do not need root, but may then be unable to read the boot
 files (`tgos bootentries status` then returns 1).

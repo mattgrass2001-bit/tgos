@@ -1,0 +1,578 @@
+
+=================== [12:44:24Z] the lab registry: tgos:0.1.7 (the lab's v0.1.7 build), signed with the lab update key; tgos:stable = tgos:0.1.7
+2026/12/15 12:44:24 INFO Not using native diff for overlay, this may cause degraded performance for building images: kernel has CONFIG_OVERLAY_FS_REDIRECT_DIR enabled
+tgos:stable now 45.20261125-tgos.0.1.7 sha256:2393aa9d5ede8f4c06b48632bbb2c56fcac71fbcf9d648e8d638e25053067600
+
+=================== [12:45:15Z] tgos-dev from m6-protected-0.1.7; the lab registry trusted (image-update-test.sh guest-trust); then following registry.tgos.lab:5000/tgos:stable
+[lab 12:45:16] reverted tgos-dev to m6-protected-0.1.7
+[lab 12:46:02] ssh is up after ~18s
+running
+=================== [12:46:03Z] trust configuration in tgos-dev (what a published TGOS image would ship in /etc)
+policy for registry.tgos.lab:5000/tgos: [{"type": "sigstoreSigned", "keyPath": "/etc/pki/containers/tgos-lab-updates.pub", "signedIdentity": {"type": "matchRepository"}}]
+default: [{'type': 'reject'}] | docker catch-all: [{'type': 'insecureAcceptAnything'}]
+Queued for next boot: ostree-image-signed:docker://registry.tgos.lab:5000/tgos:stable
+  Version: 45.20261125-tgos.0.1.7
+  Digest: sha256:2393aa9d5ede8f4c06b48632bbb2c56fcac71fbcf9d648e8d638e25053067600
+system state: running
+State: idle
+Deployments:
+● ostree-image-signed:docker://registry.tgos.lab:5000/tgos:stable
+                   Digest: sha256:2393aa9d5ede8f4c06b48632bbb2c56fcac71fbcf9d648e8d638e25053067600
+                  Version: 45.20261125-tgos.0.1.7 (2026-11-25T15:40:35Z)
+
+  ostree-image-signed:docker://localhost/tgos:dev
+                   Digest: sha256:046d51fb955aac69af04c747137cc5e882ec5597ce31850e8bc62c455b4cd9ee
+                  Version: 45.20261125-tgos.0.1.7 (2026-11-25T15:40:35Z)
+
+=================== [12:51:33Z] rpm-ostree install cowsay (a package the image does not hold), then a restart
+Writing rpmdb...done
+Writing OSTree commit...done
+Staging deployment...done
+Added:
+  cowsay-3.8.4-6.fc45.noarch
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
+system state: running
+State: idle
+Deployments:
+● ostree-image-signed:docker://registry.tgos.lab:5000/tgos:stable
+                   Digest: sha256:2393aa9d5ede8f4c06b48632bbb2c56fcac71fbcf9d648e8d638e25053067600
+                  Version: 45.20261125-tgos.0.1.7 (2026-11-25T15:40:35Z)
+          LayeredPackages: cowsay
+
+  ostree-image-signed:docker://registry.tgos.lab:5000/tgos:stable
+                   Digest: sha256:2393aa9d5ede8f4c06b48632bbb2c56fcac71fbcf9d648e8d638e25053067600
+                  Version: 45.20261125-tgos.0.1.7 (2026-11-25T15:40:35Z)
+cowsay-3.8.4-6.fc45.noarch
+/usr/bin/cowsay
+--- bootc upgrade --check (bootc refuses a system with local rpm-ostree changes):
+error: Upgrading: Deployment contains local rpm-ostree modifications; cannot upgrade via bootc. You can run `rpm-ostree reset` to undo the modifications.
+
+=================== [12:53:27Z] tgos:stable -> 0.1.8 in the lab registry; the daily update as uupd.timer starts it
+tgos:stable now 45.20261207-tgos.0.1.8 sha256:9a5aacfd78cf2a841f8342c0c31efd38d27112e08e313de96237e6bcc66eec74
+uupd.timer: 51.497925s (monotonic); drop-in /run/systemd/system/uupd.timer.d/50-lab-now.conf
+uupd.service started: 2026-12-15T12:54:04+00:00
+uupd.service now: inactive success 
+--- journalctl -u uupd.service (this run; the lines of Homebrew, Flatpak and Distrobox and each 'Fetching layer' line left out)
+2026-12-15T12:54:04+00:00 bazzite systemd[1]: Starting uupd.service - Universal Blue Update Oneshot Service...
+2026-12-15T12:54:04+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Waiting for network connectivity"}
+2026-12-15T12:54:09+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Hardware checks passed"}
+2026-12-15T12:54:09+00:00 bazzite uupd[3276]: {"level":"DEBUG","msg":"Skipping non-interactive user","uid":966,"name":"plasmalogin","home":"/var/lib/plasmalogin"}
+2026-12-15T12:54:09+00:00 bazzite uupd[3276]: {"level":"DEBUG","msg":"Using rpm-ostree fallback as system driver"}
+2026-12-15T12:54:10+00:00 bazzite uupd[3276]: {"level":"DEBUG","msg":"rpm-ostree --check reported no updates, verifying via skopeo","module":"system"}
+2026-12-15T12:54:10+00:00 bazzite uupd[3276]: {"level":"DEBUG","msg":"Executed skopeo fallback check","module":"system","update":true}
+2026-12-15T12:54:10+00:00 bazzite uupd[3276]: {"level":"DEBUG","msg":"System Updater module status","enabled":true,"disabled_by_config":false,"driver_enabled":true,"update_available":true}
+2026-12-15T12:54:10+00:00 bazzite uupd[3276]: {"level":"DEBUG","msg":"System module","module":"system","module_configuration":{"Title":"System","Description":"rpm-ostree","Enabled":true,"MultiUser":false,"DryRun":false,"UserDescription":null}}
+2026-12-15T12:54:10+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Updating","module":"system","status":"starting","output":"System module is starting.","title":"System","description":"rpm-ostree","progress":0,"total":4,"step_progress":0,"overall":0}
+2026-12-15T12:54:10+00:00 bazzite uupd[3276]: {"level":"DEBUG","msg":"Executing update","module":"system","cli":["/usr/bin/rpm-ostree","upgrade"]}
+2026-12-15T12:54:10+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"Pulling manifest: ostree-image-signed:docker://registry.tgos.lab:5000/tgos:stable"}
+2026-12-15T12:54:10+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"Importing: ostree-image-signed:docker://registry.tgos.lab:5000/tgos:stable (digest: sha256:9a5aacfd78cf2a841f8342c0c31efd38d27112e08e313de96237e6bcc66eec74)"}
+2026-12-15T12:54:10+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"custom layers already present: 155"}
+2026-12-15T12:54:10+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"custom layers needed: 103 (2.8 GB)"}
+2026-12-15T13:03:21+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"Checking out tree 6df76e0...done"}
+2026-12-15T13:03:21+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"Enabled rpm-md repositories: updates fedora updates-archive"}
+2026-12-15T13:03:22+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"Importing rpm-md...done"}
+2026-12-15T13:03:22+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"rpm-md repo 'updates' (cached); generated: 2026-12-15T01:06:55Z solvables: 18987"}
+2026-12-15T13:03:22+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"rpm-md repo 'fedora' (cached); generated: 2026-10-28T20:17:49Z solvables: 75855"}
+2026-12-15T13:03:22+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"rpm-md repo 'updates-archive' (cached); generated: 2026-11-19T21:23:47Z solvables: 11406"}
+2026-12-15T13:03:22+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"Resolving dependencies...done"}
+2026-12-15T13:03:22+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"Relabeling...done"}
+2026-12-15T13:03:24+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"Checking out packages...done"}
+2026-12-15T13:03:25+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"Running systemd-sysusers...done"}
+2026-12-15T13:03:25+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"Running pre scripts...done"}
+2026-12-15T13:03:25+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"Running post scripts...done"}
+2026-12-15T13:03:34+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"Running posttrans scripts...done"}
+2026-12-15T13:03:35+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"Writing rpmdb...done"}
+2026-12-15T13:03:50+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"Writing OSTree commit...done"}
+2026-12-15T13:03:58+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"Staging deployment...done"}
+2026-12-15T13:04:02+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"Pruned images: 1 (layers: 258)"}
+2026-12-15T13:04:04+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"Freed: 146.2 kB (pkgcache branches: 0)"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"Upgraded:"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  SDL3 3.4.20-1.fc45 -> 3.4.22-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  SDL3 3.4.20-1.fc45 -> 3.4.22-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  amd-gpu-firmware 20261019-1.fc45 -> 20261124-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  amd-ucode-firmware 20261019-1.fc45 -> 20261124-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  at-spi2-atk 2.62.1-1.fc45 -> 2.62.2-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  at-spi2-atk 2.62.1-1.fc45 -> 2.62.2-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  at-spi2-core 2.62.1-1.fc45 -> 2.62.2-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  at-spi2-core 2.62.1-1.fc45 -> 2.62.2-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  atheros-firmware 20261019-1.fc45 -> 20261124-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  atk 2.62.1-1.fc45 -> 2.62.2-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  atk 2.62.1-1.fc45 -> 2.62.2-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  audit 4.2.1-2.fc45 -> 4.2.2-2.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  audit-libs 4.2.1-2.fc45 -> 4.2.2-2.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  audit-rules 4.2.1-2.fc45 -> 4.2.2-2.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  aurorae 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  bazzite-updater 1.2.1-1.fc45 -> 1.3.0-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  bind-libs 32:9.18.51^git20261102.973d8646-1.fc45 -> 32:9.18.51^git20261102.973d8646-43.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  bind-utils 32:9.18.51^git20261102.973d8646-1.fc45 -> 32:9.18.51^git20261102.973d8646-43.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  bluedevil 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  bpfrag 0.18.3-1.fc45 -> 0.18.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  brcmfmac-firmware 20261019-1.fc45 -> 20261124-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  breeze-cursor-theme 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  breeze-gtk-common 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  breeze-gtk-gtk3 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  breeze-gtk-gtk4 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  cardwire 0.12.3-3.fc45 -> 0.12.3-4.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  cardwire-gui 0.12.3-3.fc45 -> 0.12.3-4.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  cirrus-audio-firmware 20261019-1.fc45 -> 20261124-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  cockpit-bridge 372-1.fc45 -> 374-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  cockpit-files 47-1.fc45 -> 48-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  cockpit-networkmanager 372-1.fc45 -> 374-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  cockpit-storaged 372-1.fc45 -> 374-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  cockpit-system 372-1.fc45 -> 374-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  cosign 3.1.5-1 -> 3.1.6-1"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  cryptsetup 2.8.8-1.fc45 -> 2.8.9-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  cryptsetup-libs 2.8.8-1.fc45 -> 2.8.9-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  curl 8.21.0-9.fc45 -> 8.21.0-10.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  distrobox 1.8.2.5-100.ublue -> 1.8.2.6-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  dnf5 5.4.8.0-2.fc45 -> 5.4.9.0-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  dnf5-plugins 5.4.8.0-2.fc45 -> 5.4.9.0-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  dnsmasq 2.93-2.fc45 -> 2.93-4.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  edk2-ovmf 20260812-12.fc45 -> 20261117-3.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  fish 4.6.0-2.fc45 -> 4.9.3-2.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  flatpak 1.19.0^really1.18.4-1.fc45 -> 1.19.0^really1.18.6-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  flatpak-kcm 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  flatpak-libs 1.19.0^really1.18.4-1.fc45 -> 1.19.0^really1.18.6-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  flatpak-selinux 1.19.0^really1.18.4-1.fc45 -> 1.19.0^really1.18.6-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  flatpak-session-helper 1.19.0^really1.18.4-1.fc45 -> 1.19.0^really1.18.6-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  fontconfig 2.18.3-2.fc45 -> 2.18.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  fontconfig 2.18.3-2.fc45 -> 2.18.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  freerdp 2:3.33.1-1.fc45 -> 2:3.34.1-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  freerdp-libs 2:3.33.1-1.fc45 -> 2:3.34.1-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  ghostscript 10.07.1-3.fc45 -> 10.07.1-4.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  ghostscript-tools-fontutils 10.07.1-3.fc45 -> 10.07.1-4.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  ghostscript-tools-printing 10.07.1-3.fc45 -> 10.07.1-4.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  gnutls 3.8.13-3.fc45 -> 3.8.14-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  gnutls 3.8.13-3.fc45 -> 3.8.14-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  gnutls-dane 3.8.13-3.fc45 -> 3.8.14-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  gpgme 2.0.1-6.fc45 -> 2.3.1-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  greenboot 0.16.4-0.fc45 -> 0.16.6-0.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  greenboot-default-health-checks 0.16.4-0.fc45 -> 0.16.6-0.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  gspell 1.14.5-1.fc45 -> 1.14.6-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  gtk4 4.24.1-1.fc45 -> 4.24.2-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  hid-fanatecff 0.2.3^20261124git.13340fc-1.fc45 -> 0.3.0^20261129git.60e2053-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  hid-fanatecff-akmod-modules 0.2.3^20261124git.13340fc-1.fc45 -> 0.3.0^20261129git.60e2053-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  hid-hori 0.0.8-1.fc45 -> 1.0.0-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  hid-hori-akmod-modules 0.0.8-1.fc45 -> 1.0.0-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  hid-tmff2 0.83^20261110git.7a1274d-1.fc45 -> 0.83^20261128git.de19c2c-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  hid-tmff2-akmod-modules 0.83^20261110git.7a1274d-1.fc45 -> 0.83^20261128git.de19c2c-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  ibus-typing-booster 2.31.3-1.fc45 -> 2.31.6-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  ima-evm-utils-libs 1.6.2-12.fc45 -> 1.7-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  intel-audio-firmware 20261019-1.fc45 -> 20261124-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  intel-gpu-firmware 20261019-1.fc45 -> 20261124-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  intel-npu-firmware 20261019-1.fc45 -> 20261124-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  intel-vsc-firmware 20261019-1.fc45 -> 20261124-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  iwlbluetooth-firmware 20261019-1.fc45 -> 20261124-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  iwlegacy-firmware 20261019-1.fc45 -> 20261124-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  iwlwifi-dvm-firmware 20261019-1.fc45 -> 20261124-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  iwlwifi-mld-firmware 20261019-1.fc45 -> 20261124-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  iwlwifi-mvm-firmware 20261019-1.fc45 -> 20261124-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  javascriptcoregtk4.1 2.54.2-1.fc45 -> 2.54.3-2.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  javascriptcoregtk6.0 2.54.2-1.fc45 -> 2.54.3-2.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  kactivitymanagerd 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  kate-krunner-plugin 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  kcm-plasma-keyboard 1:6.8.3-1.fc45 -> 1:6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  kcm-plasmalogin 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  kde-cli-tools 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  kde-gtk-config 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  kdecoration 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  kdeplasma-addons 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  kdesu 1:6.8.3-1.fc45 -> 1:6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  kernel 7.3.5-ogc3.1.fc45 -> 7.3.6-ogc4.1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  kernel-core 7.3.5-ogc3.1.fc45 -> 7.3.6-ogc4.1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  kernel-devel 7.3.5-ogc3.1.fc45 -> 7.3.6-ogc4.1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  kernel-devel-matched 7.3.5-ogc3.1.fc45 -> 7.3.6-ogc4.1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  kernel-modules 7.3.5-ogc3.1.fc45 -> 7.3.6-ogc4.1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  kernel-tools 7.3.4-300.fc45 -> 7.3.8-300.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  kernel-tools-libs 7.3.4-300.fc45 -> 7.3.8-300.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  kf6-kirigami-addons 1.13.1-1.fc45 -> 1.15.0-2.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  kglobalacceld 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  kinfocenter 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  kmenuedit 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  kmod-hid-fanatecff 0.2.3^20261124git.13340fc-1.fc45 -> 0.3.0^20261129git.60e2053-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  kmod-hid-hori 0.0.8-1.fc45 -> 1.0.0-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  kmod-hid-tmff2 0.83^20261110git.7a1274d-1.fc45 -> 0.83^20261128git.de19c2c-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  kmod-openrazer 3.12.4-2.fc45 -> 3.12.5-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  kmod-sc0710 0^20261113git.60753c5-1.fc45 -> 0^20261129git.a390c05-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  kmod-wl 6.30.223.271-63.fc45 -> 6.30.223.271-64.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  kmscon 10.1.1-3.fc45 -> 10.1.2-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  kmscon-freetype 10.1.1-3.fc45 -> 10.1.2-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  knighttime 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  kpipewire 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  krb5-libs 1.22.2-11.fc45 -> 1.22.3-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  krb5-libs 1.22.2-11.fc45 -> 1.22.3-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  krdp 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  krdp-libs 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  kscreen 1:6.8.3-1.fc45 -> 1:6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  kscreenlocker 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  ksshaskpass 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  ksystemstats 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  kvazaar-libs 2.3.2-1.fc45 -> 2.3.2-3.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  kvazaar-libs 2.3.2-1.fc45 -> 2.3.2-3.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  kwayland 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  kwin 6.8.3-2.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  kwin-common 6.8.3-2.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  kwin-libs 6.8.3-2.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  kwrited 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  layer-shell-qt 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  libcap-ng 0.9.6-1.fc45 -> 1.0-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  libcap-ng-python3 0.9.6-1.fc45 -> 1.0-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  libcupsfilters 1:2.2.1-8.fc45 -> 1:2.2.1^20261125.c13d9e8-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  libcurl 8.21.0-9.fc45 -> 8.21.0-12.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  libcurl 8.21.0-9.fc45 -> 8.21.0-12.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  libdav1d 1.5.4-1.fc45 -> 1.5.5-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  libdav1d 1.5.4-1.fc45 -> 1.5.5-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  libdnf5 5.4.8.0-2.fc45 -> 5.4.9.0-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  libdnf5-cli 5.4.8.0-2.fc45 -> 5.4.9.0-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  libdnf5-plugin-expired-pgp-keys 5.4.8.0-2.fc45 -> 5.4.9.0-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  libdnf5-plugin-systemd-inhibit 5.4.8.0-2.fc45 -> 5.4.9.0-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  libertas-firmware 20261019-1.fc45 -> 20261124-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  libgs 10.07.1-3.fc45 -> 10.07.1-4.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  libjxl 1:0.11.2-2.fc45 -> 1:0.11.2-3.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  libjxl 1:0.11.2-2.fc45 -> 1:0.11.2-3.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  libkscreen 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  libksysguard 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  libksysguard-common 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  libkworkspace6 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  libpcap 14:1.10.7-1.fc45 -> 14:1.11.1-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  libplasma 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  librepo 1.22.0-1.fc45 -> 1.22.1-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  librsvg2 2.63.2-2.fc45 -> 2.63.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  librsvg2 2.63.2-2.fc45 -> 2.63.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  libshaderc 2026.2-3.fc45 -> 2026.4-2.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  libstemmer 3.1.1-2.fc45 -> 3.2.1-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  libstemmer 3.1.1-2.fc45 -> 3.2.1-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  libtirpc 1.3.8-0.fc45 -> 1.3.8-0.rc1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  libwacom 2.19.0-2.fc45 -> 2.20.1-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  libwacom-data 2.19.0-2.fc45 -> 2.20.1-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  libwinpr 2:3.33.1-1.fc45 -> 2:3.34.1-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  libxavs 0.1.55~20110821svnr55-3.fc45 -> 0.1.55^20110821svnr55-2.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  libxavs 0.1.55~20110821svnr55-3.fc45 -> 0.1.55^20110821svnr55-2.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  libzstd 1.5.7-6.fc45 -> 1.6.0-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  libzstd 1.5.7-6.fc45 -> 1.6.0-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  libzstd-devel 1.5.7-6.fc45 -> 1.6.0-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  linux-firmware 20261019-1.fc45 -> 20261124-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  linux-firmware-whence 20261019-1.fc45 -> 20261124-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  llvm-filesystem 23.1.5-2.fc45 -> 23.1.6-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  llvm-filesystem 23.1.5-2.fc45 -> 23.1.6-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  llvm-libs 23.1.5-2.fc45 -> 23.1.6-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  llvm-libs 23.1.5-2.fc45 -> 23.1.6-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  lutris 0.5.22-5.fc45 -> 0.5.23-2.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  m17n-db 1.8.18-1.fc45 -> 1.8.20-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  mariadb 3:12.3.2-101.fc45 -> 3:12.3.4-4.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  mariadb-backup 3:12.3.2-101.fc45 -> 3:12.3.4-4.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  mariadb-common 3:12.3.2-101.fc45 -> 3:12.3.4-4.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  mariadb-cracklib-password-check 3:12.3.2-101.fc45 -> 3:12.3.4-4.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  mariadb-errmsg 3:12.3.2-101.fc45 -> 3:12.3.4-4.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  mariadb-gssapi-server 3:12.3.2-101.fc45 -> 3:12.3.4-4.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  mariadb-server 3:12.3.2-101.fc45 -> 3:12.3.4-4.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  mdadm 4.6-2.fc45 -> 4.6-3.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  mt7xxx-firmware 20261019-1.fc45 -> 20261124-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  nspr 4.39.0-10.fc45 -> 4.41.0-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  nspr 4.39.0-10.fc45 -> 4.41.0-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  nss 3.133.0-1.fc45 -> 3.134.0-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  nss 3.133.0-1.fc45 -> 3.134.0-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  nss-softokn 3.133.0-1.fc45 -> 3.134.0-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  nss-softokn 3.133.0-1.fc45 -> 3.134.0-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  nss-softokn-freebl 3.133.0-1.fc45 -> 3.134.0-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  nss-softokn-freebl 3.133.0-1.fc45 -> 3.134.0-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  nss-sysinit 3.133.0-1.fc45 -> 3.134.0-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  nss-util 3.133.0-1.fc45 -> 3.134.0-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  nss-util 3.133.0-1.fc45 -> 3.134.0-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  ntsync-autoload 11.21-1.fc45 -> 11.22-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  nvidia-gpu-firmware 20261019-1.fc45 -> 20261124-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  nxpwireless-firmware 20261019-1.fc45 -> 20261124-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  ocean-sound-theme 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  open-vm-tools 13.1.0-9.fc45 -> 13.1.10-2.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  open-vm-tools-desktop 13.1.0-9.fc45 -> 13.1.10-2.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  openrazer 3.12.4-2.fc45 -> 3.12.5-2.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  openvpn 2.7.9-1.fc45 -> 2.7.10-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  orca 51.1-1.fc45 -> 51.2-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  oxygen-cursor-themes 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  oxygen-sounds 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  pam-kwallet 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  perl-Filter 2:1.65-527.fc45 -> 2:1.66-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  perl-HTML-Parser 3.86-1.fc45 -> 3.87-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  perl-Module-CoreList 1:5.20261022-1.fc45 -> 1:5.20261119-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  perl-Module-CoreList-tools 1:5.20261022-1.fc45 -> 1:5.20261119-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  perl-Text-Balanced 2.07-527.fc45 -> 2.08-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  perl-libnet 3.16-1.fc45 -> 3.17-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  pipewire 1.6.11-1.fc45 -> 1.6.12-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  pipewire-alsa 1.6.11-1.fc45 -> 1.6.12-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  pipewire-gstreamer 1.6.11-1.fc45 -> 1.6.12-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  pipewire-jack-audio-connection-kit 1.6.11-1.fc45 -> 1.6.12-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  pipewire-jack-audio-connection-kit-libs 1.6.11-1.fc45 -> 1.6.12-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  pipewire-libs 1.6.11-1.fc45 -> 1.6.12-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  pipewire-libs 1.6.11-1.fc45 -> 1.6.12-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  pipewire-module-filter-chain-sofa 1.6.11-1.fc45 -> 1.6.12-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  pipewire-plugin-libcamera 1.6.11-1.fc45 -> 1.6.12-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  pipewire-pulseaudio 1.6.11-1.fc45 -> 1.6.12-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  pipewire-utils 1.6.11-1.fc45 -> 1.6.12-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  plasma-activities 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  plasma-activities-stats 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  plasma-breeze 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  plasma-breeze-common 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  plasma-breeze-qt6 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  plasma-browser-integration 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  plasma-desktop 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  plasma-desktop-doc 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  plasma-disks 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  plasma-integration 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  plasma-keyboard 1:6.8.3-1.fc45 -> 1:6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  plasma-login-manager 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  plasma-lookandfeel-fedora 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  plasma-milou 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  plasma-nm 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  plasma-nm-openconnect 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  plasma-nm-openvpn 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  plasma-oxygen 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  plasma-oxygen-qt6 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  plasma-pa 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  plasma-print-manager 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  plasma-print-manager-libs 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  plasma-systemmonitor 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  plasma-systemsettings 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  plasma-thunderbolt 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  plasma-union 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  plasma-vault 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  plasma-workspace 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  plasma-workspace-common 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  plasma-workspace-libs 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  plasma-workspace-wallpapers 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  plasma5support 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  podman 5:6.2.0-1.fc45 -> 5:6.2.1-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  polkit-kde 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  powerdevil 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  pyproject-srpm-macros 1.24.0-1.fc45 -> 1.24.1-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  python3-audit 4.2.1-2.fc45 -> 4.2.2-2.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  python3-libdnf5 5.4.8.0-2.fc45 -> 5.4.9.0-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  python3-perf 7.3.4-300.fc45 -> 7.3.7-300.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  python3-pillow 12.3.0-7.fc45 -> 12.3.0-8.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  python3-protobuf 7.36.2-1.fc45 -> 7.36.2-2.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  python3-xapps-overrides 3.4.1-1.fc45 -> 3.4.3-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  qcom-wwan-firmware 20261019-1.fc45 -> 20261124-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  qqc2-breeze-style 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  qt6-controllable 0.2.1-1.fc45 -> 0.3.0-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  realtek-firmware 20261019-1.fc45 -> 20261124-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  redhat-systemd-presets 102-3.fc45 -> 102-4.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  redhat-systemd-presets-common 102-3.fc45 -> 102-4.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  redhat-systemd-presets-desktop 102-3.fc45 -> 102-4.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  redhat-systemd-presets-desktop-atomic 102-3.fc45 -> 102-4.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  rpm-sequoia 1.10.3-1.fc45 -> 1.10.3-2.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  sbsigntools 0.9.5-16.fc45 -> 0.9.5-17.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  sc0710 0^20261113git.60753c5-1.fc45 -> 0^20261129git.a390c05-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  scx-scheds 1.1.4-1.fc45 -> 1.1.5-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  scx-tools 1.1.3-1.fc45 -> 1.2.0-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  selinux-policy 45.24-1.fc45 -> 45.28-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  selinux-policy-targeted 45.24-1.fc45 -> 45.28-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  spectacle 1:6.8.3-1.fc45 -> 1:6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  spirv-tools-libs 2026.2-3.fc45 -> 2026.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  spirv-tools-libs 2026.2-3.fc45 -> 2026.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  sso-mib-libs 0.9.0-4.fc45 -> 0.11.0-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  systemd 262.1-1.fc45 -> 262.2-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  systemd-container 262.1-1.fc45 -> 262.2-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  systemd-import-keys 262.1-1.fc45 -> 262.2-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  systemd-libs 262.1-1.fc45 -> 262.2-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  systemd-libs 262.1-1.fc45 -> 262.2-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  systemd-networkd 262.1-1.fc45 -> 262.2-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  systemd-oomd-defaults 262.1-1.fc45 -> 262.2-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  systemd-pam 262.1-1.fc45 -> 262.2-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  systemd-resolved 262.1-1.fc45 -> 262.2-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  systemd-shared 262.1-1.fc45 -> 262.2-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  systemd-sysusers 262.1-1.fc45 -> 262.2-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  systemd-udev 262.1-1.fc45 -> 262.2-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  tailscale 1.104.7-1 -> 1.106.4-1"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  tcpdump 14:4.99.6-5.fc45 -> 14:4.99.7-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  tesseract-common 5.5.4-1.fc45 -> 5.5.5-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  tesseract-devel 5.5.4-1.fc45 -> 5.5.5-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  tesseract-libs 5.5.4-1.fc45 -> 5.5.5-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  tiwilink-firmware 20261019-1.fc45 -> 20261124-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  tpm2-tss 4.2.2-1.fc45 -> 4.2.3-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  tpm2-tss-fapi 4.2.2-1.fc45 -> 4.2.3-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  tuned 2.28.0-1.fc45 -> 2.29.0-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  tuned-ppd 2.28.0-1.fc45 -> 2.29.0-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  umu-launcher 1.4.4-1.fc45 -> 1.4.4-2.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  uresourced 0.5.4-6.fc45 -> 0.5.6-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  uupd 1.5.9-1.fc45 -> 1.5.10-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  vim-common 2:9.2.1302-2.fc45 -> 2:9.2.1302-3.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  vim-data 2:9.2.1302-2.fc45 -> 2:9.2.1302-3.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  vim-enhanced 2:9.2.1302-2.fc45 -> 2:9.2.1302-3.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  vim-filesystem 2:9.2.1302-2.fc45 -> 2:9.2.1302-3.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  vim-minimal 2:9.2.1302-2.fc45 -> 2:9.2.1302-3.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  vlc-plugin-pipewire 3-8.fc45 -> 4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  vulkan-loader 1.4.350.0-2.fc45 -> 1.4.363.0-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  vulkan-loader 1.4.350.0-2.fc45 -> 1.4.363.0-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  vulkan-tools 1.4.350.0-2.fc45 -> 1.4.363.0-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  webkit2gtk4.1 2.54.2-1.fc45 -> 2.54.3-2.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  webkitgtk6.0 2.54.2-1.fc45 -> 2.54.3-2.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  wpa_supplicant 1:2.11-13.fc45 -> 1:2.12.1-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  xapps 3.4.1-1.fc45 -> 3.4.3-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  xdg-desktop-portal-kde 6.8.3-1.fc45 -> 6.8.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  xdg-terminal-exec 0.14.3-1.fc45 -> 0.14.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  xsettingsd 1.0.2-14.fc45 -> 1.0.4-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  xxd 2:9.2.1302-2.fc45 -> 2:9.2.1302-3.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  zstd 1.5.7-6.fc45 -> 1.6.0-1.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"Downgraded:"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  davs2-libs 1.7^20220903gitb41cf11-7.fc45 -> 1.7-2.20220903gitb41cf11.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  davs2-libs 1.7^20220903gitb41cf11-7.fc45 -> 1.7-2.20220903gitb41cf11.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  xavs2-libs 1.4-2.fc45 -> 1.4-1.20190422giteae1e8b.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  xavs2-libs 1.4-2.fc45 -> 1.4-1.20190422giteae1e8b.fc45"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"Removed:"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  ncurses-term-6.6-3.fc45.noarch"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"Added:"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  alsa-plugins-a52-1.2.12-11.fc45.x86_64"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  kmod-logitech-trueforce-0.43.4-1.fc45.x86_64"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"  logitech-trueforce-0.43.4-1.fc45.noarch"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"Run \"systemctl reboot\" to start a reboot"}
+2026-12-15T13:04:06+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"System module has completed.","module":"system","status":"finished","exit_code":0,"output":"System module has completed."}
+2026-12-15T13:04:12+00:00 bazzite flatpak[4710]: libostree pull from 'flathub' for appstream2/x86_64 complete
+                                                 security: GPG: summary+commit 
+                                                 security: SIGN: disabled http: TLS
+                                                 delta: parts: 2 loose: 4
+                                                 transfer: secs: 1 size: 50.8 MB
+2026-12-15T13:04:19+00:00 bazzite flatpak[4710]: system: Pulled appstream2/x86_64 from flathub
+2026-12-15T13:04:20+00:00 bazzite uupd[3276]: {"level":"INFO","msg":"Updates Completed Successfully"}
+2026-12-15T13:04:20+00:00 bazzite systemd[1]: uupd.service: Deactivated successfully.
+2026-12-15T13:04:20+00:00 bazzite systemd[1]: Finished uupd.service - Universal Blue Update Oneshot Service.
+2026-12-15T13:04:20+00:00 bazzite systemd[1]: uupd.service: Consumed 2.871s CPU time over 10min 16.072s wall clock time, 195.6M memory peak.
+--- layers fetched: 103
+State: idle
+Deployments:
+  ostree-image-signed:docker://registry.tgos.lab:5000/tgos:stable
+                   Digest: sha256:9a5aacfd78cf2a841f8342c0c31efd38d27112e08e313de96237e6bcc66eec74
+                  Version: 45.20261207-tgos.0.1.8 (2026-12-07T04:43:55Z)
+            SecAdvisories: 8 moderate, 10 important
+                     Diff: 325 upgraded, 4 downgraded, 1 removed, 3 added
+          LayeredPackages: cowsay
+
+● ostree-image-signed:docker://registry.tgos.lab:5000/tgos:stable
+                   Digest: sha256:2393aa9d5ede8f4c06b48632bbb2c56fcac71fbcf9d648e8d638e25053067600
+                  Version: 45.20261125-tgos.0.1.7 (2026-11-25T15:40:35Z)
+          LayeredPackages: cowsay
+
+  ostree-image-signed:docker://registry.tgos.lab:5000/tgos:stable
+                   Digest: sha256:2393aa9d5ede8f4c06b48632bbb2c56fcac71fbcf9d648e8d638e25053067600
+                  Version: 45.20261125-tgos.0.1.7 (2026-11-25T15:40:35Z)
+
+=================== [13:04:25Z] the restart into the update
+system state: running
+State: idle
+Deployments:
+● ostree-image-signed:docker://registry.tgos.lab:5000/tgos:stable
+                   Digest: sha256:9a5aacfd78cf2a841f8342c0c31efd38d27112e08e313de96237e6bcc66eec74
+                  Version: 45.20261207-tgos.0.1.8 (2026-12-07T04:43:55Z)
+          LayeredPackages: cowsay
+
+  ostree-image-signed:docker://registry.tgos.lab:5000/tgos:stable
+                   Digest: sha256:2393aa9d5ede8f4c06b48632bbb2c56fcac71fbcf9d648e8d638e25053067600
+                  Version: 45.20261125-tgos.0.1.7 (2026-11-25T15:40:35Z)
+          LayeredPackages: cowsay
+cowsay-3.8.4-6.fc45.noarch
+/usr/bin/cowsay
+IMAGE_VERSION="45.20261207-tgos.0.1.8"
+-rwxr-xr-x. 1 root root 369 Jan  1  1970 /usr/lib/greenboot/green.d/50-tgos-failed-updates
+2026-12-15T13:05:04+00:00 tgos greenboot[2296]:  INFO  greenboot            > Initial /boot mount state: rw
+2026-12-15T13:05:04+00:00 tgos greenboot[2296]:  INFO  greenboot            > /boot is already rw; no remount needed
+2026-12-15T13:05:04+00:00 tgos greenboot[2296]:  INFO  greenboot::grub      > Clear grubenv: greenboot_next_deployment_id
+2026-12-15T13:05:04+00:00 tgos systemd[1]: Finished greenboot-healthcheck.service - Greenboot Health Checks Runner.
+2026-12-15T13:05:04+00:00 tgos audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=greenboot-healthcheck comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+2026-12-15T13:05:04+00:00 tgos systemd[1]: Reached target greenboot-success.target - GreenBoot Healthcheck Success Target.
+tgos status rc=3: met_on_virtual_tpm
+tgos attest rc=3: met_on_virtual_tpm authenticated protected
+
+=================== [13:05:08Z] tgos:stable back to 0.1.7 (section 7, risk 3); uupd once more as its timer starts it; no restart
+tgos:stable now 45.20261125-tgos.0.1.7 sha256:2393aa9d5ede8f4c06b48632bbb2c56fcac71fbcf9d648e8d638e25053067600
+uupd.timer: 53.442577s (monotonic); drop-in /run/systemd/system/uupd.timer.d/50-lab-now.conf
+uupd.service started: 2026-12-15T13:05:46+00:00
+uupd.service now: failed start-limit-hit 
+--- journalctl -u uupd.service (this run; the lines of Homebrew, Flatpak and Distrobox and each 'Fetching layer' line left out)
+2026-12-15T13:05:46+00:00 tgos systemd[1]: Starting uupd.service - Universal Blue Update Oneshot Service...
+2026-12-15T13:05:46+00:00 tgos uupd[3507]: {"level":"INFO","msg":"Waiting for network connectivity"}
+2026-12-15T13:05:51+00:00 tgos uupd[3507]: {"level":"INFO","msg":"Hardware checks passed"}
+2026-12-15T13:05:51+00:00 tgos uupd[3507]: {"level":"DEBUG","msg":"Skipping non-interactive user","uid":966,"name":"plasmalogin","home":"/var/lib/plasmalogin"}
+2026-12-15T13:05:51+00:00 tgos uupd[3507]: {"level":"DEBUG","msg":"Using rpm-ostree fallback as system driver"}
+2026-12-15T13:05:53+00:00 tgos uupd[3507]: {"level":"DEBUG","msg":"rpm-ostree --check reported no updates, verifying via skopeo","module":"system"}
+2026-12-15T13:05:53+00:00 tgos uupd[3507]: {"level":"DEBUG","msg":"Executed skopeo fallback check","module":"system","update":true}
+2026-12-15T13:05:53+00:00 tgos uupd[3507]: {"level":"DEBUG","msg":"System Updater module status","enabled":true,"disabled_by_config":false,"driver_enabled":true,"update_available":true}
+2026-12-15T13:05:53+00:00 tgos uupd[3507]: {"level":"DEBUG","msg":"System module","module":"system","module_configuration":{"Title":"System","Description":"rpm-ostree","Enabled":true,"MultiUser":false,"DryRun":false,"UserDescription":null}}
+2026-12-15T13:05:53+00:00 tgos uupd[3507]: {"level":"INFO","msg":"Updating","module":"system","status":"starting","output":"System module is starting.","title":"System","description":"rpm-ostree","progress":0,"total":4,"step_progress":0,"overall":0}
+2026-12-15T13:05:53+00:00 tgos uupd[3507]: {"level":"DEBUG","msg":"Executing update","module":"system","cli":["/usr/bin/rpm-ostree","upgrade"]}
+2026-12-15T13:05:53+00:00 tgos uupd[3507]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"Pulling manifest: ostree-image-signed:docker://registry.tgos.lab:5000/tgos:stable"}
+2026-12-15T13:05:53+00:00 tgos uupd[3507]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"Importing: ostree-image-signed:docker://registry.tgos.lab:5000/tgos:stable (digest: sha256:2393aa9d5ede8f4c06b48632bbb2c56fcac71fbcf9d648e8d638e25053067600)"}
+2026-12-15T13:05:53+00:00 tgos uupd[3507]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"custom layers already present: 258"}
+2026-12-15T13:06:22+00:00 tgos uupd[3507]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"error: While checking against deployment timestamp: Upgrade target revision 'b9610f6e1598216b6838e1fa537d9b06e9f40e65fc02f9fccdde21089139def0' with timestamp 'Wed Nov 25 15:40:35 2026' is chronologically older than current revision '6df76e0d4a62bd4d3b0d02f2934fbba662ccc6
+2026-12-15T13:06:22+00:00 tgos uupd[3507]: {"level":"WARN","msg":"Error occurred while waiting for external command","module":"system","error":"exit status 1"}
+2026-12-15T13:06:22+00:00 tgos uupd[3507]: {"level":"ERROR","msg":"System module has failed.","module":"system","status":"finished","exit_code":1,"output":"System module has failed."}
+2026-12-15T13:06:24+00:00 tgos uupd[3507]: {"level":"WARN","msg":"Exited with failed updates."}
+2026-12-15T13:06:24+00:00 tgos uupd[3507]: {"level":"ERROR","msg":"module_fail","module":"system","context":"System Update","status":"failed","exit_code":1,"output":"Pulling manifest: ostree-image-signed:docker://registry.tgos.lab:5000/tgos:stable\nImporting: ostree-image-signed:docker://registry.tgos.lab:5000/tgos:stable (digest: sha256:2393aa9d5ede8f4c06b48632bbb2c56fcac71fbcf9d648e8d638e2505306
+2026-12-15T13:06:39+00:00 tgos uupd[3507]: {"level":"DEBUG","msg":"Failed sending notification to user","uid":1000,"error":"signal: killed"}
+2026-12-15T13:06:39+00:00 tgos uupd[3507]: {"level":"ERROR","msg":"Updates finished with errors!"}
+2026-12-15T13:06:39+00:00 tgos uupd[3507]: {"level":"ERROR","msg":"1 update module(s) failed: System Update"}
+2026-12-15T13:06:39+00:00 tgos systemd[1]: uupd.service: Main process exited, code=exited, status=1/FAILURE
+2026-12-15T13:06:39+00:00 tgos systemd[1]: uupd.service: Failed with result 'exit-code'.
+2026-12-15T13:06:39+00:00 tgos systemd[1]: Failed to start uupd.service - Universal Blue Update Oneshot Service.
+2026-12-15T13:07:39+00:00 tgos systemd[1]: uupd.service: Scheduled restart job, restart counter is at 1.
+2026-12-15T13:07:39+00:00 tgos systemd[1]: Starting uupd.service - Universal Blue Update Oneshot Service...
+2026-12-15T13:07:39+00:00 tgos uupd[3987]: {"level":"INFO","msg":"Waiting for network connectivity"}
+2026-12-15T13:07:44+00:00 tgos uupd[3987]: {"level":"INFO","msg":"Hardware checks passed"}
+2026-12-15T13:07:44+00:00 tgos uupd[3987]: {"level":"DEBUG","msg":"Skipping non-interactive user","uid":966,"name":"plasmalogin","home":"/var/lib/plasmalogin"}
+2026-12-15T13:07:45+00:00 tgos uupd[3987]: {"level":"DEBUG","msg":"Using rpm-ostree fallback as system driver"}
+2026-12-15T13:07:46+00:00 tgos uupd[3987]: {"level":"DEBUG","msg":"rpm-ostree --check reported no updates, verifying via skopeo","module":"system"}
+2026-12-15T13:07:46+00:00 tgos uupd[3987]: {"level":"DEBUG","msg":"Executed skopeo fallback check","module":"system","update":true}
+2026-12-15T13:07:46+00:00 tgos uupd[3987]: {"level":"DEBUG","msg":"System Updater module status","enabled":true,"disabled_by_config":false,"driver_enabled":true,"update_available":true}
+2026-12-15T13:07:46+00:00 tgos uupd[3987]: {"level":"DEBUG","msg":"System module","module":"system","module_configuration":{"Title":"System","Description":"rpm-ostree","Enabled":true,"MultiUser":false,"DryRun":false,"UserDescription":null}}
+2026-12-15T13:07:46+00:00 tgos uupd[3987]: {"level":"INFO","msg":"Updating","module":"system","status":"starting","output":"System module is starting.","title":"System","description":"rpm-ostree","progress":0,"total":4,"step_progress":0,"overall":0}
+2026-12-15T13:07:46+00:00 tgos uupd[3987]: {"level":"DEBUG","msg":"Executing update","module":"system","cli":["/usr/bin/rpm-ostree","upgrade"]}
+2026-12-15T13:07:46+00:00 tgos uupd[3987]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"Pulling manifest: ostree-image-signed:docker://registry.tgos.lab:5000/tgos:stable"}
+2026-12-15T13:07:46+00:00 tgos uupd[3987]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"error: While checking against deployment timestamp: Upgrade target revision 'b9610f6e1598216b6838e1fa537d9b06e9f40e65fc02f9fccdde21089139def0' with timestamp 'Wed Nov 25 15:40:35 2026' is chronologically older than current revision '6df76e0d4a62bd4d3b0d02f2934fbba662ccc6
+2026-12-15T13:07:46+00:00 tgos uupd[3987]: {"level":"WARN","msg":"Error occurred while waiting for external command","module":"system","error":"exit status 1"}
+2026-12-15T13:07:46+00:00 tgos uupd[3987]: {"level":"ERROR","msg":"System module has failed.","module":"system","status":"finished","exit_code":1,"output":"System module has failed."}
+2026-12-15T13:07:47+00:00 tgos uupd[3987]: {"level":"WARN","msg":"Exited with failed updates."}
+2026-12-15T13:07:47+00:00 tgos uupd[3987]: {"level":"ERROR","msg":"module_fail","module":"system","context":"System Update","status":"failed","exit_code":1,"output":"Pulling manifest: ostree-image-signed:docker://registry.tgos.lab:5000/tgos:stable\nerror: While checking against deployment timestamp: Upgrade target revision 'b9610f6e1598216b6838e1fa537d9b06e9f40e65fc02f9fccdde21089139def0' with tim
+2026-12-15T13:08:02+00:00 tgos uupd[3987]: {"level":"DEBUG","msg":"Failed sending notification to user","uid":1000,"error":"signal: killed"}
+2026-12-15T13:08:02+00:00 tgos uupd[3987]: {"level":"ERROR","msg":"Updates finished with errors!"}
+2026-12-15T13:08:02+00:00 tgos uupd[3987]: {"level":"ERROR","msg":"1 update module(s) failed: System Update"}
+2026-12-15T13:08:02+00:00 tgos systemd[1]: uupd.service: Main process exited, code=exited, status=1/FAILURE
+2026-12-15T13:08:02+00:00 tgos systemd[1]: uupd.service: Failed with result 'exit-code'.
+2026-12-15T13:08:02+00:00 tgos systemd[1]: Failed to start uupd.service - Universal Blue Update Oneshot Service.
+2026-12-15T13:09:02+00:00 tgos systemd[1]: uupd.service: Scheduled restart job, restart counter is at 2.
+2026-12-15T13:09:02+00:00 tgos systemd[1]: Starting uupd.service - Universal Blue Update Oneshot Service...
+2026-12-15T13:09:02+00:00 tgos uupd[4435]: {"level":"INFO","msg":"Waiting for network connectivity"}
+2026-12-15T13:09:07+00:00 tgos uupd[4435]: {"level":"INFO","msg":"Hardware checks passed"}
+2026-12-15T13:09:07+00:00 tgos uupd[4435]: {"level":"DEBUG","msg":"Skipping non-interactive user","uid":966,"name":"plasmalogin","home":"/var/lib/plasmalogin"}
+2026-12-15T13:09:08+00:00 tgos uupd[4435]: {"level":"DEBUG","msg":"Using rpm-ostree fallback as system driver"}
+2026-12-15T13:09:09+00:00 tgos uupd[4435]: {"level":"DEBUG","msg":"rpm-ostree --check reported no updates, verifying via skopeo","module":"system"}
+2026-12-15T13:09:09+00:00 tgos uupd[4435]: {"level":"DEBUG","msg":"Executed skopeo fallback check","module":"system","update":true}
+2026-12-15T13:09:09+00:00 tgos uupd[4435]: {"level":"DEBUG","msg":"System Updater module status","enabled":true,"disabled_by_config":false,"driver_enabled":true,"update_available":true}
+2026-12-15T13:09:09+00:00 tgos uupd[4435]: {"level":"DEBUG","msg":"System module","module":"system","module_configuration":{"Title":"System","Description":"rpm-ostree","Enabled":true,"MultiUser":false,"DryRun":false,"UserDescription":null}}
+2026-12-15T13:09:09+00:00 tgos uupd[4435]: {"level":"INFO","msg":"Updating","module":"system","status":"starting","output":"System module is starting.","title":"System","description":"rpm-ostree","progress":0,"total":4,"step_progress":0,"overall":0}
+2026-12-15T13:09:09+00:00 tgos uupd[4435]: {"level":"DEBUG","msg":"Executing update","module":"system","cli":["/usr/bin/rpm-ostree","upgrade"]}
+2026-12-15T13:09:09+00:00 tgos uupd[4435]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"Pulling manifest: ostree-image-signed:docker://registry.tgos.lab:5000/tgos:stable"}
+2026-12-15T13:09:09+00:00 tgos uupd[4435]: {"level":"INFO","msg":"Command output","module":"system","status":"running","output":"error: While checking against deployment timestamp: Upgrade target revision 'b9610f6e1598216b6838e1fa537d9b06e9f40e65fc02f9fccdde21089139def0' with timestamp 'Wed Nov 25 15:40:35 2026' is chronologically older than current revision '6df76e0d4a62bd4d3b0d02f2934fbba662ccc6
+2026-12-15T13:09:09+00:00 tgos uupd[4435]: {"level":"WARN","msg":"Error occurred while waiting for external command","module":"system","error":"exit status 1"}
+2026-12-15T13:09:09+00:00 tgos uupd[4435]: {"level":"ERROR","msg":"System module has failed.","module":"system","status":"finished","exit_code":1,"output":"System module has failed."}
+2026-12-15T13:09:10+00:00 tgos uupd[4435]: {"level":"WARN","msg":"Exited with failed updates."}
+2026-12-15T13:09:10+00:00 tgos uupd[4435]: {"level":"ERROR","msg":"module_fail","module":"system","context":"System Update","status":"failed","exit_code":1,"output":"Pulling manifest: ostree-image-signed:docker://registry.tgos.lab:5000/tgos:stable\nerror: While checking against deployment timestamp: Upgrade target revision 'b9610f6e1598216b6838e1fa537d9b06e9f40e65fc02f9fccdde21089139def0' with tim
+2026-12-15T13:09:25+00:00 tgos uupd[4435]: {"level":"DEBUG","msg":"Failed sending notification to user","uid":1000,"error":"signal: killed"}
+2026-12-15T13:09:25+00:00 tgos uupd[4435]: {"level":"ERROR","msg":"Updates finished with errors!"}
+2026-12-15T13:09:25+00:00 tgos uupd[4435]: {"level":"ERROR","msg":"1 update module(s) failed: System Update"}
+2026-12-15T13:09:25+00:00 tgos systemd[1]: uupd.service: Main process exited, code=exited, status=1/FAILURE
+2026-12-15T13:09:25+00:00 tgos systemd[1]: uupd.service: Failed with result 'exit-code'.
+2026-12-15T13:09:25+00:00 tgos systemd[1]: Failed to start uupd.service - Universal Blue Update Oneshot Service.
+2026-12-15T13:10:25+00:00 tgos systemd[1]: uupd.service: Scheduled restart job, restart counter is at 3.
+2026-12-15T13:10:25+00:00 tgos systemd[1]: uupd.service: Start request repeated too quickly.
+2026-12-15T13:10:25+00:00 tgos systemd[1]: uupd.service: Failed with result 'start-limit-hit'.
+2026-12-15T13:10:25+00:00 tgos systemd[1]: Failed to start uupd.service - Universal Blue Update Oneshot Service.
+--- layers fetched: 0
+State: idle
+Deployments:
+● ostree-image-signed:docker://registry.tgos.lab:5000/tgos:stable
+                   Digest: sha256:9a5aacfd78cf2a841f8342c0c31efd38d27112e08e313de96237e6bcc66eec74
+                  Version: 45.20261207-tgos.0.1.8 (2026-12-07T04:43:55Z)
+          LayeredPackages: cowsay
+
+  ostree-image-signed:docker://registry.tgos.lab:5000/tgos:stable
+                   Digest: sha256:2393aa9d5ede8f4c06b48632bbb2c56fcac71fbcf9d648e8d638e25053067600
+                  Version: 45.20261125-tgos.0.1.7 (2026-11-25T15:40:35Z)
+          LayeredPackages: cowsay
+[lab 13:10:28] tgos-dev stopped

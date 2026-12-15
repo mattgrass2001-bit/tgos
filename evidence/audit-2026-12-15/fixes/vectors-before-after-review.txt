@@ -1,0 +1,16 @@
+# evidence/audit-2026-12-15/fixes/vectors_before_after.py, level UNIT (cloud container, Python 3.13.18, no VM, no TPM)
+# second round: run with src/ and data/ of e091fe0 (before the audit fixes), of 7b6fa2d (the first-round fix) and of
+# this branch (the second round). diff of the three runs: none. Shown once:
+
+fc45-generic: verdict=not_met hardware_trust=virtual quote_ok=True seal=ok runtime=recorded
+  IO-1=fail IO-2=warn K-1=pass K-2=fail K-3=fail K-4=fail K-5=unknown K-6=pass K-8=pass MB-1=pass MB-2=pass MB-3=unknown PM-1=warn PM-2=n/a SB-1=pass SB-2=pass SB-3=pass SB-4=pass TPM-1=warn VIRT-1=warn
+fc45-mokmanager: verdict=not_met hardware_trust=virtual quote_ok=True seal=ok runtime=recorded
+  IO-1=fail IO-2=warn K-1=pass K-2=fail K-3=fail K-4=fail K-5=unknown K-6=pass K-8=pass MB-1=pass MB-2=pass MB-3=unknown PM-1=warn PM-2=n/a SB-1=pass SB-2=pass SB-3=pass SB-4=pass TPM-1=warn VIRT-1=warn
+fc45-mokpolicy: verdict=not_met hardware_trust=virtual quote_ok=True seal=ok runtime=recorded
+  IO-1=fail IO-2=warn K-1=pass K-2=fail K-3=fail K-4=fail K-5=unknown K-6=pass K-8=pass MB-1=pass MB-2=pass MB-3=unknown PM-1=warn PM-2=n/a SB-1=pass SB-2=pass SB-3=pass SB-4=pass TPM-1=warn VIRT-1=warn
+fc45-uki: verdict=not_met hardware_trust=virtual quote_ok=True seal=ok runtime=recorded
+  K-1=fail K-3=fail K-5=unknown K-6=unknown K-8=unknown MB-1=pass MB-2=fail MB-3=unknown PM-2=n/a SB-1=pass SB-2=pass SB-3=pass SB-4=pass TPM-1=warn VIRT-1=warn
+tgos-dev-general: verdict=not_met hardware_trust=virtual quote_ok=True seal=ok runtime=recorded
+  IO-1=fail IO-2=warn K-1=pass K-2=fail K-3=fail K-4=fail K-5=unknown K-6=pass K-8=pass MB-1=pass MB-2=pass MB-3=unknown PM-1=warn PM-2=n/a SB-1=pass SB-2=pass SB-3=pass SB-4=pass TPM-1=warn VIRT-1=warn
+tgos-dev-protected: verdict=met_on_virtual_tpm hardware_trust=virtual quote_ok=True seal=ok runtime=recorded
+  IO-1=pass IO-2=pass K-1=pass K-2=pass K-3=pass K-4=pass K-5=pass K-6=pass K-8=pass MB-1=pass MB-2=pass MB-3=unknown PM-1=pass PM-2=n/a SB-1=pass SB-2=pass SB-3=pass SB-4=pass TPM-1=warn VIRT-1=warn

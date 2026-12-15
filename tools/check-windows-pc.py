@@ -4,14 +4,26 @@
     python tools\\check-windows-pc.py [--json FILE]
 
 It needs Python 3.11 or newer and this repository, no administrator rights and no network. It changes nothing on the PC, uses no key, and prints nothing that
-identifies the PC except the names of its graphics adapters. It reads, through Windows' own functions:
+identifies the PC except the names of its graphics adapters, its board's maker and model, its BIOS's version and date, and, in a section of their own,
+your games that TGOS's list knows. It reads, through Windows' own functions:
 
   * the TPM's PCR values (TPM2_PCR_Read) and the measurement log of this start (Tbsi_Get_TCG_Log_Ex). TGOS's own parser (src/tgos/eventlog) must arrive at the
     TPM's values: this is what check MB-1 does on Linux, with the same log of the same firmware;
   * from that log: Secure Boot, the keys in the firmware's database, and programs that the firmware starts before the boot manager;
-  * whether the firmware has an IOMMU table (DMAR: Intel VT-d, IVRS: AMD-Vi), which it only offers while the IOMMU is switched on.
+  * whether the firmware has an IOMMU table (DMAR: Intel VT-d, IVRS: AMD-Vi), which it only offers while the IOMMU is switched on;
+  * the TPM's maker and firmware version (TPM2_GetCapability), and whether AMD, Activision, ST or the Linux kernel name that firmware as faulty
+    (src/tgos/status/tpminfo.py); on an AMD fTPM of a Zen 1 to Zen 3 processor, the faulTPM attack; on an Infineon TPM, whether the key in its
+    endorsement certificate has the ROCA weakness (src/tgos/status/ekroca.py: the certificate is read, never printed or saved);
+  * the board's maker and model, the BIOS's version and date, the chipset, and the firmware's Kernel DMA Protection flag, and whether the
+    board's maker lists such boards as having the pre-boot DMA flaw (src/tgos/status/boardinfo.py).
+    These two never change the exit status.
 
 It cannot see what Linux will do on this PC. "Nothing found" is therefore no promise: it means that the known obstacles in the firmware are not there.
+
+It also reads which of your games are on TGOS's game list (the folder data, next to src and tools; needs PyYAML: python -m pip install pyyaml), from
+the lists of Steam, the Epic Games Launcher and the Riot Client on this PC, and says which of them you would keep playing on Windows. Their names are
+printed on the screen only, never written to the --json file, which gets the counts per status. --no-games leaves this out. The games never change the
+exit status.
 Exit status: 0 nothing found, 1 something to change, 2 the PC could not be read."""
 from __future__ import annotations
 
@@ -23,7 +35,9 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from tgos import games  # noqa: E402  (standard library only; the game list needs PyYAML)
 from tgos.eventlog import tcg  # noqa: E402  (standard library only)
+from tgos.status import boardinfo, tpminfo  # noqa: E402  (standard library only)
 
 FIRMWARE_PCRS = range(8)
 THIRD_PARTY_CAS = (b"Microsoft Corporation UEFI CA 2011", b"Microsoft UEFI CA 2023")      # TGOS's shim is signed with both
@@ -58,14 +72,17 @@ def assess(facts: dict) -> list[tuple[str, str, str]]:
     else:
         add(FIX, "Firmware mode", "This PC starts in legacy BIOS (CSM) mode. TGOS needs UEFI: switch CSM off in firmware setup. Windows may not start any more then, "
                                   "because it has to be converted first (mbr2gpt).")
+    out.extend(assess_board(facts.get("board_info")))
     if facts.get("tpm_version") != 2:
         add(FIX, "TPM 2.0", "No TPM 2.0. Enable it in firmware setup: Intel PTT, AMD fTPM or Security Device.")
         return out
     pcrs, raw = facts.get("pcrs") or {}, facts.get("log") or b""
     if not pcrs:
         add(FIX, "TPM 2.0", "There is a TPM 2.0, but its SHA-256 registers are not in use. Enable the SHA-256 PCR bank in firmware setup.")
+        out.extend(assess_tpm(facts.get("tpm_info")))
         return out
     add(OK, "TPM 2.0", "present, SHA-256 registers in use")
+    out.extend(assess_tpm(facts.get("tpm_info")))
     if not raw:
         add(FIX, "Measurement log", "The firmware hands over no measurement log: update the firmware.")
         return out
@@ -136,6 +153,129 @@ def assess(facts: dict) -> list[tuple[str, str, str]]:
     return out
 
 
+FIRMWARE_NOTES = ("AMD-FTPM-ATTEST", "AMD-FTPM-STUTTER", "INTC-302-303", "ST-TPM-FAIL")
+
+
+def assess_tpm(info: dict | None) -> list[tuple[str, str, str]]:
+    """INFO lines for the TPM's type and the notes about its firmware (tgos.status.tpminfo). INFO only: they never change the exit status."""
+    if not isinstance(info, dict):
+        return []
+    if not info.get("read"):
+        return [(INFO, "TPM type", f"not read: {info.get('error') or 'no answer'}")]
+    fw = f", firmware {info['firmware']}" if info.get("firmware") else ""
+    out = [(INFO, "TPM type", f"{info.get('text')}{fw}")]
+    for n in info.get("notes") or []:
+        src = f" ({', '.join(n.get('sources') or [])})" if n.get("sources") else ""
+        what = "TPM firmware" if n.get("id") in FIRMWARE_NOTES else "TPM key" if n.get("id") == "ROCA" else "TPM type"
+        out.append((INFO, what, f"{n.get('text')}{src}"))
+    return out
+
+
+def assess_board(info: dict | None) -> list[tuple[str, str, str]]:
+    """INFO lines for the board, its Kernel DMA Protection flag and the pre-boot DMA flaw (tgos.status.boardinfo). INFO only: they never change the
+    exit status."""
+    if not isinstance(info, dict):
+        return []
+    if not info.get("read"):
+        return [(INFO, "Board", f"not read: {info.get('error') or 'no answer'}")]
+    out = [(INFO, "Board", str(info.get("text") or "a board"))]
+    if info.get("dma_protection_text"):
+        out.append((INFO, "Kernel DMA Protection", str(info["dma_protection_text"])))
+    for n in info.get("notes") or []:
+        src = f" ({', '.join(n.get('sources') or [])})" if n.get("sources") else ""
+        out.append((INFO, "Board firmware" if n.get("id") == "PREBOOT-DMA" else "Kernel DMA Protection", f"{n.get('text')}{src}"))
+    return out
+
+
+def closing(facts: dict) -> list[str]:
+    """Sentences after the summary when a TPM or board note asks for an update. Never changes the exit status."""
+    def notes(key: str) -> list[dict]:
+        block = facts.get(key)
+        return [n for n in (block.get("notes") or [] if isinstance(block, dict) else []) if isinstance(n, dict)]
+    out = []
+    tpm = notes("tpm_info")
+    if any(n.get("id") in FIRMWARE_NOTES or (n.get("id") == "ROCA" and n.get("level") == "warn") for n in tpm):
+        out.append("The TPM's firmware or key is on a list of faulty ones (the INFO lines above). That does not stop TGOS, but a firmware update from the maker "
+                   "of the board or PC is worth looking for, for Windows too.")
+    if any(n.get("id") == "PREBOOT-DMA" and n.get("level") == "warn" for n in notes("board_info")):
+        out.append("This board's BIOS is older than the fix for the pre-boot DMA flaw (the INFO lines above). That does not stop TGOS, but the newest BIOS "
+                   "from the board's maker is worth installing first, for Windows too.")
+    return out
+
+
+# --- your games (no Windows needed for the judging; tests/test_games_library.py) ---------------------------------------------------------------------------
+
+GAME_KINDS = ("verified", "open", "pending", "windows", "unknown")   # tgos.games.ORDER: the --json file counts each
+GAME_GROUPS = (   # (advice kinds, heading): the games one keeps on Windows first
+    (("windows",), "Keep Windows for these: their anti-cheat runs only on Windows"),
+    (("pending",), "Keep Windows for these too: their anti-cheat could run on Linux, but the publisher has not turned it on"),
+    (("verified", "open"), "These have a Linux path that TGOS meets"),
+    (("unknown",), "TGOS makes no claim about these"),
+)
+
+
+def read_games(places: dict, home: Path) -> games.Library:
+    """`places`: {"steam": Steam's folder or None, "epic": the Epic Games Launcher's Manifests folder or None, "riot": the Riot Client's Metadata
+    folder or None}. Nothing else is read: no Heroic and no legendary on Windows. A Steam folder without steamapps (the registry still names it
+    after Steam was removed) is not read."""
+    steam = Path(places["steam"]) if places.get("steam") else None
+    lib = games.read_library(home, roots=[steam] if steam is not None and games.steamapps_dir(steam) is not None else [], other_launchers=False)
+    problems: list[str] = []
+    if places.get("epic"):
+        games.read_epic_manifests(Path(places["epic"]), lib, problems)
+    if places.get("riot"):
+        games.read_riot_metadata(Path(places["riot"]), lib, problems)
+    lib.problems += [games.clean(p) for p in problems]
+    return lib
+
+
+def assess_games(rep: games.Report) -> tuple[list[str], dict]:
+    """(lines to print, counts for the --json file). Names go to the screen only."""
+    if not rep.found:
+        return ["No list of installed games was found (Steam, the Epic Games Launcher, the Riot Client)."], {"read": False}
+    lines = []
+    counts = {"read": True, **{k: sum(m.advice.kind == k for m in rep.listed) for k in GAME_KINDS}, "not_listed": len(rep.not_listed)}
+    for kinds, heading in GAME_GROUPS:
+        group = [m for m in rep.listed if m.advice.kind in kinds]
+        if group:
+            lines.append(f"{heading}:")
+            for m in group:
+                ac = ", ".join(games.ANTI_CHEAT_NAMES.get(a.lower(), a) for a in m.anti_cheat) or "not named"
+                via = f", played through {m.steam_name}" if m.via else ""
+                lines.append(f"    {m.title} (anti-cheat: {ac}{via})")
+    if not rep.listed:
+        lines.append("None of your installed games is on TGOS's list of games with an anti-cheat.")
+    if rep.not_listed:
+        lines.append(f"{len(rep.not_listed)} other installed game(s) are not on TGOS's list: TGOS has no information about them.")
+    if any(m.advice.kind in ("windows", "pending") for m in rep.listed):
+        lines.append("TGOS installs next to Windows, so these stay playable there: choose Windows in the boot menu.")
+    for p in rep.problems:
+        lines.append(f"Could not read: {p}")
+    lines.append(rep.note)
+    return lines, counts
+
+
+def collect_games() -> dict:
+    """Where Steam, the Epic Games Launcher and the Riot Client keep their lists, from the registry (as the crate game-scanner 1.1.1 finds them)."""
+    import os
+    import winreg
+
+    def value(root, key: str, name: str) -> str | None:
+        for flags in (winreg.KEY_READ | winreg.KEY_WOW64_64KEY, winreg.KEY_READ | winreg.KEY_WOW64_32KEY):
+            try:
+                with winreg.OpenKey(root, key, 0, flags) as k:
+                    v = winreg.QueryValueEx(k, name)[0]
+                    if isinstance(v, str) and v:
+                        return v
+            except OSError:
+                continue
+        return None
+    data = os.environ.get("ProgramData") or r"C:\ProgramData"
+    epic = value(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Epic Games\EpicGamesLauncher", "AppDataPath") or str(Path(data, "Epic", "EpicGamesLauncher", "Data"))
+    return {"steam": value(winreg.HKEY_CURRENT_USER, r"Software\Valve\Steam", "SteamPath"), "epic": str(Path(epic, "Manifests")),
+            "riot": str(Path(data, "Riot Games", "Metadata"))}
+
+
 # --- reading the PC (Windows) ------------------------------------------------------------------------------------------------------------------------------
 
 def collect() -> dict:
@@ -148,8 +288,26 @@ def collect() -> dict:
     facts["firmware"] = "uefi" if k32.GetFirmwareType(ctypes.byref(kind)) and kind.value == 2 else "legacy"
     acpi = struct.unpack(">I", b"ACPI")[0]
     k32.GetSystemFirmwareTable.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_void_p, ctypes.c_uint32]
-    for t in ("DMAR", "IVRS"):                              # only whether they exist: no table is read
-        facts["tables"][t] = bool(k32.GetSystemFirmwareTable(acpi, struct.unpack("<I", t.encode())[0], None, 0))
+    tables = {}
+    for t in ("DMAR", "IVRS"):                              # whether they exist, and their first 64 bytes (the Kernel DMA Protection flag)
+        tid = struct.unpack("<I", t.encode())[0]
+        size = k32.GetSystemFirmwareTable(acpi, tid, None, 0)
+        buf = ctypes.create_string_buffer(size or 1)
+        got = k32.GetSystemFirmwareTable(acpi, tid, buf, size) if size else 0
+        tables[t] = buf.raw[:min(got, 64)] if got and got <= size else None
+        facts["tables"][t] = bool(size)
+    reg = registry()
+    cpu = cpu_id(reg(r"HARDWARE\DESCRIPTION\System\CentralProcessor\0", "VendorIdentifier"),
+                 reg(r"HARDWARE\DESCRIPTION\System\CentralProcessor\0", "Identifier"))
+    bios = r"HARDWARE\DESCRIPTION\System\BIOS"
+    dmi = {"board_vendor": reg(bios, "BaseBoardManufacturer"), "board_name": reg(bios, "BaseBoardProduct"), "bios_version": reg(bios, "BIOSVersion"),
+           "bios_date": reg(bios, "BIOSReleaseDate")}
+    try:
+        intel = pci_ids() if cpu and cpu[0] == "GenuineIntel" else []          # Windows remembers the devices of a former board too
+        facts["board_info"] = boardinfo.describe({k: v if isinstance(v, str) else "" for k, v in dmi.items()}, intel, tables,
+                                                 pci_current=False).to_dict()
+    except Exception as exc:  # noqa: BLE001 - shown only
+        facts["board_info"] = boardinfo.BoardInfo(error=f"{exc.__class__.__name__}: {exc}").to_dict()
 
     class DisplayDevice(ctypes.Structure):
         _fields_ = [("cb", wintypes.DWORD), ("DeviceName", wintypes.WCHAR * 32), ("DeviceString", wintypes.WCHAR * 128), ("StateFlags", wintypes.DWORD),
@@ -179,6 +337,11 @@ def collect() -> dict:
         raise OSError("Windows' TPM service does not answer")
     try:
         facts["pcrs"] = read_pcrs(lambda cmd: submit(tbs, ctx, cmd))
+        try:
+            send = lambda cmd: submit(tbs, ctx, cmd)  # noqa: E731
+            facts["tpm_info"] = tpminfo.with_roca(tpminfo.describe(tpminfo.read_properties(send), cpu=cpu), send).to_dict()
+        except (OSError, tpminfo.TpmInfoError, struct.error) as exc:
+            facts["tpm_info"] = tpminfo.TpmInfo(error=str(exc) or exc.__class__.__name__).to_dict()
         size = wintypes.UINT(0)
         tbs.Tbsi_Get_TCG_Log_Ex(0, None, ctypes.byref(size))                                    # TBS_TCGLOG_SRTM_CURRENT
         if size.value:
@@ -188,6 +351,46 @@ def collect() -> dict:
     finally:
         tbs.Tbsip_Context_Close(ctx)
     return facts
+
+
+def registry():
+    """reg(key, name) -> the value under HKEY_LOCAL_MACHINE as a string, or None."""
+    import winreg
+
+    def reg(key: str, name: str) -> str | None:
+        try:
+            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, key, 0, winreg.KEY_READ) as k:
+                v = winreg.QueryValueEx(k, name)[0]
+        except OSError:
+            return None
+        return v if isinstance(v, str) else None
+    return reg
+
+
+def cpu_id(vendor: str | None, identifier: str | None) -> tuple[str, int, int] | None:
+    """(vendor id, family, model) from Windows' processor strings, such as "AuthenticAMD" and "AMD64 Family 25 Model 33 Stepping 2"."""
+    import re
+    m = re.search(r"Family (\d+) Model (\d+)", identifier or "")
+    return (vendor.strip(), int(m[1]), int(m[2])) if vendor and m else None
+
+
+def pci_ids() -> list[tuple[int, int]]:
+    """(vendor, device) of the PCI devices that Windows has seen (the subkeys of Enum\\PCI, such as VEN_8086&DEV_7A04&...)."""
+    import re
+    import winreg
+    out = []
+    try:
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Enum\PCI", 0, winreg.KEY_READ) as k:
+            for i in range(4096):
+                try:
+                    m = re.match(r"VEN_([0-9A-F]{4})&DEV_([0-9A-F]{4})", winreg.EnumKey(k, i), re.I)
+                except OSError:
+                    break
+                if m:
+                    out.append((int(m[1], 16), int(m[2], 16)))
+    except OSError:
+        pass
+    return out
 
 
 def submit(tbs, ctx, cmd: bytes) -> bytes:
@@ -236,12 +439,19 @@ def read_pcrs(send) -> dict[int, bytes]:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--json", metavar="FILE", help="also write the result to this file")
+    ap.add_argument("--no-games", action="store_true", help="do not look at the installed games")
     a = ap.parse_args(argv)
+    for stream in (sys.stdout, sys.stderr):   # a game's name may not fit the console's code page (cp1252 when the output is redirected)
+        try:
+            stream.reconfigure(errors="replace")
+        except (AttributeError, ValueError):
+            pass
     if sys.platform != "win32":
         print("This check runs on Windows. On an installed TGOS use: sudo tgos status", file=sys.stderr)
         return 2
     try:
-        result = assess(collect())
+        facts = collect()
+        result = assess(facts)
     except OSError as exc:
         print(f"This PC could not be read: {exc}", file=sys.stderr)
         return 2
@@ -256,9 +466,39 @@ def main(argv: list[str] | None = None) -> int:
               "(https://aka.ms/myrecoverykey). Windows may ask for it at the next start.")
     else:
         print("Nothing found that speaks against trying TGOS on this PC. That is no promise: only a start of TGOS itself shows whether it works here.")
+    for sentence in closing(facts):
+        print(sentence)
+    counts = None if a.no_games else print_games()
     if a.json:
-        Path(a.json).write_text(json.dumps([{"result": k, "item": w, "text": t} for k, w, t in result], indent=2) + "\n", encoding="utf-8")
+        out = [{"result": k, "item": w, "text": t} for k, w, t in result]
+        if counts is not None:
+            out.append({"result": INFO, "item": "Games", "counts": counts})
+        Path(a.json).write_text(json.dumps(out, indent=2) + "\n", encoding="utf-8")
     return 1 if todo else 0
+
+
+def print_games() -> dict | None:
+    """Print which installed games TGOS's list knows; the counts for --json. The games never change the exit status."""
+    data, _, err = games.load_game_list()
+    print("\nYour games (from the lists of Steam, the Epic Games Launcher and the Riot Client on this PC; nothing was sent anywhere):")
+    if data is None:
+        if "PyYAML" in err:
+            print("    Not checked: PyYAML is not installed. To check them: python -m pip install pyyaml")
+        elif games.find_game_list() is None:   # the message would name the folders it looked in, with the user's name: it is not printed
+            print("    Not checked: TGOS's game list was not found. Copy the folder data of this project next to src and tools.")
+        else:
+            print(f"    Not checked: {games.clean(games._tilde(err, Path.home()))}")
+        return None
+    try:
+        entries, _ = games.list_entries(data)
+        rep = games.match(read_games(collect_games(), Path.home()), entries, None)
+    except Exception as exc:                  # noqa: BLE001 - the games are an extra: they never stop the check of the firmware
+        print(f"    Not checked: {exc.__class__.__name__}: {games.clean(str(exc))}")
+        return None
+    lines, counts = assess_games(rep)
+    for line in lines:
+        print(line if line.startswith("    ") else f"  {line}")
+    return counts
 
 
 if __name__ == "__main__":

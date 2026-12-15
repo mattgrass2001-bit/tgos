@@ -1,6 +1,7 @@
 # TGOS recipes. Bazzite's justfile imports this file as its optional "60-custom.just" (the Universal Blue slot for
-# derived images). Bazzite's own recipes stay available, including `ujust check-anticheat` (an independent EAC Linux
-# v2 readiness check) and `ujust enroll-secure-boot-key`.
+# derived images). Bazzite's own recipes stay available, including `ujust enroll-secure-boot-key`. Of two recipes with
+# one name the one in this file runs: that is how `ujust check-anticheat` loses Bazzite's options that change the
+# protected kernel parameters (image/build/rollback-check.py relies on it, and build.sh looks).
 
 # TGOS platform-integrity status from this boot's TPM-backed measurements (EAC Linux v2 checks)
 [group("tgos")]
@@ -11,6 +12,22 @@ tgos-status:
     SHELL=/usr/bin/bash pkexec /usr/bin/tgos status
     rc=$?
     [[ $rc == 1 || $rc == 3 ]] || exit $rc
+
+# Which of your installed games have a Linux path, and which need Windows: "all" also lists every game TGOS knows (reads your Steam libraries and Heroic's Epic games; no password, sends nothing)
+[group("tgos")]
+tgos-games WHAT="":
+    #!/usr/bin/bash
+    # Not through pkexec: the command reads the libraries of the user who runs it, and refuses root. Exit 1 (no game library found) is an
+    # answer, not an error of this recipe. quote(): the word reaches bash as one quoted string, never as code.
+    case {{ quote(WHAT) }} in
+        "") args=() ;;
+        all) args=(--all) ;;
+        details) args=(--details) ;;
+        *) echo "usage: ujust tgos-games [all|details]"; exit 2 ;;
+    esac
+    /usr/bin/tgos games "${args[@]}"
+    rc=$?
+    [[ $rc == 1 ]] || exit $rc
 
 # Restart into Protected Gaming Mode or General (developer) mode
 [group("tgos")]
@@ -36,6 +53,50 @@ tgos-restore-parameters:
     (( ${#args[@]} > 5 )) || { echo "This system has no list of TGOS's parameters ($list)."; exit 1; }
     SHELL=/usr/bin/bash pkexec rpm-ostree kargs "${args[@]}"
     echo "Restart the computer, then check with: ujust tgos-status"
+
+# Bazzite's own readiness check for Easy Anti-Cheat Linux v2: an independent second opinion beside tgos-status
+[group("gaming")]
+[no-exit-message]
+check-anticheat ACTION="":
+    #!/usr/bin/bash
+    # Bazzite's recipe can also change the boot entry (--set-kargs, --unset-kargs). On TGOS these parameters belong to Protected Gaming Mode: without them
+    # the next start is no longer that mode, and nothing would say so. So its check runs here, and the two options only explain TGOS's way.
+    case "{{ ACTION }}" in
+        "") SHELL=/usr/bin/bash exec /usr/bin/just --justfile /usr/share/ublue-os/just/96-bazzite-anticheat.just check-anticheat ;;
+        --unset-kargs)
+            echo "Nothing changed. On TGOS these kernel parameters belong to Protected Gaming Mode. To run without them, change the mode; that takes one restart,"
+            echo "and Protected Gaming Mode stays as it is for the next time:"
+            echo "  ujust tgos-mode general      restart into General mode (games with Easy Anti-Cheat for Linux may refuse to start there)"
+            echo "  ujust tgos-mode protected    restart into Protected Gaming Mode" ;;
+        --set-kargs)
+            echo "Nothing changed. Protected Gaming Mode has these kernel parameters already, and more of them."
+            echo "  ujust tgos-mode protected         restart into Protected Gaming Mode, if this is General mode"
+            echo "  ujust tgos-restore-parameters     put the parameters back, if something removed them from the boot entry" ;;
+        *)
+            echo "usage: ujust check-anticheat"
+            exit 2 ;;
+    esac
+    exit 1
+
+# Fixes for everyday annoyances that you turn on yourself (a Bluetooth headset that drops to call quality, sound that pops after a pause, a cursor that flickers). They change only your own settings
+[group("gaming")]
+[no-exit-message]
+tgos-tweaks $NAME="" $ACTION="":
+    #!/usr/bin/bash
+    set -euo pipefail
+    # The files go into the settings of the person who plays: as root they would land in root's.
+    (( EUID != 0 )) || { echo "Run this as the person who plays, not as root: the files go into that person's own settings."; exit 1; }
+    args=()
+    [[ -z $NAME ]] || args+=("$NAME")
+    [[ -z $ACTION ]] || args+=("$ACTION")
+    exec /usr/libexec/tgos/tgos-tweak "${args[@]}"
+
+# Check, without changing anything, the folders where Steam keeps games: a drive that is not mounted, a Windows (NTFS) drive, read-only, no permission to write, little space
+[group("gaming")]
+[no-exit-message]
+check-game-drives:
+    #!/usr/bin/bash
+    exec /usr/libexec/tgos/tgos-game-drives
 
 # Updates of TGOS: follow all new tested versions, "hold" this version (for example after going back from a bad one), follow the untested builds of the developer branch ("dev"), or change to the image for "nvidia" graphics or back to "desktop"
 [group("tgos")]

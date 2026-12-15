@@ -1,0 +1,11 @@
+# greenboot-rs (github.com/fedora-iot/greenboot-rs), read 2026-12-15 by greenboot-source.py: the facts tgos-failed-updates relies on.
+# 1 = holds at that tag. paths/green: green.d of /usr/lib/greenboot and /etc/greenboot is run after the checks passed;
+# reads_prev: a start reads 'Rollback successful' in the previous start's journal of greenboot-healthcheck.service;
+# back_logs: then it logs 'FALLBACK BOOT DETECTED! ...' (BootState::PreviousRollback); success_once: 'Rollback successful' is logged
+# only after handle_rollback(RollbackMode::Normal), the way back after failed health checks; grub_forced: GRUB's other choice
+# (BootState::GrubFallback) is made permanent with RollbackMode::Forced, which logs neither phrase; grub_words: its own line.
+v0.16.4 paths=1 green=1 reads_prev=1 back_logs=1 success_once=1 grub_forced=1 grub_words=1
+v0.16.5 paths=1 green=1 reads_prev=1 back_logs=1 success_once=1 grub_forced=1 grub_words=1
+v0.16.6 paths=1 green=1 reads_prev=1 back_logs=1 success_once=1 grub_forced=1 grub_words=1
+v0.16.7 paths=1 green=1 reads_prev=1 back_logs=1 success_once=1 grub_forced=1 grub_words=1
+all hold

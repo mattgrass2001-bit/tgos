@@ -1,6 +1,6 @@
 # Where TGOS stands
 
-**As of 2026-12-14.** This page is the home of the current state: versions, branches, what is proven and how well, the
+**As of 2026-12-15.** This page is the home of the current state: versions, branches, what is proven and how well, the
 real hardware, the lab and the unfinished work. What comes next is in [roadmap.md](roadmap.md); what is broken or
 unsolved is in [known-issues.md](known-issues.md). When a fact here changes, change it here first, then search the
 other documents for the old wording (see [CLAUDE.md](../CLAUDE.md), "Record it").
@@ -21,7 +21,7 @@ a real graphics card, DMA from a device.
 
 A statement with no linked evidence has no level. An example is the owner's report that Fortnite plays on TGOS
 ([record](../evidence/owner-reports/fortnite-2026-12-15.md)). It is written down as *reported, not recorded*, listed apart
-in the game matrix, and counts for nothing there.
+in the game matrix, and counts for nothing there. (The PC's own logs, read afterwards, later recorded the matches: E-122.)
 
 In a remote attestation a virtual TPM never gives the verdict `met`, only `met_on_virtual_tpm`: the verifier checks the TPM's
 endorsement certificate. The local check `tgos status` has to detect the VM instead. The lab's VMs are detected, so their
@@ -38,25 +38,49 @@ Older tags in the documents map to these levels:
 
 | Version | State | Where the facts are |
 |---|---|---|
-| **0.1.7** | Released, the current version. `stable` has pointed to it since 2026-12-10 11:23 CST. Base: Bazzite 45.20261125 with kernel 7.3.5-ogc3.1.fc45. Two images: `tgos` (desktop) and `tgos-nvidia`. | Digests of both images and the update keys: [release/tested-images.json](../release/tested-images.json). Release run: E-057 ([summary](../evidence/M5/0.1.7/summary.txt)). Publication: E-059. |
-| 0.1.7 ISO | Built and tested in the lab and on one PC; **not published**. It lacks the fix for an old GRUB file on the shared EFI partition ([known-issues.md](known-issues.md), KI-05). | [artifacts.txt](../evidence/M4/0.1.7/iso/artifacts.txt) |
-| 0.1.6 | Previous release. Its digests are also in `release/tested-images.json`. | E-054 to E-056 |
-| **0.1.8** | **Unfinished, unreleased, unreviewed.** It fixes the faults the first real PC showed and moves to Bazzite 45.20261207 with kernel 7.3.6-ogc4.1. | Branch `wip/0.1.8`, see [Work in progress](#work-in-progress) |
+| **0.1.8** | Released on 2026-12-15, the current version. `stable` has pointed to it since 2026-12-15 07:45 CST. Base: Bazzite 45.20261207 with kernel 7.3.6-ogc4.1. Two images: `tgos` (desktop) and `tgos-nvidia`. It fixes the faults the first real PC showed (KI-01 to KI-04, KI-07), the critical KI-47 and the audit's findings (E-090 to E-095), and moves to the new base. | Digests of both images and the update keys: [release/tested-images.json](../release/tested-images.json) (`tgos` `sha256:f02beaea...`, `tgos-nvidia` `sha256:c0022207...`). Release run: E-144 ([summary](../evidence/M5/0.1.8/summary.txt)), VIRTUAL. Update from 0.1.7 with a layered package: E-145, VIRTUAL. Publication: tag `v0.1.8` on `44c552c`, GitHub run 49546735555 built both images identical to the tested ones and signed them; run 49553505090 moved `stable` ([record](../evidence/M4/0.1.8/github-publish.txt)). The work is in E-071 to E-079 and later rows; the provers' results are UNIT or THEORETICAL, see [What 0.1.8 contains](#what-018-contains). |
+| 0.1.8 ISO | Built and installed in the release run (VIRTUAL); **not published**. Its SHA-256 is in `release/`. It has the fix for an old GRUB file on the shared EFI partition ([known-issues.md](known-issues.md), KI-05). | [artifacts.txt](../evidence/M4/0.1.8/iso/artifacts.txt) |
+| 0.1.7 | Previous release, 2026-12-10. Base: Bazzite 45.20261125 with kernel 7.3.5-ogc3.1.fc45. The development PC still runs it until it updates (see [Real hardware](#real-hardware)). | Release run: E-057 ([summary](../evidence/M5/0.1.7/summary.txt)). Publication: E-059. |
+| 0.1.7 ISO | Built and tested in the lab and on one PC; **not published**. It lacks the fix for an old GRUB file on the shared EFI partition (KI-05). | [artifacts.txt](../evidence/M4/0.1.7/iso/artifacts.txt) |
+| 0.1.6 | Older release. Its digests are also in `release/tested-images.json`. | E-054 to E-056 |
 
 The version history, experiment by experiment, is in [DEVELOPMENT.md](../DEVELOPMENT.md) section 4.
+
+**A critical fault in 0.1.5 to 0.1.7:** an enrolled key whose owner GUID was chosen as a DER header
+reads as the Universal Blue kernel key, so the verifier can say `met_on_virtual_tpm` for a kernel signed with that key (UNIT,
+through the real verifier; that shim and MokManager keep such a GUID is THEORETICAL). Enrolling such a key needs the MOK password
+at the next start. Only 0.1.8 fixes it ([known-issues.md](known-issues.md), KI-47; E-077).
+
+**An audit after KI-47 found 19 more faults** (2 critical, 3 high, 7 medium, 7 low), in the code of 0.1.7 too
+([audit](../evidence/audit-2026-12-15/README.md), E-090). The two critical ones let a crafted kernel command line pass K-6 and
+give `met` on a line without `tgos.mode=protected`, through how systemd and kmod read `/proc/cmdline` (THEORETICAL on their
+side). Independent reviewers then broke the first fixes in several places (E-095), among them two more critical bypasses of the
+command-line fix. Everything found is fixed in 0.1.8, at level UNIT (E-091 to E-095, and E-104 for the
+dashboard's readers;
+[KI-60 to KI-69](known-issues.md); [D-040 to D-043](decisions.md)). Still open: residuals of the EK checks (KI-62), stored AMD
+and Infineon chains that reach no anchor (KI-68), and what a boot shows of how
+systemd, dracut and kmod read the line (the KI-60 command-line boots in a VM confirmed CMD-1, CMD-2 and findings 1 to 4 for 0.1.8's systemd, dracut and kmod, VIRTUAL, E-143, [record](../evidence/audit-2026-12-15/fixes/cmdline-boots/README.md)). On the development PC's real Intel PTT, 0.1.8's stricter EK rules first gave `not_met` (E-140,
+KI-90); with the fix ([D-066](decisions.md#d-066), E-141) the same PC gives `met`, `hardware_trust: physical` again (PHYSICAL,
+E-142, candidate `3e08846`, [record](../evidence/physical/ek-rules-2026-12-15.md)); the same with candidate 4, the released code: `met` again (PHYSICAL, E-146). Every EK pseudonym changes value once
+with 0.1.8 ([D-041](decisions.md#d-041)).
 
 ## Branches
 
 | Branch | What it holds |
 |---|---|
-| `main` | Released 0.1.7, plus documents, evidence and lab tools added after the release. It also holds one image file newer than any release, `image/installer/shared-efi.ks` (KI-05). |
-| `dev`, `next` | Commit `224162a` of 2026-12-10, behind `main`. A push to `dev` builds both images on GitHub and publishes them as untested developer builds (`tgos-dev`, `tgos-nvidia-dev`). Bring `dev` up to `main` before the next push ([build-and-test.md](build-and-test.md#branches)). |
-| `wip/0.1.8` | The unfinished 0.1.8. Its [HANDOFF-0.1.8.md](https://github.com/mattgrass2001-bit/tgos/blob/wip/0.1.8/HANDOFF-0.1.8.md) says what is done and what is left. Do not merge it as it is. |
+| `main` | Released 0.1.8, with the documents, evidence and lab tools added after each release. |
+| `dev` | The development line. 0.1.8 was built from its commit `ec446e5` (release candidate 4; the tag `v0.1.8` is on `44c552c`, which adds only the release run's records). A push to `dev` builds both images on GitHub and publishes them as untested developer builds (`tgos-dev`, `tgos-nvidia-dev`) ([build-and-test.md](build-and-test.md#branches)). |
+| `next` | Commit `224162a` of 2026-12-10, behind `main`. Not used since. |
+| `wip/0.1.8` | Superseded: its work is in 0.1.8. Kept for its history; merged `wip/` branches are to be deleted ([roadmap](roadmap.md#housekeeping)). |
 | `wip/restart-tests` | The unfinished tool for the restart tests on a real PC (E-070 is reserved for it). Its [HANDOFF-restart-tests.md](https://github.com/mattgrass2001-bit/tgos/blob/wip/restart-tests/HANDOFF-restart-tests.md) says what is left. |
-| `v0.1.6`, `v0.1.7` | Release tags. |
+| `release/0.1.8-candidate`, `-candidate-2` to `-candidate-4` | The commits of `dev` that the lab's release runs of 0.1.8 used ([D-065](decisions.md#d-065)); candidate 4 became 0.1.8. The records of the runs are on `wip/release-0.1.8`, `wip/release-0.1.8-candidate-1` and `-candidate-2`. |
+| `v0.1.6`, `v0.1.7`, `v0.1.8` | Release tags. |
 
-CI runs only on version tags, on pushes to `dev`, and when started by hand (`.github/workflows/image.yml`). Nothing runs on
-pull requests or on other branches, so run the checks locally before you merge.
+The images are built and published on version tags, on pushes to `dev`, and when started by hand (`.github/workflows/image.yml`).
+Both images are built with every check, without publishing, for a pull request that changes what goes into them and for a push to a
+`release/...` branch ([D-065](decisions.md#d-065), `.github/workflows/image-check.yml`). The unit tests run for every pull request and
+every push to `main` (`.github/workflows/tests.yml`). Run the checks locally before you push all the same
+([build-and-test.md](build-and-test.md#branches)).
 
 ## What is proven, and how well
 
@@ -68,13 +92,13 @@ The verdict counts 14 checks: Epic's 12 published requirements, plus K-6 and PM-
 
 | Check | Passes on the real PC | Its failure case, highest level shown |
 |---|---|---|
-| TPM-1 (a TPM 2.0 is present; physical or virtual) | PHYSICAL: local and remote; the EK chain leads to Intel's on-die CA | A virtual TPM gives `met_on_virtual_tpm`: VIRTUAL. A log that no longer matches the quote: PHYSICAL (E-067) |
+| TPM-1 (a TPM 2.0 is present; physical or virtual) | PHYSICAL (0.1.7's code): local and remote; the EK chain leads to Intel's on-die CA. 0.1.8's stricter EK rules: PHYSICAL on candidate `3e08846` (E-142), UNIT otherwise (KI-62) | A virtual TPM gives `met_on_virtual_tpm`: VIRTUAL. A log that no longer matches the quote: PHYSICAL (E-067) |
 | MB-1, MB-2 (measured boot: log replay; logged command line) | PHYSICAL | Changed log or command line: PHYSICAL (E-067). A start through the firmware's own boot menu: **[UNTESTED]** |
 | SB-1, SB-2, SB-3 (Secure Boot on; its key lists; no foreign MOK) | PHYSICAL | Hidden or missing key list: PHYSICAL (E-067). Secure Boot off, a foreign MOK: VIRTUAL only |
 | K-1 to K-4 (lockdown, module signatures, kernel parameters) | PHYSICAL | VIRTUAL only (they need a restart, task 1 of the roadmap) |
 | K-5 | PHYSICAL | UNIT only; the security suite has no case for it (KI-38) |
 | IO-1 (IOMMU with DMA translation) | PHYSICAL: 30 groups translated, 0 identity | VIRTUAL only. AMD-Vi never ran on real hardware |
-| K-6 (no weakening kernel parameter) | PHYSICAL | VIRTUAL (the parameter sweep, E-044) |
+| K-6 (no weakening kernel parameter) | PHYSICAL | VIRTUAL (the parameter sweep, E-044). 0.1.8 also reads the line as systemd, dracut and kmod do: UNIT, those readers THEORETICAL (KI-60) |
 | PM-2 (Protected Gaming Mode is in force) | PHYSICAL after the login. **The check during the start fails at every start** (KI-01) | A changed sysctl: PHYSICAL (E-067). A masked hardening unit: VIRTUAL |
 
 Results on the real PC: [status after login](../evidence/physical/first-start-2026-12-10/status-after-login.json),
@@ -88,12 +112,12 @@ and MB-3 were `unknown`, as designed: an attester's claim cannot prove them.
 | Capability | Highest level | Evidence | Needs physical |
 |---|---|---|---|
 | Local verdict `met` (`sudo tgos status`, after the login) | PHYSICAL, first start only | [tgos-status.txt](../evidence/physical/first-start-2026-12-10/tgos-status.txt), E-064 | More PCs; a later start checked after the login |
-| Status check during the start (`tgos-status.service`, used by the dashboard) | PHYSICAL, **faulty**: `not_met` at all 9 starts that reached it | [all starts](../evidence/physical/starts-2026-12-10-to-14.txt), [2026-12-14](../evidence/physical/start-2026-12-14.txt) | The fix, on `wip/0.1.8`, is VIRTUAL |
+| Status check during the start (`tgos-status.service`, used by the dashboard) | PHYSICAL, **faulty**: `not_met` at all 9 starts that reached it | [all starts](../evidence/physical/starts-2026-12-10-to-14.txt), [2026-12-14](../evidence/physical/start-2026-12-14.txt) | The fix, in 0.1.8, is VIRTUAL |
 | `met_on_virtual_tpm` with a virtual TPM | VIRTUAL | [0.1.7 release run](../evidence/M5/0.1.7/summary.txt), E-057 | - |
 | Remote attestation with the PC's real TPM (Intel PTT) | PHYSICAL, verifier on the same PC | [verify-result.txt](../evidence/physical/first-start-2026-12-10/verify-result.txt), E-064 | A verifier on a second machine |
 | Attacks on the attestation that need no restart | PHYSICAL: 13 passed, 0 failed | [record](../evidence/physical/security-2026-12-11.md), E-067 | - |
 | Tests that need a restart (Secure Boot off, a foreign MOK, General mode, changed kernel parameters, a refused module) | VIRTUAL: security suite 30 passed, 0 failed, 5 not executable | [security report](../evidence/M6/tgos-dev-0.1.7/security-report.md) | **Yes**, roadmap task 1 |
-| EK certificate chain, Intel PTT | PHYSICAL | [record](../evidence/physical/intel-ptt-ek-chain.md), E-015, E-064 | - |
+| EK certificate chain, Intel PTT | PHYSICAL, by 0.1.7's code and by 0.1.8's (candidate `3e08846`) | [record](../evidence/physical/intel-ptt-ek-chain.md), E-015, E-064; [0.1.8](../evidence/physical/ek-rules-2026-12-15.md), E-140 to E-142 | Other Intel generations (KI-90) |
 | EK certificate chain, AMD fTPM and discrete TPMs | THEORETICAL: trust anchors only (D-005) | `data/tpm-roots` | **Yes** |
 | EK certificate fetched online when the TPM has none stored | UNIT | `tests/test_review_regressions.py` | Yes |
 | Protected Gaming Mode as the default start | PHYSICAL, all 10 starts | [all starts](../evidence/physical/starts-2026-12-10-to-14.txt) | More PCs |
@@ -101,17 +125,22 @@ and MB-3 were `unknown`, as designed: an attester's claim cannot prove them.
 | General mode, and switching modes (`tgos mode`, `ujust tgos-mode`, the dashboard) | VIRTUAL; never started on a real PC | [security report](../evidence/M6/tgos-dev-0.1.7/security-report.md) (N-05) | **Yes** |
 | Install from the ISO next to Windows | PHYSICAL, at the second try (E-062 failed, E-063 installed) | [record](../evidence/physical/first-install-2026-12-10.md) | More PCs |
 | MOK enrollment at the blue screen | PHYSICAL, at the second try (KI-04) | [record](../evidence/physical/first-install-2026-12-10.md), E-063 | More PCs |
-| Check of a Windows PC before installing (`tools/check-windows-pc.py`) | PHYSICAL | [record](../evidence/physical/windows-precheck.md), E-053 | More PCs |
+| Check of a Windows PC before installing (`tools/check-windows-pc.py`) | PHYSICAL for the firmware and the TPM. Its list of the player's games to keep on Windows (Steam, the Epic Games Launcher, the Riot Client) is UNIT only, in 0.1.8 | [record](../evidence/physical/windows-precheck.md), E-053; the games: E-101, [D-046](decisions.md#d-046) | More PCs; the game part on Windows |
 | Signed updates: unsigned and foreign images refused, rollback and roll-forward | VIRTUAL | [0.1.7 release run](../evidence/M5/0.1.7/summary.txt), E-057 | **Yes** |
-| Updates from GitHub's registry, found by an installed system | VIRTUAL, with the real registry and keys | E-056, E-059 ([log](../evidence/M5/0.1.7/github-update.txt)) | **Yes**: no real PC has changed version yet (roadmap task 3) |
+| Updates from GitHub's registry, found by an installed system | VIRTUAL, with the real registry and keys: an installed 0.1.7 took 0.1.8 by its daily update (33 checks) | E-056, E-059; 0.1.8: E-144 ([log](../evidence/M5/0.1.8/github-update.txt)) | **Yes**: no real PC has changed version yet; 0.1.8 is staged on one (E-148, roadmap task 3) |
 | Daily update started by its timer on the real PC | PHYSICAL: found no newer version (the `rpm-ostree` path, because the PC has a layered package) | [update-by-timer.txt](../evidence/physical/first-start-2026-12-10/update-by-timer.txt), E-069 | A run that loads a new version |
 | `ujust tgos-updates` (`hold`, `nvidia`, `desktop`, `dev`), leaving for Bazzite and coming back | VIRTUAL | E-056, E-059, [install-and-recovery.md](install-and-recovery.md) | Yes |
-| NVIDIA image | VIRTUAL, without an NVIDIA card; **[UNTESTED]** on a real GPU | E-059 | **Yes** |
+| A version that greenboot took back is not loaded again by the daily update (KI-55, D-036; 0.1.8) | UNIT | E-087, [record](../evidence/fixes/failed-updates/README.md) | A real way back in a VM with the program in place |
+| A new version's protected kernel parameters reach a PC with local rpm-ostree changes when the daily update or the updater app loads it (KI-08, D-060; 0.1.8) | UNIT | E-130, [record](../evidence/fixes/update-kargs/README.md) | **Yes**: a change of version on this path in a VM; the first real PC takes this path |
+| NVIDIA image | VIRTUAL, without an NVIDIA card; **[UNTESTED]** on a real GPU | E-059; 0.1.8: E-144, `ujust tgos-updates nvidia` and back from GitHub (17 checks, [log](../evidence/M5/0.1.8/github-nvidia.txt)) | **Yes** |
 | Dashboard | Root helper PHYSICAL; the window VIRTUAL; the window on the real PC [UNVERIFIED] | [screens](../evidence/dashboard/screens/) | The window on a PC |
-| Games with an anti-cheat | PHYSICAL, briefly: Goose Goose Duck (EAC through Proton) at most 33 s online; Unturned (BattlEye) 14 min 45 s on an own server. No recorded whole match | [record](../evidence/physical/games-2026-12-11.md), E-065 | A recorded whole match (roadmap task 5) |
-| Fortnite on TGOS | **None: reported, not recorded.** On 2026-12-15 the owner wrote that it "runs perfectly" and that one can "fully play with no issues". No version, mode, machine, match or log came with it. Epic's beta itself is confirmed by Epic's page | [owner's report](../evidence/owner-reports/fortnite-2026-12-15.md), [Epic's page as read](../evidence/sources/epic-eac-linux-v2-beta-2026-12-03.md) | A recorded whole match (roadmap task 5) |
+| Games with an anti-cheat | PHYSICAL: Fortnite (EAC Linux v2) below; briefly, Goose Goose Duck (EAC through Proton) at most 33 s online and Unturned (BattlEye) 14 min 45 s on an own server | [record](../evidence/physical/games-2026-12-11.md), E-065 | Whole matches of more titles (roadmap task 5) |
+| Fortnite on TGOS | **PHYSICAL, one PC: `fully_verified`.** 8 online matches on 2026-12-13 and 14, TGOS 0.1.7 in Protected Gaming Mode, each in its own Easy Anti-Cheat session, no violation, no kick; two Blitz matches played to their end and won. Read afterwards from the PC's logs. Not recorded: TGOS's verdict at match time (the check during both starts said `not_met`; the saved result of 2026-12-14 shows PM-2 as the only failure, KI-01) | [record](../evidence/physical/fortnite-2026-12-13-and-14.md), E-122; the [owner's report](../evidence/owner-reports/fortnite-2026-12-15.md) came first | More PCs; a match with `tgos status` before and after |
 | Epic launcher's own check | PHYSICAL: "0 failing". A counter-check of 19 cases: VIRTUAL | E-065, [E-068 record](../evidence/M7/eac/launcher-check/README.md) | - |
-| Game matrix | 45 titles, 0 `fully_verified`; one owner's report (Fortnite) is listed apart and changes no status | [matrix](game-compatibility-matrix.md) | - |
+| Game matrix | 45 titles, 1 `fully_verified` (Fortnite, E-122); the owner's report is listed apart and changed no status | [matrix](game-compatibility-matrix.md) | - |
+| Which installed games are on the list, and what their status means for the player (`tgos games`, `ujust tgos-games`, the dashboard's Games page) | UNIT: Steam libraries, and Heroic's and legendary's Epic games, written by the tests; two independent provers' findings fixed. In 0.1.8. Not read: the Epic Games Launcher in Wine or Proton, Lutris (KI-70) | E-100, [fixes](../evidence/games/FIXES.md), [D-045](decisions.md#d-045); E-101, [fixes](../evidence/games/prover-2/FIXES.md), [D-046](decisions.md#d-046) | A real Steam library and a real Heroic on a PC; the window |
+| This PC's TPM (maker, firmware) and firmware that AMD, Activision, ST or the Linux kernel call faulty; faulTPM on AMD fTPMs of Zen 1 to 3; ROCA in an Infineon TPM's endorsement certificate (`tgos status`, the dashboard, the Windows pre-check); shown only, never part of the verdict | UNIT: a fake TPM in the tests; two independent provers' findings fixed. In 0.1.8. TPM-Fail on Intel PTT is not detected (KI-71) | E-102, E-103, [fixes and sources](../evidence/tpm/FIXES.md), [D-047](decisions.md#d-047), [D-048](decisions.md#d-048) | A real AMD fTPM, Intel PTT, Pluton, ST33 and Infineon TPM; tpm.msc on Windows |
+| This PC's board and BIOS, the firmware's Kernel DMA Protection flag, and the pre-boot DMA flaw of boards that ASUS, GIGABYTE, MSI, ASRock and ASRock Rack listed (CERT VU#382314; `tgos status`, the dashboard, the Windows pre-check); shown only, never part of the verdict | UNIT: board files and ACPI tables made in the tests; an independent prover's findings fixed. In 0.1.8. The makers name chipsets, not BIOS versions: only a BIOS from before 2025 is known to lack the fix (KI-72) | E-103, [fixes and sources](../evidence/firmware-flaws/FIXES.md), [D-048](decisions.md#d-048) | A real board's data and ACPI tables; the registry and `GetSystemFirmwareTable` on Windows |
 | Performance | VIRTUAL, on a Fedora prototype and TGOS 0.1.1, without a GPU | [performance.md](performance.md), E-040 | **Yes** |
 | Reproducible builds | The desktop image id was identical in the lab, on GitHub and in the E-066 container. ISOs are not reproducible | [reproducibility](../evidence/M4/reproducibility.txt), [image/README.md](../image/README.md) | - |
 | Publication on GitHub: only tested digests are signed | Done on GitHub's real service | `.github/workflows/image.yml`, E-059 | - |
@@ -119,7 +148,8 @@ and MB-3 were `unknown`, as designed: an attester's claim cannot prove them.
 ## Real hardware
 
 One PC so far: the development PC (Intel PTT, an AMD Radeon RX 9070 XT and Intel graphics). It runs TGOS 0.1.7 next to
-Windows 11. It belongs to the project's owner, who plays games on it. The rules for it are rule 5 of
+Windows 11. 0.1.8 is staged for its next start, by the PC's own update path, and has not been seen running there (E-148,
+PHYSICAL, [record](../evidence/physical/stage-0.1.8-2026-12-15.md); roadmap task 3). It belongs to the project's owner, who plays games on it. The rules for it are rule 5 of
 [CLAUDE.md](../CLAUDE.md). It is not "physically validated", because steps 4 to 6 of the protocol are not complete.
 
 | Step of [physical-validation.md](physical-validation.md) | State on this PC |
@@ -141,42 +171,71 @@ Starts so far: the PC's journal holds 10 starts of 0.1.7 from 2026-12-10 to 2026
 after the login (`met`) ([all starts](../evidence/physical/starts-2026-12-10-to-14.txt)). The daily update ran from its
 timer on 2026-12-11 (E-069) and found no newer version.
 
+The screen did not come back after the monitor had dropped its connection in 2 of these 10 starts: amdgpu powers the
+Radeon down through ATPX, a laptop's switch that this board's BIOS offers and cannot work (KI-80, E-120). Since
+2026-12-14 08:39 a workaround by hand keeps the card powered: `power/control` is `on` until the next start, and
+`amdgpu.runpm=0` was staged for the next start. Since then the screen came back twice, after 7 h 26 min and 57 min
+(PHYSICAL). The fix is in 0.1.8 (D-055); it has not run at a start of the real PC. The 0.1.8 staged on the PC has
+`amdgpu.runpm=0` removed, so the fix, not the workaround, will keep the card powered (E-148).
+
 ## The lab
 
 The lab is how TGOS is built and tested. Since 2026-12-11 it runs on the development PC, in one rootful podman container
 named `tgos-lab` (decision [D-010](decisions.md#d-010), E-066). How to start, use and check it is in
 [build-and-test.md](build-and-test.md#the-lab).
 
-- **State: down** since the PC restarted on 2026-12-14. Agents have no root on the PC, so only the owner can bring it up
-  ([build-and-test.md](build-and-test.md#after-a-restart-of-the-pc)). Its data lies on fully allocated image files on the PC's hard disk,
-  mapped with the device mapper and cached on the SSD (`lab/host-container/slow-disk.sh`, [D-011](decisions.md#d-011)).
-  The PC-specific script that brings this stack back after a restart, and a READ-ME next to it, are on the PC, outside
-  the repository, because they name the PC's disks.
-- **What it holds** (as of 2026-12-11; not re-checked since the restart):
-  - VM `tgos-dev` (0.1.7), stopped at the snapshot `m6-protected-0.1.7`, ready for the next release run;
-  - VM `rehearsal` (0.1.7) for the restart tests, which lives only inside the container. Never remove the container:
-    `lab/host-container.sh stop` removes it. Revert `rehearsal` to `m6-protected-0.1.7` before the next rehearsal;
-  - the trial images `localhost/tgos:0.1.8-wip` and `localhost/tgos-nvidia:0.1.8-wip`. They are not release builds and
-    were never started;
-  - the 0.1.8 engineers' VMs and work folders.
-- **Leftovers to remove**, after asking the owner: the 0.1.8 engineers' work folders and VMs, once 0.1.8 is released.
-  If the lab moves elsewhere, also its data files on the PC's hard disk and its write cache on the SSD.
+- **State:** the lab was built again on 2026-12-15, because its data had been lost. It ran the release run of 0.1.8
+  (E-144, VIRTUAL). Its container is limited to 8 GiB of memory; the run used at most 6.2 GiB. Since the rebuild its data lies on the
+  PC's system disk, not on the cached hard-disk stack of [D-011](decisions.md#d-011). Agents have no root on the PC, so only the owner can
+  bring it up after a restart ([build-and-test.md](build-and-test.md#after-a-restart-of-the-pc)).
+- **What it holds:** the VMs and images that the release run of 0.1.8 left. Among them
+  `tgos-dev`, made again from 0.1.7 ([record](../evidence/M5/0.1.8/lab-rebuild-0.1.7/README.md)), with the snapshots `m6-protected-0.1.7`
+  and `m6-protected-0.1.8`, `tgos-iso` and `tgos-mok`. The VM `rehearsal` and the trial images `localhost/tgos:0.1.8-wip` and
+  `localhost/tgos-nvidia:0.1.8-wip` were in the lost data.
+  Never remove the container: `lab/host-container.sh stop` removes it.
+- **Leftovers to remove**, after asking the owner: the work folders and VMs of the 0.1.8 engineers and provers, if any are
+  found in the rebuilt lab.
 
-## Work in progress
+## What 0.1.8 contains
 
-### 0.1.8 (branch `wip/0.1.8`)
+Five parts, written by engineer agents on 2026-12-11 (E-071 to E-075). The first provers stopped at a usage limit. On
+2026-12-15 new independent provers checked menu, status, base and installer, their findings were fixed or listed as known
+issues, and every part's needs were applied to the documents and lab scripts (E-076 to E-079). That work ran in a cloud
+container without a VM, a lab or a TPM, so it is UNIT or THEORETICAL unless a row says more. Releasing does not raise a level: each
+result keeps the level of its own record. The EK rules were seen PHYSICAL on the development PC (E-140 to E-142). The release run
+(E-144, VIRTUAL) used the whole of it, and its VIRTUAL results are listed in its record. A final review on 2026-12-15
+found it ready for the release run (UNIT, [review](../evidence/fixes/real-pc/REVIEW-2026-12-15.md)); it was merged into `dev` the
+same day in one pull request per part (PRs 8 to 14). What the provers could not show without a VM, and what the release run did or
+did not show of it, is in [roadmap.md](roadmap.md#2-what-018-left-open).
 
-Five parts, written by engineer agents on 2026-12-11. Independent provers stopped at a usage limit before they finished.
-Nothing in 0.1.8 is PHYSICAL, and nothing is independently proven. Details, prover findings and the remaining steps
-with acceptance criteria are in `HANDOFF-0.1.8.md` on the branch.
-
-| Part | What it changes | Highest level | Prover |
+| Part | What it changes | Highest level | Prover (2026-12-15, UNIT) |
 |---|---|---|---|
-| status | The status check during the start waits for processes recorded at the drop (KI-01); the certificate warning is gone (KI-02) | VIRTUAL; the fault itself is PHYSICAL | Stopped; repeated the VM result |
-| menu | A boot-menu entry that leads back to the MOK screen, and the key file on the EFI partition (KI-04) | VIRTUAL (OVMF only) | Stopped, with findings that are not yet confirmed |
-| base | Bazzite 45.20261207, kernel 7.3.6-ogc4.1, the base image's signature checked, `/dev/uhid` closed | VIRTUAL in the lab; the GitHub path THEORETICAL. Trial images never started | Stopped, with a finding |
-| kernel | Tables and tests for kernel 7.3.6 | UNIT and VIRTUAL; genuine 7.3.6 boot vectors are missing | None, by design |
-| installer | Clock chip, a required password, a page with the MOK answers, the key file, text mode (KI-03, KI-04, KI-07) | VIRTUAL on 0.1.7 ISOs with the changed files; **no report, unfinished** | Never started |
+| status | The status check during the start waits for processes recorded at the drop (KI-01); the certificate warning is gone (KI-02); an owner GUID chosen by the attacker no longer makes an enrolled key read as a well-known one (KI-47, critical, also in 0.1.7) | VIRTUAL; the fault itself is PHYSICAL; the KI-47 fix UNIT | needs_fixes: F1 critical (KI-47), F2 to F4 low, all fixed; F5 (links in the report) left as written ([result](../evidence/fixes/real-pc/status/prover/PROVER.md), [fixes](../evidence/fixes/real-pc/status/FIXES.md)) |
+| menu | A boot-menu entry that leads back to the MOK screen, with a check of the key before it is enrolled, and the key file on the EFI partition (KI-04) | VIRTUAL (OVMF only); the key check UNIT, read in shim's source | needs_fixes: F1 medium, F2 to F6 low, all fixed; the fallback rests on Fedora's GRUB (KI-46) ([result](../evidence/fixes/real-pc/menu/prover/PROVER.md), [fixes](../evidence/fixes/real-pc/menu/FIXES.md)) |
+| base | Bazzite 45.20261207, kernel 7.3.6-ogc4.1, the base image's signature checked, `/dev/uhid` closed, build checks for udev rules and for ways out of the protected parameters | VIRTUAL in the lab; the GitHub path THEORETICAL. Trial images never started; the fixed build checks never saw a real base | needs_fixes: F1 high, F3 and F4 low, fixed; F2 medium fixed for the six forms found, the rest open (KI-48); the udev check's limits (KI-49) ([result](../evidence/fixes/real-pc/base/prover/PROVER.md), [fixes](../evidence/fixes/real-pc/base/FIXES.md)) |
+| kernel | Tables and tests for kernel 7.3.6; K-6 counts `virtio_mmio.device` | UNIT and VIRTUAL; genuine 7.3.6 boot vectors are missing | None, by design; needs applied ([record](../evidence/fixes/real-pc/kernel/FIXES.md)) |
+| installer | Clock chip, a required password, a page with the MOK answers, the key file, text mode (KI-03, KI-04, KI-07) | VIRTUAL on 0.1.7 ISOs with the changed files; report written afterwards from the record | good, six low findings: F1, F4 and F5 fixed; F2, F3 and F6 open (KI-50 to KI-52) ([result](../evidence/fixes/real-pc/installer/prover/PROVER.md), [fixes](../evidence/fixes/real-pc/installer/FIXES.md)) |
+
+### Everyday defaults
+
+Five small image defaults for annoyances that Linux gamers repeat, from the ranked list in
+[linux-annoyances.md](linux-annoyances.md): Plasma Keyboard's hold-a-key pop-up off, a `gamemoderun` that starts the program
+unchanged, shader caches of 10 GiB, Wi-Fi power saving off, and NetworkManager never renaming the PC. UNIT only (E-086): their tests read the files, and nothing
+was started as an image or on a PC. They are in 0.1.8.
+
+Three more are opt-in, because each gives something up: `ujust tgos-tweaks` turns on a Bluetooth headset that keeps its music quality when a program opens a
+microphone, sound devices that do not go to sleep after 5 seconds (no pop after a pause), and a software mouse cursor. Each is one file in the person's own
+settings folder (D-050, E-110). UNIT only: no WirePlumber or KWin has read the files. They are in 0.1.8.
+
+`ujust check-game-drives` is a read-only check of the folders where Steam keeps games: a drive that is not mounted, NTFS or FAT, read-only, `noexec`, no permission to write, little space (D-051, E-111). UNIT only: it has run on made-up lists and mount tables, not on a PC.
+
+### Fixes in 0.1.8 beside the five parts
+
+| Fix | Highest level | Record |
+|---|---|---|
+| The dashboard test that failed on every PC that runs TGOS (KI-20) | UNIT | E-080 |
+| An AMD card that amdgpu would power down through ATPX on a desktop stays powered, so that the screen comes back (KI-80, D-055) | The fault and the workaround's effect PHYSICAL; the rule UNIT, and udev's test mode on the PC | E-120, [record](../evidence/fixes/real-pc/display-wake/README.md) |
+| The health of SATA disks is read once at each start of Protected Gaming Mode, before the capability lock, with a desktop warning (KI-34, D-056) | UNIT; not started anywhere | E-124 |
 
 ### Restart tests (branch `wip/restart-tests`)
 
@@ -192,7 +251,14 @@ bad cases (`lab/suite/provoke_restarts.py`) never ran, and nothing about it is r
 | Unit tests, `main` (`5c9b454`), on the development PC outside the lab, 2026-12-14 | 1 failed (KI-20, only on a PC that runs TGOS), 1,715 passed, 37 skipped (KI-21) | [log](../evidence/handoff/unit-tests-on-the-development-pc-2026-12-14.txt) |
 | Unit tests, `main` (`9fbe38f`), in the lab container, 2026-12-11 | 1,748 passed, 5 skipped | [lab README](../evidence/fixes/real-pc/lab/README.md) |
 | Unit tests of the 0.1.7 release build | 1,717 passed, 1 skipped | [unit-tests.txt](../evidence/M4/0.1.7/unit-tests.txt) |
-| Unit tests, `wip/0.1.8`, on the development PC outside the lab, 2026-12-14 | 1 failed (KI-20), 1,911 passed, 48 skipped | `HANDOFF-0.1.8.md` on the branch |
+| Unit tests, `wip/0.1.8`, on the development PC outside the lab, 2026-12-14 | 1 failed (KI-20), 1,911 passed, 48 skipped | Hand-off file of the 0.1.8 work, deleted at the release (in the history of `dev`) |
+| Unit tests, the 0.1.8 work after the provers' fixes, in a cloud container (Python 3.14), 2026-12-15 | 2,107 passed, 9 skipped (the lab's kernels and packages are missing there) | [log](../evidence/fixes/real-pc/unit-tests-2026-12-15.txt) |
+| Unit tests, `dev` (`38401b7`, with the audit's command-line and policy fixes) merged with the EK and verifier fixes and the audit's records, in a cloud container (Python 3.13.18), 2026-12-15 | 2,945 passed, 59 skipped, no failure | [log](../evidence/audit-2026-12-15/whole-suite.txt), E-095 |
+| Unit tests, `dev` (`37794b8`) with the KI-20 test fix, in a cloud container as root, with a met `/run/tgos/status.json` and without one, 2026-12-15 | 2,094 passed, 50 skipped, no failure, each time | [log](../evidence/fixes/ki-20/whole-suite.txt), E-080 |
+| Unit tests, `dev` (`abc6966`) with the skipped-updates change (E-087), in a cloud container, 2026-12-15 | 2,191 passed, 50 skipped, no failure | [log](../evidence/fixes/failed-updates/whole-suite.txt) |
+| Unit tests, `dev` (`3b825ae`) with the kernel-parameter change (E-130), in a cloud container, 2026-12-15 | 2,379 passed, 59 skipped, no failure | [log](../evidence/fixes/update-kargs/whole-suite.txt) |
+| Unit tests of the 0.1.8 release build | 3,509 passed, 16 skipped | [unit-tests.txt](../evidence/M4/0.1.8/unit-tests.txt) |
+| Security suite, 0.1.8 (VIRTUAL) | 35 tests: 30 passed, 0 failed, 5 not executable | [security report](../evidence/M6/tgos-dev-0.1.8/security-report.md) |
 | Security suite, 0.1.7 (VIRTUAL) | 35 tests: 30 passed, 0 failed, 5 not executable | [security report](../evidence/M6/tgos-dev-0.1.7/security-report.md) |
 | Attacks without a restart on the real PC (PHYSICAL) | 13 passed, 0 failed | [record](../evidence/physical/security-2026-12-11.md) |
 

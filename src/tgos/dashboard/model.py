@@ -30,13 +30,14 @@ Honesty rules implemented here (unit-tested in tests/test_dashboard_model.py):
 """
 from __future__ import annotations
 
-import base64
-import binascii
 import hashlib
+import math
 import re
 import time
 from dataclasses import asdict, dataclass, field
 
+from .. import games as _games
+from ..evidence import strict_b64decode
 from ..policy import checks as policy_checks
 from .actions import attest_command, mode_command, refresh_command
 
@@ -193,18 +194,18 @@ PUBLISHER_STATUS = {
     "not_tested": ("untested", "Not tested"),
 }
 
-ANTI_CHEAT_NAMES = {
-    "easy-anti-cheat": "Easy Anti-Cheat", "eac": "Easy Anti-Cheat", "battleye": "BattlEye",
-    "ricochet": "RICOCHET", "vanguard": "Riot Vanguard", "faceit": "FACEIT", "javelin": "Javelin",
-    "vac": "Valve Anti-Cheat", "valve-anti-cheat": "Valve Anti-Cheat", "gameguard": "nProtect GameGuard",
-    "xigncode": "XIGNCODE3", "denuvo-anti-cheat": "Denuvo Anti-Cheat", "punkbuster": "PunkBuster",
-    "mhyprot": "mhyprot", "hyperion": "Hyperion (Byfron)", "ace": "Anti-Cheat Expert",
-}
+ANTI_CHEAT_NAMES = _games.ANTI_CHEAT_NAMES      # one table for the dashboard and `tgos games`
 
 PLATFORM_LOCAL_OK = "Platform requirements satisfied (locally verified)"
 NOT_A_GAME_DECISION = ("Platform readiness is not game availability. Whether a game runs on Linux is decided by its "
                        "publisher and anti-cheat vendor (server-side); TGOS can only show whether this machine meets "
                        "the published platform requirements.")
+TPM_NOTE = ("Read by `tgos status` (the TPM's maker and firmware version, the processor's family and model, and on an Infineon "
+            "TPM the endorsement certificate, which is tested and never shown or kept) and shown for information: no check and no "
+            "verdict depends on it. The lists of faulty TPM firmware have only versions that AMD, Activision, ST or the Linux kernel name.")
+BOARD_NOTE = ("Read from the firmware by `tgos status` (the board's maker and model, the BIOS's version and date) and shown for "
+              "information: no check and no verdict depends on it. The board makers name chipsets, not BIOS versions, so TGOS can tell "
+              "only that a BIOS from before 2025 lacks the fix.")
 
 
 # --------------------------------------------------------------------------------------------------------------
@@ -384,6 +385,23 @@ class GameView:
     sources: list[str]
     last_reviewed: str
     virtual_platform: bool = False
+    on_this_pc: bool = False      # found in this user's game libraries (tgos.games); installed games come first
+    played_through: str = ""      # on_this_pc only through another game of the library (played_via_steam_appid): that game's name
+    advice_kind: str = ""         # tgos.games.advice: verified | open | pending | windows | unknown
+    advice_headline: str = ""
+    advice: str = ""
+
+
+@dataclass
+class LibraryView:
+    read: bool = False            # the user's game libraries (Steam, Heroic, legendary) were looked for
+    steam_found: bool = False
+    message: str = ""
+    installed: list[str] = field(default_factory=list)      # ids of listed games (and ways of playing them) found on this PC, in the order of tgos.games.match
+    games_listed: int = 0                                   # how many installed games those are (a game in two launchers once)
+    not_listed: list[str] = field(default_factory=list)     # names of installed games that the list does not know
+    problems: list[str] = field(default_factory=list)
+    note: str = _games.NOT_A_PROMISE + " " + _games.NO_MATCH_YET
 
 
 @dataclass
@@ -395,6 +413,7 @@ class GamesView:
     profiles: dict = field(default_factory=dict)
     items: list[GameView] = field(default_factory=list)
     problems: list[str] = field(default_factory=list)
+    library: LibraryView = field(default_factory=LibraryView)
 
 
 @dataclass
@@ -413,6 +432,29 @@ class Notice:
 
 
 @dataclass
+class TpmView:
+    """This PC's TPM as `tgos status` read it (tgos.status.tpminfo, D-047). Shown only: no check and no verdict depends on it."""
+    read: bool = False
+    status: str = "unknown"        # info | warn | unknown
+    text: str = "No status yet."
+    firmware: str = ""
+    notes: list[dict] = field(default_factory=list)      # {"id", "level": warn | info, "text", "sources": [url, ...]}
+    note: str = TPM_NOTE
+
+
+@dataclass
+class BoardView:
+    """This PC's board and BIOS as `tgos status` read them (tgos.status.boardinfo, D-048). Shown only: no check and no verdict depends on
+    them."""
+    read: bool = False
+    status: str = "unknown"        # info | warn | unknown
+    text: str = "No status yet."
+    dma_protection: str = ""
+    notes: list[dict] = field(default_factory=list)      # {"id", "level": warn | info, "text", "sources": [url, ...]}
+    note: str = BOARD_NOTE
+
+
+@dataclass
 class DashboardModel:
     format: str
     generated_at: float
@@ -428,6 +470,8 @@ class DashboardModel:
     actions: list[ActionState]
     notices: list[Notice]
     legend: dict
+    tpm: TpmView = field(default_factory=TpmView)
+    board: BoardView = field(default_factory=BoardView)
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -461,6 +505,7 @@ class Inputs:
     games: dict | None = None
     games_path: str = ""
     games_error: str = ""
+    library: object = None        # tgos.games.Library of the user who runs the dashboard; None: not read
     config: AttestationConfig = field(default_factory=AttestationConfig)
     now: float | None = None
     local_boot_id: str | None = None
@@ -520,6 +565,27 @@ def fmt_age(seconds: float | None) -> str:
 
 def _str(v, default: str = "") -> str:
     return default if v is None else str(v)
+
+
+def finite_number(v) -> float | None:
+    """A JSON number as a finite float, else None: text, a bool, and an integer too large for a float (strict JSON keeps
+    integers of up to 4300 digits, and float() of a larger one raises OverflowError) are not numbers here (KI-69)."""
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        return None
+    try:
+        f = float(v)
+    except OverflowError:
+        return None
+    return f if math.isfinite(f) else None
+
+
+def _id_list(v) -> list[str] | None:
+    """A verdict's list of check ids: [] when absent, None when it is not a list of texts (KI-69)."""
+    if v is None:
+        return []
+    if isinstance(v, list) and all(isinstance(i, str) for i in v):
+        return list(v)
+    return None
 
 
 def check_rows(checks, provenance: str, notices: list[Notice] | None = None,
@@ -603,13 +669,20 @@ def build_verdict(status: dict | None, by: dict[str, CheckRow], platform: Platfo
         return VerdictView(False, "unknown", "NO DATA", "unknown", scope=scope,
                            note="No platform status available yet.", gating=list(gating),
                            untrusted_source=untrusted_source)
+    lists = {key: _id_list(v.get(key)) for key in ("failing", "not_evaluated", "unverified")}
+    if any(ids is None for ids in lists.values()):   # KI-69: a verdict of an unexpected shape is not shown at all
+        bad = ", ".join(key for key, ids in lists.items() if ids is None)
+        return VerdictView(False, "unknown", "UNREADABLE", "unknown", scope=scope,
+                           note=f"The status's verdict is not readable ({bad} is not a list of check ids), so it is "
+                                "not shown. Use Refresh to measure this machine again.", gating=list(gating),
+                           untrusted_source=untrusted_source)
     state = _str(v.get("state"), "unknown")
-    failing = [{"id": i, "title": by[i].title if i in by else i} for i in (v.get("failing") or [])]
+    failing = [{"id": i, "title": by[i].title if i in by else i} for i in lists["failing"]]
     # A gating check absent from the rows was not evaluated (e.g. a status of an older tgos that did not count it):
     # never presented as satisfied (D-009: UNKNOWN or missing in a gating check means not met).
-    not_eval = list(dict.fromkeys([str(i) for i in (v.get("not_evaluated") or [])] + [i for i in gating if i not in by]))
+    not_eval = list(dict.fromkeys(lists["not_evaluated"] + [i for i in gating if i not in by]))
     undetermined = list(dict.fromkeys([i for i in gating if i in by and by[i].status == "unknown"]
-                                      + [str(i) for i in (v.get("unverified") or []) if str(i) not in not_eval]))
+                                      + [i for i in lists["unverified"] if i not in not_eval]))
     label = {"met": "MET", "met_on_virtual_tpm": "MET ON VIRTUAL TPM", "not_met": "NOT MET"}.get(state, state.upper() or "UNKNOWN")
     st = {"met": "pass", "met_on_virtual_tpm": "warn", "not_met": "fail"}.get(state, "unknown")
     if st == "pass" and (undetermined or not_eval):
@@ -694,10 +767,37 @@ def build_problems(rows: list[CheckRow]) -> list[CheckRow]:
 
 
 def _b64(text) -> bytes | None:
-    try:
-        return base64.b64decode(str(text), validate=True)
-    except (binascii.Error, ValueError, TypeError):
+    """A key in base64's one spelling, as the agent, `tgos status` and `verify-result` read it (evidence.strict_b64decode,
+    review RV-3, KI-69); None for anything else, a value that is not text included."""
+    if not isinstance(text, str):
         return None
+    try:
+        return strict_b64decode(text)
+    except ValueError:            # binascii.Error, and non-ASCII text
+        return None
+
+
+def _result_shape_problem(r: dict) -> str:
+    """Why a signed result cannot be read as the verifier writes one, or "" (KI-69). Every part the dashboard reads
+    must have its type: a part that is there with another type makes the whole result unreadable, so nothing in it is
+    shown, as `tgos status` shows a result it cannot read."""
+    def obj(v, where: str, required: bool = False) -> str:
+        if v is None and not required:
+            return ""
+        return "" if isinstance(v, dict) else f"{where} is not an object"
+    verdicts = r.get("verdicts")
+    eac = verdicts.get("eac_linux_v2_platform_requirements") if isinstance(verdicts, dict) else None
+    quote = r.get("quote")
+    for why in (obj(r.get("verifier"), "verifier"), obj(r.get("platform"), "platform"),
+                obj(verdicts, "verdicts", True), obj(eac, "the EAC v2 verdict", True), obj(r.get("boot"), "boot"),
+                obj(quote, "quote"), obj(quote.get("clock") if isinstance(quote, dict) else None, "the quote's clock")):
+        if why:
+            return why
+    if "checks" in r and not isinstance(r["checks"], list):
+        return "checks is not a list"
+    if _id_list(eac.get("failing")) is None:
+        return "the EAC v2 verdict's failing is not a list of check ids"
+    return ""
 
 
 def _verify_signature(signed: dict) -> bool:
@@ -723,8 +823,8 @@ def build_attestation(signed, inp: Inputs, current_mode: str, meta: dict, now: f
     pinned_key = _b64(cfg.verifier_public_key) if cfg.verifier_public_key else None
     if cfg.verifier_public_key and (pinned_key is None or len(pinned_key) != 32):
         pinned: bool | None = False
-        key_text = (f"The VERIFIER_PUBLIC_KEY in {cfg.path} is not a base64 Ed25519 public key, so no result can be "
-                    "authenticated.")
+        key_text = (f"The VERIFIER_PUBLIC_KEY in {cfg.path} is not a base64 Ed25519 public key (32 bytes, spelled as "
+                    "base64 writes it), so no result can be authenticated.")
     elif pinned_key is None:
         pinned = None
         key_text = (f"No verifier key pinned (VERIFIER_PUBLIC_KEY unset in {cfg.path}): a signature that matches the key "
@@ -761,6 +861,10 @@ def build_attestation(signed, inp: Inputs, current_mode: str, meta: dict, now: f
     if r.get("format") != RESULT_FORMAT:
         view.headline = f"Unsupported result format {r.get('format')!r} - ignored."
         return view
+    why = _result_shape_problem(r)
+    if why:                           # KI-69: a signed result of an unexpected shape is ignored, never half read
+        view.headline = f"The attestation result has an unexpected shape ({why}) - ignored."
+        return view
     view.usable = True
     ver = r.get("verifier") or {}
     view.verifier_name, view.verifier_version = _str(ver.get("name")), _str(ver.get("version"))
@@ -794,12 +898,9 @@ def build_attestation(signed, inp: Inputs, current_mode: str, meta: dict, now: f
     view.state = _str(eac.get("state"), "unknown")
     view.state_label = {"met": "MET", "met_on_virtual_tpm": "MET ON VIRTUAL TPM",
                         "not_met": "NOT MET"}.get(view.state, view.state.upper())
-    view.failing = [str(x) for x in (eac.get("failing") or [])]
+    view.failing = list(_id_list(eac.get("failing")) or [])
     view.note = _str(eac.get("note"))
-    try:
-        view.issued_at = float(r.get("issued_at")) if r.get("issued_at") is not None else None
-    except (TypeError, ValueError, OverflowError):
-        view.issued_at = None
+    view.issued_at = finite_number(r.get("issued_at"))
     view.issued_at_text = fmt_time(view.issued_at)
     # PROTO-2: the signed lifetime. No valid expires_at (older TGOS verifiers did not set it, or malformed) = never current.
     from ..verifier.service import result_lifetime
@@ -827,8 +928,8 @@ def build_attestation(signed, inp: Inputs, current_mode: str, meta: dict, now: f
         view.same_boot = cur_boot == att_boot
         view.freshness_text = ("Current boot: the agent saved this result during this boot (boot_id)." if view.same_boot
                                else "PREVIOUS BOOT: the agent saved this result during another boot (boot_id differs).")
-    elif isinstance(meta.get("boot_time"), (int, float)) and view.issued_at is not None:
-        view.same_boot = view.issued_at >= float(meta["boot_time"])
+    elif finite_number(meta.get("boot_time")) is not None and view.issued_at is not None:
+        view.same_boot = view.issued_at >= finite_number(meta["boot_time"])
         view.freshness_text = (("Issued after this boot started" if view.same_boot else
                                 "PREVIOUS BOOT: issued before this boot started") +
                                " (by timestamps; assumes the verifier's and this machine's clocks agree).")
@@ -912,7 +1013,28 @@ def readiness(required: list[str], by: dict[str, CheckRow], basis: str, attested
     return Readiness(state, label, status, basis, list(required), **ev)
 
 
-def build_games(inp: Inputs, local_by: dict[str, CheckRow], att: AttestationView, platform: PlatformView) -> GamesView:
+def build_library(inp: Inputs, entries: list[dict], mode: str) -> tuple[LibraryView, dict[str, object]]:
+    """The games of this user's libraries (Steam, Heroic, legendary) that the list knows (tgos.games.match: the same rule as `tgos games`)."""
+    lib = inp.library
+    if lib is None:
+        return LibraryView(message="Your game libraries were not read.", note=_games.promise_note(entries)), {}
+    rep = _games.match(lib, entries, mode if mode in ("protected", "general", "unmarked") else None)
+    n, other = rep.games_listed, len(rep.not_listed)
+    if not rep.found:
+        msg = ("No game library was found for you: neither Steam's nor that of Heroic or legendary. Other launchers (the Epic Games "
+               "Launcher run through Wine or Proton, Lutris) are not read yet.")
+    elif n:
+        msg = f"{n} of your {n + other} installed games " + ("is" if n == 1 else "are") + " on TGOS's list of games with an anti-cheat."
+    elif rep.listed:
+        msg = f"None of your {other} installed games is on TGOS's list itself, but a way of playing one of them is."
+    else:
+        msg = f"None of your {other} installed games is on TGOS's list of games with an anti-cheat."
+    view = LibraryView(True, rep.steam_found, msg, [m.id for m in rep.listed], n, list(rep.not_listed), list(rep.problems), rep.note)
+    return view, {m.id: m for m in rep.listed}
+
+
+def build_games(inp: Inputs, local_by: dict[str, CheckRow], att: AttestationView, platform: PlatformView,
+                mode: str = "unknown") -> GamesView:
     path = inp.games_path
     if inp.games is None:
         msg = inp.games_error or "Game list not installed."
@@ -967,8 +1089,17 @@ def build_games(inp: Inputs, local_by: dict[str, CheckRow], att: AttestationView
             profile_title=ptitle, platform=plat, attested=attested, publisher_status=raw_status,
             publisher_status_kind=kind, publisher_status_label=plabel, blocker=_str(e.get("blocker")),
             sources=srcs, last_reviewed=_str(e.get("last_reviewed")), virtual_platform=bool(platform.is_virtual)))
+        a = _games.advice(e, mode if mode in ("protected", "general", "unmarked") else None)
+        items[-1].advice_kind, items[-1].advice_headline, items[-1].advice = a.kind, a.headline, a.text
+    usable = [e for e in games if isinstance(e, dict) and e.get("id") and e.get("title")]
+    library, found = build_library(inp, usable, mode)
+    rank = {gid: i for i, gid in enumerate(library.installed)}
+    for gv in items:
+        gv.on_this_pc = gv.id in found
+        gv.played_through = found[gv.id].steam_name if gv.on_this_pc and found[gv.id].via else ""
+    items.sort(key=lambda gv: (0, rank[gv.id]) if gv.on_this_pc else (1, 0))       # stable: the rest keep the list's order
     msg = f"{len(items)} games from {path}" if path else f"{len(items)} games"
-    return GamesView(True, path, msg, profiles=profiles, items=items, problems=problems)
+    return GamesView(True, path, msg, profiles=profiles, items=items, problems=problems, library=library)
 
 
 UNTRUSTED_SOURCES = ("file", "testing")      # shown, but never as this machine's state; no privileged actions
@@ -985,7 +1116,7 @@ def build_source(inp: Inputs, meta: dict, now: float) -> SourceView:
         "none": "No status data",
     }
     gen = meta.get("generated_at")
-    gen = float(gen) if isinstance(gen, (int, float)) else None
+    gen = finite_number(gen)
     age = (now - gen) if gen is not None else None
     stale, reason = False, ""
     if inp.status_source == "helper":
@@ -1057,6 +1188,57 @@ def legend(gating: tuple[str, ...] = VERDICT_CHECKS) -> dict:
     }
 
 
+def build_tpm(status: dict | None) -> TpmView:
+    """The `tpm` block of `tgos status --json`. Every field is checked: a missing or odd block shows as not reported."""
+    if not isinstance(status, dict):
+        return TpmView()
+    raw = status.get("tpm")
+    if not isinstance(raw, dict):
+        return TpmView(text="Not reported: this status was measured by a tgos that does not read the TPM's type.")
+    if raw.get("read") is not True:
+        err = raw.get("error") if isinstance(raw.get("error"), str) else ""
+        return TpmView(text=_short_text("Not read" + (f": {err}" if err else ".")))
+    notes = _notes(raw)
+    text = raw.get("text") if isinstance(raw.get("text"), str) else ""
+    fw = raw.get("firmware") if isinstance(raw.get("firmware"), str) else ""
+    return TpmView(True, "warn" if any(n["level"] == "warn" for n in notes) else "info", _short_text(text or "a TPM 2.0"),
+                   _short_text(fw, 40), notes)
+
+
+def _notes(raw: dict) -> list[dict]:
+    """The notes of a `tpm` or `board` block, each field checked."""
+    notes = []
+    for n in raw.get("notes") if isinstance(raw.get("notes"), list) else []:
+        if isinstance(n, dict) and n.get("level") in ("warn", "info") and isinstance(n.get("text"), str):
+            srcs = n.get("sources") if isinstance(n.get("sources"), list) else []
+            srcs = [u for u in srcs if isinstance(u, str) and u.startswith("https://")][:4]
+            notes.append({"id": _short_text(str(n.get("id") or ""), 40), "level": n["level"], "text": _short_text(n["text"], 800),
+                          "sources": srcs})
+    return notes
+
+
+def build_board(status: dict | None) -> BoardView:
+    """The `board` block of `tgos status --json`. Every field is checked: a missing or odd block shows as not reported."""
+    if not isinstance(status, dict):
+        return BoardView()
+    raw = status.get("board")
+    if not isinstance(raw, dict):
+        return BoardView(text="Not reported: this status was measured by a tgos that does not read the board.")
+    if raw.get("read") is not True:
+        err = raw.get("error") if isinstance(raw.get("error"), str) else ""
+        return BoardView(text=_short_text("Not read" + (f": {err}" if err else ".")))
+    notes = _notes(raw)
+    text = raw.get("text") if isinstance(raw.get("text"), str) else ""
+    dma = raw.get("dma_protection_text") if isinstance(raw.get("dma_protection_text"), str) else ""
+    return BoardView(True, "warn" if any(n["level"] == "warn" for n in notes) else "info", _short_text(text or "a board"),
+                     _short_text(dma), notes)
+
+
+def _short_text(text: str, limit: int = 300) -> str:
+    text = "".join(ch for ch in text if ch.isprintable())
+    return text if len(text) <= limit else text[:limit - 3] + "..."
+
+
 def build_model(inp: Inputs) -> DashboardModel:
     now = time.time() if inp.now is None else inp.now
     notices: list[Notice] = []
@@ -1101,8 +1283,9 @@ def build_model(inp: Inputs) -> DashboardModel:
     summary = ([mode_tile] + tiles + [att_tile]) if status else [att_tile]
     if inp.config.problems:
         notices.extend(Notice("warning", p) for p in inp.config.problems)
-    games = build_games(inp, by, att, platform)
+    games = build_games(inp, by, att, platform, mode.current)
     return DashboardModel(
         format=MODEL_FORMAT, generated_at=now, source=source, platform=platform, verdict=verdict, mode=mode,
         summary=summary, groups=build_groups(rows), problems=build_problems(rows), attestation=att, games=games,
-        actions=build_actions(inp, mode), notices=notices, legend=legend(gating))
+        actions=build_actions(inp, mode), notices=notices, legend=legend(gating), tpm=build_tpm(status),
+        board=build_board(status))

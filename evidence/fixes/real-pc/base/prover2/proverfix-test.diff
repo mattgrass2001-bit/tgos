@@ -1,0 +1,14 @@
+--- /tmp/prover-udev/test-orig.py	2026-12-15 05:29:57.090550705 +0000
++++ tests/test_base_checks.py	2026-12-15 05:29:57.083038225 +0000
+@@ -388,7 +388,10 @@
+ ])
+ def test_a_program_that_only_removes_the_node_gives_nothing_away(tmp_path, rules, stops):
+     """Removing a device's own node takes access away. The first build of 0.1.8 on GitHub stopped at hundreds of such rules of the base."""
+-    found = uc.check(udev_root(tmp_path, **{"51_these_are_not_joysticks_rm": rules + "\n"}))
++    root = udev_root(tmp_path, **{"51_these_are_not_joysticks_rm": rules + "\n"})
++    (root / "usr/lib/udev/hwdb.d").mkdir(parents=True, exist_ok=True)                            # PROVER: a base has a hardware database; without one every property counts
++    (root / "usr/lib/udev/hwdb.d/60-x.hwdb").write_text("evdev:name:x:*\n KEYBOARD_KEY_1=x\n")
++    found = uc.check(root)
+     assert bool(found) == stops and all("51-these-are-not-joysticks-rm.rules" in f for f in found), found
+ 
+ 

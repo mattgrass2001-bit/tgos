@@ -11,8 +11,8 @@ conversation, chat history or private note is needed, and none should be trusted
 A research prototype. It is a Linux gaming system built as a bootc image on top of Bazzite, plus Python tools in
 `src/tgos`: a TPM attestation agent, a development verifier, a policy engine and a dashboard. Its aim is to meet the
 platform requirements that anti-cheat vendors publish, first of all Epic's EAC Linux v2, and to meet them legitimately.
-The command `tgos` has the subcommands `status`, `attest`, `verifier`, `verify-result`, `mode` and `bootentries`
-(`src/tgos/cli.py`). Its verdict exit codes: `met` 0, `not_met` 1, error 2, `met_on_virtual_tpm` 3, no privilege 4,
+The command `tgos` has the subcommands `status`, `attest`, `verifier`, `verify-result`, `mode`, `bootentries` and
+`games` (`src/tgos/cli.py`). Its verdict exit codes: `met` 0, `not_met` 1, error 2, `met_on_virtual_tpm` 3, no privilege 4,
 unauthenticated result 5.
 
 ## Rules that are never broken
@@ -56,6 +56,7 @@ Each fact has one home. Link to it, and do not copy it.
 | How does it work? | [docs/architecture.md](docs/architecture.md), [docs/attestation-protocol.md](docs/attestation-protocol.md), [image/README.md](image/README.md) |
 | Risks, and the requirements behind every check | [docs/threat-model.md](docs/threat-model.md), [docs/requirements-matrix.md](docs/requirements-matrix.md) |
 | What each anti-cheat asks for, what TGOS gives, what is missing, and which work would move the most titles | [docs/anti-cheat-trust-gap.md](docs/anti-cheat-trust-gap.md) (a summary that links to the homes above) |
+| Which everyday annoyances of Linux gaming (keyboard pop-up, `gamemoderun`, shader stutter, Wi-Fi lag, ...) are fixed in the image, ranked, with the ones left | [docs/linux-annoyances.md](docs/linux-annoyances.md) |
 | What happened, experiment by experiment | [DEVELOPMENT.md](DEVELOPMENT.md) section 4 (rows E-001 onwards), section 5 (milestones) |
 | How a user installs, updates and recovers | [docs/install-and-recovery.md](docs/install-and-recovery.md) |
 | How to test on real hardware | [docs/physical-validation.md](docs/physical-validation.md) |
@@ -76,13 +77,16 @@ The repository map is in the [README](README.md#repository-map). The evidence is
 - **Prove, then claim.** A change counts as done only when someone who did not write it has tried to break it: an
   independent prover or reviewer. The project has worked this way since its first review rounds (DEVELOPMENT.md
   section 5, milestone M3). Show that each new test fails on the old code.
-- **Record it.** Every experiment gets a row in DEVELOPMENT.md section 4, with the next free number. The last row is
-  E-069; E-070 is reserved for the restart tests on `wip/restart-tests`, so the next new experiment is E-071. Raw output goes under `evidence/`. A choice between alternatives gets a
+- **Record it.** Every experiment gets a row in DEVELOPMENT.md section 4. Since 2026-12-15 several threads work at once,
+  and the numbers of experiments (E-), decisions (D-) and known issues (KI-) come from blocks that the project's coordinator
+  gives each thread; take the next number of your own block, not the next number after the last row. The rows are
+  therefore not always in order and may have gaps. E-071 to E-079 are the 0.1.8 work (released on 2026-12-15), and E-070 is reserved for
+  the restart tests on `wip/restart-tests`. Without a block, ask for one. Raw output goes under `evidence/`. A choice between alternatives gets a
   record in docs/decisions.md. When a fact about the current state changes, update docs/status.md and search the
   other documents for the old wording. Many of them repeat the current state, and E-069 had to change twelve documents.
 - **Tests and checks before every commit:** see [docs/build-and-test.md](docs/build-and-test.md). In short, from the
   repository's root: `PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/ bench/tests/` (pytest from a venv
-  outside the lab; on the development PC one test fails, KI-20). The unit tests take
+  outside the lab; on the development PC `main` has one failing test, KI-20, fixed on `dev`). The unit tests take
   under a minute on the development PC and about two in the lab. The link check is
   `python3 -I tools/linkcheck.py . <files>`; it always exits with 0, so read its last line ("0 broken links").
 - **Root and the lab:** the lab runs as root on the development PC and is started by the owner (see docs/status.md).

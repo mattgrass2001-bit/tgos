@@ -1,5 +1,7 @@
 # Coverage of the project brief (TGOS 0.1.7)
 
+> Written for 0.1.7. 0.1.8 was released on 2026-12-15 on a new Bazzite base; where it changes a row, the row says so, and the current state is in [status.md](status.md).
+
 This document compares the project with its brief, [project-brief.md](project-brief.md), from the first to the last sentence. It was written on
 2026-12-08 for TGOS 0.1.3, brought up to TGOS 0.1.5 on the same day, to TGOS 0.1.6 on 2026-12-10 and to TGOS 0.1.7 later that day. The evidence since then is
 listed in [DEVELOPMENT.md](../DEVELOPMENT.md) E-049 to E-069. 0.1.6 added updates from GitHub (E-054). 0.1.7 is 0.1.6 plus the fixes of the fourth and fifth
@@ -40,13 +42,13 @@ A later start checked after the login, General mode, the negative tests that nee
 
 1. **Only one physical PC has run TGOS, and its results come from its first start.** The brief asks for physical TPM support, IOMMU protection and trust in the platform. On the project
    lead's PC (Intel PTT, a Radeon and Intel graphics) TGOS's own check and an attestation signed by the real TPM say `met`
-   ([E-064](../evidence/physical/first-start-2026-12-10.md)). The check that runs during the start had said `not_met`, a fault of TGOS that is still to be fixed.
+   ([E-064](../evidence/physical/first-start-2026-12-10.md)). The check that runs during the start had said `not_met`, a fault of 0.1.7, repaired in 0.1.8 (shown in a VM, VIRTUAL, not yet on the real PC, [record](../evidence/fixes/real-pc/status/README.md)).
    Attacks on the attestation that need no restart were refused there as well ([E-067](../evidence/physical/security-2026-12-11.md)).
    Not shown on real hardware: a later start checked after the login, General mode, the negative tests that need a restart, an AMD or discrete TPM, an NVIDIA card, and a verifier on a separate
    machine. Needed: more test machines and the rest of [physical-validation.md](physical-validation.md).
-2. **No whole match is recorded, and no vendor has accepted TGOS.** On that PC Easy Anti-Cheat (Goose Goose Duck, through Proton) let the player into an online
-   room for seconds, and BattlEye (Unturned, native, against a server of our own) stayed connected for almost 15 minutes ([E-065](../evidence/physical/games-2026-12-11.md)). Fortnite plays on TGOS
-   by the owner's report, but nothing was recorded ([report](../evidence/owner-reports/fortnite-2026-12-15.md)). Call of Duty needs a Linux client from Activision. The vendor submission is a draft that has not been sent.
+2. **Whole matches are recorded for one game on one PC, and no vendor has accepted TGOS.** On that PC, with TGOS 0.1.7 in Protected Gaming Mode, Fortnite (EAC Linux v2) played
+   8 online matches in Easy Anti-Cheat sessions, two of them whole and won ([E-122](../evidence/physical/fortnite-2026-12-13-and-14.md)). Easy Anti-Cheat (Goose Goose Duck, through Proton) let the player into an online
+   room for seconds, and BattlEye (Unturned, native, against a server of our own) stayed connected for almost 15 minutes ([E-065](../evidence/physical/games-2026-12-11.md)). Call of Duty needs a Linux client from Activision. The vendor submission is a draft that has not been sent.
 3. **Only one graphics card was tried.** On that PC a Radeon RX 9070 XT draws the desktop with acceleration ([E-064](../evidence/physical/first-start-2026-12-10.md)).
    Intel and NVIDIA graphics, HDR, variable refresh rates, GPU speed and input latency are all untested.
 4. **Updates were shown only in lab VMs, and some paths not at all.** Since 0.1.6 an installed system is set to follow `ghcr.io/mattgrass2001-bit/tgos:stable`, and
@@ -101,7 +103,7 @@ A later start checked after the login, General mode, the negative tests that nee
 | Wine and Proton compatibility limitations | [R7](../research/R7-wine-proton-anticheat.md) | done |
 | Existing gaming-oriented Linux distributions | [R8](../research/R8-distro-evaluation.md) | done |
 | Pay particular attention to Epic's announcement of 2026-10-14 | [R1 §1-2](../research/R1-eac-linux-v2.md), [requirements-matrix.md](requirements-matrix.md) section A | done |
-| Requirements matrix with every documented requirement, its Linux equivalent, its implementation status and an independent verification | [requirements-matrix.md](requirements-matrix.md), 89 rows. The column "Status in TGOS 0.1.7" gives the implementation status: 23 built (on virtual hardware), 40 partly, 9 not built, 17 not ours | done |
+| Requirements matrix with every documented requirement, its Linux equivalent, its implementation status and an independent verification | [requirements-matrix.md](requirements-matrix.md), 89 rows. The column "Status in TGOS (0.1.7 results; 0.1.8 where a row says so)" gives the implementation status: 23 built (on virtual hardware), 40 partly, 9 not built, 17 not ours | done |
 | Distinguish technical incompatibility, platform security deficiencies and publisher authorization | Column "Category" of the [matrix](requirements-matrix.md), [research-report.md §3](research-report.md), [final-report.md §4](final-report.md) | done |
 
 ## 2. Operating system architecture
@@ -228,7 +230,7 @@ A later start checked after the login, General mode, the negative tests that nee
 | Memory overhead | No difference after boot on 0.1.1 ([report](../evidence/M7/run-20261203-tgos011/report.md)) | done, VIRTUAL |
 | Operating system stability | 10 minutes of load per mode without an error on 0.1.1 ([report](../evidence/M7/run-20261203-tgos011/report.md)) | partly: 10 minutes say little about stability. No longer run exists |
 | Update reliability | Update, rollback and roll-forward for each version from 0.1.1 to 0.1.7 ([0.1.7](../evidence/M5/0.1.7/judged-update.txt), with a lab registry and a lab key). A failing update is [taken back by itself](../evidence/M5/0.1.7/judged-fallback.txt). The test of an update from GitHub's registry (`lab/github-update-test.sh`) passed with 30 checks: 0.1.5 was switched once to GitHub's address and loaded the 0.1.6 image that GitHub had signed ([log](../evidence/M5/0.1.6/github-update.txt)). It passed again with 33 checks: a 0.1.6 installed from its lab ISO found 0.1.7 by itself. Only its daily update service ran, with no switch and no other command, and after a restart 0.1.7 ran ([log](../evidence/M5/0.1.7/github-update.txt)). The operator started that service at once instead of waiting for its timer at 04:00; on a real PC the timer has started it ([E-069](../evidence/physical/first-start-2026-12-10/update-by-timer.txt)) | done, VIRTUAL |
-| Compatibility with officially supported anti-cheat test environments | [List of environments](game-compatibility-matrix.md) and what each needs | partly (PHYSICAL, [E-065](../evidence/physical/games-2026-12-11.md)): a free game with Easy Anti-Cheat through Proton, and BattlEye with a server of our own. Not recorded: Fortnite (the owner reports that it plays, [report](../evidence/owner-reports/fortnite-2026-12-15.md)), and not done: everything that needs a developer agreement |
+| Compatibility with officially supported anti-cheat test environments | [List of environments](game-compatibility-matrix.md) and what each needs | partly (PHYSICAL, [E-065](../evidence/physical/games-2026-12-11.md)): a free game with Easy Anti-Cheat through Proton, and BattlEye with a server of our own. and Fortnite with EAC Linux v2, two whole matches won ([E-122](../evidence/physical/fortnite-2026-12-13-and-14.md)), and not done: everything that needs a developer agreement |
 | Do not claim that a game is supported because it launches | No title is "fully verified", and the [definition](game-compatibility-matrix.md) asks for a whole match in a protected online session | done |
 | Categorize game compatibility in five categories | [Matrix](game-compatibility-matrix.md): 0 fully verified, 23 platform requirements satisfied, 7 pending authorization, 13 blocked, 2 not tested. For 22 of the 23, no vendor publishes platform requirements, so the category says little about TGOS | done |
 

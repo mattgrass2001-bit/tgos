@@ -1,0 +1,7 @@
+# GitHub "Image checks" run 49512120742 on release/0.1.8-candidate-4 (ec446e5), https://github.com/mattgrass2001-bit/tgos/actions/runs/49512120742, conclusion success: the digests it built (gh run view 49512120742 --log). "tested in the lab: not recorded" because the lab run had not yet written release/tested-images.json then; its step 6 wrote the same two digests at 11:35 UTC.
+build tgos-nvidia with every check | 2026-12-15T10:00:58.3768277Z - built on GitHub: `sha256:c0022207d58f9f22c6ecf0041f5bbcf9562b0e7ce608ce0c585a6ebba4da6f6a`
+build tgos-nvidia with every check | 2026-12-15T10:00:58.3768729Z - tested in the lab: `not recorded`
+build tgos-nvidia with every check | 2026-12-15T10:00:58.3980002Z manifest sha256:c0022207d58f9f22c6ecf0041f5bbcf9562b0e7ce608ce0c585a6ebba4da6f6a
+build tgos with every check | 2026-12-15T09:58:28.7591023Z - built on GitHub: `sha256:f02beaea5abbe18fb79657f3aa23b8f1a8ecaf6edfc7a9f42f4219ee3829ae73`
+build tgos with every check | 2026-12-15T09:58:28.7592237Z - tested in the lab: `not recorded`
+build tgos with every check | 2026-12-15T09:58:28.7791686Z manifest sha256:f02beaea5abbe18fb79657f3aa23b8f1a8ecaf6edfc7a9f42f4219ee3829ae73

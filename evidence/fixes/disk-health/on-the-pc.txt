@@ -1,0 +1,48 @@
+# tgos-disk-health tried on the development PC without root (2026-12-15, TGOS 0.1.7 installed, the program from the branch)
+
+## Which disks it would read (the real /sys)
+ata_disks(): ['sda']
+(the SATA HDD; the NVMe disk is not read: its health needs no raw commands)
+
+## smartctl 7.5 as the user: the program's own call, answer cut to the message and exit status
+[{'string': 'Smartctl open device: /dev/sda failed: Permission denied', 'severity': 'error'}] exit_status 2
+-> the program's verdict for such an answer: unknown (bit 1, device open failed); as root before the lock the open succeeds [UNTESTED here]
+
+## systemd-analyze 262 verify (the only complaint: the program is not installed on this PC)
+tgos-disk-health.service: Command /usr/libexec/tgos/tgos-disk-health is not executable: No such file or directory
+tgos-disk-health-notify.service: Command /usr/libexec/tgos/tgos-disk-health is not executable: No such file or directory
+
+## The kernel source behind D-056 (Linux v7.3.5, gregkh/linux)
+drivers/scsi/scsi_ioctl.c: scsi_cmd_allowed() lets CAP_SYS_RAWIO send any command (line 278); without it only a list of read-only commands, LOG_SENSE among them (line 297).
+drivers/ata/libata-scsi.c: ata_scsi_simulate() (line 5082) has no LOG_SENSE case (grep -c LOG_SENSE: 0), so an ATA disk's health cannot be read that way; SMART needs ATA pass-through, which needs CAP_SYS_RAWIO.
+
+## Ordering cycles: systemd-analyze verify --root=<copy> sysinit.target
+# A copy of this PC's /usr/lib/systemd/system and /etc/systemd/system (TGOS 0.1.7, systemd 262) with the branch's TGOS units linked into
+# sysinit.target.wants. verify reports ordering cycles of the start transaction (it found the planted one below).
+the unit as written (it has ProtectHome=yes): 0 lines with 'ordering cycle'
+the unit with PrivateTmp=yes added: lvm2-monitor.service: Found ordering cycle: tgos-protected-hardening.service/start after tgos-disk-health.service/start after systemd-tmpfiles-setup.service/start after systemd-sysext.service/start after local-fs.target/start after local-fs-pre.target/start af
+-> PrivateTmp= would make systemd delete a job to break the cycle; the unit leaves it out (a test checks it) and keeps ProtectHome=.
+
+## Planted faults ([planted-faults.py](planted-faults.py)), as the user, 2026-12-15
+bit 2 hides a failing disk     CAUGHT 4 failed, 39 passed in 0.09s
+passed=false ignored           CAUGHT 1 failed, 42 passed in 0.08s
+bit 4 ignored                  CAUGHT 1 failed, 42 passed in 0.08s
+counters by id again           CAUGHT 1 failed, 42 passed in 0.08s
+whole raw value                CAUGHT 1 failed, 42 passed in 0.08s
+error log warns                CAUGHT 3 failed, 40 passed in 0.09s
+hang not a warning             CAUGHT 2 failed, 41 passed in 0.08s
+waits for a stuck smartctl     CAUGHT 1 failed, 42 passed in 0.08s
+no deadline                    CAUGHT 1 failed, 42 passed in 0.08s
+file only at the end           CAUGHT 1 failed, 42 passed in 0.08s
+runs without the capability    CAUGHT 1 failed, 42 passed in 0.08s
+serial kept                    CAUGHT 2 failed, 41 passed in 0.08s
+markup passes                  CAUGHT 1 failed, 42 passed in 0.08s
+other start shown              CAUGHT 1 failed, 42 passed in 0.08s
+unit writes /run/tgos          CAUGHT 1 failed, 42 passed in 0.08s
+unit waits for leftovers       CAUGHT 1 failed, 42 passed in 0.08s
+unit after tmpfiles            CAUGHT 1 failed, 42 passed in 0.08s
+unit more capabilities         CAUGHT 1 failed, 42 passed in 0.08s
+sysfs writable                 CAUGHT 1 failed, 42 passed in 0.08s
+manual start allowed           CAUGHT 1 failed, 42 passed in 0.08s
+notify reads old place         CAUGHT 1 failed, 42 passed in 0.08s
+21 of 21 caught

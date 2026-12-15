@@ -1,0 +1,79 @@
+# The whole suite once, on the fixed tree (branch local/fix-statinst, status and installer fixes), 2026-12-15, UNIT.
+# $ PYTHONPATH=src python -m pytest -q -rfEs -p no:cacheprovider bench/tests tests   (Python 3.14.6, this container)
+# The one failure is the base part's: this container's skopeo words its refusal differently (test_base_checks.py).
+# The tools/refvalues.py registration fault that the provers saw (4 failures and 1 error) did not show in this container;
+# the four files also pass on the old tree (edd09dc) here, so the difference is the container, not these fixes.
+
+...........................................................F............ [  3%]
+........................................................................ [  7%]
+....................................s................................... [ 10%]
+............................................................s........... [ 14%]
+..............................s......................................... [ 18%]
+........................................................................ [ 21%]
+........................................................................ [ 25%]
+........................................................................ [ 28%]
+........................................................................ [ 32%]
+...............................s........................................ [ 36%]
+................................................s....................... [ 39%]
+......................................................s................. [ 43%]
+........................................................................ [ 47%]
+........................................................................ [ 50%]
+........................................................................ [ 54%]
+........................................................................ [ 57%]
+........................................................................ [ 61%]
+......................................................................ss [ 65%]
+........................................................................ [ 68%]
+........................................................................ [ 72%]
+........................................................................ [ 76%]
+..........................s............................................. [ 79%]
+........................................................................ [ 83%]
+........................................................................ [ 86%]
+........................................................................ [ 90%]
+........................................................................ [ 94%]
+........................................................................ [ 97%]
+............................................                             [100%]
+=================================== FAILURES ===================================
+_ test_a_base_without_the_right_signature_never_gets_into_the_storage[image2-None--identity "ghcr.io/ublue-os/aurora" is not accepted] _
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-244/test_a_base_without_the_right_2')
+registry = <test_base_checks.Registry object at 0x7ff98cf4ed70>
+image = {'says_name': 'ghcr.io/ublue-os/aurora'}, ref = None, key_file = b''
+says = 'identity "ghcr.io/ublue-os/aurora" is not accepted'
+
+    @skopeo
+    @pytest.mark.parametrize("image, ref, key_file, says", [
+        ({"signed_by": "other"}, None, b"", "signature verification failed"),
+        ({"signed_by": None}, None, b"", "A signature was required, but no signature exists"),
+        ({"signed_by": "right", "says_name": "ghcr.io/ublue-os/aurora"}, None, b"", 'identity "ghcr.io/ublue-os/aurora" is not accepted'),         # another image of Universal Blue
+        ({"signed_by": "right", "says_digest": ASKS_NOBODY}, None, b"", "does not match"),                                                       # a signature taken from another image
+        ({"signed_by": "right", "name": "somebody/bazzite"}, None, b"", "rejected by policy"),
+        ({"signed_by": "right"}, "ghcr.io/ublue-os/bazzite:stable", b"", "pinned by its digest"),
+        ({"signed_by": "right"}, "ghcr.io/ublue-os/bazzite@sha256:0123", b"", "pinned by its digest"),
+        ({"signed_by": "other"}, None, b"other", "is not the key whose hash stands in lab/bases.sh"),                                            # somebody put another key file there
+    ])
+    def test_a_base_without_the_right_signature_never_gets_into_the_storage(tmp_path, registry, image, ref, key_file, says):
+        keys = {"right": ec.generate_private_key(ec.SECP256R1()), "other": ec.generate_private_key(ec.SECP256R1()), None: None}
+        image = {"name": "ublue-os/bazzite"} | image
+        made = registry.image(image.pop("name"), keys[image.pop("signed_by")], **image)
+        r, stored = checked_base(tmp_path, registry, ref or made, keys["right"], public(keys["other"]) if key_file else b"")
+>       assert r.returncode == 1 and says in r.stderr and stored == [], r.stderr
+E       AssertionError: time="2026-12-15T02:56:37Z" level=fatal msg="Source image rejected: Signature for identity ghcr.io/ublue-os/aurora is not accepted"
+E         no base without Universal Blue's signature (lab/ublue-os.pub): ghcr.io/ublue-os/bazzite@sha256:1b4b4cb3d8ae58290bf84f07b51b1a7413588a8d9ad39cd2b95b717f65226281
+E         
+E       assert (1 == 1 and 'identity "ghcr.io/ublue-os/aurora" is not accepted' in 'time="2026-12-15T02:56:37Z" level=fatal msg="Source image rejected: Signature for identity ghcr.io/ublue-os/aurora is...(lab/ublue-os.pub): ghcr.io/ublue-os/bazzite@sha256:1b4b4cb3d8ae58290bf84f07b51b1a7413588a8d9ad39cd2b95b717f65226281\n')
+E        +  where 1 = CompletedProcess(args=['bash', '-c', 'source "/tmp/wt/statinst/lab/bases.sh"; UBLUE_KEY="/tmp/pytest-of-root/pytest-24...lab/ublue-os.pub): ghcr.io/ublue-os/bazzite@sha256:1b4b4cb3d8ae58290bf84f07b51b1a7413588a8d9ad39cd2b95b717f65226281\n').returncode
+E        +  and   'time="2026-12-15T02:56:37Z" level=fatal msg="Source image rejected: Signature for identity ghcr.io/ublue-os/aurora is...(lab/ublue-os.pub): ghcr.io/ublue-os/bazzite@sha256:1b4b4cb3d8ae58290bf84f07b51b1a7413588a8d9ad39cd2b95b717f65226281\n' = CompletedProcess(args=['bash', '-c', 'source "/tmp/wt/statinst/lab/bases.sh"; UBLUE_KEY="/tmp/pytest-of-root/pytest-24...lab/ublue-os.pub): ghcr.io/ublue-os/bazzite@sha256:1b4b4cb3d8ae58290bf84f07b51b1a7413588a8d9ad39cd2b95b717f65226281\n').stderr
+
+tests/test_base_checks.py:149: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_base_checks.py::test_a_base_without_the_right_signature_never_gets_into_the_storage[image2-None--identity "ghcr.io/ublue-os/aurora" is not accepted]
+SKIPPED [1] tests/test_boot_path.py:374: AlmaLinux shim package only present in the tgos-lab distro
+SKIPPED [1] tests/test_bootpath_anchor.py:256: grub2-efi-x64-cc package only unpacked in the tgos-lab distro
+SKIPPED [1] tests/test_bootpath_anchor.py:542: verified grub2-efi-x64 packages only unpacked in the tgos-lab distro
+SKIPPED [1] tests/test_hands_on.py:106: no German messages on this machine (glibc-langpack-de)
+SKIPPED [1] tests/test_image_runtime.py:236: binfmt_misc not mounted on this host
+SKIPPED [1] tests/test_mode.py:35: grub2-editenv not installed
+SKIPPED [1] tests/test_round4c.py:433: 7.3.5-ogc3.1.fc45.x86_64 is not in the lab
+SKIPPED [1] tests/test_round4c.py:433: 7.3.6-ogc4.1.fc45.x86_64 is not in the lab
+SKIPPED [1] tests/test_vectors_core.py:129: no GRUB command line in UKI boots
+1 failed, 1978 passed, 9 skipped in 84.60s (0:01:24)

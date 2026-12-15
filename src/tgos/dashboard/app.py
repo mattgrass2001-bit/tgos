@@ -49,6 +49,7 @@ CSS = """
 .tgos-prov-verifier { border-color: #613583; color: #613583; background-color: rgba(145,65,172,0.08); }
 .tgos-virtual { background-color: #c64600; color: #ffffff; }
 .tgos-dev { background-color: #1c1c1c; color: #f6d32d; }
+.tgos-installed { background-color: #1a5fb4; color: #ffffff; }
 .tgos-tile { padding: 12px 14px; }
 .tgos-tile-title { font-weight: 700; }
 .tgos-verdict { padding: 16px 18px; }
@@ -144,6 +145,21 @@ def card(*children, spacing: int = 6, css: str = "") -> Gtk.Box:
     if css:
         b.add_css_class(css)
     return b
+
+
+def info_card(title: str, status: str, text: str, lines: list[str], notes: list[dict], note: str) -> Gtk.Box:
+    """A card for what `tgos status` only shows (the TPM, the board): a head line, extra lines, each note with its sources, the note."""
+    head = hbox(10, status_icon({"warn": "warn", "info": "n/a"}.get(status, "unknown"), 24),
+                vbox(2, label(title, "tgos-tile-title"), label(text)))
+    head.append(Gtk.Box(hexpand=True))
+    head.append(provenance_badge("local"))
+    parts = [head] + [label(line, "tgos-mono") for line in lines]
+    for n in notes:
+        parts.append(hbox(8, status_icon("warn" if n["level"] == "warn" else "n/a", 16), label(n["text"])))
+        if n["sources"]:
+            parts.append(label("Sources: " + ", ".join(n["sources"]), "dim-label", "tgos-section-note", selectable=True))
+    parts.append(label(note, "dim-label", "tgos-section-note"))
+    return card(*parts, spacing=8, css="tgos-tile")
 
 
 def action_row(title: str, subtitle: str = "", status: str | None = None) -> Adw.ActionRow:
@@ -269,7 +285,8 @@ class DashboardWindow(Adw.ApplicationWindow):
         a = self.args
         inp = gather(a.status_file, a.games, a.attestation_file, a.attestation_conf,
                      status_override=self.status_override if not a.status_file else None,
-                     env_run_dir=getattr(a, "testing_env_run_dir", False))
+                     env_run_dir=getattr(a, "testing_env_run_dir", False), library_home=getattr(a, "library_home", None),
+                     read_library=not getattr(a, "no_library", False))
         if a.now is not None:
             inp.now = a.now
         self.model = build_model(inp)
@@ -386,6 +403,13 @@ class DashboardWindow(Adw.ApplicationWindow):
         box.append(card(mode_head, label(f"{md.source_check}: {md.detail}", "tgos-mono"),
                         label(md.explanation, "dim-label", "tgos-section-note"), btns, spacing=8, css="tgos-tile"))
 
+        # this PC's TPM and board (shown only; tgos.status.tpminfo and boardinfo, D-047, D-048)
+        tp, bd = m.tpm, m.board
+        box.append(info_card("This PC's TPM", tp.status, tp.text + (f", firmware {tp.firmware}" if tp.firmware else ""), [], tp.notes,
+                             tp.note))
+        box.append(info_card("This PC's board and BIOS", bd.status, bd.text,
+                             [f"Kernel DMA Protection: {bd.dma_protection}"] if bd.dma_protection else [], bd.notes, bd.note))
+
         # tiles
         fb = Gtk.FlowBox()
         fb.set_selection_mode(Gtk.SelectionMode.NONE)
@@ -467,11 +491,32 @@ class DashboardWindow(Adw.ApplicationWindow):
         box.append(label(gv.message, "dim-label"))
         for p in gv.problems:
             box.append(label(f"Game list problem: {p}", "warning"))
+        # Your games first: the listed games of this user's libraries (Steam, Heroic, legendary), with the same advice as `tgos games` (tgos.games.advice).
+        lib = gv.library
+        if lib.read:
+            # the same colours as the review status below: only a recorded whole match is green
+            advice_status = {"verified": "pass", "open": "warn", "pending": "warn", "windows": "fail", "unknown": "unknown"}
+            yours = group("Your games on this PC", lib.message)
+            mine = [gm for gm in gv.items if gm.on_this_pc]
+            for gm in mine:
+                via = f" (played through {gm.played_through})" if gm.played_through else ""
+                yours.add(action_row(f"{gm.title}{via}: {gm.advice_headline}", gm.advice, advice_status.get(gm.advice_kind, "unknown")))
+            if lib.not_listed:
+                yours.add(action_row("Not on TGOS's list", "TGOS has no information about these: " + "; ".join(lib.not_listed)))
+            for p in lib.problems:
+                yours.add(action_row("Could not read", p, "unknown"))
+            yours.add(action_row("What this means", lib.note))
+            box.append(yours)
         pub_status = {"verified": "pass", "platform": "warn", "pending": "warn", "blocked": "fail", "untested": "unknown",
                       "unknown": "unknown"}
         for gm in gv.items:
             ac = ", ".join(gm.anti_cheat_names) or "no anti-cheat listed"
             g = group(gm.title, f"{gm.publisher} - anti-cheat: {ac}")
+            if gm.on_this_pc and gm.played_through:
+                g.set_header_suffix(flag_badge("PLAYED THROUGH A GAME ON THIS PC", "tgos-installed",
+                                               f"Played through {gm.played_through}, which is in your Steam library; this way of playing is not"))
+            elif gm.on_this_pc:
+                g.set_header_suffix(flag_badge("ON THIS PC", "tgos-installed", "Found in your game library"))
             pr = action_row("Platform readiness on this machine", gm.platform.label, gm.platform.status)
             pr.add_suffix(provenance_badge("local"))
             if gm.virtual_platform and gm.platform.state in ("satisfied", "not_satisfied", "not_evaluated"):

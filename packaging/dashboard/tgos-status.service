@@ -7,8 +7,13 @@ Documentation=file:///usr/share/doc/tgos-dashboard/README.md
 # The boot snapshot waits for the end of the boot splash (review DV-R07): plymouthd starts in the
 # initrd, before Protected Gaming Mode drops CAP_SYS_RAWIO, and keeps that capability until it exits.
 # PM-2 fails while it runs, so a snapshot taken earlier showed every honest boot as not met.
-# plymouth-quit-wait.service ends when plymouthd has quit, about when the login screen starts;
-# plymouth-quit.service, which makes it quit, covers systems where the former is masked.
+# That takes two steps (DEVELOPMENT.md E-064):
+# 1. After= both plymouth units. plymouth-quit-wait.service ends when plymouthd closes its connections,
+#    about when the login screen starts. The process itself ends a little LATER, for it leaves closing
+#    the graphics card to the kernel: 0.19 s on the first real PC, 0.03 s in a virtual machine.
+#    plymouth-quit.service, which makes it quit, covers systems where the former is masked.
+# 2. The helper then waits for the process itself (for all that the capability drop recorded): only
+#    during the start, and 15 s at most. One that stays is counted by PM-2, as it should be.
 # After= only orders, it does not pull plymouth in. It cannot deadlock: the only unit ordered after
 # this one is multi-user.target, which waits for both plymouth units in any case. The ordering is void
 # if plymouth is not installed, and both units finish at once if it is disabled (plymouth.enable=0).

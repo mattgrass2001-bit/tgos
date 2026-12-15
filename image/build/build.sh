@@ -45,8 +45,15 @@ python3 -m compileall -q -j0 --invalidation-mode checked-hash /usr/lib/tgos/src
 (cd "$CTX/image/files" && find . -type d -name __pycache__ -prune -o -type d -print) | while read -r d; do
   install -d -m 0755 "/$d"; done
 (cd "$CTX/image/files" && find . -type d -name __pycache__ -prune -o -type f ! -name '*.pyc' -print) | while read -r f; do
+  # A stand-in must never replace the real program: if a later base ships its own gamemoderun (GameMode back in Bazzite), ours is left out.
+  if [[ $f == ./usr/bin/gamemoderun && -e /usr/bin/gamemoderun ]]; then
+    echo "NOTE: the base ships /usr/bin/gamemoderun; TGOS's stand-in for a missing GameMode is not installed"; continue
+  fi
+  # greenboot (0.16.4 to 0.16.7) runs a green.d entry only if it is executable or ends in .sh: without 0755 the hook never ran
+  # (final review B-1). tests/test_failed_updates.py checks that every file kept executable in git is installed executable.
   case "$f" in
     ./usr/bin/*|./usr/libexec/*) mode=0755 ;;
+    ./usr/lib/greenboot/green.d/*) mode=0755 ;;
     *) mode=0644 ;;
   esac
   install -m "$mode" "$CTX/image/files/$f" "/${f#./}"
@@ -66,12 +73,21 @@ for u in tgos-bootentries.service tgos-bootentries-finalize.service tgos-mok-che
   ln -sfn "../$u" "/usr/lib/systemd/system/multi-user.target.wants/$u"; done
 ln -sfn ../tgos-protected-hardening.service /usr/lib/systemd/system/sysinit.target.wants/tgos-protected-hardening.service
 ln -sfn ../tgos-protected-sysctl.service /usr/lib/systemd/system/sysinit.target.wants/tgos-protected-sysctl.service
+ln -sfn ../tgos-disk-health.service /usr/lib/systemd/system/sysinit.target.wants/tgos-disk-health.service
+install -d -m 0755 /usr/lib/systemd/user/graphical-session.target.wants
+ln -sfn ../tgos-disk-health-notify.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-disk-health-notify.service
 # Unit syntax check: fail only on diagnostics about our own unit files. (/run is a tmpfs during this RUN step, so
 # the state systemd-analyze leaves in /run never reaches the image; bootc lint: nonempty-run-tmp.)
 systemd-analyze verify --man=no /usr/lib/systemd/system/tgos-*.service >"$REPORT_DIR/systemd-analyze-verify.txt" 2>&1 \
   || echo "systemd-analyze verify exit $? (see report)" >>"$REPORT_DIR/systemd-analyze-verify.txt"
 cat "$REPORT_DIR/systemd-analyze-verify.txt"
-if grep -E '^/usr/lib/systemd/system/tgos-[^:]+:[0-9]+:' "$REPORT_DIR/systemd-analyze-verify.txt"; then
+# --user needs a runtime directory, which a build step does not have; without one it checks nothing ("Failed to initialize manager").
+XDG_RUNTIME_DIR=$(mktemp -d) systemd-analyze verify --user --man=no /usr/lib/systemd/user/tgos-*.service >>"$REPORT_DIR/systemd-analyze-verify.txt" 2>&1 \
+  || echo "systemd-analyze verify --user exit $? (see report)" >>"$REPORT_DIR/systemd-analyze-verify.txt"
+if grep -E 'Failed to initialize manager' "$REPORT_DIR/systemd-analyze-verify.txt"; then
+  echo "systemd-analyze could not check the TGOS units" >&2; exit 1
+fi
+if grep -E '^/usr/lib/systemd/(system|user)/tgos-[^:]+:[0-9]+:' "$REPORT_DIR/systemd-analyze-verify.txt"; then
   echo "systemd-analyze reported problems in TGOS units" >&2; exit 1
 fi
 for u in /usr/lib/systemd/system/tgos-*.service; do
@@ -84,10 +100,6 @@ python3 "$CTX/image/build/branding.py" --tgos-version "$TGOS_VERSION" --image-ve
 
 # --- 6b. where updates come from, and the rule that they must be signed --------------------------------------
 python3 "$CTX/image/build/update-source.py" --source /usr/lib/tgos/data/update-source.json --variant "$TGOS_VARIANT"
-# Nothing but TGOS's helper may take a PC back or over to another image: the Bazzite Portal, brh and bruh reach TGOS's replacement
-# (image/files/usr/bin/bazzite-rollback-helper), and a base in which anything else rolls back, rebases or switches stops the build
-# (third review of 0.1.6, F1 and F2; fourth review, BUILD-CHECK-NARROW).
-python3 "$CTX/image/build/rollback-check.py"
 
 # --- 7. packaging hooks: every packaging/*/install.sh (e.g. the security dashboard) ---------------------------
 shopt -s nullglob
@@ -98,14 +110,48 @@ done
 shopt -u nullglob
 python3 -m compileall -q -j0 --invalidation-mode checked-hash /usr/lib/tgos/src
 
+# --- 7b. checks of the whole image, after the packaging hooks: what they install is judged too (prover of 0.1.8, F3) ------
+# Nothing but TGOS's helper may take a PC back or over to another image: the Bazzite Portal, brh and bruh reach TGOS's replacement
+# (image/files/usr/bin/bazzite-rollback-helper), and a base in which anything else rolls back, rebases or switches stops the build
+# (third review of 0.1.6, F1 and F2; fourth review, BUILD-CHECK-NARROW).
+python3 "$CTX/image/build/rollback-check.py"
+# No udev rule may give input devices to everybody, or run a program as root for a device that any program can make up (Bazzite 45.20261207 opened /dev/uhid).
+python3 "$CTX/image/build/udev-check.py"
+
 # --- 8. self-checks ------------------------------------------------------------------------------------------
 /usr/bin/tgos --version
 /usr/bin/tgos bootentries --help >/dev/null
 /usr/bin/tgos mode --help >/dev/null
 bash -n /usr/libexec/tgos/tgos-protected-hardening
-for f in /usr/libexec/tgos/tgos-mode /usr/libexec/tgos/tgos-mok-check /usr/libexec/tgos/tgos-protected-sysctl /usr/libexec/tgos/tgos-update-rule /usr/bin/tgos; do
+for f in /usr/libexec/tgos/tgos-mode /usr/libexec/tgos/tgos-mok-check /usr/libexec/tgos/tgos-protected-sysctl /usr/libexec/tgos/tgos-update-rule \
+         /usr/libexec/tgos/tgos-update-kargs /usr/libexec/tgos/tgos-failed-updates /usr/bin/tgos; do
   python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$f"; done
+# The helpers of the everyday fixes (`ujust tgos-tweaks`, `ujust check-game-drives`)
+for f in /usr/libexec/tgos/tgos-tweak /usr/libexec/tgos/tgos-game-drives; do
+  python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$f"; done
+# tgos-update-kargs must be able to read this image's own kargs.d (TGOS's file and the base's): a word it refuses would make it change
+# nothing at every update to this version (D-060).
+python3 -I -B - <<'PY'
+import importlib.machinery, importlib.util, pathlib
+spec = importlib.util.spec_from_loader("k", importlib.machinery.SourceFileLoader("k", "/usr/libexec/tgos/tgos-update-kargs"))
+m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+words = m.kargs_d(pathlib.Path("/"))
+assert "tgos.mode=protected" in words, words
+assert {"lockdown", "lsm", "tgos.mode"} <= m.protected_keys(), m.protected_keys()     # it never takes these away (rollback-check.py, KNOWN_WORDS)
+print("tgos-update-kargs reads", len(words), "kernel parameters from /usr/lib/bootc/kargs.d")
+PY
 /usr/libexec/tgos/tgos-mode --bogus >/dev/null 2>&1 && { echo "tgos-mode accepted an unknown option" >&2; exit 1; }
+bash -n /usr/lib/greenboot/green.d/50-tgos-failed-updates
+[[ -x /usr/lib/greenboot/green.d/50-tgos-failed-updates ]] || { echo "greenboot would not run 50-tgos-failed-updates: not executable" >&2; exit 1; }
+# tgos-failed-updates notices that greenboot took a failed version back by greenboot's own line in the journal of the next start
+# ("FALLBACK BOOT DETECTED!", logged before greenboot runs /usr/lib/greenboot/green.d, and only after its way back from failed health
+# checks). That was read in the source of greenboot 0.16.4 to 0.16.7 (E-087, evidence/fixes/failed-updates/greenboot-source.py). A base
+# with another greenboot stops the build until a person has read it the same way and added it here.
+gb=$(rpm -q --qf '%{VERSION}' greenboot)
+[[ " 0.16.4 0.16.5 0.16.6 0.16.7 " == *" $gb "* ]] || { echo "greenboot $gb has not been read for tgos-failed-updates (image/build/build.sh)" >&2; exit 1; }
+# Of the two recipes check-anticheat TGOS's must be the one that runs: Bazzite's can take protected kernel parameters away. And Bazzite's check, which TGOS's recipe starts, must be there.
+[[ "$(ujust --show check-anticheat)" == *"ujust tgos-mode general"* ]] || { echo "ujust check-anticheat is not TGOS's recipe" >&2; exit 1; }
+just --justfile /usr/share/ublue-os/just/96-bazzite-anticheat.just --show check-anticheat >/dev/null
 python3 -I -c 'import sys; sys.path.insert(0, "/usr/lib/tgos/src"); from tgos.policy.wellknown import WellKnownKeys; print(len(WellKnownKeys.load().keys), "well-known keys")'
 BOOT_AFTER=$(boot_path_digest)
 echo "boot path digest before=$BOOT_BEFORE after=$BOOT_AFTER" | tee "$REPORT_DIR/boot-path-digest.txt"

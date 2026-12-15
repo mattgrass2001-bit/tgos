@@ -5,14 +5,15 @@ Nothing here measures the platform. The status always comes from the policy engi
 """
 from __future__ import annotations
 
-import json
 import os
 import re
 import stat
 from pathlib import Path
 from urllib.parse import urlparse
 
-from .model import AttestationConfig, Inputs
+from .. import games as _games
+from ..evidence import strict_json_loads
+from .model import AttestationConfig, Inputs, finite_number
 
 # The TRUSTED status location is fixed (review PROTO-3): the root helper (tgos-status.service) writes it, and only a
 # root-owned file that nobody else can write, in a root-owned directory that nobody else can write, is labelled
@@ -24,14 +25,21 @@ ATTEST_RUN = RUN_DIR / "attest-last.json"
 TESTING_RUN_DIR_ENV = "TGOS_RUN_DIR"
 ATTESTATION_LATEST = Path("/var/lib/tgos/attestation/latest.json")
 ATTESTATION_CONF = Path("/etc/tgos/attestation.conf")
-# <root>/src/tgos/dashboard/sources.py -> <root>/data (same layout rule as tgos.policy.wellknown.DEFAULT_DIR)
-PACKAGE_DATA = Path(__file__).resolve().parents[3] / "data"
-GAMES_CANDIDATES = (
-    PACKAGE_DATA / "games" / "games.yaml",
-    Path("/usr/share/tgos/data/games/games.yaml"),
-    Path("/usr/share/tgos/games/games.yaml"),
-)
+# The game list is found and read by tgos.games, the one home of that rule (`tgos games` reads it the same way).
+PACKAGE_DATA = _games.PACKAGE_DATA
+GAMES_CANDIDATES = _games.GAMES_CANDIDATES
 MAX_JSON = 16 * 1024 * 1024
+
+
+def parse_json_object(raw: bytes) -> dict:
+    """A JSON object read as `tgos status` and `tgos verify-result` read a result (KI-69): strict UTF-8, one value per key,
+    finite numbers, no NaN or Infinity, no unpaired surrogate, nesting the parser can follow (evidence.strict_json_loads).
+    Every refusal is a ValueError (UnicodeDecodeError and JSONDecodeError are ValueErrors too), so a caller that catches
+    ValueError shows the file as unreadable and never shows a reading that another reader of the same bytes would not."""
+    data = strict_json_loads(raw.decode("utf-8"))
+    if not isinstance(data, dict):
+        raise ValueError("does not contain a JSON object")
+    return data
 
 
 def read_json(path: Path) -> tuple[dict | None, str]:
@@ -39,16 +47,20 @@ def read_json(path: Path) -> tuple[dict | None, str]:
         st = path.stat()
         if st.st_size > MAX_JSON:
             return None, f"{path} is too large ({st.st_size} bytes)"
-        data = json.loads(path.read_text(encoding="utf-8"))
-        if not isinstance(data, dict):
-            return None, f"{path} does not contain a JSON object"
-        return data, ""
+        with open(path, "rb") as f:
+            raw = f.read(MAX_JSON + 1)
     except FileNotFoundError:
         return None, ""
     except PermissionError:
         return None, f"{path} is not readable by this user"
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+    except OSError as exc:
         return None, f"{path}: {exc}"
+    if len(raw) > MAX_JSON:
+        return None, f"{path} is too large (more than {MAX_JSON} bytes)"
+    try:
+        return parse_json_object(raw), ""
+    except ValueError as exc:
+        return None, f"{path} is unreadable: {exc}"
 
 
 def _not_root_only(st: os.stat_result) -> str | None:
@@ -90,13 +102,12 @@ def read_root_json(path: Path) -> tuple[dict | None, str, str]:
         if st.st_size > MAX_JSON:
             return None, f"{path} is too large ({st.st_size} bytes)", ""
         raw = f.read(MAX_JSON + 1)
+    if len(raw) > MAX_JSON:
+        return None, f"{path} is too large (more than {MAX_JSON} bytes)", ""
     try:
-        data = json.loads(raw.decode("utf-8"))
-    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-        return None, f"{path}: {exc}", ""
-    if not isinstance(data, dict):
-        return None, f"{path} does not contain a JSON object", ""
-    return data, "", ""
+        return parse_json_object(raw), "", ""
+    except ValueError as exc:
+        return None, f"{path} is unreadable: {exc}", ""
 
 
 def parse_attestation_conf(text: str, path: str = str(ATTESTATION_CONF)) -> AttestationConfig:
@@ -142,33 +153,11 @@ def load_attestation_conf(path: Path = ATTESTATION_CONF) -> AttestationConfig:
 
 
 def find_games_file(explicit: str | None = None) -> Path | None:
-    if explicit:
-        return Path(explicit)
-    env = os.environ.get("TGOS_GAMES_FILE")
-    if env:
-        return Path(env)
-    for p in GAMES_CANDIDATES:
-        if p.exists():
-            return p
-    return None
+    return _games.find_game_list(explicit)
 
 
 def load_games(explicit: str | None = None) -> tuple[dict | None, str, str]:
-    path = find_games_file(explicit)
-    if path is None:
-        where = ", ".join(str(p) for p in GAMES_CANDIDATES)
-        return None, "", f"Game list not installed (looked for {where})."
-    try:
-        import yaml
-    except ImportError:
-        return None, str(path), "PyYAML is not installed; cannot read the game list."
-    try:
-        data = yaml.safe_load(path.read_text(encoding="utf-8"))
-    except FileNotFoundError:
-        return None, str(path), f"Game list not found: {path}"
-    except (OSError, UnicodeDecodeError, yaml.YAMLError) as exc:
-        return None, str(path), f"Game list unreadable: {exc}"
-    return data, str(path), ""
+    return _games.load_game_list(explicit)
 
 
 def local_boot_id() -> str | None:
@@ -186,11 +175,10 @@ def tgos_command() -> str:
 def pick_attestation(status: dict | None, latest: dict | None) -> tuple[dict | None, str]:
     """The snapshot embeds the attestation the root helper read; the agent's latest.json may be newer (e.g. right after
     `pkexec tgos attest`). Use whichever was issued later. Signatures are verified later, in the model."""
-    def issued(d):
-        try:
-            return float(d["result"]["issued_at"])
-        except (KeyError, TypeError, ValueError):
-            return -1.0
+    def issued(d):          # a finite number, as result_lifetime reads it; anything else is older than every result
+        result = d.get("result")
+        v = finite_number(result.get("issued_at")) if isinstance(result, dict) else None
+        return -1.0 if v is None else v
     emb = status.get("last_attestation") if isinstance(status, dict) else None
     emb = emb if isinstance(emb, dict) else None
     if emb is None and latest is None:
@@ -202,10 +190,12 @@ def pick_attestation(status: dict | None, latest: dict | None) -> tuple[dict | N
 
 def gather(status_file: str | None = None, games_file: str | None = None, attestation_file: str | None = None,
            attestation_conf: str | None = None, status_override: dict | None = None,
-           status_override_source: str = "pkexec", env_run_dir: bool = False) -> Inputs:
+           status_override_source: str = "pkexec", env_run_dir: bool = False, library_home: str | None = None,
+           read_library: bool = True) -> Inputs:
     """Collect every input. status_override is used for data obtained directly from `pkexec tgos status --json`.
     env_run_dir (--testing-env-run-dir): read status.json / attest-last.json from $TGOS_RUN_DIR, shown as UNTRUSTED test
-    data (source 'testing'); without it TGOS_RUN_DIR is ignored and only the root helper's /run/tgos is read."""
+    data (source 'testing'); without it TGOS_RUN_DIR is ignored and only the root helper's /run/tgos is read.
+    library_home: whose game libraries the Games page shows (default: the user who runs the dashboard; never root's)."""
     from .actions import ATTEST_UNIT, STATUS_UNIT, mode_helper, unit_installed
     inp = Inputs(tgos_command=tgos_command(), local_boot_id=local_boot_id(), mode_helper=mode_helper(),
                  status_unit=unit_installed(STATUS_UNIT), attest_unit=unit_installed(ATTEST_UNIT))
@@ -241,11 +231,46 @@ def gather(status_file: str | None = None, games_file: str | None = None, attest
         latest, err = (None, "") if status_file else read_json(ATTESTATION_LATEST)
         inp.attestation, inp.attestation_path = pick_attestation(inp.status, latest)
         inp.attestation_error = err if inp.attestation is None else ""
+        if err and inp.attestation is not None:    # KI-69: never replaced without a word
+            inp.source_notes.append(f"The last attestation result is not shown: {err}. The older result embedded in "
+                                    "the status snapshot is shown instead.")
+    run_err = run_refusal = ""
     if testing_dir is not None and not status_file:
-        inp.attest_run, _ = read_json(testing_dir / ATTEST_RUN.name)
+        inp.attest_run, run_err = read_json(testing_dir / ATTEST_RUN.name)
     elif not status_file:
-        run, _, _ = read_root_json(ATTEST_RUN)
-        inp.attest_run = run
+        inp.attest_run, run_err, run_refusal = read_root_json(ATTEST_RUN)
+    if run_err or run_refusal:
+        inp.source_notes.append(f"The record of the last attestation run is not shown: {run_err or run_refusal}.")
     inp.config = load_attestation_conf(Path(attestation_conf) if attestation_conf else ATTESTATION_CONF)
     inp.games, inp.games_path, inp.games_error = load_games(games_file)
+    if read_library and (library_home or os.geteuid() != 0):
+        inp.library, note = read_library_in_time(library_home)
+        if note:
+            inp.source_notes.append(note)
     return inp
+
+
+LIBRARY_SECONDS = 3.0
+
+
+def read_library_in_time(library_home: str | None = None, seconds: float = LIBRARY_SECONDS):
+    """(tgos.games.Library | None, note). The window is built in GTK's main thread, and a library on a disk that sleeps, an automount
+    whose disk is gone or a dead network share can block a read for minutes: after `seconds` the page is built without the library. The
+    reading thread is a daemon; it ends with its read or with the program."""
+    import threading
+    box: dict = {}
+
+    def work():
+        try:
+            box["lib"] = _games.read_library(Path(library_home) if library_home else Path.home())
+        except Exception as exc:              # noqa: BLE001 - files the user controls must never stop the window from opening
+            box["err"] = f"{exc.__class__.__name__}: {_games.clean(str(exc))}"
+
+    t = threading.Thread(target=work, name="tgos-games-library", daemon=True)
+    t.start()
+    t.join(seconds)
+    if t.is_alive():
+        return None, f"Your game libraries were not read: reading them took longer than {seconds:g} s (a disk that sleeps or is gone?)."
+    if "err" in box:
+        return None, f"Your game libraries could not be read: {box['err']}"
+    return box.get("lib"), ""

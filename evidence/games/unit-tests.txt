@@ -1,0 +1,53 @@
+# Unit tests of tgos games, 2026-12-15, cloud container (UNIT). Python: Python 3.13.18; just: just 1.40.0 (pip package rust-just, for the recipe tests)
+# Commit: 0100322 on branch claude/project-thread-glasp7 (dev at da185ea merged in)
+
+$ PYTHONPATH=src python -m pytest -q -p no:cacheprovider tests/test_games_library.py tests/test_dashboard_model.py tests/test_games_profile.py
+......................                                                   [100%]
+94 passed in 4.16s
+
+$ PYTHONPATH=src python -m pytest -q -p no:cacheprovider tests/ bench/tests/   # the whole suite, as root
+2189 passed, 50 skipped in 70.71s (0:01:10)
+
+$ su prover -c "... the same three files, as an ordinary user, on a copy"
+94 passed in 1.84s
+
+# The new and changed tests on dev's code before this change (37794b8), with this branch's tests, game list and recipe copied in:
+$ pytest tests/test_games_library.py
+ImportError while importing test module '/tmp/old/tests/test_games_library.py'.
+E   ImportError: cannot import name 'games' from 'tgos' (/tmp/old/src/tgos/__init__.py)
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+$ pytest tests/test_dashboard_model.py
+FAILED tests/test_dashboard_model.py::test_dump_model_does_not_need_gtk - Ass...
+1 failed, 28 passed in 0.33s
+# test_dump_model_does_not_need_gtk fails there because --no-library does not exist yet; tests/test_games_library.py cannot import tgos.games.
+
+# The tests after the prover's findings, on the code the prover checked (8f42d39), with the new recipe copied in:
+$ pytest tests/test_games_library.py
+FAILED tests/test_games_library.py::test_libraries_on_other_disks_new_and_old_format
+FAILED tests/test_games_library.py::test_cli_text_and_json
+FAILED tests/test_games_library.py::test_dashboard_puts_your_games_first_with_the_same_advice
+FAILED tests/test_games_library.py::test_f1_only_ascii_digits_are_numbers
+FAILED tests/test_games_library.py::test_f2_a_file_or_folder_that_cannot_be_read_is_a_problem_not_a_crash
+FAILED tests/test_games_library.py::test_f3_flatpak_names_its_own_folder_as_the_native_one
+FAILED tests/test_games_library.py::test_f3_old_steamapps_spelling_and_hidden_snap_folder
+FAILED tests/test_games_library.py::test_f5_a_library_that_blocks_does_not_hold_up_the_window
+FAILED tests/test_games_library.py::test_f6_advice_says_only_what_the_list_says
+FAILED tests/test_games_library.py::test_f7_names_and_problems_are_cleaned_and_short
+10 failed, 49 passed in 3.66s
+# and with 8f42d39's own recipe, only the recipe tests:
+$ pytest tests/test_games_library.py -k recipe
+E         ', 'error: Recipe `tgos-games` failed with exit code 2
+E        +  where 2 = CompletedProcess(args=['/tmp/venv/bin/just', '--justfile', '/tmp/pytest-of-root/pytest-21/test_the_games_recipe_with_j...ode=2, stdout='usage: ujust tgos-games [all|details]\n', stderr='error: Recipe `tgos-games` failed with exit code 2\n').returncode
+E         ', 'error: Recipe `tgos-games` failed with exit code 2
+E        +  where 2 = CompletedProcess(args=['/tmp/venv/bin/just', '--justfile', '/tmp/pytest-of-root/pytest-21/test_the_games_recipe_with_j...ode=2, stdout='usage: ujust tgos-games [all|details]\n', stderr='error: Recipe `tgos-games` failed with exit code 2\n').returncode
+FAILED tests/test_games_library.py::test_the_games_recipe[-0-games-0]
+FAILED tests/test_games_library.py::test_the_games_recipe[-1-games-0]
+FAILED tests/test_games_library.py::test_the_games_recipe[all-1-games --all-0]
+FAILED tests/test_games_library.py::test_the_games_recipe[details-0-games --details-0]
+FAILED tests/test_games_library.py::test_the_games_recipe[-2-games-2]
+FAILED tests/test_games_library.py::test_the_games_recipe[--json; touch pwned-0-None-2]
+FAILED tests/test_games_library.py::test_the_games_recipe[x$(touch pwned)-0-None-2]
+FAILED tests/test_games_library.py::test_the_games_recipe[it's `touch pwned`-0-None-2]
+FAILED tests/test_games_library.py::test_the_games_recipe_with_just[x$(touch pwned)-0-None-2]
+FAILED tests/test_games_library.py::test_the_games_recipe_with_just[it's `touch pwned`-0-None-2]
+10 failed, 6 passed, 43 deselected in 0.39s

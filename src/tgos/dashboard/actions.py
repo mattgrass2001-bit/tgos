@@ -10,11 +10,12 @@ The GUI runs unprivileged. Everything that needs root goes through one of two po
 """
 from __future__ import annotations
 
-import json
 import os
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
+
+from ..evidence import strict_json_loads
 
 STATUS_UNIT = "tgos-status.service"
 ATTEST_UNIT = "tgos-attest.service"
@@ -121,20 +122,38 @@ def _systemctl_failed(res: CommandResult, unit: str) -> Outcome | None:
     return Outcome(False, msg + (f" [{err}]" if err else ""))
 
 
+def _strict_object(text) -> tuple[dict | None, str]:
+    """(object, "") when a command printed one JSON object that evidence.strict_json_loads accepts, else (None, why)."""
+    if not isinstance(text, str) or not text.strip():
+        return None, ""
+    try:
+        data = strict_json_loads(text)
+    except ValueError as exc:
+        return None, f"its output is not strict JSON ({exc})"
+    return (data, "") if isinstance(data, dict) else (None, "its output is not a JSON object")
+
+
+def _get(d, *keys):
+    """d[k1][k2]... when every level is an object, else None: a result of an unexpected shape never raises here."""
+    for key in keys:
+        if not isinstance(d, dict):
+            return None
+        d = d.get(key)
+    return d
+
+
 def interpret_refresh(res: CommandResult) -> Outcome:
     for check in (_spawn_failed(res), _pkexec_denied(res), _systemctl_failed(res, STATUS_UNIT)):
         if check:
             return check
     if res.argv[:1] == ["systemctl"]:
         return Outcome(True, "Platform status re-measured by tgos-status.service.", reload_snapshot=True)
-    # pkexec tgos status --json: exit 0 = verdict met, 1 = not met; both print the status JSON.
-    try:
-        data = json.loads(res.stdout)
-        if isinstance(data, dict) and isinstance(data.get("checks"), list):
-            return Outcome(True, "Platform status re-measured (pkexec tgos status --json).", status=data)
-    except (json.JSONDecodeError, TypeError):
-        pass
-    return Outcome(False, f"tgos status failed (exit {res.returncode}): {_tail(res.stderr) or 'no JSON output'}")
+    # pkexec tgos status --json: exit 0 = verdict met, 1 = not met; both print the status JSON. It is read as strictly as
+    # the files (KI-69): output that is not strict JSON is not shown as this machine's status.
+    data, why = _strict_object(res.stdout)
+    if data is not None and isinstance(data.get("checks"), list):
+        return Outcome(True, "Platform status re-measured (pkexec tgos status --json).", status=data)
+    return Outcome(False, f"tgos status failed (exit {res.returncode}): {_tail(res.stderr) or why or 'no JSON output'}")
 
 
 def interpret_attest(res: CommandResult, run_record: dict | None = None) -> Outcome:
@@ -151,18 +170,15 @@ def interpret_attest(res: CommandResult, run_record: dict | None = None) -> Outc
             return Outcome(False, msg, reload_snapshot=True)
         state = (run_record or {}).get("state") if isinstance(run_record, dict) else None
         return Outcome(True, "Attestation completed" + (f": {state}" if state else "") + ".", reload_snapshot=True)
-    try:
-        data = json.loads(res.stdout)
-    except (json.JSONDecodeError, TypeError):
-        data = None
-    if isinstance(data, dict) and isinstance(data.get("result"), dict):
-        state = data["result"].get("verdicts", {}).get("eac_linux_v2_platform_requirements", {}).get("state")
+    data, _ = _strict_object(res.stdout)
+    if data is not None and isinstance(data.get("result"), dict):
+        state = _get(data["result"], "verdicts", "eac_linux_v2_platform_requirements", "state")
         if data.get("agent_check") != "authenticated" or res.returncode == 5:
             return Outcome(False, "The attestation result is NOT authenticated (no VERIFIER_PUBLIC_KEY pinned in "
                                   "/etc/tgos/attestation.conf), so it is not shown as valid.", reload_snapshot=True)
         return Outcome(True, f"Attestation completed: {state}.", reload_snapshot=True)
-    if isinstance(data, dict) and data.get("error"):
-        return Outcome(False, f"Verifier refused the attestation: {data['error']}")
+    if data is not None and isinstance(data.get("error"), str) and data["error"]:
+        return Outcome(False, f"Verifier refused the attestation: {data['error'][:300]}")
     return Outcome(False, f"Attestation failed (exit {res.returncode}): {_tail(res.stderr) or 'no result'}")
 
 

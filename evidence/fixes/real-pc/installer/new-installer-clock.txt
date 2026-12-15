@@ -1,0 +1,23 @@
+# VIRTUAL. journalctl -b -o short-precise of the running installer (the ISO of 0.1.7 with the changed parts), only the lines about the clock. The time at the left is the installer's own clock,
+# which jumps: first it is the chip's local time taken for UTC, then the time when the medium was made, then the network's time.
+# At 09:06:04 somebody at the installer's command line ran `hwclock --hctosys --localtime` by hand, to play the order of events of the real PC (new-order-of-the-real-pc.txt).
+Dec 11 03:05:06.370924 fedora kernel: rtc_cmos PNP0B00:00: setting system clock to 2026-12-11T03:05:03 UTC (1796958303)
+Dec 11 03:05:45.300352 fedora anaconda[2240]: program: Running... systemctl start chronyd
+Dec 11 03:05:45.329877 fedora chronyd[2564]: chronyd version 4.9 starting
+Dec 11 03:05:46.205225 fedora anaconda[2240]: program: Running... hwclock --hctosys --localtime
+Dec 11 03:05:47.000446 fedora anaconda[2240]: program: Return code of hwclock: 0
+Dec 11 03:05:47.000841 fedora anaconda[2240]: program: Running... /usr/bin/date --set=@1796975946
+Dec 11 07:59:06.000348 fedora anaconda[2240]: program: Return code of /usr/bin/date: 0
+Dec 11 07:59:06.249812 fedora chronyd[2564]: Forward time jump detected!
+Dec 11 07:59:11.793913 fedora chronyd[2564]: Selected source (a server of 2.fedora.pool.ntp.org)
+Dec 11 07:59:11.793934 fedora chronyd[2564]: System clock wrong by 4002.050837 seconds
+Dec 11 09:05:53.844786 fedora chronyd[2564]: System clock was stepped by 4002.050837 seconds
+Dec 11 03:06:06.840220 fedora chronyd[2564]: Backward time jump detected!
+Dec 11 03:06:06.840238 fedora chronyd[2564]: Can't synchronise: no selectable sources (0 unreachable sources)
+Dec 11 03:09:06.519593 fedora chronyd[2564]: Selected source (a server of 2.fedora.pool.ntp.org)
+Dec 11 03:09:06.519611 fedora chronyd[2564]: System clock wrong by 21601.053492 seconds
+Dec 11 09:09:07.573122 fedora chronyd[2564]: System clock was stepped by 21601.053492 seconds
+Dec 11 09:10:24.459745 fedora Anaconda.Boss[2294]: INFO:anaconda.modules.boss.boss:The installation has started.
+Dec 11 09:23:14.847134 fedora Anaconda.Timezone[2331]: INFO:program:Running... hwclock --systohc --local
+Dec 11 09:23:15.500695 fedora Anaconda.Timezone[2331]: DEBUG:program:Return code of hwclock: 0
+Dec 11 09:23:21.001729 fedora anaconda[2240]: anaconda: ui.gui.spokes.installation_progress: The installation has finished.

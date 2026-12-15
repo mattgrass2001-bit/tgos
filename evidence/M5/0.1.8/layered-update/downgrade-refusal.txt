@@ -1,0 +1,10 @@
+[lab 13:11:20] ssh is up after ~9s
+error: While checking against deployment timestamp: Upgrade target revision 'b9610f6e1598216b6838e1fa537d9b06e9f40e65fc02f9fccdde21089139def0' with timestamp 'Wed Nov 25 15:40:35 2026' is chronologically older than current revision '6df76e0d4a62bd4d3b0d02f2934fbba662ccc6a1ab77ebc2af0894cc6e7100a9' with timestamp 'Mon Dec  7 04:43:55 2026'; use --allow-downgrade to permit
+State: idle
+BootedDeployment:
+● ostree-image-signed:docker://registry.tgos.lab:5000/tgos:stable
+                   Digest: sha256:9a5aacfd78cf2a841f8342c0c31efd38d27112e08e313de96237e6bcc66eec74
+                  Version: 45.20261207-tgos.0.1.8 (2026-12-07T04:43:55Z)
+          LayeredPackages: cowsay
+Wed 2026-12-16 04:12:30 UTC
+[lab 13:11:22] tgos-dev stopped

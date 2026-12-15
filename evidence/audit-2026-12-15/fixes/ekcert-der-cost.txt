@@ -1,0 +1,55 @@
+# python3 evidence/audit-2026-12-15/fixes/ekcert_der_cost.py [SRC]: on the first round's code (bf78d36) and on the new code. Python 3.13.18, cryptography 50.0.1, a cloud container (UNIT). A CPU ratio of nan: under 5 ms at size n, too short to compare.
+
+## bf78d36
+# ekcert_der_cost.py over ekcert.py with SHA-256 be8d147635a9e7f7..., run 2026-12-15T07:25Z
+EKU: one OID of n bytes:
+  100499 bytes: 300594 lines, 0.720 s CPU; 200501 bytes: 600594 lines, 2.885 s CPU; ratio: lines 2.00, CPU 4.01
+  ok=False first problem: EK certificate extensions unreadable: Exceeds the limit (4300 digits) for integer string conversion; use sys.s
+subjectAltName: one attribute type OID of n bytes:
+  100541 bytes: 300829 lines, 0.718 s CPU; 200540 bytes: 600829 lines, 2.850 s CPU; ratio: lines 2.00, CPU 3.97
+  ok=False first problem: EK certificate extensions unreadable: Exceeds the limit (4300 digits) for integer string conversion; use sys.s
+EKU: n/5 short OIDs:
+  100492 bytes: 720336 lines, 0.020 s CPU; 200493 bytes: 1440336 lines, 0.040 s CPU; ratio: lines 2.00, CPU 1.99
+  ok=False first problem: EK certificate's extended key usage lacks tcg-kp-EKCertificate (2.23.133.8.1): its key is certified for other 
+subjectAltName: n/12 TCG attributes (own reader):
+  100520 bytes: 559140 lines, 0.018 s CPU; 200516 bytes: 1117451 lines, 0.032 s CPU; ratio: lines 2.00, CPU 1.75
+  ok=False first problem: EK certificate has neither the tcg-kp-EKCertificate EKU (2.23.133.8.1) nor a TCG subjectAltName naming a TPM m
+subjectAltName: one attribute value of n bytes (own reader):
+  100540 bytes: 902 lines, 0.000 s CPU; 200541 bytes: 902 lines, 0.000 s CPU; ratio: lines 1.00, CPU nan
+  ok=False first problem: EK certificate has neither the tcg-kp-EKCertificate EKU (2.23.133.8.1) nor a TCG subjectAltName naming a TPM m
+n/16 extensions with distinct OIDs:
+  94096 bytes: 556105 lines, 0.020 s CPU; 187845 bytes: 1112355 lines, 0.041 s CPU; ratio: lines 2.00, CPU 2.04
+  ok=False first problem: EK certificate has neither the tcg-kp-EKCertificate EKU (2.23.133.8.1) nor a TCG subjectAltName naming a TPM m
+keyUsage: a BIT STRING of n bytes:
+  100498 bytes: 800351 lines, 0.097 s CPU; 200497 bytes: 1600351 lines, 0.191 s CPU; ratio: lines 2.00, CPU 1.97
+  ok=False first problem: EK certificate has neither the tcg-kp-EKCertificate EKU (2.23.133.8.1) nor a TCG subjectAltName naming a TPM m
+issuer name: n/16 attributes:
+  99338 bytes: 209 lines, 0.026 s CPU; 201839 bytes: 209 lines, 0.045 s CPU; ratio: lines 1.00, CPU 1.74
+  ok=False first problem: EK certificate has neither the tcg-kp-EKCertificate EKU (2.23.133.8.1) nor a TCG subjectAltName naming a TPM m
+
+## new
+# ekcert_der_cost.py over ekcert.py with SHA-256 9e5159f288688adb..., run 2026-12-15T07:26Z
+EKU: one OID of n bytes:
+  100499 bytes: 596 lines, 0.000 s CPU; 200501 bytes: 596 lines, 0.000 s CPU; ratio: lines 1.00, CPU nan
+  ok=False first problem: EK certificate extensions unreadable: OBJECT IDENTIFIER of 200002 bytes (at most 64 are read)
+subjectAltName: one attribute type OID of n bytes:
+  100540 bytes: 845 lines, 0.000 s CPU; 200539 bytes: 845 lines, 0.000 s CPU; ratio: lines 1.00, CPU nan
+  ok=False first problem: EK certificate extensions unreadable: OBJECT IDENTIFIER of 200002 bytes (at most 64 are read)
+EKU: n/5 short OIDs:
+  100492 bytes: 860344 lines, 0.022 s CPU; 200493 bytes: 1720344 lines, 0.043 s CPU; ratio: lines 2.00, CPU 1.92
+  ok=False first problem: EK certificate's extended key usage lacks tcg-kp-EKCertificate (2.23.133.8.1): its key is certified for other 
+subjectAltName: n/12 TCG attributes (own reader):
+  100521 bytes: 634167 lines, 0.015 s CPU; 200515 bytes: 1267475 lines, 0.029 s CPU; ratio: lines 2.00, CPU 1.96
+  ok=False first problem: EK certificate has neither the tcg-kp-EKCertificate EKU (2.23.133.8.1) nor a TCG subjectAltName naming a TPM m
+subjectAltName: one attribute value of n bytes (own reader):
+  100542 bytes: 941 lines, 0.000 s CPU; 200540 bytes: 941 lines, 0.000 s CPU; ratio: lines 1.00, CPU nan
+  ok=False first problem: EK certificate has neither the tcg-kp-EKCertificate EKU (2.23.133.8.1) nor a TCG subjectAltName naming a TPM m
+n/16 extensions with distinct OIDs:
+  94096 bytes: 649601 lines, 0.022 s CPU; 187845 bytes: 1299601 lines, 0.043 s CPU; ratio: lines 2.00, CPU 1.94
+  ok=False first problem: EK certificate has neither the tcg-kp-EKCertificate EKU (2.23.133.8.1) nor a TCG subjectAltName naming a TPM m
+keyUsage: a BIT STRING of n bytes:
+  100496 bytes: 369 lines, 0.000 s CPU; 200498 bytes: 369 lines, 0.000 s CPU; ratio: lines 1.00, CPU nan
+  ok=False first problem: EK certificate has neither the tcg-kp-EKCertificate EKU (2.23.133.8.1) nor a TCG subjectAltName naming a TPM m
+issuer name: n/16 attributes:
+  99340 bytes: 211 lines, 0.028 s CPU; 201839 bytes: 211 lines, 0.044 s CPU; ratio: lines 1.00, CPU 1.59
+  ok=False first problem: EK certificate has neither the tcg-kp-EKCertificate EKU (2.23.133.8.1) nor a TCG subjectAltName naming a TPM m

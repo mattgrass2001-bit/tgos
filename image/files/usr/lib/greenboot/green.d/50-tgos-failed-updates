@@ -1,0 +1,5 @@
+#!/usr/bin/bash
+# TGOS: greenboot runs this after every healthy start. It notes a version that greenboot had to take back, so that updates do not load
+# it again every day, and takes a version off that list once it has started healthy (/usr/libexec/tgos/tgos-failed-updates).
+# It never makes the health check fail.
+/usr/libexec/tgos/tgos-failed-updates record || true

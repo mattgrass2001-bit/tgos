@@ -1,0 +1,44 @@
+# Briefs for anti-cheat vendors and publishers (drafts)
+
+**Status: drafts. Nothing in this folder has been sent to anyone.** Whether to send them, and when, is the project
+lead's decision ([D-018](../decisions.md#d-018), [KI-17](../known-issues.md#open-decisions)). The repository has
+no licence yet, and a licence must come first ([KI-16](../known-issues.md#open-decisions)). No vendor or publisher
+has reviewed or accepted TGOS.
+
+| Brief | For | What it asks |
+|---|---|---|
+| [epic-eac.md](epic-eac.md) | Epic Games, the Easy Anti-Cheat Linux v2 team | Key coverage for a derived image, a self-test, what the service needs, a way to see the server's view of a test PC |
+| [battleye.md](battleye.md) | BattlEye, and the publishers of BattlEye titles that are not open on Linux | Whether platform evidence could help a publisher decide; a deny-list of vulnerable signed kernels; Proton BattlEye Runtime on TGOS |
+| [generic.md](generic.md) | Any other anti-cheat vendor or publisher (Riot, Activision, EA, FACEIT and others) | What evidence would matter to them, and which gaps they consider final |
+
+Each brief is short on purpose. [vendor-submission.md](../vendor-submission.md) is the long technical annex for Epic
+(dated 2026-12-11; its sections 2 to 6 and 10 still describe 0.1.7). Why it is split this way: [D-049](../decisions.md#d-049).
+Before they were committed, an independent checker compared every claim with the records
+([claim check](../../evidence/outreach/claim-check-2026-12-15.md)); check them again before sending (below).
+
+## Rules for these drafts
+
+- **Every claim links to its evidence** and gives its level (PHYSICAL, VIRTUAL, UNIT, THEORETICAL), as defined in
+  [status.md](../status.md#verification-levels). A brief repeats a fact only to make it readable; the fact's home stays
+  where [CLAUDE.md](../../CLAUDE.md#where-things-are) says.
+- **The limits come with the results.** Each brief names what is not shown and the known faults of the released version,
+  KI-47 among them.
+- **No request to weaken, skip or trust anything on our word.** TGOS asks vendors for information and for decisions that
+  are theirs. It never asks for an exception, and it never presents its own verifier's result as a vendor's verdict.
+- **No personal data.** The sender's name and contact address are left as `[to fill in]` for the project lead.
+
+## Before sending: check again
+
+The facts below change. Before a brief is sent, check each one against its home and correct the brief.
+
+| Fact in the briefs | Home | As of 2026-12-15 |
+|---|---|---|
+| Released version | [status.md](../status.md#versions) | 0.1.8 released on 2026-12-15 (release run: E-144, VIRTUAL); 0.1.7 before it |
+| Fortnite's status and its record | [game-compatibility-matrix.md](../game-compatibility-matrix.md#summary), E-122 | `fully_verified`, one PC, TGOS 0.1.7 |
+| Games and their status counts | [game-compatibility-matrix.md](../game-compatibility-matrix.md#summary) | 45 titles: 1, 22, 7, 13, 2 |
+| The PHYSICAL attestation | E-064, [record](../../evidence/physical/first-start-2026-12-10.md) | one PC, Intel PTT, verifier on the same PC |
+| Faults in released versions | [known-issues.md](../known-issues.md) KI-01, KI-47, KI-60 to KI-69 | fixed on `dev` only |
+| Hardware never tested | [known-issues.md](../known-issues.md) KI-36 | AMD fTPM, discrete TPMs, NVIDIA, a second PC |
+| 0.1.8's stricter EK rules on a real TPM | [known-issues.md](../known-issues.md) KI-90, E-140, E-141 | a 0.1.8 candidate refused Intel PTT's EK chain on the real PC (PHYSICAL); fixed on `dev` (UNIT); the briefs do not mention it yet, since it never reached a release |
+| Epic's requirements and beta | [requirements-matrix.md](../requirements-matrix.md#a-eac-linux-v2-requirements-epic-2026-10-14) | read 2026-12-03 |
+| BattlEye's Linux statements | [anti-cheat-trust-gap.md](../anti-cheat-trust-gap.md#battleye) | searched 2026-12-15, nothing new |

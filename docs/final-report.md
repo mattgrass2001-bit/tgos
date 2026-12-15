@@ -1,5 +1,7 @@
 # TGOS (Trusted Gaming OS): project report
 
+> Written on 2026-12-11 for 0.1.7. 0.1.8 was released on 2026-12-15 (Bazzite 45.20261207, kernel 7.3.6-ogc4.1). The current state is in [status.md](status.md); this report is not updated except for the places that say so.
+
 **Date:** 2026-12-11. **Version:** TGOS 0.1.7 (release run on 2026-12-10, E-057): 0.1.6 plus the fixes of the fourth and fifth reviews of the update path and of the sessions by hand on 0.1.6, most of them in the helper `ujust tgos-updates`. The helper can now also follow the untested developer builds (`ujust tgos-updates dev`, after a question). Same Bazzite base as 0.1.6. 0.1.6 (E-054) had added the parts for updates from GitHub to 0.1.5. The boot chain, the verifier, the policy checks and the dashboard are unchanged since 0.1.5. **Scope:** the [brief](project-brief.md) "Develop a Trusted Gaming Linux Distribution". [brief-coverage.md](brief-coverage.md) compares the
 project with it point by point.
 
@@ -12,7 +14,7 @@ project with it point by point.
 1. **On virtual hardware and on one physical PC, a Linux distribution meets the eight platform requirements Epic has published for EAC Linux v2, judged by TGOS's own
    checks, with keys whose owners are on Epic's list.** TGOS does it by default and adds no signing key of its own to the boot path; the user confirms
    Universal Blue's key once. Epic names key owners, not certificates, and has not confirmed that a derived image like TGOS counts.
-   On the physical PC the local status and an attestation signed by its Intel TPM, judged by the development verifier on that same PC, say `met` (PHYSICAL, E-064, [record](../evidence/physical/first-start-2026-12-10.md)). The check that runs during the start had said `not_met`, a fault of TGOS (§7).
+   On the physical PC the local status and an attestation signed by its Intel TPM, judged by the development verifier on that same PC, say `met` (PHYSICAL, E-064, [record](../evidence/physical/first-start-2026-12-10.md)). The check that runs during the start had said `not_met`, a fault of 0.1.7, repaired in 0.1.8 (§7).
    TGOS is Bazzite (bootc image, Universal-Blue-signed kernel, Microsoft → Fedora shim → Fedora GRUB) with one structural change: **Protected Gaming Mode is the default boot.** Every required kernel
    parameter is on the command line that GRUB measures into the TPM (PCR 8). A separate **General (developer) mode** stays available, and the
    measurements tell the two apart.
@@ -86,7 +88,8 @@ Of the negative tests, only the attacks on the attestation that need no restart 
 
 TGOS counts two things on top of Epic's list (decision D-009): no weakening or boot-controlling word on the measured command line (K-6), and, on
 its own protected boots, runtime enforcement (PM-2). Without them, root could add `init=/bin/sh` to the genuine protected entry and still "meet"
-every item above. On the physical PC both pass too, but PM-2 had failed in the check during the start (§7).
+every item above. On the physical PC both pass too, but PM-2 had failed in the check during the start (§7: a fault of
+0.1.7, repaired in 0.1.8, shown in a VM, VIRTUAL, not yet on the real PC).
 
 ## 4. Blockers, classified (brief §1)
 
@@ -186,11 +189,11 @@ every item above. On the physical PC both pass too, but PM-2 had failed in the c
   In the same start the attacks on the attestation that need no restart were repeated with the real TPM; each was refused (E-067, [record](../evidence/physical/security-2026-12-11.md)).
   **Not shown on real hardware:** a later start checked after the login, General mode and the negative tests that need a restart; a change of version; AMD fTPM, a discrete TPM, an NVIDIA card or any other PC; a verifier on a separate machine (it ran on the same PC).
   Every essential device of that PC has its driver, and the Radeon draws the desktop with acceleration. That is not a test of every function.
-- **Faults that the real PC showed, to be fixed in the next version** (E-062 to E-064):
-  - The status check that runs during the start said `not_met` (PM-2), because the boot splash had not ended yet. The same check after the login said `met`.
-  - Next to Windows the installer leaves the PC's clock chip in UTC, so Windows was six hours ahead.
-  - The password of the kernel key is not on the screen that asks for it, and the only ways back to that screen are turning Secure Boot off or using another system.
-  - The ISO of 0.1.7 stops if the EFI partition it shares still holds the GRUB file of an old Linux. The way out is in [install-and-recovery.md §7](install-and-recovery.md#7-recovery).
+- **Faults that the real PC showed in 0.1.7** (E-062 to E-064). 0.1.8 repairs each of them; the repairs are shown in a VM (VIRTUAL), not on a real PC:
+  - The status check that runs during the start said `not_met` (PM-2), because the boot splash had not ended yet. The same check after the login said `met`. Since 0.1.8 the check waits for the splash ([record](../evidence/fixes/real-pc/status/README.md), E-073).
+  - Next to Windows the installer leaves the PC's clock chip in UTC, so Windows was six hours ahead. Since 0.1.8 the installer leaves it on local time ([record](../evidence/fixes/real-pc/installer/README.md), E-075).
+  - The password of the kernel key is not on the screen that asks for it, and the only ways back to that screen are turning Secure Boot off or using another system. Since 0.1.8 the installer shows the questions and answers before the restart, the key lies on the EFI partition as a file, and the boot menu leads back to the key screen ([installer record](../evidence/fixes/real-pc/installer/README.md), [menu record](../evidence/fixes/real-pc/menu/README.md), E-072, E-075).
+  - The ISO of 0.1.7 stops if the EFI partition it shares still holds the GRUB file of an old Linux. The way out is in [install-and-recovery.md §7](install-and-recovery.md#7-recovery). The fix, `image/installer/shared-efi.ks`, is in both ISOs of 0.1.8 ([record](../evidence/fixes/real-pc/installer/README.md#4-the-boot-files-of-an-old-linux)).
 - **No whole match was played.** On that PC two games ran with their anti-cheat in Protected Gaming Mode (PHYSICAL, E-065, [record](../evidence/physical/games-2026-12-11.md)): Goose Goose Duck (Easy
   Anti-Cheat through Proton) joined an online room for at most 33 seconds, and the native client of Unturned stayed connected for 14 minutes and 45 seconds to a server of our own with BattlEye,
   without a player. No violation and no kick. Epic's launcher says "EAC readiness checked: 0 failing" (in lab VMs the same launcher names what is missing, E-068, [record](../evidence/M7/eac/launcher-check/README.md)); Fortnite was not started. The lab's VMs cannot do this: they have no graphics card, and the EAC
@@ -251,7 +254,7 @@ every item above. On the physical PC both pass too, but PM-2 had failed in the c
   - After the repository became public, a check of its whole history (34 commits then) found no private key, access token or lab password ([check](../evidence/M4/0.1.6/public-repository-check.txt)). GitHub's protections for the
     public repository are on since 2026-12-11 ([state](../evidence/M4/0.1.7/github-protections-2026-12-11.txt)): secret scanning and push protection, private vulnerability reporting, rules for `main` and the version tags.
     Still open: the key that GitHub's workflow signs with is a repository secret, which any workflow that someone with push rights adds could read ([DEVELOPMENT.md](../DEVELOPMENT.md) §6).
-  - There is no fixed schedule: Bazzite's security fixes reach TGOS only when the project publishes a version. Bazzite's stable is already 45.20261207 with kernel 7.3.6 ([DEVELOPMENT.md](../DEVELOPMENT.md) §5a); TGOS 0.1.7, like 0.1.6, is built on 45.20261125 with kernel 7.3.5.
+  - There is no fixed schedule: Bazzite's security fixes reach TGOS only when the project publishes a version. TGOS 0.1.7, like 0.1.6, was built on 45.20261125 with kernel 7.3.5; 0.1.8 is built on Bazzite 45.20261207 with kernel 7.3.6-ogc4.1 ([E-060](../evidence/M4/0.1.8/base/README.md)).
   - **Issues of 0.1.6, fixed in 0.1.7** (E-057, [record](../evidence/fixes/updates/review-0.1.6.md)). In the helper `ujust tgos-updates`, the fourth review found that `hold` in the newest
     version asked nothing, that `nvidia` and `desktop` ended a hold without a word, that the helper said "Restart the computer now." also when nothing was loaded, and one piece
     of advice that was wrong in a rare state. The fifth review found (E-055) that the plain
@@ -262,7 +265,7 @@ every item above. On the physical PC both pass too, but PM-2 had failed in the c
     a tested version, a failed switch ends with a plain sentence and the command's own status, and "Restart the computer now." comes only when something was loaded. The release build's
     helper test shows each of these with the real programs ([log](../evidence/M4/0.1.7/helper.txt)). The greeting of 0.1.7 names TGOS's version and the helper (E-057); no record shows
     it on a screen yet. A PC that still runs 0.1.6 keeps these issues until it takes 0.1.7. Way out there, for the boot-menu case: `ujust tgos-updates hold` in that version, restart,
-    then `ujust tgos-updates`; the others are in [install-and-recovery.md §6](install-and-recovery.md#6-updates). **Not changed, on purpose:** Bazzite's updater app calls the image
+    then `ujust tgos-updates`; the others are in [install-and-recovery.md §8](install-and-recovery.md#8-how-updates-were-tested-and-issues-of-old-versions). **Not changed, on purpose:** Bazzite's updater app calls the image
     "bazzite:stable" (names and logos, below) and gives the date of the Bazzite base, 25 November 2026, as the last update (see above). None of these issues lets an unsigned or untested image in.
     The release run of 0.1.6 did not use this helper; the release build of 0.1.7 runs it with the real bootc, ostree and rpm-ostree daemon (§5). It also ran in unit tests, in the
     reviewers' containers, by hand in a VM on 0.1.6 before and after the packages were made public (§5), and with commands over ssh in a VM after each publication, in
@@ -275,7 +278,7 @@ every item above. On the physical PC both pass too, but PM-2 had failed in the c
 This list is the one of 2026-12-11. The maintained list, with acceptance criteria, is [roadmap.md](roadmap.md).
 
 1. **0.1.8 on the newer Bazzite base** (45.20261207, kernel 7.3.6; [DEVELOPMENT.md](../DEVELOPMENT.md) §5a): new kernel tables and a new parameter sweep for 7.3.6 on TGOS's real
-   protected line (E-058), the checks of shim, GRUB and Universal Blue's keys for that base, and the fixes for the faults that the real PC showed (§7). 0.1.7 is done: tested, signed on GitHub, `stable` since 2026-12-10, and found by an installed 0.1.6
+   protected line (E-058), the checks of shim, GRUB and Universal Blue's keys for that base, and the fixes for the faults that the real PC showed (§7). 0.1.7 was done: tested, signed on GitHub, `stable` since 2026-12-10, and found by an installed 0.1.6
    by itself in the lab (E-057, E-059). Moving the spare key offline is the project lead's step. Reference values for kernel and
    initrd per release (R10) are still to do.
 2. **Physical validation** on at least three machines (first `tools/check-windows-pc.py` on Windows, which needs no installation), following [physical-validation.md](physical-validation.md): Intel PTT, AMD fTPM, a discrete TPM, with AMD and NVIDIA

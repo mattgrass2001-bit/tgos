@@ -1,0 +1,95 @@
+# python3 evidence/audit-2026-12-15/fixes/ekcert_mutants.py, from the repository's root, over src/tgos/tpm/ekcert.py with SHA-256 9e5159f288688adb... (the second round, a00b848), 2026-12-15T07:33Z
+# Python 3.13.18, cryptography 50.0.1, pytest 9.1.1, a cloud container (UNIT). A mutant is killed when a test fails; M10 is equivalent (the next check, 'is not a CA', refuses the same certificate).
+
+M1 pathLen count skips the first CA below
+    audit: 4 failed, 97 passed in 1.60s ['test_ek3_path_length_constraint_is_enforced', 'test_ek3_path_length_counts_every_ca_below[1-None]', 'test_ek3_path_length_counts_every_ca_below[None-0]']
+    others: 1 failed, 76 passed in 14.12s ['test_ek3_path_length_constraint_is_enforced']
+M2 self-issued CAs counted
+    audit: 1 failed, 100 passed in 1.50s ['test_control_a_self_issued_ca_does_not_count_against_the_path_length']
+    others: 77 passed in 13.14s []
+M3 intermediate notBefore ignored
+    audit: 3 failed, 98 passed in 1.70s ['test_ek2_an_intermediate_outside_its_validity_period_is_not_trusted[not-yet-valid-tpm]', 'test_ek2_an_intermediate_outside_its_validity_period_is_not_trusted[not-yet-valid-store]', 'test_kill_m9_the_validity_of_a_pinned_non_strict_intermediate_is_checked[not-yet-valid]']
+    others: 1 failed, 76 passed in 13.66s ['test_ek2_an_intermediate_outside_its_validity_period_is_not_trusted[not-yet-valid]']
+M4 first candidate, not first problem-free
+    audit: 1 failed, 100 passed in 1.70s ['test_control_a_renewed_intermediate_is_used_instead_of_its_expired_copy']
+    others: 77 passed in 12.97s []
+M5 anyExtendedKeyUsage accepted as EK purpose
+    audit: 1 failed, 100 passed in 1.65s ['test_ek1_any_extended_key_usage_is_not_the_ek_purpose']
+    others: 77 passed in 13.18s []
+M6 any TCG SAN attribute replaces the EKU
+    audit: 4 failed, 97 passed in 1.60s ['test_re2_a_manufacturer_outside_the_tcg_registry_does_not_replace_the_ek_eku[not a TPM mak', 'test_re2_a_manufacturer_outside_the_tcg_registry_does_not_replace_the_ek_eku[id:00000000]', 'test_re2_a_manufacturer_outside_the_tcg_registry_does_not_replace_the_ek_eku[id:]']
+    others: 77 passed in 13.73s []
+M7 pinned non-strict pathLen ignored
+    audit: 1 failed, 100 passed in 1.79s ['test_ek3_a_pinned_non_strict_intermediate_keeps_its_path_length']
+    others: 77 passed in 13.25s []
+M8 strict intermediate unknown critical ignored
+    audit: 3 failed, 98 passed in 1.85s ['test_ek5_an_unknown_critical_extension_is_refused[intermediate]', 'test_ek5_an_unknown_critical_extension_is_refused[intermediate from the store]', 'test_control_re1_a_dice_ca_that_marks_its_tcbinfo_critical_is_refused']
+    others: 1 failed, 76 passed in 14.49s ['test_ek5_an_unknown_critical_extension_is_refused[intermediate]']
+M9 pinned non-strict validity ignored
+    audit: 3 failed, 98 passed in 1.63s ['test_re4_a_pinned_non_strict_intermediate_that_expired_after_it_issued_gives_a_warning', 'test_kill_m9_the_validity_of_a_pinned_non_strict_intermediate_is_checked[expired-before-it', 'test_kill_m9_the_validity_of_a_pinned_non_strict_intermediate_is_checked[not-yet-valid]']
+    others: 77 passed in 13.35s []
+M10 intermediate without BasicConstraints accepted
+    audit: 101 passed in 1.61s []
+    others: 77 passed in 13.28s []
+M11 intermediate cA=FALSE accepted
+    audit: 1 failed, 100 passed in 1.55s ['test_kill_m10_m11_an_end_entity_certificate_cannot_issue[cA=FALSE]']
+    others: 77 passed in 13.50s []
+M12 intermediate keyCertSign not checked
+    audit: 1 failed, 100 passed in 1.64s ['test_ek3_an_intermediate_without_keycertsign_cannot_issue']
+    others: 1 failed, 76 passed in 13.41s ['test_ek3_an_intermediate_without_keycertsign_cannot_issue']
+M13 leaf unknown critical ignored
+    audit: 2 failed, 99 passed in 1.60s ['test_ek5_an_unknown_critical_extension_is_refused[leaf]', 'test_ek5_an_unknown_critical_extension_is_refused[non-strict leaf]']
+    others: 1 failed, 76 passed in 13.57s ['test_ek5_an_unknown_critical_extension_is_refused[leaf]']
+M14 strict issuer signature not checked
+    audit: 2 failed, 99 passed in 1.46s ['test_control_a_self_issued_ca_does_not_count_against_the_path_length', 'test_kill_m14_a_leaf_not_signed_by_the_intermediate_it_names_is_refused']
+    others: 77 passed in 13.45s []
+M15 non-strict leaf SAN not read
+    audit: 4 failed, 97 passed in 1.64s ['test_control_a_non_strict_intel_like_ek_certificate_is_accepted', 'test_ek4_malformed_extensions_give_a_result_not_an_exception[san-no-value]', 'test_ek4_malformed_extensions_give_a_result_not_an_exception[san-empty-oid]']
+    others: 77 passed in 13.63s []
+M16 duplicate extensions allowed
+    audit: 1 failed, 100 passed in 1.59s ['test_ek4_malformed_extensions_give_a_result_not_an_exception[eku-twice]']
+    others: 77 passed in 13.20s []
+M17 pinned non-strict keyCertSign not checked
+    audit: 1 failed, 100 passed in 1.62s ['test_ek3_a_pinned_non_strict_intermediate_without_keycertsign_is_not_used']
+    others: 77 passed in 13.57s []
+M18 keyUsage bit order reversed
+    audit: 31 failed, 70 passed in 1.43s ['test_ek1_a_certificate_signing_key_is_not_an_ek[None-key_usage3-cRLSign]', 'test_control_a_renewed_intermediate_is_used_instead_of_its_expired_copy', 'test_ek3_path_length_constraint_is_enforced']
+    others: 13 failed, 64 passed in 13.90s ['test_genuine_ondie_issuing_cas_reach_the_pinned_ondie_root[TGL_PROD_00002004_OnDie_CA.cer]', 'test_genuine_ondie_issuing_cas_reach_the_pinned_ondie_root[EBG_PROD_00002001_OnDie_CA.cer]', 'test_genuine_ondie_issuing_cas_reach_the_pinned_ondie_root[EBG_PROD_00002483_OnDie_CA.cer]']
+M19 leaf cRLSign allowed
+    audit: 1 failed, 100 passed in 1.64s ['test_ek1_a_certificate_signing_key_is_not_an_ek[None-key_usage3-cRLSign]']
+    others: 77 passed in 13.54s []
+M20 leaf validity window used for intermediates' clock (now=leaf.notBefore)
+    audit: 3 failed, 98 passed in 1.64s ['test_re4_an_intermediate_that_expired_after_it_issued_the_ek_certificate_gives_a_warning[t', 'test_re4_an_intermediate_that_expired_after_it_issued_the_ek_certificate_gives_a_warning[s', 'test_control_re4_an_expired_ek_certificate_is_only_a_warning']
+    others: 77 passed in 13.58s []
+N1 EKU chaining off
+    audit: 3 failed, 98 passed in 1.63s ['test_re1_a_dice_embedded_ca_cannot_issue_an_ek_certificate', 'test_re1_e2e_an_ek_certificate_from_a_dice_embedded_ca_never_gives_met', 'test_re1_a_pinned_non_strict_intermediate_without_the_ek_purpose_cannot_issue']
+    others: 77 passed in 13.32s []
+N2 EKU chaining refuses anyExtendedKeyUsage
+    audit: 1 failed, 100 passed in 1.58s ['test_control_eku_chaining_lets_an_ek_issuing_ca_issue[any]']
+    others: 77 passed in 13.08s []
+N3 pinned non-strict EKU not passed to the walk
+    audit: 1 failed, 100 passed in 1.58s ['test_re1_a_pinned_non_strict_intermediate_without_the_ek_purpose_cannot_issue']
+    others: 77 passed in 13.04s []
+N4 TPM maker not checked against the registry
+    audit: 3 failed, 98 passed in 1.53s ['test_re2_a_manufacturer_outside_the_tcg_registry_does_not_replace_the_ek_eku[not a TPM mak', 'test_re2_a_manufacturer_outside_the_tcg_registry_does_not_replace_the_ek_eku[id:00000000]', 'test_re2_a_manufacturer_outside_the_tcg_registry_does_not_replace_the_ek_eku[id:]']
+    others: 77 passed in 13.12s []
+N5 intermediates judged at the EK certificate's notBefore
+    audit: 1 failed, 100 passed in 1.53s ['test_re4_each_intermediate_is_judged_at_the_not_before_of_the_certificate_it_issued']
+    others: 77 passed in 13.25s []
+N6 an expired intermediate is never fatal (D-043 without its condition)
+    audit: 6 failed, 95 passed in 1.70s ['test_ek2_an_intermediate_outside_its_validity_period_is_not_trusted[expired-tpm]', 'test_ek2_an_intermediate_outside_its_validity_period_is_not_trusted[expired-store]', 'test_re4_the_stored_infineon_intermediates_are_judged_at_the_not_before_of_their_child']
+    others: 1 failed, 76 passed in 13.42s ['test_ek2_an_intermediate_outside_its_validity_period_is_not_trusted[expired]']
+N7 warnings of the chosen issuer dropped
+    audit: 4 failed, 97 passed in 1.76s ['test_re4_an_intermediate_that_expired_after_it_issued_the_ek_certificate_gives_a_warning[t', 'test_re4_an_intermediate_that_expired_after_it_issued_the_ek_certificate_gives_a_warning[s', 'test_re4_each_intermediate_is_judged_at_the_not_before_of_the_certificate_it_issued']
+    others: 77 passed in 13.96s []
+N8 OBJECT IDENTIFIER length not bounded
+    audit: 1 failed, 100 passed in 1.75s ['test_re5_oid_refuses_more_than_it_needs_to_read[65-bytes-of-short-sub-identifiers]']
+    others: 77 passed in 13.45s []
+N9 sub-identifier length not bounded
+    audit: 1 failed, 100 passed in 1.55s ['test_re5_oid_refuses_more_than_it_needs_to_read[a-sub-identifier-of-20-bytes]']
+    others: 77 passed in 13.64s []
+N10 keyUsage read only to bit 4
+    audit: 32 failed, 69 passed in 1.42s ['test_ek1_a_certificate_signing_key_is_not_an_ek[False-key_usage2-keyCertSign]', 'test_ek1_a_certificate_signing_key_is_not_an_ek[None-key_usage3-cRLSign]', 'test_control_a_renewed_intermediate_is_used_instead_of_its_expired_copy']
+    others: 13 failed, 64 passed in 13.77s ['test_genuine_ondie_issuing_cas_reach_the_pinned_ondie_root[TGL_PROD_00002004_OnDie_CA.cer]', 'test_genuine_ondie_issuing_cas_reach_the_pinned_ondie_root[EBG_PROD_00002001_OnDie_CA.cer]', 'test_genuine_ondie_issuing_cas_reach_the_pinned_ondie_root[EBG_PROD_00002483_OnDie_CA.cer]']
+
+killed 29 of 30; not killed: M10

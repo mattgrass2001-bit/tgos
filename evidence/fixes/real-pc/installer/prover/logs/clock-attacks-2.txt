@@ -1,0 +1,104 @@
+=== K1-floor-at-60s-no-network
+  [--nochroot --log=/mnt/sysroot/root/tgos-ks-clock.log] exit=0
+   | TGOS: the new system takes the clock chip for LOCAL, its time zone is America/Chicago
+   | TGOS: now the installer's clock says 2026-12-15 00:36:16 UTC and the chip says 2026-12-15 00:36:16
+   | TGOS: is the installer's clock right? nobody knows: there was no network time, and nobody has set it
+   | TGOS: so the chip goes on from what it said when the installer started: that was Windows' time
+   | TGOS: the chip says 2026-12-14 20:13:56 now, as the new system expects it
+  chip: -6:00   (expected -6:00)
+  calls: hwclock TZ=unset --systohc --local ; systemctl stop chronyd ; date -s @1797279236 ; hwclock TZ=UTC0 --noadjfile --localtime --systohc
+=== K2-floor-at-1000s-no-network
+  [--nochroot --log=/mnt/sysroot/root/tgos-ks-clock.log] exit=0
+   | TGOS: the new system takes the clock chip for LOCAL, its time zone is America/Chicago
+   | TGOS: now the installer's clock says 2026-12-15 00:20:36 UTC and the chip says 2026-12-15 00:20:36
+   | TGOS: is the installer's clock right? somebody has set it
+   | TGOS: the chip says 2026-12-14 18:20:36 now, as the new system expects it
+  chip: -7:53   (expected -6:00)   <-- DIFFERENT
+  calls: hwclock TZ=unset --systohc --local ; systemctl stop chronyd ; date -s @1797294036.000000000 ; hwclock TZ=:attack/worlds/K2-floor-at-1000s-no-network/sysroot/etc/localtime --noadjfile --localtime --systohc
+=== K3-floor-at-60s-network
+  [--nochroot --log=/mnt/sysroot/root/tgos-ks-clock.log] exit=0
+   | TGOS: the new system takes the clock chip for LOCAL, its time zone is America/Chicago
+   | TGOS: now the installer's clock says 2026-12-15 02:13:56 UTC and the chip says 2026-12-15 02:13:56
+   | Leap status     : Normal
+   | TGOS: is the installer's clock right? it comes from the network
+   | TGOS: the chip says 2026-12-14 20:13:56 now, as the new system expects it
+  chip: -6:00   (expected -6:00)
+  calls: hwclock TZ=unset --systohc --local ; systemctl stop chronyd ; date -s @1797300836.000000000 ; hwclock TZ=:attack/worlds/K3-floor-at-60s-network/sysroot/etc/localtime --noadjfile --localtime --systohc
+Traceback (most recent call last):
+  File "attack/clock_attacks2.py", line 33, in <module>
+    case("F2-no-rtc-at-all", before=None, after_pre=no_rtc, skew=0)
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "attack/clock_attacks.py", line 36, in case
+    w.chip_set_wall(0)
+    ~~~~~~~~~~~~~~~^^^
+  File "attack/clockrig.py", line 94, in chip_set_wall
+    (self.w / "rtc0/date").write_text(time.strftime("%Y-%m-%d", time.gmtime(t)) + "\n")
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/.local/share/uv/python/cpython-3.14.6-linux-x86_64-gnu/lib/python3.14/pathlib/__init__.py", line 809, in write_text
+    with self.open(mode='w', encoding=encoding, errors=errors, newline=newline) as f:
+         ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/.local/share/uv/python/cpython-3.14.6-linux-x86_64-gnu/lib/python3.14/pathlib/__init__.py", line 771, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'attack/worlds/F2-no-rtc-at-all/rtc0/date'
+=== F2-no-rtc-network exit 0
+TGOS: the new system takes the clock chip for LOCAL, its time zone is America/Chicago
+TGOS: now the installer's clock says 2026-12-15 02:14:02 UTC and the chip says  
+Leap status     : Normal
+TGOS: is the installer's clock right? it comes from the network
+TGOS: the chip says   instead of 2026-12-14 20:14:02
+TGOS: the chip says   instead of 2026-12-14 20:14:02
+TGOS: the chip says   instead of 2026-12-14 20:14:02
+TGOS: WARNING: the clock chip could not be set. Windows or the first start of TGOS may show a wrong time
+cat: attack/worlds/F2-no-rtc-network/rtc0/date: No such file or directory
+cat: attack/worlds/F2-no-rtc-network/rtc0/time: No such file or directory
+hwclock: Cannot access the Hardware Clock via any known method.
+cat: attack/worlds/F2-no-rtc-network/rtc0/date: No such file or directory
+cat: attack/worlds/F2-no-rtc-network/rtc0/time: No such file or directory
+hwclock: Cannot access the Hardware Clock via any known method.
+cat: attack/worlds/F2-no-rtc-network/rtc0/date: No such file or directory
+cat: attack/worlds/F2-no-rtc-network/rtc0/time: No such file or directory
+hwclock: Cannot access the Hardware Clock via any known method.
+cat: attack/worlds/F2-no-rtc-network/rtc0/date: No such file or directory
+cat: attack/worlds/F2-no-rtc-network/rtc0/time: No such file or directory
+
+calls: systemctl stop chronyd ; date -s @1797300842.000000000 ; hwclock TZ=:attack/worlds/F2-no-rtc-network/sysroot/etc/localtime --noadjfile --localtime --systohc ; hwclock TZ=:attack/worlds/F2-no-rtc-network/sysroot/etc/localtime --noadjfile --localtime --systohc ; hwclock TZ=:attack/worlds/F2-no-rtc-network/sysroot/etc/localtime --noadjfile --localtime --systohc ; 
+=== F3-no-rtc-no-network exit 0
+TGOS: the new system takes the clock chip for LOCAL, its time zone is America/Chicago
+TGOS: now the installer's clock says 2026-12-14 20:14:03 UTC and the chip says  
+TGOS: is the installer's clock right? nobody knows: there was no network time, and nobody has set it
+TGOS: so the chip goes on from what it said when the installer started: that was Windows' time
+TGOS: the chip says   instead of 2026-12-14 20:14:02
+TGOS: the chip says   instead of 2026-12-14 20:14:02
+TGOS: the chip says   instead of 2026-12-14 20:14:02
+TGOS: WARNING: the clock chip could not be set. Windows or the first start of TGOS may show a wrong time
+cat: attack/worlds/F3-no-rtc-no-network/rtc0/date: No such file or directory
+cat: attack/worlds/F3-no-rtc-no-network/rtc0/time: No such file or directory
+hwclock: Cannot access the Hardware Clock via any known method.
+cat: attack/worlds/F3-no-rtc-no-network/rtc0/date: No such file or directory
+cat: attack/worlds/F3-no-rtc-no-network/rtc0/time: No such file or directory
+hwclock: Cannot access the Hardware Clock via any known method.
+cat: attack/worlds/F3-no-rtc-no-network/rtc0/date: No such file or directory
+cat: attack/worlds/F3-no-rtc-no-network/rtc0/time: No such file or directory
+hwclock: Cannot access the Hardware Clock via any known method.
+cat: attack/worlds/F3-no-rtc-no-network/rtc0/date: No such file or directory
+cat: attack/worlds/F3-no-rtc-no-network/rtc0/time: No such file or directory
+
+calls: systemctl stop chronyd ; date -s @1797279242 ; hwclock TZ=UTC0 --noadjfile --localtime --systohc ; hwclock TZ=UTC0 --noadjfile --localtime --systohc ; hwclock TZ=UTC0 --noadjfile --localtime --systohc ; 
+=== P-no-windows-chip-was-local-network
+  [--nochroot --log=/mnt/sysroot/root/tgos-ks-clock.log] exit=0
+   | TGOS: the new system takes the clock chip for UTC, its time zone is America/Chicago
+   | TGOS: now the installer's clock says 2026-12-15 02:14:06 UTC and the chip says 2026-12-15 02:14:06
+   | Leap status     : Normal
+   | TGOS: is the installer's clock right? it comes from the network
+   | TGOS: the chip says 2026-12-15 02:14:06 now, as the new system expects it
+  chip: +0:00   (expected +0:00)
+  calls: hwclock TZ=unset --systohc --utc ; systemctl stop chronyd ; date -s @1797300846.000000000 ; hwclock TZ=UTC0 --noadjfile --localtime --systohc
+=== P2-no-windows-chip-was-local-no-network
+  [--nochroot --log=/mnt/sysroot/root/tgos-ks-clock.log] exit=0
+   | TGOS: the new system takes the clock chip for UTC, its time zone is America/Chicago
+   | TGOS: now the installer's clock says 2026-12-14 20:14:06 UTC and the chip says 2026-12-14 20:14:06
+   | TGOS: is the installer's clock right? nobody knows: there was no network time, and nobody has set it
+   | TGOS: the chip says 2026-12-14 20:14:06 now, as the new system expects it
+  chip: -6:00   (expected -6:00)
+  calls: hwclock TZ=unset --systohc --utc ; systemctl stop chronyd ; date -s @1797279246.000000000 ; hwclock TZ=UTC0 --noadjfile --localtime --systohc

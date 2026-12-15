@@ -64,6 +64,8 @@ jobs:
           persist-credentials: false
       - name: Make room on the disk
         run: bash .github/scripts/make-room.sh
+      - name: Take the Bazzite image only with Universal Blue's signature
+        run: bash .github/scripts/base-rule.sh
       - name: Build the image and compare it with the tested one
         env:
           NAME: ${{ matrix.name }}
@@ -98,6 +100,8 @@ jobs:
           persist-credentials: false
       - name: Make room on the disk
         run: bash .github/scripts/make-room.sh
+      - name: Take the Bazzite image only with Universal Blue's signature
+        run: bash .github/scripts/base-rule.sh
       - name: Sign the tested images
         env:
           OWNER: ${{ github.repository_owner }}
@@ -122,6 +126,8 @@ jobs:
           persist-credentials: false
       - name: Make room on the disk
         run: bash .github/scripts/make-room.sh
+      - name: Take the Bazzite image only with Universal Blue's signature
+        run: bash .github/scripts/base-rule.sh
       - name: Sign the developer build and publish it as tgos-dev and tgos-nvidia-dev
         env:
           OWNER: ${{ github.repository_owner }}
@@ -145,6 +151,8 @@ jobs:
           persist-credentials: false
       - name: Make room on the disk
         run: bash .github/scripts/make-room.sh
+      - name: Take the Bazzite image only with Universal Blue's signature
+        run: bash .github/scripts/base-rule.sh
       - name: Check the version like a PC does, then move "stable"
         env:
           OWNER: ${{ github.repository_owner }}

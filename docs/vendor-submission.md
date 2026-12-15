@@ -3,8 +3,10 @@
 **To:** Epic Games, Easy Anti-Cheat Linux v2 team (linux-gaming@epicgames.com). Sections 8 and 9 address
 BattlEye, Valve, Activision (RICOCHET), Riot, FACEIT and EA.
 **From:** the TGOS project, a development-stage distribution derived from Bazzite (Universal Blue).
-**Date:** 2026-12-11, for TGOS 0.1.7. **Status of this document:** a draft for the project lead to review and send.
-Nothing has been sent to any vendor, and no vendor has accepted or reviewed TGOS.
+**Date:** 2026-12-11, for TGOS 0.1.7 (§9 brought up to date on 2026-12-15). **Status of this document:** a draft for the
+project lead to review and send. Nothing has been sent to any vendor, and no vendor has accepted or reviewed TGOS. Short
+briefs for Epic, BattlEye and other vendors, dated 2026-12-15, are in [outreach/](outreach/README.md); this document is
+their technical annex.
 **Links** point to files in the TGOS repository, and "E-0xx" is a row in its [DEVELOPMENT.md](../DEVELOPMENT.md). The
 repository has been public since 2026-12-10 ([github.com/mattgrass2001-bit/tgos](https://github.com/mattgrass2001-bit/tgos)), but it has no licence yet.
 
@@ -13,7 +15,8 @@ repository has been public since 2026-12-10 ([github.com/mattgrass2001-bit/tgos]
 > start of one physical PC** ([record](../evidence/physical/first-start-2026-12-10.md), E-064), as
 > judged by TGOS's own development verifier. On a virtual TPM that verifier never says more than
 > `met_on_virtual_tpm`. For the physical PC it said `met`, but it ran on that same PC, and the status check that TGOS
-> runs during the start had said `not_met` (§9). Nothing here is an Epic decision. TGOS does not circumvent,
+> runs during the start had said `not_met` (§9: a fault of 0.1.7, repaired in 0.1.8, shown in a virtual machine
+> (VIRTUAL), not yet on the real PC). Nothing here is an Epic decision. TGOS does not circumvent,
 > patch, wrap or imitate any anti-cheat component, and it never conceals virtualization.
 
 ## 1. Summary
@@ -27,7 +30,7 @@ default boot.**
 
 **No new signing keys in the boot chain.** The boot chain is byte-for-byte Bazzite's:
 - Microsoft UEFI CA → Fedora shim 16.1 → Fedora-signed GRUB;
-- kernel `7.3.5-ogc3.1.fc45` and its out-of-tree modules signed by Universal Blue (SPKI SHA-256
+- kernel `7.3.6-ogc4.1.fc45` (0.1.8; 0.1.7 had `7.3.5-ogc3.1.fc45`) and its out-of-tree modules signed by Universal Blue (SPKI SHA-256
   `d4a2d02f646009ad…`), which is the only MOK the user enrolls. The in-tree modules are signed with the kernel's own
   build key, whose certificate is inside the signed kernel.
 
@@ -49,13 +52,13 @@ boot chain (§2).
 |---|---|---|---|
 | Firmware → first stage | `shimx64.efi` 16.1-7 (Fedora 45), Authenticode SHA-256 `9d5c8223…357821f` | Microsoft UEFI CA 2011 and 2023 | yes (Epic list: Microsoft UEFI CA) |
 | shim → GRUB | `grubx64.efi` (Fedora grub2 2.12) | Fedora Secure Boot CA (shim vendor certificate) | yes |
-| GRUB → kernel | `vmlinuz-7.3.5-ogc3.1.fc45.x86_64` (Bazzite) | Universal Blue (MOK) | yes (Epic list: Universal Blue) |
+| GRUB → kernel | `vmlinuz-7.3.6-ogc4.1.fc45.x86_64` (Bazzite; 0.1.7: `vmlinuz-7.3.5-ogc3.1.fc45.x86_64`) | Universal Blue (MOK) | yes (Epic list: Universal Blue) |
 | kernel → modules | in-tree modules + Universal Blue akmods (e.g. NVIDIA in Bazzite's NVIDIA variant) | out-of-tree: Universal Blue; in-tree: the kernel's build key | Universal Blue: yes. The build key is not on a list; it is trusted because the signed kernel contains it |
 | MOK list | Universal Blue key only, queued by the installer and confirmed by the user in MokManager. shim also lists its own Fedora certificate in `MokListRT` | n/a | yes |
 
 The base is pinned by digest:
-`ghcr.io/ublue-os/bazzite@sha256:b0c3d9928a0214c65283747ab9d92f8165ba71a80a8920a6398e9b0d77e6cf1d` (Bazzite
-45.20261125). The image build hashes every file of the boot payload (kernel, initramfs, modules, EFI binaries) before
+`ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f` (Bazzite
+45.20261207; 0.1.7 used `sha256:b0c3d992…`, 45.20261125). The image build hashes every file of the boot payload (kernel, initramfs, modules, EFI binaries) before
 and after TGOS's changes and fails if anything differs ([0.1.7 build
 log](../evidence/M4/0.1.7/desktop/image-build.txt): `boot path digest before=c04e053a… after=c04e053a…`). It also
 refuses a shim or GRUB build that is not in TGOS's reference lists
@@ -290,7 +293,10 @@ TGOS still accepts is in §5.1. The details are in [DEVELOPMENT.md](../DEVELOPME
 8. **Read each parameter with its own parser.** Finding the required tokens is not enough. A line can contain every
    one of them and still switch the protection off:
    - **Quoting and the end of the line.** The kernel's `next_arg()` has no escape character, so a shell tokenizer
-     reads a different line. A bare `--` ends the kernel's normal parsing, but not the x86 early parser's.
+     reads a different line. A bare `--` ends the kernel's normal parsing, but not the x86 early parser's. Programs
+     in user space read `/proc/cmdline` themselves with their own rules: systemd also quotes with `'`, and kmod and dracut
+     read module options and words after `--` (0.1.8 judges these readings too: [D-040](decisions.md#d-040); ports from
+     memory, THEORETICAL).
    - **Prefixes.** `iommu=`, `intel_iommu=` and `amd_iommu=` elements are matched by prefix: `iommu=pt,` is
      passthrough and `intel_iommu=offline` is off.
    - **Repetition.** Neither "first wins" nor "last wins" is right. `lockdown=` can only be raised. In
@@ -311,7 +317,7 @@ TGOS still accepts is in §5.1. The details are in [DEVELOPMENT.md](../DEVELOPME
      CPUs without the firmware fix, the CPU's own signature check is broken too (EntrySign: CVE-2024-56161 and
      CVE-2024-36347). `dis_ucode_ldr`, which stops microcode updates, is another such word. We now read these words
      from the kernel's machine code
-     ([list](../tests/fixtures/kernel/early-words-7.3.5-ogc3.1.fc45.x86_64.tsv)). We confirmed the verdict, not the
+     ([list](../tests/fixtures/kernel/early-words-7.3.5-ogc3.1.fc45.x86_64.tsv), kernel 7.3.5 of 0.1.7; 0.1.8's kernel 7.3.6 has its own, E-071). We confirmed the verdict, not the
      microcode load: the lab has no AMD CPU.
    - **Values that name a physical memory address.** `earlyprintk=mmio32,<address>`, `earlycon=uart8250,<address>` and
      its `console=` form, `trace_instance=<name>@<address>:<size>` and `video=efifb:base:<address>` tell the kernel to
@@ -326,7 +332,7 @@ TGOS still accepts is in §5.1. The details are in [DEVELOPMENT.md](../DEVELOPME
      ([Intel](../evidence/fixes/round4c/lead/param_sweep-intel.txt),
      [AMD](../evidence/fixes/round4c/lead/param_sweep-amd.txt)). 101 words changed a state we watch. TGOS rejects 73
      of them; 28 are accepted, each for a stated reason
-     ([list](../tests/fixtures/kernel/param-effects-7.3.5-ogc3.1.fc45.x86_64.tsv)). 44 more kept the kernel from
+     ([list](../tests/fixtures/kernel/param-effects-7.3.5-ogc3.1.fc45.x86_64.tsv), kernel 7.3.5 of 0.1.7; 0.1.8's kernel 7.3.6 has its own sweep, E-071, VIRTUAL). 44 more kept the kernel from
      starting, so the sweep says nothing about them. It found one loss that the source reviews had missed:
      `nolapic`. Without the local APIC the IOMMU driver gets no interrupt and gives up, although the line still says
      `intel_iommu=on`. That sweep compared each word with a protected line typed in by hand, not with TGOS's real one
@@ -388,8 +394,9 @@ TGOS still accepts is in §5.1. The details are in [DEVELOPMENT.md](../DEVELOPME
    only passes too. Are these judged later, by the service or on the server?
 3. **System service requirements.** In our lab the EAC service (0.1.7) installed on TGOS 0.1.0 through its
    systemd-sysext path. Started by hand in Protected Gaming Mode, it ran as root (`unconfined_service_t`) without
-   `CAP_SYS_RAWIO`, which TGOS removes in protected mode (E-031; not repeated since). We could not test a protected
-   game session. Does the service need `CAP_SYS_RAWIO`, or any other capability, path or policy, while a game runs?
+   `CAP_SYS_RAWIO`, which TGOS removes in protected mode (E-031). On the physical PC of §9, Fortnite's own setup installed
+   the service, and in 8 matches in Protected Gaming Mode it logged no error (E-122). Does the service need
+   `CAP_SYS_RAWIO`, or any other capability, path or policy, while a game runs?
    TGOS will not weaken protected mode silently. If the service needs something, we want to know and say so.
 4. **IOMMU and handhelds.** How does EAC v2 decide that a device is a handheld, and is that decision bound to
    measurements? Does it accept an identity-mapped integrated GPU on an AMD APU, as the Linux 7.4 driver sets it up?
@@ -417,7 +424,8 @@ TGOS still accepts is in §5.1. The details are in [DEVELOPMENT.md](../DEVELOPME
   ([record](../evidence/physical/first-start-2026-12-10.md), E-064). The limits of this result:
   - The verifier ran on the same PC. No separate machine has judged it.
   - The status check that TGOS runs during the start said `not_met`: PM-2 failed, because the boot splash had not ended
-    yet; the other 13 counted checks passed. This race is a fault of TGOS, to be fixed in the next version. Repeated
+    yet; the other 13 counted checks passed. This race is a fault of 0.1.7, repaired in 0.1.8 (shown in a virtual
+    machine, VIRTUAL, not yet on the real PC, [record](../evidence/fixes/real-pc/status/README.md)). Repeated
     after the login, the same check passed.
   - Attacks on the attestation that need no restart were repeated there with the real TPM: another TPM's keys, old, late and
     changed evidence, hidden keys, a forged result. Each was refused, by the TPM or by the verifier
@@ -428,11 +436,13 @@ TGOS still accepts is in §5.1. The details are in [DEVELOPMENT.md](../DEVELOPME
 - **No NVIDIA card and no AMD CPU.** The NVIDIA-open image boots protected and the kernel accepts the driver's Universal
   Blue signature, but the lab has no GPU ([log](../evidence/M5/0.1.7/nvidia-open.txt)). The only real graphics card that
   has drawn the TGOS desktop is the Radeon RX 9070 XT of the PC above (E-064).
-- **No end-to-end game run.** Fortnite on TGOS is `platform_requirements_satisfied`, not `fully_verified`
-  ([game-compatibility-matrix.md](game-compatibility-matrix.md)): no run of it is recorded. The owner reported on 2026-12-15
-  that it plays fully on TGOS, without a version, machine or log ([report](../evidence/owner-reports/fortnite-2026-12-15.md)).
-  Epic's verdict on a TGOS machine has never been observed in a record. What was run on the PC above, in Protected Gaming
-  Mode ([record](../evidence/physical/games-2026-12-11.md), E-065):
+- **One title played end to end.** Since 2026-12-15 Fortnite is `fully_verified`: on the PC above, with 0.1.7 in Protected
+  Gaming Mode, it ran 8 online matches on 2026-12-13 and 14, each in its own EAC session, with no violation and no kick;
+  two were played from joining to the match's end (E-122, [record](../evidence/physical/fortnite-2026-12-13-and-14.md)).
+  TGOS's own verdict at match time was not recorded (at both starts the start-time check said `not_met`; the saved result
+  of 2026-12-14 shows PM-2 as the only failure, KI-01), and Epic's verdict on a TGOS machine has never been observed in a
+  record. Before that, on the same PC in
+  Protected Gaming Mode ([record](../evidence/physical/games-2026-12-11.md), E-065):
   - Epic's launcher 0.133.0 for Linux, for 75 seconds, without an account and without installing anything. Its own check says
     "EAC readiness checked: 0 failing". In lab VMs the same launcher named what was missing wherever something that it looks at
     was missing ([record](../evidence/M7/eac/launcher-check/README.md), E-068).
@@ -465,7 +475,7 @@ TGOS still accepts is in §5.1. The details are in [DEVELOPMENT.md](../DEVELOPME
     terminal greeting no longer names Bazzite's image, and a switch that fails ends with a plain sentence (same record,
     E-057). Its release build tests the helper against the real bootc, ostree and rpm-ostree daemon, in containers with
     test images: 241 facts in 28 scenarios ([log](../evidence/M4/0.1.7/helper.txt)). For a PC that still runs 0.1.6,
-    until it has loaded 0.1.7, [install-and-recovery.md](install-and-recovery.md#6-updates) §6 gives the way out. Not
+    until it has loaded 0.1.7, [install-and-recovery.md](install-and-recovery.md#8-how-updates-were-tested-and-issues-of-old-versions) §8 gives the way out. Not
     fixed: Bazzite's updater app still calls the image "bazzite:stable", which belongs to the open item about Fedora's
     and Bazzite's names and logos, and it shows the date of the Bazzite base as the last update. That date is kept on
     purpose: the image's own date stays that of its base.

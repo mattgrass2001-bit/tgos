@@ -82,6 +82,16 @@ Round 4b:
     a line's initcall_blacklist keeps from existing (K-4: kernel.kexec_load_disabled). K-6 counts every
     initcall_blacklist= finding on every line, also names TGOS does not know, so HARMLESS_INITCALLS now also has the three
     AF_ALG initcalls that distributions tell users to blacklist against CVE-2026-31431.
+
+Audit 2026-12-15 (evidence/audit-2026-12-15/fixes/policy.md):
+  * SB-1: a PCR 7 event's type is not covered by its digest. Every PCR 7 event that interpret() reads under its logged type
+    and then skips (a separator that is not the first or not zero; a configuration or SPDM device policy event after the
+    separator or repeated) also goes to pcr7_unexplained, so SB-2 fails: it may be a relabelled authority.
+  * LOG-1: MOK lists and 'devdb' are read through uefi's bounded parser (uefi.MAX_SIGNATURE_ENTRIES); the 'devdb' policy
+    is only counted, from the list headers.
+  * Independent review, second round. RP-1: a configuration event for a variable outside PCR7_CONFIGURATION, a
+    missing PCR 7 separator, and shim's SbatLevel before the separator are unexplained too. RP-2: subjects and issuers
+    are cut to TEXT_LIMIT characters.
 """
 from __future__ import annotations
 
@@ -91,9 +101,8 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path, PureWindowsPath
 
-from cryptography import x509
-
 from ..eventlog import tcg, uefi
+from ..tpm.ekcert import load_certificate
 from . import cmdline as kcmd
 
 
@@ -153,6 +162,16 @@ _ALLOWED_TYPES = {
     14: {tcg.EV_IPL, tcg.EV_SEPARATOR},
 }
 _PCR7_ACTIONS = {"DMA Protection Disabled": "note", "UEFI Debug Mode": "anomaly"}
+# The variables firmware measures into PCR 7 as Secure Boot configuration (EV_EFI_VARIABLE_DRIVER_CONFIG): EDK2
+# (Tcg2Dxe MeasureAllSecureVariables; Variable RuntimeDxe Measurement.c mVariableType, whose 'devdb' is an SPDM device
+# policy) and U-Boot (efi_tcg2.c secure_variables; its DeployedMode and AuditMode go to PCR 1), read 2026-12-15; the
+# TCG PFP from memory. Every recorded log has exactly the first five. Audit review RP-1: any other name may be a
+# relabelled authority (shim logs 'MokListRT', 'Shim', 'vendor_db', 'SbatLevel', 'MokSBState' and 'db'), so it is
+# unexplained, wherever the separator is. Firmware that measures a vendor variable here fails closed (none is known).
+PCR7_CONFIGURATION = frozenset({"SecureBoot", "PK", "KEK", "db", "dbx", "dbt", "dbr"})
+# Audit review RP-2: a certificate's subject or issuer can be as long as the certificate, and SB-2, SB-3, K-1 and the
+# signed result name it. Longer texts are cut to this many characters, and say how long they were.
+TEXT_LIMIT = 256
 MOK_MEASUREMENTS = ("MokList", "MokListX", "MokListTrusted")     # shim's PCR 14 order (mok.c mok_state_variable_data)
 # Round 4b (M1). shim 15.6+ (every listed 15.8/16.1 build) logs its MokPolicy variable into PCR 14 directly after
 # MokListTrusted when the variable exists (mok.c: MOK_MIRROR_DELETE_FIRST | MOK_VARIABLE_LOG, .pcr = 14; tpm_log_event:
@@ -179,7 +198,6 @@ class MeasuredBoot:
     kek_present: bool = False
     db_present: bool = False
     dbx_present: bool = False
-    db_certs: list[str] = field(default_factory=list)
     authorities: list[Authority] = field(default_factory=list)
     sbat_level: str = ""
     boot_apps: list[BootApp] = field(default_factory=list)   # PCR 4 applications in TPM-bound order (label-independent)
@@ -196,7 +214,12 @@ class MeasuredBoot:
     separator_errors: list[int] = field(default_factory=list)
     unbound_events: list[str] = field(default_factory=list)
     anomalies: list[str] = field(default_factory=list)   # structural evidence of post-boot PCR extension/tampering
-    pcr7_unexplained: list[str] = field(default_factory=list)   # PCR 7 events the policy could not evaluate (SB-2 fails)
+    # PCR 7 events the policy could not evaluate (SB-2 fails): unbound, undecodable, of a type PCR 7's writers never log,
+    # an unknown action, and (audit 2026-12-15, SB-1) every event read under its logged type and then skipped - a
+    # separator that is not the first or not zero, a configuration or SPDM policy event after the separator or
+    # repeated - and (review RP-1) a configuration event for a variable firmware does not measure, a missing PCR 7
+    # separator, and shim's SbatLevel before the separator.
+    pcr7_unexplained: list[str] = field(default_factory=list)
     firmware_version: str = ""
     notes: list[str] = field(default_factory=list)
     # Round 4. PCR 4 boot-attempt markers (by digest) after the first application: (event index, marker text).
@@ -214,30 +237,47 @@ class MeasuredBoot:
     mok_policy: int | None = None
 
 
+def cut(text: str, limit: int = TEXT_LIMIT) -> str:
+    """`text`, or its first `limit` characters and its length (audit review RP-2). Display text only: no decision reads
+    a subject or an issuer; keys are matched by the SHA-256 of their public key."""
+    return text if len(text) <= limit else f"{text[:limit]}… [{len(text)} characters]"
+
+
 def _cert_authority(name: str, data: bytes) -> Authority:
-    """Authority payloads come in two shapes: EFI_SIGNATURE_DATA (owner GUID + certificate or hash) for db/MokList
-    matches, and a bare DER certificate when shim (>= 16) matches its built-in vendor certificate ("Shim")."""
+    """Authority payloads come in two shapes, and the variable's name decides which, never the bytes. shim measures its
+    built-in vendor or build certificate as a bare DER certificate under the name "Shim" (shim 16.1 verify.c,
+    tpm_measure_variable(L"Shim", ..., vendor_cert)). Everything else is an EFI_SIGNATURE_DATA, a 16-byte owner GUID and
+    then the certificate or hash that verified the image: firmware for 'db' (TCG PFP), shim for 'db', 'vendor_db' and
+    'MokListRT' (check_db_cert_in_ram/check_db_hash_in_ram measure the whole EFI_SIGNATURE_DATA), firmware for the SPDM
+    'devdb'. Whoever enrols an entry chooses its owner GUID, so the whole EFI_SIGNATURE_DATA is never read as a
+    certificate: with the right 16 bytes it parses as a certificate that shows a well-known key, while the firmware or
+    shim used the certificate after them (status prover F1, 2026-12-15).
+
+    The library refuses some certificates at once and others only when their key or a name is read (an unknown key
+    algorithm, a name that is not valid text). Either way the authority stays "unparsed", and SB-2, SB-3 and K-1 fail."""
+    return _certificate_authority(name, data, data if name == "Shim" else data[16:])
+
+
+def _certificate_authority(name: str, raw: bytes, der: bytes) -> Authority:
+    """An Authority for the certificate `der`; `raw` is what the event or the list held. A `raw` that is not a certificate
+    is "unparsed", or "hash" if it has the size of an EFI_SIGNATURE_DATA with a SHA-256 image hash (db hash entry)."""
     from cryptography.hazmat.primitives import serialization
 
-    a = Authority(variable=name, raw_data=data, kind="unparsed")
-    candidates = []
-    if data[:1] == b"\x30":
-        candidates.append(data)
-    if len(data) > 16:
-        candidates.append(data[16:])
-    for der in candidates:
-        try:
-            cert = x509.load_der_x509_certificate(der)
-        except Exception:  # noqa: BLE001 - try the other shape
-            continue
+    a = Authority(variable=name, raw_data=raw, kind="unparsed")
+    try:
+        if not der:
+            raise ValueError("no certificate")
+        cert = load_certificate(der)
         spki = cert.public_key().public_bytes(serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo)
-        a.subject, a.issuer = cert.subject.rfc4514_string(), cert.issuer.rfc4514_string()
-        a.spki_sha256 = hashlib.sha256(spki).hexdigest()
-        a.cert_sha256 = hashlib.sha256(der).hexdigest()
-        a.kind = "x509"
+        subject, issuer = cert.subject.rfc4514_string(), cert.issuer.rfc4514_string()
+    except Exception:  # noqa: BLE001 - not a certificate: SB-2, SB-3 and K-1 fail
+        if len(raw) == 16 + 32:
+            a.kind, a.subject = "hash", f"image hash {raw[16:].hex()[:16]}…"
         return a
-    if len(data) == 16 + 32:  # EFI_SIGNATURE_DATA carrying a SHA-256 image hash (db hash entry)
-        a.kind, a.subject = "hash", f"image hash {data[16:].hex()[:16]}…"
+    a.subject, a.issuer = cut(subject), cut(issuer)
+    a.spki_sha256 = hashlib.sha256(spki).hexdigest()
+    a.cert_sha256 = hashlib.sha256(der).hexdigest()
+    a.kind = "x509"
     return a
 
 
@@ -261,22 +301,39 @@ def interpret(log: tcg.EventLog, bound_pcrs: set[int] | None = None, shims=None)
         if ev.index in bad:
             continue
         if ev.type == tcg.EV_SEPARATOR:
+            odd = []
             if ev.data not in (b"\x00\x00\x00\x00", b""):
                 mb.separator_errors.append(ev.pcr)
+                odd.append("data other than zero")
             separators[ev.pcr] = separators.get(ev.pcr, 0) + 1
             if ev.pcr <= 7 and separators[ev.pcr] > 1:
                 mb.anomalies.append(f"#{ev.index}: second EV_SEPARATOR in PCR {ev.pcr}")
+                odd.append("not the first")
+            if ev.pcr == 7 and odd:     # audit SB-1: the type is not digest-bound, the event may be a relabelled authority
+                mb.pcr7_unexplained.append(f"#{ev.index} EV_SEPARATOR ({', '.join(odd)})")
         if ev.type == tcg.EV_S_CRTM_VERSION and isinstance(ev.decoded, str):
             mb.firmware_version = ev.decoded
         if ev.pcr == 7 and ev.type == tcg.EV_EFI_VARIABLE_DRIVER_CONFIG and isinstance(ev.decoded, uefi.VariableData):
             v = ev.decoded
+            # Audit SB-1: an event skipped here is not read as an authority either; its type is not digest-bound, so it
+            # may be one (shim's MOK authority relabelled after the separator, a firmware 'db' authority before it).
             if separators.get(7):
                 mb.anomalies.append(f"#{ev.index}: PCR 7 configuration event '{v.name}' after the PCR 7 separator (post-boot injection?)")
+                mb.pcr7_unexplained.append(f"#{ev.index} configuration event '{v.name}' after the separator")
                 continue
             if v.name in seen_config:
                 mb.anomalies.append(f"#{ev.index}: duplicate PCR 7 configuration event '{v.name}' (first one is authoritative)")
+                mb.pcr7_unexplained.append(f"#{ev.index} second configuration event '{v.name}'")
                 continue
             seen_config.add(v.name)
+            if v.name not in PCR7_CONFIGURATION:
+                # Audit review RP-1: with the separator late or absent, shim's kernel authority relabelled as
+                # configuration was the first configuration event named 'MokListRT', read here and skipped.
+                mb.anomalies.append(f"#{ev.index}: PCR 7 configuration event '{v.name}', a variable that firmware does "
+                                    "not measure as Secure Boot configuration (relabelled event?)")
+                mb.pcr7_unexplained.append(f"#{ev.index} configuration event '{v.name}', which firmware does not "
+                                           "measure")
+                continue
             if v.name == "SecureBoot":
                 mb.secure_boot_raw = v.data
                 mb.secure_boot = v.data == b"\x01"
@@ -285,14 +342,8 @@ def interpret(log: tcg.EventLog, bound_pcrs: set[int] | None = None, shims=None)
             elif v.name == "KEK":
                 mb.kek_present = len(v.data) > 0
             elif v.name == "db":
+                # Its certificates are not read: only one that verified something counts, and that one is an authority (below).
                 mb.db_present = len(v.data) > 0
-                try:
-                    for sl in uefi.parse_signature_lists(v.data):
-                        for ent in sl.entries:
-                            if sl.type == "x509":
-                                mb.db_certs.append(x509.load_der_x509_certificate(ent.data).subject.rfc4514_string())
-                except Exception as exc:
-                    mb.notes.append(f"db not parseable: {exc}")
             elif v.name == "dbx":
                 mb.dbx_present = len(v.data) > 0
         if ev.pcr == 7 and ev.type == tcg.EV_EFI_VARIABLE_AUTHORITY and isinstance(ev.decoded, uefi.VariableData):
@@ -301,6 +352,13 @@ def interpret(log: tcg.EventLog, bound_pcrs: set[int] | None = None, shims=None)
                 if mb.sbat_level:
                     mb.anomalies.append(f"#{ev.index}: duplicate SbatLevel authority event")
                     continue
+                if not separators.get(7):
+                    # Audit review RP-1: firmware measures the PCR 7 separator before any boot application runs, so it
+                    # precedes shim's first PCR 7 measurement. Without it there, configuration and authority events
+                    # cannot be told apart (an option ROM's 'db' authority may still come before the separator).
+                    mb.anomalies.append(f"#{ev.index}: shim's SbatLevel before the PCR 7 separator (relabelled or late "
+                                        "separator?)")
+                    mb.pcr7_unexplained.append(f"#{ev.index} shim's SbatLevel before the PCR 7 separator")
                 mb.sbat_level = v.data.decode(errors="replace").strip()
                 mb.authorities.append(Authority(variable="SbatLevel", raw_data=v.data, kind="sbat", index=ev.index))
             else:
@@ -335,6 +393,11 @@ def interpret(log: tcg.EventLog, bound_pcrs: set[int] | None = None, shims=None)
                 continue
             mb.uki_sections.append(ev.text())
             mb.bootloader = "uki" if mb.bootloader == "unknown" else mb.bootloader
+    if not separators.get(7) and any(e.pcr == 7 and e.type != tcg.EV_NO_ACTION for e in log.events):
+        # Audit review RP-1: without a PCR 7 separator nothing marks the end of the configuration.
+        mb.anomalies.append("PCR 7 has no EV_SEPARATOR: the end of the Secure Boot configuration is not marked "
+                            "(relabelled event?)")
+        mb.pcr7_unexplained.append("no PCR 7 separator")
     _check_event_types(log, mb)
     shims = shims if shims is not None else default_shim_allowlist()
     _pcr4_applications(log, mb, shims)
@@ -368,17 +431,22 @@ def _spdm_event(ev: tcg.Event, mb: MeasuredBoot, after_separator: bool, seen_pol
         mb.pcr7_unexplained.append(f"#{ev.index} {ev.type_name} for '{v.name}'")
         return
     if ev.type == tcg.EV_EFI_SPDM_DEVICE_POLICY:
+        # Audit SB-1: a skipped policy event may be a relabelled 'devdb' device authority, which SB-2 must name.
         if after_separator:     # measured with the Secure Boot policy variables, before the PCR 7 separator
             mb.anomalies.append(f"#{ev.index}: PCR 7 SPDM device policy 'devdb' after the PCR 7 separator (post-boot "
                                 "injection?)")
+            mb.pcr7_unexplained.append(f"#{ev.index} SPDM device policy 'devdb' after the separator")
             return
         if v.key in seen_policy:
             mb.anomalies.append(f"#{ev.index}: duplicate PCR 7 SPDM device policy 'devdb' (the first one is authoritative)")
+            mb.pcr7_unexplained.append(f"#{ev.index} second SPDM device policy 'devdb'")
             return
         seen_policy.add(v.key)
-        try:
-            n = sum(len(sl.entries) for sl in uefi.parse_signature_lists(v.data))
+        try:      # the headers only (audit LOG-1): the entries are counted, never built
+            n = uefi.count_signature_entries(v.data)
             what = f"{n} signature entr{'y' if n == 1 else 'ies'}" if v.data else "variable absent or empty"
+        except uefi.SignatureListTooLong as exc:
+            what = f"{len(v.data)} bytes, {exc}"
         except uefi.UEFIParseError as exc:
             what = f"{len(v.data)} bytes that are not EFI_SIGNATURE_LISTs ({exc})"
         mb.spdm_device_policy.append(f"#{ev.index}: devdb ({what})")
@@ -716,12 +784,15 @@ def bind_mok_variables(mb: MeasuredBoot, variables: dict[str, bytes]) -> dict[st
 
 
 def mok_certificates(raw: bytes) -> list[Authority]:
+    """The entries of a MokListRT, in order. Raises uefi.UEFIParseError for a list that is not a concatenation of
+    EFI_SIGNATURE_LISTs and uefi.SignatureListTooLong beyond uefi.MAX_SIGNATURE_ENTRIES entries (audit LOG-1); SB-3 turns
+    both into a FAIL with the reason (audit SB-3)."""
     out = []
     for sl in uefi.parse_signature_lists(raw):
         for ent in sl.entries:
             if sl.type == "x509":
-                a = _cert_authority("MokListRT", uefi.guid_bytes(ent.owner) + ent.data)
-                out.append(a)
+                # The certificate is the entry's data; its owner GUID is never part of it (status prover F1).
+                out.append(_certificate_authority("MokListRT", uefi.guid_bytes(ent.owner) + ent.data, ent.data))
             else:
                 out.append(Authority(variable=f"MokListRT:{sl.type}", raw_data=ent.data))
     return out
@@ -1133,8 +1204,9 @@ def tgos_boot_path(mb: MeasuredBoot, shims, grubs: GrubAllowlist | None = None) 
 
 
 # --- IMA boot_aggregate seal: kernel parameters that disable or weaken it (round 3) --------------------------------
-# Checked against Linux v7.3.5 (the TGOS kernel is 7.3.5-ogc3.1.fc45: CONFIG_IMA=y, CONFIG_IMA_INIT_LATE_SYNC unset,
-# CONFIG_KALLSYMS=y, CONFIG_CRASH_DUMP=y, CONFIG_TCG_TIS=y, CONFIG_TCG_CRB=y):
+# Checked against Linux v7.3.5 (the kernel of TGOS 0.1.7 is 7.3.5-ogc3.1.fc45: CONFIG_IMA=y, CONFIG_IMA_INIT_LATE_SYNC unset,
+# CONFIG_KALLSYMS=y, CONFIG_CRASH_DUMP=y, CONFIG_TCG_TIS=y, CONFIG_TCG_CRB=y). The kernel of 0.1.8, 7.3.6-ogc4.1.fc45, was
+# compared with it by its initcalls and parameter tables only (evidence/fixes/real-pc/kernel/tables.log), not by source:
 #   init/main.c initcall_blacklist=   comma list of initcall function names (exact strcmp of the kallsyms name)
 #   security/lsm_init.c               IMA's init_ima() is DEFINE_LSM(ima).initcall_late, run by the late_initcall
 #                                     security_initcall_late() (_late_sync with IMA_INIT_LATE_SYNC); older kernels
@@ -1163,8 +1235,9 @@ HASH_ALGO_NAMES = ("md4", "md5", "sha1", "rmd160", "sha256", "sha384", "sha512",
                    "sha3-256", "sha3-384", "sha3-512")
 # Initcalls an honest boot entry may blacklist (FF3-3): CPU-frequency and firmware-framebuffer drivers and (round 4b) the
 # AF_ALG mitigations below, which no TGOS guarantee depends on (no IOMMU/DMA, TPM, IMA/EVM, LSM, key/revocation list,
-# module-signing code or sysctl that TGOS measures). Each name is the init function in Linux v7.3.5 and in the TGOS kernel
-# 7.3.5-ogc3.1.fc45 (System.map; acpi_cpufreq_init is the init of the acpi-cpufreq module, CONFIG_X86_ACPI_CPUFREQ=m):
+# module-signing code or sysctl that TGOS measures). Each name is the init function in Linux v7.3.5 and in the TGOS kernels
+# 7.3.5-ogc3.1.fc45 (0.1.7) and 7.3.6-ogc4.1.fc45 (0.1.8) (System.map, tests/fixtures/kernel; acpi_cpufreq_init is the
+# init of the acpi-cpufreq module, CONFIG_X86_ACPI_CPUFREQ=m):
 #   acpi_cpufreq_init  drivers/cpufreq/acpi-cpufreq.c (old amd-pstate advice blacklists it)
 #   amd_pstate_init / intel_pstate_init  drivers/cpufreq/{amd-pstate,intel_pstate}.c device_initcall
 #   simpledrm_platform_driver_init  drivers/gpu/drm/sysfb/simpledrm.c module_platform_driver (old NVIDIA advice)
@@ -1186,9 +1259,11 @@ HARMLESS_INITCALLS = frozenset({"acpi_cpufreq_init", "amd_pstate_init", "intel_p
 # (do_sysctl_args) only after every initcall level ran. What the initcall sets up or registers is then missing while the
 # measured line still asks for it; a sysctl is left at its default ("Failed to set sysctl parameter '...': parameter not
 # found", fs/proc/proc_sysctl.c) and the boot goes on. The names in the two tables are initcalls of the TGOS kernel
-# 7.3.5-ogc3.1.fc45 (its System.map, identical in localhost/tgos:dev2 and localhost/tgos-nvidia:dev; list:
+# 7.3.5-ogc3.1.fc45 of 0.1.7 (its System.map, identical in localhost/tgos:dev2 and localhost/tgos-nvidia:dev; list:
 # tests/fixtures/kernel), each checked against the Linux v7.3.5 source at the same file and line
-# (evidence/fixes/round4b/bootpath/initcall_classification.txt). The effect of the four sysctl initcalls, pci_iommu_init and
+# (evidence/fixes/round4b/bootpath/initcall_classification.txt). The kernel of 0.1.8, 7.3.6-ogc4.1.fc45, has every one of
+# them too: its initcalls differ from 7.3.5's only by dquot_init -> init_fs_dquot_sysctls (tests/fixtures/kernel,
+# evidence/fixes/real-pc/kernel/tables.log). The effect of the four sysctl initcalls, pci_iommu_init and
 # the five that IMA needs was shown on real boots of Fedora 45's 7.2.11 kernel (vm_genuine_boots.log part I,
 # vm_ima_closure.log and vm_cryptomgr.log there).
 # Not reachable through initcall_blacklist at all, because security_init() runs them from start_kernel() and not as
@@ -1259,7 +1334,8 @@ SECURITY_INITCALLS = {
                         "late_initcall)",
     "kfunc_init": "kernel functions that BPF programs call (kernel/bpf/helpers.c and arena.c late_initcall)",
 }
-# Measured sysctl -> the initcalls that register it (TGOS kernel and Linux v7.3.5). kernel.yama.ptrace_scope has none.
+# Measured sysctl -> the initcalls that register it (TGOS kernels 7.3.5 and 7.3.6, Linux v7.3.5). kernel.yama.ptrace_scope
+# has none.
 SYSCTL_REGISTRARS = {
     "kernel.kexec_load_disabled": ("kexec_core_sysctl_init",),
     "kernel.kptr_restrict": ("printk_late_init",),

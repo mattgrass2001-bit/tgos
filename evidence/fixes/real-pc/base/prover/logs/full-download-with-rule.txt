@@ -1,0 +1,6 @@
+time="2026-12-15T01:58:05Z" level=fatal msg="Source image rejected: Get \"https://pkg-containers.githubusercontent.com/ghcrblobs15/blobs/sha256:d5ca2b334357788dbf5eb1792d2248374f5b77dab3efbab7f593f51469a8f405?se=2026-12-15T02%3A05%3A00Z&sig=kz0BlgoInQVgO5pQ9H%2FcYUx5yJNHzNVLsocOlQg1%2B%2FM%3D&ske=2026-12-15T13%3A40%3A32Z&skoid=fb3d2a07-ec6c-4fe4-aced-9efe0fd2fe1a&sks=b&skt=2026-12-14T13%3A40%3A32Z&sktid=398a6654-997b-47e9-b12b-9515b896b4de&skv=2025-01-05&sp=r&spr=https&sr=b&sv=2025-01-05&hmac=b9c5183ea2470e86aa0e89293ab3576bac8f2f367d2349cb863cefd109fa2cff\": Forbidden (agent proxy: no rule or network setting allows this host)"
+
+real	0m0.507s
+user	0m0.020s
+sys	0m0.017s
+rc=1

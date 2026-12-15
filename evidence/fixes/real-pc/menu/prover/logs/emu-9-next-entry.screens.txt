@@ -1,0 +1,19 @@
+===== 22.03s limit 'time limit; killing'
+|45.x86_64.
+|error: Cannot find initrd file
+|(host)/ostree/default-a1a1a1a1a
+|1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1/initramfs-7.3.5-ogc3.1.
+|fc45.x86_64.img.
+|Press any key to continue...
+|   Falling back to `TGOS does not start: bad shim signature? Let this PC trust
+|the TGOS kernel'
+|"bad shim signature": this PC most likely does not trust the key of the TGOS
+|kernel yet. You can add it now, without a password. Take a photo of the steps:
+|  1. Blue screen: press any key within 10 seconds
+|  2. Enroll key from disk
+|  3. The disk with TGOS-KERNEL-KEY.cer (not in this one? Esc, then 2 again)
+|  4. TGOS-KERNEL-KEY.cer
+|  5. Continue, then Yes, then Reboot
+|Another error, or the same one again after these steps? Restart the PC and
+|choose another entry in the boot menu.
+|Press Esc once to open the blue screen.

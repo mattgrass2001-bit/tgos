@@ -1,0 +1,21 @@
+# 2026-12-11T11:34:28Z VIRTUAL: image/build/build.sh of the work tree and `bootc container lint`, in a container of each base; no image is made of it
+
+## desktop: ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f
+gen-kargs: the base's own kernel parameters, which pass TGOS's rules: quiet rhgb
+rollback-check: only TGOS's helper and 2 read recipes roll back, rebase or switch, and only 3 read places can take kernel parameters away
+udev-check: no rule gives input away or runs a program for a made-up device, except the 15 that were read
+boot path digest before=49f890a03a9921552835f3a741e727523fb09afbcf3a477ab443987e20de6942 after=49f890a03a9921552835f3a741e727523fb09afbcf3a477ab443987e20de6942
+Checks passed: 14
+Checks skipped: 1
+exit 0 after 4 seconds; the whole log has 1337 lines
+
+## nvidia-open: ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07
+gen-kargs: the base's own kernel parameters, which pass TGOS's rules: quiet rhgb
+rollback-check: only TGOS's helper and 2 read recipes roll back, rebase or switch, and only 3 read places can take kernel parameters away
+udev-check: no rule gives input away or runs a program for a made-up device, except the 15 that were read
+boot path digest before=aec767ab2052b3d47dc10451caab6164d05ccb243b453650ba2d7e1afa38e079 after=aec767ab2052b3d47dc10451caab6164d05ccb243b453650ba2d7e1afa38e079
+Checks passed: 14
+Checks skipped: 1
+exit 0 after 4 seconds; the whole log has 1337 lines
+
+RESULT: PASS

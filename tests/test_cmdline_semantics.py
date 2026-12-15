@@ -516,3 +516,23 @@ def test_collector_reports_per_group_device_identity(tmp_path):
         "address": "0000:c4:00.0", "vendor": "0x1002", "device": "0x15bf", "class": "0x030000", "bridge": "0000:00:08.1",
         "bridge_vendor": "0x1022", "driver": "amdgpu", "iommu": "ivhd0", "removable": "fixed"}]}
     assert [g["group"] for g in rt.amd_apu_igpu_identity_groups()] == ["13"]
+
+
+# --- 0.1.8 base: virtio_mmio.device, systemd 262.2's one new command-line key (kernel section, part 3) -----------------
+@pytest.mark.parametrize("word", [
+    "virtio_mmio.device=4K@0xfe000000:5", "virtio_mmio.device=1M@0x100000000:12:3", "virtio_mmio.device=512@0xd0000000:7"])
+def test_virtio_mmio_device_maps_a_command_line_address_and_counts(word):
+    """0.1.8's systemd 262.2 reads virtio_mmio.device and loads the virtio_mmio module for it on its own (262.1 did not: the only new user-space
+    command-line key between the bases). The module then maps the physical <address> and sets up a DMA-capable virtio device there. Its value's
+    parser is NOT module_param_hw, so lockdown=integrity does not refuse it (unlike the HW-flagged ramoops.mem_address). Shown live in
+    evidence/fixes/real-pc/kernel/virtio_mmio.sh. K-6 counts it on the measured line; this fails on the pre-0.1.8 policy, which had no such rule."""
+    gating = kcmd.k6_findings(kcmd.parse(" ".join(PROTECTED + [word]))).gating
+    assert any("virtio" in g and word in g and "physical memory address" in g for g in gating), gating
+    assert appraise(PROTECTED + [word], "remote")[2]["failing"], "a protected line carrying virtio_mmio.device must not be met"
+    assert any("virtio" in g for g in kcmd.k6_findings(kcmd.parse("/vmlinuz " + word)).gating), "it counts on a general line too"
+
+
+@pytest.mark.parametrize("word", ["virtio_mmio.device", "virtio_mmio.device=garbage", "virtio_mmio.device=4K"])
+def test_virtio_mmio_device_without_a_mapped_address_is_not_counted(word):
+    """A value the kernel's parser rejects (no <size>@<address>:<irq>) maps no memory, so K-6 does not invent a finding - fail-closed, but honest."""
+    assert not any("virtio" in g for g in kcmd.k6_findings(kcmd.parse(" ".join(PROTECTED + [word]))).gating)

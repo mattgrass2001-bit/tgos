@@ -1,0 +1,288 @@
+# tests/test_audit_verifier.py on the UNFIXED code: src/ and data/ of commit e091fe0 (dev 37794b8 + the audit record),
+# exported with git archive; the tests and vectors of this branch. Level UNIT.
+# Python 3.13.18, cryptography 50.0.1, cloud container, no VM, no TPM
+# command: PYTHONPATH=<export>/src python3 -m pytest -q -p no:cacheprovider --tb=line -rA tests/test_audit_verifier.py
+# (paths shortened: repository root, <export>, <site-packages>, <python-lib>)
+# Every test fails except the test_control_* ones, which pass on purpose.
+
+FFFFF...........FFFFFFFF....FFFFFFFFFFFFFFFFFFFFFF.FFFFFFFFFFFFFFFF      [100%]
+=================================== FAILURES ===================================
+E   Failed: DID NOT RAISE TPMParseError
+tests/test_audit_verifier.py:109: Failed: DID NOT RAISE TPMParseError
+E   Failed: DID NOT RAISE TPMParseError
+tests/test_audit_verifier.py:109: Failed: DID NOT RAISE TPMParseError
+E   Failed: DID NOT RAISE TPMParseError
+tests/test_audit_verifier.py:109: Failed: DID NOT RAISE TPMParseError
+E   Failed: DID NOT RAISE TPMParseError
+tests/test_audit_verifier.py:109: Failed: DID NOT RAISE TPMParseError
+E   Failed: DID NOT RAISE TPMParseError
+tests/test_audit_verifier.py:109: Failed: DID NOT RAISE TPMParseError
+E   Failed: DID NOT RAISE VerifierError
+tests/test_audit_verifier.py:148: Failed: DID NOT RAISE VerifierError
+E   Failed: DID NOT RAISE VerifierError
+tests/test_audit_verifier.py:148: Failed: DID NOT RAISE VerifierError
+E   Failed: DID NOT RAISE VerifierError
+tests/test_audit_verifier.py:148: Failed: DID NOT RAISE VerifierError
+E   Failed: DID NOT RAISE VerifierError
+tests/test_audit_verifier.py:163: Failed: DID NOT RAISE VerifierError
+E   Failed: DID NOT RAISE VerifierError
+tests/test_audit_verifier.py:163: Failed: DID NOT RAISE VerifierError
+E   Failed: DID NOT RAISE VerifierError
+tests/test_audit_verifier.py:163: Failed: DID NOT RAISE VerifierError
+E   AssertionError: 1024512 bytes hashed for 2001 prefixes: 512 per prefix, allowed 192 (PCR 10 and the 5 values after it)
+    assert 1024512 <= (320 + ((2000 + 1) * (32 + 160)))
+     +  where 1024512 = <test_audit_verifier._CountingHashlib object at 0x7f95992e7770>.hashed
+tests/test_audit_verifier.py:221: AssertionError: 1024512 bytes hashed for 2001 prefixes: 512 per prefix, allowed 192 (PCR 10 and the 5 values after it)
+E   AssertionError: 1536768 bytes hashed for 2001 prefixes: 768 per prefix, allowed 448 (PCR 10 and the 13 values after it)
+    assert 1536768 <= (320 + ((2000 + 1) * (32 + 416)))
+     +  where 1536768 = <test_audit_verifier._CountingHashlib object at 0x7f959a235e50>.hashed
+tests/test_audit_verifier.py:221: AssertionError: 1536768 bytes hashed for 2001 prefixes: 768 per prefix, allowed 448 (PCR 10 and the 13 values after it)
+E   AssertionError: assert '4c357dea1ae8...8d771639dff6b' == '759ab36aa6fa...253d84534179c'
+      
+      - 759ab36aa6fabbf113b253d84534179c
+      + 4c357dea1ae8e9ec0418d771639dff6b
+tests/test_audit_verifier.py:271: AssertionError: assert '4c357dea1ae8...8d771639dff6b' == '759ab36aa6fa...253d84534179c'
+E   AssertionError: one certified EK key got 5 different trusted pseudonyms
+    assert 5 == 1
+     +  where 5 = len({'2fa6cc0b8302d60cb058af2e44dc5634', '7c4cb9f9dda3b10c803ff75c3acbd1f2', '9e0181ac846d623bc8c0382804aa8b7e', 'bc06b78aea2a92808be3c10c3b5fbe77', 'd49040791f56e099332e5690de1b1c6a'})
+tests/test_audit_verifier.py:290: AssertionError: one certified EK key got 5 different trusted pseudonyms
+E   TypeError: object supporting the buffer API required
+<python-lib>/hmac.py:67: TypeError: object supporting the buffer API required
+E   Failed: DID NOT RAISE TPMParseError
+tests/test_audit_verifier.py:312: Failed: DID NOT RAISE TPMParseError
+E   Failed: DID NOT RAISE TPMParseError
+tests/test_audit_verifier.py:312: Failed: DID NOT RAISE TPMParseError
+E   Failed: DID NOT RAISE TPMParseError
+tests/test_audit_verifier.py:312: Failed: DID NOT RAISE TPMParseError
+E   tgos.tpm.structures.TPMParseError: unsupported hash algorithm 0x0012
+<export>/src/tgos/tpm/structures.py:99: tgos.tpm.structures.TPMParseError: unsupported hash algorithm 0x0012
+E   tgos.tpm.structures.TPMParseError: unsupported hash algorithm 0x0012
+
+During handling of the above exception, another exception occurred:
+E   Failed: verify_quote raised TPMParseError(unsupported hash algorithm 0x0012) instead of reporting a problem
+tests/test_audit_verifier.py:348: Failed: verify_quote raised TPMParseError(unsupported hash algorithm 0x0012) instead of reporting a problem
+E   AssertionError: signature valid (pinned verifier key); valid until 2026-12-15 06:23:34 UTC (600 s left by this machine's clock)
+      
+    assert 0 == 2
+tests/test_audit_verifier.py:370: AssertionError: signature valid (pinned verifier key); valid until 2026-12-15 06:23:34 UTC (600 s left by this machine's clock)
+E   AssertionError: '7yoJkeW1H9!v'
+    assert not True
+     +  where True = <function verify_result_signature at 0x7f9599109e40>({'result': {'format': 'tgos-attestation-result/1', 'verifier': {'name': 'tgos-dev-verifier', 'version': '0.1.8', 'mode...==', 'verifier_public_key': 'WNFuteojqXybm6r8cAA1egxGN59gwQM5T0/ZN7LwtF4=', 'signature_alg': 'Ed25519(canonical-json)'}, 'WNFuteojqXybm6r8cAA1egxGN59gwQM5T0/ZN7LwtF4=')
+     +    where <function verify_result_signature at 0x7f9599109e40> = service.verify_result_signature
+     +    and   'WNFuteojqXybm6r8cAA1egxGN59gwQM5T0/ZN7LwtF4=' = <tgos.verifier.service.Verifier object at 0x7f9599052150>.public_key_b64
+tests/test_audit_verifier.py:379: AssertionError: '7yoJkeW1H9!v'
+E   assert ('signed verdict: not_met' in "signature valid (pinned verifier key); valid until 2026-12-15 06:23:34 UTC (599 s left by this machine's clock)\n")
+tests/test_audit_verifier.py:390: assert ('signed verdict: not_met' in "signature valid (pinned verifier key); valid until 2026-12-15 06:23:34 UTC (599 s left by this machine's clock)\n")
+E   Failed: DID NOT RAISE VerifierError
+tests/test_audit_verifier.py:395: Failed: DID NOT RAISE VerifierError
+E   Failed: DID NOT RAISE AgentError
+tests/test_audit_verifier.py:416: Failed: DID NOT RAISE AgentError
+E   AssertionError: assert ({'result': {'verdicts': {'eac_linux_v2_platform_requirements': {'state': 'not_met'}}}} is None)
+tests/test_audit_verifier.py:430: AssertionError: assert ({'result': {'verdicts': {'eac_linux_v2_platform_requirements': {'state': 'not_met'}}}} is None)
+E   TypeError: unsupported format string passed to list.__format__
+
+During handling of the above exception, another exception occurred:
+E   Failed: tgos attest crashed (TypeError: unsupported format string passed to list.__format__); the process would exit 1 ('not met')
+----------------------------- Captured stdout call -----------------------------
+UNAUTHENTICATED RESULT: no verifier public key is pinned (--verifier-key, or VERIFIER_PUBLIC_KEY in /etc/tgos/attestation.conf). Anyone able to answer for the verifier could have produced it; it is NOT authoritative, whatever verdict it shows (exit code 5).
+
+Remote attestation by x (DEVELOPMENT) — TPM trust: untrusted  [UNAUTHENTICATED]
+tests/test_audit_verifier.py:513: Failed: tgos attest crashed (TypeError: unsupported format string passed to list.__format__); the process would exit 1 ('not met')
+E   TypeError: unhashable type: 'list'
+
+During handling of the above exception, another exception occurred:
+E   Failed: tgos attest crashed (TypeError: unhashable type: 'list'); the process would exit 1 ('not met')
+----------------------------- Captured stdout call -----------------------------
+UNAUTHENTICATED RESULT: no verifier public key is pinned (--verifier-key, or VERIFIER_PUBLIC_KEY in /etc/tgos/attestation.conf). Anyone able to answer for the verifier could have produced it; it is NOT authoritative, whatever verdict it shows (exit code 5).
+
+Remote attestation by x (DEVELOPMENT) — TPM trust: untrusted  [UNAUTHENTICATED]
+tests/test_audit_verifier.py:513: Failed: tgos attest crashed (TypeError: unhashable type: 'list'); the process would exit 1 ('not met')
+E   TypeError: sequence item 0: expected str instance, int found
+
+During handling of the above exception, another exception occurred:
+E   Failed: tgos attest crashed (TypeError: sequence item 0: expected str instance, int found); the process would exit 1 ('not met')
+----------------------------- Captured stdout call -----------------------------
+UNAUTHENTICATED RESULT: no verifier public key is pinned (--verifier-key, or VERIFIER_PUBLIC_KEY in /etc/tgos/attestation.conf). Anyone able to answer for the verifier could have produced it; it is NOT authoritative, whatever verdict it shows (exit code 5).
+
+Remote attestation by x (DEVELOPMENT) — TPM trust: untrusted  [UNAUTHENTICATED]
+  [FAIL] TPM-1  t  (tpm)
+           d
+tests/test_audit_verifier.py:513: Failed: tgos attest crashed (TypeError: sequence item 0: expected str instance, int found); the process would exit 1 ('not met')
+E   KeyError: 'failing'
+
+During handling of the above exception, another exception occurred:
+E   Failed: tgos attest crashed (KeyError: 'failing'); the process would exit 1 ('not met')
+----------------------------- Captured stdout call -----------------------------
+UNAUTHENTICATED RESULT: no verifier public key is pinned (--verifier-key, or VERIFIER_PUBLIC_KEY in /etc/tgos/attestation.conf). Anyone able to answer for the verifier could have produced it; it is NOT authoritative, whatever verdict it shows (exit code 5).
+
+Remote attestation by x (DEVELOPMENT) — TPM trust: untrusted  [UNAUTHENTICATED]
+  [FAIL] TPM-1  t  (tpm)
+           d
+tests/test_audit_verifier.py:513: Failed: tgos attest crashed (KeyError: 'failing'); the process would exit 1 ('not met')
+E   KeyError: 'tpm_trust'
+
+During handling of the above exception, another exception occurred:
+E   Failed: tgos attest crashed (KeyError: 'tpm_trust'); the process would exit 1 ('not met')
+----------------------------- Captured stdout call -----------------------------
+UNAUTHENTICATED RESULT: no verifier public key is pinned (--verifier-key, or VERIFIER_PUBLIC_KEY in /etc/tgos/attestation.conf). Anyone able to answer for the verifier could have produced it; it is NOT authoritative, whatever verdict it shows (exit code 5).
+
+tests/test_audit_verifier.py:513: Failed: tgos attest crashed (KeyError: 'tpm_trust'); the process would exit 1 ('not met')
+E   KeyError: 'note'
+
+During handling of the above exception, another exception occurred:
+E   Failed: tgos attest crashed (KeyError: 'note'); the process would exit 1 ('not met')
+----------------------------- Captured stdout call -----------------------------
+UNAUTHENTICATED RESULT: no verifier public key is pinned (--verifier-key, or VERIFIER_PUBLIC_KEY in /etc/tgos/attestation.conf). Anyone able to answer for the verifier could have produced it; it is NOT authoritative, whatever verdict it shows (exit code 5).
+
+Remote attestation by x (DEVELOPMENT) — TPM trust: untrusted  [UNAUTHENTICATED]
+  [FAIL] TPM-1  t  (tpm)
+           d
+
+EAC Linux v2 platform requirements: MET
+tests/test_audit_verifier.py:513: Failed: tgos attest crashed (KeyError: 'note'); the process would exit 1 ('not met')
+E   KeyError: 'mode'
+
+During handling of the above exception, another exception occurred:
+E   Failed: tgos attest crashed (KeyError: 'mode'); the process would exit 1 ('not met')
+----------------------------- Captured stdout call -----------------------------
+UNAUTHENTICATED RESULT: no verifier public key is pinned (--verifier-key, or VERIFIER_PUBLIC_KEY in /etc/tgos/attestation.conf). Anyone able to answer for the verifier could have produced it; it is NOT authoritative, whatever verdict it shows (exit code 5).
+
+tests/test_audit_verifier.py:513: Failed: tgos attest crashed (KeyError: 'mode'); the process would exit 1 ('not met')
+E   KeyError: 'name'
+
+During handling of the above exception, another exception occurred:
+E   Failed: tgos attest crashed (KeyError: 'name'); the process would exit 1 ('not met')
+----------------------------- Captured stdout call -----------------------------
+UNAUTHENTICATED RESULT: no verifier public key is pinned (--verifier-key, or VERIFIER_PUBLIC_KEY in /etc/tgos/attestation.conf). Anyone able to answer for the verifier could have produced it; it is NOT authoritative, whatever verdict it shows (exit code 5).
+
+tests/test_audit_verifier.py:513: Failed: tgos attest crashed (KeyError: 'name'); the process would exit 1 ('not met')
+E   RecursionError: maximum recursion depth exceeded while decoding a JSON array from a unicode string
+
+During handling of the above exception, another exception occurred:
+E   Failed: tgos attest crashed (RecursionError); exit code 1 ('not met') instead of 2 (error)
+tests/test_audit_verifier.py:534: Failed: tgos attest crashed (RecursionError); exit code 1 ('not met') instead of 2 (error)
+E   RecursionError: maximum recursion depth exceeded while decoding a JSON array from a unicode string
+
+During handling of the above exception, another exception occurred:
+E   Failed: tgos verify-result crashed (RecursionError); exit code 1 instead of 2 (unreadable input)
+tests/test_audit_verifier.py:545: Failed: tgos verify-result crashed (RecursionError); exit code 1 instead of 2 (unreadable input)
+E   subprocess.TimeoutExpired: Command '['tpm2_createek']' timed out after 120 seconds
+tests/test_audit_verifier.py:551: subprocess.TimeoutExpired: Command '['tpm2_createek']' timed out after 120 seconds
+E   yaml.parser.ParserError: while parsing a flow node
+    expected the node content, but found '<stream end>'
+      in "<unicode string>", line 1, column 17:
+        pcrs: {sha256: [
+                        ^
+<site-packages>/yaml/parser.py:369: yaml.parser.ParserError: while parsing a flow node
+E   AttributeError: 'list' object has no attribute 'get'
+<export>/src/tgos/agent/agent.py:196: AttributeError: 'list' object has no attribute 'get'
+E   yaml.parser.ParserError: while parsing a flow sequence
+      in "<unicode string>", line 1, column 3:
+        - [unclosed
+          ^
+    expected ',' or ']', but got '<stream end>'
+      in "<unicode string>", line 1, column 12:
+        - [unclosed
+                   ^
+<site-packages>/yaml/parser.py:483: yaml.parser.ParserError: while parsing a flow sequence
+E   KeyError: 'verdicts'
+
+During handling of the above exception, another exception occurred:
+E   Failed: tgos attest crashed (KeyError); exit code 1 ('not met') instead of 2
+tests/test_audit_verifier.py:593: Failed: tgos attest crashed (KeyError); exit code 1 ('not met') instead of 2
+E   RuntimeError: boom
+
+During handling of the above exception, another exception occurred:
+E   Failed: tgos attest crashed (RuntimeError); exit code 1 ('not met') instead of 2
+tests/test_audit_verifier.py:593: Failed: tgos attest crashed (RuntimeError); exit code 1 ('not met') instead of 2
+E   RecursionError
+
+During handling of the above exception, another exception occurred:
+E   Failed: tgos attest crashed (RecursionError); exit code 1 ('not met') instead of 2
+tests/test_audit_verifier.py:593: Failed: tgos attest crashed (RecursionError); exit code 1 ('not met') instead of 2
+E   Failed: DID NOT RAISE VerifierError
+tests/test_audit_verifier.py:600: Failed: DID NOT RAISE VerifierError
+E   Failed: DID NOT RAISE VerifierError
+tests/test_audit_verifier.py:600: Failed: DID NOT RAISE VerifierError
+E   Failed: DID NOT RAISE VerifierError
+tests/test_audit_verifier.py:600: Failed: DID NOT RAISE VerifierError
+E   Failed: DID NOT RAISE ValueError
+tests/test_audit_verifier.py:607: Failed: DID NOT RAISE ValueError
+E   Failed: DID NOT RAISE VerifierError
+tests/test_audit_verifier.py:616: Failed: DID NOT RAISE VerifierError
+E   Failed: DID NOT RAISE VerifierError
+tests/test_audit_verifier.py:626: Failed: DID NOT RAISE VerifierError
+E   ValueError: non-standard JSON constant Infinity
+----------------------------- Captured stdout call -----------------------------
+[verifier] 127.0.0.1 "POST /v1/sessions/1c7d15b9b854a8f08d28ba1e9c4b782c/evidence HTTP/1.1" 200 -
+tests/test_audit_verifier.py:660: ValueError: non-standard JSON constant Infinity
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/test_audit_verifier.py::test_control_parser_keeps_reading_selections_a_tpm_signs[agent-sha256-pcr0-15]
+PASSED tests/test_audit_verifier.py::test_control_parser_keeps_reading_selections_a_tpm_signs[empty-list]
+PASSED tests/test_audit_verifier.py::test_control_parser_keeps_reading_selections_a_tpm_signs[sha1-sha256-sha384-pcr0-23]
+PASSED tests/test_audit_verifier.py::test_control_parser_keeps_reading_selections_a_tpm_signs[sha256-nothing-selected]
+PASSED tests/test_audit_verifier.py::test_control_parser_keeps_reading_selections_a_tpm_signs[sha256-pcr0-23]
+PASSED tests/test_audit_verifier.py::test_control_every_recorded_quote_parses_and_verifies_with_the_banks_the_verifier_uses[fc45-generic]
+PASSED tests/test_audit_verifier.py::test_control_every_recorded_quote_parses_and_verifies_with_the_banks_the_verifier_uses[fc45-mokmanager]
+PASSED tests/test_audit_verifier.py::test_control_every_recorded_quote_parses_and_verifies_with_the_banks_the_verifier_uses[fc45-mokpolicy]
+PASSED tests/test_audit_verifier.py::test_control_every_recorded_quote_parses_and_verifies_with_the_banks_the_verifier_uses[fc45-uki]
+PASSED tests/test_audit_verifier.py::test_control_every_recorded_quote_parses_and_verifies_with_the_banks_the_verifier_uses[tgos-dev-general]
+PASSED tests/test_audit_verifier.py::test_control_every_recorded_quote_parses_and_verifies_with_the_banks_the_verifier_uses[tgos-dev-protected]
+PASSED tests/test_audit_verifier.py::test_control_the_prefix_search_still_finds_the_shortest_bound_prefix[0]
+PASSED tests/test_audit_verifier.py::test_control_the_prefix_search_still_finds_the_shortest_bound_prefix[1]
+PASSED tests/test_audit_verifier.py::test_control_the_prefix_search_still_finds_the_shortest_bound_prefix[37]
+PASSED tests/test_audit_verifier.py::test_control_the_prefix_search_still_finds_the_shortest_bound_prefix[120]
+PASSED tests/test_audit_verifier.py::test_control_a_printable_unauthenticated_answer_still_exits_5
+FAILED tests/test_audit_verifier.py::test_tpm1_parser_refuses_selections_no_pc_client_tpm_signs[audit-16x-sha256-pcr0-63]
+FAILED tests/test_audit_verifier.py::test_tpm1_parser_refuses_selections_no_pc_client_tpm_signs[more-entries-than-banks]
+FAILED tests/test_audit_verifier.py::test_tpm1_parser_refuses_selections_no_pc_client_tpm_signs[sha256-bank-twice]
+FAILED tests/test_audit_verifier.py::test_tpm1_parser_refuses_selections_no_pc_client_tpm_signs[sizeofselect-4-pcr0-only]
+FAILED tests/test_audit_verifier.py::test_tpm1_parser_refuses_selections_no_pc_client_tpm_signs[sizeofselect-8]
+FAILED tests/test_audit_verifier.py::test_tpm1_a_quote_with_an_impossible_selection_is_refused_before_the_session_is_used[audit-16x-sha256-pcr0-63]
+FAILED tests/test_audit_verifier.py::test_tpm1_a_quote_with_an_impossible_selection_is_refused_before_the_session_is_used[sha256-bank-twice]
+FAILED tests/test_audit_verifier.py::test_tpm1_a_quote_with_an_impossible_selection_is_refused_before_the_session_is_used[more-entries-than-banks]
+FAILED tests/test_audit_verifier.py::test_tpm1_a_quote_over_a_bank_the_verifier_does_not_use_is_refused_before_the_session_is_used[sha1+sha256]
+FAILED tests/test_audit_verifier.py::test_tpm1_a_quote_over_a_bank_the_verifier_does_not_use_is_refused_before_the_session_is_used[sha384-only]
+FAILED tests/test_audit_verifier.py::test_tpm1_a_quote_over_a_bank_the_verifier_does_not_use_is_refused_before_the_session_is_used[sha256+sha512]
+FAILED tests/test_audit_verifier.py::test_tpm1_the_ima_prefix_search_hashes_one_small_block_per_prefix[agent-pcr0-15]
+FAILED tests/test_audit_verifier.py::test_tpm1_the_ima_prefix_search_hashes_one_small_block_per_prefix[widest-pcr0-23]
+FAILED tests/test_audit_verifier.py::test_tpm2_one_tpm_has_one_pseudonym_as_tpm2b_public_and_as_bare_tpmt_public
+FAILED tests/test_audit_verifier.py::test_tpm2_report_mode_bytes_that_nothing_checks_mint_no_new_pseudonym
+FAILED tests/test_audit_verifier.py::test_tpm2_the_pseudonym_is_an_hmac_of_the_eks_public_key_with_a_label
+FAILED tests/test_audit_verifier.py::test_tpm3_parser_refuses_a_hash_algorithm_it_cannot_name[sm3_256]
+FAILED tests/test_audit_verifier.py::test_tpm3_parser_refuses_a_hash_algorithm_it_cannot_name[null]
+FAILED tests/test_audit_verifier.py::test_tpm3_parser_refuses_a_hash_algorithm_it_cannot_name[unassigned]
+FAILED tests/test_audit_verifier.py::test_tpm3_a_quote_with_an_sm3_bank_is_refused_before_the_session_is_used
+FAILED tests/test_audit_verifier.py::test_tpm3_verify_quote_reports_an_unnamed_bank_instead_of_raising
+FAILED tests/test_audit_verifier.py::test_ver3_verify_result_refuses_a_file_with_two_result_keys
+FAILED tests/test_audit_verifier.py::test_ver3_signature_must_be_strict_base64
+FAILED tests/test_audit_verifier.py::test_ver3_verify_result_prints_the_signed_verdict_and_hardware_trust
+FAILED tests/test_audit_verifier.py::test_ver3_the_verifier_refuses_a_request_with_duplicate_keys
+FAILED tests/test_audit_verifier.py::test_ver3_the_agent_refuses_a_verifier_answer_with_duplicate_keys
+FAILED tests/test_audit_verifier.py::test_ver3_and_ver4_a_saved_result_with_duplicate_keys_or_deep_nesting_is_unreadable
+FAILED tests/test_audit_verifier.py::test_ver4_an_unauthenticated_answer_that_cannot_be_printed_exits_2_without_a_traceback[check-id-is-a-list]
+FAILED tests/test_audit_verifier.py::test_ver4_an_unauthenticated_answer_that_cannot_be_printed_exits_2_without_a_traceback[check-status-is-a-list]
+FAILED tests/test_audit_verifier.py::test_ver4_an_unauthenticated_answer_that_cannot_be_printed_exits_2_without_a_traceback[failing-holds-a-number]
+FAILED tests/test_audit_verifier.py::test_ver4_an_unauthenticated_answer_that_cannot_be_printed_exits_2_without_a_traceback[no-failing-list]
+FAILED tests/test_audit_verifier.py::test_ver4_an_unauthenticated_answer_that_cannot_be_printed_exits_2_without_a_traceback[no-tpm-trust]
+FAILED tests/test_audit_verifier.py::test_ver4_an_unauthenticated_answer_that_cannot_be_printed_exits_2_without_a_traceback[no-verdict-note]
+FAILED tests/test_audit_verifier.py::test_ver4_an_unauthenticated_answer_that_cannot_be_printed_exits_2_without_a_traceback[no-verifier-mode]
+FAILED tests/test_audit_verifier.py::test_ver4_an_unauthenticated_answer_that_cannot_be_printed_exits_2_without_a_traceback[no-verifier-name]
+FAILED tests/test_audit_verifier.py::test_ver4_a_deeply_nested_verifier_answer_exits_2
+FAILED tests/test_audit_verifier.py::test_ver4_verify_result_turns_a_deeply_nested_file_into_exit_2
+FAILED tests/test_audit_verifier.py::test_ver4_a_tpm2_tools_timeout_is_an_agent_error_and_exit_2
+FAILED tests/test_audit_verifier.py::test_ver4_unreadable_tpm2_quote_output_is_an_agent_error_and_exit_2[broken-yaml]
+FAILED tests/test_audit_verifier.py::test_ver4_unreadable_tpm2_quote_output_is_an_agent_error_and_exit_2[not-a-mapping]
+FAILED tests/test_audit_verifier.py::test_ver4_unreadable_nv_index_list_means_no_chain_not_a_crash
+FAILED tests/test_audit_verifier.py::test_ver4_an_unexpected_error_in_attest_exits_2_not_1[KeyError]
+FAILED tests/test_audit_verifier.py::test_ver4_an_unexpected_error_in_attest_exits_2_not_1[RuntimeError]
+FAILED tests/test_audit_verifier.py::test_ver4_an_unexpected_error_in_attest_exits_2_not_1[RecursionError]
+FAILED tests/test_audit_verifier.py::test_ver5_the_verifier_refuses_a_number_that_overflows_to_infinity[1e999]
+FAILED tests/test_audit_verifier.py::test_ver5_the_verifier_refuses_a_number_that_overflows_to_infinity[-1e999]
+FAILED tests/test_audit_verifier.py::test_ver5_the_verifier_refuses_a_number_that_overflows_to_infinity[1E400]
+FAILED tests/test_audit_verifier.py::test_ver5_canonical_json_refuses_non_finite_numbers
+FAILED tests/test_audit_verifier.py::test_ver5_an_in_process_body_with_infinity_is_refused_before_the_session_is_used
+FAILED tests/test_audit_verifier.py::test_ver5_a_signed_result_over_the_wire_is_strict_json
+FAILED tests/test_audit_verifier.py::test_ver5_the_http_answer_is_standard_json_even_if_a_result_were_not
+51 failed, 16 passed in 2.86s

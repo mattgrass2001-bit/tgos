@@ -4,7 +4,8 @@
       Runs the policy engine exactly as `tgos status --json` does (same code path: tgos.cli.main), adds a `meta`
       block (time, boot id, boot time, TPM reset counter, kernel, virtualization) and writes the snapshot atomically,
       world-readable, so the unprivileged dashboard can display it. Started by tgos-status.service (at boot and on
-      demand; see packaging/dashboard).
+      demand; see packaging/dashboard). During the start of the PC it first waits, some seconds at most, for the end
+      of processes from before the capability drop (the boot splash), which PM-2 counts.
 
   python3 -m tgos.dashboard.helper attest [--config /etc/tgos/attestation.conf]
       Runs remote attestation (tgos.agent.agent.attest) against the verifier configured by the administrator in
@@ -26,8 +27,19 @@ import time
 from pathlib import Path
 
 from .. import __version__
+from ..evidence import strict_json_loads
 from .model import SNAPSHOT_FORMAT
-from .sources import ATTEST_RUN, ATTESTATION_CONF, STATUS_SNAPSHOT, load_attestation_conf
+from .sources import ATTEST_RUN, ATTESTATION_CONF, RUN_DIR, STATUS_SNAPSHOT, load_attestation_conf
+
+# The check during the start and the processes from before the capability drop (DEVELOPMENT.md E-064). PM-2 fails while one
+# of them is alive, and that stays so: it can still change an IOMMU group's type. But the boot splash is such a process, and
+# no unit says when it is gone: plymouth-quit-wait.service is over when plymouthd closes its connections, and on the first
+# real PC the process itself ended 0.19 s later. The snapshot taken in between said not_met and stayed on the dashboard.
+HARDENING_RESULT = RUN_DIR / "protected-hardening.json"     # tgos-protected-hardening writes it in every protected boot
+JUST_STARTED = 180      # seconds of uptime; after that only as long as systemd is still starting the system
+WAIT_LIMIT = 15.0       # seconds in all; then the snapshot is taken all the same
+WAIT_STEP = 0.1         # seconds between two looks
+MAX_ERROR_BODY = 64 * 1024  # bytes of a verifier's refusal that are read for its reason
 
 
 def run_tgos_status() -> tuple[dict, int]:
@@ -36,7 +48,9 @@ def run_tgos_status() -> tuple[dict, int]:
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):
         rc = cli.main(["status", "--json"])
-    return json.loads(buf.getvalue()), rc
+    # Read as the dashboard reads the snapshot (KI-69): output that is not strict JSON becomes an error snapshot here
+    # (build_snapshot), with its reason, instead of a file that the dashboard refuses without one.
+    return strict_json_loads(buf.getvalue()), rc
 
 
 def read_tpm_clock(timeout: int = 10) -> tuple[dict | None, str]:
@@ -135,10 +149,76 @@ def _require_root(args) -> None:
                  "unprivileged runs cannot read the TPM event log and would produce misleading results.")
 
 
+def _just_started() -> bool:
+    """Whether this check belongs to the start of the PC. Later nothing from before the capability drop is about to end by
+    itself. systemd is asked because a start can take longer than three minutes: with a slow disk, or when the passphrase
+    of an encrypted one is typed late."""
+    if time.clock_gettime(time.CLOCK_BOOTTIME) < JUST_STARTED:
+        return True
+    p = subprocess.run(["systemctl", "is-system-running"], capture_output=True, text=True, timeout=10)
+    return p.stdout.strip() in ("initializing", "starting")
+
+
+def recorded_holders() -> dict[tuple[int, int], str]:
+    """{(pid, start time): name} of the processes that still had CAP_SYS_RAWIO when tgos-protected-hardening dropped it in
+    THIS boot. Anything else gives nothing to wait for: without a good result of this boot PM-2 fails whatever ends, and
+    junk is for PM-2 to judge, which reads the file with the same function."""
+    from ..status import collectors
+    doc = collectors._json_file(str(HARDENING_RESULT))[0] or {}
+    boot_id = _read("/proc/sys/kernel/random/boot_id")
+    if not boot_id or doc.get("boot_id") != boot_id or doc.get("result") != "ok":
+        return {}
+    listed = doc.get("rawio_holders")
+    out = {}
+    for h in listed if isinstance(listed, list) else []:
+        # The start time (field 22 of /proc/PID/stat) tells the process from a later one with the same pid. A record without
+        # it was written while the process ended. The name is the process's own choice: printable ASCII only.
+        if isinstance(h, dict) and type(h.get("pid")) is int and type(h.get("starttime")) is int:
+            out[h["pid"], h["starttime"]] = re.sub(r"[^ -~]", "?", str(h.get("comm")))[:16]
+    return out
+
+
+def still_counted(holders) -> set[tuple[int, int]]:
+    """Those of `holders` that PM-2's own scan counts at this moment. That includes a process that has ended but that its
+    parent has not collected yet (the status of a zombie still lists its capabilities), and leaves out one that has given
+    the capability up itself. The scan is not capped: PM-2's list holds 64 at most, and a recorded process after them would
+    never be waited for (status prover F3)."""
+    from ..status import collectors
+    counted, _total, _error = collectors.rawio_holders(uncapped=True)
+    return {(h["pid"], h["starttime"]) for h in counted or []} & set(holders)
+
+
+def wait_for_earlier_processes() -> str:
+    """Wait until PM-2 counts none of the recorded processes any more, WAIT_LIMIT seconds at most. Returns what the journal
+    should say about it, "" if there was nothing to wait for. Decides nothing: PM-2 judges what is there afterwards."""
+    from ..status import collectors
+    recorded = recorded_holders()
+    waited_for = left = still_counted(recorded) if recorded else set()
+    if not left or not _just_started():
+        return ""
+    began = time.monotonic()
+    while left and time.monotonic() - began < WAIT_LIMIT:
+        time.sleep(WAIT_STEP)
+        left = still_counted(left)
+
+    def names(holders) -> str:          # as many as PM-2's own list, at most
+        shown = sorted(holders)[:collectors.MAX_RAWIO_HOLDERS]
+        return (", ".join(f"{pid}:{recorded[pid, start]}" for pid, start in shown)
+                + (f" and {len(holders) - len(shown)} more" if len(holders) > len(shown) else ""))
+    return (f"waited {time.monotonic() - began:.2f} s for the end of processes from before the capability drop: "
+            f"{names(waited_for)}" + (f"; gave up, still there: {names(left)} (PM-2 counts them)" if left else ""))
+
+
 def cmd_status(args) -> int:
     _require_root(args)
+    try:
+        waited = wait_for_earlier_processes()
+    except Exception as exc:  # noqa: BLE001 - the wait is a courtesy: whatever happens in it, the snapshot is taken
+        waited = f"did not wait for processes from before the capability drop: {exc!r}"
     snap = build_snapshot()
     write_atomic(Path(args.output), snap)
+    if waited:
+        print(waited)
     v = snap.get("verdict") or {}
     print(f"wrote {args.output}: EAC v2 local verdict {v.get('state', 'unavailable')}"
           + (f"; error: {snap['meta']['error']}" if snap["meta"].get("error") else ""))
@@ -146,11 +226,19 @@ def cmd_status(args) -> int:
 
 
 def _http_error_text(exc) -> str:
+    """The verifier's reason for refusing, for the run record. The body is another party's text: the `error` of a strict
+    JSON object if it has a text one (an unpaired surrogate would make the record unreadable, KI-69), else the body's
+    first 300 characters as decoded (an undecodable byte becomes U+FFFD, never a surrogate)."""
     try:
-        body = exc.read().decode(errors="replace")
-        return json.loads(body).get("error") or body[:300]
+        body = exc.read(MAX_ERROR_BODY).decode(errors="replace")
     except Exception:  # noqa: BLE001
         return str(exc)
+    try:
+        doc = strict_json_loads(body)
+    except ValueError:
+        doc = None
+    error = doc.get("error") if isinstance(doc, dict) else None
+    return error[:300] if isinstance(error, str) and error else body[:300]
 
 
 def cmd_attest(args) -> int:

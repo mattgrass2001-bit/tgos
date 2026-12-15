@@ -31,19 +31,28 @@ same PC, as a normal user: this shows the path from the chip to the verdict, not
 - **The update path:** the updater app's "Start update" asked GitHub's registry, accepted the signed image and found the version that already runs
   ([journal, part 4](first-start-2026-12-10/journal.txt)).
 
-## Two faults that only a real PC showed
+## Three faults that only a real PC showed
 
 **1. The status check of the start says `not_met` although nothing is wrong.** PM-2 wants no process left that can still change an IOMMU group. The boot splash (`plymouthd`) is such a process
 until it ends. TGOS's check waits for `plymouth-quit-wait.service`, but that service ended at 11.887 s, the check began at 11.898 s, and `plymouthd` ended at 12.078 s: 181 ms too late
 ([journal, part 1](first-start-2026-12-10/journal.txt)). In a lab VM the gap was 0 to 1 ms in six starts and 33 ms in one ([log](../fixes/round4b/protocol/dvr07_live.txt)), and with today's unit it never showed
 ([honest-machines.md](../fixes/hands-on/honest-machines.md) had named it as an open point). The dashboard shows this result until the next check: it starts one by itself only if the result is older than 15 minutes or the clock
 was set back, otherwise it takes "Refresh". Nothing is less protected meanwhile: the splash is gone a moment later, and the same check then passes.
+*Added on 2026-12-15:* repaired in 0.1.8, which waits for the processes recorded at the capability drop, 15 s at most; shown in a VM so far
+([record](../fixes/real-pc/status/README.md), E-073).
 
 **2. The clock was six hours ahead, in Windows and at the first start of TGOS.** The installer found Windows and treated the PC's clock chip as Windows does, as local time: it wrote `LOCAL` into `/etc/adjtime` and, as one of
 its last steps, the local time into the chip (`hwclock --systohc --local`). But its time service was still running, and with chrony's `rtcsync` the kernel writes the time into the chip
 again and again, in UTC, because the installer's own system had taken the chip for UTC when it started. At its first start TGOS found UTC in the chip, took it for local time and was six hours ahead for 12 seconds (7.6 to 19.8 s after the kernel's start), until the
 network time corrected it ([journal, parts 2 and 3](first-start-2026-12-10/journal.txt)). The first status check lies in those 12 seconds: its time stamp says 05:30. Read afterwards, the chip holds
 local time, as Windows expects. That the kernel did the overwriting follows from the log, the chip's content and the kernel's source; it was not watched happening.
+*Added on 2026-12-15:* the cause was found later in a lab VM: Anaconda's own `hwclock --systohc --local` writes UTC too, because the installer's system has no time zone. Repaired in 0.1.8
+(`image/installer/clock.ks`), shown in a VM so far ([record](../fixes/real-pc/installer/README.md#1-the-clock-chip), E-075).
+
+**3. A warning of the cryptography library at every check** (*added on 2026-12-15*). `CryptographyDeprecationWarning: Parsed a serial number which wasn't positive` came from
+`measured.py` at both checks of this start, because a certificate that the firmware trusts (`db`) has a serial number that is not positive ([lines](../fixes/real-pc/status/real-pc.txt)). It
+changed no verdict. It is missing from [journal.txt](first-start-2026-12-10/journal.txt), which keeps only the lines above. Repaired in 0.1.8, shown in a VM so far
+([record](../fixes/real-pc/status/README.md), E-073).
 
 ## What this does not show
 

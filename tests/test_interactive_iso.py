@@ -12,7 +12,9 @@ from pathlib import Path
 
 import pytest
 
-SCRIPT = Path(__file__).resolve().parents[1] / "lab" / "iso-interactive-finish.sh"
+REPO = Path(__file__).resolve().parents[1]
+SCRIPT = REPO / "lab" / "iso-interactive-finish.sh"
+PRODUCT = REPO / "image" / "installer" / "product"                  # more files for the running installer, each at its place there
 TOOLS = ("bash", "xorriso", "cpio", "implantisomd5", "checkisomd5", "mformat", "mmd", "mcopy", "sfdisk", "sha256sum")
 pytestmark = pytest.mark.skipif(any(shutil.which(t) is None for t in TOOLS), reason="needs " + ", ".join(TOOLS))
 
@@ -66,10 +68,10 @@ def medium(tmp: Path, ks: str = KS, base: str = BASE, menu: str = MENU) -> Path:
     return iso
 
 
-def finish(iso: Path, stand_ins: Path | None = None) -> tuple[subprocess.CompletedProcess, Path]:
+def finish(iso: Path, stand_ins: Path | None = None, script: Path = SCRIPT) -> tuple[subprocess.CompletedProcess, Path]:
     out = iso.with_name("out.iso")
     env = dict(os.environ) | ({"PATH": f"{stand_ins}:{os.environ['PATH']}"} if stand_ins else {})
-    return subprocess.run(["bash", "-c", 'umask 077; exec bash "$0" "$@"', str(SCRIPT), str(iso), str(out)], capture_output=True, text=True, env=env), out
+    return subprocess.run(["bash", "-c", 'umask 077; exec bash "$0" "$@"', str(script), str(iso), str(out)], capture_output=True, text=True, env=env), out
 
 
 def extract(iso: Path, name: str) -> bytes:
@@ -105,14 +107,39 @@ def test_the_defaults_take_the_place_of_the_kickstart_file(tmp_path):
     assert b"inst.ks" not in run("mcopy", "-n", "-i", fat, "::/EFI/BOOT/grub.cfg", "-").stdout
     assert out.read_bytes().count(fat.read_bytes()) == 2                                                            # as a file and as the EFI partition: no old copy is left
     tree = defaults(out)
-    assert [str(p.relative_to(tree)) for p in tree.rglob("*") if p.is_file()] == [DEFAULTS]
+    more = {str(p.relative_to(PRODUCT)): p.read_bytes() for p in PRODUCT.rglob("*") if p.is_file() and "__pycache__" not in p.parts}
+    assert {"etc/anaconda/conf.d/90-tgos.conf", "usr/share/anaconda/addons/org_tgos_kernel_key/kernel_key.py"} <= set(more)
+    found = {str(p.relative_to(tree)): p.read_bytes() for p in tree.rglob("*") if p.is_file()}
+    assert found == more | {DEFAULTS: found[DEFAULTS]}                                                               # every file at its place, and nothing else
     assert {oct(p.stat().st_mode & 0o7777) for p in tree.rglob("*") if p.is_dir()} == {"0o755"}                      # unpacking gives /usr and /usr/share these rights
     table = run("cpio", "-itv", "--quiet", input=gzip.decompress(extract(out, "/images/product.img")), env=dict(os.environ, TZ="UTC", LC_ALL="C")).stdout.decode().splitlines()
-    assert len(table) == 5 and all("root     root" in line and "Jan  1  1970" in line for line in table)           # the same input gives the same file
+    assert len(table) == 1 + len(list(tree.rglob("*"))) and all("root     root" in line and "Jan  1  1970" in line for line in table)          # the same input gives the same file
     head, text = (tree / DEFAULTS).read_text().split("\n%end\n", 1)
     assert head.startswith("# TGOS") and "\n%pre\n" in head
     assert text == BASE + KS.split("\n", 1)[1]                                                                      # every command and script, in the same order
     assert extract(out, "/osbuild.ks").decode() == KS and extract(out, "/images/install.img") == extract(iso, "/images/install.img")
+
+
+def test_the_files_for_the_installer_get_the_rights_of_a_system_and_nothing_strange_comes_along(tmp_path):
+    """A checkout with other rights, or the leftovers of a test run, must not reach the medium; a link would point to something on the build PC."""
+    repo = tmp_path / "repo"
+    (repo / "lab").mkdir(parents=True)
+    shutil.copy(SCRIPT, repo / "lab")
+    shutil.copytree(PRODUCT, repo / "image/installer/product", ignore=shutil.ignore_patterns("__pycache__"))
+    conf = repo / "image/installer/product/etc/anaconda/conf.d"
+    (conf / "__pycache__").mkdir()
+    (conf / "__pycache__/x.pyc").write_bytes(b"old")
+    (conf / "90-tgos.conf").chmod(0o600)
+    conf.chmod(0o700)
+    r, out = finish(medium(tmp_path), script=repo / "lab" / SCRIPT.name)
+    assert r.returncode == 0, r.stderr
+    tree = defaults(out)
+    assert not list(tree.rglob("__pycache__")) and (tree / "etc/anaconda/conf.d/90-tgos.conf").is_file()
+    assert {oct(p.stat().st_mode & 0o7777) for p in tree.rglob("*")} == {"0o755", "0o644"}
+    out.unlink()
+    (conf / "link.conf").symlink_to("/etc/passwd")
+    r, out = finish(tmp_path / "in.iso", script=repo / "lab" / SCRIPT.name)
+    assert r.returncode == 1 and "something else than files and folders" in r.stderr and nothing_left(out)
 
 
 def test_the_medium_still_starts_everywhere_and_keeps_its_names(tmp_path):

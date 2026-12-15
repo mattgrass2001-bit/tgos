@@ -5,11 +5,11 @@ to an independent verifier. TPM operations use tpm2-tools (the standard, package
 """
 from __future__ import annotations
 
-import base64
 import binascii
 import json
 import os
 import subprocess
+import sys
 import tempfile
 import time
 import urllib.error
@@ -20,7 +20,8 @@ import yaml
 
 from .. import __version__
 from ..eventlog import ima
-from ..evidence import QUOTE_PCRS, Evidence, b64, derive_nonce, runtime_to_dict, unb64, verifier_url_problem
+from ..evidence import (QUOTE_BANK, QUOTE_PCRS, Evidence, b64, derive_nonce, runtime_to_dict, strict_b64decode,
+                        strict_json_loads, unb64, verifier_url_problem)
 from ..status import collectors
 
 STATE = Path(os.environ.get("TGOS_STATE", "/var/lib/tgos"))
@@ -34,7 +35,10 @@ class AgentError(RuntimeError):
 
 def _run(args: list[str], cwd: Path, input_: bytes | None = None) -> bytes:
     env = dict(os.environ, TPM2TOOLS_TCTI=os.environ.get("TPM2TOOLS_TCTI", "device:/dev/tpmrm0"))
-    p = subprocess.run(args, cwd=cwd, input=input_, capture_output=True, env=env, timeout=120)
+    try:
+        p = subprocess.run(args, cwd=cwd, input=input_, capture_output=True, env=env, timeout=120)
+    except subprocess.TimeoutExpired:   # not an OSError: it used to end `tgos attest` with exit code 1 (audit VER-4)
+        raise AgentError(f"{args[0]} did not finish within 120 s") from None
     if p.returncode != 0:
         raise AgentError(f"{' '.join(args)} failed: {p.stderr.decode(errors='replace').strip()}")
     return p.stdout
@@ -66,7 +70,9 @@ def read_ek_chain(w: Path) -> list[bytes]:
     Needed for Intel PTT On-Die-CA platforms, whose per-chip issuing CAs exist only inside the TPM."""
     try:
         handles = yaml.safe_load(_run(["tpm2_getcap", "handles-nv-index"], w).decode()) or []
-    except AgentError:
+    except (AgentError, yaml.YAMLError, UnicodeDecodeError):   # unreadable output means no chain, as no output does
+        return []
+    if not isinstance(handles, list):
         return []
     blob = b""
     for h in sorted(int(str(x), 16) if isinstance(x, str) else int(x) for x in handles):
@@ -108,9 +114,16 @@ def _online_ek_certificate(w: Path) -> bytes | None:
         return None
     raw = (w / "ek-online.crt").read_bytes()
     if raw.startswith(b"-----BEGIN"):
-        from cryptography import x509
         from cryptography.hazmat.primitives.serialization import Encoding
-        return x509.load_pem_x509_certificate(raw).public_bytes(Encoding.DER)
+
+        from ..tpm.ekcert import load_certificate
+        try:
+            return load_certificate(raw, pem=True).public_bytes(Encoding.DER)
+        except ValueError as exc:
+            # As for a service that does not answer: attest without it, and the verifier says what is missing.
+            print(f"tgos attest: the EK certificate from the TPM vendor's service could not be read ({exc}); "
+                  "attesting without it", file=sys.stderr)
+            return None
     return _first_der(raw)
 
 
@@ -180,15 +193,21 @@ def activate(w: Path, credential_file: bytes) -> bytes:
 
 
 def quote(w: Path, nonce: bytes) -> tuple[bytes, bytes, dict[str, dict[int, bytes]]]:
-    sel = "sha256:" + ",".join(map(str, QUOTE_PCRS))
+    sel = f"{QUOTE_BANK}:" + ",".join(map(str, QUOTE_PCRS))
     # -o makes tpm2_quote read the PCRs right after quoting and include them in its YAML output.
     out = _run(["tpm2_quote", "-c", "ak.ctx", "-l", sel, "-q", nonce.hex(), "-m", "quote.msg", "-s", "quote.sig",
                 "-o", "quote.pcrs", "-g", "sha256"], w)
-    doc = yaml.safe_load(out.decode())
-    if not doc.get("pcrs"):
+    try:   # yaml.YAMLError is no ValueError: it used to end `tgos attest` with exit code 1 (audit VER-4)
+        doc = yaml.safe_load(out.decode())
+    except (yaml.YAMLError, UnicodeDecodeError) as exc:
+        raise AgentError(f"tpm2_quote output is not readable: {exc}") from None
+    if not isinstance(doc, dict) or not isinstance(doc.get("pcrs"), dict) or not doc["pcrs"]:
         raise AgentError("tpm2_quote did not report PCR values")
-    pcrs = {bank: {int(k): int(v).to_bytes(32 if bank == "sha256" else 20, "big") for k, v in vals.items()}
-            for bank, vals in (doc.get("pcrs") or {}).items()}
+    try:
+        pcrs = {bank: {int(k): int(v).to_bytes(32 if bank == "sha256" else 20, "big") for k, v in vals.items()}
+                for bank, vals in doc["pcrs"].items()}
+    except (AttributeError, TypeError, ValueError, OverflowError) as exc:
+        raise AgentError(f"tpm2_quote reported unreadable PCR values: {exc}") from None
     return (w / "quote.msg").read_bytes(), (w / "quote.sig").read_bytes(), pcrs
 
 
@@ -238,7 +257,7 @@ def check_pinned_key(pinned_key: str | None) -> str | None:
     if not pinned_key:
         return None
     try:
-        raw = base64.b64decode(pinned_key, validate=True)
+        raw = strict_b64decode(pinned_key)       # one spelling, as verify_result_signature reads it (review RV-3)
     except (binascii.Error, ValueError):
         raw = b""
     if len(raw) != 32:
@@ -259,7 +278,7 @@ def _post(url: str, payload: dict, timeout: int = 60) -> dict:
                                  headers={"Content-Type": "application/json"})
     try:
         with _OPENER.open(req, timeout=timeout) as resp:  # noqa: S310 - URL checked by verifier_url_problem()
-            return json.loads(resp.read())
+            return strict_json_loads(resp.read())
     except urllib.error.HTTPError as exc:  # keep the verifier's reason (review verifier-14/agent-8)
         try:
             reason = json.loads(exc.read()).get("error", "")
@@ -268,8 +287,8 @@ def _post(url: str, payload: dict, timeout: int = 60) -> dict:
         raise AgentError(f"verifier refused ({exc.code}): {reason or exc.reason}") from exc
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
         raise AgentError(f"verifier unreachable: {exc}") from exc
-    except ValueError as exc:  # not JSON
-        raise AgentError(f"verifier answer is not JSON: {exc}") from exc
+    except ValueError as exc:  # not JSON, a key twice, a non-finite number, nested too deeply (audit VER-3, VER-4)
+        raise AgentError(f"verifier answer is not usable JSON: {exc}") from exc
 
 
 def check_result(signed: dict, session_id: str, pinned_key: str | None) -> str:
@@ -292,19 +311,26 @@ def check_result(signed: dict, session_id: str, pinned_key: str | None) -> str:
 
 
 def check_result_shape(result: dict) -> None:
-    """Refuse (before anything is saved or printed) a result that lacks what every TGOS verifier result carries, so a
-    self-signed answer from whoever is on the path cannot crash the CLI or end up half-shown."""
+    """Refuse (before anything is saved or printed) a result that lacks, or has the wrong type for, anything that `tgos
+    attest` prints (cli.cmd_attest, cli._print_checks), so a self-signed answer from whoever is on the path cannot crash
+    the CLI, end up half-shown, or turn into exit code 1, 'not met', by a traceback (audit VER-4)."""
+    def text(x) -> bool:
+        return isinstance(x, str)
+
     try:
-        ok = (isinstance(result["verdicts"]["eac_linux_v2_platform_requirements"]["state"], str)
+        verdict = result["verdicts"]["eac_linux_v2_platform_requirements"]
+        ok = (text(verdict["state"]) and text(verdict["note"])
+              and isinstance(verdict["failing"], list) and all(text(f) for f in verdict["failing"])
               and isinstance(result["checks"], list)
-              and all(isinstance(c, dict) and {"id", "status", "title", "basis", "detail"} <= c.keys()
+              and all(isinstance(c, dict) and all(text(c.get(k)) for k in ("id", "status", "title", "basis", "detail"))
                       for c in result["checks"])
-              and isinstance(result["verifier"], dict) and isinstance(result["platform"], dict)
-              and isinstance(result["disclaimer"], str))
+              and text(result["verifier"]["name"]) and text(result["verifier"]["mode"])
+              and text(result["platform"]["tpm_trust"]) and text(result["disclaimer"]))
     except (KeyError, TypeError):
         ok = False
     if not ok:
-        raise AgentError("verifier result is malformed (missing verdict, checks, verifier, platform or disclaimer)")
+        raise AgentError("verifier result is malformed (verdict, checks, verifier, platform or disclaimer missing or "
+                         "not text)")
 
 
 def attest(verifier: str, save: bool = True, pinned_key: str | None = None, challenge: bytes | None = None,

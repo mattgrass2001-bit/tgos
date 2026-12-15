@@ -1,0 +1,8 @@
+##### T5 (tmpfiles): a+ /dev/uhid - - - - u:1000:rw
+--- udev-check.py exit 1
+udev-check: usr/lib/tmpfiles.d/90-case.conf:1 gives away /dev/uhid: a+ /dev/uhid - - - - u:1000:rw
+--- real
+systemd-tmpfiles exit 0
+660 0 0 dev/uhid
+600 0 0 dev/uinput
+600 0 0 dev/input/event50

@@ -1,0 +1,8 @@
+##### S7 (tmpfiles): z /dev/./uhid 0666 - - -
+--- udev-check.py exit 0
+udev-check: no rule gives input away or runs a program for a made-up device, except the 15 that were read
+--- real
+systemd-tmpfiles exit 0
+666 0 0 dev/uhid
+600 0 0 dev/uinput
+600 0 0 dev/input/event50

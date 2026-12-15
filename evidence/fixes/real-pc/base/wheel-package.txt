@@ -1,0 +1,301 @@
+# 2026-12-11T08:55:28Z VIRTUAL: a container of '45.20261207', kernel modules 7.3.6-ogc4.1.fc45.x86_64
+
+$ rpm -q --qf %{NAME}-%{VERSION}-%{RELEASE}  %{LICENSE}\n%{URL}\n%{SUMMARY}\n logitech-trueforce
+logitech-trueforce-0.43.4-1.fc45  GPL-2.0-only
+https://github.com/mescon/logitech-trueforce-linux-driver
+kernel driver for Logitech racing wheels (RS50, G PRO, G923)
+
+$ rpm -ql logitech-trueforce
+/etc/modprobe.d/hid-logitech-dd.conf
+/usr/lib/udev/rules.d/70-logitech-trueforce.rules
+/usr/lib/udev/rules.d/71-logi-ffb-uhid.rules
+/usr/lib/udev/rules.d/72-logitech-g923-rebind.rules
+/usr/lib/udev/rules.d/73-logitech-xbox-modeswitch.rules
+/usr/share/doc/logitech-trueforce
+/usr/share/doc/logitech-trueforce/README.md
+/usr/share/licenses/logitech-trueforce
+/usr/share/licenses/logitech-trueforce/COPYING
+/usr/share/metainfo/com.github.logitech-trueforce-linux-driver.metainfo.xml
+
+--- /usr/lib/udev/rules.d/70-logitech-trueforce.rules
+# Logitech TrueForce wheels: hidraw + wheel_* sysfs access
+#
+# Grants the currently-logged-in desktop user access, with no group
+# membership required (systemd-logind uaccess for the hidraw device node;
+# world-writable mode on the wheel_* sysfs knobs, which uaccess does not
+# cover). This is why the settings apps work with no terminal setup.
+#   - /dev/hidraw*  for libtrueforce / userspace tooling and the
+#     Logitech SDK DLLs' TrueForce stream under Proton
+#   - /sys/class/hidraw/hidrawN/device/wheel_*  for Oversteer, the
+#     in-tree sysfs knobs, and user scripts
+#
+# Without this rule the sysfs knobs are mode 0664 root:root and every
+# wheel_* write needs sudo. Mode 0666 lets any local user change wheel
+# settings; on a single-user desktop (the norm for a personal wheel) this
+# is the friction-free default, matching other Linux wheel udev rules.
+#
+# Supported USB product IDs (VID 046D), grouped by capability - all get
+# the same hidraw access:
+#
+#   Direct-drive TrueForce wheels (this driver's primary targets):
+#     C276  RS50 Direct Drive - NATIVE mode (full sysfs surface)
+#     C272  G PRO Racing Wheel (Xbox/PC) - ALSO the RS50 in G PRO
+#           COMPATIBILITY mode (the RS50 can present this PID; the
+#           driver tells the two apart by USB product string). The SDK
+#           also accepts the RS50's native C276, so compat mode is not
+#           required for TrueForce.
+#     C268  G PRO Racing Wheel (PlayStation/PC)
+#
+#   Gear-driven, but same TrueForce stream protocol - access is for
+#   logi-tf-sim (the interface-2 hidraw node) and logi-wheel, since the
+#   SDK's own TrueForce path does not work for the PS G923 under Proton:
+#     C266  G923 (PlayStation/PC)
+#     C267  G923 (PlayStation 4/PC)
+#     C26D  G923 (Xbox/PC, alt PID)
+#     C26E  G923 (Xbox/PC)
+#
+#   No TrueForce - kept only for its range knob:
+#     C262  G920 Racing Wheel
+
+ACTION!="add|change", GOTO="trueforce_end"
+
+# The wheel's own /dev/input/event* nodes.
+#
+# Normally the system rules handle these: 50-udev-default gives input
+# devices GROUP="input", and a joystick additionally gets uaccess. Neither
+# is guaranteed. On a G923 Xbox whose probe failed and was re-bound, the
+# event nodes came up root:root 0600, so the settings apps could not read
+# live input at all and reported an unreadable /dev/input/eventN (issue
+# #27). Chowning them by hand worked and did not survive a reboot, which is
+# exactly what a udev rule is for.
+#
+# Granting this ourselves for wheels we already claim costs nothing when
+# the system rules do work, and removes a silent dependency on them when
+# they do not.
+SUBSYSTEM=="input", KERNEL=="event*", \
+  ATTRS{idVendor}=="046d", ATTRS{idProduct}=="c262|c266|c267|c26d|c26e|c268|c272|c276", \
+  GROUP="input", MODE="0660", TAG+="uaccess"
+
+# The G923's rev strip: five LED classdevs, `<hiddev>::RPM1`..`RPM5`.
+#
+# The DD wheels' rev display is the `wheel_rev_level` attribute handled
+# below, which this file already makes world-writable. The G923 has no such
+# attribute; its strip is five standard LED classdevs, and those come up
+# 0644 root:root with nothing granting a desktop user access. So every
+# rev-light write from logi-tf-sim failed silently on a G923 while the
+# daemon reported it was driving the display. Found on hardware 2026-08-06,
+# by the lights simply never coming on.
+#
+# Matched on the classdev name plus the parent wheel's USB ids, so this
+# cannot touch an unrelated device's LEDs.
+SUBSYSTEM=="leds", KERNEL=="*::RPM[1-5]", \
+  ATTRS{idVendor}=="046d", ATTRS{idProduct}=="c262|c266|c267|c26d|c26e|c268|c272|c276", \
+  RUN+="/bin/sh -c 'f=/sys/class/leds/%k/brightness; [ -e \"$$f\" ] && chmod 0666 \"$$f\"'"
+
+SUBSYSTEM!="hidraw", GOTO="trueforce_end"
+
+# One alternation instead of a GOTO per PID: adding a wheel is a
+# five-character diff that cannot forget the GOTO.
+ATTRS{idVendor}=="046d", ATTRS{idProduct}=="c262|c266|c267|c26d|c26e|c268|c272|c276", GOTO="trueforce_apply"
+GOTO="trueforce_end"
+
+LABEL="trueforce_apply"
+
+# /dev/hidraw* for libtrueforce and direct userspace tooling.
+TAG+="uaccess", MODE="0660"
+
+# wheel_* sysfs attributes (only exist on the HID++ interface's hidraw
+# node; the RUN invocation is a no-op on interfaces that lack them).
+# The wheel_* glob deliberately covers the texture-merge controls too
+# (wheel_tf_merge, wheel_texture_rpm, wheel_texture_intensity,
+# wheel_texture_cylinders): logi-launch and logi-rpm-bridge write those
+# from the user session, so they need the same 0666 as the other knobs.
+# Note: "$$f" not "$f" - udev treats a lone "$" as a substitution
+# marker, so a literal shell "$f" must be written "$$f" (passes
+# udevadm verify; on lenient udev versions "$f" happened to survive
+# as a literal, but that is non-portable).
+RUN+="/bin/sh -c 'for f in /sys/class/hidraw/%k/device/wheel_* /sys/class/hidraw/%k/device/range /sys/class/hidraw/%k/device/range_restore /sys/class/hidraw/%k/device/gain /sys/class/hidraw/%k/device/autocenter /sys/class/hidraw/%k/device/combine_pedals /sys/class/hidraw/%k/device/damper_level /sys/class/hidraw/%k/device/spring_level /sys/class/hidraw/%k/device/friction_level; do [ -e \"$$f\" ] || continue; chmod 0666 \"$$f\"; done'"
+
+LABEL="trueforce_end"
+
+--- /usr/lib/udev/rules.d/71-logi-ffb-uhid.rules
+# Grant every local user read/write on /dev/uhid so the logi-ffb
+# DirectInput proxy can create its virtual wheel with no group setup.
+# (uhid allows virtual input devices; mode 0666 matches the friction-free
+# posture chosen for the wheel settings - fine for a personal desktop.)
+# force-feedback proxy can create its virtual wheel without root. The same
+KERNEL=="uhid", MODE="0666"
+
+# The logi-ffb virtual wheel's hidraw node. It is a uhid device with no USB
+# parent, so the USB-attribute rules never match it; grant the session user
+# access by the parent HID device id instead, so Wine's hidraw backend can
+# open it and drive DirectInput force feedback (issue #50).
+KERNEL=="hidraw*", SUBSYSTEM=="hidraw", KERNELS=="0003:046D:C2DD.*", TAG+="uaccess", MODE="0660"
+
+--- /usr/lib/udev/rules.d/72-logitech-g923-rebind.rules
+# G923 driver pre-emption: c266 (PlayStation/PC classic), c267
+# (PlayStation 4/PC classic), c26e (Xbox/PC, HID++ 0x8123).
+#
+# hid-logitech-dd (driver name "logitech-dd") claims these PIDs alongside
+# its direct-drive wheels - see the id_table comment in
+# mainline/hid-logitech-hidpp.c. But kernel module autoload starts every
+# module whose MODALIAS matches a device, and probe order between modules
+# is not guaranteed, so the in-tree "logitech" (lg4ff family, hid-logitech)
+# or "logitech-hidpp-device" (hid-logitech-hidpp) - or a standalone fork
+# registered under either of those same driver names - can still win the
+# bind race on boot or hotplug.
+#
+# This rule is scoped to c266/c267/c26e only. It never touches any other
+# device those drivers serve (G29/G27/DFGT/G920, mice, keyboards,
+# receivers, ...), so hid-logitech and hid-logitech-hidpp keep working
+# normally for everything else. Do NOT widen the PID match or the driver
+# match without re-reading that guarantee.
+#
+# Covers three cases:
+#   - a competing driver won the bind race: unbind it, bind ours. If our
+#     bind then fails (our probe rejects this interface, e.g. the PS
+#     G923's interface 2), rebind it back to the driver it came from
+#     instead of leaving it stranded with no driver at all - but ONLY if
+#     the device really has no driver by then.
+#
+#     That last condition is not paranoia. udev runs a worker for the
+#     "add" event and another for the "bind" event our own bind emits, and
+#     the second worker can read the driver link before the first worker's
+#     unbind lands. It then sees the competing driver, tries to bind ours,
+#     and fails - not because our probe rejected the interface, but
+#     because the first worker already bound it. Without the re-check the
+#     fallback then hands a device we already own back to the in-tree
+#     driver, which probes it a second time: "Cannot allocate sysfs group"
+#     followed by "Not able to get a minor for this device", and a wedged
+#     USB device where even lsusb hangs. Reported on a G923 Xbox (c26e),
+#     issue #27.
+#   - the interface enumerated with no driver at all: bind ours. If that
+#     fails, leave it unbound (nothing to restore).
+#   - already ours: no-op (case falls through).
+# modprobe first because module autoload from the "add"/"bind" uevent can
+# still be in flight; a bind attempt before the module is loaded is a
+# harmless no-op (the driver directory does not exist yet).
+#
+# Note: "$$" not "$" for the shell variables below - udev treats a lone
+# "$" as its own substitution marker, so a literal shell "$d" must be
+# written "$$d" (passes udevadm verify). "%k" is udev's own kernel-name
+# substitution (e.g. "0003:046D:C266.0007") and is left unescaped on
+# purpose, same as $env{...} would be.
+
+ACTION!="add|bind", GOTO="g923_rebind_end"
+SUBSYSTEM!="hid", GOTO="g923_rebind_end"
+KERNEL=="0003:046D:C266.*|0003:046D:C267.*|0003:046D:C26E.*", GOTO="g923_rebind_apply"
+GOTO="g923_rebind_end"
+
+LABEL="g923_rebind_apply"
+
+RUN+="/bin/sh -c 'modprobe hid-logitech-dd 2>/dev/null; p=/sys/bus/hid/devices/%k/driver; d=; [ -L \"$$p\" ] && d=$$(basename $$(readlink -f \"$$p\")); case \"$$d\" in logitech-dd) ;; \"\") echo %k > /sys/bus/hid/drivers/logitech-dd/bind 2>/dev/null ;; *) echo %k > /sys/bus/hid/drivers/$$d/unbind 2>/dev/null; if ! echo %k > /sys/bus/hid/drivers/logitech-dd/bind 2>/dev/null; then [ -L \"$$p\" ] || echo %k > /sys/bus/hid/drivers/$$d/bind 2>/dev/null; fi ;; esac'"
+
+LABEL="g923_rebind_end"
+
+--- /usr/lib/udev/rules.d/73-logitech-xbox-modeswitch.rules
+# Xbox editions (046d:c26d G923, 046d:c275 RS50): switch from console/boot
+# mode to PC mode (046d:c26e, 046d:c276) on every plug-in.
+#
+# The Xbox edition of either wheel always boots into a console-only USB
+# mode. In that mode it has no HID++ interface at all, so it shows up on
+# `lsusb` but creates no /dev/input node - neither this driver nor the
+# in-tree hid-logitech-hidpp can do anything with it. A single USB control
+# message switches it into PC mode, which is the mode the rest of these
+# rules and the driver both already handle. Neither wheel remembers the
+# switch, so this has to fire on every single plug-in and cold boot, not
+# just once.
+#
+# The switch command and its magic message are the same ones the G920
+# family (046d:c261 console mode -> 046d:c262 PC mode) has used for
+# years: message "0f00010142" to endpoint 1, expecting a response on
+# endpoint 0x81, confirmed by the target settling on device class 0x03
+# (HID). Sourced from batocera's udev/99-wheels.rules and the community
+# four43/logitech-g923-driver install script, both of which apply this
+# exact recipe to the G923 Xbox edition specifically. The RS50 pair
+# (c275 -> c276) was confirmed on hardware by the reporter of issue #65,
+# who ran the same message by hand and watched the wheel come back as
+# "RS50 Base for PC".
+#
+# NEVER call usb_modeswitch from RUN+= directly. RUN+= executes inside
+# the udev worker and holds the device lock for the whole USB control
+# transfer. On a Legion Go running SteamOS that wedged USB hotplug badly
+# enough to take the desktop down, and the machine would not finish
+# booting while the wheel was attached; because the built-in controllers
+# are internal USB devices, a stalled USB stack reads as a total freeze.
+# No oops was recorded, which is what a lock-up rather than a crash looks
+# like (issue #52, with thanks for a very precise diagnosis).
+#
+# So the work is dispatched with systemd-run --no-block and the worker
+# returns immediately. This mirrors upstream usb_modeswitch, which ships
+# usb_modeswitch@.service for exactly this reason.
+#
+# Driver contention: in console mode the wheel speaks Xbox GIP, so
+# xbox-gip binds it first (the out-of-tree xone driver does the same on
+# other setups), and usb_modeswitch cannot drive an interface another
+# driver already owns. logi-wheel-modeswitch releases the holder before
+# switching, so this is handled rather than merely documented.
+#
+# Without systemd-run this rule does nothing at all, deliberately: a
+# silent no-op is a far better failure than freezing the machine. Run
+# `sudo logi-wheel-modeswitch` by hand on such a system.
+#
+# Gated on usb_modeswitch actually being installed (it is a recommended,
+# not hard, dependency in every packaging channel): distros disagree about
+# whether it belongs in the system binary directory or the superuser one,
+# the same file via a symlink on usrmerge systems and a genuinely separate
+# package path otherwise, so `command -v` finds it wherever it lives
+# instead of us hardcoding either. Without it this rule is a silent no-op.
+#
+# (Written without literal paths on purpose: NixOS validates udev rules at
+# build time and treats any path-shaped string as a reference to check,
+# comments included, so naming the directories here fails that build.)
+
+ACTION!="add|change", GOTO="xbox_modeswitch_end"
+SUBSYSTEM!="usb", GOTO="xbox_modeswitch_end"
+
+ATTR{idVendor}=="046d", ATTR{idProduct}=="c26d|c275", PROGRAM=="/bin/sh -c 'command -v systemd-run >/dev/null && command -v usb_modeswitch >/dev/null && [ -x /usr/bin/logi-wheel-modeswitch ]'", RUN+="/bin/sh -c 'systemd-run --no-block --collect --description=\"Logitech wheel Xbox mode switch\" /usr/bin/logi-wheel-modeswitch >/dev/null 2>&1'"
+
+LABEL="xbox_modeswitch_end"
+
+## the program that the rule for /dev/uhid is meant for
+logi-ffb is not in this image
+
+## programs and libraries in the image that contain the text /dev/uhid
+/usr/lib/udev/rules.d/71-logi-ffb-uhid.rules  (logitech-trueforce-0.43.4-1.fc45.noarch)
+/usr/libexec/bluetooth/bluetoothd  (terra-bluez-5.87+1.git8750129efca8-2.fc45.x86_64)
+/usr/libexec/sunshine-postinst  (file /usr/libexec/sunshine-postinst is not owned by any package)
+
+## what loads the module uhid
+nothing in modules-load.d
+uhid uhid c10:239
+
+## udev rules that name uhid or uinput
+/usr/lib/udev/rules.d/71-uinput-dev-early-creation.rules:14:ACTION!="remove", KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"
+/usr/lib/udev/rules.d/71-logi-ffb-uhid.rules:6:KERNEL=="uhid", MODE="0666"
+/usr/lib/udev/rules.d/60-steam-input.rules:5:KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"
+/usr/lib/udev/rules.d/42-logitech-unify-permissions.rules:6:KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"
+/usr/lib/udev/rules.d/40-kdeconnect-uinput.rules:5:KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"
+/usr/lib/udev/rules.d/60-cecd-uinput.rules:1:SUBSYSTEM=="misc", KERNEL=="uinput", TAG+="uaccess"
+
+=================== the base of 0.1.7
+# 2026-12-11T09:01:38Z VIRTUAL: a container of '45.20261125', kernel modules 7.3.5-ogc3.1.fc45.x86_64
+no package logitech-trueforce
+
+## the program that the rule for /dev/uhid is meant for
+logi-ffb is not in this image
+
+## programs and libraries in the image that contain the text /dev/uhid
+/usr/libexec/bluetooth/bluetoothd  (terra-bluez-5.87+1.git8750129efca8-2.fc45.x86_64)
+/usr/libexec/sunshine-postinst  (file /usr/libexec/sunshine-postinst is not owned by any package)
+
+## what loads the module uhid
+nothing in modules-load.d
+uhid uhid c10:239
+
+## udev rules that name uhid or uinput
+/usr/lib/udev/rules.d/71-uinput-dev-early-creation.rules:14:ACTION!="remove", KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"
+/usr/lib/udev/rules.d/60-steam-input.rules:5:KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"
+/usr/lib/udev/rules.d/42-logitech-unify-permissions.rules:6:KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"
+/usr/lib/udev/rules.d/40-kdeconnect-uinput.rules:5:KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"
+/usr/lib/udev/rules.d/60-cecd-uinput.rules:1:SUBSYSTEM=="misc", KERNEL=="uinput", TAG+="uaccess"

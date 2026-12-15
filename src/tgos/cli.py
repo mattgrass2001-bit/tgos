@@ -41,11 +41,13 @@ def _latest_path() -> Path:
 
 
 def _load_last_attestation() -> tuple[dict | None, str]:
+    from .evidence import strict_json_loads
+
     latest = _latest_path()
     if not latest.exists():
         return None, ""
     try:
-        data = json.loads(latest.read_text())
+        data = strict_json_loads(latest.read_bytes())      # a key twice or deep nesting: unreadable (audit VER-3, VER-4)
         data["result"]["verdicts"]["eac_linux_v2_platform_requirements"]["state"]  # noqa: B018 - shape check
         return data, ""
     except (OSError, ValueError, KeyError, TypeError) as exc:
@@ -82,7 +84,7 @@ def describe_last_attestation(att: dict, pinned_key: str | None, boot_id: str | 
 def cmd_status(args) -> int:
     from .policy.checks import eac_v2_verdict, evaluate
     from .policy.wellknown import WellKnownKeys
-    from .status import collectors
+    from .status import boardinfo, collectors, tpminfo
 
     if hasattr(os, "geteuid") and os.geteuid() != 0:
         # Without root the event log and EFI variables are unreadable; reporting that as platform failures would be
@@ -94,6 +96,8 @@ def cmd_status(args) -> int:
     local = collectors.collect_local_measured_boot()
     checks = evaluate(local.measured, rt, WellKnownKeys.load(), local.context)
     verdict = eac_v2_verdict(checks)
+    tpm = tpminfo.read_linux(rt.virtualization)   # shown only: never part of a check, the verdict or the exit code (D-047)
+    board = boardinfo.read_linux(rt.virtualization)   # the same (D-048)
     attestation, att_problem = _load_last_attestation()
     att_check = None
     if attestation:
@@ -103,10 +107,13 @@ def cmd_status(args) -> int:
     if args.json:
         print(json.dumps({"checks": [c.to_dict() for c in checks], "verdict": verdict,
                           "last_attestation": attestation, "last_attestation_check": att_check,
-                          "last_attestation_problem": att_problem or None}, indent=2))
+                          "last_attestation_problem": att_problem or None, "tpm": tpm.to_dict(),
+                          "board": board.to_dict()}, indent=2))
     else:
         _print_checks([c.to_dict() for c in checks], verdict,
                       f"TGOS platform status (local measurements; kernel {rt.kernel_release}, virt={rt.virtualization})")
+        print("\n" + "\n".join(tpminfo.text_lines(tpm)))
+        print("\n" + "\n".join(boardinfo.text_lines(board)))
         if attestation:
             r = attestation["result"]
             print(f"\nLast remote attestation (saved; {att_check['boot']}): "
@@ -128,6 +135,9 @@ def cmd_attest(args) -> int:
                         allow_insecure_http=True if args.allow_insecure_http else None)
     except (AgentError, ValueError, OSError) as exc:
         print(f"attestation failed: {exc}", file=sys.stderr)
+        return EXIT_ERROR
+    except Exception as exc:  # noqa: BLE001 - a traceback would exit 1, which means 'not met' (audit VER-4)
+        print(f"attestation failed: unexpected {type(exc).__name__}: {exc}", file=sys.stderr)
         return EXIT_ERROR
     r = signed["result"]
     authenticated = signed.get("agent_check") == "authenticated"
@@ -189,15 +199,29 @@ def cmd_verifier(args) -> int:
     return 0
 
 
+def _signed_verdict(result: dict) -> str:
+    """The verdict and hardware trust that the signature covers, for people who read verify-result's output instead of
+    parsing the file themselves (audit VER-3)."""
+    verdicts = result.get("verdicts") if isinstance(result.get("verdicts"), dict) else {}
+    eac = verdicts.get("eac_linux_v2_platform_requirements")
+    state = eac.get("state") if isinstance(eac, dict) else None
+    trust = verdicts.get("hardware_trust")
+    return (f"signed verdict: {state if isinstance(state, str) else 'MISSING'}, "
+            f"hardware_trust: {trust if isinstance(trust, str) else 'MISSING'}")
+
+
 def cmd_verify_result(args) -> int:
     import base64
     import time
 
     from .agent.agent import _config
+    from .evidence import strict_json_loads
     from .verifier.service import result_lifetime, verify_result_signature
 
     try:
-        signed = json.loads(Path(args.file).read_text())
+        # Strict: with a key twice the signature covers the last value and another reader may keep the first (VER-3);
+        # nesting too deep is unreadable input, not a traceback (VER-4).
+        signed = strict_json_loads(Path(args.file).read_bytes())
         if not isinstance(signed, dict) or not isinstance(signed.get("result"), dict):
             raise ValueError("not a signed attestation result")
         want_challenge = base64.b64encode(bytes.fromhex(args.challenge)).decode() if args.challenge else None
@@ -231,17 +255,23 @@ def cmd_verify_result(args) -> int:
         if want and str(subject.get(key, "")).lower() != want.strip().lower():
             problems.append(f"subject.{key} is {subject.get(key)!r}, expected {want.strip().lower()!r}")
     if problems:
-        print("signature valid (pinned key) but " + "; ".join(problems))
+        print("signature valid (pinned key) but " + "; ".join(problems) + f"; {_signed_verdict(r)}")
         return 1
     checked = [n for n, v in (("challenge", want_challenge), ("AK name", args.expect_ak_name),
                               ("EK pseudonym", args.expect_ek_pseudonym)) if v]
     print("signature valid (pinned verifier key)" + (f"; {', '.join(checked)} as expected" if checked else "")
-          + f"; {lifetime_text}")
+          + f"; {lifetime_text}; {_signed_verdict(r)}")
     return 0
 
 
 def cmd_mode(args) -> int:
     from .mode import cli_main
+
+    return cli_main(args)
+
+
+def cmd_games(args) -> int:
+    from .games import cli_main
 
     return cli_main(args)
 
@@ -252,7 +282,18 @@ def cmd_bootentries(args) -> int:
     return cli_main(args)
 
 
+def _print_without_encoding_errors() -> None:
+    """Text that stdout's encoding cannot carry is printed as a backslash escape. Without this, one unpaired surrogate in
+    a printed field ended the process with UnicodeEncodeError and exit code 1, which means 'not met' (review RV-1). The
+    JSON readers refuse such text now; this keeps any other path from turning output into a verdict."""
+    try:
+        sys.stdout.reconfigure(errors="backslashreplace")
+    except (AttributeError, ValueError, OSError):   # a stand-in for stdout that is not a text stream
+        pass
+
+
 def main(argv: list[str] | None = None) -> int:
+    _print_without_encoding_errors()
     p = argparse.ArgumentParser(prog="tgos", description="TGOS platform integrity tooling")
     p.add_argument("--version", action="version", version=__version__)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -307,6 +348,10 @@ def main(argv: list[str] | None = None) -> int:
     _mode.add_arguments(s); s.set_defaults(fn=cmd_mode)
     s = sub.add_parser("bootentries", help="regenerate/show the General (developer) mode GRUB entries")
     _be.add_arguments(s); s.set_defaults(fn=cmd_bootentries)
+    from . import games as _games
+    s = sub.add_parser("games", help="which of your installed games have a Linux path, and which need Windows (reads your Steam libraries and the Epic games of Heroic and legendary)",
+                       epilog="Exit codes: 0 a Steam library was read, 1 none was found, 2 the game list could not be read, or run as root.")
+    _games.add_arguments(s); s.set_defaults(fn=cmd_games)
     args = p.parse_args(argv)
     return args.fn(args)
 

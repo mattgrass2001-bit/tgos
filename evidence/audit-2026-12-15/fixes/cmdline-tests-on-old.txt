@@ -1,0 +1,689 @@
+FFFFFFFFFFFFFFFFFFFFF.....FFFFFFFFFFFFFFFFFF...F..FFFFFFFFFFFFFFFFFFFFFF [ 79%]
+FFFFFFFFFFFFFFFFFFF                                                      [100%]
+=================================== FAILURES ===================================
+_ test_cmd1_debug_word_between_single_quotes_fails_k6[remote-systemd.debug_shell=1] _
+tests/test_audit_cmdline.py:72: in test_cmd1_debug_word_between_single_quotes_fails_k6
+    mb, c = assert_fails(argv, mode, reader="systemd's reading")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_audit_cmdline.py:45: in assert_fails
+    assert c["K-6"].status == FAIL, (c["K-6"].status, c["K-6"].detail[:400])
+E   AssertionError: ('pass', 'None of the known weakening or boot-control parameters that count in the verdict are present.')
+E   assert 'pass' == 'fail'
+E     
+E     - fail
+E     + pass
+_ test_cmd1_debug_word_between_single_quotes_fails_k6[remote-systemd.debug_shell] _
+tests/test_audit_cmdline.py:72: in test_cmd1_debug_word_between_single_quotes_fails_k6
+    mb, c = assert_fails(argv, mode, reader="systemd's reading")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_audit_cmdline.py:45: in assert_fails
+    assert c["K-6"].status == FAIL, (c["K-6"].status, c["K-6"].detail[:400])
+E   AssertionError: ('pass', 'None of the known weakening or boot-control parameters that count in the verdict are present.')
+E   assert 'pass' == 'fail'
+E     
+E     - fail
+E     + pass
+_ test_cmd1_debug_word_between_single_quotes_fails_k6[remote-rd.systemd.debug_shell=1] _
+tests/test_audit_cmdline.py:72: in test_cmd1_debug_word_between_single_quotes_fails_k6
+    mb, c = assert_fails(argv, mode, reader="systemd's reading")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_audit_cmdline.py:45: in assert_fails
+    assert c["K-6"].status == FAIL, (c["K-6"].status, c["K-6"].detail[:400])
+E   AssertionError: ('pass', 'None of the known weakening or boot-control parameters that count in the verdict are present.')
+E   assert 'pass' == 'fail'
+E     
+E     - fail
+E     + pass
+_ test_cmd1_debug_word_between_single_quotes_fails_k6[remote-systemd.break=pre-switch-root] _
+tests/test_audit_cmdline.py:72: in test_cmd1_debug_word_between_single_quotes_fails_k6
+    mb, c = assert_fails(argv, mode, reader="systemd's reading")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_audit_cmdline.py:45: in assert_fails
+    assert c["K-6"].status == FAIL, (c["K-6"].status, c["K-6"].detail[:400])
+E   AssertionError: ('pass', 'None of the known weakening or boot-control parameters that count in the verdict are present.')
+E   assert 'pass' == 'fail'
+E     
+E     - fail
+E     + pass
+_ test_cmd1_debug_word_between_single_quotes_fails_k6[local-systemd.debug_shell=1] _
+tests/test_audit_cmdline.py:72: in test_cmd1_debug_word_between_single_quotes_fails_k6
+    mb, c = assert_fails(argv, mode, reader="systemd's reading")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_audit_cmdline.py:45: in assert_fails
+    assert c["K-6"].status == FAIL, (c["K-6"].status, c["K-6"].detail[:400])
+E   AssertionError: ('pass', 'None of the known weakening or boot-control parameters that count in the verdict are present.')
+E   assert 'pass' == 'fail'
+E     
+E     - fail
+E     + pass
+_ test_cmd1_debug_word_between_single_quotes_fails_k6[local-systemd.debug_shell] _
+tests/test_audit_cmdline.py:72: in test_cmd1_debug_word_between_single_quotes_fails_k6
+    mb, c = assert_fails(argv, mode, reader="systemd's reading")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_audit_cmdline.py:45: in assert_fails
+    assert c["K-6"].status == FAIL, (c["K-6"].status, c["K-6"].detail[:400])
+E   AssertionError: ('pass', 'None of the known weakening or boot-control parameters that count in the verdict are present.')
+E   assert 'pass' == 'fail'
+E     
+E     - fail
+E     + pass
+_ test_cmd1_debug_word_between_single_quotes_fails_k6[local-rd.systemd.debug_shell=1] _
+tests/test_audit_cmdline.py:72: in test_cmd1_debug_word_between_single_quotes_fails_k6
+    mb, c = assert_fails(argv, mode, reader="systemd's reading")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_audit_cmdline.py:45: in assert_fails
+    assert c["K-6"].status == FAIL, (c["K-6"].status, c["K-6"].detail[:400])
+E   AssertionError: ('pass', 'None of the known weakening or boot-control parameters that count in the verdict are present.')
+E   assert 'pass' == 'fail'
+E     
+E     - fail
+E     + pass
+_ test_cmd1_debug_word_between_single_quotes_fails_k6[local-systemd.break=pre-switch-root] _
+tests/test_audit_cmdline.py:72: in test_cmd1_debug_word_between_single_quotes_fails_k6
+    mb, c = assert_fails(argv, mode, reader="systemd's reading")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_audit_cmdline.py:45: in assert_fails
+    assert c["K-6"].status == FAIL, (c["K-6"].status, c["K-6"].detail[:400])
+E   AssertionError: ('pass', 'None of the known weakening or boot-control parameters that count in the verdict are present.')
+E   assert 'pass' == 'fail'
+E     
+E     - fail
+E     + pass
+_______ test_cmd1_init_that_systemctl_switch_root_reads_fails_k6[remote] _______
+tests/test_audit_cmdline.py:83: in test_cmd1_init_that_systemctl_switch_root_reads_fails_k6
+    assert_fails(UNMARKED + ["p='\"'", "init=/bin/sh", "'\"'"], mode, reader="systemd's reading")
+tests/test_audit_cmdline.py:45: in assert_fails
+    assert c["K-6"].status == FAIL, (c["K-6"].status, c["K-6"].detail[:400])
+E   AssertionError: ('pass', 'None of the known weakening or boot-control parameters that count in the verdict are present.')
+E   assert 'pass' == 'fail'
+E     
+E     - fail
+E     + pass
+_______ test_cmd1_init_that_systemctl_switch_root_reads_fails_k6[local] ________
+tests/test_audit_cmdline.py:83: in test_cmd1_init_that_systemctl_switch_root_reads_fails_k6
+    assert_fails(UNMARKED + ["p='\"'", "init=/bin/sh", "'\"'"], mode, reader="systemd's reading")
+tests/test_audit_cmdline.py:45: in assert_fails
+    assert c["K-6"].status == FAIL, (c["K-6"].status, c["K-6"].detail[:400])
+E   AssertionError: ('pass', 'None of the known weakening or boot-control parameters that count in the verdict are present.')
+E   assert 'pass' == 'fail'
+E     
+E     - fail
+E     + pass
+____________ test_cmd1_older_systemd_reads_a_backslash_as_an_escape ____________
+tests/test_audit_cmdline.py:91: in test_cmd1_older_systemd_reads_a_backslash_as_an_escape
+    assert kcmd.systemd_split(line, retain_escape=False) == ['x="', "systemd.debug_shell=1", 'y="']
+           ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'tgos.policy.cmdline' has no attribute 'systemd_split'
+_ test_cmd1_word_inside_one_spaced_argument_that_a_shell_splits_off[rd.break] __
+tests/test_audit_cmdline.py:104: in test_cmd1_word_inside_one_spaced_argument_that_a_shell_splits_off
+    assert c["K-6"].status == FAIL and v["state"] == "not_met", c["K-6"].detail[:400]
+E   AssertionError: None of the known weakening or boot-control parameters that count in the verdict are present.
+E   assert ('pass' == 'fail'
+E     
+E     - fail
+E     + pass)
+_ test_cmd1_word_inside_one_spaced_argument_that_a_shell_splits_off[rd.shell=1] _
+tests/test_audit_cmdline.py:104: in test_cmd1_word_inside_one_spaced_argument_that_a_shell_splits_off
+    assert c["K-6"].status == FAIL and v["state"] == "not_met", c["K-6"].detail[:400]
+E   AssertionError: None of the known weakening or boot-control parameters that count in the verdict are present.
+E   assert ('pass' == 'fail'
+E     
+E     - fail
+E     + pass)
+_ test_cmd1_word_inside_one_spaced_argument_that_a_shell_splits_off[rd.systemd.break=pre-mount] _
+tests/test_audit_cmdline.py:104: in test_cmd1_word_inside_one_spaced_argument_that_a_shell_splits_off
+    assert c["K-6"].status == FAIL and v["state"] == "not_met", c["K-6"].detail[:400]
+E   AssertionError: None of the known weakening or boot-control parameters that count in the verdict are present.
+E   assert ('pass' == 'fail'
+E     
+E     - fail
+E     + pass)
+_ test_cmd1_word_inside_one_spaced_argument_that_a_shell_splits_off[init=/bin/sh] _
+tests/test_audit_cmdline.py:104: in test_cmd1_word_inside_one_spaced_argument_that_a_shell_splits_off
+    assert c["K-6"].status == FAIL and v["state"] == "not_met", c["K-6"].detail[:400]
+E   AssertionError: None of the known weakening or boot-control parameters that count in the verdict are present.
+E   assert ('pass' == 'fail'
+E     
+E     - fail
+E     + pass)
+_________ test_cmd1_words_after_a_second_dashes_fail_k6[remote-tail0] __________
+tests/test_audit_cmdline.py:112: in test_cmd1_words_after_a_second_dashes_fail_k6
+    assert_fails(UNMARKED + tail, mode)
+tests/test_audit_cmdline.py:45: in assert_fails
+    assert c["K-6"].status == FAIL, (c["K-6"].status, c["K-6"].detail[:400])
+E   AssertionError: ('pass', 'None of the known weakening or boot-control parameters that count in the verdict are present.')
+E   assert 'pass' == 'fail'
+E     
+E     - fail
+E     + pass
+_________ test_cmd1_words_after_a_second_dashes_fail_k6[remote-tail1] __________
+tests/test_audit_cmdline.py:112: in test_cmd1_words_after_a_second_dashes_fail_k6
+    assert_fails(UNMARKED + tail, mode)
+tests/test_audit_cmdline.py:45: in assert_fails
+    assert c["K-6"].status == FAIL, (c["K-6"].status, c["K-6"].detail[:400])
+E   AssertionError: ('pass', 'None of the known weakening or boot-control parameters that count in the verdict are present.')
+E   assert 'pass' == 'fail'
+E     
+E     - fail
+E     + pass
+_________ test_cmd1_words_after_a_second_dashes_fail_k6[remote-tail2] __________
+tests/test_audit_cmdline.py:112: in test_cmd1_words_after_a_second_dashes_fail_k6
+    assert_fails(UNMARKED + tail, mode)
+tests/test_audit_cmdline.py:45: in assert_fails
+    assert c["K-6"].status == FAIL, (c["K-6"].status, c["K-6"].detail[:400])
+E   AssertionError: ('pass', 'None of the known weakening or boot-control parameters that count in the verdict are present.')
+E   assert 'pass' == 'fail'
+E     
+E     - fail
+E     + pass
+__________ test_cmd1_words_after_a_second_dashes_fail_k6[local-tail0] __________
+tests/test_audit_cmdline.py:112: in test_cmd1_words_after_a_second_dashes_fail_k6
+    assert_fails(UNMARKED + tail, mode)
+tests/test_audit_cmdline.py:45: in assert_fails
+    assert c["K-6"].status == FAIL, (c["K-6"].status, c["K-6"].detail[:400])
+E   AssertionError: ('pass', 'None of the known weakening or boot-control parameters that count in the verdict are present.')
+E   assert 'pass' == 'fail'
+E     
+E     - fail
+E     + pass
+__________ test_cmd1_words_after_a_second_dashes_fail_k6[local-tail1] __________
+tests/test_audit_cmdline.py:112: in test_cmd1_words_after_a_second_dashes_fail_k6
+    assert_fails(UNMARKED + tail, mode)
+tests/test_audit_cmdline.py:45: in assert_fails
+    assert c["K-6"].status == FAIL, (c["K-6"].status, c["K-6"].detail[:400])
+E   AssertionError: ('pass', 'None of the known weakening or boot-control parameters that count in the verdict are present.')
+E   assert 'pass' == 'fail'
+E     
+E     - fail
+E     + pass
+__________ test_cmd1_words_after_a_second_dashes_fail_k6[local-tail2] __________
+tests/test_audit_cmdline.py:112: in test_cmd1_words_after_a_second_dashes_fail_k6
+    assert_fails(UNMARKED + tail, mode)
+tests/test_audit_cmdline.py:45: in assert_fails
+    assert c["K-6"].status == FAIL, (c["K-6"].status, c["K-6"].detail[:400])
+E   AssertionError: ('pass', 'None of the known weakening or boot-control parameters that count in the verdict are present.')
+E   assert 'pass' == 'fail'
+E     
+E     - fail
+E     + pass
+_ test_cmd2_module_option_after_dashes_fails_k6[remote-vfio.enable_unsafe_noiommu_mode=1] _
+tests/test_audit_cmdline.py:138: in test_cmd2_module_option_after_dashes_fails_k6
+    mb, c = assert_fails(UNMARKED + ["--", word], mode, reader="modprobe's reading")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_audit_cmdline.py:45: in assert_fails
+    assert c["K-6"].status == FAIL, (c["K-6"].status, c["K-6"].detail[:400])
+E   AssertionError: ('pass', 'None of the known weakening or boot-control parameters that count in the verdict are present.')
+E   assert 'pass' == 'fail'
+E     
+E     - fail
+E     + pass
+_ test_cmd2_module_option_after_dashes_fails_k6[remote-vfio_pci.disable_denylist=1] _
+tests/test_audit_cmdline.py:138: in test_cmd2_module_option_after_dashes_fails_k6
+    mb, c = assert_fails(UNMARKED + ["--", word], mode, reader="modprobe's reading")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_audit_cmdline.py:45: in assert_fails
+    assert c["K-6"].status == FAIL, (c["K-6"].status, c["K-6"].detail[:400])
+E   AssertionError: ('pass', 'None of the known weakening or boot-control parameters that count in the verdict are present.')
+E   assert 'pass' == 'fail'
+E     
+E     - fail
+E     + pass
+_ test_cmd2_module_option_after_dashes_fails_k6[remote-kvm.nx_huge_pages=off] __
+tests/test_audit_cmdline.py:138: in test_cmd2_module_option_after_dashes_fails_k6
+    mb, c = assert_fails(UNMARKED + ["--", word], mode, reader="modprobe's reading")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_audit_cmdline.py:45: in assert_fails
+    assert c["K-6"].status == FAIL, (c["K-6"].status, c["K-6"].detail[:400])
+E   AssertionError: ('pass', 'None of the known weakening or boot-control parameters that count in the verdict are present.')
+E   assert 'pass' == 'fail'
+E     
+E     - fail
+E     + pass
+_ test_cmd2_module_option_after_dashes_fails_k6[remote-kvm_intel.vmentry_l1d_flush=never] _
+tests/test_audit_cmdline.py:138: in test_cmd2_module_option_after_dashes_fails_k6
+    mb, c = assert_fails(UNMARKED + ["--", word], mode, reader="modprobe's reading")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_audit_cmdline.py:45: in assert_fails
+    assert c["K-6"].status == FAIL, (c["K-6"].status, c["K-6"].detail[:400])
+E   AssertionError: ('pass', 'None of the known weakening or boot-control parameters that count in the verdict are present.')
+E   assert 'pass' == 'fail'
+E     
+E     - fail
+E     + pass
+_ test_cmd2_module_option_after_dashes_fails_k6[local-vfio.enable_unsafe_noiommu_mode=1] _
+tests/test_audit_cmdline.py:138: in test_cmd2_module_option_after_dashes_fails_k6
+    mb, c = assert_fails(UNMARKED + ["--", word], mode, reader="modprobe's reading")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_audit_cmdline.py:45: in assert_fails
+    assert c["K-6"].status == FAIL, (c["K-6"].status, c["K-6"].detail[:400])
+E   AssertionError: ('pass', 'None of the known weakening or boot-control parameters that count in the verdict are present.')
+E   assert 'pass' == 'fail'
+E     
+E     - fail
+E     + pass
+_ test_cmd2_module_option_after_dashes_fails_k6[local-vfio_pci.disable_denylist=1] _
+tests/test_audit_cmdline.py:138: in test_cmd2_module_option_after_dashes_fails_k6
+    mb, c = assert_fails(UNMARKED + ["--", word], mode, reader="modprobe's reading")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_audit_cmdline.py:45: in assert_fails
+    assert c["K-6"].status == FAIL, (c["K-6"].status, c["K-6"].detail[:400])
+E   AssertionError: ('pass', 'None of the known weakening or boot-control parameters that count in the verdict are present.')
+E   assert 'pass' == 'fail'
+E     
+E     - fail
+E     + pass
+__ test_cmd2_module_option_after_dashes_fails_k6[local-kvm.nx_huge_pages=off] __
+tests/test_audit_cmdline.py:138: in test_cmd2_module_option_after_dashes_fails_k6
+    mb, c = assert_fails(UNMARKED + ["--", word], mode, reader="modprobe's reading")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_audit_cmdline.py:45: in assert_fails
+    assert c["K-6"].status == FAIL, (c["K-6"].status, c["K-6"].detail[:400])
+E   AssertionError: ('pass', 'None of the known weakening or boot-control parameters that count in the verdict are present.')
+E   assert 'pass' == 'fail'
+E     
+E     - fail
+E     + pass
+_ test_cmd2_module_option_after_dashes_fails_k6[local-kvm_intel.vmentry_l1d_flush=never] _
+tests/test_audit_cmdline.py:138: in test_cmd2_module_option_after_dashes_fails_k6
+    mb, c = assert_fails(UNMARKED + ["--", word], mode, reader="modprobe's reading")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_audit_cmdline.py:45: in assert_fails
+    assert c["K-6"].status == FAIL, (c["K-6"].status, c["K-6"].detail[:400])
+E   AssertionError: ('pass', 'None of the known weakening or boot-control parameters that count in the verdict are present.')
+E   assert 'pass' == 'fail'
+E     
+E     - fail
+E     + pass
+___ test_cmd2_other_module_options_after_dashes_fail_k6[kgdboc.kgdboc=ttyS0] ___
+tests/test_audit_cmdline.py:148: in test_cmd2_other_module_options_after_dashes_fail_k6
+    assert any("modprobe's reading" in f for f in found), found
+E   AssertionError: []
+E   assert False
+E    +  where False = any(<generator object test_cmd2_other_module_options_after_dashes_fail_k6.<locals>.<genexpr> at 0x7f7e4240fd30>)
+_ test_cmd2_other_module_options_after_dashes_fail_k6[virtio_mmio.device=4K@0xfeb00000:5] _
+tests/test_audit_cmdline.py:148: in test_cmd2_other_module_options_after_dashes_fail_k6
+    assert any("modprobe's reading" in f for f in found), found
+E   AssertionError: []
+E   assert False
+E    +  where False = any(<generator object test_cmd2_other_module_options_after_dashes_fail_k6.<locals>.<genexpr> at 0x7f7e42597030>)
+_ test_cmd2_other_module_options_after_dashes_fail_k6[vfio-pci.disable-denylist=1] _
+tests/test_audit_cmdline.py:148: in test_cmd2_other_module_options_after_dashes_fail_k6
+    assert any("modprobe's reading" in f for f in found), found
+E   AssertionError: []
+E   assert False
+E    +  where False = any(<generator object test_cmd2_other_module_options_after_dashes_fail_k6.<locals>.<genexpr> at 0x7f7e425b3c60>)
+_ test_cmd2_other_module_options_after_dashes_fail_k6["vfio.enable_unsafe_noiommu_mode=1 x"] _
+tests/test_audit_cmdline.py:148: in test_cmd2_other_module_options_after_dashes_fail_k6
+    assert any("modprobe's reading" in f for f in found), found
+E   AssertionError: []
+E   assert False
+E    +  where False = any(<generator object test_cmd2_other_module_options_after_dashes_fail_k6.<locals>.<genexpr> at 0x7f7e42540e10>)
+_ test_cmd2_module_option_given_for_an_alias_fails_k6[remote-char-major-10-196.enable_unsafe_noiommu_mode=1] _
+tests/test_audit_cmdline.py:159: in test_cmd2_module_option_given_for_an_alias_fails_k6
+    assert_fails(UNMARKED + [word], mode, reader="alias")
+tests/test_audit_cmdline.py:45: in assert_fails
+    assert c["K-6"].status == FAIL, (c["K-6"].status, c["K-6"].detail[:400])
+E   AssertionError: ('pass', 'None of the known weakening or boot-control parameters that count in the verdict are present.')
+E   assert 'pass' == 'fail'
+E     
+E     - fail
+E     + pass
+_ test_cmd2_module_option_given_for_an_alias_fails_k6[remote-cpu:type:x86,ven0000fam0006mod009A:feature:,0000.vmentry_l1d_flush=never] _
+tests/test_audit_cmdline.py:159: in test_cmd2_module_option_given_for_an_alias_fails_k6
+    assert_fails(UNMARKED + [word], mode, reader="alias")
+tests/test_audit_cmdline.py:45: in assert_fails
+    assert c["K-6"].status == FAIL, (c["K-6"].status, c["K-6"].detail[:400])
+E   AssertionError: ('pass', 'None of the known weakening or boot-control parameters that count in the verdict are present.')
+E   assert 'pass' == 'fail'
+E     
+E     - fail
+E     + pass
+_ test_cmd2_module_option_given_for_an_alias_fails_k6[remote-char-major-10-232.nx_huge_pages=off] _
+tests/test_audit_cmdline.py:159: in test_cmd2_module_option_given_for_an_alias_fails_k6
+    assert_fails(UNMARKED + [word], mode, reader="alias")
+tests/test_audit_cmdline.py:45: in assert_fails
+    assert c["K-6"].status == FAIL, (c["K-6"].status, c["K-6"].detail[:400])
+E   AssertionError: ('pass', 'None of the known weakening or boot-control parameters that count in the verdict are present.')
+E   assert 'pass' == 'fail'
+E     
+E     - fail
+E     + pass
+_ test_cmd2_module_option_given_for_an_alias_fails_k6[local-char-major-10-196.enable_unsafe_noiommu_mode=1] _
+tests/test_audit_cmdline.py:159: in test_cmd2_module_option_given_for_an_alias_fails_k6
+    assert_fails(UNMARKED + [word], mode, reader="alias")
+tests/test_audit_cmdline.py:45: in assert_fails
+    assert c["K-6"].status == FAIL, (c["K-6"].status, c["K-6"].detail[:400])
+E   AssertionError: ('pass', 'None of the known weakening or boot-control parameters that count in the verdict are present.')
+E   assert 'pass' == 'fail'
+E     
+E     - fail
+E     + pass
+_ test_cmd2_module_option_given_for_an_alias_fails_k6[local-cpu:type:x86,ven0000fam0006mod009A:feature:,0000.vmentry_l1d_flush=never] _
+tests/test_audit_cmdline.py:159: in test_cmd2_module_option_given_for_an_alias_fails_k6
+    assert_fails(UNMARKED + [word], mode, reader="alias")
+tests/test_audit_cmdline.py:45: in assert_fails
+    assert c["K-6"].status == FAIL, (c["K-6"].status, c["K-6"].detail[:400])
+E   AssertionError: ('pass', 'None of the known weakening or boot-control parameters that count in the verdict are present.')
+E   assert 'pass' == 'fail'
+E     
+E     - fail
+E     + pass
+_ test_cmd2_module_option_given_for_an_alias_fails_k6[local-char-major-10-232.nx_huge_pages=off] _
+tests/test_audit_cmdline.py:159: in test_cmd2_module_option_given_for_an_alias_fails_k6
+    assert_fails(UNMARKED + [word], mode, reader="alias")
+tests/test_audit_cmdline.py:45: in assert_fails
+    assert c["K-6"].status == FAIL, (c["K-6"].status, c["K-6"].detail[:400])
+E   AssertionError: ('pass', 'None of the known weakening or boot-control parameters that count in the verdict are present.')
+E   assert 'pass' == 'fail'
+E     
+E     - fail
+E     + pass
+_____ test_cmd2_control_harmless_module_options_stay_uncounted[tail3-warn] _____
+tests/test_audit_cmdline.py:171: in test_cmd2_control_harmless_module_options_stay_uncounted
+    assert_met(UNMARKED + tail, status=status)
+tests/test_audit_cmdline.py:55: in assert_met
+    assert c["K-6"].status == status and v["state"] == "met", (c["K-6"].status, c["K-6"].detail[:400], v["failing"])
+E   AssertionError: ('pass', 'None of the known weakening or boot-control parameters that count in the verdict are present.', [])
+E   assert ('pass' == 'warn'
+E     
+E     - warn
+E     + pass)
+_____ test_cmd2_every_counted_module_parameter_is_judged_in_kmods_reading ______
+tests/test_audit_cmdline.py:179: in test_cmd2_every_counted_module_parameter_is_judged_in_kmods_reading
+    assert sorted(k for k in dotted if k not in kernel_own) == sorted(kcmd._MODULE_OPTIONS)
+                                                                      ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'tgos.policy.cmdline' has no attribute '_MODULE_OPTIONS'
+_________________ test_systemd_split_port[a b\tc\nd\re-words0] _________________
+tests/test_audit_cmdline.py:196: in test_systemd_split_port
+    assert kcmd.systemd_split(line) == words
+           ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'tgos.policy.cmdline' has no attribute 'systemd_split'
+_________________ test_systemd_split_port[a\x0bb \x0cc-words1] _________________
+tests/test_audit_cmdline.py:196: in test_systemd_split_port
+    assert kcmd.systemd_split(line) == words
+           ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'tgos.policy.cmdline' has no attribute 'systemd_split'
+__________________ test_systemd_split_port[  a   b  -words2] ___________________
+tests/test_audit_cmdline.py:196: in test_systemd_split_port
+    assert kcmd.systemd_split(line) == words
+           ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'tgos.policy.cmdline' has no attribute 'systemd_split'
+_______________ test_systemd_split_port[p='x y' q="a b"-words3] ________________
+tests/test_audit_cmdline.py:196: in test_systemd_split_port
+    assert kcmd.systemd_split(line) == words
+           ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'tgos.policy.cmdline' has no attribute 'systemd_split'
+_________________ test_systemd_split_port[p='"' "it's"-words4] _________________
+tests/test_audit_cmdline.py:196: in test_systemd_split_port
+    assert kcmd.systemd_split(line) == words
+           ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'tgos.policy.cmdline' has no attribute 'systemd_split'
+__________________ test_systemd_split_port[a''b '' ""-words5] __________________
+tests/test_audit_cmdline.py:196: in test_systemd_split_port
+    assert kcmd.systemd_split(line) == words
+           ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'tgos.policy.cmdline' has no attribute 'systemd_split'
+____________________ test_systemd_split_port[a 'b c-words6] ____________________
+tests/test_audit_cmdline.py:196: in test_systemd_split_port
+    assert kcmd.systemd_split(line) == words
+           ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'tgos.policy.cmdline' has no attribute 'systemd_split'
+____________________ test_systemd_split_port[a\\ b-words7] _____________________
+tests/test_audit_cmdline.py:196: in test_systemd_split_port
+    assert kcmd.systemd_split(line) == words
+           ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'tgos.policy.cmdline' has no attribute 'systemd_split'
+___________ test_systemd_split_port[p=\\'\\"\\' w \\'\\"\\'-words8] ____________
+tests/test_audit_cmdline.py:196: in test_systemd_split_port
+    assert kcmd.systemd_split(line) == words
+           ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'tgos.policy.cmdline' has no attribute 'systemd_split'
+________ test_systemd_split_port_without_retain_escape[a\\ b c-words0] _________
+tests/test_audit_cmdline.py:206: in test_systemd_split_port_without_retain_escape
+    assert kcmd.systemd_split(line, retain_escape=False) == words
+           ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'tgos.policy.cmdline' has no attribute 'systemd_split'
+_______ test_systemd_split_port_without_retain_escape['a\\'b' c-words1] ________
+tests/test_audit_cmdline.py:206: in test_systemd_split_port_without_retain_escape
+    assert kcmd.systemd_split(line, retain_escape=False) == words
+           ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'tgos.policy.cmdline' has no attribute 'systemd_split'
+__________ test_systemd_split_port_without_retain_escape[a\\-words2] ___________
+tests/test_audit_cmdline.py:206: in test_systemd_split_port_without_retain_escape
+    assert kcmd.systemd_split(line, retain_escape=False) == words
+           ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'tgos.policy.cmdline' has no attribute 'systemd_split'
+_ test_systemd_split_port_without_retain_escape[p=\\'\\"\\' w \\'\\"\\'-words3] _
+tests/test_audit_cmdline.py:206: in test_systemd_split_port_without_retain_escape
+    assert kcmd.systemd_split(line, retain_escape=False) == words
+           ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'tgos.policy.cmdline' has no attribute 'systemd_split'
+_________ test_older_systemd_reads_grubs_escaped_arguments_back[argv0] _________
+tests/test_audit_cmdline.py:212: in test_older_systemd_reads_grubs_escaped_arguments_back
+    assert kcmd.systemd_split(grub_cmdline(argv), retain_escape=False) == argv
+           ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'tgos.policy.cmdline' has no attribute 'systemd_split'
+_________ test_older_systemd_reads_grubs_escaped_arguments_back[argv1] _________
+tests/test_audit_cmdline.py:212: in test_older_systemd_reads_grubs_escaped_arguments_back
+    assert kcmd.systemd_split(grub_cmdline(argv), retain_escape=False) == argv
+           ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'tgos.policy.cmdline' has no attribute 'systemd_split'
+_________ test_older_systemd_reads_grubs_escaped_arguments_back[argv2] _________
+tests/test_audit_cmdline.py:212: in test_older_systemd_reads_grubs_escaped_arguments_back
+    assert kcmd.systemd_split(grub_cmdline(argv), retain_escape=False) == argv
+           ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'tgos.policy.cmdline' has no attribute 'systemd_split'
+__________ test_kmod_kcmdline_port[a.b=c d.e f g=h i.j.k=l-options0] ___________
+tests/test_audit_cmdline.py:228: in test_kmod_kcmdline_port
+    assert kcmd.kmod_kcmdline(line) == options
+           ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'tgos.policy.cmdline' has no attribute 'kmod_kcmdline'
+____________ test_kmod_kcmdline_port["m.n=o p" q.r="s t"-options1] _____________
+tests/test_audit_cmdline.py:228: in test_kmod_kcmdline_port
+    assert kcmd.kmod_kcmdline(line) == options
+           ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'tgos.policy.cmdline' has no attribute 'kmod_kcmdline'
+_______________ test_kmod_kcmdline_port[x"a.b=c" y.z=1-options2] _______________
+tests/test_audit_cmdline.py:228: in test_kmod_kcmdline_port
+    assert kcmd.kmod_kcmdline(line) == options
+           ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'tgos.policy.cmdline' has no attribute 'kmod_kcmdline'
+______________ test_kmod_kcmdline_port["a b.c=1" d.e=2-options3] _______________
+tests/test_audit_cmdline.py:228: in test_kmod_kcmdline_port
+    assert kcmd.kmod_kcmdline(line) == options
+           ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'tgos.policy.cmdline' has no attribute 'kmod_kcmdline'
+________________ test_kmod_kcmdline_port[a.b=1\tc.d=2-options4] ________________
+tests/test_audit_cmdline.py:228: in test_kmod_kcmdline_port
+    assert kcmd.kmod_kcmdline(line) == options
+           ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'tgos.policy.cmdline' has no attribute 'kmod_kcmdline'
+________________ test_kmod_kcmdline_port[a.b=1\nc.d=2-options5] ________________
+tests/test_audit_cmdline.py:228: in test_kmod_kcmdline_port
+    assert kcmd.kmod_kcmdline(line) == options
+           ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'tgos.policy.cmdline' has no attribute 'kmod_kcmdline'
+______________ test_kmod_kcmdline_port[-- u.v=w -- x.y-options6] _______________
+tests/test_audit_cmdline.py:228: in test_kmod_kcmdline_port
+    assert kcmd.kmod_kcmdline(line) == options
+           ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'tgos.policy.cmdline' has no attribute 'kmod_kcmdline'
+_________________ test_kmod_kcmdline_port[a-b.c-d=1-options7] __________________
+tests/test_audit_cmdline.py:228: in test_kmod_kcmdline_port
+    assert kcmd.kmod_kcmdline(line) == options
+           ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'tgos.policy.cmdline' has no attribute 'kmod_kcmdline'
+__________ test_kmod_kcmdline_port[a[x-y].b=1 a].b=1 a[.b=1-options8] __________
+tests/test_audit_cmdline.py:228: in test_kmod_kcmdline_port
+    assert kcmd.kmod_kcmdline(line) == options
+           ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'tgos.policy.cmdline' has no attribute 'kmod_kcmdline'
+_______ test_kmod_kcmdline_port[modprobe.blacklist=a,b x.y="1-options9] ________
+tests/test_audit_cmdline.py:228: in test_kmod_kcmdline_port
+    assert kcmd.kmod_kcmdline(line) == options
+           ^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'tgos.policy.cmdline' has no attribute 'kmod_kcmdline'
+______ test_kmod_options_are_read_by_the_kernels_module_parameter_parser _______
+tests/test_audit_cmdline.py:233: in test_kmod_options_are_read_by_the_kernels_module_parameter_parser
+    assert ("vfio.enable_unsafe_noiommu_mode", "1", "vfio.enable_unsafe_noiommu_mode=1") in cmd.kmod_tokens
+                                                                                            ^^^^^^^^^^^^^^^
+E   AttributeError: 'KernelCmdline' object has no attribute 'kmod_tokens'
+__________ test_dracut_getarg_split_port[a -- b "c d" e="1 2"-args0] ___________
+tests/test_audit_cmdline.py:242: in test_dracut_getarg_split_port
+    assert kcmd.dracut_getarg_split(line) == args
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'tgos.policy.cmdline' has no attribute 'dracut_getarg_split'
+________________ test_dracut_getarg_split_port[a\xa0b c-args1] _________________
+tests/test_audit_cmdline.py:242: in test_dracut_getarg_split_port
+    assert kcmd.dracut_getarg_split(line) == args
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 'tgos.policy.cmdline' has no attribute 'dracut_getarg_split'
+____________________________ test_shell_split_port _____________________________
+tests/test_audit_cmdline.py:246: in test_shell_split_port
+    assert kcmd.shell_split(" \"p=a rd.break b\"\t'x'\ny\vz ") == ["\"p=a", "rd.break", "b\"", "'x'", "y\vz"]
+           ^^^^^^^^^^^^^^^^
+E   AttributeError: module 'tgos.policy.cmdline' has no attribute 'shell_split'
+__ test_proc_cmdline_is_what_the_kernel_shows[root=x ro-BOOT_IMAGE=root=x ro] __
+tests/test_audit_cmdline.py:252: in test_proc_cmdline_is_what_the_kernel_shows
+    assert kcmd.parse(raw).proc == proc
+           ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'KernelCmdline' object has no attribute 'proc'
+_ test_proc_cmdline_is_what_the_kernel_shows[BOOT_IMAGE=/k root=x-BOOT_IMAGE=/k root=x] _
+tests/test_audit_cmdline.py:252: in test_proc_cmdline_is_what_the_kernel_shows
+    assert kcmd.parse(raw).proc == proc
+           ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'KernelCmdline' object has no attribute 'proc'
+_ test_proc_cmdline_is_what_the_kernel_shows[(hd0,gpt2)/k a\x00-BOOT_IMAGE=(hd0,gpt2)/k a] _
+tests/test_audit_cmdline.py:252: in test_proc_cmdline_is_what_the_kernel_shows
+    assert kcmd.parse(raw).proc == proc
+           ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'KernelCmdline' object has no attribute 'proc'
+_ test_control_honest_lines_read_the_same_with_and_without_the_user_space_readers[188_0] _
+tests/test_audit_cmdline.py:272: in test_control_honest_lines_read_the_same_with_and_without_the_user_space_readers
+    assert cmd.proc
+           ^^^^^^^^
+E   AttributeError: 'KernelCmdline' object has no attribute 'proc'
+_ test_control_honest_lines_read_the_same_with_and_without_the_user_space_readers[188_1] _
+tests/test_audit_cmdline.py:272: in test_control_honest_lines_read_the_same_with_and_without_the_user_space_readers
+    assert cmd.proc
+           ^^^^^^^^
+E   AttributeError: 'KernelCmdline' object has no attribute 'proc'
+_ test_control_honest_lines_read_the_same_with_and_without_the_user_space_readers[188_2] _
+tests/test_audit_cmdline.py:272: in test_control_honest_lines_read_the_same_with_and_without_the_user_space_readers
+    assert cmd.proc
+           ^^^^^^^^
+E   AttributeError: 'KernelCmdline' object has no attribute 'proc'
+_ test_control_honest_lines_read_the_same_with_and_without_the_user_space_readers[415] _
+tests/test_audit_cmdline.py:272: in test_control_honest_lines_read_the_same_with_and_without_the_user_space_readers
+    assert cmd.proc
+           ^^^^^^^^
+E   AttributeError: 'KernelCmdline' object has no attribute 'proc'
+_ test_control_honest_lines_read_the_same_with_and_without_the_user_space_readers[821] _
+tests/test_audit_cmdline.py:272: in test_control_honest_lines_read_the_same_with_and_without_the_user_space_readers
+    assert cmd.proc
+           ^^^^^^^^
+E   AttributeError: 'KernelCmdline' object has no attribute 'proc'
+_ test_control_honest_lines_read_the_same_with_and_without_the_user_space_readers[603] _
+tests/test_audit_cmdline.py:272: in test_control_honest_lines_read_the_same_with_and_without_the_user_space_readers
+    assert cmd.proc
+           ^^^^^^^^
+E   AttributeError: 'KernelCmdline' object has no attribute 'proc'
+_ test_control_honest_lines_read_the_same_with_and_without_the_user_space_readers[583] _
+tests/test_audit_cmdline.py:272: in test_control_honest_lines_read_the_same_with_and_without_the_user_space_readers
+    assert cmd.proc
+           ^^^^^^^^
+E   AttributeError: 'KernelCmdline' object has no attribute 'proc'
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/test_audit_cmdline.py::test_cmd1_control_words_no_reader_applies_stay_uncounted[argv0]
+PASSED tests/test_audit_cmdline.py::test_cmd1_control_words_no_reader_applies_stay_uncounted[argv1]
+PASSED tests/test_audit_cmdline.py::test_cmd1_control_words_no_reader_applies_stay_uncounted[argv2]
+PASSED tests/test_audit_cmdline.py::test_cmd1_control_words_no_reader_applies_stay_uncounted[argv3]
+PASSED tests/test_audit_cmdline.py::test_cmd1_control_words_no_reader_applies_stay_uncounted[argv4]
+PASSED tests/test_audit_cmdline.py::test_cmd2_control_harmless_module_options_stay_uncounted[tail0-pass]
+PASSED tests/test_audit_cmdline.py::test_cmd2_control_harmless_module_options_stay_uncounted[tail1-pass]
+PASSED tests/test_audit_cmdline.py::test_cmd2_control_harmless_module_options_stay_uncounted[tail2-pass]
+PASSED tests/test_audit_cmdline.py::test_cmd2_control_harmless_module_options_stay_uncounted[tail4-pass]
+PASSED tests/test_audit_cmdline.py::test_cmd2_control_harmless_module_options_stay_uncounted[tail5-pass]
+FAILED tests/test_audit_cmdline.py::test_cmd1_debug_word_between_single_quotes_fails_k6[remote-systemd.debug_shell=1]
+FAILED tests/test_audit_cmdline.py::test_cmd1_debug_word_between_single_quotes_fails_k6[remote-systemd.debug_shell]
+FAILED tests/test_audit_cmdline.py::test_cmd1_debug_word_between_single_quotes_fails_k6[remote-rd.systemd.debug_shell=1]
+FAILED tests/test_audit_cmdline.py::test_cmd1_debug_word_between_single_quotes_fails_k6[remote-systemd.break=pre-switch-root]
+FAILED tests/test_audit_cmdline.py::test_cmd1_debug_word_between_single_quotes_fails_k6[local-systemd.debug_shell=1]
+FAILED tests/test_audit_cmdline.py::test_cmd1_debug_word_between_single_quotes_fails_k6[local-systemd.debug_shell]
+FAILED tests/test_audit_cmdline.py::test_cmd1_debug_word_between_single_quotes_fails_k6[local-rd.systemd.debug_shell=1]
+FAILED tests/test_audit_cmdline.py::test_cmd1_debug_word_between_single_quotes_fails_k6[local-systemd.break=pre-switch-root]
+FAILED tests/test_audit_cmdline.py::test_cmd1_init_that_systemctl_switch_root_reads_fails_k6[remote]
+FAILED tests/test_audit_cmdline.py::test_cmd1_init_that_systemctl_switch_root_reads_fails_k6[local]
+FAILED tests/test_audit_cmdline.py::test_cmd1_older_systemd_reads_a_backslash_as_an_escape
+FAILED tests/test_audit_cmdline.py::test_cmd1_word_inside_one_spaced_argument_that_a_shell_splits_off[rd.break]
+FAILED tests/test_audit_cmdline.py::test_cmd1_word_inside_one_spaced_argument_that_a_shell_splits_off[rd.shell=1]
+FAILED tests/test_audit_cmdline.py::test_cmd1_word_inside_one_spaced_argument_that_a_shell_splits_off[rd.systemd.break=pre-mount]
+FAILED tests/test_audit_cmdline.py::test_cmd1_word_inside_one_spaced_argument_that_a_shell_splits_off[init=/bin/sh]
+FAILED tests/test_audit_cmdline.py::test_cmd1_words_after_a_second_dashes_fail_k6[remote-tail0]
+FAILED tests/test_audit_cmdline.py::test_cmd1_words_after_a_second_dashes_fail_k6[remote-tail1]
+FAILED tests/test_audit_cmdline.py::test_cmd1_words_after_a_second_dashes_fail_k6[remote-tail2]
+FAILED tests/test_audit_cmdline.py::test_cmd1_words_after_a_second_dashes_fail_k6[local-tail0]
+FAILED tests/test_audit_cmdline.py::test_cmd1_words_after_a_second_dashes_fail_k6[local-tail1]
+FAILED tests/test_audit_cmdline.py::test_cmd1_words_after_a_second_dashes_fail_k6[local-tail2]
+FAILED tests/test_audit_cmdline.py::test_cmd2_module_option_after_dashes_fails_k6[remote-vfio.enable_unsafe_noiommu_mode=1]
+FAILED tests/test_audit_cmdline.py::test_cmd2_module_option_after_dashes_fails_k6[remote-vfio_pci.disable_denylist=1]
+FAILED tests/test_audit_cmdline.py::test_cmd2_module_option_after_dashes_fails_k6[remote-kvm.nx_huge_pages=off]
+FAILED tests/test_audit_cmdline.py::test_cmd2_module_option_after_dashes_fails_k6[remote-kvm_intel.vmentry_l1d_flush=never]
+FAILED tests/test_audit_cmdline.py::test_cmd2_module_option_after_dashes_fails_k6[local-vfio.enable_unsafe_noiommu_mode=1]
+FAILED tests/test_audit_cmdline.py::test_cmd2_module_option_after_dashes_fails_k6[local-vfio_pci.disable_denylist=1]
+FAILED tests/test_audit_cmdline.py::test_cmd2_module_option_after_dashes_fails_k6[local-kvm.nx_huge_pages=off]
+FAILED tests/test_audit_cmdline.py::test_cmd2_module_option_after_dashes_fails_k6[local-kvm_intel.vmentry_l1d_flush=never]
+FAILED tests/test_audit_cmdline.py::test_cmd2_other_module_options_after_dashes_fail_k6[kgdboc.kgdboc=ttyS0]
+FAILED tests/test_audit_cmdline.py::test_cmd2_other_module_options_after_dashes_fail_k6[virtio_mmio.device=4K@0xfeb00000:5]
+FAILED tests/test_audit_cmdline.py::test_cmd2_other_module_options_after_dashes_fail_k6[vfio-pci.disable-denylist=1]
+FAILED tests/test_audit_cmdline.py::test_cmd2_other_module_options_after_dashes_fail_k6["vfio.enable_unsafe_noiommu_mode=1 x"]
+FAILED tests/test_audit_cmdline.py::test_cmd2_module_option_given_for_an_alias_fails_k6[remote-char-major-10-196.enable_unsafe_noiommu_mode=1]
+FAILED tests/test_audit_cmdline.py::test_cmd2_module_option_given_for_an_alias_fails_k6[remote-cpu:type:x86,ven0000fam0006mod009A:feature:,0000.vmentry_l1d_flush=never]
+FAILED tests/test_audit_cmdline.py::test_cmd2_module_option_given_for_an_alias_fails_k6[remote-char-major-10-232.nx_huge_pages=off]
+FAILED tests/test_audit_cmdline.py::test_cmd2_module_option_given_for_an_alias_fails_k6[local-char-major-10-196.enable_unsafe_noiommu_mode=1]
+FAILED tests/test_audit_cmdline.py::test_cmd2_module_option_given_for_an_alias_fails_k6[local-cpu:type:x86,ven0000fam0006mod009A:feature:,0000.vmentry_l1d_flush=never]
+FAILED tests/test_audit_cmdline.py::test_cmd2_module_option_given_for_an_alias_fails_k6[local-char-major-10-232.nx_huge_pages=off]
+FAILED tests/test_audit_cmdline.py::test_cmd2_control_harmless_module_options_stay_uncounted[tail3-warn]
+FAILED tests/test_audit_cmdline.py::test_cmd2_every_counted_module_parameter_is_judged_in_kmods_reading
+FAILED tests/test_audit_cmdline.py::test_systemd_split_port[a b\tc\nd\re-words0]
+FAILED tests/test_audit_cmdline.py::test_systemd_split_port[a\x0bb \x0cc-words1]
+FAILED tests/test_audit_cmdline.py::test_systemd_split_port[  a   b  -words2]
+FAILED tests/test_audit_cmdline.py::test_systemd_split_port[p='x y' q="a b"-words3]
+FAILED tests/test_audit_cmdline.py::test_systemd_split_port[p='"' "it's"-words4]
+FAILED tests/test_audit_cmdline.py::test_systemd_split_port[a''b '' ""-words5]
+FAILED tests/test_audit_cmdline.py::test_systemd_split_port[a 'b c-words6] - ...
+FAILED tests/test_audit_cmdline.py::test_systemd_split_port[a\\ b-words7] - A...
+FAILED tests/test_audit_cmdline.py::test_systemd_split_port[p=\\'\\"\\' w \\'\\"\\'-words8]
+FAILED tests/test_audit_cmdline.py::test_systemd_split_port_without_retain_escape[a\\ b c-words0]
+FAILED tests/test_audit_cmdline.py::test_systemd_split_port_without_retain_escape['a\\'b' c-words1]
+FAILED tests/test_audit_cmdline.py::test_systemd_split_port_without_retain_escape[a\\-words2]
+FAILED tests/test_audit_cmdline.py::test_systemd_split_port_without_retain_escape[p=\\'\\"\\' w \\'\\"\\'-words3]
+FAILED tests/test_audit_cmdline.py::test_older_systemd_reads_grubs_escaped_arguments_back[argv0]
+FAILED tests/test_audit_cmdline.py::test_older_systemd_reads_grubs_escaped_arguments_back[argv1]
+FAILED tests/test_audit_cmdline.py::test_older_systemd_reads_grubs_escaped_arguments_back[argv2]
+FAILED tests/test_audit_cmdline.py::test_kmod_kcmdline_port[a.b=c d.e f g=h i.j.k=l-options0]
+FAILED tests/test_audit_cmdline.py::test_kmod_kcmdline_port["m.n=o p" q.r="s t"-options1]
+FAILED tests/test_audit_cmdline.py::test_kmod_kcmdline_port[x"a.b=c" y.z=1-options2]
+FAILED tests/test_audit_cmdline.py::test_kmod_kcmdline_port["a b.c=1" d.e=2-options3]
+FAILED tests/test_audit_cmdline.py::test_kmod_kcmdline_port[a.b=1\tc.d=2-options4]
+FAILED tests/test_audit_cmdline.py::test_kmod_kcmdline_port[a.b=1\nc.d=2-options5]
+FAILED tests/test_audit_cmdline.py::test_kmod_kcmdline_port[-- u.v=w -- x.y-options6]
+FAILED tests/test_audit_cmdline.py::test_kmod_kcmdline_port[a-b.c-d=1-options7]
+FAILED tests/test_audit_cmdline.py::test_kmod_kcmdline_port[a[x-y].b=1 a].b=1 a[.b=1-options8]
+FAILED tests/test_audit_cmdline.py::test_kmod_kcmdline_port[modprobe.blacklist=a,b x.y="1-options9]
+FAILED tests/test_audit_cmdline.py::test_kmod_options_are_read_by_the_kernels_module_parameter_parser
+FAILED tests/test_audit_cmdline.py::test_dracut_getarg_split_port[a -- b "c d" e="1 2"-args0]
+FAILED tests/test_audit_cmdline.py::test_dracut_getarg_split_port[a\xa0b c-args1]
+FAILED tests/test_audit_cmdline.py::test_shell_split_port - AttributeError: m...
+FAILED tests/test_audit_cmdline.py::test_proc_cmdline_is_what_the_kernel_shows[root=x ro-BOOT_IMAGE=root=x ro]
+FAILED tests/test_audit_cmdline.py::test_proc_cmdline_is_what_the_kernel_shows[BOOT_IMAGE=/k root=x-BOOT_IMAGE=/k root=x]
+FAILED tests/test_audit_cmdline.py::test_proc_cmdline_is_what_the_kernel_shows[(hd0,gpt2)/k a\x00-BOOT_IMAGE=(hd0,gpt2)/k a]
+FAILED tests/test_audit_cmdline.py::test_control_honest_lines_read_the_same_with_and_without_the_user_space_readers[188_0]
+FAILED tests/test_audit_cmdline.py::test_control_honest_lines_read_the_same_with_and_without_the_user_space_readers[188_1]
+FAILED tests/test_audit_cmdline.py::test_control_honest_lines_read_the_same_with_and_without_the_user_space_readers[188_2]
+FAILED tests/test_audit_cmdline.py::test_control_honest_lines_read_the_same_with_and_without_the_user_space_readers[415]
+FAILED tests/test_audit_cmdline.py::test_control_honest_lines_read_the_same_with_and_without_the_user_space_readers[821]
+FAILED tests/test_audit_cmdline.py::test_control_honest_lines_read_the_same_with_and_without_the_user_space_readers[603]
+FAILED tests/test_audit_cmdline.py::test_control_honest_lines_read_the_same_with_and_without_the_user_space_readers[583]
+81 failed, 10 passed in 0.71s

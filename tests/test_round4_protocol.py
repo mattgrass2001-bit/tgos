@@ -57,7 +57,17 @@ CSME = INTEL / "OnDie_CA_CSME_Intermediate.cer"
 ONDIE_ROOT_LABEL = "intel/OnDie_CA_RootCA_Certificate.cer"
 FIX = Path(__file__).parent / "fixtures"
 VEC = Path(__file__).parent / "vectors"
-KEYMISMATCH = "EK certificate public key does not match"
+# The walk starts from a genuine CA certificate, not from an EK certificate: the problems about the leaf itself are
+# expected and filtered (its key is not the EK; since audit EK-1 also: it is a CA, may sign certificates, has no EK
+# EKU). Only those are filtered: a crash ("EK certificate could not be checked"), unreadable extensions or any other
+# fault of the walked certificate stays visible (review RE-3). The chain's problems name the certificate they are about.
+LEAF_PROBLEMS = (
+    "EK certificate public key does not match the TPM's endorsement key",
+    "EK certificate is a CA certificate (BasicConstraints cA=TRUE)",
+    "EK certificate's key usage allows keyCertSign",
+    "EK certificate's extended key usage lacks tcg-kp-EKCertificate",
+    "EK certificate has neither the tcg-kp-EKCertificate EKU",
+)
 # The genuine Intel issuing CAs whose ONLY issuer is the non-strict 'OnDie CA CSME Intermediate CA' (review FF3-2)
 CSME_CHILDREN = ("TGL_PROD_00002004_OnDie_CA.cer", "EBG_PROD_00002001_OnDie_CA.cer", "EBG_PROD_00002483_OnDie_CA.cer",
                  "EBG_PROD_00002600_OnDie_CA.cer", "MCC_PROD_00001881_OnDie_CA.cer")
@@ -84,7 +94,7 @@ def walk(store: ekcert.TrustStore, der: bytes, extra: list[bytes] | None = None)
 
 
 def chain_problems(res: ekcert.EKCertResult) -> list[str]:
-    return [p for p in res.problems if not p.startswith(KEYMISMATCH)]
+    return [p for p in res.problems if not p.startswith(LEAF_PROBLEMS)]
 
 
 # =====================================================================================================================
@@ -142,9 +152,19 @@ def _tamper_copy(tmp_path: Path, mutate, update_index: bool) -> Path:
 
 
 def _flip_in_tbs(der: bytearray) -> None:
+    """Change the serial number: inside the signed TBS, and the DER stays valid."""
     li = ekcert.parse_lenient_intermediate(bytes(der), "x")
-    pos = bytes(der).index(li.tbs) + len(li.tbs) - 40          # inside the signed TBS (extensions), DER stays valid
-    der[pos] ^= 0x01
+    _, t0, _, _ = ekcert._der_element(bytes(der), bytes(der).index(li.tbs))
+    _, _, _, serial = ekcert._der_element(bytes(der), t0)          # skip the explicit [0] version
+    _, _, end, _ = ekcert._der_element(bytes(der), serial)
+    der[end - 1] ^= 0x01
+
+
+def _flip_in_extensions(der: bytearray) -> None:
+    """Flip one bit inside the extensions: since audit EK-4 the reader refuses the structure it makes (the critical
+    BOOLEAN of keyUsage loses its tag) before any signature is checked."""
+    li = ekcert.parse_lenient_intermediate(bytes(der), "x")
+    der[bytes(der).index(li.tbs) + len(li.tbs) - 40] ^= 0x01
 
 
 def _flip_in_signature(der: bytearray) -> None:
@@ -155,6 +175,7 @@ def _flip_in_signature(der: bytearray) -> None:
     (_flip_in_tbs, False, "not pinned as a lenient intermediate"),
     (_flip_in_tbs, True, "NOT used: no configured trust anchor named as its issuer verifies its signature"),
     (_flip_in_signature, True, "NOT used: no configured trust anchor named as its issuer verifies its signature"),
+    (_flip_in_extensions, True, "critical flag is not a BOOLEAN"),
 ])
 def test_a_tampered_lenient_intermediate_is_never_used(tmp_path, mutate, update_index, why):
     roots = _tamper_copy(tmp_path, mutate, update_index)
@@ -175,7 +196,8 @@ def test_a_lenient_intermediate_is_unused_until_its_pinned_issuer_verifies_it():
     assert "no trusted issuer found" in chain_problems(res)[0]
     st.add_dir(ROOTS / "physical", "physical")
     st.verify_lenient()                                                       # cli.cmd_verifier runs it after loading
-    assert chain_problems(walk(st, (INTEL / "TGL_PROD_00002004_OnDie_CA.cer").read_bytes())) == []
+    res = walk(st, (INTEL / "TGL_PROD_00002004_OnDie_CA.cer").read_bytes())
+    assert chain_problems(res) == [] and res.anchor == ONDIE_ROOT_LABEL, res.problems
 
 
 def test_a_non_strict_certificate_from_the_tpm_is_ignored_never_trusted(store):
@@ -192,9 +214,10 @@ def test_a_non_strict_certificate_from_the_tpm_is_ignored_never_trusted(store):
     _flip_in_tbs(forged)
     res = walk(store, tgl, extra=[bytes(forged)])                             # a forged copy from the TPM: ignored
     assert any("ignored" in w for w in res.warnings) and chain_problems(res) == []   # the PINNED copy completes it
+    assert res.anchor == ONDIE_ROOT_LABEL, res.problems
     res = walk(store, tgl, extra=[csme])                                      # byte-identical to the pinned one
     assert any("byte-identical to the hash-pinned non-strict intermediate" in w for w in res.warnings)
-    assert chain_problems(res) == []
+    assert chain_problems(res) == [] and res.anchor == ONDIE_ROOT_LABEL, res.problems
 
 
 def test_a_session_whose_tpm_chain_holds_the_csme_intermediate_is_not_refused(tmp_path):
@@ -586,12 +609,31 @@ def dump_model(env_extra: dict, *args: str) -> dict:
     return json.loads(out.stdout)
 
 
+FORGED_AT = 1234567890      # the forged snapshot's time: no snapshot that tgos-status.service writes carries it
+FORGED_MARK = "zq-forged-run-dir-zq"    # written into every text of the forged folder: nothing real carries it
+
+
 def test_tgos_run_dir_is_ignored_without_the_testing_flag(tmp_path):
+    # The dashboard then reads this PC's own /run/tgos/status.json. A PC that runs TGOS has one, and it may say met
+    # (KI-20). So the test asks whether anything of the forged folder was read, not what the verdict is.
     d = forged_status_dir(tmp_path)
+    forged = json.loads((d / "status.json").read_text())
+    forged["meta"].update(generated_at=FORGED_AT, kernel_release=FORGED_MARK, os=FORGED_MARK, boot_id=FORGED_MARK)
+    for c in forged["checks"]:
+        c["title"], c["detail"] = f"{c.get('title', '')} {FORGED_MARK}", f"{c.get('detail', '')} {FORGED_MARK}"
+    (d / "status.json").write_text(json.dumps(forged))
+    (d / "attest-last.json").write_text(json.dumps({"result": FORGED_MARK, "message": FORGED_MARK, "at": FORGED_AT}))
+    assert FORGED_MARK not in str(tmp_path)
     m = dump_model({"TGOS_RUN_DIR": str(d)})
-    assert m["source"]["kind"] != "helper" and m["source"]["path"] == "/run/tgos/status.json"
-    assert m["verdict"]["label"] != "MET" and not m["verdict"]["label"].startswith("MET")
+    plain = dump_model({"TGOS_RUN_DIR": ""})    # the same PC without TGOS_RUN_DIR
+    assert FORGED_MARK not in json.dumps(m)
+    assert m["source"]["kind"] in ("helper", "none") and m["source"]["path"] == "/run/tgos/status.json"
+    assert (m["source"]["kind"], m["source"]["generated_at"]) == (plain["source"]["kind"], plain["source"]["generated_at"])
+    assert m["source"]["generated_at"] != FORGED_AT
+    if m["source"]["kind"] == "none":       # no snapshot of this PC (GitHub, the lab): then nothing may say met
+        assert m["verdict"]["label"] != "MET" and not m["verdict"]["label"].startswith("MET")
     assert any("TGOS_RUN_DIR is set but ignored" in n["text"] for n in m["notices"])
+    assert not any("TGOS_RUN_DIR is set but ignored" in n["text"] for n in plain["notices"])
 
 
 def test_the_testing_flag_shows_tgos_run_dir_as_untrusted(tmp_path):

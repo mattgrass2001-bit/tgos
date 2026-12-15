@@ -245,7 +245,8 @@ the last command in the checkout itself. Expected on the development PC, which r
 ([record](../evidence/handoff/unit-tests-on-the-development-pc-2026-12-14.txt)).
 
 - The failure, `tests/test_round4_protocol.py::test_tgos_run_dir_is_ignored_without_the_testing_flag`, is the test's: it
-  expects no `/run/tgos/status.json`, and a PC that runs TGOS has one. It passes in the lab.
+  expects no `/run/tgos/status.json`, and a PC that runs TGOS has one. It passes in the lab. On `dev` the test no longer
+  depends on that file (KI-20, E-080), so a copy of `dev` should show no failure there; not yet run on that PC.
 - The skips: 30 tests need the ISO tools (`xorriso`, `implantisomd5`, `mformat`, ...), 1 needs root, 3 need the files of
   `test-files.sh`, 1 the kernel image in the lab, 1 `CAP_SYS_RAWIO`, and 1 never applies (no GRUB command line in UKI boots).
   `-rs` prints each reason.
@@ -317,8 +318,7 @@ What goes into the image and why: [image/README.md](../image/README.md). How it 
 2. **The base**, pinned by digest. On `main` the desktop base stands in three places, which agree: `BASE_IMAGE` in
    `lab/image-build.sh` (the lab's and GitHub's builds of the desktop image use it), `DESKTOP_BASE` in `lab/bases.sh` (the
    image whose tools GitHub's scripts use), and the defaults of `BASE_IMAGE` and the `BASE_*` arguments in
-   `image/Containerfile`. The NVIDIA base is `NVIDIA_BASE` in `lab/bases.sh`. The unfinished work on `wip/0.1.8` makes
-   `lab/image-build.sh` take the base from `lab/bases.sh` and build only from a base with Universal Blue's signature.
+   `image/Containerfile`. The NVIDIA base is `NVIDIA_BASE` in `lab/bases.sh`. Since 0.1.8 `lab/image-build.sh` is made to take the base from `lab/bases.sh` and build only from a base with Universal Blue's signature.
 3. **The image**, in the lab shell:
 
    ```
@@ -418,8 +418,8 @@ bash lab/release-all.sh --from m6-protected-0.1.7 --start-at 2
 bash lab/release-all.sh --start-at STEP          # STEP 3, 4 or 5
 ```
 
-- After any change under `image/`, `src/`, `data/` or `packaging/`, or to `lab/image-build.sh`, `lab/lib.sh` or `lab/bases.sh`
-  (GitHub's build runs them too), or to `lab/helper-harness.sh` or `lab/image-helper-test.sh`, start again at step 1.
+- After any change under `image/`, `src/`, `data/` or `packaging/`, or to `lab/image-build.sh`, `lab/lib.sh`, `lab/bases.sh`
+  or `lab/ublue-os.pub` (GitHub's build runs them too), or to `lab/helper-harness.sh` or `lab/image-helper-test.sh`, start again at step 1.
 - `--from` is needed when the run starts at step 1 or 2. At step 2 the images must be those of step 1's record; from step 3 on
   they must also be the ones that passed step 2.
 - A continuation starts the lab registry again, and the verifier from the code that step 1 froze.
@@ -458,10 +458,13 @@ those digests. The images are at `ghcr.io/OWNER/tgos` and `ghcr.io/OWNER/tgos-nv
 | "Run workflow" by hand with `version` | `give VERSION to all PCs`: for each image, that a PC without a login can read it, that it is the tested digest, and that its signature is accepted with that version's keys and with those of the version that `stable` gives now; then both are copied to `:stable` | every installed PC takes it with its daily update |
 | "Run workflow" by hand without `version` | `build tgos`, `build tgos-nvidia`: built and compared, nothing uploaded | a trial build |
 | a push to `dev` | the builds, uploaded unsigned as `NAME-dev:build-RUN`; then `publish the developer build`: signed as `NAME-dev:latest` and `NAME-dev:gCOMMIT` | developer builds, untested |
-| a pull request, a push to any other branch | nothing | |
+| a pull request into `dev` or `main` from a branch of this repository that changes the image (`image/`, `src/`, `data/`, `packaging/`, the build scripts) | `.github/workflows/image-check.yml`: `build tgos`, `build tgos-nvidia` with every check of the image build (`rollback-check.py`, `udev-check.py`, ...), read access only, no secret, nothing uploaded (since 2026-12-15, E-133) | a pull request whose image does not build shows a failed check |
+| a push to a branch `release/...` (a candidate for a release, pinned at a commit of `dev` for the lab's release run) | `.github/workflows/image-check.yml`: the same two builds with every check, built as the tag will be (build id `release`, not `dev-g...`), read access only, no secret, nothing uploaded (since 2026-12-15) | the candidate's GitHub build; a later push to `dev` cannot cancel it, so `dev` need not be held still while it runs |
+| a push to any other branch, a pull request from a fork | nothing | |
 
 Runs for tags and runs by hand go one at a time. Pushes to `dev` have a group of their own, in which a newer push cancels
-the run of an older one. The only secret is `TGOS_SIGNING_KEY` (its first line the passphrase, then the private key), used
+the run of an older one. The image checks have a group for each pull request and each `release/...` branch, in which a newer
+push to the same one replaces its run. The only secret is `TGOS_SIGNING_KEY` (its first line the passphrase, then the private key), used
 by `sign and publish` and by `publish the developer build`. It is the owner's ([CLAUDE.md](../CLAUDE.md), rule 6); what to
 do if it is lost or stolen stands in the workflow's header. The settings of the repository since 2026-12-11: `main` cannot be
 deleted or rewritten, version tags can never be moved or deleted, workflows may use only GitHub's own actions, pinned by
@@ -474,7 +477,7 @@ As for 0.1.7 on 2026-12-10 ([record](../evidence/M4/0.1.7/github-publish.txt), E
 
 1. Commit the evidence of the release run and `release/tested-images.json` (for 0.1.7: 09bf0bb). From then until the tag is
    pushed, change nothing that goes into the images or their build (`image/`, `src/`, `data/`, `packaging/`,
-   `lab/image-build.sh`, `lab/lib.sh`, `lab/bases.sh`): GitHub must build exactly what the lab tested.
+   `lab/image-build.sh`, `lab/lib.sh`, `lab/bases.sh`, `lab/ublue-os.pub`): GitHub must build exactly what the lab tested.
 2. If you want, a trial build first: "Run workflow" without a version. Last done for 0.1.6, run 48471839540, with the same
    two digests ([record](../evidence/M4/0.1.6/github-publish.txt), line 44).
 3. Tag that commit and push the tag:
@@ -508,6 +511,14 @@ An installed PC looks at `stable` once a day. A run by hand with an older versio
 PC that the workflow's header and [install-and-recovery.md §6](install-and-recovery.md#6-updates) name. On GitHub this has
 never been done **[UNTESTED]**; it was shown with the real programs against a test registry (E-055,
 [record](../evidence/fixes/updates/taken-back/README.md)).
+
+What "older" means for a PC with local rpm-ostree changes (KI-09): rpm-ostree compares the time stamps of the two images, and an
+image's time stamp is its Bazzite base's creation time, because `lab/image-build.sh` builds with the base's `SOURCE_DATE_EPOCH`;
+`TGOS_RELEASED` sets only the label `org.opencontainers.image.created`. 0.1.7's stamp is 2026-11-25 (base 45.20261125), 0.1.8's is
+2026-12-07 (base 45.20261207). A layered 0.1.7 took 0.1.8, and refused 0.1.7 again when the lab's `stable` went back ("chronologically
+older ... use --allow-downgrade"; E-145, VIRTUAL). So a version that is to take such PCs back from a bad one must be built on the same
+base as the bad version or a newer one; a rebuild of an older version's content on its own older base is refused just like that
+version. A build input that sets `SOURCE_DATE_EPOCH` to the bad version's date would also do; no such input exists today.
 
 ### Developer builds
 
@@ -578,7 +589,7 @@ why, and what was not shown. A choice between alternatives also gets a record in
 | `dev` | the developer line: every change of the image lands here first | Every push builds and publishes developer images ([above](#developer-builds)). Bring it up to `main` before the next push of work ([roadmap.md](roadmap.md)) |
 | `next` | the developer line's other name while 0.1.7 was made: `main` was merged into it three times (`Merge branch 'main' into next`: 2e44512, f28a325, fe189a8), and 0.1.7's release ran from a worktree of it (E-057; the folder's name is in the first line of [its log](../evidence/M5/0.1.7/release-run.log)) | Unused since; no workflow or script reads it |
 | `vX.Y.Z` | a released version: `v0.1.6` is fc33963, `v0.1.7` is b6a30b4 | Pushing one starts the signing. Never moved or deleted (since 2026-12-11) |
-| `wip/...` | unfinished work, saved before a session can stop | What each holds: [status.md](status.md#work-in-progress) |
+| `wip/...` | unfinished work, saved before a session can stop | What each holds: [status.md](status.md#branches) |
 | other names | the branches of pull requests | |
 
 `dev` is an ancestor of `main`, so it moves up without a merge. The first push builds and publishes developer images; no

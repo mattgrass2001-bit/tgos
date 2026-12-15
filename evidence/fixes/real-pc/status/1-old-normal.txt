@@ -1,0 +1,47 @@
+# VIRTUAL (lab VM, vTPM). Code of tgos-status.service: old. Splash process: normal.
+# 45.20261125-tgos.0.1.7, kernel 7.3.5-ogc3.1.fc45.x86_64, SecureBoot enabled, boot of 2026-12-11T10:24:19Z
+# the installed files:
+d7a3a72f1d96fc683e1a147e5337ca2f53c75f224162cfbb4998ce3b46bdee7b  dashboard/helper.py
+2cb27452507c7537a6b273b0299c06538c29fbab0937a72f83f08a893e7994cb  policy/measured.py
+
+## recorded at the capability drop (/run/tgos/protected-hardening.json), and the same start?
+result ok | this start: True | rawio_holders [{"pid": 473, "comm": "plymouthd", "starttime": 92}, {"pid": 643, "comm": "systemd-modules", "starttime": 21741}, {"pid": 650, "comm": "systemd-tmpfile", "starttime": 22084}]
+
+## journal (seconds since the start of the kernel)
+[    0.921056] systemd[1]: Starting plymouth-start.service - Show Plymouth Boot Screen...
+[    0.961905] systemd[1]: Started plymouth-start.service - Show Plymouth Boot Screen.
+[  223.780446] tgos-protected-hardening[647]: started before the bounding-set drop and still holding CAP_SYS_RAWIO (pid:starttime:comm; recorded in /run/tgos/protected-hardening.json, tgos status fails PM-2 while one is alive): 473:92:plymouthd 643:21741:systemd-modules 650:22084:systemd-tmpfile
+[  223.783611] tgos-protected-hardening[647]: IOMMU domain type lock active: CAP_SYS_RAWIO dropped from PID 1's bounding set (CapBnd 000001ffffffffff -> 000001fffffdffff), self-test: refused group=1 error=Permission denied; 6 IOMMU groups (DMA ); dev.tty.ldisc_autoload=0
+[  223.784230] systemd[1]: Finished tgos-protected-hardening.service - TGOS Protected Gaming Mode runtime hardening (IOMMU domain type lock: no CAP_SYS_RAWIO this boot).
+[  281.925425] systemd[1]: Starting plymouth-quit-wait.service - Hold until boot process finishes up...
+[  281.926665] systemd[1]: Starting plymouth-quit.service - Terminate Plymouth Boot Screen...
+[  281.988704] systemd[1]: Finished plymouth-quit.service - Terminate Plymouth Boot Screen.
+[  281.989091] systemd[1]: Finished plymouth-quit-wait.service - Hold until boot process finishes up.
+[  281.995417] systemd[1]: Starting tgos-status.service - TGOS platform status snapshot (policy engine, for the security dashboard)...
+[  282.168610] tgos-dashboard-helper[2392]: /usr/lib/tgos/src/tgos/policy/measured.py:293: CryptographyDeprecationWarning: Parsed a serial number which wasn't positive (i.e., it was negative or zero), which is disallowed by RFC 5280. Loading this certificate will cause an exception in a future release of cryptography.
+[  282.168610] tgos-dashboard-helper[2392]:   mb.db_certs.append(x509.load_der_x509_certificate(ent.data).subject.rfc4514_string())
+[  282.229837] tgos-dashboard-helper[2392]: wrote /run/tgos/status.json: EAC v2 local verdict met_on_virtual_tpm
+[  282.243333] systemd[1]: tgos-status.service: Deactivated successfully.
+[  282.243459] systemd[1]: Finished tgos-status.service - TGOS platform status snapshot (policy engine, for the security dashboard).
+
+## when plymouthd was gone (systemctl show plymouth-start.service, microseconds since the start of the kernel)
+ExecMainExitTimestampMonotonic=282025710
+ExecMainPID=473
+
+## the recorded processes now
+473 plymouthd | gone
+643 systemd-modules | gone
+650 systemd-tmpfile | gone
+
+## active since (microseconds since the start of the kernel)
+Id=plymouth-quit-wait.service ActiveEnterTimestampMonotonic=281989085
+Id=plasmalogin.service ActiveEnterTimestampMonotonic=282002780
+Id=multi-user.target ActiveEnterTimestampMonotonic=282244155
+Id=graphical.target ActiveEnterTimestampMonotonic=282244212
+
+## the snapshot that the dashboard shows
+verdict: met_on_virtual_tpm | not passed: ['TPM-1 warn', 'VIRT-1 warn']
+PM-2 pass: Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither masked nor failed, and the measured sysctl values are unchanged since boot (as measured; see K-9 for TGOS's baseline). Processes that held CAP_SYS_RAWIO when the capability was dropped have exited since: 473:plymouthd, 643:systemd-modules, 650:systemd-tmpfile.
+
+## the dashboard of the user, without its window (tgos-dashboard --dump-model)
+{'state': 'met_on_virtual_tpm', 'label': 'MET ON VIRTUAL TPM (VIRTUAL MACHINE)'}

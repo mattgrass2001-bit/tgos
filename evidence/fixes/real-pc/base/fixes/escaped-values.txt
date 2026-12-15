@@ -1,0 +1,74 @@
+# 2026-12-15T03:00:57Z UNIT: rule values that udev reads with C escapes (e"...") or without case (i"..."). Not from the prover: found while fixing F1.
+# systemd 262.2 (the base's) reads a value's prefix e, i, ei or ie and unescapes e values with cunescape (src/udev/udev-rules.c, udev_rule_parse_value; read, not run).
+# udev 255 here has no i prefix (systemd NEWS: it came with 257).
+## fixes/tools/escape-cases.py with udev-check.py of edd09dc
+KERNEL==e"uh\x69d", MODE="0666"
+  -> passed
+KERNEL==e"\165input", MODE=e"0\x3666"
+  -> passed
+KERNEL==ie"UH\x49D", MODE="0666"
+  -> REFUSED: usr/lib/udev/rules.d/70-new.rules:1 has a part that this check cannot read /dev/uhid, /dev/vhci, /dev/uinput, /dev/hidraw*, /dev/usb/hiddev*, /dev/usbmon*, /dev/input/event*, /dev/input/js*, /dev/input/mouse*: KERNEL==ie"UH\x49D", MODE="0666"
+KERNEL==ei"UINPUT", MODE="0666"
+  -> REFUSED: usr/lib/udev/rules.d/70-new.rules:1 has a part that this check cannot read /dev/uhid, /dev/vhci, /dev/uinput, /dev/hidraw*, /dev/usb/hiddev*, /dev/usbmon*, /dev/input/event*, /dev/input/js*, /dev/input/mouse*: KERNEL==ei"UINPUT", MODE="0666"
+KERNEL==i"UHID", MODE="0666"
+  -> REFUSED: usr/lib/udev/rules.d/70-new.rules:1 gives away /dev/uhid: KERNEL==i"UHID", MODE="0666"
+KERNEL==e"uhid", MODE="0600"
+  -> passed
+## fixes/tools/escape-cases.py with udev-check.py of 7133320
+KERNEL==e"uh\x69d", MODE="0666"
+  -> passed
+KERNEL==e"\165input", MODE=e"0\x3666"
+  -> passed
+KERNEL==ie"UH\x49D", MODE="0666"
+  -> REFUSED: usr/lib/udev/rules.d/70-new.rules:1 has a part that this check cannot read: KERNEL==ie"UH\x49D", MODE="0666"; usr/lib/udev/rules.d/70-new.rules:1 gives away /dev/uhid, /dev/vhci, /dev/uinput, /dev/hidraw*, /dev/usb/hiddev*, /dev/usbmon*, /dev/input/event*, /dev/input/js*, /dev/input/mouse*: KERNEL==ie"UH\x49D", MODE="0666"
+KERNEL==ei"UINPUT", MODE="0666"
+  -> REFUSED: usr/lib/udev/rules.d/70-new.rules:1 has a part that this check cannot read: KERNEL==ei"UINPUT", MODE="0666"; usr/lib/udev/rules.d/70-new.rules:1 gives away /dev/uhid, /dev/vhci, /dev/uinput, /dev/hidraw*, /dev/usb/hiddev*, /dev/usbmon*, /dev/input/event*, /dev/input/js*, /dev/input/mouse*: KERNEL==ei"UINPUT", MODE="0666"
+KERNEL==i"UHID", MODE="0666"
+  -> REFUSED: usr/lib/udev/rules.d/70-new.rules:1 gives away /dev/uhid: KERNEL==i"UHID", MODE="0666"
+KERNEL==e"uhid", MODE="0600"
+  -> passed
+## fixes/tools/escape-cases.py with udev-check.py of 13638ac (the change)
+KERNEL==e"uh\x69d", MODE="0666"
+  -> REFUSED: usr/lib/udev/rules.d/70-new.rules:1 gives away /dev/uhid: KERNEL==e"uh\x69d", MODE="0666"
+KERNEL==e"\165input", MODE=e"0\x3666"
+  -> REFUSED: usr/lib/udev/rules.d/70-new.rules:1 gives away /dev/uinput: KERNEL==e"\165input", MODE=e"0\x3666"
+KERNEL==ie"UH\x49D", MODE="0666"
+  -> REFUSED: usr/lib/udev/rules.d/70-new.rules:1 gives away /dev/uhid: KERNEL==ie"UH\x49D", MODE="0666"
+KERNEL==ei"UINPUT", MODE="0666"
+  -> REFUSED: usr/lib/udev/rules.d/70-new.rules:1 gives away /dev/uinput: KERNEL==ei"UINPUT", MODE="0666"
+KERNEL==i"UHID", MODE="0666"
+  -> REFUSED: usr/lib/udev/rules.d/70-new.rules:1 gives away /dev/uhid: KERNEL==i"UHID", MODE="0666"
+KERNEL==e"uhid", MODE="0600"
+  -> passed
+## the prover's harness (real udevadm test of udev 255) with udev-check.py of 7133320 (fixes/tools/escape-cases.txt)
+E1: check PASSED | real: nodes=['666 root root /dev/uhid'] uaccess=- run=- static=-
+E2: check PASSED | real: nodes=['666 root root /dev/uinput'] uaccess=- run=- static=-
+E3: check refused | real: nodes=- uaccess=- run=- static=-
+    udev-check: usr/lib/udev/rules.d/90-case.rules:1 has a part that this check cannot read: KERNEL==ie"UH\x49D", MODE="0666"
+E4: check refused | real: nodes=- uaccess=- run=- static=-
+    udev-check: usr/lib/udev/rules.d/90-case.rules:1 has a part that this check cannot read: KERNEL==ei"UINPUT", MODE="0666"
+E5: check refused | real: nodes=- uaccess=- run=- static=-
+    udev-check: usr/lib/udev/rules.d/90-case.rules:1 gives away /dev/uhid: KERNEL==i"UHID", MODE="0666"
+
+5 cases: 3 refused by udev-check.py, 2 passed; MISSED (the real program acted, the check passed): 2
+## the same with the final udev-check.py: see harness-cases.txt, last section (E1-E5)
+## tests/test_base_checks.py of 13638ac on the code of 69cd7bc (udev-check.py of 7133320, before this follow-up). Failing tests only, then the summary.
+FAILED tests/test_base_checks.py::test_a_rule_that_gives_input_away_stops_the_build[KERNEL==e"uh\\x69d", MODE="0666"-/dev/uhid]
+FAILED tests/test_base_checks.py::test_a_rule_that_gives_input_away_stops_the_build[KERNEL==e"\\165input", MODE=e"0\\x3666"-/dev/uinput]
+FAILED tests/test_base_checks.py::test_a_rule_that_gives_input_away_stops_the_build[KERNEL==ie"UH\\x49D", MODE="0666"-/dev/uhid]
+FAILED tests/test_base_checks.py::test_a_rule_that_gives_input_away_stops_the_build[KERNEL==ei"UINPUT", MODE="0666"-/dev/uinput]
+4 failed, 188 passed in 8.78s
+## the same tests on the final code: tests-on-new.txt
+## 2026-12-15T03:13:46Z fixes/tools/escape-cases.py with the final udev-check.py (d5ef5d7)
+KERNEL==e"uh\x69d", MODE="0666"
+  -> REFUSED: usr/lib/udev/rules.d/70-new.rules:1 gives away /dev/uhid: KERNEL==e"uh\x69d", MODE="0666"
+KERNEL==e"\165input", MODE=e"0\x3666"
+  -> REFUSED: usr/lib/udev/rules.d/70-new.rules:1 gives away /dev/uinput: KERNEL==e"\165input", MODE=e"0\x3666"
+KERNEL==ie"UH\x49D", MODE="0666"
+  -> REFUSED: usr/lib/udev/rules.d/70-new.rules:1 gives away /dev/uhid: KERNEL==ie"UH\x49D", MODE="0666"
+KERNEL==ei"UINPUT", MODE="0666"
+  -> REFUSED: usr/lib/udev/rules.d/70-new.rules:1 gives away /dev/uinput: KERNEL==ei"UINPUT", MODE="0666"
+KERNEL==i"UHID", MODE="0666"
+  -> REFUSED: usr/lib/udev/rules.d/70-new.rules:1 gives away /dev/uhid: KERNEL==i"UHID", MODE="0666"
+KERNEL==e"uhid", MODE="0600"
+  -> passed

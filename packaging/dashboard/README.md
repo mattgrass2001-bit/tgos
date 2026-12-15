@@ -10,8 +10,9 @@ Code: `src/tgos/dashboard/` (part of the `tgos` Python package). Start: `tgos-da
 | Component | Runs as | What it does |
 |---|---|---|
 | `tgos-dashboard` (GUI) | the desktop user (unprivileged) | Reads `/run/tgos/status.json` (a fixed path: only a root-owned file that nobody else can write, in a root-owned directory that nobody else can write, is used and labelled "Root status helper"; anything else is refused with an error notice), the attestation result, `games.yaml` and `/etc/tgos/attestation.conf`; re-verifies the attestation signature; renders. Never measures or infers anything itself. `TGOS_RUN_DIR` is ignored unless `--testing-env-run-dir` is given, and data read that way is shown as UNTRUSTED TEST DATA with privileged actions disabled. |
-| `tgos-status.service` | root (hardened, no network) | `tgos-dashboard-helper status`: runs exactly `tgos status --json` (tgos.status.collectors + tgos.policy.checks) in-process, adds a `meta` block (time, boot id, boot time, TPM reset counter via `tpm2_readclock`, kernel, virtualization) and writes `/run/tgos/status.json` (0644) atomically. Enabled at boot (`multi-user.target`), re-run on demand. At boot it waits for the units that end the splash (`After=plymouth-quit.service plymouth-quit-wait.service`, ordering only): plymouthd predates the Protected Gaming Mode capability drop and holds CAP_SYS_RAWIO until it exits, which fails PM-2. Without plymouth there is nothing to wait for. On the one physical PC this was not enough at both starts recorded so far: the units had finished, but `plymouthd` exited about 0.2 s after the snapshot began, so the boot snapshot said `not_met` (E-064: `evidence/physical/first-start-2026-12-10.md`, where a check after the login passed; `evidence/physical/start-2026-12-14.txt`). |
+| `tgos-status.service` | root (hardened, no network) | `tgos-dashboard-helper status`: runs exactly `tgos status --json` (tgos.status.collectors + tgos.policy.checks) in-process, adds a `meta` block (time, boot id, boot time, TPM reset counter via `tpm2_readclock`, kernel, virtualization) and writes `/run/tgos/status.json` (0644) atomically. Enabled at boot (`multi-user.target`), re-run on demand. At boot it runs after the splash: plymouthd predates the Protected Gaming Mode capability drop and holds CAP_SYS_RAWIO until it exits, which fails PM-2. The unit is ordered after the units that end the splash (`After=plymouth-quit.service plymouth-quit-wait.service`, ordering only). They are over a moment before the process is, so the helper then waits for the processes that `/run/tgos/protected-hardening.json` recorded at the drop: only during the start (three minutes, or as long as systemd is starting the system), 15 s at most, and the journal says for which and how long. One that stays is counted by PM-2. Without plymouth there is nothing to wait for. |
 | `tgos-attest.service` | root | `tgos-dashboard-helper attest`: remote attestation (`tgos.agent.agent.attest`) to `VERIFIER_URL` from `/etc/tgos/attestation.conf`, run record in `/run/tgos/attest-last.json`, then refreshes the snapshot. On demand only. |
+| `org.tgos.LoginNotice.desktop` (XDG autostart, `/etc/xdg/autostart`) | the desktop user (unprivileged) | `tgos-dashboard --login-notice` (`tgos.dashboard.notice`): at the login, waits up to 180 s for the `/run/tgos/status.json` of this start (root's only, as for the GUI, and `meta.boot_id` of this boot) and, if the verdict is `not_met`, shows one notice through `org.freedesktop.Notifications` with the failed checks (General mode: that a restart brings Protected Gaming Mode back); its `default` action (a click) and `open` action (a button, where shown) open the dashboard for 30 minutes. Nothing for `met`, `met_on_virtual_tpm` or no trusted result. One per start and login (a mark in `$XDG_RUNTIME_DIR/tgos`, taken back if the notification service never answered within about a minute). Measures and changes nothing (D-062, E-135). |
 | polkit rule `50-tgos-dashboard.rules` | polkitd | The user of the **active local** session may `start`/`restart` exactly these two parameterless units without a password. Nothing else. |
 | polkit action `org.tgos.dashboard.run-tgos` | polkitd | Labels `pkexec <TGOS_BIN> …` (admin authentication, same as polkit's default for pkexec): used for `tgos mode protected|general --reboot` where the image's helper `/usr/libexec/tgos/tgos-mode` (polkit action `org.tgos.mode.switch`, which the dashboard uses on TGOS) is absent, and as a fallback for `tgos status --json` / `tgos attest` when the units are absent. |
 
@@ -27,6 +28,7 @@ Code: `src/tgos/dashboard/` (part of the `tgos` Python package). Start: `tgos-da
 /usr/share/polkit-1/actions/org.tgos.dashboard.policy
 /usr/share/polkit-1/rules.d/50-tgos-dashboard.rules
 /usr/share/applications/org.tgos.Dashboard.desktop
+/etc/xdg/autostart/org.tgos.LoginNotice.desktop          the login notice (tgos-dashboard --login-notice)
 /usr/share/icons/hicolor/scalable/apps/org.tgos.Dashboard.svg
 /usr/share/doc/tgos-dashboard/{README.md,attestation.conf.example}
 ```
@@ -42,7 +44,9 @@ and the data files `data/wellknown-keys/` and `data/games/games.yaml` next to it
 ## Dependencies
 
 All present in the pinned base image `ghcr.io/ublue-os/bazzite@sha256:b0c3d992…` (checked with `rpm -q` and a
-PyGObject import inside the image: `evidence/dashboard/bazzite-base-deps.txt`), so **no extra packages are needed**:
+PyGObject import inside the image: `evidence/dashboard/bazzite-base-deps.txt`), so **no extra packages are needed**. The
+bases of 0.1.8 (Bazzite 45.20261207, desktop and NVIDIA) have them too, and GTK 4.24 and Adw 1.10 can be loaded there; no
+window was opened (`evidence/fixes/real-pc/base/builds/dashboard-needs.txt`):
 
 | Package | Why | In base image |
 |---|---|---|

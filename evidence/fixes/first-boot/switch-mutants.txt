@@ -1,0 +1,16 @@
+# evidence/fixes/first-boot/switch-mutants.sh on 2026-12-15, tests/test_switch_from_bazzite.py with 55 tests (E-136)
+M0 no fault                                              55 passed in 0.22s
+M1 the switch runs before the rule is written            4 failed, 51 passed in 0.21s
+M2 the switch runs although the rule failed              1 failed, 54 passed in 0.18s
+M3 files written in place, not atomically                1 failed, 54 passed in 0.18s
+M4 the first deployment taken as the running one         1 failed, 54 passed in 0.18s
+M5 local packages not named                              3 failed, 52 passed in 0.19s
+M6 an enrolled key read as not enrolled                  2 failed, 53 passed in 0.34s
+M7 bootc may read a policy.json in root's home           1 failed, 54 passed in 0.18s
+M8 the switch's download hidden, with a time limit       1 failed, 54 passed in 0.22s
+M9 a stopped switch ends in a traceback                  1 failed, 54 passed in 0.24s
+M10 no image name when bootc names none                  28 failed, 27 passed in 0.37s
+M11 a change loaded for the next start not named         9 failed, 46 passed in 0.24s
+M12 the policy is not checked before the question        1 failed, 54 passed in 0.25s
+M13 unreadable versions do not stop it                   2 failed, 53 passed in 0.27s
+M14 a policy that accepts anything is not named          2 failed, 53 passed in 0.19s

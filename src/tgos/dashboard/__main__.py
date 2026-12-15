@@ -19,6 +19,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                         "/run/tgos. Shown as UNTRUSTED test data; privileged actions are disabled. Without this flag "
                         "TGOS_RUN_DIR is ignored")
     p.add_argument("--games", help="game list (default: packaged data/games/games.yaml)")
+    p.add_argument("--library-home", help="show the game libraries (Steam, Heroic, legendary) below this home directory on the Games page (default: your own)")
+    p.add_argument("--no-library", action="store_true", help="do not read any game library (for screenshots of test data)")
     p.add_argument("--attestation-file", help="signed attestation result (default: from the status snapshot or "
                                               "/var/lib/tgos/attestation/latest.json)")
     p.add_argument("--attestation-conf", help="attestation configuration (default /etc/tgos/attestation.conf)")
@@ -32,6 +34,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--pages", default="overview,checks,games,attestation", help="pages for --screenshot")
     p.add_argument("--size", default="1280x900", help="window size WxH")
     p.add_argument("--dark", action="store_true", help="force the dark colour scheme")
+    p.add_argument("--login-notice", action="store_true",
+                   help="show one desktop notice if this start does not meet the anti-cheat requirements, then exit "
+                        "(run at the login by org.tgos.LoginNotice.desktop)")
     return p.parse_args(argv)
 
 
@@ -40,7 +45,7 @@ def dump_model(args: argparse.Namespace) -> int:
     from .sources import gather
 
     inp = gather(args.status_file, args.games, args.attestation_file, args.attestation_conf,
-                 env_run_dir=args.testing_env_run_dir)
+                 env_run_dir=args.testing_env_run_dir, library_home=args.library_home, read_library=not args.no_library)
     if args.now is not None:
         inp.now = args.now
     print(json.dumps(build_model(inp).to_dict(), indent=2))
@@ -49,6 +54,9 @@ def dump_model(args: argparse.Namespace) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
+    if args.login_notice:
+        from .notice import main as login_notice
+        return login_notice()
     if args.dump_model:
         return dump_model(args)
     if os.geteuid() == 0:

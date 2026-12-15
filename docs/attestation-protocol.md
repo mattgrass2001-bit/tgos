@@ -65,14 +65,26 @@ a scan that takes linear time for every body bounds the structure.
 | Connections served at once, in total | 16 (`--max-connections`) | `503` at once |
 | Connections served at once per client address | 8 (`--max-connections-per-client`, default half of the total) | the connection waits up to 10 s until another one of its address ends, then `429`; from the 33rd simultaneous connection of one address on, `429` at once |
 | Evidence parsed and appraised at once | 2 (`--max-appraisals`) | waits up to 60 s, then `503` |
+| PCR selection of a quote | the SHA-256 bank only; `sizeofSelect` at most 3 (PCR 0 to 23); no bank twice; only hash algorithms TGOS can name (at most as many entries as the 7 known algorithms) | `400` "(session left open)"; nothing is signed (§5.1, §6) |
+| `MokListRT`, `MokListXRT` and the PCR 7 `devdb` policy | 4096 entries each are read; SB-3 names at most 32 and counts the rest | SB-3 fails: the entries cannot be judged, so they are not shown to be well-known |
 | IMA list | 300,000 entries (a genuine SHA-2 list that fits into 32 MiB has at most about 286,000) | the list is rejected: no IMA seal, PCR 10 cannot be derived, and TPM-1, MB-1 and MB-2 fail (§6) |
+| EK certificate and each `ek_chain` certificate | at most 16 KiB each, checked after base64 decoding and before anything else in the request is parsed (RE-5) | `400` "ek_certificate too large ..." (the session is not created); an OBJECT IDENTIFIER over 64 bytes, or a sub-identifier over 19 bytes, inside a certificate is a problem and the result is `untrusted` |
+| Certificate subject and issuer in SB-2, SB-3, K-1 and `boot.authorities` | cut to 256 characters (RP-2); a cut text ends with "... [N characters]" | a reader of the signed result must not expect the full name |
 | Measured command line | the first 16 KiB are read; the kernel accepts 2,047 bytes | malformed: MB-2, K-2, K-3, K-4, IO-1 and K-6 fail |
 | Time to deliver a request | 30 s per socket operation, 120 s in total | connection closed |
 | Session | 120 s, single use | `400` |
 
 `503` means that the verifier is at its limit, `429` that this client address is at its own. Both carry `Retry-After: 5`.
-Neither is a verdict: nothing is signed, and a session that was open stays open until it expires. The agent prints the
-reason (exit code 2) and does not retry by itself.
+Neither is a verdict: nothing is signed, and a session that was open stays open until it expires.
+
+**Strict JSON.** A request must be strict JSON: a key twice in one object, a number that is not finite (`NaN`, `Infinity`,
+`1e999`) and nesting that is too deep are refused with `400`. The verifier signs and sends strict JSON only. The agent and
+`tgos verify-result` read the verifier's answers and files the same way (since 0.1.8, audit VER-3 to VER-5). The agent prints the
+reason (exit code 2) and does not retry by itself. Since the second round of the audit fixes (E-095, RV-1 to RV-3), strict
+also means: no unpaired surrogate (RFC 7493, I-JSON, section 2.1; a request with one gets `400`, and the answer of a verifier
+with one is refused by the agent, exit 2, nothing saved), and every base64 field (the signature, the keys, the evidence's
+fields) exactly as `base64.b64encode` writes it: the standard alphabet, `=` padding, unused bits zero. A text with another
+spelling is refused, also a pinned key (`tgos attest` refuses it before any TPM work).
 
 **Client address** means the IPv4 address. All of 127.0.0.0/8 counts as one, because a local process can use any of it.
 Machines behind one NAT share that address's limits, and so do all lab guests, which QEMU shows as 127.0.0.1. A session
@@ -122,9 +134,19 @@ without a size limit. A verifier on a public network needs a proxy with its own 
    signing scheme (RSASSA, RSAPSS or ECDSA) with SHA-256 or stronger.
    A restricted signing key whose private part can never leave the TPM is what guarantees the TPM only signs
    structures it generated itself (magic `TPM_GENERATED_VALUE`).
-3. **EK certificate validation** (`ekcert.validate_ek_certificate`): chain to a trusted anchor; the certificate's
+3. **EK certificate validation** (`ekcert.validate_ek_certificate`, never raises): chain to a trusted anchor; the certificate's
    public key must equal the supplied EK (`_same_key`); classify the anchor `physical` or `virtual`. A chain that does
-   not validate does not end the session: the result is then `untrusted`, TPM-1 fails and names the problem.
+   not validate does not end the session: the result is then `untrusted`, TPM-1 fails and names the problem. Since 0.1.8
+   ([D-042](decisions.md#d-042)) these are problems, not warnings: the leaf must be for an EK (the EK purpose `2.23.133.8.1`
+   in its EKU; or, with no EKU, a TCG subjectAltName naming a TPM maker; not a CA; no `keyCertSign` or `cRLSign`); every
+   intermediate must be within its validity period, keep its `pathLenConstraint` and have `keyCertSign`; a critical
+   extension that TGOS does not know makes a certificate unusable; and a malformed extension is a problem, not an error.
+   An expired leaf is still only a warning, because TPMs outlive their EK certificates. Since the second round (E-095):
+   an intermediate with an EKU must name `tcg-kp-EKCertificate` or `anyExtendedKeyUsage` (EKU chaining; a CA with no EKU is
+   not restricted; `2.23.133.8.12`, the purpose of Intel's on-die PTT CAs, counts only in a chain that ends at a key
+   of Intel's On-Die CA, [D-066](decisions.md#d-066)); the no-EKU leniency needs a TPM maker that is a key of `TPM_MANUFACTURERS`; an intermediate that has
+   expired is used with a warning if the certificate it issued has its `notBefore` inside the intermediate's period, and
+   refused if not ([D-043](decisions.md#d-043)); and the certificates are bounded in size and in OID length (§2.1).
 4. Generate a 32-byte random `secret`; compute `(id_object, enc_secret) = MakeCredential(EK, secret, Name(AK))`.
 5. Store a single-use session; return the challenge.
 
@@ -211,7 +233,10 @@ counted check pass, and the attester still gets a signed result, not an HTTP err
 1. parses as `tgos-evidence/1` (the fields of the bundle are type-checked, and the refusal names a bad one);
 2. carries this session's id, EK and AK;
 3. has a quote that is the session's activation token: signed by the session's AK over
-   `derive_nonce(session_id, activated secret, challenge)`.
+   `derive_nonce(session_id, activated secret, challenge)`;
+4. selects only the SHA-256 bank, with `sizeofSelect` at most 3, no bank twice and only hash algorithms that TGOS can name
+   (§6). A quote that selects more is refused here, before the session is used. Before 0.1.8 such a quote was appraised
+   (up to 114.5 s of CPU for one request) or raised after the session was used up (an SM3-256 bank).
 
 Anything else gets HTTP 400 "… (session left open)". It is audited and not signed, and the session stays usable until it
 expires. Somebody who only knows a session id (from a URL, logs or plain-HTTP traffic) can therefore not burn it. A quote
@@ -254,9 +279,17 @@ over a wrong or guessed nonce is refused; it does not become a signed `not_met`.
 1. The reader's own clock decides; an `issued_at` in the future is not refused.
 
 **Who the result is about.** `subject.ak_name` is the AK's Name. `subject.ek_pseudonym` identifies the TPM to this verifier
-only; it is an HMAC of the EK with a secret of the verifier, not the EK. `relying_party_challenge` repeats the challenge of
+only; it is not the EK. Its definition (version 2, since 0.1.8, [D-041](decisions.md#d-041)): the first 32 hex digits of
+HMAC-SHA256, with the verifier's secret `ek-pseudonym.key`, over `"tgos-ek-pseudonym-v2"` and a NUL byte followed by the
+DER SubjectPublicKeyInfo of the EK's public key. One TPM therefore has one pseudonym, whatever encoding its request used.
+**Every pseudonym changed value once with this version**, also for a verifier that keeps its key: an
+`--expect-ek-pseudonym` value that a relying party saved earlier, a ban or rate list by pseudonym and the `ek_pseudonym` in a
+verifier's `audit.jsonl` must be renewed (the version 1 pseudonyms in `evidence/` stay as recorded). `relying_party_challenge` repeats the challenge of
 the session request. A relying party checks all three with
 `tgos verify-result FILE --public-key KEY --challenge HEX --expect-ak-name HEX --expect-ek-pseudonym HEX`.
+Since 0.1.8 it ends its output with the signed verdict and `hardware_trust` ("signed verdict: ..., hardware_trust: ..."), also
+when an expected value does not match. Exit code 0 still means only "valid signature for the pinned key" and the matches,
+whatever the verdict is.
 
 **Check basis.** Each check's `basis` says what decided it:
 
@@ -288,6 +321,12 @@ annotations of §7b:
 | **Quoted** (`QUOTE_PCRS`) | 0-15 | signed by the AK in the quote ([evidence.py](../src/tgos/evidence.py)). |
 | **Bound / replayed** (`REQUIRED_BOUND_PCRS`) | 0,1,2,3,4,5,6,7,8,9,14 | reproducible from the firmware event log. The verifier **requires the quote to cover these** and uses the *replayed* value, never the attester's reported value, for every policy decision. |
 | **IMA seal** | 10 | derived only by replaying the IMA list the agent sends, never taken from the attester (below). |
+
+**Which selection a quote may have.** The agent asks for `sha256:0-15`. The verifier takes PCR values only for SHA-256, so
+it accepts only a quote that selects that bank, with `sizeofSelect` at most 3 (a PC Client TPM has 24 PCRs and refuses a
+larger one), no bank twice, and only hash algorithms it can name. Any other quote is refused before the session is used
+([structures.py](../src/tgos/tpm/structures.py) `parse_pcr_selection_list`, [quote.py](../src/tgos/tpm/quote.py)
+`verify_quote`). The search for the IMA prefix hashes the values before PCR 10 once and then one small block per prefix.
 
 **The IMA seal.** The verifier replays IMA's `binary_runtime_measurements` (SHA-256 of each entry's template data;
 violations extend all-ones) and uses the shortest prefix that reproduces the quote's `pcrDigest`. The first entry,
@@ -341,7 +380,7 @@ with `quote.ok=false`.
    `pcrDigest = H(concatenated PCR values in selection order)`; it must equal the quote's `pcrDigest`. Every value must
    have exactly the bank's digest size. A forged event digest breaks this (E-008
    `test_forged_event_digest_breaks_quote_binding`).
-7. **EK provenance.** The EK certificate chains to a trusted anchor and its key equals the EK; the anchor's
+7. **EK provenance.** The EK certificate is for an EK (step 3 of §3.2), chains to a trusted anchor and its key equals the EK; the anchor's
    class (`physical`/`virtual`) sets `hardware_trust`. `virtual` is never upgraded to `physical`
    ([ekcert.py](../src/tgos/tpm/ekcert.py)).
 8. **Result integrity.** The whole result is Ed25519-signed over canonical (sorted-key, compact) JSON. A tampered
@@ -366,7 +405,7 @@ preferably by the TPM reset counter in the signed quote. They never trust `agent
 |---|---|---|
 | 0 | met | valid for the pinned key, within its lifetime, and every `--challenge`/`--expect-*` matches |
 | 1 | not met | signature invalid, expired, no valid `expires_at`, or a mismatch |
-| 2 | error or refusal: verifier unreachable, `400`/`429`/`503`, plain `http` not allowed, wrong pinned key, malformed answer | the file cannot be read or is not a signed result |
+| 2 | error or refusal: verifier unreachable, `400`/`429`/`503`, plain `http` not allowed, wrong pinned key (also one in another base64 spelling), malformed answer (also one that cannot be shown: a missing or non-text field, a key twice, nesting too deep, an unpaired surrogate), any unexpected error | the file cannot be read or is not a signed result (also a key twice in an object, nesting too deep or an unpaired surrogate) |
 | 3 | met only on a virtual TPM | not used |
 | 5 | not authenticated: no key pinned | no key pinned |
 
@@ -407,7 +446,11 @@ supplies the raw `MokListRT`/`MokListXRT`/`MokListTrustedRT` variables, and the 
 `bind_mok_variables` → `bound`/`mismatch`/`missing`/`not-measured`). Only when `MokList` is `bound` does SB-3
 parse the certificates and require each to be on the SPKI-pinned well-known list
 ([policy/wellknown.py](../src/tgos/policy/wellknown.py)). On TGOS and Bazzite the list holds two certificates: the Fedora
-Secure Boot CA, which shim mirrors into it, and the enrolled Universal Blue key. Stock Fedora shows only the first.
+Secure Boot CA, which shim mirrors into it, and the enrolled Universal Blue key. Stock Fedora shows only the first. At most
+4096 entries are read. A bound list that cannot be parsed makes SB-3 fail with the reason, and does not stop the evaluation.
+A leaf with the role `shim-vendor-db` passes SB-3 only if the shim that ran (the first PCR 4 application) carries it, as
+`vendor_certs` in `data/reference/shim-allowlist.json` records (THEORETICAL: shim mirrors its built-in `vendor_cert` and
+`vendor_db` into `MokListRT`; from memory of its source).
 
 shim logs PCR 14 in the order of its own table: `MokList`, `MokListX`, then, each only when it has data on that boot,
 `MokSBState` (shim's image validation is disabled: an anomaly), `MokListTrusted` and `MokPolicy`. The names are not hashed,
@@ -427,7 +470,8 @@ or 0x01; its value is informational. Any further PCR 14 event fails MB-2 and K-1
 - **SB-2** shows option-ROM authorities and SPDM device authorities (TCG PFP 1.06) as `warn`. They verified a device, not
   the boot chain, and are never counted as boot authorities.
 - **K-1 (boot path)** requires all of these:
-  - Secure Boot is on, and the event log has no anomaly (§8) and no PCR 7 event the policy cannot evaluate;
+  - Secure Boot is on, and the event log has no anomaly (§8) and no PCR 7 event the policy cannot evaluate or skips (an
+    authority relabelled as a separator, a late or repeated configuration event or a late device policy fails K-1 and SB-2);
   - the first PCR 4 application is an allowlisted shim;
   - a well-known boot-CA `db` authority is logged before shim's SbatLevel (PCR 7 order);
   - the boot path is shim → the MokManager listed with that shim build (only when a MOK request was pending) → an
@@ -435,7 +479,9 @@ or 0x01; its value is informational. Any further PCR 14 event fails MB-2 and K-1
     loaded with a single `linux` command (PCR 8);
   - MokList and MokListX are in PCR 14;
   - GRUB's PCR 9 measurements name the kernel and initrd and carry no EFI-stub tags (labels only);
-  - every boot-path authority is well-known.
+  - every boot-path authority is well-known, and every authority that shim logs after its SbatLevel has the role `shim-vendor`,
+    `mok` or `kernel-signer`. A firmware `db` CA such as Microsoft's UEFI CA, or an `option-rom` key, never verifies a
+    kernel, so it fails K-1 there.
 
   K-1 does not compare the kernel or the initrd with a reference, so an old but validly signed kernel passes
   (threat-model R10). A GRUB build that the verifier's list does not have fails K-1 and MB-2 until the operator adds it
@@ -455,7 +501,10 @@ or 0x01; its value is informational. Any further PCR 14 event fails MB-2 and K-1
   `enforcing=0` are reported as `warn` and do not count; neither do values that K-2, K-3 or K-4 judge, such as
   `lockdown=none`. The words that select the deployment (`ostree=`, `roothash=`, `usrhash=`, `systemd.verity_*`) are not
   judged (threat-model R10). Without a measured command line K-6 is `unknown`. The list is in
-  [policy/cmdline.py](../src/tgos/policy/cmdline.py).
+  [policy/cmdline.py](../src/tgos/policy/cmdline.py). Since 0.1.8 ([D-040](decisions.md#d-040)) K-6 reads the line as the kernel
+  does and also as systemd, dracut and kmod read `/proc/cmdline` (quotes of `'` and `"`, a backslash kept or unescaped, no stop
+  at `--`, module options of any module part): `p='"' systemd.debug_shell=1 '"'` and `-- vfio.enable_unsafe_noiommu_mode=1`
+  fail K-6. These readers are ports from memory of their sources (THEORETICAL).
 - **PM-2 (remote)** rests on the facts the attester reports (§5.1). Reported failing gives `fail`, reported OK gives
   `pass` (basis `attester-reported`), reported incompletely gives `unknown`. If the attester reports nothing, for
   example an agent older than 0.1.2, PM-2 is `n/a`. On a boot without measured `tgos.mode=protected` it is `n/a`, or
@@ -469,7 +518,7 @@ or 0x01; its value is informational. Any further PCR 14 event fails MB-2 and K-1
 - **EAC v2 verdict** (`eac_v2_verdict`, decision D-009). It counts `VERDICT_CHECKS` in
   [policy/checks.py](../src/tgos/policy/checks.py): Epic's 12 published checks (TPM-1, MB-1, MB-2, SB-1, SB-2, SB-3, K-1,
   K-2, K-3, K-4, K-5, IO-1), **K-6**, and **PM-2**, which applies to TGOS protected boots only.
-  - `not_met` — any of the 14 fails, is `unknown` or is missing;
+  - `not_met` — any of the 14 fails, is `unknown` or is missing, or has a status other than `pass`, `warn` and `n/a`;
   - `met_on_virtual_tpm` — none of that, but TPM-1 is `warn` (virtual TPM);
   - `met` — none of that, on a physical TPM.
 

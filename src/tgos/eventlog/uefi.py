@@ -88,25 +88,65 @@ class SignatureList:
         return SIGNATURE_TYPES.get(self.type_guid, self.type_guid)
 
 
-def parse_signature_lists(raw: bytes) -> list[SignatureList]:
-    """Parse a concatenation of EFI_SIGNATURE_LIST structures (db/dbx/KEK/PK/MokList contents)."""
-    raw = bytes(raw)
-    out, pos = [], 0
+# The most EFI_SIGNATURE_DATA entries (and EFI_SIGNATURE_LISTs) that parse_signature_lists() reads (audit 2026-12-15,
+# LOG-1). An attester sends MokListRT, and a bound list is parsed entry by entry: 16-byte entries cost about 25 times
+# their size as objects and text. Real lists are far smaller: the recorded MokListRTs hold 1 or 2 entries, AlmaLinux's
+# shim adds 3 vendor_db entries, and the largest recorded signature database, the lab VMs' 'dbx' (tests/vectors/*/mok/dbx),
+# holds 445. 4096 is about nine times that dbx and leaves room for many enrolled keys and hashes.
+MAX_SIGNATURE_ENTRIES = 4096
+
+
+class SignatureListTooLong(UEFIParseError):
+    """More entries or lists than the caller reads. `entries`: how many entries the headers declare, when every header
+    could be read (None when there were more lists than the limit)."""
+
+    def __init__(self, message: str, entries: int | None = None):
+        super().__init__(message)
+        self.entries = entries
+
+
+def _signature_list_headers(raw: bytes, max_entries: int) -> list[tuple[int, int, int, int]]:
+    """Check every EFI_SIGNATURE_LIST header and count the entries, without reading any entry: (offset, header size,
+    list size, signature size) for each list. Raises UEFIParseError for a malformed list and SignatureListTooLong beyond
+    `max_entries` lists or entries, so a caller never builds more than `max_entries` entries."""
+    headers, pos, total = [], 0, 0
     while pos < len(raw):
+        if len(headers) >= max_entries:
+            raise SignatureListTooLong(f"more than the {max_entries} EFI_SIGNATURE_LISTs that TGOS reads")
         if pos + 28 > len(raw):
             raise UEFIParseError("truncated EFI_SIGNATURE_LIST header")
-        tguid = guid_str(raw[pos:pos + 16])
         list_size, header_size, sig_size = struct.unpack_from("<III", raw, pos + 16)
         if list_size < 28 + header_size or pos + list_size > len(raw) or sig_size < 16:
             raise UEFIParseError(f"invalid EFI_SIGNATURE_LIST sizes at offset {pos}")
-        body = raw[pos + 28 + header_size:pos + list_size]
-        if len(body) % sig_size:
+        body = list_size - 28 - header_size
+        if body % sig_size:
             raise UEFIParseError("EFI_SIGNATURE_LIST body is not a multiple of SignatureSize")
-        sl = SignatureList(tguid)
-        for i in range(0, len(body), sig_size):
-            sl.entries.append(SignatureEntry(guid_str(body[i:i + 16]), sl.type, body[i + 16:i + sig_size]))
-        out.append(sl)
+        total += body // sig_size
+        headers.append((pos, header_size, list_size, sig_size))
         pos += list_size
+    if total > max_entries:
+        raise SignatureListTooLong(f"{total} signature entries, more than the {max_entries} that TGOS reads", total)
+    return headers
+
+
+def count_signature_entries(raw: bytes, max_entries: int = MAX_SIGNATURE_ENTRIES) -> int:
+    """How many EFI_SIGNATURE_DATA entries a concatenation of EFI_SIGNATURE_LISTs holds, read from the list headers only.
+    Raises as parse_signature_lists() does."""
+    raw = bytes(raw)
+    return sum((size - 28 - head) // sig for _pos, head, size, sig in _signature_list_headers(raw, max_entries))
+
+
+def parse_signature_lists(raw: bytes, max_entries: int = MAX_SIGNATURE_ENTRIES) -> list[SignatureList]:
+    """Parse a concatenation of EFI_SIGNATURE_LIST structures (db/dbx/KEK/PK/MokList contents). Every header is checked
+    before any entry is read: a malformed list raises UEFIParseError, and more than `max_entries` entries or lists raise
+    SignatureListTooLong (a UEFIParseError) before a single entry is built."""
+    raw = bytes(raw)
+    out = []
+    for pos, header_size, list_size, sig_size in _signature_list_headers(raw, max_entries):
+        sl = SignatureList(guid_str(raw[pos:pos + 16]))
+        for i in range(pos + 28 + header_size, pos + list_size, sig_size):
+            sl.entries.append(SignatureEntry(guid_str(raw[i:i + 16]), sl.type, raw[i + 16:i + sig_size]))
+        out.append(sl)
     return out
 
 

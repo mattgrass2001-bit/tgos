@@ -1,0 +1,53 @@
+# The reviewer's scripts in evidence/audit-2026-12-15/review/cmdline/, run from the repository root on the second-round tree
+# (2026-12-15). old/cmdline_old.py was e091fe0's src/tgos/policy/cmdline.py (git show e091fe0:src/tgos/policy/cmdline.py).
+
+# fuzz_ports.py compares kmod_kcmdline() with kmod 34, dracut_getarg_split() with dracut-ng 111, and systemd_split() of the line
+# WITHOUT its newline with systemd 262 (which reads it with the newline: those differences are expected, the readers now
+# call systemd_split(line + "\n")). fuzz_systemd.py compares systemd_split(line + "\n") with systemd 262.
+$ python3 fuzz_ports.py 1
+kmod: 0 differing inputs
+dracut: 0 differing inputs
+systemd: 26821 differing inputs
+$ python3 fuzz_ports.py 2
+kmod: 0 differing inputs
+dracut: 0 differing inputs
+systemd: 26915 differing inputs
+$ python3 fuzz_ports.py 3
+kmod: 0 differing inputs
+dracut: 0 differing inputs
+systemd: 26946 differing inputs
+$ python3 fuzz_systemd.py
+systemd port (given /proc/cmdline's trailing newline) vs v262 transcription: differences = 0
+
+$ python3 honest_lines.py   (K-6 on 38 honest lines: e091fe0 against the second round)
+38 honest lines, 0 with different K-6 findings
+
+$ python3 preexisting_wants.py
+['systemd.wants=debug-shell.service'] K-6: fail verdict: not_met
+['systemd.debug_shell'] K-6: fail verdict: not_met
+
+$ python3 recorded_lines_holes.py
+recorded_lines.py collects 180 lines; base64 event logs in JSON hold 6 lines, 0 of them not collected
+tests/*.py files that mention BOOT_IMAGE or kernel_cmdline (skipped by recorded_lines.py): 23
+# (Note of the second round: 180, because old/cmdline_old.py was in the tree while this ran and recorded_lines.py now reads
+# Python files too; 179 without it. The second line counts files that recorded_lines.py now reads; its words are the
+# reviewer's, written for the first round's script.)
+
+$ python3 perf.py   (milliseconds on a cloud container; e091fe0 against the second round)
+quotes    old     1.1 ms  new     4.6 ms   readers 1x/2x/4x: 3.6 / 8.7 / 14.5 ms
+squotes   old     1.7 ms  new     5.5 ms   readers 1x/2x/4x: 4.2 / 8.4 / 17.4 ms
+q-space   old    14.5 ms  new    24.7 ms   readers 1x/2x/4x: 6.7 / 13.1 / 28.3 ms
+sq-space  old    22.1 ms  new    42.1 ms   readers 1x/2x/4x: 8.3 / 16.3 / 34.8 ms
+bs        old     1.4 ms  new     5.6 ms   readers 1x/2x/4x: 6.7 / 8.4 / 18.1 ms
+dotted    old     1.2 ms  new     6.2 ms   readers 1x/2x/4x: 4.7 / 9.6 / 19.2 ms
+dotflag   old    11.9 ms  new    30.6 ms   readers 1x/2x/4x: 10.3 / 20.9 / 42.2 ms
+kmodq     old     4.9 ms  new    15.3 ms   readers 1x/2x/4x: 8.1 / 16.3 / 32.7 ms
+kmodvq    old     1.1 ms  new     6.0 ms   readers 1x/2x/4x: 4.9 / 9.7 / 20.5 ms
+brackets  old     1.1 ms  new     6.6 ms   readers 1x/2x/4x: 4.8 / 10.0 / 20.1 ms
+brk-mod   old     8.2 ms  new    19.4 ms   readers 1x/2x/4x: 8.0 / 16.8 / 32.1 ms
+eq        old     1.2 ms  new     6.1 ms   readers 1x/2x/4x: 4.9 / 10.5 / 20.6 ms
+dashes    old     2.5 ms  new    22.0 ms   readers 1x/2x/4x: 12.3 / 23.2 / 38.1 ms
+tabs      old     9.6 ms  new    25.2 ms   readers 1x/2x/4x: 11.6 / 23.4 / 46.8 ms
+nbsp      old     9.4 ms  new    19.7 ms   readers 1x/2x/4x: 8.3 / 16.0 / 32.1 ms
+mixed     old     5.6 ms  new    14.9 ms   readers 1x/2x/4x: 7.7 / 14.0 / 30.9 ms
+worst new: 42.1 ms
