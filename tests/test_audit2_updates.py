@@ -46,10 +46,15 @@ OURS = FILES / "usr/share/polkit-1/rules.d/49-tgos-rpm-ostree.rules"
 P = "org.projectatomic.rpmostree1."
 # What these actions change for the NEXT start, without root (the auditor's three, and cancel: it stops root's transaction)
 CRITICAL = [P + "rollback", P + "cleanup", P + "install-uninstall-packages", P + "cancel"]
+# What keeps root's update from the next start (the review of E-152, RU-1): `rpm-ostree upgrade --lock-finalization` (upgrade) loads the
+# newest version locked, and on the rpm-ostree path root's upgrade then finds "No upgrade available"; a download (repo-refresh) keeps the
+# daemon busy, and root's upgrade is refused with "Transaction in progress"
+UPDATE_STOPPERS = [P + "upgrade", P + "repo-refresh"]
 # Every action of rpm-ostree 2026.3's .policy that changes what the next start runs, removes a way back or stops an update (D-071)
-NEXT_START = CRITICAL + [P + a for a in ("install-local-packages", "override", "deploy", "rebase", "bootconfig", "finalize-deployment", "repo-modify")]
-# Left to the base: loading the newest signed update from the PC's own address, metadata, the daemon's configuration, and registering as a client
-EVERYDAY = [P + a for a in ("upgrade", "repo-refresh", "reload-daemon", "client-management")]
+NEXT_START = CRITICAL + UPDATE_STOPPERS + [P + a for a in ("install-local-packages", "override", "deploy", "rebase", "bootconfig",
+                                                            "finalize-deployment", "repo-modify")]
+# Left to the base: the daemon's configuration, and registering as a client (every rpm-ostree command, `rpm-ostree status` too)
+EVERYDAY = [P + a for a in ("reload-daemon", "client-management")]
 
 
 def base_grants() -> list[str]:
@@ -117,7 +122,7 @@ def with_base(ids: list[str] | None = None, condition: str | None = None) -> dic
 def test_u1_the_recorded_base_rule_grants_rollback_cleanup_and_install_without_a_password():
     """Control: the precondition, from the repository's own record of the TGOS image (not a fault of the test)."""
     granted = base_grants()
-    assert set(CRITICAL) <= set(granted) and set(EVERYDAY) <= set(granted), granted
+    assert set(CRITICAL) <= set(granted) and set(UPDATE_STOPPERS) <= set(granted) and set(EVERYDAY) <= set(granted), granted
 
 
 def test_u1_a_desktop_process_cannot_change_the_next_start_without_an_administrators_password():
@@ -146,10 +151,10 @@ def test_u1_every_action_that_changes_the_next_start_gets_rpm_ostrees_own_defaul
 
 
 @needs_node
-def test_u1_updates_status_and_the_dashboard_ask_nothing_new():
-    """Control (holds before and after the fix): loading the newest signed update (`rpm-ostree upgrade`, what the daily updater
-    does), refreshing metadata, reloading the daemon and registering as a client (every rpm-ostree command, `rpm-ostree status`
-    too) stay as the base has them; so do the dashboard's two units."""
+def test_u1_status_and_the_dashboard_ask_nothing_new():
+    """Control (holds before and after the fix): reloading the daemon and registering as a client (every rpm-ostree command,
+    `rpm-ostree status` too) stay as the base has them; so do the dashboard's two units. The daily update and the updater app's
+    "Start update" run as root, which polkitd and rpm-ostree's daemon never ask."""
     assert evaluate(with_base(), EVERYDAY) == {a: "yes" for a in EVERYDAY}
     for unit, verb, want in (("tgos-status.service", "start", "yes"), ("tgos-attest.service", "restart", "yes"),
                              ("tgos-status.service", "stop", "default (the .policy file decides)")):

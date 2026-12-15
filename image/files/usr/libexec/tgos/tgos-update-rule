@@ -10,9 +10,16 @@ encoding/json) read it as U+FFFD and go on, and so does this program (KI-100). A
 
 The two keys that the rule names are files in /etc too, and an update keeps a changed one in the same way: a new key of a new version (after a theft, threat model R8) would never
 arrive (KI-101). So they are compared with the image's own copy in /usr/etc, which ostree keeps as the image has it, and put back if they differ, are missing or are links (D-072).
+
+Every file is opened without blocking and read only if it is a regular file of a sane size (the review of E-152, RU-2): a FIFO would stop this unit for ever, and uupd waits
+for it; a sparse file of a terabyte would end it with a MemoryError. A key file that is anything else is put back. A policy.json that is anything else is replaced by the image's
+copy with TGOS's rule, as a missing one is: the container tools would read a FIFO, or a large file, all the same. The rule is repaired before the keys are looked at, and nothing
+that a key file does stops that.
 """
+import errno
 import json
 import os
+import stat
 import sys
 import tempfile
 from pathlib import Path
@@ -23,6 +30,8 @@ FROM_IMAGE = Path("/usr/etc/containers/policy.json")
 ROOTS_OWN = Path("/root/.config/containers/policy.json")          # /root is a link to /var/roothome: the file survives every update
 ETC = Path("/etc")
 IMAGE_ETC = Path("/usr/etc")                                       # the image's own /etc, as ostree keeps it
+MAX_POLICY = 1 << 20                # bytes. Bazzite's policy.json has about 1 KiB; a larger file is not one that a person wrote
+MAX_KEY = 1 << 16                   # bytes. A PEM public key has a few hundred
 
 
 def log(prio: int, msg: str) -> None:
@@ -42,9 +51,38 @@ def write(path: Path, data: bytes) -> None:
         raise
 
 
+class NotAFile(OSError):
+    """PATH is a FIFO, a folder, a device, a socket or a link (with FOLLOW false), or larger than allowed."""
+
+
+def read_file(path: Path, limit: int, follow: bool = True) -> bytes:
+    """The bytes of PATH if it is a regular file of at most LIMIT bytes; NotAFile if it is anything else, OSError if it cannot be read.
+    It is opened without blocking (a FIFO with no writer does not stop the program) and, unless FOLLOW, without following a link. The
+    type and the size are looked at before the file is opened (a FIFO or a device is never opened), and again on the open file, so a file
+    swapped in between is not read either (RU-2)."""
+    def check(st: os.stat_result) -> None:
+        if not stat.S_ISREG(st.st_mode):
+            raise NotAFile(errno.EINVAL, f"not a regular file ({stat.filemode(st.st_mode)})", str(path))
+        if st.st_size > limit:
+            raise NotAFile(errno.EFBIG, f"{st.st_size} bytes, more than {limit}", str(path))
+    check(os.stat(path) if follow else os.lstat(path))
+    fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_CLOEXEC | (0 if follow else os.O_NOFOLLOW))
+    try:
+        check(os.fstat(fd))
+        chunks, size = [], 0
+        while chunk := os.read(fd, limit + 1 - size):
+            chunks.append(chunk)
+            size += len(chunk)
+            if size > limit:
+                raise NotAFile(errno.EFBIG, f"more than {limit} bytes", str(path))
+        return b"".join(chunks)
+    finally:
+        os.close(fd)
+
+
 def text_of(path: Path) -> str:
     """The text of PATH as the container tools read it: a byte that is not UTF-8 becomes U+FFFD (KI-100)."""
-    data = path.read_bytes()
+    data = read_file(path, MAX_POLICY)
     try:
         return data.decode("utf-8")
     except UnicodeDecodeError:
@@ -61,13 +99,13 @@ def keys(rules: dict) -> tuple[list[str], list[str]]:
             continue                                                # only /etc changes between two versions
         mine, image = ETC / Path(name).relative_to("/etc"), IMAGE_ETC / Path(name).relative_to("/etc")
         try:
-            want = image.read_bytes()
+            want = read_file(image, MAX_KEY)
         except OSError as e:
             log(3, f"{image} cannot be read ({e}): {name} is not checked")
             failed.append(name)
             continue
         try:
-            if not mine.is_symlink() and mine.read_bytes() == want:
+            if read_file(mine, len(want), follow=False) == want:       # a link, a FIFO, a folder or a larger file is not the image's key
                 continue
         except OSError:
             pass
@@ -110,30 +148,51 @@ def roots_own() -> None:
                "The daily update and ujust tgos-updates do not. Delete the file if it is not wanted")
 
 
-def main() -> int:
-    roots_own()
-    rules = json.loads(RULES.read_text())
-    put, failed = keys(rules)
-    if not POLICY.exists() and FROM_IMAGE.exists():
+def fix_policy(rules: dict) -> tuple[bool, bool]:
+    """Repair POLICY. Returns (whether it holds TGOS's rule now, whether it was written)."""
+    source, why = POLICY, ""
+    if not POLICY.exists() and FROM_IMAGE.exists():                  # stat only: a FIFO is not opened here (a dangling link counts as missing)
         source, why = FROM_IMAGE, "the file was missing"
-    else:
-        source, why = POLICY, ""
     try:
-        policy = json.loads(text_of(source))
+        try:
+            text = text_of(source)
+        except NotAFile as e:
+            if source != POLICY:
+                raise
+            log(4, f"{POLICY} is not a file that a person writes ({e}): the image's copy with TGOS's rule goes in its place")
+            source, why = FROM_IMAGE, "the file was not a regular file of a sane size"
+            text = text_of(source)
+        policy = json.loads(text)
         wrong, removed = repair(policy, rules)
     except (OSError, ValueError, AttributeError) as e:
         log(3, f"{POLICY} cannot be read ({e}): updates cannot be loaded. The original is {FROM_IMAGE}")
-        return 1
+        return False, False
     if not wrong and not removed and not why:
-        if not put and not failed:
-            log(6, "updates are accepted only with TGOS's signature")
-        return 1 if failed else 0
-    write(POLICY, (json.dumps(policy, indent=4) + "\n").encode())
+        return True, False
+    try:
+        write(POLICY, (json.dumps(policy, indent=4) + "\n").encode())
+    except OSError as e:
+        log(3, f"{POLICY} cannot be written ({e}): the rule that updates must be signed is not put back")
+        return False, False
     if wrong or why:
         log(5, f"{POLICY}: put back the rule that updates must be signed ({why or 'missing or different for ' + ', '.join(wrong)})")
     if removed:
         log(5, f"{POLICY}: written without {len(removed)} rule(s) that would have won over TGOS's rule: {', '.join(removed)}")
-    return 1 if failed else 0
+    return True, True
+
+
+def main() -> int:
+    roots_own()
+    rules = json.loads(RULES.read_text())
+    ok, written = fix_policy(rules)                                # first: nothing that a key file does may keep the rule from coming back
+    try:
+        put, failed = keys(rules)
+    except Exception as e:                                         # noqa: BLE001 - the rule is in place; say so, and fail the unit
+        log(3, f"the update keys in {ETC / 'pki/containers'} could not be checked ({e!r}): updates may be checked with a key that is not TGOS's")
+        put, failed = [], ["?"]
+    if ok and not written and not put and not failed:
+        log(6, "updates are accepted only with TGOS's signature")
+    return 0 if ok and not failed else 1
 
 
 if __name__ == "__main__":

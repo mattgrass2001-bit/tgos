@@ -1,21 +1,27 @@
-// TGOS (KI-96, D-071): rpm-ostree asks for an administrator's password before it changes what the next start runs.
+// TGOS (KI-96, D-071): rpm-ostree asks for an administrator's password before it changes what the next start runs, or keeps
+// root's update from reaching it.
 //
-// The base's org.projectatomic.rpmostree1.rules answers yes, without a password, for rollback, cleanup, cancel and
-// install-uninstall-packages, among others. Then any program of the logged-in administrator could make the previous,
-// older TGOS the next start (rpm-ostree rollback), drop the update that the daily updater loaded (rpm-ostree cleanup -p),
-// stop root's update or kernel parameter change (rpm-ostree cancel), or add packages to the next start (rpm-ostree install).
+// The base's org.projectatomic.rpmostree1.rules answers yes, without a password, for rollback, cleanup, cancel, upgrade,
+// repo-refresh and install-uninstall-packages, among others. Then any program of the logged-in administrator could make the
+// previous, older TGOS the next start (rpm-ostree rollback), drop the update that the daily updater loaded (rpm-ostree
+// cleanup -p), stop root's update or kernel parameter change (rpm-ostree cancel), add packages to the next start (rpm-ostree
+// install), load the newest version with its finalization locked, so that ostree does not apply it at shutdown and root's
+// rpm-ostree upgrade finds "No upgrade available" (rpm-ostree upgrade --lock-finalization), or keep rpm-ostree's daemon busy
+// with downloads, so that root's rpm-ostree upgrade is refused with "Transaction in progress" (rpm-ostree refresh-md).
 // polkitd reads the rules files in the order of their names, and the first rule that answers decides: this file is read
 // before the base's. For the actions below it gives back rpm-ostree's own defaults (its .policy file): an administrator's
-// password, kept for a few minutes in an active local session. Nothing is forbidden, and root is never asked.
+// password, kept for a few minutes in an active local session. Nothing is forbidden, and root is never asked: the daily
+// update and the updater app's "Start update" run as root.
 //
-// Left to the base: upgrade (the newest signed version from this PC's own address, what the daily updater loads),
-// repo-refresh, reload-daemon and client-management (every rpm-ostree command registers as a client, `rpm-ostree status`
+// Left to the base: reload-daemon and client-management (every rpm-ostree command registers as a client, `rpm-ostree status`
 // too). polkitd runs this file with duktape: ECMAScript 5.1 only (no let, const or arrow functions).
 polkit.addRule(function(action, subject) {
     var nextStart = [
         "org.projectatomic.rpmostree1.rollback",
         "org.projectatomic.rpmostree1.cleanup",
         "org.projectatomic.rpmostree1.cancel",
+        "org.projectatomic.rpmostree1.upgrade",
+        "org.projectatomic.rpmostree1.repo-refresh",
         "org.projectatomic.rpmostree1.install-uninstall-packages",
         "org.projectatomic.rpmostree1.install-local-packages",
         "org.projectatomic.rpmostree1.override",

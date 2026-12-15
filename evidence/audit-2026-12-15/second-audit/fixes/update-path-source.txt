@@ -1,0 +1,61 @@
+# evidence/audit-2026-12-15/second-audit/fixes/update_path_source.py, 2026-12-15, Python 3.13.18. The sources were fetched from GitHub at the tags named in the script (rpm-ostree v2026.3, ostree v2026.4, bootc v1.17.1, uupd v1.5.10); the reviewer's copies (review/updates/README.md) are byte-identical, except ostree-sysroot-deploy.c, which is from another ostree version and has the same lines for the fact.
+$ python3 -I evidence/audit-2026-12-15/second-audit/fixes/update_path_source.py fetch DIR
+$ python3 -I evidence/audit-2026-12-15/second-audit/fixes/update_path_source.py check DIR
+holds: rpmostreed asks polkit with user interaction allowed for every action of the OS interface: a program in the background of the session gets the password window too, as the command line does
+    rpmostreed-os.cxx:274: result = polkit_authority_check_authorization_sync (
+holds: rpmostreed: Upgrade and AutomaticUpdateTrigger need upgrade
+    rpmostreed-os.cxx:138: else if (g_strcmp0 (method_name, "Upgrade") == 0
+holds: rpmostreed: the options of Upgrade are not looked at for the authorization (lock-finalization is not named in the file)
+    rpmostreed-os.cxx: no match for 'lock-finalization'
+holds: rpmostreed: the three downloads and RefreshMd need repo-refresh
+    rpmostreed-os.cxx:119: || g_strcmp0 (method_name, "DownloadDeployRpmDiff") == 0
+holds: rpm-ostree upgrade --check and --preview call AutomaticUpdateTrigger (mode check), so they need upgrade
+    rpmostree-builtin-upgrade.cxx:147: g_variant_dict_insert (&dict, "mode", "s", check_or_preview ? "check" : "auto");
+holds: rpm-ostree upgrade --lock-finalization passes lock-finalization to Upgrade
+    rpmostree-builtin-upgrade.cxx:175: g_variant_dict_insert (&dict, "lock-finalization", "b", opt_lock_finalization);
+holds: rpmostreed: the upgrade transaction turns lock-finalization into the upgrader's flag
+    rpmostreed-transaction-types.cxx:1087: if (deploy_has_bool_option (self, "lock-finalization"))
+holds: rpm-ostree: ... and stages the new deployment locked
+    rpmostree-sysroot-upgrader.cxx:1416: .locked = (self->flags & RPMOSTREE_SYSROOT_UPGRADER_FLAGS_LOCK_FINALIZATION),
+holds: ostree: a locked staged deployment is not finalized at shutdown
+    ostree-sysroot-deploy.c:4082: if (locked)
+holds: ostree lists the staged deployment first
+    ostree-sysroot.c:1371: /* Staged shows up first */
+holds: rpm-ostree upgrades from the first deployment of the OS (so from a staged one)
+    rpmostree-sysroot-core.cxx:250: rpmostree_syscore_get_origin_merge_deployment (OstreeSysroot *self, const char *osname)
+holds: rpm-ostree: the newest image counts as a change only if its commit differs from that deployment's
+    rpmostree-sysroot-upgrader.cxx:528: gboolean changed = !g_str_equal (new_base_rev, self->base_revision);
+holds: rpm-ostree: no change gives 'No upgrade available.' and writes no deployment, so the lock stays
+    rpmostreed-transaction-types.cxx:1691: else if (is_upgrade)
+holds: uupd's update on the rpm-ostree path is a plain `rpm-ostree upgrade`
+    uupd-rpmostree.go:152: cli := []string{binaryPath, "upgrade"}
+holds: uupd's update on the bootc path is `bootc upgrade --quiet --progress-fd 3`
+    uupd-system.go:115: cli := []string{binaryPath, "upgrade", "--quiet", "--progress-fd", "3"}
+holds: bootc upgrade (not --check) unlocks a locked staged deployment of the same image
+    bootc-cli.rs:1488: } else if !opts.check {
+holds: uupd runs the system update also when its check found nothing
+    uupd-update.go:293: if systemModuleEnabled && !force && !systemUpdateAvailable {
+holds: uupd: ... the module runs whenever it is enabled, whatever the check said
+    uupd-update.go:336: if mainSystemDriverConfig.Enabled {
+holds: ostree-ext: an image is 'already present' when the stored manifest digest for its reference is the registry's
+    ostree-ext-store.rs:1000: if previous_state.manifest_digest == manifest_digest {
+holds: bootc: an image already stored is pulled as 'No changes in ... => digest', without an error
+    bootc-deploy.rs:563: PrepareResult::AlreadyPresent(c) => {
+holds: bootc upgrade: ... and staged when it is neither the staged nor the booted image
+    bootc-cli.rs:1509: } else if booted_unchanged {
+holds: rpmostreed refuses a new transaction while another one runs, for every caller
+    rpmostreed-sysroot.cxx:718: if (self->transaction)
+holds: rpmostreed: DownloadUpdateRpmDiff starts such a transaction
+    rpmostreed-os.cxx:496: os_handle_download_update_rpm_diff (RPMOSTreeOS *interface, GDBusMethodInvocation *invocation)
+holds: rpmostreed: RefreshMd starts one too
+    rpmostreed-os.cxx:839: os_handle_refresh_md (RPMOSTreeOS *interface, GDBusMethodInvocation *invocation,
+holds: uupd: a failed hardware check ends the run without an update (a metered network: no update, no error)
+    uupd-update.go:222: err := checks.RunHwChecks()
+holds: uupd's hardware checks fail when the 5-minute load is above the limit
+    uupd-hardware.go:241: if avg.Load5 > float64(max) {
+holds: ... when memory use is above the limit
+    uupd-hardware.go:219: if v.UsedPercent > float64(max) {
+holds: ... when the network receives more than the limit
+    uupd-hardware.go:183: return fmt.Errorf("network is busy, with above %d bytes received (%v)", max, netAvg)
+28 of 28 facts hold
+(exit status 0)

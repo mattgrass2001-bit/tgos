@@ -10,13 +10,16 @@ those tags ([polkit_source.py](polkit_source.py), [24 of 24 facts hold](polkit-s
 has shown it. Everything that a real system must show is marked **[UNTESTED]** in the user documents, and is listed under
 [What a lab run must check](#what-a-lab-run-must-check).
 
-Line numbers are those of the branch at the commit of this record.
+An independent reviewer tried to break the first round (`b8e9f8d`) and found three things to fix (RU-1 to RU-3). The answers are
+in [Review](#review), and the sections below are brought up to date where the review changed them: `upgrade` and `repo-refresh`
+ask for a password now, and `tgos-update-rule` reads only regular files of a sane size. Line numbers in the sections U-1 to U-3 are
+those of `b8e9f8d`; those in [Review](#review) are those of the review round's commit.
 
 ## Summary
 
 | Finding | State | Change | Tests (in [tests/test_audit2_updates.py](../../../../tests/test_audit2_updates.py)) |
 |---|---|---|---|
-| U-1 (medium, KI-96) | Fixed | `49-tgos-rpm-ostree.rules`: an administrator's password before rpm-ostree changes what the next start runs; a build check | `test_u1_*` (9 tests, 19 cases) |
+| U-1 (medium, KI-96) | Fixed | `49-tgos-rpm-ostree.rules`: an administrator's password before rpm-ostree changes what the next start runs; a build check. Since the review also for `upgrade` and `repo-refresh` (RU-1) | `test_u1_*` (9 tests, 19 cases) |
 | U-2 (low, KI-100) | Fixed | `tgos-update-rule` reads `policy.json` as bytes and decodes a byte that is not UTF-8 as U+FFFD, as containers/image does | `test_u2_*` (4 tests, 5 cases) |
 | U-3 (low, KI-101) | Fixed, option B | `tgos-update-rule` puts back the two key files in `/etc/pki/containers` from the image's copy in `/usr/etc` | `test_u3_*` (5 tests, 7 cases) |
 
@@ -26,7 +29,7 @@ The new file has 31 tests.
   ([updates-tests-on-old.txt](updates-tests-on-old.txt)). The 4 that pass are the controls (a docstring that starts with "Control",
   and the case `not-json`):
   - the recorded base rule grants the actions;
-  - updates, status and the dashboard ask nothing new;
+  - updates, status and the dashboard ask nothing new (since the review: status and the dashboard);
   - a file that is not JSON is left alone;
   - keys equal to the image's are not written.
 - **On the fixed code**, all 31 pass ([updates-tests-on-new.txt](updates-tests-on-new.txt)).
@@ -78,7 +81,7 @@ the logged-in administrator (the installer's first account is in `wheel`) could 
 
 - **The rule.** [image/files/usr/share/polkit-1/rules.d/49-tgos-rpm-ostree.rules](../../../../image/files/usr/share/polkit-1/rules.d/49-tgos-rpm-ostree.rules):
   - Lines 1-13 are the reason, as a comment.
-  - Lines 14-31 are the rule. For 11 actions it answers `AUTH_ADMIN_KEEP` in an active local session and `AUTH_ADMIN`
+  - Lines 14-31 are the rule. For 11 actions (13 since the review) it answers `AUTH_ADMIN_KEEP` in an active local session and `AUTH_ADMIN`
     otherwise. This is rpm-ostree's own `.policy` default: an administrator's password, which polkit keeps for a few
     minutes in the active session.
   - For every other action it answers nothing, so the next rule decides, as before.
@@ -121,8 +124,8 @@ recorded rule.
 | `bootconfig` | `rpm-ostree kargs`, `initramfs`, `initramfs-etc` | default (password) | password | Kernel parameters and the initramfs of the next start |
 | `finalize-deployment` | `rpm-ostree finalize-deployment` | default (password) | password | Finishes a held deployment for the next start |
 | `repo-modify` | repository changes through the daemon | default (password) | password | Changes where packages come from |
-| `upgrade` | `rpm-ostree upgrade`, automatic updates (Upgrade, AutomaticUpdateTrigger) | yes | left to the base | Loads only the newest version that the PC's own rule accepts: signed, from its own address. The one harm found is KI-08 (an upgrade by hand skips `tgos-update-kargs`), which gives `not_met`, not a false `met`. The coordinator's constraint: no new prompt here without a concrete harm beyond that |
-| `repo-refresh` | `rpm-ostree refresh-md` | yes | left to the base | Downloads metadata only |
+| `upgrade` | `rpm-ostree upgrade`, also `--check` and `--preview`; automatic updates (Upgrade, AutomaticUpdateTrigger) | yes | password (since the review, RU-1) | First round: left to the base, because it loads only the newest signed version. The review found the harm: `upgrade --lock-finalization` loads that version locked, ostree does not apply it at shutdown, and on a PC with local rpm-ostree changes root's `rpm-ostree upgrade` then finds "No upgrade available" every day ([Review](#review)) |
+| `repo-refresh` | `rpm-ostree refresh-md`, `deploy --preview`, `rebase --preview` (RefreshMd, Download*RpmDiff) | yes | password (since the review, RU-1) | First round: left to the base, because it only downloads. Each of these starts a transaction of rpm-ostree's daemon, and while one runs, root's `rpm-ostree upgrade` is refused ("Transaction in progress") ([Review](#review)) |
 | `reload-daemon` | `rpm-ostree reload` | yes | left to the base | Rereads the daemon's configuration; changes no deployment |
 | `client-management` | every command (RegisterClient), `rpm-ostree status` too | yes (upstream: yes when active) | left to the base | rpm-ostree never asks for it interactively (`rpmostreed-sysroot.cxx:498`). A prompt would break every command, and the dashboard's `rpm-ostree status` |
 
@@ -132,8 +135,8 @@ recorded rule.
 |---|---|
 | `test_u1_the_recorded_base_rule_grants_rollback_cleanup_and_install_without_a_password` | Control: the premise, from the recorded list |
 | `test_u1_a_desktop_process_cannot_change_the_next_start_without_an_administrators_password` | The auditor's test, with `cancel` added: an active local `wheel` session, with the base's rule and TGOS's together |
-| `test_u1_every_action_that_changes_the_next_start_gets_rpm_ostrees_own_defaults_back` | All 11 actions, even if a base answers yes for all of them and for everybody. Four subjects: active wheel, active non-wheel, inactive, remote |
-| `test_u1_updates_status_and_the_dashboard_ask_nothing_new` | Control: `upgrade`, `repo-refresh`, `reload-daemon`, `client-management` and the dashboard's two units keep their answers |
+| `test_u1_every_action_that_changes_the_next_start_gets_rpm_ostrees_own_defaults_back` | All 11 actions (13 since the review), even if a base answers yes for all of them and for everybody. Four subjects: active wheel, active non-wheel, inactive, remote |
+| `test_u1_updates_status_and_the_dashboard_ask_nothing_new` | Control: `upgrade`, `repo-refresh`, `reload-daemon`, `client-management` and the dashboard's two units keep their answers. Since the review `test_u1_status_and_the_dashboard_ask_nothing_new`, without `upgrade` and `repo-refresh` |
 | `test_u1_the_rule_is_ecmascript_5_and_runs` | No ES6 syntax, one `addRule`, no `spawn`; node parses it |
 | `test_u1_the_rule_is_read_before_the_bases_and_installed_from_the_image_files` | Its name sorts first; step 3 keeps existing folders; the check runs after the hooks and before step 8 |
 | `test_u1_the_builds_step_3_installs_the_rule_and_keeps_the_bases_folder` | Runs step 3 of `build.sh` with bash on a fake root that has `rules.d` at mode 0700: the file arrives with mode 0644, and the folder stays 0700 |
@@ -145,11 +148,11 @@ recorded rule.
 - Before: the auditor's test reported `without a password the active desktop user (wheel) may:
   {"...rollback": "yes", "...cleanup": "yes", "...install-uninstall-packages": "yes", "...cancel": "yes"}`
   ([old](updates-tests-on-old.txt)).
-- After: every one of the 11 actions gives `auth_admin_keep` for an active local session and `auth_admin` otherwise,
+- After: every one of the 11 actions (13 since the review) gives `auth_admin_keep` for an active local session and `auth_admin` otherwise,
   and the controls are unchanged ([new](updates-tests-on-new.txt)).
 
 **Desktop flows that now ask for an administrator's password** (UNIT, worked out from the rule and the sources;
-**[UNTESTED]** on a running system):
+**[UNTESTED]** on a running system; items 7 and 8 since the review):
 
 1. `rpm-ostree rollback`, typed in a desktop terminal without `sudo`, or started by any program of the user (also
    through D-Bus).
@@ -159,6 +162,10 @@ recorded rule.
 5. A software centre with an rpm-ostree backend, if one were installed, for package changes and rollback.
    `plasma-discover` is not in the base's package list, and no other one was found.
 6. The bench's step 2 in [docs/performance.md](../../../../docs/performance.md) now says `sudo`.
+7. `rpm-ostree upgrade`, `rpm-ostree upgrade --check` and `--preview`, typed without `sudo`, or started by any program of the user.
+   rpm-ostree's daemon asks polkit with the password window allowed for every caller, so a program in the background would open
+   the window too. None was found ([Review](#review), RU-1).
+8. `rpm-ostree refresh-md`, `rpm-ostree deploy --preview` and `rebase --preview` without `sudo`.
 
 Where no password window can show (a text console, `ssh`), these commands need `sudo`. Without it they probably fail;
 that was not tried.
@@ -171,7 +178,7 @@ that was not tried.
 - `tools/switch-from-bazzite.py` (`sudo`) and the installer's `%post` (root);
 - the Bazzite Portal, `brh` and `bruh` (TGOS's `bazzite-rollback-helper` uses only `rpm-ostree status`, D-029);
 - the dashboard's helper (`rpm-ostree status`; its polkit rule is for its two units);
-- `rpm-ostree upgrade`, `status` and `kargs` with no arguments.
+- `rpm-ostree status` and `rpm-ostree kargs` with no arguments. (`rpm-ostree upgrade` was in this list before the review.)
 
 **Unknown.** Bazzite's own `ujust` recipes were not read. `gh` could not reach the ublue-os repositories from here, and
 the base image was not pulled. A recipe that runs `rpm-ostree rollback|cleanup|install|uninstall|cancel` as the user,
@@ -238,7 +245,7 @@ every start.
 An update keeps a changed `/etc` file (ostree's 3-way merge of `/etc`). The plan for a new key after a theft (threat
 model R8) ships new contents at the same paths. So a PC whose key file was ever changed would keep the stolen key.
 
-**Choice: option B, compare with the image's copy and put it back (D-072, in [Record rows](#record-rows)).**
+**Choice: option B, compare with the image's copy and put it back ([D-072](../../../../docs/decisions.md#d-072)).**
 
 - Option A, `keyPaths` in `/usr`: rejected for now. The reasons are in D-072.
 - Option B: ostree keeps the image's own `/etc` in `/usr/etc`. That was seen on installed systems:
@@ -310,13 +317,14 @@ On a VM with the built image (VIRTUAL), then once on the real PC (PHYSICAL):
    - cancelled, it changes nothing (`rpm-ostree status` shows the same order);
    - with the password it rolls back, and a second command within a few minutes asks nothing.
    - The same for `rpm-ostree cleanup -p` with an update loaded.
-3. `rpm-ostree upgrade` and `rpm-ostree status` without `sudo` ask nothing.
+3. `rpm-ostree status` without `sudo` asks nothing. `rpm-ostree upgrade --check` without `sudo` opens the password window
+   (since the review).
 4. These are unchanged:
    - the updater app's "Start update";
    - the daily `uupd` (its journal);
    - `ujust tgos-updates hold`;
    - the dashboard's Refresh.
-5. `grep -rnE 'rpm-ostree (rollback|cleanup|install|uninstall|cancel|override|rebase|deploy)' /usr/share/ublue-os/just`
+5. `grep -rnE 'rpm-ostree (rollback|cleanup|install|uninstall|cancel|override|rebase|deploy|upgrade|refresh-md)' /usr/share/ublue-os/just`
    in the image. Every hit without `sudo` or `pkexec` is a Bazzite recipe that now asks for a password; list them.
 6. The image build's log has `polkit-check: 49-tgos-rpm-ostree.rules is the first polkit rule that names rpm-ostree's
    actions`. `stat -c '%U %a' /usr/share/polkit-1/rules.d` is the same in the base and in TGOS.
@@ -327,125 +335,129 @@ On a VM with the built image (VIRTUAL), then once on the real PC (PHYSICAL):
 9. As root, add a Latin-1 byte to a string of `/etc/containers/policy.json` and restart. The journal has the `<4>` line,
    and the rule is back. Optionally, the auditor's `skopeo` command on the file before the restart.
 
-## Record rows
+Added by the review round (RU-1, RU-2):
 
-These rows are for the coordinator to add. The links are written for the file each row goes into, so they are kept in
-code blocks here.
+10. No program of the desktop asks rpm-ostree in the background. Log in, leave the desktop alone for an hour, then open the
+    updater app and press "Start update". No password window opens by itself, and `journalctl -b -u rpm-ostreed | grep -E
+    'client\(.*uid:[1-9]'` lists no client that was not typed by hand. Each one listed is a program that now asks for a
+    password; name it.
+11. VM only. As the desktop user, `rpm-ostree upgrade --lock-finalization` with a newer version published: the password window
+    opens. To show the harm that the rule closes (read in the sources only), on a VM with local rpm-ostree changes:
+    `sudo rpm-ostree upgrade --lock-finalization`, then `sudo systemctl start uupd-manual.service`: its journal says "No upgrade
+    available", and at the restart `journalctl -b -1 -u ostree-finalize-staged` says "Not finalizing; deployment is locked for
+    finalization". `sudo rpm-ostree cleanup -p` ends it.
+12. VM only. On a VM without local changes (the bootc path), the same lock followed by `sudo systemctl start
+    uupd-manual.service`: its journal has "Staged deployment will now be applied on reboot", and the next start runs the new
+    version.
+13. VM only. As root, put a FIFO at `/etc/pki/containers/tgos-updates.pub` (`mkfifo`) and restart. `systemctl status
+    tgos-update-rule` ended within a second, the key is a file again (`<5>` line), and `uupd.timer` still starts `uupd`.
+    The same with a FIFO at `/etc/containers/policy.json`: the `<4>` line, and the file is the image's with TGOS's rule.
 
-### docs/known-issues.md
+## Review
 
-```markdown
-| KI-96 | **Medium.** A program of the desktop user can change what the next start runs, without a password. Bazzite's polkit rule `org.projectatomic.rpmostree1.rules` answers yes for rpm-ostree's `rollback`, `cleanup`, `cancel` and `install-uninstall-packages` (and `upgrade`, `repo-refresh`, `reload-daemon`, `client-management`), and TGOS had no rule of its own for rpm-ostree. Any program of the logged-in administrator could make the previous, older signed TGOS the next start (`rpm-ostree rollback`; it still gets `met`, KI-29), drop the update that the daily updater loaded (`rpm-ostree cleanup -p`), stop root's update (`cancel`) or layer packages (`install`, D-014). (second audit, U-1) | 0.1.7 and earlier, if the base still has the rule: it was recorded in the lab images of 2026-12-03 ([list](../evidence/fixes/round3/review/image/r1_actors_in_image.txt)) and not read again for 0.1.7 | UNIT: the recorded rule, rebuilt and run with node in place of polkitd, gives `yes` for these actions to an active local `wheel` session ([audit](../evidence/audit-2026-12-15/second-audit/updates-audit.md)). No running polkitd has shown it. Until 0.1.8: on 0.1.7 nothing stops it; the remote verdict does not judge the version (KI-29). | Fixed on `dev` (0.1.8), unreleased (UNIT, `tests/test_audit2_updates.py`, `test_u1_*`, E-152, [record](../evidence/audit-2026-12-15/second-audit/fixes/updates.md); [D-071](decisions.md#d-071)). `49-tgos-rpm-ostree.rules`, which polkitd reads before the base's, gives the 11 actions that change the next start rpm-ostree's own default back: an administrator's password, kept for a few minutes in an active session. `upgrade`, `repo-refresh`, `reload-daemon` and `client-management` stay as the base has them. `image/build/polkit-check.py` stops the build if an earlier rule names rpm-ostree's actions. Not shown: that polkitd runs the file, and which of Bazzite's own `ujust` recipes now ask for a password ([lab checks](../evidence/audit-2026-12-15/second-audit/fixes/updates.md#what-a-lab-run-must-check)) |
-| KI-100 | **Low.** `tgos-update-rule` stopped with a traceback on a `policy.json` with one byte that is not UTF-8. Nothing was written or logged. The container tools read such a file anyway (Go's `encoding/json` puts U+FFFD in its place), so a rule that switches off the check for TGOS's namespace survived every start. Precondition: root wrote such a file once. (second audit, U-2) | 0.1.6 and 0.1.7 (read, not run on them) | UNIT: `UnicodeDecodeError`, exit 1, the rule not put back ([audit](../evidence/audit-2026-12-15/second-audit/updates-audit.md)). That containers/image accepts the file is not shown; Go's decoder was run. | Fixed on `dev` (0.1.8), unreleased (UNIT, `tests/test_audit2_updates.py`, `test_u2_*`, E-152, [record](../evidence/audit-2026-12-15/second-audit/fixes/updates.md)): the file is read as bytes and decoded as Go decodes it, the journal names the byte (`<4>`), and the rule is put back. A file that is still not JSON is left alone, as before |
-| KI-101 | **Low.** The two update keys that TGOS's rule names are files in `/etc/pki/containers`, and nothing checked them. With somebody else's key there, `tgos-update-rule` said "updates are accepted only with TGOS's signature" at every start. An update keeps a changed `/etc` file, so a new key after a theft (threat model R8) would never reach such a PC. Precondition: root changed the file once. (second audit, U-3) | 0.1.6 and 0.1.7 (read, not run on them) | UNIT: the foreign key is kept, and the journal says "signed" ([audit](../evidence/audit-2026-12-15/second-audit/updates-audit.md)). | Fixed on `dev` (0.1.8), unreleased (UNIT, `tests/test_audit2_updates.py`, `test_u3_*`, E-152, [record](../evidence/audit-2026-12-15/second-audit/fixes/updates.md); [D-072](decisions.md#d-072)): at every start `tgos-update-rule` compares each key file with the image's copy in `/usr/etc` and puts it back if it differs, is missing or is a link; the unit may now write `/etc/pki/containers`. Not shown: the `/usr/etc` copy and SELinux on a running system ([lab checks](../evidence/audit-2026-12-15/second-audit/fixes/updates.md#what-a-lab-run-must-check)) |
-```
+An independent reviewer tried to break the first round (`b8e9f8d`) and said **needs fixes**. The reviewer's files are in
+[../review/updates/](../review/updates/README.md). Level of the review and of the answers: UNIT. The line numbers below are
+those of the answer.
 
-### DEVELOPMENT.md, section 4
+| Id | Finding | Answer |
+|---|---|---|
+| RU-1 (medium) | `upgrade` and `repo-refresh`, left to the base's yes, still let a desktop program keep updates from the next start: `rpm-ostree upgrade --lock-finalization`, and the downloads of `repo-refresh` | Both actions ask for the password now (13 actions). See below |
+| RU-2 (low) | A FIFO or a sparse terabyte at a key path stops `tgos-update-rule` before it repairs the policy; a FIFO at `policy.json` hangs it too | Only regular files of a sane size are read, without blocking; the policy is repaired first; the unit has a start timeout |
+| RU-3 (test gaps) | Three planted faults survived: `polkit-check.py` always exits 0; a link at TGOS's rule passes the check; a key write that fails is not counted | Three tests, one for each; 69 of 69 planted faults caught |
 
-```markdown
-| E-152 | 2026-12-15 | **second audit fix: the update path (UNIT).** U-1 (rpm-ostree changes the next start without a password), U-2 (`tgos-update-rule` stops on a byte that is not UTF-8), U-3 (the update keys in `/etc` are never checked). `image/files/usr/share/polkit-1/rules.d/49-tgos-rpm-ostree.rules` (new), `image/build/polkit-check.py` (new), `image/build/build.sh` (step 3 keeps existing folders; step 7b runs the check), `image/files/usr/libexec/tgos/tgos-update-rule`, `tgos-update-rule.service` ([record](evidence/audit-2026-12-15/second-audit/fixes/updates.md), [audit](evidence/audit-2026-12-15/second-audit/updates-audit.md), `tests/test_audit2_updates.py`, [D-071](docs/decisions.md#d-071), [D-072](docs/decisions.md#d-072)) | **KI-96, KI-100 and KI-101 fixed on `dev`.** 31 new tests: 27 fail on `cf58885`, 4 pass (controls) ([old](evidence/audit-2026-12-15/second-audit/fixes/updates-tests-on-old.txt)); 31 pass on the fix ([output](evidence/audit-2026-12-15/second-audit/fixes/updates-tests-on-new.txt)). The auditor's tests: 3 fail and 1 passes on `cf58885`, 3 pass on the fix; its U-3 test needs `/usr` key paths and still fails by design ([old](evidence/audit-2026-12-15/second-audit/fixes/proof-tests-on-old.txt), [new](evidence/audit-2026-12-15/second-audit/fixes/proof-tests-on-new.txt)). 25 of 25 planted faults caught ([output](evidence/audit-2026-12-15/second-audit/fixes/updates-mutants.txt)). 24 of 24 facts about polkit 127 and rpm-ostree 2026.3 hold in their sources ([output](evidence/audit-2026-12-15/second-audit/fixes/polkit-source.txt)). Whole suite 3354 passed, 61 skipped | node stood in for polkitd's duktape. No polkitd, rpm-ostree, VM, SELinux or PC ran any of it. Not shown: that polkitd loads the rule; which of Bazzite's own `ujust` recipes now ask for a password (not read); the owner and mode of `rules.d` in the base; the `/usr/etc` key copy and the SELinux write on a running system; that skopeo accepts a non-UTF-8 policy. The record lists the lab checks. Not independently reviewed yet |
-```
+### RU-1: the decision
 
-### docs/decisions.md
+**Callers searched.** The task was: if no program of the desktop user calls `upgrade` or `repo-refresh` in the
+background, ask for both; if one does, choose the narrowest rule. What was searched, and what was found:
 
-Index rows:
+- The base's package list of 0.1.8's lab build (`evidence/M4/0.1.8/base/logs/compare/`): no Discover, GNOME Software or
+  PackageKit daemon. There are `PackageKit-Qt6` (a library), Bazaar (Flatpak only), the KRunner plug-ins for Bazaar and
+  Yafti, Bazzite's updater app 1.3.0 and Bazzite Portal.
+- uupd 1.5.10's source: `uupd.service` and `uupd-manual.service` run as root. Its parts that run as the user are
+  Flatpak, Homebrew and Distrobox, none of them rpm-ostree.
+- `rpm-ostreed-automatic.timer` is not enabled in the base, and it runs as root.
+- Bazzite's updater app was read only as strings
+  ([0.1.8's base comparison](../../../M4/0.1.8/base/logs/compare/bazzite.txt)): `bootc switch --enforce-container-sigpolicy`,
+  `bootc-status-json`, a rollback and an `rpmOstreeReset`; no `rpm-ostree upgrade` and no `refresh-md`. Its "Start update"
+  starts `uupd-manual.service`, which runs as root, and it asked for no password when it was used by hand
+  ([E-056](../../../M5/0.1.6/by-hand-public/README.md)).
+- TGOS's own files call `rpm-ostree status`, `kargs` and `cleanup`, all as root; the dashboard calls `status`.
+- Bazzite's `ujust` recipes were not read. They run in a terminal, where a password window is expected.
 
-```markdown
-| [D-071](#d-071) | rpm-ostree asks for an administrator's password before it changes what the next start runs | accepted; UNIT | 2026-12-15 |
-| [D-072](#d-072) | The update keys stay in `/etc` and are put back from the image's copy at every start | accepted; UNIT | 2026-12-15 |
-```
+None was found. rpm-ostree asks polkit with interaction allowed for every action (`rpmostreed-os.cxx:274`), so a
+program that does call these actions in the background would open the password window, not fail silently. Lab check 10
+looks for one.
 
-Records:
+**Why both actions.** `upgrade`: `rpm-ostree upgrade --lock-finalization` stages the newest version locked; ostree does not
+apply it at shutdown; root's daily `rpm-ostree upgrade` upgrades from the staged deployment and finds "No upgrade
+available", so the lock stays (facts 2, 3 and 6 to 13 of [update-path-source.txt](update-path-source.txt)). This is the real PC's
+path, which has local rpm-ostree changes. On the bootc path, uupd's `bootc upgrade` unlocks it (fact 16). `repo-refresh`:
+the reviewer's reason does not hold. A download does not make uupd skip the update on the bootc path, because uupd
+1.5.10 runs the system update also when its check found nothing (facts 17 and 18), and uupd 1.5.9 of 0.1.7 did so on both
+paths ([VM, bootc](../../../M5/0.1.7/github-update.txt), [real PC, rpm-ostree](../../../physical/first-start-2026-12-10/update-by-timer.txt)).
+But every download is a transaction, and rpm-ostree's daemon refuses a new one while one runs, for root too (facts 22
+to 24). A program that starts downloads again and again keeps root's update from running.
 
-```markdown
-### D-071
+**No narrower rule.** polkit sees the action, not the D-Bus method's options, so it cannot tell `--lock-finalization` from a
+plain upgrade, nor `--check` from either. It cannot tell a program in the background from a person at a terminal.
 
-**rpm-ostree asks for an administrator's password before it changes what the next start runs**
+**Cost.** `rpm-ostree upgrade` (also `--check` and `--preview`) and `rpm-ostree refresh-md` typed without `sudo` ask for the
+password. The daily update and the updater app's "Start update" run as root and are not asked.
 
-- **Status:** accepted. UNIT: node stood in for polkitd's duktape; no running polkitd has shown it.
-- **Decided:** 2026-12-15 (E-152).
-- **Context:** Bazzite's polkit rule `org.projectatomic.rpmostree1.rules` answers yes, without a password, for
-  rpm-ostree's `rollback`, `cleanup`, `cancel`, `install-uninstall-packages`, `upgrade`, `repo-refresh`, `reload-daemon`
-  and `client-management` (recorded in the lab images of 2026-12-03). rpm-ostree's own `.policy` file asks for an
-  administrator's password for all of them except `client-management`. So any program of the logged-in administrator could
-  make the previous, older version the next start (it still gets `met`, KI-29), drop the update that the daily updater
-  loaded, stop root's update, or layer packages ([KI-96](known-issues.md), second audit U-1). TGOS closed Bazzite's own
-  rollback tools for a different reason ([D-029](#d-029)), but not rpm-ostree's D-Bus interface.
-- **Decision:** `image/files/usr/share/polkit-1/rules.d/49-tgos-rpm-ostree.rules`, which polkitd reads before the base's
-  file (the files of all folders sorted by name, the first rule that answers decides), answers for 11 actions as rpm-ostree's
-  `.policy` does: `AUTH_ADMIN_KEEP` in an active local session, `AUTH_ADMIN` otherwise. The actions are `rollback`,
-  `cleanup`, `cancel`, `install-uninstall-packages`, `install-local-packages`, `override`, `deploy`, `rebase`, `bootconfig`,
-  `finalize-deployment` and `repo-modify`: every action that changes what the next start runs, or where packages come
-  from. `upgrade`, `repo-refresh`, `reload-daemon` and `client-management` are left to the base. `upgrade` loads only the
-  newest version that the PC's rule accepts (signed, from its own address), and its one known harm, KI-08 (an upgrade by
-  hand skips `tgos-update-kargs`), gives `not_met`, not a false `met`. Every rpm-ostree command needs `client-management`,
-  and rpm-ostree never asks for it interactively. `image/build/polkit-check.py` stops the build if a rules file that
-  polkitd reads earlier names rpm-ostree's actions. Step 3 of `build.sh` no longer changes the mode of a folder that the
-  base has.
-- **Rejected alternatives and why:**
-  - Leaving the base's rule and documenting it: a silent rollback to an older version that still gets `met`, or a daily
-    `cleanup -p`, needs no privilege at all. A password for commands that an owner rarely types costs little.
-  - `polkit.Result.NO` for these actions: going back must stay possible from the desktop ([D-028](#d-028); the
-    coordinator's constraint). With `NO`, a desktop user would need a terminal and `sudo`.
-  - Replacing or editing the base's file (the same name in `/usr` or `/etc`): a file in `/usr` would hide every later
-    change of the base's rule, and a file in `/etc` survives updates, so a change of TGOS's would never arrive (the
-    problem of KI-101). A separate file read first changes only the 11 actions.
-  - `AUTH_SELF` (the user's own password): an account outside `wheel` could then roll back with its own password, which is
-    more than rpm-ostree's own default allows. For the installer's first account, which is in `wheel`, the window is
-    the same.
-  - `AUTH_ADMIN` without keep: rpm-ostree's own default keeps the authorization for a few minutes in an active
-    session. Matching it is the least surprise; the harm is the same whether one or two commands follow.
-  - A password for `upgrade` too: no concrete harm beyond KI-08's `not_met` was found. It would add a prompt to the
-    everyday way of getting fixes.
-- **Consequences:** `rpm-ostree rollback`, `cleanup`, `cancel`, `install`, `uninstall` and `override` typed without
-  `sudo` now ask for the password in the desktop's window. A text console needs `sudo`. Root is never asked: the daily
-  update, the updater app's "Start update", TGOS's services and `ujust` recipes (`pkexec`) are unchanged. Bazzite's own
-  `ujust` recipes were not read; one that runs these commands as the user now asks. A later base whose rule is named
-  before `49-tgos-rpm-ostree.rules` and names rpm-ostree stops the build, and a person decides. A rule that answers for
-  every action without naming rpm-ostree is not seen by the check.
-- **Evidence:** E-152; [record](../evidence/audit-2026-12-15/second-audit/fixes/updates.md);
-  [audit](../evidence/audit-2026-12-15/second-audit/updates-audit.md); `tests/test_audit2_updates.py` (`test_u1_*`);
-  [INV-16](security-invariants.md#inv-16); [KI-96](known-issues.md).
+**Not closed.** uupd skips the daily run when the 5-minute load, the memory use or the network is above its limits, or the
+network is metered (facts 25 to 28). A program of the desktop can keep one of them high at the update's time. No polkit rule
+can close that. It is written into KI-96 and D-071 as a residual.
 
-### D-072
+**The rule.** [49-tgos-rpm-ostree.rules](../../../../image/files/usr/share/polkit-1/rules.d/49-tgos-rpm-ostree.rules): the
+list has `upgrade` and `repo-refresh` after `cancel`, and its comment names the two ways. The reviewer's `es5check.js`
+parses it with acorn and esprima and gives `auth_admin_keep` or `auth_admin` for all 13 actions, and no answer for
+`reload-daemon` and `client-management`.
 
-**The update keys stay in `/etc` and are put back from the image's copy at every start**
+### RU-2: what changed in `tgos-update-rule`
 
-- **Status:** accepted. UNIT. That `/usr/etc` holds the keys on a running TGOS, and that SELinux lets the unit write
-  `/etc/pki/containers`, are not shown.
-- **Decided:** 2026-12-15 (E-152).
-- **Context:** TGOS's rule for updates names two key files, `/etc/pki/containers/tgos-updates.pub` and
-  `tgos-updates-backup.pub`. An update keeps a changed `/etc` file (ostree's 3-way merge), and `tgos-update-rule`
-  compared only the rule, so a PC whose key file was changed once kept that key across every update. A new key after a
-  theft (threat model R8) would never reach it, and the journal said "signed" ([KI-101](known-issues.md), second audit
-  U-3).
-- **Decision:** the key paths stay in `/etc`. At every start `tgos-update-rule` compares each key file that the running
-  version's rule names under `/etc` with the image's copy in `/usr/etc` (ostree keeps the image's own `/etc` there), and
-  writes the image's bytes if the file differs, is missing or is a link. It logs each one, says "signed" only if nothing
-  was put back, and fails the unit if a copy cannot be read or written. The unit may write `/etc/pki/containers`.
-- **Rejected alternatives and why:**
-  - Option A, key paths in `/usr` (`/usr/etc/pki/containers/...` or `/usr/share/tgos/keys/...`), as the auditor
-    suggested. It is the cleaner end state, but not now:
-    - the `/etc` path is the one shown PHYSICAL to accept updates (E-064, E-069); a `/usr` path is shown with no real
-      bootc, rpm-ostree and SELinux;
-    - a mistake there fails closed on every PC at once, and the fix for it would have to be accepted under the broken
-      rule;
-    - the switch tool from stock Bazzite ([D-063](#d-063)) writes the rule into a running Bazzite, whose `/usr` it cannot
-      write;
-    - `lab/github-update-test.sh` swaps the `/etc` keys to show a refusal;
-    - every PC's `policy.json` would be rewritten once, with a journal line that reads like a repair.
+- `MAX_POLICY` (1 MiB) and `MAX_KEY` (64 KiB), lines 33 and 34.
+- `read_file()`, lines 54 to 81: `lstat` (or `stat` where a link may be followed) and a check for a regular file within the
+  limit before the file is opened, so a FIFO or a device is never opened; then `O_RDONLY|O_NONBLOCK|O_CLOEXEC`, with
+  `O_NOFOLLOW` for the key files; the same check on `fstat`; and a read that stops after the limit. Anything else raises
+  `NotAFile`, an `OSError`.
+- The key check (`keys()`, line 93) reads the image's copy with `MAX_KEY` and the file in `/etc` with the copy's own size
+  and without following a link. Any `OSError` there means the key is put back.
+- `fix_policy()`, lines 151 to 182 (was `rule()`): a `policy.json` that is not a regular file of at most 1 MiB is named in
+  the journal (`<4>`) and replaced by the image's copy with TGOS's rule, as a missing one is. A failed write is caught and
+  fails the unit.
+- `main()`, lines 184 to 195: the policy is repaired first. Whatever the key check raises is logged (`<3>`) and fails the
+  unit after the rule is back.
+- [tgos-update-rule.service](../../../../image/files/usr/lib/systemd/system/tgos-update-rule.service), line 13:
+  `TimeoutStartSec=60`. `systemd-analyze verify` on a copy with `ExecStart=/bin/true` exits 0.
 
-    It can follow once a lab run has shown a `/usr` path with the real tools.
-  - Logging a different key without putting it back: the stolen key would stay trusted, and the journal is not read on
-    a game PC.
-  - Doing nothing: the finding stays.
-- **Consequences:** on a PC whose keys are the image's, nothing is written and the journal is unchanged. A key that root
-  put at TGOS's path is replaced at the next start; images of one's own need another key file and another address. Root
-  can still change the key between two starts, as with the rule itself (outside the threat model). When the image's keys
-  change, every PC gets them at the first start of the new version.
-- **Evidence:** E-152; [record](../evidence/audit-2026-12-15/second-audit/fixes/updates.md);
-  `tests/test_audit2_updates.py` (`test_u3_*`); [INV-16](security-invariants.md#inv-16); [KI-101](known-issues.md);
-  `/usr/etc` seen on installed systems:
-  [VIRTUAL](../evidence/fixes/real-pc/menu/update-and-key-file.txt),
-  [PHYSICAL](../evidence/physical/settings-2026-12-15.txt).
-```
+### RU-3 and the tests
+
+[tests/test_audit2_updates_review.py](../../../../tests/test_audit2_updates_review.py) has 15 tests: the reviewer's four of
+`test_review_updates.py` and three of `test_review_gaps.py`, ported (the repository is found from the test file); and eight
+new ones for the FIFO and the large file at `policy.json`, a FIFO at the image's key copy, a folder at `policy.json`, a
+link at `policy.json`, an exception from the key check, and the unit's timeout. `tests/test_audit2_updates.py` now expects
+13 actions and checks that `reload-daemon` and `client-management` stay unanswered.
+
+- On `b8e9f8d`: 12 failed, 34 passed ([output](review-tests-on-old.txt)). In the new file, 8 fail; the 4 controls and the 3
+  gap tests pass (the gap tests catch planted faults, not a fault of `b8e9f8d`). The other 4 failures are the cases of
+  `test_u1_every_action` for the two new actions.
+- On the answer: 46 passed ([output](review-tests-on-new.txt)). The reviewer's own 7 tests, unchanged: 7 passed
+  ([output](reviewer-tests-on-new.txt)).
+- Planted faults: 69 of 69 caught, the reviewer's 28 (8 adapted to the new code), the first round's 25 and 16 new
+  ([script](updates_mutants_round2.py), [output](updates-mutants-round2.txt)). The faults left out as equivalent or unsafe
+  are listed in the script.
+- Facts in the upstream sources: 28 of 28 hold ([script](update_path_source.py), [output](update-path-source.txt)).
+- Whole suite: 3509 passed, 63 skipped ([output](whole-suite-review-round.txt)).
+
+### Still [UNTESTED] after the review
+
+Lab checks 10 to 13 above, and everything in "Not shown" of U-1 to U-3. In particular: that polkitd loads the rule; that
+no program of the desktop calls `upgrade` or `repo-refresh` in the background; that the lock and the busy daemon behave on a
+running system as their sources say; that a FIFO at a key path or at `policy.json` ends the unit within a second there.
+The answers to the review are not reviewed yet.
+
+## Records
+
+The rows of this fix, changed by the review, are in their homes:
+[KI-96, KI-100 and KI-101](../../../../docs/known-issues.md), E-152 in [DEVELOPMENT.md](../../../../DEVELOPMENT.md) section 4,
+and [D-071](../../../../docs/decisions.md#d-071) and [D-072](../../../../docs/decisions.md#d-072).

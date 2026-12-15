@@ -606,18 +606,22 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
 - **Rule:** an installed TGOS accepts an image under the project's namespace (`namespace` in
   `data/update-source.json`) only with a sigstore signature made for that repository by one of its two update keys, and
   puts this rule back at every start, before `uupd` and `uupd-manual` run. On `dev` (0.1.8, the second audit's fix) it
-  also puts back the two key files that the rule names, and no program of the desktop user can make rpm-ostree roll the PC
-  back, drop a loaded update or stop root's update without an administrator's password.
+  also puts back the two key files that the rule names, and rpm-ostree asks for an administrator's password before a
+  program of the desktop user rolls the PC back, drops a loaded update, or stops, locks or blocks root's update (UNIT; not
+  closed: uupd's own checks of load, memory and network, which any program can make fail at the update's time).
 - **Details:** the build adds the rule (`sigstoreSigned`, two different P-256 keys, `matchRepository`) to the base's
   `policy.json`, whose default must be `reject`, and stops if a rule for the namespace exists already.
   `tgos-update-rule.service` restores the rule and removes narrower rules that would win. It reads a `policy.json` with
   a byte that is not UTF-8 as containers/image does, with U+FFFD in its place, instead of stopping (KI-100), and it
   replaces a key file in `/etc/pki/containers` that differs from the image's copy in `/usr/etc`, is missing or is a link,
-  because an update keeps a changed `/etc` file and a new key would never arrive (KI-101, D-072). TGOS's polkit rule
+  because an update keeps a changed `/etc` file and a new key would never arrive (KI-101, D-072). It opens these files
+  without blocking and reads them only if they are regular files of a sane size; anything else is replaced, the rule is
+  repaired before the keys are looked at, and the unit has a start timeout (the review of E-152, RU-2). TGOS's polkit rule
   `49-tgos-rpm-ostree.rules`, read before the base's, gives rpm-ostree's actions that change what the next start runs
-  (rollback, cleanup, cancel, package changes, deploy, rebase, boot configuration) back rpm-ostree's own default, an
-  administrator's password; the base answered yes for rollback, cleanup, cancel and package changes (KI-96, D-071).
-  Loading the newest signed version (`upgrade`) asks nothing, as before. Drop-ins make `uupd`,
+  (rollback, cleanup, cancel, package changes, deploy, rebase, boot configuration), and those that can keep root's update
+  from it (`upgrade`, whose `--lock-finalization` stages a version that never applies, and the downloads of
+  `repo-refresh`, which keep the daemon busy), back rpm-ostree's own default, an administrator's password; the base
+  answered yes for rollback, cleanup, cancel, package changes, upgrade and downloads (KI-96, D-071). Drop-ins make `uupd`,
   `uupd-manual`, `rpm-ostreed` and `bootc-fetch-apply-updates` read `/etc/containers/policy.json`, not a file in root's
   home. On GitHub only the two signing steps get the private key: tested versions are signed only from a tag and only
   with the digest in `release/tested-images.json`, developer builds only under names that end in `-dev`, and `stable`
@@ -650,7 +654,10 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `test_u1_the_build_stops_if_a_rule_could_decide_before_tgos`; U-2:
   `test_u2_a_policy_that_containers_image_reads_gets_tgos_rule_back_even_with_a_non_utf8_byte`; U-3:
   `test_u3_tgos_update_rule_says_signed_while_the_trusted_key_is_somebody_elses`,
-  `test_u3_a_missing_or_linked_key_is_put_back`).
+  `test_u3_a_missing_or_linked_key_is_put_back`) and `tests/test_audit2_updates_review.py` (RU-1:
+  `test_rr1_a_desktop_program_cannot_keep_the_next_update_from_the_next_start_without_a_password`; RU-2:
+  `test_rr2_a_fifo_at_a_key_path_does_not_hang_the_unit`, `test_ru2_a_fifo_at_the_policy_does_not_hang_and_the_rule_comes_back`,
+  `test_ru2_whatever_the_key_check_raises_the_rule_is_put_back_first`).
 - **Level:** PHYSICAL, accepting only: the one real PC follows `stable` under the rule; the updater app accepted the
   signed image and found the version that runs (E-064), and the daily update, started by its timer, asked for `stable`
   under the same rule and found no newer version (E-069,
