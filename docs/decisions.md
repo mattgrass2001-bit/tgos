@@ -78,6 +78,10 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-033](#d-033) | A title is `fully_verified` only after a whole match | accepted | 2026-12-11 |
 | [D-034](#d-034) | An owner's report without a record is listed apart from runs and has no level | accepted | 2026-12-15 |
 | [D-036](#d-036) | The automatic updates skip a version that greenboot took back on this PC | accepted | 2026-12-15 |
+| [D-040](#d-040) | K-6 judges the measured line as the kernel, systemd, dracut and kmod read it | accepted (amends D-009); UNIT, THEORETICAL for the ports | 2026-12-15 |
+| [D-041](#d-041) | The EK pseudonym is computed over the key, version 2 | accepted | 2026-12-15 |
+| [D-042](#d-042) | An EK leaf must be for an EK | accepted (extends D-005) | 2026-12-15 |
+| [D-043](#d-043) | An EK intermediate must have been valid when it issued its child | accepted (amends D-042) | 2026-12-15 |
 | [D-045](#d-045) | A player's own games are matched with the game list on the PC, by the list's status only | accepted | 2026-12-15 |
 | [D-046](#d-046) | `tgos games` reads Epic games from Heroic and legendary; the Windows pre-check names the games to keep on Windows | accepted | 2026-12-15 |
 | [D-047](#d-047) | This PC's TPM and faulty TPM firmware are shown, not judged | accepted | 2026-12-15 |
@@ -177,7 +181,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 **Physical TPM trust store = Microsoft's signed TrustedTpm package; lenient anchors, strict paths**
 
 > - **Status:** accepted; amended in place on 2026-12-08 (round 4, E-042, changed the rule for non-strict
->   intermediates).
+>   intermediates); extended by [D-042](#d-042) on 2026-12-15 (what an EK leaf and an intermediate must be).
 > - **Decided:** 2026-12-02 (E-016, E-017).
 > - **Related:** E-015 (the EK chain of the development PC's Intel PTT, read from Windows, PHYSICAL), E-016, E-017,
 >   E-042.
@@ -230,7 +234,8 @@ Open decisions that only the project's owner can take are not recorded here unti
   H(replayed TCG PCR 0..9). Any post-boot extension of PCR 0-9 then fails, however events are relabelled or ordered.
 - Device paths and labels are attacker-editable; only digests count. The first PCR 4 application must be a
   Microsoft-signed shim on an Authenticode-digest allowlist (`data/reference/`), and a well-known `db` authority must exist.
-- Kernel command lines are interpreted with the kernel's own `next_arg()` semantics, exact sysctl names, allowlisted IOMMU
+- Kernel command lines are interpreted with the kernel's own `next_arg()` semantics (and, since 0.1.8, for the words that user
+  space applies, also with the rules of systemd, dracut and kmod: [D-040](#d-040)), exact sysctl names, allowlisted IOMMU
   tokens, and protected boots must have a "clean" command line (review policy-1/3/4/6).
 - Round 3 (E-034): IMA can be kept from extending PCR 10 (kdump-mode `ima=off`, `initcall_blacklist=security_initcall_late`
   on 7.x or `init_ima` on older kernels, TPM-bypass), so the boot path may not rely on the seal. TGOS accepts exactly
@@ -265,14 +270,15 @@ Open decisions that only the project's owner can take are not recorded here unti
 
 **The verdict counts Epic's list, measured command-line integrity and runtime enforcement (2026-12-04)**
 
-> - **Status:** accepted.
+> - **Status:** accepted; amended by [D-040](#d-040) on 2026-12-15 (what K-6 reads, not what the verdict counts).
 > - **Decided:** 2026-12-04 (in the heading); drafted on 2026-12-03 as "D-008" in the round-4 lead brief.
 > - **Related:** E-036 (the round-3 review that found the bypass), E-042, E-043, E-044, E-045, E-058; [D-017](#d-017),
 >   [D-023](#d-023), [D-024](#d-024).
 
 - **Decision.** `eac_linux_v2_platform_requirements` is met only if all of these pass:
   - TGOS's 12 checks for Epic's eight published requirements (corrected on 2026-12-08: this said "Epic's 12 published checks"): TPM-1, MB-1, MB-2, SB-1..3, K-1..5, IO-1;
-  - **K-6:** no integrity-weakening or boot-control parameter on the measured kernel command line;
+  - **K-6:** no integrity-weakening or boot-control parameter on the measured kernel command line (judged as the kernel,
+    systemd, dracut and kmod read it since 0.1.8, [D-040](#d-040));
   - **PM-2:** Protected Gaming Mode's runtime enforcement is in force. This applies only on TGOS protected boots
     (measured `tgos.mode=protected`); elsewhere it is n/a.
 
@@ -1000,6 +1006,182 @@ Open decisions that only the project's owner can take are not recorded here unti
   (VIRTUAL); greenboot's words were read in its source, not seen in the program.
 - **Evidence:** E-087, [record](../evidence/fixes/failed-updates/README.md); `tests/test_failed_updates.py`; [D-029](#d-029);
   [fallback log of 0.1.7](../evidence/M5/0.1.7/fallback.txt) (greenboot's lines of a way back).
+
+### D-040
+
+**K-6 judges the measured line as the kernel, systemd, dracut and kmod read it**
+
+- **Status:** accepted; amends [D-009](#d-009) (what K-6 reads). UNIT. The ports of the user-space readers are
+  THEORETICAL. Independent review (E-095): needs fixes; the second round fixed RC-1 to RC-5 and the debug units, below.
+- **Decided:** 2026-12-15 (E-091); amended 2026-12-15 (E-095).
+- **Context:** D-009 made K-6 count the words of the measured line that weaken a protection or take over the boot. K-6
+  read the line only as the kernel splits it (`next_arg()`: only `"` quotes, a backslash is an ordinary character, a
+  bare `--` ends the kernel's parameters). Programs in user space read `/proc/cmdline` themselves, to its end, with other
+  rules: systemd also takes `'` as a quote, kmod reads `module.param=value` after `--`, and dracut and `systemctl
+  switch-root` read on after a second `--`. A line that the kernel reads as one parameter can hold a word that user
+  space applies, and K-6 passed it (audit CMD-1 and CMD-2, [KI-60](known-issues.md); four more of the class were found
+  while fixing). Only lines without `tgos.mode=protected` were affected: the protected entry's clean-line rule forbids
+  quotes, backslashes and a bare `--`.
+- **Decision:** K-6 also judges the line in four user-space readings (systemd, an older systemd that unescapes a
+  backslash, dracut's `dracut-getarg`, a shell's field splitting) and in kmod's reading of module options. The words
+  that user space applies (`_USERSPACE`: `rd.break`, `rd.shell`, `systemd.debug_shell`, `systemd.break`, `init` and the
+  others) are judged by the rules of `DANGEROUS` in every reading, because which program applies which word is not
+  modelled. A counted module parameter (`_MODULE_OPTIONS`, a name decides whatever the module part is, so that an alias
+  cannot hide it), kgdb's switches and `virtio_mmio.device` are judged in kmod's reading. A finding is added only where the
+  kernel's own reading did not already judge the same name and value, so an honest line gives the findings it gave
+  before. On a protected line the unit-control words are judged in the user-space readings too. The readers' rules are
+  ports of systemd 262, dracut 111 and kmod 34, the versions of the 0.1.8 image. The first round wrote them from memory;
+  the independent review compared them with the sources and found two wrong (RC-1: kmod ends an option at every C space
+  character, not only at space and newline; RC-2: `dracut-getarg` splits with the kernel's character table, which
+  includes 0xA0). Both are corrected. systemd reads the line with its trailing newline (RC-4), and dracut's
+  `getcmdline()` joins the lines with spaces and adds one at the end.
+- **Rejected alternatives and why:** a K-6 finding for any quote character, backslash or `--` on every line. It would
+  be simple and would close the class, but it would fail honest lines that quote a value (a quoted value is one word for the kernel), while the protected entry already has this rule where TGOS writes the line. Judging each word in each reading fails only a line that some reader
+  reads as a dangerous word. Not modelling which program reads which word was kept because it fails closed.
+- **Consequences:** a line that no reader reads as a dangerous word keeps its verdict: all 151 distinct lines recorded in
+  the repository give identical findings before and after ([record](../evidence/audit-2026-12-15/fixes/cmdline.md)). K-6
+  is still a reject list ([D-024](#d-024)). The code carries the readers' rules, which must follow systemd, dracut and
+  kmod when they change; a test keeps `_MODULE_OPTIONS` in step with `DANGEROUS`. Whether the programs really read a line
+  this way is not shown: the record lists the lab boots that would show it. The ports now follow the sources, which the
+  reviewer and the second round read; still no boot has run them (THEORETICAL).
+- **Amendment, the debug units (E-095):** off the protected entry, `systemd.wants=debug-shell.service` starts the root
+  shell of `systemd.debug_shell`, but K-6 passed it. systemd's debug generator turns `systemd.debug_shell` into "the boot
+  wants `debug-shell.service`" and `systemd.break=<name>` into "wants `breakpoint-<name>.service`"; the unit words are
+  those words by another name. K-6 now counts, on every line, the debug units (`debug-shell.service` and the four
+  `breakpoint-*.service` units, `DEBUG_UNITS`) when they are named by `systemd.wants=`, `rd.systemd.wants=`,
+  `systemd.unit=` or `rd.systemd.unit=` (a name without a unit type gets `.service`, as systemd mangles it), and by
+  systemd's `--unit` in init's arguments (`init_argv_debug_units()`; the lab saw systemd 262 take `--un` for `--unit`). They
+  count in the kernel's reading, after `--` and in every user-space reading.
+- **Considered and not changed:** `emergency`, `rescue`, `single`, `s`, `S`, `1`, `-b`, `systemd.unit=emergency.target`
+  and `systemd.unit=rescue.target` still count only on the protected entry (IMG-1, [D-009](#d-009)). On a General-mode
+  line they give a root shell at boot: the root account is locked, and `coreos-sulogin-force-generator` opens sulogin for
+  exactly these words. But the owner already has root on their own PC, and those modes do not start the normal session, so
+  they are no way to a game with a hidden change. A distribution may also boot with `systemd.unit=` of its own. The other
+  unit-control words (`systemd.mask=`, `systemd.run=`, `systemd.setenv=` and the rest of `UNIT_CONTROL`) and
+  `systemd.wants=` of any other unit stay uncounted off the protected entry: the generator's whole source was not read,
+  and a getty asks for a login. Counting them on every line would be a further change to D-009.
+- **Evidence:** E-091, E-095; [record](../evidence/audit-2026-12-15/fixes/cmdline.md); [review](../evidence/audit-2026-12-15/review/cmdline/README.md);
+  `tests/test_audit_cmdline.py` (187 tests); [INV-12](security-invariants.md#inv-12); [KI-60](known-issues.md).
+
+### D-041
+
+**The EK pseudonym is computed over the key, version 2**
+
+- **Status:** accepted. UNIT. Independent review (E-095): no fault found; the reviewer's test, over every encoding of one key,
+  gives one pseudonym.
+- **Decided:** 2026-12-15 (E-094).
+- **Context:** `subject.ek_pseudonym` was an HMAC, with the verifier's secret, over the `ek_public` bytes of the request.
+  Nothing checks those bytes against the certificate, only the key, `nameAlg` and the symmetric definition are used by
+  the certificate check and by MakeCredential. One TPM sent its EK as `TPM2B_PUBLIC` and as a bare `TPMT_PUBLIC` and got two
+  pseudonyms; in `report` mode, with other `authPolicy` or attribute bytes or an explicit exponent 65537, as many as it
+  wished. A ban or rate list by pseudonym could be evaded (audit TPM-2 and VER-2, [KI-65](known-issues.md)).
+- **Decision:** the pseudonym is the first 32 hex digits of HMAC-SHA256 with the pseudonym key over
+  `b"tgos-ek-pseudonym-v2\x00"` followed by the DER SubjectPublicKeyInfo of the EK's public key. It is computed once in
+  `create_session`, after MakeCredential has used the key, and stored in the session. The label makes it version 2.
+- **Rejected alternatives and why:** canonicalising the request bytes (re-encoding the public area in one form) and
+  keeping the HMAC over them. In `report` mode the attribute bytes and `authPolicy` are left unchecked, so a canonical
+  form would have to drop or fix them, and every future field would need a rule. The key is what only the TPM that holds
+  it can use, and it is all that the check reads.
+- **Consequences:** every pseudonym changes value once, also for a verifier that keeps its `ek-pseudonym.key`.
+  `tgos verify-result --expect-ek-pseudonym` values that a relying party saved, ban and rate lists, and the
+  `ek_pseudonym` in a verifier's `audit.jsonl` across the upgrade no longer match; the pseudonyms in `evidence/M5`,
+  `evidence/M6` and `evidence/fixes` stay as recorded (version 1). No test or lab script depends on an old value. The
+  pseudonym is still different for each verifier (its own secret), so [INV-19](security-invariants.md#inv-19)'s limit on
+  linking is unchanged.
+- **Evidence:** E-094; [record](../evidence/audit-2026-12-15/fixes/verifier.md); `tests/test_audit_verifier.py`
+  (`test_tpm2_*`); [attestation-protocol.md section 5.2](attestation-protocol.md#52-response--the-signed-attestation-result).
+
+### D-042
+
+**An EK leaf must be for an EK**
+
+- **Status:** accepted; extends [D-005](#d-005). UNIT. Independent review (E-095): needs fixes; the second round added
+  EKU chaining (below) and [D-043](#d-043).
+- **Decided:** 2026-12-15 (E-093); amended 2026-12-15 (E-095).
+- **Context:** D-005 made TPM-1 pass for a certificate whose chain reaches a physical anchor. The leaf's purpose was not
+  checked: an EKU without the EK purpose, `cA=TRUE` or `keyCertSign` only added a warning, and an intermediate was used
+  outside its dates, with no path length, with no `keyCertSign`, and with unknown critical extensions ignored. A DICE
+  alias or TLS client certificate issued under a physical anchor gave TPM-1 PASS and `met`; that a real hierarchy
+  certifies a key its owner can use is not shown (audit EK-1 to EK-5, [KI-62](known-issues.md)).
+- **Decision:** these are problems, not warnings. The leaf must have the EK purpose `2.23.133.8.1` in its EKU
+  (`anyExtendedKeyUsage` alone is not enough), or, without an EKU, a TCG subjectAltName that names a TPM maker; it must not
+  be a CA and must not allow `keyCertSign` or `cRLSign`. Every intermediate must be within its validity period (a renewed
+  copy that the TPM sends is used instead of an expired stored one), keep its `pathLenConstraint` (self-issued certificates
+  do not count, RFC 5280 6.1.4 l) and have `keyCertSign` (no keyUsage means it may sign). A critical extension that is
+  not on a short known list (basicConstraints, keyUsage, extendedKeyUsage, subjectAltName, certificatePolicies and six
+  more that TGOS knows to restrict nothing) makes a leaf or an intermediate unusable. One strict reader reads the
+  extensions of every certificate and raises only `ValueError`.
+- **The leniency:** a leaf with no EKU, `cA=FALSE`, no signing key usage and a TCG subjectAltName that names a TPM maker is
+  still accepted, with the old warning. The TCG EK Credential Profile makes the EKU optional, and older TPMs leave it out.
+  Refusing it would reject EK certificates that nobody here has seen.
+  The cost: a real hierarchy that issued such a certificate for a key that is not an EK would pass. None is known. No real
+  EK certificate without an EKU is stored; the rule rests on the TCG profile and on the test SimTPM ([KI-62](known-issues.md)).
+- **Rejected alternatives and why:** (1) A per-anchor purpose in `data/tpm-roots/index.json`, to ask for the EKU only under
+  some anchors (DICE, Pluton, OPTIGA). `tools/tpm_roots.py` writes that file again and would drop a field added by hand;
+  the DICE path is closed without it (a leaf without the EK EKU needs the subjectAltName); and an anchor-specific rule
+  could refuse real certificates that nobody has seen. (2) Requiring the EKU always: see the leniency.
+- **Consequences:** the PHYSICAL `met` of E-064 came from the code of 0.1.7. The PC's on-die certificates are not stored,
+  so it is not shown that they pass; a failure gives `not_met`, never a false `met`, and needs a PHYSICAL re-check.
+  Chains through the Infineon intermediate that expired on 2025-10-20 are refused now, and 36 AMD fTPM paths have no
+  anchor ([KI-68](known-issues.md)). Chains through the expired Infineon intermediate are refused only for a certificate
+  dated after it expired ([D-043](#d-043)).
+- **Amendment, EKU chaining (E-095, RE-1):** the first round judged only the leaf, so a CA whose EKU restricts its key to
+  other purposes could issue a certificate with the full EK profile. The reviewer's case is a DICE Embedded CA (`cA=TRUE`,
+  `keyCertSign`, the EKU `tcg-dice-kp-eca` only): under a physical anchor its leaf gave `trust=physical`, TPM-1 PASS and
+  `met`. Now an intermediate (strict, or a pinned non-strict one) that has an EKU must name `tcg-kp-EKCertificate`
+  (`2.23.133.8.1`) or `anyExtendedKeyUsage`; an intermediate without an EKU is not restricted (RFC 5280 4.2.1.12). All 199
+  stored CA certificates that carry an EKU name `2.23.133.8.1`, so no stored path changes. The no-EKU leniency (above)
+  also needs a TPM maker from `TPM_MANUFACTURERS` (RE-2), not any value; a real maker missing from that table of 21 is
+  refused when its EK certificate has no EKU.
+- **Accepted risks of the amendment:** (1) a DICE CA with no EKU and no critical DICE extension looks like any EK issuing
+  CA and still issues (`test_control_re1_residual_a_dice_ca_without_any_eku_still_issues` passes on purpose and has to
+  change when this is closed). (2) If a genuine DICE-based PTT (Intel's Nova Lake, say) has its EK certificate issued by a
+  CA whose EKU names DICE purposes only, TGOS refuses it: TPM-1 fails, `not_met`, never a false `met`. None is stored or
+  seen; a PHYSICAL check on such a PC would show it (THEORETICAL).
+- **Not done: anchoring the DICE hierarchy at Intel's DICE SubCA instead of the DCP root.** `physical/intel/Intel_DICE_SubCA_CAID343_1_001.cer`
+  is already an anchor, and it is the only stored certificate that names `DCP DICE Global Root CA` as its issuer. The walk
+  checks the anchors first, so both copied `DICE_CSME_NVL_P_*` paths already end at the SubCA, and removing
+  `physical/intel/DCP_DICE_Global_RootCA.cer` would change no stored path. It was not done because it is not small:
+  `tools/tpm_roots.py import-trustedtpm` writes `physical/` and `index.json` from Microsoft's package, which holds the DCP
+  root, so the next refresh would bring it back unless the tool gets an exclusion list; the anchor count (52) is written
+  in `data/tpm-roots/README.md` and in documents; and it would refuse a genuine DICE TPM of another DCP licensee, which
+  Windows accepts (from memory, THEORETICAL). It also does not help against an Embedded CA under Intel's own SubCA. If the
+  project wants it, it needs its own record: the exclusion list in `tools/tpm_roots.py`, a test that the DCP root is no
+  anchor, and the documents' counts.
+- **Evidence:** E-093, E-095; [record](../evidence/audit-2026-12-15/fixes/ekcert.md); [review](../evidence/audit-2026-12-15/review/ekcert/README.md);
+  `tests/test_audit_ekcert.py` (101 tests); [INV-08](security-invariants.md#inv-08); [data/tpm-roots/README.md](../data/tpm-roots/README.md).
+
+### D-043
+
+**An EK intermediate must have been valid when it issued its child**
+
+- **Status:** accepted; amends [D-042](#d-042) (EK-2). UNIT.
+- **Decided:** 2026-12-15 (E-095, finding RE-4).
+- **Context:** the first round of EK-2 refused an intermediate outside its validity period now, while an EK certificate
+  outside its own dates is only a warning. TPMs outlive the CAs that certified them. `IFX_TPM_EK_Intermediate_CA_01`
+  expired on 2025-10-20 and `_CA_02` expires on 2026-12-21: with that rule every TPM they certified is refused from then
+  on, a false `not_met` (never a false `met`).
+- **Decision:** an intermediate of an EK certificate path is used if it is valid now (RFC 5280 6.1.3 (a)(2); the child's
+  dates are not compared, so a renewed copy with a later `notBefore` is still used). If it has expired, and the
+  `notBefore` of the certificate it signed (its child, not the EK certificate) lies inside its period, it is used with a
+  warning ("expired on ...; it was valid on ..., the notBefore of the certificate it issued"). It is refused if it is not
+  yet valid, or if it expired and the child's `notBefore` lies outside its period. Each intermediate of a path is judged at
+  the `notBefore` of its own child. Pinned non-strict intermediates follow the same rule. Anchors keep "valid now" (a
+  separate choice: it refuses the chains of `IFX_TPM_RootCert_008`, expired 2018-11-20).
+- **Risk accepted:** a leaked key of an expired intermediate can sign a certificate dated back into the intermediate's
+  period, and TGOS accepts it with a warning. The first round refused it, and `e091fe0` accepted it without a warning (it
+  did not check the dates of strict intermediates). The EK certificate's own dates were already only a warning, for the
+  same reason. TGOS has no trusted time of issuance and checks no revocation, so a leaked CA key, expired or not, signs
+  whatever dates it likes; an expired CA's period bounds only the dates its certificates claim. The defence against a
+  leaked CA key is to take it out of `data/tpm-roots`.
+- **Rejected alternatives and why:** (1) RFC 5280's rule for intermediates ("valid now"), which was the first round: it
+  refuses honest TPMs of two Infineon intermediates. (2) No check of an intermediate's dates at all, as `e091fe0` did for
+  strict intermediates: a CA that is not yet valid, or a child dated outside its issuer's period, was accepted.
+- **Consequences:** the stored chain check gives the same paths as before for the stored data (the copied Infineon path is
+  dated after `_CA_01` expired, so it is still refused); the warning is shown by a test with the real `_CA_01` and
+  `_CA_02` ([KI-68](known-issues.md)). A real TPM that Infineon certified has not been seen with these checks.
+- **Evidence:** E-095; [record](../evidence/audit-2026-12-15/fixes/ekcert.md#re-4-an-intermediate-that-expired-after-it-issued-d-043);
+  `tests/test_audit_ekcert.py` (`test_re4_*`, `test_control_re4_*`, `test_kill_m9_*`); [INV-08](security-invariants.md#inv-08).
 
 ### D-045
 

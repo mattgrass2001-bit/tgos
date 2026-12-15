@@ -195,7 +195,7 @@ using them. Examples:
 | Hiding memory, also as a workaround for bad RAM | `memmap=…`, `mem=…` |
 | IOMMU and interrupts | `intel_iommu=off`, `amd_iommu=off`, `iommu=pt`, `iommu=soft`, `iommu.strict=0`, `nointremap`, `noapic`, `nolapic`, `acpi=off` |
 | Firmware and CPU microcode | `efi=noruntime`, `dis_ucode_ldr`, `microcode.amd_sha_check=off`, `clearcpuid=…` |
-| Debugging and rescue shells | `init=…`, `rd.break`, `systemd.debug_shell`, `kgdboc=…`, `debugfs=on` |
+| Debugging and rescue shells | `init=…`, `rd.break`, `systemd.debug_shell`, `systemd.wants=debug-shell.service` (also `systemd.unit=`, `rd.systemd.wants=`, `rd.systemd.unit=` and the `breakpoint-*.service` units), `kgdboc=…`, `debugfs=on` |
 | Skipping kernel start-up steps | `initcall_blacklist=…`, except for a short list of harmless names such as `simpledrm_platform_driver_init` |
 | Controlling systemd (protected entry only) | `systemd.unit=…`, `systemd.mask=…`, `emergency`, `rescue`, `single` |
 
@@ -368,9 +368,9 @@ are listed, on virtual hardware. The Wine test, the parameter review and the rev
 
 | Code | `tgos status` | `tgos attest` | `tgos verify-result` |
 |---|---|---|---|
-| 0 | met | met | signature valid for the pinned key, result within its lifetime, every `--challenge`/`--expect-ak-name`/`--expect-ek-pseudonym` matches |
+| 0 | met | met | signature valid for the pinned key, result within its lifetime, every `--challenge`/`--expect-ak-name`/`--expect-ek-pseudonym` matches ; the output ends with the signed verdict and `hardware_trust` (0.1.8), and 0 does not mean `met` |
 | 1 | not met | not met | signature invalid, result expired or without a valid expiry time, or a mismatch |
-| 2 | wrong command line | error or refusal: verifier unreachable or refusing, plain http not allowed, malformed answer, wrong pinned key | file or `--challenge` unreadable |
+| 2 | wrong command line | error or refusal: verifier unreachable or refusing, plain http not allowed, malformed answer (since 0.1.8 also one that cannot be shown, such as a missing or non-text field, a key twice, nesting too deep or an unpaired surrogate), wrong pinned key (also one in another base64 spelling), and any unexpected error (a traceback would exit 1, which means "not met") | file or `--challenge` unreadable (since 0.1.8 also a file with a key twice in an object, nesting too deep or an unpaired surrogate) |
 | 3 | met, but only on a virtual TPM | met, but only on a virtual TPM | - |
 | 4 | not run as root | - | - |
 | 5 | - | result **not authenticated** (no verifier key pinned), whatever verdict it carries | no verifier key pinned |
