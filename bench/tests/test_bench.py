@@ -147,6 +147,25 @@ def test_dashboard_profile_contract():
     (lambda g: g["reports"][0].update(evidence="README.md"), "a report needs"),
     (lambda g: g["reports"][0].update(evidence="../../../etc/hostname"), "a report needs"),
     (lambda g: g.update(reports=5), "reports must be a list"),
+    # trust_signals (E-107): what a publisher said about Secure Boot, a TPM or attestation, with its source
+    (lambda g: g.update(trust_signals=[]), "trust_signals must be a non-empty list"),
+    (lambda g: g.update(trust_signals="Secure Boot"), "trust_signals must be a non-empty list"),
+    (lambda g: g["trust_signals"][0].update(kind="wanted"), "a trust_signals entry needs"),
+    (lambda g: g["trust_signals"][0].update(kind=["required_on_linux"]), "a trust_signals entry needs"),
+    (lambda g: g["trust_signals"][0].update(signals=[["tpm"]]), "a trust_signals entry needs"),
+    (lambda g: g["trust_signals"][0].update(signals=["hvci"]), "a trust_signals entry needs"),
+    (lambda g: g["trust_signals"][0].update(signals=[]), "a trust_signals entry needs"),
+    (lambda g: g["trust_signals"][0].update(signals="tpm"), "a trust_signals entry needs"),
+    (lambda g: g["trust_signals"][0].update(signals=["tpm", "tpm"]), "a trust_signals entry needs"),
+    (lambda g: g["trust_signals"][0].update(said=" "), "a trust_signals entry needs"),
+    (lambda g: g["trust_signals"][0].pop("by"), "a trust_signals entry needs"),
+    (lambda g: g["trust_signals"][0].update(date="2026"), "a trust_signals entry needs"),
+    (lambda g: g["trust_signals"][0].update(source="evidence/sources/x.md"), "a trust_signals entry needs"),
+    (lambda g: g.update(trust_signals=["Epic said so"]), "a trust_signals entry needs"),
+    (lambda g: g["trust_signals"][0].update(rows=["EAC-99"]), "trust_signals rows must be rows"),
+    (lambda g: g["trust_signals"][0].update(rows="EAC-2"), "trust_signals rows must be rows"),
+    (lambda g: g["trust_signals"][0].update(rows=[["EAC-2"]]), "trust_signals rows must be rows"),
+    (lambda g: g.update(profile=None), "required_on_linux needs the profile"),
 ])
 def test_validation_rejects_bad_entries(mutate, needle):
     doc = load_games()
@@ -199,6 +218,37 @@ def test_reports_are_shown_apart_and_change_nothing():
     # no row in "Run on TGOS", no count, no status, no blocker text of another title.
     without = md.replace(section, "").replace("What people reported without a record of the run ([below](#reported-not-recorded)) counts for nothing here. ", "")
     assert without == md_bare
+
+
+def test_trust_signals_are_shown_apart_and_change_nothing():
+    """E-107: what publishers said about Secure Boot, a TPM or attestation is listed in its own section. Like a report, a
+    statement adds that section and one sentence of the header, and changes no count, status or blocker."""
+    doc = load_games()
+    named = {g["id"]: g for g in doc["games"] if g.get("trust_signals")}
+    # the three titles whose publishers said that Linux cannot prove the PC's state (requirements-matrix.md VAN-1 and EA-2)
+    said_missing = {i for i, g in named.items() if any(t["kind"] == "said_missing_on_linux" for t in g["trust_signals"])}
+    assert said_missing == {"valorant", "league-of-legends", "apex-legends"}
+    assert {"battlefield-6", "call-of-duty-black-ops-7", "counter-strike-2-faceit", "delta-force"} <= set(named)
+    # every row named exists in the requirements matrix, and only a title with a Linux path can have a Linux requirement
+    rows = ggm.requirement_rows()
+    assert rows and all(r in rows for g in named.values() for t in g["trust_signals"] for r in t.get("rows") or [])
+    assert all(g["profile"] for g in named.values() for t in g["trust_signals"] if t["kind"] == "required_on_linux")
+    md = ggm.render(doc, None, "data/games/games.yaml")
+    head = "## Where a publisher names Secure Boot, TPM or attestation"
+    section = md[md.index(head):md.index("## Blockers and sources")]
+    for g in named.values():
+        for t in g["trust_signals"]:
+            assert f"| {g['title']} | {ggm.STATUSES[g['status']][0]} | {ggm.TRUST_KINDS[t['kind']][0]} |" in section
+            assert f"]({t['source']}) |" in section and f"{t['date']}]" in section
+    sentence = ggm.trust_sentence(doc["games"])
+    assert sentence.startswith(f"For {len(named)} titles ") and "for 3 of them" in sentence and sentence in md
+    assert "attestation" in named["apex-legends"]["trust_signals"][0]["said"]   # EA never named it: the entry says the reading is ours
+    bare = copy.deepcopy(doc)
+    for g in bare["games"]:
+        g.pop("trust_signals", None)
+    md_bare = ggm.render(bare, None, "data/games/games.yaml")
+    assert head not in md_bare and "where-a-publisher-names" not in md_bare
+    assert md.replace(section, "").replace(sentence, "") == md_bare
 
 
 def test_blocked_titles_have_no_linux_profile():

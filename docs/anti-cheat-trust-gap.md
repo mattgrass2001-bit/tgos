@@ -41,19 +41,21 @@ The vendor facts were reviewed for the game matrix between 2026-12-02 and 2026-1
 again for new public statements by Epic, BattlEye, Riot, EA, Activision and FACEIT. The searches found something new
 only for EA ([EA Javelin](#ea-javelin)); what was searched is listed in the
 [record](../evidence/sources/ea-javelin-steamos-2026-12-15.md#4-other-searches-on-2026-12-15). A search that finds
-nothing does not prove there is nothing.
+nothing does not prove there is nothing. Also on 2026-12-15 the game list was refreshed: eight titles were added, and
+for 11 titles the list now records what the publisher said about Secure Boot, a TPM or attestation
+([matrix](game-compatibility-matrix.md#where-a-publisher-names-secure-boot-tpm-or-attestation), E-107).
 
 ## Summary
 
-- The game matrix tracks 45 titles. **One is `fully_verified`: Fortnite** (EAC Linux v2). On one PC with TGOS 0.1.7 in
+- The game matrix tracks 53 titles. **One is `fully_verified`: Fortnite** (EAC Linux v2). On one PC with TGOS 0.1.7 in
   Protected Gaming Mode, two whole online matches were played and won in EAC sessions, among 8 matches with no violation
-  and no kick ([record](../evidence/physical/fortnite-2026-12-13-and-14.md), E-122). 22 more have an open Linux path whose requirements TGOS meets, 7 wait for their publisher, 13 are blocked because
-  their anti-cheat has no Linux client, and 2 are unresolved ([matrix](game-compatibility-matrix.md#summary)). Of these 23
+  and no kick ([record](../evidence/physical/fortnite-2026-12-13-and-14.md), E-122). 30 more have an open Linux path whose requirements TGOS meets, 7 wait for their publisher, 13 are blocked because
+  their anti-cheat has no Linux client, and 2 are unresolved ([matrix](game-compatibility-matrix.md#summary)). Of these 31
   open paths (Fortnite's included), only Fortnite's publishes platform requirements; TGOS's own verifier finds them met on one PC (PHYSICAL). For the
-  other 22 no vendor publishes any, and TGOS checks only the preconditions that Proton itself needs (VIRTUAL, software
+  other 30 no vendor publishes any, and TGOS checks only the preconditions that Proton itself needs (VIRTUAL, software
   rendering).
 - The gap is of three kinds. TGOS controls only the first.
-  1. **Proof gap, 23 titles.** The vendor and the publisher have opened a Linux path, and TGOS meets what the path asks
+  1. **Proof gap, 31 titles.** The vendor and the publisher have opened a Linux path, and TGOS meets what the path asks
      for, at the levels above. Missing: a whole match on TGOS, and evidence that Protected Gaming Mode keeps these
      paths working across titles, PCs and updates. TGOS and its owner can close this.
   2. **Authorization gap, 7 titles** (5 BattlEye, 2 EAC). The anti-cheat has a Linux path, but the publisher has not
@@ -70,19 +72,19 @@ nothing does not prove there is nothing.
 
 ## At a glance
 
-The title counts come from `data/games/games.yaml`. Three titles use two anti-cheats (Fortnite: EAC and BattlEye;
-Unturned: BattlEye and VAC; THE FINALS: EAC and Denuvo Anti-Cheat), so the counts add up to more than 45.
+The title counts come from `data/games/games.yaml`. Four titles use two anti-cheats (Fortnite: EAC and BattlEye;
+Unturned: BattlEye and VAC; THE FINALS: EAC and Denuvo Anti-Cheat; Squad: EAC and VAC), so the counts add up to more than 53.
 
 | Anti-cheat | Titles in the matrix | Linux path today | Platform evidence it asks for | What TGOS gives today | Main gap, and its owner |
 |---|---|---|---|---|---|
 | [EAC Linux v2](#easy-anti-cheat-linux-v2) (Epic) | 1 fully verified (Fortnite, E-122) | Windows build under Proton, Epic's system service and eBPF programs; beta since 2026-12-02 (Vendor) | TPM 2.0, measured boot, Secure Boot with listed keys only, lockdown `integrity`, kexec off, IOMMU without passthrough, BPF LSM, signed modules; a verdict on Epic's server (Vendor: `EAC-1` to `EAC-8`, `EAC-KEYS`, `EAC-ATT`) | All 14 counted checks `met` on one PC with Intel PTT (PHYSICAL, E-064). Epic's launcher: "0 failing" (PHYSICAL, E-065). Fortnite: 8 online matches in Protected Gaming Mode, two of them whole, no violation and no kick (PHYSICAL, E-122, [record](../evidence/physical/fortnite-2026-12-13-and-14.md)) | TGOS's own verdict at match time not recorded, Epic's verdict never seen in a record (owner: a match with `tgos status` before and after; Epic). One PC and one TPM type only (owner: hardware) |
-| [EAC under Proton](#easy-anti-cheat-under-proton-the-older-linux-module) (older Linux module) | 13: 11 satisfied, 2 pending (Rust, FOR HONOR) | Per title, when the developer turns on EAC's Linux module (Vendor: `EAC-OPTIN`) | None published | EAC loaded and joined an online room for at most 33 s in Goose Goose Duck (PHYSICAL, E-065) | No whole match (owner). Rust and FOR HONOR: the publishers |
+| [EAC under Proton](#easy-anti-cheat-under-proton-the-older-linux-module) (older Linux module) | 19: 17 satisfied, 2 pending (Rust, FOR HONOR) | Per title, when the developer turns on EAC's Linux module (Vendor: `EAC-OPTIN`) | None published | EAC loaded and joined an online room for at most 33 s in Goose Goose Duck (PHYSICAL, E-065) | No whole match (owner). Rust and FOR HONOR: the publishers |
 | [BattlEye](#battleye) | 12: Fortnite fully verified (its EAC path), 5 satisfied, 5 pending, 1 unresolved (DayZ) | Proton BattlEye Runtime per title, or a native client; user space only (Vendor: `BE-1`, `BE-4`) | None for Linux. On Windows: no test-signing, no kernel debugger, no modified kernel, no known-vulnerable driver (Vendor: `BE-2`, `BE-3`) | Native BattlEye connected for 14 min 45 s to our own Unturned server (PHYSICAL, E-065). The Proton runtime was never run | 5 titles wait for their publishers. No deny-list of vulnerable signed kernels or modules (TGOS: `TGOS-REV-1`) |
 | [Riot Vanguard](#riot-vanguard) | 2 blocked | None. Riot refused Linux in 2024 (Vendor) | Boot-start driver; TPM 2.0 and Secure Boot; HVCI, VBS and IOMMU on demand; a record of drivers loaded after boot for its on-demand mode (Vendor: `VAN-1` to `VAN-4`) | Boot state attested on one PC (PHYSICAL). IMA records module loads, but the verifier ignores them (`WIN-17`). No HVCI | A Linux client (Riot). Module attestation (TGOS). HVCI (no upstream path) |
 | [EA Javelin](#ea-javelin) | 3 blocked | None. EA is "exploring SteamOS" (Vendor: an undated job listing, reported on 2026-12-07) | Secure Boot, strict TPM 2.0; HVCI and VBS listed but not enforced; VMs and emulation named as threats (Vendor: `EA-1`) | Secure Boot and TPM (PHYSICAL). The EK chain proves a physical TPM (PHYSICAL, Intel PTT) | A Linux client and its requirements (EA) |
 | [Activision RICOCHET](#activision-ricochet) | 3 blocked | None | Kernel driver; TPM 2.0 and Secure Boot checked through Microsoft Azure Attestation (MAA), with an attestation key enrolled by a Windows tool; TPM firmware not on Activision's list; Windows 10 22H2 or later (Vendor: `RIC-1` to `RIC-4`) | TPM quote, event log and EK chain, judged by TGOS's own verifier (PHYSICAL). MAA not used. TPM firmware not checked | A Linux client and an MAA policy for Linux (Activision). A key-certification path for Linux (Microsoft) |
 | [FACEIT](#faceit) | 1 blocked | None, by design (Vendor) | Boot-start driver; TPM 2.0 and Secure Boot with TPM-signed boot measurements; IOMMU and VBS for some players (Vendor: `FCT-1` to `FCT-5`) | The same boot evidence. A Microsoft-signed shim and a current GRUB, which FACEIT needs on dual-boot PCs (`FCT-4`) | A Linux client (FACEIT). Whether FACEIT on the Windows side of a TGOS PC still passes: not tested (owner) |
-| [Others with a Linux path](#the-other-anti-cheats) | VAC 3, nProtect GameGuard 2, XIGNCODE3 2, NetEase Game Security 1, Denuvo Anti-Cheat 1 | Native client or per-title Proton runtime | None published | Proton's preconditions hold in Protected Gaming Mode (VIRTUAL, software rendering) | A whole match (owner) |
+| [Others with a Linux path](#the-other-anti-cheats) | VAC 4, nProtect GameGuard 2, XIGNCODE3 2, NetEase Game Security 2, Denuvo Anti-Cheat 1, Blizzard's own 1 | Native client or per-title Proton runtime | None published | Proton's preconditions hold in Protected Gaming Mode (VIRTUAL, software rendering) | A whole match (owner) |
 | [Others without one](#the-other-anti-cheats) | ACE 1, KSS 1, NGS 1, Hyperion 1 | None | Windows kernel drivers; Delta Force (ACE) asks for Secure Boot and TPM 2.0 (Vendor: `DF-1`) | The same boot evidence | The vendor |
 
 ## Easy Anti-Cheat Linux v2
@@ -136,7 +138,7 @@ rendering; [matrix](game-compatibility-matrix.md#requirement-profiles)).
 **What is missing.**
 
 - A whole match (owner, roadmap task 5).
-- **Assumption:** Protected Gaming Mode does not break EAC in the other ten titles. This was shown for one title only.
+- **Assumption:** Protected Gaming Mode does not break EAC in the other 16 titles. This was shown for one title only.
   The module can differ by title and version.
 - Rust and FOR HONOR: the publishers. Both named cheating on Linux as their reason (Press,
   [matrix](game-compatibility-matrix.md#pending-publisher-authorization)).
@@ -253,10 +255,11 @@ still passes its attestation (rank 7, the owner would run it).
 
 | Anti-cheat | Titles in the matrix | Linux path | What is missing |
 |---|---|---|---|
-| Valve Anti-Cheat (VAC) | Counter-Strike 2, Dota 2, Unturned: satisfied | Native clients; no platform requirements | A whole match |
+| Valve Anti-Cheat (VAC) | Counter-Strike 2, Dota 2, Squad (with EAC), Unturned: satisfied | Native clients; no platform requirements | A whole match |
 | nProtect GameGuard | HELLDIVERS 2, SoulWorker: satisfied | Per-title Proton runtime | A whole match; never run on TGOS |
 | XIGNCODE3 | Eternal Return: satisfied. Black Desert: unresolved | Per-title Proton runtime | A whole match; Black Desert's sources disagree |
-| NetEase Game Security | Marvel Rivals: satisfied | Per-title Proton runtime | A whole match |
+| NetEase Game Security | Marvel Rivals, NARAKA: BLADEPOINT: satisfied | Per-title Proton runtime | A whole match |
+| Blizzard's own (Warden) | Overwatch: satisfied | Proton; Valve rates it Playable, Blizzard names no Linux path | A whole match; never run on TGOS |
 | Denuvo Anti-Cheat | THE FINALS (with EAC): satisfied | Per-title Proton runtime | A whole match |
 | Anti-Cheat Expert (ACE) | Delta Force: blocked | None; prompts for Secure Boot and TPM 2.0 (Vendor: `DF-1`) | A Linux client |
 | Krafton Security Services | PUBG: BATTLEGROUNDS: blocked | None | A Linux client |
@@ -377,7 +380,7 @@ The effect on titles is our estimate (**Assumption**).
 - No vendor or publisher has been asked anything. Their answers could change the ranking.
 - Epic's server has never been seen to judge a TGOS PC in a record, and no other vendor's verifier has seen TGOS evidence.
 - Fortnite's verification rests on the logs of one PC, read after the matches (E-122); the owner's earlier report adds nothing to it.
-- The 45 titles were chosen by the project as notable multiplayer games. They are not a sample weighted by players.
+- The 53 titles were chosen by the project as notable multiplayer games. They are not a sample weighted by players.
 - Everything PHYSICAL is from one PC: Intel PTT, Intel VT-d, an AMD Radeon card, TGOS 0.1.7.
 
 ## Sources
