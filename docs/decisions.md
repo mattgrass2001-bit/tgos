@@ -1597,5 +1597,12 @@ Open decisions that only the project's owner can take are not recorded here unti
   generation whose on-die CAs carry another purpose, or that ends at a new Intel anchor (a CA3), is refused until the table
   or the purpose list is extended, with a test: `not_met`, never a false `met`. A key of the table that Intel lost control of
   would let its holder issue EK certificates under this purpose, as it could already through a CA with no EKU.
+  A CA that names `2.23.133.8.12` and another purpose (a DICE one, say) is accepted under Intel's On-Die CA too: CSME runs
+  only layers that Intel signed. The OSSE CA2 intermediate is in the table although no chain through it was seen: it is
+  Intel's On-Die hierarchy as well, and leaving it out would refuse a PTT behind it, as 0.1.7 did not (the reviewer
+  suggested leaving it out until one is seen; kept for that reason). Accepted residual (THEORETICAL, as in 0.1.7): TGOS
+  does not read the CSME security version in the on-die CAs' names ("SVN 01"). Intel recovers from a leaked CSME key by
+  raising it, so a chain from a known-compromised version would still pass; no ODCA platform is known to be affected.
+- **Review:** the audit's thread, adversarially, at `40c0e2c`: good, no blocking finding; the three remarks above.
 - **Evidence:** [record](../evidence/fixes/ki90/README.md), [the PHYSICAL check](../evidence/physical/ek-rules-2026-12-15.md);
   `tests/test_audit_ekcert.py`, section KI-90.

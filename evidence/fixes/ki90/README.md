@@ -84,3 +84,15 @@ The other 9 refusal tests pass there too. [old-and-new.py](old-and-new.py) runs 
   false `met`. The table is then extended with the new anchor's key and a test.
 - What Intel means by `2.23.133.8.12`. The rule takes it as "issues EK certificates" only because the development PC's EK
   certificates are issued under it, and only under Intel's own anchors.
+- The CSME security version in the on-die CAs' names ("SVN 01") is not read: a chain from a CSME version whose keys
+  leaked would still pass (THEORETICAL, the same as in 0.1.7; D-066).
+
+## Review
+
+The audit's thread, which wrote RE-1, reviewed the fix adversarially at `40c0e2c`: **good, no blocking finding**; its 123
+EK tests passed. It checked that the exemption and the check after the walk read the EKU the same way (a malformed EKU is
+refused before), that every way out of the walk that sets a trust also sets the anchor that is checked, that only a fully
+verified path to a pinned Intel key counts, that RE-1 stays closed (a DICE ECA under Intel's anchors, an `8.12` CA under
+another anchor, a non-strict intermediate verified by another anchor), and that the leaf still needs `2.23.133.8.1`. Its
+three remarks (the OSSE pin, the SVN, a CA with `8.12` and another purpose) are answered in
+[D-066](../../../docs/decisions.md#d-066).
