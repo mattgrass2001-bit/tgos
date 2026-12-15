@@ -44,7 +44,7 @@ A later start checked after the login, General mode, the negative tests that nee
    Attacks on the attestation that need no restart were refused there as well ([E-067](../evidence/physical/security-2026-12-11.md)).
    Not shown on real hardware: a later start checked after the login, General mode, the negative tests that need a restart, an AMD or discrete TPM, an NVIDIA card, and a verifier on a separate
    machine. Needed: more test machines and the rest of [physical-validation.md](physical-validation.md).
-2. **No whole match has been played, and no vendor has accepted TGOS.** On that PC Easy Anti-Cheat (Goose Goose Duck, through Proton) let the player into an online
+2. **No whole match is recorded, and no vendor has accepted TGOS.** On that PC Easy Anti-Cheat (Goose Goose Duck, through Proton) let the player into an online
    room for seconds, and BattlEye (Unturned, native, against a server of our own) stayed connected for almost 15 minutes ([E-065](../evidence/physical/games-2026-12-11.md)). Fortnite plays on TGOS
    by the owner's report, but nothing was recorded ([report](../evidence/owner-reports/fortnite-2026-12-15.md)). Call of Duty needs a Linux client from Activision. The vendor submission is a draft that has not been sent.
 3. **Only one graphics card was tried.** On that PC a Radeon RX 9070 XT draws the desktop with acceleration ([E-064](../evidence/physical/first-start-2026-12-10.md)).

@@ -138,6 +138,9 @@ def test_dashboard_profile_contract():
     (lambda g: g["reports"][0].update(result=""), "a report needs"),
     (lambda g: g["reports"][0].update(evidence="evidence/owner-reports/no-such-file.md"), "a report needs"),
     (lambda g: g.update(reports=["he said so"]), "a report needs"),
+    (lambda g: g["reports"][0].update(evidence="README.md"), "a report needs"),
+    (lambda g: g["reports"][0].update(evidence="../../../etc/hostname"), "a report needs"),
+    (lambda g: g.update(reports=5), "reports must be a list"),
 ])
 def test_validation_rejects_bad_entries(mutate, needle):
     doc = load_games()
@@ -178,10 +181,10 @@ def test_reports_are_shown_apart_and_change_nothing():
         g.pop("reports", None)
     md_bare = ggm.render(bare, None, "data/games/games.yaml")
     assert "## Reported, not recorded" not in md_bare and "reported-not-recorded" not in md_bare
-    runs = lambda m: m[m.index("## Run on TGOS"):m.index("## Reported, not recorded") if "## Reported, not recorded" in m else m.index("## Requirement profiles")]
-    assert runs(md).strip() == runs(md_bare).strip()                                   # a report adds no row to what TGOS ran
-    count = lambda m: m[m.index("So far "):m.index("titles have been run")]
-    assert count(md) == count(md_bare)
+    # Whatever a report adds is its own section and one sentence of the header. Take both out and nothing else may differ:
+    # no row in "Run on TGOS", no count, no status, no blocker text of another title.
+    without = md.replace(section, "").replace("What people reported without a record of the run ([below](#reported-not-recorded)) counts for nothing here. ", "")
+    assert without == md_bare
 
 
 def test_blocked_titles_have_no_linux_profile():

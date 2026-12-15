@@ -88,11 +88,16 @@ def validate(doc: dict) -> list[str]:
             if not isinstance(r, dict) or not isinstance(r.get("date"), dt.date) or not str(r.get("where") or "").startswith(("PHYSICAL", "VIRTUAL")) \
                     or not str(r.get("result") or "").strip() or not ev or not (REPO / ev).is_file():
                 errs.append(f"{where}: a run needs date, where (PHYSICAL or VIRTUAL ...), result and an existing evidence file")
-        for r in g.get("reports") or []:
+        reports = g.get("reports") or []
+        if not isinstance(reports, list):
+            errs.append(f"{where}: reports must be a list")
+            reports = []
+        for r in reports:
             r = r if isinstance(r, dict) else {}
+            ev = (REPO / str(r.get("evidence") or "-")).resolve()
             if not isinstance(r.get("date"), dt.date) or not str(r.get("by") or "").strip() or not str(r.get("result") or "").strip() \
-                    or not str(r.get("evidence") or "") or not (REPO / str(r["evidence"])).is_file():
-                errs.append(f"{where}: a report needs date, by, result and an existing evidence file")
+                    or not ev.is_file() or (REPO / "evidence").resolve() not in ev.parents:
+                errs.append(f"{where}: a report needs date, by, result and an existing evidence file under evidence/")
         if not any(str(s).startswith(("https://", "http://")) for s in g.get("sources") or []):
             errs.append(f"{where}: at least one http(s) source required")
         if not isinstance(g.get("last_reviewed"), dt.date):
@@ -152,7 +157,7 @@ def render(doc: dict, envs: dict | None, games_rel: str) -> str:
            if any(g.get("reports") for g in games) else "")
         + "TGOS's Protected Gaming "
         "Mode meets the EAC Linux v2 platform checks on that PC (`met`, DEVELOPMENT.md E-064) and on the lab's VIRTUAL TPMs "
-        "(`met_on_virtual_tpm`), as TGOS's own verifier judges them; Epic's servers have not judged a TGOS PC. "
+        "(`met_on_virtual_tpm`), as TGOS's own verifier judges them; Epic's server verdict on a TGOS PC has not been seen in a record. "
         "A Valve SteamOS/Steam Deck rating is evidence about a title's Linux "
         "anti-cheat path on Valve's hardware, not proof that it works on TGOS.",
         "",

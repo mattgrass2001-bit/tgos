@@ -86,4 +86,7 @@ The page in section 1 was fetched again on 2026-12-15 with a fetch tool that sum
 this is a weaker read than section 1. It says the same: the **Windows build of Fortnite** is available on Linux in **beta** since
 2026-12-02, through **Proton**, installed and launched from the **Epic Games Launcher**, with **Easy Anti-Cheat for Linux v2**;
 **Bazzite, CachyOS, Fedora, Omarchy and Ubuntu** were tested; **tournaments** and the **Steam Deck and Steam Machine** are not supported.
-The same day's coverage by Phoronix, OMG! Ubuntu and GamingOnLinux appeared in a web search (secondary; their pages were not opened).
+Coverage that a web search listed (secondary; the pages were not opened):
+<https://phoronix.com/news/Epic-Fortnite-Linux-Beta>, <https://omgubuntu.co.uk/2026/12/fortnite-for-linux-is-now-in-beta>,
+<https://gamingonlinux.com/2026/12/fortnite-arrives-on-linux-in-beta-but-not-for-steamos-yet>.
+Only the first source of the four that the game matrix lists for Fortnite was read again, so the matrix's `last_reviewed` date stays 2026-12-04.
