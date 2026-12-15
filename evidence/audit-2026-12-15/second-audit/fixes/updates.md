@@ -86,8 +86,8 @@ the logged-in administrator (the installer's first account is in `wheel`) could 
     minutes in the active session.
   - For every other action it answers nothing, so the next rule decides, as before.
   - polkitd sorts the rules files of all four `rules.d` folders by name (strcmp, `polkitbackendcommon.c:471`), and the
-    first rule that answers decides. `49-` comes before `50-default.rules`, `50-tgos-dashboard.rules` and
-    `org.projectatomic.rpmostree1.rules`.
+    first rule that answers decides. `49-` comes before `50-default.rules` and `org.projectatomic.rpmostree1.rules`
+    (and before the dashboard's `50-tgos-dashboard.rules`, which the dashboard fix removed, D-073).
   - polkitd never asks rules about uid 0 (`polkitbackendinteractiveauthority.c:1234`). rpm-ostree's daemon also lets
     uid 0 through before polkit (`rpmostreed-sysroot.cxx:860`).
 - **The build check.** [image/build/polkit-check.py](../../../../image/build/polkit-check.py), new. It stops the build in
@@ -136,7 +136,7 @@ recorded rule.
 | `test_u1_the_recorded_base_rule_grants_rollback_cleanup_and_install_without_a_password` | Control: the premise, from the recorded list |
 | `test_u1_a_desktop_process_cannot_change_the_next_start_without_an_administrators_password` | The auditor's test, with `cancel` added: an active local `wheel` session, with the base's rule and TGOS's together |
 | `test_u1_every_action_that_changes_the_next_start_gets_rpm_ostrees_own_defaults_back` | All 11 actions (13 since the review), even if a base answers yes for all of them and for everybody. Four subjects: active wheel, active non-wheel, inactive, remote |
-| `test_u1_updates_status_and_the_dashboard_ask_nothing_new` | Control: `upgrade`, `repo-refresh`, `reload-daemon`, `client-management` and the dashboard's two units keep their answers. Since the review `test_u1_status_and_the_dashboard_ask_nothing_new`, without `upgrade` and `repo-refresh` |
+| `test_u1_updates_status_and_the_dashboard_ask_nothing_new` | Control: `upgrade`, `repo-refresh`, `reload-daemon`, `client-management` and the dashboard's two units keep their answers. Since the review `test_u1_status_and_the_dashboard_ask_nothing_new`, without `upgrade` and `repo-refresh`; since the dashboard fix (D-073) it checks that the rule answers nothing for the dashboard's trigger action and for `manage-units` |
 | `test_u1_the_rule_is_ecmascript_5_and_runs` | No ES6 syntax, one `addRule`, no `spawn`; node parses it |
 | `test_u1_the_rule_is_read_before_the_bases_and_installed_from_the_image_files` | Its name sorts first; step 3 keeps existing folders; the check runs after the hooks and before step 8 |
 | `test_u1_the_builds_step_3_installs_the_rule_and_keeps_the_bases_folder` | Runs step 3 of `build.sh` with bash on a fake root that has `rules.d` at mode 0700: the file arrives with mode 0644, and the folder stays 0700 |
@@ -177,7 +177,7 @@ that was not tried.
 - TGOS's `ujust` recipes (`tgos-updates`, `tgos-restore-parameters`: `pkexec`);
 - `tools/switch-from-bazzite.py` (`sudo`) and the installer's `%post` (root);
 - the Bazzite Portal, `brh` and `bruh` (TGOS's `bazzite-rollback-helper` uses only `rpm-ostree status`, D-029);
-- the dashboard's helper (`rpm-ostree status`; its polkit rule is for its two units);
+- the dashboard's helper (`rpm-ostree status`; it starts its two units through its own pkexec action since D-073);
 - `rpm-ostree status` and `rpm-ostree kargs` with no arguments. (`rpm-ostree upgrade` was in this list before the review.)
 
 **Unknown.** Bazzite's own `ujust` recipes were not read. `gh` could not reach the ublue-os repositories from here, and

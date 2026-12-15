@@ -1,0 +1,25 @@
+# planted faults, 2026-12-15, cloud container, UNIT; fix tree based on dev 5b17700 (uncommitted at the time of the run), node v22.23.5
+# python3 -I evidence/audit-2026-12-15/second-audit/fixes/dashboard/planted_faults.py .
+baseline (no fault): exit 0: 144 passed in 7.95s
+CAUGHT  trigger-third-verb: the trigger also accepts `restart` -> 2 failed, 142 passed in 8.04s
+CAUGHT  trigger-passes-arguments: the trigger passes further arguments (a job mode) on to systemctl -> 9 failed, 135 passed in 8.19s
+CAUGHT  trigger-job-mode-flush: the trigger starts the unit with --job-mode=flush -> 1 failed, 143 passed in 7.99s
+CAUGHT  trigger-job-mode-replace: the trigger starts the unit with systemctl's default --job-mode=replace -> 1 failed, 143 passed in 8.01s
+CAUGHT  trigger-systemctl-by-name: the trigger runs systemctl through PATH -> 1 failed, 143 passed in 8.10s
+CAUGHT  policy-allows-inactive: the trigger's action says yes to an inactive session -> 3 failed, 141 passed in 8.23s
+CAUGHT  policy-allows-any: the trigger's action says yes to any session (remote too) -> 3 failed, 141 passed in 8.33s
+CAUGHT  policy-exec-path-not-pinned: the trigger's action has no exec.path annotation -> 2 failed, 142 passed in 8.08s
+CAUGHT  policy-exec-path-root-helper: the trigger's action is pinned to the root helper, which takes arguments -> 2 failed, 142 passed in 8.20s
+CAUGHT  policy-hides-command-line: the message for pkexec of tgos no longer shows the command line -> 2 failed, 142 passed in 8.17s
+CAUGHT  manage-units-rule-restored: install.sh ships the old manage-units rule again -> 3 failed, 141 passed in 8.17s
+CAUGHT  refresh-through-systemctl: the dashboard starts tgos-status.service with systemctl (absolute path) again -> 4 failed, 140 passed in 8.13s
+CAUGHT  untrusted-flag-not-set-for-conf: --attestation-conf does not mark the attestation untrusted -> 2 failed, 142 passed in 8.15s
+CAUGHT  untrusted-flag-not-set-for-file: --attestation-file does not mark the attestation untrusted -> 1 failed, 143 passed in 8.12s
+CAUGHT  model-uses-untrusted-result: the model checks and uses an untrusted result -> 5 failed, 139 passed in 8.20s
+CAUGHT  actions-stay-on: Run attestation and the mode switches stay on next to untrusted attestation data -> 3 failed, 141 passed in 8.10s
+CAUGHT  path-lookup-tgos: tgos is looked up in PATH again -> 2 failed, 142 passed in 8.04s
+CAUGHT  path-lookup-pkexec: pkexec is run by its bare name (PATH) -> 10 failed, 134 passed in 8.17s
+CAUGHT  app-sets-shell-for-bare-pkexec: the window sets SHELL only for a bare `pkexec` -> 2 failed, 142 passed in 8.08s
+19 of 19 planted faults caught
+after restoring: exit 0: 144 passed in 8.02s
+exit 0

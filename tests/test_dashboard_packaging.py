@@ -20,12 +20,12 @@ FIX = Path(__file__).parent / "fixtures"
 EXPECTED = {
     "usr/bin/tgos-dashboard": 0o755,
     "usr/libexec/tgos/tgos-dashboard-helper": 0o755,
+    "usr/libexec/tgos/tgos-dashboard-trigger": 0o755,
     "usr/lib/systemd/system/tgos-status.service": 0o644,
     "usr/lib/systemd/system/tgos-attest.service": 0o644,
     "usr/lib/systemd/system-preset/80-tgos-dashboard.preset": 0o644,
     "usr/lib/tmpfiles.d/tgos-dashboard.conf": 0o644,
     "usr/share/polkit-1/actions/org.tgos.dashboard.policy": 0o644,
-    "usr/share/polkit-1/rules.d/50-tgos-dashboard.rules": 0o644,
     "usr/share/applications/org.tgos.Dashboard.desktop": 0o644,
     "usr/share/icons/hicolor/scalable/apps/org.tgos.Dashboard.svg": 0o644,
     "usr/share/doc/tgos-dashboard/README.md": 0o644,
@@ -125,18 +125,22 @@ def test_the_helpers_own_wait_fits_into_the_time_limit_of_the_unit(dest):
     assert 0 < helper.WAIT_LIMIT <= int(limit) / 4
 
 
-def test_polkit_action_and_rule(dest):
+def test_polkit_actions(dest):
+    """pkexec of tgos asks for an administrator and shows the command line (KI-99); the trigger that starts the two units is
+    yes for the active local session only (D-073). No polkit rule: one for systemd's manage-units cannot see the job mode
+    (KI-95; tests/test_audit2_dashboard.py evaluates the rules)."""
     root = ET.parse(dest / "usr/share/polkit-1/actions/org.tgos.dashboard.policy").getroot()
-    action = root.find("action")
-    assert action.get("id") == "org.tgos.dashboard.run-tgos"
-    defaults = {e.tag: e.text for e in action.find("defaults")}
-    assert defaults == {"allow_any": "auth_admin", "allow_inactive": "auth_admin", "allow_active": "auth_admin"}
-    annot = {a.get("key"): a.text for a in action.findall("annotate")}
-    assert annot["org.freedesktop.policykit.exec.path"] == "/usr/bin/tgos"
-    rule = (dest / "usr/share/polkit-1/rules.d/50-tgos-dashboard.rules").read_text()
-    assert "subject.local && subject.active" in rule
-    assert rule.count('action.lookup("unit") ==') == 2 and "tgos-status.service" in rule and "tgos-attest.service" in rule
-    assert '"start"' in rule and "stop" not in rule.split("polkit.addRule")[1].split("return")[0]
+    acts = {a.get("id"): a for a in root.findall("action")}
+    assert sorted(acts) == ["org.tgos.dashboard.run-tgos", "org.tgos.dashboard.trigger"]
+    expect = {"org.tgos.dashboard.run-tgos": ({"allow_any": "auth_admin", "allow_inactive": "auth_admin",
+                                               "allow_active": "auth_admin"}, "/usr/bin/tgos"),
+              "org.tgos.dashboard.trigger": ({"allow_any": "no", "allow_inactive": "no", "allow_active": "yes"},
+                                             "/usr/libexec/tgos/tgos-dashboard-trigger")}
+    for aid, (defaults, path) in expect.items():
+        assert {e.tag: e.text for e in acts[aid].find("defaults")} == defaults, aid
+        assert {a.get("key"): a.text for a in acts[aid].findall("annotate")} == {"org.freedesktop.policykit.exec.path": path}
+        assert "$(command_line)" in acts[aid].findtext("message"), aid
+    assert not (dest / "usr/share/polkit-1/rules.d").exists()
 
 
 def test_desktop_file(dest):

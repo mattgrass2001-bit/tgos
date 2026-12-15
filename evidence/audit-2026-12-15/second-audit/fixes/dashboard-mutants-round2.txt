@@ -1,0 +1,65 @@
+baseline (no fault): exit 0: 383 passed in 35.22s
+CAUGHT     r1-trigger-third-verb: [round 1] the trigger also accepts `restart` -> 2 failed, 381 passed in 36.51s
+CAUGHT     r1-trigger-passes-arguments: [round 1] the trigger passes further arguments (a job mode) on to systemctl -> 9 failed, 374 passed in 34.11s
+CAUGHT     r1-trigger-job-mode-flush: [round 1] the trigger starts the unit with --job-mode=flush -> 1 failed, 382 passed in 33.16s
+CAUGHT     r1-trigger-job-mode-replace: [round 1] the trigger starts the unit with systemctl's default --job-mode=replace -> 1 failed, 382 passed in 33.58s
+CAUGHT     r1-trigger-systemctl-by-name: [round 1] the trigger runs systemctl through PATH -> 1 failed, 382 passed in 33.72s
+CAUGHT     r1-policy-allows-inactive: [round 1] the trigger's action says yes to an inactive session -> 3 failed, 380 passed in 34.08s
+CAUGHT     r1-policy-allows-any: [round 1] the trigger's action says yes to any session (remote too) -> 3 failed, 380 passed in 34.29s
+CAUGHT     r1-policy-exec-path-not-pinned: [round 1] the trigger's action has no exec.path annotation -> 2 failed, 381 passed in 33.04s
+CAUGHT     r1-policy-exec-path-root-helper: [round 1] the trigger's action is pinned to the root helper, which takes arguments -> 2 failed, 381 passed in 34.07s
+CAUGHT     r1-policy-hides-command-line: [round 1] the message for pkexec of tgos no longer shows the command line -> 2 failed, 381 passed in 33.60s
+CAUGHT     r1-manage-units-rule-restored: [round 1] install.sh ships the old manage-units rule again -> 3 failed, 380 passed in 32.96s
+CAUGHT     r1-refresh-through-systemctl: [round 1] the dashboard starts tgos-status.service with systemctl (absolute path) again -> 4 failed, 379 passed in 34.09s
+CAUGHT     r1-untrusted-flag-not-set-for-conf: [round 1] --attestation-conf does not mark the attestation untrusted -> 1 failed, 382 passed in 34.37s
+CAUGHT     r1-untrusted-flag-not-set-for-file: [round 1] --attestation-file does not mark the attestation untrusted -> 1 failed, 382 passed in 34.29s
+CAUGHT     r1-model-uses-untrusted-result: [round 1] the model checks and uses an untrusted result -> 8 failed, 375 passed in 34.29s
+CAUGHT     r1-actions-stay-on: [round 1] Run attestation and the mode switches stay on next to untrusted attestation data -> 3 failed, 380 passed in 33.12s
+CAUGHT     r1-path-lookup-tgos: [round 1] tgos is looked up in PATH again -> 2 failed, 381 passed in 34.92s
+CAUGHT     r1-path-lookup-pkexec: [round 1] pkexec is run by its bare name (PATH) -> 11 failed, 372 passed in 34.81s
+CAUGHT     r1-app-sets-shell-for-bare-pkexec: [round 1] the window sets SHELL only for a bare `pkexec` -> 2 failed, 381 passed in 33.05s
+CAUGHT     rv-trigger-strips-whitespace: [reviewer] trigger accepts 'status ' / 'status\n' (argv[0].strip()) -> 2 failed, 381 passed in 34.16s
+CAUGHT     rv-trigger-passes-tail-before-unit: [reviewer] trigger passes argv[1:] to systemctl, before the unit -> 9 failed, 374 passed in 37.58s
+CAUGHT     rv-trigger-restart-verb: [reviewer] trigger uses `restart` instead of `start` -> 2 failed, 381 passed in 33.44s
+CAUGHT     rv-trigger-no-block: [reviewer] trigger adds --no-block (dashboard reloads before the job ran) -> 1 failed, 382 passed in 33.74s
+CAUGHT     rv-trigger-replace-irreversibly: [reviewer] trigger job mode replace-irreversibly -> 1 failed, 382 passed in 33.04s
+CAUGHT     rv-trigger-no-isolation: [reviewer] trigger shebang without -I -> 1 failed, 382 passed in 33.74s
+CAUGHT     rv-trigger-case-insensitive: [reviewer] trigger accepts any case (argv[0].lower()) -> 1 failed, 382 passed in 33.74s
+CAUGHT     rv-policy-active-auth-keep: [reviewer] trigger action allow_active auth_admin_keep -> 3 failed, 380 passed in 33.44s
+CAUGHT     rv-policy-exec-path-typo: [reviewer] trigger action exec.path typo -> 2 failed, 381 passed in 34.77s
+CAUGHT     rv-policy-any-auth-self: [reviewer] trigger action allow_any auth_self (remote users with their own password) -> 3 failed, 380 passed in 33.16s
+CAUGHT     rv-policy-cmdline-short: [reviewer] run-tgos message uses $(cmdline_short) (truncated in the middle above 80 chars) -> 2 failed, 381 passed in 33.73s
+CAUGHT     rv-rule-wheel-manage-units: [reviewer] a new image rule grants manage-units to wheel members (no unit named) -> 1 failed, 382 passed in 33.28s
+CAUGHT     rv-rule-prefix-match: [reviewer] a new image rule grants manage-units for any unit starting with tgos- -> 1 failed, 382 passed in 33.69s
+CAUGHT     rv-install-rule-into-etc: [reviewer] install.sh writes the old rule into /etc/polkit-1/rules.d -> 1 failed, 382 passed in 33.96s
+CAUGHT     rv-untrusted-only-when-both: [reviewer] untrusted only when both options are given -> 2 failed, 381 passed in 35.71s
+CAUGHT     rv-untrusted-notice-dropped: [reviewer] no error notice for the untrusted options -> 5 failed, 378 passed in 33.50s
+CAUGHT     rv-untrusted-mode-switches-on: [reviewer] only Run attestation off; mode switches stay on -> 3 failed, 380 passed in 33.77s
+CAUGHT     rv-bare-pkexec-mode-fallback: [reviewer] bare 'pkexec' only in the mode fallback -> 6 failed, 377 passed in 34.62s
+CAUGHT     rv-startable-without-trigger: [reviewer] unit_startable ignores whether the trigger is installed -> 1 failed, 382 passed in 34.84s
+CAUGHT     rv-tgos-cwd-relative: [reviewer] tgos_command falls back to a relative 'tgos' -> 1 failed, 382 passed in 33.97s
+CAUGHT     rv-trigger-denied-message-generic: [reviewer] pkexec 127 for the trigger explained generically -> 1 failed, 382 passed in 34.30s
+CAUGHT     rv-pkexec-path-local: [reviewer] PKEXEC = /usr/local/bin/pkexec -> 11 failed, 372 passed in 35.13s
+CAUGHT     rd1-status-file-not-untrusted: [round 2] --status-file does not make the embedded result untrusted -> 3 failed, 380 passed in 33.21s
+CAUGHT     rd1-testing-run-dir-not-untrusted: [round 2] --testing-env-run-dir does not make the embedded result untrusted -> 1 failed, 382 passed in 34.27s
+CAUGHT     rd1-flag-missing-in-attestation: [round 2] build_attestation looks only at the two attestation options (round 1) -> 3 failed, 380 passed in 34.43s
+CAUGHT     rd1-notice-only-for-attestation-options: [round 2] no notice for the two status sources -> 2 failed, 381 passed in 32.95s
+CAUGHT     rd1-source-name-in-notice-lost: [round 2] the helper returns only the attestation options, never the status sources -> 4 failed, 379 passed in 33.90s
+CAUGHT     rd2-now-unmarked: [round 2] --now is accepted with root's own files -> 2 failed, 381 passed in 34.04s
+CAUGHT     rd2-now-with-screenshot: [round 2] --now also accepted with --screenshot (renders root's own files) -> 1 failed, 382 passed in 33.63s
+CAUGHT     rd2-now-with-attestation-file: [round 2] --now also accepted with --attestation-file -> 1 failed, 382 passed in 34.54s
+CAUGHT     rd2-now-with-games: [round 2] --now also accepted with --games -> 1 failed, 382 passed in 32.54s
+CAUGHT     rd3-no-ask-password-dropped: [round 2] the trigger runs systemctl without --no-ask-password -> 2 failed, 381 passed in 34.08s
+CAUGHT     rd3-no-ask-password-after-unit: [round 2] --no-ask-password is the last argument (systemctl reads it too: EQUIVALENT for systemctl) -> 1 failed, 382 passed in 34.22s
+CAUGHT     rd4-games-env-unmarked: [round 2] $TGOS_GAMES_FILE is not marked -> 1 failed, 382 passed in 34.36s
+CAUGHT     rd4-games-option-unmarked: [round 2] --games is not marked -> 1 failed, 382 passed in 33.66s
+CAUGHT     rd4-games-notice-dropped: [round 2] no notice for a game list the user chose -> 2 failed, 381 passed in 34.00s
+CAUGHT     rd4-games-message-unmarked: [round 2] the Games page's heading does not say the list is the user's -> 2 failed, 381 passed in 35.29s
+CAUGHT     rd4-images-list-marked: [round 2] the image's own list is marked as untrusted (breaks the normal flow) -> 2 failed, 381 passed in 34.64s
+CAUGHT     ki105-sources-old-parser: [round 2] sources.py reads attestation.conf with its own (old) parser again -> 1 failed, 382 passed in 33.87s
+CAUGHT     ki105-load-not-failsafe: [round 2] an unreadable attestation.conf is read as absent (no problem shown) -> 1 failed, 382 passed in 33.77s
+CAUGHT     ki102-helper-unbounded: [round 2] the helper reads a refusal without a bound -> 2 failed, 381 passed in 34.50s
+CAUGHT     ki102-helper-limit-differs: [round 2] the helper's body limit differs from the agent's -> 1 failed, 382 passed in 33.59s
+CAUGHT     ki102-helper-reason-uncut: [round 2] the helper keeps 1000 characters of a refusal, the agent 300 -> 1 failed, 382 passed in 33.63s
+62 caught, 0 equivalent (no behaviour change, not counted), 0 missed, of 62 planted faults
+after restoring: exit 0: 383 passed in 34.45s

@@ -403,18 +403,18 @@ def test_a_fault_in_the_wait_does_not_cost_the_snapshot(splash, boot, monkeypatc
 
 # --- actions -------------------------------------------------------------------------------------------------------
 def test_command_plans():
-    assert act.refresh_command("/usr/bin/tgos", True) == ["systemctl", "start", "tgos-status.service"]
-    assert act.refresh_command("/usr/bin/tgos", True, interactive=False) == \
-        ["systemctl", "start", "--no-ask-password", "tgos-status.service"]
-    assert act.refresh_command("/usr/bin/tgos", False) == ["pkexec", "/usr/bin/tgos", "status", "--json"]
-    assert act.attest_command("/usr/bin/tgos", True, None) == ["systemctl", "start", "tgos-attest.service"]
+    # the units through the trigger (polkit action org.tgos.dashboard.trigger; D-073), pkexec by its absolute path (KI-99)
+    trigger = ["/usr/bin/pkexec", "/usr/libexec/tgos/tgos-dashboard-trigger"]
+    assert act.refresh_command("/usr/bin/tgos", True) == trigger + ["status"]
+    assert act.refresh_command("/usr/bin/tgos", False) == ["/usr/bin/pkexec", "/usr/bin/tgos", "status", "--json"]
+    assert act.attest_command("/usr/bin/tgos", True, None) == trigger + ["attest"]
     assert act.attest_command("/usr/bin/tgos", False, None) is None
     assert act.attest_command("/usr/bin/tgos", False, "http://v") == \
-        ["pkexec", "/usr/bin/tgos", "attest", "--verifier", "http://v", "--json"]
-    assert act.mode_command("/usr/bin/tgos", "general") == ["pkexec", "/usr/bin/tgos", "mode", "general", "--reboot"]
+        ["/usr/bin/pkexec", "/usr/bin/tgos", "attest", "--verifier", "http://v", "--json"]
+    assert act.mode_command("/usr/bin/tgos", "general") == ["/usr/bin/pkexec", "/usr/bin/tgos", "mode", "general", "--reboot"]
     # the image's dedicated pkexec helper (polkit action org.tgos.mode.switch) is preferred when installed
     assert act.mode_command("/usr/bin/tgos", "protected", act.MODE_HELPER) == \
-        ["pkexec", "/usr/libexec/tgos/tgos-mode", "protected", "--reboot"]
+        ["/usr/bin/pkexec", "/usr/libexec/tgos/tgos-mode", "protected", "--reboot"]
     with pytest.raises(ValueError):
         act.mode_command("/usr/bin/tgos", "fastboot")
 
@@ -426,19 +426,19 @@ def test_unit_installed(tmp_path):
 
 
 def test_interpret_refresh():
-    ok = act.interpret_refresh(CommandResult(["systemctl", "start", "tgos-status.service"], 0))
+    trigger = ["/usr/bin/pkexec", "/usr/libexec/tgos/tgos-dashboard-trigger", "status"]
+    ok = act.interpret_refresh(CommandResult(trigger, 0))
     assert ok.ok and ok.reload_snapshot
-    denied = act.interpret_refresh(CommandResult(["systemctl", "start", "tgos-status.service"], 1, "",
-                                                 "Failed to start tgos-status.service: Access denied"))
+    denied = act.interpret_refresh(CommandResult(trigger, 127, "", "Error executing command as another user: Not authorized"))
     assert not denied.ok and "polkit" in denied.message
     real = (FIX / "status-fc45-generic-general.json").read_text()
-    out = act.interpret_refresh(CommandResult(["pkexec", "/usr/bin/tgos", "status", "--json"], 1, real))
+    out = act.interpret_refresh(CommandResult(["/usr/bin/pkexec", "/usr/bin/tgos", "status", "--json"], 1, real))
     assert out.ok and out.status["verdict"]["state"] == "not_met"          # exit 1 = verdict not met, still data
-    assert "cancelled" in act.interpret_refresh(CommandResult(["pkexec", "x"], 126)).message
-    assert "Not authorized" in act.interpret_refresh(CommandResult(["pkexec", "x"], 127)).message
-    missing = act.interpret_refresh(CommandResult(["pkexec", "x"], None, spawn_error="No such file or directory"))
+    assert "cancelled" in act.interpret_refresh(CommandResult(["/usr/bin/pkexec", "x"], 126)).message
+    assert "Not authorized" in act.interpret_refresh(CommandResult(["/usr/bin/pkexec", "x"], 127)).message
+    missing = act.interpret_refresh(CommandResult(["/usr/bin/pkexec", "x"], None, spawn_error="No such file or directory"))
     assert not missing.ok and "sudo x" in missing.message
-    assert not act.interpret_refresh(CommandResult(["pkexec", "x"], 1, "Traceback...")).ok
+    assert not act.interpret_refresh(CommandResult(["/usr/bin/pkexec", "x"], 1, "Traceback...")).ok
 
 
 def _argparse_invalid_choice_stderr() -> str:
@@ -470,7 +470,7 @@ def test_interpret_mode_switch():
 
 
 def test_interpret_attest():
-    unit = ["systemctl", "start", "tgos-attest.service"]
+    unit = ["/usr/bin/pkexec", "/usr/libexec/tgos/tgos-dashboard-trigger", "attest"]
     assert act.interpret_attest(CommandResult(unit, 0), {"ok": True, "state": "met_on_virtual_tpm"}).message == \
         "Attestation completed: met_on_virtual_tpm."
     bad = act.interpret_attest(CommandResult(unit, 1, "", "Job failed"), {"ok": False, "error": "verifier unreachable: refused"})

@@ -1,0 +1,24 @@
+baseline: exit 0: 144 passed in 8.51s
+CAUGHT  trigger-strips-whitespace: trigger accepts 'status ' / 'status\n' (argv[0].strip()) -> 2 failed, 142 passed in 7.96s
+CAUGHT  trigger-passes-tail-before-unit: trigger passes argv[1:] to systemctl, before the unit -> 9 failed, 135 passed in 8.05s
+CAUGHT  trigger-restart-verb: trigger uses `restart` instead of `start` -> 1 failed, 143 passed in 8.01s
+CAUGHT  trigger-no-block: trigger adds --no-block (dashboard reloads before the job ran) -> 1 failed, 143 passed in 7.95s
+CAUGHT  trigger-replace-irreversibly: trigger job mode replace-irreversibly -> 1 failed, 143 passed in 7.93s
+CAUGHT  trigger-no-isolation: trigger shebang without -I -> 1 failed, 143 passed in 7.99s
+CAUGHT  trigger-case-insensitive: trigger accepts any case (argv[0].lower()) -> 1 failed, 143 passed in 8.10s
+CAUGHT  policy-active-auth-keep: trigger action allow_active auth_admin_keep -> 3 failed, 141 passed in 7.89s
+CAUGHT  policy-exec-path-typo: trigger action exec.path typo -> 2 failed, 142 passed in 7.98s
+CAUGHT  policy-any-auth-self: trigger action allow_any auth_self (remote users with their own password) -> 3 failed, 141 passed in 8.04s
+CAUGHT  policy-cmdline-short: run-tgos message uses $(cmdline_short) (truncated in the middle above 80 chars) -> 2 failed, 142 passed in 8.32s
+MISSED  rule-wheel-manage-units: a new image rule grants manage-units to wheel members (no unit named) -> 144 passed in 8.73s
+CAUGHT  rule-prefix-match: a new image rule grants manage-units for any unit starting with tgos- -> 1 failed, 143 passed in 8.23s
+CAUGHT  install-rule-into-etc: install.sh writes the old rule into /etc/polkit-1/rules.d -> 1 failed, 143 passed in 7.94s
+CAUGHT  untrusted-only-when-both: untrusted only when both options are given -> 3 failed, 141 passed in 8.12s
+CAUGHT  untrusted-notice-dropped: no error notice for the untrusted options -> 3 failed, 141 passed in 7.97s
+CAUGHT  untrusted-mode-switches-on: only Run attestation off; mode switches stay on -> 3 failed, 141 passed in 7.85s
+CAUGHT  bare-pkexec-mode-fallback: bare 'pkexec' only in the mode fallback -> 6 failed, 138 passed in 8.04s
+MISSED  startable-without-trigger: unit_startable ignores whether the trigger is installed -> 144 passed in 8.18s
+CAUGHT  tgos-cwd-relative: tgos_command falls back to a relative 'tgos' -> 1 failed, 143 passed in 8.02s
+CAUGHT  trigger-denied-message-generic: pkexec 127 for the trigger explained generically -> 1 failed, 143 passed in 7.95s
+CAUGHT  pkexec-path-local: PKEXEC = /usr/local/bin/pkexec -> 10 failed, 134 passed in 8.02s
+20 of 22 caught; after restoring: exit 0: 144 passed in 7.93s
