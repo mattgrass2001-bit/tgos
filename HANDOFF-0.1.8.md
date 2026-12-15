@@ -390,6 +390,10 @@ Commit and push after every step: a usage limit can stop any run at any moment.
     *State, 2026-12-15:* a first final review of the code at `335cd30` ran without VMs:
     [REVIEW-2026-12-15.md](evidence/fixes/real-pc/REVIEW-2026-12-15.md), verdict "ready", one low finding (L-1), fixed the same day
     with a test. Review again whatever the release run (step 8) and step 9 change.
+    *State, 2026-12-15, later:* a second final review of everything since `335cd30`, up to candidate 3 (`3e08846`), by two
+    independent reviewers: both parts "ready", no critical or high finding; one medium (B-1: the greenboot hook was installed
+    without its execute bit) fixed with a test, the lows fixed or recorded (KI-91 to KI-93)
+    ([final-review-2](evidence/fixes/real-pc/final-review-2/README.md)).
 11. **Tag and publish** (the owner; it needs the GitHub account): commit `release/tested-images.json`, `git tag v0.1.8`, push the tag.
     GitHub builds both images again, compares their digests with that file and signs `:0.1.8`. Try it on one PC with `sudo bootc
     switch --enforce-container-sigpolicy ghcr.io/OWNER/tgos:0.1.8`, then run the workflow by hand with 0.1.8, which moves `stable`

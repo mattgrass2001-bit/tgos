@@ -1,0 +1,8 @@
+honest protected boot: met_on_virtual_tpm {'MB-1': 'pass', 'SB-1': 'pass', 'SB-2': 'pass', 'SB-3': 'pass', 'K-1': 'pass'}
+genuine PCR 7 relabels tried: 333 not refused: 0
+extra authority labelled 0x00000003: not_met {'MB-1': 'fail', 'SB-1': 'unknown', 'SB-2': 'unknown', 'SB-3': 'unknown', 'K-1': 'unknown'}
+extra authority labelled 0x00000004: not_met {'MB-1': 'pass', 'SB-1': 'pass', 'SB-2': 'fail', 'SB-3': 'pass', 'K-1': 'fail'}
+extra authority labelled 0x80000001: not_met {'MB-1': 'pass', 'SB-1': 'pass', 'SB-2': 'fail', 'SB-3': 'pass', 'K-1': 'fail'}
+extra authority labelled 0x80000007: not_met {'MB-1': 'pass', 'SB-1': 'pass', 'SB-2': 'fail', 'SB-3': 'pass', 'K-1': 'fail'}
+extra authority labelled 0x800000e0: not_met {'MB-1': 'pass', 'SB-1': 'pass', 'SB-2': 'fail', 'SB-3': 'pass', 'K-1': 'fail'}
+extra-authority labels tried: 38 not refused: 0
