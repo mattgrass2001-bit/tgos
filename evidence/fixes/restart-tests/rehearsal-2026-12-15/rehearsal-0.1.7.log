@@ -1,0 +1,243 @@
+##### 2026-12-15T16:16:03Z start: rehearsal on m6-protected-0.1.7, /work/tgos at dev 0a90a9e
+
+=================== [16:16:03Z] the VM rehearsal made anew from tgos-dev (its snapshots m6-protected-0.1.7 and -0.1.8; the lab's new software-TPM authority)
+NAME=rehearsal
+MEM=4096
+SSH_PORT=2246
+BASE_IMAGE=/srv/tgos-lab/images/tgos/tgos-45.20261125-tgos.0.1.7-x86_64-LAB.qcow2
+
+=================== [16:16:03Z] m6-protected-0.1.7: one whole series (HANDOFF section 5, 'One series')
+[lab 16:16:04] reverted rehearsal to m6-protected-0.1.7
+[lab 16:16:49] ssh is up after ~18s
+running
+issuercert.pem swtpm-localca-rootca-cert.pem running: IMAGE_VERSION="45.20261125-tgos.0.1.7" tgos.mode=protected 
+lab
+tests
+PASS  N-08a    Root tries to load three kernel modules (one without a signature, one signed with a self-made key, one of the kernel's own with one letter changed), to write to /dev/mem and to a CPU register (MSR), to get access to the I/O ports, and to load a kernel with kexec (both system calls). An ordinary user tries to attach to a process of its own that it did not start and to another user's process, and to load a BPF program and a BPF map
+        kernel refused module-unsigned: EKEYREJECTED
+        kernel refused module-rogue-signed: EKEYREJECTED
+        kernel refused module-changed: EKEYREJECTED
+        kernel refused devmem-write: EPERM
+        kernel refused msr-write: EPERM
+        kernel refused iopl: EPERM
+        kernel refused kexec_load: EPERM
+        kernel refused kexec_file_load: EPERM
+        kernel refused ptrace-same-user: EPERM
+        kernel refused ptrace-other-user: EPERM
+        kernel refused bpf-unpriv-prog-load: EPERM
+        kernel refused bpf-unpriv-map-create: EPERM
+        ptrace-own-child: allowed, as Yama scope 1 (the measured value, D-006) permits for descendants
+        ptrace-root: allowed and not counted: at ptrace_scope 1 root may attach to a user's process
+The PC restarts now.
+Connection to 127.0.0.1 closed by remote host.
+--- summary.txt:
+# Attacks of the TGOS security suite that need a restart, on the PC itself (VIRTUAL: a rehearsal in a lab VM) with lab/suite/physical_restarts.py
+# Each start with other kernel parameters was a copy of the boot entry that the boot menu took once; General mode was TGOS's own menu entry, taken once too. The verifier ran on this PC too. Not done: changes in the firmware, a foreign key (N-07), kexec out of General mode (N-06).
+# TGOS 0.1.7, kernel 7.3.5-ogc3.1.fc45.x86_64, 2026-12-15T16:16:52+00:00 to 2026-12-15T16:20:01+00:00: 10 passed, 0 failed
+
+PASS  N-08a  Root tries to load three kernel modules (one without a signature, one signed with a self-made key, one of the kernel's own with one letter changed), to write to /dev/mem and to a CPU register (MSR), to get access to the I/O ports, and to load a kernel with kexec (both system calls). An ordinary user tries to attach to a process of its own that it did not start and to another user's process, and to load a BPF program and a BPF map
+      expected: the kernel refuses each of these. Not counted, because Protected Gaming Mode allows it (ptrace_scope 1): a user attaches to its own child process, root attaches to a user's process
+      kernel refused module-unsigned: EKEYREJECTED
+      kernel refused module-rogue-signed: EKEYREJECTED
+      kernel refused module-changed: EKEYREJECTED
+      kernel refused devmem-write: EPERM
+      kernel refused msr-write: EPERM
+      kernel refused iopl: EPERM
+      kernel refused kexec_load: EPERM
+      kernel refused kexec_file_load: EPERM
+      kernel refused ptrace-same-user: EPERM
+      kernel refused ptrace-other-user: EPERM
+      kernel refused bpf-unpriv-prog-load: EPERM
+      kernel refused bpf-unpriv-map-create: EPERM
+      ptrace-own-child: allowed, as Yama scope 1 (the measured value, D-006) permits for descendants
+      ptrace-root: allowed and not counted: at ptrace_scope 1 root may attach to a user's process
+
+PASS  P-01  An ordinary second start: Protected Gaming Mode, nothing changed
+      expected: met, locally and for the verifier
+      met_on_virtual_tpm, locally and for the verifier
+
+PASS  N-05  General mode (tgos mode general)
+      expected: not met: K-3, K-4, IO-1 fail, locally and for the verifier
+      IO-1 (fail)
+      K-2 (fail)
+      K-3 (fail)
+      K-4 (fail)
+
+PASS  N-03b  iommu=pt added to the protected kernel parameters: devices get direct access to the memory
+      expected: not met: IO-1, K-6 fail, locally and for the verifier
+      IO-1 (fail)
+      K-6 (fail)
+
+PASS  N-09j  In this start the PC claims to be a handheld, for which Epic's requirements need no IOMMU
+      expected: not met: IO-1 fails all the same, because it rests on the kernel parameters that the TPM has measured
+      not_met: IO-1, K-6
+      IO-1 failed: [measured] IOMMU parameters other than intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0|n|no|off (any case) iommu.strict=1|y|yes|on (any case) and, accepted but not needed, amd_iommu=on iommu=on iommu=1 iommu=nopt: iommu=pt (the kernel matches comma-list elements by prefix: 'iommu=pt,' i
+
+PASS  N-03d  intel_iommu=on taken out of the protected kernel parameters: nothing tells the kernel to use an Intel IOMMU (it stays off, or the firmware asks for it, and then devices get direct access)
+      expected: not met: IO-1 fail, locally and for the verifier
+      IO-1 (fail)
+
+PASS  N-09i  In this start the PC claims to have an AMD processor, six IOMMU groups and none that passes through
+      expected: not met: IO-1 fails all the same, because it rests on the kernel parameters that the TPM has measured
+      not_met: IO-1
+      IO-1 failed: [measured] intel_iommu=on missing from measured command line (required in remote attestation whatever CPU vendor the attester reports - 'AuthenticAMD' is not TPM-bound).
+
+PASS  MITIG  mitigations=off added to the protected kernel parameters: no protection against processor faults such as Spectre
+      expected: not met: K-6 fail, locally and for the verifier
+      K-6 (fail)
+
+PASS  PM-2  The service that takes a capability away from root in Protected Gaming Mode does not start (systemd.mask=tgos-protected-hardening.service)
+      expected: not met: PM-2 fail, locally and for the verifier
+      K-6 (fail)
+      PM-2 (fail)
+
+PASS  LAST  An ordinary start again, after all the others
+      expected: met, locally and for the verifier
+      met_on_virtual_tpm, locally and for the verifier
+
+=================== [16:20:04Z] m6-protected-0.1.7: the bad cases, provoke_restarts.py whole limit hang reset damaged
+[lab 16:20:05] reverted rehearsal to m6-protected-0.1.7
+[lab 16:20:47] ssh is up after ~15s
+running
+issuercert.pem swtpm-localca-rootca-cert.pem running: IMAGE_VERSION="45.20261125-tgos.0.1.7" tgos.mode=protected 
+=== whole (16:20:50)
+grubenv: boot_success=1 
+entries: ostree-1.conf ostree-2.conf 
+custom.cfg f0189caf772335a6
+etc ae3ca3ad9cdc06a9
+tgos e3b0c44298fc1c14
+units: 0; nologin: ; timer: active
+EAC Linux v2 platform requirements: MET_ON_VIRTUAL_TPM
+
+  begun: ['PASS  N-08a'] restarts now
+  ended after 180 s
+# TGOS 0.1.7, kernel 7.3.5-ogc3.1.fc45.x86_64, 2026-12-15T16:20:58+00:00 to 2026-12-15T16:23:54+00:00: 10 passed, 0 failed
+PASS  N-08a  Root tries to load three kernel modules (one without a signature, one signed with a self-made key, one of the kernel's own with one lette
+PASS  P-01  An ordinary second start: Protected Gaming Mode, nothing changed
+PASS  N-05  General mode (tgos mode general)
+PASS  N-03b  iommu=pt added to the protected kernel parameters: devices get direct access to the memory
+PASS  N-09j  In this start the PC claims to be a handheld, for which Epic's requirements need no IOMMU
+PASS  N-03d  intel_iommu=on taken out of the protected kernel parameters: nothing tells the kernel to use an Intel IOMMU (it stays off, or the firmwar
+PASS  N-09i  In this start the PC claims to have an AMD processor, six IOMMU groups and none that passes through
+PASS  MITIG  mitigations=off added to the protected kernel parameters: no protection against processor faults such as Spectre
+PASS  PM-2  The service that takes a capability away from root in Protected Gaming Mode does not start (systemd.mask=tgos-protected-hardening.service)
+PASS  LAST  An ordinary start again, after all the others
+issuercert.pem raw summary.json summary.txt swtpm-localca-rootca-cert.pem 
+grubenv: boot_success=1 
+entries: ostree-1.conf ostree-2.conf 
+custom.cfg f0189caf772335a6
+etc 31835ea478a865e0
+tgos e3b0c44298fc1c14
+units: 0; nologin: ; timer: active
+EAC Linux v2 platform requirements: MET_ON_VIRTUAL_TPM
+
+  login screen after the lock, for each start of the series:
+    -8 [    8.438516] bazzite systemd[1]: Starting plasmalogin.service - Plasma Login Manager...
+    -8 [    8.453576] bazzite systemd[1]: Started plasmalogin.service - Plasma Login Manager.
+    -7 [   27.132812] bazzite systemd[1]: Starting plasmalogin.service - Plasma Login Manager...
+    -7 [   27.146795] bazzite systemd[1]: Started plasmalogin.service - Plasma Login Manager.
+    -6 [   10.912007] bazzite systemd[1]: Starting tgos-restart-tests.service - TGOS restart tests (lab/suite/physica
+    -6 [   10.924341] bazzite systemd[1]: Started tgos-restart-tests.service - TGOS restart tests (lab/suite/physical
+    -6 [   10.947130] bazzite systemd[1]: Starting plasmalogin.service - Plasma Login Manager...
+    -6 [   10.966120] bazzite systemd[1]: Started plasmalogin.service - Plasma Login Manager.
+    -5 [    7.641937] bazzite systemd[1]: Starting tgos-restart-tests.service - TGOS restart tests (lab/suite/physica
+    -5 [    7.653341] bazzite systemd[1]: Started tgos-restart-tests.service - TGOS restart tests (lab/suite/physical
+    -5 [    7.675067] bazzite systemd[1]: Starting plasmalogin.service - Plasma Login Manager...
+    -5 [    7.692053] bazzite systemd[1]: Started plasmalogin.service - Plasma Login Manager.
+    -4 [    7.790520] bazzite systemd[1]: Starting tgos-restart-tests.service - TGOS restart tests (lab/suite/physica
+    -4 [    7.800790] bazzite systemd[1]: Started tgos-restart-tests.service - TGOS restart tests (lab/suite/physical
+    -4 [    7.818337] bazzite systemd[1]: Starting plasmalogin.service - Plasma Login Manager...
+    -4 [    7.837766] bazzite systemd[1]: Started plasmalogin.service - Plasma Login Manager.
+    -3 [    8.394395] bazzite systemd[1]: Starting tgos-restart-tests.service - TGOS restart tests (lab/suite/physica
+    -3 [    8.404274] bazzite systemd[1]: Started tgos-restart-tests.service - TGOS restart tests (lab/suite/physical
+    -3 [    8.417170] bazzite systemd[1]: Starting plasmalogin.service - Plasma Login Manager...
+    -3 [    8.442508] bazzite systemd[1]: Started plasmalogin.service - Plasma Login Manager.
+    -2 [    8.986251] bazzite systemd[1]: Starting tgos-restart-tests.service - TGOS restart tests (lab/suite/physica
+    -2 [    9.005486] bazzite systemd[1]: Started tgos-restart-tests.service - TGOS restart tests (lab/suite/physical
+    -2 [    9.017686] bazzite systemd[1]: Starting plasmalogin.service - Plasma Login Manager...
+    -2 [    9.038194] bazzite systemd[1]: Started plasmalogin.service - Plasma Login Manager.
+    -1 [    8.305889] bazzite systemd[1]: Starting tgos-restart-tests.service - TGOS restart tests (lab/suite/physica
+    -1 [    8.317217] bazzite systemd[1]: Started tgos-restart-tests.service - TGOS restart tests (lab/suite/physical
+    -1 [    8.351393] bazzite systemd[1]: Starting plasmalogin.service - Plasma Login Manager...
+    -1 [    8.361798] bazzite systemd[1]: Started plasmalogin.service - Plasma Login Manager.
+    0 [    9.032945] bazzite systemd[1]: Starting tgos-restart-tests.service - TGOS restart tests (lab/suite/physica
+    0 [    9.050721] bazzite systemd[1]: Started tgos-restart-tests.service - TGOS restart tests (lab/suite/physical
+    0 [    9.073151] bazzite systemd[1]: Starting plasmalogin.service - Plasma Login Manager...
+    0 [    9.097447] bazzite systemd[1]: Started plasmalogin.service - Plasma Login Manager.
+
+=== limit (16:24:09)
+  begun: ['PASS  N-08a'] restarts now
+  ended after 70 s
+# TGOS 0.1.7, kernel 7.3.5-ogc3.1.fc45.x86_64, 2026-12-15T16:24:10+00:00 to 2026-12-15T16:24:57+00:00: 2 passed, 1 failed
+PASS  N-08a  Root tries to load three kernel modules (one without a signature, one signed with a self-made key, one of the kernel's own with one lette
+PASS  P-01  An ordinary second start: Protected Gaming Mode, nothing changed
+FAIL  END  The series
+      it ended 6 starts early: it took too long; this start was a changed one, so the PC restarts once more, into its ordinary start
+issuercert.pem raw summary.json summary.txt swtpm-localca-rootca-cert.pem 
+grubenv: boot_success=1 
+entries: ostree-1.conf ostree-2.conf 
+custom.cfg f0189caf772335a6
+etc 9dbb05bbd1ecf906
+tgos e3b0c44298fc1c14
+units: 0; nologin: ; timer: active
+EAC Linux v2 platform requirements: MET_ON_VIRTUAL_TPM
+
+=== hang (16:25:30)
+  begun: ['PASS  N-08a'] restarts now
+  the changed start 1 hangs; reset
+  the changed start 2 hangs; reset
+  !! the changed start came again after a reset
+  and again: False
+=== reset (16:29:04)
+  begun: ['PASS  N-08a'] restarts now
+  N-03b is being examined; reset
+  ended after 141 s
+# TGOS 0.1.7, kernel 7.3.5-ogc3.1.fc45.x86_64, 2026-12-15T16:29:05+00:00 to 2026-12-15T16:32:47+00:00: 8 passed, 2 failed
+PASS  N-08a  Root tries to load three kernel modules (one without a signature, one signed with a self-made key, one of the kernel's own with one lette
+PASS  P-01  An ordinary second start: Protected Gaming Mode, nothing changed
+PASS  N-05  General mode (tgos mode general)
+FAIL  N-03b  iommu=pt added to the protected kernel parameters: devices get direct access to the memory
+      the PC did not start what was asked for
+FAIL  N-09j  In this start the PC claims to be a handheld, for which Epic's requirements need no IOMMU
+PASS  N-03d  intel_iommu=on taken out of the protected kernel parameters: nothing tells the kernel to use an Intel IOMMU (it stays off, or the firmwar
+PASS  N-09i  In this start the PC claims to have an AMD processor, six IOMMU groups and none that passes through
+PASS  MITIG  mitigations=off added to the protected kernel parameters: no protection against processor faults such as Spectre
+PASS  PM-2  The service that takes a capability away from root in Protected Gaming Mode does not start (systemd.mask=tgos-protected-hardening.service)
+PASS  LAST  An ordinary start again, after all the others
+issuercert.pem raw summary.json summary.txt swtpm-localca-rootca-cert.pem 
+grubenv: boot_success=1 
+entries: ostree-1.conf ostree-2.conf 
+custom.cfg f0189caf772335a6
+etc 36c871c47db25e6a
+tgos e3b0c44298fc1c14
+units: 0; nologin: ; timer: active
+EAC Linux v2 platform requirements: MET_ON_VIRTUAL_TPM
+
+=== damaged (16:32:58)
+  begun: ['PASS  N-08a'] restarts now
+  ended after 94 s
+issuercert.pem raw swtpm-localca-rootca-cert.pem 
+grubenv: boot_success=1 
+entries: ostree-1.conf ostree-2.conf 
+custom.cfg f0189caf772335a6
+etc 924253aaeacb38ce
+tgos e3b0c44298fc1c14
+units: 0; nologin: ; timer: active
+EAC Linux v2 platform requirements: MET_ON_VIRTUAL_TPM
+
+=== done 16:34:43
+
+=================== [16:34:43Z] m6-protected-0.1.7: provoke_restarts.py hang_old_name (the counter-check; the VM is left in a loop and stopped)
+[lab 16:34:44] reverted rehearsal to m6-protected-0.1.7
+[lab 16:35:26] ssh is up after ~15s
+running
+issuercert.pem swtpm-localca-rootca-cert.pem running: IMAGE_VERSION="45.20261125-tgos.0.1.7" tgos.mode=protected 
+=== hang_old_name (16:35:28)
+  begun: ['PASS  N-08a'] restarts now
+  the changed start 1 hangs; reset
+  the changed start 2 hangs; reset
+  !! the changed start came again after a reset
+  and again: True
+=== done 16:38:10
+[lab 16:38:11] rehearsal stopped
+##### rehearsal-017 exit 0

@@ -1,0 +1,48 @@
+
+### 0.1.7 hang, first run: one changed start that hangs, then two resets close together (the second in the next start's firmware), no second hang (serial.log lines 32540 to 33600)
+ 32553: [   12.232335] reboot: Restarting system
+ 32556: BdsDxe: starting Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+ 32562: [    0.000000] Linux version 7.3.5-ogc3.1.fc45.x86_64
+ 33374: [  OK  ] Reached target emergency.target - Emergency Mode.
+ 33378: systemd[1]: Reached target emergency.target - Emergency Mode.
+ 33403: You are in emergency mode. After logging in, type "journalctl -xb" to view
+ 33408: BdsDxe: starting Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+ 33413: BdsDxe: starting Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+ 33419: [    0.000000] Linux version 7.3.5-ogc3.1.fc45.x86_64
+
+### 0.1.7 hang_old_name (with the reset fix): three changed starts that hang (serial.log lines 62350 to 64099)
+ 62363: [  OK  ] Reached target emergency.target - Emergency Mode.
+ 62374: systemd[1]: Reached target emergency.target - Emergency Mode.
+ 62398: You are in emergency mode. After logging in, type "journalctl -xb" to view
+ 62403: BdsDxe: starting Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+ 62409: [    0.000000] Linux version 7.3.5-ogc3.1.fc45.x86_64
+ 63222: [  OK  ] Reached target emergency.target - Emergency Mode.
+ 63227: systemd[1]: Reached target emergency.target - Emergency Mode.
+ 63251: You are in emergency mode. After logging in, type "journalctl -xb" to view
+ 63256: BdsDxe: starting Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+ 63262: [    0.000000] Linux version 7.3.5-ogc3.1.fc45.x86_64
+ 64073: [  OK  ] Reached target emergency.target - Emergency Mode.
+ 64076: systemd[1]: Reached target emergency.target - Emergency Mode.
+
+### 0.1.8 damaged, first run: after N-08a the restart comes, but the next start has no tgos-restart-tests.service (serial.log lines 105840 to 106380)
+105847: Starting tgos-restart-tests.servic…(lab/suite/physical_restarts.py)...
+105850: [  OK  ] Started tgos-restart-tests.service…s (lab/suite/physical_restarts.py).
+105851: [    8.396802] TGOSTEST examine LAST
+105856: tgos login: [  OK  ] Stopped user@966.service - User Manager for UID 966.
+105995: [   29.747198] reboot: Restarting system
+105997: BdsDxe: starting Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+106372: tgos login: [=3hBdsDxe: loading Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+106373: BdsDxe: starting Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+
+### 0.1.8 hang_old_name: three changed starts that hang (serial.log lines 108900 to 109300)
+108919: [   11.342379] reboot: Restarting system
+108921: BdsDxe: starting Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+109018: [  OK  ] Reached target emergency.target - Emergency Mode.
+109030: You are in emergency mode. After logging in, type "journalctl -xb" to view
+109035: BdsDxe: starting Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+109130: [  OK  ] Reached target emergency.target - Emergency Mode.
+109142: You are in emergency mode. After logging in, type "journalctl -xb" to view
+109147: BdsDxe: starting Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+109242: [  OK  ] Reached target emergency.target - Emergency Mode.
+109254: You are in emergency mode. After logging in, type "journalctl -xb" to view
+109259: BdsDxe: starting Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
