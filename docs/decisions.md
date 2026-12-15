@@ -1640,7 +1640,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Context:** the installer ISO is not published ([D-027](#d-027)), so a player cannot install TGOS
   ([newcomer's reading](../evidence/fixes/first-boot/README.md), row 1). A PC with Bazzite's KDE desktop has the same boot chain
   and kernel key as TGOS. `bootc switch` applies a new image's kargs.d (D-027), and TGOS writes its General entries, its key file
-  and its update rule at every start. But Bazzite's `/etc/containers/policy.json` accepts any image from a registry it has no rule
+  (since 0.1.8) and its update rule at every start. But Bazzite's `/etc/containers/policy.json` accepts any image from a registry it has no rule
   for, so a plain `bootc switch --enforce-container-sigpolicy` to TGOS's address would check no signature, as the first switch of
   a PC with 0.1.5 did (KI-11).
 - **Decision:** [tools/switch-from-bazzite.py](../tools/switch-from-bazzite.py), run once with sudo on the Bazzite PC. It looks
