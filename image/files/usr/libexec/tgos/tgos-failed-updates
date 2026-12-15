@@ -12,7 +12,9 @@ a list of the versions that failed here, by the digest of their image:
   before UNIT   runs before the daily update (uupd) and before an update started in Bazzite's updater app (uupd-manual): it notes,
                 for that unit, what is loaded for the next start.
   after UNIT    runs after them: if that run loaded a listed version for the next start, it is removed again (rpm-ostree cleanup
-                --pending), and the journal says why. What was loaded before (by hand, to try it once more) stays.
+                --pending), and the journal says why. What was loaded before (by hand, to try it once more) stays. Another change
+                that was loaded before (`rpm-ostree install`, kernel parameters) was replaced by the update and is not loaded
+                afterwards either: the journal names it, so that it can be made again (KI-92).
 
 Only greenboot's own way back after failed health checks counts. When greenboot instead finds that GRUB started another version than
 the loaded one, the cause may be a version GRUB could not load, but also a choice in the boot menu: that is not noted.
@@ -196,9 +198,69 @@ def before_file(unit: str) -> Path:
     return BEFORE / f"loaded-before-{unit}"
 
 
+def own_changes(d: dict, base: dict | None) -> str:
+    """The local rpm-ostree changes of deployment D that BASE (the running one) does not have, in words; "" if none can be seen. Kernel
+    parameters are not in rpm-ostree's JSON. Only the shapes rpm-ostree writes are read (lists of names; a replacement from a repository is
+    [REPO, [NAMES]], as `ujust tgos-updates` reads it); anything else is left out, never an error (review of E-172, F-4)."""
+    def names(x: dict, key: str) -> list:
+        v = x.get(key)
+        return [i for i in v if isinstance(i, (str, list))] if isinstance(v, list) else []
+
+    def kinds(x: dict) -> set[str]:
+        out = {f"package {v}" for k in ("requested-packages", "requested-local-packages", "requested-local-fileoverride-packages")
+               for v in names(x, k) if isinstance(v, str)}
+        out |= {f"removed {v}" for v in names(x, "requested-base-removals") if isinstance(v, str)}
+        out |= {f"replaced {v}" for v in names(x, "requested-base-local-replacements") if isinstance(v, str)}
+        for v in names(x, "requested-base-remote-replacements"):
+            if isinstance(v, str):
+                out.add(f"replaced {v}")
+            elif len(v) == 2 and isinstance(v[1], list):
+                out.add(f"replaced from {v[0]}: {' '.join(map(str, v[1]))}")
+        if x.get("regenerate-initramfs") is True or names(x, "initramfs-etc"):
+            out.add("initramfs settings")
+        return out
+    return ", ".join(" ".join(k.split()) for k in sorted(kinds(d) - kinds(base or {})))
+
+
+def loaded_by_hand(new: dict, running: dict | None) -> dict:
+    """What `after` needs to name a loaded deployment that an update may replace: its name, its own changes, and what kind of thing it was.
+    "address": it follows another address than the running version (a `ujust tgos-updates` switch); "change": the running version's image
+    with a change made by hand (`rpm-ostree install`, kernel parameters); "update": another image at the same address, loaded by an earlier
+    update (or by hand)."""
+    running = running or {}
+    if address(new) != address(running):
+        kind = "address"
+    elif digest(new) and digest(new) == digest(running):
+        kind = "change"
+    else:
+        kind = "update"
+    return {"name": " ".join(name(new).split()), "own": own_changes(new, running), "kind": kind}
+
+
+def replaced(info: dict) -> str:
+    """The journal's words for a loaded deployment that the update replaced and that went with the update's removal (KI-92)."""
+    own = str(info.get("own") or "")
+    what = str(info.get("name")) + (f" with {own}" if own else "")
+    again = " Make its changes of its own again (`sudo rpm-ostree install NAME` for a package), then restart." if own else ""
+    how = {"change": "It was a change of the running version, made by hand: make it again (`sudo rpm-ostree install NAME` for a package, "
+                     "`sudo rpm-ostree kargs ...` for a kernel parameter), then restart.",
+           "address": "It followed another address than the running version (a switch made with `ujust tgos-updates`, for example dev or "
+                     "nvidia): run that command again." + again,
+           "update": "It was another version that an earlier update had loaded: the next version that is published is loaded as usual."
+                     + again}.get(info.get("kind"), "Make it again, then restart.")
+    return (f"what was loaded for the next start before this update, {what}, is not loaded any more either: the update replaced it, and "
+            f"removing the update does not bring it back. {how}")
+
+
 def before(unit: str) -> int:
+    """Notes the digest of what is loaded for the next start, and in a second line (JSON) that deployment for `after` to name if the update
+    replaces it. An earlier run's note is removed first, so that a run that fails here leaves none behind (review of E-172, F-5)."""
     BEFORE.mkdir(mode=0o755, parents=True, exist_ok=True)
-    before_file(unit).write_text(digest(loaded(deployments())) + "\n")
+    before_file(unit).unlink(missing_ok=True)
+    deps = deployments()
+    new = loaded(deps)
+    info = loaded_by_hand(new, next((d for d in deps if d.get("booted") is True), None)) if new is not None else None
+    before_file(unit).write_text(digest(new) + "\n" + (json.dumps(info) if info else "") + "\n")
     return 0
 
 
@@ -261,9 +323,14 @@ def after_locked(unit: str, entries: dict) -> int:
     if digest(new) not in entries:
         return 0
     try:
-        was = before_file(unit).read_text().strip()
+        note = before_file(unit).read_text().splitlines()
     except OSError:
-        was = ""
+        note = []
+    was = note[0].strip() if note else ""
+    try:
+        info = json.loads(note[1]) if len(note) > 1 and note[1].strip() else None
+    except ValueError:
+        info = None
     if was == digest(new):
         log(5, f"version {name(new)} failed on this PC before, but it was loaded before this update (by hand?): it stays")
         return 0
@@ -276,6 +343,8 @@ def after_locked(unit: str, entries: dict) -> int:
            f"which failed its start-up health check on this PC on {e.get('failed_at')} and was taken back by greenboot")
     log(4, f"the update loaded version {name(new)} again, {why}. It was removed again; the next version that is published is loaded "
            "as usual.")
+    if isinstance(info, dict) and info.get("name"):
+        log(4, replaced(info))
     return 0
 
 
