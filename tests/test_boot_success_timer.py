@@ -220,17 +220,45 @@ def change(root, case):
     ("no-drop-in", "another drop-in changes"),
 ])
 def test_the_build_stops_where_the_drop_in_would_not_work(tmp_path, case, says):
-    """build.sh's own lines, run by bash in an image tree under tmp_path (every /usr/ and /etc/ path moved there)."""
+    """build.sh's own lines, run by bash in an image tree under tmp_path (every /usr/ and /etc/ path moved there). The real systemctl
+    answers `is-enabled` where it is installed; elsewhere (CI's container has none) a stand-in that reads the same links, which the next
+    test compares with the real one."""
     root = tmp_path / "root"
     fake_root(root)
     change(root, case)
     check = build_check()
-    assert check.count("--root=/ ") == 1
-    script = "set -euo pipefail\n" + check.replace("--root=/ ", f"--root={root} ").replace("/usr/", f"{root}/usr/").replace("/etc/", f"{root}/etc/")
+    assert check.count("systemctl --root=/ ") == 1
+    systemctl = shutil.which("systemctl") or stand_in(tmp_path)
+    moved = check.replace("/usr/", f"{root}/usr/").replace("/etc/", f"{root}/etc/")      # first: systemctl's own path stays as it is
+    script = "set -euo pipefail\n" + moved.replace("systemctl --root=/ ", f"{systemctl} --root={root} ")
     r = subprocess.run(["bash", "-c", script], capture_output=True, text=True)
     assert (r.returncode == 0) == (says is None), r.stdout + r.stderr
     if says:
         assert says in r.stderr and "(D-113)" in r.stderr, r.stderr
+
+
+def stand_in(tmp_path):
+    """`systemctl --root=ROOT is-enabled UNIT` for the cases above, read from the links as systemctl does offline."""
+    prog = tmp_path / "bin/systemctl"
+    prog.parent.mkdir(parents=True, exist_ok=True)
+    prog.write_text('#!/bin/sh\nroot=${1#--root=}; unit=$3\n'
+                    '[ "$(readlink "$root/etc/systemd/system/$unit")" = /dev/null ] && { echo masked; exit 1; }\n'
+                    'for d in "$root"/etc/systemd/system/*.wants "$root"/usr/lib/systemd/system/*.wants; do\n'
+                    '  [ -L "$d/$unit" ] && { echo enabled; exit 0; }\ndone\necho disabled; exit 1\n')
+    prog.chmod(0o755)
+    return str(prog)
+
+
+@pytest.mark.skipif(not shutil.which("systemctl"), reason="systemctl is not installed")
+@pytest.mark.parametrize("case", ["as-built", "check-disabled", "check-masked"])
+def test_the_stand_in_answers_as_systemctl_does(tmp_path, case):
+    root = tmp_path / "root"
+    fake_root(root)
+    change(root, case)
+    real, fake = (subprocess.run([prog, f"--root={root}", "is-enabled", "greenboot-healthcheck.service"], capture_output=True, text=True)
+                  for prog in (shutil.which("systemctl"), stand_in(tmp_path)))
+    assert (real.stdout.strip(), real.returncode == 0) == (fake.stdout.strip(), fake.returncode == 0) == (
+        {"as-built": "enabled", "check-disabled": "disabled", "check-masked": "masked"}[case], case == "as-built")
 
 
 def test_the_check_runs_after_step_3_installs_the_drop_in():

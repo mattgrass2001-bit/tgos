@@ -1,4 +1,4 @@
-# tests/test_boot_success_timer.py of E-227 run on the code before the change: dev at f4bd713 (with E-227's saved
+# tests/test_boot_success_timer.py of E-227 run on the code before the change: dev at e4595a8 (with E-227's saved
 # copy of Fedora's grub-boot-indeterminate.service, which the test's image tree uses). Command:
 # PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/test_boot_success_timer.py
 FAILED tests/test_boot_success_timer.py::test_the_drop_in_keeps_the_service_from_running_where_greenboot_is
@@ -22,5 +22,8 @@ FAILED tests/test_boot_success_timer.py::test_the_build_stops_where_the_drop_in_
 FAILED tests/test_boot_success_timer.py::test_the_build_stops_where_the_drop_in_would_not_work[another-drop-in-another drop-in changes grub-boot-success.service]
 FAILED tests/test_boot_success_timer.py::test_the_build_stops_where_the_drop_in_would_not_work[etc-drop-in-another drop-in changes]
 FAILED tests/test_boot_success_timer.py::test_the_build_stops_where_the_drop_in_would_not_work[no-drop-in-another drop-in changes]
+FAILED tests/test_boot_success_timer.py::test_the_stand_in_answers_as_systemctl_does[as-built]
+FAILED tests/test_boot_success_timer.py::test_the_stand_in_answers_as_systemctl_does[check-disabled]
+FAILED tests/test_boot_success_timer.py::test_the_stand_in_answers_as_systemctl_does[check-masked]
 FAILED tests/test_boot_success_timer.py::test_the_check_runs_after_step_3_installs_the_drop_in
-22 failed, 11 passed in 0.81s
+25 failed, 11 passed in 0.77s

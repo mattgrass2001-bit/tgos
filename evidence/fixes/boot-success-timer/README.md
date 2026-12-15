@@ -62,7 +62,7 @@ flags is **VIRTUAL**: it comes from the lab's event logs.
 
 ## Tests and planted faults
 
-- `tests/test_boot_success_timer.py` has 33 tests:
+- `tests/test_boot_success_timer.py` has 36 tests:
   - Fedora's units as E-204 read them.
   - The drop-in's text, and that its path is greenboot's program in every saved greenboot (v0.16.4, v0.16.6, v0.16.7).
   - The flags in the lab's event logs (point 2).
@@ -71,8 +71,10 @@ flags is **VIRTUAL**: it comes from the lab's event logs.
   - systemd itself (`systemd-analyze --user condition`, with `SYSTEMD_UNIT_PATH`) loading Fedora's unit with the drop-in. With
     greenboot's program the condition fails; without it, or without the drop-in, it succeeds. This test is skipped where
     `systemd-analyze` is missing, as in CI.
-  - build.sh's own lines run by bash in an image tree under a temporary folder, in 18 cases.
-- On the code before the change (`dev` at f4bd713), 22 of the 33 fail ([output](old-code.txt)). The 11 that pass check facts in the
+  - build.sh's own lines run by bash in an image tree under a temporary folder, in 18 cases. `systemctl --root=... is-enabled` is the
+    real one where it is installed; CI's container has none, and there a stand-in reads the same links. Where both are there, a test
+    compares them (enabled, disabled, masked).
+- On the code before the change (`dev` at e4595a8), 25 of the 36 fail ([output](old-code.txt)). The 11 that pass check facts in the
   sources and the model, which do not depend on the change.
 - 20 planted faults ([harness](mutants.py), [output](mutants.txt)): every one caught.
 - The cloud container has systemd 255; the image's systemd is newer. A real user manager running the drop-in was not used.
