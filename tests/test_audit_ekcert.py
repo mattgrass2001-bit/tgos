@@ -745,12 +745,12 @@ def test_control_eku_chaining_lets_an_ek_issuing_ca_issue(tmp_path, ek, purposes
     assert accepted(res), res.problems
 
 
-def test_control_re1_residual_a_dice_ca_without_any_eku_still_issues(tmp_path, ek):
-    """NOT closed (record: fixes/ekcert.md, second round): an ECA that carries no EKU and marks no DICE extension
-    critical looks like any EK issuing CA. If this test starts to fail, the residual is closed: update the record."""
+def test_ki62_re1_residual_a_dice_ca_without_any_eku_cannot_issue(tmp_path, ek):
+    """Was test_control_re1_residual_a_dice_ca_without_any_eku_still_issues (accepted on purpose until E-210): an ECA
+    with no EKU and a non-critical TcbInfo. Closed by the KI-62 rule below (D-105)."""
     rootc, chain, eca_key = dice_eca_chain(eca_eku=[])
     res = validate(ek_leaf("Layer1 ECA", ek[0], eca_key), ek, physical_store(tmp_path, rootc), chain)
-    assert accepted(res), res.problems
+    assert refused(res, "CN=Layer1 ECA", "DICE layer CA", "2.23.133.5.4.1"), res.problems
 
 
 def test_control_re1_a_dice_ca_that_marks_its_tcbinfo_critical_is_refused(tmp_path, ek):
@@ -1199,3 +1199,189 @@ def test_ki90_e2e_the_verdict_through_the_real_verifier(tmp_path, as_intel_on_di
         assert _tpm1(result) == "pass" and _verdict(result) == "met"
     else:
         assert not sess["ek_certificate"]["ok"] and _tpm1(result) != "pass" and _verdict(result) != "met"
+
+
+# =====================================================================================================================
+# KI-62 residual (E-210, D-105): RE-1's EKU chaining left a DICE layer CA without an EKU free to issue EK certificates.
+# A CA whose certificate carries DICE evidence (TCG DICE's arc 2.23.133.5.4, Open DICE's 1.3.6.1.4.1.11129.2.1.24) holds
+# a key that belongs to the firmware layer it certifies. Unless its EKU names tcg-kp-EKCertificate it now issues EK
+# certificates only under Intel's own anchors (On-Die CA, DICE SubCA), and there with a warning. Every test_ki62_* test
+# fails on 77a65b6 (evidence/fixes/ki62-dice-layer-ca/); test_control_* pass there on purpose.
+# =====================================================================================================================
+DICE_UEID = x509.ObjectIdentifier("2.23.133.5.4.4")
+DICE_MULTI_TCB_INFO = x509.ObjectIdentifier("2.23.133.5.4.5")
+OPEN_DICE = x509.ObjectIdentifier("1.3.6.1.4.1.11129.2.1.24")
+INTEL_DICE_SUBCA = INTEL_ODIE / "Intel_DICE_SubCA_CAID343_1_001.cer"
+DCP_DICE_ROOT = INTEL_ODIE / "DCP_DICE_Global_RootCA.cer"
+
+
+def _opaque(oid: x509.ObjectIdentifier) -> x509.UnrecognizedExtension:
+    """An extension with that OID; its value is never read (TcbInfo's minimal encoding)."""
+    return x509.UnrecognizedExtension(oid, bytes.fromhex("3003800100"))
+
+
+def dice_layer_chain(*oids, layer_eku: list | None = None, devid_oids: tuple = ()):
+    """Vendor root (physical anchor) -> DeviceID CA -> Layer1 CA, sent by the TPM. The Layer1 CA carries the DICE
+    extensions `oids` (non-critical), the DeviceID CA `devid_oids`; neither has an EKU unless `layer_eku` gives one.
+    Returns (root key, root, [Layer1 CA, DeviceID CA], Layer1 CA key)."""
+    rk, rootc = root("Vendor DICE Root CA")
+    dk, lk = ca_key(), ca_key()
+    devid = make_cert("DeviceID", "Vendor DICE Root CA", dk.public_key(), rk, ca=True, key_usage=CA_KU,
+                      extra=tuple((_opaque(o), False) for o in devid_oids))
+    layer = make_cert("Layer1 CA", "DeviceID", lk.public_key(), dk, ca=True, key_usage=CA_KU, eku=layer_eku,
+                      extra=tuple((_opaque(o), False) for o in oids))
+    return rk, rootc, [layer, devid], lk
+
+
+@pytest.fixture
+def as_intel_dice(monkeypatch):
+    """Make a test root count as Intel's DICE SubCA (Intel's key cannot sign test certificates). On code before E-210
+    the table does not exist and nothing reads it."""
+    keys = dict(getattr(ekcert, "INTEL_DICE_ANCHOR_KEYS", {}))
+    monkeypatch.setattr(ekcert, "INTEL_DICE_ANCHOR_KEYS", keys, raising=False)
+
+    def mark(key):
+        keys[_spki_sha256(key.public_key() if isinstance(key, x509.Certificate) else key)] = "test root"
+    return mark
+
+
+@pytest.mark.parametrize("oids", [(DICE_TCB_INFO,), (DICE_UEID,), (DICE_MULTI_TCB_INFO,), (OPEN_DICE,),
+                                  (x509.ObjectIdentifier("2.23.133.5.4.9"),), (DICE_UEID, DICE_TCB_INFO)],
+                         ids=["tcbinfo", "ueid", "multitcbinfo", "open-dice", "another-dice-extension", "two"])
+def test_ki62_a_dice_layer_ca_without_an_eku_cannot_issue(tmp_path, ek, oids):
+    """The reviewer's RE-1 attack with the EKU left out: the layer CA's certificate says only that it is a CA, and its
+    DICE evidence says whose key it is."""
+    _, rootc, chain, lk = dice_layer_chain(*oids)
+    res = validate(ek_leaf("Layer1 CA", ek[0], lk), ek, physical_store(tmp_path, rootc), chain)
+    assert refused(res, "CN=Layer1 CA", "DICE layer CA", oids[0].dotted_string if len(oids) == 1 else "2.23.133.5.4.1",
+                   "vendor-root"), res.problems
+
+
+def test_ki62_a_dice_layer_ca_with_any_extended_key_usage_cannot_issue(tmp_path, ek):
+    """anyExtendedKeyUsage restricts nothing (RFC 5280 4.2.1.12), so it does not say the CA issues EK certificates."""
+    _, rootc, chain, lk = dice_layer_chain(DICE_TCB_INFO, layer_eku=[ExtendedKeyUsageOID.ANY_EXTENDED_KEY_USAGE])
+    res = validate(ek_leaf("Layer1 CA", ek[0], lk), ek, physical_store(tmp_path, rootc), chain)
+    assert refused(res, "CN=Layer1 CA", "DICE layer CA"), res.problems
+
+
+def test_ki62_a_dice_layer_ca_higher_up_the_path_counts_too(tmp_path, ek):
+    """The DeviceID CA carries the DICE evidence and the CA it certified carries none: that CA's key was certified by a
+    firmware layer, so it is no better."""
+    _, rootc, chain, lk = dice_layer_chain(devid_oids=(DICE_UEID,))
+    res = validate(ek_leaf("Layer1 CA", ek[0], lk), ek, physical_store(tmp_path, rootc), chain)
+    assert refused(res, "CN=DeviceID", "DICE layer CA", "2.23.133.5.4.4"), res.problems
+
+
+def test_ki62_a_stored_dice_layer_ca_is_judged_the_same(tmp_path, ek):
+    _, rootc, chain, lk = dice_layer_chain(DICE_TCB_INFO)
+    st = physical_store(tmp_path, rootc)
+    st.intermediates += chain
+    res = validate(ek_leaf("Layer1 CA", ek[0], lk), ek, st)
+    assert refused(res, "CN=Layer1 CA", "DICE layer CA"), res.problems
+
+
+def test_ki62_a_pinned_non_strict_dice_layer_ca_cannot_issue(tmp_path, ek):
+    st, ik, name = lenient_trust_set(tmp_path, extra=((TCB, False),))
+    assert len(st.usable_lenient()) == 1 and st.usable_lenient()[0].dice == ("2.23.133.5.4.1",), st.skipped
+    res = validate(ek_leaf(name, ek[0], ik), ek, st)
+    assert refused(res, name, "DICE layer CA"), (res.chain, res.problems)
+
+
+def test_ki62_e2e_an_ek_certificate_from_a_dice_layer_ca_never_gives_met(tmp_path):
+    tpm = S.SimTPM(tmp_path)
+    _, rootc, chain, lk = dice_layer_chain(DICE_TCB_INFO)
+    sess, result = _run_attestation(tmp_path, physical_store(tmp_path, rootc), tpm,
+                                    ek_leaf("Layer1 CA", tpm.ek, lk).public_bytes(DER),
+                                    [c.public_bytes(DER) for c in chain])
+    assert not sess["ek_certificate"]["ok"]
+    assert _tpm1(result) != "pass" and _verdict(result) != "met", (sess["ek_certificate"], _tpm1(result))
+
+
+@pytest.mark.parametrize("anchor", ["on-die", "dice-subca"])
+def test_ki62_a_dice_layer_ca_under_intels_own_anchors_issues_with_a_warning(tmp_path, ek, as_intel_on_die,
+                                                                               as_intel_dice, anchor):
+    """Intel's CSME runs only layers Intel signed, and TGOS already trusts Intel's on-die PTT CA (D-066). A Nova Lake
+    PTT chain whose CSME DICE layer CAs carry TcbInfo without an EKU (none is seen) must not fail."""
+    _, rootc, chain, lk = dice_layer_chain(DICE_TCB_INFO)
+    (as_intel_on_die if anchor == "on-die" else as_intel_dice)(rootc)
+    res = validate(ek_leaf("Layer1 CA", ek[0], lk), ek, physical_store(tmp_path, rootc), chain)
+    assert accepted(res), res.problems
+    assert any("DICE layer CA" in w and "Intel" in w for w in res.warnings), res.warnings
+
+
+def test_ki62_a_pinned_non_strict_dice_layer_ca_under_intels_dice_anchor_issues_with_a_warning(tmp_path, ek,
+                                                                                               as_intel_dice):
+    st, ik, name = lenient_trust_set(tmp_path, extra=((TCB, False),))
+    as_intel_dice(st.usable_lenient()[0].verified_by.public_key)
+    res = validate(ek_leaf(name, ek[0], ik), ek, st)
+    assert accepted(res), res.problems
+    assert any("DICE layer CA" in w for w in res.warnings), res.warnings
+
+
+def test_ki62_intels_dice_anchor_key_is_the_stored_subcas_and_not_the_dcp_roots():
+    """The exemption is Intel's SubCA, by its key; the DCP DICE Global Root above it certifies other licensees too."""
+    st = ekcert.TrustStore()
+    st.add_dir(INTEL_ODIE, "physical")
+    by_label = {a.label: a for a in st.anchors}
+    subca, dcp = by_label["intel/" + INTEL_DICE_SUBCA.name], by_label["intel/" + DCP_DICE_ROOT.name]
+    assert set(ekcert.INTEL_DICE_ANCHOR_KEYS) == {_spki_sha256(subca.public_key)}
+    assert ekcert._intel_firmware_anchor(subca) and not ekcert._intel_firmware_anchor(dcp)
+    others = [a for a in st.anchors if a is not subca and _spki_sha256(a.public_key) not in ekcert.INTEL_ON_DIE_ANCHOR_KEYS]
+    assert others and not any(ekcert._intel_firmware_anchor(a) for a in others), [a.label for a in others]
+
+
+def test_ki62_the_dice_layer_rule_holds_under_intels_epid_root(tmp_path, ek, as_intel_on_die, as_intel_dice):
+    """Only the On-Die and DICE SubCA keys exempt: a test root that is in neither table, as Intel's EPID EK root is
+    not, refuses."""
+    _, rootc, chain, lk = dice_layer_chain(DICE_TCB_INFO)
+    as_intel_on_die(ca_key().public_key())
+    as_intel_dice(ca_key().public_key())
+    res = validate(ek_leaf("Layer1 CA", ek[0], lk), ek, physical_store(tmp_path, rootc), chain)
+    assert refused(res, "DICE layer CA"), res.problems
+
+
+def test_control_ki62_a_dice_layer_ca_that_names_the_ek_purpose_issues(tmp_path, ek):
+    """Whoever made the hierarchy said this CA issues EK certificates (a DICE-based TPM may do so)."""
+    _, rootc, chain, lk = dice_layer_chain(DICE_TCB_INFO, layer_eku=[EK_EKU])
+    res = validate(ek_leaf("Layer1 CA", ek[0], lk), ek, physical_store(tmp_path, rootc), chain)
+    assert accepted(res), res.problems
+    assert not any("DICE" in w for w in res.warnings), res.warnings
+
+
+def test_control_ki62_residual_a_ca_without_an_eku_or_a_dice_extension_still_issues(tmp_path, ek):
+    """NOT closed (D-105): a CA with neither an EKU nor DICE evidence looks like any EK issuing CA; 175 stored CAs have
+    no EKU. If this test starts to fail, update D-105 and KI-62."""
+    _, rootc, chain, lk = dice_layer_chain()
+    res = validate(ek_leaf("Layer1 CA", ek[0], lk), ek, physical_store(tmp_path, rootc), chain)
+    assert accepted(res), res.problems
+
+
+@pytest.mark.parametrize("oid", ["2.23.133.5.40.1", "2.23.133.5.4", "2.23.133.5.1", "1.3.6.1.4.1.11129.2.1.240",
+                                 "1.3.6.1.4.1.11129.2.1.2", "1.3.6.1.4.1.311.21.43"])
+def test_control_ki62_other_extensions_do_not_make_a_dice_layer_ca(tmp_path, ek, oid):
+    """Neighbours of the two DICE arcs (a longer number at the same level, the arc itself, a sibling) and Microsoft's
+    extension that stored CAs carry."""
+    _, rootc, chain, lk = dice_layer_chain(x509.ObjectIdentifier(oid))
+    res = validate(ek_leaf("Layer1 CA", ek[0], lk), ek, physical_store(tmp_path, rootc), chain)
+    assert accepted(res), res.problems
+
+
+def test_control_ki62_no_stored_certificate_carries_a_dice_extension():
+    """Why the rule changes no stored path: no anchor, intermediate or vector certificate carries an extension in either
+    DICE arc, the Intel DICE certificates included."""
+    files = [p for p in sorted(ROOTS.glob("**/*")) if p.suffix.lower() in (".pem", ".crt", ".cer", ".der")]
+    files += sorted((Path(__file__).parent / "vectors").glob("*/ek-rsa-cert.der"))
+    files += sorted((Path(__file__).parent / "vectors").glob("lab-swtpm-ca-*.pem"))
+    found = {}
+    for p in files:
+        data = p.read_bytes()
+        ders = ([c.public_bytes(DER) for c in ekcert.load_pem_certificates(data)] if b"-----BEGIN" in data
+                else [data])
+        for der in ders:
+            _, c0, _, _ = ekcert._der_element(der, 0)
+            _, _, _, tbs_end = ekcert._der_element(der, c0)
+            for oid, _critical, _value in ekcert._extension_list(der[c0:tbs_end]):
+                if oid.startswith("2.23.133.5.4.") or oid == "1.3.6.1.4.1.11129.2.1.24":
+                    found.setdefault(p.name, oid)
+    assert len(files) > 390 and INTEL_DICE_SUBCA in files and DCP_DICE_ROOT in files
+    assert found == {}, found
