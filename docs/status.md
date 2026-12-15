@@ -58,8 +58,9 @@ command-line fix. Everything found is fixed on `dev` only, unreleased, at level 
 dashboard's readers;
 [KI-60 to KI-69](known-issues.md); [D-040 to D-043](decisions.md)). Still open: residuals of the EK checks (KI-62), stored AMD
 and Infineon chains that reach no anchor (KI-68), and a boot that shows how
-systemd, dracut and kmod read the line. The PHYSICAL `met` of E-064 came from 0.1.7's code; 0.1.8's stricter EK rules need a
-PHYSICAL re-check on that PC ([record](../evidence/audit-2026-12-15/fixes/ekcert.md)). Every EK pseudonym changes value once
+systemd, dracut and kmod read the line. On the development PC's real Intel PTT, 0.1.8's stricter EK rules first gave `not_met` (E-140,
+KI-90); with the fix ([D-066](decisions.md#d-066), E-141) the same PC gives `met`, `hardware_trust: physical` again (PHYSICAL,
+E-142, [record](../evidence/physical/ek-rules-2026-12-15.md)). Every EK pseudonym changes value once
 with 0.1.8 ([D-041](decisions.md#d-041)).
 
 ## Branches
@@ -111,7 +112,7 @@ and MB-3 were `unknown`, as designed: an attester's claim cannot prove them.
 | Remote attestation with the PC's real TPM (Intel PTT) | PHYSICAL, verifier on the same PC | [verify-result.txt](../evidence/physical/first-start-2026-12-10/verify-result.txt), E-064 | A verifier on a second machine |
 | Attacks on the attestation that need no restart | PHYSICAL: 13 passed, 0 failed | [record](../evidence/physical/security-2026-12-11.md), E-067 | - |
 | Tests that need a restart (Secure Boot off, a foreign MOK, General mode, changed kernel parameters, a refused module) | VIRTUAL: security suite 30 passed, 0 failed, 5 not executable | [security report](../evidence/M6/tgos-dev-0.1.7/security-report.md) | **Yes**, roadmap task 1 |
-| EK certificate chain, Intel PTT | PHYSICAL, by 0.1.7's code | [record](../evidence/physical/intel-ptt-ek-chain.md), E-015, E-064 | A re-check with 0.1.8's EK rules (KI-62) |
+| EK certificate chain, Intel PTT | PHYSICAL, by 0.1.7's code and by 0.1.8's (candidate `3e08846`) | [record](../evidence/physical/intel-ptt-ek-chain.md), E-015, E-064; [0.1.8](../evidence/physical/ek-rules-2026-12-15.md), E-140 to E-142 | Other Intel generations (KI-90) |
 | EK certificate chain, AMD fTPM and discrete TPMs | THEORETICAL: trust anchors only (D-005) | `data/tpm-roots` | **Yes** |
 | EK certificate fetched online when the TPM has none stored | UNIT | `tests/test_review_regressions.py` | Yes |
 | Protected Gaming Mode as the default start | PHYSICAL, all 10 starts | [all starts](../evidence/physical/starts-2026-12-10-to-14.txt) | More PCs |
