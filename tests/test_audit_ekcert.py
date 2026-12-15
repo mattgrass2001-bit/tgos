@@ -513,10 +513,9 @@ def _duplicate_eku_cert(pub) -> bytes:
     # BasicConstraints: a negative pathLenConstraint
     lambda pub: _raw_ext_cert("2.5.29.19", bytes.fromhex("30060101ff0201ff"), pub),
     # keyUsage: a bit set that the encoding marks as unused
-    lambda pub: _raw_ext_cert("2.5.29.15", bytes.fromhex("03020187"), pub),
     _duplicate_eku_cert,
 ], ids=["san-no-value", "san-empty-oid", "eku-empty-oid", "eku-not-an-oid", "bc-empty-boolean", "bc-negative-pathlen",
-        "ku-unused-bit-set", "eku-twice"])
+        "eku-twice"])
 def test_ek4_malformed_extensions_give_a_result_not_an_exception(ek, make):
     der = make(ek[0].public_key())
     try:
@@ -524,6 +523,14 @@ def test_ek4_malformed_extensions_give_a_result_not_an_exception(ek, make):
     except Exception as exc:  # noqa: BLE001
         pytest.fail(f"validate_ek_certificate raised {type(exc).__name__}: {exc}")
     assert refused(res, "unreadable"), res.problems
+
+
+def test_ek4_a_leaf_keyusage_with_an_unused_bit_set_gives_a_result_not_an_exception(ek):
+    """Until KI-91 this was a malformed-extension case ("unreadable"). The EK certificate's own keyUsage now counts every
+    set bit, so 03 02 01 87 allows keyCertSign and cRLSign, and the certificate is refused for that."""
+    der = _raw_ext_cert("2.5.29.15", bytes.fromhex("03020187"), ek[0].public_key())
+    res = ekcert.validate_ek_certificate(der, ek[1], ekcert.TrustStore())
+    assert refused(res, "keyCertSign and cRLSign") and not any("unreadable" in p for p in res.problems), res.problems
 
 
 @pytest.mark.parametrize("call", [
@@ -1492,3 +1499,59 @@ def test_control_ki62_no_stored_certificate_carries_a_dice_extension():
                     found.setdefault(p.name, oid)
     assert len(files) > 390 and INTEL_DICE_SUBCA in files and DCP_DICE_ROOT in files
     assert found == {}, found
+
+
+# === KI-91 (final review of 0.1.8, A-3): a leaf keyUsage with a bit set in the BIT STRING's unused region ===============
+# Before the fix (dev a4c3921 and 0.1.8) such a leaf was "extensions unreadable" and TPM-1 failed. Now every set bit of the
+# EK certificate's own keyUsage counts as set, so a stray bit can only add keyCertSign or cRLSign, which refuse; CAs keep the
+# strict reading. Raw keyUsage values through an UnrecognizedExtension with the keyUsage OID, critical as a profile has it.
+OID_KU = x509.ObjectIdentifier("2.5.29.15")
+
+
+def raw_ku(hex_value: str) -> tuple:
+    return ((x509.UnrecognizedExtension(OID_KU, bytes.fromhex(hex_value)), True),)
+
+
+def test_ki91_a_leaf_keyusage_with_a_set_unused_bit_is_read_bit_by_bit(tmp_path, ek):
+    """03 02 07 20: keyEncipherment, but the count says 7 unused bits (the final review's example)."""
+    rk, rootc = root()
+    leaf = ek_leaf("Vendor TPM Root", ek[0], rk, key_usage=None, extra=raw_ku("03020720"))
+    res = validate(leaf, ek, physical_store(tmp_path, rootc))
+    assert accepted(res) and res.trust == "physical", (res.problems, res.warnings)
+
+
+@pytest.mark.parametrize("value, why", [("03020704", "keyCertSign"), ("03020702", "cRLSign"),
+                                        ("03020726", "keyCertSign and cRLSign")])
+def test_ki91_a_set_unused_bit_still_refuses_a_signing_leaf(tmp_path, ek, value, why):
+    """The bit in the unused region is keyCertSign (0x04) or cRLSign (0x02): counted, so refused."""
+    rk, rootc = root()
+    leaf = ek_leaf("Vendor TPM Root", ek[0], rk, key_usage=None, extra=raw_ku(value))
+    res = validate(leaf, ek, physical_store(tmp_path, rootc))
+    assert refused(res, why) and not any("unreadable" in p for p in res.problems), (res.problems, res.warnings)
+
+
+def test_control_ki91_a_strict_leaf_keyusage_is_read_as_before(tmp_path, ek):
+    rk, rootc = root()
+    leaf = ek_leaf("Vendor TPM Root", ek[0], rk, key_usage=None, extra=raw_ku("03020520"))
+    assert accepted(validate(leaf, ek, physical_store(tmp_path, rootc)))
+
+
+def test_control_ki91_an_intermediate_keeps_the_strict_reading(tmp_path, ek):
+    """03 02 01 07: keyCertSign, cRLSign and bit 7, which the count marks unused. A CA's keyUsage stays strict."""
+    rk, rootc = root()
+    ik = ca_key()
+    inter = make_cert("Vendor Issuing CA", "Vendor TPM Root", ik.public_key(), rk, ca=True, key_usage=None,
+                      extra=raw_ku("03020107"))
+    leaf = ek_leaf("Vendor Issuing CA", ek[0], ik)
+    res = validate(leaf, ek, physical_store(tmp_path, rootc), chain=[inter])
+    assert not res.ok and res.trust != "physical", (res.problems, res.warnings)
+    assert any("Vendor Issuing CA" in p and "marks as unused" in p for p in res.problems), (res.problems, res.warnings)
+
+
+def test_ki91_the_parser_reads_every_set_bit_only_when_asked():
+    assert ekcert._key_usage(bytes.fromhex("03020520")) == frozenset({2})
+    with pytest.raises(ValueError, match="marks as unused"):
+        ekcert._key_usage(bytes.fromhex("03020720"))
+    assert ekcert._key_usage(bytes.fromhex("03020720"), every_set_bit=True) == frozenset({2})
+    assert ekcert._key_usage(bytes.fromhex("03020704"), every_set_bit=True) == frozenset({5})
+    assert ekcert._key_usage(bytes.fromhex("0303070080"), every_set_bit=True) == frozenset({8})   # decipherOnly

@@ -426,10 +426,15 @@ The strict grammar is designed to fail closed, and it will on some genuine machi
 reason, and its remediation says what to do.
 
 The firmware's measurement log (MB-1):
-- **A log that does not lead to the TPM's values.** MB-1 wants the replay of PCR 0 to 9 and 14 to equal the TPM, although the policy reads facts only from PCR 4, 7, 8, 9 and 14. Other projects know firmware whose log is
-  incomplete in PCR 5 or PCR 0. On such a PC MB-1 fails at every start, and with it nearly every other check becomes unknown. The advice says that this is the firmware. A less strict rule is possible: replay only the five PCRs
-  that are read, and let IMA's `boot_aggregate` be compared with the TPM's own PCR 0 to 9. A prototype held against later extensions of the PCRs
-  ([review, HW-1](../evidence/fixes/hands-on/honest-machines.md)). It is not built in, because no log of such a PC was available to test it, and because nobody knows whether Epic's service accepts such a log.
+- **A log that does not lead to the TPM's values.** MB-1 wants the replay of PCR 0 to 9 and 14 to equal the TPM. Other
+  projects know firmware whose log is incomplete in PCR 5 or PCR 0. On such a PC MB-1 fails at every start, and the
+  advice says that a firmware that leaves events out is the most likely cause. Since [D-107](decisions.md#d-107) (E-213,
+  on `dev`, UNIT) MB-1 stays strict, but when every PCR the policy reads (2, 4, 7, 8, 9, 14) replays and IMA's
+  `boot_aggregate` equals the TPM's own PCR 0 to 9, the other checks keep their results; MB-2 and K-1 stay unverified,
+  because a gap can hide an error event they would fail on (review RG-1). Before, nearly every check became unknown
+  ([review, HW-1](../evidence/fixes/hands-on/honest-machines.md)). The one public log of the PCR 5 case is SHA-1 only,
+  which TGOS refuses anyway, and nobody knows whether Epic's service accepts a log that does not replay
+  ([evidence](../evidence/fixes/firmware-log-gap/README.md)).
   On the one physical PC whose log could be read, all of it matches ([evidence](../evidence/physical/windows-precheck.md)), and under TGOS MB-1 passes there ([record](../evidence/physical/first-start-2026-12-10.md), E-064).
 
 Firmware and boot path (MB-2 and K-1):

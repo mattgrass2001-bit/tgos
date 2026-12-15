@@ -1,0 +1,10 @@
+# KI-91 tests of tests/test_audit_ekcert.py on the code before the fix (src/tgos/tpm/ekcert.py of 123a5d4 with the test file of the fix)
+PASSED tests/test_audit_ekcert.py::test_control_ki91_a_strict_leaf_keyusage_is_read_as_before
+PASSED tests/test_audit_ekcert.py::test_control_ki91_an_intermediate_keeps_the_strict_reading
+FAILED tests/test_audit_ekcert.py::test_ek4_a_leaf_keyusage_with_an_unused_bit_set_gives_a_result_not_an_exception
+FAILED tests/test_audit_ekcert.py::test_ki91_a_leaf_keyusage_with_a_set_unused_bit_is_read_bit_by_bit
+FAILED tests/test_audit_ekcert.py::test_ki91_a_set_unused_bit_still_refuses_a_signing_leaf[03020704-keyCertSign]
+FAILED tests/test_audit_ekcert.py::test_ki91_a_set_unused_bit_still_refuses_a_signing_leaf[03020702-cRLSign]
+FAILED tests/test_audit_ekcert.py::test_ki91_a_set_unused_bit_still_refuses_a_signing_leaf[03020726-keyCertSign and cRLSign]
+FAILED tests/test_audit_ekcert.py::test_ki91_the_parser_reads_every_set_bit_only_when_asked
+6 failed, 2 passed, 157 deselected in 0.44s

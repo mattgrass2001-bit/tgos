@@ -68,7 +68,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-023](#d-023) | Facts that the attesting machine reports can only add failures | accepted | 2026-12-02 |
 | [D-024](#d-024) | K-6: an explicit measured weakening counts even when it is the default; unreviewed words pass | accepted | 2026-12-04 |
 | [D-025](#d-025) | Round 4c: the code frozen for 0.1.2, four verifier limits documented instead of fixed | accepted | 2026-12-07 |
-| [D-026](#d-026) | The firmware-log rules stay strict; a relaxation for incomplete logs waits for real logs | accepted | 2026-12-08 |
+| [D-026](#d-026) | The firmware-log rules stay strict; a relaxation for incomplete logs waits for real logs | accepted; decided further by D-107 | 2026-12-08 |
 | [D-027](#d-027) | The installer: Anaconda ISO with the image inside; the kickstart writes the protected parameters | accepted | 2026-12-03 and 08 |
 | [D-028](#d-028) | An older signed version is accepted: it is the way to take a bad version back | accepted | 2026-12-08 |
 | [D-029](#d-029) | Going back: `hold`, Bazzite's rollback tools closed, no health check of TGOS's own | accepted | 2026-12-08 to 10 |
@@ -124,6 +124,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-096](#d-096) | `tgos games` shows the publishers' statements and points to `tgos status`; the dashboard puts this PC's checks next to each, never green unless measured here on a physical PC | accepted | 2026-12-15 |
 | [D-105](#d-105) | A CA that carries DICE evidence issues EK certificates only with the EK purpose, or under Intel's own anchors | accepted (narrows D-042's accepted risk 1); UNIT | 2026-12-15 |
 | [D-106](#d-106) | The verdict counts K-10 on TGOS protected boots: the kernel and the initrd of a published release, by PCR 4 and PCR 9 digests | accepted; UNIT and VIRTUAL vectors | 2026-12-15 |
+| [D-107](#d-107) | A firmware log that does not replay in a PCR the policy never reads still fails MB-1, but no longer hides the other checks | accepted; UNIT | 2026-12-15 |
 | [D-110](#d-110) | At the login, one desktop notice says that greenboot took an update back, or that GRUB started the previous version instead of it | accepted | 2026-12-15 |
 | [D-111](#d-111) | `ujust tgos-updates status` says in words what updates do on this PC, and changes nothing | accepted; UNIT | 2026-12-15 |
 
@@ -776,6 +777,9 @@ Open decisions that only the project's owner can take are not recorded here unti
 
 - **Status:** accepted, to be decided again with logs of real PCs (roadmap task 7).
 - **Decided:** 2026-12-08 (review of ordinary honest machines, HW-1 and HW-3; 0.1.5, E-052).
+- *Decided further on 2026-12-15 by [D-107](#d-107) (E-213):* MB-1 stays strict, but a log that replays every PCR the
+  policy reads (2, 4, 7, 8, 9, 14) and whose seal holds against the TPM's own PCR 0 to 9 no longer makes the other checks
+  unknown, except MB-2 and K-1.
 - **Context:** MB-1 requires that the replay of PCR 0 to 9 and 14 equals the TPM, although the policy reads facts only
   from PCR 4, 7, 8, 9 and 14. Some firmware writes an incomplete log; the known case is the Exit Boot Services events
   missing in PCR 5. On such a PC MB-1 fails at every start, and nearly every other check becomes unknown. A reviewer
@@ -2984,3 +2988,63 @@ Open decisions that only the project's owner can take are not recorded here unti
   above), RB-10 (tests added; 23 of 25 planted faults caught, the other two cannot change a result).
 - **Evidence:** [record](../evidence/fixes/boot-files/README.md), [review](../evidence/fixes/boot-files/review/REPORT.md);
   `tests/test_boot_files.py`.
+
+### D-107
+
+**A firmware log that does not replay in a PCR the policy never reads still fails MB-1, but no longer hides the other checks (2026-12-15)**
+
+- **Status:** accepted; UNIT. It answers roadmap task 7 and the question [D-026](#d-026) left open, and narrows the
+  cascade of [INV-06](security-invariants.md#inv-06).
+- **Decided:** 2026-12-15 (E-213, review finding HW-1, risk R13).
+- **Context:** MB-1 wants the log's replay to equal the TPM in PCR 0 to 9 and 14. When it does not, every other measured
+  check became UNKNOWN, so an honest PC whose firmware leaves an event out of its log lost 12 counted checks and was told
+  it looked like tampering (HW-1). The question was whether MB-1 may replay only the PCRs the policy reads and compare
+  IMA's `boot_aggregate` with the TPM's own PCR 0 to 9. What the logs showed ([evidence](../evidence/fixes/firmware-log-gap/README.md)):
+  1. The one public log of the known case (Exit Boot Services missing in PCR 5, go-attestation's
+     `ebs_event_missing_eventlog`) is a SHA-1 log in the old TCG 1.2 format. TGOS refuses it anyway (no SHA-256, HW-2).
+     Linux reads the firmware's final events table only for a crypto-agile log (`drivers/firmware/efi/libstub/tpm.c`),
+     so on such firmware the Exit Boot Services events are always missing.
+  2. Twelve public SHA-256 logs with published PCR values (go-eventlog: three named as a workstation, a laptop and a
+     server host, nine cloud VMs) and the development PC's log (E-053, E-064) replay completely with TGOS's parser.
+  3. Reports of PCR 0 alone differing on current PCs (fwupd issue 10745, an HP laptop, 2026; Launchpad 2047374, a
+     Gigabyte board with Pluton, 2023) come without a log; their cause is undecided. A Boot Guard board fails PCR 7 (a PCR
+     the policy reads) and a Framework laptop hands over an empty log: no rule short of ignoring those PCRs helps them.
+  4. Canonical's secboot (TPM disk unlock in Ubuntu) checks the log per PCR and ignores a mismatch in a PCR its policy
+     does not use (`efi/preinstall/check_tcglog.go`, mandatory PCRs).
+  5. The policy now also reads PCR 2: the dbx check of option-ROM drivers (D-078). The set to bind is PCR 2, 4, 7, 8, 9
+     and 14 (`measured.POLICY_PCRS`), not 4, 7, 8, 9 and 14.
+- **Decision:**
+  1. MB-1 stays strict: a log that does not replay every one of PCR 0 to 9 and 14 fails MB-1, so the verdict stays
+     `not_met`. Epic's requirement 4 asks for a log that replays against the TPM (requirements-matrix EAC-4), and nobody
+     knows whether Epic's service accepts less.
+  2. When every PCR the policy reads replays and IMA's `boot_aggregate` equals the TPM's own PCR 0 to 9 (read locally,
+     or bound by the verified quote), the other checks keep their own results (`checks.gap_excused`). MB-1 names the PCRs
+     that do not replay and calls a firmware that leaves events out the most likely cause, not a proven one.
+  3. MB-2 and K-1 read three facts from every PCR: a measurement-error separator, a second separator, an event whose
+     data contradicts its digest. A gap can hide them (independent review RG-1), so with a gap those two checks can fail
+     but not pass (`checks.GAP_UNPROVABLE`).
+  4. The remote verifier tries the quote a second time with the attester's values for exactly the PCRs the policy does
+     not read; the PCRs it reads always come from the replay and PCR 10 from the IMA list. It accepts the gap only if no
+     PCR the policy reads differs.
+  5. The seal of a log with a gap is compared with the TPM's own PCR 0 to 9 (`ima.check_boot_aggregate(tpm_pcrs=...)`);
+     the signed result keeps the replay's hash in `replayed_pcr0_9` and adds the TPM's in `tpm_pcr0_9`.
+- **Rejected alternatives and why:**
+  1. Let MB-1 pass or warn on such a gap: that would claim Epic's requirement 4 is met for a log that does not replay,
+     with no word from Epic and no real SHA-256 log of such a PC.
+  2. Keep the full cascade (D-026 as it was): the counted checks that read only bound PCRs then say nothing on an honest
+     PC, and MB-2 called the firmware's fault a change after boot.
+  3. Excuse only the known Exit Boot Services pattern in PCR 5: on Linux that pattern belongs to SHA-1 logs, which TGOS
+     refuses anyway, and it would not help the PCR 0 reports.
+- **Consequences:**
+  - Such a PC is still `not_met`, now with one failing check and two unverified (MB-2, K-1) instead of twelve unverified.
+  - A remote quote that differs from the replay only in a PCR the policy does not read now verifies: TPM-1 and
+    `quote.ok` pass when root extends such a PCR after boot (before, TPM-1 failed). The seal then does not hold, so nothing
+    is excused (review RG-6).
+  - Remotely the log is the attester's: MB-1 says that who left the events out cannot be shown.
+  - Every gap tested is made by removing events from the genuine lab boot (UNIT). No PC with a SHA-256 log that does not
+    replay has been seen; a log from one is still wanted (KI-18).
+- **Review:** an independent agent: one medium (RG-1, MB-2 and K-1 could pass across a gap) and five lows. Fixed: RG-1,
+  RG-2 (wording), RG-3 (tests that never reached the second try), RG-4 (seal fields); RG-5 is this record; RG-6 is
+  recorded above and tested. 20 of 22 planted faults caught; the other two cannot change a result.
+- **Evidence:** [record](../evidence/fixes/firmware-log-gap/README.md), [review](../evidence/fixes/firmware-log-gap/review/REPORT.md);
+  `tests/test_firmware_log_gap.py`.

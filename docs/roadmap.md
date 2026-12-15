@@ -56,7 +56,7 @@ with its level today:
   `power/control` must still read `on`. The rule of [D-055](decisions.md#d-055) is written for the card's runtime power-down; that it
   also covers the resume path through ATPX is THEORETICAL ([known-issues.md](known-issues.md), KI-80).
 - **Independent review of what the release run changed.** The final reviews ran up to candidate 3
-  ([second review](../evidence/fixes/real-pc/final-review-2/README.md)); the lows KI-91 to KI-93 are open.
+  ([second review](../evidence/fixes/real-pc/final-review-2/README.md)); the lows KI-92 and KI-93 are open; KI-91 is fixed on `dev` (E-212).
 - The status part's report keeps six broken links (its prover's F5): the report is kept word for word.
 
 ### 3. The first change of version on a real PC — owner
@@ -104,6 +104,14 @@ Review finding HW-1 and risk R13: some firmware logs cannot be replayed complete
 Done when logs of real PCs have decided whether MB-1 may replay only PCRs 4, 7, 8, 9 and 14 and compare
 `boot_aggregate` with the TPM's own PCRs 0 to 9, the decision is recorded in [decisions.md](decisions.md), and the
 check and its tests follow it.
+
+**Done on `dev` on 2026-12-15 (0.1.9, unreleased; E-213, [D-107](decisions.md#d-107), UNIT):** the public logs answered
+part of the question. The known PCR 5 case is a SHA-1 log that TGOS refuses anyway, twelve public SHA-256 logs and the
+development PC's replay completely, and the policy now reads PCR 2 too. So MB-1 stays strict (Epic's requirement 4), but
+a log that replays PCR 2, 4, 7, 8, 9 and 14 and whose seal holds against the TPM's own PCR 0 to 9 no longer hides the
+other checks; MB-2 and K-1 stay unverified across such a gap. Local status and the remote verifier both follow it
+(`tests/test_firmware_log_gap.py`). What is left: a SHA-256 log of a real PC that does not replay, and Epic's answer on
+such PCs (KI-18).
 
 ### 8. Upstream proposals
 

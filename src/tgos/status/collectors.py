@@ -395,6 +395,10 @@ def collect_local_measured_boot(eventlog_path: str = EVENTLOG, ima_path: str | N
     mismatched = [p for p in FIRMWARE_PCRS if p in out.pcrs and replayed.get(p) != out.pcrs[p]]
     missing = [p for p in FIRMWARE_PCRS if p not in out.pcrs]
     out.context.log_bound = not mismatched and not missing
+    # D-107: a log that replays every PCR the policy reads but not all of FIRMWARE_PCRS (a firmware that leaves events
+    # out of its log, review HW-1). MB-1 still fails; the seal below is then checked against the TPM's own PCR 0-9.
+    if mismatched and not missing and set(mbmod.POLICY_PCRS) <= bound:
+        out.context.log_gap = tuple(mismatched)
     out.context.log_detail = ("Event log replay equals the TPM's PCR " + ",".join(map(str, FIRMWARE_PCRS)) + " (SHA-256)."
                               if out.context.log_bound else
                               f"Replay mismatch in PCR {mismatched}; unreadable PCR {missing}.")
@@ -415,6 +419,7 @@ def collect_local_measured_boot(eventlog_path: str = EVENTLOG, ima_path: str | N
         except imamod.ImaLogError as exc:
             seal = imamod.BootSeal(imamod.SEAL_MISSING, f"IMA measurement list rejected: {exc}")
         else:
-            seal = imamod.check_boot_aggregate(ima_log, ima_log.bound_prefix(out.pcrs[imamod.IMA_PCR]), log)
+            seal = imamod.check_boot_aggregate(ima_log, ima_log.bound_prefix(out.pcrs[imamod.IMA_PCR]), log,
+                                               tpm_pcrs=out.pcrs if out.context.log_gap else None)
     out.context.boot_seal, out.context.boot_seal_detail = seal.state, seal.detail
     return out

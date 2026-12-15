@@ -57,10 +57,11 @@ def test_an_advice_that_already_warns_is_not_warned_twice():
     assert checks.with_bitlocker_note("Have the bitlocker key. Open firmware setup.") == "Have the bitlocker key. Open firmware setup."
 
 
-def test_ten_fixed_advices_name_firmware_setup_and_two_warned_before():
-    """The counts of the record (E-134): if a text is added or changed, the record must be read again."""
+def test_eleven_fixed_advices_name_firmware_setup_and_two_warned_before():
+    """The counts of the record (E-134): if a text is added or changed, the record must be read again. E-213 (D-107)
+    added the eleventh, REMEDIATION[log_gap]; evaluate() gives it the warning like the others."""
     named = sorted(n for n, t in firmware_texts().items() if "firmware setup" in t.lower())
-    assert named == ["REMEDIATION[fw_dma]", "REMEDIATION[iommu]", "REMEDIATION[iommu_fw]", "REMEDIATION[no_log]",
+    assert named == ["REMEDIATION[fw_dma]", "REMEDIATION[iommu]", "REMEDIATION[iommu_fw]", "REMEDIATION[log_gap]", "REMEDIATION[no_log]",
                      "REMEDIATION[pcrs_unreadable]", "REMEDIATION[secureboot]", "REMEDIATION[sha256_bank]", "REMEDIATION[tpm]",
                      "_R_DEBUG_MODE", "_R_PRESHIM"], named
     assert sorted(n for n in named if "BitLocker" in firmware_texts()[n]) == ["REMEDIATION[pcrs_unreadable]", "REMEDIATION[sha256_bank]"]

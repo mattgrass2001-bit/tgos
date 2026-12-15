@@ -182,7 +182,9 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
 
 - **Rule:** a fact read from the event log counts only if each event's data hashes to its digest and the log's replay
   equals the TPM's PCR values (read locally, or quoted). Otherwise MB-1 or MB-2 fails and every other measured row
-  becomes UNKNOWN. In remote attestation a measured row other than MB-1 can pass only when IMA's `boot_aggregate`, bound
+  becomes UNKNOWN. One narrower case ([D-107](decisions.md#d-107)): when every PCR the policy reads (2, 4, 7, 8, 9, 14)
+  replays and IMA's `boot_aggregate` equals the TPM's own PCR 0 to 9, MB-1 still fails, the rows that read only those
+  PCRs keep their results, and MB-2 and K-1 (which read every PCR) can fail but not pass. In remote attestation a measured row other than MB-1 can pass only when IMA's `boot_aggregate`, bound
   through PCR 10, equals the replayed PCR 0 to 9 (the seal). A seal that contradicts the log makes those rows UNKNOWN
   locally too.
 - **Why:** [D-007](decisions.md#d-007);
@@ -190,7 +192,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   [threat model §4.3](threat-model.md#43-measured-boot-event-log); requirements EAC-4 and TGOS-LOG-1.
 - **Enforced in:** `src/tgos/eventlog/tcg.py` (`check_event_data`, `check_all`); `src/tgos/eventlog/ima.py`
   `check_boot_aggregate`; `src/tgos/verifier/service.py` `bind_ima_pcr10`, `Verifier.appraise`;
-  `src/tgos/policy/checks.py` `evaluate` (the two downgrades at its end).
+  `src/tgos/policy/checks.py` `evaluate` (the downgrades at its end, `gap_excused`, `GAP_UNPROVABLE`).
 - **Tests:** `tests/system/test_suite_regressions.py::test_measured_checks_are_unverified_when_the_log_is_not_bound`,
   `tests/test_vectors_core.py::test_event_data_is_bound_to_digests`,
   `tests/test_vectors_core.py::test_forged_cmdline_text_detected`,
@@ -199,7 +201,8 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `tests/test_ima_seal.py::test_e2e_sealed_protected_boot_is_met`,
   `tests/test_ima_seal.py::test_policy_remote_seal_states`,
   `tests/test_ima_seal.py::test_policy_local_seal_states`,
-  `tests/test_ima_seal.py::test_genuine_vtpm_quote_binds_pcr10_only_through_ima_replay`.
+  `tests/test_ima_seal.py::test_genuine_vtpm_quote_binds_pcr10_only_through_ima_replay`,
+  `tests/test_firmware_log_gap.py` (D-107: which gaps are excused, and that MB-2 and K-1 cannot pass across one).
 - **Level:** PHYSICAL: with the real TPM, a word added to the logged command line fails MB-2 (N-09bp), the same with
   matching digests fails MB-1 and TPM-1 (N-09cp) ([record](../evidence/physical/security-2026-12-11.md), E-067); the
   genuine result has the seal `ok` with 211 IMA entries bound

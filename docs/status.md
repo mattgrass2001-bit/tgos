@@ -96,7 +96,7 @@ fifteenth, K-10, on TGOS protected boots only ([D-106](decisions.md#d-106)). The
 | Check | Passes on the real PC | Its failure case, highest level shown |
 |---|---|---|
 | TPM-1 (a TPM 2.0 is present; physical or virtual) | PHYSICAL (0.1.7's code): local and remote; the EK chain leads to Intel's on-die CA. 0.1.8's stricter EK rules: PHYSICAL on candidate `3e08846` (E-142), UNIT otherwise (KI-62) | A virtual TPM gives `met_on_virtual_tpm`: VIRTUAL. A log that no longer matches the quote: PHYSICAL (E-067) |
-| MB-1, MB-2 (measured boot: log replay; logged command line) | PHYSICAL | Changed log or command line: PHYSICAL (E-067). A start through the firmware's own boot menu: **[UNTESTED]** |
+| MB-1, MB-2 (measured boot: log replay; logged command line) | PHYSICAL | Changed log or command line: PHYSICAL (E-067). A start through the firmware's own boot menu: **[UNTESTED]**. A log that does not replay only in PCRs the policy never reads: MB-1 fails, the other checks are judged ([D-107](decisions.md#d-107), UNIT on `dev`, E-213) |
 | SB-1, SB-2, SB-3 (Secure Boot on; its key lists; no foreign MOK) | PHYSICAL | Hidden or missing key list: PHYSICAL (E-067). Secure Boot off, a foreign MOK: VIRTUAL only |
 | K-1 to K-4 (lockdown, module signatures, kernel parameters) | PHYSICAL | VIRTUAL only (they need a restart, task 1 of the roadmap) |
 | K-5 | PHYSICAL | UNIT only; the security suite has no case for it (KI-38) |

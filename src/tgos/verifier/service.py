@@ -34,7 +34,7 @@ from ..evidence import (QUOTE_BANK, REQUIRED_BOUND_PCRS, Evidence, derive_nonce,
                         strict_b64decode, strict_json_loads, unb64)
 from ..evidence import _no_constant as evidence_no_constant
 from ..policy import measured as mbmod
-from ..policy.checks import FAIL, UNKNOWN, Check, EvalContext, RuntimeState, eac_v2_verdict, evaluate
+from ..policy.checks import FAIL, UNKNOWN, Check, EvalContext, RuntimeState, eac_v2_verdict, evaluate, gap_excused
 from ..policy.wellknown import WellKnownKeys
 from ..tpm import credential, ekcert, quote
 from ..tpm import structures as s
@@ -326,7 +326,8 @@ def _write_private(path: Path, data: bytes) -> None:
 
 
 def bind_ima_pcr10(quote_message: bytes, quote_signature: bytes, pcr_values: dict[str, dict[int, bytes]],
-                   ima_raw: bytes | None, event_log: tcg.EventLog | None) -> tuple[imamod.BootSeal, str]:
+                   ima_raw: bytes | None, event_log: tcg.EventLog | None,
+                   tpm_pcrs: dict[int, bytes] | None = None) -> tuple[imamod.BootSeal, str]:
     """Derive the quoted SHA-256 PCR 10 from the IMA measurement list - never from the attester - and evaluate the
     IMA boot_aggregate seal (review eventlog-1/policy-2).
 
@@ -376,7 +377,7 @@ def bind_ima_pcr10(quote_message: bytes, quote_signature: bytes, pcr_values: dic
                                 "replayed event log, reproduces the TPM-signed PCR digest, so its boot_aggregate is not "
                                 "TPM-bound."),
                 "No prefix of the IMA measurement list reproduces the quoted PCR 10.")
-    return (imamod.check_boot_aggregate(ima_log, bound, event_log),
+    return (imamod.check_boot_aggregate(ima_log, bound, event_log, tpm_pcrs=tpm_pcrs),
             f"PCR 10 equals the replay of the first {bound} of {len(ima_log.entries)} IMA measurements.")
 
 
@@ -676,13 +677,36 @@ class Verifier:
         qv = quote.verify_quote(ev.quote_message, ev.quote_signature, sess.ak, nonce, pcr_values,
                                 required_pcrs={"sha256": set(REQUIRED_BOUND_PCRS)},
                                 expected_qualified_signer=expected_qn if enforce_qn else None, usable_banks=PCR_BANKS)
+        # D-107 (review HW-1): a firmware that leaves events out of its log in a PCR the policy never reads. Try once
+        # more with the attester's values for exactly those PCRs; every PCR the policy reads stays the replay's, and
+        # PCR 10 is derived from the IMA list again. If that quote verifies, the attester's values are the TPM's, MB-1
+        # still fails (log_bound below), and the seal is checked against the TPM's own PCR 0-9.
+        log_gap: tuple[int, ...] = ()
+        claimed = ev.quoted_pcrs.get("sha256", {})
+        unread = [p for p in REQUIRED_BOUND_PCRS if p not in mbmod.POLICY_PCRS]
+        if (log is not None and not qv.ok and qv.signature_valid and qv.nonce_matches and qv.pcr_digest_matches is False
+                and all(isinstance(claimed.get(p), bytes) for p in unread)
+                and any(claimed[p] != replayed.get(p) for p in unread)):
+            alt = {"sha256": dict(claimed)}
+            for p in mbmod.POLICY_PCRS:
+                alt["sha256"][p] = replayed[p]
+            seal2, note2 = bind_ima_pcr10(ev.quote_message, ev.quote_signature, alt, ev.ima_log, log,
+                                          tpm_pcrs=alt["sha256"])
+            qv2 = quote.verify_quote(ev.quote_message, ev.quote_signature, sess.ak, nonce, alt,
+                                     required_pcrs={"sha256": set(REQUIRED_BOUND_PCRS)},
+                                     expected_qualified_signer=expected_qn if enforce_qn else None,
+                                     usable_banks=PCR_BANKS)
+            gap = tuple(p for p in REQUIRED_BOUND_PCRS if alt["sha256"].get(p) != replayed.get(p))
+            if qv2.ok and gap and not set(gap) & set(mbmod.POLICY_PCRS):   # never a PCR the policy reads
+                log_gap, qv, seal, ima_note = gap, qv2, seal2, note2
         qn_matches = bool(qv.attest and hmac.compare_digest(qv.attest.qualified_signer, expected_qn))
         if not qv.ok and seal.state in (imamod.SEAL_OK, imamod.SEAL_MISMATCH):
             seal = imamod.BootSeal(imamod.SEAL_MISSING, "The quote did not verify, so PCR 10 and the IMA boot_aggregate "
                                    "are not TPM-bound.")
         if ima_note:
             notes.append(ima_note)
-        mb = mbmod.interpret(log, bound_pcrs=set(REQUIRED_BOUND_PCRS) if qv.ok else set(), shims=self.wk.shims) if log else None
+        mb = mbmod.interpret(log, bound_pcrs=set(REQUIRED_BOUND_PCRS) - set(log_gap) if qv.ok else set(),
+                             shims=self.wk.shims) if log else None
         mok_binding = mbmod.bind_mok_variables(mb, ev.uefi_variables) if mb else {}
         rt = RuntimeState(**{k: v for k, v in ev.runtime.items() if k in RuntimeState.__dataclass_fields__})
         # Trust labels only once this session proved the AK is in the certified TPM (review verifier-3), and - when the
@@ -692,9 +716,14 @@ class Verifier:
         trust = sess.ek_result.trust if tpm_verified else "untrusted"
         ctx = EvalContext(mode="remote", tpm_trust=trust, ek_ok=sess.ek_result.ok,
                           ak_bound=qv.nonce_matches and qv.signature_valid, quote_ok=qv.ok,
-                          log_bound=bool(qv.ok and qv.pcr_digest_matches and log is not None),
-                          log_detail=("Quote verified; event log replay of PCR " + ",".join(map(str, REQUIRED_BOUND_PCRS)) +
-                                      " matches the TPM-signed PCR digest." + (f" {ima_note}" if ima_note else ""))
+                          log_bound=bool(qv.ok and qv.pcr_digest_matches and log is not None and not log_gap),
+                          log_gap=log_gap,
+                          log_detail=(("Quote verified; event log replay of PCR " + ",".join(map(str, REQUIRED_BOUND_PCRS)) +
+                                       " matches the TPM-signed PCR digest." if not log_gap else
+                                       "Quote verified with the event log's replay of PCR " +
+                                       ",".join(map(str, mbmod.POLICY_PCRS)) + " and the attester's values of PCR " +
+                                       ",".join(map(str, log_gap)) + ", which the log does not replay (replay mismatch "
+                                       f"in PCR {list(log_gap)}).") + (f" {ima_note}" if ima_note else ""))
                           if qv.ok and log is not None else "; ".join(qv.problems + notes),
                           tpm_detail=tpm_detail(sess.ek_result),
                           mok_binding=mok_binding, mok_variables=ev.uefi_variables,
@@ -705,7 +734,7 @@ class Verifier:
                 if c.id == "TPM-1":
                     c.status, c.detail = "fail", c.detail + " Policy requires a physical TPM."
         # Runtime command line vs the measured one; a mismatch means kexec or tampering after boot. Never absent.
-        checks.append(runtime_cmdline_check(mb, rt, ctx.log_bound))
+        checks.append(runtime_cmdline_check(mb, rt, bool(ctx.log_bound or gap_excused(mb, ctx))))
         issued_at = int(time.time())
         result = {
             "format": "tgos-attestation-result/1",
