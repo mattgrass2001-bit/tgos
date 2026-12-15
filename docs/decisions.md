@@ -79,6 +79,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-034](#d-034) | An owner's report without a record is listed apart from runs and has no level | accepted | 2026-12-15 |
 | [D-036](#d-036) | The automatic updates skip a version that greenboot took back on this PC | accepted | 2026-12-15 |
 | [D-055](#d-055) | An AMD card that amdgpu would power down through ATPX on a desktop stays powered (udev rule) | accepted | 2026-12-15 |
+| [D-060](#d-060) | A loaded update gets the kernel parameters of its `kargs.d` also on the `rpm-ostree` path | accepted | 2026-12-15 |
 
 ## Records
 
@@ -1095,3 +1096,49 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Evidence:** [record](../evidence/fixes/real-pc/display-wake/README.md);
   [tests/test_gpu_runtime_pm.py](../tests/test_gpu_runtime_pm.py);
   [image/files/usr/libexec/tgos/tgos-gpu-runtime-pm](../image/files/usr/libexec/tgos/tgos-gpu-runtime-pm).
+
+### D-060
+
+**A loaded update gets the kernel parameters of its `kargs.d` also on the `rpm-ostree` path**
+
+- **Status:** accepted. It adds to [D-003](#d-003) and [D-036](#d-036) and changes neither.
+- **Decided:** 2026-12-15 (E-130).
+- **Context:** a TGOS image carries the kernel parameters of Protected Gaming Mode in `/usr/lib/bootc/kargs.d`.
+  `bootc upgrade` compares that folder of the running version with the new version's and applies the difference to the new
+  boot entry. A PC with local rpm-ostree changes (a package from `rpm-ostree install`, an initramfs that
+  `ujust setup-luks-tpm-unlock` rebuilt) cannot use bootc, and the daily update (`uupd` 1.5.9) runs `rpm-ostree upgrade`
+  there, which copies the parameters of the next start as they are. A version that adds, changes or drops a protected
+  parameter then starts without that change, and the verdict fails until the user runs `ujust tgos-restore-parameters` and
+  restarts (KI-08). The first real PC is on this path (E-069).
+- **Decision:** `/usr/libexec/tgos/tgos-update-kargs`, run by drop-ins of `uupd.service` and `uupd-manual.service`
+  (`30-tgos-update-kargs.conf`, read after D-036's `20-tgos-failed-updates.conf`), each with its own note. Before the update
+  it notes which deployment starts next and which kargs.d its parameters follow: its own if it is the running version, the
+  running version with other parameters, or an update that the program already put right in this start; the running
+  version's if it is an update loaded by hand with rpm-ostree; none if the running version is not the next start. After the
+  update, and only if this run loaded a new version of the same OS for the next start, it computes bootc 1.17.1's difference
+  (`compute_apply_kargs_diff`) between the noted kargs.d and the new one and applies it to the loaded update with
+  `rpm-ostree kargs --unchanged-exit-77 --append-if-missing=... --delete-if-present=...`. Where bootc did it already,
+  rpm-ostree changes nothing. While another rpm-ostree command is at work it tries again for 50 s; after that, and after any
+  other failure, the journal has the exact command to run before the restart. It never fails the update, never changes the
+  running version, does nothing while the PC shuts down, and refuses a kargs.d word that is not a plain parameter. The image
+  build stops if the program cannot read the image's own kargs.d.
+- **Rejected alternatives and why:** (1) A service at the start that compares the running parameters with the running
+  image's kargs.d and puts them right: the change needs another restart, and the new version's first start runs without the
+  parameter anyway; `ujust tgos-restore-parameters` already does that by hand. (2) Appending the whole new kargs.d with
+  `--append-if-missing`: a dropped or changed parameter would stay (an `lsm=` with a new list would be there twice), and a
+  parameter that the user removed would come back, which bootc does not do. (3) Comparing with the running version's kargs.d
+  instead of a note made before the update: after two updates without a restart in between, the second difference is wrong
+  (found by the review). (4) A `.path` unit on the loaded update or a separate service started with `--no-block`: it would
+  also act on updates loaded by hand with other parameters in mind, and it is not ordered with D-036's removal of a failed
+  version. (5) `bootc upgrade` on these PCs: bootc refuses a deployment with local rpm-ostree changes. (6) `rpm-ostree kargs
+  --append` and `--delete`: they fail when the word is already there or already gone; the `-if-` forms can be repeated.
+- **Consequences:** only the two updaters are covered. An update typed by hand (`sudo rpm-ostree upgrade`) and an update
+  cut short by a shutdown keep the parameters that rpm-ostree copied; `tgos status` names a missing one after the restart, as
+  before. Small differences from bootc: rpm-ostree compares whole words on the boot entry, so a parameter that the user wrote
+  with `-` where the kargs.d has `_` is not taken for the same; of a doubled word one copy goes, not all; an image without
+  kargs.d keeps the parameters as they are, while bootc adds the old kargs.d's words again; when the running version is not
+  the next start, nothing is changed, while bootc still uses the running version's kargs.d. The drop-ins give each stop
+  command 600 s instead of D-036's 180 s, so a shutdown that starts while the program changes the parameters can wait that
+  long. Not shown with the real rpm-ostree, in a VM or on a PC (UNIT only).
+- **Evidence:** E-130, [record](../evidence/fixes/update-kargs/README.md); `tests/test_update_kargs.py`;
+  [upstream-source.txt](../evidence/fixes/update-kargs/upstream-source.txt).
