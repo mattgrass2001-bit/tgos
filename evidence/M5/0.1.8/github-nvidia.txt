@@ -1,0 +1,31 @@
+
+=================== [14:34:13Z] the published NVIDIA image, read without a login as a PC does
+ghcr.io/mattgrass2001-bit/tgos-nvidia:stable sha256:c0022207d58f9f22c6ecf0041f5bbcf9562b0e7ce608ce0c585a6ebba4da6f6a, tested sha256:c0022207d58f9f22c6ecf0041f5bbcf9562b0e7ce608ce0c585a6ebba4da6f6a
++++ ok: ghcr.io/mattgrass2001-bit/tgos-nvidia:stable is the NVIDIA image that passed the release test
+
+=================== [14:34:14Z] the PC before: the desktop image of 0.1.8, following ghcr.io/mattgrass2001-bit/tgos:stable
+[lab 14:34:39] ssh is up after ~9s
+--- running: 45.20261207-tgos.0.1.8 sha256:f02beaea5abb | origin: ghcr.io/mattgrass2001-bit/tgos:stable containerPolicy | staged: None
+--- update rule: in force
+--- variant: VARIANT_ID="bazzite"
+--- tgos status: exit 3 (3 = met on a virtual TPM)
++++ ok: the desktop image of 0.1.8 runs and follows ghcr.io/mattgrass2001-bit/tgos:stable
+
+=================== [14:34:40Z] ujust tgos-updates nvidia, answered yes
+Updates come from ghcr.io/mattgrass2001-bit/tgos-nvidia:stable and must be signed with TGOS's key.
+layers already present: 173; layers needed: 85 (2.2 GB)
+Deploying...done (11 seconds)
+Pruned images: 0 (layers: 0, objsize: 5.9 kB)
+Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-nvidia:stable
+  Version: 45.20261207-tgos.0.1.8
+  Digest: sha256:c0022207d58f9f22c6ecf0041f5bbcf9562b0e7ce608ce0c585a6ebba4da6f6a
+Restart the computer now.
+helper=0
+--- running: 45.20261207-tgos.0.1.8 sha256:f02beaea5abb | origin: ghcr.io/mattgrass2001-bit/tgos-nvidia:stable containerPolicy | staged: 45.20261207-tgos.0.1.8 ghcr.io/mattgrass2001-bit/tgos-nvidia:stable
+--- update rule: in force
+--- variant: VARIANT_ID="bazzite"
+--- tgos status: exit 3 (3 = met on a virtual TPM)
++++ ok: the helper succeeds
++++ ok: the NVIDIA image of 0.1.8 from ghcr.io/mattgrass2001-bit/tgos-nvidia:stable waits for the next start
+
+=================== [14:39:15Z] restart into the NVIDIA image
