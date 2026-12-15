@@ -18,8 +18,8 @@ tgos-status:
 tgos-games WHAT="":
     #!/usr/bin/bash
     # Not through pkexec: the command reads the libraries of the user who runs it, and refuses root. Exit 1 (no Steam library found) is an
-    # answer, not an error of this recipe.
-    case "{{ WHAT }}" in
+    # answer, not an error of this recipe. quote(): the word reaches bash as one quoted string, never as code.
+    case {{ quote(WHAT) }} in
         "") args=() ;;
         all) args=(--all) ;;
         details) args=(--details) ;;

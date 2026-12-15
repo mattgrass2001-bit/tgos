@@ -226,8 +226,33 @@ def gather(status_file: str | None = None, games_file: str | None = None, attest
     inp.config = load_attestation_conf(Path(attestation_conf) if attestation_conf else ATTESTATION_CONF)
     inp.games, inp.games_path, inp.games_error = load_games(games_file)
     if read_library and (library_home or os.geteuid() != 0):
-        try:
-            inp.library = _games.read_library(Path(library_home) if library_home else Path.home())
-        except (OSError, RuntimeError) as exc:        # Path.home() without a home directory, for example
-            inp.source_notes.append(f"Your game libraries could not be read: {exc}")
+        inp.library, note = read_library_in_time(library_home)
+        if note:
+            inp.source_notes.append(note)
     return inp
+
+
+LIBRARY_SECONDS = 3.0
+
+
+def read_library_in_time(library_home: str | None = None, seconds: float = LIBRARY_SECONDS):
+    """(tgos.games.Library | None, note). The window is built in GTK's main thread, and a library on a disk that sleeps, an automount
+    whose disk is gone or a dead network share can block a read for minutes: after `seconds` the page is built without the library. The
+    reading thread is a daemon; it ends with its read or with the program."""
+    import threading
+    box: dict = {}
+
+    def work():
+        try:
+            box["lib"] = _games.read_library(Path(library_home) if library_home else Path.home())
+        except Exception as exc:              # noqa: BLE001 - files the user controls must never stop the window from opening
+            box["err"] = f"{exc.__class__.__name__}: {_games.clean(str(exc))}"
+
+    t = threading.Thread(target=work, name="tgos-games-library", daemon=True)
+    t.start()
+    t.join(seconds)
+    if t.is_alive():
+        return None, f"Your game libraries were not read: reading them took longer than {seconds:g} s (a disk that sleeps or is gone?)."
+    if "err" in box:
+        return None, f"Your game libraries could not be read: {box['err']}"
+    return box.get("lib"), ""

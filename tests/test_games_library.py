@@ -122,7 +122,7 @@ def test_libraries_on_other_disks_new_and_old_format(tmp_path):
     manifest(second, 1172470, "Apex Legends")
     manifest(third, 413150, "Stardew Valley")
     lib = G.read_library(tmp_path / "home")
-    assert lib.folders == [str(root), str(second), str(third)]
+    assert lib.folders == ["~/.local/share/Steam", str(second), str(third)]          # the home directory is shown as ~
     assert sorted(a.appid for a in lib.apps) == [730, 413150, 1172470]
     assert lib.problems == [f"{gone}: the library is named by Steam but not there (a disk that is not mounted?)"]
 
@@ -256,7 +256,8 @@ def test_cli_text_and_json(user, capsys, tmp_path):
     d = json.loads(out)
     assert rc == 0 and d["format"] == G.REPORT_FORMAT and d["mode"] == "protected" and d["not_listed"] == ["Stardew Valley"]
     assert [(m["id"], m["advice"]["kind"]) for m in d["listed"]] == [("elden-ring", "open"), ("apex-legends", "windows")]
-    assert len(d["all"]) == 45 and {a["id"] for a in d["all"]} >= {"fortnite", "valorant"}
+    assert len(d["all"]) == len(real_entries()) and {a["id"] for a in d["all"]} >= {"fortnite", "valorant"}
+    assert d["libraries"] == ["~/.local/share/Steam"] and str(tmp_path) not in out      # no home directory in the output
 
 
 def test_cli_reports_an_unusable_game_list(user, capsys, tmp_path):
@@ -282,12 +283,16 @@ def test_dashboard_puts_your_games_first_with_the_same_advice(tmp_path):
     gv = dashboard(G.read_library(tmp_path)).games
     first = [(g.id, g.on_this_pc) for g in gv.items[:4]]
     assert first == [("counter-strike-2", True), ("apex-legends", True), ("counter-strike-2-faceit", True), ("fortnite", False)]
-    assert sum(g.on_this_pc for g in gv.items) == 3 and len(gv.items) == 45
+    assert sum(g.on_this_pc for g in gv.items) == 3 and len(gv.items) == len(real_entries())
     apex = next(g for g in gv.items if g.id == "apex-legends")
     assert (apex.advice_kind, apex.advice_headline) == ("windows", "Needs Windows") and "Play it on Windows" in apex.advice
+    faceit = next(g for g in gv.items if g.id == "counter-strike-2-faceit")
+    assert faceit.played_through == "Counter-Strike 2" and not apex.played_through
     lib = gv.library
     assert lib.read and lib.steam_found and lib.installed == ["counter-strike-2", "apex-legends", "counter-strike-2-faceit"]
-    assert lib.not_listed == ["Stardew Valley"] and lib.message.startswith("3 of your installed Steam games are on TGOS's list")
+    # FACEIT is a way of playing Counter-Strike 2, not a third installed game (prover finding 4)
+    assert lib.games_listed == 2 and lib.not_listed == ["Stardew Valley"]
+    assert lib.message == "2 of your 3 installed Steam games are on TGOS's list of games with an anti-cheat."
     # the rest keep the list's order
     rest = [g.id for g in gv.items if not g.on_this_pc]
     assert rest == [e["id"] for e in real_entries() if e["id"] not in ("counter-strike-2", "apex-legends", "counter-strike-2-faceit")]
@@ -337,17 +342,21 @@ def test_the_dashboard_and_tgos_games_read_one_game_list():
 
 
 # --- ujust tgos-games ----------------------------------------------------------------------------------------------------------------------------
-@pytest.mark.parametrize("what, rc, argv, recipe", [("", 0, "games", 0), ("", 1, "games", 0), ("all", 1, "games --all", 0),
-                                                    ("details", 0, "games --details", 0), ("", 2, "games", 2),
-                                                    ("--json; touch pwned", 0, None, 2)])
+RECIPE_CASES = [("", 0, "games", 0), ("", 1, "games", 0), ("all", 1, "games --all", 0), ("details", 0, "games --details", 0),
+                ("", 2, "games", 2), ("--json; touch pwned", 0, None, 2), ("x$(touch pwned)", 0, None, 2), ("it's `touch pwned`", 0, None, 2)]
+
+
+@pytest.mark.parametrize("what, rc, argv, recipe", RECIPE_CASES)
 def test_the_games_recipe(tmp_path, what, rc, argv, recipe):
-    """No password (no pkexec), only the words it knows, and "no Steam library" (exit 1) is no failure of the recipe."""
+    """No password (no pkexec), only the words it knows, a word is never run as code, and "no Steam library" (exit 1) is no failure of the
+    recipe. just's quote() is modelled with shlex.quote (both wrap in single quotes); test_the_games_recipe_with_just runs the real just."""
+    import shlex
     import stat
     import subprocess
     text = (REPO / "image/files/usr/share/ublue-os/just/60-custom.just").read_text(encoding="utf-8")
     body = text.split('\ntgos-games WHAT="":\n', 1)[1].split("\n\n", 1)[0]
-    assert "pkexec" not in body.replace("Not through pkexec", "")
-    body = body.replace("{{ WHAT }}", what.replace('"', '\\"')).replace("/usr/bin/tgos", str(tmp_path / "tgos"))
+    assert "pkexec" not in body.replace("Not through pkexec", "") and "{{ WHAT }}" not in body
+    body = body.replace("{{ quote(WHAT) }}", shlex.quote(what)).replace("/usr/bin/tgos", str(tmp_path / "tgos"))
     script = tmp_path / "recipe"
     script.write_text("\n".join(line.removeprefix("    ") for line in body.splitlines()) + "\n")
     fake = tmp_path / "tgos"
@@ -357,3 +366,141 @@ def test_the_games_recipe(tmp_path, what, rc, argv, recipe):
     r = subprocess.run(["bash", str(script)], capture_output=True, text=True, cwd=tmp_path)
     assert r.returncode == recipe and not (tmp_path / "pwned").exists(), (r.returncode, r.stdout, r.stderr)
     assert r.stdout.strip() == (argv if argv else "usage: ujust tgos-games [all|details]")
+
+
+@pytest.mark.parametrize("what, rc, argv, recipe", RECIPE_CASES)
+def test_the_games_recipe_with_just(tmp_path, what, rc, argv, recipe):
+    """The same with the real just, where one is installed (`pip install rust-just`); the whole 60-custom.just must parse."""
+    import shutil
+    import stat
+    import subprocess
+    just = shutil.which("just")
+    if not just:
+        pytest.skip("just is not installed")
+    text = (REPO / "image/files/usr/share/ublue-os/just/60-custom.just").read_text(encoding="utf-8")
+    (tmp_path / "justfile").write_text(text.replace("/usr/bin/tgos games", str(tmp_path / "tgos") + " games"))
+    fake = tmp_path / "tgos"
+    fake.write_text(f'#!/bin/sh\necho "$@"\nexit {rc}\n')
+    fake.chmod(fake.stat().st_mode | stat.S_IXUSR)
+    r = subprocess.run([just, "--justfile", str(tmp_path / "justfile"), "tgos-games", what], capture_output=True, text=True, cwd=tmp_path)
+    assert r.returncode == recipe and not (tmp_path / "pwned").exists(), (r.returncode, r.stdout, r.stderr)
+    assert r.stdout.strip() == (argv if argv else "usage: ujust tgos-games [all|details]")
+
+
+# --- the independent prover's findings (evidence/games/prover/PROVER.md) ------------------------------------------------------------------------
+def test_f1_only_ascii_digits_are_numbers(tmp_path):
+    """'²' passes str.isdigit() and breaks int(); '٧٣٠' passed as 730 (Counter-Strike 2). Both are a broken file now, not a crash."""
+    root = steam(tmp_path)
+    manifest(root, 5, "Flags", flags="4²")                                  # type: ignore[arg-type]
+    (root / "steamapps/appmanifest_6.acf").write_text('"AppState"\n{\n"appid" "²"\n"name" "Id from the file name"\n"StateFlags" "4"\n}\n')
+    (root / "steamapps/appmanifest_².acf").write_text('"AppState"\n{\n"appid" "²"\n"name" "No id"\n}\n')
+    (root / "steamapps/appmanifest_٧٣٠.acf").write_text('"AppState"\n{\n"appid" "٧٣٠"\n"name" "Arabic-Indic"\n}\n')
+    manifest(root, 7, "Long flags", flags="9" * 5000)                    # type: ignore[arg-type]
+    lib = G.read_library(tmp_path)
+    assert {a.appid: (a.name, a.fully_installed) for a in lib.apps} == {5: ("Flags", False), 6: ("Id from the file name", True),
+                                                                        7: ("Long flags", False)}
+    assert sorted(p.split(": ", 1)[1] for p in lib.problems) == ["no app id", "no app id"]
+    by, problems = G.steam_index([entry("a", steam_appid="٧٣٠"), entry("b", steam_appid="²"), entry("c", steam_appid=10 ** 10),
+                                  entry("d", steam_appid=-1)])
+    assert by == {} and len(problems) == 4
+
+
+def test_f2_a_file_or_folder_that_cannot_be_read_is_a_problem_not_a_crash(tmp_path, monkeypatch):
+    root = steam(tmp_path)
+    manifest(root, 1245620, "ELDEN RING")
+    real_fdopen = os.fdopen
+
+    def eio(fd, *a, **k):
+        raise OSError(5, "Input/output error")
+    monkeypatch.setattr(os, "fdopen", eio)
+    lib = G.read_library(tmp_path)
+    assert lib.apps == [] and lib.problems == ["~/.local/share/Steam/steamapps/appmanifest_1245620.acf: cannot read: Input/output error"]
+    monkeypatch.setattr(os, "fdopen", real_fdopen)
+    real_scandir = os.scandir
+
+    def denied(path=".", *a):
+        if str(path).endswith("steamapps"):
+            raise PermissionError(13, "Permission denied")
+        return real_scandir(path, *a)
+    monkeypatch.setattr(os, "scandir", denied)
+    lib = G.read_library(tmp_path)
+    assert lib.apps == [] and lib.problems == ["~/.local/share/Steam/steamapps: Permission denied"]
+    real_is_file = Path.is_file
+
+    def broken_is_file(self):
+        if self.name == "libraryfolders.vdf":
+            raise PermissionError(13, "Permission denied")
+        return real_is_file(self)
+    monkeypatch.setattr(os, "scandir", real_scandir)
+    library_file(root, root)
+    monkeypatch.setattr(Path, "is_file", broken_is_file)
+    lib = G.read_library(tmp_path)
+    assert [a.appid for a in lib.apps] == [1245620] and "Permission denied" in lib.problems[0]
+
+
+def test_f3_flatpak_names_its_own_folder_as_the_native_one(tmp_path):
+    """The Flatpak Steam writes library "0" as ~/.local/share/Steam, the path inside its sandbox (as protontricks reads it)."""
+    flat = steam(tmp_path, ".var/app/com.valvesoftware.Steam/.local/share/Steam")
+    library_file(flat, tmp_path / ".local/share/Steam", tmp_path / ".local/share/Steam/extra")
+    manifest(flat, 1245620, "ELDEN RING")
+    manifest(flat / "extra", 730, "Counter-Strike 2")
+    lib = G.read_library(tmp_path)
+    assert not lib.problems, lib.problems
+    assert lib.folders == ["~/.var/app/com.valvesoftware.Steam/.local/share/Steam",
+                           "~/.var/app/com.valvesoftware.Steam/.local/share/Steam/extra"]
+    assert sorted(a.appid for a in lib.apps) == [730, 1245620]
+    native = steam(tmp_path)                                    # a native Steam's own file is taken as written
+    library_file(native, tmp_path / ".local/share/Steam")
+    assert G.library_folders(native, [], tmp_path) == [native, native]
+
+
+def test_f3_old_steamapps_spelling_and_hidden_snap_folder(tmp_path):
+    snap = tmp_path / ".snap/data/steam/common/.local/share/Steam"
+    (snap / "SteamApps").mkdir(parents=True)
+    old = tmp_path / "old-library"
+    (old / "SteamApps").mkdir(parents=True)
+    (snap / "SteamApps/libraryfolders.vdf").write_text(f'"LibraryFolders"\n{{\n\t"1"\t\t"{old}"\n}}\n')
+    (old / "SteamApps/appmanifest_221100.acf").write_text('"AppState"\n{\n"appid" "221100"\n"name" "DayZ"\n"StateFlags" "4"\n}\n')
+    lib = G.read_library(tmp_path)
+    assert lib.roots == ["~/.snap/data/steam/common/.local/share/Steam"] and [a.name for a in lib.apps] == ["DayZ"] and not lib.problems
+
+
+def test_f5_a_library_that_blocks_does_not_hold_up_the_window(monkeypatch):
+    import threading
+    import time as _time
+
+    from tgos.dashboard import sources
+    gate = threading.Event()
+    monkeypatch.setattr(G, "read_library", lambda home: gate.wait(5) or G.Library())
+    t0 = _time.monotonic()
+    lib, note = sources.read_library_in_time("/nowhere", seconds=0.2)
+    assert lib is None and "took longer than 0.2 s" in note and _time.monotonic() - t0 < 2
+    gate.set()
+
+    def boom(home):
+        raise ValueError("x" * 10000)
+    monkeypatch.setattr(G, "read_library", boom)
+    lib, note = sources.read_library_in_time("/nowhere")
+    assert lib is None and note.startswith("Your game libraries could not be read: ValueError: xxx") and len(note) < 400
+
+
+def test_f6_advice_says_only_what_the_list_says():
+    by = {e["id"]: e for e in real_entries()}
+    fortnite = G.advice(by["fortnite"], "protected").text
+    assert "Easy Anti-Cheat Linux v2" in fortnite and "BattlEye" not in fortnite
+    finals = G.advice(by["the-finals"], "protected").text
+    assert "Denuvo" not in finals
+    assert "missing or disagree" in G.advice(entry(status="not_tested")).text
+    assert "not Protected Gaming Mode" in G.advice(by["fortnite"], "unmarked").text
+    verified = [entry("a", status="fully_verified"), entry("b")]
+    assert G.promise_note(verified) == G.NOT_A_PROMISE and G.NO_MATCH_YET in G.promise_note([entry("b")])
+    assert G.ANTI_CHEAT_NAMES["kss"] == "Krafton Security Services"
+
+
+def test_f7_names_and_problems_are_cleaned_and_short(tmp_path):
+    root = steam(tmp_path)
+    manifest(root, 5, "Evil\x1b]0;owned\x07 \x1b[31mName‮")
+    (root / "steamapps/appmanifest_6.acf").write_text('"AppState" {' + '\\' * 100000)
+    lib = G.read_library(tmp_path)
+    assert lib.apps[0].name == "Evil ]0;owned   [31mName"
+    assert len(lib.problems) == 1 and len(lib.problems[0]) <= G.MAX_TEXT + 3 and "\x1b" not in lib.problems[0]

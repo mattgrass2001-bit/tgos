@@ -477,7 +477,8 @@ class DashboardWindow(Adw.ApplicationWindow):
             yours = group("Your games on this PC", lib.message)
             mine = [gm for gm in gv.items if gm.on_this_pc]
             for gm in mine:
-                yours.add(action_row(f"{gm.title}: {gm.advice_headline}", gm.advice, advice_status.get(gm.advice_kind, "unknown")))
+                via = f" (played through {gm.played_through})" if gm.played_through else ""
+                yours.add(action_row(f"{gm.title}{via}: {gm.advice_headline}", gm.advice, advice_status.get(gm.advice_kind, "unknown")))
             if lib.not_listed:
                 yours.add(action_row("Not on TGOS's list", "TGOS has no information about these: " + "; ".join(lib.not_listed)))
             for p in lib.problems:
@@ -489,7 +490,10 @@ class DashboardWindow(Adw.ApplicationWindow):
         for gm in gv.items:
             ac = ", ".join(gm.anti_cheat_names) or "no anti-cheat listed"
             g = group(gm.title, f"{gm.publisher} - anti-cheat: {ac}")
-            if gm.on_this_pc:
+            if gm.on_this_pc and gm.played_through:
+                g.set_header_suffix(flag_badge("PLAYED THROUGH A GAME ON THIS PC", "tgos-installed",
+                                               f"Played through {gm.played_through}, which is in your Steam library; this way of playing is not"))
+            elif gm.on_this_pc:
                 g.set_header_suffix(flag_badge("ON THIS PC", "tgos-installed", "Found in your Steam library"))
             pr = action_row("Platform readiness on this machine", gm.platform.label, gm.platform.status)
             pr.add_suffix(provenance_badge("local"))

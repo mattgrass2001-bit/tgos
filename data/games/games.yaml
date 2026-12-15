@@ -23,8 +23,8 @@
 # `reports` (optional): what somebody told the project about the title on TGOS without a record of the run (date, by, result, evidence = a file
 # that says what is missing). A report is not a run and changes no status.
 # `played_via_steam_appid` (optional): the Steam app through which a way of playing that has no Steam app of its own is started (FACEIT's
-# Counter-Strike 2 is started from Counter-Strike 2, app 730). Only `tgos games` reads it, to name that way next to the game; it is not
-# the title's own app, and Valve's rating of that app does not cover it.
+# Counter-Strike 2 is started from Counter-Strike 2, app 730). `tgos games` and the dashboard read it (src/tgos/games.py), to name
+# that way next to the game; it is not the title's own app, and Valve's rating of that app does not cover it.
 # A Valve rating is evidence about the anti-cheat's Linux path on Valve's hardware, never proof that a title works on TGOS.
 schema: tgos-games/1
 profiles:

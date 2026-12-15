@@ -48,11 +48,16 @@ STEAM_ROOTS = (
     ".var/app/com.valvesoftware.Steam/.local/share/Steam",
     ".var/app/com.valvesoftware.Steam/data/Steam",
     "snap/steam/common/.local/share/Steam",
+    ".snap/data/steam/common/.local/share/Steam",         # Snap with the hidden-folder option
 )
+FLATPAK_ROOTS = (".var/app/com.valvesoftware.Steam/.local/share/Steam", ".var/app/com.valvesoftware.Steam/data/Steam")
+NATIVE_ROOT = ".local/share/Steam"
 MAX_VDF_BYTES = 4 * 1024 * 1024        # a real libraryfolders.vdf or appmanifest is a few kB
 MAX_VDF_DEPTH = 32
 MAX_MANIFESTS = 20000                   # per library: more is not a Steam library
 MAX_LIBRARIES = 64
+MAX_TEXT = 300                          # a problem or a name taken from a file is cut to this length
+DIGITS = re.compile(r"[0-9]{1,10}")     # ASCII only: str.isdigit() also takes '²' and Arabic-Indic digits, which int() refuses or reads
 STATE_FULLY_INSTALLED = 4               # EAppState k_EAppStateFullyInstalled in an appmanifest's StateFlags
 # Steam's own tools are apps with manifests too. They are not games, and the two anti-cheat runtimes are installed by Steam itself when a
 # game needs them.
@@ -79,11 +84,11 @@ ANTI_CHEAT_NAMES = {   # the same names as the dashboard (tgos.dashboard.model.A
     "vac": "Valve Anti-Cheat", "valve-anti-cheat": "Valve Anti-Cheat", "gameguard": "nProtect GameGuard",
     "xigncode": "XIGNCODE3", "denuvo-anti-cheat": "Denuvo Anti-Cheat", "punkbuster": "PunkBuster",
     "mhyprot": "mhyprot", "hyperion": "Hyperion (Byfron)", "ace": "Anti-Cheat Expert",
-    "nexon-game-security": "Nexon Game Security", "kss": "Krafton Security Service",
+    "nexon-game-security": "Nexon Game Security", "kss": "Krafton Security Services",
     "netease-game-security": "NetEase Game Security",
 }
-NOT_A_PROMISE = ("This is no promise that a game lets you play: its publisher and its anti-cheat decide that on their servers. "
-                 "TGOS has not recorded a whole match of any game yet.")
+NOT_A_PROMISE = "This is no promise that a game lets you play: its publisher and its anti-cheat decide that on their servers."
+NO_MATCH_YET = "TGOS has not recorded a whole match of any game yet."
 
 
 class VdfError(ValueError):
@@ -162,15 +167,36 @@ def parse_vdf(text: str) -> dict:
             key = None
         else:
             if key is not None:
-                raise VdfError(f"key {key!r} has no value")
+                raise VdfError(f"key {_short(key)!r} has no value")
             if len(stack) == 1:
                 raise VdfError("'}' without '{'")
             stack.pop()
     if key is not None:
-        raise VdfError(f"key {key!r} has no value")
+        raise VdfError(f"key {_short(key)!r} has no value")
     if len(stack) != 1:
         raise VdfError("missing '}'")
     return stack[0]
+
+
+_CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f\u200b-\u200f\u202a-\u202e\u2066-\u2069]")
+
+
+def _short(text: str, limit: int = 60) -> str:
+    return text if len(text) <= limit else text[:limit] + "..."
+
+
+def clean(text: str, limit: int = MAX_TEXT) -> str:
+    """Text from a file, made safe to print: no control characters (a name with an escape sequence would reach the terminal), and short."""
+    return _short(_CONTROL.sub(" ", text).strip(), limit)
+
+
+def number(raw) -> int | None:
+    """A Steam app id or flag word written in ASCII digits, else None."""
+    if isinstance(raw, bool):
+        return None
+    if isinstance(raw, int):
+        return raw if 0 <= raw < 10 ** 10 else None
+    return int(raw) if isinstance(raw, str) and DIGITS.fullmatch(raw) else None
 
 
 def get_ci(d: dict, key: str, default=None):
@@ -198,6 +224,8 @@ def read_vdf(path: Path) -> dict:
             raise VdfError(f"too large ({st.st_size} bytes)")
         with os.fdopen(fd, "rb", closefd=False) as f:
             data = f.read(MAX_VDF_BYTES + 1)
+    except OSError as exc:
+        raise VdfError(f"cannot read: {exc.strerror or exc}") from None
     finally:
         os.close(fd)
     if len(data) > MAX_VDF_BYTES:
@@ -218,7 +246,7 @@ class SteamApp:
 
 @dataclass
 class Library:
-    roots: list[str] = field(default_factory=list)        # Steam's own folders that were found
+    roots: list[str] = field(default_factory=list)        # Steam's own folders that were found (shown with ~ for the home directory)
     folders: list[str] = field(default_factory=list)      # library folders that were read
     apps: list[SteamApp] = field(default_factory=list)
     tools: int = 0                                         # Proton, the Steam Linux Runtime and the like: not games
@@ -232,15 +260,25 @@ def _key(p: Path) -> str:
         return str(p)
 
 
+def steamapps_dir(folder: Path) -> Path | None:
+    """The folder's steamapps folder. Steam matches the name without regard to case, and old libraries have 'SteamApps'."""
+    try:
+        if (folder / "steamapps").is_dir():
+            return folder / "steamapps"
+        for e in os.scandir(folder):
+            if e.name.lower() == "steamapps" and e.is_dir():
+                return folder / e.name
+    except OSError:
+        pass
+    return None
+
+
 def steam_roots(home: Path) -> list[Path]:
     """Steam's own folders below `home` that have a steamapps folder, each once (~/.steam/steam is usually a link to ~/.local/share/Steam)."""
     out, seen = [], set()
     for rel in STEAM_ROOTS:
         p = home / rel
-        try:
-            if not (p / "steamapps").is_dir():
-                continue
-        except OSError:
+        if steamapps_dir(p) is None:
             continue
         k = _key(p)
         if k not in seen:
@@ -249,16 +287,19 @@ def steam_roots(home: Path) -> list[Path]:
     return out
 
 
-def library_folders(root: Path, problems: list[str]) -> list[Path]:
+def library_folders(root: Path, problems: list[str], home: Path | None = None) -> list[Path]:
     """The root itself, and every library that its libraryfolders.vdf names (new format: entries with "path"; before 2021: the value
-    itself is the path). Steam writes the file to steamapps/ and, since 2021, also to config/; both are read."""
+    itself is the path). Steam writes the file to steamapps/ and, since 2021, also to config/; both are read. The Flatpak Steam writes its
+    own folder as ~/.local/share/Steam, the path inside its sandbox: that is its root (as protontricks reads it too)."""
     out = [root]
-    for f in (root / "steamapps" / "libraryfolders.vdf", root / "config" / "libraryfolders.vdf"):
-        if not f.exists():
-            continue
+    flatpak = home is not None and any(root == home / rel for rel in FLATPAK_ROOTS)
+    apps = steamapps_dir(root)
+    for f in ((apps or root / "steamapps") / "libraryfolders.vdf", root / "config" / "libraryfolders.vdf"):
         try:
+            if not f.is_file():
+                continue
             data = read_vdf(f)
-        except VdfError as exc:
+        except (OSError, VdfError) as exc:
             problems.append(f"{f}: {exc}")
             continue
         top = get_ci(data, "libraryfolders")
@@ -266,72 +307,85 @@ def library_folders(root: Path, problems: list[str]) -> list[Path]:
             problems.append(f"{f}: no 'libraryfolders' section")
             continue
         for k, v in top.items():
-            if not k.isdigit():
+            if number(k) is None:
                 continue                          # TimeNextStatsReport, ContentStatsID (old format)
             path = get_ci(v, "path") if isinstance(v, dict) else v
-            if isinstance(path, str) and path.startswith("/"):
-                out.append(Path(path))
+            if not isinstance(path, str) or not path.startswith("/") or "\0" in path:
+                continue
+            p = Path(path)
+            if flatpak and (p == home / NATIVE_ROOT or home / NATIVE_ROOT in p.parents):
+                p = root / p.relative_to(home / NATIVE_ROOT)
+            out.append(p)
     return out
 
 
+def _tilde(text: str, home: Path) -> str:
+    h = str(home).rstrip("/")
+    return text.replace(h + "/", "~/") if h else text
+
+
 def read_library(home: Path, roots: list[Path] | None = None) -> Library:
-    """Every app with a manifest in every Steam library of this user. A library that cannot be read is listed in `problems`."""
+    """Every app with a manifest in every Steam library of this user. A library or a file that cannot be read is listed in `problems`,
+    never raised. Paths are shown with ~ for the home directory."""
     lib = Library()
     roots = steam_roots(home) if roots is None else roots
-    lib.roots = [str(r) for r in roots]
+    problems: list[str] = []
     seen_folders: set[str] = set()
     seen_apps: set[int] = set()
     folders: list[Path] = []
     for r in roots:
-        for f in library_folders(r, lib.problems):
+        for f in library_folders(r, problems, home):
             k = _key(f)
             if k not in seen_folders:
                 seen_folders.add(k)
                 folders.append(f)
+    read: list[Path] = []
     for folder in folders[:MAX_LIBRARIES]:
-        apps_dir = folder / "steamapps"
+        apps_dir = steamapps_dir(folder)
+        if apps_dir is None:
+            problems.append(f"{folder}: the library is named by Steam but not there (a disk that is not mounted?)")
+            continue
         try:
             names = sorted(e.name for e in os.scandir(apps_dir) if e.name.startswith("appmanifest_") and e.name.endswith(".acf"))
-        except FileNotFoundError:
-            lib.problems.append(f"{folder}: the library is named by Steam but not there (a disk that is not mounted?)")
-            continue
         except OSError as exc:
-            lib.problems.append(f"{apps_dir}: {exc.strerror or exc}")
+            problems.append(f"{apps_dir}: {exc.strerror or exc}")
             continue
-        lib.folders.append(str(folder))
+        read.append(folder)
         if len(names) > MAX_MANIFESTS:
-            lib.problems.append(f"{apps_dir}: {len(names)} manifests; only the first {MAX_MANIFESTS} were read")
+            problems.append(f"{apps_dir}: {len(names)} manifests; only the first {MAX_MANIFESTS} were read")
             names = names[:MAX_MANIFESTS]
         for name in names:
             path = apps_dir / name
             try:
                 state = get_ci(read_vdf(path), "AppState")
-            except VdfError as exc:
-                lib.problems.append(f"{path}: {exc}")
+            except (OSError, VdfError) as exc:
+                problems.append(f"{path}: {exc}")
                 continue
             if not isinstance(state, dict):
-                lib.problems.append(f"{path}: no 'AppState' section")
+                problems.append(f"{path}: no 'AppState' section")
                 continue
-            raw_id = get_ci(state, "appid")
-            if not isinstance(raw_id, str) or not raw_id.isdigit() or len(raw_id) > 10:
-                raw_id = name[len("appmanifest_"):-len(".acf")]
-                if not raw_id.isdigit() or len(raw_id) > 10:
-                    lib.problems.append(f"{path}: no app id")
+            appid = number(get_ci(state, "appid"))
+            if appid is None:
+                appid = number(name[len("appmanifest_"):-len(".acf")])
+                if appid is None:
+                    problems.append(f"{path}: no app id")
                     continue
-            appid = int(raw_id)
             if appid in seen_apps:
                 continue                          # the same game in two libraries: Steam uses one of them
             seen_apps.add(appid)
-            app_name = get_ci(state, "name")
-            app_name = app_name.strip() if isinstance(app_name, str) and app_name.strip() else f"Steam app {appid}"
+            raw_name = get_ci(state, "name")
+            app_name = clean(raw_name, 120) if isinstance(raw_name, str) else ""
+            app_name = app_name or f"Steam app {appid}"
             if TOOL_NAME.match(app_name):
                 lib.tools += 1
                 continue
-            flags = get_ci(state, "StateFlags")
-            installed = isinstance(flags, str) and flags.isdigit() and bool(int(flags) & STATE_FULLY_INSTALLED)
-            lib.apps.append(SteamApp(appid, app_name, installed, str(folder)))
+            flags = number(get_ci(state, "StateFlags"))
+            lib.apps.append(SteamApp(appid, app_name, flags is not None and bool(flags & STATE_FULLY_INSTALLED), _tilde(str(folder), home)))
     if len(folders) > MAX_LIBRARIES:
-        lib.problems.append(f"{len(folders)} library folders; only the first {MAX_LIBRARIES} were read")
+        problems.append(f"{len(folders)} library folders; only the first {MAX_LIBRARIES} were read")
+    lib.roots = [_tilde(str(r), home) for r in roots]
+    lib.folders = [_tilde(str(f), home) for f in read]
+    lib.problems = [clean(_tilde(p, home)) for p in problems]
     return lib
 
 
@@ -397,11 +451,12 @@ def steam_index(entries: list[dict]) -> tuple[dict[int, list[dict]], list[str]]:
             raw = e.get(fld)
             if raw is None:
                 continue
-            if isinstance(raw, bool) or not isinstance(raw, (int, str)) or not str(raw).isdigit():
-                problems.append(f"{e['id']}: {fld} {raw!r} is not a number; left out")
+            appid = number(raw)
+            if appid is None:
+                problems.append(clean(f"{e['id']}: {fld} {raw!r} is not a number; left out"))
                 continue
-            lst = by.setdefault(int(raw), [])
-            if e not in lst:
+            lst = by.setdefault(appid, [])
+            if all(x is not e for x in lst):
                 lst.append(e)
     return by, problems
 
@@ -431,24 +486,27 @@ def advice(entry: dict, mode: str | None = None) -> Advice:
     ac = " and ".join(names) if names else "its anti-cheat"
     profile = entry.get("profile")
     eac_v2 = profile == "eac-linux-v2"
+    # The anti-cheats are named as the list names them, but only the list's status is said about them: an entry with two anti-cheats
+    # (Fortnite: Easy Anti-Cheat and BattlEye; THE FINALS: Denuvo Anti-Cheat and Easy Anti-Cheat) does not say that each has a Linux path.
     if kind == "verified":
         text = "A whole match in Protected Gaming Mode was recorded on TGOS."
     elif kind == "open":
         if eac_v2:
-            text = (f"The publisher turned on {ac} for Linux, and it checks this PC's security. Play it in Protected Gaming Mode; "
-                    "`ujust tgos-status` shows whether this PC meets what it checks.")
+            text = ("The publisher turned on Easy Anti-Cheat Linux v2 for this game, and it checks this PC's security. Play it in Protected "
+                    "Gaming Mode; `ujust tgos-status` shows whether this PC meets what it checks.")
         elif profile == "native-linux":
-            text = f"The game has a Linux version, with {ac}."
+            text = "The game has a Linux version, and its anti-cheat runs there."
         else:
-            text = f"The publisher turned on {ac} for Linux; the game runs through Proton."
+            text = "The publisher opened a Linux path for this game's anti-cheat; the game runs through Proton."
     elif kind == "pending":
         text = f"{ac} could run on Linux, but the publisher has not turned it on for this game. Play it on Windows."
     elif kind == "windows":
         text = f"{ac} runs only on Windows; its maker offers no Linux version. Play it on Windows."
     else:
-        text = "The sources TGOS read disagree about this game, so TGOS makes no claim."
-    if eac_v2 and kind in ("verified", "open") and mode == "general":
-        text += " This start is General mode: restart into Protected Gaming Mode first (`ujust tgos-mode protected`)."
+        text = "TGOS's sources about this game are missing or disagree, so TGOS makes no claim."
+    if eac_v2 and kind in ("verified", "open") and mode in ("general", "unmarked"):
+        text += (" This start is " + ("General mode" if mode == "general" else "not Protected Gaming Mode") + ", where the game may refuse "
+                 "to start: restart into Protected Gaming Mode first (`ujust tgos-mode protected`).")
     return Advice(kind, HEADLINE[kind], text)
 
 
@@ -463,6 +521,12 @@ class Match:
     anti_cheat: list[str]
     profile: str | None
     advice: Advice
+    via: bool = False      # a way of playing the installed Steam game (played_via_steam_appid), not a game of the library itself
+
+
+def promise_note(entries: list[dict]) -> str:
+    """NOT_A_PROMISE, and while no entry is fully_verified, that no whole match was recorded."""
+    return NOT_A_PROMISE if any(e.get("status") == "fully_verified" for e in entries) else f"{NOT_A_PROMISE} {NO_MATCH_YET}"
 
 
 @dataclass
@@ -473,7 +537,8 @@ class Report:
     steam_found: bool = False
     steam_roots: list[str] = field(default_factory=list)
     libraries: list[str] = field(default_factory=list)
-    listed: list[Match] = field(default_factory=list)       # installed games that TGOS's list knows
+    listed: list[Match] = field(default_factory=list)       # installed games that TGOS's list knows, and the ways of playing them it lists
+    games_listed: int = 0                                   # how many installed Steam games those are
     not_listed: list[str] = field(default_factory=list)     # names of installed games it does not know
     tools: int = 0
     problems: list[str] = field(default_factory=list)
@@ -486,18 +551,23 @@ class Report:
 def match(lib: Library, entries: list[dict], mode: str | None = None) -> Report:
     by, problems = steam_index(entries)
     rep = Report(mode=mode, steam_found=bool(lib.roots), steam_roots=list(lib.roots), libraries=list(lib.folders), tools=lib.tools,
-                 problems=list(lib.problems) + problems)
+                 problems=list(lib.problems) + problems, note=promise_note(entries))
     for app in lib.apps:
         found = by.get(app.appid)
         if not found:
             rep.not_listed.append(app.name)
             continue
+        own = [e for e in found if number(e.get("steam_appid")) == app.appid]
+        if own:
+            rep.games_listed += 1
+        else:
+            rep.not_listed.append(app.name)       # only another way of playing it is listed (FACEIT for Counter-Strike 2)
         for e in found:
             status = e.get("status") if isinstance(e.get("status"), str) else "not_tested"
             profile = e.get("profile") if isinstance(e.get("profile"), str) else None
             ac = [str(a) for a in e["anti_cheat"]] if isinstance(e.get("anti_cheat"), list) else []
             rep.listed.append(Match(str(e["id"]), str(e["title"]), app.appid, app.name, app.fully_installed, status, ac, profile,
-                                    advice(e, mode)))
+                                    advice(e, mode), via=not any(x is e for x in own)))
     rep.listed.sort(key=lambda m: (ORDER.index(m.advice.kind), m.title.lower()))
     rep.not_listed.sort(key=str.lower)
     return rep
@@ -532,7 +602,9 @@ def _print_report(rep: Report, entries: list[dict], show_all: bool, details: boo
     if rep.mode == "protected":
         w("This start: Protected Gaming Mode.")
     elif rep.mode == "general":
-        w("This start: General mode. Games with Easy Anti-Cheat Linux v2 need Protected Gaming Mode.")
+        w("This start: General mode. Games with Easy Anti-Cheat Linux v2 may refuse to start here.")
+    elif rep.mode == "unmarked":
+        w("This start is not Protected Gaming Mode. Games with Easy Anti-Cheat Linux v2 may refuse to start here.")
     w()
     if not rep.steam_found:
         w("No Steam library was found for this user. Other launchers (Epic Games Launcher, Heroic, Lutris) are not read yet:")
@@ -540,6 +612,7 @@ def _print_report(rep: Report, entries: list[dict], show_all: bool, details: boo
     else:
         if not rep.listed:
             w("None of your installed Steam games is on TGOS's list of games with an anti-cheat.")
+            w()
         for kind in ORDER:
             group = [m for m in rep.listed if m.advice.kind == kind]
             if not group:
@@ -547,13 +620,14 @@ def _print_report(rep: Report, entries: list[dict], show_all: bool, details: boo
             w(f"{HEADLINE[kind]}:")
             for m in group:
                 ac = ", ".join(ANTI_CHEAT_NAMES.get(a.lower(), a) for a in m.anti_cheat) or "not named"
-                w(f"  {m.title}, anti-cheat: {ac}{'' if m.fully_installed else '  [not fully installed]'}")
+                via = f"  [played through {m.steam_name}]" if m.via else ""
+                w(f"  {m.title}, anti-cheat: {ac}{'' if m.fully_installed else '  [not fully installed]'}{via}")
                 w(f"      {m.advice.text}")
                 if details and blockers.get(m.id):
                     w(f"      Why: {blockers[m.id]}")
             w()
         if rep.not_listed:
-            w(f"Not on TGOS's list ({len(rep.not_listed)}): TGOS has no information about these.")
+            w(f"Not on TGOS's list ({len(rep.not_listed)}): TGOS has no information about these games.")
             w("  " + "; ".join(rep.not_listed))
             w()
     if show_all:
