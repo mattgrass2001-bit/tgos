@@ -527,7 +527,9 @@ are dated seconds apart (0.1.8: `2026-12-07T04:43:55Z` and `2026-12-07T04:44:02Z
 images that date where it is later than the base's. Leave it in `lab/bases.sh` until a base newer than it comes; a later version on the
 older base would otherwise be refused in the same way. Empty, the build is unchanged: GitHub built the same digests with and without the
 change (E-176). That a PC with local changes takes such an image was not tried in a VM **[UNTESTED]**; `lab/layered-update-test.sh` with a
-take-back image built that way would show it.
+take-back image built that way would show it. The run that moves `stable` prints both images' dates and, when the new version is dated
+before the one `stable` holds, shows a warning for each image that names KI-09 and the floor; it moves `stable` all the same, because the
+other PCs do go back (`.github/scripts/stable-in-container.sh`; E-149, UNIT, and the dates of 0.1.7 and 0.1.8 read from ghcr.io).
 
 ### Developer builds
 

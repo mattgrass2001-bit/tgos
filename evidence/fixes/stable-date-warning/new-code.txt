@@ -1,0 +1,2 @@
+# The same tests with the new script
+17 passed, 169 deselected in 1.74s

@@ -1,0 +1,12 @@
+caught: equal dates warn: 1 failed, 16 passed, 169 deselected in 1.60s
+caught: new and old swapped: 3 failed, 14 passed, 169 deselected in 1.79s
+caught: a warning that stops the move: 1 failed, 16 passed, 169 deselected in 1.69s
+caught: the check not called: 8 failed, 9 passed, 169 deselected in 1.84s
+caught: stable's date read without a login: 5 failed, 12 passed, 169 deselected in 2.00s
+caught: the new date read from stable: 4 failed, 13 passed, 169 deselected in 1.98s
+caught: unreadable dates pass silently: 4 failed, 13 passed, 169 deselected in 1.89s
+caught: a bare number accepted: 17 failed, 169 deselected in 0.74s
+caught: warning on stderr: 1 failed, 16 passed, 169 deselected in 1.78s
+caught: no date line: 4 failed, 13 passed, 169 deselected in 1.94s
+10 of 10 planted faults caught
+Not planted: a comparison of the date texts instead of the numbers, which gives the same answer (both are UTC in one fixed format).
