@@ -10,3 +10,6 @@ Both answered `HTTP/1.1 200` with `Content-Type: application/octet-stream` and a
 bodies "Certificate, Version=3". The SHA-256 of each body is in [SHA256SUMS](SHA256SUMS), the response headers are
 in the `*.headers.txt` files. Plain HTTP: nothing here says the bytes are AMD's. They are input for KI-68's audit,
 which verifies them cryptographically; until then they are not trusted and are not in `data/tpm-roots/`.
+
+Verified, and stored in `data/tpm-roots/physical/amd/` (D-044): see [the KI-68 record](../../audit-2026-12-15/fixes/ki68.md). The
+sentence above about the audit and `data/tpm-roots/` described the state when these files were fetched.
