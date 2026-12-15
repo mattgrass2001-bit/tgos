@@ -15,7 +15,7 @@ fsr = importlib.util.module_from_spec(spec)
 sys.modules["first_start_report"] = fsr
 spec.loader.exec_module(fsr)
 
-HOST, USER = "gamer-rig", "alexq"
+HOST, USER, USER2 = "gamer-rig", "alexq", "jordanp"
 THIS_BOOT, OTHER_BOOT = "0b5e4a2c-7d1f-4c3e-9a8b-2f6d1e0c9b7a", "11111111-2222-4333-8444-555555555555"
 ROOT_UUID = "1b2c3d4e-0000-4000-8000-123456789abc"
 MAC = "a4:bb:6d:12:34:56"
@@ -43,6 +43,7 @@ def ek_der() -> bytes:
 
 
 EK = ek_der()
+PEM = "-----BEGIN CERTIFICATE-----\nMIIBszCCAVmgAwIBAgIDXsLn\n-----END CERTIFICATE-----"
 
 
 def deployment(version, digest, booted=False, staged=False, packages=()):
@@ -67,7 +68,8 @@ def tpm2_table(laml=65536, length=76):
 
 def status(state="met", rc_checks="pass"):
     return {"checks": [{"id": "PM-2", "title": "x", "status": rc_checks, "basis": "local", "detail": f"root=UUID={ROOT_UUID}",
-                        "evidence": {"proc_cmdline": CMDLINE, "nic": MAC, "disk": DISK, "home": f"/var/home/{USER}/.steam"}},
+                        "evidence": {"proc_cmdline": CMDLINE, "nic": MAC, "disk": DISK, "home": f"/var/home/{USER}/.steam",
+                                     "owner": f"games of {USER2}", "db": PEM, "hostname": HOST}},
                        {"id": "TPM-1", "title": "y", "status": "pass", "basis": "local", "detail": "", "evidence": {}}],
             "verdict": {"state": state, "failing": [] if state == "met" else ["PM-2"]},
             "last_attestation": {"result": {"subject": {"ek_pseudonym": "SECRETPSEUDONYM"}}},
@@ -124,7 +126,7 @@ def pc(tmp_path):
     write(root, "etc/hostname", "")
     write(root, "proc/sys/kernel/hostname", HOST + "\n")
     write(root, "etc/passwd", f"root:x:0:0:root:/root:/bin/bash\n{USER}:x:1000:1000::/var/home/{USER}:/bin/bash\n"
-                              "nobody:x:65534:65534::/:/sbin/nologin\n")
+                              f"{USER2}:x:1001:1001::/var/home/jp:/bin/bash\nnobody:x:65534:65534::/:/sbin/nologin\n")
     write(root, "proc/cmdline", CMDLINE + "\n")
     write(root, "proc/sys/kernel/random/boot_id", THIS_BOOT + "\n")
     write(root, "proc/uptime", "312.5 600.0\n")
@@ -240,9 +242,9 @@ def test_the_read_only_commands_are_these():
 def test_names_ids_and_home_folders_are_replaced(pc, tmp_path):
     _, out = run(pc, tmp_path)
     text = everything(out)
-    for private in (HOST, USER, ROOT_UUID, THIS_BOOT, MAC, DISK, f"{USER}@example.com", "/var/home/", "/home/"):
+    for private in (HOST, USER, USER2, ROOT_UUID, THIS_BOOT, MAC, DISK, f"{USER}@example.com", "/var/home/", "/home/", "BEGIN CERTIFICATE"):
         assert private.lower() not in text.lower(), private
-    assert "root=UUID=<uuid>" in text and "<mac>" in text and "<disk id>" in text and "<home>/.steam" in text and "<e-mail>" in text
+    assert "root=UUID=<uuid>" in text and "<mac>" in text and "<certificate removed>" in text and "games of user" in text and "<disk id>" in text and "<home>/.steam" in text and "<e-mail>" in text
 
 
 def test_local_rpm_ostree_changes_are_counted_never_named(pc, tmp_path):
@@ -288,6 +290,11 @@ def test_a_private_leftover_stops_the_commit(pc, tmp_path):
     assert "wwn-unknownform" not in report                            # the place is named, never the text
 
 
+def test_the_search_looks_for_the_pcs_names_too(tmp_path):
+    (tmp_path / "a.txt").write_text("nothing\nfiles of Alexq here\nalexqz is another word\n")
+    assert fsr.search(tmp_path, [USER]) == ["a.txt:2"] and fsr.search(tmp_path, []) == []
+
+
 def test_the_search_does_not_take_data_for_a_disk_id(tmp_path):
     (tmp_path / "a.txt").write_text("metadata-store and update-data-1\nwwn-0x5002538e\n")
     assert fsr.search(tmp_path, []) == ["a.txt:2"]
@@ -301,10 +308,11 @@ def fails(pc, tmp_path, name, state):
     return row(out, name)[2]
 
 
-def test_a_status_check_of_the_start_that_is_not_met_fails(pc, tmp_path):
+@pytest.mark.parametrize("verdict", ["not_met", "met_on_virtual_tpm"])
+def test_a_status_check_of_the_start_that_is_not_met_fails(pc, tmp_path, verdict):
     pc.stand.answers[("journalctl", "-b", "-u", "tgos-status.service", "-o", "json", "--no-pager")] = (0, journal_json(
-        (12.4, "wrote /run/tgos/status.json: EAC v2 local verdict not_met"), (900.0, "wrote /run/tgos/status.json: EAC v2 local verdict met")), "")
-    assert fails(pc, tmp_path, NAMES[1], "FAIL").startswith("first snapshot at 12.4 s: verdict not_met; it waited for nothing")
+        (12.4, f"wrote /run/tgos/status.json: EAC v2 local verdict {verdict}"), (900.0, "wrote /run/tgos/status.json: EAC v2 local verdict met")), "")
+    assert fails(pc, tmp_path, NAMES[1], "FAIL").startswith(f"first snapshot at 12.4 s: verdict {verdict}; it waited for nothing")
 
 
 def test_no_snapshot_of_this_start_is_not_seen(pc, tmp_path):
@@ -496,4 +504,4 @@ def test_generic_host_names_are_not_replaced(pc, tmp_path):
     write(pc.root, "proc/sys/kernel/hostname", "bazzite\n")
     _, out = run(pc, tmp_path)
     assert "ghcr.io/mattgrass2001-bit/tgos:stable" in (out / "raw/versions.txt").read_text()
-    assert fsr.names(pc) == [USER]
+    assert fsr.names(pc) == [USER2, USER, "jp"]
