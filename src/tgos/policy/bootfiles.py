@@ -31,6 +31,8 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from tgos.policy.authenticode import authenticode_digest
+
 FORMAT = "tgos-boot-files/1"
 DEFAULT_BOOT_FILES = Path(__file__).resolve().parents[3] / "data" / "reference" / "boot-files.json"
 DEPLOYMENT_BOOT_FILES = "usr/lib/tgos/data/reference/boot-files.json"
@@ -246,13 +248,15 @@ def sha256_file(path: Path) -> str:
 
 
 def image_boot_files(root: Path) -> list[dict]:
-    """The kernel and initramfs of every /usr/lib/modules/<version>/ of an image root that holds both."""
+    """The kernel and initramfs of every /usr/lib/modules/<version>/ of an image root that holds both, with the
+    kernel's PCR 4 (Authenticode) and PCR 9 (file) digests. AuthenticodeError if a vmlinuz is no PE image."""
     out = []
     for d in sorted((Path(root) / "usr/lib/modules").glob("*")):
         vmlinuz, initrd = d / "vmlinuz", d / "initramfs.img"
         if vmlinuz.is_file() and initrd.is_file():
-            out.append({"kernel_version": d.name, "vmlinuz_sha256": sha256_file(vmlinuz),
-                        "vmlinuz_size": vmlinuz.stat().st_size,
+            data = vmlinuz.read_bytes()
+            out.append({"kernel_version": d.name, "vmlinuz_sha256": hashlib.sha256(data).hexdigest(),
+                        "vmlinuz_authenticode_sha256": authenticode_digest(data).hex(), "vmlinuz_size": len(data),
                         "initrd": [{"sha256": sha256_file(initrd), "size": initrd.stat().st_size}]})
     return out
 
@@ -268,10 +272,12 @@ def check_image_root(root: Path, image: str, reference: BootFilesList) -> list[s
     for b in found:
         initrd = tuple(f["sha256"] for f in b["initrd"])
         listed = [e for e in reference.entries if e.image == image and e.kernel_version == b["kernel_version"]
-                  and e.vmlinuz_sha256 == b["vmlinuz_sha256"] and e.initrd_sha256 == initrd]
+                  and e.vmlinuz_sha256 == b["vmlinuz_sha256"] and e.initrd_sha256 == initrd
+                  and e.vmlinuz_authenticode_sha256 == b["vmlinuz_authenticode_sha256"]]
         if not listed:
-            problems.append(f"{image} {b['kernel_version']}: vmlinuz {b['vmlinuz_sha256']} with initramfs "
-                            f"{initrd[0]} is not in {reference.source}; add the base's values with tools/bootfiles.py")
+            problems.append(f"{image} {b['kernel_version']}: vmlinuz {b['vmlinuz_sha256']} (Authenticode "
+                            f"{b['vmlinuz_authenticode_sha256']}) with initramfs {initrd[0]} is not in "
+                            f"{reference.source}; add the base's values with tools/bootfiles.py")
         elif all(e.withdrawn for e in listed):
             problems.append(f"{image} {b['kernel_version']}: withdrawn ({listed[0].withdrawn})")
     return problems
