@@ -1,20 +1,32 @@
-# 2026-12-15T06:30:39Z, dev at ef3432c plus this change, Python 3.13.18, cloud container (UNIT). Last line of pytest for tests/test_update_kargs.py per form.
+# 2026-12-15T06:48:32Z, dev at ef3432c plus this change, Python 3.13.18, cloud container (UNIT). Last line of pytest for tests/test_update_kargs.py per form.
 $ python3 -I evidence/fixes/update-kargs/mutants.py
-old (dev at ef3432c)                                     5 failed, 31 errors in 0.47s
-none                                                     36 passed in 0.17s
-K1 nothing is appended                                   9 failed, 27 passed in 0.24s
-K2 nothing is deleted                                    4 failed, 32 passed in 0.15s
-K3 the whole new kargs.d is appended                     7 failed, 29 passed in 0.21s
-K4 it also runs while the PC shuts down                  2 failed, 34 passed in 0.20s
-K5 also when the running version is not the next start   1 failed, 35 passed in 0.20s
-K6 a missing folder reads as no parameters               1 failed, 35 passed in 0.19s
-K7 match-architectures is ignored                        1 failed, 35 passed in 0.20s
-K8 every file is read, not only *.toml                   1 failed, 35 passed in 0.19s
-K9 unknown keys are accepted                             1 failed, 35 passed in 0.19s
-K10 any word is passed on                                3 failed, 33 passed in 0.20s
-K11 '-' and '_' are two characters                       1 failed, 35 passed in 0.19s
-K12 'No changes' counts as a failure                     1 failed, 35 passed in 0.19s
-K13 a failure of rpm-ostree is not reported              1 failed, 35 passed in 0.19s
-K14 errors reach the updater                             8 failed, 28 passed in 0.30s
-K15 the drop-in does not run it                          1 failed, 35 passed in 0.19s
-K16 the drop-in keeps the shorter stop timeout           1 failed, 35 passed in 0.19s
+old (dev at ef3432c)                                               5 failed, 49 errors in 1.00s
+none                                                               54 passed in 0.35s
+K1 nothing is appended                                             16 failed, 38 passed in 0.64s
+K2 nothing is deleted                                              7 failed, 47 passed in 0.33s
+K3 the whole new kargs.d is appended                               12 failed, 42 passed in 0.63s
+K4 it also runs while the PC shuts down                            1 failed, 53 passed in 0.40s
+K5 also a loaded update from before this run                       3 failed, 51 passed in 0.39s
+K6 a missing folder reads as no parameters                         1 failed, 53 passed in 0.35s
+K7 match-architectures is ignored                                  1 failed, 53 passed in 0.45s
+K8 every file is read, not only *.toml                             1 failed, 53 passed in 0.41s
+K9 unknown keys are accepted                                       1 failed, 53 passed in 0.39s
+K10 any word is passed on                                          3 failed, 51 passed in 0.48s
+K11 '-' and '_' are two characters                                 1 failed, 53 passed in 0.36s
+K12 'No changes' counts as a failure                               1 failed, 53 passed in 0.50s
+K13 a failure of rpm-ostree is not reported                        2 failed, 52 passed in 0.39s
+K14 errors reach the updater                                       8 failed, 46 passed in 0.53s
+K15 the drop-in does not run apply                                 1 failed, 53 passed in 0.38s
+K16 the drop-in keeps the shorter stop timeout                     1 failed, 53 passed in 0.35s
+K17 the drop-in does not run before                                1 failed, 53 passed in 0.35s
+K18 one note for both updaters                                     1 failed, 53 passed in 0.35s
+K19 the old kargs.d is always the running version's                3 failed, 51 passed in 0.37s
+K20 the list of checked updates is not kept                        3 failed, 51 passed in 0.38s
+K21 a hand-loaded update is not read as the running version's      1 failed, 53 passed in 0.39s
+K22 a guess when the running version is not the next start         1 failed, 53 passed in 0.34s
+K23 no wait while rpm-ostree is busy                               2 failed, 52 passed in 0.37s
+K24 a vanished update's copy is left to start                      1 failed, 53 passed in 0.37s
+K25 another OS is not left alone                                   1 failed, 53 passed in 0.39s
+K26 the same version with other parameters is changed              1 failed, 53 passed in 0.38s
+K27 an image without kargs.d drops every parameter                 1 failed, 53 passed in 0.38s
+K28 no note: guessed from the running version                      1 failed, 53 passed in 0.36s

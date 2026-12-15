@@ -116,7 +116,7 @@ for f in /usr/libexec/tgos/tgos-mode /usr/libexec/tgos/tgos-mok-check /usr/libex
   python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$f"; done
 # tgos-update-kargs must be able to read this image's own kargs.d (TGOS's file and the base's): a word it refuses would make it change
 # nothing at every update to this version (D-060).
-python3 -I - <<'PY'
+python3 -I -B - <<'PY'
 import importlib.machinery, importlib.util, pathlib
 spec = importlib.util.spec_from_loader("k", importlib.machinery.SourceFileLoader("k", "/usr/libexec/tgos/tgos-update-kargs"))
 m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
