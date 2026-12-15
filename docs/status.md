@@ -50,22 +50,16 @@ reads as the Universal Blue kernel key, so the verifier can say `met_on_virtual_
 through the real verifier; that shim and MokManager keep such a GUID is THEORETICAL). Enrolling such a key needs the MOK password
 at the next start. Only the unreleased 0.1.8 fixes it ([known-issues.md](known-issues.md), KI-47; E-077).
 
-**An audit after KI-47 found 19 more faults** (2 critical, 3 high, 7 medium, 7 low), all in the code of 0.1.7 too
-([audit](../evidence/audit-2026-12-15/README.md), E-090). The critical two let a crafted kernel command line pass K-6 and give
-`met`, through how systemd and kmod read `/proc/cmdline`; that those programs read it so is THEORETICAL. Four independent
-reviewers then tried to break the four fixes and each found more (E-095): two more critical bypasses of the command-line
-fix (kmod and `dracut-getarg` split at characters the first port missed), the root shell that `systemd.wants=debug-shell.service`
-starts, a PCR 7 separator that comes late or never, no EKU chaining in the EK certificate check, and one long OID that cost
-44 s of CPU. All 19 findings and those of the reviewers are fixed on the fix branches and will be fixed on `dev` once the
-pull requests merge, unreleased, at level UNIT (E-091 to E-095; [KI-60 to KI-69](known-issues.md);
-[D-040 to D-043](decisions.md)). Not closed: a DICE CA with no EKU still issues and an EK leaf with no EKU but a TCG
-subjectAltName is still accepted (KI-62), some stored AMD and Infineon chains do not reach an anchor (KI-68), the
-dashboard reads results leniently (KI-69), and no boot has shown how systemd, dracut and kmod read the line. The whole
-suite on the tree of these records (`dev` at `5dfd786` with the first-round audit fixes, a cloud container, no VM, no TPM)
-gave 2939 passed, 59 skipped; the count of the full integration with the second rounds is not recorded yet. The PHYSICAL
-`met` of E-064 came from 0.1.7's code; the new EK certificate rules need a PHYSICAL re-check
-on that PC ([record](../evidence/audit-2026-12-15/fixes/ekcert.md)). Every EK pseudonym changes value once with 0.1.8
-([D-041](decisions.md#d-041)).
+**An audit after KI-47 found 19 more faults** (2 critical, 3 high, 7 medium, 7 low), in the code of 0.1.7 too
+([audit](../evidence/audit-2026-12-15/README.md), E-090). The two critical ones let a crafted kernel command line pass K-6 and
+give `met` on a line without `tgos.mode=protected`, through how systemd and kmod read `/proc/cmdline` (THEORETICAL on their
+side). Independent reviewers then broke the first fixes in several places (E-095), among them two more critical bypasses of the
+command-line fix. Everything found is fixed on `dev` only, unreleased, at level UNIT (E-091 to E-095;
+[KI-60 to KI-69](known-issues.md); [D-040 to D-043](decisions.md)). Still open: residuals of the EK checks (KI-62), stored AMD
+and Infineon chains that reach no anchor (KI-68), the dashboard's lenient reading of results (KI-69), and a boot that shows how
+systemd, dracut and kmod read the line. The PHYSICAL `met` of E-064 came from 0.1.7's code; 0.1.8's stricter EK rules need a
+PHYSICAL re-check on that PC ([record](../evidence/audit-2026-12-15/fixes/ekcert.md)). Every EK pseudonym changes value once
+with 0.1.8 ([D-041](decisions.md#d-041)).
 
 ## Branches
 
