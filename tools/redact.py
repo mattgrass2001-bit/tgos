@@ -7,7 +7,9 @@ $USERNAME (Windows) or $USER (Linux), plus every name in the names file: by defa
 '#' starts a comment. tools/set-up-this-pc.sh writes there the user names of the PC the project came from (on 2026-12-10 the
 project moved from Windows to TGOS, and the old notes carry the old name). The file stays outside the repository, so the names are
 never published. A user name becomes "user" and the network name "lab-pc", ignoring case. Binary files are reported and never
-changed. Folders .git, release, .pytest_cache and __pycache__ are skipped. Used on every new evidence folder before a commit.
+changed, and so is a name in UTF-16 text (Windows PowerShell 5.1's `>` writes it; also the strings of a binary file), which a
+byte-wise replacement cannot see. Archives are looked into, never changed (tools/archive_privacy.py). Exit status: 1 if something
+was reported and not changed, 3 if only an archive could not be read, else 0. Folders .git, release, .pytest_cache and __pycache__ are skipped. Used on every new evidence folder before a commit.
 """
 import argparse
 import os
@@ -39,7 +41,7 @@ if not users or short or len(a.host) < 3:
 rx = [(re.compile(re.escape(u.encode()), re.I), b"user") for u in users] + [(re.compile(re.escape(a.host.encode()), re.I), b"lab-pc")]
 SKIP = {".git", "release", ".pytest_cache", "__pycache__"}
 files = changed = hits = 0
-arch_files = arch_hits = arch_unread = 0
+arch_files = arch_hits = arch_unread = bin_hits = 0
 arch_rules = archive_privacy.Rules(names=[r for r, _ in rx])
 where: dict[str, int] = {}
 for d, sub, names in os.walk(a.root):
@@ -62,10 +64,15 @@ for d, sub, names in os.walk(a.root):
         for r, to in rx:
             new, c = r.subn(to, new)
             k += c
+        u16 = archive_privacy.utf16_text(data)
+        if u16 and any(r.search(u16) for r, _ in rx):
+            print("UTF-16 TEXT, not changed:", p.relative_to(a.root))
+            bin_hits += 1
         if not k:
             continue
         if b"\0" in data[:8000]:
             print("BINARY, not changed:", p.relative_to(a.root))
+            bin_hits += 1
             continue
         changed += 1
         hits += k
@@ -78,6 +85,8 @@ print(f"{files} files read, {changed} with {hits} places {'changed' if a.write e
 print(f"{arch_files} archives looked into (one level of nesting), {arch_hits} places in them need a change, {arch_unread} not read")
 if arch_hits:
     print(archive_privacy.FIX_HINT)
+if bin_hits:
+    print(f"{bin_hits} binary or UTF-16 files hold a name and were not changed: make them again without it, or cut it by hand")
 # File and folder names too (the contents pass above never looked at them; on 2026-12-10 nine evidence files still carried the old
 # user name in their names). Deepest first, so a folder is renamed after what is in it.
 rx_names = [(re.compile(re.escape(u), re.I), "user") for u in users] + [(re.compile(re.escape(a.host), re.I), "lab-pc")]
@@ -99,4 +108,4 @@ for d, sub, names in os.walk(a.root, topdown=False):
         if a.write:
             src.rename(dst)
 print(f"{renamed} file or folder names {'renamed' if a.write else 'to rename'}")
-sys.exit(1 if arch_hits else 3 if arch_unread else 0)
+sys.exit(1 if arch_hits or bin_hits else 3 if arch_unread else 0)

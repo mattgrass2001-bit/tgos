@@ -133,6 +133,65 @@ def test_binary_member_is_not_text_checked_but_names_are(tmp_path):
     assert kinds(ap.scan_archive(p2, NAMES)) == ["member content: listed name"]
 
 
+# Windows tools write UTF-16: Windows PowerShell 5.1's `>`, .reg exports, event logs, UEFI variable names. Read byte by byte, a
+# zero byte stands between the letters, so before E-157's second round none of these was found.
+WIN_HOME = "C:" + "\\Users\\" + NAME + "\\AppData\\log.txt"
+
+
+def _u16(text, enc, bom=False):
+    b = text.encode(enc)
+    return ({"utf-16-le": b"\xff\xfe", "utf-16-be": b"\xfe\xff"}[enc] + b) if bom else b
+
+
+U16_BODIES = {
+    "le": lambda t: _u16(t, "utf-16-le"),
+    "le-bom": lambda t: _u16(t, "utf-16-le", bom=True),
+    "be": lambda t: _u16(t, "utf-16-be"),
+    "be-bom": lambda t: _u16(t, "utf-16-be", bom=True),
+    "in-binary": lambda t: b"\x01\x02\x03" + _u16(t, "utf-16-le") + b"\x00\x00\x07",
+}
+
+
+@pytest.mark.parametrize("form", sorted(U16_BODIES))
+@pytest.mark.parametrize("text", [WIN_HOME, HOME, "mail " + MAIL, "mac " + MAC, "disk " + DISK], ids=["win", "home", "mail", "mac", "disk"])
+def test_utf16_member_content_is_read(tmp_path, form, text):
+    p = make_tar(tmp_path / "a.tar.xz", [("f.txt", U16_BODIES[form](text))], uname="root", gname="root")
+    assert [k for k in kinds(ap.scan_archive(p, GENERIC)) if "read as UTF-16" in k], form
+    if NAME in text:
+        assert "member content read as UTF-16: listed name" in kinds(ap.scan_archive(p, NAMES))
+
+
+@pytest.mark.parametrize("form", sorted(U16_BODIES))
+def test_utf16_placeholders_pass(tmp_path, form):
+    body = "C:\\Users\\user\\x /home/user/y bob@example.org 12:34"
+    p = make_tar(tmp_path / "a.tar.xz", [("f.txt", U16_BODIES[form](body))], uname="root", gname="root")
+    assert not ap.scan_archive(p, GENERIC).hits
+    assert not ap.scan_archive(p, NAMES).hits
+
+
+def test_utf16_text_outside_ascii_with_a_mark_is_whole():
+    name = "j\u00fcrgen"
+    assert ("C:\\Users\\" + name).encode("utf-8") in ap.utf16_text(_u16("C:\\Users\\" + name, "utf-16-le", bom=True))
+    assert ap.utf16_text(b"plain text") == b""
+    assert ap.utf16_text(b"\0\1\2 a\0b\0c\0") == b""  # three letters are not a run
+
+
+def test_utf16_runs_keep_spaces_so_a_short_name_between_words_is_found():
+    rules = ap.Rules(names=[re.compile(b"joe", re.I)])  # redact.py accepts names of three letters
+    data = b"\x01\x02" + "owner joe here".encode("utf-16-le") + b"\x00\x00\x07"
+    assert rules.hits(ap.utf16_text(data)) == ["listed name"]
+
+
+def test_utf16_in_a_zip_and_a_single_gz(tmp_path):
+    body = _u16(WIN_HOME, "utf-16-le", bom=True)
+    with zipfile.ZipFile(tmp_path / "a.zip", "w", zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("out.txt", body)
+    (tmp_path / "b.gz").write_bytes(gzip.compress(body))
+    assert kinds(ap.scan_archive(tmp_path / "a.zip", GENERIC)) == ["member content read as UTF-16: home path of someone else"]
+    assert kinds(ap.scan_archive(tmp_path / "b.gz", GENERIC)) == [
+        "content of the decompressed file read as UTF-16: home path of someone else"]
+
+
 def test_report_never_contains_the_name(tmp_path):
     p = make_tar(tmp_path / "a.tar.xz", [(HOME.lstrip("/"), MAIL.encode())], uname=NAME, gname=NAME)
     for rules in (GENERIC, NAMES):
@@ -279,6 +338,31 @@ def test_redact_clean_archive_exit_zero_and_bomb_exit_three(tmp_path):
     assert r.returncode == 3 and "ARCHIVE, not read:" in r.stdout
 
 
+@pytest.mark.parametrize("form", sorted(U16_BODIES))
+def test_redact_reports_a_name_in_utf16_text_and_leaves_it(tmp_path, form):
+    f = tmp_path / "out.txt"
+    f.write_bytes(U16_BODIES[form]("PS> whoami\r\npc\\" + NAME + "\r\n"))
+    before = f.read_bytes()
+    for extra in ((), ("--write",)):
+        r = _redact(tmp_path, *extra)
+        assert "UTF-16 TEXT, not changed: out.txt" in r.stdout and r.returncode == 1, r.stdout
+        assert NAME not in r.stdout.replace("\n", " ") and f.read_bytes() == before
+
+
+def test_redact_binary_file_with_a_name_exits_one(tmp_path):
+    (tmp_path / "x.bin").write_bytes(b"\0\1" + NAME.encode() + b"\0")
+    r = _redact(tmp_path)
+    assert "BINARY, not changed: x.bin" in r.stdout and r.returncode == 1
+
+
+def test_redact_utf16_without_a_name_and_ascii_text_exit_zero(tmp_path):
+    (tmp_path / "out.txt").write_bytes(_u16("C:\\Users\\user\\x nothing here", "utf-16-le", bom=True))
+    (tmp_path / "t.txt").write_text("hello " + NAME + "\n")
+    r = _redact(tmp_path, "--write")
+    assert r.returncode == 0 and "UTF-16" not in r.stdout and "1 with 1 places changed" in r.stdout, r.stdout
+    assert (tmp_path / "t.txt").read_text() == "hello user\n"
+
+
 # ---- the archives in the repository ----------------------------------------------------------------------------------
 
 def _repo_archives():
@@ -308,3 +392,24 @@ def test_repository_archive_has_no_personal_data(rel):
     assert not res.hits, msg
     zst_unsupported = [x for x in res.not_read if "cannot read .zst" in x[1]]
     assert not [x for x in res.not_read if x not in zst_unsupported], res.not_read
+
+
+def _repo_utf16_files():
+    skip = {".git", "release", ".pytest_cache", "__pycache__"}
+    out = []
+    for d, sub, names in os.walk(ROOT):
+        sub[:] = sorted(s for s in sub if s not in skip)
+        for n in sorted(names):
+            p = pathlib.Path(d, n)
+            if p.is_file() and not p.is_symlink() and not ap.kind_of_file(p) and b"\0" in p.read_bytes()[:1 << 20]:
+                out.append(p.relative_to(ROOT))
+    return out
+
+
+def test_repository_utf16_strings_have_no_personal_data():
+    """Event logs, UEFI variables and pictures hold UTF-16 strings (a boot entry's name, a device path). None may name a
+    person's home folder or hold an e-mail, MAC address, disk id or certificate."""
+    files = _repo_utf16_files()
+    assert len(files) >= 100  # the event logs of tests/vectors and evidence/M6
+    found = [(str(rel), k) for rel in files for k in GENERIC.hits(ap.utf16_text((ROOT / rel).read_bytes()))]
+    assert not found, found

@@ -7,12 +7,15 @@ What is read, with the standard library only: tar in every compression `tarfile`
 and single-stream .gz, .xz and .bz2 files. A .zst file is read only if the Python in use has `compression.zstd` (3.14 and
 later); else it is reported as "not read". The kind of a file comes from its first bytes, never from its name. Looked at:
 member names, link targets, tar owner names (uname, gname) and numeric owners, pax header keys and values, zip comments, the
-gzip header's name and comment, and the content of every member (and of a single stream). Nested archives are read one level
+gzip header's name and comment, and the content of every member (and of a single stream). Content is also read as
+UTF-16, the text that Windows tools write (Windows PowerShell 5.1's `>`, `.reg` exports, event logs, UEFI variable names), where
+ASCII-only checks see a zero byte between letters: a file with a byte order mark whole, else every run of at least four
+printable ASCII characters (`utf16_text`). Nested archives are read one level
 deep: an archive inside an archive is read, an archive inside that is reported as "not read". Reading is bounded: at most
 MAX_BYTES decompressed bytes and MAX_MEMBERS members per archive (nested ones count against the outer one); beyond that the
 archive is reported as "not read: too large" so that a decompression bomb cannot hang the check.
 
-Archives are only ever reported on, never rewritten (D-078 is not involved; the reason is here and in E-157): a rewritten tar
+Archives are only ever reported on, never rewritten (the reason is here and in E-157): a rewritten tar
 has new checksums and times, and a rewrite hides what the owner has to learn, namely that the tool which made the archive wrote
 names into it. The fix is to redact the files and make the archive again:
 `tar --owner=0 --group=0 --numeric-owner -cJf NAME.tar.xz ...` (or `--owner=user --group=user`).
@@ -51,6 +54,27 @@ GENERIC = [
 ]
 # e-mail addresses of these made-up domains are test values and placeholders, not people
 _EMAIL_OK = re.compile(rb"@(?:example\.(?:org|com|net)|[A-Za-z0-9.-]*\.invalid|users\.noreply\.github\.com|anthropic\.com)$", re.I)
+
+
+_U16LE_RUN = re.compile(rb"(?:[\t\n\r\x20-\x7e]\x00){4,}")
+_U16BE_RUN = re.compile(rb"(?:\x00[\t\n\r\x20-\x7e]){4,}")
+
+
+def utf16_text(data: bytes) -> bytes:
+    """The UTF-16 text in data, as UTF-8 bytes; b"" if there is none.
+
+    With a byte order mark the whole file is decoded. Else the runs of at least four printable ASCII characters, little and
+    big endian, are joined by newlines: that finds a name in a UTF-16 file without a mark and in the strings of a binary file
+    (a UEFI event log, a crash dump). A letter outside ASCII ends a run there, so a name with one is found only up to it.
+    """
+    if data[:2] in (b"\xff\xfe", b"\xfe\xff"):
+        enc = "utf-16-le" if data[:2] == b"\xff\xfe" else "utf-16-be"
+        return data[2:].decode(enc, "replace").encode("utf-8")
+    if b"\0" not in data:
+        return b""
+    runs = [m.group(0).decode("utf-16-le") for m in _U16LE_RUN.finditer(data)]
+    runs += [m.group(0).decode("utf-16-be") for m in _U16BE_RUN.finditer(data)]
+    return "\n".join(runs).encode("ascii")
 
 
 class TooLarge(Exception):
@@ -221,6 +245,9 @@ def _content(where, kind, data, ctx, depth):
             _scan(lambda d=data: io.BytesIO(d), sub, where + " > nested archive", ctx, depth + 1)
         return
     ctx.check(where, kind, data, text=b"\0" not in data[:8000])
+    u16 = utf16_text(data)
+    if u16:
+        ctx.check(where, kind + " read as UTF-16", u16)
 
 
 def _scan_tar(fileobj, where, ctx, depth, mode="r:"):
