@@ -200,6 +200,8 @@ PLATFORM_LOCAL_OK = "Platform requirements satisfied (locally verified)"
 NOT_A_GAME_DECISION = ("Platform readiness is not game availability. Whether a game runs on Linux is decided by its "
                        "publisher and anti-cheat vendor (server-side); TGOS can only show whether this machine meets "
                        "the published platform requirements.")
+TPM_NOTE = ("Read from the TPM by `tgos status` (its maker and firmware version) and shown for information: no check and no "
+            "verdict depends on it. The list of faulty firmware has only versions that AMD, Activision or the Linux kernel name.")
 
 
 # --------------------------------------------------------------------------------------------------------------
@@ -426,6 +428,17 @@ class Notice:
 
 
 @dataclass
+class TpmView:
+    """This PC's TPM as `tgos status` read it (tgos.status.tpminfo, D-047). Shown only: no check and no verdict depends on it."""
+    read: bool = False
+    status: str = "unknown"        # info | warn | unknown
+    text: str = "Not reported: the status was measured by a tgos that does not read the TPM's type."
+    firmware: str = ""
+    notes: list[dict] = field(default_factory=list)      # {"id", "level": warn | info, "text", "sources": [url, ...]}
+    note: str = TPM_NOTE
+
+
+@dataclass
 class DashboardModel:
     format: str
     generated_at: float
@@ -441,6 +454,7 @@ class DashboardModel:
     actions: list[ActionState]
     notices: list[Notice]
     legend: dict
+    tpm: TpmView = field(default_factory=TpmView)
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -1101,6 +1115,31 @@ def legend(gating: tuple[str, ...] = VERDICT_CHECKS) -> dict:
     }
 
 
+def build_tpm(status: dict | None) -> TpmView:
+    """The `tpm` block of `tgos status --json`. Every field is checked: a missing or odd block shows as not reported."""
+    raw = status.get("tpm") if isinstance(status, dict) else None
+    if not isinstance(raw, dict):
+        return TpmView()
+    if raw.get("read") is not True:
+        err = raw.get("error") if isinstance(raw.get("error"), str) else ""
+        return TpmView(text=_short_text("Not read" + (f": {err}" if err else ".")))
+    notes = []
+    for n in raw.get("notes") if isinstance(raw.get("notes"), list) else []:
+        if isinstance(n, dict) and n.get("level") in ("warn", "info") and isinstance(n.get("text"), str):
+            srcs = [u for u in n.get("sources") or [] if isinstance(u, str) and u.startswith("https://")][:4]
+            notes.append({"id": _short_text(str(n.get("id") or ""), 40), "level": n["level"], "text": _short_text(n["text"], 800),
+                          "sources": srcs})
+    text = raw.get("text") if isinstance(raw.get("text"), str) else ""
+    fw = raw.get("firmware") if isinstance(raw.get("firmware"), str) else ""
+    return TpmView(True, "warn" if any(n["level"] == "warn" for n in notes) else "info", _short_text(text or "a TPM 2.0"),
+                   _short_text(fw, 40), notes)
+
+
+def _short_text(text: str, limit: int = 300) -> str:
+    text = "".join(ch for ch in text if ch.isprintable())
+    return text if len(text) <= limit else text[:limit - 3] + "..."
+
+
 def build_model(inp: Inputs) -> DashboardModel:
     now = time.time() if inp.now is None else inp.now
     notices: list[Notice] = []
@@ -1149,4 +1188,4 @@ def build_model(inp: Inputs) -> DashboardModel:
     return DashboardModel(
         format=MODEL_FORMAT, generated_at=now, source=source, platform=platform, verdict=verdict, mode=mode,
         summary=summary, groups=build_groups(rows), problems=build_problems(rows), attestation=att, games=games,
-        actions=build_actions(inp, mode), notices=notices, legend=legend(gating))
+        actions=build_actions(inp, mode), notices=notices, legend=legend(gating), tpm=build_tpm(status))

@@ -9,7 +9,9 @@ identifies the PC except the names of its graphics adapters and, in a section of
   * the TPM's PCR values (TPM2_PCR_Read) and the measurement log of this start (Tbsi_Get_TCG_Log_Ex). TGOS's own parser (src/tgos/eventlog) must arrive at the
     TPM's values: this is what check MB-1 does on Linux, with the same log of the same firmware;
   * from that log: Secure Boot, the keys in the firmware's database, and programs that the firmware starts before the boot manager;
-  * whether the firmware has an IOMMU table (DMAR: Intel VT-d, IVRS: AMD-Vi), which it only offers while the IOMMU is switched on.
+  * whether the firmware has an IOMMU table (DMAR: Intel VT-d, IVRS: AMD-Vi), which it only offers while the IOMMU is switched on;
+  * the TPM's maker and firmware version (TPM2_GetCapability), and whether AMD, Activision or the Linux kernel name that firmware as faulty
+    (src/tgos/status/tpminfo.py). This never changes the exit status.
 
 It cannot see what Linux will do on this PC. "Nothing found" is therefore no promise: it means that the known obstacles in the firmware are not there.
 
@@ -30,6 +32,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from tgos import games  # noqa: E402  (standard library only; the game list needs PyYAML)
 from tgos.eventlog import tcg  # noqa: E402  (standard library only)
+from tgos.status import tpminfo  # noqa: E402  (standard library only)
 
 FIRMWARE_PCRS = range(8)
 THIRD_PARTY_CAS = (b"Microsoft Corporation UEFI CA 2011", b"Microsoft UEFI CA 2023")      # TGOS's shim is signed with both
@@ -70,8 +73,10 @@ def assess(facts: dict) -> list[tuple[str, str, str]]:
     pcrs, raw = facts.get("pcrs") or {}, facts.get("log") or b""
     if not pcrs:
         add(FIX, "TPM 2.0", "There is a TPM 2.0, but its SHA-256 registers are not in use. Enable the SHA-256 PCR bank in firmware setup.")
+        out.extend(assess_tpm(facts.get("tpm_info")))
         return out
     add(OK, "TPM 2.0", "present, SHA-256 registers in use")
+    out.extend(assess_tpm(facts.get("tpm_info")))
     if not raw:
         add(FIX, "Measurement log", "The firmware hands over no measurement log: update the firmware.")
         return out
@@ -139,6 +144,20 @@ def assess(facts: dict) -> list[tuple[str, str, str]]:
         add(INFO, "Graphics", "; ".join(gpus) + ". NVIDIA needs the NVIDIA image of TGOS (GTX 16 / RTX 20 or newer), which no real graphics card has run yet.")
     elif gpus:
         add(INFO, "Graphics", "; ".join(gpus) + ". So far one real graphics card has drawn the TGOS desktop, a Radeon RX 9070 XT.")      # evidence/physical/first-start-2026-12-10.md
+    return out
+
+
+def assess_tpm(info: dict | None) -> list[tuple[str, str, str]]:
+    """INFO lines for the TPM's type and the notes about its firmware (tgos.status.tpminfo). INFO only: they never change the exit status."""
+    if not isinstance(info, dict):
+        return []
+    if not info.get("read"):
+        return [(INFO, "TPM type", f"not read ({info.get('error') or 'no answer'})")]
+    fw = f", firmware {info['firmware']}" if info.get("firmware") else ""
+    out = [(INFO, "TPM type", f"{info.get('text')}{fw}")]
+    for n in info.get("notes") or []:
+        src = f" ({', '.join(n.get('sources') or [])})" if n.get("sources") else ""
+        out.append((INFO, "TPM firmware", f"{n.get('text')}{src}"))
     return out
 
 
@@ -258,6 +277,10 @@ def collect() -> dict:
         raise OSError("Windows' TPM service does not answer")
     try:
         facts["pcrs"] = read_pcrs(lambda cmd: submit(tbs, ctx, cmd))
+        try:
+            facts["tpm_info"] = tpminfo.describe(tpminfo.read_properties(lambda cmd: submit(tbs, ctx, cmd))).to_dict()
+        except (OSError, tpminfo.TpmInfoError, struct.error) as exc:
+            facts["tpm_info"] = tpminfo.TpmInfo(error=str(exc)).to_dict()
         size = wintypes.UINT(0)
         tbs.Tbsi_Get_TCG_Log_Ex(0, None, ctypes.byref(size))                                    # TBS_TCGLOG_SRTM_CURRENT
         if size.value:
