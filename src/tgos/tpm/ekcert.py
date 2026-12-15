@@ -60,6 +60,19 @@ def load_pem_certificates(data: bytes) -> list[x509.Certificate]:
 
 OID_TCG_KP_EK_CERTIFICATE = x509.ObjectIdentifier("2.23.133.8.1")
 OID_ANY_EXTENDED_KEY_USAGE = "2.5.29.37.0"
+# KI-90: Intel's on-die PTT CA ("ODCA 2 CSME ... PTT CA", read from the TPM) restricts its key to the purpose
+# 2.23.133.8.12, in TCG's key-purpose arc but not in TCG's OID registry (revision 0.74). It issues the EK certificates of
+# Intel PTT (seen on the development PC, PHYSICAL, evidence/physical/ek-rules-2026-12-15.md). It counts as a purpose that
+# may issue EK certificates only in a chain that ends at a key of Intel's On-Die CA hierarchy below; anywhere else a CA
+# restricted to it is refused, as every other purpose of EKU chaining (review RE-1).
+OID_INTEL_ODCA_EK_ISSUING = "2.23.133.8.12"
+# SHA-256 of the SubjectPublicKeyInfo of the anchors of Intel's On-Die CA hierarchy in data/tpm-roots/physical/intel
+# (tests/test_ekcert_intel_odca.py keeps them equal to the stored files).
+INTEL_ON_DIE_ANCHOR_KEYS = {
+    "84b25305bf5f90c399d7f520ad81f451e09b0025d0292143e1388970f9651484": "OnDie CA Root Cert Signing",
+    "c41d0c203022aa2f2758bd1eab527d6a64a99c7cb820f030649b276e753b72a8": "ODCA CA2 CSME Intermediate CA",
+    "2fd3194de47380c8b45caf6fd0fb1ab34850d52950eb5f95de633eca2a9ee528": "ODCA CA2 OSSE Intermediate CA",
+}
 OID_TPM_MANUFACTURER = x509.ObjectIdentifier("2.23.133.2.1")
 OID_TPM_MODEL = x509.ObjectIdentifier("2.23.133.2.2")
 OID_TPM_VERSION = x509.ObjectIdentifier("2.23.133.2.3")
@@ -768,8 +781,11 @@ def _issuer_problems(name: str, not_before: dt.datetime, not_after: dt.datetime,
         problems.append(f"{name} may not sign certificates (its keyUsage lacks keyCertSign)")
     # Review RE-1, EKU chaining: a CA whose extendedKeyUsage restricts its key to other purposes (a DICE Embedded CA:
     # tcg-dice-kp-eca) does not issue EK certificates, whatever profile the certificate it signed claims. A CA without
-    # an EKU is not restricted (RFC 5280 4.2.1.12); the stored ones that have one all name tcg-kp-EKCertificate.
-    if eku is not None and OID_TCG_KP_EK_CERTIFICATE.dotted_string not in eku and OID_ANY_EXTENDED_KEY_USAGE not in eku:
+    # an EKU is not restricted (RFC 5280 4.2.1.12); the stored ones that have one all name tcg-kp-EKCertificate. Intel's
+    # on-die PTT CA, which comes from the TPM, names 2.23.133.8.12: it passes here, and the walk then requires an
+    # anchor of Intel's On-Die CA hierarchy (KI-90, _odca_purpose_only).
+    if eku is not None and OID_TCG_KP_EK_CERTIFICATE.dotted_string not in eku and OID_ANY_EXTENDED_KEY_USAGE not in eku \
+            and OID_INTEL_ODCA_EK_ISSUING not in eku:
         problems.append(f"{name} may not issue EK certificates: its extended key usage names "
                         f"{', '.join(list(eku)[:4])}{' ...' if len(eku) > 4 else ''}, neither tcg-kp-EKCertificate "
                         "(2.23.133.8.1) nor anyExtendedKeyUsage (EKU chaining)")
@@ -788,6 +804,29 @@ def _issuer_problems(name: str, not_before: dt.datetime, not_after: dt.datetime,
                             f"{child_not_before:%Y-%m-%d}, the notBefore of the certificate it issued (D-043: like an "
                             "EK certificate outside its dates, a warning)")
     return problems, warnings
+
+
+def _odca_purpose_only(eku) -> bool:
+    """KI-90: does this extendedKeyUsage allow EK certificates only through Intel's on-die purpose 2.23.133.8.12?"""
+    return (eku is not None and OID_INTEL_ODCA_EK_ISSUING in eku and OID_TCG_KP_EK_CERTIFICATE.dotted_string not in eku
+            and OID_ANY_EXTENDED_KEY_USAGE not in eku)
+
+
+def _intel_on_die_anchor(anchor: TrustAnchor) -> bool:
+    try:
+        spki = anchor.public_key.public_bytes(serialization.Encoding.DER,
+                                              serialization.PublicFormat.SubjectPublicKeyInfo)
+    except Exception:  # noqa: BLE001 - a key that cannot be written out is not one of Intel's
+        return False
+    return hashlib.sha256(spki).hexdigest() in INTEL_ON_DIE_ANCHOR_KEYS
+
+
+def _strict_eku(cert: x509.Certificate):
+    try:
+        exts = _extension_map(cert.tbs_certificate_bytes)
+        return _eku(exts[OID_EXTENDED_KEY_USAGE][1]) if OID_EXTENDED_KEY_USAGE in exts else None
+    except ValueError:
+        return None
 
 
 def _strict_issuer_problems(cert: x509.Certificate, below: int, now: dt.datetime, *,
@@ -852,9 +891,11 @@ def _validate_ek_certificate(cert_der: bytes, ek: PublicArea, store: TrustStore,
                                 f"TPM-supplied chain certificate #{i} is not strict DER X.509 and was ignored (certificates "
                                 "from the TPM are never accepted leniently)")
     chain, current = [leaf], leaf
+    final_anchor, odca_only = None, []
     for _ in range(6):
         anchor = next((a for a in store.anchors if a.issues(current)), None)
         if anchor:
+            final_anchor = anchor
             res.trust, res.anchor = anchor.klass, anchor.label
             res.chain = [c.subject.rfc4514_string() for c in chain] + [anchor.display]
             if anchor.not_before and anchor.not_after and not (anchor.not_before <= now <= anchor.not_after):
@@ -881,8 +922,10 @@ def _validate_ek_certificate(cert_der: bytes, ek: PublicArea, store: TrustStore,
             break
         parent, problems, cautions = next((o for o in options if not o[1]), options[0])
         res.warnings += cautions
+        if _odca_purpose_only(parent.eku if isinstance(parent, LenientIntermediate) else _strict_eku(parent)):
+            odca_only.append(parent.subject if isinstance(parent, LenientIntermediate) else parent.subject.rfc4514_string())
         if isinstance(parent, LenientIntermediate):
-            anchor = parent.verified_by
+            anchor = final_anchor = parent.verified_by
             res.trust, res.anchor = anchor.klass, anchor.label
             res.chain = [c.subject.rfc4514_string() for c in chain] + [parent.display, anchor.display]
             res.warnings.append(f"the chain runs through {parent.subject} ({parent.label}), a non-strict-DER intermediate "
@@ -899,6 +942,11 @@ def _validate_ek_certificate(cert_der: bytes, ek: PublicArea, store: TrustStore,
         current = parent
     else:
         res.problems.append("certificate chain too long")
+    if odca_only and final_anchor is not None and not _intel_on_die_anchor(final_anchor):
+        res.problems.append(f"{'; '.join(odca_only)} may issue EK certificates only under Intel's On-Die CA: the "
+                            f"extended key usage names {OID_INTEL_ODCA_EK_ISSUING} (the purpose of Intel's on-die PTT "
+                            f"CAs, KI-90) and neither tcg-kp-EKCertificate (2.23.133.8.1) nor anyExtendedKeyUsage, and "
+                            f"the chain ends at {final_anchor.label} (EKU chaining)")
     if res.trust == "virtual" or res.model.lower() == "swtpm" or res.manufacturer_id == "00001014":
         res.trust = "virtual" if res.trust != "untrusted" else "untrusted"
         res.warnings.append("software/virtual TPM: proves the attestation path only, not physical platform trust")

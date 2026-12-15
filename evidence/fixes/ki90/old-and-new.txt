@@ -1,0 +1,7 @@
+ae04419  anchor other physical           ok=False trust=untrusted
+         problem: CN=PTT CA may not issue EK certificates: its extended key usage names 2.23.133.8.12, neither tcg-kp-EKCertificate (2.23.133.8.1) nor anyExtendedKeyUsage (EKU chaining)
+ae04419  anchor marked as Intel On-Die   ok=False trust=untrusted
+         problem: CN=PTT CA may not issue EK certificates: its extended key usage names 2.23.133.8.12, neither tcg-kp-EKCertificate (2.23.133.8.1) nor anyExtendedKeyUsage (EKU chaining)
+KI-90    anchor other physical           ok=False trust=untrusted
+         problem: CN=PTT CA; CN=Kernel CA; CN=ROM CA may issue EK certificates only under Intel's On-Die CA: the extended key usage names 2.23.133.8.12 (the purpose of Intel's on-die PTT CAs, KI-90) and neither tcg-kp-EKCertificate (2.23.133.8.1) nor anyExtendedKeyUsage, and the chain ends at test/root.pem (EKU chaining)
+KI-90    anchor marked as Intel On-Die   ok=True trust=physical
