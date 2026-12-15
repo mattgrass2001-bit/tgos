@@ -83,4 +83,4 @@ PASSED tests/test_boot_path.py::test_relabelled_pcr7_authority_cannot_hide_an_un
 PASSED tests/test_boot_path.py::test_relabelled_pcr7_authority_cannot_hide_an_unknown_authority[relabelled EV_EFI_ACTION]
 PASSED tests/test_boot_path.py::test_relabelled_pcr7_authority_cannot_hide_an_unknown_authority[relabelled EV_POST_CODE]
 PASSED tests/test_boot_path.py::test_relabelled_pcr7_authority_cannot_hide_an_unknown_authority[relabelled and re-worded as a known PCR 7 action]
-80 passed, 1 skipped in 1.89s
+80 passed, 1 skipped in 1.51s

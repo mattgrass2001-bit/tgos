@@ -989,12 +989,15 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
         if not all_known:
             reasons.append("not every boot-path verifying authority is well-known")
         if wrong_role:
-            wrong_names = [f"'{wk.match(a.spki_sha256).name}' (PCR 7 #{a.index}, logged as '{a.variable}', role "
-                           f"{', '.join(wk.match(a.spki_sha256).roles)})" for a in wrong_role[:3]]
-            reasons.append(f"{'; '.join(wrong_names)} verified an image after shim started (after its SbatLevel #{shim_start}): "
-                           "after shim only a shim vendor certificate, an enrolled MOK or a kernel signer verifies GRUB and "
-                           "the kernel, and this key is none of them (Microsoft's UEFI CAs sign shims and other UEFI "
-                           "programs, its Option ROM CA option ROMs, never a Linux kernel)")
+            keys = [wk.match(a.spki_sha256) for a in wrong_role[:3]]
+            wrong_names = [f"'{k.name}' (PCR 7 #{a.index}, logged as '{a.variable}', role {', '.join(k.roles) or 'none'})"
+                           for a, k in zip(wrong_role, keys)]
+            firmware_ca = any({"db", "option-rom"} & set(k.roles) for k in keys)
+            reasons.append(f"{'; '.join(wrong_names)} verified an image after shim started (after its SbatLevel "
+                           f"#{shim_start}): after shim only a shim vendor certificate, an enrolled MOK or a kernel signer "
+                           "verifies GRUB and the kernel"
+                           + (" (Microsoft's UEFI CAs sign shims and other UEFI programs, its Option ROM CA option ROMs, "
+                              "never a Linux kernel)" if firmware_ca else ""))
         if mb.pcr7_unexplained:
             reasons.append(f"PCR 7 events that cannot be evaluated ({', '.join(mb.pcr7_unexplained[:3])})")
         if mb.anomalies:

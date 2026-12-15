@@ -89,7 +89,8 @@ def with_moklist(moklist: bytes, log: bytes = GENUINE) -> bytes:
 
 def firmware_db_authority() -> tcg.Event:
     """PCR 7: the firmware's 'db' authority for shim (Microsoft Corporation UEFI CA 2011)."""
-    return next(e for e in tcg.parse(GENUINE).by_pcr(7) if e.type == tcg.EV_EFI_VARIABLE_AUTHORITY and e.decoded.name == "db")
+    return next(e for e in tcg.parse(GENUINE).by_pcr(7)
+                if e.type == tcg.EV_EFI_VARIABLE_AUTHORITY and e.decoded.name == "db")
 
 
 def first7(kind: int | None) -> int:
@@ -172,8 +173,8 @@ def test_sb1_an_authority_before_the_separator_relabelled_as_a_duplicate_db_conf
     by a key that is not well-known. Under its own type SB-2 fails (control); relabelled as a second 'db' configuration
     event it was only an MB-2 anomaly before the fix."""
     rogue = G.crafted()[1]
-    event = S.tcg_event(7, etype, G.variable(uefi.EFI_IMAGE_SECURITY_DATABASE, "db", uefi.guid_bytes(uefi.MICROSOFT_OWNER_GUID)
-                                             + rogue))
+    entry = uefi.guid_bytes(uefi.MICROSOFT_OWNER_GUID) + rogue
+    event = S.tcg_event(7, etype, G.variable(uefi.EFI_IMAGE_SECURITY_DATABASE, "db", entry))
     log = S.rewrite(GENUINE, insert_before={first7(tcg.EV_SEPARATOR): event})
     assert tcg.check_all(tcg.parse(log)) == []
     c = local(log)
