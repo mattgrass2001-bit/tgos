@@ -8,7 +8,7 @@ project lead to review and send. Nothing has been sent to any vendor, and no ven
 briefs for Epic, BattlEye and other vendors, dated 2026-12-15, are in [outreach/](outreach/README.md); this document is
 their technical annex.
 **Links** point to files in the TGOS repository, and "E-0xx" is a row in its [DEVELOPMENT.md](../DEVELOPMENT.md). The
-repository has been public since 2026-12-10 ([github.com/mattgrass2001-bit/tgos](https://github.com/mattgrass2001-bit/tgos)), but it has no licence yet.
+repository has been public since 2026-12-10 ([github.com/mattgrass2001-bit/tgos](https://github.com/mattgrass2001-bit/tgos)) and is under the Apache License 2.0 since 2026-12-15.
 
 > **What this submission claims, and what it does not.** TGOS has met every published EAC Linux v2 platform
 > requirement **in a lab on virtual hardware** (QEMU/KVM, OVMF Secure Boot, swtpm vTPM, emulated IOMMU) **and in the first
