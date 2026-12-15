@@ -56,7 +56,7 @@ patch any anti-cheat, does not impersonate Windows, and adds no signing keys of 
   real bootc, ostree and rpm-ostree in containers: 241 facts in 28 scenarios, [log](evidence/M4/0.1.7/helper.txt)). The
   third text is not changed: Bazzite's updater app calls the image "bazzite:stable", which belongs to the open item about
   Fedora's and Bazzite's names, and gives the date of the Bazzite base as the last update, on purpose (DEVELOPMENT.md
-  sections 5a and 6). For a PC that still runs 0.1.6, [install-and-recovery.md §6](docs/install-and-recovery.md#6-updates)
+  sections 5a and 6). For a PC that still runs 0.1.6, [install-and-recovery.md §8](docs/install-and-recovery.md#8-how-updates-were-tested-and-issues-of-old-versions)
   gives the way out, and also says how to stay on a version or go back.
 - **Only one physical PC has run it so far** (first start 2026-12-10, DEVELOPMENT.md E-062 to E-064; every start since: [record](evidence/physical/starts-2026-12-10-to-14.txt)). The project lead
   installed 0.1.7 there by hand, next to Windows, from a USB stick ([log](evidence/physical/usb-stick-0.1.7.txt)). The

@@ -91,6 +91,13 @@ tgos-tweaks $NAME="" $ACTION="":
     [[ -z $ACTION ]] || args+=("$ACTION")
     exec /usr/libexec/tgos/tgos-tweak "${args[@]}"
 
+# Check, without changing anything, the folders where Steam keeps games: a drive that is not mounted, a Windows (NTFS) drive, read-only, no permission to write, little space
+[group("gaming")]
+[no-exit-message]
+check-game-drives:
+    #!/usr/bin/bash
+    exec /usr/libexec/tgos/tgos-game-drives
+
 # Updates of TGOS: follow all new tested versions, "hold" this version (for example after going back from a bad one), follow the untested builds of the developer branch ("dev"), or change to the image for "nvidia" graphics or back to "desktop"
 [group("tgos")]
 tgos-updates WHAT="":

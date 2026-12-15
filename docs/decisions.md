@@ -86,6 +86,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-046](#d-046) | `tgos games` reads Epic games from Heroic and legendary; the Windows pre-check names the games to keep on Windows | accepted | 2026-12-15 |
 | [D-047](#d-047) | This PC's TPM and faulty TPM firmware are shown, not judged | accepted | 2026-12-15 |
 | [D-048](#d-048) | Known firmware flaws of the board and the TPM are shown, not judged, and only as far as a source states them | accepted | 2026-12-15 |
+| [D-049](#d-049) | Vendors get short briefs; the long submission is their annex, and nothing is sent without the owner | accepted (drafts) | 2026-12-15 |
 | [D-055](#d-055) | An AMD card that amdgpu would power down through ATPX on a desktop stays powered (udev rule) | accepted | 2026-12-15 |
 | [D-056](#d-056) | The health of SATA disks is read once at each start of Protected Gaming Mode, before the capability lock | accepted | 2026-12-15 |
 | [D-060](#d-060) | A loaded update gets the kernel parameters of its `kargs.d` also on the `rpm-ostree` path | accepted | 2026-12-15 |
@@ -1312,6 +1313,28 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Evidence:** E-103; [prover's report](../evidence/firmware-flaws/prover/REPORT.md), [fixes and sources](../evidence/firmware-flaws/FIXES.md),
   [tests](../evidence/firmware-flaws/unit-tests.txt); `tests/test_firmware_flaws.py`.
 
+### D-049
+
+**Vendors get short briefs; the long submission is their annex, and nothing is sent without the owner**
+
+- **Status:** accepted (drafts). Sending stays the owner's decision (D-018, KI-17), after a licence (KI-16).
+- **Decided:** 2026-12-15, on the coordinator's request for a vendor-engagement packet.
+- **Context:** [vendor-submission.md](vendor-submission.md) (2026-12-11) is a long technical document for Epic, with a short
+  section for other vendors. Since then Fortnite became `fully_verified` (E-122), and an audit found faults in the released
+  version (KI-47, KI-60 to KI-69). A vendor or publisher reading it first would meet 500 lines before the asks.
+- **Decision:** three short briefs in [outreach/](outreach/README.md): Epic's EAC Linux v2 team, BattlEye with the publishers
+  of BattlEye titles not open on Linux, and a generic one for other vendors and publishers. Each says what TGOS does by
+  design, how a verifier can check a PC, what has been shown with its level and evidence, what is not shown with the known
+  faults of the released version, and what we ask. None asks for an exception. vendor-submission.md stays the technical
+  annex; its section 9 and question 3 were brought up to date. The facts keep their homes; the outreach README lists the
+  ones to check again before sending.
+- **Rejected alternatives and why:** rewriting vendor-submission.md into one document for all vendors (too long for a first
+  contact, and most of it is Epic-specific); one brief only (BattlEye and the publishers ask different questions than Epic).
+- **Consequences:** two places summarise the same results, so a change of state must be corrected in both (the README's
+  table says which facts). An independent check of every claim against the evidence found 15 points before the drafts
+  were committed; what was changed for each is in the [claim check](../evidence/outreach/claim-check-2026-12-15.md).
+- **Evidence:** [outreach/](outreach/README.md); the claim check.
+
 ### D-055
 
 **An AMD card that amdgpu would power down through ATPX on a desktop stays powered**
@@ -1439,7 +1462,8 @@ Open decisions that only the project's owner can take are not recorded here unti
      shutdown comes while uupd still updates Flatpaks.
   3. Waiting without a limit: a slow download would hold the shutdown up for as long as it runs.
 - **Consequences:** a shutdown that comes while rpm-ostree is at work can take up to 120 s longer, plus one question to rpm-ostree
-  (at most 30 s). That happens only when this PC has a failed version on its list. The wait is for any transaction, also one that
+  (at most 30 s). *Corrected on 2026-12-15 (final review B-6, UNIT with a fake clock):* the wait can last up to
+  about 165 s, and about 285 s with the removal; still within `TimeoutStopSec=600`. That happens only when this PC has a failed version on its list. The wait is for any transaction, also one that
   the user started, because the program cannot tell them apart. D-060's drop-in (`30-`, read after this one) sets 600 s per stop
   command, more than the `20-` drop-in's 180 s.
   Still open: on the bootc path, `bootc upgrade` runs inside the updater and needs no service. rpm-ostree's service ends 60 s
@@ -1648,3 +1672,18 @@ Open decisions that only the project's owner can take are not recorded here unti
   genuine boot log, E-136).
 - **Evidence:** E-136; `tests/test_switch_from_bazzite.py`; the review's planted faults
   ([log](../evidence/fixes/first-boot/switch-mutants.txt)).
+
+### D-051
+
+**The check of the game drives is read-only and does not set up mounts**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-15 (the everyday-annoyances thread; [E-111](../DEVELOPMENT.md)).
+- **Context:** Games on a second drive fail in several ways: the drive is not mounted at login, it is NTFS, it is read-only, it belongs to root, or it was mounted with `noexec`. A cure would mean writing `/etc/fstab` or a mount unit, or changing
+  an owner, for a drive that a program cannot identify in a cloud container and that may hold Windows' data.
+- **Decision:** `ujust check-game-drives` only reads Steam's list of libraries and the table of mounts, and prints what is wrong and the command to run (`chown`, an `/etc/fstab` entry with `nofail`). It changes nothing, starts nothing and asks
+  for no password; a test runs it, over runs that reach every branch, under an audit hook that fails on any write, rename, removal or started program.
+- **Rejected alternatives and why:** (1) A recipe that mounts the drive at every start (an `/etc/fstab` line or a unit): a wrong line can stop a start, the drive may be a Windows drive that must not be touched (CLAUDE.md rule 5), and nobody
+  has tried it on a TGOS PC. (2) A recipe that changes the owner of the library: on a drive that holds other things it changes more than the games. (3) No check, only a paragraph: the causes look alike to the person (Steam shows "not installed" for most of them).
+- **Consequences:** The person runs the printed command. The recipe is useful only where Steam's list exists. Whether the messages are right on a PC is [UNTESTED] (KI-76).
+- **Evidence:** [docs/linux-annoyances.md](linux-annoyances.md), `tests/test_game_drives.py`, [record](../evidence/fixes/everyday-tweaks/README.md).
