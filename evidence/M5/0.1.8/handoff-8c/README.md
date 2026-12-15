@@ -1,7 +1,8 @@
 # HANDOFF-0.1.8 step 8 (c): the 7.3.6 kernel and the user space of the built image (2026-12-15)
 
-In the container lab on the development PC, on the images of the release run of efe0650 ([release-run.log](../release-run.log)).
-These are file checks on the images; nothing here booted. UNIT level, from the real files of the built images.
+In the container lab on the development PC. First on the images of the release run of candidate 1 (efe0650), then again on those of
+candidate 4 (ec446e5), whose release run is [release-run.log](../release-run.log). The file checks are UNIT level, from the real files
+of the built images; the boot vectors at the end are VIRTUAL.
 
 ## The kernels in the lab
 
@@ -41,7 +42,28 @@ dracut 111-5, ostree 2026.4-1, bootc 1.17.1-1).
   image shows only `systemd` as reader, the fixture also names the shared library and the kernel's `virtio_mmio` module. Neither
   changes a decision: the decisions are per key.
 
-## Still open in (c)
+## Again on candidate 4's image
 
-The 7.3.6 boot vectors (the counterpart of `tests/vectors/tgos-dev-protected` and `-general`, captured with
-`lab/guest/capture-vectors.sh` from a booted 0.1.8 system) are to be captured from the images of the final release run.
+The same checks on `localhost/tgos:0.1.8` of candidate 4 (`16637ba2ff24`): the kernel's four files have the same SHA-256 sums
+([stage-kernels-candidate-4.txt](stage-kernels-candidate-4.txt)); the early-words test and the user-space-key test pass for both
+kernels and both fixtures ([early-words-test-candidate-4.txt](early-words-test-candidate-4.txt)); the user space reads the same 263
+keys ([userspace-keys-of-the-built-image-candidate-4.txt](userspace-keys-of-the-built-image-candidate-4.txt)). One reader more:
+`tgos.mode` is now also read by `tgos-disk-health.service` (new since candidate 3), which does not change its decision.
+
+## The 7.3.6 boot vectors (VIRTUAL)
+
+The counterpart of `tests/vectors/tgos-dev-protected` and `tests/vectors/tgos-dev-general` (captured from 0.1.1 on kernel 7.3.5),
+from candidate 4: VM `tgos-dev` at the snapshot `m6-protected-0.1.8` that its release test took (45.20261207-tgos.0.1.8, kernel
+7.3.6-ogc4.1), once in Protected Gaming Mode and once in General mode after `tgos mode general --reboot`, each with
+`lab/guest/capture-vectors.sh` as `lab/image-validate.sh` uses it ([vectors.sh](vectors-7.3.6/vectors.sh),
+[run.txt](vectors-7.3.6/run.txt)). 23 files each: the EK and its certificate from the lab CA, an AK, a quote over PCR 0 to 15 with a
+fresh nonce, the event log, the IMA list, the PCRs and `runtime.txt`; `tpm2_checkquote` says `ok` for both
+([protected](vectors-7.3.6/tgos-dev-protected), [general](vectors-7.3.6/tgos-dev-general)). Everything comes from the software TPM
+of a lab VM; nothing identifies a real PC.
+
+**Not done:** the vectors are not yet in `tests/vectors/`, and no test reads them. That is a change of the tests (the kernel part's
+need for `tests/vectors/tgos-dev-protected/runtime.txt`), for a pull request into `dev`.
+
+The same start also shows the greenboot hook of candidate 4 at work ([run.txt](vectors-7.3.6/run.txt)):
+`-rwxr-xr-x. 1 root root 369 ... /usr/lib/greenboot/green.d/50-tgos-failed-updates`, and greenboot's journal: "running green check
+/usr/lib/greenboot/green.d/50-tgos-failed-updates", then "green script ... success!".
