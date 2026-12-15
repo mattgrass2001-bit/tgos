@@ -45,11 +45,11 @@ nothing does not prove there is nothing.
 
 ## Summary
 
-- The game matrix tracks 45 titles. **None is `fully_verified`**: no title has a recorded whole match on TGOS
-  (KI-32). The owner reports that Fortnite plays fully, but nothing was recorded, so it counts for nothing here
-  ([report](../evidence/owner-reports/fortnite-2026-12-15.md)). 23 have an open Linux path whose requirements TGOS meets, 7 wait for their publisher, 13 are blocked because
-  their anti-cheat has no Linux client, and 2 are unresolved ([matrix](game-compatibility-matrix.md#summary)). Of the 23,
-  only Fortnite's path publishes platform requirements; TGOS's own verifier finds them met on one PC (PHYSICAL). For the
+- The game matrix tracks 45 titles. **One is `fully_verified`: Fortnite** (EAC Linux v2). On one PC with TGOS 0.1.7 in
+  Protected Gaming Mode, two whole online matches were played and won in EAC sessions, among 8 matches with no violation
+  and no kick ([record](../evidence/physical/fortnite-2026-12-13-and-14.md), E-122). 22 more have an open Linux path whose requirements TGOS meets, 7 wait for their publisher, 13 are blocked because
+  their anti-cheat has no Linux client, and 2 are unresolved ([matrix](game-compatibility-matrix.md#summary)). Of these 23
+  open paths (Fortnite's included), only Fortnite's publishes platform requirements; TGOS's own verifier finds them met on one PC (PHYSICAL). For the
   other 22 no vendor publishes any, and TGOS checks only the preconditions that Proton itself needs (VIRTUAL, software
   rendering).
 - The gap is of three kinds. TGOS controls only the first.
@@ -75,9 +75,9 @@ Unturned: BattlEye and VAC; THE FINALS: EAC and Denuvo Anti-Cheat), so the count
 
 | Anti-cheat | Titles in the matrix | Linux path today | Platform evidence it asks for | What TGOS gives today | Main gap, and its owner |
 |---|---|---|---|---|---|
-| [EAC Linux v2](#easy-anti-cheat-linux-v2) (Epic) | 1 satisfied (Fortnite) | Windows build under Proton, Epic's system service and eBPF programs; beta since 2026-12-02 (Vendor) | TPM 2.0, measured boot, Secure Boot with listed keys only, lockdown `integrity`, kexec off, IOMMU without passthrough, BPF LSM, signed modules; a verdict on Epic's server (Vendor: `EAC-1` to `EAC-8`, `EAC-KEYS`, `EAC-ATT`) | All 14 counted checks `met` on one PC with Intel PTT (PHYSICAL, E-064). Epic's launcher: "0 failing" (PHYSICAL, E-065). The owner reports that Fortnite plays fully (no level: [reported, not recorded](../evidence/owner-reports/fortnite-2026-12-15.md)) | No record of a Fortnite run (version, match, service log), Epic's verdict never seen in a record (owner: a recorded match; Epic). One PC and one TPM type only (owner: hardware) |
+| [EAC Linux v2](#easy-anti-cheat-linux-v2) (Epic) | 1 fully verified (Fortnite, E-122) | Windows build under Proton, Epic's system service and eBPF programs; beta since 2026-12-02 (Vendor) | TPM 2.0, measured boot, Secure Boot with listed keys only, lockdown `integrity`, kexec off, IOMMU without passthrough, BPF LSM, signed modules; a verdict on Epic's server (Vendor: `EAC-1` to `EAC-8`, `EAC-KEYS`, `EAC-ATT`) | All 14 counted checks `met` on one PC with Intel PTT (PHYSICAL, E-064). Epic's launcher: "0 failing" (PHYSICAL, E-065). The owner reports that Fortnite plays fully (no level: [reported, not recorded](../evidence/owner-reports/fortnite-2026-12-15.md)) | No record of a Fortnite run (version, match, service log), Epic's verdict never seen in a record (owner: a recorded match; Epic). One PC and one TPM type only (owner: hardware) |
 | [EAC under Proton](#easy-anti-cheat-under-proton-the-older-linux-module) (older Linux module) | 13: 11 satisfied, 2 pending (Rust, FOR HONOR) | Per title, when the developer turns on EAC's Linux module (Vendor: `EAC-OPTIN`) | None published | EAC loaded and joined an online room for at most 33 s in Goose Goose Duck (PHYSICAL, E-065) | No whole match (owner). Rust and FOR HONOR: the publishers |
-| [BattlEye](#battleye) | 12: 6 satisfied (one is Fortnite), 5 pending, 1 unresolved (DayZ) | Proton BattlEye Runtime per title, or a native client; user space only (Vendor: `BE-1`, `BE-4`) | None for Linux. On Windows: no test-signing, no kernel debugger, no modified kernel, no known-vulnerable driver (Vendor: `BE-2`, `BE-3`) | Native BattlEye connected for 14 min 45 s to our own Unturned server (PHYSICAL, E-065). The Proton runtime was never run | 5 titles wait for their publishers. No deny-list of vulnerable signed kernels or modules (TGOS: `TGOS-REV-1`) |
+| [BattlEye](#battleye) | 12: Fortnite fully verified (its EAC path), 5 satisfied, 5 pending, 1 unresolved (DayZ) | Proton BattlEye Runtime per title, or a native client; user space only (Vendor: `BE-1`, `BE-4`) | None for Linux. On Windows: no test-signing, no kernel debugger, no modified kernel, no known-vulnerable driver (Vendor: `BE-2`, `BE-3`) | Native BattlEye connected for 14 min 45 s to our own Unturned server (PHYSICAL, E-065). The Proton runtime was never run | 5 titles wait for their publishers. No deny-list of vulnerable signed kernels or modules (TGOS: `TGOS-REV-1`) |
 | [Riot Vanguard](#riot-vanguard) | 2 blocked | None. Riot refused Linux in 2024 (Vendor) | Boot-start driver; TPM 2.0 and Secure Boot; HVCI, VBS and IOMMU on demand; a record of drivers loaded after boot for its on-demand mode (Vendor: `VAN-1` to `VAN-4`) | Boot state attested on one PC (PHYSICAL). IMA records module loads, but the verifier ignores them (`WIN-17`). No HVCI | A Linux client (Riot). Module attestation (TGOS). HVCI (no upstream path) |
 | [EA Javelin](#ea-javelin) | 3 blocked | None. EA is "exploring SteamOS" (Vendor: an undated job listing, reported on 2026-12-07) | Secure Boot, strict TPM 2.0; HVCI and VBS listed but not enforced; VMs and emulation named as threats (Vendor: `EA-1`) | Secure Boot and TPM (PHYSICAL). The EK chain proves a physical TPM (PHYSICAL, Intel PTT) | A Linux client and its requirements (EA) |
 | [Activision RICOCHET](#activision-ricochet) | 3 blocked | None | Kernel driver; TPM 2.0 and Secure Boot checked through Microsoft Azure Attestation (MAA), with an attestation key enrolled by a Windows tool; TPM firmware not on Activision's list; Windows 10 22H2 or later (Vendor: `RIC-1` to `RIC-4`) | TPM quote, event log and EK chain, judged by TGOS's own verifier (PHYSICAL). MAA not used. TPM firmware not checked | A Linux client and an MAA policy for Linux (Activision). A key-certification path for Linux (Microsoft) |
@@ -115,8 +115,8 @@ Epic has not published the evidence format its server checks
 
 | Gap | Owner | Way to close it |
 |---|---|---|
-| Fortnite has no record of a run on TGOS. The owner reports that it plays fully (2026-12-15), without a version, machine or log ([report](../evidence/owner-reports/fortnite-2026-12-15.md)). Epic's server verdict for a TGOS PC has never been seen in a record (KI-33). | Owner (a recorded match); Epic | Roadmap task 5 |
-| What the service needs while a protected game runs is unknown. It might need something that Protected Gaming Mode removes (threat-model risk R11). | Epic; TGOS | Record a Fortnite match with the service's log. Ask Epic ([vendor-submission.md §7](vendor-submission.md#7-requests-to-epic), question 3) |
+| Fortnite is verified on one PC only (E-122), and TGOS's own verdict at match time was not recorded. Epic's server verdict for a TGOS PC was not seen beyond Epic letting it play (KI-33). | Owner (more PCs, a match with `tgos status` before and after); Epic | Roadmap task 4 |
+| What the service needs while a protected game runs is not published. In 8 Fortnite matches in Protected Gaming Mode it logged no error and the game no violation (E-122), so nothing it needed was missing then (threat-model risk R11). | Epic; TGOS | Ask Epic ([vendor-submission.md §7](vendor-submission.md#7-requests-to-epic), question 3) |
 | Only Intel PTT on one PC was tested. AMD fTPM, discrete TPMs, AMD-Vi and NVIDIA cards never ran on real hardware (KI-36). | Owner (hardware); TGOS | Roadmap task 4 |
 | Updates and the base's own tool can lose the parameters. On the `rpm-ostree` path a new version's parameters are not applied (KI-08; a fix is on `dev`, UNIT only, D-060). `ujust check-anticheat --unset-kargs` in the 0.1.8 base removes four of them (KI-25). TGOS's own check during the start fails PM-2 at every start (KI-01; a TGOS check, not Epic's). | TGOS | Roadmap tasks 2 and 3 |
 | Key coverage for a derivative (B1), the server's evidence format and rules (B2). | Epic | The [vendor submission](vendor-submission.md) is a draft. Sending it is the owner's decision (KI-17) and needs a licence first (KI-16) |
@@ -327,9 +327,8 @@ The effect on titles is our estimate (**Assumption**).
 | 8 | A protected game-process policy | None by itself | Vendors | None |
 | 9 | A profile for vendors that ask for HVCI | None by itself; aimed at Vanguard's on-demand mode, FACEIT's high tiers, and EA if it enforces HVCI | Vendors; upstream | None |
 
-1. **A whole match, and a release check of the open paths.** One whole match in a protected session gives the matrix
-   its first `fully_verified` row (roadmap task 5). The quickest is Goose Goose Duck; the one that matters for EAC v2
-   is Fortnite. Every other title needs its own match. Beyond that, each release should be checked on a real PC with a
+1. **A whole match, and a release check of the open paths.** Fortnite has the matrix's first `fully_verified` row
+   (E-122). Every other title needs its own match; the quickest is Goose Goose Duck. Beyond that, each release should be checked on a real PC with a
    graphics card: an EAC title under Proton, a BattlEye title under Proton and Fortnite, each up to the anti-cheat's
    online session. So far two anti-cheats were run once, on 0.1.7: EAC under Proton and BattlEye's native client
    (E-065). The scripts in [lab/games](../lab/games) are a start. Its last step needs no one outside the project.
@@ -373,7 +372,7 @@ The effect on titles is our estimate (**Assumption**).
 
 - No vendor or publisher has been asked anything. Their answers could change the ranking.
 - Epic's server has never been seen to judge a TGOS PC in a record, and no other vendor's verifier has seen TGOS evidence.
-- The owner's report that Fortnite plays on TGOS has no log, version or machine behind it. It is not counted anywhere above.
+- Fortnite's verification rests on the logs of one PC, read after the matches (E-122); the owner's earlier report adds nothing to it.
 - The 45 titles were chosen by the project as notable multiplayer games. They are not a sample weighted by players.
 - Everything PHYSICAL is from one PC: Intel PTT, Intel VT-d, an AMD Radeon card, TGOS 0.1.7.
 

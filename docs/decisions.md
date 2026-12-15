@@ -80,6 +80,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-036](#d-036) | The automatic updates skip a version that greenboot took back on this PC | accepted | 2026-12-15 |
 | [D-055](#d-055) | An AMD card that amdgpu would power down through ATPX on a desktop stays powered (udev rule) | accepted | 2026-12-15 |
 | [D-060](#d-060) | A loaded update gets the kernel parameters of its `kargs.d` also on the `rpm-ostree` path | accepted | 2026-12-15 |
+| [D-061](#d-061) | At a shutdown during an update, the check for failed versions waits for rpm-ostree's service | accepted | 2026-12-15 |
 
 ## Records
 
@@ -919,7 +920,8 @@ Open decisions that only the project's owner can take are not recorded here unti
   launches. `bench/gen_game_matrix.py --check` refuses `fully_verified` without an evidence list of existing files.
 - **Rejected alternatives and why:** the earlier definition, which asked only for joining a protected session (E-065).
 - **Consequences:** no title is `fully_verified` ([game-compatibility-matrix.md](game-compatibility-matrix.md)). The
-  first one is roadmap task 5.
+  first one is roadmap task 5. *(Updated on 2026-12-15: Fortnite became the first, from two whole matches won on the
+  development PC in Protected Gaming Mode, E-122.)*
 - **Evidence:** E-065; [games record](../evidence/physical/games-2026-12-11.md);
   [bench/gen_game_matrix.py](../bench/gen_game_matrix.py).
 - Written down on 2026-12-14 from: DEVELOPMENT.md E-065; bench/gen_game_matrix.py lines 24-30 and 79-84; the same file
@@ -945,6 +947,8 @@ Open decisions that only the project's owner can take are not recorded here unti
   words now contradict, so silence would make them wrong in the other direction.
 - **Consequences:** Fortnite stays `platform_requirements_satisfied`. One recorded match, with the list in the report,
   turns the report into a run and, if the match was whole, into the first `fully_verified` row (roadmap task 5).
+  *(Updated on 2026-12-15: the PC's own logs were read afterwards and recorded the runs; E-122 made Fortnite
+  `fully_verified`. The report itself still counts for nothing.)*
 - **Evidence:** [owner's report](../evidence/owner-reports/fortnite-2026-12-15.md);
   [bench/gen_game_matrix.py](../bench/gen_game_matrix.py); `test_reports_are_shown_apart_and_change_nothing` in
   [bench/tests/test_bench.py](../bench/tests/test_bench.py).
@@ -982,8 +986,11 @@ Open decisions that only the project's owner can take are not recorded here unti
   skipped until a newer one is published or the user loads it by hand. If the project moves `stable` back to a version that is
   on this PC's list ([D-028](#d-028)), this PC does not load it; it stays on the version it runs. The drop-ins give
   `uupd.service` and `uupd-manual.service` 180 s to stop instead of Bazzite's 15 s, so that the removal fits: a shutdown during
-  an update may wait that long. A shutdown or restart while an update is running may still start the listed version once
-  (`ostree-finalize-staged.service` and the update's stop are not ordered); greenboot then takes it back again. `ujust update` shows
+  an update may wait that long. A shutdown or restart while an update is running may still start the listed version once; greenboot then takes it back
+  again. Corrected on 2026-12-15 (E-132): this record said that `ostree-finalize-staged.service` and the update's stop are not
+  ordered. They are, through `basic.target`: the update's stop, with its `ExecStopPost=`, ends before ostree writes a loaded update
+  into the boot menu (read in the units, not seen). What was open is rpm-ostree's service, which goes on loading the update after
+  the updater was stopped, and which may be stopped or not running; see [D-061](#d-061). `ujust update` shows
   only uupd's own lines (read in Bazzite's source, not seen), so the line that says the version was removed again is in the
   journal only. The list holds 20 versions at most. Not shown yet: a real greenboot way back with the program in place
   (VIRTUAL); greenboot's words were read in its source, not seen in the program.
@@ -1168,9 +1175,51 @@ Open decisions that only the project's owner can take are not recorded here unti
   kargs.d keeps the parameters as they are, while bootc adds the old kargs.d's words again; when the running version is not
   the next start, nothing is changed, while bootc still uses the running version's kargs.d. The drop-ins give each stop
   command 600 s instead of D-036's 180 s, so a shutdown that starts while the program changes the parameters can wait that
-  long. Not shown with the real rpm-ostree, in a VM or on a PC (UNIT only).
+  long. Not shown with the real rpm-ostree, in a VM or on a PC (UNIT only). Added on 2026-12-15 (E-133): a parameter of
+  `data/protected-kargs.conf` that the new version no longer names stays on the boot entry, unlike with bootc, and the journal
+  says so; it goes only when the new version gives it another value (a new `lsm=` list). `image/build/rollback-check.py` stops
+  the build for a program that may take a protected parameter away, and it lets this one pass for that reason (`KNOWN_WORDS`).
+  The first version of this program had no such rule, and every dev build stopped there.
 - **Evidence:** E-130, [record](../evidence/fixes/update-kargs/README.md); `tests/test_update_kargs.py`;
   [upstream-source.txt](../evidence/fixes/update-kargs/upstream-source.txt).
+
+### D-061
+
+**At a shutdown during an update, the check for failed versions waits for rpm-ostree's service**
+
+- **Status:** accepted. It adds to [D-036](#d-036).
+- **Decided:** 2026-12-15 (E-132).
+- **Context:** when the PC shuts down while the daily update or the updater app runs, systemd stops the updater and its
+  `rpm-ostree upgrade`. rpm-ostree's service goes on loading the update without its client: it cancels a transaction only if the
+  client went away before it started. `tgos-failed-updates after` runs in the updater's stop. It asked once what was loaded, found
+  nothing yet, and ended. The service could then finish loading a version that failed here. ostree writes a loaded update into the
+  boot menu last, after the updater's stop (through `basic.target`), so that version started once more, and greenboot took it back
+  again. rpm-ostree's service has no ordering against the updater, so at a shutdown it could also be stopped before the check
+  could ask it (read in the units and the source, [shutdown-source.txt](../evidence/fixes/failed-updates/shutdown-source.txt)).
+- **Decision:** the updaters' drop-ins (`20-tgos-failed-updates.conf`) add `After=rpm-ostreed.service`, so at a shutdown
+  rpm-ostree's service stops only after the check. When the PC shuts down (`systemctl is-system-running` says `stopping`),
+  `after` first waits while rpm-ostree's status names an active transaction, up to 120 s. Then it checks what is loaded and removes
+  a listed version as before. If the service cannot be asked during a shutdown, the journal says that a listed version may start
+  once more. Without a shutdown nothing changes: the updater waited for its own update, and a command that is still at work belongs
+  to someone else.
+- **Rejected alternatives and why:**
+  1. `rpm-ostree cancel` at a shutdown: shutdowns get quicker, but an update that was nearly loaded is lost too, and it also cancels
+     a command the user started.
+  2. Locking the loaded update's finalization with `ostree admin lock-finalization`, which needs no service: to know whether the
+     loaded update is a listed version, the program needs its image digest. That comes from rpm-ostree's or bootc's status, so a
+     second way to read it would be needed. Locking every update loaded during this run would also drop a good update whenever a
+     shutdown comes while uupd still updates Flatpaks.
+  3. Waiting without a limit: a slow download would hold the shutdown up for as long as it runs.
+- **Consequences:** a shutdown that comes while rpm-ostree is at work can take up to 120 s longer, plus one question to rpm-ostree
+  (at most 30 s). That happens only when this PC has a failed version on its list. The wait is for any transaction, also one that
+  the user started, because the program cannot tell them apart. D-060's drop-in (`30-`, read after this one) sets 600 s per stop
+  command, more than the `20-` drop-in's 180 s.
+  Still open: on the bootc path, `bootc upgrade` runs inside the updater and needs no service. rpm-ostree's service ends 60 s
+  after its last use, and starting it during a shutdown may be refused (not read). A listed version that bootc loaded right
+  before a shutdown can then still start once. A wait longer than 120 s is not covered either. UNIT only: the order at a shutdown
+  was read in the units and not seen in a VM.
+- **Evidence:** E-132, [record](../evidence/fixes/failed-updates/README.md),
+  [shutdown-source.txt](../evidence/fixes/failed-updates/shutdown-source.txt); `tests/test_failed_updates.py`.
 
 ### D-050
 

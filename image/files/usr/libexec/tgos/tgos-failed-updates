@@ -38,6 +38,7 @@ GRUB_CHOSE = "GRUB kernel fallback detected"               # the other case: not
 JOURNAL = ["journalctl", "-q", "-b", "0", "-u", "greenboot-healthcheck.service", "-o", "cat", "--no-pager"]
 FORMAT = "tgos-failed-updates/1"
 KEEP = 20                                                  # the newest entries; older versions are long gone from the registry
+SETTLE = 120                                               # s: at shutdown, the wait for an update that outlived the updater
 
 
 def to_journal() -> bool:
@@ -59,10 +60,27 @@ def run(cmd: list[str], timeout: int = 30) -> str:
     return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, check=True).stdout
 
 
+def status() -> dict:
+    """rpm-ostree's status. "deployments": the loaded (staged) update first, then the next start, then the others; it also names the
+    image of a deployment with local rpm-ostree changes, which bootc does not. "transaction": what rpm-ostree's service is doing
+    now, or null."""
+    return json.loads(run(["rpm-ostree", "status", "--json"]))
+
+
 def deployments() -> list[dict]:
-    """rpm-ostree's list: the loaded (staged) update first, then the next start, then the others. It also names the image of a
-    deployment with local rpm-ostree changes, which bootc does not."""
-    return json.loads(run(["rpm-ostree", "status", "--json"]))["deployments"]
+    return status()["deployments"]
+
+
+def ask(cmd: list[str], timeout: int = 10) -> str:
+    """What a command prints, whatever its exit code (`systemctl is-system-running` exits 1 unless the state is "running")."""
+    return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, check=False).stdout
+
+
+def stopping() -> bool:
+    try:
+        return ask(["systemctl", "is-system-running"]).strip() == "stopping"
+    except (OSError, subprocess.SubprocessError):
+        return False
 
 
 def digest(d: dict | None) -> str:
@@ -160,11 +178,35 @@ def before(unit: str) -> int:
     return 0
 
 
+def settled() -> list[dict]:
+    """The deployments once rpm-ostree's service has finished what it is doing, if the PC shuts down. A shutdown stops the updater, and
+    with it its `rpm-ostree upgrade`, but rpm-ostree's service goes on loading the update without its client (rpm-ostree 2026.3 cancels
+    only a transaction whose client went away before it started). The drop-in orders the updater after the service, so the service
+    stops only after this program (After=rpm-ostreed.service, D-036). ostree writes a loaded update into the boot menu later still."""
+    try:
+        doc = status()
+        deadline = time.monotonic() + SETTLE
+        while doc.get("transaction") and stopping():
+            if time.monotonic() > deadline:
+                log(4, f"the PC shuts down while rpm-ostree still works ({doc['transaction']!r}) after {SETTLE} s: what it loads is "
+                       "not checked against the versions that failed here")
+                return []
+            time.sleep(2)
+            doc = status()
+        return doc["deployments"]
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired, ValueError, KeyError, TypeError):
+        if stopping():
+            log(4, "the PC shuts down, and rpm-ostree's service cannot be asked now: an update that this run loaded is not checked "
+                   "against the versions that failed here. If it is one of them, it starts once more, and greenboot takes it back again.")
+            return []
+        raise
+
+
 def after(unit: str) -> int:
     entries = {e["digest"]: e for e in load()}
     if not entries:
         return 0
-    new = loaded(deployments())
+    new = loaded(settled())
     if digest(new) not in entries:
         return 0
     try:

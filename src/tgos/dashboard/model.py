@@ -944,7 +944,7 @@ def build_library(inp: Inputs, entries: list[dict], mode: str) -> tuple[LibraryV
     """The games of this user's libraries (Steam, Heroic, legendary) that the list knows (tgos.games.match: the same rule as `tgos games`)."""
     lib = inp.library
     if lib is None:
-        return LibraryView(message="Your game libraries were not read."), {}
+        return LibraryView(message="Your game libraries were not read.", note=_games.promise_note(entries)), {}
     rep = _games.match(lib, entries, mode if mode in ("protected", "general", "unmarked") else None)
     n, other = rep.games_listed, len(rep.not_listed)
     if not rep.found:
