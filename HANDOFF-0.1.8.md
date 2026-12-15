@@ -195,7 +195,8 @@ Open points of the engineers (details in each report's "Open"):
   *(2026-12-15)* Fixed: one locked loader for all of them (status F2 and F4, UNIT, E-077; KI-02).
 - The list of user-space command-line keys read from a built image, and the sweep with EFI, Secure Boot and TPM (kernel). Still open:
   step 8 (c).
-- `TGOS_RELEASED` in `image/Containerfile:40` is 2026-12-11: set it on the day of the release (base).
+- `TGOS_RELEASED` in `image/Containerfile:40`: set to 2026-12-15, the day the release run starts (base). If the tag comes much
+  later, set it again before a new release run.
 - `docker.io/library/registry:2` comes from Docker Hub in two lab scripts, a source the brief does not name (base).
 - Files, mounts and VMs left in the lab: listed in the reports of base, kernel and status ("Open", "Not proven"). The provers'
   scratch folders (`/srv/tgos-lab/work/prove-*`) and VMs (`menu-p-*`, `status-p-*`) may still be there **[UNVERIFIED]**. Several runs

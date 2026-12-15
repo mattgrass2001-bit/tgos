@@ -37,7 +37,7 @@ ARG TGOS_VARIANT=desktop
 ARG TGOS_VERSION=0.1.8
 ARG TGOS_IMAGE_VERSION
 # The date of this TGOS version. Bazzite's updater warns every day once the running image is older than a month; without a date of its own every TGOS would be as old as its Bazzite.
-ARG TGOS_RELEASED=2026-12-11T00:00:00Z
+ARG TGOS_RELEASED=2026-12-15T00:00:00Z
 ARG TGOS_BUILD_ID=dev
 # sha256 over the build context's file list (lab/image-build.sh): part of the RUN cache key, so any change in the
 # bind-mounted context invalidates the cached layer.
