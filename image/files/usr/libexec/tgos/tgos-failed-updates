@@ -185,21 +185,21 @@ def settled() -> list[dict]:
     stops only after this program (After=rpm-ostreed.service, D-036). ostree writes a loaded update into the boot menu later still."""
     try:
         doc = status()
-    except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+        deadline = time.monotonic() + SETTLE
+        while doc.get("transaction") and stopping():
+            if time.monotonic() > deadline:
+                log(4, f"the PC shuts down while rpm-ostree still works ({doc['transaction']!r}) after {SETTLE} s: what it loads is "
+                       "not checked against the versions that failed here")
+                return []
+            time.sleep(2)
+            doc = status()
+        return doc["deployments"]
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired, ValueError, KeyError, TypeError):
         if stopping():
             log(4, "the PC shuts down, and rpm-ostree's service cannot be asked now: an update that this run loaded is not checked "
                    "against the versions that failed here. If it is one of them, it starts once more, and greenboot takes it back again.")
             return []
         raise
-    deadline = time.monotonic() + SETTLE
-    while doc.get("transaction") and stopping():
-        if time.monotonic() > deadline:
-            log(4, f"the PC shuts down while rpm-ostree still works ({doc['transaction']!r}) after {SETTLE} s: what it loads is not "
-                   "checked against the versions that failed here")
-            return []
-        time.sleep(2)
-        doc = status()
-    return doc["deployments"]
 
 
 def after(unit: str) -> int:

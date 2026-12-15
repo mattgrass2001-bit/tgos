@@ -1203,8 +1203,10 @@ Open decisions that only the project's owner can take are not recorded here unti
      second way to read it would be needed. Locking every update loaded during this run would also drop a good update whenever a
      shutdown comes while uupd still updates Flatpaks.
   3. Waiting without a limit: a slow download would hold the shutdown up for as long as it runs.
-- **Consequences:** a shutdown that comes while an update is being loaded can take up to about two minutes longer. That happens
-  only when this PC has a failed version on its list. The drop-ins already allow 600 s per stop command (D-060).
+- **Consequences:** a shutdown that comes while rpm-ostree is at work can take up to 120 s longer, plus one question to rpm-ostree
+  (at most 30 s). That happens only when this PC has a failed version on its list. The wait is for any transaction, also one that
+  the user started, because the program cannot tell them apart. D-060's drop-in (`30-`, read after this one) sets 600 s per stop
+  command, more than the `20-` drop-in's 180 s.
   Still open: on the bootc path, `bootc upgrade` runs inside the updater and needs no service. rpm-ostree's service ends 60 s
   after its last use, and starting it during a shutdown may be refused (not read). A listed version that bootc loaded right
   before a shutdown can then still start once. A wait longer than 120 s is not covered either. UNIT only: the order at a shutdown

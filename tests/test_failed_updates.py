@@ -71,6 +71,8 @@ class PC:
         if cmd[:3] == ["rpm-ostree", "status", "--json"]:
             if not self.service:                            # cannot be started while the PC shuts down
                 raise subprocess.CalledProcessError(1, cmd, "", "error: Activation of org.projectatomic.rpmostree1 timed out")
+            if self.working and self.working.get("stops_after") == self.working["steps"]:
+                self.service = False                        # the service goes away in the middle of the wait
             if self.working:                                # rpm-ostree's service goes on without the updater; it ends a step later
                 self.working["steps"] -= 1
                 if self.working["steps"] < 0:
@@ -314,6 +316,16 @@ def test_at_a_shutdown_without_rpm_ostrees_service_it_says_what_may_happen(fu):
     pc.state, pc.service = "stopping", False
     assert fu.main(["x", "after", "uupd"]) == 0
     assert any(prio == 4 and "starts once more, and greenboot takes it back again" in msg for prio, msg in fu.logged)
+
+
+def test_if_rpm_ostrees_service_goes_away_during_the_wait_it_says_what_may_happen(fu):
+    pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
+    fu.main(["x", "record"])
+    assert fu.main(["x", "before", "uupd"]) == 0
+    pc.state, pc.working = "stopping", {"steps": 5, "update": (BAD, "0.1.9"), "stops_after": 3}
+    assert fu.main(["x", "after", "uupd"]) == 0
+    assert any(prio == 4 and "starts once more, and greenboot takes it back again" in msg for prio, msg in fu.logged)
+    assert not any(prio == 3 for prio, _ in fu.logged)
 
 
 def test_without_rpm_ostrees_service_and_no_shutdown_it_is_an_error_as_before(fu):

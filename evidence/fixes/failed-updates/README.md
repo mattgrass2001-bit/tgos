@@ -39,7 +39,7 @@ tests, a priority prefix only where stdout is the journal, and no claim about a 
 
 ## Results
 
-- `tests/test_failed_updates.py`: 37 tests (43 since E-132, below) with a stand-in for `rpm-ostree` and `journalctl` that answers only the exact questions
+- `tests/test_failed_updates.py`: 37 tests (44 since E-132, below) with a stand-in for `rpm-ostree` and `journalctl` that answers only the exact questions
   the program should ask. The deployments have the keys of rpm-ostree 2026.3's JSON ([helper.txt](../../M4/0.1.7/helper.txt), the
   list of keys). Among them: three days of updates that offer the failed version end with the good one as the next start; without the
   list the failed version starts next (the old behaviour); the next published version is loaded; a version loaded by hand before the
@@ -88,15 +88,19 @@ The versions are ostree 2026.4, rpm-ostree 2026.3, uupd 1.5.9 and systemd 262, a
 
 Results:
 
-- `tests/test_failed_updates.py` now has 43 tests. In the new ones, the stand-in rpm-ostree finishes loading a listed version a few
+- `tests/test_failed_updates.py` now has 44 tests. In the new ones, the stand-in rpm-ostree finishes loading a listed version a few
   questions after the shutdown began:
   - with the wait, the version is removed again;
   - without it, the version starts next (the old behaviour);
   - without a shutdown, nothing waits;
   - the wait ends after 120 s;
-  - without rpm-ostree's service during a shutdown, the journal says what may happen;
+  - without rpm-ostree's service during a shutdown, also when it goes away during the wait, the journal says what may happen;
   - without it outside a shutdown, it is an error as before.
-- [mutants.txt](mutants.txt): M23 to M27 change the new parts, and each is noticed. The program of E-087 alone fails 5 of the 43.
+- [mutants.txt](mutants.txt): M23 to M27 change the new parts, and each is noticed. The program of E-087 alone fails 6 of the 44.
+
+An independent review (a second agent) found the ordering and the program sound. Its notes are taken in: an error while the
+program waits is now handled like one before the wait, and D-061 says that the wait is for any transaction and how long it can
+take.
 
 Not shown:
 
