@@ -642,6 +642,23 @@ KNOWN = {
 }
 
 
+# Lines of game-devices-udev (the base's 71-*-gdu.rules) that set ID_INPUT_JOYSTICK before 72-tgos-input-access.rules, so that Steam Input and SDL read
+# these controllers as controllers: each names one controller by its exact name (one name prefix) or by 8BitDo's USB numbers. The first builds on GitHub
+# printed all 24 (2026-12-15, the check of the independent review's RI-4). A keyboard that carried one of these names or numbers would keep its node as a
+# controller does (KI-83, a residual); a line that matches more, or sets more, still stops the build.
+GDU = ("game-devices-udev: one game controller, named by its exact name or its maker's USB numbers, counts as a joystick so that Steam Input and SDL read it; "
+       "the rule keeps its node as a controller's")
+_GDU_LINE = 'ACTION!="remove", {s}=="input", {m}, ENV{{ID_INPUT_JOYSTICK}}="1", TAG+="uaccess"'
+KNOWN_GDU = {(f, _GDU_LINE.format(s=s, m=m)): GDU for f, s, m in (
+    *(("71-8bitdo-gdu.rules", "SUBSYSTEM", f'ATTRS{{name}}=="{n}"') for n in (
+        "8Bitdo FC30 GamePad", "8Bitdo FC30 II", "8Bitdo NES30 GamePad", "8Bitdo SFC30 GamePad", "8Bitdo SNES30 GamePad", "8Bitdo FC30 Pro",
+        "8Bitdo NES30 Pro", "8Bitdo SF30 Pro", "8Bitdo SN30 Pro", "8BitDo SN30 Pro+", "8Bitdo SF30 Pro 8BitDo SN30 Pro+", "8Bitdo Joy",
+        "8Bitdo NES30 Arcade", "8Bitdo Zero GamePad", "8Bitdo N64 GamePad", "8BitDo Pro 2", "8BitDo Pro 3", "8BitDo Arcade Stick",
+        "8BitDo Ultimate 2 Wireless")),
+    *(("71-8bitdo-gdu.rules", "SUBSYSTEM", f'ATTR{{id/vendor}}=="2dc8", ATTR{{id/product}}=="{p}"') for p in ("6006", "6003", "6009")),
+    ("71-8bitdo-gdu.rules", "SUBSYSTEMS", 'ATTRS{id/product}=="3010", ATTRS{id/vendor}=="2dc8"'),
+    ("71-personal_communication_systems_inc-gdu.rules", "SUBSYSTEM", 'ATTRS{name}=="Twin USB Gamepad*"'))}
+
 # Entries of the hardware database that change a property that 72-tgos-input-access.rules reads (independent review of E-154, RI-4): (file, "matches: PROPERTY=value"): why
 # it is all right. They are systemd v262.2's 60-input-id.hwdb (sha256 fae575e3...; tests/fixtures/udev), each named by systemd's comment; the base has systemd 262.2. A
 # device that the database calls a game controller keeps its node (as a game controller does); "id-input:modalias:" matches one product's vendor and product numbers.
@@ -675,7 +692,8 @@ KNOWN_LINES = {("cups-lp.conf", f"c /dev/lp{n} 0660 root lp - 6:{n}"): LP for n 
 
 def check(root: Path) -> list[str]:
     return [f"{f.relative_to(root)}:{n} {what}: {text}" for f, n, text, what in found(root)
-            if (f.name, text) not in KNOWN and (f.name, text) not in KNOWN_LINES and (f.name, text) not in KNOWN_HWDB]
+            if (f.name, text) not in KNOWN and (f.name, text) not in KNOWN_LINES and (f.name, text) not in KNOWN_HWDB
+            and not ((f.name, text) in KNOWN_GDU and what.startswith(f"changes a property that {TAKER} reads"))]
 
 
 def main() -> int:
@@ -686,7 +704,7 @@ def main() -> int:
     for line in bad:
         print("udev-check:", line, file=sys.stderr)
     if not bad:
-        print(f"udev-check: no rule gives input away or runs a program for a made-up device, except the {len(KNOWN) + len(KNOWN_LINES) + len(KNOWN_HWDB)} that were read")
+        print(f"udev-check: no rule gives input away or runs a program for a made-up device, except the {len(KNOWN) + len(KNOWN_LINES) + len(KNOWN_HWDB) + len(KNOWN_GDU)} that were read")
     return 1 if bad else 0
 
 

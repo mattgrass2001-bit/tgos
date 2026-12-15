@@ -836,6 +836,42 @@ def test_ri4_control_systemds_own_hardware_database_passes(tmp_path):
     assert uc.check(root) == []
 
 
+
+def gdu_files() -> dict[str, str]:
+    """The base's game-devices-udev lines that the first GitHub builds of this fix printed (tests/fixtures/udev/game-devices-udev-lines.tsv), each file
+    rebuilt with its lines at their numbers."""
+    files: dict[str, list[str]] = {}
+    for line in (REPO / "tests/fixtures/udev/game-devices-udev-lines.tsv").read_text().splitlines():
+        if line.startswith("#"):
+            continue
+        name, n, text = line.split("\t")
+        rows = files.setdefault(name, [])
+        rows.extend([""] * (int(n) - len(rows)))
+        rows[int(n) - 1] = text
+    return {name: "\n".join(rows) + "\n" for name, rows in files.items()}
+
+
+@linux
+def test_ri4_control_the_bases_game_controller_lines_pass(tmp_path):
+    """game-devices-udev (the base's 71-*-gdu.rules) makes 24 named controllers joysticks before the file, so that Steam Input and SDL read them. The first
+    builds on GitHub stopped at them; udev-check now names each line as it stands (KNOWN_GDU), for that finding only."""
+    files = gdu_files()
+    assert sum(t.count("ID_INPUT_JOYSTICK") for t in files.values()) == 24
+    assert uc.check(image_root(tmp_path, **files)) == []
+
+
+@linux
+@pytest.mark.parametrize("name, rule", [
+    ("71-8bitdo-gdu.rules", 'ACTION!="remove", SUBSYSTEM=="input", ATTRS{name}=="8BitDo*", ENV{ID_INPUT_JOYSTICK}="1", TAG+="uaccess"'),      # every name
+    ("71-8bitdo-gdu.rules", 'ACTION!="remove", SUBSYSTEM=="input", ATTR{id/vendor}=="2dc8", ENV{ID_INPUT_JOYSTICK}="1", TAG+="uaccess"'),     # every product
+    ("71-other-gdu.rules", 'ACTION!="remove", SUBSYSTEM=="input", ATTRS{name}=="8BitDo Pro 2", ENV{ID_INPUT_JOYSTICK}="1", TAG+="uaccess"'),   # another file
+    ("71-8bitdo-gdu.rules", 'ACTION!="remove", SUBSYSTEM=="input", ATTRS{name}=="8BitDo Pro 2", ENV{ID_INPUT_JOYSTICK}="1", ENV{ID_INPUT_KEY}="", '
+     'TAG+="uaccess"'),                                                                                                                     # sets more
+])
+def test_ri4_a_game_controller_line_that_matches_or_sets_more_still_stops_the_build(tmp_path, name, rule):
+    found = uc.check(image_root(tmp_path, **{name: rule + "\n"}))
+    assert any(f.startswith(f"usr/lib/udev/rules.d/{name}:1 changes a property that 72-tgos-input-access.rules reads, before it") for f in found), found
+
 # RI-5. Touchpads, touchscreens, tablets and pointing sticks under a device that a rule tags: a program could move and click the desktop's pointer with them.
 OPENRGB_DS = 'SUBSYSTEMS=="usb|hidraw", ATTRS{idVendor}=="054c", ATTRS{idProduct}=="0ce6", TAG+="uaccess", TAG+="Sony_DualSense"\n'
 DUALSENSE = [("input", "input20", {}), ("hid", "0003:054C:0CE6.0005", {}), ("usb", "1-4:1.3", {}), usb("054c", "0ce6")]
