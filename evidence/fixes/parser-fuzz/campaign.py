@@ -73,7 +73,7 @@ if not wanted or "structured-ima" in wanted:
     ok &= run("structured-ima", lambda rng: F.t_ima(F.structured_ima(rng)), save_rng)
 if not wanted or "structured-siglists" in wanted:
     ok &= run("structured-siglists", lambda rng: F.t_signature_lists(F.structured_signature_lists(rng)), save_rng)
-if not wanted or {"runtime", "http"} & wanted:
+if not wanted or {"runtime", "http", "verify-result"} & wanted:
     with contextlib.redirect_stdout(io.StringIO()):
         live = F.LiveVerifier()
     try:
@@ -84,6 +84,10 @@ if not wanted or {"runtime", "http"} & wanted:
                 with contextlib.redirect_stdout(io.StringIO()):
                     return F.t_http(live, rng)
             ok &= run("http", quiet_http, save_rng)
+        if not wanted or "verify-result" in wanted:
+            with contextlib.redirect_stdout(io.StringIO()):
+                sr = F.SignedResult(live)
+            ok &= run("verify-result", lambda rng: F.t_verify_result(live, sr, rng), save_rng)
     finally:
         live.close()
 print("no findings" if ok else "FINDINGS above")

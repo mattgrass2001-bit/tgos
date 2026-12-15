@@ -1,4 +1,4 @@
-# Fuzzing the parsers, the policy and the verifier's front end (E-218)
+# Fuzzing the parsers, the policy, the verifier's front end (E-218) and `tgos verify-result` (E-219)
 
 **Level: UNIT.** In a cloud container on `dev`, 2026-12-15. Threat model section 4.5, "D: parser is the attack surface",
 which said "fuzzing/hardening is future work".
@@ -101,6 +101,76 @@ Every finding was dealt with:
   and the campaign treats an input over 1 s as a finding.
 - **RF-7 (low):** `tests/fuzzing.py` imports two test modules (`test_verdict_r4`, `test_ima_seal`) for their genuine boot
   and simulated TPM. A rename of either breaks the import loudly. Left as is.
+
+## The relying party's side: `tgos verify-result` (E-219)
+
+A signed result is made by the verifier, but it reaches a relying party through the attesting PC, which can change it.
+`tgos verify-result` is therefore a reader of attacker-controlled input too. Its target, `t_verify_result`, takes one
+genuine result of the real verifier, made with a relying-party challenge, and checks it with every expectation pinned:
+the verifier's key, the challenge, the AK name and the EK pseudonym. The inputs are:
+
+- the result's bytes changed (45 %);
+- a JSON value changed (25 %);
+- a JSON value changed, then re-signed with the attacker's own key, which is put in the file (15 %);
+- a JSON value changed, then signed again with the verifier's own key (15 %). This stands in for any result the verifier
+  could have signed. Here the lifetime and the expectations decide.
+
+The contract has three parts:
+
+- Exit 0 only when the signed part, the signature and the key are the genuine ones, in their one spelling, with no key
+  twice.
+- For a result the verifier signed, exit 0 exactly when the documented rules hold. Those rules are written out again in
+  `acceptable`, not taken from the code.
+- Everything else gives 1 or 2, never an exception.
+
+Fields outside the signed part (`signature_alg`, extra top-level keys) are not read, so a change there may still exit 0.
+
+Fixed cases, which do not depend on a seed:
+
+- a changed verdict, and the same re-signed with the attacker's key;
+- a second `"result"` key, in either order (audit VER-3);
+- the 15 other base64 spellings of the signature (review RV-3);
+- nesting too deep for the parser (VER-4);
+- a result the verifier did sign that is expired, has no valid `expires_at` or has it as text, a lifetime over 24 h or
+  of 0 s, or another or no challenge, AK, EK or subject;
+- an empty expectation;
+- no key pinned (exit 5).
+
+Results:
+
+- 600 fuzzed results in every unit run.
+- A 90 s campaign of 51,579 inputs found nothing ([campaign.txt](campaign.txt), last part). Of those inputs, 4,765 were
+  signed again by the verifier, and verify-result agreed with the written rules on each.
+- The planted faults F11 to F18 are caught ([planted-faults.txt](planted-faults.txt)). They remove, one at a time:
+  - the Ed25519 check;
+  - the comparison with the pinned key;
+  - the refusal of a key twice;
+  - the canonical base64 check;
+  - the depth guard;
+  - the empty-expectation check;
+  - the expiry check;
+  - the lifetime check.
+
+  In all, **17 of 17** planted faults are caught.
+
+**The review found a real bug (KI-137, fixed).** The independent review ([report](review-verify-result/REPORT.md))
+found that `--challenge ""`, `--expect-ak-name ""` and `--expect-ek-pseudonym ""` were skipped. The code tested each
+option for truth instead of presence, so a result of any session with a valid signature exited 0. A relying party
+whose script passes an empty variable would accept somebody else's result.
+
+`src/tgos/cli.py` now treats an empty or blank value as unusable input (exit 2). The new test fails on the code before
+([output](verify-result-empty-expectation-on-old-code.txt)).
+
+The review's other findings:
+
+- **RF-2 (medium):** the lifetime and expectation branches were not reached by the fuzz tests, because the signature
+  fails first. Fixed: the fixed cases above, and the "signed again" inputs.
+- **RF-3 (low):** the docstring now says that unsigned fields are not read.
+- **RF-4 (low):** the genuine re-sign branch was added.
+- **RF-5:** not a finding. The fixed cases are not vacuous.
+
+The reviewer also planted six faults (G1 to G6) in the lifetime, expectation and no-key paths. Each one now has a
+fixed case written for it. F17 and F18 are two of these faults and were run here; the other four were not run again.
 
 ## What this does not show
 

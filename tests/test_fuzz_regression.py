@@ -17,9 +17,11 @@ import io
 import json
 import random
 import struct
+import time
 
 import fuzzing as F
 import pytest
+from tgos.agent import agent
 from tgos.eventlog import ima, tcg
 
 # inputs per target in every unit run (about 5 s in all); the campaign runs the same targets for minutes
@@ -33,6 +35,7 @@ STRUCTURED_LOGS = 300
 STRUCTURED_IMA = 1500
 STRUCTURED_SIGLISTS = 1500
 RUNTIME_REPORTS = 120
+SIGNED_RESULTS = 600
 HTTP_REQUESTS = 150
 
 
@@ -198,6 +201,81 @@ def test_a_renamed_ima_template_changes_nothing_the_tpm_binds(live):
                 assert not F._bound_parts_changed(orig, body), (index, name)
             seen[state] += 1
     assert seen[base_state] and seen["not_met"], dict(seen)   # the name is unbound, and a rename can still break it
+
+
+@pytest.fixture(scope="module")
+def signed_result(live):
+    with contextlib.redirect_stdout(io.StringIO()):
+        return F.SignedResult(live)
+
+
+B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+
+
+def test_verify_result_accepts_the_genuine_result_and_refuses_each_forgery(live, signed_result):
+    """Fixed cases, so they do not depend on a seed: the genuine result passes with every expectation pinned; a changed
+    verdict, the same re-signed with the attacker's own key, a second "result" key (either order), another spelling of
+    the signature's base64, and nesting too deep for the parser are refused with 1 or 2, never accepted."""
+    sr = signed_result
+    assert F.verify_result(sr, sr.text) == 0
+    forged = copy.deepcopy(sr.signed)
+    forged["result"]["verdicts"]["eac_linux_v2_platform_requirements"]["state"] = "met"
+    forged["result"]["verdicts"]["hardware_trust"] = "physical"
+    assert F.verify_result(sr, json.dumps(forged).encode()) == 1
+    assert F.verify_result(sr, json.dumps(F._resign(live, forged)).encode()) == 1
+    text = sr.text.decode()
+    forged_first = '{"result": ' + json.dumps(forged["result"]) + ", " + text.lstrip()[1:]
+    forged_last = text.rstrip()[:-1] + ', "result": ' + json.dumps(forged["result"]) + "}"
+    assert F.verify_result(sr, forged_first.encode()) == 2
+    assert F.verify_result(sr, forged_last.encode()) == 2
+    sig = sr.signed["signature"]
+    data = sig.rstrip("=")
+    last = B64.index(data[-1])
+    spellings = [data[:-1] + B64[(last & ~0xF) | k] + sig[len(data):] for k in range(16) if (last & ~0xF) | k != last]
+    assert len(spellings) == 15 and all(s != sig for s in spellings)
+    for other in spellings:
+        assert F.verify_result(sr, json.dumps(dict(sr.signed, signature=other)).encode()) == 1, other
+    assert F.verify_result(sr, b"[" * 100_000 + b"]" * 100_000) == 2
+
+
+def test_verify_result_refuses_a_signed_result_out_of_date_or_for_another_party(live, signed_result, tmp_path,
+                                                                              monkeypatch):
+    """A result the verifier did sign (signed again here with its key) is refused (1) when it is expired, has no valid
+    lifetime, or names another challenge, AK or EK. An empty expectation is unusable input (2), not skipped: before
+    review RF-1 of E-219, `--challenge ""` checked nothing and the result read as valid. With no key pinned, 5."""
+    sr, now = signed_result, time.time()
+    genuine = sr.signed["result"]
+
+    def signed_with(**changes) -> bytes:
+        return json.dumps(F.sign_genuine(live, dict(sr.signed, result=dict(copy.deepcopy(genuine), **changes)))).encode()
+
+    assert F.verify_result(sr, signed_with()) == 0
+    other = base64.b64encode(bytes(16)).decode()
+    cases = {"expired": dict(issued_at=now - 1000, expires_at=now - 400),
+             "no expires_at": dict(expires_at=None),
+             "expires_at as text": dict(expires_at=str(now + 300)),
+             "a lifetime over 24 h": dict(issued_at=now - 10, expires_at=now - 10 + 24 * 3600 + 1),
+             "a lifetime of 0 s": dict(issued_at=now + 10, expires_at=now + 10),
+             "another challenge": dict(relying_party_challenge=other),
+             "no challenge": dict(relying_party_challenge=None),
+             "another AK": dict(subject=dict(genuine["subject"], ak_name="000b" + "00" * 32)),
+             "another EK": dict(subject=dict(genuine["subject"], ek_pseudonym="00" * 16)),
+             "no subject": dict(subject=None)}
+    for name, change in cases.items():
+        assert not F.acceptable(sr, dict(genuine, **change)), name
+        assert F.verify_result(sr, signed_with(**change)) == 1, name
+    for flag in ("--challenge", "--expect-ak-name", "--expect-ek-pseudonym"):
+        for empty in ("", "  "):
+            args = list(sr.expect)
+            args[args.index(flag) + 1] = empty
+            assert F.verify_result(sr, sr.text, args) == 2, (flag, empty)
+    monkeypatch.setattr(agent, "CONFIG", tmp_path / "none.conf")      # this PC's own pinned key, if any, is not read
+    assert F.verify_result(sr, sr.text, sr.expect[2:]) == 5
+
+
+def test_a_changed_signed_result_is_never_accepted(live, signed_result):
+    seen = _run("verify-result", SIGNED_RESULTS, lambda rng: F.t_verify_result(live, signed_result, rng))
+    assert seen["exit 0"] and seen["exit 1"] and seen["exit 2"], dict(seen)
 
 
 def test_any_runtime_report_still_gets_a_signed_result(live):

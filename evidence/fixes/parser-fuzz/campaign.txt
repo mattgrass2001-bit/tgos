@@ -16,3 +16,8 @@ runtime: 10,838 inputs in 90 s; outcomes {'met_on_virtual_tpm': 6691, 'not_met':
 http: 13,045 inputs in 90 s; outcomes {'evidence 400': 6217, 'evidence 200 not_met': 2188, 'evidence 200 met_on_virtual_tpm': 718, 'session 400': 3555, 'session 200': 367}; slowest input 30.3 ms
 no findings
 exit 0
+
+# E-219, 2026-12-15 23:25 UTC: PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src python3 evidence/fixes/parser-fuzz/campaign.py 90 campaign-1 verify-result | grep -v '^\[verifier\]'
+verify-result: 51,579 inputs in 90 s; outcomes {'exit 2': 24436, 'exit 1': 19190, 'signed again, exit 0': 4304, 'exit 0': 3188, 'signed again, exit 1': 461}; slowest input 23.7 ms
+no findings
+exit 0
