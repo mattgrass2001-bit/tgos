@@ -332,6 +332,19 @@ def test_a_way_back_that_is_not_on_the_list_is_told_without_saying_that_updates_
     assert n.body == "The update that was loaded did not pass its checks at the start, so this PC runs 0.1.8 again."
 
 
+def test_an_update_that_did_not_finish_starting_is_told_as_such():
+    """GRUB started the previous version because the count of starts ended (KI-10, D-112, E-224): the update never passed a check."""
+    n = notice.update_notice_for(note("count_ended"))
+    assert n.title == "TGOS went back to the previous version" and n.opens_dashboard is False
+    assert n.body == ("The update 0.1.9 did not finish starting, several times in a row, so this PC runs 0.1.8 again. Updates skip "
+                      "0.1.9; the next version comes as usual.")
+    n = notice.update_notice_for(note("count_ended_unlisted"))
+    assert n.body == "The update 0.1.9 did not finish starting, several times in a row, so this PC runs 0.1.8 again."
+    n = notice.update_notice_for(note("count_ended", left="", now=""))
+    assert n.body == ("The update that was loaded did not finish starting, several times in a row, so this PC runs the previous version "
+                      "again. Updates skip that version; the next version comes as usual.")
+
+
 def test_nothing_is_said_for_a_normal_start_or_a_note_of_another_kind():
     for doc in (note("none"), note("something-new"), note("went_back") | {"format": "tgos-update-notice/2"},
                 {"kind": "went_back"}, {}):

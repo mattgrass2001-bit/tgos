@@ -1,0 +1,73 @@
+E-224: tests/test_failed_updates.py, tests/test_unfinalized_trigger.py and tests/test_login_notice.py as they are in this change, run on
+dev bb88f7e (before the change), in a worktree of bb88f7e with the three test files and the source excerpts they read copied in:
+  PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/test_failed_updates.py tests/test_unfinalized_trigger.py tests/test_login_notice.py -rA
+
+Result: 54 failed, 314 passed.
+
+72 tests are new (296 before, 368 now; test ids compared with `pytest --collect-only` on both trees). 54 of them fail on the old code
+(listed below). The other 18 pass on it on purpose: they check that what was right stays so.
+  - greenboot's own count of failed starts stays greenboot's: 3
+  - GRUB's choice of the previous version while the count has not ended stays off the list: 5
+  - GRUB's environment is read only after GRUB's choice: 2
+  - an end of a count that was started for another version is not this one's: 3
+  - an ended count of the same image lists nothing: 1
+  - a listed version that starts healthy comes off the list: 1
+  - at the end of the count greenboot makes the previous version the next start (a model of greenboot and GRUB alone): 1
+  - a version whose check fails gets four starts as before, without `arm`'s count: 1
+  - without this start's id nothing is counted (the old code has no `arm`, so it counts nothing either): 1
+None of the 296 tests from before fails. Only the names of the failed tests are kept.
+
+FAILED tests/test_failed_updates.py::test_a_version_that_did_not_finish_starting_goes_on_the_list
+FAILED tests/test_failed_updates.py::test_an_unreadable_grub_environment_counts_as_no_ended_count
+FAILED tests/test_failed_updates.py::test_an_ended_count_that_cannot_be_saved_is_told_without_the_list
+FAILED tests/test_failed_updates.py::test_on_the_rpm_ostree_path_the_count_names_the_checksum
+FAILED tests/test_failed_updates.py::test_a_version_that_did_not_finish_starting_is_kept_out_and_named_so
+FAILED tests/test_unfinalized_trigger.py::test_the_shutdown_starts_greenboots_count_for_the_update
+FAILED tests/test_unfinalized_trigger.py::test_a_version_that_never_finishes_its_first_start_comes_back_after_the_count[True]
+FAILED tests/test_unfinalized_trigger.py::test_a_version_that_never_finishes_its_first_start_comes_back_after_the_count[False]
+FAILED tests/test_unfinalized_trigger.py::test_a_first_start_that_passes_the_check_ends_the_count
+FAILED tests/test_unfinalized_trigger.py::test_a_counted_update_that_was_not_written_into_the_boot_menu_loses_its_count_with_the_trigger[False]
+FAILED tests/test_unfinalized_trigger.py::test_a_counted_update_that_was_not_written_into_the_boot_menu_loses_its_count_with_the_trigger[True]
+FAILED tests/test_unfinalized_trigger.py::test_a_counted_update_that_started_keeps_its_count
+FAILED tests/test_unfinalized_trigger.py::test_a_name_without_a_count_is_removed_at_the_next_start[env0-left0]
+FAILED tests/test_unfinalized_trigger.py::test_a_name_without_a_count_is_removed_at_the_next_start[env1-left1]
+FAILED tests/test_unfinalized_trigger.py::test_a_stale_name_does_not_make_greenboots_later_trigger_ours
+FAILED tests/test_unfinalized_trigger.py::test_a_name_that_cannot_be_removed_does_not_stop_the_rest
+FAILED tests/test_unfinalized_trigger.py::test_a_locked_update_is_not_counted
+FAILED tests/test_unfinalized_trigger.py::test_while_greenboot_counts_failed_starts_of_the_running_version_nothing_is_counted[2]
+FAILED tests/test_unfinalized_trigger.py::test_while_greenboot_counts_failed_starts_of_the_running_version_nothing_is_counted[0]
+FAILED tests/test_unfinalized_trigger.py::test_while_greenboot_counts_failed_starts_of_the_running_version_nothing_is_counted[-1]
+FAILED tests/test_unfinalized_trigger.py::test_without_a_loaded_update_nothing_is_asked
+FAILED tests/test_unfinalized_trigger.py::test_on_a_system_that_is_not_ostree_arm_runs_nothing
+FAILED tests/test_unfinalized_trigger.py::test_without_greenboots_trigger_nothing_is_counted[env0]
+FAILED tests/test_unfinalized_trigger.py::test_without_greenboots_trigger_nothing_is_counted[env1]
+FAILED tests/test_unfinalized_trigger.py::test_the_count_is_greenboots_setting_plus_the_first_start[GREENBOOT_MAX_BOOT_ATTEMPTS=5\n-6]
+FAILED tests/test_unfinalized_trigger.py::test_the_count_is_greenboots_setting_plus_the_first_start[GREENBOOT_MAX_BOOT_ATTEMPTS="4"\n-5]
+FAILED tests/test_unfinalized_trigger.py::test_the_count_is_greenboots_setting_plus_the_first_start[GREENBOOT_MAX_BOOT_ATTEMPTS = 2 # two\n-3]
+FAILED tests/test_unfinalized_trigger.py::test_the_count_is_greenboots_setting_plus_the_first_start[GREENBOOT_MAX_BOOT_ATTEMPTS='12'\n-13]
+FAILED tests/test_unfinalized_trigger.py::test_the_count_is_greenboots_setting_plus_the_first_start[GREENBOOT_MAX_BOOT_ATTEMPTS=99\n-100]
+FAILED tests/test_unfinalized_trigger.py::test_the_count_is_greenboots_setting_plus_the_first_start[GREENBOOT_MAX_BOOT_ATTEMPTS=2\nGREENBOOT_MAX_BOOT_ATTEMPTS=7\n-8]
+FAILED tests/test_unfinalized_trigger.py::test_the_count_is_greenboots_setting_plus_the_first_start[# GREENBOOT_MAX_BOOT_ATTEMPTS=7\n-4]
+FAILED tests/test_unfinalized_trigger.py::test_the_count_is_greenboots_setting_plus_the_first_start[GREENBOOT_MAX_BOOT_ATTEMPTS=0\n-4]
+FAILED tests/test_unfinalized_trigger.py::test_the_count_is_greenboots_setting_plus_the_first_start[GREENBOOT_MAX_BOOT_ATTEMPTS=-1\n-4]
+FAILED tests/test_unfinalized_trigger.py::test_the_count_is_greenboots_setting_plus_the_first_start[GREENBOOT_MAX_BOOT_ATTEMPTS=abc\n-4]
+FAILED tests/test_unfinalized_trigger.py::test_the_count_is_greenboots_setting_plus_the_first_start[GREENBOOT_MAX_BOOT_ATTEMPTS=100\n-4]
+FAILED tests/test_unfinalized_trigger.py::test_the_count_is_greenboots_setting_plus_the_first_start[GREENBOOT_WATCHDOG_CHECK_ENABLED=true\n-4]
+FAILED tests/test_unfinalized_trigger.py::test_the_count_is_greenboots_setting_plus_the_first_start[None-4]
+FAILED tests/test_unfinalized_trigger.py::test_arm_remounts_only_a_read_only_boot[rw]
+FAILED tests/test_unfinalized_trigger.py::test_arm_remounts_only_a_read_only_boot[None]
+FAILED tests/test_unfinalized_trigger.py::test_a_failed_write_at_the_shutdown_leaves_boot_read_only_and_is_only_logged
+FAILED tests/test_unfinalized_trigger.py::test_without_a_passing_check_in_this_start_nothing_is_counted[None]
+FAILED tests/test_unfinalized_trigger.py::test_without_a_passing_check_in_this_start_nothing_is_counted[note1]
+FAILED tests/test_unfinalized_trigger.py::test_without_a_passing_check_in_this_start_nothing_is_counted[note2]
+FAILED tests/test_unfinalized_trigger.py::test_without_a_passing_check_in_this_start_nothing_is_counted[not json]
+FAILED tests/test_unfinalized_trigger.py::test_without_a_passing_check_in_this_start_nothing_is_counted[note4]
+FAILED tests/test_unfinalized_trigger.py::test_boot_success_is_written_whatever_it_was[env0]
+FAILED tests/test_unfinalized_trigger.py::test_boot_success_is_written_whatever_it_was[env1]
+FAILED tests/test_unfinalized_trigger.py::test_a_version_whose_check_fails_gets_four_starts_as_before[True]
+FAILED tests/test_unfinalized_trigger.py::test_an_update_of_kernel_parameters_only_is_counted_but_greenboot_sees_no_other_version
+FAILED tests/test_unfinalized_trigger.py::test_arm_takes_no_argument
+FAILED tests/test_unfinalized_trigger.py::test_the_drop_in_runs_arm_at_the_shutdown_and_never_fails_it
+FAILED tests/test_unfinalized_trigger.py::test_the_build_checks_what_the_drop_in_relies_on
+FAILED tests/test_unfinalized_trigger.py::test_the_count_is_read_and_written_as_greenboot_and_grub_do
+FAILED tests/test_login_notice.py::test_an_update_that_did_not_finish_starting_is_told_as_such
