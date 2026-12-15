@@ -1,0 +1,417 @@
+# 179 distinct lines from 2934 places
+0071bd4d6c71 found=4 first=evidence/fixes/prover2-reruns/vfy_verifier__v5_runtime_only.txt
+  gating=0 advisory=0
+00f655961f6d found=11 first=evidence/M6/before-fix/phases/iommu-passthrough/measured-boot.json (json)
+  gating=0 advisory=0
+010c3851a364 found=14 first=evidence/M6/tgos-dev-0.1.1/phases/no-intel-iommu/eventlog.bin (event)
+  gating=0 advisory=0
+02494bb2ab37 found=16 first=tests/fixtures/eventlogs/fc45-mokpolicy00.eventlog.bin.gz (event)
+  gating=0 advisory=0
+06077f554e1a found=72 first=evidence/M6/tgos-dev-0.1.1/N-09a/captured-protected-evidence.json (json base64) (event)
+  gating=0 advisory=0
+0936e1f1de11 found=1 first=tests/test_cmdline_semantics.py (python)
+  gating=0 advisory=0
+09753063121f found=2 first=evidence/M5/tgos-iso-install.txt
+  gating=0 advisory=0
+09dacef61281 found=2 first=evidence/fixes/round3/review/protocol/probe.txt
+  gating=0 advisory=0
+0c106199790d found=31 first=tests/test_boot_path.py (python)
+  gating=0 advisory=0
+0c50c3d26786 found=37 first=evidence/M6/tgos-dev-0.1.1/phases/general/precondition.txt
+  gating=1 advisory=0
+  G 'protected boot command line not clean: double-quote characters in \'",\' (GRUB escapes them; the kernel toggles quoting at every \'"\' and has no escape character)'
+0e1edad90672 found=7 first=evidence/M6/tgos-dev-0.1.1/security-report.md
+  gating=0 advisory=1
+  A 'lockdown=none`: not a lockdown level - the kernel ignores it (lockdown can only be raised); remove it - not counted: K-3 judges the effective level'
+1250ac4dd497 found=1 first=tests/test_round4_protocol.py (python)
+  gating=0 advisory=0
+128bc33208c2 found=7 first=evidence/M6/tgos-dev-0.1.0/phases/general/precondition.txt
+  gating=1 advisory=0
+  G 'protected boot command line not clean: double-quote characters in \'",\' (GRUB escapes them; the kernel toggles quoting at every \'"\' and has no escape character)'
+14f844bc8710 found=1 first=evidence/audit-2026-12-15/proof-tests/checks/test_cmd_userspace_views.py (python)
+  gating=0 advisory=0
+1548961eb7dc found=7 first=evidence/M6/tgos-dev-0.1.1/phases/sb-off/precondition.txt
+  gating=1 advisory=0
+  G 'protected boot command line not clean: double-quote characters in \'",\' (GRUB escapes them; the kernel toggles quoting at every \'"\' and has no escape character)'
+1733454f3e2a found=2 first=tests/test_release_judge.py (python)
+  gating=0 advisory=0
+17ecc2dd7f82 found=17 first=evidence/M6/security-report.md
+  gating=0 advisory=0
+189e0cf320b1 found=6 first=evidence/M5/0.1.2/suite.log
+  gating=1 advisory=0
+  G 'protected boot command line not clean: single-quote characters in "bluetooth.disable_ertm=1\',", "\'secure_boot\':", "\'1\'," (GRUB escapes them; the kernel toggles quoting at every \'"\' and has no escape character)'
+1a522de3e43d found=1 first=evidence/fixes/round4/bootpath/r4b/bootpath-r4.patch
+  gating=0 advisory=0
+1a7441327f25 found=2 first=evidence/fixes/round4/image/live/live-fix4-img-run1.txt
+  gating=0 advisory=0
+1d730550ad9d found=1 first=evidence/M6/tgos-dev-0.1.0/security-report.md
+  gating=1 advisory=0
+  G 'protected boot command line not clean: double-quote characters in \'", "\', \'": "\', \'"}`\' (GRUB escapes them; the kernel toggles quoting at every \'"\' and has no escape character)'
+1e296e7ec1c7 found=4 first=evidence/M6/before-fix/phases/no-intel-iommu/eventlog.bin (event)
+  gating=0 advisory=0
+1feac2bfe4f0 found=35 first=evidence/M6/tgos-dev-0.1.1/phases/lockdown-none/precondition.txt
+  gating=0 advisory=1
+  A 'lockdown=none: not a lockdown level - the kernel ignores it (lockdown can only be raised); remove it - not counted: K-3 judges the effective level'
+24e8aa96d94f found=1 first=evidence/M5/0.1.5/release-run.log
+  gating=0 advisory=0
+255b3b999d78 found=63 first=evidence/M6/tgos-dev-0.1.1/phases/iommu-passthrough/precondition.txt
+  gating=1 advisory=0
+  G 'iommu.passthrough=1: the IOMMU default domain is passthrough (identity) - devices can DMA to all memory'
+258a8353be48 found=4 first=evidence/M6/before-fix/security-report.md
+  gating=1 advisory=0
+  G 'iommu.passthrough=1`: the IOMMU default domain is passthrough (identity) - devices can DMA to all memory'
+278a1a4469c6 found=4 first=evidence/fixes/real-pc/menu/cases.txt
+  gating=0 advisory=0
+298b5969634e found=2 first=evidence/fixes/round4b/skeptic/diff4b-policy/live/serial-pull-http-1.txt
+  gating=0 advisory=0
+2ec4fc6da8f3 found=4 first=evidence/fixes/round4/review/diff-verdict/live/live-fix4-dv2-pid1-argv.txt
+  gating=1 advisory=0
+  G '--unit: a PID 1 option: the kernel hands this unknown word to init (init/main.c unknown_bootoption), and systemd parses its argv as options (--unit X selects the boot target, --confirm-spawn lets units be skipped, --crash-shell gives a root shell; unique prefixes and the separate-argument form inclu'
+2f2363eea0cb found=5 first=evidence/M6/tgos-dev-0.1.0/phases/iommu-pt/precondition.txt
+  gating=1 advisory=0
+  G 'iommu=pt: the IOMMU default domain is passthrough (identity) - devices can DMA to all memory'
+303c0dea1200 found=1 first=evidence/M6/security-report.md
+  gating=1 advisory=0
+  G 'iommu=pt`: the IOMMU default domain is passthrough (identity) - devices can DMA to all memory'
+307a6bfa47bd found=2 first=evidence/M6/phases/iommu-pt/eventlog.bin (event)
+  gating=1 advisory=0
+  G 'iommu=pt: the IOMMU default domain is passthrough (identity) - devices can DMA to all memory'
+31651671b3c4 found=7 first=evidence/M6/security-report.md
+  gating=0 advisory=0
+32b9e6ca079c found=1 first=tests/test_protocol_hardening.py (python)
+  gating=0 advisory=0
+336632d0881f found=1 first=evidence/fixes/round3/policy-honesty-reruns/harness/pre-fix/cmdline.py.f9865d18
+  gating=0 advisory=0
+3b4d2068b3f1 found=7 first=evidence/M6/tgos-dev-0.1.1/security-report.md
+  gating=1 advisory=0
+  G 'iommu=pt`: the IOMMU default domain is passthrough (identity) - devices can DMA to all memory'
+3cedb58b267b found=3 first=evidence/M6/suite-run-N-06-rerun.log
+  gating=0 advisory=0
+3d969bc3ec4d found=1 first=evidence/M4/iommu-lock-experiment-fc45.txt
+  gating=0 advisory=0
+3edfc3494929 found=1 first=tests/test_audit_cmdline.py (python)
+  gating=1 advisory=0
+  G 'measured kernel command line malformed: not valid UTF-8: a loader that hands it over as UEFI LoadOptions (UTF-16) would alter it'
+3f6ee163759e found=12 first=tests/vectors/tgos-dev-protected/eventlog.bin (event)
+  gating=0 advisory=0
+402b1fcf6883 found=14 first=evidence/M6/tgos-dev-0.1.1/security-report.md
+  gating=1 advisory=0
+  G 'iommu.passthrough=1`: the IOMMU default domain is passthrough (identity) - devices can DMA to all memory'
+424d6e66d4a0 found=1 first=evidence/fixes/round3/policy-honesty-reruns/harness/pre-fix/cmdline.py.f9865d18
+  gating=0 advisory=0
+42815ccf0a85 found=1 first=evidence/fixes/round4/partial-at-shutdown-tests.patch
+  gating=0 advisory=0
+42979806e3ca found=1 first=evidence/fixes/round4/review/diff-verdict/live/live-fix4-dv.txt
+  gating=0 advisory=0
+446a7e2679b3 found=2 first=evidence/M6/tgos-dev-0.1.0/N-06/kexec-load.json [cmdline]
+  gating=0 advisory=0
+4507cb99cc28 found=1 first=evidence/M7/proton-tgos-0.1.4/general.txt
+  gating=0 advisory=0
+453640e83f0b found=120 first=evidence/M6/tgos-dev-0.1.1/security-report.md
+  gating=0 advisory=0
+45f457cff89f found=8 first=tests/fixtures/release-judge/leave-0.1.1.txt
+  gating=0 advisory=0
+46c1db1311e0 found=2 first=evidence/fixes/round4b/skeptic/diff4b-policy/live/serial-pull-http-1.txt
+  gating=0 advisory=0
+472a6b12d23d found=7 first=evidence/fixes/round4b/bootpath/vm_genuine_boots.log
+  gating=0 advisory=0
+494c111dcbfd found=6 first=evidence/M5/0.1.2/suite.log
+  gating=1 advisory=0
+  G 'protected boot command line not clean: single-quote characters in "bluetooth.disable_ertm=1\'}" (GRUB escapes them; the kernel toggles quoting at every \'"\' and has no escape character)'
+49ef38518e49 found=1 first=evidence/fixes/round3/policy-honesty-reruns/harness/pre-fix/cmdline.py.f9865d18
+  gating=0 advisory=0
+4ac0bd2b8533 found=3 first=evidence/fixes/prover2-reruns/vfy_collectors__a1_runtime_trust_e2e.txt
+  gating=0 advisory=0
+4b76c1c2fe89 found=7 first=evidence/M6/tgos-dev-0.1.1/phases/lockdown-none/precondition.txt
+  gating=2 advisory=0
+  G 'protected boot command line not clean: double-quote characters in \'",\' (GRUB escapes them; the kernel toggles quoting at every \'"\' and has no escape character)'
+  G 'iommu.passthrough=1",: the IOMMU default domain is passthrough (identity) - devices can DMA to all memory'
+4dd6268629dd found=1 first=data/protected-kargs.conf
+  gating=0 advisory=0
+4e161460c47a found=2 first=tests/test_audit_cmdline.py (python)
+  gating=0 advisory=0
+4e84fac65ed2 found=2 first=tests/test_bootpath_r4b.py (python)
+  gating=0 advisory=0
+50e0a22404c2 found=2 first=evidence/fixes/prover2-live-results/evidence-69146534e5f6ffe004fd5b3506812243473f5c3ac1c606abcb6927ff7331d8cf.json (json base64) (event)
+  gating=0 advisory=0
+52acc9690ba7 found=2 first=evidence/M6/tgos-dev-0.1.0/security-report.md
+  gating=1 advisory=0
+  G 'iommu.passthrough=1`: the IOMMU default domain is passthrough (identity) - devices can DMA to all memory'
+53a73d13092f found=1 first=tests/test_cmdline_semantics.py (python)
+  gating=0 advisory=0
+56e82eb1691c found=1 first=data/protected-kargs.conf
+  gating=0 advisory=0
+56ec165869f3 found=39 first=tests/vectors/tgos-dev-general/runtime.txt
+  gating=0 advisory=0
+58327eb8c7fa found=1 first=evidence/fixes/round4b/bootpath/vm_genuine_boots.log
+  gating=0 advisory=0
+59638f9535f3 found=7 first=evidence/M6/tgos-dev-0.1.0/security-report.md
+  gating=0 advisory=0
+5b08d7ca040e found=3 first=evidence/fixes/prover2-reruns/vfy_collectors__a1_runtime_trust_e2e.txt
+  gating=0 advisory=0
+5b6733ca86ef found=1 first=tests/test_audit_cmdline.py (python)
+  gating=0 advisory=0
+5c39c696f59a found=2 first=evidence/M6/phases/lockdown-none/eventlog.bin (event)
+  gating=0 advisory=1
+  A 'lockdown=none: not a lockdown level - the kernel ignores it (lockdown can only be raised); remove it - not counted: K-3 judges the effective level'
+62779620abed found=106 first=evidence/M7/run-20261202-io/results.json [cmdline]
+  gating=0 advisory=0
+6373206a6e87 found=1 first=tests/fixtures/release-judge/nvidia-0.1.1.txt
+  gating=0 advisory=0
+660cc1fc3569 found=1 first=evidence/fixes/round4b/bootpath/vm_genuine_boots.log
+  gating=0 advisory=0
+67917325b0f8 found=1 first=evidence/fixes/round4/verdict/live/live-fix4-verdict.txt
+  gating=1 advisory=0
+  G 'systemd.mask=tgos-protected-hardening.service: masks a unit for this boot (tgos-protected-hardening.service: no IOMMU type lock) - not allowed on the protected entry'
+6864fba0d8a2 found=1 first=evidence/fixes/real-pc/menu/prover/PROVER.md
+  gating=0 advisory=0
+68d447bb635d found=2 first=evidence/M6/tgos-dev-0.1.0/security-report.md
+  gating=0 advisory=0
+68d81e295165 found=2 first=evidence/fixes/round4/review/diff-system/s2_pcr8_dump.txt
+  gating=0 advisory=0
+6a73e9b98699 found=99 first=tests/vectors/tgos-dev-protected/runtime.txt
+  gating=0 advisory=0
+70b2f671e189 found=3 first=evidence/fixes/round3/review/image/r1_generator_in_image.sh
+  gating=0 advisory=0
+730ddceed8d6 found=5 first=evidence/fixes/round3/review/image/r5_sysctl_path_confinement.py (python)
+  gating=1 advisory=0
+  G "protected boot command line not clean: sysctl word 'sysctl..run.example.target' is not in canonical form (an empty path component, or a leading or trailing separator): the kernel applies it to /proc/sys/run/example/target"
+74e1f597867c found=1 first=evidence/M6/tgos-dev-0.1.0/phases/lockdown-none/precondition.txt
+  gating=2 advisory=0
+  G 'protected boot command line not clean: double-quote characters in \'",\' (GRUB escapes them; the kernel toggles quoting at every \'"\' and has no escape character)'
+  G 'iommu.passthrough=1",: the IOMMU default domain is passthrough (identity) - devices can DMA to all memory'
+77ea1a1aa73e found=1 first=evidence/fixes/round4b/bootpath/vm_genuine_boots.log
+  gating=0 advisory=0
+78dc9bbd372f found=3 first=evidence/fixes/round3/policy-honesty-reruns/harness/pre-fix/cmdline.py.f9865d18
+  gating=0 advisory=0
+795759a3500c found=14 first=evidence/M6/tgos-dev-0.1.1/phases/iommu-pt/eventlog.bin (event)
+  gating=1 advisory=0
+  G 'iommu=pt: the IOMMU default domain is passthrough (identity) - devices can DMA to all memory'
+796ade3fe76d found=1 first=tests/test_mode.py (python)
+  gating=0 advisory=0
+7c29152fcb9e found=1 first=evidence/fixes/real-pc/menu/cases.txt
+  gating=0 advisory=0
+7eae129c6972 found=5 first=evidence/M6/phases/iommu-pt/precondition.txt
+  gating=1 advisory=0
+  G 'iommu=pt: the IOMMU default domain is passthrough (identity) - devices can DMA to all memory'
+7ef03f23106b found=74 first=evidence/M6/tgos-dev-0.1.0/phases/general/measured-boot.json (json)
+  gating=0 advisory=0
+7ff8284b9f8e found=715 first=evidence/M5/0.1.2/leave.txt
+  gating=0 advisory=0
+801be45b057e found=4 first=evidence/M6/before-fix/phases/iommu-passthrough/eventlog.bin (event)
+  gating=1 advisory=0
+  G 'iommu.passthrough=1: the IOMMU default domain is passthrough (identity) - devices can DMA to all memory'
+84273b01e8bf found=1 first=evidence/M7/tests/bench-unit-tests.txt
+  gating=0 advisory=0
+86897c0786c0 found=9 first=evidence/M6/tgos-dev-0.1.0/phases/iommu-passthrough/precondition.txt
+  gating=1 advisory=0
+  G 'iommu.passthrough=1: the IOMMU default domain is passthrough (identity) - devices can DMA to all memory'
+87b0bd566a7d found=14 first=evidence/M6/tgos-dev-0.1.1/phases/iommu-passthrough/eventlog.bin (event)
+  gating=1 advisory=0
+  G 'iommu.passthrough=1: the IOMMU default domain is passthrough (identity) - devices can DMA to all memory'
+8a1d060825fc found=91 first=evidence/E-005/protected-boot-runtime.txt
+  gating=0 advisory=0
+8e8860f0adc9 found=1 first=tests/vectors/tgos-dev-protected/eventlog.yaml
+  gating=2 advisory=0
+  G 'protected boot command line not clean: double-quote characters in \'"\' (GRUB escapes them; the kernel toggles quoting at every \'"\' and has no escape character)'
+  G 'protected boot command line not clean: backslash characters in \'bluetooth.disable_ertm=1\\\\0"\' (GRUB escapes them; the kernel toggles quoting at every \'"\' and has no escape character)'
+902daffa89a9 found=1 first=evidence/M7/proton-tgos-0.1.7/general.txt
+  gating=0 advisory=0
+90ddc358b7bc found=2 first=evidence/fixes/round4c/lead/param_sweep.py (python)
+  gating=0 advisory=0
+910501530d2e found=2 first=evidence/fixes/prover2-reruns/harness/patch_experiments2.py (python)
+  gating=0 advisory=0
+912e37c6810c found=2 first=evidence/M5/0.1.2/iso/tgos-iso-install.txt
+  gating=0 advisory=0
+923ca5fcc51f found=3 first=evidence/fixes/prover2-reruns/vfy_collectors__a1_runtime_trust_e2e.txt
+  gating=0 advisory=0
+92663dfe8804 found=1 first=evidence/M6/tgos-dev-0.1.0/phases/no-intel-iommu/precondition.txt
+  gating=1 advisory=1
+  G 'protected boot command line not clean: double-quote characters in \'",\' (GRUB escapes them; the kernel toggles quoting at every \'"\' and has no escape character)'
+  A 'lockdown=none",: not a lockdown level - the kernel ignores it (lockdown can only be raised); remove it - not counted: K-3 judges the effective level'
+98f0de2f3caf found=18 first=evidence/M6/before-fix/phases/no-intel-iommu/precondition.txt
+  gating=0 advisory=0
+9988d976fe9e found=1 first=evidence/M7/proton-tgos-0.1.5/general.txt
+  gating=0 advisory=0
+99c34f980ee2 found=1 first=evidence/fixes/round4/review/diff-verdict/live/live-fix4-dv.txt
+  gating=0 advisory=0
+9a8e3f344334 found=2 first=evidence/M5/0.1.4/iso/tgos-iso-install.txt
+  gating=0 advisory=0
+9facd96a989c found=5 first=evidence/M6/phases/lockdown-none/precondition.txt
+  gating=0 advisory=1
+  A 'lockdown=none: not a lockdown level - the kernel ignores it (lockdown can only be raised); remove it - not counted: K-3 judges the effective level'
+a074b2ffd566 found=1 first=evidence/M5/0.1.6/github-update/tgos-iso-install.txt
+  gating=0 advisory=0
+a1a09f5cd83b found=4 first=tests/vectors/tgos-dev-general/eventlog.bin (event)
+  gating=0 advisory=0
+a46e33622be8 found=2 first=evidence/M5/0.1.3/iso/tgos-iso-install.txt
+  gating=0 advisory=0
+a56999abe255 found=35 first=evidence/M6/tgos-dev-0.1.1/phases/iommu-pt/precondition.txt
+  gating=1 advisory=0
+  G 'iommu=pt: the IOMMU default domain is passthrough (identity) - devices can DMA to all memory'
+a91661d2e621 found=2 first=tests/test_audit_cmdline.py (python)
+  gating=0 advisory=0
+a95064914ba0 found=1 first=evidence/fixes/real-pc/menu/cases.txt
+  gating=0 advisory=0
+abdfea325fbf found=5 first=evidence/M6/tgos-dev-0.1.0/phases/lockdown-none/precondition.txt
+  gating=0 advisory=1
+  A 'lockdown=none: not a lockdown level - the kernel ignores it (lockdown can only be raised); remove it - not counted: K-3 judges the effective level'
+ae84c7a6ef72 found=2 first=evidence/M6/tgos-dev-0.1.0/phases/lockdown-none/eventlog.bin (event)
+  gating=0 advisory=1
+  A 'lockdown=none: not a lockdown level - the kernel ignores it (lockdown can only be raised); remove it - not counted: K-3 judges the effective level'
+afb7754972a9 found=2 first=evidence/fixes/prover2-live-results/evidence-ef64b7b4f4b878c79dc3ef973459359319837daef5c1fcfda6ae9f4b3991fb05.json (json base64) (event)
+  gating=0 advisory=0
+b0328ecb9533 found=1 first=evidence/M7/proton-tgos-0.1.6/general.txt
+  gating=0 advisory=0
+b0718f9da800 found=1 first=evidence/fixes/round3/policy-honesty-reruns/harness/pre-fix/cmdline.py.f9865d18
+  gating=0 advisory=0
+b088af0771c9 found=5 first=tests/fixtures/release-judge/leave-0.1.1.txt
+  gating=0 advisory=0
+b16185f298bc found=1 first=evidence/M7/update/dry-run-vm-bench-fc45.txt
+  gating=1 advisory=0
+  G 'protected boot command line not clean: double-quote characters in \'", "\', \'": "\', \'": 127, "\' (GRUB escapes them; the kernel toggles quoting at every \'"\' and has no escape character)'
+b374d95840ab found=1 first=evidence/fixes/round4b/bootpath/vm_genuine_boots.log
+  gating=0 advisory=0
+b3d42f18c5b4 found=2 first=evidence/M5/0.1.5/iso/tgos-iso-install.txt
+  gating=0 advisory=0
+b56ddc570ed4 found=1 first=tests/test_interactive_iso.py (python)
+  gating=0 advisory=0
+b600c80c531d found=63 first=evidence/M6/tgos-dev-0.1.1/phases/no-intel-iommu/precondition.txt
+  gating=0 advisory=0
+b6eae732cb69 found=10 first=evidence/M6/N-09a/captured-protected-evidence.json (json base64) (event)
+  gating=0 advisory=0
+b70006435205 found=2 first=evidence/M6/N-06/kexec-load.json [cmdline]
+  gating=0 advisory=0
+b838ef71ecbd found=2 first=evidence/fixes/prover2-live-results/evidence-97923e64957951dac76d0f7e252b7b8862ed3f5d473c4c68045fb3f395173edf.json [proc_cmdline]
+  gating=0 advisory=0
+b85f96f2fd8e found=4 first=evidence/M6/before-fix/security-report.md
+  gating=0 advisory=0
+b96242967c1e found=2 first=evidence/M4/iommu-lock-experiment-fc45.txt
+  gating=0 advisory=0
+b9a8f7ae33dc found=3 first=evidence/M5/0.1.6/iso/tgos-iso-install.txt
+  gating=0 advisory=0
+b9d52213007b found=1 first=evidence/fixes/round4b/bootpath/vm_genuine_boots.log
+  gating=0 advisory=0
+ba6b54f53844 found=1 first=evidence/M6/tgos-dev-0.1.0/security-report.md
+  gating=1 advisory=0
+  G 'iommu=pt`: the IOMMU default domain is passthrough (identity) - devices can DMA to all memory'
+bd913b2d6bc2 found=14 first=evidence/M6/tgos-dev-0.1.1/security-report.md
+  gating=0 advisory=0
+c00551b228e5 found=3 first=evidence/fixes/prover2-reruns/vfy_collectors__a1_runtime_trust_e2e.txt
+  gating=1 advisory=0
+  G 'iommu=pt: the IOMMU default domain is passthrough (identity) - devices can DMA to all memory'
+c06fe6bf5809 found=4 first=tests/vectors/fc45-generic/eventlog.yaml
+  gating=0 advisory=0
+c18b3c7aa36d found=1 first=tests/vectors/tgos-dev-general/eventlog.yaml
+  gating=0 advisory=0
+c3af498a13e0 found=3 first=evidence/M6/suite-run-N-06-rerun.log
+  gating=0 advisory=0
+c49412f6ee29 found=1 first=evidence/M7/proton-tgos-0.1.2/general.txt
+  gating=0 advisory=0
+c55bf29fef7e found=3 first=evidence/fixes/round3/policy-honesty-reruns/harness/pre-fix/cmdline.py.f9865d18
+  gating=0 advisory=0
+c723c2ec0218 found=7 first=evidence/fixes/round4b/bootpath/vm_genuine_boots.log
+  gating=0 advisory=0
+c7bfc2027151 found=1 first=evidence/fixes/round4/image/grub_src_excerpts.txt
+  gating=0 advisory=0
+c81e1381d33f found=1 first=tests/test_verdict_r4.py (python)
+  gating=0 advisory=0
+c89b2f11f743 found=2 first=evidence/fixes/prover2-live-results/evidence-69146534e5f6ffe004fd5b3506812243473f5c3ac1c606abcb6927ff7331d8cf.json [proc_cmdline]
+  gating=0 advisory=0
+c9e078415c54 found=9 first=evidence/M6/tgos-dev-0.1.0/phases/no-intel-iommu/precondition.txt
+  gating=0 advisory=0
+ca34c9baf70e found=4 first=evidence/fixes/prover2-reruns/harness/ima_disabled_bypass.py (python)
+  gating=0 advisory=0
+ca77c8619889 found=50 first=evidence/M6/tgos-dev-0.1.1/security-report.md
+  gating=0 advisory=0
+cc2614c65632 found=18 first=evidence/M6/before-fix/phases/iommu-passthrough/precondition.txt
+  gating=1 advisory=0
+  G 'iommu.passthrough=1: the IOMMU default domain is passthrough (identity) - devices can DMA to all memory'
+ce9e43b86a2d found=2 first=evidence/M6/tgos-dev-0.1.0/phases/iommu-pt/eventlog.bin (event)
+  gating=1 advisory=0
+  G 'iommu=pt: the IOMMU default domain is passthrough (identity) - devices can DMA to all memory'
+cf621d0ab9c6 found=44 first=evidence/M7/run-20261203-tgos011/results.json [cmdline]
+  gating=0 advisory=0
+d02dfa0853e1 found=17 first=evidence/M6/tgos-dev-0.1.0/security-report.md
+  gating=0 advisory=0
+d3d23594c8ca found=1 first=evidence/physical/first-start-2026-12-10/system.txt
+  gating=0 advisory=0
+d5ca528fdbdd found=1 first=tests/test_audit_cmdline.py (python)
+  gating=0 advisory=0
+d76f7926ea94 found=1 first=evidence/M5/0.1.7/github-update/tgos-iso-install.txt
+  gating=0 advisory=0
+d781ac65d97a found=2 first=evidence/fixes/round4b/verdict/live/serial-fix4b-vd.log
+  gating=1 advisory=0
+  G "container=x: becomes PID 1's $container, so systemd believes it runs in a container (src/basic/virt.c detect_container()) and reads PID 1's arguments instead of /proc/cmdline: the initrd does not find root= and opens a password-less emergency shell, and ConditionKernelCommandLine=tgos.mode=protected"
+d7fd604f9ef1 found=1 first=evidence/M6/tgos-dev-0.1.0/security-report.md
+  gating=0 advisory=1
+  A 'lockdown=none`: not a lockdown level - the kernel ignores it (lockdown can only be raised); remove it - not counted: K-3 judges the effective level'
+dacc940859b1 found=1 first=evidence/fixes/round4b/bootpath/vm_genuine_boots.log
+  gating=0 advisory=0
+db1f78691957 found=1 first=evidence/M6/tgos-dev-0.1.0/phases/iommu-passthrough/precondition.txt
+  gating=2 advisory=0
+  G 'protected boot command line not clean: double-quote characters in \'",\' (GRUB escapes them; the kernel toggles quoting at every \'"\' and has no escape character)'
+  G 'iommu=pt",: the IOMMU default domain is passthrough (identity) - devices can DMA to all memory'
+dc27bbd92e32 found=7 first=evidence/M6/tgos-dev-0.1.1/phases/no-intel-iommu/precondition.txt
+  gating=1 advisory=1
+  G 'protected boot command line not clean: double-quote characters in \'",\' (GRUB escapes them; the kernel toggles quoting at every \'"\' and has no escape character)'
+  A 'lockdown=none",: not a lockdown level - the kernel ignores it (lockdown can only be raised); remove it - not counted: K-3 judges the effective level'
+dc648b998f4b found=1 first=evidence/fixes/prover2-live-results/evidence-97923e64957951dac76d0f7e252b7b8862ed3f5d473c4c68045fb3f395173edf.json (json base64) (event)
+  gating=0 advisory=0
+de8923983200 found=1 first=tests/test_cmdline_semantics.py (python)
+  gating=0 advisory=0
+dedc550b6623 found=1 first=evidence/fixes/round4b/skeptic/diff4b-policy/live/live_sk4bp.txt
+  gating=0 advisory=0
+e10b7d520f9e found=58 first=evidence/M5/update-test-iso-0.1.0-to-0.1.1.txt
+  gating=0 advisory=0
+e34dd269ba71 found=270 first=evidence/M6/tgos-dev-0.1.1/N-06/state-before-kexec.json [cmdline]
+  gating=0 advisory=0
+e5e67e5124d3 found=16 first=evidence/M6/tgos-dev-0.1.1/phases/general/eventlog.bin (event)
+  gating=0 advisory=0
+e7d268706c34 found=315 first=tests/vectors/fc45-generic/runtime.txt
+  gating=0 advisory=0
+e81e46729c2b found=3 first=evidence/M5/0.1.7/iso/tgos-iso-install.txt
+  gating=0 advisory=0
+ee478ba5edc0 found=2 first=evidence/fixes/round4/image/live/live-fix4-img-run1.txt
+  gating=0 advisory=0
+eea6bb78c8bc found=2 first=evidence/M6/tgos-dev-0.1.0/phases/iommu-passthrough/eventlog.bin (event)
+  gating=1 advisory=0
+  G 'iommu.passthrough=1: the IOMMU default domain is passthrough (identity) - devices can DMA to all memory'
+ef155935fba0 found=1 first=evidence/M6/security-report.md
+  gating=0 advisory=1
+  A 'lockdown=none`: not a lockdown level - the kernel ignores it (lockdown can only be raised); remove it - not counted: K-3 judges the effective level'
+f07f848e99c4 found=14 first=evidence/M6/tgos-dev-0.1.1/N-06/kexec-load.json [cmdline]
+  gating=0 advisory=0
+f1018eb55863 found=20 first=evidence/M7/run-20261202-io/serial/boot-002-diag-protected-lazy.log
+  gating=1 advisory=0
+  G 'iommu.strict=0: lazy IOTLB invalidation leaves a DMA window'
+f24b3b44c377 found=1 first=tests/test_audit_cmdline.py (python)
+  gating=0 advisory=0
+f295520cc676 found=8 first=evidence/M6/tgos-dev-0.1.1/security-report.md
+  gating=1 advisory=0
+  G 'protected boot command line not clean: double-quote characters in \'", "\', \'": "\', \'"}`\' (GRUB escapes them; the kernel toggles quoting at every \'"\' and has no escape character)'
+f30e0592b7fb found=1 first=evidence/fixes/round3/review/protocol/probe.txt
+  gating=0 advisory=0
+f3da9cc9cbc2 found=7 first=evidence/M6/tgos-dev-0.1.1/phases/iommu-passthrough/precondition.txt
+  gating=2 advisory=0
+  G 'protected boot command line not clean: double-quote characters in \'",\' (GRUB escapes them; the kernel toggles quoting at every \'"\' and has no escape character)'
+  G 'iommu=pt",: the IOMMU default domain is passthrough (identity) - devices can DMA to all memory'
+f44f98f1ad0d found=1 first=evidence/fixes/round4/bootpath/r4b/bootpath-r4.patch
+  gating=0 advisory=0
+f6157f1fa26c found=1 first=evidence/M6/security-report.md
+  gating=0 advisory=0
+f87c270d01f5 found=7 first=evidence/M5/0.1.2/nvidia-open.txt
+  gating=0 advisory=0
+f954a4d63d0f found=1 first=tests/test_mode.py (python)
+  gating=0 advisory=0
+f9de4c66029e found=1 first=evidence/fixes/round3/skeptic/image/live/live-fix3-skimg.txt
+  gating=2 advisory=0
+  G "protected boot command line not clean: sysctl word 'sysctl..sys.kernel.mm.transparent_hugepage.khugepaged.defrag' is not in canonical form (an empty path component, or a leading or trailing separator): the kernel applies it to /proc/sys/sys/kernel/mm/transparent_hugepage/khugepaged/defrag"
+  G 'systemd.mask=tgos-protected-hardening.service: masks a unit for this boot (tgos-protected-hardening.service: no IOMMU type lock) - not allowed on the protected entry'
+f9f2bdf79656 found=1 first=evidence/M7/proton-tgos-0.1.3/general.txt
+  gating=0 advisory=0
+fdd7a597d5ef found=2 first=evidence/M6/tgos-dev-0.1.0/phases/no-intel-iommu/eventlog.bin (event)
+  gating=0 advisory=0
+ffff6dd115e0 found=14 first=evidence/M6/tgos-dev-0.1.1/phases/lockdown-none/eventlog.bin (event)
+  gating=0 advisory=1
+  A 'lockdown=none: not a lockdown level - the kernel ignores it (lockdown can only be raised); remove it - not counted: K-3 judges the effective level'

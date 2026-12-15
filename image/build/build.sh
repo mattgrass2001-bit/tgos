@@ -122,6 +122,7 @@ spec = importlib.util.spec_from_loader("k", importlib.machinery.SourceFileLoader
 m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
 words = m.kargs_d(pathlib.Path("/"))
 assert "tgos.mode=protected" in words, words
+assert {"lockdown", "lsm", "tgos.mode"} <= m.protected_keys(), m.protected_keys()     # it never takes these away (rollback-check.py, KNOWN_WORDS)
 print("tgos-update-kargs reads", len(words), "kernel parameters from /usr/lib/bootc/kargs.d")
 PY
 /usr/libexec/tgos/tgos-mode --bogus >/dev/null 2>&1 && { echo "tgos-mode accepted an unknown option" >&2; exit 1; }

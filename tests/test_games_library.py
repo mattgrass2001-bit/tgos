@@ -238,7 +238,7 @@ def test_cli_without_steam_points_to_the_whole_list(user, capsys, tmp_path):
     rc, out, _ = run(capsys, "--home", str(tmp_path))
     assert rc == 1 and "No game library was found" in out and "tgos games --all" in out and "Fortnite" not in out
     rc, out, _ = run(capsys, "--home", str(tmp_path), "--all")
-    assert rc == 1 and "[Linux path open] Fortnite, anti-cheat: Easy Anti-Cheat, BattlEye" in out
+    assert rc == 1 and "[Played on TGOS] Fortnite, anti-cheat: Easy Anti-Cheat, BattlEye" in out            # fully_verified since E-122
     assert "[Needs Windows] VALORANT" in out or "[Needs Windows] Valorant" in out
 
 
@@ -534,7 +534,7 @@ def test_heroic_and_legendary_add_epic_games(tmp_path):
     rep = G.match(lib, real_entries(), "general")
     assert rep.found and not rep.steam_found and rep.games_listed == 1 and rep.not_listed == ["Overcooked"]
     (m,) = rep.listed
-    assert (m.id, m.appid, m.launcher, m.launcher_id, m.advice.kind) == ("fortnite", None, "epic", "Fortnite", "open")
+    assert (m.id, m.appid, m.launcher, m.launcher_id, m.advice.kind) == ("fortnite", None, "epic", "Fortnite", "verified")
     assert "ujust tgos-mode protected" in m.advice.text
     assert not G.read_library(tmp_path, other_launchers=False).others
 
@@ -620,10 +620,10 @@ def test_the_windows_precheck_names_the_games_to_keep_on_windows(tmp_path):
     text = "\n".join(lines)
     assert lines[0] == "Keep Windows for these: their anti-cheat runs only on Windows:"
     order = ["Apex Legends (anti-cheat: Javelin)", "League of Legends", "VALORANT", "Keep Windows for these too", "Rainbow Six Siege X",
-             "These have a Linux path that TGOS meets", "ELDEN RING", "Fortnite (anti-cheat: Easy Anti-Cheat, BattlEye)"]
+             "These have a Linux path that TGOS meets", "Fortnite (anti-cheat: Easy Anti-Cheat, BattlEye)", "ELDEN RING"]   # played first
     assert [text.index(x) for x in order] == sorted(text.index(x) for x in order), text
     assert "2 other installed game(s) are not on TGOS's list" in text and "choose Windows in the boot menu" in text
-    assert counts == {"read": True, "verified": 0, "open": 2, "pending": 1, "windows": 3, "unknown": 0, "not_listed": 2}   # finding 1
+    assert counts == {"read": True, "verified": 1, "open": 1, "pending": 1, "windows": 3, "unknown": 0, "not_listed": 2}   # finding 1
     assert not any(isinstance(v, str) for v in counts.values())                # the --json file gets no names
 
 
@@ -654,7 +654,7 @@ def test_the_windows_precheck_prints_games_and_writes_only_counts(tmp_path, monk
     out = capsys.readouterr().out
     assert "Your games (from the lists of Steam, the Epic Games Launcher and the Riot Client" in out and "    VALORANT (anti-cheat: Riot Vanguard)" in out
     saved = json.loads(out_file.read_text())
-    assert saved[-1] == {"result": "INFO", "item": "Games", "counts": {"read": True, "verified": 0, "open": 2, "pending": 1, "windows": 3,
+    assert saved[-1] == {"result": "INFO", "item": "Games", "counts": {"read": True, "verified": 1, "open": 1, "pending": 1, "windows": 3,
                                                                         "unknown": 0, "not_listed": 2}}
     assert "VALORANT" not in out_file.read_text() and "Stardew" not in out_file.read_text()
     assert pc.main(["--no-games"]) == 0 and "Your games" not in capsys.readouterr().out
@@ -728,7 +728,7 @@ def test_p2_f6_the_precheck_prints_names_the_console_cannot_show(monkeypatch):
 def test_p2_f7_fortnite_from_heroic_names_epics_own_way(tmp_path):
     legendary(tmp_path, Fortnite="Fortnite")
     (m,) = G.match(G.read_library(tmp_path), real_entries(), "protected").listed
-    assert m.advice.kind == "open" and m.advice.text.endswith(G.THROUGH_HEROIC)
+    assert m.advice.kind == "verified" and m.advice.text.endswith(G.THROUGH_HEROIC)
     windows = tmp_path / "win"
     epic_item(windows / "Manifests", "A", AppName="Fortnite", DisplayName="Fortnite")
     lib = G.Library()

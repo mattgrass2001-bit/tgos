@@ -1,0 +1,105 @@
+# evidence/audit-2026-12-15/fixes/cmdline_mutants.py on the second-round tree: the reviewer's 16 planted faults (M15 moved to the new
+# dracut call) and 8 for the second-round changes (S1 to S8), against tests/test_audit_cmdline.py. M0 is the control: no fault.
+M0 control: no fault planted
+    NOT CAUGHT: 187 passed in 0.63s
+M1 systemd: only " quotes (drop ')
+    CAUGHT: 8 failed, 179 passed in 0.66s
+       test_systemd_split_port[p='x y' q="a b"-words3]
+       test_systemd_split_port[p='"' "it's"-words4]
+       test_systemd_split_port[a''b '' ""-words5]
+M2 kmod: no put-back of the leading quote
+    CAUGHT: 1 failed, 186 passed in 0.66s
+       test_kmod_kcmdline_port["m.n=o p" q.r="s t"-options1]
+M3 kmod_tokens: only the first parameter of an option text
+    CAUGHT: 1 failed, 186 passed in 0.67s
+       test_kmod_options_are_read_by_the_kernels_module_parameter_parser
+M4 module options: alias rule removed
+    CAUGHT: 10 failed, 177 passed in 0.70s
+       test_cmd2_module_option_given_for_an_alias_fails_k6[remote-char-major-10-196.enable_unsafe_noiommu_mode=1]
+       test_cmd2_module_option_given_for_an_alias_fails_k6[remote-cpu:type:x86,ven0000fam0006mod009A:feature:,0000.vmentry_l1d_flush=never]
+       test_cmd2_module_option_given_for_an_alias_fails_k6[remote-char-major-10-232.nx_huge_pages=off]
+M5 userspace_findings: 'judged' skip removed (duplicates)
+    CAUGHT: 8 failed, 179 passed in 0.73s
+       test_rc3_a_word_the_kernel_counted_is_not_counted_again_in_a_user_space_reading[systemd.debug_shell=1]
+       test_rc3_a_word_the_kernel_counted_is_not_counted_again_in_a_user_space_reading[systemd.debug_shell]
+       test_rc3_a_word_the_kernel_counted_is_not_counted_again_in_a_user_space_reading[rd.systemd.debug_shell=1]
+M6 userspace_tokens: names not normalised ('-' != '_')
+    CAUGHT: 2 failed, 185 passed in 0.70s
+       test_rc3_dash_spelling_of_a_hidden_systemd_word_is_counted[systemd.debug-shell=1]
+       test_rc3_dash_spelling_of_a_hidden_systemd_word_is_counted[rd.systemd.debug-shell]
+M7 module options: kgdb alias branch removed
+    CAUGHT: 2 failed, 185 passed in 0.68s
+       test_rc3_kgdb_option_for_another_module_name_is_counted[char-major-4-64.kgdboc=ttyS0]
+       test_rc3_kgdb_option_for_another_module_name_is_counted[serial8250.kgdbwait]
+M8 module options: virtio_mmio only for its own module
+    CAUGHT: 1 failed, 186 passed in 0.66s
+       test_rc3_virtio_mmio_device_for_another_module_name_is_counted
+M9 userspace_findings: value None passed to the predicate
+    CAUGHT: 12 failed, 175 passed in 0.75s
+       test_cmd1_debug_word_between_single_quotes_fails_k6[remote-systemd.debug_shell]
+       test_cmd1_debug_word_between_single_quotes_fails_k6[local-systemd.debug_shell]
+       test_cmd1_word_inside_one_spaced_argument_that_a_shell_splits_off[rd.break]
+M10 kmod: underscores() not applied to the module name
+    CAUGHT: 1 failed, 186 passed in 0.64s
+       test_kmod_kcmdline_port[a-b.c-d=1-options7]
+M11 unit_control_params: user-space words not read
+    CAUGHT: 1 failed, 186 passed in 0.62s
+       test_rc3_protected_line_names_a_unit_word_that_only_a_user_space_reading_sees
+M12 userspace readings: shell reading dropped
+    CAUGHT: 4 failed, 183 passed in 0.66s
+       test_cmd1_word_inside_one_spaced_argument_that_a_shell_splits_off[rd.break]
+       test_cmd1_word_inside_one_spaced_argument_that_a_shell_splits_off[rd.shell=1]
+       test_cmd1_word_inside_one_spaced_argument_that_a_shell_splits_off[rd.systemd.break=pre-mount]
+M13 kmod: a quoted space in the value ends the option
+    CAUGHT: 3 failed, 184 passed in 0.63s
+       test_kmod_kcmdline_port["m.n=o p" q.r="s t"-options1]
+       test_kmod_kcmdline_port[modprobe.blacklist=a,b x.y="1-options9]
+       test_rc1_kmod_port_ends_an_option_at_every_c_space[a.b="1\t2" c.d=1-options4]
+M14 module options: advisory kept out of K-6
+    CAUGHT: 1 failed, 186 passed in 0.65s
+       test_cmd2_control_harmless_module_options_stay_uncounted[tail3-warn]
+M15 dracut reading: stops at '--'
+    CAUGHT: 7 failed, 180 passed in 0.70s
+       test_dracut_getarg_split_port[a -- b "c d" e="1 2"-args0]
+       test_rc2_dracut_word_after_a_second_dashes_behind_nbsp_fails_k6[remote-rd.break]
+       test_rc2_dracut_word_after_a_second_dashes_behind_nbsp_fails_k6[remote-rd.shell]
+M16 module options: 'own' ignores the value (any kernel occurrence of the name)
+    CAUGHT: 1 failed, 186 passed in 0.65s
+       test_rc3_module_option_after_dashes_counts_although_the_kernel_saw_the_same_name_with_a_safe_value
+S1 kmod: only ' ' and newline end an option (RC-1 undone)
+    CAUGHT: 42 failed, 145 passed in 1.00s
+       test_rc1_kmod_port_ends_an_option_at_every_c_space[a=b\tc.d=1-options0]
+       test_rc1_kmod_port_ends_an_option_at_every_c_space[a.b.c\x0bc.d=1-options1]
+       test_rc1_kmod_port_ends_an_option_at_every_c_space[a"b"\x0cc.d=1-options2]
+S2 kmod: tab is no separator
+    CAUGHT: 15 failed, 172 passed in 0.77s
+       test_rc1_kmod_port_ends_an_option_at_every_c_space[a=b\tc.d=1-options0]
+       test_rc1_module_option_after_dashes_behind_a_c_space_fails_k6[remote-vfio.enable_unsafe_noiommu_mode=1-\t]
+       test_rc1_module_option_after_dashes_behind_a_c_space_fails_k6[remote-vfio_pci.disable_denylist=1-\t]
+S3 dracut: the C library's isspace(), no 0xA0 (RC-2 undone)
+    CAUGHT: 7 failed, 180 passed in 0.75s
+       test_dracut_getarg_split_port[a\xa0b c-args1]
+       test_rc2_dracut_word_after_a_second_dashes_behind_nbsp_fails_k6[remote-rd.break]
+       test_rc2_dracut_word_after_a_second_dashes_behind_nbsp_fails_k6[remote-rd.shell]
+S4 dracut: getcmdline()'s trailing space left out
+    CAUGHT: 2 failed, 185 passed in 0.69s
+       test_dracut_getarg_split_port[a "b\t\n\t c-args3]
+       test_rc4_dracut_reads_proc_cmdline_as_getcmdline_joins_it
+S5 systemd: read without the trailing newline (RC-4 undone)
+    CAUGHT: 1 failed, 186 passed in 0.64s
+       test_rc4_systemd_reads_proc_cmdline_with_its_trailing_newline
+S6 debug units: no longer user-space words
+    CAUGHT: 4 failed, 183 passed in 0.65s
+       test_debug_unit_word_hidden_from_the_kernel_fails_k6[remote-tail0-]
+       test_debug_unit_word_hidden_from_the_kernel_fails_k6[remote-tail1-systemd's reading]
+       test_debug_unit_word_hidden_from_the_kernel_fails_k6[local-tail0-]
+S7 debug units: unit_name_mangle()'s .service not added
+    CAUGHT: 2 failed, 185 passed in 0.63s
+       test_debug_unit_word_fails_k6_on_every_line[remote-systemd.wants=debug-shell]
+       test_debug_unit_word_fails_k6_on_every_line[local-systemd.wants=debug-shell]
+S8 init's argv: --unit not judged
+    CAUGHT: 4 failed, 183 passed in 0.74s
+       test_debug_unit_word_hidden_from_the_kernel_fails_k6[remote-tail2-]
+       test_debug_unit_word_hidden_from_the_kernel_fails_k6[remote-tail3-]
+       test_debug_unit_word_hidden_from_the_kernel_fails_k6[local-tail2-]
+caught 24 of 24 (the reviewer's: 16 of 16; second round's: 8 of 8)
