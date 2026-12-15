@@ -1,0 +1,12 @@
+vmlinux: zstd -dc at offset 21196, 81743344 bytes
+== 7.3.6-ogc4.1.fc45.x86_64 from localhost/tgos:0.1.8 (4e916cef0426)
+bdf8e89daa152f482a73aadff4878cf89fe05e6ceab6716de732fe0fe7381562  vmlinuz
+63576c942de0b51c5b73251cfa6e3b8e797cf89a3dd1e7570567c44d71c30657  vmlinux
+aad6a80274ec6aaac65e25f8ccf489750e50dfac0033fa7866b0ba3cf31229fe  System.map
+c81f25ce06d2f142d20932c71a1eaa943b707181024c14b63a8e2be145f0d3f4  config
+vmlinux: zstd -dc at offset 21196, 81741996 bytes
+== 7.3.5-ogc3.1.fc45.x86_64 from localhost/tgos:dev (fc214f51e497)
+4da7444c0b19515b5e0ba302d59e73cc2be5fb491fe803451df4f9d296354016  vmlinuz
+bf5888a727a02aa7c7f67bd851390d4965b4be188d15619f919d4c54cfadefdf  vmlinux
+8cddfc651c51aac073b6723945f4580f4a6f4030eccba4a2591be185feda3bd7  System.map
+5c6b6687231074734d833139efc5385138ffb6426d9fc336019ed557a1acbfae  config

@@ -1,0 +1,6 @@
+ISO: /srv/tgos-lab/images/tgos/tgos-45.20261207-tgos.0.1.8-x86_64-LAB-unattended.iso, sha256 e80482be407e3ddde1b291ccc9db872c66a74da932141402c4be188f739f6b46
+[lab 11:39:14] vTPM provisioned (EK certificate issuer: lab CA in /srv/tgos-lab/swtpm-ca)
+[lab 11:39:14] created VM tgos-mok at /srv/tgos-lab/vms/tgos-mok (ssh port 2224)
+[lab 11:39:14] started tgos-mok (pid 369825; 6144 MiB; sb=on tpm=on iommu=on; ssh 127.0.0.1:2224)
+installer powered the VM off after 1061 s
+##### mok-install exit 0

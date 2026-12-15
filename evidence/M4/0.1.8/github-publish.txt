@@ -1,0 +1,41 @@
+# TGOS 0.1.8 on GitHub: what the workflow .github/workflows/image.yml built, compared and signed for the tag v0.1.8 (2026-12-15)
+# Lines taken from the job logs of the run (gh run view 49546735555 --log), with their times (UTC). Nothing was typed in by hand.
+# The owner chose "Publish, then move stable" at 13:04 UTC; the tag was pushed at 13:05 UTC. The job that moves stable did not run (it runs only by hand).
+
+## Run 49546735555: tag v0.1.8 at commit 44c552c (https://github.com/mattgrass2001-bit/tgos/actions/runs/49546735555), conclusion: success
+
+job 'build tgos':
+2026-12-15T13:09:03.142Z  a foreign key is refused: Error: Source image rejected: cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature
+2026-12-15T13:09:03.156Z  this machine loads only images that Universal Blue has signed
+2026-12-15T13:13:32.767Z  - built on GitHub: `sha256:f02beaea5abbe18fb79657f3aa23b8f1a8ecaf6edfc7a9f42f4219ee3829ae73`
+2026-12-15T13:13:32.767Z  - tested in the lab: `sha256:f02beaea5abbe18fb79657f3aa23b8f1a8ecaf6edfc7a9f42f4219ee3829ae73`
+2026-12-15T13:13:32.768Z  - **identical**
+2026-12-15T13:20:16.521Z  uploaded ghcr.io/mattgrass2001-bit/tgos:build-49546735555
+
+job 'build tgos-nvidia':
+2026-12-15T13:07:55.515Z  a foreign key is refused: Error: Source image rejected: cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature
+2026-12-15T13:07:55.529Z  this machine loads only images that Universal Blue has signed
+2026-12-15T13:12:28.987Z  - built on GitHub: `sha256:c0022207d58f9f22c6ecf0041f5bbcf9562b0e7ce608ce0c585a6ebba4da6f6a`
+2026-12-15T13:12:28.988Z  - tested in the lab: `sha256:c0022207d58f9f22c6ecf0041f5bbcf9562b0e7ce608ce0c585a6ebba4da6f6a`
+2026-12-15T13:12:28.988Z  - **identical**
+2026-12-15T13:20:50.810Z  uploaded ghcr.io/mattgrass2001-bit/tgos-nvidia:build-49546735555
+
+job 'sign and publish':
+2026-12-15T13:25:24.873Z  ghcr.io/mattgrass2001-bit/tgos:0.1.8 signed (sha256:f02beaea5abbe18fb79657f3aa23b8f1a8ecaf6edfc7a9f42f4219ee3829ae73)
+2026-12-15T13:25:44.647Z  ghcr.io/mattgrass2001-bit/tgos:0.1.8 is accepted by a PC with 0.1.8
+2026-12-15T13:25:45.552Z  ghcr.io/mattgrass2001-bit/tgos:0.1.8 is accepted by a PC with 0.1.7
+2026-12-15T13:25:47.083Z  ghcr.io/mattgrass2001-bit/tgos:0.1.8 is refused with another key
+2026-12-15T13:25:57.382Z  ghcr.io/mattgrass2001-bit/tgos-nvidia:0.1.8 signed (sha256:c0022207d58f9f22c6ecf0041f5bbcf9562b0e7ce608ce0c585a6ebba4da6f6a)
+2026-12-15T13:26:05.301Z  ghcr.io/mattgrass2001-bit/tgos-nvidia:0.1.8 is accepted by a PC with 0.1.8
+2026-12-15T13:26:05.903Z  ghcr.io/mattgrass2001-bit/tgos-nvidia:0.1.8 is accepted by a PC with 0.1.7
+2026-12-15T13:26:07.026Z  ghcr.io/mattgrass2001-bit/tgos-nvidia:0.1.8 is refused with another key
+
+job 'give ${{ inputs.version }} to all PCs': skipped (it runs only when the workflow is started by hand with a version)
+
+## The signed :0.1.8 taken by a 0.1.7 under TGOS's rule (VIRTUAL, lab VM tgos-dev, 2026-12-15 13:28 to 13:39 UTC)
+## tgos-dev from its snapshot m6-protected-0.1.7, then: sudo bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos:0.1.8,
+## a restart, tgos status and an attestation against the lab verifier (github-publish-vm-check.txt, made by publish-check.sh).
+rule of the 0.1.7 for ghcr.io/mattgrass2001-bit: sigstoreSigned, keyPaths tgos-updates.pub and tgos-updates-backup.pub, signedIdentity matchRepository
+bootc switch: Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:0.1.8, Version 45.20261207-tgos.0.1.8, Digest sha256:f02beaea5abbe18fb79657f3aa23b8f1a8ecaf6edfc7a9f42f4219ee3829ae73
+after the restart: origin ghcr.io/mattgrass2001-bit/tgos:0.1.8, signature containerPolicy; booted 45.20261207-tgos.0.1.8, imageDigest sha256:f02beaea5abbe18fb79657f3aa23b8f1a8ecaf6edfc7a9f42f4219ee3829ae73, kernel 7.3.6-ogc4.1
+tgos status: exit 3, met_on_virtual_tpm | tgos attest: exit 3, met_on_virtual_tpm, authenticated, measured mode protected

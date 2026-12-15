@@ -1,0 +1,20 @@
+{
+  "id": "X-04",
+  "title": "Firmware that does not verify or does not measure (e.g. 'always execute' image policy, buggy TCG2, SMM compromise)",
+  "category": "not_executable",
+  "requirement": "EAC v2 req. 3/4",
+  "phase": "-",
+  "precondition": {},
+  "action": "-",
+  "expected": "-",
+  "outcome": "NOT_EXECUTABLE",
+  "observed": {},
+  "caught_by": [],
+  "evidence": [],
+  "notes": [
+    "Requires real vendor firmware; OVMF always measures and enforces. By design MB-2 flags a log without Secure Boot / boot-loader measurements and K-1 requires measured verifying authorities, but behaviour against real non-conforming firmware is untested."
+  ],
+  "started": "",
+  "duration_s": 0.0,
+  "precondition_observed": {}
+}

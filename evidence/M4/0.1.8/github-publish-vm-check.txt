@@ -1,0 +1,76 @@
+
+=================== [13:28:11Z] tgos-dev from m6-protected-0.1.7
+[lab 13:28:12] reverted tgos-dev to m6-protected-0.1.7
+[lab 13:28:54] ssh is up after ~15s
+running
+IMAGE_VERSION="45.20261125-tgos.0.1.7"
+--- TGOS rule for ghcr.io/mattgrass2001-bit:
+[{"type": "sigstoreSigned", "keyPaths": ["/etc/pki/containers/tgos-updates.pub", "/etc/pki/containers/tgos-updates-backup.pub"], "signedIdentity": {"type": "matchRepository"}}]
+-rw-r--r--. 1 root root 178 Dec 15 06:18 tgos-updates-backup.pub
+-rw-r--r--. 1 root root 178 Dec 15 06:18 tgos-updates.pub
+--- registries.d:
+  ghcr.io/mattgrass2001-bit:
+    use-sigstore-attachments: true
+
+=================== [13:28:56Z] sudo bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos:0.1.8
+layers already present: 155; layers needed: 103 (3.1 GB)
+Deploying...done (25 seconds)
+Pruned images: 0 (layers: 0, objsize: 5.7 kB)
+Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:0.1.8
+  Version: 45.20261207-tgos.0.1.8
+  Digest: sha256:f02beaea5abbe18fb79657f3aa23b8f1a8ecaf6edfc7a9f42f4219ee3829ae73
+apiVersion: org.containers.bootc/v1
+kind: BootcHost
+metadata:
+  name: host
+spec:
+  image:
+    image: ghcr.io/mattgrass2001-bit/tgos:0.1.8
+    transport: registry
+    signature: containerPolicy
+  bootOrder: default
+status:
+  staged:
+    image:
+      image:
+        image: ghcr.io/mattgrass2001-bit/tgos:0.1.8
+        transport: registry
+        signature: containerPolicy
+      version: 45.20261207-tgos.0.1.8
+      timestamp: 2026-12-15T00:00:00Z
+      imageDigest: sha256:f02beaea5abbe18fb79657f3aa23b8f1a8ecaf6edfc7a9f42f4219ee3829ae73
+      architecture: amd64
+    cachedUpdate: null
+    incompatible: false
+    pinned: false
+    softRebootCapable: false
+    downloadOnly: false
+    store: ostreeContainer
+    ostree:
+      stateroot: default
+      checksum: 48c2f4e3d528252627ad68b6c4b7240fe1e961c041a902548e83fefa188ef426
+
+=================== [13:38:42Z] the restart
+system state: running
+
+=================== [13:39:19Z] what runs now
+origin: ghcr.io/mattgrass2001-bit/tgos:0.1.8 | transport: registry | signature: containerPolicy
+booted: ghcr.io/mattgrass2001-bit/tgos:0.1.8 45.20261207-tgos.0.1.8 | imageDigest: sha256:f02beaea5abbe18fb79657f3aa23b8f1a8ecaf6edfc7a9f42f4219ee3829ae73
+IMAGE_VERSION="45.20261207-tgos.0.1.8"
+7.3.6-ogc4.1.fc45.x86_64
+* default 48c2f4e3d528252627ad68b6c4b7240fe1e961c041a902548e83fefa188ef426.0
+    origin: <unknown origin type>
+  default aeead4ee76dd172281fb60d93cf2ab9a425627e4063411c1d6fe178de86c665c.1 (rollback)
+    origin: <unknown origin type>
+State: idle
+BootedDeployment:
+● ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:0.1.8
+                   Digest: sha256:f02beaea5abbe18fb79657f3aa23b8f1a8ecaf6edfc7a9f42f4219ee3829ae73
+                  Version: 45.20261207-tgos.0.1.8 (2026-12-07T04:43:55Z)
+-rwxr-xr-x. 1 root root 369 Jan  1  1970 /usr/lib/greenboot/green.d/50-tgos-failed-updates
+
+=================== [13:39:20Z] tgos status and an attestation
+tgos status rc=3: met_on_virtual_tpm
+tgos attest rc=3: met_on_virtual_tpm authenticated protected
+[lab 13:39:23] tgos-dev stopped
+##### publish-check exit 0
