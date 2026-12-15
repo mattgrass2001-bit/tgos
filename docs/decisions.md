@@ -784,7 +784,7 @@ Open decisions that only the project's owner can take are not recorded here unti
     it in MokManager.
   - The installer's packages come from Fedora 45's repositories, and every RPM is checked against the Fedora 45 key
     after each ISO build.
-  - The installer ISO is not published; only the update images are public (README.md).
+  - The installer ISO is not published; only the update images are public (README.md). *Later:* the ISO of 0.1.8 is published since PUBDATE ([D-100](#d-100)).
 - **Rejected alternatives and why:** relying on `ostreecontainer` for kargs.d: it does not read them. `rpm-ostree
   rebase` from Bazzite: it does not read kargs.d either; `bootc switch` does. Why the ISO is not published is not
   recorded beyond "Only the updates are meant to be public".

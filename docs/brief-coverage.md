@@ -76,7 +76,7 @@ A later start checked after the login, General mode, the negative tests that nee
    without an account (0.1.4); on the real PC the project lead used it signed in (E-065).
 8. **The source had no licence until 2026-12-15;** it is now under Apache-2.0 ([D-098](https://github.com/mattgrass2001-bit/tgos/blob/46d2640a0dfa8c239a769a4bf4493cb8fe8407e3/docs/decisions.md#d-098)). It became a Git repository only on 2026-12-08, so Git does not show the earlier history. Names, logos and support links of Fedora and
    Bazzite are still visible in the installer and on the desktop. That has to be settled before TGOS is given to other people. Since 2026-12-10 the repository
-   and the update images are public ([check](../evidence/M4/0.1.6/public-repository-check.txt), gap 4). The installer ISO is not published.
+   and the update images are public ([check](../evidence/M4/0.1.6/public-repository-check.txt), gap 4). The installer ISO of 0.1.8 has been published since PUBDATE ([D-100](decisions.md#d-100)).
 
 ## Introduction of the brief
 
