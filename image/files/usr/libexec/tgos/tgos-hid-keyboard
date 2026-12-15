@@ -4,8 +4,14 @@
 It prints "none" and exits with 0 only when every report descriptor of the node's HID device was read whole and declares no keyboard:
   * no collection whose usage is Keyboard or Keypad (Generic Desktop page, usages 0x06 and 0x07), and
   * no main item (Input, Output, Feature) with a usage on the Keyboard/Keypad page (0x07), the page of key codes.
-It prints "keyboard" when one of them does. It fails (exit code 1, a reason on standard error) when the node, the descriptor or one of its items cannot be read. The rule takes
-the access away when the answer is not "none", so a failure counts as a keyboard.
+It prints "keyboard" when one of them does, and "valve-controller" in place of "keyboard" for a Valve game controller (below). It fails (exit code 1, a reason on standard
+error) when the node, the descriptor or one of its items cannot be read. The rule takes the access away unless the answer is "none" or, for a hidraw node,
+"valve-controller", so a failure counts as a keyboard.
+
+"valve-controller" (KI-109, D-077): a hidraw node whose own HID device carries Valve's vendor number (its name in /sys is BUS:28DE:PRODUCT.N) and whose descriptor declares,
+besides the keyboard, a collection on a vendor-defined page (0xFF00 to 0xFFFF), whichever page counts. Valve's controllers in "lizard mode" make keys and a pointer from their
+buttons and pads; where one HID device carries both those collections and Valve's own (the Steam Controller over Bluetooth, the 2026 controller's single interface), Steam
+Input needs that node. Only the node's own HID device counts, not a parent's; a hiddev node never gets the answer. The vendor number is what the device says of itself.
 
 A hidraw node belongs to one HID device, its parent in /sys. A hiddev node belongs to a USB interface, and every HID device of that interface counts. The kernel passes every
 input report of a HID device to its hidraw node, and every field of it to its hiddev node (drivers/hid/hid-core.c, Linux 7.3), so a keyboard anywhere in the descriptor means
@@ -23,7 +29,9 @@ from pathlib import Path
 LIMIT = 65536                                                       # Linux's own limit is HID_MAX_DESCRIPTOR_SIZE, 4096 bytes in 7.3; anything far larger is refused
 GENERIC_DESKTOP, KEYBOARD_PAGE = 0x01, 0x07
 KEYBOARD_USAGES = (0x06, 0x07)                                      # Generic Desktop: Keyboard, Keypad
+VENDOR_PAGES = range(0xFF00, 0x10000)                               # vendor-defined usage pages (HID Usage Tables, section 3)
 HID_DEVICE = re.compile(r"[0-9A-F]{4}:[0-9A-F]{4}:[0-9A-F]{4}\.[0-9A-F]{4,}")       # a HID device's name in /sys: bus, vendor, product, number
+VALVE = re.compile(r"[0-9A-F]{4}:28DE:[0-9A-F]{4}\.[0-9A-F]{4,}")                   # ... of Valve's vendor number (Linux: hid-ids.h, USB_VENDOR_ID_VALVE)
 MAIN_INPUT, MAIN_OUTPUT, MAIN_FEATURE, MAIN_COLLECTION, MAIN_END = 0x8, 0x9, 0xB, 0xA, 0xC
 SIZES = (0, 1, 2, 4)
 
@@ -34,8 +42,14 @@ class Unreadable(Exception):
 
 def declares_keyboard(data: bytes) -> bool:
     """Does this report descriptor (HID 1.11, section 6.2.2) declare keyboard input? Raises Unreadable on an item that runs past the end, or a Pop without a Push."""
+    return declares(data)[0]
+
+
+def declares(data: bytes) -> tuple[bool, bool]:
+    """(keyboard input, a collection on a vendor-defined page), read to the end. Raises Unreadable as declares_keyboard."""
     if not data:
         raise Unreadable("empty report descriptor")
+    keyboard = vendor = False
     page, stack, usages, i = 0, [], [], 0                            # usages: (page in force at the Usage, value, size) of the local items since the last main item
     while i < len(data):
         prefix = data[i]
@@ -65,11 +79,13 @@ def declares_keyboard(data: bytes) -> bool:
                 pages = {value >> 16} if size == 4 else {at_usage, page}
                 usage = value & 0xFFFF
                 if tag in (MAIN_INPUT, MAIN_OUTPUT, MAIN_FEATURE) and KEYBOARD_PAGE in pages:
-                    return True
+                    keyboard = True
                 if tag == MAIN_COLLECTION and (KEYBOARD_PAGE in pages or GENERIC_DESKTOP in pages and usage in KEYBOARD_USAGES):
-                    return True
+                    keyboard = True
+                if tag == MAIN_COLLECTION and all(p in VENDOR_PAGES for p in pages):   # (every page that may count: this answer gives access, so the strict reading)
+                    vendor = True
             usages = []
-    return False
+    return keyboard, vendor
 
 
 def descriptors(node: Path) -> list[Path]:
@@ -97,12 +113,19 @@ def main(argv: list[str]) -> int:
     if len(argv) != 2 or not argv[1].startswith("/"):
         print("usage: tgos-hid-keyboard /sys/devices/.../hidrawN|hiddevN", file=sys.stderr)
         return 1
+    node = Path(argv[1])
     try:
-        keyboard = any(declares_keyboard(read(p)) for p in descriptors(Path(argv[1])))
+        found = [declares(read(p)) for p in descriptors(node)]
+        valve = re.fullmatch(r"hidraw[0-9]+", node.name) and VALVE.fullmatch((node / "device").resolve(strict=True).name)
     except (OSError, Unreadable) as e:
         print(f"tgos-hid-keyboard: {e}", file=sys.stderr)
         return 1
-    print("keyboard" if keyboard else "none")
+    if not any(keyboard for keyboard, _ in found):
+        print("none")
+    elif valve and len(found) == 1 and found[0][1]:
+        print("valve-controller")
+    else:
+        print("keyboard")
     return 0
 
 

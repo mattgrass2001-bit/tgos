@@ -48,7 +48,13 @@ This alone still leaves the keyboard interface's hidraw node open. Narrower: giv
 detector asks for (`ATTRS{bInterfaceNumber}`, or a check of the report descriptor's usage page), so that a keyboard's key interface
 is not given away.
 
+Where the interface that OpenRGB drives also declares keys, no rule can give the lighting without the keys. Logitech's G mice are built so,
+from reading, not from a test: a wired G502 X (`046d:c099`) declares a Keyboard collection on interface 1 beside its HID++ collections
+(the descriptor published with its `lsusb` output), and Linux's `hid-logitech-dj` begins the HID device that it makes for a mouse
+behind a Lightspeed receiver with a keyboard descriptor. OpenRGB's Logitech detectors ask for those HID++ collections.
+
 **How a distribution can limit it meanwhile.** A rule read after 70-uaccess and before 73-seat-late can remove the tag from keyboard and
 mouse event nodes, from usbfs nodes of devices with a boot keyboard interface, and from hidraw nodes whose report descriptor
-declares keyboard usages (TGOS does this in `72-tgos-input-access.rules`). It needs systemd 261 or newer: older versions still match a
-removed tag on a device that has no database entry yet.
+declares keyboard usages (TGOS does this in `72-tgos-input-access.rules`; it also takes mouse, touchpad, touchscreen and tablet event
+nodes). It needs systemd 261 or newer: older versions still match a removed tag on a device that has no database entry yet. OpenRGB then
+loses the devices of the paragraph above.

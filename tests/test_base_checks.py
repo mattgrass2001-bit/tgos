@@ -319,7 +319,7 @@ def test_a_rule_that_gives_input_away_stops_the_build(tmp_path, rule, device):
     found = uc.check(udev_root(tmp_path, **{"70_new": "# x\n" + rule + "\n"}))
     gives = [f for f in found if " gives away " in f]                          # (a program that names the node is also reported as such)
     assert len(gives) == 1 and re.match(rf"usr/lib/udev/rules\.d/70-new\.rules:\d gives away {re.escape(device)}: ", gives[0]), found
-    assert all(" gives away " in f or " names an input node " in f for f in found), found
+    assert all(" gives away " in f or " names an input node " in f or " changes a property that 72-tgos-input-access.rules reads" in f for f in found), found
 
 
 @linux
@@ -395,7 +395,7 @@ def test_a_program_that_only_removes_the_node_gives_nothing_away(tmp_path, rules
     root = udev_root(tmp_path, **{"51_these_are_not_joysticks_rm": rules + "\n"})
     (root / "usr/lib/udev/hwdb.d").mkdir(parents=True, exist_ok=True)                            # PROVER: a base has a hardware database; without one every property counts
     (root / "usr/lib/udev/hwdb.d/60-x.hwdb").write_text("evdev:name:x:*\n KEYBOARD_KEY_1=x\n")
-    found = uc.check(root)
+    found = [f for f in uc.check(root) if " changes a property that 72-tgos-input-access.rules reads" not in f]      # (an import of ID_* may bring ID_INPUT_*: RI-4)
     assert bool(found) == stops and all("51-these-are-not-joysticks-rm.rules" in f for f in found), found
 
 
@@ -467,7 +467,8 @@ def test_the_shapes_of_the_real_base_still_pass_with_a_hardware_database(tmp_pat
     (root / "usr/lib/udev/hwdb.d/60-x.hwdb").write_text(CAMERA["60-x.hwdb"])
     assert uc.check(root) == []
     (root / "usr/lib/udev/rules.d/10-a.rules").write_text('SUBSYSTEM=="input", IMPORT{file}="/run/x"\n')      # DEVNAME may change: only $devnode still passes
-    assert [f.partition(" ")[0] for f in uc.check(root)] == ["usr/lib/udev/rules.d/51-these-are-not-joysticks-rm.rules:1"], uc.check(root)
+    found = [f for f in uc.check(root) if " changes a property that 72-tgos-input-access.rules reads" not in f]      # (the import may bring ID_INPUT_* too: RI-4)
+    assert [f.partition(" ")[0] for f in found] == ["usr/lib/udev/rules.d/51-these-are-not-joysticks-rm.rules:1"], found
 
 
 @linux
@@ -672,7 +673,8 @@ def test_every_rule_that_was_read_is_named_as_it_stands_there(tmp_path):
             (root / "usr/lib/udev/rules.d" / name).write_text(change + "\n")
             (root / "usr/lib/udev/hwdb.d").mkdir(parents=True, exist_ok=True)                          # as libgphoto2's: cameras by their interface class too
             (root / "usr/lib/udev/hwdb.d/20-camera.hwdb").write_text("usb:v*p*d*dc*dsc*dp*ic06isc01ip01*\n ID_GPHOTO2=1\n")
-            assert bool(uc.check(root)) == bool(expect) and len(uc.found(root)) >= 1, (name, change)
+            found = [f for f in uc.check(root) if " changes a property that 72-tgos-input-access.rules reads" not in f]    # (00-first's import: RI-4)
+            assert bool(found) == bool(expect) and len(uc.found(root)) >= 1, (name, change)
 
 
 def test_the_file_of_the_base_is_replaced_and_keeps_its_other_rule():

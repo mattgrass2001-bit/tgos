@@ -1,6 +1,7 @@
 # Keyboards and mice that the base gives to every program of the person at the screen, and input-remapper's open bus name (KI-107, KI-108)
 
-Fix record of E-154, decisions [D-075](../../docs/decisions.md#d-075) and [D-076](../../docs/decisions.md#d-076). Branch `local/fix-input`, based on `dev` at `5ad8a12`.
+Fix record of E-154, decisions [D-075](../../docs/decisions.md#d-075), [D-076](../../docs/decisions.md#d-076) and [D-077](../../docs/decisions.md#d-077). Branch `local/fix-input`, based on `dev` at `5ad8a12`.
+An independent review of the first commit (`b0cfa60`) asked for fixes; they are in sections 3 to 7 and listed in section 9 and [review-response.md](review-response.md).
 Everything here ran in a cloud container as root (Linux 6.18, Python 3.13.18), without a VM, a lab or the development PC. The fix is **UNIT**. Nothing of it
 was built into an image, booted or tried on a PC: every check on real hardware below is **[UNTESTED]**.
 
@@ -33,7 +34,8 @@ Both were reported by a read-only sweep of the development PC on 2026-12-15 (PHY
 
 What follows for KI-107 (THEORETICAL, from the sources): taking only the event nodes would leave keylogging through the keyboard's hidraw node, its
 hiddev node where it has one, and its USB node. Taking everything below a tagged USB device would stop RGB control and break Steam's controllers, whose
-rule tags their USB and hidraw nodes the same way. What may break: RGB on devices whose lighting interface also declares keys (section 6).
+rule tags their USB and hidraw nodes the same way. What breaks: lighting and settings on devices whose lighting interface also declares keys,
+Logitech's G mice among them (sections 6 and 9).
 
 What follows for KI-108 (THEORETICAL; the bus part UNIT, section 4): any account on the PC (a second user, a service account, a program in a
 compromised daemon) can make the root service take any input device away from the desktop, load key maps from a folder it chose, and map keys to
@@ -46,11 +48,14 @@ bus, so it is no keylogger by itself.
 **KI-107, D-075:** `image/files/usr/lib/udev/rules.d/72-tgos-input-access.rules` and the helper `image/files/usr/libexec/tgos/tgos-hid-keyboard`.
 The rule is read after every rule that tags (42 Solaar, 60 OpenRGB and Steam, 70 systemd) and before 73-seat-late. For nodes that have the tag it
 takes the tag from:
-1. event and mouse nodes with `ID_INPUT_KEY`, `ID_INPUT_KEYBOARD` or `ID_INPUT_MOUSE`, unless `ID_INPUT_JOYSTICK=1`;
+1. event and mouse nodes with `ID_INPUT_KEY`, `ID_INPUT_KEYBOARD`, `ID_INPUT_MOUSE`, `ID_INPUT_POINTINGSTICK`, `ID_INPUT_TOUCHPAD`,
+   `ID_INPUT_TOUCHSCREEN`, `ID_INPUT_TABLET` or `ID_INPUT_TABLET_PAD`, unless `ID_INPUT_JOYSTICK=1` (the last five since the review, RI-5);
 2. USB nodes of a device with a boot keyboard or boot mouse interface (`03/01/01`, `03/01/02`), unless the vendor is Valve (`28de`);
 3. hidraw and hiddev nodes whose HID device (hiddev: every HID device of the interface) declares keyboard input: a Keyboard or Keypad collection, or an
-   Input, Output or Feature item with a usage on the Keyboard/Keypad page. The helper prints `keyboard` or `none`; the tag stays only on `none`, so a
-   descriptor it cannot read (cut short, empty, too long, a Pop without a Push, a missing file) takes the access away.
+   Input, Output or Feature item with a usage on the Keyboard/Keypad page. The helper prints `keyboard`, `none` or, since the review (RI-1, D-077),
+   `valve-controller`: a hidraw node whose own HID device has Valve's vendor number and declares a collection on a vendor-defined page besides the
+   keyboard. The tag stays only on `none` and, for a hidraw node, `valve-controller`, so a descriptor it cannot read (cut short, empty, too long, a
+   Pop without a Push, a missing file) takes the access away.
 
 Wherever it takes `uaccess`, it also takes `xaccess-debug-appliance`, and it also looks at a node that has only that tag. systemd's own
 `70-uaccess.rules` (v262.2, line 130) gives that tag together with `uaccess` to what `70-debug-appliance.hwdb` names by USB numbers (a few flashing and
@@ -65,7 +70,11 @@ It needs systemd 261 or newer (section 2). `image/build/build.sh` now stops the 
 `image/build/udev-check.py` stops it when the rule file is missing, masked or hidden by a file of the same name, when a rule read after it and before
 the uaccess helper tags a hidraw, hiddev, event or mouse node again, when a rule gives such a node an `xaccess-*` tag that the rule does not take away
 (or gives it after the rule), or when a rule starts the
-uaccess helper for such a node before the rule or without asking for the tag. Its two `PROGRAM` lines are in udev-check's list of rules that were read.
+uaccess helper for such a node before the rule or without asking for the tag. Since the review it also stops the build when a rule gives a USB node
+(`/dev/bus/usb/*`) the tag back after the file or starts the helper for it (RI-3), and when a rule or a hardware database entry read before the file
+changes a property that the file reads: `ID_INPUT_JOYSTICK` set, `ID_INPUT_KEY`, `ID_INPUT_KEYBOARD` or `ID_INPUT_MOUSE` set to anything but `1`,
+`ID_USB_INTERFACES` set at all, or an `IMPORT` that may bring any of them (RI-4). The 14 such entries of systemd v262.2's own `60-input-id.hwdb` are in
+its list of what was read ([base-like run](udev-check-base-like-review.txt)). Its two `PROGRAM` lines are in that list too.
 
 **KI-108, D-076:** `image/files/usr/share/dbus-1/system.d/inputremapper.Control.conf` replaces the package's file: in the default context `deny own`
 and `deny send_destination`; for `user="root"` `allow own` and `allow send_destination`; for `group="wheel"` `allow send_destination`.
@@ -76,15 +85,16 @@ group that any policy file names.
 
 ## 4. Tests and results
 
-- `tests/test_input_access.py`, 91 tests: the helper on 21 descriptors and on a made-up `/sys`; the rules through a model of udev with systemd 262's
+- `tests/test_input_access.py`, 91 tests in `b0cfa60` (145 after the review: section 9): the helper on 21 descriptors and on a made-up `/sys`; the rules through a model of udev with systemd 262's
   tag semantics, run with the real helper, among them a debug appliance's keyboard and USB nodes and a keyboard that only has `xaccess-debug-appliance`;
   udev-check (with systemd's line 130) and the version check of `build.sh`; dbus-check on 14 extra policy files that open the name,
   close it to root or wheel, or cannot be placed, and on 5 that change nothing for it. On the code before the fix: [53 fail, 37 pass, 1 skipped](tests-on-old.txt) (the helper's own tests pass there because the tests
-  load it); on the fix: [90 pass, 1 skipped](tests-on-new.txt) (no `udevadm` in the container's PATH; `udevadm verify` of 255.4 and 262.1 passed by hand).
+  load it). 12 of those 53 are controls that failed only because the rule file was missing: with a file that holds only a comment, [41 fail,
+  49 pass](tests-on-old-recount.txt) (the review's nit; section 9); on the fix: 90 pass, 1 skipped at `b0cfa60`, and [144 pass, 1 skipped](tests-on-new.txt) after the review's fixes (no `udevadm` in the container's PATH; `udevadm verify` of 255.4 and 262.1 passed by hand).
   With the rule as first written 4 of them fail, and with udev-check flagging every `xaccess-*` tag 2 (run by hand, not kept).
 - `tests/test_base_checks.py` and `tests/test_gpu_runtime_pm.py`: their made-up images now hold the new rule file, since udev-check needs it; one
   harmless-rule case (systemd's 73-seat-late line written into `70-new.rules`) moved to `tests/test_input_access.py`, where it now stops the build.
-- [Whole suite](whole-suite.txt) (`tests/` and `bench/tests/`, in the container, before the commit): 3756 passed, 64 skipped.
+- [Whole suite](whole-suite.txt) (`tests/` and `bench/tests/`, in the container, before the commit of the review's fixes): 3810 passed, 64 skipped (3756 and 64 at `b0cfa60`).
 - **The real udevadm** ([tool](tools/udevadm-cases.py)): a made-up `/sys` with nine USB devices (a keyboard with RGB, one whose lighting interface
   declares keys, a mouse, a game controller, a Valve controller, one with a cut-short descriptor, a keyboard no rule names, a Logitech receiver, and a
   keyboard that a stand-in for systemd's hardware database calls a debug appliance), the
@@ -114,15 +124,20 @@ group that any policy file names.
 
 ## 5. Planted faults
 
-[planted-faults.txt](planted-faults.txt) ([tool](tools/planted-faults.py)): 31 faults, one at a time, in a copy of the worktree, with
-`tests/test_input_access.py`, `tests/test_base_checks.py` and `tests/test_gpu_runtime_pm.py`. All 31 are caught, among them: the old code; the rule
+[planted-faults.txt](planted-faults.txt) ([tool](tools/planted-faults.py)): 53 faults, one at a time, in a copy of the worktree, with
+`tests/test_input_access.py`, `tests/test_base_checks.py` and `tests/test_gpu_runtime_pm.py`. All are caught. The first 31, among them: the old code; the rule
 renamed to `74-`; `ID_INPUT_KEYBOARDS`; no exception for game controllers; `TAG+=` for `TAG-=`; mouse nodes left out; no USB line; no exception for
 Valve; the helper run for untagged nodes; the rule leaving `xaccess-debug-appliance`, or skipping a node that has only that tag; udev-check accepting
 every `xaccess-*` tag before the rule, or the rule's own tag after it; hidraw nodes taken only when the helper says `keyboard`; a helper that always says `none`, ignores the page
 in force at the main item, ignores Output and Feature items, reads only the first HID device of a hiddev node, or calls a cut-short descriptor
 harmless; udev-check without the new checks; the build accepting udev 255 or not running dbus-check; the bus policy with default allow, with
 everybody in place of wheel, with wheel owning the name, or with no rule for wheel; dbus-check ignoring the console, the mandatory context or
-`send_destination_prefix`.
+`send_destination_prefix`. The 22 added with the review's fixes: the code of `b0cfa60`; the rule without `valve-controller`; the Valve exception
+for every vendor, without a vendor collection, by any parent's name, with a vendor collection read loosely, or blind to case; udev-check without USB
+nodes or without a USB node's own attributes; udev-check without the new check, without the hardware database, accepting `ID_INPUT_JOYSTICK=1`,
+accepting keys taken away, not following imports, counting rules after the file, or skipping `ID_USB_INTERFACES`; no line for touchpads,
+touchscreens, tablets, tablet pads or pointing sticks; and the Keypad usage that the review saw missed. Two of the first 31 ("helper always says
+none", "helper says none for a truncated descriptor") were rewritten for the helper's new code; they plant the same fault.
 
 ## 6. What stays open
 
@@ -130,9 +145,13 @@ everybody in place of wheel, with wheel owning the name, or with no rule for whe
   keyboards paired with it arrive there (Solaar needs that interface). The same holds for any device that sends keys in vendor reports.
 - **Vendor interfaces stay writable.** A program of the person can still reprogram a keyboard through its lighting interface, where the maker allows
   macros or firmware updates there.
-- **RGB that may stop.** Where a device's lighting interface also declares keys, OpenRGB loses it. Which real devices do so was not checked: no
-  real descriptor was read for this record. [UNTESTED]
+- **Lighting and settings that stop.** Where a device's lighting interface also declares keys, OpenRGB and Solaar lose it. The review showed that
+  Logitech's G mice are built so (section 9; read, not run). Which other devices are was not checked. [UNTESTED]
 - **The USB node of a keyboard without a boot interface** keeps its access (seen with udevadm 262.1, the "lighting declares keys" device).
+- **A Valve controller's lizard keys** (KI-109, D-077): the hidraw node that Steam Input reads stays, with the keys that the controller makes in
+  lizard mode, and so does the node of any device that claims Valve's number and declares a keyboard and a vendor collection in one HID device.
+- **What udev-check does not follow:** a rule or hardware database entry that clears the touch and tablet properties before the file. libwacom's
+  database sets `ID_INPUT_TABLET=0` on the keyboard and mouse nodes of the tablets it knows; checking it would stop the build on that.
 - **Other ways in that this does not touch:** `/dev/uinput` stays with the person at the screen (Steam Input), so a program can still make up a
   keyboard of its own; X11 clients can read each other's keys through Xwayland; members of `input` read every input node (KI-53); a keyboard that
   input_id or the hardware database calls a joystick keeps its access; OpenRGB's i2c line. A device that systemd's hardware database calls a debug
@@ -142,7 +161,8 @@ everybody in place of wheel, with wheel owning the name, or with no rule for whe
   whose system bus is filtered) can still do all of section 2 to their own session. Owning the name and calling it from other accounts is closed.
   The service itself still has no caller check, `set_config_dir` still takes any folder, and preset names are still not cleaned: those need
   input-remapper ([draft](upstream-drafts/input-remapper-dbus.md)). Whether input-remapper's issue tracker already has a report was not checked
-  (GitHub's API was not reachable from this session).
+  (GitHub's API was not reachable from this session). The GUI's root reader-service talks through pipes under `/tmp` that another account can make
+  first (KI-110, the review's RI-6; THEORETICAL, read in 2.2.1, section 9); the bus policy does not touch that.
 
 ## 7. What a lab or PC run must check
 
@@ -156,11 +176,15 @@ everybody in place of wheel, with wheel owning the name, or with no rule for whe
 4. The same after the session changes (log out and in): no `user:` entry comes back.
 5. `journalctl -b -u systemd-udevd | grep tgos-hid-keyboard` shows no failures for real devices.
 6. A game controller (and a Steam Controller or Steam Deck, if at hand): its event and hidraw nodes still have the `user:` entry; Steam sees it and
-   Steam Input works.
+   Steam Input works. A Steam Controller over Bluetooth, or the 2026 controller: step 3 prints `valve-controller` for its hidraw node, and Steam Input
+   works. A DualSense: its touchpad's event node has no `user:` entry, its controller and motion-sensor nodes have one, and the touchpad works in
+   Steam Input.
 7. Steam and two games (one native, one under Proton) take keyboard and mouse input, in the desktop and in Gaming Mode.
 8. If OpenRGB is used: it still sets the keyboard's and the mouse's colours. If not, which hidraw node it opens (`strace -e openat`) and what step 3
    says of that node.
-9. If Solaar is used: it still shows the receiver and its devices.
+9. If Solaar is used: it still shows the receiver and its devices. With a Logitech G mouse (by cable or through a Lightspeed receiver): which of
+   its hidraw nodes step 3 calls `keyboard`, and what OpenRGB and Solaar still show; then the way back of docs/linux-annoyances.md for that mouse,
+   and that a keyboard paired with the same receiver stays taken.
 10. input-remapper: the GUI opens as the owner, applies a preset, and the preset loads again at the next login. Then
     `sudo setpriv --reuid=nobody --regid=nobody --clear-groups busctl call inputremapper.Control /inputremapper/Control inputremapper.Control hello s x`
     is refused with `AccessDenied`, and the same command as the owner without `sudo setpriv` is answered.
@@ -169,8 +193,45 @@ everybody in place of wheel, with wheel owning the name, or with no rule for whe
 
 - `tools/udevadm-cases.py`, `tools/dbus-policy-cases.py`, `tools/planted-faults.py`: what made the outputs (each says how to run it).
 - `udevadm/`: the summaries of the three udev versions and sample outputs; `dbus/`: the bus runs.
-- `tests-on-old.txt`, `tests-on-new.txt`, `planted-faults.txt`, `whole-suite.txt`.
+- `tests-on-old.txt`, `tests-on-new.txt`, `planted-faults.txt`, `whole-suite.txt`; for the review: `tests-on-b0cfa60.txt`, `tests-on-old-recount.txt`,
+  `udev-check-base-like-review.txt`, `review/test_review_input.py` (the review's tests, paths cleaned) and `review/review-tests-on-fix.txt`.
 - `udev-check-base-like.txt`: udev-check on systemd v262.2's own rules, hardware database and tmpfiles.d (not the base itself), with the rule as first
   written (stops the build) and as committed (passes).
 - `upstream-drafts/`: [openrgb-uaccess.md](upstream-drafts/openrgb-uaccess.md) and [input-remapper-dbus.md](upstream-drafts/input-remapper-dbus.md),
   not filed ([docs/upstream/README.md](../../docs/upstream/README.md)).
+
+## 9. The independent review of `b0cfa60`
+
+An independent reviewer read `b0cfa60` and tried to break it; verdict "needs fixes". Six findings (RI-1 medium, RI-2 medium, RI-3 to RI-6 low), one
+planted fault that no test caught, and a nit on the counts. What changed for each, and the test names: [review-response.md](review-response.md). The
+review's own tests are [review/test_review_input.py](review/test_review_input.py); on the fix RI-1, RI-3, RI-4 and RI-5 pass and the two RI-2 tests
+fail by design ([output](review/review-tests-on-fix.txt)).
+
+**Tests.** 54 new test cases in part 5 of `tests/test_input_access.py`, and one changed test (the rule's eight property lines). On the code of `b0cfa60`
+([output](tests-on-b0cfa60.txt)) 30 fail: 29 new cases and the changed test. 23 new cases are controls, named so, that pass on `b0cfa60` too: they show
+what must not change (another maker's keyboard below a Valve hub, the Steam Deck's keyboard interface, Logitech's G mice still taken, USB rules before
+the file, harmless settings, systemd's own hardware database, motion sensors). The 2 Keypad cases pass on `b0cfa60`, whose helper already counted the
+Keypad; they catch the planted fault the review saw missed. On the fix: 144 pass, 1 skipped ([output](tests-on-new.txt)).
+
+**Sources read for the review**, 2026-12-15, raw files from the projects' repositories. What a device does was read here, never run: no real device
+was used.
+
+| Source | Version, sha256 | What it shows |
+|---|---|---|
+| Linux `drivers/hid/hid-steam.c`, `drivers/hid/hid-ids.h` | `master`; `724b5f8b...`, `2b7ee521...` | Valve's numbers: `1102` wired controller, `1142` dongle, `1205` Deck, `1302`/`1303` the 2026 controller by cable and over Bluetooth, `1304`/`1305`. The 2015 controller over Bluetooth (`1106`) is not in the table (hid-generic). "The 2026 wired controller creates 1 unified interface." The real device is started without a hidraw node; a client HID device with the same numbers and descriptor carries it |
+| SDL `src/joystick/hidapi/SDL_hidapi_steam.c`, `SDL_hidapi_steamdeck.c`, `SDL_hidapi_steam_triton.c`, `usb_ids.h` | the copies the review fetched; `bc2438ee...`, `f8f5c546...`, `e5aa1a8a...`, `4b15703b...` | Over Bluetooth any interface; by cable interface 2, on the dongle 1 to 4; the Deck any interface; the 2026 controller any, its receivers 2 to 5. The Steam client's own code is closed: what it opens is inferred from SDL |
+| Valve steam-devices `60-steam-input.rules` | `master`; `284930f8...` | `SUBSYSTEMS=="usb", ATTRS{idVendor}=="28de"`, `KERNEL=="hidraw*", ATTRS{idVendor}=="28de"`, `SUBSYSTEM=="hidraw", KERNELS=="000[356]:28DE:*"`, `SUBSYSTEM=="input", ATTRS{id/vendor}=="28de"`, each with `TAG+="uaccess"`. Older versions had `KERNEL=="hidraw*", KERNELS=="*28DE:*"` |
+| Linux `drivers/hid/hid-logitech-dj.c` | `master`; `9f972112...` (the review's copy) | A device paired with a Lightspeed or "eQUAD step 4 Gaming" receiver gets `STD_KEYBOARD`, so the HID device the kernel makes for it begins with `kbd_descriptor`; HID++ reports of paired devices pass the receiver's vendor interface |
+| OpenRGB `Controllers/LogitechController/LogitechControllerDetect.cpp` | commit `74cbdcc`; `89156455...` | Wired G mice: interface 1, page `FF00` usage 2; Lightspeed mice by their own numbers (G502 `407F` and others), page `FF00` usage 2; the receiver `C539`: interface 2, page `FF00` usage 1 |
+| A G502 X's report descriptor, interface 1 | [published with its `lsusb` output](https://gist.github.com/patte/34f0d73f30aa0d2f78d67c594f464259), 151 bytes | A Keyboard collection, Consumer and System Control, and two HID++ collections on page `FF00`; interface 0 is a boot mouse, interface 1 is `03/00/00` |
+| systemd `hwdb.d/60-input-id.hwdb` | `v262.2`; `fae575e3...` (`tests/fixtures/udev/`) | 13 entries, 14 property lines, that set `ID_INPUT_JOYSTICK=1` or clear `ID_INPUT_KEY`, `ID_INPUT_KEYBOARD` or `ID_INPUT_MOUSE` (pedals, rudders, an RC adapter, an Xbox controller, LED controllers, Logitech keyboards and mice) |
+| systemd `src/udev/udev-builtin-input_id.c` | `v262.2` (the review's copy, `41f2bee4...`) | Which properties input_id sets; a device with four or more well-known keys counts as a keyboard, not a joystick |
+| libwacom `tools/libwacom-update-db.py` | `master`; `f65c31d1...` | The hardware database it writes: `ID_INPUT_TABLET=1` and `ID_INPUT_JOYSTICK=0` for tablets, `ID_INPUT_TOUCHPAD=1` or `ID_INPUT_TOUCHSCREEN=1` for their touch parts, `ID_INPUT_TABLET_PAD=1`, and `ID_INPUT_TABLET=0` for nodes named "... Keyboard" and "... Mouse" |
+| gamescope `src/wlserver.cpp` | `master`; `6a1d2414...` | `wlr_session_create` and `wlr_libinput_backend_create(session)`: input through a wlroots session (logind). wlroots' own side was not read: its server (`gitlab.freedesktop.org`) was not reachable from this session |
+| input-remapper `inputremapper/gui/reader_service.py`, `ipc/pipe.py`, `user.py`, `configs/paths.py` | `2.2.1`; `6f7e6d2f...`, `3a172efe...`, `1c9908c8...`, `4846bdac...` | The reader-service runs as root (`pkexec ... start-reader-service`), talks through `/tmp/input-remapper-<home folder>/reader-results` and `reader-commands`, and a command that names a device group makes it read that group and send its events. `PathUtils.mkdir` returns when the folder exists; `Pipe` opens the paths it finds, following links, and warns that "existing pipes might have open permissions" (KI-110) |
+| Bazzite `build_files/` | `main`, 2026-12-15 (the review's copy) | Installs `input-remapper`, `openrgb-udev-rules` and `ds-inhibit`; no piper or libratbag; no Bazzite rule sets an `ID_INPUT_*` property |
+
+**Decisions.** RI-1: an exception for Valve, narrower than the review proposed ([D-077](../../docs/decisions.md#d-077), residual KI-109). RI-2: no
+exception; the cost is written down, the wrong claims corrected, and the review's "no boot keyboard interface" idea rejected
+([D-075](../../docs/decisions.md#d-075) alternatives (6) and (8)). RI-5: covered ([D-075](../../docs/decisions.md#d-075) alternative (9)). RI-6:
+a known issue ([KI-110](../../docs/known-issues.md)) and the upstream draft; TGOS's image does not change for it.

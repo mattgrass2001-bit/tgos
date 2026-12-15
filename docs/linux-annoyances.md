@@ -315,24 +315,48 @@ folder where games are kept. The helper is `image/files/usr/libexec/tgos/tgos-ga
 
 ## What a security fix costs: lighting of some keyboards and mice, input-remapper for other accounts
 
-Not an annoyance that TGOS fixes, but one it may cause. The base gave every program of the person at the screen the device nodes of hundreds of
+Not an annoyance that TGOS fixes, but one it causes. The base gave every program of the person at the screen the device nodes of hundreds of
 keyboards and mice, so that RGB programs could reach them; any program could then also read every keystroke ([known-issues.md](known-issues.md),
 KI-107). From 0.1.9 (on `dev`, unreleased) `72-tgos-input-access.rules` keeps the nodes that carry keys or pointer movements away from those
-programs, and leaves the interfaces of the maker's own kind, where lighting is set, as they were ([D-075](decisions.md#d-075)).
+programs: event nodes of keyboards, mice, touchpads, touchscreens, tablets and pointing sticks, and every hidraw or hiddev node whose report
+descriptor declares keys. Interfaces that declare no keys stay as they were ([D-075](decisions.md#d-075)). Nothing below was tried on a PC: what
+each program does was read in its sources, not run. [UNTESTED]
 
-- **What may stop.** OpenRGB (or another lighting program that runs as the user) loses a device whose lighting interface also declares keys.
-  Which real devices do so was not checked. [UNTESTED]
-  Games, Steam, Steam Input and game controllers are not meant to change: the desktop opens keyboards and mice through logind, and controllers keep
-  their nodes. That too was not tried on a PC. [UNTESTED]
-- **Check.** `/usr/libexec/tgos/tgos-hid-keyboard /sys/class/hidraw/hidrawN` prints `keyboard` for a node that is taken away and `none` for one that
-  stays; `getfacl /dev/hidrawN` shows whether the person has it.
-- **The way back for one device**, at the cost that every program of the person can read that device's keys again: a rule file in
-  `/etc/udev/rules.d` whose name sorts after `72-tgos-input-access.rules` and before `73-seat-late.rules`, for example
-  `72-zz-local-lighting.rules` with `SUBSYSTEM=="hidraw", ATTRS{idVendor}=="xxxx", ATTRS{idProduct}=="yyyy", TAG+="uaccess"` (the device's USB
-  numbers from `lsusb`), then `sudo udevadm control --reload` and `sudo udevadm trigger --action=change --subsystem-match=hidraw`. [UNTESTED]
+- **OpenRGB and Solaar lose Logitech's G mice.** These mice take lighting and DPI over HID++ on an interface that also declares a keyboard:
+  - by cable: a G502 X's interface 1 declares a Keyboard collection beside its HID++ collections (a published descriptor);
+  - through a Lightspeed receiver: Linux's `hid-logitech-dj` makes a HID device for the mouse that begins with a keyboard descriptor, and
+    OpenRGB's detectors for these mice (for example `046d:407f`) open that one.
+
+  The receiver's own HID++ interface declares no keys and stays; Solaar talks to receivers there. Whether Solaar then still reaches a paired
+  mouse's settings was not checked.
+- **OpenRGB and Solaar lose a Logitech keyboard's own HID device** behind a receiver (`hid-logitech-dj` begins it with a keyboard descriptor) and
+  over Bluetooth (one HID device carries both the keys and HID++). Other keyboards lose their lighting where the lighting interface also declares
+  keys. Which ones do (wired G keyboards, other makers) was not checked; the check below tells for one device.
+- **Steam Input keeps Valve's controllers.**
+  - By cable (the 2015 Steam Controller and its dongle, the Steam Deck): SDL reads the vendor interface, which declares no keys and stays, and the
+    USB node stays. (The Steam client's code is closed; what it opens is inferred from SDL.)
+  - Over Bluetooth, and the 2026 controller: one HID device carries the controller's reports and the keys of its "lizard mode". Its hidraw node
+    stays by an exception for Valve's vendor number ([D-077](decisions.md#d-077)). Other programs can then read those lizard keys too (KI-109).
+  - The keyboard and mouse event nodes that lizard mode makes lose the tag. The desktop still gets them through logind; Steam reads the hidraw node.
+  - Not checked: the receivers of the 2026 controller (`28de:1304`, `28de:1305`).
+- **Other game controllers stay.** Their event nodes (`ID_INPUT_JOYSTICK`) and their hidraw nodes, which declare no keys, keep the tag; so do the
+  DualSense's motion sensors. The DualSense's touchpad is a node of its own and loses the tag where a base rule gave it (OpenRGB's rule names the
+  DualSense). Steam reads the touchpad through the controller's hidraw node; a game or emulator that opens the touchpad's event node itself loses it.
+  `/dev/uinput`, where Steam Input makes its virtual controllers, is not touched.
+- **Tablets, touchpads and touchscreens** lose the tag where a base rule gave it. KWin and gamescope open them through logind, as before. A program
+  that opens them itself (OpenTabletDriver, not in the image) needs the way back below; which programs in the base do so was not checked.
+- **Check.** `/usr/libexec/tgos/tgos-hid-keyboard /sys/class/hidraw/hidrawN` prints `keyboard` for a node that is taken away, and `none` or
+  `valve-controller` for one that stays; `getfacl /dev/hidrawN` shows whether the person has it.
+- **The way back for one device**, at the cost that every program of the person can read that device's keys again:
+  1. Find the HID device: `udevadm info -q path /dev/hidrawN` ends in `.../BBBB:VVVV:PPPP.NNNN/hidraw/hidrawN` (bus, vendor, product).
+  2. Write a rule file in `/etc/udev/rules.d` whose name sorts after `72-tgos-input-access.rules` and before `73-seat-late.rules`, for example
+     `72-zz-local-lighting.rules` with `SUBSYSTEM=="hidraw", KERNELS=="0003:046D:407F.*", TAG+="uaccess"` (a G502 behind a Lightspeed
+     receiver). For a device behind a receiver, name the device's own numbers, never the receiver's USB numbers (`ATTRS{idProduct}=="c539"`):
+     those would also give back every keyboard paired with the same receiver.
+  3. `sudo udevadm control --reload` and `sudo udevadm trigger --action=change --subsystem-match=hidraw`.
 - **input-remapper** works for the person at the screen as before (TGOS's installer puts that person into `wheel`), but no longer for another
   account outside `wheel`: only root and `wheel` may call its service ([D-076](decisions.md#d-076), KI-108). [UNTESTED]
-- **Record:** [E-154](../evidence/input-devices-2026-12-15/README.md).
+- **Record:** [E-154](../evidence/input-devices-2026-12-15/README.md), with the independent review's fixes (section 9).
 
 ## Not done
 

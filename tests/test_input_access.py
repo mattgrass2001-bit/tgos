@@ -275,7 +275,7 @@ def test_keyboards_and_mice_lose_the_tag_and_game_controllers_keep_it(tmp_path, 
     ("hidraw3", [VENDOR_AND_KEYBOARD], False),                # lighting and keys in one interface: the lighting goes too (D-075)
     ("hidraw4", [KEYS_IN_VENDOR_COLLECTION], False),
     ("hidraw5", [TRUNCATED], False),                          # cannot tell: taken away
-    ("hidraw6", [BOOT_MOUSE], True),                          # mouse reports carry no keystrokes; OpenRGB drives many mice there
+    ("hidraw6", [BOOT_MOUSE], True),                          # an interface that declares only a mouse keeps it; Logitech G mice declare a keyboard there too (RI-2)
     ("hiddev0", [VENDOR], True),
     ("hiddev1", [VENDOR, BOOT_KEYBOARD], False),              # a hiddev node sees every HID device of its interface
 ])
@@ -319,9 +319,10 @@ def test_the_rule_is_read_after_the_base_and_before_the_helper(tmp_path):
     assert apply_rules(late, node)[2] is True
     assert RULE.name < "73-seat-late.rules" and RULE.name > "70-uaccess.rules" and RULE.name > "60-openrgb.rules" and RULE.name > "42-logitech-unify-permissions.rules"
     text = RULE.read_text()
-    for prop in ("ID_INPUT_KEY", "ID_INPUT_KEYBOARD", "ID_INPUT_MOUSE"):
+    for prop in ("ID_INPUT_KEY", "ID_INPUT_KEYBOARD", "ID_INPUT_MOUSE", "ID_INPUT_POINTINGSTICK", "ID_INPUT_TOUCHPAD", "ID_INPUT_TOUCHSCREEN", "ID_INPUT_TABLET",
+                 "ID_INPUT_TABLET_PAD"):
         assert f'ENV{{{prop}}}=="1", TAG-="uaccess"' in text
-    assert 'ATTR{idVendor}!="28de"' in text and text.count('ENV{ID_INPUT_JOYSTICK}!="1"') == 3
+    assert 'ATTR{idVendor}!="28de"' in text and text.count('ENV{ID_INPUT_JOYSTICK}!="1"') == 8
 
 
 @linux
@@ -562,3 +563,305 @@ def test_dbus_check_needs_the_whole_configuration(tmp_path):
     assert dc.check(root)[0].startswith("cannot read the bus's configuration: /etc/dbus-1/system.d/broken.conf")
     (root / "usr/share/dbus-1/system.conf").unlink()
     assert dc.check(root) == ["cannot read the bus's configuration: /usr/share/dbus-1/system.conf is missing"]
+
+
+# --- 5. the independent review of E-154 (RI-1 to RI-6, a planted fault it saw missed) ---------------------------------------------------------------------------------------
+# Each test of this part fails on b0cfa60 unless its name says "control" or it tests code that b0cfa60 already had (the keypad test, which catches the planted fault the
+# review saw missed). evidence/input-devices-2026-12-15/review-response.md lists them.
+# Valve's steam-devices rules: the older Bluetooth line (as in the base's form of the record) and the lines of steam-devices' master branch, read 2026-12-15.
+STEAM_BT_OLD = 'KERNEL=="hidraw*", KERNELS=="*28DE:*", MODE="0660", TAG+="uaccess"\n'
+STEAM_MASTER = 'SUBSYSTEMS=="usb", ATTRS{idVendor}=="28de", MODE="0660", TAG+="uaccess"\nKERNEL=="hidraw*", ATTRS{idVendor}=="28de", MODE="0660", TAG+="uaccess"\n' \
+               'SUBSYSTEM=="hidraw", KERNELS=="000[356]:28DE:*", MODE="0660", TAG+="uaccess"\nSUBSYSTEM=="input", ATTRS{id/vendor}=="28de", MODE="0660", TAG+="uaccess"\n'
+# A Valve controller in lizard mode: a keyboard and a mouse collection (the keys and pointer that the controller makes from its buttons and pads) beside Valve's own
+# vendor-defined collection. A stand-in: no real descriptor of a Valve controller was read.
+LIZARD = BOOT_KEYBOARD + BOOT_MOUSE + VENDOR
+BLUETOOTH = [("misc", "uhid", {})]
+
+
+def hid_node(tmp_path: Path, hid_name: str, descriptor: bytes, kernel="hidraw0", inside: Path | None = None) -> Path:
+    """A hidraw node in a made-up /sys, below a HID device of this name (inside another folder, such as another HID device, if given)."""
+    d = (inside or tmp_path / "sys/devices/virtual/misc/uhid") / hid_name
+    d.mkdir(parents=True)
+    (d / "report_descriptor").write_bytes(descriptor)
+    node = d / "hidraw" / kernel
+    node.mkdir(parents=True)
+    (node / "device").symlink_to("../..")
+    return node
+
+
+def hidraw(path: Path, hid_name: str, parents) -> Node:
+    return Node("hidraw", path.name, {}, {}, [("hid", hid_name, {}), *parents], path)
+
+
+@linux
+@pytest.mark.parametrize("what, hid_name, parents, steam", [
+    ("the 2015 Steam Controller over Bluetooth (hid-generic), Valve's older line", "0005:28DE:1106.0001", BLUETOOTH, STEAM_BT_OLD),
+    ("the 2015 Steam Controller over Bluetooth, steam-devices' current line", "0005:28DE:1106.0001", BLUETOOTH, STEAM_MASTER),
+    ("the 2026 Steam Controller over Bluetooth: hid-steam's client node, which has the device's own descriptor", "0005:28DE:1303.0002", BLUETOOTH, STEAM_MASTER),
+    ("the 2026 Steam Controller by cable: one interface for everything (hid-steam's comment)", "0003:28DE:1302.0003",
+     [("usb", "1-2:1.0", {}), usb("28de", "1302")], STEAM + STEAM_BT_OLD),
+])
+def test_ri1_steam_keeps_a_valve_controllers_hidraw_node_that_also_declares_lizard_modes_keyboard(tmp_path, what, hid_name, parents, steam):
+    path = hid_node(tmp_path, hid_name, LIZARD)
+    node = hidraw(path, hid_name, parents)
+    assert apply_rules(rules_root(tmp_path / "old", with_tgos=False, **{"60-steam-input.rules": steam}), node)[2] is True, what      # Steam had it before
+    programs = []
+    assert apply_rules(rules_root(tmp_path / "new", **{"60-steam-input.rules": steam}), node, programs=programs)[2] is True, what
+    assert programs == [f"{HELPER_PATH} {path}"]
+
+
+@linux
+@pytest.mark.parametrize("what, hid_name, descriptor, inside, parents, kept", [
+    ("control: a Valve HID device over Bluetooth that declares a keyboard and no vendor collection", "0005:28DE:1106.0001", BOOT_KEYBOARD, None, BLUETOOTH, False),
+    ("control: the Steam Deck's emulated keyboard interface (USB interface 1)", "0003:28DE:1205.0002", BOOT_KEYBOARD, None,
+     [("usb", "1-3:1.1", {}), usb("28de", "1205")], False),
+    ("control: a keyboard of another maker on a hub with Valve's number", "0003:1A2B:3C4D.0003", VENDOR_AND_KEYBOARD, None,
+     [("usb", "1-1.2:1.0", {}), ("usb", "1-1.2", {"idVendor": "1a2b", "idProduct": "3c4d"}), ("usb", "1-1", {"idVendor": "28de", "idProduct": "2000"})], False),
+    ("control: a keyboard's HID device inside a HID device with Valve's number", "0003:1A2B:3C4D.0004", LIZARD, "0005:28DE:1106.0001", BLUETOOTH, False),
+    ("control: Valve's vendor interface alone (no keyboard)", "0005:28DE:1106.0001", VENDOR, None, BLUETOOTH, True),
+])
+def test_ri1_the_valve_exception_gives_no_keyboard_back(tmp_path, what, hid_name, descriptor, inside, parents, kept):
+    outer = None
+    if inside:
+        outer = tmp_path / "sys/devices/virtual/misc/uhid" / inside
+        outer.mkdir(parents=True)
+        (outer / "report_descriptor").write_bytes(LIZARD)
+        parents = [("hid", inside, {}), *parents]
+    path = hid_node(tmp_path, hid_name, descriptor, inside=outer)
+    node = hidraw(path, hid_name, parents)
+    d = rules_root(tmp_path / "new", **{"60-steam-input.rules": STEAM_MASTER + STEAM_BT_OLD})
+    assert apply_rules(rules_root(tmp_path / "old", with_tgos=False, **{"60-steam-input.rules": STEAM_MASTER + STEAM_BT_OLD}), node)[2] is True, what
+    assert apply_rules(d, node)[2] is kept, what
+
+
+@linux
+def test_ri1_control_a_keyboard_on_a_hub_with_valves_number_loses_its_event_and_usb_nodes(tmp_path):
+    """steam-devices' current first line (SUBSYSTEMS=="usb", ATTRS{idVendor}=="28de") reaches every node below a USB device with Valve's number, so below such a hub
+    too, if one exists (not checked). The keyboard's own nodes are taken as any other keyboard's."""
+    hub = [("usb", "1-1.2:1.0", {}), ("usb", "1-1.2", {"idVendor": "1a2b", "idProduct": "3c4d"}), ("usb", "1-1", {"idVendor": "28de", "idProduct": "2000"})]
+    d = rules_root(tmp_path, **{"60-steam-input.rules": STEAM_MASTER})
+    assert apply_rules(d, Node("input", "event5", KEYBOARD, {}, [("hid", "0003:1A2B:3C4D.0001", {}), *hub]))[2] is False
+    usb_node = Node("usb", "1-1.2", {"DEVTYPE": "usb_device", "ID_USB_INTERFACES": ":030101:"}, {"idVendor": "1a2b", "idProduct": "3c4d"},
+                    [("usb", "1-1", {"idVendor": "28de", "idProduct": "2000"})])
+    assert apply_rules(d, usb_node)[2] is False
+
+
+@linux
+def test_ri1_the_helper_names_a_valve_controller_only_by_its_own_hid_device(tmp_path):
+    def answer(name, descriptor, inside=None, kernel="hidraw0"):
+        root = tmp_path / str(len(list(tmp_path.iterdir())))
+        outer = None
+        if inside:
+            outer = root / "sys" / inside
+            outer.mkdir(parents=True)
+            (outer / "report_descriptor").write_bytes(LIZARD)
+        r = run_helper(hid_node(root, name, descriptor, inside=outer))
+        return r.stdout.strip()
+    assert answer("0005:28DE:1106.0001", LIZARD) == "valve-controller"
+    assert answer("0003:28DE:1302.0002", BOOT_KEYBOARD + VENDOR) == "valve-controller"
+    assert answer("0005:28DE:1106.0001", BOOT_KEYBOARD + BOOT_MOUSE) == "keyboard"                 # no vendor collection
+    assert answer("0005:28DE:1106.0001", VENDOR) == "none"
+    assert answer("0005:1A2B:28DE.0001", LIZARD) == "keyboard"                                       # Valve's number as the product
+    assert answer("0005:28de:1106.0001", LIZARD) == "keyboard"                                       # the kernel writes upper case
+    assert answer("0003:1A2B:3C4D.0002", LIZARD, inside="0005:28DE:1106.0001") == "keyboard"        # only the node's own HID device counts
+    # the vendor collection must be on a vendor page whichever page counts: a Usage given on a vendor page, the collection after a Generic Desktop page, does not make one
+    assert answer("0005:28DE:1106.0001", BOOT_KEYBOARD + bytes.fromhex("06 00 FF 09 01 05 01 A1 01 C0")) == "keyboard"
+    assert answer("0005:28DE:1106.0001", BOOT_KEYBOARD + bytes.fromhex("06 00 FF 0B 01 00 00 FF 05 01 A1 01 C0")) == "valve-controller"     # four bytes: its own page
+    # a hiddev node: no exception
+    intf = tmp_path / "hiddev/sys/devices/usb1/1-2/1-2:1.0"
+    hid_device(intf, "0003:28DE:1302.0005", LIZARD)
+    dev = intf / "usbmisc/hiddev0"
+    dev.mkdir(parents=True)
+    (dev / "device").symlink_to("../..")
+    assert run_helper(dev).stdout == "keyboard\n"
+
+
+@linux
+def test_ri1_control_a_valve_hiddev_node_that_declares_a_keyboard_is_taken(tmp_path):
+    intf = tmp_path / "sys/devices/usb1/1-2/1-2:1.0"
+    hid_device(intf, "0003:28DE:1302.0001", LIZARD)
+    dev = intf / "usbmisc/hiddev0"
+    dev.mkdir(parents=True)
+    (dev / "device").symlink_to("../..")
+    node = Node("usbmisc", "hiddev0", {}, {}, [("usb", "1-2:1.0", {}), usb("28de", "1302")], dev)
+    assert apply_rules(rules_root(tmp_path / "old", with_tgos=False, **{"60-steam-input.rules": STEAM_MASTER}), node)[2] is True     # (its first line reaches it)
+    assert apply_rules(rules_root(tmp_path / "new", **{"60-steam-input.rules": STEAM_MASTER}), node)[2] is False
+
+
+# RI-2. Logitech G mice: the interface that carries their HID++ commands (lighting, DPI) also declares a keyboard, so it goes (D-075, the cost).
+# G502 X (046d:c099), interface 1: the report descriptor as published with its lsusb output in https://gist.github.com/patte/34f0d73f30aa0d2f78d67c594f464259
+# (interface 0 is a boot mouse, interface 1 is 03/00/00): a Keyboard collection (report 1), Consumer and System Control, and two HID++ collections on page FF00.
+G502_X_IF1 = bytes.fromhex(
+    "05 01 09 06 A1 01 85 01 05 07 19 E0 29 E7 15 00 25 01 75 01 95 08 81 02 81 03 95 06 75 08 15 00 26 FF 00 19 00 2A FF 00 81 00 C0 05 0C 09 01 A1 01 85 03 75 10"
+    " 95 02 15 01 26 8C 02 19 01 2A 8C 02 81 00 C0 05 01 09 80 A1 01 85 04 75 02 95 01 15 01 25 03 09 82 09 81 09 83 81 60 75 06 81 03 C0 06 00 FF 09 01 A1 01 85 10"
+    " 75 08 95 06 15 00 26 FF 00 09 01 81 00 09 01 91 00 C0 06 00 FF 09 02 A1 01 85 11 75 08 95 13 15 00 26 FF 00 09 02 81 00 09 02 91 00 C0")
+# Linux's hid-logitech-dj.c (master, sha256 9f972112...): a device paired with a Lightspeed or "eQUAD step 4 Gaming" receiver gets STD_KEYBOARD, so the HID device
+# that the kernel makes for it begins with kbd_descriptor; a gaming mouse then gets mse_high_res_descriptor and the HID++ collections (hidpp_descriptor).
+KBD_DESCRIPTOR = bytes.fromhex("05 01 09 06 A1 01 85 01 95 08 75 01 15 00 25 01 05 07 19 E0 29 E7 81 02 95 06 75 08 15 00 26 FF 00 05 07 19 00 2A FF 00 81 00 85 0E"
+                               " 05 08 95 05 75 01 15 00 25 01 19 01 29 05 91 02 95 01 75 03 91 01 C0")
+MSE_HIGH_RES = bytes.fromhex("05 01 09 02 A1 01 85 02 09 01 A1 00 05 09 19 01 29 10 15 00 25 01 95 10 75 01 81 02 05 01 16 01 80 26 FF 7F 75 10 95 02 09 30 09 31"
+                             " 81 06 15 81 25 7F 75 08 95 01 09 38 81 06 05 0C 0A 38 02 95 01 81 06 C0 C0")
+HIDPP = bytes.fromhex("06 00 FF 09 01 A1 01 85 10 75 08 95 06 15 00 26 FF 00 09 01 81 00 09 01 91 00 C0 06 00 FF 09 02 A1 01 85 11 75 08 95 13 15 00 26 FF 00 09 02"
+                      " 81 00 09 02 91 00 C0 06 00 FF 09 04 A1 01 85 20 75 08 95 0E 15 00 26 FF 00 09 41 81 00 09 41 91 00 85 21 95 1F 15 00 26 FF 00 09 42 81 00 09 42"
+                      " 91 00 C0")
+LIGHTSPEED = [("hid", "0003:046D:C539.0003", {}), ("usb", "1-1:1.2", {}), usb("046d", "c539")]
+
+
+@linux
+@pytest.mark.parametrize("what, hid_name, descriptor, parents, kept", [
+    ("control: a wired G502 X's HID++ interface (OpenRGB and Solaar use it)", "0003:046D:C099.0002", G502_X_IF1, [("usb", "1-1:1.1", {}), usb("046d", "c099")], False),
+    ("control: a Lightspeed G mouse's HID device (OpenRGB's 'Logitech G502 Wireless Gaming Mouse', 046d:407f)", "0003:046D:407F.0004", KBD_DESCRIPTOR + MSE_HIGH_RES + HIDPP,
+     LIGHTSPEED, False),
+    ("control: the Lightspeed receiver's own HID++ interface (Solaar, OpenRGB's 'Logitech Lightspeed Receiver')", "0003:046D:C539.0003", HIDPP,
+     [("usb", "1-1:1.2", {}), usb("046d", "c539")], True),
+])
+def test_ri2_control_logitech_g_mice_lose_the_interface_that_also_declares_a_keyboard(tmp_path, what, hid_name, descriptor, parents, kept):
+    assert hk.declares_keyboard(descriptor) is not kept
+    path = hid_node(tmp_path, hid_name, descriptor)
+    node = hidraw(path, hid_name, parents)
+    assert apply_rules(rules_root(tmp_path / "old", with_tgos=False), node)[2] is True, what                    # Solaar's rule gives every Logitech hidraw node
+    assert apply_rules(rules_root(tmp_path / "new"), node)[2] is kept, what
+
+
+@linux
+def test_ri2_control_the_way_back_for_one_mouse_names_its_own_hid_device(tmp_path):
+    """docs/linux-annoyances.md: a local rule between 72 and 73 gives one device back. For a mouse behind a receiver it must name the mouse's own HID device: the
+    receiver's USB numbers would also give back a keyboard paired with the same receiver."""
+    mouse = hidraw(hid_node(tmp_path / "m", "0003:046D:407F.0004", KBD_DESCRIPTOR + MSE_HIGH_RES + HIDPP), "0003:046D:407F.0004", LIGHTSPEED)
+    keyboard = hidraw(hid_node(tmp_path / "k", "0003:046D:4075.0005", KBD_DESCRIPTOR + HIDPP), "0003:046D:4075.0005", LIGHTSPEED)
+    by_name = rules_root(tmp_path / "name", **{"72-zz-local-lighting.rules": 'SUBSYSTEM=="hidraw", KERNELS=="0003:046D:407F.*", TAG+="uaccess"\n'})
+    assert (apply_rules(by_name, mouse)[2], apply_rules(by_name, keyboard)[2]) == (True, False)
+    by_usb = rules_root(tmp_path / "usb", **{"72-zz-local-lighting.rules": 'SUBSYSTEM=="hidraw", ATTRS{idVendor}=="046d", ATTRS{idProduct}=="c539", TAG+="uaccess"\n'})
+    assert (apply_rules(by_usb, mouse)[2], apply_rules(by_usb, keyboard)[2]) == (True, True)
+
+
+# RI-3. A later rule that gives a keyboard's or a mouse's USB node back.
+@linux
+@pytest.mark.parametrize("name, rule, finding", [
+    ("72-zz-usb.rules", 'SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTRS{idVendor}=="1a2b", TAG+="uaccess"', "gives the tag uaccess back after 72-tgos-input-access.rules to /dev/bus/usb/*"),
+    ("73-a-usb.rules", 'SUBSYSTEM=="usb", ATTR{idVendor}=="046d", TAG+="uaccess"', "gives the tag uaccess back after 72-tgos-input-access.rules to /dev/bus/usb/*"),
+    ("60-x.rules", 'SUBSYSTEM=="usb", ATTR{idVendor}=="046d", TAG+="xaccess-games"', "gives an xaccess tag that 72-tgos-input-access.rules does not take away"),
+    ("70-x.rules", 'SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", RUN{builtin}+="uaccess"', "starts the uaccess helper before 72-tgos-input-access.rules"),
+])
+def test_ri3_udev_check_stops_a_rule_that_gives_a_usb_node_back(tmp_path, name, rule, finding):
+    found = uc.check(image_root(tmp_path, **{name: rule + "\n"}))
+    assert any(f.startswith(f"usr/lib/udev/rules.d/{name}:1 {finding}") and "/dev/bus/usb/*" in f for f in found), found
+
+
+@linux
+def test_ri3_a_later_rule_gives_the_usb_node_back_in_the_model(tmp_path):
+    keyboard_usb = Node("usb", "1-1", {"DEVTYPE": "usb_device", "ID_USB_INTERFACES": ":030101:030000:"}, {"idVendor": "1a2b", "idProduct": "3c4d"}, [("usb", "usb1", {})])
+    rule = 'SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTRS{idVendor}=="1a2b", TAG+="uaccess"\n'
+    assert apply_rules(rules_root(tmp_path, **{"72-zz-usb.rules": rule}), keyboard_usb)[2] is True                # what the check above stops
+    assert uc.check(image_root(tmp_path / "c", **{"72-zz-usb.rules": rule}))
+
+
+@linux
+@pytest.mark.parametrize("name, rule", [
+    ("60-steam-input.rules", 'SUBSYSTEMS=="usb", ATTRS{idVendor}=="28de", MODE="0660", TAG+="uaccess"'),                 # before it: what it is there to take away
+    ("70-uaccess.rules", 'SUBSYSTEM=="usb", ENV{ID_USB_INTERFACES}=="*:060101:*", TAG+="uaccess"'),                       # systemd's own (cameras), before it
+    ("99-x.rules", 'SUBSYSTEM=="usb", ATTR{idVendor}=="046d", TAG+="uaccess"'),                                           # after systemd's last step: no access
+])
+def test_ri3_control_udev_check_lets_usb_rules_before_the_file_be(tmp_path, name, rule):
+    assert uc.check(image_root(tmp_path, **{name: rule + "\n"})) == []
+
+
+# RI-4. A rule or a hardware database entry read before the file that changes the properties it reads: a keyboard called a game controller, keys taken away.
+@linux
+@pytest.mark.parametrize("name, rule, what", [
+    ("71-joy.rules", 'SUBSYSTEM=="input", ATTRS{idVendor}=="1a2b", ENV{ID_INPUT_JOYSTICK}="1"', "ID_INPUT_JOYSTICK"),
+    ("60-x.rules", 'SUBSYSTEM=="input", ATTRS{idVendor}=="1a2b", ENV{ID_INPUT_KEY}="", ENV{ID_INPUT_KEYBOARD}=""', "ID_INPUT_KEY"),
+    ("60-x.rules", 'KERNEL=="mouse*", ENV{ID_INPUT_MOUSE}="0"', "ID_INPUT_MOUSE"),
+    ("60-x.rules", 'SUBSYSTEM=="input", ENV{ID_INPUT_JOYSTICK}="$attr{device/x}"', "ID_INPUT_JOYSTICK"),
+    ("60-x.rules", 'SUBSYSTEM=="input", ENV{ID_INPUT_KEYBOARD}+="1"', "ID_INPUT_KEYBOARD"),
+    ("60-x.rules", 'SUBSYSTEM=="input", IMPORT{parent}="ID_INPUT_*"', "ID_INPUT_*"),
+    ("60-x.rules", 'SUBSYSTEM=="input", IMPORT{file}="/run/tgos-x"', "/run/tgos-x"),
+    ("60-x.rules", 'SUBSYSTEM=="usb", ATTR{idVendor}=="1a2b", ENV{ID_USB_INTERFACES}=":030000:"', "ID_USB_INTERFACES"),
+])
+def test_ri4_udev_check_stops_a_rule_that_changes_what_the_file_reads(tmp_path, name, rule, what):
+    found = uc.check(image_root(tmp_path, **{name: rule + "\n"}))
+    assert any(f.startswith(f"usr/lib/udev/rules.d/{name}:1 changes a property that 72-tgos-input-access.rules reads, before it") and what in f for f in found), found
+
+
+@linux
+def test_ri4_a_keyboard_called_a_game_controller_keeps_its_access_in_the_model(tmp_path):
+    joy = 'SUBSYSTEM=="input", ATTRS{idVendor}=="1a2b", ENV{ID_INPUT_JOYSTICK}="1"\n'
+    assert apply_rules(rules_root(tmp_path, **{"71-joy.rules": joy}), Node("input", "event5", dict(KEYBOARD), {}, RGB_KEYBOARD))[2] is True   # what the check stops
+    assert uc.check(image_root(tmp_path / "c", **{"71-joy.rules": joy}))
+
+
+@linux
+@pytest.mark.parametrize("hwdb, what", [
+    ("id-input:modalias:input:b0003v1A2Bp3C4D*\n ID_INPUT_JOYSTICK=1\n", "ID_INPUT_JOYSTICK=1"),
+    ("evdev:name:*Keyboard*:*\n ID_INPUT_KEYBOARD=0\n ID_INPUT_KEY=0\n", "ID_INPUT_KEY=0"),
+    ("# two matches, one entry\nid-input:modalias:input:b0003v1A2Bp3C4D*\nid-input:modalias:input:b0003v1A2Bp3C4E*\n ID_INPUT_MOUSE=\n", "ID_INPUT_MOUSE="),
+    ("usb:v1A2Bp3C4D*\n ID_USB_INTERFACES=:030000:\n", "ID_USB_INTERFACES=:030000:"),
+    # systemd v262.2's entry for an LED controller, with another product's number: the reading of the real one does not cover it
+    ("id-input:modalias:input:b0003v26CEp01A3*\n ID_INPUT_JOYSTICK=\n ID_INPUT_KEY=\n ID_INPUT=\n", "ID_INPUT_KEY="),
+])
+def test_ri4_udev_check_stops_a_hardware_database_entry_that_changes_what_the_file_reads(tmp_path, hwdb, what):
+    root = image_root(tmp_path)
+    (root / "usr/lib/udev/hwdb.d").mkdir(parents=True)
+    (root / "usr/lib/udev/hwdb.d/60-x.hwdb").write_text(hwdb)
+    found = uc.check(root)
+    assert any(f.startswith("usr/lib/udev/hwdb.d/60-x.hwdb:") and "the hardware database changes a property that 72-tgos-input-access.rules reads" in f
+               and what in f for f in found), found
+
+
+@linux
+@pytest.mark.parametrize("rules, hwdb", [
+    ({"99-x.rules": 'SUBSYSTEM=="input", ATTRS{idVendor}=="0f0d", ENV{ID_INPUT_JOYSTICK}="1", TAG+="uaccess"'}, None),     # after it (as 99-hori-wheel.rules)
+    ({"60-x.rules": 'SUBSYSTEM=="input", ATTRS{idVendor}=="1a2b", ENV{ID_INPUT_JOYSTICK}="", ENV{ID_INPUT_KEY}="1"'}, None),   # stricter: the file takes more
+    ({"60-x.rules": 'SUBSYSTEM=="input", ATTRS{idVendor}=="3434", ENV{ID_INPUT_JOYSTICK}="0"'}, None),                      # a keyboard that is no controller
+    ({}, "libwacom:name:*:input:b0003v056Ap0357*\n ID_INPUT=1\n ID_INPUT_TABLET=1\n ID_INPUT_JOYSTICK=0\n\nlibwacom:name:* Keyboard:input:b0003v056Ap0357*\n"
+         " ID_INPUT_TABLET=0\n ID_INPUT_TABLET_PAD=0\n"),                                                                     # as libwacom-update-db.py writes it
+    ({}, "evdev:name:*:*\n ID_INPUT_KEY=1\n"),
+])
+def test_ri4_control_udev_check_lets_harmless_settings_be(tmp_path, rules, hwdb):
+    root = image_root(tmp_path, **{n: t + "\n" for n, t in rules.items()})
+    if hwdb:
+        (root / "usr/lib/udev/hwdb.d").mkdir(parents=True)
+        (root / "usr/lib/udev/hwdb.d/65-libwacom.hwdb").write_text(hwdb)
+    assert uc.check(root) == []
+
+
+@linux
+def test_ri4_control_systemds_own_hardware_database_passes(tmp_path):
+    """systemd v262.2's 60-input-id.hwdb (tests/fixtures/udev, sha256 fae575e3...) sets such properties in 13 entries: pedals, rudders, a handbrake, an RC adapter and
+    an Xbox controller that input_id misses; LED and RGB controllers; Logitech keyboards that are no mice; a Logitech mouse's macro interface. udev-check names each
+    entry as it stands there (KNOWN), so the file passes; the base has systemd 262.2."""
+    root = image_root(tmp_path)
+    (root / "usr/lib/udev/hwdb.d").mkdir(parents=True)
+    shutil.copy(REPO / "tests/fixtures/udev/systemd-v262.2-60-input-id.hwdb", root / "usr/lib/udev/hwdb.d/60-input-id.hwdb")
+    assert uc.check(root) == []
+
+
+# RI-5. Touchpads, touchscreens, tablets and pointing sticks under a device that a rule tags: a program could move and click the desktop's pointer with them.
+OPENRGB_DS = 'SUBSYSTEMS=="usb|hidraw", ATTRS{idVendor}=="054c", ATTRS{idProduct}=="0ce6", TAG+="uaccess", TAG+="Sony_DualSense"\n'
+DUALSENSE = [("input", "input20", {}), ("hid", "0003:054C:0CE6.0005", {}), ("usb", "1-4:1.3", {}), usb("054c", "0ce6")]
+
+
+@linux
+@pytest.mark.parametrize("what, env, kept", [
+    ("the DualSense's touchpad (hid-playstation)", {"ID_INPUT": "1", "ID_INPUT_TOUCHPAD": "1"}, False),
+    ("a touchscreen", {"ID_INPUT": "1", "ID_INPUT_TOUCHSCREEN": "1"}, False),
+    ("a tablet's pen", {"ID_INPUT": "1", "ID_INPUT_TABLET": "1"}, False),
+    ("a tablet's pad", {"ID_INPUT": "1", "ID_INPUT_TABLET_PAD": "1"}, False),
+    ("a pointing stick", {"ID_INPUT": "1", "ID_INPUT_POINTINGSTICK": "1"}, False),
+    ("control: the DualSense's motion sensors (emulators read them)", {"ID_INPUT": "1", "ID_INPUT_ACCELEROMETER": "1"}, True),
+    ("control: the DualSense's game controller node", {"ID_INPUT": "1", "ID_INPUT_JOYSTICK": "1", "ID_INPUT_KEY": "1"}, True),
+    ("control: a touchpad that is also a game controller", {"ID_INPUT": "1", "ID_INPUT_JOYSTICK": "1", "ID_INPUT_TOUCHPAD": "1"}, True),
+])
+def test_ri5_pointer_nodes_lose_the_tag_and_controllers_and_sensors_keep_it(tmp_path, what, env, kept):
+    node = Node("input", "event20", env, {}, DUALSENSE)
+    assert apply_rules(rules_root(tmp_path / "old", with_tgos=False, **{"60-openrgb.rules": OPENRGB + OPENRGB_DS}), node)[2] is True, what
+    assert apply_rules(rules_root(tmp_path / "new", **{"60-openrgb.rules": OPENRGB + OPENRGB_DS}), node)[2] is kept, what
+
+
+# The planted fault that the review saw missed: Generic Desktop's Keypad usage (0x07) left out of the collections that count.
+@pytest.mark.parametrize("descriptor", [
+    bytes.fromhex("05 01 09 07 A1 01 05 09 19 01 29 10 15 00 25 01 75 01 95 10 81 02 C0"),          # a Keypad collection whose keys are on the Button page
+    bytes.fromhex("0B 07 00 01 00 A1 01 05 09 19 01 29 10 15 00 25 01 75 01 95 10 81 02 C0"),       # the same usage in four bytes
+])
+def test_the_helper_counts_a_keypad_collection_as_a_keyboard(descriptor):
+    assert hk.declares_keyboard(descriptor) is True

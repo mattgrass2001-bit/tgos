@@ -1,4 +1,8 @@
-# tests/test_input_access.py on the fix (worktree before the commit). Python 3.13.18, 2026-12-15T12:18Z
+# tests/test_input_access.py on the fix after the independent review's fixes (worktree before the commit). In a container, Python 3.13.18, 2026-12-15T13:47Z
+# Command: PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/test_input_access.py -rs
+...................................................s.................... [ 49%]
+........................................................................ [ 99%]
+.                                                                        [100%]
 =========================== short test summary info ============================
-SKIPPED [1] tests/test_input_access.py:355: no udevadm
-90 passed, 1 skipped in 1.86s
+SKIPPED [1] tests/test_input_access.py:356: no udevadm
+144 passed, 1 skipped in 7.82s

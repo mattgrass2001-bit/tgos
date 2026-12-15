@@ -2,7 +2,7 @@
 
 **For:** input-remapper, a private security report if the project offers one (GitHub's "Report a vulnerability" on
 <https://github.com/sezanzeb/input-remapper/security>), otherwise an issue. Whether a report exists already was not checked (GitHub's
-API was not reachable from this session). **TGOS record:** KI-108, E-154, D-076, [record](../README.md). The owner decides whether
+API was not reachable from this session). **TGOS record:** KI-108, KI-110, E-154, D-076, [record](../README.md). The owner decides whether
 and from which account to file it.
 
 ---
@@ -41,6 +41,16 @@ users that are not root, not in `wheel` and not at the console could own the nam
 3. `set_config_dir`: accept only the caller's own configuration folder (resolved, owned by the caller), and stop injections of other
    users when it changes.
 4. `start_injecting`: refuse preset names with `/` or `..`, and resolve the path under the presets folder.
+
+**A second, smaller issue: the reader-service's pipes.** Read in 2.2.1 (`inputremapper/gui/reader_service.py`, `ipc/pipe.py`,
+`configs/paths.py`, `user.py`), not run. The GUI starts the reader-service as root (`pkexec input-remapper-control --command
+start-reader-service`, `auth_admin_keep`) and talks to it through `/tmp/input-remapper-<home folder>/reader-results` and
+`reader-commands`. `PathUtils.mkdir` returns when the folder exists, whoever owns it, and `Pipe` opens the paths it finds there (both
+ends, following links), as its own comment warns. So another local account that makes `/tmp/input-remapper-` first can read the
+input events that the reader-service sends while the GUI records a key, send it the name of the device to read, and make root write its
+messages into a file that the account chose. The reader-service's docstring says it exists so that key loggers cannot "just ask
+input-remapper for all user-input". Suggested: a folder that root makes and checks, for example under `/run/input-remapper/<uid>`, or
+pipes passed from the process that started the reader-service; refuse existing paths that the caller does not own.
 
 **Meanwhile**, a distribution can ship a policy file that allows `own` for root only and `send_destination` for root and its
 administrative group (TGOS does so for the group `wheel`). The user at the screen is usually in that group, so this does not protect
