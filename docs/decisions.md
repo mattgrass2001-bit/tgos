@@ -77,7 +77,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-032](#d-032) | Device-unique data of real PCs stays out of the public repository | accepted | 2026-12-02 and 08 |
 | [D-033](#d-033) | A title is `fully_verified` only after a whole match | accepted | 2026-12-11 |
 | [D-034](#d-034) | An owner's report without a record is listed apart from runs and has no level | accepted | 2026-12-15 |
-| [D-035](#d-035) | The automatic updates skip a version that greenboot took back on this PC | accepted | 2026-12-15 |
+| [D-036](#d-036) | The automatic updates skip a version that greenboot took back on this PC | accepted | 2026-12-15 |
 
 ## Records
 
@@ -947,12 +947,12 @@ Open decisions that only the project's owner can take are not recorded here unti
   [bench/gen_game_matrix.py](../bench/gen_game_matrix.py); `test_reports_are_shown_apart_and_change_nothing` in
   [bench/tests/test_bench.py](../bench/tests/test_bench.py).
 
-### D-035
+### D-036
 
 **The automatic updates skip a version that greenboot took back on this PC**
 
 - **Status:** accepted. It adds to [D-029](#d-029) and changes none of it.
-- **Decided:** 2026-12-15 (E-081).
+- **Decided:** 2026-12-15 (E-087).
 - **Context:** greenboot takes a new version back by itself after it failed its start-up health check at four starts. The daily
   update (`uupd`) follows `stable`, which still names the failed version, so it loads that version again the next day, and after
   the next restart the PC goes through the failed starts once more. That repeats every day until the user finds `ujust
@@ -985,5 +985,5 @@ Open decisions that only the project's owner can take are not recorded here unti
   only uupd's own lines (read in Bazzite's source, not seen), so the line that says the version was removed again is in the
   journal only. The list holds 20 versions at most. Not shown yet: a real greenboot way back with the program in place
   (VIRTUAL); greenboot's words were read in its source, not seen in the program.
-- **Evidence:** E-081, [record](../evidence/fixes/failed-updates/README.md); `tests/test_failed_updates.py`; [D-029](#d-029);
+- **Evidence:** E-087, [record](../evidence/fixes/failed-updates/README.md); `tests/test_failed_updates.py`; [D-029](#d-029);
   [fallback log of 0.1.7](../evidence/M5/0.1.7/fallback.txt) (greenboot's lines of a way back).

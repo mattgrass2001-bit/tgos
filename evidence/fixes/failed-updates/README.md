@@ -1,6 +1,6 @@
 # A version that greenboot took back is not loaded again (2026-12-15, UNIT)
 
-`DEVELOPMENT.md` E-081, decision [D-035](../../../docs/decisions.md#d-035), known issue KI-54. Done in a cloud container without a
+`DEVELOPMENT.md` E-087, decision [D-036](../../../docs/decisions.md#d-036), known issue KI-55. Done in a cloud container without a
 VM, a lab or a TPM, on `dev` at `f4b2576`. Everything here is UNIT, and greenboot's behaviour was read in its source, not seen.
 
 **The fault.** greenboot, which Bazzite ships and enables, takes a new version back by itself after it failed its start-up health

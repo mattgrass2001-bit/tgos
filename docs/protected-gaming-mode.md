@@ -336,7 +336,7 @@ enrolled as MOKs and are not in the boot chain. A fresh 0.1.7 installation has t
    [install-and-recovery.md §7](install-and-recovery.md).
 
 **If a new version fails its start-up health check at four starts, the previous version returns by itself** **[VERIFIED, virtual]** (E-052; with 0.1.7 as the new version: E-057, [log](../evidence/M5/0.1.7/fallback.txt)). This is greenboot, which Bazzite ships and
-enables; TGOS adds no health check of its own. Up to 0.1.7 the daily update loads the failed version again the next day (KI-54); on `dev` it no longer does ([D-035](decisions.md#d-035), UNIT). The checks that are active do not notice a black screen or a desktop that does not start: choose the previous version in the boot menu yourself then (step 2). In the lab a new version failed a health check on purpose at every start. It started four times, and then the
+enables; TGOS adds no health check of its own. Up to 0.1.7 the daily update loads the failed version again the next day (KI-55); on `dev` it no longer does ([D-036](decisions.md#d-036), UNIT). The checks that are active do not notice a black screen or a desktop that does not start: choose the previous version in the boot menu yourself then (step 2). In the lab a new version failed a health check on purpose at every start. It started four times, and then the
 previous version came back without anybody doing anything: in Protected Gaming Mode, and attested. A version that hangs before the check cannot restart by itself,
 so there it needs a restart by hand each time; that case was not tested.
 

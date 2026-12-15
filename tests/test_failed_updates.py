@@ -1,4 +1,4 @@
-"""A version that greenboot took back is not loaded again by the daily update (image/files/usr/libexec/tgos/tgos-failed-updates, E-081).
+"""A version that greenboot took back is not loaded again by the daily update (image/files/usr/libexec/tgos/tgos-failed-updates, E-087).
 
 The program runs rpm-ostree and journalctl. Here a stand-in answers for them with deployments shaped like rpm-ostree 2026.3's JSON (the keys
 in evidence/M4/0.1.7/helper.txt), and greenboot's lines are those of greenboot 0.16.4 to 0.16.7 (src/main.rs, health_check;

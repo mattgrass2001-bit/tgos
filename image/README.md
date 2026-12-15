@@ -204,7 +204,7 @@ Details that matter:
   `ujust tgos-updates hold` keeps a PC on its version: without that the updater installs a version that was taken back again the next
   day. A version that greenboot took back by itself after failed health checks is different: `tgos-failed-updates` notes its digest after the healthy start that
   follows (`/usr/lib/greenboot/green.d/50-tgos-failed-updates`), and drop-ins of `uupd.service` and `uupd-manual.service` remove it
-  again when an update loads it (`ExecStartPre=-`/`ExecStopPost=-`), while the PC keeps following its address (D-035, E-081, on `dev`). The restart after it removes every other version that is not pinned: if another version would go, it names it and asks. When
+  again when an update loads it (`ExecStartPre=-`/`ExecStopPost=-`), while the PC keeps following its address (D-036, E-087, on `dev`). The restart after it removes every other version that is not pinned: if another version would go, it names it and asks. When
   the running version already follows that address it puts the running entry first with `ostree admin set-default` (a switch would
   change nothing; `bootc rollback` refuses if the other version has local changes). `nvidia` and `desktop` keep a hold. Like every
   change of the address it names local rpm-ostree changes first, also those loaded for the next start, because `bootc switch` drops

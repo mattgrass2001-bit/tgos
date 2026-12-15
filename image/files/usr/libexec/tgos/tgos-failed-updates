@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-"""Do not load a version again that failed its start-up health check on this PC (DEVELOPMENT.md E-081, docs/decisions.md D-035).
+"""Do not load a version again that failed its start-up health check on this PC (DEVELOPMENT.md E-087, docs/decisions.md D-036).
 
 greenboot, which Bazzite ships and enables, takes a new version back by itself when it fails its health check at four starts. But the
 daily update then loads the same version again the next day, and after the next restart the PC goes through the failed starts once

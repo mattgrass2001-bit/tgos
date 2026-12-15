@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""E-081: does tests/test_failed_updates.py notice a wrong tgos-failed-updates? Run from the repository's root:
+"""E-087: does tests/test_failed_updates.py notice a wrong tgos-failed-updates? Run from the repository's root:
 
     python3 -I evidence/fixes/failed-updates/mutants.py
 
 Each mutant changes one exact piece of the program (or of the updaters' drop-in) in a copy of image/files, and the test file runs against
-that copy ($TGOS_TEST_IMAGE_FILES). "none" is the program as it is; "old" is image/files of dev before E-081 (no program at all).
+that copy ($TGOS_TEST_IMAGE_FILES). "none" is the program as it is; "old" is image/files of dev before E-087 (no program at all).
 """
 import os
 import shutil
