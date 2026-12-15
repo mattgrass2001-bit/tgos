@@ -1,0 +1,4 @@
+python3 -I evidence/secureboot-dbx/lab-logs.py, from the repository's root, 2026-12-15, cloud container (the logs are VIRTUAL: OVMF of the lab's VMs).
+91 logs
+  82: missing 0, optional 154, revoked [], other 0, error ''
+  9: missing 291, optional 0, revoked [], other 0, error ''

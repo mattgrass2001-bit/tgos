@@ -64,8 +64,10 @@ Each line with `[FIX ]` names something to change. The program also compares the
 which is what TGOS's most important check depends on. It names your TPM (for example "AMD fTPM") and its firmware version, and
 says if AMD, Activision or ST list that firmware as needing an update (E-102, E-103). It names your board, its BIOS and chipset, and
 says if the board's maker lists such boards as having the pre-boot DMA flaw that Riot found (CERT VU#382314): a BIOS from before 2025
-cannot have the fix, so install the newest one from the maker's support page (E-103). None of these lines stops TGOS; they are
-unit-tested only. At the end it
+cannot have the fix, so install the newest one from the maker's support page (E-103). It says whether the firmware holds Microsoft's 2023
+Secure Boot certificates, which a future shim may need, and how far Windows has got with adding them (E-105), and whether the firmware's
+list of revoked boot programs (dbx) holds Microsoft's revocations (E-106). None of these lines stops
+TGOS; they are unit-tested only. At the end it
 lists those of your games (from Steam, the Epic Games
 Launcher and the Riot Client) that TGOS's game list knows, and which of them to keep playing on Windows, for example VALORANT and
 League of Legends. For that part it needs PyYAML: type `python -m pip install pyyaml` first. Unit-tested only (E-101); **[UNTESTED]** on
@@ -410,8 +412,9 @@ servers. Nothing is sent anywhere, but `tgos games --json` contains your game na
 with libraries written by the tests (E-100, E-101); **[UNTESTED]** on a PC.
 
 **Remote attestation: players do not need it.** `sudo tgos attest --verifier URL --verifier-key KEY` talks to TGOS's
-development verifier, not to Epic's. Use an `https://` URL: plain `http://` is accepted only to the same machine or with
-`--allow-insecure-http` (lab networks). Without `--verifier-key`, and without a key in `/etc/tgos/attestation.conf`, the
+development verifier, not to Epic's. Use an `https://` URL: plain `http://` is accepted only to the same machine, written
+as `127.0.0.1` or `[::1]`, when the verifier there runs as root, or with `--allow-insecure-http` (lab networks, or a
+verifier you started as yourself). Without `--verifier-key`, and without a key in `/etc/tgos/attestation.conf`, the
 result is UNAUTHENTICATED (exit code 5). The verifier keeps all evidence it receives on its disk.
 
 ## 4. Fortnite and other EAC Linux v2 games

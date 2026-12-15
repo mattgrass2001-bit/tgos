@@ -356,7 +356,9 @@ The effect on titles is our estimate (**Assumption**).
    `RIC-4`, `VAN-3`). This moves no title by itself. The TPM firmware part is built as a warning (E-102): it does not prevent a
    `met`, because EAC v2 names no firmware version and the verdict says only what EAC v2 publishes
    ([D-047](decisions.md#d-047)). The BIOS part is built the same way (E-103, [D-048](decisions.md#d-048)): the makers name
-   chipsets, so TGOS warns only about a BIOS from before 2025. The certificate part is open.
+   chipsets, so TGOS warns only about a BIOS from before 2025. The certificate part is built the same way (E-105,
+   [D-080](decisions.md#d-080)): a missing Microsoft UEFI CA 2023 or KEK 2K CA 2023 is a warning, never part of the verdict. So is a
+   dbx that lacks revocations of Microsoft's signed updates, or revokes one of Microsoft's UEFI CAs (E-106, [D-081](decisions.md#d-081)).
 7. **Dual-boot proof.** On a PC with TGOS next to Windows, show that FACEIT, Vanguard and RICOCHET on the Windows side
    still pass their attestation (`TGOS-DUAL-1`, `FCT-4`). The 13 blocked titles have no Linux path, so for now a TGOS
    user plays them on Windows. TGOS must not cost them that.

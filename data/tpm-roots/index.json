@@ -3546,6 +3546,78 @@
    "subject": "CN=STSAFE TPM RSA Intermediate CA 11,O=STMicroelectronics NV,C=CH",
    "lenient": false,
    "not_after": "2042-01-01"
+  },
+  {
+   "file": "physical/amd/AMDTPM_RSA_Root_264D39A23CEB5D5B49D610044EEBD121.crt",
+   "vendor": "amd",
+   "kind": "physical",
+   "sha256": "67bd2472a546751caca5f358a78f80727531671338960a9bcfdfbe6a34d0c6a1",
+   "subject": "CN=AMDTPM,O=Advanced Micro Devices,ST=CA,L=Sunnyvale,C=US,OU=Engineering",
+   "lenient": false,
+   "not_after": "2039-10-23",
+   "source": {
+    "name": "Fetched outside the TrustedTpm package (D-044)",
+    "url": "http://ftpm.amd.com/pki/aia/264D39A23CEB5D5B49D610044EEBD121",
+    "fetched": "2026-12-15",
+    "check": "self-signed, cA=TRUE; its key verifies the signed-package intermediates in `verifies` (18) under an exact issuer-name match",
+    "verifies": [
+     "intermediates/amd/AMD-fTPM-RSA-ICA-AERFamily-CCB96594EB1D57D7560EFB6022F67275.crt",
+     "intermediates/amd/AMD-fTPM-RSA-ICA-CRDFamily-B7F5D6F2A3165E235FD1FFBE69F2BFA9.crt",
+     "intermediates/amd/AMD-fTPM-RSA-ICA-GNFamily-639A786220D457236F8C816E1555F565.crt",
+     "intermediates/amd/AMD-fTPM-RSA-ICA-GNRFamily-FE5429C191BE55C2613A0F7DC3360E89.crt",
+     "intermediates/amd/AMD-fTPM-RSA-ICA-HPTFamily-0B7F833A00D15BEB46BA18CCE36E0244.crt",
+     "intermediates/amd/AMD-fTPM-RSA-ICA-KRKFamily-C1C1ED276EC755E277AD88C79AAE8EE7.crt",
+     "intermediates/amd/AMD-fTPM-RSA-ICA-MDNFamily-D053AFB18A3059D86723CD7D018489D2.crt",
+     "intermediates/amd/AMD-fTPM-RSA-ICA-PHX2Family-D63C16CBD4705E5B5C91095FD728772B.crt",
+     "intermediates/amd/AMD-fTPM-RSA-ICA-PHXFamily-A993351137005452447E60D15764141E.crt",
+     "intermediates/amd/AMD-fTPM-RSA-ICA-RMBFamily-51ADE34A2F8253525E2321AD63F7B197.crt",
+     "intermediates/amd/AMD-fTPM-RSA-ICA-RPLFamily-1E34E7EF9C15FA479A9F398BC865D60.crt",
+     "intermediates/amd/AMD-fTPM-RSA-ICA-SHPFamily-56994D25E17B5ED968FDD36ABD64804E.crt",
+     "intermediates/amd/AMD-fTPM-RSA-ICA-STPFamily-E66DF8C15E99581D7EEFA04D9ECE369A.crt",
+     "intermediates/amd/AMD-fTPM-RSA-ICA-STXFamily-AC721D42534F54F84DBA160B17E1C920.crt",
+     "intermediates/amd/AMD-fTPM-RSA-ICA-STXHFamily-f9afd54db71d51bc482ed80e4a118f62.crt",
+     "intermediates/amd/AMD-fTPM-RSA-RNFamily.crt",
+     "intermediates/amd/AMD-fTPM-RSA-RVFamily.crt",
+     "intermediates/amd/AMD-fTPM-RSA-SSPFamily.crt"
+    ],
+    "note": "Trusted because: self-signed, and its key signed 18 intermediates of the signed package (D-044). Corroboration only: its key id 578c545f796951421221a4a578acdb5f682f89c8 (the SHA-1 of the key, and the authority key id of those 18) is named in a public article about AMD's fTPM PKI."
+   }
+  },
+  {
+   "file": "physical/amd/AMDTPM_ECC_Root_23452201D41C5AB064032BD23F158FEF.crt",
+   "vendor": "amd",
+   "kind": "physical",
+   "sha256": "14aac9fd58471a612afd75d8c0955daf99f091b1863702f9e0d4113faf234f9d",
+   "subject": "CN=AMDTPM,O=Advanced Micro Devices,ST=CA,L=Sunnyvale,C=US,OU=Engineering",
+   "lenient": false,
+   "not_after": "2041-01-01",
+   "source": {
+    "name": "Fetched outside the TrustedTpm package (D-044)",
+    "url": "http://ftpm.amd.com/pki/aia/23452201D41C5AB064032BD23F158FEF",
+    "fetched": "2026-12-15",
+    "check": "self-signed, cA=TRUE; its key verifies the signed-package intermediates in `verifies` (18) under an exact issuer-name match",
+    "verifies": [
+     "intermediates/amd/AMD-fTPM-ECC-ICA-AERFamily-6A668AE95CA8508559C3E1D872F2417D.crt",
+     "intermediates/amd/AMD-fTPM-ECC-ICA-CRDFamily-5B401A1127EA54E3685B06D275FE8399.crt",
+     "intermediates/amd/AMD-fTPM-ECC-ICA-GNFamily-403113170A425ABD6B04CE6BF21FD467.crt",
+     "intermediates/amd/AMD-fTPM-ECC-ICA-GNRFamily-842A9A2652E452CC63DBD8FA9C218ED4.crt",
+     "intermediates/amd/AMD-fTPM-ECC-ICA-HPTFamily-F21A726D76AF588151CA619A0596D812.crt",
+     "intermediates/amd/AMD-fTPM-ECC-ICA-KRKFamily-ACEB8D2B409157C74EB2EE08CED9B645.crt",
+     "intermediates/amd/AMD-fTPM-ECC-ICA-MDNFamily-87A9580E58935BBD40616CCF1820BEEF.crt",
+     "intermediates/amd/AMD-fTPM-ECC-ICA-PHX2Family-3887D9A52A04517246E45296FF1E2F8E.crt",
+     "intermediates/amd/AMD-fTPM-ECC-ICA-PHXFamily-3411EF15082F59EC465D7DEC188BB0A1.crt",
+     "intermediates/amd/AMD-fTPM-ECC-ICA-RMBFamily-D30EE6F7557055BA66AD1A1DD1157D2C.crt",
+     "intermediates/amd/AMD-fTPM-ECC-ICA-RPLFamily-5B8502F0A93A5B6E50D659FED374CF19.crt",
+     "intermediates/amd/AMD-fTPM-ECC-ICA-SHPFamily-EB7F6EC0482058DC50691212B414464A.crt",
+     "intermediates/amd/AMD-fTPM-ECC-ICA-STPFamily-DE88506F89845CC24D912DBA442CADCD.crt",
+     "intermediates/amd/AMD-fTPM-ECC-ICA-STXFamily-7C4760BD7AC95E2F5336A9D6028B1E10.crt",
+     "intermediates/amd/AMD-fTPM-ECC-ICA-STXHFamily-841ED9E18F875F705AFACAD1CEFAFE37.crt",
+     "intermediates/amd/AMD-fTPM-ECC-RNFamily.crt",
+     "intermediates/amd/AMD-fTPM-ECC-RVFamily.crt",
+     "intermediates/amd/AMD-fTPM-ECC-SSPFamily.crt"
+    ],
+    "note": "Trusted because: self-signed, and its key signed 18 intermediates of the signed package (D-044). Its key id f21ad0f8e8a306e9cbcd387e86726317dbc1beb9 (the SHA-1 of the key, and the authority key id of those 18) is not named in any public source we read."
+   }
   }
  ],
  "skipped_unparsable": []
