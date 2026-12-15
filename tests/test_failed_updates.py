@@ -430,9 +430,10 @@ def test_a_version_that_did_not_finish_starting_goes_on_the_list(desk):
 @pytest.mark.parametrize("grubenv", [{"boot_success": "1"}, {"boot_success": "0", "boot_counter": "2"}, {"boot_counter": "0"},
                                      {"boot_counter": "-1 "}, {}])
 def test_grubs_choice_while_the_count_has_not_ended_stays_off_the_list(desk, grubenv):
-    """A choice of the previous version in the boot menu, or a kernel GRUB could not load, while starts are still counted: D-036 as before."""
+    """A choice of the previous version in the boot menu, or a kernel GRUB could not load, while starts are still counted: D-036 as before.
+    tgos_counted names the update, so that only the count decides."""
     pc = on(desk, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=GRUB))
-    pc.grubenv = grubenv
+    pc.grubenv = grubenv | {"tgos_counted": BAD}
     assert desk.main(["x", "record"]) == 0 and listed(desk) == []
     assert told(desk)["kind"] == "not_started"
 

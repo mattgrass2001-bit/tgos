@@ -573,6 +573,8 @@ def test_while_greenboot_counts_failed_starts_of_the_running_version_nothing_is_
 
 
 def test_without_a_loaded_update_nothing_is_asked(fu):
+    staged(fu)
+    (fu.tmp / "run/ostree/staged-deployment").unlink()                  # a start whose check passed, and nothing loaded
     pc = on(fu, PC([d(RUNNING, booted=True), d(OLDER)], {"boot_success": "1"}))
     assert shutdown(fu, pc, NEW) == 0
     assert pc.calls == [] and "boot_counter" not in pc.env
@@ -692,7 +694,7 @@ def test_a_version_whose_check_fails_gets_four_starts_as_before(fu, counted):
     staged(fu)
     pc = on(fu, PC([d(NEW, staged=True), d(RUNNING, booted=True)], {"boot_success": "1"}))
     if counted:
-        shutdown(fu, pc, NEW)
+        assert shutdown(fu, pc, NEW) == 0 and pc.env["boot_counter"] == "4"
     else:
         pc.env |= {"greenboot_next_deployment_id": NEW, "fallback": "1"}
     env, starts = dict(pc.env), 0
