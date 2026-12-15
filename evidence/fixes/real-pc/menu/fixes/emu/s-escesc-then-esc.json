@@ -1,0 +1,1 @@
+[{"wait": "Press any key to continue", "delay": 0.5, "send": "\u001b\u001b", "gap": 0.15}, {"wait": "Press Esc once", "delay": 8, "send": "\u001b"}, {"limit": 30}]

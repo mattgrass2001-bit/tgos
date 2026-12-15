@@ -17,7 +17,9 @@
 #      PM-2 and K-9 pass
 #   c  `rpm-ostree kargs --append=systemd.mask=tgos-protected-hardening.service` + reboot -> remote attestation not_met
 #      naming K-6, local status not_met naming K-6; `rpm-ostree kargs --delete=...` + reboot -> met_on_virtual_tpm
-#   d  `tgos bootentries status` after every reboot: exit 0 (the General entries match the deployments)
+#   d  `tgos bootentries status` after every reboot: exit 0 (the General entries match the deployments, and since 0.1.8 the key
+#      file is the image's certificate), and since 0.1.8 a line for the key entry `tgos-enroll-key` and the line
+#      `/boot/efi/TGOS-KERNEL-KEY.cer: up to date` [UNTESTED: no lab ran this yet]
 #
 # The VM is restored after each step (unmask, karg deleted, reboot into a clean protected boot); an interrupted run
 # restores the persistent state from its EXIT trap. Nothing here can make the VM unbootable: a mask or a systemd.mask=
@@ -114,8 +116,10 @@ bootentries_check() {   # step d after every reboot
   local out rc=0
   out=$(gssh "sudo tgos bootentries status" 2>&1) || rc=$?
   echo "$out" | sed 's/^/    /'
-  if [[ $rc == 0 ]]; then verdict "d ($1)" PASS "tgos bootentries status: up to date (exit 0)"
-  else verdict "d ($1)" FAIL "tgos bootentries status exit $rc"; fi
+  if [[ $rc != 0 ]]; then verdict "d ($1)" FAIL "tgos bootentries status exit $rc"
+  elif ! grep -q '^  tgos-enroll-key: ' <<<"$out"; then verdict "d ($1)" FAIL "tgos bootentries status: no key entry tgos-enroll-key"
+  elif ! grep -q '^/boot/efi/TGOS-KERNEL-KEY.cer: up to date' <<<"$out"; then verdict "d ($1)" FAIL "tgos bootentries status: the key file is not up to date"
+  else verdict "d ($1)" PASS "tgos bootentries status: up to date, key file and key entry included (exit 0)"; fi
 }
 protected_now() { gssh "grep -qE '(^| )tgos\.mode=protected( |\$)' /proc/cmdline"; }
 

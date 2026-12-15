@@ -1,0 +1,25 @@
+===== screen at 5.51s, just before key '\x1b'
+|error: cannot find kernel file (host)/nonexistent/vmlinuz.
+|Press any key to continue...
+===== screen at 5.66s, just before key '\x1b'
+|error: cannot find kernel file (host)/nonexistent/vmlinuz.
+|Press any key to continue...
+===== 25.03s limit 'time limit; killing'
+|   Falling back to `TGOS does not start: bad shim signature? Let this PC trust
+|the TGOS kernel'
+|"bad shim signature": this PC most likely does not trust the key of the TGOS
+|kernel yet. You can add it now, without a password. Take a photo of the steps:
+|  1. Blue screen: press any key within 10 seconds
+|  2. Enroll key from disk
+|  3. The disk with TGOS-KERNEL-KEY.cer (not in this one? Esc, then 2 again)
+|  4. TGOS-KERNEL-KEY.cer
+|  5. Continue, then Yes, then Reboot
+|Another error, or the same one again after these steps? Restart the PC and
+|choose another entry in the boot menu.
+|Press Esc once to open the blue screen.
+|Opening the blue screen ...
+|CHAINLOADER-CALLED (host)emu/esp/EFI/fedora/mmx64.efi
+|error: you need to load the kernel first.
+|Press any key to continue...
+|  Failed to boot both default and fallback entries.
+|Press any key to continue...

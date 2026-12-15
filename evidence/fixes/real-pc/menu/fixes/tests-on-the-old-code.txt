@@ -1,0 +1,181 @@
+# tests/test_bootentries.py of the fixes (HEAD of local/fix-menu before FIXES.md) run against the code of edd09dc (0.1.8 before the fixes: src/, docs/, image/files/)
+# 2026-12-15, Ubuntu 24.04 container, Python 3.14.6, grub-script-check 2.12; UNIT
+$ PYTHONPATH=src python -m pytest -q -rf --tb=line -p no:cacheprovider tests/test_bootentries.py
+...................................F....FFFFFFFFFFF.......FFFFFFF....... [ 78%]
+F....FFFFFFFF.......                                                     [100%]
+=================================== FAILURES ===================================
+E   assert ('tgos-enroll-key' == 'tgos-enroll-key'
+      
+        tgos-enroll-key and 'CN=ublue kernel and [Fingerprint] 2b e9 91 e3 b1 b5 40 70 f4 3d' in '### BEGIN TGOS GENERAL MODE ENTRIES (managed by \'tgos bootentries regenerate\' - do not edit this block) ###\n# Prot...tfi\n}\nif [ -z "${fallback}" ]; then\n  set fallback=tgos-enroll-key\nfi\nfi\n### END TGOS GENERAL MODE ENTRIES ###\n')
+tests/test_bootentries.py:655: assert ('tgos-enroll-key' == 'tgos-enroll-key'
+E   ValueError: substring not found
+tests/test_bootentries.py:785: ValueError: substring not found
+E   AssertionError: assert '  4. TGOS-KERNEL-KEY.cer' == '  4. TGOS-KE...ows [Subject]'
+      
+      -   4. TGOS-KERNEL-KEY.cer, then View key 0. Go on only if it shows [Subject]
+      +   4. TGOS-KERNEL-KEY.cer
+tests/test_bootentries.py:806: AssertionError: assert '  4. TGOS-KERNEL-KEY.cer' == '  4. TGOS-KE...ows [Subject]'
+E   assert ('CN=fedoraca and [Fingerprint] 2b b0 10 e2 4d 94 c6 32 24 58' in '"bad shim signature": this PC most likely does not trust the key of the TGOS\nkernel yet. You can add it now, without...ter these steps? Restart the PC and\nchoose another entry in the boot menu.\n\nPress Esc once to open the blue screen.')
+tests/test_bootentries.py:827: assert ('CN=fedoraca and [Fingerprint] 2b b0 10 e2 4d 94 c6 32 24 58' in '"bad shim signature": this PC most likely does not trust the key of the TGOS\nkernel yet. You can add it now, without...ter these steps? Restart the PC and\nchoose another entry in the boot menu.\n\nPress Esc once to open the blue screen.')
+E   AttributeError: module 'tgos.bootentries' has no attribute 'certificate_subject_cn'
+tests/test_bootentries.py:838: AttributeError: module 'tgos.bootentries' has no attribute 'certificate_subject_cn'
+E   AttributeError: module 'tgos.bootentries' has no attribute 'certificate_subject_cn'
+tests/test_bootentries.py:861: AttributeError: module 'tgos.bootentries' has no attribute 'certificate_subject_cn'
+E   AttributeError: module 'tgos.bootentries' has no attribute 'certificate_subject_cn'
+tests/test_bootentries.py:861: AttributeError: module 'tgos.bootentries' has no attribute 'certificate_subject_cn'
+E   AttributeError: module 'tgos.bootentries' has no attribute 'certificate_subject_cn'
+tests/test_bootentries.py:861: AttributeError: module 'tgos.bootentries' has no attribute 'certificate_subject_cn'
+E   AttributeError: module 'tgos.bootentries' has no attribute 'certificate_subject_cn'
+tests/test_bootentries.py:861: AttributeError: module 'tgos.bootentries' has no attribute 'certificate_subject_cn'
+E   AttributeError: module 'tgos.bootentries' has no attribute 'certificate_subject_cn'
+tests/test_bootentries.py:870: AttributeError: module 'tgos.bootentries' has no attribute 'certificate_subject_cn'
+E   AssertionError: assert ['tgos-genera...s-enroll-key'] == ['tgos-genera...os-general-1']
+      
+      Left contains one more item: 'tgos-enroll-key'
+      Use -v to get more diff
+tests/test_bootentries.py:884: AssertionError: assert ['tgos-genera...s-enroll-key'] == ['tgos-genera...os-general-1']
+E   AssertionError: **Without the password (since 0.1.8):** the key is also a file on the disk. On the first screen choose **Enroll key from disk**, then the disk (the one of Windows on the first real PC is called `SYSTEM`; one without a name shows as a long path), the file `TGOS-KERNEL-KEY.cer` ([picture](../evidence/fixes/real-pc/installer/05-the-key-on-the-disk.png)), **Continue**, **Yes** and **Reboot**. If the blue screen comes once more and counts down, leave it alone. -
+    assert ('**View key 0**' in '**Without the password (since 0.1.8):** the key is also a file on the disk. On the first screen choose **Enroll key f...isk.png)), **Continue**, **Yes** and **Reboot**. If the blue screen comes once more and counts down, leave it alone. -')
+tests/test_bootentries.py:898: AssertionError: **Without the password (since 0.1.8):** the key is also a file on the disk. On the first screen choose **Enroll key from disk**, then the disk (the one of Windows on the first real PC is called `SYSTEM`; one without a name shows as a long path), the file `TGOS-KERNEL-KEY.cer` ([picture](../evidence/fixes/real-pc/installer/05-the-key-on-the-disk.png)), **Continue**, **Yes** and **Reboot**. If the blue screen comes once more and counts down, leave it alone. -
+E   AssertionError: assert ['sleep 3600'] == ['sleep 1', 'sleep 3600']
+      
+      At index 0 diff: 'sleep 3600' != 'sleep 1'
+      Right contains one more item: 'sleep 3600'
+      Use -v to get more diff
+tests/test_bootentries.py:945: AssertionError: assert ['sleep 3600'] == ['sleep 1', 'sleep 3600']
+E   AssertionError: assert ['sleep 3600'] == ['sleep 1', '...ot', 'reboot']
+      
+      At index 0 diff: 'sleep 3600' != 'sleep 1'
+      Right contains 5 more items, first extra item: 'sleep 3600'
+      Use -v to get more diff
+tests/test_bootentries.py:945: AssertionError: assert ['sleep 3600'] == ['sleep 1', '...ot', 'reboot']
+E   AssertionError: assert ['sleep 3600'] == ['sleep 1', '...nloader', ...]
+      
+      At index 0 diff: 'sleep 3600' != 'sleep 1'
+      Right contains 7 more items, first extra item: 'sleep 3600'
+      Use -v to get more diff
+tests/test_bootentries.py:945: AssertionError: assert ['sleep 3600'] == ['sleep 1', '...nloader', ...]
+E   AssertionError: assert ['sleep 3600'] == ['sleep 1', '...'chainloader']
+      
+      At index 0 diff: 'sleep 3600' != 'sleep 1'
+      Right contains 3 more items, first extra item: 'sleep 3600'
+      Use -v to get more diff
+tests/test_bootentries.py:945: AssertionError: assert ['sleep 3600'] == ['sleep 1', '...'chainloader']
+E   AssertionError: assert ['sleep 3600'] == ['sleep 1', '...ader', 'boot']
+      
+      At index 0 diff: 'sleep 3600' != 'sleep 1'
+      Right contains 4 more items, first extra item: 'sleep 3600'
+      Use -v to get more diff
+tests/test_bootentries.py:945: AssertionError: assert ['sleep 3600'] == ['sleep 1', '...ader', 'boot']
+E   AssertionError: assert ['sleep 3600'...ot', 'reboot'] == ['sleep 1', '... 'sleep 3600']
+      
+      At index 0 diff: 'sleep 3600' != 'sleep 1'
+      Left contains 2 more items, first extra item: 'boot'
+      Use -v to get more diff
+tests/test_bootentries.py:945: AssertionError: assert ['sleep 3600'...ot', 'reboot'] == ['sleep 1', '... 'sleep 3600']
+E   AssertionError: assert ['sleep 3600'...ot', 'reboot'] == ['sleep 1', '..., 'boot', ...]
+      
+      At index 0 diff: 'sleep 3600' != 'sleep 1'
+      Right contains 2 more items, first extra item: 'boot'
+      Use -v to get more diff
+tests/test_bootentries.py:945: AssertionError: assert ['sleep 3600'...ot', 'reboot'] == ['sleep 1', '..., 'boot', ...]
+E   AssertionError: assert 'the different old file was removed' in '/tmp/pytest-of-root/pytest-211/test_a_key_file_that_cannot_be5/boot/grub2/custom.cfg: updated; tgos-general-0 <- ostr...t-211/test_a_key_file_that_cannot_be5/boot/efi/TGOS-KERNEL-KEY.cer: NOT WRITTEN ([Errno 28] No space left on device)\n'
+tests/test_bootentries.py:1048: AssertionError: assert 'the different old file was removed' in '/tmp/pytest-of-root/pytest-211/test_a_key_file_that_cannot_be5/boot/grub2/custom.cfg: updated; tgos-general-0 <- ostr...t-211/test_a_key_file_that_cannot_be5/boot/efi/TGOS-KERNEL-KEY.cer: NOT WRITTEN ([Errno 28] No space left on device)\n'
+E   AssertionError: assert 0 == 1
+     +  where 0 = <function main at 0x7f1e63c2eae0>(['status', '--boot', '/tmp/pytest-of-root/pytest-211/test_key_file_in_the_journal_s0/boot', '--sysroot', '/tmp/pytest-of-root/pytest-211/test_key_file_in_the_journal_s0/sysroot'])
+     +    where <function main at 0x7f1e63c2eae0> = be.main
+----------------------------- Captured stdout call -----------------------------
+BLS entries: /tmp/pytest-of-root/pytest-211/test_key_file_in_the_journal_s0/boot/loader.1/entries
+  [protected] TGOS 45.20261125-tgos.0.1.0 (ostree:0)  (ostree-2.conf; TGOS, General entry tgos-general-0)
+  [protected] TGOS 45.20261101-tgos.0.0.9 (ostree:1)  (ostree-1.conf; TGOS, General entry tgos-general-1)
+/tmp/pytest-of-root/pytest-211/test_key_file_in_the_journal_s0/boot/grub2/custom.cfg: TGOS block present, up to date
+  tgos-general-0: TGOS 45.20261125-tgos.0.1.0 (ostree:0) - General (developer) mode
+  tgos-general-1: TGOS 45.20261101-tgos.0.0.9 (ostree:1) - General (developer) mode
+  tgos-enroll-key: TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel (shown only under Secure Boot)
+/tmp/pytest-of-root/pytest-211/test_key_file_in_the_journal_s0/boot/efi/TGOS-KERNEL-KEY.cer: DIFFERENT from the image's key
+tests/test_bootentries.py:1069: AssertionError: assert 0 == 1
+E   AssertionError: assert (0 == 1)
+     +  where 0 = <function main at 0x7f1e63c2eae0>(['status', '--boot', '/tmp/pytest-of-root/pytest-211/test_status_exit_code_follows_0/boot', '--sysroot', '/tmp/pytest-of-root/pytest-211/test_status_exit_code_follows_0/sysroot'])
+     +    where <function main at 0x7f1e63c2eae0> = be.main
+----------------------------- Captured stdout call -----------------------------
+BLS entries: /tmp/pytest-of-root/pytest-211/test_status_exit_code_follows_0/boot/loader.1/entries
+  [protected] TGOS 45.20261125-tgos.0.1.0 (ostree:0)  (ostree-2.conf; TGOS, General entry tgos-general-0)
+  [protected] TGOS 45.20261101-tgos.0.0.9 (ostree:1)  (ostree-1.conf; TGOS, General entry tgos-general-1)
+/tmp/pytest-of-root/pytest-211/test_status_exit_code_follows_0/boot/grub2/custom.cfg: TGOS block present, up to date
+  tgos-general-0: TGOS 45.20261125-tgos.0.1.0 (ostree:0) - General (developer) mode
+  tgos-general-1: TGOS 45.20261101-tgos.0.0.9 (ostree:1) - General (developer) mode
+  tgos-enroll-key: TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel (shown only under Secure Boot)
+/tmp/pytest-of-root/pytest-211/test_status_exit_code_follows_0/boot/efi/TGOS-KERNEL-KEY.cer: up to date
+BLS entries: /tmp/pytest-of-root/pytest-211/test_status_exit_code_follows_0/boot/loader.1/entries
+  [protected] TGOS 45.20261125-tgos.0.1.0 (ostree:0)  (ostree-2.conf; TGOS, General entry tgos-general-0)
+  [protected] TGOS 45.20261101-tgos.0.0.9 (ostree:1)  (ostree-1.conf; TGOS, General entry tgos-general-1)
+/tmp/pytest-of-root/pytest-211/test_status_exit_code_follows_0/boot/grub2/custom.cfg: TGOS block present, up to date
+  tgos-general-0: TGOS 45.20261125-tgos.0.1.0 (ostree:0) - General (developer) mode
+  tgos-general-1: TGOS 45.20261101-tgos.0.0.9 (ostree:1) - General (developer) mode
+  tgos-enroll-key: TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel (shown only under Secure Boot)
+/tmp/pytest-of-root/pytest-211/test_status_exit_code_follows_0/boot/efi/TGOS-KERNEL-KEY.cer: MISSING
+tests/test_bootentries.py:1088: AssertionError: assert (0 == 1)
+E   AssertionError: assert ('written' == 'written'
+      
+        written and b'0\x82\x05\x...9\xf0\x18\xfb' == b'precious data\n'
+      
+      At index 0 diff: b'0' != b'p'
+      Use -v to get more diff)
+tests/test_bootentries.py:1110: AssertionError: assert ('written' == 'written'
+E   AssertionError: assert ('failed' == 'written'
+      
+      - written
+      + failed)
+tests/test_bootentries.py:1132: AssertionError: assert ('failed' == 'written'
+E   AssertionError: sync_key_file still waits after 5 s
+    assert not True
+     +  where True = is_alive()
+     +    where is_alive = <Thread(Thread-1 (<lambda>), started daemon 139768472008384)>.is_alive
+tests/test_bootentries.py:1149: AssertionError: sync_key_file still waits after 5 s
+E   AssertionError: [{'path': '/tmp/pytest-of-root/pytest-211/test_something_else_at_the_key1/boot/efi/TGOS-KERNEL-KEY.cer', 'state': 'written', 'note': ''}]
+    assert ('written' == 'failed'
+      
+      - failed
+      + written)
+tests/test_bootentries.py:1154: AssertionError: [{'path': '/tmp/pytest-of-root/pytest-211/test_something_else_at_the_key1/boot/efi/TGOS-KERNEL-KEY.cer', 'state': 'written', 'note': ''}]
+E   AssertionError: [{'path': '/tmp/pytest-of-root/pytest-211/test_something_else_at_the_key2/boot/efi/TGOS-KERNEL-KEY.cer', 'state': 'fai...no 21] Is a directory: '/tmp/pytest-of-root/pytest-211/test_something_else_at_the_key2/boot/efi/TGOS-KERNEL-KEY.cer'"}]
+    assert ('failed' == 'failed'
+      
+        failed and ('not a regular file' in "[Errno 21] Is a directory: '/tmp/pytest-of-root/pytest-211/test_something_else_at_the_key2/boot/efi/TGOS-KERNEL-KEY.cer'" or 'symbolic link' in "[Errno 21] Is a directory: '/tmp/pytest-of-root/pytest-211/test_something_else_at_the_key2/boot/efi/TGOS-KERNEL-KEY.cer'"))
+tests/test_bootentries.py:1154: AssertionError: [{'path': '/tmp/pytest-of-root/pytest-211/test_something_else_at_the_key2/boot/efi/TGOS-KERNEL-KEY.cer', 'state': 'fai...no 21] Is a directory: '/tmp/pytest-of-root/pytest-211/test_something_else_at_the_key2/boot/efi/TGOS-KERNEL-KEY.cer'"}]
+E   AssertionError: {'absent': 60382, 'CERT': 4738, 'other, 0 bytes': 271}
+    assert ({'CERT', 'abs...her, 0 bytes'} <= {'CERT', 'absent'}
+      
+      Extra items in the left set:
+      'other, 0 bytes')
+tests/test_bootentries.py:1196: AssertionError: {'absent': 60382, 'CERT': 4738, 'other, 0 bytes': 271}
+=========================== short test summary info ============================
+FAILED tests/test_bootentries.py::test_a_staged_update_from_7_3_5_to_7_3_6 - ...
+FAILED tests/test_bootentries.py::test_key_entry_says_what_to_do_on_one_screen
+FAILED tests/test_bootentries.py::test_key_text_asks_to_check_the_key_as_mokmanager_shows_it
+FAILED tests/test_bootentries.py::test_key_text_follows_the_certificate_of_the_next_start
+FAILED tests/test_bootentries.py::test_a_certificate_without_a_readable_name_still_gets_its_fingerprint
+FAILED tests/test_bootentries.py::test_the_name_is_shown_only_where_it_fits[ublue kernel-True]
+FAILED tests/test_bootentries.py::test_the_name_is_shown_only_where_it_fits[xxxxxxxxxxxxxxxxxxxxxxx-True]
+FAILED tests/test_bootentries.py::test_the_name_is_shown_only_where_it_fits[xxxxxxxxxxxxxxxxxxxxxxxx-False]
+FAILED tests/test_bootentries.py::test_the_name_is_shown_only_where_it_fits[ublue\tkernel-False]
+FAILED tests/test_bootentries.py::test_the_name_reader_never_fails_on_a_damaged_certificate
+FAILED tests/test_bootentries.py::test_no_key_entry_without_the_images_certificate
+FAILED tests/test_bootentries.py::test_the_guide_names_the_key_that_the_image_writes
+FAILED tests/test_bootentries.py::test_key_entry_waits_for_esc_and_ends_in_a_restart[0 0--expected0]
+FAILED tests/test_bootentries.py::test_key_entry_waits_for_esc_and_ends_in_a_restart[0 1 0--expected1]
+FAILED tests/test_bootentries.py::test_key_entry_waits_for_esc_and_ends_in_a_restart[0 1 1 1 0--expected2]
+FAILED tests/test_bootentries.py::test_key_entry_waits_for_esc_and_ends_in_a_restart[0 1 0-chainloader-expected3]
+FAILED tests/test_bootentries.py::test_key_entry_waits_for_esc_and_ends_in_a_restart[0 1 0-boot-expected4]
+FAILED tests/test_bootentries.py::test_key_entry_waits_for_esc_and_ends_in_a_restart[1 1 0 0--expected5]
+FAILED tests/test_bootentries.py::test_key_entry_waits_for_esc_and_ends_in_a_restart[1 0 1 0--expected6]
+FAILED tests/test_bootentries.py::test_a_key_file_that_cannot_be_written_never_fails_the_service[full- -an older file]
+FAILED tests/test_bootentries.py::test_key_file_in_the_journal_status_and_dry_run
+FAILED tests/test_bootentries.py::test_status_exit_code_follows_the_key_file
+FAILED tests/test_bootentries.py::test_nothing_at_the_temporary_names_is_followed_or_used
+FAILED tests/test_bootentries.py::test_a_full_partition_does_not_keep_a_foreign_key_file
+FAILED tests/test_bootentries.py::test_something_else_at_the_key_files_name_is_reported_at_once[fifo]
+FAILED tests/test_bootentries.py::test_something_else_at_the_key_files_name_is_reported_at_once[link]
+FAILED tests/test_bootentries.py::test_something_else_at_the_key_files_name_is_reported_at_once[folder]
+FAILED tests/test_bootentries.py::test_runs_at_the_same_time_never_show_a_wrong_key_file
+28 failed, 64 passed in 7.70s

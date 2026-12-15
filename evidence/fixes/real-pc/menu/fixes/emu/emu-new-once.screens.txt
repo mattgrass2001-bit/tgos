@@ -1,0 +1,71 @@
+===== screen at 5.51s, just before key '\r'
+|  Booting `TGOS (Bazzite-based) (ostree:0)'
+|error: ../../grub-core/kern/efi/sb.c:shim_lock_verifier_write:192:bad shim
+|signature.
+|error: cannot find kernel file
+|(host)/nonexistent/grub-core/lo
+|ader/i386/efi/linux.c-grub_cmd_initrd-260-you-need-to-load-it.
+|Press any key to continue...
+===== screen at 10.50s
+|signature.
+|error: cannot find kernel file
+|(host)/nonexistent/grub-core/lo
+|ader/i386/efi/linux.c-grub_cmd_initrd-260-you-need-to-load-it.
+|Press any key to continue...
+|   Falling back to `TGOS does not start: bad shim signature? Let this PC trust
+|the TGOS kernel'
+|"bad shim signature": this PC most likely does not trust the key of the TGOS
+|kernel yet. You can add it now, without a password. Take a photo of the steps:
+|  1. Blue screen: press any key within 10 seconds
+|  2. Enroll key from disk
+|  3. The disk with TGOS-KERNEL-KEY.cer (not in this one? Esc, then 2 again)
+|  4. TGOS-KERNEL-KEY.cer, then View key 0. Go on only if it shows [Subject]
+|     CN=ublue kernel and [Fingerprint] 2b e9 91 e3 b1 b5 40 70 f4 3d
+|                                       80 bb 13 eb c6 57 e5 a3 78 0d
+|     Not so? Continue, then No (Esc would say yes), then Continue boot.
+|  5. Continue, then Yes, then Reboot
+|Another error, or the same one again after these steps? Restart the PC and
+|choose another entry in the boot menu.
+|Press Esc once to open the blue screen.
+===== screen at 11.02s, just before key '\x1b'
+|signature.
+|error: cannot find kernel file
+|(host)/nonexistent/grub-core/lo
+|ader/i386/efi/linux.c-grub_cmd_initrd-260-you-need-to-load-it.
+|Press any key to continue...
+|   Falling back to `TGOS does not start: bad shim signature? Let this PC trust
+|the TGOS kernel'
+|"bad shim signature": this PC most likely does not trust the key of the TGOS
+|kernel yet. You can add it now, without a password. Take a photo of the steps:
+|  1. Blue screen: press any key within 10 seconds
+|  2. Enroll key from disk
+|  3. The disk with TGOS-KERNEL-KEY.cer (not in this one? Esc, then 2 again)
+|  4. TGOS-KERNEL-KEY.cer, then View key 0. Go on only if it shows [Subject]
+|     CN=ublue kernel and [Fingerprint] 2b e9 91 e3 b1 b5 40 70 f4 3d
+|                                       80 bb 13 eb c6 57 e5 a3 78 0d
+|     Not so? Continue, then No (Esc would say yes), then Continue boot.
+|  5. Continue, then Yes, then Reboot
+|Another error, or the same one again after these steps? Restart the PC and
+|choose another entry in the boot menu.
+|Press Esc once to open the blue screen.
+===== 20.05s limit 'time limit; killing'
+|Press any key to continue...
+|   Falling back to `TGOS does not start: bad shim signature? Let this PC trust
+|the TGOS kernel'
+|"bad shim signature": this PC most likely does not trust the key of the TGOS
+|kernel yet. You can add it now, without a password. Take a photo of the steps:
+|  1. Blue screen: press any key within 10 seconds
+|  2. Enroll key from disk
+|  3. The disk with TGOS-KERNEL-KEY.cer (not in this one? Esc, then 2 again)
+|  4. TGOS-KERNEL-KEY.cer, then View key 0. Go on only if it shows [Subject]
+|     CN=ublue kernel and [Fingerprint] 2b e9 91 e3 b1 b5 40 70 f4 3d
+|                                       80 bb 13 eb c6 57 e5 a3 78 0d
+|     Not so? Continue, then No (Esc would say yes), then Continue boot.
+|  5. Continue, then Yes, then Reboot
+|Another error, or the same one again after these steps? Restart the PC and
+|choose another entry in the boot menu.
+|Press Esc once to open the blue screen.
+|Opening the blue screen ...
+|CHAINLOADER-CALLED (host)/tmp/menu-eng/emu/esp/EFI/fedora/mmx64.efi
+|error: you need to load the kernel first.
+|Press any key to continue...

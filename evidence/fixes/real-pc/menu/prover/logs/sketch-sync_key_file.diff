@@ -1,0 +1,120 @@
+--- new/src/tgos/bootentries.py	2026-12-15 00:56:39.000000000 +0000
++++ fixed/src/tgos/bootentries.py	2026-12-15 02:16:46.032150847 +0000
+@@ -82,6 +82,9 @@
+ 
+ import argparse
+ import contextlib
++import errno
++import fcntl
++import stat
+ import json
+ import os
+ import platform
+@@ -754,51 +757,82 @@
+     raise BootEntriesError(f"no usable certificate at /{KEY_SOURCE_REL} in this image")
+ 
+ 
++def _read_regular(path: Path, limit: int) -> bytes | None:
++    """The bytes of `path` (at most limit + 1), None when it does not exist. Never follows a symbolic link (O_NOFOLLOW) and
++    never waits on a FIFO (O_NONBLOCK); anything but a regular file raises."""
++    try:
++        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
++    except FileNotFoundError:
++        return None
++    try:
++        if not stat.S_ISREG(os.fstat(fd).st_mode):
++            raise OSError(errno.EINVAL, f"{path} is not a regular file")
++        out = b""
++        while len(out) <= limit:
++            chunk = os.read(fd, limit + 1 - len(out))
++            if not chunk:
++                break
++            out += chunk
++        return out
++    finally:
++        os.close(fd)
++
++
+ def sync_key_file(boot: Path, roots: list[Path], dry_run: bool = False) -> dict:
+-    """Keep the key file on the EFI partition (<boot>/efi) equal to the kernel's certificate. Returns {"path", "state", "note"},
+-    state = current | written | missing | different (the last two: dry_run, it would be written) | failed | unknown (not
+-    readable by this user) | none (no EFI partition). Never raises: a PC must not fail to start or to shut down cleanly for it."""
++    """(prover's sketch) as before, but: one run at a time (flock on the EFI directory), a random temporary name made with
++    O_CREAT|O_EXCL|O_NOFOLLOW (tempfile.mkstemp), stale temporaries removed only when they are regular files, the target read
++    without following links or blocking, and a different file that cannot be replaced for lack of space removed."""
+     esp = boot / "efi"
+     path = esp / KEY_FILE_NAME
+-    tmp = path.with_suffix(".tmp")      # one fixed name: a power cut leaves at most this file, and the next run replaces it
+ 
+     def result(state: str, note: str = "") -> dict:
+         return {"path": str(path), "state": state, "note": note}
+ 
+-    if not os.path.ismount(esp):        # otherwise the file would land in /boot, where MokManager cannot see it
++    if not os.path.ismount(esp):
+         return result("none", f"no EFI partition is mounted at {esp}")
++    dfd = None
+     try:
+         want = kernel_certificate(roots)
+-        try:
+-            have = path.read_bytes()
+-        except FileNotFoundError:
+-            have = None
++        dfd = os.open(esp, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
++        if not dry_run:
++            fcntl.flock(dfd, fcntl.LOCK_EX)
++        have = _read_regular(path, len(want))
+         if have == want:
+             return result("current")
+         if dry_run:
+             return result("missing" if have is None else "different")
+-        if is_readonly(esp):            # not remounted as /boot is: the kernel makes a damaged FAT file system read-only
++        if is_readonly(esp):
+             return result("failed", f"{esp} is mounted read-only")
+-        try:
+-            with open(tmp, "wb") as f:
+-                f.write(want)
+-                f.flush()
+-                os.fsync(f.fileno())
+-            os.replace(tmp, path)
+-        except OSError:
+-            with contextlib.suppress(OSError):
+-                tmp.unlink()
+-            raise
+-        dfd = os.open(esp, os.O_RDONLY | os.O_DIRECTORY)
+-        try:
+-            os.fsync(dfd)
+-        finally:
+-            os.close(dfd)
++        for name in os.listdir(esp):                      # temporaries of runs that a power cut stopped
++            if name == "TGOS-KERNEL-KEY.tmp" or (name.startswith(".TGOS-KERNEL-KEY.") and name.endswith(".tmp")):
++                with contextlib.suppress(OSError):
++                    if stat.S_ISREG(os.lstat(esp / name).st_mode):
++                        os.unlink(esp / name)
++        for attempt in (1, 2):
++            fd, tmp = tempfile.mkstemp(prefix=".TGOS-KERNEL-KEY.", suffix=".tmp", dir=esp)
++            try:
++                with os.fdopen(fd, "wb") as f:
++                    f.write(want)
++                    f.flush()
++                    os.fsync(f.fileno())
++                os.replace(tmp, path)
++                break
++            except OSError as exc:
++                with contextlib.suppress(OSError):
++                    os.unlink(tmp)
++                if attempt == 1 and exc.errno == errno.ENOSPC and have is not None:
++                    os.unlink(path)                       # a wrong key file is worse than none: GRUB then hides the entry
++                    continue
++                raise
++        os.fsync(dfd)
+         return result("written")
+     except PermissionError as exc:
+         return result("unknown" if dry_run else "failed", str(exc))
+     except (OSError, BootEntriesError) as exc:
+         return result("failed", str(exc))
++    finally:
++        if dfd is not None:
++            os.close(dfd)
+ 
+ 
+ # --------------------------------------------------------------------------------------------------------------

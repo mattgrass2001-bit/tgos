@@ -1,0 +1,12 @@
+fault: 'set timeout={MENU_SECONDS}' -> 'set timeout=0' in src/tgos/bootentries.py
+--- tests/test_bootentries.py
+71 passed in 2.79s
+--- tests/test_hands_on.py
+FAILED tests/test_hands_on.py::test_the_menu_stays_long_enough_and_every_other_choice_stays[menu-1-5]
+FAILED tests/test_hands_on.py::test_the_menu_stays_long_enough_and_every_other_choice_stays[menu-60-60]
+FAILED tests/test_hands_on.py::test_the_menu_stays_long_enough_and_every_other_choice_stays[menu--1--1]
+FAILED tests/test_hands_on.py::test_the_menu_stays_long_enough_and_every_other_choice_stays[menu-0-0]
+FAILED tests/test_hands_on.py::test_the_menu_stays_long_enough_and_every_other_choice_stays[menu-3-3]
+FAILED tests/test_hands_on.py::test_the_menu_stays_long_enough_and_every_other_choice_stays[hidden-1-1]
+FAILED tests/test_hands_on.py::test_the_menu_stays_long_enough_and_every_other_choice_stays[--]
+7 failed, 12 passed, 1 skipped in 0.82s
