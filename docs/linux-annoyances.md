@@ -25,7 +25,7 @@ every entry there is a problem that users hit often enough for the maintainers t
 
 - No complaints were counted. The rank is a judgement from how often a problem shows up in those places, how badly it
   spoils a game session, and how small the fix is.
-- For items 1 to 13 only the base's documentation was read, not its files; for the DualSense and memory-pressure notes and items 14 and 16, Bazzite's build scripts, systemd's source and TGOS's own records of the base were read as well; for item 15 and the notes of round 4, the CachyOS script, Flatpak's source and manual, the Flathub pages of Heroic and Discord, Bazzite's own sysctl file, and TGOS's own records of this PC (E-125) were read as well; for the notes added in E-116 (item 1, the memory maps, the shutdown wait and section D), the package lists of the base of 0.1.8, Bazzite's `timeout.conf` and systemd v262's `50-default.conf`. Where this page says "the base does not do it", it means that
+- For items 1 to 13 only the base's documentation was read, not its files; for the DualSense and memory-pressure notes and items 14 and 16, Bazzite's build scripts, systemd's source and TGOS's own records of the base were read as well; for item 15 and the notes of round 4, the CachyOS script, Flatpak's source and manual, the Flathub pages of Heroic and Discord, Bazzite's own sysctl file, and TGOS's own records of this PC (E-125) were read as well; for section C (E-115), Bazzite's page, Fedora's `rawhide` policy source, the package source of the base's SELinux workaround and openSUSE's article; for the notes added in E-116 (item 1, the memory maps, the shutdown wait and section D), the package lists of the base of 0.1.8, Bazzite's `timeout.conf` and systemd v262's `50-default.conf`. Where this page says "the base does not do it", it means that
   its documentation lists the fix as something the user must do. Each item gives a command that checks it on a running TGOS.
 - Problems that need a particular GPU, board or headset cannot be settled in a cloud container. They are listed below,
   under "Not done".
@@ -43,7 +43,7 @@ Impact is how many users meet it and how much it spoils a session. Effort is the
 | 5 | The PC's name changes while the session runs: with no static hostname NetworkManager renames it after DHCP, once or twice per start | Medium: broken sessions are possible, and no stable name on the network | One config file | On `dev`, UNIT: [5](#5-the-pcs-name-changes-during-a-session) |
 | 6 | A Bluetooth headset drops to the low-quality "call" sound when a game or an app opens a microphone | Medium | One small file, but a trade-off: opt-in | On `dev`, opt-in, UNIT: [6](#6-a-bluetooth-headset-drops-to-low-quality-sound) |
 | 7 | A game library on a Windows (NTFS) drive: Bazzite calls it unsupported, with compatibility problems or data loss | Medium: dual-boot users | A read-only check and a message | On `dev`, UNIT: [7](#7-games-on-a-windows-drive) |
-| 8 | Source engine games: missing voice lines and custom maps, because SELinux blocks MP3 decoding | Low to medium | An SELinux policy: touches a security boundary | Not done, needs a decision: [C](#c-source-engine-games-and-selinux) |
+| 8 | Source engine games: missing sound and custom maps, from an SELinux denial (one post says `execheap`; that MP3 decoding is the cause was not shown) | Low to medium | An SELinux policy: touches a security boundary | Not done, decided: no module ([D-090](decisions.md#d-090), a working default that the owner can overrule): [C](#c-source-engine-games-and-selinux) |
 | 9 | Commands from guides that the image does not have (`prime-run` and others) | Low | Needs an NVIDIA laptop to check | Not done: [D](#d-other-commands-from-guides) |
 | 10 | Sound pops, crackles or starts late after a pause, because WirePlumber puts a sound device to sleep after 5 seconds | Medium: some hardware, TVs in particular | One small file, a trade-off: opt-in | On `dev`, opt-in, UNIT: [10](#10-sound-that-pops-after-a-pause) |
 | 11 | The mouse cursor flickers or disappears on some graphics cards (Plasma) | Low to medium: depends on the card | One small file, may cost power: opt-in | On `dev`, opt-in, UNIT: [11](#11-a-cursor-that-flickers-or-disappears) |
@@ -416,8 +416,21 @@ folder where games are kept. The helper is `image/files/usr/libexec/tgos/tgos-ga
 ### C. Source engine games and SELinux
 
 Bazzite's page tells people to build an SELinux policy module from the audit log, and warns that it can weaken security.
-A policy module changes a security boundary of TGOS, so it needs a decision record and a review first
-([decisions.md](decisions.md)). Not started.
+A policy module changes a security boundary of TGOS, so it needed a decision record first: **no module is shipped** ([D-090](decisions.md#d-090), E-115, THEORETICAL; a working default that the owner has not answered and can overrule; open point [KI-120](known-issues.md)).
+Everything below was read through a tool that summarises a page, so the words are the summary's, not the page's.
+
+- **The recipe.** The page names Left 4 Dead 2 and gives `ausearch -c 'hl2_linux' --raw | audit2allow -M my-hl2linux`, then `semodule -X 300 -i my-hl2linux.pp` ([page](https://docs.bazzite.gg/Gaming/Common_gaming_issues/)).
+  As summarised, it says to try it only after the problem shows, that it is meant for advanced users and that misuse can break other components. One post says the log shows an `execheap` denial ([thread](https://answeroverflow.com/m/1250417362314723348)); the denial text is not quoted there, and that MP3 decoding is the cause was not shown.
+- **What it probably grants (an inference, not seen on a PC).** In Fedora's `rawhide` policy a program in the person's own (unconfined) domain gets `execheap` only when the boolean `selinuxuser_execheap` is on
+  ([`unconfined.if`](https://raw.githubusercontent.com/fedora-selinux/selinux-policy/rawhide/policy/modules/system/unconfined.if), excerpt in the [record](../evidence/fixes/everyday-decisions/sources/unconfined.if.excerpt); the base ships `selinux-policy-targeted` 45.28, whose source was not read, and the boolean's default was not found).
+  SELinux names domains, not programs, and a game runs in the person's own domain (not checked), so a module built from the game's denial is probably the same permission as the boolean gives, for every program in that domain.
+- **The name match may not be a safe selector (general knowledge of `prctl(2)` and `ausearch(8)`, not tried).** `ausearch -c` picks denials by the name that a process has, which the process can change, so another program that calls itself `hl2_linux` could have its denials put into the module. That needs a program that already runs as the person.
+- **What the base already has.** The package `ublue-os-selinux-workarounds` (0.1-1.fc45, in the [package list](../evidence/M4/0.1.8/base/logs/compare/rpm-new-desktop.txt)) installs one module, `allow kernel_t self:process execmem;`, a narrow temporary mitigation for a Linux 7.0 composefs problem
+  ([spec](../evidence/fixes/everyday-decisions/sources/ublue-os-selinux-workarounds.spec), [module](../evidence/fixes/everyday-decisions/sources/ublue_os_composefs_execmem.te), from the `main` branch of ublue-os/packages, which may differ from the package in the base). It does not cover this denial.
+  openSUSE met a similar problem for Proton and Wine, rejected the global boolean `selinuxuser_execmod` as a loss of a protection, and enables it when the RPM of Steam or Lutris is installed; Flatpak apps get nothing
+  ([article](https://security.opensuse.org/2025/06/06/selinux-gaming.html)). TGOS's base ships the Steam RPM, so the same rule would mean always on here.
+- **Not tried.** Bazzite's recipe on TGOS, and whether a local module survives an update. [UNTESTED]
+- **Check on a running TGOS if someone has the symptom.** Run the game once, then save `ausearch -m avc -c hl2_linux` and `ausearch -c 'hl2_linux' --raw | audit2allow` (the second shows the rule, not a module). That output would show what the module contains. [UNTESTED]
 
 ### D. Other commands from guides
 
