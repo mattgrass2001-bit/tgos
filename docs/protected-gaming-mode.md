@@ -368,9 +368,9 @@ are listed, on virtual hardware. The Wine test, the parameter review and the rev
 
 | Code | `tgos status` | `tgos attest` | `tgos verify-result` |
 |---|---|---|---|
-| 0 | met | met | signature valid for the pinned key, result within its lifetime, every `--challenge`/`--expect-ak-name`/`--expect-ek-pseudonym` matches |
+| 0 | met | met | signature valid for the pinned key, result within its lifetime, every `--challenge`/`--expect-ak-name`/`--expect-ek-pseudonym` matches ; the output ends with the signed verdict and `hardware_trust` (0.1.8), and 0 does not mean `met` |
 | 1 | not met | not met | signature invalid, result expired or without a valid expiry time, or a mismatch |
-| 2 | wrong command line | error or refusal: verifier unreachable or refusing, plain http not allowed, malformed answer, wrong pinned key | file or `--challenge` unreadable |
+| 2 | wrong command line | error or refusal: verifier unreachable or refusing, plain http not allowed, malformed answer (since 0.1.8 also one that cannot be shown, such as a missing or non-text field, a key twice or nesting too deep), wrong pinned key, and any unexpected error (a traceback would exit 1, which means "not met") | file or `--challenge` unreadable (since 0.1.8 also a file with a key twice in an object or nesting too deep) |
 | 3 | met, but only on a virtual TPM | met, but only on a virtual TPM | - |
 | 4 | not run as root | - | - |
 | 5 | - | result **not authenticated** (no verifier key pinned), whatever verdict it carries | no verifier key pinned |
