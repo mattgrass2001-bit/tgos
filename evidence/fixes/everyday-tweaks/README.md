@@ -7,14 +7,14 @@ unprivileged user (`setpriv`, uid 65534). Nothing was started as an image. No so
 
 | What | Result | Raw output |
 |---|---|---|
-| The new tests on this tree (`tests/test_everyday_tweaks.py`) | 30 of 30 pass | [run-output.txt](run-output.txt) |
-| The same tests on an image that has none of the new files (the old image) | 30 of 30 fail | [run-output.txt](run-output.txt) |
-| Mutants: a copy of `image/files` with one change each (a value flipped, the setting renamed, inputs left out of the sound rule, the pattern mark missing, the mark line missing, a foreign file overwritten or removed, a link followed, mode 0600, `on` writing again, `off` of an absent file an error, a relative `XDG_CONFIG_HOME` accepted, a WirePlumber restart added, files written beside the settings folder, typed words reaching the shell, root allowed, `pkexec` added) | 18 of 18 make a test fail | [run-output.txt](run-output.txt) |
-| All unit tests (this tree) | 2191 passed, 50 skipped | run in this container |
+| The new tests on this tree (`tests/test_everyday_tweaks.py`) | 57 of 57 pass | [run-output.txt](run-output.txt) |
+| The same tests on an image that has none of the new files (the old image) | 57 of 57 fail | [run-output.txt](run-output.txt) |
+| Mutants: a copy of `image/files` with one change each (a value flipped, the setting renamed, inputs left out of the sound rule, the pattern mark missing, a foreign or edited or linked file overwritten or removed, a file with our mark taken for ours, other line ends taken for ours, a pipe or folder read, a text that cannot be decoded taken for an absent file, an error while looking not caught, the whole folder removed with the file, a relative home accepted, a failed removal reported as success, `list` calling a foreign file off, a link above the file written through, the temporary file in another folder or left behind, a parallel removal an error, mode 0600, `on` writing again, a relative `XDG_CONFIG_HOME` accepted, a WirePlumber restart added, files written beside the settings folder, typed words split or expanded by the shell, root allowed, `pkexec` added) | 32 of 32 make a test fail | [run-output.txt](run-output.txt) |
+| All unit tests (this tree) | see the pull request; the file alone: 57 passed | run in this container |
 
-Two mutants passed the first tests, and the tests were made stricter: a link was first caught only because its target held another text (a link to a file with exactly our text is now tested, which a settings manager can make), and a relative
-`XDG_CONFIG_HOME` was tested with `off`, which changes nothing either way (it is now tested with `on`, from another working directory). A mutant that wrote below `/etc` wrote two real files into the container's `/etc` when it ran as root. They were removed, and
-the mutant now writes beside the temporary home folder.
+An independent reviewer (another agent, told to break the change) found no blocker. It found: a quotation of Bazzite's page that was not on it ("may reduce battery life"; the page says "may negatively affect the battery life of your laptop or handheld"), two KDE bug reports cited for a touchpad that do not mention it, claims stronger than their sources (a Fedora thread that gives a file but no result, a Manjaro thread in which the same timeout did not stop every pop, a January 2026 article that says "will"),
+12 mutants that the first 30 tests did not catch, and three real faults of the helper: an unsearchable folder gave a traceback, a file that has our mark in its first line but was edited by somebody (a line added) was taken for ours and `off` removed it with that line, and a link in a folder above the file was written through. All were corrected and each has a test now.
+Earlier, two of my own mutants had passed the first tests (a link to a file that holds exactly our text; a relative `XDG_CONFIG_HOME` tested with `off`, which changes nothing either way), and a mutant that wrote below `/etc` wrote two real files into the container's `/etc` when it ran as root; they were removed, and the mutant now writes beside the temporary home folder.
 
 ## What the tests check
 
@@ -22,12 +22,14 @@ the mutant now writes beside the temporary home folder.
 - What the files say: the WirePlumber settings fragment has the one setting (false), the ALSA rule matches `~alsa_output.*` and `~alsa_input.*` with a timeout of 0 and balanced brackets, the cursor file is one variable.
 - The first line of each file is a mark with the way back, and the cost is written in the file and printed when a tweak is turned on.
 - `on` twice and `off` twice change nothing the second time.
-- A file of the same name that the helper did not write, and a link (also to a file that holds exactly our text), is never changed or removed: exit status 1.
-- A file of an older version (it has the mark but another text) is shown as on, written again by `on` and removed by `off`.
+- A file of the same name that is not exactly our text (another text, a line added, our mark on a later line, other line ends, bytes that are not text, empty), a link (also to a file that holds exactly our text, and also as a folder above the file), a folder and a pipe are never changed or removed: exit status 1, and a pipe does not hang the helper. The settings folder itself may be a link.
+- A file of an earlier version is known by its whole text (a table in the helper, empty for now) and is then shown as on, written again by `on` and removed by `off`.
+- `off` removes the file and nothing else: not the folder, not the files beside it. A parallel run that removed it first is not an error. A removal that fails (a folder of another owner) exits 1; an unsearchable folder is reported, not a traceback (these two run as another user, with `setpriv`, when the tests run as root).
+- The temporary file is made beside the target, so that a temporary folder on another file system (memory, on many PCs) does not break the move; a failed move leaves no temporary file.
 - No program is started: stand-ins for `systemctl`, `pkexec`, `sudo`, `loginctl`, `pactl`, `wpctl` and others record a call, and none is called.
 - The settings folder is `$XDG_CONFIG_HOME` when it is an absolute path, otherwise `~/.config`; with no home it refuses.
 - A failed write leaves no half file. Wrong use is exit status 2 and writes nothing.
-- The recipe: refuses root; with hostile words typed (`x; touch FILE`, `$(...)`, backquotes, quotes) it runs nothing and exits with 2; it lists, turns on and turns off as an unprivileged user.
+- The recipe: refuses root; with hostile words typed (`x; touch FILE`, `$(...)`, backquotes, quotes) it runs nothing and exits with 2; a word with a space or a glob (`sound-*`, with a file of that kind in the folder) is one word, never split or expanded; it lists, turns on and turns off as an unprivileged user.
 - `build.sh` parses the helper in its self-checks, and the install loop makes it mode 0755.
 
 ## What is not shown

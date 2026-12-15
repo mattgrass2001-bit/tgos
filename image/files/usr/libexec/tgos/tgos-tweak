@@ -7,8 +7,8 @@
 
 A tweak is one small file in the person's own settings folder (`$XDG_CONFIG_HOME`, else `~/.config`). Nothing is written below `/usr` or `/etc`, nothing needs an
 administrator password, and the image does not change. They are not defaults of the image because each one trades something away: a headset's own microphone, a sleeping
-sound device, battery. Turning a tweak off removes only a file that this program wrote (it carries the mark below); a file of the same name that somebody else made, or
-a link, is never touched. The program changes files only. It does not restart WirePlumber or log anybody out: it says what to do.
+sound device, battery. Turning a tweak off removes only a file whose text is exactly what this program writes (or wrote in an earlier version). A file of the same name that somebody else made or
+edited, a link (also a link as the folder it is in), and anything that is not a plain file are never touched. The program changes files only. It does not restart WirePlumber or log anybody out: it says what to do.
 
 Exit status: 0 done or shown, 1 refused (a file that is not ours, a link, a write that failed), 2 wrong use.
 """
@@ -19,6 +19,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 MARK = "# Written by `ujust tgos-tweaks`"
+# The whole text of every earlier version of a tweak's file, by name, so that `off` can still remove a file that an older version wrote. A file that has the mark but another text was
+# edited by somebody, and is left alone. (None yet.)
+EARLIER: dict[str, tuple[str, ...]] = {}
 
 
 @dataclass(frozen=True)
@@ -82,10 +85,10 @@ CURSOR = Tweak(
     where="environment.d/99-tgos-software-cursor.conf",
     text="""\
 # KWin draws the mouse cursor itself instead of leaving it to the graphics card. Bazzite's page of common issues names this for a cursor that flickers or has
-# disappeared. Cost: it may use more power (Bazzite's words: "may reduce battery life").
+# disappeared. Cost: Bazzite writes that this fix "may negatively affect the battery life of your laptop or handheld".
 KWIN_FORCE_SW_CURSOR=1
 """,
-    cost="It may use more power (Bazzite: \"may reduce battery life\").",
+    cost="Bazzite writes that it \"may negatively affect the battery life of your laptop or handheld\".",
     apply="log out and in again",
     off_apply="log out and in again",
 )
@@ -108,19 +111,25 @@ def content(t: Tweak) -> str:
 
 
 def state(t: Tweak, root: Path) -> str:
-    """"off" (no file), "on" (this program's file as it is today), "old" (this program's file, written by an older version), "foreign" (a file or link that is not ours)."""
+    """"off" (no file), "on" (this program's file as it is today), "old" (the file of an earlier version, whole), "foreign" (anything else: another text, an edited file, a link or a link in
+    the path below the settings folder, a folder, a pipe, a file that cannot be read)."""
     p = root / t.where
-    if p.is_symlink():
-        return "foreign"
-    if not p.exists():
-        return "off"
     try:
-        have = p.read_text(encoding="utf-8")
+        here = root
+        for part in Path(t.where).parts:                           # the settings folder itself may be a link (a settings manager); what is below it may not
+            here = here / part
+            if here.is_symlink():
+                return "foreign"
+        if not p.exists():
+            return "off"
+        if not p.is_file():
+            return "foreign"
+        have = p.read_bytes().decode("utf-8")                      # bytes, so that a copy with other line ends is another text
     except (OSError, UnicodeDecodeError):
         return "foreign"
     if have == content(t):
         return "on"
-    return "old" if have.startswith(MARK) else "foreign"
+    return "old" if have in EARLIER.get(t.name, ()) else "foreign"
 
 
 def write(p: Path, text: str) -> None:
@@ -141,7 +150,7 @@ def write(p: Path, text: str) -> None:
 
 def show(t: Tweak, root: Path) -> None:
     s = state(t, root)
-    word = {"on": "on", "off": "off", "old": "on (written by an older version; `on` writes it again)", "foreign": "not touched: a file of that name is there and TGOS did not write it"}[s]
+    word = {"on": "on", "off": "off", "old": "on (written by an older version; `on` writes it again)", "foreign": "not touched: something is there that this program did not write (or it was edited, or it is a link)"}[s]
     print(f"{t.name}: {word}")
     print(f"  Complaint: {t.what}")
     print(f"  Cost:      {t.cost}")
@@ -177,7 +186,7 @@ def main(argv: list[str]) -> int:
     s = state(t, root)
     path = root / t.where
     if s == "foreign":
-        print(f"Nothing changed. {path} is there and this program did not write it (or it is a link). Look at it, and remove it yourself if you want this tweak.", file=sys.stderr)
+        print(f"Nothing changed. {path} (or a folder above it) is there, and this program did not write it as it is: another text, an edited file, a link, or not a plain file. Look at it, and remove it yourself if you want this tweak.", file=sys.stderr)
         return 1
     if action == "on":
         if s == "on":
@@ -195,6 +204,9 @@ def main(argv: list[str]) -> int:
         return 0
     try:
         path.unlink()
+    except FileNotFoundError:                                     # removed meanwhile, by another run
+        print(f"{t.name} is off already. Nothing changed.")
+        return 0
     except OSError as e:
         print(f"Nothing changed: could not remove {path}: {e}", file=sys.stderr)
         return 1

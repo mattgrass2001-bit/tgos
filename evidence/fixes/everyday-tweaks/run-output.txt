@@ -1,23 +1,37 @@
 == the new test files on this tree
-tests/test_everyday_tweaks.py                    30 passed in 2.66s
+tests/test_everyday_tweaks.py                    57 passed in 5.51s
 == the same tests on an image without the new files (the old image)
-tests/test_everyday_tweaks.py                    30 failed in 0.76s
+tests/test_everyday_tweaks.py                    56 failed, 1 passed in 1.81s
 == mutants: a copy of image/files with one change; every line must say 'failed'
-bluetooth: autoswitch stays true               2 failed, 28 passed in 4.35s
-bluetooth: setting renamed                     2 failed, 28 passed in 2.50s
-sound: timeout 5                               1 failed, 29 passed in 2.57s
-sound: inputs left out                         1 failed, 29 passed in 2.30s
-sound: no pattern mark                         1 failed, 29 passed in 2.55s
-cursor: variable 0                             1 failed, 29 passed in 2.59s
-no mark line in the files                      2 failed, 28 passed in 2.69s
-foreign files overwritten and removed          6 failed, 24 passed in 2.60s
-links followed                                 2 failed, 28 passed in 2.74s
-mode 0600                                      1 failed, 29 passed in 2.86s
-on writes again when it is on                  1 failed, 29 passed in 2.48s
-off of an absent file is an error              1 failed, 29 passed in 2.62s
-relative XDG_CONFIG_HOME accepted              1 failed, 29 passed in 2.42s
-restarts WirePlumber itself                    1 failed, 29 passed in 3.13s
-writes beside the settings folder instead      17 failed, 13 passed in 2.47s
-recipe: typed words reach the shell            2 failed, 28 passed in 2.89s
-recipe: root allowed                           1 failed, 29 passed in 2.94s
-recipe: asks for a password                    2 failed, 28 passed in 2.38s
+bluetooth: autoswitch stays true               4 failed, 53 passed in 5.25s
+bluetooth: setting renamed                     2 failed, 55 passed in 5.66s
+sound: timeout 5                               1 failed, 56 passed in 5.47s
+sound: inputs left out                         1 failed, 56 passed in 5.40s
+sound: no pattern mark                         1 failed, 56 passed in 5.30s
+cursor: variable 0                             1 failed, 56 passed in 5.16s
+no mark line in the files                      1 failed, 56 passed in 5.14s
+foreign files overwritten and removed          21 failed, 36 passed in 4.93s
+links followed                                 3 failed, 54 passed in 5.01s
+mode 0600                                      1 failed, 56 passed in 4.71s
+on writes again when it is on                  1 failed, 56 passed in 4.95s
+relative XDG_CONFIG_HOME accepted              1 failed, 56 passed in 4.66s
+restarts WirePlumber itself                    1 failed, 56 passed in 5.23s
+writes beside the settings folder instead      37 failed, 20 passed in 4.43s
+a folder or a pipe at the path is read         2 failed, 55 passed in 65.47s (0:01:05)
+a text that cannot be decoded counts as off    2 failed, 55 passed in 5.15s
+an error while looking (folder not searchable) is not caught 4 failed, 53 passed in 5.63s
+off removes the whole folder                   2 failed, 55 passed in 5.09s
+a file with our mark counts as ours            7 failed, 50 passed in 5.20s
+other line ends read as ours                   2 failed, 55 passed in 5.57s
+a relative HOME accepted                       1 failed, 56 passed in 5.73s
+a failed removal exits 0                       1 failed, 56 passed in 5.33s
+list calls a foreign file off                  1 failed, 56 passed in 6.49s
+a link above the file is written through       1 failed, 56 passed in 5.79s
+temporary file in another folder               1 failed, 56 passed in 5.40s
+temporary file left behind                     1 failed, 56 passed in 5.30s
+a parallel removal is an error                 1 failed, 56 passed in 5.99s
+recipe: the name is split and expanded         1 failed, 56 passed in 5.33s
+recipe: the arguments are split and expanded   1 failed, 56 passed in 5.14s
+recipe: typed words reach the shell            2 failed, 55 passed in 5.35s
+recipe: root allowed                           1 failed, 56 passed in 5.17s
+recipe: asks for a password                    2 failed, 55 passed in 4.68s

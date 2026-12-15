@@ -61,16 +61,16 @@ These came up in the research and need nothing from TGOS. "Seen" means TGOS has 
   laptop that runs games on the weak GPU, and the abandoned `iwd` back end: Bazzite has a service or a switch for each
   (its [issues page](https://docs.bazzite.gg/General/issues_and_resolutions/index.html)).
 - **`/dev/ntsync` for Proton:** Bazzite ships it (research note R7-11).
-- **The screen locks or the PC sleeps while a game is played with a controller.** Plasma 6.6 made controller input count as activity ("Using a game controller will now count as 'activity'", Nate Graham in
+- **The screen locks or the PC sleeps while a game is played with a controller.** In January 2026 Plasma 6.6 was announced to count controller input as activity ("Using a game controller will now count as 'activity'", Nate Graham in
   [GamingOnLinux](https://www.gamingonlinux.com/2026/01/kde-plasma-6-6-will-finally-stop-the-system-sleeping-when-gaming-with-a-controller); the bug was opened in 2013).
   Whether the base's Plasma is that new was not read. Check on a running TGOS: `plasmashell --version`. [UNTESTED]
 - **Controllers that move the pointer and press keys on the desktop** ("Allow using as pointer and keyboard", on in Plasma 6.7.0; Start opened the menu, the sticks moved the mouse). The KDE maintainer called it an oversight and
-  turned it off by default in 6.7.1 ([KDE forum](https://discuss.kde.org/t/controller-setting-allow-using-as-pointer-and-keyboard-should-not-be-default/47983)). Same check as above.
+  turned it off by default in 6.7.1 ([KDE forum](https://discuss.kde.org/t/controller-setting-allow-using-as-pointer-and-keyboard-should-not-be-default/47983)); one user in that thread says an update turned it on again. Same check as above.
 - **Shutdown that waits 90 seconds for a service** ("a stop job is running"). Fedora's change for Fedora 38 cut the wait to 45 seconds
   ([change page](https://fedoraproject.org/wiki/Changes/Shorter_Shutdown_Timer)); a Fedora forum thread is titled "45 second timeout at shutdown". That the base has it was not checked:
   `systemctl show -p DefaultTimeoutStopUSec`. [UNTESTED]
-- **The file indexer (Baloo) reading the whole home folder.** Fedora's package narrows the default folders to Documents, Music, Pictures, Videos and Downloads (a Fedora packager in
-  [KDE's forum](https://discuss.kde.org/t/discussion-on-baloo-defaults/39526)). The base was not read.
+- **The file indexer (Baloo) reading the whole home folder.** Fedora's package narrows the default folders to Documents, Music, Pictures, Videos and Downloads (a participant in
+  [KDE's forum](https://discuss.kde.org/t/discussion-on-baloo-defaults/39526); their role is not named there). The base was not read.
 
 ## The five fixes
 
@@ -193,7 +193,8 @@ Three complaints have a fix that gives something up, so they are not defaults of
 
 - A tweak is one small file in the person's own settings folder (`~/.config`, or `$XDG_CONFIG_HOME` if it is an absolute path). Nothing is written below `/usr` or `/etc`, no password is asked, and the image does not change.
 - The helper (`image/files/usr/libexec/tgos/tgos-tweak`) changes files only. It does not restart WirePlumber or log anybody out; it says what to do.
-- Turning a tweak off removes only a file that has the helper's mark in its first line. A file of the same name that somebody else made, and a link (a settings manager can make one), are never changed or removed.
+- Turning a tweak off removes only a file whose whole text is what the helper writes. A file of the same name that somebody else made or edited (also one that has the helper's mark), a link (a settings manager can make one; also as a folder
+  above the file), and anything that is not a plain file are never changed or removed. The settings folder itself may be a link.
 - The recipe refuses to run as root, because the files would go into root's settings.
 - Everything the helper writes is [UNTESTED] on a PC: no WirePlumber or KWin has read these files. The checks below say how to see it.
 
@@ -206,26 +207,29 @@ Three complaints have a fix that gives something up, so they are not defaults of
   ([settings](https://pipewire.pages.freedesktop.org/wireplumber/daemon/configuration/settings.html)).
 - **The tweak `bluetooth-headset`.** `~/.config/wireplumber/wireplumber.conf.d/60-tgos-bluetooth-keep-quality.conf` sets `bluetooth.autoswitch-to-headset-profile = false` in `wireplumber.settings`. The headset stays in the music profile.
 - **Cost.** In the music profile the headset offers no microphone. A person who needs the headset's own microphone chooses the call profile by hand in the sound settings, or uses another microphone.
-- **Not known.** The thread on Fedora Discussion edits WirePlumber's system file instead, and nobody there says whether it worked. The form used here is WirePlumber's own for settings in a fragment (its documentation shows it for another setting). The WirePlumber of the base was not read; fragments need version 0.5.
-  The setting for a single device (`bluetooth.disable-autoswitch` in `monitor.bluez.rules`) was not used.
+- **Not known.** The thread on Fedora Discussion edits WirePlumber's system file instead; its first poster writes that they "managed to change the wireplumber config to disable this 'feature'" and gives no further result, and the one reply says it could not be tested.
+  The form used here is WirePlumber's own for settings in a fragment ([its documentation](https://pipewire.pages.freedesktop.org/wireplumber/daemon/configuration/modifying_configuration.html) shows it for another setting). The WirePlumber of the base was not read; fragments need version 0.5.
+  A value saved earlier with `wpctl settings --save` may win over a fragment (not checked). The setting for a single device (`bluetooth.disable-autoswitch` in `monitor.bluez.rules`) was not used.
 - **Check on a running TGOS.** After `systemctl --user restart wireplumber`, `wpctl settings` lists `bluetooth.autoswitch-to-headset-profile` as `false`; then open a game or a recorder with a headset connected: the profile stays. [UNTESTED]
 - **Test.** `tests/test_everyday_tweaks.py`.
 
 ### 10. Sound that pops after a pause
 
-- **What people see.** WirePlumber puts a sound device to sleep after 5 seconds without sound; waking it can come with a pop, a crackle or a delay. A Fedora user on Fedora 40 describes it for sinks such as TVs and cures it with the file below
-  ([Fedora Discussion](https://discussion.fedoraproject.org/t/audio-delay-crackling-popping/102599/14)); a Manjaro thread
-  ([speaker popping before the first sound](https://forum.manjaro.org/t/how-to-configure-pipewire-to-stop-speaker-continiously-popping-before-first-sound-played/145524)) and a PipeWire issue
-  ([pop on source start and stop, 2547](https://gitlab.freedesktop.org/pipewire/pipewire/-/issues/2547)) are about the same symptom, judging by their titles; they were not read. WirePlumber's documentation names the default (5 seconds) and says that 0 disables the sleep and leaves the device busy
+- **What people see.** WirePlumber puts a sound device to sleep after 5 seconds without sound; waking it can come with a pop, a crackle or a delay. A thread on Fedora Discussion (Fedora 40, after WirePlumber 0.5 changed its file format) describes delay, popping and cracking, and a reply gives the file below; the reply does not say whether it helped
+  ([thread](https://discussion.fedoraproject.org/t/audio-delay-crackling-popping/102599/14)). A PipeWire issue
+  ([pop on source start and stop, 2547](https://gitlab.freedesktop.org/pipewire/pipewire/-/issues/2547)) is about the same symptom, judging by its title; it was not read. WirePlumber's documentation names the default (5 seconds) and says that 0 disables the sleep and leaves the device busy
   ([ALSA configuration](https://pipewire.pages.freedesktop.org/wireplumber/daemon/configuration/alsa.html)). A summary of Bazzite's repository that was not checked against it says that Bazzite ships such a rule for its Steam Deck images only.
 - **The tweak `sound-idle`.** `~/.config/wireplumber/wireplumber.conf.d/60-tgos-sound-no-idle-suspend.conf` adds a rule to `monitor.alsa.rules` that matches the nodes `~alsa_output.*` and `~alsa_input.*` and sets `session.suspend-timeout-seconds = 0`.
 - **Cost.** The devices stay awake and busy while the session runs: a little more power. Devices that are not ALSA nodes (Bluetooth, for example) are not changed.
+- **Not every pop.** A poster on a [Manjaro thread](https://forum.manjaro.org/t/how-to-configure-pipewire-to-stop-speaker-continiously-popping-before-first-sound-played/145524) set the same timeout to 0 (in WirePlumber 0.4's Lua file) and
+  still had a pop every second until the first sound played after login; a second file of the same kind did not help either, and the thread has no answer. So this tweak does not cure every pop.
+  What was set there is the old file format; whether the new one behaves differently was not shown.
 - **Check on a running TGOS.** After `systemctl --user restart wireplumber`, `pw-dump | grep suspend-timeout` shows `0` on the output node; a pause of ten seconds and then a sound starts without the pop. [UNTESTED]
 - **Test.** `tests/test_everyday_tweaks.py`.
 
 ### 11. A cursor that flickers or disappears
 
-- **What people see.** On some graphics cards the mouse cursor flickers or vanishes in Plasma. Bazzite's page of common issues gives the fix: a file `~/.config/environment.d/99-kwin-force-sw-cursor.conf` with `KWIN_FORCE_SW_CURSOR=1`, and says that it "may reduce battery life"
+- **What people see.** On some graphics cards the mouse cursor flickers or vanishes in Plasma. Bazzite's page of common issues gives the fix: a file `~/.config/environment.d/99-kwin-force-sw-cursor.conf` with `KWIN_FORCE_SW_CURSOR=1`, and says: "This fix may negatively affect the battery life of your laptop or handheld"
   ([page](https://docs.bazzite.gg/General/issues_and_resolutions/index.html)).
 - **The tweak `software-cursor`.** `~/.config/environment.d/99-tgos-software-cursor.conf` has the same line. KWin then draws the cursor itself.
 - **Cost.** It may use more power. It helps only the people whose cursor misbehaves, which is why it is not a default.
@@ -263,10 +267,12 @@ needs a hybrid NVIDIA laptop to try on.
 - An Xbox controller that loops on Bluetooth: it needs a firmware update from Windows.
 - Windows' Fast Startup that locks the network or the drives: the fix is in Windows.
 - A crackling or popping sound that item 10 does not cure: the cause is a device and a setting, not one default.
-- A system that freezes when memory runs out. Bazzite's maintainer said in a forum thread that it ships systemd-oomd with Fedora's configuration; swap is zram; users there layered earlyoom or set a swap file and zswap, and none of it is official
+- A system that freezes when memory runs out. Bazzite's maintainer said in a forum thread that it ships systemd-oomd with Fedora's configuration; swap is zram; users there layered earlyoom or set a swap file and zswap, and the thread names no official fix
   ([thread](https://universal-blue.discourse.group/t/bug-report-bazzite-does-not-handle-oom-properly/11911)). A setting chosen without measuring on a PC that runs out of memory could kill games sooner, so nothing was changed.
-- A PlayStation controller's touchpad that moves the desktop pointer. Reports: KDE bugs [515104](https://bugs.kde.org/show_bug.cgi?id=515104) and [514569](https://bugs.kde.org/show_bug.cgi?id=514569), and a thread on Universal Blue's forum.
-  The usual fix is a udev rule, which the image's udev check reads (`image/build/udev-check.py`, KI-49), so it needs a controller to try and a change of that check. Not started.
+- A PlayStation controller's touchpad that moves the desktop pointer. Search results show threads with these titles, which were not read: "PlayStation 5 DualSense Controller only acting as a Mouse via its touchpad"
+  ([Fedora Discussion](https://discussion.fedoraproject.org/t/playstation-5-dualsense-controller-only-acting-as-a-mouse-via-its-touchpad/126984)) and "Disable PS5 controller touchpad?"
+  ([Universal Blue forum](https://universal-blue.discourse.group/t/disable-ps5-controller-touchpad/4140)). A udev rule is the usual cure; the image's udev check reads udev rules (`image/build/udev-check.py`, KI-49), so a rule needs a controller to try
+  and a change of that check. Not started.
 - Looked at and left out for thin evidence: a desktop that freezes while systemd-coredump handles a crashed game (one Fedora thread, no confirmed cause).
 - The Denuvo lock after more than five Proton changes in a day: the game's choice.
 
