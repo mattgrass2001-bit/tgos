@@ -944,3 +944,33 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Evidence:** [owner's report](../evidence/owner-reports/fortnite-2026-12-15.md);
   [bench/gen_game_matrix.py](../bench/gen_game_matrix.py); `test_reports_are_shown_apart_and_change_nothing` in
   [bench/tests/test_bench.py](../bench/tests/test_bench.py).
+
+### D-035
+
+**A player's own games are matched with the game list on the PC, from Steam's files, by the list's status only**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-15 (E-081).
+- **Context:** The game list (`data/games/games.yaml`) says for 45 titles whether their anti-cheat has a Linux path. The dashboard showed
+  all 45 in the list's order. A player who wants to know which of their own games they can play on TGOS, and which need Windows, had to
+  look each one up. A player decides this before installing TGOS and before starting a game.
+- **Decision:** `tgos games` (`src/tgos/games.py`), `ujust tgos-games` and the dashboard's Games page read the Steam libraries of the
+  user who runs them (native, Flatpak, Snap, and every library named in `libraryfolders.vdf`), match the installed apps by their Steam app
+  id, and show for each listed game one of five headlines that follow only the list's status: "Played on TGOS", "Linux path open", "No
+  Linux path yet", "Needs Windows", "Unknown". A way of playing that has no Steam app of its own (FACEIT for Counter-Strike 2) is named
+  through a new optional field, `played_via_steam_appid`. A game that is not on the list gets no judgement. The command reads files
+  only: it runs no program, uses no network, sends nothing, refuses root and shows the home directory as `~`. The texts never say that a
+  game works or is supported, and every output ends with the note that the publisher and the anti-cheat decide on their servers.
+- **Rejected alternatives and why:** (1) Judging a game by this PC's measurements as well: that is the job of `tgos status` and the
+  dashboard's checks, which already show it per game; the advice only points to `ujust tgos-status`. (2) A community list of anti-cheat
+  games (for example areweanticheatyet.com) for the games that are not on TGOS's list: its entries are not reviewed by the project, and
+  showing them next to the reviewed ones would blur what TGOS has checked. It can come later as a separate, labelled source. (3) Valve's
+  Steam Deck rating for every installed game: it needs the network, and a rating is about Valve's hardware, not TGOS (the list's header
+  says so). (4) Reading Epic Games Launcher, Heroic and Lutris now: their formats on Linux were not checked; Steam covers 40 of the 45
+  titles (KI-54). (5) Running the scan as root through `pkexec`, like `tgos status`: it reads a user's own files, and a root process
+  that parses files a user controls is a risk with no gain.
+- **Consequences:** The dashboard reads paths that the user controls for the first time. It does so in a separate thread with a 3 s
+  limit, so a sleeping or missing disk cannot hold up the window. The output of `tgos games --json` and of the dashboard's
+  `--dump-model` contains the player's game names; `--no-library` leaves the library out of the dashboard's.
+- **Evidence:** E-081; [prover's report](../evidence/games/prover/PROVER.md), [fixes](../evidence/games/FIXES.md),
+  [tests](../evidence/games/unit-tests.txt); `tests/test_games_library.py`.
