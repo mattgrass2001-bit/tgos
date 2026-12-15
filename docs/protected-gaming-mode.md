@@ -292,7 +292,9 @@ enrolled as MOKs and are not in the boot chain. A fresh 0.1.7 installation has t
    buggy IOMMU firmware, for example) is absent there. Parameters you added yourself are still present. The installer writes the entry,
    so it is there from the very first start on (E-050, E-051).
 2. **Go back to the previous version.** Select the previous deployment (`ostree:1`) in the boot menu for one boot. To stay on
-   it, run `ujust tgos-updates hold` in that version and restart: since 0.1.6 Bazzite's daily updater would otherwise install the
+   it: on `dev` since 2026-12-15 (unreleased, E-170, **[UNTESTED]** on a PC), run `ujust tgos-updates back` there; it keeps that version
+   and makes the daily update skip only the version you left (install-and-recovery.md §6). In 0.1.8 and older,
+   run `ujust tgos-updates hold` in that version and restart: since 0.1.6 Bazzite's daily updater would otherwise install the
    newer version again, so `sudo bootc rollback` alone does not last (install-and-recovery.md §6). The same holds after the
    automatic way back of a version that failed its health check: hold the version that came back. Going back was tested on
    virtual hardware: with the boot menu (E-051, TGOS 0.1.4), and with `sudo bootc rollback` and the lab's own registry (E-052; from 0.1.7

@@ -1706,3 +1706,39 @@ Open decisions that only the project's owner can take are not recorded here unti
   installed and enabled in Bazzite's desktop build and, by one forum answer, turns the touchpad off while Steam runs; what it does outside Steam was not read (KI-77, c). A rule would make that permanent, also for people who use the touchpad as a pointer, and the gap that it would close is not shown. (4) A recipe that turns the core limit on for people who want it: it writes in `/etc`, which D-050 rejected for a trade-off of one person.
 - **Consequences:** A core of a program over 2 GiB is cut and has no stacks (the kernel writes them last; seen with gdb on a small native program, [record](../evidence/fixes/memory-and-cores/cut-core-experiment.txt)): the crash is recorded, with `COREDUMP_TRUNCATED=1` in its journal entry, but gets no stack trace. It is a default although it gives something up (D-050), because what goes is the stack trace of the biggest crashes, which a player rarely needs (not measured), and the way back is one file in `/etc`. The three open points are in KI-77. The limit was not run on a PC.
 - **Evidence:** [docs/linux-annoyances.md](linux-annoyances.md) (item 14 and the notes under "Already handled" and "Needs hardware"), `tests/test_coredump_limit.py`, [record](../evidence/fixes/memory-and-cores/README.md).
+
+### D-085
+
+**A person goes back from a bad update with one command, and only the version left is skipped**
+
+- **Status:** accepted. It adds to [D-036](#d-036) and changes none of it.
+- **Decided:** 2026-12-15 ([E-170](../DEVELOPMENT.md)).
+- **Context:** When a new version causes trouble that greenboot's health check does not see (a game that crashes, a black screen, a
+  device that stops working), the way back in [install-and-recovery.md](install-and-recovery.md) §6 was: the previous version from the
+  boot menu, `ujust tgos-updates hold`, a restart. A newcomer has to know the `ostree:1` entries, and Bazzite's rollback button only
+  explains this way in TGOS. `hold` then stops every later version, security fixes included, until the person runs `ujust tgos-updates`
+  again. Without `hold`, the next daily update loads the bad version again, because D-036 notes only greenboot's own way back.
+- **Decision:** `ujust tgos-updates back` starts `tgos-failed-updates back`. It names the version the person runs and the one it goes back
+  to and asks; then, as root through `pkexec`, it makes the older version the next start (`ostree admin set-default`, the call `ujust
+  tgos-updates` already uses) and puts the version left on D-036's list with `"by": "user"`. Which one is left: the running one when it
+  starts next (the previous version then starts after a restart); the one that starts next when the person runs an older one from the
+  boot menu (that one is kept, no restart); the running one when an older one starts next already. Between two versions it goes by the
+  newer commit time. It changes nothing when it cannot tell: no other version, the same image with other kernel parameters, another
+  update loaded for the next start, equal or missing times, no digest. Such an entry stays when that version is started once from the
+  boot menu, and comes off when it starts as the next start (after `sudo bootc upgrade` by hand). Bazzite's rollback helper and the
+  terminal tip name `back`. `image/build/rollback-check.py` lists the program as TGOS's own place that changes the next start.
+- **Rejected alternatives and why:** (1) Keep `hold` as the advice: it stops security fixes for as long as the person forgets to end it.
+  (2) Make Bazzite's rollback button (`brh rollback -y && reboot`, the Portal) run `back`: the Portal restarts right after it without a
+  question, and the third review of 0.1.6 (F1) made that button explain instead of act; that stays. (3) Note every choice of an older
+  entry in the boot menu as a skipped version (from greenboot's "GRUB kernel fallback detected" line): D-036 (4) rejected that, because
+  a person who picked the older entry may only have wanted to look. `back` is the person saying so. (4) `bootc rollback` or `rpm-ostree
+  rollback` instead of `ostree admin set-default`: bootc refuses when the other version has local rpm-ostree changes, and rpm-ostree's
+  rollback picks the entry after the running one, which is the wrong one when a third version is there (the fourth review, read with
+  the real programs; fixed in `ujust tgos-updates` for 0.1.7, E-057). (5) Skip by version number: every developer build has the same number, and a digest names exactly one image.
+  (6) End the skip at any healthy start, as for greenboot's entries: a person who left a version did not leave it for a failed health
+  check, and a start from the boot menu to look at it again would end the skip.
+- **Consequences:** The skip lasts until a newer version is published or the person loads that version by hand; if the project moves
+  `stable` back to a version on the list (D-028), this PC does not take it (as in D-036). A person who runs `back` in the version that
+  is in fact the good one, and answers yes, skips the good one; the question names both versions with their numbers. Until this lands
+  in a release, 0.1.8 and older keep the old way, and the documents say so. UNIT only: no VM or PC has run it.
+- **Evidence:** `tests/test_failed_updates.py`, `tests/test_update_source.py`, [record](../evidence/fixes/updates-back/README.md).

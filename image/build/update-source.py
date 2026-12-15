@@ -7,7 +7,7 @@
   * /etc/containers/registries.d/tgos.yaml: the signatures are stored next to the images.
   * "update_source" in /usr/share/tgos/image-info.json: the address of this variant. The installer writes it into the installed system (image/installer/update-source.ks).
   * Two pages of Bazzite's graphical updater are switched off. The "Rebase Helper" takes TGOS for Bazzite: "an older version" there would replace TGOS by stock Bazzite.
-    "Rollback Last Update" only swaps two versions, and the updater installs the newer one again the next day; the guide says to use `ujust tgos-updates hold`.
+    "Rollback Last Update" only swaps two versions, and the updater installs the newer one again the next day; the guide says to use `ujust tgos-updates back`.
   * Bazzite's terminal tips (one is shown in every new terminal) that describe Bazzite's way back get TGOS's tip instead.
   * Bazzite's greeting in a new terminal named `ghcr.io/ublue-os/bazzite:stable` as the image, which is not where TGOS's updates come from: it names TGOS's version and the
     helper instead (hands-on session of 0.1.6, E-055). The rest of the greeting is Bazzite's (DEVELOPMENT.md section 6, names and logos).
@@ -19,8 +19,8 @@ from pathlib import Path
 
 REPOSITORY = re.compile(r"[a-z0-9.-]+\.[a-z]{2,}(/[a-z0-9._-]+)+")
 TIP = re.compile(r"roll(?:ing)?[ _-]?back|rebase|\bbrh\b|\bbruh\b", re.I)                # the same words as in rollback-check.py, which stops the build if such a tip is left
-TGOS_TIP = ("*Update break something?* Start the previous version from the boot menu, then run `ujust tgos-updates hold` and restart: "
-            "the PC stays on it until you run `ujust tgos-updates`")
+TGOS_TIP = ("*Update break something?* Run `ujust tgos-updates back` and restart: the previous version starts, and updates skip only the one you left. "
+            "`ujust tgos-updates hold` keeps a PC on its version until you run `ujust tgos-updates`")
 
 
 def load_source(path: Path) -> dict:

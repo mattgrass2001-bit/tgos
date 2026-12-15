@@ -83,6 +83,12 @@ class PC:
         if cmd[:3] == ["rpm-ostree", "cleanup", "--pending"]:
             self.deps = [d for d in self.deps if d.get("staged") is not True]
             return ""
+        if cmd[:3] == ["ostree", "admin", "set-default"] and len(cmd) == 4:
+            # ostree's index counts a loaded (staged) deployment too, and it is written anew at shutdown: the program never moves entries then.
+            assert not any(d.get("staged") for d in self.deps), "set-default with a loaded update"
+            i = int(cmd[3])
+            self.deps = [self.deps[i]] + self.deps[:i] + self.deps[i + 1:]
+            return ""
         if cmd == JOURNAL_CMD:
             return self.journal
         raise AssertionError(f"unexpected command {cmd}")
@@ -368,7 +374,8 @@ def test_errors_never_stop_a_start_or_an_update(fu):
 
 
 @pytest.mark.parametrize("argv", [[], ["bogus"], ["before"], ["after"], ["record", "uupd"], ["before", "../../etc/x"], ["after", "a b"],
-                                  ["before", ""], ["before", "u" * 65], ["before", "uupd", "more"]])
+                                  ["before", ""], ["before", "u" * 65], ["before", "uupd", "more"], ["back", "now"], ["back-now"],
+                                  ["back-now", BAD], ["back-now", "sha256:xyz", "a" * 64], ["back-now", BAD, "a" * 63], ["back-now", BAD, "a" * 64, "more"]])
 def test_a_wrong_call_changes_nothing(fu, argv):
     fu.run = lambda cmd, timeout=120: pytest.fail(f"ran {cmd}")
     assert fu.main(["x", *argv]) == 2
@@ -458,11 +465,252 @@ def test_the_words_it_looks_for_are_greenboots():
     assert facts.rstrip().endswith("all hold") and all(f"v0.16.{i} " in facts for i in (4, 5, 6, 7))
 
 
-def test_nothing_in_it_looks_like_a_rollback_to_the_build_check():
-    """image/build/rollback-check.py stops the build at a command that takes a PC back or over to another image; this program removes
-    only a loaded update."""
+def test_the_build_check_sees_its_one_way_back_and_knows_it():
+    """image/build/rollback-check.py stops the build at a command that takes a PC back or over to another image. The drop-ins only remove a
+    loaded update. The program itself, since `back` (E-170, D-085), moves an older version that is in the boot menu already to the top,
+    with ostree admin set-default: the check must see that (the words are in the file as one command) and let it pass only because it
+    is listed as TGOS's own, and the program must do nothing else of that kind (no rollback, rebase, deploy or switch)."""
     rc = importlib.util.spec_from_loader("rollback_check", importlib.machinery.SourceFileLoader("rollback_check", str(REPO / "image/build/rollback-check.py")))
     m = importlib.util.module_from_spec(rc)
     rc.loader.exec_module(m)
-    for f in [SCRIPT, *DROPINS]:
+    for f in DROPINS:
         assert not m.COMMAND.search(f.read_text()), f
+    text = m.joined(SCRIPT.read_text())
+    assert {" ".join(x.group(1).split()) for x in m.COMMAND.finditer(text)} == {"ostree admin set-default"}
+    assert ("usr/libexec/tgos/tgos-failed-updates", "") in m.KNOWN
+    assert not re.search(r"""["'](?:rollback|rebase|deploy|switch)["']""", SCRIPT.read_text())
+
+
+# --- going back by choice: ujust tgos-updates back (E-170, D-085) ------------------------------------------------------------------------------------------------------------------
+OLD, NEW = 1765000000, 1766000000                          # commit times: the previous version and the one that causes trouble
+
+
+def at(d, ts):
+    d["timestamp"] = ts
+    return d
+
+
+def ask(fu, monkeypatch, answer, root=True):
+    """Answer the question; as root, `back` runs back-now itself, otherwise it would start pkexec."""
+    monkeypatch.setattr("builtins.input", lambda: answer)
+    monkeypatch.setattr(fu.os, "geteuid", lambda: 0 if root else 1000)
+
+
+def restart(pc):
+    """A restart: the first entry starts (a loaded update becomes an ordinary one)."""
+    deps = [dict(d, staged=False, booted=False) for d in pc.deps]
+    deps[0]["booted"] = True
+    pc.deps = deps
+
+
+def test_back_in_the_version_that_causes_trouble_starts_the_previous_one_and_updates_skip_only_that_one(fu, monkeypatch, capsys):
+    pc = on(fu, PC([at(dep("0.1.9", BAD, booted=True), NEW), at(dep("0.1.8", GOOD), OLD)]))
+    ask(fu, monkeypatch, "y")
+    assert fu.main(["x", "back"]) == 0
+    out = capsys.readouterr().out
+    assert "You run version 0.1.9" in out and "back makes 0.1.8 start from the next restart on" in out and "Go back to 0.1.8? [y/N]" in out
+    assert "Restart the computer now" in out and "Your files and settings are not touched" in out
+    assert pc.next_start() == GOOD and ["ostree", "admin", "set-default", "1"] in pc.calls
+    e = fu.load()[0]
+    assert listed(fu) == [BAD] and e["by"] == "user" and e["version"] == "0.1.9" and e["came_back_to"] == "0.1.8"
+    restart(pc)
+    fu.main(["x", "record"])                                # the healthy start of 0.1.8 does not end the skip
+    assert listed(fu) == [BAD]
+    for _day in range(2):                                   # the registry still offers 0.1.9
+        daily_update(fu, pc, BAD, "0.1.9")
+        assert pc.next_start() == GOOD and not any(d.get("staged") for d in pc.deps)
+    assert any("left with `ujust tgos-updates back`" in msg and "removed again" in msg for _, msg in fu.logged)
+    daily_update(fu, pc, NEXT, "0.1.10")                    # and the next version comes as usual
+    assert pc.next_start() == NEXT
+
+
+def test_without_back_the_daily_update_loads_the_version_again(fu):
+    """What a person who only chose the older entry in the boot menu got before (and gets without `back`): greenboot notes nothing, and
+    the daily update loads the newer version for the next start again."""
+    pc = on(fu, PC([at(dep("0.1.9", BAD), NEW), at(dep("0.1.8", GOOD, booted=True), OLD)], journal=GRUB))
+    fu.main(["x", "record"])
+    daily_update(fu, pc, BAD, "0.1.9")
+    assert pc.next_start() == BAD and listed(fu) == []
+
+
+def test_back_in_the_older_version_started_from_the_boot_menu_keeps_it_without_a_restart(fu, monkeypatch, capsys):
+    pc = on(fu, PC([at(dep("0.1.9", BAD), NEW), at(dep("0.1.8", GOOD, booted=True), OLD)]))
+    ask(fu, monkeypatch, "yes")
+    assert fu.main(["x", "back"]) == 0
+    out = capsys.readouterr().out
+    assert "started from the boot menu. The next start would run 0.1.9" in out and "no restart is needed" in out and "Restart the computer" not in out
+    assert pc.next_start() == GOOD and listed(fu) == [BAD]
+    daily_update(fu, pc, BAD, "0.1.9")
+    assert pc.next_start() == GOOD
+
+
+def test_a_loaded_copy_of_the_version_left_is_removed_first(fu, monkeypatch, capsys):
+    """The daily update ran in the older version and loaded the newer one again (rpm-ostree makes a new deployment of it)."""
+    pc = on(fu, PC([at(dep("0.1.9", BAD, staged=True, checksum="c" * 64), NEW), at(dep("0.1.9", BAD), NEW), at(dep("0.1.8", GOOD, booted=True), OLD)]))
+    ask(fu, monkeypatch, "y")
+    assert fu.main(["x", "back"]) == 0
+    assert "A copy of 0.1.9 that is loaded for the next start is removed" in capsys.readouterr().out
+    calls = [c for c in pc.calls if c[0] != "rpm-ostree" or c[1] != "status"]
+    assert calls == [["rpm-ostree", "cleanup", "--pending"], ["ostree", "admin", "set-default", "1"]]
+    assert pc.next_start() == GOOD and not any(d.get("staged") for d in pc.deps) and listed(fu) == [BAD]
+
+
+@pytest.mark.parametrize("deps, says", [
+    ([at(dep("0.1.9", BAD, booted=True), NEW)], "no other version in the boot menu"),
+    ([at(dep("0.1.9", BAD, booted=True), NEW), at(dep("0.1.9", BAD, checksum="d" * 64), OLD)], "no other version in the boot menu"),
+    ([at(dep("0.1.9", BAD, checksum="d" * 64), NEW), at(dep("0.1.9", BAD, booted=True), OLD)], "same version, 0.1.9 (ghcr.io/mattgrass2001-bit/tgos:stable, sha256:bbbb"),
+    ([at(dep("0.1.10", NEXT, staged=True), NEW + 1), at(dep("0.1.9", BAD, booted=True), NEW), at(dep("0.1.8", GOOD), OLD)], "An update is loaded for the next start: 0.1.10"),
+    ([at(dep("0.1.9", BAD), NEW), at(dep("0.1.8", GOOD, booted=True), NEW)], "cannot be told"),
+    ([at(dep("0.1.9", BAD), None), at(dep("0.1.8", GOOD, booted=True), OLD)], "cannot be told"),
+    ([at(dep("0.1.9", "", booted=True), NEW), at(dep("0.1.8", GOOD), OLD)], "not a container image with a digest"),
+    ([at(dep("0.1.9", BAD), NEW), at(dep("0.1.8", GOOD), OLD)], "no running version"),
+])
+def test_back_changes_nothing_where_it_cannot_tell_what_to_do(fu, monkeypatch, capsys, deps, says):
+    pc = on(fu, PC(deps))
+    ask(fu, monkeypatch, "y")
+    assert fu.main(["x", "back"]) == 1
+    out = capsys.readouterr().out
+    assert says in out and "Nothing changed" in out, out
+    assert [c for c in pc.calls if c[:3] != ["rpm-ostree", "status", "--json"]] == [] and not fu.STATE.exists()
+
+
+@pytest.mark.parametrize("answer", ["", "n", "no", "\x04"])
+def test_back_asks_first_and_a_no_changes_nothing(fu, monkeypatch, capsys, answer):
+    pc = on(fu, PC([at(dep("0.1.9", BAD, booted=True), NEW), at(dep("0.1.8", GOOD), OLD)]))
+    ask(fu, monkeypatch, answer)
+    assert fu.main(["x", "back"]) == 1
+    assert capsys.readouterr().out.rstrip().endswith("Nothing changed.")
+    assert pc.next_start() == BAD and not fu.STATE.exists() and all(c[0] == "rpm-ostree" and c[1] == "status" for c in pc.calls)
+
+
+def test_a_closed_input_counts_as_no(fu, monkeypatch, capsys):
+    pc = on(fu, PC([at(dep("0.1.9", BAD, booted=True), NEW), at(dep("0.1.8", GOOD), OLD)]))
+    monkeypatch.setattr(fu.os, "geteuid", lambda: 0)
+
+    def closed():
+        raise EOFError
+    monkeypatch.setattr("builtins.input", closed)
+    assert fu.main(["x", "back"]) == 1 and pc.next_start() == BAD and not fu.STATE.exists()
+
+
+def test_back_as_a_person_runs_the_root_part_through_pkexec_with_both_versions(fu, monkeypatch, capsys):
+    pc = on(fu, PC([at(dep("0.1.9", BAD, booted=True), NEW), at(dep("0.1.8", GOOD), OLD)]))
+    ask(fu, monkeypatch, "y", root=False)
+    seen = []
+
+    def pkexec(cmd, env=None, check=False):
+        seen.append((cmd, env.get("SHELL")))
+        monkeypatch.setattr(fu.os, "geteuid", lambda: 0)   # what pkexec does after the password
+        return subprocess.CompletedProcess(cmd, fu.main(cmd[1:]))
+    monkeypatch.setattr(fu.subprocess, "run", pkexec)
+    assert fu.main(["x", "back"]) == 0
+    assert seen == [(["pkexec", "/usr/libexec/tgos/tgos-failed-updates", "back-now", BAD, "a" * 64], "/usr/bin/bash")]
+    assert pc.next_start() == GOOD and listed(fu) == [BAD]
+
+
+@pytest.mark.parametrize("rc", [126, 127])
+def test_a_closed_password_window_is_said_plainly(fu, monkeypatch, capsys, rc):
+    pc = on(fu, PC([at(dep("0.1.9", BAD, booted=True), NEW), at(dep("0.1.8", GOOD), OLD)]))
+    ask(fu, monkeypatch, "y", root=False)
+    monkeypatch.setattr(fu.subprocess, "run", lambda cmd, env=None, check=False: subprocess.CompletedProcess(cmd, rc))
+    assert fu.main(["x", "back"]) == rc
+    assert "Nothing changed: the password window was closed" in capsys.readouterr().out and pc.next_start() == BAD
+
+
+def test_the_root_part_needs_root_and_the_same_versions_as_the_question(fu, monkeypatch, capsys):
+    pc = on(fu, PC([at(dep("0.1.9", BAD, booted=True), NEW), at(dep("0.1.8", GOOD), OLD)]))
+    monkeypatch.setattr(fu.os, "geteuid", lambda: 1000)
+    assert fu.main(["x", "back-now", BAD, "a" * 64]) == 2 and pc.calls == []
+    monkeypatch.setattr(fu.os, "geteuid", lambda: 0)
+    for args in ([NEXT, "a" * 64], [BAD, "c" * 64], [GOOD, "b" * 64]):     # another version left, or another one to start
+        assert fu.main(["x", "back-now", *args]) == 1
+        assert "changed since the question" in capsys.readouterr().out
+    assert pc.next_start() == BAD and not fu.STATE.exists()
+    assert fu.main(["x", "back-now", BAD, "a" * 64]) == 0 and pc.next_start() == GOOD
+
+
+def test_a_set_default_that_does_not_take_is_not_called_done(fu, monkeypatch, capsys):
+    pc = on(fu, PC([at(dep("0.1.9", BAD, booted=True), NEW), at(dep("0.1.8", GOOD), OLD)]))
+    real = pc.run
+    fu.run = lambda cmd, timeout=120: "" if cmd[0] == "ostree" else real(cmd, timeout)
+    ask(fu, monkeypatch, "y")
+    assert fu.main(["x", "back"]) == 1
+    out = capsys.readouterr().out
+    assert "could not be made the next start" in out and "Done" not in out and not fu.STATE.exists()
+
+
+def test_the_entry_points_at_the_right_deployment_among_several(fu, monkeypatch):
+    """The running version with other kernel parameters in between: the previous VERSION starts, not the same image again."""
+    pc = on(fu, PC([at(dep("0.1.9", BAD, booted=True), NEW), at(dep("0.1.9", BAD, checksum="d" * 64), NEW), at(dep("0.1.8", GOOD), OLD)]))
+    ask(fu, monkeypatch, "y")
+    assert fu.main(["x", "back"]) == 0
+    assert ["ostree", "admin", "set-default", "2"] in pc.calls and pc.next_start() == GOOD
+
+
+def test_back_again_before_the_restart_says_it_is_done(fu, monkeypatch, capsys):
+    pc = on(fu, PC([at(dep("0.1.9", BAD, booted=True), NEW), at(dep("0.1.8", GOOD), OLD)]))
+    ask(fu, monkeypatch, "y")
+    fu.main(["x", "back"])
+    capsys.readouterr()
+    pc.calls.clear()
+    ask(fu, monkeypatch, "")                                # no question is asked now
+    assert fu.main(["x", "back"]) == 0
+    assert "Already done: 0.1.8" in capsys.readouterr().out and all(c[1] == "status" for c in pc.calls)
+
+
+def test_a_version_rolled_back_by_hand_is_noted_without_moving_anything(fu, monkeypatch, capsys):
+    """`sudo bootc rollback` in the new version: the older one starts next already. back only adds the skip."""
+    pc = on(fu, PC([at(dep("0.1.8", GOOD), OLD), at(dep("0.1.9", BAD, booted=True), NEW)]))
+    ask(fu, monkeypatch, "y")
+    assert fu.main(["x", "back"]) == 0
+    assert "The next start runs 0.1.8" in capsys.readouterr().out
+    assert listed(fu) == [BAD] and not any(c[0] == "ostree" for c in pc.calls) and pc.next_start() == GOOD
+
+
+def test_a_version_left_by_choice_stays_skipped_when_started_once_from_the_boot_menu(fu, monkeypatch):
+    pc = on(fu, PC([at(dep("0.1.9", BAD, booted=True), NEW), at(dep("0.1.8", GOOD), OLD)]))
+    ask(fu, monkeypatch, "y")
+    fu.main(["x", "back"])
+    on(fu, PC([at(dep("0.1.8", GOOD), OLD), at(dep("0.1.9", BAD, booted=True), NEW)]))    # chosen once in the boot menu
+    fu.main(["x", "record"])
+    assert listed(fu) == [BAD]
+    assert any(p == 6 and "started from the boot menu; updates still skip it" in msg for p, msg in fu.logged)
+    on(fu, PC([at(dep("0.1.9", BAD, booted=True), NEW), at(dep("0.1.8", GOOD), OLD)]))    # loaded again by hand, and it starts as the next start
+    fu.main(["x", "record"])
+    assert listed(fu) == []
+
+
+def test_a_version_greenboot_noted_becomes_the_persons_choice(fu, monkeypatch):
+    pc = on(fu, PC([at(dep("0.1.8", GOOD, booted=True), OLD), at(dep("0.1.9", BAD), NEW)], journal=BACK))
+    fu.main(["x", "record"])
+    pc.deps = [at(dep("0.1.9", BAD), NEW), at(dep("0.1.8", GOOD, booted=True), OLD)]      # loaded again by hand, then the older one from the menu
+    ask(fu, monkeypatch, "y")
+    assert fu.main(["x", "back"]) == 0
+    assert [(e["digest"], e["by"]) for e in fu.load()] == [(BAD, "user")] and "FALLBACK" in fu.load()[0]["greenboot"]
+
+
+def test_a_person_who_cannot_read_the_list_is_still_asked_and_sees_no_journal_words(fu, monkeypatch, capsys):
+    """/var/lib/tgos is 0700 once `tgos attest` made it. The person's part then cannot tell that the version is listed already; root's part
+    reads the list itself."""
+    pc = on(fu, PC([at(dep("0.1.8", GOOD), OLD), at(dep("0.1.9", BAD, booted=True), NEW)]))
+    fu.save([{"digest": BAD, "by": "user", "failed_at": "2026-12-15T10:00:00Z"}])
+    real = fu.STATE.read_text
+    as_person = {"on": True}
+
+    class Locked(type(fu.STATE)):
+        def read_text(self, *a, **k):
+            if as_person["on"]:
+                raise PermissionError(13, "Permission denied", str(self))
+            return real(*a, **k)
+    monkeypatch.setattr(fu, "STATE", Locked(fu.STATE))
+    ask(fu, monkeypatch, "y", root=False)
+
+    def pkexec(cmd, env=None, check=False):
+        as_person["on"] = False
+        monkeypatch.setattr(fu.os, "geteuid", lambda: 0)
+        return subprocess.CompletedProcess(cmd, fu.main(cmd[1:]))
+    monkeypatch.setattr(fu.subprocess, "run", pkexec)
+    assert fu.main(["x", "back"]) == 0
+    out = capsys.readouterr().out
+    assert "Go back to 0.1.8? [y/N]" in out and "cannot be read" not in out and fu.logged == []
+    assert listed(fu) == [BAD] and pc.next_start() == GOOD
