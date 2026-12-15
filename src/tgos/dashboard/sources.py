@@ -6,11 +6,10 @@ Nothing here measures the platform. The status always comes from the policy engi
 from __future__ import annotations
 
 import os
-import re
 import stat
 from pathlib import Path
-from urllib.parse import urlparse
 
+from .. import attestconf
 from .. import games as _games
 from ..evidence import strict_json_loads
 from .model import AttestationConfig, Inputs, finite_number
@@ -113,46 +112,21 @@ def read_root_json(path: Path) -> tuple[dict | None, str, str]:
         return None, f"{path} is unreadable: {exc}", ""
 
 
-def parse_attestation_conf(text: str, path: str = str(ATTESTATION_CONF)) -> AttestationConfig:
-    """KEY=VALUE lines (systemd EnvironmentFile compatible); '#' comments; keys case-insensitive.
+def _config(c: attestconf.AttestationConf) -> AttestationConfig:
+    return AttestationConfig(path=c.path, present=c.present, verifier_url=c.verifier_url,
+                             verifier_public_key=c.verifier_public_key, allow_insecure_http=c.allow_insecure_http,
+                             problems=list(c.problems))
 
-    VERIFIER_URL         http(s) URL of the attestation verifier
-    VERIFIER_PUBLIC_KEY  base64 Ed25519 public key of that verifier. REQUIRED for attestation: without it no result
-                         can be authenticated, so the dashboard never shows one as valid and does not offer the action
-    ALLOW_INSECURE_HTTP  yes = allow plain http:// to a non-loopback verifier (lab networks only)
-    """
-    cfg = AttestationConfig(path=path, present=True)
-    for n, line in enumerate(text.splitlines(), 1):
-        line = line.strip()
-        if not line or line.startswith("#"):
-            continue
-        m = re.match(r"^(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$", line)
-        if not m:
-            cfg.problems.append(f"{path}:{n}: not a KEY=VALUE line")
-            continue
-        key, value = m.group(1).upper(), m.group(2).strip()
-        if len(value) >= 2 and value[0] == value[-1] and value[0] in "'\"":
-            value = value[1:-1]
-        if key == "VERIFIER_URL":
-            u = urlparse(value)
-            if u.scheme not in ("http", "https") or not u.netloc:
-                cfg.problems.append(f"{path}:{n}: VERIFIER_URL must be an http(s) URL")
-            else:
-                cfg.verifier_url = value
-        elif key == "VERIFIER_PUBLIC_KEY":
-            cfg.verifier_public_key = value or None
-        elif key == "ALLOW_INSECURE_HTTP":
-            cfg.allow_insecure_http = value.lower() in ("1", "yes", "true", "on")
-    return cfg
+
+def parse_attestation_conf(text: str, path: str = str(ATTESTATION_CONF)) -> AttestationConfig:
+    """/etc/tgos/attestation.conf as the agent, `tgos status` and tgos-attest.service read it: `tgos.attestconf.parse` is the one
+    parser (KI-105), so the dashboard pins the key the service pinned. Unknown keys and unclear switch values are problems here too."""
+    return _config(attestconf.parse(text, path))
 
 
 def load_attestation_conf(path: Path = ATTESTATION_CONF) -> AttestationConfig:
-    try:
-        return parse_attestation_conf(path.read_text(encoding="utf-8"), str(path))
-    except FileNotFoundError:
-        return AttestationConfig(path=str(path), present=False)
-    except (OSError, UnicodeDecodeError) as exc:
-        return AttestationConfig(path=str(path), present=True, problems=[f"{path}: {exc}"])
+    """A missing file is `present=False`; one that cannot be read gives no key, no URL and the reason (fail safe), as attestconf.load."""
+    return _config(attestconf.load(path))
 
 
 def find_games_file(explicit: str | None = None) -> Path | None:
@@ -249,6 +223,9 @@ def gather(status_file: str | None = None, games_file: str | None = None, attest
         inp.source_notes.append(f"The record of the last attestation run is not shown: {run_err or run_refusal}.")
     inp.config = load_attestation_conf(Path(attestation_conf) if attestation_conf else ATTESTATION_CONF)
     inp.games, inp.games_path, inp.games_error = load_games(games_file)
+    # KI-106 (RD-4): only the image's list (the packaged candidates) is the image's. A list named by --games or by
+    # $TGOS_GAMES_FILE (which ~/.config/environment.d can set for every program) decides which checks a game needs, so it is marked.
+    inp.games_untrusted = "--games" if games_file else ("$TGOS_GAMES_FILE" if os.environ.get("TGOS_GAMES_FILE") else "")
     if read_library and (library_home or os.geteuid() != 0):
         inp.library, note = read_library_in_time(library_home)
         if note:

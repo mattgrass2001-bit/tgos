@@ -27,7 +27,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--attestation-conf", help="development/testing only: read the verifier key from this file (default "
                                               "/etc/tgos/attestation.conf). Shown as UNTRUSTED test data and never used; "
                                               "attestation and mode switches are disabled")
-    p.add_argument("--now", type=float, help=argparse.SUPPRESS)
+    p.add_argument("--now", type=float, help=argparse.SUPPRESS)      # tests only; see the check at the end of parse_args (RD-2)
     p.add_argument("--dump-model", action="store_true", help="print the view-model as JSON and exit (no GTK)")
     p.add_argument("--no-auto-refresh", action="store_true",
                    help="do not re-measure automatically when the snapshot is missing or stale")
@@ -40,7 +40,15 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--login-notice", action="store_true",
                    help="show one desktop notice if this start does not meet the anti-cheat requirements, then exit "
                         "(run at the login by org.tgos.LoginNotice.desktop)")
-    return p.parse_args(argv)
+    args = p.parse_args(argv)
+    # RD-2: --now moves the clock the model measures ages and lifetimes against. With root's own files that would make an
+    # expired result "current" and a three-day-old snapshot "fresh", labelled "Root status helper", and a ~/.local/share/applications
+    # override can add any option. So it is accepted only where the data is already shown as untrusted test data and the actions
+    # are off (--status-file, --testing-env-run-dir). --screenshot is not enough: it renders root's own files.
+    if args.now is not None and not (args.status_file or args.testing_env_run_dir):
+        p.error("--now (a fixed clock for tests) needs --status-file or --testing-env-run-dir: it would make root's "
+                "own results look current")
+    return args
 
 
 def dump_model(args: argparse.Namespace) -> int:

@@ -10,7 +10,9 @@ two units. systemd gives polkit only the unit and the verb, so that yes also cov
 `ignore-dependencies` drops the unit's ordering.
 
 Exactly one word, one of the two. The unit is started by systemctl's absolute path with `--job-mode=fail` and waited for;
-the exit status is systemctl's. `fail` (not systemctl's default `replace`) refuses a start that would reverse a job someone
+the exit status is systemctl's. `--no-ask-password` (RD-3): run as root on the caller's terminal, systemctl would fork
+`systemd-tty-ask-password-agent --watch` and show the caller every system password query (a disk passphrase, say) for as long as
+the job runs, and take the answer. `fail` (not systemctl's default `replace`) refuses a start that would reverse a job someone
 queued before, such as a stop job of an isolate or a shutdown, instead of cancelling it; a start that only joins a queued
 start job of the unit (the one at boot) still waits for it. Self-contained: it imports nothing of TGOS.
 """
@@ -25,7 +27,7 @@ def command(argv: list) -> list | None:
     """The systemctl command for these arguments, or None unless they are exactly one of the two words."""
     if len(argv) != 1 or argv[0] not in UNITS:
         return None
-    return [SYSTEMCTL, "start", "--job-mode=fail", UNITS[argv[0]]]
+    return [SYSTEMCTL, "--no-ask-password", "start", "--job-mode=fail", UNITS[argv[0]]]
 
 
 def main(argv: list) -> int:

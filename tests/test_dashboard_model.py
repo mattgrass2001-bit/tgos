@@ -211,7 +211,7 @@ def test_attestation_from_previous_boot_is_flagged():
     assert a.mode_matches is False and a.status == "fail"          # not_met stays a failure
     assert "describes another boot" in a.headline and not a.current
     # fc45-generic: protected attestation (met_on_virtual_tpm) shown while running the unmarked default boot
-    a = make(with_lifetime(status("fc45-generic-general")), cfg=pinned_test_key()).attestation
+    a = make(with_lifetime(status("fc45-generic-general")), source="helper", cfg=pinned_test_key()).attestation
     assert a.mode_matches is False and a.status == "warn" and "describes another boot" in a.headline
     assert any("Protected Gaming Mode" in n for n in a.notes) and not a.current
 
@@ -222,7 +222,7 @@ def test_attestation_freshness_by_timestamps_when_no_tpm_counter():
     assert make(st, source="helper", meta={"boot_time": issued - 60}, cfg=pinned()).attestation.same_boot is True
     a = make(st, source="helper", meta={"boot_time": issued + 60}, cfg=pinned()).attestation
     assert a.same_boot is False and "clocks" in a.freshness_text
-    assert make(st, cfg=pinned()).attestation.same_boot is None    # raw `tgos status --json`: no boot reference
+    assert make(st, source="helper", cfg=pinned()).attestation.same_boot is None    # raw `tgos status --json`: no boot reference
 
 
 def test_tampered_attestation_is_rejected():
@@ -231,7 +231,7 @@ def test_tampered_attestation_is_rejected():
     forged["result"]["verdicts"]["eac_linux_v2_platform_requirements"]["state"] = "met"
     forged["result"]["verdicts"]["hardware_trust"] = "physical"
     forged["result"]["platform"]["tpm_trust"] = "physical"
-    m = make(st, att=forged)
+    m = make(st, source="helper", att=forged)
     a = m.attestation
     assert a.signature == "invalid" and not a.usable and a.status == "fail" and "INVALID" in a.headline
     assert a.checks == [] and a.state == "" and a.tpm_trust == ""       # nothing from a forged result is shown
@@ -241,12 +241,12 @@ def test_tampered_attestation_is_rejected():
 def test_pinned_verifier_key():
     st = status("dash-fc45-protected-attested")
     key = st["last_attestation"]["verifier_public_key"]
-    a = make(st, cfg=AttestationConfig(present=True, verifier_public_key=key)).attestation
+    a = make(st, source="helper", cfg=AttestationConfig(present=True, verifier_public_key=key)).attestation
     assert a.usable and a.key_pinned is True
     other = base64.b64encode(bytes(32)).decode()
-    a = make(st, cfg=AttestationConfig(present=True, verifier_public_key=other)).attestation
+    a = make(st, source="helper", cfg=AttestationConfig(present=True, verifier_public_key=other)).attestation
     assert not a.usable and a.key_pinned is False and a.status == "fail" and "untrusted key" in a.headline
-    a = make(st, cfg=AttestationConfig(present=True, verifier_public_key="%%%")).attestation
+    a = make(st, source="helper", cfg=AttestationConfig(present=True, verifier_public_key="%%%")).attestation
     assert not a.usable and a.key_pinned is False
 
 
@@ -442,7 +442,7 @@ def test_real_snapshot_written_by_tgos_status_service():
 
 def test_fc45_generic_both_boots():
     """fc45-generic (security-suite agent's VM, read only): default boot and a Protected Gaming Mode boot."""
-    gen, prot = make(status("fc45-generic-general")), make(status("fc45-generic-protected"), cfg=pinned())
+    gen, prot = make(status("fc45-generic-general")), make(status("fc45-generic-protected"), source="helper", cfg=pinned())
     assert (gen.verdict.state, gen.mode.current) == ("not_met", "unmarked")
     assert (prot.verdict.state, prot.mode.current) == ("met", "protected")
     assert prot.attestation.usable and prot.attestation.mode_matches is True

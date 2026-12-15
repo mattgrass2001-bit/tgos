@@ -1804,8 +1804,12 @@ Open decisions that only the project's owner can take are not recorded here unti
   before. Its polkit action `org.tgos.dashboard.trigger` is `yes` for the active local session and `no` for inactive and
   remote sessions (so no dialog appears there either), with `exec.path` pinned to the helper. The dashboard runs it as
   `/usr/bin/pkexec /usr/libexec/tgos/tgos-dashboard-trigger status|attest`. The `restart` verb, which the dashboard never
-  used, is gone, and so is `systemctl --no-ask-password` (polkit never asks for the trigger). The image build stops when
-  the installed trigger does not refuse a job mode.
+  used, is gone. The trigger runs `systemctl --no-ask-password start --job-mode=fail UNIT` (RD-3, review of the first fix):
+  without the option, systemctl run as root with a terminal as stdin forks `systemd-tty-ask-password-agent --watch`, and
+  a user who ran `pkexec .../tgos-dashboard-trigger attest` in a terminal would see, and could answer, every system
+  password query (a disk passphrase, say) for as long as the job runs, up to 180 s. The first version of this record said
+  that `--no-ask-password` was no longer needed because polkit never asks for the trigger; that is about polkit's dialog,
+  not about systemd's own queries, and was wrong. The image build stops when the installed trigger does not refuse a job mode.
 - **Rejected alternatives and why:**
   1. Keep the rule and narrow it by a detail: systemd passes no detail for the job mode, so a rule cannot tell `flush` from
      `replace`.
@@ -1827,6 +1831,12 @@ Open decisions that only the project's owner can take are not recorded here unti
   that user now asks for an administrator's password (systemd's default). The trigger is found by the window only at
   `/usr/libexec/tgos`; an installation with another `LIBEXECDIR` falls back to `pkexec` of the `tgos` CLI, which asks for an
   administrator's password. What a lab run must show is listed in the record.
+  **A session that polkit does not know is mapped to the user's display session** (RD review, N-1): for a process outside any
+  session, polkit's `sd_uid_get_display` gives the session the user has at the seat, so a login over SSH of a user who is
+  also active at the seat's console gets `yes`, for example through `systemd-run --user pkexec ...`. The rule it replaces
+  behaved the same (it tested `subject.local && subject.active` on the same mapping). The trigger starts only the two units,
+  so the user gains nothing the active session did not have; a different user, or no active session, gets `no`. Read in the
+  polkit source, not tried **[UNTESTED]**; lab check 2 in the record says what to expect.
 - **Evidence:** E-153, [record](../evidence/audit-2026-12-15/second-audit/fixes/dashboard.md),
   [audit](../evidence/audit-2026-12-15/second-audit/helper-audit.md); `tests/test_audit2_dashboard.py`;
   [INV-18](security-invariants.md#inv-18).
@@ -1847,11 +1857,28 @@ Open decisions that only the project's owner can take are not recorded here unti
   1. A result or verifier key named with `--attestation-file` or `--attestation-conf` is shown as UNTRUSTED TEST DATA, with
      an error notice, and is never checked or used (never usable or current, so the Games page does not use it either). Run
      attestation and both mode switches are off; Refresh stays, because it only has root measure this machine again. The
-     status source stays what it is. This is the treatment `--status-file` and `--testing-env-run-dir` already get.
+     status source stays what it is. The review of the first fix (RD-1) found that `--status-file` and
+     `--testing-env-run-dir` did **not** get this treatment for the result: a result embedded in a status file the user chose
+     was checked against root's pinned key, and its reset counter and mode came from the same file, so a genuine result of
+     another PC of the same verifier, or of an earlier boot, was shown as valid and current. The two options now mark the
+     attestation as untrusted too (the notice names them); `tests/test_audit2_dashboard.py` `test_rd1_*`.
   2. The message of `org.tgos.dashboard.run-tgos` ends with `$(command_line)`, as polkit's default for pkexec does; the
-     requirement stays `auth_admin`, not kept.
+     requirement stays `auth_admin`, not kept. `$(command_line)` joins the arguments with single spaces (N-2), so arguments
+     that contain spaces cannot be told from several arguments in the dialog (`tgos mode 'a b'` and `tgos mode a b` look
+     the same). Accepted: a user who reads the dialog sees every word that root would read, and `tgos` refuses unknown ones.
   3. The window runs `/usr/bin/pkexec`, `/usr/libexec/tgos/tgos-dashboard-trigger`, `/usr/libexec/tgos/tgos-mode`, and
      `tgos` as `/usr/bin/tgos` or `/usr/local/bin/tgos` (the first that is an executable file), never through `PATH`.
+  4. The hidden option `--now` (a fixed clock for tests) is accepted only with `--status-file` or `--testing-env-run-dir`
+     (RD-2). With root's own files it would make an expired result "current" and a three-day-old snapshot "fresh",
+     labelled "Root status helper", with no notice, and it also stopped the window's reload when it was used again.
+     Chosen over marking it as untrusted: the two options already show the data as untrusted test data and switch the actions
+     off, so a clock that is fixed there changes nothing that is trusted. `--screenshot` is not enough (it renders root's
+     own files); a refused `--now` ends with exit 2 and a message.
+  5. A game list named with `--games` or `$TGOS_GAMES_FILE` (which `~/.config/environment.d` can set for every program)
+     is shown with an error notice "UNTRUSTED TEST DATA" and the Games page's heading says so (RD-4, KI-106). The list says
+     which checks each game needs, so a profile with `checks: []` made every game "Platform requirements satisfied" on a
+     `not_met` machine. The page is still shown (the list is how a developer tries the page); the image's own list, found in
+     the packaged places, is not marked.
 - **Rejected alternatives and why:**
   1. For the options, read both files only when root owns them and nobody else can write them (as `read_root_json` does):
      the tests run as root, where every temporary file is root's, so they could not show the fault; and a root-owned old

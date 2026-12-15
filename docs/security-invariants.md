@@ -691,8 +691,8 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
 - **Rule:** without a password, the active local user may only start `tgos-status.service` and `tgos-attest.service`,
   which take no parameters, and only through `pkexec /usr/libexec/tgos/tgos-dashboard-trigger status|attest` (polkit action
   `org.tgos.dashboard.trigger`: `yes` for the active local session, `no` for everybody else). The trigger accepts exactly
-  one of the two words and runs `/usr/bin/systemctl start --job-mode=fail` for the unit itself, so it never reverses a job
-  that is already queued. No polkit rule of TGOS
+  one of the two words and runs `/usr/bin/systemctl --no-ask-password start --job-mode=fail` for the unit itself, so it never reverses a job
+  that is already queued and never opens systemd's tty password agent as root for the caller's terminal (RD-3). No polkit rule of TGOS
   answers for systemd's `manage-units`: systemd gives polkit no job mode, so such a rule would also allow
   `--job-mode=flush` (KI-95, [D-073](decisions.md#d-073)). Everything else that needs root asks for an administrator's
   password through pkexec: `tgos` itself (`auth_admin`, not kept; the dialog shows the whole command line, KI-99) and the
@@ -703,8 +703,13 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   (`ProtectSystem=strict`), and of the devices it may open only `/dev/tpmrm0` besides the standard pseudo-devices
   (`DevicePolicy=closed`). The dashboard uses `/run/tgos/status.json` only if root owns it and nobody else can write
   it, and reads `TGOS_RUN_DIR` only with `--testing-env-run-dir`, then marked untrusted. A result or verifier key named
-  with `--attestation-file` or `--attestation-conf` is shown as untrusted test data, never used, and Run attestation and
-  the mode switches are off (KI-98, [D-074](decisions.md#d-074)). The window runs pkexec, the trigger, the mode helper and
+  with `--attestation-file` or `--attestation-conf`, and the result inside a status file chosen with `--status-file` or
+  `--testing-env-run-dir`, is shown as untrusted test data, never used, and Run attestation and the mode switches are off
+  (KI-98, RD-1, [D-074](decisions.md#d-074)). `--now` is accepted only with those two options (RD-2), and a game list
+  chosen with `--games` or `$TGOS_GAMES_FILE` is marked untrusted (KI-106). The `yes` of the trigger holds for the session
+  that polkit finds for the caller: a process outside any session (an SSH login, `systemd-run --user`) is mapped to the
+  user's display session, so a user who is also active at the seat gets `yes` there too (N-1, as the old rule did; they
+  gain no more than the active session has). The window runs pkexec, the trigger, the mode helper and
   `tgos` by absolute paths, never through PATH (KI-99). `tgos status` refuses to run
   without root (exit code 4), and so does the helper (unless given its hidden test option `--allow-unprivileged`),
   instead of reporting unreadable facts as failures.

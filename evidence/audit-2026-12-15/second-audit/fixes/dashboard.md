@@ -17,7 +17,7 @@ included), `replace-irreversibly` (reboots fail while the job runs) or `ignore-d
 | Where | Now |
 |---|---|
 | `packaging/dashboard/50-tgos-dashboard.rules` | Deleted. No polkit rule of TGOS answers for `manage-units`. |
-| `packaging/dashboard/tgos-dashboard-trigger` (new, installed 0755 to `/usr/libexec/tgos/`) | `#!@PYTHON@ -I`, imports nothing of TGOS. Accepts exactly one argument, `status` or `attest` (`command`, line 24), and runs `os.execv("/usr/bin/systemctl", [..., "start", "--job-mode=fail", UNIT])` (`main`, line 37). `fail` and not systemctl's default `replace`: a start that would reverse a job already queued (a stop job of an isolate or shutdown) fails instead of cancelling it ([D-073](../../../../docs/decisions.md#d-073), alternative 5). Anything else: usage on stderr, exit 2. |
+| `packaging/dashboard/tgos-dashboard-trigger` (new, installed 0755 to `/usr/libexec/tgos/`) | `#!@PYTHON@ -I`, imports nothing of TGOS. Accepts exactly one argument, `status` or `attest` (`command`, line 24), and runs `os.execv("/usr/bin/systemctl", [..., "--no-ask-password", "start", "--job-mode=fail", UNIT])` (`main`; `--no-ask-password` since the review, RD-3). `fail` and not systemctl's default `replace`: a start that would reverse a job already queued (a stop job of an isolate or shutdown) fails instead of cancelling it ([D-073](../../../../docs/decisions.md#d-073), alternative 5). Anything else: usage on stderr, exit 2. |
 | `packaging/dashboard/org.tgos.dashboard.policy:23-37` | New action `org.tgos.dashboard.trigger`: `allow_active` `yes`, `allow_inactive` and `allow_any` `no` (no dialog either), `exec.path` pinned to `@LIBEXECDIR@/tgos/tgos-dashboard-trigger`. |
 | `packaging/dashboard/install.sh:64-69` | Installs the trigger, no longer the rule. |
 | `src/tgos/dashboard/actions.py:26-28, 57-75` | `PKEXEC`, `TRIGGER`; `unit_startable` (the unit and the trigger installed); `refresh_command` and `attest_command` give `[PKEXEC, TRIGGER, "status"\|"attest"]`. The parameter `interactive` (`systemctl --no-ask-password`) is gone: polkit answers the trigger with yes or no, never with a dialog. The `restart` verb is gone; the dashboard never used it. |
@@ -150,8 +150,10 @@ in the active local session:
 
 1. Refresh and Run attestation in the window, and `pkexec /usr/libexec/tgos/tgos-dashboard-trigger status`, work without a
    dialog and write `/run/tgos/status.json` and `/run/tgos/attest-last.json` **[UNTESTED]**.
-2. From an SSH session (not active, not local) the same command ends with pkexec's "Not authorized" (exit 127) and no dialog
-   **[UNTESTED]**.
+2. From an SSH session of a user who is **not** active at the seat (not active, not local) the same command ends with pkexec's
+   "Not authorized" (exit 127) and no dialog **[UNTESTED]**. If that user is also active at the seat's console, polkit maps a
+   process outside any session to the user's display session (`sd_uid_get_display`) and the answer is `yes`, for example for
+   `systemd-run --user pkexec ...` (review N-1; the old rule behaved the same). Check both and write down which was seen.
 3. `systemctl start --job-mode=flush tgos-status.service` as that user now asks for an administrator's password (systemd's
    default for `manage-units`) instead of running; `systemctl list-jobs` shows a queued job of root's unchanged
    **[UNTESTED]**.
@@ -166,3 +168,40 @@ in the active local session:
 
 That systemd 262 (TGOS's) gives polkit no job mode for `manage-units` is the auditor's reading of systemd 255 (THEORETICAL for
 262). The fix does not depend on it: no rule answers for `manage-units` any more.
+
+## Review
+
+An independent reviewer read round 1 (`0b66039`, with `dev` merged at `15b6837`) and said "needs fixes" (all findings low).
+Their files are in [review/dashboard/](../review/dashboard/): [tests](../review/dashboard/test_review_dash.py) (5),
+[planted faults](../review/dashboard/planted.py) and [their output](../review/dashboard/planted-output.txt) (20 of 22
+caught), [the tests on the branch](../review/dashboard/review-tests-on-branch.txt) (5 failed),
+[the tests on this round](../review/dashboard/review-tests-on-round2.txt) (4 passed; `test_rd2_*` fails by design, see RD-2) and
+[their whole-suite run](../review/dashboard/whole-suite.txt).
+
+| Finding | What was done |
+|---|---|
+| RD-1 (low): `--status-file` and `--testing-env-run-dir` still gave a checked, used attestation result: the result inside the status file the user chose was checked against root's pinned key, and its reset counter and mode came from the same file. A genuine result of another PC of the same verifier, or of an earlier boot, showed as "MET - physical TPM", signature valid, current; the Games page used it. D-074, `docs/status.md` and the threat-model row overclaimed | `model.untrusted_attestation(inp)` names the options that make the result a user's file: the two attestation options and, from the status source (`file`, `testing`), `--status-file` and `--testing-env-run-dir`. `build_attestation` returns the untrusted view for any of them, the error notice names them, and the actions were already off for those sources. Chosen in the model (not only in `gather`) so that an `Inputs` built by any caller is covered. Fixtures that expected a valid result from a `file` source now say `helper` (4 in `test_dashboard_model.py`, 1 each in `test_games_profile.py`, `test_protocol_hardening.py`, `test_round4_protocol.py`; the one `same_boot is None` check was vacuous and now uses `helper`). The records are corrected (D-074, INV-18, KI-98, threat model, status). Tests: `test_rd1_*` (4, with a control that root's own snapshot still shows the same bytes as valid) |
+| RD-2 (low): the hidden `--now` had no mark; a desktop-file override could add it to make root's expired result "current" and a three-day-old snapshot "fresh", labelled "Root status helper", with no notice; it also stopped the reload in `on_return` | Chosen: `parse_args` refuses `--now` (exit 2, a message) unless `--status-file` or `--testing-env-run-dir` is given. Reason: those two already show the data as untrusted test data and switch the actions off, so a fixed clock changes nothing that is trusted; `--screenshot` is not enough (it renders root's own files). The tests that need a fixed clock use `--status-file`. The reviewer's `test_rd2_hidden_now_option_is_marked_untrusted` parses `--now` alone and now fails with exit 2: it states the old goal (a notice), the fix refuses instead. Tests: `test_rd2_*` (2) |
+| RD-3 (low, introduced by round 1): the trigger ran root's `systemctl start` without `--no-ask-password`; with a terminal as stdin systemd forks `systemd-tty-ask-password-agent --watch` as root, so a user who ran `pkexec .../tgos-dashboard-trigger attest` in a terminal saw and could answer every system password query (a disk passphrase, say) for up to 180 s | `[SYSTEMCTL, "--no-ask-password", "start", "--job-mode=fail", UNIT]`. D-073's sentence that dropped `--no-ask-password` ("polkit never asks") is corrected: that is polkit's dialog, not systemd's own queries. `test_rd3_*`, and the exact argument list in `test_h1_the_trigger_starts_exactly_the_two_units_with_the_job_mode_fail` |
+| RD-4 (info, outside round 1's scope): `$TGOS_GAMES_FILE` and `--games` were read with no mark; a profile with `checks: []` showed "Platform requirements satisfied" and "Fully verified" on a `not_met` machine | Recorded as [KI-106](../../../../docs/known-issues.md) and fixed, because it is cheap and breaks no normal flow: `gather` sets `Inputs.games_untrusted` (`--games` or `$TGOS_GAMES_FILE`) when the list is not the packaged one; the model gives an error notice "UNTRUSTED TEST DATA: the game list comes from ..." and the Games page's heading says "UNTRUSTED: a list chosen with ...". The page is still shown; the image's list is not marked. Tests: `test_rd4_*` (3: control, env, option) |
+| TG-1 (test gap): a new image rule granting `manage-units` to `wheel` (no unit named) was not caught | `manage_units_cases` has two subjects with `groups: ["wheel"]` (active and inactive); the no-node fallback no longer needs a unit name in the rule's text (no shipped rule mentions `manage-units`). The reviewer's planted fault is caught |
+| TG-2 (test gap): `unit_startable` ignoring whether the trigger is installed was not caught | `test_tg2_a_unit_is_not_startable_without_the_trigger`: a unit without the trigger, with a trigger that is not executable, with both, and the unit missing; the fallback command is `pkexec tgos status --json` |
+| N-1 (note): polkit maps a process outside any session to the user's display session (`sd_uid_get_display`), so an SSH login of a user who is also active at the seat gets `yes` (`systemd-run --user pkexec ...`); the old rule behaved the same | said in INV-18, D-073 and lab check 2 above; nothing changed in the code: the user gains nothing the active session does not have |
+| N-2 (note): `$(command_line)` joins arguments with spaces, so arguments containing spaces cannot be told apart | said in D-074 (accepted) and KI-99 |
+| Follow-up, KI-105: the dashboard's own `attestation.conf` parser | `sources.parse_attestation_conf` and `load_attestation_conf` call `tgos.attestconf` (parse and load) and convert the result; the fail-safe is kept (a file that cannot be read gives `present=True`, no key, no URL and the reason; a missing file `present=False`). The dashboard now also shows unknown keys and unclear switch values as problems. The 7 other tests of the old parser pass unchanged. Tests: `test_ki105_*` (2: the same fields as `attestconf.parse` for 5 texts, and the fail-safe) |
+| Follow-up, KI-102: the helper's `_http_error_text` | it already read at most `MAX_ERROR_BODY` (64 KiB, since E-104; the KI-102 and KI-105 rows had not noticed). It now takes its cut from `MAX_REASON` (300), and a test keeps both constants equal to the agent's (`agent.MAX_ERROR_BODY`, `agent.MAX_REASON`); the agent module is not imported by the helper at load (it needs the TPM tooling), so the constants are copied and compared. `test_ki102_*` |
+
+### Runs
+
+| What | Result | File |
+|---|---|---|
+| New tests of this round | 14 new test cases (the whole suite had 3709 before, 3723 after); 10 fail on the sources of `15b6837` and 4 pass there (two controls, TG-2 and the fail-safe test of the conf reader: they check code that was already right) | in `tests/test_audit2_dashboard.py` (`test_rd*`, `test_tg2_*`, `test_ki10*`) |
+| The reviewer's tests on this round | 4 passed, 1 failed (`test_rd2_*`: `--now` alone is refused, exit 2) | [review-tests-on-round2.txt](../review/dashboard/review-tests-on-round2.txt) |
+| Planted faults (round 1's 19, the reviewer's 22, and new ones) | 62 of 62 caught | [dashboard-mutants-round2.txt](dashboard-mutants-round2.txt), [planted_faults_round2.py](dashboard/planted_faults_round2.py) |
+| Whole suite | 3723 passed, 63 skipped | not saved |
+
+Not changed, and why: `src/tgos/tpm/ekcert.py`, `src/tgos/agent/*` and `image/files/usr/libexec/tgos/tgos-update-rule` belong to other
+fixes. Still **[UNTESTED]**: a real polkitd, pkexec and systemd (the lab checks above, now with checks 2 and 8 below).
+
+8. (RD-3) As an ordinary user in a terminal, `pkexec /usr/libexec/tgos/tgos-dashboard-trigger attest` shows no password query
+   of the system (for example while a `systemd-ask-password` request is pending) **[UNTESTED]**.

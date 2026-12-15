@@ -108,7 +108,7 @@ def evaluate_rules(rules: Path, cases: list[dict], tmp_path: Path) -> list:
     node = shutil.which("node")
     if node is None:            # no node: read the rule's text instead (it must not return YES for manage-units)
         text = rules.read_text()
-        grants = MANAGE in text and "polkit.Result.YES" in text and any(u in text for u in UNITS)
+        grants = MANAGE in text and "polkit.Result.YES" in text       # no unit need be named: a rule for a group grants it too (TG-1)
         return ["yes" if grants else None for _ in cases]
     harness = tmp_path / "polkit_harness.js"
     harness.write_text(HARNESS)
@@ -128,7 +128,10 @@ def shipped_polkit_rules(dest: Path) -> list[Path]:
 
 def manage_units_cases() -> list[dict]:
     subjects = ({"local": True, "active": True, "user": "player"}, {"local": True, "active": False, "user": "player"},
-                {"local": False, "active": True, "user": "player"})
+                {"local": False, "active": True, "user": "player"},
+                # TG-1: a rule for a group names no unit (a wheel member, in the active session or not)
+                {"local": True, "active": True, "user": "player", "groups": ["wheel"]},
+                {"local": True, "active": False, "user": "player", "groups": ["wheel"]})
     verbs = ("start", "restart", "try-restart", "reload-or-restart", "stop", "reload")
     return [{"action": MANAGE, "details": {"unit": u, "verb": v}, "subject": s} for u in UNITS for v in verbs for s in subjects]
 
@@ -209,7 +212,7 @@ def test_h1_the_trigger_starts_exactly_the_two_units_with_the_job_mode_fail(dest
     for word, unit in (("status", "tgos-status.service"), ("attest", "tgos-attest.service")):
         calls.clear()
         trig.main([word])
-        assert calls == [("/usr/bin/systemctl", ["/usr/bin/systemctl", "start", "--job-mode=fail", unit])], word
+        assert calls == [("/usr/bin/systemctl", ["/usr/bin/systemctl", "--no-ask-password", "start", "--job-mode=fail", unit])], word
 
 
 REFUSED = ([], [""], ["restart"], ["stop"], ["start"], ["reload"], ["isolate"], ["status", "attest"], ["status", "status"],
@@ -480,3 +483,213 @@ def test_h3_the_answers_of_pkexec_at_its_absolute_path_are_still_recognised():
     assert "cancelled" in actions.interpret_mode("general", CommandResult(argv, 126)).message
     spawn = actions.interpret_mode("general", CommandResult(argv, None, spawn_error="No such file or directory"))
     assert "pkexec (polkit) is not available" in spawn.message and f"sudo {TGOS} mode general --reboot" in spawn.message
+
+
+# === Review of round 1 (RD-1 to RD-4, TG-1, TG-2); the reviewer's tests are in
+# evidence/audit-2026-12-15/second-audit/review/dashboard/test_review_dash.py =============================================
+def _user_status_with_embedded(tmp_path: Path, now: float, verifier: Ed25519PrivateKey) -> Path:
+    """What a program of the user writes: root's world-readable snapshot, with an embedded result that root's pinned verifier
+    really signed (another PC of the same verifier, or this PC on an earlier boot), and the reset counter of its quote."""
+    snap = _root_snapshot()
+    signed = _forge(now, verifier)
+    snap["last_attestation"] = signed
+    snap["meta"]["tpm_clock"]["reset_count"] = signed["result"]["quote"]["clock"]["reset_count"]
+    p = tmp_path / "home" / "status.json"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(snap))
+    return p
+
+
+def _assert_nothing_used(m, option: str):
+    a = m.attestation
+    assert not (a.usable or a.current), (a.headline, a.signature)
+    assert a.signature == "not-checked" and a.headline.startswith("UNTRUSTED TEST DATA") and option in a.headline
+    assert not any(g.attested for g in m.games.items)
+    assert any("UNTRUSTED TEST DATA" in n.text and option in n.text for n in m.notices)
+    assert not [x for x in m.actions if x.id in ("attest", "mode_protected", "mode_general") and x.enabled]
+
+
+def test_rd1_control_the_same_embedded_result_in_roots_snapshot_is_shown_as_valid(tmp_path, monkeypatch):
+    """Control (passes on the old and the new code): the same bytes in root's own snapshot are valid, current and used."""
+    snap = _root_snapshot()
+    now = snap["meta"]["generated_at"] + 30
+    verifier = Ed25519PrivateKey.generate()
+    user_file = _user_status_with_embedded(tmp_path, now, verifier)
+    snap = json.loads(user_file.read_text())
+    _victim(monkeypatch, tmp_path, snap, root_conf=_conf(verifier))
+    assert _shown_as_valid(_model(now))
+
+
+def test_rd1_status_file_embedded_result_is_never_used(tmp_path, monkeypatch):
+    snap = _root_snapshot()
+    now = snap["meta"]["generated_at"] + 30
+    verifier = Ed25519PrivateKey.generate()
+    _victim(monkeypatch, tmp_path, snap, root_conf=_conf(verifier))      # root's attestation.conf pins the verifier
+    user_file = _user_status_with_embedded(tmp_path, now, verifier)
+    _assert_nothing_used(_model(now, status_file=str(user_file)), "--status-file")
+
+
+def test_rd1_testing_run_dir_embedded_result_is_never_used(tmp_path, monkeypatch):
+    snap = _root_snapshot()
+    now = snap["meta"]["generated_at"] + 30
+    verifier = Ed25519PrivateKey.generate()
+    _victim(monkeypatch, tmp_path, snap, root_conf=_conf(verifier))
+    user_file = _user_status_with_embedded(tmp_path, now, verifier)
+    monkeypatch.setenv(sources.TESTING_RUN_DIR_ENV, str(user_file.parent))
+    m = _model(now, env_run_dir=True)
+    assert m.source.kind == "testing"
+    _assert_nothing_used(m, "--testing-env-run-dir")
+
+
+def test_rd1_the_games_page_does_not_use_it_either(tmp_path, monkeypatch):
+    snap = _root_snapshot()
+    now = snap["meta"]["generated_at"] + 30
+    verifier = Ed25519PrivateKey.generate()
+    _victim(monkeypatch, tmp_path, snap, root_conf=_conf(verifier))
+    user_file = _user_status_with_embedded(tmp_path, now, verifier)
+    m = _model(now, status_file=str(user_file))
+    assert m.games.items and all(g.attested is None for g in m.games.items)
+
+
+def test_rd2_now_is_refused_without_an_untrusted_source(capsys):
+    """RD-2: --now moves the clock, so root's expired result would look current. Only the untrusted sources accept it."""
+    from tgos.dashboard import __main__ as dash_main
+    for argv in (["--now", "1"], ["--dump-model", "--now", "1"], ["--screenshot", "/tmp/x", "--now", "1"],
+                 ["--attestation-file", "/tmp/a", "--now", "1"], ["--games", "/tmp/g", "--now", "1"]):
+        with pytest.raises(SystemExit) as e:
+            dash_main.parse_args(argv)
+        assert e.value.code == 2, argv
+        assert "--now" in capsys.readouterr().err
+    assert dash_main.parse_args(["--status-file", "/tmp/s", "--now", "1"]).now == 1.0
+    assert dash_main.parse_args(["--testing-env-run-dir", "--now", "1"]).now == 1.0
+    assert dash_main.parse_args(["--dump-model"]).now is None
+
+
+def test_rd2_the_option_with_a_status_file_shows_the_untrusted_notice():
+    env = dict(os.environ, PYTHONPATH=str(REPO / "src"))
+    out = subprocess.run([sys.executable, "-m", "tgos.dashboard", "--dump-model", "--status-file",
+                          str(FIX / "snapshot-dash-fc45-protected.json"), "--now", "1796300000", "--no-library"],
+                         capture_output=True, text=True, env=env, timeout=60)
+    assert out.returncode == 0, out.stderr
+    d = json.loads(out.stdout)
+    assert d["source"]["kind"] == "file" and "UNTRUSTED" in " ".join(n["text"] for n in d["notices"])
+    bare = subprocess.run([sys.executable, "-m", "tgos.dashboard", "--dump-model", "--now", "1796300000", "--no-library"],
+                          capture_output=True, text=True, env=env, timeout=60)
+    assert bare.returncode == 2 and "--now" in bare.stderr
+
+
+def test_rd3_the_trigger_never_opens_a_password_agent_as_root(dest, monkeypatch):
+    """systemctl(1): without --no-ask-password and from a terminal, systemctl starts systemd-tty-ask-password-agent --watch;
+    as root (pkexec) every system password query pending while the job runs would be shown on the caller's terminal."""
+    trig = load_trigger(dest)
+    calls = []
+    monkeypatch.setattr(os, "execv", lambda path, argv: calls.append(list(argv)))
+    for word in ("status", "attest"):
+        calls.clear()
+        trig.main([word])
+        assert calls and "--no-ask-password" in calls[0], calls
+    assert "--no-ask-password" in trig.command(["status"])
+
+
+def test_rd4_control_the_images_list_is_not_marked(tmp_path, monkeypatch):
+    monkeypatch.delenv("TGOS_GAMES_FILE", raising=False)
+    snap = _root_snapshot(embedded=False)
+    _victim(monkeypatch, tmp_path, snap)
+    m = _model(snap["meta"]["generated_at"] + 30)
+    assert not any("game list" in n.text for n in m.notices) and "UNTRUSTED" not in m.games.message
+
+
+@pytest.mark.parametrize("how", ["env", "option"])
+def test_rd4_a_game_list_the_user_chose_is_marked(tmp_path, monkeypatch, how):
+    snap = _root_snapshot(embedded=False)
+    snap["verdict"]["state"] = "not_met"
+    now = snap["meta"]["generated_at"] + 30
+    _victim(monkeypatch, tmp_path, snap)
+    games = tmp_path / "games.yaml"
+    games.write_text("schema: tgos-games/1\nprofiles:\n  empty:\n    title: EAC Linux v2\n    checks: []\n"
+                     "games:\n  - id: x\n    title: Some EAC v2 title\n    profile: empty\n    status: fully_verified\n")
+    if how == "env":
+        monkeypatch.setenv("TGOS_GAMES_FILE", str(games))
+        m = _model(now)
+        name = "$TGOS_GAMES_FILE"
+    else:
+        monkeypatch.delenv("TGOS_GAMES_FILE", raising=False)
+        m = _model(now, games_file=str(games))
+        name = "--games"
+    row = m.games.items[0]
+    notice = " ".join(n.text for n in m.notices if "game list" in n.text)
+    assert "UNTRUSTED TEST DATA" in notice and name in notice, f"{row.title!r}: {row.platform.label!r}"
+    assert "UNTRUSTED" in m.games.message and name in m.games.message
+
+
+def test_tg2_a_unit_is_not_startable_without_the_trigger(monkeypatch, tmp_path):
+    """TG-2: the buttons use the trigger only if both the unit and the trigger are installed; else the pkexec tgos fallback."""
+    unit = tmp_path / "tgos-status.service"
+    unit.write_text("[Service]\n")
+    monkeypatch.setattr(actions, "UNIT_DIRS", (str(tmp_path),))
+    monkeypatch.setattr(actions, "unit_installed", lambda name, dirs=(str(tmp_path),): (tmp_path / name).exists())
+    trig = tmp_path / "trigger"
+    monkeypatch.setattr(actions, "TRIGGER", str(trig))
+    assert actions.unit_startable("tgos-status.service") is False                  # no trigger
+    trig.write_text("#!/bin/sh\n")
+    trig.chmod(0o644)
+    assert actions.unit_startable("tgos-status.service") is False                  # not executable
+    trig.chmod(0o755)
+    assert actions.unit_startable("tgos-status.service") is True
+    assert actions.unit_startable("tgos-attest.service") is False                  # no unit
+    trig.unlink()
+    assert actions.refresh_command(TGOS, actions.unit_startable("tgos-status.service")) == [PKEXEC, TGOS, "status", "--json"]
+
+
+# === Follow-ups from the merged fixes: one attestation.conf parser (KI-105), the agent's limits for a refusal (KI-102) ========
+def test_ki105_the_dashboard_reads_attestation_conf_with_the_one_parser():
+    from tgos import attestconf
+    assert "attestconf" in (REPO / "src/tgos/dashboard/sources.py").read_text()
+    assert not hasattr(sources, "urlparse") and not hasattr(sources, "re")          # no parser of its own is left
+    key = "A" * 43 + "="
+    for text in (f"VERIFIER_URL='https://v.example/'\nexport verifier_public_key = \"{key}\"\nAllow_Insecure_Http=YES\n",
+                 "ONLINE_EK_CERT='no'\nVERIFIER_URL=ftp://x\nnonsense\nWHAT=1\n", "\ufeffVERIFIER_URL=https://a\nVERIFIER_URL=https://b\n",
+                 "ALLOW_INSECURE_HTTP=maybe\n", ""):
+        ref, got = attestconf.parse(text, "/x/conf"), sources.parse_attestation_conf(text, "/x/conf")
+        assert (got.path, got.present, got.verifier_url, got.verifier_public_key, got.allow_insecure_http, got.problems) == \
+               (ref.path, ref.present, ref.verifier_url, ref.verifier_public_key, ref.allow_insecure_http, ref.problems), text
+    got = sources.parse_attestation_conf("VERIFIER_URL=https://v.example\nVERIFIER_PUBL1C_KEY=x\nALLOW_INSECURE_HTTP=maybe\n")
+    assert len(got.problems) == 2 and "unknown key" in got.problems[0] and "yes or no" in got.problems[1]   # shown, not dropped
+    assert sources.parse_attestation_conf("\ufeffVERIFIER_URL=https://a\n").verifier_url == "https://a"
+
+
+def test_ki105_a_conf_that_cannot_be_read_gives_no_key_and_no_url(tmp_path):
+    missing = sources.load_attestation_conf(tmp_path / "none")
+    assert missing.present is False and missing.verifier_url is None and not missing.problems
+    bad = tmp_path / "bad.conf"
+    bad.write_bytes(b"VERIFIER_PUBLIC_KEY=abc\n\xff\xfe\n")                      # not UTF-8
+    cfg = sources.load_attestation_conf(bad)
+    assert cfg.present and cfg.verifier_public_key is None and cfg.verifier_url is None and cfg.problems
+    d = tmp_path / "dir.conf"
+    d.mkdir()
+    cfg = sources.load_attestation_conf(d)                                           # a directory: OSError
+    assert cfg.present and cfg.verifier_public_key is None and cfg.problems
+    ok = tmp_path / "ok.conf"
+    ok.write_text("VERIFIER_URL=https://v.example\nVERIFIER_PUBLIC_KEY=abc=\n")
+    assert sources.load_attestation_conf(ok).verifier_url == "https://v.example"
+
+
+def test_ki102_the_helper_reads_a_refusal_with_the_agents_limits():
+    from tgos.agent import agent
+    from tgos.dashboard import helper
+    assert helper.MAX_ERROR_BODY == agent.MAX_ERROR_BODY and helper.MAX_REASON == agent.MAX_REASON
+
+    class Refusal:
+        asked = None
+
+        def read(self, n=-1):
+            Refusal.asked = n
+            return b"x" * 200000 if n < 0 else b"x" * n
+    text = helper._http_error_text(Refusal())
+    assert Refusal.asked == helper.MAX_ERROR_BODY and len(text) == helper.MAX_REASON
+    long_error = ('{"error": "' + "e" * 5000 + '"}').encode()
+
+    class Json(Refusal):
+        def read(self, n=-1):
+            return long_error[:n] if n >= 0 else long_error
+    assert len(helper._http_error_text(Json())) == helper.MAX_REASON

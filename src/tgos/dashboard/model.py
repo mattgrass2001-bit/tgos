@@ -517,6 +517,7 @@ class Inputs:
     attestation: dict | None = None
     attestation_path: str = ""
     attestation_error: str = ""
+    games_untrusted: str = ""         # KI-106 (RD-4): "--games" or "$TGOS_GAMES_FILE" when a game list the user chose is read
     attestation_untrusted: str = ""   # KI-98: the options that named the result or key file ("--attestation-file", ...)
     attest_run: dict | None = None
     games: dict | None = None
@@ -822,6 +823,15 @@ def _verify_signature(signed: dict) -> bool:
     return verify_result_signature(signed)
 
 
+def untrusted_attestation(inp: Inputs) -> str:
+    """The command-line options that make the attestation result or its key a user's file (KI-98, RD-1): the two attestation options
+    and the two status sources the user chooses (--status-file, --testing-env-run-dir). The result embedded in such a status file
+    would be checked against root's pinned key, and its reset counter and mode come from that same file, so a genuine result of
+    another PC of the same verifier (or of an earlier boot) would look like this machine's. Empty when nothing was chosen."""
+    own = {"file": "--status-file", "testing": "--testing-env-run-dir"}.get(inp.status_source, "")
+    return " and ".join(x for x in (inp.attestation_untrusted, own) if x)
+
+
 def build_attestation(signed, inp: Inputs, current_mode: str, meta: dict, now: float | None = None) -> AttestationView:
     now = (time.time() if inp.now is None else inp.now) if now is None else now
     cfg = inp.config
@@ -831,9 +841,10 @@ def build_attestation(signed, inp: Inputs, current_mode: str, meta: dict, now: f
             text = f"Attestation result unreadable: {inp.attestation_error}"
         return AttestationView(False, False, "unknown", text, "not-checked", "", path=inp.attestation_path,
                                last_run=inp.attest_run)
-    if inp.attestation_untrusted:     # KI-98: a result or key from files the user chose is never this machine's result
+    untrusted = untrusted_attestation(inp)
+    if untrusted:     # KI-98, RD-1: a result or key from files the user chose is never this machine's result
         return AttestationView(True, False, "warn",
-                               f"UNTRUSTED TEST DATA: the result or the verifier key comes from {inp.attestation_untrusted} "
+                               f"UNTRUSTED TEST DATA: the result or the verifier key comes from {untrusted} "
                                "on the command line, not from root's files - not checked and not used.",
                                "not-checked", "", path=inp.attestation_path, last_run=inp.attest_run)
     if not isinstance(signed, dict) or not isinstance(signed.get("result"), dict):
@@ -1121,6 +1132,8 @@ def build_games(inp: Inputs, local_by: dict[str, CheckRow], att: AttestationView
         gv.played_through = found[gv.id].steam_name if gv.on_this_pc and found[gv.id].via else ""
     items.sort(key=lambda gv: (0, rank[gv.id]) if gv.on_this_pc else (1, 0))       # stable: the rest keep the list's order
     msg = f"{len(items)} games from {path}" if path else f"{len(items)} games"
+    if inp.games_untrusted:
+        msg += f" (UNTRUSTED: a list chosen with {inp.games_untrusted}, not the image's)"
     return GamesView(True, path, msg, profiles=profiles, items=items, problems=problems, library=library)
 
 
@@ -1315,9 +1328,13 @@ def build_model(inp: Inputs) -> DashboardModel:
         notices.append(Notice("error", "UNTRUSTED TEST DATA: this status was read from $TGOS_RUN_DIR "
                                        "(--testing-env-run-dir), not from the root status helper. It is not this "
                                        "machine's verified state."))
-    if inp.attestation_untrusted:
+    if inp.games_untrusted and inp.games is not None:
+        notices.append(Notice("error", f"UNTRUSTED TEST DATA: the game list comes from {inp.games_untrusted}, not from the image. "
+                                       "Its requirement profiles say which checks a game needs, so a list that names none "
+                                       "would show every game as satisfied. Do not rely on the Games page."))
+    if untrusted_attestation(inp):
         notices.append(Notice("error", f"UNTRUSTED TEST DATA: the attestation result or verifier key was named with "
-                                       f"{inp.attestation_untrusted}. Files that the user chose are never used as this "
+                                       f"{untrusted_attestation(inp)}. Files that the user chose are never used as this "
                                        "machine's attestation."))
     if meta.get("error"):
         notices.append(Notice("error", f"Status helper error: {meta['error']}"))

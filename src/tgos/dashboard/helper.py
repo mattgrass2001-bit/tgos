@@ -39,7 +39,8 @@ HARDENING_RESULT = RUN_DIR / "protected-hardening.json"     # tgos-protected-har
 JUST_STARTED = 180      # seconds of uptime; after that only as long as systemd is still starting the system
 WAIT_LIMIT = 15.0       # seconds in all; then the snapshot is taken all the same
 WAIT_STEP = 0.1         # seconds between two looks
-MAX_ERROR_BODY = 64 * 1024  # bytes of a verifier's refusal that are read for its reason
+MAX_ERROR_BODY = 64 * 1024  # bytes of a verifier's refusal that are read for its reason (the agent's limit; a test keeps them equal)
+MAX_REASON = 300            # characters of it kept in the run record (the agent's limit)
 
 
 def run_tgos_status() -> tuple[dict, int]:
@@ -238,7 +239,7 @@ def _http_error_text(exc) -> str:
     except ValueError:
         doc = None
     error = doc.get("error") if isinstance(doc, dict) else None
-    return error[:300] if isinstance(error, str) and error else body[:300]
+    return error[:MAX_REASON] if isinstance(error, str) and error else body[:MAX_REASON]
 
 
 def cmd_attest(args) -> int:
