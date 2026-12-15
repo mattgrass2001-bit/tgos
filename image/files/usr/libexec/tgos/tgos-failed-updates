@@ -44,6 +44,12 @@ usual. This program never stops a start or an update: whatever goes wrong in it 
                 both versions and asks first, then runs itself again as root (pkexec) for `back-now`. Such an entry ("by": "user") comes
                 off the list when that version starts as the next start, after it was loaded again by hand, not when it is started once
                 from the boot menu: a person who left it did not leave it for a failed health check.
+
+  status        `ujust tgos-updates status` (E-223, D-111): what updates do on this PC, in words, and nothing is changed. The running
+                version and the address it follows (the tested versions, the developer builds, or held on one version or build), a
+                version loaded for the next start or another version that starts next, the versions on the list, and the daily
+                update's timer with its last run. `ujust tgos-updates` without a word follows the tested versions, which changes a
+                held PC or one on the developer builds: before this there was no way to look without changing anything.
 """
 import fcntl
 import json
@@ -84,6 +90,9 @@ TRIGGER = ("greenboot_next_deployment_id", "fallback")
 OSTREE_BOOTED = Path("/run/ostree-booted")
 MOUNTS = Path("/proc/mounts")
 EDITENV_WAIT = 10
+SOURCE = Path("/usr/lib/tgos/data/update-source.json")      # TGOS's addresses (data/update-source.json): the tested and the developer ones
+DAILY = ("uupd.timer", "uupd.service")                     # Bazzite's daily update; `ujust toggle-updates` turns the timer off
+SAME = "the same build as now, with another address or other kernel parameters"   # a loaded or next deployment of the running image
 # The note for the person's desktop (E-222, D-110): src/tgos/dashboard/notice.py reads this format, and only from a file that root alone
 # can have written, for this start's boot id.
 NOTE_FORMAT = "tgos-update-notice/1"
@@ -707,6 +716,157 @@ def short(d: dict) -> str:
     return ".".join(map(str, v)) if v else str(d.get("version") or "that version")
 
 
+def follows(d: dict, source: dict) -> str:
+    """In words, where updates come from when deployment D starts next (the recipe `tgos-updates` writes these addresses)."""
+    at = address(d)
+    repo, pin = at.split("@", 1) if "@" in at else (at, "")
+    repo, tag = (repo.rsplit(":", 1) if ":" in repo.rsplit("/", 1)[-1] else (repo, ""))
+    dev = source.get("dev") if isinstance(source.get("dev"), dict) else {}
+    signed = "" if str(d.get("container-image-reference") or "").startswith("ostree-image-signed:") else \
+        " WITHOUT a check of TGOS's signature (`ujust tgos-updates` sets the signed address again)"
+    for kinds, channel in ((source, "tested"), (dev, "dev")):
+        for key, image in (("desktop", "desktop"), ("nvidia-open", "NVIDIA")):
+            if not kinds.get(key) or repo != kinds.get(key):
+                continue
+            if DIGEST.fullmatch(pin):                       # a digest names one build, whatever the tag says
+                kind = "developer build" if channel == "dev" else "build"
+                return f"nothing newer: held on one {kind} of the {image} image, {pin[7:19]}{signed}"
+            if pin:
+                break
+            if channel == "tested" and tag == kinds.get("tag"):
+                return f"the tested versions of the {image} image{signed}"
+            if channel == "tested" and re.fullmatch(r"\d+\.\d+\.\d+", tag):
+                return f"nothing newer: held on version {tag} of the {image} image (`ujust tgos-updates hold`){signed}"
+            if channel == "dev" and tag == kinds.get("tag"):
+                return f"the developer builds of the {image} image, made before any test has run on them (`ujust tgos-updates dev`){signed}"
+    return (f"{at or 'no container image'}, which is not an address that TGOS publishes to; `ujust tgos-updates` brings the PC "
+            "back to the tested versions")
+
+
+def unit_says(unit: str, *props: str) -> dict[str, str]:
+    """systemctl's properties of UNIT (nothing it cannot say)."""
+    try:
+        out = ask(["systemctl", "show", unit, "--no-pager", *(f"--property={p}" for p in props)])
+    except (OSError, subprocess.SubprocessError):
+        return {}
+    return dict(line.split("=", 1) for line in out.splitlines() if "=" in line)
+
+
+def daily() -> str:
+    """The daily update in words: whether its timer is on now and after a restart, its next run, its last run and how that ended."""
+    timer = unit_says(DAILY[0], "LoadState", "UnitFileState", "ActiveState", "NextElapseUSecRealtime")
+    run = unit_says(DAILY[1], "ActiveState", "SubState", "Result", "ExecMainExitTimestamp")
+    load, state, active = timer.get("LoadState"), timer.get("UnitFileState", ""), timer.get("ActiveState") == "active"
+    nxt = f", next run {timer['NextElapseUSecRealtime']}" if active and timer.get("NextElapseUSecRealtime") else ""
+    if load == "masked" or state.startswith("masked"):
+        return f"Daily update: switched off for good ({DAILY[0]} is masked): no update comes by itself."
+    if load != "loaded":
+        return f"Daily update: its timer ({DAILY[0]}) is not on this system, or systemd does not answer."
+    if state in ("enabled", "enabled-runtime", "static", "alias", "indirect", "generated") and active:
+        words = "on" + nxt
+    elif state in ("enabled", "enabled-runtime", "static", "alias", "indirect", "generated"):
+        words = "on from the next start (it is not running now)"
+    elif active:
+        words = f"on until the next restart, then off ({DAILY[0]} is {state or 'not enabled'}){nxt}"
+    else:
+        words = f"switched off ({DAILY[0]} is {state or 'not enabled'}); `ujust toggle-updates` turns it on again from the next start"
+    if run.get("SubState") == "auto-restart":               # uupd.service: Restart=on-failure, RestartSec=60s
+        last = "its last run failed, and it tries again within a minute"
+    elif run.get("ActiveState") in ("activating", "active", "deactivating", "reloading", "refreshing"):
+        last = "it runs now"
+    elif run.get("ExecMainExitTimestamp"):
+        last = f"last run ended {run['ExecMainExitTimestamp']}, " + ("successfully" if run.get("Result") == "success"
+                                                                     else f"with an error ({run.get('Result') or 'unknown'}; "
+                                                                          "journalctl -b -u uupd.service says why)")
+    else:
+        last = "no run since the PC started (`journalctl -u uupd.service` lists earlier ones)"
+    return f"Daily update: {words}; {last}."
+
+
+def what_failed(e: dict) -> str:
+    when = str(e.get("failed_at") or "")[:10]
+    why = "left with `ujust tgos-updates back`" if e.get("by") == "user" else "failed its start-up checks here"
+    return f"{short(e) if e.get('version') else 'an unknown version'} ({e['digest'][7:19]}), {why}{' on ' + when if when else ''}"
+
+
+def words(d: dict) -> str:
+    """A version for a person: TGOS's number, with the start of the digest for a developer build (all of them have one number)."""
+    if tgos_version(d) is None:                             # stock Bazzite, for example, after a switch by hand
+        return f"{d.get('version') or 'an unknown version'} (not a TGOS version)"
+    return "TGOS " + short(d) + (f" (build {digest(d)[7:19]})" if "-dev" in address(d) and digest(d) else "")
+
+
+def same_build(d: dict, running: dict) -> bool:
+    """The same image as the running one: another address (`hold` moves to the version's own tag) or other kernel parameters."""
+    return bool(digest(d)) and digest(d) == digest(running)
+
+
+def show_status() -> int:
+    """`ujust tgos-updates status` as the person: read only, never asks for a password."""
+    print("What updates do on this PC. Nothing is changed.")
+    try:
+        doc = status()
+    except (OSError, subprocess.SubprocessError, ValueError) as exc:
+        why = "it took too long" if isinstance(exc, subprocess.TimeoutExpired) else "it gave an error"
+        print(f"rpm-ostree does not answer ({why}), so nothing can be said. Nothing was changed. Try again in a minute; "
+              "`rpm-ostree status` shows the same.")
+        return 1
+    deps = doc.get("deployments") or []
+    running = next((d for d in deps if d.get("booted") is True), None)
+    staged, nxt = loaded(deps), next_start(deps)
+    try:
+        source = json.loads(SOURCE.read_text())
+    except (OSError, ValueError) as exc:
+        source = {}
+        print(f"({SOURCE} cannot be read: {exc}; addresses are shown as they are)")
+    if running is None:
+        print("rpm-ostree names no running version.")
+        return 1
+    print(f"Running: {words(running)}")
+    print(f"Updates follow: {follows(running, source)}.")
+    if staged is not None:
+        print(f"Loaded for the next start: {SAME if same_build(staged, running) else words(staged)}. A restart starts it. "
+              f"Updates then follow: {follows(staged, source)}.")
+    elif nxt is not None and nxt is not running:            # by identity: all developer builds have one version number
+        print(f"The next start runs {SAME if same_build(nxt, running) else words(nxt) + ', not the version that runs now'}. "
+              f"Updates then follow: {follows(nxt, source)}.")
+    else:
+        print("Nothing is loaded for the next start.")
+    try:
+        busy = any(s in ("active", "activating", "deactivating", "reloading", "refreshing")
+                   for s in ask(["systemctl", "is-active", *UPDATERS]).split())
+    except (OSError, subprocess.SubprocessError):
+        busy = None
+    if doc.get("transaction") or busy:
+        print("An update is running right now.")
+    elif busy is None:
+        print("Whether an update runs right now cannot be told: systemctl does not answer.")
+    try:
+        doc_list = json.loads(STATE.read_text())
+        entries = load(quiet=True)
+    except FileNotFoundError:
+        doc_list, entries = None, []
+    except OSError:
+        doc_list, entries = None, None
+    except ValueError:
+        doc_list, entries = None, "damaged"
+    if entries is None:
+        print(f"Versions that updates skip: {STATE} cannot be read as this user; "
+              "`sudo /usr/libexec/tgos/tgos-failed-updates status` shows them.")
+    elif entries == "damaged" or (doc_list is not None and not (isinstance(doc_list, dict) and doc_list.get("format") == FORMAT)):
+        print(f"Versions that updates skip: none, because {STATE} is damaged; while it is, updates skip nothing.")
+    elif entries:
+        print("Versions that updates skip:")
+        for e in entries:
+            print(f"  - {what_failed(e)}")
+    else:
+        print("Versions that updates skip: none.")
+    print(daily())
+    print("To change it: `ujust tgos-updates back`, `hold`, `dev`, `nvidia` or `desktop`, as section 6 of TGOS's guide \"Installing, "
+          "updating and recovering TGOS\" says; `ujust tgos-updates` alone follows the tested versions again.")
+    return 0
+
+
 def back() -> int:
     """As the person: say what `back` does, ask, and run back-now as root."""
     entries = load(quiet=True)                              # the person may not read the list; root reads it again in back-now
@@ -822,10 +982,10 @@ def back_now(bad_digest: str, good_checksum: str) -> int:
 
 def main(argv: list[str]) -> int:
     unit = argv[2] if len(argv) == 3 else ""
-    if not ((len(argv) == 2 and argv[1] in ("record", "back", "unfinalized")) or
+    if not ((len(argv) == 2 and argv[1] in ("record", "back", "unfinalized", "status")) or
             (len(argv) == 3 and argv[1] in ("before", "after") and re.fullmatch(r"[A-Za-z0-9_.@-]{1,64}", unit)) or
             (len(argv) == 4 and argv[1] == "back-now" and DIGEST.fullmatch(argv[2]) and CHECKSUM.fullmatch(argv[3]))):
-        print(f"usage: {Path(argv[0]).name} record | before UNIT | after UNIT | unfinalized | back", file=sys.stderr)
+        print(f"usage: {Path(argv[0]).name} record | before UNIT | after UNIT | unfinalized | back | status", file=sys.stderr)
         return 2
     if argv[1] == "back-now" and os.geteuid() != 0:
         print("back-now needs root; run: ujust tgos-updates back", file=sys.stderr)
@@ -833,6 +993,8 @@ def main(argv: list[str]) -> int:
     try:
         if argv[1] == "back":
             return back()
+        if argv[1] == "status":
+            return show_status()
         if argv[1] == "back-now":
             return back_now(argv[2], argv[3])
         if argv[1] == "unfinalized":

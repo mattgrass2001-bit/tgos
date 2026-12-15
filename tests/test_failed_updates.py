@@ -142,8 +142,13 @@ class PC:
 
     def ask(self, cmd, timeout=10):
         self.calls.append(cmd)
-        if cmd[:2] == ["systemctl", "is-active"]:
-            return "".join(("active" if u in self.units else "failed" if u in self.failed else "inactive") + "\n" for u in cmd[2:])
+        if cmd[:2] == ["systemctl", "show"]:                # E-223: what `status` asks of the daily update's units
+            unit, props = cmd[2], [c.removeprefix("--property=") for c in cmd[3:] if c.startswith("--property=")]
+            said = getattr(self, "shows", {}).get(unit, {"LoadState": "not-found"})
+            return "".join(f"{k}={said.get(k, '')}\n" for k in props)
+        if cmd[:2] == ["systemctl", "is-active"]:           # a unit in self.units is "active", unless self.unit_state names its state
+            return "".join((getattr(self, "unit_state", {}).get(u, "active") if u in self.units else "failed" if u in self.failed else "inactive")
+                           + "\n" for u in cmd[2:])
         assert cmd == ["systemctl", "is-system-running"] and timeout
         return self.state + "\n"
 
@@ -398,6 +403,282 @@ def test_the_note_is_what_the_notice_reads(desk):
     on(desk, PC([dep("0.1.9", BAD, booted=True), dep("0.1.8", GOOD)]))
     desk.main(["x", "record"])
     assert notice.update_notice_for(told(desk)) is None
+
+
+# --- what updates do on this PC: ujust tgos-updates status (E-223, D-111) -----------------------------------------------------------------------------------------------------
+# Read only: `ujust tgos-updates` without a word follows the tested versions, which changes a held PC or one on the developer builds.
+# uupd.timer and uupd.service as Universal Blue ships them (evidence/fixes/updates-status/sources/): a timer at 04:00, a oneshot service.
+TIMER_ON = {"uupd.timer": {"LoadState": "loaded", "UnitFileState": "enabled", "ActiveState": "active",
+                           "NextElapseUSecRealtime": "Wed 2026-12-16 04:00:00 CST"},
+            "uupd.service": {"LoadState": "loaded", "ActiveState": "inactive", "SubState": "dead", "Result": "success",
+                             "ExecMainExitTimestamp": "Tue 2026-12-15 04:03:12 CST"}}
+CHANGE = ("To change it: `ujust tgos-updates back`, `hold`, `dev`, `nvidia` or `desktop`, as section 6 of TGOS's guide \"Installing, updating "
+          "and recovering TGOS\" says; `ujust tgos-updates` alone follows the tested versions again.")
+NOT_OURS = ", which is not an address that TGOS publishes to; `ujust tgos-updates` brings the PC back to the tested versions"
+UNSIGNED = " WITHOUT a check of TGOS's signature (`ujust tgos-updates` sets the signed address again)"
+
+
+def ref(at, transport="ostree-image-signed:docker://"):
+    return transport + "ghcr.io/mattgrass2001-bit/" + at
+
+
+def looked(fu, capsys, deps, shows=TIMER_ON, rc=0, pc=None):
+    pc = on(fu, pc or PC(deps))
+    pc.shows = shows
+    fu.SOURCE = REPO / "data/update-source.json"
+    assert fu.main(["x", "status"]) == rc
+    out = capsys.readouterr().out
+    assert not fu.BEFORE.exists()                                                          # nothing is written
+    for c in pc.calls:                                                                     # and nothing but questions are asked
+        assert c[:3] == ["rpm-ostree", "status", "--json"] or c[:2] in (["systemctl", "show"], ["systemctl", "is-active"]), c
+    return out.splitlines()
+
+
+def test_status_says_what_updates_do_and_changes_nothing(fu, capsys):
+    lines = looked(fu, capsys, [dep("45.20261214-tgos.0.1.8", GOOD, booted=True), dep("45.20261207-tgos.0.1.7", BAD)])
+    assert not fu.STATE.exists()
+    assert lines == ["What updates do on this PC. Nothing is changed.",
+                     "Running: TGOS 0.1.8",
+                     "Updates follow: the tested versions of the desktop image.",
+                     "Nothing is loaded for the next start.",
+                     "Versions that updates skip: none.",
+                     "Daily update: on, next run Wed 2026-12-16 04:00:00 CST; last run ended Tue 2026-12-15 04:03:12 CST, successfully.",
+                     CHANGE]
+
+
+@pytest.mark.parametrize("at, says", [
+    (ref("tgos:stable"), "the tested versions of the desktop image"),
+    (ref("tgos-nvidia:stable"), "the tested versions of the NVIDIA image"),
+    (ref("tgos:0.1.8"), "nothing newer: held on version 0.1.8 of the desktop image (`ujust tgos-updates hold`)"),
+    (ref("tgos-nvidia:0.1.8"), "nothing newer: held on version 0.1.8 of the NVIDIA image (`ujust tgos-updates hold`)"),
+    (ref("tgos-dev:latest"), "the developer builds of the desktop image, made before any test has run on them (`ujust tgos-updates dev`)"),
+    (ref("tgos-nvidia-dev:latest"), "the developer builds of the NVIDIA image, made before any test has run on them (`ujust tgos-updates dev`)"),
+    # a digest names one build, with or without a tag (review L1): nothing newer comes
+    (ref("tgos-dev@" + GOOD), f"nothing newer: held on one developer build of the desktop image, {GOOD[7:19]}"),
+    (ref("tgos-dev:latest@" + GOOD), f"nothing newer: held on one developer build of the desktop image, {GOOD[7:19]}"),
+    (ref("tgos@" + GOOD), f"nothing newer: held on one build of the desktop image, {GOOD[7:19]}"),
+    (ref("tgos:stable@" + GOOD), f"nothing newer: held on one build of the desktop image, {GOOD[7:19]}"),
+    (ref("tgos-nvidia-dev@" + GOOD), f"nothing newer: held on one developer build of the NVIDIA image, {GOOD[7:19]}"),
+    # an address without the signature check (review L1): rpm-ostree's own transports
+    (ref("tgos:stable", "ostree-unverified-registry:"), "the tested versions of the desktop image" + UNSIGNED),
+    (ref("tgos:stable", "ostree-unverified-image:docker://"), "the tested versions of the desktop image" + UNSIGNED),
+    (ref("tgos-dev:latest", "ostree-unverified-registry:"),
+     "the developer builds of the desktop image, made before any test has run on them (`ujust tgos-updates dev`)" + UNSIGNED),
+    (ref("tgos:0.1.8", "ostree-unverified-registry:"), "nothing newer: held on version 0.1.8 of the desktop image (`ujust tgos-updates hold`)" + UNSIGNED),
+    (ref("tgos@" + GOOD, "ostree-unverified-registry:"), f"nothing newer: held on one build of the desktop image, {GOOD[7:19]}" + UNSIGNED),
+    # addresses that the recipe never writes
+    (ref("tgos:latest"), "ghcr.io/mattgrass2001-bit/tgos:latest" + NOT_OURS),
+    (ref("tgos:0.1.8-rc1"), "ghcr.io/mattgrass2001-bit/tgos:0.1.8-rc1" + NOT_OURS),
+    (ref("tgos-dev:0.1.8"), "ghcr.io/mattgrass2001-bit/tgos-dev:0.1.8" + NOT_OURS),
+    (ref("tgos-dev"), "ghcr.io/mattgrass2001-bit/tgos-dev" + NOT_OURS),
+    (ref("tgos-dev:stable"), "ghcr.io/mattgrass2001-bit/tgos-dev:stable" + NOT_OURS),
+    (ref("tgos:dev"), "ghcr.io/mattgrass2001-bit/tgos:dev" + NOT_OURS),
+    (ref("tgos-extra:stable"), "ghcr.io/mattgrass2001-bit/tgos-extra:stable" + NOT_OURS),
+    (ref("tgos-nvidia-open:stable"), "ghcr.io/mattgrass2001-bit/tgos-nvidia-open:stable" + NOT_OURS),   # Bazzite's name; never published
+    (ref("tgos@sha256:abc"), "ghcr.io/mattgrass2001-bit/tgos@sha256:abc" + NOT_OURS),
+    (ref("tgos:stable@sha256:" + "a" * 63), "ghcr.io/mattgrass2001-bit/tgos:stable@sha256:" + "a" * 63 + NOT_OURS),
+])
+def test_status_names_the_address_in_words(fu, capsys, at, says):
+    lines = looked(fu, capsys, [dep("45.20261214-tgos.0.1.8", GOOD, booted=True) | {"container-image-reference": at}])
+    assert lines[2] == f"Updates follow: {says}.", lines[2]
+
+
+def test_status_reads_a_registry_with_a_port(fu, capsys, tmp_path):
+    """A registry's port is not a tag: only the address's last part has one (a lab registry, for example)."""
+    fu.SOURCE = tmp_path / "update-source.json"
+    fu.SOURCE.write_text(json.dumps({"desktop": "localhost:5000/tgos", "nvidia-open": "localhost:5000/tgos-nvidia", "tag": "stable"}))
+    for at, says in (("localhost:5000/tgos:stable", "the tested versions of the desktop image"),
+                     ("localhost:5000/tgos@" + GOOD, f"nothing newer: held on one build of the desktop image, {GOOD[7:19]}"),
+                     ("localhost:5000/tgos", "localhost:5000/tgos" + NOT_OURS)):
+        d = dep("45.20261214-tgos.0.1.8", GOOD, booted=True) | {"container-image-reference": "ostree-image-signed:docker://" + at}
+        assert fu.follows(d, json.loads(fu.SOURCE.read_text())) == says
+
+
+def test_status_of_a_pc_that_runs_no_tgos_image(fu, capsys):
+    bazzite = dep("43.20261201", GOOD, booted=True) | {"container-image-reference": "ostree-image-signed:docker://ghcr.io/ublue-os/bazzite:stable"}
+    lines = looked(fu, capsys, [bazzite])
+    assert lines[1:3] == ["Running: 43.20261201 (not a TGOS version)", "Updates follow: ghcr.io/ublue-os/bazzite:stable" + NOT_OURS + "."]
+    lines = looked(fu, capsys, [dep("45.20261214-tgos.0.1.8", GOOD, booted=True) | {"container-image-reference": None}])
+    assert lines[2] == "Updates follow: no container image" + NOT_OURS + "."
+    lines = looked(fu, capsys, [dep(None, GOOD, booted=True)])
+    assert lines[1] == "Running: an unknown version (not a TGOS version)"
+
+
+def test_status_names_a_loaded_update_and_another_next_start(fu, capsys):
+    held = {"container-image-reference": ref("tgos:0.1.9")}
+    lines = looked(fu, capsys, [dep("45.20261215-tgos.0.1.9", NEXT, staged=True) | held, dep("45.20261214-tgos.0.1.8", GOOD, booted=True)])
+    assert lines[3] == ("Loaded for the next start: TGOS 0.1.9. A restart starts it. Updates then follow: nothing newer: held on version 0.1.9 "
+                        "of the desktop image (`ujust tgos-updates hold`).")
+    lines = looked(fu, capsys, [dep("45.20261207-tgos.0.1.7", BAD), dep("45.20261214-tgos.0.1.8", GOOD, booted=True)])
+    assert lines[3] == "The next start runs TGOS 0.1.7, not the version that runs now. Updates then follow: the tested versions of the desktop image."
+
+
+def test_status_tells_developer_builds_apart_by_their_digest(fu, capsys):
+    """All developer builds carry one version number (the recipe's own note): which one starts next is told by the deployment, not by its
+    number (review M4)."""
+    dev = {"container-image-reference": ref("tgos-dev:latest")}
+    lines = looked(fu, capsys, [dep("45.20261214-tgos.0.1.9", NEXT) | dev, dep("45.20261214-tgos.0.1.9", GOOD, booted=True) | dev])
+    assert lines[1] == f"Running: TGOS 0.1.9 (build {GOOD[7:19]})"
+    assert lines[3] == (f"The next start runs TGOS 0.1.9 (build {NEXT[7:19]}), not the version that runs now. Updates then follow: the developer "
+                        "builds of the desktop image, made before any test has run on them (`ujust tgos-updates dev`).")
+    lines = looked(fu, capsys, [dep("45.20261214-tgos.0.1.9", NEXT, staged=True) | dev, dep("45.20261214-tgos.0.1.9", GOOD, booted=True) | dev])
+    assert lines[3].startswith(f"Loaded for the next start: TGOS 0.1.9 (build {NEXT[7:19]}). A restart starts it.")
+
+
+def test_status_says_when_the_next_start_is_the_same_build(fu, capsys):
+    """`hold` moves to the version's own tag: the same image under another address. Other kernel parameters give the same image, too."""
+    lines = looked(fu, capsys, [dep("45.20261214-tgos.0.1.8", GOOD, staged=True) | {"container-image-reference": ref("tgos:0.1.8")},
+                                dep("45.20261214-tgos.0.1.8", GOOD, booted=True)])
+    assert lines[3] == ("Loaded for the next start: the same build as now, with another address or other kernel parameters. A restart starts it. "
+                        "Updates then follow: nothing newer: held on version 0.1.8 of the desktop image (`ujust tgos-updates hold`).")
+    lines = looked(fu, capsys, [dep("45.20261214-tgos.0.1.8", GOOD, checksum="d" * 64), dep("45.20261214-tgos.0.1.8", GOOD, booted=True)])
+    assert lines[3] == ("The next start runs the same build as now, with another address or other kernel parameters. Updates then follow: "
+                        "the tested versions of the desktop image.")
+    lines = looked(fu, capsys, [dep("45.20261214-tgos.0.1.8", GOOD, booted=True), dep("45.20261214-tgos.0.1.8", GOOD, checksum="d" * 64)])
+    assert lines[3] == "Nothing is loaded for the next start."
+    no_digest = {"container-image-reference-digest": None}                                 # without digests nothing is "the same build"
+    lines = looked(fu, capsys, [dep("45.20261214-tgos.0.1.7", BAD) | no_digest, dep("45.20261214-tgos.0.1.8", GOOD, booted=True) | no_digest])
+    assert lines[3].startswith("The next start runs TGOS 0.1.7, not the version that runs now.")
+
+
+@pytest.mark.parametrize("units, state", [({"uupd.service"}, "activating"), ({"uupd-manual.service"}, "active"),
+                                          ({"bootc-fetch-apply-updates.service"}, "deactivating"), ({"uupd.service"}, "reloading"),
+                                          ({"uupd.service"}, "refreshing")])
+def test_status_says_when_an_update_runs(fu, capsys, units, state):
+    pc = PC([dep("45.20261214-tgos.0.1.8", GOOD, booted=True)])
+    pc.units, pc.unit_state = units, dict.fromkeys(units, state)
+    lines = looked(fu, capsys, None, TIMER_ON | {"uupd.service": TIMER_ON["uupd.service"] | {"ActiveState": state, "SubState": "start"}}, pc=pc)
+    assert lines[4] == "An update is running right now."
+    assert lines[6] == "Daily update: on, next run Wed 2026-12-16 04:00:00 CST; it runs now."
+
+
+def test_status_says_when_rpm_ostree_works_for_an_update(fu, capsys):
+    pc = PC([dep("45.20261214-tgos.0.1.8", GOOD, booted=True)])
+    pc.busy = True
+    assert looked(fu, capsys, None, pc=pc)[4] == "An update is running right now."
+
+
+def test_status_does_not_guess_when_systemctl_does_not_answer(fu, capsys):
+    """`updating()` takes "cannot tell" for "busy", which is right before a change and wrong in a report (review M1)."""
+    for fault in (FileNotFoundError("systemctl"), subprocess.TimeoutExpired(["systemctl"], 10)):
+        pc = PC([dep("45.20261214-tgos.0.1.8", GOOD, booted=True)])
+        def ask(cmd, timeout=10, fault=fault, pc=pc):
+            pc.calls.append(cmd)
+            raise fault
+        on(fu, pc)
+        fu.ask = ask
+        fu.SOURCE = REPO / "data/update-source.json"
+        assert fu.main(["x", "status"]) == 0
+        lines = capsys.readouterr().out.splitlines()
+        assert "An update is running right now." not in lines
+        assert lines[4] == "Whether an update runs right now cannot be told: systemctl does not answer."
+        assert lines[6] == "Daily update: its timer (uupd.timer) is not on this system, or systemd does not answer."
+
+
+@pytest.mark.parametrize("fault, why", [(subprocess.TimeoutExpired(["rpm-ostree"], 30), "it took too long"),
+                                        (subprocess.CalledProcessError(1, ["rpm-ostree"]), "it gave an error"),
+                                        (FileNotFoundError("rpm-ostree"), "it gave an error"),
+                                        (ValueError("Expecting value"), "it gave an error")])
+def test_status_says_plainly_when_rpm_ostree_does_not_answer(fu, capsys, fault, why):
+    """No exception's text for a person (review M2)."""
+    def run(cmd, timeout=30):
+        raise fault
+    fu.run = run
+    assert fu.main(["x", "status"]) == 1
+    assert capsys.readouterr().out.splitlines() == [
+        "What updates do on this PC. Nothing is changed.",
+        f"rpm-ostree does not answer ({why}), so nothing can be said. Nothing was changed. Try again in a minute; `rpm-ostree status` shows the same."]
+    assert fu.logged == []
+
+
+def test_status_lists_the_skipped_versions_and_why(fu, capsys):
+    fu.STATE.parent.mkdir(parents=True)
+    fu.STATE.write_text(json.dumps({"format": fu.FORMAT, "entries": [
+        {"digest": BAD, "version": "45.20261214-tgos.0.1.9", "failed_at": "2026-12-14T10:00:00Z", "came_back_to": "0.1.8"},
+        {"digest": NEXT, "version": "45.20261215-tgos.0.1.10", "failed_at": "2026-12-15T09:00:00Z", "by": "user"},
+        {"digest": GOOD}, {"digest": "md5:x"}, "not an entry"]}))
+    before = fu.STATE.read_text()
+    lines = looked(fu, capsys, [dep("45.20261214-tgos.0.1.8", GOOD, booted=True)])
+    assert lines[4:8] == ["Versions that updates skip:",
+                          f"  - 0.1.9 ({BAD[7:19]}), failed its start-up checks here on 2026-12-14",
+                          f"  - 0.1.10 ({NEXT[7:19]}), left with `ujust tgos-updates back` on 2026-12-15",
+                          f"  - an unknown version ({GOOD[7:19]}), failed its start-up checks here"]
+    assert lines[8].startswith("Daily update:")
+    assert fu.STATE.read_text() == before
+
+
+def test_status_says_how_to_see_a_list_it_cannot_read(fu, capsys):
+    fu.STATE.mkdir(parents=True)                                                           # reading it fails, as for a folder only root may read
+    lines = looked(fu, capsys, [dep("45.20261214-tgos.0.1.8", GOOD, booted=True)])
+    assert lines[4] == (f"Versions that updates skip: {fu.STATE} cannot be read as this user; `sudo /usr/libexec/tgos/tgos-failed-updates status` "
+                        "shows them.")
+
+
+@pytest.mark.parametrize("text", ["{not json", json.dumps({"format": "tgos-failed-updates/0", "entries": []}), json.dumps(["sha256:" + "b" * 64])])
+def test_status_says_when_the_list_is_damaged(fu, capsys, text):
+    """A damaged list counts as empty for the daily update; the person is told so instead of reading "none" (review L2)."""
+    fu.STATE.parent.mkdir(parents=True)
+    fu.STATE.write_text(text)
+    lines = looked(fu, capsys, [dep("45.20261214-tgos.0.1.8", GOOD, booted=True)])
+    assert lines[4] == f"Versions that updates skip: none, because {fu.STATE} is damaged; while it is, updates skip nothing."
+    assert fu.STATE.read_text() == text
+
+
+ON = TIMER_ON["uupd.timer"]
+RAN = TIMER_ON["uupd.service"]
+
+
+@pytest.mark.parametrize("timer, service, says", [
+    # the timer: enabled (on after a restart) and active (on now) are two things; `ujust toggle-updates` changes only the first (review M3)
+    ({**ON, "UnitFileState": "disabled", "ActiveState": "inactive"}, RAN,
+     "switched off (uupd.timer is disabled); `ujust toggle-updates` turns it on again from the next start; last run ended Tue 2026-12-15 "
+     "04:03:12 CST, successfully"),
+    ({**ON, "UnitFileState": "disabled"}, RAN,
+     "on until the next restart, then off (uupd.timer is disabled), next run Wed 2026-12-16 04:00:00 CST; last run ended"),
+    ({**ON, "UnitFileState": "", "ActiveState": "inactive"}, RAN, "switched off (uupd.timer is not enabled);"),
+    ({**ON, "ActiveState": "inactive"}, RAN, "on from the next start (it is not running now); last run ended"),
+    ({**ON, "UnitFileState": "enabled-runtime"}, RAN, "on, next run Wed 2026-12-16 04:00:00 CST;"),
+    ({**ON, "UnitFileState": "static"}, RAN, "on, next run"),
+    ({**ON, "LoadState": "masked", "UnitFileState": "masked", "ActiveState": "inactive"}, RAN,
+     "switched off for good (uupd.timer is masked): no update comes by itself."),
+    ({**ON, "LoadState": "masked", "UnitFileState": "masked-runtime"}, RAN, "switched off for good (uupd.timer is masked): no update comes by itself."),
+    ({"LoadState": "not-found"}, RAN, "its timer (uupd.timer) is not on this system, or systemd does not answer."),
+    ({}, {}, "its timer (uupd.timer) is not on this system, or systemd does not answer."),
+    ({**ON, "NextElapseUSecRealtime": ""}, RAN, "on; last run ended Tue 2026-12-15 04:03:12 CST, successfully."),
+    # the service: its last run, or that it runs now
+    (ON, {**RAN, "ActiveState": "failed", "SubState": "failed", "Result": "exit-code"},
+     "on, next run Wed 2026-12-16 04:00:00 CST; last run ended Tue 2026-12-15 04:03:12 CST, with an error (exit-code; journalctl -b -u uupd.service "
+     "says why)."),
+    (ON, {**RAN, "Result": ""}, "with an error (unknown; journalctl"),
+    (ON, {**RAN, "ExecMainExitTimestamp": ""}, "on, next run Wed 2026-12-16 04:00:00 CST; no run since the PC started (`journalctl -u uupd.service` "
+                                                "lists earlier ones)."),
+    (ON, {**RAN, "ActiveState": "activating", "SubState": "auto-restart", "Result": "exit-code"},
+     "on, next run Wed 2026-12-16 04:00:00 CST; its last run failed, and it tries again within a minute."),
+    (ON, {**RAN, "ActiveState": "activating", "SubState": "start"}, "; it runs now."),
+    (ON, {**RAN, "ActiveState": "active", "SubState": "exited"}, "; it runs now."),
+    (ON, {**RAN, "ActiveState": "deactivating", "SubState": "stop-sigterm"}, "; it runs now."),
+    (ON, {**RAN, "ActiveState": "reloading"}, "; it runs now."),
+])
+def test_status_says_what_the_daily_update_does(fu, capsys, timer, service, says):
+    lines = looked(fu, capsys, [dep("45.20261214-tgos.0.1.8", GOOD, booted=True)], {"uupd.timer": timer, "uupd.service": service})
+    daily = next(ln for ln in lines if ln.startswith("Daily update: "))
+    assert says in daily, daily
+
+
+def test_status_without_the_address_file_or_a_running_version(fu, capsys, tmp_path):
+    pc = on(fu, PC([dep("45.20261214-tgos.0.1.8", GOOD, booted=True)]))
+    pc.shows = TIMER_ON
+    fu.SOURCE = tmp_path / "no-such-file.json"
+    assert fu.main(["x", "status"]) == 0
+    out = capsys.readouterr().out
+    assert f"({fu.SOURCE} cannot be read: " in out and "Updates follow: ghcr.io/mattgrass2001-bit/tgos:stable" + NOT_OURS + "." in out
+    assert looked(fu, capsys, [dep("45.20261214-tgos.0.1.8", GOOD)], rc=1)[1:] == ["rpm-ostree names no running version."]
+    assert looked(fu, capsys, [], rc=1)[1:] == ["rpm-ostree names no running version."]
+
+
+def test_status_needs_no_root_and_no_password(fu, capsys, monkeypatch):
+    monkeypatch.setattr(fu.os, "geteuid", lambda: 1000)
+    assert looked(fu, capsys, [dep("45.20261214-tgos.0.1.8", GOOD, booted=True)])[0] == "What updates do on this PC. Nothing is changed."
 
 
 # --- the daily update ----------------------------------------------------------------------------------------------------------------------------------------------------------

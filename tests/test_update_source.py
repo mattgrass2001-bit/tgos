@@ -588,7 +588,29 @@ def test_the_helper_hands_back_to_the_program_before_it_reads_anything(tmp_path)
                            env=dict(os.environ, PATH=f"{tmp_path / 'bin'}:{os.environ['PATH']}"))
         assert r.returncode == rc and says in r.stdout + r.stderr, (word, r.stdout, r.stderr)
         assert ("CALLED" in r.stderr) is (word != "back") and ("PROGRAM" in r.stdout) is (word == "back"), (r.stdout, r.stderr)
-    assert "usage: ujust tgos-updates [back|hold|dev|nvidia|desktop]" in body
+    assert "usage: ujust tgos-updates [status|back|hold|dev|nvidia|desktop]" in body
+
+
+@linux
+def test_status_hands_over_to_the_program_before_it_reads_anything(tmp_path):
+    """`ujust tgos-updates status` (E-223, D-111): read only. The recipe starts the program at once, without a password; no word at all still
+    follows the tested versions."""
+    body = (FILES / "usr/share/ublue-os/just/60-custom.just").read_text().split('\ntgos-updates WHAT="":\n', 1)[1].split("\n\n", 1)[0]
+    assert body.count("/usr/libexec/tgos/tgos-failed-updates status") == 1
+    stand_in = tmp_path / "failed-updates"
+    stand_in.write_text("#!/bin/sh\necho \"PROGRAM: $*\"\nexit 0\n")
+    stand_in.chmod(0o755)
+    (tmp_path / "bin").mkdir()
+    for name in ("rpm-ostree", "pkexec", "jq"):
+        (tmp_path / "bin" / name).write_text(f"#!/bin/sh\necho 'CALLED {name}' >&2\nexit 1\n")
+        (tmp_path / "bin" / name).chmod(0o755)
+    for word, rc, says in (("status", 0, "PROGRAM: status"), ("Status", 1, "CALLED jq"), ("", 1, "CALLED jq")):
+        text = body.replace("{{ WHAT }}", word).replace("/usr/libexec/tgos/tgos-failed-updates", str(stand_in))
+        (tmp_path / "recipe").write_text("\n".join(line.removeprefix("    ") for line in text.splitlines()) + "\n")
+        r = subprocess.run(["bash", str(tmp_path / "recipe")], stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                           env=dict(os.environ, PATH=f"{tmp_path / 'bin'}:{os.environ['PATH']}"))
+        assert r.returncode == rc and says in r.stdout + r.stderr, (word, r.stdout, r.stderr)
+        assert ("PROGRAM" in r.stdout) is (word == "status") and ("CALLED pkexec" not in r.stderr), (r.stdout, r.stderr)
 
 
 @linux

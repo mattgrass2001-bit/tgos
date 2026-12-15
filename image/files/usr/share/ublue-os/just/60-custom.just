@@ -98,7 +98,7 @@ check-game-drives:
     #!/usr/bin/bash
     exec /usr/libexec/tgos/tgos-game-drives
 
-# Updates of TGOS: follow all new tested versions, go "back" from a version that causes trouble (updates then skip only that one), "hold" this version, follow the untested builds of the developer branch ("dev"), or change to the image for "nvidia" graphics or back to "desktop"
+# Updates of TGOS: see what updates do on this PC ("status", changes nothing), follow all new tested versions, go "back" from a version that causes trouble (updates then skip only that one), "hold" this version, follow the untested builds of the developer branch ("dev"), or change to the image for "nvidia" graphics or back to "desktop"
 [group("tgos")]
 tgos-updates WHAT="":
     #!/usr/bin/bash
@@ -107,6 +107,8 @@ tgos-updates WHAT="":
     # "back": the previous version starts next (or the older one started from the boot menu stays), and the daily update skips the version
     # left, by the list of tgos-failed-updates; later versions come as usual (E-170, D-085). The program names both versions and asks first.
     [[ $what != back ]] || exec /usr/libexec/tgos/tgos-failed-updates back
+    # "status": what updates do on this PC, read only, without a password (E-223, D-111). No word at all follows the tested versions.
+    [[ $what != status ]] || exec /usr/libexec/tgos/tgos-failed-updates status
     info=/usr/share/tgos/image-info.json
     data=/usr/lib/tgos/data/update-source.json
     image=$(jq -er .variant "$info")
@@ -136,7 +138,7 @@ tgos-updates WHAT="":
             held=$(sed -nE 's|.*:([0-9]+\.[0-9]+\.[0-9]+)$|\1|p' <<<"$running")
             [[ $channel != tested || -z $held ]] || tag=$held
             [[ $channel != dev || $running != *@sha256:* ]] || echo "The developer build you run was held. The other image has no build under the same name, so the hold ends: this PC will follow its newest developer build." ;;
-        *) echo "usage: ujust tgos-updates [back|hold|dev|nvidia|desktop]"; exit 2 ;;
+        *) echo "usage: ujust tgos-updates [status|back|hold|dev|nvidia|desktop]"; exit 2 ;;
     esac
     if [[ $channel == dev ]]; then
         src=$(jq -er --arg v "$image" --arg p "$pin" '.dev[$v] + (if $p == "" then ":" + .dev.tag else "@" + $p end)' "$data")
