@@ -33,6 +33,8 @@ entry in the boot menu got the bad version again from the next daily update: gre
   The removal reads the status right before, and `after` runs one at a time (`flock` on `/run/tgos/after.lock`).
 - When `after` cannot check an update at a shutdown (KI-55's gap on the bootc path), it leaves a note
   (`/var/lib/tgos/failed-updates.unchecked`); at the next start a person's entry stays listed although its version starts next, once.
+  Since E-173 (D-086) `after` checks such an update with bootc and keeps a listed version out of the boot menu; the note is left only
+  when bootc cannot tell either.
 - Bazzite's rollback helper (`brh`, the Portal) and the terminal tip now name `ujust tgos-updates back`.
 - `image/build/rollback-check.py` lists the program as TGOS's own place that changes the next start; another program with the same
   command still stops the build (test).
@@ -56,7 +58,8 @@ person's skip (S-4). The tables at the end of both reviews say how each finding 
   ([mutants.txt](mutants.txt)). `evidence/fixes/failed-updates/mutants.py` (E-087's) runs again with two patterns moved, and all its
   faults are caught.
 - Whole suite on this branch: [whole-suite.txt](whole-suite.txt).
-- The VM test looks for the program's own words. `tests/test_failed_updates.py` runs its six cases in the same order with the stand-in and
+- The VM test looks for the program's own words. `tests/test_failed_updates.py` runs its cases (six, and a seventh for E-173 since
+  2026-12-15) in the same order with the stand-in and
   checks, command by command, that the program says each of them in that output (and not the words it must not say);
   [vm-test-check.txt](vm-test-check.txt) puts nine faults into the lab test, and the check fails on eight; the one it lets pass is a
   sentence that the program also says in that output.
@@ -64,7 +67,8 @@ person's skip (S-4). The tables at the end of both reviews say how each finding 
 ## Not shown
 
 - A VIRTUAL run: a VM with two TGOS versions, `ujust tgos-updates back` in each case, a restart, and the daily update afterwards. The test is written,
-  [lab/updates-back-test.sh](../../../lab/updates-back-test.sh) (six cases, with the real rpm-ostree, ostree, GRUB, greenboot and `uupd`), and nobody has
+  [lab/updates-back-test.sh](../../../lab/updates-back-test.sh) (seven cases, with the real rpm-ostree, ostree, GRUB, greenboot and `uupd`; the seventh is a
+  shutdown during the daily update, for E-173), and nobody has
   run it yet **[UNTESTED]**. It needs an image with `back` (0.1.8's candidate 4 has none); its evidence goes to `vm.txt` here. An
   independent review of the test found no blocker and nine smaller points, all handled ([review-lab.md](review-lab.md)).
 - What rpm-ostree really shows for two TGOS versions (`rpm-ostree status --json | jq '.deployments[] | [.version, .timestamp]'`), and that rpm-ostree's cleanup and ostree's set-default behave as read in their sources and as the stand-in does.

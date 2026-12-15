@@ -1,0 +1,14 @@
+# KI-52 (E-174): the new tests on the add-ons' pages before (cc5b42f) and after. 2026-12-15T13:07:00Z, cloud container, UNIT (Anaconda stand-ins, as the other installer tests).
+
+## before
+FAILED tests/test_installer.py::test_a_renamed_anaconda_flag_loses_a_page_not_the_installer[automatedInstall]
+FAILED tests/test_installer.py::test_a_renamed_anaconda_flag_loses_a_page_not_the_installer[ksprompt]
+FAILED tests/test_installer.py::test_a_renamed_anaconda_flag_loses_a_page_not_the_installer[both]
+FAILED tests/test_installer.py::test_an_anaconda_without_gtk_3_loses_the_graphical_page_only
+4 failed, 49 deselected
+
+## after
+4 passed, 49 deselected
+
+## the whole file after
+53 passed

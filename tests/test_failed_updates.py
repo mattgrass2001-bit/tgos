@@ -67,6 +67,9 @@ class PC:
         self.state, self.working, self.service = "running", None, True   # systemctl is-system-running; an update still loading
         self.busy = False                                   # rpm-ostree works for another client (the updater app, for example)
         self.units = set()                                  # the updaters' units that run now (bootc's update is no rpm-ostree transaction)
+        self.bootc, self.download_only, self.lock_file = True, True, None   # bootc can tell; it shows downloadOnly (newer bootc)
+        self.failed, self.bootc_says = set(), {}            # units that failed; what bootc says differently of the loaded deployment
+        self.stages_meanwhile = None                        # (digest, version) loaded by someone else right before the lock
 
     def run(self, cmd, timeout=120):
         self.calls.append(cmd)
@@ -95,6 +98,44 @@ class PC:
             moved = [self.deps[i]] + self.deps[:i] + self.deps[i + 1:]
             self.deps = moved[:1] + [d for d in moved[1:] if d.get("staged") is not True]
             return ""
+        if cmd == ["bootc", "status", "--format=json"]:
+            # bootc reads ostree itself, without rpm-ostree's service. A deployment with local rpm-ostree changes has no image and is
+            # "incompatible" (crates/lib/src/spec.rs, BootEntry; uupd's drv/system/system.go reads the same fields).
+            if not self.bootc:
+                raise subprocess.CalledProcessError(1, cmd, "", "error: Initializing storage")
+            def entry(d):
+                own = any(d.get(k) for k in ("requested-packages", "requested-local-packages", "requested-base-removals"))
+                image = None if own else {"image": {"image": REF.split("docker://")[-1], "transport": "registry"},
+                                          "version": d["version"], "timestamp": None, "imageDigest": d["container-image-reference-digest"],
+                                          "architecture": "amd64"}
+                out = {"image": image, "cachedUpdate": None, "incompatible": own, "pinned": bool(d.get("pinned")),
+                       "ostree": {"stateroot": "default", "checksum": d["checksum"], "deploySerial": 0}}
+                return out | ({"downloadOnly": d.get("finalization-locked") is True} if self.download_only else {})
+            staged = next((d for d in self.deps if d.get("staged")), None)
+            booted = next(d for d in self.deps if d["booted"])
+            said = entry(staged) if staged else None
+            if said is not None:                            # "image_": keys of the image to say differently
+                said |= {k: v for k, v in self.bootc_says.items() if k != "image_"}
+                if said["image"] is not None:
+                    said["image"] |= self.bootc_says.get("image_", {})
+            return json.dumps({"apiVersion": "org.containers.bootc/v1", "kind": "BootcHost",
+                               "status": {"staged": said, "booted": entry(booted), "rollback": None}})
+        if cmd[:3] == ["ostree", "admin", "lock-finalization"]:
+            # ot-admin-builtin-lock-finalization.c: the loaded deployment's data gets "locked" (or loses it with --unlock), and ostree's
+            # mark in /run is written (or removed; ostree_sysroot_change_finalization); ostree-finalize-staged then does not write a
+            # locked deployment into the boot menu.
+            if self.stages_meanwhile:                       # another deployment is loaded right before the lock
+                self.update(*self.stages_meanwhile)
+                self.stages_meanwhile = None
+            staged = next((d for d in self.deps if d.get("staged")), None)
+            if staged is None:
+                raise subprocess.CalledProcessError(1, cmd, "", "error: No staged deployment")
+            lock = cmd[3:] != ["--unlock"]
+            staged["finalization-locked"] = lock
+            if self.lock_file is not None:
+                self.lock_file.parent.mkdir(parents=True, exist_ok=True)
+                self.lock_file.touch() if lock else self.lock_file.unlink(missing_ok=True)
+            return "Staged deployment is now " + ("finalization locked\n" if lock else "queued to apply on shutdown\n")
         if cmd == JOURNAL_CMD:
             return self.journal
         raise AssertionError(f"unexpected command {cmd}")
@@ -102,7 +143,7 @@ class PC:
     def ask(self, cmd, timeout=10):
         self.calls.append(cmd)
         if cmd[:2] == ["systemctl", "is-active"]:
-            return "".join(("active" if u in self.units else "inactive") + "\n" for u in cmd[2:])
+            return "".join(("active" if u in self.units else "failed" if u in self.failed else "inactive") + "\n" for u in cmd[2:])
         assert cmd == ["systemctl", "is-system-running"] and timeout
         return self.state + "\n"
 
@@ -110,9 +151,12 @@ class PC:
         """What the daily update does: it loads the newest image of the address for the next start, unless that already starts."""
         if digest not in {d["container-image-reference-digest"] for d in self.deps if d["booted"] or d.get("staged")}:
             self.deps = [dep(version, digest, staged=True)] + [d for d in self.deps if not d.get("staged")]
+            if self.lock_file is not None:                  # a new loaded deployment removes ostree's mark ("Also remove the lock")
+                self.lock_file.unlink(missing_ok=True)
 
     def next_start(self):
-        return self.deps[0]["container-image-reference-digest"]
+        """A loaded deployment whose finalization is locked is not written into the boot menu at the shutdown."""
+        return next(d for d in self.deps if not d.get("finalization-locked"))["container-image-reference-digest"]
 
 
 @pytest.fixture
@@ -120,6 +164,7 @@ def fu(tmp_path, monkeypatch):
     m = module()
     monkeypatch.setattr(m, "STATE", tmp_path / "var/lib/tgos/failed-updates.json")
     monkeypatch.setattr(m, "BEFORE", tmp_path / "run/tgos")
+    monkeypatch.setattr(m, "LOCKED", tmp_path / "run/ostree/staged-deployment-locked", raising=False)   # since E-173
     m.logged = []
     monkeypatch.setattr(m, "log", lambda prio, msg: m.logged.append((prio, msg)))
     clock = {"now": 1000.0}                                 # the waits at shutdown take no real time
@@ -450,14 +495,219 @@ def test_at_a_shutdown_the_wait_has_an_end(fu):
     assert any(prio == 4 and "still works" in msg for prio, msg in fu.logged)
 
 
-def test_at_a_shutdown_without_rpm_ostrees_service_it_says_what_may_happen(fu):
+@pytest.mark.parametrize("why", ["bootc-cannot-tell", "rpm-ostrees-service-still-runs", "a-change-by-hand"])
+def test_at_a_shutdown_without_rpm_ostrees_service_it_says_what_may_happen(fu, why):
+    """When neither rpm-ostree's service nor bootc can say what was loaded: bootc fails; the service still runs (only the bus is gone), so it
+    may load an update after bootc was asked; or the loaded deployment has local rpm-ostree changes, which bootc does not name."""
     pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
     fu.main(["x", "record"])
     assert fu.main(["x", "before", "uupd"]) == 0
     pc.update(BAD, "0.1.9")                                 # bootc loaded it in uupd's own process, then the shutdown stopped it
+    if why == "bootc-cannot-tell":
+        pc.bootc = False
+    elif why == "rpm-ostrees-service-still-runs":
+        pc.units.add("rpm-ostreed.service")
+    else:
+        pc.deps[0]["requested-packages"] = ["foo"]
     pc.state, pc.service = "stopping", False
     assert fu.main(["x", "after", "uupd"]) == 0
     assert any(prio == 4 and "starts once more, and greenboot takes it back again" in msg for prio, msg in fu.logged)
+    assert ["ostree", "admin", "lock-finalization"] not in pc.calls and pc.next_start() == BAD and fu.unchecked_file().exists()
+    assert (["bootc", "status", "--format=json"] in pc.calls) is (why != "rpm-ostrees-service-still-runs")
+
+
+# --- the same on the bootc path, where rpm-ostree's service is not used (KI-55's last gap, E-173) -------------------------------------------
+def shutdown_after_bootc(fu, pc, digest, version):
+    """The daily update's `bootc upgrade` loaded the version in uupd's own process, and the PC shuts down while uupd still runs (its other
+    parts); rpm-ostree's service is not running and cannot be started now."""
+    assert fu.main(["x", "before", "uupd"]) == 0
+    pc.update(digest, version)
+    pc.state, pc.service = "stopping", False
+    return fu.main(["x", "after", "uupd"])
+
+
+@pytest.mark.parametrize("says", [{"incompatible": True}, {"image_": {"imageDigest": ""}}, {"image_": {"imageDigest": "sha256:short"}},
+                                  {"image": None}], ids=["incompatible-with-an-image", "no-digest", "a-short-digest", "no-image"])
+def test_a_loaded_deployment_that_bootc_does_not_name_cannot_be_told(fu, says):
+    """bootc gives no image for a deployment with local rpm-ostree changes ("incompatible", crates/lib/src/status.rs); whatever else it
+    says that is not a whole digest counts as "cannot tell", never as "nothing listed is loaded"."""
+    pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
+    fu.main(["x", "record"])
+    pc.bootc_says = says
+    assert shutdown_after_bootc(fu, pc, BAD, "0.1.9") == 0
+    assert any(prio == 4 and "bootc cannot tell either" in msg for prio, msg in fu.logged) and fu.unchecked_file().exists()
+    assert ["ostree", "admin", "lock-finalization"] not in pc.calls
+
+
+@pytest.mark.parametrize("state", ["failed", "unknown"])
+def test_bootc_is_asked_only_when_rpm_ostrees_service_has_surely_ended(fu, monkeypatch, state):
+    """A service that failed has ended, and bootc's answer is used; a state that cannot be read counts as running."""
+    pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
+    fu.main(["x", "record"])
+    if state == "failed":
+        pc.failed.add("rpm-ostreed.service")
+    else:
+        real = pc.ask
+        def ask_(cmd, timeout=10):
+            if cmd == ["systemctl", "is-active", "rpm-ostreed.service"]:
+                raise subprocess.TimeoutExpired(cmd, timeout)
+            return real(cmd, timeout)
+        monkeypatch.setattr(fu, "ask", ask_)
+    assert shutdown_after_bootc(fu, pc, BAD, "0.1.9") == 0
+    assert (pc.next_start() == GOOD) is (state == "failed") and (["bootc", "status", "--format=json"] in pc.calls) is (state == "failed")
+
+
+def test_at_a_shutdown_on_the_bootc_path_a_listed_version_is_kept_out_of_the_boot_menu(fu):
+    pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
+    fu.main(["x", "record"])
+    assert shutdown_after_bootc(fu, pc, BAD, "0.1.9") == 0
+    assert ["ostree", "admin", "lock-finalization"] in pc.calls and ["rpm-ostree", "cleanup", "--pending"] not in pc.calls
+    assert [p for p, m in fu.logged if "the update loaded version 0.1.9 (" in m and "It does not start: the PC shuts down" in m] == [4]
+    assert fu.unchecked_file().exists()                     # until the lock is seen at a real shutdown (review of E-173, L2)
+    restart(pc)                                             # ostree did not write it into the boot menu
+    pc.state, pc.service = "running", True
+    assert pc.next_start() == GOOD and [d["version"] for d in pc.deps if d["booted"]] == ["0.1.8"]
+    fu.main(["x", "record"])
+    assert listed(fu) == [BAD] and not fu.unchecked_file().exists()
+
+
+def test_if_another_version_is_loaded_before_the_lock_it_is_unlocked_and_said(fu):
+    """Review of E-173, L1: between bootc's answer and the lock, another (good) version is loaded; the lock would land on it. It is taken
+    back, and the journal says that the listed version could not be kept out (it was replaced anyway)."""
+    pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
+    fu.main(["x", "record"])
+    pc.stages_meanwhile, pc.lock_file = (NEXT, "0.1.10"), fu.LOCKED
+    assert shutdown_after_bootc(fu, pc, BAD, "0.1.9") == 1
+    assert ["ostree", "admin", "lock-finalization", "--unlock"] in pc.calls and pc.next_start() == NEXT and not fu.LOCKED.exists()
+    assert [p for p, m in fu.logged if "could not be kept out of the boot menu" in m] == [3]
+
+
+@pytest.mark.parametrize("state", ["deactivating", "activating", "reloading", ""])
+def test_a_service_that_is_not_surely_ended_is_not_passed_over(fu, monkeypatch, state):
+    """Review of E-173, L5: only "inactive" and "failed" mean that rpm-ostree's service cannot load anything any more."""
+    pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
+    fu.main(["x", "record"])
+    real = pc.ask
+    monkeypatch.setattr(fu, "ask", lambda cmd, timeout=10: state + "\n" if cmd == ["systemctl", "is-active", "rpm-ostreed.service"]
+                        else real(cmd, timeout))
+    assert shutdown_after_bootc(fu, pc, BAD, "0.1.9") == 0
+    assert ["bootc", "status", "--format=json"] not in pc.calls and pc.next_start() == BAD and fu.unchecked_file().exists()
+
+
+def test_at_a_shutdown_on_the_bootc_path_the_waits_end_within_the_stop_timeout(fu):
+    """Review of E-173, L3: every command at a shutdown takes as long as it may (the stand-in counts each one's time limit); the last
+    lock is taken back. All of it must end within the updaters' TimeoutStopSec=, which the last drop-in sets."""
+    pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
+    fu.main(["x", "record"])
+    assert fu.main(["x", "before", "uupd"]) == 0
+    pc.update(BAD, "0.1.9")
+    pc.state, pc.service, pc.stages_meanwhile = "stopping", False, (NEXT, "0.1.10")
+    spent = []
+    run, ask = pc.run, pc.ask
+    fu.run = lambda cmd, timeout=30: spent.append(timeout) or run(cmd, timeout)
+    fu.ask = lambda cmd, timeout=10: spent.append(timeout) or ask(cmd, timeout)
+    assert fu.main(["x", "after", "uupd"]) == 1 and len(spent) == 7
+    for unit in ("uupd", "uupd-manual"):
+        last = sorted((FILES / f"usr/lib/systemd/system/{unit}.service.d").glob("*.conf"))
+        stop = [int(m) for f in last for m in re.findall(r"^TimeoutStopSec=(\d+)$", f.read_text(), re.M)][-1]
+        assert sum(spent) <= stop - 60, (spent, stop)     # a minute left for the rest of the program and the system
+
+
+def test_a_lock_command_that_cannot_be_run_is_said_and_noted(fu, monkeypatch):
+    pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
+    fu.main(["x", "record"])
+    real = pc.run
+    def run(cmd, timeout=120):
+        if cmd[:2] == ["ostree", "admin"]:
+            raise FileNotFoundError(2, "No such file or directory", "ostree")
+        return real(cmd, timeout)
+    monkeypatch.setattr(fu, "run", run)
+    assert shutdown_after_bootc(fu, pc, BAD, "0.1.9") == 1 and fu.unchecked_file().exists() and pc.next_start() == BAD
+    assert [p for p, m in fu.logged if "could not be kept out of the boot menu" in m] == [3]
+
+
+def test_a_loaded_version_that_is_gone_after_the_lock_counts_as_kept_out(fu, monkeypatch):
+    """If nothing is loaded any more when bootc is asked again, nothing listed starts."""
+    pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
+    fu.main(["x", "record"])
+    real = pc.run
+    def run(cmd, timeout=120):
+        out = real(cmd, timeout)
+        if cmd == ["ostree", "admin", "lock-finalization"]:
+            pc.deps = [d for d in pc.deps if not d.get("staged")]
+        return out
+    monkeypatch.setattr(fu, "run", run)
+    assert shutdown_after_bootc(fu, pc, BAD, "0.1.9") == 0 and pc.next_start() == GOOD
+    assert any("It does not start" in m for _, m in fu.logged)
+
+
+def test_an_older_bootc_without_download_only_is_checked_by_ostrees_mark(fu):
+    """bootc shows `downloadOnly` only in newer versions; ostree's mark in /run says the same."""
+    pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
+    fu.main(["x", "record"])
+    pc.download_only, pc.lock_file = False, fu.LOCKED
+    assert shutdown_after_bootc(fu, pc, BAD, "0.1.9") == 0 and pc.next_start() == GOOD
+    assert not [p for p, _ in fu.logged if p == 3]
+
+
+@pytest.mark.parametrize("how", ["no-mark", "the-command-fails"])
+def test_a_listed_version_that_cannot_be_kept_out_is_said_and_noted(fu, monkeypatch, how):
+    pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
+    fu.main(["x", "record"])
+    if how == "no-mark":
+        pc.download_only = False                            # nothing says that the lock took
+    else:
+        real = pc.run
+        def run(cmd, timeout=120):
+            if cmd[:3] == ["ostree", "admin", "lock-finalization"]:
+                raise subprocess.CalledProcessError(1, cmd, "", "error: No staged deployment")
+            return real(cmd, timeout)
+        monkeypatch.setattr(fu, "run", run)
+    assert shutdown_after_bootc(fu, pc, BAD, "0.1.9") == 1
+    assert [p for p, m in fu.logged if "could not be kept out of the boot menu at this shutdown: it starts next" in m] == [3]
+    assert fu.unchecked_file().exists() and not [m for _, m in fu.logged if "It does not start" in m]
+
+
+def test_at_a_shutdown_on_the_bootc_path_other_versions_and_none_are_left_alone(fu):
+    pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
+    fu.main(["x", "record"])
+    assert shutdown_after_bootc(fu, pc, NEXT, "0.1.10") == 0      # a version that is not listed
+    assert pc.next_start() == NEXT and ["ostree", "admin", "lock-finalization"] not in pc.calls
+    pc.deps = [d for d in pc.deps if not d.get("staged")]
+    assert fu.main(["x", "after", "uupd"]) == 0                    # nothing loaded
+    assert ["ostree", "admin", "lock-finalization"] not in pc.calls and not fu.unchecked_file().exists() and not fu.logged[1:]
+
+
+def test_at_a_shutdown_on_the_bootc_path_a_listed_version_loaded_before_stays(fu):
+    """The version was loaded by hand before the update (to try it once more): it stays, as on the other paths."""
+    pc = on(fu, PC([dep("0.1.9", BAD, staged=True), dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)]))
+    fu.save([{"digest": BAD}])
+    assert shutdown_after_bootc(fu, pc, BAD, "0.1.9") == 0
+    assert ["ostree", "admin", "lock-finalization"] not in pc.calls and pc.next_start() == BAD
+    assert any("it was loaded before this update (by hand?): it stays" in m for _, m in fu.logged)
+
+
+def test_at_a_shutdown_on_the_bootc_path_a_person_s_skip_holds(fu, monkeypatch):
+    """Review S-4 of E-170 needed a note because the version could start once more; on the bootc path it now does not."""
+    pc = on(fu, PC([dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)]))
+    ask(fu, monkeypatch, "y")
+    fu.main(["x", "back"])
+    restart(pc)
+    fu.main(["x", "record"])
+    assert shutdown_after_bootc(fu, pc, BAD, v("0.1.9")) == 0
+    assert any("which was left with `ujust tgos-updates back`" in m and "It does not start" in m for _, m in fu.logged)
+    pc.state, pc.service = "running", True
+    restart(pc)
+    assert pc.next_start() == GOOD
+    fu.main(["x", "record"])
+    assert listed(fu) == [BAD] and not fu.unchecked_file().exists()
+
+
+def test_at_a_shutdown_on_the_bootc_path_a_replaced_change_is_named(fu):
+    pc = on(fu, PC([dep("0.1.10", NEXT, staged=True), dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)]))
+    fu.save([{"digest": BAD}])
+    assert shutdown_after_bootc(fu, pc, BAD, "0.1.9") == 0 and pc.next_start() == GOOD
+    assert [m for _, m in fu.logged if "before this update, 0.1.10 (" in m and "another version that an earlier update had loaded" in m]
 
 
 def test_if_rpm_ostrees_service_goes_away_during_the_wait_it_says_what_may_happen(fu):
@@ -465,9 +715,21 @@ def test_if_rpm_ostrees_service_goes_away_during_the_wait_it_says_what_may_happe
     fu.main(["x", "record"])
     assert fu.main(["x", "before", "uupd"]) == 0
     pc.state, pc.working = "stopping", {"steps": 5, "update": (BAD, "0.1.9"), "stops_after": 3}
+    pc.units.add("rpm-ostreed.service")                     # only the bus went away: the service may go on loading
     assert fu.main(["x", "after", "uupd"]) == 0
     assert any(prio == 4 and "starts once more, and greenboot takes it back again" in msg for prio, msg in fu.logged)
-    assert not any(prio == 3 for prio, _ in fu.logged)
+    assert not any(prio == 3 for prio, _ in fu.logged) and ["bootc", "status", "--format=json"] not in pc.calls
+
+
+def test_if_rpm_ostrees_service_ended_during_the_wait_bootc_is_asked(fu):
+    """The service itself ended (its update with it): what bootc says is loaded is checked."""
+    pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
+    fu.main(["x", "record"])
+    assert fu.main(["x", "before", "uupd"]) == 0
+    pc.update(BAD, "0.1.9")
+    pc.state, pc.working = "stopping", {"steps": 5, "update": (NEXT, "0.1.10"), "stops_after": 3}
+    assert fu.main(["x", "after", "uupd"]) == 0
+    assert ["ostree", "admin", "lock-finalization"] in pc.calls and pc.next_start() == GOOD
 
 
 def test_without_rpm_ostrees_service_and_no_shutdown_it_is_an_error_as_before(fu):
@@ -477,6 +739,7 @@ def test_without_rpm_ostrees_service_and_no_shutdown_it_is_an_error_as_before(fu
     pc.service = False
     assert fu.main(["x", "after", "uupd"]) == 1
     assert any(prio == 3 and "CalledProcessError" in msg for prio, msg in fu.logged)
+    assert ["bootc", "status", "--format=json"] not in pc.calls
 
 
 def test_an_unreadable_list_skips_nothing(fu):
@@ -633,8 +896,8 @@ def ask(fu, monkeypatch, answer, root=True):
 
 
 def restart(pc):
-    """A restart: the first entry starts (a loaded update becomes an ordinary one)."""
-    deps = [dict(d, staged=False, booted=False) for d in pc.deps]
+    """A restart: the first entry starts (a loaded update becomes an ordinary one, unless its finalization is locked: then it is gone)."""
+    deps = [dict(d, staged=False, booted=False) for d in pc.deps if not d.get("finalization-locked")]
     deps[0]["booted"] = True
     pc.deps = deps
 
@@ -1094,7 +1357,7 @@ def test_a_person_s_skip_survives_an_update_that_could_not_be_checked_at_a_shutd
     fu.main(["x", "record"])
     assert fu.main(["x", "before", "uupd"]) == 0
     pc.update(BAD, v("0.1.9"))                              # bootc loaded it, then the PC shuts down
-    pc.state, pc.service = "stopping", False
+    pc.state, pc.service, pc.bootc = "stopping", False, False   # and bootc cannot tell either (E-173)
     assert fu.main(["x", "after", "uupd"]) == 0
     assert any("a version left with `ujust tgos-updates back` stays on the list" in msg for _, msg in fu.logged)
     pc.state, pc.service = "running", True
@@ -1211,7 +1474,7 @@ def from_the_menu(pc, digest):
 
 
 def run_the_lab_cases(fu, monkeypatch, capsys) -> list[tuple[int, str, str]]:
-    """The six cases of lab/updates-back-test.sh, in its order, with the stand-in: (case, kind, what the program said) for each command of the
+    """The seven cases of lab/updates-back-test.sh, in its order, with the stand-in: (case, kind, what the program said) for each command of the
     VM test that is judged by the program's words: what `back` printed, or what went into the journal since the last such look."""
     said = []
 
@@ -1221,8 +1484,8 @@ def run_the_lab_cases(fu, monkeypatch, capsys) -> list[tuple[int, str, str]]:
         assert fu.main(["x", "back"]) == rc
         said.append((case, "back", capsys.readouterr().out))
 
-    def journal(case):
-        said.append((case, "journal", "".join(msg + "\n" for _, msg in fu.logged)))
+    def journal(case, kind="journal"):
+        said.append((case, kind, "".join(msg + "\n" for _, msg in fu.logged)))
 
     def since_now():
         fu.logged.clear()
@@ -1261,6 +1524,13 @@ def run_the_lab_cases(fu, monkeypatch, capsys) -> list[tuple[int, str, str]]:
     since_now()
     back(6)
     assert pc.next_start() == GOOD and by(fu) == [(BAD, "user")]
+    since_now()                                                 # 7: a shutdown while the daily update runs, after bootc loaded the newer
+    assert shutdown_after_bootc(fu, pc, BAD, v("0.1.9")) == 0  # version; rpm-ostree's service has ended (E-173)
+    journal(7, "journal_before")
+    restart(pc)
+    pc.state, pc.service = "running", True
+    fu.main(["x", "record"])
+    assert pc.next_start() == GOOD and by(fu) == [(BAD, "user")] and not fu.unchecked_file().exists()
     return said
 
 
@@ -1269,7 +1539,7 @@ def test_the_vm_test_of_back_looks_for_what_the_program_says(fu, monkeypatch, ca
     command by command, so that a sentence that changes in the program, or a wrong one in the lab test, fails here and not hours later in
     the lab (review of the lab test, L-5: matched per command, not per case)."""
     want = lab_words(LAB.read_text())
-    assert sorted({c for c, *_ in want}) == [1, 2, 3, 4, 5, 6] and sum(len(no) for *_, no in want) == 2
+    assert sorted({c for c, *_ in want}) == [1, 2, 3, 4, 5, 6, 7] and sum(len(no) for *_, no in want) == 3
     said = run_the_lab_cases(fu, monkeypatch, capsys)
     assert [(c, k) for c, k, *_ in want] == [(c, k) for c, k, _ in said]
     missing = [(c, w, out) for (c, _, ws, _), (_, _, out) in zip(want, said) for w in ws if w not in out]

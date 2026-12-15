@@ -1,0 +1,45 @@
+# What E-173 rests on, read in the upstream sources on 2026-12-15 (default branches, raw.githubusercontent.com), cloud container.
+# Read, not run: nothing here was seen at a real shutdown, in a VM or on a PC.
+
+## ostree (github.com/ostreedev/ostree, main)
+- src/ostree/ot-builtin-admin.c: `ostree admin lock-finalization`, "Change the finalization locking state of the staged deployment".
+- src/ostree/ot-admin-builtin-lock-finalization.c: with a staged deployment that is not locked yet it calls
+  ostree_sysroot_change_finalization() and prints "Staged deployment is now finalization locked"; if it is locked already it prints
+  "Staged deployment is already finalization locked" and changes nothing; without a staged deployment: error "No staged deployment".
+  The file exists at tag v2023.8 and later, not at v2023.7 (HTTP 404); ostree_sysroot_change_finalization says "Since: 2023.8".
+- src/libostree/ostree-sysroot-deploy.c, ostree_sysroot_change_finalization(): sets the key "locked" in /run/ostree/staged-deployment
+  (the staged deployment's own data) and creates the "legacy lockfile" /run/ostree/staged-deployment-locked.
+- src/libostree/ostree-sysroot-deploy.c, _ostree_sysroot_finalize_impl_staged_deployment(): if the staged data says "locked", or
+  /run/ostree/staged-deployment-locked exists, it logs "Not finalizing; deployment is locked for finalization" and writes nothing into
+  the boot menu.
+- src/libostree/ostree-sysroot-deploy.c, staging a new deployment: "Also remove the lock; xref ostreedev/ostree#3025" - a later
+  staged deployment does not inherit the lock.
+- src/libostree/ostree-sysroot-private.h: _OSTREE_SYSROOT_RUNSTATE_STAGED_LOCKED "/run/ostree/staged-deployment-locked".
+- src/libostree/ostree-sysroot.c: the "locked" key of the staged data becomes the deployment's finalization_locked when ostree loads it.
+- src/libostree/ostree-sysroot-cleanup.c, cleanup_old_deployments(): deployment folders that the boot menu does not name are removed at
+  the next cleanup - so is a staged deployment that was never finalized.
+- src/ostree/ot-main.c: `ostree admin` commands take the sysroot lock unless they are marked UNLOCKED (lock-finalization is not); they
+  wait for it without a limit (the reviewer: a message every 3 s). ostree itself has no time limit; TGOS's program gives the command 60 s.
+
+## bootc (github.com/bootc-dev/bootc, main)
+- crates/lib/src/spec.rs: HostStatus {staged, booted, rollback}; BootEntry {image: Option<ImageStatus>, incompatible, pinned,
+  downloadOnly ("prevented from automatic finalization on shutdown"), ostree {stateroot, checksum, deploySerial}}; ImageStatus {image:
+  ImageReference {image, transport, signature}, version, timestamp, imageDigest, architecture}; serde camelCase.
+- crates/lib/src/status.rs, boot_entry_from_deployment(): a deployment whose origin has rpm-ostree changes is "incompatible" and gets no
+  image ("we can't represent it as a bootc compatible image"); download_only = is_staged() && is_finalization_locked().
+- crates/lib/src/status.rs, get_host(): no service; it opens ostree's storage read-only (EspAccess::ReadOnly), but may first enter a
+  mount namespace of its own (prepare_for_write(), when the environment needs one) (corrected after the review, L4).
+
+## uupd (github.com/ublue-os/uupd, main)
+- drv/system/system.go: BootcCompatible() runs `bootc status --format=json` and uses bootc unless booted or staged is "incompatible";
+  else the rpm-ostree driver. After the update it reads `.status.staged.image.imageDigest` from the same command.
+- uupd.service: Type=oneshot, no KillMode (systemd's default control-group): at a stop, bootc, a child of uupd, is ended before
+  ExecStopPost= runs.
+
+## systemd (github.com/systemd/systemd, main)
+- src/core/transaction.c, transaction_is_destructive(): a start whose transaction would replace a queued irreversible job (the
+  shutdown's) is refused: "Transaction for ... is destructive". rpm-ostreed.service keeps systemd's default dependencies
+  (Conflicts=shutdown.target), so its start by D-Bus while the PC shuts down is refused. This is an inference from the source, not seen.
+
+## rpm-ostree (github.com/coreos/rpm-ostree, main)
+- src/daemon/rpm-ostreed.service: Type=dbus, no DefaultDependencies=no.
