@@ -1,0 +1,15 @@
+# tests/test_linkcheck.py of E-221 run against tools/linkcheck.py of dev 8836690 (before E-221)
+# PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider -rfE tests/test_linkcheck.py
+FAILED tests/test_linkcheck.py::test_a_good_link_exits_with_0[/sub/b.md#title]
+FAILED tests/test_linkcheck.py::test_a_broken_link_exits_with_1_and_is_named[sub/c.md-missing file sub/c.md]
+FAILED tests/test_linkcheck.py::test_a_broken_link_exits_with_1_and_is_named[sub/b.md#nowhere-missing anchor sub/b.md#nowhere]
+FAILED tests/test_linkcheck.py::test_a_broken_link_exits_with_1_and_is_named[#nowhere-missing anchor #nowhere]
+FAILED tests/test_linkcheck.py::test_a_broken_link_exits_with_1_and_is_named[../outside-of-it.md-missing file ../outside-of-it.md]
+FAILED tests/test_linkcheck.py::test_a_broken_link_exits_with_1_and_is_named[sub/b.md#dup-2-missing anchor sub/b.md#dup-2]
+FAILED tests/test_linkcheck.py::test_a_broken_link_exits_with_1_and_is_named[/etc/hostname-missing file /etc/hostname]
+FAILED tests/test_linkcheck.py::test_every_broken_link_is_counted_over_several_files
+FAILED tests/test_linkcheck.py::test_a_link_in_inline_code_is_not_checked_but_a_link_around_code_is
+FAILED tests/test_linkcheck.py::test_a_file_that_cannot_be_read_counts_and_does_not_end_in_a_traceback
+FAILED tests/test_linkcheck.py::test_without_a_root_or_a_file_it_says_how_to_use_it[args0]
+FAILED tests/test_linkcheck.py::test_without_a_root_or_a_file_it_says_how_to_use_it[args1]
+12 failed, 12 passed in 1.90s

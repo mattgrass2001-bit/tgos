@@ -90,7 +90,9 @@ The repository map is in the [README](README.md#repository-map). The evidence is
   repository's root: `PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/ bench/tests/` (pytest from a venv
   outside the lab; on the development PC `main` has one failing test, KI-20, fixed on `dev`). The unit tests take
   under a minute on the development PC and about two in the lab. The link check is
-  `python3 -I tools/linkcheck.py . <files>`; it always exits with 0, so read its last line ("0 broken links").
+  `python3 -I tools/linkcheck.py . <files>`; it exits with 1 when a link is broken and ends with "0 broken links" when none is.
+  `tests/test_linkcheck.py` checks the main documents (README, CLAUDE.md, DEVELOPMENT.md, SECURITY.md, the hand-off files, `docs/` and the
+  READMEs of `evidence/` and `image/`) in every run of the unit tests.
 - **Root and the lab:** the lab runs as root on the development PC and is started by the owner (see docs/status.md).
   Without root you can still read, write code and documents, and run the unit tests.
 

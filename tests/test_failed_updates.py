@@ -1583,6 +1583,7 @@ def test_the_vm_test_of_back_looks_for_what_the_program_says(fu, monkeypatch, ca
 def test_the_vm_test_of_back_is_bash_and_ends_in_a_result():
     text = LAB.read_text()
     assert subprocess.run(["bash", "-n", str(LAB)], capture_output=True, text=True).returncode == 0
-    assert "ran once in the lab" in text.splitlines()[2]        # say how often it ran, and where its result is
+    head = "\n".join(text.splitlines()[2:5])                  # say how often it ran, and where its results are
+    assert "ran twice in the lab" in head and "evidence/fixes/updates-back/README.md" in head and "evidence/fixes/updates-back/e201/README.md" in head
     assert 'echo "RESULT: FAIL"' in text and 'echo "RESULT: PASS' in text and '"$OUT"' in text
     assert 'podman run --rm --network=none --entrypoint /usr/bin/grep "$IMAGE" -q back-now "$P"' in text   # an image without back is refused
