@@ -1,0 +1,16 @@
+# python3 evidence/fixes/linkcheck/mutants.py, on dev 8836690 with E-221 (Python 3.13.18, cloud container, UNIT)
+caught  always exits with 0 (KI-43 itself): 9 failed, 14 passed, 1 deselected in 0.71s
+caught  a file that cannot be read is not counted: 1 failed, 22 passed, 1 deselected in 10.04s
+caught  a missing anchor is not counted: 4 failed, 19 passed, 1 deselected in 0.56s
+caught  a missing file is not counted: 5 failed, 18 passed, 1 deselected in 0.55s
+caught  anchors not checked: 4 failed, 19 passed, 1 deselected in 0.53s
+caught  code blocks checked too: 1 failed, 22 passed, 1 deselected in 0.55s
+caught  inline code checked too: 1 failed, 22 passed, 1 deselected in 0.55s
+caught  links with a scheme checked too: 2 failed, 21 passed, 1 deselected in 0.62s
+caught  no usage without a root: 2 failed, 21 passed, 1 deselected in 0.65s
+caught  a root without a file passes: 1 failed, 22 passed, 1 deselected in 0.58s
+caught  duplicate headings get no number: 1 failed, 22 passed, 1 deselected in 0.61s
+caught  letters beyond ASCII dropped from anchors: 1 failed, 22 passed, 1 deselected in 0.60s
+caught  a link from / taken from the file system's root: 2 failed, 21 passed, 1 deselected in 0.62s
+caught  only the first file read: 1 failed, 22 passed, 1 deselected in 0.64s
+14 of 14 caught
