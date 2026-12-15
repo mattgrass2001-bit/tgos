@@ -1,0 +1,18 @@
+# PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src python3 evidence/fixes/parser-fuzz/campaign.py 90 campaign-1 | grep -v '^\[verifier\]'
+# cloud container, dev after PR 114 (a60b3f6) with this change, 2026-12-15 22:25-22:47 UTC
+ek_certificate: 1,197,748 inputs in 90 s; outcomes {'refused': 1197672, 'ok': 76}; slowest input 3.9 ms
+eventlog: 109,570 inputs in 90 s; outcomes {'refused': 76587, 'parsed': 32983}; slowest input 9.8 ms
+ima: 1,116,428 inputs in 90 s; outcomes {'refused': 1104482, 'parsed': 11946}; slowest input 3.5 ms
+image_load: 6,437,217 inputs in 90 s; outcomes {'parsed': 5234100, 'refused': 1203117}; slowest input 5.6 ms
+signature_lists: 4,782,383 inputs in 90 s; outcomes {'refused': 4522185, 'parsed': 260198}; slowest input 7.7 ms
+tpm_attest: 4,925,630 inputs in 90 s; outcomes {'refused': 3562854, 'parsed': 1362776}; slowest input 4.4 ms
+tpm_public: 5,143,968 inputs in 90 s; outcomes {'refused': 3637755, 'parsed': 1506213}; slowest input 3.0 ms
+tpm_signature: 6,087,194 inputs in 90 s; outcomes {'parsed': 1874341, 'refused': 4212853}; slowest input 3.2 ms
+variable_data: 5,656,665 inputs in 90 s; outcomes {'parsed': 2782857, 'refused': 2873808}; slowest input 5.0 ms
+structured-log: 36,078 inputs in 90 s; outcomes {'parsed': 36078}; slowest input 10.5 ms
+structured-ima: 476,288 inputs in 90 s; outcomes {'refused': 348432, 'parsed': 127856}; slowest input 4.8 ms
+structured-siglists: 4,765,713 inputs in 90 s; outcomes {'parsed': 187918, 'refused': 4577795}; slowest input 17.4 ms
+runtime: 10,838 inputs in 90 s; outcomes {'met_on_virtual_tpm': 6691, 'not_met': 4147}; slowest input 19.1 ms
+http: 13,045 inputs in 90 s; outcomes {'evidence 400': 6217, 'evidence 200 not_met': 2188, 'evidence 200 met_on_virtual_tpm': 718, 'session 400': 3555, 'session 200': 367}; slowest input 30.3 ms
+no findings
+exit 0
