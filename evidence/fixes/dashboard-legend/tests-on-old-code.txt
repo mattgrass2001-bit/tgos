@@ -1,0 +1,5 @@
+# The new test on the code before E-216 (git archive c4e8adc src, the head of PR 111)
+E       AssertionError: Sent by the attesting machine's own software (the TGOS agent), NOT bound to the TPM quote. A verifier uses such a value only to add a failure: it can never make a check pass, and a dishonest attester can hide a problem here.
+E       assert not ['it can never make a check pass, and a dishonest attester can hide a problem here.']
+FAILED tests/test_verdict_r4.py::test_the_dashboard_legend_does_not_deny_the_remote_pm2_pass
+1 failed in 0.24s

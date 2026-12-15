@@ -18,7 +18,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
 | [INV-01](#inv-01) | TGOS never works against an anti-cheat and never pretends | a rule for people; kept by review |
 | [INV-02](#inv-02) | The verdict fails closed | PHYSICAL, VIRTUAL, UNIT |
 | [INV-03](#inv-03) | A virtual TPM never gives `met` | VIRTUAL, UNIT; a physical TPM giving `met`: PHYSICAL (one PC) |
-| [INV-04](#inv-04) | Attester-reported facts never make a check pass | VIRTUAL, UNIT |
+| [INV-04](#inv-04) | Attester-reported facts never make a check pass (PM-2 is the one documented exception) | VIRTUAL, UNIT |
 | [INV-05](#inv-05) | Every fact names its basis | PHYSICAL, VIRTUAL, UNIT |
 | [INV-06](#inv-06) | Measured facts count only from a TPM-bound, sealed log | PHYSICAL, VIRTUAL, UNIT |
 | [INV-07](#inv-07) | A quote is fresh, used once and bound to its session | PHYSICAL, VIRTUAL, UNIT |
@@ -121,7 +121,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
 
 ## INV-04
 
-**Attester-reported facts never make a check pass.**
+**Attester-reported facts never make a check pass, PM-2 excepted (see Details).**
 
 - **Rule:** in remote attestation, a fact that only the attester's own software reports, and that the quote does not
   bind, can make a check FAIL or UNKNOWN but never makes it pass on its own.
