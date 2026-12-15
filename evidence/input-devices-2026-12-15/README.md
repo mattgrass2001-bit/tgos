@@ -148,6 +148,9 @@ none", "helper says none for a truncated descriptor") were rewritten for the hel
 - **Lighting and settings that stop.** Where a device's lighting interface also declares keys, OpenRGB and Solaar lose it. The review showed that
   Logitech's G mice are built so (section 9; read, not run). Which other devices are was not checked. [UNTESTED]
 - **The USB node of a keyboard without a boot interface** keeps its access (seen with udevadm 262.1, the "lighting declares keys" device).
+- **Controllers that the base names.** game-devices-udev (`71-8bitdo-gdu.rules`, `71-personal_communication_systems_inc-gdu.rules`) makes 24
+  named controllers joysticks before `72-tgos-input-access.rules` reads them (section 10). A keyboard with one of those names or USB numbers would keep
+  its node as a controller does.
 - **A Valve controller's lizard keys** (KI-109, D-077): the hidraw node that Steam Input reads stays, with the keys that the controller makes in
   lizard mode, and so does the node of any device that claims Valve's number and declares a keyboard and a vendor collection in one HID device.
 - **What udev-check does not follow:** a rule or hardware database entry that clears the touch and tablet properties before the file. libwacom's
@@ -236,3 +239,15 @@ was used.
 exception; the cost is written down, the wrong claims corrected, and the review's "no boot keyboard interface" idea rejected
 ([D-075](../../docs/decisions.md#d-075) alternatives (6) and (8)). RI-5: covered ([D-075](../../docs/decisions.md#d-075) alternative (9)). RI-6:
 a known issue ([KI-110](../../docs/known-issues.md)) and the upstream draft; TGOS's image does not change for it.
+
+## 10. The first builds on GitHub
+
+The first image builds of this fix on GitHub (Image checks run `49575720467`, 2026-12-15, both images) stopped at `udev-check`: the base's
+game-devices-udev rules set `ENV{ID_INPUT_JOYSTICK}="1"` before `72-tgos-input-access.rules` in 24 lines, which the check of RI-4 stops. Each line
+names one controller by its exact name (`8BitDo Pro 2`, ...; one prefix, `Twin USB Gamepad*`) or by 8BitDo's USB numbers (vendor `2dc8`), so that Steam
+Input and SDL read it as a controller; without them such a controller that input_id does not recognise would lose its node. `udev-check.py` now names
+each of the 24 lines as it stands (`KNOWN_GDU`), and only for this finding: the same line is still judged by every other check. A line that matches more (every 8BitDo name or product), stands in another file, or
+sets another property still stops the build. The lines, as the build printed them: `tests/fixtures/udev/game-devices-udev-lines.tsv`.
+Tests: `test_ri4_control_the_bases_game_controller_lines_pass` (fails on `257445f`) and
+`test_ri4_a_game_controller_line_that_matches_or_sets_more_still_stops_the_build` (4 cases, controls that pass on `257445f` too)
+([output](gdu-tests-on-257445f.txt)). Whether the GitHub build passes with them shows on the next push.
