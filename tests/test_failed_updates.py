@@ -433,12 +433,15 @@ def test_the_build_checks_the_script_and_the_greenboot_it_was_read_for():
 
 def test_every_file_kept_executable_is_installed_executable():
     """Final review B-1: step 3 of build.sh gave 0755 only below usr/bin and usr/libexec, so the greenboot hook, executable in git,
-    was installed 0644 and greenboot never ran it. The mode each file gets comes from build.sh's own case statement, run by bash."""
+    was installed 0644 and greenboot never ran it. The mode each file gets comes from build.sh's own case statement, run by bash. A file
+    is executable in the checkout exactly when git keeps it as 100755."""
     import subprocess
     build = (REPO / "image/build/build.sh").read_text()
     case = re.search(r'\n  case "\$f" in\n.*?\n  esac\n', build, re.S).group(0)
-    files = subprocess.run(["git", "ls-files", "-s", "image/files"], cwd=REPO, capture_output=True, text=True, check=True).stdout.splitlines()
-    executable = ["./" + ln.split("\t", 1)[1].removeprefix("image/files/") for ln in files if ln.startswith("100755 ")]
+    # The checkout's own modes, not git: CI runs the tests as root in a container, where git refuses the runner's checkout (dubious ownership).
+    root = REPO / "image/files"
+    executable = sorted("./" + p.relative_to(root).as_posix() for p in root.rglob("*")
+                        if not p.is_symlink() and p.is_file() and p.lstat().st_mode & 0o100)
     assert "./usr/lib/greenboot/green.d/50-tgos-failed-updates" in executable
     script = "for f in \"$@\"; do" + case + '  echo "$mode $f"; done'
     out = subprocess.run(["bash", "-c", script, "-", *executable], capture_output=True, text=True, check=True).stdout.split("\n")
