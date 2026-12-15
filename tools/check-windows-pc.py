@@ -10,13 +10,15 @@ your games that TGOS's list knows. It reads, through Windows' own functions:
   * the TPM's PCR values (TPM2_PCR_Read) and the measurement log of this start (Tbsi_Get_TCG_Log_Ex). TGOS's own parser (src/tgos/eventlog) must arrive at the
     TPM's values: this is what check MB-1 does on Linux, with the same log of the same firmware;
   * from that log: Secure Boot, the keys in the firmware's database, and programs that the firmware starts before the boot manager;
+  * from that log too: whether the firmware's KEK and db hold Microsoft's 2023 Secure Boot certificates (src/tgos/status/sbcerts.py), and from the
+    registry, Windows' own update of them (UEFICA2023Status);
   * whether the firmware has an IOMMU table (DMAR: Intel VT-d, IVRS: AMD-Vi), which it only offers while the IOMMU is switched on;
   * the TPM's maker and firmware version (TPM2_GetCapability), and whether AMD, Activision, ST or the Linux kernel name that firmware as faulty
     (src/tgos/status/tpminfo.py); on an AMD fTPM of a Zen 1 to Zen 3 processor, the faulTPM attack; on an Infineon TPM, whether the key in its
     endorsement certificate has the ROCA weakness (src/tgos/status/ekroca.py: the certificate is read, never printed or saved);
   * the board's maker and model, the BIOS's version and date, the chipset, and the firmware's Kernel DMA Protection flag, and whether the
     board's maker lists such boards as having the pre-boot DMA flaw (src/tgos/status/boardinfo.py).
-    These two never change the exit status.
+    These, and the certificates, never change the exit status.
 
 It cannot see what Linux will do on this PC. "Nothing found" is therefore no promise: it means that the known obstacles in the firmware are not there.
 
@@ -37,12 +39,14 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from tgos import games  # noqa: E402  (standard library only; the game list needs PyYAML)
 from tgos.eventlog import tcg  # noqa: E402  (standard library only)
-from tgos.status import boardinfo, tpminfo  # noqa: E402  (standard library only)
+from tgos.status import boardinfo, sbcerts, tpminfo  # noqa: E402  (standard library only)
 
 FIRMWARE_PCRS = range(8)
 THIRD_PARTY_CAS = (b"Microsoft Corporation UEFI CA 2011", b"Microsoft UEFI CA 2023")      # TGOS's shim is signed with both
 OK, FIX, INFO, UNKNOWN = "OK", "FIX", "INFO", "??"
 GUIDE = "docs/install-and-recovery.md, section 1"
+SERVICING = r"SYSTEM\CurrentControlSet\Control\SecureBoot\Servicing"     # Windows' own update of the 2023 certificates (KB5068202)
+MS_SERVICING = "https://support.microsoft.com/en-us/kb/5068202"
 
 
 # --- judging (no Windows needed; tests/test_check_windows_pc.py) ----------------------------------------------------------------------------------------
@@ -59,6 +63,25 @@ def device_path_kinds(data: bytes) -> list[tuple[int, int]]:
         out.append((kind, sub))
         path = path[size:]
     return out
+
+
+def secure_boot_variables(log) -> dict[str, bytes]:
+    """{name: data} of the Secure Boot variables that the firmware wrote into PCR 7. The data of EV_EFI_VARIABLE_DRIVER_CONFIG is digest-bound:
+    only entries that match count."""
+    broken = {e.index for e in tcg.check_all(log)}
+    var = {}
+    for e in log.events:
+        if e.pcr == 7 and e.type == tcg.EV_EFI_VARIABLE_DRIVER_CONFIG and e.index not in broken and len(e.data) >= 32:
+            chars, size = struct.unpack_from("<QQ", e.data, 16)
+            name = e.data[32:32 + 2 * chars].decode("utf-16-le", "replace")
+            var[name] = e.data[32 + 2 * chars:32 + 2 * chars + size]
+    return var
+
+
+def sb_certs(var: dict) -> sbcerts.SecureBootCerts:
+    """Microsoft's certificates in KEK and db as the firmware measured them at this start (tgos.status.sbcerts)."""
+    state = {b"\x01": "on", b"\x00": "off"}.get(var.get("SecureBoot"), "")
+    return sbcerts.describe({k: var.get(k) or None for k in ("PK", "KEK", "db")}, state)
 
 
 def assess(facts: dict) -> list[tuple[str, str, str]]:
@@ -102,14 +125,7 @@ def assess(facts: dict) -> list[tuple[str, str, str]]:
     if bad := tcg.check_all(log):
         add(INFO, "Measurement log", f"{len(bad)} entries whose text does not match their digest (TGOS ignores their text).")
 
-    # Firmware writes the Secure Boot variables into PCR 7. The data of EV_EFI_VARIABLE_DRIVER_CONFIG is digest-bound: only entries that match count.
-    broken = {e.index for e in tcg.check_all(log)}
-    var = {}
-    for e in log.events:
-        if e.pcr == 7 and e.type == tcg.EV_EFI_VARIABLE_DRIVER_CONFIG and e.index not in broken and len(e.data) >= 32:
-            chars, size = struct.unpack_from("<QQ", e.data, 16)
-            name = e.data[32:32 + 2 * chars].decode("utf-16-le", "replace")
-            var[name] = e.data[32 + 2 * chars:32 + 2 * chars + size]
+    var = secure_boot_variables(log)
     if var.get("SecureBoot") == b"\x01":
         add(OK, "Secure Boot", "on")
     else:
@@ -121,6 +137,7 @@ def assess(facts: dict) -> list[tuple[str, str, str]]:
                                      "firmware setup; without it no Linux starts with Secure Boot on.")
     else:
         add(OK, "Secure Boot keys", "the firmware accepts Microsoft's key for other systems, which signed TGOS's first boot program")
+    out.extend(assess_sb_certs(sb_certs(var), facts.get("sb_update")))
 
     # Programs that ran before the first one from a disk: TGOS does not accept a start with unknown programs before shim (MB-2, K-1).
     before, found = 0, False
@@ -187,6 +204,31 @@ def assess_board(info: dict | None) -> list[tuple[str, str, str]]:
     return out
 
 
+def assess_sb_certs(info: sbcerts.SecureBootCerts, update) -> list[tuple[str, str, str]]:
+    """INFO lines for Microsoft's 2023 Secure Boot certificates (tgos.status.sbcerts) and Windows' own update of them. INFO only: they never
+    change the exit status."""
+    what = "Secure Boot certificates"
+    lines = sbcerts.text_lines(info)
+    out = [(INFO, what, lines[0].split(": ", 1)[1] + " (at this start of the PC)")] + [(INFO, what, line.strip()) for line in lines[1:3]]
+    for n in info.notes:
+        src = f" ({', '.join(n.sources)})" if n.sources else ""
+        out.append((INFO, what, f"{n.text}{src}"))
+    if isinstance(update, dict) and isinstance(update.get("status"), str) and update["status"]:
+        err = update.get("error")
+        tail = f", error {err:#x}" if type(err) is int and err else ""
+        out.append((INFO, what, f"Windows' own update of them (UEFICA2023Status): {update['status'][:40]}{tail}. Windows writes them into the firmware "
+                                f"and they count from the next start on ({MS_SERVICING})"))
+    return out
+
+
+def certs_of(facts: dict) -> sbcerts.SecureBootCerts:
+    """The certificates as assess() sees them, from the measurement log; not read when there is no log that TGOS can use."""
+    try:
+        return sb_certs(secure_boot_variables(tcg.parse(facts.get("log") or b"")))
+    except (tcg.EventLogError, ValueError, struct.error):
+        return sbcerts.SecureBootCerts(error="no measurement log")
+
+
 def closing(facts: dict) -> list[str]:
     """Sentences after the summary when a TPM or board note asks for an update. Never changes the exit status."""
     def notes(key: str) -> list[dict]:
@@ -197,6 +239,9 @@ def closing(facts: dict) -> list[str]:
     if any(n.get("id") in FIRMWARE_NOTES or (n.get("id") == "ROCA" and n.get("level") == "warn") for n in tpm):
         out.append("The TPM's firmware or key is on a list of faulty ones (the INFO lines above). That does not stop TGOS, but a firmware update from the maker "
                    "of the board or PC is worth looking for, for Windows too.")
+    if any(n.level == "warn" and n.id in ("UEFI-CA-2023", "KEK-2023") for n in certs_of(facts).notes):
+        out.append("The firmware lacks some of Microsoft's 2023 Secure Boot certificates (the INFO lines above). That does not stop TGOS today, but "
+                   "Windows Update adds them on many PCs: keep Windows up to date, and look for a BIOS update from the maker.")
     if any(n.get("id") == "PREBOOT-DMA" and n.get("level") == "warn" for n in notes("board_info")):
         out.append("This board's BIOS is older than the fix for the pre-boot DMA flaw (the INFO lines above). That does not stop TGOS, but the newest BIOS "
                    "from the board's maker is worth installing first, for Windows too.")
@@ -297,6 +342,7 @@ def collect() -> dict:
         tables[t] = buf.raw[:min(got, 64)] if got and got <= size else None
         facts["tables"][t] = bool(size)
     reg = registry()
+    facts["sb_update"] = {"status": reg(SERVICING, "UEFICA2023Status"), "error": registry(int)(SERVICING, "UEFICA2023Error")}
     cpu = cpu_id(reg(r"HARDWARE\DESCRIPTION\System\CentralProcessor\0", "VendorIdentifier"),
                  reg(r"HARDWARE\DESCRIPTION\System\CentralProcessor\0", "Identifier"))
     bios = r"HARDWARE\DESCRIPTION\System\BIOS"
@@ -353,17 +399,17 @@ def collect() -> dict:
     return facts
 
 
-def registry():
-    """reg(key, name) -> the value under HKEY_LOCAL_MACHINE as a string, or None."""
+def registry(kind: type = str):
+    """reg(key, name) -> the value under HKEY_LOCAL_MACHINE if it is of `kind` (str, or int for a REG_DWORD), else None."""
     import winreg
 
-    def reg(key: str, name: str) -> str | None:
+    def reg(key: str, name: str):
         try:
             with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, key, 0, winreg.KEY_READ) as k:
                 v = winreg.QueryValueEx(k, name)[0]
         except OSError:
             return None
-        return v if isinstance(v, str) else None
+        return v if type(v) is kind else None
     return reg
 
 

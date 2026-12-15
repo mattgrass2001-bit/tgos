@@ -39,6 +39,7 @@ from dataclasses import asdict, dataclass, field
 from .. import games as _games
 from ..evidence import strict_b64decode
 from ..policy import checks as policy_checks
+from ..status.sbcerts import BY_ID as SB_CERT_IDS, store_line as sb_store_line
 from .actions import attest_command, mode_command, refresh_command
 
 MODEL_FORMAT = "tgos-dashboard-model/1"
@@ -206,6 +207,8 @@ TPM_NOTE = ("Read by `tgos status` (the TPM's maker and firmware version, the pr
 BOARD_NOTE = ("Read from the firmware by `tgos status` (the board's maker and model, the BIOS's version and date) and shown for "
               "information: no check and no verdict depends on it. The board makers name chipsets, not BIOS versions, so TGOS can tell "
               "only that a BIOS from before 2025 lacks the fix.")
+SB_CERTS_NOTE = ("Read from the firmware's KEK and db by `tgos status` and shown for information: no check and no verdict depends on it. "
+                 "A certificate counts when its bytes are exactly Microsoft's; other entries are counted, never named.")
 
 
 # --------------------------------------------------------------------------------------------------------------
@@ -401,7 +404,7 @@ class LibraryView:
     games_listed: int = 0                                   # how many installed games those are (a game in two launchers once)
     not_listed: list[str] = field(default_factory=list)     # names of installed games that the list does not know
     problems: list[str] = field(default_factory=list)
-    note: str = _games.NOT_A_PROMISE + " " + _games.NO_MATCH_YET
+    note: str = _games.NOT_A_PROMISE      # with a game list: games.promise_note(), which adds NO_MATCH_YET while no entry is fully_verified
 
 
 @dataclass
@@ -455,6 +458,18 @@ class BoardView:
 
 
 @dataclass
+class SbCertsView:
+    """Microsoft's Secure Boot certificates in the firmware, as `tgos status` read them (tgos.status.sbcerts, D-080). Shown only: no check
+    and no verdict depends on them."""
+    read: bool = False
+    status: str = "unknown"        # info | warn | unknown
+    text: str = "No status yet."
+    lines: list[str] = field(default_factory=list)       # "KEK: ...", "db: ..."
+    notes: list[dict] = field(default_factory=list)      # {"id", "level": warn | info, "text", "sources": [url, ...]}
+    note: str = SB_CERTS_NOTE
+
+
+@dataclass
 class DashboardModel:
     format: str
     generated_at: float
@@ -472,6 +487,7 @@ class DashboardModel:
     legend: dict
     tpm: TpmView = field(default_factory=TpmView)
     board: BoardView = field(default_factory=BoardView)
+    secure_boot_certs: SbCertsView = field(default_factory=SbCertsView)
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -1206,7 +1222,7 @@ def build_tpm(status: dict | None) -> TpmView:
 
 
 def _notes(raw: dict) -> list[dict]:
-    """The notes of a `tpm` or `board` block, each field checked."""
+    """The notes of a `tpm`, `board` or `secure_boot_certs` block, each field checked."""
     notes = []
     for n in raw.get("notes") if isinstance(raw.get("notes"), list) else []:
         if isinstance(n, dict) and n.get("level") in ("warn", "info") and isinstance(n.get("text"), str):
@@ -1232,6 +1248,30 @@ def build_board(status: dict | None) -> BoardView:
     dma = raw.get("dma_protection_text") if isinstance(raw.get("dma_protection_text"), str) else ""
     return BoardView(True, "warn" if any(n["level"] == "warn" for n in notes) else "info", _short_text(text or "a board"),
                      _short_text(dma), notes)
+
+
+def build_secure_boot_certs(status: dict | None) -> SbCertsView:
+    """The `secure_boot_certs` block of `tgos status --json`. Every field is checked: a missing or odd block shows as not reported. The
+    lines are rebuilt from the certificates' ids, so a block cannot put text of its own there."""
+    if not isinstance(status, dict):
+        return SbCertsView()
+    raw = status.get("secure_boot_certs")
+    if not isinstance(raw, dict):
+        return SbCertsView(text="Not reported: this status was measured by a tgos that does not read the Secure Boot certificates.")
+    if raw.get("read") is not True:
+        err = raw.get("error") if isinstance(raw.get("error"), str) else ""
+        return SbCertsView(text=_short_text("Not read" + (f": {err}" if err else ".")))
+    lines = []
+    for store in ("kek", "db"):
+        ids = raw.get(store) if isinstance(raw.get(store), list) else []
+        other = raw.get(f"{store}_other")
+        error = raw.get(f"{store}_error") if isinstance(raw.get(f"{store}_error"), str) else ""
+        lines.append(f"{store.upper() if store == 'kek' else store}: " + _short_text(sb_store_line(
+            [i for i in SB_CERT_IDS if i in ids], other if type(other) is int and 0 <= other < 100000 else 0, error)))
+    notes = _notes(raw)
+    text = raw.get("text") if isinstance(raw.get("text"), str) else ""
+    return SbCertsView(True, "warn" if any(n["level"] == "warn" for n in notes) else "info",
+                       _short_text(text or "Secure Boot certificates"), lines, notes)
 
 
 def _short_text(text: str, limit: int = 300) -> str:
@@ -1288,4 +1328,4 @@ def build_model(inp: Inputs) -> DashboardModel:
         format=MODEL_FORMAT, generated_at=now, source=source, platform=platform, verdict=verdict, mode=mode,
         summary=summary, groups=build_groups(rows), problems=build_problems(rows), attestation=att, games=games,
         actions=build_actions(inp, mode), notices=notices, legend=legend(gating), tpm=build_tpm(status),
-        board=build_board(status))
+        board=build_board(status), secure_boot_certs=build_secure_boot_certs(status))
