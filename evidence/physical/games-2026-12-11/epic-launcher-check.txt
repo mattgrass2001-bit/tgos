@@ -1,0 +1,6 @@
+# Epic Games Launcher for Linux, its own check of this PC for Easy Anti-Cheat, PHYSICAL, 2026-12-11 00:35 CST (the log's times are UTC).
+# EpicGamesLauncher-x86_64.AppImage, version 0.133.0+g3dfbc8d, 172128760 bytes, SHA-256 cce8768fe50531b6c9d3232e099bf8ffca05497970fa6a28c15235b31f1a03da, from Epic's own host.
+# Started once for 75 seconds with an empty home folder: no sign-in, no agreement accepted, no game installed, EAC's service not installed.
+
+## The line of the check
+   74: 2026-12-11T06:35:33.002478Z DEBUG eglv2_lib::compat::eac_readiness: src/compat/eac_readiness.rs:109: EAC readiness checked: 0 failing ([]) category=Compat.EacReadinessChecked count=0 duration_ms=24

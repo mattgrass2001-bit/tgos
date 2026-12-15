@@ -1,0 +1,42 @@
+# Unturned 3.26.3.16 (Steam 304930, build 26977927), the native Linux client, with BattlEye, PHYSICAL, 2026-12-11. The server is the project's own.
+# Lines from both logs, with their line numbers. Times are UTC (CST is six hours behind). <...> marks what was cut: player, ids, server code, home folder.
+# TGOS 0.1.7 in Protected Gaming Mode. Nobody played: the client was started with the server's code, stood in the world and ended after 15 minutes by its time limit.
+
+## Client (Client.log)
+   14: [2026-12-11 06:40:08] Game version: 3.26.3.16 Engine version: 2022.3.62f3
+   17: [2026-12-11 06:40:08] Platform: LinuxPlayer
+   18: [2026-12-11 06:40:08] Operating System: Linux 7.3 TGOS 45 64bit
+   20: [2026-12-11 06:40:08] Graphics Device Name: AMD Radeon RX 9070 XT (RADV GFX1201)
+   21: [2026-12-11 06:40:08] Graphics Device Type: Vulkan
+   78: [2026-12-11 06:40:17] Game version is up-to-date
+   84: [2026-12-11 06:40:18] Command-line connect server code: <server code> Password: ""
+   92: [2026-12-11 06:40:18] Server name: "TGOS BattlEye test"
+   96: [2026-12-11 06:40:18] Server is VAC secure: True
+   97: [2026-12-11 06:40:18] Server has (official) third-party anti-cheat enabled: True
+  132: [2026-12-11 06:40:22] Accepted by server
+  133: [2026-12-11 06:40:22] Loading BattlEye client library from: ~/.local/share/Steam/steamapps/common/Unturned/BattlEye/BEClient_x64.so
+  134: [2026-12-11 06:40:22] BattlEye client message: Initialized (v1.249)
+  138: [2026-12-11 06:40:22] BattlEye client message: Config entry: GameID unturned
+  139: [2026-12-11 06:40:22] BattlEye client message: Config entry: MasterPort 27035
+  140: [2026-12-11 06:40:24] BattlEye client message: Server computed GUID: <BE GUID>
+  141: [2026-12-11 06:40:46] Long delay between Updates: 5.077047s
+  142: [2026-12-11 06:55:07] Application quitting
+  147: [2026-12-11 06:55:07] Disconnecting: application quitting
+  148: [2026-12-11 06:55:07] Shutting down BattlEye client
+  149: [2026-12-11 06:55:07] BattlEye client shutdown result: True
+  152: [2026-12-11 06:55:07] Disconnected
+  153: [2026-12-11 06:55:07] Finished quitting
+
+## Server (Unturned dedicated server, Steam 1110390, build 26977943; Server_TGOS.log)
+   11: [2026-12-11 06:37:03] Game version: 3.26.3.16 Engine version: 2022.3.62f3
+   16: [2026-12-11 06:37:03] Successfully set name to TGOS BattlEye test!
+   81: [2026-12-11 06:37:09] Loading BattlEye server library from: /srv/server/BattlEye/BEServer_x64.so
+   82: [2026-12-11 06:37:09] BattlEye Print: Initialized (v1.218)
+  139: [2026-12-11 06:40:20] Received authentication request from queued player <steam id>[0] "<player>"
+  141: [2026-12-11 06:40:22] Accepting queued player <steam id>[0] "<player>"
+  142: [2026-12-11 06:40:22] BattlEye Print: Player #0 <player> ([redacted]:0) connected
+  143: [2026-12-11 06:40:22] BattlEye Print: Player #0 <player> - BE GUID: <BE GUID>
+  145: [2026-12-11 06:40:22] BattlEye Print: Connected to BE Master
+  146: [2026-12-11 06:55:07] Removing player steamid:<steam id> due to transport failure (ClosedByPeer Reason: 2999 Message: "Application closed connection")
+  147: [2026-12-11 06:55:07] Disconnecting: PlayerID: <steam id> Name: <player> Character: <cut>
+  148: [2026-12-11 06:55:07] BattlEye Print: Player #0 <player> disconnected

@@ -1,11 +1,16 @@
 # Physical-hardware validation protocol
 
-No physical PC has run TGOS yet. Every lab result so far uses OVMF, swtpm and an emulated IOMMU (virtual) and is labelled
-as such. Two links have been validated on physical hardware, both on the Windows PC this project is developed on: the EK certificate chain of its Intel PTT
+Only one physical PC has run TGOS so far: the PC this project is developed on, with Intel PTT (the first class
+below). 0.1.7 was installed on it by hand, next to Windows. Step 3 gave `met` there, and so did step 4, but with the verifier
+on the same PC instead of a second machine. Of step 6 only its first part was run, the tests that need no restart, and it
+passed. Steps 5, 7 and 8 were not run, so this PC is not "physically validated" yet
+([evidence](../evidence/physical/first-start-2026-12-10.md), DEVELOPMENT.md E-062 to E-064, E-067).
+Every lab result uses OVMF, swtpm and an emulated IOMMU (virtual) and is labelled
+as such. Two links had been validated on the same PC before, under Windows: the EK certificate chain of its Intel PTT
 ([evidence](../evidence/physical/intel-ptt-ek-chain.md)), and that TGOS's parser gets from the log of its firmware exactly the values in its TPM
 ([evidence](../evidence/physical/windows-precheck.md)). This protocol closes the remaining gap on a **dedicated test
-machine** (never the development host: installing Linux changes its boot configuration, which the project rules forbid
-without explicit permission).
+machine**: installing Linux changes a PC's boot configuration, which the project rules forbid on the development host
+without explicit permission. For that first PC the project lead gave it.
 
 ## Equipment matrix (minimum)
 | Class | Example | Why |
@@ -22,13 +27,12 @@ without explicit permission).
 1. **Firmware.** Load defaults; enable TPM 2.0, VT-d/AMD-Vi (and "Kernel DMA protection"/pre-boot DMA protection if
    offered); Secure Boot **enabled with the standard (Microsoft) keys**; record firmware version and Secure Boot db/dbx
    update state.
-2. **Install** TGOS 0.1.7 from its ISO ([install-and-recovery.md §2](install-and-recovery.md#2-install-from-the-iso)), or 0.1.6
-   from the stick below: an installed 0.1.6 follows `stable` and so gets 0.1.7 with its daily update (shown in a lab VM,
-   below). The installer of 0.1.7 is built the same way as that of 0.1.6 ([0.1.7](../evidence/M4/0.1.7/iso/artifacts.txt),
-   [0.1.6](../evidence/M4/0.1.6/iso/artifacts.txt)), but it has not been installed by hand or written to a stick yet.
-   On Windows, `tools\write-usb.ps1` writes the ISO to a USB stick and reads it back. The first real stick was made with it,
-   from the 0.1.6 installer: read back, it was identical to the ISO, bit by bit ([evidence](../evidence/physical/usb-stick-0.1.6.txt)).
-   It still holds 0.1.6, and no PC has been started from it yet.
+2. **Install** TGOS 0.1.7 from its ISO ([install-and-recovery.md §2](install-and-recovery.md#2-install-from-the-iso)). On the first
+   physical PC the first try stopped at the boot files of an old Linux, and the second went through
+   ([PHYSICAL](../evidence/physical/first-install-2026-12-10.md), E-062, E-063).
+   On Windows, `tools\write-usb.ps1` writes the ISO to a USB stick and reads it back. The stick for that PC was made with it,
+   from the 0.1.7 installer and a data partition: read back, it was identical to the image written, bit by bit
+   ([evidence](../evidence/physical/usb-stick-0.1.7.txt)).
    Since 0.1.6 an installed TGOS looks at `ghcr.io/mattgrass2001-bit/tgos:stable` once a day and takes a new version only
    with a signature of one of the project's two update keys. These keys are for update images only: they are not in the boot
    chain, which is unchanged. The packages on GitHub have been public since 2026-12-10, and since 11:23 CST that day `stable`
@@ -41,9 +45,13 @@ without explicit permission).
    restart 0.1.7 ran and followed `stable`, and `tgos status` said met on a virtual TPM; all 33 checks passed
    ([VIRTUAL](../evidence/M5/0.1.7/github-update.txt)). The lab started that service at once over ssh
    (`sudo systemctl start uupd.service`) instead of waiting for its timer at 04:00.
-   **Not shown yet: the daily update started by its own timer, a version taken back on GitHub, and anything on a physical PC.**
-   To test one version from start to end, run `ujust tgos-updates hold` once the machine runs 0.1.7 (with 0.1.6 from the
-   stick: after its daily update and a restart) and record `sudo bootc status`; `ujust tgos-updates` ends the hold.
+   **Not shown yet: a version taken back on GitHub, and a change of version on a physical PC.**
+   On the first physical PC the updater app's "Start update" asked GitHub, accepted the signed image and found the version that
+   already runs ([PHYSICAL](../evidence/physical/first-start-2026-12-10.md), E-064). The daily update, started by its own
+   timer, asked GitHub's `stable` there under the signature rule and found no newer version
+   ([PHYSICAL](../evidence/physical/first-start-2026-12-10/update-by-timer.txt), E-069).
+   To test one version from start to end, run `ujust tgos-updates hold` once the machine runs 0.1.7
+   and record `sudo bootc status`; `ujust tgos-updates` ends the hold.
    `hold` and `nvidia` load from GitHub's registry too. In both lab VMs `hold` worked, run as root over ssh. In the second
    one, on 0.1.7, `nvidia` loaded the NVIDIA image from GitHub the same way, and `desktop` changed back; all 17 checks
    passed, in a VM without an NVIDIA card ([VIRTUAL](../evidence/M5/0.1.7/github-nvidia.txt)).
@@ -53,12 +61,14 @@ without explicit permission).
    The desktop's password window named the `bootc switch` command; after the password the virtual PC followed
    `ghcr.io/mattgrass2001-bit/tgos:0.1.6`. `ujust tgos-updates` asked for the password the same way and ended the hold:
    the virtual PC followed `stable` again ([VIRTUAL](../evidence/M5/0.1.6/by-hand-public/README.md)). Both times the
-   operator was the project's AI assistant, not a human tester. A physical PC is still untested.
+   operator was the project's AI assistant, not a human tester. On a physical PC `hold` is still untested.
    The known issues of 0.1.6 in this helper ([install-and-recovery.md §6](install-and-recovery.md#6-updates)) are fixed in
    0.1.7, tested with the real bootc, ostree and rpm-ostree on test images ([VIRTUAL](../evidence/M4/0.1.7/helper.txt)).
    One matters here: in 0.1.6 `nvidia` ends a hold without saying so; in 0.1.7 it keeps the hold. On an NVIDIA machine that
    still runs 0.1.6, change the image first and run `hold` after the restart.
-   **The installation erases the disk you choose.** If the machine has several disks, the installer selects none by itself: mark only
+   **The installation erases the disk you choose,** unless TGOS goes into empty space on it, next to Windows
+   ([install-and-recovery.md §2](install-and-recovery.md#2-install-from-the-iso), step 4).
+   If the machine has several disks, the installer selects none by itself: mark only
    the one for TGOS, and check its name and size. When 0.1.5 was installed by hand in the lab, the disk that was not chosen
    stayed bit-identical ([VIRTUAL](../evidence/M5/0.1.5/by-hand/README.md)). When 0.1.6 was installed by hand, the other disk
    stayed bit-identical too, after the installation and again after the first start ([VIRTUAL](../evidence/M5/0.1.6/by-hand/README.md)).
@@ -74,7 +84,7 @@ without explicit permission).
 4. **Attest** against a verifier on a second machine that trusts only physical anchors. On the verifier machine, in this
    repository (Python 3 with the `cryptography` package, version 42 or newer):
    ```
-   PYTHONPATH=src python3 -m tgos verifier --host 0.0.0.0 --state ./verifier-state --require-physical \
+   PYTHONPATH=src python3 -m tgos verifier --host 0.0.0.0 --state ~/tgos-verifier-state --require-physical \
        --trust-physical-dir data/tpm-roots/physical --physical-intermediates-dir data/tpm-roots/intermediates
    curl -s http://127.0.0.1:8080/v1/verifier     # in a second terminal: note "public_key"
    ```
@@ -95,11 +105,28 @@ without explicit permission).
    - Some firmware TPMs (AMD, some Intel) do not store their EK certificate. The agent then fetches it from the TPM vendor's
      service, so the test machine needs internet access. `ONLINE_EK_CERT=no` in `/etc/tgos/attestation.conf` stops that.
    - Stop the verifier after the test. It is a development tool without the limits a public service needs, and it keeps
-     all evidence in its state directory.
+     its private key and all evidence, with the TPM's certificate, in its state directory: keep that outside this repository.
 5. **General mode.** `sudo tgos mode general --reboot`; repeat 3-4 with other file names. Expected: `not_met`, exit code 1;
    locally K-3, K-4 and IO-1 fail; remotely K-2 fails too and K-5 is unknown. PM-2 is `n/a`. The next reboot is protected
    again.
-6. **Negative tests.** Run them by hand; physical-only items are marked *. The automated suite (`tests/system`) drives lab
+6. **Negative tests.** First the ones that need no restart, with the test machine's own TPM. On the test machine, in Protected
+   Gaming Mode, with every game closed, in a copy of this repository:
+   ```
+   sudo python3 -B lab/suite/physical.py --out ~/tgos-security
+   ```
+   It takes three minutes: foreign keys, old, late and changed evidence, a forged result, and a sysctl that root changes.
+   Expected: `0 failed`. It has passed on the first PC ([PHYSICAL](../evidence/physical/security-2026-12-11.md), E-067).
+   Publish only `summary.txt` and `summary.json`: the folder `raw` beside them holds the TPM's certificate.
+
+   **Right before a restart,** with Steam closed too, the test of the kernel itself: foreign modules, `/dev/mem`, a CPU
+   register, kexec. Give it a new folder.
+   ```
+   sudo python3 -B lab/suite/physical.py --out ~/tgos-security-kernel --only N-08a
+   ```
+   The kernel must refuse everything, but it keeps the names of the refused modules in its list of measured files until it is
+   restarted, and nobody knows what an anti-cheat makes of that. So start no game in between. This one is still to be run.
+
+   **The rest by hand;** physical-only items are marked *. The automated suite (`tests/system`) drives lab
    VMs only, but its [0.1.7 report](../evidence/M6/tgos-dev-0.1.7/security-report.md) shows the expected outcome of most of
    them. Undo each change before the next test.
    - Firmware and keys: Secure Boot off; TPM disabled in firmware; IOMMU disabled in firmware*; a rogue MOK enrolled via
@@ -107,10 +134,8 @@ without explicit permission).
    - Measured parameters: `sudo rpm-ostree kargs --append=iommu=pt` and reboot (IO-1 and K-6 fail); the same with
      `mitigations=off` (K-6 fails). Undo with `--delete=` and reboot.
    - Runtime enforcement: `sudo systemctl mask tgos-protected-hardening.service` and reboot (PM-2 fails; undo with `unmask`
-     and reboot); `sudo sysctl kernel.dmesg_restrict=0` (PM-2 fails, K-9 warns; undo with
-     `sudo systemctl restart tgos-protected-sysctl.service`).
-   - Attacks: kexec from General mode into a protected command line; unsigned module load, `/dev/mem` and MSR writes in
-     protected mode; evidence replay and tampering against the verifier.
+     and reboot).
+   - Attack: kexec from General mode into a protected command line.
 7. **DMA** (*, requires equipment such as a PCIe DMA test card under a lab safety plan): in protected mode, attempt reads of
    a test process's memory; expected: IOMMU faults logged (`dmesg | grep -i DMAR`/`AMD-Vi`), no data returned. Record as
    "not executed" if the equipment is unavailable — never infer the result.
@@ -134,7 +159,10 @@ the word and the command that removes it (`sudo rpm-ostree kargs --delete='<word
 - K-6 is a reject list. A pass does not prove that an unusual parameter is harmless, so keep `/proc/cmdline` with the results.
 
 **PM-2 (runtime enforcement)** passes locally (basis `runtime`) and remotely (basis `attester-reported`). It fails:
-- while the boot splash is still running (`plymouthd` in the detail): log in and run `tgos status` again;
+- while the boot splash is still running (`plymouthd` in the detail): log in and run `tgos status` again. TGOS's own check
+  during the start hit that moment at every start of the first physical PC that reached it, 9 of 9 from 2026-12-10 to 14
+  ([PHYSICAL](../evidence/physical/starts-2026-12-10-to-14.txt); [known-issues.md](known-issues.md), KI-01). In the first
+  start the next check passed ([PHYSICAL](../evidence/physical/first-start-2026-12-10.md), E-064);
 - if a measured sysctl was changed after boot: the detail names it and both values;
 - if `tgos-protected-hardening` or `tgos-protected-sysctl` is masked or failed. On real hardware a failed unit is a finding:
   save `journalctl -b -u tgos-protected-hardening.service` and `/run/tgos/protected-hardening.json`.

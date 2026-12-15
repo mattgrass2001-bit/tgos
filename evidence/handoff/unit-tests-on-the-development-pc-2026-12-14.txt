@@ -1,0 +1,66 @@
+# Unit tests of main (5c9b454, = TGOS 0.1.7 plus documents) on the development PC itself, outside the lab, 2026-12-14.
+# The PC runs TGOS 0.1.7; Python 3.15.2 with the system's cryptography, PyYAML and PyGObject, and pytest 9.2.0 in a venv
+# (python3 -m venv --system-site-packages; pip install pytest). Run from a copy of the tree (git archive), not as root:
+#   PYTHONPATH=src PYTHONDONTWRITEBYTECODE=1 VENV/bin/python -m pytest -q -rs -p no:cacheprovider bench/tests tests
+# The one failure is the test's, not the product's: the test expects no /run/tgos/status.json, and this PC, which runs TGOS, has one.
+# The 37 skips need ISO tools (xorriso, ...), root, or files that only the lab has. In the lab the release build of 0.1.7 had 1 skip
+# (evidence/M4/0.1.7/unit-tests.txt). The account name in a temporary path is replaced by USER.
+........................................................................ [  4%]
+s.............................................................s......... [  8%]
+................................s....................................... [ 12%]
+........................................................................ [ 16%]
+........................................................................ [ 20%]
+........................................................................ [ 24%]
+........................................................................ [ 28%]
+........................................................................ [ 32%]
+.....................s..ssssssssssssssssssssssssssssss.................. [ 36%]
+........................................................................ [ 41%]
+........................................................................ [ 45%]
+........................................................................ [ 49%]
+........................................................................ [ 53%]
+..............F.s....................................................... [ 57%]
+.......................................................s................ [ 61%]
+........................................................................ [ 65%]
+........................................................................ [ 69%]
+........................................................................ [ 73%]
+..........s............................................................. [ 78%]
+........................................................................ [ 82%]
+........................................................................ [ 86%]
+........................................................................ [ 90%]
+........................................................................ [ 94%]
+........................................................................ [ 98%]
+.........................                                                [100%]
+=================================== FAILURES ===================================
+____________ test_tgos_run_dir_is_ignored_without_the_testing_flag _____________
+
+tmp_path = PosixPath('/tmp/pytest-of-USER/pytest-0/test_tgos_run_dir_is_ignored_w0')
+
+    def test_tgos_run_dir_is_ignored_without_the_testing_flag(tmp_path):
+        d = forged_status_dir(tmp_path)
+        m = dump_model({"TGOS_RUN_DIR": str(d)})
+>       assert m["source"]["kind"] != "helper" and m["source"]["path"] == "/run/tgos/status.json"
+E       AssertionError: assert ('helper' != 'helper')
+
+tests/test_round4_protocol.py:592: AssertionError
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_boot_path.py:372: AlmaLinux shim package only present in the tgos-lab distro
+SKIPPED [1] tests/test_bootpath_anchor.py:254: grub2-efi-x64-cc package only unpacked in the tgos-lab distro
+SKIPPED [1] tests/test_bootpath_anchor.py:540: verified grub2-efi-x64 packages only unpacked in the tgos-lab distro
+SKIPPED [1] tests/test_image_runtime.py:317: this process has no CAP_SYS_RAWIO in its bounding set
+SKIPPED [1] tests/test_interactive_iso.py:94: needs bash, xorriso, cpio, implantisomd5, checkisomd5, mformat, mmd, mcopy, sfdisk, sha256sum
+SKIPPED [1] tests/test_interactive_iso.py:118: needs bash, xorriso, cpio, implantisomd5, checkisomd5, mformat, mmd, mcopy, sfdisk, sha256sum
+SKIPPED [3] tests/test_interactive_iso.py:130: needs bash, xorriso, cpio, implantisomd5, checkisomd5, mformat, mmd, mcopy, sfdisk, sha256sum
+SKIPPED [8] tests/test_interactive_iso.py:141: needs bash, xorriso, cpio, implantisomd5, checkisomd5, mformat, mmd, mcopy, sfdisk, sha256sum
+SKIPPED [4] tests/test_interactive_iso.py:147: needs bash, xorriso, cpio, implantisomd5, checkisomd5, mformat, mmd, mcopy, sfdisk, sha256sum
+SKIPPED [1] tests/test_interactive_iso.py:155: needs bash, xorriso, cpio, implantisomd5, checkisomd5, mformat, mmd, mcopy, sfdisk, sha256sum
+SKIPPED [10] tests/test_interactive_iso.py:167: needs bash, xorriso, cpio, implantisomd5, checkisomd5, mformat, mmd, mcopy, sfdisk, sha256sum
+SKIPPED [1] tests/test_interactive_iso.py:209: needs bash, xorriso, cpio, implantisomd5, checkisomd5, mformat, mmd, mcopy, sfdisk, sha256sum
+SKIPPED [1] tests/test_interactive_iso.py:219: needs bash, xorriso, cpio, implantisomd5, checkisomd5, mformat, mmd, mcopy, sfdisk, sha256sum
+SKIPPED [1] tests/test_round4_protocol.py:607: needs root to create root/non-root files
+SKIPPED [1] tests/test_round4c.py:425: kernel image not in the lab
+SKIPPED [1] tests/test_vectors_core.py:129: no GRUB command line in UKI boots
+1 failed, 1715 passed, 37 skipped in 36.85s
+
+real	0m37.112s
+user	0m16.768s
+sys	0m2.063s

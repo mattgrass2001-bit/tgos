@@ -1,5 +1,5 @@
 # The USB stick for the move to a Linux machine (2026-12-10, development PC, Windows): the TGOS 0.1.7 installer plus a data partition,
-# written and read back with tools/write-usb.ps1. PHYSICAL as far as the stick goes. No PC has been started from it yet.
+# written and read back with tools/write-usb.ps1. PHYSICAL as far as the stick goes; the last three lines say which PC was started from it.
 #
 # What the stick holds (an 8,339,259,392-byte image, SHA-256 21f4517fac4f50bd2dacfa8ed06f1626d289a0fcd2c058795d6923bf784868a4):
 #   partitions 1 and 2: the 0.1.7 installer, release/tgos-45.20261125-tgos.0.1.7-x86_64-installer.iso (SHA-256 67f807a8...), at the start of the stick
@@ -56,3 +56,6 @@
 #   main at b4207c0, the tags v0.1.6 and v0.1.7, and no file name with the old user name). 20 files; SHA256SUMS (SHA-256 5bae2a84...) lists
 #   them all and all 20 match on the stick. Only files on the FAT32 partition were written; partitions 1 and 2, the installer, were not touched.
 #   The whole-stick SHA-256 21f4517f... above no longer describes the stick, because the data partition changed (14:35 and now).
+# Afterwards (2026-12-10, 20:07 to 23:30 CST): the lead started their PC from it and installed 0.1.7 by hand, next to Windows. The first try, at
+#   20:07, stopped at an old Linux's GRUB file (E-062, first-install-2026-12-10.md); the second went through (E-063), and the installed TGOS
+#   started at 23:30 (E-064, first-start-2026-12-10.md).

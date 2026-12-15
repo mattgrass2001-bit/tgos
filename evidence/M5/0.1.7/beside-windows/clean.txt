@@ -1,0 +1,33 @@
+=================== [02:42:43Z] tgos-beside: a disk like the PC's: EFI partition (clean), MSR, Windows, 100 GB free, recovery
+EFI folders: Boot Microsoft | grub.cfg of another Linux: 0 | 62 MB free
+   1            2048          206847   100.0 MiB   EF00  
+   2          206848          239615   16.0 MiB    0C01  
+   3          239616        17016831   8.0 GiB     0700  
+   4       232935424       234880990   950.0 MiB   2700  
+
+=================== [02:42:48Z] tgos-beside: the installer: tgos-45.20261125-tgos.0.1.7-x86_64-LAB-unattended.iso, changed to keep all partitions and use the free space
+[lab 20:43:04] vTPM provisioned (EK certificate issuer: lab CA in /srv/tgos-lab/swtpm-ca)
+[lab 20:43:04] created VM tgos-beside at /srv/tgos-lab/vms/tgos-beside (ssh port 2230)
+
+=================== [02:43:04Z] tgos-beside: installation
+[lab 20:43:04] started tgos-beside (pid 2377; 3072 MiB; sb=on tpm=on iommu=on; ssh 127.0.0.1:2230)
+the installer ended after 1271s
+
+[exited with code 0]
+# The script stopped here on an empty search result (a fault of the test, corrected since); the installer had ended normally: 'The installation has finished.',
+# 'systemctl --no-wall poweroff', and no grub2-mkconfig error in its log. The first start of the installed system, with the corrected script:
+
+=================== [03:04:35Z] tgos-beside: first start: the blue screen (key), then TGOS
+[lab 21:04:36] started tgos-beside (pid 4944; 3072 MiB; sb=on tpm=on iommu=on; ssh 127.0.0.1:2230)
+enrollment confirmed; VM rebooting
+system: TGOS (Bazzite-based) 45.20261125-tgos.0.1.7
+SecureBoot enabled
+/sysroot /dev/vda6[/root] btrfs
+vda    112G: vda1 100M vfat | vda2 16M | vda3 8G ntfs | vda4 950M ntfs | vda5 2G ext4 | vda6 101G btrfs
+ostree boot loader setting: [none]
+BootCurrent: 0004   BootOrder: 0004,0003,0000,0001   Boot0004* Bazzite HD(1,GPT,...)/\EFI\fedora\shimx64.efi
+tgos status exit: 3 (3 = met on a virtual TPM)
+EFI folders now: Boot fedora Microsoft (52 MB free)
+Windows' boot files: all 138 unchanged
+Windows and recovery partitions: unchanged
+RESULT: installed next to Windows, starts, Windows untouched

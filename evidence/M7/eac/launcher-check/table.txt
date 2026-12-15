@@ -1,0 +1,19 @@
+stock                    | launcher: Lockdown, KexecEnabled, IommuDisabled, IommuPassthrough                                  | tgos status: not_met: K-3, K-4, IO-1
+lockdown                 | launcher: KexecEnabled, IommuDisabled, IommuPassthrough                                            | tgos status: not_met: K-4, IO-1
+kexec                    | launcher: Lockdown, IommuDisabled, IommuPassthrough                                                | tgos status: not_met: K-3, IO-1
+kexec-at-run-time        | launcher: Lockdown, KexecEnabled, IommuDisabled, IommuPassthrough                                  | tgos status: not_met: K-3, K-4, IO-1
+iommu-on                 | launcher: Lockdown, KexecEnabled, IommuPassthrough                                                 | tgos status: not_met: K-3, K-4, IO-1
+passthrough-0            | launcher: Lockdown, KexecEnabled, IommuDisabled                                                    | tgos status: not_met: K-3, K-4, IO-1
+iommu-both               | launcher: Lockdown, KexecEnabled                                                                   | tgos status: not_met: K-3, K-4
+four                     | launcher: nothing missing                                                                          | tgos status: met_on_virtual_tpm
+four-confidentiality     | launcher: Lockdown                                                                                 | tgos status: not_met: (undecided: K-3)
+four-iommu-pt            | launcher: IommuPassthrough                                                                         | tgos status: not_met: IO-1, K-6
+four-no-bpf-lsm          | launcher: BpfLsm                                                                                   | tgos status: not_met: K-5
+four-no-btf              | launcher: Btf                                                                                      | tgos status: not_met: K-6
+four-no-tpm              | launcher: Tpm2                                                                                     | tgos status: not_met: TPM-1, MB-1, K-2, K-3, K-4 (undecided: K-6, MB-2, SB-2, SB-3, K-1)
+four-no-secure-boot      | launcher: SecureBoot, SetupMode                                                                    | tgos status: not_met: MB-2, SB-1, SB-2, K-1
+four-no-iommu            | launcher: IommuDisabled                                                                            | tgos status: not_met: IO-1
+no-secure-boot           | launcher: SecureBoot, SetupMode, Lockdown, KexecEnabled, IommuDisabled, IommuPassthrough           | tgos status: not_met: MB-2, SB-1, SB-2, K-1, K-2, K-3, K-4, IO-1
+unsigned-module          | launcher: SecureBoot, SetupMode, Lockdown, ModuleSignatures, KexecEnabled, IommuDisabled, IommuPassthrough | tgos status: not_met: MB-2, SB-1, SB-2, K-1, K-2, K-3, K-4, IO-1
+four-foreign-key         | launcher: nothing missing                                                                          | tgos status: not_met: SB-3
+four-sha1-only           | launcher: nothing missing                                                                          | tgos status: not_met: MB-1, K-2, K-3, K-4 (undecided: K-6, MB-2, SB-2, SB-3, K-1)

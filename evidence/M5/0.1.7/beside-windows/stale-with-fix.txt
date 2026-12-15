@@ -1,0 +1,49 @@
+
+=================== [03:03:09Z] tgos-fixed: a disk like the PC's: EFI partition (stale), MSR, Windows, 100 GB free, recovery
+EFI folders: Boot fedora Microsoft | grub.cfg of another Linux: 1 | 51 MB free
+   1            2048          206847   100.0 MiB   EF00  
+   2          206848          239615   16.0 MiB    0C01  
+   3          239616        17016831   8.0 GiB     0700  
+   4       232935424       234880990   950.0 MiB   2700  
+
+=================== [03:03:16Z] tgos-fixed: the installer: tgos-45.20261125-tgos.0.1.7-x86_64-LAB-unattended.iso, changed to keep all partitions and use the free space, plus shared-efi.ks
+[lab 21:03:35] vTPM provisioned (EK certificate issuer: lab CA in /srv/tgos-lab/swtpm-ca)
+[lab 21:03:35] created VM tgos-fixed at /srv/tgos-lab/vms/tgos-fixed (ssh port 2231)
+
+=================== [03:03:35Z] tgos-fixed: installation
+[lab 21:03:36] started tgos-fixed (pid 4803; 3072 MiB; sb=on tpm=on iommu=on; ssh 127.0.0.1:2231)
+the installer ended after 746s
+TGOS: the boot partition has files of a Linux that is no longer on this PC (d308be2a-9e6e-48f9-a852-ce281c53a2d1); TGOS replaces them
+TGOS: ostree leaves the boot loader configuration to bootupd (sysroot.bootloader=none)
+INSTALLATION: finished
+
+=================== [03:16:01Z] tgos-fixed: first start: the blue screen (key), then TGOS
+[lab 21:16:01] started tgos-fixed (pid 7430; 3072 MiB; sb=on tpm=on iommu=on; ssh 127.0.0.1:2231)
+enrollment confirmed; VM rebooting
+system: TGOS (Bazzite-based) 45.20261125-tgos.0.1.7
+SecureBoot enabled
+/sysroot /dev/vda6[/root] btrfs
+NAME   SIZE FSTYPE
+vda    112G 
+├─vda1 100M vfat
+├─vda2  16M 
+├─vda3   8G ntfs
+├─vda4 950M ntfs
+├─vda5   2G ext4
+└─vda6 101G btrfs
+ostree boot loader setting: [none]
+BootCurrent: 0004
+BootOrder: 0004,0003,0000,0001
+Boot0000* BootManagerMenuApp	FvVol(7cb8bdc9-f8eb-4f34-aaea-3ee4af6516a1)/FvFile(eec25bdc-67f2-4d95-b1d5-f81b2039d11d)
+Boot0001* EFI Firmware Setup	FvVol(7cb8bdc9-f8eb-4f34-aaea-3ee4af6516a1)/FvFile(462caa21-7614-4503-836e-8ab6f4662331)
+Boot0003* UEFI Misc Device	PciRoot(0x0)/Pci(0x1,0x0){auto_created_boot_option}
+Boot0004* Bazzite	HD(1,GPT,b0f15c3c-80db-42b4-87f4-3d87124c72b5,0x800,0x32000)/\EFI\fedora\shimx64.efi
+tgos status exit: 3 (3 = met on a virtual TPM)
+EFI folders now: Boot fedora Microsoft 
+   51
+Windows' boot files: all 138 unchanged
+Windows and recovery partitions: unchanged
+[lab 21:17:08] tgos-fixed stopped
+RESULT: installed next to Windows, starts, Windows untouched
+
+[exited with code 0]

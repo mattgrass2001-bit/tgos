@@ -1,0 +1,62 @@
+# The PC and the system at its first start (PHYSICAL), read on 2026-12-11 00:27:36 -0600. The file system's and the partition's ids are cut.
+
+## Board and firmware (no serial numbers)
+board: Gigabyte Technology Co., Ltd. Z890 EAGLE WIFI7; firmware: F21, 06/11/2026; CPU: Intel(R) Core(TM) Ultra 7 270K Plus
+
+## Kernel and command line
+7.3.5-ogc3.1.fc45.x86_64
+BOOT_IMAGE=(hd1,gpt5)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 ostree=/ostree/boot.1/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected rhgb quiet root=UUID=(cut) vconsole.keymap=us rootflags=subvol=root rw bluetooth.disable_ertm=1
+
+## The installed image (sudo bootc status, the booted part)
+{
+ "image": {
+  "image": "ghcr.io/mattgrass2001-bit/tgos:stable",
+  "signature": "containerPolicy",
+  "transport": "registry"
+ },
+ "version": "45.20261125-tgos.0.1.7",
+ "imageDigest": "sha256:2f3b51216dadbe918aed5335729beeba2026ec08b0cd77e66478d166a19b3822"
+}
+
+## Boot entries (sudo efibootmgr)
+BootCurrent: 0000
+Timeout: 1 seconds
+BootOrder: 0000,0004
+Boot0000* Bazzite	HD(1,GPT,(cut),0x800,0x32000)/\EFI\fedora\shimx64.efi
+Boot0004* Windows Boot Manager	HD(1,GPT,(cut),0x800,0x32000)/\EFI\Microsoft\Boot\bootmgfw.efi …
+
+## Start (systemd-analyze; systemctl is-system-running; failed units)
+Startup finished in 13.817s (firmware) + 5.997s (loader) + 3.540s (kernel) + 3.605s (initrd) + 11.565s (userspace) = 38.525s 
+graphical.target reached after 11.564s in userspace.
+# journalctl --list-boots, 2026-12-11 01:19 CST: one start only, since Thu 2026-12-10 23:30:07 CST
+running
+0
+
+## Lockdown, security modules, IOMMU groups
+none [integrity] confidentiality
+lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm
+     30 DMA
+DMAR faults in the kernel log: 0
+
+## Graphics (glxinfo -B, vulkaninfo --summary)
+    Accelerated: yes
+OpenGL vendor string: AMD
+OpenGL renderer string: AMD Radeon RX 9070 XT (radeonsi, gfx1201, ACO, DRM 3.64, 7.3.5-ogc3.1.fc45.x86_64)
+# read again on 2026-12-11 at 01:19 CST, same start (eglinfo -B, vulkaninfo --summary), for the Radeon: OpenGL core profile version 4.6 (Mesa 26.3.1), Vulkan apiVersion 1.4.363 (RADV)
+deviceType         = PHYSICAL_DEVICE_TYPE_DISCRETE_GPU
+deviceName         = AMD Radeon RX 9070 XT (RADV GFX1201)
+driverInfo         = Mesa 26.3.1
+deviceType         = PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU
+deviceName         = Intel(R) Graphics (ARL)
+driverInfo         = Mesa 26.3.1
+deviceType         = PHYSICAL_DEVICE_TYPE_CPU
+deviceName         = llvmpipe (LLVM 23.1.5, 256 bits)
+driverInfo         = Mesa 26.3.1 (LLVM 23.1.5)
+
+## TPM (sudo tpm2_getcap properties-fixed: maker, model, firmware)
+TPM2_PT_FAMILY_INDICATOR: 0x322E3000 "2.0"
+TPM2_PT_REVISION: 0x9F 1.59
+TPM2_PT_MANUFACTURER: 0x494E5443 "INTC"
+TPM2_PT_VENDOR_STRING_1: 0x4D545000 "MTP"
+TPM2_PT_FIRMWARE_VERSION_1: 0x2BC0013 
+TPM2_PT_FIRMWARE_VERSION_2: 0x3ED087F 

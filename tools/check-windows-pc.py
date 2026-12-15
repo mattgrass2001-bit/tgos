@@ -132,7 +132,7 @@ def assess(facts: dict) -> list[tuple[str, str, str]]:
     if any("nvidia" in g.lower() for g in gpus):
         add(INFO, "Graphics", "; ".join(gpus) + ". NVIDIA needs the NVIDIA image of TGOS (GTX 16 / RTX 20 or newer), which no real graphics card has run yet.")
     elif gpus:
-        add(INFO, "Graphics", "; ".join(gpus) + ". No real graphics card has run TGOS yet.")
+        add(INFO, "Graphics", "; ".join(gpus) + ". So far one real graphics card has drawn the TGOS desktop, a Radeon RX 9070 XT.")      # evidence/physical/first-start-2026-12-10.md
     return out
 
 

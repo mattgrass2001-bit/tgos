@@ -7,6 +7,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -37,7 +38,9 @@ def dest(tmp_path_factory):
     if shutil.which("bash") is None:
         pytest.skip("bash not available")
     d = tmp_path_factory.mktemp("destdir")
-    env = dict(os.environ, TGOS_PYTHONPATH=str(REPO / "src"), TGOS_BIN="/usr/bin/tgos")
+    # The launchers run under the interpreter that runs these tests, not under whatever /usr/bin/python3 the host has: on a
+    # host whose system Python is older than the source needs (3.12 for nested f-string quotes) the default would fail.
+    env = dict(os.environ, TGOS_PYTHONPATH=str(REPO / "src"), TGOS_BIN="/usr/bin/tgos", PYTHON=sys.executable)
     out = subprocess.run(["bash", str(PKG / "install.sh"), str(d)], capture_output=True, text=True, env=env, timeout=60)
     assert out.returncode == 0, out.stderr
     return d
@@ -152,7 +155,7 @@ def test_launchers_run_the_real_code(dest):
                          text=True, env=env, timeout=60)
     assert out.returncode == 0 and "status" in out.stdout and "attest" in out.stdout
     # isolated mode: PYTHONPATH from the environment cannot redirect the helper to other code
-    assert (dest / "usr/libexec/tgos/tgos-dashboard-helper").read_text().splitlines()[0].endswith("python3 -I")
+    assert (dest / "usr/libexec/tgos/tgos-dashboard-helper").read_text().splitlines()[0] == f"#!{sys.executable} -I"
 
 
 def test_gtk_front_end_compiles_and_imports_only_the_model_layer():

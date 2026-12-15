@@ -41,3 +41,9 @@ hosts with the user's go-ahead.
 - On TGOS (protected): BTF present (`CONFIG_DEBUG_INFO_BTF=y`, 7.2 MB `/sys/kernel/btf/vmlinux`), SHA-256 PCR bank
   present, `tainted=4096` (flag O: out-of-tree modules - Bazzite's Universal-Blue-signed extra drivers; no E/unsigned
   flag).
+
+## 3. What the launcher's check says when something is missing ([launcher-check](launcher-check/README.md))
+
+On 2026-12-11 the launcher itself was started in lab VMs, version 0.133.0, again without an account: on stock Fedora 45 with one setting
+changed at a time, and on TGOS 0.1.7 in both modes (E-068). It names what is missing. It does not look at the enrolled keys, and SHA-1
+registers are enough for it.

@@ -6,20 +6,20 @@ patch any anti-cheat, does not impersonate Windows, and adds no signing keys of 
 
 ## What version 0.1.7 is, and is not
 
-- **It is a research prototype that works on virtual hardware.** Its release run tried signed updates, rollback, the way
+- **It is a research prototype, tested mostly on virtual hardware.** Its release run tried signed updates, rollback, the way
   back to stock Bazzite, an unattended installation from its ISO and the dashboard in VMs with a *virtual* TPM, and every
   step passed. The result is `met_on_virtual_tpm`:
   no check that counts fails, but the TPM is virtual and proves nothing about real hardware
   ([summary](evidence/M5/0.1.7/summary.txt), [installation](evidence/M5/0.1.7/iso/judged-install.txt), DEVELOPMENT.md E-057). The installer ISO, the desktop and the
   boot menu were tried by hand with 0.1.4, 0.1.5 and 0.1.6: mouse and keyboard on a VM's screen, by the project's AI
   assistant (records with pictures: [0.1.4](evidence/M5/0.1.4/by-hand/README.md), [0.1.5](evidence/M5/0.1.5/by-hand/README.md),
-  [0.1.6](evidence/M5/0.1.6/by-hand/README.md)). 0.1.7 was not installed by hand and not written to a USB stick; its
-  installer ISO is built the same way as 0.1.6's.
+  [0.1.6](evidence/M5/0.1.6/by-hand/README.md)). 0.1.7 was installed by hand only on a physical PC (DEVELOPMENT.md E-063,
+  below); its installer ISO is built the same way as 0.1.6's.
 - **It is made to update itself from GitHub, signed.** Once a day an installed TGOS looks at
   `ghcr.io/mattgrass2001-bit/tgos:stable` and takes a new version only with the project's signature. GitHub signs an image
   for that address only if its own build is bit-identical to the one that passed the lab's release test. That is the rule of
-  the project's workflow; GitHub's protections for the public repository are off, and a workflow that someone with push
-  rights adds could read the signing key (DEVELOPMENT.md section 6). Shown so far: the
+  the project's workflow. GitHub's protections for the public repository are on since 2026-12-11 ([state](evidence/M4/0.1.7/github-protections-2026-12-11.txt)), but a workflow
+  that someone with push rights adds could still read the signing key (DEVELOPMENT.md section 6). Shown so far: the
   update, the refusal of unsigned and foreign-signed images and the way back, with the lab's own registry and key
   ([log](evidence/M5/0.1.7/update-0.1.6-to-0.1.7.txt)); GitHub built both images of 0.1.7 again, bit-identical to the tested
   ones, signed them and checked them like a PC does: accepted by a PC with 0.1.7 and by one with 0.1.6, refused with another
@@ -45,8 +45,9 @@ patch any anti-cheat, does not impersonate Windows, and adds no signing keys of 
   project's AI assistant, not a human tester ([record](evidence/M5/0.1.6/by-hand-public/README.md)). `hold` and its end
   worked, each with the desktop's password window; "Start update" asked GitHub's `stable` and found nothing new, as
   `stable` was then the 0.1.6 that the PC ran.
-  Not shown: the timer itself starting the daily update at 04:00, the NVIDIA image on a real NVIDIA card, and a version
-  taken back on GitHub (DEVELOPMENT.md section 5a says where the publication stands). 0.1.6 had known issues in the helper
+  On the first real PC the timer started the daily update by itself, and it found nothing newer
+  ([log](evidence/physical/first-start-2026-12-10/update-by-timer.txt)).
+  Not shown: a change of version on a real PC, the NVIDIA image on a real NVIDIA card, and a version taken back on GitHub (DEVELOPMENT.md section 5a says where the publication stands). 0.1.6 had known issues in the helper
   `ujust tgos-updates` and three wrong or unclear texts on the screen (DEVELOPMENT.md E-054 and E-055). 0.1.7 fixes the
   helper's issues: the plain helper did nothing in a tested version started from the boot menu, `hold` in the newest
   version asked nothing, `nvidia` and `desktop` ended a hold, one piece of advice in a rare state was wrong, and "Restart
@@ -57,15 +58,29 @@ patch any anti-cheat, does not impersonate Windows, and adds no signing keys of 
   Fedora's and Bazzite's names, and gives the date of the Bazzite base as the last update, on purpose (DEVELOPMENT.md
   sections 5a and 6). For a PC that still runs 0.1.6, [install-and-recovery.md §6](docs/install-and-recovery.md#6-updates)
   gives the way out, and also says how to stay on a version or go back.
-- **No physical PC has run TGOS.** Two results come from real hardware, both from one Windows PC: the certificate chain of its TPM
+- **Only one physical PC has run it so far** (first start 2026-12-10, DEVELOPMENT.md E-062 to E-064; every start since: [record](evidence/physical/starts-2026-12-10-to-14.txt)). The project lead
+  installed 0.1.7 there by hand, next to Windows, from a USB stick ([log](evidence/physical/usb-stick-0.1.7.txt)). The
+  first try stopped at an old Linux's GRUB file ([record](evidence/physical/first-install-2026-12-10.md)); the second,
+  without that file, went through, and TGOS started once the kernel key had been confirmed. On that PC `sudo tgos status`
+  says `met`, and so does an attestation signed by its real TPM, judged by the development verifier on the same PC
+  ([record](evidence/physical/first-start-2026-12-10.md)). The check that runs during the start said `not_met`, because it
+  came before the boot splash had ended: a fault of TGOS, to be fixed in the next version. Attacks on the attestation
+  that need no restart (another TPM's keys, old or changed evidence, a forged result) were tried there with the real TPM,
+  and each was refused ([record](evidence/physical/security-2026-12-11.md), E-067). Not shown: a second start and
+  what needs one (General mode, the other negative tests, a change of version), and any other PC (an AMD processor, a
+  separate TPM chip, an NVIDIA card). Two earlier results come from the same PC's Windows: the certificate chain of its TPM
   validates ([evidence](evidence/physical/intel-ptt-ek-chain.md)), and TGOS reads the log of its firmware correctly
-  ([evidence](evidence/physical/windows-precheck.md)). One USB stick with the 0.1.6 installer was written and read back
-  ([log](evidence/physical/usb-stick-0.1.6.txt)); no PC has been started from it yet.
+  ([evidence](evidence/physical/windows-precheck.md)).
 - **No anti-cheat vendor has accepted or reviewed it.** The verifier in this repository is a development verifier, not fit
   for a public service ([limits](docs/threat-model.md)), and the [vendor submission](docs/vendor-submission.md) is a draft
   that has not been sent.
-- **No game has been tested on it.** Fortnite has not been started on TGOS. Only Direct3D test programs ran, also under
-  Proton, in a VM without a graphics card ([docs/performance.md](docs/performance.md) §5).
+- **Two games with an anti-cheat have run on it, and no whole match is recorded yet** ([record](evidence/physical/games-2026-12-11.md),
+  DEVELOPMENT.md E-065; that PC, Protected Gaming Mode). Easy Anti-Cheat loaded through Proton and let the player into an
+  online room (Goose Goose Duck, seconds only); BattlEye kept the native client of Unturned connected to a server of our own
+  for almost 15 minutes. Epic's launcher for Linux finds nothing missing on the PC (in lab VMs it names what is missing,
+  [record](evidence/M7/eac/launcher-check/README.md)), but Fortnite has no record of a run. The owner reports that it plays fully on TGOS, without a version, machine or log
+  ([report](evidence/owner-reports/fortnite-2026-12-15.md)). So no
+  game is called verified ([matrix](docs/game-compatibility-matrix.md)).
 - **The installer is not published.** Only the updates are meant to be public, and their images on GitHub have been
   public since 2026-12-10 (DEVELOPMENT.md section 5a says where the publication stands). The installer ISO of 0.1.7,
   `tgos-45.20261125-tgos.0.1.7-x86_64-installer.iso` (SHA-256 `67f807a8fa13ebdc7b2e9fbe46440724b9bdb14be0df88c06d8fd4807a860aa9`,
@@ -103,6 +118,7 @@ patch any anti-cheat, does not impersonate Windows, and adds no signing keys of 
 | Install, update, roll back, recover, or go back to Bazzite | [docs/install-and-recovery.md](docs/install-and-recovery.md) |
 | Know what Protected Gaming Mode blocks, and why a check fails | [docs/protected-gaming-mode.md](docs/protected-gaming-mode.md) |
 | Know about games and speed | [docs/game-compatibility-matrix.md](docs/game-compatibility-matrix.md), [docs/performance.md](docs/performance.md) |
+| Know what each anti-cheat asks of the platform, and what TGOS still lacks | [docs/anti-cheat-trust-gap.md](docs/anti-cheat-trust-gap.md) |
 | Understand the design and its limits | [docs/architecture.md](docs/architecture.md), [docs/threat-model.md](docs/threat-model.md), [docs/requirements-matrix.md](docs/requirements-matrix.md) |
 | Test it on real hardware | [docs/physical-validation.md](docs/physical-validation.md) |
 | Repeat the lab, or build a release | [Quick start](#quick-start-lab) and [Build a release](#build-a-release-lab) below, [image/README.md](image/README.md) |
@@ -117,7 +133,7 @@ patch any anti-cheat, does not impersonate Windows, and adds no signing keys of 
 | [src/tgos/](src/tgos) | Agent, verifier, policy engine, TPM/event-log parsers, collectors, dashboard, mode/boot-entry tools |
 | [data/](data) | Protected kernel parameters, well-known Secure Boot keys, shim/GRUB reference digests, TPM manufacturer roots, the update source, game matrix data |
 | [image/](image), [packaging/](packaging) | bootc Containerfile, build and installer configuration; dashboard packaging |
-| [lab/](lab) | WSL2 + QEMU/KVM + OVMF Secure Boot + swtpm lab: VM lifecycle, snapshots, verifier, image and ISO builds, release build and test |
+| [lab/](lab) | The test lab, in one container: QEMU/KVM with OVMF Secure Boot and software TPMs; VM lifecycle, snapshots, verifier, image and ISO builds, release build and test; tests with real games |
 | [.github/](.github) | The workflow and scripts for publishing on GitHub: build both images again, compare their digests with `release/tested-images.json`, sign them, move `stable` (where the publication stands: DEVELOPMENT.md section 5a) |
 | [tests/](tests) | Unit tests and the [security suite](tests/system/securitysuite) (35 system tests; [0.1.7 report](evidence/M6/tgos-dev-0.1.7/security-report.md): 30 pass, 5 cannot be run in a VM lab) |
 | [bench/](bench) | Compatibility and performance test framework |
@@ -125,15 +141,17 @@ patch any anti-cheat, does not impersonate Windows, and adds no signing keys of 
 | [evidence/](evidence) | Raw outputs behind the claims |
 
 ## Quick start (lab)
-You need Fedora 45 with systemd and `/dev/kvm`. The project uses a WSL2 distro named `tgos-lab` (DEVELOPMENT.md E-003, E-004);
-its files are in `/srv/tgos-lab` ([lab/lib.sh](lab/lib.sh)). There is no setup script. These packages provide what the lab
-scripts call. The list comes from the existing lab; setting up an empty one with it is **[UNTESTED]**:
+The lab is one container with Fedora 45 and every program that the scripts need. Nothing is installed on the PC, which may run TGOS
+itself: it stays in Protected Gaming Mode. You need Linux with `/dev/kvm` and podman, 16 GB of memory, and 20 GB of disk space for
+this example (200 GB to build images). What the container can reach on the PC, and what it cannot: [record](evidence/fixes/real-pc/lab/README.md).
 ```
-dnf install qemu-kvm qemu-img swtpm swtpm-tools edk2-ovmf xorriso socat openssh-clients openssl gnupg2 file rsync podman skopeo \
-    python3-virt-firmware python3-cryptography python3-pyyaml python3-pytest mingw64-gcc
+mkdir ~/tgos-lab                               # for all lab data, on ext4, xfs or btrfs
+sudo lab/host-container.sh build
+sudo LAB_MIN_FREE_GB=20 lab/host-container.sh start ~/tgos-lab
+sudo lab/host-container.sh run bash            # a root shell in the lab, in this repository
 ```
-Run the rest as root, from the repository root. It runs the TGOS tools on a stock Fedora VM, not the TGOS image, so the
-expected verdict is `NOT_MET`:
+In that shell the lab's data is in `/srv/tgos-lab`. The next commands run the TGOS tools on a stock Fedora VM, not the TGOS image,
+so the expected verdict is `NOT_MET`. In an empty lab they took two minutes ([log](evidence/fixes/real-pc/lab/quick-start.txt)):
 ```
 bash lab/fetch-images.sh                       # verified Fedora 45 cloud images
 bash lab/vm-create.sh demo --base Fedora-Cloud-Base-Generic-45-1.4.x86_64.qcow2 --cloud-init
@@ -145,32 +163,17 @@ bash lab/vm-ssh.sh demo "sudo tgos status; sudo tgos attest --verifier http://10
 ```
 The scripts stop with an `error:` line if a program, image or VM is missing. The VM's console log is
 `/srv/tgos-lab/vms/demo/logs/serial.log`. To clean up, run `bash lab/vm-stop.sh demo` and delete `/srv/tgos-lab/vms/demo`;
-`vm-create.sh` refuses a name that exists. Unit tests: `PYTHONPATH=src python3 -m pytest -q tests/ bench/tests/`.
+`vm-create.sh` refuses a name that exists. The other lab scripts, the unit tests, and what `sudo lab/host-container.sh stop`
+removes: [docs/build-and-test.md](docs/build-and-test.md).
 
 ## Build a release (lab)
-**The scripts replace old evidence.** `lab/image-build.sh` and `lab/image-iso.sh` write to `evidence/M4` unless you pass
-`--evidence DIR` to the first and set `EVID=DIR` for the second. `lab/release-all.sh` writes to the folders of the version in
-`src/tgos/__init__.py`. Before a new release, raise the version there and in `image/Containerfile` (also `TGOS_RELEASED`, the
-release date), or the evidence of the last version is overwritten.
-
-- **Image and ISO only:** [image/README.md](image/README.md). The first build downloads the Bazzite base image.
-- **Whole release** (70 to 90 minutes): `bash lab/release-all.sh --from m6-protected-0.1.7`. The name is the snapshot of the VM
-  `tgos-dev` with the previous version. The script resets `tgos-dev` to it, and deletes and reinstalls the VM `tgos-iso`. It
-  stops at the first failed step; after fixing the cause, add `--start-at STEP` (2 to 5) to continue, but only if no image was
-  built again: after any change under `image/`, `src/`, `data/` or `packaging/`, or to `lab/image-build.sh`, `lab/lib.sh` or
-  `lab/bases.sh` (GitHub's build runs them too), start at step 1.
-- **Publishing it** ([.github/workflows/image.yml](.github/workflows/image.yml)): commit `release/tested-images.json`, which the
-  last step writes, then `git tag vVERSION` and push the tag. GitHub builds both images again, compares their digests with that
-  file and signs them as `:VERSION`. Try it on one PC (`sudo bootc switch --enforce-container-sigpolicy
-  ghcr.io/mattgrass2001-bit/tgos:VERSION`), then run the workflow by hand with the version: that moves `stable`, which every
-  installed PC follows. A run with an older version takes all PCs back (two kinds of PC need a hand:
-  [install-and-recovery.md §6](docs/install-and-recovery.md#6-updates)). Until the tag is pushed, change none of those files:
-  GitHub must build exactly what the lab tested.
-- **In an empty lab** there is no `tgos-dev` yet. Before you raise the version, run `lab/image-build.sh`,
-  `lab/image-iso.sh --qcow2`, `lab/image-validate.sh create` (it writes to `evidence/M5`) and
-  `lab/vm-snapshot.sh tgos-dev create m6-protected-VERSION` **[UNTESTED]** as a sequence for the current version.
-- The ISOs are in `/srv/tgos-lab/images/tgos/`. Copy the one named `…-installer.iso` and its `.sha256` file to `release/` by
-  hand. **Never start a PC from the `…-LAB-unattended.iso`:** it is made to wipe a VM's disk without asking.
+A release is made in the lab with one command, after the version was raised in `src/tgos/__init__.py` and
+`image/Containerfile`: `bash lab/release-all.sh --from m6-protected-0.1.7`. It builds both images and the installer ISO, tests
+them in lab VMs (updates, rollback, the security suite, an installation from an ISO, Proton and the dashboard), and writes the
+two image digests to `release/tested-images.json`. GitHub then builds both images again from the version's tag, signs them only
+if their digests are the tested ones, and gives them to every installed PC when the project moves `stable`
+([.github/workflows/image.yml](.github/workflows/image.yml)). How to prepare, run, continue and publish a release, how to build
+the image and the ISOs alone, and how long each step took: [docs/build-and-test.md](docs/build-and-test.md#a-release).
 
 ## Honesty rules this project keeps
 Virtual results are labelled virtual; runtime self-reports never turn a measured failure into a pass; a result is

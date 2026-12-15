@@ -79,3 +79,14 @@ URL: https://launcher.epicgames.com/#faq-linux (store post: https://store.epicga
    (`unprivileged_bpf_disabled=1` should not matter to a root service).
 4. On TGOS (Fedora-based, Bazzite) the launcher's supported format is the **AppImage**; Flatpak launchers need Epic's
    helper service.
+
+## 6. Re-read on 2026-12-15 (for the owner's report, [record](../owner-reports/fortnite-2026-12-15.md))
+
+The page in section 1 was fetched again on 2026-12-15 with a fetch tool that summarises the page, not in a rendered browser, so
+this is a weaker read than section 1. It says the same: the **Windows build of Fortnite** is available on Linux in **beta** since
+2026-12-02, through **Proton**, installed and launched from the **Epic Games Launcher**, with **Easy Anti-Cheat for Linux v2**;
+**Bazzite, CachyOS, Fedora, Omarchy and Ubuntu** were tested; **tournaments** and the **Steam Deck and Steam Machine** are not supported.
+Coverage that a web search listed (secondary; the pages were not opened):
+<https://phoronix.com/news/Epic-Fortnite-Linux-Beta>, <https://omgubuntu.co.uk/2026/12/fortnite-for-linux-is-now-in-beta>,
+<https://gamingonlinux.com/2026/12/fortnite-arrives-on-linux-in-beta-but-not-for-steamos-yet>.
+Only the first source of the four that the game matrix lists for Fortnite was read again, so the matrix's `last_reviewed` date stays 2026-12-04.

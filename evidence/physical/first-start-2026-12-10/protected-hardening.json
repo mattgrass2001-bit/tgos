@@ -1,0 +1,44 @@
+{
+  "schema": "tgos-protected-hardening/2",
+  "time": 1796988611,
+  "result": "ok",
+  "boot_id": "8a460a01-7eb6-4754-a260-011069c67fe9",
+  "rawio_holders": [
+    {
+      "pid": 737,
+      "comm": "plymouthd",
+      "starttime": 396
+    },
+    {
+      "pid": 974,
+      "comm": "systemd-hwdb",
+      "starttime": 755
+    }
+  ],
+  "iommu_type_lock": {
+    "mechanism": "CAP_SYS_RAWIO removed from PID 1's capability bounding set (systemd CapabilityBoundingSet= drop-in in /run + daemon-reexec); the kernel requires CAP_SYS_RAWIO to change an IOMMU group's type",
+    "active": true,
+    "pid1_capbnd_before": "000001ffffffffff",
+    "pid1_capbnd_after": "000001fffffdffff",
+    "daemon_reexec": "ok",
+    "pid1_has_cap_sys_rawio": false,
+    "usermodehelper_bset": "4294836223 511",
+    "usermodehelper_has_cap_sys_rawio": "no",
+    "self_test": {
+      "new_process_capbnd": "000001fffffdffff",
+      "new_process_has_cap_sys_rawio": "no",
+      "iommu_type_write": "refused group=0 error=Permission denied"
+    },
+    "earlier_processes_with_cap_sys_rawio": [
+      "737:plymouthd",
+      "974:systemd-hwdb"
+    ]
+  },
+  "dev.tty.ldisc_autoload": "0",
+  "iommu_groups": 30,
+  "iommu_group_types": [
+    "DMA"
+  ],
+  "identity_groups": [],
+  "problems": []
+}
