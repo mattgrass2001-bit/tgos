@@ -1,0 +1,19 @@
+# One fault at a time in the fixed src/tgos/bootentries.py; tests/test_bootentries.py run against each (stops at the first failure).
+# 2026-12-15, UNIT. $ python3 -I evidence/fixes/real-pc/menu/fixes/tools/mutations-fixes.py . <python with pytest>
+caught: F1 no View key line  (tests/test_bootentries.py::test_key_entry_says_what_to_do_on_one_screen)
+caught: F1 fingerprint rows swapped  (tests/test_bootentries.py::test_a_staged_update_from_7_3_5_to_7_3_6)
+caught: F1 SHA-256 instead of SHA-1  (tests/test_bootentries.py::test_a_staged_update_from_7_3_5_to_7_3_6)
+caught: F1 upper-case hex  (tests/test_bootentries.py::test_a_staged_update_from_7_3_5_to_7_3_6)
+caught: F1 text from the running image, not the next start  (tests/test_bootentries.py::test_regenerate_creates_block_with_general_entries)
+caught: F1 key entry without a certificate  (tests/test_bootentries.py::test_no_key_entry_without_the_images_certificate)
+caught: F1 Esc as the way out  (tests/test_bootentries.py::test_key_entry_says_what_to_do_on_one_screen)
+caught: F2 no drain  (tests/test_bootentries.py::test_key_entry_waits_for_esc_and_ends_in_a_restart[0 0--expected0])
+caught: F3 follows links when reading  (tests/test_bootentries.py::test_something_else_at_the_key_files_name_is_reported_at_once[link])
+caught: F3 blocks on a FIFO  (tests/test_bootentries.py::test_something_else_at_the_key_files_name_is_reported_at_once[fifo])
+caught: F3 any file type accepted  (tests/test_bootentries.py::test_something_else_at_the_key_files_name_is_reported_at_once[fifo])
+caught: F3 fixed temporary name  (tests/test_bootentries.py::test_nothing_at_the_temporary_names_is_followed_or_used)
+caught: F3 leftovers removed whatever they are  (tests/test_bootentries.py::test_nothing_at_the_temporary_names_is_followed_or_used)
+caught: F3 no retry on a full partition  (tests/test_bootentries.py::test_a_key_file_that_cannot_be_written_never_fails_the_service[full- -an older file])
+caught: F3 status ignores the key file  (tests/test_bootentries.py::test_key_file_in_the_journal_status_and_dry_run)
+caught: F4 no lock  (tests/test_bootentries.py::test_runs_at_the_same_time_never_show_a_wrong_key_file)
+# Extra: the fault 'F4 no lock' alone, test_runs_at_the_same_time_never_show_a_wrong_key_file five times: failed 5 of 5 (647, 459, 459, 458, 466 failed runs in 1.5 s).
