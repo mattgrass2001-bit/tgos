@@ -2869,7 +2869,7 @@ Open decisions that only the project's owner can take are not recorded here unti
     old entry's check passes and clears the count, and the next start is the hanging entry again, without a count. Not worse than
     before.
   - A PC on which greenboot's check never passes gets no count, as before. A PC whose `grub.cfg` lacks greenboot's fragment never
-    counts.
+    counts. The development PC has the fragment, with fact 2's glued line (E-205, PHYSICAL).
   - The way back after a failed check keeps its four starts. That the whole chain works at a real shutdown and start is
     **[UNTESTED]**: no VM has run it ([record](../evidence/fixes/count-starts/README.md), "Not shown"). *Later, 2026-12-15:* seen in a
     lab VM (E-204, VIRTUAL, [record](../evidence/fixes/count-starts/vm-e204/README.md)): `arm` ran after greenboot's `ExecStop=` within the 15 s stop timeout, four starts that

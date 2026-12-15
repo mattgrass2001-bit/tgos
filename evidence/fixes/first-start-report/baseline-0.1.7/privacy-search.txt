@@ -1,0 +1,15 @@
+# python3 -I privacy-search.py /tmp/first-start-baseline, run with sudo on 2026-12-15 over the whole folder the tool wrote (before files were left out).
+# It prints file, line and kind only, never a value.
+values collected: 110 ; kinds: IP address; MAC address; MAC address with dashes; MAC address without colons; boot id; disk id (by-diskseq); disk id (by-id); disk id (by-label); disk id (by-partlabel); disk id (by-partuuid); disk id (by-path); disk id (by-uuid); disk id without its prefix (model and serial); disk model (lsblk); disk ptuuid (lsblk); disk serial (from its id); disk wwn (lsblk); firmware (DMI) board_vendor (model name); firmware (DMI) board_version (model name); firmware (DMI) product_name (model name); firmware (DMI) product_serial; firmware (DMI) product_uuid; firmware (DMI) product_version (model name); firmware (DMI) sys_vendor (model name); home folder; host name; local account name; machine-id; network connection name (Wi-Fi name and others)
+values not searched because they are generic words (by kind): disk id (by-label); disk id (by-partlabel)
+PATTERN raw/bootentries.json:11: path or text holding a 64-hex checksum
+PATTERN raw/bootentries.json:22: path or text holding a 64-hex checksum
+PATTERN raw/cmdline.txt:1: path or text holding a 64-hex checksum
+PATTERN raw/cmdline.txt:1: path or text holding a 64-hex checksum
+PATTERN raw/status-file.json:106: 64-hex checksum
+PATTERN raw/status-file.json:115: 64-hex checksum
+PATTERN raw/tgos-status-now.json:106: 64-hex checksum
+PATTERN raw/tgos-status-now.json:115: 64-hex checksum
+PATTERN report.md:19: path or text holding a 64-hex checksum
+PATTERN report.md:19: path or text holding a 64-hex checksum
+hits 10

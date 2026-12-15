@@ -73,7 +73,9 @@ upgrade`, the path its daily update takes (E-148, PHYSICAL); it starts at the PC
 new version and was `met` three ways:
 the status check during the start (this also proves the PM-2 fix of 0.1.8 on real hardware), `sudo tgos status` after
 the login, and an attestation by its real TPM. Recorded with PHYSICAL evidence. The first two, and the rest of task 2's list, are
-in the report of `tools/first-start-report.py` (E-225); the attestation is not.
+in the report of `tools/first-start-report.py` (E-225); the attestation is not. The same report from the development PC before the
+restart, with 0.1.7 running, is kept to compare with ([E-205](../evidence/fixes/first-start-report/baseline-0.1.7/README.md),
+PHYSICAL): the two version rows NOT SEEN, and KI-01, KI-02, KI-80 and KI-04 as in 0.1.7.
 
 ### 4. Physical validation beyond one PC — owner
 
