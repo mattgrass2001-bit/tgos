@@ -71,7 +71,7 @@ mutant "drives: fuseblk not recognised" $G $D 's/m.fstype == "fuseblk"/m.fstype 
 mutant "drives: exfat not recognised" $G $D 's/"msdos", "exfat", "fuse.exfat"/"msdos", "fuse.exfat"/'
 mutant "drives: read-only only from the mount options" $G $D 's/ro = "ro" in m.options or "ro" in m.super_options/ro = "ro" in m.options/'
 mutant "drives: noexec ignored" $G $D 's/if "noexec" in m.options:/if False:/'
-mutant "drives: a missing folder passes" $G $D 's/^    if not os.path.isdir(raw):/    if False:/'
+mutant "drives: a missing folder passes" $G $D 's/^    elif not os.path.isdir(raw):/    elif False:/'
 mutant "drives: links not resolved" $G $D 's/^    real = os.path.realpath(raw)/    real = raw/'
 mutant "drives: partial names count as inside a mount" $G $D 's|path.startswith(m.point.rstrip("/") + "/")|path.startswith(m.point)|'
 mutant "drives: the earlier mount covers the later" $G $D 's/len(m.point) >= len(best.point)/len(m.point) > len(best.point)/'
@@ -85,9 +85,8 @@ mutant "drives: unmounted drive folder not noticed" $G $D 's/            if m.po
 mutant "drives: Flatpak's list not looked for" $G $D 's|/.var/app/com.valvesoftware.Steam/|/.var/app/x/|'
 pmutant "drives: escapes in mount points not read" $G $D '    return re.sub(r"\\([0-7]{3})", lambda m: chr(int(m.group(1), 8)), field)' '    return field'
 pmutant "drives: one list counted twice" $G $D '(r := os.path.realpath(c)) not in seen' 'True'
-pmutant "drives: an unreadable mount table is a clean bill" $G $D '        print(f"The table of mounts cannot be read ({e}).", file=sys.stderr)
-        return 2' '        print(f"The table of mounts cannot be read ({e}).", file=sys.stderr)
-        return 0'
+pmutant "drives: an unreadable mount table is a clean bill" $G $D '            print(f"The table of mounts cannot be read ({e}).", file=sys.stderr)
+            return None' '            return [Mount("/", "ext4", "none", frozenset(), frozenset())]'
 pmutant "drives: a cut list is skipped" $G $D '            print(f"{show(vdf)}: cannot be read as a list of libraries ({e if not isinstance(e, RecursionError) else '"'"'nested too deep'"'"'}).", file=sys.stderr)
             return 2' '            print(f"{show(vdf)}: cannot be read as a list of libraries.", file=sys.stderr)
             continue'
@@ -100,4 +99,34 @@ check-game-drives:' 'check-game-drives:'
 mutant "drives: control characters printed as they are" $G $D 's/^    return "".join(c if c.isprintable() else f"\\\\x{ord(c):02x}" for c in text)/    return text/'
 mutant "drives: a byte order mark breaks the list" $G $D 's/encoding="utf-8-sig"/encoding="utf-8"/'
 mutant "drives: deep nesting is a traceback" $G $D 's/except (OSError, ValueError, RecursionError) as e:/except (OSError, ValueError) as e:/'
-mutant "drives: /var not a system mount" $G $D 's|SYSTEM_MOUNTS = {"/", "/var", |SYSTEM_MOUNTS = {"/", |'
+mutant "drives: /var not a system mount" $G $D 's|SYSTEM_MOUNTS = {"/", "/var"}|SYSTEM_MOUNTS = {"/"}|'
+mutant "drives: the table is not read again after the folder was looked at" $G $D 's/^            os.path.isdir(lib) /            pass /'
+mutant "drives: a note counts as a problem" $G $D 's/problems += sum(f.level == "problem" for f in findings)/problems += len(findings)/'
+mutant "drives: /media is not a place for drives" $G $D 's|DRIVE_FOLDERS = ("/mnt/", "/var/mnt/", "/media/", "/run/media/")|DRIVE_FOLDERS = ("/mnt/", "/var/mnt/", "/run/media/")|'
+mutant "drives: /run/media is not a place for drives" $G $D 's|DRIVE_FOLDERS = ("/mnt/", "/var/mnt/", "/media/", "/run/media/")|DRIVE_FOLDERS = ("/mnt/", "/var/mnt/", "/media/")|'
+mutant "drives: /mnt is not a place for drives" $G $D 's|DRIVE_FOLDERS = ("/mnt/", "/var/mnt/", "/media/", "/run/media/")|DRIVE_FOLDERS = ("/var/mnt/", "/media/", "/run/media/")|'
+pmutant "drives: a failing look at the free space is a traceback" $G $D '        except OSError:
+            pass
+    if raw.startswith' '        except ZeroDivisionError:
+            pass
+    if raw.startswith'
+mutant "drives: a library is a file: not told" $G $D 's/    if os.path.exists(raw) and not os.path.isdir(raw):/    if False:/'
+mutant "drives: another person's home counts as ours" $G $D 's|raw.startswith(home.rstrip("/") + "/")|raw.startswith(home)|'
+mutant "drives: search permission not asked" $G $D 's/os.W_OK | os.X_OK/os.W_OK/'
+mutant "drives: exactly 10 GiB is too little" $G $D 's/use.free < LOW_SPACE/use.free <= LOW_SPACE/'
+mutant "drives: fuse.exfat not recognised" $G $D 's/"exfat", "fuse.exfat", "exfat-fuse"}/"exfat"}/'
+mutant "drives: control characters in the drive line" $G $D 's/Drive: {show(look)}/Drive: {look}/'
+mutant "drives: control characters in a finding" $G $D 's/{show(f.text)}/{f.text}/'
+mutant "drives: control characters in the name of the list" $G $D "s/Steam's list: {show(vdf)}/Steam's list: {vdf}/"
+mutant "drives: letters other than ASCII hidden" $G $D 's/c if c.isprintable() else/c if c.isascii() and c.isprintable() else/'
+mutant "drives: the same folder counted twice" $G $D 's/            if (key := os.path.realpath(lib)) in seen:/            if False:/'
+mutant "drives: a list without a library is a clean bill" $G $D 's/^    if not checked:/    if False:/'
+mutant "drives: an empty mount table is accepted" $G $D 's/^        if not found:/        if False:/'
+mutant "drives: an unclosed quote is read as a path" $G $D 's/        if text\[pos0:m.start()\].strip():/        if False:/'
+mutant "drives: an automount entry not noted" $G $D 's/            elif m.fstype == "autofs":/            elif False:/'
+mutant "drives: a folder that Steam used is a problem" $G $D 's/level = "note" if os.path.isdir(os.path.join(raw, "steamapps")) else "problem"/level = "problem"/'
+pmutant "drives: it writes a probe file" $G $D '        if not os.access(raw, os.W_OK | os.X_OK):' '        Path(raw + "/.probe").write_text("x")
+        if not os.access(raw, os.W_OK | os.X_OK):'
+pmutant "drives: it touches the folder" $G $D '        if not os.access(raw, os.W_OK | os.X_OK):' '        os.utime(raw)
+        if not os.access(raw, os.W_OK | os.X_OK):'
+mutant "drives: the message says more than the FAQ" $G $D 's/can cause compatibility problems or data loss/can fail to start or lose data/'

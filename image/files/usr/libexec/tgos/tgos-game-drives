@@ -24,7 +24,7 @@ NTFS = {"ntfs", "ntfs3", "ntfs-3g", "fuse.ntfs-3g"}
 FAT = {"vfat", "msdos", "exfat", "fuse.exfat", "exfat-fuse"}
 # Where a drive is mounted by a person or by the desktop. If a library there is on the system's own file systems, nothing was mounted in that place.
 DRIVE_FOLDERS = ("/mnt/", "/var/mnt/", "/media/", "/run/media/")
-SYSTEM_MOUNTS = {"/", "/var", "/sysroot", "/home", "/var/home"}
+SYSTEM_MOUNTS = {"/", "/var"}
 
 TOKEN = re.compile(r'"((?:[^"\\]|\\.)*)"|([{}])|//[^\n]*|([^\s"{}]+)')
 
@@ -33,13 +33,19 @@ TOKEN = re.compile(r'"((?:[^"\\]|\\.)*)"|([{}])|//[^\n]*|([^\s"{}]+)')
 
 def parse_vdf(text: str) -> dict:
     tokens: list[tuple[str, str]] = []
+    pos0 = 0
     for m in TOKEN.finditer(text):
+        if text[pos0:m.start()].strip():                           # a quote that is never closed, for example
+            raise ValueError("not a list of libraries")
+        pos0 = m.end()
         if m.group(1) is not None:
             tokens.append(("s", re.sub(r"\\(.)", lambda e: {"n": "\n", "t": "\t"}.get(e.group(1), e.group(1)), m.group(1))))
         elif m.group(2):
             tokens.append((m.group(2), ""))
         elif m.group(3) is not None:
             tokens.append(("s", m.group(3)))
+    if text[pos0:].strip():
+        raise ValueError("not a list of libraries")
     pos = 0
 
     def block() -> dict:
@@ -134,29 +140,35 @@ def check(raw: str, home: str, mounts: list[Mount]) -> tuple[str, list[Finding]]
     # A folder on the system's own file systems where a drive should be mounted: the drive is not mounted, and games would go to the system drive.
     m = mount_of(real, mounts)
     look = "no mount found for it"
-    if not os.path.isdir(raw):
-        out.append(Finding("problem", "The folder is not there. If it is on another drive, that drive is not mounted: Steam then shows the games as not installed. Mount the drive (open it in the file manager, or "
+    if os.path.exists(raw) and not os.path.isdir(raw):
+        out.append(Finding("problem", "Steam's list names a file, not a folder, as a library."))
+    elif not os.path.isdir(raw):
+        out.append(Finding("problem", "The folder is not there. If it is on another drive, that drive is probably not mounted. Mount the drive (open it in the file manager, or "
                                       "give it a place in /etc/fstab with the option nofail so that it is mounted at every start) and run this again."))
     else:
         if m is not None:
             ro = "ro" in m.options or "ro" in m.super_options
             look = f"{m.source} mounted at {m.point}, file system {m.fstype}, {'READ-ONLY' if ro else 'read-write'}{', noexec' if 'noexec' in m.options else ''}"
+            faq = ("Bazzite's FAQ says that a Windows game library is unsupported there and can cause compatibility problems or data loss, and that the same applies to FAT32 and exFAT. "
+                   "It recommends Btrfs or ext4 for gaming drives.")
             if m.fstype in NTFS:
-                out.append(Finding("problem", "This is a Windows (NTFS) drive. Bazzite's FAQ says that games on NTFS are not supported and can fail to start or lose data. Keep the games on a drive in a Linux format "
-                                              "(ext4, btrfs, xfs); in Steam, the Storage page of the settings adds a drive."))
+                out.append(Finding("problem", f"This is a Windows (NTFS) drive. {faq} In Steam, the Storage page of the settings adds a drive."))
             elif m.fstype == "fuseblk":
-                out.append(Finding("problem", "This drive is handled by a FUSE driver (`fuseblk`), which is usually NTFS (or exFAT) from Windows. Bazzite's FAQ says that games on NTFS are not supported and can fail to start or lose data. "
-                                              "Keep the games on a drive in a Linux format (ext4, btrfs, xfs)."))
+                out.append(Finding("problem", f"This drive is handled by a FUSE driver (`fuseblk`), which is usually NTFS, and can be exFAT, from Windows. {faq}"))
             elif m.fstype in FAT:
-                out.append(Finding("problem", f"This drive is {m.fstype}: no Unix permissions and no symbolic links, which Proton's game folders (prefixes) use. Keep the games on a drive in a Linux format (ext4, btrfs, xfs)."))
+                out.append(Finding("problem", f"This drive is {m.fstype}, which has no Unix permissions and no symbolic links. {faq}"))
+            elif m.fstype == "autofs":
+                out.append(Finding("note", "This folder is on a drive that mounts when it is first used (`autofs`), and it was not mounted when the table was read, so its file system is not known. Run this again."))
             if ro:
                 out.append(Finding("problem", "The drive is mounted read-only: Steam cannot install or update games here."))
             if "noexec" in m.options:
                 out.append(Finding("problem", "The drive is mounted with `noexec`: programs cannot be started from it, so its games will not run. Mount it without that option (it is set by the mount options, "
                                               "for example in /etc/fstab, or by the file manager that mounted it)."))
             if m.point in SYSTEM_MOUNTS and any(real.startswith(d) for d in DRIVE_FOLDERS):
-                out.append(Finding("problem", f"This folder is on the system's own drive ({m.point}), not on a drive of its own, although it is in a place for mounted drives: the drive is probably not mounted, and games "
-                                              "installed now would fill the system drive."))
+                # An empty mount point is what an unmounted drive leaves behind. A folder that Steam has used (it holds steamapps) may also be a plain folder of a PC with one drive.
+                level = "note" if os.path.isdir(os.path.join(raw, "steamapps")) else "problem"
+                out.append(Finding(level, f"This folder is on the system's own drive ({m.point}), not on a drive of its own, although it is in a place for mounted drives. If it should be another drive, "
+                                          "that drive is not mounted, and games installed now would fill the system drive. If it is just a folder on this drive, this does not apply."))
         if not os.access(raw, os.W_OK | os.X_OK):
             out.append(Finding("problem", f"You cannot write in this folder: Steam cannot install or update games here. A drive that was mounted by root belongs to root; the owner of the folder can be changed "
                                           f"with `sudo chown \"$USER\" {shlex_quote(raw)}` (this checks nothing of what else is on the drive)."))
@@ -168,7 +180,7 @@ def check(raw: str, home: str, mounts: list[Mount]) -> tuple[str, list[Finding]]
         except OSError:
             pass
     if raw.startswith("/var/") and not in_home:
-        out.append(Finding("note", "This folder is under /var. One news report about a Steam beta says that Steam's client then runs games in a container that cannot see /var, so the library vanishes and its games show an Install button; "
+        out.append(Finding("note", "This folder is under /var. One news report about a Steam beta says that Steam's client then runs in a container that cannot see /var, so the library vanishes and its games show an Install button; "
                                    "it names /mnt, /srv, /media, /home and /opt as working places. On a system where /mnt is a link to /var/mnt, add the library again by the path /mnt/NAME in Steam's "
                                    "Storage settings. Not tried on TGOS."))
     return look, out
@@ -216,12 +228,20 @@ def main(argv: list[str]) -> int:
         print("Steam's list of library folders was not found (looked for libraryfolders.vdf in Steam's folder under ~/.local/share, ~/.steam and the Flatpak's folder).\n"
               "Start Steam once, and add the drive in its settings (Storage) if the games are on another drive.", file=sys.stderr)
         return 2
-    try:
-        mounts = read_mounts(Path(mountinfo).read_text(encoding="utf-8", errors="replace"))
-    except OSError as e:
-        print(f"The table of mounts cannot be read ({e}).", file=sys.stderr)
+    def load_mounts() -> list[Mount] | None:
+        try:
+            found = read_mounts(Path(mountinfo).read_text(encoding="utf-8", errors="replace"))
+        except OSError as e:
+            print(f"The table of mounts cannot be read ({e}).", file=sys.stderr)
+            return None
+        if not found:
+            print("The table of mounts is empty.", file=sys.stderr)
+            return None
+        return found
+    if load_mounts() is None:
         return 2
     problems = checked = 0
+    seen: set[str] = set()
     for vdf in vdfs:
         try:
             libs = libraries(parse_vdf(Path(vdf).read_text(encoding="utf-8-sig", errors="replace")))
@@ -230,7 +250,13 @@ def main(argv: list[str]) -> int:
             return 2
         print(f"Steam's list: {show(vdf)}: {len(libs)} library folder{'s' if len(libs) != 1 else ''}")
         for lib in libs:
+            if (key := os.path.realpath(lib)) in seen:                      # the same folder in the lists of the native Steam and the Flatpak
+                continue
+            seen.add(key)
             checked += 1
+            os.path.isdir(lib)                                              # looking at a folder makes systemd mount a drive that mounts on first use (x-systemd.automount): the table is read after that
+            if (mounts := load_mounts()) is None:
+                return 2
             look, findings = check(lib, home, mounts)
             print(f"\n{show(lib)}\n  Drive: {show(look)}")
             for f in findings:
@@ -238,6 +264,9 @@ def main(argv: list[str]) -> int:
             if not findings:
                 print("  Nothing wrong found.")
             problems += sum(f.level == "problem" for f in findings)
+    if not checked:
+        print("Steam's list has no library folder.", file=sys.stderr)
+        return 2
     print(f"\n{problems} problem{'s' if problems != 1 else ''} in {checked} librar{'ies' if checked != 1 else 'y'}. Nothing was changed.")
     return 1 if problems else 0
 

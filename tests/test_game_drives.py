@@ -115,7 +115,7 @@ def test_the_mount_of_a_path_is_the_longest_one_that_contains_it_by_whole_names(
 # --- what it says -------------------------------------------------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("fstype,words", [("ntfs3", "NTFS"), ("ntfs", "NTFS"), ("ntfs-3g", "NTFS"), ("fuse.ntfs-3g", "NTFS"), ("fuseblk", "fuseblk"), ("vfat", "no Unix permissions"),
-                                           ("exfat", "no Unix permissions"), ("msdos", "no Unix permissions")])
+                                           ("exfat", "no Unix permissions"), ("fuse.exfat", "no Unix permissions"), ("msdos", "no Unix permissions")])
 def test_a_windows_format_is_a_problem(box, fstype, words):
     done = box.run([box.lib], [mount_line(str(box.real), fstype)])
     assert done.returncode == 1 and levels(done.stdout) == ["PROBLEM"] and words in done.stdout, done.stdout
@@ -179,25 +179,29 @@ def test_the_older_format_of_the_list_is_checked_too(box):
 
 # --- the cases that need a changed world: run in the program's own process ------------------------------------------------------------
 
-def test_a_folder_in_a_place_for_drives_that_is_on_the_system_drive_means_the_drive_is_not_mounted(box, monkeypatch):
+@pytest.mark.parametrize("place", ["/mnt/games", "/var/mnt/games", "/media/games", "/run/media/player/games"])
+def test_a_folder_in_a_place_for_drives_that_is_on_the_system_drive_means_the_drive_is_not_mounted(box, monkeypatch, place):
     m = load()
-    drives = box.tmp / "mnt"
-    (drives / "games").mkdir(parents=True)
-    monkeypatch.setattr(m, "DRIVE_FOLDERS", (str(Path(os.path.realpath(drives))) + "/",))
-    sysmount = m.read_mounts(f"36 1 0:30 / / rw - btrfs /dev/nvme0n1p2 rw\n37 36 0:31 / {os.path.realpath(box.tmp)} rw - btrfs /dev/nvme0n1p2 rw")
-    mounts_sys = [x for x in sysmount if x.point == "/"]
-    monkeypatch.setattr(m, "SYSTEM_MOUNTS", {"/"})
-    _, findings = m.check(str(drives / "games"), str(box.home), mounts_sys)
-    assert any("probably not mounted" in f.text and f.level == "problem" for f in findings)
-    # the same folder with a drive of its own mounted there is fine
-    own = m.read_mounts(f"36 1 0:30 / / rw - btrfs /dev/nvme0n1p2 rw\n{mount_line(os.path.realpath(drives / 'games'), 'ext4')}")
-    _, findings = m.check(str(drives / "games"), str(box.home), own)
-    assert not any("probably not mounted" in f.text for f in findings)
-    # and a folder outside the places for drives, on the system drive, is just a folder
-    other = box.tmp / "elsewhere"
-    other.mkdir()
-    _, findings = m.check(str(other), str(box.home), mounts_sys)
-    assert not any("probably not mounted" in f.text for f in findings)
+    monkeypatch.setattr(m.os.path, "realpath", lambda p: p)
+    monkeypatch.setattr(m.os.path, "isdir", lambda p: not p.endswith("/steamapps"))          # the folder is there; Steam has not made steamapps in it
+    monkeypatch.setattr(m.os, "access", lambda p, mode: True)
+    monkeypatch.setattr(m.shutil, "disk_usage", lambda p: SimpleNamespace(total=900 * m.GIB, used=1, free=800 * m.GIB))
+    only_root = m.read_mounts(ROOT_LINE)
+    _, findings = m.check(place, "/var/home/player", only_root)
+    assert any(f.level == "problem" and "should be another drive" in f.text for f in findings), findings
+    # the same through the /var mount of an ostree system
+    var_mount = m.read_mounts(ROOT_LINE + "\n30 22 0:40 /root/var /var rw,relatime - btrfs /dev/nvme0n1p3 rw,subvol=/root")
+    if place.startswith("/var/"):
+        assert any(f.level == "problem" and "should be another drive" in f.text for f in m.check(place, "/var/home/player", var_mount)[1])
+    # a drive of its own mounted there: quiet
+    own = m.read_mounts(ROOT_LINE + "\n" + mount_line(place, "ext4"))
+    assert not any("should be another drive" in f.text for f in m.check(place, "/var/home/player", own)[1])
+    # Steam has used the folder (steamapps is in it): it may be a plain folder of a PC with one drive, so only a note
+    monkeypatch.setattr(m.os.path, "isdir", lambda p: True)
+    _, findings = m.check(place, "/var/home/player", only_root)
+    assert [f.level for f in findings if "should be another drive" in f.text] == ["note"]
+    # a folder outside the places for drives, on the system drive, is just a folder
+    assert not any("should be another drive" in f.text for f in m.check("/srv/games", "/var/home/player", only_root)[1])
 
 
 def test_no_permission_to_write_is_a_problem_with_the_command_that_fixes_the_owner(box, monkeypatch):
@@ -225,7 +229,7 @@ def test_a_library_under_var_outside_the_home_folder_is_a_note_with_the_way_out(
     m = load()
     mounts = m.read_mounts(ROOT_LINE)
     _, f = m.check("/var/mnt/games", "/var/home/player", mounts)
-    note = [x for x in f if x.level == "note"]
+    note = [x for x in f if x.level == "note" and "under /var" in x.text]
     assert len(note) == 1 and "/mnt/NAME" in note[0].text and "Not tried on TGOS" in note[0].text
     assert not [x for x in m.check("/var/home/player/Games", "/var/home/player", mounts)[1] if x.level == "note"]
     assert not [x for x in m.check("/mnt/games", "/var/home/player", mounts)[1] if "/var" in x.text]
@@ -339,15 +343,17 @@ def test_the_usual_bazzite_layout_gets_no_problem(monkeypatch):
         look, findings = m.check(lib, home, mounts)
         assert [f for f in findings if f.level == "problem"] == [], (lib, look, findings)
     assert [f.level for f in m.check("/var/mnt/games", home, mounts)[1]] == ["note"]                   # the /var note, and only that
+    assert [x for x in m.check("/var/home/player2/Games", home, mounts)[1] if "under /var" in x.text]   # another person's home folder is not ours: "/var/home/player" is not a prefix by name
     assert m.check("/mnt/games", home, mounts)[1] == []
 
 
 def test_the_same_layout_with_the_drive_not_mounted_is_found(monkeypatch):
     m = load()
     as_if_on_bazzite(m, monkeypatch)
+    monkeypatch.setattr(m.os.path, "isdir", lambda p: not p.endswith("/steamapps"))           # an empty mount point: Steam has not made steamapps in it
     without = m.read_mounts("\n".join(l for l in BAZZITE_TABLE.splitlines() if "nvme1n1p1" not in l))
     _, findings = m.check("/mnt/games", "/var/home/player", without)
-    assert any(f.level == "problem" and "probably not mounted" in f.text for f in findings)
+    assert any(f.level == "problem" and "should be another drive" in f.text for f in findings)
 
 
 def test_a_list_with_a_byte_order_mark_and_windows_line_ends_is_read(box):
@@ -374,6 +380,190 @@ def test_control_characters_in_a_path_are_not_sent_to_the_terminal(box):
                           env={"PATH": os.environ["PATH"]}, timeout=30)
     assert done.returncode == 1
     assert not re.search(r"[\x00-\x08\x0b-\x1f\x7f]", done.stdout + done.stderr), repr(done.stdout)
+
+
+# --- found by the independent review of the check --------------------------------------------------------------------------------------
+
+def quiet_world(m, monkeypatch):
+    monkeypatch.setattr(m.os.path, "isdir", lambda p: True)
+    monkeypatch.setattr(m.os.path, "exists", lambda p: True)
+    monkeypatch.setattr(m.os, "access", lambda p, mode: True)
+    monkeypatch.setattr(m.shutil, "disk_usage", lambda p: SimpleNamespace(total=900 * m.GIB, used=1, free=800 * m.GIB))
+
+
+def test_the_message_follows_what_bazzites_faq_says_and_no_more(box):
+    for fstype in ("ntfs3", "fuseblk", "exfat"):
+        text = box.run([box.lib], [mount_line(str(box.real), fstype)]).stdout
+        assert "compatibility problems or data loss" in text and "FAT32 and exFAT" in text and "Btrfs or ext4" in text, text
+        assert "fail to start" not in text and "Proton" not in text
+
+
+def test_a_drive_that_mounts_on_first_use_is_seen_after_the_folder_was_looked_at(box, monkeypatch, capsys):
+    """x-systemd.automount: the table first shows an autofs entry; looking at the folder mounts the real drive, and the table is read again."""
+    m = load()
+    real = str(box.real)
+    mi = box.tmp / "mi"
+    mi.write_text("\n".join([ROOT_LINE, mount_line(real, "autofs", "rw,relatime", "rw", "systemd-1")]) + "\n")
+    (box.tmp / "l.vdf").write_text(vdf(str(box.lib)))
+    real_isdir = m.os.path.isdir
+    touched = []
+
+    def isdir(p):
+        if p == str(box.lib) and not touched:
+            touched.append(p)
+            mi.write_text(mi.read_text() + mount_line(real, "ntfs3", n=41) + "\n")       # the drive mounts now
+        return real_isdir(p)
+    monkeypatch.setattr(m.os.path, "isdir", isdir)
+    rc = m.main(["--vdf", str(box.tmp / "l.vdf"), "--mountinfo", str(mi), "--home", str(box.home)])
+    out = capsys.readouterr().out
+    assert rc == 1 and "NTFS" in out and "Nothing wrong found" not in out, out
+
+
+def test_a_drive_that_is_still_an_automount_entry_says_so(box):
+    done = box.run([box.lib], [mount_line(str(box.real), "autofs", "rw", "rw", "systemd-1")])
+    assert done.returncode == 0 and "NOTE" in done.stdout and "autofs" in done.stdout and "Run this again" in done.stdout
+
+
+def test_a_library_that_is_a_file_is_not_called_an_unmounted_drive(box):
+    f = box.tmp / "afile"
+    f.write_text("x")
+    done = box.run([f], [])
+    assert done.returncode == 1 and "names a file, not a folder" in done.stdout and "not mounted" not in done.stdout
+
+
+def test_a_note_alone_is_exit_0_and_is_counted_as_no_problem(box, monkeypatch, capsys):
+    m = load()
+    monkeypatch.setattr(m.shutil, "disk_usage", lambda p: SimpleNamespace(total=500 * m.GIB, used=498 * m.GIB, free=2 * m.GIB))
+    (box.tmp / "l.vdf").write_text(vdf(str(box.lib)))
+    (box.tmp / "mi").write_text("\n".join([ROOT_LINE, mount_line(str(box.real), "ext4")]) + "\n")
+    rc = m.main(["--vdf", str(box.tmp / "l.vdf"), "--mountinfo", str(box.tmp / "mi"), "--home", str(box.home)])
+    out = capsys.readouterr().out
+    assert rc == 0 and "NOTE: Less than" in out and "0 problems in 1 library" in out, out
+
+
+def test_exactly_ten_gib_free_is_enough_and_one_byte_less_is_a_note(box, monkeypatch):
+    m = load()
+    for free, expect in ((10 * m.GIB, []), (10 * m.GIB - 1, ["note"])):
+        monkeypatch.setattr(m.shutil, "disk_usage", lambda p, free=free: SimpleNamespace(total=500 * m.GIB, used=1, free=free))
+        assert [f.level for f in m.check(str(box.lib), str(box.home), m.read_mounts(ROOT_LINE))[1]] == expect
+
+
+def test_a_failing_look_at_the_free_space_is_not_a_crash_and_not_a_finding(box, monkeypatch):
+    m = load()
+
+    def broken(p):
+        raise OSError("no such device")
+    monkeypatch.setattr(m.shutil, "disk_usage", broken)
+    look, findings = m.check(str(box.lib), str(box.home), m.read_mounts(ROOT_LINE))
+    assert findings == [] and "free" not in look
+
+
+def test_the_check_for_write_permission_asks_for_write_and_search_together(box, monkeypatch):
+    m = load()
+    asked = []
+    monkeypatch.setattr(m.os, "access", lambda p, mode: asked.append(mode) or mode == (os.W_OK | os.X_OK))
+    assert m.check(str(box.lib), str(box.home), m.read_mounts(ROOT_LINE))[1] == []
+    assert asked == [os.W_OK | os.X_OK]
+
+
+def test_a_home_that_is_missing_or_relative_is_exit_2(box):
+    env = {"PATH": os.environ["PATH"]}
+    done = subprocess.run([sys.executable, "-I", str(HELPER)], capture_output=True, text=True, env=env, timeout=30)
+    assert done.returncode == 2 and "No home folder" in done.stderr
+    done = subprocess.run([sys.executable, "-I", str(HELPER), "--home", "relative/dir"], capture_output=True, text=True, env=env, timeout=30)
+    assert done.returncode == 2 and "No home folder" in done.stderr
+
+
+def test_a_second_list_that_is_cut_stops_the_check_even_after_a_good_one(box):
+    (box.tmp / "good.vdf").write_text(vdf(str(box.lib)))
+    (box.tmp / "cut.vdf").write_text('"libraryfolders" { "0"')
+    (box.tmp / "mi").write_text("\n".join([ROOT_LINE, mount_line(str(box.real), "ext4")]) + "\n")
+    done = subprocess.run([sys.executable, "-I", str(HELPER), "--vdf", str(box.tmp / "good.vdf"), "--vdf", str(box.tmp / "cut.vdf"), "--mountinfo", str(box.tmp / "mi"), "--home", str(box.home)],
+                          capture_output=True, text=True, env={"PATH": os.environ["PATH"]}, timeout=30)
+    assert done.returncode == 2 and "cannot be read as a list" in done.stderr
+
+
+def test_a_list_with_no_library_a_table_without_mounts_or_an_unclosed_quote_is_exit_2_not_a_clean_bill(box):
+    (box.tmp / "mi").write_text(ROOT_LINE + "\n")
+    for text in ("", '"foo" { }', '"libraryfolders" "x"', '"libraryfolders" { "0" { "path" { } } }'):
+        (box.tmp / "l.vdf").write_text(text)
+        done = subprocess.run([sys.executable, "-I", str(HELPER), "--vdf", str(box.tmp / "l.vdf"), "--mountinfo", str(box.tmp / "mi"), "--home", str(box.home)],
+                              capture_output=True, text=True, env={"PATH": os.environ["PATH"]}, timeout=30)
+        assert done.returncode == 2 and "0 problems" not in done.stdout, (text, done.stdout, done.stderr)
+    (box.tmp / "l.vdf").write_text(vdf(str(box.lib)))
+    (box.tmp / "mi").write_text("garbage\n")
+    done = subprocess.run([sys.executable, "-I", str(HELPER), "--vdf", str(box.tmp / "l.vdf"), "--mountinfo", str(box.tmp / "mi"), "--home", str(box.home)], capture_output=True, text=True,
+                          env={"PATH": os.environ["PATH"]}, timeout=30)
+    assert done.returncode == 2 and "empty" in done.stderr
+    m = load()
+    with pytest.raises(ValueError):
+        m.parse_vdf('"libraryfolders" { "0" { "path" "/never/closed } }')
+
+
+def test_the_same_folder_in_two_lists_is_checked_and_counted_once(box):
+    (box.tmp / "a.vdf").write_text(vdf(str(box.lib)))
+    (box.tmp / "b.vdf").write_text(vdf(str(box.lib)))
+    (box.tmp / "mi").write_text("\n".join([ROOT_LINE, mount_line(str(box.real), "ntfs3")]) + "\n")
+    done = subprocess.run([sys.executable, "-I", str(HELPER), "--vdf", str(box.tmp / "a.vdf"), "--vdf", str(box.tmp / "b.vdf"), "--mountinfo", str(box.tmp / "mi"), "--home", str(box.home)],
+                          capture_output=True, text=True, env={"PATH": os.environ["PATH"]}, timeout=30)
+    assert done.returncode == 1 and done.stdout.rstrip().endswith("1 problem in 1 library. Nothing was changed.")
+
+
+def test_control_characters_are_hidden_everywhere_they_are_printed_and_other_letters_are_not(box, monkeypatch, capsys):
+    m = load()
+    esc = "\x1b[31m"
+    odd = box.tmp / f"dir{esc}x"
+    odd.mkdir()
+    uni = box.tmp / "Spiele Größe ★"
+    uni.mkdir()
+    vdf_path = box.tmp / f"list{esc}.vdf"
+    vdf_path.write_text(vdf(str(odd), str(uni)))
+    mi = box.tmp / "mi"
+    mi.write_text("\n".join([ROOT_LINE, mount_line(str(Path(os.path.realpath(odd))), "ntfs3", source=f"/dev/sd{esc}b1"), mount_line(str(Path(os.path.realpath(uni))), "ext4", n=41)]) + "\n")
+    monkeypatch.setattr(m.os, "access", lambda p, mode: False)                     # so that the message with the folder's name in it is printed too
+    m.main(["--vdf", str(vdf_path), "--mountinfo", str(mi), "--home", str(box.home)])
+    out = capsys.readouterr().out
+    assert not re.search(r"[\x00-\x08\x0b-\x1f\x7f]", out), repr(out)
+    assert "\\x1b[31m" in out and "Spiele Größe ★" in out
+
+
+def test_it_writes_nothing_and_starts_nothing_in_any_branch_not_only_in_one(box, monkeypatch, capsys):
+    """Every audit event of Python that writes, creates, removes, renames or starts something, over runs that reach every branch of the check."""
+    import sys as _sys
+    m = load()
+    events = []
+    active = [False]
+    writing_flags = os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND
+    names = {"os.mkdir", "os.rename", "os.remove", "os.rmdir", "os.chmod", "os.chown", "os.link", "os.symlink", "os.truncate", "os.utime", "os.setxattr", "os.removexattr",
+             "os.system", "os.exec", "os.posix_spawn", "os.spawn", "os.fork", "subprocess.Popen", "shutil.copyfile", "shutil.copymode", "shutil.copystat", "shutil.rmtree", "shutil.move"}
+
+    def hook(event, args):
+        if not active[0]:
+            return
+        if event in names or (event == "open" and isinstance(args[2], int) and args[2] & writing_flags) or (event == "open" and isinstance(args[1], str) and set(args[1]) & set("wax+")):
+            events.append((event, args[:2]))
+    _sys.addaudithook(hook)
+    (box.tmp / "keep").write_text("x")
+    gone = box.tmp / "gone"
+    afile = box.tmp / "afile"
+    afile.write_text("x")
+    spaced = box.tmp / "My Games"
+    spaced.mkdir()
+    lines = [ROOT_LINE, mount_line(str(box.real), "ntfs3", "ro,noexec"), mount_line(str(Path(os.path.realpath(spaced))), "autofs", n=41)]
+    (box.tmp / "mi").write_text("\n".join(lines) + "\n")
+    (box.tmp / "l.vdf").write_text(vdf(str(box.lib), str(gone), str(afile), str(spaced), "/var/mnt/zzz-none", "/mnt/zzz-none"))
+    args = ["--vdf", str(box.tmp / "l.vdf"), "--mountinfo", str(box.tmp / "mi"), "--home", str(box.home)]
+    active[0] = True
+    try:
+        m.main(args)                                                           # the real world: missing, file, ntfs3 ro noexec, autofs, /var
+        monkeypatch.setattr(m.os, "access", lambda p, mode: False)             # no permission
+        m.main(args)
+        monkeypatch.setattr(m.shutil, "disk_usage", lambda p: SimpleNamespace(total=500 * m.GIB, used=499 * m.GIB, free=1 * m.GIB))   # little space
+        m.main(args)
+    finally:
+        active[0] = False
+    capsys.readouterr()
+    assert events == [], events
 
 
 # --- the recipe and the image ---------------------------------------------------------------------------------------------------------
