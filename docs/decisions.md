@@ -105,7 +105,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-081](#d-081) | The firmware's dbx is compared with Microsoft's signed updates, the optional revocations kept apart, and shown, not judged | accepted | 2026-12-15 |
 | [D-095](#d-095) | What publishers say about Secure Boot, a TPM or attestation is recorded per title, with its source, and changes no status | accepted | 2026-12-15 |
 | [D-096](#d-096) | `tgos games` shows the publishers' statements and points to `tgos status`; the dashboard puts this PC's checks next to each, never green unless measured here on a physical PC | accepted | 2026-12-15 |
-| [D-097](#d-097) | The upstream proposals of roadmap task 8 are two RFC kernel patches: a lockdown gate on switching IOMMU groups to identity, and an IMA record of the IOMMU state | accepted | 2026-12-15 |
+| [D-097](#d-097) | The upstream proposals of roadmap task 8 are RFC kernel patches: a lockdown gate on switching IOMMU groups to identity, and an IMA record of the IOMMU state, after a fix for a crash that their tests found | accepted | 2026-12-15 |
 
 ## Records
 
@@ -2024,7 +2024,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 
 ### D-097
 
-**The upstream proposals of roadmap task 8 are two RFC kernel patches: a lockdown gate on switching IOMMU groups to identity, and an IMA record of the IOMMU state**
+**The upstream proposals of roadmap task 8 are RFC kernel patches: a lockdown gate on switching IOMMU groups to identity, and an IMA record of the IOMMU state, after a fix for a crash that their tests found**
 
 - **Status:** accepted (drafts; sending is the owner's decision).
 - **Decided:** 2026-12-15 (E-109).
@@ -2033,27 +2033,39 @@ Open decisions that only the project's owner can take are not recorded here unti
   closes R2 only in a running Protected Gaming Mode boot, by dropping `CAP_SYS_RAWIO` (D-015), and nothing measured says
   what the IOMMU does. A proposal in words is easy to ignore; a patch that builds and was tried is what kernel
   maintainers review.
-- **Decision:** Two patches against v7.4-rc7, sent as one RFC series
-  ([draft](upstream/iommu-lockdown-and-measurement.md)). (1) A lockdown reason `LOCKDOWN_UNRESTRICTED_DMA` in the
-  integrity class, checked before `capable()` when a group is switched to `identity` or `auto`. The generic name and the
-  order follow the review of the 2021 VFIO no-IOMMU lockdown patch. (2) IMA critical data with the label `iommu`: one
-  text line per PCI device with its group and domain type, taken when the initcalls end and after each accepted write to
-  a type file. Each record has a sequence number, and records are taken under a mutex, because IMA drops a record
-  equal to an earlier one. A short record with another event name stands in for one that does not fit or cannot be
-  allocated. The patches carry no `Signed-off-by`: the kernel's rules let only a person certify the DCO, and the
-  owner sends them or not.
+- **Decision:** Three patches against v7.4-rc7, sent as one RFC series
+  ([draft](upstream/iommu-lockdown-and-measurement.md)). (1) A fix: the type file's store checks the group's default
+  domain again under the group's mutex, because the default domain is freed when the last device leaves the group, and a
+  `DMA-FQ` write that raced with that removal oopsed unpatched v7.4-rc7 (3 of 3 stress runs). It has a `Fixes:` tag and
+  goes first, so that it can be taken alone. (2) A lockdown reason `LOCKDOWN_UNRESTRICTED_DMA` in the integrity class,
+  checked before `capable()` when a group is switched to `identity`. The generic name and the order follow the review of
+  the 2021 VFIO no-IOMMU lockdown patch. (3) IMA critical data with the label `iommu`: one text line per PCI device with
+  its group and default domain type, the configured default, the number of IOMMUs, and counts of devices without a group
+  and of devices not known to be translated. It is taken at the end of the iommu core's initcalls (which wait for it),
+  and again from a work item after each change to a group's type, each PCI device added to or removed from the bus or a
+  group, and each IOMMU registered or unregistered. Each record has a sequence number, because IMA drops a record equal
+  to an earlier one; a write that does not change the type adds no record. A short record with another event name
+  stands in for one that does not fit or cannot be allocated. The patches carry no `Signed-off-by`: the kernel's rules
+  let only a person certify the DCO, and the owner sends them or not. Each changelog and the cover letter say that an AI
+  assistant wrote them.
 - **Rejected alternatives and why:** (1) Refusing every write to the type file under lockdown: `DMA` makes a group
   safer, and `DMA-FQ` is x86's default, so maintainers would have no reason to accept it. Whether `DMA-FQ` should be
-  refused is asked in the cover letter instead. (2) Resolving `auto` and refusing it only when it selects identity: it
-  needs the group's lock and the domain-type logic before the check, which is harder to review. The cover letter
-  offers it. (3) A reason named after the type file (for example `LOCKDOWN_IOMMU_DOMAIN`): VFIO's no-IOMMU mode is the
-  same risk, and its review asked for a generic name. (4) A measured event from user space (`TGOS-MB-4`, through
-  `systemd-pcrextend` in the initrd): it says what a program read, once, and cannot see a change after boot. The kernel
-  sees every change. (5) A firmware or boot-loader event: it cannot know what the kernel did with the IOMMU. (6) A
-  record of only "IOMMU on or off": a verifier needs to know which devices are left untranslated (identity groups,
-  devices with no group), as the Intel platform opt-in can leave internal devices identity mapped (R6 F9).
-- **Consequences:** Nothing changes for TGOS until a kernel with the patches ships in Fedora and Bazzite. Then
-  Protected Gaming Mode could rely on lockdown instead of the `CAP_SYS_RAWIO` drop, and the verifier could judge IO-1
-  and `TGOS-IO-3` from the record. A device added after boot (hotplug) gets no record until the next write to a type
-  file; the cover letter says so. Sending is in the owner's table of [roadmap.md](roadmap.md#waiting-for-the-owner).
+  refused is asked in the cover letter instead. (2) Refusing `auto` too, as the first version did: the review showed
+  that `auto` gives the type the group had at boot, which a remove and rescan of its device gives anyway, so refusing it
+  protects nothing. (3) A reason named after the type file (for example `LOCKDOWN_IOMMU_DOMAIN`): VFIO's no-IOMMU mode is
+  the same risk, and its review asked for a generic name. (4) Taking the record inside the type file's store, as the
+  first version did: the walk over the groups can drop a group's last reference, which removes the group's sysfs files
+  while one of them is being written; the review made it hang. (5) A measured event from user space (`TGOS-MB-4`,
+  through `systemd-pcrextend` in the initrd): it says what a program read, once, and cannot see a change after boot. The
+  kernel sees every change. (6) A firmware or boot-loader event: it cannot know what the kernel did with the IOMMU.
+  (7) A record of only "IOMMU on or off": a verifier needs to know which devices are left untranslated (identity groups,
+  devices with no group, VFIO's no-IOMMU mode), as the Intel platform opt-in can leave internal devices identity mapped
+  (R6 F9). (8) Folding the fix into the lockdown patch: a bug fix that can go to the stable kernels should not wait for
+  an RFC.
+- **Consequences:** Nothing changes for TGOS until a kernel with the patches ships in Fedora and Bazzite. Then the type
+  file would be locked by lockdown, which the measured command line proves, and not only by the unit that drops
+  `CAP_SYS_RAWIO`. The drop stays needed: VFIO's no-IOMMU mode works under lockdown and needs only that capability (run L
+  of E-109); patch 3 records it, patch 2 does not refuse it. The verifier could judge IO-1 and `TGOS-IO-3` from the
+  record. The record does not follow domains that drivers attach (VFIO, iommufd), devices on other buses, or per-IOMMU
+  settings; the cover letter says so. Sending is in the owner's table of [roadmap.md](roadmap.md#waiting-for-the-owner).
 - **Evidence:** [record](../evidence/upstream-iommu-2026-12-15/README.md), [patches](upstream/patches/iommu-2026-12-15/).
