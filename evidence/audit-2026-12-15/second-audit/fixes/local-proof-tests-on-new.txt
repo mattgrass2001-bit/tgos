@@ -1,0 +1,64 @@
+# The auditor's original tests (proof-tests/local/, as copied) on the fixed code. PROOF/ = PROOF/
+$ PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider -rfEp --tb=short PROOF/
+.............FFF                                                         [100%]
+=================================== FAILURES ===================================
+_ test_l5_the_attestation_run_and_tgos_status_pin_different_keys[VERIFIER_PUBLIC_KEY='BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc='] _
+PROOF/test_l5_config_parsers.py:48: in test_l5_the_attestation_run_and_tgos_status_pin_different_keys
+    status_key = agent._config().get("VERIFIER_PUBLIC_KEY") or None                        # tgos status, verify-result
+                 ^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'AttestationConf' object has no attribute 'get'
+_ test_l5_the_attestation_run_and_tgos_status_pin_different_keys[verifier_public_key=BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=] _
+PROOF/test_l5_config_parsers.py:48: in test_l5_the_attestation_run_and_tgos_status_pin_different_keys
+    status_key = agent._config().get("VERIFIER_PUBLIC_KEY") or None                        # tgos status, verify-result
+                 ^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'AttestationConf' object has no attribute 'get'
+_ test_l5_the_attestation_run_and_tgos_status_pin_different_keys[export VERIFIER_PUBLIC_KEY=BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=] _
+PROOF/test_l5_config_parsers.py:48: in test_l5_the_attestation_run_and_tgos_status_pin_different_keys
+    status_key = agent._config().get("VERIFIER_PUBLIC_KEY") or None                        # tgos status, verify-result
+                 ^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'AttestationConf' object has no attribute 'get'
+---------------------------- Captured stderr setup -----------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 41296)
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.13/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/local/lib/python3.13/http/server.py", line 451, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/local/lib/python3.13/http/server.py", line 439, in handle_one_request
+    method()
+    ~~~~~~^^
+  File "REPO/PROOF/test_l2_unbounded_answer.py", line 47, in do_POST
+    self.wfile.write(data)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "/usr/local/lib/python3.13/socketserver.py", line 845, in write
+    self._sock.sendall(b)
+    ~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+=========================== short test summary info ============================
+FAILED PROOF/test_l5_config_parsers.py::test_l5_the_attestation_run_and_tgos_status_pin_different_keys[VERIFIER_PUBLIC_KEY='BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=']
+FAILED PROOF/test_l5_config_parsers.py::test_l5_the_attestation_run_and_tgos_status_pin_different_keys[verifier_public_key=BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=]
+FAILED PROOF/test_l5_config_parsers.py::test_l5_the_attestation_run_and_tgos_status_pin_different_keys[export VERIFIER_PUBLIC_KEY=BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=]
+PASSED PROOF/test_l1_loopback_squatter.py::test_l1_control_plain_http_to_a_lan_address_is_refused
+PASSED PROOF/test_l1_loopback_squatter.py::test_l1_the_agent_hands_the_tpm_identity_and_logs_to_any_loopback_listener
+PASSED PROOF/test_l2_unbounded_answer.py::test_l2_the_agent_buffers_an_answer_of_any_size_before_any_check
+PASSED PROOF/test_l2_unbounded_answer.py::test_l2_without_a_pinned_key_a_20_mib_self_signed_answer_is_saved_and_read_back_by_tgos_status
+PASSED PROOF/test_l2_unbounded_answer.py::test_l2_an_error_answer_of_any_size_becomes_the_error_text_of_the_run_record
+PASSED PROOF/test_l3_rawio_race.py::test_l3_a_user_namespace_task_that_exits_during_the_scan_is_counted_as_a_holder
+PASSED PROOF/test_l3_rawio_race.py::test_l3_control_a_live_task_whose_namespace_cannot_be_read_still_counts
+PASSED PROOF/test_l3_rawio_race.py::test_l3_control_a_live_task_in_its_own_namespace_is_left_out
+PASSED PROOF/test_l4_detect_virt_error.py::test_l4_control_a_detected_vm_warns
+PASSED PROOF/test_l4_detect_virt_error.py::test_l4_a_failing_systemd_detect_virt_in_a_vm_is_read_as_bare_metal
+PASSED PROOF/test_l5_config_parsers.py::test_l5_the_online_ek_certificate_opt_out_is_ignored[ONLINE_EK_CERT='no']
+PASSED PROOF/test_l5_config_parsers.py::test_l5_the_online_ek_certificate_opt_out_is_ignored[online_ek_cert=no]
+PASSED PROOF/test_l5_config_parsers.py::test_l5_the_online_ek_certificate_opt_out_is_ignored[export ONLINE_EK_CERT=no]
+3 failed, 13 passed in 2.30s

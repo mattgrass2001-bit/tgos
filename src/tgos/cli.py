@@ -40,14 +40,25 @@ def _latest_path() -> Path:
     return Path(str(latest_path()))
 
 
+def _pinned_verifier_key() -> str | None:
+    """VERIFIER_PUBLIC_KEY from /etc/tgos/attestation.conf, read as the attestation reads it (audit L-5)."""
+    from .agent.agent import _config
+    return _config().verifier_public_key
+
+
 def _load_last_attestation() -> tuple[dict | None, str]:
+    from .agent.agent import MAX_SAVED
     from .evidence import strict_json_loads
 
     latest = _latest_path()
     if not latest.exists():
         return None, ""
     try:
-        data = strict_json_loads(latest.read_bytes())      # a key twice or deep nesting: unreadable (audit VER-3, VER-4)
+        with latest.open("rb") as f:                         # read with a bound (audit L-2): the agent saves no more
+            raw = f.read(MAX_SAVED + 1)
+        if len(raw) > MAX_SAVED:
+            return None, f"last attestation unreadable (larger than {MAX_SAVED} bytes)"
+        data = strict_json_loads(raw)                       # a key twice or deep nesting: unreadable (audit VER-3, VER-4)
         data["result"]["verdicts"]["eac_linux_v2_platform_requirements"]["state"]  # noqa: B018 - shape check
         return data, ""
     except (OSError, ValueError, KeyError, TypeError) as exc:
@@ -101,9 +112,8 @@ def cmd_status(args) -> int:
     attestation, att_problem = _load_last_attestation()
     att_check = None
     if attestation:
-        from .agent.agent import _config, current_boot_id
-        att_check = describe_last_attestation(attestation, _config().get("VERIFIER_PUBLIC_KEY") or None,
-                                              current_boot_id())
+        from .agent.agent import current_boot_id
+        att_check = describe_last_attestation(attestation, _pinned_verifier_key(), current_boot_id())
     if args.json:
         print(json.dumps({"checks": [c.to_dict() for c in checks], "verdict": verdict,
                           "last_attestation": attestation, "last_attestation_check": att_check,
@@ -214,7 +224,6 @@ def cmd_verify_result(args) -> int:
     import base64
     import time
 
-    from .agent.agent import _config
     from .evidence import strict_json_loads
     from .verifier.service import result_lifetime, verify_result_signature
 
@@ -228,7 +237,7 @@ def cmd_verify_result(args) -> int:
     except (OSError, ValueError) as exc:
         print(f"cannot check {args.file}: {exc}", file=sys.stderr)
         return EXIT_ERROR
-    pinned = args.public_key or _config().get("VERIFIER_PUBLIC_KEY")
+    pinned = args.public_key or _pinned_verifier_key()
     if not pinned:
         # A result can be re-signed by anyone who embeds their own key (review verifier-4/agent-3).
         consistent = verify_result_signature(signed)
@@ -308,7 +317,9 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--challenge", help="relying-party challenge, hex (8-64 bytes), bound into the quote nonce")
     s.add_argument("--allow-insecure-http", action="store_true",
                    help="allow plain http:// to a non-loopback verifier (lab networks only: the EK certificate and event "
-                        "log cross the network in clear); default ALLOW_INSECURE_HTTP in /etc/tgos/attestation.conf")
+                        "log cross the network in clear), or to a loopback one whose socket is not root's (a verifier "
+                        "you started as yourself: any local user could listen there instead); default "
+                        "ALLOW_INSECURE_HTTP in /etc/tgos/attestation.conf")
     s.set_defaults(fn=cmd_attest)
     s = sub.add_parser("verifier", help="run the development verifier")
     s.add_argument("--host", default="127.0.0.1"); s.add_argument("--port", type=int, default=8080)

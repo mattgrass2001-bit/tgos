@@ -1,9 +1,11 @@
-# /etc/tgos/attestation.conf - remote attestation settings (root-owned; read by `tgos attest`, tgos-attest.service and
-# by the dashboard to decide whether "Run attestation" is offered). KEY=VALUE, '#' comments.
+# /etc/tgos/attestation.conf - remote attestation settings (root-owned; read by `tgos attest`, tgos-attest.service,
+# `tgos status`, `tgos verify-result` and by the dashboard to decide whether "Run attestation" is offered).
+# One KEY=VALUE per line, '#' comments. Keys in any case, an optional `export ` in front, a value may be in '...' or
+# "..." quotes; a key given twice takes its last value.
 #
 # URL of the attestation verifier. The TGOS development verifier is NOT an anti-cheat vendor service.
-# Use https://. Plain http:// is accepted only to a loopback address (127.0.0.1, ::1, localhost) unless
-# ALLOW_INSECURE_HTTP=yes below.
+# Use https://. Plain http:// is accepted only to a loopback address written as one (127.0.0.1, [::1]; not localhost)
+# whose socket belongs to root, unless ALLOW_INSECURE_HTTP=yes below: any local user can listen on a loopback port.
 #VERIFIER_URL=https://verifier.example
 #
 # REQUIRED: the verifier's Ed25519 public key (base64, as served at <VERIFIER_URL>/v1/verifier "public_key"; obtain it
@@ -17,8 +19,11 @@
 # Plain http:// to a NON-loopback verifier sends the EK certificate (a permanent hardware identifier) and the boot
 # event log in clear and lets anyone on the path answer for the verifier; it is refused unless allowed here.
 # Set to yes ONLY for a lab network you control (e.g. QEMU guests reaching the lab verifier at http://10.0.2.2:8080).
+# It also allows a loopback verifier whose socket is not root's (one you started as yourself), and then any local
+# user who listens on that port first gets the same data. Only 1, yes, true or on count as yes.
 # `tgos attest --allow-insecure-http` allows it for a single run.
 #ALLOW_INSECURE_HTTP=no
 #
-# fTPMs often keep the EK certificate on the TPM vendor's service; set to no to never contact it.
+# fTPMs often keep the EK certificate on the TPM vendor's service; set to no to never contact it. Any value but 1, yes,
+# true or on (an empty one too) counts as no, and so does a file that cannot be read.
 #ONLINE_EK_CERT=yes

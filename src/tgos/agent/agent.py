@@ -6,8 +6,11 @@ to an independent verifier. TPM operations use tpm2-tools (the standard, package
 from __future__ import annotations
 
 import binascii
+import http.client
+import ipaddress
 import json
 import os
+import struct
 import subprocess
 import sys
 import tempfile
@@ -18,7 +21,7 @@ from pathlib import Path
 
 import yaml
 
-from .. import __version__
+from .. import __version__, attestconf
 from ..eventlog import ima
 from ..evidence import (QUOTE_BANK, QUOTE_PCRS, Evidence, b64, derive_nonce, runtime_to_dict, strict_b64decode,
                         strict_json_loads, unb64, verifier_url_problem)
@@ -105,8 +108,9 @@ def _first_der(raw: bytes) -> bytes | None:
 def _online_ek_certificate(w: Path) -> bytes | None:
     """fTPMs (AMD, some Intel PTT) often keep the EK certificate on the vendor's service instead of in NV.
     tpm2_getekcertificate derives the lookup key from the EK public key (the same thing Windows does).
-    Disable with ONLINE_EK_CERT=no in /etc/tgos/attestation.conf if contacting the vendor is unwanted."""
-    if _config().get("ONLINE_EK_CERT", "yes").lower() in ("no", "0", "false"):
+    Disable with ONLINE_EK_CERT=no in /etc/tgos/attestation.conf if contacting the vendor is unwanted; any value but
+    1, yes, true or on, and a file that cannot be read, disables it too (tgos.attestconf, audit L-5)."""
+    if not _config().online_ek_cert:
         return None
     try:
         _run(["tpm2_getekcertificate", "-u", "ek.pub", "-o", "ek-online.crt"], w)
@@ -221,22 +225,35 @@ def read_ima_log(path: str = ima.MEASUREMENTS) -> bytes | None:
         return None
 
 
-CONFIG = Path(os.environ.get("TGOS_ATTESTATION_CONF", "/etc/tgos/attestation.conf"))
-TRUE_WORDS = ("1", "yes", "true", "on")
+CONFIG = Path(os.environ.get("TGOS_ATTESTATION_CONF", str(attestconf.PATH)))
+# Bounds on what a verifier, or whoever answers in its place, can make the agent hold, print or save (audit L-2). A
+# genuine signed result has 17 to 31 KB (the real PC's, and the largest the audit could make the verifier sign).
+MAX_ANSWER = 4 * 1024 * 1024       # bytes of one answer, read before anything else is done with it
+MAX_SAVED = MAX_ANSWER             # bytes of latest.json as written (indent 2); `tgos status` reads no more
+MAX_ERROR_BODY = 64 * 1024         # bytes of an error answer read to find its "error" text
+MAX_REASON = 300                   # characters of a verifier's text kept in an error message
 
 
-def _config() -> dict[str, str]:
-    """KEY=VALUE lines from /etc/tgos/attestation.conf (VERIFIER_URL, VERIFIER_PUBLIC_KEY, ALLOW_INSECURE_HTTP,
-    ONLINE_EK_CERT)."""
-    out = {}
-    try:
-        for line in CONFIG.read_text().splitlines():
-            if "=" in line and not line.lstrip().startswith("#"):
-                k, v = line.split("=", 1)
-                out[k.strip()] = v.strip().strip('"')
-    except OSError:
-        pass
-    return out
+def _config() -> attestconf.AttestationConf:
+    """/etc/tgos/attestation.conf (CONFIG), read by tgos.attestconf: the same rules for the agent, `tgos status`,
+    `tgos verify-result` and the dashboard (audit L-5)."""
+    return attestconf.load(CONFIG)
+
+
+def _cut(text: str, limit: int = MAX_REASON) -> str:
+    return text if len(text) <= limit else f"{text[:limit]}... [{len(text)} characters]"
+
+
+def _bounded_json(doc, limit: int) -> bytes | None:
+    """json.dumps(doc, indent=2), or None as soon as it would pass `limit` bytes. Indentation grows with nesting, so a
+    small answer can make a huge file; this never builds more than `limit` bytes (audit L-2)."""
+    chunks, size = [], 0
+    for chunk in json.JSONEncoder(indent=2).iterencode(doc):    # ensure_ascii: characters are bytes
+        size += len(chunk)
+        if size > limit:
+            return None
+        chunks.append(chunk)
+    return "".join(chunks).encode()
 
 
 def latest_path() -> Path:
@@ -270,21 +287,121 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         return None   # never follow: a redirect could move the exchange to another host or to plain http
 
 
-_OPENER = urllib.request.build_opener(_NoRedirect)
+# --- Who answers a plain-http verifier (audit L-1, D-070) ------------------------------------------------------------
+# Any process of any user can listen on a loopback port from net.ipv4.ip_unprivileged_port_start (1024) up, the
+# development verifier's 8080 included. Over plain http the agent therefore sends nothing until it knows that the socket
+# that took THIS connection belongs to root or to the agent's own user. TCP has no SO_PEERCRED; the kernel's
+# /proc/net/tcp and tcp6 list every socket with its 4-tuple, state and owner. The other end of a connection is the one
+# entry whose local address is this socket's peer and whose remote address is this socket's own: one socket, fixed
+# while the connection lasts, so a listener that comes or goes afterwards cannot take it over. Its uid is the uid of
+# the process that created the listening socket (an accepted socket inherits it), and only root can set it to root.
+PROC_NET = "/proc/net"
+TCP_ESTABLISHED, TCP_SYN_RECV = 0x01, 0x03    # live ends only: a TIME_WAIT entry is printed with uid 0 whoever owned it
 
 
-def _post(url: str, payload: dict, timeout: int = 60) -> dict:
+def _trusted_listener_uids() -> set[int]:
+    return {0, os.geteuid()}       # root, and the agent's own user, who could read what it sends anyway
+
+
+def _endpoint(sockaddr) -> tuple:
+    """(address, port) of a socket address, an IPv4-mapped IPv6 address as IPv4."""
+    ip = ipaddress.ip_address(sockaddr[0].split("%")[0])
+    if ip.version == 6 and ip.ipv4_mapped:
+        ip = ip.ipv4_mapped
+    return ip, int(sockaddr[1])
+
+
+def _proc_net_endpoint(text: str) -> tuple:
+    """'0100007F:1F90' -> (127.0.0.1, 8080). The kernel prints each 32-bit word of the address in host byte order."""
+    addr, port = text.split(":")
+    raw = b"".join(struct.pack("=I", int(addr[i:i + 8], 16)) for i in range(0, len(addr), 8))
+    ip = ipaddress.ip_address(raw)
+    if ip.version == 6 and ip.ipv4_mapped:
+        ip = ip.ipv4_mapped
+    return ip, int(port, 16)
+
+
+def _server_end_uid(here, there, proc_net: str = PROC_NET) -> int | None:
+    """The uid that owns the other end of the TCP connection from `here` to `there` ((address, port) pairs), or None
+    when no live end is listed."""
+    here, there = _endpoint(here), _endpoint(there)
+    for name in ("tcp", "tcp6"):
+        try:
+            with open(os.path.join(proc_net, name), encoding="ascii") as f:
+                lines = f.read().splitlines()[1:]
+        except (OSError, UnicodeDecodeError):     # tcp6 is missing when IPv6 is off
+            continue
+        for line in lines:
+            fields = line.split()
+            try:
+                if (int(fields[3], 16) in (TCP_ESTABLISHED, TCP_SYN_RECV) and _proc_net_endpoint(fields[1]) == there
+                        and _proc_net_endpoint(fields[2]) == here):
+                    return int(fields[7])
+            except (IndexError, ValueError):
+                continue
+    return None
+
+
+def listener_problem(sock) -> str | None:
+    """Why the other end of this connected socket must not get the request, or None."""
+    here, there = sock.getsockname(), sock.getpeername()
+    uid = None
+    for _ in range(20):              # with SYN cookies the server's end appears only when it has the last ACK
+        uid = _server_end_uid(here, there)
+        if uid is not None:
+            break
+        time.sleep(0.05)
+    where = f"{there[0]}:{there[1]}"
+    allow = ("Run the verifier as root, use https://, or allow plain http for a verifier you started yourself "
+             "(--allow-insecure-http, or ALLOW_INSECURE_HTTP=yes in /etc/tgos/attestation.conf)")
+    if uid is None:
+        return (f"refusing to send to the plain-http verifier at {where}: the kernel lists no live socket for the other "
+                f"end of this connection, so who owns it cannot be told. {allow}")
+    if uid not in _trusted_listener_uids():
+        return (f"refusing to send to the plain-http verifier at {where}: the socket that answered belongs to uid {uid}, "
+                f"not to root. Any local user can listen on a loopback port, and the EK certificate, the event log and "
+                f"the quote would go to that user (audit L-1). {allow}")
+    return None
+
+
+class _CheckedHTTPConnection(http.client.HTTPConnection):
+    def connect(self):
+        super().connect()                        # the TCP handshake only: nothing has been sent yet
+        problem = listener_problem(self.sock)
+        if problem:
+            self.close()
+            raise AgentError(problem)
+
+
+class _CheckedHTTPHandler(urllib.request.HTTPHandler):
+    """Plain http: the listener check, unless the request carries check_listener = False (plain http allowed)."""
+    def http_open(self, req):
+        checked = getattr(req, "check_listener", True)
+        return self.do_open(_CheckedHTTPConnection if checked else http.client.HTTPConnection, req)
+
+
+_OPENER = urllib.request.build_opener(_NoRedirect, _CheckedHTTPHandler)
+
+
+def _post(url: str, payload: dict, timeout: int = 60, check_listener: bool = True) -> dict:
+    """POST `payload` and read the JSON answer, at most MAX_ANSWER bytes of it (audit L-2). With `check_listener` a
+    plain-http connection is used only if root or the agent's own user owns the socket that answers (audit L-1);
+    attest() turns it off only when plain http is allowed (--allow-insecure-http, ALLOW_INSECURE_HTTP=yes)."""
     req = urllib.request.Request(url, data=json.dumps(payload).encode(), method="POST",
                                  headers={"Content-Type": "application/json"})
+    req.check_listener = check_listener
     try:
         with _OPENER.open(req, timeout=timeout) as resp:  # noqa: S310 - URL checked by verifier_url_problem()
-            return strict_json_loads(resp.read())
-    except urllib.error.HTTPError as exc:  # keep the verifier's reason (review verifier-14/agent-8)
+            body = resp.read(MAX_ANSWER + 1)
+        if len(body) > MAX_ANSWER:
+            raise AgentError(f"verifier answer is larger than {MAX_ANSWER} bytes: refused unread")
+        return strict_json_loads(body)
+    except urllib.error.HTTPError as exc:  # keep the verifier's reason (review verifier-14/agent-8), cut (audit L-2)
         try:
-            reason = json.loads(exc.read()).get("error", "")
+            reason = json.loads(exc.read(MAX_ERROR_BODY)).get("error", "")
         except Exception:  # noqa: BLE001
             reason = ""
-        raise AgentError(f"verifier refused ({exc.code}): {reason or exc.reason}") from exc
+        raise AgentError(f"verifier refused ({exc.code}): {_cut(str(reason or exc.reason))}") from exc
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
         raise AgentError(f"verifier unreachable: {exc}") from exc
     except ValueError as exc:  # not JSON, a key twice, a non-finite number, nested too deeply (audit VER-3, VER-4)
@@ -339,16 +456,19 @@ def attest(verifier: str, save: bool = True, pinned_key: str | None = None, chal
     ('authenticated' only with a pinned verifier key), authenticated (bool), boot_id, verifier_url.
 
     `allow_insecure_http` None = ALLOW_INSECURE_HTTP from /etc/tgos/attestation.conf. Plain http:// to a non-loopback
-    verifier is refused unless allowed (review verifier-4/agent-7). latest.json is written only for a result that
-    passed check_result; an unauthenticated one is saved with authenticated=false and shown as such."""
+    verifier is refused unless allowed (review verifier-4/agent-7); to a loopback one, nothing is sent unless root or
+    this user owns the socket that answers, or plain http is allowed (audit L-1, D-070). latest.json is written only for
+    a result that passed check_result; an unauthenticated one is saved with authenticated=false and shown as such. A
+    result larger than MAX_SAVED bytes as saved is refused, also with save=False (audit L-2)."""
     conf = _config()
     verifier = verifier.rstrip("/")
     if allow_insecure_http is None:
-        allow_insecure_http = conf.get("ALLOW_INSECURE_HTTP", "").lower() in TRUE_WORDS
+        allow_insecure_http = conf.allow_insecure_http
     problem = verifier_url_problem(verifier, allow_insecure_http)
     if problem:
         raise AgentError(problem)
-    pinned_key = check_pinned_key(pinned_key or conf.get("VERIFIER_PUBLIC_KEY") or None)
+    check_listener = not allow_insecure_http
+    pinned_key = check_pinned_key(pinned_key or conf.verifier_public_key)
     with tempfile.TemporaryDirectory(prefix="tgos-attest-") as tmp:
         w = Path(tmp)
         ek_pub, ek_cert, ak_pub = prepare_keys(w)
@@ -357,9 +477,10 @@ def attest(verifier: str, save: bool = True, pinned_key: str | None = None, chal
                    "ek_chain": [b64(c) for c in chain], "ak_public": b64(ak_pub)}
         if challenge:
             request["challenge"] = b64(challenge)
-        sess = _post(f"{verifier}/v1/sessions", request)
+        sess = _post(f"{verifier}/v1/sessions", request, check_listener=check_listener)
         if not isinstance(sess, dict) or "error" in sess:
-            raise AgentError(f"verifier refused session: {sess.get('error') if isinstance(sess, dict) else sess!r}")
+            raise AgentError("verifier refused session: "
+                             + _cut(str(sess.get("error")) if isinstance(sess, dict) else repr(sess)))
         if not isinstance(sess.get("session_id"), str) or not isinstance(sess.get("credential"), str):
             raise AgentError("verifier answer has no session_id/credential")
         try:
@@ -380,7 +501,8 @@ def attest(verifier: str, save: bool = True, pinned_key: str | None = None, chal
                       event_log=Path(collectors.EVENTLOG).read_bytes(), uefi_variables=mok,
                       runtime=runtime_to_dict(collectors.collect_runtime()),
                       agent={"name": "tgos-agent", "version": __version__, "time": int(time.time())}, ima_log=ima_log)
-        result = _post(f"{verifier}/v1/sessions/{sess['session_id']}/evidence", json.loads(ev.to_json()))
+        result = _post(f"{verifier}/v1/sessions/{sess['session_id']}/evidence", json.loads(ev.to_json()),
+                       check_listener=check_listener)
     check = check_result(result, sess["session_id"], pinned_key)
     check_result_shape(result["result"])
     # Unsigned agent annotations (outside "result"): readers must re-verify with their own pinned key, never trust these.
@@ -388,8 +510,11 @@ def attest(verifier: str, save: bool = True, pinned_key: str | None = None, chal
     result["authenticated"] = check == "authenticated"
     result["boot_id"] = current_boot_id()      # agent-10: lets `tgos status` tell a result of an earlier boot
     result["verifier_url"] = verifier
+    data = _bounded_json(result, MAX_SAVED)
+    if data is None:
+        raise AgentError(f"verifier result is larger than {MAX_SAVED} bytes as saved: refused, nothing saved")
     if save:
         latest = latest_path()
         latest.parent.mkdir(parents=True, exist_ok=True)
-        _write_atomic(latest, json.dumps(result, indent=2).encode(), 0o644)
+        _write_atomic(latest, data, 0o644)
     return result
