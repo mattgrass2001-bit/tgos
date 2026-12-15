@@ -15,6 +15,10 @@ Each target states its contract:
     its readers handle bad input themselves: no input ends in its last-resort `except Exception` net;
   * the real Verifier answers a mutated session request or evidence body over HTTP with 200, 400-499 or 503, never
     another 5xx; an appraisal of a mutated attester runtime report returns a signed result;
+  * `tgos verify-result`, with the verifier's key pinned, exits 0 only for a result whose signed part, signature and key
+    are unchanged (fields outside the signed part are not read), or for one the verifier signed that meets the documented
+    rules (lifetime, challenge, AK, EK; then always 0); any other changed, re-signed or unreadable result gives 1 or 2,
+    never an exception;
   * evidence whose quote message or quote signature was changed, or whose IMA list no longer starts with the measured
     entries (PCR, template digest and template data of each; the template name is not TPM-bound, KI-136), is never
     `met` or `met_on_virtual_tpm`.
@@ -27,15 +31,19 @@ a finding.
 from __future__ import annotations
 
 import base64
+import contextlib
 import copy
 import glob
 import hashlib
 import http.client
+import io
 import json
+import math
 import random
 import struct
 import tempfile
 import threading
+import time
 import warnings
 from http.server import ThreadingHTTPServer
 from pathlib import Path
@@ -527,12 +535,13 @@ class LiveVerifier:
         finally:
             c.close()
 
-    def honest_evidence(self, runtime: dict | None = None) -> tuple[str, dict]:
-        status, out = self.post("/v1/sessions", json.dumps(self.session_request).encode())
+    def honest_evidence(self, runtime: dict | None = None, challenge: bytes = b"") -> tuple[str, dict]:
+        req = dict(self.session_request, **({"challenge": base64.b64encode(challenge).decode()} if challenge else {}))
+        status, out = self.post("/v1/sessions", json.dumps(req).encode())
         assert status == 200, (status, out[:300])
         sess = json.loads(out)
         secret = self.tpm.activate_credential(base64.b64decode(sess["credential"]))
-        msg, sig = self.tpm.quote(derive_nonce(sess["session_id"], secret), self.pcrs, S.QUOTE_PCRS)
+        msg, sig = self.tpm.quote(derive_nonce(sess["session_id"], secret, challenge), self.pcrs, S.QUOTE_PCRS)
         ev = Evidence(session_id=sess["session_id"], ek_public=self.tpm.ek_public, ek_certificate=self.tpm.ek_cert_der,
                       ak_public=self.tpm.ak_public, quote_message=msg, quote_signature=sig,
                       quoted_pcrs={"sha256": {p: self.pcrs[p] for p in S.QUOTE_PCRS}}, event_log=self.log,
@@ -604,6 +613,138 @@ def t_http(live: LiveVerifier, rng: random.Random) -> str:
             raise AssertionError(f"evidence with a changed quote or bound IMA entry was {state}")
         return f"evidence 200 {state}"
     return f"evidence {status}"
+
+
+# === the relying party: `tgos verify-result` on a signed result that passed through the attester ====================
+CHALLENGE = bytes(range(16))
+ATTACKER_KEY = None
+
+
+class SignedResult:
+    """One genuine signed result of the real verifier (with a relying-party challenge) and what verify-result is told to
+    expect: the verifier's key, the challenge, the AK name and the EK pseudonym."""
+
+    def __init__(self, live: LiveVerifier):
+        sid, body = live.honest_evidence(challenge=CHALLENGE)
+        status, out = live.post(f"/v1/sessions/{sid}/evidence", json.dumps(body).encode())
+        assert status == 200, (status, out[:300])
+        self.signed = json.loads(out)
+        self.text = out
+        self.key = self.signed["verifier_public_key"]
+        subject = self.signed["result"]["subject"]
+        self.expect = ["--public-key", self.key, "--challenge", CHALLENGE.hex(),
+                       "--expect-ak-name", subject["ak_name"], "--expect-ek-pseudonym", subject["ek_pseudonym"]]
+        self.signed_part = live.service.canonical(self.signed["result"])
+        self.dir = tempfile.TemporaryDirectory(prefix="tgos-fuzz-result-")
+        self.path = Path(self.dir.name) / "result.json"
+
+
+def _resign(live: LiveVerifier, signed: dict) -> dict:
+    """The result re-signed with a key of the attacker's own, embedded as verifier_public_key (review verifier-4)."""
+    global ATTACKER_KEY
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+    ATTACKER_KEY = ATTACKER_KEY or Ed25519PrivateKey.from_private_bytes(bytes(range(32)))
+    out = dict(signed)
+    out["signature"] = base64.b64encode(ATTACKER_KEY.sign(live.service.canonical(signed["result"]))).decode()
+    out["verifier_public_key"] = base64.b64encode(ATTACKER_KEY.public_key().public_bytes(Encoding.Raw,
+                                                                                         PublicFormat.Raw)).decode()
+    return out
+
+
+def sign_genuine(live: LiveVerifier, signed: dict) -> dict:
+    """The result signed again with the verifier's own key: a stand-in for any result the verifier could have signed."""
+    out = dict(signed)
+    out["signature"] = base64.b64encode(live.v.key.sign(live.service.canonical(signed["result"]))).decode()
+    return out
+
+
+def _number(v) -> float | None:
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        return None
+    try:
+        f = float(v)
+    except OverflowError:
+        return None
+    return f if math.isfinite(f) else None
+
+
+def acceptable(sr: SignedResult, result) -> bool:
+    """Would a relying party that pinned the verifier's key and expects this challenge, AK and EK accept a result that
+    the verifier did sign? Written here from the documented rules (docs/attestation-protocol.md, exit code 0), not
+    with the code under test: issued_at and expires_at finite numbers, 0 < lifetime <= 24 h, not expired, and the
+    challenge, AK name and EK pseudonym as expected (names compared without case)."""
+    if not isinstance(result, dict):
+        return False
+    issued, expires = _number(result.get("issued_at")), _number(result.get("expires_at"))
+    if issued is None or expires is None or not 0 < expires - issued <= 24 * 3600 or time.time() > expires:
+        return False
+    if result.get("relying_party_challenge") != base64.b64encode(CHALLENGE).decode():
+        return False
+    subject = result.get("subject") if isinstance(result.get("subject"), dict) else {}
+    want = dict(zip(sr.expect[4::2], sr.expect[5::2]))
+    return (str(subject.get("ak_name", "")).lower() == want["--expect-ak-name"].lower()
+            and str(subject.get("ek_pseudonym", "")).lower() == want["--expect-ek-pseudonym"].lower())
+
+
+def verify_result(sr: SignedResult, data: bytes, args: list[str] | None = None) -> int:
+    from tgos import cli
+    sr.path.write_bytes(data)
+    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+        return cli.main(["verify-result", str(sr.path)] + (sr.expect if args is None else args))
+
+
+def t_verify_result(live: LiveVerifier, sr: SignedResult, rng: random.Random) -> str:
+    """The signed result as the attester passes it on: its bytes changed (45 %); a JSON value changed (25 %); a JSON value
+    changed and the whole re-signed with the attacker's own key (15 %); or a JSON value changed and signed again with
+    the verifier's own key (15 %, as if the verifier had signed another result: its lifetime and the expectations are
+    then what decide). verify-result must answer 1 (invalid or not as expected) or 2 (unreadable), and 0 only for the
+    genuine signed part, or for a result the verifier signed that `acceptable` accepts, and then always 0."""
+    r, resigned = rng.random(), False
+    if r < 0.45:
+        data = mutate(rng, sr.text)
+    else:
+        changed = mutate_json(rng, sr.signed)
+        if r >= 0.7 and isinstance(changed, dict) and isinstance(changed.get("result"), dict):
+            try:
+                changed = _resign(live, changed) if r < 0.85 else sign_genuine(live, changed)
+            except ValueError:                      # not canonical JSON (a NaN, an unpaired surrogate): unsignable
+                return "unsignable"
+            resigned = r >= 0.85 and changed.get("verifier_public_key") == sr.key
+        try:
+            data = json.dumps(changed, allow_nan=False).encode()
+        except ValueError:
+            return "unsendable"
+    code = verify_result(sr, data)
+    if code not in (0, 1, 2):
+        raise AssertionError(f"contract: verify-result exited {code} with the verifier's key pinned")
+    if resigned:
+        ok = acceptable(sr, changed["result"])
+        if (code == 0) != ok:
+            raise AssertionError(f"contract: verify-result exited {code} for a result the verifier signed that "
+                                 f"{'meets' if ok else 'does not meet'} the documented rules")
+        return f"signed again, exit {code}"
+    if code == 0:
+        check_accepted_result(live, sr, data)
+    return f"exit {code}"
+
+
+def check_accepted_result(live: LiveVerifier, sr: SignedResult, data: bytes) -> None:
+    """What verify-result accepted reads the same to every JSON reader (no key twice, audit VER-3), and its signed part,
+    signature and key are the genuine ones in their one spelling (review RV-3). Checked with code of its own."""
+    twice: list[str] = []
+
+    def pairs(items):
+        keys = [k for k, _ in items]
+        twice.extend(k for k in set(keys) if keys.count(k) > 1)
+        return dict(items)
+
+    got = json.loads(data, object_pairs_hook=pairs)
+    if twice:
+        raise AssertionError(f"contract: verify-result accepted a result with a key twice: {twice[:3]}")
+    if (live.service.canonical(got["result"]) != sr.signed_part or got["verifier_public_key"] != sr.key
+            or got["signature"] != sr.signed["signature"]):
+        raise AssertionError("contract: verify-result accepted a result whose signed part, signature or key changed")
 
 
 def t_runtime(live: LiveVerifier, rng: random.Random) -> str:
