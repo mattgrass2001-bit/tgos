@@ -91,6 +91,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-050](#d-050) | A fix that gives something up is an opt-in file in the person's settings, not a default of the image | accepted | 2026-12-15 |
 | [D-051](#d-051) | The check of the game drives is read-only and does not set up mounts | accepted | 2026-12-15 |
 | [D-052](#d-052) | One core dump is cut at 2 GiB; nothing is changed for memory pressure or the DualSense touchpad | accepted | 2026-12-15 |
+| [D-053](#d-053) | A stand-in for a command that guides paste starts the game whatever happens; the one for `game-performance` holds the profile only if the daemon accepts it | accepted | 2026-12-15 |
 | [D-055](#d-055) | An AMD card that amdgpu would power down through ATPX on a desktop stays powered (udev rule) | accepted | 2026-12-15 |
 | [D-056](#d-056) | The health of SATA disks is read once at each start of Protected Gaming Mode, before the capability lock | accepted | 2026-12-15 |
 | [D-060](#d-060) | A loaded update gets the kernel parameters of its `kargs.d` also on the `rpm-ostree` path | accepted | 2026-12-15 |
@@ -1758,6 +1759,26 @@ Open decisions that only the project's owner can take are not recorded here unti
   installed and enabled in Bazzite's desktop build and, by one forum answer, turns the touchpad off while Steam runs; what it does outside Steam was not read (KI-77, c). A rule would make that permanent, also for people who use the touchpad as a pointer, and the gap that it would close is not shown. (4) A recipe that turns the core limit on for people who want it: it writes in `/etc`, which D-050 rejected for a trade-off of one person.
 - **Consequences:** A core of a program over 2 GiB is cut and has no stacks (the kernel writes them last; seen with gdb on a small native program, [record](../evidence/fixes/memory-and-cores/cut-core-experiment.txt)): the crash is recorded, with `COREDUMP_TRUNCATED=1` in its journal entry, but gets no stack trace. It is a default although it gives something up (D-050), because what goes is the stack trace of the biggest crashes, which a player rarely needs (not measured), and the way back is one file in `/etc`. The three open points are in KI-77. The limit was not run on a PC.
 - **Evidence:** [docs/linux-annoyances.md](linux-annoyances.md) (item 14 and the notes under "Already handled" and "Needs hardware"), `tests/test_coredump_limit.py`, [record](../evidence/fixes/memory-and-cores/README.md).
+
+
+### D-053
+
+**A stand-in for a command that guides paste starts the game whatever happens; the one for `game-performance` holds the profile only if the daemon accepts it**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-15 (the everyday-annoyances thread; [E-113](../DEVELOPMENT.md)).
+- **Context:** CachyOS guides tell people to put `game-performance %command%` in a game's launch options. Bazzite has no such program, and a launch line with a missing command stops the game from starting (Bazzite's page for
+  `gamemoderun`; a forum thread in which a mistyped copy of the line stopped a game). CachyOS's script holds the `performance` profile of power-profiles-daemon through `powerprofilesctl launch`, and exits with an error if
+  `powerprofilesctl` is missing. The base's package list names `tuned` and no `power-profiles-daemon`, so it is not known that the client or a daemon that accepts a hold is there.
+- **Decision:** `/usr/bin/game-performance` asks for the `performance` profile and for a trial hold (`powerprofilesctl launch -p performance -- true`), each within 5 seconds. If both work it starts the game under
+  `powerprofilesctl launch -p performance`, which gives the hold up when the game ends. In every other case it says so on standard error and starts the game as it is with `exec`, once. It writes no file and sets nothing
+  that stays. The build leaves it (and `gamemoderun`) out if the base ships a program of that name.
+- **Rejected alternatives and why:** (1) CachyOS's script as it is: with no `powerprofilesctl` it ends with an error, and the game does not start; it has no time limits. (2) A plain `exec`, as for `gamemoderun`: it
+  never changes the profile, so nobody who has the profile would get it; that is kept only as the fallback. (3) `powerprofilesctl set performance` before the game: the setting stays after the game ends and over a crash.
+  (4) Nothing, with a paragraph in the document: the person copies the line before reading anything.
+- **Consequences:** On a base without a client or without the profile the stand-in only starts the game. Whether the profile makes any game faster is not shown (CachyOS's own forum asks the same), and the file claims no speed-up.
+  The daemon may refuse between the trial and the real hold (a few milliseconds); then the game does not start. The tests use a fake client, so how the real `powerprofilesctl` passes on signals and exit codes is [UNTESTED] (KI-78).
+- **Evidence:** [docs/linux-annoyances.md](linux-annoyances.md#15-game-performance-from-cachyos-guides), `tests/test_game_performance_shim.py`, [record](../evidence/fixes/everyday-round4/README.md).
 
 ### D-080
 
