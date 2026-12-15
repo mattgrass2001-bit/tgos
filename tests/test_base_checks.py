@@ -314,7 +314,9 @@ def udev_root(root: Path, **rules) -> Path:
 def test_a_rule_that_gives_input_away_stops_the_build(tmp_path, rule, device):
     """The base of 0.1.8 made /dev/uhid writable for everybody: any program could have typed and aimed as a keyboard and mouse of any name."""
     found = uc.check(udev_root(tmp_path, **{"70_new": "# x\n" + rule + "\n"}))
-    assert len(found) == 1 and re.match(rf"usr/lib/udev/rules\.d/70-new\.rules:\d gives away {re.escape(device)}: ", found[0]), found
+    gives = [f for f in found if " gives away " in f]                          # (a program that names the node is also reported as such)
+    assert len(gives) == 1 and re.match(rf"usr/lib/udev/rules\.d/70-new\.rules:\d gives away {re.escape(device)}: ", gives[0]), found
+    assert all(" gives away " in f or " names an input node " in f for f in found), found
 
 
 @linux
@@ -388,8 +390,82 @@ RM = 'SUBSYSTEM=="input", ATTRS{idVendor}=="3434", ATTRS{idProduct}=="0a51", KER
 ])
 def test_a_program_that_only_removes_the_node_gives_nothing_away(tmp_path, rules, stops):
     """Removing a device's own node takes access away. The first build of 0.1.8 on GitHub stopped at hundreds of such rules of the base."""
-    found = uc.check(udev_root(tmp_path, **{"51_these_are_not_joysticks_rm": rules + "\n"}))
+    root = udev_root(tmp_path, **{"51_these_are_not_joysticks_rm": rules + "\n"})
+    (root / "usr/lib/udev/hwdb.d").mkdir(parents=True, exist_ok=True)                            # PROVER: a base has a hardware database; without one every property counts
+    (root / "usr/lib/udev/hwdb.d/60-x.hwdb").write_text("evdev:name:x:*\n KEYBOARD_KEY_1=x\n")
+    found = uc.check(root)
     assert bool(found) == stops and all("51-these-are-not-joysticks-rm.rules" in f for f in found), found
+
+
+@linux
+@pytest.mark.parametrize("rule, stops", [
+    # ATTR asks the device itself: the node of real hardware is a class device with only dev, uevent and power/ (40-usb_modeswitch.rules, GitHub, 2026-12-15)
+    ('ATTR{idVendor}=="12d1", ATTR{idProduct}=="1446", RUN+="usb_modeswitch \'/%k\'"', False),
+    ('ATTRS{idVendor}=="12d1", ATTRS{manufacturer}!="Android", ATTR{bInterfaceNumber}=="00", ATTR{bInterfaceClass}=="08", RUN+="usb_modeswitch \'%b/%k\'"', False),
+    ('ATTRS{idVendor}=="12d1", RUN+="usb_modeswitch \'/%k\'"', True),                                # ATTRS asks the parents too
+    ('ATTR{device/idVendor}=="12d1", RUN+="/usr/bin/x"', True),                                     # through the link to the parent
+    ('ATTR{../idVendor}=="12d1", RUN+="/usr/bin/x"', True),
+    ('ATTR{subsystem}=="input", RUN+="/usr/bin/x"', True),
+    ('ATTR{dev}=="13:64", RUN+="/usr/bin/x"', True),
+    ('ATTR{power/control}=="auto", MODE="0666"', True),
+    # DEVNAME is the kernel's name of the node, for real hardware too (80-gpu-reset.rules, GitHub, 2026-12-15)
+    ('ACTION=="change", ENV{DEVNAME}=="/dev/dri/card0", ENV{RESET}=="1", ENV{PID}!="0", RUN+="/sbin/kill -9 %E{PID}"', False),
+    ('ENV{DEVNAME}=="/dev/input/event*", RUN+="/usr/bin/x"', True),
+    ('ENV{DEVNAME}=="/dev/hidraw[0-9]", MODE="0666"', True),
+    ('ENV{DEVNAME}!="/dev/dri/card0", RUN+="/usr/bin/x"', True),
+])
+def test_what_a_node_of_real_hardware_is_asked_about_itself(tmp_path, rule, stops):
+    found = uc.check(udev_root(tmp_path, **{"70_new": rule + "\n"}))
+    assert bool(found) == stops and all("70-new.rules" in f for f in found), found
+
+
+RM_JS = 'SUBSYSTEM=="input", KERNEL=="js*", RUN+="/bin/rm %E{DEVNAME}"\n'
+CAMERA = {"60-x.hwdb": "evdev:name:x:*\n KEYBOARD_KEY_1=x\n"}                                       # a hardware database that sets nothing of interest
+
+
+@linux
+@pytest.mark.parametrize("rules, hwdb", [
+    # attribute names that udev reads through to the parent, or fills in first (second prover of 0.1.8, F1 and E4)
+    ({"70-new": 'SUBSYSTEM=="input", KERNEL=="event*", ATTR{/device/id/bustype}=="0003", MODE="0666"'}, {}),
+    ({"70-new": 'SUBSYSTEM=="input", KERNEL=="event*", ATTR{.//device/id/bustype}=="0003", MODE="0666"'}, {}),
+    ({"70-new": 'KERNEL=="hidraw*", ATTR{//device/country}=="?*", MODE="0666"'}, {}),
+    ({"70-new": 'SUBSYSTEM=="input", KERNEL=="event*", ATTR{%Pdevice/id/bustype}=="0003", MODE="0666"'}, {}),
+    ({"70-new": 'SUBSYSTEM=="input", KERNEL=="event*", ATTR{%cdevice/id/bustype}=="0003", MODE="0666"'}, {}),
+    ({"70-new": 'SUBSYSTEM=="input", KERNEL=="event*", ATTR{$parentdevice/id/bustype}=="0003", MODE="0666"'}, {}),
+    ({"70-new": 'SUBSYSTEM=="input", KERNEL=="event*", ATTR{/device/id/bustype}=="0003", TAG+="uaccess"'}, {}),
+    ({"70-new": 'KERNEL=="event*", ATTR{/device/name}=="Foo", RUN+="/usr/bin/x %s{device/name}"'}, {}),
+    ({"70-new": 'SUBSYSTEM=="input", KERNEL=="input*", ATTR{/name}=="Foo*", RUN+="/usr/bin/x \'%s{name}\'"'}, {}),
+    # a program for another device that opens input nodes by their path (F5)
+    ({"70-new": 'ATTR{idVendor}=="046d", RUN+="/bin/sh -c \'chmod 0666 /dev/hidraw*\'"'}, {}),
+    ({"70-new": 'SUBSYSTEM=="usb", ATTR{idVendor}=="046d", RUN+="/bin/sh -c \'chmod 0666 /dev/hidraw*\'"'}, {}),
+    # node numbers above 255 (A11), and DEVNAME after an import that may have changed it (F3)
+    ({"70-new": 'ENV{DEVNAME}=="/dev/input/event[3-9][0-9][0-9]", MODE="0666"'}, {}),
+    ({"70-new": 'SUBSYSTEM=="hidraw", IMPORT{file}="/run/hid-names"\nENV{DEVNAME}=="/dev/dri/card0", MODE="0666"'}, {}),
+    ({"70-new": 'SUBSYSTEM=="hidraw", IMPORT{builtin}="hwdb"\nENV{DEVNAME}=="/dev/dri/card0", MODE="0666"'}, {"70-x.hwdb": "hid:b0003g*v0000046Dp*\n DEVNAME=/dev/dri/card0\n"}),
+    # ways to give DEVNAME another value before a rule removes "the node" by it (F2)
+    ({"10-a": 'SUBSYSTEM=="input", KERNEL=="js*", IMPORT{builtin}="hwdb \'tgos:x\'"', "51-these-are-not-joysticks-rm": RM_JS}, {"10-x.hwdb": "tgos:*\n DEVNAME=/dev/input/js0 /etc/x\n"}),
+    ({"10-a": 'SUBSYSTEM=="input", IMPORT{cmdline}="DEVNAME"', "51-these-are-not-joysticks-rm": RM_JS}, CAMERA),
+    ({"10-a": 'SUBSYSTEM=="input", IMPORT{parent}="DEV%cNAME"', "51-these-are-not-joysticks-rm": RM_JS}, CAMERA),
+    ({"10-a": 'SUBSYSTEM=="input", ENV{WHICH}="DEVNAME"\nSUBSYSTEM=="input", IMPORT{parent}="$env{WHICH}"', "51-these-are-not-joysticks-rm": RM_JS}, CAMERA),
+])
+def test_what_the_second_prover_found_stops_the_build(tmp_path, rules, hwdb):
+    """The second prover of 0.1.8 (2026-12-15) built these against the relaxations made after the first builds on GitHub; the real udev 255 acted on its forms (UNIT)."""
+    root = udev_root(tmp_path, **{k: v.rstrip("\n") + "\n" for k, v in rules.items()})
+    for name, text in hwdb.items():
+        (root / "usr/lib/udev/hwdb.d").mkdir(parents=True, exist_ok=True)
+        (root / "usr/lib/udev/hwdb.d" / name).write_text(text)
+    assert uc.check(root), rules
+
+
+@linux
+def test_the_shapes_of_the_real_base_still_pass_with_a_hardware_database(tmp_path):
+    root = udev_root(tmp_path, **{"40_usb_modeswitch": 'ATTR{idVendor}=="12d1", ATTR{idProduct}=="1446", RUN+="usb_modeswitch \'/%k\'"\n',
+                                  "51_these_are_not_joysticks_rm": RM + "\n", "70_new": 'SUBSYSTEM=="input", KERNEL=="js*", RUN+="/bin/rm $devnode"\n'})
+    (root / "usr/lib/udev/hwdb.d").mkdir(parents=True)
+    (root / "usr/lib/udev/hwdb.d/60-x.hwdb").write_text(CAMERA["60-x.hwdb"])
+    assert uc.check(root) == []
+    (root / "usr/lib/udev/rules.d/10-a.rules").write_text('SUBSYSTEM=="input", IMPORT{file}="/run/x"\n')      # DEVNAME may change: only $devnode still passes
+    assert [f.partition(" ")[0] for f in uc.check(root)] == ["usr/lib/udev/rules.d/51-these-are-not-joysticks-rm.rules:1"], uc.check(root)
 
 
 @linux
@@ -576,14 +652,22 @@ def test_a_hardware_database_that_sets_a_command_stops_the_build(tmp_path):
 @linux
 def test_every_rule_that_was_read_is_named_as_it_stands_there(tmp_path):
     """KNOWN holds the whole text of a rule. If a later base changes it, somebody has to read it again."""
-    assert len(uc.KNOWN) == 21 and {f for f, _ in uc.KNOWN} == {
+    assert len(uc.KNOWN) == 40 and {f for f, _ in uc.KNOWN} == {
         "50-udev-default.rules", "99-fanatec-wheel-perms.rules", "99-hori-wheel.rules", "60-steam-input.rules", "71-powera-gdu.rules", "71-seat.rules", "80-iio-sensor-proxy.rules",
-        "80-libinput-device-groups.rules", "90-libinput-fuzz-override.rules", "99-input-remapper.rules", "70-logitech-trueforce.rules", "60-fido-id.rules", "99-systemd.rules"}
+        "80-libinput-device-groups.rules", "90-libinput-fuzz-override.rules", "99-input-remapper.rules", "70-logitech-trueforce.rules", "60-fido-id.rules", "99-systemd.rules",
+        # read on 2026-12-15, from the first builds on GitHub
+        "11-dm-lvm.rules", "95-dm-notify.rules", "70-uaccess.rules", "80-stelladaptor-joystick.rules", "90-dolphin-motion.rules", "99-fanatec.rules", "99-razer.rules",
+        "80-gpu-reset.rules"}
     assert all(reason for reason in uc.KNOWN.values())
     for n, (name, text) in enumerate(uc.KNOWN):
         for change, expect in ((text, 0), (text + ', ENV{X}="1"', 1)):
-            root = udev_root(tmp_path / f"{n}-{expect}", **{"00_first": 'SUBSYSTEM=="input", IMPORT{builtin}="input_id"\n'})
+            first = 'SUBSYSTEM=="input", IMPORT{builtin}="input_id"\nIMPORT{builtin}="hwdb"\n'
+            if name == "80-gpu-reset.rules":                                                            # its DEVNAME counts only where an import may have set it
+                first += 'IMPORT{file}="/run/x"\n'
+            root = udev_root(tmp_path / f"{n}-{expect}", **{"00_first": first})
             (root / "usr/lib/udev/rules.d" / name).write_text(change + "\n")
+            (root / "usr/lib/udev/hwdb.d").mkdir(parents=True, exist_ok=True)                          # as libgphoto2's: cameras by their interface class too
+            (root / "usr/lib/udev/hwdb.d/20-camera.hwdb").write_text("usb:v*p*d*dc*dsc*dp*ic06isc01ip01*\n ID_GPHOTO2=1\n")
             assert bool(uc.check(root)) == bool(expect) and len(uc.found(root)) >= 1, (name, change)
 
 

@@ -110,7 +110,7 @@ CAP_SYS_RAWIO is removed from the capability bounding set early in every protect
 afterwards, root included, can switch an IOMMU group to passthrough (`/sys/kernel/iommu_groups/*/type`). Under lockdown
 most other uses of CAP_SYS_RAWIO are blocked anyway. What is lost on top:
 - raw ATA/SCSI commands, so SMART data of SATA disks and `hdparm` settings, and MSR *reads* (`turbostat`). This comes
-  from the kernel source and was not tested;
+  from the kernel source; for SMART it was seen on the development PC (E-121), the rest was not tested;
 - programs installed with a **forced** `cap_sys_rawio` file capability (`getcap` shows `cap_sys_rawio=ep`). They do not
   start at all, even for root (DEVELOPMENT.md E-040; Fedora's `cyclictest` is one). No program in the TGOS images has
   it (both 0.1.1 images were scanned).
@@ -146,7 +146,7 @@ above takes away. On 0.1.7 root cannot open it in protected mode and can in Gene
 | **GPU passthrough to a VM** (VFIO) | **[UNTESTED]**. `iommu=pt`, which many guides add, makes the verdict fail (IO-1, K-6). `vfio-pci.ids=` alone gives a warning that does not count. | Leave out `iommu=pt`, or use **General mode**. |
 | **kdump crash dumps / kexec fast-reboot** | **Unavailable** (kexec disabled). | General mode. |
 | **Hibernate (suspend-to-disk)** | **Unavailable** (lockdown). Suspend-to-RAM is not blocked. | Suspend. **Do not hibernate in General mode either:** General is used for one start only, so the PC comes back in protected mode, which refuses the saved session, and unsaved work is lost. It needs a swap partition, which a normal installation does not have. |
-| **Read SMART data of a SATA disk, use `hdparm`** | Expected not to work (§2); not tested. | General mode. |
+| **Read SMART data of a SATA disk, use `hdparm`** | **Does not work** for SMART: udisks logs "SGIO v3 ioctl failed: Operation not permitted" every 10 minutes, and smartd skips the disk (PHYSICAL, E-121). KDE's disk health warnings need the same access (not seen). `hdparm` not tested. | Check the disk's health in General mode **[UNTESTED]**. |
 | **Attach a debugger to a program that already runs** | Refused for a normal user (`ptrace_scope=1`). | Start the program from the debugger, or attach as root. |
 | Run a tool installed with a forced `cap_sys_rawio` file capability (e.g. `cyclictest` from `realtime-tests`) | **Does not start**: "Operation not permitted", even as root (§2). | General mode; or, as root, run a copy without the capability (`cp /usr/bin/cyclictest /var/tmp/`, without `-a`, then run the copy). |
 | Let **cardwire** (Bazzite's GPU manager) block a GPU, e.g. keep a laptop's discrete GPU off | **[UNTESTED]**. The daemon runs, but lockdown denies its eBPF programs the `bpf_probe_write_user` helper: 10 kernel-log lines "use of bpf to write user RAM is restricted" per protected boot (DEVELOPMENT.md E-041). Whether GPU blocking still works needs a hybrid-GPU machine. | If GPU blocking matters on your laptop, compare both modes and report the result. |
@@ -336,7 +336,7 @@ enrolled as MOKs and are not in the boot chain. A fresh 0.1.7 installation has t
    [install-and-recovery.md §7](install-and-recovery.md).
 
 **If a new version fails its start-up health check at four starts, the previous version returns by itself** **[VERIFIED, virtual]** (E-052; with 0.1.7 as the new version: E-057, [log](../evidence/M5/0.1.7/fallback.txt)). This is greenboot, which Bazzite ships and
-enables; TGOS adds no health check of its own. The checks that are active do not notice a black screen or a desktop that does not start: choose the previous version in the boot menu yourself then (step 2). In the lab a new version failed a health check on purpose at every start. It started four times, and then the
+enables; TGOS adds no health check of its own. Up to 0.1.7 the daily update loads the failed version again the next day (KI-55); on `dev` it no longer does ([D-036](decisions.md#d-036), UNIT). The checks that are active do not notice a black screen or a desktop that does not start: choose the previous version in the boot menu yourself then (step 2). In the lab a new version failed a health check on purpose at every start. It started four times, and then the
 previous version came back without anybody doing anything: in Protected Gaming Mode, and attested. A version that hangs before the check cannot restart by itself,
 so there it needs a restart by hand each time; that case was not tested.
 

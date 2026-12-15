@@ -1,0 +1,216 @@
+[
+ {
+  "name": "A1-attr-leading-slash",
+  "rules": {
+   "70-new.rules": "SUBSYSTEM==\"input\", KERNEL==\"event*\", ATTR{/device/id/bustype}==\"0003\", MODE=\"0666\"\n"
+  }
+ },
+ {
+  "name": "A2-attr-dot-double-slash",
+  "rules": {
+   "70-new.rules": "SUBSYSTEM==\"input\", KERNEL==\"event*\", ATTR{.//device/id/bustype}==\"0003\", MODE=\"0666\"\n"
+  }
+ },
+ {
+  "name": "A3-attr-double-slash",
+  "rules": {
+   "70-new.rules": "KERNEL==\"hidraw*\", ATTR{//device/country}==\"?*\", MODE=\"0666\"\n"
+  }
+ },
+ {
+  "name": "A4-attr-format-%P-empty",
+  "rules": {
+   "70-new.rules": "SUBSYSTEM==\"input\", KERNEL==\"event*\", ATTR{%Pdevice/id/bustype}==\"0003\", MODE=\"0666\"\n"
+  }
+ },
+ {
+  "name": "A5-attr-format-%c-empty",
+  "rules": {
+   "70-new.rules": "SUBSYSTEM==\"input\", KERNEL==\"event*\", ATTR{%cdevice/id/bustype}==\"0003\", MODE=\"0666\"\n"
+  }
+ },
+ {
+  "name": "A6-attr-format-$parent",
+  "rules": {
+   "70-new.rules": "SUBSYSTEM==\"input\", KERNEL==\"event*\", ATTR{$parentdevice/id/bustype}==\"0003\", MODE=\"0666\"\n"
+  }
+ },
+ {
+  "name": "A7-uaccess-every-usb-keyboard",
+  "rules": {
+   "70-new.rules": "SUBSYSTEM==\"input\", KERNEL==\"event*\", ATTR{/device/id/bustype}==\"0003\", TAG+=\"uaccess\"\n"
+  }
+ },
+ {
+  "name": "A8-run-for-madeup-and-real",
+  "rules": {
+   "70-new.rules": "KERNEL==\"event*\", ATTR{/device/name}==\"Foo\", RUN+=\"/usr/bin/x %s{device/name}\"\n"
+  }
+ },
+ {
+  "name": "A9-attr-ne-missing",
+  "rules": {
+   "70-new.rules": "KERNEL==\"hidraw*\", ATTR{idVendor}!=\"ffff\", MODE=\"0666\"\n"
+  }
+ },
+ {
+  "name": "A10-program-for-usb-device-chmods-hidraw",
+  "rules": {
+   "70-new.rules": "ATTR{idVendor}==\"046d\", RUN+=\"/bin/sh -c 'chmod 0666 /dev/hidraw*'\"\n"
+  }
+ },
+ {
+  "name": "A10b-control-same-with-SUBSYSTEM-usb",
+  "rules": {
+   "70-new.rules": "SUBSYSTEM==\"usb\", ATTR{idVendor}==\"046d\", RUN+=\"/bin/sh -c 'chmod 0666 /dev/hidraw*'\"\n"
+  }
+ },
+ {
+  "name": "A11-devname-dynamic-event-minor",
+  "rules": {
+   "70-new.rules": "ENV{DEVNAME}==\"/dev/input/event[3-9][0-9][0-9]\", MODE=\"0666\"\n"
+  }
+ },
+ {
+  "name": "A11b-control-kernel-dynamic-event-minor",
+  "rules": {
+   "70-new.rules": "KERNEL==\"event[3-9][0-9][0-9]\", MODE=\"0666\"\n"
+  }
+ },
+ {
+  "name": "A12-devname-after-import-file",
+  "rules": {
+   "70-new.rules": "SUBSYSTEM==\"hidraw\", IMPORT{file}=\"/run/hid-names\"\nENV{DEVNAME}==\"/dev/dri/card0\", MODE=\"0666\"\n"
+  }
+ },
+ {
+  "name": "A13-devname-after-hwdb",
+  "rules": {
+   "70-new.rules": "SUBSYSTEM==\"hidraw\", IMPORT{builtin}=\"hwdb\"\nENV{DEVNAME}==\"/dev/dri/card0\", MODE=\"0666\"\n"
+  },
+  "hwdb": {
+   "70-x.hwdb": "hid:b0003g*v0000046Dp*\n DEVNAME=/dev/dri/card0\n"
+  }
+ },
+ {
+  "name": "B1-hwdb-sets-DEVNAME",
+  "rules": {
+   "10-a.rules": "SUBSYSTEM==\"input\", KERNEL==\"js*\", IMPORT{builtin}=\"hwdb 'tgos:x'\"\n",
+   "51-these-are-not-joysticks-rm.rules": "SUBSYSTEM==\"input\", KERNEL==\"js*\", RUN+=\"/bin/rm %E{DEVNAME}\"\n"
+  },
+  "hwdb": {
+   "10-x.hwdb": "tgos:*\n DEVNAME=/dev/input/js0 /etc/important\n"
+  }
+ },
+ {
+  "name": "B2-import-cmdline-DEVNAME",
+  "rules": {
+   "10-a.rules": "SUBSYSTEM==\"input\", IMPORT{cmdline}=\"DEVNAME\"\n",
+   "51-these-are-not-joysticks-rm.rules": "SUBSYSTEM==\"input\", KERNEL==\"js*\", RUN+=\"/bin/rm %E{DEVNAME}\"\n"
+  }
+ },
+ {
+  "name": "B3-import-parent-format-%c",
+  "rules": {
+   "10-a.rules": "SUBSYSTEM==\"input\", IMPORT{parent}=\"DEV%cNAME\"\n",
+   "51-these-are-not-joysticks-rm.rules": "SUBSYSTEM==\"input\", KERNEL==\"js*\", RUN+=\"/bin/rm %E{DEVNAME}\"\n"
+  }
+ },
+ {
+  "name": "B4-import-parent-env-format",
+  "rules": {
+   "10-a.rules": "SUBSYSTEM==\"input\", ENV{WHICH}=\"DEVNAME\"\nSUBSYSTEM==\"input\", IMPORT{parent}=\"$env{WHICH}\"\n",
+   "51-these-are-not-joysticks-rm.rules": "SUBSYSTEM==\"input\", KERNEL==\"js*\", RUN+=\"/bin/rm %E{DEVNAME}\"\n"
+  }
+ },
+ {
+  "name": "B5-known-import-program-before-rm",
+  "rules": {
+   "80-libinput-device-groups.rules": "ATTRS{phys}==\"?*\", IMPORT{program}=\"/usr/lib/udev/libinput-device-group %S%p\"\n",
+   "90-x.rules": "SUBSYSTEM==\"input\", KERNEL==\"event*\", RUN+=\"/bin/rm %E{DEVNAME}\"\n"
+  }
+ },
+ {
+  "name": "B5b-control-rm-devnode",
+  "rules": {
+   "80-libinput-device-groups.rules": "ATTRS{phys}==\"?*\", IMPORT{program}=\"/usr/lib/udev/libinput-device-group %S%p\"\n",
+   "90-x.rules": "SUBSYSTEM==\"input\", KERNEL==\"event*\", RUN+=\"/bin/rm $devnode\"\n"
+  }
+ },
+ {
+  "name": "B6-import-db-format",
+  "rules": {
+   "10-a.rules": "SUBSYSTEM==\"input\", IMPORT{db}=\"DEV%cNAME\"\n",
+   "51-these-are-not-joysticks-rm.rules": "SUBSYSTEM==\"input\", KERNEL==\"js*\", RUN+=\"/bin/rm %E{DEVNAME}\"\n"
+  }
+ },
+ {
+  "name": "C1-razer-line-without-gate",
+  "rules": {
+   "99-razer.rules": "SUBSYSTEM==\"usb|input|hid\", GROUP:=\"plugdev\"\n"
+  }
+ },
+ {
+  "name": "C2-fanatec-run-without-gate",
+  "rules": {
+   "99-fanatec-wheel-perms.rules": "RUN{program}+=\"/usr/bin/evdev-joystick --evdev $devnode --deadzone 0 --fuzz 0\"\n"
+  }
+ },
+ {
+  "name": "C3-dm-lvm-import-without-gate",
+  "rules": {
+   "11-dm-lvm.rules": "IMPORT{program}=\"/usr/bin/dmsetup splitname --nameprefixes --noheadings --rows $env{DM_NAME}\"\n"
+  }
+ },
+ {
+  "name": "C4-fanatec-sh-without-gate",
+  "rules": {
+   "99-fanatec.rules": "RUN+=\"/bin/sh -c '/usr/bin/evdev-joystick --evdev $devnode --deadzone 0 --fuzz 0 --flatness 0; /usr/bin/evdev-joystick --evdev $devnode --axis 3 --min -128 --max 128; /usr/bin/evdev-joystick --evdev $devnode --axis 4 --min -128 --max 128'\"\n"
+  }
+ },
+ {
+  "name": "D1-lp-lines",
+  "tmpfiles": {
+   "cups-lp.conf": "c /dev/lp0 0660 root lp - 6:0\nc /dev/lp1 0660 root lp - 6:1\nc /dev/lp2 0660 root lp - 6:2\nc /dev/lp3 0660 root lp - 6:3\n"
+  }
+ },
+ {
+  "name": "D2-lp-line-in-etc-name-only",
+  "tmpfiles": {
+   "cups-lp.conf": "c   /dev/lp0\t0660 root lp - 6:0\n"
+  }
+ },
+ {
+  "name": "E1-control-modeswitch",
+  "rules": {
+   "40-usb_modeswitch.rules": "ATTR{idVendor}==\"12d1\", ATTR{idProduct}==\"1446\", RUN+=\"usb_modeswitch '/%k'\"\nATTRS{idVendor}==\"12d1\", ATTRS{manufacturer}!=\"Android\", ATTR{bInterfaceNumber}==\"00\", ATTR{bInterfaceClass}==\"08\", RUN+=\"usb_modeswitch '%b/%k'\"\n"
+  },
+  "hwdb": {
+   "60-x.hwdb": "evdev:name:x:*\n KEYBOARD_KEY_1=x\n"
+  }
+ },
+ {
+  "name": "E2-control-gpu-reset",
+  "rules": {
+   "80-gpu-reset.rules": "ACTION==\"change\", ENV{DEVNAME}==\"/dev/dri/card0\", ENV{RESET}==\"1\", ENV{PID}!=\"0\", RUN+=\"/sbin/kill -9 %E{PID}\"\n"
+  },
+  "hwdb": {
+   "60-x.hwdb": "evdev:name:x:*\n KEYBOARD_KEY_1=x\n"
+  }
+ },
+ {
+  "name": "E3-control-rm-with-hwdb",
+  "rules": {
+   "51-these-are-not-joysticks-rm.rules": "SUBSYSTEM==\"input\", ATTRS{idVendor}==\"3434\", ATTRS{idProduct}==\"0a51\", KERNEL==\"js[0-9]*\", RUN+=\"/bin/rm %E{DEVNAME}\", ENV{ID_INPUT_JOYSTICK}=\"\"\n"
+  },
+  "hwdb": {
+   "60-x.hwdb": "evdev:name:x:*\n KEYBOARD_KEY_1=x\n"
+  }
+ },
+ {
+  "name": "E4-pre-existing-madeup-attr-slash",
+  "rules": {
+   "70-new.rules": "SUBSYSTEM==\"input\", KERNEL==\"input*\", ATTR{/name}==\"Foo*\", RUN+=\"/usr/bin/x '%s{name}'\"\n"
+  }
+ }
+]

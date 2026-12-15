@@ -1,0 +1,257 @@
+#!/usr/bin/python3 -I
+"""Give a loaded update the kernel parameters of its kargs.d also on a PC with local rpm-ostree changes (KI-08, DEVELOPMENT.md E-130,
+docs/decisions.md D-060).
+
+A TGOS image carries the parameters of Protected Gaming Mode in /usr/lib/bootc/kargs.d. `bootc upgrade` compares that folder of the
+running version with the new one's and applies the difference to the new boot entry. A PC with local rpm-ostree changes (packages
+installed with `rpm-ostree install`, for example) cannot use bootc; its updates go through `rpm-ostree upgrade`, which copies the
+parameters of the next start as they are. A version that adds, changes or drops a parameter then starts without that change, and
+`tgos status` fails until the user puts it right and restarts.
+
+  before UNIT  runs before the daily update (uupd) and an update started in Bazzite's updater app (uupd-manual). It notes, for that
+               unit, which deployment starts next and which kargs.d its parameters follow: its own if it runs or if this program put
+               it right, else the running version's (an update loaded by hand with rpm-ostree copied those).
+  apply UNIT   runs after them. Only if this run loaded a new version for the next start, it does what bootc would have done: the
+               parameters that the new kargs.d adds to the noted one are appended to the loaded update's boot entry, and those it no
+               longer has are removed (`rpm-ostree kargs --append-if-missing= --delete-if-present=`). Where bootc has done it
+               already, rpm-ostree changes nothing. A parameter that the user removed and that the new version does not change stays
+               removed, as with bootc, and a loaded update that this run did not load is never touched.
+
+Only the loaded update changes, never the running version. Nothing happens while the PC shuts down, and this program never stops an
+update: whatever goes wrong in it is only written to the journal, and `tgos status` still names a missing parameter after the restart.
+Where it differs from bootc in small ways (whole words are compared, one copy of a doubled word goes), see D-060.
+"""
+import fcntl
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+import tomllib
+from pathlib import Path
+
+DEPLOY = Path("/ostree/deploy")                       # <osname>/deploy/<checksum>.<serial>: the files of every deployment
+STATE = Path("/run/tgos")                             # kargs-before-<unit>, kargs-followed (deployments of this start), kargs.lock
+BUSY = "Transaction in progress"                      # rpm-ostree 2026.3, src/daemon/rpmostreed-sysroot.cxx
+KARGS_D = Path("usr/lib/bootc/kargs.d")
+ARCH = os.uname().machine                             # bootc compares match-architectures with Rust's names: x86_64, aarch64
+# A word that every parser reads the same way (no quote, no backslash, no space), as TGOS's protected start requires
+# (src/tgos/policy/cmdline.py), and not an option of rpm-ostree.
+WORD = re.compile(r"[A-Za-z0-9_.,:/+@%][!#-&(-[\]-~]*")
+
+
+def to_journal() -> bool:
+    """Whether stdout is the journal itself (systemd's JOURNAL_STREAM), so that a <N> prefix sets the priority."""
+    try:
+        dev, ino = (int(x) for x in os.environ.get("JOURNAL_STREAM", "").split(":"))
+        st = os.fstat(sys.stdout.fileno())
+        return (st.st_dev, st.st_ino) == (dev, ino)
+    except (ValueError, OSError):
+        return False
+
+
+def log(prio: int, msg: str) -> None:
+    print((f"<{prio}>" if to_journal() else "") + msg, flush=True)
+
+
+def run(cmd: list[str], timeout: int = 30) -> subprocess.CompletedProcess:
+    return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, check=False)
+
+
+def stopping() -> bool:
+    """The PC is shutting down: rpm-ostree's service may be gone, and nothing should start a change now."""
+    return run(["systemctl", "is-system-running"], 10).stdout.strip() == "stopping"
+
+
+def deployments() -> list[dict]:
+    p = run(["rpm-ostree", "status", "--json"])
+    if p.returncode != 0:
+        raise RuntimeError(f"rpm-ostree status: exit {p.returncode}: {p.stderr.strip()[:300]}")
+    return json.loads(p.stdout)["deployments"]
+
+
+def root(d: dict) -> Path:
+    osname, checksum, serial = d.get("osname"), d.get("checksum"), d.get("serial")
+    if not (isinstance(osname, str) and re.fullmatch(r"[A-Za-z0-9_.-]+", osname) and isinstance(checksum, str)
+            and re.fullmatch(r"[0-9a-f]{64}", checksum) and isinstance(serial, int) and not isinstance(serial, bool) and serial >= 0):
+        raise RuntimeError(f"rpm-ostree names no deployment folder ({osname!r}, {checksum!r}, {serial!r})")
+    return DEPLOY / osname / "deploy" / f"{checksum}.{serial}"
+
+
+def kargs_d(top: Path) -> list[str] | None:
+    """The words of every *.toml in the deployment's kargs.d, in bootc's order (file names sorted; a file whose match-architectures
+    does not name this PC's is skipped). Like bootc, a file that is not exactly `kargs` and `match-architectures` is an error. None if
+    the image has no kargs.d at all: the parameters then stay as they are (bootc adds the old kargs.d's words again, D-060)."""
+    if not (top / "usr/lib").is_dir():                 # never read a missing deployment as one without parameters: that would drop them all
+        raise RuntimeError(f"{top} is no deployment's folder")
+    d = top / KARGS_D
+    if not d.is_dir():
+        return None
+    words: list[str] = []
+    for f in sorted((p for p in d.iterdir() if p.suffix == ".toml"), key=lambda p: p.name):
+        doc = tomllib.loads(f.read_text())
+        if set(doc) - {"kargs", "match-architectures"} or not isinstance(doc.get("kargs"), list) \
+                or not all(isinstance(k, str) for k in doc["kargs"]):
+            raise ValueError(f"{f}: not a kargs.d file (bootc-kernel-arguments(7))")
+        arches = doc.get("match-architectures")
+        if arches is not None and (not isinstance(arches, list) or ARCH not in arches):
+            continue
+        for entry in doc["kargs"]:                    # bootc joins the entries with spaces and reads the result as one command line
+            for w in entry.split():
+                if not WORD.fullmatch(w):
+                    raise ValueError(f"{f}: {w!r} is not a plain kernel parameter")
+                words.append(w)
+    return words
+
+
+def same(a: str, b: str) -> bool:
+    """bootc's equality of two parameters: the same value, and the same name where '-' and '_' are one character."""
+    ka, _, va = a.partition("=")
+    kb, _, vb = b.partition("=")
+    return ka.replace("-", "_") == kb.replace("-", "_") and ("=" in a) == ("=" in b) and va == vb
+
+
+def diff(old: list[str], new: list[str]) -> tuple[list[str], list[str]]:
+    """bootc's compute_apply_kargs_diff (bootc 1.17.1, crates/lib/src/bootc_kargs.rs): what the new kargs.d adds, what it drops."""
+    added = [w for i, w in enumerate(new) if not any(same(w, o) for o in old) and not any(same(w, x) for x in new[:i])]
+    removed = [w for i, w in enumerate(old) if not any(same(w, n) for n in new) and not any(same(w, x) for x in old[:i])]
+    return added, removed
+
+
+def ident(d: dict) -> str:
+    return f"{d.get('osname')}/{d.get('checksum')}.{d.get('serial')}"
+
+
+def followed() -> set[str]:
+    """The loaded updates of this start whose parameters follow their own kargs.d (this program checked them)."""
+    try:
+        v = json.loads((STATE / "kargs-followed").read_text())
+        return {x for x in v if isinstance(x, str)} if isinstance(v, list) else set()
+    except (OSError, ValueError):
+        return set()
+
+
+def follow(d: dict) -> None:
+    write(STATE / "kargs-followed", sorted(followed() | {ident(d)})[-50:])
+
+
+def write(path: Path, value) -> None:
+    STATE.mkdir(mode=0o755, parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".new")
+    tmp.write_text(json.dumps(value) + "\n")
+    os.replace(tmp, path)
+
+
+def note_file(unit: str) -> Path:
+    return STATE / f"kargs-before-{unit}"
+
+
+def before(unit: str) -> int:
+    deps = deployments()
+    first = deps[0] if deps else None
+    booted = next((d for d in deps if d.get("booted") is True), None)
+    rest = [d for d in deps if d.get("staged") is not True]
+    old = None                                         # cannot be told: the running version is not the next start (boot menu)
+    if first is not None and booted is not None and first.get("osname") == booted.get("osname"):
+        if first is booted or first.get("checksum") == booted.get("checksum") or ident(first) in followed():
+            old = kargs_d(root(first))                 # it runs, it is the running version with other parameters, or this program checked it
+        elif first.get("staged") is True and rest and rest[0] is booted:
+            old = kargs_d(root(booted))                # loaded by hand with rpm-ostree, which copied the running version's parameters
+    write(note_file(unit), {"first": ident(first) if first else "", "old": old})
+    return 0
+
+
+def kargs(added: list[str], removed: list[str]) -> subprocess.CompletedProcess:
+    cmd = ["rpm-ostree", "kargs", "--unchanged-exit-77", *[f"--append-if-missing={w}" for w in added],
+           *[f"--delete-if-present={w}" for w in removed]]
+    for attempt in range(6):                           # the other updater or a command of the user's may be at work
+        p = run(cmd, 300)
+        if p.returncode in (0, 77) or BUSY not in p.stderr or attempt == 5:
+            return p
+        time.sleep(10)
+    raise AssertionError("not reached")
+
+
+def apply(unit: str) -> int:
+    if stopping():
+        log(5, "the PC is shutting down: the kernel parameters of a loaded update are not checked now")
+        return 0
+    try:
+        note = json.loads(note_file(unit).read_text())
+        first, old = note["first"], note["old"]
+    except (OSError, ValueError, KeyError, TypeError):
+        log(4, f"no note from before this update ({note_file(unit)}): the kernel parameters of a loaded update are not checked")
+        return 0
+    deps = deployments()
+    new = next((d for d in deps if d.get("staged") is True), None)
+    booted = next((d for d in deps if d.get("booted") is True), None)
+    if new is None or booted is None or ident(new) == first:
+        return 0                                       # nothing loaded by this run: a loaded update of before is left as it is
+    if new.get("osname") != booted.get("osname") or new.get("checksum") == booted.get("checksum"):
+        return 0                                       # another OS, or the running version with other parameters
+    name = new.get("version") or ident(new)
+    if not isinstance(old, list):
+        log(4, f"which kargs.d the parameters of the next start followed before {name} was loaded cannot be told (the running "
+               "version is not the next start, or its folder could not be read): its kernel parameters are not checked. After the "
+               "restart, tgos status names a missing one.")
+        return 0
+    want = kargs_d(root(new))
+    if want is None:
+        log(6, f"{name} has no /usr/lib/bootc/kargs.d: its kernel parameters stay as they are")
+        return 0
+    added, removed = diff(old, want)
+    if not added and not removed:
+        follow(new)
+        return 0
+    what = ", ".join([f"+{w}" for w in added] + [f"-{w}" for w in removed])
+    by_hand = " ".join(["sudo rpm-ostree kargs", *[f"--append-if-missing={w}" for w in added], *[f"--delete-if-present={w}" for w in removed]])
+    p = kargs(added, removed)
+    if p.returncode == 77:
+        follow(new)
+        log(6, f"{name} already has the kernel parameters of its kargs.d ({what})")
+        return 0
+    if p.returncode != 0:
+        log(4 if BUSY in p.stderr else 3, f"the kernel parameters of the loaded update {name} could not be changed ({what}): rpm-ostree "
+            f"kargs: exit {p.returncode}: {p.stderr.strip()[:300]}. Before the restart, run: {by_hand}")
+        return 1
+    now = next((d for d in deployments() if d.get("staged") is True), None)
+    if now is None or now.get("checksum") != new.get("checksum"):
+        # The loaded update went away between the two questions (removed by the other updater, or by the user), and rpm-ostree put
+        # the change on a copy of the running version instead: that copy must not start.
+        if now is not None and now.get("checksum") == booted.get("checksum"):
+            run(["rpm-ostree", "cleanup", "--pending"], 120)
+        log(3, f"the loaded update {name} went away while its kernel parameters were changed; nothing is loaded from this run")
+        return 1
+    follow(now)
+    log(5, f"the loaded update {name} changes TGOS's kernel parameters; they were changed on its boot entry as bootc would have done "
+           f"it ({what})")
+    return 0
+
+
+def main(argv: list[str]) -> int:
+    if not (len(argv) == 3 and argv[1] in ("before", "apply") and re.fullmatch(r"[A-Za-z0-9_.@-]{1,64}", argv[2])):
+        print(f"usage: {Path(argv[0]).name} before UNIT | apply UNIT", file=sys.stderr)
+        return 2
+    try:
+        STATE.mkdir(mode=0o755, parents=True, exist_ok=True)
+        with open(STATE / "kargs.lock", "w") as lock:      # the two updaters one after the other, but never wait for ever
+            # apply: 240 s here, then up to 300 s for rpm-ostree and 50 s of waiting stay within the drop-in's TimeoutStopSec=600
+            deadline = time.monotonic() + (60 if argv[1] == "before" else 240)
+            while True:
+                try:
+                    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    break
+                except BlockingIOError:
+                    if time.monotonic() > deadline:
+                        log(6, f"{argv[1]}: the other updater's run still holds {lock.name}; going on without it")
+                        break
+                    time.sleep(1)
+            return {"before": before, "apply": apply}[argv[1]](argv[2])
+    except Exception as exc:  # noqa: BLE001 - never stop an update; say why instead
+        log(3, f"{argv[1]}: {exc!r}")
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

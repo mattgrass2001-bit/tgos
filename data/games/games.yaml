@@ -22,6 +22,12 @@
 # run of the title: date, where, result, evidence; a run does not change the status, only a whole protected match does).
 # `reports` (optional): what somebody told the project about the title on TGOS without a record of the run (date, by, result, evidence = a file
 # that says what is missing). A report is not a run and changes no status.
+# `played_via_steam_appid` (optional): the Steam app through which a way of playing that has no Steam app of its own is started (FACEIT's
+# Counter-Strike 2 is started from Counter-Strike 2, app 730). `tgos games` and the dashboard read it (src/tgos/games.py), to name
+# that way next to the game; it is not the title's own app, and Valve's rating of that app does not cover it.
+# `launcher_ids` (optional): the title's names in other launchers, for the same readers: `epic` (the Epic Games Store's AppName, as in
+# legendary's installed.json and the Epic Games Launcher's *.item manifests; "Fortnite" per https://jayd.ml/games/2020/05/16/epic-games-store-steam-libraries.html)
+# and `riot` (the Riot Client's product, the folder name under C:\ProgramData\Riot Games\Metadata; names as in the crate game-scanner 1.1.1, src/riotgames/types.rs).
 # A Valve rating is evidence about the anti-cheat's Linux path on Valve's hardware, never proof that a title works on TGOS.
 schema: tgos-games/1
 profiles:
@@ -42,14 +48,28 @@ games:
     title: "Fortnite"
     publisher: "Epic Games"
     anti_cheat: [easy-anti-cheat, battleye]
+    launcher_ids: {epic: [Fortnite]}
     profile: eac-linux-v2
-    status: platform_requirements_satisfied
-    blocker: "Epic enabled the Linux path on 2026-12-02 (beta): the Windows build runs through Proton from the Epic Games Launcher, protected by EAC Linux v2 (no kernel module; Epic's eBPF logic plus a system service that runs while the game runs). Tournaments and Steam Deck / Steam Machine are excluded by Epic. Epic lists Bazzite - TGOS's base - among the distributions it tested; TGOS keeps the Universal Blue-signed Bazzite kernel and its Protected Gaming Mode measures a superset of the kernel parameters Epic's player guide gives for Bazzite. TGOS's own development verifier finds every counted check met on one physical PC with its real TPM (met, DEVELOPMENT.md E-064) and in the lab on a virtual one (met_on_virtual_tpm). On that PC Epic's launcher for Linux finds nothing missing either ('EAC readiness checked: 0 failing', its own local check, 2026-12-11, E-065). No record of a run: on 2026-12-15 the project's owner reported that Fortnite plays fully on TGOS with no issues, but gave no version, mode, machine, match or log (reported, not recorded: evidence/owner-reports/fortnite-2026-12-15.md; the status stays). Epic's server-side attestation verdict for a TGOS machine has not been observed in a record; the anti-cheat system service installs on TGOS (systemd-sysext over the read-only /usr) and starts in Protected Gaming Mode without CAP_SYS_RAWIO (lab, install-only, E-031), but its behaviour during a protected game session is untested."
+    status: fully_verified
+    evidence:
+      - evidence/physical/fortnite-2026-12-13-and-14.md
+      - evidence/physical/fortnite-2026-12-13-and-14/game-log-events.txt
+      - evidence/physical/fortnite-2026-12-13-and-14/journal.txt
+      - evidence/physical/fortnite-2026-12-13-and-14/boot-state.txt
+    blocker: "Fully verified on one PC: on 2026-12-14 two whole online Blitz matches were played and won in Easy Anti-Cheat sessions on the development PC (Radeon RX 9070 XT) with TGOS 0.1.7 in Protected Gaming Mode, among 8 matches on 2026-12-13 and 14 with no violation and no kick (PHYSICAL, DEVELOPMENT.md E-122). TGOS's own verdict at match time was not recorded; at each start it said not_met for PM-2 alone, because of the boot splash (KI-01). Epic enabled the Linux path on 2026-12-02 (beta): the Windows build runs through Proton from the Epic Games Launcher, protected by EAC Linux v2 (no kernel module; Epic's eBPF logic plus a system service that runs while the game runs). Tournaments and Steam Deck / Steam Machine are excluded by Epic. Epic lists Bazzite - TGOS's base - among the distributions it tested; TGOS keeps the Universal Blue-signed Bazzite kernel and its Protected Gaming Mode measures a superset of the kernel parameters Epic's player guide gives for Bazzite. TGOS's own development verifier finds every counted check met on one physical PC with its real TPM (met, DEVELOPMENT.md E-064) and in the lab on a virtual one (met_on_virtual_tpm). On that PC Epic's launcher for Linux finds nothing missing either ('EAC readiness checked: 0 failing', its own local check, 2026-12-11, E-065). The owner's report of 2026-12-15 (evidence/owner-reports/fortnite-2026-12-15.md) came before the PC's logs were read; E-122 is the record. The anti-cheat system service installs on TGOS (systemd-sysext over the read-only /usr, the game's own setup) and ran in Protected Gaming Mode without CAP_SYS_RAWIO through all 8 matches with no error (E-031, E-122). Epic's server-side verdict was not seen beyond Epic letting the PC play."
     runs:
       - date: 2026-12-11
         where: "PHYSICAL, TGOS 0.1.7, Protected Gaming Mode"
         result: "Not the game: only Epic's launcher, for 75 seconds and without an account. Its own check of the PC for EAC Linux v2 found nothing missing."
         evidence: evidence/physical/games-2026-12-11.md
+      - date: 2026-12-13
+        where: "PHYSICAL, TGOS 0.1.7, Protected Gaming Mode, Proton, Epic's launcher for Linux"
+        result: "Two online Battle Royale matches, each in its own Easy Anti-Cheat session; the player was eliminated about 6 minutes after the bus both times. EAC's service had been installed by the game's own setup just before. No violation, no kick, no kernel refusal."
+        evidence: evidence/physical/fortnite-2026-12-13-and-14.md
+      - date: 2026-12-14
+        where: "PHYSICAL, TGOS 0.1.7, Protected Gaming Mode, GE-Proton11-14, Epic's launcher for Linux"
+        result: "Six online matches, each in its own Easy Anti-Cheat session: one Battle Royale and five Blitz. Two Blitz matches were played from joining to the match's end and won (3 min 55 s and 3 min 32 s); in the other four the player was eliminated. An earlier session that evening stayed in the lobby and ended when the desktop's Xwayland aborted (KI-82). No violation, no kick, no kernel refusal."
+        evidence: evidence/physical/fortnite-2026-12-13-and-14.md
     reports:
       - date: 2026-12-15
         by: "the project's owner"
@@ -60,7 +80,7 @@ games:
       - "https://www.easy.ac/support/articles#linux-setup"
       - "https://launcher.epicgames.com/#faq-linux"
       - "https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2"
-    last_reviewed: 2026-12-04
+    last_reviewed: 2026-12-15
     linux_path: "EAC Linux v2 + Proton via the Epic Games Launcher (beta since 2026-12-02; tournaments excluded; evidence/sources/epic-eac-linux-v2-beta-2026-12-03.md)"
   - id: rust
     title: "Rust"
@@ -476,6 +496,7 @@ games:
     title: "VALORANT"
     publisher: "Riot Games"
     anti_cheat: [vanguard]
+    launcher_ids: {riot: [valorant.live]}
     profile: null
     status: blocked_proprietary_os_dependency
     blocker: "Riot Vanguard is a Windows kernel driver loaded at boot; VALORANT requires TPM 2.0 + Secure Boot on Windows 11 and, from 2026-12-11, for Ascendant+ players on any Windows. Riot said in 2024 that Linux 'does not currently afford us sufficient ability to attest boot state or kernel modules'. Not on Steam."
@@ -488,6 +509,7 @@ games:
     title: "League of Legends"
     publisher: "Riot Games"
     anti_cheat: [vanguard]
+    launcher_ids: {riot: [league_of_legends.live]}
     profile: null
     status: blocked_proprietary_os_dependency
     blocker: "Vanguard (Windows kernel driver) has been mandatory since 2024; Riot explicitly declined Linux, naming missing boot-state and kernel-module attestation as the reason (2024). Riot's 2026 'Vanguard On-Demand' mode additionally needs Windows 11 25H2's Runtime Driver Attestation Report, VBS and HVCI. Not on Steam."
@@ -501,6 +523,7 @@ games:
     publisher: "FACEIT (ESL FACEIT Group)"
     anti_cheat: [faceit]
     profile: null
+    played_via_steam_appid: 730
     status: blocked_proprietary_os_dependency
     blocker: "FACEIT Anti-Cheat is available only for Windows 10 and 11 (boot-time kernel driver); TPM 2.0 attestation has been mandatory since 2025-11-25, with IOMMU + VBS enforced in waves (all players above 3,000 Elo). No Linux client by design."
     sources:

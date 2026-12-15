@@ -21,7 +21,7 @@ a real graphics card, DMA from a device.
 
 A statement with no linked evidence has no level. An example is the owner's report that Fortnite plays on TGOS
 ([record](../evidence/owner-reports/fortnite-2026-12-15.md)). It is written down as *reported, not recorded*, listed apart
-in the game matrix, and counts for nothing there.
+in the game matrix, and counts for nothing there. (The PC's own logs, read afterwards, later recorded the matches: E-122.)
 
 In a remote attestation a virtual TPM never gives the verdict `met`, only `met_on_virtual_tpm`: the verifier checks the TPM's
 endorsement certificate. The local check `tgos status` has to detect the VM instead. The lab's VMs are detected, so their
@@ -117,17 +117,21 @@ and MB-3 were `unknown`, as designed: an attester's claim cannot prove them.
 | General mode, and switching modes (`tgos mode`, `ujust tgos-mode`, the dashboard) | VIRTUAL; never started on a real PC | [security report](../evidence/M6/tgos-dev-0.1.7/security-report.md) (N-05) | **Yes** |
 | Install from the ISO next to Windows | PHYSICAL, at the second try (E-062 failed, E-063 installed) | [record](../evidence/physical/first-install-2026-12-10.md) | More PCs |
 | MOK enrollment at the blue screen | PHYSICAL, at the second try (KI-04) | [record](../evidence/physical/first-install-2026-12-10.md), E-063 | More PCs |
-| Check of a Windows PC before installing (`tools/check-windows-pc.py`) | PHYSICAL | [record](../evidence/physical/windows-precheck.md), E-053 | More PCs |
+| Check of a Windows PC before installing (`tools/check-windows-pc.py`) | PHYSICAL for the firmware and the TPM. Its list of the player's games to keep on Windows (Steam, the Epic Games Launcher, the Riot Client) is UNIT only, on `dev` | [record](../evidence/physical/windows-precheck.md), E-053; the games: E-101, [D-046](decisions.md#d-046) | More PCs; the game part on Windows |
 | Signed updates: unsigned and foreign images refused, rollback and roll-forward | VIRTUAL | [0.1.7 release run](../evidence/M5/0.1.7/summary.txt), E-057 | **Yes** |
 | Updates from GitHub's registry, found by an installed system | VIRTUAL, with the real registry and keys | E-056, E-059 ([log](../evidence/M5/0.1.7/github-update.txt)) | **Yes**: no real PC has changed version yet (roadmap task 3) |
 | Daily update started by its timer on the real PC | PHYSICAL: found no newer version (the `rpm-ostree` path, because the PC has a layered package) | [update-by-timer.txt](../evidence/physical/first-start-2026-12-10/update-by-timer.txt), E-069 | A run that loads a new version |
 | `ujust tgos-updates` (`hold`, `nvidia`, `desktop`, `dev`), leaving for Bazzite and coming back | VIRTUAL | E-056, E-059, [install-and-recovery.md](install-and-recovery.md) | Yes |
+| A version that greenboot took back is not loaded again by the daily update (KI-55, D-036; `dev` only, unreleased) | UNIT | E-087, [record](../evidence/fixes/failed-updates/README.md) | A real way back in a VM with the program in place |
+| A new version's protected kernel parameters reach a PC with local rpm-ostree changes when the daily update or the updater app loads it (KI-08, D-060; `dev` only, unreleased) | UNIT | E-130, [record](../evidence/fixes/update-kargs/README.md) | **Yes**: a change of version on this path in a VM; the first real PC takes this path |
 | NVIDIA image | VIRTUAL, without an NVIDIA card; **[UNTESTED]** on a real GPU | E-059 | **Yes** |
 | Dashboard | Root helper PHYSICAL; the window VIRTUAL; the window on the real PC [UNVERIFIED] | [screens](../evidence/dashboard/screens/) | The window on a PC |
-| Games with an anti-cheat | PHYSICAL, briefly: Goose Goose Duck (EAC through Proton) at most 33 s online; Unturned (BattlEye) 14 min 45 s on an own server. No recorded whole match | [record](../evidence/physical/games-2026-12-11.md), E-065 | A recorded whole match (roadmap task 5) |
-| Fortnite on TGOS | **None: reported, not recorded.** On 2026-12-15 the owner wrote that it "runs perfectly" and that one can "fully play with no issues". No version, mode, machine, match or log came with it. Epic's beta itself is confirmed by Epic's page | [owner's report](../evidence/owner-reports/fortnite-2026-12-15.md), [Epic's page as read](../evidence/sources/epic-eac-linux-v2-beta-2026-12-03.md) | A recorded whole match (roadmap task 5) |
+| Games with an anti-cheat | PHYSICAL: Fortnite (EAC Linux v2) below; briefly, Goose Goose Duck (EAC through Proton) at most 33 s online and Unturned (BattlEye) 14 min 45 s on an own server | [record](../evidence/physical/games-2026-12-11.md), E-065 | Whole matches of more titles (roadmap task 5) |
+| Fortnite on TGOS | **PHYSICAL, one PC: `fully_verified`.** 8 online matches on 2026-12-13 and 14, TGOS 0.1.7 in Protected Gaming Mode, each in its own Easy Anti-Cheat session, no violation, no kick; two Blitz matches played to their end and won. Read afterwards from the PC's logs. Not recorded: TGOS's verdict at match time (at each start only PM-2 failed, KI-01) | [record](../evidence/physical/fortnite-2026-12-13-and-14.md), E-122; the [owner's report](../evidence/owner-reports/fortnite-2026-12-15.md) came first | More PCs; a match with `tgos status` before and after |
 | Epic launcher's own check | PHYSICAL: "0 failing". A counter-check of 19 cases: VIRTUAL | E-065, [E-068 record](../evidence/M7/eac/launcher-check/README.md) | - |
-| Game matrix | 45 titles, 0 `fully_verified`; one owner's report (Fortnite) is listed apart and changes no status | [matrix](game-compatibility-matrix.md) | - |
+| Game matrix | 45 titles, 1 `fully_verified` (Fortnite, E-122); the owner's report is listed apart and changed no status | [matrix](game-compatibility-matrix.md) | - |
+| Which installed games are on the list, and what their status means for the player (`tgos games`, `ujust tgos-games`, the dashboard's Games page) | UNIT: Steam libraries, and Heroic's and legendary's Epic games, written by the tests; two independent provers' findings fixed. On `dev` (0.1.8), unreleased. Not read: the Epic Games Launcher in Wine or Proton, Lutris (KI-70) | E-100, [fixes](../evidence/games/FIXES.md), [D-045](decisions.md#d-045); E-101, [fixes](../evidence/games/prover-2/FIXES.md), [D-046](decisions.md#d-046) | A real Steam library and a real Heroic on a PC; the window |
+| This PC's TPM (maker, firmware) and firmware that AMD, Activision or the Linux kernel call faulty (`tgos status`, the dashboard, the Windows pre-check); shown only, never part of the verdict | UNIT: a fake TPM in the tests; an independent prover's findings fixed. On `dev` (0.1.8), unreleased. Three list entries; ROCA, TPM-Fail and faulTPM are not detected (KI-71) | E-102, [fixes and sources](../evidence/tpm/FIXES.md), [D-047](decisions.md#d-047) | A real AMD fTPM, Intel PTT and Pluton; tpm.msc on Windows |
 | Performance | VIRTUAL, on a Fedora prototype and TGOS 0.1.1, without a GPU | [performance.md](performance.md), E-040 | **Yes** |
 | Reproducible builds | The desktop image id was identical in the lab, on GitHub and in the E-066 container. ISOs are not reproducible | [reproducibility](../evidence/M4/reproducibility.txt), [image/README.md](../image/README.md) | - |
 | Publication on GitHub: only tested digests are signed | Done on GitHub's real service | `.github/workflows/image.yml`, E-059 | - |
@@ -156,6 +160,12 @@ Starts so far: the PC's journal holds 10 starts of 0.1.7 from 2026-12-10 to 2026
 9 starts that reached the status check during the start said `not_met` (KI-01). Only the first start was checked again
 after the login (`met`) ([all starts](../evidence/physical/starts-2026-12-10-to-14.txt)). The daily update ran from its
 timer on 2026-12-11 (E-069) and found no newer version.
+
+The screen did not come back after the monitor had dropped its connection in 2 of these 10 starts: amdgpu powers the
+Radeon down through ATPX, a laptop's switch that this board's BIOS offers and cannot work (KI-80, E-120). Since
+2026-12-14 08:39 a workaround by hand keeps the card powered: `power/control` is `on` until the next start, and
+`amdgpu.runpm=0` is staged for the next start. Since then the screen came back twice, after 7 h 26 min and 57 min
+(PHYSICAL). The fix in the image is on `dev` (D-055), not yet in a version.
 
 ## The lab
 
@@ -199,6 +209,20 @@ lab's release run, which must also show in a VM what the provers could not.
 | kernel | Tables and tests for kernel 7.3.6; K-6 counts `virtio_mmio.device` | UNIT and VIRTUAL; genuine 7.3.6 boot vectors are missing | None, by design; needs applied ([record](../evidence/fixes/real-pc/kernel/FIXES.md)) |
 | installer | Clock chip, a required password, a page with the MOK answers, the key file, text mode (KI-03, KI-04, KI-07) | VIRTUAL on 0.1.7 ISOs with the changed files; report written afterwards from the record | good, six low findings: F1, F4 and F5 fixed; F2, F3 and F6 open (KI-50 to KI-52) ([result](../evidence/fixes/real-pc/installer/prover/PROVER.md), [fixes](../evidence/fixes/real-pc/installer/FIXES.md)) |
 
+### Everyday defaults (branch `dev`)
+
+Five small image defaults for annoyances that Linux gamers repeat, from the ranked list in
+[linux-annoyances.md](linux-annoyances.md): Plasma Keyboard's hold-a-key pop-up off, a `gamemoderun` that starts the program
+unchanged, shader caches of 10 GiB, Wi-Fi power saving off, and NetworkManager never renaming the PC. UNIT only (E-086): their tests read the files, and nothing
+was started as an image or on a PC. They are not in a release.
+
+### Fixes on `dev` beside the five parts
+
+| Fix | Highest level | Record |
+|---|---|---|
+| The dashboard test that failed on every PC that runs TGOS (KI-20) | UNIT | E-080 |
+| An AMD card that amdgpu would power down through ATPX on a desktop stays powered, so that the screen comes back (KI-80, D-055) | The fault and the workaround's effect PHYSICAL; the rule UNIT, and udev's test mode on the PC | E-120, [record](../evidence/fixes/real-pc/display-wake/README.md) |
+
 ### Restart tests (branch `wip/restart-tests`)
 
 `lab/suite/physical_restarts.py` runs every test that needs a restart as one command for the owner, step 6 of the
@@ -216,6 +240,9 @@ bad cases (`lab/suite/provoke_restarts.py`) never ran, and nothing about it is r
 | Unit tests, `wip/0.1.8`, on the development PC outside the lab, 2026-12-14 | 1 failed (KI-20), 1,911 passed, 48 skipped | [HANDOFF-0.1.8.md](../HANDOFF-0.1.8.md) |
 | Unit tests, the 0.1.8 work after the provers' fixes, in a cloud container (Python 3.14), 2026-12-15 | 2,107 passed, 9 skipped (the lab's kernels and packages are missing there) | [log](../evidence/fixes/real-pc/unit-tests-2026-12-15.txt) |
 | Unit tests, `dev` with the four audit fixes merged (E-091 to E-094), in a cloud container (Python 3.13.18), 2026-12-15 | 2,356 passed, 50 skipped, 73.6 s | run while writing these records, output not stored; the fix records give each fix's own run ([audit](../evidence/audit-2026-12-15/README.md#fixes)) |
+| Unit tests, `dev` (`37794b8`) with the KI-20 test fix, in a cloud container as root, with a met `/run/tgos/status.json` and without one, 2026-12-15 | 2,094 passed, 50 skipped, no failure, each time | [log](../evidence/fixes/ki-20/whole-suite.txt), E-080 |
+| Unit tests, `dev` (`abc6966`) with the skipped-updates change (E-087), in a cloud container, 2026-12-15 | 2,191 passed, 50 skipped, no failure | [log](../evidence/fixes/failed-updates/whole-suite.txt) |
+| Unit tests, `dev` (`3b825ae`) with the kernel-parameter change (E-130), in a cloud container, 2026-12-15 | 2,379 passed, 59 skipped, no failure | [log](../evidence/fixes/update-kargs/whole-suite.txt) |
 | Security suite, 0.1.7 (VIRTUAL) | 35 tests: 30 passed, 0 failed, 5 not executable | [security report](../evidence/M6/tgos-dev-0.1.7/security-report.md) |
 | Attacks without a restart on the real PC (PHYSICAL) | 13 passed, 0 failed | [record](../evidence/physical/security-2026-12-11.md) |
 

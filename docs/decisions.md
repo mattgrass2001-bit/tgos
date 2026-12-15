@@ -23,8 +23,8 @@ details instead of repeating them.
 
 ## How to add a record
 
-1. Take the next free number: after this pass, D-034. Never renumber a record, never reuse a number, and never delete
-   a record.
+1. Take the next number of the block that the coordinator gave your thread ([CLAUDE.md](../CLAUDE.md), "Record it"), so
+   the index may have gaps. Never renumber a record, never reuse a number, and never delete a record.
 2. Write these fields: **Status** (accepted; superseded by D-0xx; partly superseded by D-0xx), **Decided** (the date,
    and where it comes from), **Context**, **Decision**, **Rejected alternatives and why**, **Consequences**,
    **Evidence** (relative links). A record written down after the decision ends with "Written down on DATE from:
@@ -76,9 +76,14 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-031](#d-031) | Tests record facts, judge them separately, and use the real programs | accepted | 2026-12-03 to 11 |
 | [D-032](#d-032) | Device-unique data of real PCs stays out of the public repository | accepted | 2026-12-02 and 08 |
 | [D-033](#d-033) | A title is `fully_verified` only after a whole match | accepted | 2026-12-11 |
+| [D-034](#d-034) | An owner's report without a record is listed apart from runs and has no level | accepted | 2026-12-15 |
+| [D-036](#d-036) | The automatic updates skip a version that greenboot took back on this PC | accepted | 2026-12-15 |
 | [D-040](#d-040) | K-6 judges the measured line as the kernel, systemd, dracut and kmod read it | accepted (amends D-009); UNIT, THEORETICAL for the ports | 2026-12-15 |
 | [D-041](#d-041) | The EK pseudonym is computed over the key, version 2 | accepted | 2026-12-15 |
 | [D-042](#d-042) | An EK leaf must be for an EK | accepted (extends D-005) | 2026-12-15 |
+| [D-055](#d-055) | An AMD card that amdgpu would power down through ATPX on a desktop stays powered (udev rule) | accepted | 2026-12-15 |
+| [D-060](#d-060) | A loaded update gets the kernel parameters of its `kargs.d` also on the `rpm-ostree` path | accepted | 2026-12-15 |
+| [D-061](#d-061) | At a shutdown during an update, the check for failed versions waits for rpm-ostree's service | accepted | 2026-12-15 |
 
 ## Records
 
@@ -920,7 +925,8 @@ Open decisions that only the project's owner can take are not recorded here unti
   launches. `bench/gen_game_matrix.py --check` refuses `fully_verified` without an evidence list of existing files.
 - **Rejected alternatives and why:** the earlier definition, which asked only for joining a protected session (E-065).
 - **Consequences:** no title is `fully_verified` ([game-compatibility-matrix.md](game-compatibility-matrix.md)). The
-  first one is roadmap task 5.
+  first one is roadmap task 5. *(Updated on 2026-12-15: Fortnite became the first, from two whole matches won on the
+  development PC in Protected Gaming Mode, E-122.)*
 - **Evidence:** E-065; [games record](../evidence/physical/games-2026-12-11.md);
   [bench/gen_game_matrix.py](../bench/gen_game_matrix.py).
 - Written down on 2026-12-14 from: DEVELOPMENT.md E-065; bench/gen_game_matrix.py lines 24-30 and 79-84; the same file
@@ -946,9 +952,55 @@ Open decisions that only the project's owner can take are not recorded here unti
   words now contradict, so silence would make them wrong in the other direction.
 - **Consequences:** Fortnite stays `platform_requirements_satisfied`. One recorded match, with the list in the report,
   turns the report into a run and, if the match was whole, into the first `fully_verified` row (roadmap task 5).
+  *(Updated on 2026-12-15: the PC's own logs were read afterwards and recorded the runs; E-122 made Fortnite
+  `fully_verified`. The report itself still counts for nothing.)*
 - **Evidence:** [owner's report](../evidence/owner-reports/fortnite-2026-12-15.md);
   [bench/gen_game_matrix.py](../bench/gen_game_matrix.py); `test_reports_are_shown_apart_and_change_nothing` in
   [bench/tests/test_bench.py](../bench/tests/test_bench.py).
+
+### D-036
+
+**The automatic updates skip a version that greenboot took back on this PC**
+
+- **Status:** accepted. It adds to [D-029](#d-029) and changes none of it.
+- **Decided:** 2026-12-15 (E-087).
+- **Context:** greenboot takes a new version back by itself after it failed its start-up health check at four starts. The daily
+  update (`uupd`) follows `stable`, which still names the failed version, so it loads that version again the next day, and after
+  the next restart the PC goes through the failed starts once more. That repeats every day until the user finds `ujust
+  tgos-updates hold` ([install-and-recovery.md](install-and-recovery.md) §6), and a hold then stops every later version too,
+  security fixes included, until the user ends it.
+- **Decision:** `/usr/libexec/tgos/tgos-failed-updates`. greenboot runs it after every healthy start (`green.d`): if greenboot
+  wrote "FALLBACK BOOT DETECTED!" into the journal of this start, which it does only after its own way back from failed health
+  checks, the digest of the version it left goes on a list in `/var/lib/tgos/failed-updates.json`. A listed version that has now
+  started healthy comes off it. The daily update (`uupd.service`) and an update started in Bazzite's updater app
+  (`uupd-manual.service`) run it before and after, each with its own note (`ExecStartPre=-`, `ExecStopPost=-`, `%N`): if this
+  run loaded a listed version for the next start, `rpm-ostree cleanup --pending` removes it again. The PC keeps following its
+  address, and the next version that is published, with another digest, is loaded as usual. A version loaded by hand (`sudo
+  bootc upgrade`) before the update stays, so the user can try it once more. The build stops on a greenboot that was not read
+  for this (0.16.4 to 0.16.7).
+- **Rejected alternatives and why:** (1) An automatic `hold` after the way back: it stops every later version, so a PC would
+  miss the fixed version and every security fix until the user acts. (2) A health check of TGOS's own: still not added, for
+  D-029's reasons; this change only remembers greenboot's verdict. (3) Recording in the failed version (`red.d`): the failed
+  version may not have the program; the version that came back is the one installed before, which is the one that has it. (4)
+  Noting greenboot's other way back too, when GRUB started another version than the loaded one ("GRUB kernel fallback
+  detected"): greenboot cannot tell a version that GRUB could not start from a choice in the boot menu, and a user who picked
+  the older entry has not seen the new one fail. It is logged and not noted. (5) Reading greenboot's GRUB variables instead of
+  its words: they are cleared during the way back. (6) greenboot's message of the day (`/etc/motd.d/boot-status`): it says the
+  same for both ways back.
+- **Consequences:** a version that failed here for a passing reason (a watchdog restart during the first starts, for example) is
+  skipped until a newer one is published or the user loads it by hand. If the project moves `stable` back to a version that is
+  on this PC's list ([D-028](#d-028)), this PC does not load it; it stays on the version it runs. The drop-ins give
+  `uupd.service` and `uupd-manual.service` 180 s to stop instead of Bazzite's 15 s, so that the removal fits: a shutdown during
+  an update may wait that long. A shutdown or restart while an update is running may still start the listed version once; greenboot then takes it back
+  again. Corrected on 2026-12-15 (E-132): this record said that `ostree-finalize-staged.service` and the update's stop are not
+  ordered. They are, through `basic.target`: the update's stop, with its `ExecStopPost=`, ends before ostree writes a loaded update
+  into the boot menu (read in the units, not seen). What was open is rpm-ostree's service, which goes on loading the update after
+  the updater was stopped, and which may be stopped or not running; see [D-061](#d-061). `ujust update` shows
+  only uupd's own lines (read in Bazzite's source, not seen), so the line that says the version was removed again is in the
+  journal only. The list holds 20 versions at most. Not shown yet: a real greenboot way back with the program in place
+  (VIRTUAL); greenboot's words were read in its source, not seen in the program.
+- **Evidence:** E-087, [record](../evidence/fixes/failed-updates/README.md); `tests/test_failed_updates.py`; [D-029](#d-029);
+  [fallback log of 0.1.7](../evidence/M5/0.1.7/fallback.txt) (greenboot's lines of a way back).
 
 ### D-040
 
@@ -1047,3 +1099,223 @@ Open decisions that only the project's owner can take are not recorded here unti
   EKU name the EK purpose.
 - **Evidence:** E-093; [record](../evidence/audit-2026-12-15/fixes/ekcert.md); `tests/test_audit_ekcert.py` (56 tests);
   [INV-08](security-invariants.md#inv-08); [data/tpm-roots/README.md](../data/tpm-roots/README.md).
+
+### D-045
+
+**A player's own games are matched with the game list on the PC, from Steam's files, by the list's status only**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-15 (E-100).
+- **Context:** The game list (`data/games/games.yaml`) says for 45 titles whether their anti-cheat has a Linux path. The dashboard showed
+  all 45 in the list's order. A player who wants to know which of their own games they can play on TGOS, and which need Windows, had to
+  look each one up. A player decides this before installing TGOS and before starting a game.
+- **Decision:** `tgos games` (`src/tgos/games.py`), `ujust tgos-games` and the dashboard's Games page read the Steam libraries of the
+  user who runs them (native, Flatpak, Snap, and every library named in `libraryfolders.vdf`), match the installed apps by their Steam app
+  id, and show for each listed game one of five headlines that follow only the list's status: "Played on TGOS", "Linux path open", "No
+  Linux path yet", "Needs Windows", "Unknown". A way of playing that has no Steam app of its own (FACEIT for Counter-Strike 2) is named
+  through a new optional field, `played_via_steam_appid`. A game that is not on the list gets no judgement. The command reads files
+  only: it runs no program, uses no network, sends nothing, refuses root and shows the home directory as `~`. The texts never say that a
+  game works or is supported, and every output ends with the note that the publisher and the anti-cheat decide on their servers.
+- **Rejected alternatives and why:** (1) Judging a game by this PC's measurements as well: that is the job of `tgos status` and the
+  dashboard's checks, which already show it per game; the advice only points to `ujust tgos-status`. (2) A community list of anti-cheat
+  games (for example areweanticheatyet.com) for the games that are not on TGOS's list: its entries are not reviewed by the project, and
+  showing them next to the reviewed ones would blur what TGOS has checked. It can come later as a separate, labelled source. (3) Valve's
+  Steam Deck rating for every installed game: it needs the network, and a rating is about Valve's hardware, not TGOS (the list's header
+  says so). (4) Reading Epic Games Launcher, Heroic and Lutris now: their formats on Linux were not checked; Steam covers 40 of the 45
+  titles (KI-70). (5) Running the scan as root through `pkexec`, like `tgos status`: it reads a user's own files, and a root process
+  that parses files a user controls is a risk with no gain.
+- **Consequences:** The dashboard reads paths that the user controls for the first time. It does so in a separate thread with a 3 s
+  limit, so a sleeping or missing disk cannot hold up the window. The output of `tgos games --json` and of the dashboard's
+  `--dump-model` contains the player's game names; `--no-library` leaves the library out of the dashboard's.
+- **Evidence:** E-100; [prover's report](../evidence/games/prover/PROVER.md), [fixes](../evidence/games/FIXES.md),
+  [tests](../evidence/games/unit-tests.txt); `tests/test_games_library.py`.
+
+### D-046
+
+**`tgos games` reads Epic games from Heroic and legendary; the Windows pre-check names the games to keep on Windows**
+
+- **Status:** accepted. It adds to [D-045](#d-045) and changes none of its rules.
+- **Decided:** 2026-12-15 (E-101).
+- **Context:** D-045 read only Steam (KI-70). Fortnite, VALORANT and League of Legends have no Steam app, and they are what many
+  players ask about first. On Linux, Epic games are installed with Heroic or legendary, which share one file format. VALORANT and
+  League of Legends cannot be installed on Linux at all (their anti-cheat, Vanguard, runs only on Windows), so the moment a player needs
+  to hear about them is before installing TGOS, on Windows, where `tools/check-windows-pc.py` already runs.
+- **Decision:** (1) On Linux, `tgos games` and the dashboard also read legendary's `installed.json` (Heroic's own copy, Heroic's Flatpak
+  and legendary's own folder) and match an Epic game by its AppName through a new optional field of the game list, `launcher_ids`
+  (`epic: [Fortnite]`, `riot: [valorant.live]`, `riot: [league_of_legends.live]`). (2) The Windows pre-check reads Steam's libraries,
+  the Epic Games Launcher's `Manifests\*.item` files and the Riot Client's `Metadata` folder with the same code, and prints which of the
+  player's listed games to keep on Windows. The game names go to the screen only; its `--json` file gets one count per status. The games
+  never change its exit status. (3) A game found through Heroic or legendary whose open path is EAC Linux v2 gets one more sentence:
+  Epic names its own launcher, through Proton, as the way, and TGOS has not recorded a start through Heroic or legendary.
+- **Rejected alternatives and why:** (1) Reading the Epic Games Launcher run through Wine or Proton on Linux: its files sit in a Wine
+  prefix that can be anywhere (Steam's `compatdata`, Lutris, Bottles); guessing prefixes reads folders the player did not point to.
+  It stays open (KI-70). (2) Lutris, GOG and the itch.io app: their files were not checked, and none of the listed games needs them yet.
+  (3) Treating a game from Heroic like one from Epic's own launcher: Epic tested its launcher, and nobody recorded a start through
+  Heroic, so the advice says that. (4) Writing the game names into the pre-check's `--json` file: that file is meant to be shared
+  (physical-validation.md step 0), and the names say what a person plays.
+- **Consequences:** `launcher_ids` is checked like `steam_appid` (`bench/gen_game_matrix.py --check`, `test_launcher_ids_are_checked`).
+  The pre-check needs the folder `data` and PyYAML for the game part; without them it says so and checks the firmware as before.
+- **Evidence:** E-101; [the second prover's findings and their fixes](../evidence/games/prover-2/FIXES.md),
+  [tests](../evidence/games/prover-2/unit-tests.txt); `tests/test_games_library.py`.
+
+### D-047
+
+**This PC's TPM and faulty TPM firmware are shown, not judged: no check and no verdict depends on them**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-15 (E-102).
+- **Context:** Activision names AMD fTPM firmware 3.\*.0.\* and Intel PTT 302.12/303.12 as needing a BIOS update for Call of Duty
+  (`RIC-4`); AMD says that 3.\*.0.\* may fail attestation on Windows (PA-420). The Linux kernel 6.3 and 6.4 had its own limits for
+  AMD fTPM firmware that stutters (PA-410). A player could not see which TPM their PC has, or whether its firmware is one of these.
+  [anti-cheat-trust-gap.md](anti-cheat-trust-gap.md) item 6 planned this as a warning that would also prevent a `met`.
+- **Decision:** `src/tgos/status/tpminfo.py` sends one TPM2_GetCapability for the fixed properties (maker, vendor string, firmware
+  version), names the kind of TPM (AMD fTPM, Intel PTT, Pluton, a separate chip, virtual, software) and adds a note for each list
+  entry that matches. `tgos status` prints it after the checks and adds a `tpm` block to `--json`; the dashboard shows it on the
+  overview; `tools/check-windows-pc.py` prints it as INFO lines. It never changes a check, the verdict or an exit code. The list has
+  only entries whose versions a primary source gives: AMD-FTPM-ATTEST and INTC-302-303 as warnings, AMD-FTPM-STUTTER (the kernel's
+  limits, whose notation is unclear) as information.
+- **Rejected alternatives and why:** (1) Making it part of the verdict, as item 6 planned: the verdict says whether the PC meets what
+  EAC Linux v2 publishes, and that names no TPM firmware version. Activision's and AMD's lists are about Windows attestation; a `not_met`
+  from them would claim a requirement that Epic did not set. The warning still tells the player. (2) A check row (WARN) in the policy
+  engine: the checks belong to the verifier and policy work, and a WARN row changes the dashboard's counts; a separate block keeps the
+  two apart. (3) `tpm2_getcap` from tpm2-tools: the Windows pre-check needs the same command without tpm2-tools, so one parser in
+  Python serves both. (4) Flagging Infineon's ROCA firmware, TPM-Fail (Intel PTT, ST33) or faulTPM by version: no primary source gives
+  their versions in the form the TPM reports, so a match could be wrong (KI-71). (5) A non-blocking read with a timeout: the kernel's
+  poll and close wait for the command anyway; the read waits like the PCR reads of the same command.
+- **Consequences:** `tgos status` sends one more TPM command; it reads no secret, needs no authorization (it cannot count towards a
+  lockout) and creates no handle. Its output names the TPM's maker and firmware version, which are model-level facts, not identifiers.
+- **Evidence:** E-102; [prover's report](../evidence/tpm/prover/REPORT.md), [fixes and sources](../evidence/tpm/FIXES.md),
+  [tests](../evidence/tpm/unit-tests.txt); `tests/test_tpm_info.py`.
+
+### D-055
+
+**An AMD card that amdgpu would power down through ATPX on a desktop stays powered**
+
+- **Status:** accepted.
+- **Decided:** 2026-12-15 (the screen of the development PC that never came back after the monitor was off, E-120,
+  [record](../evidence/fixes/real-pc/display-wake/README.md)).
+- **Context:** amdgpu powers a card down 5 s after the last monitor on it disconnects. With two display devices and an
+  ATPX method in the BIOS it does that through ATPX, a laptop's power switch, and the kernel never asks whether the PC
+  is a laptop. Some desktop BIOSes carry ATPX from a laptop design. On the Gigabyte Z890 EAGLE WIFI7, and on two ASUS
+  Z890 boards upstream, the method aborts at an ACPI object that does not exist (AE_NOT_FOUND); at the next wake the
+  card's link does not come back, and the screen stays dark until a restart (KI-80). Why the card does not answer was
+  not shown. No kernel fix exists, and TGOS does not change the kernel or the
+  initramfs ([D-002](#d-002)).
+- **Decision:** a udev rule, `image/files/usr/lib/udev/rules.d/70-tgos-amdgpu-atpx.rules`, runs
+  `/usr/libexec/tgos/tgos-gpu-runtime-pm` when amdgpu takes a PCI display device (`bind`, and `add` at the coldplug
+  after the initramfs). The program only reads. It answers yes when the PC is not portable (SMBIOS chassis type, ACPI
+  profile, a system battery) and the kernel log says that amdgpu chose ATPX for this card. When the log does not say,
+  it reads amdgpu's driver-wide line about ATPX; without that, it answers yes when the PC has exactly two display
+  devices of the classes amdgpu counts, the card is not removable, and an ACPI table holds an ATPX method or the tables
+  cannot be read. A way forced with `amdgpu.runpm=1` or `2` is left as the user set it. The rule then writes
+  `on` to the card's `power/control`, which forbids runtime power management until the next start. The program writes
+  its answer and reason to the kernel log.
+- **Rejected alternatives and why:**
+  1. `amdgpu.runpm=0` in the image's `kargs.d`: it switches runtime power management off for every AMD card, on
+     laptops too, where ATPX or BOCO is how the chip is switched off and the battery needs it. It is also a kernel
+     parameter of every TGOS PC, which K-6 and the measured command line would have to know.
+  2. `amdgpu.runpm=1` (force BACO) in the image: the card stays a PowerXpress client, and vga_switcheroo still calls
+     the broken ATPX method at every runtime suspend and resume (read in the kernel's source). Upstream #6221 says the
+     card then comes back, with the ACPI errors at every power-down; it was never tried on this PC. It would also apply to
+     laptops, where it replaces a way that works. The program leaves a forced way alone when a user chooses it.
+  3. Telling owners to switch the processor's graphics off in the firmware: it is the owner's setting, costs Quick Sync
+     and a second set of outputs, and was not tried.
+  4. Keeping every desktop's AMD card powered: simpler and independent of the kernel's words, but it takes runtime power
+     management from desktops where it works (a monitor on the processor's graphics, games offloaded to the card), and
+     the fault of those cards (KI-81) was not seen on a TGOS PC. Left as an open decision.
+  5. A kernel patch (a DMI quirk, or a check that ATPX's objects exist): TGOS uses Universal Blue's signed kernel
+     ([D-002](#d-002)); this belongs upstream.
+- **Consequences:** on an affected desktop the card stays powered while no monitor is connected to it (some watts more
+  than a powered-down card, not measured). A start without a connected monitor gives the rule about 3.8 s (on this PC
+  the real root's udev was up 1.2 s after amdgpu had started); a card that powered down before it cannot be saved, and
+  the program then logs a warning instead of writing. Deciding before amdgpu's first power-down would need the
+  initramfs or the kernel, which D-002 keeps unchanged. Anything that writes `auto` to the card's `power/control` later brings
+  the fault back. If the kernel's words change, the program falls back to the ACPI tables, which errs towards keeping
+  the card powered.
+- **Evidence:** [record](../evidence/fixes/real-pc/display-wake/README.md);
+  [tests/test_gpu_runtime_pm.py](../tests/test_gpu_runtime_pm.py);
+  [image/files/usr/libexec/tgos/tgos-gpu-runtime-pm](../image/files/usr/libexec/tgos/tgos-gpu-runtime-pm).
+
+### D-060
+
+**A loaded update gets the kernel parameters of its `kargs.d` also on the `rpm-ostree` path**
+
+- **Status:** accepted. It adds to [D-003](#d-003) and [D-036](#d-036) and changes neither.
+- **Decided:** 2026-12-15 (E-130).
+- **Context:** a TGOS image carries the kernel parameters of Protected Gaming Mode in `/usr/lib/bootc/kargs.d`.
+  `bootc upgrade` compares that folder of the running version with the new version's and applies the difference to the new
+  boot entry. A PC with local rpm-ostree changes (a package from `rpm-ostree install`, an initramfs that
+  `ujust setup-luks-tpm-unlock` rebuilt) cannot use bootc, and the daily update (`uupd` 1.5.9) runs `rpm-ostree upgrade`
+  there, which copies the parameters of the next start as they are. A version that adds, changes or drops a protected
+  parameter then starts without that change, and the verdict fails until the user runs `ujust tgos-restore-parameters` and
+  restarts (KI-08). The first real PC is on this path (E-069).
+- **Decision:** `/usr/libexec/tgos/tgos-update-kargs`, run by drop-ins of `uupd.service` and `uupd-manual.service`
+  (`30-tgos-update-kargs.conf`, read after D-036's `20-tgos-failed-updates.conf`), each with its own note. Before the update
+  it notes which deployment starts next and which kargs.d its parameters follow: its own if it is the running version, the
+  running version with other parameters, or an update that the program already put right in this start; the running
+  version's if it is an update loaded by hand with rpm-ostree; none if the running version is not the next start. After the
+  update, and only if this run loaded a new version of the same OS for the next start, it computes bootc 1.17.1's difference
+  (`compute_apply_kargs_diff`) between the noted kargs.d and the new one and applies it to the loaded update with
+  `rpm-ostree kargs --unchanged-exit-77 --append-if-missing=... --delete-if-present=...`. Where bootc did it already,
+  rpm-ostree changes nothing. While another rpm-ostree command is at work it tries again for 50 s; after that, and after any
+  other failure, the journal has the exact command to run before the restart. It never fails the update, never changes the
+  running version, does nothing while the PC shuts down, and refuses a kargs.d word that is not a plain parameter. The image
+  build stops if the program cannot read the image's own kargs.d.
+- **Rejected alternatives and why:** (1) A service at the start that compares the running parameters with the running
+  image's kargs.d and puts them right: the change needs another restart, and the new version's first start runs without the
+  parameter anyway; `ujust tgos-restore-parameters` already does that by hand. (2) Appending the whole new kargs.d with
+  `--append-if-missing`: a dropped or changed parameter would stay (an `lsm=` with a new list would be there twice), and a
+  parameter that the user removed would come back, which bootc does not do. (3) Comparing with the running version's kargs.d
+  instead of a note made before the update: after two updates without a restart in between, the second difference is wrong
+  (found by the review). (4) A `.path` unit on the loaded update or a separate service started with `--no-block`: it would
+  also act on updates loaded by hand with other parameters in mind, and it is not ordered with D-036's removal of a failed
+  version. (5) `bootc upgrade` on these PCs: bootc refuses a deployment with local rpm-ostree changes. (6) `rpm-ostree kargs
+  --append` and `--delete`: they fail when the word is already there or already gone; the `-if-` forms can be repeated.
+- **Consequences:** only the two updaters are covered. An update typed by hand (`sudo rpm-ostree upgrade`) and an update
+  cut short by a shutdown keep the parameters that rpm-ostree copied; `tgos status` names a missing one after the restart, as
+  before. Small differences from bootc: rpm-ostree compares whole words on the boot entry, so a parameter that the user wrote
+  with `-` where the kargs.d has `_` is not taken for the same; of a doubled word one copy goes, not all; an image without
+  kargs.d keeps the parameters as they are, while bootc adds the old kargs.d's words again; when the running version is not
+  the next start, nothing is changed, while bootc still uses the running version's kargs.d. The drop-ins give each stop
+  command 600 s instead of D-036's 180 s, so a shutdown that starts while the program changes the parameters can wait that
+  long. Not shown with the real rpm-ostree, in a VM or on a PC (UNIT only).
+- **Evidence:** E-130, [record](../evidence/fixes/update-kargs/README.md); `tests/test_update_kargs.py`;
+  [upstream-source.txt](../evidence/fixes/update-kargs/upstream-source.txt).
+
+### D-061
+
+**At a shutdown during an update, the check for failed versions waits for rpm-ostree's service**
+
+- **Status:** accepted. It adds to [D-036](#d-036).
+- **Decided:** 2026-12-15 (E-132).
+- **Context:** when the PC shuts down while the daily update or the updater app runs, systemd stops the updater and its
+  `rpm-ostree upgrade`. rpm-ostree's service goes on loading the update without its client: it cancels a transaction only if the
+  client went away before it started. `tgos-failed-updates after` runs in the updater's stop. It asked once what was loaded, found
+  nothing yet, and ended. The service could then finish loading a version that failed here. ostree writes a loaded update into the
+  boot menu last, after the updater's stop (through `basic.target`), so that version started once more, and greenboot took it back
+  again. rpm-ostree's service has no ordering against the updater, so at a shutdown it could also be stopped before the check
+  could ask it (read in the units and the source, [shutdown-source.txt](../evidence/fixes/failed-updates/shutdown-source.txt)).
+- **Decision:** the updaters' drop-ins (`20-tgos-failed-updates.conf`) add `After=rpm-ostreed.service`, so at a shutdown
+  rpm-ostree's service stops only after the check. When the PC shuts down (`systemctl is-system-running` says `stopping`),
+  `after` first waits while rpm-ostree's status names an active transaction, up to 120 s. Then it checks what is loaded and removes
+  a listed version as before. If the service cannot be asked during a shutdown, the journal says that a listed version may start
+  once more. Without a shutdown nothing changes: the updater waited for its own update, and a command that is still at work belongs
+  to someone else.
+- **Rejected alternatives and why:**
+  1. `rpm-ostree cancel` at a shutdown: shutdowns get quicker, but an update that was nearly loaded is lost too, and it also cancels
+     a command the user started.
+  2. Locking the loaded update's finalization with `ostree admin lock-finalization`, which needs no service: to know whether the
+     loaded update is a listed version, the program needs its image digest. That comes from rpm-ostree's or bootc's status, so a
+     second way to read it would be needed. Locking every update loaded during this run would also drop a good update whenever a
+     shutdown comes while uupd still updates Flatpaks.
+  3. Waiting without a limit: a slow download would hold the shutdown up for as long as it runs.
+- **Consequences:** a shutdown that comes while rpm-ostree is at work can take up to 120 s longer, plus one question to rpm-ostree
+  (at most 30 s). That happens only when this PC has a failed version on its list. The wait is for any transaction, also one that
+  the user started, because the program cannot tell them apart. D-060's drop-in (`30-`, read after this one) sets 600 s per stop
+  command, more than the `20-` drop-in's 180 s.
+  Still open: on the bootc path, `bootc upgrade` runs inside the updater and needs no service. rpm-ostree's service ends 60 s
+  after its last use, and starting it during a shutdown may be refused (not read). A listed version that bootc loaded right
+  before a shutdown can then still start once. A wait longer than 120 s is not covered either. UNIT only: the order at a shutdown
+  was read in the units and not seen in a VM.
+- **Evidence:** E-132, [record](../evidence/fixes/failed-updates/README.md),
+  [shutdown-source.txt](../evidence/fixes/failed-updates/shutdown-source.txt); `tests/test_failed_updates.py`.

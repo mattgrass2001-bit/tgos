@@ -1,0 +1,180 @@
+# Fortnite's own logs (FortniteGame*.log in the game's Proton prefix, Saved/Logs), read on 2026-12-15 without root.
+# Only these events are kept (times in UTC; CST = UTC - 6 h): starting in the lobby, travel to a match server, joining it (the mode from
+# the level's address: BRRoot Battle Royale, BlitzRoot Blitz), EAC client sessions (BeginSession/EndSession, Mode), the server's match state,
+# the game phases (EAthenaGamePhase), the local player's placement, elimination screen and winning placement, going back to the lobby,
+# the system-config sanction state, the Secure Boot warning and the log's end. Player names, account ids, addresses and every other line
+# are left out. Made with fntimeline.py (next to this file); repeated lines are shown once.
+
+# FortniteGame-backup-2026.12.14-01.33.14.log
+2026.12.14-01.32.14:116 UTC  secure boot: Failed to retrieve secure boot information
+2026.12.14-01.32.14:912 UTC  start, in the lobby
+2026.12.14-01.32.26:046 UTC  system config: Sanction state updated: restriction inactive, 0 requirement(s), blocked from play: no
+2026.12.14-01.33.14:404 UTC  log closed: Log file closed
+
+# FortniteGame-backup-2026.12.14-01.49.29.log
+2026.12.14-01.33.42:723 UTC  secure boot: Failed to retrieve secure boot information
+2026.12.14-01.33.43:257 UTC  start, in the lobby
+2026.12.14-01.33.49:919 UTC  system config: Sanction state updated: restriction inactive, 0 requirement(s), blocked from play: no
+2026.12.14-01.34.33:915 UTC  travel to a match server
+2026.12.14-01.34.34:218 UTC  joined a match server, mode: BRRoot
+2026.12.14-01.34.36:398 UTC  EAC session begins, mode: 1
+2026.12.14-01.34.36:464 UTC  match state: EnteringMap current=WaitingToStart
+2026.12.14-01.34.40:318 UTC  match state: WaitingToStart current=InProgress
+2026.12.14-01.34.40:319 UTC  game phase: Setup
+2026.12.14-01.34.40:499 UTC  game phase: Warmup
+2026.12.14-01.35.35:805 UTC  game phase: Aircraft
+2026.12.14-01.36.08:948 UTC  game phase: SafeZones
+2026.12.14-01.41.10:072 UTC  the local player got a placement: LocalPlacementChanged
+2026.12.14-01.41.10:089 UTC  elimination screen: FortEliminationScreen
+2026.12.14-01.41.28:961 UTC  game phase: SafeZones
+2026.12.14-01.41.52:497 UTC  system config: Sanction state updated: restriction inactive, 0 requirement(s), blocked from play: no
+2026.12.14-01.41.53:599 UTC  back to the lobby
+2026.12.14-01.41.53:693 UTC  EAC session ends, mode: 1
+2026.12.14-01.41.57:971 UTC  system config: Sanction state updated: restriction inactive, 0 requirement(s), blocked from play: no
+2026.12.14-01.42.32:316 UTC  travel to a match server
+2026.12.14-01.42.32:560 UTC  joined a match server, mode: BRRoot
+2026.12.14-01.42.34:183 UTC  match state: EnteringMap current=WaitingToStart
+2026.12.14-01.42.34:357 UTC  EAC session begins, mode: 1
+2026.12.14-01.42.38:379 UTC  match state: WaitingToStart current=InProgress
+2026.12.14-01.42.38:380 UTC  game phase: Setup
+2026.12.14-01.42.38:435 UTC  game phase: Warmup
+2026.12.14-01.43.24:185 UTC  game phase: Aircraft
+2026.12.14-01.43.58:362 UTC  game phase: SafeZones
+2026.12.14-01.48.39:179 UTC  the local player got a placement: LocalPlacementChanged
+2026.12.14-01.48.39:197 UTC  elimination screen: FortEliminationScreen
+2026.12.14-01.49.15:142 UTC  back to the lobby
+2026.12.14-01.49.15:227 UTC  EAC session ends, mode: 1
+2026.12.14-01.49.20:006 UTC  system config: Sanction state updated: restriction inactive, 0 requirement(s), blocked from play: no
+2026.12.14-01.49.29:017 UTC  log closed: Log file closed
+
+# FortniteGame-backup-2026.12.15-01.18.00.log
+2026.12.15-01.03.03:884 UTC  secure boot: Failed to retrieve secure boot information
+2026.12.15-01.03.04:447 UTC  start, in the lobby
+2026.12.15-01.03.08:989 UTC  system config: Sanction state updated: restriction inactive, 0 requirement(s), blocked from play: no
+
+# FortniteGame-backup-2026.12.15-01.18.28.log
+2026.12.15-01.18.16:761 UTC  secure boot: Failed to retrieve secure boot information
+2026.12.15-01.18.17:280 UTC  start, in the lobby
+
+# FortniteGame.log
+2026.12.15-01.19.04:155 UTC  secure boot: Failed to retrieve secure boot information
+2026.12.15-01.19.04:656 UTC  start, in the lobby
+2026.12.15-01.19.10:075 UTC  system config: Sanction state updated: restriction inactive, 0 requirement(s), blocked from play: no
+2026.12.15-01.24.01:038 UTC  travel to a match server
+2026.12.15-01.24.01:231 UTC  joined a match server, mode: BRRoot
+2026.12.15-01.24.02:841 UTC  EAC session begins, mode: 1
+2026.12.15-01.24.02:859 UTC  match state: EnteringMap current=WaitingToStart
+2026.12.15-01.24.08:293 UTC  match state: WaitingToStart current=InProgress
+2026.12.15-01.24.08:294 UTC  game phase: Setup
+2026.12.15-01.24.08:371 UTC  game phase: Warmup
+2026.12.15-01.25.00:235 UTC  game phase: Aircraft
+2026.12.15-01.25.34:207 UTC  game phase: SafeZones
+2026.12.15-01.35.15:455 UTC  the local player got a placement: LocalPlacementChanged
+2026.12.15-01.35.15:481 UTC  elimination screen: FortEliminationScreen
+2026.12.15-01.35.24:269 UTC  game phase: SafeZones
+2026.12.15-01.35.29:828 UTC  back to the lobby
+2026.12.15-01.35.29:946 UTC  EAC session ends, mode: 1
+2026.12.15-01.35.33:837 UTC  system config: Sanction state updated: restriction inactive, 0 requirement(s), blocked from play: no
+2026.12.15-01.36.20:126 UTC  travel to a match server
+2026.12.15-01.36.20:257 UTC  joined a match server, mode: BlitzRoot
+2026.12.15-01.36.23:113 UTC  EAC session begins, mode: 1
+2026.12.15-01.36.23:178 UTC  match state: EnteringMap current=WaitingToStart
+2026.12.15-01.36.26:315 UTC  match state: WaitingToStart current=InProgress
+2026.12.15-01.36.26:315 UTC  game phase: Setup
+2026.12.15-01.36.26:360 UTC  game phase: Warmup
+2026.12.15-01.36.56:328 UTC  game phase: Aircraft
+2026.12.15-01.37.16:154 UTC  game phase: SafeZones
+2026.12.15-01.38.16:388 UTC  the local player got a placement: LocalPlacementChanged
+2026.12.15-01.38.16:403 UTC  elimination screen: FortEliminationScreen
+2026.12.15-01.38.34:265 UTC  travel to a match server
+2026.12.15-01.38.34:418 UTC  joined a match server, mode: BlitzRoot
+2026.12.15-01.38.34:493 UTC  EAC session ends, mode: 1
+2026.12.15-01.38.37:372 UTC  EAC session begins, mode: 1
+2026.12.15-01.38.37:416 UTC  match state: EnteringMap current=WaitingToStart
+2026.12.15-01.38.41:078 UTC  match state: WaitingToStart current=InProgress
+2026.12.15-01.38.41:078 UTC  game phase: Setup
+2026.12.15-01.38.41:116 UTC  game phase: Warmup
+2026.12.15-01.38.49:789 UTC  game phase: Aircraft
+2026.12.15-01.39.08:951 UTC  game phase: SafeZones
+2026.12.15-01.42.29:523 UTC  match state: InProgress current=WaitingPostMatch
+2026.12.15-01.42.29:527 UTC  game phase: SafeZones
+2026.12.15-01.42.29:568 UTC  winning placement: 1
+2026.12.15-01.42.29:569 UTC  the local player got a placement: LocalPlacementChanged
+2026.12.15-01.42.29:569 UTC  victory animation: Anim_VictoryRoyale
+2026.12.15-01.42.29:575 UTC  game phase: EndGame
+2026.12.15-01.42.43:565 UTC  winning placement: 1
+2026.12.15-01.43.01:088 UTC  system config: Sanction state updated: restriction inactive, 0 requirement(s), blocked from play: no
+2026.12.15-01.43.11:509 UTC  travel to a match server
+2026.12.15-01.43.11:684 UTC  joined a match server, mode: BlitzRoot
+2026.12.15-01.43.11:748 UTC  EAC session ends, mode: 1
+2026.12.15-01.43.14:591 UTC  match state: EnteringMap current=WaitingToStart
+2026.12.15-01.43.14:684 UTC  EAC session begins, mode: 1
+2026.12.15-01.43.16:979 UTC  match state: WaitingToStart current=InProgress
+2026.12.15-01.43.16:979 UTC  game phase: Setup
+2026.12.15-01.43.17:011 UTC  game phase: Warmup
+2026.12.15-01.43.26:744 UTC  game phase: Aircraft
+2026.12.15-01.43.46:740 UTC  game phase: SafeZones
+2026.12.15-01.44.02:510 UTC  the local player got a placement: LocalPlacementChanged
+2026.12.15-01.44.02:533 UTC  elimination screen: FortEliminationScreen
+2026.12.15-01.44.16:766 UTC  game phase: SafeZones
+2026.12.15-01.44.20:904 UTC  travel to a match server
+2026.12.15-01.44.21:050 UTC  joined a match server, mode: BlitzRoot
+2026.12.15-01.44.21:101 UTC  EAC session ends, mode: 1
+2026.12.15-01.44.23:910 UTC  match state: EnteringMap current=WaitingToStart
+2026.12.15-01.44.23:974 UTC  EAC session begins, mode: 1
+2026.12.15-01.44.27:885 UTC  match state: WaitingToStart current=InProgress
+2026.12.15-01.44.27:885 UTC  game phase: Setup
+2026.12.15-01.44.27:903 UTC  game phase: Warmup
+2026.12.15-01.44.36:119 UTC  game phase: Aircraft
+2026.12.15-01.44.55:423 UTC  game phase: SafeZones
+2026.12.15-01.47.52:941 UTC  match state: InProgress current=WaitingPostMatch
+2026.12.15-01.47.52:945 UTC  game phase: SafeZones
+2026.12.15-01.47.52:985 UTC  winning placement: 1
+2026.12.15-01.47.52:985 UTC  the local player got a placement: LocalPlacementChanged
+2026.12.15-01.47.52:985 UTC  victory animation: Anim_VictoryRoyale
+2026.12.15-01.47.52:991 UTC  game phase: EndGame
+2026.12.15-01.48.06:965 UTC  winning placement: 1
+2026.12.15-01.48.17:669 UTC  system config: Sanction state updated: restriction inactive, 0 requirement(s), blocked from play: no
+2026.12.15-01.48.41:270 UTC  winning placement: 1
+2026.12.15-01.48.52:873 UTC  travel to a match server
+2026.12.15-01.48.53:013 UTC  joined a match server, mode: BlitzRoot
+2026.12.15-01.48.53:077 UTC  EAC session ends, mode: 1
+2026.12.15-01.48.55:798 UTC  EAC session begins, mode: 1
+2026.12.15-01.48.55:839 UTC  match state: EnteringMap current=WaitingToStart
+2026.12.15-01.48.59:708 UTC  match state: WaitingToStart current=InProgress
+2026.12.15-01.48.59:709 UTC  game phase: Setup
+2026.12.15-01.48.59:740 UTC  game phase: Warmup
+2026.12.15-01.49.10:917 UTC  game phase: Aircraft
+2026.12.15-01.49.30:524 UTC  game phase: SafeZones
+2026.12.15-01.51.21:742 UTC  the local player got a placement: LocalPlacementChanged
+2026.12.15-01.51.21:763 UTC  elimination screen: FortEliminationScreen
+2026.12.15-01.51.30:931 UTC  game phase: SafeZones
+2026.12.15-01.51.39:513 UTC  back to the lobby
+2026.12.15-01.51.39:590 UTC  EAC session ends, mode: 1
+2026.12.15-01.51.43:726 UTC  system config: Sanction state updated: restriction inactive, 0 requirement(s), blocked from play: no
+2026.12.15-01.51.57:977 UTC  log closed: Log file closed
+
+# Lines of LogEOSAntiCheat per log, and how many of them report anything but the start and end of a session or (un)binding a notification
+FortniteGame-backup-2026.12.14-01.33.14.log: 0 LogEOSAntiCheat lines, 0 other, 0 lines with kick/ban/NetworkFailure/TravelFailure
+FortniteGame-backup-2026.12.14-01.49.29.log: 12 LogEOSAntiCheat lines, 0 other, 0 lines with kick/ban/NetworkFailure/TravelFailure
+FortniteGame-backup-2026.12.15-01.18.00.log: 0 LogEOSAntiCheat lines, 0 other, 0 lines with kick/ban/NetworkFailure/TravelFailure
+FortniteGame-backup-2026.12.15-01.18.28.log: 0 LogEOSAntiCheat lines, 0 other, 0 lines with kick/ban/NetworkFailure/TravelFailure
+FortniteGame.log: 36 LogEOSAntiCheat lines, 0 other, 0 lines with kick/ban/NetworkFailure/TravelFailure
+
+# The distinct LogEOSAntiCheat lines of FortniteGame.log, numbers replaced by N
+      6 LogEOSSDK: LogEOSAntiCheat: [AntiCheatClient] RemoveNotifyMessageToServer with NotificationId=[N]
+      6 LogEOSSDK: LogEOSAntiCheat: [AntiCheatClient] RemoveNotifyClientIntegrityViolated with NotificationId=[N]
+      6 LogEOSSDK: LogEOSAntiCheat: [AntiCheatClient] EOS_AntiCheatClient_AddNotifyClientIntegrityViolated bound with NotificationId=[N]
+      6 LogEOSSDK: LogEOSAntiCheat: [AntiCheatClient] [EndSession-N] Mode: N
+      6 LogEOSSDK: LogEOSAntiCheat: [AntiCheatClient] [BeginSession-N] Mode: N
+      6 LogEOSSDK: LogEOSAntiCheat: [AntiCheatClient] AddNotifyMessageToServer bound with NotificationId=[N]
+
+# Replay files in Saved/Demos (one per match, named by the local time the match began)
+UnsavedReplay-2026.12.13-19.34.40.replay
+UnsavedReplay-2026.12.13-19.42.38.replay
+UnsavedReplay-2026.12.14-19.24.08.replay
+UnsavedReplay-2026.12.14-19.36.26.replay
+UnsavedReplay-2026.12.14-19.38.41.replay
+UnsavedReplay-2026.12.14-19.43.16.replay
+UnsavedReplay-2026.12.14-19.44.27.replay
+UnsavedReplay-2026.12.14-19.48.59.replay

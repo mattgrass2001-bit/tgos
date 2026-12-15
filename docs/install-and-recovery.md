@@ -54,12 +54,17 @@ says what has to be changed, for example Secure Boot, the TPM or the IOMMU. It n
 nothing.
 
 1. Install Python 3.11 or newer, for example from the Microsoft Store.
-2. Copy the project folder to the PC (for this check, `src` and `tools` in it are enough) and open it in File Explorer.
+2. Copy the project folder to the PC (for this check, `src`, `tools` and `data` in it are enough) and open it in File Explorer.
 3. Click into the address bar at the top, type `powershell` and press Enter.
 4. In the window that opens, type `python tools\check-windows-pc.py` and press Enter.
 
 Each line with `[FIX ]` names something to change. The program also compares the firmware's measurement log with the TPM,
-which is what TGOS's most important check depends on. On the PC this project is developed on it finds nothing to change
+which is what TGOS's most important check depends on. It names your TPM (for example "AMD fTPM") and its firmware version, and
+says if AMD or Activision list that firmware as needing a BIOS update; that never stops TGOS (E-102, unit-tested only). At the end it
+lists those of your games (from Steam, the Epic Games
+Launcher and the Riot Client) that TGOS's game list knows, and which of them to keep playing on Windows, for example VALORANT and
+League of Legends. For that part it needs PyYAML: type `python -m pip install pyyaml` first. Unit-tested only (E-101); **[UNTESTED]** on
+Windows. On the PC this project is developed on it finds nothing to change
 ([result](../evidence/physical/windows-precheck.md)).
 
 | What the PC needs | Why | Firmware setting (names vary by vendor) |
@@ -335,6 +340,15 @@ Windows expects
   on local time if it has a network connection. In TGOS run `sudo timedatectl set-local-rtc 0`, then let Windows correct its
   clock once **[UNTESTED]** ([known-issues.md](known-issues.md), KI-50).
 
+**Your games.** Since 0.1.8, `ujust tgos-games` (or `tgos games`, without `sudo`) reads your Steam libraries and the Epic games
+you installed with Heroic or legendary, and says for each installed game that is on TGOS's [game list](game-compatibility-matrix.md) what that list knows: "Linux path open", "No Linux path
+yet" or "Needs Windows" (play those on Windows), with the anti-cheat. `ujust tgos-games all` also lists every game on the list, for
+games from other launchers (the Epic Games Launcher run through Wine or Proton, Lutris), which are not read yet
+([known-issues.md](known-issues.md), KI-70). For Fortnite from Heroic it adds that Epic names its own launcher as the way. The dashboard's Games page shows the
+same, your games first. None of this is a promise that a game lets you in: its publisher and its anti-cheat decide that on their
+servers. Nothing is sent anywhere, but `tgos games --json` contains your game names: think before you share it. Unit-tested only,
+with libraries written by the tests (E-100, E-101); **[UNTESTED]** on a PC.
+
 **Remote attestation: players do not need it.** `sudo tgos attest --verifier URL --verifier-key KEY` talks to TGOS's
 development verifier, not to Epic's. Use an `https://` URL: plain `http://` is accepted only to the same machine or with
 `--allow-insecure-http` (lab networks). Without `--verifier-key`, and without a key in `/etc/tgos/attestation.conf`, the
@@ -342,7 +356,7 @@ result is UNAUTHENTICATED (exit code 5). The verifier keeps all evidence it rece
 
 ## 4. Fortnite and other EAC Linux v2 games
 
-**No run of Fortnite on TGOS is recorded** ([threat-model.md R11](threat-model.md)); the owner reports that it plays fully, without a version, machine or log ([report](../evidence/owner-reports/fortnite-2026-12-15.md)). Epic's launcher was started once on a real PC
+**Fortnite was played on TGOS 0.1.7 in Protected Gaming Mode on one PC:** 8 online matches on 2026-12-13 and 14, each in its own Easy Anti-Cheat session, two of them played to their end and won, with no violation and no kick ([record](../evidence/physical/fortnite-2026-12-13-and-14.md), E-122). That is one PC, not a promise for yours: Epic decides on its servers. Before that, Epic's launcher was started once on a real PC
 with TGOS, without an account: its own check found nothing missing ([record](../evidence/physical/games-2026-12-11.md), E-065).
 In General mode the same check names four things (`Lockdown`, `KexecEnabled`, `IommuDisabled`, `IommuPassthrough`; seen in a lab VM,
 [record](../evidence/M7/eac/launcher-check/README.md), E-068): restart the PC, and it is in Protected Gaming Mode again.
@@ -468,10 +482,16 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   it only if both had the same image date, or with `--allow-downgrade`. In TGOS the image date is that of the Bazzite base.
 - **A new version that fails its start-up health check** at four starts is taken back by itself. On a real PC few things
   trigger that check: a black screen or a hang is not counted. Choose the previous version in the boot menu then (§7,
-  [protected-gaming-mode.md §6](protected-gaming-mode.md#6-recovery-if-a-protected-boot-fails)), and use `hold` as above. After
-  the automatic way back, too, the updater loads the failing version again the next day: run `ujust tgos-updates hold` in the
+  [protected-gaming-mode.md §6](protected-gaming-mode.md#6-recovery-if-a-protected-boot-fails)), and use `hold` as above. Up to 0.1.7,
+  after the automatic way back the updater loads the failing version again the next day: run `ujust tgos-updates hold` in the
   version that came back and restart. If the updater has already loaded the failing version again, hold names it and asks:
-  answer yes there, because the version you run is the good one.
+  answer yes there, because the version you run is the good one. **On `dev` since 2026-12-15, not in a released version yet**
+  (E-087, UNIT only; KI-55): TGOS notes a version that greenboot took back after failed health checks, and the daily update and
+  the updater app do not load it again. Then you need not hold; the next version that is published is loaded as usual
+  **[UNTESTED]**. A version that you left by choosing an older entry in the boot menu is not noted. `ujust update` does not show
+  that a version was removed again; `journalctl -b -u uupd.service -u uupd-manual.service` does **[UNTESTED]**. To try that
+  version once more: `sudo bootc upgrade` (with local rpm-ostree changes: `sudo rpm-ostree upgrade`) and restart; once it
+  starts healthy it is taken off the list **[UNTESTED]**.
 - **A PC with 0.1.5** does not know the address or the key yet. Run once
   `sudo bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos:stable` and restart. This one download is
   protected by HTTPS only; every later one must be signed. Packages from `rpm-ostree install` are not taken along: note them
@@ -479,8 +499,11 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   restart. 0.1.5 has no `ujust tgos-updates`, but there the rollback lasts, because 0.1.5 does not know the address; the
   updater then reports "Some System Updates Failed" every day.
 - **Packages from `rpm-ostree install`.** Updates still arrive, signed, but through rpm-ostree, which does not apply a new
-  protected kernel parameter of a later version: `tgos status` then names it, and `ujust tgos-restore-parameters` puts it back.
-  Restart after that before you run `ujust tgos-updates`: a change of the address would drop the restored parameter again.
+  protected kernel parameter of a later version by itself. Up to 0.1.7, and after `sudo rpm-ostree upgrade` typed by hand or an
+  update cut short by a shutdown, `tgos status` then names it, and `ujust tgos-restore-parameters` puts it back. On `dev`
+  (unreleased, D-060) the daily update and Bazzite's updater app apply the new version's parameters to the update they loaded,
+  as bootc does (UNIT only; a change of version this way is **[UNTESTED]**); the journal of `uupd.service` says so. Restart after
+  `ujust tgos-restore-parameters` before you run `ujust tgos-updates`: a change of the address would drop the restored parameter again.
   `ujust tgos-updates` names such packages and every other local change (overrides, removed packages, initramfs settings)
   and asks first, because a change of the address drops them. `sudo bootc upgrade`
   by hand refuses with "Deployment contains local rpm-ostree modifications" (an initramfs that `ujust setup-luks-tpm-unlock`
@@ -631,6 +654,7 @@ The bold words say what to do. The firmware setup is explained in §1, the termi
 |---|---|
 | A restart button of the dashboard or `tgos mode … --reboot` says that the restart was refused | **Try again later.** Nothing was changed. Another program blocks restarts at the moment, for example while it writes firmware. `systemd-inhibit --list` names it. |
 | TPM cleared, or firmware updated | **You need not do anything.** Nothing in TGOS is sealed to the TPM, and the attestation key is created again when needed. If you set up TPM disk unlocking yourself (`ujust setup-luks-tpm-unlock`), expect to type your LUKS passphrase, the one of the disk, once and to enroll again **[UNTESTED]**. |
+| The screen stays dark after the monitor was off or its cable out, until a restart (an AMD graphics card, and the processor's graphics switched on in the firmware) | **Restart.** TGOS keeps such a card powered from the first version with the fix on (KI-80 says which). The board's firmware offers a laptop's switch for the card's power that cannot work on a desktop (KI-80 in [known-issues.md](known-issues.md)). On older versions, run `echo on \| sudo tee /sys/bus/pci/devices/0000:03:00.0/power/control` after every start (the card's address is `0000:` and the first column of `lspci -d 1002::0300`), or once `sudo rpm-ostree kargs --append-if-missing=amdgpu.runpm=0` and restart **[UNTESTED]**. `journalctl -k -t tgos-gpu-runtime-pm` says whether TGOS keeps the card powered and why. |
 | Go back to stock Bazzite | See [§7.1](#71-going-back-to-stock-bazzite). |
 
 ### 7.1 Going back to stock Bazzite

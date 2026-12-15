@@ -108,8 +108,13 @@ def test_games_yaml_is_valid_and_has_coverage():
     acs = {a for g in games for a in g["anti_cheat"]}
     for needed in ("easy-anti-cheat", "battleye", "ricochet", "vanguard", "faceit", "javelin", "gameguard", "xigncode"):
         assert needed in acs, needed
-    # project rule: nothing is fully verified without a whole match in a protected session (none was played so far)
-    assert not [g for g in games if g["status"] == "fully_verified"]
+    # project rule (D-033): fully verified only with a whole match in a protected session, recorded on a physical PC. The first one is
+    # Fortnite (E-122): every fully verified title has a PHYSICAL run in Protected Gaming Mode whose record is in its evidence list.
+    verified = [g for g in games if g["status"] == "fully_verified"]
+    assert {g["id"] for g in verified} == {"fortnite"}
+    for g in verified:
+        runs = [r for r in g.get("runs") or [] if r["where"].startswith("PHYSICAL") and "Protected Gaming Mode" in r["where"]]
+        assert runs and {r["evidence"] for r in runs} & set(g["evidence"]), g["id"]
 
 
 def test_dashboard_profile_contract():
@@ -124,6 +129,7 @@ def test_dashboard_profile_contract():
     (lambda g: g.update(status="playable"), "status"),
     (lambda g: g.update(profile="nope"), "unknown profile"),
     (lambda g: g.update(status="fully_verified"), "fully_verified needs an evidence"),
+    (lambda g: g.update(status="fully_verified", evidence=["evidence/physical/no-such-match.md"]), "fully_verified needs an evidence"),
     (lambda g: g.update(blocker=""), "blocker text required"),
     (lambda g: g.update(sources=["evidence/x"]), "http(s) source"),
     (lambda g: g.update(last_reviewed="yesterday"), "last_reviewed"),
@@ -145,7 +151,10 @@ def test_dashboard_profile_contract():
 def test_validation_rejects_bad_entries(mutate, needle):
     doc = load_games()
     bad = copy.deepcopy(doc)
-    mutate(bad["games"][0])
+    g = bad["games"][0]                       # Fortnite: it has runs and reports; judged here as a title that is not fully verified
+    g["status"] = "platform_requirements_satisfied"
+    g.pop("evidence", None)
+    mutate(g)
     errs = ggm.validate(bad)
     assert any(needle in e for e in errs), errs
 
@@ -153,7 +162,9 @@ def test_validation_rejects_bad_entries(mutate, needle):
 def test_runs_are_shown_and_do_not_change_the_status():
     doc = load_games()
     ran = [g for g in doc["games"] if g.get("runs")]
-    assert {g["id"] for g in ran} >= {"goose-goose-duck", "unturned"} and all(g["status"] != "fully_verified" for g in ran)
+    assert {g["id"] for g in ran} >= {"goose-goose-duck", "unturned", "fortnite"}
+    # a run alone never makes a title fully verified: only an evidence list that holds the record of a whole match does
+    assert all(g["status"] != "fully_verified" or {r["evidence"] for r in g["runs"]} & set(g.get("evidence") or []) for g in ran)
     md = ggm.render(doc, None, "data/games/games.yaml")
     table = md[md.index("## Run on TGOS"):md.index("## Requirement profiles")]
     for g in ran:
@@ -169,7 +180,10 @@ def test_reports_are_shown_apart_and_change_nothing():
     """The owner's word that Fortnite plays on TGOS (2026-12-15) has no record of a run: it must neither count as a run nor change a status."""
     doc = load_games()
     told = [g for g in doc["games"] if g.get("reports")]
-    assert "fortnite" in {g["id"] for g in told} and all(g["status"] != "fully_verified" for g in told)
+    assert "fortnite" in {g["id"] for g in told}
+    # the report itself counts for nothing: a fully verified title has runs, and the report's file is not in its evidence list
+    assert all(g["status"] != "fully_verified" or (g.get("runs") and not {r["evidence"] for r in g["reports"]} & set(g.get("evidence") or []))
+               for g in told)
     md = ggm.render(doc, None, "data/games/games.yaml")
     section = md[md.index("## Reported, not recorded"):md.index("## Requirement profiles")]
     for g in told:
@@ -375,3 +389,15 @@ def test_mode_sh_current(tmp_path, cmdline, want):
     r = subprocess.run(["bash", str(BENCH / "guest" / "mode.sh"), "current"], capture_output=True, text=True,
                        env={**os.environ, "TGOS_BENCH_CMDLINE": str(tmp_path / "cmdline")}, timeout=30)
     assert r.returncode == 0 and r.stdout.strip() == want, (r.returncode, r.stdout, r.stderr)
+
+
+def test_the_banner_names_the_fully_verified_titles_and_says_so_when_there_are_none():
+    doc = load_games()
+    md = ggm.render(doc, None, "data/games/games.yaml")
+    assert "> **1 title fully verified: Fortnite.**" in md and "Nothing here is fully verified" not in md
+    none = copy.deepcopy(doc)
+    for g in none["games"]:
+        if g["status"] == "fully_verified":
+            g["status"] = "platform_requirements_satisfied"
+    md = ggm.render(none, None, "data/games/games.yaml")
+    assert "> **Nothing here is fully verified.** No title has a recorded whole match on TGOS." in md and "fully verified:" not in md

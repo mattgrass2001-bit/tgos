@@ -22,6 +22,7 @@ import struct
 import sys
 from pathlib import Path
 
+import lab_files
 import pytest
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
@@ -379,7 +380,7 @@ def alma_vendor_db() -> bytes:
     return b"".join(esl(owner, wk_der(key_id)) for owner, key_id in ALMA_VENDOR_DB)
 
 
-@pytest.mark.skipif(not ALMA_SHIM_IN_LAB.exists(), reason="AlmaLinux shim package only present in the tgos-lab distro")
+@pytest.mark.skipif(not lab_files.readable(ALMA_SHIM_IN_LAB), reason="AlmaLinux shim package only present in the tgos-lab distro")
 def test_alma_vendor_db_is_the_real_shims_vendor_db():
     sec = refvalues._wellknown_tool().pe_sections(ALMA_SHIM_IN_LAB.read_bytes())[".vendor_cert"]
     a_size, _d_size, a_off, _d_off = struct.unpack_from("<IIII", sec, 0)
