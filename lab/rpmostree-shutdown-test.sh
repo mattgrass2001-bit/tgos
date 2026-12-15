@@ -7,7 +7,7 @@
 # it; `dev` since ca69862 clears greenboot's trigger before its check (D-089), also on this path. Ran in the lab on 2026-12-15 (E-202, VIRTUAL:
 # on 0.1.8 the failed version became the default again, dev passed; evidence/fixes/rpmostree-shutdown/README.md).
 #
-#   lab/rpmostree-shutdown-test.sh --from SNAPSHOT [IMAGE] [PACKAGE]
+#   lab/rpmostree-shutdown-test.sh --from SNAPSHOT [--guide] [IMAGE] [PACKAGE]
 #
 # IMAGE (default localhost/tgos:0.1.8, the lab's build of 0.1.8) is the TGOS under test; localhost/tgos:dev (lab/image-build.sh) tests the
 # fix. Two images are made from it, each with one label more: "older" keeps IMAGE's version and time; "failing" has the next TGOS number
@@ -20,25 +20,28 @@
 #   2  the failing version is published; the daily update loads it; it fails its health check, greenboot goes back, TGOS notes it
 #   3  control: the daily update loads it again and TGOS removes it at once (KI-55's fix on this path, no shutdown)
 #   4  the case: the daily update loads it again and the PC shuts down while the updater still runs; then two starts are watched
-# Evidence: evidence/fixes/rpmostree-shutdown/<IMAGE tag>/vm.txt, which always ends in RESULT: PASS or FAIL.
+#   5  with --guide, and only if 4 ends in the state where the failed version is the default and greenboot gave up (0.1.8): the way
+#      out that docs/install-and-recovery.md section 6 gives for 0.1.8, word for word (E-203); then two more starts and a daily update
+# Evidence: evidence/fixes/rpmostree-shutdown/<IMAGE tag>[-guide]/vm.txt, which always ends in RESULT: PASS or FAIL (with --guide also a RESULT of step 5).
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 need podman skopeo python3 curl
-FROM=""; IMAGE=localhost/tgos:0.1.8; PKG=cowsay; pos=0
+FROM=""; IMAGE=localhost/tgos:0.1.8; PKG=cowsay; pos=0; GUIDE=0; GUIDED=0; STUCK=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --from) FROM="${2:?--from SNAPSHOT}"; shift 2 ;;
+    --guide) GUIDE=1; shift ;;
     -h|--help) sed -n '2,/^# Evidence:/p' "$0"; exit 0 ;;
     -*) die "unknown option $1" ;;
     *) if (( pos == 0 )); then IMAGE="$1"; else PKG="$1"; fi; pos=$((pos + 1)); shift ;;
   esac
 done
-[[ -n "$FROM" ]] || die "usage: rpmostree-shutdown-test.sh --from SNAPSHOT [IMAGE] [PACKAGE]"
+[[ -n "$FROM" ]] || die "usage: rpmostree-shutdown-test.sh --from SNAPSHOT [--guide] [IMAGE] [PACKAGE]"
 VM=tgos-dev
 [[ -d "$LAB_VMS/$VM/snapshots/$FROM" ]] || die "no snapshot $FROM of $VM (lab/vm-snapshot.sh $VM list)"
 REG=registry.tgos.lab:5000
 ADDR="$REG/tgos:rpmostree-test"
 KEYS="$LAB_KEYS/image-signing"
-EV="$REPO/evidence/fixes/rpmostree-shutdown/${IMAGE##*:}"
+EV="$REPO/evidence/fixes/rpmostree-shutdown/${IMAGE##*:}"; (( GUIDE == 0 )) || EV="$EV-guide"
 OUT="$EV/vm.txt"
 podman image exists "$IMAGE" || die "no image $IMAGE"
 T=$(podman image inspect "$IMAGE" --format '{{ .Created.Unix }}')
@@ -270,15 +273,82 @@ elif [[ "$first" == *" ${DC} fail "* ]]; then
   o=$(gssh "sudo journalctl -b -u greenboot-healthcheck.service -o cat --no-pager | grep -E 'Boot counter|rollback trigger|Manual intervention|Rollback|FALLBACK|GRUB kernel fallback' | cut -c1-300; sudo grub2-editenv - list | tr '\n' ' '" 2>&1 || true)
   echo "--- greenboot in the failing version's starts, and grubenv:"; echo "$o"; echo "--- boot menu: $(state)"
   echo "--- the lab's health check at every start so far:"; checklog
-  if grep -q "Manual intervention" <<<"$o"; then note "greenboot gave up (no trigger left): the failing version $SC runs and is the default"; fi
+  if grep -q "Manual intervention" <<<"$o"; then note "greenboot gave up (no trigger left): the failing version $SC runs and is the default"; STUCK=1; fi
+  if (( GUIDE && STUCK )); then
+    GUIDED=1
+    step "5 (E-203): the guide's way out for 0.1.8 (docs/install-and-recovery.md section 6), from this stuck state"
+    # The guide, word for word: "In 0.1.8 and older, which do not have `back`, do this instead, in this order: start the previous version
+    # from the boot menu (the entries with `ostree:1`), run `ujust tgos-updates hold` in a terminal, and restart."
+    # The choice in the boot menu is made as grub2-reboot makes it (GRUB's next_entry names the entry of ostree:1 for one start), because
+    # nobody sits at the VM's screen; `hold` runs as root (sudo ujust) because pkexec has no agent over ssh, and its questions are answered
+    # from a pipe, which the recipe echoes (HARN-11).
+    o=$(gssh 'sudo grub2-editenv - list | tr "\n" " "; echo; ls /boot/loader/entries/; grep -h "^title" /boot/loader/entries/*.conf' 2>&1 || true)
+    echo "--- grubenv, and the boot menu's entries (the BLS files; TGOS adds a General mode entry for each in custom.cfg):"; echo "$o"
+    has "$o" "boot_counter=0" "greenboot's counter is used up (boot_counter=0)"
+    expect_state "*$C | $A" "the stuck state: the failed version $SC runs and is the default; the older version is the boot menu's second entry"
+    o=$(gssh 'sudo python3 -I -' <<'EOF' 2>&1 || true
+import glob, os, sys
+sys.path.insert(0, "/usr/lib/tgos/src")
+from tgos import mode as m
+ids = [os.path.basename(f)[:-5] for f in sorted(glob.glob("/boot/loader/entries/*.conf"))
+       if any(ln.startswith("title ") and ln.rstrip().endswith("(ostree:1)") for ln in open(f))]
+if len(ids) != 1:
+    sys.exit(f"--- no single entry of ostree:1 in /boot/loader/entries: {ids}")
+p = m.grubenv_path(); e = m.read_grubenv(p); e["next_entry"] = ids[0]
+for note in m.write_grubenv(p, e):
+    print("   ", note)
+print(f"--- GRUB's next_entry={ids[0]}: the entry of ostree:1, chosen for the next start only")
+EOF
+)
+    echo "$o"
+    says "$o" "GRUB's next_entry=" "the previous version (ostree:1) is chosen in the boot menu for the next start"
+    reboot_wait
+    expect_state "$C | *$A" "the older version $SA runs, started from the boot menu; the failed version is still the default"
+    o=$(gssh "sudo journalctl -b -u greenboot-healthcheck.service -o cat --no-pager | grep -E 'health-check passed|Boot counter|boot_success|boot_counter|FALLBACK|fallback|Rollback|rollback|required script /etc' | cut -c1-300; sudo grub2-editenv - list | tr '\n' ' '; echo; tail -1 $LOGF" 2>&1 || true)
+    echo "--- greenboot in this start, grubenv, and the lab's check:"; echo "$o"
+    has "$o" " ${DA} pass " "the lab's health check passes in it"
+    o=$(gssh 'printf "y\ny\ny\n" | sudo timeout 900 ujust tgos-updates hold 2>&1; echo "rc=$?"' 2>&1 || true)
+    echo "--- ujust tgos-updates hold (as root, the answers from a pipe):"; echo "$o"
+    says "$o" "rc=0" "hold ended without an error"
+    says "$o" "This PC stays on version $SA until you run: ujust tgos-updates" "hold says that the PC stays on $SA"
+    if grep -q "local changes made with rpm-ostree" <<<"$o"; then note "hold names the layered package and does not take it along (bootc switch writes a new origin)"; fi
+    echo "--- boot menu after hold, before the restart: $(state)"
+    reboot_wait
+    o=$(gssh "rpm-ostree status --booted 2>&1 | grep -E '●|Digest|Version|LayeredPackages'; rpm -q $PKG; grep -E '^IMAGE_VERSION=' /etc/os-release; true" 2>&1 || true); echo "$o"
+    has "$o" "IMAGE_VERSION=\".*-tgos\.$SA\"" "after the restart $SA runs"
+    has "$o" "ostree-image-signed:docker://.*:$SA" "and it follows the address of that version, as hold set it"
+    s=$(state); H=${s%% | *}; echo "--- boot menu: $s"
+    if [[ "$H" == "*$SA#"*"@"*":$SA" ]]; then ok "the held entry runs: $H"; else bad "the first entry is not the held version that runs ($H)"; fi
+    o=$(gssh "systemctl is-active greenboot-success.target; sudo grub2-editenv - list | tr '\n' ' '" 2>&1 || true); echo "$o"
+    has "$o" "^active$" "greenboot's check passed in it"
+    has "$o" "boot_success=1" "and it set boot_success=1"
+    for n in 1 2; do
+      reboot_wait
+      s=$(state); echo "--- boot menu: $s"
+      if [[ "${s%% | *}" == "$H" ]]; then ok "restart $n after the hold: the held $SA runs"; else bad "restart $n after the hold: another entry runs or comes first (${s%% | *})"; fi
+      o=$(gssh "grep -E '^IMAGE_VERSION=' /etc/os-release; systemctl is-active greenboot-success.target; sudo grub2-editenv - list | tr '\n' ' '" 2>&1 || true); echo "$o"
+      has "$o" "^active$" "and greenboot's check passed"
+      has "$o" "boot_success=1" "and it set boot_success=1"
+    done
+    o=$(uupd_now); echo "$o"
+    o=$(gssh 'rpm-ostree status --json | python3 -I -c "import json, sys; d = json.load(sys.stdin)[\"deployments\"]; print(\"loaded for the next start:\", next((x.get(\"version\") for x in d if x.get(\"staged\")), \"nothing\"))"; sudo journalctl -b -u uupd.service -o cat --no-pager | grep -E "No updates|update_available|Updates (Completed|finished)|rpm-ostree fallback|bootc" | cut -c1-200 | tail -5' 2>&1 || true); echo "$o"
+    says "$o" "loaded for the next start: nothing" "the daily update loads nothing: not the failed version"
+    echo "--- boot menu: $(state)"
+  fi
 else
   bad "no line of the lab's health check for the start after one more restart"
 fi
-expect_state "*$A" "the older version runs"
+(( GUIDED )) || expect_state "*$A" "the older version runs"
 o=$(gssh "sudo rm -f $CHK $LOGF; ls $CHK 2>&1" 2>&1 || true)
 has "$o" "No such file" "the lab's health check is removed"
 o=$(gssh 'set +e; tgos mode status 2>&1 | head -1; sudo tgos status >/dev/null 2>&1; echo "tgos status: exit $?"' 2>&1 || true); echo "$o"
 "$REPO/lab/vm-stop.sh" "$VM" 2>&1 | tail -1
 } 2>&1 | tee "$OUT" || echo "+++ FAILED: the test stopped early (see above)" | tee -a "$OUT"
+if (( GUIDE )); then   # E-203 is judged by step 5 alone; steps 1 to 4 reproduce E-202 (on 0.1.8 its KI-116 checks fail by design)
+  s5=$(sed -n '/^=================== .*5 (E-203)/,$p' "$OUT")
+  if [[ -z "$s5" ]]; then echo "RESULT of step 5 (E-203): not reached (step 4 did not end in the stuck state)" | tee -a "$OUT"
+  elif grep -q "^+++ FAILED" <<<"$s5"; then echo "RESULT of step 5 (E-203): FAIL" | tee -a "$OUT"
+  else echo "RESULT of step 5 (E-203): PASS ($(grep -c '^+++ ok' <<<"$s5") checks)" | tee -a "$OUT"; fi
+fi
 if grep -q "^+++ FAILED" "$OUT"; then echo "RESULT: FAIL" | tee -a "$OUT"; exit 1; fi
 echo "RESULT: PASS ($(grep -c '^+++ ok' "$OUT") checks)" | tee -a "$OUT"
