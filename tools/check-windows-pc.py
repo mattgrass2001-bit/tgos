@@ -4,14 +4,19 @@
     python tools\\check-windows-pc.py [--json FILE]
 
 It needs Python 3.11 or newer and this repository, no administrator rights and no network. It changes nothing on the PC, uses no key, and prints nothing that
-identifies the PC except the names of its graphics adapters and, in a section of their own, of your games that TGOS's list knows. It reads, through Windows' own functions:
+identifies the PC except the names of its graphics adapters, its board's maker and model, its BIOS's version and date, and, in a section of their own,
+your games that TGOS's list knows. It reads, through Windows' own functions:
 
   * the TPM's PCR values (TPM2_PCR_Read) and the measurement log of this start (Tbsi_Get_TCG_Log_Ex). TGOS's own parser (src/tgos/eventlog) must arrive at the
     TPM's values: this is what check MB-1 does on Linux, with the same log of the same firmware;
   * from that log: Secure Boot, the keys in the firmware's database, and programs that the firmware starts before the boot manager;
   * whether the firmware has an IOMMU table (DMAR: Intel VT-d, IVRS: AMD-Vi), which it only offers while the IOMMU is switched on;
-  * the TPM's maker and firmware version (TPM2_GetCapability), and whether AMD, Activision or the Linux kernel name that firmware as faulty
-    (src/tgos/status/tpminfo.py). This never changes the exit status.
+  * the TPM's maker and firmware version (TPM2_GetCapability), and whether AMD, Activision, ST or the Linux kernel name that firmware as faulty
+    (src/tgos/status/tpminfo.py); on an AMD fTPM of a Zen 1 to Zen 3 processor, the faulTPM attack; on an Infineon TPM, whether the key in its
+    endorsement certificate has the ROCA weakness (src/tgos/status/ekroca.py: the certificate is read, never printed or saved);
+  * the board's maker and model, the BIOS's version and date, the chipset, and the firmware's Kernel DMA Protection flag, and whether the
+    board's maker lists such boards as having the pre-boot DMA flaw (src/tgos/status/boardinfo.py).
+    These two never change the exit status.
 
 It cannot see what Linux will do on this PC. "Nothing found" is therefore no promise: it means that the known obstacles in the firmware are not there.
 
@@ -32,7 +37,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from tgos import games  # noqa: E402  (standard library only; the game list needs PyYAML)
 from tgos.eventlog import tcg  # noqa: E402  (standard library only)
-from tgos.status import tpminfo  # noqa: E402  (standard library only)
+from tgos.status import boardinfo, tpminfo  # noqa: E402  (standard library only)
 
 FIRMWARE_PCRS = range(8)
 THIRD_PARTY_CAS = (b"Microsoft Corporation UEFI CA 2011", b"Microsoft UEFI CA 2023")      # TGOS's shim is signed with both
@@ -67,6 +72,7 @@ def assess(facts: dict) -> list[tuple[str, str, str]]:
     else:
         add(FIX, "Firmware mode", "This PC starts in legacy BIOS (CSM) mode. TGOS needs UEFI: switch CSM off in firmware setup. Windows may not start any more then, "
                                   "because it has to be converted first (mbr2gpt).")
+    out.extend(assess_board(facts.get("board_info")))
     if facts.get("tpm_version") != 2:
         add(FIX, "TPM 2.0", "No TPM 2.0. Enable it in firmware setup: Intel PTT, AMD fTPM or Security Device.")
         return out
@@ -147,7 +153,7 @@ def assess(facts: dict) -> list[tuple[str, str, str]]:
     return out
 
 
-FIRMWARE_NOTES = ("AMD-FTPM-ATTEST", "AMD-FTPM-STUTTER", "INTC-302-303")
+FIRMWARE_NOTES = ("AMD-FTPM-ATTEST", "AMD-FTPM-STUTTER", "INTC-302-303", "ST-TPM-FAIL")
 
 
 def assess_tpm(info: dict | None) -> list[tuple[str, str, str]]:
@@ -160,7 +166,40 @@ def assess_tpm(info: dict | None) -> list[tuple[str, str, str]]:
     out = [(INFO, "TPM type", f"{info.get('text')}{fw}")]
     for n in info.get("notes") or []:
         src = f" ({', '.join(n.get('sources') or [])})" if n.get("sources") else ""
-        out.append((INFO, "TPM firmware" if n.get("id") in FIRMWARE_NOTES else "TPM type", f"{n.get('text')}{src}"))
+        what = "TPM firmware" if n.get("id") in FIRMWARE_NOTES else "TPM key" if n.get("id") == "ROCA" else "TPM type"
+        out.append((INFO, what, f"{n.get('text')}{src}"))
+    return out
+
+
+def assess_board(info: dict | None) -> list[tuple[str, str, str]]:
+    """INFO lines for the board, its Kernel DMA Protection flag and the pre-boot DMA flaw (tgos.status.boardinfo). INFO only: they never change the
+    exit status."""
+    if not isinstance(info, dict):
+        return []
+    if not info.get("read"):
+        return [(INFO, "Board", f"not read: {info.get('error') or 'no answer'}")]
+    out = [(INFO, "Board", str(info.get("text") or "a board"))]
+    if info.get("dma_protection_text"):
+        out.append((INFO, "Kernel DMA Protection", str(info["dma_protection_text"])))
+    for n in info.get("notes") or []:
+        src = f" ({', '.join(n.get('sources') or [])})" if n.get("sources") else ""
+        out.append((INFO, "Board firmware" if n.get("id") == "PREBOOT-DMA" else "Kernel DMA Protection", f"{n.get('text')}{src}"))
+    return out
+
+
+def closing(facts: dict) -> list[str]:
+    """Sentences after the summary when a TPM or board note asks for an update. Never changes the exit status."""
+    def notes(key: str) -> list[dict]:
+        block = facts.get(key)
+        return [n for n in (block.get("notes") or [] if isinstance(block, dict) else []) if isinstance(n, dict)]
+    out = []
+    tpm = notes("tpm_info")
+    if any(n.get("id") in FIRMWARE_NOTES or (n.get("id") == "ROCA" and n.get("level") == "warn") for n in tpm):
+        out.append("The TPM's firmware or key is on a list of faulty ones (the INFO lines above). That does not stop TGOS, but a firmware update from the maker "
+                   "of the board or PC is worth looking for, for Windows too.")
+    if any(n.get("id") == "PREBOOT-DMA" and n.get("level") == "warn" for n in notes("board_info")):
+        out.append("This board's BIOS is older than the fix for the pre-boot DMA flaw (the INFO lines above). That does not stop TGOS, but the newest BIOS "
+                   "from the board's maker is worth installing first, for Windows too.")
     return out
 
 
@@ -249,8 +288,24 @@ def collect() -> dict:
     facts["firmware"] = "uefi" if k32.GetFirmwareType(ctypes.byref(kind)) and kind.value == 2 else "legacy"
     acpi = struct.unpack(">I", b"ACPI")[0]
     k32.GetSystemFirmwareTable.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_void_p, ctypes.c_uint32]
-    for t in ("DMAR", "IVRS"):                              # only whether they exist: no table is read
-        facts["tables"][t] = bool(k32.GetSystemFirmwareTable(acpi, struct.unpack("<I", t.encode())[0], None, 0))
+    tables = {}
+    for t in ("DMAR", "IVRS"):                              # whether they exist, and their first 64 bytes (the Kernel DMA Protection flag)
+        tid = struct.unpack("<I", t.encode())[0]
+        size = k32.GetSystemFirmwareTable(acpi, tid, None, 0)
+        buf = ctypes.create_string_buffer(size or 1)
+        got = k32.GetSystemFirmwareTable(acpi, tid, buf, size) if size else 0
+        tables[t] = buf.raw[:min(got, 64)] if got and got <= size else None
+        facts["tables"][t] = bool(size)
+    reg = registry()
+    cpu = cpu_id(reg(r"HARDWARE\DESCRIPTION\System\CentralProcessor\0", "VendorIdentifier"),
+                 reg(r"HARDWARE\DESCRIPTION\System\CentralProcessor\0", "Identifier"))
+    bios = r"HARDWARE\DESCRIPTION\System\BIOS"
+    dmi = {"board_vendor": reg(bios, "BaseBoardManufacturer"), "board_name": reg(bios, "BaseBoardProduct"), "bios_version": reg(bios, "BIOSVersion"),
+           "bios_date": reg(bios, "BIOSReleaseDate")}
+    try:
+        facts["board_info"] = boardinfo.describe({k: v if isinstance(v, str) else "" for k, v in dmi.items()}, pci_ids(), tables).to_dict()
+    except Exception as exc:  # noqa: BLE001 - shown only
+        facts["board_info"] = boardinfo.BoardInfo(error=f"{exc.__class__.__name__}: {exc}").to_dict()
 
     class DisplayDevice(ctypes.Structure):
         _fields_ = [("cb", wintypes.DWORD), ("DeviceName", wintypes.WCHAR * 32), ("DeviceString", wintypes.WCHAR * 128), ("StateFlags", wintypes.DWORD),
@@ -281,7 +336,8 @@ def collect() -> dict:
     try:
         facts["pcrs"] = read_pcrs(lambda cmd: submit(tbs, ctx, cmd))
         try:
-            facts["tpm_info"] = tpminfo.describe(tpminfo.read_properties(lambda cmd: submit(tbs, ctx, cmd))).to_dict()
+            send = lambda cmd: submit(tbs, ctx, cmd)  # noqa: E731
+            facts["tpm_info"] = tpminfo.with_roca(tpminfo.describe(tpminfo.read_properties(send), cpu=cpu), send).to_dict()
         except (OSError, tpminfo.TpmInfoError, struct.error) as exc:
             facts["tpm_info"] = tpminfo.TpmInfo(error=str(exc) or exc.__class__.__name__).to_dict()
         size = wintypes.UINT(0)
@@ -293,6 +349,46 @@ def collect() -> dict:
     finally:
         tbs.Tbsip_Context_Close(ctx)
     return facts
+
+
+def registry():
+    """reg(key, name) -> the value under HKEY_LOCAL_MACHINE as a string, or None."""
+    import winreg
+
+    def reg(key: str, name: str) -> str | None:
+        try:
+            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, key, 0, winreg.KEY_READ) as k:
+                v = winreg.QueryValueEx(k, name)[0]
+        except OSError:
+            return None
+        return v if isinstance(v, str) else None
+    return reg
+
+
+def cpu_id(vendor: str | None, identifier: str | None) -> tuple[str, int, int] | None:
+    """(vendor id, family, model) from Windows' processor strings, such as "AuthenticAMD" and "AMD64 Family 25 Model 33 Stepping 2"."""
+    import re
+    m = re.search(r"Family (\d+) Model (\d+)", identifier or "")
+    return (vendor.strip(), int(m[1]), int(m[2])) if vendor and m else None
+
+
+def pci_ids() -> list[tuple[int, int]]:
+    """(vendor, device) of the PCI devices that Windows has seen (the subkeys of Enum\\PCI, such as VEN_8086&DEV_7A04&...)."""
+    import re
+    import winreg
+    out = []
+    try:
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Enum\PCI", 0, winreg.KEY_READ) as k:
+            for i in range(4096):
+                try:
+                    m = re.match(r"VEN_([0-9A-F]{4})&DEV_([0-9A-F]{4})", winreg.EnumKey(k, i), re.I)
+                except OSError:
+                    break
+                if m:
+                    out.append((int(m[1], 16), int(m[2], 16)))
+    except OSError:
+        pass
+    return out
 
 
 def submit(tbs, ctx, cmd: bytes) -> bytes:
@@ -352,7 +448,8 @@ def main(argv: list[str] | None = None) -> int:
         print("This check runs on Windows. On an installed TGOS use: sudo tgos status", file=sys.stderr)
         return 2
     try:
-        result = assess(collect())
+        facts = collect()
+        result = assess(facts)
     except OSError as exc:
         print(f"This PC could not be read: {exc}", file=sys.stderr)
         return 2
@@ -367,9 +464,8 @@ def main(argv: list[str] | None = None) -> int:
               "(https://aka.ms/myrecoverykey). Windows may ask for it at the next start.")
     else:
         print("Nothing found that speaks against trying TGOS on this PC. That is no promise: only a start of TGOS itself shows whether it works here.")
-    if any(w == "TPM firmware" for _, w, _ in result):
-        print("The TPM's firmware is on a list of faulty firmware (the INFO lines above). That does not stop TGOS, but a newer BIOS from the maker "
-              "of the board or PC is worth looking for, for Windows too.")
+    for sentence in closing(facts):
+        print(sentence)
     counts = None if a.no_games else print_games()
     if a.json:
         out = [{"result": k, "item": w, "text": t} for k, w, t in result]

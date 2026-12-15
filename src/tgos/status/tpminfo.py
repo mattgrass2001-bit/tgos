@@ -1,5 +1,5 @@
 """Which TPM this PC has, and whether its firmware is on a list of faulty TPM firmware (`tgos status`, the dashboard, the Windows
-pre-check). Decision D-047.
+pre-check). Decisions D-047 and D-048.
 
 One command is sent: TPM2_GetCapability for the fixed properties TPM_PT_MANUFACTURER to TPM_PT_FIRMWARE_VERSION_2 (TPM 2.0 Library,
 Part 2, 6.13). It reads no secret, needs no authorization (so it can never count towards a dictionary-attack lockout) and creates no
@@ -17,13 +17,23 @@ The list of faulty firmware has only entries whose versions a primary source giv
 
   AMD-FTPM-ATTEST   warn  AMD fTPM 3.*.0.* (in this form): attestation may fail on Windows (AMD PA-420); Activision asks for a BIOS update
   INTC-302-303      warn  Intel PTT 302.12.*.* and 303.12.*.* (in this form): "may need a firmware update" (Activision)
+  ST-TPM-FAIL       warn  ST33 TPM firmware that ST lists for its ECDSA update (CVE-2019-16863, TPM-Fail): 71.0, 71.4, 71.12, 73.0, 73.4, 73.5,
+                          73.8, 73.9, 74.0, 74.4, 74.5, 74.8, 74.9 and 74.16, as the first two halves (ST's update tools name the full
+                          version, for example 73.20.17568.6684). ST: "The TPM products and firmware not listed are not affected."
   AMD-FTPM-STUTTER  info  AMD fTPM 3.x below 0x0003005700000005 and 6.x below 0x0006000000180006: the constants of the Linux kernel 6.3 and
                           6.4 (drivers/char/tpm/tpm-chip.c, tpm_amd_is_rng_defective) for the stutter that AMD describes in PA-410 for
                           Windows. Shown as 3.87.0.5 and 6.0.24.6; the kernel's comment writes them 3.57.y.5 and 6.0.18.6, and which
                           reading AMD meant is not known. TGOS follows the constants, as the kernel did. Only "info": Linux 6.5 and newer
                           does not use an AMD fTPM for random numbers, the use Linux tied to the stutter.
 
-Known flaws that are not on the list, because no primary source gives their versions in a form the TPM reports, are in KI-71.
+Two more notes do not come from the firmware version (D-048):
+
+  FAULTPM           info  an AMD fTPM on a processor that the Linux kernel counts as Zen 1, Zen 2 or Zen 3 (arch/x86/kernel/cpu/amd.c,
+                          bsp_init_amd): faulTPM (Jacob, Werling, Buhren, Seifert, 2023) reads such an fTPM's secrets with physical access.
+  ROCA              warn  an Infineon TPM whose RSA endorsement certificate names a key with ROCA's fingerprint (ekroca.py); info when the
+                          key is fine or could not be tested.
+
+Known flaws that are not detected, because no primary source gives their versions in a form the TPM reports, are in KI-71.
 """
 from __future__ import annotations
 
@@ -69,6 +79,14 @@ PA_410 = "https://www.amd.com/en/resources/support-articles/faqs/pa-410.html"
 PA_420 = "https://www.amd.com/en/resources/support-articles/faqs/pa-420.html"
 ACTIVISION = "https://support.activision.com/articles/trusted-platform-module-and-secure-boot"
 KERNEL = "https://github.com/torvalds/linux/blob/v6.4/drivers/char/tpm/tpm-chip.c"
+ST_UPDATE = "https://www.st.com/content/st_com/en/campaigns/tpm-update.html"
+TPM_FAIL = "https://tpm.fail/"
+FAULTPM = "https://arxiv.org/abs/2304.14717"
+ZEN_KERNEL = "https://github.com/torvalds/linux/blob/v6.12/arch/x86/kernel/cpu/amd.c"
+# ST's list: (first half, second half) of the affected firmware -> the version that fixes it (ST_UPDATE)
+ST_TPM_FAIL = {(71, 0): "71.16", (71, 4): "71.16", (71, 12): "71.16", (73, 0): "73.20", (73, 4): "73.20", (73, 8): "73.64",
+               (73, 5): "73.21", (73, 9): "73.65", (74, 0): "74.20", (74, 4): "74.20", (74, 8): "74.64", (74, 16): "74.64",
+               (74, 5): "74.21", (74, 9): "74.65"}
 # systemd-detect-virt prints these for containers. A container that is given /dev/tpmrm0 uses the host's TPM: it is judged by its maker.
 CONTAINERS = {"docker", "podman", "lxc", "lxc-libvirt", "systemd-nspawn", "openvz", "rkt", "wsl", "proot", "pouch"}
 
@@ -170,8 +188,9 @@ def quad(v1: int, v2: int) -> tuple[int, int, int, int]:
 # --------------------------------------------------------------------------------------------------------------
 # what the TPM is, and what is known about its firmware
 # --------------------------------------------------------------------------------------------------------------
-def describe(props: dict[int, int], virtualization: str | None = None) -> TpmInfo:
-    """TpmInfo from the properties. `virtualization`: systemd-detect-virt's word ('none' on real hardware), or None if unknown."""
+def describe(props: dict[int, int], virtualization: str | None = None, cpu: tuple[str, int, int] | None = None) -> TpmInfo:
+    """TpmInfo from the properties. `virtualization`: systemd-detect-virt's word ('none' on real hardware), or None if unknown.
+    `cpu`: (vendor id, family, model) of the processor, as /proc/cpuinfo gives them, or None if unknown."""
     info = TpmInfo(read=True)
     m = props.get(PT_MANUFACTURER)
     info.manufacturer = _ascii(m) if m is not None else ""
@@ -187,6 +206,8 @@ def describe(props: dict[int, int], virtualization: str | None = None) -> TpmInf
         info.text += f" (seen from a container: {virtualization})"
     if info.kind not in ("virtual", "software") and v1 is not None and v2 is not None:
         info.notes = firmware_notes(info.manufacturer, v1, v2)
+    if info.kind == "amd-ftpm" and cpu and cpu[0] == "AuthenticAMD" and zen(cpu[1], cpu[2]) in (1, 2, 3):
+        info.notes.append(faultpm_note(zen(cpu[1], cpu[2])))
     if info.kind == "pluton":
         info.notes.append(Note("PLUTON", "info", "Linux drives Pluton as a TPM since kernel 6.3. No PC with Pluton has run TGOS yet."))
     elif info.kind == "virtual":
@@ -239,11 +260,57 @@ def firmware_notes(manufacturer: str, v1: int, v2: int) -> list[Note]:
                           "the kernel's limit. Linux 6.5 and newer does not use an AMD fTPM as a source of random numbers, the use that Linux "
                           "tied to the stutter; whether TGOS's own use of the TPM causes pauses here was not measured.",
                           [PA_410, KERNEL]))
+    if manufacturer == "STM" and (a, b) in ST_TPM_FAIL:
+        notes.append(Note("ST-TPM-FAIL", "warn",
+                          f"ST lists TPM firmware {a}.{b} as needing its update to {ST_TPM_FAIL[(a, b)]} or newer, which protects the TPM's "
+                          "ECDSA signatures: their timing could give away the signing key (CVE-2019-16863, TPM-Fail). Get the TPM firmware "
+                          "update from the maker of the PC.", [ST_UPDATE, TPM_FAIL]))
     if manufacturer == "INTC" and a in (302, 303) and b == 12:
         notes.append(Note("INTC-302-303", "warn",
                           f"Activision says that Intel PTT firmware {a}.12.*.* may need a firmware update for Call of Duty's attestation. Look "
                           "for a newer BIOS from the maker of the board or PC.", [ACTIVISION]))
     return notes
+
+
+def zen(family: int, model: int) -> int | None:
+    """The Zen generation that the Linux kernel 6.12 sets for an AMD processor (bsp_init_amd: X86_FEATURE_ZEN1 to ZEN5), else None."""
+    ranges = {0x17: ((1, ((0x00, 0x2F), (0x50, 0x5F))), (2, ((0x30, 0x4F), (0x60, 0x7F), (0x90, 0x91), (0xA0, 0xAF)))),
+              0x19: ((3, ((0x00, 0x0F), (0x20, 0x5F))), (4, ((0x10, 0x1F), (0x60, 0xAF)))),
+              0x1A: ((5, ((0x00, 0x2F), (0x40, 0x4F), (0x60, 0x7F))),)}
+    for gen, spans in ranges.get(family, ()):
+        if any(lo <= model <= hi for lo, hi in spans):
+            return gen
+    return None
+
+
+def faultpm_note(gen: int) -> Note:
+    which = {1: "Zen 1 or Zen+", 2: "Zen 2", 3: "Zen 3"}[gen]
+    how = ("Researchers showed on Zen 2 and Zen 3 processors in 2023 (faulTPM) that someone with the PC in hand can read every secret of an "
+           "AMD fTPM, in two to three hours and with parts that cost less than 200 USD; for Zen 1 and Zen+ they describe an older attack on "
+           "the same security processor.")
+    return Note("FAULTPM", "info",
+                f"This processor is a {which} (the Linux kernel's count). {how} No firmware update fixes it. It matters for secrets that only "
+                "the TPM guards, such as a disk key that the TPM releases without a PIN, and it means that the owner of such a PC could copy "
+                "the fTPM's identity into software, which an anti-cheat could not tell apart from the real one.", [FAULTPM, ZEN_KERNEL])
+
+
+def read_cpu(path: str = "/proc/cpuinfo") -> tuple[str, int, int] | None:
+    """(vendor id, family, model) of the first processor in /proc/cpuinfo, or None."""
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            text = f.read(65536)
+    except OSError:
+        return None
+    fields: dict[str, str] = {}
+    for line in text.splitlines():
+        if not line.strip():
+            break
+        key, _, value = line.partition(":")
+        fields.setdefault(key.strip(), value.strip())
+    try:
+        return fields["vendor_id"], int(fields["cpu family"]), int(fields["model"])
+    except (KeyError, ValueError):
+        return None
 
 
 # --------------------------------------------------------------------------------------------------------------
@@ -262,11 +329,12 @@ def send_linux(cmd: bytes, device: str = DEVICE) -> bytes:
         os.close(fd)
 
 
-def read_linux(virtualization: str | None = None, send=None) -> TpmInfo:
-    """TpmInfo of this PC's TPM; never raises. Without /dev/tpmrm0, or without root, it says so in `error`."""
+def read_linux(virtualization: str | None = None, send=None, cpu: tuple[str, int, int] | None = None) -> TpmInfo:
+    """TpmInfo of this PC's TPM; never raises. Without /dev/tpmrm0, or without root, it says so in `error`. `cpu` defaults to
+    /proc/cpuinfo's."""
     send = send or send_linux
     try:
-        return describe(read_properties(send), virtualization)
+        return with_roca(describe(read_properties(send), virtualization, cpu if cpu is not None else read_cpu()), send)
     except FileNotFoundError:
         return TpmInfo(error=f"no {DEVICE}: the kernel drives no TPM 2.0")
     except PermissionError:
@@ -275,6 +343,14 @@ def read_linux(virtualization: str | None = None, send=None) -> TpmInfo:
         return TpmInfo(error=f"the TPM could not be read: {exc}")
     except Exception as exc:  # noqa: BLE001 - the TPM's type is shown only: it must never stop `tgos status`
         return TpmInfo(error=f"the TPM could not be read: {exc.__class__.__name__}: {exc}")
+
+
+def with_roca(info: TpmInfo, send) -> TpmInfo:
+    """Adds the ROCA note (ekroca.py) to a separate Infineon chip. Never raises."""
+    if info.kind == "chip" and info.manufacturer == "IFX":
+        from . import ekroca
+        info.notes.append(ekroca.note(send))
+    return info
 
 
 def text_lines(info: TpmInfo) -> list[str]:
