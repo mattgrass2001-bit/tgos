@@ -552,7 +552,8 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   and enables it, and it works on TGOS **[VERIFIED, virtual]** (E-057, [log](../evidence/M5/0.1.7/fallback.txt): a lab-only check made
   0.1.7 fail, and 0.1.6 came back without a person). TGOS adds no health check of its own today, so only the checks of greenboot and
   Bazzite decide. Beyond that, only a kernel that GRUB cannot start at the first start after an update brings the previous
-  version back (greenboot sets GRUB's `fallback=1` when the update is loaded). A hang is counted only after a first failed check,
+  version back (greenboot sets GRUB's `fallback=1` when the update is loaded), and only until the daily update loads that version
+  again: `tgos-failed-updates` does not note this case (D-036). A hang is counted only after a first failed check,
   because greenboot sets its counter then; a first start that never finishes the check, and a black screen on a running system,
   are not (KI-10, E-177, read in the source). Since 0.1.8 (E-087,
   [D-036](decisions.md#d-036)) `tgos-failed-updates` remembers a version that greenboot took back, so that the daily update does not

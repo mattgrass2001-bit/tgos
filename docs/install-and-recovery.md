@@ -566,7 +566,8 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
 - **A new version that fails its start-up health check** at four starts is taken back by itself. On a real PC few things
   trigger that check. A new version whose first start never gets that far (it hangs, the kernel panics, or an emergency shell
   opens) starts again at every restart, and a black screen on a running system is not noticed either (KI-10, read in greenboot's
-  source, E-177). Choose the previous version in the boot menu then; it shows for five seconds at every start (§7,
+  source, E-177). Choose the previous version in the boot menu then; it shows for five seconds at every start, unless the
+  menu was hidden or its time changed (§7,
   [protected-gaming-mode.md §6](protected-gaming-mode.md#6-recovery-if-a-protected-boot-fails)), and use `back` (on `dev`) or `hold`
   as above. Up to 0.1.7,
   after the automatic way back the updater loads the failing version again the next day: run `ujust tgos-updates hold` in the
@@ -702,7 +703,8 @@ because it uses the same kernel.
 **Since 0.1.8 the boot menu leads back to the blue screen,** with Secure Boot on and without a password. When the start fails,
 its last entry, "TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel", opens by itself and shows these
 steps ([picture](../evidence/fixes/real-pc/menu/pictures/1-the-entry-opens-by-itself.png)). You can also choose it yourself.
-**[VERIFIED, virtual]** ([record](../evidence/fixes/real-pc/menu/README.md))
+**[VERIFIED, virtual]** ([record](../evidence/fixes/real-pc/menu/README.md)) Right after an update the previous version may start
+instead, or the menu stays on the screen: choose the entry there ([KI-115](known-issues.md), read in the source, not tried).
 
 1. Take a photo of the steps on the screen, then press **Esc** once. The blue screen comes: press any key within 10 seconds.
    Too late? The PC restarts and shows the steps again.
