@@ -3,13 +3,16 @@
 # Such a system is "incompatible" for bootc, so uupd (started by its timer) takes `rpm-ostree upgrade` (E-069 on the real PC). Here it follows the lab
 # registry's tag `stable`, signed with the lab update key, from 0.1.7 to VERSION; then `stable` goes back to 0.1.7 and uupd runs once more.
 #
-#   lab/layered-update-test.sh VERSION [PACKAGE]      (VM tgos-dev from snapshot m6-protected-0.1.7; default PACKAGE cowsay)
+#   lab/layered-update-test.sh VERSION [PACKAGE [TAKEBACK]]      (VM tgos-dev from snapshot m6-protected-0.1.7; default PACKAGE cowsay)
+#
+# TAKEBACK (KI-09, D-088): a tag of the lab registry that holds a take-back image dated no earlier than VERSION, such as 0.1.7-floor from lab/takeback-image.sh. After the
+# refused step, `stable` goes to it, uupd runs once more as its timer starts it, and the VM restarts into it if it was loaded. [UNTESTED]: nobody has run this step yet (E-200).
 #
 # The 0.1.7 image is the lab's own build of v0.1.7 (localhost/tgos:dev); it is pushed signed as registry tgos:0.1.7. The timer is moved by a runtime drop-in
 # (/run, gone at the next start; OnActiveSec=30s, RandomizedDelaySec=0) so that it fires 30 s later: uupd.service then runs exactly as its timer starts it. Evidence: evidence/M5/VERSION/layered-update/.
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 need skopeo podman python3 curl
-VER="${1:?VERSION}"; PKG="${2:-cowsay}"; VM=tgos-dev; REG=registry.tgos.lab:5000; KEYS="$LAB_KEYS/image-signing"
+VER="${1:?VERSION}"; PKG="${2:-cowsay}"; TAKEBACK="${3:-}"; VM=tgos-dev; REG=registry.tgos.lab:5000; KEYS="$LAB_KEYS/image-signing"
 EV="$REPO/evidence/M5/$VER/layered-update"; mkdir -p "$EV"
 gssh() { "$REPO/lab/vm-ssh.sh" "$VM" "$@"; }
 step() { echo; echo "=================== [$(date -u +%H:%M:%SZ)] $*"; }
@@ -51,6 +54,10 @@ skopeo copy --quiet --dest-tls-verify=false --dest-compress-format zstd --dest-c
   --sign-by-sigstore-private-key "$KEYS/tgos-lab-updates.private" --sign-passphrase-file "$KEYS/tgos-lab-updates.pass" "containers-storage:$src" "docker://$REG/tgos:0.1.7"
 stable_to 0.1.7
 skopeo inspect --tls-verify=false "docker://$REG/tgos:$VER" >/dev/null || die "no tgos:$VER in the lab registry (lab/release-build.sh publishes it)"
+if [[ -n "$TAKEBACK" ]]; then
+  skopeo inspect --tls-verify=false "docker://$REG/tgos:$TAKEBACK" >/dev/null || die "no tgos:$TAKEBACK in the lab registry (lab/takeback-image.sh makes it)"
+  for t in 0.1.7 "$VER" "$TAKEBACK"; do echo "tgos:$t dated $(skopeo inspect --tls-verify=false --format '{{.Created.UTC.Format "2006-01-02T15:04:05Z"}}' "docker://$REG/tgos:$t")"; done
+fi
 
 step "tgos-dev from m6-protected-0.1.7; the lab registry trusted (image-update-test.sh guest-trust); then following $REG/tgos:stable"
 "$REPO/lab/vm-stop.sh" "$VM" --force >/dev/null 2>&1 || true
@@ -84,5 +91,20 @@ step "tgos:stable back to 0.1.7 (section 7, risk 3); uupd once more as its timer
 stable_to 0.1.7
 timer_now
 status
+
+if [[ -n "$TAKEBACK" ]]; then
+  step "tgos:stable -> $TAKEBACK, a take-back dated no earlier than $VER (KI-09, D-088); uupd as its timer starts it"
+  # The refused runs above can leave uupd.service failed and at systemd's start limit; on a real PC the next day's run starts afresh. Here that is reset-failed.
+  gssh 'sudo systemctl reset-failed uupd.service; systemctl show uupd.service -p ActiveState -p Result --value | tr "\n" " "' 2>&1 || true; echo
+  stable_to "$TAKEBACK"
+  timer_now
+  status
+  echo "--- loaded: $(gssh "sudo rpm-ostree status --json" 2>/dev/null | python3 -c 'import json,sys; d=json.load(sys.stdin)["deployments"]; print(" | ".join(("*" if x.get("booted") else "") + str(x.get("version")) + ("" if x.get("booted") else " (staged)" if x.get("staged") else "") for x in d))' 2>&1)"
+
+  step "the restart into the take-back"
+  reboot_wait; status
+  gssh "rpm -q $PKG; command -v $PKG; grep -E '^IMAGE_VERSION=' /etc/os-release" 2>&1 || true
+  rc=0; gssh "sudo tgos status --json" > "$EV/status-takeback.json" 2>&1 || rc=$?; echo "tgos status rc=$rc: $(python3 -c 'import json,sys; t=open(sys.argv[1]).read(); print(json.loads(t[t.index("{"):])["verdict"]["state"])' "$EV/status-takeback.json" 2>&1)"
+fi
 "$REPO/lab/vm-stop.sh" "$VM" 2>&1 | tail -1
 } 2>&1 | tee "$EV/layered-update.txt"
