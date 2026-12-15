@@ -735,3 +735,20 @@ def test_the_windows_pci_ids_and_registry_values(monkeypatch):
     assert reg("x", "BaseBoardProduct") == "PRIME Z790-P" and reg("x", "BIOSVersion") is None
     fake.OpenKey = lambda *a: (_ for _ in ()).throw(OSError("denied"))
     assert pc.pci_ids() == [] and reg("x", "BaseBoardProduct") is None
+
+
+def test_every_note_that_names_firmware_setup_warns_about_bitlocker_once_at_its_end():
+    """As every advice of the checks does since E-134 (tests/test_firmware_advice.py)."""
+    from tgos.policy import checks
+    assert T.BITLOCKER_NOTE == checks.BITLOCKER_NOTE
+    notes = []
+    for vendor, name in ((ASUS, "PRIME Z790-P"), (GIGABYTE, "X670E AORUS MASTER"), (MSI, "PRO Z790-P"), (ASROCK, "Z790 Taichi"),
+                         (MSI, "MS-7C02"), ("Dell Inc.", "X")):
+        for date in ("01/01/2024", "01/01/2026"):
+            notes += board(vendor, name, date, acpi={"DMAR": dmar(0), "IVRS": None}).notes
+    notes += amd(("AuthenticAMD", 23, 113)).notes + st(73, 4).notes + ifx(certificate(roca_modulus()))[0].notes
+    named = [n for n in notes if "firmware setup" in n.text.lower()]
+    assert len(named) >= 9                                       # PREBOOT-DMA (ASUS, MSI) and every DMA-PROTECTION note
+    for n in named:
+        assert n.text.endswith(T.BITLOCKER_NOTE) and n.text.lower().count("bitlocker") == 1, n.text
+    assert all("bitlocker" not in n.text.lower() for n in notes if "firmware setup" not in n.text.lower())

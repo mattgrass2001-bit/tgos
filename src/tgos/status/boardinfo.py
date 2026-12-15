@@ -42,7 +42,7 @@ import os
 import re
 from dataclasses import asdict, dataclass, field
 
-from .tpminfo import CONTAINERS, Note
+from .tpminfo import CONTAINERS, Note, with_bitlocker_note
 
 CERT = "https://kb.cert.org/vuls/id/382314"
 RIOT = "https://www.riotgames.com/en/news/vanguard-security-update-motherboard"
@@ -93,10 +93,10 @@ ADVISORIES = {
         frozenset({"TRX50"}), (("X670E", "X670"), ("B650E", "B650"))),
     "msi": Advisory("MSI", "CVE-2025-14303", (MSI_ADVISORY, CERT), frozenset(INTEL[600] + INTEL[700])),
     "asrock": Advisory("ASRock", "CVE-2025-14304", (ASROCK_ADVISORY, CERT), frozenset(INTEL[500] + INTEL[600] + INTEL[700] + INTEL[800]),
-                       frozenset(INTEL[500]), setting='turn on its "Pre-boot DMA Protection" option, as ASRock asks'),
+                       frozenset(INTEL[500]), setting='turn on its "Pre-boot DMA Protection" option in firmware setup, as ASRock asks'),
     "asrockrack": Advisory("ASRock Rack", "CVE-2025-14304", (ASROCK_RACK_ADVISORY, CERT),
                            frozenset(INTEL[500] + INTEL[600] + INTEL[700] + INTEL[800]), frozenset(INTEL[500]),
-                           setting='turn on its "Pre-boot DMA Protection" option, as ASRock Rack asks'),
+                           setting='turn on its "Pre-boot DMA Protection" option in firmware setup, as ASRock Rack asks'),
 }
 
 # A chipset in a board's name: a letter, two digits and 0 (Z790, B650, X870), with an optional E or A, then an optional M or I for the
@@ -262,6 +262,8 @@ def describe(dmi: dict, pci=None, acpi: dict | None = None, virtualization: str 
                                "turning it on makes the firmware offer it (on a board with the pre-boot DMA flaw, only after its BIOS "
                                "update); Riot asks for \"Pre-Boot DMA Protection\" when it restricts an account. TGOS's protected mode "
                                "switches the IOMMU on by itself once Linux starts.", [MS_KDMA, RIOT]))
+    for n in info.notes:
+        n.text = with_bitlocker_note(n.text)     # a firmware setting can make Windows ask for its BitLocker recovery key (E-134)
     return info
 
 

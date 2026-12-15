@@ -91,6 +91,18 @@ ST_TPM_FAIL = {(71, 0): "71.16", (71, 4): "71.16", (71, 12): "71.16", (73, 0): "
 CONTAINERS = {"docker", "podman", "lxc", "lxc-libvirt", "systemd-nspawn", "openvz", "rkt", "wsl", "proot", "pouch"}
 
 
+# The sentence that every advice naming firmware setup ends with (tgos.policy.checks.BITLOCKER_NOTE, E-134), kept here as a copy because
+# the Windows pre-check imports this module with the standard library only; tests/test_firmware_flaws.py checks that the two are equal.
+BITLOCKER_NOTE = "If Windows with BitLocker is on this PC, have its recovery key ready first."
+
+
+def with_bitlocker_note(text: str) -> str:
+    """`text` with BITLOCKER_NOTE at its end if it names firmware setup and does not warn about BitLocker yet (as checks.py does)."""
+    if "firmware setup" in text.lower() and "bitlocker" not in text.lower():
+        return f"{text.rstrip()} {BITLOCKER_NOTE}"
+    return text
+
+
 class TpmInfoError(Exception):
     pass
 
@@ -218,6 +230,8 @@ def describe(props: dict[int, int], virtualization: str | None = None, cpu: tupl
                                                        "No virtual machine was detected, so the local checks count this TPM like a "
                                                        "physical one; only remote attestation, through the TPM's endorsement "
                                                        "certificate, shows that it is not one (KI-42)."))
+    for n in info.notes:
+        n.text = with_bitlocker_note(n.text)
     return info
 
 

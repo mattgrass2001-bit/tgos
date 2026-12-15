@@ -28,6 +28,13 @@ verdict were found sound.
 skipped (their patterns no longer occur after the fixes). The survivors left: the DER length field allowing 4 bytes (still bounded by the end check, so it changes no result), and the guard around
 `boardinfo.describe` in the Windows `collect()`, which needs Windows to run.
 
+## After merging `dev` with E-134
+
+E-134 (PR 39) made every advice of the checks that names firmware setup end with the BitLocker sentence. The notes here follow the same
+rule (`tpminfo.with_bitlocker_note`, a copy of the sentence because the Windows pre-check imports this module with the standard library
+only; a test checks that the two are equal). ASRock's setting now says "in firmware setup", so every PREBOOT-DMA note with a setting and
+every DMA-PROTECTION note ends with it, once.
+
 ## Sources
 
 | Fact | Source |
