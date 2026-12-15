@@ -1,0 +1,69 @@
+M1 drop self-signature check
+   branch tests: CAUGHT ['test_refuses_a_bad_self_signature'] (1 failed, 19 passed in 0.91s)
+   review tests: missed []
+M2 drop subject==issuer check
+   branch tests: CAUGHT ['test_refuses_a_certificate_that_is_not_self_signed'] (1 failed, 19 passed in 0.93s)
+   review tests: missed []
+M3 drop package-intermediate requirement
+   branch tests: CAUGHT ['test_a_root_that_verifies_only_an_intermediate_with_its_own_source_is_refused', 'test_an_anchor_that_verifies_no_new_package_intermediate_is_dropped', 'test_refuses_same_name_but_its_own_key'] (4 failed, 16 passed in 0.94s)
+   review tests: CAUGHT ['test_gap_a_root_whose_name_differs_from_the_intermediates_issuer_is_refused', 'test_gap_an_intermediate_whose_bytes_differ_from_the_index_does_not_count']
+M4 accept intermediates with own source
+   branch tests: CAUGHT ['test_a_root_that_verifies_only_an_intermediate_with_its_own_source_is_refused'] (1 failed, 19 passed in 0.95s)
+   review tests: missed []
+M5 skip sha256 check on save
+   branch tests: CAUGHT ['test_an_anchor_whose_bytes_changed_is_dropped'] (1 failed, 19 passed in 0.95s)
+   review tests: missed []
+M6 accept cA=FALSE
+   branch tests: CAUGHT ['test_refuses_a_non_ca_self_signed_certificate'] (1 failed, 19 passed in 0.98s)
+   review tests: missed []
+M7 accept missing BasicConstraints
+   branch tests: missed [] (20 passed in 1.05s)
+   review tests: CAUGHT ['test_gap_no_basic_constraints_is_refused']
+M8 drop keyCertSign check
+   branch tests: CAUGHT ['test_refuses_a_ca_without_keycertsign'] (1 failed, 19 passed in 0.97s)
+   review tests: missed []
+M9 drop issuer-name match
+   branch tests: missed [] (20 passed in 1.22s)
+   review tests: CAUGHT ['test_gap_a_root_whose_name_differs_from_the_intermediates_issuer_is_refused']
+M10 drop intermediate sha256 check
+   branch tests: missed [] (20 passed in 1.22s)
+   review tests: CAUGHT ['test_gap_an_intermediate_whose_bytes_differ_from_the_index_does_not_count']
+M11 drop duplicate-by-hash
+   branch tests: CAUGHT ['test_refuses_a_duplicate_by_hash'] (1 failed, 19 passed in 0.96s)
+   review tests: missed []
+M12 drop duplicate-by-key
+   branch tests: CAUGHT ['test_refuses_a_duplicate_key_with_a_valid_self_signature'] (1 failed, 19 passed in 0.96s)
+   review tests: CAUGHT ['test_gap_a_pem_copy_of_a_stored_root_is_refused']
+M13 accept several PEM certs (first)
+   branch tests: CAUGHT ['test_refuses_garbage_and_two_certificates'] (1 failed, 19 passed in 1.00s)
+   review tests: missed []
+M14 restore without re-check (write back)
+   branch tests: CAUGHT ['test_an_anchor_that_verifies_no_new_package_intermediate_is_dropped'] (1 failed, 19 passed in 0.93s)
+   review tests: missed []
+M15 vendor allows path separators
+   branch tests: missed [] (20 passed in 0.95s)
+   review tests: CAUGHT ['test_gap_bad_vendor_is_refused[../amd]', 'test_gap_bad_vendor_is_refused[..]', 'test_gap_bad_vendor_is_refused[.]']
+M16 name not sanitised
+   branch tests: missed [] (20 passed in 0.99s)
+   review tests: CAUGHT ['test_gap_name_cannot_leave_the_vendor_directory[../../evil.crt]', 'test_gap_name_cannot_leave_the_vendor_directory[/etc/evil.crt]', 'test_gap_name_cannot_leave_the_vendor_directory[a/../../b.crt]']
+M17 overwrite an existing file
+   branch tests: missed [] (20 passed in 1.05s)
+   review tests: CAUGHT ['test_gap_an_existing_file_is_never_overwritten']
+M18 import: no restore
+   branch tests: missed [] (20 passed in 0.93s)
+   review tests: CAUGHT ['test_gap_import_trustedtpm_keeps_the_two_amd_roots_end_to_end']
+M19 import: save after rmtree
+   branch tests: missed [] (20 passed in 0.96s)
+   review tests: CAUGHT ['test_gap_import_trustedtpm_keeps_the_two_amd_roots_end_to_end']
+M20 import: lost anchors not printed
+   branch tests: missed [] (20 passed in 0.97s)
+   review tests: CAUGHT ['test_gap_import_trustedtpm_drops_and_prints_a_tampered_anchor']
+M21 restore: keep on Refused (no drop)
+   branch tests: CAUGHT ['test_an_anchor_that_verifies_no_new_package_intermediate_is_dropped'] (1 failed, 19 passed in 1.03s)
+   review tests: missed []
+M22 accept on name match only (no signature)
+   branch tests: CAUGHT ['test_add_anchor_accepts_the_real_rsa_root', 'test_an_anchor_that_verifies_no_new_package_intermediate_is_dropped', 'test_refuses_same_name_but_its_own_key'] (4 failed, 16 passed in 0.98s)
+   review tests: missed []
+M23 suffix not forced to a loaded one
+   branch tests: missed [] (20 passed in 0.96s)
+   review tests: CAUGHT ['test_gap_the_stored_name_is_one_the_verifier_loads[.crt]', 'test_gap_the_stored_name_is_one_the_verifier_loads[root.body]', 'test_gap_the_stored_name_is_one_the_verifier_loads[root.txt]']

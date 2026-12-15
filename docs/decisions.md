@@ -82,6 +82,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-041](#d-041) | The EK pseudonym is computed over the key, version 2 | accepted | 2026-12-15 |
 | [D-042](#d-042) | An EK leaf must be for an EK | accepted (extends D-005) | 2026-12-15 |
 | [D-043](#d-043) | An EK intermediate must have been valid when it issued its child | accepted (amends D-042) | 2026-12-15 |
+| [D-044](#d-044) | Trust anchors from outside the signed package | accepted (extends D-042's trust set); UNIT | 2026-12-15 |
 | [D-045](#d-045) | A player's own games are matched with the game list on the PC, by the list's status only | accepted | 2026-12-15 |
 | [D-046](#d-046) | `tgos games` reads Epic games from Heroic and legendary; the Windows pre-check names the games to keep on Windows | accepted | 2026-12-15 |
 | [D-047](#d-047) | This PC's TPM and faulty TPM firmware are shown, not judged | accepted | 2026-12-15 |
@@ -1129,7 +1130,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Consequences:** the PHYSICAL `met` of E-064 came from the code of 0.1.7. The PC's on-die certificates are not stored,
   so it is not shown that they pass; a failure gives `not_met`, never a false `met`, and needs a PHYSICAL re-check.
   Chains through the Infineon intermediate that expired on 2025-10-20 are refused now, and 36 AMD fTPM paths have no
-  anchor ([KI-68](known-issues.md)). Chains through the expired Infineon intermediate are refused only for a certificate
+  anchor ([KI-68](known-issues.md); since E-096 and [D-044](#d-044) they reach the AMDTPM roots). Chains through the expired Infineon intermediate are refused only for a certificate
   dated after it expired ([D-043](#d-043)).
 - **Amendment, EKU chaining (E-095, RE-1):** the first round judged only the leaf, so a CA whose EKU restricts its key to
   other purposes could issue a certificate with the full EK profile. The reviewer's case is a DICE Embedded CA (`cA=TRUE`,
@@ -1190,6 +1191,56 @@ Open decisions that only the project's owner can take are not recorded here unti
   `_CA_02` ([KI-68](known-issues.md)). A real TPM that Infineon certified has not been seen with these checks.
 - **Evidence:** E-095; [record](../evidence/audit-2026-12-15/fixes/ekcert.md#re-4-an-intermediate-that-expired-after-it-issued-d-043);
   `tests/test_audit_ekcert.py` (`test_re4_*`, `test_control_re4_*`, `test_kill_m9_*`); [INV-08](security-invariants.md#inv-08).
+
+### D-044
+
+**Trust anchors from outside the signed package**
+
+- **Status:** accepted. UNIT.
+- **Decided:** 2026-12-15 (E-096, [KI-68](known-issues.md)).
+- **Context:** `data/tpm-roots` comes from Microsoft's Authenticode-signed TrustedTpm package. The package ships 36 AMD
+  fTPM intermediates that name the issuer `CN=AMDTPM,O=Advanced Micro Devices,ST=CA,L=Sunnyvale,C=US,OU=Engineering`, but
+  not the roots with that name. No stored anchor had it, so no AMD fTPM EK chain reached an anchor: `trust=untrusted`, a
+  false `not_met` on AMD fTPM PCs (never a false `met`). The intermediates' AIA URLs lead to the two roots. Plain HTTP
+  proves nothing by itself.
+- **Decision:** a certificate from outside the package is stored as an anchor only if all of this holds: it is one strict
+  X.509 certificate; it is self-signed and the self-signature verifies; it is a CA (`cA=TRUE`, `keyCertSign` if it has a
+  keyUsage); it is not stored yet (same SHA-256 or same public key); and its key verifies, with the issuer name matching
+  exactly, at least one stored intermediate that came from the signed package. `tools/tpm_roots.py add-anchor` checks this
+  and writes an index entry with its own `source` (URL, fetch date, the check, the intermediates it verifies). The two AMD
+  roots, fetched on 2026-12-15 ([raw files](../evidence/fetched/amd-ftpm-aia-2026-12-15/README.md)), are stored this way:
+  the RSA-2048 root verifies the 18 `AMD-fTPM-RSA-*` intermediates and the ECC P-256 root the 18 `AMD-fTPM-ECC-*` ones.
+  They are trusted because of (1) and (2) together: (1) each is self-signed, and (2) its key verifies intermediates that
+  came in Microsoft's signed package. Anyone can build a certificate that carries a public key; only the self-signature
+  under that key needs the private key. So a self-signed certificate under a key that signed Microsoft-shipped
+  intermediates can only be made by the holder of that key. (3) The RSA root's key id `578c545f...` is named in a public
+  article about AMD's fTPM PKI; that is corroboration only, not independent evidence: the key id is the SHA-1 of the key
+  and already appears as the authority key id in all 36 package intermediates. The transport proves nothing. `import-trustedtpm` deletes `physical/` and
+  `intermediates/`: it now saves such anchors first and re-adds each through the same checks against the new intermediates;
+  one that fails is dropped and printed.
+- **Rejected alternatives and why:** (1) Leave AMD fTPM untrusted: every AMD fTPM PC would get a false `not_met`, and the
+  fix is one pair of public certificates. (2) Store the 36 intermediates themselves as anchors: it would give narrower
+  trust (only those 36, not every CA the roots' keys signed) and needs no input fetched over HTTP. It would cost the
+  walk's checks on those 36, because an anchor's `pathLen`, `keyCertSign` and EKU are not read, and the root's validity
+  period would no longer bound them; each refresh would also have to treat 36 files as anchors. The roots were chosen
+  because this keeps the walk's checks on the intermediates and keeps the chain shape the TPM sends; the wider trust is
+  accepted below, not denied. (3) Fetch the roots at run time (AIA): the verifier would trust a network answer over
+  plain HTTP and would need the network. (4) Trust a certificate from any URL that is self-signed and has the right name:
+  anyone can make such a certificate; the key must verify a package intermediate.
+- **Risk accepted:** the check shows that the new root's key signed intermediates of the signed package, not that AMD
+  published the root. If Microsoft's package held an intermediate signed by someone else's key, the matching root would be
+  accepted. Anchors' own constraints (pathLen, keyUsage, EKU) are not read, as for every anchor. **Wider trust than the
+  package lists (RK-1):** as anchors, the two AMDTPM roots admit every CA that the two AMDTPM keys ever signed, including
+  a CA that the TPM sends in its own chain (`extra_intermediates`), not only the 36 intermediates in Microsoft's signed
+  package, and revocation is not checked (CRL and OCSP at `ftpm.amd.com` exist and are not used). What still limits it:
+  the walk's EKU chaining (D-042), `pathLen`, `keyCertSign`, the validity period of each CA, and the profile of the leaf
+  EK certificate. Both roots expire before all 36 intermediates: the RSA root on 2039-10-23 (its 18 intermediates run to
+  2042-2049) and the ECC root on 2041-01-01 (its 18 run to 2042-2049). After those dates these paths stop reaching an
+  anchor, unless AMD publishes renewed roots.
+- **Consequences:** the stored chain check gives 340 of 341 intermediates `ok`; the one refused is Infineon `_CA_01`
+  (dated after it expired, D-043). Anchors: 54. No real AMD fTPM EK certificate was checked (UNIT, not PHYSICAL).
+- **Evidence:** E-096; [record](../evidence/audit-2026-12-15/fixes/ki68.md); `tests/test_tpm_roots_supplementary.py`;
+  [data/tpm-roots/README.md](../data/tpm-roots/README.md).
 
 ### D-045
 
