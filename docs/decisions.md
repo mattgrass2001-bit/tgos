@@ -2661,7 +2661,9 @@ Open decisions that only the project's owner can take are not recorded here unti
   PC with local changes takes such a version was not tried in a VM [UNTESTED]; it rests on the source above and on the same-date case of
   E-055, which rpm-ostree took. *Later, 2026-12-15:* seen in a VM (E-200, VIRTUAL, [record](../evidence/M5/0.1.8/layered-update-0.1.7-floor/README.md)). A 0.1.7 with a layered
   package, on 0.1.8, took a rebuild of 0.1.7 on its own older base, dated with 0.1.8's later image date. Its daily update loaded it
-  without `--allow-downgrade`, and after the restart it ran 0.1.7 with its package. One floor serves both images, so the person who sets it must take the later date; the build cannot check
+  without `--allow-downgrade`, after the lab had cleared uupd's failed state from the refused runs (`systemctl reset-failed`), and
+  after the restart it ran 0.1.7 with its package. Not shown: the NVIDIA image, a release through GitHub, a PC, and the next day's
+  timer run without `reset-failed`. One floor serves both images, so the person who sets it must take the later date; the build cannot check
   that, because it does not know the bad version's dates. An independent review found that gap before the record was written
   ([review](../evidence/fixes/take-back-date/review.md)).
 - **Evidence:** `tests/test_image_date_floor.py`, [record](../evidence/fixes/take-back-date/README.md).

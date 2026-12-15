@@ -1,4 +1,4 @@
-# A PC with an added package takes a take-back image built with the date floor (E-200, VIRTUAL, 2026-12-15)
+# A VM with an added package takes a take-back image built with the date floor (E-200, VIRTUAL, 2026-12-15)
 
 **It works.** A 0.1.7 VM with a layered package (`cowsay`) took 0.1.8 through its daily update. When `stable` went back to the
 plain 0.1.7 image, it refused it, as in E-145. When `stable` then moved to a rebuild of 0.1.7 dated with 0.1.8's later image date
@@ -6,8 +6,9 @@ plain 0.1.7 image, it refused it, as in E-145. When `stable` then moved to a reb
 still layered, `met_on_virtual_tpm`. This is KI-09's take-back with the floor of [D-088](../../../../docs/decisions.md#d-088), seen for
 the first time. Before, it rested on ostree's source and E-055 (E-176, [UNTESTED]).
 
-**Level: VIRTUAL**, one run in the development PC's lab; nothing on a PC. Both lab scripts were written in a cloud container without
-a lab and ran here for the first time. Neither needed a change. `dev` at `233b544`.
+**Level: VIRTUAL**, one run in the development PC's lab; nothing on a PC. `lab/takeback-image.sh` and the take-back step of
+`lab/layered-update-test.sh` were written in a cloud container without a lab and ran here for the first time; neither needed a change.
+The rest of `layered-update-test.sh` is E-145's. `dev` at `233b544`.
 
 ## How it ran
 
@@ -18,8 +19,10 @@ a lab and ran here for the first time. Neither needed a change. `dev` at `233b54
 - `lab/layered-update-test.sh` takes the lab's v0.1.7 build from `localhost/tgos:dev`. Since E-170 that tag holds a build of `dev`.
   For this run only, `e200.sh` gave the tag to the v0.1.7 build (`localhost/tgos:0.1.7-lab`, image `fc214f51…`, version 0.1.7). It
   kept E-170's image as `localhost/tgos:dev-0a90a9e` and gave the tag back to it at the end. Both steps are printed in the run's
-  output. The first try of `e200.sh` stopped at once: git refused the clone because the lab job had no `HOME`. Nothing had
-  changed, and the tags were already back. The second try set `HOME=/root`.
+  output ([e200.log](../../takeback/v0.1.7/e200.log), lines 1-10 and the end). The first try ([e200-try1.log](../../takeback/v0.1.7/e200-try1.log))
+  had no `HOME`. Git refused the clone, so the clone was not moved and nothing was kept aside. The script, which does not stop at an
+  error, then swapped the tags. It did not find `lab/takeback-image.sh` in the unmoved clone (exit 127), and gave the tag back. The
+  second try set `HOME=/root`.
 - **1. The take-back image:** `lab/takeback-image.sh v0.1.7 2026-12-07T04:44:02Z`
   ([takeback-image.txt](../../takeback/v0.1.7/takeback-image.txt), build records in [build/](../../takeback/v0.1.7/build/)).
   - It made a worktree of `v0.1.7` (`b6a30b4`). Its only change: the floor block of today's `lab/image-build.sh` after the tag's
@@ -51,14 +54,25 @@ After the take-back the boot menu holds the take-back and 0.1.8 (the run's last 
   only by the date in brackets and the digest. A real take-back is a new version with its own number and its own release run (D-088).
   This lab image reused 0.1.7's number, as `lab/takeback-image.sh` does by design.
 - The step before the take-back has to clear uupd's failed state (`reset-failed`). The refused runs had left the service at
-  systemd's start limit. On a PC the next day's timer run starts afresh. That was not shown here.
+  systemd's start limit. On a PC the next day's timer run is expected to start afresh; that was not shown here.
+
+- On this path 0.1.8's `tgos-update-kargs` (KI-08's fix) ran after the update to the take-back and found nothing to change: "45.20261125-tgos.0.1.7
+  already has the kernel parameters of its kargs.d" (layered-update.txt). Both versions have the same protected parameters.
+
+An independent review of these records (two reviewers, each followed by an agent that tried to refute its findings) found 16
+points, all confirmed and handled ([review.md](review.md)).
 
 ## Not shown
 
 - A PC (PHYSICAL), and the NVIDIA image: `takeback-image.sh` built only the desktop image. Its floor is the later of 0.1.8's two
   image dates (build-and-test.md); the lab's 0.1.8 desktop image is dated 04:43:55, before it.
 - A take-back published through GitHub's release workflow and `stable` on ghcr.io: here the lab registry and the lab key stood in.
-- That the take-back's content equals 0.1.7's build apart from the dates. The script changes only the date block, and its git diff
-  shows that. The build records of `v0.1.7` in the repository are from an older build and do not compare.
+- A full comparison of the take-back's file system with 0.1.7's. The build records agree apart from dates: the build context has the
+  same digest (`919b0658…`) as the release build of 0.1.7 ([image-build.txt](../../../M4/0.1.7/desktop/image-build.txt)) and the
+  lab's v0.1.7 build `fc214f51…` ([its record](../lab-rebuild-0.1.7/records-of-the-v0.1.7-scripts/M4/image-build.txt)). The size
+  equals the lab build's, and the build id is `dev-20261215` (the release's is `release`, because `takeback-image.sh` gives none).
+  The VM fetched one new layer of 1.2 MB for it ("custom layers needed: 1").
+- An attestation in the take-back's start: only the local `tgos status` ran there. The attestation in
+  [status-takeback.json](status-takeback.json) is the one of the 0.1.8 start before it.
 - A take-back to an older base on a PC without layered packages (bootc's path): not tried here. KI-09 is about PCs with layered packages.
 - The next day's timer run after the refused runs, without `reset-failed`.
