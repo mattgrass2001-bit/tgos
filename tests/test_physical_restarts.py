@@ -24,6 +24,22 @@ class Rebooted(BaseException):
     """systemd has queued the restart: on the PC nothing of the program runs after this."""
 
 
+class Killed(BaseException):
+    """SIGTERM or SIGHUP with the default handler: on the PC it ends the program at once. Here it must not end pytest's whole run (E-179)."""
+
+
+def killed(n, _f):
+    raise Killed(n)
+
+
+class CtrlC(BaseException):
+    """Ctrl+C: Python's own handler raises KeyboardInterrupt, which would end pytest's whole run, so the tests' handler raises this instead."""
+
+
+def ctrl_c(n, _f):
+    raise CtrlC(n)
+
+
 def load():
     for d in (str(SUITE), str(REPO)):
         if d not in sys.path:
@@ -43,10 +59,14 @@ class Fake:
         self.deployments = None
         self.transaction = None
         self.active: dict[str, str] = {}
+        self.system, self.at_reboot = "running", None          # `systemctl is-system-running`; what happens while `systemctl reboot` runs (E-179)
+        self.grouped: list[list[str]] = []                      # the commands run in a process group of their own
 
-    def sh(self, *cmd, timeout=900, env=None, check=False):
+    def sh(self, *cmd, timeout=900, env=None, check=False, group=False):
         cmd = [str(c) for c in cmd]
         self.calls.append(cmd)
+        if group:
+            self.grouped.append(cmd)
         out, rc = "", 0
         if cmd[0] == "systemd-detect-virt":
             out = (self.virt if cmd[1:] == ["--vm"] else "podman") + "\n"
@@ -58,7 +78,11 @@ class Fake:
             out = json.dumps({"verdict": {"state": "met_on_virtual_tpm", "failing": []}, "checks": []})
         elif cmd == ["tgos", "--version"]:
             out = self.version + "\n"
+        elif cmd == ["systemctl", "is-system-running"]:
+            return subprocess.CompletedProcess(cmd, 0 if self.system == "running" else 1, self.system + "\n", "")
         elif cmd[:2] == ["systemctl", "reboot"]:
+            if self.at_reboot:
+                self.at_reboot()
             if self.reboot_rc:
                 return subprocess.CompletedProcess(cmd, self.reboot_rc, "", "Operation inhibited")
             m = self.m
@@ -111,6 +135,9 @@ def pr(tmp_path, monkeypatch):
     m.ph.RESULTS[:] = []
     m.fake = fake
     held = {s: signal.getsignal(s) for s in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)}   # start() changes them for the whole process
+    for s in (signal.SIGTERM, signal.SIGHUP):
+        signal.signal(s, killed)
+    signal.signal(signal.SIGINT, ctrl_c)
     yield m
     for s, h in held.items():
         signal.signal(s, h)
@@ -495,29 +522,221 @@ def test_a_failure_before_n08a_says_nothing_about_its_traces(pr, tmp_path, monke
 
 def test_the_handlers_go_only_once_the_restart_is_queued(pr, tmp_path, monkeypatch):
     """systemd ends the program with SIGTERM when the PC restarts: by then the handler must be gone, or the except branch would remove the service that the series
-    needs at the next start. Before the restart is queued, a signal must still run the cleanup (second review, L2)."""
+    needs at the next start (second review, L2). While `systemctl reboot` runs, a stop signal waits (E-179); after it, Ctrl+C is ignored."""
+    seen = queue(pr, tmp_path, monkeypatch)
+    with pytest.raises(Rebooted):
+        pr.start(start_args(tmp_path))
+    assert seen["before"] == {s: pr.stopped for s in (signal.SIGTERM, signal.SIGHUP)}
+    assert set(seen["at the reboot command"].values()) == {pr.hold}
+    assert seen["while it waits"] == {signal.SIGINT: signal.SIG_IGN, signal.SIGTERM: signal.SIG_DFL, signal.SIGHUP: signal.SIG_DFL}
+    assert seen["unit"] and pr.fake.reboots() == [["systemctl", "reboot"]]
+
+
+# --- E-179: a stop signal while the restart is being queued (the lab rehearsal's lost series) ---------------------------------------------------------
+def queue(pr, tmp_path, monkeypatch, sig=None, rc=0, system="running"):
+    """start() up to its first restart. While `systemctl reboot` runs, the program gets `sig` (one signal or a list); the command then ends with `rc`, and
+    systemd says `system`.
+    On the PC a signal with its default handler ends the program; here end_quietly() and the wait raise Rebooted instead."""
     monkeypatch.setenv("SUDO_USER", "root")
     monkeypatch.setattr(pr, "machine", lambda st, name: None)
-    monkeypatch.setattr(pr.ph, "n08a", lambda pc: None)
+    seen = {"ended": []}
+    sigs = sig if isinstance(sig, list) else [sig] if sig else []
+
+    def n08a(pc):
+        seen["before"] = {s: signal.getsignal(s) for s in (signal.SIGTERM, signal.SIGHUP)}
+    monkeypatch.setattr(pr.ph, "n08a", n08a)
+
+    def at_reboot():
+        seen["at the reboot command"] = {s: signal.getsignal(s) for s in pr.ph.STOP_SIGNALS}
+        for n in sigs:
+            if signal.getsignal(n) == signal.SIG_DFL:
+                raise Killed(n)                                 # on the PC the program ends here, before the restart is queued
+            signal.raise_signal(n)                              # before E-179: stopped() or Ctrl+C's handler, right here
+        pr.fake.reboot_rc = rc
+        pr.fake.system = system
+    pr.fake.at_reboot = at_reboot
+
+    def end_quietly(n):
+        seen["ended"].append(n)
+        seen["unit"], seen["kept"] = pr.UNIT.exists(), kept(pr)
+        raise Rebooted
+    monkeypatch.setattr(pr, "end_quietly", end_quietly, raising=False)
+
+    def sleep(_s):
+        seen["while it waits"] = {s: signal.getsignal(s) for s in pr.ph.STOP_SIGNALS}
+        seen["unit"], seen["kept"] = pr.UNIT.exists(), kept(pr)
+        raise Rebooted
+    monkeypatch.setattr(pr.time, "sleep", sleep)
+    return seen
+
+
+def kept(pr) -> bool:
+    """At the moment the program ends (on the PC nothing of it runs after that; here the except branch runs afterwards): what the next start needs is there,
+    the service, the state, the program's copy and the result folder, and nothing has been disabled."""
+    return (pr.UNIT.exists() and pr.STATE.exists() and pr.PROGRAM.exists() and pr.HOME.exists()
+            and ["systemctl", "disable", pr.UNIT.name] not in pr.fake.calls)
+
+
+@pytest.mark.parametrize("sig", [signal.SIGTERM, signal.SIGHUP])
+@pytest.mark.parametrize("rc, system", [(0, "running"), (-15, "stopping"), (1, "stopping")])
+def test_a_stop_signal_while_the_restart_is_queued_keeps_the_series(pr, tmp_path, monkeypatch, sig, rc, system):
+    """The shutdown's SIGTERM (or a closed terminal's SIGHUP) can come before `systemctl reboot` returns, or end it: the restart goes on, so the series must stay.
+    The lab rehearsal lost a whole series that way (E-179)."""
+    seen = queue(pr, tmp_path, monkeypatch, sig, rc, system)
+    with pytest.raises(Rebooted):
+        pr.start(start_args(tmp_path))
+    assert seen["ended"] == [sig] and seen["unit"]
+    assert seen["kept"] is True
+
+
+@pytest.mark.parametrize("rc, system", [(0, "running"), (-2, "stopping")])
+def test_ctrl_c_and_then_the_shutdown_end_the_program_quietly(pr, tmp_path, monkeypatch, rc, system):
+    """Two held signals: the Ctrl+C is ignored, the shutdown's SIGTERM still ends the program without the cleanup."""
+    seen = queue(pr, tmp_path, monkeypatch, [signal.SIGINT, signal.SIGTERM], rc, system)
+    with pytest.raises(Rebooted):
+        pr.start(start_args(tmp_path))
+    assert seen["ended"] == [signal.SIGTERM] and seen["kept"] is True
+
+
+def test_systemctl_runs_in_a_process_group_of_its_own(pr, tmp_path, monkeypatch):
+    """Ctrl+C and a closed terminal go to the terminal's whole process group: `systemctl` must not get them, or it ends before it can say 0 (E-179)."""
+    queue(pr, tmp_path, monkeypatch, rc=1, system="stopping")
+    with pytest.raises(Rebooted):
+        pr.start(start_args(tmp_path))
+    assert pr.fake.grouped == [["systemctl", "reboot"], ["systemctl", "is-system-running"]]
+
+
+def test_sh_can_start_a_command_in_a_process_group_of_its_own():
+    """The real `sh` of lab/suite/physical.py, not the stand-in: with group=True the child leads a group of its own, without it the child stays in ours."""
+    ph = load().ph
+    code = "import os; print(os.getpgid(0) == os.getpid(), os.getpgid(0) == os.getpgid(os.getppid()))"
+    assert ph.sh(sys.executable, "-c", code, group=True, check=True).stdout.split() == ["True", "False"]
+    assert ph.sh(sys.executable, "-c", code, check=True).stdout.split() == ["False", "True"]
+
+
+def test_a_system_that_is_stopping_counts_as_a_queued_restart(pr, tmp_path, monkeypatch):
+    """`systemctl reboot` did not say 0, perhaps because the shutdown ended it: systemd says it is stopping, so the program waits for its end."""
+    seen = queue(pr, tmp_path, monkeypatch, rc=1, system="stopping")
+    with pytest.raises(Rebooted):
+        pr.start(start_args(tmp_path))
+    assert seen["ended"] == [] and seen["while it waits"][signal.SIGTERM] == signal.SIG_DFL
+    assert seen["kept"] is True
+
+
+@pytest.mark.parametrize("rc, system", [(0, "running"), (-2, "stopping"), (1, "stopping")])
+def test_ctrl_c_while_the_restart_is_queued_is_ignored(pr, tmp_path, monkeypatch, capsys, rc, system):
+    """The restart comes all the same: the series must be there at the next start. `systemctl` runs in its own process group, so Ctrl+C reaches only the
+    program; should it still end `systemctl`, systemd's own word decides."""
+    seen = queue(pr, tmp_path, monkeypatch, signal.SIGINT, rc, system)
+    try:
+        pr.start(start_args(tmp_path))
+    except CtrlC:
+        pytest.fail("Ctrl+C ended the program, and its cleanup ran while the restart went on")
+    except Rebooted:
+        pass
+    assert "Ctrl+C no longer stops the tests" in capsys.readouterr().out
+    assert seen["ended"] == [] and "while it waits" in seen
+    assert seen["kept"] is True
+
+
+@pytest.mark.parametrize("sig, rc, raised", [(signal.SIGTERM, 1, SystemExit), (signal.SIGHUP, -1, SystemExit), (signal.SIGINT, -2, CtrlC)])
+def test_a_stop_signal_when_no_restart_is_queued_still_runs_the_cleanup(pr, tmp_path, monkeypatch, sig, rc, raised):
+    """No restart is coming: the signal does what it did before (safety review S1), only a moment later."""
+    seen = queue(pr, tmp_path, monkeypatch, sig, rc, "running")
+    with pytest.raises(raised):
+        pr.start(start_args(tmp_path))
+    assert seen["ended"] == [] and "while it waits" not in seen
+    assert not pr.HOME.exists() and not pr.UNIT.exists() and not pr.PROGRAM.exists()
+
+
+def test_a_signal_held_by_an_earlier_restart_does_not_count(pr, tmp_path, monkeypatch):
+    """leave() can call restart() a second time in the same program: only what comes during this call counts."""
+    seen = queue(pr, tmp_path, monkeypatch)
+    pr.HELD[:] = [signal.SIGTERM]
+    with pytest.raises(Rebooted):
+        pr.start(start_args(tmp_path))
+    assert seen["ended"] == [] and "while it waits" in seen and seen["kept"] is True
+
+
+def test_a_restart_that_is_not_queued_without_a_signal_runs_the_cleanup(pr, tmp_path, monkeypatch):
+    seen = queue(pr, tmp_path, monkeypatch, rc=1, system="running")
+    with pytest.raises(RuntimeError, match="did not restart"):
+        pr.start(start_args(tmp_path))
+    assert "while it waits" not in seen and not pr.HOME.exists() and not pr.UNIT.exists()
+
+
+def test_a_failing_reboot_command_puts_the_handlers_back(pr, tmp_path, monkeypatch):
+    """`systemctl` cannot be run: the handlers of start() are back before its except branch, so a signal there is no longer only held."""
+    seen = queue(pr, tmp_path, monkeypatch)
+
+    def at_reboot():
+        raise FileNotFoundError(2, "No such file or directory", "systemctl")
+    pr.fake.at_reboot = at_reboot
+    restored = []
+    real = pr.restart
+
+    def restart(*a):
+        try:
+            real(*a)
+        finally:
+            restored.append({s: signal.getsignal(s) for s in (signal.SIGTERM, signal.SIGHUP)})
+    monkeypatch.setattr(pr, "restart", restart)
+    with pytest.raises(FileNotFoundError):
+        pr.start(start_args(tmp_path))
+    assert restored == [{signal.SIGTERM: pr.stopped, signal.SIGHUP: pr.stopped}]
+    assert not pr.HOME.exists() and not pr.UNIT.exists()
+
+
+def test_between_two_starts_a_stopping_system_does_not_end_the_series(pr, monkeypatch):
+    """boot() too: when `systemctl reboot` does not return 0 while systemd stops, finish() would end the series in the middle (E-179)."""
+    state(pr, next=1)
+    examined_ok(pr, monkeypatch)
+
+    def at_reboot():
+        pr.fake.reboot_rc, pr.fake.system = -15, "stopping"
+    pr.fake.at_reboot = at_reboot
+
     seen = {}
-    orig = pr.fake.sh
 
-    def sh(*cmd, **kw):
-        if list(cmd[:2]) == ["systemctl", "reboot"]:
-            seen["at the reboot command"] = {signal.getsignal(s) for s in (signal.SIGTERM, signal.SIGHUP)}
-        return orig(*cmd, **kw)
-    monkeypatch.setattr(pr.ph, "sh", sh)
-
-    def sleep(s):
-        seen["while it waits"] = {signal.getsignal(s) for s in (signal.SIGTERM, signal.SIGHUP)}
-        seen["unit"] = pr.UNIT.exists()
+    def sleep(_s):                                              # on the PC the shutdown ends the program here, and boot()'s except branch never runs
+        seen["unit"], seen["next"], seen["summary"] = pr.UNIT.exists(), json.loads(pr.STATE.read_text())["next"], (pr.HOME / "summary.txt").exists()
         raise Rebooted
     monkeypatch.setattr(pr.time, "sleep", sleep)
     with pytest.raises(Rebooted):
-        pr.start(start_args(tmp_path))
-    assert seen["at the reboot command"] == {pr.stopped}
-    assert seen["while it waits"] == {signal.SIG_DFL} and seen["unit"]
-    assert pr.fake.reboots() == [["systemctl", "reboot"]]
+        pr.boot()
+    assert seen == {"unit": True, "next": 2, "summary": False}
+
+
+@pytest.mark.parametrize("sig", [signal.SIGTERM, signal.SIGHUP])
+def test_ending_quietly_ends_as_the_signal_does_without_any_cleanup(sig):
+    """Once the restart is queued, a held stop signal ends the program as if it had no handler: no handler, no except branch, no finally (E-179)."""
+    code = textwrap.dedent(f"""
+        import importlib.util, signal, sys
+        sys.path[:0] = [{str(SUITE)!r}, {str(REPO)!r}]
+        spec = importlib.util.spec_from_file_location("m", {str(SUITE / "physical_restarts.py")!r})
+        m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+        signal.signal({int(sig)}, lambda n, f: (print("handler", flush=True), sys.exit(3)))
+        try:
+            m.end_quietly({int(sig)})
+        except BaseException:
+            print("except", flush=True)
+        finally:
+            print("finally", flush=True)
+    """)
+    r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=60, env=dict(os.environ, PYTHONPATH=str(REPO / "src")))
+    assert r.returncode == -sig and r.stdout == "", (r.returncode, r.stdout, r.stderr[-500:])
+
+
+@pytest.mark.parametrize("out, rc, expected", [("stopping\n", 1, True), ("running\n", 0, False), ("degraded\n", 1, False), ("", 1, False),
+                                               (subprocess.TimeoutExpired("systemctl", 30), 0, False), (OSError(2, "gone"), 0, False)])
+def test_stopping_reads_only_systemds_own_word(pr, monkeypatch, out, rc, expected):
+    def sh(*cmd, **kw):
+        assert list(cmd) == ["systemctl", "is-system-running"] and kw.get("timeout")
+        if isinstance(out, BaseException):
+            raise out
+        return subprocess.CompletedProcess(cmd, rc, out, "")
+    monkeypatch.setattr(pr.ph, "sh", sh)
+    assert pr.stopping() is expected
 
 
 # --- S4: one more try when an attestation gives no result ------------------------------------------------------------------------------------------

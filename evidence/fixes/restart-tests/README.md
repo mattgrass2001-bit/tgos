@@ -32,7 +32,7 @@ point, four medium ones.
 | M3 | An update during the series leaves the unit enabled in the deployment before it (its `/etc` is its own). `ConditionPathExists=` on the program's copy in the shared `/var` makes such a unit do nothing (no lock of the login, no stop of the update timer). `start()` also refuses while `uupd-manual.service` (Bazzite's updater app) is starting or `rpm-ostree status` shows a transaction |
 | M4 | The tests' stand-in for `systemctl reboot` now ends the program (a `BaseException`) and notes what is there at that moment; the whole unit text is compared; one case for each path that ends the series |
 | L1 | The `try` of `start()` begins right after the earlier result is renamed (`start_files()` is inside it) |
-| L2 | The stop signals go back to the default inside `restart()`, only after `systemctl reboot` returned 0 |
+| L2 | The stop signals go back to the default inside `restart()`, only after `systemctl reboot` returned 0. *Changed by E-179 (below): until it is clear whether the restart is queued, a stop signal only waits* |
 | L3 | The handler `stopped()` ignores further stop signals before it ends `start()`; the `except` branch ignores them too |
 | L4 | `remove(restarting=True)` keeps `/run/nologin` (with the text `LEAVING`) and does not start the update timer when `leave()` restarts right after |
 | L5 | A restart that `leave()` cannot make is written to `summary.txt` too, with "before you start a game check that `tgos status` says met" |
@@ -57,6 +57,63 @@ second review found unnoticed by the first tests (its M4 list).
 
 Rerun, from the repository's root: `PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/test_physical_restarts.py`
 and `python3 evidence/fixes/restart-tests/mutants.py` (about one minute).
+
+The numbers above are E-175's. After E-179 the file has 76 tests and `mutants.py` 76 planted faults: see below.
+
+## E-179: a stop signal while the restart is queued
+
+**Level: UNIT.** In a cloud container (Python 3.13.18), with stand-ins for the PC. Nothing of it has run in a VM or on a PC.
+
+**Why.** The lab rehearsal lost a whole series after its first restart ([rehearsal](rehearsal-2026-12-15/README.md), finding 2,
+inferred from the code and not reproduced). Before this change, `restart()` set the default handlers for SIGTERM and SIGHUP
+only after `systemctl reboot` had returned 0 (L2). A stop signal before that moment, or a `systemctl` that was ended before it
+returned, ran `start()`'s cleanup (`remove()` and the removal of the result folder) while the restart went on. The independent
+review of this change ([review-e179.md](review-e179.md)) added that a Ctrl+C or a closed terminal goes to the terminal's whole
+process group and so ends `systemctl` too.
+
+**What changed** in `lab/suite/physical_restarts.py` (and one argument of `sh()` in `lab/suite/physical.py`):
+- While `systemctl reboot` runs, the handler `hold()` only notes SIGINT, SIGTERM and SIGHUP. The signals are held by a handler,
+  not blocked: a child keeps a blocked mask, and whether `systemctl` would then still end at the shutdown was not checked.
+- The restart counts as queued when `systemctl reboot` returns 0, or when `systemctl is-system-running` says `stopping`
+  (new `stopping()`), because the shutdown can end `systemctl` before it says 0. `stopping` means any shutdown, a power-off
+  too; the series then goes on at the next start, or ends there at its time limit.
+- Queued: SIGTERM and SIGHUP get their default handlers, as before, and a held one ends the program at once through
+  `end_quietly()`, without any `except` branch or `finally`. Ctrl+C is ignored from then on, and the program says so, because
+  the restart comes all the same.
+- Not queued: the earlier handlers come back and the first held signal is raised again, so it does what it did before. In
+  `start()` that is the cleanup of S1 (`stopped()`) or Ctrl+C's `KeyboardInterrupt`.
+- `systemctl reboot` and `systemctl is-system-running` run in a process group of their own (`sh(..., group=True)`), so a
+  Ctrl+C or a closed terminal reaches only the program, which holds it.
+- `boot()` and `leave()` use the same `restart()`. In `boot()` a `systemctl reboot` that fails while systemd is stopping no
+  longer ends the series through `finish()`.
+
+**The review's points** ([review-e179.md](review-e179.md), verdict "not ready", one medium point, no blocker or high one):
+
+| | What changed |
+|---|---|
+| 1 (medium) | The Ctrl+C test covers `systemctl` ended with systemd stopping (rc -2 and 1); a new test holds a Ctrl+C and then the shutdown's SIGTERM; both of the review's surviving faults are in `mutants.py` and caught |
+| 2 (low) | `systemctl` runs in a process group of its own (above). Not done: asking logind whether a shutdown is being prepared (`PreparingForShutdown`), for the up to 5 s that logind can wait for a delay inhibitor before it starts the restart; with its own process group `systemctl` is no longer ended there by Ctrl+C or a closed terminal |
+| 3 (low) | The tests' fixture puts handlers for SIGTERM, SIGHUP and SIGINT in place that raise a test exception, so a fault that leaves a default handler fails its tests instead of ending pytest's whole run; a real signal at a default handler is raised as `Killed` |
+| 4 (low) | The docstrings say that `stopping` means any shutdown, and what that means for the next start |
+| 5 (low) | After the restart is queued the program prints "The restart is under way: Ctrl+C no longer stops the tests." |
+| 6 (low) | This section, the L2 row above, the rehearsal's finding 2, the hand-off's steps 3 and 4, docs/status.md and DEVELOPMENT.md E-179 |
+| Older | Not changed: a `systemctl reboot` becomes a soft reboot when `/run/nextroot` is a mount point, and the boot id then stays the same, so the series would wait (read in systemd's source by the reviewer, THEORETICAL; not expected on ostree). `leave()` does not catch `KeyboardInterrupt`; it runs only in the service |
+
+Also found while doing this: two of E-175's planted faults ("S2: an unreadable command line counts as ordinary", "L4: the
+update timer not started again at the end") broke the program's syntax, so they were caught for the wrong reason. Both are
+fixed, and `mutants.py` now refuses a fault that does not compile ("VOID").
+
+**Results**
+
+| What | Result | Output |
+|---|---|---|
+| `tests/test_physical_restarts.py` with this change | 76 passed (29 new tests, one changed) | |
+| The same tests on `dev` 7a83cd3's `physical_restarts.py` and `physical.py` | 25 failed, 51 passed; of the 30 new or changed tests, the 5 that pass check what the old program already did (a signal when no restart is queued, a failed `systemctl`) | [old-code-e179.txt](old-code-e179.txt) |
+| Planted faults: 76, among them 19 for E-179 and the rewritten L2 fault | 76 of 76 caught, none void | [mutants.txt](mutants.txt) |
+| The whole suite (`tests/`, `bench/tests/`) | see DEVELOPMENT.md E-179 | |
+
+**Not shown.** Any of it in a VM or on a PC: step 4 of the [hand-off](../../../HANDOFF-restart-tests.md) tries it in the VM.
+That `systemctl reboot` works from a process group of its own on the PC was not tried (no terminal input is needed as root).
 
 ## Not shown
 

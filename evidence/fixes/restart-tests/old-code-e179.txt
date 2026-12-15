@@ -1,0 +1,28 @@
+# tests/test_physical_restarts.py of E-179 run against lab/suite/physical_restarts.py and lab/suite/physical.py of dev 7a83cd3 (before E-179)
+# PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider -rfE tests/test_physical_restarts.py
+FAILED tests/test_physical_restarts.py::test_the_handlers_go_only_once_the_restart_is_queued
+FAILED tests/test_physical_restarts.py::test_a_stop_signal_while_the_restart_is_queued_keeps_the_series[0-running-15]
+FAILED tests/test_physical_restarts.py::test_a_stop_signal_while_the_restart_is_queued_keeps_the_series[0-running-1]
+FAILED tests/test_physical_restarts.py::test_a_stop_signal_while_the_restart_is_queued_keeps_the_series[-15-stopping-15]
+FAILED tests/test_physical_restarts.py::test_a_stop_signal_while_the_restart_is_queued_keeps_the_series[-15-stopping-1]
+FAILED tests/test_physical_restarts.py::test_a_stop_signal_while_the_restart_is_queued_keeps_the_series[1-stopping-15]
+FAILED tests/test_physical_restarts.py::test_a_stop_signal_while_the_restart_is_queued_keeps_the_series[1-stopping-1]
+FAILED tests/test_physical_restarts.py::test_ctrl_c_and_then_the_shutdown_end_the_program_quietly[0-running]
+FAILED tests/test_physical_restarts.py::test_ctrl_c_and_then_the_shutdown_end_the_program_quietly[-2-stopping]
+FAILED tests/test_physical_restarts.py::test_systemctl_runs_in_a_process_group_of_its_own
+FAILED tests/test_physical_restarts.py::test_sh_can_start_a_command_in_a_process_group_of_its_own
+FAILED tests/test_physical_restarts.py::test_a_system_that_is_stopping_counts_as_a_queued_restart
+FAILED tests/test_physical_restarts.py::test_ctrl_c_while_the_restart_is_queued_is_ignored[0-running]
+FAILED tests/test_physical_restarts.py::test_ctrl_c_while_the_restart_is_queued_is_ignored[-2-stopping]
+FAILED tests/test_physical_restarts.py::test_ctrl_c_while_the_restart_is_queued_is_ignored[1-stopping]
+FAILED tests/test_physical_restarts.py::test_a_signal_held_by_an_earlier_restart_does_not_count
+FAILED tests/test_physical_restarts.py::test_between_two_starts_a_stopping_system_does_not_end_the_series
+FAILED tests/test_physical_restarts.py::test_ending_quietly_ends_as_the_signal_does_without_any_cleanup[15]
+FAILED tests/test_physical_restarts.py::test_ending_quietly_ends_as_the_signal_does_without_any_cleanup[1]
+FAILED tests/test_physical_restarts.py::test_stopping_reads_only_systemds_own_word[stopping\n-1-True]
+FAILED tests/test_physical_restarts.py::test_stopping_reads_only_systemds_own_word[running\n-0-False]
+FAILED tests/test_physical_restarts.py::test_stopping_reads_only_systemds_own_word[degraded\n-1-False]
+FAILED tests/test_physical_restarts.py::test_stopping_reads_only_systemds_own_word[-1-False]
+FAILED tests/test_physical_restarts.py::test_stopping_reads_only_systemds_own_word[out4-0-False]
+FAILED tests/test_physical_restarts.py::test_stopping_reads_only_systemds_own_word[out5-0-False]
+25 failed, 51 passed in 1.32s

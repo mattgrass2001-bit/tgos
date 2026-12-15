@@ -54,8 +54,10 @@ RESULTS: list[dict] = []
 RETRY_WAIT = 5                                                     # s before a second try of an attestation without a result
 
 
-def sh(*cmd, timeout: int = 900, env: dict | None = None, check: bool = False) -> subprocess.CompletedProcess:
-    p = subprocess.run([str(c) for c in cmd], capture_output=True, text=True, timeout=timeout, env=dict(os.environ, **(env or {})))
+def sh(*cmd, timeout: int = 900, env: dict | None = None, check: bool = False, group: bool = False) -> subprocess.CompletedProcess:
+    """group: in a process group of its own, so that Ctrl+C or a closed terminal reaches only this program, not the command (physical_restarts.py, E-179)."""
+    p = subprocess.run([str(c) for c in cmd], capture_output=True, text=True, timeout=timeout, env=dict(os.environ, **(env or {})),
+                       **({"process_group": 0} if group else {}))
     if check and p.returncode:
         raise RuntimeError(f"{cmd[0]}: exit {p.returncode}: {(p.stdout + p.stderr).strip()[-600:]}")
     return p
