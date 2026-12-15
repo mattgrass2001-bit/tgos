@@ -1,4 +1,4 @@
-# Opt-in everyday fixes, `ujust tgos-tweaks`: the tests and what they catch (E-110)
+# Opt-in everyday fixes and the check of the game drives: the tests and what they catch (E-110, E-111)
 
 On 2026-12-15, in a cloud container (no VM, no PC, no WirePlumber, no KWin), on `dev` at `8b63552` with the changes of
 [docs/linux-annoyances.md](../../../docs/linux-annoyances.md) (items 6, 10 and 11). The level of everything here is **UNIT**: the helper program
@@ -37,5 +37,26 @@ Earlier, two of my own mutants had passed the first tests (a link to a file that
 - That WirePlumber 0.5 reads the two fragments as meant, that the setting names and the fragment form fit the WirePlumber of the base (not read; the Fedora thread on this edits the system file and does not say whether it worked), and that the symptoms go
   away: the headset stays in its music profile, the pop after a pause is gone, the cursor stops flickering. Each item of the page has a command that checks it on a running TGOS. **[UNTESTED]**, PHYSICAL evidence missing.
 - That the person's own settings folder is read by Plasma's session for `environment.d` the way systemd documents it (it is the same mechanism as Bazzite's own instruction for the cursor).
+
+## The check of the game drives (E-111)
+
+`ujust check-game-drives` (`image/files/usr/libexec/tgos/tgos-game-drives`, items 7, 12 and 13 of [docs/linux-annoyances.md](../../../docs/linux-annoyances.md)). UNIT: the program is run with Python against made-up lists of libraries and mount tables, the
+recipe with the real `just`. No Steam list or mount table of a real PC was read.
+
+| What | Result | Raw output |
+|---|---|---|
+| The new tests (`tests/test_game_drives.py`) | 42 of 42 pass | [run-output.txt](run-output.txt) |
+| The same tests on an image without the file | 42 of 42 fail | [run-output.txt](run-output.txt) |
+| Mutants (25): a Windows format not recognised (`ntfs3`, `fuseblk`, `exfat`), read-only found only in one of two places, `noexec` ignored, a missing folder passing, links not resolved, a partial name counted as inside a mount, the earlier mount covering the later, escapes in a mount point not read, the older list format ignored, a problem exiting with 0, no Steam a clean bill, little space a problem, the home folder getting the `/var` note, write permission not checked, an unmounted drive not noticed, the Flatpak's list not looked for, one list counted twice, an unreadable table a clean bill, a cut list skipped, a created folder, escapes and comments of the list not read, the recipe's error banner | 25 of 25 make a test fail | [run-output.txt](run-output.txt) |
+
+What the tests check: both formats of Steam's list, comments, escapes, bare words and cut lists (an error, exit 2, not a guess); the mount table with escaped spaces, optional fields and super options, the longest mount that contains a path by whole names, and a later line covering an earlier one; each Windows
+format; clean results for ext4, btrfs, xfs and f2fs; read-only in either place; `noexec` but not `nosuid`; a missing folder; a library behind a link; several libraries and the count; the unmounted-drive test (with a drive of its own mounted there it is quiet, and outside the places for drives it is quiet);
+no permission with the command and its quoting; little space as a note; the `/var` note outside the home folder only; no Steam, an unreadable table and wrong use as exit 2; the default places (a link to the same file counts once, the Flatpak's place); that it changes nothing (the tree, mode and times before and after, no stand-in program called, no write or program call in its source);
+and the recipe (the group, no words, no error banner for exit status 1).
+
+## What is not shown (the check)
+
+- That the messages fit real PCs: no real list or table was read. The test for an unmounted drive was built from how the table looks on Fedora-family systems. `fuseblk` can be NTFS or exFAT, and the message says so. The note about `/var` rests on one news report that does not mention immutable systems (KI-76). **[UNTESTED]**
+- That the cures it prints work (`chown`, an `/etc/fstab` entry with `nofail`, adding a drive in Steam's Storage settings).
 
 Rerun: `evidence/fixes/everyday-tweaks/run.sh` from the repository's root.

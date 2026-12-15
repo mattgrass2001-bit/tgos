@@ -37,11 +37,13 @@ Impact is how many users meet it and how much it spoils a session. Effort is the
 | 4 | Lag spikes on Wi-Fi from the adapter's power saving | Medium: only Wi-Fi users | One config file | On `dev`, UNIT: [4](#4-wi-fi-lag-spikes) |
 | 5 | The PC's name changes while the session runs: with no static hostname NetworkManager renames it after DHCP, once or twice per start | Medium: broken sessions are possible, and no stable name on the network | One config file | On `dev`, UNIT: [5](#5-the-pcs-name-changes-during-a-session) |
 | 6 | A Bluetooth headset drops to the low-quality "call" sound when a game or an app opens a microphone | Medium | One small file, but a trade-off: opt-in | On `dev`, opt-in, UNIT: [6](#6-a-bluetooth-headset-drops-to-low-quality-sound) |
-| 7 | A game library on a Windows (NTFS) drive: games do not start, or lose their save data | Medium: dual-boot users | A check and a message | Not done: [B](#b-game-library-on-an-ntfs-drive) |
+| 7 | A game library on a Windows (NTFS) drive: games do not start, or lose their save data | Medium: dual-boot users | A read-only check and a message | On `dev`, UNIT: [7](#7-games-on-a-windows-drive) |
 | 8 | Source engine games: missing voice lines and custom maps, because SELinux blocks MP3 decoding | Low to medium | An SELinux policy: touches a security boundary | Not done, needs a decision: [C](#c-source-engine-games-and-selinux) |
 | 9 | Commands from guides that the image does not have (`prime-run` and others) | Low | Needs an NVIDIA laptop to check | Not done: [D](#d-other-commands-from-guides) |
 | 10 | Sound pops, crackles or starts late after a pause, because WirePlumber puts a sound device to sleep after 5 seconds | Medium: some hardware, TVs in particular | One small file, a trade-off: opt-in | On `dev`, opt-in, UNIT: [10](#10-sound-that-pops-after-a-pause) |
 | 11 | The mouse cursor flickers or disappears on some graphics cards (Plasma) | Low to medium: depends on the card | One small file, may cost power: opt-in | On `dev`, opt-in, UNIT: [11](#11-a-cursor-that-flickers-or-disappears) |
+| 12 | A second game drive that is not mounted at login, is read-only, belongs to root or is full: Steam shows the games as not installed, or cannot install | Medium to high: everybody with a second drive | The same read-only check | On `dev`, UNIT: [12](#12-a-game-drive-that-is-not-mounted-read-only-without-permission-or-full) |
+| 13 | A game library under `/var`, which Steam's container may not see (one news report) | Low: one report, not tried on TGOS | A note in the same check | On `dev`, UNIT: [13](#13-a-library-under-var) |
 
 ## Already handled by the base or by Fedora
 
@@ -236,16 +238,53 @@ Three complaints have a fix that gives something up, so they are not defaults of
 - **Check on a running TGOS.** After the next login, `systemctl --user show-environment | grep KWIN_FORCE_SW_CURSOR` prints `KWIN_FORCE_SW_CURSOR=1`. That the cursor stops flickering needs the affected card. [UNTESTED]
 - **Test.** `tests/test_everyday_tweaks.py`.
 
+## The check of the game drives
+
+`ujust check-game-drives` reads Steam's list of library folders (`libraryfolders.vdf`, in Steam's folder under `~/.local/share`, `~/.steam` or the Flatpak's) and the kernel's table of mounts (`/proc/self/mountinfo`), and says what is wrong with each
+folder where games are kept. The helper is `image/files/usr/libexec/tgos/tgos-game-drives`.
+
+- It is read-only: it changes no file, starts no program, and asks for no password. It prints what is wrong and what to do, and does not do it. The last line says "Nothing was changed."
+- Exit status 0: nothing wrong found (a note is not a problem). 1: at least one problem. 2: the check could not be made (no list of libraries, a table of mounts that cannot be read, a list that is cut).
+- It does not judge a drive by its name or label, and it does not know what is on it: it reads only the folder, the mount that contains it (`findmnt -T FOLDER` shows the same) and the free space.
+- Everything it says about real PCs is **[UNTESTED]**: the tests use made-up lists and tables (UNIT).
+
+### 7. Games on a Windows drive
+
+- **What people see.** Games on a Windows drive (NTFS) do not start, or lose data. Bazzite says plainly that games on NTFS are not supported and can fail or lose data
+  ([FAQ](https://docs.bazzite.gg/General/FAQ/)), and its page of common gaming issues tells people to keep games off NTFS partitions
+  ([page](https://docs.bazzite.gg/Gaming/Common_gaming_issues/)). TGOS is meant to run next to Windows, so its users meet this more than others.
+- **The check.** It names a library on `ntfs`, `ntfs3`, `ntfs-3g` or `fuse.ntfs-3g`, on `fuseblk` (a FUSE driver; usually NTFS, but it can be exFAT, and the message says so), and on FAT and exFAT (`vfat`, `msdos`, `exfat`, `fuse.exfat`).
+  For NTFS and `fuseblk` it repeats Bazzite's statement. For FAT and exFAT it says that these have no Unix permissions and no symbolic links, which Proton's game folders (prefixes) use. In each case it says to keep the games on ext4, btrfs or xfs,
+  and that the Storage page of Steam's settings adds a drive. [UNTESTED]
+- **Not known.** Whether an NTFS drive mounted with options that give Unix permissions works for a given game was not tried; the check follows Bazzite's statement and does not judge options.
+- **Check on a running TGOS.** Put a library on an NTFS drive in Steam, run `ujust check-game-drives`: one PROBLEM about NTFS, exit status 1. [UNTESTED]
+- **Test.** `tests/test_game_drives.py`.
+
+### 12. A game drive that is not mounted, read-only, without permission or full
+
+- **What people see.** Threads on Universal Blue's forum, found by title and not read: "Auto-Mounting Secondary Drives"
+  ([thread](https://universal-blue.discourse.group/t/auto-mounting-secondary-drives/970)), "[ISSUE] Drive dissappears after reboot"
+  ([thread](https://universal-blue.discourse.group/t/issue-drive-dissappears-after-reboot/10099)) and "Steam library broken with error message"
+  ([thread](https://universal-blue.discourse.group/t/steam-library-broken-with-error-message/10764)). Steam shows the games of a drive that is not mounted as not installed.
+- **The check.** For a folder that exists it says PROBLEM if: the drive is mounted read-only (in the mount's or the file system's options), or with `noexec`; the person cannot write in the folder (a drive mounted by root belongs to root; it prints
+  `sudo chown "$USER" FOLDER` with the folder quoted); or the folder is in a place for drives (`/mnt`, `/var/mnt`, `/media`, `/run/media`) but on the system's own drive, which is what an unmounted drive's empty mount point looks like, and games installed
+  there would fill the system drive. For a folder that is not there it says the drive is probably not mounted, and names the usual cure (mount it; or an entry in `/etc/fstab` with the option `nofail`). A NOTE, not a problem, for less than 10 GiB free.
+- **Not done.** Setting up the mount. That changes `/etc/fstab` or a unit for a drive that this check cannot identify, so it only says what to do ([D-051](decisions.md#d-051)).
+- **Not known.** That the empty-mount-point test fits how TGOS mounts drives (it was built from how the mount table looks on Fedora-family systems, where `/mnt` is a link to `/var/mnt`).
+- **Check on a running TGOS.** `ujust check-game-drives` with a library on an unmounted drive, a read-only drive, and a drive owned by root: one PROBLEM each. [UNTESTED]
+- **Test.** `tests/test_game_drives.py`.
+
+### 13. A library under `/var`
+
+- **What people see.** A news report about a Steam beta says that Steam's client runs games in a container that can see only certain folders, `/var` not among them, so a library there vanishes and its games show an Install button; `/mnt`, `/srv`, `/media`,
+  `/home` and `/opt` are named as working places ([mixed-news.com](https://mixed-news.com/en/steam-container-client-var-game-library-not-mounted-13743/)). The report does not mention Fedora's immutable systems. On them `/mnt` is a link to `/var/mnt`, so
+  whether a library at `/var/mnt/...` is hidden on TGOS is **[UNTESTED]**.
+- **The check.** For a library whose path in Steam's list starts with `/var/` and is not inside the person's home folder, a NOTE (not a problem): what the report says, and to add the library again by its `/mnt/NAME` path in Steam's Storage settings.
+- **Test.** `tests/test_game_drives.py`.
+
 ## Not done
 
-(Item A, the Bluetooth headset, is now item 6 above. The letters B to D stay as they were, because other pages link to them.)
-
-### B. Game library on an NTFS drive
-
-Bazzite says plainly that games on Windows' NTFS drives are unsupported and can fail or lose data
-([FAQ](https://docs.bazzite.gg/General/FAQ/)). TGOS is meant to run next to Windows, so its users meet this more than
-others. A fix would be a read-only check (`ujust`) that reads Steam's `libraryfolders.vdf`, names a library on NTFS, FAT
-or exFAT, and says what to do. Medium effort, and it needs a real Steam library to try on.
+(Items A and B, the Bluetooth headset and the Windows drive, are now items 6 and 7 above. The letters C and D stay as they were, because other pages link to them.)
 
 ### C. Source engine games and SELinux
 

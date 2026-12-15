@@ -1,0 +1,337 @@
+"""Everyday annoyances 7 and 12 of docs/linux-annoyances.md: `ujust check-game-drives` reads Steam's list of library folders and the table of mounts and says, without changing anything,
+what is wrong with the drives that hold the games (not mounted, Windows format, read-only, noexec, no permission, little space). UNIT: the program is run with Python against
+made-up lists and mount tables, and the recipe with `just`; no Steam was started and no real drive was looked at, so what it says about real PCs is [UNTESTED]."""
+from __future__ import annotations
+
+import importlib.machinery
+import importlib.util
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+REPO = Path(__file__).resolve().parents[1]
+FILES = Path(os.environ.get("TGOS_TEST_IMAGE_FILES") or REPO / "image" / "files")
+HELPER = FILES / "usr" / "libexec" / "tgos" / "tgos-game-drives"
+JUST = FILES / "usr" / "share" / "ublue-os" / "just" / "60-custom.just"
+
+
+def load():
+    loader = importlib.machinery.SourceFileLoader("tgos_game_drives_under_test", str(HELPER))
+    spec = importlib.util.spec_from_loader(loader.name, loader)
+    mod = importlib.util.module_from_spec(spec)
+    loader.exec_module(mod)
+    return mod
+
+
+def vdf(*paths: str, old: bool = False) -> str:
+    if old:
+        return '"LibraryFolders"\n{\n' + "".join(f'\t"{i + 1}"\t\t"{p}"\n' for i, p in enumerate(paths)) + "}\n"
+    body = "".join(f'\t"{i}"\n\t{{\n\t\t"path"\t\t"{p}"\n\t\t"label"\t\t""\n\t\t"apps"\n\t\t{{\n\t\t\t"730"\t\t"1234"\n\t\t}}\n\t}}\n' for i, p in enumerate(paths))
+    return '"libraryfolders"\n{\n' + body + "}\n"
+
+
+def mount_line(point: str, fstype: str, opts: str = "rw,relatime", super_opts: str = "rw", source: str = "/dev/sdb1", n: int = 40) -> str:
+    esc = point.replace(" ", "\\040")
+    return f"{n} 36 8:17 / {esc} {opts} shared:1 - {fstype} {source} {super_opts}"
+
+
+ROOT_LINE = "36 1 0:30 / / rw,relatime - btrfs /dev/nvme0n1p2 rw,ssd"
+
+
+@pytest.fixture
+def box(tmp_path):
+    """A home folder, a library folder (a real one, so that the program can look at it), and helpers to write the two files."""
+    home = tmp_path / "home"
+    lib = tmp_path / "games"
+    home.mkdir()
+    lib.mkdir()
+    real = Path(os.path.realpath(lib))
+
+    def run(libs, mounts, old=False, extra=()):
+        (tmp_path / "l.vdf").write_text(vdf(*[str(l) for l in libs], old=old))
+        (tmp_path / "mi").write_text("\n".join([ROOT_LINE, *mounts]) + "\n")
+        return subprocess.run([sys.executable, "-I", str(HELPER), "--vdf", str(tmp_path / "l.vdf"), "--mountinfo", str(tmp_path / "mi"), "--home", str(home), *extra],
+                              capture_output=True, text=True, timeout=30, env={"PATH": os.environ["PATH"], "LC_ALL": "C"})
+    return SimpleNamespace(home=home, lib=lib, real=real, run=run, tmp=tmp_path)
+
+
+def levels(out: str) -> list[str]:
+    return re.findall(r"^  (PROBLEM|NOTE): ", out, re.M)
+
+
+# --- Steam's list ------------------------------------------------------------------------------------------------------------------------
+
+def test_the_list_is_read_in_both_formats_and_other_keys_are_ignored():
+    m = load()
+    assert m.libraries(m.parse_vdf(vdf("/a/one", "/b/two"))) == ["/a/one", "/b/two"]
+    assert m.libraries(m.parse_vdf(vdf("/a/one", "/b/two", old=True))) == ["/a/one", "/b/two"]
+    doc = m.parse_vdf('"libraryfolders"\n{\n "0" { "path" "/x" }\n "contentstatsid" "123"\n "label" "no"\n}\n')
+    assert m.libraries(doc) == ["/x"]
+
+
+def test_the_reader_of_the_list_handles_comments_escapes_spaces_and_bare_words():
+    m = load()
+    text = '// a comment\n"libraryfolders" { // another\n "0" { "path" "C:\\\\Games\\\\My \\"Steam\\"" "apps" { "1" "2" } }\n "1" { path /plain/path }\n}\n'
+    assert m.libraries(m.parse_vdf(text)) == ['C:\\Games\\My "Steam"', "/plain/path"]
+    assert m.parse_vdf("") == {} and m.libraries({}) == []
+
+
+@pytest.mark.parametrize("bad", ['"libraryfolders" { "0"', '"a" } "b"', '{ "a" "b" }', '"libraryfolders" { "0" } '])
+def test_a_list_that_is_cut_or_wrong_is_an_error_not_a_guess(bad):
+    m = load()
+    with pytest.raises(ValueError):
+        m.parse_vdf(bad)
+
+
+# --- the table of mounts --------------------------------------------------------------------------------------------------------------
+
+def test_the_table_is_read_with_escapes_optional_fields_and_super_options():
+    m = load()
+    lines = "\n".join([ROOT_LINE, mount_line("/mnt/My Games", "ntfs3", "rw,noexec,relatime", "rw,uid=1000", "/dev/sdb1"), "garbage", "1 2 3"])
+    mounts = m.read_mounts(lines)
+    assert [x.point for x in mounts] == ["/", "/mnt/My Games"]
+    g = mounts[1]
+    assert g.fstype == "ntfs3" and g.source == "/dev/sdb1" and "noexec" in g.options and "uid=1000" in g.super_options
+
+
+def test_the_mount_of_a_path_is_the_longest_one_that_contains_it_by_whole_names():
+    m = load()
+    mounts = m.read_mounts("\n".join([ROOT_LINE, mount_line("/mnt/games", "ext4"), mount_line("/mnt/gam", "ntfs3"), mount_line("/mnt/games/old", "vfat")]))
+    assert m.mount_of("/mnt/games/steam", mounts).fstype == "ext4"
+    assert m.mount_of("/mnt/games", mounts).fstype == "ext4"
+    assert m.mount_of("/mnt/games/old/x", mounts).fstype == "vfat"
+    assert m.mount_of("/mnt/gamesfoo", mounts).fstype == "btrfs"          # not a part of "/mnt/games"
+    assert m.mount_of("/elsewhere", mounts).point == "/"
+    stacked = m.read_mounts("\n".join([mount_line("/mnt/d", "ntfs3"), mount_line("/mnt/d", "ext4")]))
+    assert m.mount_of("/mnt/d/x", stacked).fstype == "ext4"               # what was mounted last covers the earlier one
+
+
+# --- what it says -------------------------------------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("fstype,words", [("ntfs3", "NTFS"), ("ntfs", "NTFS"), ("ntfs-3g", "NTFS"), ("fuse.ntfs-3g", "NTFS"), ("fuseblk", "fuseblk"), ("vfat", "no Unix permissions"),
+                                           ("exfat", "no Unix permissions"), ("msdos", "no Unix permissions")])
+def test_a_windows_format_is_a_problem(box, fstype, words):
+    done = box.run([box.lib], [mount_line(str(box.real), fstype)])
+    assert done.returncode == 1 and levels(done.stdout) == ["PROBLEM"] and words in done.stdout, done.stdout
+
+
+@pytest.mark.parametrize("fstype", ["ext4", "btrfs", "xfs", "f2fs"])
+def test_a_linux_format_with_nothing_wrong_is_clean_and_says_where_it_looked(box, fstype):
+    done = box.run([box.lib], [mount_line(str(box.real), fstype)])
+    assert done.returncode == 0 and "Nothing wrong found." in done.stdout and levels(done.stdout) == [], done.stdout
+    assert f"file system {fstype}, read-write" in done.stdout and "/dev/sdb1" in done.stdout
+    assert done.stdout.rstrip().endswith("0 problems in 1 library. Nothing was changed.")
+
+
+def test_read_only_is_found_in_the_mount_options_and_in_the_file_system_options(box):
+    for opts, sup in (("ro,relatime", "rw"), ("rw,relatime", "ro")):
+        done = box.run([box.lib], [mount_line(str(box.real), "ext4", opts, sup)])
+        assert done.returncode == 1 and "mounted read-only" in done.stdout and "READ-ONLY" in done.stdout, (opts, sup, done.stdout)
+
+
+def test_noexec_is_a_problem_and_nosuid_is_not(box):
+    done = box.run([box.lib], [mount_line(str(box.real), "ext4", "rw,nosuid,nodev,noexec,relatime")])
+    assert done.returncode == 1 and "`noexec`" in done.stdout and "noexec" in done.stdout.split("Drive:")[1].splitlines()[0]
+    done = box.run([box.lib], [mount_line(str(box.real), "ext4", "rw,nosuid,nodev,relatime")])
+    assert done.returncode == 0, done.stdout
+
+
+def test_a_folder_that_is_not_there_is_a_problem_that_names_the_mount(box):
+    gone = box.tmp / "no" / "such" / "folder"
+    done = box.run([gone], [])
+    assert done.returncode == 1 and "The folder is not there" in done.stdout and "nofail" in done.stdout
+    assert levels(done.stdout) == ["PROBLEM"]
+
+
+def test_a_library_behind_a_link_is_judged_by_the_drive_the_link_leads_to(box):
+    link = box.tmp / "link-to-games"
+    link.symlink_to(box.lib)
+    done = box.run([link], [mount_line(str(box.real), "ntfs3")])
+    assert done.returncode == 1 and "NTFS" in done.stdout
+
+
+def test_a_mount_point_with_a_space_is_found(box):
+    spaced = box.tmp / "My Games"
+    spaced.mkdir()
+    done = box.run([spaced], [mount_line(str(Path(os.path.realpath(spaced))), "exfat")])
+    assert done.returncode == 1 and "no Unix permissions" in done.stdout
+
+
+def test_several_libraries_each_get_their_own_verdict_and_the_count_is_right(box):
+    bad = box.tmp / "windows"
+    bad.mkdir()
+    gone = box.tmp / "gone"
+    done = box.run([box.lib, bad, gone], [mount_line(str(box.real), "ext4"), mount_line(str(Path(os.path.realpath(bad))), "ntfs3", n=41)])
+    assert done.returncode == 1 and done.stdout.rstrip().endswith("2 problems in 3 libraries. Nothing was changed.")
+    assert done.stdout.count("Nothing wrong found.") == 1
+
+
+def test_the_older_format_of_the_list_is_checked_too(box):
+    done = box.run([box.lib], [mount_line(str(box.real), "ntfs3")], old=True)
+    assert done.returncode == 1 and "NTFS" in done.stdout
+
+
+# --- the cases that need a changed world: run in the program's own process ------------------------------------------------------------
+
+def test_a_folder_in_a_place_for_drives_that_is_on_the_system_drive_means_the_drive_is_not_mounted(box, monkeypatch):
+    m = load()
+    drives = box.tmp / "mnt"
+    (drives / "games").mkdir(parents=True)
+    monkeypatch.setattr(m, "DRIVE_FOLDERS", (str(Path(os.path.realpath(drives))) + "/",))
+    sysmount = m.read_mounts(f"36 1 0:30 / / rw - btrfs /dev/nvme0n1p2 rw\n37 36 0:31 / {os.path.realpath(box.tmp)} rw - btrfs /dev/nvme0n1p2 rw")
+    mounts_sys = [x for x in sysmount if x.point == "/"]
+    monkeypatch.setattr(m, "SYSTEM_MOUNTS", {"/"})
+    _, findings = m.check(str(drives / "games"), str(box.home), mounts_sys)
+    assert any("probably not mounted" in f.text and f.level == "problem" for f in findings)
+    # the same folder with a drive of its own mounted there is fine
+    own = m.read_mounts(f"36 1 0:30 / / rw - btrfs /dev/nvme0n1p2 rw\n{mount_line(os.path.realpath(drives / 'games'), 'ext4')}")
+    _, findings = m.check(str(drives / "games"), str(box.home), own)
+    assert not any("probably not mounted" in f.text for f in findings)
+    # and a folder outside the places for drives, on the system drive, is just a folder
+    other = box.tmp / "elsewhere"
+    other.mkdir()
+    _, findings = m.check(str(other), str(box.home), mounts_sys)
+    assert not any("probably not mounted" in f.text for f in findings)
+
+
+def test_no_permission_to_write_is_a_problem_with_the_command_that_fixes_the_owner(box, monkeypatch):
+    m = load()
+    monkeypatch.setattr(m.os, "access", lambda p, mode: False)
+    _, findings = m.check(str(box.lib), str(box.home), m.read_mounts(ROOT_LINE))
+    text = " ".join(f.text for f in findings if f.level == "problem")
+    assert "cannot write" in text and "sudo chown \"$USER\"" in text
+    quoted = box.tmp / "it's here"
+    quoted.mkdir()
+    _, findings = m.check(str(quoted), str(box.home), m.read_mounts(ROOT_LINE))
+    assert "'" + str(quoted).replace("'", "'\\''") + "'" in " ".join(f.text for f in findings)
+
+
+def test_little_free_space_is_a_note_and_not_a_problem(box, monkeypatch):
+    m = load()
+    monkeypatch.setattr(m.shutil, "disk_usage", lambda p: SimpleNamespace(total=500 * m.GIB, used=495 * m.GIB, free=5 * m.GIB))
+    look, findings = m.check(str(box.lib), str(box.home), m.read_mounts(ROOT_LINE))
+    assert [f.level for f in findings] == ["note"] and "5 GiB free of 500 GiB" in look
+    monkeypatch.setattr(m.shutil, "disk_usage", lambda p: SimpleNamespace(total=500 * m.GIB, used=100 * m.GIB, free=400 * m.GIB))
+    assert m.check(str(box.lib), str(box.home), m.read_mounts(ROOT_LINE))[1] == []
+
+
+def test_a_library_under_var_outside_the_home_folder_is_a_note_with_the_way_out(box, monkeypatch):
+    m = load()
+    mounts = m.read_mounts(ROOT_LINE)
+    _, f = m.check("/var/mnt/games", "/var/home/player", mounts)
+    note = [x for x in f if x.level == "note"]
+    assert len(note) == 1 and "/mnt/NAME" in note[0].text and "Not tried on TGOS" in note[0].text
+    assert not [x for x in m.check("/var/home/player/Games", "/var/home/player", mounts)[1] if x.level == "note"]
+    assert not [x for x in m.check("/mnt/games", "/var/home/player", mounts)[1] if "/var" in x.text]
+    assert not [x for x in m.check("/home/player/Games", "/var/home/player", mounts)[1] if "/var" in x.text]
+
+
+# --- not finding things ------------------------------------------------------------------------------------------------------------------
+
+def test_without_steam_it_says_so_and_exits_with_2(tmp_path):
+    home = tmp_path / "h"
+    home.mkdir()
+    done = subprocess.run([sys.executable, "-I", str(HELPER)], capture_output=True, text=True, env={"PATH": os.environ["PATH"], "HOME": str(home)}, timeout=30)
+    assert done.returncode == 2 and "not found" in done.stderr and "Start Steam" in done.stderr and done.stdout == ""
+
+
+def test_the_default_places_are_searched_and_a_link_to_the_same_file_counts_once(tmp_path):
+    home = tmp_path / "h"
+    steam = home / ".local" / "share" / "Steam" / "config"
+    steam.mkdir(parents=True)
+    lib = tmp_path / "games"
+    lib.mkdir()
+    (steam / "libraryfolders.vdf").write_text(vdf(str(lib)))
+    (home / ".steam").mkdir()
+    (home / ".steam" / "steam").symlink_to(home / ".local" / "share" / "Steam")
+    flat = home / ".var" / "app" / "com.valvesoftware.Steam" / ".local" / "share" / "Steam" / "config"
+    flat.mkdir(parents=True)
+    (flat / "libraryfolders.vdf").write_text(vdf(str(lib)))
+    mi = tmp_path / "mi"
+    mi.write_text(ROOT_LINE + "\n")
+    done = subprocess.run([sys.executable, "-I", str(HELPER), "--mountinfo", str(mi)], capture_output=True, text=True, env={"PATH": os.environ["PATH"], "HOME": str(home)}, timeout=30)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert done.stdout.count("Steam's list:") == 2                      # the native one (once, although two names lead to it) and the Flatpak's
+    assert "com.valvesoftware.Steam" in done.stdout
+
+
+def test_a_table_of_mounts_that_cannot_be_read_is_exit_2_not_a_clean_bill(box):
+    (box.tmp / "l.vdf").write_text(vdf(str(box.lib)))
+    done = subprocess.run([sys.executable, "-I", str(HELPER), "--vdf", str(box.tmp / "l.vdf"), "--mountinfo", str(box.tmp / "none"), "--home", str(box.home)], capture_output=True, text=True,
+                          env={"PATH": os.environ["PATH"]}, timeout=30)
+    assert done.returncode == 2 and "table of mounts" in done.stderr
+
+
+def test_a_list_that_is_not_a_list_of_libraries_is_exit_2(box):
+    (box.tmp / "l.vdf").write_text('"libraryfolders" { "0"')
+    (box.tmp / "mi").write_text(ROOT_LINE + "\n")
+    done = subprocess.run([sys.executable, "-I", str(HELPER), "--vdf", str(box.tmp / "l.vdf"), "--mountinfo", str(box.tmp / "mi"), "--home", str(box.home)], capture_output=True, text=True,
+                          env={"PATH": os.environ["PATH"]}, timeout=30)
+    assert done.returncode == 2 and "cannot be read" in done.stderr
+
+
+@pytest.mark.parametrize("args", [["--nope"], ["--vdf"], ["extra"]])
+def test_wrong_use_is_exit_2(box, args):
+    done = subprocess.run([sys.executable, "-I", str(HELPER), *args], capture_output=True, text=True, env={"PATH": os.environ["PATH"], "HOME": str(box.home)}, timeout=30)
+    assert done.returncode == 2 and "usage" in done.stderr
+
+
+# --- it changes nothing -------------------------------------------------------------------------------------------------------------------
+
+def test_it_changes_nothing_and_starts_no_program(box):
+    log = box.tmp / "called"
+    bin_dir = box.tmp / "bin"
+    bin_dir.mkdir()
+    for prog in ("sudo", "pkexec", "chown", "mount", "umount", "systemctl", "udisksctl", "chmod"):
+        (bin_dir / prog).write_text(f'#!/bin/sh\necho "$0 $*" >> {log}\n')
+        (bin_dir / prog).chmod(0o755)
+    (box.lib / "keep").write_text("x")
+    (box.tmp / "l.vdf").write_text(vdf(str(box.lib)))
+    (box.tmp / "mi").write_text("\n".join([ROOT_LINE, mount_line(str(box.real), "ntfs3", "ro,noexec")]) + "\n")
+
+    def snapshot():
+        return sorted((str(p.relative_to(box.tmp)), p.lstat().st_mtime_ns, p.lstat().st_mode) for p in box.tmp.rglob("*"))
+    before = snapshot()
+    done = subprocess.run([sys.executable, "-I", str(HELPER), "--vdf", str(box.tmp / "l.vdf"), "--mountinfo", str(box.tmp / "mi"), "--home", str(box.home)], capture_output=True, text=True,
+                          env={"PATH": f"{bin_dir}:{os.environ['PATH']}"}, timeout=30)
+    assert done.returncode == 1
+    assert snapshot() == before and (box.lib / "keep").read_text() == "x" and not log.exists()
+    src = HELPER.read_text()
+    assert not re.search(r"\bsubprocess\b|os\.system|os\.popen|os\.exec|os\.remove|os\.unlink|os\.chmod|os\.chown|shutil\.(rmtree|move|copy)|open\([^)]*[\"']w", src)
+
+
+# --- the recipe and the image ---------------------------------------------------------------------------------------------------------
+
+needs_just = pytest.mark.skipif(shutil.which("just") is None, reason="just is not installed (pip install rust-just)")
+
+
+@needs_just
+def test_the_recipe_runs_the_check_and_prints_no_error_banner_for_a_problem(box):
+    home = box.home
+    steam = home / ".local" / "share" / "Steam" / "config"
+    steam.mkdir(parents=True)
+    (steam / "libraryfolders.vdf").write_text(vdf(str(box.tmp / "gone")))
+    d = box.tmp / "j"
+    d.mkdir()
+    (d / "t.just").write_text(JUST.read_text().replace("/usr/libexec/tgos/tgos-game-drives", str(HELPER)))
+    done = subprocess.run(["just", "--justfile", str(d / "t.just"), "check-game-drives"], capture_output=True, text=True, env={"PATH": os.environ["PATH"], "HOME": str(home)}, timeout=60)
+    assert done.returncode == 1 and "The folder is not there" in done.stdout
+    assert "error:" not in done.stderr                                  # [no-exit-message]: exit status 1 is the answer, not a failed recipe
+
+
+def test_the_recipe_is_in_the_gaming_group_and_takes_no_words():
+    text = JUST.read_text()
+    assert re.search(r'\[group\("gaming"\)\]\n\[no-exit-message\]\ncheck-game-drives:\n    #!/usr/bin/bash\n    exec /usr/libexec/tgos/tgos-game-drives\n', text)
+
+
+def test_the_helper_is_a_python_program_that_the_build_checks():
+    text = HELPER.read_text()
+    assert text.startswith("#!/usr/bin/python3 -I\n")
+    compile(text, str(HELPER), "exec")
+    assert "/usr/libexec/tgos/tgos-game-drives" in (REPO / "image" / "build" / "build.sh").read_text()
