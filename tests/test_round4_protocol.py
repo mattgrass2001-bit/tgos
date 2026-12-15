@@ -586,11 +586,21 @@ def dump_model(env_extra: dict, *args: str) -> dict:
     return json.loads(out.stdout)
 
 
+FORGED_AT = 1234567890      # the forged snapshot's time: no snapshot that tgos-status.service writes carries it
+
+
 def test_tgos_run_dir_is_ignored_without_the_testing_flag(tmp_path):
+    # The dashboard then reads this PC's own /run/tgos/status.json. A PC that runs TGOS has one, and it may say met
+    # (KI-20). So the test asks whether anything of the forged directory was read, not what the verdict is.
     d = forged_status_dir(tmp_path)
+    forged = json.loads((d / "status.json").read_text())
+    forged["meta"]["generated_at"] = FORGED_AT
+    (d / "status.json").write_text(json.dumps(forged))
     m = dump_model({"TGOS_RUN_DIR": str(d)})
-    assert m["source"]["kind"] != "helper" and m["source"]["path"] == "/run/tgos/status.json"
-    assert m["verdict"]["label"] != "MET" and not m["verdict"]["label"].startswith("MET")
+    assert m["source"]["kind"] in ("helper", "none") and m["source"]["path"] == "/run/tgos/status.json"
+    assert m["source"]["generated_at"] != FORGED_AT
+    if m["source"]["kind"] == "none":       # no snapshot of this PC (GitHub, the lab): then nothing may say met
+        assert m["verdict"]["label"] != "MET" and not m["verdict"]["label"].startswith("MET")
     assert any("TGOS_RUN_DIR is set but ignored" in n["text"] for n in m["notices"])
 
 

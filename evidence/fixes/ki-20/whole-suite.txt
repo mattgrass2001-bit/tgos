@@ -1,0 +1,5 @@
+# 2026-12-15T05:23:57Z, 37794b8 plus the new test, Python 3.13.18, as root, with a root-owned /run/tgos/status.json that says met
+$ PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/ bench/tests/
+........................................................................ [ 97%]
+........................................................                 [100%]
+2094 passed, 50 skipped in 66.35s (0:01:06)
