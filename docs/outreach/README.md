@@ -33,7 +33,7 @@ The facts below change. Before a brief is sent, check each one against its home 
 
 | Fact in the briefs | Home | As of 2026-12-15 |
 |---|---|---|
-| Released version and what is unreleased | [status.md](../status.md#versions) | 0.1.7 released; 0.1.8 on `dev`, no release run |
+| Released version | [status.md](../status.md#versions) | 0.1.8 released on 2026-12-15 (release run: TODO-RELEASE(E-144, VIRTUAL)); 0.1.7 before it |
 | Fortnite's status and its record | [game-compatibility-matrix.md](../game-compatibility-matrix.md#summary), E-122 | `fully_verified`, one PC, TGOS 0.1.7 |
 | Games and their status counts | [game-compatibility-matrix.md](../game-compatibility-matrix.md#summary) | 45 titles: 1, 22, 7, 13, 2 |
 | The PHYSICAL attestation | E-064, [record](../../evidence/physical/first-start-2026-12-10.md) | one PC, Intel PTT, verifier on the same PC |

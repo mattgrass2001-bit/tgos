@@ -1,5 +1,7 @@
 # TGOS (Trusted Gaming OS): project report
 
+> Written on 2026-12-11 for 0.1.7. 0.1.8 was released on 2026-12-15 (Bazzite 45.20261207, kernel 7.3.6-ogc4.1). The current state is in [status.md](status.md); this report is not updated except for the places that say so.
+
 **Date:** 2026-12-11. **Version:** TGOS 0.1.7 (release run on 2026-12-10, E-057): 0.1.6 plus the fixes of the fourth and fifth reviews of the update path and of the sessions by hand on 0.1.6, most of them in the helper `ujust tgos-updates`. The helper can now also follow the untested developer builds (`ujust tgos-updates dev`, after a question). Same Bazzite base as 0.1.6. 0.1.6 (E-054) had added the parts for updates from GitHub to 0.1.5. The boot chain, the verifier, the policy checks and the dashboard are unchanged since 0.1.5. **Scope:** the [brief](project-brief.md) "Develop a Trusted Gaming Linux Distribution". [brief-coverage.md](brief-coverage.md) compares the
 project with it point by point.
 
@@ -87,7 +89,7 @@ Of the negative tests, only the attacks on the attestation that need no restart 
 TGOS counts two things on top of Epic's list (decision D-009): no weakening or boot-controlling word on the measured command line (K-6), and, on
 its own protected boots, runtime enforcement (PM-2). Without them, root could add `init=/bin/sh` to the genuine protected entry and still "meet"
 every item above. On the physical PC both pass too, but PM-2 had failed in the check during the start (§7: a fault of
-0.1.7, repaired in 0.1.8, shown in a VM so far).
+0.1.7, repaired in 0.1.8, shown in a VM, VIRTUAL, not yet on the real PC).
 
 ## 4. Blockers, classified (brief §1)
 
@@ -187,7 +189,7 @@ every item above. On the physical PC both pass too, but PM-2 had failed in the c
   In the same start the attacks on the attestation that need no restart were repeated with the real TPM; each was refused (E-067, [record](../evidence/physical/security-2026-12-11.md)).
   **Not shown on real hardware:** a later start checked after the login, General mode and the negative tests that need a restart; a change of version; AMD fTPM, a discrete TPM, an NVIDIA card or any other PC; a verifier on a separate machine (it ran on the same PC).
   Every essential device of that PC has its driver, and the Radeon draws the desktop with acceleration. That is not a test of every function.
-- **Faults that the real PC showed in 0.1.7** (E-062 to E-064). 0.1.8 repairs each of them; the repairs are shown in a VM so far, not on a real PC:
+- **Faults that the real PC showed in 0.1.7** (E-062 to E-064). 0.1.8 repairs each of them; the repairs are shown in a VM (VIRTUAL), not on a real PC:
   - The status check that runs during the start said `not_met` (PM-2), because the boot splash had not ended yet. The same check after the login said `met`. Since 0.1.8 the check waits for the splash ([record](../evidence/fixes/real-pc/status/README.md), E-073).
   - Next to Windows the installer leaves the PC's clock chip in UTC, so Windows was six hours ahead. Since 0.1.8 the installer leaves it on local time ([record](../evidence/fixes/real-pc/installer/README.md), E-075).
   - The password of the kernel key is not on the screen that asks for it, and the only ways back to that screen are turning Secure Boot off or using another system. Since 0.1.8 the installer shows the questions and answers before the restart, the key lies on the EFI partition as a file, and the boot menu leads back to the key screen ([installer record](../evidence/fixes/real-pc/installer/README.md), [menu record](../evidence/fixes/real-pc/menu/README.md), E-072, E-075).
@@ -252,7 +254,7 @@ every item above. On the physical PC both pass too, but PM-2 had failed in the c
   - After the repository became public, a check of its whole history (34 commits then) found no private key, access token or lab password ([check](../evidence/M4/0.1.6/public-repository-check.txt)). GitHub's protections for the
     public repository are on since 2026-12-11 ([state](../evidence/M4/0.1.7/github-protections-2026-12-11.txt)): secret scanning and push protection, private vulnerability reporting, rules for `main` and the version tags.
     Still open: the key that GitHub's workflow signs with is a repository secret, which any workflow that someone with push rights adds could read ([DEVELOPMENT.md](../DEVELOPMENT.md) §6).
-  - There is no fixed schedule: Bazzite's security fixes reach TGOS only when the project publishes a version. Bazzite's stable is already 45.20261207 with kernel 7.3.6 ([DEVELOPMENT.md](../DEVELOPMENT.md) §5a); TGOS 0.1.7, like 0.1.6, is built on 45.20261125 with kernel 7.3.5.
+  - There is no fixed schedule: Bazzite's security fixes reach TGOS only when the project publishes a version. TGOS 0.1.7, like 0.1.6, was built on 45.20261125 with kernel 7.3.5; 0.1.8 is built on Bazzite 45.20261207 with kernel 7.3.6-ogc4.1 ([E-060](../evidence/M4/0.1.8/base/README.md)).
   - **Issues of 0.1.6, fixed in 0.1.7** (E-057, [record](../evidence/fixes/updates/review-0.1.6.md)). In the helper `ujust tgos-updates`, the fourth review found that `hold` in the newest
     version asked nothing, that `nvidia` and `desktop` ended a hold without a word, that the helper said "Restart the computer now." also when nothing was loaded, and one piece
     of advice that was wrong in a rare state. The fifth review found (E-055) that the plain
@@ -276,7 +278,7 @@ every item above. On the physical PC both pass too, but PM-2 had failed in the c
 This list is the one of 2026-12-11. The maintained list, with acceptance criteria, is [roadmap.md](roadmap.md).
 
 1. **0.1.8 on the newer Bazzite base** (45.20261207, kernel 7.3.6; [DEVELOPMENT.md](../DEVELOPMENT.md) §5a): new kernel tables and a new parameter sweep for 7.3.6 on TGOS's real
-   protected line (E-058), the checks of shim, GRUB and Universal Blue's keys for that base, and the fixes for the faults that the real PC showed (§7). 0.1.7 is done: tested, signed on GitHub, `stable` since 2026-12-10, and found by an installed 0.1.6
+   protected line (E-058), the checks of shim, GRUB and Universal Blue's keys for that base, and the fixes for the faults that the real PC showed (§7). 0.1.7 was done: tested, signed on GitHub, `stable` since 2026-12-10, and found by an installed 0.1.6
    by itself in the lab (E-057, E-059). Moving the spare key offline is the project lead's step. Reference values for kernel and
    initrd per release (R10) are still to do.
 2. **Physical validation** on at least three machines (first `tools/check-windows-pc.py` on Windows, which needs no installation), following [physical-validation.md](physical-validation.md): Intel PTT, AMD fTPM, a discrete TPM, with AMD and NVIDIA

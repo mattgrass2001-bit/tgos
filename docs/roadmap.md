@@ -1,6 +1,6 @@
 # TGOS roadmap
 
-**As of 2026-12-14.** This is the list of what comes next, in order of priority. Each task says when it is done. A task
+**As of 2026-12-15.** This is the list of what comes next, in order of priority. Each task says when it is done. A task
 is done only when its acceptance criteria hold and the evidence is linked (see [CLAUDE.md](../CLAUDE.md)). When a task is
 done, record it in [DEVELOPMENT.md](../DEVELOPMENT.md) section 4, update [status.md](status.md), and remove the task
 here or move the next one up. Open problems without a task yet are in [known-issues.md](known-issues.md). Made
@@ -29,43 +29,38 @@ Done when:
 - the pull request into `main` is merged, and the hand-off file is deleted in it;
 - **owner:** the owner ran the series on the real PC, and the results are recorded as E-070 (PHYSICAL).
 
-### 2. Finish version 0.1.8 and release it — owner for root on the development PC
+### 2. What 0.1.8 left open
 
-0.1.8 fixes the faults the first real PC showed and moves to the newer Bazzite base (45.20261207, kernel
-7.3.6-ogc4.1). It also fixes a critical fault of 0.1.5 to 0.1.7 in how enrolled keys are read
-([known-issues.md](known-issues.md), KI-47). The work is on `dev` since 2026-12-15 (one pull request per part, PRs 8 to 14). On 2026-12-15 independent provers
-checked four of its parts without a VM (UNIT), their findings were fixed or listed as known issues, the parts' needs were
-applied, and the experiments were recorded as E-071 to E-079 ([status.md](status.md#work-in-progress)). What is left needs
-the lab and then the owner: the lab's unit tests, the release run with what the provers could not show
-without a VM, the update with a layered package, a final review, the tag. `HANDOFF-0.1.8.md` there gives the state of each
-part and the remaining steps in detail. Its section 7 lists the decisions for the owner that the 2026-12-15 work raised,
-among them whether the description of KI-47 may go public, with the push to `dev`, before a release fixes it. The same
-holds for the audit's findings, which are public in the repository as soon as it is pushed (KI-60 to KI-69). The audit's
-fixes (E-090 to E-095, UNIT) are or will be on `dev`: four independent reviewers have tried to break them and the second
-rounds fixed what they found (E-095); the lab's release run must show what they could not (a VM boot with the command lines of KI-60; a PHYSICAL re-check of the EK rules on the development PC, KI-62).
+0.1.8 was released on 2026-12-15 ([status.md](status.md#versions)). Its release run is TODO-RELEASE(experiment number, E-144; VIRTUAL).
+What it did not show stays here, each with its level today:
 
-Done when:
-- each of the five parts (kernel, menu, status, base, installer) has an independent prover's report that found no
-  unresolved fault, and the installer part is finished and shown in a VM (VIRTUAL);
-- each part's open needs (document texts, lab checks, release-test steps) are applied, and the experiments are recorded
-  as E-071 onwards;
-- all unit tests pass in the lab, and every new test was shown to fail on the code of 0.1.7;
-- `dev` was brought up to `main`, the work was pushed to `dev`, and GitHub's developer build of both images succeeded;
-- the release run (`lab/release-all.sh`) passed every stage, including a missed MOK screen on purpose and the new boot-menu
-  entry, and what the provers could only read or test without a VM is shown in one (`HANDOFF-0.1.8.md`, step 8 (d)), and
-  `release/tested-images.json` holds the new digests;
-- a 0.1.7 VM with a locally layered package (like the real PC) found 0.1.8 through its daily update and was
-  `met_on_virtual_tpm` afterwards (VIRTUAL);
-- the tag `v0.1.8` is pushed, GitHub's build had the tested digests and signed them, and `stable` was moved by hand
-  after the check that the workflow does;
-- the documents describe 0.1.8, and `HANDOFF-0.1.8.md` is deleted before the merge into `main`.
+- **The update from 0.1.7 with a locally layered package**, as on the development PC: TODO-RELEASE(E-145, VIRTUAL, result).
+  Also write down what such a PC does when `stable` goes back to 0.1.7 (KI-09: it needs `--allow-downgrade`).
+- **A re-run of the EK check** of 0.1.8's own image on the development PC's Intel PTT: TODO-RELEASE(E-146, PHYSICAL, result). The earlier
+  PHYSICAL result is for candidate `3e08846` (E-142, KI-90).
+- **Boots with the command lines of KI-60** (VIRTUAL, E-143: TODO-RELEASE(result and link of its record)).
+- **What the provers of 2026-12-15 could not show without a VM** (UNIT or THEORETICAL until a record says VIRTUAL): the "View key 0"
+  screen and "Continue, then No" in the real MokManager, the wait with the real `plymouthd`, whether shim keeps an owner GUID chosen as a
+  DER header (KI-47), the build checks on a base's real files in the image (`udevadm test`, `ujust check-anticheat`), the Logitech
+  question of KI-26, the installer's page against Anaconda at other screen sizes, over RDP and in German, and a real full or read-only
+  EFI partition (KI-51). Which of these the release run showed: TODO-RELEASE(list with experiment numbers).
+- **Genuine boot vectors of kernel 7.3.6** and the list of user-space command-line keys read from a built image (KI-28):
+  TODO-RELEASE(whether captured; they go to `tests/vectors/` under new names, because the 7.3.5 vectors stay for 0.1.7).
+- **One installation by hand from the 0.1.8 interactive ISO** next to a Windows-like disk, and one on an empty disk (step 8 (b) of the release run: TODO-RELEASE(done or not, VIRTUAL); [disk.sh](../evidence/fixes/real-pc/installer/tools/disk.sh), [rtc-watch.py](../evidence/fixes/real-pc/installer/tools/rtc-watch.py)).
+- **On the real PC, at its first start of 0.1.8** (PHYSICAL once seen; task 3): `journalctl -b -u tgos-status` names the wait or nothing,
+  there is no `CryptographyDeprecationWarning`, the dashboard says MET without "Refresh"; the event log of a start is 1,422 bytes longer
+  with the key entry, so compare its size with the firmware's log area; on a PC with Windows installed from the 0.1.8 ISO, check
+  `/root/tgos-ks-clock.log` and Windows' time ([physical-validation.md](physical-validation.md)).
+- **Independent review of what the release run changed.** The final reviews ran up to candidate 3
+  ([second review](../evidence/fixes/real-pc/final-review-2/README.md)); the lows KI-91 to KI-93 are open.
+- The status part's report keeps six broken links (its prover's F5): the report is kept word for word.
 
 ### 3. The first change of version on a real PC — owner
 
 No real PC has changed version yet. The first real PC follows `stable` and has a local package, so it takes the
 `rpm-ostree` path of the daily update (E-069).
 
-Done when, after `stable` moved to 0.1.8, the first real PC loaded 0.1.8 by itself, started it, and was `met` three ways:
+Done when, after `stable` moved to 0.1.8 (TODO-RELEASE(date `stable` moved)), the first real PC loaded 0.1.8 by itself, started it, and was `met` three ways:
 the status check during the start (this also proves the PM-2 fix of 0.1.8 on real hardware), `sudo tgos status` after
 the login, and an attestation by its real TPM. Recorded with PHYSICAL evidence.
 
@@ -104,14 +99,13 @@ and a measured event that says the IOMMU is active.
 
 ## Housekeeping
 
-- Bring `dev` (and `next`) up to `main`. This is part of task 2, before its first push to `dev`.
-- After task 2, delete the `wip/` branches that were merged.
-- Remove the lab files that the lead session left on the development PC ([status.md](status.md#the-lab) lists them),
-  after asking the owner.
+- Bring `dev` (and `next`) up to `main` after the release of 0.1.8 is merged.
+- Delete the `wip/` branches that were merged (`wip/0.1.8`).
+- Remove the files that 0.1.8's engineers left in the lab ([status.md](status.md#the-lab)), after asking the owner.
 
 ## Waiting for the owner
 
-Decisions and actions only the owner can take. None of them blocks tasks 1 and 2, except root on the development PC.
+Decisions and actions only the owner can take. None of them blocks task 1, except root on the development PC.
 
 | What | Why it matters | Where it is described |
 |---|---|---|
@@ -125,5 +119,12 @@ Decisions and actions only the owner can take. None of them blocks tasks 1 and 2
 | Fedora's and Bazzite's names and logos in the image | Must be settled before TGOS is given to other people | [known-issues.md](known-issues.md#open-decisions), KI-16 |
 | Whether to send the vendor submission | Draft, not sent | [vendor-submission.md](vendor-submission.md), KI-17 |
 | A longer time limit for `/boot` to appear on very slow disks | Raised by the 0.1.8 work | [known-issues.md](known-issues.md#defects-in-tgos), KI-22 |
+| Confirm that K-6 counts `virtio_mmio.device` | The kernel part of 0.1.8 chose it; the owner has not confirmed | [E-071](../DEVELOPMENT.md), [kernel record](../evidence/fixes/real-pc/kernel/README.md) |
+| Confirm that `/dev/uhid` belongs to root only and that `quiet rhgb` stays; confirm that Universal Blue's backup key is not accepted, so that a change of their key stops the build until a person changes `lab/ublue-os.pub` and its hash | Done in 0.1.8; `logi-ffb` then works only as root | [known-issues.md](known-issues.md), KI-25, KI-26 |
+| Keep the status helper's wait while systemd still starts the system (after 180 s of uptime) and PM-2's count of zombies? | The brief did not ask for either | [known-issues.md](known-issues.md), KI-01 |
+| The installer's page: ask for the key check ("View key 0"), and say the page in more than English? Now or after 0.1.8 for KI-50 (write nothing into the chip when its time is within 60 s of the network time), KI-51 and KI-52? | All are code under `image/installer/` that only an Anaconda VM can test | [known-issues.md](known-issues.md), KI-04, KI-50 to KI-52 |
+| Keep the words of the key check until a VM has shown MokManager's screen; keep the exit code 1 of `tgos bootentries status` for a missing or different key file | Chosen by the menu part | [known-issues.md](known-issues.md), KI-04, KI-46 |
+| Search every text file in `rollback-check.py` (KI-48), and accept a likely false stop of the stricter udev check at a new base | False stops on a whole image are unknown | [known-issues.md](known-issues.md), KI-48, KI-49 |
+| `docker.io/library/registry:2` from Docker Hub in two lab scripts: acceptable or another source? | A supply-chain question for the lab | [known-issues.md](known-issues.md), KI-27 |
 | Whether TGOS's own hardening should count in the verdict | Today it is reported, not counted ([D-017](decisions.md#d-017)) | [known-issues.md](known-issues.md#open-decisions), KI-19 |
 | Whether to rewrite the public history to remove personal data (E-061) | Changes every commit id that installed systems and records name | [known-issues.md](known-issues.md#open-decisions), KI-15 |

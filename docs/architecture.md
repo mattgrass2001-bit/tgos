@@ -1,7 +1,7 @@
 # TGOS Architecture
 
 **How to read this.** This document explains how TGOS works; it does not track progress. Where everything stands, what
-is proven at which level, and the unreleased work after 0.1.7 (0.1.8, on `dev`) are in [status.md](status.md). The
+is proven at which level, and what 0.1.8 contains are in [status.md](status.md). The
 tags defined below map to the levels of [status.md](status.md#verification-levels): **[VERIFIED, physical]** is PHYSICAL;
 **[VERIFIED, virtual]** is VIRTUAL (lab VM: QEMU/KVM, OVMF with Secure Boot, swtpm, emulated VT-d); a plain
 **[VERIFIED]** rests on what is named next to it (unit tests, recorded test vectors or lab runs), so it is UNIT or VIRTUAL;
@@ -64,11 +64,11 @@ requirements; it is **not** "EAC-approved" — Epic's service makes its own deci
 ## 2. Base distribution (decision D-002)
 
 TGOS is a **bootc-derived image built `FROM ghcr.io/ublue-os/bazzite`**, pinned by digest
-`sha256:b0c3d992…` (Bazzite 45.20261125), keeping the Universal-Blue-signed kernel and out-of-tree modules
+`sha256:c2644983…` (Bazzite 45.20261207; 0.1.7 used `sha256:b0c3d992…`, 45.20261125), keeping the Universal-Blue-signed kernel and out-of-tree modules
 and the Fedora shim/GRUB **byte-for-byte**. Rationale and alternatives are in
 [research/R8](../research/R8-distro-evaluation.md); the short version:
 
-- Bazzite's kernel (`7.3.5-ogc3.1.fc45`) and every out-of-tree module (NVIDIA, xone, openrazer, v4l2loopback,
+- Bazzite's kernel (`7.3.6-ogc4.1.fc45`; 0.1.7 had `7.3.5-ogc3.1.fc45`) and every out-of-tree module (NVIDIA, xone, openrazer, v4l2loopback,
   nct6687d, …) are signed by the **Universal Blue** key (`/etc/pki/akmods/certs/akmods-ublue.der`, SPKI
   `d4a2d02f…`), which is on Epic's well-known list. This solves the NVIDIA-module problem that defeats stock
   Fedora, where RPM Fusion akmods are signed by a *local* MOK that is not well-known
@@ -415,7 +415,7 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
 - **Protected parameters survive updates** because they ship in `/usr/lib/bootc/kargs.d/` inside the image
   (decision D-003), not in a host-side GRUB edit that an update could drop. `rpm-ostree rebase` does not read that
   directory, so switch images with `bootc switch`. `rpm-ostree upgrade` does not read it either; it updates a PC with local
-  rpm-ostree changes. On `dev` (unreleased, [D-060](decisions.md#d-060), UNIT) `tgos-update-kargs` runs after the daily update and
+  rpm-ostree changes. Since 0.1.8 ([D-060](decisions.md#d-060), UNIT) `tgos-update-kargs` runs after the daily update and
   the updater app there and applies the difference between the two versions' kargs.d to the update they loaded, as `bootc upgrade`
   does; up to 0.1.7 a new parameter is missing after such an update (KI-08).
 - **Image signatures** — since 0.1.6 the image carries one `sigstoreSigned` rule for the project's namespace
@@ -532,9 +532,8 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   workflow added by someone with push rights can read: an open item (DEVELOPMENT.md section 6). GitHub's protections for the
   repository (secret scanning and push protection, private vulnerability reporting, rules for `main` and the version tags) are on
   since 2026-12-11 ([state](../evidence/M4/0.1.7/github-protections-2026-12-11.txt)). There is no
-  fixed schedule: Bazzite's security fixes reach a TGOS PC only when the project publishes a version with them. On 2026-12-10
-  Bazzite's stable is already 45.20261207 with kernel 7.3.6 (DEVELOPMENT.md section 5a); 0.1.7, like 0.1.6, is built on
-  45.20261125 (§2).
+  fixed schedule: Bazzite's security fixes reach a TGOS PC only when the project publishes a version with them. 0.1.7, like 0.1.6, was built on
+  45.20261125; 0.1.8 moved to 45.20261207 with kernel 7.3.6-ogc4.1 (§2).
   The installer ISO is not published, and the project has no licence yet.
 - **GRUB after a rollback** — bootupd updates GRUB on the EFI partition but never downgrades it, so an older deployment may
   run with a newer GRUB than its own reference list knows. Local status therefore also accepts GRUB builds listed by any
@@ -543,7 +542,7 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
 - **greenboot** — boot health checks that bring back the previous deployment by themselves after a new one failed four starts. Bazzite ships
   and enables it, and it works on TGOS **[VERIFIED, virtual]** (E-057, [log](../evidence/M5/0.1.7/fallback.txt): a lab-only check made
   0.1.7 fail, and 0.1.6 came back without a person). TGOS adds no health check of its own today, so only the checks of greenboot and
-  Bazzite decide. Nothing else triggers this way back: a hang or a black screen is not counted. On `dev` (unreleased, E-087,
+  Bazzite decide. Nothing else triggers this way back: a hang or a black screen is not counted. Since 0.1.8 (E-087,
   [D-036](decisions.md#d-036)) `tgos-failed-updates` remembers a version that greenboot took back, so that the daily update does not
   load it again the next day; up to 0.1.7 it does (KI-55).
 - **Revocation** — "signed by a well-known key" also admits *old, vulnerable* signed kernels
@@ -643,7 +642,7 @@ does not stop the verdict.
 one start **[VERIFIED, physical]** (E-064, [record](../evidence/physical/first-start-2026-12-10.md)). All 14 counted checks pass
 there, in `tgos status` and in `tgos attest` with `hardware_trust` `physical`; the verifier ran on the same PC. The check that
 runs during the start said `not_met`, because PM-2 found the boot splash still running: a fault of 0.1.7, repaired in 0.1.8
-(shown in a VM so far, E-073, [record](../evidence/fixes/real-pc/status/README.md)); the start of 2026-12-14 showed it again ([record](../evidence/physical/start-2026-12-14.txt)). The attacks of
+(shown in a VM, VIRTUAL, E-073, not yet on the real PC; [record](../evidence/fixes/real-pc/status/README.md)); the start of 2026-12-14 showed it again ([record](../evidence/physical/start-2026-12-14.txt)). The attacks of
 the security suite that need no restart were repeated there with the real TPM: 13 passed, 0 failed **[VERIFIED, physical]**
 (E-067, [record](../evidence/physical/security-2026-12-11.md)). Not shown yet: `met` at a second start, General mode, the
 negative tests that need a restart or must run just before one (N-08a), and any other PC (AMD fTPM, a discrete TPM, an

@@ -318,8 +318,7 @@ What goes into the image and why: [image/README.md](../image/README.md). How it 
 2. **The base**, pinned by digest. On `main` the desktop base stands in three places, which agree: `BASE_IMAGE` in
    `lab/image-build.sh` (the lab's and GitHub's builds of the desktop image use it), `DESKTOP_BASE` in `lab/bases.sh` (the
    image whose tools GitHub's scripts use), and the defaults of `BASE_IMAGE` and the `BASE_*` arguments in
-   `image/Containerfile`. The NVIDIA base is `NVIDIA_BASE` in `lab/bases.sh`. The unreleased 0.1.8 on `dev` makes
-   `lab/image-build.sh` take the base from `lab/bases.sh` and build only from a base with Universal Blue's signature.
+   `image/Containerfile`. The NVIDIA base is `NVIDIA_BASE` in `lab/bases.sh`. Since 0.1.8 `lab/image-build.sh` is made to take the base from `lab/bases.sh` and build only from a base with Universal Blue's signature.
 3. **The image**, in the lab shell:
 
    ```
@@ -582,7 +581,7 @@ why, and what was not shown. A choice between alternatives also gets a record in
 | `dev` | the developer line: every change of the image lands here first | Every push builds and publishes developer images ([above](#developer-builds)). Bring it up to `main` before the next push of work ([roadmap.md](roadmap.md)) |
 | `next` | the developer line's other name while 0.1.7 was made: `main` was merged into it three times (`Merge branch 'main' into next`: 2e44512, f28a325, fe189a8), and 0.1.7's release ran from a worktree of it (E-057; the folder's name is in the first line of [its log](../evidence/M5/0.1.7/release-run.log)) | Unused since; no workflow or script reads it |
 | `vX.Y.Z` | a released version: `v0.1.6` is fc33963, `v0.1.7` is b6a30b4 | Pushing one starts the signing. Never moved or deleted (since 2026-12-11) |
-| `wip/...` | unfinished work, saved before a session can stop | What each holds: [status.md](status.md#work-in-progress) |
+| `wip/...` | unfinished work, saved before a session can stop | What each holds: [status.md](status.md#branches) |
 | other names | the branches of pull requests | |
 
 `dev` is an ancestor of `main`, so it moves up without a merge. The first push builds and publishes developer images; no

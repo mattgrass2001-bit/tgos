@@ -1,5 +1,7 @@
 # Coverage of the project brief (TGOS 0.1.7)
 
+> Written for 0.1.7. 0.1.8 was released on 2026-12-15 on a new Bazzite base; where it changes a row, the row says so, and the current state is in [status.md](status.md).
+
 This document compares the project with its brief, [project-brief.md](project-brief.md), from the first to the last sentence. It was written on
 2026-12-08 for TGOS 0.1.3, brought up to TGOS 0.1.5 on the same day, to TGOS 0.1.6 on 2026-12-10 and to TGOS 0.1.7 later that day. The evidence since then is
 listed in [DEVELOPMENT.md](../DEVELOPMENT.md) E-049 to E-069. 0.1.6 added updates from GitHub (E-054). 0.1.7 is 0.1.6 plus the fixes of the fourth and fifth
@@ -40,7 +42,7 @@ A later start checked after the login, General mode, the negative tests that nee
 
 1. **Only one physical PC has run TGOS, and its results come from its first start.** The brief asks for physical TPM support, IOMMU protection and trust in the platform. On the project
    lead's PC (Intel PTT, a Radeon and Intel graphics) TGOS's own check and an attestation signed by the real TPM say `met`
-   ([E-064](../evidence/physical/first-start-2026-12-10.md)). The check that runs during the start had said `not_met`, a fault of 0.1.7, repaired in 0.1.8 (shown in a VM so far, [record](../evidence/fixes/real-pc/status/README.md)).
+   ([E-064](../evidence/physical/first-start-2026-12-10.md)). The check that runs during the start had said `not_met`, a fault of 0.1.7, repaired in 0.1.8 (shown in a VM, VIRTUAL, not yet on the real PC, [record](../evidence/fixes/real-pc/status/README.md)).
    Attacks on the attestation that need no restart were refused there as well ([E-067](../evidence/physical/security-2026-12-11.md)).
    Not shown on real hardware: a later start checked after the login, General mode, the negative tests that need a restart, an AMD or discrete TPM, an NVIDIA card, and a verifier on a separate
    machine. Needed: more test machines and the rest of [physical-validation.md](physical-validation.md).
@@ -101,7 +103,7 @@ A later start checked after the login, General mode, the negative tests that nee
 | Wine and Proton compatibility limitations | [R7](../research/R7-wine-proton-anticheat.md) | done |
 | Existing gaming-oriented Linux distributions | [R8](../research/R8-distro-evaluation.md) | done |
 | Pay particular attention to Epic's announcement of 2026-10-14 | [R1 §1-2](../research/R1-eac-linux-v2.md), [requirements-matrix.md](requirements-matrix.md) section A | done |
-| Requirements matrix with every documented requirement, its Linux equivalent, its implementation status and an independent verification | [requirements-matrix.md](requirements-matrix.md), 89 rows. The column "Status in TGOS 0.1.7" gives the implementation status: 23 built (on virtual hardware), 40 partly, 9 not built, 17 not ours | done |
+| Requirements matrix with every documented requirement, its Linux equivalent, its implementation status and an independent verification | [requirements-matrix.md](requirements-matrix.md), 89 rows. The column "Status in TGOS (0.1.7 results; 0.1.8 where a row says so)" gives the implementation status: 23 built (on virtual hardware), 40 partly, 9 not built, 17 not ours | done |
 | Distinguish technical incompatibility, platform security deficiencies and publisher authorization | Column "Category" of the [matrix](requirements-matrix.md), [research-report.md §3](research-report.md), [final-report.md §4](final-report.md) | done |
 
 ## 2. Operating system architecture

@@ -4,8 +4,14 @@ A Linux gaming distribution that aims to **legitimately** meet the platform-inte
 asks for, first of all Epic's Easy Anti-Cheat (EAC) Linux v2 (announced 2026-10-14). It does not circumvent, deceive or
 patch any anti-cheat, does not impersonate Windows, and adds no signing keys of its own to the protected boot path.
 
-## What version 0.1.7 is, and is not
+## What version 0.1.8 is, and is not
 
+- **0.1.8 is the current version**, released on 2026-12-15 on Bazzite 45.20261207 with kernel 7.3.6-ogc4.1. It repairs the
+  faults that the first real PC showed with 0.1.7 and a critical fault of 0.1.5 to 0.1.7 in how enrolled keys are read
+  (KI-47, UNIT). Its release run: TODO-RELEASE(E-144, VIRTUAL, result). What is shown for it, and at which level:
+  [docs/status.md](docs/status.md#versions). Releasing raises no level. The next bullets were written for 0.1.7 and name the
+  version where it matters; 0.1.8's run is recorded in `evidence/M4/0.1.8` and `evidence/M5/0.1.8`
+  (TODO-RELEASE(paths of the records)).
 - **It is a research prototype, tested mostly on virtual hardware.** Its release run tried signed updates, rollback, the way
   back to stock Bazzite, an unattended installation from its ISO and the dashboard in VMs with a *virtual* TPM, and every
   step passed. The result is `met_on_virtual_tpm`:
@@ -64,7 +70,7 @@ patch any anti-cheat, does not impersonate Windows, and adds no signing keys of 
   without that file, went through, and TGOS started once the kernel key had been confirmed. On that PC `sudo tgos status`
   says `met`, and so does an attestation signed by its real TPM, judged by the development verifier on the same PC
   ([record](evidence/physical/first-start-2026-12-10.md)). The check that runs during the start said `not_met`, because it
-  came before the boot splash had ended: a fault of 0.1.7, repaired in 0.1.8 (shown in a virtual machine so far,
+  came before the boot splash had ended: a fault of 0.1.7, repaired in 0.1.8 (shown in a virtual machine, VIRTUAL, not yet on the real PC,
   [record](evidence/fixes/real-pc/status/README.md)). Attacks on the attestation
   that need no restart (another TPM's keys, old or changed evidence, a forged result) were tried there with the real TPM,
   and each was refused ([record](evidence/physical/security-2026-12-11.md), E-067). Not shown: a second start and
@@ -86,9 +92,9 @@ patch any anti-cheat, does not impersonate Windows, and adds no signing keys of 
   public since 2026-12-10 (DEVELOPMENT.md section 5a says where the publication stands). The installer ISO of 0.1.7,
   `tgos-45.20261125-tgos.0.1.7-x86_64-installer.iso` (SHA-256 `67f807a8fa13ebdc7b2e9fbe46440724b9bdb14be0df88c06d8fd4807a860aa9`,
   [build record](evidence/M4/0.1.7/iso/artifacts.txt)), is in `release/` of the original project folder, next to the one of
-  0.1.6; git has only their checksum files. If your copy does not have it, [build it](#build-a-release-lab). A PC with stock
+  0.1.6; git has only their checksum files. The ISO of 0.1.8: TODO-RELEASE(built, SHA-256, published or not). If your copy does not have it, [build it](#build-a-release-lab). A PC with stock
   Bazzite can switch to TGOS instead ([guide §2.1](docs/install-and-recovery.md#21-from-an-installed-bazzite-instead-of-the-iso),
-  on `dev`, **[UNTESTED]**). The project has no licence yet.
+  **[UNTESTED]**). The project has no licence yet.
 
 ## What it consists of
 - **Base:** a bootc image derived from Bazzite (Universal Blue), pinned by digest. Microsoft UEFI CA → Fedora shim →
