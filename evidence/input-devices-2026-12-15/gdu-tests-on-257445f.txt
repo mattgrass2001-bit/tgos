@@ -1,0 +1,7 @@
+The new tests of the game-devices-udev lines, run on 257445f's image/build/udev-check.py (before they were added to its read list):
+PASSED tests/test_input_access.py::test_ri4_a_game_controller_line_that_matches_or_sets_more_still_stops_the_build[71-8bitdo-gdu.rules-ACTIO
+PASSED tests/test_input_access.py::test_ri4_a_game_controller_line_that_matches_or_sets_more_still_stops_the_build[71-8bitdo-gdu.rules-ACTIO
+PASSED tests/test_input_access.py::test_ri4_a_game_controller_line_that_matches_or_sets_more_still_stops_the_build[71-other-gdu.rules-ACTION
+PASSED tests/test_input_access.py::test_ri4_a_game_controller_line_that_matches_or_sets_more_still_stops_the_build[71-8bitdo-gdu.rules-ACTIO
+FAILED tests/test_input_access.py::test_ri4_control_the_bases_game_controller_lines_pass
+1 failed, 4 passed, 145 deselected in 0.61s

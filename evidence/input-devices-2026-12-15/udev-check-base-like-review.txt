@@ -1,0 +1,33 @@
+# The independent review of E-154 (RI-3, RI-4), 2026-12-15T13:33Z, UNIT, in a container: udev-check.py on the same kind of folder as
+# udev-check-base-like.txt (systemd v262.2's own rules.d, hwdb.d and tmpfiles.d, put together by evidence/fixes/real-pc/base/fixes/tools/base-like-root.py
+# with dev 5ad8a12's udev-check.py), built again, with 72-tgos-input-access.rules copied in. Not the base itself: Bazzite's and its packages' other rules and
+# hwdb files (OpenRGB's, Solaar's, Valve's, input-remapper's, libwacom's) are not in it.
+# sha256 of the hardware database file that the new check reads (the same file is tests/fixtures/udev/systemd-v262.2-60-input-id.hwdb):
+#   fae575e3b356ee630a7806b380915dbc88c74531f7099b43266625737f19f938  hwdb/60-input-id.hwdb
+# The last run uses a copy of the fix's udev-check.py whose KNOWN_HWDB is empty, to show which entries the list names. Its exit code is 1: the build would stop
+# on systemd's own file without the list.
+## b0cfa60's udev-check.py, with b0cfa60's rule
+udev-check: no rule gives input away or runs a program for a made-up device, except the 46 that were read
+exit 0
+## this fix's udev-check.py, with b0cfa60's rule (its hidraw line is not the one the new check has read)
+udev-check: usr/lib/udev/rules.d/72-tgos-input-access.rules:38 gives away /dev/hidraw*: SUBSYSTEM=="hidraw", KERNEL=="hidraw*", PROGRAM=="/usr/libexec/tgos/tgos-hid-keyboard %S%p", RESULT=="none", GOTO="tgos_input_access_end"
+exit 1
+## this fix's udev-check.py, with this fix's rule
+udev-check: no rule gives input away or runs a program for a made-up device, except the 60 that were read
+exit 0
+## the same, without systemd's 60-input-id.hwdb in udev-check's list of what was read (KNOWN_HWDB emptied in a copy): the 14 entries it names
+usr/lib/udev/hwdb.d/60-input-id.hwdb:67 the hardware database changes a property that 72-tgos-input-access.rules reads, so that it may pass a keyboard or a mouse over: id-input:modalias:input:b0003v07C0p1125*: ID_INPUT_MOUSE=
+usr/lib/udev/hwdb.d/60-input-id.hwdb:68 the hardware database changes a property that 72-tgos-input-access.rules reads, so that it may pass a keyboard or a mouse over: id-input:modalias:input:b0003v07C0p1125*: ID_INPUT_JOYSTICK=1
+usr/lib/udev/hwdb.d/60-input-id.hwdb:73 the hardware database changes a property that 72-tgos-input-access.rules reads, so that it may pass a keyboard or a mouse over: id-input:modalias:input:b0003v2516p01C9*: ID_INPUT_MOUSE=0
+usr/lib/udev/hwdb.d/60-input-id.hwdb:78 the hardware database changes a property that 72-tgos-input-access.rules reads, so that it may pass a keyboard or a mouse over: id-input:modalias:input:b0003v1781p0898*: ID_INPUT_JOYSTICK=1
+usr/lib/udev/hwdb.d/60-input-id.hwdb:95 the hardware database changes a property that 72-tgos-input-access.rules reads, so that it may pass a keyboard or a mouse over: id-input:modalias:input:b0005v045Ep0B22e0517*: ID_INPUT_JOYSTICK=1
+usr/lib/udev/hwdb.d/60-input-id.hwdb:106 the hardware database changes a property that 72-tgos-input-access.rules reads, so that it may pass a keyboard or a mouse over: id-input:modalias:input:b0003v046DpC098e0111-e0,1,2,3,* | id-input:modalias:input:b0003v046DpC0A9e0111-e0,1,2,3,*: ID_INPUT_KEYBOARD=0
+usr/lib/udev/hwdb.d/60-input-id.hwdb:110 the hardware database changes a property that 72-tgos-input-access.rules reads, so that it may pass a keyboard or a mouse over: id-input:modalias:input:b0005v046DpB35Fe0022*: ID_INPUT_MOUSE=0
+usr/lib/udev/hwdb.d/60-input-id.hwdb:118 the hardware database changes a property that 72-tgos-input-access.rules reads, so that it may pass a keyboard or a mouse over: id-input:modalias:input:b0003v046Dp408Ae0111*: ID_INPUT_MOUSE=0
+usr/lib/udev/hwdb.d/60-input-id.hwdb:122 the hardware database changes a property that 72-tgos-input-access.rules reads, so that it may pass a keyboard or a mouse over: id-input:modalias:input:b0003v046Dp4066e0111*: ID_INPUT_MOUSE=0
+usr/lib/udev/hwdb.d/60-input-id.hwdb:127 the hardware database changes a property that 72-tgos-input-access.rules reads, so that it may pass a keyboard or a mouse over: id-input:modalias:input:b0003v068Ep00F2*: ID_INPUT_JOYSTICK=1
+usr/lib/udev/hwdb.d/60-input-id.hwdb:132 the hardware database changes a property that 72-tgos-input-access.rules reads, so that it may pass a keyboard or a mouse over: id-input:modalias:input:b0003v044FpB68F*: ID_INPUT_JOYSTICK=1
+usr/lib/udev/hwdb.d/60-input-id.hwdb:145 the hardware database changes a property that 72-tgos-input-access.rules reads, so that it may pass a keyboard or a mouse over: id-input:modalias:input:b0003v26CEp01A2*: ID_INPUT_KEY=
+usr/lib/udev/hwdb.d/60-input-id.hwdb:150 the hardware database changes a property that 72-tgos-input-access.rules reads, so that it may pass a keyboard or a mouse over: id-input:modalias:input:b0003v06A3p0763*: ID_INPUT_JOYSTICK=1
+usr/lib/udev/hwdb.d/60-input-id.hwdb:154 the hardware database changes a property that 72-tgos-input-access.rules reads, so that it may pass a keyboard or a mouse over: id-input:modalias:input:b0003v11FFpA701*: ID_INPUT_JOYSTICK=1
+exit 1

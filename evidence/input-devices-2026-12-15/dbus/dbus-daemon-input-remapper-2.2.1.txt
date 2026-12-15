@@ -1,0 +1,34 @@
+dbus-daemon: D-Bus Message Bus Daemon 1.14.10, listening at unix:abstract=tgos-test-16213-dbus-daemon-input-remapper-2.2.1,guid=4fcb838bba14356482867fdb6b212a7e
+
+$ tgos-other: dbus-test-tool echo --name=inputremapper.Control
+exit 124 (owned the name and served until stopped)
+
+$ tgos-input: dbus-test-tool echo --name=inputremapper.Control
+exit 124 (owned the name and served until stopped)
+
+$ tgos-admin: dbus-test-tool echo --name=inputremapper.Control
+exit 124 (owned the name and served until stopped)
+
+$ root: dbus-test-tool echo --name=inputremapper.Control (in the background)
+running
+
+$ root: dbus-send --bus=unix:abstract=tgos-test-16213-dbus-daemon-input-remapper-2.2.1,guid=4fcb838bba14356482867fdb6b212a7e --print-reply --dest=inputremapper.Control /inputremapper/Control inputremapper.Control.hello string:tgos
+exit 0
+method return time=1797335685.836035 sender=:1.3 -> destination=:1.4 serial=3 reply_serial=2
+
+$ tgos-admin: dbus-send --bus=unix:abstract=tgos-test-16213-dbus-daemon-input-remapper-2.2.1,guid=4fcb838bba14356482867fdb6b212a7e --print-reply --dest=inputremapper.Control /inputremapper/Control inputremapper.Control.hello string:tgos
+exit 0
+method return time=1797335685.839834 sender=:1.3 -> destination=:1.5 serial=4 reply_serial=2
+
+$ tgos-input: dbus-send --bus=unix:abstract=tgos-test-16213-dbus-daemon-input-remapper-2.2.1,guid=4fcb838bba14356482867fdb6b212a7e --print-reply --dest=inputremapper.Control /inputremapper/Control inputremapper.Control.hello string:tgos
+exit 0
+method return time=1797335685.843288 sender=:1.3 -> destination=:1.6 serial=5 reply_serial=2
+
+$ tgos-other: dbus-send --bus=unix:abstract=tgos-test-16213-dbus-daemon-input-remapper-2.2.1,guid=4fcb838bba14356482867fdb6b212a7e --print-reply --dest=inputremapper.Control /inputremapper/Control inputremapper.Control.hello string:tgos
+exit 0
+method return time=1797335685.846436 sender=:1.3 -> destination=:1.7 serial=6 reply_serial=2
+
+dbus-daemon's own messages: dbus-daemon[16218]: [system] org.freedesktop.DBus.Error.AccessDenied: Failed to set fd limit to 65536: Operation not permitted
+
+dbus-broker's messages to the journal:
+(none)

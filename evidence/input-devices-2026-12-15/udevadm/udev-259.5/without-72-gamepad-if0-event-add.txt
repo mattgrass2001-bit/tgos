@@ -1,0 +1,96 @@
+Device path:
+  /devices/pci0000:00/0000:00:14.0/usb1/1-4/1-4:1.0/0003:1A2B:3C50.0007/input/input3/event3
+Device name:
+  event3
+Device number:
+  3
+Device ID:
+  c13:67
+Subsystem:
+  input
+Device node:
+  /dev/input/event3 (char 13:67)
+Inotify watch:
+  disabled
+Tags:
+  uaccess
+Properties:
+  ACTION=add
+  CURRENT_TAGS=:uaccess:
+  DEVNAME=/dev/input/event3
+  DEVPATH=/devices/pci0000:00/0000:00:14.0/usb1/1-4/1-4:1.0/0003:1A2B:3C50.0007/input/input3/event3
+  ID_INPUT=1
+  ID_INPUT_JOYSTICK=1
+  ID_INPUT_KEY=1
+  ID_PROCESSING=1
+  MAJOR=13
+  MINOR=67
+  SUBSYSTEM=input
+  TAGS=:uaccess:
+  UDEV_DATABASE_VERSION=1
+  USEC_INITIALIZED=14541485040
+Queued commands:
+  RUN{builtin} : uaccess
+Loaded shared library 'libselinux.so.1' via dlopen().
+This program is for debugging only, it does not run any program
+specified by a RUN key. It may show incorrect results, because
+some values may be different, or not available at a simulation run.
+
+Loading builtins...
+Failed to read $container of PID 1, ignoring: Permission denied
+Found container virtualization none.
+Trying to open "/etc/systemd/hwdb/hwdb.bin"...
+Trying to open "/etc/udev/hwdb.bin"...
+Trying to open "/usr/lib/systemd/hwdb/hwdb.bin"...
+Trying to open "/usr/lib/udev/hwdb.bin"...
+hwdb.bin does not exist, please run 'systemd-hwdb update'.
+Loaded shared library 'libkmod.so.2' via dlopen().
+Loaded kernel module index.
+Using default interface naming scheme 'v259'.
+Skipping file '/usr/lib/systemd/network/80-container-vb.network', suffix is not '.link'.
+Skipping file '/usr/lib/systemd/network/80-container-ve.network', suffix is not '.link'.
+Skipping file '/usr/lib/systemd/network/80-auto-link-local.network.example', suffix is not '.link'.
+Skipping file '/usr/lib/systemd/network/80-container-vz.network', suffix is not '.link'.
+Skipping file '/usr/lib/systemd/network/80-wifi-station.network.example', suffix is not '.link'.
+Skipping file '/usr/lib/systemd/network/80-container-host0.network', suffix is not '.link'.
+Skipping file '/usr/lib/systemd/network/80-vm-vt.network', suffix is not '.link'.
+Skipping file '/usr/lib/systemd/network/80-6rd-tunnel.network', suffix is not '.link'.
+Skipping file '/usr/lib/systemd/network/80-wifi-adhoc.network', suffix is not '.link'.
+Skipping file '/usr/lib/systemd/network/89-ethernet.network.example', suffix is not '.link'.
+Skipping file '/usr/lib/systemd/network/80-wifi-ap.network.example', suffix is not '.link'.
+Loaded link configuration context.
+Loading builtins done.
+
+Loading udev rules files...
+Reading rules file: /usr/lib/udev/rules.d/42-logitech-unify-permissions.rules
+Reading rules file: /usr/lib/udev/rules.d/50-udev-default.rules
+Reading rules file: /usr/lib/udev/rules.d/60-game-devices.rules
+Reading rules file: /usr/lib/udev/rules.d/60-input-id.rules
+Reading rules file: /usr/lib/udev/rules.d/60-openrgb.rules
+Reading rules file: /usr/lib/udev/rules.d/60-steam-input.rules
+Reading rules file: /usr/lib/udev/rules.d/65-test-debug-appliance.rules
+Reading rules file: /usr/lib/udev/rules.d/70-uaccess.rules
+Reading rules file: /usr/lib/udev/rules.d/73-seat-late.rules
+Loading udev rules files done.
+
+Processing udev rules (verbose logs can be shown by -v/--verbose)...
+event3: /usr/lib/udev/rules.d/60-input-id.rules:5 IMPORT{builtin}="input_id": Importing properties from results of builtin command "input_id".
+input3: capabilities/ev raw kernel attribute: 1b
+input3: capabilities/abs raw kernel attribute: 3
+input3: capabilities/rel raw kernel attribute: 0
+input3: capabilities/key raw kernel attribute: 7fff000000000000 0 8000000000 0 0
+input3: properties raw kernel attribute: 0
+event3: test_key: checking bit block 0 for any keys; found=no
+event3: test_key: checking bit block 64 for any keys; found=no
+event3: test_key: checking bit block 128 for any keys; found=yes
+event3: /usr/lib/udev/rules.d/60-input-id.rules:6 IMPORT{builtin}="hwdb --subsystem=input --lookup-prefix=id-input:modalias:": Importing properties from results of builtin command "hwdb --subsystem=input --lookup-prefix=id-input:modalias:".
+event3: /usr/lib/udev/rules.d/60-input-id.rules:6 IMPORT{builtin}="hwdb --subsystem=input --lookup-prefix=id-input:modalias:": Failed to run builtin "hwdb --subsystem=input --lookup-prefix=id-input:modalias:": Invalid argument
+event3: /usr/lib/udev/rules.d/60-input-id.rules:9 IMPORT{builtin}="hwdb 'id-input:usb:v$attr{id/vendor}p$attr{id/product}:name:$attr{name}:'": Importing properties from results of builtin command "hwdb 'id-input:usb:v1a2bp3c50:name:Test_Gamepad:'".
+event3: /usr/lib/udev/rules.d/60-input-id.rules:9 IMPORT{builtin}="hwdb 'id-input:usb:v$attr{id/vendor}p$attr{id/product}:name:$attr{name}:'": Failed to run builtin "hwdb 'id-input:usb:v1a2bp3c50:name:Test_Gamepad:'": Invalid argument
+event3: /usr/lib/udev/rules.d/73-seat-late.rules:16 RUN{builtin}+="uaccess": Set command: uaccess
+Processing udev rules done.
+
+
+Unloaded hardware database.
+Unloaded kernel module index.
+Unloaded link configuration context.

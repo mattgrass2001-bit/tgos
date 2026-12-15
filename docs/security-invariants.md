@@ -615,7 +615,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
 
 - **Rule:** an installed TGOS accepts an image under the project's namespace (`namespace` in
   `data/update-source.json`) only with a sigstore signature made for that repository by one of its two update keys, and
-  puts this rule back at every start, before `uupd` and `uupd-manual` run. On `dev` (0.1.8, the second audit's fix) it
+  puts this rule back at every start, before `uupd` and `uupd-manual` run. On `dev` (0.1.9, unreleased; the second audit's fix) it
   also puts back the two key files that the rule names, and rpm-ostree asks for an administrator's password before a
   program of the desktop user rolls the PC back, drops a loaded update, or stops, locks or blocks root's update (UNIT; not
   closed: uupd's own checks of load, memory and network, which any program can make fail at the update's time).

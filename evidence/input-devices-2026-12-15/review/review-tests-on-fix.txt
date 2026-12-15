@@ -1,0 +1,23 @@
+# The independent review's own tests (test_review_input.py, copied here with its paths cleaned) on this branch after the fixes, before the commit.
+# In a container, Python 3.13.18, 2026-12-15T13:40Z. TGOS_REVIEW_SRC held Linux master's drivers/hid/hid-logitech-dj.c (sha256 9f972112...).
+# Command: TGOS_REVIEW_SRC=<folder> PYTHONPATH=src:tests python3 -m pytest -q -p no:cacheprovider evidence/input-devices-2026-12-15/review/test_review_input.py -rA --tb=line
+# RI-1, RI-3, RI-4 and RI-5 pass. The two RI-2 tests fail by design: they ask that Logitech's G mice keep their HID++ interface, and the fix keeps
+# taking it (the interface declares a keyboard). The cost is written down instead (D-075 alternatives (6) and (8), docs/linux-annoyances.md).
+# The worktree's path in the two failure lines is shortened to <worktree>.
+.FF...                                                                   [100%]
+=================================== FAILURES ===================================
+E   AssertionError: OpenRGB/Solaar lose the mouse's HID++ (lighting, DPI) interface
+    assert False is True
+<worktree>/evidence/input-devices-2026-12-15/review/test_review_input.py:72: AssertionError: OpenRGB/Solaar lose the mouse's HID++ (lighting, DPI) interface
+E   AssertionError: OpenRGB loses every Lightspeed G mouse
+    assert False is True
+<worktree>/evidence/input-devices-2026-12-15/review/test_review_input.py:82: AssertionError: OpenRGB loses every Lightspeed G mouse
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED evidence/input-devices-2026-12-15/review/test_review_input.py::test_ri1_a_valve_controller_over_bluetooth_keeps_its_hidraw_node
+PASSED evidence/input-devices-2026-12-15/review/test_review_input.py::test_ri3_udev_check_stops_a_rule_that_gives_a_keyboards_usb_node_back
+PASSED evidence/input-devices-2026-12-15/review/test_review_input.py::test_ri4_udev_check_stops_a_rule_that_calls_a_keyboard_a_joystick
+PASSED evidence/input-devices-2026-12-15/review/test_review_input.py::test_ri5_a_touchpad_node_under_a_tagged_device_loses_the_access
+FAILED evidence/input-devices-2026-12-15/review/test_review_input.py::test_ri2_a_wired_logitech_g_mouse_keeps_its_hidpp_interface
+FAILED evidence/input-devices-2026-12-15/review/test_review_input.py::test_ri2_a_lightspeed_mouse_keeps_its_hidraw_node
+2 failed, 4 passed in 5.73s
