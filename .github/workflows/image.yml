@@ -17,7 +17,8 @@ name: TGOS image
 # cleanup -p" before the restart avoids that). A PC with local rpm-ostree changes (added packages, overrides, initramfs settings) is updated by rpm-ostree, which refuses a base that
 # is older than its own; within the same Bazzite base that never happens. Across a base change those PCs stay on the bad version until a newer one comes; their owners can go back
 # with "sudo rpm-ostree upgrade --allow-downgrade", or start the previous version from the boot menu and run "ujust tgos-updates hold". A take-back version that the project
-# builds with the bad version's date as IMAGE_DATE_FLOOR in lab/bases.sh is meant to reach them (D-088; not yet tried in a VM).
+# builds with the bad version's date as IMAGE_DATE_FLOOR in lab/bases.sh is meant to reach them (D-088; not yet tried in a VM). The job "stable" shows both images' dates
+# and warns, without stopping, when the version it gives to all PCs is dated before the one they have (E-149).
 #
 # How the comparison works: the lab writes the digest of every image that passed the whole release test into release/tested-images.json. The build is reproducible, so GitHub's own build has
 # to arrive at the same digest. The job "sign" has the signing key. It never runs anything from the image; it signs exactly the digest in that file and nothing else.

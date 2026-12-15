@@ -862,7 +862,11 @@ Open decisions that only the project's owner can take are not recorded here unti
   reasons in the context. An active health check: not added; the review left it at documentation (UY-7), and the records
   give no further reason.
 - **Consequences:** a hang or a black screen does not trigger the way back; the user picks the previous version in the
-  boot menu ([protected-gaming-mode.md](protected-gaming-mode.md) §6). Since 0.1.7 every release build runs the helper
+  boot menu ([protected-gaming-mode.md](protected-gaming-mode.md) §6). *Corrected on 2026-12-15 (E-177, read in greenboot's
+  source):* a hang at a new version's first start is never counted, because greenboot sets its counter only after a failed
+  check. A hang after a failed check is counted, one start per restart. A kernel that GRUB cannot start at the first start
+  after an update brings the previous version back in the same start, until the daily update loads it again
+  ([KI-10](known-issues.md), [record](../evidence/fixes/boot-counting/README.md)). Since 0.1.7 every release build runs the helper
   against the real bootc, ostree and rpm-ostree in containers: 241 facts in 28 scenarios (VIRTUAL, E-057).
 - **Evidence:** [review record](../evidence/fixes/updates/review-0.1.6.md); [architecture.md](architecture.md) §7;
   E-055, E-057.
@@ -2580,6 +2584,8 @@ Open decisions that only the project's owner can take are not recorded here unti
   it again (or a newer version) and removes it the usual way. ostree removes the unfinalized deployment's files at its next cleanup.
   The rpm-ostree path keeps D-061's wait. UNIT only: read in ostree's, bootc's, uupd's, systemd's and rpm-ostree's source
   ([source.txt](../evidence/fixes/bootc-shutdown/source.txt)); never seen at a real shutdown, in a VM or on a PC.
+  *Found on 2026-12-15 (E-177):* greenboot's trigger names the locked deployment as the next start all the same, and at the next start
+  greenboot runs `bootc rollback`, so the PC goes back one version too far ([KI-116](known-issues.md); THEORETICAL). A fix follows.
 - **Evidence:** `tests/test_failed_updates.py`, [record](../evidence/fixes/bootc-shutdown/README.md).
 
 ### D-087

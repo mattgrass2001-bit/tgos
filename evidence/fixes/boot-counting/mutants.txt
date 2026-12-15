@@ -1,0 +1,34 @@
+unchanged copy (one lab event log): passes
+M1 greenboot sets the counter at the update: caught by: set_boot_counter_at is called only by set_boot_counter, and set_boot_c; at a shutdown with any staged deployment greenboot sets greenboot_next
+M2 greenboot sets the counter on a pass too: caught by: set_boot_counter_at is called only by set_boot_counter, and set_boot_c
+M3 08_greenboot.cfg of v0.16.6 loses its final newline: caught by: 08_greenboot.cfg ends with a newline (without one, bootupd's '### END'
+M3b 08_greenboot.cfg of v0.16.4 gets a final newline: caught by: 08_greenboot.cfg ends with a newline (without one, bootupd's '### END'
+M4 a second block counts without boot_counter: caught by: 08_greenboot.cfg's commands are exactly the twelve listed below (one c
+M6 the health check is also wanted by emergency.target: caught by: the health check is pulled in only by multi-user.target and greenboot-
+M7 the trigger writes boot_counter through set_grub_var: caught by: the only writes of boot_counter in the crate's code (tests left out) a; at a shutdown with any staged deployment greenboot sets greenboot_next
+M10 set_fallback_at also writes boot_counter: caught by: the only writes of boot_counter in the crate's code (tests left out) a
+M11 health_check writes boot_counter at its start: caught by: the only writes of boot_counter in the crate's code (tests left out) a
+M5 the fallback variable is renamed: caught by: at a shutdown with any staged deployment greenboot sets greenboot_next
+M8 the GRUB fallback branch rolls back nothing: caught by: at the next start, any other deployment than that id is taken for GRUB
+N1 handler.rs writes boot_counter with grub2-editenv: caught by: the only writes of boot_counter in the crate's code (tests left out) a
+N2 greenboot.rs writes boot_counter through set_grub_str_var: caught by: the only writes of boot_counter in the crate's code (tests left out) a
+N3 main.rs writes through a key in a variable: caught by: the only writes of boot_counter in the crate's code (tests left out) a
+N4 mount.rs calls set_boot_counter_at: caught by: the only writes of boot_counter in the crate's code (tests left out) a; set_boot_counter_at is called only by set_boot_counter, and set_boot_c
+N5 set_grub_var itself writes boot_counter: caught by: the only writes of boot_counter in the crate's code (tests left out) a
+N6 a failed check no longer writes boot_success=0: caught by: a passing check sets boot_success=1 and clears the counter; a failed c
+N7 a pass no longer clears the counter: caught by: a passing check sets boot_success=1 and clears the counter; a failed c
+N8 the trigger looks at bootc's downloadOnly: caught by: at a shutdown with any staged deployment greenboot sets greenboot_next
+N9 the trigger also sets a third variable: caught by: at a shutdown with any staged deployment greenboot sets greenboot_next
+N10 the trigger unit no longer stops before finalization: caught by: that runs when the trigger unit stops, which is ordered after ostree-f
+N11 the fallback test also asks whether the booted deployment is the default: caught by: at the next start, any other deployment than that id is taken for GRUB
+N12 a normal start keeps fallback armed: caught by: a start of the expected deployment clears fallback before the checks; 
+N13 greenboot-success.target gets an [Install] section: caught by: the health check is pulled in only by multi-user.target and greenboot-
+N14 the counter is set when one exists already: caught by: set_boot_counter_at is called only by set_boot_counter, and set_boot_c
+N15 bootupd puts a newline before its END line: caught by: bootupd writes '### END <name> ###' straight after a fragment's text, 
+N16 GRUB's save_env keeps a variable that is not set: caught by: GRUB's save_env deletes a named variable that is not set (so `save_env
+N17 greenboot main loses UnfinalizedUpdate: caught by: greenboot main tells an update that was never finalized (booted deploy
+N18 a test module before the code hides a write: caught by: the only writes of boot_counter in the crate's code (tests left out) a
+N19 a lab event log has a plain `save_env boot_success`: caught by: lab event logs under evidence/ with that glued line: 1; with a plain `
+C1 a test module writes boot_counter (tests are left out): passes
+C2 a comment names set_boot_counter(: passes
+30 planted faults, 2 controls: all as expected

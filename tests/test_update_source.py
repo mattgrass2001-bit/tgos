@@ -719,6 +719,10 @@ SKOPEO = """#!/usr/bin/env bash
 policy=""; [[ "$1" == --policy ]] && policy=" [$(grep -o '"keyDatas":[^]]*' "$2")]"
 echo "$*$policy" >>"$LOG"
 case "$*$policy" in
+  *inspect*Created*tgos-nvidia:stable) echo "${STABLE_DATE_NVIDIA:-$STABLE_DATE}" ;;
+  *inspect*Created*:stable) echo "$STABLE_DATE" ;;
+  *inspect*--no-creds*Created*tgos-nvidia:*) echo "${NEW_DATE_NVIDIA:-$NEW_DATE}" ;;
+  *inspect*--no-creds*Created*) echo "$NEW_DATE" ;;
   *inspect*--no-creds*) [[ "$PRIVATE" != 1 ]] || { echo denied >&2; exit 1; }; echo "$UPLOADED" ;;
   *inspect*io.tgos.version*) [[ -n "$NOW_STABLE" ]] || exit 1; echo "$NOW_STABLE" ;;
   *inspect*) echo "$UPLOADED" ;;
@@ -753,8 +757,12 @@ def sign(tmp_path, **env):
     return in_container(tmp_path, "sign-in-container.sh", **({"SIGNING_KEY": "the passphrase\nline 1 of the key\nline 2\n", "RUN": "77", "VER": "0.1.7", "KEYS_NOW": '["now"]', "BEFORE": "0.1.6", "KEYS_BEFORE": '["before"]'} | env))
 
 
+DEC07, NOV25 = "1796618635 2026-12-07T04:43:55Z", "1795621235 2026-11-25T15:40:35Z"                                # 0.1.8's and 0.1.7's desktop images on ghcr.io
+
+
 def stable(tmp_path, **env):
-    return in_container(tmp_path, "stable-in-container.sh", **({"VERSION": "0.1.7", "KEYS": json.dumps({"0.1.6": ["six"], "0.1.7": ["seven"], "0.1.8": ["eight"]})} | env))
+    return in_container(tmp_path, "stable-in-container.sh", **({"VERSION": "0.1.7", "KEYS": json.dumps({"0.1.6": ["six"], "0.1.7": ["seven"], "0.1.8": ["eight"]}),
+                                                                "NEW_DATE": DEC07, "STABLE_DATE": DEC07} | env))
 
 
 @linux
@@ -804,6 +812,52 @@ def test_stable_does_not_move_if_a_pc_could_not_take_the_version(tmp_path, env, 
     """Review PC-6 and UY-4: the check was logged in. A package is private at first, and then no PC can load it, although the workflow says "published"."""
     r, log = stable(tmp_path, **env)
     assert r.returncode != 0 and says in r.stderr and not [c for c in log if c.startswith("copy") and c.endswith(":stable")]
+
+
+@linux
+@pytest.mark.parametrize("new, now, warned", [(NOV25, DEC07, True), (DEC07, DEC07, False), (DEC07, NOV25, False), ("1796618642 2026-12-07T04:44:02Z", DEC07, False)])
+def test_stable_warns_but_moves_when_the_new_version_is_dated_before_the_current_one(tmp_path, new, now, warned):
+    """KI-09, E-145: a PC with added packages is updated by rpm-ostree, which refuses an image dated before the one it runs. So `stable` back from 0.1.8 to 0.1.7 reaches
+    every PC except those. The move goes on (it is right for every other PC), but the run says so, and names the date floor (D-088) that would take those PCs back too."""
+    r, log = stable(tmp_path, NOW_STABLE="0.1.8", NEW_DATE=new, STABLE_DATE=now)
+    assert r.returncode == 0, r.stderr
+    warnings = [line for line in r.stdout.splitlines() if line.startswith("::warning::")]
+    assert len(warnings) == (2 if warned else 0)                                                                         # once for each image
+    if warned:
+        assert all(f"is dated {new.split()[1]}, before 0.1.8 ({now.split()[1]})" in w and "KI-09" in w and "IMAGE_DATE_FLOOR" in w for w in warnings)
+        assert "ghcr.io/somebody/tgos:0.1.7" in warnings[0] and "ghcr.io/somebody/tgos-nvidia:0.1.7" in warnings[1]
+    assert f"image date of 0.1.7 {new.split()[1]}, of 0.1.8 {now.split()[1]}" in r.stdout
+    dates = [c for c in log if "Created" in c]
+    assert len(dates) == 4 and all(c.endswith(":0.1.7") and "--no-creds" in c for c in dates[0::2]) and all(c.endswith(":stable") and "--authfile" in c for c in dates[1::2])
+    assert [c for c in log if c.startswith("copy") and c.endswith(":stable")] == [log[-2], log[-1]]                   # moved all the same, as the very last steps
+
+
+@linux
+@pytest.mark.parametrize("floor, warned", [("1796618642 2026-12-07T04:44:02Z", []), ("1796618635 2026-12-07T04:43:55Z", ["tgos-nvidia"])])
+def test_each_image_is_compared_with_its_own_date(tmp_path, floor, warned):
+    """D-088: 0.1.8's NVIDIA image is dated 7 s after its desktop image. A take-back built with the later date as its floor reaches both; with the desktop's date,
+    PCs with the NVIDIA image and added packages would still refuse it, and the run must say so for that image only."""
+    r, _ = stable(tmp_path, NOW_STABLE="0.1.8", NEW_DATE=floor, STABLE_DATE=DEC07, STABLE_DATE_NVIDIA="1796618642 2026-12-07T04:44:02Z")
+    assert r.returncode == 0, r.stderr
+    assert [w.split("::warning::ghcr.io/somebody/")[1].split(":")[0] for w in r.stdout.splitlines() if w.startswith("::warning::")] == warned
+    assert "tgos-nvidia: image date of 0.1.7 %s, of 0.1.8 2026-12-07T04:44:02Z" % floor.split()[1] in r.stdout
+
+
+@linux
+@pytest.mark.parametrize("new, now", [("", DEC07), (DEC07, ""), ("not a date", DEC07), ("1796618635", DEC07)])
+def test_stable_warns_but_moves_when_the_dates_cannot_be_read(tmp_path, new, now):
+    r, log = stable(tmp_path, NOW_STABLE="0.1.8", NEW_DATE=new, STABLE_DATE=now)
+    assert r.returncode == 0, r.stderr
+    assert [line for line in r.stdout.splitlines() if line.startswith("::warning::")] == \
+        [f"::warning::The image dates of ghcr.io/somebody/{n}:0.1.7 and ghcr.io/somebody/{n}:stable could not be read, so it is not known whether PCs with added packages "
+         "take 0.1.7 (KI-09)." for n in ("tgos", "tgos-nvidia")]
+    assert [c for c in log if c.startswith("copy") and c.endswith(":stable")] == [log[-2], log[-1]]
+
+
+@linux
+def test_the_first_stable_compares_no_dates(tmp_path):
+    r, log = stable(tmp_path, NOW_STABLE="", NEW_DATE=NOV25, STABLE_DATE=DEC07)
+    assert r.returncode == 0 and "::warning::" not in r.stdout and not [c for c in log if "Created" in c]
 
 
 # --- the developer builds --------------------------------------------------------------------------------------------------------------------------------------------------------
