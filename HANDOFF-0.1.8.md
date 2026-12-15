@@ -326,6 +326,9 @@ Commit and push after every step: a usage limit can stop any run at any moment.
    The build of `da185ea` (run 49473766834; PRs 16 to 19) passed both build jobs, and in both the step of `base-rule.sh` printed
    both messages; its publishing job was cancelled by the next push to `dev` (PR 20), so this run published nothing. `da185ea` is
    pinned as the branch `release/0.1.8-candidate` for the release run (step 8).
+   *Since 2026-12-15 ([D-065](docs/decisions.md#d-065)):* a later candidate is pinned as a branch `release/...` at a commit of `dev`
+   that contains this rule, and the push of that branch builds both images with every check (`image-check.yml`); a push to `dev`
+   cannot cancel that build, so `dev` need not be held still.
 8. **The release run** ([README.md](README.md#build-a-release-lab)): set `TGOS_RELEASED` (`image/Containerfile:40`) to the release day,
    then `bash lab/release-all.sh --from m6-protected-0.1.7`. Its steps, from the script's header:
    1. build: unit tests, both images, a bit-identical rebuild, signed publication in the lab (`lab/release-build.sh`, `evidence/M4/0.1.8`);

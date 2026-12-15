@@ -81,6 +81,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-055](#d-055) | An AMD card that amdgpu would power down through ATPX on a desktop stays powered (udev rule) | accepted | 2026-12-15 |
 | [D-060](#d-060) | A loaded update gets the kernel parameters of its `kargs.d` also on the `rpm-ostree` path | accepted | 2026-12-15 |
 | [D-061](#d-061) | At a shutdown during an update, the check for failed versions waits for rpm-ostree's service | accepted | 2026-12-15 |
+| [D-065](#d-065) | A release candidate is pinned on a branch `release/...` and built there, not as a build of `dev` | accepted | 2026-12-15 |
 
 ## Records
 
@@ -1220,3 +1221,36 @@ Open decisions that only the project's owner can take are not recorded here unti
   was read in the units and not seen in a VM.
 - **Evidence:** E-132, [record](../evidence/fixes/failed-updates/README.md),
   [shutdown-source.txt](../evidence/fixes/failed-updates/shutdown-source.txt); `tests/test_failed_updates.py`.
+
+
+### D-065
+
+**A release candidate is pinned on a branch `release/...` and built there, not as a build of `dev`**
+
+- **Status:** accepted. It adds to [D-013](#d-013) and changes nothing that a PC receives.
+- **Decided:** 2026-12-15, by the coordinator of the 0.1.8 work, after the release run had to wait for a passing GitHub build.
+- **Context:** before the lab's release run, the commit to be released needs a GitHub build of both images that passes every
+  check of the image build (HANDOFF-0.1.8.md, step 7). Only pushes to `dev` built a commit of `dev`, and a newer push to `dev`
+  cancels the running dev build (one group, D-013). On 2026-12-15 several threads merged into `dev` within minutes; the dev
+  builds of `c8e5306` and `9f72edd` were cancelled whole, those of `da185ea`, `a0a9663`, `c710df5` and `38401b7` in part, and
+  merges into `dev` had to be held still for a quarter of an hour before the build jobs of `da185ea` could pass.
+- **Decision:** the candidate is pinned as a branch `release/...` (for example `release/0.1.8-candidate-2`) at the chosen commit
+  of `dev`. A push to such a branch starts `.github/workflows/image-check.yml`: both images built with every check, with the
+  build id of a release (`DEV=0`), read access only, no secret, nothing uploaded, in a group of its own for each branch. A push
+  to `dev` cannot cancel it.
+- **Rejected alternatives and why:**
+  1. Holding merges into `dev` while the candidate's dev build runs: it worked once, but it stops every other thread for 30 to
+     45 minutes per candidate, and one forgotten merge starts the wait again.
+  2. A dev build that a newer push does not cancel: the dev builds publish `tgos-dev:latest`, and an older build that ends last
+     would publish an older image as the latest.
+  3. "Run workflow" by hand without a version on the candidate branch (`image.yml`, a trial build): it also builds without
+     uploading, but someone has to start it, and it shares its group with the tag builds, so a trial build of a candidate can
+     hold a release up.
+  4. Adding the branches to `image.yml`'s push trigger: that workflow can write packages and holds the signing key in two jobs;
+     a build that needs neither stays in the workflow that has neither.
+- **Consequences:** a commit pinned this way must contain the trigger, so this works for commits of `dev` after it was merged.
+  A candidate branch is built as the tag will be, which a dev build is not (its build id names the commit). The branch's build
+  is the record of step 7; the lab's release run (step 8) builds the images again and does not need GitHub's images.
+- **Evidence:** `.github/workflows/image-check.yml`, `tests/test_update_source.py`
+  (`test_a_release_branch_is_built_like_the_tag_and_no_push_to_dev_cancels_it`),
+  [build-and-test.md](build-and-test.md#what-starts-what); the cancelled runs are listed on GitHub under the workflow "TGOS image".
