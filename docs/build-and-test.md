@@ -589,6 +589,31 @@ why, and what was not shown. A choice between alternatives also gets a record in
    every new evidence folder before a commit; it came with 1a67945 (2026-12-10). It does not look for serial numbers, disk ids, MAC
    addresses, the names of a TPM's keys or its EK certificate: cut those by hand and say so in the file, as the notes at the
    end of [evidence/README.md](../evidence/README.md) record.
+
+   It also looks **inside archives** (E-157, `tools/archive_privacy.py`): tar (plain, gzip, xz, bz2, and several tars one
+   after another), zip (also behind a self-extracting stub), and single `.gz`, `.xz`, `.bz2` files, found by their contents and
+   not by their names. It checks member names, link targets, tar owner names (`uname`, `gname`), pax headers, zip comments and
+   extra fields, the header of every gzip member, and the content of every member, for the same names. One level of nesting
+   is read; an archive inside that is reported as not read, as is a damaged inner archive (the scan goes on), anything over
+   256 MiB decompressed or 100,000 members, a 7z, rar, cpio, ar, lz4, lzo or cab file, and a `.zst` file on a Python older
+   than 3.14. It never rewrites an archive: a hit prints `ARCHIVE, not changed:` with the place, and the fix is to redact the
+   files and make the archive again with `tar --owner=0 --group=0 --numeric-owner -c...` (or `--owner=user --group=user`). A
+   names-only check misses what an archive's headers hold, which is how a local account name reached a pushed `.tar.xz` once.
+
+   It also reads **UTF-16 text**, which Windows tools write (Windows PowerShell 5.1's `>`, `.reg` exports, event logs, UEFI
+   variable names) and in which a zero byte stands between the letters: a file with a byte order mark whole, else every run
+   of three or more printable ASCII characters. A name there, or in a binary file, prints `UTF-16 TEXT, not changed:` or
+   `BINARY, not changed:`; cut it by hand or make the file again. Links are reported and never followed, other files that are
+   not regular are not read, and printed paths have the names replaced. The run ends with exit status 1 when something was
+   reported and not changed, 3 when something could not be read, 0 otherwise.
+   `tests/test_archive_privacy.py` runs in the unit tests on every pull request and needs no private names: it reads every
+   archive in the repository (a walk of the files, not `git ls-files`) and the UTF-16 strings of every file with zero bytes,
+   and fails on a tar owner that is not `""`, `root` or `user` (a nameless id must be 0 or 1000), a home path of anyone but
+   `user` (Windows' and macOS's own folders and placeholders such as `$USER` pass), an e-mail address (other than
+   `example.*`, `.invalid` and a few project and vendor addresses), a MAC address, a disk id (`ata-`, `wwn-`, `nvme-`,
+   `scsi-`, `usb-...-0:0`), a certificate, a private key or a PGP block, in a name, a header or a member (in a binary member,
+   in its printable strings). Serial numbers in free text and the names of a TPM's keys are still not looked for, in archives
+   or outside them. What else is not read: [record](../evidence/fixes/archive-privacy-2026-12-15/README.md#not-covered).
 2. Scan the diff for personal data ([CLAUDE.md](../CLAUDE.md), rule 4), run the link check on the changed documents, and run
    the unit tests if code or data changed.
 3. When a fact about the current state changes, update [status.md](status.md) and search the other documents for the old
