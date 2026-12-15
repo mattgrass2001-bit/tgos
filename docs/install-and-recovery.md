@@ -219,7 +219,10 @@ that ISO, §6). Set up the firmware (§1) first.
    - Wait for "Complete!" and press **Reboot System**. **Since 0.1.8 one more page comes: it shows the questions of step 5 and
      the answers** ([picture](../evidence/fixes/real-pc/installer/04-page-before-the-restart.png)). Write them down or take a
      photo, then press **Restart now**; the button works after five seconds. If nobody presses it, the PC restarts by itself
-     after 30 minutes. The page does not come if step 5 will not come.
+     after 30 minutes. The page does not come if step 5 will not come. On `dev` (E-137, not in a released version yet): if
+     Secure Boot was off during the installation, step 5 does not come, and the page says instead how to turn Secure Boot on
+     without locking TGOS out, in the order of [§7.2](#72-bad-shim-signature-the-kernels-key-is-missing) steps 2 to 5
+     **[UNTESTED]** in a real installer.
    - Remove the stick when the screen goes dark. **Stay at the PC: the next screen needs you.**
 5. **Confirm the key. Do not just press Enter here.** The restart shows a blue screen
    ([picture](../evidence/M5/0.1.4/by-hand/07-mokmanager.png)) and waits. This is not a crash: it asks whether the PC may
