@@ -1,0 +1,10 @@
+== new
+e bits: 3071 cert sizes: 1341
+no chain                     cpu=  0.00s  (False, 'untrusted', ['no trusted issuer found for CN=S'])
+16 big-e certs               cpu=  0.52s  (False, 'untrusted', ['certificate chain too long'])
+16 big-e certs, reversed     cpu=  0.52s  (False, 'untrusted', ['certificate chain too long'])
+== old
+e bits: 3072 cert sizes: 1341
+no chain                     cpu=  0.01s  (False, 'untrusted', ['no trusted issuer found for CN=S'])
+16 big-e certs               cpu=  0.03s  (False, 'untrusted', ['certificate chain too long'])
+16 big-e certs, reversed     cpu=  0.53s  (False, 'untrusted', ['certificate chain too long'])

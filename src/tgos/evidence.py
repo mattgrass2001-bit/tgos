@@ -18,6 +18,8 @@ import binascii
 import hashlib
 import ipaddress
 import json
+import math
+import re
 from dataclasses import asdict, dataclass, field
 from urllib.parse import urlsplit
 
@@ -26,6 +28,7 @@ NONCE_LABEL = b"tgos-attest-v1"
 # PCR 10 (IMA) is quoted so that the IMA list, read right after the quote, can be bound by replay: its first entry,
 # boot_aggregate, seals PCRs 0-9 as they were when the kernel started (review eventlog-1/policy-2, eventlog/ima.py).
 QUOTE_PCRS = (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15)
+QUOTE_BANK = "sha256"    # the one PCR bank the agent quotes and the verifier replays; it refuses quotes over others
 REQUIRED_BOUND_PCRS = (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 14)         # replayable from the firmware event log
 
 
@@ -69,12 +72,89 @@ def verifier_url_problem(url: str | None, allow_insecure_http: bool = False) -> 
     return None
 
 
+def _one_value_per_key(pairs: list) -> dict:
+    out = {}
+    for key, value in pairs:
+        if key in out:
+            raise ValueError(f"duplicate JSON key {key[:60]!r}")
+        out[key] = value
+    return out
+
+
+def _finite_number(text: str) -> float:
+    value = float(text)
+    if not math.isfinite(value):
+        raise ValueError(f"number {text[:40]} is not finite")
+    return value
+
+
+def _no_constant(name: str):
+    raise ValueError(f"non-standard JSON constant {name}")
+
+
+_SURROGATE = re.compile("[\ud800-\udfff]")
+
+
+def refuse_unpaired_surrogates(doc) -> None:
+    """ValueError if a string anywhere in `doc`, key or value, holds a surrogate code point. In a document read from JSON
+    that is an unpaired surrogate: an escape such as "\\ud800" without its pair, or a surrogate's own UTF-8 bytes, both
+    of which json.loads lets through. Such text is not I-JSON (RFC 7493 section 2.1): UTF-8 cannot carry it, so printing
+    it fails, and readers disagree about it (Go's encoding/json reads U+FFFD, Rust's serde_json refuses it), so a
+    signature over it does not verify everywhere (review RV-1, RV-2). The walk is cheap: str.isascii() costs nothing,
+    and only a string with a non-ASCII character is searched."""
+    stack = [doc]
+    while stack:
+        item = stack.pop()
+        if isinstance(item, str):
+            if not item.isascii() and _SURROGATE.search(item):
+                raise ValueError("unpaired surrogate in a JSON string (not I-JSON, RFC 7493 section 2.1)")
+        elif isinstance(item, dict):
+            stack.extend(item)
+            stack.extend(item.values())
+        elif isinstance(item, (list, tuple)):
+            stack.extend(item)
+
+
+def strict_json_loads(data: str | bytes):
+    """json.loads for a document that another party wrote, read the way a signature over it is checked: one value per
+    key (with two "result" keys, a reader that keeps the first would see another verdict than the one signed, audit
+    VER-3), finite numbers only (1e999 parses to infinity, which standard JSON cannot carry back, audit VER-5), no
+    NaN or Infinity, and no unpaired surrogate (refuse_unpaired_surrogates, review RV-1 and RV-2). Nesting too deep for
+    the parser is a ValueError too, not a RecursionError (audit VER-4), so every refusal is a ValueError."""
+    try:
+        doc = json.loads(data, object_pairs_hook=_one_value_per_key, parse_float=_finite_number,
+                         parse_constant=_no_constant)
+    except RecursionError:
+        raise ValueError("JSON document is nested too deeply") from None
+    refuse_unpaired_surrogates(doc)
+    return doc
+
+
 def b64(data: bytes | None) -> str | None:
     return None if data is None else base64.b64encode(data).decode()
 
 
+def strict_b64decode(text: str | bytes) -> bytes:
+    """base64 in its one spelling, the one base64.b64encode writes: the standard alphabet, '=' padding, and the bits
+    that carry no data zero. Anything else is a binascii.Error (a ValueError). validate=True alone checks only the
+    alphabet; the low bits of the last character before the padding carry no data, so an Ed25519 signature (64 bytes,
+    88 characters) had 16 accepted spellings (review RV-3). Every group of 4 characters but the last stands for exactly
+    3 bytes, so the last group decides: it is compared with how b64encode writes the last bytes, which copies nothing
+    large."""
+    raw = base64.b64decode(text, validate=True)
+    n = len(text)
+    if n % 4:
+        raise binascii.Error("base64 text is not a multiple of 4 characters (not canonical)")
+    if n:
+        last = text[-4:]
+        if base64.b64encode(raw[3 * (n // 4 - 1):]) != (last.encode("ascii") if isinstance(last, str) else bytes(last)):
+            raise binascii.Error("base64 text is not canonical: bits after the last data bit are set, so the same bytes "
+                                 "have another spelling")
+    return raw
+
+
 def unb64(text: str | None) -> bytes | None:
-    return None if text is None else base64.b64decode(text, validate=True)
+    return None if text is None else strict_b64decode(text)
 
 
 def _field(d: dict, key: str, kind, where: str = "evidence", optional: bool = False):
@@ -92,7 +172,7 @@ def _bytes(d: dict, key: str, where: str = "evidence", optional: bool = False) -
     if text is None:
         return None
     try:
-        return base64.b64decode(text, validate=True)
+        return strict_b64decode(text)
     except (binascii.Error, ValueError) as exc:
         raise ValueError(f"{where}: field {key!r} is not base64 ({exc})") from None
 
@@ -127,8 +207,10 @@ class Evidence:
     @classmethod
     def from_json(cls, text: str | bytes) -> "Evidence":
         """Parse and type-check an evidence bundle. Every malformation raises ValueError with the offending field, so
-        the verifier can refuse it before the session is consumed (review verifier-10)."""
-        return cls.from_dict(json.loads(text))
+        the verifier can refuse it before the session is consumed (review verifier-10). Read as strictly as the
+        verifier reads a request (strict_json_loads): a key twice, a non-finite number, an unpaired surrogate or too
+        deep nesting is a ValueError too."""
+        return cls.from_dict(strict_json_loads(text))
 
     @classmethod
     def from_dict(cls, d) -> "Evidence":
