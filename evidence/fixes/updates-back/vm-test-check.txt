@@ -1,0 +1,14 @@
+# tests/test_failed_updates.py::test_the_vm_test_of_back_looks_for_what_the_program_says against planted faults in lab/updates-back-test.sh
+# 2026-12-15T11:45:28Z, cloud container; each fault is put into the lab test, the test is run, and the file is put back
+
+## unchanged: 1 passed, 111 deselected in 3.38s
+## fault: 'prog "$o" "It was removed again"' -> 'prog "$o" "It was taken away again"': 1 failed, 111 deselected in 5.43s
+## fault: 'prog "$o" "Already done: $VA" "back says that it is done"' -> 'prog "$o" "Already done: $VB" "back says that it is done"': 1 failed, 111 deselected in 0.07s
+## fault: 'prog "$o" "No restart is needed." "no restart is needed"' -> 'prog "$o" "no restart is needed." "no restart is needed"': 1 passed, 111 deselected in 0.04s
+## fault: 'prog "$o" "Nothing changed: pkexec could not get permission"' -> 'prog "$o" "Nothing changed: the password window was closed"': 1 failed, 111 deselected in 0.07s
+## fault: 'step "case 5: try' -> 'step "case 4b: try': 1 failed, 111 deselected in 0.06s
+## fault: 'prog "$o" "Keep $SA and skip $SB? [y/N] n"' -> 'prog "$o" "Keep $SB and skip $SA? [y/N] n"': 1 failed, 111 deselected in 0.07s
+
+# The third fault passes, and rightly: back-now says "and no restart is needed." in the same case, so the lower-case words are the program's too.
+
+## put back: 1 passed, 111 deselected in 0.04s

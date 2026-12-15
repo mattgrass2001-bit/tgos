@@ -1050,3 +1050,91 @@ def test_an_updater_state_that_cannot_be_read_counts_as_running(fu, monkeypatch,
     fu.ask = no_systemctl
     ask(fu, monkeypatch, "y")
     assert fu.main(["x", "back"]) == 1 and "An update is running right now" in capsys.readouterr().out and acted(pc) == []
+
+
+# --- the VM test of back (lab/updates-back-test.sh) ------------------------------------------------------------------------------------------------------------------------------
+LAB = REPO / "lab/updates-back-test.sh"
+LAB_VERSIONS = {"VA": v("0.1.8"), "VB": v("0.1.9"), "SA": "0.1.8", "SB": "0.1.9"}   # its older and newer version, as the stand-in's
+
+
+def lab_words(text: str) -> dict[int, list[str]]:
+    """The program's words that each case of the VM test looks for: its lines `prog "$o" "WORDS" "WHAT"`, with the stand-in's versions put in."""
+    cases, case = {}, None
+    for line in text.splitlines():
+        m = re.match(r'step "case (\d+):', line)
+        case = int(m[1]) if m else case
+        m = re.match(r'\s*prog "\$o" "((?:[^"\\]|\\.)*)" "', line)
+        if m:
+            assert case is not None, line
+            words = re.sub(r"\$\{?(VA|VB|SA|SB)\}?", lambda x: LAB_VERSIONS[x[1]], re.sub(r"\\(.)", r"\1", m[1]))
+            assert "$" not in words, line
+            cases.setdefault(case, []).append(words)
+    return cases
+
+
+def from_the_menu(pc, digest):
+    """A start of the entry with DIGEST from the boot menu: it runs once, and the order of the boot menu stays."""
+    pc.deps = [dict(d, booted=d["container-image-reference-digest"] == digest) for d in pc.deps if not d.get("staged")]
+
+
+def run_the_lab_cases(fu, monkeypatch, capsys) -> dict[int, str]:
+    """The six cases of lab/updates-back-test.sh, in its order, with the stand-in: what the program says in each (printed and logged)."""
+    said = {}
+
+    def take(case):
+        said[case] = capsys.readouterr().out + "".join(msg + "\n" for _, msg in fu.logged)
+        fu.logged.clear()
+    pc = on(fu, PC([dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)]))   # after its setup: the newer version runs
+    capsys.readouterr()
+    ask(fu, monkeypatch, "n")                                   # 1: no; yes as the person over ssh (pkexec cannot ask: 127); yes as root; again
+    assert fu.main(["x", "back"]) == 1
+    ask(fu, monkeypatch, "y", root=False)
+    with monkeypatch.context() as m:
+        m.setattr(fu.subprocess, "run", lambda cmd, env=None, check=False: subprocess.CompletedProcess(cmd, 127))
+        assert fu.main(["x", "back"]) == 127
+    ask(fu, monkeypatch, "y")
+    assert fu.main(["x", "back"]) == 0 and fu.main(["x", "back"]) == 0
+    restart(pc)
+    fu.main(["x", "record"])
+    take(1)
+    pc.units = {"uupd.service"}                                 # 2: while the daily update runs; then it loads the newer version again
+    assert fu.main(["x", "back"]) == 1
+    pc.units = set()
+    daily_update(fu, pc, BAD, v("0.1.9"))
+    take(2)
+    assert fu.main(["x", "back"]) == 0                          # 3: the older version runs and starts next
+    take(3)
+    from_the_menu(pc, BAD)                                      # 4: the newer version, still skipped, from the boot menu
+    fu.main(["x", "record"])
+    assert fu.main(["x", "back"]) == 0
+    restart(pc)
+    take(4)
+    pc.update(BAD, v("0.1.9"))                                  # 5: sudo bootc upgrade, restart
+    restart(pc)
+    fu.main(["x", "record"])
+    take(5)
+    assert listed(fu) == []
+    from_the_menu(pc, GOOD)                                     # 6: the older version from the boot menu
+    fu.main(["x", "record"])
+    assert fu.main(["x", "back"]) == 0
+    take(6)
+    assert pc.next_start() == GOOD and by(fu) == [(BAD, "user")]
+    return said
+
+
+def test_the_vm_test_of_back_looks_for_what_the_program_says(fu, monkeypatch, capsys):
+    """lab/updates-back-test.sh judges a VM run by the program's words. Its cases run here with the stand-in, so that a sentence that changes
+    in the program, or a wrong one in the lab test, fails here and not hours later in the lab."""
+    words = lab_words(LAB.read_text())
+    assert sorted(words) == [1, 2, 3, 4, 5, 6]
+    said = run_the_lab_cases(fu, monkeypatch, capsys)
+    missing = [(case, w) for case, ws in words.items() for w in ws if w not in said[case]]
+    assert missing == [], said
+
+
+def test_the_vm_test_of_back_is_bash_and_ends_in_a_result():
+    text = LAB.read_text()
+    assert subprocess.run(["bash", "-n", str(LAB)], capture_output=True, text=True).returncode == 0
+    assert "[UNTESTED]" in text.splitlines()[2]                 # nobody has run it yet: say so until someone has
+    assert 'echo "RESULT: FAIL"' in text and 'echo "RESULT: PASS' in text and '"$OUT"' in text
+    assert 'podman run --rm --network=none --entrypoint /usr/bin/grep "$IMAGE" -q back-now "$P"' in text   # an image without back is refused
