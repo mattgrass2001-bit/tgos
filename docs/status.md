@@ -237,6 +237,8 @@ One core dump is cut at 2 GiB (`/usr/lib/systemd/coredump.conf.d/90-tgos-core-si
 
 A harness for measuring game performance, `bench/gameperf.py` ([D-054](decisions.md#d-054), E-114, KI-79): frame times from MangoHud logs, shader-compile stalls (a cold shader cache against a warm one), the boot time of the boot that is running, and a comparison that judges two groups only when each has at least 5 runs and they differ in nothing but the declared variable. [game-performance-measurement.md](game-performance-measurement.md) sets the rule that no tuning change is made without such a measurement, and says how a result is kept as evidence. UNIT, plus one VIRTUAL, software-rendered run in a cloud container; it has not been run on a PC with a graphics card or on a real game (KI-79). None of the tuning defaults listed above was measured.
 
+Game controller input counts as desktop activity, so that Plasma does not lock the screen or sleep during a game played only with a controller where Steam, the launcher or the game hold nothing: a small user service, `tgos-controller-activity` (D-057, E-127). KWin's own plugin for this is off by default in the base's Plasma. UNIT; the service also ran on the development PC with a made-up controller, and KWin's idle notifications resumed at each of its calls (PHYSICAL); not with a real controller, and not started by an image. The same sweep recorded two base rules that open keyboard input more widely than the desktop does (KI-83, KI-84).
+
 ### Fixes on `dev` beside the five parts
 
 | Fix | Highest level | Record |

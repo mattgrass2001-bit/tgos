@@ -1,0 +1,389 @@
+#!/usr/bin/python3 -I
+"""Count game controller input as activity, so that the screen does not lock, dim or sleep while a game is played with a controller.
+
+Why. Plasma's screen locker, dimming and sleep follow the desktop's idle time, and KWin counts only keyboards, mice and touch as activity
+(libinput does not handle game controllers, KDE bug 328987). KWin has a plugin that counts controller input (`gamecontroller`), but it also
+moves the pointer and types keys with the controller, and it is off by default except in 6.7.0 (KWin MR 9424 names a hotplug race). Steam
+holds the screen awake for about 30 s after controller activity it sees while it runs, and Heroic, Lutris and many SDL games hold it awake
+for the whole game. Left out are games started without those (Wine, Proton or umu directly, some launchers and emulators), controllers Steam
+does not handle, and people who turned those options off (D-057).
+
+How. This program runs in the desktop session as the user unit tgos-controller-activity.service. Every 3 s it looks for event devices that
+are game controllers by two tests: udev marks them ID_INPUT_JOYSTICK=1 and nothing that types or points (keyboard, mouse, touchpad, touch
+screen, tablet, pointing stick, switch, accelerometer), and the kernel's list of what the device has (sysfs `capabilities`, which has no
+side effects to read) shows a game controller button or a main stick, wheel or pedal axis, no letter keys and no relative pointer axes. A
+few kernel drivers change the device when its node is opened: hid-steam takes the 2015 Steam Controller out of its mouse and keyboard mode,
+and hid-wiimote turns on a Wii Remote's sensors and extensions. Devices bound to those two drivers are not opened (Steam itself, and
+Dolphin, read them); that leaves out every controller they drive, the Steam Deck's controls and the Wii U Pro Controller included. The rest it opens read-only, without grabbing them, so games see every event as before; after the open it checks the
+same capabilities again on the open file and that it opened the node it looked at.
+
+A button press, a d-pad press, or a stick, trigger or pedal moved by at least a twentieth of its range (a tenth of a centred stick's way to
+one side) from the last position that counted is activity; releases, autorepeat and the jitter of an axis that rests off centre are not. On activity it calls
+org.freedesktop.ScreenSaver.SimulateUserActivity on the session bus with /usr/bin/busctl, at most once every 5 s, and once more at the end
+of those 5 s if there was activity in between. In Plasma 6 that service is KWin, and the call resets the idle time of the whole session
+(input()->simulateUserActivity(), what KWin's own plugin does for each controller event). Nothing else is done with the input: no event
+is stored, logged or sent anywhere.
+
+To switch it off for one user: `systemctl --user mask --now tgos-controller-activity.service` (undo with `unmask`).
+"""
+import errno
+import fcntl
+import os
+import select
+import struct
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+DEV_INPUT = Path("/dev/input")
+SYS_INPUT = Path("/sys/class/input")
+UDEV_DATA = Path("/run/udev/data")
+
+EV_SYN, EV_KEY, EV_REL, EV_ABS = 0x00, 0x01, 0x02, 0x03
+REL_X, REL_Y = 0x00, 0x01
+ABS_HAT0X, ABS_HAT3Y = 0x10, 0x17
+KEY_CNT, REL_CNT, ABS_CNT = 0x300, 0x10, 0x40
+# struct input_event on 64-bit Linux: struct timeval (two longs), __u16 type, __u16 code, __s32 value = 24 bytes.
+EVENT = struct.Struct("@llHHi")
+# struct input_absinfo: value, minimum, maximum, fuzz, flat, resolution (six __s32).
+ABSINFO = struct.Struct("@6i")
+
+
+def eviocgbit(event_type: int, length: int) -> int:
+    return 0x80000000 | (length << 16) | (ord("E") << 8) | (0x20 + event_type)   # _IOC(_IOC_READ, 'E', 0x20 + ev, len)
+
+
+EVIOCGABS_BASE = 0x80000000 | (ABSINFO.size << 16) | (ord("E") << 8) | 0x40  # _IOR('E', 0x40 + abs, struct input_absinfo)
+EVIOCGBIT_ABS = eviocgbit(EV_ABS, ABS_CNT // 8)
+EVIOCGBIT_KEY = eviocgbit(EV_KEY, KEY_CNT // 8)
+EVIOCGBIT_REL = eviocgbit(EV_REL, REL_CNT // 8)
+
+CONTROLLER = "ID_INPUT_JOYSTICK"
+NOT_A_CONTROLLER = ("ID_INPUT_KEYBOARD", "ID_INPUT_MOUSE", "ID_INPUT_TOUCHPAD", "ID_INPUT_TOUCHSCREEN", "ID_INPUT_TABLET",
+                    "ID_INPUT_POINTINGSTICK", "ID_INPUT_SWITCH", "ID_INPUT_ACCELEROMETER")
+# linux/input-event-codes.h: joystick and gamepad buttons (BTN_TRIGGER..BTN_THUMBR, 0x120-0x13f), the d-pad buttons
+# (BTN_DPAD_UP..BTN_DPAD_RIGHT) and the extra buttons (BTN_TRIGGER_HAPPY1..40); main axes of sticks, wheels and pedals
+# (ABS_X, ABS_Y, ABS_Z, ABS_THROTTLE, ABS_RUDDER, ABS_WHEEL, ABS_GAS, ABS_BRAKE); letter keys (KEY_Q..KEY_P, KEY_A..KEY_L, KEY_Z..KEY_M).
+CONTROLLER_BUTTONS = set(range(0x120, 0x140)) | set(range(0x220, 0x224)) | set(range(0x2c0, 0x2e8))
+MAIN_AXES = {0x00, 0x01, 0x02, 0x06, 0x07, 0x08, 0x09, 0x0a}
+LETTER_KEYS = set(range(16, 26)) | set(range(30, 39)) | set(range(44, 51))
+# Kernel drivers that change the device when its event node is opened (Linux: hid-steam.c steam_input_open() turns the 2015 Steam
+# Controller's mouse and keyboard mode off; hid-wiimote-modules.c turns on the IR camera, the accelerometer and extensions).
+DRIVERS_NOT_OPENED = {"hid-steam", "wiimote"}   # struct hid_driver .name in hid-steam.c and hid-wiimote-core.c
+
+AXIS_SHARE = 0.05      # a movement of at least this share of the axis' range counts (at least 2 x fuzz and the flat zone)
+POKE_SECONDS = 5.0     # at most one call per this many seconds; activity in between gives one more call at its end
+SCAN_SECONDS = 3.0     # how often to look for new controllers
+READ_EVENTS = 64       # events per read
+READS_PER_STEP = 16    # full reads of one device per step, so that a device that floods events cannot hold the loop
+
+BUSCTL = "/usr/bin/busctl"
+POKE = [BUSCTL, "--user", "--timeout=5", "call", "org.freedesktop.ScreenSaver", "/org/freedesktop/ScreenSaver",
+        "org.freedesktop.ScreenSaver", "SimulateUserActivity"]
+
+
+def log(prio: int, msg: str) -> None:
+    print(f"<{prio}>{msg}", file=sys.stderr, flush=True)
+
+
+def one_line(text: str, limit: int = 200) -> str:
+    """Text from elsewhere (a device's name, another program's error message) as one printable line for the journal."""
+    return "".join(c if c.isprintable() else " " for c in text).strip()[:limit]
+
+
+def udev_properties(node: Path, udev_data: Path = UDEV_DATA) -> dict[str, str]:
+    """The udev properties of a character device node, from udev's database (readable by everyone)."""
+    rdev = os.stat(node).st_rdev
+    text = (udev_data / f"c{os.major(rdev)}:{os.minor(rdev)}").read_text(encoding="utf-8", errors="replace")
+    props = {}
+    for line in text.splitlines():
+        if line.startswith("E:") and "=" in line:
+            key, _, value = line[2:].partition("=")
+            props[key] = value
+    return props
+
+
+def is_controller(props: dict[str, str]) -> bool:
+    return props.get(CONTROLLER) == "1" and not any(props.get(key) == "1" for key in NOT_A_CONTROLLER)
+
+
+def bits_from_words(text: str) -> set[int]:
+    """The bits of a sysfs capability mask: hexadecimal words of 64 bits, the most significant first ("1b 0 0 0 7fdb000000000000 0")."""
+    found = set()
+    for position, word in enumerate(reversed(text.split())):
+        value = int(word, 16)
+        found.update(64 * position + bit for bit in range(64) if value >> bit & 1)
+    return found
+
+
+def bits_from_bytes(data: bytes) -> set[int]:
+    return {8 * i + bit for i, byte in enumerate(data) for bit in range(8) if byte >> bit & 1}
+
+
+def has_controller_capabilities(keys: set[int], axes: set[int], rel: set[int]) -> bool:
+    """A game controller by what the kernel says it has: a controller button or a main axis, no letter keys, no pointer motion."""
+    if keys & LETTER_KEYS or rel & {REL_X, REL_Y}:
+        return False
+    return bool(keys & CONTROLLER_BUTTONS or axes & MAIN_AXES)
+
+
+def sysfs_capabilities(node: Path, sys_input: Path = SYS_INPUT) -> tuple[set[int], set[int], set[int]]:
+    caps = sys_input / node.name / "device" / "capabilities"
+    return tuple(bits_from_words((caps / name).read_text()) for name in ("key", "abs", "rel"))
+
+
+def fd_capabilities(fd: int, ioctl=fcntl.ioctl) -> tuple[set[int], set[int], set[int]]:
+    """The same three masks, asked on the open file (so they belong to the device that was opened)."""
+    out = []
+    for request, size in ((EVIOCGBIT_KEY, KEY_CNT // 8), (EVIOCGBIT_ABS, ABS_CNT // 8), (EVIOCGBIT_REL, REL_CNT // 8)):
+        try:
+            out.append(bits_from_bytes(ioctl(fd, request, bytes(size))))
+        except OSError:
+            out.append(set())
+    return tuple(out)
+
+
+def driver(node: Path, sys_input: Path = SYS_INPUT) -> str:
+    """The kernel driver of the device behind the event node (for a HID device, the HID driver, for example "microsoft" or "hid-steam")."""
+    try:
+        return os.path.basename(os.readlink(sys_input / node.name / "device" / "device" / "driver"))
+    except OSError:
+        return ""
+
+
+def device_name(node: Path, sys_input: Path = SYS_INPUT) -> str:
+    """The name the device gives itself (for example "Xbox Wireless Controller"), for the journal."""
+    try:
+        name = (sys_input / node.name / "device" / "name").read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return "name unknown"
+    return one_line(name, 80) or "name unknown"
+
+
+def read_axes(fd: int, ioctl=fcntl.ioctl) -> dict[int, list[int]]:
+    """For each absolute axis of the device: [minimum, maximum, the position last counted, the smallest movement that counts]."""
+    axes = {}
+    try:
+        bits = ioctl(fd, EVIOCGBIT_ABS, bytes(ABS_CNT // 8))
+    except OSError:
+        return axes
+    for code in sorted(bits_from_bytes(bits)):
+        try:
+            value, minimum, maximum, fuzz, flat, _res = ABSINFO.unpack(ioctl(fd, EVIOCGABS_BASE + code, bytes(ABSINFO.size)))
+        except OSError:
+            continue
+        step = max(1, 2 * abs(fuzz), abs(flat), round((maximum - minimum) * AXIS_SHARE))
+        axes[code] = [minimum, maximum, value, step]
+    return axes
+
+
+def counts(event_type: int, code: int, value: int, axes: dict[int, list[int]]) -> bool:
+    """Whether one event is activity of a person, not noise."""
+    if event_type == EV_KEY:
+        return value == 1                       # a press; not a release, not autorepeat
+    if event_type != EV_ABS:
+        return False
+    axis = axes.get(code)
+    if axis is None:                            # an axis the device did not announce has no known range: it never counts
+        return False
+    minimum, maximum, last, step = axis
+    if maximum <= minimum:
+        return False
+    if ABS_HAT0X <= code <= ABS_HAT3Y and minimum == -1 and maximum == 1:
+        return value != 0                       # a d-pad press; not its return to the middle
+    if abs(value - last) >= step:               # other drivers use the hat codes for trackpads, triggers or sensors: measured
+        axis[2] = value
+        return True
+    return False
+
+
+class Watcher:
+    def __init__(self, dev_input: Path = DEV_INPUT, properties=udev_properties, capabilities=sysfs_capabilities, driver_of=driver,
+                 opener=None, closer=os.close, ioctl=fcntl.ioctl, poke=None, clock=time.monotonic, access=None, identity=None,
+                 fd_identity=None, name_of=device_name):
+        self.dev_input = dev_input
+        self.properties = properties
+        self.capabilities = capabilities
+        self.driver_of = driver_of
+        self.opener = opener or (lambda path: os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_CLOEXEC))
+        self.closer = closer
+        self.ioctl = ioctl
+        self.poke = poke or run_poke
+        self.clock = clock
+        self.access = access or (lambda path: os.access(path, os.R_OK))
+        # A node's identity: its device number and its inode. udev reuses eventN, and with it the device number, for the next device;
+        # devtmpfs makes a new inode for it, so a keyboard unplugged and a controller plugged in between two scans are told apart.
+        self.identity = identity or (lambda path: (lambda st: (st.st_rdev, st.st_ino))(os.stat(path)))
+        self.fd_identity = fd_identity or (lambda fd: (lambda st: (st.st_rdev, st.st_ino))(os.fstat(fd)))
+        self.name_of = name_of
+        self.devices: dict[str, tuple[int, object, dict]] = {}   # node -> (fd, identity at open, axes)
+        self.noted: set[object] = set()                        # identities already named in the journal as not opened
+        self.last_poke: float | None = None
+        self.pending = False
+        self.poke_failed = False
+
+    def scan(self) -> None:
+        """Open new controllers; close the ones that are gone, replaced, or no longer ours."""
+        try:
+            nodes = sorted(p for p in self.dev_input.iterdir() if p.name.startswith("event"))
+        except OSError:
+            nodes = []
+        present = {}
+        for node in nodes:
+            try:
+                ident = self.identity(node)
+            except OSError:
+                continue
+            present[str(node)] = ident
+            known = self.devices.get(str(node))
+            if known and known[1] == ident:
+                if not self.access(node):
+                    self.close(str(node))               # the session lost the device (another user took the seat): stop reading
+                continue
+            if known:
+                self.close(str(node))
+            self.consider(node, ident)
+        for node in list(self.devices):
+            if node not in present:
+                self.close(node)
+        self.noted &= set(present.values())
+
+    def consider(self, node: Path, ident) -> None:
+        try:
+            if not is_controller(self.properties(node)):
+                return
+            if not has_controller_capabilities(*self.capabilities(node)):
+                return
+        except (OSError, ValueError):
+            return                                      # udev or sysfs not ready yet: look again at the next scan
+        drv = self.driver_of(node)
+        if drv in DRIVERS_NOT_OPENED:
+            if ident not in self.noted:
+                self.noted.add(ident)
+                log(6, f"not watching {node.name} ({self.name_of(node)}): its driver {drv} changes the device when it is opened")
+            return
+        try:
+            fd = self.opener(node)
+        except OSError:
+            return                                      # no access (yet): the uaccess ACL may come a moment later
+        try:
+            same = self.fd_identity(fd) == ident
+        except OSError:
+            same = False
+        if not same or not has_controller_capabilities(*fd_capabilities(fd, self.ioctl)):
+            self.closer(fd)                             # replaced between the look and the open, or not a controller after all
+            return
+        self.devices[str(node)] = (fd, ident, read_axes(fd, self.ioctl))
+        log(6, f"watching game controller {node.name} ({self.name_of(node)})")
+
+    def close(self, node: str) -> None:
+        fd, _ident, _axes = self.devices.pop(node)
+        try:
+            self.closer(fd)
+        except OSError:
+            pass
+
+    def read(self, node: str) -> bool:
+        """Read what is waiting on one controller (at most READS_PER_STEP full reads); True if any of it was activity."""
+        fd, _ident, axes = self.devices[node]
+        active = False
+        for _ in range(READS_PER_STEP):
+            try:
+                data = os.read(fd, EVENT.size * READ_EVENTS)
+            except BlockingIOError:
+                break
+            except OSError as err:
+                if err.errno != errno.EINTR:
+                    self.close(node)                    # ENODEV: unplugged
+                break
+            if not data:
+                self.close(node)
+                break
+            for offset in range(0, len(data) - EVENT.size + 1, EVENT.size):
+                _sec, _usec, event_type, code, value = EVENT.unpack_from(data, offset)
+                if counts(event_type, code, value, axes):
+                    active = True
+            if len(data) < EVENT.size * READ_EVENTS:
+                break
+        return active
+
+    def activity(self) -> None:
+        """A person used a controller: tell the desktop now, or at the end of the current 5 s."""
+        if self.last_poke is not None and self.clock() - self.last_poke < POKE_SECONDS:
+            self.pending = True
+            return
+        self.call()
+
+    def due(self) -> float | None:
+        """Seconds until the call that activity in the last 5 s still owes, or None."""
+        if not self.pending or self.last_poke is None:
+            return None
+        return max(0.0, self.last_poke + POKE_SECONDS - self.clock())
+
+    def call(self) -> None:
+        self.pending = False
+        self.last_poke = self.clock()
+        ok, detail = self.poke()
+        if ok and self.poke_failed:
+            log(6, "SimulateUserActivity works again")
+        elif not ok and not self.poke_failed:
+            log(4, f"could not report controller activity to the desktop: {one_line(detail)}")
+        self.poke_failed = not ok
+
+    def step(self, timeout: float, select_fn=select.select) -> None:
+        by_fd = {fd: node for node, (fd, _ident, _axes) in self.devices.items()}
+        try:
+            readable, _w, _x = select_fn(list(by_fd), [], [], timeout)
+        except InterruptedError:
+            return
+        active = False
+        for fd in readable:
+            node = by_fd.get(fd)
+            if node in self.devices and self.read(node):
+                active = True
+        if active:
+            self.activity()
+        wait = self.due()
+        if wait is not None and wait <= 0:
+            self.call()
+
+    def run(self, select_fn=select.select, steps: int | None = None) -> int:
+        next_scan = self.clock()
+        while steps is None or steps > 0:
+            if steps is not None:
+                steps -= 1
+            now = self.clock()
+            if now >= next_scan:
+                self.scan()
+                next_scan = now + SCAN_SECONDS
+            timeout = max(0.0, next_scan - self.clock())
+            wait = self.due()
+            if wait is not None:
+                timeout = min(timeout, wait)
+            self.step(timeout, select_fn)
+        return 0
+
+
+def run_poke(command=POKE, run=subprocess.run) -> tuple[bool, str]:
+    try:
+        done = run(command, capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.TimeoutExpired) as err:
+        return False, str(err)
+    if done.returncode != 0:
+        return False, (done.stderr or done.stdout or f"exit {done.returncode}").strip()
+    return True, ""
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) > 1:
+        print("usage: tgos-controller-activity (no arguments; runs as the user unit tgos-controller-activity.service)", file=sys.stderr)
+        return 2
+    try:
+        return Watcher().run()
+    except KeyboardInterrupt:
+        return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
