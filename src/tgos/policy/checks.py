@@ -187,6 +187,11 @@ class EvalContext:
     # which remote mode treats like no-ima-evidence). Replay binds what PCRs 0-9 hold, the seal binds when.
     boot_seal: str | None = None
     boot_seal_detail: str = ""
+    # K-11 (D-115, D-121): the TPM's SHA-256 PCR 11 (local: read from the TPM; remote: only when a verified quote covers
+    # it), why it is None, and PCR 11's records of systemd's measurement log (eventlog.systemd_log.Pcr11Log) read after it.
+    pcr11: bytes | None = None
+    pcr11_detail: str = ""
+    pcr11_log: object | None = None
 
 
 # Changing a setting in firmware setup can make Windows ask for its BitLocker recovery key at its next start, and many
@@ -769,6 +774,66 @@ def boot_files_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk
                  "reboot. That also ends a TPM disk unlock set up with `ujust setup-luks-tpm-unlock`, which needs an "
                  "initramfs built on the PC (KI-135): the two exclude each other. A verifier must know the release: "
                  "update its TGOS package (data/reference/boot-files.json).", req, evidence)
+
+
+SYSTEMD_TRUE = ("1", "yes", "y", "true", "t", "on")       # systemd parse_boolean(): case-insensitive
+
+
+def measured_os_on(cmd: kcmd.KernelCmdline) -> bool:
+    """systemd.tpm2_measured_os is on in every user-space reading of the measured line (systemd efi_measured_os():
+    proc_cmdline_get_bool(); a bare word is true, a value systemd cannot read is ignored and then no UKI means off). Every
+    occurrence must be true: which one systemd takes is not read here."""
+    values = [v for k, v, _w, _r in cmd.userspace_tokens if k == "systemd.tpm2_measured_os"]
+    return bool(values) and all(v is None or v.lower() in SYSTEMD_TRUE for v in values)
+
+
+def deployment_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk: WellKnownKeys, ctx: EvalContext,
+                     k10: Check) -> Check:
+    """K-11 (D-115, D-121, E-240): on a measured TGOS Protected Gaming Mode boot, PCR 11 shows that the initrd mounted a
+    published deployment with fs-verity (deployment.judge() for the rule). n/a on every other boot, as K-10 is. Shown and
+    NOT counted in the verdict (D-121): it has not run on a real PC, and no release measures it yet."""
+    from .deployment import deployments_for, judge
+    title, req = "Deployment pinned in PCR 11 (shown, not counted)", "TGOS-K-11"
+    if mb is None or cmd is None or not cmd.protected:
+        return Check("K-11", title, NA, "measured", "Not a measured TGOS Protected Gaming Mode boot: TGOS's deployment "
+                     "pin does not apply.", "", req, {"applies": False, "counted": False})
+    reference = deployments_for(wk)
+    problems: list[str] = []
+    if k10.status != PASS:
+        problems.append("K-10 does not pass, so the initrd is not a published release's and PCR 11 proves nothing: an "
+                        "initrd that measures nothing leaves PCR 11 to whoever gets root")
+    if not measured_os_on(cmd):
+        problems.append("the measured command line does not switch on systemd.tpm2_measured_os, so the initrd measured "
+                        "nothing into PCR 11 and root could have extended the whole sequence")
+    finding = None
+    if ctx.pcr11 is None:
+        problems.append("PCR 11 is not TPM-bound" + (f": {ctx.pcr11_detail}" if ctx.pcr11_detail else ""))
+    elif ctx.pcr11_log is None:
+        problems.append("no PCR 11 log: " + ("the agent sent none (agents before 0.1.9 send none)" if ctx.mode == "remote"
+                                             else "systemd's measurement log was not read"))
+    else:
+        finding = judge(ctx.pcr11, ctx.pcr11_log, reference)
+        problems += finding.problems
+    evidence = {"applies": True, "counted": False, "reference": reference.label, "problems": problems,
+                "words": finding.words if finding else [], "mode": finding.mode if finding else None,
+                "cfs_sha256": finding.cfs_sha256 if finding else None, "matched": None}
+    if finding is not None and finding.ok and not problems:
+        e = finding.entry
+        evidence["matched"] = {"image": e.image, "releases": list(e.releases)}
+        return Check("K-11", title, PASS, "measured",
+                     f"PCR 11 shows enter-initrd, the deployment {finding.cfs_sha256[:16]}... mounted with fs-verity, and "
+                     f"leave-initrd; {reference.label} names it as {e.label}. Shown, not counted (D-121).", "", req, evidence)
+    # A release cannot name its own deployment (the list is one of the files the digest covers): locally that alone is
+    # not a failure, only a verifier with a later list can judge it.
+    status = UNKNOWN if (ctx.mode == "local" and finding is not None and finding.unlisted and len(problems) == 1) else FAIL
+    detail = "; ".join(problems) + "."
+    if status == UNKNOWN:
+        detail += (" A release cannot list its own deployment, because the list is one of the files the digest covers: "
+                   "a verifier with a later list can judge it.")
+    return Check("K-11", title, status, "measured", detail + " Shown, not counted (D-121).",
+                 "" if status == UNKNOWN else
+                 "Nothing to do for the verdict: K-11 is not counted. A TGOS release that pins its deployment (D-115) "
+                 "is needed first.", req, evidence)
 
 
 def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys, ctx: EvalContext) -> list[Check]:
@@ -1495,6 +1560,7 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
                   "weakening or boot-control parameter was passed cannot be shown.", REMEDIATION["measured" if ctx.log_bound or gap_excused(mb, ctx) else "no_cmdline"], "TGOS-K-6",
                   {"counted": [], "not_counted": []}))
     add(boot_files_check(mb, cmd, wk))
+    add(deployment_check(mb, cmd, wk, ctx, checks[-1]))
     if rt.selinux is not None:
         st = PASS if rt.selinux == "enforcing" else FAIL
         add(Check("K-7", "SELinux enforcing", st, "runtime", f"SELinux mode: {rt.selinux}.",

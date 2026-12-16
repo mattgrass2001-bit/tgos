@@ -22,7 +22,7 @@ from pathlib import Path
 import yaml
 
 from .. import __version__, attestconf
-from ..eventlog import ima
+from ..eventlog import ima, systemd_log
 from ..evidence import (QUOTE_BANK, QUOTE_PCRS, Evidence, b64, derive_nonce, runtime_to_dict, strict_b64decode,
                         strict_json_loads, unb64, verifier_url_problem)
 from ..status import collectors
@@ -499,6 +499,7 @@ def attest(verifier: str, save: bool = True, pinned_key: str | None = None, chal
         nonce = derive_nonce(sess["session_id"], secret, challenge or b"")
         msg, sig, pcrs = quote(w, nonce)
         ima_log = read_ima_log()  # right after the quote (review eventlog-1/policy-2: IMA boot_aggregate seal)
+        pcr11_log = systemd_log.read()  # after the quote, PCR 11's records only (K-11, D-121; PCR 15's name the machine)
         mok = {}
         for name in ("MokListRT", "MokListXRT", "MokListTrustedRT", "SbatLevelRT"):
             p = Path(collectors.MOK_DIR) / name
@@ -508,7 +509,8 @@ def attest(verifier: str, save: bool = True, pinned_key: str | None = None, chal
                       quote_message=msg, quote_signature=sig, quoted_pcrs=pcrs,
                       event_log=Path(collectors.EVENTLOG).read_bytes(), uefi_variables=mok,
                       runtime=runtime_to_dict(collectors.collect_runtime()),
-                      agent={"name": "tgos-agent", "version": __version__, "time": int(time.time())}, ima_log=ima_log)
+                      agent={"name": "tgos-agent", "version": __version__, "time": int(time.time())}, ima_log=ima_log,
+                      pcr11_log=pcr11_log)
         result = _post(f"{verifier}/v1/sessions/{sess['session_id']}/evidence", json.loads(ev.to_json()),
                        check_listener=check_listener)
     check = check_result(result, sess["session_id"], pinned_key)
