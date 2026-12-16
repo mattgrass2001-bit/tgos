@@ -1,8 +1,9 @@
 # E-231: does a second build of the same commit give the same TGOS initramfs? (lab build, 2 runs, 2026-12-16)
 
 The publish workflow rebuilds a release's image from its tag and requires the digest that was tested. With TGOS's own initramfs
-in the image (D-115), a release works only if the rebuild gives the same files. E-231's question 1 was another one: whether the
-base's own dracut command reproduces the base's initramfs (it does not, [README](../README.md#step-1-the-build-question-1)).
+in the image (D-115), a release works only if the rebuild gives the same files. This is the second part of question 1 of the research
+note; the first part, whether the base's own dracut command reproduces the base's initramfs, is answered in the
+[README](../README.md#step-1-the-build-question-1): no.
 
 [e231-repro.sh](e231-repro.sh), [e231-repro.log](e231-repro.log): in the lab's worktree of the prototype at
 d1476ef4278b03dbe4253516673189795fb90612 (clean), with that commit's `lab/image-build.sh` (its `build-initramfs.sh` passes
@@ -15,7 +16,8 @@ each other and with E-231's first build `localhost/tgos:pin-d1476ef` ([images.tx
 
 **The images are not the same:** three image ids (`f957842770a4...`, `7068b54cdc80...`, `91f3df5fa60a...`), and of the last three
 layers the middle one differs in each build (`a4cbb7ecab00...`, `c0268fa74138...`, `173c6ab46e90...`); the other two are the same.
-Of all files under `/usr` and `/etc`, only two differ between `-ra` and `-rb` ([differences.txt](differences.txt); `/etc/hostname`
+Of all regular files under `/usr` and `/etc`, compared by content, only two differ between `-ra` and `-rb` ([differences.txt](differences.txt),
+made by hand after the script: [commands](differences-commands.txt); `/etc/hostname`
 and `/etc/hosts` also show there, but podman writes those into each running container, not into the image):
 
 - `/usr/share/tgos/build/initramfs-rebuild-base.log` and `/usr/share/tgos/build/initramfs-tgos.log`, the dracut logs that the
@@ -23,8 +25,10 @@ and `/etc/hosts` also show there, but podman writes those into each running cont
   `dracut[E]: FAILED: /usr/lib/dracut/dracut-install -D /var/tmp/dracut.dexeEHD/initramfs -f /root /root` against
   `.../dracut.di2fFs5/...` (and `daUPGyZ` against `dwNWNPr` in the other log).
 
-So, as built at d1476ef, a rebuild from the tag would give another image digest, and publishing would fail, because of these two
-log files and not because of the initramfs. Writing the logs with the temporary folder's name replaced, or leaving them out of the
+So, as built at d1476ef, a rebuild from the tag gives another image digest, and publishing would fail. The only content differences
+found among regular files under `/usr` and `/etc` are these two logs; whether they are the only cause of the different layer digest was
+not shown (modes, owners, times, extended attributes, symlinks and other paths were not compared, and a build without the logs was not
+tried). Writing the logs with the temporary folder's name replaced, or leaving them out of the
 image, should remove the difference; that was not tried. The line itself, a failed `dracut-install ... -f /root /root`, is in both
 logs of every build, the base's rebuild included; why dracut tries to install `/root` was not looked into.
 
@@ -39,7 +43,8 @@ PC), `--variant nvidia-open`, two fresh builds tagged `localhost/tgos-nvidia:pin
   `initramfs-tgos.txt`. It is not the desktop image's (`4742f54a8fe6...`): the release would need a second initramfs entry for it.
 - **The images differ the same way as the desktop ones:** two image ids (`b0f9ab889aa1...`, `9e4f5a7599d0...`), the middle of the last
   three layers different, and of all files under `/usr` and `/etc` only the two dracut logs, each in its one line with dracut's random
-  temporary folder (`dracut.djT6F8b` against `dracut.dQsqUz3`, and `d6ltNrY` against `dINFsrB`). Nothing else differs.
+  temporary folder (`dracut.djT6F8b` against `dracut.dQsqUz3`, and `d6ltNrY` against `dINFsrB`). No other regular file there
+  differs in content (the same limits as above).
 
 The two extra NVIDIA tags were removed after the comparison.
 

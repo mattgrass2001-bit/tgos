@@ -1,0 +1,13 @@
+# The image's own man page for the repository config (localhost/tgos:pin-d1476ef, read with podman run, 2026-12-16): the [ex-integrity] section
+# names no option. Command: zcat /usr/share/man/man5/ostree.repo-config.5.gz | grep -n -i -A6 'EX.-INTEGRITY'
+ostree-2026.4-1.fc45.x86_64
+320:.SH "[EX\-INTEGRITY] SECTION OPTIONS"
+321-.PP
+322-The "ex\-" prefix here signifies experimental options\&. The
+323:ex\-integrity
+324-section contains options related to system integrity\&. Information about experimental options is canonically found in upstream tracking issues\&.
+325-.SH "/ETC/OSTREE/REMOTES\&.D"
+326-.PP
+327-In addition to the
+328-/ostree/repo/config
+329-file, remotes may also be specified in

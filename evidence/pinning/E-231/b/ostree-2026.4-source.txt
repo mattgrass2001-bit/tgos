@@ -123,3 +123,100 @@
   647          break; /* If not supported, skip rest */
   648      }
   649  
+
+## src/libostree/ostree-repo-verity.c, lines 91 to 144
+   91  
+   92  static gboolean
+   93  _ostree_fsverity_enable (int fd, gboolean allow_existing, gboolean *supported, GBytes *signature,
+   94                           GError **error)
+   95  {
+   96    if (supported)
+   97      *supported = FALSE;
+   98  
+   99  #ifdef HAVE_LINUX_FSVERITY_H
+  100    struct fsverity_enable_arg arg = {
+  101      0,
+  102    };
+  103    arg.version = 1;
+  104    arg.hash_algorithm = FS_VERITY_HASH_ALG_SHA256; /* TODO configurable? */
+  105    arg.block_size = 4096;                          /* FIXME query */
+  106    arg.salt_size = 0;                              /* TODO store salt in ostree repo config */
+  107    arg.salt_ptr = 0;
+  108    arg.sig_size = signature ? g_bytes_get_size (signature) : 0;
+  109    arg.sig_ptr = signature ? (guint64)g_bytes_get_data (signature, NULL) : 0;
+  110  
+  111    if (ioctl (fd, FS_IOC_ENABLE_VERITY, &arg) < 0)
+  112      {
+  113        switch (errno)
+  114          {
+  115          case ENOTTY:
+  116          case EOPNOTSUPP:
+  117            return TRUE;
+  118          default:
+  119            if (errno != EEXIST || !allow_existing)
+  120              return glnx_throw_errno_prefix (error, "ioctl(FS_IOC_ENABLE_VERITY)");
+  121          }
+  122      }
+  123  
+  124    if (supported)
+  125      *supported = TRUE;
+  126  #endif
+  127  
+  128    return TRUE;
+  129  }
+  130  
+  131  /* Wrapper around the fsverity ioctl, compressing the result to
+  132   * "success, unsupported or error".  This is used for /boot where
+  133   * we enable verity if supported.
+  134   * */
+  135  gboolean
+  136  _ostree_tmpf_fsverity_core (GLnxTmpfile *tmpf, _OstreeFeatureSupport fsverity_requested,
+  137                              GBytes *signature, gboolean *supported, GError **error)
+  138  {
+  139    if (fsverity_requested == _OSTREE_FEATURE_NO)
+  140      {
+  141        if (supported)
+  142          *supported = FALSE;
+  143        return TRUE;
+  144      }
+
+## src/libostree/ostree-repo-verity.c, lines 211 to 248
+  211  
+  212  gboolean
+  213  _ostree_ensure_fsverity (OstreeRepo *self, gboolean allow_enoent, int dirfd, const char *path,
+  214                           gboolean *supported_out, GError **error)
+  215  {
+  216    struct stat buf;
+  217    gboolean supported;
+  218  
+  219    if (supported_out)
+  220      *supported_out = TRUE;
+  221  
+  222    if (fstatat (dirfd, path, &buf, AT_SYMLINK_NOFOLLOW) != 0)
+  223      {
+  224        if (errno == ENOENT && allow_enoent)
+  225          return TRUE;
+  226  
+  227        return glnx_throw_errno_prefix (error, "fstatat(%s)", path);
+  228      }
+  229  
+  230    if (!S_ISREG (buf.st_mode))
+  231      return TRUE; /* Ignore symlinks, etc */
+  232  
+  233    glnx_autofd int fd = openat (dirfd, path, O_CLOEXEC | O_RDONLY);
+  234    if (fd < 0)
+  235      return glnx_throw_errno_prefix (error, "openat(%s)", path);
+  236  
+  237    if (!_ostree_fsverity_enable (fd, TRUE, &supported, NULL, error))
+  238      return FALSE;
+  239  
+  240    if (!supported && self->fs_verity_wanted == _OSTREE_FEATURE_YES)
+  241      return glnx_throw (error, "fsverity required but filesystem does not support it");
+  242  
+  243    if (supported_out)
+  244      *supported_out = supported;
+  245  
+  246    return TRUE;
+  247  }
+  248  
+

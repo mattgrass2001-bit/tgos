@@ -19,8 +19,10 @@ shows them before and after).
   [initramfs-reproducible.txt](from-image/initramfs-reproducible.txt), [initramfs-tgos.txt](from-image/initramfs-tgos.txt),
   [initramfs-tgos.log](from-image/initramfs-tgos.log), [boot-files.txt](from-image/boot-files.txt),
   [initramfs-programs.txt](from-image/initramfs-programs.txt).
-- **Question 1, no:** the base's own dracut command, run again before any TGOS change, gives `cd7455b3223b...`; the base's initramfs
-  is `25cacde12b1d...` ([initramfs-reproducible.txt](from-image/initramfs-reproducible.txt)).
+- **Question 1, first part, no:** the base's own dracut command, run again before any TGOS change, gives `cd7455b3223b...`; the base's
+  initramfs is `25cacde12b1d...` ([initramfs-reproducible.txt](from-image/initramfs-reproducible.txt)). **Second part, yes:** TGOS's
+  initramfs is `4742f54a8fe6...` in three builds of d1476ef on the lab PC, and the NVIDIA variant's is the same in two, but the images
+  differ ([repro/](repro/), a lab build fact).
 - TGOS's initramfs with `tgos-pin` is `4742f54a8fe6...`. The image's file and the build's record name the same digest
   ([initramfs.txt](initramfs.txt), the lab's new `initramfs.txt`), and the image's own `boot-files.json` lists it
   ([boot-files.txt](from-image/boot-files.txt): "5 entries ...; 0 problems"). `lab/image-build.sh` warned that the boot payload
@@ -38,12 +40,14 @@ shows them before and after).
 signed with the lab's update key, as `lab/count-starts-test.sh` does.
 
 - **Step 2, the switch:** `bootc switch --enforce-container-sigpolicy` took **585 s** ("Deploying...done (3 minutes)").
-  [before-restart.txt](before-restart.txt) (collect-boot.sh on the running 0.1.8): the new deployment's `.ostree.cfs` was written at
-  the switch, 56,352,768 bytes, sha256 **`1072df524bf2...`** (0.1.8's were 45 MB); the repository has no `[ex-integrity]` section; the
+  [before-restart.txt](before-restart.txt) (collect-boot.sh on the running 0.1.8; its heading "the booted deployment" is wrong here:
+  with a deployment staged, `ostree admin --print-current-dir` prints the staged one, b015ea..., while cba976... was booted, so the
+  value is the new deployment's, as step 2 wants): the new deployment's `.ostree.cfs` was written at the switch, 56,352,768 bytes, sha256 **`1072df524bf2...`** (0.1.8's were 45 MB); the repository has no `[ex-integrity]` section; the
   running 0.1.8 boot has PCR 11 all zeros.
 - **Step 3, the first start in General mode** (GRUB's `next_entry=tgos-general-0`; `tgos-bootentries-finalize` had written that entry
   for the new deployment at the shutdown: "tgos-general-0 <- ostree-2.conf"): 41 s from the restart to a running system, finalization
-  included; `ostree-finalize-staged` took 3 min 26 s of wall clock on the switch's shutdown. [general-first-boot.txt](general-first-boot.txt):
+  included. `ostree-finalize-staged` was active for 3 min 26 s, from the staging during `bootc switch` to its stop at the shutdown; the
+  finalization at the shutdown fit inside the 41 s, and its own duration was not measured. [general-first-boot.txt](general-first-boot.txt):
   `tgos.mode=general`; `/` is composefs, "composefs: mounted successfully (verity=false)"; **PCR 11 all zeros** (replay and
   `tpm2_pcrread`); `tgos-measure-deployment` skipped ("unmet condition check ConditionSecurity=measured-os") and `tgos-pin-config`
   skipped (not protected). The verdict is `not_met` with K-3, K-4 and IO-1 failing, as on any General boot.
@@ -68,27 +72,32 @@ runs `sha256:018f39fa74cc...`, and waits for a new boot id.
 - The start from the snapshot: General, the new image, `next_entry` used up. The new protected entry (`ostree-2.conf`, `ostree:0`)
   has `systemd.tpm2_measured_os=1`, 0.1.8's (`ostree-1.conf`) does not.
 - **The ordinary restart into the default entry, the new protected one, does not come up**
-  ([console](a/serial-of-the-protected-boot.txt), [picture](a/screen-after-10-minutes.png)). In the initrd `ostree-prepare-root` and
+  ([console](a/serial-of-the-protected-boot.txt), [picture](a/screen-1197-s-after-the-restart.png), taken 1197 s after the restart). In the initrd `ostree-prepare-root` and
   `tgos-measure-deployment` finish; after the switch of root, 3.5 s into the start:
   "systemd[1]: Failed to execute /sbin/init, giving up: Input/output error", "systemd[1]: Freezing execution."
-  There was no error of `ostree-prepare-root`, no emergency target, no fallback to another entry and no restart: 20 minutes later
-  the screen was the same ([picture](a/screen-frozen-before-reset.png)). greenboot never ran in that start, so it counted nothing
+  There was no error of `ostree-prepare-root`, no emergency target, no fallback to another entry and no restart: about 22 minutes after the restart the
+  screen was the same (the [picture](a/screen-frozen-before-reset.png) taken just before the reset is byte for byte the first). greenboot never ran in that start, so it counted nothing
   there, and the start left no journal (the next start's `journalctl --list-boots` has no entry for it).
-- **The way back by hand:** a reset (QMP `system_reset`, as a reset button would), and GRUB showed its menu, because the start before
-  had not succeeded. The older entry `TGOS (Bazzite-based) (ostree:1)` ([picture](a/wayback-menu.png)) started 0.1.8 in protected
-  mode in 21 s: `met_on_virtual_tpm`, greenboot's health check passed ([way-back-older-entry.txt](a/way-back-older-entry.txt)). Whether
+- **The way back by hand** ([commands](a/way-back-commands.txt), [console](a/serial-of-the-way-back.txt)): a reset (QMP
+  `system_reset`, as a reset button would), and GRUB showed its menu, as it does at every start in this VM (a 5 s countdown); one
+  arrow key stopped it. The older entry `TGOS (Bazzite-based) (ostree:1)` ([picture](a/wayback-menu.png)) started 0.1.8 in protected
+  mode; ssh answered 21 s after the Enter key (polled every 5 s): `met_on_virtual_tpm`, greenboot's health check passed ([way-back-older-entry.txt](a/way-back-older-entry.txt)). Whether
   later failed starts would make GRUB choose the older entry by itself was not tried.
 
 **Inside the failing start** ([e231-a-diag.sh](a/e231-a-diag.sh), [e231-a-diag.log](a/e231-a-diag.log); a first try waited for the
-wrong text and is kept, [log](a/e231-a-diag-run1-pattern.log)). From `e231-switched` again: the General start, then
+wrong text and is kept, [log](a/e231-a-diag-run1-pattern.log); its script waited for `pre-switch-root`, was overwritten before the
+second run and is not kept, so how else it differed is not known). The second run reached the shell and ran every command, but its
+wait for `==END` did not match (the console wrote `\r\n\r==END`): so the helper wrote no record, the file below was cut by hand from
+the serial log, `exit` was not typed, and how the start ends after the breakpoint was not seen. From `e231-switched` again: the General start, then
 `rd.systemd.break=pre-switch-root` added to the new protected entry's options (lab only), then the restart. systemd's breakpoint opened
 a root shell on the serial console after `initrd.target` and before `initrd-cleanup`
 ([initrd-at-pre-switch-root.txt](a/initrd-at-pre-switch-root.txt), the whole [console](a/serial-of-the-diagnosis-start.txt)):
 
 - `/proc/cmdline` has `tgos.mode=protected` and `systemd.tpm2_measured_os=1` (and the added breakpoint word).
 - `ostree-prepare-root`: "composefs: mounted successfully (verity=true)". `/sysroot` is an overlay with `verity=require` and
-  `datadir+=/sysroot/ostree/repo/objects`. The initrd's `/etc/ostree/prepare-root.conf` says `enabled = verity`; the image's
-  `/usr/lib/ostree/prepare-root.conf` says `enabled = yes`.
+  `datadir+=/sysroot/ostree/repo/objects`. The initrd's own `/usr/lib/ostree/prepare-root.conf` says `enabled = yes`, and its
+  `/etc/ostree/prepare-root.conf` (written by `tgos-pin-config`) says `enabled = verity`. The image's `/usr/lib/ostree/prepare-root.conf`
+  says `enabled = verity` (step 1); it was not read in this start.
 - **PCR 11 gets two extensions before the switch of root:** the log has `enter-initrd` (`systemd-pcrphase-initrd`, `--graceful`), then
   `tgos-deployment:composefs-verity:cfs-sha256:1072df524bf22c626472168b65e2a8aad2cfa80dc57fdb0e679e7388f51b7225`
   (`tgos-measure-deployment` through `systemd-pcrextend`). Each record's SHA-256 is the SHA-256 of its string, and the replay from
@@ -100,7 +109,8 @@ a root shell on the serial console after `initrd.target` and before `initrd-clea
 
 What case A shows (VIRTUAL, one VM, one run): a PC updated to this prototype, whose objects have no fs-verity, does not start in the
 protected entry at all. PID 1 cannot be read, systemd freezes, and nothing runs: no user space, no attestation, no greenboot. A person
-gets back only by resetting the PC and choosing the older entry in GRUB's menu. So the real change must give every object of the
+gets back by resetting the PC and choosing another entry in GRUB's menu within its 5 s: the older protected entry was tried; the new
+deployment's General entry starts that deployment with verity off (steps 3, B2) but was not tried after the freeze. So the real change must give every object of the
 deployment fs-verity before its first protected start, or keep the initrd from requiring it until that is done. PCR 11 does get
 extensions in such a start, with the word between `enter-initrd` and `leave-initrd`, but nothing runs that could report them.
 
@@ -110,8 +120,10 @@ extensions in such a start, with the word between `enter-initrd` and `leave-init
 ok.** The script was reviewed before its first run together with C's; 16 points, all acted on ([review](review-scripts-b-c.md)).
 The method is ostree's, from ostree 2026.4's source ([excerpts](b/ostree-2026.4-source.txt)), not the image's man page, which names
 only the section: `ex-integrity.fsverity` is read as yes, no or maybe, and `ostree admin post-copy` does nothing while it is unset;
-with it set, post-copy enables fs-verity on every loose regular object (symlinks skipped, "already enabled" accepted) and then on
-every deployment's `.ostree.cfs`. The image has ostree 2026.4, bootc 1.17.1, rpm-ostree 2026.3. The Python ioctl loop
+with it set, post-copy enables fs-verity on every loose regular object (symlinks skipped, "already enabled" accepted; both quoted in
+the excerpts) and then on every deployment's `.ostree.cfs` ([the man page's section](b/man-ostree.repo-config.txt)). Post-copy also exits
+0 when the filesystem does not support fs-verity (its loop stops at the first unsupported object), so only the measurement shows that
+it worked. The image has ostree 2026.4, bootc 1.17.1, rpm-ostree 2026.3. The Python ioctl loop
 ([verity.py](b/verity.py)) only measured (`FS_IOC_MEASURE_VERITY`); its fallback to enable was not needed.
 
 | Step | Seen |
@@ -125,10 +137,11 @@ every deployment's `.ostree.cfs`. The image has ostree 2026.4, bootc 1.17.1, rpm
 | B8 | the staged deployment removed (`rpm-ostree cleanup -p`); nothing staged, the booted deployment is e231 and its protected entry is `ostree:0`, not redeployed; the VM stopped; the offline snapshot `e231-migrated` |
 
 What case B shows (VIRTUAL, one VM, one run): on an updated PC, `ostree config set ex-integrity.fsverity maybe` and `ostree admin
-post-copy` switch fs-verity on for every object and every deployment's composefs image, here in 7.6 minutes for 188,000 file
-objects and with 7.5 % more space used on the VM's disk. With the setting kept, a later deploy gives its new objects and its
-`.ostree.cfs` fs-verity by itself, so the migration is needed once. Without the setting, a deploy's new objects have none, and (case
-A) a protected start that requires verity would then fail: the setting must stay. How long it takes on a real PC's disk was not
+post-copy` switch fs-verity on for every object and every deployment's composefs image, here in 7.6 minutes for 245,935 regular
+objects (187,375 of them `.file`) and with 7.5 % more space used on the VM's disk. With the setting kept, a later deploy gives its new objects and its
+`.ostree.cfs` fs-verity by itself, so the migration is needed once. Without the setting, a deploy's new objects have none, so a protected start
+cannot read them (as 7a shows for one object); whether such a start comes up depends on which files changed, and a protected start
+of such a deploy was not tried **[UNTESTED]**. The setting must stay. How long it takes on a real PC's disk was not
 measured.
 
 ## Case C: steps 5 and 7 after the migration, a layered package, and CrashAction ([c/](c/))
@@ -145,7 +158,9 @@ successfully (verity=true)". **PCR 11's log is `enter-initrd`, `tgos-deployment:
 `leave-initrd`, `sysinit`, `ready`**; each digest is the SHA-256 of its string, the replay equals `tpm2_pcrread` (`8DB6DFD9D181...`),
 and the word's digest is the `sha256sum` of the booted `.ostree.cfs`. K-10 passes (the image's own list names the prototype's initrd);
 the prototype has no K-11. The local verdict is `met_on_virtual_tpm`. All 172,226 `.file` objects then have fs-verity (fewer than
-B's 187,375: `rpm-ostree cleanup -p` pruned the objects of the two extra deploys and more). collect-boot.sh's own line "objects
+B's 187,375: objects were pruned after B5; the symlink count had already dropped from 17,714 to 17,475 by B6's measurement and
+`rpm-ostree cleanup -p` freed only 147.6 kB, so most likely at e231b's `bootc switch`, whose output was cut; which step pruned them
+was not recorded). collect-boot.sh's own line "objects
 sampled: 500, with fs-verity: 0" counts with the `fsverity` program, which the image lacks; it says nothing.
 
 **7e, the word extended by hand after `ready`** (`/usr/lib/systemd/systemd-pcrextend <the word>` as root, the same start): exit 0; the
@@ -159,29 +174,37 @@ gracefully", and the units finished; IMA: "No TPM chip found, activating TPM-byp
 and PM-2 have no measured command line). So **a protected start without a TPM goes on with nothing measured**; the measurement's
 failure does not stop it.
 
-**7a, the object behind `/usr/bin/true` replaced by a changed copy** (the original with 22 bytes appended, moved over the object on a
+**7a, the object behind `/usr/bin/true` replaced by a changed copy** (the original with 23 bytes appended, a line `# changed by E-231 7a` between two newlines, moved over the object on a
 read-write `/sysroot`; [7a-attack.txt](c/7a-attack.txt)): in the running start `cat` and `/usr/bin/true` still worked (exit 0). After a
 protected restart: "cat: /usr/bin/true: Input/output error", running it: exit 126, and the kernel "overlayfs: lower file '<object>.file'
 has no fs-verity digest". The system came up (`degraded`). After a General restart (`next_entry=tgos-general-0`): `cat` exit 0, run
 exit 0, and `sha256sum /usr/bin/true` is the changed object's (`f23b44c4f273...`), not the original's (`684bc05bc973...`). The check
 that failed looked for the appended text with `tail -c 22`: the follow-up ([7a-general-size.txt](c/follow-up/7a-general-size.txt))
 shows that `stat` gives the size the composefs image records (36,424 bytes) while reading gives the changed file's 36,447 bytes, so a
-`tail -c` that seeks by the size misses the appended bytes and a stream sees them. In General mode the changed file is read in full.
+`tail -c` that seeks by the size misses the appended bytes and a stream sees them. In General mode the changed file is read in full. The changed copy had no fs-verity at all (a new inode), so the refusal
+came from the missing digest; a changed copy with fs-verity switched on, whose digest differs from the image's, was not tried
+**[UNTESTED]**.
 
 **7b, the rollback deployment's `.ostree.cfs` copied over the booted one** (0.1.8's image, `c98ad545df68...`, over e231's
 `1072df524bf2...`; [7b-attack.txt](c/7b-attack.txt)): the protected restart did not come up. The initrd's units finished, then
-"Failed to execute /sbin/init, giving up: Input/output error" and a freeze, as in case A ([console](c/7b-protected-console.txt)). The
-follow-up ([7b-cfs-digests.txt](c/follow-up/7b-cfs-digests.txt)) shows why: e231's image names an fs-verity digest for each file
+"Failed to execute /sbin/init, giving up: Input/output error" and a freeze, as in case A ([console](c/7b-protected-console.txt)). `ostree-prepare-root` mounted
+the copied image, which is not the deployment's own and has no fs-verity, without complaint. The follow-up
+([7b-cfs-digests.txt](c/follow-up/7b-cfs-digests.txt)) shows the most likely reason (the kernel's message was not on the console): e231's image names an fs-verity digest for each file
 (`/usr/lib/systemd/systemd`: `777ac76d01b5...`, which `composefs-info measure-file` gives for the running file), while 0.1.8's image
-names none (`-`) for the same object. With `verity=require` a file without a recorded digest is not read. What the word in PCR 11
+names none (`-`) for the same object. With `verity=require` a file without a recorded digest is not read. (The follow-up's read of the object's own fs-verity
+digest failed: its awk took the xattr field instead of the object path, so `FS_IOC_MEASURE_VERITY` never ran.) A swap with another
+deployment's image that does record digests, where the start would be expected to come up with another word (the HANDOFF's 7b
+expectation), was not tried **[UNTESTED]**. What the word in PCR 11
 named in that start was not seen (nothing ran to read it).
 
 **7c, `.ostree.cfs` renamed away, then a protected restart.** `ostree-prepare-root` fails: "Failed to mount composefs: composefs:
 failed to mount: No such file or directory"; the initrd extends PCR 11 with `tgos-emergency` and opens dracut's emergency shell. The
-first run waited for the wrong prompt text and did not enter it; the second and third (e231-c2.sh, e231-c3.sh) entered it but waited
-for an end marker that the helper did not see in time, so `exit` was not typed; the fourth ([e231-c4.sh](c/follow-up-4/e231-c4.sh),
-[7c-dialogue.txt](c/follow-up-4/7c-dialogue.txt)) used fixed pauses. In each, **the shell is password-less**: the serial console
-printed "Press Enter for system maintenance (or press Control-D to continue):", and Enter gave a root shell (`dracut:/root#`). In it,
+first run waited for the wrong prompt text and did not enter it; the second and third (e231-c2.sh, e231-c3.sh) entered it, but the helper's
+wait for the end marker never matched although the marker was printed (a carriage return between the newline and the marker, which
+sx.py strips only when it prints), so `exit` was not typed, and the third try's longer wait could not help; the fourth ([e231-c4.sh](c/follow-up-4/e231-c4.sh),
+[7c-dialogue.txt](c/follow-up-4/7c-dialogue.txt)) used fixed pauses. In the second to fourth runs **the shell is password-less**: the serial
+console printed "Press Enter for system maintenance (or press Control-D to continue):", and Enter gave a root shell (`dracut:/root#`); the first run saw the same prompt but sent nothing (its log's note naming "Give root
+password" matched sx.py's own error line, which repeats the pattern; the console never printed that prompt). In it,
 PCR 11's log is `enter-initrd`, `leave-initrd`, `tgos-emergency` (the isolate to the emergency target stopped the phase unit), each
 digest its string's, the replay equal to PCR 11 (`3D671F513620...`). After `exit`, the initrd tried its target again:
 "ostree-prepare-root: Failed to create /run/ostree: File exists", `tgos-emergency` again, and a second emergency shell; there the log
@@ -202,8 +225,10 @@ start ([layered-protected.txt](c/layered-protected.txt), [layered-collect-boot.t
 `verity=require`, `cowsay-3.8.4-6.fc45` is installed, and PCR 11's word names the layered deployment's own image
 (`cfs-sha256:d37295b108c1...`, the booted `.ostree.cfs`), between `enter-initrd` and `leave-initrd`; the replay equals PCR 11. `dev`'s
 K-11 at d9236014, run in the VM from a copy of its `src` and `data` ([layered-k11-dev-d9236014.txt](c/layered-k11-dev-d9236014.txt)):
-"no published list names the deployment d37295b108c1..." (and the initrd is not marked `pins_deployment`), so K-11 fails, shown and
-not counted: a locally layered deployment is not pinned.
+"no published list names the deployment d37295b108c1...", and the initrd is not marked `pins_deployment`, so K-11 fails, shown and
+not counted. At d9236014 it fails here for every deployment (`deployments.json` is empty and no initrd is marked), so it does not tell
+a layered deployment from a released one in this run; what was seen is that the word names the layered deployment's own image
+(`d37295b108c1...`), not e231's (`1072df524bf2...`).
 
 **CrashAction, from `e231-switched` (objects without fs-verity, as in case A), with `systemd.crash_action=reboot` added to the new
 protected entry** ([crash-console.txt](c/crash-console.txt)): the freeze became a restart. In the 181 s after the planned restart, 7
@@ -213,6 +238,7 @@ started it again. **It did not fall back to the other entry**: a restart loop, a
 
 ## What this means for the open questions
 
+An independent review of these records found 25 points, all confirmed and changed ([review-records.md](review-records.md)).
 All VIRTUAL, one VM (`tgos-dev`), one run of each case unless said otherwise.
 
 - **Question 3 (migration):** the image has no `fsverity` program and the repository does not do it by itself, but ostree's own
@@ -220,24 +246,30 @@ All VIRTUAL, one VM (`tgos-dev`), one run of each case unless said otherwise.
   first protected start does not come up (case A); with it, it does (step 5). A layered package works afterwards (case C).
 - **Question 4 (a protected start):** after the migration, `/` is mounted with `verity=require`, and PCR 11 reads `enter-initrd`,
   `tgos-deployment:composefs-verity:cfs-sha256:<D>`, `leave-initrd`, `sysinit`, `ready`, with `<D>` the booted `.ostree.cfs`'s
-  SHA-256 and the replay equal to PCR 11 (step 5). A locally layered deployment's word names its own image, which no list names
-  (`dev`'s K-11: not pinned).
+  SHA-256 and the replay equal to PCR 11 (step 5). A locally layered deployment's word names its own image, not the image's
+  release (K-11 at d9236014 fails for every deployment here, so it tells nothing more).
 - **The audit thread's questions:** the word lands between `enter-initrd` and `leave-initrd` (case A's breakpoint, step 5). Without a
   TPM the protected start does not wait and comes up with nothing measured (5b: `systemd-pcrextend --graceful`, "exiting
   gracefully"; 42 s to a running system against 48 s with the TPM). With the measuring unit masked (7d) it comes up without the word,
-  and only K-6 catches the mask. A word extended by hand after `ready` (7e) appears a second time; only the one between `enter-initrd`
+  and K-6 fails on the mask (the other checks' results and the verdict's failing list were not recorded). A word extended by hand after `ready` (7e) appears a second time; only the one between `enter-initrd`
   and `leave-initrd` may count.
-- **PR 138's condition for `pins_deployment`:** the word lands in the initrd: **yes**. A failed measurement stops a protected start:
-  **no**, not in this prototype: without a TPM the measurement ends "gracefully" and the start goes on, and a masked unit is not run
-  at all. Both are left to the verifier (TPM-1, K-6).
-- **Question 5 (attacks):** a changed object is not read on a protected start (EIO) and is read in General mode (7a); another
+- **PR 138's condition for `pins_deployment`:** the word lands in the initrd: **yes**. The initrd stops a protected start when it
+  cannot measure: **not met by this prototype** in the two cases tried: without a TPM the measurement ends "gracefully" and the start
+  goes on (5b), and a masked unit is not run at all (7d); both are left to the verifier (TPM-1, K-6). A measurement that fails with a
+  TPM present, where the unit's `FailureAction=reboot-force` should restart the PC, was not tried **[UNTESTED]**.
+- **Question 5 (attacks):** a changed object without fs-verity is not read on a protected start (EIO, "has no fs-verity digest") and is read in General
+  mode (7a); another
   deployment's composefs image (0.1.8's, which records no fs-verity digests) stops the start at `/sbin/init` (7b); a missing image
   opens a password-less root shell in the initrd, with `tgos-emergency` in PCR 11 (7c).
 - **A start that freezes:** with `systemd.crash_action=reboot` it becomes a restart loop of the same entry, about 25 s a round, with no
-  fallback to the older entry within 7 rounds (case C); without it, the PC stays frozen until someone resets it and chooses the older
+  fallback to the older entry within 7 rounds (case C); without it, the PC stays frozen until someone resets it and chooses another
   entry (case A).
 
 ## Not shown
 
 Step 6 (a second VM's `.ostree.cfs` digest for the same image); a PC; how long post-copy takes on a real disk; what GRUB or TGOS's
 start counting does after more failed protected starts than the 7 seen; what PCR 11 held in 7b's frozen start.
+
+Also not tried **[UNTESTED]**: question 5's attack of adding `composefs=` or `ostree.prepare-root.composefs=no` to the protected entry
+(not in the HANDOFF's step 7); a measurement that fails with a TPM present; a changed object with fs-verity switched on; a swap with
+another deployment's image that records digests; a protected start of a deploy made without `ex-integrity.fsverity`.
