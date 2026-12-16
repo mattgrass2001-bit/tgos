@@ -3375,8 +3375,10 @@ Open decisions that only the project's owner can take are not recorded here unti
   VIRTUAL, [records](../evidence/pinning/E-231/README.md)): a protected start of the pinned image mounts composefs with `verity=require`, and PCR 11 holds exactly
   `enter-initrd`, `tgos-deployment:composefs-verity:cfs-sha256:<digest of the booted .ostree.cfs>`, `leave-initrd`,
   `sysinit`, `ready`; a changed copy of an object file, without fs-verity, gives read errors; an older `.ostree.cfs` put
-  in place of the booted one stops the start; a PC with a layered package keeps working. Not shown: a physical PC, whether two PCs that deploy the same image get the same
-  `.ostree.cfs` digest (the note's question 2, queued in the lab), GitHub's runners building the same initramfs. K-11 stays
+  in place of the booted one stops the start; a PC with a layered package keeps working. A fresh install and an updated
+  VM of the same image had byte-identical `.ostree.cfs` files (the note's question 2, E-231 step 6, VIRTUAL; records to
+  follow from the release thread), while their ostree commits differed in metadata: so K-11 keys on the `.ostree.cfs`
+  digest, one per image. Not shown: a physical PC, GitHub's runners building the same initramfs. K-11 stays
   shown and not counted ([D-121](#d-121)), and `pins_deployment` stays false until a lab run of a release build.
 - **Decided:** 2026-12-15 (E-230), after the owner asked for a way around the upstream gaps of R10.
 - **Context:** K-10 pins the kernel and the initrd on TGOS protected boots ([D-106](#d-106)), but not what the initrd
@@ -3393,7 +3395,7 @@ Open decisions that only the project's owner can take are not recorded here unti
      check the image file itself, so this measurement is what pins it.
   4. The initrd's emergency units cap PCR 11 before the shell starts.
   5. The protected entry gets `systemd.tpm2_measured_os=1`. K-6 counts `ostree.prepare-root.composefs=`, `composefs=`
-     and `composefs.digest=` there.
+     and `composefs.digest=` there. (Not as built: measured-OS mode stays off; see "As built" below.)
   6. A verifier check, K-11, requires exactly `enter-initrd`, the TGOS event and `leave-initrd` in PCR 11. It compares
      the digest with a published list. It is shown and not counted until it has run on a real PC.
 - **Rejected alternatives and why:**
@@ -3408,7 +3410,22 @@ Open decisions that only the project's owner can take are not recorded here unti
   - The initramfs comes from the base's dracut procedure plus `tgos-pin` (`image/build/build-initramfs.sh`). It was the
     same in every lab build of one commit (three desktop, two NVIDIA builds); dracut's log stays out of the image, which
     otherwise differed in the name of dracut's temporary folder.
-  - fs-verity is required only once the deployment's `.ostree.cfs` has it (`tgos-pin-config`, `fsverity measure`).
+  - **systemd's measured-OS mode stays off** (review B1 by the release thread). With `systemd.tpm2_measured_os=1`,
+    systemd v262 also starts `systemd-tpm2-setup-early` and `systemd-tpm2-setup`. They make an SRK (0x81000001) and an EK
+    (0x81010001) persistent in the TPM when none is there, and allocate NV indexes for NvPCRs. That happens on a TPM that
+    Windows shares, which [CLAUDE.md](../CLAUDE.md) rule 5 forbids. The units ran on E-231's protected starts (VIRTUAL,
+    software TPM; whether that TPM gained handles is the lab's step 8). The mode would also start `systemd-pcrproduct`
+    (an NvPCR), and `systemd-pcrosseparator` (PCRs 0-7, 9 and 12-14) if an initrd carried it. Instead, TGOS's drop-ins
+    give `systemd-pcrphase-initrd`, `systemd-pcrphase-sysinit` and `systemd-pcrphase` the condition
+    `ConditionKernelCommandLine=tgos.mode=protected` in place of `ConditionSecurity=measured-os`. They and
+    `tgos-measure-deployment` get `SYSTEMD_FORCE_MEASURE=1`, which `efi_measured_os()` reads first (systemd v262
+    `src/shared/efi-loader.c`). PID 1 evaluates every other unit's `ConditionSecurity=measured-os` without it, so no
+    other unit measures or provisions anything, now or in a later systemd. K-11 asks for the whole word
+    `tgos.mode=protected` in systemd's own reading of the line, not for the measured-OS word. UNIT (unit files read,
+    drop-in rules from `systemd.unit(5)`); the lab's step 8b runs it.
+  - fs-verity is required only once the deployment's `.ostree.cfs` has it (`tgos-pin-config`). It reads the file's
+    `FS_VERITY_FL` with `lsattr` (e2fsprogs, in the base); the base has no `fsverity` program, and the build fetches
+    nothing (review B2: the first image checks of PR 167 failed at `dnf install fsverity-utils` without network).
     Requiring it on files without it stopped the start at `/sbin/init` (E-231 A). Until then the word says `composefs`
     and K-11 shows the deployment as not pinned.
   - `tgos-verity-migrate.service` switches fs-verity on, at every start where it is missing: `ostree config set
@@ -3423,7 +3440,7 @@ Open decisions that only the project's owner can take are not recorded here unti
     it has one, a failed measurement restarts the PC (`FailureAction=reboot-force`) and a failed cap keeps the shell from
     starting, so PCR 11 cannot stay zero for root to extend the whole sequence (review RV40-1). UNIT, in a sandbox: E-231 C
     tried a VM without a TPM and a masked unit, not a failed extension with a TPM present **[UNTESTED]**. The cap is strict
-    wherever the command line names `systemd.tpm2_measured_os` in any spelling (review RP-2).
+    wherever the command line names `tgos.mode=protected` in any form (reviews RP-2, B1).
   - The image's own copy of `boot-files.json` gets the build's initramfs as `image build VERSION`, only for a kernel the
     list holds for the image. A release adds its initramfs under its version from a lab build before the release run
     ([build-and-test.md](build-and-test.md#publishing-a-version)); `tools/bootfiles.py --registry` reads TGOS's own layers
@@ -3437,6 +3454,12 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Consequences:**
   - D-106's build rule "the boot payload is unchanged" becomes "the kernel is unchanged and the initrd is this build's".
   - PCs need fs-verity switched on for their existing ostree objects before a protected boot can use verity.
+  - A fresh install of a D-115 image needs a filesystem with fs-verity. bootc 1.17.1 calls `ensure_verity` whenever
+    the image's `prepare-root.conf` says `enabled = verity` (`crates/lib/src/install.rs`, `ostree_prepareroot.rs`). That
+    gives every object fs-verity and sets `ex-integrity.fsverity` to `true`, so `bootc install` (and the disk images
+    built with it) fails on xfs, or on ext4 without its `verity` feature. This was read in source by the release thread,
+    not run. btrfs, Bazzite's default, has fs-verity. Updates are not affected (E-231 B3), and whether the installer
+    ISO's path goes through it is not known **[UNTESTED]**.
   - K-10 still accepts the base's initramfs, which measures nothing, for a listed kernel; K-11 shows such a boot as not
     pinned. Only counting K-11 closes that.
   - `/etc`, `/var` and runtime root stay open (R10).
@@ -3674,7 +3697,9 @@ Open decisions that only the project's owner can take are not recorded here unti
      `boot-files.json` entry has `pins_deployment: true`, set by hand only after a lab run showed that this initrd
      measures the deployment and stops a protected boot when it cannot (the prototype still measures with `--graceful`:
      the real D-115 change must not on protected boots); K-6 passes (no `SYSTEMD_FORCE_MEASURE=0`, no masked pcrphase
-     unit); and `systemd.tpm2_measured_os` is on in every reading of the measured line.
+     unit); and `systemd.tpm2_measured_os` is on in every reading of the measured line. Changed by E-258 (D-115,
+     review B1): measured-OS mode stays off, and K-11 asks instead for the whole word `tgos.mode=protected` in
+     systemd's own reading, the condition under which TGOS's units measure.
   5. K-11 is not in `VERDICT_CHECKS`. It is n/a off TGOS protected boots. Locally, a digest that no list names is
      `unknown`, not a failure: a release cannot list its own deployment, because the list is one of the files the digest
      covers. The dashboard shows K-11 among the informational checks.

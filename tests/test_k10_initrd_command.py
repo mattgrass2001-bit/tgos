@@ -174,13 +174,6 @@ def test_k11_does_not_pass_when_the_pinning_initrd_was_only_wrapped():
         value = hashlib.sha256(value + bytes.fromhex(d)).digest()
         recs.append(Pcr11Record(d, w))
 
-    def measured_os(log: bytes) -> bytes:
-        lin = next(e for e in tcg.parse(log).by_pcr(8) if e.data.startswith(b"grub_cmd: linux "))
-        kcl = next(e for e in tcg.parse(log).by_pcr(8) if e.data.startswith(b"kernel_cmdline: "))
-        lb = lin.data.rstrip(b"\x00").decode()[len("grub_cmd: "):] + " systemd.tpm2_measured_os=1"
-        kb = kcl.data.rstrip(b"\x00").decode()[len("kernel_cmdline: "):] + " systemd.tpm2_measured_os=1"
-        return S.rewrite(log, replace={lin.index: ipl8(lb), kcl.index: ipl8(kb, "kernel_cmdline: ")})
-
     import test_boot_files as B
     from tgos.policy.checks import EvalContext, RuntimeState, evaluate
 
@@ -193,8 +186,8 @@ def test_k11_does_not_pass_when_the_pinning_initrd_was_only_wrapped():
         checks = {c.id: c for c in evaluate(mb, RuntimeState(**dict(B.cs.CLEAN_RUNTIME, **facts)), wk, ctx)}
         return checks["K-10"].status, checks["K-11"].status
 
-    assert k11(measured_os(LOG018)) == (PASS, PASS)                                   # control
-    k10_status, k11_status = k11(measured_os(with_initrd(LOG018, f"newc:x:{P018}")))
+    assert k11(LOG018) == (PASS, PASS)       # control: 0.1.8's protected line (K-11 needs no measured-OS word, D-115 B1)
+    k10_status, k11_status = k11(with_initrd(LOG018, f"newc:x:{P018}"))
     assert k10_status == FAIL and k11_status != PASS
 
 

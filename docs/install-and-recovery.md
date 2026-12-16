@@ -286,7 +286,10 @@ that ISO, §6). Set up the firmware (§1) first.
 **Custom partitioning [UNTESTED]:** create `/boot` as a partition of its own with ext4 (1 GB or more), also when `/` is
 btrfs, and let the installer format `/` **and** `/boot`. GRUB does not find its files inside a btrfs subvolume, and with an
 old `/boot` the installation stops with an `ostree` error after the old system is gone. To keep an existing `/home`, do not
-tick "Reformat" for it or for `/boot/efi`.
+tick "Reformat" for it or for `/boot/efi`. Keep `/` on btrfs, the installer's default: from the first version that pins
+its system files ([D-115](decisions.md#d-115); on `dev`, not released), `bootc install` needs a file system with fs-verity,
+and fails on xfs or on ext4 without its `verity` feature (read in bootc's source, **[UNTESTED]**; whether the installer's
+own path does the same is not known).
 
 **What the installer adds to a normal Fedora installation:** the protected kernel parameters on the default boot entry and
 the General entry next to it ([protected-kargs.ks](../image/installer/protected-kargs.ks); without the parameters the

@@ -42,10 +42,10 @@ OTHER_CFS = hashlib.sha256(b"another .ostree.cfs").hexdigest()
 PIN = f"tgos-deployment:composefs-verity:cfs-sha256:{CFS}"
 BOOT = ["enter-initrd", PIN, "leave-initrd", "sysinit", "ready"]
 MEASURED_OS = "systemd.tpm2_measured_os=1"
-# The protected entry carries MEASURED_OS since D-115 (data/protected-kargs.conf); the line without it is what a PC on an
-# older entry has, so the tests that ask what happens without the word start from this one.
-PROTECTED_WITHOUT = [w for w in cs.PROTECTED if not w.startswith("systemd.tpm2_measured_os")]
-ARGV = cs.STOCK_ARGV + cs.PROTECTED + [MEASURED_OS]
+# D-115 (review B1): the protected entry does NOT carry MEASURED_OS: systemd's measured-OS mode would also make keys
+# persistent in the TPM. The barriers and the measurement run under ConditionKernelCommandLine=tgos.mode=protected.
+UNMARKED = [w for w in cs.PROTECTED if w != "tgos.mode=protected"]
+ARGV = cs.STOCK_ARGV + cs.PROTECTED
 BOOT_ID = "8c1f6e2a4b3d4f5e9a0b1c2d3e4f5a6b"
 MACHINE_ID = "0123456789abcdef0123456789abcdef"
 
@@ -417,23 +417,49 @@ def test_k11_is_na_off_protected_boots(mode):
     assert c["K-11"].status == NA and c["K-11"].evidence["applies"] is False
 
 
-@pytest.mark.parametrize("words", [[], ["systemd.tpm2_measured_os=0"], ["systemd.tpm2_measured_os=no"],
-                                   ["systemd.tpm2_measured_os=2"], [MEASURED_OS, "systemd.tpm2_measured_os=off"],
-                                   ["systemd.tpm2_measured_os=0", "systemd.tpm2_measured_os"],
-                                   ["systemd.tpm2_measured_os=0 x", MEASURED_OS]])
-def test_without_measured_os_root_could_have_written_pcr_11_itself(words):
-    """Without systemd.tpm2_measured_os the initrd measures nothing (efi_measured_os() on a GRUB boot), PCR 11 is zero
-    when root gets control, and root could extend the whole sequence itself. Every occurrence must be true, in every
-    reading of the line (a GRUB argument with a space is one word with the value "0 x"; systemd would take the last)."""
-    c, _ = appraise(cs.STOCK_ARGV + PROTECTED_WITHOUT + words)
-    assert c["K-11"].status == FAIL and "systemd.tpm2_measured_os" in c["K-11"].detail, c["K-11"].detail
+@pytest.mark.parametrize("words", [['x="y tgos.mode=protected"'], ["tgos.mode=protectedx"], ['"tgos.mode=protected'],
+                                   ["tgos.mode=protected\\"], ['tgos.mode=protected"x y"']])
+def test_without_systemds_own_protected_word_root_could_have_written_pcr_11_itself(words):
+    """Review B1: systemd's barriers and the measurement run only where its own reading of the line has the whole word
+    tgos.mode=protected (ConditionKernelCommandLine=, streq()). A line the verifier marks as protected without that word
+    measured nothing: PCR 11 is zero when root gets control, and root could extend the whole sequence itself."""
+    c, _ = appraise(cs.STOCK_ARGV + UNMARKED + words)
+    assert c["K-11"].status == FAIL and "systemd's own reading" in c["K-11"].detail, c["K-11"].detail
 
 
-@pytest.mark.parametrize("value", ["", "yes", "TRUE", "on", "y", "t"])
-def test_control_every_true_spelling_counts(value):
-    word = "systemd.tpm2_measured_os" + (f"={value}" if value else "")
-    c, _ = appraise(cs.STOCK_ARGV + PROTECTED_WITHOUT + [word])
+@pytest.mark.parametrize("words", [[], [MEASURED_OS], ["systemd.tpm2_measured_os=0"]])
+def test_control_the_measured_os_word_changes_nothing_for_k11(words):
+    """K-11 no longer reads systemd.tpm2_measured_os: TGOS's units force measuring on protected starts either way."""
+    c, _ = appraise(ARGV + words)
     assert c["K-11"].status == PASS, c["K-11"].detail
+
+
+def test_control_a_quoted_protected_word_is_whole_in_systemds_reading():
+    from tgos.policy import checks, cmdline as kcmd
+    assert checks.systemd_reads_protected(kcmd.parse('BOOT_IMAGE=/vmlinuz "tgos.mode=protected" rw'))
+    assert checks.systemd_reads_protected(kcmd.parse("BOOT_IMAGE=/vmlinuz rw tgos.mode=protected"))
+    assert not checks.systemd_reads_protected(kcmd.parse('BOOT_IMAGE=/vmlinuz x="tgos.mode=protected rw"'))
+
+
+@pytest.mark.parametrize("keep", [True, False])
+def test_the_word_must_stand_in_both_of_systemds_readings(keep):
+    """systemd 262 keeps escapes (EXTRACT_RETAIN_ESCAPE, the reading ConditionKernelCommandLine= uses); other versions
+    drop them. A word that only one reading makes whole does not count."""
+    from tgos.policy import checks, cmdline as kcmd
+    line = "BOOT_IMAGE=/vmlinuz x=tgos.mode=protected " + ("tgos.mode=prot\\ected" if keep else "a\\ tgos.mode=protected")
+    cmd = kcmd.parse(line)
+    readings = [checks.PROTECTED_WORD in kcmd.systemd_split(cmd.proc.decode("latin-1") + "\n", retain_escape=k)
+                for k in (True, False)]
+    assert cmd.protected and readings.count(True) == 1, readings
+    assert not checks.systemd_reads_protected(cmd)
+
+
+def test_the_protected_entry_never_switches_systemds_measured_os_mode_on():
+    """Review B1: with systemd.tpm2_measured_os on, systemd v262 starts systemd-tpm2-setup(-early), which makes an SRK and
+    an EK persistent and allocates NV indexes on a TPM that Windows shares (CLAUDE.md rule 5)."""
+    text = (ROOT / "data/protected-kargs.conf").read_text()
+    assert "tpm2_measured_os" not in text and "SYSTEMD_FORCE_MEASURE" not in text
+    assert not any("tpm2_measured_os" in w or "tpm2-measured-os" in w for w in cs.PROTECTED)
 
 
 def test_without_k10_pcr_11_proves_nothing(monkeypatch):
@@ -447,7 +473,7 @@ def test_without_k10_pcr_11_proves_nothing(monkeypatch):
 @pytest.mark.parametrize("mode", ["remote", "local"])
 def test_a_published_initrd_not_shown_to_measure_proves_nothing(mode):
     """Review RV40-1: K-10 checks digests, not that the initrd measures. Boot an older published release whose initrd
-    measures nothing with systemd.tpm2_measured_os=1 added, and root can extend the whole sequence after the boot."""
+    measures nothing, and root can extend the whole sequence after the boot."""
     c, _ = appraise(mode=mode, pins=False)
     assert c["K-10"].status == PASS and c["K-11"].status == FAIL, c["K-11"].detail
     assert "pins_deployment" in c["K-11"].detail and c["K-10"].evidence["matched"]["pins_deployment"] is False
@@ -457,7 +483,8 @@ def test_a_published_initrd_not_shown_to_measure_proves_nothing(mode):
                                   "rd.systemd.mask=systemd-pcrphase-initrd.service",
                                   "systemd.setenv=SYSTEMD_FORCE_MEASURE=0"])
 def test_a_word_that_switches_measuring_off_fails_k6_and_k11(word):
-    """Review RV40-2: systemd.tpm2_measured_os=1 is on the line, but another word stops the measurements."""
+    """Review RV40-2: a word that would stop the measurements, or that the units' own SYSTEMD_FORCE_MEASURE=1 only
+    outweighs: K-6 refuses each, and K-11 needs K-6."""
     c, _ = appraise(ARGV + [word])
     assert c["K-6"].status == FAIL and c["K-11"].status == FAIL and "K-6 does not pass" in c["K-11"].detail
 
@@ -486,7 +513,7 @@ def test_an_unlisted_deployment_fails_remotely_and_is_unknown_locally():
 
 
 def test_local_unknown_needs_the_unlisted_digest_to_be_the_only_problem():
-    c, _ = appraise(cs.STOCK_ARGV + PROTECTED_WITHOUT, mode="local", reference=listing())
+    c, _ = appraise(cs.STOCK_ARGV + UNMARKED + ['x="y tgos.mode=protected"'], mode="local", reference=listing())
     assert c["K-11"].status == FAIL
 
 
@@ -502,7 +529,7 @@ def test_without_a_bound_pcr_11_or_its_log_k11_fails(mode, pcr11, log, why):
 
 
 def test_an_unbound_firmware_log_leaves_k11_unverified():
-    """K-11 reads tgos.mode=protected and systemd.tpm2_measured_os from the measured line (PCR 8)."""
+    """K-11 reads tgos.mode=protected, in the verifier's and in systemd's reading, from the measured line (PCR 8)."""
     c, _ = appraise(log_bound=False)
     assert c["K-11"].status == UNKNOWN and c["K-11"].detail.startswith("UNVERIFIED")
 

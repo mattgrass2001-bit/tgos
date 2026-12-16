@@ -23,10 +23,10 @@ boot_path_digest() {
 }
 BOOT_BEFORE=$(boot_path_digest)
 
-# --- 1. runtime dependencies (present in the base today, except fsverity-utils; installed only if missing) ----
-# fsverity-utils (D-115): the initramfs's tgos-pin asks `fsverity measure` whether the deployment's composefs image has fs-verity
-# before it requires fs-verity for the deployment's files. The base has no such program (E-231, VIRTUAL).
-NEED=(python3 python3-cryptography python3-pyyaml tpm2-tools mokutil grub2-tools grub2-tools-minimal util-linux systemd fsverity-utils)
+# --- 1. runtime dependencies (present in the base today; installed only if missing) ----
+# e2fsprogs (D-115): the initramfs's tgos-pin reads fs-verity with `lsattr` (its V flag) before it requires fs-verity for the
+# deployment's files. The base has no `fsverity` program (E-231, VIRTUAL), and the build has no network (lab/image-build.sh).
+NEED=(python3 python3-cryptography python3-pyyaml tpm2-tools mokutil grub2-tools grub2-tools-minimal util-linux systemd e2fsprogs)
 MISSING=()
 for p in "${NEED[@]}"; do rpm -q "$p" >/dev/null 2>&1 || MISSING+=("$p"); done
 if ((${#MISSING[@]})); then dnf -y install "${MISSING[@]}"; dnf clean all; fi
@@ -203,8 +203,8 @@ python3 -I -c 'import sys; sys.path.insert(0, "/usr/lib/tgos/src"); from tgos.po
 # which lab/image-build.sh compares with the image's file (lab/release_judge.py judge_build).
 install -d -m 0700 /var/tmp/tgos-initramfs
 { echo "# programs the pin uses (absent ones are named)"
-  for b in fsverity readlink /usr/lib/systemd/systemd-pcrextend; do command -v "$b" || echo "absent: $b"; done
-  rpm -q dracut fsverity-utils composefs ostree || true; } >/var/tmp/tgos-initramfs/programs.txt 2>&1
+  for b in lsattr readlink sha256sum /usr/lib/systemd/systemd-pcrextend; do command -v "$b" || echo "absent: $b"; done
+  rpm -q dracut e2fsprogs composefs ostree || true; } >/var/tmp/tgos-initramfs/programs.txt 2>&1
 if ! bash "$CTX/image/build/build-initramfs.sh" 2>/var/tmp/tgos-initramfs/dracut.log >"$REPORT_DIR/initramfs-tgos.txt"; then
   set +x
   echo "## TGOS initramfs build FAILED"

@@ -1,21 +1,34 @@
-CAUGHT  measurement always graceful: exit 1; 2 failed, 27 passed in 0.19s
-CAUGHT  measurement never graceful: exit 1; 1 failed, 28 passed in 0.19s
-CAUGHT  cap never strict: exit 1; 21 failed, 8 passed in 0.24s
-CAUGHT  cap strict without a TPM: exit 1; 1 failed, 28 passed in 0.18s
-CAUGHT  cap reads only systemd's usual spelling (RP-2): exit 1; 14 failed, 15 passed in 0.21s
-CAUGHT  cap reads only the first line of /proc/cmdline: exit 1; 1 failed, 28 passed in 0.17s
-CAUGHT  cap failure ignored again: exit 1; 1 failed, 28 passed in 0.20s
-CAUGHT  verity required before the image has it: exit 1; 1 failed, 29 passed in 0.07s
-CAUGHT  build entry for an unlisted kernel: exit 1; 3 failed, 8 passed in 0.17s
+CAUGHT  measurement always graceful: exit 1; 2 failed, 32 passed in 0.19s
+CAUGHT  measurement never graceful: exit 1; 1 failed, 33 passed in 0.18s
+CAUGHT  cap never strict: exit 1; 12 failed, 22 passed in 0.23s
+CAUGHT  cap strict without a TPM: exit 1; 1 failed, 33 passed in 0.22s
+CAUGHT  cap keyed on the measured-OS word again (B1): exit 1; 11 failed, 23 passed in 0.20s
+CAUGHT  cap reads only the plain protected word (RP-2): exit 1; 5 failed, 29 passed in 0.18s
+CAUGHT  cap does not force systemd's measuring (B1): exit 1; 2 failed, 32 passed in 0.18s
+CAUGHT  initrd barrier keeps measured-os as a condition (B1): exit 1; 1 failed, 33 passed in 0.19s
+CAUGHT  initrd barrier loses its initrd condition (B1): exit 1; 1 failed, 33 passed in 0.18s
+CAUGHT  host barrier not forced to measure (B1): exit 1; 1 failed, 33 passed in 0.22s
+CAUGHT  sysinit barrier on every boot (B1): exit 1; 1 failed, 33 passed in 0.21s
+CAUGHT  initrd drop-in not installed (B1): exit 1; 1 failed, 33 passed in 0.20s
+CAUGHT  measurement under measured-os again (B1): exit 1; 2 failed, 32 passed in 0.23s
+CAUGHT  protected entry switches measured-OS mode on (B1): exit 1; 1 failed, 120 passed in 0.59s
+CAUGHT  K-11 does not ask for systemd's protected word (B1): exit 1; 5 failed, 116 passed in 0.69s
+CAUGHT  K-11 reads only systemd's escape-free reading (B1): exit 1; 1 failed, 120 passed in 0.66s
+CAUGHT  pin-config reads V anywhere in lsattr's line (B2): exit 1; 1 failed, 33 passed in 0.22s
+CAUGHT  build downloads fsverity-utils again (B2): exit 1; 1 failed, 30 passed in 0.07s
+CAUGHT  cap reads only the first line of /proc/cmdline: exit 1; 1 failed, 33 passed in 0.21s
+CAUGHT  cap failure ignored again: exit 1; 1 failed, 33 passed in 0.20s
+CAUGHT  verity required before the image has it: exit 1; 5 failed, 60 passed in 0.28s
+CAUGHT  build entry for an unlisted kernel: exit 1; 3 failed, 8 passed in 0.15s
 CAUGHT  build entry for a withdrawn kernel: exit 1; 1 failed, 10 passed in 0.16s
 CAUGHT  build entry although the list holds the initramfs: exit 1; 1 failed, 10 passed in 0.17s
-CAUGHT  build entry named like a release: exit 1; 1 failed, 10 passed in 0.14s
-CAUGHT  dracut log kept in the image: exit 1; 1 failed, 10 passed in 0.14s
-CAUGHT  judge accepts an initramfs the build did not record: exit 1; 1 failed, 39 passed in 0.07s
+CAUGHT  build entry named like a release: exit 1; 1 failed, 10 passed in 0.15s
+CAUGHT  dracut log kept in the image: exit 1; 1 failed, 10 passed in 0.16s
+CAUGHT  judge accepts an initramfs the build did not record: exit 1; 1 failed, 39 passed in 0.08s
 CAUGHT  judge lets the last of several lines win (RP-5): exit 1; 3 failed, 37 passed in 0.08s
 CAUGHT  judge skips lines it cannot read (RP-5): exit 1; 1 failed, 39 passed in 0.08s
-CAUGHT  migration repeats post-copy at every start (RP-3): exit 1; 1 failed, 29 passed in 0.06s
-CAUGHT  migration never writes the deployment down (RP-3): exit 1; 3 failed, 27 passed in 0.12s
-CAUGHT  the note also stops putting the setting back (RP-3): exit 1; 1 failed, 29 passed in 0.06s
-CAUGHT  the note is kept for every deployment (RP-3): exit 1; 1 failed, 29 passed in 0.06s
-20/20 planted faults caught
+CAUGHT  migration repeats post-copy at every start (RP-3): exit 1; 1 failed, 30 passed in 0.06s
+CAUGHT  migration never writes the deployment down (RP-3): exit 1; 3 failed, 28 passed in 0.08s
+CAUGHT  the note also stops putting the setting back (RP-3): exit 1; 1 failed, 30 passed in 0.07s
+CAUGHT  the note is kept for every deployment (RP-3): exit 1; 1 failed, 30 passed in 0.07s
+33/33 planted faults caught

@@ -42,7 +42,7 @@ PROTECTED = ["lockdown=integrity", "module.sig_enforce=1", "sysctl.kernel.kexec_
              "amd_iommu=force_isolation", "iommu.passthrough=0", "iommu.strict=1", "efi=disable_early_pci_dma", LSM_OLD,
              "sysctl.kernel.yama.ptrace_scope=1", "sysctl.kernel.kptr_restrict=1", "sysctl.kernel.dmesg_restrict=1",
              "sysctl.kernel.unprivileged_bpf_disabled=1", "sysctl.kernel.perf_event_paranoid=2", "systemd.import_credentials=no",
-             "systemd.tpm2_measured_os=1", "tgos.mode=protected"]  # D-115: measured-os
+             "tgos.mode=protected"]
 ROOT = ["root=UUID=0f0e0d0c-0b0a-4909-8807-060504030201", "rootflags=subvol=root", "rw"]
 
 

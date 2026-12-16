@@ -224,8 +224,9 @@ def test_the_kernel_answers_are_read(tmp_path, monkeypatch):
 
 def test_the_initramfs_asks_for_verity_only_when_the_image_has_it():
     text = (PIN / "tgos-pin-config.sh").read_text()
-    check = text.index('if ! fsverity measure "$cfs"')
+    check = text.index('flags=$(lsattr -- "$cfs" 2>/dev/null) || flags=""')
     assert check < text.index("enabled = verity") and "exit 0" in text[check:text.index("enabled = verity")]
+    assert '    *V*) ;;' in text[check:text.index("enabled = verity")]
     assert 'cfs="/sysroot$target/.ostree.cfs"' in text and "set -f" in text
     unit = (PIN / "tgos-pin-config.service").read_text()
     assert "After=sysroot.mount" in unit and "Before=ostree-prepare-root.service" in unit
@@ -236,11 +237,21 @@ def test_the_initramfs_keeps_systemds_freeze():
     181 s, no fallback) when boot counting is not armed. A start that cannot go on stops with its message on screen."""
     assert not (PIN / "tgos-crash-reboot.conf").exists()
     setup = (PIN / "module-setup.sh").read_text()
-    assert "CrashAction" not in setup and "system.conf.d" not in setup and "fsverity" in setup
+    assert "CrashAction" not in setup and "system.conf.d" not in setup and "lsattr" in setup
 
 
 def test_the_migration_runs_at_every_start_without_holding_it():
     unit = (FILES / "usr/lib/systemd/system/tgos-verity-migrate.service").read_text()
     assert "Type=exec" in unit and "ConditionPathExists=/run/ostree-booted" in unit and "Nice=19" in unit
     build = (FILES.parents[0] / "build/build.sh").read_text()
-    assert "tgos-verity-migrate.service" in build and "fsverity-utils" in build
+    assert "tgos-verity-migrate.service" in build
+
+
+def test_the_build_needs_no_package_from_the_network():
+    """Review B2: the image is built without network (lab/image-build.sh, GitHub's image checks), and a package fetched
+    at build time would tie the release's digest to a mirror's state. Every program the pin uses is in the base."""
+    build = (FILES.parents[0] / "build/build.sh").read_text()
+    need = next(ln for ln in build.splitlines() if ln.startswith("NEED=("))
+    assert "fsverity-utils" not in need and "e2fsprogs" in need
+    setup = (PIN / "module-setup.sh").read_text()
+    assert "fsverity" not in setup.replace("fs-verity", "")

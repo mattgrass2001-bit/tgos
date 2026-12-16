@@ -22,9 +22,11 @@ any list wins, as in boot-files.json (bootfiles.py).
 The order proves something only if the initrd measured from the start of the boot. Otherwise PCR 11 is still zero when
 root gets control, and root could extend the whole sequence itself. So K-11 (checks.deployment_check) also needs K-10
 to match an initrd that a lab run showed to measure the deployment and to stop a protected boot when it cannot
-(boot-files.json `pins_deployment`; no published initrd has it yet, review RV40-1), K-6 to pass (SYSTEMD_FORCE_MEASURE=0
-or a masked pcrphase unit switch measuring off, RV40-2), and `systemd.tpm2_measured_os` switched on on the measured
-command line (without it the initrd's systemd measures nothing, systemd src/shared/efi-loader.c efi_measured_os()).
+(boot-files.json `pins_deployment`; no published initrd has it yet, review RV40-1), K-6 to pass (a masked pcrphase unit
+switches measuring off, RV40-2), and the word `tgos.mode=protected` in systemd's own reading of the measured command
+line: the barriers and TGOS's measurement run under ConditionKernelCommandLine=tgos.mode=protected with
+SYSTEMD_FORCE_MEASURE=1, and systemd's measured-OS mode (`systemd.tpm2_measured_os`) stays off, because with it systemd
+also makes keys persistent in the TPM (review B1; checks.systemd_reads_protected).
 The word is the initrd's own report of what it mounted; nothing after the boot checks that the running root is still
 that deployment.
 

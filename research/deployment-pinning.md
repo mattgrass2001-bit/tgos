@@ -158,16 +158,23 @@ evidence (`evidence/pinning/E-231/`, its own pull request). The built change is 
 1. Bazzite's dracut procedure with `tgos-pin` gave the same initramfs in every build of one commit: three desktop builds
    (`4742f54a…`) and two NVIDIA builds (`8a4f3399…`). The images differed only in two dracut logs that named dracut's
    temporary folder; the built change keeps those logs out of the image.
-2. **Open.** Whether two PCs that deploy the same image get the same `.ostree.cfs` digest is queued in the lab (a fresh
-   install and an updated VM, compared by commit and `composefs-info dump`).
+2. A fresh install (a bootc-built disk image) and an updated VM of the same image had byte-identical `.ostree.cfs` files
+   (SHA-256 `1072df52…`, 56,352,768 bytes; `composefs-info dump`: 274,578 entries, none different). Their ostree commits
+   differed, in metadata only (origin and manifest digest; the content checksum is the same), and neither carries
+   `ostree.composefs.digest.v0`: so one digest per image, and K-11 keys on the `.ostree.cfs` digest, not the commit. The
+   fresh install had fs-verity on its objects and `.ostree.cfs` already (bootc's install, `fsverity=true`), on btrfs.
+   (Step 6; the records follow from the release thread.)
 3. `ostree config set ex-integrity.fsverity maybe` and `ostree admin post-copy` gave fs-verity to all 245,935 objects and
    both `.ostree.cfs` in 7.6 minutes, with 1.19 GB (7.5 %) more disk use. The older deployment still started. New
    objects get fs-verity only while the setting stays. Without fs-verity on the objects, a protected start that required it
    stopped at `/sbin/init` (case A).
 4. `systemd.tpm2_measured_os=1` ran the PCR 11 phases on a GRUB start, and the TGOS word sat between `enter-initrd` and
    `leave-initrd`; its digest was the booted `.ostree.cfs`'s SHA-256, and the replayed log equalled the TPM's PCR 11.
-5. A changed object file: read errors on the protected start, the changed file on a General start. An exchanged
-   `.ostree.cfs` (0.1.8's): the start stopped. A renamed `.ostree.cfs`: `tgos-emergency` in PCR 11, then dracut's
+   The same switch also started `systemd-tpm2-setup-early` and `systemd-tpm2-setup` (case 5b's console), which make an
+   SRK and an EK persistent and allocate NV indexes on a TPM that Windows shares. So the built change keeps systemd's
+   measured-OS mode off and forces measuring in its own units only (review B1, D-115 "As built").
+5. A changed copy of an object file, without fs-verity: read errors on the protected start, the changed file on a
+   General start. An older `.ostree.cfs` (0.1.8's) in place of the booted one: the start stopped. A renamed `.ostree.cfs`: `tgos-emergency` in PCR 11, then dracut's
    emergency shell, which needs no password in the initrd. The unit masked by `rd.systemd.mask`: no word; only K-6 catches
    the parameter. A hand extension after the start: the word appears a second time, after `ready`, which K-11 refuses.
    Without a TPM both units went on; the built change measures with `--graceful` only where the firmware has no TPM 2.0.

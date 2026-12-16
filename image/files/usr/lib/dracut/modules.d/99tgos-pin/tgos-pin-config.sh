@@ -28,10 +28,15 @@ esac
 
 # Before ostree-prepare-root the physical root is mounted at /sysroot; the boot.N links are relative.
 cfs="/sysroot$target/.ostree.cfs"
-if ! fsverity measure "$cfs" > /dev/null 2>&1; then
-    echo "tgos-pin-config: $cfs has no fs-verity yet (tgos-verity-migrate has not finished): composefs without fs-verity on this start, so the deployment is not pinned (K-11)"
-    exit 0
-fi
+# lsattr's V flag is FS_VERITY_FL from FS_IOC_GETFLAGS: btrfs and ext4 report it for a file with fs-verity (Linux
+# fs/btrfs/ioctl.c, fs/ext4/ext4.h; e2fsprogs lib/e2p/pf.c). No answer, or no V in the flags field, is "no fs-verity".
+flags=$(lsattr -- "$cfs" 2>/dev/null) || flags=""
+case "${flags%% *}" in
+    *V*) ;;
+    *)
+        echo "tgos-pin-config: $cfs has no fs-verity yet (tgos-verity-migrate has not finished): composefs without fs-verity on this start, so the deployment is not pinned (K-11)"
+        exit 0 ;;
+esac
 
 mkdir -p /etc/ostree
 cat > /etc/ostree/prepare-root.conf.tmp <<'CONF'
