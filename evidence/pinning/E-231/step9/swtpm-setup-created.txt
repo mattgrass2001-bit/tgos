@@ -1,0 +1,10 @@
+# The new VM e231-iso's software TPM setup (vm-create.sh runs swtpm_setup --create-ek-cert --create-platform-cert): the lines
+# 'Successfully created ...' of its swtpm_setup.log (the key material left out).
+Successfully created RSA 2048 EK with handle 0x81010001.
+Successfully created EK certificate locally.
+Successfully created platform certificate locally.
+Successfully created NVRAM area 0x1c00002 for RSA 2048 EK certificate.
+Successfully created NVRAM area 0x1c08000 for platform certificate.
+Successfully created ECC EK with handle 0x81010016.
+Successfully created EK certificate locally.
+Successfully created NVRAM area 0x1c00016 for ECC EK certificate.

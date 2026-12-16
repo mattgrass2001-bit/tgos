@@ -1,0 +1,17 @@
+PR 172 worktree: cdcac1df65f89bf80a3139a64d25c628cc46bddf
+[lab 20:24:30] ssh is up after ~9s
+running
+tgos.mode=protected
+ostree=/ostree/boot.0/default/4948ded559b577649884548b2adb15056d541056cab41fafb04f0e4a2e86f262/0
+c7268343576567c2a2dc9eaf1a842601094dd3ca8d083049e4a3bbeafc3b94ed  /sysroot/ostree/deploy/default/deploy/aaaff1499c35798be3da0c12fddf9fb100980ca56ede118426e99a90ec4edae8.0/.ostree.cfs
+before: 0 /tmp/tmp.* folders
+deployments of tgos-dev (/srv/tgos-lab/work/e231-evidence/step8b/deployments.json), exit 0:
+  booted tgos 0.1.8 build id dev-20261216 cfs_sha256 c7268343576567c2a2dc9eaf1a842601094dd3ca8d083049e4a3bbeafc3b94ed
+         tgos 0.1.8 build id release cfs_sha256 c98ad545df683a88acd82a148b6c14c8d305c0363bb805e6a29a2bebb50b2665
+record-deployments exit 0
+after: 0 /tmp/tmp.* folders
+the booted deployment's tgos_version: '0.1.8'
+FAIL  step8b/deployments.json: booted tgos 0.1.8, build id release, digest read: aaaff1499c35798be3da: image 'tgos', version '0.1.8', build id 'dev-20261216', cfs_sha256 'c7268343576567c2a2dc9eaf1a842601094dd3ca8d083049e4a3bbeafc3b94ed'
+RESULT: FAIL (0/1 facts)
+release_judge exit 1
+[lab 20:24:33] tgos-dev stopped
