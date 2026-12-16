@@ -16,6 +16,8 @@ FAULTS = [
     (CONF, "no [Manager] section", "[Manager]\n", ""),
     (CONF, "the setting commented out", "CrashAction=reboot\n", "#CrashAction=reboot\n"),
     (CONF, "a second, freezing setting after it", "CrashAction=reboot\n", "CrashAction=reboot\nCrashAction=freeze\n"),
+    (CONF, "the crash shell switched on", "CrashShell=no\n", "CrashShell=yes\n"),
+    (CONF, "the crash shell left to earlier files", "CrashShell=no\n", ""),
     (SETUP, "not in the initramfs", INSTALL_LINE, ""),
     (SETUP, "installed where systemd does not read it", "/usr/lib/systemd/system.conf.d/99-tgos-crash-reboot.conf",
      "/usr/lib/systemd/99-tgos-crash-reboot.conf"),

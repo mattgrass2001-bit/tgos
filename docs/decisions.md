@@ -3480,7 +3480,8 @@ Open decisions that only the project's owner can take are not recorded here unti
     ([build-and-test.md](build-and-test.md#publishing-a-version)); `tools/bootfiles.py --registry` reads TGOS's own layers
     for that (E-257). INV-17 names the initramfs as the one boot file TGOS changes.
   - `CrashAction=reboot` in the initrd, since E-262 (`99tgos-pin/tgos-crash-reboot.conf`, installed as
-    `/usr/lib/systemd/system.conf.d/99-tgos-crash-reboot.conf` in the initramfs only). When `/sbin/init` cannot run after
+    `/usr/lib/systemd/system.conf.d/99-tgos-crash-reboot.conf` in the initramfs only; it also says `CrashShell=no`, systemd's
+    default, because the crash shell would be `/bin/sh` from PID 1 without the emergency units' PCR 11 cap). When `/sbin/init` cannot run after
     the switch (an exchanged composefs image, a file whose fs-verity was taken away; E-231 A), the initrd's systemd
     restarts the PC instead of freezing. A failed exec of the system's init returns to systemd's `main()`, which calls
     `freeze_or_exit_or_reboot()` with the initrd's crash action (systemd v262 `src/core/main.c`, `crash-handler.c`).

@@ -17,7 +17,7 @@ After four counted starts that stop before greenboot's check, GRUB starts the pr
 
 | File | Change |
 |---|---|
-| `image/files/usr/lib/dracut/modules.d/99tgos-pin/tgos-crash-reboot.conf` (new) | `[Manager]` `CrashAction=reboot`, with comments that say why and which starts still loop. |
+| `image/files/usr/lib/dracut/modules.d/99tgos-pin/tgos-crash-reboot.conf` (new) | `[Manager]` `CrashAction=reboot`, with comments that say why and which starts still loop. Also `CrashShell=no`, systemd's default, so that no file sorted before it can turn on the crash shell: that shell is `/bin/sh` started by PID 1 itself, without the emergency units' PCR 11 cap (added after the review). |
 | `image/files/usr/lib/dracut/modules.d/99tgos-pin/module-setup.sh` | Installs it as `/usr/lib/systemd/system.conf.d/99-tgos-crash-reboot.conf` in the initramfs. The system's own systemd reads the system's configuration after the switch, so this changes nothing after the initrd. |
 | `tests/test_verity_migrate.py` | The test that expected the freeze is replaced by `test_the_initramfs_restarts_instead_of_freezing`. `test_the_crash_restart_is_not_a_kernel_parameter` checks that no file under `image/` or `data/` puts `systemd.crash_action=` on the kernel's line. K-6 refuses that word on the protected entry (`UNIT_CONTROL`), and it would change the measured line. |
 
@@ -106,8 +106,9 @@ refuses even to root).
   `tests/test_verity_migrate.py` ([old-code-new-tests.txt](old-code-new-tests.txt)).
 - **The review's tests fail before its fixes:** 5 failed and 128 passed on `7b52de1` (E-262 and E-264 before the
   review fixes) ([old-code-review-tests.txt](old-code-review-tests.txt)).
-- **Planted faults:** 18 of 18 caught ([planted-faults.txt](planted-faults.txt), [tools/planted_faults.py](tools/planted_faults.py)):
-  freeze kept, no `[Manager]` section, the setting commented out, a second freezing setting, the file not installed,
+- **Planted faults:** 20 of 20 caught ([planted-faults.txt](planted-faults.txt), [tools/planted_faults.py](tools/planted_faults.py)):
+  freeze kept, no `[Manager]` section, the setting commented out, a second freezing setting, the crash shell switched on
+  or left out, the file not installed,
   installed where systemd does not read it, the install line commented out or never reached, a name without `.conf`,
   `systemd.crash_action=` or `systemd.crash_reboot=` on the protected line, and six ways to weaken the init check. The
   kernel-parameter fault was missed at first, because the test read only `image/`.

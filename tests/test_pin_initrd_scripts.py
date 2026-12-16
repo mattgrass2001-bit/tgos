@@ -526,7 +526,7 @@ def test_the_initramfs_restarts_instead_of_freezing_as_installed(tmp_path):
     for d in SYSTEM_CONF_DIRS:
         for f in sorted((tree / d).glob("*")):
             found[f"{d}/{f.name}"] = _settings(f)
-    assert found == {"usr/lib/systemd/system.conf.d/99-tgos-crash-reboot.conf": ["[Manager]", "CrashAction=reboot"]}
+    assert found == {"usr/lib/systemd/system.conf.d/99-tgos-crash-reboot.conf": ["[Manager]", "CrashAction=reboot", "CrashShell=no"]}
     stray = [p for p in tree.rglob("*.conf") if "CrashAction" in p.read_text() and "system.conf.d" not in str(p)]
     assert stray == []
 

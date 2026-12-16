@@ -252,7 +252,7 @@ def test_the_initramfs_restarts_instead_of_freezing():
     Before D-135, E-231 C (VIRTUAL) saw the same restart loop 7 times in 181 s with no fallback, so it was not taken."""
     conf = PIN / "tgos-crash-reboot.conf"
     settings = [ln.strip() for ln in conf.read_text().splitlines() if ln.strip() and not ln.lstrip().startswith("#")]
-    assert settings == ["[Manager]", "CrashAction=reboot"], settings
+    assert settings == ["[Manager]", "CrashAction=reboot", "CrashShell=no"], settings
     setup = (PIN / "module-setup.sh").read_text()
     assert 'inst_simple "$moddir/tgos-crash-reboot.conf" /usr/lib/systemd/system.conf.d/99-tgos-crash-reboot.conf' in setup
 
