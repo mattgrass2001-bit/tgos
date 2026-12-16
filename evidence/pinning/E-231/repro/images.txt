@@ -1,0 +1,24 @@
+== localhost/tgos:pin-d1476ef
+image id: f957842770a441cff6f5e8611f4e9e544f753eb0374b4b5c49fa5a95194e2e53
+last three layers:
+sha256:4628ecd0da56ba5037e455876c9aa57e949b53c10d8a9f41cf3b2533efd1e2e3
+sha256:a4cbb7ecab00cfe5c1a790839beaa57f245dfb30783af5f8837464afe7ab7c76
+sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef
+initramfs-tgos.txt: 4742f54a8fe657e2c789bc71e5184e10a5c3b58928aa1735991396ecebe179f6  /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img
+4742f54a8fe657e2c789bc71e5184e10a5c3b58928aa1735991396ecebe179f6  /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img
+== localhost/tgos:pin-d1476ef-ra
+image id: 7068b54cdc8023a7e7ba848413388ea308690c2196fe890c606e98d8ca363c81
+last three layers:
+sha256:4628ecd0da56ba5037e455876c9aa57e949b53c10d8a9f41cf3b2533efd1e2e3
+sha256:c0268fa74138c4ec4a2384e518d9be5c6b5032aa583797db9c98453e032f22b2
+sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef
+initramfs-tgos.txt: 4742f54a8fe657e2c789bc71e5184e10a5c3b58928aa1735991396ecebe179f6  /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img
+4742f54a8fe657e2c789bc71e5184e10a5c3b58928aa1735991396ecebe179f6  /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img
+== localhost/tgos:pin-d1476ef-rb
+image id: 91f3df5fa60a4afb555df2252adc0f779b2183e1d2b8908923aaeff08090ca0c
+last three layers:
+sha256:4628ecd0da56ba5037e455876c9aa57e949b53c10d8a9f41cf3b2533efd1e2e3
+sha256:173c6ab46e908804f078ca808f9ee74a18da44bac35df5859fe514e699da2e5e
+sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef
+initramfs-tgos.txt: 4742f54a8fe657e2c789bc71e5184e10a5c3b58928aa1735991396ecebe179f6  /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img
+4742f54a8fe657e2c789bc71e5184e10a5c3b58928aa1735991396ecebe179f6  /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img
