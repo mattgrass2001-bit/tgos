@@ -19,7 +19,7 @@ scripts were reviewed before the run; 13 points, 12 confirmed, all acted on ([re
 | | 3. First start, protected, before the migration ([3](3-first-protected.txt)) | 5. Protected, after the migration ([5](5-protected-after.txt)) | 6. General ([6](6-general.txt)) |
 |---|---|---|---|
 | booted | `sha256:67754528584d...` (checked), `tgos.mode=protected` | `tgos.mode=protected` | `tgos.mode=general` |
-| it came up | yes (`tuned.service` failed; not looked into) | yes | yes |
+| it came up | yes, `degraded` (below) | yes, `running` | yes |
 | `tgos-pin-config` | ".ostree.cfs has no fs-verity yet (tgos-verity-migrate has not finished): composefs without fs-verity on this start" | "composefs with fs-verity required on this start" | skipped (`ConditionKernelCommandLine=tgos.mode=protected`) |
 | `/` | overlay without `verity=require`; prepare-root: "verity=false" | **`verity=require`**; prepare-root: "verity=true" | without `verity=require` |
 | PCR 11's log | `enter-initrd`, **`tgos-deployment:composefs:cfs-sha256:c7268343...`**, `leave-initrd`, `sysinit`, `ready` | `enter-initrd`, **`tgos-deployment:composefs-verity:cfs-sha256:c7268343...`** (the same digest), `leave-initrd`, `sysinit`, `ready` | empty; PCR 11 all zeros |
@@ -28,7 +28,7 @@ scripts were reviewed before the run; 13 points, 12 confirmed, all acted on ([re
 | `.ostree.cfs` | sha256 `c72683435765...`; lsattr `V` (see below) | the same; `V` | the same; `V` |
 | persistent handles / NV indexes | the same two and three as before | the same | the same |
 | SRK key files | none | none | none |
-| measured-OS units (journal) | `systemd-tpm2-setup-early`, `systemd-tpm2-setup`, `systemd-pcrproduct`: skipped (`ConditionSecurity=measured-os`); `systemd-pcrnvdone`: skipped (`ConditionPathExists=/etc/initrd-release`); `systemd-pcrosseparator`: no line | the same | the same |
+| measured-OS units (journal) | `systemd-tpm2-setup-early`, `systemd-tpm2-setup`, `systemd-pcrproduct`: skipped (`ConditionSecurity=measured-os`); `systemd-pcrnvdone`, `systemd-pcrosseparator`: no line from the initrd (the running system's skip of `systemd-pcrnvdone` shows nothing: it is initrd-only); no new NV index (tpm2_getcap) | the same | the same |
 | PCR 11 barriers and the measurement (journal) | `systemd-pcrphase-initrd`, `tgos-measure-deployment`, `systemd-pcrphase-sysinit`, `systemd-pcrphase`: Finished | the same | `tgos-measure-deployment` and the two barriers skipped (`tgos.mode=protected`) |
 | K-11 (the image's `tgos status`) | fail, not counted: the initrd is not marked `pins_deployment`; "the deployment is mounted as composefs without fs-verity"; mode `composefs` | fail, not counted: the initrd is not marked; "no published list names the deployment c7268343..."; mode `composefs-verity` | n/a |
 | verdict | `met_on_virtual_tpm` | `met_on_virtual_tpm` | `not_met` (General) |
@@ -40,6 +40,15 @@ for every object, then for each composefs image)", "done; the next protected sta
 flag. The first start's record was taken at 20:22:10, after the migration had ended, so its `V` flag is the migration's; the initrd
 of that start saw none (tgos-pin-config's line). In the later starts the unit said "the deployment's files have fs-verity already"
 and ended at once.
+
+**The first start waited for the migration and ended `degraded`** ([first-start-journal.txt](first-start-journal.txt), read
+afterwards from the VM's journal with [e231-firststart.sh](e231-firststart.sh)): it ended about 133 s after the kernel started, 2 s
+after the migration ended, against 27 to 29 s for a whole restart in starts 5 and 6. While `ostree admin post-copy` ran, `bootc`
+calls did not return: `tgos-failed-updates` (greenboot's green check) logged "unfinalized: TimeoutExpired(['bootc', 'status',
+'--format=json'], 30)"; a `bootc` process ran inside `tuned.service`, whose start timed out ("tuned.service: start operation timed out",
+"Killing process 2425 (bootc) with signal SIGABRT"), both `tuned` and that `bootc` dumped core, `tuned.service` failed and
+`tuned-ppd` with it; logins waited for that failure. The likely reason is post-copy holding the sysroot lock while `bootc` waits for
+it (not traced). In starts 5 and 6, with nothing to migrate, TuneD started at once.
 
 **No persistent TPM object and no NV index appeared in any start**, and no SRK key file was written: systemd's measured-OS mode stayed
 off (compare step 8, where the prototype with `systemd.tpm2_measured_os=1` made an SRK at `0x81000001`).
@@ -59,5 +68,13 @@ With PR 172's branch at cdcac1d in its own lab worktree, after the run, on `tgos
 - The judge: FAIL, "booted tgos 0.1.8, build id release, digest read: ...: build id 'dev-20261216'" ([release-judge-deployments.txt](release-judge-deployments.txt)):
   only the build id does not fit, as expected for a pin build.
 
-Not shown: a PC; the NVIDIA image; a measurement that fails with a TPM present; what the migration does when a start interrupts it
-(step 9 tries it if the order allows).
+The script's checks of the entry in steps 3 and 5 (`grep -q 'tgos.mode=protected'` without anchors) would also have matched a
+General start's skip lines; each start's entry is shown by its record's `## entry` section, and the boot ids all differ.
+
+Not shown: a PC; the NVIDIA image; a measurement that fails with a TPM present; a protected start that interrupts the migration
+**[UNTESTED]**: step 9 could not either ([its record](../step9/4b-not-possible.txt)), because both scripts ask only after the start
+has finished, and in both runs the start finished 2 to 4 s after the migration ended (and the script's ssh login waited for
+`systemd-user-sessions`, which came after TuneD's failure). A later try must restart as soon as ssh answers, before
+`systemctl is-system-running --wait`, or watch the serial console.
+
+An independent review of the step 8b and step 9 records found 12 points, all acted on ([review](../review-records-8b-9.md)).
