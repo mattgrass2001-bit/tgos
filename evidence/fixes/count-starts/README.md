@@ -111,6 +111,8 @@ The list that was here, "Not shown: needs a VM", with what [E-204](vm-e204/READM
   `grub2-set-bootflag boot_success` two minutes into any ordinary user's login (`ConditionUser=!@system`): a desktop or game-mode
   session, or ssh. A `boot_success=1` makes GRUB skip the next start's decrement, so it would end a count. Whether a login during a
   count ends it was not run.
+  **On `dev` since E-227** ([D-113](../../../docs/decisions.md#d-113), KI-117, UNIT, [record](../boot-success-timer/README.md)): a drop-in
+  skips Fedora's service where greenboot is installed, so that only greenboot's check ends a count. **[UNTESTED]** in a VM.
 - soft-reboot or kexec into the update: not shown.
 - Whether the real PC's `grub.cfg` contains greenboot's fragment: **yes**, on the development PC (E-205, PHYSICAL,
   [lines](../first-start-report/baseline-0.1.7/grub-cfg-greenboot-lines.txt)): lines 72 to 92, the last one glued to the end marker (E-177's fact 2), as in
