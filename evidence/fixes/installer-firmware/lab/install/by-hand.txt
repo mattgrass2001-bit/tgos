@@ -1,0 +1,9 @@
+# Step 3's `tgos status`, taken by hand after lab/image-install-test.sh stopped at its attestation step (no lab verifier was running),
+# 2026-12-16 19:58 UTC, in the lab container, with what it printed. Kept from the session's transcript after the review asked for it.
+cd /srv/tgos-lab/work/dev-checkout && source lab/lib.sh && set +e
+lab/vm-start.sh tgos-iso --sb on --tpm on --iommu on --wait-ssh 600        # printed: [lab 19:58:48] ssh is up after ~9s
+lab/vm-ssh.sh tgos-iso "timeout 300 systemctl is-system-running --wait; grep -o \"tgos.mode=[a-z]*\" /proc/cmdline; sudo tgos status --json" \
+  > /srv/tgos-lab/work/e270-evidence/install/tgos-iso-status.json.raw 2>&1; echo "status rc=$?"   # printed: status rc=3
+lab/vm-stop.sh tgos-iso                                                    # printed: [lab 19:58:50] tgos-iso stopped
+# Then split by hand: the lines before the JSON ("running", "tgos.mode=protected") into tgos-iso-status-head.txt, the JSON into
+# tgos-iso-status.json. rc=3 is the exit code of the ssh command, which is that of its last command, `tgos status` (3: met_on_virtual_tpm).

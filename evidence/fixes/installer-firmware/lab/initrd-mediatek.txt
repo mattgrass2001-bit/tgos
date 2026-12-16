@@ -1,0 +1,12 @@
+== tgos-45.20261207-tgos.0.1.8-x86_64-LAB-unattended.iso
+4 files under lib/firmware/mediatek/ in the initrd
+usr/lib/firmware/mediatek/WIFI_MT7902_patch_mcu_1_1_hdr.bin.xz
+usr/lib/firmware/mediatek/WIFI_MT7961_patch_mcu_1_2_hdr.bin.xz
+usr/lib/firmware/mediatek/WIFI_RAM_CODE_MT7902_1.bin.xz
+usr/lib/firmware/mediatek/WIFI_RAM_CODE_MT7961_1.bin.xz
+== tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso
+4 files under lib/firmware/mediatek/ in the initrd
+usr/lib/firmware/mediatek/WIFI_MT7902_patch_mcu_1_1_hdr.bin.xz
+usr/lib/firmware/mediatek/WIFI_MT7961_patch_mcu_1_2_hdr.bin.xz
+usr/lib/firmware/mediatek/WIFI_RAM_CODE_MT7902_1.bin.xz
+usr/lib/firmware/mediatek/WIFI_RAM_CODE_MT7961_1.bin.xz
