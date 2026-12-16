@@ -1,0 +1,40 @@
+# part 3 against the release's SHA256SUMS:
+tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part3: OK
+# images/install.img in the ISO: offset 4981354496, 1044692992 bytes (ISO 9660 directory read from part 1)
+# install.img: c98fe47759a21f2f7ef888760231083ea8fe9f2d91c0923b9879a046a47a042e
+Found a valid SQUASHFS 4:0 superblock on install.img.
+Creation or last append time Tue Dec 15 11:08:49 2026
+Filesystem size 1044691603 bytes (1020206.64 Kbytes / 996.30 Mbytes)
+Compression zstd
+# kernel: 7.3.8-300.fc45.x86_64
+# graphics drivers (kernel modules):
+kernel/drivers/gpu/drm/amd/amdgpu/amdgpu.ko.xz
+kernel/drivers/gpu/drm/i915/i915.ko.xz
+kernel/drivers/gpu/drm/nouveau/nouveau.ko.xz
+kernel/drivers/gpu/drm/radeon/radeon.ko.xz
+kernel/drivers/gpu/drm/xe/xe.ko.xz
+# entries (files and folders) under /usr/lib/firmware: 3081
+# entries below its graphics folders:
+amdgpu: 0
+radeon: 0
+i915: 0
+xe: 0
+nvidia: 33
+# what is under nvidia/ (folders):
+/usr/lib/firmware/nvidia/tegra124
+/usr/lib/firmware/nvidia/tegra186
+/usr/lib/firmware/nvidia/tegra194
+/usr/lib/firmware/nvidia/tegra210
+/usr/lib/firmware/nvidia/tegra234
+/usr/lib/firmware/nvidia/tegra264
+# firmware packages (their folders in /usr/share/licenses):
+alsa-firmware
+atheros-firmware
+brcmfmac-firmware
+iwlbluetooth-firmware
+iwlwifi-dvm-firmware
+iwlwifi-mld-firmware
+iwlwifi-mvm-firmware
+linux-firmware
+linux-firmware-whence
+realtek-firmware
