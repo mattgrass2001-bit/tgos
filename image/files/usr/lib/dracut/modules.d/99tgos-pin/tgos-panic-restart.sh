@@ -10,6 +10,8 @@
 # kernel.panic is set only where it is 0, so a timeout that the kernel's build, a `panic=` parameter (the unit's
 # condition) or anything earlier set is left alone. The value written is noted in /run, which the real root keeps;
 # tgos-panic-restart-end puts the system's own setting back once greenboot's check has passed.
+# The value tests compare ASCII digits only (review RP-9).
+export LC_ALL=C
 set -u
 PANIC=/proc/sys/kernel/panic
 MARK=/run/tgos-panic-restart

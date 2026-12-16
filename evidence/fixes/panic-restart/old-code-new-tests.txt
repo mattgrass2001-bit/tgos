@@ -1,0 +1,37 @@
+# The new and changed tests of E-265 run on dev ea38a34 (PR 178 merged; the code before this change)
+# PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/test_panic_restart.py tests/test_disk_health.py tests/test_pin_initrd_scripts.py
+____________ test_the_real_root_part_runs_only_after_a_passed_check ____________
+    def test_the_real_root_part_runs_only_after_a_passed_check():
+        """greenboot-success.target is reached only when the check passed; Requisite= fails this unit's job when the target's job
+        failed, so after a failed check a panic still restarts the PC and the count goes on."""
+FAILED tests/test_panic_restart.py::test_a_kernel_panic_restarts_the_pc_from_the_initramfs_on
+FAILED tests/test_panic_restart.py::test_a_timeout_set_before_tgos_is_left_alone[5]
+FAILED tests/test_panic_restart.py::test_a_timeout_set_before_tgos_is_left_alone[-1]
+FAILED tests/test_panic_restart.py::test_a_timeout_set_before_tgos_is_left_alone[30]
+FAILED tests/test_panic_restart.py::test_a_timeout_set_before_tgos_is_left_alone[]
+FAILED tests/test_panic_restart.py::test_a_timeout_set_before_tgos_is_left_alone[garbage]
+FAILED tests/test_panic_restart.py::test_a_kernel_without_the_setting_gets_no_note
+FAILED tests/test_panic_restart.py::test_a_setting_that_does_not_take_fails_the_unit_and_notes_nothing
+FAILED tests/test_panic_restart.py::test_the_initramfs_part_runs_on_every_start_before_udev
+FAILED tests/test_panic_restart.py::test_the_initramfs_part_is_not_ordered_against_the_lock
+FAILED tests/test_panic_restart.py::test_the_initramfs_gets_the_program_and_starts_it
+FAILED tests/test_panic_restart.py::test_after_the_check_the_systems_own_setting_comes_back
+FAILED tests/test_panic_restart.py::test_a_sysctl_d_setting_wins_over_the_kernels_default
+FAILED tests/test_panic_restart.py::test_a_setting_changed_since_the_initramfs_is_left_alone
+FAILED tests/test_panic_restart.py::test_a_note_without_a_line_end_still_counts
+FAILED tests/test_panic_restart.py::test_the_real_root_part_may_write_kernel_parameters
+FAILED tests/test_panic_restart.py::test_without_the_initramfs_note_nothing_happens
+FAILED tests/test_panic_restart.py::test_a_note_that_tgos_does_not_write_changes_nothing[0\n]
+FAILED tests/test_panic_restart.py::test_a_note_that_tgos_does_not_write_changes_nothing[\n]
+FAILED tests/test_panic_restart.py::test_a_note_that_tgos_does_not_write_changes_nothing[abc\n]
+FAILED tests/test_panic_restart.py::test_a_note_that_tgos_does_not_write_changes_nothing[10 ; x\n]
+FAILED tests/test_panic_restart.py::test_a_note_that_tgos_does_not_write_changes_nothing[-1\n]
+FAILED tests/test_panic_restart.py::test_a_note_that_tgos_does_not_write_changes_nothing[99999\n]
+FAILED tests/test_panic_restart.py::test_a_note_that_tgos_does_not_write_changes_nothing[\uff11\uff10\n]
+FAILED tests/test_panic_restart.py::test_both_parts_name_the_same_note_and_the_value_the_end_accepts
+FAILED tests/test_panic_restart.py::test_the_real_root_part_runs_only_after_a_passed_check
+FAILED tests/test_disk_health.py::test_the_initramfs_reads_the_sata_disks_and_the_real_root_judges_them
+FAILED tests/test_disk_health.py::test_a_disk_asleep_at_the_start_is_not_woken_and_reads_unknown
+FAILED tests/test_disk_health.py::test_the_initramfs_runs_smartctl_only_to_read
+FAILED tests/test_pin_initrd_scripts.py::test_the_install_step_installs_and_starts_every_piece
+30 failed, 154 passed in 6.84s

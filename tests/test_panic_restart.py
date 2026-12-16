@@ -129,9 +129,10 @@ def test_the_initramfs_part_runs_on_every_start_before_udev():
     `!panic`: a `panic=` parameter is the owner's choice (systemd.unit(5): a word without `=` matches `panic=...` too)."""
     s = _settings(START_UNIT)
     assert "DefaultDependencies=no" in s and "ConditionPathExists=/etc/initrd-release" in s
-    assert _values(START_UNIT, "ConditionKernelCommandLine") == ["!panic"]
+    assert _values(START_UNIT, "ConditionKernelCommandLine") == ["!panic", "!sysctl.kernel.panic", "!sysctl/kernel/panic"]
     before = _values(START_UNIT, "Before")
-    assert {"systemd-udevd.service", "systemd-udev-trigger.service", "sysinit.target", "initrd-switch-root.target"} <= set(before)
+    assert {"systemd-modules-load.service", "dracut-pre-udev.service", "systemd-udevd.service", "systemd-udev-trigger.service",
+            "sysinit.target", "initrd-switch-root.target"} <= set(before)
     for key in ("After", "Requires", "Wants", "BindsTo", "Requisite"):
         assert _values(START_UNIT, key) == [], key
     assert "Type=oneshot" in s and "ExecStart=/usr/libexec/tgos-panic-restart" in s
@@ -173,6 +174,23 @@ def test_a_setting_changed_since_the_initramfs_is_left_alone(tmp_path):
     rc, said, panic, mark, calls = end(tmp_path, "5", "10\n")
     assert rc == 0, said
     assert panic.read_text().strip() == "5" and not calls.exists() and not mark.exists()
+
+
+def test_a_note_without_a_line_end_still_counts(tmp_path):
+    """Review RP-3: `read` fails at the end of a file without a line end but has read the value."""
+    rc, said, panic, mark, calls = end(tmp_path, "10", "10")
+    assert rc == 0, said
+    assert panic.read_text().strip() == "0" and calls.exists() and not mark.exists()
+
+
+def test_the_real_root_part_may_write_kernel_parameters():
+    """Its sandbox must leave /proc/sys writable (systemd.exec(5): ProtectKernelTunables= makes it read-only), or the setting
+    never comes back and the unit fails at every healthy start."""
+    s = _settings(END_UNIT)
+    for key in ("ProtectKernelTunables", "ReadOnlyPaths", "InaccessiblePaths", "ProtectProc", "ProcSubset", "PrivateUsers",
+                "DynamicUser", "User", "CapabilityBoundingSet", "SystemCallFilter"):
+        assert not any(ln.startswith(key + "=") for ln in s), key
+    assert "ReadWritePaths=/run" in s
 
 
 def test_without_the_initramfs_note_nothing_happens(tmp_path):
