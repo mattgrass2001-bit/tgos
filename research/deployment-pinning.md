@@ -111,6 +111,11 @@ What TGOS would add, all in its own image build:
    - The digest must be one that a release published, in a list beside `boot-files.json`. The PC and the verifier need
      the list of the version that booted.
    - K-11 is shown and not counted until it has run on a real PC. Counting it needs a decision.
+   - Built on `dev` (E-240, [D-121](../docs/decisions.md#d-121)): `src/tgos/policy/deployment.py` reads the
+     prototype's word, `tgos-deployment:composefs-verity:cfs-sha256:<hex>`. K-10 checks digests, not that an initrd
+     measures, so K-11 passes only for an initrd whose `boot-files.json` entry a lab run marked `pins_deployment`. The
+     module must therefore not measure with `--graceful` on protected boots: a TPM it cannot reach must stop the boot,
+     or PCR 11 stays zero for root (review RV40-1).
 7. **Migration.** Bazzite's ostree objects have no fs-verity.
    - Before a protected boot can use option B, fs-verity must be switched on for every object of the booted deployment.
    - The repository needs `[ex-integrity] fsverity=yes`, so that new objects get it too. That works on btrfs, Bazzite's

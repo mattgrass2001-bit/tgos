@@ -266,7 +266,12 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   ends at one of Intel's own anchors, [D-105](decisions.md#d-105); `2.23.133.8.12`, the purpose of Intel's on-die PTT CAs, counts only in a
   chain that ends at a key of Intel's On-Die CA, [D-066](decisions.md#d-066)); an intermediate that expired after it issued the certificate below it is used with
   a warning, and one that expired before, or is not yet valid, is refused ([D-043](decisions.md#d-043)); and the unsigned
-  EK certificate is read in bounded time (INV-20, INV-21).
+  EK certificate is read in bounded time (INV-20, INV-21). Since E-236 ([D-118](decisions.md#d-118)): an RSA EK whose
+  modulus has ROCA's fingerprint (CVE-2017-15361) is a problem, because its private key can be computed. Since E-237
+  ([D-119](decisions.md#d-119)): a certificate on the path (the EK certificate, a stored intermediate, one the TPM sends,
+  or a pinned non-strict one) that the trust set's revocation list (`data/tpm-roots/revoked.json`) names is a problem; a
+  strict anchor that it names is not used; and a list that exists but cannot be read is a problem for every EK
+  certificate.
 - **Details:** certificates from the TPM (`ek_chain`, read from the NV indices `0x01C00100` to `0x01C001FF`; at most 16,
   each at most 16 KiB) are untrusted path material and never read leniently. Intel PTT needs them: its issuing
   authorities are stored only in the TPM (E-015). The verifier refuses a session without an EK certificate. If the TPM
@@ -276,7 +281,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
 - **Why:** [D-005](decisions.md#d-005); [threat model §4.2](threat-model.md#42-tpm--the-ekak-identity); requirements
   EAC-2 and TGOS-ATT-1.
 - **Enforced in:** `src/tgos/tpm/ekcert.py` `validate_ek_certificate`, `TrustStore.verify_lenient`,
-  `load_pinned_index`, `_leaf_profile_problems`, `_issuer_problems`, `_dice_layer`, `_intel_firmware_anchor`, `_strict_issuer_problems`, `parse_lenient_intermediate`, `_names_a_tpm_maker`, `_oid`, `_extension_list`, `KNOWN_CRITICAL_EXTENSIONS`; `src/tgos/agent/agent.py` `read_ek_chain`, `_online_ek_certificate`;
+  `load_pinned_index`, `Revocations`, `TrustStore.revoked`, `_leaf_profile_problems`, `_issuer_problems`, `_dice_layer`, `_intel_firmware_anchor`, `_strict_issuer_problems`, `parse_lenient_intermediate`, `_names_a_tpm_maker`, `_oid`, `_extension_list`, `KNOWN_CRITICAL_EXTENSIONS`; `src/tgos/agent/agent.py` `read_ek_chain`, `_online_ek_certificate`;
   `src/tgos/verifier/service.py` `Verifier.create_session`; `src/tgos/cli.py` `cmd_verifier`.
 - **Tests:** `tests/test_ek_and_credential.py::test_untrusted_without_anchor`,
   `tests/test_ek_and_credential.py::test_cert_key_must_match_tpm_ek`,
@@ -288,6 +293,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `tests/test_ekcert_intel_odca.py::test_pins_match_two_sources`,
   `tests/test_ekcert_intel_odca.py::test_tampered_intermediate_rejected`,
   `tests/test_ekcert_intel_odca.py::test_unparsable_files_are_skipped_not_trusted`,
+  `tests/test_tpm_revocation.py` (revocation list, E-237),
   `tests/test_audit_ekcert.py` (101 tests: `test_ek1_*` to `test_ek5_*`, `test_re1_*` to `test_re5_*`, the `test_control_*` and `test_kill_*` tests; 0.1.8).
 - **Level:** PHYSICAL, one Intel PTT only: its chain was read from Windows
   ([record](../evidence/physical/intel-ptt-ek-chain.md), E-015) and, under TGOS, reached Intel's pinned root in the
@@ -304,8 +310,10 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
 **The AK is a restricted key of the same TPM as the EK.**
 
 - **Rule:** the AK must be a restricted signing key that the TPM made and can never export (`fixedTPM`, `fixedParent`,
-  `sensitiveDataOrigin`, `restricted`, `sign`, not `decrypt`), an RSA key of at least 2048 bits or an ECC key, with a
-  name algorithm and a fixed signing scheme of SHA-256 or stronger. The verifier encrypts the session secret to the EK
+  `sensitiveDataOrigin`, `restricted`, `sign`, not `decrypt`), an RSA key of at least 2048 bits, with a name algorithm
+  and a fixed RSASSA or RSAPSS signing scheme of SHA-256 or stronger. An elliptic-curve AK is refused: TPM-Fail gives
+  its private key away on Intel's fTPM and ST33 TPMs before their fixes (E-238, [D-120](decisions.md#d-120)). An RSA AK whose modulus has ROCA's fingerprint is
+  refused (E-236, [D-118](decisions.md#d-118)). The verifier encrypts the session secret to the EK
   for exactly this AK's name, so only the TPM that holds both can recover it and build the nonce. `tgos verifier` also
   requires the quote's `qualifiedSigner` to be the AK's Qualified Name under the EK.
 - **Why:** [D-004](decisions.md#d-004); [threat model §4.2](threat-model.md#42-tpm--the-ekak-identity);
@@ -315,13 +323,15 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `Verifier._admit`, `Verifier.appraise`; `src/tgos/cli.py` (`--qualified-signer-check`, default `enforce`; the
   library's default is `report`, for simulation harnesses).
 - **Tests:** `tests/test_ek_and_credential.py::test_make_credential_round_trip`,
+  `tests/test_ak_ecc_refused.py` (E-238),
   `tests/test_ek_and_credential.py::test_wrong_name_fails_integrity`,
   `tests/test_vectors_core.py::test_non_restricted_key_rejected`,
   `tests/test_review_regressions.py::test_verifier6_sha1_attestation_keys_and_quotes_are_refused`,
   `tests/test_review_regressions.py::test_verifier6_oversized_qualified_signer_is_rejected`,
   `tests/test_protocol_hardening.py::test_verify_quote_enforces_the_expected_qualified_signer_on_the_genuine_quote`,
   `tests/test_protocol_hardening.py::test_enforcing_verifier_meets_a_sealed_protected_boot_and_rejects_a_foreign_signer`,
-  `tests/test_protocol_hardening.py::test_tgos_verifier_cli_enforces_the_qualified_signer_by_default`.
+  `tests/test_protocol_hardening.py::test_tgos_verifier_cli_enforces_the_qualified_signer_by_default`,
+  `tests/test_ek_roca_verifier.py` (ROCA keys, E-236).
 - **Level:** PHYSICAL: the real TPM refused a secret for a key it does not hold and one made for another TPM (P-03);
   it would not load another TPM's AK, and the quotes then signed with its own AK were refused (N-09d); with another
   TPM's EK it could not open the session's secret (N-09e) ([record](../evidence/physical/security-2026-12-11.md),
@@ -792,7 +802,8 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   A signed result names the TPM by a pseudonym, an HMAC of the EK's public key with a secret of that verifier,
   never by the EK. Since 0.1.8 (version 2, [D-041](decisions.md#d-041)) the HMAC input is a label and the DER
   SubjectPublicKeyInfo of the key, so one TPM has one pseudonym whatever the encoding of its request, and every pseudonym
-  changed value once. The verifier creates its state directory with mode 0700 and its two secret keys (signing and
+  changed value once. Since E-246 ([D-123](decisions.md#d-123)) the verifier takes only the RSA 2048 EK of the TCG template
+  L-1, so a TPM with several certified EKs still has one pseudonym. The verifier creates its state directory with mode 0700 and its two secret keys (signing and
   pseudonym) with mode 0600; about an existing signing key that others can read it only warns. Evidence is redacted
   before it is published in this repository; personal data that reached the public history earlier stays there until
   the owner decides to rewrite it ([D-032](decisions.md#d-032)).

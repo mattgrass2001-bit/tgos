@@ -1,0 +1,199 @@
+##### 23:32:25 checkout e4595a8; ISO tgos-dev-e4595a8-e206-LAB-unattended.iso (25786998dcd7df48); lab/beside-windows-test.sh 1bb233b284877c16
+##### the EFI partition: 100 MB FAT32, a test file as EFI/Microsoft/Boot/bootmgfw.efi
+::/EFI/
+::/EFI/Boot/
+::/EFI/Microsoft/
+::/EFI/Boot/bootx64.efi
+::/EFI/Microsoft/Boot/
+::/EFI/Microsoft/Boot/bootmgfw.efi
+##### case A's ISO: the failing %post right before the clock section's %post
+73-%post --erroronfail
+74-echo E206-INJECTED-FAILURE-A
+75-exit 1
+76-%end
+77:%post --nochroot --log=/mnt/sysroot/root/tgos-ks-clock.log
+78-export LC_ALL=C
+
+##### 23:32:35 case A: lab/beside-windows-test.sh clock-onerror esp.img clean caseA.iso print.ks
+beside-windows-test exit 1
+The number of heads was not specified for /dev/loop4 and it could not be obtained automatically.  It has been set to 0.
+To boot from a device, Windows needs the 'partition start sector', the 'sectors per track' and the 'number of heads' to be set.
+Windows will not be able to boot from this device.
+The partition start sector was not specified for /dev/loop5 and it could not be obtained automatically.  It has been set to 0.
+The number of sectors per track was not specified for /dev/loop5 and it could not be obtained automatically.  It has been set to 0.
+The number of heads was not specified for /dev/loop5 and it could not be obtained automatically.  It has been set to 0.
+To boot from a device, Windows needs the 'partition start sector', the 'sectors per track' and the 'number of heads' to be set.
+Windows will not be able to boot from this device.
+EFI folders: Boot Microsoft | grub.cfg of another Linux: 0 | 99 MB free
+   1            2048          206847   100.0 MiB   EF00  
+   2          206848          239615   16.0 MiB    0C01  
+   3          239616        17016831   8.0 GiB     0700  
+   4       232935424       234880990   950.0 MiB   2700  
+
+=================== [23:32:40Z] clock-onerror: the installer: caseA.iso, changed to keep all partitions and use the free space, plus print.ks
+[lab 23:32:53] vTPM provisioned (EK certificate issuer: lab CA in /srv/tgos-lab/swtpm-ca)
+[lab 23:32:53] created VM clock-onerror at /srv/tgos-lab/vms/clock-onerror (ssh port 2225)
+
+=================== [23:32:53Z] clock-onerror: installation
+[lab 23:32:54] started clock-onerror (pid 703133; 3072 MiB; sb=on tpm=on iommu=on; ssh 127.0.0.1:2225)
+the installer ended after 1191s
+TGOS: ostree leaves the boot loader configuration to bootupd (sysroot.bootloader=none)
+TGOS: the new system takes the clock chip for LOCAL, its time zone is Europe/Berlin
+TGOS: now the installer's clock says 2026-12-15 23:52:40 UTC and the chip says 2026-12-15 23:52:40
+TGOS: is the installer's clock right? it comes from the network
+TGOS: the chip says 2026-12-16 00:52:40 now, as the new system expects it
+LAB-ONERROR
+NAME     SIZE FSTYPE PARTLABEL            MOUNTPOINTS
+loop0  996.3M squash                      /run/rootfsbase
+sr0      5.8G iso966                      /run/install/repo
+zram0    2.8G swap                        [SWAP]
+vda      112G                             
+|-vda1   100M vfat   EFI System Partition /mnt/sysimage/boot/efi
+|                                         /mnt/sysimage/ostree/deploy/default/deploy/c0db7a96f11818762d9a32ddc34d4ae6d58376f5c0dbb3801aacc3bfe50c5b61.0/boot/efi
+|                                         /mnt/sysroot/boot/efi
+|                                         /mnt/sysimage/boot/efi
+|-vda2    16M                             
+|-vda3     8G ntfs                        
+|-vda4   950M ntfs                        
+|-vda5     2G ext4                        /mnt/sysimage/ostree/deploy/default/deploy/c0db7a96f11818762d9a32ddc34d4ae6d58376f5c0dbb3801aacc3bfe50c5b61.0/boot
+|                                         /mnt/sysroot/boot
+|                                         /mnt/sysimage/boot
+`-vda6   101G btrfs                       /mnt/sysimage/ostree/deploy/default/deploy/c0db7a96f11818762d9a32ddc34d4ae6d58376f5c0dbb3801aacc3bfe50c5b61.0/sysroot
+                                          /mnt/sysroot/sysroot
+                                          /mnt/sysimage/ostree/deploy/default/var/home
+                                          /mnt/sysimage/ostree/deploy/default/deploy/c0db7a96f11818762d9a32ddc34d4ae6d58376f5c0dbb3801aacc3bfe50c5b61.0/var/home
+                                          /mnt/sysroot/var/home
+                                          /mnt/sysimage/ostree/deploy/default/deploy/c0db7a96f11818762d9a32ddc34d4ae6d58376f5c0dbb3801aacc3bfe50c5b61.0/var
+                                          /mnt/sysroot/var
+                                          /mnt/sysimage/ostree/deploy/default/deploy/c0db7a96f11818762d9a32ddc34d4ae6d58376f5c0dbb3801aacc3bfe50c5b61.0/usr
+                                          /mnt/sysroot/usr
+                                          /mnt/sysroot
+                                          /mnt/sysimage/home
+                                          /mnt/sysimage
+/tmp/anaconda.log:23:34:12,462 DBG ui.lib.storage: Validation has been completed: ValidationReport(error_messages=[], warning_messages=['Ihre /boot/efi-Partition ist kleiner als 500 MiB, dies ist weni
+/tmp/anaconda.log:    return self._handle_method_error(error)
+/tmp/anaconda.log:  File "/usr/lib/python3.15/site-packages/dasbus/client/handler.py", line 509, in _handle_method_error
+/tmp/anaconda.log:dasbus.error.DBusError: Message recipient disconnected from message bus without replying
+LAB-ONERROR-END
+INSTALLATION: FAILED
+--- the E206 block of case A's serial output:
+E206-ONERROR
+--- /tmp/tgos-ks-clock-onerror.log:
+TGOS: the new system takes the clock chip for LOCAL, its time zone is Europe/Berlin
+TGOS: now the installer's clock says 2026-12-15 23:52:40 UTC and the chip says 2026-12-15 23:52:40
+Leap status     : Normal
+TGOS: is the installer's clock right? it comes from the network
+TGOS: the chip says 2026-12-16 00:52:40 now, as the new system expects it
+--- read together: chip 2026-12-16 00:52:40 | date -u 2026-12-15 23:52:40 | chip seconds 1797382360 | date seconds 1797378760
+--- the new system's /etc/adjtime: 0.0 0 0.0 0 LOCAL 
+--- the new system's /etc/localtime: ../usr/share/zoneinfo/Europe/Berlin
+--- the clock section's log /mnt/sysroot/root/tgos-ks-clock.log: ls: cannot access '/mnt/sysroot/root/tgos-ks-clock.log': No such file or directory
+--- /run/tgos-clock-onerror-ran: /run/tgos-clock-onerror-ran
+--- /tmp/program.log, hwclock --systohc lines (Anaconda's write): 0
+--- /tmp/program.log, all hwclock lines:
+25:23:34:11,839 INF program: Running... hwclock --hctosys --localtime
+28:23:34:21,854 INF program: hwclock: select() to /dev/rtc to wait for clock tick timed out
+29:23:34:21,854 DBG program: Return code of hwclock: 1
+--- the injected failure ran: A 1, B 0
+--- /tmp/program.log, the kickstart scripts run:
+14:23:34:11,223 INF program: Running... /bin/sh /tmp/ks-script-dmd240ya
+16:23:34:11,228 INF program: Running... /bin/sh /tmp/ks-script-etwvxrt6
+--- /tmp/anaconda.log, the kickstart scripts and the clock tasks:
+E206-ONERROR-END
+##### case B's fragment:
+%pre-install --erroronfail
+echo E206-INJECTED-FAILURE-B
+exit 1
+%end
+
+##### 23:52:44 case B: lab/beside-windows-test.sh clock-onerror esp.img clean tgos-dev-e4595a8-e206-LAB-unattended.iso b.ks
+beside-windows-test exit 1
+
+=================== [23:52:44Z] clock-onerror: a disk like the PC's: EFI partition (clean), MSR, Windows, 100 GB free, recovery
+The partition start sector was not specified for /dev/loop4 and it could not be obtained automatically.  It has been set to 0.
+The number of sectors per track was not specified for /dev/loop4 and it could not be obtained automatically.  It has been set to 0.
+The number of heads was not specified for /dev/loop4 and it could not be obtained automatically.  It has been set to 0.
+To boot from a device, Windows needs the 'partition start sector', the 'sectors per track' and the 'number of heads' to be set.
+Windows will not be able to boot from this device.
+The partition start sector was not specified for /dev/loop5 and it could not be obtained automatically.  It has been set to 0.
+The number of sectors per track was not specified for /dev/loop5 and it could not be obtained automatically.  It has been set to 0.
+The number of heads was not specified for /dev/loop5 and it could not be obtained automatically.  It has been set to 0.
+To boot from a device, Windows needs the 'partition start sector', the 'sectors per track' and the 'number of heads' to be set.
+Windows will not be able to boot from this device.
+EFI folders: Boot Microsoft | grub.cfg of another Linux: 0 | 99 MB free
+   1            2048          206847   100.0 MiB   EF00  
+   2          206848          239615   16.0 MiB    0C01  
+   3          239616        17016831   8.0 GiB     0700  
+   4       232935424       234880990   950.0 MiB   2700  
+
+=================== [23:52:49Z] clock-onerror: the installer: tgos-dev-e4595a8-e206-LAB-unattended.iso, changed to keep all partitions and use the free space, plus b.ks
+[lab 23:53:04] vTPM provisioned (EK certificate issuer: lab CA in /srv/tgos-lab/swtpm-ca)
+[lab 23:53:04] created VM clock-onerror at /srv/tgos-lab/vms/clock-onerror (ssh port 2225)
+
+=================== [23:53:04Z] clock-onerror: installation
+[lab 23:53:04] started clock-onerror (pid 709898; 3072 MiB; sb=on tpm=on iommu=on; ssh 127.0.0.1:2225)
+the installer ended after 95s
+TGOS: ostree leaves the boot loader configuration to bootupd (sysroot.bootloader=none)
+TGOS: the new system does not take the clock chip for local time: the chip is left as it is
+LAB-ONERROR
+NAME     SIZE FSTYPE   PARTLABEL            MOUNTPOINTS
+loop0  996.3M squashfs                      /run/rootfsbase
+sr0      5.8G iso9660                       /run/install/repo
+zram0    2.8G swap                          [SWAP]
+vda      112G                               
+|-vda1   100M vfat     EFI System Partition /mnt/sysroot/boot/efi
+|                                           /mnt/sysimage/boot/efi
+|-vda2    16M                               
+|-vda3     8G ntfs                          
+|-vda4   950M ntfs                          
+|-vda5     2G ext4                          /mnt/sysroot/boot
+|                                           /mnt/sysimage/boot
+`-vda6   101G btrfs                         /mnt/sysroot/home
+                                            /mnt/sysroot
+                                            /mnt/sysimage/home
+                                            /mnt/sysimage
+/tmp/anaconda.log:23:54:22,207 DBG ui.lib.storage: Validation has been completed: ValidationReport(error_messages=[], warning_messages=['Ihre /boot/efi-Partition ist kleiner als 500 MiB, dies ist weni
+/tmp/anaconda.log:    return self._handle_method_error(error)
+/tmp/anaconda.log:  File "/usr/lib/python3.15/site-packages/dasbus/client/handler.py", line 509, in _handle_method_error
+/tmp/anaconda.log:dasbus.error.DBusError: Message recipient disconnected from message bus without replying
+LAB-ONERROR-END
+INSTALLATION: FAILED
+--- the E206 block of case B's serial output:
+E206-ONERROR
+--- /tmp/tgos-ks-clock-onerror.log:
+TGOS: the new system does not take the clock chip for local time: the chip is left as it is
+--- read together: chip 2026-12-15 23:54:33 | date -u 2026-12-15 23:54:34 | chip seconds 1797378873 | date seconds 1797378874
+/tmp/ks-script-nn9zniz_: line 4: /mnt/sysroot/etc/adjtime: No such file or directory
+--- the new system's /etc/adjtime: 
+--- the new system's /etc/localtime: 
+--- the clock section's log /mnt/sysroot/root/tgos-ks-clock.log: ls: cannot access '/mnt/sysroot/root/tgos-ks-clock.log': No such file or directory
+--- /run/tgos-clock-onerror-ran: ls: cannot access '/run/tgos-clock-onerror-ran': No such file or directory
+--- /tmp/program.log, hwclock --systohc lines (Anaconda's write): 0
+--- /tmp/program.log, all hwclock lines:
+25:23:54:21,688 INF program: Running... hwclock --hctosys --localtime
+28:23:54:32,830 INF program: hwclock: select() to /dev/rtc to wait for clock tick timed out
+29:23:54:32,830 DBG program: Return code of hwclock: 1
+--- the injected failure ran: A 0, B 1
+--- /tmp/program.log, the kickstart scripts run:
+14:23:54:21,063 INF program: Running... /bin/sh /tmp/ks-script-37gqxlbf
+16:23:54:21,068 INF program: Running... /bin/sh /tmp/ks-script-9wdfx2wh
+--- /tmp/anaconda.log, the kickstart scripts and the clock tasks:
+E206-ONERROR-END
+
+##### the checks
+PASS: case A: the printing %onerror ran
+PASS: case B: the printing %onerror ran
+PASS: A: TGOS's %onerror found LOCAL in the new system's /etc/adjtime
+PASS: A: the log ends with "... as the new system expects it"
+A: the section's answer to 'is the installer's clock right?': it comes from the network; chip minus date -u: 3600 s, expected 3600 (3600: Europe/Berlin in December; 0: the chip went on from its own start, which QEMU keeps on UTC)
+PASS: A: the chip is 3600 s away from date -u, as that branch writes it
+PASS: A: the injected %post failed (its mark is in program.log)
+PASS: A: the clock section's %post did not run (its log is not there)
+PASS: B: the log says the chip is left as it is
+PASS: B: the injected %pre-install failed (its mark is in program.log)
+B: Anaconda's writes of the chip (hwclock --systohc) in /tmp/program.log: 0
+PASS: B: Anaconda did not write the chip (no hwclock --systohc)
+B: chip minus date -u: -1 s (untouched: QEMU's chip runs on UTC)
+PASS: B: the chip is untouched (on UTC, within 5 s of date -u)
+RESULT: PASS (11 passed, 0 failed)
+##### e206 done 23:54:39

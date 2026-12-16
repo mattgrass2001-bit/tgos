@@ -1,0 +1,97 @@
+##### 23:10:14 dev-checkout to the latest dev; its untracked records (E-204, in the repository already) kept in /srv/tgos-lab/work/kept-2026-12-15-dev-checkout-before-e206
+bca03ec The dashboard's legend no longer says an attester-reported value never passes (E-216, KI-41) (#112)
+e4595a8 Read 0.1.8's protected boot in the MOK owner and remote dbx tests (RV18-5); KI-31 wording (#121)
+has f4bd713 (PR 119, E-226)
+65:%onerror --log=/tmp/tgos-ks-clock-onerror.log
+##### keep the previous dev build
+localhost/tgos:dev 6638d76ae9057e2176a421c81b9b4481596a357ae06d8d03b8279ea49decd1b4 dev-20261215 2026-12-07 04:43:55 +0000 UTC
+localhost/tgos:dev-bca03ec 6638d76ae9057e2176a421c81b9b4481596a357ae06d8d03b8279ea49decd1b4 dev-20261215 2026-12-07 04:43:55 +0000 UTC
+localhost/tgos:0.1.8 16637ba2ff242e6a1c50797ed0d301167d893487c8061b5c66c1fe84d3cf2cd6 release 2026-12-07 04:43:55 +0000 UTC
+##### 23:10:15 lab/image-build.sh from e4595a8
+2026/12/15 23:10:15 INFO Not using native diff for overlay, this may cause degraded performance for building images: kernel has CONFIG_OVERLAY_FS_REDIRECT_DIR enabled
+[lab 23:10:17] building localhost/tgos:dev (45.20261207-tgos.0.1.8, build id dev-20261215, SOURCE_DATE_EPOCH=1796618635); log: /srv/tgos-lab/build/logs/image-build-20261215T231017Z.log
+# boot-path reference check (2026-12-15T23:11:12Z): Authenticode of the image's EFI payload vs data/reference
+OK      f29ae65741d350a1d73be8230dbfda62c6c63bcb00992f9b36931340ab5448be  efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi  (grub-allowlist.json)
+OK      9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f  efi/shim/16.1-7/EFI/fedora/shimx64.efi  (shim-allowlist.json)
+missing: 0
+[lab 23:11:12] built localhost/tgos:dev id=f618923e2c89178195d69c7c10bdd898284e1b087162e64a819051b0628b855f digest=sha256:a7038939bc3ea404c81777f76d47c95e61e27f263f60047ce7abf9a242d64cd0 in 45s; evidence in /srv/tgos-lab/work/dev-checkout/evidence/M4
+localhost/tgos:dev f618923e2c89178195d69c7c10bdd898284e1b087162e64a819051b0628b855f sha256:a7038939bc3ea404c81777f76d47c95e61e27f263f60047ce7abf9a242d64cd0
+localhost/tgos:dev f618923e2c89178195d69c7c10bdd898284e1b087162e64a819051b0628b855f 2026-12-07 04:43:55 +0000 UTC 45.20261207-tgos.0.1.8
+##### 23:11:12 the lab's 0.1.8 unattended ISO moved aside to /srv/tgos-lab/images/tgos/kept-2026-12-15-during-e206
+moved tgos-45.20261207-tgos.0.1.8-x86_64-LAB-unattended.iso
+moved tgos-45.20261207-tgos.0.1.8-x86_64-LAB-unattended.iso.sha256
+e80482be407e3ddd
+##### 23:11:14 lab/image-iso.sh --iso-unattended (EVID=/srv/tgos-lab/work/e206-iso-evidence)
+  image  localhost/tgos:dev (id f618923e2c89178195d69c7c10bdd898284e1b087162e64a819051b0628b855f)
+  built  2026-12-15T23:14:51Z with quay.io/centos-bootc/bootc-image-builder@sha256:851523884a476a8131415c07084bd73d8d7d9ed084e3d3faf210feda59b64332
+NOT-RPM sha256:f7e4b16aa9450065b8cc7f0622439c240eaa3f369bdf6b09c044c5aca4b1d86d: 23265 bytes, ASCII text
+non-RPM inline files in the cache (not packages): 9
+checked 967 RPMs: 967 signed by Fedora 45 (4f50a6114cd5c6976a7f1179655a4b02f577861e) with valid header+payload digests, 0 failed
+kernel/shim/grub of the installer runtime:
+  anaconda-core anaconda-core-45.30-1.fc45.x86_64 RSA/SHA256, Fri Oct 16 12:50:30 2026, Key ID 655a4b02f577861e
+  bootc bootc-1.17.1-1.fc45.x86_64 RSA/SHA256, Thu Oct  8 23:32:00 2026, Key ID 655a4b02f577861e
+  grub2-efi-x64 grub2-efi-x64-2.12-83.fc45.x86_64 RSA/SHA256, Wed Oct 14 19:23:55 2026, Key ID 655a4b02f577861e
+  grub2-efi-x64-cdboot grub2-efi-x64-cdboot-2.12-83.fc45.x86_64 RSA/SHA256, Wed Oct 14 19:23:56 2026, Key ID 655a4b02f577861e
+  kernel-core kernel-core-7.3.8-300.fc45.x86_64 RSA/SHA256, Sun Dec  6 20:33:52 2026, Key ID 655a4b02f577861e
+  lorax lorax-45.4-1.fc45.x86_64 RSA/SHA256, Tue Sep 22 21:27:42 2026, Key ID 655a4b02f577861e
+  shim-x64 shim-x64-16.1-7.x86_64 RSA/SHA256, Tue Mar 31 19:44:12 2026, Key ID 655a4b02f577861e
+  skopeo skopeo-1.25.1-2.fc45.x86_64 RSA/SHA256, Mon Nov 16 02:05:34 2026, Key ID 655a4b02f577861e
+[lab 23:15:16] done; artifacts in /srv/tgos-lab/images/tgos (SHA256SUMS), summary in /srv/tgos-lab/work/e206-iso-evidence/artifacts.txt
+image-iso exit 0
+new tgos-45.20261207-tgos.0.1.8-x86_64-LAB-unattended.iso -> /srv/tgos-lab/images/e206
+new tgos-45.20261207-tgos.0.1.8-x86_64-LAB-unattended.iso.sha256 -> /srv/tgos-lab/images/e206
+put back tgos-45.20261207-tgos.0.1.8-x86_64-LAB-unattended.iso
+put back tgos-45.20261207-tgos.0.1.8-x86_64-LAB-unattended.iso.sha256
+e80482be407e3ddd
+/srv/tgos-lab/images/e206:
+total 6068812
+drwxr-xr-x. 1 root root        174 Dec 15 23:15 .
+drwxr-xr-x. 1 root root         42 Dec 15 23:11 ..
+-rw-r--r--. 1 root root 6214457344 Dec 15 23:14 tgos-dev-e4595a8-e206-LAB-unattended.iso
+-rw-r--r--. 1 root root        120 Dec 15 23:14 tgos-dev-e4595a8-e206-LAB-unattended.iso.sha256
+
+/srv/tgos-lab/images/tgos:
+total 23792328
+drwxr-xr-x. 1 root root       1480 Dec 15 23:15 .
+drwxr-xr-x. 1 root root         42 Dec 15 23:11 ..
+-rw-r--r--. 1 root root        466 Dec 15 23:15 SHA256SUMS
+-rw-------. 1 root root         20 Dec 15 05:59 lab-console-password
+-rw-r--r--. 1 root root 6191722496 Dec 15 14:03 tgos-45.20261125-tgos.0.1.7-x86_64-LAB-unattended.iso
+-rw-r--r--. 1 root root     436831 Dec 15 13:59 tgos-45.20261125-tgos.0.1.7-x86_64-LAB-unattended.iso.osbuild-manifest.json
+-rw-r--r--. 1 root root        120 Dec 15 14:03 tgos-45.20261125-tgos.0.1.7-x86_64-LAB-unattended.iso.sha256
+-rw-r--r--. 1 root root 5750521856 Dec 15 06:17 tgos-45.20261125-tgos.0.1.7-x86_64-LAB.qcow2
+-rw-r--r--. 1 root root      35329 Dec 15 06:01 tgos-45.20261125-tgos.0.1.7-x86_64-LAB.qcow2.osbuild-manifest.json
+-rw-r--r--. 1 root root        111 Dec 15 06:17 tgos-45.20261125-tgos.0.1.7-x86_64-LAB.qcow2.sha256
+-rw-r--r--. 1 root root 6214234112 Dec 15 11:13 tgos-45.20261207-tgos.0.1.8-x86_64-LAB-unattended.iso
+-rw-r--r--. 1 root root     453179 Dec 15 23:11 tgos-45.20261207-tgos.0.1.8-x86_64-LAB-unattended.iso.osbuild-manifest.json
+-rw-r--r--. 1 root root        120 Dec 15 11:14 tgos-45.20261207-tgos.0.1.8-x86_64-LAB-unattended.iso.sha256
+-rw-r--r--. 1 root root 6214385664 Dec 15 11:09 tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso
+-rw-r--r--. 1 root root     442831 Dec 15 11:06 tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.osbuild-manifest.json
+-rw-r--r--. 1 root root        115 Dec 15 11:09 tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.sha256
+##### the new ISO's kickstart: its sections and the clock section's %onerror
+1:%include /run/install/repo/osbuild-base.ks
+16:timezone Europe/Berlin
+18:zerombr
+19:clearpart --all --initlabel --disklabel=gpt
+33:%post --erroronfail --log=/root/tgos-ks-post.log
+52:%end
+62:%pre
+69:%end
+73:%post --nochroot --log=/mnt/sysroot/root/tgos-ks-clock.log
+107:%end
+117:%onerror --log=/tmp/tgos-ks-clock-onerror.log
+154:%end
+165:%pre-install --erroronfail --log=/tmp/tgos-ks-pre-install.log
+178:%end
+188:%post --erroronfail --log=/root/tgos-ks-protected-kargs.log
+234:%end
+239:%post --log=/root/tgos-ks-bootentries.log
+246:%end
+252:%post --erroronfail --log=/root/tgos-ks-update-source.log
+257:%end
+278:%post --erroronfail --log=/root/tgos-ks-mok.log
+301:%end
+308:%post --log=/root/tgos-ks-key-file.log
+326:%end
+2
+##### e206-build exit

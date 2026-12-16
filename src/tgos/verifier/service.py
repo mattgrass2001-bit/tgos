@@ -508,6 +508,22 @@ def runtime_cmdline_check(mb: mbmod.MeasuredBoot | None, rt: RuntimeState, log_b
     return row(UNKNOWN, detail)
 
 
+def quoted_pcr11(qv: quote.QuoteVerification, claimed: dict[int, bytes]) -> tuple[bytes | None, str]:
+    """PCR 11 for K-11 (D-121): the attester's SHA-256 value only when a verified quote's selection covers it, so that
+    the quote's PCR digest binds it; else None and why. PCR 11 is never replayed from the firmware log: systemd extends it
+    after the firmware (eventlog.systemd_log)."""
+    if not qv.ok or qv.attest is None:
+        return None, "the quote did not verify"
+    try:
+        covered = any(sel.hash == QUOTE_BANK and 11 in sel.pcrs for sel in qv.attest.pcr_selections)
+    except Exception:  # noqa: BLE001 - a selection whose bank has no name; qv.ok already refuses those
+        covered = False
+    value = claimed.get(11)
+    if not covered or not isinstance(value, bytes) or len(value) != 32:
+        return None, "the quote does not cover SHA-256 PCR 11"
+    return value, ""
+
+
 def tpm_detail(ek: ekcert.EKCertResult) -> str:
     """TPM-1 context: the TPM model and, when the EK certificate chain was not established, why (review FF3-2: the
     policy tells a trust-store gap - AK bound and quote verified, chain incomplete - from a missing or disabled TPM)."""
@@ -679,17 +695,11 @@ class Verifier:
             ak = s.parse_public(ak_raw)
         except (KeyError, ValueError, s.TPMParseError) as exc:
             raise VerifierError(f"malformed key material: {exc}") from exc
-        problems = s.check_attestation_key(ak)
+        problems = s.check_endorsement_key(ek) + s.check_attestation_key(ak)    # D-123: one identity per TPM
         if problems:
             raise VerifierError("; ".join(problems))
-        if cert:
-            # TPM-supplied chain certificates are untrusted inputs: they can only help build a path that still
-            # has to end at a configured trust anchor, with every signature verified.
-            ek_res = ekcert.validate_ek_certificate(cert, ek, self.trust, extra_intermediates=extra)
-        else:
-            ek_res = ekcert.EKCertResult(problems=["no EK certificate supplied"])
-            if not self.allow_missing_ek_cert:
-                raise VerifierError("EK certificate required (TPM provenance cannot be established without it)")
+        # Audit A-2: the cheap shape checks come before the EK chain's signature checks, so a malformed request costs no
+        # signature work.
         challenge = b""
         if req.get("challenge") is not None:
             if not isinstance(req["challenge"], str):
@@ -697,6 +707,16 @@ class Verifier:
             challenge = unb64(req["challenge"])
             if not 8 <= len(challenge) <= 64:
                 raise VerifierError("challenge must be 8..64 bytes")
+        if cert:
+            # TPM-supplied chain certificates are untrusted inputs: they can only help build a path that still
+            # has to end at a configured trust anchor, with every signature verified.
+            ek_res = ekcert.validate_ek_certificate(cert, ek, self.trust, extra_intermediates=extra)
+        else:
+            ek_res = ekcert.EKCertResult(problems=["no EK certificate supplied"])
+            if s.rsa_key_has_roca_fingerprint(ek):      # E-236 review: said even without a certificate
+                ek_res.problems.append("the TPM's RSA endorsement key " + s.ROCA_PROBLEM)
+            if not self.allow_missing_ek_cert:
+                raise VerifierError("EK certificate required (TPM provenance cannot be established without it)")
         secret = secrets.token_bytes(32)
         id_obj, enc_secret = credential.make_credential(ek, secret, ak.name)
         sid = secrets.token_hex(16)
@@ -837,6 +857,7 @@ class Verifier:
         tpm_verified = bool(sess.ek_result.ok and qv.nonce_matches and qv.signature_valid
                             and qv.qualified_signer_matches is not False)
         trust = sess.ek_result.trust if tpm_verified else "untrusted"
+        pcr11, pcr11_detail = quoted_pcr11(qv, claimed)
         ctx = EvalContext(mode="remote", tpm_trust=trust, ek_ok=sess.ek_result.ok,
                           ak_bound=qv.nonce_matches and qv.signature_valid, quote_ok=qv.ok,
                           log_bound=bool(qv.ok and qv.pcr_digest_matches and log is not None and not log_gap),
@@ -850,7 +871,8 @@ class Verifier:
                           if qv.ok and log is not None else "; ".join(qv.problems + notes),
                           tpm_detail=tpm_detail(sess.ek_result),
                           mok_binding=mok_binding, mok_variables=ev.uefi_variables,
-                          boot_seal=seal.state, boot_seal_detail=seal.detail)
+                          boot_seal=seal.state, boot_seal_detail=seal.detail,
+                          pcr11=pcr11, pcr11_detail=pcr11_detail, pcr11_log=ev.pcr11_log)
         checks = evaluate(mb, rt, self.wk, ctx)
         if self.require_physical and trust != "physical":
             for c in checks:

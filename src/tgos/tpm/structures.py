@@ -390,6 +390,85 @@ def parse_public(data: bytes, sized: bool | None = None) -> PublicArea:
     return pub
 
 
+# ROCA (CVE-2017-15361; Nemec, Sys, Svenda, Klinec, Matyas, "The Return of Coppersmith's Attack", ACM CCS 2017): Infineon's
+# RSA library made primes of the form k*M + (65537^a mod M), M a product of small primes, and the private key of such a
+# key can be computed from its public key. The modulus N then lies, mod each small prime p, in the subgroup that 65537
+# generates mod p. This is the moduli test of the authors' detector (github.com/crocs-muni/roca, roca/detect.py,
+# has_fingerprint_moduli; MIT licence) with its 38 primes from 3 to 167. Another generator's modulus passes all 38 by
+# chance with a probability of about 2^-27.8. One definition for the verifier (EK and AK, D-118) and `tgos status` (D-048).
+ROCA_PRIMES = (3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103,
+               107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167)
+
+
+def _roca_subgroup_mask(p: int, g: int = 65537) -> int:
+    """Bit r set for each r in the subgroup that g generates mod p."""
+    mask, x = 0, 1
+    while True:
+        x = x * g % p
+        mask |= 1 << x
+        if x == 1:
+            return mask
+
+
+ROCA_MASKS = tuple(_roca_subgroup_mask(p) for p in ROCA_PRIMES)
+ROCA_PROBLEM = ("has the ROCA fingerprint (CVE-2017-15361, a flaw of Infineon's RSA library): its private key can be "
+                "computed from the public key, so software without the TPM could answer for it (D-118)")
+
+
+def roca_fingerprint(n: int) -> bool:
+    """True when the RSA modulus `n` has ROCA's fingerprint."""
+    return n > 1 and all((1 << (n % p)) & m for p, m in zip(ROCA_PRIMES, ROCA_MASKS))
+
+
+def rsa_key_has_roca_fingerprint(pub: PublicArea) -> bool:
+    """For an RSA public area: does its modulus have ROCA's fingerprint? False for every other key type."""
+    return pub.type == ALG_RSA and roca_fingerprint(int.from_bytes(pub.rsa_modulus, "big"))
+
+
+# TPM-Fail (Moghimi, Sunar, Eisenbarth, Heninger, USENIX Security 2020; https://tpm.fail/): the ECDSA and ECSchnorr
+# signing of Intel's firmware TPM (CVE-2019-11090) and of an STMicroelectronics TPM chip (ST33, CVE-2019-16863) takes a
+# time that depends on the secret nonce, and the authors recovered the 256-bit private key from the timing of its
+# signatures (Intel's fTPM, by a local program: 4 to 20 minutes, as they report). Whoever has the AK's private key signs
+# any quote. Fixed firmware exists, but TGOS has no source that maps the firmware version a TPM reports (itself, in the
+# quote) to the fix (KI-71, D-048), and TGOS's agent makes RSA AKs only (tpm2_createak -G rsa). So an AK must be RSA
+# (D-120). TPM-Fail gave no reason to refuse an elliptic-curve EK (credential activation decrypts with it, it does not
+# sign); D-123 refuses it for another reason: an EK must be the RSA key of template L-1.
+ECC_AK_PROBLEM = ("is an elliptic-curve key: the ECDSA and ECSchnorr signing of Intel's firmware TPM and of ST33 TPMs "
+                  "before their fixes gives away the private key through its timing (TPM-Fail, CVE-2019-11090, "
+                  "CVE-2019-16863), and TGOS has no source that maps a TPM's reported firmware version to the fix; "
+                  "TGOS's agent makes RSA AKs (D-120)")
+
+
+# D-123 (audit 2026-12-16, A-1): the TCG EK Credential Profile's low-range RSA 2048 template L-1 (profile 2.6, Table 2),
+# whose certificate sits at NV index 0x01C00002 and which `tpm2_createek -G rsa` (the agent) recreates. Its authPolicy is
+# PolicySecret(TPM_RH_ENDORSEMENT). The TPM derives a primary key from its endorsement seed and the whole template, so one
+# TPM has one key of this template and one certificate index for it: one ek_pseudonym. Keys of the same shape with another
+# unique value are not the maker's and carry no certificate. The high-range RSA 2048 template H-1 (Table 4, certificate at
+# 0x01C00012) sets userWithAuth (0x000300F2) and has PolicyB as its authPolicy, so it is refused like the ECC templates.
+EK_L1_ATTRIBUTES = (OA_FIXED_TPM | OA_FIXED_PARENT | OA_SENSITIVE_DATA_ORIGIN | OA_ADMIN_WITH_POLICY | OA_RESTRICTED |
+                    OA_DECRYPT)                                                         # 0x000300B2
+EK_L1_POLICY = bytes.fromhex("837197674484B3F81A90CC8D46A5D724FD52D76E06520B64F2A1DA1B331469AA")
+EK_TEMPLATE_PROBLEM = ("is not the TCG RSA 2048 endorsement key (EK Credential Profile template L-1, certificate at NV "
+                       "index 0x01C00002): a TPM can carry several certified EKs (RSA, ECC P-256, P-384, the high-range "
+                       "templates), and only this one gives one identity per TPM (D-123)")
+
+
+def check_endorsement_key(pub: PublicArea) -> list[str]:
+    """D-123: the reasons `pub` is NOT the TCG template L-1 RSA 2048 EK (empty list == it is). Every field of the
+    template is compared, the exponent as written (0, not an explicit 65537, which is another template and so another
+    key); the unique field is the key's modulus, 2048 bits with the top bit set."""
+    fields = (pub.type, pub.name_alg, pub.attributes, pub.auth_policy, pub.sym_alg, pub.sym_bits, pub.sym_mode,
+              pub.scheme, pub.rsa_bits)
+    # TPMT_PUBLIC of L-1: type, nameAlg, objectAttributes (8 bytes), authPolicy (2 + 32), symmetric (6), scheme (2),
+    # keyBits (2) at 50, exponent (4) at 52, unique (2 + 256) at 56: 314 bytes.
+    if (fields != (ALG_RSA, ALG_SHA256, EK_L1_ATTRIBUTES, EK_L1_POLICY, ALG_AES, 128, ALG_CFB, ALG_NULL, 2048)
+            or len(pub.raw) != 314 or pub.raw[52:56] != bytes(4)):
+        return ["the endorsement key " + EK_TEMPLATE_PROBLEM]
+    if int.from_bytes(pub.rsa_modulus, "big").bit_length() != 2048:
+        return ["the endorsement key's modulus is not 2048 bits long"]
+    return []
+
+
 def check_attestation_key(pub: PublicArea) -> list[str]:
     """Return the reasons `pub` is NOT acceptable as an attestation key (empty list == acceptable).
 
@@ -404,13 +483,17 @@ def check_attestation_key(pub: PublicArea) -> list[str]:
             problems.append(f"AK lacks {name}")
     if pub.has(OA_DECRYPT):
         problems.append("AK must not be a decryption key")
-    if pub.type == ALG_RSA and pub.rsa_bits < 2048:
-        problems.append("RSA AK shorter than 2048 bits")
+    if pub.type != ALG_RSA:
+        problems.append("AK " + ECC_AK_PROBLEM)       # E-238, D-120
+    elif pub.rsa_bits < 2048 or int.from_bytes(pub.rsa_modulus, "big").bit_length() < 2048:
+        problems.append("RSA AK shorter than 2048 bits")    # the modulus itself, not only keyBits (audit A-3)
     if pub.name_alg not in (ALG_SHA256, ALG_SHA384, ALG_SHA512):
         problems.append("AK nameAlg weaker than SHA-256")
     # The AK must carry a fixed signing scheme with a strong hash, so it can never sign SHA-1 quotes.
-    if pub.scheme not in (ALG_RSASSA, ALG_RSAPSS, ALG_ECDSA):
-        problems.append("AK has no fixed RSASSA/RSAPSS/ECDSA signing scheme")
+    if pub.scheme not in (ALG_RSASSA, ALG_RSAPSS):
+        problems.append("AK has no fixed RSASSA or RSAPSS signing scheme")
     elif pub.scheme_hash not in (ALG_SHA256, ALG_SHA384, ALG_SHA512):
         problems.append("AK signing scheme uses a hash weaker than SHA-256")
+    if rsa_key_has_roca_fingerprint(pub):
+        problems.append("AK " + ROCA_PROBLEM)       # anyone who computes it can sign quotes (E-236)
     return problems

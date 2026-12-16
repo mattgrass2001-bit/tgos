@@ -1,0 +1,87 @@
+.F..F.FF                                                                 [100%]
+=================================== FAILURES ===================================
+_____________ test_a3_a_1024_bit_ak_padded_to_256_bytes_is_refused _____________
+
+    def test_a3_a_1024_bit_ak_padded_to_256_bytes_is_refused():
+        """FAILS on cd9ac0a: keyBits says 2048, the key has 1024 bits, and no problem is reported."""
+        ak = _ak(1024)
+        assert ak.public_key().key_size == 1024
+>       assert s.check_attestation_key(ak), "a 1024-bit RSA AK passes the 'at least 2048 bits' check"
+E       AssertionError: a 1024-bit RSA AK passes the 'at least 2048 bits' check
+E       assert []
+E        +  where [] = <function check_attestation_key at 0x7f86352a9620>(PublicArea(type=1, name_alg=11, attributes=327794, auth_policy=b'', sym_alg=16, sym_bits=0, sym_mode=16, scheme=20, sc...\xecFy"\xeacA\x03\x02\x00\xe6\xf2\xba\x15\x050\x98\xe8\xa4Z\x1cN\xd39\r\xec\x02\x1c\xb0C\xa9\x930\n\xd3\xec\xc1\x016M'))
+E        +    where <function check_attestation_key at 0x7f86352a9620> = s.check_attestation_key
+
+../audit3-A/proof-tests/test_ak_size.py:41: AssertionError
+___ test_a1_one_tpm_has_one_ek_pseudonym_whichever_certified_ek_it_presents ____
+
+tpm = <test_identity.MultiEkTPM object at 0x7f8633e067b0>
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-3882/test_a1_one_tpm_has_one_ek_pse0')
+
+    def test_a1_one_tpm_has_one_ek_pseudonym_whichever_certified_ek_it_presents(tpm, tmp_path):
+        """FAILS on cd9ac0a: three pseudonyms, each with `met` and physical trust, for one TPM."""
+        v = Verifier(tpm.trust(), S.WK, tmp_path / "state", qualified_signer="enforce")
+        seen = {kind: _summary(attest(v, ek)) for kind, ek in tpm.eks.items()}
+        assert all(state == "met" and trust == "physical" for state, trust, _ in seen.values()), seen
+        pseudonyms = {p for _, _, p in seen.values()}
+>       assert len(pseudonyms) == 1, (f"one TPM, {len(pseudonyms)} ek_pseudonym identities, each `met` with physical "
+                                      f"trust: {seen}")
+E       AssertionError: one TPM, 3 ek_pseudonym identities, each `met` with physical trust: {'rsa2048': ('met', 'physical', 'a73990323f1bd3033a0e3603f1efdf53'), 'ecc256': ('met', 'physical', '49689bbede54321fd6166f055562765e'), 'ecc384': ('met', 'physical', '5359c847ff2fe4429c299447a17fd878')}
+E       assert 3 == 1
+E        +  where 3 = len({'49689bbede54321fd6166f055562765e', '5359c847ff2fe4429c299447a17fd878', 'a73990323f1bd3033a0e3603f1efdf53'})
+
+../audit3-A/proof-tests/test_identity.py:206: AssertionError
+_ test_a2_a_malformed_challenge_is_refused_before_any_certificate_signature_is_checked _
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-3882/test_a2_a_malformed_challenge_0')
+crafted = (<test_ima_seal.SimTPM object at 0x7f8633f73b10>, b'0\x82\x03\x1b0\x82\x01\x83\xa0\x03\x02\x01\x02\x02\x01\x050\r\x06\...\xa3\xaf\xd8\x9d\xfe/\xe3\x0c7\x9e\x16\x0bDZc\xa9!\x82<G!w\xccB\xc1\xednv\xfb\xdel\xcf\xcb\xe5\xf4\xc2\xf3o\xdc', ...])
+counted = [1, 1, 1, 1, 1, 1, ...]
+
+    def test_a2_a_malformed_challenge_is_refused_before_any_certificate_signature_is_checked(tmp_path, crafted, counted):
+        """FAILS on cd9ac0a: 96 signature checks (about 0.5 s of CPU) before the one-byte challenge is refused."""
+        tpm, leaf, chain = crafted
+        v = _verifier(tmp_path)
+        t = time.process_time()
+        with pytest.raises(VerifierError, match="challenge"):
+            v.create_session(_request(tpm, leaf, chain, b"x"), client="203.0.113.9")
+        cpu = time.process_time() - t
+        assert v.sessions == {}
+>       assert len(counted) == 0, f"{len(counted)} signature checks ({cpu:.2f} s CPU) before refusing a 1-byte challenge"
+E       AssertionError: 96 signature checks (0.51 s CPU) before refusing a 1-byte challenge
+E       assert 96 == 0
+E        +  where 96 = len([1, 1, 1, 1, 1, 1, ...])
+
+../audit3-A/proof-tests/test_session_cost.py:116: AssertionError
+____ test_a2_one_session_request_costs_a_bounded_number_of_signature_checks ____
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-3882/test_a2_one_session_request_co0')
+crafted = (<test_ima_seal.SimTPM object at 0x7f8633f73b10>, b'0\x82\x03\x1b0\x82\x01\x83\xa0\x03\x02\x01\x02\x02\x01\x050\r\x06\...\xa3\xaf\xd8\x9d\xfe/\xe3\x0c7\x9e\x16\x0bDZc\xa9!\x82<G!w\xccB\xc1\xednv\xfb\xdel\xcf\xcb\xe5\xf4\xc2\xf3o\xdc', ...])
+counted = [1, 1, 1, 1, 1, 1, ...]
+
+    def test_a2_one_session_request_costs_a_bounded_number_of_signature_checks(tmp_path, crafted, counted):
+        """FAILS on cd9ac0a: the walk checks the same 16 client-chosen keys at each of its 6 steps (96 checks), walking
+        a self-issued CA again and again. A bound of two checks per client-supplied certificate is generous."""
+        tpm, leaf, chain = crafted
+        v = _verifier(tmp_path)
+        t = time.process_time()
+        sess = v.create_session(_request(tpm, leaf, chain, b"12345678"), client="203.0.113.9")
+        cpu = time.process_time() - t
+        assert not sess["ek_certificate"]["ok"]
+>       assert len(counted) <= 2 * len(chain), f"{len(counted)} signature checks, {cpu:.2f} s CPU, for one request"
+E       AssertionError: 96 signature checks, 0.51 s CPU, for one request
+E       assert 96 <= (2 * 16)
+E        +  where 96 = len([1, 1, 1, 1, 1, 1, ...])
+E        +  and   16 = len([b'0\x82\x0570\x82\x03\x9f\xa0\x03\x02\x01\x02\x02\x14rz\xfbW*\xeb\xecq\x9eD|RIF\xd2\xe0 \xbc\xd540\r\x06\t*\x86H\x86\...b\xa3\xaf\xd8\x9d\xfe/\xe3\x0c7\x9e\x16\x0bDZc\xa9!\x82<G!w\xccB\xc1\xednv\xfb\xdel\xcf\xcb\xe5\xf4\xc2\xf3o\xdc', ...])
+
+../audit3-A/proof-tests/test_session_cost.py:128: AssertionError
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED ../audit3-A/proof-tests/test_ak_size.py::test_control_a_2048_bit_ak_is_accepted
+PASSED ../audit3-A/proof-tests/test_identity.py::test_control_each_ek_of_the_simulated_tpm_attests_with_met_and_physical_trust
+PASSED ../audit3-A/proof-tests/test_identity.py::test_control_one_ek_keeps_one_pseudonym_across_sessions_and_aks
+PASSED ../audit3-A/proof-tests/test_session_cost.py::test_control_an_honest_session_request_checks_one_or_two_signatures
+FAILED ../audit3-A/proof-tests/test_ak_size.py::test_a3_a_1024_bit_ak_padded_to_256_bytes_is_refused
+FAILED ../audit3-A/proof-tests/test_identity.py::test_a1_one_tpm_has_one_ek_pseudonym_whichever_certified_ek_it_presents
+FAILED ../audit3-A/proof-tests/test_session_cost.py::test_a2_a_malformed_challenge_is_refused_before_any_certificate_signature_is_checked
+FAILED ../audit3-A/proof-tests/test_session_cost.py::test_a2_one_session_request_costs_a_bounded_number_of_signature_checks
+4 failed, 4 passed in 5.49s

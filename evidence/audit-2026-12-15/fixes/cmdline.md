@@ -144,6 +144,8 @@ printed. The script and its outputs leave the lines' sources as they are.
 
 ## What would confirm it
 
+*Later (E-244, [record](../../fixes/cmdline-oracles/README.md)):* the systemd reading was run against a real systemd 255 on 5,000 random lines, with 0 mismatches. systemd 262 splits the same way (sources compared). dracut's and kmod's readings are still unchecked against their programs.
+
 These need a lab VM booted with the line (never the owner's PC: each needs a restart). Each says what the reader applied.
 
 - `p='"' systemd.debug_shell=1 '"'` on an unprotected entry: `systemctl status debug-shell.service` and a shell on tty9.
@@ -159,7 +161,13 @@ These need a lab VM booted with the line (never the owner's PC: each needs a res
 
 - `$CMDLINE` of dracut also holds `/etc/cmdline.d/*.conf` and `/etc/cmdline` from the initramfs. The initramfs is only hashed
   into PCR 9, and nothing here can read it.
+  *Since K-10 (E-211, D-106):* on a protected boot the initramfs must be one that a release published, so these files
+  are the release's own.
 - systemd's `SystemdOptions` EFI variable: from memory, systemd ignores it under Secure Boot, which SB-1 requires.
+  *Checked on 2026-12-16 (E-243):* systemd removed it in v258 (NEWS of v262.1, "Support for the SystemdOptions EFI
+  variable has been removed"), and no source file of v262.1 that reads the command line names it. TGOS ships 262, so
+  there is nothing to read; the string search of round 4 had found none in the image's systemd either
+  ([systemd_dracut_facts.txt](../../fixes/round4/verdict/systemd_dracut_facts.txt)).
 - libselinux reads `enforcing=` and `selinux=` from `/proc/cmdline` with `strstr()`. Both are advisory in K-6 (not counted), and
   this reading is not modelled.
 - Other readers of `/proc/cmdline` (ostree-prepare-root, bootc's initramfs setup, plymouth, udev rules). On a protected line the

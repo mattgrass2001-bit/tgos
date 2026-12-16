@@ -3,8 +3,8 @@
 Infineon's RSA library made keys whose primes have the form k*M + (65537^a mod M), M being a product of the first primes (Nemec, Sys,
 Svenda, Klinec, Matyas: "The Return of Coppersmith's Attack", ACM CCS 2017). The modulus N of such a key, taken mod each small prime p, then
 lies in the subgroup that 65537 generates mod p. `fingerprint()` is the moduli test of the authors' detector (github.com/crocs-muni/roca,
-roca/detect.py, has_fingerprint_moduli; MIT licence): the 38 primes from 3 to 167. The subgroups are computed here; they equal the
-detector's constants (tests/test_firmware_flaws.py). A modulus from another generator passes all 38 by chance with a probability of
+roca/detect.py, has_fingerprint_moduli; MIT licence): the 38 primes from 3 to 167. The subgroups are computed in
+tgos.tpm.structures, which the verifier uses too (D-118); they equal the detector's constants (tests/test_firmware_flaws.py). A modulus from another generator passes all 38 by chance with a probability of
 about 2^-27.8 (one in about 240 million); a modulus built to pass is possible, but this test looks only at the TPM's own certificate.
 
 Only Infineon TPMs are tested: ROCA is a flaw of Infineon's library. The certificate is read from the TPM's NV index 0x01C00002 (TCG EK
@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import struct
 
+from ..tpm.structures import ROCA_MASKS, ROCA_PRIMES, roca_fingerprint
 from .tpminfo import Note, TpmInfoError, parse as parse_properties, command as properties_command
 
 EK_CERT_INDEX = 0x01C00002
@@ -34,30 +35,17 @@ MAX_CERT = 4096
 DEFAULT_CHUNK = 512
 RSA_OID = bytes.fromhex("06092a864886f70d010101")         # 1.2.840.113549.1.1.1 rsaEncryption, with its tag and length
 
-PRIMES = (3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131,
-          137, 139, 149, 151, 157, 163, 167)
+# One definition with the verifier's EK and AK checks (D-118): tgos.tpm.structures.
+PRIMES, MASKS = ROCA_PRIMES, ROCA_MASKS
 
 ROCA_PAPER = "https://crocs.fi.muni.cz/public/papers/rsa_ccs17"
 CVE = "https://nvd.nist.gov/vuln/detail/CVE-2017-15361"
 NCSC = "https://www.ncsc.gov.uk/sites/default/files/2026-06/ROCA-Infineon-TPM-and-Secure-Element-RSA-Vulnerability-Guidance.pdf"
 
 
-def _subgroup_mask(p: int, g: int = 65537) -> int:
-    """Bit r set for each r in the subgroup that g generates mod p."""
-    mask, x = 0, 1
-    while True:
-        x = x * g % p
-        mask |= 1 << x
-        if x == 1:
-            return mask
-
-
-MASKS = tuple(_subgroup_mask(p) for p in PRIMES)
-
-
 def fingerprint(n: int) -> bool:
     """True when the modulus has ROCA's fingerprint."""
-    return n > 1 and all((1 << (n % p)) & m for p, m in zip(PRIMES, MASKS))
+    return roca_fingerprint(n)
 
 
 # --------------------------------------------------------------------------------------------------------------

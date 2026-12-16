@@ -1,0 +1,744 @@
+{
+ "fetched": "2026-12-16",
+ "how": "curl -sS -L, one request per address, HTTP 200 for each file listed",
+ "not_fetched": [
+  {
+   "url": "http://ftpm.amd.com/pki/crl",
+   "why": "HTTP 400: the cRLDistributionPoints of 38 stored AMD fTPM issuing CAs name this directory, not a file"
+  }
+ ],
+ "files": [
+  {
+   "file": "crl/http_ftpm.amd.com_pki_crl_root-e3.crl",
+   "url": "http://ftpm.amd.com/pki/crl/root-e3.crl",
+   "sha256": "63374a53b8d4099af5513ebd6a679266995dcd4979647f17f883d3af8ca2d3b4",
+   "bytes": 347
+  },
+  {
+   "file": "crl/http_ftpm.amd.com_pki_crl_root-r2.crl",
+   "url": "http://ftpm.amd.com/pki/crl/root-r2.crl",
+   "sha256": "51f01d8860971f55359ecac45ce4ef0f24cdb8c60576ef38a19a38b058dd5e13",
+   "bytes": 507
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaEccMfrCA000_OptigaEccMfrCA000.crl",
+   "url": "http://pki.infineon.com/OptigaEccMfrCA000/OptigaEccMfrCA000.crl",
+   "sha256": "3b7f6349ff4f97161efc7d143b9c9703df219275064539503b3235c36893a34e",
+   "bytes": 321
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaEccMfrCA001_OptigaEccMfrCA001.crl",
+   "url": "http://pki.infineon.com/OptigaEccMfrCA001/OptigaEccMfrCA001.crl",
+   "sha256": "6479f27b092dc726849a932ef9947867a4af8706c371fe12663072c962d42bac",
+   "bytes": 323
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaEccMfrCA002_OptigaEccMfrCA002.crl",
+   "url": "http://pki.infineon.com/OptigaEccMfrCA002/OptigaEccMfrCA002.crl",
+   "sha256": "e8215ba9bef451c264c47ff354c72d18eb805534a78540f020676a49b60909a7",
+   "bytes": 321
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaEccMfrCA003_OptigaEccMfrCA003.crl",
+   "url": "http://pki.infineon.com/OptigaEccMfrCA003/OptigaEccMfrCA003.crl",
+   "sha256": "6c17dd1232d3ac41f97a2210631b4d62e40238251dfae55387bd478e2d8b9f09",
+   "bytes": 323
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaEccMfrCA004_OptigaEccMfrCA004.crl",
+   "url": "http://pki.infineon.com/OptigaEccMfrCA004/OptigaEccMfrCA004.crl",
+   "sha256": "67fcae1212b8a76345ca3ec77ac3b3e3d3b72b456aad9546929cc5a1442b99a4",
+   "bytes": 322
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaEccMfrCA005_OptigaEccMfrCA005.crl",
+   "url": "http://pki.infineon.com/OptigaEccMfrCA005/OptigaEccMfrCA005.crl",
+   "sha256": "a3be4878417dbdb1612eea84754fe3889654a8513874f5fec28af2d1412dc672",
+   "bytes": 321
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaEccMfrCA006_OptigaEccMfrCA006.crl",
+   "url": "http://pki.infineon.com/OptigaEccMfrCA006/OptigaEccMfrCA006.crl",
+   "sha256": "5c50dea358c357926223ec41fe3e156aff261861fe002a0e72922f004775137e",
+   "bytes": 322
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaEccMfrCA007_OptigaEccMfrCA007.crl",
+   "url": "http://pki.infineon.com/OptigaEccMfrCA007/OptigaEccMfrCA007.crl",
+   "sha256": "63354e9abc26cc602dd43f9c2b7f31861c06799dcaff8ae1493370e1416ef375",
+   "bytes": 323
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaEccMfrCA008_OptigaEccMfrCA008.crl",
+   "url": "http://pki.infineon.com/OptigaEccMfrCA008/OptigaEccMfrCA008.crl",
+   "sha256": "f9f77ce12fa7c571cdace54ad3b437261019e65d52d5bdfe6c4360d33f00d2a4",
+   "bytes": 322
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaEccMfrCA009_OptigaEccMfrCA009.crl",
+   "url": "http://pki.infineon.com/OptigaEccMfrCA009/OptigaEccMfrCA009.crl",
+   "sha256": "09272245d578feda55e4675ce8275e9a7a3f41103242d5fb42f18602bfde0703",
+   "bytes": 321
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaEccMfrCA010_OptigaEccMfrCA010.crl",
+   "url": "http://pki.infineon.com/OptigaEccMfrCA010/OptigaEccMfrCA010.crl",
+   "sha256": "0704a6c7a2491d7f48934b900e1b692050f261c7bd53f5fecd8ce2efd6d11e2e",
+   "bytes": 322
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaEccMfrCA011_OptigaEccMfrCA011.crl",
+   "url": "http://pki.infineon.com/OptigaEccMfrCA011/OptigaEccMfrCA011.crl",
+   "sha256": "5d254d73288388aef9261258f5aa0356a20d190c35342e0b4b8985ebd3d10482",
+   "bytes": 321
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaEccMfrCA012_OptigaEccMfrCA012.crl",
+   "url": "http://pki.infineon.com/OptigaEccMfrCA012/OptigaEccMfrCA012.crl",
+   "sha256": "0cd8956705e4ea5aa6319088252d792567fb8694a10e97b8432a617a3d9f4ba1",
+   "bytes": 323
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaEccMfrCA013_OptigaEccMfrCA013.crl",
+   "url": "http://pki.infineon.com/OptigaEccMfrCA013/OptigaEccMfrCA013.crl",
+   "sha256": "592a1e8b1f3ef2258d9426213532c16ed7f130a2ad328278811045a85638bc68",
+   "bytes": 322
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaEccMfrCA016_OptigaEccMfrCA016.crl",
+   "url": "http://pki.infineon.com/OptigaEccMfrCA016/OptigaEccMfrCA016.crl",
+   "sha256": "0e64a116f0c5db6e5094218e6860b73488c2025d287f5627a6a8dc4ac4376ecf",
+   "bytes": 322
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaEccMfrCA017_OptigaEccMfrCA017.crl",
+   "url": "http://pki.infineon.com/OptigaEccMfrCA017/OptigaEccMfrCA017.crl",
+   "sha256": "4fd4de0eddbe43620be1d0a38a7f29babafc626138cb8104ccb661a298ffde3f",
+   "bytes": 321
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaEccMfrCA018_OptigaEccMfrCA018.crl",
+   "url": "http://pki.infineon.com/OptigaEccMfrCA018/OptigaEccMfrCA018.crl",
+   "sha256": "d6aaad21d3e0001748d76f5dee14c7b8bf95d6ed9f6be58b70f2d557b0c6335a",
+   "bytes": 321
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaEccMfrCA019_OptigaEccMfrCA019.crl",
+   "url": "http://pki.infineon.com/OptigaEccMfrCA019/OptigaEccMfrCA019.crl",
+   "sha256": "8279633e572fc9d09e10d23f7fa82a927425c3e42180ee145557527ea59a98e9",
+   "bytes": 321
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaEccMfrCA020_OptigaEccMfrCA020.crl",
+   "url": "http://pki.infineon.com/OptigaEccMfrCA020/OptigaEccMfrCA020.crl",
+   "sha256": "5e9714d4fa70b5cbb721274bb31bc36ad55355e55ba9a6ae1adb05c4aac765c0",
+   "bytes": 322
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaEccMfrCA021_OptigaEccMfrCA021.crl",
+   "url": "http://pki.infineon.com/OptigaEccMfrCA021/OptigaEccMfrCA021.crl",
+   "sha256": "65eb1a15aacffb02f4ffbd1b17290988d9fce42242d4fa2619fb8dad1b1f01bb",
+   "bytes": 323
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaEccMfrCA022_OptigaEccMfrCA022.crl",
+   "url": "http://pki.infineon.com/OptigaEccMfrCA022/OptigaEccMfrCA022.crl",
+   "sha256": "2f63ff722d12c9b0dc6dbdc70183c6726cf66bcadd1cfc98860c67c03b92a9c4",
+   "bytes": 322
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaEccMfrCA023_OptigaEccMfrCA023.crl",
+   "url": "http://pki.infineon.com/OptigaEccMfrCA023/OptigaEccMfrCA023.crl",
+   "sha256": "c088a02e7ca886f5466d382e95d468c94cdf0b7fcb7ea7a24b849241d910a5a5",
+   "bytes": 322
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaEccMfrCA024_OptigaEccMfrCA024.crl",
+   "url": "http://pki.infineon.com/OptigaEccMfrCA024/OptigaEccMfrCA024.crl",
+   "sha256": "ba25d5c08dfe002be81e014c0ecc4ce277413fcbb36e570c8de5949122222a3a",
+   "bytes": 322
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaEccMfrCA025_OptigaEccMfrCA025.crl",
+   "url": "http://pki.infineon.com/OptigaEccMfrCA025/OptigaEccMfrCA025.crl",
+   "sha256": "cd21099bbc1131ee8138a98bcaa2ee9396a41ce4e9aecb0c0a1d0688e9124a55",
+   "bytes": 322
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaEccMfrCA026_OptigaEccMfrCA026.crl",
+   "url": "http://pki.infineon.com/OptigaEccMfrCA026/OptigaEccMfrCA026.crl",
+   "sha256": "b8a72fa4d16af7faa305326a1dfb1c95d50afc01ff80ce7970b934d12e91d129",
+   "bytes": 323
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaEccMfrCA029_OptigaEccMfrCA029.crl",
+   "url": "http://pki.infineon.com/OptigaEccMfrCA029/OptigaEccMfrCA029.crl",
+   "sha256": "1f1ca430db90e24fed96094c8df10c3ac1c3092242aeb9a06cb267f8cc97c9c5",
+   "bytes": 323
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaEccMfrCA030_OptigaEccMfrCA030.crl",
+   "url": "http://pki.infineon.com/OptigaEccMfrCA030/OptigaEccMfrCA030.crl",
+   "sha256": "58efaddb2ec8558c618488c34078d0a50d2cbf84f391730474949c5517a2b89f",
+   "bytes": 322
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaEccMfrCA033_OptigaEccMfrCA033.crl",
+   "url": "http://pki.infineon.com/OptigaEccMfrCA033/OptigaEccMfrCA033.crl",
+   "sha256": "5c14b96f3d42d66b8a046ea99b4f2adace8308c1e86e8df8de5a40f8144ba5ed",
+   "bytes": 321
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaEccMfrCA034_OptigaEccMfrCA034.crl",
+   "url": "http://pki.infineon.com/OptigaEccMfrCA034/OptigaEccMfrCA034.crl",
+   "sha256": "627c17672003fbb51167b7959250fe08d36b37c391be7c1f83b3450daac7ae37",
+   "bytes": 323
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaEccMfrCA035_OptigaEccMfrCA035.crl",
+   "url": "http://pki.infineon.com/OptigaEccMfrCA035/OptigaEccMfrCA035.crl",
+   "sha256": "99ffa33533d8ea64f15aba5bb3900661880263c5dd2e0781e8dc03eb12418e47",
+   "bytes": 322
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaEccMfrCA036_OptigaEccMfrCA036.crl",
+   "url": "http://pki.infineon.com/OptigaEccMfrCA036/OptigaEccMfrCA036.crl",
+   "sha256": "70e180bf5527348272bcc900d8b78d3bca93dd0c96824b116525c533c76b0269",
+   "bytes": 322
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaEccRootCA_OptigaEccRootCA.crl",
+   "url": "http://pki.infineon.com/OptigaEccRootCA/OptigaEccRootCA.crl",
+   "sha256": "e0bfc4e8c0d04bcba9b06b6971651a25b57358e0d1da3eaad27d8c19bcbc4a87",
+   "bytes": 379
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaEccRootCA2_OptigaEccRootCA2.crl",
+   "url": "http://pki.infineon.com/OptigaEccRootCA2/OptigaEccRootCA2.crl",
+   "sha256": "06740e8d3e6dd9daed10005f085345b82ee194a4df971ddacc74398c03cdf58c",
+   "bytes": 378
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaEccRootCA3_OptigaEccRootCA3.crl",
+   "url": "http://pki.infineon.com/OptigaEccRootCA3/OptigaEccRootCA3.crl",
+   "sha256": "8093ee78809d46de435cd6a0f340a6b675cb2909b8c105dbd612e55b00d47048",
+   "bytes": 379
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaRsaMfrCA000_OptigaRsaMfrCA000.crl",
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA000/OptigaRsaMfrCA000.crl",
+   "sha256": "927c9c38bbade2e38df83c2d60522d5eba54fa5504fe8e7ec53ed0af853ccee1",
+   "bytes": 515
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaRsaMfrCA001_OptigaRsaMfrCA001.crl",
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA001/OptigaRsaMfrCA001.crl",
+   "sha256": "712c4b380ab2c8fee2a029d3b60e425033e8334348c23baf31ae2a00c34c229f",
+   "bytes": 515
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaRsaMfrCA002_OptigaRsaMfrCA002.crl",
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA002/OptigaRsaMfrCA002.crl",
+   "sha256": "12f78391e4b8f0c3ecdb3e0a17751e751b60292223675bc676057e041d12d760",
+   "bytes": 515
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaRsaMfrCA003_OptigaRsaMfrCA003.crl",
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA003/OptigaRsaMfrCA003.crl",
+   "sha256": "6e29cdf9358b1fcf5cc397e11a33cae621baa6ce33f84e58b128a66f689ceb94",
+   "bytes": 515
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaRsaMfrCA004_OptigaRsaMfrCA004.crl",
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA004/OptigaRsaMfrCA004.crl",
+   "sha256": "4f112ae748ea463ca8c09bd6fd1df33b66e858217e893890efa9f4d3b859cce4",
+   "bytes": 515
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaRsaMfrCA005_OptigaRsaMfrCA005.crl",
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA005/OptigaRsaMfrCA005.crl",
+   "sha256": "add62d46293e5d4a2fa09b3634d86342252505377b19587f43d952b4d3390f95",
+   "bytes": 515
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaRsaMfrCA006_OptigaRsaMfrCA006.crl",
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA006/OptigaRsaMfrCA006.crl",
+   "sha256": "ce8d920ee9edc8ba5c029cb561a4448c7d7a8dab1374bfbed72ff7f525eea2ed",
+   "bytes": 515
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaRsaMfrCA007_OptigaRsaMfrCA007.crl",
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA007/OptigaRsaMfrCA007.crl",
+   "sha256": "cf7503cf05ddc8e12852b67bccbbb2e79af1c29756a21426368e193ef63f970e",
+   "bytes": 515
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaRsaMfrCA008_OptigaRsaMfrCA008.crl",
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA008/OptigaRsaMfrCA008.crl",
+   "sha256": "e44c7ad507ce5ad716fb3229a4ce1895c3df696ee7711271b86bfdf5c220142c",
+   "bytes": 515
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaRsaMfrCA009_OptigaRsaMfrCA009.crl",
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA009/OptigaRsaMfrCA009.crl",
+   "sha256": "733747482cc05922c2f79123b57102ed2affc15763f8595cdb01b5a5f2fdfe70",
+   "bytes": 515
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaRsaMfrCA010_OptigaRsaMfrCA010.crl",
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA010/OptigaRsaMfrCA010.crl",
+   "sha256": "b3c40e6cb33b53a7a852ba657642bbf4bf35773adb462e015198e759b1aa506e",
+   "bytes": 515
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaRsaMfrCA011_OptigaRsaMfrCA011.crl",
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA011/OptigaRsaMfrCA011.crl",
+   "sha256": "fbf64ded68da5df398419d12c4bcba89929338c8fb15cdeb511f654023443b40",
+   "bytes": 515
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaRsaMfrCA012_OptigaRsaMfrCA012.crl",
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA012/OptigaRsaMfrCA012.crl",
+   "sha256": "45b4668a56757eb71f5d7065b7890feb678473092c51e990765d1f6c56314220",
+   "bytes": 515
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaRsaMfrCA013_OptigaRsaMfrCA013.crl",
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA013/OptigaRsaMfrCA013.crl",
+   "sha256": "425a2dd8b6641c55b568da7707996275d9617462fc6f52e983404d79ec0d6471",
+   "bytes": 515
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaRsaMfrCA016_OptigaRsaMfrCA016.crl",
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA016/OptigaRsaMfrCA016.crl",
+   "sha256": "7fa66eb0d819f18d199e965b054cac26f4eed9a2e196ffaf5337e02d46946dea",
+   "bytes": 515
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaRsaMfrCA017_OptigaRsaMfrCA017.crl",
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA017/OptigaRsaMfrCA017.crl",
+   "sha256": "583d1a356ed5a37c46722b5134c6102602dd831b668eb2c0d573baccfbfa33a4",
+   "bytes": 515
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaRsaMfrCA018_OptigaRsaMfrCA018.crl",
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA018/OptigaRsaMfrCA018.crl",
+   "sha256": "b6417746efa3e9d890a6412bb96ba8ced798c836c1bd1dbc91f95d9e97395335",
+   "bytes": 515
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaRsaMfrCA019_OptigaRsaMfrCA019.crl",
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA019/OptigaRsaMfrCA019.crl",
+   "sha256": "1dd400c0c0866cd1211ae4f3af107728c23de0f45a6b63cf2896badafe6e20fd",
+   "bytes": 515
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaRsaMfrCA020_OptigaRsaMfrCA020.crl",
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA020/OptigaRsaMfrCA020.crl",
+   "sha256": "fbfcc42af89d40ab68a59c73f7cf130408dc0fc9df48bee17d94dbad871a4d12",
+   "bytes": 515
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaRsaMfrCA021_OptigaRsaMfrCA021.crl",
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA021/OptigaRsaMfrCA021.crl",
+   "sha256": "89d5c0cf099f636cd849efdbf38524b8dbc557c3604984c4da3350b43217eb47",
+   "bytes": 515
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaRsaMfrCA022_OptigaRsaMfrCA022.crl",
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA022/OptigaRsaMfrCA022.crl",
+   "sha256": "c952cae63ac50cbb85c86aa406280cd3595ffaed34cdc051a6e80728e5d039dc",
+   "bytes": 515
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaRsaMfrCA023_OptigaRsaMfrCA023.crl",
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA023/OptigaRsaMfrCA023.crl",
+   "sha256": "bf18ff973719cf5d531871dce6a9ecb3d3a68ac0e185aef0e25dffba1f6568e4",
+   "bytes": 515
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaRsaMfrCA024_OptigaRsaMfrCA024.crl",
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA024/OptigaRsaMfrCA024.crl",
+   "sha256": "f06c34292872ef911837858a09c7b1a8e9e734837c16b14e7d9c248d5a83da94",
+   "bytes": 515
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaRsaMfrCA025_OptigaRsaMfrCA025.crl",
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA025/OptigaRsaMfrCA025.crl",
+   "sha256": "25e3dea475f78872149c970cde0d9a002eed16faa626a57ffb5491a4933313b3",
+   "bytes": 515
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaRsaMfrCA026_OptigaRsaMfrCA026.crl",
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA026/OptigaRsaMfrCA026.crl",
+   "sha256": "ace6662d8e42680ea232356cba9f4a41a71ce675007e4c78eeb06e1ddc7a1e60",
+   "bytes": 515
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaRsaMfrCA029_OptigaRsaMfrCA029.crl",
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA029/OptigaRsaMfrCA029.crl",
+   "sha256": "d449f3ff6b55afd7aa70bf7f1ea7939d0f6fa0534b7fe038ff1e3fd145f137fc",
+   "bytes": 515
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaRsaMfrCA030_OptigaRsaMfrCA030.crl",
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA030/OptigaRsaMfrCA030.crl",
+   "sha256": "a5e293c858cb277bf8412a133fb7d5823180d091606b589015b306597f11ecd5",
+   "bytes": 515
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaRsaMfrCA033_OptigaRsaMfrCA033.crl",
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA033/OptigaRsaMfrCA033.crl",
+   "sha256": "2bc041357691bd21b8dc0a36b8efe24f6bb1aa0cbf3b016cdaf0ad6fd4ab2c76",
+   "bytes": 515
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaRsaMfrCA034_OptigaRsaMfrCA034.crl",
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA034/OptigaRsaMfrCA034.crl",
+   "sha256": "fcd4aa00636dce4aad25f93a4d18e8dba5c4e6053bf90c08b56ac40c9e8c676e",
+   "bytes": 515
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaRsaMfrCA035_OptigaRsaMfrCA035.crl",
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA035/OptigaRsaMfrCA035.crl",
+   "sha256": "bc27af7b5cf557c4f5c8bd28be5f9e377a9905aa8639116cac434f1cfce61fa2",
+   "bytes": 515
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaRsaMfrCA036_OptigaRsaMfrCA036.crl",
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA036/OptigaRsaMfrCA036.crl",
+   "sha256": "18dad3df937e9bc0c2e2e306682e532574b40ed348e5c72108aec7298613b43c",
+   "bytes": 515
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaRsaRootCA_OptigaRsaRootCA.crl",
+   "url": "http://pki.infineon.com/OptigaRsaRootCA/OptigaRsaRootCA.crl",
+   "sha256": "ea98fa725a551894cce0de0498a9f627b249aee485c67a6fb59ad90d88d863ec",
+   "bytes": 757
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaRsaRootCA2_OptigaRsaRootCA2.crl",
+   "url": "http://pki.infineon.com/OptigaRsaRootCA2/OptigaRsaRootCA2.crl",
+   "sha256": "dc7ba3f05643626b45f80d2c11858c1c8b8b3f0a1aecd80e173c99a9e062e5fe",
+   "bytes": 759
+  },
+  {
+   "file": "crl/http_pki.infineon.com_OptigaRsaRootCA3_OptigaRsaRootCA3.crl",
+   "url": "http://pki.infineon.com/OptigaRsaRootCA3/OptigaRsaRootCA3.crl",
+   "sha256": "ae479cba25cc0556ce38a598f98b320a28048ec68959830540fc48509fe2cf3f",
+   "bytes": 759
+  },
+  {
+   "file": "crl/http_pki.nationstech.com_NSTPMEccEkCA001_NSTPMEccEkCA001.crl",
+   "url": "http://pki.nationstech.com/NSTPMEccEkCA001/NSTPMEccEkCA001.crl",
+   "sha256": "826bb00e7cde20567d95fea1eee5db20f7a40779649e3b8bca3e63c687967524",
+   "bytes": 372
+  },
+  {
+   "file": "crl/http_pki.nationstech.com_NSTPMEccEkCA002_NSTPMEccEkCA002.crl",
+   "url": "http://pki.nationstech.com/NSTPMEccEkCA002/NSTPMEccEkCA002.crl",
+   "sha256": "7ba4c07066088733f189074e194b36d545e4da9f073b5ff72097f53418232018",
+   "bytes": 371
+  },
+  {
+   "file": "crl/http_pki.nationstech.com_NSTPMEccEkCA003_NSTPMEccEkCA003.crl",
+   "url": "http://pki.nationstech.com/NSTPMEccEkCA003/NSTPMEccEkCA003.crl",
+   "sha256": "daa9fe98f19aa60795cfb0a97ffa5933f1a07e9b7c3531bdec7075fd0576b8d6",
+   "bytes": 371
+  },
+  {
+   "file": "crl/http_pki.nationstech.com_NSTPMEccEkCA004_NSTPMEccEkCA004.crl",
+   "url": "http://pki.nationstech.com/NSTPMEccEkCA004/NSTPMEccEkCA004.crl",
+   "sha256": "c6ee365ce5c0d3c35346f4733bc7eae3fd74bfef899cdd2fd8d04496bde35de6",
+   "bytes": 372
+  },
+  {
+   "file": "crl/http_pki.nationstech.com_NSTPMEccEkCA005_NSTPMEccEkCA005.crl",
+   "url": "http://pki.nationstech.com/NSTPMEccEkCA005/NSTPMEccEkCA005.crl",
+   "sha256": "52efd47dcb23008ef795cfc6a3e95a845c4fce165912092ec11e163242bbc324",
+   "bytes": 371
+  },
+  {
+   "file": "crl/http_pki.nationstech.com_NSTPMEccRootCA001_NSTPMEccRootCA001.crl",
+   "url": "http://pki.nationstech.com/NSTPMEccRootCA001/NSTPMEccRootCA001.crl",
+   "sha256": "903f36ad73fd52b58f69a80db3f9e360aed6843874e2980630a2e2240b098542",
+   "bytes": 374
+  },
+  {
+   "file": "crl/http_pki.nationstech.com_NSTPMRsaEkCA001_NSTPMRsaEkCA001.crl",
+   "url": "http://pki.nationstech.com/NSTPMRsaEkCA001/NSTPMRsaEkCA001.crl",
+   "sha256": "5efa1fe5c0ea4f5e796535d0be79cae8d7792582e311d31cb2cd6fc1d35bbf16",
+   "bytes": 752
+  },
+  {
+   "file": "crl/http_pki.nationstech.com_NSTPMRsaEkCA002_NSTPMRsaEkCA002.crl",
+   "url": "http://pki.nationstech.com/NSTPMRsaEkCA002/NSTPMRsaEkCA002.crl",
+   "sha256": "94cc5845bcb6337e02f3d80fbe1e1f6129477d7be46f79e2acc8683b08cc74b5",
+   "bytes": 752
+  },
+  {
+   "file": "crl/http_pki.nationstech.com_NSTPMRsaEkCA003_NSTPMRsaEkCA003.crl",
+   "url": "http://pki.nationstech.com/NSTPMRsaEkCA003/NSTPMRsaEkCA003.crl",
+   "sha256": "43b08429fd5e291e2ab7f4224e75aa708f51113cdad6e1babb446f514570a0a9",
+   "bytes": 752
+  },
+  {
+   "file": "crl/http_pki.nationstech.com_NSTPMRsaEkCA004_NSTPMRsaEkCA004.crl",
+   "url": "http://pki.nationstech.com/NSTPMRsaEkCA004/NSTPMRsaEkCA004.crl",
+   "sha256": "3b16afa513e17bf0b99a76d9aa662b6772438e36def651ad4e2af3fb14b1993c",
+   "bytes": 752
+  },
+  {
+   "file": "crl/http_pki.nationstech.com_NSTPMRsaEkCA005_NSTPMRsaEkCA005.crl",
+   "url": "http://pki.nationstech.com/NSTPMRsaEkCA005/NSTPMRsaEkCA005.crl",
+   "sha256": "1f5c99996ac5d3581718e75a219ca561a551198541bf0e04aaab6d166822f715",
+   "bytes": 752
+  },
+  {
+   "file": "crl/http_pki.nationstech.com_NSTPMRsaRootCA001_NSTPMRsaRootCA001.crl",
+   "url": "http://pki.nationstech.com/NSTPMRsaRootCA001/NSTPMRsaRootCA001.crl",
+   "sha256": "f6cea1b0afc6c2a016ae203306504b28d9a8e4f4cd90136f96b6923f482a44e6",
+   "bytes": 754
+  },
+  {
+   "file": "crl/http_pki.nationz.com.cn_EkMfrCA001_EkMfrCA001.crl",
+   "url": "http://pki.nationz.com.cn/EkMfrCA001/EkMfrCA001.crl",
+   "sha256": "0fda9123e0eb51e603c6ee064ebf135d173a42d08c8c8437b7dd82ae07672974",
+   "bytes": 342
+  },
+  {
+   "file": "crl/http_pki.nationz.com.cn_EkMfrCA002_EkMfrCA002.crl",
+   "url": "http://pki.nationz.com.cn/EkMfrCA002/EkMfrCA002.crl",
+   "sha256": "645024039b5f87ebf2b2908e4f1827edeca42da2095259d1a5fb52d3bac58563",
+   "bytes": 341
+  },
+  {
+   "file": "crl/http_pki.nationz.com.cn_EkMfrCA003_EkMfrCA003.crl",
+   "url": "http://pki.nationz.com.cn/EkMfrCA003/EkMfrCA003.crl",
+   "sha256": "13fd7b412658d00b9ec580f1e53a03e52d0a1de64da6b12c0d04e257a4ab3678",
+   "bytes": 342
+  },
+  {
+   "file": "crl/http_pki.nationz.com.cn_EkRootCA_EkRootCA.crl",
+   "url": "http://pki.nationz.com.cn/EkRootCA/EkRootCA.crl",
+   "sha256": "782553c7cc772002f4b29d16aa6b634e500a7a37ea5d87cb3589068f9e39b5c4",
+   "bytes": 393
+  },
+  {
+   "file": "crl/http_pki.nsing.com.sg_NSEccEkCA001_NSEccEkCA001.crl",
+   "url": "http://pki.nsing.com.sg/NSEccEkCA001/NSEccEkCA001.crl",
+   "sha256": "a6d1c34b9b5c314b9617b46570ffcdbd90ae62ac92e90e22a77c88546d9060e3",
+   "bytes": 377
+  },
+  {
+   "file": "crl/http_pki.nsing.com.sg_NSEccEkCA002_NSEccEkCA002.crl",
+   "url": "http://pki.nsing.com.sg/NSEccEkCA002/NSEccEkCA002.crl",
+   "sha256": "94e8bb2d68a7dd3213d47b97242ac2252b3576a47c5dd02811b36315750861ee",
+   "bytes": 377
+  },
+  {
+   "file": "crl/http_pki.nsing.com.sg_NSEccEkCA003_NSEccEkCA003.crl",
+   "url": "http://pki.nsing.com.sg/NSEccEkCA003/NSEccEkCA003.crl",
+   "sha256": "68fb7739748be1268a3423c84c9644435304213c2dfe11eb67a0706f58937601",
+   "bytes": 377
+  },
+  {
+   "file": "crl/http_pki.nsing.com.sg_NSEccEkCA004_NSEccEkCA004.crl",
+   "url": "http://pki.nsing.com.sg/NSEccEkCA004/NSEccEkCA004.crl",
+   "sha256": "dcd41597b4f58b22daf7043d69e2840c749fc6af2055e072789c0c953983ec1e",
+   "bytes": 377
+  },
+  {
+   "file": "crl/http_pki.nsing.com.sg_NSEccEkCA005_NSEccEkCA005.crl",
+   "url": "http://pki.nsing.com.sg/NSEccEkCA005/NSEccEkCA005.crl",
+   "sha256": "363e5acc36587ef9385e543759981ce043698988cea3cb4c4640d32c37a1e86e",
+   "bytes": 376
+  },
+  {
+   "file": "crl/http_pki.nsing.com.sg_NSEccRootCA001_NSEccRootCA001.crl",
+   "url": "http://pki.nsing.com.sg/NSEccRootCA001/NSEccRootCA001.crl",
+   "sha256": "24131a8398dc6c0db6d203df211e7d4a0e54111333a9aaf5b6620156f7657cb0",
+   "bytes": 379
+  },
+  {
+   "file": "crl/http_pki.nsing.com.sg_NSRsaEkCA001_NSRsaEkCA001.crl",
+   "url": "http://pki.nsing.com.sg/NSRsaEkCA001/NSRsaEkCA001.crl",
+   "sha256": "3b000c327bace5c45ce8ccdbc8c98d00360b333eadccfa261d485fb38bb1e6b3",
+   "bytes": 757
+  },
+  {
+   "file": "crl/http_pki.nsing.com.sg_NSRsaEkCA002_NSRsaEkCA002.crl",
+   "url": "http://pki.nsing.com.sg/NSRsaEkCA002/NSRsaEkCA002.crl",
+   "sha256": "8e69fecd3ad4d23b5ae37609c5c7e3db9aeff7043fd8eb887de7c391d0d23d64",
+   "bytes": 757
+  },
+  {
+   "file": "crl/http_pki.nsing.com.sg_NSRsaEkCA003_NSRsaEkCA003.crl",
+   "url": "http://pki.nsing.com.sg/NSRsaEkCA003/NSRsaEkCA003.crl",
+   "sha256": "f36e76df378fefb6a8a1f00f39f37b332348442cbd25b0aa44132e37f9201afa",
+   "bytes": 757
+  },
+  {
+   "file": "crl/http_pki.nsing.com.sg_NSRsaEkCA004_NSRsaEkCA004.crl",
+   "url": "http://pki.nsing.com.sg/NSRsaEkCA004/NSRsaEkCA004.crl",
+   "sha256": "b6750e7541650cf0445f48be506f0c9141968b218303640a7dfaee76b632f191",
+   "bytes": 757
+  },
+  {
+   "file": "crl/http_pki.nsing.com.sg_NSRsaEkCA005_NSRsaEkCA005.crl",
+   "url": "http://pki.nsing.com.sg/NSRsaEkCA005/NSRsaEkCA005.crl",
+   "sha256": "7f15498e8f121094f6b85e13a7bb4ba566c275d27a13957635f7b163d380269a",
+   "bytes": 757
+  },
+  {
+   "file": "crl/http_pki.nsing.com.sg_NSRsaRootCA001_NSRsaRootCA001.crl",
+   "url": "http://pki.nsing.com.sg/NSRsaRootCA001/NSRsaRootCA001.crl",
+   "sha256": "2fe1cb1ef0259518909b3b633a931bb8ec2646f25dd0d8de07467c6a8e72ece3",
+   "bytes": 759
+  },
+  {
+   "file": "crl/http_sw-center.st.com_STSAFE_STSAFEEccRootCA02.crl",
+   "url": "http://sw-center.st.com/STSAFE/STSAFEEccRootCA02.crl",
+   "sha256": "0e7163c0165b74d27f92074b5643f96ddb4f1282b33afc32ebac95b1e47cd17b",
+   "bytes": 492
+  },
+  {
+   "file": "crl/http_sw-center.st.com_STSAFE_STSAFERsaRootCA02.crl",
+   "url": "http://sw-center.st.com/STSAFE/STSAFERsaRootCA02.crl",
+   "sha256": "b102c92c7c68b86762f1369f64ce55fdba16a085586768466b824100955f0914",
+   "bytes": 1016
+  },
+  {
+   "file": "crl/http_upgrades.intel.com_content_CRL_ekcert_EK_Platform.crl",
+   "url": "http://upgrades.intel.com/content/CRL/ekcert/EK_Platform.crl",
+   "sha256": "fbf98cb5746c2b885edb2656552353bcb41d6b31a2b93b6c3803763040885cfa",
+   "bytes": 324
+  },
+  {
+   "file": "crl/http_www.microsoft.com_pkiops_crl_Microsoft_Pluton_Policy_CA_A.crl",
+   "url": "http://www.microsoft.com/pkiops/crl/Microsoft%20Pluton%20Policy%20CA%20A.crl",
+   "sha256": "90f34ee652f3899f29f3467998b69cdeb84959c8fcd10ff854ce995a54b763f7",
+   "bytes": 352
+  },
+  {
+   "file": "crl/http_www.microsoft.com_pkiops_crl_Microsoft_Pluton_Root_CA_2021.crl",
+   "url": "http://www.microsoft.com/pkiops/crl/Microsoft%20Pluton%20Root%20CA%202021.crl",
+   "sha256": "517c8dedddd9f90224e10e301e07be56cfcb4a9eadd79cb8029610685671037d",
+   "bytes": 355
+  },
+  {
+   "file": "crl/http_www.microsoft.com_pkiops_crl_Microsoft_TPM_Root_Certificate_Authority_2014.crl",
+   "url": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl",
+   "sha256": "db3e3474ea2e68302327e2ebb6d84031d783e00d51182981410bfa8c68354b0a",
+   "bytes": 10089
+  },
+  {
+   "file": "crl/https_ftpm.amd.com_hsp_crl_00B20F00-fips.crl",
+   "url": "https://ftpm.amd.com/hsp/crl/00B20F00-fips.crl",
+   "sha256": "0b2220c5046c099ea7a5922be8c613b316cfc2c0117bac82bb6958e9323695ea",
+   "bytes": 383
+  },
+  {
+   "file": "crl/https_ftpm.amd.com_hsp_crl_00B20F00-non-fips.crl",
+   "url": "https://ftpm.amd.com/hsp/crl/00B20F00-non-fips.crl",
+   "sha256": "ebd0ce1096fde8bf76562cb0d124bb6b70343f5c73b30926e52f155337dd0934",
+   "bytes": 387
+  },
+  {
+   "file": "crl/https_ftpm.amd.com_hsp_crl_00B20F40-fips.crl",
+   "url": "https://ftpm.amd.com/hsp/crl/00B20F40-fips.crl",
+   "sha256": "376f9ef61d6ca4a0b8ea5f68c618edaf27ab83751c6e023397768eb7a90ca669",
+   "bytes": 383
+  },
+  {
+   "file": "crl/https_ftpm.amd.com_hsp_crl_00B20F40-non-fips.crl",
+   "url": "https://ftpm.amd.com/hsp/crl/00B20F40-non-fips.crl",
+   "sha256": "797c8909880d056ac49ebe9c54d936f62b7b81ccfcc8a92e1cc196479160c289",
+   "bytes": 388
+  },
+  {
+   "file": "crl/https_ftpm.amd.com_hsp_crl_00B60F00-fips.crl",
+   "url": "https://ftpm.amd.com/hsp/crl/00B60F00-fips.crl",
+   "sha256": "b6853892a3ebb3b81abc4870019679f23e90444027b6aa7dc71430badcbf6835",
+   "bytes": 383
+  },
+  {
+   "file": "crl/https_ftpm.amd.com_hsp_crl_00B60F00-non-fips.crl",
+   "url": "https://ftpm.amd.com/hsp/crl/00B60F00-non-fips.crl",
+   "sha256": "b91339898e9989c9470ef4eca4c7a851f848053d9ac870452deaf2e19c3868ab",
+   "bytes": 387
+  },
+  {
+   "file": "crl/https_ftpm.amd.com_hsp_crl_00B60F80-fips.crl",
+   "url": "https://ftpm.amd.com/hsp/crl/00B60F80-fips.crl",
+   "sha256": "f1a19872d056af1bccd75c31ac055e159fc1b52eb1f2b8c20c32b662dda2efc2",
+   "bytes": 383
+  },
+  {
+   "file": "crl/https_ftpm.amd.com_hsp_crl_00B60F80-non-fips.crl",
+   "url": "https://ftpm.amd.com/hsp/crl/00B60F80-non-fips.crl",
+   "sha256": "c5c130afe27db0cbed1d0a4d8659e016111f9fa2d16216951b95ce09b7a9aef8",
+   "bytes": 387
+  },
+  {
+   "file": "crl/https_ftpm.amd.com_hsp_crl_00B70F00-fips.crl",
+   "url": "https://ftpm.amd.com/hsp/crl/00B70F00-fips.crl",
+   "sha256": "78d6afe349e2f72dddfc5e040c91bce0dc5827e66944c7a7383ad6dc5b46acec",
+   "bytes": 384
+  },
+  {
+   "file": "crl/https_ftpm.amd.com_hsp_crl_00B70F00-non-fips.crl",
+   "url": "https://ftpm.amd.com/hsp/crl/00B70F00-non-fips.crl",
+   "sha256": "c74271a84a8bbedcd09cad510d5e7ffb2da68c7ed61e8f85ce4db966bcc2475e",
+   "bytes": 386
+  },
+  {
+   "file": "crl/https_trustedservices.intel.com_content_CRL_ekcert_EK_Platform.crl",
+   "url": "https://trustedservices.intel.com/content/CRL/ekcert/EK_Platform.crl",
+   "sha256": "fbf98cb5746c2b885edb2656552353bcb41d6b31a2b93b6c3803763040885cfa",
+   "bytes": 324
+  },
+  {
+   "file": "crl/https_tsci.intel.com_content_DICE_crls_DCP_DICE_Global_RootCA.crl",
+   "url": "https://tsci.intel.com/content/DICE/crls/DCP_DICE_Global_RootCA.crl",
+   "sha256": "d6348c1f3b1c391186ce70f560be42276ea71f81089b6e17089ec8fda743d51a",
+   "bytes": 375
+  },
+  {
+   "file": "crl/https_tsci.intel.com_content_DICE_crls_Intel_DICE_SubCA_CAID343_1.crl",
+   "url": "https://tsci.intel.com/content/DICE/crls/Intel_DICE_SubCA_CAID343_1.crl",
+   "sha256": "a6bbec8dbf485394f7908618ccdcf5f355aee1334fda56d6ff81cfc896e32239",
+   "bytes": 413
+  },
+  {
+   "file": "crl/https_tsci.intel.com_content_OnDieCA_crls_ODCA_CA2_CSME_Product.crl",
+   "url": "https://tsci.intel.com/content/OnDieCA/crls/ODCA_CA2_CSME_Product.crl",
+   "sha256": "ebc0ab7281065c15594622f66c06032496c59a6eefabd603811210654d95d8f6",
+   "bytes": 286
+  },
+  {
+   "file": "crl/https_tsci.intel.com_content_OnDieCA_crls_ODCA_CA2_OSSE_Product.crl",
+   "url": "https://tsci.intel.com/content/OnDieCA/crls/ODCA_CA2_OSSE_Product.crl",
+   "sha256": "d256456e79c748969a6b95f4b6aca680fac63f9aff5586020a9e92f6c2ffaf6c",
+   "bytes": 393
+  },
+  {
+   "file": "crl/https_tsci.intel.com_content_OnDieCA_crls_OnDie_CA.crl",
+   "url": "https://tsci.intel.com/content/OnDieCA/crls/OnDie_CA.crl",
+   "sha256": "7742f309c329589102875d09cbe775b8d129ceec18784c5ee19d251648de0838",
+   "bytes": 363
+  },
+  {
+   "file": "crl/https_tsci.intel.com_content_OnDieCA_crls_OnDie_CA_CSME_Product.crl",
+   "url": "https://tsci.intel.com/content/OnDieCA/crls/OnDie_CA_CSME_Product.crl",
+   "sha256": "913d6f2efec48e75d8ce0b5c9296fb775ea9734e2481cfdd1a2676a93593e79a",
+   "bytes": 285
+  },
+  {
+   "file": "crl/https_upgrades.intel.com_content_CRL_ekcert_EK_Platform.crl",
+   "url": "https://upgrades.intel.com/content/CRL/ekcert/EK_Platform.crl",
+   "sha256": "fbf98cb5746c2b885edb2656552353bcb41d6b31a2b93b6c3803763040885cfa",
+   "bytes": 324
+  }
+ ]
+}

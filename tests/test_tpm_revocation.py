@@ -1,0 +1,647 @@
+"""E-237, D-119: the TPM trust set's revocation list (data/tpm-roots/revoked.json) and tools/tpm_roots.py add-crl.
+
+Before E-237 the verifier checked no revocation, and the stated defence against a leaked CA key was to take that CA out
+of data/tpm-roots. That does not stop a copy of the CA that the TPM sends in its own chain: the anchor still issues it.
+The revocation list is made from the makers' CRLs (each checked with a stored CA's key) and is read by the verifier
+from the trust set it loads, without a flag. A certificate on an EK path counts as revoked only if an entry has its
+serial number and the revoking key verifies its signature. A list that cannot be read refuses every EK certificate.
+
+UNIT level: throw-away keys for the behaviour; the real list was made from 122 CRLs fetched on 2026-12-16
+(evidence/fetched/tpm-crls-2026-12-16/). Record: evidence/fixes/tpm-revocation/README.md.
+"""
+from __future__ import annotations
+
+import base64
+import datetime as dt
+import hashlib
+import importlib.util
+import json
+import shutil
+import sys
+from pathlib import Path
+
+import pytest
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec, rsa
+from cryptography.x509.oid import NameOID
+
+REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO / "src"))
+sys.path.insert(0, str(REPO / "tests"))
+import test_ima_seal as S  # noqa: E402
+from tgos.tpm import ekcert  # noqa: E402
+from tgos.tpm import structures as s  # noqa: E402
+
+ROOTS = REPO / "data" / "tpm-roots"
+EVIDENCE = REPO / "evidence" / "fetched" / "tpm-crls-2026-12-16"
+FETCHED = "2026-12-16"
+DER = serialization.Encoding.DER
+SPKI = serialization.PublicFormat.SubjectPublicKeyInfo
+NOW = dt.datetime.now(dt.timezone.utc)
+EK_EKU = x509.ObjectIdentifier("2.23.133.8.1")
+LIST = "revoked.json"
+
+_spec = importlib.util.spec_from_file_location("tpm_roots_tool_e237", REPO / "tools" / "tpm_roots.py")
+tool = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(tool)
+
+
+# --- helpers: a throw-away hierarchy inside a copy of the trust set ---------------------------------------------------
+def _name(cn: str) -> x509.Name:
+    return x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, cn)]) if cn else x509.Name([])
+
+
+def _ku(cert_sign: bool, key_encipherment: bool = False) -> x509.KeyUsage:
+    return x509.KeyUsage(False, False, key_encipherment, False, False, cert_sign, cert_sign, False, False)
+
+
+def _cert(subject, issuer, pub, signer, *, ca=True, serial=None, leaf=False):
+    b = (x509.CertificateBuilder().subject_name(_name(subject)).issuer_name(_name(issuer)).public_key(pub)
+         .serial_number(serial or x509.random_serial_number())
+         .not_valid_before(NOW - dt.timedelta(days=1)).not_valid_after(NOW + dt.timedelta(days=3650))
+         .add_extension(x509.BasicConstraints(ca=ca, path_length=None), critical=True)
+         .add_extension(_ku(not leaf, leaf), critical=True))
+    if leaf:
+        b = b.add_extension(x509.ExtendedKeyUsage([EK_EKU]), critical=False)
+        b = b.add_extension(x509.SubjectAlternativeName([x509.DirectoryName(x509.Name([
+            x509.NameAttribute(x509.ObjectIdentifier("2.23.133.2.1"), "id:49465800"),
+            x509.NameAttribute(x509.ObjectIdentifier("2.23.133.2.2"), "tgos-sim"),
+            x509.NameAttribute(x509.ObjectIdentifier("2.23.133.2.3"), "id:00010000")]))]), critical=True)
+    return b.sign(signer, hashes.SHA256())
+
+
+def _index(root: Path) -> dict:
+    return json.loads((root / "index.json").read_text())
+
+
+def _write_index(root: Path, idx: dict) -> None:
+    (root / "index.json").write_text(json.dumps(idx, indent=1) + "\n")
+
+
+def _store_file(root: Path, rel: str, cert: x509.Certificate) -> None:
+    p = root / rel
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_bytes(cert.public_bytes(DER))
+    idx = _index(root)
+    idx["files"].append({"file": rel, "vendor": "test", "kind": rel.split("/")[0],
+                         "sha256": hashlib.sha256(p.read_bytes()).hexdigest(), "subject": cert.subject.rfc4514_string(),
+                         "lenient": False, "not_after": None})
+    _write_index(root, idx)
+
+
+def _verifier_store(root: Path) -> ekcert.TrustStore:
+    """The trust set as `tgos verifier --trust-physical-dir R/physical --physical-intermediates-dir R/intermediates`
+    loads it."""
+    st = ekcert.TrustStore()
+    st.add_dir(root / "physical", "physical")
+    st.add_dir(root / "intermediates", "physical", as_intermediate=True)
+    st.verify_lenient()
+    return st
+
+
+def _key_sha(key) -> str:
+    return hashlib.sha256(key.public_bytes(DER, SPKI)).hexdigest()
+
+
+def _write_list(root: Path, revoked: list[tuple], *, url="http://example.invalid/test.crl") -> None:
+    """A revocation list in the stored format, written directly (independent of the tool): (issuer key, serial) or
+    (issuer key, serial, issuer name CN), the latter bound to that name."""
+    issuers, names, entries = {}, {}, []
+    for key, serial, *cn in revoked:
+        h = _key_sha(key)
+        issuers[h] = {"name": "CN=Test Vendor Root", "spki": base64.b64encode(key.public_bytes(DER, SPKI)).decode()}
+        n = None
+        if cn:
+            der = _name(cn[0]).public_bytes()
+            n = hashlib.sha256(der).hexdigest()
+            names[n] = {"text": _name(cn[0]).rfc4514_string(), "der": base64.b64encode(der).decode()}
+        entries.append({"issuer_key_sha256": h, "issuer_name_sha256": n, "serial": hex(serial),
+                        "date": "2026-12-01T00:00:00Z", "reason": "keyCompromise", "crl": url})
+    (root / LIST).write_text(json.dumps({"format": "tgos-tpm-revocations/1", "issuers": issuers, "names": names,
+                                         "crls": [], "revoked": entries}, indent=1))
+
+
+@pytest.fixture(scope="module")
+def ek():
+    key = rsa.generate_private_key(65537, 2048)
+    return key, s.parse_public(S._public_area(key, True))
+
+
+@pytest.fixture
+def world(tmp_path):
+    """A copy of the trust set without its revocation list, plus a throw-away package anchor `Test Vendor Root` (key
+    `k`), an issuing CA under it (key `ik`, serial 0x5001, stored) and an EK certificate under that CA."""
+    root = tmp_path / "tpm-roots"
+    shutil.copytree(ROOTS, root)
+    (root / LIST).unlink(missing_ok=True)
+    k = ec.generate_private_key(ec.SECP256R1())
+    _store_file(root, "physical/test/test-root.crt", _cert("Test Vendor Root", "Test Vendor Root", k.public_key(), k))
+    ik = ec.generate_private_key(ec.SECP256R1())
+    ica = _cert("Test Issuing CA", "Test Vendor Root", ik.public_key(), k, serial=0x5001)
+    _store_file(root, "intermediates/test/test-ica.crt", ica)
+    return root, k, ik, ica
+
+
+def _leaf(ek, ik, serial=None):
+    return _cert("", "Test Issuing CA", ek[0].public_key(), ik, ca=False, serial=serial, leaf=True).public_bytes(DER)
+
+
+def _check(root, ek, leaf, extra=None):
+    return ekcert.validate_ek_certificate(leaf, ek[1], _verifier_store(root), extra_intermediates=extra)
+
+
+# --- a. the verifier --------------------------------------------------------------------------------------------------
+def test_without_a_list_the_path_is_accepted(world, ek):
+    root, _k, ik, _ica = world
+    r = _check(root, ek, _leaf(ek, ik))
+    assert r.ok and r.trust == "physical" and not r.problems, r.problems
+
+
+def test_a_revoked_issuing_ca_refuses_the_ek_certificate(world, ek):
+    root, k, ik, _ica = world
+    _write_list(root, [(k.public_key(), 0x5001)])
+    r = _check(root, ek, _leaf(ek, ik))
+    assert not r.ok and r.trust == "untrusted"
+    assert any("CN=Test Issuing CA was revoked by its issuer" in p and "keyCompromise" in p for p in r.problems), \
+        r.problems
+
+
+def test_a_revoked_ca_the_tpm_sends_is_refused_too(world, ek):
+    """The case that taking the CA out of the trust set does not cover: the TPM sends the CA in its own chain."""
+    root, k, ik, ica = world
+    (root / "intermediates" / "test" / "test-ica.crt").unlink()
+    leaf = _leaf(ek, ik)
+    sent = [ica.public_bytes(DER)]
+    without_list = _check(root, ek, leaf, sent)
+    assert without_list.ok and without_list.trust == "physical", without_list.problems   # the old defence fails here
+    _write_list(root, [(k.public_key(), 0x5001)])
+    with_list = _check(root, ek, leaf, sent)
+    assert not with_list.ok and with_list.trust == "untrusted"
+    assert any("was revoked by its issuer" in p for p in with_list.problems), with_list.problems
+
+
+def test_a_renewed_copy_under_the_same_key_is_used_instead(world, ek):
+    """Nationz revoked its first certificates of three CAs and re-issued them under the same keys: the path then runs
+    through the copy that is not revoked."""
+    root, k, ik, _ica = world
+    renewed = _cert("Test Issuing CA", "Test Vendor Root", ik.public_key(), k, serial=0x5004)
+    _store_file(root, "intermediates/test/test-ica_2.crt", renewed)
+    _write_list(root, [(k.public_key(), 0x5001)])
+    r = _check(root, ek, _leaf(ek, ik))
+    assert r.ok and r.trust == "physical" and not r.problems, r.problems
+
+
+def test_a_revoked_ek_certificate_is_refused(world, ek):
+    root, _k, ik, _ica = world
+    _write_list(root, [(ik.public_key(), 0x7777)])
+    r = _check(root, ek, _leaf(ek, ik, serial=0x7777))
+    assert not r.ok and r.trust == "untrusted"
+    assert any(p.startswith("EK certificate was revoked by its issuer") for p in r.problems), r.problems
+
+
+def test_a_serial_revoked_by_another_key_does_not_count(world, ek):
+    """The entry names the serial and the revoking key: the same serial under another issuer is another certificate."""
+    root, _k, ik, _ica = world
+    other = ec.generate_private_key(ec.SECP256R1())
+    _write_list(root, [(other.public_key(), 0x5001), (other.public_key(), 0x7777)])
+    r = _check(root, ek, _leaf(ek, ik, serial=0x7777))
+    assert r.ok and r.trust == "physical" and not r.problems, r.problems
+
+
+def test_a_revoked_pinned_non_strict_intermediate_is_refused(world, ek):
+    """A hash-pinned non-strict intermediate (FF3-2) carries its serial number from its signed TBS bytes."""
+    root, k, ik, ica = world
+    (root / "intermediates" / "test" / "test-ica.crt").unlink()
+    st = _verifier_store(root)
+    li = ekcert.parse_lenient_intermediate(ica.public_bytes(DER), "test/test-ica.crt")
+    assert li.serial == 0x5001
+    li.verified_by = next(a for a in st.anchors if a.label == "test/test-root.crt")
+    st.lenient_intermediates.append(li)
+    leaf = _leaf(ek, ik)
+    assert ekcert.validate_ek_certificate(leaf, ek[1], st).ok
+    _write_list(root, [(k.public_key(), 0x5001)])
+    st.add_revocations(root / LIST)
+    r = ekcert.validate_ek_certificate(leaf, ek[1], st)
+    assert not r.ok and any("was revoked by its issuer" in p for p in r.problems), r.problems
+
+
+def test_an_entry_bound_to_one_name_spares_a_ca_that_shares_the_key_under_another(world, ek):
+    """AMD stores CAs of two names under one key, each with its own serial numbers and CRL (review RV37-1)."""
+    root, k, ik, ica = world
+    sibling = _cert("Test Issuing CA B", "Test Vendor Root", ik.public_key(), k, serial=0x5002)
+    _store_file(root, "intermediates/test/test-ica-b.crt", sibling)
+    leaf_a = _leaf(ek, ik, serial=0x77)
+    leaf_b = _cert("", "Test Issuing CA B", ek[0].public_key(), ik, ca=False, serial=0x77, leaf=True).public_bytes(DER)
+    _write_list(root, [(ik.public_key(), 0x77, "Test Issuing CA")])
+    a, b = _check(root, ek, leaf_a), _check(root, ek, leaf_b)
+    assert not a.ok and any(p.startswith("EK certificate was revoked") for p in a.problems), a.problems
+    assert b.ok and not b.problems, b.problems
+    _write_list(root, [(ik.public_key(), 0x77)])            # bound to the key alone: both are refused (fails closed)
+    assert not _check(root, ek, leaf_a).ok and not _check(root, ek, leaf_b).ok
+
+
+def test_a_name_bound_entry_matches_the_same_name_in_another_string_type(world, ek):
+    """The CRL may encode its issuer name in another ASN.1 string type than the certificates do: the name read as text
+    decides then, so the entry is not missed."""
+    root, _k, ik, _ica = world
+    printable = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Test Issuing CA",
+                                              _type=x509.name._ASN1Type.PrintableString)])
+    assert printable.public_bytes() != _name("Test Issuing CA").public_bytes()
+    _write_list(root, [(ik.public_key(), 0x77, "Test Issuing CA")])
+    doc = json.loads((root / LIST).read_text())
+    n = hashlib.sha256(printable.public_bytes()).hexdigest()
+    doc["names"] = {n: {"text": printable.rfc4514_string(), "der": base64.b64encode(printable.public_bytes()).decode()}}
+    doc["revoked"][0]["issuer_name_sha256"] = n
+    (root / LIST).write_text(json.dumps(doc))
+    r = _check(root, ek, _leaf(ek, ik, serial=0x77))
+    assert not r.ok and any(p.startswith("EK certificate was revoked") for p in r.problems), r.problems
+
+
+def test_a_revoked_pinned_copy_does_not_hide_a_renewed_pinned_copy(world, ek):
+    """Every pinned non-strict CA that issues the certificate is a candidate, not only the first (review RV37-6)."""
+    root, k, ik, ica = world
+    (root / "intermediates" / "test" / "test-ica.crt").unlink()
+    renewed = _cert("Test Issuing CA", "Test Vendor Root", ik.public_key(), k, serial=0x5004)
+    _write_list(root, [(k.public_key(), 0x5001)])
+    st = _verifier_store(root)
+    anchor = next(a for a in st.anchors if a.label == "test/test-root.crt")
+    for n, c in enumerate((ica, renewed)):
+        li = ekcert.parse_lenient_intermediate(c.public_bytes(DER), f"test/copy-{n}.crt")
+        li.verified_by = anchor
+        st.lenient_intermediates.append(li)
+    r = ekcert.validate_ek_certificate(_leaf(ek, ik), ek[1], st)
+    assert r.ok and not r.problems, r.problems
+
+
+def test_a_stored_anchor_that_its_issuer_revoked_is_not_used(world, ek):
+    """Microsoft's package stores some issuing CAs among the roots (Intel's ODCA CA2 ones): if the CA above revokes
+    one, it is no anchor (review RV37-7)."""
+    root, k, ik, ica = world
+    (root / "intermediates" / "test" / "test-ica.crt").unlink()
+    _store_file(root, "physical/test/test-ica-as-root.crt", ica)
+    assert _check(root, ek, _leaf(ek, ik)).ok
+    _write_list(root, [(k.public_key(), 0x5001, "Test Vendor Root")])
+    st = _verifier_store(root)
+    assert any("test/test-ica-as-root.crt" in d and "was revoked" in d for d in st.dropped_anchors), st.dropped_anchors
+    r = _check(root, ek, _leaf(ek, ik))
+    assert not r.ok, r
+
+
+@pytest.mark.parametrize("damage", ["not json", "format", "hash", "key swapped", "serial", "missing issuer",
+                                    "too large", "deeply nested", "ed25519 key", "missing name"])
+def test_a_list_that_cannot_be_read_refuses_every_ek_certificate(world, ek, damage):
+    root, k, ik, _ica = world
+    _write_list(root, [(k.public_key(), 0x9999)])
+    doc = json.loads((root / LIST).read_text())
+    h = next(iter(doc["issuers"]))
+    if damage == "not json":
+        (root / LIST).write_text("{")
+    elif damage == "deeply nested":     # RecursionError in json.loads (review RV37-2): a problem, not a crash
+        (root / LIST).write_text('{"format": "tgos-tpm-revocations/1", "x": ' + "[" * 100000 + "]" * 100000 + "}")
+    else:
+        if damage == "format":
+            doc["format"] = "tgos-tpm-revocations/0"
+        elif damage == "hash":
+            doc["issuers"]["00" * 32] = doc["issuers"].pop(h)
+        elif damage == "key swapped":       # the entry's hash names one key, the stored key is another
+            other = ec.generate_private_key(ec.SECP256R1()).public_key().public_bytes(DER, SPKI)
+            doc["issuers"][h]["spki"] = base64.b64encode(other).decode()
+        elif damage == "serial":
+            doc["revoked"][0]["serial"] = "9999"
+        elif damage == "missing issuer":
+            doc["issuers"] = {}
+        elif damage == "too large":
+            doc["padding"] = "x" * ekcert.REVOCATIONS_MAX_BYTES
+        elif damage == "ed25519 key":       # a key type the signature check cannot use (review RV37-3)
+            from cryptography.hazmat.primitives.asymmetric import ed25519
+            spki = ed25519.Ed25519PrivateKey.generate().public_key().public_bytes(DER, SPKI)
+            h2 = hashlib.sha256(spki).hexdigest()
+            doc["issuers"][h2] = {"name": "CN=Ed", "spki": base64.b64encode(spki).decode()}
+        elif damage == "missing name":
+            doc["revoked"][0]["issuer_name_sha256"] = "11" * 32
+        (root / LIST).write_text(json.dumps(doc))
+    r = _check(root, ek, _leaf(ek, ik))
+    assert not r.ok and r.trust == "untrusted"
+    assert any("revocation list" in p and "could not be read" in p for p in r.problems), r.problems
+
+
+def test_the_list_is_read_once_from_the_trust_set_that_covers_the_directories(world):
+    root, k, _ik, _ica = world
+    _write_list(root, [(k.public_key(), 0x5001)])
+    st = _verifier_store(root)
+    assert st.revocations is not None and st.revocations.sources == [str(root / LIST)]
+    assert st.revocations.count() == 1
+    plain = ekcert.TrustStore()
+    plain.add_file(root / "physical" / "test" / "test-root.crt", "physical")
+    assert plain.revocations is None                       # a single file is not a trust set: nothing is read
+
+
+def test_the_verifier_says_at_start_whether_it_has_a_list(world, monkeypatch, capsys, tmp_path):
+    from tgos import cli
+    from tgos.verifier import service
+
+    root, k, _ik, _ica = world
+    monkeypatch.setattr(service, "serve", lambda *a, **kw: None)
+    args = ["verifier", "--state", str(tmp_path / "st"), "--trust-physical-dir", str(root / "physical"),
+            "--physical-intermediates-dir", str(root / "intermediates")]
+    assert cli.main(args) == 0
+    assert "no revocation list found" in capsys.readouterr().out
+    _write_list(root, [(k.public_key(), 0x5001)])
+    assert cli.main(args) == 0
+    assert "1 revoked certificates" in capsys.readouterr().out
+
+
+# --- b. the stored list -----------------------------------------------------------------------------------------------
+def test_the_stored_list_revokes_exactly_the_three_nationz_first_issues():
+    """Of 371 stored issuing CAs, the CRLs revoke only Nationz's first certificates of its CAs 001 to 003 (serials
+    0x1000 to 0x1002, revoked 2022-05-04, no reason given); their re-issues under the same keys (0x1003 to 0x1005) are
+    not revoked, so EK certificates under those keys still find a path."""
+    st = _verifier_store(ROOTS)
+    assert st.revocations is not None and not st.revocations.problems
+    assert (st.revocations.crls, st.revocations.count()) == (96, 182)
+    hit = sorted((c.subject.rfc4514_string().split(",")[0], c.serial_number) for c in st.intermediates if st.revoked(c))
+    assert hit == [(f"CN=Nationz TPM Manufacturing CA 00{n}", 0x0FFF + n) for n in (1, 2, 3)]
+    assert not any(st.revoked(li) for li in st.lenient_intermediates)
+    assert st.dropped_anchors == []
+    renewed = [c for c in st.intermediates if c.subject.rfc4514_string().startswith("CN=Nationz TPM Manufacturing CA")
+               and c.serial_number in (0x1003, 0x1004, 0x1005)]
+    assert len(renewed) == 3 and not any(st.revoked(c) for c in renewed)
+
+
+def test_the_stored_list_is_rebuilt_byte_for_byte_from_the_fetched_crls(tmp_path):
+    """Every CRL in the evidence goes through add-crl again, in the manifest's order, on a copy without the list."""
+    root = tmp_path / "tpm-roots"
+    shutil.copytree(ROOTS, root)
+    (root / LIST).unlink()
+    manifest = json.loads((EVIDENCE / "manifest.json").read_text())
+    refused = {}
+    for m in manifest["files"]:
+        raw = (EVIDENCE / m["file"]).read_bytes()
+        assert hashlib.sha256(raw).hexdigest() == m["sha256"], m["file"]
+        try:
+            tool.add_crl(root, raw, m["url"], manifest["fetched"])
+        except tool.Refused as exc:
+            refused[m["url"]] = str(exc)
+    assert (root / LIST).read_bytes() == (ROOTS / LIST).read_bytes()
+    empty_ian = sorted(u for u in refused if u.startswith(("http://pki.nationstech.com/", "http://pki.nsing.com.sg/")))
+    assert len(empty_ian) == 24 and all("issuer alternative name extension is an empty list" in refused[u]
+                                        for u in empty_ian)
+    assert sorted(set(refused) - set(empty_ian)) == [
+        "https://trustedservices.intel.com/content/CRL/ekcert/EK_Platform.crl",
+        "https://upgrades.intel.com/content/CRL/ekcert/EK_Platform.crl"]
+
+
+# --- c. tools/tpm_roots.py add-crl ------------------------------------------------------------------------------------
+def _crl(signer, issuer="Test Vendor Root", revoked=((0x5001, None),), *, extensions=(), entry_extensions=(),
+         last=None, number=1):
+    b = (x509.CertificateRevocationListBuilder().issuer_name(_name(issuer))
+         .last_update(last or NOW - dt.timedelta(days=2)).next_update(NOW + dt.timedelta(days=300))
+         .add_extension(x509.CRLNumber(number), critical=False))
+    for ext, critical in extensions:
+        b = b.add_extension(ext, critical=critical)
+    for serial, reason in revoked:
+        rb = x509.RevokedCertificateBuilder().serial_number(serial).revocation_date(NOW - dt.timedelta(days=3))
+        if reason:
+            rb = rb.add_extension(x509.CRLReason(reason), critical=False)
+        for ext, critical in entry_extensions:
+            rb = rb.add_extension(ext, critical=critical)
+        b = b.add_revoked_certificate(rb.build())
+    return b.sign(signer, hashes.SHA256())
+
+
+def _add(root, crl, url="http://example.invalid/root.crl", fetched=None):
+    raw = crl if isinstance(crl, bytes) else crl.public_bytes(DER)
+    return tool.add_crl(root, raw, url, fetched or NOW.date().isoformat())
+
+
+def test_add_crl_stores_what_the_verifier_then_refuses(world, ek):
+    root, k, ik, _ica = world
+    r = _add(root, _crl(k, revoked=[(0x5001, x509.ReasonFlags.key_compromise)]))
+    assert r["entries"] == 1 and r["verified_with"] == ["physical/test/test-root.crt"]
+    assert r["issuer_key_sha256"] == _key_sha(k.public_key())
+    res = _check(root, ek, _leaf(ek, ik))
+    assert not res.ok and any("reason: key_compromise" in p for p in res.problems), res.problems
+
+
+def test_a_newer_crl_from_the_same_address_replaces_the_old_one(world, ek):
+    """A CA that lifts a hold publishes a CRL without the entry: the new CRL's entries replace the old ones."""
+    root, k, ik, _ica = world
+    _add(root, _crl(k, revoked=[(0x5001, x509.ReasonFlags.certificate_hold)], last=NOW - dt.timedelta(days=5)))
+    assert not _check(root, ek, _leaf(ek, ik)).ok
+    _add(root, _crl(k, revoked=[], last=NOW - dt.timedelta(days=1), number=2))
+    doc = json.loads((root / LIST).read_text())
+    assert doc["revoked"] == [] and doc["issuers"] == {} and len(doc["crls"]) == 1
+    assert _check(root, ek, _leaf(ek, ik)).ok
+
+
+def test_add_crl_binds_entries_to_the_issuer_name_when_a_stored_ca_has_it(world, ek):
+    root, _k, ik, _ica = world
+    sibling_key_ca = _cert("Test Issuing CA B", "Test Vendor Root", ik.public_key(), _k, serial=0x5002)
+    _store_file(root, "intermediates/test/test-ica-b.crt", sibling_key_ca)
+    r = _add(root, _crl(ik, issuer="Test Issuing CA", revoked=[(0x77, None)]))
+    assert r["issuer_name_bound"] is True and sorted(r["verified_with"]) == ["intermediates/test/test-ica.crt"]
+    doc = json.loads((root / LIST).read_text())
+    assert [e["issuer_name_sha256"] for e in doc["revoked"]] == [hashlib.sha256(_name("Test Issuing CA").public_bytes())
+                                                                 .hexdigest()]
+    leaf_b = _cert("", "Test Issuing CA B", ek[0].public_key(), ik, ca=False, serial=0x77, leaf=True).public_bytes(DER)
+    assert _check(root, ek, leaf_b).ok
+    assert not _check(root, ek, _leaf(ek, ik, serial=0x77)).ok
+
+
+def test_add_crl_binds_entries_to_the_key_when_no_stored_ca_has_its_issuer_name(world, ek):
+    """AMD's per-product CRLs name their issuer without the `OU=IT` that the CA certificates carry: the key decides."""
+    root, _k, ik, _ica = world
+    r = _add(root, _crl(ik, issuer="Test Issuing CA (other spelling)", revoked=[(0x77, None)]))
+    assert r["issuer_name_bound"] is False and r["verified_with"] == ["intermediates/test/test-ica.crt"]
+    assert json.loads((root / LIST).read_text())["revoked"][0]["issuer_name_sha256"] is None
+    assert not _check(root, ek, _leaf(ek, ik, serial=0x77)).ok
+
+
+def test_add_crl_refuses_an_issuer_key_the_verifier_cannot_use(world):
+    from cryptography.hazmat.primitives.asymmetric import ed25519
+
+    root, *_ = world
+    ed = ed25519.Ed25519PrivateKey.generate()
+    edca = (x509.CertificateBuilder().subject_name(_name("Ed CA")).issuer_name(_name("Ed CA"))
+            .public_key(ed.public_key()).serial_number(9).not_valid_before(NOW - dt.timedelta(days=1))
+            .not_valid_after(NOW + dt.timedelta(days=99))
+            .add_extension(x509.BasicConstraints(ca=True, path_length=None), critical=True).sign(ed, None))
+    _store_file(root, "physical/test/ed-root.crt", edca)
+    crl = (x509.CertificateRevocationListBuilder().issuer_name(_name("Ed CA")).last_update(NOW - dt.timedelta(days=2))
+           .next_update(NOW + dt.timedelta(days=9)).sign(ed, None))
+    _refused(root, crl, "the verifier reads only RSA and EC issuer keys")
+
+
+def test_a_pem_crl_under_another_label_is_read(world):
+    """ST serves its CRLs as PEM labelled `root.crl`."""
+    root, k, _ik, _ica = world
+    pem = _crl(k).public_bytes(serialization.Encoding.PEM).replace(b"X509 CRL", b"root.crl")
+    assert _add(root, pem)["entries"] == 1
+
+
+def _refused(root, crl, text, **kw):
+    before = (root / LIST).read_bytes() if (root / LIST).exists() else None
+    with pytest.raises(tool.Refused, match=text):
+        _add(root, crl, **kw)
+    assert ((root / LIST).read_bytes() if (root / LIST).exists() else None) == before
+
+
+def test_add_crl_refuses_a_crl_no_stored_key_signed(world):
+    root, *_ = world
+    _refused(root, _crl(ec.generate_private_key(ec.SECP256R1())), "no stored CA verifies its signature")
+
+
+@pytest.mark.parametrize("oid", ["2.5.29.18", "2.5.29.46", "1.3.6.1.5.5.7.1.1"])
+def test_add_crl_refuses_an_empty_list_rfc_5280_forbids_with_every_cryptography_release(world, oid):
+    """Nations Technologies' and NSING's CRLs carry an issuer alternative name `30 00` (no name, RFC 5280 asks for at
+    least one): cryptography 51 refuses their extensions and 50 reads them, so the stored list depended on the release
+    (CI's 51 against the 50 it was made with). The tool now refuses them itself."""
+    root, k, *_ = world
+    empty = x509.UnrecognizedExtension(x509.ObjectIdentifier(oid), b"\x30\x00")
+    _refused(root, _crl(k, extensions=[(empty, False)]), "extension is an empty list")
+
+
+def test_control_a_crl_with_an_issuer_alternative_name_is_read(world):
+    root, k, *_ = world
+    ian = x509.IssuerAlternativeName([x509.UniformResourceIdentifier("http://example.invalid/")])
+    assert _add(root, _crl(k, extensions=[(ian, False)]))["entries"] == 1
+
+
+# --- E-239: NULL parameters of an ECDSA algorithm (Intel's OnDie root CRL) ------------------------------------------
+_ECDSA_SHA256 = bytes.fromhex("06082a8648ce3d040302")
+_ECDSA_SHA384 = bytes.fromhex("06082a8648ce3d040303")
+
+
+def _tlv(tag: int, content: bytes) -> bytes:
+    n = len(content)
+    if n < 0x80:
+        return bytes([tag, n]) + content
+    size = n.to_bytes((n.bit_length() + 7) // 8, "big")
+    return bytes([tag, 0x80 | len(size)]) + size + content
+
+
+def _with_null_parameters(crl, signer, *, inner=True, outer=True, resign=True, outer_oid=_ECDSA_SHA256,
+                          parameters=b"\x05\x00", issuer_header=None, outer_header=None, unused=0):
+    """The CRL re-encoded as Intel's OnDie root CRL is: ecdsa-with-SHA256 followed by NULL parameters in the TBS's
+    signature field (`inner`) and/or in the CRL's signatureAlgorithm (`outer`), the TBS signed again unless `resign` is
+    False (then the signature is the one made over the strict TBS). Built here, not with the tool's own encoder."""
+    der = crl.public_bytes(DER)
+    _, c0, _c1, _ = ekcert._der_element(der, 0)
+    _, t0, t1, tbs_end = ekcert._der_element(der, c0)
+    _, _, _, alg_end = ekcert._der_element(der, tbs_end)
+    _, b0, b1, _ = ekcert._der_element(der, alg_end)
+    fields, pos = [], t0
+    while pos < t1:
+        nxt = ekcert._der_element(der, pos)[3]
+        fields.append(der[pos:nxt])
+        pos = nxt
+    assert fields[1] == _tlv(0x30, _ECDSA_SHA256)
+    if inner:
+        fields[1] = _tlv(0x30, _ECDSA_SHA256 + parameters)
+    if issuer_header is not None:                        # a longer header than DER allows, inside a field
+        fields[2] = issuer_header(len(fields[2]) - 2) + fields[2][2:]
+    tbs = _tlv(0x30, b"".join(fields))
+    sig = signer.sign(tbs, ec.ECDSA(hashes.SHA256())) if resign else der[b0 + 1:b1]
+    alg = _tlv(0x30, outer_oid + (parameters if outer else b""))
+    body = tbs + alg + _tlv(0x03, bytes([unused]) + sig)
+    return outer_header(len(body)) + body if outer_header else _tlv(0x30, body)
+
+
+@pytest.mark.parametrize("inner, outer", [(True, True), (True, False), (False, True)])
+def test_a_crl_whose_one_defect_is_null_ecdsa_parameters_is_read(world, ek, inner, outer):
+    """Intel's OnDie root CRL carries NULL after ecdsa-with-SHA384 (RFC 5758 forbids it): strict parsers refuse it, so
+    the CRL of the root above Intel's PTT chains was not read (KI-145 (1)). It is read now, its signature checked over
+    its own bytes, and its entries count like any other."""
+    root, k, ik, _ica = world
+    crl = _crl(k, revoked=[(0x5001, x509.ReasonFlags.key_compromise)])
+    raw = _with_null_parameters(crl, k, inner=inner, outer=outer)
+    with pytest.raises(ValueError):
+        x509.load_der_x509_crl(raw)                      # strict parsers refuse it
+    r = _add(root, raw)
+    assert r["entries"] == 1 and r["encoding"] == tool.NULL_PARAMETERS_NOTE
+    assert r["sha256"] == hashlib.sha256(raw).hexdigest()    # the fetched bytes, not the copy
+    res = _check(root, ek, _leaf(ek, ik))
+    assert not res.ok and any("reason: key_compromise" in p for p in res.problems), res.problems
+
+
+def test_a_null_parameter_crl_is_checked_over_its_own_bytes_not_over_the_copy(world):
+    """A signature made over the strict TBS (the copy the tool parses) does not verify the CRL that was fetched."""
+    root, k, *_ = world
+    _refused(root, _with_null_parameters(_crl(k), k, resign=False), "no stored CA verifies its signature")
+
+
+def test_a_null_parameter_crl_whose_two_algorithms_differ_is_refused(world):
+    root, k, *_ = world
+    _refused(root, _with_null_parameters(_crl(k), k, outer_oid=_ECDSA_SHA384), "does not parse strictly")
+
+
+def test_a_null_parameter_crl_with_another_defect_is_refused(world):
+    root, k, *_ = world
+    raw = _with_null_parameters(_crl(k), k)
+    _refused(root, raw + b"\x00", "does not parse strictly")
+
+
+@pytest.mark.parametrize("damage, why", [
+    ({"parameters": b"\x02\x01\x00"}, "other parameters than NULL"),
+    ({"unused": 1}, "a BIT STRING signature with unused bits"),
+    ({"outer_header": lambda n: b"\x30\x83" + n.to_bytes(3, "big")}, "a longer outer header than DER allows (RV39-1)"),
+    ({"issuer_header": lambda n: b"\x30\x81" + bytes([n])}, "a longer header inside a field: the copy fails too"),
+])
+def test_a_null_parameter_crl_with_one_more_defect_is_refused(world, damage, why):
+    """Review RV39-4: only the NULL parameters are undone; any other defect, also one the hand walk lets through and
+    the strict parser then finds in the copy, refuses the CRL."""
+    root, k, *_ = world
+    _refused(root, _with_null_parameters(_crl(k), k, **damage), "does not parse strictly")
+
+
+def test_the_real_on_die_root_crl_is_read_and_verified_with_the_on_die_root():
+    doc = json.loads((ROOTS / LIST).read_text())
+    rec = [c for c in doc["crls"] if c["url"] == "https://tsci.intel.com/content/OnDieCA/crls/OnDie_CA.crl"]
+    assert len(rec) == 1 and rec[0]["verified_with"] == ["physical/intel/OnDie_CA_RootCA_Certificate.cer"]
+    assert (rec[0]["entries"], rec[0]["crl_number"], rec[0]["encoding"]) == (0, "2", tool.NULL_PARAMETERS_NOTE)
+    assert [c["url"] for c in doc["crls"] if "encoding" in c] == [rec[0]["url"]]
+
+
+def test_add_crl_refuses_a_delta_crl(world):
+    root, k, *_ = world
+    _refused(root, _crl(k, extensions=[(x509.DeltaCRLIndicator(1), True)]), "delta CRL")
+
+
+def test_add_crl_refuses_an_indirect_or_partial_crl(world):
+    root, k, *_ = world
+    idp = x509.IssuingDistributionPoint(None, None, False, False, None, True, False)
+    _refused(root, _crl(k, extensions=[(idp, True)]), "indirect")
+    some = x509.IssuingDistributionPoint(None, None, False, False, frozenset({x509.ReasonFlags.key_compromise}), False,
+                                         False)
+    _refused(root, _crl(k, extensions=[(some, True)]), "partial by reason")
+    other = x509.CertificateIssuer([x509.DirectoryName(_name("Someone Else"))])
+    _refused(root, _crl(k, entry_extensions=[(other, True)]), "names another certificate issuer")
+
+
+def test_add_crl_refuses_an_unknown_critical_extension(world):
+    root, k, *_ = world
+    unknown = x509.UnrecognizedExtension(x509.ObjectIdentifier("1.3.6.1.4.1.99999.1"), b"\x05\x00")
+    _refused(root, _crl(k, extensions=[(unknown, True)]), "unknown critical extension")
+    _refused(root, _crl(k, entry_extensions=[(unknown, True)]), "entry carries an unknown critical extension")
+
+
+def test_add_crl_refuses_a_crl_dated_after_its_fetch_date(world):
+    root, k, *_ = world
+    _refused(root, _crl(k, last=NOW - dt.timedelta(days=2)), "after the fetch date",
+             fetched=(NOW - dt.timedelta(days=10)).date().isoformat())
+
+
+def test_add_crl_refuses_an_older_crl_or_the_same_crl_again(world):
+    root, k, *_ = world
+    new = _crl(k, last=NOW - dt.timedelta(days=1), number=2)
+    _add(root, new)
+    _refused(root, _crl(k, last=NOW - dt.timedelta(days=9)), "older than the stored CRL")
+    _refused(root, new, "already stored", url="http://example.invalid/mirror.crl")
+
+
+def test_add_crl_refuses_what_is_not_one_crl(world):
+    root, k, ik, ica = world
+    _refused(root, ica.public_bytes(DER), "does not parse strictly")
+    two = _crl(k).public_bytes(serialization.Encoding.PEM) * 2
+    _refused(root, two, "exactly one PEM block")

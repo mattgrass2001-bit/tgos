@@ -1,0 +1,5 @@
+CAUGHT a backslash escapes (a systemd without EXTRACT_RETAIN_ESCAPE)  (891 conditions on 150 lines (219 true): 68 mismatches)
+CAUGHT carriage return is not white space  (916 conditions on 150 lines (240 true): 19 mismatches)
+CAUGHT a quote opens only at the start of a word  (846 conditions on 150 lines (162 true): 129 mismatches)
+CAUGHT a newline inside an open quote is dropped (review RC-4)  (862 conditions on 150 lines (243 true): 149 mismatches)
+4 of 4 caught

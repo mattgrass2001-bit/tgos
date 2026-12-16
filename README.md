@@ -159,7 +159,7 @@ Weaknesses go to a private report ([SECURITY.md](SECURITY.md)). The repository i
 | [.github/](.github) | The workflow and scripts for publishing on GitHub: build both images again, compare their digests with `release/tested-images.json`, sign them, move `stable` (where the publication stands: DEVELOPMENT.md section 5a) |
 | [tests/](tests) | Unit tests and the [security suite](tests/system/securitysuite) (35 system tests; [0.1.7 report](evidence/M6/tgos-dev-0.1.7/security-report.md): 30 pass, 5 cannot be run in a VM lab) |
 | [bench/](bench) | Compatibility and performance test framework |
-| [docs/research-report.md](docs/research-report.md), [research/](research) | Research R1–R9 with sources, and the feasibility note on pinning the deployment ([deployment-pinning.md](research/deployment-pinning.md)) |
+| [docs/research-report.md](docs/research-report.md), [research/](research) | Research R1–R9 with sources, the feasibility note on pinning the deployment ([deployment-pinning.md](research/deployment-pinning.md)), and why systemd's signed TPM reports are not an input yet ([systemd-signed-reports.md](research/systemd-signed-reports.md)) |
 | [evidence/](evidence) | Raw outputs behind the claims |
 | [LICENSE](LICENSE), [NOTICE](NOTICE) | The Apache License 2.0, and the files that are other people's and keep their own terms |
 

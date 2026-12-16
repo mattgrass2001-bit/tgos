@@ -1,0 +1,7 @@
+FAILED tests/test_tpm_revocation.py::test_the_stored_list_is_rebuilt_byte_for_byte_from_the_fetched_crls
+FAILED tests/test_tpm_revocation.py::test_a_crl_whose_one_defect_is_null_ecdsa_parameters_is_read[True-True]
+FAILED tests/test_tpm_revocation.py::test_a_crl_whose_one_defect_is_null_ecdsa_parameters_is_read[True-False]
+FAILED tests/test_tpm_revocation.py::test_a_crl_whose_one_defect_is_null_ecdsa_parameters_is_read[False-True]
+FAILED tests/test_tpm_revocation.py::test_a_null_parameter_crl_is_checked_over_its_own_bytes_not_over_the_copy
+FAILED tests/test_tpm_revocation.py::test_the_real_on_die_root_crl_is_read_and_verified_with_the_on_die_root
+6 failed, 47 passed in 7.83s

@@ -135,12 +135,15 @@ needs a proxy with its own limits ([threat-model.md §4.5](threat-model.md#45-de
 
 1. Parse `ek_public`, `ak_public` (TPM2B_PUBLIC, big-endian — [structures.py](../src/tgos/tpm/structures.py)).
 2. **AK attribute check** (`check_attestation_key`): must have `fixedTPM`, `fixedParent`,
-   `sensitiveDataOrigin`, `restricted`, `sign`; must **not** be `decrypt`; RSA ≥ 2048; nameAlg ≥ SHA-256; a fixed
-   signing scheme (RSASSA, RSAPSS or ECDSA) with SHA-256 or stronger.
+   `sensitiveDataOrigin`, `restricted`, `sign`; must **not** be `decrypt`; RSA ≥ 2048 (an elliptic-curve AK
+   is refused because of TPM-Fail: E-238, [D-120](decisions.md#d-120)); nameAlg ≥ SHA-256; a fixed signing scheme
+   (RSASSA or RSAPSS) with SHA-256 or stronger; an RSA AK must not have ROCA's fingerprint
+   (E-236, [D-118](decisions.md#d-118)).
    A restricted signing key whose private part can never leave the TPM is what guarantees the TPM only signs
    structures it generated itself (magic `TPM_GENERATED_VALUE`).
 3. **EK certificate validation** (`ekcert.validate_ek_certificate`, never raises): chain to a trusted anchor; the certificate's
-   public key must equal the supplied EK (`_same_key`); classify the anchor `physical` or `virtual`. A chain that does
+   public key must equal the supplied EK (`_same_key`); an RSA EK with ROCA's fingerprint is a problem (E-236,
+   [D-118](decisions.md#d-118)); classify the anchor `physical` or `virtual`. A chain that does
    not validate does not end the session: the result is then `untrusted`, TPM-1 fails and names the problem. Since 0.1.8
    ([D-042](decisions.md#d-042)) these are problems, not warnings: the leaf must be for an EK (the EK purpose `2.23.133.8.1`
    in its EKU; or, with no EKU, a TCG subjectAltName naming a TPM maker; not a CA; no `keyCertSign` or `cRLSign`); every
@@ -152,6 +155,10 @@ needs a proxy with its own limits ([threat-model.md §4.5](threat-model.md#45-de
    of Intel's On-Die CA, [D-066](decisions.md#d-066)); the no-EKU leniency needs a TPM maker that is a key of `TPM_MANUFACTURERS`; an intermediate that has
    expired is used with a warning if the certificate it issued has its `notBefore` inside the intermediate's period, and
    refused if not ([D-043](decisions.md#d-043)); and the certificates are bounded in size and in OID length (§2.1).
+   Since E-237 ([D-119](decisions.md#d-119)): a certificate on the path that the trust set's revocation list
+   (`data/tpm-roots/revoked.json`, made from the makers' CRLs by `tools/tpm_roots.py add-crl`) names is a problem; an
+   entry needs the certificate's serial number, a key that verifies its signature and, if the entry has one, its
+   issuer's name. A renewed copy of a revoked CA under the same key is used instead. The verifier fetches nothing.
 4. Generate a 32-byte random `secret`; compute `(id_object, enc_secret) = MakeCredential(EK, secret, Name(AK))`.
 5. Store a single-use session; return the challenge.
 
@@ -210,6 +217,8 @@ non-strict certificate that a TPM supplies in `ek_chain` is ignored with a warni
              "pcrs": { "sha256": { "0":"<hex>", "...": "...", "15":"<hex>" } } },
   "event_log": "<b64 TCG crypto-agile log>",
   "ima_log": "<b64 IMA binary_runtime_measurements|null>",
+  "pcr11_log": { "records": [ { "sha256": "<hex>", "string": "enter-initrd" }, "..." ],
+                 "incomplete": false, "truncated": false, "unreadable_records": 0, "error": null },
   "uefi_variables": { "MokListRT":"<b64>", "MokListXRT":"<b64>", "MokListTrustedRT":"<b64>", "SbatLevelRT":"<b64>" },
   "runtime": { "...RuntimeState, see below..." },
   "agent":   { "name":"tgos-agent", "version":"...", "time": 0 } }
@@ -218,6 +227,14 @@ non-strict certificate that a TPM supplies in `ek_chain` is ignored with a warni
 `quote.pcrs` are the attester's *read* of the PCRs. For a usable event log the verifier uses them **only** for PCRs it
 cannot replay (11, 12, 13, 15). For the policy-relevant PCRs it substitutes replayed values (§7), and PCR 10 always comes
 from the IMA list. Without a usable event log MB-1 fails.
+
+`pcr11_log` (agents since 0.1.9, optional) holds PCR 11's records of systemd's measurement log
+`/run/log/systemd/tpm2-measure.log`, read after the quote: for each record only the SHA-256 value that was extended and
+the measured word, never the boot ID, the time stamp or any other PCR's records (PCR 15's name the machine ID and the
+file systems). `incomplete` is systemd's sticky bit (a writer died before it logged), `truncated` says the agent kept only
+the first 64 records, `error` is `missing`, `unreadable` or `too-large` when there are no records. A malformed field
+refuses the evidence with the session left open. Check K-11 replays the records against PCR 11, which counts only when
+the verified quote covers it ([D-121](decisions.md#d-121), `src/tgos/policy/deployment.py`).
 
 **Runtime facts.** `runtime` is the agent's `RuntimeState` ([policy/checks.py](../src/tgos/policy/checks.py)): kernel
 release, `/proc/cmdline`, lockdown state, active LSMs, taint, IOMMU groups and their devices, SELinux state, CPU flags,
@@ -286,7 +303,11 @@ over a wrong or guessed nonce is refused; it does not become a signed `not_met`.
 **Who the result is about.** `subject.ak_name` is the AK's Name. `subject.ek_pseudonym` identifies the TPM to this verifier
 only; it is not the EK. Its definition (version 2, since 0.1.8, [D-041](decisions.md#d-041)): the first 32 hex digits of
 HMAC-SHA256, with the verifier's secret `ek-pseudonym.key`, over `"tgos-ek-pseudonym-v2"` and a NUL byte followed by the
-DER SubjectPublicKeyInfo of the EK's public key. One TPM therefore has one pseudonym, whatever encoding its request used.
+DER SubjectPublicKeyInfo of the EK's public key. One TPM therefore has one pseudonym, whatever encoding its request used:
+since E-246 the verifier takes only the TCG RSA 2048 EK of template L-1, of which a TPM has one (the TPM derives it from
+its endorsement seed and the template), and refuses an ECC EK or another template, such as the high-range RSA template
+H-1, at session start ([D-123](decisions.md#d-123); before, a TPM with three certified EKs had three
+pseudonyms, [KI-148](known-issues.md)).
 **Every pseudonym changed value once with this version**, also for a verifier that keeps its key: an
 `--expect-ek-pseudonym` value that a relying party saved earlier, a ban or rate list by pseudonym and the `ek_pseudonym` in a
 verifier's `audit.jsonl` must be renewed (the version 1 pseudonyms in `evidence/` stay as recorded). `relying_party_challenge` repeats the challenge of

@@ -390,6 +390,11 @@ def collect_local_measured_boot(eventlog_path: str = EVENTLOG, ima_path: str | N
         out.context.log_detail = f"Event log malformed or without a SHA-256 bank: {exc}"
         return out
     out.pcrs = read_pcrs_sysfs("sha256")
+    # K-11 (D-121): PCR 11 as the TPM holds it, then systemd's log, which only grows (read after the PCR).
+    from ..eventlog import systemd_log
+    out.context.pcr11 = out.pcrs.get(11)
+    out.context.pcr11_detail = "" if out.context.pcr11 is not None else "PCR 11 could not be read from the TPM"
+    out.context.pcr11_log = systemd_log.read()
     bound = {p for p in FIRMWARE_PCRS if p in out.pcrs and replayed.get(p) == out.pcrs[p]}
     out.measured = mbmod.interpret(log, bound_pcrs=bound)
     mismatched = [p for p in FIRMWARE_PCRS if p in out.pcrs and replayed.get(p) != out.pcrs[p]]

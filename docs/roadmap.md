@@ -43,7 +43,7 @@ with its level today:
   GUID chosen as a DER header (KI-47), the build checks on a base's real files in the image (`udevadm test`, `ujust check-anticheat`),
   the Logitech question of KI-26, the installer's page against Anaconda at other screen sizes, over RDP and in German, and a real full
   or read-only EFI partition (KI-51). Anaconda's error path with the clock section's new `%onerror` (KI-51, E-226,
-  [record](../evidence/fixes/clock-onerror/README.md#what-the-lab-can-run-virtual)).
+  [record](../evidence/fixes/clock-onerror/README.md#what-the-lab-can-run-virtual)); *later:* seen in a VM, E-206 (VIRTUAL).
 - **Genuine boot vectors of kernel 7.3.6** (KI-28): captured in the release run (E-144,
   [record](../evidence/M5/0.1.8/handoff-8c/README.md)). **Done on `dev` on 2026-12-15** (E-214,
   [record](../evidence/fixes/vectors-0.1.8/README.md)): they are `tests/vectors/tgos-0.1.8-protected` and `-general`, and the

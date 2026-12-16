@@ -195,7 +195,7 @@ def test_the_genuine_protected_boot_of_the_0_1_7_base_passes():
     k = c["K-10"]
     assert k.status == PASS and k.basis == "measured", k.detail
     assert k.evidence["matched"] == {"image": "tgos", "kernel_version": "7.3.5-ogc3.1.fc45.x86_64",
-                                     "releases": ["0.1.6", "0.1.7"]}, k.evidence
+                                     "releases": ["0.1.6", "0.1.7"], "pins_deployment": False}, k.evidence
     assert k.evidence["kernel_authenticode_sha256"] == K735_AUTH and k.evidence["pcr9_kernel_event"] == KERNEL_EV
     assert k.evidence["pcr9_after_kernel"] == [INITRD_735]
     assert "K-10" not in v["failing"] + v["not_evaluated"] + v["unverified"], v
@@ -504,7 +504,8 @@ def initrd_command_replaced_by(log: bytes, command: str) -> bytes:
 def test_the_initrd_read_by_another_grub_command_fails():
     """RB-5: `cat` reads the published initramfs (the same PCR 9 sequence), but the kernel gets no initrd."""
     c, v = local(initrd_command_replaced_by(raw(), "cat"))
-    assert c["K-10"].status == FAIL and "names 0 file(s)" in c["K-10"].detail, c["K-10"].detail
+    # KI-147 (E-245) names the reason more generally: no 'initrd' command after the kernel's command line
+    assert c["K-10"].status == FAIL and "not the one 'initrd' command" in c["K-10"].detail, c["K-10"].detail
     assert v["state"] == "not_met" and "K-10" in v["failing"]
 
 

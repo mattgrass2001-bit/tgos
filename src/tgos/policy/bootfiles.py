@@ -16,8 +16,9 @@ covered by the digests, so they are never read. The rule: the PCR 4 kernel is a 
 file digest occurs exactly once in PCR 9; directly after it come the initrd digests of an entry with that kernel; and PCR 9
 holds nothing after them. GRUB's `initrd` command is the last thing it measures before it boots, so a second cpio after the
 initrd (an initrd that overrides files), an exchanged initrd, the kernel read twice, or anything extended into PCR 9 after
-boot fails. And GRUB's last `initrd` command after its `linux` command (PCR 8, digest-bound) names as many files as the
-entry has, so the files cannot be read by another command while the kernel gets no initrd (review RB-5). Shown on genuine
+boot fails. And after the kernel's command line GRUB ran exactly one command, its `initrd` command (PCR 8, digest-bound),
+naming as many files as the entry has, so the files cannot be read by another command, or by an `initrd` command that
+then fails, while the kernel gets no initrd (review RB-5, KI-147: initrd_command_problem()). Shown on genuine
 lab boots (VIRTUAL): the vectors in tests/vectors/tgos-dev-* (the base of 0.1.6 and 0.1.7) and the 0.1.8 lab vector
 (evidence/M5/0.1.8/handoff-8c/vectors-7.3.6) carry exactly the digests of the published images' files.
 
@@ -64,6 +65,11 @@ class BootFiles:
     releases: tuple[str, ...] = ()
     base: str = ""
     withdrawn: str = ""          # non-empty: no longer accepted, and why (the home of a BYOVK deny-list, R10)
+    # K-11 (D-121): a lab run showed that this initrd measures the deployment it mounts into PCR 11 between enter-initrd
+    # and leave-initrd, and that a protected boot stops when that measurement fails. Set by hand after that run, never
+    # by tools/bootfiles.py; without it PCR 11 proves nothing about the deployment (an initrd that measures nothing
+    # leaves PCR 11 to whoever gets root).
+    pins_deployment: bool = False
 
     @property
     def label(self) -> str:
@@ -93,11 +99,14 @@ def _entry(raw: object) -> BootFiles:
     releases = raw.get("releases", [])
     if not isinstance(releases, list) or not all(isinstance(r, str) and 0 < len(r) <= 64 for r in releases):
         raise ValueError("'releases' must be a list of short strings")
+    pins = raw.get("pins_deployment", False)
+    if not isinstance(pins, bool):
+        raise ValueError("'pins_deployment' must be true or false")
     return BootFiles(image=text("image"), kernel_version=text("kernel_version", _KVER),
                      vmlinuz_sha256=text("vmlinuz_sha256", _HEX64),
                      vmlinuz_authenticode_sha256=text("vmlinuz_authenticode_sha256", _HEX64),
                      initrd_sha256=tuple(digests), releases=tuple(releases), base=text("base", optional=True),
-                     withdrawn=text("withdrawn", optional=True))
+                     withdrawn=text("withdrawn", optional=True), pins_deployment=pins)
 
 
 @dataclass
@@ -199,12 +208,53 @@ class BootFilesFinding:
     pcr9_initrd: list[str] = field(default_factory=list)
 
 
+# KI-147: how a file name of GRUB's starts: '/' (the root device) or '(' (a named device, as TGOS's entries are written,
+# "(hd0,gpt3)/boot/ostree/..."). GRUB measures a command after it has expanded the variables (grub-core/script/execute.c
+# grub_script_execute_cmdline: the expanded words joined by single spaces), so none is left here. PCR 9 binds what was
+# read, so the rule needs no more of the name than this (review RK-2).
+PLAIN_PATH_START = ("/", "(")
+# The commands of Fedora's x86_64 EFI GRUB that load an initrd (grub-core/loader/i386/efi/linux.c registers 'initrd' and
+# 'initrdefi'; 'initrd16' exists only in the BIOS build, review RK-1). A subset of measured.GRUB_INITRD_LOADS.
+GRUB_INITRD_WORDS = frozenset({"initrd", "initrdefi"})
+
+
+def initrd_command_problem(after_kernel: list[str | None], files: int, release: str = "the release") -> str:
+    """KI-147 (audit 2026-12-16, B-1 to B-3): "" when the GRUB commands measured in PCR 8 after the kernel's command line
+    have TGOS's shape, one 'initrd' command whose `files` arguments each start like a file name, else why not. GRUB
+    measures every command of its scripts before it runs it, and its 'initrd' takes no options: it opens every argument
+    as a file (measuring it into PCR 9) and fails as a whole when one cannot be opened, after which the kernel starts
+    without an initrd. So a further command can open, and so measure, the published initrd without giving it to the
+    kernel, and an argument that is no file name ('-x', '') makes the command fail after the published file was measured.
+    'newc:NAME:PATH' is refused too: Fedora's loader takes it as a file name, upstream's puts PATH into an archive as one
+    file named NAME. What K-10 cannot see: whether GRUB, after opening the files, could also allocate the memory and read
+    them (review RK-3); a PASS means the 'initrd' command asked for the published files."""
+    first = (after_kernel[0] or "") if after_kernel else ""
+    word, _, rest = first.partition(" ")
+    if len(after_kernel) != 1 or word not in GRUB_INITRD_WORDS:
+        shown = ", ".join(repr((b or "an unknown measurement")[:60]) for b in after_kernel[:3]) or "none"
+        return (f"after the kernel's command line, PCR 8 holds {len(after_kernel)} GRUB command(s) ({shown}), not "
+                "the one 'initrd' command of TGOS's boot entry: another command can open, and so measure, the published "
+                "initrd without giving it to the kernel, and a failed 'initrd' command can leave the kernel without one")
+    args = rest.split(" ") if rest else []
+    odd = next((a for a in args if not a.startswith(PLAIN_PATH_START)), None if args else "")
+    if odd is not None:         # no argument at all: GRUB's 'initrd' fails ("filename expected")
+        return (f"GRUB's 'initrd' command after 'linux' (PCR 8) has the argument {odd[:80]!r}, which is not a file "
+                "name: GRUB opens every argument as a file, so the command fails after the files before it were "
+                "measured, and the kernel starts without an initrd (a 'newc:NAME:PATH' argument would instead put the "
+                "file into an archive as one named file in GRUB versions that support it)")
+    if len(args) != files:
+        return (f"GRUB's 'initrd' command after 'linux' (PCR 8) names {len(args)} file(s), but {release} boots with "
+                f"{files}: the files in PCR 9 were not all given to the kernel as its initrd")
+    return ""
+
+
 def boot_files_finding(pcr9: list[tuple[int, str]], kernel_authenticode: str | None,
-                       reference: BootFilesList, initrd_files: int | None = None) -> BootFilesFinding:
+                       reference: BootFilesList, after_kernel: list[str | None] | None = None) -> BootFilesFinding:
     """Judge one boot's kernel and initrd against `reference`. `pcr9`: (event index, SHA-256 hex) of every PCR 9
     extension in log order (what replay binds); `kernel_authenticode`: the PCR 4 application GRUB had shim verify;
-    `initrd_files`: the number of files of GRUB's last `initrd` command after its `linux` command (PCR 8), or None
-    where no GRUB command is known (then not compared)."""
+    `after_kernel`: the GRUB commands measured in PCR 8 after the kernel's command line (None for a measurement whose
+    string is unknown), or None where no GRUB command is known (then not compared; initrd_command_problem() for the
+    rule)."""
     f = BootFilesFinding(ok=False, kernel_authenticode=kernel_authenticode or "")
     if not reference.entries:
         f.problems.append(f"no reference values for the kernel and the initrd ({reference.label}): "
@@ -253,10 +303,10 @@ def boot_files_finding(pcr9: list[tuple[int, str]], kernel_authenticode: str | N
                               f"{after[0][:16]}...) is not the published initrd of {accepted[0].label}: it was "
                               "exchanged or built on this PC (rpm-ostree initramfs --enable)")
         return f
-    if initrd_files is not None and initrd_files != len(match.initrd_sha256):
-        f.problems.append(f"GRUB's last 'initrd' command after 'linux' (PCR 8) names {initrd_files} file(s), but "
-                          f"{match.label} boots with {len(match.initrd_sha256)}: the files in PCR 9 were not all "
-                          "given to the kernel as its initrd")
+    problem = (initrd_command_problem(after_kernel, len(match.initrd_sha256), match.label)
+               if after_kernel is not None else "")
+    if problem:                 # RB-5, KI-147
+        f.problems.append(problem)
         return f
     f.ok, f.entry = True, match
     return f
