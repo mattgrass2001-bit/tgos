@@ -1,0 +1,4 @@
+planted fault 'retain' (150 lines, seed 7, as tests/test_systemd_oracle.py): 860 conditions on 150 lines: 68 mismatches
+planted fault 'cr' (150 lines, seed 7, as tests/test_systemd_oracle.py): 880 conditions on 150 lines: 15 mismatches
+planted fault 'midquote' (150 lines, seed 7, as tests/test_systemd_oracle.py): 839 conditions on 150 lines: 145 mismatches
+planted fault 'nonewline' (150 lines, seed 7, as tests/test_systemd_oracle.py): 830 conditions on 150 lines: 131 mismatches

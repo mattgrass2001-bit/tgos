@@ -144,6 +144,8 @@ printed. The script and its outputs leave the lines' sources as they are.
 
 ## What would confirm it
 
+*Later (E-244, [record](../../fixes/cmdline-oracles/README.md)):* the systemd reading was run against a real systemd 255 on 5,000 random lines, with 0 mismatches. systemd 262 splits the same way (sources compared). dracut's and kmod's readings are still unchecked against their programs.
+
 These need a lab VM booted with the line (never the owner's PC: each needs a restart). Each says what the reader applied.
 
 - `p='"' systemd.debug_shell=1 '"'` on an unprotected entry: `systemctl status debug-shell.service` and a shell on tty9.
