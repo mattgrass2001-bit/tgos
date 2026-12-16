@@ -28,7 +28,8 @@ LSM_NEW = "lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,integrity,safes
 PROTECTED = ["lockdown=integrity", "module.sig_enforce=1", "sysctl.kernel.kexec_load_disabled=1", "intel_iommu=on",
              "amd_iommu=force_isolation", "iommu.passthrough=0", "iommu.strict=1", "efi=disable_early_pci_dma", LSM_OLD,
              "sysctl.kernel.yama.ptrace_scope=1", "sysctl.kernel.kptr_restrict=1", "sysctl.kernel.dmesg_restrict=1",
-             "sysctl.kernel.unprivileged_bpf_disabled=1", "sysctl.kernel.perf_event_paranoid=2", "tgos.mode=protected"]
+             "sysctl.kernel.unprivileged_bpf_disabled=1", "sysctl.kernel.perf_event_paranoid=2", "systemd.import_credentials=no",
+             "tgos.mode=protected"]
 ROOT = ["root=UUID=0f0e0d0c-0b0a-4909-8807-060504030201", "rootflags=subvol=root", "rw"]
 
 
@@ -252,6 +253,23 @@ def test_a_protected_parameter_with_another_value_is_replaced_while_a_dropped_on
     daily(uk, pc, "0.1.9", kd([LSM_NEW if w == LSM_OLD else w for w in PROTECTED if w != "iommu.strict=1"]))
     got = pc.of(pc.staged())
     assert LSM_OLD not in got and LSM_NEW in got and "iommu.strict=1" in got
+
+
+def test_an_entry_of_0_1_8_gets_the_word_that_turns_credential_import_off(uk, tmp_path):
+    """KI-146, D-122: 0.1.9 adds systemd.import_credentials=no to the protected words. A PC installed with 0.1.8 has every other
+    protected word; the update brings the new one onto its loaded deployment. A value the user set by hand stays, as with bootc (the
+    old kargs.d did not name it), and the new word comes after it, where systemd takes the last value; K-6 counts the user's word."""
+    new = "systemd.import_credentials=no"
+    old = [w for w in PROTECTED if w != new]
+    pc = pc_with(uk, tmp_path, kargs=ROOT + old, kargsd=kd(old))
+    assert daily(uk, pc, "0.1.9", kd(PROTECTED)) == 0
+    got = pc.of(pc.staged())
+    assert got[:-1] == ROOT + old and got[-1] == new
+    assert any(p == 5 and "+" + new in msg for p, msg in uk.logged)
+    pc = pc_with(uk, tmp_path / "by-hand", kargs=ROOT + old + ["systemd.import_credentials=yes"], kargsd=kd(old))
+    assert daily(uk, pc, "0.1.9", kd(PROTECTED)) == 0
+    got = pc.of(pc.staged())
+    assert got[-2:] == ["systemd.import_credentials=yes", new]
 
 
 def test_every_protected_name_is_read_from_the_list(uk):

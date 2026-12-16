@@ -1,0 +1,13 @@
+CAUGHT K-6 rule missing  (FAILED tests/test_import_credentials.py::test_a_word_that_switches_the_import_back_on_counts[systemd.import_cr)
+CAUGHT rd. form not counted  (FAILED tests/test_import_credentials.py::test_a_word_that_switches_the_import_back_on_counts[rd.systemd.import)
+CAUGHT bare word not counted  (FAILED tests/test_import_credentials.py::test_a_word_that_switches_the_import_back_on_counts[systemd.import_cr)
+CAUGHT value compared with case  (FAILED tests/test_import_credentials.py::test_a_word_that_keeps_it_off_is_not_counted[systemd.import_credentia)
+CAUGHT only parse_boolean's true values count  (FAILED tests/test_import_credentials.py::test_a_word_that_switches_the_import_back_on_counts[systemd.import_cr)
+CAUGHT =no counted too (every protected PC fails)  (FAILED tests/test_import_credentials.py::test_a_protected_boot_with_the_word_is_met[remote])
+CAUGHT initrd form not named  (FAILED tests/test_import_credentials.py::test_a_word_that_switches_the_import_back_on_counts[rd.systemd.import)
+CAUGHT finding does not name KI-146  (FAILED tests/test_import_credentials.py::test_a_word_that_switches_the_import_back_on_counts[systemd.import_cr)
+CAUGHT protected list without the word  (FAILED tests/test_import_credentials.py::test_the_protected_list_turns_the_import_off)
+CAUGHT protected list misspells the word  (FAILED tests/test_import_credentials.py::test_the_protected_list_turns_the_import_off)
+CAUGHT protected list names the word twice  (FAILED tests/test_import_credentials.py::test_the_protected_list_turns_the_import_off)
+CAUGHT reviewed key not counted  (FAILED tests/test_import_credentials.py::test_the_reviewed_userspace_keys_say_counted)
+12 of 12 caught
