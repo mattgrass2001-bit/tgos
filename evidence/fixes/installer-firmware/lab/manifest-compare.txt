@@ -1,0 +1,22 @@
+leaves: B 3351, A 3351, C 3363, B2 3351
+B against B2 (what changes between runs): 1
+   noise: /pipelines[3]/stages[7]/options/volid | 4F5C89AB | AC4DF045
+A against B: 1 differ; not explained by B against B2: 0
+C against B (positive control, the four firmware lines): 913 differ
+   C/B: /pipelines[1]/stages[0]/inputs/packages/references[100]/id | sha256:fc4d6d411f6d8f228053ae7ecf80147540c94038aed6a269f719c03d3f5246c | sha256:7f9bb7281dc5b77de499e6daca94fdf85f12dfdd28654a3d6e8c91e2eef2e1f
+   C/B: /pipelines[1]/stages[0]/inputs/packages/references[101]/id | sha256:7f9bb7281dc5b77de499e6daca94fdf85f12dfdd28654a3d6e8c91e2eef2e1f | sha256:5fb3da8588146afcb988507364ee402912e3fa1e66c9907a4a74e822209832a
+   C/B: /pipelines[1]/stages[0]/inputs/packages/references[102]/id | sha256:5fb3da8588146afcb988507364ee402912e3fa1e66c9907a4a74e822209832a | sha256:7c3b79556875940742264e975ad946909a475560f69ac22f6579ea09f1a8548
+   C/B: /pipelines[1]/stages[0]/inputs/packages/references[103]/id | sha256:7c3b79556875940742264e975ad946909a475560f69ac22f6579ea09f1a8548 | sha256:2069dc16f18a21420ac737bc2aecddb985304f3a6941e4aee7de5fb87804c91
+   C/B: /pipelines[1]/stages[0]/inputs/packages/references[104]/id | sha256:2069dc16f18a21420ac737bc2aecddb985304f3a6941e4aee7de5fb87804c91 | sha256:499b62bf0462250eb3f1c93049f554627edd3c10ac88f5a31a35da7de367251
+   C/B: /pipelines[1]/stages[0]/inputs/packages/references[105]/id | sha256:499b62bf0462250eb3f1c93049f554627edd3c10ac88f5a31a35da7de367251 | sha256:4a8689590be8ddfc8cf0a40e391b51e030a2cc360e44a1db739c5929144f087
+   C/B: /pipelines[1]/stages[0]/inputs/packages/references[106]/id | sha256:4a8689590be8ddfc8cf0a40e391b51e030a2cc360e44a1db739c5929144f087 | sha256:e483c250f1424e7da8664f87d443d317808768c8005996399b307dc8aa65fdf
+   C/B: /pipelines[1]/stages[0]/inputs/packages/references[107]/id | sha256:e483c250f1424e7da8664f87d443d317808768c8005996399b307dc8aa65fdf | sha256:54f14cdb1c8b1ee84990a7f172196fe3010c3cea1903d85446d7046b242a6af
+   C/B: /pipelines[1]/stages[0]/inputs/packages/references[108]/id | sha256:54f14cdb1c8b1ee84990a7f172196fe3010c3cea1903d85446d7046b242a6af | sha256:564c29121fea204345abad94654305c066839be89710ca447a1808693fc1f3f
+   C/B: /pipelines[1]/stages[0]/inputs/packages/references[109]/id | sha256:564c29121fea204345abad94654305c066839be89710ca447a1808693fc1f3f | sha256:e1f4d66e00a816724b2d52b56d91390f263bc5928a748d0b8fd6c3f20907778
+   C/B: /pipelines[1]/stages[0]/inputs/packages/references[110]/id | sha256:e1f4d66e00a816724b2d52b56d91390f263bc5928a748d0b8fd6c3f20907778 | sha256:3f7fdeea9c0fa7211cfed4e7222e6fa4a811bbd07f10028d47fae1f4c63db96
+   C/B: /pipelines[1]/stages[0]/inputs/packages/references[111]/id | sha256:3f7fdeea9c0fa7211cfed4e7222e6fa4a811bbd07f10028d47fae1f4c63db96 | sha256:dc82c7c27203448094a3612a23a081b625ac7748b7b34f6b57bc2637d58e330
+   C/B: /pipelines[1]/stages[0]/inputs/packages/references[112]/id | sha256:dc82c7c27203448094a3612a23a081b625ac7748b7b34f6b57bc2637d58e330 | sha256:fe4f21dd42a7cc23bbb9e746f8c48d6b428e197cf6ab221a10d70ab920e9a35
+   C/B: /pipelines[1]/stages[0]/inputs/packages/references[113]/id | sha256:fe4f21dd42a7cc23bbb9e746f8c48d6b428e197cf6ab221a10d70ab920e9a35 | sha256:904e2160f470f5a1bfb930e481defdb46113ea94159fbc5633e7fe5b37f0de4
+   C/B: /pipelines[1]/stages[0]/inputs/packages/references[114]/id | sha256:904e2160f470f5a1bfb930e481defdb46113ea94159fbc5633e7fe5b37f0de4 | sha256:bba228e76227ebe29a8189c83e3fa99d3a0d9fc047f3364926dfed3df582bc7
+firmware package names in C: 4, in B: 0; e.g. ['Packages/a/amd-gpu-firmware-20261124-1.fc45.noarch.rpm', 'Packages/i/intel-gpu-firmware-20261124-1.fc45.noarch.rpm', 'Packages/m/mt7xxx-firmware-20261124-1.fc45.noarch.rpm', 'Packages/n/nvidia-gpu-firmware-20261124-1.fc45.noarch.rpm']
+RESULT: A equals B apart from run-to-run differences, and C differs from B (the comparison sees the four lines)

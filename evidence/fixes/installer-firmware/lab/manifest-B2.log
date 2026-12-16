@@ -1,0 +1,23 @@
+Generating manifest manifest-anaconda-iso.json
+Manifest generation step
+WARNING: Failed to load consumer certs: no consumer key found
+Unknown distro tgos, using default runner
+Done generating manifest
+Disk image building step
+Building manifest-anaconda-iso.json
+starting -Pipeline source org.osbuild.containers-storage: 69ad93fee75b41125e7191b7956ee99d88c88d9b19065f680749286b3d58dbe0
+Build
+  root: <host>
+Pipeline source org.osbuild.inline: 9251bd5e3c81aeaa05e2ad40800085df2b5073c6623e8843205b6e077d2b2152
+Build
+  root: <host>
+Pipeline source org.osbuild.librepo: 63e2c114091a36e1c4ef6231c072facf586bb9764da389e47cc976857935e7d6
+Build
+  root: <host>
+source/org.osbuild.librepo (org.osbuild.librepo): Downloaded Packages/a/audit-4.2.2-2.fc45.x86_64.rpm
+source/org.osbuild.librepo (org.osbuild.librepo): Downloaded Packages/c/cups-libs-2.4.21-2.fc45.x86_64.rpm
+source/org.osbuild.librepo (org.osbuild.librepo): Downloaded Packages/l/libXi-1.8.4-1.fc45.x86_64.rpm
+source/org.osbuild.librepo (org.osbuild.librepo): Downloaded Packages/t/tigervnc-selinux-1.16.2-10.fc45.noarch.rpm
+source/org.osbuild.librepo (org.osbuild.librepo): Downloaded Packages/l/libpcap-1.11.1-1.fc45.x86_64.rpm
+source/org.osbuild.librepo (org.osbuild.librepo): Downloaded Packages/p/p11-kit-trust-0.26.6-1.fc45.x86_64.rpm
+source/org.osbuild.librepo (org.osbuild.librepo): Downloaded Packages/s/systemd-shared-262.2-1.fc45.x86_64.rpm

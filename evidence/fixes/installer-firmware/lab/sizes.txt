@@ -1,0 +1,7 @@
+== tgos-45.20261207-tgos.0.1.8-x86_64-LAB-unattended.iso: 6685814784 bytes (0.1.8's same ISO: 6,214,234,112)
+-rw-r--r--    1 0        0        269867276 Dec 16 19:36 '/images/pxeboot/initrd.img'
+-rw-r--r--    1 0        0        1372766208 Dec 16 19:37 '/images/install.img'
+== tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso: 6685982720 bytes (0.1.8's same ISO: 6,214,385,664)
+-rw-r--r--    1 0        0        269867276 Dec 16 19:32 '/images/pxeboot/initrd.img'
+-rw-r--r--    1 0        0        1372766208 Dec 16 19:32 '/images/install.img'
+(0.1.8: initrd.img 126,701,912 and install.img 1,044,692,992 bytes)

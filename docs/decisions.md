@@ -132,7 +132,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-111](#d-111) | `ujust tgos-updates status` says in words what updates do on this PC, and changes nothing | accepted; UNIT | 2026-12-15 |
 | [D-112](#d-112) | TGOS starts greenboot's count of starts at the shutdown that writes an update into the boot menu, so that a first start that never reaches the health check is counted too | accepted; UNIT; VIRTUAL (E-204, one lab VM run); not on a PC | 2026-12-15 |
 | [D-113](#d-113) | Where greenboot is installed, only greenboot's health check says that a start went well: Fedora's two-minute boot-success timer does not run | accepted; UNIT; VIRTUAL (E-207); not on a PC | 2026-12-15 |
-| [D-114](#d-114) | The installer ISO gets Fedora's graphics firmware through bootc-image-builder's own definitions, copied byte for byte with three packages added (a fourth since E-272), and its build stops when the firmware is not in the ISO | accepted; UNIT, the lab's first build and a VM run pending | 2026-12-16 |
+| [D-114](#d-114) | The installer ISO gets Fedora's graphics firmware through bootc-image-builder's own definitions, copied byte for byte with three packages added (a fourth since E-272), and its build stops when the firmware is not in the ISO | accepted; UNIT; a lab build passed and an unattended install worked in a VM (VIRTUAL); a real PC **[UNTESTED]** | 2026-12-16 |
 | [D-115](#d-115) | Pin the deployment on protected boots with TGOS's own initramfs: fs-verity required and the composefs digest measured into PCR 11 between systemd's initrd barriers (option B of the feasibility note) | accepted; built on `dev` (E-258, UNIT), the lab VM run E-231 VIRTUAL; K-11 still not counted | 2026-12-15 |
 | [D-116](#d-116) | Do not take systemd's signed TPM reports as attestation input now: systemd 262 has no nonce, leaves PCRs 6, 8 and 10 out and does not bind its key to the EK; look again when the base has systemd 263 | accepted; THEORETICAL (source read) | 2026-12-16 |
 | [D-117](#d-117) | A platform key that is a known test key (PKfail) makes SB-1 a WARN, not a FAIL: what such a key enrols shows in SB-2 and K-1 when it is used | accepted; UNIT (synthetic logs) | 2026-12-16 |
@@ -3319,7 +3319,9 @@ Open decisions that only the project's owner can take are not recorded here unti
 **The installer ISO gets Fedora's graphics firmware through bootc-image-builder's own definitions, copied byte for byte with three packages added (a fourth since E-272), and its build stops when the firmware is not in the ISO**
 
 - **Status:** accepted; UNIT. The lab's first ISO build with it and a VM run of that ISO are pending; that the firmware also reaches
-  the installer's initrd is THEORETICAL until then, and the effect on a real PC is **[UNTESTED]**.
+  the installer's initrd is THEORETICAL until then, and the effect on a real PC is **[UNTESTED]**. *Later, 2026-12-16:* the lab's build
+  passed the check with the firmware in both the initrd and install.img (a lab build fact), and an unattended install worked in a VM
+  (VIRTUAL, [record](../evidence/fixes/installer-firmware/lab/README.md)); a real PC is still **[UNTESTED]**.
 - **Decided:** 2026-12-16 ([E-270](../DEVELOPMENT.md)).
 - **Context:** the installer has the graphics drivers but none of their firmware (KI-06, E-229). The pinned bootc-image-builder
   (image-builder 89.0.0) takes the installer's packages from its built-in Fedora image type `bootc-rpm-installer`, which lists
@@ -3354,7 +3356,10 @@ Open decisions that only the project's owner can take are not recorded here unti
   - The ISO and the initrd get larger. The three RPMs are 30, 14 and 99 MB, and their files are already compressed; expected: about
     140 MB more in install.img and about as much in the initrd (127 MB in 0.1.8), which is loaded into memory at the start. Measured
     sizes come with the first build. The ISO may need a fourth release part (three parts of 2 GiB leave 228 MB over 0.1.8's size);
-    `.github/scripts/iso-check.sh` takes any number of parts.
+    `.github/scripts/iso-check.sh` takes any number of parts. *Measured (2026-12-16, the lab's build at dev 750f390):* the ISO is
+    6,685,982,720 bytes (+7.6 %), so the next release needs four parts and the guide's join step must name four; initrd.img
+    269,867,276 (+113 %), install.img 1,372,766,208 (+328 MB, about twice the estimate, not explained); the build's installer kernel
+    and Fedora updates differ from 0.1.8's too.
   - Amended 2026-12-16 (E-272, KI-118): a fourth line adds `mt7xxx-firmware` the same way, MediaTek's Wi-Fi firmware, which
     Fedora's own installer platform also has. Its RPM is 32 MB of already compressed files, so about 33 MB more in install.img.
     The check asks for it in install.img only: 0.1.8's initrd has no driver of those PCIe cards, only the SDIO `mt7921s`, so
@@ -3377,9 +3382,10 @@ Open decisions that only the project's owner can take are not recorded here unti
   VIRTUAL, [records](../evidence/pinning/E-231/README.md)): a protected start of the pinned image mounts composefs with `verity=require`, and PCR 11 holds exactly
   `enter-initrd`, `tgos-deployment:composefs-verity:cfs-sha256:<digest of the booted .ostree.cfs>`, `leave-initrd`,
   `sysinit`, `ready`; a changed copy of an object file, without fs-verity, gives read errors; an older `.ostree.cfs` put
-  in place of the booted one stops the start; a PC with a layered package keeps working. A fresh install and an updated
-  VM of the same image had byte-identical `.ostree.cfs` files (the note's question 2, E-231 step 6, VIRTUAL; records to
-  follow from the release thread), while their ostree commits differed in metadata: so K-11 keys on the `.ostree.cfs`
+  in place of the booted one stops the start; a PC with a layered package keeps working. A fresh `bootc install-to-filesystem`
+  of the image (never started) and an updated VM had byte-identical `.ostree.cfs` files (the note's question 2, E-231
+  step 6, VIRTUAL, [records](../evidence/pinning/E-231/README.md), `118ec57`; an install from TGOS's ISO, which deploys
+  through Anaconda, is not shown), while their ostree commits differed in metadata: so K-11 keys on the `.ostree.cfs`
   digest, one per image. Not shown: a physical PC, GitHub's runners building the same initramfs. K-11 stays
   shown and not counted ([D-121](#d-121)), and `pins_deployment` stays false until a lab run of a release build.
 - **Decided:** 2026-12-15 (E-230), after the owner asked for a way around the upstream gaps of R10.
@@ -3693,7 +3699,8 @@ Open decisions that only the project's owner can take are not recorded here unti
   3. K-11 replays the records against PCR 11 (the shortest prefix that reproduces it counts). Each counted record must be
      the SHA-256 of its word, and the words must be exactly `enter-initrd`, one TGOS word, `leave-initrd`, then `sysinit`
      and `ready` or a prefix of them. The word must say `composefs-verity`, and its digest must be in
-     `data/reference/deployments.json` (empty today) and not withdrawn in any list.
+     `data/reference/deployments.json` (empty today; the release steps add a release's digest with `tools/deployments.py`,
+     E-259) and not withdrawn in any list.
   4. The order proves something only if the initrd measured from the start of the boot; otherwise PCR 11 is zero when
      root gets control, and root can extend the whole sequence itself. So K-11 also needs: K-10 matched an initrd whose
      `boot-files.json` entry has `pins_deployment: true`, set by hand only after a lab run showed that this initrd

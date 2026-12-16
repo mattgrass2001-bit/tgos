@@ -1,0 +1,137 @@
+
+=================== [19:38:13Z] installer media: /srv/tgos-lab/images/e270-dev-750f390/tgos-45.20261207-tgos.0.1.8-x86_64-LAB-unattended.iso (6.3G), sha256 aa90dde934618c8122837eb9a2ca3c66524c1252f539d40554ce828012336c71
+[lab 19:38:13] vTPM provisioned (EK certificate issuer: lab CA in /srv/tgos-lab/swtpm-ca)
+[lab 19:38:13] created VM tgos-iso at /srv/tgos-lab/vms/tgos-iso (ssh port 2223)
+
+=================== [19:38:13Z] unattended installation (Secure Boot ON, Microsoft keys only, no MOK pre-enrolled; vTPM; vIOMMU)
+[lab 19:38:14] started tgos-iso (pid 213493; 6144 MiB; sb=on tpm=on iommu=on; ssh 127.0.0.1:2223)
+installer powered the VM off after 1131s
+
+=================== [19:57:04Z] first boot from disk: shim -> MokManager (queued Universal Blue key), confirmed over the serial console
+[lab 19:57:04] started tgos-iso (pid 219496; 6144 MiB; sb=on tpm=on iommu=on; ssh 127.0.0.1:2223)
+MokManager detected: ────────────────────────────────────────────────────────────────────┘┘┌───────────────────────┐│ Continue boot ││ Enroll MOK ││ Enroll key from disk ││ Enroll hash from disk │└───────────────────────┘
+[any key] screen: ┘┌───────────────────────┐│ Continue boot ││ Enroll MOK ││ Enroll key from disk ││ Enroll hash from disk │└───────────────────────┘
+[down] screen: ┘┌───────────────────────┐│ Continue boot ││ Enroll MOK ││ Enroll key from disk ││ Enroll hash from disk │└───────────────────────┘
+[select Enroll MOK] screen: ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ │└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘┘┌────────────┐│ View key 0 ││ Continue │└────────────┘
+[down] screen: ┘┌────────────┐│ View key 0 ││ Continue │└────────────┘
+[select Continue] screen: ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ │└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘┘┌─────┐│ No ││ Yes │└─────┘
+[down] screen: ┘┌─────┐│ No ││ Yes │└─────┘
+[select Yes] screen: ┘┌─────┐│ No ││ Yes │└─────┘┘┌───────────────────────┐│ Password: │└───────────────────────┘
+[password entered] screen: │ ││ ││ ││ ││ ││ ││ ││ ││ ││ │└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘┘┌───────────────────────┐│ Reboot ││ Enroll key from disk ││ Enroll hash from disk │└───────────────────────┘
+[select Reboot] screen: based) (ostree:0) UEFI Firmware Settings TGOS (Bazzite-based) (ostree:0) - General (developer) mode TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel The highlighted entry will be executed automatically in 5s. The highlighted entry will be executed automatically in 4s. The h
+enrollment confirmed; VM rebooting
+
+=================== [19:57:30Z] installed system: wait for SSH (Bazzite's first boot may reboot once for hardware kargs)
+ssh up after 21s
+
+=================== [19:57:51Z] what the installer produced
+--- /proc/cmdline
+BOOT_IMAGE=(hd0,gpt2)/boot/ostree/default-b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 ostree=/ostree/boot.1/default/b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/0 quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 systemd.import_credentials=no tgos.mode=protected console=tty0 console=ttyS0,115200n8 rhgb quiet root=UUID=d387c1e5-bce8-4ab1-8abd-d7e4c3f688f5 vconsole.keymap=de-nodeadkeys rootflags=subvol=root rw bluetooth.disable_ertm=1
+--- lockdown none [integrity] confidentiality | kexec_load_disabled=1 | iommu groups 6:       6 DMA 
+--- mokutil --sb-state: SecureBoot enabled 
+--- enrolled MOKs:
+SHA1 Fingerprint: 2b:b0:10:e2:4d:94:c6:32:24:58:89:ba:aa:9e:d0:f3:d5:ef:1f:68
+Subject: C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca
+SHA1 Fingerprint: 2b:e9:91:e3:b1:b5:40:70:f4:3d:80:bb:13:eb:c6:57:e5:a3:78:0d
+Subject: O=Universal Blue, OU=kernel signing, CN=ublue kernel/emailAddress=security@universal-blue.org
+--- language: LANG="de_DE.UTF-8"  keyboard: KEYMAP="de-nodeadkeys" FONT="eurlatgr"  time zone: Europe/Berlin
+--- failed services: 
+--- installer logs
+input password: 
+input password again: 
+TGOS: MOK enrollment of the Universal Blue kernel key queued - confirm it in MokManager at the next boot (password: universalblue)
+/boot/grub2/custom.cfg: updated; tgos-general-0 <- ostree-1.conf
+/boot/efi/TGOS-KERNEL-KEY.cer: written
+TGOS: the General (developer) mode entry is in the boot menu from the first start on
++ echo '== installed BLS entries'
+== installed BLS entries
++ cat /boot/loader/entries/ostree-1.conf
+title TGOS (Bazzite-based) (ostree:0)
+version 1
+options ostree=/ostree/boot.0/default/b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/0 quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 systemd.import_credentials=no tgos.mode=protected console=tty0 console=ttyS0,115200n8 rhgb quiet root=UUID=d387c1e5-bce8-4ab1-8abd-d7e4c3f688f5 vconsole.keymap=de-nodeadkeys rootflags=subvol=root rw
+linux /boot/ostree/default-b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/vmlinuz-7.3.6-ogc4.1.fc45.x86_64
+initrd /boot/ostree/default-b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/initramfs-7.3.6-ogc4.1.fc45.x86_64.img
++ echo '== kargs.d in the deployed image'
+== kargs.d in the deployed image
++ cat /usr/lib/bootc/kargs.d/10-bazzite-plymouth.toml /usr/lib/bootc/kargs.d/10-tgos-protected.toml
+# Suppress console output and enable Plymouth
+# This might be able to be upstreamed into Fedora https://forge.fedoraproject.org/atomic-desktops/config
+kargs = ["quiet rhgb"]
+# Generated at image build time by image/build/gen-kargs.py from data/protected-kargs.conf - do not edit.
+# TGOS Protected Gaming Mode: bootc applies these to every deployment (default boot entry); the
+# 'General (developer) mode' GRUB entries are generated without them (tgos bootentries).
+# Kernel 7.3.6-ogc4.1.fc45.x86_64: CONFIG_LSM="yama,integrity,selinux,bpf,landlock,ipe" -> lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe (lockdown prepended (absent from CONFIG_LSM; kernel initialises it early anyway))
+kargs = [
+  "lockdown=integrity",
+  "module.sig_enforce=1",
+  "sysctl.kernel.kexec_load_disabled=1",
+  "intel_iommu=on",
+  "amd_iommu=force_isolation",
+  "iommu.passthrough=0",
+  "iommu.strict=1",
+  "efi=disable_early_pci_dma",
+  "lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe",
+  "sysctl.kernel.yama.ptrace_scope=1",
+  "sysctl.kernel.kptr_restrict=1",
+--- the clock chip (installer log)
+TGOS: the new system takes the clock chip for LOCAL, its time zone is Europe/Berlin
+TGOS: now the installer's clock says 2026-12-16 19:56:49 UTC and the chip says 2026-12-16 19:56:49
+Leap status     : Normal
+TGOS: is the installer's clock right? it comes from the network
+TGOS: the chip says 2026-12-16 20:56:50 now, as the new system expects it
+--- the key file (installer log)
+TGOS: the kernel key is on the EFI partition as TGOS-KERNEL-KEY.cer
+--- the key file now
+-rwx------. 1 root root 1466 16. Dez 19:56 /boot/efi/TGOS-KERNEL-KEY.cer
+TGOS-KERNEL-KEY.cer is the kernel key
+--- tgos mode status
+Current boot: protected
+Next boot:    the boot menu settings are readable by root only here: run `sudo tgos mode status`
+--- bootc status
+apiVersion: org.containers.bootc/v1
+kind: BootcHost
+metadata:
+  name: host
+spec:
+  image:
+    image: ghcr.io/mattgrass2001-bit/tgos:stable
+    transport: registry
+    signature: containerPolicy
+  bootOrder: default
+status:
+  staged: null
+  booted:
+    image:
+      image:
+        image: ghcr.io/mattgrass2001-bit/tgos:stable
+        transport: registry
+        signature: containerPolicy
+      version: 45.20261207-tgos.0.1.8
+      timestamp: 2026-12-15T00:00:00Z
+
+=================== [19:57:51Z] where the installed system gets its updates from
+TGOS: updates come from ghcr.io/mattgrass2001-bit/tgos:stable, signed
+Updated 13cc2eb114c7cee83e7d3f0bd5a6083db1105478e5d895f2032ab56aa0fe3851.0 to pull from ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable
+update source: ghcr.io/mattgrass2001-bit/tgos:stable | transport: registry | signature: containerPolicy | installed image: sha256:fb26cd810c1ed52427d4144d0c4efa28f370d1b197c63e5faeae0538ac3ba1ed
+{"ghcr.io/mattgrass2001-bit": [{"type": "sigstoreSigned", "keyPaths": ["/etc/pki/containers/tgos-updates.pub", "/etc/pki/containers/tgos-updates-backup.pub"], "signedIdentity": {"type": "matchRepository"}}]}
+
+=================== [19:57:52Z] status + remote attestation of the installed system
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import json,sys; print(json.load(sys.stdin)["public_key"])
+                           ~~~~~~~~~^^^^^^^^^^^
+  File "/usr/lib64/python3.15/json/__init__.py", line 306, in load
+    return loads(fp.read(),
+        cls=cls, object_hook=object_hook,
+        parse_float=parse_float, parse_int=parse_int,
+        parse_constant=parse_constant, object_pairs_hook=object_pairs_hook,
+        array_hook=array_hook, **kw)
+  File "/usr/lib64/python3.15/json/__init__.py", line 371, in loads
+    return _default_decoder.decode(s)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^
+  File "/usr/lib64/python3.15/json/decoder.py", line 358, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.15/json/decoder.py", line 376, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)

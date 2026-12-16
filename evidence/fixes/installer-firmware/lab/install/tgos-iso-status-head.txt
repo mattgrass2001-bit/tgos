@@ -1,0 +1,2 @@
+running
+tgos.mode=protected

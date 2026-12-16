@@ -1,0 +1,4 @@
+/srv/tgos-lab/work/e270-tmp/defs-upstream/fedora/imagetypes.yaml:2858:            - amd-gpu-firmware  # TGOS (KI-06): graphics firmware, as in Fedora's own inst
+/srv/tgos-lab/work/e270-tmp/defs-upstream/fedora/imagetypes.yaml:2896:            - intel-gpu-firmware  # TGOS (KI-06): graphics firmware, as in Fedora's own in
+/srv/tgos-lab/work/e270-tmp/defs-upstream/fedora/imagetypes.yaml:2917:            - mt7xxx-firmware  # TGOS (KI-118): MediaTek Wi-Fi firmware, as in Fedora's ow
+/srv/tgos-lab/work/e270-tmp/defs-upstream/fedora/imagetypes.yaml:2924:            - nvidia-gpu-firmware  # TGOS (KI-06): graphics firmware, as in Fedora's own i

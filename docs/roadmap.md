@@ -113,8 +113,9 @@ an installed 0.1.9 and an NVIDIA boot are not run), and the release steps must a
 **Pinning the deployment ([D-115](decisions.md#d-115), accepted 2026-12-16):** TGOS builds its own initramfs, which
 requires fs-verity on protected boots and measures the composefs digest into PCR 11. Built on `dev` (E-258, UNIT); the lab
 VM answered the [feasibility note](../research/deployment-pinning.md)'s five questions (E-231, VIRTUAL; question 2: one
-`.ostree.cfs` digest per image, a fresh install and an updated VM alike). Left: filling `data/reference/deployments.json`
-in the release steps; a lab run of the first release build, then `pins_deployment`; a physical protected start; pairing the stopped start with
+`.ostree.cfs` digest per image, a fresh `bootc install-to-filesystem` and an updated VM alike; the ISO's install path is not shown). The release steps fill
+`data/reference/deployments.json` with `tools/deployments.py` (E-259, UNIT; the lab scripts are to record its `read`). Left:
+listing the first release that way; a lab run of the first release build, then `pins_deployment`; a physical protected start; pairing the stopped start with
 boot counting ([KI-151](known-issues.md)); and the decision to count K-11 ([D-121](decisions.md#d-121)).
 
 ### 7. PCs with an incomplete firmware log
