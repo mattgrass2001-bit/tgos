@@ -134,10 +134,12 @@ MT7921 (its firmware is named MT7961), MT7922 and MT7925 Wi-Fi cards, common on 
 On `dev` at or after this change (and E-272), as one VM at a time within the lab's 8 GB. While `dev` still calls itself
 0.1.8, `lab/image-iso.sh` refuses to write over the released 0.1.8 files: give it `--out DIR` (PR 151).
 
-1. **Equivalence of the definitions.** Run `bootc-image-builder --log-level info manifest --type anaconda-iso --rootfs btrfs`
-   with `lab/image-iso.sh`'s `--force-repo` arguments twice. Once give it a copy of `image/installer/bib-defs` with the four
-   `# TGOS` lines removed, through the switch. Once run it without the switch. The two manifests must be the same, apart from
-   anything that changes between two runs anyway.
+1. **Equivalence of the definitions.** Get bootc-image-builder's anaconda-iso manifest with `lab/image-iso.sh`'s `--force-repo`
+   arguments twice. Once give it a copy of `image/installer/bib-defs` with the four `# TGOS` lines removed, through the switch.
+   Once run it without the switch. The two manifests must be the same, apart from anything that changes between two runs anyway.
+   *Correction (E-270's script review):* the pinned builder's `manifest` command has no `--force-repo` (the flag is on `build`
+   only, `sources/bib_cmd.go`), and without it a payload with `ID=tgos` finds no repositories; so take each manifest from `build`
+   (`--progress verbose`), stopped once it has saved `/output/manifest-anaconda-iso.json`, with scratch output and store folders.
 2. **The build.** `lab/image-iso.sh --iso --out DIR` (and `--iso-unattended`). It must pass `check_installer_firmware`.
    Its report names the MediaTek Wi-Fi drivers in the initrd: if `mt7921e` or `mt7925e` is there, dracut should have put their
    firmware there too; say so in the record (E-272). Record the
@@ -145,3 +147,8 @@ On `dev` at or after this change (and E-272), as one VM at a time within the lab
 3. **A VM install** of the unattended ISO, as in E-208: the installer starts and installs, `tgos status` afterwards.
 4. **Later, on a real PC (owner):** the interactive ISO starts without "GPU failed to initialize" and at the screen's own
    resolution.
+
+*Later, 2026-12-16:* steps 1 to 3 were run ([lab record](lab/README.md)): A equals B apart from the ISO's random volume id, and the
+positive control with the four lines differs; both ISOs passed `check_installer_firmware` (ISO +7.6 %, initrd.img 269,867,276 bytes,
+install.img 1,372,766,208); the initrd's MediaTek driver is `mt7921s` only; the unattended install worked in a VM and `tgos status`
+said `met_on_virtual_tpm`. Step 4 is still open.

@@ -1,0 +1,8 @@
+total 13059300
+-rw-r--r--. 1 root root        235 Dec 16 19:38 SHA256SUMS
+-rw-r--r--. 1 root root 6685814784 Dec 16 19:37 tgos-45.20261207-tgos.0.1.8-x86_64-LAB-unattended.iso
+-rw-r--r--. 1 root root     454764 Dec 16 19:34 tgos-45.20261207-tgos.0.1.8-x86_64-LAB-unattended.iso.osbuild-manifest.json
+-rw-r--r--. 1 root root        120 Dec 16 19:37 tgos-45.20261207-tgos.0.1.8-x86_64-LAB-unattended.iso.sha256
+-rw-r--r--. 1 root root 6685982720 Dec 16 19:33 tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso
+-rw-r--r--. 1 root root     449848 Dec 16 19:28 tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.osbuild-manifest.json
+-rw-r--r--. 1 root root        115 Dec 16 19:33 tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.sha256

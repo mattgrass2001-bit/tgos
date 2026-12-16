@@ -1,0 +1,7 @@
+Generating manifest manifest-anaconda-iso.json
+Manifest generation step
+WARNING: Failed to load consumer certs: no consumer key found
+Unknown distro tgos, using default runner
+Done generating manifest
+Disk image building step
+Building manifest-anaconda-iso.json
