@@ -32,7 +32,8 @@ with `--log-level`, which the script gives). After the build, `tools/installer-f
 both the initrd and install.img must have the graphics firmware, and install.img MediaTek's Wi-Fi firmware. That dracut then puts the firmware into the initrd as well is
 THEORETICAL: it adds the declared firmware of each driver that it puts there, and the 0.1.8 initrd already has the five
 graphics drivers. No ISO has been built with this folder yet, so the result is **[UNTESTED]** until the lab's first build;
-the check stops that build if the firmware is not there.
+the check stops that build if the firmware is not there. *Later, 2026-12-16:* the lab's first build passed, with the firmware in both
+the initrd and install.img ([record](../../../evidence/fixes/installer-firmware/lab/README.md)).
 
 **When the pinned bootc-image-builder changes,** this folder must change with it, and the unit test fails until it does.
 Take the new version's files, put the four lines in again, write the new `UPSTREAM.sha256` with the new digest, and run
