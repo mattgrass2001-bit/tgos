@@ -1,0 +1,8 @@
+# tests/test_verity_migrate.py after the review fixes, run on the image files of ea8e36f (before them)
+FAILED tests/test_verity_migrate.py::test_the_objects_get_fs_verity_before_post_copy
+FAILED tests/test_verity_migrate.py::test_the_kernels_answers_to_the_request
+FAILED tests/test_verity_migrate.py::test_nothing_runs_at_a_start_whose_greenboot_check_failed[None]
+FAILED tests/test_verity_migrate.py::test_nothing_runs_at_a_start_whose_greenboot_check_failed[maybe]
+FAILED tests/test_verity_migrate.py::test_a_walk_that_cannot_read_a_directory_still_leaves_post_copy_to_run
+FAILED tests/test_verity_migrate.py::test_an_object_is_looked_at_before_it_is_opened
+6 failed, 41 passed in 0.21s

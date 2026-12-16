@@ -4,6 +4,7 @@ ostree and the kernel do is VIRTUAL (E-231) or read in their source (ostree 2026
 from __future__ import annotations
 
 import errno
+import fcntl
 import importlib.machinery
 import importlib.util
 import os
@@ -39,10 +40,15 @@ def _no_namespace(monkeypatch):
 class Ostree:
     """A fake `ostree`: the repository config value, and whether each command succeeds."""
 
-    def __init__(self, value=None, set_ok=True, post_copy_ok=True):
+    def __init__(self, value=None, set_ok=True, post_copy_ok=True, greenboot="active"):
         self.value, self.set_ok, self.post_copy_ok, self.calls = value, set_ok, post_copy_ok, []
+        self.greenboot, self.asked = greenboot, []
 
     def __call__(self, argv):
+        if argv[0] == "systemctl":                                         # the state of greenboot's check at this start
+            self.asked.append(argv[1:])
+            assert argv[1:] == ["show", "--property=ActiveState", "--value", "greenboot-healthcheck.service"], argv
+            return subprocess.CompletedProcess(argv, 0, self.greenboot + "\n", "")
         self.calls.append(argv[1:])
         if argv[1:3] == ["config", f"--repo={m.REPO}"] and argv[3] == "get":
             ok = self.value is not None
@@ -301,8 +307,8 @@ def test_the_objects_get_fs_verity_before_post_copy(tmp_path, capsys):
     namespaced = []
     assert m.main(root, runner, _states("missing", "enabled"), sysroot=lambda r: namespaced.append(r) or None,
                   enable=enable) == 0
-    assert log == ["config --repo=" + m.REPO, "config --repo=" + m.REPO, "enable ee", "enable cc", "enable dd",
-                   "admin post-copy"], log
+    assert log == ["config --repo=" + m.REPO, "show --property=ActiveState", "config --repo=" + m.REPO, "enable ee", "enable cc",
+                   "enable dd", "admin post-copy"], log
     assert namespaced == [runner]
     assert "fs-verity switched on for 3 objects without the sysroot lock (0 had it, 0 skipped)" in capsys.readouterr().out
 
@@ -374,7 +380,8 @@ def test_the_kernels_answers_to_the_request(tmp_path, monkeypatch):
         assert m.enable_verity(fd, "gone.file") == "skipped"                     # a prune removed it (ENOENT)
         assert m.enable_verity(fd, "link.file") == "skipped" and len(seen) == 1   # O_NOFOLLOW: ELOOP
         assert m.enable_verity(fd, "fifo.file") == "skipped" and len(seen) == 1   # not a regular file; opened without blocking
-        for err, want in ((errno.EEXIST, "had"), (errno.ETXTBSY, "skipped"), (errno.EINVAL, "skipped"),
+        for err, want in ((errno.EEXIST, "had"), (errno.ETXTBSY, "skipped"), (errno.EFBIG, "skipped"), (errno.EINVAL, "stop:"),
+                          (errno.EMSGSIZE, "stop:"),
                           (errno.EROFS, "stop:"), (errno.EOPNOTSUPP, "stop:"), (errno.ENOTTY, "stop:"), (errno.ENOSPC, "stop:"),
                           (errno.EIO, "stop:")):
             def refuse(f, req, arg, err=err):
@@ -417,3 +424,84 @@ def test_the_build_needs_no_package_from_the_network():
     assert "fsverity-utils" not in need and "e2fsprogs" in need
     setup = (PIN / "module-setup.sh").read_text()
     assert "fsverity" not in setup.replace("fs-verity", "")
+
+
+@pytest.mark.parametrize("value", [None, "maybe"])
+def test_nothing_runs_at_a_start_whose_greenboot_check_failed(tmp_path, capsys, value):
+    """greenboot rolls back or restarts inside its check (greenboot 0.16.7 health_check); a check that failed and left the PC
+    running waits for the owner. The migration neither sets the config nor reads the repository there (review RE263-3)."""
+    root = _root(tmp_path)
+    ostree = Ostree(value=value, greenboot="failed")
+    walked = []
+    assert m.main(root, ostree, _states("missing"), sysroot=lambda r: walked.append("ns"),
+                  enable=lambda d, n: walked.append(n) or "enabled") == 0
+    assert ostree.did() == ["get"] and walked == [] and ostree.asked
+    assert "greenboot's check failed at this start" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("state", ["active", "inactive", "activating", ""])
+def test_a_check_that_did_not_fail_lets_it_run(tmp_path, state):
+    """Only "failed" holds it back: a PC without greenboot (systemctl answers "inactive" for a unit it does not know) migrates."""
+    root = _root(tmp_path)
+    ostree = Ostree(value=None, greenboot=state)
+    assert m.main(root, ostree, _states("missing", "enabled")) == 0
+    assert ostree.did() == ["get", "set", "admin post-copy"]
+
+
+def test_the_unit_still_orders_after_greenboot_and_never_requires_it():
+    """Requires= on a greenboot unit would start greenboot's check again when it had failed, and that check restarts the PC
+    or rolls back; the program asks for the state instead (review RE263-3)."""
+    unit = _unit("tgos-verity-migrate.service")
+    assert not [x for x in unit if x.startswith(("Requires=", "Requisite=", "BindsTo=", "Wants="))], unit
+    assert "greenboot-healthcheck.service" in next(x for x in unit if x.startswith("After="))
+
+
+def test_a_walk_that_cannot_read_a_directory_still_leaves_post_copy_to_run(tmp_path, monkeypatch, capsys):
+    """An error while listing the objects ends the walk, not the program: post-copy still runs (review RE263-4)."""
+    root = _root(tmp_path)
+    _repo(root)
+    real = os.listdir
+
+    def listdir(path):
+        if isinstance(path, int):
+            raise OSError(errno.EIO, "Input/output error")
+        return real(path)
+    monkeypatch.setattr(m.os, "listdir", listdir)
+    ostree = Ostree(value="maybe")
+    assert m.main(root, ostree, _states("missing", "enabled"), sysroot=lambda r: None) == 0
+    assert ostree.did() == ["get", "admin post-copy"]
+    assert "stopped early: reading the objects failed (Input/output error)" in capsys.readouterr().out
+
+
+def test_an_object_is_looked_at_before_it_is_opened(tmp_path, monkeypatch):
+    """Like ostree, the walk opens only a regular file, read-only (a writable descriptor of its own would make the kernel answer
+    ETXTBSY for every object), and never takes a terminal (review RE263-5, RE263-6)."""
+    d = tmp_path / "d"
+    d.mkdir()
+    (d / "obj.file").write_bytes(b"x")
+    (d / "link.file").symlink_to("/dev/tty")
+    (d / "dir.file").mkdir()
+    fd = os.open(d, os.O_RDONLY | os.O_DIRECTORY)
+    opened, modes = [], []
+    real_open = os.open
+
+    def spy(path, flags, *a, **k):
+        opened.append((path, flags))
+        return real_open(path, flags, *a, **k)
+
+    def ioctl(f, req, arg):
+        modes.append(fcntl.fcntl(f, fcntl.F_GETFL) & os.O_ACCMODE)
+        return 0
+    monkeypatch.setattr(m.os, "open", spy)
+    monkeypatch.setattr(m.fcntl, "ioctl", ioctl)
+    try:
+        assert m.enable_verity(fd, "link.file") == "skipped"
+        assert m.enable_verity(fd, "dir.file") == "skipped"
+        assert opened == []                                                # neither was opened
+        assert m.enable_verity(fd, "obj.file") == "enabled"
+    finally:
+        os.close(fd)
+    assert [p for p, _ in opened] == ["obj.file"] and modes == [os.O_RDONLY]
+    flags = opened[0][1]
+    assert flags & os.O_NOCTTY and flags & os.O_NOFOLLOW and flags & os.O_NONBLOCK
+

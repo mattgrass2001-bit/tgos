@@ -19,12 +19,26 @@ FAULTS = [
     (HELPER, "EEXIST stops", "            if exc.errno == errno.EEXIST:\n                return \"had\"",
      "            if exc.errno == errno.EEXIST:\n                return \"stop:had\""),
     (HELPER, "ENOENT stops", "SKIP = (errno.ENOENT, ", "SKIP = ("),
-    (HELPER, "ETXTBSY stops", "errno.ETXTBSY, errno.EINVAL", "errno.EINVAL"),
+    (HELPER, "ETXTBSY stops", "errno.ETXTBSY, errno.EFBIG)", "errno.EFBIG)"),
+    (HELPER, "EFBIG stops", "errno.ETXTBSY, errno.EFBIG)", "errno.ETXTBSY)"),
+    (HELPER, "EINVAL skipped", "errno.ETXTBSY, errno.EFBIG)", "errno.ETXTBSY, errno.EFBIG, errno.EINVAL)"),
     (HELPER, "EROFS skipped", "SKIP = (errno.ENOENT, ", "SKIP = (errno.EROFS, errno.ENOENT, "),
-    (HELPER, "links followed", "os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=dir_fd",
-     "os.O_RDONLY | os.O_CLOEXEC | os.O_NONBLOCK, dir_fd=dir_fd"),
-    (HELPER, "any file type", "        if not stat.S_ISREG(os.fstat(fd).st_mode):\n            return \"skipped\"\n        try:\n            fcntl.ioctl(fd, FS_IOC_ENABLE",
-     "        try:\n            fcntl.ioctl(fd, FS_IOC_ENABLE"),
+    (HELPER, "links followed", [("follow_symlinks=False", "follow_symlinks=True"),
+                                ("os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_NOCTTY, dir_fd=dir_fd",
+                                 "os.O_RDONLY | os.O_CLOEXEC | os.O_NONBLOCK | os.O_NOCTTY, dir_fd=dir_fd")]),
+    (HELPER, "opened before it is looked at", "        if not stat.S_ISREG(os.stat(name, dir_fd=dir_fd, follow_symlinks=False).st_mode):\n"
+     "            return \"skipped\"                                   # a symbolic link (bare repositories keep them as objects)\n", ""),
+    (HELPER, "any file type", [("        if not stat.S_ISREG(os.stat(name, dir_fd=dir_fd, follow_symlinks=False).st_mode):\n"
+                                "            return \"skipped\"                                   # a symbolic link (bare repositories keep them as objects)\n", ""),
+                               ("        if not stat.S_ISREG(os.fstat(fd).st_mode):\n            return \"skipped\"\n        try:\n            fcntl.ioctl(fd, FS_IOC_ENABLE",
+                                "        try:\n            fcntl.ioctl(fd, FS_IOC_ENABLE")]),
+    (HELPER, "opened writable", "os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_NOCTTY, dir_fd=dir_fd",
+     "os.O_RDWR | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_NOCTTY, dir_fd=dir_fd"),
+    (HELPER, "may take a terminal", "os.O_NONBLOCK | os.O_NOCTTY, dir_fd=dir_fd", "os.O_NONBLOCK, dir_fd=dir_fd"),
+    (HELPER, "a read error ends the program", "        return _walk(repo, enable, counts)\n    except OSError as exc:",
+     "        return _walk(repo, enable, counts)\n    except ValueError as exc:"),
+    (HELPER, "greenboot's failed check ignored", 'if check.returncode == 0 and check.stdout.strip() == "failed":', "if False:"),
+    (UNIT, "requires greenboot", "ConditionPathExists=/run/ostree-booted\n", "ConditionPathExists=/run/ostree-booted\nRequires=greenboot-success.target\n"),
     (HELPER, "objects/ may be a link", 'top = os.open(repo / "objects", os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)',
      'top = os.open(repo / "objects", os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)'),
     (HELPER, "every name", '                    if not name.endswith(".file"):\n                        continue\n', ""),
@@ -43,12 +57,16 @@ FAULTS = [
     (BUILD, "timer not linked", "ln -sfn ../tgos-verity-migrate.timer /usr/lib/systemd/system/timers.target.wants/tgos-verity-migrate.timer\n", ""),
 ]
 caught = 0
-for rel, name, old, new in FAULTS:
+for rel, name, old, *new in FAULTS:
+    new = new[0] if new else None
     path = ROOT / rel
     orig = path.read_text()
-    assert orig.count(old) == 1, name
+    changed = orig
+    for o, n in (old if isinstance(old, list) else [(old, new)]):
+        assert changed.count(o) == 1, (name, o)
+        changed = changed.replace(o, n)
     try:
-        path.write_text(orig.replace(old, new))
+        path.write_text(changed)
         r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "-x",
                             "tests/test_verity_migrate.py"], cwd=ROOT,
                            env={"PYTHONPATH": "src", "PYTHONDONTWRITEBYTECODE": "1", "PATH": "/usr/bin:/bin"},
