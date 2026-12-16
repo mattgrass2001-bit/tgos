@@ -20,9 +20,11 @@ muts = [
  (J, 'want = need.get(image, 1)', 'want = 1'),
  (J, 're.search(r"^\\[", text, re.M)', 're.search(r"\\[", text)'),
  (J, 'not n.isdigit() or int(n) < 1', 'not n.isdigit()'),
- (S, 'rc=$?; rm -rf "$d"; exit $rc', 'rc=$?; rm -rf "$d"; exit 0'),
+ (S, 'sudo python3 -I "$d/deployments.py" read\'', 'sudo python3 -I "$d/deployments.py" read; exit 0\''),
  (S, '|| rc=$?', '|| true'),
- (S, '; rm -rf "$d";', ';'),
+ (S, 'trap "rm -rf -- \\"\\$d\\"" EXIT; ', ''),
+ (J, 'except RecursionError:', 'except ZeroDivisionError:'),
+ (J, 'and len(values) == 1', 'and len(values) <= 2'),
  (S, '<"$REPO/tools/deployments.py"', '</dev/null'),
 ]
 results = []

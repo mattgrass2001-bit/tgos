@@ -10,7 +10,9 @@ caught len(seen) >= want
 caught want = need.get(image, 1)
 caught re.search(r"^\[", text, re.M)
 caught not n.isdigit() or int(n) < 1
-caught rc=$?; rm -rf "$d"; exit $rc
+caught sudo python3 -I "$d/deployments.py" read'
 caught || rc=$?
-caught ; rm -rf "$d";
+caught trap "rm -rf -- \"\$d\"" EXIT; 
+caught except RecursionError:
+caught and len(values) == 1
 caught <"$REPO/tools/deployments.py"

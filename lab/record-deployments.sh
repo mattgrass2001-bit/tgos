@@ -15,10 +15,10 @@ VM="${1:?usage: lab/record-deployments.sh VM FILE}"
 FILE="${2:?usage: lab/record-deployments.sh VM FILE}"
 mkdir -p "$(dirname "$FILE")"
 rc=0
-"$REPO/lab/vm-ssh.sh" "$VM" 'd=$(mktemp -d) && cat >"$d/deployments.py" && sudo python3 -I "$d/deployments.py" read; rc=$?; rm -rf "$d"; exit $rc' \
+"$REPO/lab/vm-ssh.sh" "$VM" 'd=$(mktemp -d) || exit 1; trap "rm -rf -- \"\$d\"" EXIT; cat >"$d/deployments.py" && sudo python3 -I "$d/deployments.py" read' \
   <"$REPO/tools/deployments.py" >"$FILE" 2>"$FILE.err" || rc=$?
 [[ -s "$FILE.err" ]] || rm -f "$FILE.err"
-python3 -I - "$FILE" "$VM" "$rc" <<'PY'
+python3 -I - "$FILE" "$VM" "$rc" <<'PY' || true      # a summary only: the exit status stays the read's
 import json, re, sys
 path, vm, rc = sys.argv[1:4]
 text = open(path, encoding="utf-8", errors="replace").read()

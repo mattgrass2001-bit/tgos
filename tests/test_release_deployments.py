@@ -256,3 +256,28 @@ def test_the_scripts_write_what_release_all_judges():
                      r'\| tee "\$M5/deployments\.txt"', everything)
     # the NVIDIA read comes before the VM goes back to the snapshot at the end of release-test.sh
     assert test.index('"$OUT/deployments-nvidia.json"') < test.rindex('vm-snapshot.sh" "$VM" revert "$SNAP"')
+
+
+def test_a_read_nested_too_deeply_fails_cleanly(tmp_path):
+    p = tmp_path / "r.json"
+    p.write_text("[" * 100000 + "]" * 100000)
+    j = rj.judge_deployments([p], "0.1.9", {})
+    assert failed(j)[0].endswith(": read") and "RESULT: FAIL" in j.report()
+
+
+@pytest.mark.parametrize("good", [True, False])
+def test_release_all_stops_when_the_reads_fail(tmp_path, good):
+    """Runs release-all.sh's own lines for the judgement under lab/lib.sh's shell options: a failed judgement must end
+    the run before step 5 (review of E-284)."""
+    if shutil.which("bash") is None:
+        pytest.skip("needs bash")
+    script = (REPO / "lab" / "release-all.sh").read_text(encoding="utf-8")
+    m = re.search(r'^M5="\$REPO/evidence/M5/\$VER"\n.*?\| tee "\$M5/deployments\.txt"\n', script, re.M | re.S)
+    assert m, "release-all.sh's judgement lines moved"
+    root = tmp_path / "root"
+    release_reads(root / "evidence" / "M5", install_cfs=D1 if good else "ee" * 32)
+    shell = (f'source "{REPO}/lab/lib.sh"\nREPO="{root}"; L="{REPO}/lab"; VER=0.1.9\n' + m.group(0) + 'echo "step 5 reached"\n')
+    r = subprocess.run(["bash", "-c", shell], capture_output=True, text=True, timeout=60)
+    assert ("step 5 reached" in r.stdout) is good and (r.returncode == 0) is good, (r.returncode, r.stdout, r.stderr)
+    assert (root / "evidence/M5/0.1.9/deployments.txt").read_text().rstrip().endswith(
+        "RESULT: PASS (5/5 facts)" if good else "RESULT: FAIL (4/5 facts)")

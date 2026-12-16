@@ -284,7 +284,10 @@ def _read_output(text: str) -> list:
     start = re.search(r"^\[", text, re.M)
     if start is None:
         raise ValueError("no JSON list")
-    doc, _ = json.JSONDecoder().raw_decode(text[start.start():])
+    try:
+        doc, _ = json.JSONDecoder().raw_decode(text[start.start():])
+    except RecursionError:
+        raise ValueError("nested too deeply") from None
     if not isinstance(doc, list) or not all(isinstance(d, dict) for d in doc):
         raise ValueError("not a list of deployments")
     return doc
@@ -325,7 +328,8 @@ def judge_deployments(files: list[Path], new: str, need: dict[str, int]) -> Judg
         want = need.get(image, 1)
         j.check(f"{image}: one .ostree.cfs digest in {want} or more reads", len(seen) >= want and len(values) == 1,
                 (f"cfs_sha256 {values[0]} ({', '.join(sorted(seen))})" if len(values) == 1 else
-                 "; ".join(f"{lb}: {v}" for lb, v in sorted(seen.items())) or "no usable read"))
+                 "the reads differ, so one digest per image does not hold for this release (E-231 question 2): "
+                 + "; ".join(f"{lb}: {v}" for lb, v in sorted(seen.items())) if values else "no usable read"))
     return j
 
 
