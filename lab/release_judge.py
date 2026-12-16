@@ -229,7 +229,7 @@ _INITRAMFS_LINE = re.compile(r"^(image|record): ([0-9a-f]{64})  /usr/lib/modules
 
 
 def tgos_initramfs(touched: list[str], evidence: str) -> list[str]:
-    """D-115 (PROTOTYPE): the lines of `touched` that are TGOS's own initramfs. Accepted only for one kernel, only as a
+    """D-115: the lines of `touched` that are TGOS's own initramfs. Accepted only for one kernel, only as a
     change ('C') of that kernel's initramfs.img and its directory, and only if initramfs.txt shows the image's file and
     the build's record of it with the same digest: the digest GRUB measures into PCR 9, which K-10 judges."""
     found: dict[str, dict[str, str]] = {}

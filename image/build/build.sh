@@ -1,8 +1,9 @@
 #!/usr/bin/bash
 # TGOS image build steps, executed by image/Containerfile inside the pinned Bazzite base.
 # /ctx is a read-only bind mount of the build context (repo subset: image/, src/tgos, data/, packaging/).
-# Every step fails the build on error. Nothing here touches the kernel, initramfs, modules, shim or GRUB:
-# the Universal Blue-signed kernel/akmods and Fedora-signed shim/GRUB stay byte-for-byte as in the base (D-002).
+# Every step fails the build on error. Nothing here touches the kernel, modules, shim or GRUB: the Universal Blue-signed
+# kernel/akmods and Fedora-signed shim/GRUB stay byte-for-byte as in the base (D-002). The initramfs is TGOS's own since
+# D-115 (section 7c): the base's dracut procedure plus the dracut module tgos-pin.
 set -xeuo pipefail
 
 CTX=${CTX:-/ctx}
@@ -14,21 +15,13 @@ TGOS_VARIANT=${TGOS_VARIANT:?}
 REPORT_DIR=/usr/share/tgos/build
 install -d -m 0755 "$REPORT_DIR"
 
-# Fingerprint of the protected boot path BEFORE our changes (compared again at the end).
-# PROTOTYPE (D-115, wip/pinning-prototype): TGOS builds its own initramfs, so the fingerprint leaves out initramfs.img; the
-# kernel, modules, shim and GRUB must still be the base's.
+# Fingerprint of the protected boot path BEFORE our changes (compared again at the end). TGOS builds its own initramfs
+# (D-115, section 7c), so the fingerprint leaves out initramfs.img; the kernel, modules, shim and GRUB must stay the base's.
 boot_path_digest() {
   find /usr/lib/modules /usr/lib/efi /usr/lib/bootupd /usr/lib/ostree-boot /boot -xdev -type f ! -name initramfs.img 2>/dev/null \
     | LC_ALL=C sort | xargs -r sha256sum | sha256sum | cut -d' ' -f1
 }
 BOOT_BEFORE=$(boot_path_digest)
-
-# --- 0. PROTOTYPE (D-115, question 1): does the base's own dracut command reproduce the base's initramfs? ------------
-{ echo "# the base's initramfs, and the base's dracut command run again before any TGOS change"
-  sha256sum /usr/lib/modules/*/initramfs.img
-  bash "$CTX/image/build/build-initramfs.sh" rebuild-base /var/tmp/base-rebuild.img >/dev/null 2>"$REPORT_DIR/initramfs-rebuild-base.log" \
-    && sha256sum /var/tmp/base-rebuild.img || echo "rebuild failed: see initramfs-rebuild-base.log"
-  rm -f /var/tmp/base-rebuild.img; } | tee "$REPORT_DIR/initramfs-reproducible.txt"
 
 # --- 1. runtime dependencies (present in the base today, except fsverity-utils; installed only if missing) ----
 # fsverity-utils (D-115): the initramfs's tgos-pin asks `fsverity measure` whether the deployment's composefs image has fs-verity
@@ -203,22 +196,26 @@ u=/usr/lib/systemd/user/grub-boot-success.service
 [[ "$(ujust --show check-anticheat)" == *"ujust tgos-mode general"* ]] || { echo "ujust check-anticheat is not TGOS's recipe" >&2; exit 1; }
 just --justfile /usr/share/ublue-os/just/96-bazzite-anticheat.just --show check-anticheat >/dev/null
 python3 -I -c 'import sys; sys.path.insert(0, "/usr/lib/tgos/src"); from tgos.policy.wellknown import WellKnownKeys; print(len(WellKnownKeys.load().keys), "well-known keys")'
-# --- 7c. PROTOTYPE (D-115): TGOS's own initramfs, with the tgos-pin dracut module --------------------------------------
-# dracut's own output goes to a report file; on failure its end is printed, since only the end of the build log is shown.
-{ echo "# programs the pin and its lab case use (absent ones are named)"
-  for b in sha256sum fsverity composefs-info mkcomposefs readlink /usr/lib/systemd/systemd-pcrextend; do
-    command -v "$b" || echo "absent: $b"; done
-  rpm -q dracut fsverity-utils composefs ostree || true; } >"$REPORT_DIR/initramfs-programs.txt" 2>&1
-if ! bash "$CTX/image/build/build-initramfs.sh" tgos 2>"$REPORT_DIR/initramfs-tgos.log" >"$REPORT_DIR/initramfs-tgos.txt"; then
+# --- 7c. TGOS's own initramfs, with the dracut module tgos-pin (D-115) ---------------------------------------------
+# dracut's log stays out of the image: it names dracut's random temporary folder, so an image that kept it would not
+# reproduce (E-231, two lab builds: the initramfs was the same, the image was not). On failure its end is printed here,
+# since only the end of the build log is shown. The image keeps one line, the initramfs's SHA-256 (initramfs-tgos.txt),
+# which lab/image-build.sh compares with the image's file (lab/release_judge.py judge_build).
+install -d -m 0700 /var/tmp/tgos-initramfs
+{ echo "# programs the pin uses (absent ones are named)"
+  for b in fsverity readlink /usr/lib/systemd/systemd-pcrextend; do command -v "$b" || echo "absent: $b"; done
+  rpm -q dracut fsverity-utils composefs ostree || true; } >/var/tmp/tgos-initramfs/programs.txt 2>&1
+if ! bash "$CTX/image/build/build-initramfs.sh" 2>/var/tmp/tgos-initramfs/dracut.log >"$REPORT_DIR/initramfs-tgos.txt"; then
   set +x
-  echo "## TGOS initramfs build FAILED; section 0 (the base's initramfs, then its rebuild) said:"
-  cat "$REPORT_DIR/initramfs-reproducible.txt"
-  cat "$REPORT_DIR/initramfs-programs.txt"
-  grep -E 'dracut\[(E|F|W)\]|rror|cannot|No such' "$REPORT_DIR/initramfs-tgos.log" | head -n 20 | cut -c1-300
-  echo "## end of the dracut log"; tail -n 25 "$REPORT_DIR/initramfs-tgos.log" | cut -c1-300
+  echo "## TGOS initramfs build FAILED"
+  cat /var/tmp/tgos-initramfs/programs.txt
+  grep -E 'dracut\[(E|F|W)\]|rror|cannot|No such' /var/tmp/tgos-initramfs/dracut.log | head -n 20 | cut -c1-300
+  echo "## end of the dracut log"; tail -n 25 /var/tmp/tgos-initramfs/dracut.log | cut -c1-300
   exit 1
 fi
-cat "$REPORT_DIR/initramfs-reproducible.txt" "$REPORT_DIR/initramfs-programs.txt" "$REPORT_DIR/initramfs-tgos.txt"
+cat /var/tmp/tgos-initramfs/programs.txt
+echo "TGOS initramfs (D-115): $(cat "$REPORT_DIR/initramfs-tgos.txt")"
+rm -rf /var/tmp/tgos-initramfs
 
 BOOT_AFTER=$(boot_path_digest)
 echo "boot path digest before=$BOOT_BEFORE after=$BOOT_AFTER" | tee "$REPORT_DIR/boot-path-digest.txt"
@@ -228,22 +225,24 @@ echo "boot path digest before=$BOOT_BEFORE after=$BOOT_AFTER" | tee "$REPORT_DIR
 # The image's own list (data/reference/boot-files.json) must name this variant's kernel and initramfs as they are here, by their PCR 4 and
 # PCR 9 digests: an image whose files it does not list would boot to K-10 FAIL. At a change of base, add the new base's values first
 # (tools/bootfiles.py add, docs/build-and-test.md "Changing the base").
-# PROTOTYPE (D-115): the image's own list gets this build's kernel and initramfs (release "prototype"), so that local
-# status's K-10 knows them; a remote verifier needs them in its own copy.
-TGOS_VARIANT="$TGOS_VARIANT" BASE_IMAGE="$BASE_IMAGE" python3 -I -B - <<'PY'
+# D-115: this build's initramfs is new, so the repository's list cannot hold it yet. The image's own copy gets it, named
+# "image build VERSION", for a kernel that the list already holds for this variant (bootfiles.own_initramfs_entries); any
+# other kernel gets no entry, and the check below stops the build. A remote verifier learns the initramfs at release step 4
+# (docs/build-and-test.md "Publishing a version"), read from the published image by its tested digest.
+TGOS_VARIANT="$TGOS_VARIANT" BASE_IMAGE="$BASE_IMAGE" TGOS_IMAGE_VERSION="$TGOS_IMAGE_VERSION" python3 -I -B - <<'PY'
 import json, os, sys
 from pathlib import Path
 sys.path.insert(0, "/usr/lib/tgos/src")
-from tgos.policy.bootfiles import IMAGES, image_boot_files
+from tgos.policy.bootfiles import IMAGES, BootFilesList, own_initramfs_entries
 path = Path("/usr/lib/tgos/data/reference/boot-files.json")
 data = json.loads(path.read_text())
-for b in image_boot_files(Path("/")):
-    data["entries"].append({"image": IMAGES[os.environ["TGOS_VARIANT"]], "kernel_version": b["kernel_version"],
-                            "base": os.environ["BASE_IMAGE"], "vmlinuz_sha256": b["vmlinuz_sha256"],
-                            "vmlinuz_authenticode_sha256": b["vmlinuz_authenticode_sha256"], "vmlinuz_size": b["vmlinuz_size"],
-                            "initrd": b["initrd"], "releases": ["prototype"], "published_images": [], "withdrawn": ""})
-    print("boot files: prototype entry", b["kernel_version"], "initramfs", b["initrd"][0]["sha256"])
-path.write_text(json.dumps(data, indent=2) + "\n")
+new = own_initramfs_entries(Path("/"), IMAGES[os.environ["TGOS_VARIANT"]], BootFilesList.load(path), os.environ["BASE_IMAGE"],
+                            os.environ["TGOS_IMAGE_VERSION"])
+for e in new:
+    print("boot files: the image's own list gets", e["kernel_version"], "initramfs", e["initrd"][0]["sha256"], "as", e["releases"][0])
+if new:
+    data["entries"] += new
+    path.write_text(json.dumps(data, indent=2) + "\n")
 PY
 TGOS_VARIANT="$TGOS_VARIANT" python3 -I -B - <<'PY' | tee "$REPORT_DIR/boot-files.txt"
 import os, sys

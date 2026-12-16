@@ -177,7 +177,7 @@ kargs)
   echo; echo "## rpm -V of the boot packages in the TGOS image: sha256 of the full output (compare with the base below)"
   rpm -V kernel-core shim-x64 grub2-efi-x64 2>&1 | sha256sum ;;
 initramfs)
-  # D-115 (PROTOTYPE): the initramfs is TGOS's own. The image's file and the build's record of it (build-initramfs.sh's
+  # D-115: the initramfs is TGOS's own. The image's file and the build's record of it (build-initramfs.sh's
   # last line); release_judge.py judge_build accepts a changed initramfs only when the two name the same digest.
   for f in /usr/lib/modules/*/initramfs.img; do echo "image: $(sha256sum "$f")"; done
   echo "record: $(tail -n 1 /usr/share/tgos/build/initramfs-tgos.txt 2>/dev/null || echo none)" ;;

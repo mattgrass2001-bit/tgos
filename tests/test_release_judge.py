@@ -180,7 +180,7 @@ def test_build_evidence(tmp_path):
     assert failed(rj.judge_build(tmp_path, repro=True)) == ["kernel, shim, GRUB and modules unchanged from Bazzite", "bit-identical rebuild"]
 
 
-# D-115 (PROTOTYPE): TGOS's own initramfs may differ from the base's, and nothing else below the boot payload paths
+# D-115: TGOS's own initramfs may differ from the base's, and nothing else below the boot payload paths
 K = "7.3.6-ogc4.1.fc45.x86_64"
 D1, D2 = "a" * 64, "b" * 64
 
