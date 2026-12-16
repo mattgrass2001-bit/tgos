@@ -1,0 +1,38 @@
+# systemd-coredump's own limit on stored cores, and what it removed during the test of 2026-12-16 (E-117)
+
+## systemd v262.1, src/coredump/coredump-vacuum.c (read through GitHub's API on 2026-12-16)
+#define DEFAULT_MAX_USE_LOWER (uint64_t) (1ULL*1024ULL*1024ULL)           /* 1 MiB */
+#define DEFAULT_MAX_USE_UPPER (uint64_t) (4ULL*1024ULL*1024ULL*1024ULL)   /* 4 GiB */
+#define DEFAULT_KEEP_FREE_UPPER (uint64_t) (4ULL*1024ULL*1024ULL*1024ULL) /* 4 GiB */
+#define DEFAULT_KEEP_FREE (uint64_t) (1024ULL*1024ULL)                    /* 1 MB */
+                        max_use = PAGE_ALIGN(fs_size / 10); /* 10% */
+
+                        if (max_use > DEFAULT_MAX_USE_UPPER)
+                                max_use = DEFAULT_MAX_USE_UPPER;
+
+                        if (max_use < DEFAULT_MAX_USE_LOWER)
+                                max_use = DEFAULT_MAX_USE_LOWER;
+                } else
+                        max_use = DEFAULT_MAX_USE_LOWER;
+        } else
+                max_use = PAGE_ALIGN(max_use);
+                log_info("Removed old coredump %s.", worst->oldest_file);
+
+## coredump.conf on the PC (TGOS 0.1.7): systemd-analyze cat-config systemd/coredump.conf, comments left out
+[Coredump]
+(no drop-in: D-052's file is on dev, not in 0.1.7)
+
+## the file system of /var/lib/systemd/coredump: df -h
+Filesystem      Size  Used Avail Use% Mounted on
+DEVICE  1.9T  796G  1.1T  43% /var
+
+## journalctl -g "Removed old coredump" since 2026-12-15: every removal happened during the test (07:38 to 07:40 local time, 13:38 to 13:40 UTC).
+## Two desktop programs of the owner are named APP-A and APP-B here.
+Dec 16 07:38:05.790793 HOST systemd-coredump[2145922]: Removed old coredump core.APP-A.1000.BOOT-ID.6297.1797228793000000.zst.
+Dec 16 07:38:05.790832 HOST systemd-coredump[2145922]: Removed old coredump core.APP-A.1000.BOOT-ID.6752.1797228816000000.zst.
+Dec 16 07:40:00.907148 HOST systemd-coredump[2161895]: Removed old coredump core.APP-A.1000.BOOT-ID.9989.1797229548000000.zst.
+Dec 16 07:40:00.907246 HOST systemd-coredump[2161895]: Removed old coredump core.APP-B.1000.BOOT-ID.242120.1797297479000000.zst.
+Dec 16 07:40:00.907279 HOST systemd-coredump[2161895]: Removed old coredump core.Xwayland.1000.BOOT-ID.4408.1797297480000000.zst.
+Dec 16 07:40:00.918506 HOST systemd-coredump[2161895]: Removed old coredump core.Civ6.1000.BOOT-ID.1930280.1797397783000000.zst.
+Dec 16 07:40:00.922840 HOST systemd-coredump[2161895]: Removed old coredump core.python3.1000.BOOT-ID.2141631.1797427862000000.zst.
+Dec 16 07:40:39.173462 HOST systemd-coredump[2164215]: Removed old coredump core.python3.1000.BOOT-ID.2142729.1797427940000000.zst.
