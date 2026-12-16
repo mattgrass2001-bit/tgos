@@ -425,6 +425,19 @@ def rsa_key_has_roca_fingerprint(pub: PublicArea) -> bool:
     return pub.type == ALG_RSA and roca_fingerprint(int.from_bytes(pub.rsa_modulus, "big"))
 
 
+# TPM-Fail (Moghimi, Sunar, Eisenbarth, Heninger, USENIX Security 2020; https://tpm.fail/): the ECDSA and ECSchnorr
+# signing of Intel's firmware TPM (CVE-2019-11090) and of an STMicroelectronics TPM chip (ST33, CVE-2019-16863) takes a
+# time that depends on the secret nonce, and the authors recovered the 256-bit private key from the timing of its
+# signatures (Intel's fTPM, by a local program: 4 to 20 minutes, as they report). Whoever has the AK's private key signs
+# any quote. Fixed firmware exists, but TGOS has no source that maps the firmware version a TPM reports (itself, in the
+# quote) to the fix (KI-71, D-048), and TGOS's agent makes RSA AKs only (tpm2_createak -G rsa). So an AK must be RSA
+# (D-120). An elliptic-curve EK is still accepted: credential activation decrypts with it, it does not sign.
+ECC_AK_PROBLEM = ("is an elliptic-curve key: the ECDSA and ECSchnorr signing of Intel's firmware TPM and of ST33 TPMs "
+                  "before their fixes gives away the private key through its timing (TPM-Fail, CVE-2019-11090, "
+                  "CVE-2019-16863), and TGOS has no source that maps a TPM's reported firmware version to the fix; "
+                  "TGOS's agent makes RSA AKs (D-120)")
+
+
 def check_attestation_key(pub: PublicArea) -> list[str]:
     """Return the reasons `pub` is NOT acceptable as an attestation key (empty list == acceptable).
 
@@ -439,13 +452,15 @@ def check_attestation_key(pub: PublicArea) -> list[str]:
             problems.append(f"AK lacks {name}")
     if pub.has(OA_DECRYPT):
         problems.append("AK must not be a decryption key")
-    if pub.type == ALG_RSA and pub.rsa_bits < 2048:
+    if pub.type != ALG_RSA:
+        problems.append("AK " + ECC_AK_PROBLEM)       # E-238, D-120
+    elif pub.rsa_bits < 2048:
         problems.append("RSA AK shorter than 2048 bits")
     if pub.name_alg not in (ALG_SHA256, ALG_SHA384, ALG_SHA512):
         problems.append("AK nameAlg weaker than SHA-256")
     # The AK must carry a fixed signing scheme with a strong hash, so it can never sign SHA-1 quotes.
-    if pub.scheme not in (ALG_RSASSA, ALG_RSAPSS, ALG_ECDSA):
-        problems.append("AK has no fixed RSASSA/RSAPSS/ECDSA signing scheme")
+    if pub.scheme not in (ALG_RSASSA, ALG_RSAPSS):
+        problems.append("AK has no fixed RSASSA or RSAPSS signing scheme")
     elif pub.scheme_hash not in (ALG_SHA256, ALG_SHA384, ALG_SHA512):
         problems.append("AK signing scheme uses a hash weaker than SHA-256")
     if rsa_key_has_roca_fingerprint(pub):

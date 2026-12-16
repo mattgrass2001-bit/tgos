@@ -1,0 +1,14 @@
+PASSED tests/test_ak_ecc_refused.py::test_control_rsassa_and_rsapss_aks_are_accepted
+PASSED tests/test_ak_ecc_refused.py::test_control_an_rsa_ak_without_a_fixed_signing_scheme_is_still_refused[16]
+PASSED tests/test_ak_ecc_refused.py::test_control_an_rsa_ak_without_a_fixed_signing_scheme_is_still_refused[21]
+PASSED tests/test_ak_ecc_refused.py::test_control_an_rsa_ak_without_a_fixed_signing_scheme_is_still_refused[23]
+PASSED tests/test_ak_ecc_refused.py::test_control_a_short_rsa_ak_is_still_refused
+PASSED tests/test_ak_ecc_refused.py::test_the_real_vectors_aks_are_rsa
+PASSED tests/test_ak_ecc_refused.py::test_control_the_rsa_simulated_tpm_still_opens_a_session
+FAILED tests/test_ak_ecc_refused.py::test_an_ecdsa_ak_is_refused
+FAILED tests/test_ak_ecc_refused.py::test_an_ecc_ak_with_another_scheme_is_refused_too[16]
+FAILED tests/test_ak_ecc_refused.py::test_an_ecc_ak_with_another_scheme_is_refused_too[28]
+FAILED tests/test_ak_ecc_refused.py::test_an_ecc_ak_with_another_scheme_is_refused_too[26]
+FAILED tests/test_ak_ecc_refused.py::test_a_valid_ecdsa_quote_is_refused
+FAILED tests/test_ak_ecc_refused.py::test_the_verifier_refuses_a_session_for_an_ecdsa_ak
+6 failed, 7 passed in 0.96s

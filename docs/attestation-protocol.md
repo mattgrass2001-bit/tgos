@@ -135,8 +135,9 @@ needs a proxy with its own limits ([threat-model.md §4.5](threat-model.md#45-de
 
 1. Parse `ek_public`, `ak_public` (TPM2B_PUBLIC, big-endian — [structures.py](../src/tgos/tpm/structures.py)).
 2. **AK attribute check** (`check_attestation_key`): must have `fixedTPM`, `fixedParent`,
-   `sensitiveDataOrigin`, `restricted`, `sign`; must **not** be `decrypt`; RSA ≥ 2048; nameAlg ≥ SHA-256; a fixed
-   signing scheme (RSASSA, RSAPSS or ECDSA) with SHA-256 or stronger; an RSA AK must not have ROCA's fingerprint
+   `sensitiveDataOrigin`, `restricted`, `sign`; must **not** be `decrypt`; RSA ≥ 2048 (an elliptic-curve AK
+   is refused because of TPM-Fail: E-238, [D-120](decisions.md#d-120)); nameAlg ≥ SHA-256; a fixed signing scheme
+   (RSASSA or RSAPSS) with SHA-256 or stronger; an RSA AK must not have ROCA's fingerprint
    (E-236, [D-118](decisions.md#d-118)).
    A restricted signing key whose private part can never leave the TPM is what guarantees the TPM only signs
    structures it generated itself (magic `TPM_GENERATED_VALUE`).
