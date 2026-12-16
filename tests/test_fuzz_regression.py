@@ -26,17 +26,20 @@ from tgos.eventlog import ima, tcg
 
 # inputs per target in every unit run (about 5 s in all); the campaign runs the same targets for minutes
 BYTE_INPUTS = {"eventlog": 1500, "ima": 3000, "signature_lists": 3000, "variable_data": 3000, "image_load": 3000,
-               "tpm_public": 3000, "tpm_attest": 3000, "tpm_signature": 3000, "ek_certificate": 1500}
+               "tpm_public": 3000, "tpm_attest": 3000, "tpm_signature": 3000, "ek_certificate": 1500, "pcr11_log": 1500}
 # the share of inputs that must get past the parser, so the checks behind it are reached (about half of what the
 # fixed seeds give; the IMA list's digest check refuses almost every byte change, so structured_ima covers it)
 MIN_PAST_PARSER = {"eventlog": 0.15, "ima": 0.004, "image_load": 0.4, "signature_lists": 0.02, "tpm_attest": 0.12,
-                   "tpm_public": 0.12, "tpm_signature": 0.12, "variable_data": 0.25}
+                   "tpm_public": 0.12, "tpm_signature": 0.12, "variable_data": 0.25,
+                   "pcr11_log": 0.03}         # systemd's log: most byte changes break one record's JSON, which is skipped
 STRUCTURED_LOGS = 300
 STRUCTURED_IMA = 1500
 STRUCTURED_SIGLISTS = 1500
 RUNTIME_REPORTS = 120
 SIGNED_RESULTS = 600
 HTTP_REQUESTS = 150
+STRUCTURED_PCR11 = 3000
+PCR11_DICTS = 3000
 
 
 def _run(name: str, n: int, one) -> collections.Counter:
@@ -65,6 +68,31 @@ def test_a_parser_raises_only_its_own_error(name):
     else:
         past = BYTE_INPUTS[name] - sum(refused.values())
         assert refused and past >= BYTE_INPUTS[name] * MIN_PAST_PARSER[name], dict(seen)
+
+
+def test_the_ek_rule_passes_exactly_the_template_l1_area():
+    """E-247 (D-123): mutated EK and AK areas; the target compares check_endorsement_key with the L-1 area built from the
+    profile's table. Not vacuous: some parse as L-1 and some do not."""
+    target, seeds = F.BYTE_TARGETS["tpm_public"]
+    pool = seeds()
+    seen = _run("tpm_public-ek", 1500, lambda rng: target(F.mutate(rng, rng.choice(pool))))
+    assert seen["parsed, L-1"] and seen["parsed"], dict(seen)
+    # review RF2-3: every byte of the area's fields changed in turn (59 positions, about 40 changes each)
+    seen = _run("structured-ek", 2500, lambda rng: target(F.structured_ek(rng)))
+    assert seen["parsed, L-1"] and seen["parsed"] >= 1500, dict(seen)
+
+
+def test_k11_judges_changed_pcr11_logs_by_its_rule():
+    """E-247 (K-11, D-121): phase and TGOS words reordered, changed, dropped or doubled, records that are not plain words,
+    and PCR 11 replayed from a random prefix; a PASS must meet the rule as its docstring states it."""
+    seen = _run("structured-pcr11", STRUCTURED_PCR11, F.t_pcr11_structured)
+    assert seen["K-11 pass"] >= 20 and seen["K-11 fail"] >= STRUCTURED_PCR11 // 2, dict(seen)
+
+
+def test_a_changed_pcr11_field_is_refused_with_valueerror_or_judged_by_the_rule():
+    """E-247: the pcr11_log field of evidence with any JSON value changed."""
+    seen = _run("pcr11-dict", PCR11_DICTS, F.t_pcr11_dict)
+    assert seen["refused"] and any(k.startswith("accepted") and "pass" in k for k in seen), dict(seen)
 
 
 def _record_cuts(raw: bytes):
