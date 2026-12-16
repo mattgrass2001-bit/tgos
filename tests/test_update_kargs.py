@@ -183,8 +183,7 @@ class PC:
             os.symlink(self.folder(base), self.folder(d))
             self.kargs[(d["checksum"], d["serial"])] = now
             self.files[(d["checksum"], d["serial"])] = self.files[(base["checksum"], base["serial"])]
-            i = next(i for i, x in enumerate(self.deps) if x["booted"])
-            self.deps = [d] + self.deps[i:] if base is not self.deps[i] else [d] + self.deps
+            self.deps = [d] + [x for x in self.deps if not x.get("staged")]   # a new staged deployment replaces the old one
             return ok()
         raise AssertionError(f"unexpected command {cmd}")
 
@@ -529,14 +528,21 @@ def test_a_failure_of_rpm_ostree_is_reported_with_the_way_out(uk, tmp_path):
     assert any(p == 3 and "Before the restart, run: sudo rpm-ostree kargs --append-if-missing=init_on_free=1" in msg for p, msg in uk.logged)
 
 
-def test_if_the_loaded_update_went_away_the_copy_of_the_running_version_is_removed(uk, tmp_path):
+def test_if_the_loaded_update_went_away_the_copy_of_the_running_version_is_removed(uk, tmp_path, layering):
     """Review finding 4: between rpm-ostree's status and its kargs the loaded update is removed (by the other updater's check of failed
-    versions, or by the user). rpm-ostree then puts the change on a copy of the running version, which must not start."""
+    versions, or by the user). rpm-ostree then puts the change on a copy of the running version, which must not start. With layered
+    packages that copy has a commit of its own, like a change the user makes with `rpm-ostree install`: it is not removed then, and the
+    message says how to remove it (KI-165)."""
     pc = pc_with(uk, tmp_path)
     pc.vanish = True
     assert daily(uk, pc, "0.1.9", kd(PROTECTED + ["init_on_free=1"])) == 1
-    assert pc.staged() is None and ["rpm-ostree", "cleanup", "--pending"] in pc.calls
     assert any(p == 3 and "went away" in msg for p, msg in uk.logged)
+    if layering:
+        assert ["rpm-ostree", "cleanup", "--pending"] not in pc.calls
+        assert pc.staged()["base-checksum"] == pc.deps[1]["base-checksum"] and pc.deps[1]["booted"]
+        assert any(p == 3 and "sudo rpm-ostree cleanup --pending" in msg for p, msg in uk.logged)
+    else:
+        assert pc.staged() is None and ["rpm-ostree", "cleanup", "--pending"] in pc.calls
 
 
 def test_errors_never_stop_an_update(uk):
@@ -689,3 +695,25 @@ def test_ki165_the_same_commit_under_another_os_name_is_not_the_loaded_update(uk
     uk.run = other_os
     assert uk.main(["x", "apply", "uupd"]) == 1
     assert any(p == 3 and "went away" in msg for p, msg in uk.logged)
+
+
+def test_ki165_a_change_the_user_made_on_the_running_version_is_not_removed(uk, tmp_path):
+    """Review of E-281: the loaded update went away after the change, and the next start is the running version with a package the user
+    layered meanwhile (`rpm-ostree install`). Its commit is its own, its version the running one: it is not removed."""
+    pc = on(uk, PC(tmp_path, V8, ROOT + PROTECTED, local_changes=True))
+    assert uk.main(["x", "before", "uupd"]) == 0
+    pc.update("0.1.9", kd(PROTECTED + ["init_on_free=1"]))
+    real = pc.run
+
+    def user_install(cmd, timeout=30):
+        r = real(cmd, timeout)
+        if cmd[1:2] == ["kargs"]:
+            booted = next(d for d in pc.deps if d["booted"])
+            pc.deps = [x for x in pc.deps if not x.get("staged")]
+            pc.add("0.1.8", V8, ROOT + PROTECTED, staged=True, checksum=booted["base-checksum"])
+        return r
+    uk.run = user_install
+    assert uk.main(["x", "apply", "uupd"]) == 1
+    assert ["rpm-ostree", "cleanup", "--pending"] not in pc.calls
+    assert pc.staged()["version"] == "0.1.8"
+    assert any(p == 3 and "If you did not make it" in msg for p, msg in uk.logged)

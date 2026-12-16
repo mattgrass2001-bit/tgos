@@ -249,8 +249,15 @@ def apply(unit: str) -> int:
     if now is None or now.get("osname") != new.get("osname") or image(now) != image(new):
         # The loaded update went away between the two questions (removed by the other updater, or by the user), and rpm-ostree put
         # the change on a copy of the running version instead: that copy must not start.
-        if now is not None and now.get("osname") == booted.get("osname") and image(now) == image(booted):
+        if now is not None and now.get("checksum") == booted.get("checksum"):
             run(["rpm-ostree", "cleanup", "--pending"], 120)
+        elif now is not None and now.get("osname") == booted.get("osname") and image(now) == image(booted):
+            # With layered packages that copy has a commit of its own, and so has a change the user made meanwhile with `rpm-ostree
+            # install`: the two cannot be told apart here, so nothing is removed (KI-165).
+            log(3, f"the loaded update {name} went away while its kernel parameters were changed. The next start is now the running "
+                   "version with other parameters or packages, perhaps a copy that rpm-ostree made for this change. If you did not "
+                   "make it, remove it before the restart: sudo rpm-ostree cleanup --pending")
+            return 1
         log(3, f"the loaded update {name} went away while its kernel parameters were changed; nothing is loaded from this run")
         return 1
     follow(now)

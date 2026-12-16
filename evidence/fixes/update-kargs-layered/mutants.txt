@@ -1,8 +1,9 @@
-CAUGHT post-check by checksum: 1 failed in 0.08s
-CAUGHT next start only if staged: 1 failed, 120 passed in 0.97s
-CAUGHT no osname check after kargs: 1 failed, 126 passed in 0.96s
-CAUGHT cleanup by checksum: 1 failed, 88 passed in 0.68s
-CAUGHT cleanup always: 1 failed, 122 passed in 1.00s
-CAUGHT image ignores base: 1 failed in 0.32s
-CAUGHT booted deps[0] accepted: 1 failed, 124 passed in 1.07s
-7 of 7 caught
+CAUGHT post-check by checksum: 1 failed in 0.43s
+CAUGHT next start only if staged: 1 failed, 120 passed in 1.16s
+CAUGHT no osname check after kargs: 1 failed, 126 passed in 1.53s
+CAUGHT cleanup by version: 1 failed, 88 passed in 0.54s
+CAUGHT cleanup always: 1 failed, 88 passed in 0.72s
+CAUGHT no advice for a layered copy: 1 failed, 88 passed in 0.78s
+CAUGHT image ignores base: 1 failed in 0.31s
+CAUGHT booted deps[0] accepted: 1 failed, 124 passed in 0.96s
+8 of 8 caught

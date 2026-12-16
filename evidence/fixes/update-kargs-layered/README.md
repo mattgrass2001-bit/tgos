@@ -15,32 +15,44 @@ version's commit and stays, so the error needs a layered package, as the develop
 being staged, as E-242's reading of the printed status said, is left to E-242's record; the fix covers both.
 
 **Effect.** A false error line in the journal at every update that changes TGOS's kernel parameters, on PCs with layered packages.
-Nothing is lost: the parameters are changed and the update starts. A second, hidden effect in the same branch: had the loaded update
-really gone away, the program would not have removed the copy of the running version that rpm-ostree then makes, since that copy has a
-new layered commit too.
+Nothing is lost: the parameters are changed and the update starts. In the same branch, by the same reading: had the loaded update
+really gone away, the copy of the running version that rpm-ostree then makes has a layered commit of its own, so the program did not
+remove it, and its message said "nothing is loaded from this run".
 
 **Fix** (`image/files/usr/libexec/tgos/tgos-update-kargs`):
 - `image(d)`: a deployment's version is its `base-checksum` where packages are layered on it, else its `checksum`.
 - After `rpm-ostree kargs`, the program takes the next start (`deployments[0]`, staged or not, never the running one) and checks
-  that it is the same OS and the same version as the update it changed. If not, the same error as before. It removes that next start
-  with `rpm-ostree cleanup --pending` only if it is a copy of the running version (same OS, same version).
-- Everything else is unchanged: which update this run loaded is still read from the staged deployment, and the early check "the
-  running version with other parameters" still compares `checksum`.
+  that it is the same OS and the same version as the update it changed. If not, the same error as before.
+- It removes that next start with `rpm-ostree cleanup --pending` under the same condition as before: only when its commit is the
+  running version's, which is the copy rpm-ostree makes on a PC without layered packages. On a PC with them, such a copy cannot be told
+  from a change the user made meanwhile with `rpm-ostree install` (both have a commit of their own and the running version's base).
+  The first version of this fix removed it there too; the independent review found that this would remove the user's change. Now
+  nothing is removed in that case, and the error says that the next start is the running version with other parameters or packages,
+  and how to remove it if the user did not make it.
+- Everything else is unchanged. Which update this run loaded is still read from the staged deployment. The early check "the running
+  version with other parameters" still compares `checksum`: on a PC with layered packages a staged deployment of the running version
+  passes it, but its kargs.d is the running version's, so the program finds nothing to change and runs no `rpm-ostree kargs`.
 
 **Tests** ([tests/test_update_kargs.py](../../../tests/test_update_kargs.py)).
 - The stand-in for rpm-ostree now models layering: a deployment has `checksum` (the layered commit) and `base-checksum` (the version's
   commit), and `rpm-ostree kargs` makes a new layered commit. `rpm-ostree cleanup --pending` removes every deployment before the
   running one, staged or not.
 - Every test runs twice, "layered" and "plain" (without local changes, as before).
-- Five new tests:
+- Six new tests:
   - the KI-165 case;
-  - a changed update that is pending rather than staged;
+  - a changed update that is pending rather than staged (rpm-ostree's source stages it; this guards the other case);
   - another version as the next start after the change: an error, and nothing removed;
   - the running version as the next start after the change: an error, and no cleanup;
-  - the same commit under another OS name.
-- **On the old program 18 of 128 fail** ([old-code.txt](old-code.txt)): the layered runs of eight existing tests (among them the copy
-  of the running version that was not removed) and all ten runs of the new tests. On the new one all 128 pass.
-- **Planted faults: 7 of 7 caught** ([mutants.py](mutants.py), [mutants.txt](mutants.txt)).
+  - the same commit under another OS name;
+  - a change the user made on the running version meanwhile: not removed, and the error says how to remove it (the review's case).
+- The test of an update that went away now expects, on a layered PC, no cleanup and the advice; on a plain PC, the cleanup as before.
+- **On the old program 20 of 130 fail** ([old-code.txt](old-code.txt)): the layered runs of 13 existing cases and 7 runs of the new
+  tests. On the new one all 130 pass.
+- **Planted faults: 8 of 8 caught** ([mutants.py](mutants.py), [mutants.txt](mutants.txt)), among them removing by version (the
+  first version of this fix).
+- An independent review (Sonnet) found no false success or false error in the new check. It found one medium regression in the first
+  version (the user's change removed; fixed as above), one medium inconsistency (the early check; explained above, unchanged), and
+  low points on the stand-in (a doubled staged entry, fixed) and on the records (changed).
 
 **Not shown:**
 - the fix in a VM or on a PC. The next update on the rpm-ostree path that changes a kernel parameter shows it: E-242's case run again
