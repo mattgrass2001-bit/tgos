@@ -1,0 +1,18 @@
+caught build == "release"
+caught ver == new and 
+caught image in DEPLOYMENT_IMAGES and 
+caught and not d.get("problem")
+caught _HEX64.fullmatch(cfs) is not None
+caught d.get("booted") is True
+caught len(booted) != 1
+caught and len(values) == 1
+caught len(seen) >= want
+caught want = need.get(image, 1)
+caught re.search(r"^\[", text, re.M)
+caught not n.isdigit() or int(n) < 1
+caught sudo python3 -I "$d/deployments.py" read'
+caught || rc=$?
+caught trap "rm -rf -- \"\$d\"" EXIT; 
+caught except RecursionError:
+caught and len(values) == 1
+caught <"$REPO/tools/deployments.py"

@@ -8,7 +8,8 @@
 #     --firstboot-only   skip the installation (the VM disk already holds a fresh installation) and continue at the
 #                        first boot from disk (MokManager)
 #
-# Evidence: $EV (default evidence/M5)/tgos-iso-install.txt, tgos-iso-mokmanager.serial, tgos-iso-status.json, tgos-iso-attest.json.
+# Evidence: $EV (default evidence/M5)/tgos-iso-install.txt, tgos-iso-mokmanager.serial, tgos-iso-status.json, tgos-iso-attest.json,
+# deployments.json (tools/deployments.py read on the installed system: K-11's digest, D-115, E-284).
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 need python3 curl
 VM=tgos-iso
@@ -68,6 +69,9 @@ gssh 'set +e
   echo "--- the key file now"; sudo ls -l /boot/efi/TGOS-KERNEL-KEY.cer 2>&1; sudo cmp /etc/pki/akmods/certs/akmods-ublue.der /boot/efi/TGOS-KERNEL-KEY.cer 2>&1 && echo "TGOS-KERNEL-KEY.cer is the kernel key"
   echo "--- tgos mode status"; tgos mode status
   echo "--- bootc status"; sudo bootc status 2>&1 | head -20' 2>&1
+
+step "the installed deployment for K-11 (tools/deployments.py read)"
+"$REPO/lab/record-deployments.sh" "$VM" "$EV/deployments.json" || echo "the read failed (exit $?): see $EV/deployments.json"
 
 step "where the installed system gets its updates from"
 gssh 'sudo tail -2 /root/tgos-ks-update-source.log; sudo bootc status --format=json' >"$EV/tgos-iso-bootc-status.txt" 2>&1
