@@ -23,7 +23,7 @@ PIN = ROOT / "image/files/usr/lib/dracut/modules.d/99tgos-pin"
 PROTECTED = (ROOT / "data/protected-kargs.conf").read_text()
 
 
-def run(tmp_path: Path, script: str, cmdline: str, tpm2: bool, rc: int = 0) -> tuple[int, list[str]]:
+def run(tmp_path: Path, script: str, cmdline: str, tpm2: bool, rc: int = 0, shell: str = "sh") -> tuple[int, list[str]]:
     """Run a copy of the script whose fixed paths point into tmp_path; return its exit code and pcrextend's arguments."""
     log = tmp_path / "pcrextend.log"
     fake = tmp_path / "pcrextend"
@@ -40,7 +40,7 @@ def run(tmp_path: Path, script: str, cmdline: str, tpm2: bool, rc: int = 0) -> t
         text = text.replace(old, new)
     copy = tmp_path / script
     copy.write_text(text)
-    r = subprocess.run(["sh", str(copy)], capture_output=True, text=True, env={"PATH": os.environ.get("PATH", "/usr/bin:/bin")})
+    r = subprocess.run([shell, str(copy)], capture_output=True, text=True, env={"PATH": os.environ.get("PATH", "/usr/bin:/bin")})
     return r.returncode, log.read_text().splitlines() if log.exists() else []
 
 
@@ -109,6 +109,63 @@ def test_the_cap_is_strict_wherever_k11_can_pass(tmp_path, line):
     assert cmd.protected and checks.systemd_reads_protected(cmd), "the line must be one K-11 can accept"
     rc, calls = run(tmp_path, "tgos-pcr-cap.sh", proc, tpm2=True, rc=1)
     assert rc == 1 and calls == ["tgos-emergency"], (line, rc, calls)
+
+
+# Review RB1-1 (second review of B1): systemd unquotes each word before ConditionKernelCommandLine= compares it, so these
+# lines run the barriers and TGOS's measurement although the raw text does not hold tgos.mode=protected.
+SYSTEMD_ONLY = ['tgos.mode="protected"', "tgos.mode=prot''ected", 'tgos.mode=""protected""', "tgos.mode=prot\\ected",
+                'tgos."mode"=protected', 'x=1 "tgos.mode"="protected" y=2']
+
+
+def systemd_sees_word(proc: str) -> bool:
+    """Either of systemd's readings of the line holds the whole word (K-11 asks for both; the barriers run on one)."""
+    from tgos.policy import cmdline as kcmd
+    return any("tgos.mode=protected" in kcmd.systemd_split(proc + "\n", retain_escape=keep) for keep in (True, False))
+
+
+@pytest.mark.parametrize("line", SYSTEMD_ONLY)
+def test_the_cap_is_strict_wherever_systemd_runs_the_barriers(tmp_path, line):
+    """RB1-1: a line whose raw text lacks the word but whose systemd reading has it (so the barriers and
+    tgos-measure-deployment run) gets a strict cap: a failed cap stops the shell."""
+    proc = "BOOT_IMAGE=(hd0,gpt2)/vmlinuz " + line
+    assert "tgos.mode=protected" not in proc and systemd_sees_word(proc), line
+    rc, calls = run(tmp_path, "tgos-pcr-cap.sh", proc, tpm2=True, rc=1)
+    assert rc == 1 and calls == ["tgos-emergency"], (line, rc, calls)
+
+
+def _corpus() -> list[str]:
+    """Lines built from pieces of the word with quotes and backslashes in every place, and some that are no word."""
+    pieces = ["tgos", ".", "mode", "=", "prot", "ected"]
+    marks = ["", '"', "'", "\\", '""', "''"]
+    out = set()
+    for i in range(len(pieces) + 1):
+        for m in marks:
+            for j in range(len(pieces) + 1):
+                for n in marks:
+                    w = pieces[:]
+                    w.insert(i, m)
+                    w.insert(j + (1 if j >= i else 0), n)
+                    out.add("".join(w))
+    out |= {"tgos.mode=general", "tgos-mode=protected", "tgos_mode=protected", "TGOS.mode=protected",
+            "rd.tgos.mode=protected", 'x="a tgos.mode=protected"', "tgos.mode=protecte", "tgos.mode=protected\\"}
+    return sorted(out)
+
+
+@pytest.mark.parametrize("shell", ["sh", "bash"])         # bash is /bin/sh in Fedora's initrd
+def test_the_cap_is_strict_on_every_line_systemd_reads_as_protected(tmp_path, shell):
+    """RB1-1, cross-check over a corpus: wherever either of systemd's readings holds the word, the cap is strict. The
+    cap may be strict on more lines than that; it is never lenient on fewer."""
+    tried = 0
+    for k, word in enumerate(_corpus()):
+        proc = "BOOT_IMAGE=(hd0,gpt2)/vmlinuz rhgb " + word + " quiet"
+        if not systemd_sees_word(proc):
+            continue
+        d = tmp_path / str(k)
+        d.mkdir()
+        rc, calls = run(d, "tgos-pcr-cap.sh", proc, tpm2=True, rc=1, shell=shell)
+        assert rc == 1 and calls == ["tgos-emergency"], (word, rc, calls)
+        tried += 1
+    assert tried >= 40, tried
 
 
 # --- systemd's measured-OS mode stays off; TGOS's own units force measuring on protected starts (review B1) ------------------
@@ -205,3 +262,12 @@ def test_the_initrd_asks_for_verity_only_when_lsattr_shows_it(tmp_path, answer, 
     assert conf.exists() is verity, r.stdout
     if verity:
         assert conf.read_text() == "[composefs]\nenabled = verity\n[sysroot]\nreadonly = true\n"
+
+
+@pytest.mark.parametrize("shell", ["sh", "bash"])
+@pytest.mark.parametrize("line", ["tgos.mode=general", "rhgb quiet", 'x="tgos.mode=general" y=protected'])
+def test_the_cap_stays_lenient_where_the_word_is_not_named(tmp_path, shell, line):
+    """RB1-1's fix takes quotes and backslashes out before it looks, nothing more: a General start keeps its shell
+    when the extend fails."""
+    rc, calls = run(tmp_path, "tgos-pcr-cap.sh", "BOOT_IMAGE=(hd0,gpt2)/vmlinuz " + line, tpm2=True, rc=1, shell=shell)
+    assert rc == 0 and calls == ["--graceful tgos-emergency"], (line, rc, calls)
