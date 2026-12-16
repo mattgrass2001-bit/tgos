@@ -380,7 +380,10 @@ MokManager with reference digests, and it judges the command line. The rest is o
 - **Initrd.** GRUB hashes it into PCR 9. Since 0.1.9 (on `dev`, unreleased; E-211, [D-106](decisions.md#d-106)) K-10
   compares it, and the kernel, with the digests each release publishes (`data/reference/boot-files.json`), on TGOS
   Protected Gaming Mode boots: an exchanged initrd, a second initrd file after it, or an unlisted kernel give `not_met`
-  (UNIT on VIRTUAL vectors; a test runs it through the real verifier). Still open: a boot that drops
+  (UNIT on VIRTUAL vectors; a test runs it through the real verifier). Since E-245 ([KI-147](known-issues.md)) K-10 also
+  requires GRUB's one `initrd` command after the kernel, with file names as arguments, so that the published initrd
+  measured by another command, or by an `initrd` command that then fails, does not pass (UNIT; THEORETICAL on GRUB's side).
+  K-10 cannot see whether GRUB could still allocate and read the files after measuring them (review RK-3). Still open: a boot that drops
   `tgos.mode=protected` is judged like any distribution (D-009), so root can rebuild the initrd, remove that one word and
   keep `met` (review RB-1). A relying party that wants an unchanged TGOS release must ask for K-10 = pass and PM-1 = pass.
 - **Deployment.** `ostree=`, `roothash=`, `usrhash=` and `systemd.verity_*` select what is mounted as the system. K-6 does

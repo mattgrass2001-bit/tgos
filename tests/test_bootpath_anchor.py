@@ -505,8 +505,12 @@ def test_pcr9_labels_and_pcr8_initrd_are_recorded_from_the_genuine_vector():
     assert not measured.tgos_boot_path(uki, S.WK.shims).ok
 
 
-def test_initrd_parsing_handles_newc_and_later_commands():
-    assert measured._initrd_files(["initrd /a.img", "echo x", "initrd newc:early:/b.img /c.img"]) == ["/b.img", "/c.img"]
+def test_initrd_parsing_keeps_every_argument_of_the_last_command():
+    # KI-147 (E-245): a 'newc:NAME:PATH' component is kept as written (the kernel does not get PATH as its initrd), and an
+    # argument that starts with '-' is one more file (GRUB's 'initrd' takes no options); K-10 refuses both.
+    assert measured._initrd_files(["initrd /a.img", "echo x", "initrd newc:early:/b.img /c.img"]) == \
+        ["newc:early:/b.img", "/c.img"]
+    assert measured._initrd_files(["initrd /a.img -x"]) == ["/a.img", "-x"]
     assert measured._initrd_files(["insmod gzio"]) == []
 
 

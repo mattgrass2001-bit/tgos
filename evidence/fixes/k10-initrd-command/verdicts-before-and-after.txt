@@ -1,0 +1,14 @@
+== src of dev 47f2ac0 (before the fix)
+genuine 0.1.8 boot                                   K-10 pass  verdict met      failing []
+B-1 initrd newc:x:<published>                        K-10 pass  verdict met      failing []
+B-2 initrd <published> -x                            K-10 pass  verdict met      failing []
+B-2 initrd <published> '' (empty word)               K-10 pass  verdict met      failing []
+B-3 initrd (hd0,gpt3)/missing.img; cat <published>   K-10 pass  verdict not_met  failing ['MB-2', 'K-1']
+B-3 as above, PCR 9 label renamed                    K-10 pass  verdict met      failing []
+== src of the fix
+genuine 0.1.8 boot                                   K-10 pass  verdict met      failing []
+B-1 initrd newc:x:<published>                        K-10 fail  verdict not_met  failing ['MB-2', 'K-1', 'K-10']
+B-2 initrd <published> -x                            K-10 fail  verdict not_met  failing ['MB-2', 'K-1', 'K-10']
+B-2 initrd <published> '' (empty word)               K-10 fail  verdict not_met  failing ['MB-2', 'K-1', 'K-10']
+B-3 initrd (hd0,gpt3)/missing.img; cat <published>   K-10 fail  verdict not_met  failing ['MB-2', 'K-1', 'K-10']
+B-3 as above, PCR 9 label renamed                    K-10 fail  verdict not_met  failing ['K-10']

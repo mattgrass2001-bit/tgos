@@ -3104,7 +3104,9 @@ Open decisions that only the project's owner can take are not recorded here unti
      published images or the bases). The image build stops if the image's own files are not listed (section 8b).
   2. K-10 passes when the PCR 4 kernel of TGOS's path (shim, GRUB, kernel) is a listed kernel that no entry of any list
      withdraws; that entry's kernel file occurs exactly once among the PCR 9 extensions; directly after it come exactly
-     the entry's initrd digests and nothing else; GRUB's last `initrd` command after `linux` (PCR 8) names as many files;
+     the entry's initrd digests and nothing else; after the kernel's command line GRUB ran exactly one `initrd` command
+     (PCR 8), whose arguments start like file names and are as many as the entry's initrd files (E-245 narrowed this
+     from "GRUB's last `initrd` command names as many files", [KI-147](known-issues.md));
      and PCR 4, 8 and 9 are bound to the TPM. Only digests that replay binds are read: PCR 9's labels and event types are
      not. A missing or unreadable list fails (fail closed).
   3. K-10 counts in the verdict but is n/a unless the measured command line carries `tgos.mode=protected`, as PM-2.
