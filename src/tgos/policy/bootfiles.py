@@ -291,7 +291,8 @@ def initrd_bypass_problems(cmd) -> list[str]:
     initrdmem= points the kernel at memory. Then such a kernel panics in mount_root() before any user-space program runs,
     and nothing is left to answer a challenge with that boot's PCRs. That also rests on the kernel's build: no built-in
     initramfs (CONFIG_INITRAMFS_SOURCE=""), no built-in command line (CONFIG_CMDLINE_BOOL off) and no embedded bootconfig,
-    as read from the 0.1.7 and 0.1.8 images (evidence/fixes/ki150/kernel-config.txt; review RK5-1).
+    as read from the 0.1.7 and 0.1.8 images (evidence/fixes/ki150/kernel-config.txt; review RK5-1), and checked in every
+    image build and by tools/bootfiles.py since E-254 (kernel_config_problems()).
     K-10 needs this because it cannot prove that GRUB gave the kernel the initrd it measured: GRUB reads files outside
     measured commands in more ways than one (gfxmenu and rescue mode, KI-149; the write hooks of variables that a 'for'
     loop sets, which PCR 8 never shows, KI-150), and Fedora's menu code boots after an entry whose last statement ran no
@@ -484,10 +485,81 @@ def image_boot_files(root: Path) -> list[dict]:
     return out
 
 
+# D-125 (initrd_bypass_problems) holds only for a kernel built without an initramfs of its own (which would start user
+# space with no initrd file at all), without kernel parameters of its own and without an embedded boot configuration (both
+# add parameters that GRUB's measured command line does not show). The kernels of 0.1.7, 0.1.8 and the bases of the next
+# build are built that way (evidence/fixes/ki150/kernel-config.txt, E-254). The image build (check_image_root) and
+# tools/bootfiles.py read the kernel's own record of its build, usr/lib/modules/<version>/config from the same kernel-core
+# package, and refuse any other: Kconfig writes every visible option of an x86-64 build, so the options below are named
+# in the file whether they are on or off, and a file that does not name them is not taken. The record is what the
+# package says about its kernel; nothing here reads the options out of vmlinuz.
+KERNEL_CONFIG_REQUIRED = {
+    "CONFIG_X86_64": ("y", "an x86-64 kernel (D-125 follows the x86 kernel's code)"),
+    "CONFIG_BLK_DEV_INITRD": ("y", "initrd support (D-125 was shown for kernels that have it)"),
+    "CONFIG_INITRAMFS_SOURCE": ('""', "no initramfs of its own: a built-in one runs its /init with no initrd file"),
+}
+KERNEL_CONFIG_OFF = {
+    "CONFIG_CMDLINE_BOOL": "no kernel parameters of its own, which GRUB's measured command line would not show",
+}
+KERNEL_CONFIG_ABSENT = {          # set only when an option above is on; any value is refused
+    "CONFIG_CMDLINE": "kernel parameters of its own",
+    "CONFIG_CMDLINE_OVERRIDE": "kernel parameters of its own that replace the boot loader's",
+    "CONFIG_BOOT_CONFIG_EMBED": "an embedded boot configuration, which adds kernel parameters",
+    "CONFIG_BOOT_CONFIG_EMBED_FILE": "an embedded boot configuration, which adds kernel parameters",
+}
+KERNEL_CONFIG_LIMIT = 4 << 20     # a kernel's config is about 300 KB
+_CONFIG_SET = re.compile(r"(CONFIG_[A-Za-z0-9_]+)=(.*)")
+_CONFIG_OFF = re.compile(r"# (CONFIG_[A-Za-z0-9_]+) is not set")
+
+
+def kernel_config_problems(text: str) -> list[str]:
+    """Why a kernel built with this Kconfig file (usr/lib/modules/<version>/config) is not one that D-125 holds for.
+    [] when it is: see KERNEL_CONFIG_REQUIRED, _OFF and _ABSENT. An option named twice is refused (Kconfig reads the last
+    one; a file written by Kconfig names each once)."""
+    values: dict[str, str] = {}
+    off: set[str] = set()
+    problems = []
+    for line in text.splitlines():
+        m = _CONFIG_SET.fullmatch(line) or _CONFIG_OFF.fullmatch(line)
+        if not m:
+            continue
+        key = m[1]
+        if key in values or key in off:
+            problems.append(f"{key} is named twice")
+        if m.re is _CONFIG_SET:
+            values[key] = m[2]
+        else:
+            off.add(key)
+    for key, (want, why) in KERNEL_CONFIG_REQUIRED.items():
+        if values.get(key) != want:
+            got = f"{key}={values[key][:60]}" if key in values else f"{key} {'is not set' if key in off else 'is not named'}"
+            problems.append(f"{got}; D-125 needs {key}={want}: {why}")
+    for key, why in KERNEL_CONFIG_OFF.items():
+        if key not in off:
+            got = f"{key}={values[key][:60]}" if key in values else f"{key} is not named"
+            problems.append(f"{got}; D-125 needs '# {key} is not set': {why}")
+    for key, why in KERNEL_CONFIG_ABSENT.items():
+        if key in values:
+            problems.append(f"{key}={values[key][:60]}: {why}; D-125 needs none")
+    return problems
+
+
+def kernel_config_file_problems(path: Path) -> list[str]:
+    """kernel_config_problems() of a kernel's config file in an image root; a missing, linked or oversized file is a
+    problem, too (nothing then shows how the kernel was built)."""
+    if path.is_symlink():
+        return [f"{path.name} is a symbolic link (a mounted image's absolute link would read this machine's file); not read"]
+    if not path.is_file():
+        return [f"no {path.name} next to vmlinuz, so nothing shows how the kernel was built (D-125)"]
+    if path.stat().st_size > KERNEL_CONFIG_LIMIT:
+        return [f"{path.name} is larger than {KERNEL_CONFIG_LIMIT} bytes; not read"]
+    return kernel_config_problems(path.read_text(encoding="utf-8", errors="replace"))
+
+
 def check_image_root(root: Path, image: str, reference: BootFilesList) -> list[str]:
     """Why the image at `root` is not covered by `reference` (empty: every kernel and initramfs it holds is listed for
-    `image`, not withdrawn). The build stops on any reason: an image whose own files are not published boots to K-10
-    FAIL."""
+    `image`, not withdrawn, and every kernel was built as D-125 needs). The build stops on any reason: an image whose own
+    files are not published boots to K-10 FAIL, and K-10's D-125 rule says nothing about a kernel built otherwise."""
     try:
         found = image_boot_files(root)
     except ValueError as exc:             # a symbolic link, or a vmlinuz that is no PE image (AuthenticodeError)
@@ -496,6 +568,8 @@ def check_image_root(root: Path, image: str, reference: BootFilesList) -> list[s
         return [f"no /usr/lib/modules/<version>/ with vmlinuz and initramfs.img under {root}"]
     problems = []
     for b in found:
+        config = Path(root) / "usr/lib/modules" / b["kernel_version"] / "config"
+        problems += [f"{image} {b['kernel_version']}: {p}" for p in kernel_config_file_problems(config)]
         initrd = tuple(f["sha256"] for f in b["initrd"])
         listed = [e for e in reference.entries if e.image == image and e.kernel_version == b["kernel_version"]
                   and e.vmlinuz_sha256 == b["vmlinuz_sha256"] and e.initrd_sha256 == initrd
