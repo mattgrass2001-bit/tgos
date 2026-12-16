@@ -1,4 +1,4 @@
-# The development PC's first start of 0.1.8 (PHYSICAL, 2026-12-16)
+# E-280: the development PC's first start of 0.1.8 (PHYSICAL, 2026-12-16)
 
 The owner restarted the development PC at about 14:42 UTC into 0.1.8, which had been staged since 2026-12-15 (E-148). This folder is
 `tools/first-start-report.py --ek-template` from `dev` at bd89922, run once as root 113 s after the start (14:43 UTC), exactly as the

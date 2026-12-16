@@ -54,7 +54,10 @@ with its level today:
   with the key entry, so compare its size with the firmware's log area; on a PC with Windows installed from the 0.1.8 ISO, check
   `/root/tgos-ks-clock.log` and Windows' time ([physical-validation.md](physical-validation.md)). `sudo python3 -I
   tools/first-start-report.py` checks these at once, read-only, and writes a folder ready to commit (E-225, UNIT,
-  [record](../evidence/fixes/first-start-report/README.md)); the dashboard and Windows' time stay checks by eye.
+  [record](../evidence/fixes/first-start-report/README.md)); the dashboard and Windows' time stay checks by eye. *Later, 2026-12-16:* seen on
+  the development PC (E-280, PHYSICAL, [record](../evidence/physical/first-start-0.1.8-2026-12-16/README.md)): exit 0, every row PASS, the start's check `met` after waiting 0.11 s
+  for `plymouthd`, no warning, the event log 52,528 bytes against a LAML of 65,536. Not checked: the dashboard by eye; this PC's
+  Windows was not installed from the 0.1.8 ISO.
 - **Suspend and resume on the real PC, with the monitor off** (needs the owner; THEORETICAL until then). The development PC has
   never been suspended; its kernel's default sleep is `deep` (S3). After the resume the screen must come back, and the AMD card's
   `power/control` must still read `on`. The rule of [D-055](decisions.md#d-055) is written for the card's runtime power-down; that it

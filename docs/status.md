@@ -140,7 +140,7 @@ and MB-3 were `unknown`, as designed: an attester's claim cannot prove them.
 | `ujust tgos-updates back`: one command goes back from a version that causes trouble; the daily update skips only that version (D-085; `dev` only, unreleased) | UNIT; VIRTUAL: all 88 checks of the second lab run | E-170, [record](../evidence/fixes/updates-back/README.md), [first lab run](../evidence/fixes/updates-back/README.md#the-lab-run-virtual-2026-12-15), second lab run E-201, [record](../evidence/fixes/updates-back/e201/README.md) | On a PC |
 | `ujust tgos-updates status`: what updates do on this PC, in words (held, developer builds, skipped versions, the daily update), without a change or a password (D-111; `dev` only, unreleased) | UNIT | E-223, [record](../evidence/fixes/updates-status/README.md) | On a PC |
 | A new version whose first start never reaches greenboot's health check (a hang, a kernel panic, an emergency shell) is counted too: TGOS starts greenboot's count at the shutdown that writes the update into the boot menu, the previous version starts at the fifth start, and updates skip the version left (KI-10, D-112; `dev` only, unreleased) | UNIT; VIRTUAL (an emergency shell only: four starts, the previous version at the fifth, the version listed, the login note written) | E-224, [record](../evidence/fixes/count-starts/README.md); E-204, [lab run](../evidence/fixes/count-starts/vm-e204/README.md) | On a PC; other kinds of hang (a kernel panic, `rd.break`); a later update skipping the version and the notice on a desktop; whether a login of two minutes or more during a count ends it (Fedora's `grub-boot-success.timer` is shipped and enabled globally; on `dev` it no longer runs where greenboot is installed, KI-117, E-227, [D-113](decisions.md#d-113), UNIT; seen in a lab VM, E-207, VIRTUAL: skipped with the drop-in, without it the timer wrote 1 on a writable `/boot`; not during a count, not on a PC) |
-| `tools/first-start-report.py`: a read-only report of a PC's first start of a new version (version, the start's own status check, `tgos status`, greenboot, the graphics card's rule, boot entries, event log, TPM), with the PC's names and ids replaced, ready to commit as evidence (roadmap tasks 2 and 3). With `--ek-template` it also makes the agent's transient endorsement key once and records only its template and D-123's answer | UNIT; PHYSICAL, two read-only runs before the first start (0.1.7 running); `--ek-template` UNIT only | E-225, [record](../evidence/fixes/first-start-report/README.md); E-205, [baseline](../evidence/fixes/first-start-report/baseline-0.1.7/README.md); E-228, [record](../evidence/fixes/first-start-ek-template/README.md) | **Yes**: a run on the development PC at its first start of 0.1.8 |
+| `tools/first-start-report.py`: a read-only report of a PC's first start of a new version (version, the start's own status check, `tgos status`, greenboot, the graphics card's rule, boot entries, event log, TPM), with the PC's names and ids replaced, ready to commit as evidence (roadmap tasks 2 and 3). With `--ek-template` it also makes the agent's transient endorsement key once and records only its template and D-123's answer | UNIT; PHYSICAL, two read-only runs before the first start (0.1.7 running), and one at the development PC's first start of 0.1.8 with `--ek-template` (exit 0, every row PASS, template L-1 accepted, E-280) | E-225, [record](../evidence/fixes/first-start-report/README.md); E-205, [baseline](../evidence/fixes/first-start-report/baseline-0.1.7/README.md); E-228, [record](../evidence/fixes/first-start-ek-template/README.md); E-280, [first start](../evidence/physical/first-start-0.1.8-2026-12-16/README.md) | On other PCs |
 | A new version's protected kernel parameters reach a PC with local rpm-ostree changes when the daily update or the updater app loads it (KI-08, D-060; 0.1.8) | UNIT | E-130, [record](../evidence/fixes/update-kargs/README.md) | **Yes**: a change of version on this path in a VM; the first real PC takes this path |
 | rpm-ostree asks for an administrator's password before a desktop program changes the next start or keeps root's update from it; the update keys and the rule are put back at every start, also when a FIFO or a huge file is in their place (KI-96, KI-100, KI-101, D-071, D-072; `dev` only, unreleased) | UNIT; not closed: uupd's load, memory and metered-network checks (its lock file is made root's alone, **[UNTESTED]** on a running system) | E-152, [record](../evidence/audit-2026-12-15/second-audit/fixes/updates.md) | **Yes**: polkitd and the unit in a VM, then the real PC |
 | NVIDIA image | VIRTUAL, without an NVIDIA card; **[UNTESTED]** on a real GPU | E-059; 0.1.8: E-144, `ujust tgos-updates nvidia` and back from GitHub (17 checks, [log](../evidence/M5/0.1.8/github-nvidia.txt)) | **Yes** |
@@ -169,9 +169,10 @@ and MB-3 were `unknown`, as designed: an attester's claim cannot prove them.
 
 ## Real hardware
 
-One PC so far: the development PC (Intel PTT, an AMD Radeon RX 9070 XT and Intel graphics). It runs TGOS 0.1.7 next to
-Windows 11. 0.1.8 is staged for its next start, by the PC's own update path, and has not been seen running there (E-148,
-PHYSICAL, [record](../evidence/physical/stage-0.1.8-2026-12-15.md); roadmap task 3). It belongs to the project's owner, who plays games on it. The rules for it are rule 5 of
+One PC so far: the development PC (Intel PTT, an AMD Radeon RX 9070 XT and Intel graphics). It runs TGOS 0.1.8 next to
+Windows 11 since 2026-12-16 14:42 UTC, and 0.1.7 is its other entry. 0.1.8 came by the PC's own update path, staged on 2026-12-15
+(E-148, PHYSICAL, [record](../evidence/physical/stage-0.1.8-2026-12-15.md)); at its first start every checked row of the
+first-start report passed (E-280, PHYSICAL, [record](../evidence/physical/first-start-0.1.8-2026-12-16/README.md); roadmap task 3). It belongs to the project's owner, who plays games on it. The rules for it are rule 5 of
 [CLAUDE.md](../CLAUDE.md). It is not "physically validated", because steps 4 to 6 of the protocol are not complete.
 
 | Step of [physical-validation.md](physical-validation.md) | State on this PC |
@@ -179,7 +180,7 @@ PHYSICAL, [record](../evidence/physical/stage-0.1.8-2026-12-15.md); roadmap task
 | 0 Check from Windows before installing | PHYSICAL (E-053) |
 | 1 Firmware settings | Secure Boot, PTT and VT-d on. Whether every setting was recorded: [UNVERIFIED] |
 | 2 Install | PHYSICAL, at the second try (E-062, E-063) |
-| 3 Local status | PHYSICAL, `met` after the login (E-064) |
+| 3 Local status | PHYSICAL, `met` after the login (E-064); on 0.1.8 `met` also in the status check during the start (E-280) |
 | 4 Attest, verifier on a second machine | Partly: the verifier ran on the same PC (E-064) |
 | 5 Attacks without a restart (`lab/suite/physical.py`) | PHYSICAL, 13 passed, 0 failed (E-067), with the version before its refactoring |
 | 6 The tests that need a restart, General mode among them (`lab/suite/physical_restarts.py`) | Not run on the PC (roadmap task 1). Rehearsed in a lab VM on 2026-12-15 (VIRTUAL, E-175, [record](../evidence/fixes/restart-tests/rehearsal-2026-12-15/README.md)); the program refuses a real PC until the safety review with the VM |
@@ -191,14 +192,16 @@ The steps were renumbered on 2026-12-15 (E-175): step 5 was General mode by hand
 Starts so far: the PC's journal holds 10 starts of 0.1.7 from 2026-12-10 to 2026-12-14, all in Protected Gaming Mode. All
 9 starts that reached the status check during the start said `not_met` (KI-01). Only the first start was checked again
 after the login (`met`) ([all starts](../evidence/physical/starts-2026-12-10-to-14.txt)). The daily update ran from its
-timer on 2026-12-11 (E-069) and found no newer version.
+timer on 2026-12-11 (E-069) and found no newer version. The first start of 0.1.8 (2026-12-16) said `met` in the status check
+during the start, at 13.0 s after a wait of 0.11 s for `plymouthd` (KI-01's fix; PHYSICAL, one start, E-280).
 
 The screen did not come back after the monitor had dropped its connection in 2 of these 10 starts: amdgpu powers the
 Radeon down through ATPX, a laptop's switch that this board's BIOS offers and cannot work (KI-80, E-120). Since
 2026-12-14 08:39 a workaround by hand keeps the card powered: `power/control` is `on` until the next start, and
 `amdgpu.runpm=0` was staged for the next start. Since then the screen came back twice, after 7 h 26 min and 57 min
-(PHYSICAL). The fix is in 0.1.8 (D-055); it has not run at a start of the real PC. The 0.1.8 staged on the PC has
-`amdgpu.runpm=0` removed, so the fix, not the workaround, will keep the card powered (E-148).
+(PHYSICAL). The fix is in 0.1.8 (D-055). At the first start of 0.1.8 it kept the card powered: "runtime power management
+switched off for this boot", `power/control` `on`, and no `amdgpu.runpm=0` on the command line (E-148 removed it; PHYSICAL,
+E-280). That the screen comes back after a monitor sleep with the fix alone has not been seen yet.
 
 ## The lab
 
