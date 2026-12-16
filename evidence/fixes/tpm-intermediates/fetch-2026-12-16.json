@@ -1,0 +1,272 @@
+[
+ {
+  "vendor": "IFX",
+  "name": "Infineon OPTIGA(TM) ECC Manufacturing CA 021",
+  "uri": "https://pki.infineon.com/OptigaEccMfrCA021/OptigaEccMfrCA021.crt",
+  "http": "200",
+  "file": "OptigaEccMfrCA021.crt",
+  "sha256_file": "4ae6bdecb6048cb63f787b04ca4d07a0ad972e5b4e31524bf1ad92ed467ab6f7",
+  "sha256_listed": "4ae6bdecb6048cb63f787b04ca4d07a0ad972e5b4e31524bf1ad92ed467ab6f7"
+ },
+ {
+  "vendor": "IFX",
+  "name": "Infineon OPTIGA(TM) TPM 2.0 ECC CA 059",
+  "uri": "https://pki.infineon.com/OptigaEccMfrCA059/OptigaEccMfrCA059.crt",
+  "http": "200",
+  "file": "OptigaEccMfrCA059.crt",
+  "sha256_file": "2cf44f32fa67c460493e11dce1af849d57e4f919ff5583fd71c56d8cca3a2f0c",
+  "sha256_listed": "2cf44f32fa67c460493e11dce1af849d57e4f919ff5583fd71c56d8cca3a2f0c"
+ },
+ {
+  "vendor": "IFX",
+  "name": "Infineon OPTIGA(TM) TPM 2.0 ECC CA 066",
+  "uri": "https://pki.infineon.com/OptigaEccMfrCA066/OptigaEccMfrCA066.crt",
+  "http": "200",
+  "file": "OptigaEccMfrCA066.crt",
+  "sha256_file": "f4d2ad7c44492444ba5623ad9c48e6f3ff68c938c505ab7166587734b49d7bab",
+  "sha256_listed": "f4d2ad7c44492444ba5623ad9c48e6f3ff68c938c505ab7166587734b49d7bab"
+ },
+ {
+  "vendor": "IFX",
+  "name": "Infineon OPTIGA(TM) TPM 2.0 ECC CA 071",
+  "uri": "https://pki.infineon.com/OptigaEccMfrCA071/OptigaEccMfrCA071.crt",
+  "http": "200",
+  "file": "OptigaEccMfrCA071.crt",
+  "sha256_file": "4af52c81fd383f676f7e207f8d4446c1c0b9ca58e3d76f97806d635958e3b441",
+  "sha256_listed": "4af52c81fd383f676f7e207f8d4446c1c0b9ca58e3d76f97806d635958e3b441"
+ },
+ {
+  "vendor": "IFX",
+  "name": "Infineon OPTIGA(TM) TPM 2.0 ECC CA 074",
+  "uri": "https://pki.infineon.com/OptigaEccMfrCA074/OptigaEccMfrCA074.crt",
+  "http": "200",
+  "file": "OptigaEccMfrCA074.crt",
+  "sha256_file": "6ee2453cbae681043e3b12d01b495c06aec4ed379842ade146b4477f486c5254",
+  "sha256_listed": "6ee2453cbae681043e3b12d01b495c06aec4ed379842ade146b4477f486c5254"
+ },
+ {
+  "vendor": "IFX",
+  "name": "Infineon OPTIGA(TM) TPM 2.0 ECC CA 075",
+  "uri": "https://pki.infineon.com/OptigaEccMfrCA075/OptigaEccMfrCA075.crt",
+  "http": "200",
+  "file": "OptigaEccMfrCA075.crt",
+  "sha256_file": "73aa50c81ea4395eac55c0b69d58c5ec5aaf32faa259172f537ccd9d504e7780",
+  "sha256_listed": "73aa50c81ea4395eac55c0b69d58c5ec5aaf32faa259172f537ccd9d504e7780"
+ },
+ {
+  "vendor": "IFX",
+  "name": "Infineon OPTIGA(TM) TPM 2.0 ECC CA 077",
+  "uri": "https://pki.infineon.com/OptigaEccMfrCA077/OptigaEccMfrCA077.crt",
+  "http": "200",
+  "file": "OptigaEccMfrCA077.crt",
+  "sha256_file": "f53b8b0e97c66198f481674845d37780a6fdbb0233ee611ed57fbbff663acea5",
+  "sha256_listed": "f53b8b0e97c66198f481674845d37780a6fdbb0233ee611ed57fbbff663acea5"
+ },
+ {
+  "vendor": "IFX",
+  "name": "Infineon OPTIGA(TM) TPM 2.0 ECC CA 078",
+  "uri": "https://pki.infineon.com/OptigaEccMfrCA078/OptigaEccMfrCA078.crt",
+  "http": "200",
+  "file": "OptigaEccMfrCA078.crt",
+  "sha256_file": "3487ebbb5e396cfe76b16db08df3e473b66ab46d63ab996a1d62ce97f93f8c8c",
+  "sha256_listed": "3487ebbb5e396cfe76b16db08df3e473b66ab46d63ab996a1d62ce97f93f8c8c"
+ },
+ {
+  "vendor": "IFX",
+  "name": "Infineon OPTIGA(TM) TPM 2.0 ECC CA 081",
+  "uri": "https://pki.infineon.com/OptigaEccMfrCA081/OptigaEccMfrCA081.crt",
+  "http": "200",
+  "file": "OptigaEccMfrCA081.crt",
+  "sha256_file": "4a80e31f8339f342c47d6e41e342f1e685d3e701b47bf322897c699dce27db1d",
+  "sha256_listed": "4a80e31f8339f342c47d6e41e342f1e685d3e701b47bf322897c699dce27db1d"
+ },
+ {
+  "vendor": "IFX",
+  "name": "Infineon OPTIGA(TM) TPM 2.0 ECC CA 084",
+  "uri": "https://pki.infineon.com/OptigaEccMfrCA084/OptigaEccMfrCA084.crt",
+  "http": "200",
+  "file": "OptigaEccMfrCA084.crt",
+  "sha256_file": "7a09cc8fcd2244974135b704d8a292862119133fd433cc2b924a0e88a5389433",
+  "sha256_listed": "7a09cc8fcd2244974135b704d8a292862119133fd433cc2b924a0e88a5389433"
+ },
+ {
+  "vendor": "IFX",
+  "name": "Infineon OPTIGA(TM) TPM 2.0 ECC CA 085",
+  "uri": "https://pki.infineon.com/OptigaEccMfrCA085/OptigaEccMfrCA085.crt",
+  "http": "200",
+  "file": "OptigaEccMfrCA085.crt",
+  "sha256_file": "e69724c0d69de75ddc21cf5dbe5fdeef962949c232a723636fce1be14541edbf",
+  "sha256_listed": "e69724c0d69de75ddc21cf5dbe5fdeef962949c232a723636fce1be14541edbf"
+ },
+ {
+  "vendor": "IFX",
+  "name": "Infineon OPTIGA(TM) TPM 2.0 ECC CA 086",
+  "uri": "https://pki.infineon.com/OptigaEccMfrCA086/OptigaEccMfrCA086.crt",
+  "http": "200",
+  "file": "OptigaEccMfrCA086.crt",
+  "sha256_file": "b45c315daf4b886a418c6d8643fddffddf8b3fabddaa183c5fc5341338529901",
+  "sha256_listed": "b45c315daf4b886a418c6d8643fddffddf8b3fabddaa183c5fc5341338529901"
+ },
+ {
+  "vendor": "IFX",
+  "name": "Infineon OPTIGA(TM) TPM 2.0 ECC CA 087",
+  "uri": "https://pki.infineon.com/OptigaEccMfrCA087/OptigaEccMfrCA087.crt",
+  "http": "200",
+  "file": "OptigaEccMfrCA087.crt",
+  "sha256_file": "7fcb7e5abc392a3cf2355e185f0817368dae8f771a4727abea3cc5b0371f5784",
+  "sha256_listed": "7fcb7e5abc392a3cf2355e185f0817368dae8f771a4727abea3cc5b0371f5784"
+ },
+ {
+  "vendor": "IFX",
+  "name": "Infineon OPTIGA(TM) TPM 2.0 RSA CA 059",
+  "uri": "https://pki.infineon.com/OptigaRsaMfrCA059/OptigaRsaMfrCA059.crt",
+  "http": "200",
+  "file": "OptigaRsaMfrCA059.crt",
+  "sha256_file": "492b2158958cdededf3b658f64d9af978d9272e48ab47d16b79a0112e37488e0",
+  "sha256_listed": "492b2158958cdededf3b658f64d9af978d9272e48ab47d16b79a0112e37488e0"
+ },
+ {
+  "vendor": "IFX",
+  "name": "Infineon OPTIGA(TM) TPM 2.0 RSA CA 066",
+  "uri": "https://pki.infineon.com/OptigaRsaMfrCA066/OptigaRsaMfrCA066.crt",
+  "http": "200",
+  "file": "OptigaRsaMfrCA066.crt",
+  "sha256_file": "f7f8781b517beba6f234e1a5275346dde5389af0fce11a9a80043a5845218a9b",
+  "sha256_listed": "f7f8781b517beba6f234e1a5275346dde5389af0fce11a9a80043a5845218a9b"
+ },
+ {
+  "vendor": "IFX",
+  "name": "Infineon OPTIGA(TM) TPM 2.0 RSA CA 071",
+  "uri": "https://pki.infineon.com/OptigaRsaMfrCA071/OptigaRsaMfrCA071.crt",
+  "http": "200",
+  "file": "OptigaRsaMfrCA071.crt",
+  "sha256_file": "1252a8f3c180274669c3cc0b14e8fadf2e02c2e137d73234cd72fac88dcbe226",
+  "sha256_listed": "1252a8f3c180274669c3cc0b14e8fadf2e02c2e137d73234cd72fac88dcbe226"
+ },
+ {
+  "vendor": "IFX",
+  "name": "Infineon OPTIGA(TM) TPM 2.0 RSA CA 074",
+  "uri": "https://pki.infineon.com/OptigaRsaMfrCA074/OptigaRsaMfrCA074.crt",
+  "http": "200",
+  "file": "OptigaRsaMfrCA074.crt",
+  "sha256_file": "15dae01ca632da40fe8aba3b80d01ac9d9da72b566720c566114c135863fe364",
+  "sha256_listed": "15dae01ca632da40fe8aba3b80d01ac9d9da72b566720c566114c135863fe364"
+ },
+ {
+  "vendor": "IFX",
+  "name": "Infineon OPTIGA(TM) TPM 2.0 RSA CA 075",
+  "uri": "https://pki.infineon.com/OptigaRsaMfrCA075/OptigaRsaMfrCA075.crt",
+  "http": "200",
+  "file": "OptigaRsaMfrCA075.crt",
+  "sha256_file": "650d16543ee052b56cc0f6727883740c55d26f225a57c50fd5ad8f64f07255da",
+  "sha256_listed": "650d16543ee052b56cc0f6727883740c55d26f225a57c50fd5ad8f64f07255da"
+ },
+ {
+  "vendor": "IFX",
+  "name": "Infineon OPTIGA(TM) TPM 2.0 RSA CA 077",
+  "uri": "https://pki.infineon.com/OptigaRsaMfrCA077/OptigaRsaMfrCA077.crt",
+  "http": "200",
+  "file": "OptigaRsaMfrCA077.crt",
+  "sha256_file": "c9375aa439e08c79b1140ff60730dfcda8695e914d8aa06476a35fb867875834",
+  "sha256_listed": "c9375aa439e08c79b1140ff60730dfcda8695e914d8aa06476a35fb867875834"
+ },
+ {
+  "vendor": "IFX",
+  "name": "Infineon OPTIGA(TM) TPM 2.0 RSA CA 078",
+  "uri": "https://pki.infineon.com/OptigaRsaMfrCA078/OptigaRsaMfrCA078.crt",
+  "http": "200",
+  "file": "OptigaRsaMfrCA078.crt",
+  "sha256_file": "7fb7a06d4a5b7b439613a468c1de4606cf0addb3886ec068e354d1cbc2aee1bb",
+  "sha256_listed": "7fb7a06d4a5b7b439613a468c1de4606cf0addb3886ec068e354d1cbc2aee1bb"
+ },
+ {
+  "vendor": "IFX",
+  "name": "Infineon OPTIGA(TM) TPM 2.0 RSA CA 081",
+  "uri": "https://pki.infineon.com/OptigaRsaMfrCA081/OptigaRsaMfrCA081.crt",
+  "http": "200",
+  "file": "OptigaRsaMfrCA081.crt",
+  "sha256_file": "d184842b9706a49252772309e10518edab2feab7b10d82ee445a5e585ac359be",
+  "sha256_listed": "d184842b9706a49252772309e10518edab2feab7b10d82ee445a5e585ac359be"
+ },
+ {
+  "vendor": "IFX",
+  "name": "Infineon OPTIGA(TM) TPM 2.0 RSA CA 084",
+  "uri": "https://pki.infineon.com/OptigaRsaMfrCA084/OptigaRsaMfrCA084.crt",
+  "http": "200",
+  "file": "OptigaRsaMfrCA084.crt",
+  "sha256_file": "b67c8633b803e9feb6ed0f0b35febbcbe5f5739cbc7080c0c32e87c807555c24",
+  "sha256_listed": "b67c8633b803e9feb6ed0f0b35febbcbe5f5739cbc7080c0c32e87c807555c24"
+ },
+ {
+  "vendor": "IFX",
+  "name": "Infineon OPTIGA(TM) TPM 2.0 RSA CA 085",
+  "uri": "https://pki.infineon.com/OptigaRsaMfrCA085/OptigaRsaMfrCA085.crt",
+  "http": "200",
+  "file": "OptigaRsaMfrCA085.crt",
+  "sha256_file": "cf25d3b11567a76259aed3fa8ca90d1c92c822e8f408a60850c1748fbbda05b5",
+  "sha256_listed": "cf25d3b11567a76259aed3fa8ca90d1c92c822e8f408a60850c1748fbbda05b5"
+ },
+ {
+  "vendor": "IFX",
+  "name": "Infineon OPTIGA(TM) TPM 2.0 RSA CA 086",
+  "uri": "https://pki.infineon.com/OptigaRsaMfrCA086/OptigaRsaMfrCA086.crt",
+  "http": "200",
+  "file": "OptigaRsaMfrCA086.crt",
+  "sha256_file": "258c2663bd8c49154e666a6582bd05712233b36732ee18dfe6a42bb762f22304",
+  "sha256_listed": "258c2663bd8c49154e666a6582bd05712233b36732ee18dfe6a42bb762f22304"
+ },
+ {
+  "vendor": "IFX",
+  "name": "Infineon OPTIGA(TM) TPM 2.0 RSA CA 087",
+  "uri": "https://pki.infineon.com/OptigaRsaMfrCA087/OptigaRsaMfrCA087.crt",
+  "http": "200",
+  "file": "OptigaRsaMfrCA087.crt",
+  "sha256_file": "f43aa9cc82b5baf4e60bf8b6a63341f1bdc9988a9bef00819e3f027e5584c83a",
+  "sha256_listed": "f43aa9cc82b5baf4e60bf8b6a63341f1bdc9988a9bef00819e3f027e5584c83a"
+ },
+ {
+  "vendor": "STM",
+  "name": "STM TPM ECC384 Intermediate CA 03 for CISCO",
+  "uri": "https://secure.globalsign.com/cacert/stmtpmecc384int03.crt",
+  "http": "200",
+  "file": "stmtpmecc384int03.crt",
+  "sha256_file": "3141ea3b55a11f632e61df027cee4b4c8a9febe312615f8898d20844a182f1ae",
+  "sha256_listed": "3141ea3b55a11f632e61df027cee4b4c8a9febe312615f8898d20844a182f1ae"
+ },
+ {
+  "vendor": "STM",
+  "name": "STSAFE TPM ECC Intermediate CA 20",
+  "uri": "https://sw-center.st.com/STSAFE/stsafetpmeccint20.crt",
+  "http": "200",
+  "file": "stsafetpmeccint20.crt",
+  "sha256_file": "ad032d3a142c4aaf35b39ade2d311e943986f4f522ebcd65cd94c5edc1416836",
+  "sha256_listed": "ad032d3a142c4aaf35b39ade2d311e943986f4f522ebcd65cd94c5edc1416836"
+ },
+ {
+  "vendor": "STM",
+  "name": "STSAFE TPM ECC Intermediate CA 21",
+  "uri": "https://sw-center.st.com/STSAFE/stsafetpmeccint21.crt",
+  "http": "200",
+  "file": "stsafetpmeccint21.crt",
+  "sha256_file": "6a4a8e2a9c2e58540d4dd2e51ad557ec4dab706173368f3546082568e0532c5b",
+  "sha256_listed": "6a4a8e2a9c2e58540d4dd2e51ad557ec4dab706173368f3546082568e0532c5b"
+ },
+ {
+  "vendor": "STM",
+  "name": "STSAFE TPM RSA Intermediate CA 20",
+  "uri": "https://sw-center.st.com/STSAFE/stsafetpmrsaint20.crt",
+  "http": "200",
+  "file": "stsafetpmrsaint20.crt",
+  "sha256_file": "01169235efd77842b40bd9030175e46894da6c0a2cd838125ee426a8c41a5374",
+  "sha256_listed": "01169235efd77842b40bd9030175e46894da6c0a2cd838125ee426a8c41a5374"
+ },
+ {
+  "vendor": "STM",
+  "name": "STSAFE TPM RSA Intermediate CA 21",
+  "uri": "https://sw-center.st.com/STSAFE/stsafetpmrsaint21.crt",
+  "http": "200",
+  "file": "stsafetpmrsaint21.crt",
+  "sha256_file": "251f0c6199a14190f978dfd39a94fcd23674f99efb880ba2a1654d49af2b06a7",
+  "sha256_listed": "251f0c6199a14190f978dfd39a94fcd23674f99efb880ba2a1654d49af2b06a7"
+ }
+]
