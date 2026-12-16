@@ -1,0 +1,2 @@
+FAILED tests/test_verity_migrate.py::test_the_initramfs_restarts_instead_of_freezing
+1 failed, 47 passed in 0.19s

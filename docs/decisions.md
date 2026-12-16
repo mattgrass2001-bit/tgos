@@ -3478,10 +3478,20 @@ Open decisions that only the project's owner can take are not recorded here unti
     list holds for the image. A release adds its initramfs under its version from a lab build before the release run
     ([build-and-test.md](build-and-test.md#publishing-a-version)); `tools/bootfiles.py --registry` reads TGOS's own layers
     for that (E-257). INV-17 names the initramfs as the one boot file TGOS changes.
-  - Not taken: `CrashAction=reboot`. In E-231 C it made GRUB start the same protected entry again and again (7 rounds in
-    181 s) because no boot counting was armed; the start now stops with systemd's freeze. A TPM that fails every
-    extension restarts the PC in the same loop. GRUB shows its menu each time, so a person can choose General; an
-    unattended PC loops ([KI-151](known-issues.md)). Pairing both with boot counting is the follow-up.
+  - `CrashAction=reboot` in the initrd, since E-262 (`99tgos-pin/tgos-crash-reboot.conf`, installed as
+    `/usr/lib/systemd/system.conf.d/99-tgos-crash-reboot.conf` in the initramfs only). When `/sbin/init` cannot run after
+    the switch (an exchanged composefs image, a file whose fs-verity was taken away; E-231 A), the initrd's systemd
+    restarts the PC instead of freezing. A failed exec of the system's init returns to systemd's `main()`, which calls
+    `freeze_or_exit_or_reboot()` with the initrd's crash action (systemd v262 `src/core/main.c`, `crash-handler.c`).
+    It was first not taken: in E-231 C it made GRUB start the same protected entry again and again (7 rounds in 181 s),
+    because nothing counted the starts. Since [D-135](#d-135) every start is counted, so after four such starts GRUB
+    starts the previous version. A TPM that fails every extension restarts the PC the same way (`FailureAction=reboot-force`).
+    General starts share the initramfs and are counted too. These still loop, as D-135 says: the first start after an
+    install (nothing counted it yet), a PC whose greenboot check never passes, a fault that the previous version shares
+    (a TPM that refuses every extension, objects without fs-verity that both versions use), and two deployments of one
+    image on the bootc path (an update of kernel parameters). GRUB shows its menu at each restart, so a person can choose
+    General; an unattended PC loops ([KI-151](known-issues.md)). UNIT; the lab repeats E-231 C with counting
+    **[UNTESTED]**.
   - Not taken: `rd.shell=0` or `rd.emergency=reboot`. The cap makes every value extended from an initrd shell one that K-11
     refuses, and the initrd's shell without a password is the base's on every entry.
 - **Consequences:**
@@ -4148,7 +4158,8 @@ Open decisions that only the project's owner can take are not recorded here unti
     set. Before, greenboot stopped at "Boot counter exhausted but no rollback trigger set - manual intervention required" and stayed on
     the failing version. Such a version is told and not listed (above).
   - A freeze ends the start only when someone presses the power button, until the initramfs restarts instead of freezing. The audit
-    thread adds `CrashAction=reboot` to 99tgos-pin on top of this (D-115).
+    thread adds `CrashAction=reboot` to 99tgos-pin on top of this (D-115). *Later:* done on `dev` (E-262, UNIT): the initrd restarts,
+    and the restart is counted.
   - Not covered, and still loops: the first start after an install (nothing counted it yet), a PC whose greenboot check never passes,
     and a fault that the previous version shares (a TPM that refuses every extension, ostree objects without fs-verity that both versions
     use). With a count running GRUB keeps starting the previous version (`boot_counter=-1`). The boot menu's General entry is the way
