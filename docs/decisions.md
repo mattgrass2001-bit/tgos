@@ -3452,6 +3452,8 @@ Open decisions that only the project's owner can take are not recorded here unti
     `wip/lab-pinning-e231-2026-12-16`, to be merged). Post-copy now holds the lock only for what the walk left and for the
     composefs images; it still looks at every object, so that this is short is expected, not shown: the lab repeats step
     8b's timing on the new build **[UNTESTED]**. If the namespace or the remount fails, post-copy does all of it, as before.
+    A PC that is always shut down within 2 minutes of starting never migrates, and its protected starts stay unpinned; a
+    shutdown during the walk or post-copy stops them, and the next start goes on where they stopped.
     Nothing runs at a start whose greenboot check failed: greenboot rolls back or restarts inside its check (greenboot
     0.16.7), and a failed check that leaves the PC running waits for the owner (review RE263-3). If post-copy ends without giving the image
     fs-verity, the unit writes the deployment down and leaves it until the next deployment (review RP-3); a filesystem
