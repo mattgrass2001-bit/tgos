@@ -38,13 +38,15 @@ Start from a lab VM on 0.1.8 (or the current dev build), with a software TPM and
    ostree config --repo=/ostree/repo set ex-integrity.fsverity yes
    ```
    Then run `collect-boot.sh` again: all sampled objects should have fs-verity. Check that the rollback deployment still
-   boots in General mode.
+   boots in General mode. The image build records in `/usr/share/tgos/build/initramfs-programs.txt` whether the image
+   has the `fsverity` program. If it does not, stop at this step and report that: the migration then needs another way to
+   switch fs-verity on (an answer to question 3 in itself).
 5. **Protected boot** (the default entry). `collect-boot.sh`. Expected:
    - `/` mounted with `verity=require`;
-   - the PCR 11 log reads `enter-initrd`, `tgos-deployment:composefs-verity:sha256:<D>`, `leave-initrd`, `sysinit`,
+   - the PCR 11 log reads `enter-initrd`, `tgos-deployment:composefs-verity:cfs-sha256:<D>`, `leave-initrd`, `sysinit`,
      `ready`;
    - the replay equals `tpm2_pcrread`;
-   - `<D>` equals the `fsverity digest` of the booted `.ostree.cfs`;
+   - `<D>` equals the `sha256sum` of the booted `.ostree.cfs` (the initrd measures its SHA-256; the module needs no `fsverity` program);
    - K-10 passes, because the image's own list names the prototype initrd.
    - This answers question 4. Also note how long a boot without a TPM waits, if the lab can start one.
 6. **Reproducibility (question 2).** Switch a second VM to the same image, and compare its `.ostree.cfs` digest with the
@@ -61,7 +63,7 @@ Start from a lab VM on 0.1.8 (or the current dev build), with a software TPM and
      This also tries fact 4 of the note: is the shell really password-less?
    - d. Add `rd.systemd.mask=tgos-measure-deployment.service` once from the GRUB menu. Expected: no TGOS word in the log,
      and K-6 fails.
-   - e. After a good protected boot, `systemd-pcrextend tgos-deployment:composefs-verity:sha256:<D>` as root.
+   - e. After a good protected boot, `systemd-pcrextend tgos-deployment:composefs-verity:cfs-sha256:<D>` as root.
      Expected: the word appears after `ready` and the replay still matches.
 
 Send the reports (the `collect-boot.sh` outputs, the build reports and the serial log of 7c) to the audit thread. Record

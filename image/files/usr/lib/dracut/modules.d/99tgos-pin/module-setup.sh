@@ -10,7 +10,12 @@
 #   ostree writes every file's digest into the composefs image.
 
 check() {
-    require_binaries fsverity readlink /usr/lib/systemd/systemd-pcrextend || return 1
+    # Say which program is missing: dracut logs require_binaries' reason only at debug level (first CI build of PR 130).
+    local b missing=0
+    for b in sha256sum readlink /usr/lib/systemd/systemd-pcrextend; do
+        find_binary "$b" > /dev/null 2>&1 || { derror "tgos-pin: '$b' not found"; missing=1; }
+    done
+    [ "$missing" = 0 ] || return 1
     return 255
 }
 
@@ -20,7 +25,7 @@ depends() {
 }
 
 install() {
-    inst_multiple fsverity readlink
+    inst_multiple sha256sum readlink
     inst_simple "$moddir/tgos-measure-deployment.sh" /usr/libexec/tgos-measure-deployment
     inst_simple "$moddir/tgos-pin-config.sh" /usr/libexec/tgos-pin-config
     chmod 0755 "$initdir/usr/libexec/tgos-measure-deployment" "$initdir/usr/libexec/tgos-pin-config"

@@ -191,14 +191,19 @@ just --justfile /usr/share/ublue-os/just/96-bazzite-anticheat.just --show check-
 python3 -I -c 'import sys; sys.path.insert(0, "/usr/lib/tgos/src"); from tgos.policy.wellknown import WellKnownKeys; print(len(WellKnownKeys.load().keys), "well-known keys")'
 # --- 7c. PROTOTYPE (D-115): TGOS's own initramfs, with the tgos-pin dracut module --------------------------------------
 # dracut's own output goes to a report file; on failure its end is printed, since only the end of the build log is shown.
+{ echo "# programs the pin and its lab case use (absent ones are named)"
+  for b in sha256sum fsverity composefs-info mkcomposefs readlink /usr/lib/systemd/systemd-pcrextend; do
+    command -v "$b" || echo "absent: $b"; done
+  rpm -q dracut fsverity-utils composefs ostree || true; } >"$REPORT_DIR/initramfs-programs.txt" 2>&1
 if ! bash "$CTX/image/build/build-initramfs.sh" tgos 2>"$REPORT_DIR/initramfs-tgos.log" >"$REPORT_DIR/initramfs-tgos.txt"; then
   set +x
   echo "## TGOS initramfs build FAILED; section 0 said: $(tail -n 1 "$REPORT_DIR/initramfs-reproducible.txt")"
+  cat "$REPORT_DIR/initramfs-programs.txt"
   grep -E 'dracut\[(E|F|W)\]|rror|cannot|No such' "$REPORT_DIR/initramfs-tgos.log" | head -n 20 | cut -c1-300
   echo "## end of the dracut log"; tail -n 25 "$REPORT_DIR/initramfs-tgos.log" | cut -c1-300
   exit 1
 fi
-cat "$REPORT_DIR/initramfs-tgos.txt"
+cat "$REPORT_DIR/initramfs-programs.txt" "$REPORT_DIR/initramfs-tgos.txt"
 
 BOOT_AFTER=$(boot_path_digest)
 echo "boot path digest before=$BOOT_BEFORE after=$BOOT_AFTER" | tee "$REPORT_DIR/boot-path-digest.txt"

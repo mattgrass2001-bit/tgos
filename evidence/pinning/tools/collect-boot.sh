@@ -13,8 +13,11 @@ echo "## the booted deployment's composefs image"
 dep=$(ostree admin --print-current-dir 2>/dev/null || true)
 echo "deployment: ${dep:-unknown}"
 if [[ -n "$dep" && -f "$dep/.ostree.cfs" ]]; then
-  fsverity digest --hash-alg=sha256 --block-size=4096 "$dep/.ostree.cfs"
-  fsverity measure "$dep/.ostree.cfs" 2>&1 | sed 's/^/fs-verity on the file: /'
+  sha256sum "$dep/.ostree.cfs" | sed 's/^/cfs-sha256 (what the initrd measures): /'
+  if command -v fsverity >/dev/null; then
+    fsverity digest --hash-alg=sha256 --block-size=4096 "$dep/.ostree.cfs"
+    fsverity measure "$dep/.ostree.cfs" 2>&1 | sed 's/^/fs-verity on the file: /'
+  else echo "no fsverity program in this image"; fi
 fi
 echo "## repository config (ex-integrity) and fs-verity on a sample of objects"
 grep -A3 -i 'ex-integrity' /ostree/repo/config || echo "(no [ex-integrity] section)"
