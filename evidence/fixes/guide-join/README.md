@@ -33,14 +33,31 @@ keeps running them when a later release changes the step.
 - **In a cloud container** (not a PC, not the lab), `run linux` on the published parts: each part equal to GitHub's digest,
   the guide's lines printed `...: OK` and joined 6,214,385,664 bytes, and the swapped join printed `...: FAILED` with exit 1
   ([cloud-linux.txt](cloud-linux.txt)).
-- **On GitHub's machines:** see "Runs on GitHub" below.
+- **On GitHub's Windows, Linux and macOS machines:** as the guide says on all three (below).
 - Tests: `tests/test_guide_join.py`, 54 tests. They use the real guide, guides changed in 11 ways, releases served as files
   (also in four parts), and the judging of every run. On `main` before the change, 18 of them fail
   ([old-code.txt](old-code.txt)). 39 of 39 planted faults are caught ([mutants.py](mutants.py), [mutants.txt](mutants.txt)).
 
 ## Runs on GitHub
 
-Pending: the first run comes with the pull request.
+Pull request 150, 2026-12-16, all three systems **as the guide says**. Each part downloaded without signing in was equal to
+GitHub's own SHA-256 of the file, and every joined file had 6,214,385,664 bytes.
+
+| System | Shell | The guide's lines | Parts 1 and 2 swapped | Log |
+|---|---|---|---|---|
+| Windows Server 2025 (`windows-2025-vs2026`, 10.0.26100) | Windows PowerShell 5.1.26100.33822 | `1 file(s) copied.`, `True`, exit 0 | `False`, exit 0 | [github-windows.txt](github-windows.txt) |
+| the same | PowerShell 7.6.10 | `True`, exit 0 | `False`, exit 0 | the same |
+| Ubuntu 24.04 | bash 5.2.21 | `...: OK`, exit 0 | `...: FAILED`, exit 1 | [github-linux.txt](github-linux.txt) |
+| macOS 15.8.3 on Intel (`macos-15-intel`) | zsh 5.9 | `...: OK`, exit 0 | `...: FAILED`, exit 1 | [github-macos.txt](github-macos.txt) |
+
+- PowerShell ends with exit 0 when the check prints `False`. So on Windows only the printed line tells a good file from a
+  wrong one, as the guide says ("must print `True`").
+- The macOS job first ran on `macos-latest` (Apple silicon). Twice, GitHub found no free machine and dropped the job after 15
+  minutes: "The job was not acquired by Runner of type hosted even after multiple attempts", "Due to capacity constraints, jobs
+  targeting macOS arm64 runners may experience longer queue times". It now runs on GitHub's Intel Mac. The lines and their
+  programs (zsh, `cat`, `shasum`) are the same on both.
+- The Windows and Linux logs are from run 49754326536, and the macOS log is from run 49759745499. Each later push to the pull
+  request ran all three again.
 
 ## Review
 
@@ -67,4 +84,6 @@ An independent agent (Sonnet) tried to break the first version ([review.md](revi
 
 - A person on Windows 10 or 11, or on a Mac, typing the lines into an interactive window. GitHub's Windows machine is Windows
   Server.
+- A Mac with Apple silicon, and opening Terminal in the folder by dragging it into the window (the guide keeps that
+  **[UNTESTED]**).
 - Writing the joined ISO to a stick, and an installation from it.

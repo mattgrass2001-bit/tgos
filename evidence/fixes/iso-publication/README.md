@@ -48,7 +48,8 @@ Not shown here: a run of the workflow on GitHub, and `gh attestation verify` on 
   `workflow_dispatch`. Two controls failed as they should: a changed file (no attestation) and another signer workflow.
   This ran in a cloud container, not on a PC and not in the lab.
 - **Not shown:** the Windows lines (`copy /b`, `Get-FileHash`) and the macOS line (**[UNTESTED]**); an installation of a PC
-  from the published file.
+  from the published file. *Later, 2026-12-16:* the Windows and macOS lines ran on GitHub's machines (E-271,
+  [record](../guide-join/README.md)).
 
 ## Follow-up
 
