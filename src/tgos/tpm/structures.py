@@ -438,6 +438,33 @@ ECC_AK_PROBLEM = ("is an elliptic-curve key: the ECDSA and ECSchnorr signing of 
                   "TGOS's agent makes RSA AKs (D-120)")
 
 
+# D-123 (audit 2026-12-16, A-1): the TCG EK Credential Profile's low-range RSA 2048 template L-1, whose certificate sits
+# at NV index 0x01C00002 and which `tpm2_createek -G rsa` (the agent) recreates. One TPM's endorsement seed gives exactly
+# one such key, so one TPM has one ek_pseudonym. Its authPolicy is PolicySecret(TPM_RH_ENDORSEMENT).
+EK_L1_ATTRIBUTES = (OA_FIXED_TPM | OA_FIXED_PARENT | OA_SENSITIVE_DATA_ORIGIN | OA_ADMIN_WITH_POLICY | OA_RESTRICTED |
+                    OA_DECRYPT)                                                         # 0x000300B2
+EK_L1_POLICY = bytes.fromhex("837197674484B3F81A90CC8D46A5D724FD52D76E06520B64F2A1DA1B331469AA")
+EK_TEMPLATE_PROBLEM = ("is not the TCG RSA 2048 endorsement key (EK Credential Profile template L-1, certificate at NV "
+                       "index 0x01C00002): a TPM can carry several certified EKs (RSA, ECC P-256, P-384, the high-range "
+                       "templates), and only this one gives one identity per TPM (D-123)")
+
+
+def check_endorsement_key(pub: PublicArea) -> list[str]:
+    """D-123: the reasons `pub` is NOT the TCG template L-1 RSA 2048 EK (empty list == it is). Every field of the
+    template is compared, the exponent as written (0, not an explicit 65537, which is another template and so another
+    key); the unique field is the key's modulus, 2048 bits with the top bit set."""
+    fields = (pub.type, pub.name_alg, pub.attributes, pub.auth_policy, pub.sym_alg, pub.sym_bits, pub.sym_mode,
+              pub.scheme, pub.rsa_bits)
+    # TPMT_PUBLIC of L-1: type, nameAlg, objectAttributes (8 bytes), authPolicy (2 + 32), symmetric (6), scheme (2),
+    # keyBits (2) at 50, exponent (4) at 52, unique (2 + 256) at 56: 314 bytes.
+    if (fields != (ALG_RSA, ALG_SHA256, EK_L1_ATTRIBUTES, EK_L1_POLICY, ALG_AES, 128, ALG_CFB, ALG_NULL, 2048)
+            or len(pub.raw) != 314 or pub.raw[52:56] != bytes(4)):
+        return ["the endorsement key " + EK_TEMPLATE_PROBLEM]
+    if int.from_bytes(pub.rsa_modulus, "big").bit_length() != 2048:
+        return ["the endorsement key's modulus is not 2048 bits long"]
+    return []
+
+
 def check_attestation_key(pub: PublicArea) -> list[str]:
     """Return the reasons `pub` is NOT acceptable as an attestation key (empty list == acceptable).
 
@@ -454,8 +481,8 @@ def check_attestation_key(pub: PublicArea) -> list[str]:
         problems.append("AK must not be a decryption key")
     if pub.type != ALG_RSA:
         problems.append("AK " + ECC_AK_PROBLEM)       # E-238, D-120
-    elif pub.rsa_bits < 2048:
-        problems.append("RSA AK shorter than 2048 bits")
+    elif pub.rsa_bits < 2048 or int.from_bytes(pub.rsa_modulus, "big").bit_length() < 2048:
+        problems.append("RSA AK shorter than 2048 bits")    # the modulus itself, not only keyBits (audit A-3)
     if pub.name_alg not in (ALG_SHA256, ALG_SHA384, ALG_SHA512):
         problems.append("AK nameAlg weaker than SHA-256")
     # The AK must carry a fixed signing scheme with a strong hash, so it can never sign SHA-1 quotes.

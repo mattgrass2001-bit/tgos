@@ -621,6 +621,22 @@ class EKCertResult:
     warnings: list[str] = field(default_factory=list)
 
 
+def _slow_key(cert: x509.Certificate) -> str:
+    """Audit A-2: why a TPM-supplied chain certificate's key is too costly to verify signatures with, or "". Every RSA key
+    of a TPM maker's CA in data/tpm-roots has the public exponent 65537 and 2048 or 4096 bits (E-246)."""
+    try:
+        pk = cert.public_key()
+    except Exception:  # noqa: BLE001 - an unreadable key is refused by the walk's own checks
+        return ""
+    if isinstance(pk, rsa.RSAPublicKey):
+        n = pk.public_numbers()
+        if n.e != 65537:
+            return f"RSA key has a {n.e.bit_length()}-bit public exponent, not 65537"
+        if pk.key_size > 4096:
+            return f"RSA key has {pk.key_size} bits, more than 4096"
+    return ""
+
+
 def _same_key(cert: x509.Certificate, ek: PublicArea) -> bool:
     try:
         pk = cert.public_key()          # raises for a key type the library does not support (audit EK-4)
@@ -1073,7 +1089,13 @@ def _validate_ek_certificate(cert_der: bytes, ek: PublicArea, store: TrustStore,
     pinned_lenient = {li.sha256: li for li in lenient}
     for i, d in enumerate(extra_intermediates or [], 1):
         try:
-            pool.append(_load_path_certificate(d))
+            c = _load_path_certificate(d)
+            slow = _slow_key(c)
+            if slow:            # audit A-2: a signature check with such a key costs up to a hundred times more
+                res.warnings.append(f"TPM-supplied chain certificate #{i} was ignored: its {slow}; no TPM maker's CA in "
+                                    "data/tpm-roots has one")
+                continue
+            pool.append(c)
         except Exception:  # noqa: BLE001 - TPM-supplied path material is untrusted: never lenient, never fatal (FF3-2)
             twin = pinned_lenient.get(hashlib.sha256(d).hexdigest()) if isinstance(d, (bytes, bytearray)) else None
             res.warnings.append(f"TPM-supplied chain certificate #{i} is byte-identical to the hash-pinned non-strict "
@@ -1099,6 +1121,10 @@ def _validate_ek_certificate(cert_der: bytes, ek: PublicArea, store: TrustStore,
         child_not_before = current.not_valid_before_utc
         options = []
         for c in pool:
+            # audit A-2: a certificate already on the path is no candidate (a self-issued CA would be checked again at
+            # every step)
+            if any(c is x or c == x for x in chain):
+                continue
             if c.subject == current.issuer and _issued_by(current, c):
                 problems, cautions = _strict_issuer_problems(c, below, now, child_not_before=child_not_before)
                 # D-119: a revoked candidate is one with a problem, so a renewed copy that is not revoked is used
