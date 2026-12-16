@@ -25,22 +25,38 @@ PROTECTED = (ROOT / "data/protected-kargs.conf").read_text()
 
 CLEAR = "000001fffffdffff"                 # every capability but CAP_SYS_RAWIO (bit 17)
 FULL = "000001ffffffffff"
+ZERO = "0000000000000000"
+RAWIO_ONLY = "0000000000020000"
 PF_KTHREAD = 0x00200000
 
 
+def _status(bnd: str | None, caps: dict | None = None) -> str:
+    """A status file: every capability set as `bnd` (inheritable and ambient empty), or none at all for None."""
+    if bnd is None:
+        return "Name:\tx\n"
+    sets = {"CapInh": ZERO, "CapPrm": bnd, "CapEff": bnd, "CapBnd": bnd, "CapAmb": ZERO} | (caps or {})
+    return "Name:\tx\n" + "".join(f"{k}:\t{v}\n" for k, v in sets.items())
+
+
 def fake_proc(tmp_path: Path, pid1: str | None = CLEAR, umh: str | None = "4294836223 511",
-              others: tuple = ()) -> Path:
-    """A /proc with PID 1, the usermode helpers' set and other processes as (pid, state, flags, CapBnd or None)."""
+              others: tuple = (), threads: dict | None = None, caps: dict | None = None) -> Path:
+    """A /proc with PID 1, the usermode helpers' set and other processes as (pid, state, flags, CapBnd or None). Each
+    process has a task list with itself; `threads` adds tasks {pid: [(tid, state, CapBnd)]}; `caps` overrides sets of
+    the other processes."""
     proc = tmp_path / "proc"
     (proc / "sys/kernel/usermodehelper").mkdir(parents=True, exist_ok=True)
     if umh is not None:
         (proc / "sys/kernel/usermodehelper/bset").write_text(umh + "\n")
     for pid, state, flags, bnd in ((1, "S", 4194560, pid1),) + tuple(others):
         d = proc / str(pid)
-        d.mkdir(exist_ok=True)
-        # comm may hold spaces and ") ": the script reads the fields after the last ") "
-        (d / "stat").write_text(f"{pid} (a) b) {state} 0 {pid} {pid} 0 -1 {flags} 0 0 0 0 1 2 0 0 20 0 1 0 100 0 0\n")
-        (d / "status").write_text("Name:\tx\n" + (f"CapBnd:\t{bnd}\n" if bnd is not None else "") + "CapAmb:\t0000000000000000\n")
+        own = [(pid, state, bnd)] + list((threads or {}).get(pid, []))
+        for tid, tstate, tbnd in own:
+            for where in ([d] if tid == pid else []) + [d / "task" / str(tid)]:
+                where.mkdir(parents=True, exist_ok=True)
+                # comm may hold spaces and ") ": the script reads the fields after the last ") "
+                (where / "stat").write_text(f"{tid} (a) b) {tstate} 0 {pid} {pid} 0 -1 {flags} 0 0 0 0 1 2 0 0 20 0 1 0 100 0 0\n")
+                (where / "status").write_text(_status(tbnd, caps if pid != 1 else None))
+                (where / "comm").write_text("worker one\n")
     return proc
 
 
@@ -61,12 +77,14 @@ def run(tmp_path: Path, script: str, cmdline: str, tpm2: bool, rc: int = 0, shel
                      ("/proc/cmdline", str(tmp_path / "cmdline"))):
         assert old in text, old
         text = text.replace(old, new)
-    if "\nPROC=/proc\n" in text:                                       # D-129's check reads a /proc of the test's own
+    if script == "tgos-measure-deployment.sh":                       # D-129's check reads a /proc of the test's own,
+        assert "\nPROC=/proc\n" in text                                 # never the host's (review RL-6)
         text = text.replace("\nPROC=/proc\n", f"\nPROC={proc or fake_proc(tmp_path)}\n")
     copy = tmp_path / script
     copy.write_text(text)
     shell = shell or ("bash" if text.startswith("#!/bin/bash") else "sh")
     r = subprocess.run([shell, str(copy)], capture_output=True, text=True, env={"PATH": os.environ.get("PATH", "/usr/bin:/bin")})
+    (tmp_path / "output.txt").write_text(r.stdout + r.stderr)
     return r.returncode, log.read_text().splitlines() if log.exists() else []
 
 
@@ -312,7 +330,7 @@ NO_OSTREE = "BOOT_IMAGE=/vmlinuz root=UUID=x"
     (CLEAR, "x 511", (), "rawio"),
     (CLEAR, "4294836223 511", ((500, "S", 0, FULL),), "rawio-holder"),   # a process from before the drop
     (CLEAR, "4294836223 511", ((500, "R", 4194304, FULL),), "rawio-holder"),
-    (CLEAR, "4294836223 511", ((500, "S", 0, None),), None),            # no CapBnd line: gone meanwhile, skipped
+    (CLEAR, "4294836223 511", ((500, "S", 0, None),), "rawio-holder"),  # sets unreadable while it runs (review RL-2)
     (CLEAR, "4294836223 511", ((2, "S", PF_KTHREAD, FULL), (3, "I", PF_KTHREAD | 0x40, FULL)), None),   # kernel threads
     (CLEAR, "4294836223 511", ((500, "Z", 0, FULL),), None),            # a zombie runs nothing
     (CLEAR, "4294836223 511", ((500, "S", 0, CLEAR), (501, "S", 0, CLEAR)), None),
@@ -324,6 +342,52 @@ def test_the_deployment_counts_as_pinned_only_without_cap_sys_rawio(tmp_path, pi
     rc, calls = run(tmp_path, "tgos-measure-deployment.sh", NO_OSTREE, tpm2=True, proc=proc)
     want = f"tgos-deployment:unpinned:{word}" if word else "tgos-deployment:unpinned:no-ostree"
     assert rc == 0 and calls == [want], calls
+
+
+def test_a_thread_is_checked_even_when_its_leader_has_ended(tmp_path):
+    """Review RL-1: capabilities belong to each thread; a group whose leader ended (Z) can still have a running thread."""
+    proc = fake_proc(tmp_path, others=((500, "Z", 0, CLEAR),), threads={500: [(501, "S", FULL)]})
+    rc, calls = run(tmp_path, "tgos-measure-deployment.sh", NO_OSTREE, tpm2=True, proc=proc)
+    assert calls == ["tgos-deployment:unpinned:rawio-holder"], calls
+    proc = fake_proc(tmp_path / "b", others=((500, "S", 0, CLEAR),), threads={500: [(501, "Z", FULL), (502, "X", FULL)]})
+    rc, calls = run(tmp_path / "b", "tgos-measure-deployment.sh", NO_OSTREE, tpm2=True, proc=proc)
+    assert calls == ["tgos-deployment:unpinned:no-ostree"], calls                       # ended threads run nothing
+
+
+@pytest.mark.parametrize("field", ["CapInh", "CapPrm", "CapEff", "CapAmb"])
+def test_every_capability_set_is_read(tmp_path, field):
+    """Review RL-3: a process that dropped the capability only from its bounding set keeps using it (permitted,
+    effective), and an inheritable one comes back through a file capability at the next execve."""
+    proc = fake_proc(tmp_path, others=((500, "S", 0, CLEAR),), caps={field: RAWIO_ONLY})
+    rc, calls = run(tmp_path, "tgos-measure-deployment.sh", NO_OSTREE, tpm2=True, proc=proc)
+    assert calls == ["tgos-deployment:unpinned:rawio-holder"], (field, calls)
+    (tmp_path / "pcrextend.log").unlink()
+    st = proc / "1" / "status"
+    st.write_text(st.read_text().replace(f"{field}:\t", f"{field}:\t{RAWIO_ONLY}\nX:\t"))   # PID 1 too
+    for f in (proc / "500").rglob("status"):
+        f.write_text(_status(CLEAR))
+    rc, calls = run(tmp_path, "tgos-measure-deployment.sh", NO_OSTREE, tpm2=True, proc=proc)
+    assert calls == ["tgos-deployment:unpinned:rawio"], (field, calls)
+
+
+def test_a_running_thread_whose_sets_cannot_be_read_counts_as_a_holder(tmp_path):
+    """Review RL-2: the process is there (its stat is read), its status file is not: that counts as the capability."""
+    proc = fake_proc(tmp_path, others=((500, "S", 0, CLEAR),))
+    for f in (proc / "500").rglob("status"):
+        f.unlink()
+    rc, calls = run(tmp_path, "tgos-measure-deployment.sh", NO_OSTREE, tpm2=True, proc=proc)
+    assert calls == ["tgos-deployment:unpinned:rawio-holder"], calls
+
+
+def test_a_holder_is_named_in_the_log(tmp_path):
+    """Review RL-5: on a PC whose K-11 reads rawio-holder, the unit's log says which process held it."""
+    proc = fake_proc(tmp_path, others=((612, "S", 0, FULL),))
+    log = tmp_path / "pcrextend.log"
+    text = (PIN / "tgos-measure-deployment.sh").read_text()
+    assert 'echo "tgos-measure-deployment: CAP_SYS_RAWIO held by pid ${d##*/}, thread ${t##*/} ($(name_of "$t"))"' in text
+    rc, calls = run(tmp_path, "tgos-measure-deployment.sh", NO_OSTREE, tpm2=True, proc=proc)
+    assert calls == ["tgos-deployment:unpinned:rawio-holder"] and log.exists()
+    assert "CAP_SYS_RAWIO held by pid 612, thread 612 (worker?one)" in (tmp_path / "output.txt").read_text()
 
 
 def test_k11_reads_the_lock_words_as_unpinned():

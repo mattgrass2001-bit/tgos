@@ -5,9 +5,9 @@
 #   tgos-deployment:composefs:cfs-sha256:<hex>         composefs is mounted, the files behind it are not checked
 #   tgos-deployment:unpinned:<reason>                  anything else
 # The reasons rawio and rawio-holder say that the IOMMU domain type lock is missing (D-129): the deployment is measured as
-# pinned only where PID 1, the kernel's usermode helpers and every process still running lack CAP_SYS_RAWIO
-# (tgos-rawio-lock.service dropped it). Every later process descends from one of them, so none can change an IOMMU group's
-# type for the rest of the boot, whatever the real root's /etc says.
+# pinned only where no thread still running holds CAP_SYS_RAWIO in any of its capability sets, PID 1 included, and the
+# kernel's usermode helpers do not get it (tgos-rawio-lock.service dropped it). Every later process descends from one that
+# was checked, so none gets the capability for the rest of this boot, whatever the real root's /etc says.
 # <hex> is the SHA-256 of the deployment's .ostree.cfs, read from its content. sha256sum (coreutils) replaces the fsverity
 # program: with it, dracut refused the module in PR 130's first CI build without naming the missing program. Verity mode
 # does not check that file itself, so this measurement is what pins it. Only a failed measurement fails the unit
@@ -36,43 +36,81 @@ case "$cmdline" in
     *[![:print:]]*) measure "tgos-deployment:unpinned:cmdline" ;;
 esac
 
-# D-129: no CAP_SYS_RAWIO in PID 1's bounding set, in the usermode helpers' set, or in any process still running. Kernel
-# threads (PF_KTHREAD) are the kernel's own, and a zombie runs nothing. An unreadable value counts as the capability.
+# D-129: no CAP_SYS_RAWIO in any capability set (bounding, permitted, effective, inheritable, ambient) of PID 1 or of any
+# thread still running, nor in the usermode helpers' set. Only the pinned initrd's own programs have run so far (K-10
+# identifies it), so the scan looks for an honest process started before the lock, not for one that hides. Kernel threads
+# (PF_KTHREAD) are the kernel's own, and an ended thread (state Z or X) runs nothing; a set that cannot be read counts as
+# holding the capability. The scan runs twice, so that the child of a process that ended during the first is seen.
 PROC=/proc
 CAP_SYS_RAWIO=17
 PF_KTHREAD=$((0x00200000))
-rawio_in() {
-    case "$1" in
-        ""|*[!0-9a-fA-F]*) return 0 ;;
-    esac
-    (( (16#$1 >> CAP_SYS_RAWIO) & 1 ))
+holds_rawio() {                                  # $1: a status file. True when a set holds the capability or is unreadable.
+    local key value seen=0
+    [ -r "$1" ] || return 0
+    while read -r key value; do
+        case "$key" in
+            CapInh:|CapPrm:|CapEff:|CapBnd:|CapAmb:) ;;
+            *) continue ;;
+        esac
+        seen=$((seen + 1))
+        case "$value" in
+            ""|*[!0-9a-fA-F]*) return 0 ;;
+        esac
+        (( (16#$value >> CAP_SYS_RAWIO) & 1 )) && return 0
+    done 2> /dev/null < "$1"
+    [ "$seen" = 5 ] && return 1
+    return 0
 }
-capbnd_of() {
-    local key value
-    { while read -r key value; do
-        [ "$key" = CapBnd: ] && { echo "$value"; return 0; }
-    done < "$1"; } 2> /dev/null
+name_of() {                                      # a task's name, printable characters only
+    local comm=""
+    read -r comm 2> /dev/null < "$1/comm"
+    comm=${comm//[^[:alnum:]._-]/?}
+    echo "${comm:0:32}"
+}
+scan() {
+    local d t stat fields tasks
+    for d in "$PROC"/[0-9]*; do
+        { stat=$(< "$d/stat"); } 2> /dev/null || continue           # ended meanwhile
+        read -r -a fields <<< "${stat##*) }"                         # the fields after "pid (comm) ": flags is the 7th
+        case "${fields[6]:-}" in
+            ""|*[!0-9]*) ;;
+            *) (( fields[6] & PF_KTHREAD )) && continue ;;
+        esac
+        tasks=("$d"/task/[0-9]*)
+        [ -e "${tasks[0]}" ] || tasks=("$d")                          # no task list: the process itself
+        for t in "${tasks[@]}"; do
+            { stat=$(< "$t/stat"); } 2> /dev/null || continue
+            read -r -a fields <<< "${stat##*) }"
+            case "${fields[0]:-}" in
+                Z|X) continue ;;
+            esac
+            if holds_rawio "$t/status"; then
+                [ -e "$t/stat" ] || continue                          # ended meanwhile
+                echo "tgos-measure-deployment: CAP_SYS_RAWIO held by pid ${d##*/}, thread ${t##*/} ($(name_of "$t"))"
+                return 0
+            fi
+        done
+    done
     return 1
 }
-bnd=$(capbnd_of "$PROC/1/status") || bnd=""
-rawio_in "$bnd" && measure "tgos-deployment:unpinned:rawio"
-read -r umh_lo _ < "$PROC/sys/kernel/usermodehelper/bset" 2> /dev/null || umh_lo=""
+if holds_rawio "$PROC/1/status"; then
+    echo "tgos-measure-deployment: PID 1 still holds CAP_SYS_RAWIO (or its sets cannot be read)"
+    measure "tgos-deployment:unpinned:rawio"
+fi
+read -r umh_lo _ 2> /dev/null < "$PROC/sys/kernel/usermodehelper/bset" || umh_lo=""
 case "$umh_lo" in
-    ""|*[!0-9]*) measure "tgos-deployment:unpinned:rawio" ;;
+    ""|*[!0-9]*) echo "tgos-measure-deployment: the usermode helpers' set cannot be read"
+                 measure "tgos-deployment:unpinned:rawio" ;;
 esac
-(( (umh_lo >> CAP_SYS_RAWIO) & 1 )) && measure "tgos-deployment:unpinned:rawio"
+if (( (umh_lo >> CAP_SYS_RAWIO) & 1 )); then
+    echo "tgos-measure-deployment: the kernel's usermode helpers still get CAP_SYS_RAWIO"
+    measure "tgos-deployment:unpinned:rawio"
+fi
 set +f
-for d in "$PROC"/[0-9]*; do
-    { stat=$(< "$d/stat"); } 2> /dev/null || continue            # gone meanwhile
-    read -r -a fields <<< "${stat##*) }"                          # the fields after "pid (comm) ": state is the first
-    [ "${fields[0]:-}" = Z ] && continue
-    case "${fields[6]:-}" in
-        ""|*[!0-9]*) ;;
-        *) (( fields[6] & PF_KTHREAD )) && continue ;;
-    esac
-    bnd=$(capbnd_of "$d/status") || continue
-    rawio_in "$bnd" && { set -f; measure "tgos-deployment:unpinned:rawio-holder"; }
-done
+if scan || scan; then
+    set -f
+    measure "tgos-deployment:unpinned:rawio-holder"
+fi
 set -f
 
 # ostree-prepare-root takes the FIRST 'ostree=' word, splitting at single spaces (otcore_find_proc_cmdline_key).

@@ -3741,7 +3741,8 @@ Open decisions that only the project's owner can take are not recorded here unti
      root gets control, and root can extend the whole sequence itself. So K-11 also needs: K-10 matched an initrd whose
      `boot-files.json` entry has `pins_deployment: true`, set by hand only after a lab run showed that this initrd
      measures the deployment and stops a protected boot when it cannot (the prototype still measures with `--graceful`:
-     the real D-115 change must not on protected boots); K-6 passes (no `SYSTEMD_FORCE_MEASURE=0`, no masked pcrphase
+     the real D-115 change must not on protected boots), and, since [D-129](#d-129), that it drops `CAP_SYS_RAWIO`
+     before the measurement and measures `unpinned:rawio-holder` when a process keeps it; K-6 passes (no `SYSTEMD_FORCE_MEASURE=0`, no masked pcrphase
      unit); and `systemd.tpm2_measured_os` is on in every reading of the measured line. Changed by E-258 (D-115,
      review B1): measured-OS mode stays off, and K-11 asks instead for the whole word `tgos.mode=protected` in
      systemd's own reading, the condition under which TGOS's units measure.
@@ -4208,14 +4209,20 @@ Open decisions that only the project's owner can take are not recorded here unti
     it waits for no device.
   - PID 1 keeps its bounding set through the switch to the real root (execve), and a capability that left the bounding
     set comes back only with a new boot. So nothing in the real root's `/etc` can undo the drop.
-  - `tgos-measure-deployment` measures the deployment as pinned only where PID 1, the kernel's usermode helpers and every
-    running process lack the capability. Otherwise it measures `tgos-deployment:unpinned:rawio` or `:rawio-holder`.
-    Kernel threads and zombies are skipped, and an unreadable value counts as the capability. Every later process
-    descends from one that was checked, so K-11's pass shows that no process can change an IOMMU group's type for the
-    rest of the boot.
+  - `tgos-measure-deployment` measures the deployment as pinned only where no running thread holds the capability in any
+    of its five sets (bounding, permitted, effective, inheritable, ambient), PID 1 included, and the kernel's usermode
+    helpers do not get it. Otherwise it measures `tgos-deployment:unpinned:rawio` or `:rawio-holder` and logs which
+    thread held it. Kernel threads and ended threads are skipped, a set that cannot be read counts as the capability, and
+    the scan runs twice, so the child of a process that ended during the first pass is seen in the second.
+  - Only the pinned initrd's own programs have run when the scan runs, so it looks for an honest process started before
+    the lock, not for one that hides.
+  - Every later process descends from one that was checked, and the usermode helpers are covered by their own set. So
+    K-11's pass shows that, from the measurement to the end of this boot, no process gets the capability that the kernel
+    asks for before it changes an IOMMU group's type.
   - A failed drop does not stop the start: the real root's unit tries again, and K-11 shows the deployment as unpinned.
-  - Every boot-files entry marked `pins_deployment` must come from an initramfs with this check. None is marked yet, so
-    every future one has it.
+  - Every boot-files entry marked `pins_deployment` must come from an initramfs with this check. K-11 cannot tell the
+    difference, because the pinned word is the same, so this is a rule for the lab run that sets the mark (D-121's point
+    4 names it). No entry is marked yet.
 - **Why:** the initramfs is TGOS's own and K-10 identifies it by its PCR 9 digest, while the real root's `/etc` is
   measured nowhere. The check sits in the measurement that K-11 already reads, so the verifier needs no new rule and no
   new PCR 11 word.
@@ -4232,7 +4239,8 @@ Open decisions that only the project's owner can take are not recorded here unti
   - The boot splash (`plymouthd`), which lives on into the real root, now starts without the capability. That removes
     PM-2's one regular holder, once a lab run shows it.
   - Programs in the initrd that send raw SCSI or ATA commands lose them on protected starts. udev in the real root
-    already runs without them there.
+    already runs without them there. udev's `ata_id` in the initrd may then give SATA disks no serial, and so no
+    `/dev/disk/by-id/ata-*` names there **[UNTESTED]**. The protected entry names its root by UUID or label (D-125).
   - The real root's `tgos-protected-hardening.service` finds the capability gone and records "not needed (already
     dropped)". Its self-test, its sysctl and its result file are unchanged.
   - The remote residual of R2 closes when K-11 counts.

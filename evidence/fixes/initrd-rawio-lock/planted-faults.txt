@@ -9,9 +9,15 @@ CAUGHT: the usermode helpers not checked  FAILED tests/test_pin_initrd_scripts.p
 CAUGHT: an unreadable helpers' set accepted  FAILED tests/test_pin_initrd_scripts.py::test_the_deployment_counts_as_pinned_only_without_cap_sys_rawio[000001fffffdfff
 CAUGHT: no process scan  FAILED tests/test_pin_initrd_scripts.py::test_the_deployment_counts_as_pinned_only_without_cap_sys_rawio[000001fffffdfff
 CAUGHT: every process taken for a kernel thread  FAILED tests/test_pin_initrd_scripts.py::test_the_deployment_counts_as_pinned_only_without_cap_sys_rawio[000001fffffdfff
-CAUGHT: zombies counted  FAILED tests/test_pin_initrd_scripts.py::test_the_deployment_counts_as_pinned_only_without_cap_sys_rawio[000001fffffdfff
 CAUGHT: kernel threads counted  FAILED tests/test_pin_initrd_scripts.py::test_the_deployment_counts_as_pinned_only_without_cap_sys_rawio[000001fffffdfff
-CAUGHT: an unreadable PID 1 accepted  FAILED tests/test_pin_initrd_scripts.py::test_the_deployment_counts_as_pinned_only_without_cap_sys_rawio[None-4294836223
+CAUGHT: ended threads counted  FAILED tests/test_pin_initrd_scripts.py::test_the_deployment_counts_as_pinned_only_without_cap_sys_rawio[000001fffffdfff
+CAUGHT: a zombie leader skips its threads  FAILED tests/test_pin_initrd_scripts.py::test_a_thread_is_checked_even_when_its_leader_has_ended
+CAUGHT: only the leader is read  FAILED tests/test_pin_initrd_scripts.py::test_a_thread_is_checked_even_when_its_leader_has_ended
+CAUGHT: only the bounding set is read  FAILED tests/test_pin_initrd_scripts.py::test_with_a_tpm_in_the_firmware_the_measurement_is_not_graceful
+CAUGHT: missing sets accepted  FAILED tests/test_pin_initrd_scripts.py::test_the_deployment_counts_as_pinned_only_without_cap_sys_rawio[None-4294836223
+CAUGHT: an unreadable value accepted  FAILED tests/test_pin_initrd_scripts.py::test_the_deployment_counts_as_pinned_only_without_cap_sys_rawio[zz-4294836223 5
+CAUGHT: an unreadable status file skipped  FAILED tests/test_pin_initrd_scripts.py::test_a_running_thread_whose_sets_cannot_be_read_counts_as_a_holder
+CAUGHT: the holder not named  FAILED tests/test_pin_initrd_scripts.py::test_a_holder_is_named_in_the_log - ...
 CAUGHT: the lock after udev  FAILED tests/test_pin_initrd_scripts.py::test_the_lock_runs_first_and_waits_for_nothing
 CAUGHT: the lock after the splash  FAILED tests/test_pin_initrd_scripts.py::test_the_lock_runs_first_and_waits_for_nothing
 CAUGHT: the lock waits for the TPM  FAILED tests/test_pin_initrd_scripts.py::test_the_lock_runs_first_and_waits_for_nothing
@@ -20,4 +26,4 @@ CAUGHT: the lock stops the start  FAILED tests/test_pin_initrd_scripts.py::test_
 CAUGHT: the measurement before the lock  FAILED tests/test_pin_initrd_scripts.py::test_the_initrd_carries_the_lock_and_the_measurement_comes_after_it
 CAUGHT: the lock not in the initrd  FAILED tests/test_pin_initrd_scripts.py::test_the_initrd_carries_the_lock_and_the_measurement_comes_after_it
 CAUGHT: no sleep in the initrd  FAILED tests/test_pin_initrd_scripts.py::test_the_initrd_carries_the_lock_and_the_measurement_comes_after_it
-22/22 planted faults caught
+28/28 planted faults caught
