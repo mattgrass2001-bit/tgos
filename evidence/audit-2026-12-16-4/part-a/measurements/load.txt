@@ -1,0 +1,4 @@
+cpus available: 4
+honest create_session alone: median 0.3 ms, max 0.9 ms
+honest create_session during attack: median 0.5 ms, max 13.8 ms
+attack: 24 refused requests (400, no session) in 4.5 s wall; process CPU 17.7 s (3.9 cores busy); open sessions 0

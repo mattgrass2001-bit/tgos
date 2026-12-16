@@ -621,9 +621,16 @@ class EKCertResult:
     warnings: list[str] = field(default_factory=list)
 
 
+# The key types of the TPM makers' CAs in data/tpm-roots that load strictly: RSA with e = 65537 and 2048 or 4096 bits, and
+# EC on P-256, P-384 and P-521 (audit A4-1 counted 127 RSA 2048, 54 RSA 4096, 109 P-256, 78 P-384, 36 P-521).
+CHAIN_KEY_CURVES = frozenset({"secp256r1", "secp384r1", "secp521r1"})
+
+
 def _slow_key(cert: x509.Certificate) -> str:
-    """Audit A-2: why a TPM-supplied chain certificate's key is too costly to verify signatures with, or "". Every RSA key
-    of a TPM maker's CA in data/tpm-roots has the public exponent 65537 and 2048 or 4096 bits (E-246)."""
+    """Audits A-2 and A4-1: why a TPM-supplied chain certificate's key is not used to verify signatures, or "". An
+    allow-list: RSA with the public exponent 65537 and at most 4096 bits, or EC on P-256, P-384 or P-521, the key types of
+    every TPM maker's CA in data/tpm-roots (E-246, E-251). Any other key (a DSA key of 10,000 bits costs about 11 ms per
+    check, an RSA 2048 key 0.03 ms) is ignored, so a request cannot make the chain walk slow with keys no maker uses."""
     try:
         pk = cert.public_key()
     except Exception:  # noqa: BLE001 - an unreadable key is refused by the walk's own checks
@@ -634,7 +641,13 @@ def _slow_key(cert: x509.Certificate) -> str:
             return f"RSA key has a {n.e.bit_length()}-bit public exponent, not 65537"
         if pk.key_size > 4096:
             return f"RSA key has {pk.key_size} bits, more than 4096"
-    return ""
+        return ""
+    if isinstance(pk, ec.EllipticCurvePublicKey):
+        if pk.curve.name in CHAIN_KEY_CURVES:
+            return ""
+        return f"elliptic-curve key is on {pk.curve.name[:40]}, not P-256, P-384 or P-521"
+    kind = type(pk).__name__.replace("_", "").replace("PublicKey", "") or "unknown"
+    return f"key is of the type {kind[:40]}, not RSA or EC on P-256, P-384 or P-521"
 
 
 def _same_key(cert: x509.Certificate, ek: PublicArea) -> bool:

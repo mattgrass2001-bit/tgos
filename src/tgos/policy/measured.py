@@ -314,6 +314,10 @@ class MeasuredBoot:
     # KI-147: the GRUB commands measured in PCR 8 after the paired kernel command line, in order (None for a measurement
     # whose string is unknown). K-10 requires exactly one, the 'initrd' command (bootfiles.initrd_command_problem).
     after_kernel_commands: list[str | None] = field(default_factory=list)
+    # Audit B4-1 (2026-12-16, fourth audit): GRUB commands in PCR 8, anywhere, that name GRUB's graphical terminal
+    # ('#<index> <command>'). With it, GRUB's menu code (gfxmenu) reads a theme file, measured into PCR 9, without any PCR 8
+    # command, so K-10 cannot tell which command read the files after the kernel (bootfiles.graphical_menu_problem).
+    graphical_terminal: list[str] = field(default_factory=list)
     grub_files: list[tuple[str, str]] = field(default_factory=list)   # (path, sha256) measured into PCR 9
     pcr9_foreign: list[str] = field(default_factory=list)    # PCR 9 events GRUB never logs (EFI-stub tags); labels only
     # D-106 (K-10): (event index, SHA-256 hex) of every PCR 9 extension in log order, whatever its logged type: what
@@ -793,6 +797,10 @@ def _pcr8_grammar(log: tcg.EventLog, mb: MeasuredBoot) -> None:
         bodies.append(body)
     loads = []
     for i, body in enumerate(bodies):
+        # B4-1: GRUB measures a command after it has expanded the words (script/execute.c), so a variable or a function
+        # cannot hide the terminal's name; it can only be set by a measured 'terminal_output' command.
+        if body is not None and "gfxterm" in body.split(" "):
+            mb.graphical_terminal.append(f"#{seq[i].index} {body[:80]!r}")
         word = body.split(" ", 1)[0] if body is not None else ""
         if word in GRUB_KERNEL_LOADS:
             loads.append(i)

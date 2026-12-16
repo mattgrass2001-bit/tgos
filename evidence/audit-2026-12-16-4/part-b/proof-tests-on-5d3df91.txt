@@ -1,0 +1,123 @@
+# commit: 5d3df917a949c181fdc47731a86a7f98bd501c19 (copy of /tmp/wt-audit4, unmodified)
+# run: cd /tmp/audit4/part-b/repo && PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider -rA /tmp/audit4/part-b/proof-tests/
+...FFFFFFFF.                                                             [100%]
+=================================== FAILURES ===================================
+_ test_b4_1_initrd_that_opened_nothing_then_menu_reads_published_must_not_pass_k10[relabelled] _
+
+form = 'relabelled'
+
+    @pytest.mark.parametrize("form", list(FORMS))
+    def test_b4_1_initrd_that_opened_nothing_then_menu_reads_published_must_not_pass_k10(form):
+        checks, verdict, _ = C.local(submenu_boot(**FORMS[form]))
+>       assert checks["K-10"].status != "pass", (form, checks["K-10"].detail, verdict)
+E       AssertionError: ('relabelled', 'The kernel (PCR 4 Authenticode b063c38eeef0b281...) and its initrd (PCR 9, directly after the kernel f...4 entries, SHA-256 dd887a60589ba428...).', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+E       assert 'pass' != 'pass'
+E        +  where 'pass' = Check(id='K-10', title='Kernel and initrd of a published TGOS release', status='pass', basis='measured', detail='The k...tgos', 'kernel_version': '7.3.6-ogc4.1.fc45.x86_64', 'releases': ['0.1.8'], 'pins_deployment': False}, 'problems': []}).status
+
+../proof-tests/test_b4_1_unmeasured_reader.py:121: AssertionError
+_ test_b4_1_initrd_that_opened_nothing_then_menu_reads_published_must_not_pass_k10[http] _
+
+form = 'http'
+
+    @pytest.mark.parametrize("form", list(FORMS))
+    def test_b4_1_initrd_that_opened_nothing_then_menu_reads_published_must_not_pass_k10(form):
+        checks, verdict, _ = C.local(submenu_boot(**FORMS[form]))
+>       assert checks["K-10"].status != "pass", (form, checks["K-10"].detail, verdict)
+E       AssertionError: ('http', 'The kernel (PCR 4 Authenticode b063c38eeef0b281...) and its initrd (PCR 9, directly after the kernel file #1...4 entries, SHA-256 dd887a60589ba428...).', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...})
+E       assert 'pass' != 'pass'
+E        +  where 'pass' = Check(id='K-10', title='Kernel and initrd of a published TGOS release', status='pass', basis='measured', detail='The k...tgos', 'kernel_version': '7.3.6-ogc4.1.fc45.x86_64', 'releases': ['0.1.8'], 'pins_deployment': False}, 'problems': []}).status
+
+../proof-tests/test_b4_1_unmeasured_reader.py:121: AssertionError
+_ test_b4_1_initrd_that_opened_nothing_then_menu_reads_published_must_not_pass_k10[firmware-log] _
+
+form = 'firmware-log'
+
+    @pytest.mark.parametrize("form", list(FORMS))
+    def test_b4_1_initrd_that_opened_nothing_then_menu_reads_published_must_not_pass_k10(form):
+        checks, verdict, _ = C.local(submenu_boot(**FORMS[form]))
+>       assert checks["K-10"].status != "pass", (form, checks["K-10"].detail, verdict)
+E       AssertionError: ('firmware-log', 'The kernel (PCR 4 Authenticode b063c38eeef0b281...) and its initrd (PCR 9, directly after the kernel...6 dd887a60589ba428...).', {'state': 'not_met', 'failing': ['MB-2', 'K-1'], 'not_evaluated': [], 'unverified': [], ...})
+E       assert 'pass' != 'pass'
+E        +  where 'pass' = Check(id='K-10', title='Kernel and initrd of a published TGOS release', status='pass', basis='measured', detail='The k...tgos', 'kernel_version': '7.3.6-ogc4.1.fc45.x86_64', 'releases': ['0.1.8'], 'pins_deployment': False}, 'problems': []}).status
+
+../proof-tests/test_b4_1_unmeasured_reader.py:121: AssertionError
+________________ test_b4_1_verdict_must_not_be_met[relabelled] _________________
+
+form = 'relabelled'
+
+    @pytest.mark.parametrize("form", ["relabelled", "http"])
+    def test_b4_1_verdict_must_not_be_met(form):
+        checks, verdict, _ = C.local(submenu_boot(**FORMS[form]))
+>       assert verdict["state"] != "met", (form, verdict, {k: c.status for k, c in checks.items() if c.status != "pass"})
+E       AssertionError: ('relabelled', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...}, {'K-11': 'fail'})
+E       assert 'met' != 'met'
+
+../proof-tests/test_b4_1_unmeasured_reader.py:127: AssertionError
+___________________ test_b4_1_verdict_must_not_be_met[http] ____________________
+
+form = 'http'
+
+    @pytest.mark.parametrize("form", ["relabelled", "http"])
+    def test_b4_1_verdict_must_not_be_met(form):
+        checks, verdict, _ = C.local(submenu_boot(**FORMS[form]))
+>       assert verdict["state"] != "met", (form, verdict, {k: c.status for k, c in checks.items() if c.status != "pass"})
+E       AssertionError: ('http', {'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...}, {'K-11': 'fail'})
+E       assert 'met' != 'met'
+
+../proof-tests/test_b4_1_unmeasured_reader.py:127: AssertionError
+_____________________ test_b4_1_through_the_real_verifier ______________________
+
+vfy = (<test_ima_seal.SimTPM object at 0x7f3307e80050>, <tgos.verifier.service.Verifier object at 0x7f3306ea0440>)
+
+    def test_b4_1_through_the_real_verifier(vfy):  # noqa: F811
+        """The REAL Verifier (SimTPM quote, IMA boot_aggregate sealing the log, the vector's virtual anchor) on the log a
+        remote attester sends for this boot."""
+        good = honest(vfy, C.V018, LOG)
+        assert C.S.by_id(good)["K-10"]["status"] == "pass" and verdict_of(good)["state"] == "met_on_virtual_tpm"  # control
+        res = honest(vfy, C.V018, submenu_boot(**FORMS["relabelled"]))
+>       assert C.S.by_id(res)["K-10"]["status"] != "pass", C.S.by_id(res)["K-10"]["detail"]
+E       AssertionError: The kernel (PCR 4 Authenticode b063c38eeef0b281...) and its initrd (PCR 9, directly after the kernel file #102, nothing after them) are those of tgos 7.3.6-ogc4.1.fc45.x86_64 (0.1.8), as published in boot-files.json (4 entries, SHA-256 dd887a60589ba428...).
+E       assert 'pass' != 'pass'
+
+../proof-tests/test_b4_1_unmeasured_reader.py:136: AssertionError
+_ test_b4_2_an_initrd_argument_on_an_unmeasured_device_is_refused[(proc)/luks_script] _
+
+arg = '(proc)/luks_script'
+
+    @pytest.mark.parametrize("arg", ["(proc)/luks_script", "(memdisk)/initrd.img"])
+    def test_b4_2_an_initrd_argument_on_an_unmeasured_device_is_refused(arg):
+>       assert C.bootfiles.initrd_command_problem([f"initrd {arg}"], 1) != ""
+E       AssertionError: assert '' != ''
+E        +  where '' = <function initrd_command_problem at 0x7f3306e4e340>(['initrd (proc)/luks_script'], 1)
+E        +    where <function initrd_command_problem at 0x7f3306e4e340> = <module 'tgos.policy.bootfiles' from '/tmp/audit4/part-b/repo/src/tgos/policy/bootfiles.py'>.initrd_command_problem
+E        +      where <module 'tgos.policy.bootfiles' from '/tmp/audit4/part-b/repo/src/tgos/policy/bootfiles.py'> = C.bootfiles
+
+../proof-tests/test_b4_2_unmeasured_devices.py:28: AssertionError
+_ test_b4_2_an_initrd_argument_on_an_unmeasured_device_is_refused[(memdisk)/initrd.img] _
+
+arg = '(memdisk)/initrd.img'
+
+    @pytest.mark.parametrize("arg", ["(proc)/luks_script", "(memdisk)/initrd.img"])
+    def test_b4_2_an_initrd_argument_on_an_unmeasured_device_is_refused(arg):
+>       assert C.bootfiles.initrd_command_problem([f"initrd {arg}"], 1) != ""
+E       AssertionError: assert '' != ''
+E        +  where '' = <function initrd_command_problem at 0x7f3306e4e340>(['initrd (memdisk)/initrd.img'], 1)
+E        +    where <function initrd_command_problem at 0x7f3306e4e340> = <module 'tgos.policy.bootfiles' from '/tmp/audit4/part-b/repo/src/tgos/policy/bootfiles.py'>.initrd_command_problem
+E        +      where <module 'tgos.policy.bootfiles' from '/tmp/audit4/part-b/repo/src/tgos/policy/bootfiles.py'> = C.bootfiles
+
+../proof-tests/test_b4_2_unmeasured_devices.py:28: AssertionError
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED ../proof-tests/test_b4_1_unmeasured_reader.py::test_control_the_genuine_018_boot_passes_k10_and_is_met
+PASSED ../proof-tests/test_b4_1_unmeasured_reader.py::test_control_the_attack_log_has_the_shape_k10_asks_for
+PASSED ../proof-tests/test_b4_1_unmeasured_reader.py::test_control_a_measured_reader_after_the_initrd_is_refused
+PASSED ../proof-tests/test_b4_2_unmeasured_devices.py::test_control_a_disk_path_is_accepted
+FAILED ../proof-tests/test_b4_1_unmeasured_reader.py::test_b4_1_initrd_that_opened_nothing_then_menu_reads_published_must_not_pass_k10[relabelled]
+FAILED ../proof-tests/test_b4_1_unmeasured_reader.py::test_b4_1_initrd_that_opened_nothing_then_menu_reads_published_must_not_pass_k10[http]
+FAILED ../proof-tests/test_b4_1_unmeasured_reader.py::test_b4_1_initrd_that_opened_nothing_then_menu_reads_published_must_not_pass_k10[firmware-log]
+FAILED ../proof-tests/test_b4_1_unmeasured_reader.py::test_b4_1_verdict_must_not_be_met[relabelled]
+FAILED ../proof-tests/test_b4_1_unmeasured_reader.py::test_b4_1_verdict_must_not_be_met[http]
+FAILED ../proof-tests/test_b4_1_unmeasured_reader.py::test_b4_1_through_the_real_verifier
+FAILED ../proof-tests/test_b4_2_unmeasured_devices.py::test_b4_2_an_initrd_argument_on_an_unmeasured_device_is_refused[(proc)/luks_script]
+FAILED ../proof-tests/test_b4_2_unmeasured_devices.py::test_b4_2_an_initrd_argument_on_an_unmeasured_device_is_refused[(memdisk)/initrd.img]
+8 failed, 4 passed in 0.28s

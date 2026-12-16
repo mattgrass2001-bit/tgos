@@ -1,0 +1,151 @@
+# Audit 4 part A proof tests, run on dev 5d3df91 (a copy of the read-only checkout), 2026-12-16T07:32Z
+# cd /tmp/audit4/part-a/repo && PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider -rA /tmp/audit4/part-a/proof-tests/ -s
+# Python 3.13.18, cryptography 50.0.1, 4 CPUs, a cloud container; UNIT
+.mode report: L-1 ('met', 'physical', 'dc9fa8734b32e6ad01ed3ac892046ba7'); H-1 presented as L-1 ('met', 'physical', '683e505107e582d36097845aab8a1dc9'); quote qualified_signer {"value": "000bffd502474100e433bfefc1bf9679a41afbe44aa9a89c6d4eff90bd84e1b4be71", "expected": "000ba3cfee3e1c508dfd300cb044f6a53ded3e8e6105b0253c0abfd79a964f329
+Fmode enforce: L-1 ('met', 'physical', '2c93277d5eb7548f265e98e6a10b3b59'); H-1 presented as L-1 ('not_met', 'untrusted', '5b2f8a3d355f4c5537b70a1bdcfdd486'); quote qualified_signer {"value": "000b376bee4c84cb0892fa606f6368c34b0750aaf55cdc5aa72fe84664334a9724e5", "expected": "000b762cc289d7e618b0de830c3038e51cdb45b4a948240408c76ce66d8a6058d
+.F.10,000-bit DSA decoy: 11.02 ms per check; RSA 2048: 0.034 ms per check
+.F[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+[verifier] 127.0.0.1 "POST /v1/sessions HTTP/1.1" 400 -
+statuses [400, 400, 400, 400]; signature checks per request [81, 81, 81, 81]; seconds per request [0.745, 0.74, 0.727, 0.736]; open sessions 0
+F...
+=================================== FAILURES ===================================
+______ test_a4_3_one_tpm_gets_one_pseudonym_whatever_it_presents[report] _______
+
+two_rsa_eks = (<function two_rsa_eks.<locals>.trust at 0x7fcf1513ed40>, <test_tpm_identity.Ek object at 0x7fcf154217f0>, <test_tpm_i...xabs\xe0\xea\xc5\xb8{\xf2\xf7\xf7\xc32\xf4\xbf\x1a\xb22\xd2k\xdec\xd5\xebz\x9e\xdfbQ\x84\x8b\x07\x93rK\xc0E\x95U\x13"))
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-4191/test_a4_3_one_tpm_gets_one_pse0')
+mode = 'report'
+
+    @pytest.mark.parametrize("mode", ["report", "enforce"])
+    def test_a4_3_one_tpm_gets_one_pseudonym_whatever_it_presents(two_rsa_eks, tmp_path, mode):
+        """D-123 / protocol section 5.2: one TPM, one pseudonym. The TPM attests honestly with its L-1 EK, then presents
+        its H-1 key's modulus in an L-1-shaped area. FAILS on 5d3df91 in `report` mode: `met`, physical trust and a second
+        pseudonym. PASSES in `enforce` mode (the quote's qualifiedSigner names the H-1 area, not the presented one)."""
+        trust, l1, h1, h1_tpm = two_rsa_eks
+        v = Verifier(trust(), S.WK, tmp_path / "state", qualified_signer=mode)
+        first = _summary(attest_presenting(v, l1.public, l1, l1.area))
+        assert first[:2] == ("met", "physical")
+        result = attest_presenting(v, h1.public, h1, h1_tpm)
+        second = _summary(result)
+        print(f"mode {mode}: L-1 {first}; H-1 presented as L-1 {second}; quote qualified_signer "
+              f"{json.dumps(result.get('quote', {}).get('qualified_signer'))[:160]}")
+>       assert not (second[:2] == ("met", "physical") and second[2] != first[2]), (
+            f"mode {mode}: the L-1 key gave {first}, the same TPM's H-1 key presented as L-1 gave {second}")
+E       AssertionError: mode report: the L-1 key gave ('met', 'physical', 'dc9fa8734b32e6ad01ed3ac892046ba7'), the same TPM's H-1 key presented as L-1 gave ('met', 'physical', '683e505107e582d36097845aab8a1dc9')
+E       assert not (('met', 'physical') == ('met', 'physical')
+E         
+E         Use -v to get more diff and '683e505107e582d36097845aab8a1dc9' != 'dc9fa8734b32e6ad01ed3ac892046ba7')
+
+../proof-tests/test_a4_identity.py:110: AssertionError
+________ test_a4_1_a_chain_certificate_with_a_costly_dsa_key_is_ignored ________
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-4191/test_a4_1_a_chain_certificate_0')
+dsa_key = <cryptography.hazmat.bindings._rust.openssl.dsa.DSAPrivateKey object at 0x7fcf14fa2270>
+dsa_chain = [b'0\x82\x04\x0c0\x82\x03\xb0\xa0\x03\x02\x01\x02\x02\x01d0\x0b\x06\t`\x86H\x01e\x03\x04\x03\x020\x0c1\n0\x08\x06\x03U...2 \x0c\xe9\xf1\x91\xb1\xb2\xc9\x11\xb0z\xdf\xf6\x8e\xb4\xec,\xd6\x80\x92N\x1e?\xc4\x86\xda\xb59e\x1f\xd4\xfc\xa6', ...]
+checks = [('DSAPublicKey', 2048, 0.0004705489999423662), ('DSAPublicKey', 2048, 0.0003395670000827522), ('DSAPublicKey', 2048, ...32932400006302487), ('DSAPublicKey', 2048, 0.00032616399994367384), ('DSAPublicKey', 10000, 0.010857201000021632), ...]
+
+    def test_a4_1_a_chain_certificate_with_a_costly_dsa_key_is_ignored(tmp_path, dsa_key, dsa_chain, checks):
+        """The A-2 rule, applied to every key type: a TPM-supplied CA certificate whose key costs more to check than any
+        stored CA key is ignored, not checked six times per request. FAILS on 5d3df91: 66 checks under 10,000-bit DSA keys."""
+        sim = S.SimTPM(tmp_path)
+        v = Verifier(ekcert.TrustStore(), S.WK, tmp_path / "state")
+        t0 = time.process_time()
+        sess = v.create_session(_request(sim.ek_public, sim.ak_public, _leaf(sim.ek.public_key(), dsa_key), dsa_chain),
+                                client="203.0.113.9")
+        cpu = time.process_time() - t0
+        assert not sess["ek_certificate"]["ok"]
+        costly = [c for c in checks if c[0].startswith("DSA") and c[1] > 4096]
+>       assert not costly, (f"_slow_key(decoy) == {ekcert._slow_key(x509.load_der_x509_certificate(dsa_chain[5]))!r}; "
+                            f"{len(costly)} signature checks under 10,000-bit DSA keys ({sum(c[2] for c in costly):.3f} s), "
+                            f"{len(checks)} checks in all; create_session took {cpu:.3f} s of CPU for one request")
+E       AssertionError: _slow_key(decoy) == ''; 66 signature checks under 10,000-bit DSA keys (0.711 s), 81 checks in all; create_session took 0.716 s of CPU for one request
+E       assert not [('DSAPublicKey', 10000, 0.010857201000021632), ('DSAPublicKey', 10000, 0.01084043200000906), ('DSAPublicKey', 10000, ...0.010787764000042444), ('DSAPublicKey', 10000, 0.010771456000043145), ('DSAPublicKey', 10000, 0.0107957019999958), ...]
+
+../proof-tests/test_a4_session_cost.py:165: AssertionError
+____ test_a4_2_a_request_refused_without_a_session_costs_no_signature_check ____
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-4191/test_a4_2_a_request_refused_wi0')
+rsa_chain = ([<cryptography.hazmat.bindings._rust.openssl.rsa.RSAPrivateKey object at 0x7fcf14fa1af0>], [b'0\x82\x02\xa70\x82\x01\...xf8\xa8\x04\xbd8^\xf1I\x8fj~;\x81\xce\xad\xa9u\xf6\xae\x9c\xbdhz\xec\xdc;\x88\xcd;\x13Hl\xec\x11+\x9ac\xb6\xf3R', ...])
+checks = [('RSAPublicKey', 2048, 6.724000002122921e-05), ('RSAPublicKey', 2048, 5.354099994292483e-05), ('RSAPublicKey', 2048, ...7099993891461e-05), ('RSAPublicKey', 2048, 4.168199996001931e-05), ('RSAPublicKey', 2048, 3.8351999933183833e-05), ...]
+
+    def test_a4_2_a_request_refused_without_a_session_costs_no_signature_check(tmp_path, rsa_chain, checks):
+        """Every refusal that creates no session (so no per-address session limit counts it) comes before the EK chain's
+        signature checks, as the A-2 fix says of the challenge. FAILS on 5d3df91: the walk runs (81 checks with 16 ordinary
+        RSA 2048 CAs), then make_credential raises ValueError and no session exists."""
+        keys, chain = rsa_chain
+        area, pub = even_l1_area()
+        sim = S.SimTPM(tmp_path)
+        v = Verifier(ekcert.TrustStore(), S.WK, tmp_path / "state")
+        template = s.check_endorsement_key(s.parse_public(area))
+        try:
+            v.create_session(_request(area, sim.ak_public, _leaf(pub, keys[0]), chain), client="203.0.113.9")
+        except ValueError as exc:       # VerifierError included
+            refused = f"{type(exc).__name__}: {exc}"
+        else:
+            refused = None
+        assert refused is not None and v.sessions == {}
+>       assert not checks, (f"check_endorsement_key gave {template}; refused ({refused}) with no session after {len(checks)} "
+                            "signature checks")
+E       AssertionError: check_endorsement_key gave []; refused (ValueError: Encryption failed) with no session after 81 signature checks
+E       assert not [('RSAPublicKey', 2048, 6.724000002122921e-05), ('RSAPublicKey', 2048, 5.354099994292483e-05), ('RSAPublicKey', 2048, ...7099993891461e-05), ('RSAPublicKey', 2048, 4.168199996001931e-05), ('RSAPublicKey', 2048, 3.8351999933183833e-05), ...]
+
+../proof-tests/test_a4_session_cost.py:232: AssertionError
+______ test_a4_2_the_per_address_session_limit_never_counts_such_requests ______
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-4191/test_a4_2_the_per_address_sess0')
+dsa_key = <cryptography.hazmat.bindings._rust.openssl.dsa.DSAPrivateKey object at 0x7fcf14fa2270>
+dsa_chain = [b'0\x82\x04\x0c0\x82\x03\xb0\xa0\x03\x02\x01\x02\x02\x01d0\x0b\x06\t`\x86H\x01e\x03\x04\x03\x020\x0c1\n0\x08\x06\x03U...2 \x0c\xe9\xf1\x91\xb1\xb2\xc9\x11\xb0z\xdf\xf6\x8e\xb4\xec,\xd6\x80\x92N\x1e?\xc4\x86\xda\xb59e\x1f\xd4\xfc\xa6', ...]
+checks = [('DSAPublicKey', 2048, 0.00035097600004974083), ('DSAPublicKey', 2048, 0.0003588989999343539), ('DSAPublicKey', 2048,...032852399999683257), ('DSAPublicKey', 2048, 0.0003156160000798991), ('DSAPublicKey', 10000, 0.011209184999984245), ...]
+
+    def test_a4_2_the_per_address_session_limit_never_counts_such_requests(tmp_path, dsa_key, dsa_chain, checks):
+        """Over HTTP, with max_sessions_per_client=1: requests from one address beyond the first should be refused (429) or
+        cost no signature check. FAILS on 5d3df91: every request gets 400 after the whole walk (66 checks under 10,000-bit DSA
+        keys each, about 0.7 s), none is ever limited."""
+        area, pub = even_l1_area()
+        sim = S.SimTPM(tmp_path)
+        v = Verifier(ekcert.TrustStore(), S.WK, tmp_path / "state", max_sessions_per_client=1)
+        httpd = ThreadingHTTPServer(("127.0.0.1", 0), service.make_handler(v))
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        body = json.dumps(_request(area, sim.ak_public, _leaf(pub, dsa_key), dsa_chain)).encode()
+        url = f"http://127.0.0.1:{httpd.server_address[1]}/v1/sessions"
+        statuses, walls, per_request = [], [], []
+        try:
+            for _ in range(4):
+                before = len(checks)
+                t = time.perf_counter()
+                req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"})
+                try:
+                    with urllib.request.urlopen(req, timeout=60) as r:
+                        statuses.append(r.status)
+                except urllib.error.HTTPError as e:
+                    statuses.append(e.code)
+                walls.append(time.perf_counter() - t)
+                per_request.append(len(checks) - before)
+        finally:
+            httpd.shutdown()
+        print(f"statuses {statuses}; signature checks per request {per_request}; seconds per request "
+              f"{[round(w, 3) for w in walls]}; open sessions {len(v.sessions)}")
+        assert v.sessions == {}
+        beyond_the_limit = [n for st, n in zip(statuses[1:], per_request[1:]) if st != 429]
+>       assert not any(beyond_the_limit), (f"statuses {statuses}, signature checks per request {per_request}, seconds "
+                                           f"{[round(w, 3) for w in walls]}: the address's session limit (1) never applied")
+E       AssertionError: statuses [400, 400, 400, 400], signature checks per request [81, 81, 81, 81], seconds [0.745, 0.74, 0.727, 0.736]: the address's session limit (1) never applied
+E       assert not True
+E        +  where True = any([81, 81, 81])
+
+../proof-tests/test_a4_session_cost.py:266: AssertionError
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED ../proof-tests/test_a4_identity.py::test_a4_3_setting_the_h1_area_itself_is_refused_and_the_presented_area_is_l1
+PASSED ../proof-tests/test_a4_identity.py::test_a4_3_one_tpm_gets_one_pseudonym_whatever_it_presents[enforce]
+PASSED ../proof-tests/test_a4_session_cost.py::test_a4_1_control_no_stored_ca_key_is_dsa
+PASSED ../proof-tests/test_a4_session_cost.py::test_a4_1_control_one_decoy_check_costs_more_than_a_hundred_rsa_checks
+PASSED ../proof-tests/test_a4_session_cost.py::test_a4_2_control_an_odd_modulus_request_is_counted_by_the_limit
+PASSED ../proof-tests/test_a4_sound.py::test_sound_a_key_rollover_self_issued_ca_still_chains
+PASSED ../proof-tests/test_a4_sound.py::test_sound_a_self_signed_and_cross_signed_root_chains_whatever_comes_first
+FAILED ../proof-tests/test_a4_identity.py::test_a4_3_one_tpm_gets_one_pseudonym_whatever_it_presents[report]
+FAILED ../proof-tests/test_a4_session_cost.py::test_a4_1_a_chain_certificate_with_a_costly_dsa_key_is_ignored
+FAILED ../proof-tests/test_a4_session_cost.py::test_a4_2_a_request_refused_without_a_session_costs_no_signature_check
+FAILED ../proof-tests/test_a4_session_cost.py::test_a4_2_the_per_address_session_limit_never_counts_such_requests
+4 failed, 7 passed in 5.68s
