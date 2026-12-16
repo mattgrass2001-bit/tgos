@@ -1,0 +1,70 @@
+free on /srv: 1058 GB
+
+=================== [19:05:57Z] fresh: EVID=/srv/tgos-lab/work/e231-evidence/step6/image-iso-evidence lab/image-iso.sh --qcow2 --image localhost/tgos:pin-d1476ef --out /srv/tgos-lab/work/e231-step6/out (dev's lab script at 750f390)
+image-iso exit 0 after 1009 s
+  sha256 45243d8c1f3194d527334e715ae9aacd2c6f4f95a6231fc33cd39e14519c433c
+  size   6262226944 bytes (5.9G)
+  image  localhost/tgos:pin-d1476ef (id f957842770a441cff6f5e8611f4e9e544f753eb0374b4b5c49fa5a95194e2e53)
+  built  2026-12-16T19:22:45Z with quay.io/centos-bootc/bootc-image-builder@sha256:851523884a476a8131415c07084bd73d8d7d9ed084e3d3faf210feda59b64332
+[lab 19:22:46] done; artifacts in /srv/tgos-lab/work/e231-step6/out (SHA256SUMS), summary in /srv/tgos-lab/work/e231-evidence/step6/image-iso-evidence/artifacts.txt
+raw: 42G apparent, 13G used
+fresh.raw1 2048 2048 21686148-6449-6E6F-744E-656564454649 
+fresh.raw2 4096 1026048 C12A7328-F81F-11D2-BA4B-00A0C93EC93B 
+fresh.raw3 1030144 2097152 BC13C2FF-59E6-4262-A352-B275FD6F7172 
+fresh.raw4 3127296 83886080 4F68BCE3-E8CD-4DB1-96E7-FBCAF984B709 
+mounted read-only: btrfs ro,relatime,seclabel,ssd,rescue=nologreplay,discard=async,space_cache=v2,subvolid=5,subvol=/
+ostree at: /root/ostree
+## the fresh install's deployments (folder names: <commit>.<serial>)
+5c1329afe75283ce57027e67d5c3acecaff7f0317e504f26fda9ae3a333eb525.0
+## 5c1329afe75283ce57027e67d5c3acecaff7f0317e504f26fda9ae3a333eb525.0
+1072df524bf22c626472168b65e2a8aad2cfa80dc57fdb0e679e7388f51b7225  /root/ostree/deploy/default/deploy/5c1329afe75283ce57027e67d5c3acecaff7f0317e504f26fda9ae3a333eb525.0/.ostree.cfs
+size 56352768
+[origin]
+container-image-reference=ostree-image-signed:docker://localhost/tgos:pin-d1476ef
+commit 5c1329afe75283ce57027e67d5c3acecaff7f0317e504f26fda9ae3a333eb525
+ContentChecksum:  4040a5e892c599482780616bf5d74ab19d1e4c6159a13ef249899ffd7102fb86
+Date:  2026-12-07 04:43:55 +0000
+(no subject)
+
+## metadata keys:
+ostree.container.image-config
+ostree.importer.version
+ostree.manifest
+ostree.manifest-digest
+error: No such metadata key 'ostree.composefs.digest.v0'
+unmounted
+
+=================== [19:22:54Z] updated (VIRTUAL): tgos-dev from e231-migrated, the booted e231 deployment's .ostree.cfs
+[lab 19:22:54] reverted tgos-dev to e231-migrated
+[lab 19:23:40] ssh is up after ~15s
+running
+## b015ea757fa96f5fac50536543d858b822e13bb7940c936ab79dc4c030c6bddb.0
+1072df524bf22c626472168b65e2a8aad2cfa80dc57fdb0e679e7388f51b7225  /ostree/deploy/default/deploy/b015ea757fa96f5fac50536543d858b822e13bb7940c936ab79dc4c030c6bddb.0/.ostree.cfs
+size 56352768
+[origin]
+container-image-reference=ostree-image-signed:docker://registry.tgos.lab:5000/tgos:e231
+commit b015ea757fa96f5fac50536543d858b822e13bb7940c936ab79dc4c030c6bddb
+ContentChecksum:  4040a5e892c599482780616bf5d74ab19d1e4c6159a13ef249899ffd7102fb86
+Date:  2026-12-07 04:43:55 +0000
+(no subject)
+
+## metadata keys:
+ostree.container.image-config
+ostree.importer.version
+ostree.manifest
+ostree.manifest-digest
+error: No such metadata key 'ostree.composefs.digest.v0'
+copied: 1072df524bf22c626472168b65e2a8aad2cfa80dc57fdb0e679e7388f51b7225  /srv/tgos-lab/work/e231-step6/updated.cfs
+[lab 19:23:51] tgos-dev stopped
+
+=================== [19:23:51Z] the comparison
+commit: fresh 5c1329afe75283ce57027e67d5c3acecaff7f0317e504f26fda9ae3a333eb525, updated b015ea757fa96f5fac50536543d858b822e13bb7940c936ab79dc4c030c6bddb: different
+cfs: fresh 1072df524bf22c626472168b65e2a8aad2cfa80dc57fdb0e679e7388f51b7225, updated 1072df524bf22c626472168b65e2a8aad2cfa80dc57fdb0e679e7388f51b7225: same
+fresh dump: 274578 entries
+updated dump: 274578 entries
+dump diff: 0 lines differ
+paths only in the fresh image: 0 []
+paths only in the updated image: 0 []
+order of the common paths in the dumps: same
+cleanup: /srv/tgos-lab/work/e231-step6 removed
+##### e231-step6 done 19:23:55

@@ -1,0 +1,56 @@
+  Booting a command list
+
+[    0.498898] sr 2:0:0:0: Attached scsi CD-ROM sr0
+[    0.498962] sr 2:0:0:0: Attached scsi generic sg0 type 5
+[    0.499424] md: Waiting for all devices to be available before autodetect
+[    0.499425] md: If you don't use raid, use raid=noautodetect
+[    0.499426] md: Autodetecting RAID arrays.
+[    0.499426] md: autorun ...
+[    0.499427] md: ... autorun DONE.
+[    0.499451] ext3: Unknown parameter 'subvol'
+[    0.499466] ext2: Unknown parameter 'subvol'
+[    0.499468] ext4: Unknown parameter 'subvol'
+[    0.499472] vfat: Unknown parameter 'subvol'
+[    0.499474] msdos: Unknown parameter 'subvol'
+[    0.499485] VFS: Cannot open root device "UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c" or unknown-block(0,0): error -19
+[    0.499486] Please append a correct "root=" boot option; here are the available partitions:
+[    0.499488] fd00        67108864 vda 
+[    0.499489]  driver: virtio_blk
+[    0.499490]   fd01            1024 vda1 a96cfa81-654f-4698-98ce-7428eb72ac84
+[    0.499491] 
+[    0.499492]   fd02          513024 vda2 69b39107-9d22-4e1d-9f36-869caf04eb5f
+[    0.499493] 
+[    0.499493]   fd03         1048576 vda3 49fb09f4-eb7d-475e-b23b-1d14bd5c5024
+[    0.499494] 
+[    0.499494]   fd04        41943040 vda4 b5f113ec-5332-4c9a-ac30-4ffab16539d5
+[    0.499495] 
+[    0.499496] 0b00         1048575 sr0 
+[    0.499497]  driver: sr
+[    0.499497] List of all bdev filesystems:
+[    0.499498]  ext3
+[    0.499498]  ext2
+[    0.499499]  ext4
+[    0.499499]  vfat
+[    0.499499]  msdos
+[    0.499500]  btrfs
+[    0.499500] 
+[    0.499501] Kernel panic - not syncing: VFS: Unable to mount root fs on unknown-block(0,0)
+[    0.517430] CPU: 3 UID: 0 PID: 1 Comm: swapper/0 Not tainted 7.3.6-ogc4.1.fc45.x86_64 #1 PREEMPT(lazy) 
+[    0.518496] Hardware name: QEMU Standard PC (Q35 + ICH9, 2009), BIOS edk2-20261117-3.fc45 11/17/2026
+[    0.519528] Call Trace:
+[    0.519834]  <TASK>
+[    0.520087]  dump_stack_lvl+0x5d/0x80
+[    0.520512]  vpanic+0x164/0x370
+[    0.520898]  panic+0x6b/0x70
+[    0.521244]  mount_root_generic+0x25d/0x3c0
+[    0.521725]  prepare_namespace+0x1d0/0x270
+[    0.522216]  kernel_init_freeable+0x14d/0x160
+[    0.522712]  ? __pfx_kernel_init+0x10/0x10
+[    0.523205]  kernel_init+0x1f/0x140
+[    0.523602]  ret_from_fork+0x1a3/0x270
+[    0.524059]  ? __pfx_kernel_init+0x10/0x10
+[    0.524534]  ret_from_fork_asm+0x1a/0x30
+[    0.525012]  </TASK>
+[    0.525501] fbcon: Taking over console
+[    0.525975] Kernel Offset: 0x2200000 from 0xffffffff81000000 (relocation range: 0xffffffff80000000-0xffffffffbfffffff)
+[    0.533676] ---[ end Kernel panic - not syncing: VFS: Unable to mount root fs on unknown-block(0,0) ]---

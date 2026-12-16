@@ -780,15 +780,17 @@ def boot_files_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk
                  "update its TGOS package (data/reference/boot-files.json).", req, evidence)
 
 
-SYSTEMD_TRUE = ("1", "yes", "y", "true", "t", "on")       # systemd parse_boolean(): case-insensitive
+PROTECTED_WORD = "tgos.mode=protected"
 
 
-def measured_os_on(cmd: kcmd.KernelCmdline) -> bool:
-    """systemd.tpm2_measured_os is on in every user-space reading of the measured line (systemd efi_measured_os():
-    proc_cmdline_get_bool(); a bare word is true, a value systemd cannot read is ignored and then no UKI means off). Every
-    occurrence must be true: which one systemd takes is not read here."""
-    values = [v for k, v, _w, _r in cmd.userspace_tokens if k == "systemd.tpm2_measured_os"]
-    return bool(values) and all(v is None or v.lower() in SYSTEMD_TRUE for v in values)
+def systemd_reads_protected(cmd: kcmd.KernelCmdline) -> bool:
+    """D-115 (review B1): systemd's PCR 11 barriers and tgos-measure-deployment run only under
+    ConditionKernelCommandLine=tgos.mode=protected (TGOS's drop-ins; systemd's measured-OS mode stays off). systemd
+    compares every word of its own reading of /proc/cmdline with the whole word (src/shared/condition.c
+    condition_test_kernel_command_line(): streq(); proc_cmdline_strv(): unquoted, escapes kept, newline included). The
+    word must stand in both of systemd's readings, with and without escapes kept."""
+    line = cmd.proc.decode("latin-1") + "\n"
+    return all(PROTECTED_WORD in kcmd.systemd_split(line, retain_escape=keep) for keep in (True, False))
 
 
 def deployment_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk: WellKnownKeys, ctx: EvalContext,
@@ -797,8 +799,9 @@ def deployment_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk
     initrd reported it mounted, with fs-verity (deployment.judge() for the rule). n/a on every other boot, as K-10 is.
     The order in PCR 11 proves something only if the initrd measured from the start: so K-10 must match an initrd that
     a lab run showed to measure the deployment (boot-files.json `pins_deployment`, review RV40-1), K-6 must pass (no
-    word that switches systemd's measuring off, such as SYSTEMD_FORCE_MEASURE=0 or a masked pcrphase unit, RV40-2), and
-    systemd.tpm2_measured_os must be on. Shown and NOT counted in the verdict (D-121): it has not run on a real PC, and
+    word that stops the measuring, such as a masked pcrphase unit, RV40-2), and systemd's own reading of the line must
+    hold the word tgos.mode=protected, the condition of the barriers and the measurement (review B1: systemd's
+    measured-OS mode, systemd.tpm2_measured_os, stays off). Shown and NOT counted in the verdict (D-121): it has not run on a real PC, and
     no release measures it yet. `earlier` are the checks evaluate() made before it (K-6 and K-10 are read by id)."""
     from .deployment import deployments_for, judge
     title, req = "Deployment pinned in PCR 11 (shown, not counted)", "TGOS-K-11"
@@ -820,9 +823,10 @@ def deployment_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk
     if k6 is None or k6.status not in (PASS, WARN):
         problems.append("K-6 does not pass: a word on the measured command line can switch systemd's measuring off "
                         "(SYSTEMD_FORCE_MEASURE=0, a masked pcrphase unit), so PCR 11 proves nothing")
-    if not measured_os_on(cmd):
-        problems.append("the measured command line does not switch on systemd.tpm2_measured_os, so the initrd measured "
-                        "nothing into PCR 11 and root could have extended the whole sequence")
+    if not systemd_reads_protected(cmd):
+        problems.append("systemd's own reading of the measured command line does not hold the word tgos.mode=protected, "
+                        "so the initrd's barriers and measurement did not run (ConditionKernelCommandLine=) and root could "
+                        "have extended the whole sequence")
     finding = None
     if ctx.pcr11 is None:
         problems.append("PCR 11 is not TPM-bound" + (f": {ctx.pcr11_detail}" if ctx.pcr11_detail else ""))

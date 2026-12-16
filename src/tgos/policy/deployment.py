@@ -1,8 +1,8 @@
 """K-11: which deployment a TGOS Protected Gaming Mode boot mounted, read from PCR 11 (D-115, D-121, E-240).
 
 D-115's initrd module measures one word into PCR 11 after ostree-prepare-root has mounted the deployment, between
-systemd's `enter-initrd` and `leave-initrd` (image/files/usr/lib/dracut/modules.d/99tgos-pin, a prototype on its own
-branch until the lab has run it):
+systemd's `enter-initrd` and `leave-initrd` (image/files/usr/lib/dracut/modules.d/99tgos-pin; its prototype ran in a lab
+VM, E-231, VIRTUAL):
 
   tgos-deployment:composefs-verity:cfs-sha256:<hex>  composefs mounted with fs-verity required (overlayfs verity=require)
   tgos-deployment:composefs:cfs-sha256:<hex>         composefs mounted, the files behind it unchecked
@@ -22,9 +22,11 @@ any list wins, as in boot-files.json (bootfiles.py).
 The order proves something only if the initrd measured from the start of the boot. Otherwise PCR 11 is still zero when
 root gets control, and root could extend the whole sequence itself. So K-11 (checks.deployment_check) also needs K-10
 to match an initrd that a lab run showed to measure the deployment and to stop a protected boot when it cannot
-(boot-files.json `pins_deployment`; no published initrd has it yet, review RV40-1), K-6 to pass (SYSTEMD_FORCE_MEASURE=0
-or a masked pcrphase unit switch measuring off, RV40-2), and `systemd.tpm2_measured_os` switched on on the measured
-command line (without it the initrd's systemd measures nothing, systemd src/shared/efi-loader.c efi_measured_os()).
+(boot-files.json `pins_deployment`; no published initrd has it yet, review RV40-1), K-6 to pass (a masked pcrphase unit
+switches measuring off, RV40-2), and the word `tgos.mode=protected` in systemd's own reading of the measured command
+line: the barriers and TGOS's measurement run under ConditionKernelCommandLine=tgos.mode=protected with
+SYSTEMD_FORCE_MEASURE=1, and systemd's measured-OS mode (`systemd.tpm2_measured_os`) stays off, because with it systemd
+also makes keys persistent in the TPM (review B1; checks.systemd_reads_protected).
 The word is the initrd's own report of what it mounted; nothing after the boot checks that the running root is still
 that deployment.
 
