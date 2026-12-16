@@ -68,8 +68,8 @@ update into the boot menu. So a version that ran well and then stops was started
 - `tests/test_login_notice.py`: the notice's words. It must not say that updates skip the version.
 - On the code before E-273: 46 of the 66 new test ids fail. The 20 that pass are controls and guards for behaviour that must stay
   ([old-code.txt](old-code.txt)).
-- Planted faults: MUTANTS_LINE ([mutants.py](mutants.py), [output](mutants.txt)).
-- Whole suite: SUITE_LINE.
+- Planted faults: 48 of 48 caught, a copy without a fault passes (432 passed) ([mutants.py](mutants.py), [output](mutants.txt)).
+- Whole suite: 6,797 passed, 56 skipped (after the review's fixes and a merge of `dev` at 49fbbd8).
 
 ## Independent review
 
