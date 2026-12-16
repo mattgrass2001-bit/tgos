@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 """A read-only report of a PC's first start of a new TGOS version, ready to commit as evidence (roadmap tasks 2 and 3; E-225).
 
-usage: sudo python3 -I tools/first-start-report.py [OUTDIR]
+usage: sudo python3 -I tools/first-start-report.py [--ek-template] [OUTDIR]
 
 Run it once after the login, in the start that should be checked. OUTDIR must not exist yet, or be an empty folder that is not a
 symbolic link; the default is first-start-<version>-<UTC date> in the current folder. It gets report.md, a table of the checks
@@ -29,16 +29,34 @@ from systemd-detect-virt, and "level unknown" when that does not answer.
   event-log     the size of the firmware's event log against the log area that the firmware announces (LAML in the ACPI TPM2
                 table, a minimum): a longer log fails only when MB-1 of tgos status (the log replays to the TPM's PCRs) fails too
   tpm           tpm2_getcap properties-fixed, and the EK certificate's issuer (the certificate is never stored, nor its serial)
+  ek-template   only with --ek-template (D-123, E-228): the fields of the template of the RSA endorsement key that TGOS's agent
+                makes, and whether check_endorsement_key accepts it as the TCG template L-1; never the key itself (below)
   system        the number of failed units (only units of the image are named: other names can carry disk ids and folder
                 names), systemd-analyze time, the clock chip's setting in /etc/adjtime, the daily update's timer, the
                 installer's clock log
 
-It only reads, and writes nothing outside OUTDIR. Of the commands in READ_ONLY below, rpm-ostree may start its own daemon through
+Without --ek-template it only reads, and writes nothing outside OUTDIR. Of the commands in READ_ONLY below, rpm-ostree may start its own daemon through
 D-Bus, which stops by itself when idle; nothing else is started or stopped. The TPM gets TPM2_PCR_Read (through the kernel, for
 tgos status), TPM2_GetCapability, TPM2_NV_ReadPublic and TPM2_NV_Read of the EK certificate's index (with the index's own empty
 password, and only when the index is exempt from the dictionary-attack counter: src/tgos/status/ekroca.py), always through the
 kernel's resource manager /dev/tpmrm0; no object, session or handle is created, and nothing is attested: task 3's attestation is a
 separate step. GRUB's environment is read as a file.
+
+With --ek-template it does more, once, at the end and only when OUTDIR is usable: if tpm2_getcap properties-variable
+(TPM2_GetCapability) shows that the endorsement hierarchy is switched on and has no password and that the TPM is not in lockout,
+it runs the agent's own tpm2_createek -G rsa (EK_CREATE below, which is what the agent runs at every attestation). In tpm2-tools
+5.8 the TPM then gets three TPM2_GetCapability of its algorithms and three TPM2_StartAuthSession, one HMAC session each for the
+owner hierarchy, the endorsement hierarchy and the key, none with a password; TPM2_CreatePrimary in the endorsement hierarchy,
+authorized through the endorsement hierarchy's session with its empty password; TPM2_ContextSave of the key; and TPM2_FlushContext
+of the key (-R) and of the three sessions. The kernel's resource manager adds its own TPM2_ContextSave, TPM2_ContextLoad and
+TPM2_FlushContext around each command, and flushes whatever the connection leaves when it closes. So the key and the sessions are
+transient, nothing gets a persistent handle, nothing in the TPM's NV memory is read or written, and the TPM makes the same key
+from its endorsement seed each time (sources in evidence/fixes/first-start-ek-template/sources). tpm2_createek writes ek.pub and
+ek.ctx into a new, empty temporary folder that only root can read; it is deleted afterwards, also when the report is stopped
+with Ctrl+C, SIGTERM or SIGHUP during the call. Of the key only the template is reported: type, nameAlg, objectAttributes,
+authPolicy, symmetric, scheme, keyBits, the exponent as written, the area's length, the modulus's length in bits and
+check_endorsement_key's answer, and, when tpm2_createek fails, the first line of its error output. The modulus, ek.pub, ek.ctx,
+tpm2_createek's standard output and the key's Name (or any other digest of it) identify the TPM and are never written.
 
 Only text read from the PC is changed before it is written: the PC's network names and user names (from /etc/passwd, three letters
 or longer), their home folders, UUIDs (disk and partition ids, the boot id), MAC addresses, disk ids, e-mail addresses,
@@ -50,13 +68,16 @@ Exit status: 0 every check PASS or INFO; 1 a check FAIL or NOT SEEN; 2 not root,
 """
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
 import re
+import signal
 import socket
 import struct
 import subprocess
 import sys
+import tempfile
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -79,9 +100,19 @@ READ_ONLY = (
     ("systemctl", "--failed", "--plain", "--no-legend", "--no-pager"),
     ("systemctl", "show", "uupd.timer", "--property=UnitFileState,ActiveState"),
 )
+# --ek-template only (D-123, E-228). EK_CREATE is the agent's own call (src/tgos/agent/agent.py, prepare_keys) through the kernel's
+# resource manager, with -R, which flushes the key in tpm2_createek itself. "ek.ctx" is no number, so tpm2_createek saves a context
+# file and never makes the key persistent. Without -t it takes its own template for "rsa", not one from the TPM's NV indices: what
+# the agent gets. Without -z its empty passwords become HMAC sessions, as the agent's do (tpm2-tools 5.8: tools/tpm2_createek.c,
+# lib/tpm2_auth_util.c; evidence/fixes/first-start-ek-template/sources).
+EK_STATE = ("tpm2_getcap", "-T", "device:/dev/tpmrm0", "properties-variable")
+EK_CREATE = ("tpm2_createek", "-T", "device:/dev/tpmrm0", "-c", "ek.ctx", "-G", "rsa", "-u", "ek.pub", "-R")
+ALG_NAMES = {0x0001: "rsa", 0x0004: "sha1", 0x0006: "aes", 0x000B: "sha256", 0x000C: "sha384", 0x000D: "sha512", 0x0010: "null",
+             0x0014: "rsassa", 0x0015: "rsaes", 0x0016: "rsapss", 0x0017: "oaep", 0x0023: "ecc", 0x0043: "cfb"}
 # GRUB's environment: only these variables are reported (a grubenv can hold kernelopts with the root file system's UUID)
 GRUB_VARS = ("boot_success", "boot_counter", "boot_indeterminate", "fallback", "greenboot_next_deployment_id", "tgos_counted",
              "saved_entry", "next_entry", "menu_auto_hide")
+INSTALLED = Path("/usr/lib/tgos/src")                # the installed version's Python package
 GENERIC_HOSTS = {"localhost", "localhost.localdomain", "bazzite", "fedora", "tgos", "lab-pc"}   # the default names say nothing
 # failed units that are named in the report: the image's own; any other name can carry a disk id or a folder's name (review F1)
 IMAGE_UNITS = re.compile(r"^(tgos-|greenboot|uupd|rpm-ostree|bootc-|ostree-|plymouth|tpm2|sddm|NetworkManager)[A-Za-z0-9_.-]*$")
@@ -97,16 +128,17 @@ PRIVATE = re.compile(r"/home/|/var/home|@[a-z0-9.-]+\.(com|org|net)|([0-9a-f]{2}
 
 def _src() -> str:
     """The installed tgos package (the version that runs), else the repository's own."""
-    for p in (Path("/usr/lib/tgos/src"), Path(__file__).resolve().parent.parent / "src"):
+    for p in (INSTALLED, Path(__file__).resolve().parent.parent / "src"):
         if (p / "tgos" / "__init__.py").is_file():
             return str(p)
     return ""
 
 
-def run_command(argv: tuple[str, ...]) -> tuple[int | None, str, str]:
+def run_command(argv: tuple[str, ...], cwd: str | None = None) -> tuple[int | None, str, str]:
     """(exit code, stdout, stderr); None and the error when the program is missing or does not end within two minutes."""
     try:
-        p = subprocess.run(list(argv), capture_output=True, text=True, errors="replace", timeout=120, stdin=subprocess.DEVNULL)
+        p = subprocess.run(list(argv), capture_output=True, text=True, errors="replace", timeout=120, stdin=subprocess.DEVNULL,
+                           cwd=cwd)
     except (OSError, subprocess.SubprocessError) as exc:
         return None, "", f"{exc.__class__.__name__}: {exc}"
     return p.returncode, p.stdout, p.stderr
@@ -121,16 +153,63 @@ def read_ek_certificate() -> bytes:
     return ekroca.read_certificate(tpminfo.send_linux)
 
 
+def _stop(signum, _frame):
+    raise SystemExit(128 + signum)
+
+
+def create_ek_area() -> tuple[int | None, bytes | None, str]:
+    """EK_CREATE in a new, empty temporary folder that only root can read, deleted afterwards with ek.pub and ek.ctx: (exit code, the
+    TPM2B_PUBLIC that tpm2_createek wrote, its stderr). Its stdout is dropped unread. SIGTERM and SIGHUP (a closed terminal) end the
+    call like Ctrl+C does, through an exception, so that the folder is deleted then too (review F5)."""
+    old = {sig: signal.signal(sig, _stop) for sig in (signal.SIGTERM, signal.SIGHUP)}
+    try:
+        with tempfile.TemporaryDirectory(prefix="tgos-ek-template-") as d:
+            rc, _, err = run_command(EK_CREATE, cwd=d)
+            try:
+                area = (Path(d) / "ek.pub").read_bytes() if rc == 0 else None
+            except OSError:
+                area = None
+    finally:
+        for sig, handler in old.items():
+            signal.signal(sig, handler)
+    return rc, area, err
+
+
+def ek_checker() -> tuple[str, object]:
+    """src/tgos/tpm/structures.py with check_endorsement_key (D-123): this checkout's (the verifier's newest), else the installed
+    version's (0.1.8 has none). Loaded from its file under a name of its own, so that it never mixes with the tgos package that
+    read_ek_certificate imports."""
+    places = (("this checkout's", Path(__file__).resolve().parent.parent / "src"), ("the installed", INSTALLED))
+    for i, (where, base) in enumerate(places):
+        path, name = base / "tgos" / "tpm" / "structures.py", f"tgos_ek_structures_{i}"
+        spec = importlib.util.spec_from_file_location(name, path) if path.is_file() else None
+        if spec is None:
+            continue
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules[name] = mod                             # dataclasses look their module up there
+        try:
+            spec.loader.exec_module(mod)
+        except Exception:                                   # noqa: BLE001 - try the next one
+            sys.modules.pop(name, None)
+            continue
+        if hasattr(mod, "check_endorsement_key") and hasattr(mod, "parse_public"):
+            return f"{where} src/tgos/tpm/structures.py", mod
+    return "", None
+
+
 @dataclass
 class PC:
-    """What the report reads: files under `root`, the commands of READ_ONLY through `run`, the EK certificate through `ek`."""
+    """What the report reads: files under `root`, the commands of READ_ONLY (and EK_STATE) through `run`, the EK certificate
+    through `ek`; with --ek-template the key's public area through `ek_area` and the check from `checker`."""
     root: Path = Path("/")
     run: object = run_command
     ek: object = read_ek_certificate
+    ek_area: object = create_ek_area
+    checker: object = ek_checker
     commands: list = field(default_factory=list)
 
     def sh(self, *argv: str) -> tuple[int | None, str, str]:
-        if argv not in READ_ONLY:
+        if argv not in READ_ONLY + (EK_STATE,):
             raise AssertionError(f"not a read-only command of this report: {argv}")
         self.commands.append(argv)
         return self.run(argv)
@@ -544,6 +623,67 @@ def check_tpm(pc: PC) -> Check:
     return Check("TPM (shown only)", INFO, seen, raw)
 
 
+def alg(a: int) -> str:
+    return f"0x{a:04x} ({ALG_NAMES.get(a, 'unknown')})"
+
+
+def ek_template(s, pub) -> list[str]:
+    """The template's fields of the public area `pub` (structures `s`), one per line; never its unique field (the key)."""
+    lines = [f"type: {alg(pub.type)}", f"nameAlg: {alg(pub.name_alg)}",
+             f"objectAttributes: 0x{pub.attributes:08x} ({', '.join(pub.attribute_names()) or 'none'})",
+             f"authPolicy: {pub.auth_policy.hex() or '(empty)'} ({len(pub.auth_policy)} bytes"
+             + ("; template L-1's PolicySecret(TPM_RH_ENDORSEMENT))" if pub.auth_policy == s.EK_L1_POLICY else ")")]
+    if pub.type != s.ALG_RSA:
+        return lines + [f"area: {len(pub.raw)} bytes; not an RSA key, so no further fields are read"]
+    # TPMT_PUBLIC: type, nameAlg, objectAttributes (8 bytes), authPolicy (2 + n), symmetric (2, or 6 with keyBits and mode), scheme
+    # (2, or 4 with its hash), keyBits (2), then the exponent (4) as written: parse_public turns 0 into 65537
+    at = 10 + len(pub.auth_policy) + (2 if pub.sym_alg == s.ALG_NULL else 6) + (4 if pub.scheme in (s.ALG_RSASSA, s.ALG_RSAPSS, s.ALG_OAEP)
+                                                                                 else 2) + 2
+    exponent = int.from_bytes(pub.raw[at:at + 4], "big")
+    return lines + [
+        "symmetric: " + (alg(pub.sym_alg) if pub.sym_alg == s.ALG_NULL else f"{alg(pub.sym_alg)} {pub.sym_bits} bits, mode {alg(pub.sym_mode)}"),
+        f"scheme: {alg(pub.scheme)}" + (f", hash {alg(pub.scheme_hash)}" if pub.scheme_hash != s.ALG_NULL else ""),
+        f"keyBits: {pub.rsa_bits}",
+        f"exponent as written: 0x{exponent:08x}" + (" (0 stands for 65537)" if exponent == 0 else ""),
+        f"area: {len(pub.raw)} bytes (TPMT_PUBLIC); its unique field, the modulus, has {int.from_bytes(pub.rsa_modulus, 'big').bit_length()} "
+        "bits and is not stored"]
+
+
+def check_ek_template(pc: PC) -> Check:
+    """--ek-template (D-123, E-228): is the RSA EK that the agent makes the TCG template L-1? Only the template is reported."""
+    name = "Endorsement key's template (D-123)"
+    rc, out, err = pc.sh(*EK_STATE)
+    flags = {k: re.findall(rf"^\s+{k}:\s+([01])\s*$", out, re.M) for k in ("endorsementAuthSet", "ehEnable", "inLockout")}
+    said = ", ".join(f"{k} {v[0] if len(v) == 1 else '?'}" for k, v in flags.items())
+    raw = {"tpm-ek-template.txt": f"tpm2_getcap properties-variable: exit {rc}; {said}\n"}
+    if rc != 0 or any(len(v) != 1 for v in flags.values()):
+        why = f"tpm2_getcap properties-variable did not answer (exit {rc}; {(err.strip().splitlines() or [''])[0][:200]})" if rc != 0 else \
+            f"tpm2_getcap properties-variable did not show the endorsement hierarchy's state ({said})"
+        return Check(name, NOT_SEEN, why + ": no key was made", raw)
+    if flags["endorsementAuthSet"] != ["0"] or flags["ehEnable"] != ["1"] or flags["inLockout"] != ["0"]:
+        return Check(name, NOT_SEEN, f"{said}: the key is made only when the endorsement hierarchy is switched on and has no password and the "
+                     "TPM is not in lockout, so no key was made and no password was tried", raw)
+    where, s = pc.checker()
+    if s is None:
+        return Check(name, NOT_SEEN, "neither this checkout nor the installed version has check_endorsement_key (D-123): no key was made", raw)
+    rc, area, err = pc.ek_area()
+    raw["tpm-ek-template.txt"] += f"{' '.join(EK_CREATE)} (in a temporary folder, deleted): exit {rc}\n"
+    if rc != 0 or area is None:
+        first = (err.strip().splitlines() or [""])[0][:200]
+        return Check(name, NOT_SEEN, f"tpm2_createek exit {rc}" + (f" ({first})" if first else "") + "; ek.pub not read", raw)
+    try:
+        pub = s.parse_public(area)
+        fields = ek_template(s, pub)
+        problems = s.check_endorsement_key(pub)
+    except Exception as exc:                                # noqa: BLE001 - shown only; the parser names offsets, never bytes
+        return Check(name, NOT_SEEN, f"the public area that tpm2_createek wrote was not read ({exc.__class__.__name__}: {str(exc)[:200]})", raw)
+    answer = "accepted: template L-1" if not problems else "refused: " + "; ".join(problems)
+    raw["tpm-ek-template.txt"] += "".join(f"{f}\n" for f in fields) + f"check_endorsement_key ({where}): {answer}\n"
+    short_fields = "; ".join(f for f in fields if f.split(":")[0] in ("objectAttributes", "keyBits", "exponent as written"))
+    return Check(name, PASS if not problems else FAIL,
+                 f"check_endorsement_key {answer} ({where}); {short_fields}; {len(pub.raw)} bytes; the key itself is not stored", raw)
+
+
 def check_system(pc: PC) -> Check:
     name = "Start of the system"
     frc, failed, ferr = pc.sh("systemctl", "--failed", "--plain", "--no-legend", "--no-pager")
@@ -581,9 +721,10 @@ def level(pc: PC) -> str:
     return "level unknown: systemd-detect-virt did not answer"
 
 
-def report(pc: PC, scrub, when: float | None = None) -> tuple[list[Check], dict, str]:
+def report(pc: PC, scrub, when: float | None = None, ek=None) -> tuple[list[Check], dict, str]:
     """The checks and the folder's files, with everything read from the PC scrubbed (and nothing else: review F12); and the
-    version's label."""
+    version's label. With --ek-template, `ek(label)` names what is wrong with the folder that the report will be written to, and
+    the key is made only when it names nothing (review F3: no key for a report that cannot be written)."""
     cmdline_text = (pc.text("/proc/cmdline") or "").strip()
     cmdline = cmdline_text.split()
     version, info = check_version(pc)
@@ -591,12 +732,14 @@ def report(pc: PC, scrub, when: float | None = None) -> tuple[list[Check], dict,
     checks = [version, check_first_start(pc, cmdline_text), check_status_at_start(pc), check_warning(pc), status_now,
               check_gpu(pc, cmdline), check_greenboot(pc), check_boot_entries(pc, cmdline), check_event_log(pc, status), check_tpm(pc),
               check_system(pc)]
-    for c in checks:
-        c.seen = " ".join(scrub(c.seen).replace("|", "/").split())
-        c.raw = {k: scrub(v) for k, v in c.raw.items()}
     ver = (info.get("booted") or {}).get("version") or "unknown"
     m = TGOS_VERSION.search(ver)
     label = ".".join(m.groups()) if m else re.sub(r"[^A-Za-z0-9.]+", "-", scrub(ver))
+    if ek is not None and not ek(label):
+        checks.append(check_ek_template(pc))
+    for c in checks:
+        c.seen = " ".join(scrub(c.seen).replace("|", "/").split())
+        c.raw = {k: scrub(v) for k, v in c.raw.items()}
     t = time.gmtime(when if when is not None else time.time())
     up = (pc.text("/proc/uptime") or "0").split()[0]
     lines = [f"# First start of TGOS {label} ({level(pc)}, {time.strftime('%Y-%m-%d %H:%M', t)} UTC)", "",
@@ -610,6 +753,9 @@ def report(pc: PC, scrub, when: float | None = None) -> tuple[list[Check], dict,
               "- Look at the dashboard: it should say MET without \"Refresh\" (it reads the file named in the status row).",
               "- Task 3's attestation by the real TPM (`sudo tgos attest` against a verifier, docs/physical-validation.md): a separate step.",
               "- Let the monitor sleep once, then wake it: the screen must come back, and power/control must still read `on` (KI-80).", ""]
+    if ek is None:
+        lines[-1:] = ["- The endorsement key's template (D-123): read only with `--ek-template`, which makes the agent's transient key "
+                      "in the TPM.", ""]
     files = {"report.md": "\n".join(lines), "raw/cmdline.txt": scrub(cmdline_text) + "\n"}
     for c in checks:
         files.update({f"raw/{k}": v for k, v in c.raw.items()})
@@ -665,6 +811,8 @@ def give(fd: int) -> None:
 
 def main(argv: list[str] | None = None, pc: PC | None = None, when: float | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
+    ek = "--ek-template" in argv
+    argv = [a for a in argv if a != "--ek-template"]
     if len(argv) > 1 or (argv and argv[0].startswith("-")):
         print(__doc__.split("\n\n")[1], file=sys.stderr)
         return 2
@@ -678,9 +826,12 @@ def main(argv: list[str] | None = None, pc: PC | None = None, when: float | None
         print(problem, file=sys.stderr)
         return 2
     found = names(pc)
-    checks, files, label = report(pc, scrubber(found), when)
     t = time.gmtime(when if when is not None else time.time())
-    out = Path(argv[0]) if argv else Path(f"first-start-{label}-{time.strftime('%Y-%m-%d', t)}")
+
+    def folder(label: str) -> Path:
+        return Path(argv[0]) if argv else Path(f"first-start-{label}-{time.strftime('%Y-%m-%d', t)}")
+    checks, files, label = report(pc, scrubber(found), when, (lambda label: outdir(folder(label))) if ek else None)
+    out = folder(label)
     if problem := outdir(out):
         print(problem, file=sys.stderr)
         return 2

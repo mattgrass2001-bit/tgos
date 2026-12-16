@@ -2,10 +2,15 @@
 setup left out (E-225). Everything here runs on a made-up PC: files under tmp_path, the commands answered by a stand-in."""
 import base64
 import datetime
+import hashlib
 import importlib.util
 import json
 import os
+import re
+import signal
+import struct
 import sys
+import threading
 from pathlib import Path
 
 import pytest
@@ -923,6 +928,344 @@ def test_it_needs_root(monkeypatch, capsys):
     assert fsr.main([]) == 2 and "must run as root" in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("argv", [["a", "b"], ["--help"], ["-"]])
+@pytest.mark.parametrize("argv", [["a", "b"], ["--help"], ["-"], ["--ek-template", "a", "b"], ["--ek", "a"]])
 def test_usage(argv, capsys):
-    assert fsr.main(argv) == 2 and "usage: sudo python3 -I tools/first-start-report.py [OUTDIR]" in capsys.readouterr().err
+    assert fsr.main(argv) == 2 and "usage: sudo python3 -I tools/first-start-report.py [--ek-template] [OUTDIR]" in capsys.readouterr().err
+
+
+# --- --ek-template: the endorsement key's template, never the key (D-123, E-228) -----------------------------------------------------
+EK_ROW = "Endorsement key's template (D-123)"
+L1_POLICY = bytes.fromhex("837197674484B3F81A90CC8D46A5D724FD52D76E06520B64F2A1DA1B331469AA")
+POLICY_B = bytes.fromhex("CA3D0A99A2B93906F7A3342414EFCFB3A385D44CD1FD459089D19B5071C0B7A0")
+MODULUS = bytes([0xD3]) + b"".join(hashlib.sha256(bytes([i])).digest() for i in range(8))[:255]      # a made-up TPM's key
+ECC_X, ECC_Y = hashlib.sha256(b"x").digest(), hashlib.sha256(b"y").digest()
+VARIABLE = ("TPM2_PT_PERMANENT:\n  ownerAuthSet:              0\n  endorsementAuthSet:        {eh_auth}\n"
+            "  lockoutAuthSet:            1\n  reserved1:                 0\n  disableClear:              0\n"
+            "  inLockout:                 {lockout}\n  tpmGeneratedEPS:           0\n  reserved2:                 0\n"
+            "TPM2_PT_STARTUP_CLEAR:\n  phEnable:                  1\n  shEnable:                  1\n  ehEnable:                  {eh}\n"
+            "  phEnableNV:                1\n  reserved1:                 0\n  orderly:                   0\nTPM2_PT_LOCKOUT_COUNTER: 0x0\n")
+
+
+def area(typ=0x0001, name_alg=0x000B, attrs=0x000300B2, policy=L1_POLICY, sym=(0x0006, 128, 0x0043), scheme=(0x0010,), bits=2048,
+         exponent=0, modulus=MODULUS, ecc=(ECC_X, ECC_Y), sized=True) -> bytes:
+    """A TPM2B_PUBLIC as tpm2_createek -u writes it; by default the TCG template L-1 with MODULUS as its key."""
+    body = struct.pack(">HHI", typ, name_alg, attrs) + struct.pack(">H", len(policy)) + policy
+    body += struct.pack(">H", sym[0]) + (struct.pack(">HH", *sym[1:]) if sym[0] != 0x0010 else b"")
+    body += b"".join(struct.pack(">H", x) for x in scheme)
+    if typ == 0x0023:
+        body += struct.pack(">HH", 0x0003, 0x0010) + b"".join(struct.pack(">H", len(c)) + c for c in ecc)
+    else:
+        body += struct.pack(">HI", bits, exponent) + struct.pack(">H", len(modulus)) + modulus
+    return struct.pack(">H", len(body)) + body if sized else body
+
+
+@pytest.fixture
+def ekpc(pc):
+    pc.stand.answers[fsr.EK_STATE] = (0, VARIABLE.format(eh_auth=0, lockout=0, eh=1), "")
+    pc.made = []
+    pc.ek_area = lambda: pc.made.append(1) or (0, area(), "")
+    return pc
+
+
+def run_ek(pc, tmp_path, name="out", flag_first=True):
+    out = tmp_path / name
+    return fsr.main(["--ek-template", str(out)] if flag_first else [str(out), "--ek-template"], pc=pc, when=1_800_000_312), out
+
+
+def ek_raw(out: Path) -> str:
+    return (out / "raw/tpm-ek-template.txt").read_text()
+
+
+def windows(data: bytes, n=8):
+    """Every n-byte piece of `data`, as hex (both cases) and in base64 at each of the three alignments."""
+    for i in range(len(data) - n + 1):
+        piece = data[i:i + n]
+        yield piece.hex()
+        yield piece.hex().upper()
+    for k in range(3):
+        b64 = base64.b64encode(data[k:]).decode()
+        for i in range(0, len(b64) - 12, 4):
+            yield b64[i:i + 12]
+
+
+def test_without_the_flag_no_key_is_made_and_the_report_says_so(ekpc, tmp_path):
+    rc, out = run(ekpc, tmp_path)
+    assert rc == 0 and ekpc.made == [] and fsr.EK_STATE not in ekpc.commands
+    assert EK_ROW not in (out / "report.md").read_text() and not (out / "raw/tpm-ek-template.txt").exists()
+    assert "- The endorsement key's template (D-123): read only with `--ek-template`" in (out / "report.md").read_text()
+
+
+@pytest.mark.parametrize("flag_first", [True, False])
+def test_with_the_flag_the_template_l1_passes(ekpc, tmp_path, flag_first):
+    rc, out = run_ek(ekpc, tmp_path, flag_first=flag_first)
+    assert rc == 0 and ekpc.made == [1]
+    assert sorted(ekpc.commands) == sorted(fsr.READ_ONLY + (fsr.EK_STATE,))
+    state, seen = row(out, EK_ROW)[1:]
+    assert state == "PASS" and seen.startswith("check_endorsement_key accepted: template L-1 (this checkout's src/tgos/tpm/structures.py)")
+    assert "objectAttributes: 0x000300b2" in seen and "keyBits: 2048" in seen and "exponent as written: 0x00000000" in seen
+    assert [n for n in NAMES if row(out, n)[1] != "PASS"] == []
+    assert "read only with `--ek-template`" not in (out / "report.md").read_text()
+
+
+def test_the_raw_file_has_each_field_of_the_template(ekpc, tmp_path):
+    _, out = run_ek(ekpc, tmp_path)
+    assert ek_raw(out).splitlines() == [
+        "tpm2_getcap properties-variable: exit 0; endorsementAuthSet 0, ehEnable 1, inLockout 0",
+        "tpm2_createek -T device:/dev/tpmrm0 -c ek.ctx -G rsa -u ek.pub -R (in a temporary folder, deleted): exit 0",
+        "type: 0x0001 (rsa)", "nameAlg: 0x000b (sha256)",
+        "objectAttributes: 0x000300b2 (fixedTPM, fixedParent, sensitiveDataOrigin, adminWithPolicy, restricted, decrypt)",
+        f"authPolicy: {L1_POLICY.hex()} (32 bytes; template L-1's PolicySecret(TPM_RH_ENDORSEMENT))",
+        "symmetric: 0x0006 (aes) 128 bits, mode 0x0043 (cfb)", "scheme: 0x0010 (null)", "keyBits: 2048",
+        "exponent as written: 0x00000000 (0 stands for 65537)",
+        "area: 314 bytes (TPMT_PUBLIC); its unique field, the modulus, has 2048 bits and is not stored",
+        "check_endorsement_key (this checkout's src/tgos/tpm/structures.py): accepted: template L-1"]
+
+
+@pytest.mark.parametrize("kind", ["rsa", "ecc", "explicit exponent"])
+def test_the_key_its_area_and_its_name_never_reach_the_folder(ekpc, tmp_path, capsys, kind):
+    data = {"rsa": area(), "ecc": area(typ=0x0023), "explicit exponent": area(exponent=65537)}[kind]
+    ekpc.ek_area = lambda: (0, data, "")
+    _, out = run_ek(ekpc, tmp_path)
+    said = capsys.readouterr()
+    text = everything(out) + said.out + said.err
+    body = data[2:]
+    name = hashlib.sha256(body).digest()
+    for secret in ([MODULUS] if kind != "ecc" else [ECC_X, ECC_Y]) + [name, hashlib.sha1(body).digest()]:
+        for piece in windows(secret):
+            assert piece not in text, piece
+    assert str(int.from_bytes(MODULUS, "big"))[:24] not in text
+    assert "ek.pub" in ek_raw(out) and not list(out.rglob("ek.*"))
+
+
+def test_the_vtpm_area_of_the_lab_is_template_l1(ekpc, tmp_path):
+    """A real public area from swtpm (lab VM, VIRTUAL): tests/vectors/fc45-generic/ek.pub, made by the agent's tpm2_createek."""
+    ekpc.ek_area = lambda: (0, (Path(__file__).parent / "vectors/fc45-generic/ek.pub").read_bytes(), "")
+    rc, out = run_ek(ekpc, tmp_path)
+    assert rc == 0 and row(out, EK_ROW)[1] == "PASS"
+
+
+@pytest.mark.parametrize("data, line", [
+    (area(exponent=65537), "exponent as written: 0x00010001"),
+    (area(attrs=0x000300F2, policy=POLICY_B), "objectAttributes: 0x000300f2 (fixedTPM, fixedParent, sensitiveDataOrigin, userWithAuth, "
+                                              "adminWithPolicy, restricted, decrypt)"),
+    (area(attrs=0x000300F2, policy=POLICY_B), f"authPolicy: {POLICY_B.hex()} (32 bytes)"),
+    (area(typ=0x0023), "area: 122 bytes; not an RSA key, so no further fields are read"),
+    (area(sym=(0x0006, 256, 0x0043)), "symmetric: 0x0006 (aes) 256 bits, mode 0x0043 (cfb)"),
+    (area(name_alg=0x000C), "nameAlg: 0x000c (sha384)"),
+    (area(sym=(0x0010,), scheme=(0x0014, 0x000B), exponent=3), "exponent as written: 0x00000003"),
+    (area(sym=(0x0010,), scheme=(0x0014, 0x000B), exponent=3), "scheme: 0x0014 (rsassa), hash 0x000b (sha256)"),
+    (area(sym=(0x0010,), scheme=(0x0015,), exponent=17), "exponent as written: 0x00000011"),
+    (area(policy=b"", exponent=5), "authPolicy: (empty) (0 bytes)"),
+    (area(policy=b"", exponent=5), "exponent as written: 0x00000005"),
+    (area(bits=2048, modulus=b"\x01" + MODULUS[1:]), "the modulus, has 2041 bits and is not stored"),
+], ids=["exponent 65537", "H-1 attributes", "H-1 policy", "ecc", "aes 256", "sha384", "rsassa exponent", "rsassa scheme",
+        "rsaes exponent", "empty policy", "empty policy exponent", "short modulus"])
+def test_another_template_fails_and_says_which_field(ekpc, tmp_path, data, line):
+    ekpc.ek_area = lambda: (0, data, "")
+    rc, out = run_ek(ekpc, tmp_path)
+    assert rc == 1 and row(out, EK_ROW)[1] == "FAIL" and "check_endorsement_key refused: the endorsement key" in row(out, EK_ROW)[2]
+    assert line in ek_raw(out).splitlines() or any(ln.endswith(line) for ln in ek_raw(out).splitlines())
+    assert [n for n in NAMES if row(out, n)[1] != "PASS"] == []
+
+
+@pytest.mark.parametrize("answer, said", [
+    ((0, VARIABLE.format(eh_auth=1, lockout=0, eh=1), ""), "endorsementAuthSet 1, ehEnable 1, inLockout 0"),
+    ((0, VARIABLE.format(eh_auth=0, lockout=1, eh=1), ""), "endorsementAuthSet 0, ehEnable 1, inLockout 1"),
+    ((0, VARIABLE.format(eh_auth=0, lockout=0, eh=0), ""), "endorsementAuthSet 0, ehEnable 0, inLockout 0"),
+])
+def test_a_password_a_switched_off_hierarchy_or_a_lockout_makes_no_key(ekpc, tmp_path, answer, said):
+    ekpc.stand.answers[fsr.EK_STATE] = answer
+    rc, out = run_ek(ekpc, tmp_path)
+    assert rc == 1 and ekpc.made == [] and row(out, EK_ROW)[1] == "NOT SEEN"
+    assert row(out, EK_ROW)[2].startswith(f"{said}: the key is made only when") and "no password was tried" in row(out, EK_ROW)[2]
+
+
+@pytest.mark.parametrize("answer, start", [
+    ((1, "", "ERROR: tcti device:/dev/tpmrm0 busy"), "tpm2_getcap properties-variable did not answer (exit 1; ERROR: tcti"),
+    ((None, "", "FileNotFoundError: tpm2_getcap"), "tpm2_getcap properties-variable did not answer (exit None"),
+    ((0, "TPM2_PT_LOCKOUT_COUNTER: 0x0\n", ""), "tpm2_getcap properties-variable did not show the endorsement hierarchy's state"),
+    ((0, VARIABLE.format(eh_auth=0, lockout=0, eh=1) + "  endorsementAuthSet:        0\n", ""),
+     "tpm2_getcap properties-variable did not show the endorsement hierarchy's state (endorsementAuthSet ?"),
+    ((0, VARIABLE.format(eh_auth="yes", lockout=0, eh=1), ""), "tpm2_getcap properties-variable did not show"),
+    ((1, VARIABLE.format(eh_auth=0, lockout=0, eh=1), "ERROR: the rest failed"), "tpm2_getcap properties-variable did not answer (exit 1"),
+], ids=["busy", "missing", "no permanent attributes", "twice", "not a bit", "failed after a good answer"])
+def test_without_a_clear_answer_from_the_tpm_no_key_is_made(ekpc, tmp_path, answer, start):
+    ekpc.stand.answers[fsr.EK_STATE] = answer
+    rc, out = run_ek(ekpc, tmp_path)
+    assert rc == 1 and ekpc.made == [] and row(out, EK_ROW)[1] == "NOT SEEN" and row(out, EK_ROW)[2].startswith(start)
+    assert row(out, EK_ROW)[2].endswith(": no key was made")
+
+
+def test_without_check_endorsement_key_no_key_is_made(ekpc, tmp_path):
+    ekpc.checker = lambda: ("", None)
+    rc, out = run_ek(ekpc, tmp_path)
+    assert rc == 1 and ekpc.made == [] and "has check_endorsement_key (D-123): no key was made" in row(out, EK_ROW)[2]
+
+
+@pytest.mark.parametrize("result, seen", [
+    ((1, None, "ERROR:esys:src/tss2-esys/api/Esys_CreatePrimary.c:401:Esys_CreatePrimary_Finish() Received a non-TPM Error\nmore"),
+     "tpm2_createek exit 1 (ERROR:esys:src/tss2-esys/api/Esys_CreatePrimary.c:401:Esys_CreatePrimary_Finish() Received a non-TPM Error); "
+     "ek.pub not read"),
+    ((None, None, ""), "tpm2_createek exit None; ek.pub not read"),
+    ((0, None, ""), "tpm2_createek exit 0; ek.pub not read"),
+    ((0, struct.pack(">H", 198) + area()[2:200], ""), "the public area that tpm2_createek wrote was not read (TPMParseError: TPMT_PUBLIC: "
+                                                      "truncated"),
+    ((0, area(typ=0x0099), ""), "the public area that tpm2_createek wrote was not read (TPMParseError: unsupported object type 0x0099)"),
+], ids=["esys error", "not started", "no ek.pub", "truncated", "unknown type"])
+def test_a_key_that_was_not_made_or_not_read_is_not_seen(ekpc, tmp_path, result, seen):
+    ekpc.ek_area = lambda: result
+    rc, out = run_ek(ekpc, tmp_path)
+    assert rc == 1 and row(out, EK_ROW)[1] == "NOT SEEN" and row(out, EK_ROW)[2].startswith(seen)
+    for piece in windows(MODULUS[:150]):
+        assert piece not in everything(out)
+
+
+def test_the_call_is_the_agents_with_the_resource_manager_and_its_own_flush():
+    agent = (Path(__file__).resolve().parents[1] / "src/tgos/agent/agent.py").read_text()
+    call = re.search(r'_run\(\["tpm2_createek", ([^\]]*)\]', agent).group(1)
+    assert ("tpm2_createek", *re.findall(r'"([^"]*)"', call)) == ("tpm2_createek", "-c", "ek.ctx", "-G", "rsa", "-u", "ek.pub")
+    assert fsr.EK_CREATE == ("tpm2_createek", "-T", "device:/dev/tpmrm0", "-c", "ek.ctx", "-G", "rsa", "-u", "ek.pub", "-R")
+    c = fsr.EK_CREATE[fsr.EK_CREATE.index("-c") + 1]
+    assert not re.fullmatch(r"(0x)?[0-9a-fA-F]+|-", c)          # a number or "-" would make the key persistent (tpm2_createek.c)
+    assert "-t" not in fsr.EK_CREATE and "-P" not in fsr.EK_CREATE and "-w" not in fsr.EK_CREATE     # no NV template, no passwords
+    assert fsr.EK_STATE == ("tpm2_getcap", "-T", "device:/dev/tpmrm0", "properties-variable")
+    assert fsr.EK_STATE not in fsr.READ_ONLY and fsr.EK_CREATE not in fsr.READ_ONLY
+
+
+def test_the_key_is_made_in_a_new_root_only_folder_that_is_deleted(tmp_path, monkeypatch):
+    bin_, tmp, seen = tmp_path / "bin", tmp_path / "tmp", tmp_path / "seen"
+    bin_.mkdir()
+    tmp.mkdir()
+    fake = bin_ / "tpm2_createek"
+    fake.write_text(f'#!/bin/sh\necho "$*" > {seen}/argv\npwd > {seen}/cwd\nstat -c %a . > {seen}/mode\nls -A > {seen}/before\n'
+                    'printf "\\000\\001AB" > ek.pub\nprintf "context" > ek.ctx\necho "the modulus on stdout"\necho "a note" >&2\n')
+    fake.chmod(0o755)
+    seen.mkdir()
+    monkeypatch.setenv("PATH", f"{bin_}:{os.environ['PATH']}")
+    monkeypatch.setattr(fsr.tempfile, "tempdir", str(tmp))
+    handlers = [signal.getsignal(s) for s in (signal.SIGTERM, signal.SIGHUP)]
+    assert fsr.create_ek_area() == (0, b"\0\1AB", "a note\n")
+    assert [signal.getsignal(s) for s in (signal.SIGTERM, signal.SIGHUP)] == handlers          # put back
+    assert (seen / "argv").read_text().split() == list(fsr.EK_CREATE[1:])
+    cwd = Path((seen / "cwd").read_text().strip())
+    assert cwd.parent == tmp and cwd.name.startswith("tgos-ek-template-") and (seen / "mode").read_text().strip() == "700"
+    assert (seen / "before").read_text() == "" and list(tmp.iterdir()) == []
+
+
+def test_a_failed_call_is_not_read_and_still_leaves_nothing(tmp_path, monkeypatch):
+    bin_, tmp = tmp_path / "bin", tmp_path / "tmp"
+    bin_.mkdir()
+    tmp.mkdir()
+    (bin_ / "tpm2_createek").write_text('#!/bin/sh\nprintf "half" > ek.pub\necho "ERROR: auth" >&2\nexit 1\n')
+    (bin_ / "tpm2_createek").chmod(0o755)
+    monkeypatch.setenv("PATH", f"{bin_}:{os.environ['PATH']}")
+    monkeypatch.setattr(fsr.tempfile, "tempdir", str(tmp))
+    assert fsr.create_ek_area() == (1, None, "ERROR: auth\n") and list(tmp.iterdir()) == []
+
+
+def test_the_check_is_this_checkouts_loaded_under_its_own_name():
+    where, s = fsr.ek_checker()
+    assert where == "this checkout's src/tgos/tpm/structures.py"
+    assert Path(s.__file__) == Path(__file__).resolve().parents[1] / "src/tgos/tpm/structures.py"
+    assert s.__name__.startswith("tgos_ek_structures_") and s.check_endorsement_key(s.parse_public(area())) == []
+
+
+MODULUS2 = bytes([0xE7]) + b"".join(hashlib.sha256(bytes([100 + i])).digest() for i in range(8))[:255]      # another TPM's key
+
+
+@pytest.mark.parametrize("make, answer", [
+    (lambda m, xy: area(modulus=m), b"accepted"), (lambda m, xy: area(modulus=m, exponent=65537), b"refused"),
+    (lambda m, xy: area(modulus=m, attrs=0x000300F2, policy=POLICY_B), b"refused"), (lambda m, xy: area(typ=0x0023, ecc=xy), b"refused")],
+    ids=["L-1", "exponent 65537", "H-1", "ecc"])
+def test_two_tpms_whose_keys_differ_give_the_same_folder_and_output(ekpc, tmp_path, capsys, monkeypatch, make, answer):
+    """Review F2: nothing that is a function of the key (a digest, a piece, a fingerprint) can reach the folder or the terminal,
+    because two keys of the same template give the same bytes everywhere."""
+    seen = []
+    for name, m, xy in (("a", MODULUS, (ECC_X, ECC_Y)), ("b", MODULUS2, (ECC_Y, ECC_X))):
+        data = make(m, xy)
+        ekpc.ek_area = lambda data=data: (0, data, "")
+        (tmp_path / name).mkdir()
+        monkeypatch.chdir(tmp_path / name)
+        rc = fsr.main(["--ek-template", "out"], pc=ekpc, when=1_800_000_312)
+        out = Path("out").resolve()
+        said = capsys.readouterr()
+        seen.append((rc, {str(f.relative_to(out)): f.read_bytes() for f in sorted(out.rglob("*")) if f.is_file()}, said.out, said.err))
+    assert f"check_endorsement_key ".encode() + answer in seen[0][1]["report.md"]
+    assert seen[0] == seen[1]
+
+
+def test_a_folder_that_cannot_be_written_gets_no_key(ekpc, tmp_path, monkeypatch):
+    """Review F3: without OUTDIR the default folder is known only after the version was read; the key waits for it."""
+    monkeypatch.chdir(tmp_path)
+    assert fsr.main(["--ek-template"], pc=ekpc, when=1_800_000_312) == 0 and ekpc.made == [1]
+    assert fsr.main(["--ek-template"], pc=ekpc, when=1_800_000_312) == 2 and ekpc.made == [1]        # the same day: the folder exists
+
+
+def test_an_outdir_with_files_gets_no_key(ekpc, tmp_path):
+    (tmp_path / "out").mkdir()
+    (tmp_path / "out" / "x").write_text("")
+    assert run_ek(ekpc, tmp_path)[0] == 2 and ekpc.made == [] and fsr.EK_STATE not in ekpc.commands
+
+
+def tree(root: Path, new: bool) -> Path:
+    """A src folder whose structures.py has check_endorsement_key (D-123) or, like 0.1.8's, has not."""
+    t = root / "src" / "tgos" / "tpm"
+    t.mkdir(parents=True)
+    real = (Path(__file__).resolve().parents[1] / "src/tgos/tpm/structures.py").read_text()
+    (t / "structures.py").write_text(real if new else real.split("def check_endorsement_key")[0])
+    return root / "src"
+
+
+@pytest.mark.parametrize("checkout, installed, where", [
+    (True, True, "this checkout's src/tgos/tpm/structures.py"), (True, False, "this checkout's src/tgos/tpm/structures.py"),
+    (False, True, "the installed src/tgos/tpm/structures.py"), (None, True, "the installed src/tgos/tpm/structures.py"),
+    (False, False, ""), (None, None, "")])
+def test_the_check_comes_from_the_checkout_else_the_installed_version(tmp_path, monkeypatch, checkout, installed, where):
+    """Review F4. None: no such folder; False: a structures.py without check_endorsement_key (0.1.8's)."""
+    co, inst = tmp_path / "co", tmp_path / "inst"
+    (co / "tools").mkdir(parents=True)
+    inst.mkdir()
+    if checkout is not None:
+        tree(co, checkout)
+    monkeypatch.setattr(fsr, "__file__", str(co / "tools" / "first-start-report.py"))
+    monkeypatch.setattr(fsr, "INSTALLED", tree(inst, installed) if installed is not None else inst / "src")
+    got, s = fsr.ek_checker()
+    assert got == where and (s is None) == (where == "")
+    if s is not None:
+        assert Path(s.__file__) == (co if where.startswith("this") else inst) / "src/tgos/tpm/structures.py"
+
+
+def test_with_only_0_1_8s_check_no_key_is_made(ekpc, tmp_path, monkeypatch):
+    co = tmp_path / "co"
+    (co / "tools").mkdir(parents=True)
+    tree(co, False)
+    monkeypatch.setattr(fsr, "__file__", str(co / "tools" / "first-start-report.py"))
+    monkeypatch.setattr(fsr, "INSTALLED", tmp_path / "none")
+    ekpc.checker = fsr.ek_checker
+    rc, out = run_ek(ekpc, tmp_path)
+    assert rc == 1 and ekpc.made == [] and row(out, EK_ROW)[1] == "NOT SEEN"
+
+
+@pytest.mark.parametrize("sig", [signal.SIGTERM, signal.SIGHUP])
+def test_a_stopped_report_still_deletes_the_temporary_folder(tmp_path, monkeypatch, sig):
+    """Review F5: a closed terminal or a SIGTERM during tpm2_createek ends the report, and the folder with ek.pub goes too."""
+    bin_, tmp = tmp_path / "bin", tmp_path / "tmp"
+    bin_.mkdir()
+    tmp.mkdir()
+    (bin_ / "tpm2_createek").write_text('#!/bin/sh\nprintf "area" > ek.pub\nexec sleep 30\n')
+    (bin_ / "tpm2_createek").chmod(0o755)
+    monkeypatch.setenv("PATH", f"{bin_}:{os.environ['PATH']}")
+    monkeypatch.setattr(fsr.tempfile, "tempdir", str(tmp))
+    def mine(*_):
+        raise AssertionError("the report's own handler did not run")
+    before = signal.signal(sig, mine)
+    timer = threading.Timer(0.5, os.kill, (os.getpid(), sig))
+    timer.start()
+    try:
+        with pytest.raises(SystemExit) as stop:
+            fsr.create_ek_area()
+        assert signal.getsignal(sig) is mine                                                  # put back
+    finally:
+        timer.cancel()
+        signal.signal(sig, before)
+    assert stop.value.code == 128 + sig and list(tmp.iterdir()) == []
