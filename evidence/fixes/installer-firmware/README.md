@@ -5,7 +5,8 @@ simple screen with the message "GPU failed to initialize" (KI-06; seen with 0.1.
 0.1.8 ISO, [E-229](../installer-gpu-firmware/README.md)). This record finds the cause, changes the ISO build, and adds a check
 that stops a build whose ISO lacks the firmware. Level: **UNIT**, and the check run on real files. No ISO has been built with the
 change yet: whether the firmware lands in that ISO is **[UNTESTED]** until the lab's first build, which the check stops if it
-does not.
+does not. *Later, 2026-12-16:* the lab's build at dev 750f390 passed the check, with the firmware in both the initrd and install.img
+([lab record](lab/README.md)); a real PC and a MediaTek card are still **[UNTESTED]**.
 
 ## The cause
 
@@ -101,7 +102,8 @@ identical), and ran the full suite (6,168 passed). Verdict "not ready" over 3 me
   release thread (lab case below). The real proof is a PC with an AMD, Intel or NVIDIA card that shows the installer without the
   message and at the screen's resolution.
 - That dracut puts the firmware into the initrd is THEORETICAL: it adds each driver's declared firmware that exists, and the
-  0.1.8 initrd already has the five drivers. The check stops the build if not.
+  0.1.8 initrd already has the five drivers. The check stops the build if not. *Later:* the lab's build has it there (amdgpu 558,
+  radeon 148, i915 46, xe 10, NVIDIA 222 files; [lab record](lab/README.md)).
 - Upstream: the fix belongs in image-builder's `bootc-rpm-installer`. Nothing is filed; filing is the owner's choice.
 
 ## E-272: MediaTek's Wi-Fi firmware (KI-118)
@@ -118,7 +120,7 @@ MT7921 (its firmware is named MT7961), MT7922 and MT7925 Wi-Fi cards, common on 
 - It does not ask the initrd. The published 0.1.8 initrd has no driver of these PCIe cards (`mt7921e`, `mt7925e`), only
   `mt7921s` for SDIO cards ([initrd-wifi.txt](initrd-wifi.txt)). So the cards' drivers load in install.img, where the
   firmware is. The report now names the MediaTek Wi-Fi drivers of each file, so the lab's build shows whether that still
-  holds for the next initrd **[UNTESTED]**.
+  holds for the next initrd **[UNTESTED]**. *Later:* it does: the lab build's initrd has `mt7921s` only ([lab record](lab/README.md)).
 - [control-output.txt](control-output.txt) (rerun with the fourth package): the published 0.1.8 ISO now fails with 15 things
   missing, the two new ones among them. The case from Fedora's real files passes: 4 Wi-Fi files of those three chips (initrd
   without them). It fails without `mt7xxx-firmware`, files and package taken out together.
@@ -148,7 +150,8 @@ On `dev` at or after this change (and E-272), as one VM at a time within the lab
 4. **Later, on a real PC (owner):** the interactive ISO starts without "GPU failed to initialize" and at the screen's own
    resolution.
 
-*Later, 2026-12-16:* steps 1 to 3 were run ([lab record](lab/README.md)): A equals B apart from the ISO's random volume id, and the
+*Later, 2026-12-16:* steps 1 to 3 were run ([lab record](lab/README.md)): A equals B apart from the random FAT volume serial of the
+ISO's EFI boot image, and the
 positive control with the four lines differs; both ISOs passed `check_installer_firmware` (ISO +7.6 %, initrd.img 269,867,276 bytes,
 install.img 1,372,766,208); the initrd's MediaTek driver is `mt7921s` only; the unattended install worked in a VM and `tgos status`
 said `met_on_virtual_tpm`. Step 4 is still open.
