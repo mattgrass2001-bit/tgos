@@ -499,6 +499,15 @@ do it. On an unchanged base, run the same two `add` commands with `--release VER
 reads the published images: "listed already" shows that they hold the listed files, and "new entry" that they do not, which
 must be explained before `stable` moves.
 
+Since [D-115](decisions.md#d-115) the images carry TGOS's own initramfs, and the base's image does not show it. So the
+version's entries come from a lab build of the release commit: build both images once (`lab/image-build.sh`), mount each
+(`podman image mount`), and run `add --image tgos --release VERSION --base DESKTOP_BASE --root MOUNTED_ROOT` and the same for
+`tgos-nvidia`. Commit the list, then build the release images from that commit. Three lab builds of one commit gave the same
+initramfs (E-231, desktop image; NVIDIA and GitHub's runners not shown), so the release images should hold the listed file, and the build adds no
+entry of its own (`image build ...`, image/build/build.sh section 8b), because the list already holds it.
+`lab/release_judge.py` `judge_build` accepts the changed initramfs only when the image's file has the digest that the build
+recorded. **[UNTESTED]**: no release has been made this way yet.
+
 1. Commit the evidence of the release run and `release/tested-images.json` (for 0.1.7: 09bf0bb). From then until the tag is
    pushed, change nothing that goes into the images or their build (`image/`, `src/`, `data/`, `packaging/`,
    `lab/image-build.sh`, `lab/lib.sh`, `lab/bases.sh`, `lab/ublue-os.pub`): GitHub must build exactly what the lab tested.
@@ -606,6 +615,11 @@ first two are read from the kernel's files without booting it (`evidence/fixes/r
 `initcalls`); the third is a lab sweep that boots the kernel once per word (`param_sweep.py`, judged with the real policy by
 `report.py`, VIRTUAL). How the 7.3.6 tables were made: [record](../evidence/fixes/real-pc/kernel/README.md). An entry that
 names only versions not yet tested may wait for them, so a base change can land on `dev` first.
+
+Since D-115 the base's entry names the kernel that TGOS boots; the initramfs that TGOS builds on it is added from a lab
+build before the release run ([Publishing a version](#publishing-a-version)). Until then every TGOS build adds its own
+initramfs to the image's copy of the list, under the name `image build VERSION`, and only for a kernel that the list
+already holds for the image.
 
 To refuse a released kernel (a vulnerable one, threat-model R10), set `withdrawn` of its entries to the reason by hand,
 run `tools/bootfiles.py verify`, and publish a version and a verifier with the changed list.
