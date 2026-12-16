@@ -176,11 +176,6 @@ kargs)
   sha256sum /etc/selinux/targeted/policy/policy.*
   echo; echo "## rpm -V of the boot packages in the TGOS image: sha256 of the full output (compare with the base below)"
   rpm -V kernel-core shim-x64 grub2-efi-x64 2>&1 | sha256sum ;;
-initramfs)
-  # D-115 (PROTOTYPE): the initramfs is TGOS's own. The image's file and the build's record of it (build-initramfs.sh's
-  # last line); release_judge.py judge_build accepts a changed initramfs only when the two name the same digest.
-  for f in /usr/lib/modules/*/initramfs.img; do echo "image: $(sha256sum "$f")"; done
-  echo "record: $(tail -n 1 /usr/share/tgos/build/initramfs-tgos.txt 2>/dev/null || echo none)" ;;
 base-rpmv)
   echo "## compiled SELinux policy of the BASE image (TGOS must not change it)"; sha256sum /etc/selinux/targeted/policy/policy.*
   echo "## rpm -V of the boot packages in the BASE image: sha256 of the full output"
@@ -223,7 +218,6 @@ podman run --rm --network=none -v "$EVS:/ev.sh:ro" --entrypoint /bin/bash "$TAG"
   echo; podman run --rm --network=none -v "$EVS:/ev.sh:ro" --entrypoint /bin/bash "$BASE_IMAGE" /ev.sh base-rpmv || true
 } >"$EVID/kargs-and-kernel.txt" 2>&1
 podman run --rm --network=none -v "$EVS:/ev.sh:ro" --entrypoint /bin/bash "$TAG" /ev.sh contents >"$EVID/image-contents.txt" 2>&1 || true
-podman run --rm --network=none -v "$EVS:/ev.sh:ro" --entrypoint /bin/bash "$TAG" /ev.sh initramfs >"$EVID/initramfs.txt" 2>&1 || true
 
 # File-level difference between the Bazzite base and TGOS (A = added, C = changed, D = deleted).
 {
