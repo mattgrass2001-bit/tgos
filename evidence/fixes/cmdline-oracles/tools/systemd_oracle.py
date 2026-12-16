@@ -10,8 +10,10 @@ with (review RC-4).
 
 For each random line, every candidate parameter is judged twice: by the rule above over systemd_split(line + "\\n"), and by the
 real systemd. Candidates are systemd_split()'s own words and the words of the other readings (the kernel's, dracut's, a shell's),
-which differ exactly where the quoting rules differ. A candidate that systemd's unit parser would read differently is left out:
-an empty one, one with '%' (specifiers), one starting with '!' or '|' (negation, trigger) or with white space (stripped).
+which differ exactly where the quoting rules differ. systemd's unit parser reads a condition's parameter with specifiers ('%')
+and with a leading '!' (negation) or '|' (trigger), so such a word is written as systemd needs it: '%' as '%%', a leading '|' as
+'||', and a leading '!' as '!!' with the result inverted (checked by hand, review RV44-1). An empty word, and one that starts
+with white space (the parser strips it), are left out.
 
 Usage: python3 -I systemd_oracle.py REPO [N_LINES] [SEED] [SYSTEMD_ANALYZE...]
   SYSTEMD_ANALYZE defaults to `systemd-analyze`; in the lab it can be the image's own, e.g.
@@ -31,14 +33,16 @@ N = int(sys.argv[2]) if len(sys.argv) > 2 else 2000
 SEED = int(sys.argv[3]) if len(sys.argv) > 3 else 20261216
 ANALYZE = sys.argv[4:] or ["systemd-analyze"]
 
-# Weighted pieces: the characters whose handling differs between the readers, and ordinary word material.
-PIECES = (["a", "b", "k", "rd.", "systemd.", "x-y", "x_y", "1", "0", "="] * 6 + [" "] * 10 + ["  ", "\t", "\r", "\n"]
-          + ['"'] * 5 + ["'"] * 5 + ["\\"] * 4 + ["\xa0", "--", "é"])
+# Weighted pieces (bytes): the characters whose handling differs between the readers, and ordinary word material. 0xA0 and 0xFF
+# stand alone as the kernel may pass them (0xA0 is white space to the kernel and dracut, not to systemd); U+00A0 and U+00E9 in
+# UTF-8; \v and \f are white space to the kernel only (review RV44-2).
+PIECES = ([b"a", b"b", b"k", b"rd.", b"systemd.", b"x-y", b"x_y", b"1", b"0", b"="] * 6 + [b" "] * 10
+          + [b"  ", b"\t", b"\r", b"\n", b"\v", b"\f"] + [b'"'] * 5 + [b"'"] * 5 + [b"\\"] * 4
+          + [b"\xa0", b"\xff", "\xa0".encode(), "é".encode(), b"--", b"%", b"!", b"|"])
 
 
 def random_line(rng: random.Random) -> bytes:
-    text = "".join(rng.choice(PIECES) for _ in range(rng.randint(1, 24)))
-    return text.encode("utf-8")
+    return b"".join(rng.choice(PIECES) for _ in range(rng.randint(1, 24)))
 
 
 def expected(words: list[str], param: str) -> bool:
@@ -48,24 +52,30 @@ def expected(words: list[str], param: str) -> bool:
 
 
 def testable(p: str) -> bool:
-    return bool(p) and "%" not in p and p[0] not in "!|" and p[0] not in " \t\n\r" and "\x00" not in p
+    return bool(p) and p[0] not in " \t\n\r" and "\x00" not in p
 
 
-def systemd_says(line: bytes, param: str) -> bool:
+def systemd_says(line: bytes, word: str) -> bool:
+    """Whether ConditionKernelCommandLine=<word> holds for `line` in the real systemd."""
+    param, invert = word.replace("%", "%%"), False
+    if param.startswith("!"):
+        param, invert = "!" + param, True              # '!' negates, then the word follows literally
+    elif param.startswith("|"):
+        param = "|" + param                            # '|' marks a trigger, then the word follows literally
     env = dict(os.environb)
     env[b"SYSTEMD_PROC_CMDLINE"] = line
-    arg = ("ConditionKernelCommandLine=" + param).encode("latin-1")
+    arg = b"ConditionKernelCommandLine=" + param.encode("latin-1")
     r = subprocess.run([*ANALYZE, "condition", arg], env=env, capture_output=True, timeout=60)
     if r.returncode not in (0, 1):
         raise RuntimeError(f"systemd-analyze: exit {r.returncode}: {r.stderr[-300:]!r}")
-    return r.returncode == 0
+    return (r.returncode == 0) != invert
 
 
 def main() -> int:
     rng = random.Random(SEED)
     version = subprocess.run([*ANALYZE, "--version"], capture_output=True, text=True).stdout.splitlines()[:1]
     print(f"oracle: {' '.join(ANALYZE)} ({version[0] if version else '?'}); {N} lines, seed {SEED}")
-    queries = mismatches = 0
+    queries = mismatches = true_ones = 0
     for _ in range(N):
         raw = random_line(rng)
         line = raw.decode("latin-1")                     # KernelCmdline reads /proc/cmdline bytes as latin-1
@@ -79,10 +89,11 @@ def main() -> int:
                 continue
             want, got = expected(ours, p), systemd_says(raw + b"\n", p)
             queries += 1
+            true_ones += got
             if want != got:
                 mismatches += 1
                 print(f"MISMATCH line={raw!r} param={p!r} systemd_split={ours!r} expected={want} systemd={got}", flush=True)
-    print(f"{queries} conditions on {N} lines: {mismatches} mismatches")
+    print(f"{queries} conditions on {N} lines ({true_ones} true): {mismatches} mismatches")
     return 1 if mismatches else 0
 
 
