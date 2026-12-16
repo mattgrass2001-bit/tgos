@@ -190,7 +190,15 @@ grep -qx 'After=ostree-finalize-staged.service rpm-ostreed.service' "$u" || { ec
 just --justfile /usr/share/ublue-os/just/96-bazzite-anticheat.just --show check-anticheat >/dev/null
 python3 -I -c 'import sys; sys.path.insert(0, "/usr/lib/tgos/src"); from tgos.policy.wellknown import WellKnownKeys; print(len(WellKnownKeys.load().keys), "well-known keys")'
 # --- 7c. PROTOTYPE (D-115): TGOS's own initramfs, with the tgos-pin dracut module --------------------------------------
-bash "$CTX/image/build/build-initramfs.sh" tgos 2>"$REPORT_DIR/initramfs-tgos.log" | tee "$REPORT_DIR/initramfs-tgos.txt"
+# dracut's own output goes to a report file; on failure its end is printed, since only the end of the build log is shown.
+if ! bash "$CTX/image/build/build-initramfs.sh" tgos 2>"$REPORT_DIR/initramfs-tgos.log" >"$REPORT_DIR/initramfs-tgos.txt"; then
+  set +x
+  echo "## TGOS initramfs build FAILED; section 0 said: $(tail -n 1 "$REPORT_DIR/initramfs-reproducible.txt")"
+  grep -E 'dracut\[(E|F|W)\]|rror|cannot|No such' "$REPORT_DIR/initramfs-tgos.log" | head -n 20 | cut -c1-300
+  echo "## end of the dracut log"; tail -n 25 "$REPORT_DIR/initramfs-tgos.log" | cut -c1-300
+  exit 1
+fi
+cat "$REPORT_DIR/initramfs-tgos.txt"
 
 BOOT_AFTER=$(boot_path_digest)
 echo "boot path digest before=$BOOT_BEFORE after=$BOOT_AFTER" | tee "$REPORT_DIR/boot-path-digest.txt"
