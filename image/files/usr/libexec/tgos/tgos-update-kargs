@@ -141,6 +141,13 @@ def ident(d: dict) -> str:
     return f"{d.get('osname')}/{d.get('checksum')}.{d.get('serial')}"
 
 
+def image(d: dict | None):
+    """Which version a deployment is: its base commit where packages are layered on it, else its commit. On a PC with local
+    rpm-ostree changes every change makes the layered commit again, `rpm-ostree kargs` included, so the commit of the loaded update
+    is another one after its parameters changed (KI-165)."""
+    return None if d is None else (d.get("base-checksum") or d.get("checksum"))
+
+
 def followed() -> set[str]:
     """The loaded updates of this start whose parameters follow their own kargs.d (this program checked them)."""
     try:
@@ -237,12 +244,20 @@ def apply(unit: str) -> int:
         log(4 if BUSY in p.stderr else 3, f"the kernel parameters of the loaded update {name} could not be changed ({what}): rpm-ostree "
             f"kargs: exit {p.returncode}: {p.stderr.strip()[:300]}. Before the restart, run: {by_hand}")
         return 1
-    now = next((d for d in deployments() if d.get("staged") is True), None)
-    if now is None or now.get("checksum") != new.get("checksum"):
+    deps = deployments()
+    now = deps[0] if deps and deps[0].get("booted") is not True else None    # the next start, staged or not
+    if now is None or now.get("osname") != new.get("osname") or image(now) != image(new):
         # The loaded update went away between the two questions (removed by the other updater, or by the user), and rpm-ostree put
         # the change on a copy of the running version instead: that copy must not start.
         if now is not None and now.get("checksum") == booted.get("checksum"):
             run(["rpm-ostree", "cleanup", "--pending"], 120)
+        elif now is not None and now.get("osname") == booted.get("osname") and image(now) == image(booted):
+            # With layered packages that copy has a commit of its own, and so has a change the user made meanwhile with `rpm-ostree
+            # install`: the two cannot be told apart here, so nothing is removed (KI-165).
+            log(3, f"the loaded update {name} went away while its kernel parameters were changed. The next start is now the running "
+                   "version with other parameters or packages, perhaps a copy that rpm-ostree made for this change. If you did not "
+                   "make it, remove it before the restart: sudo rpm-ostree cleanup --pending")
+            return 1
         log(3, f"the loaded update {name} went away while its kernel parameters were changed; nothing is loaded from this run")
         return 1
     follow(now)
