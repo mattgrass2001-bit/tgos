@@ -707,6 +707,13 @@ class Verifier:
             challenge = unb64(req["challenge"])
             if not 8 <= len(challenge) <= 64:
                 raise VerifierError("challenge must be 8..64 bytes")
+        # Audit A4-2: the credential is made before the EK chain's signature checks, so a key it cannot encrypt to is
+        # refused before that work. After the walk only the capacity checks can refuse, and the session limits count those.
+        secret = secrets.token_bytes(32)
+        try:
+            id_obj, enc_secret = credential.make_credential(ek, secret, ak.name)
+        except ValueError as exc:
+            raise VerifierError("the endorsement key cannot take the credential (not a usable RSA public key)") from exc
         if cert:
             # TPM-supplied chain certificates are untrusted inputs: they can only help build a path that still
             # has to end at a configured trust anchor, with every signature verified.
@@ -717,8 +724,6 @@ class Verifier:
                 ek_res.problems.append("the TPM's RSA endorsement key " + s.ROCA_PROBLEM)
             if not self.allow_missing_ek_cert:
                 raise VerifierError("EK certificate required (TPM provenance cannot be established without it)")
-        secret = secrets.token_bytes(32)
-        id_obj, enc_secret = credential.make_credential(ek, secret, ak.name)
         sid = secrets.token_hex(16)
         pseudonym = self.ek_pseudonym(ek)       # after MakeCredential, which proved the EK is a usable public key
         with self.lock:
@@ -886,8 +891,13 @@ class Verifier:
             "verifier": {"name": "tgos-dev-verifier", "version": __version__, "mode": "DEVELOPMENT"},
             "disclaimer": DISCLAIMER,
             "issued_at": issued_at, "expires_at": issued_at + RESULT_TTL, "session_id": sid,
+            # Audit A4-3: the presented EK area is tied to the TPM only through the EK's Name in the AK's Qualified Name, so
+            # the pseudonym names one TPM only when the quote's qualifiedSigner matches (always, where it is enforced).
             "subject": {"ek_pseudonym": sess.ek_pseudonym, "ak_name": sess.ak.name.hex(),
-                        "note": "ek_pseudonym is per-verifier (HMAC of the EK's public key), not the globally unique EK"},
+                        "ek_pseudonym_bound": qn_matches,
+                        "note": "ek_pseudonym is per-verifier (HMAC of the EK's public key), not the globally unique EK; "
+                                "it identifies one TPM only when ek_pseudonym_bound is true (the quote's qualifiedSigner "
+                                "names the AK under this EK, D-123)"},
             "relying_party_challenge": base64.b64encode(sess.challenge).decode() if sess.challenge else None,
             "platform": {"tpm_trust": trust,
                          "tpm_manufacturer": sess.ek_result.manufacturer if tpm_verified else None,

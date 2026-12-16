@@ -233,6 +233,15 @@ MOK_POLICY = "MokPolicy"
 MOK_POLICY_REQUIRE_NX = 0x01
 _MOK_POLICY_BY_DIGEST = {hashlib.sha256(bytes([v])).digest(): v for v in range(256) if not v & ~MOK_POLICY_REQUIRE_NX}
 GRUB_KERNEL_LOADS = {"linux", "linuxefi", "linux16"}
+
+# Audit B4-1 and review RA4-1 (fourth audit, 2026-12-16; D-124), read in Fedora 45's GRUB (rhboot fedora-45): words of a
+# measured GRUB command that open a way to read files, or to run commands, without a PCR 8 measurement.
+# - 'gfxterm': the only terminal with a full-screen menu (term/gfxterm.c sets .fullscreen); with it and the variable
+#   'theme', normal/menu.c menu_init() calls gfxmenu, which opens the theme file (gfxmenu/theme_loader.c) on every draw.
+# - 'normal_exit': the one command that ends normal mode (normal/main.c); kern/main.c then runs rescue mode, whose parser
+#   (kern/rescue_parser.c) runs commands without grub_verify_string(): there 'terminal_output gfxterm', 'load_env -f F'
+#   (F measured into PCR 9) and 'boot' leave nothing in PCR 8.
+UNMEASURED_PATH_WORDS = frozenset({"gfxterm", "normal_exit"})
 GRUB_INITRD_LOADS = {"initrd", "initrdefi", "initrd16"}
 GRUB_FOREIGN_BOOTS = {"chainloader", "exit", "multiboot", "multiboot2", "appleloader", "kfreebsd", "knetbsd",
                       "kopenbsd", "legacy_kernel", "xnu_kernel", "xnu_kernel64"}
@@ -314,6 +323,10 @@ class MeasuredBoot:
     # KI-147: the GRUB commands measured in PCR 8 after the paired kernel command line, in order (None for a measurement
     # whose string is unknown). K-10 requires exactly one, the 'initrd' command (bootfiles.initrd_command_problem).
     after_kernel_commands: list[str | None] = field(default_factory=list)
+    # Audit B4-1 and review RA4-1 (2026-12-16, fourth audit; D-124): GRUB commands in PCR 8, anywhere, with a word of
+    # UNMEASURED_PATH_WORDS ('#<index> <command>'): a way for GRUB to read files, or run commands, that PCR 8 does not
+    # show, so K-10 cannot tell which command read the files after the kernel (bootfiles.unmeasured_path_problem).
+    unmeasured_paths: list[str] = field(default_factory=list)
     grub_files: list[tuple[str, str]] = field(default_factory=list)   # (path, sha256) measured into PCR 9
     pcr9_foreign: list[str] = field(default_factory=list)    # PCR 9 events GRUB never logs (EFI-stub tags); labels only
     # D-106 (K-10): (event index, SHA-256 hex) of every PCR 9 extension in log order, whatever its logged type: what
@@ -793,6 +806,11 @@ def _pcr8_grammar(log: tcg.EventLog, mb: MeasuredBoot) -> None:
         bodies.append(body)
     loads = []
     for i, body in enumerate(bodies):
+        # B4-1, RA4-1: GRUB measures a command after it has expanded the words (script/execute.c), so in normal mode a
+        # variable, a function or 'eval' cannot hide these words. Rescue mode measures nothing, which is why leaving
+        # normal mode ('normal_exit') is one of them.
+        if body is not None and UNMEASURED_PATH_WORDS & set(body.split(" ")):
+            mb.unmeasured_paths.append(f"#{seq[i].index} {body[:80]!r}")
         word = body.split(" ", 1)[0] if body is not None else ""
         if word in GRUB_KERNEL_LOADS:
             loads.append(i)

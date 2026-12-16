@@ -315,7 +315,9 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   its private key away on Intel's fTPM and ST33 TPMs before their fixes (E-238, [D-120](decisions.md#d-120)). An RSA AK whose modulus has ROCA's fingerprint is
   refused (E-236, [D-118](decisions.md#d-118)). The verifier encrypts the session secret to the EK
   for exactly this AK's name, so only the TPM that holds both can recover it and build the nonce. `tgos verifier` also
-  requires the quote's `qualifiedSigner` to be the AK's Qualified Name under the EK.
+  requires the quote's `qualifiedSigner` to be the AK's Qualified Name under the EK. That check is also what ties the EK
+  area the client presents to the TPM's own key, and so makes one pseudonym per TPM true ([D-123](decisions.md#d-123),
+  amended by E-251); the result's `subject.ek_pseudonym_bound` says whether it held.
 - **Why:** [D-004](decisions.md#d-004); [threat model §4.2](threat-model.md#42-tpm--the-ekak-identity);
   [protocol §7](attestation-protocol.md#7-cryptographic-bindings-the-core-of-the-protocol); requirement TGOS-ATT-1.
 - **Enforced in:** `src/tgos/tpm/structures.py` `check_attestation_key`, `ak_qualified_name_under_ek`;
@@ -803,7 +805,8 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   never by the EK. Since 0.1.8 (version 2, [D-041](decisions.md#d-041)) the HMAC input is a label and the DER
   SubjectPublicKeyInfo of the key, so one TPM has one pseudonym whatever the encoding of its request, and every pseudonym
   changed value once. Since E-246 ([D-123](decisions.md#d-123)) the verifier takes only the RSA 2048 EK of the TCG template
-  L-1, so a TPM with several certified EKs still has one pseudonym. The verifier creates its state directory with mode 0700 and its two secret keys (signing and
+  L-1, so a TPM with several certified EKs still has one pseudonym where the quote's qualifiedSigner is checked (the
+  default of `tgos verifier`; E-251, `subject.ek_pseudonym_bound`). The verifier creates its state directory with mode 0700 and its two secret keys (signing and
   pseudonym) with mode 0600; about an existing signing key that others can read it only warns. Evidence is redacted
   before it is published in this repository; personal data that reached the public history earlier stays there until
   the owner decides to rewrite it ([D-032](decisions.md#d-032)).
