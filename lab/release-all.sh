@@ -16,6 +16,8 @@
 #   3. lab/image-iso.sh            installer ISO and lab-only unattended ISO, every RPM verified         evidence/M4/VERSION/iso
 #   4. lab/image-install-test.sh   installation from the unattended ISO with the real MokManager step
 #                                  (VM tgos-iso is deleted and installed again)                          evidence/M5/VERSION/iso
+#      then lab/release_judge.py deployments: the .ostree.cfs digests that steps 2 and 4 read for K-11 (D-115, E-284):
+#      the release's, booted, one per image (the installation's equal to the updated VM's)            evidence/M5/VERSION/deployments.txt
 #   5. on that installation, in Protected Gaming Mode and in General mode: lab/proton-test.sh and
 #      lab/dashboard-shots.sh                                                                            evidence/M7, evidence/dashboard
 #   6. release/tested-images.json: the digests of both images, now that everything has passed. GitHub publishes exactly these
@@ -119,6 +121,10 @@ print(f"installed system: local {local}, remote {remote} ({at.get('agent_check')
 print("RESULT: PASS" if ok else "RESULT: FAIL")
 sys.exit(0 if ok else 1)
 EOF
+# K-11's reference values (D-115): "Publishing a version" step 4 lists these digests in data/reference/deployments.json
+M5="$REPO/evidence/M5/$VER"
+python3 -I "$L/release_judge.py" deployments --to "$VER" --need tgos=2 --need tgos-nvidia=1 \
+  "$M5/deployments-update.json" "$M5/iso/deployments.json" "$M5/deployments-nvidia.json" | tee "$M5/deployments.txt"
 
 log "=== TGOS $VER: 5. Proton and dashboard on the installed system"
 gssh() { "$L/vm-ssh.sh" "$VM" "$@"; }

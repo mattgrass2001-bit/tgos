@@ -203,7 +203,8 @@ their logs hold the player's name and ids and are never published as they are), 
 | `lab/release-all.sh` | `--from SNAPSHOT [--start-at STEP]` | the whole release |
 | `lab/release-build.sh` | `[--skip-tests] [--skip-nvidia]` | step 1; `evidence/M4/VERSION/` |
 | `lab/release-test.sh` | `VERSION --from SNAPSHOT [--vm VM] [--stages update,fallback,runtime,suite,leave,nvidia]` | step 2; `evidence/M5/VERSION/`, `evidence/M6/tgos-dev-VERSION/` |
-| `lab/release_judge.py` | `update\|negative\|fallback\|leave\|nvidia\|suite\|build ...` | decides each stage from the facts the scripts recorded |
+| `lab/release_judge.py` | `update\|negative\|fallback\|leave\|nvidia\|suite\|build\|deployments ...` | decides each stage from the facts the scripts recorded |
+| `lab/record-deployments.sh` | `VM FILE` | runs a copy of `tools/deployments.py read` in a running VM and keeps its JSON in FILE (E-284); `lab/release-test.sh` and `lab/image-install-test.sh` call it |
 | `lab/github-scripts-test.sh` | `[--scripts DIR] [--out FILE]` | runs the scripts that sign and publish on GitHub against a throw-away registry; `evidence/M4/VERSION/github-scripts.txt` |
 | `lab/github-update-test.sh` | `OLD-UNATTENDED-ISO [--by-itself]` | deletes `tgos-iso`, installs the previous version in it and lets it update from GitHub's registry; `evidence/M5/VERSION/github-update.txt` |
 | `lab/github-nvidia-test.sh` | `[VM]` (`tgos-iso`) | `ujust tgos-updates nvidia` from GitHub, and back; `evidence/M5/VERSION/github-nvidia.txt` |
@@ -416,9 +417,9 @@ it; no script writes them.
 | Step | Script | What it does | Evidence | 0.1.7 |
 |---|---|---|---|---|
 | 1 | `lab/release-build.sh` | the lab registry started; the unit tests; the code frozen under `/srv/tgos-lab/snap/release-VERSION` and the lab verifier restarted from it; both images, without cache, the desktop image built twice with the same image id; the update helper's test; the test of the publishing scripts; both images published to the lab registry, signed with the lab's update key | `evidence/M4/VERSION/` | 9 min |
-| 2 | `lab/release-test.sh` | on `tgos-dev`: the signed update, refusal of unsigned and foreign-signed images, rollback and roll-forward; an update that does not come up; runtime enforcement; the security suite; leaving TGOS for Bazzite and back; the NVIDIA-open image. Takes the snapshot `m6-protected-VERSION` and records which images passed (`release-test-passed.txt`) | `evidence/M5/VERSION/`, `evidence/M6/tgos-dev-VERSION/` | 45 min |
+| 2 | `lab/release-test.sh` | on `tgos-dev`: the signed update, refusal of unsigned and foreign-signed images, rollback and roll-forward; an update that does not come up; runtime enforcement; the security suite; leaving TGOS for Bazzite and back; the NVIDIA-open image; each deployment's `.ostree.cfs` digest for K-11 (`deployments-update.json`, `deployments-nvidia.json`). Takes the snapshot `m6-protected-VERSION` and records which images passed (`release-test-passed.txt`) | `evidence/M5/VERSION/`, `evidence/M6/tgos-dev-VERSION/` | 45 min |
 | 3 | `lab/image-iso.sh` | the installer ISO and the LAB-unattended ISO | `evidence/M4/VERSION/iso/` | 10 min |
-| 4 | `lab/image-install-test.sh` | `tgos-iso` installed from the unattended ISO, with the real MokManager step; the installation judged in `judged-install.txt` | `evidence/M5/VERSION/iso/` | 13 min |
+| 4 | `lab/image-install-test.sh` | `tgos-iso` installed from the unattended ISO, with the real MokManager step; the installation judged in `judged-install.txt`; its deployment's digest (`iso/deployments.json`), and all three reads judged in `deployments.txt` (one booted deployment of the release in each, the installation's digest equal to the updated VM's) | `evidence/M5/VERSION/iso/`, `evidence/M5/VERSION/deployments.txt` | 13 min |
 | 5 | `lab/proton-test.sh`, `lab/dashboard-shots.sh` | on that installation, in Protected Gaming Mode and in General mode: the Proton tests, and 16 pictures of the dashboard in each mode | `evidence/M7/proton-tgos-VERSION/`, `evidence/dashboard/screens/tgos-VERSION-protected/` and `-general/` | 2 min |
 | 6 | `tools/tested-images.py add` | the digests of both images, checked against step 1, step 2 and the image in the installer, written into `release/tested-images.json` | `release/tested-images.json` | 2 min |
 
@@ -543,12 +544,15 @@ recorded. **[UNTESTED]**: no release has been made this way yet.
 
    Since [D-115](decisions.md#d-115), also list each image's deployment for K-11 ([D-121](decisions.md#d-121)):
    `data/reference/deployments.json` is inside the image, so a release cannot name its own deployment there. The release
-   run deployed the tested images in lab VMs (step 2 on `tgos-dev`, step 4 on `tgos-iso`). On such a VM, a copy of
-   `tools/deployments.py` (its `read` needs only Python's standard library) run as `sudo python3 -I deployments.py read`
-   names each deployment's image, version and build id, the SHA-256 of its `.ostree.cfs`, and which one is booted. Keep its
-   output as `evidence/M5/VERSION/deployments.txt`; the updated VM and the fresh installation must show the same digest
-   for an image. (`lab/release-test.sh` and `lab/image-install-test.sh` are to record it themselves; until they do, it is a
-   step by hand.) Then, on `dev`:
+   run reads the deployments on its lab VMs with `lab/record-deployments.sh`, which runs a copy of `tools/deployments.py`
+   there as `sudo python3 -I deployments.py read` (its `read` needs only Python's standard library; E-284): each
+   deployment's image, version and build id, the SHA-256 of its `.ostree.cfs`, and which one is booted. `lab/release-all.sh`
+   step 2 (`lab/release-test.sh` on `tgos-dev`) reads after the update and after the switch to the NVIDIA image, step 4
+   (`lab/image-install-test.sh` on `tgos-iso`) reads the fresh installation, and `lab/release_judge.py deployments` judges
+   the three reads into `evidence/M5/VERSION/deployments.txt`: each must show one booted deployment of the release, built
+   with the build id `release`, and the installation's digest must equal the updated VM's (the ISO holds only the desktop
+   image, so the NVIDIA image has one read). The run stops otherwise. Then, on `dev`, with the two digests that
+   `deployments.txt` names (`HEX` below):
 
    ```
    python3 -I tools/deployments.py add --image tgos --release VERSION --cfs-sha256 HEX
