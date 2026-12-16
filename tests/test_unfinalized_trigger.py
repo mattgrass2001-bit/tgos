@@ -905,10 +905,15 @@ def test_a_running_count_or_greenboots_trigger_is_left_as_it_is(fu, env):
     assert pc.env == env and not [c for c in pc.calls if c[2:3] in (["set"], ["unset"])] and "left as it is" in fu.logged[-1][1]
 
 
-@pytest.mark.parametrize("says", [{"rollbackQueued": True}, {"rollbackQueued": None}, {"rollbackQueued": "false"}, "no-field"])
-def test_a_running_version_that_is_not_the_next_start_is_not_counted(fu, says):
-    """The previous version chosen in the boot menu runs: the next start is the other entry. Counted with this version's id, greenboot would
-    take that start for GRUB's fallback and make this version the default. bootc cannot tell: not counted either."""
+@pytest.mark.parametrize("says", [{"rollbackQueued": None}, {"rollbackQueued": "false"}, "no-field",
+                                  {"rollbackQueued": True, "rollback": None},
+                                  {"otherDeployments": [{"image": None, "ostree": {"checksum": "f" * 64, "stateroot": "fedora"}}]},
+                                  {"otherDeployments": [{"image": None, "ostree": {"checksum": "f" * 64}}]},
+                                  {"otherDeployments": "x"}])
+def test_when_bootc_cannot_tell_the_boot_menus_first_entry_nothing_is_counted(fu, says):
+    """The trigger must name the deployment that starts next: greenboot takes any other one at that start for GRUB's fallback and makes
+    it the default. bootc cannot tell it without rollbackQueued, or when a deployment of another stateroot (or of an unknown one) may sort
+    ahead of both (review of the release thread, point 1)."""
     checked(fu)
     pc = on(fu, PC([d(RUNNING, booted=True), d(OLDER)], {"boot_success": "1"}))
     pc.bootc_says = {} if says == "no-field" else says
@@ -916,13 +921,56 @@ def test_a_running_version_that_is_not_the_next_start_is_not_counted(fu, says):
         real = pc.bootc_status
         pc.bootc_status = lambda: (lambda doc: doc | {"status": {k: v for k, v in doc["status"].items() if k != "rollbackQueued"}})(real())
     assert next_shutdown(fu) == 0
-    assert pc.env == {"boot_success": "1"} and "starts next" in fu.logged[-1][1]
+    assert pc.env == {"boot_success": "1"} and "cannot tell which deployment is the boot menu's first entry" in fu.logged[-1][1]
 
 
-def test_the_previous_version_running_from_the_menu_is_not_counted(fu):
+@pytest.mark.parametrize("local_changes", [False, True])
+def test_when_the_running_version_is_not_the_first_entry_the_first_entrys_next_starts_are_counted(fu, local_changes):
+    """The previous version runs, chosen in the boot menu (or `ujust tgos-updates back` made the other one the next start): bootc says
+    rollbackQueued, and its "rollback" is the boot menu's first entry, which starts next. Its starts are counted, so that a choice in the
+    menu does not end the protection against KI-151's loop (the release thread's point 1)."""
     checked(fu)
-    pc = on(fu, PC([d(OLDER), d(RUNNING, booted=True)], {"boot_success": "1"}))      # bootc: rollbackQueued, the other entry comes first
-    assert next_shutdown(fu) == 0 and pc.env == {"boot_success": "1"}
+    pc = on(fu, PC([d(RUNNING), d(OLDER, booted=True)], {"saved_entry": "x", "boot_success": "1"}, local_changes=local_changes))
+    first = RUNNING[7:] if local_changes else RUNNING
+    assert next_shutdown(fu) == 0
+    assert pc.env == {"saved_entry": "x"} | counted_for(first)
+    assert "chosen in the boot menu" in fu.logged[-1][1] and f"the next starts of {first[:19]}" in fu.logged[-1][1]
+
+
+def test_a_pinned_deployment_of_the_same_stateroot_does_not_stop_the_count(fu):
+    checked(fu)
+    pc = on(fu, PC([d(RUNNING, booted=True), d(OLDER)], {"boot_success": "1"}))
+    real = pc.bootc_status
+    def status():
+        doc = real()
+        booted = doc["status"]["booted"]
+        booted["ostree"]["stateroot"] = "default"
+        doc["status"]["otherDeployments"] = [{"image": None, "ostree": {"checksum": "f" * 64, "stateroot": "default"}}]
+        return doc
+    pc.bootc_status = status
+    assert next_shutdown(fu) == 0 and pc.env == {"boot_success": "0"} | counted_for(RUNNING)
+
+
+@pytest.mark.parametrize("saves_success", [True, False])
+def test_a_choice_of_the_previous_version_in_the_menu_does_not_end_the_protection_against_the_loop(fu, saves_success):
+    """KI-151's way out by the menu: the counted version stops, the person chooses the previous version once (`unfinalized` keeps it a
+    choice for one start), and at that start's shutdown the first entry's starts are counted again. Four more stops, and GRUB starts the
+    previous version, which greenboot makes the default."""
+    checked(fu)
+    pc = on(fu, PC([d(RUNNING, booted=True), d(OLDER)], {"boot_success": "1"}))
+    next_shutdown(fu)
+    env = dict(pc.env)
+    assert grub(env, saves_success) == 0                               # a protected start of RUNNING that stops
+    chosen = on(fu, PC([d(RUNNING), d(OLDER, booted=True)], env))      # the person chooses the previous entry in the menu
+    grub(chosen.env, saves_success)
+    assert fu.main(["tgos-failed-updates", "unfinalized"]) == 0 and "boot_counter" not in chosen.env
+    passes(chosen.env)
+    assert next_shutdown(fu) == 0 and chosen.env.get("tgos_counted") == "running:" + RUNNING
+    env = dict(chosen.env)
+    assert [grub(env, saves_success) for _ in range(5)] == [0, 0, 0, 0, 1]
+    later = on(fu, PC([d(RUNNING), d(OLDER, booted=True)], env))
+    assert fu.main(["tgos-failed-updates", "unfinalized"]) == 0 and later.env == env
+    assert later.greenboot() == OLDER
 
 
 @pytest.mark.parametrize("status", [{"booted": None}, {"booted": {"image": {"image": {}}, "ostree": {"checksum": "c"}}},

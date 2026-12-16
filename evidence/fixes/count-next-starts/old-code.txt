@@ -1,10 +1,12 @@
 # The tests that E-273 adds (and the ones it renames), run against the code before it (dev at e8ff90a7: tgos-failed-updates and notice.py
 # without arm-next, no tgos-count-next-starts.service). The new test ids are those that `pytest --collect-only` lists on this branch and not on
-# e8ff90a7, for tests/test_unfinalized_trigger.py, tests/test_failed_updates.py and tests/test_login_notice.py.
-# Command: TGOS_TEST_IMAGE_FILES=<old>/image/files PYTHONPATH=<old>/src python3 -m pytest -q -p no:cacheprovider -rA <the three files>
+# e8ff90a7, for tests/test_unfinalized_trigger.py, tests/test_failed_updates.py, tests/test_login_notice.py and tests/test_physical_restarts.py.
+# Command: TGOS_TEST_IMAGE_FILES=<old>/image/files PYTHONPATH=<old>/src python3 -m pytest -q -p no:cacheprovider -rA <the four files>
 # PASSED on the old code: controls (the version whose check fails stays without the count; greenboot's way back without arm-next's name
 # lists the version, as before) and guards for behaviour the change must keep.
-46 failed, 20 passed (of 66 new test ids)
+# Changed, not new: tests/test_physical_restarts.py::test_the_unit_is_as_reviewed (the unit now waits for greenboot's check) fails on
+# e8ff90a7's lab/suite/physical_restarts.py: 1 failed, 79 passed.
+53 failed, 20 passed (of 73 new test ids)
 FAILED tests/test_failed_updates.py::test_a_version_whose_next_starts_stopped_is_told_and_not_listed
 FAILED tests/test_failed_updates.py::test_greenboots_way_back_at_the_end_of_a_count_of_next_starts_is_told_and_not_listed[False]
 FAILED tests/test_failed_updates.py::test_greenboots_way_back_at_the_end_of_a_count_of_next_starts_is_told_and_not_listed[True]
@@ -13,7 +15,10 @@ FAILED tests/test_failed_updates.py::test_grubs_environment_is_read_only_after_g
 FAILED tests/test_failed_updates.py::test_on_the_rpm_ostree_path_the_count_of_next_starts_names_the_checksum
 FAILED tests/test_failed_updates.py::test_the_count_of_next_starts_ending_is_what_the_notice_reads
 FAILED tests/test_login_notice.py::test_a_version_whose_next_starts_stopped_is_told_as_such_and_not_as_skipped
+FAILED tests/test_unfinalized_trigger.py::test_a_choice_of_the_previous_version_in_the_menu_does_not_end_the_protection_against_the_loop[False]
+FAILED tests/test_unfinalized_trigger.py::test_a_choice_of_the_previous_version_in_the_menu_does_not_end_the_protection_against_the_loop[True]
 FAILED tests/test_unfinalized_trigger.py::test_a_failing_bootc_at_the_shutdown_changes_nothing
+FAILED tests/test_unfinalized_trigger.py::test_a_pinned_deployment_of_the_same_stateroot_does_not_stop_the_count
 FAILED tests/test_unfinalized_trigger.py::test_a_running_count_or_greenboots_trigger_is_left_as_it_is[env0]
 FAILED tests/test_unfinalized_trigger.py::test_a_running_count_or_greenboots_trigger_is_left_as_it_is[env1]
 FAILED tests/test_unfinalized_trigger.py::test_a_running_count_or_greenboots_trigger_is_left_as_it_is[env2]
@@ -23,10 +28,6 @@ FAILED tests/test_unfinalized_trigger.py::test_a_running_version_that_bootc_does
 FAILED tests/test_unfinalized_trigger.py::test_a_running_version_that_bootc_does_not_name_is_not_counted[status1]
 FAILED tests/test_unfinalized_trigger.py::test_a_running_version_that_bootc_does_not_name_is_not_counted[status2]
 FAILED tests/test_unfinalized_trigger.py::test_a_running_version_that_bootc_does_not_name_is_not_counted[status3]
-FAILED tests/test_unfinalized_trigger.py::test_a_running_version_that_is_not_the_next_start_is_not_counted[no-field]
-FAILED tests/test_unfinalized_trigger.py::test_a_running_version_that_is_not_the_next_start_is_not_counted[says0]
-FAILED tests/test_unfinalized_trigger.py::test_a_running_version_that_is_not_the_next_start_is_not_counted[says1]
-FAILED tests/test_unfinalized_trigger.py::test_a_running_version_that_is_not_the_next_start_is_not_counted[says2]
 FAILED tests/test_unfinalized_trigger.py::test_a_shutdown_with_an_update_loaded_is_left_to_arm
 FAILED tests/test_unfinalized_trigger.py::test_a_shutdown_with_nothing_loaded_counts_the_running_versions_next_starts[False]
 FAILED tests/test_unfinalized_trigger.py::test_a_shutdown_with_nothing_loaded_counts_the_running_versions_next_starts[True]
@@ -47,9 +48,17 @@ FAILED tests/test_unfinalized_trigger.py::test_the_previous_version_chosen_in_th
 FAILED tests/test_unfinalized_trigger.py::test_the_previous_version_chosen_in_the_boot_menu_stays_a_choice_for_one_start[1-True]
 FAILED tests/test_unfinalized_trigger.py::test_the_previous_version_chosen_in_the_boot_menu_stays_a_choice_for_one_start[3-False]
 FAILED tests/test_unfinalized_trigger.py::test_the_previous_version_chosen_in_the_boot_menu_stays_a_choice_for_one_start[3-True]
-FAILED tests/test_unfinalized_trigger.py::test_the_previous_version_running_from_the_menu_is_not_counted
 FAILED tests/test_unfinalized_trigger.py::test_the_unit_runs_arm_next_at_every_shutdown_before_the_finalization_and_never_fails_it
 FAILED tests/test_unfinalized_trigger.py::test_when_bootc_cannot_name_the_running_version_at_the_start_the_count_is_left_alone
+FAILED tests/test_unfinalized_trigger.py::test_when_bootc_cannot_tell_the_boot_menus_first_entry_nothing_is_counted[no-field]
+FAILED tests/test_unfinalized_trigger.py::test_when_bootc_cannot_tell_the_boot_menus_first_entry_nothing_is_counted[says0]
+FAILED tests/test_unfinalized_trigger.py::test_when_bootc_cannot_tell_the_boot_menus_first_entry_nothing_is_counted[says1]
+FAILED tests/test_unfinalized_trigger.py::test_when_bootc_cannot_tell_the_boot_menus_first_entry_nothing_is_counted[says3]
+FAILED tests/test_unfinalized_trigger.py::test_when_bootc_cannot_tell_the_boot_menus_first_entry_nothing_is_counted[says4]
+FAILED tests/test_unfinalized_trigger.py::test_when_bootc_cannot_tell_the_boot_menus_first_entry_nothing_is_counted[says5]
+FAILED tests/test_unfinalized_trigger.py::test_when_bootc_cannot_tell_the_boot_menus_first_entry_nothing_is_counted[says6]
+FAILED tests/test_unfinalized_trigger.py::test_when_the_running_version_is_not_the_first_entry_the_first_entrys_next_starts_are_counted[False]
+FAILED tests/test_unfinalized_trigger.py::test_when_the_running_version_is_not_the_first_entry_the_first_entrys_next_starts_are_counted[True]
 FAILED tests/test_unfinalized_trigger.py::test_without_a_passing_check_in_this_start_the_next_starts_are_not_counted
 PASSED tests/test_failed_updates.py::test_another_count_or_one_that_has_not_ended_is_grubs_choice_as_before[grubenv0]
 PASSED tests/test_failed_updates.py::test_another_count_or_one_that_has_not_ended_is_grubs_choice_as_before[grubenv1]

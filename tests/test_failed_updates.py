@@ -1484,7 +1484,11 @@ def test_the_build_check_sees_its_one_way_back_and_knows_it():
     text = m.joined(SCRIPT.read_text())
     assert {" ".join(x.group(1).split()) for x in m.COMMAND.finditer(text)} == {"ostree admin set-default"}
     assert ("usr/libexec/tgos/tgos-failed-updates", "") in m.KNOWN
-    assert not re.search(r"""["'](?:rollback|rebase|deploy|switch)["']""", SCRIPT.read_text())
+    # One quoted word is a field of bootc's status that is read, never a command: the deployment that bootc calls "rollback", which is
+    # the boot menu's first entry when rollbackQueued is true (arm-next, D-135). Any other quoted word of that kind stops the test.
+    source = SCRIPT.read_text()
+    assert source.count('bootc_id(host.get("rollback"))') == 1
+    assert not re.search(r"""["'](?:rollback|rebase|deploy|switch)["']""", source.replace('bootc_id(host.get("rollback"))', ""))
 
 
 

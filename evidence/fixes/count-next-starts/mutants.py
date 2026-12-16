@@ -12,8 +12,8 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[3]
 F = "image/files/usr/libexec/tgos/tgos-failed-updates"
 U = "image/files/usr/lib/systemd/system/tgos-count-next-starts.service"
-N, B = "src/tgos/dashboard/notice.py", "image/build/build.sh"
-TESTS = ["tests/test_failed_updates.py", "tests/test_unfinalized_trigger.py", "tests/test_login_notice.py"]
+N, B, R = "src/tgos/dashboard/notice.py", "image/build/build.sh", "lab/suite/physical_restarts.py"
+TESTS = ["tests/test_failed_updates.py", "tests/test_unfinalized_trigger.py", "tests/test_login_notice.py", "tests/test_physical_restarts.py"]
 MUTANTS = [
     ('arm-next is not a word of the program', F, '"arm", "arm-next")', '"arm")'),
     ('arm-next runs arm', F, '            return arm_next()', '            return arm()'),
@@ -22,15 +22,18 @@ MUTANTS = [
     ('counted without a passing check in this start', F, '    if not checked_now():\n        log(5, "greenboot\'s check has not passed in this start (no note of `record` for it): the next starts', '    if False:\n        log(5, "greenboot\'s check has not passed in this start (no note of `record` for it): the next starts'),
     ('a running count overwritten', F, '    if env.get(COUNT[0], "") != "" or env.get(TRIGGER[0], ""):', '    if env.get(TRIGGER[0], ""):'),
     ("greenboot's trigger overwritten", F, '    if env.get(COUNT[0], "") != "" or env.get(TRIGGER[0], ""):', '    if env.get(COUNT[0], "") != "":'),
-    ('a version that is not the next start counted', F, '    if default is not True:\n        log(5, f"{ident[:19]} runs but', '    if default is False:\n        log(5, f"{ident[:19]} runs but'),
-    ("bootc's 'cannot tell' taken for the default", F, '    return ident, (not queued) if isinstance(queued, bool) else None', '    return ident, not queued'),
+    ('the running version counted when another one starts next', F, '    first = ident if default is True else bootc_id(host.get("rollback")) if default is False else None', '    first = ident if default is not None else None'),
+    ("the first entry not counted when another one runs (release thread's point 1)", F, '    first = ident if default is True else bootc_id(host.get("rollback")) if default is False else None', '    first = ident if default is True else None'),
+    ('the trigger names the running version, not the first entry', F, 'edit_env("set", f"{TRIGGER[0]}={first}"', 'edit_env("set", f"{TRIGGER[0]}={ident}"'),
+    ('a deployment of another stateroot ignored', F, '    if not isinstance(others, list) or others and (not isinstance(root, str)', '    if not isinstance(others, list) or False and (not isinstance(root, str)'),
+    ("bootc's 'cannot tell' taken for the default", F, '    default = (not queued) if isinstance(queued, bool) else None', '    default = not queued'),
     ('the count one start shorter', F, '    n = attempts() + 1\n    edit_env("set", f"{TRIGGER[0]}', '    n = attempts()\n    edit_env("set", f"{TRIGGER[0]}'),
-    ('no trigger written', F, 'edit_env("set", f"{TRIGGER[0]}={ident}", f"{COUNT[0]}={n}"', 'edit_env("set", f"{COUNT[0]}={n}"'),
-    ('no boot_success=0 (GRUB of fact 2 then never counts)', F, 'f"{COUNT[0]}={n}", f"{COUNT[1]}=0", f"{COUNTED}={RUNNING}{ident}")', 'f"{COUNT[0]}={n}", f"{COUNTED}={RUNNING}{ident}")'),
-    ("the name without running: (taken for arm's count)", F, 'f"{COUNTED}={RUNNING}{ident}")', 'f"{COUNTED}={ident}")'),
+    ('no trigger written', F, 'edit_env("set", f"{TRIGGER[0]}={first}", f"{COUNT[0]}={n}"', 'edit_env("set", f"{COUNT[0]}={n}"'),
+    ('no boot_success=0 (GRUB of fact 2 then never counts)', F, 'f"{COUNT[0]}={n}", f"{COUNT[1]}=0", f"{COUNTED}={RUNNING}{first}")', 'f"{COUNT[0]}={n}", f"{COUNTED}={RUNNING}{first}")'),
+    ("the name without running: (taken for arm's count)", F, 'f"{COUNTED}={RUNNING}{first}")', 'f"{COUNTED}={first}")'),
     ('the checksum taken where bootc names an image', F, '    if image is not None:\n        ident = image.get("imageDigest")', '    if False:\n        ident = image.get("imageDigest")'),
     ('nothing named on the rpm-ostree path', F, '        ident = tree.get("checksum") if isinstance(tree, dict) else None', '        ident = None'),
-    ('rpm-ostree asked at the shutdown', F, '    now = booted_by_bootc()\n    if now is None:\n        log(4, "the running deployment cannot be named from bootc\'s status', '    now = running()[1:] if running() else None\n    if now is None:\n        log(4, "the running deployment cannot be named from bootc\'s status'),
+    ('rpm-ostree asked at the shutdown', F, '    now = booted_by_bootc()\n    if now is None:\n        log(4, "the running deployment cannot be named from bootc\'s status', '    now = (running()[1:] + (running()[1],)) if running() else None\n    if now is None:\n        log(4, "the running deployment cannot be named from bootc\'s status'),
     ("arm-next's count not recognized at the start", F, '    if counting and counted == RUNNING + expected:\n', '    if False:\n'),
     ('any running: name taken for this count at the start', F, '    if counting and counted == RUNNING + expected:\n', '    if counting and counted.startswith(RUNNING):\n'),
     ('the end of the count taken for a menu choice', F, '    if counting == "-1":\n        return 0\n    try:', '    if False:\n        return 0\n    try:'),
@@ -63,6 +66,7 @@ MUTANTS = [
     ('ordered after a unit with default dependencies (a cycle)', U, 'After=local-fs.target systemd-journal-flush.service\n', 'After=local-fs.target systemd-journal-flush.service\nAfter=rpm-ostreed.service\n'),
     ('/boot not kept mounted', U, 'RequiresMountsFor=/sysroot /boot', 'RequiresMountsFor=/sysroot'),
     ('a drop-in of the unit not stopped by the build', B, '[[ ! -e "/usr/lib/systemd/system/$n.d" && ! -e "/etc/systemd/system/$n.d" ]] || { echo "a drop-in changes $n: read it for D-135" >&2; exit 1; }\n', ''),
+    ('the restart tests do not wait for greenboot (release thread\'s point 2)', R, 'tgos-bootentries.service greenboot-healthcheck.service\n', 'tgos-bootentries.service\n'),
     ('the unit not linked by the build', B, 'tgos-count-next-starts.service tgos-mok-check.service', 'tgos-mok-check.service'),
 ]
 

@@ -4033,12 +4033,16 @@ Open decisions that only the project's owner can take are not recorded here unti
     `ostree-finalize-staged.service` and `bootc-finalize-staged.service`, while ostree's mark of a loaded update is still there. It is
     ordered against no unit with default dependencies, because with `Before=basic.target`, as ostree's own unit has it, that would make
     a cycle.
-  - `arm-next` writes greenboot's trigger with the running version's id, `boot_counter` (greenboot's setting plus one: four starts),
-    `boot_success=0` and `tgos_counted=running:<id>`. It does so only when all of these hold:
+  - `arm-next` writes greenboot's trigger with the id of the version that starts next, `boot_counter` (greenboot's setting plus one:
+    four starts), `boot_success=0` and `tgos_counted=running:<id>`. It does so only when all of these hold:
     - nothing is loaded for the next start (a loaded update stays `arm`'s, D-112);
     - greenboot's check passed in this start (`record`'s note, as for `arm`);
     - no count runs and greenboot's trigger is not set;
-    - the running version is the boot menu's first entry, so it is the next start.
+    - bootc's status says which deployment is the boot menu's first entry, the next start. That is the running one, or bootc's entry
+      of the previous deployment when it sorts ahead (`rollbackQueued`): the running one was chosen in the boot menu, or
+      `ujust tgos-updates back` made the other one the next start. Counting the first entry then too keeps a choice in the menu from
+      ending the protection against the loop (the release thread's review). Nothing is counted when a deployment of another
+      stateroot exists, because bootc's status does not say where it sorts.
   - It names the version from bootc's status alone, as greenboot does: bootc's image digest, or the deployment's checksum where bootc
     names no image (local rpm-ostree changes). rpm-ostree's service cannot be started during a shutdown. The two checksums are the same
     value: bootc's `ostree.checksum` and rpm-ostree's `checksum` are both the deployment's commit
@@ -4089,6 +4093,8 @@ Open decisions that only the project's owner can take are not recorded here unti
     and a fault that the previous version shares (a TPM that refuses every extension, ostree objects without fs-verity that both versions
     use). With a count running GRUB keeps starting the previous version (`boot_counter=-1`). The boot menu's General entry is the way
     out ([install-and-recovery.md §7](install-and-recovery.md#7-recovery)).
+  - After `ujust tgos-updates back` the older version starts next and is counted. If its starts stop four times, GRUB starts the
+    newer one, greenboot makes it the default, and the newer one comes off D-036's list, because it started healthy.
   - Two deployments of one image on the bootc path share greenboot's id (an update of kernel parameters). At the end of the count
     greenboot sees its own id and makes nothing the default. The running entry starts, the next shutdown counts nothing (it is not the
     first entry), and the stopping entry starts again without a count. That is as before.

@@ -428,9 +428,12 @@ def start_files(a) -> dict:
 # However the program ends, the login is free again afterwards. No update in the middle: the daily update's timer is stopped before it starts (safety review S3; an update that a
 # person starts is still possible, and then the next start ends the series). Such an update leaves this unit enabled in the deployment before it, whose /etc is its own:
 # the condition makes it do nothing there, because the program's copy in the shared /var is gone by then (second safety review, M3).
+# After greenboot's check: since E-273 (D-135) every shutdown after a passing check starts greenboot's count of the next starts, and four
+# starts in a row that restart before the check passes would make GRUB start the previous version in the middle of the series, which
+# greenboot then makes the default (the release thread's point 2). A failed check does not hold the program back (After=, not Requires=).
 SERVICE = f"""[Unit]
 Description=TGOS restart tests (lab/suite/physical_restarts.py)
-After=systemd-user-sessions.service tgos-bootentries.service
+After=systemd-user-sessions.service tgos-bootentries.service greenboot-healthcheck.service
 Before=display-manager.service uupd.timer
 ConditionPathExists={PROGRAM}/lab/suite/physical_restarts.py
 

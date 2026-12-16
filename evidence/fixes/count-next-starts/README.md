@@ -23,12 +23,16 @@ update into the boot menu. So a version that ran well and then stops was started
     default dependencies: `Before=basic.target` would make a cycle with one.
   - The build stops when a drop-in changes this unit (an empty `ExecStop=` would drop the count without a word), and when ostree's or
     bootc's finalizing unit has default dependencies (review R-4).
-- `arm-next` writes greenboot's trigger (`greenboot_next_deployment_id=<id>`), `boot_counter` (greenboot's setting plus one, four by
-  default), `boot_success=0` and `tgos_counted=running:<id>`. It does so only when all of these hold:
+- `arm-next` writes greenboot's trigger (`greenboot_next_deployment_id=<id>` of the version that starts next), `boot_counter`
+  (greenboot's setting plus one, four by default), `boot_success=0` and `tgos_counted=running:<id>`. It does so only when all of these
+  hold:
   - ostree booted the PC, and nothing is loaded (otherwise `arm` counts the update, D-112);
   - greenboot's check passed in this start (`record`'s note of this start, as for `arm`);
   - no count runs and greenboot's trigger is not set;
-  - bootc says the running deployment is the boot menu's first entry (`rollbackQueued` false; anything else, or no answer, counts as no).
+  - bootc says which deployment is the boot menu's first entry: the running one (`rollbackQueued` false), or bootc's entry of the
+    previous deployment (`rollbackQueued` true: the running one was chosen in the boot menu, or `ujust tgos-updates back` made the
+    other one the next start). Counting that one keeps a menu choice from ending the protection against the loop (the release thread's
+    point 1, after the review). No answer, another value, or a deployment of another stateroot in `otherDeployments` counts nothing.
 - How `arm-next` names the version: greenboot's id, read from `bootc status --format=json` alone. greenboot takes the bootc path when bootc
   names an image for the running deployment, and then uses the image's digest. Otherwise it uses rpm-ostree's `checksum`. That is the
   deployment's commit, the same value as bootc's `ostree.checksum` ([bootc](sources/bootc-v1.17.1-status.rs.excerpt),
@@ -57,7 +61,8 @@ update into the boot menu. So a version that ran well and then stops was started
   - four counted starts, then the previous version, which greenboot makes the default. This holds on the bootc and the rpm-ostree path,
     and where GRUB saves no `boot_success` (the glued line). The control without the count starts the same entry ten times.
   - a passing check ends the count, and the next shutdown counts again;
-  - a menu choice stays a choice; the control shows greenboot would otherwise make it the default;
+  - a menu choice stays a choice; the control shows greenboot would otherwise make it the default. At the shutdown after it, the boot
+    menu's first entry is counted, so that four more stops end in the previous version (the way out by the menu);
   - every condition of `arm-next`, and that rpm-ostree is not asked at the shutdown;
   - the unit's lines and the build's link;
   - a version whose check fails now goes back after four starts, and arm-next's name is still there at the start after. The control
@@ -66,16 +71,19 @@ update into the boot menu. So a version that ran well and then stops was started
   stay GRUB's choice as before. After greenboot's own way back: arm-next's name of the version left (bootc and rpm-ostree path) is told
   and not listed; no name, `arm`'s name, another version's name or an unreadable environment list the version as before.
 - `tests/test_login_notice.py`: the notice's words. It must not say that updates skip the version.
-- On the code before E-273: 46 of the 66 new test ids fail. The 20 that pass are controls and guards for behaviour that must stay
-  ([old-code.txt](old-code.txt)).
-- Planted faults: 48 of 48 caught, a copy without a fault passes (432 passed) ([mutants.py](mutants.py), [output](mutants.txt)).
-- Whole suite: 6,797 passed, 56 skipped (after the review's fixes and a merge of `dev` at 49fbbd8).
+- On the code before E-273: 53 of the 73 new test ids fail. The 20 that pass are controls and guards for behaviour that must stay
+  ([old-code.txt](old-code.txt)). The fixes after the release thread's reading: 11 of their new cases fail on the branch before them
+  (`868f7a0`), and so do the two changed tests (the program's word rule and the restart tests' unit).
+- `tests/test_physical_restarts.py`: the restart tests' unit waits for greenboot's check (the release thread's point 2).
+- Planted faults: 52 of 52 caught, a copy without a fault passes (519 passed) ([mutants.py](mutants.py), [output](mutants.txt)).
+- Whole suite: 6,804 passed, 56 skipped (after the review's fixes, the release thread's points and a merge of `dev` at 49fbbd8).
 
 ## Independent review
 
 A reviewer who did not write the change (a Sonnet agent) read it against the saved greenboot, ostree and bootc sources, ran the tests,
 ran them on the old code, and ran `systemd-analyze verify` on the unit (systemd 255: no ordering cycle). Verdict: ready for `dev` at
-UNIT level, not for a release; no high-severity defect. Findings and what was done: [review.md](review.md).
+UNIT level, not for a release; no high-severity defect. Then the release thread read the `image/` part: no blocker, four points.
+Findings and what was done: [review.md](review.md).
 
 ## Not shown
 
@@ -127,7 +135,9 @@ then updated to this one, so that it has two TGOS deployments and the new one is
    Remove the script afterwards. (`/etc` is the deployment's own, so the previous deployment's check passes.)
 4. A menu choice during a count. With a count armed, choose the boot menu's second entry once, by hand or with `grub2-reboot 1`. Record:
    - `journalctl -u greenboot-healthcheck.service` should say "chosen in the boot menu";
-   - after the next restart, the first entry starts again, and `bootc status`'s order is unchanged.
+   - after the next restart, the first entry starts again, and `bootc status`'s order is unchanged;
+   - the shutdown after the choice: `journalctl -b -1 -u tgos-count-next-starts.service` says that the first entry's next starts are
+     counted, "chosen in the boot menu".
 5. Optional, the rpm-ostree path: one layered package (`rpm-ostree install` of a small package, then a restart), then step 1. The trigger
    should name rpm-ostree's checksum of the deployment, and the shutdown's journal should show no rpm-ostree error.
 
