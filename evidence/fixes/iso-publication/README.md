@@ -32,7 +32,7 @@ Not shown here: a run of the workflow on GitHub, and `gh attestation verify` on 
 
 ## Publication (E-209)
 
-- **The upload.** Matt's PC created the release `v0.1.8` as a draft, uploaded the three parts and `SHA256SUMS`, checked the
+- **The upload.** The lab PC, with GitHub's `gh` signed in as the project's account `mattgrass2001-bit`, created the release `v0.1.8` as a draft, uploaded the three parts and `SHA256SUMS`, checked the
   draft's four assets against `SHA256SUMS`, and published it on 2026-12-16 at 00:57:24 UTC as a prerelease. The tag stayed
   on `44c552c`. The steps and times are in [publication.txt](../../M4/0.1.8/iso/publication.txt). Before the upload the file was
   installed by hand once in a lab VM (E-208, VIRTUAL, [record](../../M5/0.1.8/iso-by-hand/README.md)).

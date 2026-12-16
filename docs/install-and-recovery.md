@@ -208,6 +208,11 @@ VIRTUAL). No real PC has been installed from it yet. Set up the firmware (§1) f
        the installer used only the empty space, and Windows still started afterwards
        ([record](../evidence/physical/first-install-2026-12-10.md), E-062, E-063). In a VM, with the unattended lab
        installer, Windows' files and partitions stayed as they were ([log](../evidence/M5/0.1.7/beside-windows/clean.txt), E-062).
+       With the published 0.1.8 ISO, by hand in a VM next to Windows' partitions, these steps took the empty space, and Windows'
+       partitions and its folder `EFI/Microsoft` stayed as they were; the firmware's fallback loader `EFI/Boot/bootx64.efi` became
+       shim ([known-issues.md](known-issues.md), KI-130; E-208, VIRTUAL, [record](../evidence/M5/0.1.8/iso-by-hand/README.md)).
+       The installer may warn that the `/boot/efi` partition is smaller than 500 MiB: Windows makes it 100 MB. The warning does
+       not stop the installation, and TGOS started from it there (E-208).
        **If a Linux was on this PC before, remove its boot files first** ([§7](#7-recovery), row
        *Bootloader write config*): the installer of 0.1.7 stops at them, after it has changed the disk. Since 0.1.8 they may
        stay.
@@ -265,8 +270,8 @@ VIRTUAL). No real PC has been installed from it yet. Set up the firmware (§1) f
      shows `2b e9 91 e3 b1 b5 40 70 f4 3d` and `80 bb 13 eb c6 57 e5 a3 78 0d`; any key brings you back. Then choose
      **Continue**, **Yes** and **Reboot**. If the key shows anything else, do not add it: choose **Continue**, then **No** (not
      Esc: there Esc counts as yes), then **Continue boot**, and read [§7.2](#72-bad-shim-signature-the-kernels-key-is-missing).
-     **[UNTESTED]**: the check was read in shim's source, not yet seen on a screen
-     ([record](../evidence/fixes/real-pc/menu/FIXES.md)). If the blue screen comes once more and counts down, leave it alone.
+     Seen on the screen in a lab VM, with these rows ([record](../evidence/M5/0.1.8/handoff-8a/README.md), E-144, VIRTUAL), not
+     yet on a PC; the check itself was read in shim's source ([record](../evidence/fixes/real-pc/menu/FIXES.md)). If the blue screen comes once more and counts down, leave it alone.
    - **The first screen says "Reset MOK" where "Enroll MOK" should be?** Then the PC was switched off at this screen before, and
      the installer's question is used up. Do not choose "Reset MOK". With 0.1.8 use **Enroll key from disk** as above, with 0.1.7
      [§7.2](#72-bad-shim-signature-the-kernels-key-is-missing).
@@ -707,8 +712,8 @@ steps ([picture](../evidence/fixes/real-pc/menu/pictures/1-the-entry-opens-by-it
    Compare with this guide, not only with the boot menu's text: whoever can change the file can change that text too. If the
    key shows anything else, do not add it, because the PC would then trust whatever that key signed. Choose **Continue**, then
    **No** (not Esc: there Esc counts as yes), then **Continue boot**, and take the way below, with Secure Boot off for a while.
-   **[UNTESTED]**: this step was read in shim's source, not yet seen on a screen
-   ([record](../evidence/fixes/real-pc/menu/FIXES.md)).
+   Seen on the screen in a lab VM, with these rows ([record](../evidence/M5/0.1.8/handoff-8a/README.md), E-144, VIRTUAL), not
+   yet on a PC; the check itself was read in shim's source ([record](../evidence/fixes/real-pc/menu/FIXES.md)).
 4. Choose **Continue**, **Yes** and **Reboot**.
 
 If the same message comes again after that, the kernel file is damaged: choose the previous version (`ostree:1`) in the boot
