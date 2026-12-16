@@ -54,7 +54,7 @@ None of the 85 CRLs of issuing CAs revokes an EK certificate. Several CRLs were 
 - On the code before (`src/` and `tools/` of `c5b2f4d`): 34 of the first 38 fail, 4 controls pass
   ([output](tests-on-old-code.txt)). The 4 tests added after the first CI run (below) fail on `3395bd3` with
   `cryptography` 50 and 51.
-- Planted faults: 30 of 30 caught ([output](planted-faults.txt), [runner](tools/planted_faults.py)).
+- Planted faults: 37 of 37 caught, 30 for E-237 and 7 for E-239 below ([output](planted-faults.txt), [runner](tools/planted_faults.py)).
 - Whole suite, link check and privacy scan: see the pull request.
 
 ## After the PR's first CI run
@@ -66,6 +66,37 @@ no entries, so the verifier's result was the same either way, but the stored lis
 refuses a CRL whose issuer alternative name, freshest CRL or authority information access extension is an empty list,
 with every release. The list was rebuilt: 95 CRLs, the same 182 entries; it is byte for byte the same with 50.0.1 and
 51.0.1. The gap is in [KI-145](../../../docs/known-issues.md) (4).
+
+## E-239: Intel's On-Die root CRL
+
+`OnDie_CA.crl` (`https://tsci.intel.com/content/OnDieCA/crls/OnDie_CA.crl`) is the CRL of Intel's On-Die CA root, the root
+above Intel's PTT chains. Its TBS and its signatureAlgorithm encode `ecdsa-with-SHA384` followed by NULL parameters,
+which RFC 5758 forbids; `cryptography` refuses it ("ExtraData" in `TBSCertList::signature`). The On-Die root certificate
+has the same defect and is a lenient anchor. `add-crl` now reads a CRL in spite of this one defect, and only when:
+
+- both algorithm fields name the same ECDSA algorithm (SHA-256, -384 or -512) and at least one carries NULL parameters;
+- the copy without the NULL parameters parses strictly (every other rule of `add-crl` then applies to it);
+- the signature verifies, with an EC key of a stored CA, over the CRL's ORIGINAL to-be-signed bytes.
+
+The record of such a CRL says so under `encoding`, and its SHA-256 is that of the fetched bytes. The real CRL verifies
+with the stored `physical/intel/OnDie_CA_RootCA_Certificate.cer`: CRL number 2 of 2019-08-14, no entries. The list now
+has 96 CRLs and the same 182 entries; it is byte for byte the same with `cryptography` 50.0.1 and 51.0.1.
+
+Tests (`tests/test_tpm_revocation.py`, 11 new, throw-away keys): a CRL with NULL in both fields, in the TBS only and in
+the outer field only is read and its entry refuses an EK certificate; a signature made over the strict copy is refused;
+two different algorithms, a trailing byte, other parameters than NULL, unused bits in the signature, a longer outer
+header than DER allows, and a longer header inside a field (which the strict parser finds in the copy) are refused; the
+real CRL is stored with its note. On the old code (`8e78cbc`): 5 of the 11 fail, and so does the changed rebuild test;
+the 6 refusal controls pass ([output](tests-on-old-code-e239.txt)). Planted faults: 7 more in
+[the runner](tools/planted_faults.py), results in [planted-faults.txt](planted-faults.txt).
+
+Independent review (Sonnet, RV39-1 to RV39-5): no way found to get entries that no stored key signed, or content other
+than the signed bytes, into the list. **RV39-1 (low):** the hand walk accepted longer-than-DER headers around the
+fields, and the copy re-encoded them quietly, so "one defect" was looser than the code. **Fixed:** the outer, TBS and
+both algorithm headers must be minimal. **RV39-4 (low):** the trailing-byte case never reached the strict parse of the
+copy, and cases were missing. **Done:** the four refusal cases above. Not added: a CRL without a version field and an
+RSA key (the lenient path verifies only with EC keys). **RV39-2, -3, -5 (notes):** no bypass, strict CRLs unchanged, the
+records say the CRL has no entries.
 
 ## Independent review (Sonnet, read the code of `81e8f02`)
 

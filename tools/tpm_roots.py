@@ -55,7 +55,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from cryptography import x509  # noqa: E402
-from cryptography.hazmat.primitives import serialization  # noqa: E402
+from cryptography.hazmat.primitives import hashes, serialization  # noqa: E402
 from cryptography.hazmat.primitives.asymmetric import ec, rsa  # noqa: E402
 
 from tgos.tpm import ekcert  # noqa: E402
@@ -382,9 +382,95 @@ def _empty_required_list(der: bytes) -> str | None:
     return None
 
 
+# Intel's OnDie CA root CRL (OnDie_CA.crl) encodes ecdsa-with-SHA384 with NULL parameters, which RFC 5758 forbids: the
+# defect for which the OnDie root itself is a lenient anchor. Strict parsers refuse it, so the CRL of the root above
+# Intel's PTT chains was not read (KI-145 (1)). A CRL is read in spite of it only when that is its one defect: both of
+# its AlgorithmIdentifiers name the same ECDSA algorithm, at least one carries NULL parameters, the copy without them
+# parses strictly, and the signature verifies over the CRL's ORIGINAL to-be-signed bytes (E-239).
+_ECDSA_SIGS = {"1.2.840.10045.4.3.2": hashes.SHA256, "1.2.840.10045.4.3.3": hashes.SHA384,
+               "1.2.840.10045.4.3.4": hashes.SHA512}
+NULL_PARAMETERS_NOTE = ("its ECDSA algorithm carries NULL parameters, which RFC 5758 forbids; read without them, its "
+                        "signature checked over its original bytes")
+
+
+def _der_tlv(tag: int, content: bytes) -> bytes:
+    n = len(content)
+    if n < 0x80:
+        return bytes([tag, n]) + content
+    size = n.to_bytes((n.bit_length() + 7) // 8, "big")
+    return bytes([tag, 0x80 | len(size)]) + size + content
+
+
+def _minimal(der: bytes, start: int) -> bool:
+    """Whether the element at `start` has the one DER header its content allows (review RV39-1: the copy re-encodes the
+    headers around the fields, so a longer header in the original would otherwise be a second defect undone quietly)."""
+    tag, s, e, nxt = ekcert._der_element(der, start)     # noqa: SLF001
+    return der[start:nxt] == _der_tlv(tag, der[s:e])
+
+
+def _ecdsa_algorithm(der: bytes, start: int, end: int) -> tuple[str, bool, bytes] | None:
+    """(OID, whether it carries NULL parameters, the OID's own DER) of the ECDSA AlgorithmIdentifier der[start:end];
+    None for anything else."""
+    tag, s, e, nxt = ekcert._der_element(der, start)     # noqa: SLF001 - the verifier's DER reader
+    if tag != 0x30 or nxt != end:
+        return None
+    parts = list(ekcert._children(der, s, e))            # noqa: SLF001
+    if not parts or parts[0][0] != 0x06:
+        return None
+    oid = ekcert._oid(der[parts[0][1]:parts[0][2]])      # noqa: SLF001
+    if oid not in _ECDSA_SIGS:
+        return None
+    if len(parts) == 1:
+        return oid, False, der[s:parts[0][2]]
+    if len(parts) == 2 and parts[1][0] == 0x05 and parts[1][1] == parts[1][2]:
+        return oid, True, der[s:parts[0][2]]
+    return None
+
+
+def _without_ecdsa_null(der: bytes):
+    """(the CRL's DER without the NULL parameters, its original TBS bytes, its signature, the hash) when NULL parameters
+    of an ECDSA algorithm can be its one encoding defect; None otherwise."""
+    try:
+        tag, c0, c1, cend = ekcert._der_element(der, 0)                # noqa: SLF001
+        if tag != 0x30 or cend != len(der):
+            return None
+        ttag, t0, t1, tbs_end = ekcert._der_element(der, c0)           # noqa: SLF001
+        _atag, _a0, _a1, alg_end = ekcert._der_element(der, tbs_end)   # noqa: SLF001
+        btag, b0, b1, bend = ekcert._der_element(der, alg_end)         # noqa: SLF001
+        if ttag != 0x30 or btag != 0x03 or bend != c1 or b1 - b0 < 2 or der[b0] != 0:
+            return None
+        if not all(_minimal(der, at) for at in (0, c0, tbs_end, alg_end)):
+            return None
+        fields, pos = [], t0
+        while pos < t1:
+            nxt = ekcert._der_element(der, pos)[3]                       # noqa: SLF001
+            if nxt > t1:
+                return None
+            fields.append((pos, nxt))
+            pos = nxt
+        i = 1 if fields and der[fields[0][0]] == 0x02 else 0             # an optional version first
+        if i >= len(fields) or not _minimal(der, fields[i][0]):
+            return None
+        inner, outer = _ecdsa_algorithm(der, *fields[i]), _ecdsa_algorithm(der, tbs_end, alg_end)
+    except ValueError:
+        return None
+    if inner is None or outer is None or inner[0] != outer[0] or not (inner[1] or outer[1]):
+        return None
+    alg = _der_tlv(0x30, inner[2])
+    tbs = _der_tlv(0x30, b"".join(alg if k == i else der[a:b] for k, (a, b) in enumerate(fields)))
+    return _der_tlv(0x30, tbs + alg + der[alg_end:bend]), der[c0:tbs_end], der[b0 + 1:b1], _ECDSA_SIGS[inner[0]]
+
+
+def _parse_crl(der: bytes):
+    crl = x509.load_der_x509_crl(der)
+    list(crl), crl.extensions, crl.issuer.rfc4514_string()      # noqa: B018 - parse everything now
+    return crl
+
+
 def _load_crl(raw: bytes):
-    """(CRL, its DER) from DER or PEM. Some makers serve PEM under another label (ST: `BEGIN root.crl`), so any one
-    armoured block is read; the strict DER parser decides the rest."""
+    """(CRL, its DER, a test whether a key signed it, a note or None) from DER or PEM. Some makers serve PEM under
+    another label (ST: `BEGIN root.crl`), so any one armoured block is read; the strict DER parser decides the rest, but
+    for NULL parameters of an ECDSA algorithm (Intel's OnDie root CRL; see above)."""
     import base64
 
     der = raw
@@ -404,11 +490,28 @@ def _load_crl(raw: bytes):
                       "such a CRL and 50 reads it, so the tool refuses it with every release and the stored list does "
                       "not depend on the release")
     try:
-        crl = x509.load_der_x509_crl(der)
-        list(crl), crl.extensions, crl.issuer.rfc4514_string()      # noqa: B018 - parse everything now
+        crl = _parse_crl(der)
     except Exception as exc:  # noqa: BLE001
-        raise Refused(f"does not parse strictly as one X.509 CRL: {str(exc)[:120]}") from exc
-    return crl, der
+        lenient = _without_ecdsa_null(der)
+        if lenient is None:
+            raise Refused(f"does not parse strictly as one X.509 CRL: {str(exc)[:120]}") from exc
+        copy, tbs, signature, hash_cls = lenient
+        try:
+            crl = _parse_crl(copy)
+        except Exception as exc2:  # noqa: BLE001
+            raise Refused("does not parse strictly as one X.509 CRL, also without the NULL parameters of its ECDSA "
+                          f"algorithm: {str(exc2)[:120]}") from exc2
+
+        def signed_by(key) -> bool:
+            if not isinstance(key, ec.EllipticCurvePublicKey):
+                return False
+            try:
+                key.verify(signature, tbs, ec.ECDSA(hash_cls()))
+            except Exception:  # noqa: BLE001 - any failure means "not signed by this key"
+                return False
+            return True
+        return crl, der, signed_by, NULL_PARAMETERS_NOTE
+    return crl, der, crl.is_signature_valid, None
 
 
 def _stored_keys(data: Path, index: dict) -> list[tuple[str, bytes, object]]:
@@ -458,7 +561,7 @@ def add_crl(data: Path, raw: bytes, url: str, fetched: str) -> dict:
 
     when = _fetch_date(fetched)
     _check_url(url)
-    crl, der = _load_crl(raw)
+    crl, der, signed_by, note = _load_crl(raw)
     for ext in crl.extensions:
         oid = ext.oid.dotted_string
         if oid == "2.5.29.27":
@@ -489,7 +592,7 @@ def add_crl(data: Path, raw: bytes, url: str, fetched: str) -> dict:
             if (subject_der == issuer_der) != same_name:
                 continue
             try:
-                ok = crl.is_signature_valid(public_key)
+                ok = signed_by(public_key)
             except Exception:  # noqa: BLE001
                 ok = False
             if ok:
@@ -525,6 +628,8 @@ def add_crl(data: Path, raw: bytes, url: str, fetched: str) -> dict:
               "verified_with": sorted(set(signers)), "this_update": _iso(crl.last_update_utc),
               "next_update": _iso(crl.next_update_utc), "crl_number": None if number is None else str(number),
               "entries": sum(1 for _ in crl)}
+    if note:
+        record["encoding"] = note
     doc["crls"] = sorted([c for c in doc["crls"] if not (c["url"] == url and c["issuer_key_sha256"] == key_sha)]
                          + [record], key=lambda c: (c["issuer"], c["url"]))
     kept = [e for e in doc["revoked"] if not (e["crl"] == url and e["issuer_key_sha256"] == key_sha)]
