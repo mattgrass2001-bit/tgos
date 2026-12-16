@@ -1,0 +1,7 @@
+# PYTHONPATH=src python3 evidence/fixes/parser-fuzz/campaign.py 120 campaign-e247 pcr11_log,tpm_public,structured-pcr11,pcr11-dict,http (dev de9f3e1 + E-247 targets, cloud container, Python 3.13)
+pcr11_log: 538,131 inputs in 120 s; outcomes {'refused element(s), 3+ record(s), K-11 fail': 159170, 'refused element(s), 2+ record(s), K-11 fail': 111497, 'refused element(s), 0+ record(s), K-11 fail': 72247, 'refused element(s), 1+ record(s), K-11 fail': 65773, 'parsed, 3+ record(s), K-11 fail': 22917, 'refused element(s), 3+ record(s), K-11 fail/pass': 95180, 'parsed, 3+ record(s), K-11 fail/pass': 10888, 'parsed, 0+ record(s), K-11 fail': 209, 'parsed, 2+ record(s), K-11 fail': 153, 'parsed, 1+ record(s), K-11 fail': 97}; slowest input 5.8 ms
+tpm_public: 6,336,120 inputs in 120 s; outcomes {'refused': 4480510, 'parsed': 1101573, 'parsed, L-1': 754037}; slowest input 3.4 ms
+structured-pcr11: 3,666,668 inputs in 120 s; outcomes {'K-11 fail': 3568083, 'K-11 pass': 98585}; slowest input 3.2 ms
+pcr11-dict: 321,658 inputs in 120 s; outcomes {'accepted, K-11 fail': 33938, 'refused': 261020, 'accepted, K-11 fail/pass': 26700}; slowest input 6.0 ms
+http: 17,095 inputs in 120 s; outcomes {'evidence 200 not_met': 2866, 'evidence 400': 8034, 'session 400': 4762, 'evidence 200 met_on_virtual_tpm': 972, 'session 200': 461}; slowest input 26.8 ms
+no findings

@@ -22,6 +22,13 @@ Each target states its contract:
   * evidence whose quote message or quote signature was changed, or whose IMA list no longer starts with the measured
     entries (PCR, template digest and template data of each; the template name is not TPM-bound, KI-136), is never
     `met` or `met_on_virtual_tpm`.
+  E-247 added contracts for code written after E-218:
+  * the EK rule (structures.check_endorsement_key, D-123) passes a parsed area exactly when it is template L-1 as the
+    TCG profile's table gives it (L1_HEAD, built here) with a 2048-bit modulus, and the ROCA test returns a truth value;
+  * systemd_log.parse never raises, keeps its bounds, and returns what Pcr11Log.from_dict accepts back unchanged;
+    Pcr11Log.from_dict refuses with ValueError only;
+  * K-11's rule (deployment.judge) passes only a log whose shortest PCR 11-replaying prefix is plain words in the order
+    of its docstring with a listed, not withdrawn composefs-verity digest (judge_contract, written from the docstring).
 Inputs are byte-level mutations of genuine vectors (mutate), and structure-aware changes that keep the framing so the
 input gets past the first length checks: event logs with recomputed digests (structured_log), IMA lists re-framed with
 recomputed template digests (structured_ima), and signature lists with boundary size fields (structured_signature_lists).
@@ -48,10 +55,12 @@ import warnings
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 
+import test_deployment_pin as DP
 import test_ima_seal as S
 from tgos.eventlog import ima, tcg, uefi
+from tgos.eventlog import systemd_log as sl
 from tgos.evidence import REQUIRED_BOUND_PCRS, Evidence, derive_nonce
-from tgos.policy import checks, measured
+from tgos.policy import checks, deployment as dp, measured
 from tgos.policy.wellknown import WellKnownKeys
 from tgos.tpm import ekcert
 from tgos.tpm import structures as s
@@ -178,12 +187,170 @@ def t_image_load(raw: bytes) -> str:
     return "parsed"
 
 
+# The TCG EK Credential Profile's template L-1 as its Table 2 writes it, built here from the table and not from
+# structures.py: type RSA, nameAlg SHA-256, objectAttributes, authPolicy PolicyA, AES-128-CFB, scheme NULL, keyBits 2048,
+# exponent 0; then the 256-byte modulus (D-123, E-246).
+L1_HEAD = (struct.pack(">HHI", 0x0001, 0x000B, 0x000300B2) + struct.pack(">H", 32)
+           + bytes.fromhex("837197674484B3F81A90CC8D46A5D724FD52D76E06520B64F2A1DA1B331469AA")
+           + struct.pack(">HHHH", 0x0006, 128, 0x0043, 0x0010) + struct.pack(">HI", 2048, 0) + struct.pack(">H", 256))
+
+
 def t_tpm_public(raw: bytes) -> str:
+    """Every key rule runs on whatever parses. E-247: the EK rule (D-123) passes exactly the L-1 area with a 2048-bit
+    modulus, and the ROCA test (D-118) returns a truth value."""
     try:
-        s.check_attestation_key(s.parse_public(raw))
+        pub = s.parse_public(raw)
     except s.TPMParseError:
         return "refused"
-    return "parsed"
+    s.check_attestation_key(pub)
+    ek_ok = s.check_endorsement_key(pub) == []
+    modulus = pub.raw[len(L1_HEAD):]
+    l1 = (pub.raw[:len(L1_HEAD)] == L1_HEAD and len(modulus) == 256 and modulus[0] & 0x80 != 0)
+    if ek_ok != l1:
+        raise AssertionError(f"check_endorsement_key says {'L-1' if ek_ok else 'not L-1'} for an area that is "
+                             f"{'' if l1 else 'not '}template L-1: {pub.raw[:60].hex()}")
+    if not isinstance(s.rsa_key_has_roca_fingerprint(pub), bool):
+        raise AssertionError("the ROCA test returned something other than True or False")
+    return "parsed, L-1" if ek_ok else "parsed"
+
+
+# === systemd's PCR 11 log and K-11's rule (E-247: code added after E-218, by E-240) ================================
+WITHDRAWN_CFS = hashlib.sha256(b"a withdrawn .ostree.cfs").hexdigest()
+PCR11_REFERENCE = dp.DeploymentList([dp.Deployment("tgos", DP.CFS, ("0.2.0",)),
+                                     dp.Deployment("tgos", WITHDRAWN_CFS, ("0.1.9",), withdrawn="test: withdrawn")],
+                                    "fuzz list")
+
+
+def pcr11_log_contract(log) -> None:
+    """What eventlog.systemd_log.parse returns is what the agent sends: bounded, and accepted as it is by the verifier's
+    Pcr11Log.from_dict (a log the agent read must never make its own evidence unreadable)."""
+    if len(log.records) > sl.MAX_RECORDS or log.error is not None:
+        raise AssertionError(f"{len(log.records)} records, error {log.error!r}")
+    for r in log.records:
+        if r.sha256 is not None and not (len(r.sha256) == 64 and all(c in "0123456789abcdef" for c in r.sha256)):
+            raise AssertionError(f"record digest {r.sha256!r} is not 64 lower-case hex digits")
+        if r.string is not None and not (isinstance(r.string, str) and 0 < len(r.string) <= sl.MAX_WORD):
+            raise AssertionError(f"record word {r.string!r:.80} is out of bounds")
+    if sl.Pcr11Log.from_dict(json.loads(json.dumps(log.to_dict()))) != log:
+        raise AssertionError("the verifier reads back another log than the agent sent")
+
+
+def _replay11(records) -> list[bytes]:
+    """PCR 11 after each record, as long as records carry a digest (index 0: nothing extended)."""
+    v, out = bytes(32), [bytes(32)]
+    for r in records:
+        if r.sha256 is None:
+            break
+        v = hashlib.sha256(v + bytes.fromhex(r.sha256)).digest()
+        out.append(v)
+    return out
+
+
+def judge_contract(pcr11: bytes, log, finding) -> str:
+    """K-11's rule written from its docstring, not from deployment.py: a PASS needs the shortest record prefix that
+    replays to PCR 11 to be plain words, exactly enter-initrd, a composefs-verity word with a listed digest,
+    leave-initrd, then sysinit and ready or a prefix of them; and no tgos-emergency."""
+    if finding.ok != (finding.problems == []):
+        raise AssertionError(f"ok={finding.ok} with problems {finding.problems}")
+    if not finding.ok:
+        return "fail"
+    values = _replay11(log.records)
+    bound = next((i for i, v in enumerate(values) if v == pcr11), None)
+    words = [r.string for r in log.records[:bound or 0]]
+    plain = all(r.string is not None and hashlib.sha256(r.string.encode("utf-8", "surrogatepass")).hexdigest() == r.sha256
+                for r in log.records[:bound or 0])
+    m = dp.WORD.fullmatch(words[1]) if bound and bound >= 3 and words[1] else None
+    listed = ({e.cfs_sha256 for e in PCR11_REFERENCE.entries}
+              - {e.cfs_sha256 for e in PCR11_REFERENCE.entries if e.withdrawn})
+    if not (log.error is None and bound is not None and bound >= 3 and plain and words[0] == "enter-initrd"
+            and words[2] == "leave-initrd" and tuple(words[3:]) == ("sysinit", "ready")[:bound - 3] and m
+            and m.group(1) == "composefs-verity" and m.group(2) in listed and "tgos-emergency" not in words):
+        raise AssertionError(f"K-11 passed a log that the rule refuses: bound {bound}, words {words}")
+    return "pass"
+
+
+def _pcr11_values(rng: random.Random, log) -> list[bytes]:
+    values = _replay11(log.records)
+    return [rng.choice(values), DP.pcr11_of(DP.BOOT), rng.randbytes(32)]
+
+
+def t_pcr11_file(raw: bytes) -> str:
+    log = sl.parse(raw)
+    pcr11_log_contract(log)
+    rng = random.Random(raw)
+    outcome = {judge_contract(v, log, dp.judge(v, log, PCR11_REFERENCE)) for v in _pcr11_values(rng, log)}
+    head = "refused element(s)" if log.unreadable_records else "parsed"     # parse never raises; it skips what it refuses
+    return f"{head}, {min(len(log.records), 3)}+ record(s), K-11 " + "/".join(sorted(outcome))
+
+
+def _pcr11_seeds() -> list[bytes]:
+    pin = DP.PIN
+    return [DP.genuine_log(), DP.genuine_log(DP.BOOT[:3]),
+            DP.genuine_log(["enter-initrd", "tgos-deployment:unpinned:no-verity", "leave-initrd", "sysinit"]),
+            DP.genuine_log(["enter-initrd", pin.replace("composefs-verity", "composefs"), "leave-initrd"]),
+            DP.genuine_log() + DP.record("tgos-emergency") + DP.record("enter-initrd"),
+            DP.genuine_log() + DP.record("ready") * (sl.MAX_RECORDS - 4),       # one past the limit: cut and marked
+            DP.record("enter-initrd") + DP.record("") + DP.record("x" * (sl.MAX_WORD + 1))]   # words the reader drops
+
+
+_PCR11_WORDS = ("enter-initrd", "leave-initrd", "sysinit", "ready", "tgos-emergency", "shutdown", "final")
+
+
+def structured_pcr11(rng: random.Random):
+    """(PCR 11, a Pcr11Log as the verifier reads it): a sequence of systemd's phase words and TGOS words, some changed
+    (another case, a space, a NUL, an unlisted or non-verity digest), some records not plain (another digest, none, no
+    word), and PCR 11 the replay of a random prefix, of the honest boot, or random."""
+    cfs = rng.choice((DP.CFS, DP.CFS, DP.OTHER_CFS, WITHDRAWN_CFS, "0" * 64))
+    tgos = rng.choice((f"tgos-deployment:composefs-verity:cfs-sha256:{cfs}",) * 4 + (
+                       f"tgos-deployment:composefs:cfs-sha256:{cfs}",
+                       "tgos-deployment:unpinned:no-verity", f"tgos-deployment:composefs-verity:cfs-sha256:{cfs.upper()}",
+                       f"tgos-deployment:composefs-verity:cfs-sha256:{cfs}\n"))
+    words = list(DP.BOOT[:rng.choice((3, 4, 5, 5, 5))])
+    words[1] = tgos
+    for _ in range(rng.choice((0, 0, 1, 1, 2, 3))):
+        op, i = rng.randrange(5), rng.randrange(len(words) + 1)
+        if op == 0:
+            words.insert(i, rng.choice(_PCR11_WORDS + (tgos, DP.PIN)))
+        elif op == 1 and words:
+            del words[min(i, len(words) - 1)]
+        elif op == 2 and words:
+            j = min(i, len(words) - 1)
+            words[j] = rng.choice((words[j].upper(), words[j] + " ", " " + words[j], words[j] + "\x00", words[j][:-1] or "x"))
+        elif op == 3 and len(words) > 1:
+            j = rng.randrange(len(words) - 1)
+            words[j], words[j + 1] = words[j + 1], words[j]
+        else:
+            words.append(rng.choice(_PCR11_WORDS))
+    records = []
+    for w in words:
+        r = rng.random()
+        if r < 0.05:
+            records.append(sl.Pcr11Record(None, w))
+        elif r < 0.1:
+            records.append(sl.Pcr11Record(DP.sha(w), None))
+        elif r < 0.15:
+            records.append(sl.Pcr11Record(DP.sha(rng.choice(_PCR11_WORDS)), w))
+        else:
+            records.append(sl.Pcr11Record(DP.sha(w), w if len(w) <= sl.MAX_WORD else None))
+    log = sl.Pcr11Log(tuple(records[:sl.MAX_RECORDS]), incomplete=rng.random() < 0.1)
+    return rng.choice(_pcr11_values(rng, log) + [_replay11(log.records)[-1]] * 2), log
+
+
+def t_pcr11_structured(rng: random.Random) -> str:
+    pcr11, log = structured_pcr11(rng)
+    return "K-11 " + judge_contract(pcr11, log, dp.judge(pcr11, log, PCR11_REFERENCE))
+
+
+def t_pcr11_dict(rng: random.Random) -> str:
+    """The field as an attester sends it, any JSON value changed: Pcr11Log.from_dict refuses with ValueError only, and
+    what it accepts goes through K-11's rule under its contract."""
+    seed = sl.parse(rng.choice(_pcr11_seeds())).to_dict()
+    try:
+        log = sl.Pcr11Log.from_dict(mutate_json(rng, seed))
+    except ValueError:
+        return "refused"
+    outcome = {judge_contract(v, log, dp.judge(v, log, PCR11_REFERENCE)) for v in _pcr11_values(rng, log)}
+    return "accepted, K-11 " + "/".join(sorted(outcome))
 
 
 def t_tpm_attest(raw: bytes) -> str:
@@ -280,6 +447,7 @@ BYTE_TARGETS = {
     "tpm_attest": (t_tpm_attest, lambda: _files("*/quote.msg")),
     "tpm_signature": (t_tpm_signature, _signature_seeds),
     "ek_certificate": (t_ek_certificate, lambda: _ek_material()["seeds"]),
+    "pcr11_log": (t_pcr11_file, _pcr11_seeds),
 }
 
 
@@ -593,6 +761,8 @@ def t_http(live: LiveVerifier, rng: random.Random) -> str:
             raise AssertionError(f"session request answered {status}: {out[:300]!r} for {json.dumps(req)[:300]}")
         return f"session {status}"
     sid, honest = live.honest_evidence()
+    if rng.random() < 0.3:      # E-247: systemd's PCR 11 log, as an agent of 0.1.9 sends it
+        honest["pcr11_log"] = sl.parse(rng.choice(_pcr11_seeds())).to_dict()
     if rng.random() < 0.4:      # the bytes of a TPM-bound part, changed and sent as valid base64
         sent = copy.deepcopy(honest)
         where = rng.choice((("quote", "message"), ("quote", "signature"), ("ima_log",), ("event_log",)))

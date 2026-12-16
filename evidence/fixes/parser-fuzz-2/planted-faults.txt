@@ -1,0 +1,15 @@
+CONTROL PASSED control: no fault (must pass)
+CAUGHT EK rule ignores the policy  (FAILED tests/test_fuzz_regression.py::test_a_parser_raises_only_its_own_error[tpm_public])
+CAUGHT EK rule ignores the written exponent  (FAILED tests/test_fuzz_regression.py::test_a_parser_raises_only_its_own_error[tpm_public])
+CAUGHT EK rule takes a short modulus  (FAILED tests/test_fuzz_regression.py::test_a_parser_raises_only_its_own_error[tpm_public])
+CAUGHT K-11 takes a record that is not a plain word  (FAILED tests/test_fuzz_regression.py::test_a_parser_raises_only_its_own_error[pcr11_log])
+CAUGHT K-11 takes composefs without fs-verity  (FAILED tests/test_fuzz_regression.py::test_a_parser_raises_only_its_own_error[pcr11_log])
+CAUGHT K-11 takes an unlisted deployment  (FAILED tests/test_fuzz_regression.py::test_k11_judges_changed_pcr11_logs_by_its_rule)
+CAUGHT K-11 takes a withdrawn deployment  (FAILED tests/test_fuzz_regression.py::test_k11_judges_changed_pcr11_logs_by_its_rule)
+CAUGHT K-11 takes anything after leave-initrd  (FAILED tests/test_fuzz_regression.py::test_a_parser_raises_only_its_own_error[pcr11_log])
+CAUGHT K-11 does not need enter-initrd first  (FAILED tests/test_fuzz_regression.py::test_k11_judges_changed_pcr11_logs_by_its_rule)
+CAUGHT log reader keeps a digest that is not hex  (FAILED tests/test_fuzz_regression.py::test_a_parser_raises_only_its_own_error[pcr11_log])
+CAUGHT log reader keeps an empty word  (FAILED tests/test_fuzz_regression.py::test_a_parser_raises_only_its_own_error[pcr11_log])
+CAUGHT log reader keeps one record past the limit  (FAILED tests/test_fuzz_regression.py::test_a_parser_raises_only_its_own_error[pcr11_log])
+12 of 12 caught
+exit 0
