@@ -10,11 +10,11 @@ M = [
  ("DICE allowed", 'if ekcert._strict_dice(cert):', 'if False:'),
  ("issuer problems ignored", '    if problems:\n        raise Refused("the verifier', '    if False:\n        raise Refused("the verifier'),
  ("duplicate hash allowed", 'if e["sha256"] == digest or e["sha256"] == hashlib.sha256(der).hexdigest():', 'if False:'),
- ("duplicate key allowed", '        if _spki(other) == key:\n            raise Refused(f"already stored as {e[\'file\']} (same public key)")\n    for e in index', '        if False:\n            raise Refused(f"already stored as {e[\'file\']} (same public key)")\n    for e in index'),
+ ("duplicate key allowed", '        if _spki(other) != key:\n            continue', '        if True:\n            continue'),
  ("anchor hash not checked", 'if hashlib.sha256(path.read_bytes()).hexdigest() != e["sha256"]:\n                continue\n            store', 'if False:\n                continue\n            store'),
- ("anchor signature not checked", 'if any(a.issues(cert) for a in store.anchors):', 'if store.anchors:'),
+ ("anchor signature not checked", '            if not a.issues(cert):\n                continue', '            if False:\n                continue'),
  ("intermediate kind accepted as issuer", '        if e["kind"] != "physical":\n            continue\n        path = data', '        if False:\n            continue\n        path = data'),
- ("vendor not checked", 'if not re.fullmatch(r"[a-z0-9_-]+", vendor):\n        raise Refused(f"bad vendor name {vendor!r}")\n    if not re.fullmatch(r"\\d{4}-\\d{2}-\\d{2}", fetched):\n        raise Refused("--fetched must be YYYY-MM-DD")\n    index = _index(data)\n    _cert', 'if False:\n        raise Refused(f"bad vendor name {vendor!r}")\n    if not re.fullmatch(r"\\d{4}-\\d{2}-\\d{2}", fetched):\n        raise Refused("--fetched must be YYYY-MM-DD")\n    index = _index(data)\n    _cert'),
+ ("vendor not checked", 'if not re.fullmatch(r"[a-z0-9_-]+", vendor):\n        raise Refused(f"bad vendor name {vendor!r}")\n    _fetch_date(fetched)\n    _check_url(url)\n    index = _index(data)\n    _cert', 'if False:\n        raise Refused(f"bad vendor name {vendor!r}")\n    _fetch_date(fetched)\n    _check_url(url)\n    index = _index(data)\n    _cert'),
  ("existing file overwritten", '    out = data / "intermediates" / vendor / name\n    if out.exists():', '    out = data / "intermediates" / vendor / name\n    if False:'),
  ("name not sanitized", 'name = re.sub(r"[^A-Za-z0-9._()-]+", "_", name or "intermediate")', 'name = name or "intermediate"'),
  ("listed_sha256 not recorded", 'entry["source"]["listed_sha256"] = sha256.replace(":", "").lower()', 'pass'),
@@ -24,10 +24,20 @@ M = [
  ("restore adds intermediates as anchors", '            if e["kind"] == "physical":\n                add_anchor', '            if True:\n                add_anchor'),
  ("import uses save_anchors", 'saved, lost = save_supplementary(DATA)', 'saved, lost = save_anchors(DATA)'),
  ("save_anchors default includes intermediates", 'kinds: tuple[str, ...] = ("physical",)', 'kinds: tuple[str, ...] = ("physical", "intermediates")'),
+ ("below=1 instead of 0", 'ekcert._strict_issuer_problems(cert, 0, when, child_not_before=when)', 'ekcert._strict_issuer_problems(cert, 1, when, child_not_before=when)'),
+ ("future fetch date allowed", 'if when.date() > dt.datetime.now(dt.timezone.utc).date():', 'if False:'),
+ ("bad calendar date not wrapped", '    except ValueError as exc:\n        raise Refused(f"--fetched is not a date', '    except KeyError as exc:\n        raise Refused(f"--fetched is not a date'),
+ ("anchor validity not checked", 'if (a.not_before and when < a.not_before) or (a.not_after and when > a.not_after):', 'if False:'),
+ ("same key as anchor allowed", '        if e["kind"] == "physical":\n            raise Refused(f"its key is the stored anchor', '        if False:\n            raise Refused(f"its key is the stored anchor'),
+ ("renewed same-key copy refused", '        if (other.subject, other.issuer, other.not_valid_before_utc, other.not_valid_after_utc) == \\\n                (cert.subject, cert.issuer, cert.not_valid_before_utc, cert.not_valid_after_utc):', '        if True:'),
+ ("same-content reissue allowed", '            raise Refused(f"already stored as {e[\'file\']} (same public key, subject, issuer and dates)")', '            pass'),
+ ("restore catches only Refused", 'except (Refused, KeyError, TypeError, ValueError, AttributeError) as exc:', 'except Refused as exc:'),
+ ("import not rolled back", '            for sub in ("physical", "intermediates"):\n                shutil.rmtree(DATA / sub, ignore_errors=True)\n            shutil.copytree(backup, DATA, dirs_exist_ok=True)', '            pass'),
+ ("url not checked", '    _fetch_date(fetched)\n    _check_url(url)\n    index = _index(data)\n    _cert, anchor', '    _fetch_date(fetched)\n    index = _index(data)\n    _cert, anchor'),
 ]
-tests = ["tests/test_tpm_intermediates_supplementary.py", "tests/test_tpm_roots_supplementary.py"]
+tests =["tests/test_tpm_intermediates_supplementary.py", "tests/test_tpm_roots_supplementary.py"]
 caught = 0
-for name, old, new in M:
+for name, old, new in [m for m in M if m[0]]:
     n = TOOL.count(old)
     if n != 1:
         print(f"SKIP (pattern x{n}): {name}"); continue
@@ -41,4 +51,4 @@ for name, old, new in M:
     caught += ok
     first = next((l for l in r.stdout.splitlines() if l.startswith("FAILED")), "")
     print(f"{'CAUGHT' if ok else 'MISSED'}: {name}  {first[:110]}")
-print(f"{caught} of {len(M)} caught")
+print(f"{caught} of {len([m for m in M if m[0]])} caught")

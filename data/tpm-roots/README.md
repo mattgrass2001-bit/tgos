@@ -9,7 +9,7 @@ tgos verifier --trust-physical-dir data/tpm-roots/physical \
 
 - `physical/<vendor>/` — trust anchors (54 files: AMD fTPM, Atmel, Infineon, Intel PTT incl. On-Die CA, Microsoft,
   NationZ, Nuvoton, Qualcomm, STMicro; two of the AMD ones come from outside the package, see "Sources"). Everything here is a PHYSICAL anchor; lab/virtual CAs never belong here.
-- `intermediates/<vendor>/` — vendor intermediate CAs (341 files) used only to build paths to an anchor.
+- `intermediates/<vendor>/` — vendor intermediate CAs (371 files; 30 of them from outside the package, see "Sources") used only to build paths to an anchor.
 - `index.json` — per-file SHA-256, subject, encoding notes, and the source package provenance.
 
 **Source:** Microsoft TrustedTpm package (https://go.microsoft.com/fwlink/?linkid=2097925), SHA-256
@@ -35,11 +35,26 @@ no real AMD fTPM EK certificate has been checked.
 **Refresh:** download the CAB, verify its Authenticode signature on a trusted system, then
 `python3 tools/tpm_roots.py import-trustedtpm TrustedTpm.cab --sha256 <hash> --signature-note "<what you checked>"`.
 The import deletes `physical/` and `intermediates/` and rewrites `index.json`, so it first saves every anchor that has its
-own `source` and then adds each again through the checks of `add-anchor` against the new intermediates; one whose bytes no
+own `source` (and every such intermediate) and then adds each again through the checks of `add-anchor` (then `add-intermediate`) against the new package; one whose bytes no
 longer match its pinned hash, or whose key verifies no package intermediate any more, is dropped and printed (`DROPPED ...`).
+**Sources of intermediates from outside the package (E-232, [record](../../evidence/fixes/tpm-intermediates/README.md)).**
+The package lacks newer issuing CAs of Infineon (OPTIGA TPM 2.0 CAs 059 to 087, ECC Manufacturing CA 021) and ST (STSAFE
+CAs 20 and 21, `STM TPM ECC384 Intermediate CA 03 for CISCO`). A discrete TPM rarely stores its issuing CA in its NV indices
+and the verifier fetches nothing, so without them such a TPM found no path. The 30 were fetched on 2026-12-16 from
+`pki.infineon.com`, `sw-center.st.com` and `secure.globalsign.com`, and each matches the SHA-256 fingerprint that a second
+source lists (loicsikidi/tpm-ca-certificates v0.11.2). They add no trust: each is issued by an anchor stored from the
+package, which already admits any CA it signed when a TPM sends it. Their `index.json` entries carry their own `source`
+(URL, fetch date, check, `issued_by`, `listed_sha256`). UNIT: no real EK certificate under them has been checked.
+
 To store a new root from outside the package:
 `python3 tools/tpm_roots.py add-anchor FILE --vendor V --url URL --fetched YYYY-MM-DD [--note TEXT]`; it refuses a certificate
-that is not self-signed, not a CA, already stored, or whose key verifies no package intermediate. `list` shows them.
+that is not self-signed, not a CA, already stored, or whose key verifies no package intermediate. To store an issuing CA
+from outside the package:
+`python3 tools/tpm_roots.py add-intermediate FILE --vendor V --url URL --fetched YYYY-MM-DD [--sha256 FINGERPRINT] [--note TEXT]`;
+it refuses a certificate that is self-issued, carries DICE evidence, fails the verifier's own issuer rules on the fetch
+date, is already stored, does not match the fingerprint, or that no stored anchor (valid on the fetch date) issues. The
+import keeps these too, after the anchors, through the same checks. If the import fails part way, it puts the trust set
+back as it was. `list` shows them.
 
 **Encoding note:** some anchors are not strict DER (e.g. Intel's OnDie root, many Nuvoton roots). They are
 loaded leniently as anchors (subject + key + validity only); certificates issued under them are verified
@@ -80,6 +95,6 @@ and critical extensions are read from its signed TBS bytes. `index.json` has no 
 - The DICE hierarchy is anchored at both Intel's DICE SubCA and DCP's global root `DCP_DICE_Global_RootCA.cer`. Removing the
   root, so that only Intel's SubCA anchors it, would change no stored path but would refuse other DCP licensees' TPMs, and
   the next `tools/tpm_roots.py import-trustedtpm` would bring the root back; not done ([D-042](../../docs/decisions.md#d-042)).
-- Of the 403 stored certificates (54 anchors, 341 intermediates, 8 in the test vectors), all critical extensions are on the
-  known list, and the 199 CA certificates that carry an EKU all name the EK purpose. No real AMD fTPM or discrete TPM
+- Of the 433 stored certificates (54 anchors, 371 intermediates, 8 in the test vectors), all critical extensions are on the
+  known list, and the 224 CA certificates that carry an EKU all name the EK purpose. No real AMD fTPM or discrete TPM
   (Infineon, STMicro, Nuvoton) chain has been seen with these checks: their intermediates pass in copied paths only.

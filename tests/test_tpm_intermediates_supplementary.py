@@ -328,16 +328,89 @@ def test_accepts_a_fingerprint_with_colons(world):
     assert e["source"]["listed_sha256"] == fp.lower()
 
 
+def _day(t: dt.datetime) -> dt.datetime:
+    return t.replace(hour=0, minute=0, second=0, microsecond=0)
+
+
 def test_refuses_a_duplicate_by_hash_and_by_key(world):
     root, k = world
-    ik, ica = _ica(k)
+    nb, na = _day(NOW - dt.timedelta(days=1)), _day(NOW + dt.timedelta(days=3650))
+    ik, _ = _ica(k)
+    ica = _cert("Test Issuing CA 087", "Test Vendor Root", ik.public_key(), k, key_usage=_ku(True), not_before=nb,
+                not_after=na)
     _add(root, ica)
     with pytest.raises(tool.Refused, match="same SHA-256"):
         _add(root, ica, name="again.crt")
-    same_key = _cert("Test Issuing CA 087", "Test Vendor Root", ik.public_key(), k, key_usage=_ku(True),
-                     not_after=NOW + dt.timedelta(days=4000))
-    with pytest.raises(tool.Refused, match="same public key"):
-        _add(root, same_key, name="renewed.crt")
+    with pytest.raises(tool.Refused, match="same SHA-256"):                   # a PEM copy of the same certificate
+        _add(root, ica.public_bytes(serialization.Encoding.PEM), name="again.pem")
+    reissued = _cert("Test Issuing CA 087", "Test Vendor Root", ik.public_key(), k, key_usage=_ku(True), not_before=nb,
+                     not_after=na)                                            # new serial and signature, same content
+    with pytest.raises(tool.Refused, match="same public key, subject, issuer and dates"):
+        _add(root, reissued, name="reissued.crt")
+
+
+def test_accepts_a_renewed_copy_with_the_same_key(world):
+    """Review RI-3: a CA renewed under its old key is one more candidate for the verifier, not a duplicate."""
+    root, k = world
+    ik, ica = _ica(k)
+    _add(root, ica)
+    renewed = _cert("Test Issuing CA 087", "Test Vendor Root", ik.public_key(), k, key_usage=_ku(True),
+                    not_after=NOW + dt.timedelta(days=4000))
+    e = _add(root, renewed, name="renewed.crt")
+    assert e["file"] == "intermediates/test/renewed.crt"
+
+
+def test_refuses_a_ca_whose_key_is_a_stored_anchor(world):
+    root, k = world
+    cross = _cert("Test Vendor Root", "Test Vendor Root Old", k.public_key(), k, key_usage=_ku(True))
+    with pytest.raises(tool.Refused):
+        _add(root, cross)
+    cross2 = _cert("Test Cross CA", "Test Vendor Root", k.public_key(), k, key_usage=_ku(True))
+    _refused(root, cross2, "its key is the stored anchor")
+
+
+def test_accepts_a_ca_with_path_length_zero(world):
+    """The CA sits directly above the EK certificate: pathLenConstraint 0 is enough (below=0)."""
+    root, k = world
+    _add(root, _ica(k, pathlen=0)[1])
+
+
+def test_refuses_a_ca_under_an_anchor_that_is_not_valid_on_the_fetch_date(tmp_path):
+    """Review RI-4: the verifier refuses every path through an expired anchor, so a CA under it is useless."""
+    root = _without_e232(tmp_path)
+    k = ec.generate_private_key(ec.SECP256R1())
+    anchor = _cert("Old Vendor Root", "Old Vendor Root", k.public_key(), k, key_usage=_ku(True),
+                   not_before=NOW - dt.timedelta(days=4000), not_after=NOW - dt.timedelta(days=10))
+    p = root / "physical" / "test" / "old-root.crt"
+    p.parent.mkdir(parents=True)
+    p.write_bytes(anchor.public_bytes(DER))
+    idx = _index(root)
+    idx["files"].append({"file": "physical/test/old-root.crt", "vendor": "test", "kind": "physical",
+                         "sha256": hashlib.sha256(p.read_bytes()).hexdigest(), "subject": "CN=Old Vendor Root",
+                         "lenient": False, "not_after": None})
+    _write_index(root, idx)
+    _refused(root, _ica(k, issuer="Old Vendor Root")[1], "not valid on the fetch date")
+
+
+def test_a_fetch_date_after_today_is_refused(world):
+    """Review RI-2: the fetch date is the clock of the checks; it cannot lie in the future."""
+    root, k = world
+    tomorrow = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(days=1)).strftime("%Y-%m-%d")
+    before = _index(root)
+    with pytest.raises(tool.Refused, match="after today"):
+        tool.add_intermediate(root, _ica(k)[1].public_bytes(DER), "test", "https://example.invalid/", tomorrow)
+    assert _index(root) == before
+
+
+@pytest.mark.parametrize("bad", ["2026-13-45", "2026-02-30", "0000-01-01", "16.12.2026", "2999-01-01", None])
+def test_a_bad_or_future_fetch_date_is_refused_not_a_crash(world, bad):
+    """Review RI-1 and RI-2, for both commands."""
+    root, k = world
+    with pytest.raises(tool.Refused):
+        tool.add_intermediate(root, _ica(k)[1].public_bytes(DER), "test", "https://example.invalid/", bad)
+    with pytest.raises(tool.Refused):
+        tool.add_anchor(root, _cert("Test Vendor Root", "Test Vendor Root", k.public_key(), k,
+                                    key_usage=_ku(True)).public_bytes(DER), "test", "https://example.invalid/", bad)
 
 
 def test_refuses_a_stored_e232_certificate_again(tmp_path):
@@ -419,6 +492,44 @@ def test_all_survive_a_refresh(tmp_path):
     kept, dropped = tool.restore_anchors(root, saved)
     assert dropped == [] and sorted(kept) == sorted(before)
     after = {e["file"]: e for e in _index(root)["files"] if "source" in e}
+    assert after == before
+
+
+@pytest.mark.parametrize("damage", [lambda src: src.pop("url"), lambda src: src.pop("fetched"),
+                                    lambda src: src.update(fetched="2026-02-30"), lambda src: src.update(url=None)],
+                         ids=["no-url", "no-fetched", "bad-date", "url-none"])
+def test_a_malformed_saved_entry_is_dropped_not_a_crash(tmp_path, damage):
+    """Review RI-1: restore runs after the package rewrite deleted the trust set; it must not raise."""
+    root = tmp_path / "tpm-roots"
+    shutil.copytree(ROOTS, root)
+    saved, _ = tool.save_supplementary(root)
+    victim = next(e for e, _ in saved if e["file"] == E232_FILES[0])
+    damage(victim["source"])
+    _simulate_package_rewrite(root)
+    kept, dropped = tool.restore_anchors(root, saved)
+    assert [d.split(":")[0] for d in dropped] == [E232_FILES[0]] and len(kept) == 31
+
+
+def test_an_import_that_fails_puts_the_trust_set_back(tmp_path, monkeypatch):
+    data = tmp_path / "tpm-roots"
+    shutil.copytree(ROOTS, data)
+    before = {p.relative_to(data).as_posix(): p.read_bytes() for p in data.rglob("*") if p.is_file()}
+    cab = tmp_path / "TrustedTpm.cab"
+    cab.write_bytes(b"fake cab")
+
+    def run(cmd, check):
+        (Path(cmd[3]) / "version.txt").write_text("TrustedTpm\n17-November-2026\n")
+        return types.SimpleNamespace(returncode=0)
+
+    def boom(*_a, **_k):
+        raise RuntimeError("restore failed")
+    monkeypatch.setattr(tool, "DATA", data)
+    monkeypatch.setattr(tool.subprocess, "run", run)
+    monkeypatch.setattr(tool, "restore_anchors", boom)
+    with pytest.raises(RuntimeError):
+        tool.cmd_import(types.SimpleNamespace(cab=str(cab), sha256=hashlib.sha256(cab.read_bytes()).hexdigest(),
+                                              signature_note="test", include_microsoft_intermediates=False))
+    after = {p.relative_to(data).as_posix(): p.read_bytes() for p in data.rglob("*") if p.is_file()}
     assert after == before
 
 

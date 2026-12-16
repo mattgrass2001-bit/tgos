@@ -80,6 +80,24 @@ def _write_index(data: Path, index: dict) -> None:
     (data / "index.json").write_text(json.dumps(index, indent=1) + "\n")
 
 
+def _fetch_date(fetched: str) -> dt.datetime:
+    """The fetch date as UTC midnight, or Refused: YYYY-MM-DD, a real calendar date, not after today (review RI-1, RI-2)."""
+    if not isinstance(fetched, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", fetched):
+        raise Refused("--fetched must be YYYY-MM-DD")
+    try:
+        when = dt.datetime.strptime(fetched, "%Y-%m-%d").replace(tzinfo=dt.timezone.utc)
+    except ValueError as exc:
+        raise Refused(f"--fetched is not a date: {exc}") from exc
+    if when.date() > dt.datetime.now(dt.timezone.utc).date():
+        raise Refused(f"--fetched {fetched} is after today")
+    return when
+
+
+def _check_url(url) -> None:
+    if not isinstance(url, str) or not re.fullmatch(r"https?://\S+", url):
+        raise Refused(f"--url must be an http(s) address, not {url!r}")
+
+
 def _strict_one(raw: bytes):
     """The one strict X.509 certificate in `raw` (DER or PEM), or Refused."""
     try:
@@ -157,8 +175,8 @@ def add_anchor(data: Path, raw: bytes, vendor: str, url: str, fetched: str, note
     `source`. Returns the entry. Raises Refused; nothing is written then."""
     if not re.fullmatch(r"[a-z0-9_-]+", vendor):
         raise Refused(f"bad vendor name {vendor!r}")
-    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", fetched):
-        raise Refused("--fetched must be YYYY-MM-DD")
+    _fetch_date(fetched)
+    _check_url(url)
     index = _index(data)
     cert, verified = _check_anchor(data, raw, index)
     name = re.sub(r"[^A-Za-z0-9._()-]+", "_", name or "anchor")
@@ -198,7 +216,7 @@ def _check_intermediate(data: Path, raw: bytes, index: dict, fetched: str, sha25
     if ekcert._strict_dice(cert):                                                   # noqa: SLF001
         raise Refused("it carries DICE evidence: such a CA issues EK certificates only under Intel's own anchors "
                       "(D-105), and this tool does not add one")
-    when = dt.datetime.strptime(fetched, "%Y-%m-%d").replace(tzinfo=dt.timezone.utc)
+    when = _fetch_date(fetched)
     problems, _warnings = ekcert._strict_issuer_problems(cert, 0, when, child_not_before=when)   # noqa: SLF001
     if problems:
         raise Refused("the verifier's issuer rules refuse it: " + "; ".join(problems)[:300])
@@ -210,8 +228,14 @@ def _check_intermediate(data: Path, raw: bytes, index: dict, fetched: str, sha25
             other = _strict_one((data / e["file"]).read_bytes())
         except (Refused, OSError):
             continue
-        if _spki(other) == key:
-            raise Refused(f"already stored as {e['file']} (same public key)")
+        if _spki(other) != key:
+            continue
+        if e["kind"] == "physical":
+            raise Refused(f"its key is the stored anchor {e['file']}: that anchor already ends every path through it")
+        if (other.subject, other.issuer, other.not_valid_before_utc, other.not_valid_after_utc) == \
+                (cert.subject, cert.issuer, cert.not_valid_before_utc, cert.not_valid_after_utc):
+            raise Refused(f"already stored as {e['file']} (same public key, subject, issuer and dates)")
+        # same key, other name or dates: a renewed copy, which the verifier tries as one more candidate (review RI-3)
     for e in index["files"]:
         if e["kind"] != "physical":
             continue
@@ -223,7 +247,12 @@ def _check_intermediate(data: Path, raw: bytes, index: dict, fetched: str, sha25
             store.add_file(path, "physical", label=e["file"])
         except Exception:  # noqa: BLE001 - an anchor the verifier cannot load issues nothing here either
             continue
-        if any(a.issues(cert) for a in store.anchors):
+        for a in store.anchors:
+            if not a.issues(cert):
+                continue
+            if (a.not_before and when < a.not_before) or (a.not_after and when > a.not_after):
+                raise Refused(f"the stored anchor {e['file']} that issues it is not valid on the fetch date: the "
+                              "verifier refuses every path through it")
             return cert, e["file"]
     raise Refused("no stored physical anchor issues it (exact issuer name and signature): it would add nothing the "
                   "verifier can use")
@@ -235,8 +264,8 @@ def add_intermediate(data: Path, raw: bytes, vendor: str, url: str, fetched: str
     own `source`. Returns the entry. Raises Refused; nothing is written then."""
     if not re.fullmatch(r"[a-z0-9_-]+", vendor):
         raise Refused(f"bad vendor name {vendor!r}")
-    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", fetched):
-        raise Refused("--fetched must be YYYY-MM-DD")
+    _fetch_date(fetched)
+    _check_url(url)
     index = _index(data)
     _cert, anchor = _check_intermediate(data, raw, index, fetched, sha256)
     name = re.sub(r"[^A-Za-z0-9._()-]+", "_", name or "intermediate")
@@ -303,8 +332,8 @@ def restore_anchors(data: Path, saved: list[tuple[dict, bytes]]) -> tuple[list[s
                 add_intermediate(data, raw, e["vendor"], src["url"], src["fetched"], src.get("listed_sha256", ""),
                                  src.get("note", ""), Path(e["file"]).name, src.get("name", ""))
             kept.append(e["file"])
-        except Refused as exc:
-            dropped.append(f"{e['file']}: {exc}")
+        except (Refused, KeyError, TypeError, ValueError, AttributeError) as exc:   # a malformed entry is dropped, not a crash
+            dropped.append(f"{e['file']}: {exc if isinstance(exc, Refused) else f'unusable entry: {type(exc).__name__}: {exc}'}")
     return kept, dropped
 
 
@@ -331,6 +360,20 @@ def cmd_import(args) -> None:
     digest = hashlib.sha256(cab.read_bytes()).hexdigest()
     if digest != args.sha256.lower():
         sys.exit(f"refusing: {cab} sha256 {digest} != pinned {args.sha256}")
+    with tempfile.TemporaryDirectory() as backup_dir:
+        backup = Path(backup_dir) / "tpm-roots"
+        shutil.copytree(DATA, backup)              # put back if anything below fails (review RI-1)
+        try:
+            _import_package(args, cab, digest)
+        except BaseException:
+            for sub in ("physical", "intermediates"):
+                shutil.rmtree(DATA / sub, ignore_errors=True)
+            shutil.copytree(backup, DATA, dirs_exist_ok=True)
+            print("import failed: the trust set was put back as it was", file=sys.stderr)
+            raise
+
+
+def _import_package(args, cab: Path, digest: str) -> None:
     with tempfile.TemporaryDirectory() as tmp:
         subprocess.run(["cabextract", "-q", "-d", tmp, str(cab)], check=True)
         root = Path(tmp)
