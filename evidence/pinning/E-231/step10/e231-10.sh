@@ -135,7 +135,7 @@ grep -q "^label check exit 0$" $EV/3-lab-changes.txt || { echo "!! 3: a lab chan
 grep -qiE "PermitRootLogin\s+no" $EV/3-lab-changes.txt && { echo "!! 3: PermitRootLogin no"; exit 1; }
 sync; s=$(date +%s); offline_end writeback || { echo "!! 3: the disk could not be written back"; exit 1; }
 echo "the changed disk written back as qcow2 in $(( $(date +%s) - s )) s: $(qemu-img info "$VD/disk.qcow2" | grep -E 'disk size|backing' | tr '\n' ' ')"
-lab/vm-snapshot.sh "$VM" create e231-10-ready 2>&1 | tail -1
+lab/vm-snapshot.sh "$VM" create e231-10-ready 2>&1 | tail -1; [[ ${PIPESTATUS[0]} == 0 ]] || { echo "!! 3: the snapshot failed"; exit 1; }
 else
 step "3: kept; start 1 again from the snapshot e231-10-ready"
 lab/vm-stop.sh "$VM" >/dev/null 2>&1; lab/vm-snapshot.sh "$VM" revert e231-10-ready 2>&1 | tail -1; [[ ${PIPESTATUS[0]} == 0 ]] || exit 1
@@ -147,6 +147,7 @@ python3 lab/mokmanager-enroll.py "$VM" --timeout 600 --transcript $EV/4-mokmanag
 L=""; t1=$SECONDS; while (( SECONDS - t1 < 900 )); do L=$(console_since $m1 | grep -a "E231PROBE start 1 " | grep -E "ready for the reset|nothing done" | tail -1); [[ -n $L ]] && break; sleep 0.25; done
 console_since $m1 | grep -a "E231PROBE" | tee $EV/1-probe-lines.txt
 if [[ $L != *"ready for the reset"* ]]; then console_since $m1 >$EV/1-console.txt; shot $EV/1-screen.png; echo "!! 1: the probe did not signal 'ready for the reset' within 15 minutes: $L"; exit 1; fi
+[[ $L == *"(tgos.mode=protected)"* ]] || { console_since $m1 >$EV/1-console.txt; echo "!! 1: start 1 is not the protected entry: $L"; exit 1; }
 
 step "4b. the hard reset (QMP system_reset), then at once QMP stop: the VM paused before its firmware runs"
 q=$(qmp system_reset stop query-status 2>&1); { echo "[$(date -u +%T.%3N)] on the probe's line: $L"; echo "$q"; } | tee $EV/1-reset.txt
@@ -156,12 +157,13 @@ console_since $m1 >$EV/1-console.txt; m2=$(mark)
 step "4c. the disk as the reset left it, read offline (the VM paused): every object, the probe's records"
 offline RO || { echo "!! 4c: the disk could not be mounted"; exit 1; }
 python3 -I $VC $R 2>&1 | tee $EV/1-after-reset-disk.txt
-mkdir -p $EV/probe-at-reset && cp -a $R/deploy/default/var/lib/e231-probe/. $EV/probe-at-reset/ && ls -l $EV/probe-at-reset/*/ | tee $EV/1-probe-files.txt
+rm -rf $EV/probe-at-reset; mkdir -p $EV/probe-at-reset && cp -a $R/deploy/default/var/lib/e231-probe/. $EV/probe-at-reset/ && ls -l $EV/probe-at-reset/*/ | tee $EV/1-probe-files.txt
 offline_end || { echo "!! 4c: unmount"; exit 1; }
 q=$(qmp cont query-status 2>&1); echo "$q" | tee -a $EV/1-reset.txt; [[ $q == *'"running": true'* ]] || { echo "!! 4c: the VM did not continue"; exit 1; }
 
 step "5. start 2 (the default entry): the probe records and, about 10 s into the migration, runs systemctl reboot"
 L=""; t1=$SECONDS; while (( SECONDS - t1 < 900 )); do L=$(console_since $m2 | grep -a "E231PROBE start 2 " | grep -E "reboot now|nothing done" | tail -1); [[ -n $L ]] && break; sleep 0.25; done; t0=$(date +%s.%N)
+[[ -z $L || $L == *"(tgos.mode=protected)"* ]] || echo "!! 2: start 2 is not the protected entry: $L"
 if [[ $L == *"reboot now"* ]]; then
   for _ in $(seq 1200); do console_since $m2 | sed -n '/E231PROBE start 2 .*reboot now/,$p' | grep -q "reboot: Restarting system" && break; sleep 0.25; done; t1=$(date +%s.%N)
   console_since $m2 | sed -n '/E231PROBE start 2 .*reboot now/,$p' | grep -q "reboot: Restarting system" \
@@ -178,7 +180,7 @@ fi
 step "6. start 3"
 if ! wait_root_ssh 900; then console_since $m4 >$EV/3-console.txt; shot $EV/3-screen.png; echo "!! 3: root's ssh did not answer"; exit 1; fi
 echo "[$(date -u +%T)] root's ssh answers: $(mig)"
-rssh 'tar -C /var/lib/e231-probe -cf - .' | { mkdir -p $EV/probe && tar -C $EV/probe -xf -; }; ls $EV/probe | tee $EV/3-probe-dirs.txt
+rssh 'tar -C /var/lib/e231-probe -cf - .' | { rm -rf $EV/probe; mkdir -p $EV/probe && tar -C $EV/probe -xf -; }; ls $EV/probe | tee $EV/3-probe-dirs.txt
 d3=$(ls $EV/probe | grep '^3-' | tail -1); [[ -n $d3 ]] || echo "!! 3: no probe record of start 3"
 B1=$(ls $EV/probe | sed -n 's/^1-//p'); B2=$(ls $EV/probe | sed -n 's/^2-//p'); B3=${d3#3-}; echo "boot ids: 1 $B1, 2 $B2, 3 $B3"
 [[ -n $B1 && -n $B2 && -n $B3 && $B1 != "$B2" && $B2 != "$B3" ]] || echo "!! 3: the starts' boot ids are missing or equal"

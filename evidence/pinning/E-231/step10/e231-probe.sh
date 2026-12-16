@@ -12,7 +12,8 @@
 set -u
 P=/etc/e231; V=/var/lib/e231-probe; B=$(tr -d - </proc/sys/kernel/random/boot_id)
 mkdir -p $V; N=$(( $(find $V -mindepth 1 -maxdepth 1 -type d | wc -l) + 1 )); O=$V/$N-$B; mkdir -p $O; sync $V
-say() { local m="E231PROBE start $N uptime $(cut -d' ' -f1 /proc/uptime): $*"; echo "$m"; echo "$m" >/dev/console; echo "$m" >>$O/probe.log; }
+MODE=$(tr ' ' '\n' </proc/cmdline | grep '^tgos\.mode=' | head -1)
+say() { local m="E231PROBE start $N (${MODE:-no tgos.mode}) uptime $(cut -d' ' -f1 /proc/uptime): $*"; echo "$m" >>$O/probe.log; sync $O/probe.log; echo "$m"; echo "$m" >/dev/console; }
 mig() {  # "ActiveState seconds-into-the-migration post-copy|no-post-copy"
   local a m pc; a=$(systemctl show -p ActiveState --value tgos-verity-migrate.service); m=$(systemctl show -p ExecMainStartTimestampMonotonic --value tgos-verity-migrate.service)
   pgrep -f "(^|/)ostree admin post-copy" >/dev/null && pc=post-copy || pc=no-post-copy
