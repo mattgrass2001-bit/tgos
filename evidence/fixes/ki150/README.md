@@ -87,7 +87,8 @@ and the kernel reading. Its points and what was done:
 ## Not shown
 
 No GRUB or kernel ran: a VM case on the lab (as E-252 does for KI-149's paths) would make the for-loop path and the
-kernel's panic VIRTUAL. A real PC's `root=` other than the lab's is not recorded.
+kernel's panic VIRTUAL. *Later:* E-252 ([lab record](../audit4/lab/README.md), VIRTUAL): 0.1.8's kernel started without its initrd
+panicked before user space; the for-loop path was not run. A real PC's `root=` other than the lab's is not recorded.
 
 ## The build gate (E-254)
 

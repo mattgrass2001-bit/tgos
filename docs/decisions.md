@@ -3809,7 +3809,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 
 - **Status:** accepted. UNIT: the genuine 0.1.8 lab boot (VIRTUAL vector) changed event by event, through `evaluate()` and
   the real verifier (`tests/test_k10_root_without_initrd.py`, E-253). What GRUB and the kernel do was read in their
-  sources (rhboot/grub2 `fedora-45`, Linux 7.3); no GRUB or kernel ran (THEORETICAL). The kernel build options it rests on
+  sources (rhboot/grub2 `fedora-45`, Linux 7.3); no GRUB or kernel ran (THEORETICAL). *Later:* VIRTUAL for the kernel's side with
+  `root=UUID=` (E-252): 0.1.8's kernel without its initrd panicked before user space; the GRUB readers (the `for` loop, hooks) were not run. The kernel build options it rests on
   were read from the published 0.1.7 and 0.1.8 images. One real PC's measured `root=UUID=` line is recorded, and K-10 did
   not refuse it (E-282, PHYSICAL, [record](../evidence/physical/attest-dev-2026-12-16/README.md)). Other PCs are **[UNTESTED]**.
 - **Context:** K-10 shows that GRUB measured the published initrd after the kernel, and that its one `initrd` command
