@@ -101,8 +101,8 @@ def update_notice_for(note: dict) -> LoginNotice | None:
         return LoginNotice("TGOS went back to the previous version", ended, opens_dashboard=False)
     if kind == "start_count_ended":                         # the count of the running version's next starts ended (KI-151, D-135)
         return LoginNotice("TGOS started the previous version",
-                           f"{f'Version {left}' if left else 'The version that ran before'} did not finish starting, several times in a "
-                           f"row, so this PC now runs {now or 'the previous version'}. That happens, for example, when a start in Protected "
+                           f"{f'Version {left}' if left else 'The version that ran before'} did not finish starting, or did not pass its "
+                           f"checks at the start, several times in a row, so this PC now runs {now or 'the previous version'}. That happens, for example, when a start in Protected "
                            "Gaming Mode cannot check or measure the system's files. Updates can load "
                            f"{left or 'that version'} again. If this happens again, see section 7 of TGOS's guide \"Installing, updating "
                            "and recovering TGOS\".", opens_dashboard=False)

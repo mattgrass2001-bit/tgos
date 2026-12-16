@@ -831,9 +831,9 @@ def test_a_start_that_passes_the_check_ends_the_count_and_the_next_shutdown_star
     assert grub(env) == 0 and env["boot_counter"] == "3"
     passes(env)                                                         # the counted version started; greenboot's check passed
     pc = on(fu, PC([d(RUNNING, booted=True), d(OLDER)], env))
-    fu.main(["tgos-failed-updates", "unfinalized"])                    # at the start after: the name without a count is removed
-    assert "tgos_counted" not in pc.env and "boot_counter" not in pc.env
-    assert next_shutdown(fu) == 0 and pc.env == {"boot_success": "0"} | counted_for(RUNNING)
+    fu.main(["tgos-failed-updates", "unfinalized"])                    # at the start after: arm-next's name stays without a count
+    assert pc.env.get("tgos_counted") == "running:" + RUNNING and "boot_counter" not in pc.env and pc.calls[-1][2] == "list"
+    assert next_shutdown(fu) == 0 and pc.env == {"boot_success": "0"} | counted_for(RUNNING)    # and the next shutdown writes over it
 
 
 def test_the_counted_version_starting_is_left_alone(fu):
@@ -993,6 +993,13 @@ def test_a_version_whose_check_fails_goes_back_after_four_starts_where_it_stayed
         if said[-1] != "again":
             break
     assert said == (["again"] * 3 + ["back"] if counted else ["again"] * 3 + ["stays"])
+    if counted:
+        # The start after greenboot's way back (bootc's rollback made the previous version the first entry): arm-next's name stays for
+        # `record`, which tells this version and does not list it (review R-1; tests/test_failed_updates.py).
+        assert env == {"boot_success": "0", "tgos_counted": "running:" + RUNNING}
+        later = on(fu, PC([d(OLDER, booted=True), d(RUNNING)], env))
+        assert fu.main(["tgos-failed-updates", "unfinalized"]) == 0
+        assert later.env == env and not [c for c in later.calls if c[0] == "mount" or "unset" in c]
 
 
 def test_arm_next_takes_no_argument(fu):
@@ -1013,3 +1020,8 @@ def test_the_unit_runs_arm_next_at_every_shutdown_before_the_finalization_and_ne
     assert " tgos-count-next-starts.service " in next(ln for ln in build.splitlines() if ln.startswith("for u in tgos-bootentries.service"))
     finalize = (REPO / "evidence/fixes/count-next-starts/sources/ostree-finalize-staged.service").read_text().splitlines()
     assert "DefaultDependencies=no" in finalize and "Before=basic.target final.target" in finalize
+    # The build stops when a drop-in changes the unit (an empty ExecStop= would drop the count without a word) or when a finalizing unit
+    # gets default dependencies (review R-4).
+    assert ('[[ ! -e "/usr/lib/systemd/system/$n.d" && ! -e "/etc/systemd/system/$n.d" ]] || { echo "a drop-in changes $n: read it for D-135" '
+            '>&2; exit 1; }') in build.splitlines() and "n=tgos-count-next-starts.service" in build.splitlines()
+    assert "grep -qx 'DefaultDependencies=no' /usr/lib/systemd/system/ostree-finalize-staged.service || {" in build

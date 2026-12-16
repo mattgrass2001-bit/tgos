@@ -4040,6 +4040,10 @@ Open decisions that only the project's owner can take are not recorded here unti
   - After four starts that do not, GRUB's part of greenboot starts entry 1, the previous deployment. greenboot sees another deployment
     than its trigger's and makes the running one the default (its own fallback step). `record` then tells the person at the login
     (kind `start_count_ended`). It does not put the version on D-036's list.
+  - When the counted starts reach greenboot's check and fail it, greenboot goes back by itself at the end of the count, because its
+    trigger is set. greenboot removes `boot_counter` and its trigger then, not `tgos_counted`; `unfinalized` keeps arm-next's name while
+    nothing counts, and `record` reads it after greenboot's way back too. That version is told and not listed either, because it passed
+    the check on this PC before the count (review R-1).
   - `unfinalized` keeps a choice in the boot menu a choice for one start. While the count runs, GRUB starts another entry by itself
     only when the count ends. So when the previous version runs and `boot_counter` is not `-1`, it clears the trigger and the count,
     and greenboot does not make that choice the default.
@@ -4048,7 +4052,9 @@ Open decisions that only the project's owner can take are not recorded here unti
      passing check clears the count. The next shutdown counts again, so the PC goes through four failed starts at every restart.
   2. Put the version on D-036's list, as D-112 does. A count can also end without a fault: four starts switched off before the check,
      or GRUB's "UEFI Firmware Settings" entry chosen four times. The next update would then skip a version that works. Unlisted, the
-     next update can bring the version again. If its starts fail then, `arm`'s count of that update lists it.
+     next update can bring the version again. If its starts fail then, `arm`'s count of that update lists it. The same holds for a
+     version whose counted starts fail greenboot's check (review R-1): it passed that check on this PC before, so the fault may lie in
+     this PC's state rather than in the version. The cost is at most one more count of four starts when the next update brings it again.
   3. Fall back to General mode of the same version. That would cover a PC-wide fault too, such as a TPM that refuses every extension.
      But it leaves Protected Gaming Mode, and with it the games that need it, for faults that the previous version does not have. It
      also needs a second counter in GRUB's own script. The boot menu stays the way out there.
@@ -4059,14 +4065,17 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Consequences:**
   - Every start of a TGOS version on a PC whose greenboot check passes is counted. The cost of D-112 now applies to every version: four
     starts in a row that end before the check passes put the PC on the previous version. Examples are the power button pressed at the
-    login screen four times, power cuts, or the firmware-settings entry. Every pass through GRUB counts; Windows started from the
-    firmware's own menu does not. The person is told at the login.
+    login screen four times, power cuts, or the firmware-settings entry. Every pass through GRUB counts, also a start of another
+    system from GRUB's menu. Windows started from the firmware's own boot menu, or with `ujust boot-windows` (UEFI BootNext), does not
+    pass through GRUB and is not counted (**[UNTESTED]**: `boot-windows` itself is untested on TGOS,
+    [install-and-recovery.md](install-and-recovery.md)). The person is told at the login.
   - Counted starts measure more GRUB commands into PCR 8 (`decrement boot_counter`, `save_env boot_counter`, the expanded
     `[ -n 4 -a 0 = 0 ]`), all before the kernel load. K-10 and MB-2 do not count them (the audit thread read `_pcr8_grammar`). That a
-    counted protected start still gives K-10's PASS is **[UNTESTED]**: the lab case runs it.
+    counted protected start still gives K-10's PASS and the verdict `met` is **[UNTESTED]**: the lab case runs it, and it must pass
+    before a release carries this change, because from then on every protected start is a counted one.
   - greenboot's way back after four failed health checks now also works for a version that is not a new update, because its trigger is
     set. Before, greenboot stopped at "Boot counter exhausted but no rollback trigger set - manual intervention required" and stayed on
-    the failing version.
+    the failing version. Such a version is told and not listed (above).
   - A freeze ends the start only when someone presses the power button, until the initramfs restarts instead of freezing. The audit
     thread adds `CrashAction=reboot` to 99tgos-pin on top of this (D-115).
   - Not covered, and still loops: the first start after an install (nothing counted it yet), a PC whose greenboot check never passes,
@@ -4078,6 +4087,19 @@ Open decisions that only the project's owner can take are not recorded here unti
     first entry), and the stopping entry starts again without a count. That is as before.
   - An update that is loaded during the shutdown, after `arm-next` looked, starts with the count of the version before it
     (THEORETICAL; the updaters are stopped by then).
+  - The same happens when an update is loaded, and the PC shut down, before a counted start's check passed (review R-5). `arm` counts
+    nothing then (it needs a passing check, D-112), greenboot's trigger names the update, and the count goes on with it. When that
+    count ends, `tgos_counted` still names the version before, so `record` tells GRUB's choice (`not_started`) and does not list the
+    update; the next update can load it again. Before this change the update's starts were not counted at all (THEORETICAL).
+  - If the previous version's own check fails after the fallback (review R-6), `boot_counter=-1` stays, because greenboot clears it only
+    after a passing check, and its trigger is gone. GRUB then starts entry 1 at every start, which after greenboot's fallback step is the
+    version whose starts stopped. The PC loops on it as before this change, until a check passes; the boot menu is the way out. This is
+    D-112's case too (E-224, review F5).
+  - TGOS's GRUB block (`custom.cfg`, read by `41_custom.cfg`) comes after `08_greenboot.cfg`. So a pending one-shot choice
+    (`tgos mode general`, GRUB's `next_entry`) wins over `default=1` at the start where a count ends (review R-7). That start runs the
+    counted version's General entry (`tgos-general-0`, the default deployment's). It is the same deployment, so greenboot sees its
+    trigger's id, its check passes and the count ends without a way back. The person chose that start; the next protected start is
+    counted again. Read in the configuration, not run.
 - **Evidence:** E-273; `image/files/usr/libexec/tgos/tgos-failed-updates`,
   `image/files/usr/lib/systemd/system/tgos-count-next-starts.service`, `image/build/build.sh`, `src/tgos/dashboard/notice.py`,
   `tests/test_unfinalized_trigger.py`, `tests/test_failed_updates.py`, `tests/test_login_notice.py`,

@@ -55,7 +55,9 @@ a list of the versions that failed here, by the digest of their image:
                 ends the count, as every passing check does. When four starts in a row end before the check, GRUB starts the previous
                 version, greenboot sees that another deployment than its trigger's runs and makes it the default (its own fallback
                 step), and `record` tells the person at the screen. The version is not put on the list: the next update can bring it
-                again, and if its starts fail again then, `arm`'s count of that update ends with it on the list.
+                again, and if its starts fail again then, `arm`'s count of that update ends with it on the list. The same holds
+                when the counted starts reach greenboot's check and fail it: greenboot then goes back by itself at the end of the
+                count (the trigger is set), and the version, which passed the check on this PC before, is told and not listed either.
                 Only after a start whose check passed, only when the running version is the default one (the next start), and only
                 while no count runs and greenboot's trigger is not set. The running version is named from bootc's status alone, as
                 greenboot names it (bootc's image digest, or the deployment's checksum where bootc names no image), because
@@ -256,18 +258,25 @@ def record() -> int:
         changed = True
     said, grub = greenboot_said()
     which = count_ended(failed_one(deps)) if grub and not said else ""
+    if said and next_starts_counted(failed_one(deps)):
+        which = "running"                                   # greenboot's own way back ended arm-next's count (review R-1 of E-273)
     ended = which == "update"
     stopped = which == "running"                            # arm-next's count of the version's next starts (KI-151, D-135)
-    if stopped:
+    if stopped and not said:
         log(4, f"version {name(failed_one(deps) or {})} did not finish starting, several times in a row (no start passed greenboot's "
                f"check before the count of starts ended), and GRUB started {name(running or {})}, which greenboot made the next start. "
                "A Protected Gaming Mode start stops so when it cannot check or measure the system's files (KI-151). It is not put on "
                "the list: the next update can load it again (D-135)")
+    elif stopped:
+        log(4, f"version {name(failed_one(deps) or {})} failed greenboot's start-up check in each of the counted starts after it had "
+               f"passed it on this PC, and greenboot went back to {name(running or {})} at the end of the count ({said!r}). It is not "
+               "put on the list, as for a count that ended without a check: the next update can load it again, and if it fails again "
+               "as an update, it is put on the list then (D-135)")
     if grub and not said and not which:
         log(6, "greenboot kept the version that GRUB started instead of the loaded one (a version GRUB could not start, or a choice "
                "in the boot menu): not noted on the list; the desktop is told at the login")
-    other = failed_one(deps) if said or ended else None
-    if said and other is None:
+    other = failed_one(deps) if (said and not stopped) or ended else None
+    if said and not stopped and other is None:
         log(4, f"greenboot went back ({said!r}), but the next start's second choice is no other image: nothing noted")
     if other is not None and digest(other) not in {e["digest"] for e in entries}:
         entries.append({"digest": digest(other), "image": str(other.get("container-image-reference") or ""),
@@ -294,10 +303,10 @@ def record() -> int:
     kind, left = "none", None
     if other is not None and (unsaved is None or digest(other) in on_disk):
         kind, left = ("count_ended" if ended else "went_back"), other
-    elif said or ended:
-        kind, left = ("count_ended_unlisted" if ended else "went_back_unlisted"), other
     elif stopped:
         kind, left = "start_count_ended", failed_one(deps)
+    elif said or ended:
+        kind, left = ("count_ended_unlisted" if ended else "went_back_unlisted"), other
     elif grub:
         kind, left = "not_started", failed_one(deps)
     try:
@@ -329,6 +338,22 @@ def count_ended(left: dict | None) -> str:
     if counted in names:
         return "update"
     return "running" if counted.startswith(RUNNING) and counted[len(RUNNING):] in names else ""
+
+
+def next_starts_counted(left: dict | None) -> bool:
+    """Whether greenboot's own way back in the last start (FALLBACK BOOT DETECTED) ended the count that `arm-next` started for LEFT's next
+    starts: tgos_counted still names LEFT after "running:". greenboot removes boot_counter and its trigger then, not TGOS's variable, and
+    `unfinalized` keeps such a name while nothing counts (review R-1 of E-273). An `arm` count names the update without "running:", and
+    "running:" with another version's id is a count that greenboot did not end here. Unreadable: no."""
+    if left is None:
+        return False
+    try:
+        counted = grub_vars().get(COUNTED, "")
+    except (OSError, subprocess.SubprocessError) as exc:
+        log(4, f"GRUB's environment cannot be read ({exc!r}): whether greenboot's way back ended a count of next starts is not known")
+        return False
+    names = {digest(left), str(left.get("checksum") or "")} - {""}
+    return counted.startswith(RUNNING) and counted[len(RUNNING):] in names
 
 
 def note_file() -> Path:
@@ -659,9 +684,11 @@ def unfinalized() -> int:
     env = grub_vars()
     expected = env.get(TRIGGER[0], "")
     counting, counted = env.get(COUNT[0], ""), env.get(COUNTED, "")
-    if counted and not counting:
+    if counted and not counting and not counted.startswith(RUNNING):
         # A start passed greenboot's check (which clears the count) since `arm` started it, or nothing counts any more: the name is
         # done. Removed, so that it can never be taken for a later count of greenboot's own. A failure here stops nothing below.
+        # arm-next's name stays: after greenboot's own way back at the end of that count, `record` reads it (review R-1 of E-273). It
+        # counts there only for the version left, and the next `arm` or `arm-next` writes over it.
         try:
             edit_env("unset", COUNTED)
         except (OSError, subprocess.SubprocessError) as exc:

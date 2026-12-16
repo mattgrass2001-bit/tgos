@@ -350,13 +350,14 @@ def test_a_version_whose_next_starts_stopped_is_told_as_such_and_not_as_skipped(
     is not on the list, so the notice must not say that updates skip it, and it names Protected Gaming Mode's stop as one cause only."""
     n = notice.update_notice_for(note("start_count_ended"))
     assert n.title == "TGOS started the previous version" and n.opens_dashboard is False
-    assert n.body == ("Version 0.1.9 did not finish starting, several times in a row, so this PC now runs 0.1.8. That happens, for "
-                      "example, when a start in Protected Gaming Mode cannot check or measure the system's files. Updates can load 0.1.9 "
-                      "again. If this happens again, see section 7 of TGOS's guide \"Installing, updating and recovering TGOS\".")
+    assert n.body == ("Version 0.1.9 did not finish starting, or did not pass its checks at the start, several times in a row, so this "
+                      "PC now runs 0.1.8. That happens, for example, when a start in Protected Gaming Mode cannot check or measure the "
+                      "system's files. Updates can load 0.1.9 again. If this happens again, see section 7 of TGOS's guide \"Installing, "
+                      "updating and recovering TGOS\".")
     assert "skip" not in n.body
     n = notice.update_notice_for(note("start_count_ended", left="", now=""))
-    assert n.body.startswith("The version that ran before did not finish starting, several times in a row, so this PC now runs the "
-                             "previous version. ") and "Updates can load that version again." in n.body
+    assert n.body.startswith("The version that ran before did not finish starting, or did not pass its checks at the start, several "
+                             "times in a row, so this PC now runs the previous version. ") and "Updates can load that version again." in n.body
 
 
 def test_nothing_is_said_for_a_normal_start_or_a_note_of_another_kind():

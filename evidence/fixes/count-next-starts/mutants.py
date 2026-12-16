@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Planted faults in E-273 (KI-151, D-135: `tgos-failed-updates arm-next` at every shutdown, what `unfinalized` and `record` do with its
-count, the login notice, tgos-count-next-starts.service and the build's link): each one in a copy of the repository, then the tests below,
+count (also after greenboot's own way back, review R-1), the login notice, tgos-count-next-starts.service and the build's link): each one in a copy of the repository, then the tests below,
 which must fail. A copy without a fault runs first and must pass. A fault that does not compile proves nothing and is reported as VOID.
 Usage, from the repository's root: python3 evidence/fixes/count-next-starts/mutants.py > evidence/fixes/count-next-starts/mutants.txt"""
 import shutil
@@ -44,7 +44,16 @@ MUTANTS = [
     ('a count that has not ended taken for its end', F, '    if env.get(COUNT[0]) != "-1":\n        return ""', '    if env.get(COUNT[0], "") == "":\n        return ""'),
     ('the person not told', F, '    elif stopped:\n        kind, left = "start_count_ended", failed_one(deps)', '    elif False:\n        kind, left = "start_count_ended", failed_one(deps)'),
     ("told as GRUB's choice", F, '        kind, left = "start_count_ended", failed_one(deps)', '        kind, left = "not_started", failed_one(deps)'),
-    ('the journal not told', F, '    if stopped:\n        log(4, f"version {name(failed_one(deps) or {})} did not finish', '    if False:\n        log(4, f"version {name(failed_one(deps) or {})} did not finish'),
+    ('the journal not told', F, '    if stopped and not said:\n        log(4, f"version {name(failed_one(deps) or {})} did not finish', '    if False:\n        log(4, f"version {name(failed_one(deps) or {})} did not finish'),
+    # review R-1: greenboot's own way back after failed checks at the end of arm-next's count
+    ("greenboot's way back from arm-next's count not seen", F, '    if said and next_starts_counted(failed_one(deps)):\n        which = "running"', '    if False:\n        which = "running"'),
+    ("arm-next's name removed at the start", F, '    if counted and not counting and not counted.startswith(RUNNING):', '    if counted and not counting:'),
+    ("listed after greenboot's way back from arm-next's count", F, '    other = failed_one(deps) if (said and not stopped) or ended else None', '    other = failed_one(deps) if said or ended else None'),
+    ("told as greenboot's way back without the list", F, '    elif stopped:\n        kind, left = "start_count_ended", failed_one(deps)\n    elif said or ended:\n        kind, left = ("count_ended_unlisted" if ended else "went_back_unlisted"), other\n', '    elif said or ended:\n        kind, left = ("count_ended_unlisted" if ended else "went_back_unlisted"), other\n    elif stopped:\n        kind, left = "start_count_ended", failed_one(deps)\n'),
+    ("any running: name taken after greenboot's way back", F, '    return counted.startswith(RUNNING) and counted[len(RUNNING):] in names', '    return counted.startswith(RUNNING)'),
+    ("an unreadable environment taken for arm-next's count", F, 'ended a count of next starts is not known")\n        return False', 'ended a count of next starts is not known")\n        return True'),
+    ('the journal not told of the failed checks', F, '    elif stopped:\n        log(4, f"version {name(failed_one(deps) or {})} failed', '    elif False:\n        log(4, f"version {name(failed_one(deps) or {})} failed'),
+    ("the notice leaves out the failed checks", N, 'did not finish starting, or did not pass its "\n', 'did not finish starting, "\n'),
     ('the notice says that updates skip it', N, 'Gaming Mode cannot check or measure the system\'s files. Updates can load "', 'Gaming Mode cannot check or measure the system\'s files. Updates skip "'),
     ("the notice's kind not shown", N, '    if kind == "start_count_ended":', '    if kind == "start_count_ended_":'),
     ('the unit fails the shutdown', U, 'ExecStop=-/usr/libexec/tgos/tgos-failed-updates arm-next', 'ExecStop=/usr/libexec/tgos/tgos-failed-updates arm-next'),
@@ -53,6 +62,7 @@ MUTANTS = [
     ('no mount namespace of its own', U, 'PrivateMounts=yes\n', ''),
     ('ordered after a unit with default dependencies (a cycle)', U, 'After=local-fs.target systemd-journal-flush.service\n', 'After=local-fs.target systemd-journal-flush.service\nAfter=rpm-ostreed.service\n'),
     ('/boot not kept mounted', U, 'RequiresMountsFor=/sysroot /boot', 'RequiresMountsFor=/sysroot'),
+    ('a drop-in of the unit not stopped by the build', B, '[[ ! -e "/usr/lib/systemd/system/$n.d" && ! -e "/etc/systemd/system/$n.d" ]] || { echo "a drop-in changes $n: read it for D-135" >&2; exit 1; }\n', ''),
     ('the unit not linked by the build', B, 'tgos-count-next-starts.service tgos-mok-check.service', 'tgos-mok-check.service'),
 ]
 

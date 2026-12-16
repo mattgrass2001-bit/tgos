@@ -9,8 +9,9 @@ Documentation=file:///usr/share/doc/tgos/image-README.md
 # do not, GRUB starts the previous version and greenboot makes it the default. A loaded update is `arm`'s (D-112), in
 # greenboot's own trigger unit.
 #
-# Ordering: systemd stops units in the reverse of their start order (systemd.unit(5)). After= on the two finalize units makes
-# this unit STOP BEFORE them, while ostree's mark of a loaded deployment (/run/ostree/staged-deployment) is still there and the
+# Ordering: at a shutdown systemd applies the inverse of the After=/Before= ordering: "if a unit is configured with After= on
+# another unit, the former is stopped before the latter if both are shut down" (systemd.unit(5)). The order in which units
+# started does not matter. After= on the two finalize units therefore makes this unit STOP BEFORE them, while ostree's mark of a loaded deployment (/run/ostree/staged-deployment) is still there and the
 # boot menu is still the one that the running version made: ostree-finalize-staged's ExecStop= writes a loaded update into
 # it. The rest mirrors ostree-finalize-staged.service (DefaultDependencies=no, Before=basic.target final.target,
 # Conflicts=final.target), so that the unit is active for the whole session and is stopped, not just killed, at the end;
