@@ -1,0 +1,15 @@
+[Unit]
+Description=TGOS: a kernel panic restarts the PC until this start's health check has passed (D-130)
+# Every start, General or protected: GRUB counts every start (D-135). As early as the initramfs's systemd can: before udev
+# loads drivers, which is where a new kernel is most likely to panic. Not ordered against tgos-rawio-lock, which waits for
+# nothing (D-129).
+DefaultDependencies=no
+ConditionPathExists=/etc/initrd-release
+ConditionKernelCommandLine=!panic
+Before=systemd-udevd.service systemd-udev-trigger.service sysinit.target initrd-switch-root.target shutdown.target
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/tgos-panic-restart

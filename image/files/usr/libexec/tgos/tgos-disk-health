@@ -19,8 +19,8 @@ warning too. A smartctl left waiting in the kernel still holds CAP_SYS_RAWIO whe
 fails until it ends (fails closed, INV-13).
 
 Since D-129 (E-264) TGOS's initramfs takes the capability from PID 1's bounding set before udev, so no process in the real root has it,
-this one included. The initramfs then reads the disks itself just before (tgos-initrd-smart, 99tgos-pin): the same smartctl command, the
-same limits, its answers in /run/tgos-initrd-smart. Without the capability `check` judges those answers instead of running smartctl, and
+this one included. The initramfs then reads the disks itself just before (tgos-initrd-smart, 99tgos-pin): the same smartctl command with
+`-n standby` (a disk left asleep is not woken), the same limits, its answers in /run/tgos-initrd-smart. Without the capability `check` judges those answers instead of running smartctl, and
 writes the same result file. A disk that the initramfs did not read (behind a controller that only udev loads, or after the time ran out)
 is "unknown". Without the capability and without the initramfs's answers (an initramfs without the lock, or a manual start after the
 lock) it leaves the file of this start as it is.
@@ -36,7 +36,7 @@ The verdicts, from smartctl's exit status (smartctl(8), "EXIT STATUS") and the d
            Reallocated_Sector_Ct, Current_Pending_Sector, Offline_Uncorrectable (by smartctl's name for the attribute, the first number
            of its formatted raw value, so that a drive whose maker uses the id for something else is not misread); bit 2 (some SMART
            command failed) is added as a reason
-  unknown  bits 0 or 1 (smartctl could not run or could not open the disk), or bit 2 with nothing else found
+  unknown  bits 0 or 1 (smartctl could not run, could not open the disk, or found it asleep), or bit 2 with nothing else found
   ok       none of these
 Bit 6 (the disk's error log has entries) is kept in the file as a count and in the journal, not shown on the desktop: the log never empties.
 """
@@ -103,7 +103,7 @@ def counter(attr: dict) -> int | None:
 def judge(report: dict, exit_status: int) -> tuple[str, list[str]]:
     """(verdict, reasons) from smartctl's JSON report and exit status."""
     if exit_status & 0b11:
-        return "unknown", [f"smartctl could not open or query the disk (exit status {exit_status})"]
+        return "unknown", [f"smartctl could not open or query the disk, or found it asleep (exit status {exit_status})"]
     reasons, warn = [], []
     failing = False
     if exit_status & 8 or (report.get("smart_status") or {}).get("passed") is False:

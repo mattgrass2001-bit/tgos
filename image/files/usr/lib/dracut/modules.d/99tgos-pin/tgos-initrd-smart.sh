@@ -9,10 +9,13 @@
 # the nodes. A disk behind a controller that only udev loads is not read; the real root names it "not read at the start".
 #
 # For each whole disk behind the kernel's ATA layer (not USB, not NVMe, not SAS), as tgos-disk-health's ata_disks() picks
-# them: `smartctl --json=c -H -A -l error /dev/sdX` (read commands only), its answer into $OUT/<disk>.json and its exit
+# them: `smartctl --json=c -n standby -H -A -l error /dev/sdX` (read commands only), its answer into $OUT/<disk>.json and its exit
 # status into $OUT/<disk>.status, or "timeout". At most 8 s a disk and 12 s in all. A smartctl that waits for a disk in the
 # kernel cannot be killed until its command ends, so it is killed and not waited for: it still holds the capability when
 # tgos-measure-deployment looks, which then measures the start as unpinned (fails closed, as D-056's holder did for PM-2).
+# `-n standby`: a disk that the firmware left asleep (staggered spin-up, power-up in standby) is not woken, which can take
+# longer than a disk's limit; smartctl answers exit status 2 at once, and the real root calls the disk unknown for this start
+# (release thread's review of PR 178). udev wakes it later anyway; only this start's reading is lost.
 set -u
 set -f
 SYS=/sys
@@ -54,7 +57,7 @@ for name in $disks; do
     fi
     (( left > PER_DISK_US )) && left=$PER_DISK_US
     end=$(( $(now_us) + left ))
-    smartctl --json=c -H -A -l error "/dev/$name" > "$OUT/$name.json" 2> /dev/null < /dev/null &
+    smartctl --json=c -n standby -H -A -l error "/dev/$name" > "$OUT/$name.json" 2> /dev/null < /dev/null &
     pid=$!
     while kill -0 "$pid" 2> /dev/null && (( $(now_us) < end )); do
         sleep 0.1

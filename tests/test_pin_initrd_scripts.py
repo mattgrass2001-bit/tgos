@@ -534,15 +534,18 @@ def test_the_initramfs_restarts_instead_of_freezing_as_installed(tmp_path):
 def test_the_install_step_installs_and_starts_every_piece(tmp_path):
     """The lock, the measurement and the config unit are in the tree, executable, and wanted by their targets."""
     tree = installed_tree(tmp_path)
-    for prog in ("tgos-measure-deployment", "tgos-pin-config", "tgos-pcr-cap", "tgos-rawio-lock", "tgos-initrd-smart"):
+    for prog in ("tgos-measure-deployment", "tgos-pin-config", "tgos-pcr-cap", "tgos-rawio-lock", "tgos-initrd-smart",
+                 "tgos-panic-restart"):
         p = tree / "usr/libexec" / prog
         assert p.is_file() and os.access(p, os.X_OK), prog
     wants = {(p.parent.name, p.name) for p in (tree / "etc/systemd/system").glob("*.wants/*")}
     assert wants == {("initrd-root-fs.target.wants", "tgos-pin-config.service"),
                      ("initrd.target.wants", "tgos-measure-deployment.service"),
                      ("sysinit.target.wants", "tgos-rawio-lock.service"),
-                     ("sysinit.target.wants", "tgos-initrd-smart.service")}
+                     ("sysinit.target.wants", "tgos-initrd-smart.service"),
+                     ("sysinit.target.wants", "tgos-panic-restart.service")}
     for unit in ("tgos-measure-deployment.service", "tgos-pin-config.service", "tgos-rawio-lock.service", "tgos-initrd-smart.service",
+                 "tgos-panic-restart.service",
                  "systemd-pcrphase-initrd.service.d/tgos-protected.conf", "emergency.service.d/tgos-pcr-cap.conf",
                  "rescue.service.d/tgos-pcr-cap.conf", "dracut-emergency.service.d/tgos-pcr-cap.conf"):
         assert (tree / "usr/lib/systemd/system" / unit).is_file(), unit
