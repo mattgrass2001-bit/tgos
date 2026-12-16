@@ -1,0 +1,302 @@
+tgos login: [!p78[  OK  ] Started plymouth-reboot.service - Show Plymouth Reboot Screen.
+[  OK  ] Stopped user@1000.service - User Manager for UID 1000.
+         Stopping user-runtime-dir@1000.ser…Runtime Directory /run/user/1000...
+[  OK  ] Unmounted run-user-1000.mount - /run/user/1000.
+[  OK  ] Stopped user-runtime-dir@1000.serv…r Runtime Directory /run/user/1000.
+[  OK  ] Removed slice user-1000.slice - User Slice of UID 1000.
+[  OK  ] Stopped user@966.service - User Manager for UID 966.
+         Stopping systemd-oomd.service - Us…space Out-Of-Memory (OOM) Killer...
+         Stopping systemd-user-sessions.service - Permit User Sessions...
+         Stopping uresourced.service - User resource assignment daemon...
+         Stopping user-runtime-dir@966.serv… Runtime Directory /run/user/966...
+[  OK  ] Stopped systemd-oomd.service - Userspace Out-Of-Memory (OOM) Killer.
+[  OK  ] Unmounted run-user-966.mount - /run/user/966.
+[  OK  ] Stopped systemd-user-sessions.service - Permit User Sessions.
+[  OK  ] Stopped user-runtime-dir@966.servi…er Runtime Directory /run/user/966.
+[  OK  ] Removed slice user-966.slice - User Slice of UID 966.
+[  OK  ] Stopped target remote-fs.target - Remote File Systems.
+[  OK  ] Stopped target remote-fs-pre.targe…reparation for Remote File Systems.
+[  OK  ] Stopped target nfs-client.target - NFS client services.
+[  OK  ] Stopped bazzite-hardware-setup.ser…igure Bazzite for current hardware.
+         Stopping gssproxy.service - GSSAPI Proxy Daemon...
+         Stopping rpm-ostreed.service - rpm-ostree System Management Daemon...
+         Stopping systemd-homed-activate.service - Home Area Activation...
+         Stopping systemd-logind.service - User Login Management...
+         Stopping tuned.service - Dynamic System Tuning Daemon...
+[  OK  ] Stopped systemd-logind.service - User Login Management.
+[  OK  ] Stopped gssproxy.service - GSSAPI Proxy Daemon.
+[  OK  ] Stopped rpm-ostreed.service - rpm-ostree System Management Daemon.
+[  OK  ] Stopped uresourced.service - User resource assignment daemon.
+[  OK  ] Stopped systemd-homed-activate.service - Home Area Activation.
+[  OK  ] Stopped target nss-user-lookup.target - User and Group Name Lookups.
+[  OK  ] Stopped authselect-apply-changes.service - Apply authselect changes.
+         Stopping systemd-homed.service - Home Area Manager...
+[  OK  ] Stopped systemd-userdb-load-creden…ser/group Records from Credentials.
+[  OK  ] Stopped systemd-homed.service - Home Area Manager.
+[  OK  ] Stopped tuned.service - Dynamic System Tuning Daemon.
+[  OK  ] Stopped target network.target - Network.
+         Stopping NetworkManager.service - Network Manager...
+         Stopping polkit.service - Authorization Manager...
+[  OK  ] Stopped polkit.service - Authorization Manager.
+[  OK  ] Stopped NetworkManager.service - Network Manager.
+[  OK  ] Stopped target network-pre.target - Preparation for Network.
+[  OK  ] Stopped bazzite-iwd-migration.service - Handle IWD migration.
+         Stopping firewalld.service - firewalld - dynamic firewall daemon...
+[  OK  ] Stopped systemd-network-generator.…ork Units from Kernel Command Line.
+[  OK  ] Stopped firewalld.service - firewalld - dynamic firewall daemon.
+[  OK  ] Stopped target basic.target - Basic System.
+[  OK  ] Stopped systemd-ask-password-plymo…quests to Plymouth Directory Watch.
+[  OK  ] Stopped target paths.target - Path Units.
+[  OK  ] Stopped bootc-status-updated.path - Monitor bootc for status changes.
+[  OK  ] Stopped cups.path - CUPS Scheduler.
+[  OK  ] Stopped lvm-devices-import.path - …es-import to create system.devices.
+[  OK  ] Stopped target slices.target - Slice Units.
+[  OK  ] Removed slice user.slice - User and Session Slice.
+[  OK  ] Stopped target sockets.target - Socket Units.
+[  OK  ] Closed avahi-daemon.socket - Avahi…DNS/DNS-SD Stack Activation Socket.
+[  OK  ] Closed cups.socket - CUPS Scheduler.
+[  OK  ] Closed pcscd.socket - PC/SC Smart Card Daemon Activation Socket.
+[  OK  ] Closed sshd-unix-local.socket - Op…temd-ssh-generator, AF_UNIX Local).
+[  OK  ] Closed sssd-kcm.socket - SSSD Kerberos Cache Manager responder socket.
+[  OK  ] Closed systemd-hostnamed.socket - Hostname Service Socket.
+[  OK  ] Closed systemd-importd.socket - Disk Image Download Service Socket.
+[  OK  ] Closed systemd-logind-varlink.sock…er Login Management Varlink Socket.
+[  OK  ] Closed systemd-machined.socket - V…tainer Registration Service Socket.
+[  OK  ] Closed systemd-mountfsd.socket - DDI File System Mounter Socket.
+[  OK  ] Closed systemd-mute-console.socket…nsole Output Muting Service Socket.
+[  OK  ] Closed systemd-oomd.socket - Users… Out-Of-Memory (OOM) Killer Socket.
+[  OK  ] Closed systemd-repart.socket - Disk Repartitioning Service Socket.
+[  OK  ] Closed systemd-report-cgroup.socket - CGroup Report Varlink Socket.
+[  OK  ] Closed systemd-report-files.socket - Report Files Metrics Socket.
+[  OK  ] Closed systemd-report-sign-plain.s…igning Socket (Local Software Key).
+[  OK  ] Closed systemd-sysinstall.socket - System Install Tool.
+         Stopping dbus-broker.service - D-Bus System Message Bus...
+         Stopping tgos-bootentries-finalize…r staged-deployment finalization...
+[  OK  ] Stopped dbus-broker.service - D-Bus System Message Bus.
+[  OK  ] Closed dbus.socket - D-Bus System Message Bus Socket.
+[  OK  ] Stopped target sysinit.target - System Initialization.
+[  OK  ] Stopped target clonesetup.target - Local dm-clone Devices.
+[  OK  ] Stopped target cryptsetup.target - Local Encrypted Volumes.
+[  OK  ] Stopped systemd-ask-password-wall.…d Requests to Wall Directory Watch.
+[  OK  ] Stopped target imports.target - Image Downloads.
+[  OK  ] Stopped target integritysetup.targ… Local Integrity Protected Volumes.
+[  OK  ] Stopped target veritysetup.target - Local Verity Protected Volumes.
+[  OK  ] Stopped bootc-update-ca-trust.serv…enerate CA certificate trust store.
+[  OK  ] Stopped bootc-update-crypto-polici…pto-policies backend configuration.
+         Stopping systemd-binfmt.service - Set Up Additional Binary Formats...
+         Stopping systemd-nsresourced.service - Namespace Resource Manager...
+         Stopping systemd-resolved.service - Network Name Resolution...
+[  OK  ] Stopped systemd-update-done.service - Update is Completed.
+[  OK  ] Stopped ldconfig.service - Rebuild Dynamic Linker Cache.
+[  OK  ] Stopped systemd-hwdb-update.service - Rebuild Hardware Database.
+[  OK  ] Stopped systemd-journal-catalog-up….service - Rebuild Journal Catalog.
+         Stopping systemd-update-utmp.servi…ord System Boot/Shutdown in UTMP...
+[  OK  ] Stopped systemd-nsresourced.service - Namespace Resource Manager.
+[  OK  ] Stopped systemd-resolved.service - Network Name Resolution.
+[  OK  ] Stopped systemd-update-utmp.servic…ecord System Boot/Shutdown in UTMP.
+[  OK  ] Stopped systemd-binfmt.service - Set Up Additional Binary Formats.
+[  OK  ] Unset automount proc-sys-fs-binfmt…ormats File System Automount Point.
+[  OK  ] Closed systemd-nsresourced.socket - Namespace Resource Manager Socket.
+[  OK  ] Closed systemd-resolved-monitor.so…t - Resolve Monitor Varlink Socket.
+[  OK  ] Closed systemd-resolved-varlink.so…t - Resolve Service Varlink Socket.
+         Stopping auditd.service - Security Audit Logging Service...
+[  OK  ] Stopped systemd-sysctl.service - Apply Kernel Variables.
+[  OK  ] Closed systemd-coredump.socket - Process Core Dump Socket.
+[  OK  ] Stopped systemd-modules-load.service - Load Kernel Modules.
+[  OK  ] Stopped auditd.service - Security Audit Logging Service.
+[  OK  ] Stopped systemd-tmpfiles-setup.ser…reate System Files and Directories.
+[  OK  ] Stopped tgos-bootentries-finalize.…ter staged-deployment finalization.
+[  OK  ] Stopped target local-fs.target - Local File Systems.
+         Unmounting boot-efi.mount - /boot/efi...
+         Unmounting sysroot-ostree-deploy-d…ysroot/ostree/deploy/default/var...
+         Unmounting tmp.mount - Temporary Directory /tmp...
+[  OK  ] Stopped ostree-remount.service - OSTree Remount OS/ Bind Mounts.
+[  OK  ] Unmounted sysroot-ostree-deploy-de…/sysroot/ostree/deploy/default/var.
+[  OK  ] Unmounted boot-efi.mount - /boot/efi.
+[  OK  ] Unmounted tmp.mount - Temporary Directory /tmp.
+[  OK  ] Stopped target swap.target - Swaps.
+         Deactivating swap dev-disk-by\x2dd…-4.swap - /dev/disk/by-diskseq/4...
+         Unmounting boot.mount - /boot...
+[  OK  ] Deactivated swap dev-disk-by\x2duu…239fed-081a-493f-9606-15a88a378f06.
+[  OK  ] Deactivated swap dev-disk-by\x2ddi…eq-4.swap - /dev/disk/by-diskseq/4.
+[  OK  ] Deactivated swap dev-disk-by\x2dla…m0.swap - /dev/disk/by-label/zram0.
+[  OK  ] Deactivated swap dev-zram0.swap - Compressed Swap on /dev/zram0.
+         Stopping systemd-zram-setup@zram0.…vice - Create swap on /dev/zram0...
+[  OK  ] Stopped systemd-zram-setup@zram0.service - Create swap on /dev/zram0.
+[  OK  ] Removed slice system-systemd\x2dzr…- Slice /system/systemd-zram-setup.
+[  OK  ] Unmounted boot.mount - /boot.
+[  OK  ] Stopped target local-fs-pre.target…Preparation for Local File Systems.
+[  OK  ] Reached target umount.target - Unmount All Filesystems.
+         Stopping lvm2-monitor.service - Mo…ing dmeventd or progress polling...
+[  OK  ] Stopped systemd-tmpfiles-setup-dev…Create Static Device Nodes in /dev.
+[  OK  ] Stopped systemd-sysusers.service - Create System Users.
+[  OK  ] Stopped systemd-tmpfiles-setup-dev…ic Device Nodes in /dev gracefully.
+[  OK  ] Stopped lvm2-monitor.service - Mon…using dmeventd or progress polling.
+[  OK  ] Reached target shutdown.target - System Shutdown.
+[  OK  ] Reached target final.target - Late Shutdown Services.
+[  OK  ] Finished systemd-reboot.service - System Reboot.
+[  OK  ] Reached target reboot.target - System Reboot.
+watchdog: watchdog0: watchdog did not stop!
+[   40.404823] watchdog: watchdog0: watchdog did not stop!
+[   40.447062] reboot: Restarting system
+BdsDxe: loading Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+BdsDxe: starting Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+GRUB version 2.12
+
+┌────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││└────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘     Use the ▲ and ▼ keys to select which entry is highlighted.                                                                                          
+      Press enter to boot the selected OS, `e' to edit the commands before booting or `c' for a command-line. ESC to return previous menu.                 *TGOS (Bazzite-based) (ostree:0)                                                                                                                             TGOS (Bazzite-based) (ostree:1)                                                                                                                             UEFI Firmware Settings                                                                                                                                      TGOS (Bazzite-based) (ostree:0) - General (developer) mode                                                                                                  TGOS (Bazzite-based) (ostree:1) - General (developer) mode                                                                                                  TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 The highlighted entry will be executed automatically in 5s.                                                                                                    The highlighted entry will be executed automatically in 4s.                                                                                                    The highlighted entry will be executed automatically in 3s.                                                                                                    The highlighted entry will be executed automatically in 2s.                                                                                                    The highlighted entry will be executed automatically in 1s.                                                                                                    The highlighted entry will be executed automatically in 0s.                                                                                                   Booting `TGOS (Bazzite-based) (ostree:0)'
+
+78[!p[  OK  ] Started plymouth-start.service - Show Plymouth Boot Screen.
+[  OK  ] Started systemd-ask-password-plymo…quests to Plymouth Directory Watch.
+[  OK  ] Reached target cryptsetup.target - Local Encrypted Volumes.
+[  OK  ] Reached target paths.target - Path Units.
+[  OK  ] Found device dev-disk-by\x2duuid-c…9e9258-69a0-430f-9264-a3178ab59e4c.
+[  OK  ] Found device dev-tpm0.device - /dev/tpm0.
+[  OK  ] Reached target initrd-root-device.target - Initrd Root Device.
+[  OK  ] Reached target tpm2.target - Trusted Platform Module.
+[  OK  ] Stopped systemd-vconsole-setup.service - Virtual Console Setup.
+         Stopping systemd-vconsole-setup.service - Virtual Console Setup...
+         Starting systemd-vconsole-setup.service - Virtual Console Setup...
+[  OK  ] Stopped systemd-vconsole-setup.service - Virtual Console Setup.
+         Starting systemd-vconsole-setup.service - Virtual Console Setup...
+[  OK  ] Finished systemd-vconsole-setup.service - Virtual Console Setup.
+[  OK  ] Finished dracut-initqueue.service - dracut initqueue hook.
+[  OK  ] Reached target remote-fs-pre.targe…reparation for Remote File Systems.
+[  OK  ] Reached target remote-cryptsetup.target - Remote Encrypted Volumes.
+[  OK  ] Reached target remote-fs.target - Remote File Systems.
+         Starting dracut-pre-mount.service - dracut pre-mount hook...
+[  OK  ] Finished dracut-pre-mount.service - dracut pre-mount hook.
+         Starting systemd-fsck-root.service…9258-69a0-430f-9264-a3178ab59e4c...
+[  OK  ] Finished systemd-fsck-root.service…9e9258-69a0-430f-9264-a3178ab59e4c.
+         Mounting sys-kernel-config.mount - Kernel Configuration File System...
+         Mounting sysroot.mount - /sysroot...
+[  OK  ] Mounted sys-kernel-config.mount - Kernel Configuration File System.
+[  OK  ] Reached target sysinit.target - System Initialization.
+[  OK  ] Reached target basic.target - Basic System.
+[  OK  ] Mounted sysroot.mount - /sysroot.
+         Starting ostree-prepare-root.service - OSTree Prepare OS/...
+[  OK  ] Finished ostree-prepare-root.service - OSTree Prepare OS/.
+[  OK  ] Reached target initrd-root-fs.target - Initrd Root File System.
+         Starting initrd-parse-etc.service …ints Configured in the Real Root...
+         Starting tgos-measure-deployment.s…nt's composefs image into PCR 11...
+[  OK  ] Finished initrd-parse-etc.service …points Configured in the Real Root.
+[  OK  ] Reached target initrd-fs.target - Initrd File Systems.
+         Starting dracut-mount.service - dracut mount hook...
+[  OK  ] Finished dracut-mount.service - dracut mount hook.
+[  OK  ] Finished tgos-measure-deployment.s…ment's composefs image into PCR 11.
+[  OK  ] Reached target initrd.target - Initrd Default Target.
+         Starting breakpoint-pre-switch-roo…Breakpoint Before Switching Root...
+         Starting dracut-pre-pivot.service …racut pre-pivot and cleanup hook...
+[  OK  ] Finished dracut-pre-pivot.service - dracut pre-pivot and cleanup hook.
+sh-5.3# 
+sh-5.3# echo ==cmdline; cat /proc/cmdline
+==cmdline
+BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-3c34a320eebdaeed44de8b36f147508d7270d6eafc24f95c1483113e4eef7991/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags==subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/3c34a320eebdaeed44de8b36f147508d7270d6eafc24f95c1483113e4eef7991/0 bluetooth.disable_ertm=1 quiet rhgb systemd.tpm2_measured_os=1 rd.systemd.break=pre-switch-root
+echo ==pcrs; for i in 8 9 11; do echo "PCR $i: $(cat /sys/class/tpm/tpm0/pcr-sha256/$i)"; done
+echo ==measure-log; cat /run/log/systemd/tpm2-measure.log; echo
+echo ==units; systemctl status tgos-measure-deployment.service systemd-pcrphase-initrd.service ostree-prepare-root.service --no-pager -l 2>&1 | grep -vE '^\s*$'
+echo ==journal; journalctl -b --no-pager -o short-monotonic -u tgos-measure-deployment.service -u ostree-prepare-root.service -u systemd-pcrphase-initrd.service 2>&1 | tail -40
+echo ==mounts; grep -E ' /sysroot' /proc/self/mountinfo
+echo ==read; ls -l /sysroot/usr/lib/systemd/systemd /sysroot/sbin/init 2>&1; cat /sysroot/usr/lib/systemd/systemd >/dev/null; echo "read of /sysroot/usr/lib/systemd/systemd: exit $?"; cat /sysroot/usr/lib/os-release 2>&1
+echo ==dmesg; dmesg | grep -iE 'verity|overlay|composefs|erofs|EIO|Input/output' | tail -30
+echo ==prepare-root.conf; cat /usr/lib/ostree/prepare-root.conf /etc/ostree/prepare-root.conf 2>&1
+echo ==E""ND
+sh-5.3# echo ==pcrs; for i in 8 9 11; do echo "PCR $i: $(cat /sys/class/tpm/tpm0//pcr-sha256/$i)"; done
+==pcrs
+PCR 8: C4B154054CC460A14B34276F5EBAF88D50FC1246AE29F08CA64F08A976FD9CD2
+PCR 9: AB859A5E10DFCF8C99E4983273FA977A4989C5D7C42C64EFA1DE51BEEF93F6EB
+PCR 11: D021D860C68531518FC265353A43D320AD962289E00A81C81E440E9A718AD7A6
+sh-5.3# echo ==measure-log; cat /run/log/systemd/tpm2-measure.log; echo
+==measure-log
+{"pcr":11,"digests":[{"hashAlg":"sha1","digest":"b1b01d5f73f321eb70e76f8a0e241ac0a3fa4a6e"},{"hashAlg":"sha256","digest":"51e6b92f405d1f98d96e3de343d61d420ad6923b25de21d766f9298192f14fed"}],"content_type":"systemd","content":{"string":"enter-initrd","bootId":"738abd8683974b7aad6047936e9e139d","timestamp":1689135,"eventType":"phase"}}
+{"pcr":11,"digests":[{"hashAlg":"sha1","digest":"10dc53479ecd9739eb9791785af0f302fc00c3bb"},{"hashAlg":"sha256","digest":"32db248260f23e270fad2ab68bec4fd38f55c1e63926bd438c52d9aa17c37f7a"}],"content_type":"systemd","content":{"string":"tgos-deployment:composefs-verity:cfs-sha256:1072df524bf22c626472168b65e2a8aad2cfa80dc57fdb0e679e7388f51b7225","bootId":"738abd8683974b7aad6047936e9e139d","timestamp":2718873,"eventType":"phase"}}
+
+sh-5.3# echo ==units; systemctl status tgos-measure-deployment.service systemd-pccrphase-initrd.service ostree-prepare-root.service --no-pager -l 2>&1 | grep -vE  '^\s*$'
+==units
+● tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11
+     Loaded: loaded (/usr/lib/systemd/system/tgos-measure-deployment.service; enabled; preset: enabled)
+     Active: active (exited) since Wed 2026-12-16 16:08:32 UTC; 7s ago
+ Invocation: 3d23e5f7e0b44f3080b40ef970512475
+    Process: 550 ExecStart=/usr/libexec/tgos-measure-deployment (code=exited, status=0/SUCCESS)
+   Main PID: 550 (code=exited, status=0/SUCCESS)
+   Mem peak: 54.9M
+        CPU: 32ms
+Dec 16 16:08:31 tgos systemd[1]: Starting tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11...
+Dec 16 16:08:32 tgos tgos-measure-deployment[550]: tgos-measure-deployment: measuring 'tgos-deployment:composefs-verity:cfs-sha256:1072df524bf22c626472168b65e2a8aad2cfa80dc57fdb0e679e7388f51b7225' into PCR 11
+Dec 16 16:08:32 tgos systemd-pcrextend[550]: Extended PCR index 11 with 'tgos-deployment:composefs-verity:cfs-sha256:1072df524bf22c626472168b65e2a8aad2cfa80dc57fdb0e679e7388f51b7225' (banks sha1, sha256).
+Dec 16 16:08:32 tgos systemd[1]: Finished tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11.
+● systemd-pcrphase-initrd.service - TPM PCR Barrier (initrd)
+     Loaded: loaded (/usr/lib/systemd/system/systemd-pcrphase-initrd.service; static)
+     Active: active (exited) since Wed 2026-12-16 16:08:31 UTC; 8s ago
+ Invocation: dcbb37f8de1c42b2a0479652efbb03c5
+       Docs: man:systemd-pcrphase-initrd.service(8)
+    Process: 242 ExecStart=/usr/lib/systemd/systemd-pcrextend --graceful enter-initrd (code=exited, status=0/SUCCESS)
+   Main PID: 242 (code=exited, status=0/SUCCESS)
+   Mem peak: 1.6M
+        CPU: 4ms
+Dec 16 16:08:31 tgos systemd-pcrextend[242]: Extended PCR index 11 with 'enter-initrd' (banks sha1, sha256).
+Dec 16 16:08:31 tgos systemd[1]: Finished systemd-pcrphase-initrd.service - TPM PCR Barrier (initrd).
+Notice: journal has been rotated since unit was started, output may be incomplete.
+● ostree-prepare-root.service - OSTree Prepare OS/
+     Loaded: loaded (/usr/lib/systemd/system/ostree-prepare-root.service; static)
+     Active: active (exited) since Wed 2026-12-16 16:08:31 UTC; 7s ago
+ Invocation: dcbff34cb3e5482e8c5eb6e4e75badd1
+       Docs: man:ostree(1)
+    Process: 544 ExecStart=/usr/lib/ostree/ostree-prepare-root /sysroot (code=exited, status=0/SUCCESS)
+   Main PID: 544 (code=exited, status=0/SUCCESS)
+   Mem peak: 1.3M
+        CPU: 4ms
+Dec 16 16:08:31 tgos systemd[1]: Starting ostree-prepare-root.service - OSTree Prepare OS/...
+Dec 16 16:08:31 tgos ostree-prepare-root[544]: Resolved OSTree target to: /sysroot/ostree/deploy/default/deploy/b015ea757fa96f5fac50536543d858b822e13bb7940c936ab79dc4c030c6bddb.0
+Dec 16 16:08:31 tgos ostree-prepare-root[544]: sysroot.readonly configuration value: 1 (fs writable: 1)
+Dec 16 16:08:31 tgos ostree-prepare-root[544]: composefs: mounted successfully (verity=true)
+Dec 16 16:08:31 tgos ostree-prepare-root[544]: Resolved OSTree target to: /sysroot.tmp/sysroot/ostree/deploy/default/deploy/b015ea757fa96f5fac50536543d858b822e13bb7940c936ab79dc4c030c6bddb.0
+Dec 16 16:08:31 tgos systemd[1]: Finished ostree-prepare-root.service - OSTree Prepare OS/.
+sh-5.3# echo ==journal; journalctl -b --no-pager -o short-monotonic -u tgos-measuure-deployment.service -u ostree-prepare-root.service -u systemd-pcrphase-initrd..service 2>&1 | tail -40
+==journal
+[    1.689180] tgos systemd-pcrextend[242]: Extended PCR index 11 with 'enter-initrd' (banks sha1, sha256).
+[    1.694643] tgos systemd[1]: Finished systemd-pcrphase-initrd.service - TPM PCR Barrier (initrd).
+[    2.633421] tgos systemd[1]: Starting ostree-prepare-root.service - OSTree Prepare OS/...
+[    2.638028] tgos ostree-prepare-root[544]: Resolved OSTree target to: /sysroot/ostree/deploy/default/deploy/b015ea757fa96f5fac50536543d858b822e13bb7940c936ab79dc4c030c6bddb.0
+[    2.638344] tgos ostree-prepare-root[544]: sysroot.readonly configuration value: 1 (fs writable: 1)
+[    2.647897] tgos ostree-prepare-root[544]: composefs: mounted successfully (verity=true)
+[    2.648694] tgos ostree-prepare-root[544]: Resolved OSTree target to: /sysroot.tmp/sysroot/ostree/deploy/default/deploy/b015ea757fa96f5fac50536543d858b822e13bb7940c936ab79dc4c030c6bddb.0
+[    2.649260] tgos systemd[1]: Finished ostree-prepare-root.service - OSTree Prepare OS/.
+[    2.650313] tgos systemd[1]: Starting tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11...
+[    2.703778] tgos tgos-measure-deployment[550]: tgos-measure-deployment: measuring 'tgos-deployment:composefs-verity:cfs-sha256:1072df524bf22c626472168b65e2a8aad2cfa80dc57fdb0e679e7388f51b7225' into PCR 11
+[    2.718908] tgos systemd-pcrextend[550]: Extended PCR index 11 with 'tgos-deployment:composefs-verity:cfs-sha256:1072df524bf22c626472168b65e2a8aad2cfa80dc57fdb0e679e7388f51b7225' (banks sha1, sha256).
+[    2.719356] tgos systemd[1]: Finished tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11.
+sh-5.3# echo ==mounts; grep -E ' /sysroot' /proc/self/mountinfo
+==mounts
+51 2 0:42 / /sysroot ro,relatime - overlay composefs ro,lowerdir+=/run/ostree/.private/cfsroot-lower,datadir+=/sysroot/ostree/repo/objects,redirect_dir=on,metacopy=on,verity=require
+48 51 0:37 /root/ostree/deploy/default/deploy/b015ea757fa96f5fac50536543d858b822e13bb7940c936ab79dc4c030c6bddb.0/etc /sysroot/etc rw,relatime - btrfs /dev/vda4 rw,discard=async,space_cache=v2,subvolid=256,subvol=/root
+52 51 0:37 /root /sysroot/sysroot ro,relatime - btrfs /dev/vda4 rw,discard=async,space_cache=v2,subvolid=256,subvol=/root
+53 52 0:37 /root/ostree/deploy/default/var /sysroot/sysroot/ostree/deploy/default/var rw,relatime - btrfs /dev/vda4 rw,discard=async,space_cache=v2,subvolid=256,subvol=/root
+sh-5.3# echo ==read; ls -l /sysroot/usr/lib/systemd/systemd /sysroot/sbin/init 2>>&1; cat /sysroot/usr/lib/systemd/systemd >/dev/null; echo "read of /sysroot/usr//lib/systemd/systemd: exit $?"; cat /sysroot/usr/lib/os-release 2>&1
+==read
+lrwxrwxrwx. 1 root root     22 Jan  1  1970 /sysroot/sbin/init -> ../lib/systemd/systemd
+-rwxr-xr-x. 1 root root 192048 Jan  1  1970 /sysroot/usr/lib/systemd/systemd
+cat: /sysroot/usr/lib/systemd/systemd: Input/output error
+read of /sysroot/usr/lib/systemd/systemd: exit 1
+cat: /sysroot/usr/lib/os-release: Input/output error
+sh-5.3# echo ==dmesg; dmesg | grep -iE 'verity|overlay|composefs|erofs|EIO|Input//output' | tail -30
+==dmesg
+[    0.178066] Btrfs loaded, zoned=yes, fsverity=yes
+[    1.621351] systemd[1]: Starting tgos-pin-config.service - TGOS: require fs-verity for the deployment (Protected Gaming Mode)...
+[    1.624083] systemd[1]: Finished tgos-pin-config.service - TGOS: require fs-verity for the deployment (Protected Gaming Mode).
+[    2.646283] erofs (device 0:41): mounted with root inode @ nid 36.
+[    9.788634] overlayfs: lower file 'f2b218a9c9ba09ece7947e43f655b3689c5c480ac189037daef19aa93dcf96.file' has no fs-verity digest
+[    9.799609] overlayfs: lower file 'eab941bff02eae094921aa6743c1c278b262cf47245184e100a2a1d6382367.file' has no fs-verity digest
+sh-5.3# echo ==prepare-root.conf; cat /usr/lib/ostree/prepare-root.conf /etc/ostrree/prepare-root.conf 2>&1
+==prepare-root.conf
+[composefs]
+enabled = yes
+[sysroot]
+readonly = true
+[composefs]
+enabled = verity
+[sysroot]
+readonly = true
+sh-5.3# echo ==E""ND
+==END
+sh-5.3# 

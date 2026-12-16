@@ -1,9 +1,10 @@
-# E-231: the deployment-pinning prototype (D-115, PROTOTYPE) in a lab VM, steps 1 to 4 (VIRTUAL, 2026-12-16)
+# E-231: the deployment-pinning prototype (D-115, PROTOTYPE) in a lab VM, steps 1 to 4 and case A (VIRTUAL, 2026-12-16)
 
 The VM case of [HANDOFF-pinning-prototype.md](../../../HANDOFF-pinning-prototype.md), on the prototype exactly at
 **d1476ef4278b03dbe4253516673189795fb90612** (PR 130's head when it was fetched with `git fetch origin refs/pull/130/head`; the
 branch `claude/project-thread-sai1d1` had been deleted). Level: **VIRTUAL**. **Stopped at step 4, as the HANDOFF says:** the image has
 no `fsverity` program, so the migration cannot run as written. Steps 5 to 7 (protected boots, reproducibility, attacks) were not run.
+Case A (below) then started the new protected entry without the migration, as an updated PC would: **it does not start.**
 
 ## Step 1: the build (question 1)
 
@@ -52,16 +53,67 @@ signed with the lab's update key, as `lab/count-starts-test.sh` does.
   supports fs-verity: ENODATA means "not enabled"), 56 ENOENT (most likely symlink objects, which `open` follows), 1 ENOTTY. collect-boot.sh's own count needs
   the program, so its "with fs-verity: 0" says nothing by itself. **Stopped here.**
 
+## Case A: the first protected start after the update, without the migration ([a/](a/))
+
+[e231-a.sh](a/e231-a.sh), [e231-a.log](a/e231-a.log). A first run changed nothing ([log](a/e231-a-run1-no-registry.log),
+[script](a/e231-a-run1-no-registry.sh)): the lab registry was not running (it runs inside a job's systemd unit and had stopped with
+E-242's), the script did not stop when the switch failed, and an answer of the shutting-down system passed as the restart. The second
+run starts the registry, stops unless the switch prints "Queued for next boot", checks that the start from the snapshot is General and
+runs `sha256:018f39fa74cc...`, and waits for a new boot id.
+
+- The switch again (`tgos-dev` from `m6-protected-0.1.8` to `registry.tgos.lab:5000/tgos:e231`): 595 s. GRUB's
+  `next_entry=tgos-general-0`, the shutdown, the offline snapshot `e231-switched` (cases B and later start from it).
+- The start from the snapshot: General, the new image, `next_entry` used up. The new protected entry (`ostree-2.conf`, `ostree:0`)
+  has `systemd.tpm2_measured_os=1`, 0.1.8's (`ostree-1.conf`) does not.
+- **The ordinary restart into the default entry, the new protected one, does not come up**
+  ([console](a/serial-of-the-protected-boot.txt), [picture](a/screen-after-10-minutes.png)). In the initrd `ostree-prepare-root` and
+  `tgos-measure-deployment` finish; after the switch of root, 3.5 s into the start:
+  "systemd[1]: Failed to execute /sbin/init, giving up: Input/output error", "systemd[1]: Freezing execution."
+  There was no error of `ostree-prepare-root`, no emergency target, no fallback to another entry and no restart: 20 minutes later
+  the screen was the same ([picture](a/screen-frozen-before-reset.png)). greenboot never ran in that start, so it counted nothing
+  there, and the start left no journal (the next start's `journalctl --list-boots` has no entry for it).
+- **The way back by hand:** a reset (QMP `system_reset`, as a reset button would), and GRUB showed its menu, because the start before
+  had not succeeded. The older entry `TGOS (Bazzite-based) (ostree:1)` ([picture](a/wayback-menu.png)) started 0.1.8 in protected
+  mode in 21 s: `met_on_virtual_tpm`, greenboot's health check passed ([way-back-older-entry.txt](a/way-back-older-entry.txt)). Whether
+  later failed starts would make GRUB choose the older entry by itself was not tried.
+
+**Inside the failing start** ([e231-a-diag.sh](a/e231-a-diag.sh), [e231-a-diag.log](a/e231-a-diag.log); a first try waited for the
+wrong text and is kept, [log](a/e231-a-diag-run1-pattern.log)). From `e231-switched` again: the General start, then
+`rd.systemd.break=pre-switch-root` added to the new protected entry's options (lab only), then the restart. systemd's breakpoint opened
+a root shell on the serial console after `initrd.target` and before `initrd-cleanup`
+([initrd-at-pre-switch-root.txt](a/initrd-at-pre-switch-root.txt), the whole [console](a/serial-of-the-diagnosis-start.txt)):
+
+- `/proc/cmdline` has `tgos.mode=protected` and `systemd.tpm2_measured_os=1` (and the added breakpoint word).
+- `ostree-prepare-root`: "composefs: mounted successfully (verity=true)". `/sysroot` is an overlay with `verity=require` and
+  `datadir+=/sysroot/ostree/repo/objects`. The initrd's `/etc/ostree/prepare-root.conf` says `enabled = verity`; the image's
+  `/usr/lib/ostree/prepare-root.conf` says `enabled = yes`.
+- **PCR 11 gets two extensions before the switch of root:** the log has `enter-initrd` (`systemd-pcrphase-initrd`, `--graceful`), then
+  `tgos-deployment:composefs-verity:cfs-sha256:1072df524bf22c626472168b65e2a8aad2cfa80dc57fdb0e679e7388f51b7225`
+  (`tgos-measure-deployment` through `systemd-pcrextend`). Each record's SHA-256 is the SHA-256 of its string, and the replay from
+  zeros, `D021D860C685...`, equals PCR 11 read from `/sys/class/tpm/tpm0/pcr-sha256/11` at that moment. The digest in the word is the
+  SHA-256 of the switch's `.ostree.cfs` ([before-restart.txt](before-restart.txt)). The breakpoint lies before `initrd-cleanup`,
+  which stops `systemd-pcrphase-initrd` (`leave-initrd`), so the word lands between `enter-initrd` and `leave-initrd`.
+- Reading `/sysroot/usr/lib/systemd/systemd` and `/sysroot/usr/lib/os-release` fails: "Input/output error". The kernel says
+  "overlayfs: lower file '<object>.file' has no fs-verity digest" (two objects).
+
+What case A shows (VIRTUAL, one VM, one run): a PC updated to this prototype, whose objects have no fs-verity, does not start in the
+protected entry at all. PID 1 cannot be read, systemd freezes, and nothing runs: no user space, no attestation, no greenboot. A person
+gets back only by resetting the PC and choosing the older entry in GRUB's menu. So the real change must give every object of the
+deployment fs-verity before its first protected start, or keep the initrd from requiring it until that is done. PCR 11 does get
+extensions in such a start, with the word between `enter-initrd` and `leave-initrd`, but nothing runs that could report them.
+
 ## What this means for the open questions
 
 - **Question 3 (migration):** as built, an existing PC cannot switch fs-verity on: no program, and the repository does not do it at
   deploy time. Another way is needed (for example `FS_IOC_ENABLE_VERITY` from a small tool, or `fsverity-utils` in the image).
-- **Protected boot after an update without the migration:** not run. With `enabled = verity` in the initrd and no fs-verity on the
-  objects, this is what a PC that updates would meet on its next protected boot (THEORETICAL until run).
+- **Protected boot after an update without the migration:** case A: it does not start (`/sbin/init`: Input/output error, systemd
+  freezes); the way back is a reset and the older entry in GRUB's menu.
 - **The audit thread's questions** (the word between `enter-initrd` and `leave-initrd`; a protected boot when the measurement cannot
   run, without a TPM and with attack 7d; how long a boot without a TPM waits) and PR 138's condition for `pins_deployment` (the word
-  lands in the initrd and a failed measurement stops a protected boot) **need protected boots: not answered yet.**
+  lands in the initrd and a failed measurement stops a protected boot): case A shows the word between `enter-initrd` and
+  `leave-initrd` in the initrd, in a start that fails for another reason. The rest **needs protected starts that come up: not
+  answered yet.**
 
 ## Not shown
 
-Steps 5 to 7; a PC.
+Steps 5 to 7; a PC; what GRUB or TGOS's start counting does after several failed protected starts.
