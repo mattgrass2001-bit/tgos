@@ -1,0 +1,137 @@
+#!/usr/bin/python3 -I
+"""Give the files of this PC's deployments fs-verity, so that Protected Gaming Mode can pin the deployment (D-115).
+
+TGOS's initramfs mounts the deployment with fs-verity required on protected starts (overlayfs verity=require), and measures the
+deployment's composefs image into PCR 11 (K-11). A file without fs-verity cannot be opened under that mount: the start stops
+before /sbin/init (E-231 A, VIRTUAL). The files of a PC that updates from a version before this one have none, and the ostree
+repository does not give them any by itself. So the initramfs asks for fs-verity only once the deployment's composefs image has
+it, and this program does the migration on the running system:
+
+1. It sets `ex-integrity.fsverity = maybe` in the repository's config (/sysroot/ostree/repo/config), unless the config already
+   says yes or maybe. Without that setting `ostree admin post-copy` does nothing at all, and with it ostree gives every object it
+   writes later fs-verity too (ostree 2026.4: _ostree_repo_parse_fsverity_config, _ostree_tmpf_fsverity), and every composefs
+   image it writes for a new deployment. "maybe", not "yes": on a filesystem without fs-verity (ext4 without its 'verity'
+   feature) ostree then goes on without it, and the initramfs keeps composefs without fs-verity; "yes" would stop updates there.
+2. It runs `ostree admin post-copy`, which switches fs-verity on for every loose object and then for each deployment's
+   .ostree.cfs (ostree_sysroot_update_post_copy). The composefs image comes last, so its fs-verity says that the run finished.
+   The image already holds every file's digest: TGOS's own prepare-root.conf says `enabled = verity`, so the deploy computed them
+   (checkout_one_composefs_file_at).
+
+Nothing is done when the booted deployment's composefs image has fs-verity and the config asks for it. The program asks the kernel
+itself (FS_IOC_MEASURE_VERITY) and needs no fsverity program. Exit 0: migrated, or nothing to do, or a filesystem without
+fs-verity; 1: setting the config or post-copy failed (it runs again at the next start).
+"""
+import errno
+import fcntl
+import os
+import stat
+import struct
+import subprocess
+import sys
+from pathlib import Path
+
+REPO = "/sysroot/ostree/repo"
+SETTING = "ex-integrity.fsverity"
+# include/uapi/linux/fsverity.h: FS_IOC_MEASURE_VERITY = _IOWR('f', 134, struct fsverity_digest), the struct being
+# { __u16 digest_algorithm; __u16 digest_size; __u8 digest[]; } (4 bytes without the digest)
+FS_IOC_MEASURE_VERITY = (3 << 30) | (4 << 16) | (ord("f") << 8) | 134
+DIGEST_ROOM = 64
+
+
+def verity_state(path) -> str:
+    """'enabled', 'missing' (the filesystem can, the file has none), 'unsupported', or 'absent'."""
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_NONBLOCK)
+    except OSError as exc:
+        if exc.errno in (errno.ENOENT, errno.ENOTDIR, errno.ELOOP):     # ELOOP: the image itself is a link
+            return "absent"
+        raise
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            return "absent"
+        buf = bytearray(struct.pack("=HH", 0, DIGEST_ROOM) + bytes(DIGEST_ROOM))
+        try:
+            fcntl.ioctl(fd, FS_IOC_MEASURE_VERITY, buf, True)
+        except OSError as exc:
+            if exc.errno == errno.ENODATA:
+                return "missing"
+            if exc.errno in (errno.ENOTTY, errno.EOPNOTSUPP, errno.EINVAL):
+                return "unsupported"
+            raise
+        return "enabled"
+    finally:
+        os.close(fd)
+
+
+def booted_target(cmdline: str) -> str | None:
+    """The first ostree= word, as ostree-prepare-root takes it (otcore_find_proc_cmdline_key)."""
+    for word in cmdline.split(" "):
+        if word.startswith("ostree="):
+            target = word[len("ostree="):]
+            return target if target.startswith("/ostree/") else None
+    return None
+
+
+def run(argv: list[str]) -> subprocess.CompletedProcess:
+    return subprocess.run(argv, capture_output=True, text=True)
+
+
+def config_value(runner=run) -> str | None:
+    r = runner(["ostree", "config", f"--repo={REPO}", "get", SETTING])
+    return r.stdout.strip().lower() if r.returncode == 0 else None
+
+
+def wants_verity(value: str | None) -> bool:
+    return value in ("maybe", "yes", "true", "1")
+
+
+def main(root: Path = Path("/"), runner=run, state=verity_state) -> int:
+    if not (root / "run/ostree-booted").exists():
+        print("tgos-verity-migrate: not an ostree system; nothing to do")
+        return 0
+    try:
+        cmdline = (root / "proc/cmdline").read_text(encoding="utf-8", errors="replace").strip()
+    except OSError as exc:
+        print(f"tgos-verity-migrate: cannot read the command line ({exc})")
+        return 1
+    target = booted_target(cmdline)
+    if target is None:
+        print("tgos-verity-migrate: no usable ostree= word on the command line; nothing to do")
+        return 0
+    cfs = root / ("sysroot" + target) / ".ostree.cfs"
+    before = state(cfs)
+    if before == "absent":
+        print(f"tgos-verity-migrate: the booted deployment has no composefs image ({cfs}); nothing to do")
+        return 0
+    value = config_value(runner)
+    if before == "enabled" and wants_verity(value):
+        print("tgos-verity-migrate: the deployment's files have fs-verity already")
+        return 0
+    if before == "unsupported":
+        print("tgos-verity-migrate: this filesystem has no fs-verity; protected starts mount the deployment without it, and K-11 "
+              "shows it as not pinned")
+        return 0
+    if not wants_verity(value):
+        r = runner(["ostree", "config", f"--repo={REPO}", "set", SETTING, "maybe"])
+        if r.returncode != 0:
+            print(f"tgos-verity-migrate: setting {SETTING} failed: {(r.stderr or r.stdout).strip()[:500]}")
+            return 1
+        print(f"tgos-verity-migrate: {SETTING} = maybe (was {value or 'unset'})")
+    print("tgos-verity-migrate: ostree admin post-copy (fs-verity for every object, then for each composefs image)")
+    r = runner(["ostree", "admin", "post-copy"])
+    if r.returncode != 0:
+        print(f"tgos-verity-migrate: ostree admin post-copy failed: {(r.stderr or r.stdout).strip()[:500]}")
+        return 1
+    after = state(cfs)
+    if after == "enabled":
+        print("tgos-verity-migrate: done; the next protected start mounts the deployment with fs-verity required")
+        return 0
+    # ostree stops quietly where the filesystem cannot (ext4 without its 'verity' feature answers 'missing' too). The unit must not
+    # fail for that: it is the same at every start, and protected starts simply stay without fs-verity (K-11: not pinned).
+    print(f"tgos-verity-migrate: post-copy ended, but the composefs image's fs-verity is {after}: this filesystem may not support "
+          "fs-verity (ext4 needs its 'verity' feature); protected starts stay without it, and K-11 shows the deployment as not pinned")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

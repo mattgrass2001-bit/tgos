@@ -1,8 +1,10 @@
 #!/bin/bash
-# TGOS deployment pin (D-115, PROTOTYPE on wip/pinning-prototype; research/deployment-pinning.md). Added only when asked
+# TGOS deployment pin (D-115; research/deployment-pinning.md). Added only when asked
 # (dracut --add tgos-pin, image/build/build-initramfs.sh).
-# - tgos-pin-config.service: on tgos.mode=protected boots, /etc/ostree/prepare-root.conf asks ostree-prepare-root for
-#   composefs with fs-verity (overlayfs verity=require on every file behind /usr). Other boots keep the base's config.
+# - tgos-pin-config.service: on tgos.mode=protected boots whose composefs image has fs-verity (the files were migrated,
+#   tgos-verity-migrate.service), /etc/ostree/prepare-root.conf asks ostree-prepare-root for composefs with fs-verity
+#   (overlayfs verity=require on every file behind /usr). Other boots keep the base's config.
+# - tgos-crash-reboot.conf: PID 1 restarts the PC instead of freezing when it cannot go on (CrashAction=reboot).
 # - tgos-measure-deployment.service: measures the mounted deployment's composefs image into PCR 11 between systemd's
 #   enter-initrd and leave-initrd barriers (systemd-pcrphase-initrd.service), under ConditionSecurity=measured-os.
 # - tgos-pcr-cap.conf: the emergency and rescue shells first extend PCR 11 with tgos-emergency, so no later value is right.
@@ -12,7 +14,7 @@
 check() {
     # Say which program is missing: dracut logs require_binaries' reason only at debug level (first CI build of PR 130).
     local b missing=0
-    for b in sha256sum readlink /usr/lib/systemd/systemd-pcrextend; do
+    for b in sha256sum readlink fsverity /usr/lib/systemd/systemd-pcrextend; do
         find_binary "$b" > /dev/null 2>&1 || { derror "tgos-pin: '$b' not found"; missing=1; }
     done
     [ "$missing" = 0 ] || return 1
@@ -25,12 +27,13 @@ depends() {
 }
 
 install() {
-    inst_multiple sha256sum readlink
+    inst_multiple sha256sum readlink fsverity
     inst_simple "$moddir/tgos-measure-deployment.sh" /usr/libexec/tgos-measure-deployment
     inst_simple "$moddir/tgos-pin-config.sh" /usr/libexec/tgos-pin-config
     chmod 0755 "$initdir/usr/libexec/tgos-measure-deployment" "$initdir/usr/libexec/tgos-pin-config"
     inst_simple "$moddir/tgos-measure-deployment.service" "$systemdsystemunitdir/tgos-measure-deployment.service"
     inst_simple "$moddir/tgos-pin-config.service" "$systemdsystemunitdir/tgos-pin-config.service"
+    inst_simple "$moddir/tgos-crash-reboot.conf" /usr/lib/systemd/system.conf.d/50-tgos-crash-reboot.conf
     local u
     for u in emergency rescue dracut-emergency; do
         inst_simple "$moddir/tgos-pcr-cap.conf" "$systemdsystemunitdir/$u.service.d/tgos-pcr-cap.conf"

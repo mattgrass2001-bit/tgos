@@ -30,8 +30,10 @@ BOOT_BEFORE=$(boot_path_digest)
     && sha256sum /var/tmp/base-rebuild.img || echo "rebuild failed: see initramfs-rebuild-base.log"
   rm -f /var/tmp/base-rebuild.img; } | tee "$REPORT_DIR/initramfs-reproducible.txt"
 
-# --- 1. runtime dependencies (present in the base today; installed only if a future base drops them) --------
-NEED=(python3 python3-cryptography python3-pyyaml tpm2-tools mokutil grub2-tools grub2-tools-minimal util-linux systemd)
+# --- 1. runtime dependencies (present in the base today, except fsverity-utils; installed only if missing) ----
+# fsverity-utils (D-115): the initramfs's tgos-pin asks `fsverity measure` whether the deployment's composefs image has fs-verity
+# before it requires fs-verity for the deployment's files. The base has no such program (E-231, VIRTUAL).
+NEED=(python3 python3-cryptography python3-pyyaml tpm2-tools mokutil grub2-tools grub2-tools-minimal util-linux systemd fsverity-utils)
 MISSING=()
 for p in "${NEED[@]}"; do rpm -q "$p" >/dev/null 2>&1 || MISSING+=("$p"); done
 if ((${#MISSING[@]})); then dnf -y install "${MISSING[@]}"; dnf clean all; fi
@@ -79,7 +81,7 @@ python3 "$CTX/image/build/gen-kargs.py" --conf /usr/lib/tgos/data/protected-karg
 # disable` cannot switch the protected-mode hardening off (only an explicit mask can). `systemctl is-enabled`
 # reports these units as "static".
 install -d -m 0755 /usr/lib/systemd/system/multi-user.target.wants /usr/lib/systemd/system/sysinit.target.wants
-for u in tgos-bootentries.service tgos-bootentries-finalize.service tgos-mok-check.service tgos-update-rule.service; do
+for u in tgos-bootentries.service tgos-bootentries-finalize.service tgos-mok-check.service tgos-update-rule.service tgos-verity-migrate.service; do
   ln -sfn "../$u" "/usr/lib/systemd/system/multi-user.target.wants/$u"; done
 ln -sfn ../tgos-protected-hardening.service /usr/lib/systemd/system/sysinit.target.wants/tgos-protected-hardening.service
 ln -sfn ../tgos-protected-sysctl.service /usr/lib/systemd/system/sysinit.target.wants/tgos-protected-sysctl.service
@@ -143,7 +145,7 @@ python3 "$CTX/image/build/polkit-check.py"
 /usr/bin/tgos bootentries --help >/dev/null
 /usr/bin/tgos mode --help >/dev/null
 bash -n /usr/libexec/tgos/tgos-protected-hardening
-for f in /usr/libexec/tgos/tgos-mode /usr/libexec/tgos/tgos-mok-check /usr/libexec/tgos/tgos-protected-sysctl /usr/libexec/tgos/tgos-update-rule \
+for f in /usr/libexec/tgos/tgos-mode /usr/libexec/tgos/tgos-mok-check /usr/libexec/tgos/tgos-protected-sysctl /usr/libexec/tgos/tgos-update-rule /usr/libexec/tgos/tgos-verity-migrate \
          /usr/libexec/tgos/tgos-update-kargs /usr/libexec/tgos/tgos-failed-updates /usr/bin/tgos; do
   python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$f"; done
 # The helpers of the everyday fixes (`ujust tgos-tweaks`, `ujust check-game-drives`, the controller-activity user unit)

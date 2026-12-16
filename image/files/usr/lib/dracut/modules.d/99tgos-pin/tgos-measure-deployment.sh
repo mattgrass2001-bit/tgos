@@ -1,5 +1,5 @@
 #!/bin/bash
-# TGOS (D-115, PROTOTYPE): measure the deployment that ostree-prepare-root mounted into PCR 11, between systemd's
+# TGOS (D-115): measure the deployment that ostree-prepare-root mounted into PCR 11, between systemd's
 # enter-initrd and leave-initrd barriers. One word is measured, and the verifier's check (K-11) reads it:
 #   tgos-deployment:composefs-verity:cfs-sha256:<hex>  composefs is mounted with fs-verity required (overlayfs verity=require)
 #   tgos-deployment:composefs:cfs-sha256:<hex>         composefs is mounted, the files behind it are not checked
@@ -9,6 +9,7 @@
 # does not check that file itself, so this measurement is what pins it. Only a failed measurement fails the unit
 # (FailureAction=reboot-force, as systemd's own barrier); without a TPM nothing is measured (--graceful).
 set -u
+set -f                       # no pathname expansion of command-line words
 PCREXTEND=/usr/lib/systemd/systemd-pcrextend
 
 measure() {
