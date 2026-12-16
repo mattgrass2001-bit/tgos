@@ -1,0 +1,9 @@
+FAILED tests/test_pin_initrd_scripts.py::test_the_cap_is_strict_wherever_systemd_runs_the_barriers[tgos.mode="protected"]
+FAILED tests/test_pin_initrd_scripts.py::test_the_cap_is_strict_wherever_systemd_runs_the_barriers[tgos.mode=prot''ected]
+FAILED tests/test_pin_initrd_scripts.py::test_the_cap_is_strict_wherever_systemd_runs_the_barriers[tgos.mode=""protected""]
+FAILED tests/test_pin_initrd_scripts.py::test_the_cap_is_strict_wherever_systemd_runs_the_barriers[tgos.mode=prot\\ected]
+FAILED tests/test_pin_initrd_scripts.py::test_the_cap_is_strict_wherever_systemd_runs_the_barriers[tgos."mode"=protected]
+FAILED tests/test_pin_initrd_scripts.py::test_the_cap_is_strict_wherever_systemd_runs_the_barriers[x=1 "tgos.mode"="protected" y=2]
+FAILED tests/test_pin_initrd_scripts.py::test_the_cap_is_strict_on_every_line_systemd_reads_as_protected[sh]
+FAILED tests/test_pin_initrd_scripts.py::test_the_cap_is_strict_on_every_line_systemd_reads_as_protected[bash]
+8 failed, 40 passed in 0.32s
