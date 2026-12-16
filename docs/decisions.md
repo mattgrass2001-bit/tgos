@@ -140,8 +140,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-119](#d-119) | The verifier refuses a TPM certificate that its issuer revoked, from a revocation list stored with the trust set and made from the makers' CRLs; it fetches nothing | accepted; UNIT (throw-away keys; the list made from CRLs fetched on 2026-12-16) | 2026-12-16 |
 | [D-120](#d-120) | The verifier accepts only RSA attestation keys: an elliptic-curve AK is refused, because the ECDSA and ECSchnorr signing of Intel's fTPM and ST33 TPMs before their fixes gives the key away (TPM-Fail) | accepted; UNIT (a simulated TPM with an ECDSA AK through the real verifier) | 2026-12-16 |
 | [D-121](#d-121) | A verifier check, K-11, reads which deployment the initrd reported in PCR 11 (D-115); it is shown and not counted, and it passes only for an initrd that a lab run showed to measure the deployment | accepted; UNIT (simulated logs and a simulated TPM through the real verifier); no release measures a deployment yet | 2026-12-16 |
-| [D-122](#d-122) | The protected entry turns systemd's import of system credentials off (`systemd.import_credentials=no`); K-6 counts a word that switches it back on, and not yet the word's absence | accepted; UNIT (source reading and the real evaluation of measured lines); [UNTESTED] in a booted VM (lab case E-242) | 2026-12-16 |
-| [D-123](#d-123) | The verifier takes only the TCG RSA 2048 endorsement key of template L-1, so one TPM has one `ek_pseudonym` where the quote's qualifiedSigner is checked (amended by E-251) | accepted; UNIT (the real verifier, simulated TPM keys; the lab's VIRTUAL EKs are L-1); real hardware **[UNTESTED]** | 2026-12-16 |
+| [D-122](#d-122) | The protected entry turns systemd's import of system credentials off (`systemd.import_credentials=no`); K-6 counts a word that switches it back on, and not yet the word's absence | accepted; UNIT (source reading and the real evaluation of measured lines); VIRTUAL (E-242, one lab VM run); not on a PC | 2026-12-16 |
+| [D-123](#d-123) | The verifier takes only the TCG RSA 2048 endorsement key of template L-1, so one TPM has one `ek_pseudonym` where the quote's qualifiedSigner is checked (amended by E-251) | accepted; UNIT (the real verifier, simulated TPM keys; the lab's VIRTUAL EKs are L-1); the check accepted the development PC's Intel PTT key as L-1 (PHYSICAL, E-280); a whole `dev` verifier session on real hardware **[UNTESTED]** | 2026-12-16 |
 | [D-124](#d-124) | K-10 fails when PCR 8 names `gfxterm` or `normal_exit`, and when an initrd file is not on the kernel's local device | accepted; UNIT on VIRTUAL vectors; GRUB's side read in its source (THEORETICAL), a real PC's GRUB configuration **[UNTESTED]** | 2026-12-16 |
 | [D-125](#d-125) | K-10 requires a command line on which a kernel without its initrd cannot reach user space: every `root=` by UUID or label, `rootfstype=` only btrfs, xfs or ext4, no `initrd=` or `initrdmem=` | accepted; UNIT on VIRTUAL vectors; GRUB's and the kernel's side read in their sources (THEORETICAL), a real PC's `root=` **[UNTESTED]** | 2026-12-16 |
 
@@ -1545,7 +1545,9 @@ Open decisions that only the project's owner can take are not recorded here unti
   kargs.d keeps the parameters as they are, while bootc adds the old kargs.d's words again; when the running version is not
   the next start, nothing is changed, while bootc still uses the running version's kargs.d. The drop-ins give each stop
   command 600 s instead of D-036's 180 s, so a shutdown that starts while the program changes the parameters can wait that
-  long. Not shown with the real rpm-ostree, in a VM or on a PC (UNIT only). Added on 2026-12-15 (E-133): a parameter of
+  long. Not shown with the real rpm-ostree, in a VM or on a PC (UNIT only). *Later, 2026-12-16:* run once with the real rpm-ostree in
+  a lab VM (E-242, VIRTUAL, [record](../evidence/fixes/import-credentials/vm-e242/README.md)): uupd loaded a version whose kargs.d adds a word, the word reached the new
+  protected entry and the next start, and the program then logged a false "went away" error (KI-165); `tgos status` was not run after it. Added on 2026-12-15 (E-133): a parameter of
   `data/protected-kargs.conf` that the new version no longer names stays on the boot entry, unlike with bootc, and the journal
   says so; it goes only when the new version gives it another value (a new `lsm=` list). `image/build/rollback-check.py` stops
   the build for a program that may take a protected parameter away, and it lets this one pass for that reason (`KNOWN_WORDS`).
@@ -3656,8 +3658,9 @@ Open decisions that only the project's owner can take are not recorded here unti
 **The protected entry imports no system credentials (2026-12-16)**
 
 - **Status:** accepted. UNIT: systemd's source read ([systemd-source.txt](../evidence/fixes/import-credentials/systemd-source.txt))
-  and measured lines judged by the real evaluation (`tests/test_import_credentials.py`, E-241). No VM and no real PC has booted
-  with the word yet: **[UNTESTED]** until the lab case E-242.
+  and measured lines judged by the real evaluation (`tests/test_import_credentials.py`, E-241). No VM and no real PC had booted
+  with the word yet. *Later:* VIRTUAL (E-242, [record](../evidence/fixes/import-credentials/vm-e242/README.md)): a protected boot with the word ignored an SMBIOS credential
+  that carried a unit, the General entry imported it; not on a PC.
 - **Context:** systemd imports system credentials from the SMBIOS type 11 OEM strings on every PC, from qemu's fw_cfg, from
   the kernel command line and from the initrd, in the initrd and again after it. The credentials `systemd.extra-unit.*` and
   `systemd.unit-dropin.*` add units and drop-ins. Firmware writes the OEM strings, the measured command line does not show
@@ -3697,7 +3700,10 @@ Open decisions that only the project's owner can take are not recorded here unti
 
 - **Status:** accepted. UNIT: the real verifier with simulated TPM keys (`tests/test_tpm_identity.py`, E-246); every EK the
   lab recorded (the eight genuine VIRTUAL vectors in `tests/vectors/`, made by swtpm) is that key. No EK public area of a
-  real TPM is recorded, so on real hardware this is **[UNTESTED]**.
+  real TPM is recorded. On real hardware (PHYSICAL, E-280): `check_endorsement_key` accepted the development PC's Intel
+  PTT RSA endorsement key, made as TGOS's agent makes it, as template L-1
+  ([fields](../evidence/physical/first-start-0.1.8-2026-12-16/raw/tpm-ek-template.txt)). A whole session of the `dev`
+  verifier with that TPM has not run (its `met` in E-280 came from 0.1.8's verifier, which predates D-123).
 - **Amended (E-251, fourth audit A4-3):** the L-1 rule checks the public area that the client sends. Only the quote's
   qualifiedSigner, which holds the AK's Qualified Name under the EK, ties those bytes to a key in the TPM. The H-1 key
   has L-1's name algorithm and symmetric key, so the TPM activates a credential made for an L-1-shaped area that carries
@@ -3734,8 +3740,8 @@ Open decisions that only the project's owner can take are not recorded here unti
   with a unique of 256 zero bytes), and a TPM returns the template's fields unchanged in the key's public area. Whether
   the maker's certificate is for that key was checked before D-123 too. On the development PC's Intel PTT the agent's key,
   made this way, matched the maker's RSA certificate and gave `met` (PHYSICAL, E-142 and E-146, before D-123), so that
-  TPM's certified RSA key is the L-1 key. Its public area was not recorded, and the new check has not run on a real TPM
-  (**[UNTESTED]**). A TPM whose maker certified no L-1 RSA EK cannot attest, and a TPM with only ECC EK
+  TPM's certified RSA key is the L-1 key. On 2026-12-16 the check itself accepted that key's template fields (PHYSICAL,
+  E-280, above); the modulus is not recorded. A TPM whose maker certified no L-1 RSA EK cannot attest, and a TPM with only ECC EK
   certificates would be refused. No such TPM is known, but only one physical TPM has been looked at (the development PC's
   Intel PTT, whose RSA 2048 certificate sits at 0x01C00002, the L-1 index). After `TPM2_ChangeEPS` (an
   endorsement-hierarchy clear) the new L-1 key is not certified, as before.
@@ -3828,8 +3834,13 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Consequences:** a PC whose boot entry names its root another way (an LVM name, `PARTUUID=`) fails K-10 and is
   `not_met` in Protected Gaming Mode; K-10's remedy text says so. The rule rests on the kernel's build: a TGOS kernel
   with a built-in initramfs, a built-in command line or an embedded bootconfig would undo it, so a release's kernel
-  configuration should be checked (evidence/fixes/ki150/kernel-config.txt shows 0.1.7 and 0.1.8; no build gate checks it
-  yet). The for-loop read itself stays invisible to K-10. The lasting answer stays evidence from the initrd itself
+  configuration is checked: since E-254 the image build (`check_image_root`) and `tools/bootfiles.py add` refuse a kernel
+  whose `usr/lib/modules/<version>/config` says it was built that way, or that names the options otherwise than Kconfig
+  does (`bootfiles.kernel_config_problems()`; 0.1.7, 0.1.8 and the next bases pass,
+  [record](../evidence/fixes/ki150/README.md#the-build-gate-e-254)). The file is the kernel package's record of its
+  build, not read out of vmlinuz. The development PC's protected entry names its root `root=UUID=` (PHYSICAL, E-280's
+  [cmdline](../evidence/physical/first-start-0.1.8-2026-12-16/raw/cmdline.txt)), so the rule fits it. The for-loop read
+  itself stays invisible to K-10. The lasting answer stays evidence from the initrd itself
   (D-115).
 - **Evidence:** E-253, [tests/test_k10_root_without_initrd.py](../tests/test_k10_root_without_initrd.py),
   [record](../evidence/fixes/ki150/README.md).
