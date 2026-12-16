@@ -10,6 +10,8 @@ Step 6: a fresh install to a disk image (a lab build fact, not started) has the 
 ([step6/](step6/)).
 Step 8: the protected start with `systemd.tpm2_measured_os=1` made systemd store a persistent SRK at `0x81000001` in the VM's
 software TPM ([step8/](step8/)).
+Step 8b: PR 167's head (systemd's measured-OS mode off) made no persistent TPM object; its first protected start before the migration
+came up unpinned, and after `tgos-verity-migrate` the next one was pinned ([step8b/](step8b/)).
 
 ## Step 1: the build (question 1)
 
