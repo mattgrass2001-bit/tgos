@@ -1,0 +1,9 @@
+CAUGHT: raw line read again  FAILED tests/test_pin_initrd_scripts.py::test_the_cap_is_strict_wherever_systemd_runs_the_barriers[tgos.mode="protected"
+CAUGHT: single quotes kept  FAILED tests/test_pin_initrd_scripts.py::test_the_cap_is_strict_wherever_systemd_runs_the_barriers[tgos.mode=prot''ected
+CAUGHT: double quotes kept  FAILED tests/test_pin_initrd_scripts.py::test_the_cap_is_strict_wherever_systemd_runs_the_barriers[tgos.mode="protected"
+CAUGHT: backslashes kept  FAILED tests/test_pin_initrd_scripts.py::test_the_cap_is_strict_wherever_systemd_runs_the_barriers[tgos.mode=prot\\ected
+CAUGHT: only the first line read  FAILED tests/test_pin_initrd_scripts.py::test_on_a_line_that_names_the_protected_word_with_a_tpm_the_cap_must_work[tgos.
+CAUGHT: everything taken out  FAILED tests/test_pin_initrd_scripts.py::test_on_a_line_that_names_the_protected_word_with_a_tpm_the_cap_must_work[tgos.
+CAUGHT: lenient with a TPM  FAILED tests/test_pin_initrd_scripts.py::test_on_a_line_that_names_the_protected_word_with_a_tpm_the_cap_must_work[tgos.
+CAUGHT: strict everywhere  FAILED tests/test_pin_initrd_scripts.py::test_elsewhere_the_cap_is_tried_and_its_failure_ignored[rhgb quiet-True]
+8/8 planted faults caught

@@ -3436,12 +3436,18 @@ Open decisions that only the project's owner can take are not recorded here unti
     its own, as `ostree admin` does (ostree 2026.4 `ot-main.c`; E-231 B5). The first run holds ostree's sysroot lock for
     those minutes, and an update started meanwhile has to wait for it. If post-copy ends without giving the image
     fs-verity, the unit writes the deployment down and leaves it until the next deployment (review RP-3); a filesystem
-    without fs-verity (ext4 without its feature, xfs) answers so at once, and nothing runs.
+    without fs-verity (ext4 without its feature, xfs) answers so at once, and nothing runs. In a lab VM the first run took
+    2 minutes and 27.8 s of CPU, with a memory peak of 2.4 GB as the unit's cgroup counts it, page cache included (E-231
+    step 8b on `c4ebea4`, VIRTUAL; records on the lab branch `wip/lab-pinning-e231-2026-12-16`, to be merged). It runs at
+    `Nice=19` with idle I/O priority.
   - The measurement and the shells' cap use `--graceful` only where the firmware has no TPM 2.0 (no ACPI TPM2 table). Where
     it has one, a failed measurement restarts the PC (`FailureAction=reboot-force`) and a failed cap keeps the shell from
     starting, so PCR 11 cannot stay zero for root to extend the whole sequence (review RV40-1). UNIT, in a sandbox: E-231 C
     tried a VM without a TPM and a masked unit, not a failed extension with a TPM present **[UNTESTED]**. The cap is strict
-    wherever the command line names `tgos.mode=protected` in any form (reviews RP-2, B1).
+    wherever the command line names `tgos.mode=protected` once quotes and backslashes are taken out, a superset of the
+    lines on which systemd's reading has the word and the barriers run (reviews RP-2, B1; RB1-1, E-260). On other starts
+    a shell's cap now extends PCR 11 too where a TPM 2.0 answers, because the script sets `SYSTEMD_FORCE_MEASURE=1`
+    (RB1-2); it touches nothing persistent in the TPM.
   - The image's own copy of `boot-files.json` gets the build's initramfs as `image build VERSION`, only for a kernel the
     list holds for the image. A release adds its initramfs under its version from a lab build before the release run
     ([build-and-test.md](build-and-test.md#publishing-a-version)); `tools/bootfiles.py --registry` reads TGOS's own layers
