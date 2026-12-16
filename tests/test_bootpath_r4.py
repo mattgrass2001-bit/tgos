@@ -523,6 +523,41 @@ def test_ff3_6_guards(case, vector):
     assert c["K-1"].status == FAIL and c["MB-2"].status == FAIL, (case, c["MB-2"].detail)
 
 
+# === two GRUB kernel loads: both layers (E-248 review RR-5) ============================================================
+def _two_kernel_loads(vm: str, extra: str) -> bytes:
+    """The genuine boot with a second GRUB 'linux' command and its kernel_cmdline before the initrd, as GRUB measures them;
+    `extra` is appended to the second pair (the line GRUB would boot, while a reader of the first sees the genuine one)."""
+    raw = S.raw_log(vm)
+    p8 = list(tcg.parse(raw).by_pcr(8))
+    lin = next(e for e in p8 if e.data.startswith(b"grub_cmd: linux "))
+    kc = next(e for e in p8 if e.data.startswith(b"kernel_cmdline: "))
+    second = b""
+    for ev in (lin, kc):
+        text = ev.data.rstrip(b"\x00").decode() + (" " + extra if extra else "")
+        body = text.split(": ", 1)[1]
+        second += S.tcg_event(8, tcg.EV_IPL, text.encode() + b"\x00", body.encode())
+    after = next(e for e in p8 if e.index > kc.index)                    # the initrd command
+    return S.rewrite(raw, insert_before={after.index: second})
+
+
+@pytest.mark.parametrize("extra", ["", "nopti"], ids=["same-line-twice", "second-line-weaker"])
+@pytest.mark.parametrize("vector", PROTECTED)
+def test_two_grub_kernel_loads_fail_in_the_log_and_on_the_boot_path(vfy, vector, extra):
+    """Two 'linux' commands leave the booted kernel and its command line ambiguous. interpret() makes that an anomaly
+    (MB-2, and K-1 through it), and tgos_boot_path() refuses the path on its own (P_NOT_GRUB_LOADED). The review found the
+    second layer guarded by no test: removing `or mb.kernel_loads != 1` changed no verdict. Both are asserted here."""
+    raw = _two_kernel_loads(vector, extra)
+    mb = interp(raw)
+    assert mb.kernel_loads == 2 and any("2 kernel loads" in a for a in mb.anomalies), mb.anomalies
+    bp = measured.tgos_boot_path(mb, S.WK.shims, measured.grub_allowlist())
+    assert any(p.startswith(measured.P_NOT_GRUB_LOADED) for p in bp.problems), bp.problems
+    c = local_checks(vector, raw, S.WK)
+    assert {k: c[k].status for k in ("MB-2", "K-1", "K-10")} == {"MB-2": FAIL, "K-1": FAIL, "K-10": FAIL}
+    assert measured.P_NOT_GRUB_LOADED in c["K-1"].detail, c["K-1"].detail
+    res = honest(vfy, vector, raw)
+    assert verdict(res)["state"] == "not_met" and {"MB-2", "K-1"} <= set(verdict(res)["failing"]), verdict(res)
+
+
 # === FF3-8: PCR 7 SPDM device policy and device authority (TCG PFP 1.06) ============================================
 def _spdm_boot(policy_where: str = "before separator", authority_name: tuple[str, str] = (DEVDB_GUID, "devdb"),
                authority_type: int = EV_SPDM_AUTHORITY, der: bytes | None = None, vm: str = PROT) -> bytes:
