@@ -55,8 +55,9 @@ flags is **VIRTUAL**: it comes from the lab's event logs.
   - another drop-in for Fedora's unit is in `/usr/lib` or in `/etc/systemd/user`.
 
   Fedora's system unit `grub-boot-indeterminate.service` runs `grub2-editenv`, not `grub2-set-bootflag`
-  ([source](sources/fedora-45-grub-boot-indeterminate.service)), so it does not trip the check. The real base is first checked by
-  this PR's image builds.
+  ([source](sources/fedora-45-grub-boot-indeterminate.service)), so it does not trip the check. On the real base (Bazzite
+  45.20261207) both image builds of PR 123 passed with the check, at 5d6f944: greenboot's program and its enabled check are there, and
+  no other file names `grub2-set-bootflag` (GitHub's image checks; the build's own log was not kept).
 - Not looked at: helper scripts that a unit runs, and drop-ins that a person adds later in `/etc`, `/run` or a home directory. Such a
   drop-in can reset the condition. The drop-in is a default, not a lock.
 
