@@ -14,9 +14,9 @@ Step 8b: PR 167's head (systemd's measured-OS mode off) made no persistent TPM o
 came up unpinned, and after `tgos-verity-migrate` the next one was pinned ([step8b/](step8b/)).
 Step 9: an ISO install of the same build left every object without fs-verity and has the same `.ostree.cfs` as the update
 ([step9/](step9/)).
-Step 10: on a start with the migration running no login answered until it ended; post-copy held the sysroot lock, `bootc status`
-timed out and `ostree config` hung in the remount's sync; a hard reset 30 s in and a clean reboot 10 s in both left an unpinned start that
-came up; the third try took 12 min 37 s; the fourth start was pinned ([step10/](step10/)).
+Step 10: on a start with the migration running no login answered until TuneD's start had failed; post-copy held the sysroot lock,
+`bootc status` timed out and `ostree config` waited in the kernel; a hard reset about 35 s in and a clean reboot 10 s in both left an
+unpinned start that came up; the third try took 12 min 37 s; the fourth start was pinned ([step10/](step10/)).
 
 ## Step 1: the build (question 1)
 
