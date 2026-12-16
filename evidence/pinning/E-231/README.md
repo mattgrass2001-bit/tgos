@@ -1,4 +1,4 @@
-# E-231: the deployment-pinning prototype (D-115, PROTOTYPE) in a lab VM: steps 1 to 5 and 7, cases A to C (VIRTUAL, 2026-12-16)
+# E-231: the deployment-pinning prototype (D-115, PROTOTYPE) in a lab VM: steps 1 to 8, cases A to C (VIRTUAL, 2026-12-16)
 
 The VM case of [HANDOFF-pinning-prototype.md](../../../HANDOFF-pinning-prototype.md), on the prototype exactly at
 **d1476ef4278b03dbe4253516673189795fb90612** (PR 130's head when it was fetched with `git fetch origin refs/pull/130/head`; the
@@ -6,7 +6,8 @@ branch `claude/project-thread-sai1d1` had been deleted). Level: **VIRTUAL**. **S
 no `fsverity` program, so the migration cannot run as written. Case A (below) then started the new protected entry without the
 migration, as an updated PC would: **it does not start.** Case B migrated with ostree's own `ostree admin post-copy`, and case C ran
 steps 5 and 7 after it, a layered package and `systemd.crash_action=reboot`. The initramfs's reproducibility: [repro/](repro/).
-Step 6 (another machine's `.ostree.cfs`): a fresh install gives the same digest ([step6/](step6/)).
+Step 6: a fresh install to a disk image (a lab build fact, not started) has the same `.ostree.cfs` digest as the updated VM
+([step6/](step6/)).
 Step 8: the protected start with `systemd.tpm2_measured_os=1` made systemd store a persistent SRK at `0x81000001` in the VM's
 software TPM ([step8/](step8/)).
 
@@ -241,11 +242,14 @@ started it again. **It did not fall back to the other entry**: a restart loop, a
 ## What this means for the open questions
 
 An independent review of these records found 25 points, all confirmed and changed ([review-records.md](review-records.md)).
-All VIRTUAL, one VM (`tgos-dev`), one run of each case unless said otherwise.
+All VIRTUAL, one VM (`tgos-dev`), one run of each case unless said otherwise; repro/ and step 6's fresh side are lab build facts.
 
 - **Question 3 (migration):** the image has no `fsverity` program and the repository does not do it by itself, but ostree's own
   `ex-integrity.fsverity=maybe` and `ostree admin post-copy` do it (case B), once if the setting is kept. Without the migration the
   first protected start does not come up (case A); with it, it does (step 5). A layered package works afterwards (case C).
+- **Question 2 (one digest per image):** a fresh `bootc install-to-filesystem` of the image (not started) and the updated VM have the
+  same `.ostree.cfs`, byte for byte, although their ostree commits differ (step 6); an ISO install and CI computing the digest were not
+  tried.
 - **Question 4 (a protected start):** after the migration, `/` is mounted with `verity=require`, and PCR 11 reads `enter-initrd`,
   `tgos-deployment:composefs-verity:cfs-sha256:<D>`, `leave-initrd`, `sysinit`, `ready`, with `<D>` the booted `.ostree.cfs`'s
   SHA-256 and the replay equal to PCR 11 (step 5). A locally layered deployment's word names its own image, not the image's

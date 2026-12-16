@@ -28,7 +28,11 @@ already there). Both setup units report `ConditionResult=yes`; their unit files 
 0.1.8's protected start, without the word, made none of this.
 
 What it means: a TGOS release whose protected entry carries `systemd.tpm2_measured_os=1` would, on its first protected start, make
-systemd store an SRK at `0x81000001` when none is there, which TGOS's rule forbids on a TPM that another OS shares. What systemd does
-on a PC where another OS already keeps an object at `0x81000001` was not tried **[UNTESTED]**. The fix is a design question for the
+systemd store an SRK at `0x81000001` when none is there. The project's rule 5 forbids persistent handles on the development PC; no
+invariant or decision yet says whether a release may do this on users' TPMs. Until that is settled, the prototype's protected entry
+must not be started on the development PC. TCG's provisioning guidance names `0x81000001` for the SRK, so on a TPM that Windows set up
+an object may well be there already (expected, not seen); what systemd does then was not tried **[UNTESTED]**. The fix is a design question for the
 real change (for example masking the two setup units on protected entries, or a TGOS-owned measurement that does not need
 `ConditionSecurity=measured-os`); not tried here.
+
+An independent review of the step 6 and step 8 records found 9 points, all confirmed and changed ([review](../review-step6-step8.md)).
