@@ -10,7 +10,7 @@ tool wrote it ([report.md](report.md), [raw/](raw/)). Level: **PHYSICAL**, one s
 - The status check during the start: `met` at 13.0 s, after waiting 0.11 s for `plymouthd` (KI-01's fix in 0.1.8).
 - No `CryptographyDeprecationWarning` (KI-02); `sudo tgos status`: exit 0, `met`.
 - The graphics card: "runtime power management switched off for this boot" (KI-80's rule), `power/control` on, no
-  `amdgpu.runpm=0`, the owner's `amdgpu.ppfeaturemask` kept. A graphical session came up (the owner logged in).
+  `amdgpu.runpm=0`, the owner's `amdgpu.ppfeaturemask` kept. The owner was logged in to a graphical session when the report ran (seen with `loginctl`, not stored in this folder).
 - greenboot passed (`boot_success=1`, no count). At this first start greenboot found `/boot` read-write: "Initial /boot mount
   state: rw", "/boot is already rw; no remount needed" ([greenboot.txt](raw/greenboot.txt)); it also says "System detected as
   rpm-ostree" (the PC has local rpm-ostree changes, counted in [versions.txt](raw/versions.txt)).
