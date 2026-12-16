@@ -566,7 +566,10 @@ python3 -I tools/bootfiles.py verify
 
 Each `NEW_..._BASE` is the pinned reference from `lab/bases.sh` (`ghcr.io/ublue-os/bazzite@sha256:...`). `--registry` streams
 only the kernel and initramfs layers (Bazzite's layers are zstd: the `zstd` command must be installed) and checks every
-digest; `--root DIR` reads a mounted image instead (`podman image mount`). The values of the 0.1.8 bases equal those of the
+digest; `--root DIR` reads a mounted image instead (`podman image mount`). Both also read the kernel's
+`usr/lib/modules/<version>/config`: `add` refuses a kernel built with an initramfs, kernel parameters or a boot
+configuration of its own, because K-10's D-125 rule does not hold for it, and the image build stops on such a kernel too
+(E-254, [record](../evidence/fixes/ki150/README.md#the-build-gate-e-254)). The values of the 0.1.8 bases equal those of the
 published 0.1.8 images (E-211, [record](../evidence/fixes/boot-files/README.md)). When a version is published, add its
 release name and the published digests to the entries it uses (`add --published ghcr.io/OWNER/tgos@sha256:...`, the same
 command with the image's own reference); `tests/test_boot_files.py` checks that every version in
