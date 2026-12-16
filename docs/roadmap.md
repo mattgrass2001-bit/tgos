@@ -45,7 +45,7 @@ with its level today:
 - **Genuine boot vectors of kernel 7.3.6** (KI-28): captured in the release run (E-144,
   [record](../evidence/M5/0.1.8/handoff-8c/README.md)); still to be put into `tests/vectors/` under new names, because the 7.3.5
   vectors stay for 0.1.7, so that a unit test reads them.
-- **One installation by hand from the 0.1.8 interactive ISO** next to a Windows-like disk, and one on an empty disk (step 8 (b) of the release run, not done; [disk.sh](../evidence/fixes/real-pc/installer/tools/disk.sh), [rtc-watch.py](../evidence/fixes/real-pc/installer/tools/rtc-watch.py)).
+- **One installation by hand from the 0.1.8 interactive ISO** next to a Windows-like disk, and one on an empty disk (step 8 (b) of the release run; *later:* the empty disk done in a lab VM, E-208, VIRTUAL, [record](../evidence/M5/0.1.8/iso-by-hand/README.md), where `bootc upgrade --check` reports the running version as a 5.0 GB update but the first update receives 147 KB and stages nothing; next to Windows' partitions done too, the NTFS partitions and `EFI/Microsoft` unchanged; [disk.sh](../evidence/fixes/real-pc/installer/tools/disk.sh), [rtc-watch.py](../evidence/fixes/real-pc/installer/tools/rtc-watch.py)).
 - **On the real PC, at its first start of 0.1.8** (PHYSICAL once seen; task 3): `journalctl -b -u tgos-status` names the wait or nothing,
   there is no `CryptographyDeprecationWarning`, the dashboard says MET without "Refresh"; the event log of a start is 1,422 bytes longer
   with the key entry, so compare its size with the firmware's log area; on a PC with Windows installed from the 0.1.8 ISO, check
