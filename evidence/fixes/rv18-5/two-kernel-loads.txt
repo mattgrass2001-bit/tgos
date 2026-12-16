@@ -1,0 +1,16 @@
+$ PYTHONPATH=src python3 evidence/fixes/rv18-5/tools/two_kernel_loads_probe.py .      # dev 33f947a
+tgos-dev-protected {'MB-2': 'fail', 'K-1': 'fail', 'K-6': 'pass', 'K-10': 'fail'}
+   K-1: event-log anomalies (see MB-2); boot path: the kernel was not loaded by GRUB: PCR 8 holds no single GRUB 'linux' command paired with its kernel command line.
+tgos-0.1.8-protected {'MB-2': 'fail', 'K-1': 'fail', 'K-6': 'pass', 'K-10': 'fail'}
+   K-1: event-log anomalies (see MB-2); boot path: the kernel was not loaded by GRUB: PCR 8 holds no single GRUB 'linux' command paired with its kernel command line.
+
+$ same with PYTHONPATH at a copy of src/ without 'or mb.kernel_loads != 1' (fault F8, the review's G4)
+tgos-dev-protected {'MB-2': 'fail', 'K-1': 'fail', 'K-6': 'pass', 'K-10': 'fail'}
+   K-1: event-log anomalies (see MB-2).
+tgos-0.1.8-protected {'MB-2': 'fail', 'K-1': 'fail', 'K-6': 'pass', 'K-10': 'fail'}
+   K-1: event-log anomalies (see MB-2).
+
+Whole suite with that fault, before the new test (only the two tests that assert src/'s own path fail, as with any copy of src/):
+FAILED tests/test_boot_files.py::test_the_verifier_reads_its_own_list
+FAILED tests/test_tpm_info.py::test_the_windows_precheck_reads_the_tpm_with_the_same_bytes
+2 failed, 6022 passed, 66 skipped in 270.17s (0:04:30)

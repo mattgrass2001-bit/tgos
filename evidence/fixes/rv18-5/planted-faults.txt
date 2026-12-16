@@ -1,0 +1,32 @@
+$ python3 -I evidence/fixes/rv18-5/tools/planted_faults.py <repo> <scratch>   # dev 33f947a + this change, 2026-12-16
+CONTROL (no fault): 143 passed, 468 deselected in 21.11s
+F1 SB-3: a truncated signature list header is read as the end of the list: 2 failed, 141 passed, 468 deselected in 5.09s
+    tests/test_audit_policy.py::test_sb3_a_bound_moklist_with_trailing_bytes_fails_sb3_with_the_reason[0.1.8]
+    tests/test_audit_policy.py::test_sb3_the_real_verifier_signs_not_met_for_a_bound_moklist_it_cannot_read[0.1.8]
+F2 K-6: microcode.amd_sha_check=off not counted: 1 failed, 142 passed, 468 deselected in 4.46s
+    tests/test_round4c.py::test_d4bp1_through_the_real_verifier_on_the_genuine_protected_line[0.1.8]
+F3 SB-1: a PCR 7 configuration event after the separator is not unexplained: 2 failed, 141 passed, 468 deselected in 5.75s
+    tests/test_audit_policy.py::test_sb1_an_authority_relabelled_as_configuration_or_separator_fails_sb2[0.1.8-as-configuration-after-the-separator]
+    tests/test_audit_policy.py::test_sb1_the_real_verifier_signs_an_sb2_failure_for_a_relabelled_authority[0.1.8-as-configuration-after-the-separator]
+F4 SB-1: an odd PCR 7 separator is not unexplained: 3 failed, 140 passed, 468 deselected in 4.53s
+    tests/test_audit_policy.py::test_sb1_an_authority_relabelled_as_configuration_or_separator_fails_sb2[0.1.8-as-second-separator]
+    tests/test_audit_policy.py::test_sb1_the_real_verifier_signs_an_sb2_failure_for_a_relabelled_authority[0.1.8-as-second-separator]
+    tests/test_audit_policy.py::test_holds_a_lone_pcr7_separator_with_data_other_than_zero_fails_sb2[0.1.8]
+F5 SB-2/K-1: a firmware db CA verifying after shim is not a wrong role: 11 failed, 132 passed, 468 deselected in 5.80s
+    tests/test_audit_policy.py::test_sb2_k1_fails_when_shim_verified_the_kernel_with_a_firmware_db_ca[0.1.8-microsoft-uefi-ca-2011]
+    tests/test_audit_policy.py::test_sb2_k1_fails_when_shim_verified_the_kernel_with_a_firmware_db_ca[0.1.8-microsoft-uefi-ca-2023]
+    tests/test_audit_policy.py::test_sb2_k1_fails_when_shim_verified_the_kernel_with_a_firmware_db_ca[0.1.8-microsoft-option-rom-uefi-ca-2023]
+    tests/test_audit_policy.py::test_sb2_the_real_verifier_gives_not_met_for_a_kernel_verified_by_microsofts_uefi_ca[0.1.8]
+F6 K-1/MB-2: every GRUB digest is allowlisted (as the first listed build): 42 failed, 101 passed, 468 deselected in 5.16s
+    tests/test_bootpath_r4.py::test_ff3_1_local_status_after_rollback_accepts_the_grub_another_installed_deployment_lists[0.1.8]
+    tests/test_bootpath_r4.py::test_ff3_1_without_another_deployment_the_unlisted_grub_is_named_with_the_bootupd_reason[0.1.8]
+    tests/test_bootpath_r4.py::test_ff3_1_etc_dropin_is_used_only_when_every_entry_passes_the_checks[0.1.8-None]
+    tests/test_bootpath_r4.py::test_ff3_1_etc_dropin_is_used_only_when_every_entry_passes_the_checks[0.1.8-foreign
+F7 K-6: nopti not counted: 1 failed, 142 passed, 468 deselected in 4.72s
+    tests/test_verdict_r4b.py::test_dv_r04b_equivalents_on_the_genuine_protected_line_are_not_met[0.1.8-nopti]
+F8 boot path: two GRUB kernel loads are no longer refused there (review RR-5, G4): 2 failed, 141 passed, 468 deselected in 4.24s
+    tests/test_bootpath_r4.py::test_two_grub_kernel_loads_fail_in_the_log_and_on_the_boot_path[0.1.8-same-line-twice]
+    tests/test_bootpath_r4.py::test_two_grub_kernel_loads_fail_in_the_log_and_on_the_boot_path[0.1.8-second-line-weaker]
+F9 MB-2: two GRUB kernel loads are no longer an anomaly: 2 failed, 141 passed, 468 deselected in 4.92s
+    tests/test_bootpath_r4.py::test_two_grub_kernel_loads_fail_in_the_log_and_on_the_boot_path[0.1.8-same-line-twice]
+    tests/test_bootpath_r4.py::test_two_grub_kernel_loads_fail_in_the_log_and_on_the_boot_path[0.1.8-second-line-weaker]

@@ -1,0 +1,5 @@
+FAILED tests/test_image_runtime.py::test_sysctl_unit_leaves_the_measured_values_in_run_sysctl_d[0.1.8]
+FAILED tests/test_image_runtime.py::test_sysctl_rerun_restores_and_is_idempotent[0.1.8]
+FAILED tests/test_image_runtime.py::test_sysctl_dropin_uses_the_last_occurrence_and_only_values_in_force[0.1.8]
+FAILED tests/test_image_runtime.py::test_sysctl_protected_anywhere_on_the_line_like_the_unit_condition[0.1.8]
+4 failed, 600 passed, 3 skipped in 12.21s
