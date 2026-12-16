@@ -15,11 +15,20 @@ REPORT_DIR=/usr/share/tgos/build
 install -d -m 0755 "$REPORT_DIR"
 
 # Fingerprint of the protected boot path BEFORE our changes (compared again at the end).
+# PROTOTYPE (D-115, wip/pinning-prototype): TGOS builds its own initramfs, so the fingerprint leaves out initramfs.img; the
+# kernel, modules, shim and GRUB must still be the base's.
 boot_path_digest() {
-  find /usr/lib/modules /usr/lib/efi /usr/lib/bootupd /usr/lib/ostree-boot /boot -xdev -type f 2>/dev/null \
+  find /usr/lib/modules /usr/lib/efi /usr/lib/bootupd /usr/lib/ostree-boot /boot -xdev -type f ! -name initramfs.img 2>/dev/null \
     | LC_ALL=C sort | xargs -r sha256sum | sha256sum | cut -d' ' -f1
 }
 BOOT_BEFORE=$(boot_path_digest)
+
+# --- 0. PROTOTYPE (D-115, question 1): does the base's own dracut command reproduce the base's initramfs? ------------
+{ echo "# the base's initramfs, and the base's dracut command run again before any TGOS change"
+  sha256sum /usr/lib/modules/*/initramfs.img
+  bash "$CTX/image/build/build-initramfs.sh" rebuild-base /var/tmp/base-rebuild.img >/dev/null 2>"$REPORT_DIR/initramfs-rebuild-base.log" \
+    && sha256sum /var/tmp/base-rebuild.img || echo "rebuild failed: see initramfs-rebuild-base.log"
+  rm -f /var/tmp/base-rebuild.img; } | tee "$REPORT_DIR/initramfs-reproducible.txt"
 
 # --- 1. runtime dependencies (present in the base today; installed only if a future base drops them) --------
 NEED=(python3 python3-cryptography python3-pyyaml tpm2-tools mokutil grub2-tools grub2-tools-minimal util-linux systemd)
@@ -180,6 +189,9 @@ grep -qx 'After=ostree-finalize-staged.service rpm-ostreed.service' "$u" || { ec
 [[ "$(ujust --show check-anticheat)" == *"ujust tgos-mode general"* ]] || { echo "ujust check-anticheat is not TGOS's recipe" >&2; exit 1; }
 just --justfile /usr/share/ublue-os/just/96-bazzite-anticheat.just --show check-anticheat >/dev/null
 python3 -I -c 'import sys; sys.path.insert(0, "/usr/lib/tgos/src"); from tgos.policy.wellknown import WellKnownKeys; print(len(WellKnownKeys.load().keys), "well-known keys")'
+# --- 7c. PROTOTYPE (D-115): TGOS's own initramfs, with the tgos-pin dracut module --------------------------------------
+bash "$CTX/image/build/build-initramfs.sh" tgos 2>"$REPORT_DIR/initramfs-tgos.log" | tee "$REPORT_DIR/initramfs-tgos.txt"
+
 BOOT_AFTER=$(boot_path_digest)
 echo "boot path digest before=$BOOT_BEFORE after=$BOOT_AFTER" | tee "$REPORT_DIR/boot-path-digest.txt"
 [[ "$BOOT_BEFORE" == "$BOOT_AFTER" ]] || { echo "boot payload changed by the TGOS build - refusing" >&2; exit 1; }
@@ -188,6 +200,23 @@ echo "boot path digest before=$BOOT_BEFORE after=$BOOT_AFTER" | tee "$REPORT_DIR
 # The image's own list (data/reference/boot-files.json) must name this variant's kernel and initramfs as they are here, by their PCR 4 and
 # PCR 9 digests: an image whose files it does not list would boot to K-10 FAIL. At a change of base, add the new base's values first
 # (tools/bootfiles.py add, docs/build-and-test.md "Changing the base").
+# PROTOTYPE (D-115): the image's own list gets this build's kernel and initramfs (release "prototype"), so that local
+# status's K-10 knows them; a remote verifier needs them in its own copy.
+TGOS_VARIANT="$TGOS_VARIANT" BASE_IMAGE="$BASE_IMAGE" python3 -I -B - <<'PY'
+import json, os, sys
+from pathlib import Path
+sys.path.insert(0, "/usr/lib/tgos/src")
+from tgos.policy.bootfiles import IMAGES, image_boot_files
+path = Path("/usr/lib/tgos/data/reference/boot-files.json")
+data = json.loads(path.read_text())
+for b in image_boot_files(Path("/")):
+    data["entries"].append({"image": IMAGES[os.environ["TGOS_VARIANT"]], "kernel_version": b["kernel_version"],
+                            "base": os.environ["BASE_IMAGE"], "vmlinuz_sha256": b["vmlinuz_sha256"],
+                            "vmlinuz_authenticode_sha256": b["vmlinuz_authenticode_sha256"], "vmlinuz_size": b["vmlinuz_size"],
+                            "initrd": b["initrd"], "releases": ["prototype"], "published_images": [], "withdrawn": ""})
+    print("boot files: prototype entry", b["kernel_version"], "initramfs", b["initrd"][0]["sha256"])
+path.write_text(json.dumps(data, indent=2) + "\n")
+PY
 TGOS_VARIANT="$TGOS_VARIANT" python3 -I -B - <<'PY' | tee "$REPORT_DIR/boot-files.txt"
 import os, sys
 from pathlib import Path

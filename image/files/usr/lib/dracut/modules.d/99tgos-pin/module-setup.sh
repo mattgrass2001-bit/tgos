@@ -1,0 +1,38 @@
+#!/bin/bash
+# TGOS deployment pin (D-115, PROTOTYPE on wip/pinning-prototype; research/deployment-pinning.md). Added only when asked
+# (dracut --add tgos-pin, image/build/build-initramfs.sh).
+# - tgos-pin-config.service: on tgos.mode=protected boots, /etc/ostree/prepare-root.conf asks ostree-prepare-root for
+#   composefs with fs-verity (overlayfs verity=require on every file behind /usr). Other boots keep the base's config.
+# - tgos-measure-deployment.service: measures the mounted deployment's composefs image into PCR 11 between systemd's
+#   enter-initrd and leave-initrd barriers (systemd-pcrphase-initrd.service), under ConditionSecurity=measured-os.
+# - tgos-pcr-cap.conf: the emergency and rescue shells first extend PCR 11 with tgos-emergency, so no later value is right.
+# - The initrd keeps the base's prepare-root.conf (enabled = yes); the image's own file asks for verity at deploy time, so
+#   ostree writes every file's digest into the composefs image.
+
+check() {
+    require_binaries fsverity readlink /usr/lib/systemd/systemd-pcrextend || return 1
+    return 255
+}
+
+depends() {
+    echo ostree systemd-pcrextend
+    return 0
+}
+
+install() {
+    inst_multiple fsverity readlink
+    inst_simple "$moddir/tgos-measure-deployment.sh" /usr/libexec/tgos-measure-deployment
+    inst_simple "$moddir/tgos-pin-config.sh" /usr/libexec/tgos-pin-config
+    chmod 0755 "$initdir/usr/libexec/tgos-measure-deployment" "$initdir/usr/libexec/tgos-pin-config"
+    inst_simple "$moddir/tgos-measure-deployment.service" "$systemdsystemunitdir/tgos-measure-deployment.service"
+    inst_simple "$moddir/tgos-pin-config.service" "$systemdsystemunitdir/tgos-pin-config.service"
+    local u
+    for u in emergency rescue dracut-emergency; do
+        inst_simple "$moddir/tgos-pcr-cap.conf" "$systemdsystemunitdir/$u.service.d/tgos-pcr-cap.conf"
+    done
+    # 98ostree copied the image's prepare-root.conf (verity); the initrd keeps the base's 'yes' for General boots.
+    install -D -m 0644 "$moddir/prepare-root-initrd.conf" "$initdir/usr/lib/ostree/prepare-root.conf"
+    rm -f "$initdir/etc/ostree/prepare-root.conf"
+    $SYSTEMCTL -q --root "$initdir" add-wants initrd-root-fs.target tgos-pin-config.service
+    $SYSTEMCTL -q --root "$initdir" add-wants initrd.target tgos-measure-deployment.service
+}
