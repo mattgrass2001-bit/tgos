@@ -277,21 +277,21 @@ def test_tpm2_one_tpm_has_one_pseudonym_as_tpm2b_public_and_as_bare_tpmt_public(
 
 def test_tpm2_report_mode_bytes_that_nothing_checks_mint_no_new_pseudonym(tmp_path):
     """Library default (qualified_signer 'report'): authPolicy, object attributes and an explicit exponent 65537 (0 means
-    the same) are not checked against the certificate, so one certified EK key could get any number of trusted
-    pseudonyms. The pseudonym is computed over the key alone."""
+    the same key value) are not checked against the certificate, so one certified EK key could get any number of trusted
+    pseudonyms. The pseudonym is computed over the key alone. Since D-123 (E-246) the verifier refuses every EK area
+    but the TCG template L-1, so these variants get no session at all, and so no pseudonym."""
     tpm = ph.QNTPM(tmp_path / "tpm")
     v = ph.verifier_for(tpm, tmp_path / "state")
     assert _ek_area(tpm) == tpm.ek_public                                       # the helper builds the TPM's own EK
-    variants = [tpm.ek_public, _ek_area(tpm, policy=hashlib.sha256(b"any policy").digest()),
+    variants = [_ek_area(tpm, policy=hashlib.sha256(b"any policy").digest()),
                 _ek_area(tpm, policy=b""), _ek_area(tpm, extra_attributes=s.OA_NO_DA | s.OA_USER_WITH_AUTH),
                 _ek_area(tpm, exponent=65537)]
-    assert len(set(variants)) == len(variants)
-    seen = set()
+    assert len(set(variants + [tpm.ek_public])) == len(variants) + 1
+    r = _appraise_with_ek(v, tpm, tpm.ek_public)
+    assert r["verdicts"]["hardware_trust"] == "virtual" and r["subject"]["ek_pseudonym"]
     for ek in variants:
-        r = _appraise_with_ek(v, tpm, ek)
-        assert r["verdicts"]["hardware_trust"] == "virtual"
-        seen.add(r["subject"]["ek_pseudonym"])
-    assert len(seen) == 1, f"one certified EK key got {len(seen)} different trusted pseudonyms"
+        with pytest.raises(service.VerifierError, match="D-123"):
+            _appraise_with_ek(v, tpm, ek)
 
 
 def test_tpm2_the_pseudonym_is_an_hmac_of_the_eks_public_key_with_a_label(tmp_path):

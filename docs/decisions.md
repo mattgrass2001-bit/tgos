@@ -139,6 +139,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-120](#d-120) | The verifier accepts only RSA attestation keys: an elliptic-curve AK is refused, because the ECDSA and ECSchnorr signing of Intel's fTPM and ST33 TPMs before their fixes gives the key away (TPM-Fail) | accepted; UNIT (a simulated TPM with an ECDSA AK through the real verifier) | 2026-12-16 |
 | [D-121](#d-121) | A verifier check, K-11, reads which deployment the initrd reported in PCR 11 (D-115); it is shown and not counted, and it passes only for an initrd that a lab run showed to measure the deployment | accepted; UNIT (simulated logs and a simulated TPM through the real verifier); no release measures a deployment yet | 2026-12-16 |
 | [D-122](#d-122) | The protected entry turns systemd's import of system credentials off (`systemd.import_credentials=no`); K-6 counts a word that switches it back on, and not yet the word's absence | accepted; UNIT (source reading and the real evaluation of measured lines); [UNTESTED] in a booted VM (lab case E-242) | 2026-12-16 |
+| [D-123](#d-123) | The verifier takes only the TCG RSA 2048 endorsement key of template L-1, so one TPM has one `ek_pseudonym` | accepted; UNIT (the real verifier, simulated TPM keys; the lab's VIRTUAL EKs are L-1); real hardware **[UNTESTED]** | 2026-12-16 |
 
 ## Records
 
@@ -3495,7 +3496,8 @@ Open decisions that only the project's owner can take are not recorded here unti
      shown safe, and a list of makers would need upkeep for no gain, since TGOS makes RSA AKs.
   2. Refusing by firmware version: no source maps it to the fix (see Context).
   3. Refusing ECC EKs too: an EK only decrypts (credential activation with an ECC EK is ECDH, not a signature), and
-     TPM-Fail is about signing. Not changed; an ECC EK stays accepted.
+     TPM-Fail is about signing. Not changed; an ECC EK stays accepted. (Later refused for another reason: one TPM, one
+     identity, [D-123](#d-123).)
 - **Consequences:** a third-party agent that makes an ECC AK gets an error at session start, as for the other AK refusals.
   The ECDSA branch of `quote.verify_signature` stays but is no longer reached by `verify_quote`.
 - **Evidence:** E-238, [tests/test_ak_ecc_refused.py](../tests/test_ak_ecc_refused.py),
@@ -3584,3 +3586,49 @@ Open decisions that only the project's owner can take are not recorded here unti
   Fedora's patches to systemd 262.1 were not read.
 - **Evidence:** E-241, [tests/test_import_credentials.py](../tests/test_import_credentials.py),
   [record](../evidence/fixes/import-credentials/README.md).
+
+### D-123
+
+**One TPM, one identity: the verifier takes only the RSA 2048 EK of template L-1 (2026-12-16)**
+
+- **Status:** accepted. UNIT: the real verifier with simulated TPM keys (`tests/test_tpm_identity.py`, E-246); every EK the
+  lab recorded (the eight genuine VIRTUAL vectors in `tests/vectors/`, made by swtpm) is that key. No EK public area of a
+  real TPM is recorded, so on real hardware this is **[UNTESTED]**.
+- **Context:** `subject.ek_pseudonym` is how a relying party bans or rate-limits a TPM ([D-041](#d-041)), and the protocol
+  said that one TPM has one. But a TPM carries one endorsement key per TCG template its maker certified, and the verifier
+  took RSA and ECC EKs alike. The development PC's Intel PTT holds three certified EKs, RSA 2048, ECC P-256 and ECC P-384
+  ([chain](../evidence/physical/intel-ptt-ek-chain.md), PHYSICAL), so its owner could present three unrelated pseudonyms, each
+  `met` with physical trust (third audit, A-1, [KI-148](known-issues.md)). TGOS's agent always recreates the RSA EK of the
+  TCG EK Credential Profile's template L-1 (`tpm2_createek -G rsa`) and reads its certificate at NV index 0x01C00002, or asks
+  the maker's service, which issues certificates for that key.
+- **Decision:** `create_session` refuses every EK whose public area is not template L-1, compared field by field: RSA 2048,
+  nameAlg SHA-256, objectAttributes 0x000300B2, authPolicy PolicySecret(TPM_RH_ENDORSEMENT), AES-128-CFB, no scheme, the
+  exponent written as 0, and a 2048-bit modulus (`structures.check_endorsement_key`). A TPM derives a primary key from its
+  endorsement seed and the whole template, so it has one key of this template, and the profile gives that key one
+  certificate index. Keys of the same shape with another unique value can be made by a PC's owner, but no maker certifies
+  them, so they cannot give `met`. The high-range RSA 2048 template H-1 (certificate at 0x01C00012) is a different key: it
+  sets userWithAuth (objectAttributes 0x000300F2) and its authPolicy is PolicyB (TCG EK Credential Profile 2.6, Tables 2
+  and 4), so the comparison refuses it. One TPM therefore has one key the verifier takes, and one pseudonym.
+- **Why:** it makes the protocol's statement true without asking the attester for anything it can withhold. A TPM can
+  always choose not to show a key, so "the pseudonym of the RSA key when the TPM has one" cannot be enforced; taking only
+  that key can.
+- **Rejected alternatives:**
+  1. Naming the EK's kind in the result and leaving the choice to each relying party: every relying party would have to
+     know to do it, and the development verifier's own statement would stay false.
+  2. One pseudonym over all EKs of a TPM: nothing ties two EKs of one TPM together for a verifier.
+  3. Taking ECC EKs only when the TPM has no RSA EK: the verifier cannot see what a TPM has.
+- **Consequences:** a third-party agent that sends an ECC EK, or an RSA EK of another template (the high-range H-1, for
+  example), gets an error at session start. TGOS's agent is not affected, by construction: `tpm2_createek -G rsa` without
+  `-t` builds the default L-1 template (tpm2-tools `tools/tpm2_createek.c`: "rsa" maps to the L-1 attributes and policy,
+  with a unique of 256 zero bytes), and a TPM returns the template's fields unchanged in the key's public area. Whether
+  the maker's certificate is for that key was checked before D-123 too. On the development PC's Intel PTT the agent's key,
+  made this way, matched the maker's RSA certificate and gave `met` (PHYSICAL, E-142 and E-146, before D-123), so that
+  TPM's certified RSA key is the L-1 key. Its public area was not recorded, and the new check has not run on a real TPM
+  (**[UNTESTED]**). A TPM whose maker certified no L-1 RSA EK cannot attest, and a TPM with only ECC EK
+  certificates would be refused. No such TPM is known, but only one physical TPM has been looked at (the development PC's
+  Intel PTT, whose RSA 2048 certificate sits at 0x01C00002, the L-1 index). After `TPM2_ChangeEPS` (an
+  endorsement-hierarchy clear) the new L-1 key is not certified, as before.
+- **Evidence:** E-246, [tests/test_tpm_identity.py](../tests/test_tpm_identity.py),
+  [record](../evidence/fixes/tpm-identity/README.md). The template values come from the TCG EK Credential Profile for TPM
+  Family 2.0, version 2.6 (the PDF named Revision 23, 16 July 2024, SHA-256 `2d184f9d858f0ab6df54a092883b9db9b01bea2fe7e310f26b542b0fb4eb54fe`), Table 2 (L-1) and
+  Table 4 (H-1).

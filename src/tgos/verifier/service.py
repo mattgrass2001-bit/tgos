@@ -695,9 +695,18 @@ class Verifier:
             ak = s.parse_public(ak_raw)
         except (KeyError, ValueError, s.TPMParseError) as exc:
             raise VerifierError(f"malformed key material: {exc}") from exc
-        problems = s.check_attestation_key(ak)
+        problems = s.check_endorsement_key(ek) + s.check_attestation_key(ak)    # D-123: one identity per TPM
         if problems:
             raise VerifierError("; ".join(problems))
+        # Audit A-2: the cheap shape checks come before the EK chain's signature checks, so a malformed request costs no
+        # signature work.
+        challenge = b""
+        if req.get("challenge") is not None:
+            if not isinstance(req["challenge"], str):
+                raise VerifierError("challenge must be base64 text")
+            challenge = unb64(req["challenge"])
+            if not 8 <= len(challenge) <= 64:
+                raise VerifierError("challenge must be 8..64 bytes")
         if cert:
             # TPM-supplied chain certificates are untrusted inputs: they can only help build a path that still
             # has to end at a configured trust anchor, with every signature verified.
@@ -708,13 +717,6 @@ class Verifier:
                 ek_res.problems.append("the TPM's RSA endorsement key " + s.ROCA_PROBLEM)
             if not self.allow_missing_ek_cert:
                 raise VerifierError("EK certificate required (TPM provenance cannot be established without it)")
-        challenge = b""
-        if req.get("challenge") is not None:
-            if not isinstance(req["challenge"], str):
-                raise VerifierError("challenge must be base64 text")
-            challenge = unb64(req["challenge"])
-            if not 8 <= len(challenge) <= 64:
-                raise VerifierError("challenge must be 8..64 bytes")
         secret = secrets.token_bytes(32)
         id_obj, enc_secret = credential.make_credential(ek, secret, ak.name)
         sid = secrets.token_hex(16)
