@@ -118,7 +118,7 @@ VM answered the [feasibility note](../research/deployment-pinning.md)'s five que
 UNIT), which ran in two lab VMs (E-231 steps 8b and 9, VIRTUAL). The first start that runs the fs-verity migration waits for it and
 ends `degraded` (E-231 steps 8b and 9); the fix is E-263 (on `dev`, UNIT; the lab repeats step 8b's timing), and a release waits for it. Left:
 listing the first release that way; a lab run of the first release build, then `pins_deployment`; a physical protected start; a lab run of the stopped start with
-boot counting and the initrd's restart ([KI-151](known-issues.md); E-273 and E-262 are UNIT); and the decision to count K-11 ([D-121](decisions.md#d-121)).
+boot counting and the initrd's restart, and of a start that panics ([KI-151](known-issues.md), [D-130](decisions.md#d-130); E-273, E-262 and E-265 are UNIT); and the decision to count K-11 ([D-121](decisions.md#d-121)).
 
 ### 7. PCs with an incomplete firmware log
 

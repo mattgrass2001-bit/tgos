@@ -1,0 +1,7 @@
+# Whole unit suite, PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/ bench/tests/ (cloud container, before the last fix):
+FAILED tests/test_hands_on.py::test_every_shell_script_of_the_image_sets_its_own_language
+1 failed, 7003 passed, 67 skipped in 277.28s (0:04:37)
+
+# The one failure (a script's first lines must include 'export LC_ALL=C' on its own line) fixed, then that file and this change's tests run again:
+203 passed, 1 skipped in 6.25s
+# => 7004 passed, 67 skipped in all

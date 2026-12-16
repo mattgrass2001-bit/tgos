@@ -1,0 +1,19 @@
+[Unit]
+Description=TGOS: a kernel panic stops the PC again once this start's health check has passed (D-130)
+Documentation=file:///usr/share/doc/tgos/image-README.md
+# Static unit, linked into greenboot-success.target.wants by the image build. greenboot-success.target is reached only when
+# greenboot's check passed (greenboot 0.16.7: the check is RequiredBy= it and ordered before it); Requisite= keeps this
+# unit from running after a failed check, where the PC should go on restarting on a panic until the count ends (D-135).
+ConditionPathExists=/run/tgos-panic-restart
+Requisite=greenboot-success.target
+After=greenboot-success.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/tgos/tgos-panic-restart-end
+ProtectSystem=strict
+ReadWritePaths=/run
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+NoNewPrivileges=yes
