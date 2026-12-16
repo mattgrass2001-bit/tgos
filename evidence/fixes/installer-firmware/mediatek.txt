@@ -1,0 +1,12 @@
+# E-270 side finding (KI-118): MediaTek Wi-Fi in the published 0.1.8 installer's install.img (sha256 c98fe477...a042e, taken out of part 3 as in E-229)
+# unsquashfs -no-xattrs -lls install.img, counted:
+files under usr/lib/firmware/mediatek/: 0
+MediaTek Wi-Fi drivers (mt76):
+  mt7915/mt7915e.ko.xz
+  mt7921/mt7921e.ko.xz
+  mt7921/mt7921s.ko.xz
+  mt7921/mt7921u.ko.xz
+  mt7925/mt7925e.ko.xz
+  mt7925/mt7925u.ko.xz
+  mt7996/mt7996e.ko.xz
+firmware packages in its rpm database: see ../installer-gpu-firmware/gpu-firmware.txt (no mt7xxx-firmware)

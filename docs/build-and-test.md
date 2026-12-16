@@ -164,7 +164,7 @@ guests.
 | Script | Arguments | What it does, and where it writes |
 |---|---|---|
 | `lab/image-build.sh` | `[--tag TAG] [--build-id ID] [--no-cache] [--evidence DIR] [--evidence-only] [--repro-check] [--base REF@sha256:DIGEST --variant desktop\|nvidia-open]` | builds `localhost/tgos:dev` (or TAG); evidence to `evidence/M4` unless `--evidence DIR` |
-| `lab/image-iso.sh` | `[--qcow2] [--iso] [--iso-unattended] [--all] [--image REF]`, or `--iso-unattended --stock --image REF`; `EVID=DIR`, `BIB_CPUS` (default `0-9`) | the LAB disk image, the installer ISO and the LAB-unattended ISO, into `/srv/tgos-lab/images/tgos/`; evidence to `evidence/M4` unless `EVID`. With `--stock`, a LAB-unattended ISO of a stock Bazzite with only the lab's login and the MOK step, into `/srv/tgos-lab/images/stock-bazzite/` **[UNTESTED]** |
+| `lab/image-iso.sh` | `[--qcow2] [--iso] [--iso-unattended] [--all] [--image REF] [--out DIR] [--replace]`, or `--iso-unattended --stock --image REF`; `EVID=DIR`, `BIB_CPUS` (default `0-9`) | the LAB disk image, the installer ISO and the LAB-unattended ISO, into `/srv/tgos-lab/images/tgos/` (or `--out DIR`); evidence to `evidence/M4` unless `EVID`. For a released version (its installer ISO's checksum is in `release/`) it stops before building if it would write over that version's files in the output folder or into its release-run evidence folder `evidence/M4/<x.y.z>/iso`, unless `--replace`; a developer build that still carries a released version's number goes into its own folder with `--out` (E-206 wrote over 0.1.8's LAB ISO manifest; `tests/test_image_iso_guard.py`). With `--stock`, a LAB-unattended ISO of a stock Bazzite with only the lab's login and the MOK step, into `/srv/tgos-lab/images/stock-bazzite/` **[UNTESTED]** |
 | `lab/iso-interactive-finish.sh` | `IN.iso OUT.iso` | makes bootc-image-builder's installer ISO really interactive (`image-iso.sh` calls it) |
 | `lab/image-inspect.sh` | `iso FILE [NAME] [IMAGE]`, `qcow2 FILE [NAME]` | checks of an ISO or disk image without booting it; `evidence/M4/inspect-NAME.txt` |
 | `lab/image-offline-tests.sh` | `ks\|grubenv\|mokcheck [IMAGE]`, `bootentries BOOTCOPY [IMAGE] [NAME]` | tests inside the built image that boot nothing; `evidence/M4/` |
@@ -352,7 +352,13 @@ What goes into the image and why: [image/README.md](../image/README.md). How it 
    `tgos-45.20261125-tgos.0.1.7-x86_64-installer.iso`: `…-LAB.qcow2` (for lab VMs), `…-installer.iso` (the one for users)
    and `…-LAB-unattended.iso`, each with a `.sha256` file. **Never start a PC from the `LAB-unattended` ISO:** it wipes the
    disk without asking ([image/README.md](../image/README.md#installation-media)). After each ISO build every RPM that
-   bootc-image-builder fetched is checked with Fedora 45's key; the script fails otherwise. `BIB_CPUS` (default `0-9`) limits
+   bootc-image-builder fetched is checked with Fedora 45's key; the script fails otherwise. Since E-270 (on `dev`, not yet in a
+   release) the ISO builds read bootc-image-builder's definitions from `image/installer/bib-defs`, which add Fedora's graphics
+   firmware to the installer ([D-114](decisions.md#d-114)). Each ISO build then stops, and its ISO is renamed
+   `*.FAILED-firmware-check`, unless the build's log says that the folder was read and `tools/installer-firmware-check.py` finds
+   the firmware in the ISO's initrd and install.img. That check needs `unsquashfs` and writes `installer-firmware-NAME.txt` and
+   `bib-defs-NAME.sha256` into the evidence folder. When the pinned bootc-image-builder changes, the folder must change with it
+   (its README). `BIB_CPUS` (default `0-9`) limits
    the CPUs of the build, because each compressor thread needs memory. The two ISOs of 0.1.7 took 10 minutes with
    `BIB_CPUS=0-15` ([log](../evidence/M5/0.1.7/release-run.log), step 3).
 5. **The installer for users.** Git keeps only its checksum: copy `…-installer.iso` and its `.sha256` file to `release/` by
