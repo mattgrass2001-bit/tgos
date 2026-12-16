@@ -73,6 +73,12 @@ if not wanted or "structured-ima" in wanted:
     ok &= run("structured-ima", lambda rng: F.t_ima(F.structured_ima(rng)), save_rng)
 if not wanted or "structured-siglists" in wanted:
     ok &= run("structured-siglists", lambda rng: F.t_signature_lists(F.structured_signature_lists(rng)), save_rng)
+if not wanted or "structured-pcr11" in wanted:      # E-247
+    ok &= run("structured-pcr11", F.t_pcr11_structured, save_rng)
+if not wanted or "pcr11-dict" in wanted:           # E-247
+    ok &= run("pcr11-dict", F.t_pcr11_dict, save_rng)
+if not wanted or "structured-ek" in wanted:        # E-247, review RF2-3
+    ok &= run("structured-ek", lambda rng: F.t_tpm_public(F.structured_ek(rng)), save_rng)
 if not wanted or {"runtime", "http", "verify-result"} & wanted:
     with contextlib.redirect_stdout(io.StringIO()):
         live = F.LiveVerifier()
