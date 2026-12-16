@@ -1,0 +1,9 @@
+ostree ls: -00755 0 0  36424 77e455a8fd69419ed7e4380eee7bf770973281ef695ba447358a54a133c8d467 /usr/bin/true
+object: /sysroot/ostree/repo/objects/77/e455a8fd69419ed7e4380eee7bf770973281ef695ba447358a54a133c8d467.file
+684bc05bc973d1bfec940279475ece99740a78765696fcd3ea2dbd540df16fb5  /sysroot/ostree/repo/objects/77/e455a8fd69419ed7e4380eee7bf770973281ef695ba447358a54a133c8d467.file
+684bc05bc973d1bfec940279475ece99740a78765696fcd3ea2dbd540df16fb5  /usr/bin/true
+mv: exit 0
+f23b44c4f273b303d550d1b6c67183d65c089000bdbfb641fd4b2329c09ff3d7  /sysroot/ostree/repo/objects/77/e455a8fd69419ed7e4380eee7bf770973281ef695ba447358a54a133c8d467.file
+--- reading /usr/bin/true in this start:
+cat: exit 0
+run: exit 0

@@ -1,0 +1,7 @@
+tgos.mode=general
+cat /usr/bin/true: exit 0
+run: exit 0
+f23b44c4f273b303d550d1b6c67183d65c089000bdbfb641fd4b2329c09ff3d7  /usr/bin/true
+0000000  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0 001  \0
+0000020  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0
+0000036
