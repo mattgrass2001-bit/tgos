@@ -3456,7 +3456,7 @@ Open decisions that only the project's owner can take are not recorded here unti
     composefs images; it still looks at every object, so that this is short is expected, not shown: the lab repeats step
     8b's timing on the new build **[UNTESTED]**. If the namespace or the remount fails, post-copy does all of it, as before.
     A PC that is always shut down within 2 minutes of starting never migrates, and its protected starts stay unpinned; a
-    shutdown during the walk or post-copy stops them, and the next start goes on where they stopped. On the old build
+    shutdown during the walk or post-copy stops them, and the next start goes on from what the filesystem had written. On the old build
     (post-copy only, E-231 step 10, VIRTUAL, one run each) a clean reboot 10 s into the migration stopped the unit in 5 ms;
     a hard reset 35 s in kept none of its work (no object had fs-verity afterwards), and in both cases the next start came
     up unpinned and migrated again.
