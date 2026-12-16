@@ -138,6 +138,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-119](#d-119) | The verifier refuses a TPM certificate that its issuer revoked, from a revocation list stored with the trust set and made from the makers' CRLs; it fetches nothing | accepted; UNIT (throw-away keys; the list made from CRLs fetched on 2026-12-16) | 2026-12-16 |
 | [D-120](#d-120) | The verifier accepts only RSA attestation keys: an elliptic-curve AK is refused, because the ECDSA and ECSchnorr signing of Intel's fTPM and ST33 TPMs before their fixes gives the key away (TPM-Fail) | accepted; UNIT (a simulated TPM with an ECDSA AK through the real verifier) | 2026-12-16 |
 | [D-121](#d-121) | A verifier check, K-11, reads which deployment the initrd reported in PCR 11 (D-115); it is shown and not counted, and it passes only for an initrd that a lab run showed to measure the deployment | accepted; UNIT (simulated logs and a simulated TPM through the real verifier); no release measures a deployment yet | 2026-12-16 |
+| [D-122](#d-122) | The protected entry turns systemd's import of system credentials off (`systemd.import_credentials=no`); K-6 counts a word that switches it back on, and not yet the word's absence | accepted; UNIT (source reading and the real evaluation of measured lines); [UNTESTED] in a booted VM (lab case E-242) | 2026-12-16 |
 
 ## Records
 
@@ -3541,3 +3542,43 @@ Open decisions that only the project's owner can take are not recorded here unti
   The word is the initrd's own report: nothing after the boot checks that the running root is still that deployment.
 - **Evidence:** E-240, [tests/test_deployment_pin.py](../tests/test_deployment_pin.py),
   [record](../evidence/fixes/deployment-pin/README.md).
+
+### D-122
+
+**The protected entry imports no system credentials (2026-12-16)**
+
+- **Status:** accepted. UNIT: systemd's source read ([systemd-source.txt](../evidence/fixes/import-credentials/systemd-source.txt))
+  and measured lines judged by the real evaluation (`tests/test_import_credentials.py`, E-241). No VM and no real PC has booted
+  with the word yet: **[UNTESTED]** until the lab case E-242.
+- **Context:** systemd imports system credentials from the SMBIOS type 11 OEM strings on every PC, from qemu's fw_cfg, from
+  the kernel command line and from the initrd, in the initrd and again after it. The credentials `systemd.extra-unit.*` and
+  `systemd.unit-dropin.*` add units and drop-ins. Firmware writes the OEM strings, the measured command line does not show
+  them, and K-6 reads only the command line ([KI-146](known-issues.md), found by the review of E-240). No TGOS file uses a
+  system credential (the review searched `image/`, `data/`, `packaging/`, `src/` and `lab/`); the base image's own units were
+  not listed.
+- **Decision:**
+  1. `data/protected-kargs.conf` gains `systemd.import_credentials=no`. In systemd v262.1, `import_credentials()` reads it
+     before any import and returns. The General entry drops it with the other protected words and imports as before.
+  2. Installed PCs get it with the update: bootc applies the kargs.d change, `tgos-update-kargs` does the same on the
+     rpm-ostree path, and the installer reads kargs.d.
+  3. K-6 counts, on a protected line, every `systemd.import_credentials` word in any spelling (`-` or `_`, the `rd.` form)
+     whose value is not one of systemd's false values: a bare word, `yes`, an empty value and a value systemd cannot read all
+     leave the import on. Which of several words systemd takes is not modelled (fail closed).
+  4. K-6 does not count the word's absence yet. It will once the lab case E-242 has shown that a protected boot with the word
+     ignores an SMBIOS credential, and a release with the word has been out for one release cycle (0.1.10 at the earliest),
+     so that an updated PC does not fail K-6 for a word its update has not added yet.
+- **Why:** the word removes the whole path at its source, in the initrd and after it, without guessing which credential
+  could do harm. A K-6 rule for the absence alone would fail every installed PC today.
+- **Rejected alternatives:**
+  1. Counting the absence now: every 0.1.8 PC would fail K-6 before its update could add the word.
+  2. Showing the absence as a K-6 warning now: every 0.1.8 PC would warn about something only its update can fix, and the
+     update fixes it anyway; KI-146 says so instead.
+  3. `systemd.import_credentials_filter=`: newer than v262.1 (not in 0.1.8's list of keys), and a filter must name every
+     harmful credential.
+  4. Reading the OEM strings in the agent and judging them: they are not measured by GRUB, so root could hide them.
+- **Consequences:** a protected boot no longer takes credentials from firmware, a VM's host or the initrd. Anything that
+  would need a system credential on a protected boot must ship as a file in the image. In a VM with vsock,
+  `systemd-ssh-generator` still adds `sshd-vsock.socket` without a credential (review RV41-1); such a boot is never `met`.
+  Fedora's patches to systemd 262.1 were not read.
+- **Evidence:** E-241, [tests/test_import_credentials.py](../tests/test_import_credentials.py),
+  [record](../evidence/fixes/import-credentials/README.md).
