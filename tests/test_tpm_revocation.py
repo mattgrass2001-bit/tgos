@@ -359,7 +359,7 @@ def test_the_stored_list_revokes_exactly_the_three_nationz_first_issues():
     not revoked, so EK certificates under those keys still find a path."""
     st = _verifier_store(ROOTS)
     assert st.revocations is not None and not st.revocations.problems
-    assert (st.revocations.crls, st.revocations.count()) == (119, 182)
+    assert (st.revocations.crls, st.revocations.count()) == (95, 182)
     hit = sorted((c.subject.rfc4514_string().split(",")[0], c.serial_number) for c in st.intermediates if st.revoked(c))
     assert hit == [(f"CN=Nationz TPM Manufacturing CA 00{n}", 0x0FFF + n) for n in (1, 2, 3)]
     assert not any(st.revoked(li) for li in st.lenient_intermediates)
@@ -384,9 +384,13 @@ def test_the_stored_list_is_rebuilt_byte_for_byte_from_the_fetched_crls(tmp_path
         except tool.Refused as exc:
             refused[m["url"]] = str(exc)
     assert (root / LIST).read_bytes() == (ROOTS / LIST).read_bytes()
-    assert sorted(refused) == ["https://trustedservices.intel.com/content/CRL/ekcert/EK_Platform.crl",
-                               "https://tsci.intel.com/content/OnDieCA/crls/OnDie_CA.crl",
-                               "https://upgrades.intel.com/content/CRL/ekcert/EK_Platform.crl"]
+    empty_ian = sorted(u for u in refused if u.startswith(("http://pki.nationstech.com/", "http://pki.nsing.com.sg/")))
+    assert len(empty_ian) == 24 and all("issuer alternative name extension is an empty list" in refused[u]
+                                        for u in empty_ian)
+    assert sorted(set(refused) - set(empty_ian)) == [
+        "https://trustedservices.intel.com/content/CRL/ekcert/EK_Platform.crl",
+        "https://tsci.intel.com/content/OnDieCA/crls/OnDie_CA.crl",
+        "https://upgrades.intel.com/content/CRL/ekcert/EK_Platform.crl"]
     assert "does not parse strictly" in refused["https://tsci.intel.com/content/OnDieCA/crls/OnDie_CA.crl"]
 
 
@@ -488,6 +492,22 @@ def _refused(root, crl, text, **kw):
 def test_add_crl_refuses_a_crl_no_stored_key_signed(world):
     root, *_ = world
     _refused(root, _crl(ec.generate_private_key(ec.SECP256R1())), "no stored CA verifies its signature")
+
+
+@pytest.mark.parametrize("oid", ["2.5.29.18", "2.5.29.46", "1.3.6.1.5.5.7.1.1"])
+def test_add_crl_refuses_an_empty_list_rfc_5280_forbids_with_every_cryptography_release(world, oid):
+    """Nations Technologies' and NSING's CRLs carry an issuer alternative name `30 00` (no name, RFC 5280 asks for at
+    least one): cryptography 51 refuses their extensions and 50 reads them, so the stored list depended on the release
+    (CI's 51 against the 50 it was made with). The tool now refuses them itself."""
+    root, k, *_ = world
+    empty = x509.UnrecognizedExtension(x509.ObjectIdentifier(oid), b"\x30\x00")
+    _refused(root, _crl(k, extensions=[(empty, False)]), "extension is an empty list")
+
+
+def test_control_a_crl_with_an_issuer_alternative_name_is_read(world):
+    root, k, *_ = world
+    ian = x509.IssuerAlternativeName([x509.UniformResourceIdentifier("http://example.invalid/")])
+    assert _add(root, _crl(k, extensions=[(ian, False)]))["entries"] == 1
 
 
 def test_add_crl_refuses_a_delta_crl(world):

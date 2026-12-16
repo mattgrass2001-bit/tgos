@@ -67,6 +67,11 @@ FAULTS = [
     ("tool: any issuer key type accepted", TOOL,
      "    if not isinstance(key, (rsa.RSAPublicKey, ec.EllipticCurvePublicKey)):     # review RV37-3",
      "    if False:     # review RV37-3"),
+    ("tool: empty list RFC 5280 forbids read (depends on the cryptography release)", TOOL,
+     "    empty = _empty_required_list(der)\n", "    empty = None\n"),
+    ("tool: empty-list walk never finds the extension", TOOL,
+     '                    if name and der[parts[-1][1]:parts[-1][2]] == b"\\x30\\x00":',
+     '                    if name and der[parts[-1][1]:parts[-1][2]] == b"\\x30\\x01":'),
     ("verifier start line missing", CLI, '        print("[verifier] no revocation list found', '        0 and print("[verifier] no revocation list found'),
 ]
 caught = 0

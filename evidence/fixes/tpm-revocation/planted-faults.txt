@@ -25,5 +25,7 @@ CAUGHT narrow except (RecursionError escapes)  (FAILED tests/test_tpm_revocation
 CAUGHT any issuer key type accepted  (FAILED tests/test_tpm_revocation.py::test_a_list_that_cannot_be_read_refuses_every_ek_certificate[ed25519 key])
 CAUGHT tool: entries never bound to the name  (FAILED tests/test_tpm_revocation.py::test_the_stored_list_is_rebuilt_byte_for_byte_from_the_fetched_crls)
 CAUGHT tool: any issuer key type accepted  (FAILED tests/test_tpm_revocation.py::test_add_crl_refuses_an_issuer_key_the_verifier_cannot_use)
+CAUGHT tool: empty list RFC 5280 forbids read (depends on the cryptography release)  (FAILED tests/test_tpm_revocation.py::test_the_stored_list_is_rebuilt_byte_for_byte_from_the_fetched_crls)
+CAUGHT tool: empty-list walk never finds the extension  (FAILED tests/test_tpm_revocation.py::test_the_stored_list_is_rebuilt_byte_for_byte_from_the_fetched_crls)
 CAUGHT verifier start line missing  (FAILED tests/test_tpm_revocation.py::test_the_verifier_says_at_start_whether_it_has_a_list)
-28 of 28 caught
+30 of 30 caught

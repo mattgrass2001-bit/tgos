@@ -13,14 +13,16 @@ test_a_revoked_ca_the_tpm_sends_is_refused_too` shows both halves: without a lis
 
 ## What the makers' CRLs say (2026-12-16)
 
-122 CRLs were fetched ([raw files, addresses](../../fetched/tpm-crls-2026-12-16/README.md)) and 119 stored:
+122 CRLs were fetched ([raw files, addresses](../../fetched/tpm-crls-2026-12-16/README.md)) and 95 stored (first 119;
+see "After the PR's first CI run" below):
 
 | Issuer | CRLs | Entries | Stored certificates hit |
 |---|---|---|---|
 | Microsoft TPM Root Certificate Authority 2014 | 1 | 178 (120 `cessation_of_operation` in 2024, 58 `superseded` in 2017 and 2026) | none: the 7 stored `Microsoft TPM Endorsement Key Service` CAs are not on it |
 | Nationz TPM Root CA | 1 | 3 (2022-05-04, no reason) | `EkMfrCA001.crt`, `EkMfrCA002.crt`, `EkMfrCA003.crt` (serials `0x1000` to `0x1002`) |
 | Infineon OPTIGA ECC Root CA | 1 | 1 (`superseded`, 2017) | none |
-| 116 other CRLs (Infineon, Intel, AMD, Microsoft Pluton, ST, NSING, Nations) | 116 | 0 | none |
+| 92 other stored CRLs (Infineon, Intel, AMD, Microsoft Pluton, ST) | 92 | 0 | none |
+| 24 CRLs of NSING and Nations Technologies, not stored (empty issuer alternative name) | 24 | 0 as read by `cryptography` 50 | none |
 
 The three Nationz CAs were re-issued on the same day under the same keys (`EkMfrCA00n_2.crt`, serials `0x1003` to `0x1005`,
 valid to 2042; the first ones carried a certificate policy and ran to 2037). The keys were not revoked, only the first
@@ -48,11 +50,22 @@ None of the 85 CRLs of issuing CAs revokes an EK certificate. Several CRLs were 
 
 ## Checks
 
-- `tests/test_tpm_revocation.py`: 38 tests, throw-away keys for the behaviour, the real list for the stored data.
-- On the code before (`src/` and `tools/` of `c5b2f4d`): 34 fail, 4 controls pass
-  ([output](tests-on-old-code.txt)).
-- Planted faults: 28 of 28 caught ([output](planted-faults.txt), [runner](tools/planted_faults.py)).
+- `tests/test_tpm_revocation.py`: 42 tests, throw-away keys for the behaviour, the real list for the stored data.
+- On the code before (`src/` and `tools/` of `c5b2f4d`): 34 of the first 38 fail, 4 controls pass
+  ([output](tests-on-old-code.txt)). The 4 tests added after the first CI run (below) fail on `3395bd3` with
+  `cryptography` 50 and 51.
+- Planted faults: 30 of 30 caught ([output](planted-faults.txt), [runner](tools/planted_faults.py)).
 - Whole suite, link check and privacy scan: see the pull request.
+
+## After the PR's first CI run
+
+CI installs the newest `cryptography` (51.0.1); the list was made with 50.0.1. The test that rebuilds the list from the
+fetched files failed there: 51 refuses to read the extensions of the 24 CRLs of NSING and Nations Technologies, whose
+issuer alternative name is an empty list (`30 00`; RFC 5280 asks for at least one name), and 50 reads them. All 24 have
+no entries, so the verifier's result was the same either way, but the stored list depended on the release. `add-crl` now
+refuses a CRL whose issuer alternative name, freshest CRL or authority information access extension is an empty list,
+with every release. The list was rebuilt: 95 CRLs, the same 182 entries; it is byte for byte the same with 50.0.1 and
+51.0.1. The gap is in [KI-145](../../../docs/known-issues.md) (4).
 
 ## Independent review (Sonnet, read the code of `81e8f02`)
 

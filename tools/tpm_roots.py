@@ -351,6 +351,37 @@ _CRL_EXTENSIONS = {"2.5.29.35", "2.5.29.20", "2.5.29.28", "1.3.6.1.5.5.7.1.1"}  
 _ENTRY_EXTENSIONS = {"2.5.29.21", "2.5.29.24"}                                   # reasonCode, invalidityDate
 
 
+# Extensions whose value is a SEQUENCE SIZE (1..MAX) (RFC 5280 4.2.1.7, 4.2.2.1, 5.2.2, 5.2.6).
+_NON_EMPTY_LISTS = {"2.5.29.18": "issuer alternative name", "2.5.29.46": "freshest CRL",
+                    "1.3.6.1.5.5.7.1.1": "authority information access"}
+
+
+def _empty_required_list(der: bytes) -> str | None:
+    """Name of a CRL extension whose value is an empty SEQUENCE although RFC 5280 asks for at least one element.
+    Nations Technologies' and NSING's 24 CRLs of 2026-12-16 carry an issuer alternative name `30 00`: cryptography 51
+    refuses to read their extensions and cryptography 50 reads them. Anything this walk cannot read is left to the
+    strict parser."""
+    der_element, children, oid = ekcert._der_element, ekcert._children, ekcert._oid     # noqa: SLF001
+    try:
+        tag, s, e, _ = der_element(der, 0)
+        tbs = next(children(der, s, e)) if tag == 0x30 else None
+        if tbs is None or tbs[0] != 0x30:
+            return None
+        for ftag, fs, fe in children(der, tbs[1], tbs[2]):
+            if ftag != 0xA0:
+                continue
+            seq = next(children(der, fs, fe))
+            for _, xs, xe in children(der, seq[1], seq[2]):
+                parts = list(children(der, xs, xe))
+                if parts and parts[0][0] == 0x06 and parts[-1][0] == 0x04:
+                    name = _NON_EMPTY_LISTS.get(oid(der[parts[0][1]:parts[0][2]]))
+                    if name and der[parts[-1][1]:parts[-1][2]] == b"\x30\x00":
+                        return name
+    except (ValueError, StopIteration):
+        return None
+    return None
+
+
 def _load_crl(raw: bytes):
     """(CRL, its DER) from DER or PEM. Some makers serve PEM under another label (ST: `BEGIN root.crl`), so any one
     armoured block is read; the strict DER parser decides the rest."""
@@ -367,6 +398,11 @@ def _load_crl(raw: bytes):
             der = base64.b64decode("".join(line.strip() for line in lines[begin[0] + 1:end[0]]), validate=True)
         except ValueError as exc:
             raise Refused(f"its PEM body is not base64: {exc}") from exc
+    empty = _empty_required_list(der)
+    if empty:
+        raise Refused(f"its {empty} extension is an empty list, which RFC 5280 does not allow; cryptography 51 refuses "
+                      "such a CRL and 50 reads it, so the tool refuses it with every release and the stored list does "
+                      "not depend on the release")
     try:
         crl = x509.load_der_x509_crl(der)
         list(crl), crl.extensions, crl.issuer.rfc4514_string()      # noqa: B018 - parse everything now
