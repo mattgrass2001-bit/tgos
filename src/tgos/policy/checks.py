@@ -755,7 +755,7 @@ def boot_files_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk
     unbound = sorted({4, 8, 9} - mb.bound_pcrs) if mb.bound_pcrs is not None else []
     f = boot_files_finding(mb.pcr9_digests, path.kernel.sha256 if on_path else None, reference,
                            list(mb.after_kernel_commands) if on_path else None,
-                           list(mb.unmeasured_paths), mb.kernel_image if on_path else None)
+                           list(mb.unmeasured_paths), mb.kernel_image if on_path else None, kernel_cmdline=cmd)
     if unbound:                  # review RB-12: the kernel (PCR 4), GRUB's commands (PCR 8), the files (PCR 9)
         f.ok, f.problems = False, [f"PCR {', '.join(map(str, unbound))} of this log is not bound to the TPM, so the "
                                    "kernel and the initrd it shows prove nothing"] + f.problems

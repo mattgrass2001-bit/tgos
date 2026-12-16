@@ -268,6 +268,59 @@ def unmeasured_path_problem(unmeasured_paths: list[str]) -> str:
             f"({', '.join(unmeasured_paths[:3])}): the graphical menu ('gfxterm') reads a theme file, and rescue mode "
             "(after 'normal_exit') runs commands that PCR 8 does not show, so the files after the kernel need not be what "
             "the 'initrd' command gave the kernel")
+# D-125 (KI-150): the root= forms that only user space can resolve. Linux 7.3 resolves PARTUUID=, PARTLABEL=, /dev/<name>,
+# major:minor and hexadecimal device numbers itself (block/early-lookup.c early_lookup_bdev()), and /dev/nfs, /dev/cifs,
+# /dev/ram, mtd* and ubi* (init/do_mounts.c parse_root_device()). A file system's UUID or label is found by udev and
+# blkid in the initrd; "UUID=..." and "LABEL=..." start with a letter that is no hexadecimal digit, so the kernel's own
+# lookup fails with -EINVAL.
+ROOT_NEEDS_INITRD = ("UUID=", "LABEL=")
+# File systems that need a block device. With ROOT_DEV unknown, mount_root() tries every rootfstype= that needs NO device
+# with the root= text as its source (mount_nodev_root(): tmpfs, ramfs, virtiofs, 9p, nfs, ...); those listed here it
+# never tries there, and /dev/root (device 0) cannot be mounted.
+ROOTFSTYPE_WITH_DEVICE = frozenset({"btrfs", "xfs", "ext4"})
+# x86: with no initrd from the boot loader, the kernel takes physical memory named by these early words as its initrd
+# (arch/x86/kernel/setup.c get_ramdisk_image(), init/do_mounts_initrd.c early_initrdmem()).
+INITRD_FROM_MEMORY_WORDS = ("initrd", "initrdmem")
+
+
+def initrd_bypass_problems(cmd) -> list[str]:
+    """KI-150 (D-125): why a kernel that GRUB started WITHOUT its initrd could still run a program, from the measured
+    command line `cmd` (cmdline.KernelCmdline; the kernel's own parameters, before a bare '--'). [] when it cannot: every
+    root= is a file system UUID or label (the kernel cannot find it alone; the last root= is the kernel's, the first may
+    be another reader's, so all are judged), every rootfstype= names only file systems with a device, and no initrd= or
+    initrdmem= points the kernel at memory. Then such a kernel panics in mount_root() before any user-space program runs,
+    and nothing is left to answer a challenge with that boot's PCRs.
+    K-10 needs this because it cannot prove that GRUB gave the kernel the initrd it measured: GRUB reads files outside
+    measured commands in more ways than one (gfxmenu and rescue mode, KI-149; the write hooks of variables that a 'for'
+    loop sets, which PCR 8 never shows, KI-150), and Fedora's menu code boots after an entry whose last statement ran no
+    command. This rule does not depend on finding each of them."""
+    out = []
+    roots = cmd.all("root")
+    if not roots:
+        out.append("the measured command line names no root file system (no root=): TGOS's boot entries name it by "
+                   "UUID, which only the initrd can mount, so a kernel started without the initrd stops")
+    bad = [r for r in roots if not r.startswith(ROOT_NEEDS_INITRD)]
+    if bad:
+        out.append(f"root={bad[-1][:80]} names a device that the kernel mounts by itself (PARTUUID=, PARTLABEL=, /dev/..., "
+                   "a device number, nfs, cifs, ram, mtd or ubi): if GRUB started the kernel without the published "
+                   "initrd, which PCR 9 cannot rule out, the kernel would run that file system's init; TGOS names its "
+                   "root by UUID")
+    for v in cmd.all("rootfstype"):
+        names = v.split(",")
+        odd = [n for n in names if n not in ROOTFSTYPE_WITH_DEVICE]
+        if odd:
+            out.append(f"rootfstype={v[:60]} names {', '.join(repr(n) for n in odd[:3])}, not only btrfs, xfs or ext4: the "
+                       "kernel tries a file system that needs no device (tmpfs, virtiofs, 9p, nfs) with the root= text "
+                       "as its source, without the initrd")
+            break
+    words = [k for k, _ in cmd.params if k in INITRD_FROM_MEMORY_WORDS]
+    if words:
+        out.append(f"'{words[0]}=' on the measured command line: when the boot loader passes no initrd, the x86 kernel "
+                   "takes one from the physical memory it names, which no PCR records (arch/x86/kernel/setup.c); TGOS "
+                   "never uses it")
+    return out
+
+
 # The commands of Fedora's x86_64 EFI GRUB that load an initrd (grub-core/loader/i386/efi/linux.c registers 'initrd' and
 # 'initrdefi'; 'initrd16' exists only in the BIOS build, review RK-1). A subset of measured.GRUB_INITRD_LOADS.
 GRUB_INITRD_WORDS = frozenset({"initrd", "initrdefi"})
@@ -331,14 +384,17 @@ def initrd_command_problem(after_kernel: list[str | None], files: int, release: 
 
 def boot_files_finding(pcr9: list[tuple[int, str]], kernel_authenticode: str | None,
                        reference: BootFilesList, after_kernel: list[str | None] | None = None,
-                       unmeasured_paths: list[str] | None = None, kernel_image: str | None = None) -> BootFilesFinding:
+                       unmeasured_paths: list[str] | None = None, kernel_image: str | None = None,
+                       kernel_cmdline=None) -> BootFilesFinding:
     """Judge one boot's kernel and initrd against `reference`. `pcr9`: (event index, SHA-256 hex) of every PCR 9
     extension in log order (what replay binds); `kernel_authenticode`: the PCR 4 application GRUB had shim verify;
     `after_kernel`: the GRUB commands measured in PCR 8 after the kernel's command line (None for a measurement whose
     string is unknown), or None where no GRUB command is known (then not compared; initrd_command_problem() for the
     rule). `unmeasured_paths`: the PCR 8 commands with a word that opens an unmeasured path (unmeasured_path_problem());
     `kernel_image`: the
-    file the paired 'linux' command opened, whose device the initrd files must be on (B4-2)."""
+    file the paired 'linux' command opened, whose device the initrd files must be on (B4-2); `kernel_cmdline`: the
+    measured command line (cmdline.KernelCmdline), which must leave a kernel without its initrd no way to run a program
+    (initrd_bypass_problems(), D-125)."""
     f = BootFilesFinding(ok=False, kernel_authenticode=kernel_authenticode or "")
     if not reference.entries:
         f.problems.append(f"no reference values for the kernel and the initrd ({reference.label}): "
@@ -388,9 +444,10 @@ def boot_files_finding(pcr9: list[tuple[int, str]], kernel_authenticode: str | N
                               "exchanged or built on this PC (rpm-ostree initramfs --enable)")
         return f
     problem = ((unmeasured_path_problem(unmeasured_paths or [])
-                or initrd_command_problem(after_kernel, len(match.initrd_sha256), match.label, kernel_image))
+                or initrd_command_problem(after_kernel, len(match.initrd_sha256), match.label, kernel_image)
+                or "; ".join(initrd_bypass_problems(kernel_cmdline) if kernel_cmdline is not None else []))
                if after_kernel is not None else "")
-    if problem:                 # RB-5, KI-147, B4-1, B4-2, RA4-1
+    if problem:                 # RB-5, KI-147, B4-1, B4-2, RA4-1, KI-150
         f.problems.append(problem)
         return f
     f.ok, f.entry = True, match
