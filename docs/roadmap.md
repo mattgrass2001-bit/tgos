@@ -107,7 +107,8 @@ exchanged initrd fails, and [threat-model.md](threat-model.md) R10 is updated.
 verdict on TGOS protected boots; an exchanged initrd gives `not_met`, also through the real verifier
 (`tests/test_boot_files.py`); the image build stops when its own files are not listed; R10 is updated. What is left: a
 boot without `tgos.mode=protected` is still judged without K-10, the deployment and user space are not pinned (R10), K-10
-has not run on a physical PC, and the release steps must add each version (build-and-test.md, "Changing the base").
+has run on a physical PC once (E-282: `dev`'s agent and verifier on an installed 0.1.8, pass; a failing case on real hardware,
+an installed 0.1.9 and an NVIDIA boot are not run), and the release steps must add each version (build-and-test.md, "Changing the base").
 
 **Next, pinning the deployment (proposed 2026-12-15, [D-115](decisions.md#d-115), E-230):** TGOS builds its own
 initramfs, which requires fs-verity on protected boots and measures the composefs digest into PCR 11. The

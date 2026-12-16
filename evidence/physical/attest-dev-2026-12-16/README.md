@@ -1,10 +1,11 @@
 # E-282: an attestation of the development PC with the agent and the verifier of `dev` (PHYSICAL, 2026-12-16)
 
 The development PC, started at 14:42 UTC into 0.1.8 in Protected Gaming Mode (E-280), attested by its real TPM with **both the
-agent and the verifier run from a checkout of `dev` at d9236014** (after PR 159), on the same PC, over 127.0.0.1 only. The
-checks that only `dev` has had never run on a physical PC: K-10 with D-124's and D-125's rules, D-123's EK template rule, the
-quote's qualifiedSigner check in `enforce` mode, D-107's handling of a firmware log, and K-11. Level: **PHYSICAL, one start, one
-attestation.**
+agent and the verifier run from a checkout of `dev` at d9236014** (after PR 159), on the same PC, over 127.0.0.1 only. New on a physical PC here: K-10 with
+D-124's and D-125's rules, K-11, the agent's check of the plain-http loopback listener (KI-97, D-070), and a whole session of the
+`dev` verifier, with D-123's EK template rule inside `create_session` and D-107's code path (not taken). Not new: the quote's
+qualifiedSigner check in `enforce` mode, which 0.1.6 to 0.1.8 have too and which passed on this PC before (E-064, E-280), and
+D-123's template check alone, which E-280's first-start report ran. Level: **PHYSICAL, one start, one attestation.**
 
 How (physical validation step 4, as E-280 did it with the installed 0.1.8):
 
@@ -19,8 +20,8 @@ How (physical validation step 4, as E-280 did it with the installed 0.1.8):
 1. **The first try was refused before anything was sent** ([first-try-refused.txt](first-try-refused.txt)): `dev`'s agent will not
    send to a plain-http verifier on a loopback port whose socket belongs to another user than root (uid 1000 here): "Any local user
    can listen on a loopback port, and the EK certificate, the event log and the quote would go to that user (audit L-1)". Exit 2.
-   This is the agent's own check of the third audit's finding L-1, seen working on a real PC. It is not D-123 (the EK template L-1),
-   which only shares the name.
+   This is the agent's own check of the second audit's finding L-1 (KI-97, D-070; UNIT until now), seen working on a real PC. It is
+   not D-123 (the EK template L-1), which only shares the name.
 2. **The second try**, with `--allow-insecure-http` (the agent's own advice for a verifier one started oneself), at 16:22:00 UTC:
    **`tgos attest` exit 0, verdict `met`, `hardware_trust: physical`**; `tgos verify-result` from the checkout: exit 0,
    "signature valid (pinned verifier key) ... signed verdict: met, hardware_trust: physical" ([verify-result.txt](verify-result.txt)).
@@ -33,8 +34,10 @@ How (physical validation step 4, as E-280 did it with the installed 0.1.8):
    start are in [pcr8-commands.txt](pcr8-commands.txt), with UUIDs replaced: they include greenboot's counting lines (`insmod
    increment`, `set boot_success=0`) and the line that GRUB measured with the next file's comment glued on, `save_env
    boot_success### END 08_greenboot.cfg`; K-10 accepted them.
-4. **The qualifiedSigner check in `enforce` mode** passed on a real TPM: `matches: true`, `enforced: true` (the names are cut).
-5. **D-123 (the verifier takes only an EK of template L-1):** the PC's Intel PTT EK was taken (TPM-1 pass: "EK certificate chains
+4. **The qualifiedSigner check in `enforce` mode** passed: `matches: true`, `enforced: true` (the names are cut), as with 0.1.7's
+   and 0.1.8's verifiers on this PC (E-064, E-280).
+5. **D-123 (the verifier takes only an EK of template L-1):** in a whole `dev` session (`create_session` checks the template, and the
+   result has `ek_pseudonym_bound: true`) the PC's Intel PTT EK was taken (TPM-1 pass: "EK certificate chains
    to a physical trust anchor; AK proven resident via credential activation; quote verified. TPM: Intel MTP"). Its refusal of
    another template could not be seen here: this TPM's EK is of template L-1 (E-280's report).
 6. **D-107 (a firmware log that does not replay):** not exercised. The firmware log replays: MB-1 pass, "event log replay of PCR
@@ -51,6 +54,8 @@ How (physical validation step 4, as E-280 did it with the installed 0.1.8):
 [attest-protected.cleaned.json](attest-protected.cleaned.json) is the second try's result, cleaned as E-280's: the session id, the EK
 pseudonym, the AK name, the replayed PCR values and the IMA boot_aggregate, the TPM's reset count, the qualified signer's names, the
 boot id and UUIDs are cut, and the signature is left out.
+
+An independent review of these records found 8 points, all confirmed and changed ([review.md](review.md)).
 
 ## Not shown
 

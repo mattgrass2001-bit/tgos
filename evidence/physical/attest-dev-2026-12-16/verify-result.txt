@@ -2,6 +2,6 @@
 # Agent and verifier from a checkout of dev at d9236014; the verifier as a normal user: PYTHONPATH=src python3 -m tgos verifier --host 127.0.0.1 --port 8080 --state <folder> --require-physical --trust-physical-dir data/tpm-roots/physical --physical-intermediates-dir data/tpm-roots/intermediates
 $ sudo env PYTHONPATH=<checkout>/src python3 -m tgos attest --verifier http://127.0.0.1:8080 --verifier-key <public_key> --allow-insecure-http --json > attest-protected.json; echo "exit $?"
 exit 0
-$ PYTHONPATH=src python3 -m tgos verify-result attest-protected.json --public-key <public_key>; echo "exit $?"
+$ PYTHONPATH=src python3 -m tgos verify-result attest-protected.json --public-key <public_key> > verify-result.txt 2>&1; echo "verify-result exit $?" >> verify-result.txt
 signature valid (pinned verifier key); valid until 2026-12-16 16:32:03 UTC (600 s left by this machine's clock); signed verdict: met, hardware_trust: physical
 verify-result exit 0
