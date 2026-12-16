@@ -47,6 +47,27 @@ a list of the versions that failed here, by the digest of their image:
                 switched off at the login screen each time) is left and skipped like a failed one. The limit: an update that changes
                 only kernel parameters has the running version's id for greenboot, so after the count it starts once more and
                 greenboot sees nothing to go back from (as before this count: KI-10).
+  arm-next      runs at every shutdown (tgos-count-next-starts.service, ExecStop=; KI-151, D-135). Since D-115 a Protected Gaming Mode start
+                that cannot check or measure the system's files stops in the initrd, and GRUB started the same entry again at every
+                restart: `arm` counts only the first starts of an update. When nothing is loaded for the next start, this starts the
+                same count for the running version's next starts: greenboot's trigger names the running version (greenboot's id), and
+                boot_counter, boot_success=0 and tgos_counted=running:<id>, as `arm` writes them. A start that passes greenboot's check
+                ends the count, as every passing check does. When four starts in a row end before the check, GRUB starts the previous
+                version, greenboot sees that another deployment than its trigger's runs and makes it the default (its own fallback
+                step), and `record` tells the person at the screen. The version is not put on the list: the next update can bring it
+                again, and if its starts fail again then, `arm`'s count of that update ends with it on the list. The same holds
+                when the counted starts reach greenboot's check and fail it: greenboot then goes back by itself at the end of the
+                count (the trigger is set), and the version, which passed the check on this PC before, is told and not listed either.
+                Only after a start whose check passed, and only while no count runs and greenboot's trigger is not set. The version
+                counted is the one that starts next, the boot menu's first entry: the running one, or the other one when the running
+                one was chosen in the boot menu or `ujust tgos-updates back` made the other one the next start (so that a choice in
+                the menu does not end the protection against the loop). Versions are named from bootc's status alone, as greenboot
+                names them (bootc's image digest, or the deployment's checksum where bootc names no image), because rpm-ostree's
+                service cannot be started during a shutdown; nothing is counted when bootc cannot tell the first entry (a deployment
+                of another stateroot). The cost is `arm`'s, for every version: four starts in a row that are all switched off before
+                the check passes (or GRUB's menu entry for the firmware's settings chosen four times) end in the previous version. A
+                choice of the previous version in the boot menu while the count runs stays a choice for one start: `unfinalized`
+                clears the count and the trigger, so that greenboot does not make it the default.
 
 Only greenboot's own way back after failed health checks counts, and the end of the count of starts (GRUB set boot_counter=-1 when it
 started the previous version; E-224). When greenboot instead finds that GRUB started another version than the loaded one while no
@@ -109,6 +130,7 @@ TRIGGER = ("greenboot_next_deployment_id", "fallback")
 # set and boot_success=0, and at 0 starts entry 1 and sets boot_counter=-1) and its setting for the count (src/main.rs, GreenbootConfig).
 COUNT = ("boot_counter", "boot_success")
 COUNTED = "tgos_counted"                                    # TGOS's own variable: the trigger's id for which `arm` started the count
+RUNNING = "running:"                                        # ... and before the id when `arm-next` started it for the running version
 GREENBOOT_CONF = Path("/etc/greenboot/greenboot.conf")
 STAGED = Path("/run/ostree/staged-deployment")               # ostree's mark of a loaded deployment (_OSTREE_SYSROOT_RUNSTATE_STAGED)
 OSTREE_BOOTED = Path("/run/ostree-booted")
@@ -238,12 +260,26 @@ def record() -> int:
         log(5, f"version {name(running)} started healthy now; updates load it again")
         changed = True
     said, grub = greenboot_said()
-    ended = bool(grub) and not said and count_ended(failed_one(deps))
-    if grub and not said and not ended:
+    which = count_ended(failed_one(deps)) if grub and not said else ""
+    if said and next_starts_counted(failed_one(deps)):
+        which = "running"                                   # greenboot's own way back ended arm-next's count (review R-1 of E-273)
+    ended = which == "update"
+    stopped = which == "running"                            # arm-next's count of the version's next starts (KI-151, D-135)
+    if stopped and not said:
+        log(4, f"version {name(failed_one(deps) or {})} did not finish starting, several times in a row (no start passed greenboot's "
+               f"check before the count of starts ended), and GRUB started {name(running or {})}, which greenboot made the next start. "
+               "A Protected Gaming Mode start stops so when it cannot check or measure the system's files (KI-151). It is not put on "
+               "the list: the next update can load it again (D-135)")
+    elif stopped:
+        log(4, f"version {name(failed_one(deps) or {})} failed greenboot's start-up check in each of the counted starts after it had "
+               f"passed it on this PC, and greenboot went back to {name(running or {})} at the end of the count ({said!r}). It is not "
+               "put on the list, as for a count that ended without a check: the next update can load it again, and if it fails again "
+               "as an update, it is put on the list then (D-135)")
+    if grub and not said and not which:
         log(6, "greenboot kept the version that GRUB started instead of the loaded one (a version GRUB could not start, or a choice "
                "in the boot menu): not noted on the list; the desktop is told at the login")
-    other = failed_one(deps) if said or ended else None
-    if said and other is None:
+    other = failed_one(deps) if (said and not stopped) or ended else None
+    if said and not stopped and other is None:
         log(4, f"greenboot went back ({said!r}), but the next start's second choice is no other image: nothing noted")
     if other is not None and digest(other) not in {e["digest"] for e in entries}:
         entries.append({"digest": digest(other), "image": str(other.get("container-image-reference") or ""),
@@ -270,6 +306,8 @@ def record() -> int:
     kind, left = "none", None
     if other is not None and (unsaved is None or digest(other) in on_disk):
         kind, left = ("count_ended" if ended else "went_back"), other
+    elif stopped:
+        kind, left = "start_count_ended", failed_one(deps)
     elif said or ended:
         kind, left = ("count_ended_unlisted" if ended else "went_back_unlisted"), other
     elif grub:
@@ -283,19 +321,42 @@ def record() -> int:
     return 0
 
 
-def count_ended(left: dict | None) -> bool:
-    """Whether GRUB's part of greenboot started the previous version because the count that `arm` started for LEFT ended: GRUB sets
+def count_ended(left: dict | None) -> str:
+    """Whether GRUB's part of greenboot started the previous version because a count of LEFT's starts ended: "update" for the count that
+    `arm` started for LEFT, "running" for the one that `arm-next` started for LEFT's next starts (KI-151, D-135), "" otherwise. GRUB sets
     boot_counter=-1 then, and nothing else does. greenboot clears it after a passing check (after green.d) and after its own way back
     at the end of its count, so a -1 can stay from an earlier start in which no check passed: tgos_counted must name LEFT (its digest,
-    or rpm-ostree's checksum on that path), the update whose starts were counted. Unreadable: no."""
+    or rpm-ostree's checksum on that path; after "running:" for arm-next's count), the version whose starts were counted. Unreadable:
+    no."""
     if left is None:
-        return False
+        return ""
     try:
         env = grub_vars()
     except (OSError, subprocess.SubprocessError) as exc:
         log(4, f"GRUB's environment cannot be read ({exc!r}): whether the count of starts ended is not known")
+        return ""
+    if env.get(COUNT[0]) != "-1":
+        return ""
+    names, counted = {digest(left), str(left.get("checksum") or "")} - {""}, env.get(COUNTED, "")
+    if counted in names:
+        return "update"
+    return "running" if counted.startswith(RUNNING) and counted[len(RUNNING):] in names else ""
+
+
+def next_starts_counted(left: dict | None) -> bool:
+    """Whether greenboot's own way back in the last start (FALLBACK BOOT DETECTED) ended the count that `arm-next` started for LEFT's next
+    starts: tgos_counted still names LEFT after "running:". greenboot removes boot_counter and its trigger then, not TGOS's variable, and
+    `unfinalized` keeps such a name while nothing counts (review R-1 of E-273). An `arm` count names the update without "running:", and
+    "running:" with another version's id is a count that greenboot did not end here. Unreadable: no."""
+    if left is None:
         return False
-    return env.get(COUNT[0]) == "-1" and env.get(COUNTED, "") in {digest(left), str(left.get("checksum") or "")} - {""}
+    try:
+        counted = grub_vars().get(COUNTED, "")
+    except (OSError, subprocess.SubprocessError) as exc:
+        log(4, f"GRUB's environment cannot be read ({exc!r}): whether greenboot's way back ended a count of next starts is not known")
+        return False
+    names = {digest(left), str(left.get("checksum") or "")} - {""}
+    return counted.startswith(RUNNING) and counted[len(RUNNING):] in names
 
 
 def note_file() -> Path:
@@ -626,15 +687,19 @@ def unfinalized() -> int:
     env = grub_vars()
     expected = env.get(TRIGGER[0], "")
     counting, counted = env.get(COUNT[0], ""), env.get(COUNTED, "")
-    if counted and not counting:
+    if counted and not counting and not counted.startswith(RUNNING):
         # A start passed greenboot's check (which clears the count) since `arm` started it, or nothing counts any more: the name is
         # done. Removed, so that it can never be taken for a later count of greenboot's own. A failure here stops nothing below.
+        # arm-next's name stays: after greenboot's own way back at the end of that count, `record` reads it (review R-1 of E-273). It
+        # counts there only for the version left, and the next `arm` or `arm-next` writes over it.
         try:
             edit_env("unset", COUNTED)
         except (OSError, subprocess.SubprocessError) as exc:
             log(4, f"{COUNTED} could not be removed from GRUB's environment ({exc!r})")
     if not expected:
         return 0
+    if counting and counted == RUNNING + expected:
+        return counted_next(expected, counting)
     ours = bool(counting) and counted == expected
     if counting and not ours:
         # greenboot counts failed starts of the running version and goes back at the end of the count only while its trigger is set
@@ -717,6 +782,104 @@ def arm() -> int:
     edit_env("set", f"{COUNT[0]}={n}", f"{COUNT[1]}=0", f"{COUNTED}={expected}")
     log(5, f"the update {expected[:19]} is written into the boot menu now: greenboot counts its starts (boot_counter={n}). A start "
            f"that passes greenboot's check ends the count; if none of {n} starts does, GRUB starts the previous version (KI-10, D-112)")
+    return 0
+
+
+# --- counting the next starts of the running version (KI-151, D-135) -----------------------------------------------------------------------
+def bootc_id(entry) -> str | None:
+    """greenboot's id of a deployment in bootc's status: the image's digest when bootc names an image, otherwise the deployment's
+    checksum (see `booted_by_bootc`). None if it names neither."""
+    if not isinstance(entry, dict):
+        return None
+    image, tree = entry.get("image"), entry.get("ostree")
+    if image is not None:
+        ident = image.get("imageDigest") if isinstance(image, dict) else None
+    else:
+        ident = tree.get("checksum") if isinstance(tree, dict) else None
+    return ident if isinstance(ident, str) and ident else None
+
+
+def booted_by_bootc() -> tuple[str, bool | None, str | None] | None:
+    """greenboot's id of the running deployment, whether it is the default one (the next start), and greenboot's id of the boot menu's
+    first entry, from bootc's status alone: (id, default?, first), default None if bootc cannot tell, first None if it cannot be named;
+    None if the running deployment cannot be named. greenboot takes the bootc path when bootc names an image for the running deployment
+    (detect_os_deployment) and then its image digest; otherwise rpm-ostree's "checksum", which is the deployment's commit
+    (ostree_deployment_get_csum), as bootc's ostree.checksum is (bootc crates/lib/src/status.rs). bootc reads ostree itself; rpm-ostree's
+    service, which `running` asks on that path, cannot be started while the PC shuts down. rollbackQueued: bootc's entry of the previous
+    deployment (the first other deployment of this stateroot) sorts ahead of the running one, so it is the first entry. A deployment of
+    another stateroot (otherDeployments) may sort ahead of both: then nothing can be told."""
+    host = json.loads(run(["bootc", "status", "--format=json"], BOOTC_WAIT))["status"]
+    booted = host.get("booted")
+    ident = bootc_id(booted)
+    if ident is None:
+        return None
+    queued = host.get("rollbackQueued")
+    default = (not queued) if isinstance(queued, bool) else None
+    root = (booted.get("ostree") or {}).get("stateroot") if isinstance(booted.get("ostree"), dict) else None
+    others = host.get("otherDeployments", [])
+    if not isinstance(others, list) or others and (not isinstance(root, str) or not root or any(
+            not isinstance(o, dict) or not isinstance(o.get("ostree"), dict) or o["ostree"].get("stateroot") != root for o in others)):
+        default = None
+    first = ident if default is True else bootc_id(host.get("rollback")) if default is False else None
+    return ident, default, first
+
+
+def arm_next() -> int:
+    """At every shutdown with nothing loaded: start greenboot's count for the running version's next starts. Anything unclear leaves GRUB's
+    environment as it is: then the next start is not counted, as before."""
+    if not OSTREE_BOOTED.exists():
+        return 0
+    if STAGED.exists():
+        return 0                                            # an update is loaded: `arm` counts its starts, or nothing does (D-112)
+    if not checked_now():
+        log(5, "greenboot's check has not passed in this start (no note of `record` for it): the next starts are not counted (D-135)")
+        return 0
+    env = grub_vars()
+    if env.get(COUNT[0], "") != "" or env.get(TRIGGER[0], ""):
+        log(5, f"a count of starts or greenboot's trigger is in GRUB's environment ({COUNT[0]}={env.get(COUNT[0], '')!r}, "
+               f"{TRIGGER[0]}={env.get(TRIGGER[0], '')[:19]!r}): left as it is; the next starts are not counted anew (D-135)")
+        return 0
+    now = booted_by_bootc()
+    if now is None:
+        log(4, "the running deployment cannot be named from bootc's status: the next starts are not counted (D-135)")
+        return 0
+    ident, default, first = now
+    if first is None:
+        log(5, f"{ident[:19]} runs, and bootc cannot tell which deployment is the boot menu's first entry, or name it: the next starts are "
+               "not counted (D-135)")
+        return 0
+    n = attempts() + 1
+    edit_env("set", f"{TRIGGER[0]}={first}", f"{COUNT[0]}={n}", f"{COUNT[1]}=0", f"{COUNTED}={RUNNING}{first}")
+    who = "" if first == ident else (f" (the boot menu's first entry; {ident[:19]}, which runs, was chosen in the boot menu, or "
+                                     "`ujust tgos-updates back` made the other one the next start)")
+    log(6, f"the next starts of {first[:19]}{who} are counted (boot_counter={n}): a start that passes greenboot's check ends the count; "
+           f"if none of {n} starts does (a Protected Gaming Mode start that stops, KI-151), GRUB starts the previous version (D-135)")
+    return 0
+
+
+def counted_next(expected: str, counting: str) -> int:
+    """`unfinalized` for arm-next's count (tgos_counted names the trigger after "running:"). The counted version runs: nothing to do.
+    The count ended (-1): GRUB started the previous version, and greenboot's own fallback step makes it the default. Another deployment
+    runs while the count goes on: it was chosen in the boot menu, because GRUB starts another entry by itself only when the count ends;
+    the trigger and the count go, so that greenboot does not make that choice the default."""
+    if counting == "-1":
+        return 0
+    try:
+        now = booted_by_bootc()
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
+        now = None
+        log(4, f"bootc's status cannot be read ({exc!r})")
+    if now is None:
+        log(4, f"greenboot's trigger names {expected[:19]} for a count of its next starts (D-135), but the running deployment cannot be "
+               "named: left alone")
+        return 0
+    ident = now[0]
+    if ident == expected:
+        return 0
+    clear_trigger(True)
+    log(5, f"{ident[:19]} runs while the next starts of {expected[:19]} are counted (D-135): chosen in the boot menu. The trigger and the "
+           f"count ({', '.join(TRIGGER)}, {COUNT[0]}, {COUNTED}) are cleared, so that greenboot keeps the choice for this start only "
+           f"and does not make {ident[:19]} the default (KI-151)")
     return 0
 
 
@@ -1100,10 +1263,10 @@ def back_now(bad_digest: str, good_checksum: str) -> int:
 
 def main(argv: list[str]) -> int:
     unit = argv[2] if len(argv) == 3 else ""
-    if not ((len(argv) == 2 and argv[1] in ("record", "back", "unfinalized", "status", "arm")) or
+    if not ((len(argv) == 2 and argv[1] in ("record", "back", "unfinalized", "status", "arm", "arm-next")) or
             (len(argv) == 3 and argv[1] in ("before", "after") and re.fullmatch(r"[A-Za-z0-9_.@-]{1,64}", unit)) or
             (len(argv) == 4 and argv[1] == "back-now" and DIGEST.fullmatch(argv[2]) and CHECKSUM.fullmatch(argv[3]))):
-        print(f"usage: {Path(argv[0]).name} record | before UNIT | after UNIT | unfinalized | arm | back | status", file=sys.stderr)
+        print(f"usage: {Path(argv[0]).name} record | before UNIT | after UNIT | unfinalized | arm | arm-next | back | status", file=sys.stderr)
         return 2
     if argv[1] == "back-now" and os.geteuid() != 0:
         print("back-now needs root; run: ujust tgos-updates back", file=sys.stderr)
@@ -1119,6 +1282,8 @@ def main(argv: list[str]) -> int:
             return unfinalized()
         if argv[1] == "arm":
             return arm()
+        if argv[1] == "arm-next":
+            return arm_next()
         return record() if argv[1] == "record" else {"before": before, "after": after}[argv[1]](unit)
     except Exception as exc:  # noqa: BLE001 - never stop a start or an update; say why instead
         log(3, f"{argv[1]}: {exc!r}")

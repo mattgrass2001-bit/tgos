@@ -52,8 +52,8 @@ FAULTS = [
     (UNIT, "not after greenboot", "After=local-fs.target boot-complete.target greenboot-healthcheck.service tuned.service tuned-ppd.service",
      "After=local-fs.target"),
     (TIMER, "no delay", "OnBootSec=2min\n", "OnBootSec=0\n"),
-    (BUILD, "still part of the start", "for u in tgos-bootentries.service tgos-bootentries-finalize.service tgos-mok-check.service tgos-update-rule.service; do",
-     "for u in tgos-bootentries.service tgos-bootentries-finalize.service tgos-mok-check.service tgos-update-rule.service tgos-verity-migrate.service; do"),
+    (BUILD, "still part of the start", "tgos-mok-check.service tgos-update-rule.service; do",
+     "tgos-mok-check.service tgos-update-rule.service tgos-verity-migrate.service; do"),
     (BUILD, "timer not linked", "ln -sfn ../tgos-verity-migrate.timer /usr/lib/systemd/system/timers.target.wants/tgos-verity-migrate.timer\n", ""),
 ]
 caught = 0

@@ -1,0 +1,54 @@
+without a fault: 519 passed in 5.15s
+caught  arm-next is not a word of the program: 36 failed, 483 passed in 6.13s
+caught  arm-next runs arm: 34 failed, 485 passed in 5.27s
+caught  counted with an update loaded (arm's case): 1 failed, 518 passed in 4.55s
+caught  counted on a system that is not ostree: 1 failed, 518 passed in 4.68s
+caught  counted without a passing check in this start: 2 failed, 517 passed in 5.27s
+caught  a running count overwritten: 3 failed, 516 passed in 4.39s
+caught  greenboot's trigger overwritten: 2 failed, 517 passed in 4.80s
+caught  the running version counted when another one starts next: 6 failed, 513 passed in 5.03s
+caught  the first entry not counted when another one runs (release thread's point 1): 5 failed, 514 passed in 5.11s
+caught  the trigger names the running version, not the first entry: 4 failed, 515 passed in 4.85s
+caught  a deployment of another stateroot ignored: 2 failed, 517 passed in 4.90s
+caught  bootc's 'cannot tell' taken for the default: 3 failed, 516 passed in 4.56s
+caught  the count one start shorter: 15 failed, 504 passed in 5.04s
+caught  no trigger written: 13 failed, 506 passed in 5.06s
+caught  no boot_success=0 (GRUB of fact 2 then never counts): 13 failed, 506 passed in 5.32s
+caught  the name without running: (taken for arm's count): 9 failed, 510 passed in 5.36s
+caught  the checksum taken where bootc names an image: 9 failed, 510 passed in 5.73s
+caught  nothing named on the rpm-ostree path: 7 failed, 512 passed in 6.11s
+caught  rpm-ostree asked at the shutdown: 15 failed, 504 passed in 5.69s
+caught  arm-next's count not recognized at the start: 14 failed, 505 passed in 5.47s
+caught  any running: name taken for this count at the start: 3 failed, 516 passed in 5.29s
+caught  the end of the count taken for a menu choice: 6 failed, 513 passed in 5.13s
+caught  a menu choice left to greenboot: 8 failed, 511 passed in 5.44s
+caught  only the trigger cleared at a menu choice: 8 failed, 511 passed in 5.51s
+caught  an unnamed running version taken for a choice: 1 failed, 518 passed in 4.95s
+caught  a failing bootc at the start stops unfinalized: 1 failed, 518 passed in 4.89s
+caught  the end of arm-next's count not seen: 3 failed, 516 passed in 5.20s
+caught  any running: name taken for an end: 3 failed, 516 passed in 5.25s
+caught  arm-next's count listed like an update's: 5 failed, 514 passed in 5.63s
+caught  a count that has not ended taken for its end: 4 failed, 515 passed in 5.22s
+caught  the person not told: 5 failed, 514 passed in 5.35s
+caught  told as GRUB's choice: 5 failed, 514 passed in 5.14s
+caught  the journal not told: 1 failed, 518 passed in 5.13s
+caught  greenboot's way back from arm-next's count not seen: 4 failed, 515 passed in 5.45s
+caught  arm-next's name removed at the start: 2 failed, 517 passed in 4.66s
+caught  listed after greenboot's way back from arm-next's count: 2 failed, 517 passed in 4.92s
+caught  told as greenboot's way back without the list: 2 failed, 517 passed in 5.31s
+caught  any running: name taken after greenboot's way back: 3 failed, 516 passed in 5.39s
+caught  an unreadable environment taken for arm-next's count: 1 failed, 518 passed in 5.16s
+caught  the journal not told of the failed checks: 2 failed, 517 passed in 5.06s
+caught  the notice leaves out the failed checks: 1 failed, 518 passed in 4.46s
+caught  the notice says that updates skip it: 1 failed, 518 passed in 4.86s
+caught  the notice's kind not shown: 2 failed, 517 passed in 5.41s
+caught  the unit fails the shutdown: 1 failed, 518 passed in 4.98s
+caught  the unit runs at the start: 1 failed, 518 passed in 5.03s
+caught  the unit stops after the finalization: 1 failed, 518 passed in 4.78s
+caught  no mount namespace of its own: 1 failed, 518 passed in 4.40s
+caught  ordered after a unit with default dependencies (a cycle): 1 failed, 518 passed in 5.05s
+caught  /boot not kept mounted: 1 failed, 518 passed in 5.16s
+caught  a drop-in of the unit not stopped by the build: 1 failed, 518 passed in 5.40s
+caught  the restart tests do not wait for greenboot (release thread's point 2): 1 failed, 518 passed in 5.29s
+caught  the unit not linked by the build: 1 failed, 518 passed in 21.03s
+52 of 52 caught
