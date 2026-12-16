@@ -399,7 +399,7 @@ wrong time, off by the difference between your time zone and UTC (six hours
 ahead on the first real PC). Start TGOS once with a network connection: it corrects the clock, which is then on local time, as
 Windows expects
 ([record](../evidence/physical/first-start-2026-12-10.md), E-064). The installer of 0.1.8 leaves the clock on local time
-([record](../evidence/fixes/real-pc/installer/README.md)). Two cases need a command:
+([record](../evidence/fixes/real-pc/installer/README.md)). These cases need a step of their own:
 
 - **Windows stays on the PC, but its disk was unplugged during the installation,** or Windows shows a wrong time after you have
   used TGOS: `sudo timedatectl set-local-rtc 1`.
@@ -599,14 +599,19 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   as above. **On `dev` since 2026-12-15, not in a released version yet** (E-224, [D-112](decisions.md#d-112), UNIT;
   in a lab VM, E-204, VIRTUAL: four starts, the previous version at the fifth, the version listed and the login note written; a later
   update skipping it and the notice on a desktop not shown; **[UNTESTED]** on a PC): TGOS counts a new version's first starts too, so after four starts that never finish, the fifth start
-  runs the previous version by itself, updates skip the version left, and a notice at the login says so. Up to 0.1.7,
+  runs the previous version by itself, updates skip the version left, and a notice at the login says so. A start finishes when
+  greenboot's check has passed; how long that takes on a PC was not timed (in E-204's lab VM each start whose check failed was
+  over after about 21 seconds). So after an update, let the PC start fully at least once: a working version whose first four
+  starts are all switched off before the check (at the boot menu or by a power cut, for example) is left and skipped like a
+  failed one until the next version ([D-112](decisions.md#d-112); not tried with a working version, **[UNTESTED]**). To try
+  such a version once more, see the end of this bullet. Up to 0.1.7,
   after the automatic way back the updater loads the failing version again the next day: run `ujust tgos-updates hold` in the
   version that came back and restart. If the updater has already loaded the failing version again, hold names it and asks:
   answer yes there, because the version you run is the good one. **Since 0.1.8** (E-087: UNIT; in a lab VM on `dev`, case 8 of
   E-170's run, and on 0.1.8 with a layered package, E-202 and E-203 steps 2 and 3; KI-55): TGOS notes a version that greenboot took back after failed health checks, and the daily update and
-  the updater app do not load it again. On 0.1.8 with local rpm-ostree changes, a shutdown while the daily update loads that version
-  again can make it the default again (KI-116, E-202); then use the way out for 0.1.8 in the bullet above (E-203, VIRTUAL). Then you need not hold; the next version that is published is loaded as usual
-  **[UNTESTED]**. A notice at the login says that TGOS went back and names both versions (E-222, D-110, `dev` only, UNIT); without it,
+  the updater app do not load it again. Then you need not hold; the next version that is published is loaded as usual
+  **[UNTESTED]**. One exception: on 0.1.8 with local rpm-ostree changes, a shutdown while the daily update loads that version
+  again can make it the default again (KI-116, E-202); then use the way out for 0.1.8 in the bullet above (E-203, VIRTUAL). A notice at the login says that TGOS went back and names both versions (E-222, D-110, `dev` only, UNIT); without it,
   greenboot says so only in a terminal ("FALLBACK BOOT DETECTED!"). A version that you left by choosing an older entry in the boot
   menu is not noted. Right after an update was loaded, greenboot cannot tell that choice from an update that GRUB could not start,
   and keeps the older version as the next start in both cases; on `dev` a notice at the login then says "TGOS started the previous
@@ -691,9 +696,12 @@ The bold words say what to do. The firmware setup is explained in §1, the termi
 
 | What happened | What to do |
 |---|---|
+| A notice at the login says "TGOS went back to the previous version" (on `dev`, not released yet; UNIT) | **If it says "Updates skip", you need not do anything.** The update did not pass its checks at the start, or did not finish starting several times in a row, so the PC runs the version before it, and the daily update leaves the failed version out; the next version that is published comes as usual. **If it does not say "Updates skip",** TGOS could not note the version, and the daily update can load it again: **run `ujust tgos-updates back`** (it says what it will do and asks first; §6). To try a skipped version once more, see the end of the bullet on failed health checks in §6. **[UNTESTED]** on a PC. |
+| A notice at the login says "TGOS started the previous version" (on `dev`, not released yet; UNIT) | **If you chose the older version in the boot menu, nothing is wrong.** Otherwise the update could not start. If the screen said *bad shim signature*, see [§7.2](#72-bad-shim-signature-the-kernels-key-is-missing). The daily update can load the newer version again; to stay on the older one and skip the newer one, **run `ujust tgos-updates back`** (it says what it will do and asks first; §6). **[UNTESTED]** on a PC. |
 | A restart button of the dashboard or `tgos mode … --reboot` says that the restart was refused | **Try again later.** Nothing was changed. Another program blocks restarts at the moment, for example while it writes firmware. `systemd-inhibit --list` names it. |
 | TPM cleared, or firmware updated | **You need not do anything.** Nothing in TGOS is sealed to the TPM, and the attestation key is created again when needed. If you set up TPM disk unlocking yourself (`ujust setup-luks-tpm-unlock`), expect to type your LUKS passphrase, the one of the disk, once and to enroll again **[UNTESTED]**. |
 | The screen stays dark after the monitor was off or its cable out, until a restart (an AMD graphics card, and the processor's graphics switched on in the firmware) | **Restart.** TGOS keeps such a card powered from the first version with the fix on (KI-80 says which). The board's firmware offers a laptop's switch for the card's power that cannot work on a desktop (KI-80 in [known-issues.md](known-issues.md)). On older versions, run `echo on \| sudo tee /sys/bus/pci/devices/0000:03:00.0/power/control` after every start (the card's address is `0000:` and the first column of `lspci -d 1002::0300`), or once `sudo rpm-ostree kargs --append-if-missing=amdgpu.runpm=0` and restart **[UNTESTED]**. `journalctl -k -t tgos-gpu-runtime-pm` says whether TGOS keeps the card powered and why. |
+| Windows shows a wrong time after TGOS was installed or used, often off by your distance from UTC | **See "The clock" in [§3](#3-check-what-you-got).** It names the cause and the step for each case. |
 | Windows starts instead of TGOS, for example after a firmware update | **Put TGOS first in the firmware's boot order again** (§1; the entry "Bazzite"). A firmware update can reset the boot order, as it can reset other settings, and some Windows updates are reported to put Windows first. Until then the firmware's one-time boot menu starts TGOS, but such a start can fail MB-2 **[UNTESTED]**. |
 | Go back to stock Bazzite | See [§7.1](#71-going-back-to-stock-bazzite). |
 
