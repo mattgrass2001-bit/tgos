@@ -359,7 +359,7 @@ def test_the_stored_list_revokes_exactly_the_three_nationz_first_issues():
     not revoked, so EK certificates under those keys still find a path."""
     st = _verifier_store(ROOTS)
     assert st.revocations is not None and not st.revocations.problems
-    assert (st.revocations.crls, st.revocations.count()) == (95, 182)
+    assert (st.revocations.crls, st.revocations.count()) == (96, 182)
     hit = sorted((c.subject.rfc4514_string().split(",")[0], c.serial_number) for c in st.intermediates if st.revoked(c))
     assert hit == [(f"CN=Nationz TPM Manufacturing CA 00{n}", 0x0FFF + n) for n in (1, 2, 3)]
     assert not any(st.revoked(li) for li in st.lenient_intermediates)
@@ -389,9 +389,7 @@ def test_the_stored_list_is_rebuilt_byte_for_byte_from_the_fetched_crls(tmp_path
                                         for u in empty_ian)
     assert sorted(set(refused) - set(empty_ian)) == [
         "https://trustedservices.intel.com/content/CRL/ekcert/EK_Platform.crl",
-        "https://tsci.intel.com/content/OnDieCA/crls/OnDie_CA.crl",
         "https://upgrades.intel.com/content/CRL/ekcert/EK_Platform.crl"]
-    assert "does not parse strictly" in refused["https://tsci.intel.com/content/OnDieCA/crls/OnDie_CA.crl"]
 
 
 # --- c. tools/tpm_roots.py add-crl ------------------------------------------------------------------------------------
@@ -508,6 +506,101 @@ def test_control_a_crl_with_an_issuer_alternative_name_is_read(world):
     root, k, *_ = world
     ian = x509.IssuerAlternativeName([x509.UniformResourceIdentifier("http://example.invalid/")])
     assert _add(root, _crl(k, extensions=[(ian, False)]))["entries"] == 1
+
+
+# --- E-239: NULL parameters of an ECDSA algorithm (Intel's OnDie root CRL) ------------------------------------------
+_ECDSA_SHA256 = bytes.fromhex("06082a8648ce3d040302")
+_ECDSA_SHA384 = bytes.fromhex("06082a8648ce3d040303")
+
+
+def _tlv(tag: int, content: bytes) -> bytes:
+    n = len(content)
+    if n < 0x80:
+        return bytes([tag, n]) + content
+    size = n.to_bytes((n.bit_length() + 7) // 8, "big")
+    return bytes([tag, 0x80 | len(size)]) + size + content
+
+
+def _with_null_parameters(crl, signer, *, inner=True, outer=True, resign=True, outer_oid=_ECDSA_SHA256,
+                          parameters=b"\x05\x00", issuer_header=None, outer_header=None, unused=0):
+    """The CRL re-encoded as Intel's OnDie root CRL is: ecdsa-with-SHA256 followed by NULL parameters in the TBS's
+    signature field (`inner`) and/or in the CRL's signatureAlgorithm (`outer`), the TBS signed again unless `resign` is
+    False (then the signature is the one made over the strict TBS). Built here, not with the tool's own encoder."""
+    der = crl.public_bytes(DER)
+    _, c0, _c1, _ = ekcert._der_element(der, 0)
+    _, t0, t1, tbs_end = ekcert._der_element(der, c0)
+    _, _, _, alg_end = ekcert._der_element(der, tbs_end)
+    _, b0, b1, _ = ekcert._der_element(der, alg_end)
+    fields, pos = [], t0
+    while pos < t1:
+        nxt = ekcert._der_element(der, pos)[3]
+        fields.append(der[pos:nxt])
+        pos = nxt
+    assert fields[1] == _tlv(0x30, _ECDSA_SHA256)
+    if inner:
+        fields[1] = _tlv(0x30, _ECDSA_SHA256 + parameters)
+    if issuer_header is not None:                        # a longer header than DER allows, inside a field
+        fields[2] = issuer_header(len(fields[2]) - 2) + fields[2][2:]
+    tbs = _tlv(0x30, b"".join(fields))
+    sig = signer.sign(tbs, ec.ECDSA(hashes.SHA256())) if resign else der[b0 + 1:b1]
+    alg = _tlv(0x30, outer_oid + (parameters if outer else b""))
+    body = tbs + alg + _tlv(0x03, bytes([unused]) + sig)
+    return outer_header(len(body)) + body if outer_header else _tlv(0x30, body)
+
+
+@pytest.mark.parametrize("inner, outer", [(True, True), (True, False), (False, True)])
+def test_a_crl_whose_one_defect_is_null_ecdsa_parameters_is_read(world, ek, inner, outer):
+    """Intel's OnDie root CRL carries NULL after ecdsa-with-SHA384 (RFC 5758 forbids it): strict parsers refuse it, so
+    the CRL of the root above Intel's PTT chains was not read (KI-145 (1)). It is read now, its signature checked over
+    its own bytes, and its entries count like any other."""
+    root, k, ik, _ica = world
+    crl = _crl(k, revoked=[(0x5001, x509.ReasonFlags.key_compromise)])
+    raw = _with_null_parameters(crl, k, inner=inner, outer=outer)
+    with pytest.raises(ValueError):
+        x509.load_der_x509_crl(raw)                      # strict parsers refuse it
+    r = _add(root, raw)
+    assert r["entries"] == 1 and r["encoding"] == tool.NULL_PARAMETERS_NOTE
+    assert r["sha256"] == hashlib.sha256(raw).hexdigest()    # the fetched bytes, not the copy
+    res = _check(root, ek, _leaf(ek, ik))
+    assert not res.ok and any("reason: key_compromise" in p for p in res.problems), res.problems
+
+
+def test_a_null_parameter_crl_is_checked_over_its_own_bytes_not_over_the_copy(world):
+    """A signature made over the strict TBS (the copy the tool parses) does not verify the CRL that was fetched."""
+    root, k, *_ = world
+    _refused(root, _with_null_parameters(_crl(k), k, resign=False), "no stored CA verifies its signature")
+
+
+def test_a_null_parameter_crl_whose_two_algorithms_differ_is_refused(world):
+    root, k, *_ = world
+    _refused(root, _with_null_parameters(_crl(k), k, outer_oid=_ECDSA_SHA384), "does not parse strictly")
+
+
+def test_a_null_parameter_crl_with_another_defect_is_refused(world):
+    root, k, *_ = world
+    raw = _with_null_parameters(_crl(k), k)
+    _refused(root, raw + b"\x00", "does not parse strictly")
+
+
+@pytest.mark.parametrize("damage, why", [
+    ({"parameters": b"\x02\x01\x00"}, "other parameters than NULL"),
+    ({"unused": 1}, "a BIT STRING signature with unused bits"),
+    ({"outer_header": lambda n: b"\x30\x83" + n.to_bytes(3, "big")}, "a longer outer header than DER allows (RV39-1)"),
+    ({"issuer_header": lambda n: b"\x30\x81" + bytes([n])}, "a longer header inside a field: the copy fails too"),
+])
+def test_a_null_parameter_crl_with_one_more_defect_is_refused(world, damage, why):
+    """Review RV39-4: only the NULL parameters are undone; any other defect, also one the hand walk lets through and
+    the strict parser then finds in the copy, refuses the CRL."""
+    root, k, *_ = world
+    _refused(root, _with_null_parameters(_crl(k), k, **damage), "does not parse strictly")
+
+
+def test_the_real_on_die_root_crl_is_read_and_verified_with_the_on_die_root():
+    doc = json.loads((ROOTS / LIST).read_text())
+    rec = [c for c in doc["crls"] if c["url"] == "https://tsci.intel.com/content/OnDieCA/crls/OnDie_CA.crl"]
+    assert len(rec) == 1 and rec[0]["verified_with"] == ["physical/intel/OnDie_CA_RootCA_Certificate.cer"]
+    assert (rec[0]["entries"], rec[0]["crl_number"], rec[0]["encoding"]) == (0, "2", tool.NULL_PARAMETERS_NOTE)
+    assert [c["url"] for c in doc["crls"] if "encoding" in c] == [rec[0]["url"]]
 
 
 def test_add_crl_refuses_a_delta_crl(world):

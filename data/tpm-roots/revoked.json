@@ -1461,6 +1461,22 @@
    "entries": 0
   },
   {
+   "url": "https://tsci.intel.com/content/OnDieCA/crls/OnDie_CA.crl",
+   "fetched": "2026-12-16",
+   "sha256": "7742f309c329589102875d09cbe775b8d129ceec18784c5ee19d251648de0838",
+   "issuer": "CN=www.intel.com,OU=OnDie CA Root Cert Signing,O=Intel Corporation,L=Santa Clara,ST=CA,C=US",
+   "issuer_key_sha256": "84b25305bf5f90c399d7f520ad81f451e09b0025d0292143e1388970f9651484",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "physical/intel/OnDie_CA_RootCA_Certificate.cer"
+   ],
+   "this_update": "2019-08-14T18:20:10Z",
+   "next_update": "2049-12-31T23:59:59Z",
+   "crl_number": "2",
+   "entries": 0,
+   "encoding": "its ECDSA algorithm carries NULL parameters, which RFC 5758 forbids; read without them, its signature checked over its original bytes"
+  },
+  {
    "url": "http://upgrades.intel.com/content/CRL/ekcert/EK_Platform.crl",
    "fetched": "2026-12-16",
    "sha256": "fbf98cb5746c2b885edb2656552353bcb41d6b31a2b93b6c3803763040885cfa",

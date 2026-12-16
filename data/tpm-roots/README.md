@@ -64,14 +64,17 @@ certificate, a stored intermediate, one the TPM sends, or a pinned non-strict on
 An entry is the certificate's serial number, its issuer's key and, when a stored CA of the CRL's issuer name holds that
 key, that name. A list that exists but cannot be read refuses every EK certificate. The list of 2026-12-16 was made from
 122 CRLs fetched from the addresses the stored certificates name and the issuing CAs' own CRL addresses (raw files and
-addresses: [evidence/fetched/tpm-crls-2026-12-16/](../../evidence/fetched/tpm-crls-2026-12-16/README.md)): 95 stored,
+addresses: [evidence/fetched/tpm-crls-2026-12-16/](../../evidence/fetched/tpm-crls-2026-12-16/README.md)): 96 stored,
 182 entries. Of the stored CAs only Nationz's first certificates of its CAs 001 to 003 are revoked, and their re-issues
 under the same keys are not, so no path changes. Gaps: [KI-145](../../docs/known-issues.md).
 To add or refresh a CRL: `python3 tools/tpm_roots.py add-crl FILE --url URL --fetched YYYY-MM-DD`. It stores the CRL's
 entries in place of the earlier ones from the same address and key. It refuses a CRL that no stored CA's key signed, a
 delta, indirect or reason-partitioned CRL, an unknown critical extension, a CRL dated after its fetch, an older CRL than
 the stored one from that address, the same CRL again, an issuer key that is neither RSA nor EC, and a CRL with an
-empty list where RFC 5280 asks for at least one element (so that the list does not depend on the `cryptography` release). `import-trustedtpm`
+empty list where RFC 5280 asks for at least one element (so that the list does not depend on the `cryptography` release).
+One encoding defect is read: NULL parameters after an ECDSA algorithm (Intel's On-Die root CRL, like the On-Die root
+itself), when both algorithm fields name the same algorithm, the copy without them parses strictly, and the signature
+verifies over the CRL's original bytes; its record says so under `encoding` (E-239). `import-trustedtpm`
 leaves `revoked.json` as it is; run `add-crl` again after an import, and before each release.
 
 **Encoding note:** some anchors are not strict DER (e.g. Intel's OnDie root, many Nuvoton roots). They are

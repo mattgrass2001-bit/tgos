@@ -3456,8 +3456,11 @@ Open decisions that only the project's owner can take are not recorded here unti
     trust set, and no other stored certificate is revoked.
   - The list is a snapshot. Several makers' CRLs were past their next update when fetched (Nationz 2023, NSING and
     Nations 2024). A revocation made after the fetch counts only after `add-crl` is run again.
-  - Coverage has gaps ([KI-145](known-issues.md)): Intel's On-Die CA CRL is not strict DER and is not read (openssl
-    reads 0 entries in it), and the CRL address of AMD's 38 fTPM issuing CAs answers HTTP 400.
+  - Coverage has gaps ([KI-145](known-issues.md)): the CRL address of AMD's 38 fTPM issuing CAs answers HTTP 400, and
+    the CRLs of NSING and Nations Technologies are refused (an empty issuer alternative name). Intel's On-Die CA CRL is
+    not strict DER (NULL parameters after its ECDSA algorithm, the On-Die root's own defect); since E-239 `add-crl`
+    reads such a CRL when that is its one defect, both its algorithm fields name the same ECDSA algorithm, and its
+    signature verifies over its original bytes. It has no entries (CRL number 2 of 2019-08-14).
   - The list is not pinned in `index.json`. Deleting it switches revocation off, and the verifier then says so at start.
 - **Evidence:** E-237, [tests/test_tpm_revocation.py](../tests/test_tpm_revocation.py),
   [record](../evidence/fixes/tpm-revocation/README.md),
