@@ -154,6 +154,10 @@ needs a proxy with its own limits ([threat-model.md §4.5](threat-model.md#45-de
    of Intel's On-Die CA, [D-066](decisions.md#d-066)); the no-EKU leniency needs a TPM maker that is a key of `TPM_MANUFACTURERS`; an intermediate that has
    expired is used with a warning if the certificate it issued has its `notBefore` inside the intermediate's period, and
    refused if not ([D-043](decisions.md#d-043)); and the certificates are bounded in size and in OID length (§2.1).
+   Since E-237 ([D-119](decisions.md#d-119)): a certificate on the path that the trust set's revocation list
+   (`data/tpm-roots/revoked.json`, made from the makers' CRLs by `tools/tpm_roots.py add-crl`) names is a problem; an
+   entry needs the certificate's serial number, a key that verifies its signature and, if the entry has one, its
+   issuer's name. A renewed copy of a revoked CA under the same key is used instead. The verifier fetches nothing.
 4. Generate a 32-byte random `secret`; compute `(id_object, enc_secret) = MakeCredential(EK, secret, Name(AK))`.
 5. Store a single-use session; return the challenge.
 

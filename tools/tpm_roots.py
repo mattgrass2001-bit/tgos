@@ -5,6 +5,7 @@
   tpm_roots.py add-anchor FILE --vendor V --url URL --fetched YYYY-MM-DD [--note TEXT] [--name FILE_NAME]
   tpm_roots.py add-intermediate FILE --vendor V --url URL --fetched YYYY-MM-DD [--sha256 FINGERPRINT] [--note TEXT]
                                 [--name FILE_NAME]
+  tpm_roots.py add-crl FILE --url URL --fetched YYYY-MM-DD
   tpm_roots.py list
 
 Source: Microsoft's TrustedTpm package (https://go.microsoft.com/fwlink/?linkid=2097925), the curated TPM
@@ -32,6 +33,11 @@ that allows EK certificates, no unknown critical extension, valid), is new (not 
 whose bytes match the index. It adds no trust: the anchor already admits any CA it signed when a TPM sends that CA; the
 stored copy only lets the path be found. Its index entry has its own `source` (URL, fetch date, check, issuing anchor),
 and `import-trustedtpm` keeps it and re-checks it after the anchors, like an anchor from outside the package.
+
+Revocations (E-237, D-119). `add-crl` reads one CRL that a stored CA's key signed and writes its entries into
+revoked.json (serial number, issuer key, and the issuer name when a stored CA of that name holds the key), in place of
+earlier entries from the same address and key. The verifier reads that file with the trust set and refuses a path
+through a certificate it names. See data/tpm-roots/README.md.
 """
 from __future__ import annotations
 
@@ -50,6 +56,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from cryptography import x509  # noqa: E402
 from cryptography.hazmat.primitives import serialization  # noqa: E402
+from cryptography.hazmat.primitives.asymmetric import ec, rsa  # noqa: E402
 
 from tgos.tpm import ekcert  # noqa: E402
 
@@ -337,6 +344,228 @@ def restore_anchors(data: Path, saved: list[tuple[dict, bytes]]) -> tuple[list[s
     return kept, dropped
 
 
+# --- Revocation list (E-237, D-119) ----------------------------------------------------------------------------------
+REVOKED = ekcert.REVOCATIONS_NAME
+# CRL extensions that do not change which certificates a CRL speaks for; any other critical one refuses the CRL
+_CRL_EXTENSIONS = {"2.5.29.35", "2.5.29.20", "2.5.29.28", "1.3.6.1.5.5.7.1.1"}   # AKI, cRLNumber, IDP, AIA
+_ENTRY_EXTENSIONS = {"2.5.29.21", "2.5.29.24"}                                   # reasonCode, invalidityDate
+
+
+# Extensions whose value is a SEQUENCE SIZE (1..MAX) (RFC 5280 4.2.1.7, 4.2.2.1, 5.2.2, 5.2.6).
+_NON_EMPTY_LISTS = {"2.5.29.18": "issuer alternative name", "2.5.29.46": "freshest CRL",
+                    "1.3.6.1.5.5.7.1.1": "authority information access"}
+
+
+def _empty_required_list(der: bytes) -> str | None:
+    """Name of a CRL extension whose value is an empty SEQUENCE although RFC 5280 asks for at least one element.
+    Nations Technologies' and NSING's 24 CRLs of 2026-12-16 carry an issuer alternative name `30 00`: cryptography 51
+    refuses to read their extensions and cryptography 50 reads them. Anything this walk cannot read is left to the
+    strict parser."""
+    der_element, children, oid = ekcert._der_element, ekcert._children, ekcert._oid     # noqa: SLF001
+    try:
+        tag, s, e, _ = der_element(der, 0)
+        tbs = next(children(der, s, e)) if tag == 0x30 else None
+        if tbs is None or tbs[0] != 0x30:
+            return None
+        for ftag, fs, fe in children(der, tbs[1], tbs[2]):
+            if ftag != 0xA0:
+                continue
+            seq = next(children(der, fs, fe))
+            for _, xs, xe in children(der, seq[1], seq[2]):
+                parts = list(children(der, xs, xe))
+                if parts and parts[0][0] == 0x06 and parts[-1][0] == 0x04:
+                    name = _NON_EMPTY_LISTS.get(oid(der[parts[0][1]:parts[0][2]]))
+                    if name and der[parts[-1][1]:parts[-1][2]] == b"\x30\x00":
+                        return name
+    except (ValueError, StopIteration):
+        return None
+    return None
+
+
+def _load_crl(raw: bytes):
+    """(CRL, its DER) from DER or PEM. Some makers serve PEM under another label (ST: `BEGIN root.crl`), so any one
+    armoured block is read; the strict DER parser decides the rest."""
+    import base64
+
+    der = raw
+    if raw.lstrip().startswith(b"-----BEGIN"):
+        lines = raw.decode("ascii", "replace").splitlines()
+        begin = [i for i, line in enumerate(lines) if line.strip().startswith("-----BEGIN")]
+        end = [i for i, line in enumerate(lines) if line.strip().startswith("-----END")]
+        if len(begin) != 1 or len(end) != 1 or end[0] < begin[0]:
+            raise Refused("expected exactly one PEM block")
+        try:
+            der = base64.b64decode("".join(line.strip() for line in lines[begin[0] + 1:end[0]]), validate=True)
+        except ValueError as exc:
+            raise Refused(f"its PEM body is not base64: {exc}") from exc
+    empty = _empty_required_list(der)
+    if empty:
+        raise Refused(f"its {empty} extension is an empty list, which RFC 5280 does not allow; cryptography 51 refuses "
+                      "such a CRL and 50 reads it, so the tool refuses it with every release and the stored list does "
+                      "not depend on the release")
+    try:
+        crl = x509.load_der_x509_crl(der)
+        list(crl), crl.extensions, crl.issuer.rfc4514_string()      # noqa: B018 - parse everything now
+    except Exception as exc:  # noqa: BLE001
+        raise Refused(f"does not parse strictly as one X.509 CRL: {str(exc)[:120]}") from exc
+    return crl, der
+
+
+def _stored_keys(data: Path, index: dict) -> list[tuple[str, bytes, object]]:
+    """(file, subject DER, public key) of every stored certificate whose bytes match the index: the anchors as the
+    verifier loads them (also non-strict ones), the strict intermediates and the pinned non-strict ones."""
+    out = []
+    for e in index["files"]:
+        path = data / e["file"]
+        try:
+            if hashlib.sha256(path.read_bytes()).hexdigest() != e["sha256"]:
+                continue
+            st = ekcert.TrustStore()
+            if e["kind"] == "physical":
+                st.add_file(path, "physical", label=e["file"])
+                out += [(e["file"], a.subject_der, a.public_key) for a in st.anchors]
+            else:
+                st.add_file(path, "physical", label=e["file"], as_intermediate=True)
+                out += [(e["file"], c.subject.public_bytes(), c.public_key()) for c in st.intermediates]
+                out += [(e["file"], li.subject_der, li.public_key) for li in st.lenient_intermediates]
+        except Exception:  # noqa: BLE001 - a file the verifier cannot load signs no CRL here either
+            continue
+    return out
+
+
+def _revoked_doc(data: Path) -> dict:
+    path = data / REVOKED
+    if not path.exists():
+        return {"format": ekcert.REVOCATIONS_FORMAT,
+                "about": "Certificates that their issuers revoked, from the issuers' CRLs, each checked with a stored "
+                         "CA's key by tools/tpm_roots.py add-crl (E-237, D-119). The verifier refuses an EK path "
+                         "through any of them. A snapshot: the verifier fetches nothing.",
+                "issuers": {}, "names": {}, "crls": [], "revoked": []}
+    doc = json.loads(path.read_text())
+    if doc.get("format") != ekcert.REVOCATIONS_FORMAT:
+        raise Refused(f"{REVOKED} is not of format {ekcert.REVOCATIONS_FORMAT}")
+    return doc
+
+
+def _iso(t) -> str | None:
+    return None if t is None else t.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def add_crl(data: Path, raw: bytes, url: str, fetched: str) -> dict:
+    """Check a CRL and put its entries into revoked.json in place of earlier ones from the same issuer key and URL.
+    Returns the CRL's record. Raises Refused; nothing is written then."""
+    import base64
+
+    when = _fetch_date(fetched)
+    _check_url(url)
+    crl, der = _load_crl(raw)
+    for ext in crl.extensions:
+        oid = ext.oid.dotted_string
+        if oid == "2.5.29.27":
+            raise Refused("a delta CRL: only complete CRLs are read")
+        if oid == "2.5.29.28":
+            idp = ext.value
+            if idp.indirect_crl or idp.only_some_reasons or idp.only_contains_attribute_certs:
+                raise Refused("its issuingDistributionPoint makes it indirect, partial by reason or for attribute "
+                              "certificates: not read")
+        elif ext.critical and oid not in _CRL_EXTENSIONS:
+            raise Refused(f"it carries an unknown critical extension {oid}")
+    for r in crl:
+        for ext in r.extensions:
+            if ext.oid.dotted_string == "2.5.29.29":
+                raise Refused("an entry names another certificate issuer (an indirect CRL): not read")
+            if ext.critical and ext.oid.dotted_string not in _ENTRY_EXTENSIONS:
+                raise Refused(f"an entry carries an unknown critical extension {ext.oid.dotted_string}")
+    if crl.last_update_utc > when + dt.timedelta(days=1):
+        raise Refused(f"it was issued on {crl.last_update_utc.date()}, after the fetch date {fetched}")
+    index = _index(data)
+    issuer_der, issuer_text = crl.issuer.public_bytes(), crl.issuer.rfc4514_string()
+    stored = _stored_keys(data, index)
+    signers, key = [], None
+    # the CAs named as its issuer first; if none of them verifies it, every stored key (a name may be encoded otherwise
+    # in the CRL than in the CA certificate; the signature is what ties the CRL to the key)
+    for same_name in (True, False):
+        for f, subject_der, public_key in stored:
+            if (subject_der == issuer_der) != same_name:
+                continue
+            try:
+                ok = crl.is_signature_valid(public_key)
+            except Exception:  # noqa: BLE001
+                ok = False
+            if ok:
+                signers.append(f)
+                key = public_key
+        if key is not None:
+            name_bound = same_name
+            break
+    if key is None:
+        raise Refused(f"no stored CA verifies its signature (issuer {issuer_text})")
+    if not isinstance(key, (rsa.RSAPublicKey, ec.EllipticCurvePublicKey)):     # review RV37-3: the verifier checks
+        raise Refused(f"its issuer key is a {type(key).__name__}: the verifier reads only RSA and EC issuer keys")
+    spki = key.public_bytes(serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo)
+    key_sha = hashlib.sha256(spki).hexdigest()
+    digest = hashlib.sha256(der).hexdigest()
+    doc = _revoked_doc(data)
+    number = None
+    try:
+        number = crl.extensions.get_extension_for_class(x509.CRLNumber).value.crl_number
+    except x509.ExtensionNotFound:
+        pass
+    for c in doc["crls"]:
+        if c["sha256"] == digest:
+            raise Refused(f"already stored (same SHA-256) from {c['url']}")
+        if c["url"] == url and c["issuer_key_sha256"] == key_sha and c["this_update"] > _iso(crl.last_update_utc):
+            raise Refused(f"older than the stored CRL from this address ({c['this_update']})")
+    # The entries are bound to the CRL's issuer name when a stored CA of that exact name holds the key: then a CA that
+    # shares the key under another name (AMD does this) is not hit by its serial numbers (review RV37-1). Otherwise
+    # (the CRL names its issuer otherwise than the CA certificate does) the key alone decides, which fails closed.
+    name_sha = hashlib.sha256(issuer_der).hexdigest() if name_bound else None
+    record = {"url": url, "fetched": fetched, "sha256": digest, "issuer": issuer_text, "issuer_key_sha256": key_sha,
+              "issuer_name_bound": name_bound,
+              "verified_with": sorted(set(signers)), "this_update": _iso(crl.last_update_utc),
+              "next_update": _iso(crl.next_update_utc), "crl_number": None if number is None else str(number),
+              "entries": sum(1 for _ in crl)}
+    doc["crls"] = sorted([c for c in doc["crls"] if not (c["url"] == url and c["issuer_key_sha256"] == key_sha)]
+                         + [record], key=lambda c: (c["issuer"], c["url"]))
+    kept = [e for e in doc["revoked"] if not (e["crl"] == url and e["issuer_key_sha256"] == key_sha)]
+    for r in crl:
+        reason = None
+        try:
+            reason = r.extensions.get_extension_for_class(x509.CRLReason).value.reason.name
+        except x509.ExtensionNotFound:
+            pass
+        kept.append({"issuer_key_sha256": key_sha, "issuer_name_sha256": name_sha, "serial": hex(r.serial_number),
+                     "date": _iso(r.revocation_date_utc), "reason": reason or "unspecified", "crl": url})
+    doc["revoked"] = sorted(kept, key=lambda e: (e["issuer_key_sha256"], int(e["serial"], 16), e["crl"]))
+    used = {e["issuer_key_sha256"] for e in doc["revoked"]}
+    doc["issuers"] = {h: v for h, v in doc["issuers"].items() if h in used}
+    if key_sha in used:
+        doc["issuers"][key_sha] = {"name": issuer_text, "spki": base64.b64encode(spki).decode()}
+    doc["issuers"] = dict(sorted(doc["issuers"].items()))
+    used = {e["issuer_name_sha256"] for e in doc["revoked"]}
+    doc["names"] = {h: v for h, v in doc.get("names", {}).items() if h in used}
+    if name_sha in used:
+        doc["names"][name_sha] = {"text": issuer_text, "der": base64.b64encode(issuer_der).decode()}
+    doc["names"] = dict(sorted(doc["names"].items()))
+    out = data / REVOKED
+    tmp = out.with_name(out.name + ".tmp")
+    tmp.write_text(json.dumps(doc, indent=1) + "\n")
+    tmp.replace(out)                                  # all or nothing (review RV37-7)
+    return record
+
+
+def cmd_add_crl(args) -> None:
+    try:
+        r = add_crl(DATA, Path(args.file).read_bytes(), args.url, args.fetched)
+    except Refused as exc:
+        sys.exit(f"refusing {args.file}: {exc}")
+    stale = r["next_update"] and r["next_update"] < args.fetched
+    print(f"stored CRL of {r['issuer']} dated {r['this_update']}: {r['entries']} revoked, checked with "
+          f"{', '.join(r['verified_with'])}" + (f" (its next update was due {r['next_update']})" if stale else "")
+          + ("" if r["issuer_name_bound"] else "; no stored CA of its issuer name holds the key, so its entries are "
+             "bound to the key alone and also hit other CAs under that key"))
+
+
 def cmd_add_anchor(args) -> None:
     try:
         e = add_anchor(DATA, Path(args.file).read_bytes(), args.vendor, args.url, args.fetched, args.note or "",
@@ -451,6 +680,8 @@ def main() -> None:
     s.add_argument("--sha256", help="the fingerprint a second source lists for it (SHA-256 of the DER, colons allowed)")
     s.add_argument("--note"); s.add_argument("--name", help="stored file name (default: the file's name; .crt if no suffix fits)")
     s.set_defaults(fn=cmd_add_intermediate)
+    s = sub.add_parser("add-crl"); s.add_argument("file"); s.add_argument("--url", required=True)
+    s.add_argument("--fetched", required=True); s.set_defaults(fn=cmd_add_crl)
     s = sub.add_parser("list"); s.set_defaults(fn=cmd_list)
     a = p.parse_args()
     a.fn(a)

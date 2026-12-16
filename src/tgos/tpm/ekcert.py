@@ -290,6 +290,96 @@ def find_pinned_index(path: Path, levels: int = 3) -> tuple[Path, dict[str, dict
     return None
 
 
+# --- Revocations (E-237, D-119) -------------------------------------------------------------------------------------
+# The trust set's revocation list (data/tpm-roots/revoked.json) holds the certificates that their issuers revoked, read
+# from the issuers' CRLs when the list was made (tools/tpm_roots.py add-crl checks each CRL's signature with a stored
+# CA's key). The verifier fetches nothing: the list is a snapshot, like the dbx list (D-078). It can only take trust
+# away. A certificate on an EK path counts as revoked only if an entry has its serial number AND the revoking issuer's
+# key verifies the certificate's own signature, so a match never depends on how a name is encoded, and an entry
+# cannot hit a certificate that another key issued. It covers what removing a CA from the trust set cannot: a copy of
+# that CA which the TPM sends in its own chain. A list that exists but cannot be read refuses every EK certificate.
+REVOCATIONS_NAME = "revoked.json"
+REVOCATIONS_FORMAT = "tgos-tpm-revocations/1"
+REVOCATIONS_MAX_BYTES = 4 * 1024 * 1024
+
+
+@dataclass
+class Revocations:
+    sources: list[str] = field(default_factory=list)
+    # serial -> [(issuer key, issuer name (DER, text) or None, entry)]; the name is None for a CRL whose issuer name is
+    # not the subject of the stored CA whose key signed it (then the key alone decides: fail closed, review RV37-1)
+    by_serial: dict[int, list[tuple[object, tuple[bytes, str] | None, dict]]] = field(default_factory=dict)
+    crls: int = 0
+    problems: list[str] = field(default_factory=list)
+
+    def count(self) -> int:
+        return sum(len(v) for v in self.by_serial.values())
+
+    def add_file(self, path: Path) -> None:
+        """Read one revocation list into this one. Any defect drops the whole file and records a problem: then every
+        EK certificate is refused (fail closed), never accepted because an entry could not be read."""
+        from base64 import b64decode
+        from cryptography.hazmat.primitives.serialization import load_der_public_key
+
+        self.sources.append(str(path))
+        try:
+            raw = Path(path).read_bytes()
+            if len(raw) > REVOCATIONS_MAX_BYTES:
+                raise ValueError(f"larger than {REVOCATIONS_MAX_BYTES} bytes")
+            doc = json.loads(raw.decode("utf-8"))
+            if not isinstance(doc, dict) or doc.get("format") != REVOCATIONS_FORMAT:
+                raise ValueError(f"not of format {REVOCATIONS_FORMAT}")
+            issuers, names, crls, revoked = doc.get("issuers"), doc.get("names"), doc.get("crls"), doc.get("revoked")
+            if not isinstance(issuers, dict) or not isinstance(names, dict) or not isinstance(crls, list) \
+                    or not isinstance(revoked, list):
+                raise ValueError("issuers and names must be objects, crls and revoked lists")
+            keys = {}
+            for digest, issuer in issuers.items():
+                spki = b64decode(issuer["spki"], validate=True)
+                if hashlib.sha256(spki).hexdigest() != digest:
+                    raise ValueError(f"the key of issuer {digest[:16]}... does not match its SHA-256")
+                key = load_der_public_key(spki)
+                if not isinstance(key, (rsa.RSAPublicKey, ec.EllipticCurvePublicKey)):   # review RV37-3
+                    raise ValueError(f"issuer {digest[:16]}... has a {type(key).__name__}, not an RSA or EC key")
+                keys[digest] = (key, str(issuer["name"]))
+            by_name = {}
+            for digest, name in names.items():
+                der = b64decode(name["der"], validate=True)
+                if hashlib.sha256(der).hexdigest() != digest:
+                    raise ValueError(f"issuer name {digest[:16]}... does not match its SHA-256")
+                by_name[digest] = (der, str(name["text"]))
+            found: dict[int, list] = {}
+            for e in revoked:
+                key, key_name = keys[e["issuer_key_sha256"]]
+                name = None if e["issuer_name_sha256"] is None else by_name[e["issuer_name_sha256"]]
+                serial = e["serial"]
+                if not isinstance(serial, str) or not serial.startswith(("0x", "-0x")):
+                    raise ValueError(f"serial {serial!r} is not a hex string with 0x")
+                found.setdefault(int(serial, 16), []).append(
+                    (key, name, {"issuer": name[1] if name else key_name, "date": str(e["date"]),
+                                 "reason": str(e["reason"]), "crl": str(e["crl"])}))
+        except Exception as exc:  # noqa: BLE001 - any defect, also RecursionError or an unknown key type (RV37-2)
+            self.problems.append(f"the trust set's revocation list {path} could not be read ({type(exc).__name__}: "
+                                 f"{str(exc)[:160]}), so no EK certificate is accepted until it is fixed (D-119)")
+            return
+        for serial, items in found.items():
+            self.by_serial.setdefault(serial, []).extend(items)
+        self.crls += len(crls)
+
+    def revoked(self, serial: int | None, signed_by, issuer_der: bytes, issuer_text: str | None = None) -> str:
+        """Why a certificate is revoked, or "": an entry with its serial number whose issuer key verifies its signature
+        (`signed_by(key)`) and, when the entry has an issuer name, whose name is the certificate's issuer (the same DER,
+        or the same name read as text). Two CAs can share one key under different names, each with its own serial
+        numbers and CRL (review RV37-1)."""
+        for key, name, e in self.by_serial.get(serial, ()) if serial is not None else ():
+            if name is not None and issuer_der != name[0] and (issuer_text is None or issuer_text != name[1]):
+                continue
+            if signed_by(key):
+                return (f"was revoked by its issuer {e['issuer']} on {e['date']} (reason: {e['reason']}; CRL {e['crl']}; "
+                        "in the trust set's revocation list, D-119)")
+        return ""
+
+
 @dataclass
 class LenientIntermediate:
     """A pinned CA certificate that strict parsers refuse, split by hand into its ORIGINAL signed TBS bytes and the
@@ -314,6 +404,7 @@ class LenientIntermediate:
     pinned_as: str = ""              # path of the index entry that pins this file
     verified_by: TrustAnchor | None = None
     problem: str = ""
+    serial: int | None = None        # serialNumber, read from the signed TBS (revocation list, D-119)
 
     @property
     def subject(self) -> str:
@@ -364,6 +455,7 @@ def parse_lenient_intermediate(der: bytes, label: str) -> LenientIntermediate:
     if any(fields[i][0] != 0x30 for i in (1, 2, 3, 4, 5)):
         raise ValueError("tbsCertificate lacks signature, issuer, validity, subject or subjectPublicKeyInfo")
     tbs_sig_oid = _alg_oid(der, fields[1][1])
+    serial = int.from_bytes(der[fields[0][2]:fields[0][3]], "big", signed=True) if fields[0][0] == 0x02 else None
     _, _, vs, _, _ = fields[3]
     tag_nb, nb_s, nb_e, after_nb = _der_element(der, vs)
     tag_na, na_s, na_e, _ = _der_element(der, after_nb)
@@ -377,7 +469,7 @@ def parse_lenient_intermediate(der: bytes, label: str) -> LenientIntermediate:
         public_key=load_der_public_key(der[fields[5][1]:fields[5][4]]),
         not_before=_der_time(der, nb_s, nb_e, tag_nb), not_after=_der_time(der, na_s, na_e, tag_na),
         is_ca=ca, path_length=path_length, key_usage=key_usage, unknown_critical=unknown,
-        eku=None if eku is None else tuple(eku), dice=_dice_extensions(exts))
+        eku=None if eku is None else tuple(eku), dice=_dice_extensions(exts), serial=serial)
 
 
 @dataclass
@@ -387,6 +479,27 @@ class TrustStore:
     skipped: list[str] = field(default_factory=list)
     # FF3-2: pinned non-strict intermediates; only those with verified_by set are ever used (see verify_lenient)
     lenient_intermediates: list[LenientIntermediate] = field(default_factory=list)
+    # D-119: the revocation lists of the trust sets that add_dir loaded from (None: no list was found), and the
+    # strict anchors that a loaded list revokes (not used; review RV37-7)
+    revocations: Revocations | None = None
+    dropped_anchors: list[str] = field(default_factory=list)
+
+    def add_revocations(self, path: Path) -> None:
+        """Read a revocation list (format tgos-tpm-revocations/1) once; add_dir does this for the list of the trust set
+        that covers a directory. A list that cannot be read refuses every EK certificate."""
+        if self.revocations is None:
+            self.revocations = Revocations()
+        if str(path) not in self.revocations.sources:
+            self.revocations.add_file(path)
+
+    def revoked(self, cert) -> str:
+        """Why `cert` (a strict certificate or a pinned non-strict intermediate) is revoked, or ""."""
+        if self.revocations is None:
+            return ""
+        if isinstance(cert, LenientIntermediate):
+            return self.revocations.revoked(cert.serial, cert.signed_by, cert.issuer_der)
+        return self.revocations.revoked(cert.serial_number, lambda key: _signed_by(cert, key), cert.issuer.public_bytes(),
+                                        cert.issuer.rfc4514_string())
 
     def add_file(self, path: Path, klass: str, label: str | None = None, as_intermediate: bool = False) -> None:
         data = Path(path).read_bytes()
@@ -409,6 +522,10 @@ class TrustStore:
         for der in ders:
             try:
                 c = load_certificate(der)
+                why = self.revoked(c)
+                if why:   # Microsoft's package stores some issuing CAs as roots; one its issuer revoked is no anchor
+                    self.dropped_anchors.append(f"{label or c.subject.rfc4514_string()} {why}")
+                    continue
                 self.anchors.append(TrustAnchor(c.subject.public_bytes(), c.public_key(), klass,
                                                 label or c.subject.rfc4514_string(), c.subject.rfc4514_string(),
                                                 c.not_valid_before_utc, c.not_valid_after_utc, subject_name=c.subject))
@@ -470,6 +587,11 @@ class TrustStore:
         anchor (verify_lenient, run here; run it again if anchors are added later); until then it is reported here."""
         skipped = []
         before = len(self.lenient_intermediates)
+        # D-119: the revocation list sits next to the index of the hash-pinned trust set that covers this directory
+        # (data/tpm-roots/revoked.json for data/tpm-roots/physical), so the documented command uses it without a flag.
+        found = find_pinned_index(Path(directory) / PINNED_INDEX_NAME, levels=2)
+        if found is not None and (found[0] / REVOCATIONS_NAME).exists():
+            self.add_revocations(found[0] / REVOCATIONS_NAME)
         for p in sorted(Path(directory).glob("**/*")):
             if p.is_file() and p.suffix.lower() in (".pem", ".crt", ".cer", ".der"):
                 try:
@@ -940,6 +1062,11 @@ def _validate_ek_certificate(cert_der: bytes, ek: PublicArea, store: TrustStore,
         res.problems.append("the TPM's RSA endorsement key " + ROCA_PROBLEM)
     if not (leaf.not_valid_before_utc <= now <= leaf.not_valid_after_utc):
         res.warnings.append("EK certificate outside its validity period (TPMs often outlive EK certificate dates)")
+    if store.revocations is not None:   # D-119
+        res.problems += store.revocations.problems
+        why = store.revoked(leaf)
+        if why:
+            res.problems.append("EK certificate " + why)
 
     pool = list(store.intermediates)
     lenient = store.usable_lenient()
@@ -970,16 +1097,24 @@ def _validate_ek_certificate(cert_der: bytes, ek: PublicArea, store: TrustStore,
         # may issue it (validity, CA, path length, keyCertSign, critical extensions, EKU) is used, so a stored expired
         # copy of a CA does not hide the renewed one the TPM sends (audit EK-2).
         child_not_before = current.not_valid_before_utc
-        options = [(c, *_strict_issuer_problems(c, below, now, child_not_before=child_not_before))
-                   for c in pool if c.subject == current.issuer and _issued_by(current, c)]
+        options = []
+        for c in pool:
+            if c.subject == current.issuer and _issued_by(current, c):
+                problems, cautions = _strict_issuer_problems(c, below, now, child_not_before=child_not_before)
+                # D-119: a revoked candidate is one with a problem, so a renewed copy that is not revoked is used
+                # instead (a maker that re-issues a CA under the same key revokes the old certificate, not the key).
+                why = store.revoked(c)
+                options.append((c, problems + [f"{c.subject.rfc4514_string()} {why}"] if why else problems, cautions))
         # FF3-2: a hash-pinned non-strict intermediate whose own signature over its original TBS bytes was verified
         # with a configured anchor (TrustStore.verify_lenient); `current` must verify under its key. The walk ends at
         # that anchor, which is checked again here.
-        li = next((x for x in lenient if x.issues(current)), None)
-        if li is not None and li.signed_by(li.verified_by.public_key):
-            options.append((li, *_issuer_problems(li.label, li.not_before, li.not_after, li.is_ca, li.path_length,
+        # Every one that issues `current`, so a revoked copy does not hide a renewed one (review RV37-6).
+        for li in (x for x in lenient if x.issues(current) and x.signed_by(x.verified_by.public_key)):
+            problems, cautions = _issuer_problems(li.label, li.not_before, li.not_after, li.is_ca, li.path_length,
                                                   li.key_usage, li.unknown_critical, li.eku, below, child_not_before,
-                                                  now)))
+                                                  now)
+            why = store.revoked(li)
+            options.append((li, problems + [f"{li.subject} {why}"] if why else problems, cautions))
         if not options:
             res.problems.append(f"no trusted issuer found for {current.issuer.rfc4514_string()}")
             break

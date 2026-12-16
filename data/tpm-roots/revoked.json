@@ -1,0 +1,2937 @@
+{
+ "format": "tgos-tpm-revocations/1",
+ "about": "Certificates that their issuers revoked, from the issuers' CRLs, each checked with a stored CA's key by tools/tpm_roots.py add-crl (E-237, D-119). The verifier refuses an EK path through any of them. A snapshot: the verifier fetches nothing.",
+ "issuers": {
+  "07e4e5a1d8eab8f9cf05c54beee7897b3bf95f86f386407e3ba205aa620012de": {
+   "name": "CN=Nationz TPM Root CA,OU=Nationz TPM Device,O=Nationz Technologies Inc,C=CN",
+   "spki": "MHYwEAYHKoZIzj0CAQYFK4EEACIDYgAE77g0zfEzb6dwPX0o1qQwES5r8+yLUKw6v5prs78yJ8EH7GClFCc2uDFwd8ktDx9Y479WDL2iASGpQIHPpGoUnEFMultn8uoXd+qWs5nP70HxtxnYcOeoBsER8eK5+E7q"
+  },
+  "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2": {
+   "name": "CN=Microsoft TPM Root Certificate Authority 2014,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US",
+   "spki": "MIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEAn6f5ucq38kchEL+gj/GCSCxh0/M/SCm924MDYZtG22H4vhZTKhkoYHDu7PluOM/wCqXhgTHKNHcRlDguqdkKEymgKh9t4NHgyMITVMbBaCEalLSYzca1YP1eIwTisTYrRVbel03QIvORhu9luzbBBMV8TrbI1CIOPIcVYBngFAfh5ZrzCsMxTEgCd5QKlTrMLAz6XpCHiiFfTrcEfNeVNJNzV8OyI9oq4wyNaMr2+nlQcU9r50wBavo6WNBk8UiDdpnhxR/NL3L6fvsezU1c8GfoTgNvrv3PgNOEhfKgp5lO/VppY5aX97GwMsa3aZMxPLKRVXy4PV5GNiuIWmahEPAkoAQw59pRFqvOnuGRr1M4SUbIPaA5XgWxyvYzEBgLLAuY4vMDhUNJgu4oCE9KnvJrARPfQC9jUdF8zAHF61KpY/b7JlE1gmUemivlBO5EODNH5l6P5pbHqtY1jHjeQu2GjN5UndAKwPmIQj85mWZaflZh/s7wsH/UDuxyti/jgUPxyTdn6HFemSSUCyMkywdlr2YGqH5VHUCJxfi5kbybXrHrllTa5SkFreufwJM2bDXtkc6K5JYm1L34+tlUDyWOB/hCADWDo084SIsbZ+fwab6vkCT722q/vYoN3YU8EntfHiy1iP9aM0+0RSFbitwsreS0t9zLp5rtGhzDnLkCAwEAAQ=="
+  },
+  "ce5183a19d6fe79a6c1b058cfa700379f67d587a8afd0f51621e82d9f00c5a28": {
+   "name": "CN=Infineon OPTIGA(TM) ECC Root CA,OU=OPTIGA(TM) Devices,O=Infineon Technologies AG,C=DE",
+   "spki": "MHYwEAYHKoZIzj0CAQYFK4EEACIDYgAEJtR8S1YLwLtathjPspk89ds3UxLtCQVRvQnbFRCb/6RO6UljpbBt2MFO/dmAL40su8y/lrQyuNChnjpvG0lreOkCdNDEFJGMc+mKl229eAQa9OoVg+ruiDAbqTZD3faS"
+  }
+ },
+ "names": {
+  "6d6102dfe70d6a8b029281eccd895a260b0ee35423fee0bbea3be7456c7decf7": {
+   "text": "CN=Infineon OPTIGA(TM) ECC Root CA,OU=OPTIGA(TM) Devices,O=Infineon Technologies AG,C=DE",
+   "der": "MHcxCzAJBgNVBAYTAkRFMSEwHwYDVQQKDBhJbmZpbmVvbiBUZWNobm9sb2dpZXMgQUcxGzAZBgNVBAsMEk9QVElHQShUTSkgRGV2aWNlczEoMCYGA1UEAwwfSW5maW5lb24gT1BUSUdBKFRNKSBFQ0MgUm9vdCBDQQ=="
+  },
+  "dc23fd842a1dfecb43e22f73205c740577a22cbe719399a1d91616a3d8b54b35": {
+   "text": "CN=Nationz TPM Root CA,OU=Nationz TPM Device,O=Nationz Technologies Inc,C=CN",
+   "der": "MGsxCzAJBgNVBAYTAkNOMSEwHwYDVQQKDBhOYXRpb256IFRlY2hub2xvZ2llcyBJbmMxGzAZBgNVBAsMEk5hdGlvbnogVFBNIERldmljZTEcMBoGA1UEAwwTTmF0aW9ueiBUUE0gUm9vdCBDQQ=="
+  },
+  "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817": {
+   "text": "CN=Microsoft TPM Root Certificate Authority 2014,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US",
+   "der": "MIGMMQswCQYDVQQGEwJVUzETMBEGA1UECBMKV2FzaGluZ3RvbjEQMA4GA1UEBxMHUmVkbW9uZDEeMBwGA1UEChMVTWljcm9zb2Z0IENvcnBvcmF0aW9uMTYwNAYDVQQDEy1NaWNyb3NvZnQgVFBNIFJvb3QgQ2VydGlmaWNhdGUgQXV0aG9yaXR5IDIwMTQ="
+  }
+ },
+ "crls": [
+  {
+   "url": "https://ftpm.amd.com/hsp/crl/00B20F00-fips.crl",
+   "fetched": "2026-12-16",
+   "sha256": "0b2220c5046c099ea7a5922be8c613b316cfc2c0117bac82bb6958e9323695ea",
+   "issuer": "CN=AMD Pluton Per-Product Factory FIPS EK ICA DFID00B20F00,O=Advanced Micro Devices Inc.,L=Santa Clara,ST=California,C=US",
+   "issuer_key_sha256": "788fca1579971a0b57f6fff9250d9ac2c65e4a7444c5c8de615ba038216d1b8f",
+   "issuer_name_bound": false,
+   "verified_with": [
+    "intermediates/amd/AMD_Pluton_Per-Product_Factory_FIPS-EKICA_DFID00B20F00.crt",
+    "intermediates/amd/AMD_Pluton_Per-Product_Factory_FIPS-EKICA_DFID00B20F40.crt"
+   ],
+   "this_update": "2023-06-05T18:48:29Z",
+   "next_update": "2039-12-31T18:38:05Z",
+   "crl_number": "0",
+   "entries": 0
+  },
+  {
+   "url": "https://ftpm.amd.com/hsp/crl/00B20F40-fips.crl",
+   "fetched": "2026-12-16",
+   "sha256": "376f9ef61d6ca4a0b8ea5f68c618edaf27ab83751c6e023397768eb7a90ca669",
+   "issuer": "CN=AMD Pluton Per-Product Factory FIPS EK ICA DFID00B20F40,O=Advanced Micro Devices Inc.,L=Santa Clara,ST=California,C=US",
+   "issuer_key_sha256": "788fca1579971a0b57f6fff9250d9ac2c65e4a7444c5c8de615ba038216d1b8f",
+   "issuer_name_bound": false,
+   "verified_with": [
+    "intermediates/amd/AMD_Pluton_Per-Product_Factory_FIPS-EKICA_DFID00B20F00.crt",
+    "intermediates/amd/AMD_Pluton_Per-Product_Factory_FIPS-EKICA_DFID00B20F40.crt"
+   ],
+   "this_update": "2024-01-25T23:23:41Z",
+   "next_update": "2039-12-31T18:38:05Z",
+   "crl_number": "0",
+   "entries": 0
+  },
+  {
+   "url": "https://ftpm.amd.com/hsp/crl/00B60F00-fips.crl",
+   "fetched": "2026-12-16",
+   "sha256": "b6853892a3ebb3b81abc4870019679f23e90444027b6aa7dc71430badcbf6835",
+   "issuer": "CN=AMD Pluton Per-Product Factory FIPS EK ICA DFID00B60F00,O=Advanced Micro Devices Inc.,L=Santa Clara,ST=California,C=US",
+   "issuer_key_sha256": "1dbc458319874da4bd8e21b1e71a419521759eda424827dfb2a45c5aae5bd785",
+   "issuer_name_bound": false,
+   "verified_with": [
+    "intermediates/amd/AMD_Pluton_Per-Product_Factory_FIPS-EKICA_DFID00B60F00.crt"
+   ],
+   "this_update": "2024-03-21T08:03:21Z",
+   "next_update": "2039-12-31T18:38:05Z",
+   "crl_number": "0",
+   "entries": 0
+  },
+  {
+   "url": "https://ftpm.amd.com/hsp/crl/00B60F80-fips.crl",
+   "fetched": "2026-12-16",
+   "sha256": "f1a19872d056af1bccd75c31ac055e159fc1b52eb1f2b8c20c32b662dda2efc2",
+   "issuer": "CN=AMD Pluton Per-Product Factory FIPS EK ICA DFID00B60F80,O=Advanced Micro Devices Inc.,L=Santa Clara,ST=California,C=US",
+   "issuer_key_sha256": "89f61be188be5274d60bebea2472ed08621968b495112f410f8b25aff11cad8f",
+   "issuer_name_bound": false,
+   "verified_with": [
+    "intermediates/amd/AMD_Pluton_Per-Product_Factory_FIPS-EKICA_DFID00B60F80.crt"
+   ],
+   "this_update": "2024-03-21T08:05:27Z",
+   "next_update": "2039-12-31T18:38:05Z",
+   "crl_number": "0",
+   "entries": 0
+  },
+  {
+   "url": "https://ftpm.amd.com/hsp/crl/00B70F00-fips.crl",
+   "fetched": "2026-12-16",
+   "sha256": "78d6afe349e2f72dddfc5e040c91bce0dc5827e66944c7a7383ad6dc5b46acec",
+   "issuer": "CN=AMD Pluton Per-Product Factory FIPS EK ICA DFID00B70F00,O=Advanced Micro Devices Inc.,L=Santa Clara,ST=California,C=US",
+   "issuer_key_sha256": "513a9a4b55ad1bbc3ade6c3b820eb11ea7ef9c283f4082a6038ed8eb46c827b8",
+   "issuer_name_bound": false,
+   "verified_with": [
+    "intermediates/amd/AMD_Pluton_Per-Product_Factory_FIPS-EKICA_DFID00B70F00.crt"
+   ],
+   "this_update": "2024-02-14T04:09:16Z",
+   "next_update": "2039-12-31T18:38:05Z",
+   "crl_number": "0",
+   "entries": 0
+  },
+  {
+   "url": "https://ftpm.amd.com/hsp/crl/00B20F00-non-fips.crl",
+   "fetched": "2026-12-16",
+   "sha256": "ebd0ce1096fde8bf76562cb0d124bb6b70343f5c73b30926e52f155337dd0934",
+   "issuer": "CN=AMD Pluton Per-Product Factory NON-FIPS EK ICA DFID00B20F00,O=Advanced Micro Devices Inc.,L=Santa Clara,ST=California,C=US",
+   "issuer_key_sha256": "46dd443ee3b530698a87c279ff4eb2ec4f6c056ea9b5f72a14281a2aa010a55d",
+   "issuer_name_bound": false,
+   "verified_with": [
+    "intermediates/amd/AMD_Pluton_Per-Product_Factory_NON-FIPS-EKICA_DFID00B20F00.crt",
+    "intermediates/amd/AMD_Pluton_Per-Product_Factory_NON-FIPS-EKICA_DFID00B20F40.crt"
+   ],
+   "this_update": "2023-06-05T18:48:56Z",
+   "next_update": "2039-12-31T18:38:05Z",
+   "crl_number": "0",
+   "entries": 0
+  },
+  {
+   "url": "https://ftpm.amd.com/hsp/crl/00B20F40-non-fips.crl",
+   "fetched": "2026-12-16",
+   "sha256": "797c8909880d056ac49ebe9c54d936f62b7b81ccfcc8a92e1cc196479160c289",
+   "issuer": "CN=AMD Pluton Per-Product Factory NON-FIPS EK ICA DFID00B20F40,O=Advanced Micro Devices Inc.,L=Santa Clara,ST=California,C=US",
+   "issuer_key_sha256": "46dd443ee3b530698a87c279ff4eb2ec4f6c056ea9b5f72a14281a2aa010a55d",
+   "issuer_name_bound": false,
+   "verified_with": [
+    "intermediates/amd/AMD_Pluton_Per-Product_Factory_NON-FIPS-EKICA_DFID00B20F00.crt",
+    "intermediates/amd/AMD_Pluton_Per-Product_Factory_NON-FIPS-EKICA_DFID00B20F40.crt"
+   ],
+   "this_update": "2024-01-25T23:23:54Z",
+   "next_update": "2039-12-31T18:38:05Z",
+   "crl_number": "0",
+   "entries": 0
+  },
+  {
+   "url": "https://ftpm.amd.com/hsp/crl/00B60F00-non-fips.crl",
+   "fetched": "2026-12-16",
+   "sha256": "b91339898e9989c9470ef4eca4c7a851f848053d9ac870452deaf2e19c3868ab",
+   "issuer": "CN=AMD Pluton Per-Product Factory NON-FIPS EK ICA DFID00B60F00,O=Advanced Micro Devices Inc.,L=Santa Clara,ST=California,C=US",
+   "issuer_key_sha256": "453156a5301be9b7b4f429e479fc23b593b7f31a6c914ec9db63470d3d2e1ce8",
+   "issuer_name_bound": false,
+   "verified_with": [
+    "intermediates/amd/AMD_Pluton_Per-Product_Factory_NON-FIPS-EKICA_DFID00B60F00.crt"
+   ],
+   "this_update": "2024-03-21T08:04:05Z",
+   "next_update": "2039-12-31T18:38:05Z",
+   "crl_number": "0",
+   "entries": 0
+  },
+  {
+   "url": "https://ftpm.amd.com/hsp/crl/00B60F80-non-fips.crl",
+   "fetched": "2026-12-16",
+   "sha256": "c5c130afe27db0cbed1d0a4d8659e016111f9fa2d16216951b95ce09b7a9aef8",
+   "issuer": "CN=AMD Pluton Per-Product Factory NON-FIPS EK ICA DFID00B60F80,O=Advanced Micro Devices Inc.,L=Santa Clara,ST=California,C=US",
+   "issuer_key_sha256": "202ca6e1f9f19c227824b6cac0cbef2758ad016a75e80a793a00611cf7931698",
+   "issuer_name_bound": false,
+   "verified_with": [
+    "intermediates/amd/AMD_Pluton_Per-Product_Factory_NON-FIPS-EKICA_DFID00B60F80.crt"
+   ],
+   "this_update": "2024-03-21T08:06:19Z",
+   "next_update": "2039-12-31T18:38:05Z",
+   "crl_number": "0",
+   "entries": 0
+  },
+  {
+   "url": "https://ftpm.amd.com/hsp/crl/00B70F00-non-fips.crl",
+   "fetched": "2026-12-16",
+   "sha256": "c74271a84a8bbedcd09cad510d5e7ffb2da68c7ed61e8f85ce4db966bcc2475e",
+   "issuer": "CN=AMD Pluton Per-Product Factory NON-FIPS EK ICA DFID00B70F00,O=Advanced Micro Devices Inc.,L=Santa Clara,ST=California,C=US",
+   "issuer_key_sha256": "686e62fce8ee03f13168099e7d3b8a5d0fe66c4434f230a131dd9f6737a69a83",
+   "issuer_name_bound": false,
+   "verified_with": [
+    "intermediates/amd/AMD_Pluton_Per-Product_Factory_NON-FIPS-EKICA_DFID00B70F00.crt"
+   ],
+   "this_update": "2024-02-14T04:10:29Z",
+   "next_update": "2039-12-31T18:38:05Z",
+   "crl_number": "0",
+   "entries": 0
+  },
+  {
+   "url": "http://ftpm.amd.com/pki/crl/root-e3.crl",
+   "fetched": "2026-12-16",
+   "sha256": "63374a53b8d4099af5513ebd6a679266995dcd4979647f17f883d3af8ca2d3b4",
+   "issuer": "CN=AMD fTPM EK Root E3,O=Advanced Micro Devices\\, Inc.,ST=California,L=Santa Clara,C=US",
+   "issuer_key_sha256": "713b565e08767be356d72954bd55432dd4f268a972ddd07301d4860bc6cb682e",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "physical/amd/AMD_fTPM_EK_Root_E3.cer"
+   ],
+   "this_update": "2026-03-20T00:00:00Z",
+   "next_update": "2027-03-20T00:00:00Z",
+   "crl_number": "0",
+   "entries": 0
+  },
+  {
+   "url": "http://ftpm.amd.com/pki/crl/root-r2.crl",
+   "fetched": "2026-12-16",
+   "sha256": "51f01d8860971f55359ecac45ce4ef0f24cdb8c60576ef38a19a38b058dd5e13",
+   "issuer": "CN=AMD fTPM EK Root R2,O=Advanced Micro Devices\\, Inc.,ST=California,L=Santa Clara,C=US",
+   "issuer_key_sha256": "ab7c93e336bb145a92d3c3a9b7a16eac0986c8adb2c095390cabe87659e47e94",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "physical/amd/AMD_fTPM_EK_Root_R2.cer"
+   ],
+   "this_update": "2026-03-20T04:00:00Z",
+   "next_update": "2027-03-20T04:00:00Z",
+   "crl_number": "0",
+   "entries": 0
+  },
+  {
+   "url": "https://tsci.intel.com/content/DICE/crls/DCP_DICE_Global_RootCA.crl",
+   "fetched": "2026-12-16",
+   "sha256": "d6348c1f3b1c391186ce70f560be42276ea71f81089b6e17089ec8fda743d51a",
+   "issuer": "CN=DCP DICE Global Root CA,OU=www.digital-cp.com,O=Digital Content Protection LLC,L=Beaverton,ST=OR,C=US",
+   "issuer_key_sha256": "fa8abeaee58b8f96f174f9950443ad4f045439323286a8b830dab718fb916cd3",
+   "issuer_name_bound": false,
+   "verified_with": [
+    "physical/intel/DCP_DICE_Global_RootCA.cer"
+   ],
+   "this_update": "2022-05-04T17:32:54Z",
+   "next_update": "9999-12-31T23:59:59Z",
+   "crl_number": "1",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaEccMfrCA000/OptigaEccMfrCA000.crl",
+   "fetched": "2026-12-16",
+   "sha256": "3b7f6349ff4f97161efc7d143b9c9703df219275064539503b3235c36893a34e",
+   "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 000,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "8fdcf95b59eafc829370929a266bb5fc3fcfe86ab5493daf08f94b2c47c3d2fa",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_000.crt"
+   ],
+   "this_update": "2026-12-09T16:14:52Z",
+   "next_update": "2026-12-23T16:14:52Z",
+   "crl_number": "535",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaEccMfrCA001/OptigaEccMfrCA001.crl",
+   "fetched": "2026-12-16",
+   "sha256": "6479f27b092dc726849a932ef9947867a4af8706c371fe12663072c962d42bac",
+   "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 001,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "34ffa4d846e8a4b6696232ab0b112b0ee131ec6c7758a806ccd4138e41d7014d",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_001.crt"
+   ],
+   "this_update": "2026-12-09T16:13:21Z",
+   "next_update": "2026-12-23T16:13:21Z",
+   "crl_number": "534",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaEccMfrCA002/OptigaEccMfrCA002.crl",
+   "fetched": "2026-12-16",
+   "sha256": "e8215ba9bef451c264c47ff354c72d18eb805534a78540f020676a49b60909a7",
+   "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 002,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "37983cd7409df4d1f999d3a93958898db95159f4400fd4ea55cd3809bf1b42e9",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_002.crt"
+   ],
+   "this_update": "2026-12-09T16:25:22Z",
+   "next_update": "2026-12-23T16:25:22Z",
+   "crl_number": "533",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaEccMfrCA003/OptigaEccMfrCA003.crl",
+   "fetched": "2026-12-16",
+   "sha256": "6c17dd1232d3ac41f97a2210631b4d62e40238251dfae55387bd478e2d8b9f09",
+   "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 003,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "b0de8390dcce689a472dc5a45f0a73d190a65ba653b270f0d04584bea7f52085",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_003.crt"
+   ],
+   "this_update": "2026-12-09T13:43:48Z",
+   "next_update": "2026-12-23T13:43:48Z",
+   "crl_number": "486",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaEccMfrCA004/OptigaEccMfrCA004.crl",
+   "fetched": "2026-12-16",
+   "sha256": "67fcae1212b8a76345ca3ec77ac3b3e3d3b72b456aad9546929cc5a1442b99a4",
+   "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 004,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "98f4408c1760d37ec97fc85d622fde5e529ebd5c97e207ce378f93ec1539d14a",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_004.crt"
+   ],
+   "this_update": "2026-12-09T13:37:51Z",
+   "next_update": "2026-12-23T13:37:51Z",
+   "crl_number": "486",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaEccMfrCA005/OptigaEccMfrCA005.crl",
+   "fetched": "2026-12-16",
+   "sha256": "a3be4878417dbdb1612eea84754fe3889654a8513874f5fec28af2d1412dc672",
+   "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 005,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "75b87b804180769b2f30f249b202afab068b80d1f54d74af288d10fe5f5de0b6",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_005.crt"
+   ],
+   "this_update": "2026-12-09T13:41:06Z",
+   "next_update": "2026-12-23T13:41:06Z",
+   "crl_number": "486",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaEccMfrCA006/OptigaEccMfrCA006.crl",
+   "fetched": "2026-12-16",
+   "sha256": "5c50dea358c357926223ec41fe3e156aff261861fe002a0e72922f004775137e",
+   "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 006,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "1da1ff07160a90c3d80bcab187dc7c4b15cb2889a1ea732f0ba951f64511d915",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_006.crt"
+   ],
+   "this_update": "2026-12-09T13:42:34Z",
+   "next_update": "2026-12-23T13:42:34Z",
+   "crl_number": "486",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaEccMfrCA007/OptigaEccMfrCA007.crl",
+   "fetched": "2026-12-16",
+   "sha256": "63354e9abc26cc602dd43f9c2b7f31861c06799dcaff8ae1493370e1416ef375",
+   "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 007,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "9b8af9d42abcd355465dd9070bc10d2dd4b14e774425f09276ccb369e794871b",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_007.crt"
+   ],
+   "this_update": "2026-12-09T13:36:21Z",
+   "next_update": "2026-12-23T13:36:21Z",
+   "crl_number": "428",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaEccMfrCA008/OptigaEccMfrCA008.crl",
+   "fetched": "2026-12-16",
+   "sha256": "f9f77ce12fa7c571cdace54ad3b437261019e65d52d5bdfe6c4360d33f00d2a4",
+   "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 008,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "30f4593cc2030a6e9cbcf1de6fe2a3ccb8deb535fe86df7db84a009743b330b7",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_008.crt"
+   ],
+   "this_update": "2026-12-09T13:26:56Z",
+   "next_update": "2026-12-23T13:26:56Z",
+   "crl_number": "428",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaEccMfrCA009/OptigaEccMfrCA009.crl",
+   "fetched": "2026-12-16",
+   "sha256": "09272245d578feda55e4675ce8275e9a7a3f41103242d5fb42f18602bfde0703",
+   "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 009,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "d134232648356a29c90e841f1f0c0cca6b18e8eee8d1400ed68b61d57b775f6d",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_009.crt"
+   ],
+   "this_update": "2026-12-09T13:28:20Z",
+   "next_update": "2026-12-23T13:28:20Z",
+   "crl_number": "428",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaEccMfrCA010/OptigaEccMfrCA010.crl",
+   "fetched": "2026-12-16",
+   "sha256": "0704a6c7a2491d7f48934b900e1b692050f261c7bd53f5fecd8ce2efd6d11e2e",
+   "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 010,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "c36023d9c2b6b0d2a11ffdc39469cf545737b05c48229d686712e35c7e89feda",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_010.crt"
+   ],
+   "this_update": "2026-12-09T13:29:42Z",
+   "next_update": "2026-12-23T13:29:42Z",
+   "crl_number": "428",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaEccMfrCA011/OptigaEccMfrCA011.crl",
+   "fetched": "2026-12-16",
+   "sha256": "5d254d73288388aef9261258f5aa0356a20d190c35342e0b4b8985ebd3d10482",
+   "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 011,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "8bd6e6b3871cb99354e4fc0064ce6d8947d39c4d3bb5d9a4222ad7af1c619ca7",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_011.crt"
+   ],
+   "this_update": "2026-12-09T13:43:07Z",
+   "next_update": "2026-12-23T13:43:07Z",
+   "crl_number": "428",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaEccMfrCA012/OptigaEccMfrCA012.crl",
+   "fetched": "2026-12-16",
+   "sha256": "0cd8956705e4ea5aa6319088252d792567fb8694a10e97b8432a617a3d9f4ba1",
+   "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 012,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "38ebb89e8c3e95f7ae5ef94cbc78f80c156bac4878d9b060091b3932fe548668",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_012.crt"
+   ],
+   "this_update": "2026-12-10T04:18:02Z",
+   "next_update": "2026-12-24T04:18:02Z",
+   "crl_number": "427",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaEccMfrCA013/OptigaEccMfrCA013.crl",
+   "fetched": "2026-12-16",
+   "sha256": "592a1e8b1f3ef2258d9426213532c16ed7f130a2ad328278811045a85638bc68",
+   "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 013,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "cef0f35fbad91adbf2856296e523339ab5f10fa37a29a73e448db3aad2f997b5",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_013.crt"
+   ],
+   "this_update": "2026-12-10T04:15:32Z",
+   "next_update": "2026-12-24T04:15:32Z",
+   "crl_number": "427",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaEccMfrCA016/OptigaEccMfrCA016.crl",
+   "fetched": "2026-12-16",
+   "sha256": "0e64a116f0c5db6e5094218e6860b73488c2025d287f5627a6a8dc4ac4376ecf",
+   "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 016,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "4af90bad78a642d46a651ff7f5d759d006c0a688faee9c279b0f1904b421cfa2",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_016.crt"
+   ],
+   "this_update": "2026-12-10T04:17:32Z",
+   "next_update": "2026-12-24T04:17:32Z",
+   "crl_number": "427",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaEccMfrCA017/OptigaEccMfrCA017.crl",
+   "fetched": "2026-12-16",
+   "sha256": "4fd4de0eddbe43620be1d0a38a7f29babafc626138cb8104ccb661a298ffde3f",
+   "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 017,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "c8d9de1305386c2f866afe000476bcc0295d1b63933c6e6abca4a49c0a70fa20",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_017.crt"
+   ],
+   "this_update": "2026-12-09T13:22:40Z",
+   "next_update": "2026-12-23T13:22:40Z",
+   "crl_number": "396",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaEccMfrCA018/OptigaEccMfrCA018.crl",
+   "fetched": "2026-12-16",
+   "sha256": "d6aaad21d3e0001748d76f5dee14c7b8bf95d6ed9f6be58b70f2d557b0c6335a",
+   "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 018,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "c67c27fdbdd2cbe8bc0d330b4f348b846abfff06abda2e000ef495ecd0a04a29",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_018.crt"
+   ],
+   "this_update": "2026-12-09T13:18:40Z",
+   "next_update": "2026-12-23T13:18:40Z",
+   "crl_number": "396",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaEccMfrCA019/OptigaEccMfrCA019.crl",
+   "fetched": "2026-12-16",
+   "sha256": "8279633e572fc9d09e10d23f7fa82a927425c3e42180ee145557527ea59a98e9",
+   "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 019,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "3b0e06f982f224adf85b4651f48ebfc59ceec576855dd5b601de5bed219cf56d",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_019.crt"
+   ],
+   "this_update": "2026-12-09T13:19:57Z",
+   "next_update": "2026-12-23T13:19:57Z",
+   "crl_number": "396",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaEccMfrCA020/OptigaEccMfrCA020.crl",
+   "fetched": "2026-12-16",
+   "sha256": "5e9714d4fa70b5cbb721274bb31bc36ad55355e55ba9a6ae1adb05c4aac765c0",
+   "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 020,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "0b318d02cd61173a930b294eba99550210e90ae33fa61c1d8ba792aefa53c98e",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_020.crt"
+   ],
+   "this_update": "2026-12-09T13:44:25Z",
+   "next_update": "2026-12-23T13:44:25Z",
+   "crl_number": "396",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaEccMfrCA021/OptigaEccMfrCA021.crl",
+   "fetched": "2026-12-16",
+   "sha256": "65eb1a15aacffb02f4ffbd1b17290988d9fce42242d4fa2619fb8dad1b1f01bb",
+   "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 021,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "3183df5dd4642d5306f2f062ebf65b2d9cf75d574040e1897d8a097816a3b3e6",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/OptigaEccMfrCA021.crt"
+   ],
+   "this_update": "2026-12-09T13:23:27Z",
+   "next_update": "2026-12-23T13:23:27Z",
+   "crl_number": "396",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaEccMfrCA022/OptigaEccMfrCA022.crl",
+   "fetched": "2026-12-16",
+   "sha256": "2f63ff722d12c9b0dc6dbdc70183c6726cf66bcadd1cfc98860c67c03b92a9c4",
+   "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 022,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "6352f4b873b50cd971f6a84d96afc23171b9ae989a5d5f9874c444b4b09a7cc6",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_022.crt"
+   ],
+   "this_update": "2026-12-09T13:21:24Z",
+   "next_update": "2026-12-23T13:21:24Z",
+   "crl_number": "397",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaEccMfrCA023/OptigaEccMfrCA023.crl",
+   "fetched": "2026-12-16",
+   "sha256": "c088a02e7ca886f5466d382e95d468c94cdf0b7fcb7ea7a24b849241d910a5a5",
+   "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 023,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "2bb6f7f60193dbbd85ba96f86d9f864bebf09b373399ad714d1b325c84cbc21b",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_023.crt"
+   ],
+   "this_update": "2026-12-09T13:34:55Z",
+   "next_update": "2026-12-23T13:34:55Z",
+   "crl_number": "396",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaEccMfrCA024/OptigaEccMfrCA024.crl",
+   "fetched": "2026-12-16",
+   "sha256": "ba25d5c08dfe002be81e014c0ecc4ce277413fcbb36e570c8de5949122222a3a",
+   "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 024,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "3de9dd5c8df0ac42a1de1ef6eabaf765dacee75fb87a718436940999a1d7cda2",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_024.crt"
+   ],
+   "this_update": "2026-12-09T13:21:58Z",
+   "next_update": "2026-12-23T13:21:58Z",
+   "crl_number": "396",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaEccMfrCA025/OptigaEccMfrCA025.crl",
+   "fetched": "2026-12-16",
+   "sha256": "cd21099bbc1131ee8138a98bcaa2ee9396a41ce4e9aecb0c0a1d0688e9124a55",
+   "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 025,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "2c5482943f01f6d046c7a2b0cc4e38626d077411ff8b58e1e6c7970ecc49b3d0",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_025.crt"
+   ],
+   "this_update": "2026-12-09T13:32:49Z",
+   "next_update": "2026-12-23T13:32:49Z",
+   "crl_number": "396",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaEccMfrCA026/OptigaEccMfrCA026.crl",
+   "fetched": "2026-12-16",
+   "sha256": "b8a72fa4d16af7faa305326a1dfb1c95d50afc01ff80ce7970b934d12e91d129",
+   "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 026,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "16f79b3e3ce05514e16563ff1bd97a3a4715c1de75b840b7c10a5fa31ad364dd",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_026.crt"
+   ],
+   "this_update": "2026-12-09T13:24:02Z",
+   "next_update": "2026-12-23T13:24:02Z",
+   "crl_number": "396",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaEccMfrCA029/OptigaEccMfrCA029.crl",
+   "fetched": "2026-12-16",
+   "sha256": "1f1ca430db90e24fed96094c8df10c3ac1c3092242aeb9a06cb267f8cc97c9c5",
+   "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 029,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "942da2973e3523889c0766925767f3b207300838a67523b293bced843e59c53a",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_029.crt",
+    "intermediates/infineon/OptigaEccMfrCA029.crt"
+   ],
+   "this_update": "2026-12-14T16:54:04Z",
+   "next_update": "2026-12-28T16:54:04Z",
+   "crl_number": "388",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaEccMfrCA030/OptigaEccMfrCA030.crl",
+   "fetched": "2026-12-16",
+   "sha256": "58efaddb2ec8558c618488c34078d0a50d2cbf84f391730474949c5517a2b89f",
+   "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 030,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "fa502c06ec1a5e66e59a27f6119341749561fba8fc01d8ab7d3a749f9e0b8a66",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_030.crt",
+    "intermediates/infineon/OptigaEccMfrCA030.crt"
+   ],
+   "this_update": "2026-12-14T16:55:05Z",
+   "next_update": "2026-12-28T16:55:05Z",
+   "crl_number": "388",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaEccMfrCA033/OptigaEccMfrCA033.crl",
+   "fetched": "2026-12-16",
+   "sha256": "5c14b96f3d42d66b8a046ea99b4f2adace8308c1e86e8df8de5a40f8144ba5ed",
+   "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 033,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "daeee0f4dabc4f5ebde77380d88fdbfde4cf6438aa458397376dcbde2bcaf424",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_033.crt",
+    "intermediates/infineon/OptigaEccMfrCA033.crt"
+   ],
+   "this_update": "2026-12-14T16:59:35Z",
+   "next_update": "2026-12-28T16:59:35Z",
+   "crl_number": "388",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaEccMfrCA034/OptigaEccMfrCA034.crl",
+   "fetched": "2026-12-16",
+   "sha256": "627c17672003fbb51167b7959250fe08d36b37c391be7c1f83b3450daac7ae37",
+   "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 034,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "61e3740e9bdc788db0135746f29f0fd54586463f35d2a35131d1603235d6bd82",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_034.crt",
+    "intermediates/infineon/OptigaEccMfrCA034.crt"
+   ],
+   "this_update": "2026-12-14T17:02:05Z",
+   "next_update": "2026-12-28T17:02:05Z",
+   "crl_number": "388",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaEccMfrCA035/OptigaEccMfrCA035.crl",
+   "fetched": "2026-12-16",
+   "sha256": "99ffa33533d8ea64f15aba5bb3900661880263c5dd2e0781e8dc03eb12418e47",
+   "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 035,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "a03396a3b56fb22413c3fc2cdfded1d83197d55b0bc7f813d8fe6756cc1e4577",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon_OPTIGA(TM)_ECC_Manufacturing_CA_035.crt",
+    "intermediates/infineon/OptigaEccMfrCA035.crt"
+   ],
+   "this_update": "2026-12-14T13:02:15Z",
+   "next_update": "2026-12-28T13:02:15Z",
+   "crl_number": "375",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaEccMfrCA036/OptigaEccMfrCA036.crl",
+   "fetched": "2026-12-16",
+   "sha256": "70e180bf5527348272bcc900d8b78d3bca93dd0c96824b116525c533c76b0269",
+   "issuer": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 036,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "b5dae2fdea8f6b8217dafc0857b105f03cb58e6df353c6f9b6a9e8eb6e267541",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon-OPTIGA-ECC-Manufacturing-CA_036-Issued_by_RootCA.crt-C-v01_00-EN.crt",
+    "intermediates/infineon/OptigaEccMfrCA036.crt"
+   ],
+   "this_update": "2026-12-14T13:04:16Z",
+   "next_update": "2026-12-28T13:04:16Z",
+   "crl_number": "375",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaEccRootCA2/OptigaEccRootCA2.crl",
+   "fetched": "2026-12-16",
+   "sha256": "06740e8d3e6dd9daed10005f085345b82ee194a4df971ddacc74398c03cdf58c",
+   "issuer": "CN=Infineon OPTIGA(TM) ECC Root CA 2,OU=OPTIGA(TM) Devices,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "f21c8db44a3df3a43465230d30846f5fea08afa4428b982ff922065528c81f19",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "physical/infineon/Infineon_OPTIGA(TM)_ECC_Root_CA_2.crt"
+   ],
+   "this_update": "2026-08-20T13:29:46Z",
+   "next_update": "2027-08-20T13:29:46Z",
+   "crl_number": "6",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaEccRootCA3/OptigaEccRootCA3.crl",
+   "fetched": "2026-12-16",
+   "sha256": "8093ee78809d46de435cd6a0f340a6b675cb2909b8c105dbd612e55b00d47048",
+   "issuer": "CN=Infineon OPTIGA(TM) ECC Root CA 3,OU=OPTIGA(TM) Devices,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "78cd04d396b5de0fb15ade38c8fd6d752dd692956a286f2dc9fc5d434256aacb",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "physical/infineon/OptigaEccRootCA3.crt"
+   ],
+   "this_update": "2026-08-20T13:30:43Z",
+   "next_update": "2027-08-20T13:30:43Z",
+   "crl_number": "6",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaEccRootCA/OptigaEccRootCA.crl",
+   "fetched": "2026-12-16",
+   "sha256": "e0bfc4e8c0d04bcba9b06b6971651a25b57358e0d1da3eaad27d8c19bcbc4a87",
+   "issuer": "CN=Infineon OPTIGA(TM) ECC Root CA,OU=OPTIGA(TM) Devices,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "ce5183a19d6fe79a6c1b058cfa700379f67d587a8afd0f51621e82d9f00c5a28",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "physical/infineon/Infineon_OPTIGA(TM)_ECC_Root_CA.crt"
+   ],
+   "this_update": "2026-08-20T13:28:29Z",
+   "next_update": "2027-08-20T13:28:29Z",
+   "crl_number": "19",
+   "entries": 1
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA000/OptigaRsaMfrCA000.crl",
+   "fetched": "2026-12-16",
+   "sha256": "927c9c38bbade2e38df83c2d60522d5eba54fa5504fe8e7ec53ed0af853ccee1",
+   "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 000,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "4de19c5e36c2878ecccf96099391382cedaf6296ae5bb000da92f0944c3ff4d4",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_000.crt"
+   ],
+   "this_update": "2026-12-09T16:12:51Z",
+   "next_update": "2026-12-23T16:12:51Z",
+   "crl_number": "534",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA001/OptigaRsaMfrCA001.crl",
+   "fetched": "2026-12-16",
+   "sha256": "712c4b380ab2c8fee2a029d3b60e425033e8334348c23baf31ae2a00c34c229f",
+   "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 001,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "5f65f8e7637b8731fd5d808daede1e504287a2d49a10267d0c9060fb5e9762a3",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_001.crt"
+   ],
+   "this_update": "2026-12-09T16:14:21Z",
+   "next_update": "2026-12-23T16:14:21Z",
+   "crl_number": "535",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA002/OptigaRsaMfrCA002.crl",
+   "fetched": "2026-12-16",
+   "sha256": "12f78391e4b8f0c3ecdb3e0a17751e751b60292223675bc676057e041d12d760",
+   "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 002,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "bd74f926eecbbfa9f733d8f526759eb7b6040e2b839e93646765b42903c85bc2",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_002.crt"
+   ],
+   "this_update": "2026-12-09T16:13:51Z",
+   "next_update": "2026-12-23T16:13:51Z",
+   "crl_number": "532",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA003/OptigaRsaMfrCA003.crl",
+   "fetched": "2026-12-16",
+   "sha256": "6e29cdf9358b1fcf5cc397e11a33cae621baa6ce33f84e58b128a66f689ceb94",
+   "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 003,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "7d396eb9f18b615c16c5a96a227c397c94f5452d9a5a725d241afb8a55cae0a9",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_003.crt"
+   ],
+   "this_update": "2026-12-09T13:35:39Z",
+   "next_update": "2026-12-23T13:35:39Z",
+   "crl_number": "486",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA004/OptigaRsaMfrCA004.crl",
+   "fetched": "2026-12-16",
+   "sha256": "4f112ae748ea463ca8c09bd6fd1df33b66e858217e893890efa9f4d3b859cce4",
+   "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 004,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "6e5589b83a23e14dd122c94af6f2818ee3af945426894a08415f0dc47ba69fd4",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_004.crt"
+   ],
+   "this_update": "2026-12-09T13:37:06Z",
+   "next_update": "2026-12-23T13:37:06Z",
+   "crl_number": "486",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA005/OptigaRsaMfrCA005.crl",
+   "fetched": "2026-12-16",
+   "sha256": "add62d46293e5d4a2fa09b3634d86342252505377b19587f43d952b4d3390f95",
+   "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 005,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "b54852b750ce3ea6ffcf96a24814e2cd4795b85862d0717c377d81955060748f",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_005.crt"
+   ],
+   "this_update": "2026-12-09T13:39:28Z",
+   "next_update": "2026-12-23T13:39:28Z",
+   "crl_number": "486",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA006/OptigaRsaMfrCA006.crl",
+   "fetched": "2026-12-16",
+   "sha256": "ce8d920ee9edc8ba5c029cb561a4448c7d7a8dab1374bfbed72ff7f525eea2ed",
+   "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 006,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "29f0dd18a02377e2a8748af7ae7daf7ab83df51bc092e6c463dd728a51e523cd",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_006.crt"
+   ],
+   "this_update": "2026-12-09T13:41:53Z",
+   "next_update": "2026-12-23T13:41:53Z",
+   "crl_number": "486",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA007/OptigaRsaMfrCA007.crl",
+   "fetched": "2026-12-16",
+   "sha256": "cf7503cf05ddc8e12852b67bccbbb2e79af1c29756a21426368e193ef63f970e",
+   "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 007,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "575a26855fe72277bb9fe7d508fbb9385c16342398c1e3b711d5367bd7b3bced",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_007.crt"
+   ],
+   "this_update": "2026-12-09T13:24:44Z",
+   "next_update": "2026-12-23T13:24:44Z",
+   "crl_number": "428",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA008/OptigaRsaMfrCA008.crl",
+   "fetched": "2026-12-16",
+   "sha256": "e44c7ad507ce5ad716fb3229a4ce1895c3df696ee7711271b86bfdf5c220142c",
+   "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 008,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "39d4a346df3ba473d5d3e7b33a2f0b32d90f7c6ef706fb5c3e16a2fd2dd6fe46",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_008.crt"
+   ],
+   "this_update": "2026-12-09T13:25:23Z",
+   "next_update": "2026-12-23T13:25:23Z",
+   "crl_number": "428",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA009/OptigaRsaMfrCA009.crl",
+   "fetched": "2026-12-16",
+   "sha256": "733747482cc05922c2f79123b57102ed2affc15763f8595cdb01b5a5f2fdfe70",
+   "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 009,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "a213b0ff53bc8ee3bf5cc740189d156f9d226c58fe517e3e64e6b664831c5790",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_009.crt"
+   ],
+   "this_update": "2026-12-09T13:27:35Z",
+   "next_update": "2026-12-23T13:27:35Z",
+   "crl_number": "428",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA010/OptigaRsaMfrCA010.crl",
+   "fetched": "2026-12-16",
+   "sha256": "b3c40e6cb33b53a7a852ba657642bbf4bf35773adb462e015198e759b1aa506e",
+   "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 010,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "c964952c490a11e35ccb8867db286fb4bdb33faef757ddf9c1111e68d3d38a4c",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_010.crt"
+   ],
+   "this_update": "2026-12-09T13:28:59Z",
+   "next_update": "2026-12-23T13:28:59Z",
+   "crl_number": "428",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA011/OptigaRsaMfrCA011.crl",
+   "fetched": "2026-12-16",
+   "sha256": "fbf64ded68da5df398419d12c4bcba89929338c8fb15cdeb511f654023443b40",
+   "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 011,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "9ed25c0ad57e1fe6a22c8e8219a291ed34d86c3d230766a35ad9958bbbb629af",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_011.crt"
+   ],
+   "this_update": "2026-12-09T13:30:34Z",
+   "next_update": "2026-12-23T13:30:34Z",
+   "crl_number": "428",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA012/OptigaRsaMfrCA012.crl",
+   "fetched": "2026-12-16",
+   "sha256": "45b4668a56757eb71f5d7065b7890feb678473092c51e990765d1f6c56314220",
+   "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 012,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "572669f97c513264a9c542b1fdebfc83257c029a5fc75750461ae13a8062b8b5",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_012.crt"
+   ],
+   "this_update": "2026-12-10T04:13:31Z",
+   "next_update": "2026-12-24T04:13:31Z",
+   "crl_number": "427",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA013/OptigaRsaMfrCA013.crl",
+   "fetched": "2026-12-16",
+   "sha256": "425a2dd8b6641c55b568da7707996275d9617462fc6f52e983404d79ec0d6471",
+   "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 013,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "0ab2a4c2dff684be7a529571371e5bad2a00a4ede16323bb291c4455f3a5d199",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_013.crt"
+   ],
+   "this_update": "2026-12-10T04:14:01Z",
+   "next_update": "2026-12-24T04:14:01Z",
+   "crl_number": "427",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA016/OptigaRsaMfrCA016.crl",
+   "fetched": "2026-12-16",
+   "sha256": "7fa66eb0d819f18d199e965b054cac26f4eed9a2e196ffaf5337e02d46946dea",
+   "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 016,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "1676bed5268bfc0eaeaff1eea4d0b858ae4c51327b45044c057c32d1d815c8e2",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_016.crt"
+   ],
+   "this_update": "2026-12-10T04:16:02Z",
+   "next_update": "2026-12-24T04:16:02Z",
+   "crl_number": "427",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA017/OptigaRsaMfrCA017.crl",
+   "fetched": "2026-12-16",
+   "sha256": "583d1a356ed5a37c46722b5134c6102602dd831b668eb2c0d573baccfbfa33a4",
+   "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 017,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "755aebcc3e5a446283e96c05706ad59c1f216f7fdc289e6d17e55ed0390974d7",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_017.crt"
+   ],
+   "this_update": "2026-12-09T13:20:45Z",
+   "next_update": "2026-12-23T13:20:45Z",
+   "crl_number": "396",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA018/OptigaRsaMfrCA018.crl",
+   "fetched": "2026-12-16",
+   "sha256": "b6417746efa3e9d890a6412bb96ba8ced798c836c1bd1dbc91f95d9e97395335",
+   "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 018,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "79c3c7734428acc7ef140c1f2266a2625aec88fc88e7889f81c3ca183e6b5d7f",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_018.crt"
+   ],
+   "this_update": "2026-12-09T13:12:27Z",
+   "next_update": "2026-12-23T13:12:27Z",
+   "crl_number": "397",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA019/OptigaRsaMfrCA019.crl",
+   "fetched": "2026-12-16",
+   "sha256": "1dd400c0c0866cd1211ae4f3af107728c23de0f45a6b63cf2896badafe6e20fd",
+   "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 019,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "1fa397957f8e1964ae8fa643c6ff4d3dfbfc748b302439203a076b7cf07962cc",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_019.crt"
+   ],
+   "this_update": "2026-12-09T13:10:40Z",
+   "next_update": "2026-12-23T13:10:40Z",
+   "crl_number": "396",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA020/OptigaRsaMfrCA020.crl",
+   "fetched": "2026-12-16",
+   "sha256": "fbfcc42af89d40ab68a59c73f7cf130408dc0fc9df48bee17d94dbad871a4d12",
+   "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 020,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "8d352153cb3ea5ce9e8b1c65a0ad79a535344cc3dadd942eca0c5a6fd50f2938",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_020.crt"
+   ],
+   "this_update": "2026-12-09T13:13:06Z",
+   "next_update": "2026-12-23T13:13:06Z",
+   "crl_number": "396",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA021/OptigaRsaMfrCA021.crl",
+   "fetched": "2026-12-16",
+   "sha256": "89d5c0cf099f636cd849efdbf38524b8dbc557c3604984c4da3350b43217eb47",
+   "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 021,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "4cc3025ca7d82945f973c5d63b6c66d168c19f95679bee8a792f5746e6bf1f96",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_021.crt"
+   ],
+   "this_update": "2026-12-09T13:13:55Z",
+   "next_update": "2026-12-23T13:13:55Z",
+   "crl_number": "396",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA022/OptigaRsaMfrCA022.crl",
+   "fetched": "2026-12-16",
+   "sha256": "c952cae63ac50cbb85c86aa406280cd3595ffaed34cdc051a6e80728e5d039dc",
+   "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 022,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "f8b6321af8ad63df8bb8e2d4147c60917db1ac1825b56b7f537a92c41ca49a84",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_022.crt"
+   ],
+   "this_update": "2026-12-09T13:14:34Z",
+   "next_update": "2026-12-23T13:14:34Z",
+   "crl_number": "396",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA023/OptigaRsaMfrCA023.crl",
+   "fetched": "2026-12-16",
+   "sha256": "bf18ff973719cf5d531871dce6a9ecb3d3a68ac0e185aef0e25dffba1f6568e4",
+   "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 023,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "d47095334969ff736528027419af71478c47cc092cd0e86d6c3abcbc591aaa42",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_023.crt"
+   ],
+   "this_update": "2026-12-09T13:15:08Z",
+   "next_update": "2026-12-23T13:15:08Z",
+   "crl_number": "396",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA024/OptigaRsaMfrCA024.crl",
+   "fetched": "2026-12-16",
+   "sha256": "f06c34292872ef911837858a09c7b1a8e9e734837c16b14e7d9c248d5a83da94",
+   "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 024,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "5b954d0f98f0b31936724805cb30f792dc4cf9d409526b7179b3bbca0bbd6133",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_024.crt"
+   ],
+   "this_update": "2026-12-09T13:16:49Z",
+   "next_update": "2026-12-23T13:16:49Z",
+   "crl_number": "396",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA025/OptigaRsaMfrCA025.crl",
+   "fetched": "2026-12-16",
+   "sha256": "25e3dea475f78872149c970cde0d9a002eed16faa626a57ffb5491a4933313b3",
+   "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 025,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "159daff08113b4ec2cf53f5e751a019436e1ff5393af56c97a526b29de52feeb",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_025.crt"
+   ],
+   "this_update": "2026-12-09T13:17:26Z",
+   "next_update": "2026-12-23T13:17:26Z",
+   "crl_number": "396",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA026/OptigaRsaMfrCA026.crl",
+   "fetched": "2026-12-16",
+   "sha256": "ace6662d8e42680ea232356cba9f4a41a71ce675007e4c78eeb06e1ddc7a1e60",
+   "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 026,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "c0fbd7c3e3737a1e2dd72d1d6fb5d3ada7c76529fd5a8302e4b79bb0bf820612",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_026.crt"
+   ],
+   "this_update": "2026-12-09T13:19:19Z",
+   "next_update": "2026-12-23T13:19:19Z",
+   "crl_number": "396",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA029/OptigaRsaMfrCA029.crl",
+   "fetched": "2026-12-16",
+   "sha256": "d449f3ff6b55afd7aa70bf7f1ea7939d0f6fa0534b7fe038ff1e3fd145f137fc",
+   "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 029,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "31c0aa4f072f1d9e4d7ff33e5bd27810e5d2d1019c06549bbc707a3180fa518e",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_029_Issued_by_RootCA.crt",
+    "intermediates/infineon/OptigaRsaMfrCA029.crt"
+   ],
+   "this_update": "2026-12-14T16:54:34Z",
+   "next_update": "2026-12-28T16:54:34Z",
+   "crl_number": "388",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA030/OptigaRsaMfrCA030.crl",
+   "fetched": "2026-12-16",
+   "sha256": "a5e293c858cb277bf8412a133fb7d5823180d091606b589015b306597f11ecd5",
+   "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 030,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "2e8d5b463a10a947cc46f4c712ea27a389dfd00c529583dcb54348d2a94823ec",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_030_Issued_by_RootCA.crt",
+    "intermediates/infineon/OptigaRsaMfrCA030.crt"
+   ],
+   "this_update": "2026-12-14T16:56:35Z",
+   "next_update": "2026-12-28T16:56:35Z",
+   "crl_number": "388",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA033/OptigaRsaMfrCA033.crl",
+   "fetched": "2026-12-16",
+   "sha256": "2bc041357691bd21b8dc0a36b8efe24f6bb1aa0cbf3b016cdaf0ad6fd4ab2c76",
+   "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 033,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "e9adf7e00de513d04dbca9f0852ed2ad5ee9d44f70cb3b65102e71721d75dc64",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_033_Issued_by_RootCA.crt",
+    "intermediates/infineon/OptigaRsaMfrCA033.crt"
+   ],
+   "this_update": "2026-12-14T16:58:05Z",
+   "next_update": "2026-12-28T16:58:05Z",
+   "crl_number": "388",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA034/OptigaRsaMfrCA034.crl",
+   "fetched": "2026-12-16",
+   "sha256": "fcd4aa00636dce4aad25f93a4d18e8dba5c4e6053bf90c08b56ac40c9e8c676e",
+   "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 034,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "eec9f346d14bb2130b4a4ae35108ed9759b46297065688e1cca89c6361f14de6",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_034_Issued_by_RootCA.crt",
+    "intermediates/infineon/OptigaRsaMfrCA034.crt"
+   ],
+   "this_update": "2026-12-14T17:03:36Z",
+   "next_update": "2026-12-28T17:03:36Z",
+   "crl_number": "388",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA035/OptigaRsaMfrCA035.crl",
+   "fetched": "2026-12-16",
+   "sha256": "bc27af7b5cf557c4f5c8bd28be5f9e377a9905aa8639116cac434f1cfce61fa2",
+   "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 035,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "2dda3abcf75904522ed5cfe707678d3c128e1749222a4fd4f58070e8f6ac4e0f",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon_OPTIGA(TM)_RSA_Manufacturing_CA_035_Issued_by_RootCA.crt",
+    "intermediates/infineon/OptigaRsaMfrCA035.crt"
+   ],
+   "this_update": "2026-12-14T13:02:45Z",
+   "next_update": "2026-12-28T13:02:45Z",
+   "crl_number": "375",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaRsaMfrCA036/OptigaRsaMfrCA036.crl",
+   "fetched": "2026-12-16",
+   "sha256": "18dad3df937e9bc0c2e2e306682e532574b40ed348e5c72108aec7298613b43c",
+   "issuer": "CN=Infineon OPTIGA(TM) RSA Manufacturing CA 036,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "126f05b542e8933bbb1698dac68385cc8314ace06c12021eaf5c729d910d41cf",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/infineon/Infineon-OPTIGA-RSA-Manufacturing-CA_036_Issued_by_RootCA.crt-C-v01_00-EN.crt",
+    "intermediates/infineon/OptigaRsaMfrCA036.crt"
+   ],
+   "this_update": "2026-12-14T13:04:46Z",
+   "next_update": "2026-12-28T13:04:46Z",
+   "crl_number": "375",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaRsaRootCA2/OptigaRsaRootCA2.crl",
+   "fetched": "2026-12-16",
+   "sha256": "dc7ba3f05643626b45f80d2c11858c1c8b8b3f0a1aecd80e173c99a9e062e5fe",
+   "issuer": "CN=Infineon OPTIGA(TM) RSA Root CA 2,OU=OPTIGA(TM) Devices,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "d821e2a37a846f9f3a66a82c9346f18cc418c418fb6c55e933b25aee54afe8de",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "physical/infineon/Infineon_OPTIGA(TM)_RSA_Root_CA_2.crt"
+   ],
+   "this_update": "2026-08-20T13:31:18Z",
+   "next_update": "2027-08-20T13:31:18Z",
+   "crl_number": "6",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaRsaRootCA3/OptigaRsaRootCA3.crl",
+   "fetched": "2026-12-16",
+   "sha256": "ae479cba25cc0556ce38a598f98b320a28048ec68959830540fc48509fe2cf3f",
+   "issuer": "CN=Infineon OPTIGA(TM) RSA Root CA 3,OU=OPTIGA(TM) Devices,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "06e11829b97cd04844146be42b4e467b0756722a15df9398a98bb5faf2b20aa0",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "physical/infineon/OptigaRsaRootCA3.crt"
+   ],
+   "this_update": "2026-08-20T13:31:42Z",
+   "next_update": "2027-08-20T13:31:42Z",
+   "crl_number": "6",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.infineon.com/OptigaRsaRootCA/OptigaRsaRootCA.crl",
+   "fetched": "2026-12-16",
+   "sha256": "ea98fa725a551894cce0de0498a9f627b249aee485c67a6fb59ad90d88d863ec",
+   "issuer": "CN=Infineon OPTIGA(TM) RSA Root CA,OU=OPTIGA(TM) Devices,O=Infineon Technologies AG,C=DE",
+   "issuer_key_sha256": "8a705088efa28a3845b35c7fcbf9c0f4bf46c77da18a6f1a173eb9074610cbd0",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "physical/infineon/Infineon_OPTIGA(TM)_RSA_Root_CA.crt"
+   ],
+   "this_update": "2026-08-20T13:31:00Z",
+   "next_update": "2027-08-20T13:31:00Z",
+   "crl_number": "17",
+   "entries": 0
+  },
+  {
+   "url": "https://tsci.intel.com/content/DICE/crls/Intel_DICE_SubCA_CAID343_1.crl",
+   "fetched": "2026-12-16",
+   "sha256": "a6bbec8dbf485394f7908618ccdcf5f355aee1334fda56d6ff81cfc896e32239",
+   "issuer": "CN=Intel DICE SubCA CAID:343_1,2.5.4.97=PEN:343,O=Intel Corporation",
+   "issuer_key_sha256": "54b4e194a99ed4540171abe71e101c4797b99afbbba7dfd2ce1eb05f71f85dd1",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "physical/intel/Intel_DICE_SubCA_CAID343_1_001.cer"
+   ],
+   "this_update": "2023-08-31T17:00:58Z",
+   "next_update": "2048-08-24T23:59:59Z",
+   "crl_number": "1",
+   "entries": 0
+  },
+  {
+   "url": "http://www.microsoft.com/pkiops/crl/Microsoft%20Pluton%20Policy%20CA%20A.crl",
+   "fetched": "2026-12-16",
+   "sha256": "90f34ee652f3899f29f3467998b69cdeb84959c8fcd10ff854ce995a54b763f7",
+   "issuer": "CN=Microsoft Pluton Policy CA A,O=Microsoft Corporation,C=US",
+   "issuer_key_sha256": "db3fd5e766dda48e101f164da3f58caf20feea272c90e5297bc084165f655ab9",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/amd/Microsoft_Pluton_Policy_CA_A.cer"
+   ],
+   "this_update": "2026-10-12T19:34:54Z",
+   "next_update": "2027-01-11T07:54:54Z",
+   "crl_number": "26",
+   "entries": 0
+  },
+  {
+   "url": "http://www.microsoft.com/pkiops/crl/Microsoft%20Pluton%20Root%20CA%202021.crl",
+   "fetched": "2026-12-16",
+   "sha256": "517c8dedddd9f90224e10e301e07be56cfcb4a9eadd79cb8029610685671037d",
+   "issuer": "CN=Microsoft Pluton Root CA 2021,O=Microsoft Corporation,C=US",
+   "issuer_key_sha256": "664778b23fd09c0c61407fb4c2253f9a8978e64be8c4f9a89a92b4acc37d8a70",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "physical/amd/Microsoft_Pluton_Root_CA_2021.cer"
+   ],
+   "this_update": "2026-10-12T19:34:47Z",
+   "next_update": "2027-01-11T07:54:47Z",
+   "crl_number": "26",
+   "entries": 0
+  },
+  {
+   "url": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl",
+   "fetched": "2026-12-16",
+   "sha256": "db3e3474ea2e68302327e2ebb6d84031d783e00d51182981410bfa8c68354b0a",
+   "issuer": "CN=Microsoft TPM Root Certificate Authority 2014,O=Microsoft Corporation,L=Redmond,ST=Washington,C=US",
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "physical/microsoft/Microsoft_TPM_Root_Certificate_Authority_2014.cer",
+    "physical/qc/Microsoft_TPM_Root_Certificate_Authority_2014.cer"
+   ],
+   "this_update": "2026-11-09T19:02:40Z",
+   "next_update": "2027-02-08T07:22:40Z",
+   "crl_number": "1120",
+   "entries": 178
+  },
+  {
+   "url": "http://pki.nationz.com.cn/EkMfrCA001/EkMfrCA001.crl",
+   "fetched": "2026-12-16",
+   "sha256": "0fda9123e0eb51e603c6ee064ebf135d173a42d08c8c8437b7dd82ae07672974",
+   "issuer": "CN=Nationz TPM Manufacturing CA 001,OU=Nationz TPM Device,O=Nationz Technologies Inc,C=CN",
+   "issuer_key_sha256": "de16af3631972d99bcb4954fa9e56504819f70b8719cd74f2e6673cf4b7614c6",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/nationz/EkMfrCA001.crt",
+    "intermediates/nationz/EkMfrCA001_2.crt"
+   ],
+   "this_update": "2022-05-10T07:48:09Z",
+   "next_update": "2023-05-10T07:48:09Z",
+   "crl_number": "1",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.nationz.com.cn/EkMfrCA002/EkMfrCA002.crl",
+   "fetched": "2026-12-16",
+   "sha256": "645024039b5f87ebf2b2908e4f1827edeca42da2095259d1a5fb52d3bac58563",
+   "issuer": "CN=Nationz TPM Manufacturing CA 002,OU=Nationz TPM Device,O=Nationz Technologies Inc,C=CN",
+   "issuer_key_sha256": "393720f6d8a70fb5c987b6e14581d1d1d7b716154dccb5b394b99bea24172a99",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/nationz/EkMfrCA002.crt",
+    "intermediates/nationz/EkMfrCA002_2.crt"
+   ],
+   "this_update": "2022-05-10T07:53:57Z",
+   "next_update": "2023-05-10T07:53:57Z",
+   "crl_number": "1",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.nationz.com.cn/EkMfrCA003/EkMfrCA003.crl",
+   "fetched": "2026-12-16",
+   "sha256": "13fd7b412658d00b9ec580f1e53a03e52d0a1de64da6b12c0d04e257a4ab3678",
+   "issuer": "CN=Nationz TPM Manufacturing CA 003,OU=Nationz TPM Device,O=Nationz Technologies Inc,C=CN",
+   "issuer_key_sha256": "c3aa91bdd5be502645dbce6f4c2c48fe6a9cb7d75d0e8214a83719c05199f247",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/nationz/EkMfrCA003.crt",
+    "intermediates/nationz/EkMfrCA003_2.crt"
+   ],
+   "this_update": "2022-05-10T07:54:59Z",
+   "next_update": "2023-05-10T07:54:59Z",
+   "crl_number": "1",
+   "entries": 0
+  },
+  {
+   "url": "http://pki.nationz.com.cn/EkRootCA/EkRootCA.crl",
+   "fetched": "2026-12-16",
+   "sha256": "782553c7cc772002f4b29d16aa6b634e500a7a37ea5d87cb3589068f9e39b5c4",
+   "issuer": "CN=Nationz TPM Root CA,OU=Nationz TPM Device,O=Nationz Technologies Inc,C=CN",
+   "issuer_key_sha256": "07e4e5a1d8eab8f9cf05c54beee7897b3bf95f86f386407e3ba205aa620012de",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "physical/nationz/EkRootCA.crt"
+   ],
+   "this_update": "2022-05-10T07:31:28Z",
+   "next_update": "2023-05-10T07:31:28Z",
+   "crl_number": "1",
+   "entries": 3
+  },
+  {
+   "url": "http://sw-center.st.com/STSAFE/STSAFEEccRootCA02.crl",
+   "fetched": "2026-12-16",
+   "sha256": "a1db4df7df4972a23c0bc3a5e5ff161402de5be702209a9208da86da658ffa4b",
+   "issuer": "CN=STSAFE ECC Root CA 02,O=STMicroelectronics NV,C=CH",
+   "issuer_key_sha256": "7fbef05051f792251d32f5b265821137d47cd3dc3d604ace70ecc12e8e579924",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "physical/stmicro/STSAFE_ECC_Root_CA_02.cer"
+   ],
+   "this_update": "2022-09-14T08:00:00Z",
+   "next_update": null,
+   "crl_number": "1",
+   "entries": 0
+  },
+  {
+   "url": "http://sw-center.st.com/STSAFE/STSAFERsaRootCA02.crl",
+   "fetched": "2026-12-16",
+   "sha256": "f6ada5198255e220eb59240ffd88b68efd044f09a2c8dacfeae28487f485237b",
+   "issuer": "CN=STSAFE RSA Root CA 02,O=STMicroelectronics NV,C=CH",
+   "issuer_key_sha256": "566cb2589d45c1478036e667da1793daacdadbba57efd6aa29b78d0e6695fd9f",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "physical/stmicro/STSAFE_RSA_Root_CA_02.cer"
+   ],
+   "this_update": "2022-09-14T08:00:00Z",
+   "next_update": null,
+   "crl_number": "1",
+   "entries": 0
+  },
+  {
+   "url": "https://tsci.intel.com/content/OnDieCA/crls/ODCA_CA2_CSME_Product.crl",
+   "fetched": "2026-12-16",
+   "sha256": "ebc0ab7281065c15594622f66c06032496c59a6eefabd603811210654d95d8f6",
+   "issuer": "CN=www.intel.com,OU=ODCA CA2 CSME Intermediate CA",
+   "issuer_key_sha256": "c41d0c203022aa2f2758bd1eab527d6a64a99c7cb820f030649b276e753b72a8",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "physical/intel/ODCA_CA2_CSME_Intermediate.cer"
+   ],
+   "this_update": "2020-09-01T00:00:00Z",
+   "next_update": "2049-12-31T23:59:59Z",
+   "crl_number": "1",
+   "entries": 0
+  },
+  {
+   "url": "https://tsci.intel.com/content/OnDieCA/crls/ODCA_CA2_OSSE_Product.crl",
+   "fetched": "2026-12-16",
+   "sha256": "d256456e79c748969a6b95f4b6aca680fac63f9aff5586020a9e92f6c2ffaf6c",
+   "issuer": "CN=www.intel.com,OU=ODCA CA2 OSSE Intermediate CA",
+   "issuer_key_sha256": "2fd3194de47380c8b45caf6fd0fb1ab34850d52950eb5f95de633eca2a9ee528",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "physical/intel/ODCA_CA2_OSSE_Intermediate.cer"
+   ],
+   "this_update": "2022-10-03T00:00:00Z",
+   "next_update": "2049-12-31T23:59:59Z",
+   "crl_number": "1",
+   "entries": 0
+  },
+  {
+   "url": "https://tsci.intel.com/content/OnDieCA/crls/OnDie_CA_CSME_Product.crl",
+   "fetched": "2026-12-16",
+   "sha256": "913d6f2efec48e75d8ce0b5c9296fb775ea9734e2481cfdd1a2676a93593e79a",
+   "issuer": "CN=www.intel.com,OU=OnDie CA CSME Intermediate CA",
+   "issuer_key_sha256": "9854aef31d46c5d69283401b474c9074d0a7f98be197f12f2b61f44d01aae205",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "intermediates/intel/OnDie_CA_CSME_Intermediate.cer"
+   ],
+   "this_update": "2019-04-04T00:00:00Z",
+   "next_update": "2049-12-31T23:59:59Z",
+   "crl_number": "1",
+   "entries": 0
+  },
+  {
+   "url": "http://upgrades.intel.com/content/CRL/ekcert/EK_Platform.crl",
+   "fetched": "2026-12-16",
+   "sha256": "fbf98cb5746c2b885edb2656552353bcb41d6b31a2b93b6c3803763040885cfa",
+   "issuer": "CN=www.intel.com,OU=TPM EK root cert signing,O=Intel Corporation,L=Santa Clara,ST=CA,C=US",
+   "issuer_key_sha256": "baf3caf0db083d8155424bb24d6fbbd8ba7487fc5b3ca45d3eb6b2b2e4656ade",
+   "issuer_name_bound": true,
+   "verified_with": [
+    "physical/intel/EKRootPublicKey.cer"
+   ],
+   "this_update": "2018-08-30T00:00:00Z",
+   "next_update": "2049-12-31T23:59:59Z",
+   "crl_number": "8",
+   "entries": 0
+  }
+ ],
+ "revoked": [
+  {
+   "issuer_key_sha256": "07e4e5a1d8eab8f9cf05c54beee7897b3bf95f86f386407e3ba205aa620012de",
+   "issuer_name_sha256": "dc23fd842a1dfecb43e22f73205c740577a22cbe719399a1d91616a3d8b54b35",
+   "serial": "0x1000",
+   "date": "2022-05-04T02:53:09Z",
+   "reason": "unspecified",
+   "crl": "http://pki.nationz.com.cn/EkRootCA/EkRootCA.crl"
+  },
+  {
+   "issuer_key_sha256": "07e4e5a1d8eab8f9cf05c54beee7897b3bf95f86f386407e3ba205aa620012de",
+   "issuer_name_sha256": "dc23fd842a1dfecb43e22f73205c740577a22cbe719399a1d91616a3d8b54b35",
+   "serial": "0x1001",
+   "date": "2022-05-04T02:53:41Z",
+   "reason": "unspecified",
+   "crl": "http://pki.nationz.com.cn/EkRootCA/EkRootCA.crl"
+  },
+  {
+   "issuer_key_sha256": "07e4e5a1d8eab8f9cf05c54beee7897b3bf95f86f386407e3ba205aa620012de",
+   "issuer_name_sha256": "dc23fd842a1dfecb43e22f73205c740577a22cbe719399a1d91616a3d8b54b35",
+   "serial": "0x1002",
+   "date": "2022-05-04T02:53:50Z",
+   "reason": "unspecified",
+   "crl": "http://pki.nationz.com.cn/EkRootCA/EkRootCA.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x3300000023d6e8ac85bc63dcd3000000000023",
+   "date": "2017-10-18T10:48:33Z",
+   "reason": "superseded",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x3300000024a89d3c39f3d1d921000000000024",
+   "date": "2017-10-12T10:13:51Z",
+   "reason": "superseded",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x33000000257b77b8ac957823a7000000000025",
+   "date": "2017-10-18T10:48:37Z",
+   "reason": "superseded",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000005d15ad7a2a5726fa3600000000005d",
+   "date": "2017-10-18T10:48:37Z",
+   "reason": "superseded",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000005e7974490163a88f4300000000005e",
+   "date": "2017-10-12T10:04:03Z",
+   "reason": "superseded",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000005faa9c1cf40691026000000000005f",
+   "date": "2017-10-12T10:25:57Z",
+   "reason": "superseded",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000006346729b9add6d0985000000000063",
+   "date": "2017-10-18T10:48:40Z",
+   "reason": "superseded",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x33000000648e11630f7e543ba0000000000064",
+   "date": "2017-10-12T10:07:52Z",
+   "reason": "superseded",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000006533fdf0a34f12e2bd000000000065",
+   "date": "2017-10-11T17:10:54Z",
+   "reason": "superseded",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x33000000a0f183517efb429ab50000000000a0",
+   "date": "2017-10-12T10:17:56Z",
+   "reason": "superseded",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x33000000adbddbb8fcfe41d1f20000000000ad",
+   "date": "2017-10-12T09:45:22Z",
+   "reason": "superseded",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x33000000af9b52d280611f6bf20000000000af",
+   "date": "2017-10-12T10:22:20Z",
+   "reason": "superseded",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x33000000b27f5f4c8e77672d700000000000b2",
+   "date": "2017-10-12T10:20:56Z",
+   "reason": "superseded",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x33000000bf80cbd02537a16b760000000000bf",
+   "date": "2017-10-18T10:48:45Z",
+   "reason": "superseded",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x33000000ccf3ea553cdef082fa0000000000cc",
+   "date": "2017-10-18T10:48:50Z",
+   "reason": "superseded",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x33000000ce05df2662ae27b0af0000000000ce",
+   "date": "2017-10-11T16:47:47Z",
+   "reason": "superseded",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x33000000d1733cc51d4e382a270000000000d1",
+   "date": "2017-10-11T16:35:03Z",
+   "reason": "superseded",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x33000000de6ae1765c7f548bd30000000000de",
+   "date": "2017-10-18T10:48:43Z",
+   "reason": "superseded",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x33000000ebb0fcf1a0fce4cd3a0000000000eb",
+   "date": "2017-10-18T10:48:46Z",
+   "reason": "superseded",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x33000000ed3d2b072d990dc4960000000000ed",
+   "date": "2017-10-12T09:59:40Z",
+   "reason": "superseded",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x33000000f05c69922c5f3bfb4a0000000000f0",
+   "date": "2017-10-11T17:50:45Z",
+   "reason": "superseded",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x33000000f6197616f4c3aa82900000000000f6",
+   "date": "2017-10-18T10:48:52Z",
+   "reason": "superseded",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x33000000f8d6c5324398fab4fc0000000000f8",
+   "date": "2017-10-12T10:06:51Z",
+   "reason": "superseded",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x33000000fa69625c09208275040000000000fa",
+   "date": "2017-10-12T10:32:33Z",
+   "reason": "superseded",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000011e682725482a6b69b600000000011e",
+   "date": "2017-10-18T10:48:55Z",
+   "reason": "superseded",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000012a36d477018b106e8b00000000012a",
+   "date": "2017-10-18T10:48:56Z",
+   "reason": "superseded",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x3300000136225a6c5fa90a22a9000000000136",
+   "date": "2017-10-12T10:16:50Z",
+   "reason": "superseded",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000013ec0d51298212d639d00000000013e",
+   "date": "2017-10-18T10:48:59Z",
+   "reason": "superseded",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000013fe4aaa9b392a78b1700000000013f",
+   "date": "2017-10-11T17:03:41Z",
+   "reason": "superseded",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x3300000140e3d84dd9db9fb397000000000140",
+   "date": "2017-10-18T10:49:01Z",
+   "reason": "superseded",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x3300000142d23709d56bb6ca8b000000000142",
+   "date": "2017-10-12T10:11:01Z",
+   "reason": "superseded",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x3300000143377292ea39aaefa6000000000143",
+   "date": "2017-10-12T10:12:49Z",
+   "reason": "superseded",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x3300000144aaf06aa8aff7831e000000000144",
+   "date": "2017-10-12T10:19:53Z",
+   "reason": "superseded",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x3300000146902ea98da5bb3010000000000146",
+   "date": "2017-10-12T09:46:24Z",
+   "reason": "superseded",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x33000001474db62517ef7aa23e000000000147",
+   "date": "2017-10-12T09:42:47Z",
+   "reason": "superseded",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x33000001485915d1dea87b7852000000000148",
+   "date": "2017-10-18T10:48:58Z",
+   "reason": "superseded",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000015035f8823f8c72605a000000000150",
+   "date": "2017-10-11T16:53:45Z",
+   "reason": "superseded",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000015244c886fa4f1c5c31000000000152",
+   "date": "2017-10-18T10:49:05Z",
+   "reason": "superseded",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x33000001536d82f329f5e4e799000000000153",
+   "date": "2017-10-12T10:02:21Z",
+   "reason": "superseded",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x3300000155c74cc564beb7f1af000000000155",
+   "date": "2017-10-12T10:08:55Z",
+   "reason": "superseded",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x3300000156e6a9ea47f3186ba6000000000156",
+   "date": "2017-10-12T10:24:25Z",
+   "reason": "superseded",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x33000001581227ad87539bb92f000000000158",
+   "date": "2017-10-12T10:34:03Z",
+   "reason": "superseded",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x3300000159d2eb342b2fe26f1d000000000159",
+   "date": "2017-10-11T16:52:35Z",
+   "reason": "superseded",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000015a0611e3228fcb5dd800000000015a",
+   "date": "2017-10-18T10:49:09Z",
+   "reason": "superseded",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000015e34399d0c39e51d2900000000015e",
+   "date": "2017-10-11T17:58:33Z",
+   "reason": "superseded",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000015fb3c34a65a9cf80e500000000015f",
+   "date": "2017-10-12T10:05:43Z",
+   "reason": "superseded",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x33000001638c30e3ed1e841c2e000000000163",
+   "date": "2017-10-12T10:23:24Z",
+   "reason": "superseded",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x3300000164941afe0c7037c4aa000000000164",
+   "date": "2017-10-12T10:29:07Z",
+   "reason": "superseded",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x3300000316495fb6018cc27548000000000316",
+   "date": "2024-12-19T00:26:57Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x3300000317a8c56c8089536dd8000000000317",
+   "date": "2024-12-19T00:28:17Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x3300000318ecb22506d6a2a0ba000000000318",
+   "date": "2024-12-19T00:31:03Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000031ab905f0c44e26b96600000000031a",
+   "date": "2024-12-19T00:15:35Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000031b42ebbf03a98172ca00000000031b",
+   "date": "2024-12-19T00:20:43Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000031c4ea3cf0de40304d800000000031c",
+   "date": "2024-12-19T00:25:01Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000031d9f94bb3b034e1c5700000000031d",
+   "date": "2024-12-19T00:32:37Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000031eb235367bbbecb00f00000000031e",
+   "date": "2024-12-19T00:08:14Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000031f36c6fa40e60778a900000000031f",
+   "date": "2024-12-19T00:13:46Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x3300000320603fcd992a9bf0df000000000320",
+   "date": "2024-12-19T00:23:34Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000032104437af8708c4e82000000000321",
+   "date": "2024-12-19T00:26:57Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x3300000322030ca4b6d3cb7b06000000000322",
+   "date": "2024-12-19T00:28:17Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x3300000323ef67fae5067f668e000000000323",
+   "date": "2024-12-19T00:31:03Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x3300000325cba359e8c7f9bc0d000000000325",
+   "date": "2024-12-19T00:15:35Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000032615a755692b2c3210000000000326",
+   "date": "2024-12-19T00:20:43Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x3300000327b747d4c96b7c7e35000000000327",
+   "date": "2024-12-19T00:25:01Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x3300000328e90ec46106331b77000000000328",
+   "date": "2024-12-19T00:32:37Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000032999ad041768113b3c000000000329",
+   "date": "2024-12-19T00:08:14Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000032acd0ad6e8bf8cd0a700000000032a",
+   "date": "2024-12-19T00:13:46Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000032b1ef58ff9337629f800000000032b",
+   "date": "2024-12-19T00:23:34Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000032c65cbeb4905eff9c200000000032c",
+   "date": "2024-12-19T00:26:57Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000032d0a26f66b7aaa75e700000000032d",
+   "date": "2024-12-19T00:28:17Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000032ef288d662c71fdadd00000000032e",
+   "date": "2024-12-19T00:31:03Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x33000003304baa446add8b56c2000000000330",
+   "date": "2024-12-19T00:15:35Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000033195b6236a7fe06dd8000000000331",
+   "date": "2024-12-19T00:20:43Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x3300000332d3b316d8abc230fa000000000332",
+   "date": "2024-12-19T00:25:01Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x33000003338ebd5049299d04ad000000000333",
+   "date": "2024-12-19T00:32:37Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000033448d3a569ffa479bb000000000334",
+   "date": "2024-12-19T00:08:14Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x3300000335c6069b8950a7c3e7000000000335",
+   "date": "2024-12-19T00:13:46Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x3300000336abb091b9772c27d7000000000336",
+   "date": "2024-12-19T00:23:34Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000038f61e31d09e31ffbd800000000038f",
+   "date": "2024-12-19T00:11:29Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x33000003941c66ca26dd2c714e000000000394",
+   "date": "2024-12-19T00:11:29Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000039954d89cfbce6f8f43000000000399",
+   "date": "2024-12-19T00:11:29Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x3300000625d4c96d2a668dc3b5000000000625",
+   "date": "2024-12-19T00:26:28Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x3300000626c8723516cff4a227000000000626",
+   "date": "2024-12-19T00:28:06Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x33000006276335b45aa23b9e94000000000627",
+   "date": "2024-12-19T00:30:52Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x33000006291159a24fff74e9dd000000000629",
+   "date": "2024-12-19T00:15:07Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000062a0c6a82ba99be42d300000000062a",
+   "date": "2024-12-19T00:20:06Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000062bf37bff3b8921fa7100000000062b",
+   "date": "2024-12-19T00:24:40Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000062daec86b08b99c2b3300000000062d",
+   "date": "2024-12-19T00:32:10Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000062e4613926cc3c1043700000000062e",
+   "date": "2024-12-19T00:07:06Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000062f45296885b839723b00000000062f",
+   "date": "2024-12-19T00:13:30Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x33000006302f5c723cd07bc8f4000000000630",
+   "date": "2024-12-19T00:23:11Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x3300000632468ed0ec48fa9e30000000000632",
+   "date": "2024-12-19T00:26:28Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x3300000633843b6358cc8c5bec000000000633",
+   "date": "2024-12-19T00:28:06Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x3300000634b974a3cb9c06fe45000000000634",
+   "date": "2024-12-19T00:30:52Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x3300000636b1c8b4150529261a000000000636",
+   "date": "2024-12-19T00:15:07Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x3300000637e782350303eadaec000000000637",
+   "date": "2024-12-19T00:20:06Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x33000006386168e40d1b74fc88000000000638",
+   "date": "2024-12-19T00:24:40Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000063a86a8299b0679140400000000063a",
+   "date": "2024-12-19T00:32:10Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000063b7426874bc7e3442c00000000063b",
+   "date": "2024-12-19T00:07:06Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000063c086b6125369f17c000000000063c",
+   "date": "2024-12-19T00:13:30Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000063db3cc1e9d848408a000000000063d",
+   "date": "2024-12-19T00:23:11Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000063f8ea7e1d7747dd8ec00000000063f",
+   "date": "2024-12-19T00:26:28Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000064038fbd64debdf6d06000000000640",
+   "date": "2024-12-19T00:28:06Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x3300000641db1a4c938a6bdd1b000000000641",
+   "date": "2024-12-19T00:30:52Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x33000006430244fafa19039871000000000643",
+   "date": "2024-12-19T00:15:07Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x33000006441ce1637316b537c2000000000644",
+   "date": "2024-12-19T00:20:06Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x3300000645e1fb9030759a4b4a000000000645",
+   "date": "2024-12-19T00:24:40Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x33000006471d88ba2e431d289d000000000647",
+   "date": "2024-12-19T00:32:10Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000064829b4dff68a1af1d6000000000648",
+   "date": "2024-12-19T00:07:06Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x33000006494b8259c4a453e09f000000000649",
+   "date": "2024-12-19T00:13:30Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000064ac0bbbca0d05eafba00000000064a",
+   "date": "2024-12-19T00:23:11Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000076aa4d7c5c8e3c6bde600000000076a",
+   "date": "2024-12-19T00:04:32Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000076bab2a4d4b9b09d6c100000000076b",
+   "date": "2024-12-19T00:04:32Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000076c8e7640eb647b97b200000000076c",
+   "date": "2024-12-19T00:04:32Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000082e436de5463c74b3a900000000082e",
+   "date": "2024-04-26T11:37:19Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x3300000830e5d9e13e6fbdf056000000000830",
+   "date": "2024-04-26T11:37:19Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000083244f0041c953b7edc000000000832",
+   "date": "2024-04-26T11:37:33Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x3300000835bbcc5c2fd9b03a9f000000000835",
+   "date": "2024-04-26T11:37:33Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000083878290dca44d028b4000000000838",
+   "date": "2024-04-26T11:37:19Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000083f41b8271d9cc90df700000000083f",
+   "date": "2024-04-26T11:37:33Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x3300000840590938f4b12e93fb000000000840",
+   "date": "2024-05-20T15:53:17Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000084862bb6fbf0921bea7000000000848",
+   "date": "2024-05-20T15:53:10Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000084acd96546ad3e970b500000000084a",
+   "date": "2024-05-20T15:53:10Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000084cecb8468a2f053e5700000000084c",
+   "date": "2024-04-26T11:37:27Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000084d95884ad7f85086ca00000000084d",
+   "date": "2024-04-26T11:37:04Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000084edff7583c5e9e1cff00000000084e",
+   "date": "2024-05-20T15:52:16Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000084fdfe51f456baf231e00000000084f",
+   "date": "2024-05-20T15:53:34Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x33000008507410ec17e93491d5000000000850",
+   "date": "2024-05-20T15:53:34Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x33000008517d3d13f2111f4018000000000851",
+   "date": "2024-05-20T15:53:34Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x3300000852241888cf7bd3b463000000000852",
+   "date": "2024-05-20T15:53:24Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x3300000853c25147b6d390f5b9000000000853",
+   "date": "2024-05-20T15:53:24Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000085442d14aa129bba94c000000000854",
+   "date": "2024-05-20T15:53:24Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x3300000855ac633611a689d8c5000000000855",
+   "date": "2024-05-20T15:53:24Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000085698654d7cb5f3c03e000000000856",
+   "date": "2024-05-20T15:53:24Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x3300000857e5df79ea7fcce441000000000857",
+   "date": "2024-05-20T15:53:24Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x3300000882714cba05e9c4dec2000000000882",
+   "date": "2024-05-20T15:58:26Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x3300000883434e4c62b7ab2843000000000883",
+   "date": "2024-05-20T15:58:26Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x33000008846cdce5ee8c1648e0000000000884",
+   "date": "2024-05-20T15:58:26Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000088547808aa2d58ab186000000000885",
+   "date": "2024-05-20T15:58:26Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x3300000886f26431865e5c3831000000000886",
+   "date": "2024-05-20T15:58:26Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000088796340b614fc7599e000000000887",
+   "date": "2024-05-20T15:58:26Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000088802608d08ac493de6000000000888",
+   "date": "2024-05-20T15:58:26Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x3300000889c0b2f8a1e42b8b06000000000889",
+   "date": "2024-05-20T15:58:26Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000088ae3dc4a0615c3476200000000088a",
+   "date": "2024-05-20T15:58:26Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000088b825b66058aea56fe00000000088b",
+   "date": "2024-05-20T15:58:26Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000088cba2e395ec7c86a9000000000088c",
+   "date": "2024-05-20T15:58:26Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000088d48295f7b7a568a0600000000088d",
+   "date": "2024-05-20T15:58:26Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000088e78947b89f9ddfaae00000000088e",
+   "date": "2024-05-20T15:58:26Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000088f9eb4f43b7711629100000000088f",
+   "date": "2024-05-20T15:58:26Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x3300000890762d004d2b70c306000000000890",
+   "date": "2024-05-20T15:58:26Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x33000008912eaea4381056e0c6000000000891",
+   "date": "2024-05-20T15:58:26Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000089207ada9ebd2d5c9f7000000000892",
+   "date": "2024-05-20T15:58:26Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x33000008932fe74b1d8837f49d000000000893",
+   "date": "2024-05-20T15:58:26Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000089428b50a5ec3ec9026000000000894",
+   "date": "2024-05-20T15:58:26Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x3300000895f1385061dfcaff3e000000000895",
+   "date": "2024-05-20T15:58:26Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x3300000896f157bae927d9f472000000000896",
+   "date": "2024-05-20T15:58:26Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x3300000897c9198448fe2ccb89000000000897",
+   "date": "2024-05-20T15:58:26Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x3300000898f9475396f8ec9b79000000000898",
+   "date": "2024-05-20T15:58:26Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x33000008991b72269f94bd292d000000000899",
+   "date": "2024-05-20T15:58:26Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000089a2940150d987b859400000000089a",
+   "date": "2024-05-20T15:58:26Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000089bd768422a37a1d95100000000089b",
+   "date": "2024-05-20T15:58:26Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000089c334506ab7e3c4f9e00000000089c",
+   "date": "2024-05-20T15:58:26Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000089dbced733519a1f15b00000000089d",
+   "date": "2024-05-20T15:58:26Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000089e389d0e91dc243c2500000000089e",
+   "date": "2024-05-20T15:58:26Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x330000089ff0c1b2218b5744f700000000089f",
+   "date": "2024-05-20T15:58:26Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x33000008f1c5425385abc291150000000008f1",
+   "date": "2024-06-06T15:39:21Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x3300000910d2a457afea629d4d000000000910",
+   "date": "2024-06-06T15:37:51Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x33000009153769cbd3f4f71bc9000000000915",
+   "date": "2024-06-06T15:37:51Z",
+   "reason": "cessation_of_operation",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x33000009cc0c1a37a2bd4ca0ba0000000009cc",
+   "date": "2026-03-11T10:24:47Z",
+   "reason": "superseded",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x33000009ceb9039a6ccf1d295f0000000009ce",
+   "date": "2026-03-11T10:24:47Z",
+   "reason": "superseded",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x33000009d1deae5b7a79eb5c9a0000000009d1",
+   "date": "2026-03-11T10:24:47Z",
+   "reason": "superseded",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x33000009d216c87a957cee14e40000000009d2",
+   "date": "2026-03-11T10:31:52Z",
+   "reason": "superseded",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x33000009d61eecda69c84552cc0000000009d6",
+   "date": "2026-03-11T10:31:52Z",
+   "reason": "superseded",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x33000009d7b8ee9857246e96520000000009d7",
+   "date": "2026-03-11T10:31:52Z",
+   "reason": "superseded",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x33000009d92a200102f98bfc650000000009d9",
+   "date": "2026-03-11T10:36:35Z",
+   "reason": "superseded",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x33000009db6540dcf1e2d421060000000009db",
+   "date": "2026-03-11T10:31:52Z",
+   "reason": "superseded",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x33000009de128abcba299b0f770000000009de",
+   "date": "2026-03-11T10:32:32Z",
+   "reason": "superseded",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "5eadfa0187a24edb747b98523f89cf92d33eeb20ec81b9d0a31e170b73c2dbb2",
+   "issuer_name_sha256": "faa12c51c26b620382220e6ab1dcc0fe12fba543d677116d958ea26cf7f1f817",
+   "serial": "0x33000009dffe0693e3eb2a18e30000000009df",
+   "date": "2026-03-11T10:32:32Z",
+   "reason": "superseded",
+   "crl": "http://www.microsoft.com/pkiops/crl/Microsoft%20TPM%20Root%20Certificate%20Authority%202014.crl"
+  },
+  {
+   "issuer_key_sha256": "ce5183a19d6fe79a6c1b058cfa700379f67d587a8afd0f51621e82d9f00c5a28",
+   "issuer_name_sha256": "6d6102dfe70d6a8b029281eccd895a260b0ee35423fee0bbea3be7456c7decf7",
+   "serial": "0xbf1acef",
+   "date": "2017-08-29T16:39:53Z",
+   "reason": "superseded",
+   "crl": "http://pki.infineon.com/OptigaEccRootCA/OptigaEccRootCA.crl"
+  }
+ ]
+}
