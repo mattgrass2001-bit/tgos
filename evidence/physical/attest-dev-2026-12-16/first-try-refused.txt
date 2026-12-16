@@ -1,0 +1,3 @@
+$ sudo env PYTHONPATH=<checkout>/src python3 -m tgos attest --verifier http://127.0.0.1:8080 --verifier-key <public_key> --json > attest-protected.json; echo "exit $?"
+attestation failed: refusing to send to the plain-http verifier at 127.0.0.1:8080: the socket that answered belongs to uid 1000, not to root. Any local user can listen on a loopback port, and the EK certificate, the event log and the quote would go to that user (audit L-1). Run the verifier as root, use https://, or allow plain http for a verifier you started yourself (--allow-insecure-http, or ALLOW_INSECURE_HTTP=yes in /etc/tgos/attestation.conf)
+exit 2
