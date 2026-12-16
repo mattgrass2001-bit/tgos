@@ -431,16 +431,20 @@ def rsa_key_has_roca_fingerprint(pub: PublicArea) -> bool:
 # signatures (Intel's fTPM, by a local program: 4 to 20 minutes, as they report). Whoever has the AK's private key signs
 # any quote. Fixed firmware exists, but TGOS has no source that maps the firmware version a TPM reports (itself, in the
 # quote) to the fix (KI-71, D-048), and TGOS's agent makes RSA AKs only (tpm2_createak -G rsa). So an AK must be RSA
-# (D-120). An elliptic-curve EK is still accepted: credential activation decrypts with it, it does not sign.
+# (D-120). TPM-Fail gave no reason to refuse an elliptic-curve EK (credential activation decrypts with it, it does not
+# sign); D-123 refuses it for another reason: an EK must be the RSA key of template L-1.
 ECC_AK_PROBLEM = ("is an elliptic-curve key: the ECDSA and ECSchnorr signing of Intel's firmware TPM and of ST33 TPMs "
                   "before their fixes gives away the private key through its timing (TPM-Fail, CVE-2019-11090, "
                   "CVE-2019-16863), and TGOS has no source that maps a TPM's reported firmware version to the fix; "
                   "TGOS's agent makes RSA AKs (D-120)")
 
 
-# D-123 (audit 2026-12-16, A-1): the TCG EK Credential Profile's low-range RSA 2048 template L-1, whose certificate sits
-# at NV index 0x01C00002 and which `tpm2_createek -G rsa` (the agent) recreates. One TPM's endorsement seed gives exactly
-# one such key, so one TPM has one ek_pseudonym. Its authPolicy is PolicySecret(TPM_RH_ENDORSEMENT).
+# D-123 (audit 2026-12-16, A-1): the TCG EK Credential Profile's low-range RSA 2048 template L-1 (profile 2.6, Table 2),
+# whose certificate sits at NV index 0x01C00002 and which `tpm2_createek -G rsa` (the agent) recreates. Its authPolicy is
+# PolicySecret(TPM_RH_ENDORSEMENT). The TPM derives a primary key from its endorsement seed and the whole template, so one
+# TPM has one key of this template and one certificate index for it: one ek_pseudonym. Keys of the same shape with another
+# unique value are not the maker's and carry no certificate. The high-range RSA 2048 template H-1 (Table 4, certificate at
+# 0x01C00012) sets userWithAuth (0x000300F2) and has PolicyB as its authPolicy, so it is refused like the ECC templates.
 EK_L1_ATTRIBUTES = (OA_FIXED_TPM | OA_FIXED_PARENT | OA_SENSITIVE_DATA_ORIGIN | OA_ADMIN_WITH_POLICY | OA_RESTRICTED |
                     OA_DECRYPT)                                                         # 0x000300B2
 EK_L1_POLICY = bytes.fromhex("837197674484B3F81A90CC8D46A5D724FD52D76E06520B64F2A1DA1B331469AA")

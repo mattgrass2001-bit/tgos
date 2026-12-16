@@ -221,15 +221,29 @@ def _rsa_area(n: bytes, attrs: int = EK_ATTRS, policy: bytes = S.EK_POLICY, name
 N2048 = rsa.generate_private_key(65537, 2048).public_key().public_numbers().n.to_bytes(256, "big")
 
 
+# The high-range RSA 2048 template H-1, as TCG EK Credential Profile 2.6 Table 4 gives it: L-1's fields except
+# userWithAuth = 1 and the authPolicy PolicyB (SHA-256). A TPM can certify it too (NV index 0x01C00012).
+H1_ATTRIBUTES = 0x000300F2
+H1_POLICY = bytes.fromhex("CA3D0A99A2B93906F7A3342414EFCFB3A385D44CD1FD459089D19B5071C0B7A0")
+
+
+def test_the_high_range_h1_template_differs_from_l1_in_attributes_and_policy():
+    assert H1_ATTRIBUTES == EK_ATTRS | s.OA_USER_WITH_AUTH and H1_POLICY != S.EK_POLICY
+
+
 @pytest.mark.parametrize("area", [
-    _rsa_area(N2048, attrs=EK_ATTRS | s.OA_USER_WITH_AUTH | s.OA_NO_DA, policy=b""),        # like the high-range H-1
+    _rsa_area(N2048, attrs=H1_ATTRIBUTES, policy=H1_POLICY),                                 # the high-range H-1
+    _rsa_area(N2048, attrs=H1_ATTRIBUTES),                                                   # H-1's attributes only
+    _rsa_area(N2048, policy=H1_POLICY),                                                      # H-1's policy only
+    _rsa_area(N2048, attrs=EK_ATTRS | s.OA_USER_WITH_AUTH | s.OA_NO_DA, policy=b""),        # high-range-like
     _rsa_area(N2048, policy=hashlib.sha256(b"another policy").digest()),
     _rsa_area(N2048, exponent=65537),                                                        # another template, key
     _rsa_area(N2048, name_alg=s.ALG_SHA384),
     _rsa_area(N2048, sym=(s.ALG_AES, 256, s.ALG_CFB)),
     _rsa_area(rsa.generate_private_key(65537, 3072).public_key().public_numbers().n.to_bytes(384, "big"), bits=3072),
     _rsa_area(bytes(1) + N2048[1:]),                                                         # top byte zero
-], ids=["high-range-like", "policy", "explicit-exponent", "sha384", "aes256", "rsa3072", "short-modulus"])
+], ids=["h1", "h1-attributes", "h1-policy", "high-range-like", "policy", "explicit-exponent", "sha384", "aes256",
+        "rsa3072", "short-modulus"])
 def test_an_ek_area_that_is_not_template_l1_is_refused(area):
     assert s.check_endorsement_key(s.parse_public(area))
 

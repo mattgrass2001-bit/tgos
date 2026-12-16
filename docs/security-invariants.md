@@ -802,7 +802,8 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   A signed result names the TPM by a pseudonym, an HMAC of the EK's public key with a secret of that verifier,
   never by the EK. Since 0.1.8 (version 2, [D-041](decisions.md#d-041)) the HMAC input is a label and the DER
   SubjectPublicKeyInfo of the key, so one TPM has one pseudonym whatever the encoding of its request, and every pseudonym
-  changed value once. The verifier creates its state directory with mode 0700 and its two secret keys (signing and
+  changed value once. Since E-246 ([D-123](decisions.md#d-123)) the verifier takes only the RSA 2048 EK of the TCG template
+  L-1, so a TPM with several certified EKs still has one pseudonym. The verifier creates its state directory with mode 0700 and its two secret keys (signing and
   pseudonym) with mode 0600; about an existing signing key that others can read it only warns. Evidence is redacted
   before it is published in this repository; personal data that reached the public history earlier stays there until
   the owner decides to rewrite it ([D-032](decisions.md#d-032)).

@@ -303,7 +303,11 @@ over a wrong or guessed nonce is refused; it does not become a signed `not_met`.
 **Who the result is about.** `subject.ak_name` is the AK's Name. `subject.ek_pseudonym` identifies the TPM to this verifier
 only; it is not the EK. Its definition (version 2, since 0.1.8, [D-041](decisions.md#d-041)): the first 32 hex digits of
 HMAC-SHA256, with the verifier's secret `ek-pseudonym.key`, over `"tgos-ek-pseudonym-v2"` and a NUL byte followed by the
-DER SubjectPublicKeyInfo of the EK's public key. One TPM therefore has one pseudonym, whatever encoding its request used.
+DER SubjectPublicKeyInfo of the EK's public key. One TPM therefore has one pseudonym, whatever encoding its request used:
+since E-246 the verifier takes only the TCG RSA 2048 EK of template L-1, of which a TPM has one (the TPM derives it from
+its endorsement seed and the template), and refuses an ECC EK or another template, such as the high-range RSA template
+H-1, at session start ([D-123](decisions.md#d-123); before, a TPM with three certified EKs had three
+pseudonyms, [KI-148](known-issues.md)).
 **Every pseudonym changed value once with this version**, also for a verifier that keeps its key: an
 `--expect-ek-pseudonym` value that a relying party saved earlier, a ban or rate list by pseudonym and the `ek_pseudonym` in a
 verifier's `audit.jsonl` must be renewed (the version 1 pseudonyms in `evidence/` stay as recorded). `relying_party_challenge` repeats the challenge of
