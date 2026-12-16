@@ -192,11 +192,12 @@ def test_the_initramfs_asks_for_verity_only_when_the_image_has_it():
     assert "After=sysroot.mount" in unit and "Before=ostree-prepare-root.service" in unit
 
 
-def test_the_initramfs_reboots_instead_of_freezing():
-    conf = (PIN / "tgos-crash-reboot.conf").read_text()
-    assert "\n[Manager]\nCrashAction=reboot\n" in conf
+def test_the_initramfs_keeps_systemds_freeze():
+    """No CrashAction=reboot: E-231 C (VIRTUAL) showed GRUB starting the same protected entry again and again (7 rounds in
+    181 s, no fallback) when boot counting is not armed. A start that cannot go on stops with its message on screen."""
+    assert not (PIN / "tgos-crash-reboot.conf").exists()
     setup = (PIN / "module-setup.sh").read_text()
-    assert "/usr/lib/systemd/system.conf.d/50-tgos-crash-reboot.conf" in setup and "fsverity" in setup
+    assert "CrashAction" not in setup and "system.conf.d" not in setup and "fsverity" in setup
 
 
 def test_the_migration_runs_at_every_start_without_holding_it():

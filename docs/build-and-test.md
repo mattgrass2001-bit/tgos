@@ -503,7 +503,7 @@ Since [D-115](decisions.md#d-115) the images carry TGOS's own initramfs, and the
 version's entries come from a lab build of the release commit: build both images once (`lab/image-build.sh`), mount each
 (`podman image mount`), and run `add --image tgos --release VERSION --base DESKTOP_BASE --root MOUNTED_ROOT` and the same for
 `tgos-nvidia`. Commit the list, then build the release images from that commit. Three lab builds of one commit gave the same
-initramfs (E-231, desktop image; NVIDIA and GitHub's runners not shown), so the release images should hold the listed file, and the build adds no
+initramfs (E-231, desktop and NVIDIA images, two builds each; GitHub's runners not shown), so the release images should hold the listed file, and the build adds no
 entry of its own (`image build ...`, image/build/build.sh section 8b), because the list already holds it.
 `lab/release_judge.py` `judge_build` accepts the changed initramfs only when the image's file has the digest that the build
 recorded. **[UNTESTED]**: no release has been made this way yet.

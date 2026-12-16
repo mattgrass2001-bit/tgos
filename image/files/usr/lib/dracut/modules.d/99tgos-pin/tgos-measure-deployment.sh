@@ -7,14 +7,24 @@
 # <hex> is the SHA-256 of the deployment's .ostree.cfs, read from its content. sha256sum (coreutils) replaces the fsverity
 # program: with it, dracut refused the module in PR 130's first CI build without naming the missing program. Verity mode
 # does not check that file itself, so this measurement is what pins it. Only a failed measurement fails the unit
-# (FailureAction=reboot-force, as systemd's own barrier); without a TPM nothing is measured (--graceful).
+# (FailureAction=reboot-force, as systemd's own barrier).
+#
+# --graceful (measure nothing, succeed) only when the firmware has no TPM 2.0, that is no ACPI TPM2 table: then TPM-1
+# fails and the verdict is not_met anyway. Where the firmware has one, a measurement that fails stops the start, or PCR 11
+# could still be zero when root gets control, and root could extend the whole sequence itself (review RV40-1; E-231 C
+# case 5b, VIRTUAL: with --graceful and no TPM both units went on). The TPM drivers are built into the kernel
+# (CONFIG_TCG_TPM, _TIS, _CRB =y), so a TPM that the firmware has is there in the initrd, unless kernel parameters hide it,
+# which K-6 judges on protected boots.
 set -u
 set -f                       # no pathname expansion of command-line words
 PCREXTEND=/usr/lib/systemd/systemd-pcrextend
+TPM2_TABLE=/sys/firmware/acpi/tables/TPM2
+GRACEFUL=--graceful
+[ -e "$TPM2_TABLE" ] && GRACEFUL=
 
 measure() {
-    echo "tgos-measure-deployment: measuring '$1' into PCR 11"
-    exec "$PCREXTEND" --graceful "$1"
+    echo "tgos-measure-deployment: measuring '$1' into PCR 11${GRACEFUL:+ (no TPM 2.0 in the firmware: --graceful)}"
+    exec "$PCREXTEND" ${GRACEFUL:+"$GRACEFUL"} "$1"
 }
 
 IFS= read -r cmdline < /proc/cmdline || true

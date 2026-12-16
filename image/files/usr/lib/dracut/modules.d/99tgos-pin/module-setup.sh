@@ -4,10 +4,10 @@
 # - tgos-pin-config.service: on tgos.mode=protected boots whose composefs image has fs-verity (the files were migrated,
 #   tgos-verity-migrate.service), /etc/ostree/prepare-root.conf asks ostree-prepare-root for composefs with fs-verity
 #   (overlayfs verity=require on every file behind /usr). Other boots keep the base's config.
-# - tgos-crash-reboot.conf: PID 1 restarts the PC instead of freezing when it cannot go on (CrashAction=reboot).
 # - tgos-measure-deployment.service: measures the mounted deployment's composefs image into PCR 11 between systemd's
 #   enter-initrd and leave-initrd barriers (systemd-pcrphase-initrd.service), under ConditionSecurity=measured-os.
-# - tgos-pcr-cap.conf: the emergency and rescue shells first extend PCR 11 with tgos-emergency, so no later value is right.
+# - tgos-pcr-cap.conf, tgos-pcr-cap.sh: the emergency and rescue shells first extend PCR 11 with tgos-emergency, so no later
+#   value is right; on a measured boot with a TPM 2.0 the shell does not start without it.
 # - The initrd keeps the base's prepare-root.conf (enabled = yes); the image's own file asks for verity at deploy time, so
 #   ostree writes every file's digest into the composefs image.
 
@@ -30,10 +30,11 @@ install() {
     inst_multiple sha256sum readlink fsverity
     inst_simple "$moddir/tgos-measure-deployment.sh" /usr/libexec/tgos-measure-deployment
     inst_simple "$moddir/tgos-pin-config.sh" /usr/libexec/tgos-pin-config
-    chmod 0755 "$initdir/usr/libexec/tgos-measure-deployment" "$initdir/usr/libexec/tgos-pin-config"
+    inst_simple "$moddir/tgos-pcr-cap.sh" /usr/libexec/tgos-pcr-cap
+    chmod 0755 "$initdir/usr/libexec/tgos-measure-deployment" "$initdir/usr/libexec/tgos-pin-config" \
+        "$initdir/usr/libexec/tgos-pcr-cap"
     inst_simple "$moddir/tgos-measure-deployment.service" "$systemdsystemunitdir/tgos-measure-deployment.service"
     inst_simple "$moddir/tgos-pin-config.service" "$systemdsystemunitdir/tgos-pin-config.service"
-    inst_simple "$moddir/tgos-crash-reboot.conf" /usr/lib/systemd/system.conf.d/50-tgos-crash-reboot.conf
     local u
     for u in emergency rescue dracut-emergency; do
         inst_simple "$moddir/tgos-pcr-cap.conf" "$systemdsystemunitdir/$u.service.d/tgos-pcr-cap.conf"
