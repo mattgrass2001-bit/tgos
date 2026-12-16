@@ -137,6 +137,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-118](#d-118) | The verifier refuses a TPM key with ROCA's fingerprint: an RSA EK makes TPM-1 fail, an RSA AK ends the session; whatever the TPM's maker | accepted; UNIT (simulated TPM with real ROCA-form keys) | 2026-12-16 |
 | [D-119](#d-119) | The verifier refuses a TPM certificate that its issuer revoked, from a revocation list stored with the trust set and made from the makers' CRLs; it fetches nothing | accepted; UNIT (throw-away keys; the list made from CRLs fetched on 2026-12-16) | 2026-12-16 |
 | [D-120](#d-120) | The verifier accepts only RSA attestation keys: an elliptic-curve AK is refused, because the ECDSA and ECSchnorr signing of Intel's fTPM and ST33 TPMs before their fixes gives the key away (TPM-Fail) | accepted; UNIT (a simulated TPM with an ECDSA AK through the real verifier) | 2026-12-16 |
+| [D-121](#d-121) | A verifier check, K-11, reads which deployment the initrd reported in PCR 11 (D-115); it is shown and not counted, and it passes only for an initrd that a lab run showed to measure the deployment | accepted; UNIT (simulated logs and a simulated TPM through the real verifier); no release measures a deployment yet | 2026-12-16 |
 
 ## Records
 
@@ -3496,3 +3497,47 @@ Open decisions that only the project's owner can take are not recorded here unti
   The ECDSA branch of `quote.verify_signature` stays but is no longer reached by `verify_quote`.
 - **Evidence:** E-238, [tests/test_ak_ecc_refused.py](../tests/test_ak_ecc_refused.py),
   [record](../evidence/fixes/ak-ecc/README.md).
+
+### D-121
+
+**K-11: the deployment in PCR 11 is shown, not counted (2026-12-16)**
+
+- **Status:** accepted. UNIT: systemd's log records built as systemd 262 writes them, and a simulated TPM through the real
+  verifier (`tests/test_deployment_pin.py`, E-240). No real PC and no lab VM has booted an initrd that measures a
+  deployment, so K-11 has never passed on a boot.
+- **Context:** [D-115](#d-115) (proposed) has TGOS's own initrd measure the deployment it mounted into PCR 11, between
+  systemd's `enter-initrd` and `leave-initrd`; its prototype measures `tgos-deployment:composefs-verity:cfs-sha256:<hex>`,
+  the SHA-256 of the deployment's `.ostree.cfs` (D-115's text still says `sha256:`; the image has no `fsverity` program).
+  Nothing read that measurement yet. systemd writes a record of each value it extends to
+  `/run/log/systemd/tpm2-measure.log`; PCR 15's records there name the machine ID and the file systems.
+- **Decision:**
+  1. The agent and `tgos status` read that log after the quote (or after reading the PCRs) and keep only PCR 11's
+     records, each as its SHA-256 digest and its word. The evidence carries them as `pcr11_log`.
+  2. The verifier takes PCR 11 only from a verified quote whose selection covers it.
+  3. K-11 replays the records against PCR 11 (the shortest prefix that reproduces it counts). Each counted record must be
+     the SHA-256 of its word, and the words must be exactly `enter-initrd`, one TGOS word, `leave-initrd`, then `sysinit`
+     and `ready` or a prefix of them. The word must say `composefs-verity`, and its digest must be in
+     `data/reference/deployments.json` (empty today) and not withdrawn in any list.
+  4. The order proves something only if the initrd measured from the start of the boot; otherwise PCR 11 is zero when
+     root gets control, and root can extend the whole sequence itself. So K-11 also needs: K-10 matched an initrd whose
+     `boot-files.json` entry has `pins_deployment: true`, set by hand only after a lab run showed that this initrd
+     measures the deployment and stops a protected boot when it cannot (the prototype still measures with `--graceful`:
+     the real D-115 change must not on protected boots); K-6 passes (no `SYSTEMD_FORCE_MEASURE=0`, no masked pcrphase
+     unit); and `systemd.tpm2_measured_os` is on in every reading of the measured line.
+  5. K-11 is not in `VERDICT_CHECKS`. It is n/a off TGOS protected boots. Locally, a digest that no list names is
+     `unknown`, not a failure: a release cannot list its own deployment, because the list is one of the files the digest
+     covers. The dashboard shows K-11 among the informational checks.
+- **Why:** the reading side can be built and tested now, without the image change, and it fails closed: until a release
+  ships D-115's initrd and the lab marks it, K-11 fails on every protected boot and changes no verdict.
+- **Rejected alternatives:**
+  1. Counting K-11 now: it has not run on a real PC, and every protected boot of every release would be `not_met`.
+  2. Sending the whole log: PCR 15's records name the machine and its disks.
+  3. Computing the expected PCR 11 from the list alone, without the log: it works for a pass, but a failure could not say
+     why.
+  4. Trusting a K-10 pass alone (first version, review RV40-1): K-10 checks digests, not that the initrd measures.
+- **Consequences:** every protected boot shows K-11 failing until D-115 ships. Counting it needs a decision after a run on
+  a real PC. The words of the emergency cap (`tgos-emergency`) come from the prototype and are [UNTESTED]. systemd also
+  reads credentials from SMBIOS type 11 OEM strings, which the command line does not show ([KI-146](known-issues.md)).
+  The word is the initrd's own report: nothing after the boot checks that the running root is still that deployment.
+- **Evidence:** E-240, [tests/test_deployment_pin.py](../tests/test_deployment_pin.py),
+  [record](../evidence/fixes/deployment-pin/README.md).

@@ -64,6 +64,11 @@ class BootFiles:
     releases: tuple[str, ...] = ()
     base: str = ""
     withdrawn: str = ""          # non-empty: no longer accepted, and why (the home of a BYOVK deny-list, R10)
+    # K-11 (D-121): a lab run showed that this initrd measures the deployment it mounts into PCR 11 between enter-initrd
+    # and leave-initrd, and that a protected boot stops when that measurement fails. Set by hand after that run, never
+    # by tools/bootfiles.py; without it PCR 11 proves nothing about the deployment (an initrd that measures nothing
+    # leaves PCR 11 to whoever gets root).
+    pins_deployment: bool = False
 
     @property
     def label(self) -> str:
@@ -93,11 +98,14 @@ def _entry(raw: object) -> BootFiles:
     releases = raw.get("releases", [])
     if not isinstance(releases, list) or not all(isinstance(r, str) and 0 < len(r) <= 64 for r in releases):
         raise ValueError("'releases' must be a list of short strings")
+    pins = raw.get("pins_deployment", False)
+    if not isinstance(pins, bool):
+        raise ValueError("'pins_deployment' must be true or false")
     return BootFiles(image=text("image"), kernel_version=text("kernel_version", _KVER),
                      vmlinuz_sha256=text("vmlinuz_sha256", _HEX64),
                      vmlinuz_authenticode_sha256=text("vmlinuz_authenticode_sha256", _HEX64),
                      initrd_sha256=tuple(digests), releases=tuple(releases), base=text("base", optional=True),
-                     withdrawn=text("withdrawn", optional=True))
+                     withdrawn=text("withdrawn", optional=True), pins_deployment=pins)
 
 
 @dataclass

@@ -217,6 +217,8 @@ non-strict certificate that a TPM supplies in `ek_chain` is ignored with a warni
              "pcrs": { "sha256": { "0":"<hex>", "...": "...", "15":"<hex>" } } },
   "event_log": "<b64 TCG crypto-agile log>",
   "ima_log": "<b64 IMA binary_runtime_measurements|null>",
+  "pcr11_log": { "records": [ { "sha256": "<hex>", "string": "enter-initrd" }, "..." ],
+                 "incomplete": false, "truncated": false, "unreadable_records": 0, "error": null },
   "uefi_variables": { "MokListRT":"<b64>", "MokListXRT":"<b64>", "MokListTrustedRT":"<b64>", "SbatLevelRT":"<b64>" },
   "runtime": { "...RuntimeState, see below..." },
   "agent":   { "name":"tgos-agent", "version":"...", "time": 0 } }
@@ -225,6 +227,14 @@ non-strict certificate that a TPM supplies in `ek_chain` is ignored with a warni
 `quote.pcrs` are the attester's *read* of the PCRs. For a usable event log the verifier uses them **only** for PCRs it
 cannot replay (11, 12, 13, 15). For the policy-relevant PCRs it substitutes replayed values (§7), and PCR 10 always comes
 from the IMA list. Without a usable event log MB-1 fails.
+
+`pcr11_log` (agents since 0.1.9, optional) holds PCR 11's records of systemd's measurement log
+`/run/log/systemd/tpm2-measure.log`, read after the quote: for each record only the SHA-256 value that was extended and
+the measured word, never the boot ID, the time stamp or any other PCR's records (PCR 15's name the machine ID and the
+file systems). `incomplete` is systemd's sticky bit (a writer died before it logged), `truncated` says the agent kept only
+the first 64 records, `error` is `missing`, `unreadable` or `too-large` when there are no records. A malformed field
+refuses the evidence with the session left open. Check K-11 replays the records against PCR 11, which counts only when
+the verified quote covers it ([D-121](decisions.md#d-121), `src/tgos/policy/deployment.py`).
 
 **Runtime facts.** `runtime` is the agent's `RuntimeState` ([policy/checks.py](../src/tgos/policy/checks.py)): kernel
 release, `/proc/cmdline`, lockdown state, active LSMs, taint, IOMMU groups and their devices, SELinux state, CPU flags,
