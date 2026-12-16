@@ -7,8 +7,10 @@ import importlib.util
 import json
 import os
 import re
+import signal
 import struct
 import sys
+import threading
 from pathlib import Path
 
 import pytest
@@ -945,13 +947,13 @@ VARIABLE = ("TPM2_PT_PERMANENT:\n  ownerAuthSet:              0\n  endorsementAu
 
 
 def area(typ=0x0001, name_alg=0x000B, attrs=0x000300B2, policy=L1_POLICY, sym=(0x0006, 128, 0x0043), scheme=(0x0010,), bits=2048,
-         exponent=0, modulus=MODULUS, sized=True) -> bytes:
+         exponent=0, modulus=MODULUS, ecc=(ECC_X, ECC_Y), sized=True) -> bytes:
     """A TPM2B_PUBLIC as tpm2_createek -u writes it; by default the TCG template L-1 with MODULUS as its key."""
     body = struct.pack(">HHI", typ, name_alg, attrs) + struct.pack(">H", len(policy)) + policy
     body += struct.pack(">H", sym[0]) + (struct.pack(">HH", *sym[1:]) if sym[0] != 0x0010 else b"")
     body += b"".join(struct.pack(">H", x) for x in scheme)
     if typ == 0x0023:
-        body += struct.pack(">HH", 0x0003, 0x0010) + struct.pack(">H", 32) + ECC_X + struct.pack(">H", 32) + ECC_Y
+        body += struct.pack(">HH", 0x0003, 0x0010) + b"".join(struct.pack(">H", len(c)) + c for c in ecc)
     else:
         body += struct.pack(">HI", bits, exponent) + struct.pack(">H", len(modulus)) + modulus
     return struct.pack(">H", len(body)) + body if sized else body
@@ -1024,7 +1026,8 @@ def test_the_key_its_area_and_its_name_never_reach_the_folder(ekpc, tmp_path, ca
     data = {"rsa": area(), "ecc": area(typ=0x0023), "explicit exponent": area(exponent=65537)}[kind]
     ekpc.ek_area = lambda: (0, data, "")
     _, out = run_ek(ekpc, tmp_path)
-    text = everything(out) + capsys.readouterr().out
+    said = capsys.readouterr()
+    text = everything(out) + said.out + said.err
     body = data[2:]
     name = hashlib.sha256(body).digest()
     for secret in ([MODULUS] if kind != "ecc" else [ECC_X, ECC_Y]) + [name, hashlib.sha1(body).digest()]:
@@ -1140,7 +1143,9 @@ def test_the_key_is_made_in_a_new_root_only_folder_that_is_deleted(tmp_path, mon
     seen.mkdir()
     monkeypatch.setenv("PATH", f"{bin_}:{os.environ['PATH']}")
     monkeypatch.setattr(fsr.tempfile, "tempdir", str(tmp))
+    handlers = [signal.getsignal(s) for s in (signal.SIGTERM, signal.SIGHUP)]
     assert fsr.create_ek_area() == (0, b"\0\1AB", "a note\n")
+    assert [signal.getsignal(s) for s in (signal.SIGTERM, signal.SIGHUP)] == handlers          # put back
     assert (seen / "argv").read_text().split() == list(fsr.EK_CREATE[1:])
     cwd = Path((seen / "cwd").read_text().strip())
     assert cwd.parent == tmp and cwd.name.startswith("tgos-ek-template-") and (seen / "mode").read_text().strip() == "700"
@@ -1163,3 +1168,104 @@ def test_the_check_is_this_checkouts_loaded_under_its_own_name():
     assert where == "this checkout's src/tgos/tpm/structures.py"
     assert Path(s.__file__) == Path(__file__).resolve().parents[1] / "src/tgos/tpm/structures.py"
     assert s.__name__.startswith("tgos_ek_structures_") and s.check_endorsement_key(s.parse_public(area())) == []
+
+
+MODULUS2 = bytes([0xE7]) + b"".join(hashlib.sha256(bytes([100 + i])).digest() for i in range(8))[:255]      # another TPM's key
+
+
+@pytest.mark.parametrize("make, answer", [
+    (lambda m, xy: area(modulus=m), b"accepted"), (lambda m, xy: area(modulus=m, exponent=65537), b"refused"),
+    (lambda m, xy: area(modulus=m, attrs=0x000300F2, policy=POLICY_B), b"refused"), (lambda m, xy: area(typ=0x0023, ecc=xy), b"refused")],
+    ids=["L-1", "exponent 65537", "H-1", "ecc"])
+def test_two_tpms_whose_keys_differ_give_the_same_folder_and_output(ekpc, tmp_path, capsys, monkeypatch, make, answer):
+    """Review F2: nothing that is a function of the key (a digest, a piece, a fingerprint) can reach the folder or the terminal,
+    because two keys of the same template give the same bytes everywhere."""
+    seen = []
+    for name, m, xy in (("a", MODULUS, (ECC_X, ECC_Y)), ("b", MODULUS2, (ECC_Y, ECC_X))):
+        data = make(m, xy)
+        ekpc.ek_area = lambda data=data: (0, data, "")
+        (tmp_path / name).mkdir()
+        monkeypatch.chdir(tmp_path / name)
+        rc = fsr.main(["--ek-template", "out"], pc=ekpc, when=1_800_000_312)
+        out = Path("out").resolve()
+        said = capsys.readouterr()
+        seen.append((rc, {str(f.relative_to(out)): f.read_bytes() for f in sorted(out.rglob("*")) if f.is_file()}, said.out, said.err))
+    assert f"check_endorsement_key ".encode() + answer in seen[0][1]["report.md"]
+    assert seen[0] == seen[1]
+
+
+def test_a_folder_that_cannot_be_written_gets_no_key(ekpc, tmp_path, monkeypatch):
+    """Review F3: without OUTDIR the default folder is known only after the version was read; the key waits for it."""
+    monkeypatch.chdir(tmp_path)
+    assert fsr.main(["--ek-template"], pc=ekpc, when=1_800_000_312) == 0 and ekpc.made == [1]
+    assert fsr.main(["--ek-template"], pc=ekpc, when=1_800_000_312) == 2 and ekpc.made == [1]        # the same day: the folder exists
+
+
+def test_an_outdir_with_files_gets_no_key(ekpc, tmp_path):
+    (tmp_path / "out").mkdir()
+    (tmp_path / "out" / "x").write_text("")
+    assert run_ek(ekpc, tmp_path)[0] == 2 and ekpc.made == [] and fsr.EK_STATE not in ekpc.commands
+
+
+def tree(root: Path, new: bool) -> Path:
+    """A src folder whose structures.py has check_endorsement_key (D-123) or, like 0.1.8's, has not."""
+    t = root / "src" / "tgos" / "tpm"
+    t.mkdir(parents=True)
+    real = (Path(__file__).resolve().parents[1] / "src/tgos/tpm/structures.py").read_text()
+    (t / "structures.py").write_text(real if new else real.split("def check_endorsement_key")[0])
+    return root / "src"
+
+
+@pytest.mark.parametrize("checkout, installed, where", [
+    (True, True, "this checkout's src/tgos/tpm/structures.py"), (True, False, "this checkout's src/tgos/tpm/structures.py"),
+    (False, True, "the installed src/tgos/tpm/structures.py"), (None, True, "the installed src/tgos/tpm/structures.py"),
+    (False, False, ""), (None, None, "")])
+def test_the_check_comes_from_the_checkout_else_the_installed_version(tmp_path, monkeypatch, checkout, installed, where):
+    """Review F4. None: no such folder; False: a structures.py without check_endorsement_key (0.1.8's)."""
+    co, inst = tmp_path / "co", tmp_path / "inst"
+    (co / "tools").mkdir(parents=True)
+    inst.mkdir()
+    if checkout is not None:
+        tree(co, checkout)
+    monkeypatch.setattr(fsr, "__file__", str(co / "tools" / "first-start-report.py"))
+    monkeypatch.setattr(fsr, "INSTALLED", tree(inst, installed) if installed is not None else inst / "src")
+    got, s = fsr.ek_checker()
+    assert got == where and (s is None) == (where == "")
+    if s is not None:
+        assert Path(s.__file__) == (co if where.startswith("this") else inst) / "src/tgos/tpm/structures.py"
+
+
+def test_with_only_0_1_8s_check_no_key_is_made(ekpc, tmp_path, monkeypatch):
+    co = tmp_path / "co"
+    (co / "tools").mkdir(parents=True)
+    tree(co, False)
+    monkeypatch.setattr(fsr, "__file__", str(co / "tools" / "first-start-report.py"))
+    monkeypatch.setattr(fsr, "INSTALLED", tmp_path / "none")
+    ekpc.checker = fsr.ek_checker
+    rc, out = run_ek(ekpc, tmp_path)
+    assert rc == 1 and ekpc.made == [] and row(out, EK_ROW)[1] == "NOT SEEN"
+
+
+@pytest.mark.parametrize("sig", [signal.SIGTERM, signal.SIGHUP])
+def test_a_stopped_report_still_deletes_the_temporary_folder(tmp_path, monkeypatch, sig):
+    """Review F5: a closed terminal or a SIGTERM during tpm2_createek ends the report, and the folder with ek.pub goes too."""
+    bin_, tmp = tmp_path / "bin", tmp_path / "tmp"
+    bin_.mkdir()
+    tmp.mkdir()
+    (bin_ / "tpm2_createek").write_text('#!/bin/sh\nprintf "area" > ek.pub\nexec sleep 30\n')
+    (bin_ / "tpm2_createek").chmod(0o755)
+    monkeypatch.setenv("PATH", f"{bin_}:{os.environ['PATH']}")
+    monkeypatch.setattr(fsr.tempfile, "tempdir", str(tmp))
+    def mine(*_):
+        raise AssertionError("the report's own handler did not run")
+    before = signal.signal(sig, mine)
+    timer = threading.Timer(0.5, os.kill, (os.getpid(), sig))
+    timer.start()
+    try:
+        with pytest.raises(SystemExit) as stop:
+            fsr.create_ek_area()
+        assert signal.getsignal(sig) is mine                                                  # put back
+    finally:
+        timer.cancel()
+        signal.signal(sig, before)
+    assert stop.value.code == 128 + sig and list(tmp.iterdir()) == []

@@ -15,7 +15,8 @@ TEST = "tests/test_first_start_report.py"
 FILES = (T, TEST, "src/tgos/tpm/structures.py", "src/tgos/agent/agent.py", "tests/vectors/fc45-generic/ek.pub")
 MUTANTS = [
     # no key without the flag, and none when the TPM's answer is not clear
-    ("the key is made without the flag", "+ ([check_ek_template(pc)] if ek else [])", "+ [check_ek_template(pc)]"),
+    ("the key is made without the flag", "    if ek is not None and not ek(label):", "    if True:"),
+    ("the key is made when the folder cannot be written (review F3)", "    if ek is not None and not ek(label):", "    if ek is not None:"),
     ("the flag counts only before the folder", '    ek = "--ek-template" in argv', '    ek = argv[:1] == ["--ek-template"]'),
     ("a password on the endorsement hierarchy is ignored", '    if flags["endorsementAuthSet"] != ["0"] or ', "    if "),
     ("a switched-off endorsement hierarchy is ignored", ' or flags["ehEnable"] != ["1"]', ""),
@@ -48,7 +49,22 @@ MUTANTS = [
     ("the exponent's place ignores a null symmetric", "(2 if pub.sym_alg == s.ALG_NULL else 6)", "6"),
     ("the exponent's place ignores the scheme's hash", "(4 if pub.scheme in (s.ALG_RSASSA, s.ALG_RSAPSS, s.ALG_OAEP)\n", "(2 if False\n"),
     ("another template passes", "    return Check(name, PASS if not problems else FAIL,", "    return Check(name, PASS,"),
-    ("the report always says that the template was not read", "    if not ek:\n        lines[-1:]", "    if True:\n        lines[-1:]"),
+    ("the report always says that the template was not read", "    if ek is None:\n        lines[-1:]", "    if True:\n        lines[-1:]"),
+    # review F2: any function of the key
+    ("a digest of the modulus in the row (review F2)", "f\"check_endorsement_key {answer} ({where}); {short_fields}; ",
+     "f\"check_endorsement_key {answer} ({where}); {short_fields}; {__import__(\"hashlib\").sha256(pub.rsa_modulus).hexdigest()[:16]}; "),
+    ("a digest of the modulus in raw/ when refused (review F2)", '    answer = "accepted: template L-1" if not problems else "refused: " + "; ".join(problems)',
+     '    answer = "accepted: template L-1" if not problems else "refused: " + "; ".join(problems) + __import__("hashlib").sha1(area).hexdigest()'),
+    ("the modulus on stderr (review F2)", "        problems = s.check_endorsement_key(pub)\n",
+     "        problems = s.check_endorsement_key(pub)\n        print(pub.raw[-20:].hex(), file=sys.stderr)\n"),
+    # review F4: where the check comes from
+    ("0.1.8's structures.py is taken (review F4)", '        if hasattr(mod, "check_endorsement_key") and hasattr(mod, "parse_public"):', "        if True:"),
+    ("no fallback to the installed version (review F4)", '("the installed", INSTALLED))', '("the installed", Path("/nonexistent")))'),
+    ("the installed version comes first (review F4)", "    for i, (where, base) in enumerate(places):", "    for i, (where, base) in enumerate(reversed(places)):"),
+    # review F5: a stopped report
+    ("SIGTERM and SIGHUP skip the cleanup (review F5)", "    old = {sig: signal.signal(sig, _stop) for sig in (signal.SIGTERM, signal.SIGHUP)}",
+     "    old = {}"),
+    ("the old signal handlers are not put back", "            signal.signal(sig, handler)", "            pass"),
 ]
 
 

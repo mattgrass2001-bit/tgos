@@ -1,7 +1,8 @@
-# The tests of tools/first-start-report.py (E-228) run on the tool as it was on dev at de9f3e1, before --ek-template. 41 of 41 new
+# The tests of tools/first-start-report.py (E-228) run on the tool as it was on dev at de9f3e1, before --ek-template. 56 of 56 new
 # tests and the 3 old cases of test_usage (whose usage line changed) fail; the 139 others pass. Command, from a copy with the old
 # tool: python3 -m pytest -q -p no:cacheprovider -rfE tests/test_first_start_report.py
 
+ERROR tests/test_first_start_report.py::test_a_folder_that_cannot_be_written_gets_no_key
 ERROR tests/test_first_start_report.py::test_a_key_that_was_not_made_or_not_read_is_not_seen[esys error]
 ERROR tests/test_first_start_report.py::test_a_key_that_was_not_made_or_not_read_is_not_seen[no ek.pub]
 ERROR tests/test_first_start_report.py::test_a_key_that_was_not_made_or_not_read_is_not_seen[not started]
@@ -10,6 +11,7 @@ ERROR tests/test_first_start_report.py::test_a_key_that_was_not_made_or_not_read
 ERROR tests/test_first_start_report.py::test_a_password_a_switched_off_hierarchy_or_a_lockout_makes_no_key[answer0-endorsementAuthSet 1, ehEnable 1, inLockout 0]
 ERROR tests/test_first_start_report.py::test_a_password_a_switched_off_hierarchy_or_a_lockout_makes_no_key[answer1-endorsementAuthSet 0, ehEnable 1, inLockout 1]
 ERROR tests/test_first_start_report.py::test_a_password_a_switched_off_hierarchy_or_a_lockout_makes_no_key[answer2-endorsementAuthSet 0, ehEnable 0, inLockout 0]
+ERROR tests/test_first_start_report.py::test_an_outdir_with_files_gets_no_key
 ERROR tests/test_first_start_report.py::test_another_template_fails_and_says_which_field[H-1 attributes]
 ERROR tests/test_first_start_report.py::test_another_template_fails_and_says_which_field[H-1 policy]
 ERROR tests/test_first_start_report.py::test_another_template_fails_and_says_which_field[aes 256]
@@ -27,6 +29,11 @@ ERROR tests/test_first_start_report.py::test_the_key_its_area_and_its_name_never
 ERROR tests/test_first_start_report.py::test_the_key_its_area_and_its_name_never_reach_the_folder[rsa]
 ERROR tests/test_first_start_report.py::test_the_raw_file_has_each_field_of_the_template
 ERROR tests/test_first_start_report.py::test_the_vtpm_area_of_the_lab_is_template_l1
+ERROR tests/test_first_start_report.py::test_two_tpms_whose_keys_differ_give_the_same_folder_and_output[H-1]
+ERROR tests/test_first_start_report.py::test_two_tpms_whose_keys_differ_give_the_same_folder_and_output[L-1]
+ERROR tests/test_first_start_report.py::test_two_tpms_whose_keys_differ_give_the_same_folder_and_output[ecc]
+ERROR tests/test_first_start_report.py::test_two_tpms_whose_keys_differ_give_the_same_folder_and_output[exponent 65537]
+ERROR tests/test_first_start_report.py::test_with_only_0_1_8s_check_no_key_is_made
 ERROR tests/test_first_start_report.py::test_with_the_flag_the_template_l1_passes[False]
 ERROR tests/test_first_start_report.py::test_with_the_flag_the_template_l1_passes[True]
 ERROR tests/test_first_start_report.py::test_without_a_clear_answer_from_the_tpm_no_key_is_made[busy]
@@ -38,7 +45,15 @@ ERROR tests/test_first_start_report.py::test_without_a_clear_answer_from_the_tpm
 ERROR tests/test_first_start_report.py::test_without_check_endorsement_key_no_key_is_made
 ERROR tests/test_first_start_report.py::test_without_the_flag_no_key_is_made_and_the_report_says_so
 FAILED tests/test_first_start_report.py::test_a_failed_call_is_not_read_and_still_leaves_nothing
+FAILED tests/test_first_start_report.py::test_a_stopped_report_still_deletes_the_temporary_folder[15]
+FAILED tests/test_first_start_report.py::test_a_stopped_report_still_deletes_the_temporary_folder[1]
 FAILED tests/test_first_start_report.py::test_the_call_is_the_agents_with_the_resource_manager_and_its_own_flush
+FAILED tests/test_first_start_report.py::test_the_check_comes_from_the_checkout_else_the_installed_version[False-False-]
+FAILED tests/test_first_start_report.py::test_the_check_comes_from_the_checkout_else_the_installed_version[False-True-the installed src/tgos/tpm/structures.py]
+FAILED tests/test_first_start_report.py::test_the_check_comes_from_the_checkout_else_the_installed_version[None-None-]
+FAILED tests/test_first_start_report.py::test_the_check_comes_from_the_checkout_else_the_installed_version[None-True-the installed src/tgos/tpm/structures.py]
+FAILED tests/test_first_start_report.py::test_the_check_comes_from_the_checkout_else_the_installed_version[True-False-this checkout's src/tgos/tpm/structures.py]
+FAILED tests/test_first_start_report.py::test_the_check_comes_from_the_checkout_else_the_installed_version[True-True-this checkout's src/tgos/tpm/structures.py]
 FAILED tests/test_first_start_report.py::test_the_check_is_this_checkouts_loaded_under_its_own_name
 FAILED tests/test_first_start_report.py::test_the_key_is_made_in_a_new_root_only_folder_that_is_deleted
 FAILED tests/test_first_start_report.py::test_usage[argv0]
@@ -47,4 +62,4 @@ FAILED tests/test_first_start_report.py::test_usage[argv2]
 FAILED tests/test_first_start_report.py::test_usage[argv3]
 FAILED tests/test_first_start_report.py::test_usage[argv4]
 
-9 failed, 139 passed, 35 errors in 2.15s
+17 failed, 139 passed, 42 errors in 2.63s

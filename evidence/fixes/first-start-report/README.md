@@ -14,6 +14,9 @@ On the PC, in the start that should be checked, after the login, from a copy of 
 sudo python3 -I tools/first-start-report.py
 ```
 
+*On `dev` since E-228:* `--ek-template` also makes the agent's transient endorsement key once and records only its template and
+whether D-123's check accepts it ([record](../first-start-ek-template/README.md)). Without it, the report stays as described here.
+
 It writes `first-start-<version>-<UTC date>/` in the current folder (or the empty folder given as its one argument): `report.md`
 and `raw/`. Only the person who ran `sudo` can read the folder. The last section of `report.md` says whether the folder is ready
 to commit. Read the files before they are committed anyway: the search is a guard, not a proof (see "Limits").
