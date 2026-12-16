@@ -157,8 +157,13 @@ VIRTUAL). No real PC has been installed from it yet. Set up the firmware (§1) f
      cat tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part1 tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part2 tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part3 > tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso
      echo "84d4999516961606bf7b9a962fd7936f8fd8a6a849fe54b363fc2c32f206a2a2  tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso" | sha256sum -c
      ```
+   - **On macOS:** open Terminal, type `cd ` (with the space), drag the folder into the window, press Enter, and run these two
+     lines; the second must print `tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso: OK` **[UNTESTED]**:
 
-     On macOS, join with the same `cat` and compare `shasum -a 256 tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso` with the SHA-256 above **[UNTESTED]**.
+     ```sh
+     cat tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part1 tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part2 tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part3 > tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso
+     echo "84d4999516961606bf7b9a962fd7936f8fd8a6a849fe54b363fc2c32f206a2a2  tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso" | shasum -a 256 -c
+     ```
 
    If the check fails, download the parts again and do not use the file. The same SHA-256 is in
    [`release/`](../release/tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.sha256) and in the release run's build record. GitHub has also signed it
