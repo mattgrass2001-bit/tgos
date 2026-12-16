@@ -23,8 +23,9 @@ def guard_source():
     return src[src.index("guard_outputs() {"):src.index("FINALS=()")]
 
 
-def run_guard(tmp_path, names, *, released=True, replace=0, existing=()):
+def run_guard(tmp_path, names, *, released=True, replace=0, existing=(), evid=None):
     repo, out = tmp_path / "repo", tmp_path / "out"
+    evid = evid or (tmp_path / "evidence-of-this-trial")
     (repo / "release").mkdir(parents=True)
     out.mkdir()
     if released:
@@ -32,7 +33,7 @@ def run_guard(tmp_path, names, *, released=True, replace=0, existing=()):
     for e in existing:
         (out / e).write_text("old output\n")
     script = ('die() { echo "DIE: $*" >&2; exit 1; }\nlog() { echo "LOG: $*" >&2; }\nset -euo pipefail\n'
-              f'REPO="{repo}"; OUT="{out}"; VERSION="{VERSION}"; REPLACE={replace}\n'
+              f'REPO="{repo}"; OUT="{out}"; EVID="{evid}"; VERSION="{VERSION}"; REPLACE={replace}\n'
               + guard_source() + '\nguard_outputs "$@"\necho GUARD-PASSED\n')
     r = subprocess.run(["bash", "-c", script, "bash", *names], capture_output=True, text=True)
     return r, out
@@ -78,9 +79,31 @@ def test_replace_lets_it_write_over_and_says_so(tmp_path):
     assert "--replace" in r.stderr and "1 file(s)" in r.stderr
 
 
-def test_a_version_that_is_not_released_is_not_guarded(tmp_path):
-    """A release run that continues from step 3 builds its own ISOs again; release/ gets the checksum only after the tag."""
+def test_a_version_that_is_not_released_is_not_guarded_and_says_so(tmp_path):
+    """A release run that continues from step 3 builds its own ISOs again; release/ gets the checksum only after the tag. A lab
+    checkout without release/ (a dev branch that has not merged main) would not guard either, so the log says it (review)."""
     r, _ = run_guard(tmp_path, [ISO, LAB_ISO], released=False, existing=[ISO, f"{LAB_ISO}.osbuild-manifest.json"])
+    assert r.returncode == 0 and "GUARD-PASSED" in r.stdout, r.stderr
+    assert "not a released version in this checkout" in r.stderr
+
+
+@pytest.mark.parametrize("evid_rel, stops", [
+    ("evidence/M4/0.1.8/iso", True),            # the release run's own evidence folder of 0.1.8
+    ("evidence/M4/0.1.8/iso/", True),
+    ("evidence/M4/0.1.8/iso/../iso", True),
+    ("evidence/M4", False),                     # the generic folder (in git, records of 0.1.0 and the prototype)
+    ("evidence/M4/0.1.9/iso", False),
+])
+def test_the_released_versions_evidence_folder_is_guarded_too(tmp_path, evid_rel, stops):
+    """The review found that EVID's files (manifest summaries, firmware checks, configs) were not guarded."""
+    r, _ = run_guard(tmp_path, [ISO], evid=f"{tmp_path / 'repo'}/{evid_rel}")
+    assert (r.returncode == 1) == stops, r.stderr
+    if stops:
+        assert "the release run's evidence of" in r.stderr
+
+
+def test_replace_also_lets_the_evidence_folder_be_written(tmp_path):
+    r, _ = run_guard(tmp_path, [ISO], replace=1, evid=f"{tmp_path / 'repo'}/evidence/M4/0.1.8/iso")
     assert r.returncode == 0 and "GUARD-PASSED" in r.stdout, r.stderr
 
 
@@ -95,7 +118,7 @@ def run_guard_again(tmp_path, names):
     """Runs the guard on the folders that run_guard made, without making them again."""
     repo, out = tmp_path / "repo", tmp_path / "out"
     script = ('die() { echo "DIE: $*" >&2; exit 1; }\nlog() { echo "LOG: $*" >&2; }\nset -euo pipefail\n'
-              f'REPO="{repo}"; OUT="{out}"; VERSION="{VERSION}"; REPLACE=0\n' + guard_source() + '\nguard_outputs "$@"\necho GUARD-PASSED\n')
+              f'REPO="{repo}"; OUT="{out}"; EVID="{tmp_path / "ev"}"; VERSION="{VERSION}"; REPLACE=0\n' + guard_source() + '\nguard_outputs "$@"\necho GUARD-PASSED\n')
     return subprocess.run(["bash", "-c", script, "bash", *names], capture_output=True, text=True), out
 
 
@@ -109,6 +132,7 @@ def main_flow():
 def test_the_guard_runs_before_anything_is_built():
     src, _ = main_flow()
     call = src.index('guard_outputs "${FINALS[@]}"')
+    assert re.search(r'^guard_outputs "\$\{FINALS\[@\]\}"$', src, re.M), "the call must stand alone, not with || or &&"
     assert call < src.index("  build_one qcow2-lab") and call < src.index("  make_interactive_cfg\n  build_one")
     assert call < src.index('echo "# $(date -u +%Y-%m-%dT%H:%M:%SZ) lab/image-iso.sh:')
 

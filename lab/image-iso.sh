@@ -87,7 +87,9 @@ VERSION=$(podman image inspect "$IMAGE" --format '{{ index .Labels "org.opencont
 # version that is not released yet, a build writes over its own earlier outputs as before (a release run's continuation).
 guard_outputs() {  # guard_outputs FINAL_NAME...: stops before any build if this run would write over a released version's files
   local released="$REPO/release/tgos-$VERSION-x86_64-installer.iso.sha256" n f hit=()
-  [[ -f "$released" ]] || return 0
+  if [[ ! -f "$released" ]]; then log "not a released version in this checkout (no $released): outputs of $VERSION may be replaced"; return 0; fi
+  # the release run's own evidence folder of that version (evidence/M4/<x.y.z>/iso) is part of its record too
+  [[ "$(realpath -m "$EVID")" != "$(realpath -m "$REPO/evidence/M4/${VERSION##*tgos.}/iso")" ]] || hit+=("$EVID (the release run's evidence of $VERSION)")
   for n in "$@"; do
     for f in "$OUT/$n" "$OUT/$n.sha256" "$OUT/$n.osbuild-manifest.json" "$OUT/$n.bib" "$OUT/$n.FAILED-firmware-check"; do
       [[ ! -e "$f" && ! -L "$f" ]] || hit+=("$f")
