@@ -146,6 +146,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-125](#d-125) | K-10 requires a command line on which a kernel without its initrd cannot reach user space: every `root=` by UUID or label, `rootfstype=` only btrfs, xfs or ext4, no `initrd=` or `initrdmem=` | accepted; UNIT on VIRTUAL vectors; GRUB's and the kernel's side read in their sources (THEORETICAL); PHYSICAL once: K-10 passed on the development PC's measured command line (E-282) | 2026-12-16 |
 | [D-126](#d-126) | The image build and `tools/bootfiles.py add` refuse a kernel built without an option that a check's PASS takes for granted (module signing, the early lockdown LSM, sysctl, the BPF LSM, both IOMMU drivers, KASLR) | accepted; UNIT; the real configs of 0.1.7, 0.1.8 and the next bases pass | 2026-12-16 |
 | [D-127](#d-127) | A version is released only when the kernel its boot-files entries name has been examined: the early words, the initcalls and the parameter sweep of that very kernel are in `tests/fixtures/kernel/`, so K-6's completeness tests run on it | accepted; UNIT; the kernels of 0.1.6, 0.1.7 and 0.1.8 have them | 2026-12-16 |
+| [D-135](#d-135) | TGOS counts the next starts of the running version at every shutdown with nothing loaded, so that GRUB starts the previous version after four starts that stop before greenboot's check (a Protected Gaming Mode start that cannot check its files) | accepted; UNIT; a VM run pending | 2026-12-16 |
 
 ## Records
 
@@ -2855,7 +2856,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 **TGOS starts greenboot's count of starts at the shutdown that writes an update into the boot menu, so that a first start that never reaches the health check is counted too**
 
 - **Status:** accepted; UNIT; VIRTUAL (E-204, one lab VM run); not on a PC. It amends [D-029](#d-029)'s consequence "a hang does not trigger the way back" and adds
-  no health check of TGOS's own: the check is still greenboot's.
+  no health check of TGOS's own: the check is still greenboot's. *Later, 2026-12-16:* [D-135](#d-135) starts the same count at every
+  shutdown with nothing loaded, for the running version's next starts (KI-151).
 - **Decided:** 2026-12-15 ([E-224](../DEVELOPMENT.md)).
 - **Context:** greenboot 0.16.4 to 0.16.7 sets `boot_counter` only after a failed health check, and GRUB's part of greenboot counts
   only with it. A new version whose first start never reaches the check (a kernel panic, a root file system that is not mounted, an
@@ -4005,3 +4007,78 @@ Open decisions that only the project's owner can take are not recorded here unti
   The tables still have the sweep's limits (threat model, section 5).
 - **Evidence:** E-256, [tests/test_examined_kernels.py](../tests/test_examined_kernels.py),
   [record](../evidence/fixes/examined-kernels/README.md).
+
+### D-135
+
+**TGOS counts the next starts of the running version at every shutdown with nothing loaded, so that GRUB starts the previous version after four starts that stop before greenboot's check**
+
+- **Status:** accepted; UNIT (E-273, [record](../evidence/fixes/count-next-starts/README.md)). A lab VM run is pending, and on a PC it
+  is **[UNTESTED]**. It widens [D-112](#d-112) from an update's first starts to every version's next starts.
+- **Decided:** 2026-12-16 (E-273), after the coordinator gave [KI-151](known-issues.md) to the install thread and the audit thread
+  agreed.
+- **Context:** since [D-115](#d-115) (`dev`, E-258) a Protected Gaming Mode start that cannot check or measure the system's files
+  stops in the initrd: systemd freezes, or the measuring unit restarts the PC. Examples are a changed composefs image, files whose
+  fs-verity was taken away, and a TPM that refuses every PCR extension. D-112 counts only the first starts of an update. A version that
+  ran well and then stops (a changed file, a damaged disk) was started again at every restart; E-231 C saw 7 rounds in 181 s once
+  systemd restarted instead of freezing (VIRTUAL).
+- **Decision:**
+  - A unit, `tgos-count-next-starts.service`, runs `tgos-failed-updates arm-next` at every shutdown (`ExecStop=`). It stops before
+    `ostree-finalize-staged.service` and `bootc-finalize-staged.service`, while ostree's mark of a loaded update is still there. It is
+    ordered against no unit with default dependencies, because with `Before=basic.target`, as ostree's own unit has it, that would make
+    a cycle.
+  - `arm-next` writes greenboot's trigger with the running version's id, `boot_counter` (greenboot's setting plus one: four starts),
+    `boot_success=0` and `tgos_counted=running:<id>`. It does so only when all of these hold:
+    - nothing is loaded for the next start (a loaded update stays `arm`'s, D-112);
+    - greenboot's check passed in this start (`record`'s note, as for `arm`);
+    - no count runs and greenboot's trigger is not set;
+    - the running version is the boot menu's first entry, so it is the next start.
+  - It names the version from bootc's status alone, as greenboot does: bootc's image digest, or the deployment's checksum where bootc
+    names no image (local rpm-ostree changes). rpm-ostree's service cannot be started during a shutdown. The two checksums are the same
+    value: bootc's `ostree.checksum` and rpm-ostree's `checksum` are both the deployment's commit
+    ([sources](../evidence/fixes/count-next-starts/sources/)).
+  - A start that passes greenboot's check ends the count, as for every count.
+  - After four starts that do not, GRUB's part of greenboot starts entry 1, the previous deployment. greenboot sees another deployment
+    than its trigger's and makes the running one the default (its own fallback step). `record` then tells the person at the login
+    (kind `start_count_ended`). It does not put the version on D-036's list.
+  - `unfinalized` keeps a choice in the boot menu a choice for one start. While the count runs, GRUB starts another entry by itself
+    only when the count ends. So when the previous version runs and `boot_counter` is not `-1`, it clears the trigger and the count,
+    and greenboot does not make that choice the default.
+- **Rejected alternatives and why:**
+  1. A count without greenboot's trigger. At the end of the count GRUB starts the previous version for one start, and greenboot's
+     passing check clears the count. The next shutdown counts again, so the PC goes through four failed starts at every restart.
+  2. Put the version on D-036's list, as D-112 does. A count can also end without a fault: four starts switched off before the check,
+     or GRUB's "UEFI Firmware Settings" entry chosen four times. The next update would then skip a version that works. Unlisted, the
+     next update can bring the version again. If its starts fail then, `arm`'s count of that update lists it.
+  3. Fall back to General mode of the same version. That would cover a PC-wide fault too, such as a TPM that refuses every extension.
+     But it leaves Protected Gaming Mode, and with it the games that need it, for faults that the previous version does not have. It
+     also needs a second counter in GRUB's own script. The boot menu stays the way out there.
+  4. Count only Protected Gaming Mode starts. GRUB counts before the menu, so it cannot tell them apart. A General start that stops is
+     worth counting as well.
+  5. Ask rpm-ostree, as `unfinalized` does at the start. Its service cannot be started during a shutdown, so PCs with local rpm-ostree
+     changes would never be counted.
+- **Consequences:**
+  - Every start of a TGOS version on a PC whose greenboot check passes is counted. The cost of D-112 now applies to every version: four
+    starts in a row that end before the check passes put the PC on the previous version. Examples are the power button pressed at the
+    login screen four times, power cuts, or the firmware-settings entry. Every pass through GRUB counts; Windows started from the
+    firmware's own menu does not. The person is told at the login.
+  - Counted starts measure more GRUB commands into PCR 8 (`decrement boot_counter`, `save_env boot_counter`, the expanded
+    `[ -n 4 -a 0 = 0 ]`), all before the kernel load. K-10 and MB-2 do not count them (the audit thread read `_pcr8_grammar`). That a
+    counted protected start still gives K-10's PASS is **[UNTESTED]**: the lab case runs it.
+  - greenboot's way back after four failed health checks now also works for a version that is not a new update, because its trigger is
+    set. Before, greenboot stopped at "Boot counter exhausted but no rollback trigger set - manual intervention required" and stayed on
+    the failing version.
+  - A freeze ends the start only when someone presses the power button, until the initramfs restarts instead of freezing. The audit
+    thread adds `CrashAction=reboot` to 99tgos-pin on top of this (D-115).
+  - Not covered, and still loops: the first start after an install (nothing counted it yet), a PC whose greenboot check never passes,
+    and a fault that the previous version shares (a TPM that refuses every extension, ostree objects without fs-verity that both versions
+    use). With a count running GRUB keeps starting the previous version (`boot_counter=-1`). The boot menu's General entry is the way
+    out ([install-and-recovery.md §7](install-and-recovery.md#7-recovery)).
+  - Two deployments of one image on the bootc path share greenboot's id (an update of kernel parameters). At the end of the count
+    greenboot sees its own id and makes nothing the default. The running entry starts, the next shutdown counts nothing (it is not the
+    first entry), and the stopping entry starts again without a count. That is as before.
+  - An update that is loaded during the shutdown, after `arm-next` looked, starts with the count of the version before it
+    (THEORETICAL; the updaters are stopped by then).
+- **Evidence:** E-273; `image/files/usr/libexec/tgos/tgos-failed-updates`,
+  `image/files/usr/lib/systemd/system/tgos-count-next-starts.service`, `image/build/build.sh`, `src/tgos/dashboard/notice.py`,
+  `tests/test_unfinalized_trigger.py`, `tests/test_failed_updates.py`, `tests/test_login_notice.py`,
+  [record](../evidence/fixes/count-next-starts/README.md).
