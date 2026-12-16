@@ -14,7 +14,8 @@ Bazzite's and TGOS's chunked images are cut, seen 2026-12-15); `--root` (for exa
 image. Both give a kernel's Authenticode digest (PCR 4) and the SHA-256 of both files (PCR 9).
 
 To refuse a published kernel (a vulnerable kernel that a TGOS release shipped, threat-model R10), set its entries'
-`withdrawn` to the reason, by hand; `verify` checks the file afterwards. Writes nothing but the file given with --file.
+`withdrawn` to the reason, by hand; `verify` checks the file afterwards. `pins_deployment` (K-11, D-121) is also set by
+hand, and only after a lab run showed that the entry's initrd measures the deployment; this tool never writes it. Writes nothing but the file given with --file.
 """
 from __future__ import annotations
 

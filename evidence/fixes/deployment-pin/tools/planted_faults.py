@@ -12,13 +12,13 @@ SV = "src/tgos/verifier/service.py"
 AG = "src/tgos/agent/agent.py"
 CO = "src/tgos/status/collectors.py"
 MO = "src/tgos/dashboard/model.py"
-TESTS = ["tests/test_deployment_pin.py"]
+TESTS = ["tests/test_deployment_pin.py", "tests/test_boot_files.py"]
 FAULTS = [
     ("replay not checked: every record counts", DP, "        if value == pcr11:\n            bound = i + 1\n            break\n",
      "        bound = i + 1\n"),
     ("a record's word not checked against its digest", DP,
-     "        if r.string is None or hashlib.sha256(r.string.encode(\"utf-8\")).hexdigest() != r.sha256:",
-     "        if r.string is None:"),
+     "hashlib.sha256(r.string.encode(\"utf-8\")).hexdigest() == r.sha256\n        except",
+     "True\n        except"),
     ("anything may follow leave-initrd", DP, "    if tuple(rest) != AFTER[:len(rest)]:", "    if False:"),
     ("ready twice accepted", DP, "    if tuple(rest) != AFTER[:len(rest)]:",
      "    if not set(rest) <= set(AFTER):"),
@@ -33,7 +33,21 @@ FAULTS = [
     ("the list next to the shim allowlist ignored", DP, "        if sibling.exists():\n            base = sibling\n",
      "        pass\n"),
     ("installed deployments' lists ignored", DP, "            if q.is_file():\n", "            if False:\n"),
-    ("K-11 without K-10", CH, "    if k10.status != PASS:\n", "    if False:\n"),
+    ("K-11 without K-10", CH,
+     "    matched = (k10.evidence.get(\"matched\") or {}) if k10 is not None and k10.status == PASS else None",
+     "    matched = (k10.evidence.get(\"matched\") or {}) if k10 is not None else None"),
+    ("an initrd not shown to measure accepted (RV40-1)", CH,
+     "    elif matched.get(\"pins_deployment\") is not True:\n", "    elif False:\n"),
+    ("K-11 without K-6 (RV40-2)", CH, "    if k6 is None or k6.status not in (PASS, WARN):\n", "    if False:\n"),
+    ("boot-files.json: any pins_deployment value", "src/tgos/policy/bootfiles.py",
+     "    if not isinstance(pins, bool):\n", "    if False:\n"),
+    ("K-10 evidence without the flag", CH, "                               \"pins_deployment\": e.pins_deployment}",
+     "                               }"),
+    ("a lone surrogate raises (RV40-5)", DP,
+     "        try:\n            plain = r.string is not None and hashlib.sha256(r.string.encode(\"utf-8\")).hexdigest() == r.sha256\n"
+     "        except UnicodeEncodeError:       # a lone surrogate: strict_json_loads keeps them out, this is the backstop (RV40-5)\n"
+     "            plain = False\n",
+     "        plain = r.string is not None and hashlib.sha256(r.string.encode(\"utf-8\")).hexdigest() == r.sha256\n"),
     ("K-11 without systemd.tpm2_measured_os", CH, "    if not measured_os_on(cmd):\n", "    if False:\n"),
     ("measured_os: any value is on", CH,
      "    return bool(values) and all(v is None or v.lower() in SYSTEMD_TRUE for v in values)",

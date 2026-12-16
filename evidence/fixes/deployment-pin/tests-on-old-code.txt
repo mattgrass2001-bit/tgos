@@ -1,0 +1,125 @@
+# tests/test_deployment_pin.py on the code before E-240 (f53acfc), with only the two new modules added
+# (src/tgos/eventlog/systemd_log.py, src/tgos/policy/deployment.py). Without them the file cannot be imported at all.
+PASSED tests/test_deployment_pin.py::test_only_pcr_11_records_are_kept_and_only_their_digest_and_word
+PASSED tests/test_deployment_pin.py::test_the_sticky_bit_marks_the_log_incomplete
+PASSED tests/test_deployment_pin.py::test_a_log_that_cannot_be_read_gives_no_records_and_says_why[missing-missing]
+PASSED tests/test_deployment_pin.py::test_a_log_that_cannot_be_read_gives_no_records_and_says_why[dir-unreadable]
+PASSED tests/test_deployment_pin.py::test_a_log_that_cannot_be_read_gives_no_records_and_says_why[symlink-unreadable]
+PASSED tests/test_deployment_pin.py::test_a_log_that_cannot_be_read_gives_no_records_and_says_why[fifo-unreadable]
+PASSED tests/test_deployment_pin.py::test_a_log_that_cannot_be_read_gives_no_records_and_says_why[large-too-large]
+PASSED tests/test_deployment_pin.py::test_unreadable_elements_are_counted_and_lose_their_record
+PASSED tests/test_deployment_pin.py::test_only_the_integer_11_is_pcr_11[True]
+PASSED tests/test_deployment_pin.py::test_only_the_integer_11_is_pcr_11[11.0]
+PASSED tests/test_deployment_pin.py::test_only_the_integer_11_is_pcr_11[11]
+PASSED tests/test_deployment_pin.py::test_only_the_integer_11_is_pcr_11[10]
+PASSED tests/test_deployment_pin.py::test_only_the_integer_11_is_pcr_11[15]
+PASSED tests/test_deployment_pin.py::test_only_the_integer_11_is_pcr_11[None]
+PASSED tests/test_deployment_pin.py::test_a_record_with_a_key_twice_is_not_read
+PASSED tests/test_deployment_pin.py::test_more_than_the_limit_is_cut_and_marked
+PASSED tests/test_deployment_pin.py::test_a_long_word_keeps_its_digest_but_not_its_text
+PASSED tests/test_deployment_pin.py::test_upper_case_hex_is_read_and_another_bank_alone_gives_no_digest
+PASSED tests/test_deployment_pin.py::test_control_an_unchanged_boot_with_a_listed_deployment_passes
+PASSED tests/test_deployment_pin.py::test_control_a_quote_before_the_boot_ends_passes[3]
+PASSED tests/test_deployment_pin.py::test_control_a_quote_before_the_boot_ends_passes[4]
+PASSED tests/test_deployment_pin.py::test_records_after_the_quoted_value_do_not_count
+PASSED tests/test_deployment_pin.py::test_a_log_that_does_not_replay_fails
+PASSED tests/test_deployment_pin.py::test_an_incomplete_log_says_so
+PASSED tests/test_deployment_pin.py::test_an_empty_pcr_11_fails
+PASSED tests/test_deployment_pin.py::test_any_other_sequence_fails[words0-does not begin with enter-initrd]
+PASSED tests/test_deployment_pin.py::test_any_other_sequence_fails[words1-no TGOS deployment measurement follows enter-initrd]
+PASSED tests/test_deployment_pin.py::test_any_other_sequence_fails[words2-in this order]
+PASSED tests/test_deployment_pin.py::test_any_other_sequence_fails[words3-emergency or rescue shell]
+PASSED tests/test_deployment_pin.py::test_any_other_sequence_fails[words4-after leave-initrd]
+PASSED tests/test_deployment_pin.py::test_any_other_sequence_fails[words5-after leave-initrd]
+PASSED tests/test_deployment_pin.py::test_any_other_sequence_fails[words6-after leave-initrd]
+PASSED tests/test_deployment_pin.py::test_any_other_sequence_fails[words7-after leave-initrd]
+PASSED tests/test_deployment_pin.py::test_any_other_sequence_fails[words8-without fs-verity]
+PASSED tests/test_deployment_pin.py::test_any_other_sequence_fails[words9-unpinned (not-composefs)]
+PASSED tests/test_deployment_pin.py::test_any_other_sequence_fails[words10-not a TGOS deployment]
+PASSED tests/test_deployment_pin.py::test_any_other_sequence_fails[words11-not a TGOS deployment]
+PASSED tests/test_deployment_pin.py::test_any_other_sequence_fails[words12-not a TGOS deployment]
+PASSED tests/test_deployment_pin.py::test_a_record_whose_digest_is_not_its_words_fails
+PASSED tests/test_deployment_pin.py::test_a_lone_surrogate_is_not_a_plain_word
+PASSED tests/test_deployment_pin.py::test_a_record_without_a_word_fails_and_without_a_digest_cannot_replay
+PASSED tests/test_deployment_pin.py::test_an_unlisted_deployment_fails_and_says_it_is_only_unlisted
+PASSED tests/test_deployment_pin.py::test_a_withdrawal_wins_over_a_listing
+PASSED tests/test_deployment_pin.py::test_a_log_error_fails[missing]
+PASSED tests/test_deployment_pin.py::test_a_log_error_fails[unreadable]
+PASSED tests/test_deployment_pin.py::test_a_log_error_fails[too-large]
+PASSED tests/test_deployment_pin.py::test_a_shown_word_is_short_printable_ascii
+PASSED tests/test_deployment_pin.py::test_the_repositorys_list_is_empty_and_readable
+PASSED tests/test_deployment_pin.py::test_a_bad_entry_is_skipped_and_named[change0-cfs_sha256]
+PASSED tests/test_deployment_pin.py::test_a_bad_entry_is_skipped_and_named[change1-image]
+PASSED tests/test_deployment_pin.py::test_a_bad_entry_is_skipped_and_named[change2-releases]
+PASSED tests/test_deployment_pin.py::test_a_bad_entry_is_skipped_and_named[change3-withdrawn]
+PASSED tests/test_deployment_pin.py::test_a_list_that_cannot_be_read_lists_nothing[]
+PASSED tests/test_deployment_pin.py::test_a_list_that_cannot_be_read_lists_nothing[{]
+PASSED tests/test_deployment_pin.py::test_a_list_that_cannot_be_read_lists_nothing[{"format": "tgos-boot-files/1", "entries": []}]
+PASSED tests/test_deployment_pin.py::test_a_list_that_cannot_be_read_lists_nothing[\xff]
+PASSED tests/test_deployment_pin.py::test_a_verifier_uses_the_list_next_to_its_shim_allowlist
+PASSED tests/test_deployment_pin.py::test_local_appraisal_adds_every_installed_deployments_list
+ERROR tests/test_deployment_pin.py::test_control_the_verifier_passes_a_pinned_boot
+ERROR tests/test_deployment_pin.py::test_the_verifier_needs_pcr_11_in_the_quote
+ERROR tests/test_deployment_pin.py::test_a_claimed_pcr_11_the_tpm_did_not_quote_breaks_the_quote
+ERROR tests/test_deployment_pin.py::test_the_verifier_judges_an_old_agent_without_the_log
+ERROR tests/test_deployment_pin.py::test_a_log_for_another_boot_does_not_replay
+ERROR tests/test_deployment_pin.py::test_a_malformed_log_is_refused_and_the_session_stays_open
+FAILED tests/test_deployment_pin.py::test_the_field_survives_a_round_trip_and_an_old_agent_sends_none
+FAILED tests/test_deployment_pin.py::test_a_malformed_field_refuses_the_evidence[field0]
+FAILED tests/test_deployment_pin.py::test_a_malformed_field_refuses_the_evidence[field1]
+FAILED tests/test_deployment_pin.py::test_a_malformed_field_refuses_the_evidence[field2]
+FAILED tests/test_deployment_pin.py::test_a_malformed_field_refuses_the_evidence[field3]
+FAILED tests/test_deployment_pin.py::test_a_malformed_field_refuses_the_evidence[field4]
+FAILED tests/test_deployment_pin.py::test_a_malformed_field_refuses_the_evidence[field5]
+FAILED tests/test_deployment_pin.py::test_a_malformed_field_refuses_the_evidence[field6]
+FAILED tests/test_deployment_pin.py::test_a_malformed_field_refuses_the_evidence[field7]
+FAILED tests/test_deployment_pin.py::test_a_malformed_field_refuses_the_evidence[field8]
+FAILED tests/test_deployment_pin.py::test_a_malformed_field_refuses_the_evidence[field9]
+FAILED tests/test_deployment_pin.py::test_a_malformed_field_refuses_the_evidence[field10]
+FAILED tests/test_deployment_pin.py::test_a_malformed_field_refuses_the_evidence[field11]
+FAILED tests/test_deployment_pin.py::test_a_malformed_field_refuses_the_evidence[field12]
+FAILED tests/test_deployment_pin.py::test_a_malformed_field_refuses_the_evidence[field13]
+FAILED tests/test_deployment_pin.py::test_a_malformed_field_refuses_the_evidence[field14]
+FAILED tests/test_deployment_pin.py::test_a_malformed_field_refuses_the_evidence[field15]
+FAILED tests/test_deployment_pin.py::test_control_a_pinned_protected_boot_passes_k11[remote]
+FAILED tests/test_deployment_pin.py::test_control_a_pinned_protected_boot_passes_k11[local]
+FAILED tests/test_deployment_pin.py::test_k11_is_not_counted_in_the_verdict
+FAILED tests/test_deployment_pin.py::test_k11_is_na_off_protected_boots[remote]
+FAILED tests/test_deployment_pin.py::test_k11_is_na_off_protected_boots[local]
+FAILED tests/test_deployment_pin.py::test_without_measured_os_root_could_have_written_pcr_11_itself[words0]
+FAILED tests/test_deployment_pin.py::test_without_measured_os_root_could_have_written_pcr_11_itself[words1]
+FAILED tests/test_deployment_pin.py::test_without_measured_os_root_could_have_written_pcr_11_itself[words2]
+FAILED tests/test_deployment_pin.py::test_without_measured_os_root_could_have_written_pcr_11_itself[words3]
+FAILED tests/test_deployment_pin.py::test_without_measured_os_root_could_have_written_pcr_11_itself[words4]
+FAILED tests/test_deployment_pin.py::test_without_measured_os_root_could_have_written_pcr_11_itself[words5]
+FAILED tests/test_deployment_pin.py::test_without_measured_os_root_could_have_written_pcr_11_itself[words6]
+FAILED tests/test_deployment_pin.py::test_control_every_true_spelling_counts[]
+FAILED tests/test_deployment_pin.py::test_control_every_true_spelling_counts[yes]
+FAILED tests/test_deployment_pin.py::test_control_every_true_spelling_counts[TRUE]
+FAILED tests/test_deployment_pin.py::test_control_every_true_spelling_counts[on]
+FAILED tests/test_deployment_pin.py::test_control_every_true_spelling_counts[y]
+FAILED tests/test_deployment_pin.py::test_control_every_true_spelling_counts[t]
+FAILED tests/test_deployment_pin.py::test_without_k10_pcr_11_proves_nothing
+FAILED tests/test_deployment_pin.py::test_a_published_initrd_not_shown_to_measure_proves_nothing[remote]
+FAILED tests/test_deployment_pin.py::test_a_published_initrd_not_shown_to_measure_proves_nothing[local]
+FAILED tests/test_deployment_pin.py::test_a_word_that_switches_measuring_off_fails_k6_and_k11[SYSTEMD_FORCE_MEASURE=0]
+FAILED tests/test_deployment_pin.py::test_a_word_that_switches_measuring_off_fails_k6_and_k11[systemd.mask=systemd-pcrphase-initrd.service]
+FAILED tests/test_deployment_pin.py::test_a_word_that_switches_measuring_off_fails_k6_and_k11[rd.systemd.mask=systemd-pcrphase-initrd.service]
+FAILED tests/test_deployment_pin.py::test_a_word_that_switches_measuring_off_fails_k6_and_k11[systemd.setenv=SYSTEMD_FORCE_MEASURE=0]
+FAILED tests/test_deployment_pin.py::test_the_published_list_marks_no_initrd_as_pinning_yet
+FAILED tests/test_deployment_pin.py::test_pins_deployment_must_be_true_or_false[yes]
+FAILED tests/test_deployment_pin.py::test_pins_deployment_must_be_true_or_false[1]
+FAILED tests/test_deployment_pin.py::test_pins_deployment_must_be_true_or_false[None]
+FAILED tests/test_deployment_pin.py::test_an_unlisted_deployment_fails_remotely_and_is_unknown_locally
+FAILED tests/test_deployment_pin.py::test_local_unknown_needs_the_unlisted_digest_to_be_the_only_problem
+FAILED tests/test_deployment_pin.py::test_without_a_bound_pcr_11_or_its_log_k11_fails[remote-None-words-PCR 11 is not TPM-bound]
+FAILED tests/test_deployment_pin.py::test_without_a_bound_pcr_11_or_its_log_k11_fails[remote-replay-None-the agent sent none]
+FAILED tests/test_deployment_pin.py::test_without_a_bound_pcr_11_or_its_log_k11_fails[local-replay-None-measurement log was not read]
+FAILED tests/test_deployment_pin.py::test_without_a_bound_pcr_11_or_its_log_k11_fails[remote-replay-log3-log is missing]
+FAILED tests/test_deployment_pin.py::test_an_unbound_firmware_log_leaves_k11_unverified
+FAILED tests/test_deployment_pin.py::test_the_dashboard_shows_k11_with_the_informational_checks_and_not_as_counted
+FAILED tests/test_deployment_pin.py::test_pcr_11_counts_only_from_a_verified_quote_that_covers_it
+FAILED tests/test_deployment_pin.py::test_the_agent_sends_the_log_read_after_the_quote
+FAILED tests/test_deployment_pin.py::test_tgos_status_reads_pcr_11_before_the_log
+FAILED tests/test_deployment_pin.py::test_without_pcr_11_tgos_status_says_so
+58 failed, 58 passed, 6 errors in 2.60s

@@ -763,7 +763,8 @@ def boot_files_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk
                 "reference": reference.label, "matched": None, "problems": f.problems}
     if f.ok:
         e = f.entry
-        evidence["matched"] = {"image": e.image, "kernel_version": e.kernel_version, "releases": list(e.releases)}
+        evidence["matched"] = {"image": e.image, "kernel_version": e.kernel_version, "releases": list(e.releases),
+                               "pins_deployment": e.pins_deployment}
         return Check("K-10", title, PASS, "measured",
                      f"The kernel (PCR 4 Authenticode {f.kernel_authenticode[:16]}...) and its initrd (PCR 9, directly "
                      f"after the kernel file #{f.pcr9_kernel_index}, nothing after them) are those of {e.label}, as "
@@ -788,20 +789,34 @@ def measured_os_on(cmd: kcmd.KernelCmdline) -> bool:
 
 
 def deployment_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk: WellKnownKeys, ctx: EvalContext,
-                     k10: Check) -> Check:
-    """K-11 (D-115, D-121, E-240): on a measured TGOS Protected Gaming Mode boot, PCR 11 shows that the initrd mounted a
-    published deployment with fs-verity (deployment.judge() for the rule). n/a on every other boot, as K-10 is. Shown and
-    NOT counted in the verdict (D-121): it has not run on a real PC, and no release measures it yet."""
+                     earlier: list[Check]) -> Check:
+    """K-11 (D-115, D-121, E-240): on a measured TGOS Protected Gaming Mode boot, PCR 11 shows which deployment the
+    initrd reported it mounted, with fs-verity (deployment.judge() for the rule). n/a on every other boot, as K-10 is.
+    The order in PCR 11 proves something only if the initrd measured from the start: so K-10 must match an initrd that
+    a lab run showed to measure the deployment (boot-files.json `pins_deployment`, review RV40-1), K-6 must pass (no
+    word that switches systemd's measuring off, such as SYSTEMD_FORCE_MEASURE=0 or a masked pcrphase unit, RV40-2), and
+    systemd.tpm2_measured_os must be on. Shown and NOT counted in the verdict (D-121): it has not run on a real PC, and
+    no release measures it yet. `earlier` are the checks evaluate() made before it (K-6 and K-10 are read by id)."""
     from .deployment import deployments_for, judge
     title, req = "Deployment pinned in PCR 11 (shown, not counted)", "TGOS-K-11"
     if mb is None or cmd is None or not cmd.protected:
         return Check("K-11", title, NA, "measured", "Not a measured TGOS Protected Gaming Mode boot: TGOS's deployment "
                      "pin does not apply.", "", req, {"applies": False, "counted": False})
     reference = deployments_for(wk)
+    by = {c.id: c for c in earlier}
+    k6, k10 = by.get("K-6"), by.get("K-10")
     problems: list[str] = []
-    if k10.status != PASS:
+    matched = (k10.evidence.get("matched") or {}) if k10 is not None and k10.status == PASS else None
+    if matched is None:
         problems.append("K-10 does not pass, so the initrd is not a published release's and PCR 11 proves nothing: an "
                         "initrd that measures nothing leaves PCR 11 to whoever gets root")
+    elif matched.get("pins_deployment") is not True:
+        problems.append("the published initrd that K-10 matched is not one that a lab run showed to measure the "
+                        "deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that "
+                        "measures nothing leaves PCR 11 to whoever gets root")
+    if k6 is None or k6.status not in (PASS, WARN):
+        problems.append("K-6 does not pass: a word on the measured command line can switch systemd's measuring off "
+                        "(SYSTEMD_FORCE_MEASURE=0, a masked pcrphase unit), so PCR 11 proves nothing")
     if not measured_os_on(cmd):
         problems.append("the measured command line does not switch on systemd.tpm2_measured_os, so the initrd measured "
                         "nothing into PCR 11 and root could have extended the whole sequence")
@@ -820,9 +835,13 @@ def deployment_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk
     if finding is not None and finding.ok and not problems:
         e = finding.entry
         evidence["matched"] = {"image": e.image, "releases": list(e.releases)}
+        local = (" Read from this PC's own lists, which root can change, as every local check trusts root."
+                 if ctx.mode == "local" else "")
         return Check("K-11", title, PASS, "measured",
-                     f"PCR 11 shows enter-initrd, the deployment {finding.cfs_sha256[:16]}... mounted with fs-verity, and "
-                     f"leave-initrd; {reference.label} names it as {e.label}. Shown, not counted (D-121).", "", req, evidence)
+                     f"Between enter-initrd and leave-initrd in PCR 11, the published initrd reported that it mounted the "
+                     f"deployment {finding.cfs_sha256[:16]}... (SHA-256 of its .ostree.cfs) with fs-verity required; "
+                     f"{reference.label} names it as {e.label}. Nothing after the boot checks that the running root is "
+                     f"still that deployment.{local} Shown, not counted (D-121).", "", req, evidence)
     # A release cannot name its own deployment (the list is one of the files the digest covers): locally that alone is
     # not a failure, only a verifier with a later list can judge it.
     status = UNKNOWN if (ctx.mode == "local" and finding is not None and finding.unlisted and len(problems) == 1) else FAIL
@@ -1560,7 +1579,7 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
                   "weakening or boot-control parameter was passed cannot be shown.", REMEDIATION["measured" if ctx.log_bound or gap_excused(mb, ctx) else "no_cmdline"], "TGOS-K-6",
                   {"counted": [], "not_counted": []}))
     add(boot_files_check(mb, cmd, wk))
-    add(deployment_check(mb, cmd, wk, ctx, checks[-1]))
+    add(deployment_check(mb, cmd, wk, ctx, checks))
     if rt.selinux is not None:
         st = PASS if rt.selinux == "enforcing" else FAIL
         add(Check("K-7", "SELinux enforcing", st, "runtime", f"SELinux mode: {rt.selinux}.",
@@ -1730,7 +1749,7 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
 #  3. PM-2: Protected Gaming Mode's runtime enforcement - n/a on everything but a measured TGOS protected boot, so a
 #     distribution that meets Epic's list is judged by the same rules as TGOS.
 #  4. K-10 (D-106): on a measured TGOS protected boot, the kernel and the initrd are a published release's; n/a elsewhere.
-# PM-1, K-7, K-8, K-9, IO-2, CPU-1, VIRT-1 (and the verifier's MB-3) stay informational. A FAIL, an UNKNOWN, any other
+# PM-1, K-7, K-8, K-9, K-11 (D-121), IO-2, CPU-1, VIRT-1 (and the verifier's MB-3) stay informational. A FAIL, an UNKNOWN, any other
 # status than pass, warn and n/a (SATISFIED), or a missing check among VERDICT_CHECKS means not_met.
 EPIC_EAC_V2_CHECKS = ("TPM-1", "MB-1", "MB-2", "SB-1", "SB-2", "SB-3", "K-1", "K-2", "K-3", "K-4", "K-5", "IO-1")
 VERDICT_CHECKS = EPIC_EAC_V2_CHECKS + ("K-6", "PM-2", "K-10")

@@ -20,9 +20,13 @@ composefs-verity, and its digest must be one a release published in data/referen
 any list wins, as in boot-files.json (bootfiles.py).
 
 The order proves something only if the initrd measured from the start of the boot. Otherwise PCR 11 is still zero when
-root gets control, and root could extend the whole sequence itself. So K-11 also needs K-10 (the published kernel and
-initrd, which measure) and `systemd.tpm2_measured_os` switched on on the measured command line (without it the initrd's
-systemd measures nothing, systemd src/shared/efi-loader.c efi_measured_os(); K-6 refuses SYSTEMD_FORCE_MEASURE).
+root gets control, and root could extend the whole sequence itself. So K-11 (checks.deployment_check) also needs K-10
+to match an initrd that a lab run showed to measure the deployment and to stop a protected boot when it cannot
+(boot-files.json `pins_deployment`; no published initrd has it yet, review RV40-1), K-6 to pass (SYSTEMD_FORCE_MEASURE=0
+or a masked pcrphase unit switch measuring off, RV40-2), and `systemd.tpm2_measured_os` switched on on the measured
+command line (without it the initrd's systemd measures nothing, systemd src/shared/efi-loader.c efi_measured_os()).
+The word is the initrd's own report of what it mounted; nothing after the boot checks that the running root is still
+that deployment.
 
 A release cannot list its own deployment's digest: the list is one of the files the digest covers. So the list of the
 booted deployment never names it, and `tgos status` cannot judge it (UNKNOWN); a verifier with a later list can. K-11
@@ -207,7 +211,11 @@ def judge(pcr11: bytes, log: Pcr11Log, reference: DeploymentList) -> DeploymentF
         f.problems.append("PCR 11 is empty: nothing was measured into it on this boot")
         return f
     for i, r in enumerate(records):
-        if r.string is None or hashlib.sha256(r.string.encode("utf-8")).hexdigest() != r.sha256:
+        try:
+            plain = r.string is not None and hashlib.sha256(r.string.encode("utf-8")).hexdigest() == r.sha256
+        except UnicodeEncodeError:       # a lone surrogate: strict_json_loads keeps them out, this is the backstop (RV40-5)
+            plain = False
+        if not plain:
             f.problems.append(f"PCR 11 record {i + 1} is not a plain word (its digest is not the SHA-256 of its text)")
             return f
     words = [r.string for r in records]

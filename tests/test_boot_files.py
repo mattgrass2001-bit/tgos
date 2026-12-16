@@ -195,7 +195,7 @@ def test_the_genuine_protected_boot_of_the_0_1_7_base_passes():
     k = c["K-10"]
     assert k.status == PASS and k.basis == "measured", k.detail
     assert k.evidence["matched"] == {"image": "tgos", "kernel_version": "7.3.5-ogc3.1.fc45.x86_64",
-                                     "releases": ["0.1.6", "0.1.7"]}, k.evidence
+                                     "releases": ["0.1.6", "0.1.7"], "pins_deployment": False}, k.evidence
     assert k.evidence["kernel_authenticode_sha256"] == K735_AUTH and k.evidence["pcr9_kernel_event"] == KERNEL_EV
     assert k.evidence["pcr9_after_kernel"] == [INITRD_735]
     assert "K-10" not in v["failing"] + v["not_evaluated"] + v["unverified"], v

@@ -274,3 +274,17 @@ measures the raw file (VIRTUAL). `tgos.policy.bootfiles.BootFilesList` loads it;
 nothing and K-10 fails (fail closed); a bad entry is skipped and named. A verifier with a `boot-files.json` next to its
 shim allowlist reads only that copy. The image build checks its own files against the installed copy
 (`image/build/build.sh`, section 8b); a base change adds its entries first ([build-and-test.md](../../docs/build-and-test.md#changing-the-base)).
+
+An entry may also say `"pins_deployment": true`: a lab run showed that this initrd measures the deployment it mounts into
+PCR 11 (D-115) and stops a protected boot when it cannot. Set it by hand, only after that run; `tools/bootfiles.py` never
+writes it. K-11 passes only for such an initrd ([D-121](../../docs/decisions.md#d-121)). No entry has it yet.
+
+## `deployments.json`: the deployments a release published (K-11, D-121)
+
+Format `tgos-deployments/1`. Each entry names an `image`, the `releases`, `cfs_sha256` (the SHA-256 of the deployment's
+`.ostree.cfs`, which D-115's initrd module measures into PCR 11 as `tgos-deployment:composefs-verity:cfs-sha256:<hex>`)
+and `withdrawn` (non-empty: refused, in any list). Empty today: no release measures its deployment yet. A release cannot
+name its own deployment here, because this file is one of the files the digest covers; the release steps add it to a
+later list, and `tgos status` shows such a deployment as `unknown`. `tgos.policy.deployment.DeploymentList` loads it as
+K-10 loads `boot-files.json`: a missing or unreadable file lists nothing, a bad entry is skipped, a verifier with a copy
+next to its shim allowlist reads only that, and local status adds every installed deployment's list.

@@ -90,6 +90,23 @@ def listing(*entries: dp.Deployment) -> dp.DeploymentList:
 LISTED = listing(dp.Deployment("tgos", CFS, ("0.2.0",)))
 
 
+def pinning_initrds(pins: bool = True):
+    """The Fedora vectors' kernel and initrd (tests/conftest.py), marked as an initrd that a lab run showed to measure the
+    deployment (boot-files.json 'pins_deployment'), as an explicit list."""
+    import dataclasses
+    from conftest import FEDORA_VECTOR_KERNELS
+    from tgos.policy import bootfiles
+    return bootfiles.BootFilesList([dataclasses.replace(e, pins_deployment=pins) for e in FEDORA_VECTOR_KERNELS.entries],
+                                   "the Fedora test vectors, pinning (test only)")
+
+
+def keys(reference=LISTED, pins: bool = True) -> WellKnownKeys:
+    wk = WellKnownKeys.load()
+    wk.deployments = reference
+    wk.bootfiles = pinning_initrds(pins)
+    return wk
+
+
 # === 1. Reading systemd's log ========================================================================================
 def test_only_pcr_11_records_are_kept_and_only_their_digest_and_word(tmp_path):
     p = tmp_path / "tpm2-measure.log"
@@ -277,6 +294,14 @@ def test_a_record_whose_digest_is_not_its_words_fails():
     assert not f.ok and "record 2 is not a plain word" in f.problems[0]
 
 
+def test_a_lone_surrogate_is_not_a_plain_word():
+    """Review RV40-5: strict_json_loads keeps lone surrogates out; judge() must not raise if one gets in."""
+    recs = list(log_of(BOOT).records)
+    recs[1] = sl.Pcr11Record(recs[1].sha256, "tgos-\ud800")
+    f = judged(log=sl.Pcr11Log(tuple(recs)))
+    assert not f.ok and "record 2 is not a plain word" in f.problems[0]
+
+
 def test_a_record_without_a_word_fails_and_without_a_digest_cannot_replay():
     recs = list(log_of(BOOT).records)
     f = judged(log=sl.Pcr11Log(tuple(recs[:1] + [sl.Pcr11Record(recs[1].sha256, None)] + recs[2:])))
@@ -351,9 +376,9 @@ def test_local_appraisal_adds_every_installed_deployments_list(tmp_path, monkeyp
 
 
 # === 5. K-11 in the appraisal ========================================================================================
-def appraise(argv=ARGV, mode="remote", words=BOOT, *, pcr11="replay", log="words", reference=LISTED, log_bound=True):
-    wk = WellKnownKeys.load()
-    wk.deployments = reference
+def appraise(argv=ARGV, mode="remote", words=BOOT, *, pcr11="replay", log="words", reference=LISTED, log_bound=True,
+             pins=True):
+    wk = keys(reference, pins)
     parsed = tcg.parse(cs.log_for(argv))
     mb = measured.interpret(parsed, bound_pcrs=set(REQUIRED_BOUND_PCRS))
     common = dict(log_bound=log_bound, mok_binding=measured.bind_mok_variables(mb, cs.MOK), mok_variables=cs.MOK,
@@ -416,6 +441,39 @@ def test_without_k10_pcr_11_proves_nothing(monkeypatch):
     assert c["K-10"].status == FAIL and c["K-11"].status == FAIL and "K-10 does not pass" in c["K-11"].detail
 
 
+@pytest.mark.parametrize("mode", ["remote", "local"])
+def test_a_published_initrd_not_shown_to_measure_proves_nothing(mode):
+    """Review RV40-1: K-10 checks digests, not that the initrd measures. Boot an older published release whose initrd
+    measures nothing with systemd.tpm2_measured_os=1 added, and root can extend the whole sequence after the boot."""
+    c, _ = appraise(mode=mode, pins=False)
+    assert c["K-10"].status == PASS and c["K-11"].status == FAIL, c["K-11"].detail
+    assert "pins_deployment" in c["K-11"].detail and c["K-10"].evidence["matched"]["pins_deployment"] is False
+
+
+@pytest.mark.parametrize("word", ["SYSTEMD_FORCE_MEASURE=0", "systemd.mask=systemd-pcrphase-initrd.service",
+                                  "rd.systemd.mask=systemd-pcrphase-initrd.service",
+                                  "systemd.setenv=SYSTEMD_FORCE_MEASURE=0"])
+def test_a_word_that_switches_measuring_off_fails_k6_and_k11(word):
+    """Review RV40-2: systemd.tpm2_measured_os=1 is on the line, but another word stops the measurements."""
+    c, _ = appraise(ARGV + [word])
+    assert c["K-6"].status == FAIL and c["K-11"].status == FAIL and "K-6 does not pass" in c["K-11"].detail
+
+
+def test_the_published_list_marks_no_initrd_as_pinning_yet():
+    """No release ships D-115's initrd module, so no entry of boot-files.json may say it measures the deployment."""
+    from tgos.policy import bootfiles
+    lst = bootfiles.BootFilesList.load(bootfiles.DEFAULT_BOOT_FILES)
+    assert lst.entries and not any(e.pins_deployment for e in lst.entries) and lst.skipped == []
+
+
+@pytest.mark.parametrize("value", ["yes", 1, None])
+def test_pins_deployment_must_be_true_or_false(value):
+    from tgos.policy import bootfiles
+    raw = json.loads(bootfiles.DEFAULT_BOOT_FILES.read_text())["entries"][0]
+    with pytest.raises(ValueError, match="pins_deployment"):
+        bootfiles._entry(dict(raw, pins_deployment=value))
+
+
 def test_an_unlisted_deployment_fails_remotely_and_is_unknown_locally():
     """A release cannot list its own deployment: `tgos status` reads the booted release's list, a verifier a later one."""
     r, _ = appraise(reference=listing())
@@ -468,9 +526,7 @@ def k11v(tmp_path_factory):
     tpm = S.SimTPM(work)
     trust = ekcert.TrustStore()
     trust.add_file(tpm.ca_path, "virtual", label="tgos-test-anchor")
-    wk = WellKnownKeys.load()
-    wk.deployments = LISTED
-    return tpm, Verifier(trust, wk, work / "state")
+    return tpm, Verifier(trust, keys(), work / "state")
 
 
 def _b64(b: bytes) -> str:
