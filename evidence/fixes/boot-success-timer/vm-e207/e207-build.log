@@ -1,0 +1,38 @@
+587ee61 Merge remote-tracking branch 'origin/dev' into claude/project-thread-28iwsi
+the drop-in is in the tree
+##### keep the current dev build
+localhost/tgos:dev f618923e2c89178195d69c7c10bdd898284e1b087162e64a819051b0628b855f 2026-12-07 04:43:55 +0000 UTC
+localhost/tgos:dev-e4595a8 f618923e2c89178195d69c7c10bdd898284e1b087162e64a819051b0628b855f 2026-12-07 04:43:55 +0000 UTC
+localhost/tgos:dev-bca03ec 6638d76ae9057e2176a421c81b9b4481596a357ae06d8d03b8279ea49decd1b4 2026-12-07 04:43:55 +0000 UTC
+##### 01:22:53 lab/image-build.sh from 587ee61
+2026/12/16 01:22:53 INFO Not using native diff for overlay, this may cause degraded performance for building images: kernel has CONFIG_OVERLAY_FS_REDIRECT_DIR enabled
+[lab 01:22:54] building localhost/tgos:dev (45.20261207-tgos.0.1.8, build id dev-20261216, SOURCE_DATE_EPOCH=1796618635); log: /srv/tgos-lab/build/logs/image-build-20261216T012254Z.log
+# boot-path reference check (2026-12-16T01:23:52Z): Authenticode of the image's EFI payload vs data/reference
+OK      f29ae65741d350a1d73be8230dbfda62c6c63bcb00992f9b36931340ab5448be  efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi  (grub-allowlist.json)
+OK      9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f  efi/shim/16.1-7/EFI/fedora/shimx64.efi  (shim-allowlist.json)
+missing: 0
+[lab 01:23:52] built localhost/tgos:dev id=1849f02022165734d32374b6f25f5d1474890287a83771d28e7e01908434e06a digest=sha256:26c4bbcf99f6c2e73891a12c243dd89d9bd2a45012ae23ef1d82d1207679f66b in 49s; evidence in /srv/tgos-lab/work/e207-src/evidence/M4
+localhost/tgos:dev 1849f02022165734d32374b6f25f5d1474890287a83771d28e7e01908434e06a sha256:26c4bbcf99f6c2e73891a12c243dd89d9bd2a45012ae23ef1d82d1207679f66b
+localhost/tgos:pr123-587ee61 1849f02022165734d32374b6f25f5d1474890287a83771d28e7e01908434e06a 2026-12-07 04:43:55 +0000 UTC 45.20261207-tgos.0.1.8
+localhost/tgos:dev f618923e2c89178195d69c7c10bdd898284e1b087162e64a819051b0628b855f 2026-12-07 04:43:55 +0000 UTC 45.20261207-tgos.0.1.8
+localhost/tgos:dev-e4595a8 f618923e2c89178195d69c7c10bdd898284e1b087162e64a819051b0628b855f 2026-12-07 04:43:55 +0000 UTC 45.20261207-tgos.0.1.8
+localhost/tgos:dev-bca03ec 6638d76ae9057e2176a421c81b9b4481596a357ae06d8d03b8279ea49decd1b4 2026-12-07 04:43:55 +0000 UTC 45.20261207-tgos.0.1.8
+##### the drop-in and greenboot in both images
+--- pr123-587ee61:
+[Unit]
+ConditionPathExists=!/usr/libexec/greenboot/greenboot
+-rwxr-xr-x. 1 root root 1892368 Jan  1  1970 /usr/libexec/greenboot/greenboot
+greenboot-0.16.6-0.fc45.x86_64
+grub2-tools-2.12-83.fc45.x86_64
+ConditionUser=!@system
+ConditionVirtualization=!container
+OnActiveSec=2min
+--- dev-bca03ec:
+cat: /usr/lib/systemd/user/grub-boot-success.service.d/20-tgos-greenboot.conf: No such file or directory
+-rwxr-xr-x. 1 root root 1892368 Jan  1  1970 /usr/libexec/greenboot/greenboot
+greenboot-0.16.6-0.fc45.x86_64
+grub2-tools-2.12-83.fc45.x86_64
+ConditionUser=!@system
+ConditionVirtualization=!container
+OnActiveSec=2min
+##### e207-build exit

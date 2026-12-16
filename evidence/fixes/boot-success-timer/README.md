@@ -14,7 +14,9 @@ flags is **VIRTUAL**: it comes from the lab's event logs.
    and touches nothing else ([source](sources/fedora-45-grub-set-bootflag.c)). Where `/boot` is mounted read-only it cannot write.
    `bootc install` writes `ro` for `/boot` into `/etc/fstab` (bootc `main`, `crates/lib/src/install.rs`: "Ensure that we mount /boot
    readonly"). The lab VMs had a writable `/boot`: greenboot's line "/boot is already rw; no remount needed" is in the journals of E-204
-   and of the 0.1.5 to 0.1.8 fallback runs (VIRTUAL). The real PC's mount was not read.
+   and of the 0.1.5 to 0.1.8 fallback runs (VIRTUAL). The real PC's mount was not read. *Later (E-207):* those lines come from the
+   shutdown after an update was loaded and from starts after greenboot's rollback; in E-207's starts the VM's `/boot` was read-only
+   (`/etc/fstab`: `ro`).
 2. **The only reader in TGOS's boot menu is greenboot's count.** greenboot's `08_greenboot.cfg` counts down `boot_counter` only while
    `boot_success=0` ([sources](../boot-counting/sources/), v0.16.4 to v0.16.7). bootupd's static start of `grub.cfg` does not name the
    variable ([source](../boot-counting/sources/bootupd-main-grub-static-pre.cfg)). In the 85 event logs of TGOS's lab VMs (0.1.0 to
@@ -45,7 +47,8 @@ flags is **VIRTUAL**: it comes from the lab's event logs.
 - `image/files/usr/lib/systemd/user/grub-boot-success.service.d/20-tgos-greenboot.conf` adds
   `[Unit] ConditionPathExists=!/usr/libexec/greenboot/greenboot`. Where greenboot's program is installed, systemd skips Fedora's
   service, and only greenboot's check writes `boot_success`. Without greenboot, the service runs as Fedora wrote it. On a PC with a
-  read-only `/boot` the service now ends as skipped instead of failed at each login.
+  read-only `/boot` the service now ends as skipped instead of failed at a login while `boot_success` is 0; where it is already 1 it
+  also succeeded without writing before (E-207 run 1).
 - `image/build/build.sh` (after the check for `20-tgos-count-starts.conf`) stops the build in these cases:
   - greenboot's program is not executable at that path;
   - greenboot's check (`greenboot-healthcheck.service`) is not `enabled` (`systemctl --root=/ is-enabled`). Then no start would pass,
@@ -98,6 +101,9 @@ An independent review (Sonnet) of the first commit ([report](review.md)) said "n
 
 ## Not shown
 
+- *Later, 2026-12-16:* the lab case below ran (E-207, VIRTUAL, [record](vm-e207/README.md)): A and B as expected; the VM's `/boot` is
+  read-only in those starts; there, without the drop-in, the timer fails ("Read-only file system") when the flag is 0 and ends without
+  writing when it is already 1.
 - A login of two minutes or more during a count, in a VM or on a PC. **[UNTESTED]**. A lab case (VIRTUAL), on a dev image with this
   change, on a VM with a writable `/boot`:
   - **A:** as root, `grub2-editenv - set boot_success=0`. Log in as the lab user over ssh and stay three minutes. Then:
