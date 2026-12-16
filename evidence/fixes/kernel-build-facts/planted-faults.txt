@@ -1,0 +1,17 @@
+# evidence/fixes/kernel-build-facts/tools/planted_faults.py on E-255 (on top of PR 159's c74b1c2), 2026-12-16; tests: tests/test_kernel_build_facts.py tests/test_kernel_config_gate.py tests/test_boot_files.py
+CONTROL PASSED control: no fault (must pass)
+CAUGHT CONFIG_MODULE_SIG not gated  (FAILED tests/test_kernel_build_facts.py::test_the_table_names_these_options_and_checks)
+CAUGHT CONFIG_SECURITY_LOCKDOWN_LSM not gated  (FAILED tests/test_kernel_build_facts.py::test_the_table_names_these_options_and_checks)
+CAUGHT CONFIG_SECURITY_LOCKDOWN_LSM_EARLY not gated  (FAILED tests/test_kernel_build_facts.py::test_the_table_names_these_options_and_checks)
+CAUGHT CONFIG_BPF_LSM not gated  (FAILED tests/test_kernel_build_facts.py::test_the_table_names_these_options_and_checks)
+CAUGHT CONFIG_SYSCTL not gated  (FAILED tests/test_kernel_build_facts.py::test_the_table_names_these_options_and_checks)
+CAUGHT CONFIG_INTEL_IOMMU not gated  (FAILED tests/test_kernel_build_facts.py::test_the_table_names_these_options_and_checks)
+CAUGHT CONFIG_AMD_IOMMU not gated  (FAILED tests/test_kernel_build_facts.py::test_the_table_names_these_options_and_checks)
+CAUGHT CONFIG_RANDOMIZE_BASE not gated  (FAILED tests/test_kernel_build_facts.py::test_the_table_names_these_options_and_checks)
+CAUGHT CONFIG_IMA_DEFAULT_HASH not gated  (FAILED tests/test_kernel_build_facts.py::test_the_table_names_these_options_and_checks)
+CAUGHT the check table not read  (FAILED tests/test_kernel_build_facts.py::test_a_kernel_without_an_option_a_check_relies_on_is_refused[not-set-CONFIG_AMD_IOMMU])
+CAUGHT a missing option allowed  (FAILED tests/test_kernel_build_facts.py::test_a_kernel_without_an_option_a_check_relies_on_is_refused[not-set-CONFIG_AMD_IOMMU])
+CAUGHT a module (=m) taken for built in  (FAILED tests/test_kernel_build_facts.py::test_a_kernel_without_an_option_a_check_relies_on_is_refused[other-value-CONFIG_AMD_IOMMU)
+CAUGHT BPF LSM moved to the not-gated list  (FAILED tests/test_kernel_build_facts.py::test_every_reason_not_to_gate_names_an_option_the_code_names)
+CAUGHT a reason dropped from the not-gated list  (FAILED tests/test_kernel_build_facts.py::test_every_option_the_policy_code_names_is_gated_or_has_a_reason)
+14/14 planted faults caught
