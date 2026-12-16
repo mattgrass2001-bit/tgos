@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # TGOS installation media + lab disk image via bootc-image-builder (milestone M4). Builds only, never boots.
 #
-#   lab/image-iso.sh [--qcow2] [--iso] [--iso-unattended] [--all] [--image REF]
+#   lab/image-iso.sh [--qcow2] [--iso] [--iso-unattended] [--all] [--image REF] [--out DIR] [--replace]
 #   lab/image-iso.sh --iso-unattended --stock --image REF    (REF: a stock Bazzite, checked into podman's storage first)
 #
 #   --qcow2           LAB disk image for fast lab VMs: user tgos (wheel, passwordless sudo), lab SSH key,
@@ -14,6 +14,10 @@
 #                     tools/switch-from-bazzite.py (lab/bazzite-switch-test.sh). Only the lab's login and the MOK step of
 #                     interactive.ks (Bazzite's installer queues the same key with the same password), none of TGOS's
 #                     fragments          -> $LAB_IMAGES/stock-bazzite/stock-bazzite-<version>-x86_64-LAB-unattended.iso
+#   --out DIR         write the outputs into DIR instead of $LAB_IMAGES/tgos (for example a developer build that still carries
+#                     a released version's number)
+#   --replace         allow writing over the outputs of a RELEASED version (see guard_outputs below); without it the script
+#                     stops before it builds anything
 #
 # bootc-image-builder (pinned by digest) runs from rootful podman with the host's container storage mounted, so it
 # reads localhost/tgos:dev exactly as built by lab/image-build.sh (no registry involved).
@@ -49,7 +53,7 @@ FEDORA_REPOS=(https://dl.fedoraproject.org/pub/fedora/linux/releases/45/Everythi
               https://dl.fedoraproject.org/pub/fedora/linux/updates/45/Everything/x86_64/)
 FEDORA_KEY=/usr/share/pki/rpm-gpg/RPM-GPG-KEY-fedora-45-primary
 FEDORA_KEY_FPR=4f50a6114cd5c6976a7f1179655a4b02f577861e
-DO_QCOW=0; DO_ISO=0; DO_ISO_U=0; STOCK=0
+DO_QCOW=0; DO_ISO=0; DO_ISO_U=0; STOCK=0; REPLACE=0; OUT_ARG=
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --qcow2) DO_QCOW=1; shift ;;
@@ -58,6 +62,8 @@ while [[ $# -gt 0 ]]; do
     --all) DO_QCOW=1; DO_ISO=1; DO_ISO_U=1; shift ;;
     --image) IMAGE="$2"; shift 2 ;;
     --stock) STOCK=1; shift ;;
+    --out) OUT_ARG="${2:?--out DIR}"; shift 2 ;;
+    --replace) REPLACE=1; shift ;;
     -h|--help) sed -n '2,/^[^#]/{/^#/p}' "$0"; exit 0 ;;
     *) die "unknown option $1" ;;
   esac
@@ -66,6 +72,7 @@ done
 (( ! STOCK || (DO_ISO_U && ! DO_ISO && ! DO_QCOW) )) || die "--stock builds only --iso-unattended"
 [[ $STOCK == 0 || "$IMAGE" == ghcr.io/ublue-os/bazzite* ]] || die "--stock needs --image with a stock Bazzite (ghcr.io/ublue-os/bazzite...)"
 (( ! STOCK )) || OUT="$LAB_IMAGES/stock-bazzite"   # not next to TGOS's ISOs: lab/image-install-test.sh takes the newest of those by default
+[[ -z "$OUT_ARG" ]] || OUT="$OUT_ARG"
 (( ! (DO_ISO || DO_ISO_U) )) || need python3 unsquashfs   # tools/installer-firmware-check.py
 mkdir -p "$OUT" "$EVID" "$BUILD/bib-store" "$BUILD/bib-rpmmd" "$BUILD/bib-config" "$BUILD/logs"
 podman image exists "$BIB" || podman pull "$BIB"
@@ -73,6 +80,31 @@ podman image exists "$IMAGE" || die "$IMAGE not in root container storage (run l
 IMAGE_ID=$(podman image inspect "$IMAGE" --format '{{.Id}}')
 VERSION=$(podman image inspect "$IMAGE" --format '{{ index .Labels "org.opencontainers.image.version" }}')
 [[ -n "$VERSION" ]] || die "$IMAGE has no org.opencontainers.image.version label"
+
+# A released version's outputs are never written over by accident. On 2026-12-15 (E-206) a developer build that still called
+# itself 0.1.8 wrote under 0.1.8's names: it replaced the 0.1.8 LAB ISO's .osbuild-manifest.json, and SHA256SUMS then listed
+# the new file. A version counts as released when release/ holds its installer ISO's checksum (added after the tag). For a
+# version that is not released yet, a build writes over its own earlier outputs as before (a release run's continuation).
+guard_outputs() {  # guard_outputs FINAL_NAME...: stops before any build if this run would write over a released version's files
+  local released="$REPO/release/tgos-$VERSION-x86_64-installer.iso.sha256" n f hit=()
+  if [[ ! -f "$released" ]]; then log "not a released version in this checkout (no $released): outputs of $VERSION may be replaced"; return 0; fi
+  # the release run's own evidence folder of that version (evidence/M4/<x.y.z>/iso) is part of its record too
+  [[ "$(realpath -m "$EVID")" != "$(realpath -m "$REPO/evidence/M4/${VERSION##*tgos.}/iso")" ]] || hit+=("$EVID (the release run's evidence of $VERSION)")
+  for n in "$@"; do
+    for f in "$OUT/$n" "$OUT/$n.sha256" "$OUT/$n.osbuild-manifest.json" "$OUT/$n.bib" "$OUT/$n.FAILED-firmware-check"; do
+      [[ ! -e "$f" && ! -L "$f" ]] || hit+=("$f")
+    done
+  done
+  (( ${#hit[@]} )) || return 0
+  if (( REPLACE )); then log "--replace: writing over ${#hit[@]} file(s) of the released version $VERSION in $OUT"; return 0; fi
+  printf '  %s\n' "${hit[@]}" >&2
+  die "$VERSION is a released version ($released) and this build would write over the ${#hit[@]} file(s) above. Build into another folder with --out DIR, or pass --replace if that is really meant"
+}
+FINALS=()
+(( ! DO_QCOW )) || FINALS+=("tgos-$VERSION-x86_64-LAB.qcow2")
+(( ! DO_ISO )) || FINALS+=("tgos-$VERSION-x86_64-installer.iso")
+if (( DO_ISO_U )); then if (( STOCK )); then FINALS+=("stock-bazzite-$VERSION-x86_64-LAB-unattended.iso"); else FINALS+=("tgos-$VERSION-x86_64-LAB-unattended.iso"); fi; fi
+guard_outputs "${FINALS[@]}"
 
 # --- bootc-image-builder configs, assembled from the kickstart fragments in image/installer/ ----------------------
 #   interactive (deliverable): clock.ks + shared-efi.ks + protected-kargs.ks + update-source.ks + interactive.ks
