@@ -22,14 +22,14 @@ export LAB_MEM_RESERVE_MB=25395 LAB_VM_MIN_MB=6144
 KEYS="$LAB_KEYS/image-signing"; OUT=$LAB_IMAGES/e231-step11-$S7; W=/srv/tgos-lab/work/e231-step11-tmp
 step() { echo; echo "=================== [$(date -u +%H:%M:%SZ)] $*"; }
 vssh() { lab/vm-ssh.sh "$VM" "$@"; }
-bootid() { vssh 'cat /proc/sys/kernel/random/boot_id' 2>/dev/null; }
+bootid() { timeout 20 lab/vm-ssh.sh "$VM" 'cat /proc/sys/kernel/random/boot_id' 2>/dev/null; }
 mark() { stat -c %s "$SER"; }
 console_since() { tail -c +$(( $1 + 1 )) "$SER" | sed 's/\x1b\[[0-9;?]*[A-Za-z]//g; s/\x1b\][^\x1b\x07]*\(\x07\|\x1b\\\)//g' | tr -d '\r'; }
 shot() { python3 lab/vm-display.py "$VM" shot "$1" 2>&1 | tail -1; }
 useVM() { VM=$1; SER="$(vm_dir $VM)/logs/serial.log"; }
 first_login() {  # LABEL OLD-BOOT-ID: poll ssh every second from the moment the VM starts; the first login of a new boot: its uptime
   local t=$SECONDS o; while (( SECONDS - t < 900 )); do
-    o=$(vssh 'echo "$(cat /proc/sys/kernel/random/boot_id) $(cut -d" " -f1 /proc/uptime)"' 2>/dev/null)
+    o=$(timeout 20 lab/vm-ssh.sh "$VM" 'echo "$(cat /proc/sys/kernel/random/boot_id) $(cut -d" " -f1 /proc/uptime)"' 2>/dev/null)
     [[ -n $o && ${o%% *} != "$2" ]] && { echo "$1: the first ssh login answered at uptime ${o##* } s (boot ${o%% *}; host $(date -u +%T))" | tee $EV/$1-first-login.txt; return 0; }; sleep 1; done
   echo "!! $1: no ssh login of a new boot within 15 minutes" | tee $EV/$1-first-login.txt; return 1; }
 watch_start() {  # LABEL MODE
@@ -47,7 +47,7 @@ journal_of() {  # LABEL BOOT-ID: that start's timeline from its journal
 B=${2//-/}
 echo "## the start \$B: first and last line"; journalctl -b \$B -o short-iso-precise --no-pager | sed -n '1p;\$p'
 echo "## the timeline (kernel, greenboot, TuneD, the timer and the migration, the first login, user sessions)"
-journalctl -b \$B -o short-monotonic --no-pager | grep -E 'Linux version|Finished greenboot-healthcheck|health-check passed|health-check failed|greenboot.*(fail|FAIL)|Started tuned|Failed to start tuned|tuned.service: start operation timed out|Started tuned-ppd|Starting tgos-verity-migrate|Started tgos-verity-migrate|tgos-verity-migrate.*Consumed|tgos-verity-migrate\\[|tgos-verity-migrate.timer|Accepted publickey|Finished systemd-user-sessions|Startup finished|Reached target (multi-user|graphical|boot-complete)' | grep -vE '^ +(Module|#)' | head -60
+journalctl -b \$B -o short-monotonic --no-pager | grep -E 'Linux version|Finished greenboot-healthcheck|health-check passed|health-check failed|greenboot.*(fail|FAIL)|Started tuned|Failed to start tuned|tuned.service: start operation timed out|Started tuned-ppd|Starting tgos-verity-migrate|Started tgos-verity-migrate|Stopping tgos-verity-migrate|Stopped tgos-verity-migrate|tgos-verity-migrate.service: (Deactivated|Failed|Main process)|tgos-verity-migrate.*Consumed|tgos-verity-migrate\\[|tgos-verity-migrate.timer|Accepted publickey|Finished systemd-user-sessions|Startup finished|Reached target (multi-user|graphical|boot-complete)' | grep -vE '^ +(Module|#)' | head -60
 echo "## tgos-failed-updates (greenboot's green check)"; journalctl -b \$B -o short-monotonic --no-pager | grep -E 'tgos-failed-updates|unfinalized|green script' | head -10
 echo "## bootc and rpm-ostree calls, timeouts, core dumps"; journalctl -b \$B -o short-monotonic --no-pager | grep -E 'bootc|rpm-ostree\\[|TimeoutExpired|timed out|dumped core|Killing process' | grep -vE '^ +(Module|#)' | head -40
 EOS
@@ -82,7 +82,7 @@ for _ in $(seq 1200); do console_since $m | grep -q "reboot: Restarting system" 
 first_login A1 "$b0" || exit 1
 B_A1=$(bootid); watch_start A1 A1
 L=$(watch_wait A1 $m "reboot now|ended before|has ended|30 minutes" 1200); echo "$L"
-if [[ $L == *"reboot now"* ]]; then shutdown_time A1 $m; else echo "!! A1: no reboot during the walk: $L"; [[ $L == *"ended before"* ]] && BMODE=B1R
+if [[ $L == *"reboot now"* ]]; then shutdown_time A1 $m; else echo "!! A1: no reboot during the walk: $L"; [[ $L == *"ended before"* ]] && { BMODE=B1R; echo "run B will reboot during its walk (B1R)"; }
   L=$(watch_wait A1 $m "has ended|30 minutes" 1800); echo "$L"; b=$(bootid); m=$(mark); vssh 'sudo systemctl reboot' >/dev/null 2>&1
   for _ in $(seq 1200); do console_since $m | grep -q "reboot: Restarting system" && break; sleep 0.25; done; fi
 console_since $m >$EV/A1-console.txt; m=$(mark)
@@ -90,6 +90,7 @@ console_since $m >$EV/A1-console.txt; m=$(mark)
 step "A2. the next start (protected): the migration to its end, the power-profile switch during post-copy"
 first_login A2 "$B_A1" || exit 1
 B_A2=$(bootid); watch_start A2 A2
+vssh "sudo journalctl -b ${B_A1//-/} -o short-monotonic --no-pager -u tgos-verity-migrate -u tgos-verity-migrate.timer -u e231-watch" >$EV/A1-migrate-journal.txt 2>&1
 L=$(watch_wait A2 $m "has ended|30 minutes" 1800); echo "$L"
 vssh 'timeout 300 systemctl is-system-running --wait' 2>&1 | tail -1; vssh 'systemd-analyze; systemctl is-system-running' >$EV/A2-analyze.txt 2>&1
 vssh 'sudo bash -s' <$CX >$EV/A2-collect.txt 2>&1
@@ -102,8 +103,9 @@ for _ in $(seq 1200); do console_since $m | grep -q "reboot: Restarting system" 
 first_login A3 "$b" || exit 1
 vssh 'timeout 300 systemctl is-system-running --wait' 2>&1 | tail -1
 vssh 'sudo bash -s' <$CX >$EV/A3-collect.txt 2>&1; grep -qx 'tgos.mode=protected' $EV/A3-collect.txt && grep -q 'verity=require' $EV/A3-collect.txt || echo "!! A3: not protected with verity=require"
-vssh 'sudo python3 -I - /sysroot/ostree' <$VC >$EV/A3-every-object.txt 2>&1; cut -c1-300 $EV/A3-every-object.txt
-vssh 'for c in "ostree admin status" "bootc status --format=json" "rpm-ostree status"; do echo "######## timeout 60 $c"; sudo timeout 60 $c; echo; echo "rc=$?"; done' >$EV/A3-status-commands.txt 2>&1; grep -E "^(#|rc=)" $EV/A3-status-commands.txt
+grep -q 'lsattr flags: .*V' $EV/A3-collect.txt && grep -q 'tgos-deployment:composefs-verity:' $EV/A3-collect.txt || echo "!! A3: no V flag on the .cfs, or no composefs-verity word"
+vssh 'sudo python3 -I - /sysroot/ostree' <$VC >$EV/A3-every-object.txt 2>&1; cut -c1-300 $EV/A3-every-object.txt; grep -q "ENODATA" $EV/A3-every-object.txt && echo "!! A3: objects without fs-verity"
+vssh 'for c in "ostree admin status" "bootc status --format=json" "rpm-ostree status"; do echo "######## timeout 60 $c"; sudo timeout 60 $c; r=$?; echo; echo "rc=$r"; done' >$EV/A3-status-commands.txt 2>&1; grep -E "^(#|rc=)" $EV/A3-status-commands.txt
 vssh 'sudo grub2-editenv list' >$EV/A3-grubenv.txt 2>&1
 vssh 'sudo tar -C /var/lib/e231-11 -cf - .' | { rm -rf $EV/A-watch; mkdir -p $EV/A-watch && tar -C $EV/A-watch -xf -; }; ls $EV/A-watch
 vssh 'sudo rm -rf /var/lib/e231-11; echo "the watcher removed: $(ls /var/lib/e231-11 2>&1)"' | tee $EV/A3-watch-removed.txt
@@ -143,8 +145,9 @@ for _ in $(seq 1200); do console_since $m | grep -q "reboot: Restarting system" 
 first_login B2 "$b" || exit 1
 vssh 'timeout 300 systemctl is-system-running --wait' 2>&1 | tail -1
 vssh 'sudo bash -s' <$CX >$EV/B2-collect.txt 2>&1; grep -qx 'tgos.mode=protected' $EV/B2-collect.txt && grep -q 'verity=require' $EV/B2-collect.txt || echo "!! B2: not protected with verity=require"
-vssh 'sudo python3 -I - /sysroot/ostree' <$VC >$EV/B2-every-object.txt 2>&1; cut -c1-300 $EV/B2-every-object.txt
-vssh 'for c in "ostree admin status" "bootc status --format=json" "rpm-ostree status"; do echo "######## timeout 60 $c"; sudo timeout 60 $c; echo; echo "rc=$?"; done' >$EV/B2-status-commands.txt 2>&1; grep -E "^(#|rc=)" $EV/B2-status-commands.txt
+grep -q 'lsattr flags: .*V' $EV/B2-collect.txt && grep -q 'tgos-deployment:composefs-verity:' $EV/B2-collect.txt || echo "!! B2: no V flag on the .cfs, or no composefs-verity word"
+vssh 'sudo python3 -I - /sysroot/ostree' <$VC >$EV/B2-every-object.txt 2>&1; cut -c1-300 $EV/B2-every-object.txt; grep -q "ENODATA" $EV/B2-every-object.txt && echo "!! B2: objects without fs-verity"
+vssh 'for c in "ostree admin status" "bootc status --format=json" "rpm-ostree status"; do echo "######## timeout 60 $c"; sudo timeout 60 $c; r=$?; echo; echo "rc=$r"; done' >$EV/B2-status-commands.txt 2>&1; grep -E "^(#|rc=)" $EV/B2-status-commands.txt
 vssh 'sudo tee /var/tmp/e231-kernel_check.py >/dev/null' <$SRC/evidence/fixes/verity-unlocked/tools/kernel_check.py
 vssh 'cd /var/tmp && sudo truncate -s 64M e231-kc.img && sudo mkfs.ext4 -q -O verity -b 4096 e231-kc.img && sudo mkdir -p e231-kc && sudo mount -o loop e231-kc.img e231-kc \
   && { sudo python3 -I e231-kernel_check.py /usr/libexec/tgos/tgos-verity-migrate e231-kc; echo "kernel_check.py exit $?"; }; sudo umount e231-kc; sudo rm -rf e231-kc e231-kc.img e231-kernel_check.py; echo "scratch filesystem removed: $(ls /var/tmp | grep -c e231)"' 2>&1 | tee $EV/B2-kernel-check.txt
