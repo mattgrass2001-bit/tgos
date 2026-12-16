@@ -98,6 +98,8 @@ An independent review (Sonnet) of the first commit ([report](review.md)) said "n
 
 ## Not shown
 
+- *Later, 2026-12-16:* the lab case below ran (E-207, VIRTUAL, [record](vm-e207/README.md)): A and B as expected; the VM's `/boot` is
+  read-only, and there the timer fails ("Read-only file system") without the drop-in too.
 - A login of two minutes or more during a count, in a VM or on a PC. **[UNTESTED]**. A lab case (VIRTUAL), on a dev image with this
   change, on a VM with a writable `/boot`:
   - **A:** as root, `grub2-editenv - set boot_success=0`. Log in as the lab user over ssh and stay three minutes. Then:

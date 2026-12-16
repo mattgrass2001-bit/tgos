@@ -2902,7 +2902,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 
 **Where greenboot is installed, only greenboot's health check says that a start went well: Fedora's two-minute boot-success timer does not run**
 
-- **Status:** accepted; UNIT, VM run pending. It keeps [D-112](#d-112)'s rule that greenboot's check ends a count of starts.
+- **Status:** accepted; UNIT; VIRTUAL (E-207, [record](../evidence/fixes/boot-success-timer/vm-e207/README.md)); not on a PC. It keeps [D-112](#d-112)'s rule that greenboot's check ends a count of starts.
 - **Decided:** 2026-12-15 ([E-227](../DEVELOPMENT.md)).
 - **Context:** Fedora's `grub-boot-success.timer` (grub2-tools, a user unit enabled for every user in TGOS's image, E-204) runs
   `grub2-set-bootflag boot_success` two minutes into any ordinary user's login, and that writes `boot_success=1` into GRUB's environment
