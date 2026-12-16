@@ -14,4 +14,7 @@ FAILED tests/test_guide_join.py::test_main_writes_the_summary
 FAILED tests/test_guide_join.py::test_the_last_line_and_the_exit_code_both_count[bash -s; exit 1-exit 1]
 FAILED tests/test_guide_join.py::test_the_last_line_and_the_exit_code_both_count[bash -s >/dev/null-last line '']
 FAILED tests/test_guide_join.py::test_main_exits_1_when_not_as_the_guide_says
-15 failed, 21 passed in 0.28s
+FAILED tests/test_guide_join.py::test_a_guide_with_windows_line_ends
+FAILED tests/test_guide_join.py::test_a_release_in_four_parts
+FAILED tests/test_guide_join.py::test_main_writes_the_summary_when_it_cannot_run
+18 failed, 36 passed in 0.30s

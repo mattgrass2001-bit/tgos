@@ -1,8 +1,9 @@
 # Runs the guide's own lines that join and check the published installer ISO (docs/install-and-recovery.md, section 2, step 1) on
 # GitHub's Windows, Linux and macOS machines (E-271). .github/scripts/guide-join.py reads the step at this checkout, downloads the
-# parts of the release that the step links, without signing in, and types each system's two lines into its shell: Windows
-# PowerShell 5.1 and PowerShell 7 on Windows, bash on Linux, zsh on macOS. The check line must print what the guide says it prints,
-# and must fail once parts 1 and 2 are swapped. It never runs anything from the ISO and has no secret.
+# parts of the release that the step links, without signing in, and types each system's two lines into its shell's standard input
+# (not an interactive window): Windows PowerShell 5.1 and PowerShell 7 on Windows, bash on Linux, zsh on macOS. The check line must
+# print what the guide says it prints, and must fail once parts 1 and 2 are swapped. It never runs anything from the ISO and has
+# no secret.
 #
 # It runs when a pull request into main changes the step, release/ or this check, and by hand:
 #   gh workflow run guide-join.yml --ref main

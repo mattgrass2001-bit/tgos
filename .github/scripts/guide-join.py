@@ -10,9 +10,10 @@ system's two lines from the fenced block under "**On Windows:**", "**On Linux:**
   guide-join.py check [ROOT]              read the step and release/ only, no network: are they consistent?
   guide-join.py run windows|linux|macos [DIR]
                                           download the release's parts (without signing in) into DIR, or into the candidate
-                                          folder with the most free space, and run that system's lines there as typed: Windows
-                                          PowerShell 5.1 and PowerShell 7 on Windows, bash on Linux, zsh (macOS's own shell) on
-                                          macOS. Then once more with parts 1 and 2 swapped, which must fail the check.
+                                          folder with the most free space, and type that system's lines there into its shell's
+                                          standard input (not an interactive window): Windows PowerShell 5.1 and PowerShell 7 on
+                                          Windows, bash on Linux, zsh (macOS's own shell) on macOS. Each shell gets them once more
+                                          with parts 1 and 2 swapped, and then the check must fail.
 
 It never runs anything from the ISO. Exit codes: 0 as the guide says, 1 not as the guide says (or the step is inconsistent),
 2 wrong use, or the run could not be done (download, free space, a missing program).
@@ -91,8 +92,8 @@ def parse(guide: str) -> tuple[Step | None, list[str]]:
     if [1, *middle, n] != list(range(1, n + 1)):
         bad.append(f"the step lists the parts 1, {', '.join(map(str, middle))} and {n}, not 1 to {n} in order")
     parts = [f"{iso}.part{i}" for i in range(1, n + 1)]
-    for word in re.findall(r"\b(" + "|".join(WORDS) + r") parts\b", text):
-        if word != WORDS[n if n < len(WORDS) else 0]:
+    for word in re.findall(r"\b(" + "|".join(WORDS) + r") parts\b", text) if n < len(WORDS) else []:
+        if word != WORDS[n]:
             bad.append(f'the step says "{word} parts" but lists {n}')
 
     blocks: dict[str, list[str]] = {}
@@ -201,7 +202,7 @@ def shells(system: str) -> list[tuple[str, list[str], list[str]]]:
 
 def type_lines(cmd: list[str], lines: list[str], cwd: Path) -> tuple[int, str, str]:
     try:
-        p = subprocess.run(cmd, input="\n".join(lines) + "\n\n", cwd=cwd, capture_output=True, text=True, timeout=3600)
+        p = subprocess.run(cmd, input="\n".join(lines) + "\n\n", cwd=cwd, capture_output=True, text=True, timeout=1200)
     except (OSError, subprocess.TimeoutExpired) as e:
         raise Unusable(f"cannot run {cmd[0]}: {e}") from e
     return p.returncode, p.stdout, p.stderr
@@ -210,6 +211,20 @@ def type_lines(cmd: list[str], lines: list[str], cwd: Path) -> tuple[int, str, s
 def last_line(out: str) -> str:
     lines = [ln.strip() for ln in out.splitlines() if ln.strip()]
     return lines[-1] if lines else ""
+
+
+def as_expected(system: str, good: bool, want: str, got: str, rc: int, joined: int, total: int) -> bool:
+    """Judge one run. The lines must have joined the whole file and printed what was wanted last. The exit code: 0 for the guide's
+    lines; for swapped parts not 0 on Linux and macOS (sha256sum -c and shasum -c fail), but 0 on Windows, where `-eq` prints
+    False and PowerShell ends well (its exit code follows $?, which a False value leaves true)."""
+    rc_fine = rc == 0 if good or system == "windows" else rc != 0
+    return got == want and rc_fine and joined == total
+
+
+def within(text: str, value: float) -> bool:
+    """Does a number as printed (6.21, 6.3, 7) round from value? Half a unit of its last digit either way."""
+    decimals = len(text.split(".")[1]) if "." in text else 0
+    return abs(float(text) - value) <= 0.5 * 10**-decimals + 1e-9
 
 
 def swapped(line: str, a: str, b: str) -> str:
@@ -222,8 +237,10 @@ def pick_folder(given: str | None, system: str) -> Path:
         Path(given).mkdir(parents=True, exist_ok=True)
         return Path(given)
     cands = [Path(os.environ.get("RUNNER_TEMP") or tempfile.gettempdir()) / "guide-join"]
-    if system == "windows" and os.path.isdir("D:\\"):
-        cands.append(Path("D:\\guide-join"))
+    if system == "windows":  # RUNNER_TEMP is on GitHub's temporary drive D:, which can be the smaller one
+        cands += [Path(f"{d}:\\guide-join") for d in "CD" if os.path.isdir(f"{d}:\\")]
+    if system == "macos":
+        cands.append(Path.home() / "guide-join")
     if system == "linux":
         cands.append(Path("/mnt/guide-join"))
     usable = []
@@ -263,7 +280,7 @@ def run(system: str, root: Path, folder: str | None, report: list[str]) -> bool:
     total = sum(assets[p]["size"] for p in step.parts)
     ok = True
     size = re.search(r"`" + re.escape(step.iso) + r"` \(([\d.]+) GB;", step.text)
-    if not size or abs(float(size.group(1)) - total / 1e9) > 0.006:
+    if not size or not within(size.group(1), total / 1e9):
         say(f"NOT AS THE GUIDE SAYS: the parts hold {total:,} bytes ({total / 1e9:.2f} GB); the step says "
             f"{size.group(1) + ' GB' if size else 'no size'}")
         ok = False
@@ -277,40 +294,40 @@ def run(system: str, root: Path, folder: str | None, report: list[str]) -> bool:
     free = shutil.disk_usage(work).free
     if free < 2 * total + (512 << 20):
         raise Unusable(f"{work} has {free / 1e9:.1f} GB free; the parts and the ISO need {2 * total / 1e9:.1f} GB")
-    say(f"folder: {work}")
-    for p in step.parts:
-        got = download(assets[p], work / p)
-        digest = assets[p].get("digest") or ""
-        if digest and digest != f"sha256:{got}":
-            raise Unusable(f"{p}: downloaded SHA-256 {got}, GitHub's digest {digest}")
-        say(f"downloaded {p}: {assets[p]['size']:,} bytes, SHA-256 {got}" + (" (equal to GitHub's digest)" if digest else ""))
-
+    say(f"folder: {work} (lines typed into each shell's standard input, not an interactive window)")
     iso = work / step.iso
     lines = step.blocks[system]
     wrong = [swapped(lines[0], step.parts[0], step.parts[1]), lines[1]]
     fail_word = "False" if system == "windows" else f"{step.iso}: FAILED"
-    runs = []
-    for i, (name, cmd, vcmd) in enumerate(shells(system)):
-        if not shutil.which(cmd[0]):
-            raise Unusable(f"{cmd[0]} is not installed here")
-        ver = last_line(subprocess.run(vcmd, capture_output=True, text=True, timeout=120).stdout)
-        runs.append((f"{name} {ver}", cmd, lines, step.expect[system], True))
-        if i == 0:
+    try:
+        for p in step.parts:
+            got = download(assets[p], work / p)
+            digest = assets[p].get("digest") or ""
+            if digest and digest != f"sha256:{got}":
+                raise Unusable(f"{p}: downloaded SHA-256 {got}, GitHub's digest {digest}")
+            say(f"downloaded {p}: {assets[p]['size']:,} bytes, SHA-256 {got}" + (" (equal to GitHub's digest)" if digest else ""))
+        runs = []
+        for name, cmd, vcmd in shells(system):
+            if not shutil.which(cmd[0]):
+                raise Unusable(f"{cmd[0]} is not installed here")
+            ver = last_line(subprocess.run(vcmd, capture_output=True, text=True, timeout=120).stdout)
+            runs.append((f"{name} {ver}", cmd, lines, step.expect[system], True))
             runs.append((f"{name} {ver}, parts 1 and 2 swapped", cmd, wrong, fail_word, False))
-    for label, cmd, typed, want, good in runs:
+        for label, cmd, typed, want, good in runs:
+            iso.unlink(missing_ok=True)
+            rc, out, err = type_lines(cmd, typed, work)
+            got = last_line(out)
+            joined = iso.stat().st_size if iso.exists() else -1
+            fine = as_expected(system, good, want, got, rc, joined, total)
+            say(f"{'as expected' if fine else 'NOT AS EXPECTED'}: {label}: last line {got!r} (expected {want!r}), "
+                f"exit {rc}, joined file {joined:,} bytes")
+            for ln in (out + err).splitlines():
+                print(f"    | {ln}")
+            ok = ok and fine
+    finally:  # the parts and the ISO go also when the run stops early
         iso.unlink(missing_ok=True)
-        rc, out, err = type_lines(cmd, typed, work)
-        got = last_line(out)
-        joined = iso.stat().st_size if iso.exists() else -1
-        fine = got == want and (rc == 0) == good and joined == total
-        say(f"{'as expected' if fine else 'NOT AS EXPECTED'}: {label}: last line {got!r} (expected {want!r}), "
-            f"exit {rc}, joined file {joined:,} bytes")
-        for ln in (out + err).splitlines():
-            print(f"    | {ln}")
-        ok = ok and fine
-    iso.unlink(missing_ok=True)
-    for p in step.parts:
-        (work / p).unlink(missing_ok=True)
+        for p in step.parts:
+            (work / p).unlink(missing_ok=True)
     say(f"result: {'AS THE GUIDE SAYS' if ok else 'NOT AS THE GUIDE SAYS'} on {SYSTEMS[system]}")
     return ok
 
@@ -331,15 +348,16 @@ def main(argv: list[str], root: Path | None = None) -> int:
     if len(argv) in (2, 3) and argv[0] == "run" and argv[1] in SYSTEMS:
         report: list[str] = []
         try:
-            ok = run(argv[1], root, argv[2] if len(argv) == 3 else None, report)
+            rc = 0 if run(argv[1], root, argv[2] if len(argv) == 3 else None, report) else 1
         except Unusable as e:
             print(f"cannot run: {e}", file=sys.stderr)
-            return 2
+            report.append(f"could not run: {e}")
+            rc = 2
         summary = os.environ.get("GITHUB_STEP_SUMMARY")
         if summary:
             with open(summary, "a", encoding="utf-8") as f:
                 f.write("\n".join(f"- {r}" for r in report) + "\n")
-        return 0 if ok else 1
+        return rc
     print(__doc__.split("\n\n")[2], file=sys.stderr)
     return 2
 

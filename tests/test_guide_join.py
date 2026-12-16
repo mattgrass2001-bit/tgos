@@ -323,3 +323,68 @@ def test_main_exits_1_when_not_as_the_guide_says(tmp_path, monkeypatch, capsys):
     root, _ = release(tmp_path, monkeypatch, iso=bytes(bad))
     assert gj.main(["run", "linux", str(tmp_path / "w")], root=root) == 1
     assert "result: NOT AS THE GUIDE SAYS on Linux" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    "system, good, want, got, rc, joined, fine",
+    [
+        ("windows", True, "True", "True", 0, 10, True),
+        ("windows", True, "True", "True", 1, 10, False),
+        # Windows: `-eq` prints False and PowerShell ends with 0 (its exit code follows $?): the swapped run passes on its line.
+        ("windows", False, "False", "False", 0, 10, True),
+        ("windows", False, "False", "True", 0, 10, False),
+        ("linux", False, "x: FAILED", "x: FAILED", 1, 10, True),
+        ("linux", False, "x: FAILED", "x: FAILED", 0, 10, False),
+        ("macos", False, "x: FAILED", "x: FAILED", 1, 10, True),
+        ("macos", True, "x: OK", "x: OK", 0, 9, False),  # a joined file of the wrong size
+    ],
+)
+def test_how_a_run_is_judged(system, good, want, got, rc, joined, fine):
+    assert gj.as_expected(system, good, want, got, rc, joined, 10) is fine
+
+
+@pytest.mark.parametrize("text, fits", [("6.21", True), ("6.2", True), ("6", True), ("6.22", False), ("6.3", False), ("7", False)])
+def test_sizes_as_printed(text, fits):
+    assert gj.within(text, 6_214_385_664 / 1e9) is fits
+
+
+def test_a_guide_with_windows_line_ends(tmp_path, capsys):
+    assert gj.main(["check", str(tree(tmp_path, lambda t: t.replace("\n", "\r\n")))]) == 0
+    assert "consistent: " in capsys.readouterr().out
+
+
+def test_the_folder(tmp_path, monkeypatch):
+    assert gj.pick_folder(str(tmp_path / "given" / "x"), "linux") == tmp_path / "given" / "x"
+    assert (tmp_path / "given" / "x").is_dir()
+    monkeypatch.setenv("RUNNER_TEMP", str(tmp_path / "temp"))
+    monkeypatch.setattr(gj.Path, "home", classmethod(lambda cls: tmp_path / "home"))
+    got = gj.pick_folder(None, "macos")
+    assert got in (tmp_path / "temp" / "guide-join", tmp_path / "home" / "guide-join")
+    assert (tmp_path / "temp" / "guide-join").is_dir() and (tmp_path / "home" / "guide-join").is_dir()
+
+
+@needs_sh
+def test_a_release_in_four_parts(tmp_path, monkeypatch):
+    # The next release may need four parts: the step changed in every place that names them still runs as the guide says.
+    root, _ = release(tmp_path, monkeypatch, parts=4)
+    g = root / GUIDE
+    t = g.read_text()
+    p4 = f"{NAME}.part4"
+    t = (t.replace(f"{P3} {NAME}\n", f"{P3} + {p4} {NAME}\n", 1)
+          .replace(f"{P3} > {NAME}", f"{P3} {p4} > {NAME}")
+          .replace("`, `.part2` and `.part3`", "`, `.part2`, `.part3` and `.part4`")
+          .replace("three parts", "four parts"))
+    g.write_text(t)
+    ok, report = go("linux", root, tmp_path)
+    assert ok, report
+    assert "4 parts" in report
+
+
+@needs_sh
+def test_main_writes_the_summary_when_it_cannot_run(tmp_path, monkeypatch):
+    root, _ = release(tmp_path, monkeypatch, digest="0" * 64)
+    summary = tmp_path / "summary.md"
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
+    assert gj.main(["run", "linux", str(tmp_path / "w")], root=root) == 2
+    assert "- could not run: " in summary.read_text() and "GitHub's digest" in summary.read_text()
+    assert list((tmp_path / "w").iterdir()) == []  # the part downloaded before the stop is removed
