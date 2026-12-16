@@ -1,0 +1,29 @@
+without a fault: 183 passed in 1.79s
+caught       the key is made without the flag: FAILED tests/test_first_start_report.py::test_a_good_first_start_passes_every_check
+caught       the flag counts only before the folder: FAILED tests/test_first_start_report.py::test_with_the_flag_the_template_l1_passes[False]
+caught       a password on the endorsement hierarchy is ignored: FAILED tests/test_first_start_report.py::test_a_password_a_switched_off_hierarchy_or_a_lockout_makes_no_key[answer0-endorsementAuthSet 1, ehEnable 1, inLockout 0]
+caught       a switched-off endorsement hierarchy is ignored: FAILED tests/test_first_start_report.py::test_a_password_a_switched_off_hierarchy_or_a_lockout_makes_no_key[answer2-endorsementAuthSet 0, ehEnable 0, inLockout 0]
+caught       a lockout is ignored: FAILED tests/test_first_start_report.py::test_a_password_a_switched_off_hierarchy_or_a_lockout_makes_no_key[answer1-endorsementAuthSet 0, ehEnable 1, inLockout 1]
+caught       tpm2_getcap's exit code is ignored: FAILED tests/test_first_start_report.py::test_without_a_clear_answer_from_the_tpm_no_key_is_made[failed after a good answer]
+caught       a field shown twice is taken: FAILED tests/test_first_start_report.py::test_without_a_clear_answer_from_the_tpm_no_key_is_made[twice]
+caught       any value of a field is read: FAILED tests/test_first_start_report.py::test_without_a_clear_answer_from_the_tpm_no_key_is_made[not a bit]
+caught       the key is made before the check is found: FAILED tests/test_first_start_report.py::test_with_the_flag_the_template_l1_passes[True]
+caught       tpm2_createek without the resource manager: FAILED tests/test_first_start_report.py::test_the_raw_file_has_each_field_of_the_template
+caught       tpm2_createek without its own flush: FAILED tests/test_first_start_report.py::test_the_raw_file_has_each_field_of_the_template
+caught       the key is made persistent: FAILED tests/test_first_start_report.py::test_the_raw_file_has_each_field_of_the_template
+caught       tpm2_createek's output is kept instead of its errors: FAILED tests/test_first_start_report.py::test_the_key_is_made_in_a_new_root_only_folder_that_is_deleted
+caught       the key is made in the current folder: FAILED tests/test_first_start_report.py::test_the_key_is_made_in_a_new_root_only_folder_that_is_deleted
+caught       the temporary folder is left: FAILED tests/test_first_start_report.py::test_the_key_is_made_in_a_new_root_only_folder_that_is_deleted
+caught       a failed call's ek.pub is read: FAILED tests/test_first_start_report.py::test_a_failed_call_is_not_read_and_still_leaves_nothing
+caught       the check is loaded as the tgos package's own module: FAILED tests/test_first_start_report.py::test_the_check_is_this_checkouts_loaded_under_its_own_name
+caught       the modulus is written: FAILED tests/test_first_start_report.py::test_the_raw_file_has_each_field_of_the_template
+caught       the key's Name is written: FAILED tests/test_first_start_report.py::test_the_raw_file_has_each_field_of_the_template
+caught       the area is written: FAILED tests/test_first_start_report.py::test_the_raw_file_has_each_field_of_the_template
+caught       an ECC key's point is written: FAILED tests/test_first_start_report.py::test_the_key_its_area_and_its_name_never_reach_the_folder[ecc]
+caught       the exponent is the parsed one (0 read as 65537): FAILED tests/test_first_start_report.py::test_with_the_flag_the_template_l1_passes[True]
+caught       the exponent's place ignores the length of authPolicy: FAILED tests/test_first_start_report.py::test_another_template_fails_and_says_which_field[empty policy exponent]
+caught       the exponent's place ignores a null symmetric: FAILED tests/test_first_start_report.py::test_another_template_fails_and_says_which_field[rsassa exponent]
+caught       the exponent's place ignores the scheme's hash: FAILED tests/test_first_start_report.py::test_another_template_fails_and_says_which_field[rsassa exponent]
+caught       another template passes: FAILED tests/test_first_start_report.py::test_another_template_fails_and_says_which_field[exponent 65537]
+caught       the report always says that the template was not read: FAILED tests/test_first_start_report.py::test_with_the_flag_the_template_l1_passes[True]
+27 of 27 planted faults caught, 0 void
