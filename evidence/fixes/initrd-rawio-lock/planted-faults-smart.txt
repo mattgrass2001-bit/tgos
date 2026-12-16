@@ -1,0 +1,29 @@
+CAUGHT: USB disks read too  FAILED tests/test_disk_health.py::test_a_usb_disk_is_not_read_even_behind_an_ata_port
+CAUGHT: partitions read too  FAILED tests/test_disk_health.py::test_the_initramfs_reads_the_sata_disks_and_the_real_root_judges_them
+CAUGHT: SAS disks read too  FAILED tests/test_disk_health.py::test_the_initramfs_reads_the_sata_disks_and_the_real_root_judges_them
+CAUGHT: a write command  FAILED tests/test_disk_health.py::test_the_initramfs_reads_the_sata_disks_and_the_real_root_judges_them
+CAUGHT: waits for every disk's whole limit  FAILED tests/test_disk_health.py::test_the_initramfs_reads_the_sata_disks_and_the_real_root_judges_them
+CAUGHT: no limit for one disk  FAILED tests/test_disk_health.py::test_a_disk_that_does_not_answer_in_the_initramfs_is_a_warning_and_the_rest_are_bounde
+CAUGHT: no limit for all disks  FAILED tests/test_disk_health.py::test_a_disk_that_does_not_answer_in_the_initramfs_is_a_warning_and_the_rest_are_bounde
+CAUGHT: a stuck smartctl waited for  FAILED tests/test_disk_health.py::test_a_disk_that_does_not_answer_in_the_initramfs_is_a_warning_and_the_rest_are_bounde
+CAUGHT: a timeout written as an exit status  FAILED tests/test_disk_health.py::test_a_disk_that_does_not_answer_in_the_initramfs_is_a_warning_and_the_rest_are_bounde
+CAUGHT: nothing marks the start  FAILED tests/test_disk_health.py::test_the_initramfs_reads_the_sata_disks_and_the_real_root_judges_them
+CAUGHT: the reading after the lock  FAILED tests/test_disk_health.py::test_the_initramfs_reads_before_the_lock_with_the_same_sandbox_as_the_real_roots_reade
+CAUGHT: the reading on General starts  FAILED tests/test_disk_health.py::test_the_initramfs_reads_before_the_lock_with_the_same_sandbox_as_the_real_roots_reade
+CAUGHT: every capability  FAILED tests/test_disk_health.py::test_the_initramfs_reads_before_the_lock_with_the_same_sandbox_as_the_real_roots_reade
+CAUGHT: /sys writable  FAILED tests/test_disk_health.py::test_the_initramfs_reads_before_the_lock_with_the_same_sandbox_as_the_real_roots_reade
+CAUGHT: the answers removed at the switch  FAILED tests/test_disk_health.py::test_the_initramfs_reads_before_the_lock_with_the_same_sandbox_as_the_real_roots_reade
+CAUGHT: a stuck smartctl waited for at stop  FAILED tests/test_disk_health.py::test_the_initramfs_reads_before_the_lock_with_the_same_sandbox_as_the_real_roots_reade
+CAUGHT: smartctl not in the initramfs  FAILED tests/test_pin_initrd_scripts.py::test_the_initrd_carries_the_lock_and_the_measurement_comes_after_it
+CAUGHT: the reading not started  FAILED tests/test_pin_initrd_scripts.py::test_the_install_step_installs_and_starts_every_piece
+CAUGHT: the real root ignores the initramfs  FAILED tests/test_disk_health.py::test_the_initramfs_reads_the_sata_disks_and_the_real_root_judges_them
+CAUGHT: a timeout read as ok  FAILED tests/test_disk_health.py::test_a_disk_that_does_not_answer_in_the_initramfs_is_a_warning_and_the_rest_are_bounde
+CAUGHT: an exit status without a report trusted  FAILED tests/test_disk_health.py::test_a_damaged_record_from_the_initramfs_reads_as_unknown_never_ok[no answer file]
+CAUGHT: links followed  FAILED tests/test_disk_health.py::test_a_damaged_record_from_the_initramfs_reads_as_unknown_never_ok[link]
+CAUGHT: a disk the initramfs missed read as ok  FAILED tests/test_disk_health.py::test_a_disk_that_does_not_answer_in_the_initramfs_is_a_warning_and_the_rest_are_bounde
+CAUGHT: smartctl run without the capability  FAILED tests/test_disk_health.py::test_the_initramfs_reads_the_sata_disks_and_the_real_root_judges_them
+CAUGHT: absolute links accepted  FAILED tests/test_pin_initrd_scripts.py::test_an_init_the_initrd_could_not_check_stops_the_build[kw0-absolute link]
+CAUGHT: only one init name checked  FAILED tests/test_pin_initrd_scripts.py::test_an_init_the_initrd_could_not_check_stops_the_build[kw0-absolute link]
+CAUGHT: no loop limit  FAILED (the tests did not end within 120 s)
+CAUGHT: the build skips the init check  FAILED tests/test_pin_initrd_scripts.py::test_the_image_build_checks_the_init_links
+28/28 planted faults caught

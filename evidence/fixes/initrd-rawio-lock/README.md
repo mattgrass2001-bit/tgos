@@ -85,3 +85,44 @@ permitted and effective sets (read for this record).
 | RL-7, low: honest holders in a real initrd | Unanswerable without the lab. The lab case records every thread's sets right after the start. |
 | RL-8, low: wording | D-129 now says what K-11's pass shows: from the measurement to the end of this boot, no process gets the capability. It also says that the `pins_deployment` rule is one for the lab run (D-121 point 4 names it) and that by-id names of SATA disks may be missing in the initrd **[UNTESTED]**. This record now says that ordering cycles were checked only by reading. |
 
+
+## The release thread's review of PR 178: SATA health
+
+The release thread (which owns `image/`) found that the lock took a 0.1.8 feature from protected starts. D-056's
+`tgos-disk-health.service` reads the health of SATA disks (SMART, which needs raw ATA commands and so `CAP_SYS_RAWIO`) in
+the real root, just before `tgos-protected-hardening` drops the capability. With the drop in the initrd it found no
+capability, logged at info level and wrote no result: the SATA warning was gone on protected starts, and KI-34 would have
+turned false without anyone noticing.
+
+The fix keeps the feature:
+
+| File | Change |
+|---|---|
+| `99tgos-pin/tgos-initrd-smart.sh`, `.service` (new) | On protected starts, ordered before `tgos-rawio-lock`: for each whole disk behind the ATA layer (not USB, not NVMe, not SAS, as `ata_disks()` picks them), `smartctl --json=c -H -A -l error` with D-056's limits (8 s a disk, 12 s in all), its answer and exit status (or `timeout`) into `/run/tgos-initrd-smart`, which `/run` carries into the real root (`RuntimeDirectoryPreserve=yes`). A `smartctl` that does not end is killed and not waited for (`KillMode=process`); left waiting in the kernel, it still holds the capability when the deployment is measured, and the start is measured as unpinned (fails closed). The unit has D-056's sandbox, setting for setting. |
+| `99tgos-pin/module-setup.sh` | `smartctl` in `check()` and the initramfs, smartctl's drive database where the base has it, the script and the unit, wanted by `sysinit.target`. |
+| `usr/libexec/tgos/tgos-disk-health` | Without the capability, `check` reads the initramfs's answers (regular files only, no links, at most 1 MiB each) and judges them with the same rules into the same result file (`"source": "initramfs"`). A disk that the initramfs did not read is `unknown`; a damaged record (an odd exit status, no report, a report that is not JSON) is `unknown`, never `ok`. With the capability (an initramfs without the lock) it reads the disks itself, as before. |
+
+Why the disks are there before udev: `ahci`, `libata` and `sd_mod` are built into the 0.1.8 kernel 7.3.6
+(`tests/fixtures/kernel/initcalls-7.3.6-*.tsv`), and the kernel waits for its asynchronous probing
+(`async_synchronize_full()` in `kernel_init()`) before it runs the initrd's init, so devtmpfs has `/dev/sdX`. A disk behind
+a controller that only udev loads as a module is not read. The reads delay udev and the boot splash, by at most about
+12.5 s when disks do not answer. None of this has run in a VM or on a PC **[UNTESTED]**; the lab's case (b) adds an AHCI
+disk to the VM, the unit's time, `/dev/sd*` in its log and the reading in `tgos status`.
+
+Checks: the new tests failed 27 times on PR 178's head before the fix (`9f99adc`;
+[old-code-release-review.txt](old-code-release-review.txt), together with the init-link check and the migration's log
+below); 28 of 28 planted faults caught ([planted-faults-smart.txt](planted-faults-smart.txt),
+[tools/planted_faults_smart.py](tools/planted_faults_smart.py)), among them USB disks read, a write command, no limit
+for one disk or for all, a stuck `smartctl` waited for, a timeout written as an exit status, the reading after the lock or
+on General starts, every capability, `/sys` writable, the answers removed at the switch, an exit status without a report
+taken as `ok`, links followed, and the build without the init-link check.
+
+Also from that review, in the same PR:
+- Point 2: the initrd's check of the system's init (KI-152) opens `/sysroot/sbin/init`, which leads to the right file only
+  while the image's links are relative. `tgos.policy.deployment.init_link_problems()` resolves both names inside the image
+  and stops the build (`build.sh` section 8b) on an absolute link, a `..` above the root, a loop, or a name that does not
+  lead to the regular file `/usr/lib/systemd/systemd`.
+- Point 3, not in this PR: a missing object behind a library of systemd lets the exec succeed, then PID 1 dies and the
+  kernel panics and waits (no `panic=`). Restarting there needs a panic timeout, which would also change how a panic in
+  the session behaves; a follow-up.
+- The lab (E-231 step 9): `tgos-verity-migrate` now prints line by line, so each phase has its own time in the journal.

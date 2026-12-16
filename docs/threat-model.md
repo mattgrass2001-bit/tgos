@@ -280,7 +280,9 @@ Residuals:
   of the processes recorded at the drop, 15 s at most; one that stays still fails PM-2 (VIRTUAL, E-073,
   [record](../evidence/fixes/real-pc/status/README.md)). An independent prover repeated it with real processes (UNIT, E-077).
 - A second possible holder since [D-056](decisions.md#d-056): the `smartctl` of `tgos-disk-health`, if it is still
-  waiting in the kernel for a SATA disk that does not answer when the lock is set. PM-2 fails until it ends.
+  waiting in the kernel for a SATA disk that does not answer when the lock is set. PM-2 fails until it ends. Since
+  [D-129](decisions.md#d-129) (`dev`) the initramfs runs that `smartctl` before its own lock, and one left waiting makes
+  the deployment's measurement say unpinned.
 - Tools that need `CAP_SYS_RAWIO` fail in protected mode (some smartctl/hdparm passthrough, MSR reads), and a program
   file that carries it as a forced file capability does not start at all. SATA disks' health is read once at each
   start, before the drop ([D-056](decisions.md#d-056)).

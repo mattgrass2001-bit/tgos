@@ -479,7 +479,7 @@ def test_the_initrd_carries_the_lock_and_the_measurement_comes_after_it():
     assert 'inst_simple "$moddir/tgos-rawio-lock.service" "$systemdsystemunitdir/tgos-rawio-lock.service"' in setup
     assert '$SYSTEMCTL -q --root "$initdir" add-wants sysinit.target tgos-rawio-lock.service' in setup
     assert '"$initdir/usr/libexec/tgos-rawio-lock"' in setup                               # made executable
-    assert "inst_multiple sha256sum readlink lsattr sleep systemctl" in setup
+    assert "inst_multiple sha256sum readlink lsattr sleep systemctl smartctl" in setup
     s = _settings(PIN / "tgos-measure-deployment.service")
     assert "tgos-rawio-lock.service" in next(x for x in s if x.startswith("After=")).split()
 
@@ -489,7 +489,7 @@ _INSTALL = r"""
 set -euo pipefail
 moddir=$1 initdir=$2 systemdsystemunitdir=/usr/lib/systemd/system
 inst_multiple() { printf '%s\n' "$@" >> "$initdir/.inst_multiple"; }
-inst_simple() { mkdir -p "$initdir$(dirname "$2")"; cp "$1" "$initdir$2"; }
+inst_simple() { local dst=${2:-$1}; mkdir -p "$initdir$(dirname "$dst")"; cp "$1" "$initdir$dst"; }
 derror() { echo "derror: $*" >&2; }
 fake_systemctl() {   # -q --root DIR add-wants TARGET UNIT, as dracut's $SYSTEMCTL is called
     [ "$1 $2 $4" = "-q --root add-wants" ] || { echo "unexpected systemctl $*" >&2; return 1; }
@@ -534,18 +534,19 @@ def test_the_initramfs_restarts_instead_of_freezing_as_installed(tmp_path):
 def test_the_install_step_installs_and_starts_every_piece(tmp_path):
     """The lock, the measurement and the config unit are in the tree, executable, and wanted by their targets."""
     tree = installed_tree(tmp_path)
-    for prog in ("tgos-measure-deployment", "tgos-pin-config", "tgos-pcr-cap", "tgos-rawio-lock"):
+    for prog in ("tgos-measure-deployment", "tgos-pin-config", "tgos-pcr-cap", "tgos-rawio-lock", "tgos-initrd-smart"):
         p = tree / "usr/libexec" / prog
         assert p.is_file() and os.access(p, os.X_OK), prog
     wants = {(p.parent.name, p.name) for p in (tree / "etc/systemd/system").glob("*.wants/*")}
     assert wants == {("initrd-root-fs.target.wants", "tgos-pin-config.service"),
                      ("initrd.target.wants", "tgos-measure-deployment.service"),
-                     ("sysinit.target.wants", "tgos-rawio-lock.service")}
-    for unit in ("tgos-measure-deployment.service", "tgos-pin-config.service", "tgos-rawio-lock.service",
+                     ("sysinit.target.wants", "tgos-rawio-lock.service"),
+                     ("sysinit.target.wants", "tgos-initrd-smart.service")}
+    for unit in ("tgos-measure-deployment.service", "tgos-pin-config.service", "tgos-rawio-lock.service", "tgos-initrd-smart.service",
                  "systemd-pcrphase-initrd.service.d/tgos-protected.conf", "emergency.service.d/tgos-pcr-cap.conf",
                  "rescue.service.d/tgos-pcr-cap.conf", "dracut-emergency.service.d/tgos-pcr-cap.conf"):
         assert (tree / "usr/lib/systemd/system" / unit).is_file(), unit
-    assert {"sha256sum", "readlink", "lsattr", "sleep", "systemctl"} <= set(
+    assert {"sha256sum", "readlink", "lsattr", "sleep", "systemctl", "smartctl"} <= set(
         (tree / ".inst_multiple").read_text().split())
 
 
@@ -644,3 +645,56 @@ def test_the_init_check_reads_the_paths_systemd_runs():
     assert loop in text
     assert text.index(loop) < text.index('out=$(sha256sum -b < "$cfs")')
     assert '{ : < "$init"; }' in text and '[ -f "$init" ]' in text
+
+
+# --- release review point 2: the init the initrd opens is the one systemd runs ------------------------------------------------
+def _image(tmp_path: Path, sbin: str = "usr/sbin", init: str = "../lib/systemd/systemd", systemd: str = "file") -> Path:
+    root = tmp_path / "image"
+    (root / "usr/lib/systemd").mkdir(parents=True)
+    (root / "usr/sbin").mkdir(parents=True)
+    if sbin:
+        (root / "sbin").symlink_to(sbin)
+    (root / "usr/sbin/init").symlink_to(init)
+    if systemd == "file":
+        (root / "usr/lib/systemd/systemd").write_bytes(b"\x7fELF")
+    elif systemd == "link":
+        (root / "usr/lib/systemd/systemd-real").write_bytes(b"\x7fELF")
+        (root / "usr/lib/systemd/systemd").symlink_to("/usr/lib/systemd/systemd-real")
+    return root
+
+
+def test_fedoras_relative_init_links_pass(tmp_path):
+    from tgos.policy.deployment import init_link_problems, resolve_in_root
+    root = _image(tmp_path)
+    assert init_link_problems(root) == []
+    assert resolve_in_root(root, "sbin/init") == "usr/lib/systemd/systemd"
+
+
+@pytest.mark.parametrize("kw, why", [
+    ({"init": "/usr/lib/systemd/systemd"}, "absolute link"),                     # in the initrd: the initrd's own systemd
+    ({"sbin": "/usr/sbin"}, "absolute link"),
+    ({"init": "../lib/systemd/other"}, "leads to"),
+    ({"init": "../../../../lib/systemd/systemd"}, "above the image's root"),
+    ({"systemd": "missing"}, "not a regular file"),
+    ({"systemd": "link"}, "absolute link"),
+])
+def test_an_init_the_initrd_could_not_check_stops_the_build(tmp_path, kw, why):
+    from tgos.policy.deployment import init_link_problems
+    problems = init_link_problems(_image(tmp_path, **kw))
+    assert problems and any(why in p for p in problems), problems
+
+
+def test_a_link_loop_is_a_problem_not_a_hang(tmp_path):
+    from tgos.policy.deployment import init_link_problems
+    root = _image(tmp_path, init="init2")
+    (root / "usr/sbin/init2").symlink_to("init")
+    assert any("more than 16" in p for p in init_link_problems(root))
+
+
+def test_the_image_build_checks_the_init_links():
+    build = (ROOT / "image/build/build.sh").read_text()
+    assert "from tgos.policy.deployment import init_link_problems" in build
+    assert '+ init_link_problems(Path("/"))' in build
+    from tgos.policy.deployment import INIT_NAMES
+    text = (PIN / "tgos-measure-deployment.sh").read_text()
+    assert "for init in " + " ".join(f"/sysroot/{n}" for n in INIT_NAMES) + "; do" in text

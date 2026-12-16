@@ -260,12 +260,15 @@ import os, sys
 from pathlib import Path
 sys.path.insert(0, "/usr/lib/tgos/src")
 from tgos.policy.bootfiles import IMAGES, BootFilesList, check_image_root, image_boot_files
+from tgos.policy.deployment import init_link_problems
 listed = BootFilesList.load("/usr/lib/tgos/data/reference/boot-files.json")
 image = IMAGES[os.environ["TGOS_VARIANT"]]
 for b in image_boot_files(Path("/")):
     print(image, b["kernel_version"], "vmlinuz", b["vmlinuz_sha256"], "authenticode", b["vmlinuz_authenticode_sha256"],
           "initramfs", b["initrd"][0]["sha256"])
-problems = list(listed.skipped) + check_image_root(Path("/"), image, listed)
+# KI-152: the initrd opens the system's init before it measures a pinned word; that is the file systemd runs only while the
+# links stay relative (in the initrd the system is at /sysroot).
+problems = list(listed.skipped) + check_image_root(Path("/"), image, listed) + init_link_problems(Path("/"))
 for p in problems:
     print("boot files:", p, file=sys.stderr)
 print(f"{len(listed)} entries in {listed.source}; {len(problems)} problems")

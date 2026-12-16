@@ -282,4 +282,7 @@ def _write(path: Path, text: str) -> None:
 
 
 if __name__ == "__main__":
+    # Line by line, so that each phase reaches the journal when it happens, with its own time (block-buffered under
+    # systemd, all lines got the time of the exit; E-231 step 9, VIRTUAL).
+    sys.stdout.reconfigure(line_buffering=True)
     sys.exit(main())

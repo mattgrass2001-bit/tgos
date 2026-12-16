@@ -527,3 +527,10 @@ def test_an_object_is_looked_at_before_it_is_opened(tmp_path, monkeypatch):
     flags = opened[0][1]
     assert flags & os.O_NOCTTY and flags & os.O_NOFOLLOW and flags & os.O_NONBLOCK
 
+
+
+def test_each_line_reaches_the_journal_when_it_is_printed():
+    """E-231 step 9 (VIRTUAL): under systemd stdout is a pipe, and Python buffers it, so every line got the time of the exit."""
+    text = (FILES / "usr/libexec/tgos/tgos-verity-migrate").read_text()
+    tail = text[text.index('if __name__ == "__main__":'):]
+    assert tail.index("sys.stdout.reconfigure(line_buffering=True)") < tail.index("sys.exit(main())")

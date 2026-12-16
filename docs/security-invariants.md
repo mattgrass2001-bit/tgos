@@ -538,7 +538,9 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   before the drop with `CAP_SYS_RAWIO` as its only capability, `/sys` read-only (so it cannot change an IOMMU group's
   type) and only its own directory writable (not `/run/tgos`). Its program has ended before the drop: the hardening
   unit is ordered after it, and the program bounds itself to about 12.5 s. A `smartctl` it left behind, stuck on a disk
-  that does not answer, is recorded as a holder and fails PM-2 like any other. A task whose user namespace cannot be read
+  that does not answer, is recorded as a holder and fails PM-2 like any other. Since D-129 (`dev`) the initramfs reads the
+  disks just before its own lock (`tgos-initrd-smart.service`, the same sandbox), and `tgos-disk-health` in the real root,
+  without the capability, only judges the answers. A task whose user namespace cannot be read
   counts as a holder (fail closed); since 0.1.8 not one that has ended during the scan (ENOENT or ESRCH and no `/proc`
   entry any more, audit L-3). Since [D-129](decisions.md#d-129) (on `dev`, unreleased), TGOS's initramfs makes the same
   drop first, before udev and the boot splash, and the real root's unit finds the capability gone.

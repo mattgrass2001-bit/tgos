@@ -1674,6 +1674,11 @@ Open decisions that only the project's owner can take are not recorded here unti
   (smartctl's own command timeout is 60 s), still holds the capability at the drop: it is recorded as a holder and PM-2
   fails until it ends (fails closed, INV-13). A disk that did not answer is shown as a warning. USB disks are not read
   (their bridges vary). udisks still logs its failures every 10 minutes.
+- **Later:** since [D-129](#d-129) (E-264, `dev`) TGOS's initramfs takes the capability from PID 1's bounding set before
+  udev, so no process in the real root has it. The initramfs then reads the SATA disks itself just before
+  (`tgos-initrd-smart.service` in `99tgos-pin`, the same command, limits and sandbox), and `tgos-disk-health` in the real
+  root judges its answers into the same result file. A `smartctl` left behind is then seen by the deployment's
+  measurement (the start is measured as unpinned) instead of PM-2. **[UNTESTED]** at a real start.
 - **Evidence:** [image/files/usr/libexec/tgos/tgos-disk-health](../image/files/usr/libexec/tgos/tgos-disk-health),
   [tests/test_disk_health.py](../tests/test_disk_health.py); E-124, [record](../evidence/fixes/disk-health/README.md)
   with the independent review. Not yet seen at a real start.
@@ -4250,6 +4255,15 @@ Open decisions that only the project's owner can take are not recorded here unti
   - Programs in the initrd that send raw SCSI or ATA commands lose them on protected starts. udev in the real root
     already runs without them there. udev's `ata_id` in the initrd may then give SATA disks no serial, and so no
     `/dev/disk/by-id/ata-*` names there **[UNTESTED]**. The protected entry names its root by UUID or label (D-125).
+  - The health of SATA disks ([D-056](#d-056)) can no longer be read in the real root: `tgos-disk-health` there has no
+    capability either. So the initrd reads it just before the lock (`tgos-initrd-smart.service`, the same `smartctl`
+    command, limits and sandbox as D-056's unit), its answers go to `/run/tgos-initrd-smart`, and `tgos-disk-health` in
+    the real root judges them and writes the same result file (found in the release thread's review of PR 178). The disks
+    are there before udev: `ahci`, `libata` and `sd_mod` are built into the kernel, and the kernel ends its asynchronous
+    probing before it runs the initrd's init. A disk behind a controller that only udev loads is not read ("unknown"). The
+    reads delay udev and the boot splash, at most about 12.5 s when disks do not answer. A `smartctl` left waiting in the
+    kernel still holds the capability when the deployment is measured, so the start is measured as unpinned (fails closed).
+    **[UNTESTED]** in a VM and on a PC.
   - The real root's `tgos-protected-hardening.service` finds the capability gone and records "not needed (already
     dropped)". Its self-test, its sysctl and its result file are unchanged.
   - The remote residual of R2 closes when K-11 counts.

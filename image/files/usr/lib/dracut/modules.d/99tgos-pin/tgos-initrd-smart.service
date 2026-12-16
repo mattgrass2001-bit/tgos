@@ -1,0 +1,46 @@
+[Unit]
+Description=TGOS: read the health of SATA disks before the capability lock
+# D-056, D-129. A SATA disk's health (SMART) needs CAP_SYS_RAWIO, which tgos-rawio-lock takes from PID 1's bounding set for the
+# whole start, before udev. This unit reads it once just before; the lock is ordered after it and starts when it has ended.
+# The program bounds itself (12 s for all disks) and does not wait for a smartctl that waits in the kernel for a disk that does
+# not answer (KillMode=process): such a smartctl still holds the capability when tgos-measure-deployment looks, and the start
+# is then measured as unpinned (fails closed). tgos-disk-health in the real root judges the answers and warns on the desktop.
+DefaultDependencies=no
+ConditionPathExists=/etc/initrd-release
+ConditionKernelCommandLine=tgos.mode=protected
+After=systemd-journald.socket
+Before=tgos-rawio-lock.service sysinit.target initrd-switch-root.target shutdown.target
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/tgos-initrd-smart
+TimeoutStartSec=20
+TimeoutStopSec=5
+TimeoutStopFailureMode=kill
+KillMode=process
+# As tgos-disk-health.service in 0.1.8: it may open the sd disks and send them ATA commands (CAP_SYS_RAWIO: any command,
+# writes included; the program sends only read commands), and write its own directory, which /run carries into the real
+# root (RuntimeDirectoryPreserve=). /sys is read-only for it, so it cannot change an IOMMU group's type; no network, no
+# other capability. PrivateTmp= is left out: it would order the unit after systemd-tmpfiles-setup, which comes after udev.
+RuntimeDirectory=tgos-initrd-smart
+RuntimeDirectoryMode=0755
+RuntimeDirectoryPreserve=yes
+ProtectSystem=strict
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectHome=yes
+ProtectControlGroups=yes
+PrivateNetwork=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=CAP_SYS_RAWIO
+DevicePolicy=closed
+DeviceAllow=block-sd r
+DeviceAllow=/dev/null rw
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
