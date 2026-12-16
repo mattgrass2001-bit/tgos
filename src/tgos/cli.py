@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -245,6 +246,39 @@ def _signed_verdict(result: dict) -> str:
             f"hardware_trust: {trust if isinstance(trust, str) else 'MISSING'}")
 
 
+# E-261, D-128: the bases on which a check's pass is bound by the TPM: the replayed, quote-bound log ("measured"), the EK
+# chain, credential and quote ("tpm"), and a measured request whose attester report can only add a failure (D-023).
+# "attester-reported" alone (PM-2) is the attester's word, and "runtime" is a local reading; neither proves a pass.
+TPM_BOUND_BASES = ("measured", "tpm", "measured+attester-reported")
+CHECK_ID = re.compile(r"[A-Z]{1,6}-[0-9]{1,3}")
+
+
+def _requirement_problems(result: dict, require_met: bool, require_pass: list[str]) -> list[str]:
+    """What the signed result lacks for --require-met and each --require-pass CHECK (empty when it has all)."""
+    problems = []
+    verdicts = result.get("verdicts") if isinstance(result.get("verdicts"), dict) else {}
+    if require_met:
+        eac = verdicts.get("eac_linux_v2_platform_requirements")
+        state = eac.get("state") if isinstance(eac, dict) else None
+        trust = verdicts.get("hardware_trust")
+        if state != "met" or trust != "physical":
+            problems.append(f"--require-met asks for the verdict 'met' on a 'physical' TPM, and the result says "
+                            f"{state!r:.40} on {trust!r:.40}")
+    checks = result.get("checks") if isinstance(result.get("checks"), list) else []
+    for cid in require_pass:
+        found = [c for c in checks if isinstance(c, dict) and c.get("id") == cid]
+        if len(found) != 1:
+            problems.append(f"{cid} is in the result {len(found)} times, and --require-pass needs it once")
+            continue
+        status, basis = found[0].get("status"), found[0].get("basis")
+        if status != "pass":
+            problems.append(f"{cid} is {status!r:.40}, not 'pass'")
+        elif basis not in TPM_BOUND_BASES:
+            problems.append(f"{cid} passed on the basis {basis!r:.40}, which the TPM does not bind: the attester's own "
+                            "report can add a failure but never prove a pass (D-023, D-128)")
+    return problems
+
+
 def cmd_verify_result(args) -> int:
     import base64
     import time
@@ -263,6 +297,11 @@ def cmd_verify_result(args) -> int:
                             ("--expect-ek-pseudonym", args.expect_ek_pseudonym)):
             if value is not None and not value.strip():
                 raise ValueError(f"{flag} is empty, so it would check nothing")
+        # E-261: a requirement spelled so that no check could ever meet it is the caller's mistake, not a verdict
+        require_pass = list(dict.fromkeys(args.require_pass or []))
+        for cid in require_pass:
+            if not CHECK_ID.fullmatch(cid):
+                raise ValueError(f"--require-pass {cid!r:.40} names no check (one id per option, as K-10 or PM-1)")
         want_challenge = base64.b64encode(bytes.fromhex(args.challenge)).decode() if args.challenge is not None else None
     except (OSError, ValueError) as exc:
         print(f"cannot check {args.file}: {exc}", file=sys.stderr)
@@ -293,18 +332,20 @@ def cmd_verify_result(args) -> int:
         want = getattr(args, flag)
         if want and str(subject.get(key, "")).lower() != want.strip().lower():
             problems.append(f"subject.{key} is {subject.get(key)!r}, expected {want.strip().lower()!r}")
+    problems += _requirement_problems(r, args.require_met, require_pass)
     if problems:
         print("signature valid (pinned key) but " + "; ".join(problems) + f"; {_signed_verdict(r)}")
         return 1
     checked = [n for n, v in (("challenge", want_challenge), ("AK name", args.expect_ak_name),
                               ("EK pseudonym", args.expect_ek_pseudonym)) if v]
+    required = (["verdict met on a physical TPM"] if args.require_met else []) + [f"{c} pass" for c in require_pass]
     # Review RA4-5 (fourth audit, D-123): a verifier in 'report' mode marks a pseudonym that the quote's qualifiedSigner
     # did not tie to the AK. The key behind it is still in the attesting TPM (it activated the credential), so a match
     # still names that key; but the same TPM can have another pseudonym, so a ban list by pseudonym is not complete.
     unbound = ("; note: subject.ek_pseudonym_bound is false (a verifier in 'report' mode could not tie this pseudonym "
                "to the AK; the same TPM can have another pseudonym)") if subject.get("ek_pseudonym_bound") is False else ""
     print("signature valid (pinned verifier key)" + (f"; {', '.join(checked)} as expected" if checked else "")
-          + f"; {lifetime_text}{unbound}; {_signed_verdict(r)}")
+          + (f"; required: {', '.join(required)}" if required else "") + f"; {lifetime_text}{unbound}; {_signed_verdict(r)}")
     return 0
 
 
@@ -386,12 +427,19 @@ def main(argv: list[str] | None = None) -> int:
     s.set_defaults(fn=cmd_verifier)
     s = sub.add_parser("verify-result", help="check the signature on a saved attestation result",
                        epilog="Exit codes: 0 valid for the pinned key, within its signed lifetime (and all --challenge/"
-                              "--expect-* match), 1 invalid, expired, no valid expires_at, or mismatch, 2 unreadable "
-                              "input, 5 no verifier key pinned (unauthenticated).")
+                              "--expect-* match and every --require-* holds), 1 invalid, expired, no valid expires_at, "
+                              "mismatch, or a requirement not met, 2 unreadable input, 5 no verifier key pinned "
+                              "(unauthenticated). Without --require-*, 0 says nothing about the verdict.")
     s.add_argument("file"); s.add_argument("--public-key", help="the verifier's Ed25519 public key (base64) to authenticate against")
     s.add_argument("--challenge", help="the relying-party challenge (hex) the result must carry")
     s.add_argument("--expect-ak-name", help="the AK Name (hex, as in result.subject.ak_name) the result must name")
     s.add_argument("--expect-ek-pseudonym", help="the EK pseudonym (hex, result.subject.ek_pseudonym) the result must name")
+    s.add_argument("--require-met", action="store_true",
+                   help="the signed verdict must be 'met' with hardware_trust 'physical'")
+    s.add_argument("--require-pass", action="append", metavar="CHECK",
+                   help="this check (for example K-10) must be in the result once, with the status 'pass' on a basis the "
+                        "TPM binds (not 'attester-reported'); repeat for more. An unchanged TGOS release on its "
+                        "protected entry: --require-pass PM-1 --require-pass K-10")
     s.set_defaults(fn=cmd_verify_result)
     from . import bootentries as _be, mode as _mode  # light modules (no third-party imports)
     s = sub.add_parser("mode", help="show or switch the boot mode (Protected Gaming Mode / General developer mode)")
