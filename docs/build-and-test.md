@@ -543,12 +543,16 @@ recorded. **[UNTESTED]**: no release has been made this way yet.
 
    Since [D-115](decisions.md#d-115), also list each image's deployment for K-11 ([D-121](decisions.md#d-121)):
    `data/reference/deployments.json` is inside the image, so a release cannot name its own deployment there. The release
-   run deployed the tested images in lab VMs (step 2 on `tgos-dev`, step 4 on `tgos-iso`). On such a VM, a copy of
-   `tools/deployments.py` (its `read` needs only Python's standard library) run as `sudo python3 -I deployments.py read`
-   names each deployment's image, version and build id, the SHA-256 of its `.ostree.cfs`, and which one is booted. Keep its
-   output as `evidence/M5/VERSION/deployments.txt`; the updated VM and the fresh installation must show the same digest
-   for an image. (`lab/release-test.sh` and `lab/image-install-test.sh` are to record it themselves; until they do, it is a
-   step by hand.) Then, on `dev`:
+   run deployed the tested images in lab VMs: `lab/release-all.sh`'s step 2 (`lab/release-test.sh`, `tgos-dev`, updated
+   to the desktop image, and to the NVIDIA image in its `nvidia` stage, which ends by reverting the VM) and step 4
+   (`lab/image-install-test.sh`, `tgos-iso`, a fresh installation of the desktop image; the ISO holds only that one). On
+   such a VM, a copy of `tools/deployments.py` (its `read` needs only Python's standard library) run as
+   `sudo python3 -I deployments.py read` names each deployment's image, version and build id, the SHA-256 of its
+   `.ostree.cfs` (`cfs_sha256`), and which one is booted. Keep its output as `evidence/M5/VERSION/deployments.txt`. For
+   `tgos` the updated VM and the fresh installation must show the same digest; for `tgos-nvidia` the `nvidia` stage is the
+   only source, so read it before the revert. (`lab/release-test.sh` and `lab/image-install-test.sh` are to record it
+   themselves; until they do, it is a step by hand.) Then, on `dev`, with HEX the booted deployment's `cfs_sha256` from
+   `deployments.txt` (for `tgos`, the value both VMs showed):
 
    ```
    python3 -I tools/deployments.py add --image tgos --release VERSION --cfs-sha256 HEX
@@ -557,9 +561,9 @@ recorded. **[UNTESTED]**: no release has been made this way yet.
    ```
 
    With a VM's disk mounted on the lab host, `add --sysroot MOUNTED_ROOT` reads the digest itself and refuses a build whose
-   build id is not `release`, another image or another version (E-259). A fresh `bootc install-to-filesystem` (never started) and an update
-   to the same lab build gave the same `.ostree.cfs` (E-231 step 6, VIRTUAL); an install from the ISO is not shown. **[UNTESTED]**: no release has been listed this way yet, and the tool has not run
-   on a TGOS system.
+   build id is not `release`, another image or another version (E-259). A fresh `bootc install-to-filesystem` (never
+   started) and an update to the same lab build gave the same `.ostree.cfs` (E-231 step 6, VIRTUAL); an install from the
+   ISO is not shown. **[UNTESTED]**: no release has been listed this way yet, and the tool has not run on a TGOS system.
 5. Try the version on one PC: `sudo bootc switch --enforce-container-sigpolicy ghcr.io/OWNER/tgos:VERSION`
    **[UNTESTED]**: no run of this step is on record.
 6. "Run workflow" by hand with `version` set to the version. For 0.1.7, run 48602246947 moved `stable` of both images at
