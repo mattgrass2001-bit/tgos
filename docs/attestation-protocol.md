@@ -272,7 +272,7 @@ over a wrong or guessed nonce is refused; it does not become a signed `not_met`.
     "verifier": { "name":"tgos-dev-verifier", "version":"...", "mode":"DEVELOPMENT" },
     "disclaimer": "Result of the TGOS DEVELOPMENT verifier ... NOT an attestation accepted by Epic Games / Easy Anti-Cheat ...",
     "issued_at": 1796916539, "expires_at": 1796917139, "session_id": "<id>",
-    "subject": { "ek_pseudonym":"<32 hex>", "ak_name":"<hex>", "note":"..." },
+    "subject": { "ek_pseudonym":"<32 hex>", "ek_pseudonym_bound":true|false, "ak_name":"<hex>", "note":"..." },
     "relying_party_challenge": "<b64|null>",
     "platform": { "tpm_trust":"physical|virtual|untrusted", "tpm_manufacturer":"...", "tpm_model":"...",
                   "ek_chain":[...], "virtualization":"...", "kernel":"...", "os":"...",
@@ -307,7 +307,12 @@ DER SubjectPublicKeyInfo of the EK's public key. One TPM therefore has one pseud
 since E-246 the verifier takes only the TCG RSA 2048 EK of template L-1, of which a TPM has one (the TPM derives it from
 its endorsement seed and the template), and refuses an ECC EK or another template, such as the high-range RSA template
 H-1, at session start ([D-123](decisions.md#d-123); before, a TPM with three certified EKs had three
-pseudonyms, [KI-148](known-issues.md)).
+pseudonyms, [KI-148](known-issues.md)). This needs the qualifiedSigner check: the template rule reads the area the client
+sends, and only the AK's Qualified Name under the EK, in the quote, ties that area to a key in the TPM. `tgos verifier`
+enforces the check by default. A verifier in `report` mode gives one TPM's high-range key, presented in an L-1-shaped
+area, a second pseudonym, and says so: `subject.ek_pseudonym_bound` is true only when the quote's qualifiedSigner names
+the AK under the presented EK (since E-251; results of older verifiers have no such field). `tgos verify-result` adds a
+note when it is false; a matching pseudonym still names a key in the attesting TPM, which activated the credential.
 **Every pseudonym changed value once with this version**, also for a verifier that keeps its key: an
 `--expect-ek-pseudonym` value that a relying party saved earlier, a ban or rate list by pseudonym and the `ek_pseudonym` in a
 verifier's `audit.jsonl` must be renewed (the version 1 pseudonyms in `evidence/` stay as recorded). `relying_party_challenge` repeats the challenge of

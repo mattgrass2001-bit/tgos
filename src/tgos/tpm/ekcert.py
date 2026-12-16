@@ -629,8 +629,10 @@ CHAIN_KEY_CURVES = frozenset({"secp256r1", "secp384r1", "secp521r1"})
 def _slow_key(cert: x509.Certificate) -> str:
     """Audits A-2 and A4-1: why a TPM-supplied chain certificate's key is not used to verify signatures, or "". An
     allow-list: RSA with the public exponent 65537 and at most 4096 bits, or EC on P-256, P-384 or P-521, the key types of
-    every TPM maker's CA in data/tpm-roots (E-246, E-251). Any other key (a DSA key of 10,000 bits costs about 11 ms per
-    check, an RSA 2048 key 0.03 ms) is ignored, so a request cannot make the chain walk slow with keys no maker uses."""
+    every TPM maker's CA in data/tpm-roots (E-246, E-251). Any other key that the library can read (a DSA key of 10,000
+    bits costs about 11 ms per check, an RSA 2048 key 0.03 ms) is ignored, so a request cannot make the chain walk slow
+    with keys no maker uses. A key the library cannot read is left in: its signature check fails at once (about 1 us,
+    review RA4-6)."""
     try:
         pk = cert.public_key()
     except Exception:  # noqa: BLE001 - an unreadable key is refused by the walk's own checks

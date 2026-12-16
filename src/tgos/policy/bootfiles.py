@@ -17,11 +17,13 @@ file digest occurs exactly once in PCR 9; directly after it come the initrd dige
 holds nothing after them. GRUB's `initrd` command is the last thing it measures before it boots, so a second cpio after the
 initrd (an initrd that overrides files), an exchanged initrd, the kernel read twice, or anything extended into PCR 9 after
 boot fails. And after the kernel's command line GRUB ran exactly one command, its `initrd` command (PCR 8, digest-bound),
-naming as many files as the entry has, all on the kernel image's device, so the files cannot be read by another command,
-or by an `initrd` command that then fails (review RB-5, KI-147, audit B4-2: initrd_command_problem()). GRUB's menu code
-reads files without a measured command when its graphical terminal is active, so PCR 8 must not name gfxterm anywhere
-(audit B4-1, D-124: graphical_menu_problem()). A PASS still does not prove that the `initrd` command read the files: it
-shows that no reader that GRUB measures or that was found in its source did. Shown on genuine
+naming as many files as the entry has, all on the kernel image's device and none on a network, so the files cannot be read
+by another command, or by an `initrd` command that then fails (review RB-5, KI-147, audit B4-2: initrd_command_problem()).
+Two ways were found for GRUB to read files without a measured command: its graphical menu reads a theme file, and its
+rescue mode runs commands unmeasured. So PCR 8 must not name 'gfxterm' or 'normal_exit' anywhere (audit B4-1, review
+RA4-1, D-124: unmeasured_path_problem()). A PASS does not prove that the `initrd` command read the files: it shows that no
+reader that GRUB measures did, and that the two unmeasured paths found in GRUB's source were not opened. Others may exist
+(KI-149). Shown on genuine
 lab boots (VIRTUAL): the vectors in tests/vectors/tgos-dev-* (the base of 0.1.6 and 0.1.7) and the 0.1.8 lab vector
 (evidence/M5/0.1.8/handoff-8c/vectors-7.3.6) carry exactly the digests of the published images' files.
 
@@ -222,6 +224,12 @@ PLAIN_PATH_START = ("/", "(")
 UNMEASURED_DEVICES = frozenset({"memdisk", "proc"})
 
 
+# Review RA4-1: the network devices of GRUB's net module (net/net.c grub_net_open_real: '(<protocol>,<server>)', and
+# '(pxe)' or '(pxe:<server>)' for TFTP). A server can answer the same name differently on each read; TGOS never boots its
+# kernel or its initrd from a network.
+NETWORK_DEVICES = frozenset({"http", "https", "tftp", "pxe"})
+
+
 def grub_device(path: str) -> str:
     """The device part of a GRUB file name: '(hd0,gpt3)' for '(hd0,gpt3)/boot/...', '' for a name on $root ('/boot/...').
     A '(' without its ')' gives the whole name, which matches no other device."""
@@ -231,20 +239,35 @@ def grub_device(path: str) -> str:
     return path if end < 0 else path[:end + 1]
 
 
-def graphical_menu_problem(graphical_terminal: list[str]) -> str:
-    """Audit B4-1 (fourth audit, 2026-12-16; D-124): "" unless PCR 8 shows a GRUB command naming the graphical terminal.
-    With gfxterm active and the variable 'theme' set (by a measured command, or from grubenv through 'load_env'), GRUB's
-    menu code (normal/menu.c menu_init -> gfxmenu) opens the theme file whenever it draws a menu: the TPM verifier measures
-    that file into PCR 9, and no command is measured into PCR 8. After an 'initrd' command that opened nothing (a missing
-    file fails before anything is measured), a menu drawn again reads the published initrd as a "theme", and an entry that
-    runs no command line ('for x in $nothing; do true; done') lets menu.c run its unmeasured implicit 'boot': the kernel
-    starts with no initrd while PCR 8 and PCR 9 look like TGOS's boot. Only gfxterm draws a full-screen menu, so a boot
-    without it leaves no such reader; TGOS's own boot entries never select it."""
-    if not graphical_terminal:
+def device_name(path: str) -> str:
+    """The disk or protocol name of a GRUB file name's device: 'hd0' for '(hd0,gpt3)/x', 'http' for '(http,host)/x',
+    'pxe' for '(pxe:host)/x', '' for a name on $root. GRUB splits a disk name from its partition at the first ','
+    (kern/disk.c) and compares disk names with strcmp, so no other spelling opens memdisk or proc."""
+    inner = grub_device(path)[1:].removesuffix(")")
+    name = inner.split(",", 1)[0]
+    return "pxe" if name.startswith("pxe:") else name
+
+
+def unmeasured_path_problem(unmeasured_paths: list[str]) -> str:
+    """Audit B4-1 and review RA4-1 (fourth audit, 2026-12-16; D-124): "" unless PCR 8 shows a GRUB command with a word
+    of measured.UNMEASURED_PATH_WORDS. Read in Fedora 45's GRUB source (rhboot fedora-45); no GRUB was run for this.
+    - 'gfxterm': with the graphical terminal active and the variable 'theme' set, GRUB's menu code (normal/menu.c
+      menu_init -> gfxmenu, gfxmenu/theme_loader.c) opens the theme file whenever it draws a menu; the TPM verifier
+      measures it into PCR 9, and no command is measured into PCR 8. After an 'initrd' command that opened nothing (a
+      missing file fails before anything is measured), a menu drawn again reads the published initrd as a "theme", and an
+      entry that runs no command line ('for x in $nothing; do true; done') lets menu.c run its unmeasured implicit 'boot':
+      the kernel starts with no initrd while PCR 8 and PCR 9 look like TGOS's boot.
+    - 'normal_exit': ends normal mode; GRUB then runs rescue mode, whose parser measures no command. There the same
+      boot needs no menu: 'load_env -f <published initrd>' puts the digest into PCR 9 and 'boot' starts the kernel, and
+      'terminal_output gfxterm' selects the graphical terminal without the word reaching PCR 8.
+    gfxterm is the only full-screen terminal, the EFI console is registered first (kern/efi/init.c), and normal_exit is the
+    only command that ends normal mode (normal/main.c). TGOS's own boot entries use neither word."""
+    if not unmeasured_paths:
         return ""
-    return (f"PCR 8 shows GRUB's graphical terminal ({', '.join(graphical_terminal[:3])}): its menu code can read a file, "
-            "and so measure it into PCR 9, without a measured command, so the files after the kernel need not be what the "
-            "'initrd' command gave the kernel")
+    return (f"PCR 8 shows a GRUB command that opens a way to read files without a measured command "
+            f"({', '.join(unmeasured_paths[:3])}): the graphical menu ('gfxterm') reads a theme file, and rescue mode "
+            "(after 'normal_exit') runs commands that PCR 8 does not show, so the files after the kernel need not be what "
+            "the 'initrd' command gave the kernel")
 # The commands of Fedora's x86_64 EFI GRUB that load an initrd (grub-core/loader/i386/efi/linux.c registers 'initrd' and
 # 'initrdefi'; 'initrd16' exists only in the BIOS build, review RK-1). A subset of measured.GRUB_INITRD_LOADS.
 GRUB_INITRD_WORDS = frozenset({"initrd", "initrdefi"})
@@ -261,12 +284,16 @@ def initrd_command_problem(after_kernel: list[str | None], files: int, release: 
     'newc:NAME:PATH' is refused too: Fedora's loader takes it as a file name, upstream's puts PATH into an archive as one
     file named NAME. Audit B4-2: every argument must be on the device of the kernel image that the paired 'linux' command
     opened (`kernel_image`): GRUB's verifiers skip files on the 'memdisk' and 'proc' devices (kern/verifiers.c), so such a
-    file reaches the kernel without being measured, while the kernel's own file is in PCR 9.
+    file reaches the kernel without being measured, while the kernel's own file is in PCR 9. Review RA4-1: neither the
+    kernel image nor an argument may be on a network device (a server can answer each read differently).
     What a PASS means: the files after the kernel are the published ones, and the one script command after the kernel's
-    command line was an 'initrd' command naming as many files on the kernel's device. It does not prove that this command
-    read them: GRUB also reads files outside commands (B4-1, graphical_menu_problem() refuses the reader found), and when
-    the last command of an entry fails, menu.c does not boot it; a later step does, and that step can be unmeasured. What
-    K-10 cannot see either: whether GRUB, after opening the files, could also allocate the memory and read them (RK-3)."""
+    command line was an 'initrd' command naming as many files on the kernel's local device. It does not prove that this
+    command read them: GRUB can also read files outside measured commands (B4-1, RA4-1: unmeasured_path_problem() refuses
+    the two ways found), and when the last command of an entry fails, menu.c does not boot it; a later step does, and that
+    step can be unmeasured. GRUB's menu editor (normal/menu_entry.c, Ctrl-X) boots even when the last command failed
+    (review RA4-3). What K-10 cannot see either: whether GRUB, after opening the files, could also allocate the memory and
+    read them (RK-3); with the menu editor such a failure would boot at once without an initrd. That needs an allocation to
+    fail; it was not shown."""
     first = (after_kernel[0] or "") if after_kernel else ""
     word, _, rest = first.partition(" ")
     if len(after_kernel) != 1 or word not in GRUB_INITRD_WORDS:
@@ -284,10 +311,14 @@ def initrd_command_problem(after_kernel: list[str | None], files: int, release: 
     if len(args) != files:
         return (f"GRUB's 'initrd' command after 'linux' (PCR 8) names {len(args)} file(s), but {release} boots with "
                 f"{files}: the files in PCR 9 were not all given to the kernel as its initrd")
-    unmeasured = next((a for a in args if grub_device(a)[1:].rstrip(")").split(",")[0] in UNMEASURED_DEVICES), None)
+    unmeasured = next((a for a in args if device_name(a) in UNMEASURED_DEVICES), None)
     if unmeasured is not None:
         return (f"GRUB's 'initrd' command after 'linux' (PCR 8) names {unmeasured[:80]!r}, a file on a device whose files "
                 "GRUB never measures (memdisk, proc): the kernel can get it as its initrd without PCR 9 showing it")
+    network = next((a for a in [kernel_image or "", *args] if device_name(a) in NETWORK_DEVICES), None)
+    if network is not None:
+        return (f"GRUB loaded {network[:80]!r} from a network device: a server can answer each read of a name "
+                "differently, and TGOS never boots its kernel or its initrd from a network")
     if kernel_image is not None:
         device = grub_device(kernel_image)
         other = next((a for a in args if grub_device(a) != device), None)
@@ -300,12 +331,13 @@ def initrd_command_problem(after_kernel: list[str | None], files: int, release: 
 
 def boot_files_finding(pcr9: list[tuple[int, str]], kernel_authenticode: str | None,
                        reference: BootFilesList, after_kernel: list[str | None] | None = None,
-                       graphical_terminal: list[str] | None = None, kernel_image: str | None = None) -> BootFilesFinding:
+                       unmeasured_paths: list[str] | None = None, kernel_image: str | None = None) -> BootFilesFinding:
     """Judge one boot's kernel and initrd against `reference`. `pcr9`: (event index, SHA-256 hex) of every PCR 9
     extension in log order (what replay binds); `kernel_authenticode`: the PCR 4 application GRUB had shim verify;
     `after_kernel`: the GRUB commands measured in PCR 8 after the kernel's command line (None for a measurement whose
     string is unknown), or None where no GRUB command is known (then not compared; initrd_command_problem() for the
-    rule). `graphical_terminal`: the PCR 8 commands that name gfxterm (graphical_menu_problem()); `kernel_image`: the
+    rule). `unmeasured_paths`: the PCR 8 commands with a word that opens an unmeasured path (unmeasured_path_problem());
+    `kernel_image`: the
     file the paired 'linux' command opened, whose device the initrd files must be on (B4-2)."""
     f = BootFilesFinding(ok=False, kernel_authenticode=kernel_authenticode or "")
     if not reference.entries:
@@ -355,10 +387,10 @@ def boot_files_finding(pcr9: list[tuple[int, str]], kernel_authenticode: str | N
                               f"{after[0][:16]}...) is not the published initrd of {accepted[0].label}: it was "
                               "exchanged or built on this PC (rpm-ostree initramfs --enable)")
         return f
-    problem = ((graphical_menu_problem(graphical_terminal or [])
+    problem = ((unmeasured_path_problem(unmeasured_paths or [])
                 or initrd_command_problem(after_kernel, len(match.initrd_sha256), match.label, kernel_image))
                if after_kernel is not None else "")
-    if problem:                 # RB-5, KI-147, B4-1, B4-2
+    if problem:                 # RB-5, KI-147, B4-1, B4-2, RA4-1
         f.problems.append(problem)
         return f
     f.ok, f.entry = True, match

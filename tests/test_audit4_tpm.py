@@ -304,7 +304,7 @@ def h1_area_as_the_tpm_has_it(modulus: bytes) -> s.PublicArea:
     return s.parse_public(I._tpm2b(body))
 
 
-def attest_presenting(v: Verifier, presented_public: bytes, tpm_key: I.Ek, tpm_parent: s.PublicArea) -> dict:
+def attest_presenting_signed(v: Verifier, presented_public: bytes, tpm_key: I.Ek, tpm_parent: s.PublicArea) -> dict:
     """An honest sealed protected boot. The client presents `presented_public` as its EK; the TPM activates the credential
     with `tpm_key` (its private key) and quotes with an AK created under `tpm_parent` (the TPM's real key)."""
     ak_key = rsa.generate_private_key(65537, 2048)
@@ -321,7 +321,11 @@ def attest_presenting(v: Verifier, presented_public: bytes, tpm_key: I.Ek, tpm_p
                   quoted_pcrs={"sha256": {p: pcrs[p] for p in QUOTE_PCRS}}, event_log=log_bytes,
                   uefi_variables={n: (S.VEC / "fc45-generic" / "mok" / n).read_bytes() for n in S.MOK_NAMES},
                   runtime=dict(S.protected_runtime(body), virtualization="none"), ima_log=ima_bytes)
-    return v.appraise(sess["session_id"], json.loads(ev.to_json()))["result"]
+    return v.appraise(sess["session_id"], json.loads(ev.to_json()))
+
+
+def attest_presenting(v: Verifier, presented_public: bytes, tpm_key: I.Ek, tpm_parent: s.PublicArea) -> dict:
+    return attest_presenting_signed(v, presented_public, tpm_key, tpm_parent)["result"]
 
 
 @pytest.fixture(scope="module")
@@ -436,3 +440,24 @@ def test_sound_a_self_signed_and_cross_signed_root_chains_whatever_comes_first(t
     res = ekcert.validate_ek_certificate(ek.cert, ek.area, _store(tmp_path, anchor),
                                          extra_intermediates=[c.public_bytes(DER) for c in (b_self, b_cross, issuing)])
     assert res.ok and res.trust == "physical", res.problems
+
+
+def test_a4_3_verify_result_names_an_unbound_pseudonym(two_rsa_eks, tmp_path, capsys):
+    """Review RA4-5: `tgos verify-result` says so when the verifier marked the pseudonym unbound. The exit code stays 0
+    for a matching pseudonym: the key behind it is in the attesting TPM (it activated the credential), so the match is
+    true; what the flag warns of is that the same TPM can have another pseudonym. FAILS on 5d3df91 (no flag)."""
+    from tgos import cli
+    trust, l1, h1, h1_tpm = two_rsa_eks
+    v = Verifier(trust(), S.WK, tmp_path / "state", qualified_signer="report")
+    pin = ["--public-key", v.public_key_b64]
+    for name, signed, unbound in (("L-1", attest_presenting_signed(v, l1.public, l1, l1.area), False),
+                                  ("H-1 as L-1", attest_presenting_signed(v, h1.public, h1, h1_tpm), True)):
+        f = tmp_path / f"{name}.json"
+        f.write_text(json.dumps(signed))
+        subject = signed["result"]["subject"]
+        args = ["verify-result", str(f), *pin, "--expect-ak-name", subject["ak_name"],
+                "--expect-ek-pseudonym", subject["ek_pseudonym"]]
+        assert subject["ek_pseudonym_bound"] is (not unbound), name
+        assert cli.main(args) == 0, (name, capsys.readouterr().out)
+        out = capsys.readouterr().out
+        assert ("ek_pseudonym_bound is false" in out) == unbound, (name, out)

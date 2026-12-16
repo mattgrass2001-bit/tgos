@@ -140,7 +140,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-120](#d-120) | The verifier accepts only RSA attestation keys: an elliptic-curve AK is refused, because the ECDSA and ECSchnorr signing of Intel's fTPM and ST33 TPMs before their fixes gives the key away (TPM-Fail) | accepted; UNIT (a simulated TPM with an ECDSA AK through the real verifier) | 2026-12-16 |
 | [D-121](#d-121) | A verifier check, K-11, reads which deployment the initrd reported in PCR 11 (D-115); it is shown and not counted, and it passes only for an initrd that a lab run showed to measure the deployment | accepted; UNIT (simulated logs and a simulated TPM through the real verifier); no release measures a deployment yet | 2026-12-16 |
 | [D-122](#d-122) | The protected entry turns systemd's import of system credentials off (`systemd.import_credentials=no`); K-6 counts a word that switches it back on, and not yet the word's absence | accepted; UNIT (source reading and the real evaluation of measured lines); [UNTESTED] in a booted VM (lab case E-242) | 2026-12-16 |
-| [D-123](#d-123) | The verifier takes only the TCG RSA 2048 endorsement key of template L-1, so one TPM has one `ek_pseudonym` | accepted; UNIT (the real verifier, simulated TPM keys; the lab's VIRTUAL EKs are L-1); real hardware **[UNTESTED]** | 2026-12-16 |
+| [D-123](#d-123) | The verifier takes only the TCG RSA 2048 endorsement key of template L-1, so one TPM has one `ek_pseudonym` where the quote's qualifiedSigner is checked (amended by E-251) | accepted; UNIT (the real verifier, simulated TPM keys; the lab's VIRTUAL EKs are L-1); real hardware **[UNTESTED]** | 2026-12-16 |
+| [D-124](#d-124) | K-10 fails when PCR 8 names `gfxterm` or `normal_exit`, and when an initrd file is not on the kernel's local device | accepted; UNIT on VIRTUAL vectors; GRUB's side read in its source (THEORETICAL), a real PC's GRUB configuration **[UNTESTED]** | 2026-12-16 |
 
 ## Records
 
@@ -3150,7 +3151,9 @@ Open decisions that only the project's owner can take are not recorded here unti
      withdraws; that entry's kernel file occurs exactly once among the PCR 9 extensions; directly after it come exactly
      the entry's initrd digests and nothing else; after the kernel's command line GRUB ran exactly one `initrd` command
      (PCR 8), whose arguments start like file names and are as many as the entry's initrd files (E-245 narrowed this
-     from "GRUB's last `initrd` command names as many files", [KI-147](known-issues.md));
+     from "GRUB's last `initrd` command names as many files", [KI-147](known-issues.md); [D-124](#d-124) adds that the
+     files are on the kernel image's device, which is no network, `memdisk` or `proc` device, and that no PCR 8 command
+     names `gfxterm` or `normal_exit`);
      and PCR 4, 8 and 9 are bound to the TPM. Only digests that replay binds are read: PCR 9's labels and event types are
      not. A missing or unreadable list fails (fail closed).
   3. K-10 counts in the verdict but is n/a unless the measured command line carries `tgos.mode=protected`, as PM-2.
@@ -3637,6 +3640,13 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Status:** accepted. UNIT: the real verifier with simulated TPM keys (`tests/test_tpm_identity.py`, E-246); every EK the
   lab recorded (the eight genuine VIRTUAL vectors in `tests/vectors/`, made by swtpm) is that key. No EK public area of a
   real TPM is recorded, so on real hardware this is **[UNTESTED]**.
+- **Amended (E-251, fourth audit A4-3):** the L-1 rule checks the public area that the client sends. Only the quote's
+  qualifiedSigner, which holds the AK's Qualified Name under the EK, ties those bytes to a key in the TPM. The H-1 key
+  has L-1's name algorithm and symmetric key, so the TPM activates a credential made for an L-1-shaped area that carries
+  H-1's modulus. With the qualifiedSigner check (`enforce`, the default of `tgos verifier`) such a quote fails; in
+  `report` mode (the `Verifier` class's default, for harnesses) it gave `met` and a second pseudonym. So "one TPM, one
+  pseudonym" below holds where the check is enforced. Since E-251 the result says `subject.ek_pseudonym_bound`, false
+  when the quote did not tie the pseudonym's EK to the AK, and `tgos verify-result` names a false one.
 - **Context:** `subject.ek_pseudonym` is how a relying party bans or rate-limits a TPM ([D-041](#d-041)), and the protocol
   said that one TPM has one. But a TPM carries one endorsement key per TCG template its maker certified, and the verifier
   took RSA and ECC EKs alike. The development PC's Intel PTT holds three certified EKs, RSA 2048, ECC P-256 and ECC P-384
@@ -3675,3 +3685,46 @@ Open decisions that only the project's owner can take are not recorded here unti
   [record](../evidence/fixes/tpm-identity/README.md). The template values come from the TCG EK Credential Profile for TPM
   Family 2.0, version 2.6 (the PDF named Revision 23, 16 July 2024, SHA-256 `2d184f9d858f0ab6df54a092883b9db9b01bea2fe7e310f26b542b0fb4eb54fe`), Table 2 (L-1) and
   Table 4 (H-1).
+
+### D-124
+
+**K-10 refuses GRUB's unmeasured paths: the words `gfxterm` and `normal_exit` in PCR 8, and an initrd not on the kernel's local device (2026-12-16)**
+
+- **Status:** accepted. UNIT: the genuine 0.1.8 lab boot (VIRTUAL vector) changed event by event, through `evaluate()` and
+  the real verifier (`tests/test_audit4_boot.py`, E-250). What GRUB does was read in Fedora 45's GRUB source (rhboot
+  `fedora-45`); no GRUB ran, and that Fedora's signed `grubx64.efi` keeps rescue mode open and has `gfxterm`, `gfxmenu` and
+  `http` built in is from memory (THEORETICAL). No real PC's PCR 8 list is recorded, so the absence of a false refusal on
+  real PCs is **[UNTESTED]**.
+- **Context:** K-10 ([D-106](#d-106), KI-147) passes when, after the kernel's command line, GRUB ran one `initrd` command
+  and PCR 9 shows the published initrd. That shows that the `initrd` command gave the files to the kernel only if GRUB
+  reads files after the kernel solely inside commands that it measures. The fourth audit (B4-1) and its review (RA4-1)
+  found two ways in which GRUB does not: (1) with the graphical terminal and the variable `theme`, the menu code opens the
+  theme file, measured into PCR 9, with no PCR 8 command; (2) `normal_exit` ends normal mode, and GRUB's rescue mode
+  then runs commands (`terminal_output gfxterm`, `load_env -f FILE`, `boot`) without measuring them. With either, a
+  failing `initrd` followed by an unmeasured read of the published file and an unmeasured `boot` started the kernel
+  without an initrd while K-10 passed ([KI-149](known-issues.md)). B4-2 added that GRUB never measures files on the
+  `memdisk` and `proc` devices.
+- **Decision:** K-10 fails when any PCR 8 command has the word `gfxterm` or `normal_exit`
+  (`measured.UNMEASURED_PATH_WORDS`, `bootfiles.unmeasured_path_problem()`), when an `initrd` argument is on another
+  device than the kernel image of the paired `linux` command, on `memdisk` or `proc`, and when the kernel image or an
+  argument is on a network device (`http`, `https`, `tftp`, `pxe`).
+- **Why:** both words are measured before they act. In normal mode GRUB measures each command after it has expanded the
+  words (`script/execute.c`), so a variable, a function or `eval` cannot hide them; `gfxterm` is the only terminal with a
+  full-screen menu, and it starts disabled because the EFI console registers first; `normal_exit` is the only command
+  that ends normal mode. TGOS's boot uses neither, nor a network, nor another device for its initrd (GRUB's BLS entries
+  and TGOS's own write `($root)` before both files).
+- **Rejected alternatives:**
+  1. Reading the PCR 9 labels to find which code read the file: they are not covered by the digests.
+  2. Refusing only `terminal_output gfxterm`: `insmod gfxterm`, `--append` and rescue mode show that the word, not the
+     command, is what can be checked.
+  3. Evidence from the initrd itself, measured before the owner's code runs (a TGOS initramfs that extends PCR 11, as
+     D-115 plans for the deployment): it would not depend on GRUB's paths at all, but it needs a TGOS-built initramfs,
+     which no release has. It stays the long-term answer.
+- **Consequences:** a PC whose GRUB configuration selects `gfxterm` (for example in its `console.cfg`, `user.cfg` or
+  `custom.cfg`) or runs `normal_exit` fails K-10 and is `not_met` in Protected Gaming Mode, even when it boots honestly; the
+  remedy is to remove that line. A boot from a network is never `met` in Protected Gaming Mode. The rule rests on the two
+  paths found: GRUB's source was not searched exhaustively, so another unmeasured reader may exist (KI-149, open).
+  GRUB's menu editor boots even when the last command failed (review RA4-3), so an `initrd` that fails after it measured
+  its files (review RK-3) would boot without one; that needs an allocation to fail and was not shown.
+- **Evidence:** E-250, [tests/test_audit4_boot.py](../tests/test_audit4_boot.py),
+  [record](../evidence/fixes/audit4/README.md), [audit](../evidence/audit-2026-12-16-4/README.md).

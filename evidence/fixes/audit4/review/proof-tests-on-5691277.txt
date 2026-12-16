@@ -1,0 +1,19 @@
+PASSED test_ra4_1_rescue_mode.py::test_control_the_attack_logs_name_no_graphical_terminal_and_have_k10s_shape
+PASSED test_ra4_1_rescue_mode.py::test_control_the_http_form_of_b4_1_is_refused_by_the_same_device_rule
+PASSED test_ra4_gaps.py::test_gap_another_partition_of_the_kernels_disk_is_refused[(hd0,gpt5)/x]
+PASSED test_ra4_gaps.py::test_gap_another_partition_of_the_kernels_disk_is_refused[(hd0)/x]
+PASSED test_ra4_gaps.py::test_gap_another_partition_of_the_kernels_disk_is_refused[(hd0,gpt3,msdos1)/x]
+PASSED test_ra4_gaps.py::test_gap_another_partition_of_the_kernels_disk_is_refused[(hd0,gpt30)/x]
+PASSED test_ra4_gaps.py::test_gap_k10_refuses_an_initrd_on_another_partition_of_the_kernels_disk
+PASSED test_ra4_gaps.py::test_gap_both_root_relative_is_accepted
+FAILED test_ra4_1_rescue_mode.py::test_ra4_1a_gfxterm_selected_in_rescue_mode_must_not_pass_k10[relabelled]
+FAILED test_ra4_1_rescue_mode.py::test_ra4_1a_gfxterm_selected_in_rescue_mode_must_not_pass_k10[firmware-log]
+FAILED test_ra4_1_rescue_mode.py::test_ra4_1b_rescue_mode_reader_and_boot_must_not_pass_k10[disk-relabelled]
+FAILED test_ra4_1_rescue_mode.py::test_ra4_1b_rescue_mode_reader_and_boot_must_not_pass_k10[disk-firmware-log]
+FAILED test_ra4_1_rescue_mode.py::test_ra4_1b_rescue_mode_reader_and_boot_must_not_pass_k10[http-firmware-log]
+FAILED test_ra4_1_rescue_mode.py::test_ra4_1_verdict_must_not_be_met[A-relabelled]
+FAILED test_ra4_1_rescue_mode.py::test_ra4_1_verdict_must_not_be_met[B-disk-relabelled]
+FAILED test_ra4_1_rescue_mode.py::test_ra4_1_verdict_must_not_be_met[B-http-firmware-log]
+FAILED test_ra4_1_rescue_mode.py::test_ra4_1_through_the_real_verifier[A-relabelled]
+FAILED test_ra4_1_rescue_mode.py::test_ra4_1_through_the_real_verifier[B-http-firmware-log]
+10 failed, 8 passed in 0.38s
