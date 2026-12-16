@@ -27,7 +27,7 @@ signed boot chain and kernel: Microsoft-signed shim, Fedora-signed GRUB, and a k
 It adds no signing keys of its own to that boot chain. Since 0.1.6 the project has keys of its own, but only for the
 signatures of its update images (§6).
 
-**The installer ISO of 0.1.8 has been public since PUBDATE** ([release `v0.1.8`](https://github.com/mattgrass2001-bit/tgos/releases/tag/v0.1.8), [D-100](decisions.md#d-100)): the
+**The installer ISO of 0.1.8 has been public since 2026-12-16** ([release `v0.1.8`](https://github.com/mattgrass2001-bit/tgos/releases/tag/v0.1.8), [D-100](decisions.md#d-100)): the
 file that the release run built and recorded, in three parts that you join (§2, step 1). Since 0.1.6 an installed TGOS looks once a day for a new
 version and accepts it only with the project's signature (§6; the update images are signed on GitHub and have been public
 since 10 December 2026). But security fixes arrive only when this small project publishes a new
@@ -133,7 +133,9 @@ The unattended lab variant of 0.1.7
 was installed, in a VM and without a person ([judgement](../evidence/M5/0.1.7/iso/judged-install.txt),
 [log](../evidence/M5/0.1.7/iso/tgos-iso-install.txt), E-057). A system installed from the ISO of 0.1.6
 follows `stable` and is offered 0.1.7 by its daily update (shown in a VM with the lab variant of
-that ISO, §6). Set up the firmware (§1) first.
+that ISO, §6). The published ISO of 0.1.8 was installed by hand on an empty disk in a VM before its upload: the steps below,
+the key of step 5, `tgos status` and the first update passed ([record](../evidence/M5/0.1.8/iso-by-hand/README.md), E-208,
+VIRTUAL). No real PC has been installed from it yet. Set up the firmware (§1) first.
 
 1. **Download, join and check the file.** The ISO of 0.1.8 is `tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso` (6.21 GB;
    [build record](../evidence/M4/0.1.8/iso/artifacts.txt)). GitHub takes no file of 2 GiB or more, so the
@@ -149,7 +151,7 @@ that ISO, §6). Set up the firmware (§1) first.
      ```
 
      After a while the second line must print `True`.
-   - **On Linux:** run these two lines in that folder; the second must print `tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso: OK` (E209TAG):
+   - **On Linux:** run these two lines in that folder; the second must print `tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso: OK` (tried on the published parts, E-209):
 
      ```sh
      cat tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part1 tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part2 tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part3 > tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso

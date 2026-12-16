@@ -30,11 +30,25 @@ order and compares the SHA-256 with `release/` and with the release run's record
 Not shown here: a run of the workflow on GitHub, and `gh attestation verify` on the result. Both come after the publication
 (E-209).
 
-## Still to record
+## Publication (E-209)
 
-- E-208: the installation by hand of this file in a lab VM, before the upload (VIRTUAL).
-- E-209: the publication: the release's asset names, sizes and GitHub's digests, the run of `iso.yml`, a `gh attestation
-  verify`, and the guide's Linux commands run on the downloaded parts.
+- **The upload.** Matt's PC created the release `v0.1.8` as a draft, uploaded the three parts and `SHA256SUMS`, checked the
+  draft's four assets against `SHA256SUMS`, and published it on 2026-12-16 at 00:57:24 UTC as a prerelease. The tag stayed
+  on `44c552c`. The steps and times are in [publication.txt](../../M4/0.1.8/iso/publication.txt). Before the upload the file was
+  installed by hand once in a lab VM (E-208, VIRTUAL, [record](../../M5/0.1.8/iso-by-hand/README.md)).
+- **What GitHub serves** ([release-and-run.txt](published/release-and-run.txt)): three parts of 2,071,461,888 bytes and
+  `SHA256SUMS`, each with GitHub's own SHA-256 equal to the line in `SHA256SUMS`.
+- **The signature.** `iso.yml` ran by hand on `main` at `c8f53b1` (run 49688295856): "the 3 published parts joined give
+  `84d49995...`, the SHA-256 that the release run of v0.1.8 recorded", then GitHub's attestation (Sigstore's public instance,
+  Rekor log index 4428890545, [attestation 81964254](https://github.com/mattgrass2001-bit/tgos/attestations/81964254)).
+- **The guide's commands on the download** ([linux-join.txt](published/linux-join.txt),
+  [attestation-verify.txt](published/attestation-verify.txt)): the parts downloaded without signing in, joined with the
+  guide's `cat` line, and checked with its pinned `sha256sum -c` line: "OK", 6,214,385,664 bytes. `gh attestation verify` with
+  the guide's flags exited 0; its statement names the ISO and `84d49995...`, signed by `iso.yml` on `refs/heads/main` from a
+  `workflow_dispatch`. Two controls failed as they should: a changed file (no attestation) and another signer workflow.
+  This ran in a cloud container, not on a PC and not in the lab.
+- **Not shown:** the Windows lines (`copy /b`, `Get-FileHash`) and the macOS line (**[UNTESTED]**); an installation of a PC
+  from the published file.
 
 ## Follow-up
 

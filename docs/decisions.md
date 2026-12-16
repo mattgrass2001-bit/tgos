@@ -784,7 +784,7 @@ Open decisions that only the project's owner can take are not recorded here unti
     it in MokManager.
   - The installer's packages come from Fedora 45's repositories, and every RPM is checked against the Fedora 45 key
     after each ISO build.
-  - The installer ISO is not published; only the update images are public (README.md). *Later:* the ISO of 0.1.8 is published since PUBDATE ([D-100](#d-100)).
+  - The installer ISO is not published; only the update images are public (README.md). *Later:* the ISO of 0.1.8 is published since 2026-12-16 ([D-100](#d-100)).
 - **Rejected alternatives and why:** relying on `ostreecontainer` for kargs.d: it does not read them. `rpm-ostree
   rebase` from Bazzite: it does not read kargs.d either; `bootc switch` does. Why the ISO is not published is not
   recorded beyond "Only the updates are meant to be public".
@@ -1638,7 +1638,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 
 - **Status:** accepted. **[UNTESTED]** on a PC and in a VM.
 - **Decided:** 2026-12-15 (E-136).
-- **Context:** the installer ISO is not published ([D-027](#d-027)), so a player cannot install TGOS
+- **Context:** the installer ISO is not published ([D-027](#d-027); *later:* the ISO of 0.1.8 is, since 2026-12-16, [D-100](#d-100)), so a player cannot install TGOS
   ([newcomer's reading](../evidence/fixes/first-boot/README.md), row 1). A PC with Bazzite's KDE desktop has the same boot chain
   and kernel key as TGOS. `bootc switch` applies a new image's kargs.d (D-027), and TGOS writes its General entries, its key file
   and its update rule at every start. But Bazzite's `/etc/containers/policy.json` accepts any image from a registry it has no rule
@@ -1694,7 +1694,9 @@ Open decisions that only the project's owner can take are not recorded here unti
 **The installer ISO that the release run of 0.1.8 built and recorded is published on GitHub in parts, and GitHub's attestation signs that the joined parts are that file**
 
 - **Status:** accepted, carried out step by step: the check and its workflow first, then the installation by hand (E-208), then
-  the upload and the attestation (E-209). It changes [D-027](#d-027)'s "The installer ISO is not published".
+  the upload and the attestation (E-209). It changes [D-027](#d-027)'s "The installer ISO is not published". *Later:* all three
+  done; the release `v0.1.8` has been public since 2026-12-16 00:57 UTC, and GitHub's attestation of the joined parts verifies
+  ([record](../evidence/fixes/iso-publication/README.md#publication-e-209)).
 - **Decided:** 2026-12-15, by the owner ("publish the ISO", in the project's chat), after the install work named the unpublished
   ISO as the first place where a newcomer gets stuck ([newcomer's reading](../evidence/fixes/first-boot/README.md), row 1).
 - **Context:** without a published ISO a player cannot install TGOS ([D-063](#d-063)'s context). The release run of 0.1.8 built

@@ -534,7 +534,7 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   since 2026-12-11 ([state](../evidence/M4/0.1.7/github-protections-2026-12-11.txt)). There is no
   fixed schedule: Bazzite's security fixes reach a TGOS PC only when the project publishes a version with them. 0.1.7, like 0.1.6, was built on
   45.20261125; 0.1.8 moved to 45.20261207 with kernel 7.3.6-ogc4.1 (§2).
-  The installer ISO of 0.1.8 has been published since PUBDATE, in three parts ([D-100](decisions.md#d-100)). The repository is under Apache-2.0 since 2026-12-15 ([D-098](https://github.com/mattgrass2001-bit/tgos/blob/46d2640a0dfa8c239a769a4bf4493cb8fe8407e3/docs/decisions.md#d-098)).
+  The installer ISO of 0.1.8 has been published since 2026-12-16, in three parts ([D-100](decisions.md#d-100)). The repository is under Apache-2.0 since 2026-12-15 ([D-098](https://github.com/mattgrass2001-bit/tgos/blob/46d2640a0dfa8c239a769a4bf4493cb8fe8407e3/docs/decisions.md#d-098)).
 - **GRUB after a rollback** — bootupd updates GRUB on the EFI partition but never downgrades it, so an older deployment may
   run with a newer GRUB than its own reference list knows. Local status therefore also accepts GRUB builds listed by any
   installed TGOS deployment, or in `/etc/tgos/grub-allowlist.d/*.json`. A remote verifier uses only its own list, which its
