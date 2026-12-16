@@ -512,9 +512,9 @@ KERNEL_CONFIG_ABSENT = {          # set only when an option above is on; any val
 # E-255 (D-126): the build options that a check's PASS takes for granted. Each check reads a measured word that a kernel
 # built otherwise ignores without a sound, so with one of these different the check would pass on a kernel that does
 # not do what its measured command line asks for. option -> (value, the check, why). The published kernels have them all
-# (evidence/fixes/kernel-build-facts/). Every CONFIG_ option that checks.py, cmdline.py or measured.py names is either
-# here, in the D-125 tables above, or in KERNEL_CONFIG_NOT_GATED with the reason it needs no gate
-# (tests/test_kernel_build_facts.py keeps them in step).
+# (evidence/fixes/kernel-build-facts/). Every CONFIG_ option that the code under src/tgos/ or image/build/*.py names is
+# either here, in the D-125 tables above, or in KERNEL_CONFIG_NOT_GATED with the reason it needs no gate
+# (tests/test_kernel_build_facts.py keeps them in step; an assumption written without its CONFIG_ name escapes that scan).
 KERNEL_CONFIG_CHECKS = {
     "CONFIG_MODULE_SIG": ("y", "K-2", "module.sig_enforce=1 and lockdown=integrity enforce module signatures only in a "
                                       "kernel built with module signing (kernel/module/signing.c)"),
@@ -526,13 +526,18 @@ KERNEL_CONFIG_CHECKS = {
                                   "by fs/proc/proc_sysctl.c do_sysctl_args(), which Linux 7.3 builds only with CONFIG_SYSCTL"),
     "CONFIG_INTEL_IOMMU": ("y", "IO-1", "intel_iommu=on turns on VT-d only in a kernel with the VT-d driver"),
     "CONFIG_AMD_IOMMU": ("y", "IO-1", "amd_iommu=force_isolation acts only in a kernel with the AMD-Vi driver"),
-    "CONFIG_RANDOMIZE_BASE": ("y", "K-8", "a kernel without KASLR has none for K-8 to find switched on"),
-    "CONFIG_IMA_DEFAULT_HASH": ('"sha256"', "MB-2 and K-6 (seal_params)", "an ima_hash= that the kernel rejects is read as "
-                                                                        "no change because IMA then keeps this default"),
+    "CONFIG_RANDOMIZE_BASE": ("y", "K-8 (shown, not counted)", "a kernel without KASLR has none for K-8 to find on"),
 }
 # The CONFIG_ options that the policy code names but that need no gate, and why.
 KERNEL_CONFIG_NOT_GATED = {
-    "CONFIG_LSM": "only local status reads the running kernel's default list; a remote K-5 needs a measured lsm= with bpf",
+    "CONFIG_LSM": "only local status reads the running kernel's default list (a remote K-5 needs a measured lsm= with bpf); "
+                  "image/build/gen-kargs.py builds the protected lsm= from it",
+    "CONFIG_IMA_DEFAULT_HASH": "an ima_hash= the kernel rejects keeps this default; the seal reads the boot_aggregate's "
+                               "algorithm from the log and takes only SHA-256, -384 or -512 (eventlog/ima.py), so another "
+                               "default fails closed (review RF-1)",
+    "CONFIG_INTEL_IOMMU_DEFAULT_ON": "IO-1 asks for intel_iommu=on on the measured line, so the default does not count",
+    "CONFIG_LOCK_DOWN_IN_EFI_SECURE_BOOT": "K-3 asks for an explicit lockdown=integrity; implicit lockdown is not taken",
+    "CONFIG_MODULE_SIG_FORCE": "K-2 asks for module.sig_enforce=1 or lockdown=integrity; forced enforcement is only stricter",
     "CONFIG_IMA": "without IMA, PCR 10 holds no boot_aggregate and the seal fails (fail closed)",
     "CONFIG_IMA_MEASURE_PCR_IDX": "another PCR leaves PCR 10 without the boot_aggregate and the seal fails (fail closed)",
     "CONFIG_IMA_INIT_LATE_SYNC": "seal_params names IMA's initcall under both settings (_IMA_INITCALLS)",

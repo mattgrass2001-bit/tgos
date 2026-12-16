@@ -15,12 +15,12 @@ FAULTS = [
     ('CONFIG_SYSCTL not gated', [(BF, '    "CONFIG_SYSCTL": ("y", "K-4", "the measured sysctl.* words, kernel.kexec_load_disabled among them, are applied only "\n                                  "by fs/proc/proc_sysctl.c do_sysctl_args(), which Linux 7.3 builds only with CONFIG_SYSCTL"),\n', '')]),
     ('CONFIG_INTEL_IOMMU not gated', [(BF, '    "CONFIG_INTEL_IOMMU": ("y", "IO-1", "intel_iommu=on turns on VT-d only in a kernel with the VT-d driver"),\n', '')]),
     ('CONFIG_AMD_IOMMU not gated', [(BF, '    "CONFIG_AMD_IOMMU": ("y", "IO-1", "amd_iommu=force_isolation acts only in a kernel with the AMD-Vi driver"),\n', '')]),
-    ('CONFIG_RANDOMIZE_BASE not gated', [(BF, '    "CONFIG_RANDOMIZE_BASE": ("y", "K-8", "a kernel without KASLR has none for K-8 to find switched on"),\n', '')]),
-    ('CONFIG_IMA_DEFAULT_HASH not gated', [(BF, '    "CONFIG_IMA_DEFAULT_HASH": (\'"sha256"\', "MB-2 and K-6 (seal_params)", "an ima_hash= that the kernel rejects is read as "\n                                                                        "no change because IMA then keeps this default"),\n', '')]),
+    ('CONFIG_RANDOMIZE_BASE not gated', [(BF, '    "CONFIG_RANDOMIZE_BASE": ("y", "K-8 (shown, not counted)", "a kernel without KASLR has none for K-8 to find on"),\n', '')]),
     ('the check table not read', [(BF, '    for key, (want, check, why) in KERNEL_CONFIG_CHECKS.items():\n        if values.get(key) != want:', '    for key, (want, check, why) in {}.items():\n        if values.get(key) != want:')]),
     ('a missing option allowed', [(BF, '    for key, (want, check, why) in KERNEL_CONFIG_CHECKS.items():\n        if values.get(key) != want:', '    for key, (want, check, why) in KERNEL_CONFIG_CHECKS.items():\n        if key in values and values.get(key) != want:')]),
     ('a module (=m) taken for built in', [(BF, '    for key, (want, check, why) in KERNEL_CONFIG_CHECKS.items():\n        if values.get(key) != want:', '    for key, (want, check, why) in KERNEL_CONFIG_CHECKS.items():\n        if values.get(key) not in (want, "m"):')]),
     ('BPF LSM moved to the not-gated list', [(BF, '    "CONFIG_LSM": "only local', '    "CONFIG_BPF_LSM": "moved",\n    "CONFIG_LSM": "only local')]),
+    ('IMA default hash gated again but not named', [(BF, '    "CONFIG_IMA_DEFAULT_HASH": "an ima_hash=', '    "CONFIG_IMA_DEFAULT_HASHX": "an ima_hash=')]),
     ('a reason dropped from the not-gated list', [(BF, '    "CONFIG_GART_IOMMU": "iommu=<number> sizes the K8 GART aperture, which is not VT-d or AMD-Vi, so IO-1\'s answer stays",\n', '')]),
 ]
 FAULTS.insert(0, ("control: no fault (must pass)", [(BF, "KERNEL_CONFIG_LIMIT = 4 << 20", "KERNEL_CONFIG_LIMIT = 4 << 20")]))

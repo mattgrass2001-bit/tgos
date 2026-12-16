@@ -1,8 +1,8 @@
 """E-255 (D-126): the kernel build options that a check's PASS takes for granted are checked in every image build.
 
-K-2, K-3, K-4, K-5, IO-1, K-8 and the IMA seal read measured words (module.sig_enforce=1, lockdown=integrity,
-sysctl.kernel.kexec_load_disabled=1, lsm=...,bpf, intel_iommu=on, amd_iommu=force_isolation, nokaslr, ima_hash=) that a
-kernel built without the matching option ignores without a sound. bootfiles.KERNEL_CONFIG_CHECKS names those options;
+K-2, K-3, K-4, K-5 and IO-1 (counted) and K-8 (shown) read measured words (module.sig_enforce=1, lockdown=integrity,
+sysctl.kernel.kexec_load_disabled=1, lsm=...,bpf, intel_iommu=on, amd_iommu=force_isolation, nokaslr) that a kernel
+built without the matching option ignores without a sound. bootfiles.KERNEL_CONFIG_CHECKS names those options;
 kernel_config_problems() refuses a kernel built otherwise, so check_image_root() stops the image build and
 tools/bootfiles.py add does not publish it (E-254's paths). The last tests keep the table in step with the policy code:
 every CONFIG_ option that the code names is gated or has a reason not to be.
@@ -29,8 +29,7 @@ CHECKS = {
     "CONFIG_SYSCTL": ("y", "K-4"),
     "CONFIG_INTEL_IOMMU": ("y", "IO-1"),
     "CONFIG_AMD_IOMMU": ("y", "IO-1"),
-    "CONFIG_RANDOMIZE_BASE": ("y", "K-8"),
-    "CONFIG_IMA_DEFAULT_HASH": ('"sha256"', "MB-2 and K-6 (seal_params)"),
+    "CONFIG_RANDOMIZE_BASE": ("y", "K-8 (shown, not counted)"),
 }
 
 
@@ -59,7 +58,7 @@ def test_the_published_kernels_have_every_option_a_check_takes_for_granted():
 def test_a_kernel_without_an_option_a_check_relies_on_is_refused(key, change):
     want, check = CHECKS[key]
     new = {"not-set": f"# {key} is not set", "missing": "",
-           "other-value": f'{key}={"m" if want == "y" else chr(34) + "sha1" + chr(34) if want.startswith(chr(34)) else "11"}'}[change]
+           "other-value": f"{key}=m"}[change]          # each is a bool: =m cannot be (a module would come too late)
     got = [p for p in problems(without(key, new)) if p.startswith(key + " ") or p.startswith(key + "=")]
     assert len(got) == 1 and f"{check} needs {key}={want}" in got[0] and "(D-126)" in got[0], got
 
@@ -82,8 +81,8 @@ def test_the_tool_does_not_publish_a_kernel_without_module_signing(tmp_path):
 
 # --- the table and the policy code stay in step ---------------------------------------------------------------------
 _NAME = re.compile(r"(?<![A-Za-z0-9_])CONFIG_[A-Z0-9_]+")
-SCANNED = sorted(p for p in (ROOT / "src/tgos").rglob("*.py") if p.name != "bootfiles.py") + [
-    ROOT / "src/tgos/policy/bootfiles.py"]
+SCANNED = sorted(p for p in (ROOT / "src/tgos").rglob("*.py") if p.name != "bootfiles.py") + sorted(
+    (ROOT / "image/build").glob("*.py")) + [ROOT / "src/tgos/policy/bootfiles.py"]     # review RF-3: the build's own code
 
 
 def named_in_code() -> dict[str, list[str]]:
@@ -107,10 +106,12 @@ def test_every_option_the_policy_code_names_is_gated_or_has_a_reason():
 
 def test_every_reason_not_to_gate_names_an_option_the_code_names():
     stale = set(bootfiles.KERNEL_CONFIG_NOT_GATED) - set(named_in_code())
-    assert not stale and not set(bootfiles.KERNEL_CONFIG_NOT_GATED) & set(bootfiles.KERNEL_CONFIG_CHECKS), stale
+    both = set(bootfiles.KERNEL_CONFIG_NOT_GATED) & set(bootfiles.KERNEL_CONFIG_CHECKS)
+    assert not stale and not both, f"not named in the code: {stale}; gated and not gated: {both}"
 
 
 def test_the_scan_sees_the_options_the_checks_name():
     """A control: the scan finds names in checks.py, cmdline.py and measured.py, so an empty result above means something."""
     named = named_in_code()
-    assert {"CONFIG_BPF_LSM", "CONFIG_RANDOMIZE_BASE", "CONFIG_IMA_DEFAULT_HASH", "CONFIG_GART_IOMMU"} <= set(named), named
+    assert {"CONFIG_BPF_LSM", "CONFIG_RANDOMIZE_BASE", "CONFIG_IMA_DEFAULT_HASH", "CONFIG_GART_IOMMU",
+            "CONFIG_INTEL_IOMMU_DEFAULT_ON"} <= set(named), named

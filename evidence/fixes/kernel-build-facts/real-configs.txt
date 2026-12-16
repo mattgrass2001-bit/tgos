@@ -1,0 +1,10 @@
+# bootfiles.kernel_config_file_problems() on the full kernel configs (E-254 and E-255, D-126), 2026-12-16T15:30Z. [] = no problem.
+# Each config was streamed from the image's kernel-core layer, layer digest checked (evidence/fixes/ki150/tools/fetch_config.py).
+0.1.7 ghcr.io/mattgrass2001-bit/tgos@sha256:2f3b51216dadbe918aed5335729beeba2026ec08b0cd77e66478d166a19b3822
+   7.3.5-ogc3.1.fc45.x86_64 config sha256 5c6b6687231074734d833139efc5385138ffb6426d9fc336019ed557a1acbfae 303725 bytes -> []
+0.1.8 ghcr.io/mattgrass2001-bit/tgos@sha256:f02beaea5abbe18fb79657f3aa23b8f1a8ecaf6edfc7a9f42f4219ee3829ae73
+   7.3.6-ogc4.1.fc45.x86_64 config sha256 c81f25ce06d2f142d20932c71a1eaa943b707181024c14b63a8e2be145f0d3f4 303749 bytes -> []
+next build's desktop base ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f
+   7.3.6-ogc4.1.fc45.x86_64 config sha256 c81f25ce06d2f142d20932c71a1eaa943b707181024c14b63a8e2be145f0d3f4 303749 bytes -> []
+next build's NVIDIA base ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07
+   7.3.6-ogc4.1.fc45.x86_64 config sha256 c81f25ce06d2f142d20932c71a1eaa943b707181024c14b63a8e2be145f0d3f4 303749 bytes -> []
