@@ -2,7 +2,8 @@
 
 Level: **UNIT**. Seen only with the stand-ins of `tests/test_installer.py`. Anaconda's error path has not run with this section
 (**[UNTESTED]** in a VM). *Later, 2026-12-15:* both lab cases ran once in a VM (E-206, VIRTUAL, [record](vm-e206/README.md)): an error
-after Anaconda's clock step put local time into the chip, and an error before it left the chip as it was.
+after Anaconda's clock step put local time into the chip, and after an error before it the section wrote nothing (its own line). Both
+in the unattended ISO's non-interactive text mode.
 
 ## The gap
 
@@ -77,7 +78,8 @@ TGOS's `%onerror` comes earlier in the file, so it runs first. Two cases:
 ## Not shown
 
 - Quit in the graphical installer, a failing `%pre`, and a real clock chip (**[UNTESTED]**). Anaconda's error path after a failing
-  `%post` and `%pre-install`: seen in a VM (E-206, VIRTUAL).
+  `%post` and `%pre-install` in non-interactive text mode: seen in a VM (E-206, VIRTUAL). The same in the graphical installer of the
+  interactive ISO, and a chip on local time when the installer starts: not run.
 - A failure inside `ConfigureTimezoneTask`, after Anaconda's step and before `/etc/adjtime` says `LOCAL`: then this section writes
   nothing and the chip keeps UTC (THEORETICAL; one file write).
 - An earlier installation's `/root/tgos-ks-clock.log` on a kept `/var` (review F5): the section would then write nothing, and the chip
