@@ -11,8 +11,9 @@ rpm-ostree's upgrader (`kernel_arg_apply`, `rpmostree_sysroot_upgrader_deploy`).
 assembles the layered commit again (`perform_local_assembly`) and stages the result. So the loaded update's `checksum` in
 `rpm-ostree status --json` is a new layered commit after the change, while its `base-checksum`, the version's own commit, stays.
 The program compared `checksum` and took the changed update for another one. On a PC without local changes `checksum` is the
-version's commit and stays, so the error needs a layered package, as the development PC has. Whether the deployment also stopped
-being staged, as E-242's reading of the printed status said, is left to E-242's record; the fix covers both.
+version's commit and stays, so the error needs a layered package, as the development PC has. E-242 kept no `rpm-ostree status --json`
+from before and after the call, so its run neither confirms nor refutes this reading; its record names both cases the old check
+fails on (no staged deployment, or a staged one with another commit). The fix covers both.
 
 **Effect.** A false error line in the journal at every update that changes TGOS's kernel parameters, on PCs with layered packages.
 Nothing is lost: the parameters are changed and the update starts. In the same branch, by the same reading: had the loaded update
