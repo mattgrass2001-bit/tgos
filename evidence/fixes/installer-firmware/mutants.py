@@ -38,7 +38,10 @@ MUTANTS = [
     (TOOL, "a missing firmware family is reported but not counted", "        ok = counts[fam] > 0\n        missing += not ok\n", "        ok = counts[fam] > 0\n"),
     (TOOL, "the initrd's result is left out", '    got, n = judge("initrd", initrd_names(initrd.read_bytes()))\n    lines += got\n    missing += n\n',
      '    got, n = judge("initrd", initrd_names(initrd.read_bytes()))\n    lines += got\n'),
-    (TOOL, "the drivers' list takes links too", '    files = [n for n, kind in names if kind == "f"]', "    files = [n for n, kind in names]"),
+    (TOOL, "the drivers' list takes links too", '    files = [n for n, kind in names if kind == "f"]\n    kernels', "    files = [n for n, kind in names]\n    kernels"),
+    (TOOL, "a folder counts as a Wi-Fi driver", '    files = [n for n, kind in names if kind == "f"]\n    return sorted(d for d in WIFI_DRIVERS',
+     "    files = [n for n, kind in names]\n    return sorted(d for d in WIFI_DRIVERS"),
+    (TOOL, "the Wi-Fi drivers are not reported", "    lines.append(f\"      MediaTek Wi-Fi drivers: {' '.join(wifi_drivers(names)) or 'none'}\")\n", ""),
     # reading the initrd
     (TOOL, "only the first archive of the initrd is read", "            pos = len(blob) - len(d.unused_data)", "            pos = len(blob)"),
     (TOOL, "regular files are taken for links", 'KINDS = {0o100000: "f", 0o120000: "l", 0o040000: "d"}', 'KINDS = {0o100000: "l", 0o120000: "f", 0o040000: "d"}'),

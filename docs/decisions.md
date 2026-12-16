@@ -3348,7 +3348,8 @@ Open decisions that only the project's owner can take are not recorded here unti
     `.github/scripts/iso-check.sh` takes any number of parts.
   - Amended 2026-12-16 (E-272, KI-118): a fourth line adds `mt7xxx-firmware` the same way, MediaTek's Wi-Fi firmware, which
     Fedora's own installer platform also has. Its RPM is 32 MB of already compressed files, so about 33 MB more in install.img.
-    The check asks for it in install.img only: the network comes up in the installer's own system, not in the initrd.
+    The check asks for it in install.img only: 0.1.8's initrd has no driver of those PCIe cards, only the SDIO `mt7921s`, so
+    they load in install.img (E-272); the check's report names the Wi-Fi drivers of both files.
   - The folder is tied to one version of bootc-image-builder. A new pin needs the new version's files with the three lines again
     (`image/installer/bib-defs/README.md`), or the folder's removal if that version lists the packages itself. The switch is
     experimental in image-builder; if a later version ignores it, the build stops at the missing log line or the firmware check.

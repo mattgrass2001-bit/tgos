@@ -38,6 +38,7 @@ INSTALL_IMG = "images/install.img"
 RPMDB = "usr/lib/sysimage/rpm/rpmdb.sqlite"
 PACKAGES = ("amd-gpu-firmware", "intel-gpu-firmware", "mt7xxx-firmware", "nvidia-gpu-firmware")
 DRIVERS = ("amdgpu", "radeon", "i915", "xe", "nouveau")
+WIFI_DRIVERS = ("mt7921e", "mt7921s", "mt7921u", "mt7925e", "mt7925u")  # reported only: which file loads them (KI-118)
 # Folders of firmware below /usr/lib/firmware and the package that has them. NVIDIA's discrete chips: Kepler gk1xx to Blackwell
 # gb2xx; the Tegra chips (tegra*, gk20a, gm20b, gp10b, ...) end in a letter or are named tegra, and do not match, and neither does
 # tu10x, which holds the firmware of the USB-C controller on some Turing cards (ucsi_ccg), not nouveau's.
@@ -292,12 +293,18 @@ def kernel_and_drivers(names):
     return kernels, drivers
 
 
+def wifi_drivers(names):
+    files = [n for n, kind in names if kind == "f"]
+    return sorted(d for d in WIFI_DRIVERS if any(re.search(rf"/{d}\.ko(?:\.xz|\.zst|\.gz)?$", n) for n in files))
+
+
 def judge(label, names, packages=None):
     """Report lines and the number of missing things for one of the two files."""
     lines, missing = [], 0
     kernels, drivers = kernel_and_drivers(names)
     counts, nvidia_dirs = firmware_counts(names)
     lines.append(f"kernel: {' '.join(kernels) or 'none found'}; graphics drivers: {' '.join(drivers) or 'none'}")
+    lines.append(f"      MediaTek Wi-Fi drivers: {' '.join(wifi_drivers(names)) or 'none'}")
     for fam, _ in FAMILIES:
         if fam in INSTALL_IMG_ONLY and label != "install.img":
             continue

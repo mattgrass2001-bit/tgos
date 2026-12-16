@@ -1,0 +1,13 @@
+# E-272: Wi-Fi drivers in the published 0.1.8 installer's initrd (images/pxeboot/initrd.img, 126,701,912 bytes, sha256 062f6595...c857,
+# taken out of the release parts with evidence/fixes/installer-gpu-firmware/isoread.py; names listed with tools/installer-firmware-check.py's initrd reader)
+sha256 062f6595c26b3ab449ace419743a95d45e8584cdd9e67debb6fa2af052d5c857
+5178 names; wireless driver modules (6):
+  drivers/net/wireless/mediatek/mt76/mt76-connac-lib.ko.xz
+  drivers/net/wireless/mediatek/mt76/mt76-sdio.ko.xz
+  drivers/net/wireless/mediatek/mt76/mt76.ko.xz
+  drivers/net/wireless/mediatek/mt76/mt7921/mt7921-common.ko.xz
+  drivers/net/wireless/mediatek/mt76/mt7921/mt7921s.ko.xz
+  drivers/net/wireless/mediatek/mt76/mt792x-lib.ko.xz
+mt7921e (PCIe MT7921/MT7922): False
+mt7925e (PCIe MT7925): False
+files under lib/firmware/mediatek/: 0

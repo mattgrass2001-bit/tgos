@@ -1,4 +1,4 @@
-without a fault: 89 passed, 1 skipped in 0.30s
+without a fault: 94 passed, 1 skipped in 0.37s
 caught       tools/installer-firmware-check.py: Tegra folders count as NVIDIA's discrete chips: FAILED tests/test_installer_firmware.py::test_firmware_families[usr/lib/firmware/nvidia/tu10x/typec/ccg_primary.bin.xz-None]
 caught       tools/installer-firmware-check.py: the USB-C controller's tu10x counts as NVIDIA firmware (review L4): FAILED tests/test_installer_firmware.py::test_firmware_families[usr/lib/firmware/nvidia/tu10x/typec/ccg_primary.bin.xz-None]
 caught       tools/installer-firmware-check.py: links and folders count as firmware files: FAILED tests/test_installer_firmware.py::test_links_and_folders_do_not_count_as_firmware
@@ -16,6 +16,8 @@ caught       tools/installer-firmware-check.py: a missing package is reported bu
 caught       tools/installer-firmware-check.py: a missing firmware family is reported but not counted: FAILED tests/test_installer_firmware.py::test_judge_counts_every_missing_thing
 caught       tools/installer-firmware-check.py: the initrd's result is left out: FAILED tests/test_installer_firmware.py::test_one_thing_missing_fails[initrd-amdgpu]
 caught       tools/installer-firmware-check.py: the drivers' list takes links too: FAILED tests/test_installer_firmware.py::test_kernel_and_drivers
+caught       tools/installer-firmware-check.py: a folder counts as a Wi-Fi driver: FAILED tests/test_installer_firmware.py::test_the_report_names_the_mediatek_wifi_drivers
+caught       tools/installer-firmware-check.py: the Wi-Fi drivers are not reported: FAILED tests/test_installer_firmware.py::test_the_report_names_the_mediatek_wifi_drivers
 caught       tools/installer-firmware-check.py: only the first archive of the initrd is read: FAILED tests/test_installer_firmware.py::test_initrd_of_several_archives_each_packed_its_own_way
 caught       tools/installer-firmware-check.py: regular files are taken for links: FAILED tests/test_installer_firmware.py::test_cpio_names_and_kinds
 caught       tools/installer-firmware-check.py: a cut cpio archive is read as if whole: FAILED tests/test_installer_firmware.py::test_unreadable_initrds[cut]
@@ -56,4 +58,4 @@ caught       image/installer/bib-defs/fedora/imagetypes.yaml: mt7xxx-firmware is
 caught       image/installer/bib-defs/fedora/imagetypes.yaml: an upstream line is changed without a mark: FAILED tests/test_installer_firmware.py::test_each_file_is_upstreams_without_the_marked_lines[fedora/imagetypes.yaml]
 caught       image/installer/bib-defs/fedora/imagetypes.yaml: the mark is put on an upstream line: FAILED tests/test_installer_firmware.py::test_each_file_is_upstreams_without_the_marked_lines[fedora/imagetypes.yaml]
 caught       image/installer/bib-defs/fedora/imagetypes.yaml: a package goes to Fedora's own installer list instead: FAILED tests/test_installer_firmware.py::test_exactly_the_four_firmware_packages_are_added_to_the_installer_list
-57 of 57 planted faults caught, 0 void
+59 of 59 planted faults caught, 0 void
