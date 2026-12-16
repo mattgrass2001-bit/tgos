@@ -2,7 +2,9 @@
 
 Level: UNIT, in a cloud container, 2026-12-16. Decision: [D-122](../../../docs/decisions.md#d-122). Known issue:
 [KI-146](../../../docs/known-issues.md). Asked for by the release thread after the review of E-240 (RV40-7).
-**[UNTESTED]** in a booted VM and on a real PC: the lab case E-242 (below) is queued.
+**[UNTESTED]** in a booted VM and on a real PC: the lab case E-242 (below) is queued. *Later, 2026-12-16:* run in a lab VM (E-242,
+VIRTUAL, [record](vm-e242/README.md)): the protected entry imported no credential, the General entry did, and both update paths put
+the word on the new protected entry only; on rpm-ostree's path TGOS's kernel-parameter step logged a wrong "went away" message.
 
 ## The gap
 

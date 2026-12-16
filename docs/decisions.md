@@ -3656,8 +3656,9 @@ Open decisions that only the project's owner can take are not recorded here unti
 **The protected entry imports no system credentials (2026-12-16)**
 
 - **Status:** accepted. UNIT: systemd's source read ([systemd-source.txt](../evidence/fixes/import-credentials/systemd-source.txt))
-  and measured lines judged by the real evaluation (`tests/test_import_credentials.py`, E-241). No VM and no real PC has booted
-  with the word yet: **[UNTESTED]** until the lab case E-242.
+  and measured lines judged by the real evaluation (`tests/test_import_credentials.py`, E-241). No VM and no real PC had booted
+  with the word yet. *Later:* VIRTUAL (E-242, [record](../evidence/fixes/import-credentials/vm-e242/README.md)): a protected boot with the word ignored an SMBIOS credential
+  that carried a unit, the General entry imported it; not on a PC.
 - **Context:** systemd imports system credentials from the SMBIOS type 11 OEM strings on every PC, from qemu's fw_cfg, from
   the kernel command line and from the initrd, in the initrd and again after it. The credentials `systemd.extra-unit.*` and
   `systemd.unit-dropin.*` add units and drop-ins. Firmware writes the OEM strings, the measured command line does not show
