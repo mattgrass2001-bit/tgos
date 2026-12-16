@@ -3,6 +3,8 @@
 
   tpm_roots.py import-trustedtpm TrustedTpm.cab --sha256 PIN [--signature-note TEXT] [--include-microsoft-intermediates]
   tpm_roots.py add-anchor FILE --vendor V --url URL --fetched YYYY-MM-DD [--note TEXT] [--name FILE_NAME]
+  tpm_roots.py add-intermediate FILE --vendor V --url URL --fetched YYYY-MM-DD [--sha256 FINGERPRINT] [--note TEXT]
+                                [--name FILE_NAME]
   tpm_roots.py list
 
 Source: Microsoft's TrustedTpm package (https://go.microsoft.com/fwlink/?linkid=2097925), the curated TPM
@@ -19,6 +21,17 @@ The index entry carries its own `source` (URL, fetch date, check, intermediates 
 `physical/` and `intermediates/`, so it saves such anchors first and re-adds them through the same checks against the
 new intermediates; those that no longer pass are dropped and printed. The functions take the data directory as an
 argument so that tests can use a copy.
+
+Intermediates from outside the package (E-232). The package lacks newer issuing CAs of some makers (Infineon's OPTIGA
+TPM 2.0 CAs 059 to 087, ST's STSAFE CAs 20 and 21), and a TPM rarely stores its issuing CA in its own NV indices, so an
+EK certificate from such a TPM finds no path (a false `not_met`). `add-intermediate` stores such a CA only if it is one
+strict X.509 certificate, not self-issued, has no DICE evidence, has none of the problems the verifier's own issuer
+rules find for a CA directly above an EK certificate on its fetch date (BasicConstraints cA=TRUE, keyCertSign, an EKU
+that allows EK certificates, no unknown critical extension, valid), is new (not stored by hash or key), matches the
+--sha256 fingerprint when one is given, and is issued (exact issuer name and signature) by a stored PHYSICAL anchor
+whose bytes match the index. It adds no trust: the anchor already admits any CA it signed when a TPM sends that CA; the
+stored copy only lets the path be found. Its index entry has its own `source` (URL, fetch date, check, issuing anchor),
+and `import-trustedtpm` keeps it and re-checks it after the anchors, like an anchor from outside the package.
 """
 from __future__ import annotations
 
@@ -65,6 +78,24 @@ def _index(data: Path) -> dict:
 
 def _write_index(data: Path, index: dict) -> None:
     (data / "index.json").write_text(json.dumps(index, indent=1) + "\n")
+
+
+def _fetch_date(fetched: str) -> dt.datetime:
+    """The fetch date as UTC midnight, or Refused: YYYY-MM-DD, a real calendar date, not after today (review RI-1, RI-2)."""
+    if not isinstance(fetched, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", fetched):
+        raise Refused("--fetched must be YYYY-MM-DD")
+    try:
+        when = dt.datetime.strptime(fetched, "%Y-%m-%d").replace(tzinfo=dt.timezone.utc)
+    except ValueError as exc:
+        raise Refused(f"--fetched is not a date: {exc}") from exc
+    if when.date() > dt.datetime.now(dt.timezone.utc).date():
+        raise Refused(f"--fetched {fetched} is after today")
+    return when
+
+
+def _check_url(url) -> None:
+    if not isinstance(url, str) or not re.fullmatch(r"https?://\S+", url):
+        raise Refused(f"--url must be an http(s) address, not {url!r}")
 
 
 def _strict_one(raw: bytes):
@@ -144,8 +175,8 @@ def add_anchor(data: Path, raw: bytes, vendor: str, url: str, fetched: str, note
     `source`. Returns the entry. Raises Refused; nothing is written then."""
     if not re.fullmatch(r"[a-z0-9_-]+", vendor):
         raise Refused(f"bad vendor name {vendor!r}")
-    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", fetched):
-        raise Refused("--fetched must be YYYY-MM-DD")
+    _fetch_date(fetched)
+    _check_url(url)
     index = _index(data)
     cert, verified = _check_anchor(data, raw, index)
     name = re.sub(r"[^A-Za-z0-9._()-]+", "_", name or "anchor")
@@ -170,12 +201,104 @@ def add_anchor(data: Path, raw: bytes, vendor: str, url: str, fetched: str, note
     return entry
 
 
-def save_anchors(data: Path) -> tuple[list[tuple[dict, bytes]], list[str]]:
-    """The index entries that have their own `source`, with their bytes. One whose file is missing or no longer matches
-    its pinned SHA-256 is not kept: it is returned in the second list (messages)."""
+def _check_intermediate(data: Path, raw: bytes, index: dict, fetched: str, sha256: str = ""):
+    """Return (certificate, file of the stored anchor that issues it), or raise Refused."""
+    cert = _strict_one(raw)
+    der = cert.public_bytes(serialization.Encoding.DER)
+    if sha256:
+        want = sha256.replace(":", "").lower()
+        if not re.fullmatch(r"[0-9a-f]{64}", want):
+            raise Refused("--sha256 must be 64 hex digits (colons allowed)")
+        if hashlib.sha256(der).hexdigest() != want:
+            raise Refused(f"its SHA-256 {hashlib.sha256(der).hexdigest()} is not the listed fingerprint {want}")
+    if cert.subject == cert.issuer:
+        raise Refused("self-issued (subject equals issuer): a root is added with add-anchor, not as an intermediate")
+    if ekcert._strict_dice(cert):                                                   # noqa: SLF001
+        raise Refused("it carries DICE evidence: such a CA issues EK certificates only under Intel's own anchors "
+                      "(D-105), and this tool does not add one")
+    when = _fetch_date(fetched)
+    problems, _warnings = ekcert._strict_issuer_problems(cert, 0, when, child_not_before=when)   # noqa: SLF001
+    if problems:
+        raise Refused("the verifier's issuer rules refuse it: " + "; ".join(problems)[:300])
+    digest, key = hashlib.sha256(raw).hexdigest(), _spki(cert)
+    for e in index["files"]:
+        if e["sha256"] == digest or e["sha256"] == hashlib.sha256(der).hexdigest():
+            raise Refused(f"already stored as {e['file']} (same SHA-256)")
+        try:
+            other = _strict_one((data / e["file"]).read_bytes())
+        except (Refused, OSError):
+            continue
+        if _spki(other) != key:
+            continue
+        if e["kind"] == "physical":
+            raise Refused(f"its key is the stored anchor {e['file']}: that anchor already ends every path through it")
+        if (other.subject, other.issuer, other.not_valid_before_utc, other.not_valid_after_utc) == \
+                (cert.subject, cert.issuer, cert.not_valid_before_utc, cert.not_valid_after_utc):
+            raise Refused(f"already stored as {e['file']} (same public key, subject, issuer and dates)")
+        # same key, other name or dates: a renewed copy, which the verifier tries as one more candidate (review RI-3)
+    for e in index["files"]:
+        if e["kind"] != "physical":
+            continue
+        path = data / e["file"]
+        try:
+            if hashlib.sha256(path.read_bytes()).hexdigest() != e["sha256"]:
+                continue
+            store = ekcert.TrustStore()
+            store.add_file(path, "physical", label=e["file"])
+        except Exception:  # noqa: BLE001 - an anchor the verifier cannot load issues nothing here either
+            continue
+        for a in store.anchors:
+            if not a.issues(cert):
+                continue
+            if (a.not_before and when < a.not_before) or (a.not_after and when > a.not_after):
+                raise Refused(f"the stored anchor {e['file']} that issues it is not valid on the fetch date: the "
+                              "verifier refuses every path through it")
+            return cert, e["file"]
+    raise Refused("no stored physical anchor issues it (exact issuer name and signature): it would add nothing the "
+                  "verifier can use")
+
+
+def add_intermediate(data: Path, raw: bytes, vendor: str, url: str, fetched: str, sha256: str = "", note: str = "",
+                     name: str = "", source_name: str = "") -> dict:
+    """Check `raw` (see the module docstring) and store it under intermediates/<vendor>/ with an index entry that has its
+    own `source`. Returns the entry. Raises Refused; nothing is written then."""
+    if not re.fullmatch(r"[a-z0-9_-]+", vendor):
+        raise Refused(f"bad vendor name {vendor!r}")
+    _fetch_date(fetched)
+    _check_url(url)
+    index = _index(data)
+    _cert, anchor = _check_intermediate(data, raw, index, fetched, sha256)
+    name = re.sub(r"[^A-Za-z0-9._()-]+", "_", name or "intermediate")
+    if Path(name).suffix.lower() not in EXTS:
+        name += ".crt"
+    out = data / "intermediates" / vendor / name
+    if out.exists():
+        raise Refused(f"{out.relative_to(data).as_posix()} exists")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_bytes(raw)
+    entry = {"file": out.relative_to(data).as_posix(), "vendor": vendor, "kind": "intermediates",
+             "sha256": hashlib.sha256(raw).hexdigest(), **_describe(out),
+             "source": {"name": source_name or "Fetched outside the TrustedTpm package (E-232)", "url": url,
+                        "fetched": fetched,
+                        "check": ("strict X.509, not self-issued, no DICE evidence, no problem under the verifier's "
+                                  "issuer rules on the fetch date; issued by the stored anchor in `issued_by` "
+                                  "(exact issuer name and signature)"),
+                        "issued_by": anchor}}
+    if sha256:
+        entry["source"]["listed_sha256"] = sha256.replace(":", "").lower()
+    if note:
+        entry["source"]["note"] = note
+    index["files"].append(entry)
+    _write_index(data, index)
+    return entry
+
+
+def save_anchors(data: Path, kinds: tuple[str, ...] = ("physical",)) -> tuple[list[tuple[dict, bytes]], list[str]]:
+    """The index entries of `kinds` that have their own `source`, with their bytes. One whose file is missing or no
+    longer matches its pinned SHA-256 is not kept: it is returned in the second list (messages)."""
     kept, dropped = [], []
     for e in _index(data)["files"]:
-        if "source" not in e:
+        if "source" not in e or e["kind"] not in kinds:
             continue
         try:
             raw = (data / e["file"]).read_bytes()
@@ -189,18 +312,28 @@ def save_anchors(data: Path) -> tuple[list[tuple[dict, bytes]], list[str]]:
     return kept, dropped
 
 
+def save_supplementary(data: Path) -> tuple[list[tuple[dict, bytes]], list[str]]:
+    """save_anchors() for the anchors and the intermediates from outside the package."""
+    return save_anchors(data, ("physical", "intermediates"))
+
+
 def restore_anchors(data: Path, saved: list[tuple[dict, bytes]]) -> tuple[list[str], list[str]]:
-    """Add each saved anchor again through add_anchor() against the (new) intermediates. Returns (kept files, messages
-    for the dropped ones)."""
+    """Add each saved entry again through its own checks: anchors first through add_anchor() against the (new)
+    package intermediates, then intermediates through add_intermediate() against the (new) anchors. Returns (kept files,
+    messages for the dropped ones)."""
     kept, dropped = [], []
-    for e, raw in saved:
+    for e, raw in sorted(saved, key=lambda s: s[0]["kind"] != "physical"):
         src = e["source"]
         try:
-            add_anchor(data, raw, e["vendor"], src["url"], src["fetched"], src.get("note", ""),
-                       Path(e["file"]).name, src.get("name", ""))
+            if e["kind"] == "physical":
+                add_anchor(data, raw, e["vendor"], src["url"], src["fetched"], src.get("note", ""),
+                           Path(e["file"]).name, src.get("name", ""))
+            else:
+                add_intermediate(data, raw, e["vendor"], src["url"], src["fetched"], src.get("listed_sha256", ""),
+                                 src.get("note", ""), Path(e["file"]).name, src.get("name", ""))
             kept.append(e["file"])
-        except Refused as exc:
-            dropped.append(f"{e['file']}: {exc}")
+        except (Refused, KeyError, TypeError, ValueError, AttributeError) as exc:   # a malformed entry is dropped, not a crash
+            dropped.append(f"{e['file']}: {exc if isinstance(exc, Refused) else f'unusable entry: {type(exc).__name__}: {exc}'}")
     return kept, dropped
 
 
@@ -213,17 +346,40 @@ def cmd_add_anchor(args) -> None:
     print(f"stored {e['file']} ({e['subject']}); verifies {len(e['source']['verifies'])} package intermediates")
 
 
+def cmd_add_intermediate(args) -> None:
+    try:
+        e = add_intermediate(DATA, Path(args.file).read_bytes(), args.vendor, args.url, args.fetched, args.sha256 or "",
+                             args.note or "", args.name or Path(args.file).name)
+    except Refused as exc:
+        sys.exit(f"refusing {args.file}: {exc}")
+    print(f"stored {e['file']} ({e['subject']}); issued by {e['source']['issued_by']}")
+
+
 def cmd_import(args) -> None:
     cab = Path(args.cab)
     digest = hashlib.sha256(cab.read_bytes()).hexdigest()
     if digest != args.sha256.lower():
         sys.exit(f"refusing: {cab} sha256 {digest} != pinned {args.sha256}")
+    with tempfile.TemporaryDirectory() as backup_dir:
+        backup = Path(backup_dir) / "tpm-roots"
+        shutil.copytree(DATA, backup)              # put back if anything below fails (review RI-1)
+        try:
+            _import_package(args, cab, digest)
+        except BaseException:
+            for sub in ("physical", "intermediates"):
+                shutil.rmtree(DATA / sub, ignore_errors=True)
+            shutil.copytree(backup, DATA, dirs_exist_ok=True)
+            print("import failed: the trust set was put back as it was", file=sys.stderr)
+            raise
+
+
+def _import_package(args, cab: Path, digest: str) -> None:
     with tempfile.TemporaryDirectory() as tmp:
         subprocess.run(["cabextract", "-q", "-d", tmp, str(cab)], check=True)
         root = Path(tmp)
         version = (root / "version.txt").read_text(errors="replace").splitlines()
         updated = next((line.strip() for line in version[1:4] if re.search(r"\d{4}", line)), "")
-        saved, lost = save_anchors(DATA)          # anchors from outside the package survive the rewrite (D-044)
+        saved, lost = save_supplementary(DATA)    # entries from outside the package survive the rewrite (D-044, E-232)
         for sub in ("physical", "intermediates"):
             shutil.rmtree(DATA / sub, ignore_errors=True)
         entries, skipped = [], []
@@ -257,9 +413,9 @@ def cmd_import(args) -> None:
     print(f"imported {roots} roots, {len(entries) - roots} intermediates, skipped {len(skipped)} (see index.json)")
     kept, dropped = restore_anchors(DATA, saved)
     for f in kept:
-        print(f"kept anchor from outside the package: {f}")
+        print(f"kept {'anchor' if f.startswith('physical/') else 'intermediate'} from outside the package: {f}")
     for msg in lost + dropped:
-        print(f"DROPPED anchor from outside the package: {msg}")
+        print(f"DROPPED {'anchor' if msg.startswith('physical/') else 'intermediate'} from outside the package: {msg}")
 
 
 def cmd_list(_args) -> None:
@@ -272,9 +428,12 @@ def cmd_list(_args) -> None:
         print(f"{v:10} {k:13} {n}")
     print(f"skipped: {len(idx['skipped_unparsable'])}; source sha256 {idx['source']['sha256']}")
     for e in idx["files"]:
-        if "source" in e:
+        if "source" in e and e["kind"] == "physical":
             print(f"own source: {e['file']} sha256 {e['sha256']} {e['source']['url']} fetched {e['source']['fetched']}, "
                   f"verifies {len(e['source']['verifies'])} intermediates")
+        elif "source" in e:
+            print(f"own source: {e['file']} sha256 {e['sha256']} {e['source']['url']} fetched {e['source']['fetched']}, "
+                  f"issued by {e['source']['issued_by']}")
 
 
 def main() -> None:
@@ -287,6 +446,11 @@ def main() -> None:
     s.add_argument("--url", required=True); s.add_argument("--fetched", required=True)
     s.add_argument("--note"); s.add_argument("--name", help="stored file name (default: the file's name; .crt if no suffix fits)")
     s.set_defaults(fn=cmd_add_anchor)
+    s = sub.add_parser("add-intermediate"); s.add_argument("file"); s.add_argument("--vendor", required=True)
+    s.add_argument("--url", required=True); s.add_argument("--fetched", required=True)
+    s.add_argument("--sha256", help="the fingerprint a second source lists for it (SHA-256 of the DER, colons allowed)")
+    s.add_argument("--note"); s.add_argument("--name", help="stored file name (default: the file's name; .crt if no suffix fits)")
+    s.set_defaults(fn=cmd_add_intermediate)
     s = sub.add_parser("list"); s.set_defaults(fn=cmd_list)
     a = p.parse_args()
     a.fn(a)

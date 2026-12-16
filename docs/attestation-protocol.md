@@ -136,11 +136,13 @@ needs a proxy with its own limits ([threat-model.md §4.5](threat-model.md#45-de
 1. Parse `ek_public`, `ak_public` (TPM2B_PUBLIC, big-endian — [structures.py](../src/tgos/tpm/structures.py)).
 2. **AK attribute check** (`check_attestation_key`): must have `fixedTPM`, `fixedParent`,
    `sensitiveDataOrigin`, `restricted`, `sign`; must **not** be `decrypt`; RSA ≥ 2048; nameAlg ≥ SHA-256; a fixed
-   signing scheme (RSASSA, RSAPSS or ECDSA) with SHA-256 or stronger.
+   signing scheme (RSASSA, RSAPSS or ECDSA) with SHA-256 or stronger; an RSA AK must not have ROCA's fingerprint
+   (E-236, [D-118](decisions.md#d-118)).
    A restricted signing key whose private part can never leave the TPM is what guarantees the TPM only signs
    structures it generated itself (magic `TPM_GENERATED_VALUE`).
 3. **EK certificate validation** (`ekcert.validate_ek_certificate`, never raises): chain to a trusted anchor; the certificate's
-   public key must equal the supplied EK (`_same_key`); classify the anchor `physical` or `virtual`. A chain that does
+   public key must equal the supplied EK (`_same_key`); an RSA EK with ROCA's fingerprint is a problem (E-236,
+   [D-118](decisions.md#d-118)); classify the anchor `physical` or `virtual`. A chain that does
    not validate does not end the session: the result is then `untrusted`, TPM-1 fails and names the problem. Since 0.1.8
    ([D-042](decisions.md#d-042)) these are problems, not warnings: the leaf must be for an EK (the EK purpose `2.23.133.8.1`
    in its EKU; or, with no EKU, a TCG subjectAltName naming a TPM maker; not a CA; no `keyCertSign` or `cRLSign`); every

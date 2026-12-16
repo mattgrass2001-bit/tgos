@@ -688,6 +688,8 @@ class Verifier:
             ek_res = ekcert.validate_ek_certificate(cert, ek, self.trust, extra_intermediates=extra)
         else:
             ek_res = ekcert.EKCertResult(problems=["no EK certificate supplied"])
+            if s.rsa_key_has_roca_fingerprint(ek):      # E-236 review: said even without a certificate
+                ek_res.problems.append("the TPM's RSA endorsement key " + s.ROCA_PROBLEM)
             if not self.allow_missing_ek_cert:
                 raise VerifierError("EK certificate required (TPM provenance cannot be established without it)")
         challenge = b""
