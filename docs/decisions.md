@@ -3707,7 +3707,8 @@ Open decisions that only the project's owner can take are not recorded here unti
   PTT RSA endorsement key, made as TGOS's agent makes it, as template L-1
   ([fields](../evidence/physical/first-start-0.1.8-2026-12-16/raw/tpm-ek-template.txt)). A whole session of the `dev`
   verifier with that TPM has not run (its `met` in E-280 came from 0.1.8's verifier, which predates D-123). *Later:* a whole
-  `dev` verifier session accepted the PC's L-1 EK (E-282, PHYSICAL, one session); the refusal of another template on real
+  `dev` verifier session (d9236014) accepted the PC's L-1 EK in `create_session`, with the quote's qualifiedSigner matched and
+  enforced, and gave `met`, `hardware_trust: physical` (E-282, PHYSICAL, one session); the refusal of another template on real
   hardware is **[UNTESTED]**.
 - **Amended (E-251, fourth audit A4-3):** the L-1 rule checks the public area that the client sends. Only the quote's
   qualifiedSigner, which holds the AK's Qualified Name under the EK, ties those bytes to a key in the TPM. The H-1 key
