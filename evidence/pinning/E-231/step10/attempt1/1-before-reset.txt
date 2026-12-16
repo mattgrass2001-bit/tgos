@@ -1,0 +1,5 @@
+[21:54:27.987] before the reset: inactive 74.4 no-post-copy
+[   79.216087] tgos tgos-verity-migrate[2081]: tgos-verity-migrate: ostree admin post-copy (fs-verity for every object, then for each composefs image)
+[   79.216087] tgos tgos-verity-migrate[2081]: tgos-verity-migrate: done; the next protected start mounts the deployment with fs-verity required
+[   79.224183] tgos systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[   79.224442] tgos systemd[1]: tgos-verity-migrate.service: Consumed 20.791s CPU time over 1min 10.240s wall clock time, 2.5G memory peak.

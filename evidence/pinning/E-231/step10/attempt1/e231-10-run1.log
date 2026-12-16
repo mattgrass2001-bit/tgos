@@ -1,0 +1,45 @@
+free on /srv: 1014 GB
+
+=================== [21:28:06Z] 1. the LAB unattended ISO of localhost/tgos:pin-c4ebea4 (c4ebea4's lab/image-iso.sh, --out /srv/tgos-lab/images/e231-step10-c4ebea4)
+image-iso exit 0 after 241 s
+  lorax lorax-45.4-1.fc45.x86_64 RSA/SHA256, Tue Sep 22 21:27:42 2026, Key ID 655a4b02f577861e
+  shim-x64 shim-x64-16.1-7.x86_64 RSA/SHA256, Tue Mar 31 19:44:12 2026, Key ID 655a4b02f577861e
+  skopeo skopeo-1.25.1-2.fc45.x86_64 RSA/SHA256, Mon Nov 16 02:05:34 2026, Key ID 655a4b02f577861e
+[lab 21:32:07] done; artifacts in /srv/tgos-lab/images/e231-step10-c4ebea4 (SHA256SUMS), summary in /srv/tgos-lab/work/e231-evidence/step10/iso-evidence/artifacts.txt
+ISO: tgos-45.20261207-tgos.0.1.8-x86_64-LAB-unattended.iso, 6952390656 bytes
+
+=================== [21:32:07Z] 2. a new VM e231-mid (empty 64G disk, fresh software TPM), the unattended install (Secure Boot on)
+[lab 21:32:07] vTPM provisioned (EK certificate issuer: lab CA in /srv/tgos-lab/swtpm-ca)
+[lab 21:32:07] created VM e231-mid at /srv/tgos-lab/vms/e231-mid (ssh port 2229)
+Successfully created RSA 2048 EK with handle 0x81010001.
+Successfully created EK certificate locally.
+Successfully created platform certificate locally.
+Successfully created NVRAM area 0x1c00002 for RSA 2048 EK certificate.
+Successfully created NVRAM area 0x1c08000 for platform certificate.
+Successfully created ECC EK with handle 0x81010016.
+Successfully created EK certificate locally.
+Successfully created NVRAM area 0x1c00016 for ECC EK certificate.
+[lab 21:32:08] started e231-mid (pid 307451; 6144 MiB; sb=on tpm=on iommu=on; ssh 127.0.0.1:2229)
+the installer powered the VM off after 1151 s
+
+=================== [21:51:18Z] 3. offline, before the first start: every object's fs-verity; root's key file (the one change)
+btrfs rw,relatime,seclabel,ssd,discard=async,space_cache=v2,subvolid=5,subvol=/
+ostree at: /root/ostree
+every one of the 223177 regular objects: {'ENODATA': 223177}; by kind: {'.file': {'ENODATA': 172207}, '.dirtree': {'ENODATA': 50621}, '.commit': {'ENODATA': 259}, '.dirmeta': {'ENODATA': 90}}; symlinks: 17479
+repo/config: ENODATA
+deploy/9625af2768605b05f413b43cec61bb57ab25a1d958beacfb5b7e97a9f205e8d7.0/.ostree.cfs: ENODATA, sha256 c7268343576567c2a2dc9eaf1a842601094dd3ca8d083049e4a3bbeafc3b94ed, 56356864 bytes
+## the deployment: 9625af2768605b05f413b43cec61bb57ab25a1d958beacfb5b7e97a9f205e8d7.0
+## sshd's settings that decide root's login (sshd_config and sshd_config.d)
+/etc/ssh/sshd_config:AuthorizedKeysFile	.ssh/authorized_keys
+/etc/ssh/sshd_config.d/50-redhat.conf:UsePAM yes
+/etc/ssh/sshd_config.d/40-tgos-lab.conf:AuthorizedKeysFile .ssh/authorized_keys /etc/ssh/authorized_keys.d/%u
+## root's password field (its first character and length only)
+root: "!", 1 characters
+## pam_nologin in sshd's PAM stack
+5:account    required     pam_nologin.so
+root's key file: a copy of the lab user's (cp -a)
+tgos 0 0 0o100644 system_u:object_r:etc_t:s0
+root 0 0 0o100644 system_u:object_r:etc_t:s0
+!! 3: root's key file is not a labelled copy owned by root
+STOPPED EARLY
+cleanup: /srv/tgos-lab/work/e231-step10-tmp and /srv/tgos-lab/images/e231-step10-c4ebea4 removed (the VM e231-mid is kept, stopped)

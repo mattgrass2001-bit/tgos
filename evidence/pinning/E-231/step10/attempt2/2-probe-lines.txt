@@ -1,0 +1,3 @@
+E231PROBE start 2 (tgos.mode=protected) uptime 8.01: begins (records in /var/lib/e231-probe/2-4e1ca80a031f491fa3bb0b15dd09a955)
+E231PROBE start 2 (tgos.mode=protected) uptime 8.59: the migration: active 0.9 post-copy
+E231PROBE start 2 (tgos.mode=protected) uptime 18.15: reboot now: active 10.2 post-copy

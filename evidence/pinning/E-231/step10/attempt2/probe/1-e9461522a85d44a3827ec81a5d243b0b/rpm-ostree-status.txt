@@ -1,0 +1,8 @@
+# 21:25:15.883, uptime 29.55: timeout -k 2 10 rpm-ostree status
+State: idle
+Deployments:
+● ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable
+                   Digest: sha256:ffa581894aff9e9b6ae48f12ea23406f97b0185652ecf76eb3c9873126b31d05
+                  Version: 45.20261207-tgos.0.1.8 (2026-12-07T04:43:55Z)
+rc=0
+# 21:25:17.281, uptime 30.95: ended

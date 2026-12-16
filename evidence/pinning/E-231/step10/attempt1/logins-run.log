@@ -1,0 +1,100 @@
+[lab 21:57:22] ssh is up after ~9s
+## journalctl --list-boots
+IDX BOOT ID                          FIRST ENTRY                 LAST ENTRY
+ -1 3027c49224a54725a3fb310cdf2ec4bc Wed 2026-12-16 22:53:04 CET Wed 2026-12-16 22:54:29 CET
+  0 ed07dfbafec34b63b217b1e271b27cb7 Wed 2026-12-16 22:57:06 CET Wed 2026-12-16 22:57:22 CET
+## the start 3027c49224a54725a3fb310cdf2ec4bc: sshd, logind, session scopes, user sessions, bazzite-hardware-setup, tuned, greenboot, the migration
+[    2.711240] tgos tgos-pin-config[542]: tgos-pin-config: /sysroot/ostree/boot.1/default/4948ded559b577649884548b2adb15056d541056cab41fafb04f0e4a2e86f262/0/.ostree.cfs has no fs-verity yet (tgos-verity-migrate has not finished): composefs without fs-verity on this start, so the deployment is not pinned (K-11)
+[    4.638308] tgos systemd[1]: Created slice system-sshd\x2dkeygen.slice - Slice /system/sshd-keygen.
+[    8.791046] tgos systemd[1]: Listening on sshd-unix-local.socket - OpenSSH Server Socket (systemd-ssh-generator, AF_UNIX Local).
+[    8.791524] tgos systemd[1]: Listening on systemd-logind-varlink.socket - User Login Management Varlink Socket.
+[    8.920115] tgos systemd[1]: Starting sshd-keygen@ecdsa.service - OpenSSH ecdsa Server Key Generation...
+[    8.922199] tgos systemd[1]: Starting sshd-keygen@ed25519.service - OpenSSH ed25519 Server Key Generation...
+[    8.925192] tgos systemd[1]: Starting sshd-keygen@rsa.service - OpenSSH rsa Server Key Generation...
+[    8.983794] tgos systemd[1]: Starting tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+[    8.994901] tgos audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=sshd-keygen@ecdsa comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    8.994901] tgos audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=sshd-keygen@ecdsa comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    8.994901] tgos audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=sshd-keygen@ed25519 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    8.994900] tgos audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=sshd-keygen@ed25519 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    8.996109] tgos systemd[1]: sshd-keygen@ecdsa.service: Deactivated successfully.
+[    8.996203] tgos systemd[1]: Finished sshd-keygen@ecdsa.service - OpenSSH ecdsa Server Key Generation.
+[    8.996326] tgos systemd[1]: sshd-keygen@ed25519.service: Deactivated successfully.
+[    8.996404] tgos systemd[1]: Finished sshd-keygen@ed25519.service - OpenSSH ed25519 Server Key Generation.
+[    9.026102] tgos systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[    9.024901] tgos audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=tgos-verity-migrate comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    9.449596] tgos systemd[1]: sshd-keygen@rsa.service: Deactivated successfully.
+[    9.449695] tgos systemd[1]: Finished sshd-keygen@rsa.service - OpenSSH rsa Server Key Generation.
+[    9.447900] tgos audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=sshd-keygen@rsa comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    9.447901] tgos audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=sshd-keygen@rsa comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    9.472872] tgos systemd[1]: Reached target sshd-keygen.target.
+[    9.492657] tgos systemd[1]: Starting systemd-logind.service - User Login Management...
+[   10.306622] tgos systemd-logind[2303]: New seat seat0.
+[   10.307543] tgos systemd-logind[2303]: Watching system buttons on /dev/input/event0 (Power Button)
+[   10.307554] tgos systemd-logind[2303]: Watching system buttons on /dev/input/event1 (AT Translated Set 2 keyboard)
+[   10.308364] tgos systemd[1]: Started systemd-logind.service - User Login Management.
+[   10.306901] tgos audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-logind comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   10.364891] tgos systemd[1]: Starting sshd.service - OpenSSH server daemon...
+[   10.369283] tgos systemd[1]: Starting tuned.service - Dynamic System Tuning Daemon...
+[   10.369839] tgos sshd[2404]: Server listening on 0.0.0.0 port 22.
+[   10.369859] tgos sshd[2404]: Server listening on :: port 22.
+[   10.371109] tgos systemd[1]: Started sshd.service - OpenSSH server daemon.
+[   10.369900] tgos audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=sshd comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   10.577394] tgos systemd[1]: Starting greenboot-healthcheck.service - Greenboot Health Checks Runner...
+[   10.652161] tgos rpm-ostree[2753]: client(id:cli dbus:1.32 unit:tuned.service uid:0) added; new total=1
+[   10.676355] tgos rpm-ostree[2753]: client(id:cli dbus:1.32 unit:tuned.service uid:0) vanished; remaining=0
+[   10.692900] tgos audit[2779]: AVC avc:  denied  { mac_admin } for  pid=2779 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+[   10.709901] tgos audit[2784]: AVC avc:  denied  { mac_admin } for  pid=2784 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+[   11.416901] tgos audit[2798]: USER_LOGIN pid=2798 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:sshd_session_t:s0-s0:c0.c1023 msg='op=login acct="(unknown)" exe="/usr/libexec/openssh/sshd-session" hostname=? addr=10.0.2.2 terminal=ssh res=failed'
+[   11.417960] tgos sshd-session[2798]: Connection closed by 10.0.2.2 port 49434 [preauth]
+[   11.528544] tgos rpm-ostree[2753]: client(id:cli dbus:1.33 unit:greenboot-healthcheck.service uid:0) added; new total=1
+[   11.530889] tgos rpm-ostree[2753]: client(id:cli dbus:1.33 unit:greenboot-healthcheck.service uid:0) vanished; remaining=0
+[   11.564496] tgos rpm-ostree[2753]: client(id:cli dbus:1.34 unit:greenboot-healthcheck.service uid:0) added; new total=1
+[   11.566916] tgos rpm-ostree[2753]: client(id:cli dbus:1.34 unit:greenboot-healthcheck.service uid:0) vanished; remaining=0
+[   11.876901] tgos audit[2822]: CRYPTO_SESSION pid=2822 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:sshd_session_t:s0-s0:c0.c1023 msg='op=start direction=from-server cipher=aes256-gcm@openssh.com ksize=256 mac=<implicit> pfs=mlkem768x25519-sha256 spid=2823 suid=74 rport=49448 laddr=10.0.2.15 lport=22  exe="/usr/libexec/openssh/sshd-session" hostname=? addr=10.0.2.2 terminal=? res=success'
+[   11.876901] tgos audit[2822]: CRYPTO_SESSION pid=2822 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:sshd_session_t:s0-s0:c0.c1023 msg='op=start direction=from-client cipher=aes256-gcm@openssh.com ksize=256 mac=<implicit> pfs=mlkem768x25519-sha256 spid=2823 suid=74 rport=49448 laddr=10.0.2.15 lport=22  exe="/usr/libexec/openssh/sshd-session" hostname=? addr=10.0.2.2 terminal=? res=success'
+[   11.910630] tgos sshd-session[2824]: Connection closed by 10.0.2.2 port 47342 [preauth]
+[   11.908901] tgos audit[2824]: USER_LOGIN pid=2824 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:sshd_session_t:s0-s0:c0.c1023 msg='op=login acct="(unknown)" exe="/usr/libexec/openssh/sshd-session" hostname=? addr=10.0.2.2 terminal=ssh res=failed'
+[   11.980901] tgos audit[2822]: USER_AUTH pid=2822 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:sshd_session_t:s0-s0:c0.c1023 msg='op=pubkey_auth grantors=auth-key acct="root" exe="/usr/libexec/openssh/sshd-session" hostname=? addr=10.0.2.2 terminal=? res=success'
+[   11.980900] tgos audit[2822]: CRYPTO_KEY_USER pid=2822 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:sshd_session_t:s0-s0:c0.c1023 msg='op=negotiate kind=auth-key fp=SHA256:09:24:fd:30:a6:e4:5c:9c:87:76:c5:45:92:54:47:2b:c9:8b:7e:47:24:96:78:ba:0f:9d:28:fc:0b:c7:8e:ed exe="/usr/libexec/openssh/sshd-session" hostname=? addr=10.0.2.2 terminal=? res=success'
+[   11.992901] tgos audit[2822]: USER_ACCT pid=2822 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:sshd_session_t:s0-s0:c0.c1023 msg='op=PAM:accounting grantors=pam_unix acct="root" exe="/usr/libexec/openssh/sshd-session" hostname=10.0.2.2 addr=10.0.2.2 terminal=ssh res=success'
+[   11.992901] tgos audit[2822]: CRYPTO_KEY_USER pid=2822 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:sshd_session_t:s0-s0:c0.c1023 msg='op=destroy kind=session fp=? direction=both spid=2823 suid=74 rport=49448 laddr=10.0.2.15 lport=22  exe="/usr/libexec/openssh/sshd-session" hostname=? addr=10.0.2.2 terminal=? res=success'
+[   11.994720] tgos sshd-session[2822]: Accepted publickey for root from 10.0.2.2 port 49448 ssh2: ED25519 SHA256:CST9MKbkXJyHdsVFklRHK8mLfkcklni6D50o/AvHju0
+[   11.993901] tgos audit[2822]: CRED_ACQ pid=2822 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:sshd_session_t:s0-s0:c0.c1023 msg='op=PAM:setcred grantors=pam_env,pam_unix acct="root" exe="/usr/libexec/openssh/sshd-session" hostname=10.0.2.2 addr=10.0.2.2 terminal=ssh res=success'
+[   11.994901] tgos audit[2822]: USER_ROLE_CHANGE pid=2822 uid=0 auid=0 ses=1 subj=system_u:system_r:sshd_session_t:s0-s0:c0.c1023 msg='op=pam_selinux default-context=unconfined_u:unconfined_r:unconfined_t:s0-s0:c0.c1023 selected-context=unconfined_u:unconfined_r:unconfined_t:s0-s0:c0.c1023 exe="/usr/libexec/openssh/sshd-session" hostname=10.0.2.2 addr=10.0.2.2 terminal=ssh res=success'
+[   12.009768] tgos systemd[1]: Starting user-runtime-dir@0.service - User Runtime Directory /run/user/0...
+[   12.023902] tgos uresourced[2828]: Setting resources on user@0.service (MemoryMin: 0, MemoryLow: 0, CPUWeight: 100, IOWeight: 100)
+[   12.049595] tgos systemd-logind[2303]: New session '1' of user 'root' with class 'user' and type 'tty'.
+[   12.051900] tgos audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=user-runtime-dir@0 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   12.053252] tgos systemd[1]: Finished user-runtime-dir@0.service - User Runtime Directory /run/user/0.
+[   12.056023] tgos systemd[1]: Starting user@0.service - User Manager for UID 0...
+[   12.063900] tgos audit[2836]: USER_ACCT pid=2836 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='op=PAM:accounting grantors=pam_unix acct="root" exe="/usr/lib/systemd/systemd-executor" hostname=? addr=? terminal=? res=success'
+[   12.063901] tgos audit[2836]: USER_ROLE_CHANGE pid=2836 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='op=pam_selinux default-context=unconfined_u:unconfined_r:unconfined_t:s0-s0:c0.c1023 selected-context=unconfined_u:unconfined_r:unconfined_t:s0-s0:c0.c1023 exe="/usr/lib/systemd/systemd-executor" hostname=? addr=? terminal=? res=success'
+[   12.067815] tgos systemd-logind[2303]: New session '2' of user 'root' with class 'manager-early' and type 'unspecified'.
+[   12.066901] tgos audit[2836]: USER_START pid=2836 uid=0 auid=0 ses=2 subj=system_u:system_r:init_t:s0 msg='op=PAM:session_open grantors=pam_selinux,pam_selinux,pam_loginuid,pam_keyinit,pam_namespace,pam_systemd_home,pam_umask,pam_keyinit,pam_limits,pam_systemd,pam_unix acct="root" exe="/usr/lib/systemd/systemd-executor" hostname=? addr=? terminal=? res=success'
+[   12.068179] tgos (systemd)[2836]: pam_unix(systemd-user:session): session opened for user root(uid=0) by root(uid=0)
+[   12.185988] tgos systemd[1]: Started user@0.service - User Manager for UID 0.
+[   12.184901] tgos audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=user@0 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   12.652566] tgos systemd[1]: Finished greenboot-healthcheck.service - Greenboot Health Checks Runner.
+[   12.650901] tgos audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=greenboot-healthcheck comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   17.401653] tgos sshd-session[2864]: Connection closed by 10.0.2.2 port 49264 [preauth]
+[   17.399842] tgos audit[2864]: USER_LOGIN pid=2864 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:sshd_session_t:s0-s0:c0.c1023 msg='op=login acct="(unknown)" exe="/usr/libexec/openssh/sshd-session" hostname=? addr=10.0.2.2 terminal=ssh res=failed'
+[   55.535433] tgos systemd[1]: tuned.service: start operation timed out. Terminating.
+[   55.582843] tgos audit[2873]: AVC avc:  denied  { mac_admin } for  pid=2873 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+[   55.605842] tgos audit[2874]: AVC avc:  denied  { mac_admin } for  pid=2874 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+[   70.785358] tgos systemd[1]: tuned.service: State 'stop-sigterm' timed out. Aborting.
+[   70.785555] tgos systemd[1]: tuned.service: Killing process 2421 (tuned) with signal SIGABRT.
+[   70.785690] tgos systemd[1]: tuned.service: Killing process 2872 (bootc) with signal SIGABRT.
+## the ordering: systemd-user-sessions, bazzite-hardware-setup, a session scope
+Before=kmsconvt@tty1.service
+After=remote-fs.target
+bazzite-hardware-setup.service
+rpm-ostree-fix-shadow-mode.service
+Before=multi-user.target
+bazzite-flatpak-manager.service
+systemd-user-sessions.service
+After=rpm-ostreed.service
+tuned.service
+## /usr/lib/systemd/system/user@.service After=
+/usr/lib/systemd/system/user@.service:After=systemd-logind.service user-runtime-dir@%i.service dbus.service systemd-oomd.service systemd-pcrlogin@%i.service
+/usr/lib/systemd/system/user-runtime-dir@.service:After=systemd-logind.service dbus.service systemd-pcrlogin@%i.service
+[lab 21:57:25] e231-mid stopped

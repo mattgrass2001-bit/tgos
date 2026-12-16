@@ -1,0 +1,18 @@
+## the deployment: 9625af2768605b05f413b43cec61bb57ab25a1d958beacfb5b7e97a9f205e8d7.0
+## sshd's settings that decide root's login (sshd_config and sshd_config.d)
+/etc/ssh/sshd_config:AuthorizedKeysFile	.ssh/authorized_keys
+/etc/ssh/sshd_config.d/50-redhat.conf:UsePAM yes
+/etc/ssh/sshd_config.d/40-tgos-lab.conf:AuthorizedKeysFile .ssh/authorized_keys /etc/ssh/authorized_keys.d/%u
+## root's password field (its first character and length only)
+root: "!", 1 characters
+root's key file: a copy of the lab user's (cp -a)
+the probe: /etc/e231/ (e231-collect10.sh e231-locktrace.py e231-probe.sh e231-verity-count.py ), /etc/systemd/system/e231-probe.service, enabled
+/etc/e231 0o40755 0:0 system_u:object_r:etc_t:s0 
+/etc/e231/e231-collect10.sh 0o100644 0:0 system_u:object_r:etc_t:s0 
+/etc/e231/e231-locktrace.py 0o100644 0:0 system_u:object_r:etc_t:s0 
+/etc/e231/e231-probe.sh 0o100644 0:0 system_u:object_r:etc_t:s0 
+/etc/e231/e231-verity-count.py 0o100644 0:0 system_u:object_r:etc_t:s0 
+/etc/ssh/authorized_keys.d/root 0o100644 0:0 system_u:object_r:etc_t:s0 
+/etc/systemd/system/e231-probe.service 0o100644 0:0 system_u:object_r:systemd_unit_file_t:s0 
+/etc/systemd/system/multi-user.target.wants/e231-probe.service 0o120777 0:0 system_u:object_r:systemd_unit_file_t:s0 
+label check exit 0

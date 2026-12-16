@@ -1,0 +1,4 @@
+# 21:25:15.883, uptime 29.55: timeout -k 2 10 ostree config --repo=/sysroot/ostree/repo get ex-integrity.fsverity
+/etc/e231/e231-probe.sh: Zeile 29:  2378 Getötet                   timeout -k 2 10 $c
+rc=137
+# 21:25:28.029, uptime 41.70: ended

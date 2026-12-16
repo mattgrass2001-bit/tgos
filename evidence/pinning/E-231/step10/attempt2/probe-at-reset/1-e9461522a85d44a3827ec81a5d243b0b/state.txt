@@ -1,0 +1,23 @@
+# 21:25:22.222, uptime 35.89
+● tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)
+     Loaded: loaded (/usr/lib/systemd/system/tgos-verity-migrate.service; static)
+    Drop-In: /usr/lib/systemd/system/service.d
+             └─10-timeout-abort.conf
+     Active: active (running) since Wed 2026-12-16 22:24:56 CET; 25s ago
+ Invocation: b9fe3112849e44ba9d3ae6c1c5dfc2c9
+       Docs: file:///usr/share/doc/tgos/image-README.md
+   Main PID: 2039 (tgos-verity-mig)
+      Tasks: 2 (limit: 6692)
+     Memory: 22.6M (peak: 22.6M)
+        CPU: 177ms
+     CGroup: /system.slice/tgos-verity-migrate.service
+             ├─2039 /usr/bin/python3 -I /usr/libexec/tgos/tgos-verity-migrate
+             └─2269 ostree admin post-copy
+
+Dez 16 22:24:56 tgos systemd[1]: Starting tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+Dez 16 22:24:56 tgos systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+## the config file
+[ex-integrity]
+fsverity=maybe
+## the booted deployment's .ostree.cfs
+---------------------- /sysroot/ostree/deploy/default/deploy/9625af2768605b05f413b43cec61bb57ab25a1d958beacfb5b7e97a9f205e8d7.0/.ostree.cfs
