@@ -267,7 +267,11 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   chain that ends at a key of Intel's On-Die CA, [D-066](decisions.md#d-066)); an intermediate that expired after it issued the certificate below it is used with
   a warning, and one that expired before, or is not yet valid, is refused ([D-043](decisions.md#d-043)); and the unsigned
   EK certificate is read in bounded time (INV-20, INV-21). Since E-236 ([D-118](decisions.md#d-118)): an RSA EK whose
-  modulus has ROCA's fingerprint (CVE-2017-15361) is a problem, because its private key can be computed.
+  modulus has ROCA's fingerprint (CVE-2017-15361) is a problem, because its private key can be computed. Since E-237
+  ([D-119](decisions.md#d-119)): a certificate on the path (the EK certificate, a stored intermediate, one the TPM sends,
+  or a pinned non-strict one) that the trust set's revocation list (`data/tpm-roots/revoked.json`) names is a problem; a
+  strict anchor that it names is not used; and a list that exists but cannot be read is a problem for every EK
+  certificate.
 - **Details:** certificates from the TPM (`ek_chain`, read from the NV indices `0x01C00100` to `0x01C001FF`; at most 16,
   each at most 16 KiB) are untrusted path material and never read leniently. Intel PTT needs them: its issuing
   authorities are stored only in the TPM (E-015). The verifier refuses a session without an EK certificate. If the TPM
@@ -277,7 +281,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
 - **Why:** [D-005](decisions.md#d-005); [threat model §4.2](threat-model.md#42-tpm--the-ekak-identity); requirements
   EAC-2 and TGOS-ATT-1.
 - **Enforced in:** `src/tgos/tpm/ekcert.py` `validate_ek_certificate`, `TrustStore.verify_lenient`,
-  `load_pinned_index`, `_leaf_profile_problems`, `_issuer_problems`, `_dice_layer`, `_intel_firmware_anchor`, `_strict_issuer_problems`, `parse_lenient_intermediate`, `_names_a_tpm_maker`, `_oid`, `_extension_list`, `KNOWN_CRITICAL_EXTENSIONS`; `src/tgos/agent/agent.py` `read_ek_chain`, `_online_ek_certificate`;
+  `load_pinned_index`, `Revocations`, `TrustStore.revoked`, `_leaf_profile_problems`, `_issuer_problems`, `_dice_layer`, `_intel_firmware_anchor`, `_strict_issuer_problems`, `parse_lenient_intermediate`, `_names_a_tpm_maker`, `_oid`, `_extension_list`, `KNOWN_CRITICAL_EXTENSIONS`; `src/tgos/agent/agent.py` `read_ek_chain`, `_online_ek_certificate`;
   `src/tgos/verifier/service.py` `Verifier.create_session`; `src/tgos/cli.py` `cmd_verifier`.
 - **Tests:** `tests/test_ek_and_credential.py::test_untrusted_without_anchor`,
   `tests/test_ek_and_credential.py::test_cert_key_must_match_tpm_ek`,
@@ -289,6 +293,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `tests/test_ekcert_intel_odca.py::test_pins_match_two_sources`,
   `tests/test_ekcert_intel_odca.py::test_tampered_intermediate_rejected`,
   `tests/test_ekcert_intel_odca.py::test_unparsable_files_are_skipped_not_trusted`,
+  `tests/test_tpm_revocation.py` (revocation list, E-237),
   `tests/test_audit_ekcert.py` (101 tests: `test_ek1_*` to `test_ek5_*`, `test_re1_*` to `test_re5_*`, the `test_control_*` and `test_kill_*` tests; 0.1.8).
 - **Level:** PHYSICAL, one Intel PTT only: its chain was read from Windows
   ([record](../evidence/physical/intel-ptt-ek-chain.md), E-015) and, under TGOS, reached Intel's pinned root in the

@@ -217,6 +217,8 @@ def cmd_verifier(args) -> int:
     else:
         print(f"[verifier] revocation list {', '.join(rv.sources)}: {rv.count()} revoked certificates from {rv.crls} "
               "CRLs" + "".join(f"; {p}" for p in rv.problems), flush=True)
+        for item in store.dropped_anchors:
+            print(f"[verifier]   trust anchor NOT used: {item[:300]}", flush=True)
     v = Verifier(store, WellKnownKeys.load(Path(args.wellknown)) if args.wellknown else WellKnownKeys.load(),
                  Path(args.state), require_physical=args.require_physical,
                  qualified_signer=args.qualified_signer_check, max_connections=args.max_connections,

@@ -104,16 +104,22 @@ def _key_sha(key) -> str:
     return hashlib.sha256(key.public_bytes(DER, SPKI)).hexdigest()
 
 
-def _write_list(root: Path, revoked: list[tuple[object, int]], *, url="http://example.invalid/test.crl") -> None:
-    """A revocation list in the stored format, written directly (independent of the tool): (issuer key, serial)."""
-    issuers, entries = {}, []
-    for key, serial in revoked:
+def _write_list(root: Path, revoked: list[tuple], *, url="http://example.invalid/test.crl") -> None:
+    """A revocation list in the stored format, written directly (independent of the tool): (issuer key, serial) or
+    (issuer key, serial, issuer name CN), the latter bound to that name."""
+    issuers, names, entries = {}, {}, []
+    for key, serial, *cn in revoked:
         h = _key_sha(key)
         issuers[h] = {"name": "CN=Test Vendor Root", "spki": base64.b64encode(key.public_bytes(DER, SPKI)).decode()}
-        entries.append({"issuer_key_sha256": h, "serial": hex(serial), "date": "2026-12-01T00:00:00Z",
-                        "reason": "keyCompromise", "crl": url})
-    (root / LIST).write_text(json.dumps({"format": "tgos-tpm-revocations/1", "issuers": issuers, "crls": [],
-                                         "revoked": entries}, indent=1))
+        n = None
+        if cn:
+            der = _name(cn[0]).public_bytes()
+            n = hashlib.sha256(der).hexdigest()
+            names[n] = {"text": _name(cn[0]).rfc4514_string(), "der": base64.b64encode(der).decode()}
+        entries.append({"issuer_key_sha256": h, "issuer_name_sha256": n, "serial": hex(serial),
+                        "date": "2026-12-01T00:00:00Z", "reason": "keyCompromise", "crl": url})
+    (root / LIST).write_text(json.dumps({"format": "tgos-tpm-revocations/1", "issuers": issuers, "names": names,
+                                         "crls": [], "revoked": entries}, indent=1))
 
 
 @pytest.fixture(scope="module")
@@ -220,8 +226,70 @@ def test_a_revoked_pinned_non_strict_intermediate_is_refused(world, ek):
     assert not r.ok and any("was revoked by its issuer" in p for p in r.problems), r.problems
 
 
+def test_an_entry_bound_to_one_name_spares_a_ca_that_shares_the_key_under_another(world, ek):
+    """AMD stores CAs of two names under one key, each with its own serial numbers and CRL (review RV37-1)."""
+    root, k, ik, ica = world
+    sibling = _cert("Test Issuing CA B", "Test Vendor Root", ik.public_key(), k, serial=0x5002)
+    _store_file(root, "intermediates/test/test-ica-b.crt", sibling)
+    leaf_a = _leaf(ek, ik, serial=0x77)
+    leaf_b = _cert("", "Test Issuing CA B", ek[0].public_key(), ik, ca=False, serial=0x77, leaf=True).public_bytes(DER)
+    _write_list(root, [(ik.public_key(), 0x77, "Test Issuing CA")])
+    a, b = _check(root, ek, leaf_a), _check(root, ek, leaf_b)
+    assert not a.ok and any(p.startswith("EK certificate was revoked") for p in a.problems), a.problems
+    assert b.ok and not b.problems, b.problems
+    _write_list(root, [(ik.public_key(), 0x77)])            # bound to the key alone: both are refused (fails closed)
+    assert not _check(root, ek, leaf_a).ok and not _check(root, ek, leaf_b).ok
+
+
+def test_a_name_bound_entry_matches_the_same_name_in_another_string_type(world, ek):
+    """The CRL may encode its issuer name in another ASN.1 string type than the certificates do: the name read as text
+    decides then, so the entry is not missed."""
+    root, _k, ik, _ica = world
+    printable = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Test Issuing CA",
+                                              _type=x509.name._ASN1Type.PrintableString)])
+    assert printable.public_bytes() != _name("Test Issuing CA").public_bytes()
+    _write_list(root, [(ik.public_key(), 0x77, "Test Issuing CA")])
+    doc = json.loads((root / LIST).read_text())
+    n = hashlib.sha256(printable.public_bytes()).hexdigest()
+    doc["names"] = {n: {"text": printable.rfc4514_string(), "der": base64.b64encode(printable.public_bytes()).decode()}}
+    doc["revoked"][0]["issuer_name_sha256"] = n
+    (root / LIST).write_text(json.dumps(doc))
+    r = _check(root, ek, _leaf(ek, ik, serial=0x77))
+    assert not r.ok and any(p.startswith("EK certificate was revoked") for p in r.problems), r.problems
+
+
+def test_a_revoked_pinned_copy_does_not_hide_a_renewed_pinned_copy(world, ek):
+    """Every pinned non-strict CA that issues the certificate is a candidate, not only the first (review RV37-6)."""
+    root, k, ik, ica = world
+    (root / "intermediates" / "test" / "test-ica.crt").unlink()
+    renewed = _cert("Test Issuing CA", "Test Vendor Root", ik.public_key(), k, serial=0x5004)
+    _write_list(root, [(k.public_key(), 0x5001)])
+    st = _verifier_store(root)
+    anchor = next(a for a in st.anchors if a.label == "test/test-root.crt")
+    for n, c in enumerate((ica, renewed)):
+        li = ekcert.parse_lenient_intermediate(c.public_bytes(DER), f"test/copy-{n}.crt")
+        li.verified_by = anchor
+        st.lenient_intermediates.append(li)
+    r = ekcert.validate_ek_certificate(_leaf(ek, ik), ek[1], st)
+    assert r.ok and not r.problems, r.problems
+
+
+def test_a_stored_anchor_that_its_issuer_revoked_is_not_used(world, ek):
+    """Microsoft's package stores some issuing CAs among the roots (Intel's ODCA CA2 ones): if the CA above revokes
+    one, it is no anchor (review RV37-7)."""
+    root, k, ik, ica = world
+    (root / "intermediates" / "test" / "test-ica.crt").unlink()
+    _store_file(root, "physical/test/test-ica-as-root.crt", ica)
+    assert _check(root, ek, _leaf(ek, ik)).ok
+    _write_list(root, [(k.public_key(), 0x5001, "Test Vendor Root")])
+    st = _verifier_store(root)
+    assert any("test/test-ica-as-root.crt" in d and "was revoked" in d for d in st.dropped_anchors), st.dropped_anchors
+    r = _check(root, ek, _leaf(ek, ik))
+    assert not r.ok, r
+
+
 @pytest.mark.parametrize("damage", ["not json", "format", "hash", "key swapped", "serial", "missing issuer",
-                                    "too large"])
+                                    "too large", "deeply nested", "ed25519 key", "missing name"])
 def test_a_list_that_cannot_be_read_refuses_every_ek_certificate(world, ek, damage):
     root, k, ik, _ica = world
     _write_list(root, [(k.public_key(), 0x9999)])
@@ -229,6 +297,8 @@ def test_a_list_that_cannot_be_read_refuses_every_ek_certificate(world, ek, dama
     h = next(iter(doc["issuers"]))
     if damage == "not json":
         (root / LIST).write_text("{")
+    elif damage == "deeply nested":     # RecursionError in json.loads (review RV37-2): a problem, not a crash
+        (root / LIST).write_text('{"format": "tgos-tpm-revocations/1", "x": ' + "[" * 100000 + "]" * 100000 + "}")
     else:
         if damage == "format":
             doc["format"] = "tgos-tpm-revocations/0"
@@ -243,6 +313,13 @@ def test_a_list_that_cannot_be_read_refuses_every_ek_certificate(world, ek, dama
             doc["issuers"] = {}
         elif damage == "too large":
             doc["padding"] = "x" * ekcert.REVOCATIONS_MAX_BYTES
+        elif damage == "ed25519 key":       # a key type the signature check cannot use (review RV37-3)
+            from cryptography.hazmat.primitives.asymmetric import ed25519
+            spki = ed25519.Ed25519PrivateKey.generate().public_key().public_bytes(DER, SPKI)
+            h2 = hashlib.sha256(spki).hexdigest()
+            doc["issuers"][h2] = {"name": "CN=Ed", "spki": base64.b64encode(spki).decode()}
+        elif damage == "missing name":
+            doc["revoked"][0]["issuer_name_sha256"] = "11" * 32
         (root / LIST).write_text(json.dumps(doc))
     r = _check(root, ek, _leaf(ek, ik))
     assert not r.ok and r.trust == "untrusted"
@@ -286,6 +363,7 @@ def test_the_stored_list_revokes_exactly_the_three_nationz_first_issues():
     hit = sorted((c.subject.rfc4514_string().split(",")[0], c.serial_number) for c in st.intermediates if st.revoked(c))
     assert hit == [(f"CN=Nationz TPM Manufacturing CA 00{n}", 0x0FFF + n) for n in (1, 2, 3)]
     assert not any(st.revoked(li) for li in st.lenient_intermediates)
+    assert st.dropped_anchors == []
     renewed = [c for c in st.intermediates if c.subject.rfc4514_string().startswith("CN=Nationz TPM Manufacturing CA")
                and c.serial_number in (0x1003, 0x1004, 0x1005)]
     assert len(renewed) == 3 and not any(st.revoked(c) for c in renewed)
@@ -353,6 +431,44 @@ def test_a_newer_crl_from_the_same_address_replaces_the_old_one(world, ek):
     doc = json.loads((root / LIST).read_text())
     assert doc["revoked"] == [] and doc["issuers"] == {} and len(doc["crls"]) == 1
     assert _check(root, ek, _leaf(ek, ik)).ok
+
+
+def test_add_crl_binds_entries_to_the_issuer_name_when_a_stored_ca_has_it(world, ek):
+    root, _k, ik, _ica = world
+    sibling_key_ca = _cert("Test Issuing CA B", "Test Vendor Root", ik.public_key(), _k, serial=0x5002)
+    _store_file(root, "intermediates/test/test-ica-b.crt", sibling_key_ca)
+    r = _add(root, _crl(ik, issuer="Test Issuing CA", revoked=[(0x77, None)]))
+    assert r["issuer_name_bound"] is True and sorted(r["verified_with"]) == ["intermediates/test/test-ica.crt"]
+    doc = json.loads((root / LIST).read_text())
+    assert [e["issuer_name_sha256"] for e in doc["revoked"]] == [hashlib.sha256(_name("Test Issuing CA").public_bytes())
+                                                                 .hexdigest()]
+    leaf_b = _cert("", "Test Issuing CA B", ek[0].public_key(), ik, ca=False, serial=0x77, leaf=True).public_bytes(DER)
+    assert _check(root, ek, leaf_b).ok
+    assert not _check(root, ek, _leaf(ek, ik, serial=0x77)).ok
+
+
+def test_add_crl_binds_entries_to_the_key_when_no_stored_ca_has_its_issuer_name(world, ek):
+    """AMD's per-product CRLs name their issuer without the `OU=IT` that the CA certificates carry: the key decides."""
+    root, _k, ik, _ica = world
+    r = _add(root, _crl(ik, issuer="Test Issuing CA (other spelling)", revoked=[(0x77, None)]))
+    assert r["issuer_name_bound"] is False and r["verified_with"] == ["intermediates/test/test-ica.crt"]
+    assert json.loads((root / LIST).read_text())["revoked"][0]["issuer_name_sha256"] is None
+    assert not _check(root, ek, _leaf(ek, ik, serial=0x77)).ok
+
+
+def test_add_crl_refuses_an_issuer_key_the_verifier_cannot_use(world):
+    from cryptography.hazmat.primitives.asymmetric import ed25519
+
+    root, *_ = world
+    ed = ed25519.Ed25519PrivateKey.generate()
+    edca = (x509.CertificateBuilder().subject_name(_name("Ed CA")).issuer_name(_name("Ed CA"))
+            .public_key(ed.public_key()).serial_number(9).not_valid_before(NOW - dt.timedelta(days=1))
+            .not_valid_after(NOW + dt.timedelta(days=99))
+            .add_extension(x509.BasicConstraints(ca=True, path_length=None), critical=True).sign(ed, None))
+    _store_file(root, "physical/test/ed-root.crt", edca)
+    crl = (x509.CertificateRevocationListBuilder().issuer_name(_name("Ed CA")).last_update(NOW - dt.timedelta(days=2))
+           .next_update(NOW + dt.timedelta(days=9)).sign(ed, None))
+    _refused(root, crl, "the verifier reads only RSA and EC issuer keys")
 
 
 def test_a_pem_crl_under_another_label_is_read(world):

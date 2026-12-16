@@ -135,6 +135,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-116](#d-116) | Do not take systemd's signed TPM reports as attestation input now: systemd 262 has no nonce, leaves PCRs 6, 8 and 10 out and does not bind its key to the EK; look again when the base has systemd 263 | accepted; THEORETICAL (source read) | 2026-12-16 |
 | [D-117](#d-117) | A platform key that is a known test key (PKfail) makes SB-1 a WARN, not a FAIL: what such a key enrols shows in SB-2 and K-1 when it is used | accepted; UNIT (synthetic logs) | 2026-12-16 |
 | [D-118](#d-118) | The verifier refuses a TPM key with ROCA's fingerprint: an RSA EK makes TPM-1 fail, an RSA AK ends the session; whatever the TPM's maker | accepted; UNIT (simulated TPM with real ROCA-form keys) | 2026-12-16 |
+| [D-119](#d-119) | The verifier refuses a TPM certificate that its issuer revoked, from a revocation list stored with the trust set and made from the makers' CRLs; it fetches nothing | accepted; UNIT (throw-away keys; the list made from CRLs fetched on 2026-12-16) | 2026-12-16 |
 
 ## Records
 
@@ -1236,7 +1237,8 @@ Open decisions that only the project's owner can take are not recorded here unti
   did not check the dates of strict intermediates). The EK certificate's own dates were already only a warning, for the
   same reason. TGOS has no trusted time of issuance and checks no revocation, so a leaked CA key, expired or not, signs
   whatever dates it likes; an expired CA's period bounds only the dates its certificates claim. The defence against a
-  leaked CA key is to take it out of `data/tpm-roots`.
+  leaked CA key is to take it out of `data/tpm-roots`. (That does not stop a copy of the CA that the TPM sends. Since
+  E-237, [D-119](#d-119), the verifier refuses a CA that the trust set's revocation list names, wherever it comes from.)
 - **Rejected alternatives and why:** (1) RFC 5280's rule for intermediates ("valid now"), which was the first round: it
   refuses honest TPMs of two Infineon intermediates. (2) No check of an intermediate's dates at all, as `e091fe0` did for
   strict intermediates: a CA that is not yet valid, or a child dated outside its issuer's period, was accepted.
@@ -1286,7 +1288,9 @@ Open decisions that only the project's owner can take are not recorded here unti
   accepted. Anchors' own constraints (pathLen, keyUsage, EKU) are not read, as for every anchor. **Wider trust than the
   package lists (RK-1):** as anchors, the two AMDTPM roots admit every CA that the two AMDTPM keys ever signed, including
   a CA that the TPM sends in its own chain (`extra_intermediates`), not only the 36 intermediates in Microsoft's signed
-  package, and revocation is not checked (CRL and OCSP at `ftpm.amd.com` exist and are not used). What still limits it:
+  package, and revocation is not checked (CRL and OCSP at `ftpm.amd.com` exist and are not used; since E-237,
+  [D-119](#d-119), the verifier reads a stored revocation list, but the CRL address that the 36 intermediates name
+  answers HTTP 400, so nothing of the two AMDTPM roots is in it, [KI-145](known-issues.md)). What still limits it:
   the walk's EKU chaining (D-042), `pathLen`, `keyCertSign`, the validity period of each CA, and the profile of the leaf
   EK certificate. Both roots expire before all 36 intermediates: the RSA root on 2039-10-23 (its 18 intermediates run to
   2042-2049) and the ECC root on 2041-01-01 (its 18 run to 2042-2049). After those dates these paths stop reaching an
@@ -3402,3 +3406,56 @@ Open decisions that only the project's owner can take are not recorded here unti
   warns, because it attests nothing to anyone.
 - **Evidence:** E-236, [tests/test_ek_roca_verifier.py](../tests/test_ek_roca_verifier.py),
   [record](../evidence/fixes/ek-roca/README.md).
+
+### D-119
+
+**The verifier refuses a TPM certificate that its issuer revoked, from a stored revocation list (2026-12-16)**
+
+- **Status:** accepted. UNIT: throw-away keys through the real chain walk (`tests/test_tpm_revocation.py`). The stored list
+  was made from the makers' CRLs fetched on 2026-12-16 (E-237). No real EK certificate under a revoked CA was seen.
+- **Context:** until now the verifier checked no revocation. The stated defence against a CA whose key leaked was to take
+  that CA out of `data/tpm-roots` (D-043, D-044, threat model 4.2). That does not stop a TPM that sends a copy of the CA
+  in its own chain: the anchor above it still issues it, and the path is accepted. The makers publish CRLs at the
+  addresses their certificates name. 122 could be fetched (119 distinct and readable). Their 182 entries revoke 3 stored
+  issuing CAs (Nationz's first certificates of its CAs 001 to 003, re-issued under the same keys) and 179 certificates
+  that are not stored (178 under Microsoft's TPM root, 1 under Infineon's ECC root). The 85 CRLs of issuing CAs revoke no
+  EK certificate.
+- **Decision:**
+  - `data/tpm-roots/revoked.json` (format `tgos-tpm-revocations/1`) holds each revoked certificate as its serial number,
+    its issuer's key and, where a stored CA of the CRL's issuer name holds that key, that name. `tools/tpm_roots.py
+    add-crl` writes it. It reads a CRL only if a stored CA's key verifies the CRL's signature. It refuses delta,
+    indirect and reason-partitioned CRLs, unknown critical extensions, a CRL dated after its fetch, an older CRL from the
+    same address, and an issuer key that is neither RSA nor EC.
+  - The verifier reads the list of the trust set that covers the directories it is given, without a flag, and says at
+    start whether it has one. A certificate counts as revoked when an entry has its serial number, the entry's key
+    verifies its signature, and the entry's name (if it has one) is the certificate's issuer, as DER or as text.
+  - The EK certificate, every candidate issuer (stored, sent by the TPM, or a pinned non-strict one), and every strict
+    anchor are checked. A revoked candidate is an issuer with a problem, so a renewed copy under the same key is used
+    instead. A revoked anchor is not used.
+  - A list that exists but cannot be read refuses every EK certificate.
+- **Why:**
+  1. Revocation is the makers' own statement that a certificate must not be trusted. Taking a CA out of the trust set
+     cannot express it for a CA that the TPM sends.
+  2. A stored snapshot is the same choice as the dbx list (D-078): the verifier makes no network request, depends on no
+     maker's server being up, and tells no server which TPM maker a player has.
+  3. The key and the serial number decide, and the name only narrows. A name can be encoded otherwise in the CRL than
+     in the certificates (AMD's per-product CRLs leave out the `OU=IT` that the CA certificates carry). AMD also keeps
+     CAs of two names under one key, each with its own serial numbers, so an entry must not hit the sibling when the
+     name is known (review RV37-1). Where no stored CA has the CRL's name, the key alone decides, which fails closed.
+- **Rejected alternatives:**
+  1. Fetching CRLs or asking OCSP at each attestation: a network dependency and a privacy leak, and when the server
+     does not answer, the verifier would have to fail open or refuse every TPM of that maker.
+  2. Matching by the issuer's name and serial number alone, as RFC 5280 does: the name is not always encoded alike, and
+     an entry could hit a certificate that another key issued.
+  3. Leaving it as before, with "take the CA out": see Context.
+- **Consequences:**
+  - Today the list changes no real path. Nationz's three revoked CAs have renewed copies under the same keys in the
+    trust set, and no other stored certificate is revoked.
+  - The list is a snapshot. Several makers' CRLs were past their next update when fetched (Nationz 2023, NSING and
+    Nations 2024). A revocation made after the fetch counts only after `add-crl` is run again.
+  - Coverage has gaps ([KI-145](known-issues.md)): Intel's On-Die CA CRL is not strict DER and is not read (openssl
+    reads 0 entries in it), and the CRL address of AMD's 38 fTPM issuing CAs answers HTTP 400.
+  - The list is not pinned in `index.json`. Deleting it switches revocation off, and the verifier then says so at start.
+- **Evidence:** E-237, [tests/test_tpm_revocation.py](../tests/test_tpm_revocation.py),
+  [record](../evidence/fixes/tpm-revocation/README.md),
+  [fetched CRLs](../evidence/fetched/tpm-crls-2026-12-16/README.md).

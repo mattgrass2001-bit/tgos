@@ -5,6 +5,7 @@
   tpm_roots.py add-anchor FILE --vendor V --url URL --fetched YYYY-MM-DD [--note TEXT] [--name FILE_NAME]
   tpm_roots.py add-intermediate FILE --vendor V --url URL --fetched YYYY-MM-DD [--sha256 FINGERPRINT] [--note TEXT]
                                 [--name FILE_NAME]
+  tpm_roots.py add-crl FILE --url URL --fetched YYYY-MM-DD
   tpm_roots.py list
 
 Source: Microsoft's TrustedTpm package (https://go.microsoft.com/fwlink/?linkid=2097925), the curated TPM
@@ -32,6 +33,11 @@ that allows EK certificates, no unknown critical extension, valid), is new (not 
 whose bytes match the index. It adds no trust: the anchor already admits any CA it signed when a TPM sends that CA; the
 stored copy only lets the path be found. Its index entry has its own `source` (URL, fetch date, check, issuing anchor),
 and `import-trustedtpm` keeps it and re-checks it after the anchors, like an anchor from outside the package.
+
+Revocations (E-237, D-119). `add-crl` reads one CRL that a stored CA's key signed and writes its entries into
+revoked.json (serial number, issuer key, and the issuer name when a stored CA of that name holds the key), in place of
+earlier entries from the same address and key. The verifier reads that file with the trust set and refuses a path
+through a certificate it names. See data/tpm-roots/README.md.
 """
 from __future__ import annotations
 
@@ -50,6 +56,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from cryptography import x509  # noqa: E402
 from cryptography.hazmat.primitives import serialization  # noqa: E402
+from cryptography.hazmat.primitives.asymmetric import ec, rsa  # noqa: E402
 
 from tgos.tpm import ekcert  # noqa: E402
 
@@ -397,7 +404,7 @@ def _revoked_doc(data: Path) -> dict:
                 "about": "Certificates that their issuers revoked, from the issuers' CRLs, each checked with a stored "
                          "CA's key by tools/tpm_roots.py add-crl (E-237, D-119). The verifier refuses an EK path "
                          "through any of them. A snapshot: the verifier fetches nothing.",
-                "issuers": {}, "crls": [], "revoked": []}
+                "issuers": {}, "names": {}, "crls": [], "revoked": []}
     doc = json.loads(path.read_text())
     if doc.get("format") != ekcert.REVOCATIONS_FORMAT:
         raise Refused(f"{REVOKED} is not of format {ekcert.REVOCATIONS_FORMAT}")
@@ -453,9 +460,12 @@ def add_crl(data: Path, raw: bytes, url: str, fetched: str) -> dict:
                 signers.append(f)
                 key = public_key
         if key is not None:
+            name_bound = same_name
             break
     if key is None:
         raise Refused(f"no stored CA verifies its signature (issuer {issuer_text})")
+    if not isinstance(key, (rsa.RSAPublicKey, ec.EllipticCurvePublicKey)):     # review RV37-3: the verifier checks
+        raise Refused(f"its issuer key is a {type(key).__name__}: the verifier reads only RSA and EC issuer keys")
     spki = key.public_bytes(serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo)
     key_sha = hashlib.sha256(spki).hexdigest()
     digest = hashlib.sha256(der).hexdigest()
@@ -470,7 +480,12 @@ def add_crl(data: Path, raw: bytes, url: str, fetched: str) -> dict:
             raise Refused(f"already stored (same SHA-256) from {c['url']}")
         if c["url"] == url and c["issuer_key_sha256"] == key_sha and c["this_update"] > _iso(crl.last_update_utc):
             raise Refused(f"older than the stored CRL from this address ({c['this_update']})")
+    # The entries are bound to the CRL's issuer name when a stored CA of that exact name holds the key: then a CA that
+    # shares the key under another name (AMD does this) is not hit by its serial numbers (review RV37-1). Otherwise
+    # (the CRL names its issuer otherwise than the CA certificate does) the key alone decides, which fails closed.
+    name_sha = hashlib.sha256(issuer_der).hexdigest() if name_bound else None
     record = {"url": url, "fetched": fetched, "sha256": digest, "issuer": issuer_text, "issuer_key_sha256": key_sha,
+              "issuer_name_bound": name_bound,
               "verified_with": sorted(set(signers)), "this_update": _iso(crl.last_update_utc),
               "next_update": _iso(crl.next_update_utc), "crl_number": None if number is None else str(number),
               "entries": sum(1 for _ in crl)}
@@ -483,7 +498,7 @@ def add_crl(data: Path, raw: bytes, url: str, fetched: str) -> dict:
             reason = r.extensions.get_extension_for_class(x509.CRLReason).value.reason.name
         except x509.ExtensionNotFound:
             pass
-        kept.append({"issuer_key_sha256": key_sha, "serial": hex(r.serial_number),
+        kept.append({"issuer_key_sha256": key_sha, "issuer_name_sha256": name_sha, "serial": hex(r.serial_number),
                      "date": _iso(r.revocation_date_utc), "reason": reason or "unspecified", "crl": url})
     doc["revoked"] = sorted(kept, key=lambda e: (e["issuer_key_sha256"], int(e["serial"], 16), e["crl"]))
     used = {e["issuer_key_sha256"] for e in doc["revoked"]}
@@ -491,7 +506,15 @@ def add_crl(data: Path, raw: bytes, url: str, fetched: str) -> dict:
     if key_sha in used:
         doc["issuers"][key_sha] = {"name": issuer_text, "spki": base64.b64encode(spki).decode()}
     doc["issuers"] = dict(sorted(doc["issuers"].items()))
-    (data / REVOKED).write_text(json.dumps(doc, indent=1) + "\n")
+    used = {e["issuer_name_sha256"] for e in doc["revoked"]}
+    doc["names"] = {h: v for h, v in doc.get("names", {}).items() if h in used}
+    if name_sha in used:
+        doc["names"][name_sha] = {"text": issuer_text, "der": base64.b64encode(issuer_der).decode()}
+    doc["names"] = dict(sorted(doc["names"].items()))
+    out = data / REVOKED
+    tmp = out.with_name(out.name + ".tmp")
+    tmp.write_text(json.dumps(doc, indent=1) + "\n")
+    tmp.replace(out)                                  # all or nothing (review RV37-7)
     return record
 
 
@@ -502,7 +525,9 @@ def cmd_add_crl(args) -> None:
         sys.exit(f"refusing {args.file}: {exc}")
     stale = r["next_update"] and r["next_update"] < args.fetched
     print(f"stored CRL of {r['issuer']} dated {r['this_update']}: {r['entries']} revoked, checked with "
-          f"{', '.join(r['verified_with'])}" + (f" (its next update was due {r['next_update']})" if stale else ""))
+          f"{', '.join(r['verified_with'])}" + (f" (its next update was due {r['next_update']})" if stale else "")
+          + ("" if r["issuer_name_bound"] else "; no stored CA of its issuer name holds the key, so its entries are "
+             "bound to the key alone and also hit other CAs under that key"))
 
 
 def cmd_add_anchor(args) -> None:
