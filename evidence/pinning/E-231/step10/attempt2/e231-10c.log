@@ -1,0 +1,25 @@
+free on /srv: 996 GB
+
+=================== [22:00:18Z] 1. the LAB unattended ISO of localhost/tgos:pin-c4ebea4 (c4ebea4's lab/image-iso.sh, --out /srv/tgos-lab/images/e231-step10-c4ebea4)
+image-iso exit 0 after 244 s
+  lorax lorax-45.4-1.fc45.x86_64 RSA/SHA256, Tue Sep 22 21:27:42 2026, Key ID 655a4b02f577861e
+  shim-x64 shim-x64-16.1-7.x86_64 RSA/SHA256, Tue Mar 31 19:44:12 2026, Key ID 655a4b02f577861e
+  skopeo skopeo-1.25.1-2.fc45.x86_64 RSA/SHA256, Mon Nov 16 02:05:34 2026, Key ID 655a4b02f577861e
+[lab 22:04:22] done; artifacts in /srv/tgos-lab/images/e231-step10-c4ebea4 (SHA256SUMS), summary in /srv/tgos-lab/work/e231-evidence/step10/attempt2/iso-evidence/artifacts.txt
+ISO: tgos-45.20261207-tgos.0.1.8-x86_64-LAB-unattended.iso, 6952394752 bytes
+
+=================== [22:04:22Z] 2. a new VM e231-mid2 (empty 64G disk, fresh software TPM), the unattended install (Secure Boot on)
+[lab 22:04:22] vTPM provisioned (EK certificate issuer: lab CA in /srv/tgos-lab/swtpm-ca)
+[lab 22:04:22] created VM e231-mid2 at /srv/tgos-lab/vms/e231-mid2 (ssh port 2230)
+Successfully created RSA 2048 EK with handle 0x81010001.
+Successfully created EK certificate locally.
+Successfully created platform certificate locally.
+Successfully created NVRAM area 0x1c00002 for RSA 2048 EK certificate.
+Successfully created NVRAM area 0x1c08000 for platform certificate.
+Successfully created ECC EK with handle 0x81010016.
+Successfully created EK certificate locally.
+Successfully created NVRAM area 0x1c00016 for ECC EK certificate.
+[lab 22:04:22] started e231-mid2 (pid 341932; 6144 MiB; sb=on tpm=on iommu=on; ssh 127.0.0.1:2230)
+the installer powered the VM off after 1150 s
+cleanup: /srv/tgos-lab/work/e231-step10-tmp and /srv/tgos-lab/images/e231-step10-c4ebea4 removed (the VM e231-mid2 is kept, stopped)
+##### stopped after the install, as asked (go on with FROM=3)

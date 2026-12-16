@@ -1,0 +1,1 @@
+the probe's 'reboot now' line to the kernel's 'reboot: Restarting system' (seen on the lab host): 31.1 s

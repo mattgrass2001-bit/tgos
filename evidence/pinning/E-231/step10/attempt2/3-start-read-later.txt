@@ -1,0 +1,111 @@
+## journalctl --list-boots
+IDX BOOT ID                          FIRST ENTRY                 LAST ENTRY
+ -4 e9461522a85d44a3827ec81a5d243b0b Wed 2026-12-16 23:24:47 CET Wed 2026-12-16 22:25:21 CET
+ -3 4e1ca80a031f491fa3bb0b15dd09a955 Wed 2026-12-16 23:25:53 CET Wed 2026-12-16 23:26:43 CET
+ -2 052e1f1fd8b747f5af88753f778f8204 Thu 2026-12-17 00:26:55 CET Wed 2026-12-16 23:39:47 CET
+ -1 dc86bbe6c94642cd86f75330a5099b9b Thu 2026-12-17 00:39:59 CET Wed 2026-12-16 23:40:31 CET
+  0 60068fa3d56146c4962c9986247325c3 Wed 2026-12-16 23:41:35 CET Wed 2026-12-16 23:41:50 CET
+## the start 052e1f1fd8b747f5af88753f778f8204: the kernel's warnings (hung tasks, btrfs, memory)
+[    1.621591] tgos kernel: Btrfs loaded, zoned=yes, fsverity=yes
+[    2.621124] tgos kernel: BTRFS: device label tgos_fedora devid 1 transid 330 /dev/vda3 (253:3) scanned by mount (519)
+[    2.621140] tgos kernel: BTRFS info (device vda3): first mount of filesystem b67634aa-4e18-4dfc-898a-cebb861d8a71
+[    2.621144] tgos kernel: BTRFS info (device vda3): using crc32c checksum algorithm
+[    2.634244] tgos kernel: BTRFS info (device vda3): turning on async discard
+[    2.634314] tgos kernel: BTRFS info (device vda3): enabling free space tree
+[    4.610577] tgos systemd[1]: Reached target veritysetup.target - Local Verity Protected Volumes.
+[    4.610627] tgos systemd[1]: Listening on systemd-oomd.socket - Userspace Out-Of-Memory (OOM) Killer Socket.
+## the units that used the most time (Consumed ... wall clock), the start jobs that timed out, the failed units
+[  168.910173] tgos systemd[1]: bazzite-flatpak-manager.service: Consumed 1.189s CPU time over 34.363s wall clock time, 4.4M memory peak.
+[  772.961132] tgos systemd[1]: user.slice: Consumed 29.373s CPU time over 12min 48.425s wall clock time, 1003M memory peak.
+[  772.559198] tgos systemd[1]: user-0.slice: Consumed 3.292s CPU time over 12min 38.738s wall clock time, 87.3M memory peak.
+[  772.491574] tgos systemd[1]: cardwired.service: Consumed 478ms CPU time over 12min 45.053s wall clock time, 354.1M memory peak.
+[  764.878566] tgos systemd[1]: tgos-verity-migrate.service: Consumed 18.047s CPU time over 12min 37.379s wall clock time, 3.4G memory peak.
+[  772.803321] tgos systemd[1]: user-966.slice: Consumed 26.080s CPU time over 10min 36.574s wall clock time, 926.8M memory peak.
+[  772.712858] tgos systemd[1]: user@966.service: Consumed 25.933s CPU time over 10min 36.465s wall clock time, 904.6M memory peak.
+[  772.677745] tgos systemd[2948]: session.slice: Consumed 21.384s CPU time over 10min 35.991s wall clock time, 625.1M memory peak.
+[  772.675221] tgos systemd[2948]: plasma-login-kwin_wayland.service: Consumed 15.305s CPU time over 8min 39.734s wall clock time, 378.4M memory peak.
+[  772.527531] tgos systemd[2948]: background.slice: Consumed 4.425s CPU time over 8min 39.588s wall clock time, 273.9M memory peak.
+[  772.524448] tgos systemd[2948]: plasma-wallpaper.service: Consumed 4.361s CPU time over 8min 36.622s wall clock time, 262.5M memory peak.
+[  772.524235] tgos systemd[2948]: plasma-login.service: Consumed 5.959s CPU time over 8min 36.618s wall clock time, 219.9M memory peak.
+[  133.926805] tgos systemd[1]: tuned.service: Consumed 414ms CPU time over 2min 875ms wall clock time, 71.3M memory peak.
+[    1.622087] tgos kernel: clocksource: Watchdog remote CPU 1 read timed out
+[   58.174733] tgos systemd[1]: tuned.service: start operation timed out. Terminating.
+[   73.424586] tgos systemd[1]: tuned.service: State 'stop-sigterm' timed out. Aborting.
+[   88.424596] tgos systemd[1]: tuned.service: State 'stop-watchdog' timed out. Killing.
+[  103.674517] tgos systemd[1]: tuned.service: State 'final-sigterm' timed out. Aborting.
+[  118.924580] tgos systemd[1]: tuned.service: State 'final-watchdog' timed out. Killing.
+[  133.924931] tgos systemd[1]: Failed to start tuned.service - Dynamic System Tuning Daemon.
+[  133.926182] tgos systemd[1]: tuned-ppd.service: Job tuned-ppd.service/start failed with result 'dependency'.
+[  181.924635] tgos systemd[1]: systemd-hostnamed.service: start operation timed out. Terminating.
+[  197.174678] tgos systemd[1]: systemd-hostnamed.service: State 'stop-sigterm' timed out. Aborting.
+[  209.174725] tgos systemd[1]: systemd-localed.service: start operation timed out. Terminating.
+[  212.424628] tgos systemd[1]: systemd-hostnamed.service: State 'stop-watchdog' timed out. Killing.
+[  224.424545] tgos systemd[1]: systemd-localed.service: State 'stop-sigterm' timed out. Aborting.
+[  239.674506] tgos systemd[1]: systemd-localed.service: State 'stop-watchdog' timed out. Killing.
+[  242.674637] tgos systemd[1]: systemd-hostnamed.service: State 'final-sigterm' timed out. Aborting.
+[  254.674528] tgos systemd[1]: tgos-status.service: start operation timed out. Terminating.
+[  257.852937] tgos systemd[1]: systemd-hostnamed.service: State 'final-watchdog' timed out. Killing.
+[  269.923477] tgos systemd[1]: systemd-localed.service: State 'final-sigterm' timed out. Aborting.
+[  269.923613] tgos systemd[1]: tgos-status.service: State 'stop-sigterm' timed out. Aborting.
+[  272.924935] tgos systemd[1]: Failed to start systemd-hostnamed.service - Hostname Service.
+## tuned, greenboot-healthcheck, bootloader-update, tgos-verity-migrate (that start)
+[    7.435753] tgos systemd[1]: Starting bootloader-update.service - Update bootloader on boot...
+[    7.498669] tgos systemd[1]: Starting tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+[    7.563452] tgos systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[    7.669577] tgos bootupctl[2023]: No update available for any component.
+[   11.035117] tgos bootupctl[2152]: Already using a static GRUB config
+[   11.051591] tgos systemd[1]: Finished bootloader-update.service - Update bootloader on boot.
+[   13.049834] tgos systemd[1]: Starting tuned.service - Dynamic System Tuning Daemon...
+[   13.570120] tgos systemd[1]: Starting greenboot-healthcheck.service - Greenboot Health Checks Runner...
+[   14.686805] tgos greenboot[2750]: none
+[   16.416021] tgos greenboot[2744]:  INFO  greenboot::greenboot > Skipping disabled script: 01_repository_dns_check.sh
+[   16.416021] tgos greenboot[2744]:  INFO  greenboot::greenboot > running required check /usr/lib/greenboot/check/required.d/02_watchdog.sh
+[   16.440665] tgos greenboot[2744]:  INFO  greenboot::greenboot > required script /usr/lib/greenboot/check/required.d/02_watchdog.sh success!
+[   16.440781] tgos greenboot[2744]:  INFO  greenboot::greenboot > Skipping disabled script: 01_update_platforms_check.sh
+[   16.440781] tgos greenboot[2744]:  INFO  greenboot            > greenboot health-check passed.
+[   16.440806] tgos greenboot[2744]:  INFO  greenboot::greenboot > running green check /usr/lib/greenboot/green.d/50-tgos-failed-updates
+[   16.488580] tgos greenboot[2744]:  INFO  greenboot::greenboot > green script /usr/lib/greenboot/green.d/50-tgos-failed-updates success!
+[   16.488723] tgos greenboot[2744]:  INFO  greenboot            > Initial /boot mount state: ro
+[   16.488723] tgos greenboot[2744]:  INFO  greenboot            > Remounting /boot as rw for operation
+[   17.014640] tgos greenboot[2744]:  INFO  greenboot::grub      > Set grubenv: boot_success=1
+[   17.633880] tgos greenboot[2744]:  INFO  greenboot::grub      > Clear grubenv: boot_counter
+[   17.633880] tgos greenboot[2744]:  INFO  greenboot            > Restoring /boot mount to ro
+[   18.356202] tgos systemd[1]: Finished greenboot-healthcheck.service - Greenboot Health Checks Runner.
+[   58.174733] tgos systemd[1]: tuned.service: start operation timed out. Terminating.
+[   73.424586] tgos systemd[1]: tuned.service: State 'stop-sigterm' timed out. Aborting.
+[   73.424633] tgos systemd[1]: tuned.service: Killing process 2347 (tuned) with signal SIGABRT.
+[   73.424725] tgos systemd[1]: tuned.service: Killing process 2813 (bootc) with signal SIGABRT.
+[   73.424916] tgos systemd[1]: tuned.service: Killing process 2818 (mount) with signal SIGABRT.
+[   88.424596] tgos systemd[1]: tuned.service: State 'stop-watchdog' timed out. Killing.
+[   88.424718] tgos systemd[1]: tuned.service: Killing process 2347 (tuned) with signal SIGKILL.
+[   88.426019] tgos systemd[1]: tuned.service: Killing process 2813 (bootc) with signal SIGKILL.
+[   88.426132] tgos systemd[1]: tuned.service: Killing process 2818 (mount) with signal SIGKILL.
+[   88.427353] tgos systemd[1]: tuned.service: Main process exited, code=killed, status=9/KILL
+[  103.674517] tgos systemd[1]: tuned.service: State 'final-sigterm' timed out. Aborting.
+[  103.674611] tgos systemd[1]: tuned.service: Killing process 2818 (mount) with signal SIGABRT.
+[  118.924580] tgos systemd[1]: tuned.service: State 'final-watchdog' timed out. Killing.
+[  118.924680] tgos systemd[1]: tuned.service: Killing process 2818 (mount) with signal SIGKILL.
+[  133.924733] tgos systemd[1]: tuned.service: Processes still around after final SIGKILL. Entering failed mode.
+[  133.924743] tgos systemd[1]: tuned.service: Failed with result 'timeout'.
+[  133.924790] tgos systemd[1]: tuned.service: Unit process 2818 (mount) remains running after unit stopped.
+[  133.924931] tgos systemd[1]: Failed to start tuned.service - Dynamic System Tuning Daemon.
+[  133.926805] tgos systemd[1]: tuned.service: Consumed 414ms CPU time over 2min 875ms wall clock time, 71.3M memory peak.
+[  134.547066] tgos systemd[1]: Starting systemd-user-sessions.service - Permit User Sessions...
+[  134.580800] tgos systemd[1]: Finished systemd-user-sessions.service - Permit User Sessions.
+[  764.874882] tgos tgos-verity-migrate[2017]: tgos-verity-migrate: ostree admin post-copy (fs-verity for every object, then for each composefs image)
+[  764.874882] tgos tgos-verity-migrate[2017]: tgos-verity-migrate: done; the next protected start mounts the deployment with fs-verity required
+[  764.878308] tgos systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[  764.878566] tgos systemd[1]: tgos-verity-migrate.service: Consumed 18.047s CPU time over 12min 37.379s wall clock time, 3.4G memory peak.
+[  772.131952] tgos systemd[1]: bootloader-update.service: Deactivated successfully.
+[  772.131998] tgos systemd[1]: Stopped bootloader-update.service - Update bootloader on boot.
+[  772.142079] tgos systemd[1]: greenboot-healthcheck.service: Deactivated successfully.
+[  772.142129] tgos systemd[1]: Stopped greenboot-healthcheck.service - Greenboot Health Checks Runner.
+[  772.714379] tgos systemd[1]: Stopping systemd-user-sessions.service - Permit User Sessions...
+[  772.730393] tgos systemd[1]: systemd-user-sessions.service: Deactivated successfully.
+[  772.730494] tgos systemd[1]: Stopped systemd-user-sessions.service - Permit User Sessions.
+## memory: the VM and the zram swap now
+               total        used        free      shared  buff/cache   available
+Mem:            5840        1446        3357          53        1338        4394
+Swap:           2919           0        2919
+NAME       TYPE      SIZE USED PRIO
+/dev/zram0 partition 2,9G   0B  100

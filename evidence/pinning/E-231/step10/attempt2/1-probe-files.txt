@@ -1,0 +1,13 @@
+total 68
+-rw-r--r--. 1 root root  497 Dec 16 21:25 before.txt
+-rw-r--r--. 1 root root  116 Dec 16 21:25 bootc-status.txt
+-rw-r--r--. 1 root root   22 Dec 16 21:25 caught.txt
+-rw-r--r--. 1 root root 9468 Dec 16 21:25 collect.txt
+-rw-r--r--. 1 root root 8357 Dec 16 21:25 lock-trace-a.txt
+-rw-r--r--. 1 root root 8357 Dec 16 21:25 lock-trace-b.txt
+-rw-r--r--. 1 root root  218 Dec 16 21:25 ostree-admin-status.txt
+-rw-r--r--. 1 root root  244 Dec 16 21:25 ostree-config-get.txt
+-rw-r--r--. 1 root root  317 Dec 16 21:25 probe.log
+-rw-r--r--. 1 root root  373 Dec 16 21:25 rpm-ostree-status.txt
+-rw-r--r--. 1 root root    0 Dec 16 21:25 sample200.txt
+-rw-r--r--. 1 root root 1352 Dec 16 21:25 state.txt
