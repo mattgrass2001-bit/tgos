@@ -391,7 +391,8 @@ MokManager with reference digests, and it judges the command line. The rest is o
   `rootfstype=` that needs no device, no `initrd=` or `initrdmem=`. It no longer depends on finding every reader.
   K-10 cannot see whether GRUB could still allocate and read the files after measuring them (review RK-3). Still open: a boot that drops
   `tgos.mode=protected` is judged like any distribution (D-009), so root can rebuild the initrd, remove that one word and
-  keep `met` (review RB-1). A relying party that wants an unchanged TGOS release must ask for K-10 = pass and PM-1 = pass.
+  keep `met` (review RB-1). A relying party that wants an unchanged TGOS release must ask for K-10 = pass and PM-1 = pass: since
+  0.1.9 (E-261, [D-128](decisions.md#d-128)) `tgos verify-result ... --require-met --require-pass PM-1 --require-pass K-10`.
 - **Deployment.** `ostree=`, `roothash=`, `usrhash=` and `systemd.verity_*` select what is mounted as the system. K-6 does
   not judge them; every honest TGOS boot has an `ostree=` word, and its value changes with the deployment. K-10 does not
   read them either: any image built on a listed Bazzite base boots the same kernel and initrd as TGOS and passes K-10.

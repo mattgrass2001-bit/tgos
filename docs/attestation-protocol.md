@@ -320,7 +320,16 @@ the session request. A relying party checks all three with
 `tgos verify-result FILE --public-key KEY --challenge HEX --expect-ak-name HEX --expect-ek-pseudonym HEX`.
 Since 0.1.8 it ends its output with the signed verdict and `hardware_trust` ("signed verdict: ..., hardware_trust: ..."), also
 when an expected value does not match. Exit code 0 still means only "valid signature for the pinned key" and the matches,
-whatever the verdict is.
+whatever the verdict is, unless the relying party asks for more (since 0.1.9, E-261, [D-128](decisions.md#d-128)):
+`--require-met` needs the verdict `met` with `hardware_trust` `physical`, and `--require-pass CHECK` (once per check) needs
+that check in `checks` exactly once, with the status `pass`, on the basis `measured`, `tpm` or `measured+attester-reported`.
+A pass on the basis `attester-reported` (PM-2) does not count, because the attester's own report can add a failure but never
+prove a pass ([D-023](decisions.md#d-023)). A check's pass says nothing about the TPM that quoted it: K-10 and PM-1 also pass
+on a software TPM's consistent log, so the output names `hardware_trust` when `--require-pass` comes without `--require-met`.
+An unchanged TGOS release, started from its protected entry, on a physical TPM:
+`tgos verify-result FILE --public-key KEY --challenge HEX --require-met --require-pass PM-1 --require-pass K-10`.
+`--require-pass K-11` also asks for the measured deployment, which the verdict does not count yet ([D-121](decisions.md#d-121));
+no published release passes it today.
 
 **Check basis.** Each check's `basis` says what decided it:
 
@@ -442,9 +451,9 @@ preferably by the TPM reset counter in the signed quote. They never trust `agent
 
 | Exit code | `tgos attest` | `tgos verify-result` |
 |---|---|---|
-| 0 | met | valid for the pinned key, within its lifetime, and every `--challenge`/`--expect-*` matches |
-| 1 | not met | signature invalid, expired, no valid `expires_at`, or a mismatch |
-| 2 | error or refusal: verifier unreachable, `400`/`429`/`503`, plain `http` not allowed, wrong pinned key (also one in another base64 spelling), malformed answer (also one that cannot be shown: a missing or non-text field, a key twice, nesting too deep, an unpaired surrogate), any unexpected error | the file cannot be read or is not a signed result (also a key twice in an object, nesting too deep or an unpaired surrogate), or `--challenge`, `--expect-ak-name` or `--expect-ek-pseudonym` is empty (since 0.1.9; before, an empty one was skipped, KI-137) |
+| 0 | met | valid for the pinned key, within its lifetime, every `--challenge`/`--expect-*` matches, and every `--require-*` holds (since 0.1.9) |
+| 1 | not met | signature invalid, expired, no valid `expires_at`, a mismatch, or a `--require-met`/`--require-pass` not met (since 0.1.9) |
+| 2 | error or refusal: verifier unreachable, `400`/`429`/`503`, plain `http` not allowed, wrong pinned key (also one in another base64 spelling), malformed answer (also one that cannot be shown: a missing or non-text field, a key twice, nesting too deep, an unpaired surrogate), any unexpected error | the file cannot be read or is not a signed result (also a key twice in an object, nesting too deep or an unpaired surrogate), or `--challenge`, `--expect-ak-name` or `--expect-ek-pseudonym` is empty (since 0.1.9; before, an empty one was skipped, KI-137), or a `--require-pass` value is not one check's id (since 0.1.9) |
 | 3 | met only on a virtual TPM | not used |
 | 5 | not authenticated: no key pinned | no key pinned |
 

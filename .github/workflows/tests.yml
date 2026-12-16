@@ -3,6 +3,8 @@ name: Unit tests
 # Runs the unit tests on every pull request and on every push to main. It does not build or publish anything and has no secrets: the image is built by image.yml.
 #
 # Python 3.13 runs inside the official python image, so the workflow needs no action besides the checkout that image.yml already pins. The image is pinned by digest.
+# It is pulled through Google's Docker Hub mirror (mirror.gcr.io): from 2026-12-16 20:23 UTC every pull from Docker Hub on GitHub's runners failed
+# ("unauthorized", then "toomanyrequests"), and no pull request could run its tests. The digest is the same, so the image is the same.
 # To move to a newer Python or a newer patch release: change the tag and the digest together (docker buildx imagetools inspect python:3.13-bookworm).
 # Only jq (for the update-source tests), pytest, cryptography and PyYAML are installed; tests that need lab tools (xorriso, grub, the unpacked kernel, CAP_SYS_RAWIO) skip themselves.
 # This is the unit tests only: it says nothing about real hardware (PHYSICAL) and replaces neither the release test in the lab nor docs/build-and-test.md.
@@ -25,7 +27,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     container:
-      image: python:3.13-bookworm@sha256:24350ce1cdf71fde4eb3d42047cb2e822b461d9ec32308138e0fec7d450c4135
+      image: mirror.gcr.io/library/python:3.13-bookworm@sha256:24350ce1cdf71fde4eb3d42047cb2e822b461d9ec32308138e0fec7d450c4135
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

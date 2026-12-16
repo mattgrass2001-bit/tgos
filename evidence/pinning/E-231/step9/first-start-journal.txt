@@ -1,0 +1,89 @@
+## journalctl --list-boots
+IDX BOOT ID                          FIRST ENTRY                 LAST ENTRY
+ -3 92eae6a4892347a390452c4519ffd859 Wed 2026-12-16 21:46:26 CET Wed 2026-12-16 21:47:46 CET
+ -2 a0dd1447d7dd4a8fb24da11778595a09 Wed 2026-12-16 22:47:57 CET Wed 2026-12-16 21:48:12 CET
+ -1 cbbf1feb0dd14ee7b8d15db0eacbd577 Wed 2026-12-16 21:48:40 CET Wed 2026-12-16 21:48:57 CET
+  0 fc1e329d8edd41829f084ec65be0becd Wed 2026-12-16 22:04:21 CET Wed 2026-12-16 22:04:36 CET
+## the start 92eae6a4892347a390452c4519ffd859: first and last lines, the units' states
+2026-12-16T21:46:26.939849+01:00 tgos kernel: Linux version 7.3.6-ogc4.1.fc45.x86_64 (root@dfea0beaca9d) (gcc (GCC) 16.2.1 20261029 (Red Hat 16.2.1-3), GNU ld version 2.47.20260726) #1 SMP PREEMPT_DYNAMIC Fri Dec  4 17:51:11 UTC 2026
+2026-12-16T21:47:46.175156+01:00 tgos systemd-journald[650]: Journal stopped
+## tuned, greenboot-healthcheck, systemd-user-sessions, tgos-verity-migrate (that start)
+[    9.061034] tgos systemd[1]: Starting tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+[    9.104964] tgos systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[    9.759719] tgos systemd[1]: Starting tuned.service - Dynamic System Tuning Daemon...
+[    9.911848] tgos systemd[1]: Starting greenboot-healthcheck.service - Greenboot Health Checks Runner...
+[   10.510644] tgos greenboot[2780]: none
+[   10.574873] tgos greenboot[2779]:  INFO  greenboot > No previous boot journal available (expected on first boot or systems with non-persistent journal). Skipping rollback check.
+[   10.629132] tgos greenboot[2779]:  INFO  greenboot::greenboot > Skipping disabled script: 01_repository_dns_check.sh
+[   10.629132] tgos greenboot[2779]:  INFO  greenboot::greenboot > running required check /usr/lib/greenboot/check/required.d/02_watchdog.sh
+[   10.646560] tgos greenboot[2779]:  INFO  greenboot::greenboot > required script /usr/lib/greenboot/check/required.d/02_watchdog.sh success!
+[   10.646560] tgos greenboot[2779]:  INFO  greenboot::greenboot > Device:        /dev/watchdog0
+[   10.646560] tgos greenboot[2779]: Identity:      iTCO_wdt [version 2]
+[   10.646560] tgos greenboot[2779]: Timeout:       30 seconds
+[   10.646560] tgos greenboot[2779]: Timeleft:      24 seconds
+[   10.646560] tgos greenboot[2779]: FLAG           DESCRIPTION               STATUS BOOT-STATUS
+[   10.646560] tgos greenboot[2779]: KEEPALIVEPING  Keep alive ping reply          0           0
+[   10.646560] tgos greenboot[2779]: MAGICCLOSE     Supports magic close char      0           0
+[   10.646560] tgos greenboot[2779]: SETTIMEOUT     Set timeout (in seconds)       0           0
+[   10.646683] tgos greenboot[2779]:  INFO  greenboot::greenboot > Skipping disabled script: 01_update_platforms_check.sh
+[   10.646700] tgos greenboot[2779]:  INFO  greenboot            > greenboot health-check passed.
+[   10.646721] tgos greenboot[2779]:  INFO  greenboot::greenboot > running green check /usr/lib/greenboot/green.d/50-tgos-failed-updates
+[   10.686238] tgos greenboot[2779]:  INFO  greenboot::greenboot > green script /usr/lib/greenboot/green.d/50-tgos-failed-updates success!
+[   10.686342] tgos greenboot[2779]:  INFO  greenboot            > Initial /boot mount state: ro
+[   10.686342] tgos greenboot[2779]:  INFO  greenboot            > Remounting /boot as rw for operation
+[   10.926199] tgos greenboot[2779]:  INFO  greenboot::grub      > Set grubenv: boot_success=1
+[   11.289231] tgos greenboot[2779]:  INFO  greenboot::grub      > Clear grubenv: boot_counter
+[   11.289231] tgos greenboot[2779]:  INFO  greenboot            > Restoring /boot mount to ro
+[   11.676730] tgos systemd[1]: Finished greenboot-healthcheck.service - Greenboot Health Checks Runner.
+[   54.786371] tgos systemd[1]: tuned.service: start operation timed out. Terminating.
+[   70.036457] tgos systemd[1]: tuned.service: State 'stop-sigterm' timed out. Aborting.
+[   70.037113] tgos systemd[1]: tuned.service: Killing process 2363 (tuned) with signal SIGABRT.
+[   70.037268] tgos systemd[1]: tuned.service: Killing process 2860 (bootc) with signal SIGABRT.
+[   70.037379] tgos systemd[1]: tuned.service: Killing process 2865 (mount) with signal SIGABRT.
+[   72.934929] tgos tgos-verity-migrate[2081]: tgos-verity-migrate: ex-integrity.fsverity = maybe (was unset)
+[   72.934929] tgos tgos-verity-migrate[2081]: tgos-verity-migrate: ostree admin post-copy (fs-verity for every object, then for each composefs image)
+[   72.934929] tgos tgos-verity-migrate[2081]: tgos-verity-migrate: done; the next protected start mounts the deployment with fs-verity required
+[   72.939059] tgos systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[   72.939259] tgos systemd[1]: tgos-verity-migrate.service: Consumed 20.400s CPU time over 1min 3.878s wall clock time, 2G memory peak.
+[   74.166942] tgos systemd-coredump[2889]: Process 2865 (mount) of user 0 dumped core.
+                                            
+                                            Module ld-linux-x86-64.so.2 from rpm glibc-2.44-2.fc45.x86_64
+                                            Module libpcre2-8.so.0 from rpm pcre2-10.49-1.fc45.x86_64
+                                            Module libsystemd.so.0 from rpm systemd-262.2-1.fc45.x86_64
+                                            Module libblkid.so.1 from rpm util-linux-2.42.4-1.fc45.x86_64
+                                            Module libc.so.6 from rpm glibc-2.44-2.fc45.x86_64
+                                            Module libselinux.so.1 from rpm libselinux-3.11-5.fc45.x86_64
+                                            Module libmount.so.1 from rpm util-linux-2.42.4-1.fc45.x86_64
+                                            Module mount from rpm util-linux-2.42.4-1.fc45.x86_64
+                                            Stack trace of thread 2865:
+                                            #0  0x00007f86184e247e fsconfig (libc.so.6 + 0x17447e)
+                                            #1  0x00007f86185e956d hook_reconfigure_mount (libmount.so.1 + 0x4956d)
+                                            #2  0x00007f86185e844d call_hook (libmount.so.1 + 0x4844d)
+                                            #3  0x00007f86185e8657 mnt_context_call_hooks (libmount.so.1 + 0x48657)
+                                            #4  0x00007f86185dfaa9 do_mount (libmount.so.1 + 0x3faa9)
+                                            #5  0x00007f86185e24ea mnt_context_do_mount (libmount.so.1 + 0x424ea)
+                                            #6  0x00007f86185e2a6a mnt_context_mount (libmount.so.1 + 0x42a6a)
+                                            #7  0x0000563020f223b9 main (mount + 0x73b9)
+                                            #8  0x00007f86183eb301 __libc_start_call_main (libc.so.6 + 0x7d301)
+                                            #9  0x00007f86183eb418 __libc_start_main@@GLIBC_2.34 (libc.so.6 + 0x7d418)
+                                            #10 0x0000563020f238a5 _start (mount + 0x88a5)
+                                            ELF object binary architecture: AMD x86-64
+## core dumps in that start
+[   70.037113] tgos systemd[1]: tuned.service: Killing process 2363 (tuned) with signal SIGABRT.
+[   70.037268] tgos systemd[1]: tuned.service: Killing process 2860 (bootc) with signal SIGABRT.
+[   70.037379] tgos systemd[1]: tuned.service: Killing process 2865 (mount) with signal SIGABRT.
+[   70.043016] tgos systemd-coredump[2875]: Process 2860 (bootc) of user 0 terminated abnormally with signal 6/ABRT, processing...
+[   70.043018] tgos systemd-coredump[2876]: Process 2363 (tuned) of user 0 terminated abnormally with signal 6/ABRT, processing...
+[   73.977462] tgos systemd-coredump[2888]: Process 2865 (mount) of user 0 terminated abnormally with signal 6/ABRT, processing...
+[   74.166942] tgos systemd-coredump[2889]: Process 2865 (mount) of user 0 dumped core.
+[   74.171501] tgos systemd-coredump[2878]: Process 2860 (bootc) of user 0 dumped core.
+[   74.312396] tgos systemd-coredump[2877]: Process 2363 (tuned) of user 0 dumped core.
+## coredumpctl list
+TIME                         PID UID GID SIG     COREFILE EXE                   SIZE
+Wed 2026-12-16 21:47:39 CET 2865   0   0 SIGABRT present  /usr/bin/mount       65.8K
+Wed 2026-12-16 21:47:39 CET 2860   0   0 SIGABRT present  /tmp/.tmpCMVYLf     559.4K
+Wed 2026-12-16 21:47:39 CET 2363   0   0 SIGABRT present  /usr/bin/python3.15   5.4M
+## failed units in that start
+[   74.316433] tgos systemd[1]: tuned.service: Failed with result 'timeout'.
+[   74.316606] tgos systemd[1]: Failed to start tuned.service - Dynamic System Tuning Daemon.
+[   74.316708] tgos systemd[1]: tuned-ppd.service: Job tuned-ppd.service/start failed with result 'dependency'.

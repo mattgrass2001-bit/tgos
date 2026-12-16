@@ -146,6 +146,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-125](#d-125) | K-10 requires a command line on which a kernel without its initrd cannot reach user space: every `root=` by UUID or label, `rootfstype=` only btrfs, xfs or ext4, no `initrd=` or `initrdmem=` | accepted; UNIT on VIRTUAL vectors; GRUB's and the kernel's side read in their sources (THEORETICAL); PHYSICAL once: K-10 passed on the development PC's measured command line (E-282) | 2026-12-16 |
 | [D-126](#d-126) | The image build and `tools/bootfiles.py add` refuse a kernel built without an option that a check's PASS takes for granted (module signing, the early lockdown LSM, sysctl, the BPF LSM, both IOMMU drivers, KASLR) | accepted; UNIT; the real configs of 0.1.7, 0.1.8 and the next bases pass | 2026-12-16 |
 | [D-127](#d-127) | A version is released only when the kernel its boot-files entries name has been examined: the early words, the initcalls and the parameter sweep of that very kernel are in `tests/fixtures/kernel/`, so K-6's completeness tests run on it | accepted; UNIT; the kernels of 0.1.6, 0.1.7 and 0.1.8 have them | 2026-12-16 |
+| [D-128](#d-128) | `tgos verify-result --require-met` and `--require-pass CHECK` let a relying party ask for the verdict `met` on a physical TPM and for single checks; a required check counts only as `pass` on a basis the TPM binds, never on the attester's word | accepted; UNIT, also on the real verifier's results for the genuine 0.1.8 boot vectors (VIRTUAL) | 2026-12-16 |
 | [D-135](#d-135) | TGOS counts the next starts of the running version at every shutdown with nothing loaded, so that GRUB starts the previous version after four starts that stop before greenboot's check (a Protected Gaming Mode start that cannot check its files) | accepted; UNIT; a VM run pending | 2026-12-16 |
 
 ## Records
@@ -3384,8 +3385,10 @@ Open decisions that only the project's owner can take are not recorded here unti
   `sysinit`, `ready`; a changed copy of an object file, without fs-verity, gives read errors; an older `.ostree.cfs` put
   in place of the booted one stops the start; a PC with a layered package keeps working. A fresh `bootc install-to-filesystem`
   of the image (never started) and an updated VM had byte-identical `.ostree.cfs` files (the note's question 2, E-231
-  step 6, VIRTUAL, [records](../evidence/pinning/E-231/README.md), `118ec57`; an install from TGOS's ISO, which deploys
-  through Anaconda, is not shown), while their ostree commits differed in metadata: so K-11 keys on the `.ostree.cfs`
+  step 6, VIRTUAL, [records](../evidence/pinning/E-231/README.md), `118ec57`). For the built change (`c4ebea4`), an install
+  from TGOS's ISO, which deploys through Anaconda, gave the same `.ostree.cfs` as an update, without fs-verity until
+  `tgos-verity-migrate` ran on its first start (E-231 steps 8b and 9, VIRTUAL, one run each). In both cases the ostree
+  commits differed in metadata: so K-11 keys on the `.ostree.cfs`
   digest, one per image. Not shown: a physical PC, GitHub's runners building the same initramfs. K-11 stays
   shown and not counted ([D-121](#d-121)), and `pins_deployment` stays false until a lab run of a release build.
 - **Decided:** 2026-12-15 (E-230), after the owner asked for a way around the upstream gaps of R10.
@@ -3443,12 +3446,21 @@ Open decisions that only the project's owner can take are not recorded here unti
     its own, as `ostree admin` does (ostree 2026.4 `ot-main.c`; E-231 B5). The first run holds ostree's sysroot lock for
     those minutes, and an update started meanwhile has to wait for it. If post-copy ends without giving the image
     fs-verity, the unit writes the deployment down and leaves it until the next deployment (review RP-3); a filesystem
-    without fs-verity (ext4 without its feature, xfs) answers so at once, and nothing runs.
+    without fs-verity (ext4 without its feature, xfs) answers so at once, and nothing runs. In a lab VM the first run took
+    2 minutes and 27.8 s of CPU, with a memory peak of 2.4 GB as the unit's cgroup counts it, page cache included (E-231
+    step 8b on `c4ebea4`, VIRTUAL; records on the lab branch `wip/lab-pinning-e231-2026-12-16`, to be merged). It runs at
+    `Nice=19` with idle I/O priority.
   - The measurement and the shells' cap use `--graceful` only where the firmware has no TPM 2.0 (no ACPI TPM2 table). Where
     it has one, a failed measurement restarts the PC (`FailureAction=reboot-force`) and a failed cap keeps the shell from
     starting, so PCR 11 cannot stay zero for root to extend the whole sequence (review RV40-1). UNIT, in a sandbox: E-231 C
     tried a VM without a TPM and a masked unit, not a failed extension with a TPM present **[UNTESTED]**. The cap is strict
-    wherever the command line names `tgos.mode=protected` in any form (reviews RP-2, B1).
+    wherever the command line names `tgos.mode=protected` once quotes and backslashes are taken out, a superset of the
+    lines on which systemd's reading has the word and the barriers run (reviews RP-2, B1; RB1-1, E-260). On other starts
+    a shell's cap now extends PCR 11 too where a TPM 2.0 answers, because the script sets `SYSTEMD_FORCE_MEASURE=1`
+    (RB1-2); it touches nothing persistent in the TPM. systemd reads `$SYSTEMD_PROC_CMDLINE` in place of `/proc/cmdline`
+    (v262 `proc-cmdline.c`), and the kernel puts a dotless `KEY=VALUE` word into init's environment, so such a word would
+    change the line the barriers' condition reads. K-6 refuses every `SYSTEMD_*` word on the protected entry, and K-11
+    needs K-6 (tests in `tests/test_deployment_pin.py`, E-260).
   - The image's own copy of `boot-files.json` gets the build's initramfs as `image build VERSION`, only for a kernel the
     list holds for the image. A release adds its initramfs under its version from a lab build before the release run
     ([build-and-test.md](build-and-test.md#publishing-a-version)); `tools/bootfiles.py --registry` reads TGOS's own layers
@@ -4014,6 +4026,41 @@ Open decisions that only the project's owner can take are not recorded here unti
   The tables still have the sweep's limits (threat model, section 5).
 - **Evidence:** E-256, [tests/test_examined_kernels.py](../tests/test_examined_kernels.py),
   [record](../evidence/fixes/examined-kernels/README.md).
+
+
+### D-128
+
+**A relying party can require the verdict and single checks when it checks a result (2026-12-16)**
+
+- **Status:** accepted. UNIT (`tests/test_verify_result_require.py`, E-261), also on the real verifier's signed results for
+  the genuine 0.1.8 boot vectors (a simulated TPM, VIRTUAL vectors).
+- **Context:** `tgos verify-result` exits 0 for any authentic and current result, whatever its verdict. A relying party
+  that wants more reads the JSON itself. The verdict alone does not say that an unchanged TGOS release booted: a start
+  without `tgos.mode=protected` is judged like any distribution ([D-009](#d-009)), K-10 does not apply there, and PM-1 is
+  not counted. The threat model's advice (R10) was "ask for K-10 = pass and PM-1 = pass", with no tool that asks.
+- **Decision:** `--require-met` needs the verdict `met` and `hardware_trust` `physical`. `--require-pass CHECK`, once per
+  check, needs the check in the result's `checks` exactly once, with the status `pass` exactly, on the basis `measured`,
+  `tpm` or `measured+attester-reported`. Anything else is exit 1: a missing or repeated check, `warn`, `n/a`, `unknown`,
+  another spelling, or a pass on the basis `attester-reported` or `runtime`. An option value that is not one check's id is
+  exit 2, as an empty `--challenge` (KI-137). The requirements are read only after the signature, the pinned key and the
+  lifetime. Without them, the command behaves as before.
+- **Why:** a pass on the attester's own report proves nothing ([D-023](#d-023)): the attester can add a failure, never a
+  pass. `measured+attester-reported` is a measured request whose report can only fail it, so its pass is the measured
+  one. A repeated check is refused because a reader that keeps the first copy and one that keeps the last would disagree.
+- **Rejected alternatives:**
+  1. One option for "an unchanged TGOS release" (PM-1 and K-10). The set changes when K-11 counts ([D-121](#d-121)); a
+     relying party that names the checks knows what it asked for.
+  2. Making exit 0 mean `met`. Scripts that check only the signature would change meaning without notice.
+  3. Requiring the TPM with every `--require-pass`. A check's pass is a fact about the boot; the TPM is a separate
+     requirement (`--require-met`). Instead the output names `hardware_trust` when `--require-pass` comes without
+     `--require-met` (review RR-1: K-10 and PM-1 pass on a software TPM's consistent log).
+- **Consequences:** an unchanged TGOS release, started from its protected entry, on a physical TPM is
+  `--require-met --require-pass PM-1 --require-pass K-10` ([attestation-protocol.md](attestation-protocol.md#5-round-trip-2--evidence-submission),
+  [threat-model.md](threat-model.md) R10). `--require-pass K-11` asks for the measured deployment before the verdict
+  counts it; no published release passes it yet. The signed verdict line at the end of the output still prints the
+  verifier's own words unshortened, as before.
+- **Evidence:** E-261, [tests/test_verify_result_require.py](../tests/test_verify_result_require.py),
+  [record](../evidence/fixes/verify-result-require/README.md).
 
 ### D-135
 

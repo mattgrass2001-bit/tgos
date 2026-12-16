@@ -1,0 +1,17 @@
+initramfs-tgos.txt: b3b226c834f97d88f187b3fd79ef4c3d98d4d4b1f4f4579a02f7884131437f6f  /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img
+b3b226c834f97d88f187b3fd79ef4c3d98d4d4b1f4f4579a02f7884131437f6f  /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img
+# TGOS (D-115): ostree reads the NEW deployment's file when it deploys. 'verity' makes it compute every file's
+# fs-verity digest from the content and write it into the composefs image (.ostree.cfs), so the image does not depend on
+# which objects already have fs-verity on this PC. The initramfs keeps 'enabled = yes' for General boots; Protected Gaming
+# Mode boots switch verity on in the initrd (tgos-pin-config).
+[composefs]
+enabled = verity
+[sysroot]
+readonly = true
+  "tgos.mode=protected",
+boot-files.txt
+boot-path-digest.txt
+initramfs-tgos.txt
+kargs-report.json
+runtime-deps.txt
+systemd-analyze-verify.txt

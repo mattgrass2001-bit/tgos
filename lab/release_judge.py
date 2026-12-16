@@ -14,6 +14,11 @@ fact that cannot be found is a FAIL, never a skip.
   release_judge.py nvidia   LOG --to 0.1.2                  NVIDIA image boots protected, its modules' signature is accepted
   release_judge.py suite    security-report.json            the whole suite ran, nothing failed, only X-* not executable
   release_judge.py build    DIR [--repro]                   image-build.sh evidence: lint, boot payload, reference check
+  release_judge.py deployments --to 0.1.2 [--need IMAGE=N] FILE...
+                                                            K-11's reference values (D-115, E-259, E-284): each FILE is the
+                                                            output of `tools/deployments.py read` on a VM of the release run;
+                                                            its booted deployment is the release's, and every deployment of
+                                                            one image has the same .ostree.cfs digest
 """
 from __future__ import annotations
 
@@ -269,6 +274,72 @@ def judge_build(d: Path, repro: bool) -> Judge:
     return j
 
 
+_HEX64 = re.compile(r"[0-9a-f]{64}")
+DEPLOYMENT_IMAGES = ("tgos", "tgos-nvidia")          # = tools/deployments.py IMAGES.values() (a test holds them equal)
+
+
+def _read_output(text: str) -> list:
+    """The JSON list that `tools/deployments.py read` printed, from the first line that starts with '['; lines before it
+    (a banner, which may itself hold a '[') are ignored."""
+    start = re.search(r"^\[", text, re.M)
+    if start is None:
+        raise ValueError("no JSON list")
+    try:
+        doc, _ = json.JSONDecoder().raw_decode(text[start.start():])
+    except RecursionError:
+        raise ValueError("nested too deeply") from None
+    if not isinstance(doc, list) or not all(isinstance(d, dict) for d in doc):
+        raise ValueError("not a list of deployments")
+    return doc
+
+
+def judge_deployments(files: list[Path], new: str, need: dict[str, int]) -> Judge:
+    """D-115's K-11 needs each release image's .ostree.cfs digest in data/reference/deployments.json, and the release
+    cannot list its own (docs/build-and-test.md, "Publishing a version", step 4). The release run reads the deployments of
+    its VMs with tools/deployments.py read. Each read must show exactly one booted deployment: the release's image at
+    version `new`, built with the build id `release`, with a well-formed digest. Every read of one image must give the same
+    digest, since a release publishes one digest per image (E-231 step 6). `need` says how many reads each image needs: the
+    desktop image has an updated VM and a fresh installation, the NVIDIA image only the switched VM."""
+    j = Judge()
+    digests: dict[str, dict[str, str]] = {}
+    for f in files:
+        label = f"{f.parent.name}/{f.name}"
+        try:
+            found = _read_output(f.read_text(encoding="utf-8", errors="replace"))
+        except (OSError, ValueError) as e:
+            j.check(f"{label}: read", False, f"cannot use it: {e}")
+            continue
+        booted = [d for d in found if d.get("booted") is True]
+        if len(booted) != 1:
+            j.check(f"{label}: one booted deployment", False, f"{len(booted)} booted of {len(found)}")
+            continue
+        d = booted[0]
+        image, ver, build, cfs = d.get("image"), d.get("tgos_version"), d.get("build_id"), d.get("cfs_sha256")
+        ok = (image in DEPLOYMENT_IMAGES and ver == new and build == "release" and isinstance(cfs, str)
+              and _HEX64.fullmatch(cfs) is not None and not d.get("problem"))
+        j.check(f"{label}: booted {image} {new}, build id release, digest read", ok,
+                f"{str(d.get('deployment'))[:20]}: image {image!r:.40}, version {ver!r:.40}, build id {build!r:.40}, "
+                f"cfs_sha256 {cfs!r:.70}" + (f", problem {str(d.get('problem'))[:120]!r}" if d.get("problem") else ""))
+        if ok:
+            digests.setdefault(image, {})[label] = cfs
+    for image in sorted(set(need) | set(digests)):
+        seen = digests.get(image, {})
+        values = sorted(set(seen.values()))
+        want = need.get(image, 1)
+        j.check(f"{image}: one .ostree.cfs digest in {want} or more reads", len(seen) >= want and len(values) == 1,
+                (f"cfs_sha256 {values[0]} ({', '.join(sorted(seen))})" if len(values) == 1 else
+                 "the reads differ, so one digest per image does not hold for this release (E-231 question 2): "
+                 + "; ".join(f"{lb}: {v}" for lb, v in sorted(seen.items())) if values else "no usable read"))
+    return j
+
+
+def _need(text: str) -> tuple[str, int]:
+    image, sep, n = text.partition("=")
+    if not sep or image not in DEPLOYMENT_IMAGES or not n.isdigit() or int(n) < 1:
+        raise argparse.ArgumentTypeError(f"{text!r}: give IMAGE=N, IMAGE one of {', '.join(DEPLOYMENT_IMAGES)}, N 1 or more")
+    return image, int(n)
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="stage", required=True)
@@ -284,9 +355,15 @@ def main(argv: list[str] | None = None) -> int:
             p.add_argument("--repro", action="store_true")
         if name == "suite":
             p.add_argument("--min-total", type=int, default=SUITE_TESTS)
+    p = sub.add_parser("deployments")
+    p.add_argument("files", type=Path, nargs="+")
+    p.add_argument("--to", dest="new", required=True)
+    p.add_argument("--need", type=_need, action="append", default=[], help="IMAGE=N: N reads of IMAGE must agree")
     a = ap.parse_args(argv)
     try:
-        if a.stage == "build":
+        if a.stage == "deployments":
+            j = judge_deployments(a.files, a.new, dict(a.need))
+        elif a.stage == "build":
             j = judge_build(a.path, a.repro)
         else:
             text = a.path.read_text(encoding="utf-8", errors="replace")
@@ -295,7 +372,7 @@ def main(argv: list[str] | None = None) -> int:
                  "leave": lambda: judge_leave(text), "nvidia": lambda: judge_nvidia(text, a.new),
                  "suite": lambda: judge_suite(json.loads(text), a.min_total)}[a.stage]()
     except (OSError, ValueError) as e:
-        print(f"FAIL  {a.stage}: cannot judge {a.path}: {e}\nRESULT: FAIL")
+        print(f"FAIL  {a.stage}: cannot judge {getattr(a, 'path', None) or ' '.join(map(str, a.files))}: {e}\nRESULT: FAIL")
         return 1
     print(j.report())
     return 0 if j.ok else 1
