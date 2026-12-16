@@ -1,0 +1,19 @@
+CAUGHT  withdrawn entries counted: exit 1; FAILED test_examined_kernels.py::test_a_withdrawn_kernel_needs_nothing - Asse...; 1 failed, 25 passed in 0.10s
+CAUGHT  untested releases held to the rule: exit 1; FAILED test_examined_kernels.py::test_a_base_change_on_dev_is_not_blocked - A...; 1 failed, 25 passed in 0.12s
+CAUGHT  an entry with no release name waits (RK-1): exit 1; FAILED test_examined_kernels.py::test_an_entry_without_a_proper_untested_version_is_held_to_the_rule[empty]; 1 failed, 25 passed in 0.13s
+CAUGHT  a release name that is no version waits (RK-1): exit 1; FAILED test_examined_kernels.py::test_an_entry_without_a_proper_untested_version_is_held_to_the_rule[one-not-a-version]; FAILED test_examined_kernels.py::test_an_entry_without_a_proper_untested_version_is_held_to_the_rule[a-number]; 4 failed, 22 passed in 0.13s
+CAUGHT  a version with trailing text counts as one (RK-1): exit 1; FAILED test_examined_kernels.py::test_an_entry_without_a_proper_untested_version_is_held_to_the_rule[trailing-space]; 1 failed, 25 passed in 0.12s
+CAUGHT  kernel_version not checked: exit 1; FAILED test_examined_kernels.py::test_a_kernel_version_that_cannot_name_a_file_fails; 1 failed, 25 passed in 0.11s
+CAUGHT  a missing fixture passes: exit 1; FAILED test_examined_kernels.py::test_an_entry_without_a_proper_untested_version_is_held_to_the_rule[a-string]; FAILED test_examined_kernels.py::test_an_entry_without_a_proper_untested_version_is_held_to_the_rule[a-number]; 12 failed, 14 passed in 0.39s
+CAUGHT  a linked fixture passes: exit 1; FAILED test_examined_kernels.py::test_a_linked_fixture_fails - AssertionError...; 1 failed, 25 passed in 0.11s
+CAUGHT  row fields not checked: exit 1; FAILED test_examined_kernels.py::test_a_malformed_row_fails - AssertionError: []; 1 failed, 25 passed in 0.13s
+CAUGHT  row count not checked: exit 1; FAILED test_examined_kernels.py::test_an_emptied_fixture_fails[initcalls] - A...; FAILED test_examined_kernels.py::test_an_emptied_fixture_fails[param-effects]; 3 failed, 23 passed in 0.12s
+CAUGHT  vmlinuz binding dropped: exit 1; FAILED test_examined_kernels.py::test_fixtures_of_another_kernel_under_the_listed_name_fail; FAILED test_examined_kernels.py::test_copied_fixtures_fail - AssertionError: ...; 2 failed, 24 passed in 0.12s
+CAUGHT  only the first image's entry bound: exit 1; FAILED test_examined_kernels.py::test_fixtures_of_another_kernel_under_the_listed_name_fail; 1 failed, 25 passed in 0.12s
+CAUGHT  two vmlinuz digests accepted: exit 1; FAILED test_examined_kernels.py::test_a_header_naming_two_kernels_fails - Ass...; 1 failed, 25 passed in 0.12s
+CAUGHT  System.map binding dropped: exit 1; FAILED test_examined_kernels.py::test_initcalls_of_another_build_fail - Asser...; 1 failed, 25 passed in 0.11s
+CAUGHT  param-effects header not checked: exit 1; FAILED test_examined_kernels.py::test_copied_fixtures_fail - AssertionError: ...; FAILED test_examined_kernels.py::test_the_param_effects_header_must_name_the_kernel_exactly; 2 failed, 24 passed in 0.13s
+CAUGHT  param-effects name matched as a prefix (RK-3): exit 1; FAILED test_examined_kernels.py::test_the_param_effects_header_must_name_the_kernel_exactly; 1 failed, 25 passed in 0.12s
+CAUGHT  thresholds zero: exit 1; FAILED test_examined_kernels.py::test_an_emptied_fixture_fails[initcalls] - A...; FAILED test_examined_kernels.py::test_an_emptied_fixture_fails[param-effects]; 3 failed, 23 passed in 0.12s
+CAUGHT  whole rule returns nothing: exit 1; FAILED test_examined_kernels.py::test_a_kernel_version_that_cannot_name_a_file_fails; FAILED test_examined_kernels.py::test_the_param_effects_header_must_name_the_kernel_exactly; 22 failed, 4 passed in 0.20s
+18/18 planted faults caught

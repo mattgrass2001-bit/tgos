@@ -422,8 +422,8 @@ def test_e2e_genuine_tgos_image_vectors_keep_their_verdicts(harness, vm, expecte
 
 
 # === kernel section (0.1.8): every fixture of every kernel version is accounted for by the policy =====================
-# test_round4c checks only the FIRST (sorted) fixture of each kind, so installed 0.1.7 systems keep their fixtures. These loop over EVERY kernel
-# and image fixture, so a new kernel (7.3.6) and the new base's keys (0.1.8) are judged by the same policy too.
+# These loop over EVERY kernel and image fixture (test_round4c does too since the 0.1.8 work), so a new kernel (7.3.6) and the new base's keys
+# (0.1.8) are judged by the same policy. tests/test_examined_kernels.py makes sure every kernel of a tested release has its fixtures (D-127).
 FIXK = __import__("pathlib").Path(__file__).resolve().parent / "fixtures" / "kernel"
 EARLY_FIXTURES = sorted(FIXK.glob("early-words-*.tsv"))
 EFFECT_FIXTURES = sorted(FIXK.glob("param-effects-*.tsv"))

@@ -145,6 +145,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-124](#d-124) | K-10 fails when PCR 8 names `gfxterm` or `normal_exit`, and when an initrd file is not on the kernel's local device | accepted; UNIT on VIRTUAL vectors; GRUB's side read in its source (THEORETICAL), a real PC's GRUB configuration **[UNTESTED]** | 2026-12-16 |
 | [D-125](#d-125) | K-10 requires a command line on which a kernel without its initrd cannot reach user space: every `root=` by UUID or label, `rootfstype=` only btrfs, xfs or ext4, no `initrd=` or `initrdmem=` | accepted; UNIT on VIRTUAL vectors; GRUB's and the kernel's side read in their sources (THEORETICAL), a real PC's `root=` **[UNTESTED]** | 2026-12-16 |
 | [D-126](#d-126) | The image build and `tools/bootfiles.py add` refuse a kernel built without an option that a check's PASS takes for granted (module signing, the early lockdown LSM, sysctl, the BPF LSM, both IOMMU drivers, KASLR) | accepted; UNIT; the real configs of 0.1.7, 0.1.8 and the next bases pass | 2026-12-16 |
+| [D-127](#d-127) | A version is released only when the kernel its boot-files entries name has been examined: the early words, the initcalls and the parameter sweep of that very kernel are in `tests/fixtures/kernel/`, so K-6's completeness tests run on it | accepted; UNIT; the kernels of 0.1.6, 0.1.7 and 0.1.8 have them | 2026-12-16 |
 
 ## Records
 
@@ -3891,3 +3892,46 @@ Open decisions that only the project's owner can take are not recorded here unti
   twice.
 - **Evidence:** E-255, [tests/test_kernel_build_facts.py](../tests/test_kernel_build_facts.py),
   [record](../evidence/fixes/kernel-build-facts/README.md).
+
+### D-127
+
+**A version is released only when its kernel has been examined (2026-12-16)**
+
+- **Status:** accepted. UNIT (`tests/test_examined_kernels.py`, E-256). The kernels of 0.1.6, 0.1.7 (7.3.5-ogc3.1) and
+  0.1.8 (7.3.6-ogc4.1) have their three tables, and their headers name the listed kernels.
+- **Context:** K-6 is a reject list: a command-line word TGOS has not reviewed passes. Its completeness rests on three
+  examinations of the kernel itself, kept as fixtures in `tests/fixtures/kernel/`: the words the kernel looks up outside
+  its parameter tables (`early-words-<kver>.tsv`), its initcalls, for `initcall_blacklist=` (`initcalls-<kver>.tsv`), and
+  every parameter that changed a protection when the kernel was booted with it (`param-effects-<kver>.tsv`). The tests
+  that check the policy against them run over the fixtures that exist. On the protected entry, K-10 accepts any kernel in
+  `data/reference/boot-files.json` that is not withdrawn ([D-106](#d-106)). So a base change could list a new kernel, and
+  K-6 would judge its command line with lists made for an older kernel, and no test about K-6 failed. On a copy of `dev`
+  with a made-up kernel listed for 0.1.8, only tests that pin the list's size failed
+  ([run](../evidence/fixes/examined-kernels/README.md)).
+- **Decision:** a unit test fails when an entry of the list that is not withdrawn has no fixtures for its kernel, unless
+  every release the entry names is a version (`N.N.N`) that `release/tested-images.json` does not hold yet. It fails,
+  too, when the fixtures' headers name another kernel: the early-words header must name the entry's `vmlinuz_sha256`, the
+  initcalls header the same `System.map` digest as the early-words header, and the param-effects header the kernel's
+  version, as a whole word. Empty, cut-off, malformed or linked fixtures fail. An entry with no release name, or with a
+  name that is not a version, is held to the rule, because K-10 does not read `releases` when it accepts a kernel
+  (review RK-1).
+- **Why:** the unit tests run on every pull request and every push to `main` (`.github/workflows/tests.yml`), so the
+  change that adds a version to `tested-images.json` fails them when its kernel has not been examined. With the rule,
+  K-6's completeness checks run on every released kernel, and those checks are the reason K-6's PASS means anything for
+  that kernel. Nothing makes the tag itself wait for a green run (review RK-2); the release steps do. The exemption for untested versions lets a base change land on `dev` before the lab has swept
+  the new kernel, so developer builds are not held up.
+- **Rejected alternatives:**
+  1. Holding every listed kernel to the rule, including those of untested versions. The sweep boots the kernel once per
+     word in the lab, which takes hours, and the image build needs the new kernel in the list
+     (`check_image_root`). A base change on `dev` would then wait for the lab.
+  2. A check in `tools/bootfiles.py add`. The fixtures belong to the tests; the tool would have to read them, and the
+     release step that matters is the one that adds the version to `tested-images.json`.
+  3. Comparing the fixtures with the kernel's machine code in the unit tests. That needs the kernel's files, which are
+     in the lab only (`tests/test_round4c.py::test_cover_early_words_fixture_matches_the_kernel` does it there). The
+     unit tests bind the fixtures to the listed kernel by the digests in their headers only.
+- **Consequences:** the release of a version on a new kernel needs the three tables first (docs/build-and-test.md,
+  "Changing the base"). Developer builds on `dev` accept an unexamined kernel until then. The user space's keys
+  (`userspace-keys-*.tsv`, per image version) are not covered by this rule; 0.1.6 and 0.1.7 have no table of their own.
+  The tables still have the sweep's limits (threat model, section 5).
+- **Evidence:** E-256, [tests/test_examined_kernels.py](../tests/test_examined_kernels.py),
+  [record](../evidence/fixes/examined-kernels/README.md).

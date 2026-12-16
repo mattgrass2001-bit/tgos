@@ -547,7 +547,8 @@ gaps, and unit tests keep their results in step with the code (tests/test_round4
 Limits: both sweeps tried one word per boot, so they show no combinations and not every value. Their VM had no EFI and no
 TPM, the hardware was virtual, and the emulated AMD-Vi does not show interrupt remapping. A protection that the lab's
 CPU and emulated devices do not have cannot be seen to disappear. Another kernel, which K-1 would also accept (R10), may
-know other words.
+know other words. On the protected entry K-10 accepts only the kernels of the published list, and since 0.1.9 the unit
+tests refuse a tested release whose list names a kernel without the three tables made from it (D-127, E-256).
 
 ---
 

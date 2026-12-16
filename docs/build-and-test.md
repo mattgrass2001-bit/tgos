@@ -495,6 +495,8 @@ As for 0.1.7 on 2026-12-10 ([record](../evidence/M4/0.1.7/github-publish.txt), E
 1. Commit the evidence of the release run and `release/tested-images.json` (for 0.1.7: 09bf0bb). From then until the tag is
    pushed, change nothing that goes into the images or their build (`image/`, `src/`, `data/`, `packaging/`,
    `lab/image-build.sh`, `lab/lib.sh`, `lab/bases.sh`, `lab/ublue-os.pub`): GitHub must build exactly what the lab tested.
+   Wait for its unit tests to pass. They fail when the version's kernel has not been examined
+   ([Changing the base](#changing-the-base), [D-127](decisions.md#d-127)).
 2. If you want, a trial build first: "Run workflow" without a version. Last done for 0.1.6, run 48471839540, with the same
    two digests ([record](../evidence/M4/0.1.6/github-publish.txt), line 44).
 3. Tag that commit and push the tag:
@@ -575,6 +577,16 @@ release name and the published digests to the entries it uses (`add --published 
 command with the image's own reference); `tests/test_boot_files.py` checks that every version in
 `release/tested-images.json` is listed for both images. A verifier must have the list of a PC's release: an older one
 gives `not_met`.
+
+A new kernel must also be examined before its version can be released, because K-6's completeness tests read three tables
+of each kernel: `tests/fixtures/kernel/early-words-<kver>.tsv` (the words it looks up outside its parameter tables),
+`initcalls-<kver>.tsv` and `param-effects-<kver>.tsv` (every word that changed a protection when the kernel was booted with
+it). `tests/test_examined_kernels.py` fails when an entry names a version in `release/tested-images.json`, or names no
+version, and its kernel lacks one of them, or when their headers name another kernel ([D-127](decisions.md#d-127)). The
+first two are read from the kernel's files without booting it (`evidence/fixes/real-pc/kernel/tables.py early` and
+`initcalls`); the third is a lab sweep that boots the kernel once per word (`param_sweep.py`, judged with the real policy by
+`report.py`, VIRTUAL). How the 7.3.6 tables were made: [record](../evidence/fixes/real-pc/kernel/README.md). An entry that
+names only versions not yet tested may wait for them, so a base change can land on `dev` first.
 
 To refuse a released kernel (a vulnerable one, threat-model R10), set `withdrawn` of its entries to the reason by hand,
 run `tools/bootfiles.py verify`, and publish a version and a verifier with the changed list.
