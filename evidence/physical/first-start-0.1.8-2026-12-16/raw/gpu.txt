@@ -1,0 +1,6 @@
+journalctl -k -t tgos-gpu-runtime-pm (this start):
+  0000:03:00.0: runtime power management switched off for this boot: amdgpu uses ATPX, a laptop's power switch, on a PC that is not portable. The screen would not come back after the card powered down (KI-80)
+AMD display devices (slot, driver, power/control, power/runtime_status):
+  0000:03:00.0 amdgpu on active
+amdgpu.runpm=0 on the command line: False
+amdgpu.ppfeaturemask on it: amdgpu.ppfeaturemask=0xFFF7FFFF

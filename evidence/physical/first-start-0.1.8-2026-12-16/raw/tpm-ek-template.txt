@@ -1,0 +1,12 @@
+tpm2_getcap properties-variable: exit 0; endorsementAuthSet 0, ehEnable 1, inLockout 0
+tpm2_createek -T device:/dev/tpmrm0 -c ek.ctx -G rsa -u ek.pub -R (in a temporary folder, deleted): exit 0
+type: 0x0001 (rsa)
+nameAlg: 0x000b (sha256)
+objectAttributes: 0x000300b2 (fixedTPM, fixedParent, sensitiveDataOrigin, adminWithPolicy, restricted, decrypt)
+authPolicy: 837197674484b3f81a90cc8d46a5d724fd52d76e06520b64f2a1da1b331469aa (32 bytes; template L-1's PolicySecret(TPM_RH_ENDORSEMENT))
+symmetric: 0x0006 (aes) 128 bits, mode 0x0043 (cfb)
+scheme: 0x0010 (null)
+keyBits: 2048
+exponent as written: 0x00000000 (0 stands for 65537)
+area: 314 bytes (TPMT_PUBLIC); its unique field, the modulus, has 2048 bits and is not stored
+check_endorsement_key (this checkout's src/tgos/tpm/structures.py): accepted: template L-1
