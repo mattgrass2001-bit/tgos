@@ -1,6 +1,6 @@
-"""KI-06 (E-270, D-114): the installer ISO gets Fedora's graphics firmware.
+"""KI-06 and KI-118 (E-270, E-272, D-114): the installer ISO gets Fedora's graphics firmware and MediaTek's Wi-Fi firmware.
 
-Three parts: image/installer/bib-defs (image-builder v89.0.0's own definitions plus three marked lines), lab/image-iso.sh (which hands
+Three parts: image/installer/bib-defs (image-builder v89.0.0's own definitions plus four marked lines), lab/image-iso.sh (which hands
 the folder to the ISO builds only and stops when it was not read or the firmware is missing), and tools/installer-firmware-check.py (which
 reads an ISO and says whether its initrd and install.img have the firmware). The published 0.1.8 ISO is the real case without firmware
 (evidence/fixes/installer-firmware/); here everything is built in the test.
@@ -72,16 +72,16 @@ def marked():
             for i, line in enumerate((DEFS / name).read_text(encoding="utf-8").splitlines()) if MARK in line]
 
 
-def test_exactly_the_three_firmware_packages_are_added_to_the_installer_list():
+def test_exactly_the_four_firmware_packages_are_added_to_the_installer_list():
     lines = (DEFS / "fedora/imagetypes.yaml").read_text(encoding="utf-8").splitlines()
     start = lines.index('  "bootc-rpm-installer":')
     end = next(i for i in range(start + 1, len(lines)) if re.match(r'^  "?[a-z]', lines[i]))
     got = marked()
-    assert [n for n, _, _ in got] == ["fedora/imagetypes.yaml"] * 3
+    assert [n for n, _, _ in got] == ["fedora/imagetypes.yaml"] * 4
     pkgs = []
     for _, i, line in got:
         assert start < i < end, "a TGOS line outside bootc-rpm-installer"
-        m = re.fullmatch(r"            - ([a-z0-9-]+)  # TGOS \(KI-06\): .+", line)
+        m = re.fullmatch(r"            - ([a-z0-9-]+)  # TGOS \((KI-06|KI-118)\): .+", line)
         assert m, line
         pkgs.append(m[1])
     assert tuple(pkgs) == fw.PACKAGES
@@ -206,6 +206,7 @@ def cpio(entries, pad=512):
 GOOD = [("usr/lib/firmware/amdgpu/gc_12_0_1_me.bin.xz", "f", b"a"), ("usr/lib/firmware/radeon/bonaire_ce.bin.xz", "f", b"r"),
         ("usr/lib/firmware/i915/mtl_guc_70.bin.xz", "f", b"i"), ("usr/lib/firmware/xe/bmg_guc_70.bin.xz", "f", b"x"),
         ("usr/lib/firmware/nvidia/ad102/gsp/gsp-570.144.bin.xz", "f", b"n"),
+        ("usr/lib/firmware/mediatek/WIFI_RAM_CODE_MT7922_1.bin.xz", "f", b"w"),
         ("usr/lib/modules/7.3.8-300.fc45.x86_64/kernel/drivers/gpu/drm/amd/amdgpu/amdgpu.ko.xz", "f", b"k")]
 
 
@@ -353,11 +354,23 @@ def test_unsquashfs_is_told_to_leave_extended_attributes(tmp_path, monkeypatch):
 
 
 def test_judge_counts_every_missing_thing():
-    lines, missing = fw.judge("install.img", [(n, k) for n, k, _ in GOOD], {"amd-gpu-firmware": "1-1", "nvidia-gpu-firmware": "1-1"})
+    lines, missing = fw.judge("install.img", [(n, k) for n, k, _ in GOOD], {"amd-gpu-firmware": "1-1", "mt7xxx-firmware": "1-1", "nvidia-gpu-firmware": "1-1"})
     assert missing == 1 and "FAIL  install.img: package intel-gpu-firmware: not in the rpm database" in lines
     lines, missing = fw.judge("initrd", [(n, k) for n, k, _ in GOOD if "/xe/" not in n])
     assert missing == 1 and "FAIL  initrd: firmware files for xe: 0" in lines
-    assert fw.judge("initrd", [])[1] == len(fw.FAMILIES)
+    assert fw.judge("initrd", [])[1] == len(fw.FAMILIES) - len(fw.INSTALL_IMG_ONLY)      # no Wi-Fi firmware is needed in the initrd
+    assert fw.judge("install.img", [], {})[1] == len(fw.FAMILIES) + len(fw.PACKAGES)
+
+
+@pytest.mark.parametrize("name, wifi", [
+    ("mediatek/WIFI_RAM_CODE_MT7961_1.bin.xz", True), ("mediatek/WIFI_RAM_CODE_MT7922_1.bin.xz", True),
+    ("mediatek/mt7925/WIFI_RAM_CODE_MT7925_1_1.bin.xz", True), ("mediatek/WIFI_RAM_CODE_MT7902_1.bin.xz", False),
+    ("mediatek/BT_RAM_CODE_MT7922_1_1_hdr.bin.xz", False), ("mediatek/mt7601u.bin.xz", False), ("mediatek/mt7925", False),
+])
+def test_which_files_are_mediatek_wifi_firmware(name, wifi):
+    # MT7921 (its firmware is named MT7961), MT7922 and MT7925 (KI-118); Bluetooth and older chips do not count.
+    counts, _ = fw.firmware_counts([(f"usr/lib/firmware/{name}", "f")])
+    assert counts["mediatek Wi-Fi"] == int(wifi)
 
 
 # --- an ISO, made here -------------------------------------------------------------------------------------------------------------
@@ -480,18 +493,25 @@ def test_an_iso_with_the_firmware_passes(tmp_path, monkeypatch, capsys):
     fake_squashfs(monkeypatch, tmp_path, [(n, k) for n, k, _ in GOOD], fw.PACKAGES + ("kernel",))
     rc, out, _ = run_main(capsys, iso_with(tmp_path, GOOD))
     assert rc == 0, out
-    assert out.count("PASS  ") == 2 * len(fw.FAMILIES) + 3 and "FAIL" not in out
+    assert out.count("PASS  ") == 2 * len(fw.FAMILIES) - len(fw.INSTALL_IMG_ONLY) + len(fw.PACKAGES) and "FAIL" not in out
     assert out.splitlines()[-1].startswith("RESULT: PASS")
     assert not [p for p in tmp_path.iterdir() if p.name.startswith("tgos-fwcheck-")]          # the temporary folder is gone
 
 
-@pytest.mark.parametrize("drop", ["initrd-amdgpu", "initrd-nvidia", "img-xe", "pkg-intel"])
+@pytest.mark.parametrize("drop", ["initrd-amdgpu", "initrd-nvidia", "img-xe", "pkg-intel", "img-mediatek", "pkg-mt7xxx"])
 def test_one_thing_missing_fails(tmp_path, monkeypatch, capsys, drop):
     initrd = [e for e in GOOD if not (drop == "initrd-amdgpu" and "/amdgpu/" in e[0]) and not (drop == "initrd-nvidia" and "/nvidia/" in e[0])]
-    img = [(n, k) for n, k, _ in GOOD if not (drop == "img-xe" and "/xe/" in n)]
-    fake_squashfs(monkeypatch, tmp_path, img, [p for p in fw.PACKAGES if not (drop == "pkg-intel" and p.startswith("intel"))])
+    img = [(n, k) for n, k, _ in GOOD if not (drop == "img-xe" and "/xe/" in n) and not (drop == "img-mediatek" and "/mediatek/" in n)]
+    pkgs = [p for p in fw.PACKAGES if not (drop == "pkg-intel" and p.startswith("intel")) and not (drop == "pkg-mt7xxx" and p.startswith("mt7"))]
+    fake_squashfs(monkeypatch, tmp_path, img, pkgs)
     rc, out, _ = run_main(capsys, iso_with(tmp_path, initrd))
     assert rc == 1 and out.count("FAIL  ") == 1 and out.splitlines()[-1].startswith("RESULT: FAIL, 1 missing")
+
+
+def test_an_initrd_without_wifi_firmware_passes(tmp_path, monkeypatch, capsys):
+    fake_squashfs(monkeypatch, tmp_path, [(n, k) for n, k, _ in GOOD], fw.PACKAGES)
+    rc, out, _ = run_main(capsys, iso_with(tmp_path, [e for e in GOOD if "/mediatek/" not in e[0]]))
+    assert rc == 0 and "initrd: firmware files for mediatek" not in out and "PASS  install.img: firmware files for mediatek Wi-Fi: 1" in out
 
 
 def test_tegra_firmware_alone_is_not_nvidia_firmware(tmp_path, monkeypatch, capsys):

@@ -354,7 +354,7 @@ What goes into the image and why: [image/README.md](../image/README.md). How it 
    disk without asking ([image/README.md](../image/README.md#installation-media)). After each ISO build every RPM that
    bootc-image-builder fetched is checked with Fedora 45's key; the script fails otherwise. Since E-270 (on `dev`, not yet in a
    release) the ISO builds read bootc-image-builder's definitions from `image/installer/bib-defs`, which add Fedora's graphics
-   firmware to the installer ([D-114](decisions.md#d-114)). Each ISO build then stops, and its ISO is renamed
+   firmware and, since E-272, MediaTek's Wi-Fi firmware to the installer ([D-114](decisions.md#d-114)). Each ISO build then stops, and its ISO is renamed
    `*.FAILED-firmware-check`, unless the build's log says that the folder was read and `tools/installer-firmware-check.py` finds
    the firmware in the ISO's initrd and install.img. That check needs `unsquashfs` and writes `installer-firmware-NAME.txt` and
    `bib-defs-NAME.sha256` into the evidence folder. When the pinned bootc-image-builder changes, the folder must change with it

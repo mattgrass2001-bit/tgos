@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Does an installer ISO carry the graphics firmware that its drivers load? (KI-06, E-270, D-114)
+"""Does an installer ISO carry the graphics and MediaTek Wi-Fi firmware that its drivers load? (KI-06, KI-118, E-270, E-272, D-114)
 
 usage: python3 -I tools/installer-firmware-check.py ISO [ISO.part2 ...]
        python3 -I tools/installer-firmware-check.py --initrd FILE --install-img FILE
@@ -14,7 +14,8 @@ disk. The installer starts from two files of the ISO, and both are checked:
 
 Each must have firmware files under amdgpu/ and radeon/ (Fedora's amd-gpu-firmware), i915/ and xe/ (intel-gpu-firmware) and in a
 folder of a discrete NVIDIA chip under nvidia/ (nvidia-gpu-firmware; the Tegra folders that linux-firmware has do not count).
-install.img's rpm database must also have those three packages. The report also names the kernel and the graphics drivers.
+install.img must also have the Wi-Fi firmware of MediaTek's MT7921, MT7922 or MT7925 under mediatek/ (mt7xxx-firmware, KI-118),
+and its rpm database those four packages. The report also names the kernel and the graphics drivers.
 
 Exit codes: 0 everything is there, 1 something is missing (the report says what), 2 a file could not be read. It only reads: the
 two files are copied out of the ISO into a temporary folder ($TMPDIR, else /var/tmp), which is deleted at the end.
@@ -35,7 +36,7 @@ from pathlib import Path
 INITRD = "images/pxeboot/initrd.img"
 INSTALL_IMG = "images/install.img"
 RPMDB = "usr/lib/sysimage/rpm/rpmdb.sqlite"
-PACKAGES = ("amd-gpu-firmware", "intel-gpu-firmware", "nvidia-gpu-firmware")
+PACKAGES = ("amd-gpu-firmware", "intel-gpu-firmware", "mt7xxx-firmware", "nvidia-gpu-firmware")
 DRIVERS = ("amdgpu", "radeon", "i915", "xe", "nouveau")
 # Folders of firmware below /usr/lib/firmware and the package that has them. NVIDIA's discrete chips: Kepler gk1xx to Blackwell
 # gb2xx; the Tegra chips (tegra*, gk20a, gm20b, gp10b, ...) end in a letter or are named tegra, and do not match, and neither does
@@ -46,7 +47,11 @@ FAMILIES = (
     ("i915", re.compile(r"i915/[^/]+$")),
     ("xe", re.compile(r"xe/[^/]+$")),
     ("nvidia (discrete)", re.compile(r"nvidia/(?:g[kmpvh]1\d\d|gm2\d\d|tu1\d\d|ga1\d\d|ad1\d\d|gb[12]\d\d)/.+[^/]$")),
+    # MediaTek's Wi-Fi cards of AMD boards (KI-118): MT7921 (its firmware says MT7961), MT7922 and MT7925 (mt7xxx-firmware).
+    ("mediatek Wi-Fi", re.compile(r"mediatek/(?:mt7925/)?WIFI_RAM_CODE_MT79(?:61|22|25)[^/]*$")),
 )
+# Needed in install.img only: the network comes up in the installer's own system, not in the initrd.
+INSTALL_IMG_ONLY = {"mediatek Wi-Fi"}
 FIRMWARE_ROOT = re.compile(r"^(?:usr/)?lib/firmware/(.+)$")
 CHUNK = 64 << 20
 
@@ -294,6 +299,8 @@ def judge(label, names, packages=None):
     counts, nvidia_dirs = firmware_counts(names)
     lines.append(f"kernel: {' '.join(kernels) or 'none found'}; graphics drivers: {' '.join(drivers) or 'none'}")
     for fam, _ in FAMILIES:
+        if fam in INSTALL_IMG_ONLY and label != "install.img":
+            continue
         ok = counts[fam] > 0
         missing += not ok
         lines.append(f"{'PASS' if ok else 'FAIL'}  {label}: firmware files for {fam}: {counts[fam]}")
@@ -354,9 +361,9 @@ def main(argv) -> int:
         return 2
     print("\n".join(lines))
     if missing:
-        print(f"RESULT: FAIL, {missing} missing: the installer would start without graphics firmware (KI-06)")
+        print(f"RESULT: FAIL, {missing} missing: the installer would start without some of its firmware (KI-06, KI-118)")
         return 1
-    print("RESULT: PASS, the installer has the graphics firmware of AMD, Intel and NVIDIA cards")
+    print("RESULT: PASS, the installer has the graphics firmware of AMD, Intel and NVIDIA cards and MediaTek's Wi-Fi firmware")
     return 0
 
 

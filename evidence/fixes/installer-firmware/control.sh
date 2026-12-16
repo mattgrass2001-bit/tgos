@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
-# E-270: tools/installer-firmware-check.py on real data, both ways.
+# E-270 and E-272: tools/installer-firmware-check.py on real data, both ways.
 #
 #   evidence/fixes/installer-firmware/control.sh WORKDIR     (WORKDIR: about 8 GB free; parts already there are checked, not fetched again)
 #
 # 1. FAIL case: the published 0.1.8 ISO, read through its three release parts, which are first checked against the release's SHA256SUMS.
 # 2. PASS case: what the fix should give, made from real files. The initrd is 0.1.8's own (taken out of the ISO), with one more xz-compressed
 #    cpio archive behind it, as dracut can write them; that archive has every regular firmware file of Fedora 45's amd-gpu-firmware,
-#    intel-gpu-firmware and nvidia-gpu-firmware, by name and empty. install.img is a squashfs with the same names (links as links), the
-#    graphics drivers' names, and an rpm database with the three packages' real headers. So the names and headers are Fedora's, the
+#    intel-gpu-firmware and nvidia-gpu-firmware, by name and empty (mt7xxx-firmware's are left out: the initrd needs no Wi-Fi).
+#    install.img is a squashfs with the names of all four packages (links as links), the graphics drivers' names, and an rpm
+#    database with the four packages' real headers (mt7xxx-firmware since E-272, KI-118). So the names and headers are Fedora's, the
 #    contents are not, and nothing was built by bootc-image-builder: the ISO of the fix itself is the lab's to check.
-# 3. The same PASS case with one package taken out of the rpm database, and with the extra archive left off: both must fail.
+# 3. The same PASS case with one package taken out of the rpm database (intel-gpu-firmware; mt7xxx-firmware with its files), and
+#    with the extra archive left off: all must fail.
 # Nothing here is run from the downloads; the RPMs are only read as data.
 set -euo pipefail
 W="${1:?WORKDIR}"; mkdir -p "$W"; W=$(cd "$W" && pwd)
@@ -18,7 +20,8 @@ CHECK=(python3 -I "$REPO/tools/installer-firmware-check.py")
 REL=https://github.com/mattgrass2001-bit/tgos/releases/download/v0.1.8
 ISO=tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso
 FED=https://dl.fedoraproject.org/pub/fedora/linux/updates/45/Everything/x86_64/Packages
-RPMS=(a/amd-gpu-firmware-20261124-1.fc45.noarch.rpm i/intel-gpu-firmware-20261124-1.fc45.noarch.rpm n/nvidia-gpu-firmware-20261124-1.fc45.noarch.rpm)
+RPMS=(a/amd-gpu-firmware-20261124-1.fc45.noarch.rpm i/intel-gpu-firmware-20261124-1.fc45.noarch.rpm m/mt7xxx-firmware-20261124-1.fc45.noarch.rpm
+      n/nvidia-gpu-firmware-20261124-1.fc45.noarch.rpm)
 export TMPDIR="$W/tmp"; mkdir -p "$TMPDIR"
 cd "$W"
 
@@ -29,7 +32,7 @@ grep -E "  $ISO\.part[123]\$" SHA256SUMS | sha256sum -c -
 set +e; "${CHECK[@]}" "$ISO.part1" "$ISO.part2" "$ISO.part3"; rc=$?; set -e
 echo "exit code $rc (1 expected)"; [[ $rc == 1 ]]
 
-echo; echo "# 2. made from 0.1.8's initrd and Fedora's three packages"
+echo; echo "# 2. made from 0.1.8's initrd and Fedora's four packages"
 for r in "${RPMS[@]}"; do [[ -f "${r#*/}" ]] || curl -sfL --retry 4 -o "${r#*/}" "$FED/$r"; echo "$(sha256sum "${r#*/}")  ($FED/$r)"; done
 ISOREAD_DIR="$W" python3 -I "$REPO/evidence/fixes/installer-gpu-firmware/isoread.py" get /images/pxeboot/initrd.img initrd-0.1.8.img >/dev/null \
   || { echo "cannot take the initrd out" >&2; exit 1; }
@@ -64,7 +67,7 @@ for rpm in sys.argv[2:]:
         p = (dirs[d] + n).lstrip("/")
         if (m & 0o170000) == 0o100000: files.append(p)
         elif (m & 0o170000) == 0o120000: links[p] = tg
-print(f"{len(files)} regular files and {len(links)} links from the three packages")
+print(f"{len(files)} regular files and {len(links)} links from the four packages")
 def cpio(entries):
     out = b""
     for ino, (name, mode, data) in enumerate(entries + [("TRAILER!!!", 0, b"")], 1):
@@ -73,7 +76,7 @@ def cpio(entries):
         out += b"\0" * (-len(out) % 4) + data
         out += b"\0" * (-len(out) % 4)
     return out + b"\0" * (-len(out) % 512)
-fw = [(f, 0o100644, b"") for f in sorted(files) if f.startswith("usr/lib/firmware/")]
+fw = [(f, 0o100644, b"") for f in sorted(files) if f.startswith("usr/lib/firmware/") and "/mediatek/" not in f]
 base = (w / "initrd-0.1.8.img").read_bytes()
 (w / "initrd-fixed.img").write_bytes(base + lzma.compress(cpio(fw), format=lzma.FORMAT_XZ))
 root = w / "root"
@@ -85,7 +88,8 @@ for p, tg in links.items():
 for d in ("amd/amdgpu/amdgpu", "radeon/radeon", "i915/i915", "xe/xe", "nouveau/nouveau"):
     m = root / f"usr/lib/modules/7.3.8-300.fc45.x86_64/kernel/drivers/gpu/drm/{d}.ko.xz"
     m.parent.mkdir(parents=True, exist_ok=True); m.touch()
-for name, keep in (("rpmdb-all", blobs), ("rpmdb-no-intel", [b for b in blobs if b"intel-gpu-firmware\0" not in b])):
+for name, keep in (("rpmdb-all", blobs), ("rpmdb-no-intel", [b for b in blobs if b"intel-gpu-firmware\0" not in b]),
+                   ("rpmdb-no-mt7xxx", [b for b in blobs if b"mt7xxx-firmware\0" not in b])):
     db = w / f"{name}.sqlite"
     if db.exists(): db.unlink()
     c = sqlite3.connect(db); c.execute("CREATE TABLE Packages (hnum INTEGER PRIMARY KEY AUTOINCREMENT, blob BLOB NOT NULL)")
@@ -103,6 +107,12 @@ echo; echo "# 3a. the same without intel-gpu-firmware in the rpm database"
 mkimg install-no-intel.img rpmdb-no-intel.sqlite
 set +e; "${CHECK[@]}" --initrd initrd-fixed.img --install-img install-no-intel.img | grep -E "FAIL|RESULT"; rc=${PIPESTATUS[0]}; set -e
 echo "exit code $rc (1 expected)"; [[ $rc == 1 ]]
-echo; echo "# 3b. 0.1.8's initrd as it is, with the fixed install.img"
+echo; echo "# 3b. the same without mt7xxx-firmware: neither in the rpm database nor its files"
+mv root/usr/lib/firmware/mediatek mediatek.aside
+mkimg install-no-mt7xxx.img rpmdb-no-mt7xxx.sqlite
+mv mediatek.aside root/usr/lib/firmware/mediatek
+set +e; "${CHECK[@]}" --initrd initrd-fixed.img --install-img install-no-mt7xxx.img | grep -E "FAIL|RESULT"; rc=${PIPESTATUS[0]}; set -e
+echo "exit code $rc (1 expected)"; [[ $rc == 1 ]]
+echo; echo "# 3c. 0.1.8's initrd as it is, with the fixed install.img"
 set +e; "${CHECK[@]}" --initrd initrd-0.1.8.img --install-img install-fixed.img | grep -E "FAIL|RESULT"; rc=${PIPESTATUS[0]}; set -e
 echo "exit code $rc (1 expected)"; [[ $rc == 1 ]]

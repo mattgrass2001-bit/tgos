@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Planted faults for E-270 (KI-06): in tools/installer-firmware-check.py, in lab/image-iso.sh's ISO builds and in image/installer/bib-defs.
+"""Planted faults for E-270 (KI-06) and E-272 (KI-118): in tools/installer-firmware-check.py, in lab/image-iso.sh's ISO builds and in image/installer/bib-defs.
 Each fault goes into a copy of those files and of tests/test_installer_firmware.py, then the tests run and must fail. A copy without a
 fault runs first and must pass; a fault that does not compile (Python) or parse (bash -n) counts as void, not as caught. Usage, from
 the repository's root: python3 evidence/fixes/installer-firmware/mutants.py > evidence/fixes/installer-firmware/mutants.txt"""
@@ -23,8 +23,17 @@ MUTANTS = [
     (TOOL, "links and folders count as firmware files", '        if not m or kind != "f":', "        if not m:"),
     (TOOL, "firmware only under usr/lib, not lib", 'FIRMWARE_ROOT = re.compile(r"^(?:usr/)?lib/firmware/(.+)$")', 'FIRMWARE_ROOT = re.compile(r"^usr/lib/firmware/(.+)$")'),
     (TOOL, "xe is not required", '    ("xe", re.compile(r"xe/[^/]+$")),\n', ""),
-    (TOOL, "nvidia-gpu-firmware is not required", 'PACKAGES = ("amd-gpu-firmware", "intel-gpu-firmware", "nvidia-gpu-firmware")',
-     'PACKAGES = ("amd-gpu-firmware", "intel-gpu-firmware")'),
+    (TOOL, "nvidia-gpu-firmware is not required", 'PACKAGES = ("amd-gpu-firmware", "intel-gpu-firmware", "mt7xxx-firmware", "nvidia-gpu-firmware")',
+     'PACKAGES = ("amd-gpu-firmware", "intel-gpu-firmware", "mt7xxx-firmware")'),
+    # MediaTek Wi-Fi (E-272, KI-118)
+    (TOOL, "mt7xxx-firmware is not required", 'PACKAGES = ("amd-gpu-firmware", "intel-gpu-firmware", "mt7xxx-firmware", "nvidia-gpu-firmware")',
+     'PACKAGES = ("amd-gpu-firmware", "intel-gpu-firmware", "nvidia-gpu-firmware")'),
+    (TOOL, "MediaTek's Wi-Fi firmware is not required", '    ("mediatek Wi-Fi", re.compile(r"mediatek/(?:mt7925/)?WIFI_RAM_CODE_MT79(?:61|22|25)[^/]*$")),\n', ""),
+    (TOOL, "Bluetooth firmware counts as Wi-Fi", 'r"mediatek/(?:mt7925/)?WIFI_RAM_CODE_MT79(?:61|22|25)[^/]*$"', 'r"mediatek/(?:mt7925/)?(?:WIFI|BT)_RAM_CODE_MT79(?:61|22|25)[^/]*$"'),
+    (TOOL, "MT7921's firmware (named MT7961) does not count", 'WIFI_RAM_CODE_MT79(?:61|22|25)[^/]*$', 'WIFI_RAM_CODE_MT79(?:21|22|25)[^/]*$'),
+    (TOOL, "MT7925's folder is not looked in", 'r"mediatek/(?:mt7925/)?WIFI_RAM_CODE', 'r"mediatek/WIFI_RAM_CODE'),
+    (TOOL, "the initrd must have Wi-Fi firmware too", '        if fam in INSTALL_IMG_ONLY and label != "install.img":\n            continue\n', ""),
+    (TOOL, "install.img need not have Wi-Fi firmware", '        if fam in INSTALL_IMG_ONLY and label != "install.img":', '        if fam in INSTALL_IMG_ONLY:'),
     (TOOL, "a missing package is reported but not counted", "            ok = p in packages\n            missing += not ok\n", "            ok = p in packages\n"),
     (TOOL, "a missing firmware family is reported but not counted", "        ok = counts[fam] > 0\n        missing += not ok\n", "        ok = counts[fam] > 0\n"),
     (TOOL, "the initrd's result is left out", '    got, n = judge("initrd", initrd_names(initrd.read_bytes()))\n    lines += got\n    missing += n\n',
@@ -53,8 +62,8 @@ MUTANTS = [
     (TOOL, "a folder is taken for the file", '    if flags & 2:\n        raise Unreadable(f"/{path} is a folder")', "    pass"),
     (TOOL, "reads past the end are allowed", "        if off < 0 or n < 0 or off + n > self.size:", "        if off < 0 or n < 0:"),
     # the answer
-    (TOOL, "a missing thing still exits 0", '        print(f"RESULT: FAIL, {missing} missing: the installer would start without graphics firmware (KI-06)")\n        return 1',
-     '        print(f"RESULT: FAIL, {missing} missing: the installer would start without graphics firmware (KI-06)")\n        return 0'),
+    (TOOL, "a missing thing still exits 0", '        print(f"RESULT: FAIL, {missing} missing: the installer would start without some of its firmware (KI-06, KI-118)")\n        return 1',
+     '        print(f"RESULT: FAIL, {missing} missing: the installer would start without some of its firmware (KI-06, KI-118)")\n        return 0'),
     (TOOL, "an unreadable file exits 1", '        print("RESULT: could not be checked")\n        return 2', '        print("RESULT: could not be checked")\n        return 1'),
     (TOOL, "the temporary folder is left", '    with tempfile.TemporaryDirectory(prefix="tgos-fwcheck-", dir=os.environ.get("TMPDIR") or "/var/tmp") as tmp:',
      '    if tmp := tempfile.mkdtemp(prefix="tgos-fwcheck-", dir=os.environ.get("TMPDIR") or "/var/tmp"):'),
@@ -78,8 +87,9 @@ MUTANTS = [
     (SCRIPT, "the definitions used are not recorded", '  bib_defs_sums >"$EVID/bib-defs-$name.sha256" || die "cannot list $BIB_DEFS"\n', ""),
     (SCRIPT, "the total of the definitions is of the wrong text", '"$list" "$(sha256sum <<<"$list" | cut', '"$list" "$(sha256sum <<<"x$list" | cut'),
     # image/installer/bib-defs
-    (FEDORA, "a fourth package is added", "            - nvidia-gpu-firmware  # TGOS",
-     "            - mt7xxx-firmware  # TGOS (KI-06): graphics firmware, as in Fedora's own installer platform above\n            - nvidia-gpu-firmware  # TGOS"),
+    (FEDORA, "a fifth package is added", "            - nvidia-gpu-firmware  # TGOS",
+     "            - nss-tools-firmware  # TGOS (KI-06): graphics firmware, as in Fedora's own installer platform above\n            - nvidia-gpu-firmware  # TGOS"),
+    (FEDORA, "mt7xxx-firmware is not added", "            - mt7xxx-firmware  # TGOS (KI-118): MediaTek Wi-Fi firmware, as in Fedora's own installer platform above\n", ""),
     (FEDORA, "an upstream line is changed without a mark", "            - linux-firmware\n", "            - linux-firmware-whence\n"),
     (FEDORA, "the mark is put on an upstream line", "            - linux-firmware\n", "            - linux-firmware  # TGOS (KI-06): x\n"),
     (FEDORA, "a package goes to Fedora's own installer list instead", "            - amd-gpu-firmware  # TGOS (KI-06): graphics firmware, as in Fedora's own installer platform above\n", ""),

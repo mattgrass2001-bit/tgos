@@ -132,7 +132,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-111](#d-111) | `ujust tgos-updates status` says in words what updates do on this PC, and changes nothing | accepted; UNIT | 2026-12-15 |
 | [D-112](#d-112) | TGOS starts greenboot's count of starts at the shutdown that writes an update into the boot menu, so that a first start that never reaches the health check is counted too | accepted; UNIT; VIRTUAL (E-204, one lab VM run); not on a PC | 2026-12-15 |
 | [D-113](#d-113) | Where greenboot is installed, only greenboot's health check says that a start went well: Fedora's two-minute boot-success timer does not run | accepted; UNIT, VM run pending | 2026-12-15 |
-| [D-114](#d-114) | The installer ISO gets Fedora's graphics firmware through bootc-image-builder's own definitions, copied byte for byte with three packages added, and its build stops when the firmware is not in the ISO | accepted; UNIT, the lab's first build and a VM run pending | 2026-12-16 |
+| [D-114](#d-114) | The installer ISO gets Fedora's graphics firmware through bootc-image-builder's own definitions, copied byte for byte with three packages added (a fourth since E-272), and its build stops when the firmware is not in the ISO | accepted; UNIT, the lab's first build and a VM run pending | 2026-12-16 |
 | [D-115](#d-115) | Pin the deployment on protected boots with TGOS's own initramfs: fs-verity required and the composefs digest measured into PCR 11 between systemd's initrd barriers (option B of the feasibility note) | proposed; THEORETICAL, the VM prototype decides | 2026-12-15 |
 | [D-116](#d-116) | Do not take systemd's signed TPM reports as attestation input now: systemd 262 has no nonce, leaves PCRs 6, 8 and 10 out and does not bind its key to the EK; look again when the base has systemd 263 | accepted; THEORETICAL (source read) | 2026-12-16 |
 | [D-117](#d-117) | A platform key that is a known test key (PKfail) makes SB-1 a WARN, not a FAIL: what such a key enrols shows in SB-2 and K-1 when it is used | accepted; UNIT (synthetic logs) | 2026-12-16 |
@@ -3307,7 +3307,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 
 ### D-114
 
-**The installer ISO gets Fedora's graphics firmware through bootc-image-builder's own definitions, copied byte for byte with three packages added, and its build stops when the firmware is not in the ISO**
+**The installer ISO gets Fedora's graphics firmware through bootc-image-builder's own definitions, copied byte for byte with three packages added (a fourth since E-272), and its build stops when the firmware is not in the ISO**
 
 - **Status:** accepted; UNIT. The lab's first ISO build with it and a VM run of that ISO are pending; that the firmware also reaches
   the installer's initrd is THEORETICAL until then, and the effect on a real PC is **[UNTESTED]**.
@@ -3346,6 +3346,9 @@ Open decisions that only the project's owner can take are not recorded here unti
     140 MB more in install.img and about as much in the initrd (127 MB in 0.1.8), which is loaded into memory at the start. Measured
     sizes come with the first build. The ISO may need a fourth release part (three parts of 2 GiB leave 228 MB over 0.1.8's size);
     `.github/scripts/iso-check.sh` takes any number of parts.
+  - Amended 2026-12-16 (E-272, KI-118): a fourth line adds `mt7xxx-firmware` the same way, MediaTek's Wi-Fi firmware, which
+    Fedora's own installer platform also has. Its RPM is 32 MB of already compressed files, so about 33 MB more in install.img.
+    The check asks for it in install.img only: the network comes up in the installer's own system, not in the initrd.
   - The folder is tied to one version of bootc-image-builder. A new pin needs the new version's files with the three lines again
     (`image/installer/bib-defs/README.md`), or the folder's removal if that version lists the packages itself. The switch is
     experimental in image-builder; if a later version ignores it, the build stops at the missing log line or the firmware check.
