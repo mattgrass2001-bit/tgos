@@ -1,0 +1,42 @@
+        check (`tgos-failed-updates unfinalized`, 30 s) and tuned timed out on bootc calls that waited for it. A timer starts it two
+____________________ test_a_failed_post_copy_fails_the_unit ____________________
+tgos-verity-migrate: ostree admin post-copy failed: EIO
+PASSED tests/test_verity_migrate.py::test_a_pc_from_before_the_pin_is_migrated
+PASSED tests/test_verity_migrate.py::test_the_setting_is_the_one_ostree_reads
+PASSED tests/test_verity_migrate.py::test_a_config_that_asks_already_is_left_alone[maybe]
+PASSED tests/test_verity_migrate.py::test_a_config_that_asks_already_is_left_alone[yes]
+PASSED tests/test_verity_migrate.py::test_a_config_that_asks_already_is_left_alone[true]
+PASSED tests/test_verity_migrate.py::test_a_config_that_asks_already_is_left_alone[1]
+PASSED tests/test_verity_migrate.py::test_a_config_that_does_not_ask_is_set_to_maybe[None]
+PASSED tests/test_verity_migrate.py::test_a_config_that_does_not_ask_is_set_to_maybe[no]
+PASSED tests/test_verity_migrate.py::test_a_config_that_does_not_ask_is_set_to_maybe[false]
+PASSED tests/test_verity_migrate.py::test_a_config_that_does_not_ask_is_set_to_maybe[0]
+PASSED tests/test_verity_migrate.py::test_a_migrated_pc_does_nothing
+PASSED tests/test_verity_migrate.py::test_an_image_with_verity_but_no_config_still_gets_the_config
+PASSED tests/test_verity_migrate.py::test_a_failed_set_stops_before_post_copy
+PASSED tests/test_verity_migrate.py::test_a_failed_post_copy_fails_the_unit
+PASSED tests/test_verity_migrate.py::test_a_post_copy_that_gives_no_fs_verity_does_not_fail_the_unit
+PASSED tests/test_verity_migrate.py::test_post_copy_is_not_repeated_at_every_start_for_the_same_deployment
+PASSED tests/test_verity_migrate.py::test_the_next_deployment_is_tried_again
+PASSED tests/test_verity_migrate.py::test_the_note_never_stops_putting_the_setting_back
+PASSED tests/test_verity_migrate.py::test_a_note_that_cannot_be_written_does_not_fail_the_unit
+PASSED tests/test_verity_migrate.py::test_a_filesystem_that_answers_unsupported_is_left_alone
+PASSED tests/test_verity_migrate.py::test_nothing_to_do[not-ostree]
+PASSED tests/test_verity_migrate.py::test_nothing_to_do[no-word]
+PASSED tests/test_verity_migrate.py::test_nothing_to_do[not-under-ostree]
+PASSED tests/test_verity_migrate.py::test_nothing_to_do[no-image]
+PASSED tests/test_verity_migrate.py::test_the_first_ostree_word_counts
+PASSED tests/test_verity_migrate.py::test_the_kernel_is_asked_with_the_right_request
+PASSED tests/test_verity_migrate.py::test_the_kernel_answers_are_read
+PASSED tests/test_verity_migrate.py::test_the_initramfs_asks_for_verity_only_when_the_image_has_it
+PASSED tests/test_verity_migrate.py::test_the_initramfs_keeps_systemds_freeze
+PASSED tests/test_verity_migrate.py::test_the_build_needs_no_package_from_the_network
+FAILED tests/test_verity_migrate.py::test_the_migration_starts_after_the_start_has_finished
+FAILED tests/test_verity_migrate.py::test_the_objects_get_fs_verity_before_post_copy
+FAILED tests/test_verity_migrate.py::test_without_a_writable_sysroot_post_copy_does_all_of_it
+FAILED tests/test_verity_migrate.py::test_a_walk_that_stops_leaves_the_rest_to_post_copy
+FAILED tests/test_verity_migrate.py::test_the_walk_follows_no_link - Attribut...
+FAILED tests/test_verity_migrate.py::test_the_request_is_ostrees - AttributeE...
+FAILED tests/test_verity_migrate.py::test_the_kernels_answers_to_the_request
+FAILED tests/test_verity_migrate.py::test_the_namespace_is_made_before_the_remount
+8 failed, 30 passed in 0.19s

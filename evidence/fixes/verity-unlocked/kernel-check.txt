@@ -1,0 +1,4 @@
+# 6.18.44-fc-v2641 (cloud container), scratch ext4 made with mkfs.ext4 -O verity; /proc/config.gz: # CONFIG_FS_VERITY is not set
+first walk: {'enabled': 0, 'had': 0, 'skipped': 0, 'stop': 'Operation not supported'}
+the kernel refused the first object (Operation not supported): no fs-verity here, nothing more to check
+exit 2

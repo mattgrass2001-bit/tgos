@@ -29,6 +29,13 @@ def _module():
 m = _module()
 
 
+@pytest.fixture(autouse=True)
+def _no_namespace(monkeypatch):
+    """The tests never unshare pytest's own mount namespace: by default the object walk is refused, as where unshare fails,
+    and post-copy does all of it. The tests of the walk pass their own `sysroot`."""
+    monkeypatch.setattr(m, "writable_sysroot", lambda runner: "test: no mount namespace", raising=False)
+
+
 class Ostree:
     """A fake `ostree`: the repository config value, and whether each command succeeds."""
 
@@ -240,11 +247,166 @@ def test_the_initramfs_keeps_systemds_freeze():
     assert "CrashAction" not in setup and "system.conf.d" not in setup and "lsattr" in setup
 
 
-def test_the_migration_runs_at_every_start_without_holding_it():
-    unit = (FILES / "usr/lib/systemd/system/tgos-verity-migrate.service").read_text()
+def _unit(name):
+    text = (FILES / "usr/lib/systemd/system" / name).read_text()
+    return [ln.strip() for ln in text.splitlines() if ln.strip() and not ln.lstrip().startswith("#")]
+
+
+def test_the_migration_starts_after_the_start_has_finished():
+    """E-263 (E-231 step 8b, VIRTUAL): run as part of the start, post-copy held ostree's sysroot lock for minutes, and greenboot's
+    check (`tgos-failed-updates unfinalized`, 30 s) and tuned timed out on bootc calls that waited for it. A timer starts it two
+    minutes in, after greenboot's check and tuned; no link from multi-user.target, which greenboot's check runs after (a cycle)."""
+    unit = _unit("tgos-verity-migrate.service")
+    after = " ".join(x[len("After="):] for x in unit if x.startswith("After=")).split()
+    for u in ("boot-complete.target", "greenboot-healthcheck.service", "tuned.service", "tuned-ppd.service"):
+        assert u in after, u
     assert "Type=exec" in unit and "ConditionPathExists=/run/ostree-booted" in unit and "Nice=19" in unit
+    assert "IOSchedulingClass=idle" in unit and "MemoryHigh=512M" in unit and "[Install]" not in unit
+    timer = _unit("tgos-verity-migrate.timer")
+    assert "[Timer]" in timer and "OnBootSec=2min" in timer and "[Install]" not in timer
+    assert not any(x.startswith(("Unit=", "OnUnitActiveSec", "OnCalendar", "Persistent")) for x in timer), timer
     build = (FILES.parents[0] / "build/build.sh").read_text()
-    assert "tgos-verity-migrate.service" in build
+    assert "ln -sfn ../tgos-verity-migrate.timer /usr/lib/systemd/system/timers.target.wants/tgos-verity-migrate.timer" in build
+    links = next(ln for ln in build.splitlines() if ln.startswith("for u in tgos-bootentries.service"))
+    assert "tgos-verity-migrate" not in links, links
+    assert "/usr/lib/systemd/system/tgos-*.timer" in build                     # systemd-analyze verify reads the timer too
+
+
+# --- E-263: the objects get fs-verity without the sysroot lock, then post-copy ------------------------------------------------
+def _repo(root, objects=("ab/" + "c" * 62 + ".file", "ab/" + "d" * 62 + ".file", "0f/" + "e" * 62 + ".file")):
+    base = root / "sysroot/ostree/repo/objects"
+    for rel in objects:
+        (base / rel).parent.mkdir(parents=True, exist_ok=True)
+        (base / rel).write_bytes(b"content")
+    return base
+
+
+def test_the_objects_get_fs_verity_before_post_copy(tmp_path, capsys):
+    root = _root(tmp_path)
+    base = _repo(root)
+    (base / "ab" / ("1" * 62 + ".dirtree")).write_bytes(b"x")                   # not a content object
+    (base / "zz").mkdir()
+    (base / "zz" / ("2" * 62 + ".file")).write_bytes(b"x")                    # not a two-hex directory
+    log = []
+    ostree = Ostree(value=None)
+    inner = ostree.__call__
+
+    def runner(argv):
+        log.append(" ".join(argv[1:3]))
+        return inner(argv)
+
+    def enable(dir_fd, name):
+        log.append("enable " + name[:2])
+        return "enabled"
+    namespaced = []
+    assert m.main(root, runner, _states("missing", "enabled"), sysroot=lambda r: namespaced.append(r) or None,
+                  enable=enable) == 0
+    assert log == ["config --repo=" + m.REPO, "config --repo=" + m.REPO, "enable ee", "enable cc", "enable dd",
+                   "admin post-copy"], log
+    assert namespaced == [runner]
+    assert "fs-verity switched on for 3 objects without the sysroot lock (0 had it, 0 skipped)" in capsys.readouterr().out
+
+
+def test_without_a_writable_sysroot_post_copy_does_all_of_it(tmp_path, capsys):
+    root = _root(tmp_path)
+    _repo(root)
+    ostree = Ostree(value="maybe")
+    called = []
+    assert m.main(root, ostree, _states("missing", "enabled"), sysroot=lambda r: "unshare refused",
+                  enable=lambda fd, n: called.append(n) or "enabled") == 0
+    assert called == [] and ostree.did()[-1] == "admin post-copy"
+    assert "unshare refused; post-copy switches fs-verity on for every object" in capsys.readouterr().out
+
+
+def test_a_walk_that_stops_leaves_the_rest_to_post_copy(tmp_path, capsys):
+    root = _root(tmp_path)
+    _repo(root)
+    answers = iter(["had", "stop:Read-only file system"])
+    ostree = Ostree(value="maybe")
+    assert m.main(root, ostree, _states("missing", "enabled"), sysroot=lambda r: None, enable=lambda fd, n: next(answers)) == 0
+    assert ostree.did()[-1] == "admin post-copy"
+    out = capsys.readouterr().out
+    assert "for 0 objects without the sysroot lock (1 had it, 0 skipped); stopped early: Read-only file system" in out
+
+
+def test_the_walk_follows_no_link(tmp_path):
+    repo = tmp_path / "repo"
+    real = tmp_path / "elsewhere"
+    (real / "ab").mkdir(parents=True)
+    (real / "ab" / ("c" * 62 + ".file")).write_bytes(b"x")
+    repo.mkdir()
+    (repo / "objects").symlink_to(real)
+    called = []
+    counts = m.enable_objects(repo, lambda fd, n: called.append(n) or "enabled")
+    assert called == [] and counts["stop"] and "cannot open the objects" in counts["stop"]
+    (repo / "objects").unlink()
+    (repo / "objects").mkdir()
+    (repo / "objects" / "ab").symlink_to(real / "ab")                              # a linked fan-out directory: skipped
+    counts = m.enable_objects(repo, lambda fd, n: called.append(n) or "enabled")
+    assert called == [] and counts == {"enabled": 0, "had": 0, "skipped": 1, "stop": None}
+
+
+def test_the_request_is_ostrees():
+    """FS_IOC_ENABLE_VERITY = _IOW('f', 133, struct fsverity_enable_arg) = 0x40806685, with ostree 2026.4's values
+    (_ostree_fsverity_enable): version 1, FS_VERITY_HASH_ALG_SHA256 (1), block size 4096, no salt, no signature. The composefs
+    image's digests were computed with them; others would make overlayfs refuse every file."""
+    import struct
+    assert m.FS_IOC_ENABLE_VERITY == 0x40806685 and len(m.ENABLE_ARG) == 128
+    assert struct.unpack_from("=IIIIQIIQ", m.ENABLE_ARG) == (1, 1, 4096, 0, 0, 0, 0, 0)
+    assert m.ENABLE_ARG[40:] == bytes(88)
+
+
+def test_the_kernels_answers_to_the_request(tmp_path, monkeypatch):
+    d = tmp_path / "d"
+    d.mkdir()
+    (d / "obj.file").write_bytes(b"x")
+    (d / "link.file").symlink_to(d / "obj.file")
+    os.mkfifo(d / "fifo.file")
+    fd = os.open(d, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        seen = []
+
+        def ok(f, req, arg):
+            seen.append((req, bytes(arg)))
+            return 0
+        monkeypatch.setattr(m.fcntl, "ioctl", ok)
+        assert m.enable_verity(fd, "obj.file") == "enabled" and seen == [(m.FS_IOC_ENABLE_VERITY, m.ENABLE_ARG)]
+        assert m.enable_verity(fd, "gone.file") == "skipped"                     # a prune removed it (ENOENT)
+        assert m.enable_verity(fd, "link.file") == "skipped" and len(seen) == 1   # O_NOFOLLOW: ELOOP
+        assert m.enable_verity(fd, "fifo.file") == "skipped" and len(seen) == 1   # not a regular file; opened without blocking
+        for err, want in ((errno.EEXIST, "had"), (errno.ETXTBSY, "skipped"), (errno.EINVAL, "skipped"),
+                          (errno.EROFS, "stop:"), (errno.EOPNOTSUPP, "stop:"), (errno.ENOTTY, "stop:"), (errno.ENOSPC, "stop:"),
+                          (errno.EIO, "stop:")):
+            def refuse(f, req, arg, err=err):
+                raise OSError(err, os.strerror(err))
+            monkeypatch.setattr(m.fcntl, "ioctl", refuse)
+            assert m.enable_verity(fd, "obj.file").startswith(want), err
+    finally:
+        os.close(fd)
+
+
+def test_the_namespace_is_made_before_the_remount(monkeypatch):
+    """The unit's process gets a mount namespace of its own before /sysroot is remounted writable, so the system keeps its
+    read-only /sysroot; any refusal leaves the objects to post-copy."""
+    calls = []
+
+    def runner(argv):
+        calls.append(tuple(argv))
+        return subprocess.CompletedProcess(argv, 0, "", "")
+    real = _module()                                                               # the module's own function, not the fixture's
+    monkeypatch.setattr(real.os, "unshare", lambda flags: calls.append(("unshare", flags)), raising=False)
+    assert real.writable_sysroot(runner) is None
+    assert calls == [("unshare", os.CLONE_NEWNS), ("mount", "--make-rprivate", "/"), ("mount", "-o", "remount,rw", "/sysroot")]
+
+    def fails(argv):
+        return subprocess.CompletedProcess(argv, 32, "", "mount: permission denied")
+    assert "remount,rw /sysroot failed" not in (real.writable_sysroot(fails) or "")
+    assert "--make-rprivate / failed: mount: permission denied" in real.writable_sysroot(fails)
+
+    def no_unshare(flags):
+        raise OSError(1, "Operation not permitted")
+    monkeypatch.setattr(real.os, "unshare", no_unshare)
+    assert "no mount namespace" in real.writable_sysroot(runner)
 
 
 def test_the_build_needs_no_package_from_the_network():
