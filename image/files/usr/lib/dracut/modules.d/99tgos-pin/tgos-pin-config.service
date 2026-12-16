@@ -1,9 +1,8 @@
 [Unit]
-Description=TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode)
+Description=TGOS: require fs-verity for the deployment (Protected Gaming Mode)
 DefaultDependencies=no
 ConditionPathExists=/etc/initrd-release
 ConditionKernelCommandLine=tgos.mode=protected
-After=sysroot.mount
 Before=ostree-prepare-root.service
 
 [Service]
