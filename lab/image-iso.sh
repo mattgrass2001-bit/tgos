@@ -25,6 +25,12 @@
 # The ISO builds therefore pass Fedora 45's own repositories with --force-repo. Packages from --force-repo are
 # not GPG-checked by osbuild, so after each ISO build EVERY RPM in the osbuild source cache is verified with
 # rpmkeys against the Fedora 45 key alone (evidence/M4/installer-rpm-signatures.txt); the script fails otherwise.
+# Installer runtime packages (KI-06, D-114): the pinned bootc-image-builder (image-builder 89.0.0) takes them from its built-in
+# Fedora image type "bootc-rpm-installer", which lacks Fedora's graphics firmware. The ISO builds therefore read image-builder's
+# definitions from image/installer/bib-defs (its own v89.0.0 files, byte for byte, plus amd-, intel- and nvidia-gpu-firmware; see
+# the README there) through image-builder's switch IMAGE_BUILDER_EXPERIMENTAL=yamldir. A build stops unless its log says that
+# the folder was read, and unless tools/installer-firmware-check.py finds the firmware in the ISO's initrd and install.img
+# (evidence: installer-firmware-<build>.txt, and bib-defs-<build>.sha256 for the definitions that were used).
 # Every output gets a SHA-256 sum; sizes and sums are appended to evidence/M4/artifacts.txt.
 # The lab console password (qcow2 + unattended ISO) is generated once into $OUT/lab-console-password (0600); only
 # its SHA-512 crypt hash goes into the build configurations, and evidence copies are redacted.
@@ -35,6 +41,7 @@ need podman sha256sum rpmkeys openssl xorriso implantisomd5 mcopy
 
 BIB=quay.io/centos-bootc/bootc-image-builder@sha256:851523884a476a8131415c07084bd73d8d7d9ed084e3d3faf210feda59b64332
 IMAGE=localhost/tgos:dev
+BIB_DEFS="$REPO/image/installer/bib-defs"   # image-builder's definitions for the ISO builds (KI-06; README there)
 OUT="$LAB_IMAGES/tgos"
 EVID="${EVID:-$REPO/evidence/M4}"          # e.g. EVID=$REPO/evidence/M4/0.1.2/iso
 BUILD="$LAB_ROOT/build"
@@ -51,7 +58,7 @@ while [[ $# -gt 0 ]]; do
     --all) DO_QCOW=1; DO_ISO=1; DO_ISO_U=1; shift ;;
     --image) IMAGE="$2"; shift 2 ;;
     --stock) STOCK=1; shift ;;
-    -h|--help) sed -n '2,28p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,/^[^#]/{/^#/p}' "$0"; exit 0 ;;
     *) die "unknown option $1" ;;
   esac
 done
@@ -59,6 +66,7 @@ done
 (( ! STOCK || (DO_ISO_U && ! DO_ISO && ! DO_QCOW) )) || die "--stock builds only --iso-unattended"
 [[ $STOCK == 0 || "$IMAGE" == ghcr.io/ublue-os/bazzite* ]] || die "--stock needs --image with a stock Bazzite (ghcr.io/ublue-os/bazzite...)"
 (( ! STOCK )) || OUT="$LAB_IMAGES/stock-bazzite"   # not next to TGOS's ISOs: lab/image-install-test.sh takes the newest of those by default
+(( ! (DO_ISO || DO_ISO_U) )) || need python3 unsquashfs   # tools/installer-firmware-check.py
 mkdir -p "$OUT" "$EVID" "$BUILD/bib-store" "$BUILD/bib-rpmmd" "$BUILD/bib-config" "$BUILD/logs"
 podman image exists "$BIB" || podman pull "$BIB"
 podman image exists "$IMAGE" || die "$IMAGE not in root container storage (run lab/image-build.sh)"
@@ -156,13 +164,42 @@ EOF
 
 bib() {  # bib TYPE OUTDIR CONFIG [extra args]
   local type="$1" outdir="$2" cfg="$3"; shift 3
-  local cfgargs=()
+  local cfgargs=() defs=() level=()
   [[ -n "$cfg" ]] && cfgargs=(-v "$cfg:/config.toml:ro")
+  if [[ "$type" == anaconda-iso ]]; then
+    # The installer's packages from image/installer/bib-defs (KI-06). --log-level makes image-builder print that it read them
+    # (without it, image-builder throws its warnings away); build_one stops when the line is missing.
+    defs=(-v "$BIB_DEFS:/tgos-bib-defs:ro" -e IMAGE_BUILDER_EXPERIMENTAL=yamldir=/tgos-bib-defs)
+    level=(--log-level info)
+  fi
   podman run --rm --privileged --pull=never --cpuset-cpus "${BIB_CPUS:-0-9}" \
     --security-opt label=type:unconfined_t \
     -v /var/lib/containers/storage:/var/lib/containers/storage \
-    -v "$outdir:/output" -v "$BUILD/bib-store:/store" -v "$BUILD/bib-rpmmd:/rpmmd" "${cfgargs[@]}" \
-    "$BIB" build --type "$type" --rootfs btrfs --progress verbose "$@" "$IMAGE"
+    -v "$outdir:/output" -v "$BUILD/bib-store:/store" -v "$BUILD/bib-rpmmd:/rpmmd" "${cfgargs[@]}" "${defs[@]}" \
+    "$BIB" "${level[@]}" build --type "$type" --rootfs btrfs --progress verbose "$@" "$IMAGE"
+}
+
+BIB_DEFS_READ='WARNING: using experimental override dir "/tgos-bib-defs"'   # image-builder 89.0.0's words (pkg/distro/defs/loader.go)
+bib_defs_sums() {  # the definitions an ISO build used: SHA-256 of each file, then of that list (for the release's record)
+  local list
+  list=$(cd "$BIB_DEFS" && find . -type f -name '*.yaml' | LC_ALL=C sort | xargs -d '\n' sha256sum) || return 1
+  [[ -n "$list" ]] || return 1
+  printf '# image/installer/bib-defs, read by image-builder through IMAGE_BUILDER_EXPERIMENTAL=yamldir (KI-06)\n%s\ntotal %s\n' \
+    "$list" "$(sha256sum <<<"$list" | cut -d' ' -f1)"
+}
+check_installer_firmware() {  # check_installer_firmware NAME ISO LOG: stop unless bib-defs was read and the ISO has the firmware
+  local name="$1" iso="$2" logf="$3"
+  if ! grep -qF "$BIB_DEFS_READ" "$logf"; then   # the ISO is moved aside in both cases, so that no later step takes it for a good one
+    mv -f "$iso" "$iso.FAILED-firmware-check"
+    die "bootc-image-builder did not say that it read $BIB_DEFS (no '$BIB_DEFS_READ' in $logf): the installer would lack the graphics firmware (KI-06); the ISO is now $iso.FAILED-firmware-check"
+  fi
+  bib_defs_sums >"$EVID/bib-defs-$name.sha256" || die "cannot list $BIB_DEFS"
+  if ! python3 -I "$REPO/tools/installer-firmware-check.py" "$iso" >"$EVID/installer-firmware-$name.txt" 2>&1; then
+    tail -20 "$EVID/installer-firmware-$name.txt" >&2
+    mv -f "$iso" "$iso.FAILED-firmware-check"
+    die "$(basename "$iso") lacks the graphics firmware or could not be checked (KI-06): $EVID/installer-firmware-$name.txt; the ISO is now $iso.FAILED-firmware-check"
+  fi
+  tail -1 "$EVID/installer-firmware-$name.txt"
 }
 
 record() {  # record NAME FILE
@@ -255,6 +292,7 @@ build_one() {  # build_one NAME TYPE CONFIG RESULT_RELPATH FINAL_NAME [extra bib
     "$REPO/lab/iso-interactive-finish.sh" "$OUT/$final.bib" "$OUT/$final" 2>&1 | tee "$EVID/iso-interactive-finish.txt"
     rm -f "$OUT/$final.bib"
   fi
+  [[ "$type" != anaconda-iso ]] || check_installer_firmware "$name" "$OUT/$final" "$logf"
   local mf; mf=$(ls "$dir"/manifest-*.json 2>/dev/null | head -1)
   if [[ -n "$mf" ]]; then
     mv -f "$mf" "$OUT/$final.osbuild-manifest.json"

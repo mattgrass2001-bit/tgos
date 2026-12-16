@@ -1,0 +1,577 @@
+---
+distros:
+  - &rhel10
+    name: "rhel-{{.MajorVersion}}.{{.MinorVersion}}"
+    match: 'rhel-10\.[0-9]{1,2}'
+    distro_like: rhel-10
+    product: "Red Hat Enterprise Linux"
+    os_version: "10.{{.MinorVersion}}"
+    release_version: 10
+    module_platform_id: "platform:el10"
+    vendor: "redhat"
+    default_fs_type: "xfs"
+    defs_path: rhel-10
+    iso_label_tmpl: "RHEL-{{.Distro.MajorVersion}}-{{.Distro.MinorVersion}}-0-BaseOS-{{.Arch}}"
+    runner:
+      name: "org.osbuild.rhel{{.MajorVersion}}{{.MinorVersion}}"
+      build_packages: &rhel10_runner_build_packages
+        - "glibc"  # ldconfig
+        - "platform-python"  # osbuild
+        - "systemd"  # systemd-tmpfiles and systemd-sysusers
+        - "python3"  # osbuild stages
+    conditions:
+      "some image types are rhel-only":
+        when:
+          not_distro_name: "rhel"
+        ignore_image_types:
+          - ami-nvidia
+          - azure-cvm
+          - azure-rhui
+          - azure-sap-rhui
+          - azure-sapapps-rhui
+          - ec2-sap
+          - ec2-ha
+          - ec2-cvm
+      "some image types are non-rhel-only":
+        when:
+          distro_name: "rhel"
+        ignore_image_types:
+          - azure
+          - container
+          - container-minimal
+      "ami-nvidia is only available for rhel10.2+":
+        when:
+          version_less_than: "10.2"
+        ignore_image_types:
+          - ami-nvidia
+      "ami-nvidia is not available for unreleased versions":
+        when:
+          version_greater_or_equal: "10.3"
+        ignore_image_types:
+          - ami-nvidia
+      "handle PQC for rhel only":
+        when:
+          distro_name: "rhel"
+        tweaks:
+          rpmkeys:
+            ignore_build_import_failures: true
+    # rhel & centos share the same list of allowed profiles so a
+    # single allow list can be used
+    oscap_profiles_allowlist: &oscap_profile_allowlist_rhel_10
+      - "xccdf_org.ssgproject.content_profile_anssi_bp28_enhanced"
+      - "xccdf_org.ssgproject.content_profile_anssi_bp28_high"
+      - "xccdf_org.ssgproject.content_profile_anssi_bp28_intermediary"
+      - "xccdf_org.ssgproject.content_profile_anssi_bp28_minimal"
+      - "xccdf_org.ssgproject.content_profile_bsi"
+      - "xccdf_org.ssgproject.content_profile_cis"
+      - "xccdf_org.ssgproject.content_profile_cis_server_l1"
+      - "xccdf_org.ssgproject.content_profile_cis_workstation_l1"
+      - "xccdf_org.ssgproject.content_profile_cis_workstation_l2"
+      - "xccdf_org.ssgproject.content_profile_cui"
+      - "xccdf_org.ssgproject.content_profile_e8"
+      - "xccdf_org.ssgproject.content_profile_hipaa"
+      - "xccdf_org.ssgproject.content_profile_ism_o"
+      - "xccdf_org.ssgproject.content_profile_ism_o_secret"
+      - "xccdf_org.ssgproject.content_profile_ism_o_top_secret"
+      - "xccdf_org.ssgproject.content_profile_ospp"
+      - "xccdf_org.ssgproject.content_profile_pci-dss"
+      - "xccdf_org.ssgproject.content_profile_stig"
+      - "xccdf_org.ssgproject.content_profile_stig_gui"
+    bootstrap_containers:
+      x86_64: "registry.access.redhat.com/ubi{{.MajorVersion}}/ubi:latest"
+      aarch64: "registry.access.redhat.com/ubi{{.MajorVersion}}/ubi:latest"
+      ppc64le: "registry.access.redhat.com/ubi{{.MajorVersion}}/ubi:latest"
+      s390x: "registry.access.redhat.com/ubi{{.MajorVersion}}/ubi:latest"
+    image_config:
+      default:
+        default_kernel: "kernel"
+        default_oscap_datastream: "/usr/share/xml/scap/ssg/content/ssg-rhel10-ds.xml"
+        install_weak_deps: true
+        locale: "C.UTF-8"
+        permissive_rhc: true
+        sysconfig:
+          networking: true
+          no_zero_conf: true
+        timezone: "UTC"
+        update_default_kernel: true
+      conditions:
+        "centos oscap datastream path":
+          when:
+            distro_name: "centos"
+          shallow_merge:
+            default_oscap_datastream: "/usr/share/xml/scap/ssg/content/ssg-cs10-ds.xml"
+        "oscap needs a different path on Oracle linux":
+          when:
+            distro_name: "ol"
+          shallow_merge:
+            default_oscap_datastream: "/usr/share/xml/scap/ssg/content/ssg-ol10-ds.xml"
+        "oracle default kernel should be kernel-core":
+          when:
+            distro_name: "ol"
+          shallow_merge:
+            default_kernel: "kernel-core"
+
+  - <<: *rhel10
+    name: "almalinux-{{.MajorVersion}}.{{.MinorVersion}}"
+    match: 'almalinux-10\.[0-9]{1,2}'
+    product: "AlmaLinux"
+    vendor: "almalinux"
+    iso_label_tmpl: "AlmaLinux-{{.Distro.MajorVersion}}-{{.Distro.MinorVersion}}-{{.Arch}}-dvd"
+
+  - <<: *rhel10
+    name: "rocky-{{.MajorVersion}}.{{.MinorVersion}}"
+    match: 'rocky-10\.[0-9]{1,2}'
+    product: "Rocky Linux"
+    vendor: "rocky"
+    iso_label_tmpl: "Rocky-{{.Distro.MajorVersion}}-{{.Distro.MinorVersion}}-dvd-{{.Arch}}"
+
+  - &centos10
+    <<: *rhel10
+    name: centos-10
+    distro_like: rhel-10
+    product: "CentOS Stream"
+    os_version: "10-stream"
+    release_version: 10
+    module_platform_id: "platform:el10"
+    vendor: "centos"
+    default_fs_type: "xfs"
+    defs_path: rhel-10
+    iso_label_tmpl: "CentOS-Stream-{{.Distro.MajorVersion}}-BaseOS-{{.Arch}}"
+    runner:
+      name: org.osbuild.centos10
+      build_packages: *rhel10_runner_build_packages
+    oscap_profiles_allowlist: *oscap_profile_allowlist_rhel_10
+    bootstrap_containers:
+      # we need the toolbox container because stock centos has e.g. no
+      # mount util
+      x86_64: "quay.io/toolbx-images/centos-toolbox:stream{{.MajorVersion}}"
+      aarch64: "quay.io/toolbx-images/centos-toolbox:stream{{.MajorVersion}}"
+      s390x: "quay.io/toolbx-images/centos-toolbox:stream{{.MajorVersion}}"
+      ppc64le: "quay.io/toolbx-images/centos-toolbox:stream{{.MajorVersion}}"
+
+  - <<: *centos10
+    name: "almalinux_kitten-10"
+    product: "AlmaLinux Kitten"
+    os_version: "10-kitten"
+    release_version: 10
+    module_platform_id: "platform:el10"
+    vendor: "almalinux"
+
+  - <<: *rhel10
+    name: "ol-10"
+    match: 'ol-10\.[0-9]{1,2}'
+    product: "Oracle Linux"
+    os_version: "10"
+    module_platform_id: "platform:el10"
+    # Vendor is used in bootloader UEFI setup
+    # OL retains the redhat component in the EFI path
+    # Would be inherited from &rhel10, but state explicitly for clarity
+    vendor: "redhat"
+    iso_label_tmpl: "OracleLinux-{{.Distro.MajorVersion}}-{{.Distro.MinorVersion}}-{{.Arch}}-dvd"
+    runner:
+      name: org.osbuild.ol10
+      build_packages: *rhel10_runner_build_packages
+    conditions:
+      "some image types are not supported by Oracle Linux":
+        when:
+          distro_name: "ol"
+        ignore_image_types:
+          - edge-ami
+          - edge-commit
+          - edge-container
+          - edge-installer
+          - edge-raw-image
+          - edge-simplified-installer
+          - edge-vsphere
+          - openstack
+          - minimal-raw
+          - vmdk
+          - ova
+          - vagrant-libvirt
+          - vagrant-virtualbox
+          - ec2
+          - ec2-sap
+          - ec2-ha
+          - wsl
+
+  - &rhel9
+    name: "rhel-{{.MajorVersion}}.{{.MinorVersion}}"
+    # rhel9 support being named "rhel-91" for "rhel-9.1" or "rhel-910" for "rhel-9.10" etc
+    match: '(?P<name>rhel)-(?P<major>9)\.?(?P<minor>[0-9]{1,2})'
+    distro_like: rhel-9
+    product: "Red Hat Enterprise Linux"
+    os_version: "9.{{.MinorVersion}}"
+    release_version: 9
+    module_platform_id: "platform:el9"
+    vendor: "redhat"
+    default_fs_type: "xfs"
+    defs_path: rhel-9
+    iso_label_tmpl: "RHEL-{{.Distro.MajorVersion}}-{{.Distro.MinorVersion}}-0-BaseOS-{{.Arch}}"
+    conditions:
+      "some image types are rhel-only":
+        when:
+          not_distro_name: "rhel"
+        ignore_image_types:
+          - azure-cvm
+          - azure-rhui
+          - azure-sap-rhui
+          - azure-sapapps-rhui
+          - ec2-sap
+          - ec2-ha
+          - ec2-cvm
+      "some image types are non-rhel-only":
+        when:
+          distro_name: "rhel"
+        ignore_image_types:
+          - azure
+          - container
+          - container-minimal
+      "CVM is only available starting from 9.6":
+        when:
+          version_less_than: "9.6"
+        ignore_image_types:
+          - "azure-cvm"
+          - "ec2-cvm"
+      "handle PQC for rhel only":
+        when:
+          distro_name: "rhel"
+          version_greater_or_equal: "9.7"
+        tweaks:
+          rpmkeys:
+            binary_path: "/usr/lib/pqrpm/bin/rpmkeys"
+            ignore_build_import_failures: true
+    runner:
+      name: "org.osbuild.rhel{{.MajorVersion}}{{.MinorVersion}}"
+      build_packages: &rhel9_runner_build_packages
+        - "glibc"  # ldconfig
+        - "systemd"  # systemd-tmpfiles and systemd-sysusers
+        - "platform-python"  # osbuild
+        - "python3"
+    # rhel9 allow all
+    oscap_profiles_allowlist: &oscap_profile_allowlist_rhel_9
+      - "xccdf_org.ssgproject.content_profile_anssi_bp28_enhanced"
+      - "xccdf_org.ssgproject.content_profile_anssi_bp28_high"
+      - "xccdf_org.ssgproject.content_profile_anssi_bp28_intermediary"
+      - "xccdf_org.ssgproject.content_profile_anssi_bp28_minimal"
+      - "xccdf_org.ssgproject.content_profile_bsi"
+      - "xccdf_org.ssgproject.content_profile_ccn_advanced"
+      - "xccdf_org.ssgproject.content_profile_ccn_basic"
+      - "xccdf_org.ssgproject.content_profile_ccn_intermediate"
+      - "xccdf_org.ssgproject.content_profile_cis"
+      - "xccdf_org.ssgproject.content_profile_cis_server_l1"
+      - "xccdf_org.ssgproject.content_profile_cis_workstation_l1"
+      - "xccdf_org.ssgproject.content_profile_cis_workstation_l2"
+      - "xccdf_org.ssgproject.content_profile_cui"
+      - "xccdf_org.ssgproject.content_profile_e8"
+      - "xccdf_org.ssgproject.content_profile_hipaa"
+      - "xccdf_org.ssgproject.content_profile_ism_o"
+      - "xccdf_org.ssgproject.content_profile_ospp"
+      - "xccdf_org.ssgproject.content_profile_pci-dss"
+      - "xccdf_org.ssgproject.content_profile_stig"
+      - "xccdf_org.ssgproject.content_profile_stig_gui"
+
+    bootstrap_containers:
+      x86_64: "registry.access.redhat.com/ubi{{.MajorVersion}}/ubi:latest"
+      aarch64: "registry.access.redhat.com/ubi{{.MajorVersion}}/ubi:latest"
+      ppc64le: "registry.access.redhat.com/ubi{{.MajorVersion}}/ubi:latest"
+      s390x: "registry.access.redhat.com/ubi{{.MajorVersion}}/ubi:latest"
+
+    image_config:
+      default:
+        default_kernel: "kernel"
+        default_oscap_datastream: "/usr/share/xml/scap/ssg/content/ssg-rhel9-ds.xml"
+        install_weak_deps: true
+        locale: "C.UTF-8"
+        permissive_rhc: true
+        sysconfig:
+          networking: true
+          no_zero_conf: true
+        timezone: "America/New_York"
+        update_default_kernel: true
+      conditions:
+        "oscap needs a differnt path on centos":
+          when:
+            distro_name: "centos"
+          shallow_merge:
+            default_oscap_datastream: "/usr/share/xml/scap/ssg/content/ssg-cs9-ds.xml"
+        "oscap needs a different path on Oracle linux":
+          when:
+            distro_name: "ol"
+          shallow_merge:
+            default_oscap_datastream: "/usr/share/xml/scap/ssg/content/ssg-ol9-ds.xml"
+        "oracle default kernel should be kernel-core":
+          when:
+            distro_name: "ol"
+          shallow_merge:
+            default_kernel: "kernel-core"
+
+  - <<: *rhel9
+    name: "almalinux-{{.MajorVersion}}.{{.MinorVersion}}"
+    match: 'almalinux-9\.[0-9]{1,2}'
+    product: "AlmaLinux"
+    vendor: "almalinux"
+    iso_label_tmpl: "AlmaLinux-{{.Distro.MajorVersion}}-{{.Distro.MinorVersion}}-{{.Arch}}-dvd"
+
+  - <<: *rhel9
+    name: "rocky-{{.MajorVersion}}.{{.MinorVersion}}"
+    match: 'rocky-9\.[0-9]{1,2}'
+    product: "Rocky Linux"
+    vendor: "rocky"
+    iso_label_tmpl: "Rocky-{{.Distro.MajorVersion}}-{{.Distro.MinorVersion}}-dvd-{{.Arch}}"
+
+  - &centos9
+    <<: *rhel9
+    name: centos-9
+    distro_like: rhel-9
+    product: "CentOS Stream"
+    os_version: "9-stream"
+    vendor: "centos"
+    default_fs_type: "xfs"
+    defs_path: rhel-9
+    iso_label_tmpl: "CentOS-Stream-{{.Distro.MajorVersion}}-BaseOS-{{.Arch}}"
+    runner:
+      name: org.osbuild.centos9
+      build_packages: *rhel9_runner_build_packages
+    oscap_profiles_allowlist: *oscap_profile_allowlist_rhel_9
+    bootstrap_containers:
+      # we need the toolbox container because stock centos has e.g. no
+      # mount util
+      x86_64: "quay.io/toolbx-images/centos-toolbox:stream{{.MajorVersion}}"
+      aarch64: "quay.io/toolbx-images/centos-toolbox:stream{{.MajorVersion}}"
+      s390x: "quay.io/toolbx-images/centos-toolbox:stream{{.MajorVersion}}"
+      ppc64le: "quay.io/toolbx-images/centos-toolbox:stream{{.MajorVersion}}"
+
+  - <<: *rhel9
+    name: "ol-9"
+    match: 'ol-9\.[0-9]{1,2}'
+    product: "Oracle Linux"
+    os_version: 9
+    module_platform_id: "platform:el9"
+    # Vendor is used in bootloader UEFI setup
+    # OL retains the redhat component in the EFI path
+    # Would be inherited from &rhel9, but state explicitly for clarity
+    vendor: "redhat"
+    iso_label_tmpl: "OracleLinux-{{.Distro.MajorVersion}}-{{.Distro.MinorVersion}}-{{.Arch}}-dvd"
+    runner:
+      name: org.osbuild.ol9
+      build_packages: *rhel9_runner_build_packages
+    conditions:
+      "some images types are not supported by Oracle Linux":
+        when:
+          distro_name: "ol"
+        ignore_image_types:
+          - edge-ami
+          - edge-commit
+          - edge-container
+          - edge-installer
+          - edge-raw-image
+          - edge-simplified-installer
+          - edge-vsphere
+          - openstack
+          - minimal-raw
+          - vmdk
+          - ova
+          - vagrant-libvirt
+          - vagrant-virtualbox
+          - ec2
+          - ec2-sap
+          - ec2-ha
+          - wsl
+
+  - &rhel8
+    name: "rhel-{{.MajorVersion}}.{{.MinorVersion}}"
+    # rhel8 support being named "rhel-81" for "rhel-8.1" or "rhel-810" for "rhel-8.10" etc
+    match: '(?P<name>rhel)-(?P<major>8)\.?(?P<minor>[0-9]{1,2})'
+    distro_like: rhel-8
+    product: "Red Hat Enterprise Linux"
+    os_version: "8.{{.MinorVersion}}"
+    release_version: 8
+    module_platform_id: "platform:el8"
+    vendor: "redhat"
+    default_fs_type: "xfs"
+    defs_path: rhel-8
+    iso_label_tmpl: "RHEL-{{.Distro.MajorVersion}}-{{.Distro.MinorVersion}}-0-BaseOS-{{.Arch}}"
+    conditions:
+      "edge image types require FDO which aren't available on older versions":
+        when:
+          version_less_than: "8.6"
+        ignore_image_types:
+          - "edge-simplified-installer"
+          - "edge-raw-image"
+      "azure eap7 is only available for rhel8.6+":
+        when:
+          version_less_than: "8.6"
+        ignore_image_types:
+          - "azure-eap7-rhui"
+      "Azure image types require hyperv-daemons which isn't available on older versions":
+        when:
+          version_less_than: "8.6"
+          arch: "aarch64"
+        ignore_image_types:
+          - "azure-rhui"
+          - "vhd"
+      "some image types are rhel-only":
+        when:
+          not_distro_name: "rhel"
+        ignore_image_types:
+          - azure-eap7-rhui
+          - azure-rhui
+          - ec2-sap
+          - ec2-ha
+          - gce-rhui
+    runner:
+      name: "org.osbuild.rhel{{.MajorVersion}}{{.MinorVersion}}"
+      build_packages: &rhel8_runner_build_packages
+        - "glibc"  # ldconfig
+        - "systemd"  # systemd-tmpfiles and systemd-sysusers
+        - "platform-python"  # osbuild
+        # The RHEL 8 runner in osbuild runs with platform-python but
+        # explicitly symlinks python 3.6 to /etc/alternatives (which in turn
+        # is the target for /usr/bin/python3) for the stages.
+        # https://github.com/osbuild/osbuild/blob/ea8261cad6c5c606c00c0f2824c3f483c01a0cc9/runners/org.osbuild.rhel82#L61
+        # Install python36 explicitly for RHEL 8.
+        - "python36"
+        # lorax-templates-rhel needs lorax, but rhel < 8.7 didn't Require lorax
+        # so we install it explicitly to make sure it is always installed.
+        - "lorax"
+    oscap_profiles_allowlist: &oscap_profile_allowlist_rhel_8
+      - "xccdf_org.ssgproject.content_profile_anssi_bp28_enhanced"
+      - "xccdf_org.ssgproject.content_profile_anssi_bp28_high"
+      - "xccdf_org.ssgproject.content_profile_anssi_bp28_intermediary"
+      - "xccdf_org.ssgproject.content_profile_anssi_bp28_minimal"
+      - "xccdf_org.ssgproject.content_profile_cis"
+      - "xccdf_org.ssgproject.content_profile_cis_server_l1"
+      - "xccdf_org.ssgproject.content_profile_cis_workstation_l1"
+      - "xccdf_org.ssgproject.content_profile_cis_workstation_l2"
+      - "xccdf_org.ssgproject.content_profile_cui"
+      - "xccdf_org.ssgproject.content_profile_e8"
+      - "xccdf_org.ssgproject.content_profile_hipaa"
+      - "xccdf_org.ssgproject.content_profile_ism_o"
+      - "xccdf_org.ssgproject.content_profile_ospp"
+      - "xccdf_org.ssgproject.content_profile_pci-dss"
+      - "xccdf_org.ssgproject.content_profile_stig"
+      - "xccdf_org.ssgproject.content_profile_stig_gui"
+    bootstrap_containers:
+      x86_64: "registry.access.redhat.com/ubi{{.MajorVersion}}/ubi:latest"
+      aarch64: "registry.access.redhat.com/ubi{{.MajorVersion}}/ubi:latest"
+      ppc64le: "registry.access.redhat.com/ubi{{.MajorVersion}}/ubi:latest"
+      s390x: "registry.access.redhat.com/ubi{{.MajorVersion}}/ubi:latest"
+
+    image_config:
+      default:
+        default_kernel: "kernel"
+        default_oscap_datastream: "/usr/share/xml/scap/ssg/content/ssg-rhel8-ds.xml"
+        install_weak_deps: true
+        kernel_options_bootloader: true
+        locale: "en_US.UTF-8"
+        permissive_rhc: false
+        sysconfig:
+          networking: true
+          no_zero_conf: true
+        timezone: "America/New_York"
+        update_default_kernel: true
+      conditions:
+        "centos has a different oscap path":
+          when:
+            distro_name: "centos"
+          shallow_merge:
+            default_oscap_datastream: "/usr/share/xml/scap/ssg/content/ssg-centos8-ds.xml"
+
+  - <<: *rhel8
+    name: "almalinux-{{.MajorVersion}}.{{.MinorVersion}}"
+    match: 'almalinux-8\.[0-9]{1,2}'
+    product: "AlmaLinux"
+    vendor: "almalinux"
+    iso_label_tmpl: "AlmaLinux-{{.Distro.MajorVersion}}-{{.Distro.MinorVersion}}-{{.Arch}}-dvd"
+
+  - <<: *rhel8
+    name: "rocky-{{.MajorVersion}}.{{.MinorVersion}}"
+    match: 'rocky-8\.[0-9]{1,2}'
+    product: "Rocky Linux"
+    vendor: "rocky"
+    iso_label_tmpl: "Rocky-{{.Distro.MajorVersion}}-{{.Distro.MinorVersion}}-dvd-{{.Arch}}"
+
+  - &centos8
+    <<: *rhel8
+    name: centos-8
+    distro_like: rhel-8
+    product: "CentOS Stream"
+    os_version: "8-stream"
+    vendor: "centos"
+    default_fs_type: "xfs"
+    iso_label_tmpl: "CentOS-Stream-{{.Distro.MajorVersion}}-BaseOS-{{.Arch}}"
+    runner:
+      name: org.osbuild.centos8
+      build_packages: *rhel8_runner_build_packages
+    oscap_profiles_allowlist: *oscap_profile_allowlist_rhel_8
+    bootstrap_containers:
+      # we need the toolbox container because stock centos has e.g. no
+      # mount util
+      x86_64: "quay.io/toolbx-images/centos-toolbox:stream{{.MajorVersion}}"
+      aarch64: "quay.io/toolbx-images/centos-toolbox:stream{{.MajorVersion}}"
+
+  - &rhel7
+    name: "rhel-{{.MajorVersion}}.{{.MinorVersion}}"
+    match: 'rhel-7\.[0-9]'
+    distro_like: rhel-7
+    product: "Red Hat Enterprise Linux"
+    codename: "Maipo"
+    os_version: "7.{{.MinorVersion}}"
+    release_version: 7
+    module_platform_id: "platform:el7"
+    vendor: "redhat"
+    default_fs_type: "xfs"
+    defs_path: rhel-7
+    runner:
+      name: "org.osbuild.rhel{{.MajorVersion}}{{.MinorVersion}}"
+      build_packages: &rhel_runner_build_packages
+        - "glibc"  # ldconfig
+        # The RHEL 8 runner in osbuild runs with platform-python but
+        # explicitly symlinks python 3.6 to /etc/alternatives (which in turn
+        # is the target for /usr/bin/python3) for the stages.
+        # https://github.com/osbuild/osbuild/blob/ea8261cad6c5c606c00c0f2824c3f483c01a0cc9/runners/org.osbuild.rhel82#L61
+        # Install python36 explicitly for RHEL 8.
+        - "python36"
+    bootstrap_containers:
+      x86_64: "registry.access.redhat.com/ubi{{.MajorVersion}}/ubi:latest"
+      ppc64le: "registry.access.redhat.com/ubi{{.MajorVersion}}/ubi:latest"
+      s390x: "registry.access.redhat.com/ubi{{.MajorVersion}}/ubi:latest"
+    image_config:
+      default:
+        timezone: "America/New_York"
+        locale: "en_US.UTF-8"
+        gpgkey_files:
+          - "/etc/pki/rpm-gpg/RPM-GPG-KEY-redhat-release"
+        sysconfig:
+          networking: true
+          no_zero_conf: true
+          create_default_network_scripts: true
+        default_kernel: "kernel"
+        update_default_kernel: true
+        kernel_options_bootloader: true
+        # RHEL 7 grub does not support BLS
+        no_bls: true
+        install_weak_deps: true
+
+  # Note that this will not be visible by default because we do not
+  # ship with a reporegistry that contains repositories for it. It
+  # is used by the pkg/distro/bootc distro to externalize image
+  # definitions
+  - name: bootc-generic-1
+    defs_path: bootc-generic
+    conditions:
+      "pqc: ignore rpm key import failures":
+        when:
+          distro_name: "rhel"
+          version_greater_or_equal: "9.7"
+        tweaks:
+          rpmkeys:
+            ignore_build_import_failures: true
+      "pqc: use pqrpm for rhel 9":
+        when:
+          distro_name: "rhel"
+          version_greater_or_equal: "9.7"
+          version_less_than: "10.0"
+        tweaks:
+          rpmkeys:
+            binary_path: "/usr/lib/pqrpm/bin/rpmkeys"

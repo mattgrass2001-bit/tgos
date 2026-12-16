@@ -132,6 +132,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-111](#d-111) | `ujust tgos-updates status` says in words what updates do on this PC, and changes nothing | accepted; UNIT | 2026-12-15 |
 | [D-112](#d-112) | TGOS starts greenboot's count of starts at the shutdown that writes an update into the boot menu, so that a first start that never reaches the health check is counted too | accepted; UNIT; VIRTUAL (E-204, one lab VM run); not on a PC | 2026-12-15 |
 | [D-113](#d-113) | Where greenboot is installed, only greenboot's health check says that a start went well: Fedora's two-minute boot-success timer does not run | accepted; UNIT, VM run pending | 2026-12-15 |
+| [D-114](#d-114) | The installer ISO gets Fedora's graphics firmware through bootc-image-builder's own definitions, copied byte for byte with three packages added, and its build stops when the firmware is not in the ISO | accepted; UNIT, the lab's first build and a VM run pending | 2026-12-16 |
 | [D-115](#d-115) | Pin the deployment on protected boots with TGOS's own initramfs: fs-verity required and the composefs digest measured into PCR 11 between systemd's initrd barriers (option B of the feasibility note) | proposed; THEORETICAL, the VM prototype decides | 2026-12-15 |
 | [D-116](#d-116) | Do not take systemd's signed TPM reports as attestation input now: systemd 262 has no nonce, leaves PCRs 6, 8 and 10 out and does not bind its key to the EK; look again when the base has systemd 263 | accepted; THEORETICAL (source read) | 2026-12-16 |
 | [D-117](#d-117) | A platform key that is a known test key (PKfail) makes SB-1 a WARN, not a FAIL: what such a key enrols shows in SB-2 and K-1 when it is used | accepted; UNIT (synthetic logs) | 2026-12-16 |
@@ -3300,6 +3301,57 @@ Open decisions that only the project's owner can take are not recorded here unti
   planted faults caught.
 - **Evidence:** [record](../evidence/fixes/verifier-disk/README.md), [review](../evidence/fixes/verifier-disk/review/REPORT.md);
   `tests/test_verifier_disk.py`.
+
+### D-114
+
+**The installer ISO gets Fedora's graphics firmware through bootc-image-builder's own definitions, copied byte for byte with three packages added, and its build stops when the firmware is not in the ISO**
+
+- **Status:** accepted; UNIT. The lab's first ISO build with it and a VM run of that ISO are pending; that the firmware also reaches
+  the installer's initrd is THEORETICAL until then, and the effect on a real PC is **[UNTESTED]**.
+- **Decided:** 2026-12-16 ([E-270](../DEVELOPMENT.md)).
+- **Context:** the installer has the graphics drivers but none of their firmware (KI-06, E-229). The pinned bootc-image-builder
+  (image-builder 89.0.0) takes the installer's packages from its built-in Fedora image type `bootc-rpm-installer`, which lists
+  `linux-firmware` and Wi-Fi firmware but not `amd-gpu-firmware`, `intel-gpu-firmware` or `nvidia-gpu-firmware`; Fedora's own
+  installer platform in the same file lists all three. This version has no setting that adds packages to the installer, but it has
+  a switch that reads all of its definitions from a folder instead of its own copies (`IMAGE_BUILDER_EXPERIMENTAL=yamldir=`,
+  `pkg/distro/defs/loader.go`; [sources](../evidence/fixes/installer-firmware/sources/)).
+- **Decision:**
+  - `image/installer/bib-defs/` holds image-builder v89.0.0's own definition files: the four of the root, `fedora/imagetypes.yaml`
+    and `bootc-generic/imagetypes.yaml`. Each was found byte for byte in the pinned binary. The only change is three marked lines that
+    add the three packages to `bootc-rpm-installer`. `UPSTREAM.sha256` holds each file's SHA-256 without those lines and the pinned
+    image's digest; a unit test fails when a file or the digest in `lab/image-iso.sh` differs.
+  - `lab/image-iso.sh` gives the folder to the ISO builds only (the interactive ISO, the lab's unattended ISO and `--stock`; the
+    lab's disk image is built as before) with `--log-level info`, so that image-builder prints that it read the folder. A build stops,
+    and its ISO is renamed `*.FAILED-firmware-check`, when that line is missing or when `tools/installer-firmware-check.py` does not
+    find AMD, Intel and discrete NVIDIA firmware in both the initrd and install.img and the three packages in install.img's rpm
+    database. The evidence of each build gets the check's output and the SHA-256 of the definitions it used.
+  - All three packages, as in Fedora's own installer, not only AMD's: the installer is the first thing a person sees, on any card.
+- **Rejected alternatives and why:**
+  1. Leave it, a message only (KI-06 so far): the installer's pages worked on a Radeon RX 9070 XT on the firmware's simple screen
+     (E-062, 0.1.7), but at the firmware's resolution, with the error message, and nobody has tried other cards.
+  2. Add the firmware afterwards: unpack install.img, add the files from Fedora's RPMs, pack it again, and put a second archive
+     behind the initrd, in `lab/iso-interactive-finish.sh`. It works without image-builder's switch, but it is TGOS's own surgery on
+     a 1 GB squashfs and on the initrd that the boot loader loads, with its own download, signature check and compression, where
+     the switch lets image-builder, dracut and the existing RPM signature check do it the usual way.
+  3. Another image type of image-builder (`bootc-installer`, `bootc-generic-iso`), where a container that TGOS builds is the
+     installer's system: the way upstream recommends for new work, but a new installer pipeline whose every step (MOK page, clock,
+     kickstart, E-208's install by hand) would need doing and testing again before 0.1.9.
+  4. Wait for upstream: the fix belongs in `bootc-rpm-installer` of image-builder itself, and nothing is filed yet; a later pin with
+     it would let this folder go.
+- **Consequences:**
+  - The ISO and the initrd get larger. The three RPMs are 30, 14 and 99 MB, and their files are already compressed; expected: about
+    140 MB more in install.img and about as much in the initrd (127 MB in 0.1.8), which is loaded into memory at the start. Measured
+    sizes come with the first build. The ISO may need a fourth release part (three parts of 2 GiB leave 228 MB over 0.1.8's size);
+    `.github/scripts/iso-check.sh` takes any number of parts.
+  - The folder is tied to one version of bootc-image-builder. A new pin needs the new version's files with the three lines again
+    (`image/installer/bib-defs/README.md`), or the folder's removal if that version lists the packages itself. The switch is
+    experimental in image-builder; if a later version ignores it, the build stops at the missing log line or the firmware check.
+  - The firmware comes from Fedora 45's repositories like the rest of the installer and is checked against Fedora's key by the
+    existing step of `lab/image-iso.sh`.
+- **Review:** an independent agent (Opus): "not ready", 3 medium (records missing and one statement not marked THEORETICAL; the
+  evidence left out the code that bootc-image-builder runs for an ISO, `bib_legacy.go`; nothing tied the folder to the pinned
+  digest) and 8 low; all answered in E-270.
+- **Evidence:** [record](../evidence/fixes/installer-firmware/README.md); `tests/test_installer_firmware.py`.
 
 ### D-115
 
