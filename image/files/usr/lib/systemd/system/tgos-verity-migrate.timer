@@ -1,0 +1,11 @@
+[Unit]
+Description=TGOS: give the deployment's files fs-verity once the start has finished (D-115, E-263)
+Documentation=file:///usr/share/doc/tgos/image-README.md
+# Static unit: pulled in by /usr/lib/systemd/system/timers.target.wants/ (part of the immutable image). A timer, not a link
+# from multi-user.target: ordering the service after boot-complete.target while multi-user.target waits for it would be a
+# cycle, because greenboot's check runs after multi-user.target.
+ConditionPathExists=/run/ostree-booted
+
+[Timer]
+OnBootSec=2min
+AccuracySec=15s

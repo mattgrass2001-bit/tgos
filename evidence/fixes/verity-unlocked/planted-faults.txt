@@ -1,0 +1,30 @@
+CAUGHT: the walk never runs  FAILED tests/test_verity_migrate.py::test_the_objects_get_fs_verity_before_post_copy
+CAUGHT: SHA-512  FAILED tests/test_verity_migrate.py::test_the_request_is_ostrees - assert (1,...
+CAUGHT: 64 KiB blocks  FAILED tests/test_verity_migrate.py::test_the_request_is_ostrees - assert (1,...
+CAUGHT: the measure request  FAILED tests/test_verity_migrate.py::test_the_request_is_ostrees - assert (10...
+CAUGHT: EEXIST stops  FAILED tests/test_verity_migrate.py::test_the_kernels_answers_to_the_request
+CAUGHT: ENOENT stops  FAILED tests/test_verity_migrate.py::test_the_kernels_answers_to_the_request
+CAUGHT: ETXTBSY stops  FAILED tests/test_verity_migrate.py::test_the_kernels_answers_to_the_request
+CAUGHT: EFBIG stops  FAILED tests/test_verity_migrate.py::test_the_kernels_answers_to_the_request
+CAUGHT: EINVAL skipped  FAILED tests/test_verity_migrate.py::test_the_kernels_answers_to_the_request
+CAUGHT: EROFS skipped  FAILED tests/test_verity_migrate.py::test_the_kernels_answers_to_the_request
+CAUGHT: links followed  FAILED tests/test_verity_migrate.py::test_the_kernels_answers_to_the_request
+CAUGHT: opened before it is looked at  FAILED tests/test_verity_migrate.py::test_an_object_is_looked_at_before_it_is_opened
+CAUGHT: any file type  FAILED tests/test_verity_migrate.py::test_the_kernels_answers_to_the_request
+CAUGHT: opened writable  FAILED tests/test_verity_migrate.py::test_an_object_is_looked_at_before_it_is_opened
+CAUGHT: may take a terminal  FAILED tests/test_verity_migrate.py::test_an_object_is_looked_at_before_it_is_opened
+CAUGHT: a read error ends the program  FAILED tests/test_verity_migrate.py::test_a_walk_that_cannot_read_a_directory_still_leaves_post_copy_to_run
+CAUGHT: greenboot's failed check ignored  FAILED tests/test_verity_migrate.py::test_nothing_runs_at_a_start_whose_greenboot_check_failed[None]
+CAUGHT: requires greenboot  FAILED tests/test_verity_migrate.py::test_the_unit_still_orders_after_greenboot_and_never_requires_it
+CAUGHT: objects/ may be a link  FAILED tests/test_verity_migrate.py::test_the_walk_follows_no_link - Assertio...
+CAUGHT: every name  FAILED tests/test_verity_migrate.py::test_the_objects_get_fs_verity_before_post_copy
+CAUGHT: every directory  FAILED tests/test_verity_migrate.py::test_the_objects_get_fs_verity_before_post_copy
+CAUGHT: a stop is ignored  FAILED tests/test_verity_migrate.py::test_a_walk_that_stops_leaves_the_rest_to_post_copy
+CAUGHT: no private propagation  FAILED tests/test_verity_migrate.py::test_the_namespace_is_made_before_the_remount
+CAUGHT: remount in the system's namespace  FAILED tests/test_verity_migrate.py::test_the_namespace_is_made_before_the_remount
+CAUGHT: no memory ceiling  FAILED tests/test_verity_migrate.py::test_the_migration_starts_after_the_start_has_finished
+CAUGHT: not after greenboot  FAILED tests/test_verity_migrate.py::test_the_migration_starts_after_the_start_has_finished
+CAUGHT: no delay  FAILED tests/test_verity_migrate.py::test_the_migration_starts_after_the_start_has_finished
+CAUGHT: still part of the start  FAILED tests/test_verity_migrate.py::test_the_migration_starts_after_the_start_has_finished
+CAUGHT: timer not linked  FAILED tests/test_verity_migrate.py::test_the_migration_starts_after_the_start_has_finished
+29/29 planted faults caught

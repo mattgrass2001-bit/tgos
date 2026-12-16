@@ -3439,17 +3439,30 @@ Open decisions that only the project's owner can take are not recorded here unti
     nothing (review B2: the first image checks of PR 167 failed at `dnf install fsverity-utils` without network).
     Requiring it on files without it stopped the start at `/sbin/init` (E-231 A). Until then the word says `composefs`
     and K-11 shows the deployment as not pinned.
-  - `tgos-verity-migrate.service` switches fs-verity on, at every start where it is missing: `ostree config set
-    ex-integrity.fsverity maybe`, then `ostree admin post-copy` (every object, then each `.ostree.cfs`; 245,935 objects in
-    7.6 minutes and 7.5 % more disk in the VM, E-231 B). Without that setting new objects get no fs-verity, so the unit
-    sets it again if it went missing. `ostree config` remounts the read-only `/sysroot` writable in a mount namespace of
-    its own, as `ostree admin` does (ostree 2026.4 `ot-main.c`; E-231 B5). The first run holds ostree's sysroot lock for
-    those minutes, and an update started meanwhile has to wait for it. If post-copy ends without giving the image
+  - `tgos-verity-migrate.service` switches fs-verity on where it is missing. Its timer starts it two minutes into every
+    start, after greenboot's check, `tuned` and `boot-complete.target` (E-263). It runs `ostree config set
+    ex-integrity.fsverity maybe`, then switches fs-verity on for each object itself, without ostree's sysroot lock, and then
+    runs `ostree admin post-copy` (any object still without it, then each `.ostree.cfs`). Without that setting new objects
+    get no fs-verity, so the unit sets it again if it went missing. `ostree config` remounts the read-only `/sysroot`
+    writable in a mount namespace of its own, as `ostree admin` does (ostree 2026.4 `ot-main.c`; E-231 B5), and the
+    object walk does the same. The walk makes ostree's own request (`_ostree_fsverity_enable`: version 1, SHA-256,
+    4096-byte blocks, no salt), because the composefs image's digests were computed with those values; it follows no link,
+    and skips an object that a prune removes meanwhile or that is open for writing. When post-copy did all of it (245,935
+    objects in 7.6 minutes and 7.5 % more disk in the VM, E-231 B), it held the sysroot lock for minutes during the
+    start: greenboot's check and `tuned` timed out on `bootc` calls that waited for it, and the first start after the
+    update ended degraded (E-231 step 8b on `c4ebea4`, VIRTUAL; records on the lab branch
+    `wip/lab-pinning-e231-2026-12-16`, to be merged). Post-copy now holds the lock only for what the walk left and for the
+    composefs images; it still looks at every object, so that this is short is expected, not shown: the lab repeats step
+    8b's timing on the new build **[UNTESTED]**. If the namespace or the remount fails, post-copy does all of it, as before.
+    A PC that is always shut down within 2 minutes of starting never migrates, and its protected starts stay unpinned; a
+    shutdown during the walk or post-copy stops them, and the next start goes on where they stopped.
+    Nothing runs at a start whose greenboot check failed: greenboot rolls back or restarts inside its check (greenboot
+    0.16.7), and a failed check that leaves the PC running waits for the owner (review RE263-3). If post-copy ends without giving the image
     fs-verity, the unit writes the deployment down and leaves it until the next deployment (review RP-3); a filesystem
     without fs-verity (ext4 without its feature, xfs) answers so at once, and nothing runs. In a lab VM the first run took
     2 minutes and 27.8 s of CPU, with a memory peak of 2.4 GB as the unit's cgroup counts it, page cache included (E-231
-    step 8b on `c4ebea4`, VIRTUAL; records on the lab branch `wip/lab-pinning-e231-2026-12-16`, to be merged). It runs at
-    `Nice=19` with idle I/O priority.
+    step 8b). It runs at `Nice=19` with idle I/O priority and `MemoryHigh=512M`: above 512 MB the kernel reclaims the
+    unit's own memory, page cache included (review RE263-7; the effect on a running game is not measured).
   - The measurement and the shells' cap use `--graceful` only where the firmware has no TPM 2.0 (no ACPI TPM2 table). Where
     it has one, a failed measurement restarts the PC (`FailureAction=reboot-force`) and a failed cap keeps the shell from
     starting, so PCR 11 cannot stay zero for root to extend the whole sequence (review RV40-1). UNIT, in a sandbox: E-231 C
