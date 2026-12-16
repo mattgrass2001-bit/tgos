@@ -1,0 +1,11 @@
+[lab 18:35:34] syncing build context to /srv/tgos-lab/build/ctx
+2026/12/16 18:35:34 INFO Not using native diff for overlay, this may cause degraded performance for building images: kernel has CONFIG_OVERLAY_FS_REDIRECT_DIR enabled
+[lab 18:35:36] building localhost/tgos-nvidia:pin-d1476ef-rb (45.20261207-tgos.0.1.8, build id dev-20261216, SOURCE_DATE_EPOCH=1796618642); log: /srv/tgos-lab/build/logs/image-build-20261216T183536Z.log
+[lab 18:36:51] WARNING: boot payload paths differ from the base: C /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64
+C /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img
+# boot-path reference check (2026-12-16T18:36:52Z): Authenticode of the image's EFI payload vs data/reference
+OK      f29ae65741d350a1d73be8230dbfda62c6c63bcb00992f9b36931340ab5448be  efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi  (grub-allowlist.json)
+OK      9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f  efi/shim/16.1-7/EFI/fedora/shimx64.efi  (shim-allowlist.json)
+missing: 0
+[lab 18:36:52] built localhost/tgos-nvidia:pin-d1476ef-rb id=9e4f5a7599d093d9ec4ed938b5c075b011558aa404ac286bfe4b356facd3d09d digest=sha256:6463f02c95b653f8798b3a59d02addbf389c5180c2aba8864302152556b49fe2 in 66s; evidence in /srv/tgos-lab/work/e231-evidence/repro/nvidia-b
+localhost/tgos-nvidia:pin-d1476ef-rb 9e4f5a7599d093d9ec4ed938b5c075b011558aa404ac286bfe4b356facd3d09d sha256:6463f02c95b653f8798b3a59d02addbf389c5180c2aba8864302152556b49fe2

@@ -1,0 +1,1 @@
+error: Key file does not have key “fsverity” in group “ex-integrity”

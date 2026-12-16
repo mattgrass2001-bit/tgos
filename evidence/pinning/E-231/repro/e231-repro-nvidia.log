@@ -1,0 +1,64 @@
+free on /srv: 1058 GB
+the worktree: d1476ef4278b03dbe4253516673189795fb90612, clean
+##### 18:34:08 lab/image-build.sh --no-cache --base ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07 --variant nvidia-open --tag localhost/tgos-nvidia:pin-d1476ef-ra --evidence /srv/tgos-lab/work/e231-evidence/repro/nvidia-a
+image-build exit 0 after 86 s
+OK      f29ae65741d350a1d73be8230dbfda62c6c63bcb00992f9b36931340ab5448be  efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi  (grub-allowlist.json)
+OK      9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f  efi/shim/16.1-7/EFI/fedora/shimx64.efi  (shim-allowlist.json)
+missing: 0
+[lab 18:35:34] built localhost/tgos-nvidia:pin-d1476ef-ra id=b0f9ab889aa1f6932ea1a5401679eec9a84c0fbca9dae91cf1ce8fc6c7cb284b digest=sha256:60a5820d007e3c3267c88b38af01bbd4022608c2690cb36ce1e1995ce8ba72b4 in 74s; evidence in /srv/tgos-lab/work/e231-evidence/repro/nvidia-a
+localhost/tgos-nvidia:pin-d1476ef-ra b0f9ab889aa1f6932ea1a5401679eec9a84c0fbca9dae91cf1ce8fc6c7cb284b sha256:60a5820d007e3c3267c88b38af01bbd4022608c2690cb36ce1e1995ce8ba72b4
+##### 18:35:34 lab/image-build.sh --no-cache --base ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f43f40998ee7ebaca9dc445e347a59439ec11b5f475bf1eb6e8d07 --variant nvidia-open --tag localhost/tgos-nvidia:pin-d1476ef-rb --evidence /srv/tgos-lab/work/e231-evidence/repro/nvidia-b
+image-build exit 0 after 78 s
+OK      f29ae65741d350a1d73be8230dbfda62c6c63bcb00992f9b36931340ab5448be  efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi  (grub-allowlist.json)
+OK      9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f  efi/shim/16.1-7/EFI/fedora/shimx64.efi  (shim-allowlist.json)
+missing: 0
+[lab 18:36:52] built localhost/tgos-nvidia:pin-d1476ef-rb id=9e4f5a7599d093d9ec4ed938b5c075b011558aa404ac286bfe4b356facd3d09d digest=sha256:6463f02c95b653f8798b3a59d02addbf389c5180c2aba8864302152556b49fe2 in 66s; evidence in /srv/tgos-lab/work/e231-evidence/repro/nvidia-b
+localhost/tgos-nvidia:pin-d1476ef-rb 9e4f5a7599d093d9ec4ed938b5c075b011558aa404ac286bfe4b356facd3d09d sha256:6463f02c95b653f8798b3a59d02addbf389c5180c2aba8864302152556b49fe2
+
+##### the three images
+== localhost/tgos-nvidia:pin-d1476ef-ra
+image id: b0f9ab889aa1f6932ea1a5401679eec9a84c0fbca9dae91cf1ce8fc6c7cb284b
+last three layers:
+sha256:1e3df7366dbef87db92c010d2865bf0b3ca29c85710400ef505d94bcd53c335d
+sha256:622470d963357df979c1db4ea26a1eb093128b47c045796baa211211bbfdc649
+sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef
+initramfs-tgos.txt: 8a4f3399310a13b4d17e6bebf2e11235c338cc1e7b9fde31538217f8e6c4f866  /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img
+8a4f3399310a13b4d17e6bebf2e11235c338cc1e7b9fde31538217f8e6c4f866  /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img
+== localhost/tgos-nvidia:pin-d1476ef-rb
+image id: 9e4f5a7599d093d9ec4ed938b5c075b011558aa404ac286bfe4b356facd3d09d
+last three layers:
+sha256:1e3df7366dbef87db92c010d2865bf0b3ca29c85710400ef505d94bcd53c335d
+sha256:6ef90cc7dd5d0e930dca7b427284df7b9457ca07b52e0291c73e5379d50f16e1
+sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef
+initramfs-tgos.txt: 8a4f3399310a13b4d17e6bebf2e11235c338cc1e7b9fde31538217f8e6c4f866  /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img
+8a4f3399310a13b4d17e6bebf2e11235c338cc1e7b9fde31538217f8e6c4f866  /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img
+
+RESULT: the same initramfs digest in both builds
+##### every file under /usr and /etc, sha256: the lines that differ between -ra and -rb (/etc/hostname and /etc/hosts are podman's, per container)
+128462c128462
+< aaccea1a1564a0279702c71c469fde779a7e2aa1ac2184e4c7b73bb7a68bae5c  /usr/share/tgos/build/initramfs-rebuild-base.log
+---
+> 0bb0cadd7744949ed681a4c5b8f7693ab7d54975eca4dcdcac518c9379a67d4c  /usr/share/tgos/build/initramfs-rebuild-base.log
+128464c128464
+< 8190cfbf43bdbb93dfe7072c0436662b8bf763e041f95f50767d78135bf775ff  /usr/share/tgos/build/initramfs-tgos.log
+---
+> 7fc17e7918888c0918fe0bba3e03adcf4c5040b1ffa398dff00224a3daabd0b7  /usr/share/tgos/build/initramfs-tgos.log
+195291c195291
+< 63540ea8038890ed3f5b5dc40eea2a1a55d1c8f4984b0ea84e4ddeb0309fc192  /etc/hostname
+---
+> 357d84ba1171dc931ad9805fa3bd468a7f32d484f283db3b7985deff90657dfb  /etc/hostname
+197360c197360
+< 34e09ae21c6a7ead8c08d40062a94c9baa82a596e3851adb1791369f29b46c23  /etc/hosts
+---
+> 5a49bb0e4316056b6e874ed6adbf3ffac7a5d7e191bbe2d55d3708b824242473  /etc/hosts
+## initramfs-rebuild-base.log: the lines that differ
+5c5
+< dracut[E]: FAILED: /usr/lib/dracut/dracut-install -D /var/tmp/dracut.djT6F8b/initramfs -f /root /root
+---
+> dracut[E]: FAILED: /usr/lib/dracut/dracut-install -D /var/tmp/dracut.dQsqUz3/initramfs -f /root /root
+## initramfs-tgos.log: the lines that differ
+5c5
+< dracut[E]: FAILED: /usr/lib/dracut/dracut-install -D /var/tmp/dracut.d6ltNrY/initramfs -f /root /root
+---
+> dracut[E]: FAILED: /usr/lib/dracut/dracut-install -D /var/tmp/dracut.dINFsrB/initramfs -f /root /root
+##### e231-repro-nvidia done 18:37:34

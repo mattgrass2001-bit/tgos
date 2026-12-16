@@ -1,0 +1,2 @@
+tgos 7.3.6-ogc4.1.fc45.x86_64 vmlinuz bdf8e89daa152f482a73aadff4878cf89fe05e6ceab6716de732fe0fe7381562 authenticode b063c38eeef0b2810fa029ae1002f33c88eee5c9763e0e4e722efeaa3532b3e2 initramfs 4742f54a8fe657e2c789bc71e5184e10a5c3b58928aa1735991396ecebe179f6
+5 entries in /usr/lib/tgos/data/reference/boot-files.json; 0 problems
