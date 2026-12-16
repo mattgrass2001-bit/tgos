@@ -1,0 +1,156 @@
+
+=================== [13:42:07Z] the image and the VM
+localhost/tgos:pin-d1476ef f957842770a441cff6f5e8611f4e9e544f753eb0374b4b5c49fa5a95194e2e53 dev-20261216
+[lab 13:42:09] reverted tgos-dev to m6-protected-0.1.8
+[lab 13:42:48] ssh is up after ~15s
+running
+
+=================== [13:42:50Z] trust configuration in tgos-dev (what a published TGOS image would ship in /etc)
+policy for registry.tgos.lab:5000/tgos: [{"type": "sigstoreSigned", "keyPath": "/etc/pki/containers/tgos-lab-updates.pub", "signedIdentity": {"type": "matchRepository"}}]
+default: [{'type': 'reject'}] | docker catch-all: [{'type': 'insecureAcceptAnything'}]
+Removed '/etc/systemd/system/timers.target.wants/uupd.timer'.
+                   Digest: sha256:9a5aacfd78cf2a841f8342c0c31efd38d27112e08e313de96237e6bcc66eec74
+                  Version: 45.20261207-tgos.0.1.8 (2026-12-07T04:43:55Z)
+BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/0 bluetooth.disable_ertm=1 quiet rhgb
+
+=================== [13:42:53Z] 2: publish, switch (timed), and collect-boot.sh before the restart
+2026/12/16 13:42:53 INFO Not using native diff for overlay, this may cause degraded performance for building images: kernel has CONFIG_OVERLAY_FS_REDIRECT_DIR enabled
+registry.tgos.lab:5000/tgos:e231 serves localhost/tgos:pin-d1476ef: sha256:018f39fa74cc2adad17288e428cfbd8a71ab1c000b43b80098882ac10c844f14
+Deploying...done (3 minutes)
+Queued for next boot: ostree-image-signed:docker://registry.tgos.lab:5000/tgos:e231
+  Version: 45.20261207-tgos.0.1.8
+  Digest: sha256:018f39fa74cc2adad17288e428cfbd8a71ab1c000b43b80098882ac10c844f14
+bootc switch took 585 s
+--- collect-boot.sh -> before-restart.txt:
+# collect-boot.sh 2026-12-16T13:53:20Z
+## /proc/cmdline (relevant words)
+tgos.mode=protected
+ostree=/ostree/boot.1/default/b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/0
+## mount at /
+composefs overlay ro,relatime,seclabel,lowerdir+=/run/ostree/.private/cfsroot-lower,datadir+=/sysroot/ostree/repo/objects,redirect_dir=on,metacopy=on
+## the booted deployment's composefs image
+deployment: /ostree/deploy/default/deploy/b015ea757fa96f5fac50536543d858b822e13bb7940c936ab79dc4c030c6bddb.0
+cfs-sha256 (what the initrd measures): 1072df524bf22c626472168b65e2a8aad2cfa80dc57fdb0e679e7388f51b7225  /ostree/deploy/default/deploy/b015ea757fa96f5fac50536543d858b822e13bb7940c936ab79dc4c030c6bddb.0/.ostree.cfs
+no fsverity program in this image
+## repository config (ex-integrity) and fs-verity on a sample of objects
+(no [ex-integrity] section)
+objects sampled: 500, with fs-verity: 0
+## PCR 11 log (/run/log/systemd/tpm2-measure.log, PCR 11 records only)
+replayed PCR 11: 0000000000000000000000000000000000000000000000000000000000000000
+tpm2_pcrread  : 11: 0x0000000000000000000000000000000000000000000000000000000000000000
+## initrd units
+[    2.640879] bazzite systemd[1]: Starting ostree-prepare-root.service - OSTree Prepare OS/...
+[    2.660643] bazzite ostree-prepare-root[535]: Resolved OSTree target to: /sysroot/ostree/deploy/default/deploy/cba976f517d8fd7d0881da7165efc7adc410b387d0a6b6cbf29b51721730eead.0
+[    2.660886] bazzite ostree-prepare-root[535]: sysroot.readonly configuration value: 1 (fs writable: 1)
+[    2.673214] bazzite ostree-prepare-root[535]: composefs: mounted successfully (verity=false)
+[    2.674979] bazzite ostree-prepare-root[535]: Resolved OSTree target to: /sysroot.tmp/sysroot/ostree/deploy/default/deploy/cba976f517d8fd7d0881da7165efc7adc410b387d0a6b6cbf29b51721730eead.0
+[    2.675743] bazzite systemd[1]: Finished ostree-prepare-root.service - OSTree Prepare OS/.
+## local verdict (K-10 and the summary)
+verdict: {'state': 'met_on_virtual_tpm', 'failing': [], 'not_evaluated': [], 'unverified': [], 'counted_checks': ['TPM-1', 'MB-1', 'MB-2', 'SB-1', 'SB-2', 'SB-3', 'K-1', 'K-2', 'K-3', 'K-4', 'K-5', 'IO-1', 'K-6', 'PM-2'], 'note': "Local/development verification of Epic's published EAC Linux v2 platform requirements (TPM-1, MB-1, MB-2, SB-1..SB-3, K-1..K-5, IO-1), plus the measured kernel command-line integrity (K-6: no integrity-weakening or boot-control parameter) and, on TGOS Protected Gaming Mode boots, its runtime enforcement (PM-2; attester-reported in remote attestation, n/a elsewhere). Not an Easy Anti-Cheat decision: Epic's service performs its own checks."}
+K-6 pass None of the known weakening or boot-control parameters that count in the verdict are present.
+PM-1 pass Measured boot entry marker tgos.mode=protected.
+PM-2 pass Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's
+--- the staged deployment's .ostree.cfs (if ostree wrote it already):
+-rw-r--r--. 1 root root 45936640 Dec 15 06:18 /ostree/deploy/default/deploy/aeead4ee76dd172281fb60d93cf2ab9a425627e4063411c1d6fe178de86c665c.1/.ostree.cfs
+-rw-r--r--. 1 root root 56352768 Dec 16 13:53 /ostree/deploy/default/deploy/b015ea757fa96f5fac50536543d858b822e13bb7940c936ab79dc4c030c6bddb.0/.ostree.cfs
+-rw-r--r--. 1 root root 45416448 Dec 15 10:08 /ostree/deploy/default/deploy/cba976f517d8fd7d0881da7165efc7adc410b387d0a6b6cbf29b51721730eead.0/.ostree.cfs
+  default b015ea757fa96f5fac50536543d858b822e13bb7940c936ab79dc4c030c6bddb.0 (staged)
+    origin: <unknown origin type>
+* default cba976f517d8fd7d0881da7165efc7adc410b387d0a6b6cbf29b51721730eead.0
+    origin: <unknown origin type>
+  default aeead4ee76dd172281fb60d93cf2ab9a425627e4063411c1d6fe178de86c665c.1 (rollback)
+    origin: <unknown origin type>
+
+=================== [13:53:22Z] 3: restart into the new deployment's General entry (next_entry=tgos-general-0, written after finalization by tgos-bootentries-finalize)
+boot_success=1
+next_entry=tgos-general-0
+running
+from the restart to a running system: 41 s (with the shutdown's finalization)
+BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-3c34a320eebdaeed44de8b36f147508d7270d6eafc24f95c1483113e4eef7991/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/3c34a320eebdaeed44de8b36f147508d7270d6eafc24f95c1483113e4eef7991/0 bluetooth.disable_ertm=1 quiet rhgb tgos.mode=general
+
+booted: registry.tgos.lab:5000/tgos:e231 sha256:018f39fa74cc2adad17288e428cfbd8a71ab1c000b43b80098882ac10c844f14
+Startup finished in 508ms (kernel) + 2.342s (initrd) + 8.860s (userspace) = 11.710s 
+graphical.target reached after 8.860s in userspace.
+[  679.991124] tgos systemd[1]: ostree-finalize-staged.service: Deactivated successfully.
+[  679.991313] tgos systemd[1]: Stopped ostree-finalize-staged.service - OSTree Finalize Staged Deployment.
+[  679.992877] tgos systemd[1]: ostree-finalize-staged.service: Consumed 3.260s CPU time over 3min 26.081s wall clock time, 679.2M memory peak.
+[  679.995516] tgos systemd[1]: Stopping tgos-bootentries-finalize.service - TGOS: refresh General (developer) mode GRUB entries after staged-deployment finalization...
+[  680.087216] tgos tgos[4691]: /boot/grub2/custom.cfg: updated; tgos-general-0 <- ostree-2.conf, tgos-general-1 <- ostree-1.conf
+[  680.087216] tgos tgos[4691]: note: /boot is mounted read-only; remounted read-write in a private mount namespace
+[  680.093139] tgos systemd[1]: tgos-bootentries-finalize.service: Deactivated successfully.
+[  680.093287] tgos systemd[1]: Stopped tgos-bootentries-finalize.service - TGOS: refresh General (developer) mode GRUB entries after staged-deployment finalization.
+--- collect-boot.sh -> general-first-boot.txt:
+# collect-boot.sh 2026-12-16T13:54:05Z
+## /proc/cmdline (relevant words)
+ostree=/ostree/boot.0/default/3c34a320eebdaeed44de8b36f147508d7270d6eafc24f95c1483113e4eef7991/0
+tgos.mode=general
+## mount at /
+composefs overlay ro,relatime,seclabel,lowerdir+=/run/ostree/.private/cfsroot-lower,datadir+=/sysroot/ostree/repo/objects,redirect_dir=on,metacopy=on
+## the booted deployment's composefs image
+deployment: /ostree/deploy/default/deploy/b015ea757fa96f5fac50536543d858b822e13bb7940c936ab79dc4c030c6bddb.0
+cfs-sha256 (what the initrd measures): 1072df524bf22c626472168b65e2a8aad2cfa80dc57fdb0e679e7388f51b7225  /ostree/deploy/default/deploy/b015ea757fa96f5fac50536543d858b822e13bb7940c936ab79dc4c030c6bddb.0/.ostree.cfs
+no fsverity program in this image
+## repository config (ex-integrity) and fs-verity on a sample of objects
+(no [ex-integrity] section)
+objects sampled: 500, with fs-verity: 0
+## PCR 11 log (/run/log/systemd/tpm2-measure.log, PCR 11 records only)
+replayed PCR 11: 0000000000000000000000000000000000000000000000000000000000000000
+tpm2_pcrread  : 11: 0x0000000000000000000000000000000000000000000000000000000000000000
+## initrd units
+[    2.622239] tgos systemd[1]: Starting ostree-prepare-root.service - OSTree Prepare OS/...
+[    2.635514] tgos ostree-prepare-root[534]: Resolved OSTree target to: /sysroot/ostree/deploy/default/deploy/b015ea757fa96f5fac50536543d858b822e13bb7940c936ab79dc4c030c6bddb.0
+[    2.635648] tgos ostree-prepare-root[534]: sysroot.readonly configuration value: 1 (fs writable: 1)
+[    2.648117] tgos ostree-prepare-root[534]: composefs: mounted successfully (verity=false)
+[    2.650220] tgos ostree-prepare-root[534]: Resolved OSTree target to: /sysroot.tmp/sysroot/ostree/deploy/default/deploy/b015ea757fa96f5fac50536543d858b822e13bb7940c936ab79dc4c030c6bddb.0
+[    2.650895] tgos systemd[1]: Finished ostree-prepare-root.service - OSTree Prepare OS/.
+[    2.651901] tgos systemd[1]: tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11 skipped, unmet condition check ConditionSecurity=measured-os
+[    2.701133] tgos systemd[1]: tgos-pin-config.service - TGOS: require fs-verity for the deployment (Protected Gaming Mode) skipped, unmet condition check ConditionKernelCommandLine=tgos.mode=protected
+## local verdict (K-10 and the summary)
+verdict: {'state': 'not_met', 'failing': ['K-3', 'K-4', 'IO-1'], 'not_evaluated': [], 'unverified': [], 'counted_checks': ['TPM-1', 'MB-1', 'MB-2', 'SB-1', 'SB-2', 'SB-3', 'K-1', 'K-2', 'K-3', 'K-4', 'K-5', 'IO-1', 'K-6', 'PM-2', 'K-10'], 'note': "Local/development verification of Epic's published EAC Linux v2 platform requirements (TPM-1, MB-1, MB-2, SB-1..SB-3, K-1..K-5, IO-1), plus the measured kernel command-line integrity (K-6: no integrity-weakening or boot-control parameter) and, on TGOS Protected Gaming Mode boots, its runtime enforcement (PM-2; attester-reported in remote attestation, n/a elsewhere) and the published kernel and initrd of a TGOS release (K-10, n/a elsewhere). Not an Easy Anti-Cheat decision: Epic's service performs its own checks."}
+K-6 pass None of the known weakening or boot-control parameters that count in the verdict are present.
+K-10 n/a Not a TGOS Protected Gaming Mode boot (the measured command line does not carry tgos.mode=protected): TGOS's reference values for the kernel and the initrd do n
+PM-1 warn Measured boot entry marker tgos.mode=general.
+PM-2 n/a Not a TGOS Protected Gaming Mode boot (the measured command line does not carry tgos.mode=protected): TGOS's runtime enforcement does not apply, and the verdict
+--- the boot entries: does the new protected entry carry systemd.tpm2_measured_os=1?
+## /boot/loader/entries/ostree-1.conf
+title TGOS (Bazzite-based) (ostree:1)
+options root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/0 bluetooth.disable_ertm=1 quiet rhgb
+## /boot/loader/entries/ostree-2.conf
+title TGOS (Bazzite-based) (ostree:0)
+options root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/3c34a320eebdaeed44de8b36f147508d7270d6eafc24f95c1483113e4eef7991/0 bluetooth.disable_ertm=1 quiet rhgb systemd.tpm2_measured_os=1
+21:menuentry 'TGOS (Bazzite-based) (ostree:0) - General (developer) mode' --id tgos-general-0 --unrestricted {
+31:menuentry 'TGOS (Bazzite-based) (ostree:1) - General (developer) mode' --id tgos-general-1 --unrestricted {
+44:menuentry 'TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel' --id tgos-enroll-key {
+BLS entries: /boot/loader.0/entries
+  [protected] TGOS (Bazzite-based) (ostree:0)  (ostree-2.conf; TGOS, General entry tgos-general-0)
+  [protected] TGOS (Bazzite-based) (ostree:1)  (ostree-1.conf; TGOS, General entry tgos-general-1)
+/boot/grub2/custom.cfg: TGOS block present, up to date
+  tgos-general-0: TGOS (Bazzite-based) (ostree:0) - General (developer) mode
+  tgos-general-1: TGOS (Bazzite-based) (ostree:1) - General (developer) mode
+  tgos-enroll-key: TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel (shown only under Secure Boot)
+/boot/efi/TGOS-KERNEL-KEY.cer: up to date
+
+=================== [13:54:05Z] 4: the migration needs the fsverity program
+absent: fsverity
+package fsverity-utils is not installed
++ echo '# programs the pin and its lab case use (absent ones are named)'
+# programs the pin and its lab case use (absent ones are named)
++ for b in sha256sum fsverity composefs-info mkcomposefs readlink /usr/lib/systemd/systemd-pcrextend
++ for b in sha256sum fsverity composefs-info mkcomposefs readlink /usr/lib/systemd/systemd-pcrextend
++ command -v fsverity
++ echo 'absent: fsverity'
+absent: fsverity
++ for b in sha256sum fsverity composefs-info mkcomposefs readlink /usr/lib/systemd/systemd-pcrextend
++ for b in sha256sum fsverity composefs-info mkcomposefs readlink /usr/lib/systemd/systemd-pcrextend
++ for b in sha256sum fsverity composefs-info mkcomposefs readlink /usr/lib/systemd/systemd-pcrextend
++ for b in sha256sum fsverity composefs-info mkcomposefs readlink /usr/lib/systemd/systemd-pcrextend
++ rpm -q dracut fsverity-utils composefs ostree
+package fsverity-utils is not installed
+(no [ex-integrity] section)
+--- fs-verity on a sample of objects, read with the FS_IOC_MEASURE_VERITY ioctl (read-only; collect-boot.sh's count needs the program):
+objects sampled: 500, with fs-verity: 0, errors by errno: {61: 443, 2: 56, 25: 1} (61 ENODATA = no fs-verity on the file)
+btrfs ro,relatime,seclabel,discard=async,space_cache=v2,subvolid=256,subvol=/root
+
+STOP at step 4 (HANDOFF-pinning-prototype.md): the image has no fsverity program, so the migration (fsverity enable on every object) cannot run as written.
+[lab 13:54:08] tgos-dev stopped
+##### e231-vm done 13:54:08
