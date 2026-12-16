@@ -22,7 +22,7 @@
 # - tgos-crash-reboot.conf: the initrd's systemd restarts instead of freezing when it crashes or cannot run the system's
 #   init, so a counted start (D-135) falls back to the previous version (KI-151). Named to sort after the base's
 #   system.conf.d files.
-# - tgos-panic-restart.service (D-130): on every start, kernel.panic becomes 10 s where it was 0, so a kernel panic
+# - tgos-panic-restart.service (D-130): on every start, kernel.panic becomes 30 s where it was 0, so a kernel panic
 #   (for example a system init that cannot be loaded) restarts the PC and the count goes on; the real root's
 #   tgos-panic-restart-end puts the system's own setting back once greenboot's check has passed.
 

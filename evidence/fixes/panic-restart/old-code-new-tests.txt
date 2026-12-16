@@ -34,4 +34,4 @@ FAILED tests/test_disk_health.py::test_the_initramfs_reads_the_sata_disks_and_th
 FAILED tests/test_disk_health.py::test_a_disk_asleep_at_the_start_is_not_woken_and_reads_unknown
 FAILED tests/test_disk_health.py::test_the_initramfs_runs_smartctl_only_to_read
 FAILED tests/test_pin_initrd_scripts.py::test_the_install_step_installs_and_starts_every_piece
-30 failed, 154 passed in 6.84s
+30 failed, 154 passed in 6.42s

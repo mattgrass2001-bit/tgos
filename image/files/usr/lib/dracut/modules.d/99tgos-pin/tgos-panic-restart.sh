@@ -1,5 +1,5 @@
 #!/bin/bash
-# TGOS (D-130): from the initramfs until this start's health check has passed, a kernel panic restarts the PC after 10 s
+# TGOS (D-130): from the initramfs until this start's health check has passed, a kernel panic restarts the PC after 30 s
 # instead of leaving it stopped on the panic. GRUB counts every start (D-135) and starts the previous version after four
 # counted starts that did not pass the check, but a PC that stays stopped is never started again unless somebody restarts it.
 # The case that made this necessary (release thread's review of PR 178): the system's init opens but cannot be loaded, for
@@ -15,7 +15,9 @@ export LC_ALL=C
 set -u
 PANIC=/proc/sys/kernel/panic
 MARK=/run/tgos-panic-restart
-WAIT=10
+# 30 s: long enough to scan the kernel's panic screen (a QR code, CONFIG_DRM_PANIC) with a phone, since nothing keeps the
+# panic's text after the restart (release thread's review); four counted starts then cost two minutes more than with 10 s.
+WAIT=30
 
 now=
 read -r now < "$PANIC" || now=

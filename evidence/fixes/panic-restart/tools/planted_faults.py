@@ -15,7 +15,7 @@ FAULTS = [
     (START, "no note for the real root", 'echo "$WAIT" > "$MARK" ||', 'true ||'),
     (START, "a failed setting not reported", "    exit 1\nfi\necho \"$WAIT\" > \"$MARK\"", "    exit 0\nfi\necho \"$WAIT\" > \"$MARK\""),
     (START, "a note although nothing was set", 'if ! echo "$WAIT" > "$PANIC"; then', 'echo "$WAIT" > "$MARK"\nif ! echo "$WAIT" > "$PANIC"; then'),
-    (START, "another wait than the note says", "WAIT=10\n", "WAIT=0\n"),
+    (START, "another wait than the note says", "WAIT=30\n", "WAIT=0\n"),
     (SUNIT, "a panic= parameter overruled", "ConditionKernelCommandLine=!panic\n", ""),
     (SUNIT, "protected starts only", "ConditionKernelCommandLine=!panic\n", "ConditionKernelCommandLine=!panic\nConditionKernelCommandLine=tgos.mode=protected\n"),
     (SUNIT, "after udev", "dracut-pre-udev.service systemd-udevd.service systemd-udev-trigger.service ",

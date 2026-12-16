@@ -1,4 +1,4 @@
-"""D-130: from the initramfs until greenboot's check has passed, a kernel panic restarts the PC after 10 s.
+"""D-130: from the initramfs until greenboot's check has passed, a kernel panic restarts the PC after 30 s.
 
 GRUB counts every start (D-135) and starts the previous version after four counted starts that did not pass greenboot's check.
 A kernel panic leaves a PC stopped (kernel.panic = 0, the kernel's default), so the count only went on when somebody restarted
@@ -6,7 +6,7 @@ the PC. The case found in the release thread's review of PR 178: the system's in
 one of its libraries is missing, KI-152), the new PID 1 ends at once and the kernel panics; systemd's CrashAction=reboot does
 not cover that, since the initramfs's systemd has already handed PID 1 over.
 
-tgos-panic-restart (initramfs, every start) sets kernel.panic to 10 where it is 0 and notes it in /run; tgos-panic-restart-end
+tgos-panic-restart (initramfs, every start) sets kernel.panic to 30 where it is 0 and notes it in /run; tgos-panic-restart-end
 (real root, after greenboot-success.target) puts the system's own setting back. These tests run both programs with stand-ins
 for /proc/sys/kernel/panic, /run and systemd-sysctl, and read the units, module-setup.sh, build.sh and greenboot's stored units.
 """
@@ -98,8 +98,8 @@ def _values(path: Path, key: str) -> list[str]:
 def test_a_kernel_panic_restarts_the_pc_from_the_initramfs_on(tmp_path):
     rc, said, panic, mark = start(tmp_path, "0")
     assert rc == 0, said
-    assert panic.read_text().strip() == "10" and mark.read_text().strip() == "10"
-    assert "restarts the PC after 10 s" in said
+    assert panic.read_text().strip() == "30" and mark.read_text().strip() == "30"
+    assert "restarts the PC after 30 s" in said
 
 
 @pytest.mark.parametrize("value", ["5", "-1", "30", "", "garbage"])
@@ -157,7 +157,7 @@ def test_the_initramfs_gets_the_program_and_starts_it(tmp_path):
 
 # --- the real root's part ------------------------------------------------------------------------------------------------------
 def test_after_the_check_the_systems_own_setting_comes_back(tmp_path):
-    rc, said, panic, mark, calls = end(tmp_path, "10", "10\n")
+    rc, said, panic, mark, calls = end(tmp_path, "30", "30\n")
     assert rc == 0, said
     assert panic.read_text().strip() == "0" and not mark.exists()
     assert calls.read_text().split() == ["--prefix=kernel.panic"]
@@ -165,20 +165,20 @@ def test_after_the_check_the_systems_own_setting_comes_back(tmp_path):
 
 def test_a_sysctl_d_setting_wins_over_the_kernels_default(tmp_path):
     """Bazzite's ramoops recipe writes kernel.panic = 5 to /etc/sysctl.d; it applies again, not 0."""
-    rc, said, panic, mark, calls = end(tmp_path, "10", "10\n", config="5")
+    rc, said, panic, mark, calls = end(tmp_path, "30", "30\n", config="5")
     assert rc == 0, said
     assert panic.read_text().strip() == "5" and "'5' again" in said
 
 
 def test_a_setting_changed_since_the_initramfs_is_left_alone(tmp_path):
-    rc, said, panic, mark, calls = end(tmp_path, "5", "10\n")
+    rc, said, panic, mark, calls = end(tmp_path, "5", "30\n")
     assert rc == 0, said
     assert panic.read_text().strip() == "5" and not calls.exists() and not mark.exists()
 
 
 def test_a_note_without_a_line_end_still_counts(tmp_path):
     """Review RP-3: `read` fails at the end of a file without a line end but has read the value."""
-    rc, said, panic, mark, calls = end(tmp_path, "10", "10")
+    rc, said, panic, mark, calls = end(tmp_path, "30", "30")
     assert rc == 0, said
     assert panic.read_text().strip() == "0" and calls.exists() and not mark.exists()
 
@@ -194,9 +194,9 @@ def test_the_real_root_part_may_write_kernel_parameters():
 
 
 def test_without_the_initramfs_note_nothing_happens(tmp_path):
-    rc, said, panic, mark, calls = end(tmp_path, "10", None)
+    rc, said, panic, mark, calls = end(tmp_path, "30", None)
     assert rc == 0, said
-    assert panic.read_text().strip() == "10" and not calls.exists()
+    assert panic.read_text().strip() == "30" and not calls.exists()
 
 
 @pytest.mark.parametrize("noted", ["0\n", "\n", "abc\n", "10 ; x\n", "-1\n", "99999\n", "１０\n"])
@@ -211,7 +211,7 @@ def test_both_parts_name_the_same_note_and_the_value_the_end_accepts():
     assert "\nMARK=/run/tgos-panic-restart\n" in start_text and "\nMARK=/run/tgos-panic-restart\n" in end_text
     wait = re.search(r"\nWAIT=(\d+)\n", start_text).group(1)
     pattern = re.search(r"\[\[ \$noted =~ (\S+) \]\]", end_text).group(1)
-    assert re.fullmatch(pattern, wait) and wait == "10"
+    assert re.fullmatch(pattern, wait) and wait == "30"
     assert "ConditionPathExists=/run/tgos-panic-restart" in _settings(END_UNIT)
 
 
