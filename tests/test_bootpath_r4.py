@@ -7,7 +7,8 @@ The regression tests fail on the pre-round-4 tree (/srv/tgos-lab/snap/pre-r4-202
 (evidence/fixes/round4/bootpath/r4b/counterfactual-*.txt); the guards marked 'stays failing' pass on both trees.
 Verdicts are compared with the genuine control appraised the same way, so other checks' rules cannot mask a change here.
 
-Genuine data: tests/vectors/tgos-dev-protected (TGOS 0.1.1 Protected Gaming Mode: shim 16.1-7 -> GRUB 2.12-83 -> kernel);
+Genuine data: tests/vectors/tgos-dev-protected (TGOS 0.1.1 Protected Gaming Mode: shim 16.1-7 -> GRUB 2.12-83 -> kernel) and
+tests/vectors/tgos-0.1.8-protected (TGOS 0.1.8, the same shim and GRUB, a newer kernel; every protected case runs on both);
 tests/vectors/fc45-mokmanager (round 4: Fedora 45 cloud boot on which shim 16.1-7 ran MokManager for a pending MOK
 request, the countdown expired and the boot continued: shim #31 -> MokManager #37 -> GRUB 2.12-81 #38 -> kernel #104;
 evidence/fixes/round4/bootpath/r4b/vm_mokmanager.log); tests/fixtures/shim/fedora-45-shim-x64-16.1-7.mmx64.efi.gz (the
@@ -44,6 +45,9 @@ from tgos.verifier.service import Verifier
 ROOT = Path(__file__).resolve().parents[1]
 VEC = ROOT / "tests" / "vectors"
 PROT = "tgos-dev-protected"
+PROT_018 = "tgos-0.1.8-protected"      # the genuine TGOS 0.1.8 Protected Gaming Mode boot (same shim and GRUB, kernel 7.3.6)
+# review RV18-5: every case built from a protected boot runs on both genuine vectors
+PROTECTED = [pytest.param(PROT, id="0.1.1"), pytest.param(PROT_018, id="0.1.8")]
 MMV = "fc45-mokmanager"
 SHIM = "9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f"   # Fedora 45 shim-x64 16.1-7
 MM = "e451b44e33891cbefa0fc09ce602f3b9a692c42933744779f34b134a9c91846c"     # its mmx64.efi (MokManager)
@@ -221,20 +225,22 @@ def ostree(tmp_path, monkeypatch):
     return {"tmp": tmp_path, "booted": booted, "newer": newer, "wk": WellKnownKeys.load(booted / "wellknown-keys")}
 
 
-def test_ff3_1_local_status_after_rollback_accepts_the_grub_another_installed_deployment_lists(ostree):
-    raw = S.raw_log(PROT)
+@pytest.mark.parametrize("vector", PROTECTED)
+def test_ff3_1_local_status_after_rollback_accepts_the_grub_another_installed_deployment_lists(ostree, vector):
+    raw = S.raw_log(vector)
     assert interp(raw).boot_apps[1].sha256 == GRUB_83
-    c = local_checks(PROT, raw, ostree["wk"])
+    c = local_checks(vector, raw, ostree["wk"])
     assert c["MB-2"].status == PASS and c["K-1"].status == PASS, (c["MB-2"].detail, c["K-1"].detail)
     build = measured.grub_allowlist_for(ostree["wk"]).match(GRUB_83)
     assert build is not None and "TGOS deployment default/2222bbbb.0" in build.label
 
 
-def test_ff3_1_without_another_deployment_the_unlisted_grub_is_named_with_the_bootupd_reason(ostree):
+@pytest.mark.parametrize("vector", PROTECTED)
+def test_ff3_1_without_another_deployment_the_unlisted_grub_is_named_with_the_bootupd_reason(ostree, vector):
     """Stays failing (fail closed) when no installed deployment lists it, but says what happened and what to do."""
     shutil.rmtree(ostree["newer"].parents[3])
-    raw = S.raw_log(PROT)
-    c = local_checks(PROT, raw, ostree["wk"])
+    raw = S.raw_log(vector)
+    c = local_checks(vector, raw, ostree["wk"])
     assert c["MB-2"].status == FAIL and c["K-1"].status == FAIL
     bp = measured.tgos_boot_path(interp(raw), ostree["wk"].shims, measured.grub_allowlist_for(ostree["wk"]))
     problem = next(p for p in bp.problems if GRUB_83 in p)            # names the build: its full Authenticode digest
@@ -250,7 +256,8 @@ def _full_entry(version: str) -> dict:
 
 @pytest.mark.parametrize("bad", [None, "foreign CA", "no package_url", "refused core-image object", "not json",
                                  "wrong format"])
-def test_ff3_1_etc_dropin_is_used_only_when_every_entry_passes_the_checks(ostree, bad):
+@pytest.mark.parametrize("vector", PROTECTED)
+def test_ff3_1_etc_dropin_is_used_only_when_every_entry_passes_the_checks(ostree, bad, vector):
     """Deployment N+1 is gone (pruned); the administrator listed the ESP's build in /etc/tgos/grub-allowlist.d."""
     shutil.rmtree(ostree["newer"].parents[3])
     entry = _full_entry("2.12-83.fc45")
@@ -266,7 +273,7 @@ def test_ff3_1_etc_dropin_is_used_only_when_every_entry_passes_the_checks(ostree
     dropin = ostree["tmp"] / "etc" / "tgos" / "grub-allowlist.d"
     dropin.mkdir(parents=True)
     (dropin / "local.json").write_text("{not json" if bad == "not json" else json.dumps(doc))
-    c = local_checks(PROT, S.raw_log(PROT), ostree["wk"])
+    c = local_checks(vector, S.raw_log(vector), ostree["wk"])
     allow = measured.grub_allowlist_for(ostree["wk"])
     if bad is None:
         assert c["MB-2"].status == PASS and c["K-1"].status == PASS, c["K-1"].detail
@@ -277,23 +284,26 @@ def test_ff3_1_etc_dropin_is_used_only_when_every_entry_passes_the_checks(ostree
         assert "local.json" in c["K-1"].detail                       # the skipped file is named in the problem
 
 
-def test_ff3_1_the_union_is_for_local_appraisal_on_ostree_only(ostree, monkeypatch, tmp_path):
+@pytest.mark.parametrize("vector", PROTECTED)
+def test_ff3_1_the_union_is_for_local_appraisal_on_ostree_only(ostree, monkeypatch, tmp_path, vector):
     """Stays failing: no /run/ostree-booted (a verifier host) or an appraiser pinned to its own data directory never
     picks up other allowlists."""
-    raw = S.raw_log(PROT)
+    raw = S.raw_log(vector)
     monkeypatch.setattr(measured, "OSTREE_BOOTED", tmp_path / "absent", raising=False)
-    assert local_checks(PROT, raw, ostree["wk"])["K-1"].status == FAIL
+    assert local_checks(vector, raw, ostree["wk"])["K-1"].status == FAIL
     monkeypatch.setattr(measured, "OSTREE_BOOTED", ostree["tmp"] / "run" / "ostree-booted", raising=False)
     pinned = installed_data(tmp_path / "verifier", ("2.12-81.fc45",))   # e.g. tgos verifier --wellknown <dir>
-    assert local_checks(PROT, raw, WellKnownKeys.load(pinned / "wellknown-keys"))["K-1"].status == FAIL
+    assert local_checks(vector, raw, WellKnownKeys.load(pinned / "wellknown-keys"))["K-1"].status == FAIL
 
 
-def test_ff3_1_remote_verifier_names_the_unlisted_grub(vfy):
+@pytest.mark.parametrize("vector", PROTECTED)
+def test_ff3_1_remote_verifier_names_the_unlisted_grub(vfy, vector):
     """G1: the ESP holds a Fedora-signed GRUB build the verifier does not list. Stays failing, with a specific text."""
-    raw = S.raw_log(PROT)
-    g = tcg.parse(raw).events[37 - 1]
+    raw = S.raw_log(vector)
+    gi = interp(raw).boot_apps[1].index                                    # GRUB: #37 in both vectors
+    g = tcg.parse(raw).events[gi - 1]
     other = hashlib.sha256(b"Fedora 45 grub2-efi-x64 2.12-84.fc45 (not yet listed)").hexdigest()
-    res = honest(vfy, PROT, S.rewrite(raw, replace={37: app(g.data, other)}))
+    res = honest(vfy, vector, S.rewrite(raw, replace={gi: app(g.data, other)}))
     c = S.by_id(res)
     assert c["MB-2"]["status"] == FAIL and c["K-1"]["status"] == FAIL
     problems = c["K-1"]["evidence"]["boot_path"]["problems"]
@@ -308,13 +318,14 @@ HARMLESS = ["initcall_blacklist=acpi_cpufreq_init", "initcall_blacklist=simpledr
 
 
 @pytest.mark.parametrize("extra", HARMLESS)
-def test_ff3_3_harmless_parameters_on_the_protected_entry_pass(vfy, extra):
-    control = honest(vfy, PROT, S.raw_log(PROT))
-    res = honest(vfy, PROT, with_kargs(PROT, extra), extra)
+@pytest.mark.parametrize("vector", PROTECTED)
+def test_ff3_3_harmless_parameters_on_the_protected_entry_pass(vfy, extra, vector):
+    control = honest(vfy, vector, S.raw_log(vector))
+    res = honest(vfy, vector, with_kargs(vector, extra), extra)
     c = S.by_id(res)
     assert c["MB-2"]["status"] == PASS and c["K-6"]["status"] == PASS, (c["MB-2"]["detail"], c["K-6"]["detail"])
     assert same_verdict(res, control) and verdict(control)["state"] == "met_on_virtual_tpm", verdict(res)
-    seal = measured.ima_seal_params(interp(with_kargs(PROT, extra)).kernel_cmdline)
+    seal = measured.ima_seal_params(interp(with_kargs(vector, extra)).kernel_cmdline)
     assert seal.all() == [] and seal.ignored, seal
 
 
@@ -329,12 +340,13 @@ STILL_FAILING = {"initcall_blacklist=pci_iommu_init": "initcall_blacklist=pci_io
 
 
 @pytest.mark.parametrize("extra", list(STILL_FAILING))
-def test_ff3_3_other_initcalls_and_effective_weak_hashes_still_fail_with_a_kargs_remediation(vfy, extra):
+@pytest.mark.parametrize("vector", PROTECTED)
+def test_ff3_3_other_initcalls_and_effective_weak_hashes_still_fail_with_a_kargs_remediation(vfy, extra, vector):
     """Stays failing (MB-2 and K-6); the new part is the remediation that names the parameter to delete."""
-    res = honest(vfy, PROT, with_kargs(PROT, extra), extra)
+    res = honest(vfy, vector, with_kargs(vector, extra), extra)
     c = S.by_id(res)
     assert c["MB-2"]["status"] == FAIL and c["K-6"]["status"] == FAIL and verdict(res)["state"] == "not_met"
-    seal = measured.ima_seal_params(interp(with_kargs(PROT, extra)).kernel_cmdline)
+    seal = measured.ima_seal_params(interp(with_kargs(vector, extra)).kernel_cmdline)
     token = STILL_FAILING[extra]
     finding = next(f for f in seal.all() if f.startswith(token + ":"))
     assert f"rpm-ostree kargs --delete={token}" in remediation(finding)
@@ -429,8 +441,8 @@ def test_ff3_4_malformed_mokmanager_records_are_rejected_by_the_loader(tmp_path,
 
 
 # === FF3-6: firmware applications and boot attempts before shim ======================================================
-def _preshim(case: str) -> bytes:
-    raw = S.raw_log(PROT)
+def _preshim(case: str, vm: str = PROT) -> bytes:
+    raw = S.raw_log(vm)
     calling = first(raw, lambda e: e.pcr == 4 and e.type == tcg.EV_EFI_ACTION)
     db_auth = first(raw, lambda e: e.pcr == 7 and e.type == tcg.EV_EFI_VARIABLE_AUTHORITY)
     if case == "setup/boot-menu application (UiApp) before 'Calling'":
@@ -442,11 +454,12 @@ def _preshim(case: str) -> bytes:
 
 @pytest.mark.parametrize("case", ["setup/boot-menu application (UiApp) before 'Calling'",
                                   "boot option that ran and returned, then TGOS"])
-def test_ff3_6_firmware_events_before_shim_are_named_as_such_and_k1_still_fails(vfy, case):
-    raw = _preshim(case)
+@pytest.mark.parametrize("vector", PROTECTED)
+def test_ff3_6_firmware_events_before_shim_are_named_as_such_and_k1_still_fails(vfy, case, vector):
+    raw = _preshim(case, vector)
     mb = interp(raw)
     assert mb.anomalies == [], mb.anomalies             # not 'post-boot PCR extension': PCR 4 order is TPM-bound
-    res = honest(vfy, PROT, raw)
+    res = honest(vfy, vector, raw)
     c = S.by_id(res)
     assert c["K-1"]["status"] == FAIL and c["MB-2"]["status"] == FAIL and verdict(res)["state"] == "not_met"
     assert measured.P_PRESHIM in c["MB-2"]["detail"] and measured.P_PRESHIM in c["K-1"]["detail"]
@@ -457,11 +470,12 @@ def test_ff3_6_firmware_events_before_shim_are_named_as_such_and_k1_still_fails(
 
 @pytest.mark.parametrize("marker", ["EV_OMIT_BOOT_DEVICE_EVENTS replaces 'Calling'", "PFP 1.06 'Booting to <Boot####>'",
                                     "EV_ACTION 'Returned Ready to Boot'"])
-def test_ff3_6_pfp_boot_manager_markers_before_any_application_are_not_applications(vfy, marker):
+@pytest.mark.parametrize("vector", PROTECTED)
+def test_ff3_6_pfp_boot_manager_markers_before_any_application_are_not_applications(vfy, marker, vector):
     """PFP 1.06 r52: EV_OMIT_BOOT_DEVICE_EVENTS ('BOOT ATTEMPTS OMITTED', Table 9) is measured once instead of the
     per-attempt 'Calling ...', every UEFI application is still measured (3.3.4.5); 'Booting to <Boot####> Option'
     (Table 30) and 'Returned Ready to Boot' (Table 29) are PCR 4 boot-manager strings. Classified by digest."""
-    raw = S.raw_log(PROT)
+    raw = S.raw_log(vector)
     calling = first(raw, lambda e: e.pcr == 4 and e.type == tcg.EV_EFI_ACTION)
     if marker.startswith("EV_OMIT"):
         log = S.rewrite(raw, replace={calling: S.tcg_event(4, tcg.EV_OMIT_BOOT_DEVICE_EVENTS, b"BOOT ATTEMPTS OMITTED")})
@@ -469,33 +483,34 @@ def test_ff3_6_pfp_boot_manager_markers_before_any_application_are_not_applicati
         log = S.rewrite(raw, insert_before={calling + 1: action(4, b"Booting to Boot0001 Option")})
     else:
         log = S.rewrite(raw, insert_before={calling: action(4, b"Returned Ready to Boot", tcg.EV_ACTION)})
-    control = honest(vfy, PROT, raw)
-    res = honest(vfy, PROT, log)
+    control = honest(vfy, vector, raw)
+    res = honest(vfy, vector, log)
     c = S.by_id(res)
     assert c["MB-2"]["status"] == PASS and c["K-1"]["status"] == PASS, (c["MB-2"]["detail"], c["K-1"]["detail"])
     assert same_verdict(res, control)
     assert [a.sha256 for a in interp(log).boot_apps] == [a.sha256 for a in interp(raw).boot_apps]   # shim, GRUB, kernel
 
 
-@pytest.mark.parametrize("case", ["marker after the kernel", "preloader relabelled as 'Booting to'",
-                                  "UKI boot with an application before shim"])
-def test_ff3_6_guards(case):
+@pytest.mark.parametrize("case,vector", [
+    pytest.param(c, v.values[0], id=f"{c}-{v.id}") for c in ("marker after the kernel", "preloader relabelled as 'Booting to'")
+    for v in PROTECTED] + [pytest.param("UKI boot with an application before shim", None, id="UKI boot with an application before shim")])
+def test_ff3_6_guards(case, vector):
     """Guards (stay failing): a marker after the kernel is post-boot tampering; a 'Booting to' text whose digest is not
     that string's hash is an application; off the GRUB path pre-shim markers stay an MB-2 anomaly (FF3-6 wording)."""
     if case == "marker after the kernel":
-        raw = S.raw_log(PROT) + action(4, CALLING)
+        raw = S.raw_log(vector) + action(4, CALLING)
         mb = interp(raw)
         bp = measured.tgos_boot_path(mb, S.WK.shims, measured.grub_allowlist())
         assert mb.anomalies and any(measured.P_ACTION_AFTER_KERNEL in p for p in bp.problems)
         assert "tampering" in remediation(next(p for p in bp.problems if measured.P_ACTION_AFTER_KERNEL in p))
-        c = local_checks(PROT, raw, S.WK)
+        c = local_checks(vector, raw, S.WK)
     elif case == "preloader relabelled as 'Booting to'":
-        raw = S.raw_log(PROT)
+        raw = S.raw_log(vector)
         calling = first(raw, lambda e: e.pcr == 4 and e.type == tcg.EV_EFI_ACTION)
         pre = S.tcg_event(4, tcg.EV_EFI_ACTION, b"Booting to Boot0001 Option", b"unsigned pre-loader image")
         raw = S.rewrite(raw, insert_before={calling + 1: pre})
         assert interp(raw).boot_apps[0].type_name == "EV_EFI_ACTION"         # its digest is not the string's hash
-        c = local_checks(PROT, raw, S.WK)
+        c = local_checks(vector, raw, S.WK)
         assert "unknown first-stage boot application" in c["K-1"].detail
     else:
         raw = S.raw_log("fc45-uki")
@@ -510,8 +525,8 @@ def test_ff3_6_guards(case):
 
 # === FF3-8: PCR 7 SPDM device policy and device authority (TCG PFP 1.06) ============================================
 def _spdm_boot(policy_where: str = "before separator", authority_name: tuple[str, str] = (DEVDB_GUID, "devdb"),
-               authority_type: int = EV_SPDM_AUTHORITY, der: bytes | None = None) -> bytes:
-    raw = S.raw_log(PROT)
+               authority_type: int = EV_SPDM_AUTHORITY, der: bytes | None = None, vm: str = PROT) -> bytes:
+    raw = S.raw_log(vm)
     der = der or device_cert_der()
     sep7 = first(raw, lambda e: e.pcr == 7 and e.type == tcg.EV_SEPARATOR)
     db_auth = first(raw, lambda e: e.pcr == 7 and e.type == tcg.EV_EFI_VARIABLE_AUTHORITY)
@@ -524,8 +539,9 @@ def _spdm_boot(policy_where: str = "before separator", authority_name: tuple[str
     return S.rewrite(raw, insert_before=ins)
 
 
-def test_ff3_8_spdm_device_policy_and_authority_are_bound_and_evaluated_not_anomalies(vfy):
-    raw = _spdm_boot()
+@pytest.mark.parametrize("vector", PROTECTED)
+def test_ff3_8_spdm_device_policy_and_authority_are_bound_and_evaluated_not_anomalies(vfy, vector):
+    raw = _spdm_boot(vm=vector)
     mb = interp(raw)
     assert mb.anomalies == [] and mb.pcr7_unexplained == [] and mb.unbound_events == []
     assert len(mb.spdm_device_policy) == 1 and "1 signature entry" in mb.spdm_device_policy[0]
@@ -533,8 +549,8 @@ def test_ff3_8_spdm_device_policy_and_authority_are_bound_and_evaluated_not_anom
     assert all(a.variable != "devdb" for a in mb.authorities)            # never counted as a boot authority
     warn = measured.device_authority_warning(mb, S.WK)
     assert "CN=TGOS test SPDM device CA" in warn and "not a well-known key" in warn and "Epic has not said" in warn
-    control = honest(vfy, PROT, S.raw_log(PROT))
-    res = honest(vfy, PROT, raw)
+    control = honest(vfy, vector, S.raw_log(vector))
+    res = honest(vfy, vector, raw)
     c = S.by_id(res)
     assert c["MB-2"]["status"] == PASS and c["K-1"]["status"] == PASS and c["SB-2"]["status"] != FAIL, c["SB-2"]["detail"]
     assert same_verdict(res, control), verdict(res)
@@ -542,22 +558,23 @@ def test_ff3_8_spdm_device_policy_and_authority_are_bound_and_evaluated_not_anom
 
 @pytest.mark.parametrize("case", ["db authority relabelled as an SPDM device authority", "devdb policy after the separator",
                                   "SPDM event whose data contradicts its digest"])
-def test_ff3_8_guards(case):
+@pytest.mark.parametrize("vector", PROTECTED)
+def test_ff3_8_guards(case, vector):
     """Guards (stay failing): the digest-bound variable name decides, so a 'db' authority cannot hide behind the SPDM
     type; the device policy is configuration measured before the separator; unbound data is never read."""
     if case.startswith("db authority"):
-        raw = _spdm_boot(authority_name=(uefi.EFI_IMAGE_SECURITY_DATABASE, "db"))
+        raw = _spdm_boot(authority_name=(uefi.EFI_IMAGE_SECURITY_DATABASE, "db"), vm=vector)
     elif case.startswith("devdb policy"):
-        raw = _spdm_boot(policy_where="after separator")
+        raw = _spdm_boot(policy_where="after separator", vm=vector)
     else:
-        raw = _spdm_boot()
+        raw = _spdm_boot(vm=vector)
         r = recs(raw)
         idx = first(raw, lambda e: e.type == EV_SPDM_AUTHORITY)
         rec = bytearray(r[idx])
         rec[-1] ^= 0xFF                                                   # data no longer what was hashed
         raw = S.rewrite(raw, replace={idx: bytes(rec)})
     mb = interp(raw)
-    c = local_checks(PROT, raw, S.WK)
+    c = local_checks(vector, raw, S.WK)
     assert mb.anomalies or mb.unbound_events
     assert c["MB-2"].status == FAIL, (case, c["MB-2"].detail)
     if not case.startswith("devdb policy"):

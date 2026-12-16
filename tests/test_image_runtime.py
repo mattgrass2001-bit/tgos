@@ -8,6 +8,10 @@ IMG-3  tgos-protected-sysctl uses a target only if it resolves below /proc/sys a
 L4     pre-drop CAP_SYS_RAWIO holders are recorded as pid, comm (printable only) and start time.
 L5     the hardening script's cost paragraph names programs with a forced cap_sys_rawio file capability.
 
+Review RV18-5: the tests of tgos-protected-sysctl read the genuine protected /proc/cmdline of TGOS 0.1.1 and of TGOS 0.1.8
+(tests/vectors/tgos-0.1.8-protected/runtime.txt: more protected parameters, kernel 7.3.6); the `fake` fixture runs each of
+them on both (ids 0.1.1 and 0.1.8). The tests of units, scripts' text and the hardening script's pieces do not use a vector.
+
 The hardening script itself is not run here (it re-executes PID 1): its JSON writer and its read-only /proc scan run
 in isolation. The scripts are loaded from image/files of this tree, or from $TGOS_TEST_IMAGE_FILES (counterfactual
 runs against another tree).
@@ -35,8 +39,9 @@ SYSCTL_SCRIPT = FILES / "usr/libexec/tgos/tgos-protected-sysctl"
 HARDENING_SCRIPT = FILES / "usr/libexec/tgos/tgos-protected-hardening"
 UNITS = FILES / "usr/lib/systemd/system"
 BOOT_ID = "0b5e1d0c-6a7e-4c1a-9d43-5f2e8a7b9c10"
-# the genuine TGOS 0.1.1 protected command line (tests/vectors/tgos-dev-protected/runtime.txt)
-PROTECTED_LINE = (REPO / "tests/vectors/tgos-dev-protected/runtime.txt").read_text().splitlines()[1]
+# the genuine protected command lines (runtime.txt, line 2) of TGOS 0.1.1 and of TGOS 0.1.8 (review RV18-5)
+PROTECTED_LINES = {name: (REPO / "tests/vectors" / vec / "runtime.txt").read_text().splitlines()[1]
+                   for name, vec in (("0.1.1", "tgos-dev-protected"), ("0.1.8", "tgos-0.1.8-protected"))}
 MEASURED = [("kernel.kexec_load_disabled", "1"), ("kernel.yama.ptrace_scope", "1"), ("kernel.kptr_restrict", "1"),
             ("kernel.dmesg_restrict", "1"), ("kernel.unprivileged_bpf_disabled", "1"), ("kernel.perf_event_paranoid", "2")]
 
@@ -56,9 +61,11 @@ def load_sysctl_script(script: Path = SYSCTL_SCRIPT):
         sys.dont_write_bytecode = saved_flag
 
 
-@pytest.fixture
-def fake(tmp_path):
-    """/proc/sys as booted (systemd-sysctl has already lowered ptrace_scope to Bazzite's 0), /proc/cmdline, /run."""
+@pytest.fixture(params=list(PROTECTED_LINES))
+def fake(tmp_path, request):
+    """/proc/sys as booted (systemd-sysctl has already lowered ptrace_scope to Bazzite's 0), /proc/cmdline, /run.
+    f["line"] is the genuine protected command line of the vector this run is for (0.1.1 or 0.1.8)."""
+    line = PROTECTED_LINES[request.param]
     ps = tmp_path / "proc_sys"
     values = {"kernel/yama/ptrace_scope": "0", "kernel/kptr_restrict": "1", "kernel/dmesg_restrict": "1",
               "kernel/kexec_load_disabled": "1", "kernel/unprivileged_bpf_disabled": "1",
@@ -68,11 +75,11 @@ def fake(tmp_path):
         (ps / rel).parent.mkdir(parents=True, exist_ok=True)
         (ps / rel).write_text(v + "\n")
     cmdline = tmp_path / "cmdline"
-    cmdline.write_text(PROTECTED_LINE + "\n")
+    cmdline.write_text(line + "\n")
     run = tmp_path / "run"
     return {"proc_sys": ps, "cmdline": cmdline, "out": run / "tgos" / "protected-sysctl.json",
             "dropin": run / "sysctl.d" / "99-tgos-protected.conf", "boot_id": ps / "kernel/random/boot_id",
-            "tmp": tmp_path}
+            "tmp": tmp_path, "line": line}
 
 
 def run_sysctl(mod, f, line=None):
@@ -149,7 +156,7 @@ def test_sysctl_rerun_restores_and_is_idempotent(fake):
 
 def test_sysctl_dropin_uses_the_last_occurrence_and_only_values_in_force(fake):
     mod = load_sysctl_script()
-    line = (PROTECTED_LINE + " sysctl.kernel.yama.ptrace_scope=2 sysctl.vm.no_such_knob=1 "
+    line = (fake["line"] + " sysctl.kernel.yama.ptrace_scope=2 sysctl.vm.no_such_knob=1 "
             'sysctl.net.ipv4.ip_local_port_range="32768 60999" sysctl.kernel.foo= sysctl.kernel.bar')
     rc, doc = run_sysctl(mod, fake, line)
     lines = dropin_lines(fake)
@@ -164,7 +171,7 @@ def test_sysctl_dropin_uses_the_last_occurrence_and_only_values_in_force(fake):
 
 def test_sysctl_general_boot_writes_no_dropin(fake):
     mod = load_sysctl_script()
-    rc, doc = run_sysctl(mod, fake, PROTECTED_LINE.replace("tgos.mode=protected", "tgos.mode=general"))
+    rc, doc = run_sysctl(mod, fake, fake["line"].replace("tgos.mode=protected", "tgos.mode=general"))
     assert rc == 0 and doc["result"] == "not-protected" and doc["boot_id"] == BOOT_ID
     assert not fake["dropin"].exists()
     assert (fake["proc_sys"] / "kernel/yama/ptrace_scope").read_text() == "0\n"
@@ -174,7 +181,7 @@ def test_sysctl_protected_anywhere_on_the_line_like_the_unit_condition(fake):
     """The unit runs when ConditionKernelCommandLine=tgos.mode=protected matches ANY word; the script used to apply
     nothing when a later tgos.mode= followed. It now uses the unit's (and tgos-protected-hardening's) rule."""
     mod = load_sysctl_script()
-    rc, doc = run_sysctl(mod, fake, PROTECTED_LINE + " tgos.mode=general")
+    rc, doc = run_sysctl(mod, fake, fake["line"] + " tgos.mode=general")
     assert rc == 0 and doc["result"] == "ok"
     assert (fake["proc_sys"] / "kernel/yama/ptrace_scope").read_text() == "1\n"
 
@@ -218,7 +225,7 @@ def test_sysctl_refuses_targets_outside_proc_sys(fake):
     victim.write_text("original\n")
     assert "." not in str(victim)
     word = "sysctl." + str(victim).replace("/", ".")            # 'sysctl..tmp.pytest-....victim'
-    rc, doc = run_sysctl(mod, fake, PROTECTED_LINE + f" {word}=pwned")
+    rc, doc = run_sysctl(mod, fake, fake["line"] + f" {word}=pwned")
     assert victim.read_text() == "original\n"
     assert not any(i.get("after") == "pwned" for i in doc["applied"])
     assert "pwned" not in fake["dropin"].read_text()

@@ -1,7 +1,9 @@
 """Round 4b, verdict engineer: DV-R02, DV-R04, DV-R04b, DV-R05, DV-R08, P-MM, FF3-6 rest, FF3-8 rest, P-MUT and the DV-R01
 wording (evidence/fixes/round4b/lead-brief.md; findings and repros: evidence/fixes/round4/review-summary.md).
 
-Genuine data: tests/vectors/tgos-dev-protected re-measured exactly as GRUB measures an edited entry (both PCR 8 events, the
+Genuine data: tests/vectors/tgos-dev-protected (TGOS 0.1.1) and, review RV18-5, tests/vectors/tgos-0.1.8-protected (TGOS
+0.1.8): the `vector` fixture (ids 0.1.1 and 0.1.8) runs every test that builds a case from a protected vector on both. Each
+is re-measured exactly as GRUB measures an edited entry (both PCR 8 events, the
 IMA boot_aggregate and PCR 10 recomputed - an honest boot of that line), appraised by the REAL Verifier (only the TPM's key
 handling is simulated, VIRTUAL anchor), and tests/vectors/fc45-mokmanager. The larger parameter tables run evaluate() on a
 GRUB-shaped log of the line (tests/test_cmdline_semantics.py).
@@ -35,6 +37,14 @@ from tgos.status import collectors
 MARK = "tgos.mode=protected"
 PROTECTED_ARGV = cs.STOCK_ARGV + cs.PROTECTED
 GENERAL_ARGV = cs.STOCK_ARGV + cs.without("tgos.mode")      # TGOS's kargs without the marker: "judged like any distribution"
+
+
+@pytest.fixture(params=[pytest.param(B.PROT, id="0.1.1"), pytest.param(B.PROT_018, id="0.1.8")])
+def vector(request, monkeypatch):
+    """One genuine protected vector: test_verdict_r4's helpers (VM, VEC) and this module's appraise_line read it."""
+    monkeypatch.setattr(R, "VM", request.param)
+    monkeypatch.setattr(R, "VEC", S.VEC / request.param)
+    return request.param
 
 
 # --- helpers -----------------------------------------------------------------------------------------------------------
@@ -92,7 +102,7 @@ def assert_counted(argv: list[str], word: str, mode: str = "remote"):
 KEXEC = "initcall_blacklist=kexec_core_sysctl_init"
 
 
-def test_dv_r02_control_without_the_marker_the_line_is_judged_like_any_distribution(harness):
+def test_dv_r02_control_without_the_marker_the_line_is_judged_like_any_distribution(harness, vector):
     """[control]"""
     res = appraise_line(harness, remove=[MARK])
     assert R.verdict(res)["state"] == "met_on_virtual_tpm" and S.by_id(res)["PM-2"]["status"] == NA
@@ -100,7 +110,7 @@ def test_dv_r02_control_without_the_marker_the_line_is_judged_like_any_distribut
 
 @pytest.mark.parametrize("word", [KEXEC, "initcall-blacklist=kexec_core_sysctl_init",
                                   "initcall_blacklist=acpi_cpufreq_init,kexec_core_sysctl_init"])
-def test_dv_r02_blacklisted_kexec_sysctl_registration_fails_k4_and_k6_without_the_marker(harness, word):
+def test_dv_r02_blacklisted_kexec_sysctl_registration_fails_k4_and_k6_without_the_marker(harness, word, vector):
     """Round 4 (live, honest agent): kexec stayed enabled - the measured sysctl is 'not found' because the late initcall
     that registers it was skipped - while K-4 passed (the running value is absent) and the verdict was met."""
     res = appraise_line(harness, remove=[MARK], append=[word])           # honest agent: kexec_load_disabled not reported
@@ -185,7 +195,7 @@ PID1_ARGV = ["--unit x", "--unit=rescue.target", "--un x", "--confirm-spawn", "-
 
 
 @pytest.mark.parametrize("extra", ["--unit x", "--confirm-spawn", "--crash-shell", "container=x"])
-def test_dv_r04_pid1_words_on_the_genuine_protected_line_are_not_met(harness, extra):
+def test_dv_r04_pid1_words_on_the_genuine_protected_line_are_not_met(harness, extra, vector):
     res = R.appraise_vector(harness, extra, runtime=dict(R.runtime_txt(extra), **P.enforcement_ok(R.remeasure(extra)[3])))
     c, v = S.by_id(res), R.verdict(res)
     assert c["PM-2"]["status"] == PASS                                   # an honest (or lying) agent reports the lock fine
@@ -265,7 +275,7 @@ def test_dv_r04b_equivalents_count_on_every_line(word):
 @pytest.mark.parametrize("extra", ["nopti", "mitigations=off,", "noefi", "norandmaps", "sysctl.kernel.randomize_va_space=0",
                                    "efi=no_disable_early_pci_dma,disable_early_pci_dma", "rodata=off rodata=x",
                                    "mitigations=off mitigations=auto"])
-def test_dv_r04b_equivalents_on_the_genuine_protected_line_are_not_met(harness, extra):
+def test_dv_r04b_equivalents_on_the_genuine_protected_line_are_not_met(harness, extra, vector):
     res = R.appraise_vector(harness, extra)
     v = R.verdict(res)
     assert S.by_id(res)["K-6"]["status"] == FAIL and v["state"] == "not_met" and v["failing"] == ["K-6"], (extra, v)
@@ -367,7 +377,7 @@ GOOD = {"pid": 467, "comm": "plymouthd"}
     (["467"], [], UNKNOWN, "a malformed holder record"),
     ([{"pid": 467, "starttime": {}}], [], UNKNOWN, "a malformed holder record"),
 ])
-def test_dv_r05_malformed_holder_records_give_a_result(harness, hard, live, status, text):
+def test_dv_r05_malformed_holder_records_give_a_result(harness, hard, live, status, text, vector):
     res = R.appraise_vector(harness, runtime=dict(R.runtime_txt(), **_facts(hard, live)))
     c, v = S.by_id(res), R.verdict(res)
     assert c["PM-2"]["status"] == status and text in c["PM-2"]["detail"], c["PM-2"]["detail"]
@@ -491,8 +501,8 @@ def test_p_mm_a_mokmanager_boot_names_grub_and_mokmanager_in_their_places(harnes
         assert "2.12-81.fc45 (PCR 4 #37)" not in detail and "#31, #37, #104" not in detail, (cid, detail)
 
 
-def test_p_mm_an_ordinary_boot_names_shim_grub_and_kernel(harness):
-    c = S.by_id(B.honest(harness, B.PROT, S.raw_log(B.PROT)))
+def test_p_mm_an_ordinary_boot_names_shim_grub_and_kernel(harness, vector):
+    c = S.by_id(B.honest(harness, vector, S.raw_log(vector)))
     for cid in ("MB-2", "K-1"):
         assert "shim (PCR 4 #31)" in c[cid]["detail"] and "2.12-83.fc45 (#37)" in c[cid]["detail"], c[cid]["detail"]
         assert "MokManager" not in c[cid]["detail"]
@@ -504,8 +514,8 @@ TAMPER_WORDS = ("extended after", "does not back", "post-boot PCR extension")
 
 @pytest.mark.parametrize("case", ["setup/boot-menu application (UiApp) before 'Calling'",
                                   "boot option that ran and returned, then TGOS"])
-def test_ff3_6_mb2_does_not_frame_firmware_applications_before_shim_as_post_boot_extension(harness, case):
-    c = S.by_id(B.honest(harness, B.PROT, B._preshim(case)))["MB-2"]
+def test_ff3_6_mb2_does_not_frame_firmware_applications_before_shim_as_post_boot_extension(harness, case, vector):
+    c = S.by_id(B.honest(harness, vector, B._preshim(case, vector)))["MB-2"]
     assert c["status"] == FAIL and measured.P_PRESHIM in c["detail"] and "Boot TGOS directly" in c["remediation"]
     assert not any(w in c["detail"] for w in TAMPER_WORDS), c["detail"]
 
@@ -518,19 +528,19 @@ def test_ff3_6_mb2_does_not_frame_an_unlisted_mokmanager_as_post_boot_extension(
     assert not any(w in c["detail"] for w in TAMPER_WORDS), c["detail"]
 
 
-def test_ff3_6_mb2_does_not_frame_a_rollback_as_post_boot_extension(ostree):       # noqa: F811
+def test_ff3_6_mb2_does_not_frame_a_rollback_as_post_boot_extension(ostree, vector):       # noqa: F811
     import shutil
     shutil.rmtree(ostree["newer"].parents[3])                        # no installed deployment lists the ESP's newer GRUB
-    c = B.local_checks(B.PROT, S.raw_log(B.PROT), ostree["wk"])["MB-2"]
+    c = B.local_checks(vector, S.raw_log(vector), ostree["wk"])["MB-2"]
     assert c.status == FAIL and measured.P_GRUB_ROLLBACK in c.detail and "never downgrades" in c.remediation
     assert not any(w in c.detail for w in TAMPER_WORDS), c.detail
 
 
 # === FF3-8 rest: SB-2 discloses SPDM device authorities ================================================================
-def test_ff3_8_sb2_warns_about_spdm_device_authorities_and_the_verdict_stays(harness):
-    control = B.honest(harness, B.PROT, S.raw_log(B.PROT))
+def test_ff3_8_sb2_warns_about_spdm_device_authorities_and_the_verdict_stays(harness, vector):
+    control = B.honest(harness, vector, S.raw_log(vector))
     assert S.by_id(control)["SB-2"]["status"] == PASS and S.by_id(control)["SB-2"]["remediation"] == ""
-    res = B.honest(harness, B.PROT, B._spdm_boot())
+    res = B.honest(harness, vector, B._spdm_boot(vm=vector))
     sb2 = S.by_id(res)["SB-2"]
     assert sb2["status"] == WARN and "CN=TGOS test SPDM device CA" in sb2["detail"], sb2["detail"]
     assert "not the boot chain" in sb2["detail"] and "SPDM" in sb2["remediation"] and "option ROM" not in sb2["remediation"]
@@ -538,13 +548,13 @@ def test_ff3_8_sb2_warns_about_spdm_device_authorities_and_the_verdict_stays(har
     assert S.by_id(res)["K-1"]["status"] == PASS and B.same_verdict(res, control)
 
 
-def test_ff3_8_sb2_discloses_them_even_if_the_warning_function_is_missing_or_fails(monkeypatch):
+def test_ff3_8_sb2_discloses_them_even_if_the_warning_function_is_missing_or_fails(monkeypatch, vector):
     def boom(*a, **k):
         raise RuntimeError("x")
     for patch in (lambda: monkeypatch.delattr(measured, "device_authority_warning"),
                   lambda: monkeypatch.setattr(measured, "device_authority_warning", boom, raising=False)):
         patch()
-        c = B.local_checks(B.PROT, B._spdm_boot(), S.WK)["SB-2"]
+        c = B.local_checks(vector, B._spdm_boot(vm=vector), S.WK)["SB-2"]
         assert c.status == WARN and "1 SPDM device authority in PCR 7" in c.detail, c.detail
 
 
@@ -570,7 +580,7 @@ def test_p_mut_v16_k9_requires_dmesg_restrict_apart_from_drift():
     assert c["K-9"].status == PASS, c["K-9"].detail
 
 
-def test_p_mut_v23_mb2_and_k1_use_the_boot_path_remediation(harness, monkeypatch):
+def test_p_mut_v23_mb2_and_k1_use_the_boot_path_remediation(harness, monkeypatch, vector):
     """V23 made checks.py ignore measured.boot_problem_remediation(). MB-2 and K-1 must carry ITS text for a problem
     measured.py explains, and pass it the raw problem string."""
     asked = []
@@ -579,12 +589,12 @@ def test_p_mut_v23_mb2_and_k1_use_the_boot_path_remediation(harness, monkeypatch
         asked.append(problem)
         return "SENTINEL remediation" if measured.P_PRESHIM in problem else None
     real = measured.boot_problem_remediation
-    raw = B._preshim("boot option that ran and returned, then TGOS")
-    c = S.by_id(B.honest(harness, B.PROT, raw))
+    raw = B._preshim("boot option that ran and returned, then TGOS", vector)
+    c = S.by_id(B.honest(harness, vector, raw))
     expected = checks.with_bitlocker_note(real(next(p for p in c["K-1"]["evidence"]["boot_path"]["problems"] if measured.P_PRESHIM in p)))
     assert expected and c["MB-2"]["remediation"] == expected and c["K-1"]["remediation"] == expected
     monkeypatch.setattr(measured, "boot_problem_remediation", sentinel)
-    c = S.by_id(B.honest(harness, B.PROT, raw))
+    c = S.by_id(B.honest(harness, vector, raw))
     assert c["MB-2"]["remediation"] == c["K-1"]["remediation"] == "SENTINEL remediation" and asked
 
 
