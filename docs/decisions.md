@@ -3763,7 +3763,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Status:** accepted. UNIT: the genuine 0.1.8 lab boot (VIRTUAL vector) changed event by event, through `evaluate()` and
   the real verifier (`tests/test_audit4_boot.py`, E-250). What GRUB does was read in Fedora 45's GRUB source (rhboot
   `fedora-45`); no GRUB ran, and that Fedora's signed `grubx64.efi` keeps rescue mode open and has `gfxterm`, `gfxmenu` and
-  `http` built in is from memory (THEORETICAL). One real PC's PCR 8 list is recorded, and K-10 did not refuse it (E-282,
+  `http` built in is from memory (THEORETICAL). *Later:* VIRTUAL for `gfxterm` and rescue mode (E-252, [lab record](../evidence/fixes/audit4/lab/README.md)):
+  in a lab VM under Secure Boot, 0.1.8's GRUB switched to `gfxterm` on `terminal_output gfxterm`, and `normal_exit` opened `grub rescue>`. One real PC's PCR 8 list is recorded, and K-10 did not refuse it (E-282,
   PHYSICAL, [record](../evidence/physical/attest-dev-2026-12-16/README.md): the development PC's 0.1.8, with greenboot's lines). Other PCs, and a GRUB that uses
   `gfxterm`, are **[UNTESTED]**.
 - **Context:** K-10 ([D-106](#d-106), KI-147) passes when, after the kernel's command line, GRUB ran one `initrd` command
@@ -3850,7 +3851,8 @@ Open decisions that only the project's owner can take are not recorded here unti
   itself stays invisible to K-10. The lasting answer stays evidence from the initrd itself
   (D-115).
 - **Evidence:** E-253, [tests/test_k10_root_without_initrd.py](../tests/test_k10_root_without_initrd.py),
-  [record](../evidence/fixes/ki150/README.md).
+  [record](../evidence/fixes/ki150/README.md). *Later:* E-252 (VIRTUAL, [lab record](../evidence/fixes/audit4/lab/README.md)): 0.1.8's kernel, started from
+  GRUB's editor without the `initrd` line, panicked with "VFS: Unable to mount root fs" 0.5 s in, before user space.
 
 ### D-126
 

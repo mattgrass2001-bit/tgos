@@ -98,7 +98,8 @@ the A4-2 order; `ek_pseudonym_bound` in the D-107 retry path; no new HTTP 500.
 
 - Any of this on GRUB itself. That Fedora's signed `grubx64.efi` keeps rescue mode open (no `--disable-cli`) and has
   `gfxterm`, `gfxmenu`, `http` and `efinet` built in is from memory (THEORETICAL). A lab case on Fedora 45's GRUB would
-  make B4-1 and RA4-1 VIRTUAL.
+  make B4-1 and RA4-1 VIRTUAL. *Later:* E-252 ([lab record](lab/README.md), VIRTUAL): `gfxterm` is built in and works, and
+  `normal_exit` opens rescue mode; the reads themselves (a theme, `load_env -f`) were not run.
 - That no other way exists for GRUB to read a file, or to run a command, without a PCR 8 measurement. Two were found;
   the search of GRUB's source was not exhaustive (KI-149).
 - A real PC's PCR 8 list: none is recorded, so a false refusal of a PC whose GRUB configuration selects `gfxterm` (for

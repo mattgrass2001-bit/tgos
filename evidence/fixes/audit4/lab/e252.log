@@ -1,0 +1,64 @@
+evidence: /srv/tgos-lab/work/e252-evidence-20261216T185937Z
+
+=================== [18:59:37Z] the VM from m6-protected-0.1.8; the GRUB on its ESP
+[lab 18:59:39] reverted tgos-dev to m6-protected-0.1.8
+[lab 19:00:21] ssh is up after ~18s
+running
+SecureBoot enabled
+grub2-efi-x64-2.12-83.fc45.x86_64
+shim-x64-16.1-7.x86_64
+49ae82fcf7137d84919ccb00f910f29ca284c1f2cf7de21532d714ac3647912f  /boot/efi/EFI/
+351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3  /boot/efi/EFI/
+tgos.mode=protected
+/boot/grub2/grub.cfg:54:set timeout_style=menu
+/boot/grub2/grub.cfg:55:set timeout=1
+/boot/grub2/grub.cfg:99:# Force the menu to be shown once, with a timeout of ${menu_show_once_timeout}
+/boot/grub2/grub.cfg:100:# if requested by ${menu_show_once_timeout} being set in the env.
+/boot/grub2/grub.cfg:101:if [ "${menu_show_once_timeout}" ]; then
+/boot/grub2/grub.cfg:102:  set timeout_style=menu
+/boot/grub2/grub.cfg:103:  set timeout="${menu_show_once_timeout}"
+/boot/grub2/grub.cfg:104:  unset menu_show_once_timeout
+/boot/grub2/grub.cfg:105:  save_env menu_show_once_timeout
+/boot/grub2/custom.cfg:16:if [ "${timeout_style}" = "menu" -a "${timeout}" = "1" ]; then
+/boot/grub2/custom.cfg:17:  set timeout=5
+/boot/grub2/custom.cfg:23:	set gfxpayload=keep
+/boot/grub2/custom.cfg:33:	set gfxpayload=keep
+/boot/grub2/custom.cfg:40:# starts it by itself when the automatic start of the default entry fails (fallback), never instead of it. Offered only
+/boot/grub2/custom.cfg:68:if [ -z "${fallback}" ]; then
+/boot/grub2/custom.cfg:69:  set fallback=tgos-enroll-key
+grep: /boot/grub2/user.cfg: No such file or directory
+grep: /boot/grub2/console.cfg: No such file or directory
+boot_success=1
+
+=================== [19:00:22Z] 1. GRUB's command line: the terminals, insmod gfxterm, terminal_output gfxterm
+/srv/tgos-lab/work/e252-evidence-20261216T185937Z/1a-menu.png 1280x800
+/srv/tgos-lab/work/e252-evidence-20261216T185937Z/1b-command-line.png 1280x800
+/srv/tgos-lab/work/e252-evidence-20261216T185937Z/1c-terminal_output.png 1280x800
+/srv/tgos-lab/work/e252-evidence-20261216T185937Z/1d-terminal_input.png 1280x800
+/srv/tgos-lab/work/e252-evidence-20261216T185937Z/1e-insmod-gfxterm.png 1280x800
+/srv/tgos-lab/work/e252-evidence-20261216T185937Z/1f-terminal_output-gfxterm.png 1280x800
+/srv/tgos-lab/work/e252-evidence-20261216T185937Z/1g-terminal_output-after.png 1280x800
+/srv/tgos-lab/work/e252-evidence-20261216T185937Z/1h-back-to-console.png 1280x800
+
+=================== [19:01:13Z] 2. normal_exit
+/srv/tgos-lab/work/e252-evidence-20261216T185937Z/2a-normal_exit.png 1280x800
+/srv/tgos-lab/work/e252-evidence-20261216T185937Z/2b-ls.png 1280x800
+/srv/tgos-lab/work/e252-evidence-20261216T185937Z/2c-set.png 1280x800
+/srv/tgos-lab/work/e252-evidence-20261216T185937Z/2d-insmod-normal.png 1280x800
+
+=================== [19:01:35Z] 3. a reset; the default protected entry with its initrd line emptied
+system_reset: {"timestamp": {"seconds": 1797447695, "microseconds": 264372
+/srv/tgos-lab/work/e252-evidence-20261216T185937Z/3a-menu.png 1280x800
+/srv/tgos-lab/work/e252-evidence-20261216T185937Z/3b-editor.png 1280x800
+/srv/tgos-lab/work/e252-evidence-20261216T185937Z/3c-cursor.png 1280x800
+(the picture 3c must show the cursor on the initrd line before it is emptied: checked by eye after the run)
+/srv/tgos-lab/work/e252-evidence-20261216T185937Z/3d-initrd-line-emptied.png 1280x800
+/srv/tgos-lab/work/e252-evidence-20261216T185937Z/3e-after-90-s.png 1280x800
+--- the console after ctrl-x:
+GRUB ran the edited entry ("Booting a command list")
+[    0.499485] VFS: Cannot open root device "UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c" or unknown-block(0,0): error -19
+[    0.499501] Kernel panic - not syncing: VFS: Unable to mount root fs on unknown-block(0,0)
+[    0.533676] ---[ end Kernel panic - not syncing: VFS: Unable to mount root fs on unknown-block(0,0) ]---
+no ssh within 90 s
+[lab 19:05:21] tgos-dev stopped
+##### e252 done 19:05:21
