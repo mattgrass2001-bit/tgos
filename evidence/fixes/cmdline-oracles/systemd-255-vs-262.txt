@@ -1,0 +1,26 @@
+# extract_first_word() of systemd v255 against v262.1 (src/basic/extract-word.c), and the flags proc_cmdline_strv uses in both.
+# https://raw.githubusercontent.com/systemd/systemd/{v255,v262.1}/src/basic/{extract-word.c,proc-cmdline.c}
+#   ded05bb7b9a475734a8d26e9b0adb7b1103443769e2bc5fca961a26c45cf8f37  extract-word-v255.c
+#   bc153b33d38bc7033c3c57277ff24b5d2a808759b09d1fb702a3d6446616ce59  extract-word-v262.1.c
+#   6fdaf73f72795b0f7272c3e27a2940af246f95682a855c3bf3fc3131747f1ea1  proc-cmdline-v255.c
+#   2e69fcf35c5dfa878bcda7c33d988d421aca34b5e4a82a49e6ca365b4fad0aa2  proc-cmdline-v262.1.c
+
+== diff of extract_first_word(): one line, in the backslash branch, which never runs with EXTRACT_RETAIN_ESCAPE (proc_cmdline_strv passes it in both versions)
+72c72
+<                         if (flags & (EXTRACT_CUNESCAPE|EXTRACT_UNESCAPE_SEPARATORS)) {
+---
+>                         if (flags & (EXTRACT_CUNESCAPE|EXTRACT_UNESCAPE_SEPARATORS|EXTRACT_UNESCAPE_RELAX)) {
+
+== v255 proc-cmdline.c: strv_split_full calls
+145:                return strv_split_full(ret, e, NULL, EXTRACT_UNQUOTE|EXTRACT_RELAX|EXTRACT_RETAIN_ESCAPE);
+167:                return strv_split_full(ret, s, NULL, EXTRACT_UNQUOTE|EXTRACT_RELAX|EXTRACT_RETAIN_ESCAPE);
+239:                        r = strv_split_full(&args, line, NULL, EXTRACT_UNQUOTE|EXTRACT_RELAX|EXTRACT_RETAIN_ESCAPE);
+391:        r = strv_split_full(&args, line, NULL, EXTRACT_UNQUOTE|EXTRACT_RELAX|EXTRACT_RETAIN_ESCAPE);
+475:                        r = strv_split_full(&args, line, NULL, EXTRACT_UNQUOTE|EXTRACT_RELAX|EXTRACT_RETAIN_ESCAPE);
+== v262.1 proc-cmdline.c: strv_split_full calls
+164:                return strv_split_full(ret, e, NULL, EXTRACT_UNQUOTE|EXTRACT_RELAX|EXTRACT_RETAIN_ESCAPE);
+186:                return strv_split_full(ret, s, NULL, EXTRACT_UNQUOTE|EXTRACT_RELAX|EXTRACT_RETAIN_ESCAPE);
+
+== strv_split_full() (src/basic/strv.c): the same in v255 and v262.1
+#   b2de51d6a7a61b862f28576c207fdfd6df8851be79deb7dce7cb4fd853c2d87e  strv-v255.c
+#   7fd933b738a18e4209281105879fe1fdd9a1733d02bccdcb86f814df99810dc1  strv-v262.1.c

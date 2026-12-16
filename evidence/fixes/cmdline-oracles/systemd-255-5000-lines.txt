@@ -1,0 +1,2 @@
+oracle: systemd-analyze (systemd 255 (255.4-1ubuntu8.18)); 5000 lines, seed 20261216
+32589 conditions on 5000 lines (8415 true): 0 mismatches
