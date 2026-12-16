@@ -197,8 +197,9 @@ The screen did not come back after the monitor had dropped its connection in 2 o
 Radeon down through ATPX, a laptop's switch that this board's BIOS offers and cannot work (KI-80, E-120). Since
 2026-12-14 08:39 a workaround by hand keeps the card powered: `power/control` is `on` until the next start, and
 `amdgpu.runpm=0` was staged for the next start. Since then the screen came back twice, after 7 h 26 min and 57 min
-(PHYSICAL). The fix is in 0.1.8 (D-055); it has not run at a start of the real PC. The 0.1.8 staged on the PC has
-`amdgpu.runpm=0` removed, so the fix, not the workaround, will keep the card powered (E-148).
+(PHYSICAL). The fix is in 0.1.8 (D-055). At the first start of 0.1.8 on the PC (2026-12-16, without `amdgpu.runpm=0`,
+E-148), it ran: the card was kept powered 2.2 s after amdgpu chose ATPX, before any power-down (PHYSICAL, E-129). That the
+screen then comes back after the monitor sleeps was not seen yet.
 
 ## The lab
 
@@ -272,7 +273,7 @@ settings folder (D-050, E-110). UNIT only: no WirePlumber or KWin has read the f
 | Fix | Highest level | Record |
 |---|---|---|
 | The dashboard test that failed on every PC that runs TGOS (KI-20) | UNIT | E-080 |
-| An AMD card that amdgpu would power down through ATPX on a desktop stays powered, so that the screen comes back (KI-80, D-055) | The fault and the workaround's effect PHYSICAL; the rule UNIT, and udev's test mode on the PC | E-120, [record](../evidence/fixes/real-pc/display-wake/README.md) |
+| An AMD card that amdgpu would power down through ATPX on a desktop stays powered, so that the screen comes back (KI-80, D-055) | The fault and the workaround's effect PHYSICAL; the rule kept the card powered at the first start of 0.1.8 on the PC (PHYSICAL, E-129); the screen's return after a monitor sleep with the rule alone not seen yet | E-120, [record](../evidence/fixes/real-pc/display-wake/README.md) |
 | The health of SATA disks is read once at each start of Protected Gaming Mode, before the capability lock, with a desktop warning (KI-34, D-056) | UNIT; not started anywhere | E-124 |
 
 ## On `dev`, not yet released

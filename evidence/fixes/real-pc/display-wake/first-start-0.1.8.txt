@@ -1,0 +1,40 @@
+# The fix of KI-80 (70-tgos-amdgpu-atpx.rules, D-055) at the first start of TGOS 0.1.8 on the development PC, 2026-12-16 (E-129).
+# Read without root right after the owner's restart (14:41 UTC). The host name shown (HOST) is the image's default name, tgos, or the base's, bazzite. The owner's own amdgpu.ppfeaturemask is shown because
+# it is a kernel parameter of this start, not a TGOS setting.
+# The first kernel lines carry a time six hours early: the firmware clock holds local time (the PC also runs Windows) until the
+# system sets it from the network (KI-50).
+
+$ grep -E ^IMAGE_VERSION= /etc/os-release
+IMAGE_VERSION="45.20261207-tgos.0.1.8"
+
+$ uname -r
+7.3.6-ogc4.1.fc45.x86_64
+
+$ tr ' ' '\n' < /proc/cmdline | grep -E 'amdgpu|tgos.mode'
+tgos.mode=protected
+amdgpu.ppfeaturemask=0xFFF7FFFF
+
+$ rpm -qf /usr/lib/udev/rules.d/70-tgos-amdgpu-atpx.rules 2>&1; ls -l /usr/lib/udev/rules.d/70-tgos-amdgpu-atpx.rules | awk '{print $1, $5, $9}'
+file /usr/lib/udev/rules.d/70-tgos-amdgpu-atpx.rules is not owned by any package
+-rw-r--r--. 1517 /usr/lib/udev/rules.d/70-tgos-amdgpu-atpx.rules
+
+$ journalctl -b -k --no-pager -o short-precise | grep -E 'vga_switcheroo|ATPX'
+Dec 16 02:41:32.454754 HOST kernel: amdgpu: vga_switcheroo: detected switching method \_SB_.PC00.GFX0.ATPX handle
+Dec 16 02:41:32.454792 HOST kernel: amdgpu: ATPX version 1, functions 0x000000bf
+Dec 16 02:41:33.099821 HOST kernel: vga_switcheroo: enabled
+Dec 16 02:41:33.099840 HOST kernel: amdgpu 0000:03:00.0: Using ATPX for runtime pm
+Dec 16 08:41:35.268139 HOST tgos-gpu-runtime-pm: 0000:03:00.0: runtime power management switched off for this boot: amdgpu uses ATPX, a laptop's power switch, on a PC that is not portable. The screen would not come back after the card powered down (KI-80)
+Dec 16 08:41:35.742915 HOST kernel: snd_hda_intel 0000:03:00.1: Handle vga_switcheroo audio client
+
+$ journalctl -b --no-pager -o short-precise -t tgos-gpu-runtime-pm
+Dec 16 08:41:35.268139 HOST tgos-gpu-runtime-pm: 0000:03:00.0: runtime power management switched off for this boot: amdgpu uses ATPX, a laptop's power switch, on a PC that is not portable. The screen would not come back after the card powered down (KI-80)
+
+$ cat /sys/bus/pci/devices/0000:03:00.0/power/control /sys/bus/pci/devices/0000:03:00.0/power/runtime_status /sys/bus/pci/devices/0000:03:00.0/power/runtime_suspended_time
+on
+active
+0
+
+$ journalctl -b -o short-monotonic | grep -E "Using ATPX for runtime pm|tgos-gpu-runtime-pm|Switching root"
+[    6.735133] HOST kernel: amdgpu 0000:03:00.0: Using ATPX for runtime pm
+[    7.114949] HOST systemd[1]: Switching root.
+[    8.903431] HOST tgos-gpu-runtime-pm: 0000:03:00.0: runtime power management switched off for this boot: amdgpu uses ATPX, a laptop's power switch, on a PC that is not portable. The screen would not come back after the card powered down (KI-80)

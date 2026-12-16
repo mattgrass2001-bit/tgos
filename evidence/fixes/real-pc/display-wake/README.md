@@ -121,12 +121,19 @@ What was shown, and how well:
 |---|---|---|
 | Forbidding runtime power management prevents the fault on this PC | PHYSICAL (one start, three disconnects, two returns) | [after-workaround.txt](after-workaround.txt) |
 | udev 262 parses the rule and runs it for `add` and `bind` of the card, not for `change`, the Intel graphics, the card's audio function or its switch | PHYSICAL in test mode (no program run, nothing written) | [on-the-pc.txt](on-the-pc.txt) |
+| At the first start of 0.1.8, the rule kept the card powered before it powered down; `amdgpu.runpm=0` was gone | PHYSICAL (one start) | [first-start-0.1.8.txt](first-start-0.1.8.txt) |
 | The program says yes on this PC: with the kernel's word (this start's log, read with `journalctl -k`), and without it (run as the user, who cannot open `/dev/kmsg`) | PHYSICAL for the decision; reading the real `/dev/kmsg` and the write by udev [UNTESTED] | [on-the-pc.txt](on-the-pc.txt) |
 | udev's programs may read `/dev/kmsg` (`system syslog_read`, `CAP_SYSLOG`), the ACPI tables and DMI, and write one line to `/dev/kmsg` under SELinux | THEORETICAL (the PC's policy read with sesearch) | [selinux-policy.txt](selinux-policy.txt) |
 | The decision for laptops, other ways of powering down, other drivers, one or three display devices, other cards' lines and forged lines, unreadable tables and logs, a card already powered down, the `/dev/kmsg` reader with fakes | UNIT: 58 tests, as the user and as root (in a container); 29 of 29 planted faults caught both ways | [unit-tests.txt](unit-tests.txt) |
 
-Not shown: an image with the rule started on any PC or VM; the rule's write of `on` at a real start; a laptop or a
-second desktop. A start without a connected monitor leaves 5 s between amdgpu's start in the initramfs and its first
+**At the first start of 0.1.8 on this PC (2026-12-16, E-129, PHYSICAL,** [first-start-0.1.8.txt](first-start-0.1.8.txt)**):** the
+workaround's `amdgpu.runpm=0` was no longer on the kernel command line; amdgpu chose ATPX again; the program logged "runtime
+power management switched off for this boot" 8.90 s after the kernel started, 2.17 s after amdgpu's line at 6.74 s
+(monotonic time, well inside the 5 s before a first power-down); the card's `power/control` read `on`, `runtime_status`
+`active`, and `runtime_suspended_time` 0. So the rule wrote `on` at a real start before the card
+powered down. That the screen then comes back after the monitor sleeps was not yet seen at that time.
+
+Not shown: the screen coming back after a monitor sleep with the rule alone; a laptop or a second desktop. A start without a connected monitor leaves 5 s between amdgpu's start in the initramfs and its first
 power-down. The rule can run only once the real root's udev runs: on this PC amdgpu had started at 6.80 s, and udev was
 up at 7.96 s, after the switch to the real root and `tgos-protected-hardening`'s `daemon-reexec`; that leaves about
 3.8 s. A card that powers down before the rule runs is lost until a restart; the program then says so as a warning.
