@@ -28,5 +28,20 @@ log files and not because of the initramfs. Writing the logs with the temporary 
 image, should remove the difference; that was not tried. The line itself, a failed `dracut-install ... -f /root /root`, is in both
 logs of every build, the base's rebuild included; why dracut tries to install `/root` was not looked into.
 
+## The NVIDIA variant (lab build, 2 runs)
+
+[e231-repro-nvidia.sh](e231-repro-nvidia.sh), [e231-repro-nvidia.log](e231-repro-nvidia.log): the same checkout, on the nvidia-open base
+that 0.1.8 was built on (`ghcr.io/ublue-os/bazzite-nvidia-open@sha256:42a5f8ab10f4...`, `lab/bases.sh`'s `NVIDIA_BASE`, already on the
+PC), `--variant nvidia-open`, two fresh builds tagged `localhost/tgos-nvidia:pin-d1476ef-ra` (86 s) and `-rb` (78 s), build evidence in
+[nvidia-a/](nvidia-a/) and [nvidia-b/](nvidia-b/) ([images-nvidia.txt](images-nvidia.txt), [differences-nvidia.txt](differences-nvidia.txt)).
+
+- **The initramfs is the same in both builds:** `8a4f3399310a13b4d17e6bebf2e11235c338cc1e7b9fde31538217f8e6c4f866`, also in
+  `initramfs-tgos.txt`. It is not the desktop image's (`4742f54a8fe6...`): the release would need a second initramfs entry for it.
+- **The images differ the same way as the desktop ones:** two image ids (`b0f9ab889aa1...`, `9e4f5a7599d0...`), the middle of the last
+  three layers different, and of all files under `/usr` and `/etc` only the two dracut logs, each in its one line with dracut's random
+  temporary folder (`dracut.djT6F8b` against `dracut.dQsqUz3`, and `d6ltNrY` against `dINFsrB`). Nothing else differs.
+
+The two extra NVIDIA tags were removed after the comparison.
+
 Not shown: a rebuild on another machine (GitHub's builders), and whether `dev`'s image without the prototype rebuilds to the same
 digest today (not run here). The two extra tags were removed after the comparison; `localhost/tgos:pin-d1476ef` is kept.
