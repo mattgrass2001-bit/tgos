@@ -1,0 +1,50 @@
+free on /srv: 996 GB
+
+=================== [21:52:11Z] 1, 2: kept from the first run (the ISO, deleted then, and the install into e231-mid: 2026-12-16T21:32:07+00:00 start sb=on tpm=on iommu=on cdrom=/srv/tgos-lab/images/e231-step10-c4ebea4/tgos-45.20261207-tgos.0.1.8-x86_64-LAB-unattended.iso 2026-12-16T21:51:33+00:00 stop )
+
+=================== [21:52:11Z] 3. offline, before the first start: every object's fs-verity; root's key file (the one change)
+btrfs rw,relatime,seclabel,ssd,discard=async,space_cache=v2,subvolid=5,subvol=/
+ostree at: /root/ostree
+every one of the 223177 regular objects: {'ENODATA': 223177}; by kind: {'.file': {'ENODATA': 172207}, '.dirtree': {'ENODATA': 50621}, '.commit': {'ENODATA': 259}, '.dirmeta': {'ENODATA': 90}}; symlinks: 17479
+repo/config: ENODATA
+deploy/9625af2768605b05f413b43cec61bb57ab25a1d958beacfb5b7e97a9f205e8d7.0/.ostree.cfs: ENODATA, sha256 c7268343576567c2a2dc9eaf1a842601094dd3ca8d083049e4a3bbeafc3b94ed, 56356864 bytes
+## the deployment: 9625af2768605b05f413b43cec61bb57ab25a1d958beacfb5b7e97a9f205e8d7.0
+## sshd's settings that decide root's login (sshd_config and sshd_config.d)
+/etc/ssh/sshd_config:AuthorizedKeysFile	.ssh/authorized_keys
+/etc/ssh/sshd_config.d/50-redhat.conf:UsePAM yes
+/etc/ssh/sshd_config.d/40-tgos-lab.conf:AuthorizedKeysFile .ssh/authorized_keys /etc/ssh/authorized_keys.d/%u
+## root's password field (its first character and length only)
+root: "!", 1 characters
+## pam_nologin in sshd's PAM stack
+5:account    required     pam_nologin.so
+root's key file: a copy of the lab user's (cp -a)
+tgos 0 0 0o100644 system_u:object_r:etc_t:s0
+root 0 0 0o100644 system_u:object_r:etc_t:s0
+the changed disk written back as qcow2 in 10 s: disk size: 14.6 GiB     disk size: 14.6 GiB 
+
+=================== [21:52:32Z] 4. start 1 (MokManager over the serial console, then the default entry); root's ssh from the moment it answers
+[lab 21:52:32] started e231-mid (pid 314073; 6144 MiB; sb=on tpm=on iommu=on; ssh 127.0.0.1:2229)
+[password entered] screen: │ ││ ││ ││ ││ ││ ││ ││ ││ ││ │└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘┘┌───────────────────────┐│ Reboot ││ Enroll key from disk ││ Enroll hash from disk │└───────────────────────┘
+[select Reboot] screen: e-based) (ostree:0) UEFI Firmware Settings TGOS (Bazzite-based) (ostree:0) - General (developer) mode TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel The highlighted entry will be executed automatically in 5s. The highlighted entry will be executed automatically in 4s. The
+enrollment confirmed; VM rebooting
+[21:54:17] root's ssh answers, uptime 72.77
+[21:54:21] the migration: active 67.7 post-copy
+
+=================== [21:54:21Z] 4a. while post-copy runs: four commands with 10 s timeouts, the sample and the collect, in parallel; the lock trace; the state
+lock trace a: into the migration: 71.3 s
+lock trace b: into the migration: 74.1 s
+bootc-status: no rc yet (3 lines)
+ostree-admin-status: rc=0 (5 lines)
+rpm-ostree-status: rc=0 (8 lines)
+ostree-config-get: rc=0 (4 lines)
+sample: a random sample (seed 10) of 200 of the 223177 regular objects: {'fs-verity': 200}; by kind: {'.file': {'fs-verity': 152}, '.dirtree': {'fs-verity': 47}, '.commit': {'fs-verity': 1}}; symlinks: 17479
+
+=================== [21:54:27Z] 4b. the hard reset (QMP system_reset), then at once QMP stop: the VM paused before its firmware runs
+[21:54:27.987] before the reset: inactive 74.4 no-post-copy
+[   79.216087] tgos tgos-verity-migrate[2081]: tgos-verity-migrate: ostree admin post-copy (fs-verity for every object, then for each composefs image)
+[   79.216087] tgos tgos-verity-migrate[2081]: tgos-verity-migrate: done; the next protected start mounts the deployment with fs-verity required
+[   79.224183] tgos systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[   79.224442] tgos systemd[1]: tgos-verity-migrate.service: Consumed 20.791s CPU time over 1min 10.240s wall clock time, 2.5G memory peak.
+!! 1: post-copy has ended before the reset
+STOPPED EARLY
+cleanup: /srv/tgos-lab/work/e231-step10-tmp and /srv/tgos-lab/images/e231-step10-c4ebea4 removed (the VM e231-mid is kept, stopped)

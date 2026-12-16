@@ -1,0 +1,106 @@
+free on /srv: 978 GB
+
+=================== [22:23:49Z] 1, 2: kept from an earlier run (the ISO, deleted then, and the install into e231-mid2: 2026-12-16T22:04:22+00:00 start sb=on tpm=on iommu=on cdrom=/srv/tgos-lab/images/e231-step10-c4ebea4/tgos-45.20261207-tgos.0.1.8-x86_64-LAB-unattended.iso 2026-12-16T22:23:32+00:00 stop )
+
+=================== [22:23:49Z] 3. offline, before the first start: every object's fs-verity; root's key file and the probe (the lab's changes)
+btrfs rw,relatime,seclabel,ssd,discard=async,space_cache=v2,subvolid=5,subvol=/
+ostree at: /root/ostree
+every one of the 223177 regular objects: {'ENODATA': 223177}; by kind: {'.file': {'ENODATA': 172207}, '.dirtree': {'ENODATA': 50621}, '.commit': {'ENODATA': 259}, '.dirmeta': {'ENODATA': 90}}; symlinks: 17479
+repo/config: ENODATA
+deploy/9625af2768605b05f413b43cec61bb57ab25a1d958beacfb5b7e97a9f205e8d7.0/.ostree.cfs: ENODATA, sha256 c7268343576567c2a2dc9eaf1a842601094dd3ca8d083049e4a3bbeafc3b94ed, 56356864 bytes
+## the deployment: 9625af2768605b05f413b43cec61bb57ab25a1d958beacfb5b7e97a9f205e8d7.0
+## sshd's settings that decide root's login (sshd_config and sshd_config.d)
+/etc/ssh/sshd_config:AuthorizedKeysFile	.ssh/authorized_keys
+/etc/ssh/sshd_config.d/50-redhat.conf:UsePAM yes
+/etc/ssh/sshd_config.d/40-tgos-lab.conf:AuthorizedKeysFile .ssh/authorized_keys /etc/ssh/authorized_keys.d/%u
+## root's password field (its first character and length only)
+root: "!", 1 characters
+root's key file: a copy of the lab user's (cp -a)
+the probe: /etc/e231/ (e231-collect10.sh e231-locktrace.py e231-probe.sh e231-verity-count.py ), /etc/systemd/system/e231-probe.service, enabled
+/etc/e231 0o40755 0:0 system_u:object_r:etc_t:s0 
+/etc/e231/e231-collect10.sh 0o100644 0:0 system_u:object_r:etc_t:s0 
+/etc/e231/e231-locktrace.py 0o100644 0:0 system_u:object_r:etc_t:s0 
+/etc/e231/e231-probe.sh 0o100644 0:0 system_u:object_r:etc_t:s0 
+/etc/e231/e231-verity-count.py 0o100644 0:0 system_u:object_r:etc_t:s0 
+/etc/ssh/authorized_keys.d/root 0o100644 0:0 system_u:object_r:etc_t:s0 
+/etc/systemd/system/e231-probe.service 0o100644 0:0 system_u:object_r:systemd_unit_file_t:s0 
+/etc/systemd/system/multi-user.target.wants/e231-probe.service 0o120777 0:0 system_u:object_r:systemd_unit_file_t:s0 
+label check exit 0
+the changed disk written back as qcow2 in 11 s: disk size: 14.6 GiB     disk size: 14.6 GiB 
+[lab 22:24:14] snapshot e231-10-ready created
+
+=================== [22:24:14Z] 4. start 1 (MokManager over the serial console, then the default entry): the probe records while post-copy runs
+[lab 22:24:15] started e231-mid2 (pid 348354; 6144 MiB; sb=on tpm=on iommu=on; ssh 127.0.0.1:2230)
+[password entered] screen: │ ││ ││ ││ ││ ││ ││ ││ ││ ││ │└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘┘┌───────────────────────┐│ Reboot ││ Enroll key from disk ││ Enroll hash from disk │└───────────────────────┘
+[select Reboot] screen: zzite-based) (ostree:0) UEFI Firmware Settings TGOS (Bazzite-based) (ostree:0) - General (developer) mode TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel The highlighted entry will be executed automatically in 5s. The highlighted entry will be executed automatically in 4s.
+enrollment confirmed; VM rebooting
+E231PROBE start 1 (tgos.mode=protected) uptime 22.66: begins (records in /var/lib/e231-probe/1-e9461522a85d44a3827ec81a5d243b0b)
+E231PROBE start 1 (tgos.mode=protected) uptime 27.41: the migration: active 17.3 post-copy
+E231PROBE start 1 (tgos.mode=protected) uptime 43.58: ready for the reset: active 30.5 post-copy
+
+=================== [22:25:31Z] 4b. the hard reset (QMP system_reset), then at once QMP stop: the VM paused before its firmware runs
+[22:25:31.847] on the probe's line: E231PROBE start 1 (tgos.mode=protected) uptime 43.58: ready for the reset: active 30.5 post-copy
+  event: RESET
+system_reset: {"return": {}}
+  event: STOP
+stop: {"return": {}}
+query-status: {"return": {"status": "paused", "running": false}}
+
+=================== [22:25:31Z] 4c. the disk as the reset left it, read offline (the VM paused): every object, the probe's records
+every one of the 223177 regular objects: {'ENODATA': 223177}; by kind: {'.file': {'ENODATA': 172207}, '.dirtree': {'ENODATA': 50621}, '.commit': {'ENODATA': 259}, '.dirmeta': {'ENODATA': 90}}; symlinks: 17479
+repo/config: ENODATA
+deploy/9625af2768605b05f413b43cec61bb57ab25a1d958beacfb5b7e97a9f205e8d7.0/.ostree.cfs: ENODATA, sha256 c7268343576567c2a2dc9eaf1a842601094dd3ca8d083049e4a3bbeafc3b94ed, 56356864 bytes
+total 68
+-rw-r--r--. 1 root root  497 Dec 16 21:25 before.txt
+-rw-r--r--. 1 root root  116 Dec 16 21:25 bootc-status.txt
+-rw-r--r--. 1 root root   22 Dec 16 21:25 caught.txt
+-rw-r--r--. 1 root root 9468 Dec 16 21:25 collect.txt
+-rw-r--r--. 1 root root 8357 Dec 16 21:25 lock-trace-a.txt
+-rw-r--r--. 1 root root 8357 Dec 16 21:25 lock-trace-b.txt
+-rw-r--r--. 1 root root  218 Dec 16 21:25 ostree-admin-status.txt
+-rw-r--r--. 1 root root  244 Dec 16 21:25 ostree-config-get.txt
+-rw-r--r--. 1 root root  317 Dec 16 21:25 probe.log
+-rw-r--r--. 1 root root  373 Dec 16 21:25 rpm-ostree-status.txt
+-rw-r--r--. 1 root root    0 Dec 16 21:25 sample200.txt
+-rw-r--r--. 1 root root 1352 Dec 16 21:25 state.txt
+  event: RESUME
+cont: {"return": {}}
+query-status: {"return": {"status": "running", "running": true}}
+
+=================== [22:25:43Z] 5. start 2 (the default entry): the probe records and, about 10 s into the migration, runs systemctl reboot
+the probe's 'reboot now' line to the kernel's 'reboot: Restarting system' (seen on the lab host): 31.1 s
+E231PROBE start 2 (tgos.mode=protected) uptime 8.01: begins (records in /var/lib/e231-probe/2-4e1ca80a031f491fa3bb0b15dd09a955)
+E231PROBE start 2 (tgos.mode=protected) uptime 8.59: the migration: active 0.9 post-copy
+E231PROBE start 2 (tgos.mode=protected) uptime 18.15: reboot now: active 10.2 post-copy
+
+=================== [22:26:43Z] 6. start 3
+[22:29:40] root's ssh answers: active 161.2 post-copy
+1-e9461522a85d44a3827ec81a5d243b0b
+2-4e1ca80a031f491fa3bb0b15dd09a955
+3-052e1f1fd8b747f5af88753f778f8204
+boot ids: 1 e9461522a85d44a3827ec81a5d243b0b, 2 4e1ca80a031f491fa3bb0b15dd09a955, 3 052e1f1fd8b747f5af88753f778f8204
+ActiveState=inactive
+Result=success
+ExecMainStatus=0
+[    7.498669] tgos systemd[1]: Starting tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+[    7.563452] tgos systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[  764.874882] tgos tgos-verity-migrate[2017]: tgos-verity-migrate: ostree admin post-copy (fs-verity for every object, then for each composefs image)
+[  764.874882] tgos tgos-verity-migrate[2017]: tgos-verity-migrate: done; the next protected start mounts the deployment with fs-verity required
+[  764.878308] tgos systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[  764.878566] tgos systemd[1]: tgos-verity-migrate.service: Consumed 18.047s CPU time over 12min 37.379s wall clock time, 3.4G memory peak.
+degraded
+
+=================== [22:39:45Z] 7. start 4 (a clean restart)
+running
+every one of the 223177 regular objects: {'fs-verity': 223177}; by kind: {'.file': {'fs-verity': 172207}, '.dirtree': {'fs-verity': 50621}, '.commit': {'fs-verity': 259}, '.dirmeta': {'fs-verity': 90}}; symlinks: 17479
+repo/config: ENODATA
+deploy/9625af2768605b05f413b43cec61bb57ab25a1d958beacfb5b7e97a9f205e8d7.0/.ostree.cfs: fs-verity, sha256 c7268343576567c2a2dc9eaf1a842601094dd3ca8d083049e4a3bbeafc3b94ed, 56356864 bytes
+######## timeout 60 ostree admin status
+rc=0
+######## timeout 60 bootc status --format=json
+######## timeout 60 rpm-ostree status
+rc=0
+probe removed: ls: Zugriff auf '/etc/e231' nicht möglich: Datei oder Verzeichnis nicht gefunden ls: Zugriff auf '/etc/systemd/system/e231-probe.service' nicht möglich: Datei oder Verzeichnis nicht gefunden ls: Zugriff auf '/var/lib/e231-probe' nicht möglich: Datei oder Verzeichnis nicht gefunden 
+root's key file stays: -rw-r--r--. 1 root root 90 16. Dez 23:23 /etc/ssh/authorized_keys.d/root
+cleanup: /srv/tgos-lab/work/e231-step10-tmp and /srv/tgos-lab/images/e231-step10-c4ebea4 removed (the VM e231-mid2 is kept, stopped)
+##### e231-10 done 22:40:32

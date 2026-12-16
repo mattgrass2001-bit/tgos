@@ -1,0 +1,9 @@
+[22:25:31.847] on the probe's line: E231PROBE start 1 (tgos.mode=protected) uptime 43.58: ready for the reset: active 30.5 post-copy
+  event: RESET
+system_reset: {"return": {}}
+  event: STOP
+stop: {"return": {}}
+query-status: {"return": {"status": "paused", "running": false}}
+  event: RESUME
+cont: {"return": {}}
+query-status: {"return": {"status": "running", "running": true}}

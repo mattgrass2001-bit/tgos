@@ -3450,12 +3450,16 @@ Open decisions that only the project's owner can take are not recorded here unti
     and skips an object that a prune removes meanwhile or that is open for writing. When post-copy did all of it (245,935
     objects in 7.6 minutes and 7.5 % more disk in the VM, E-231 B), it held the sysroot lock for minutes during the
     start: greenboot's check and `tuned` timed out on `bootc` calls that waited for it, and the first start after the
-    update ended degraded (E-231 step 8b on `c4ebea4`, VIRTUAL; records on the lab branch
-    `wip/lab-pinning-e231-2026-12-16`, to be merged). Post-copy now holds the lock only for what the walk left and for the
+    update ended degraded (E-231 step 8b on `c4ebea4`, VIRTUAL, [records](../evidence/pinning/E-231/README.md)). Step 10 showed the
+    lock: post-copy held an OFD write lock on `/sysroot/ostree/lock`; `ostree config` calls also waited in the kernel, in a
+    remount and behind btrfs's write-back throttling, not on the lock. Post-copy now holds the lock only for what the walk left and for the
     composefs images; it still looks at every object, so that this is short is expected, not shown: the lab repeats step
     8b's timing on the new build **[UNTESTED]**. If the namespace or the remount fails, post-copy does all of it, as before.
     A PC that is always shut down within 2 minutes of starting never migrates, and its protected starts stay unpinned; a
-    shutdown during the walk or post-copy stops them, and the next start goes on where they stopped.
+    shutdown during the walk or post-copy stops them, and the next start goes on where they stopped. On the old build
+    (post-copy only, E-231 step 10, VIRTUAL, one run each) a clean reboot 10 s into the migration stopped the unit in 5 ms;
+    a hard reset 35 s in kept none of its work (no object had fs-verity afterwards), and in both cases the next start came
+    up unpinned and migrated again.
     Nothing runs at a start whose greenboot check failed: greenboot rolls back or restarts inside its check (greenboot
     0.16.7), and a failed check that leaves the PC running waits for the owner (review RE263-3). If post-copy ends without giving the image
     fs-verity, the unit writes the deployment down and leaves it until the next deployment (review RP-3); a filesystem
