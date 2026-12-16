@@ -3447,7 +3447,10 @@ Open decisions that only the project's owner can take are not recorded here unti
     wherever the command line names `tgos.mode=protected` once quotes and backslashes are taken out, a superset of the
     lines on which systemd's reading has the word and the barriers run (reviews RP-2, B1; RB1-1, E-260). On other starts
     a shell's cap now extends PCR 11 too where a TPM 2.0 answers, because the script sets `SYSTEMD_FORCE_MEASURE=1`
-    (RB1-2); it touches nothing persistent in the TPM.
+    (RB1-2); it touches nothing persistent in the TPM. systemd reads `$SYSTEMD_PROC_CMDLINE` in place of `/proc/cmdline`
+    (v262 `proc-cmdline.c`), and the kernel puts a dotless `KEY=VALUE` word into init's environment, so such a word would
+    change the line the barriers' condition reads. K-6 refuses every `SYSTEMD_*` word on the protected entry, and K-11
+    needs K-6 (tests in `tests/test_deployment_pin.py`, E-260).
   - The image's own copy of `boot-files.json` gets the build's initramfs as `image build VERSION`, only for a kernel the
     list holds for the image. A release adds its initramfs under its version from a lab build before the release run
     ([build-and-test.md](build-and-test.md#publishing-a-version)); `tools/bootfiles.py --registry` reads TGOS's own layers

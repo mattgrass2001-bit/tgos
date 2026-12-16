@@ -481,10 +481,15 @@ def test_a_published_initrd_not_shown_to_measure_proves_nothing(mode):
 
 @pytest.mark.parametrize("word", ["SYSTEMD_FORCE_MEASURE=0", "systemd.mask=systemd-pcrphase-initrd.service",
                                   "rd.systemd.mask=systemd-pcrphase-initrd.service",
-                                  "systemd.setenv=SYSTEMD_FORCE_MEASURE=0"])
+                                  "systemd.setenv=SYSTEMD_FORCE_MEASURE=0",
+                                  # E-260: PID 1 reads $SYSTEMD_PROC_CMDLINE before /proc/cmdline (proc-cmdline.c), and
+                                  # the kernel hands a dotless KEY=VALUE word to init's environment, so this word would
+                                  # replace the line every ConditionKernelCommandLine= of the barriers reads.
+                                  "SYSTEMD_PROC_CMDLINE=quiet", "SYSTEMD_PROC_CMDLINE=tgos.mode=protected",
+                                  '"SYSTEMD_PROC_CMDLINE=tgos.mode=protected"', 'SYSTEMD_PROC_CMDLINE="quiet rw"'])
 def test_a_word_that_switches_measuring_off_fails_k6_and_k11(word):
     """Review RV40-2: a word that would stop the measurements, or that the units' own SYSTEMD_FORCE_MEASURE=1 only
-    outweighs: K-6 refuses each, and K-11 needs K-6."""
+    outweighs: K-6 refuses each, and K-11 needs K-6. E-260: and a word that changes which line systemd reads."""
     c, _ = appraise(ARGV + [word])
     assert c["K-6"].status == FAIL and c["K-11"].status == FAIL and "K-6 does not pass" in c["K-11"].detail
 

@@ -16,7 +16,9 @@ did not write it), with systemd v262's source (`units/`, `src/pcrextend/pcrexten
 
 No way was found for K-11 to pass on a start whose barriers did not run: K-11 needs the verifier's own reading of a
 protected boot (`cmd.protected`) and the word in both of systemd's readings, and K-6 counts every word that makes PID 1 read
-another command line (`container=`, the `SYSTEMD_*` environment words).
+another command line (`container=`, the `SYSTEMD_*` environment words). The release thread's check of the fix named
+`SYSTEMD_PROC_CMDLINE=`, which systemd 262 reads before `/proc/cmdline` (`proc-cmdline.c`): four spellings of it are now
+in `tests/test_deployment_pin.py`, and each fails K-6 and so K-11.
 
 ## What the reviewer read and found sound
 
