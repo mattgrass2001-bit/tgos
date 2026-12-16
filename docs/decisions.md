@@ -146,6 +146,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-125](#d-125) | K-10 requires a command line on which a kernel without its initrd cannot reach user space: every `root=` by UUID or label, `rootfstype=` only btrfs, xfs or ext4, no `initrd=` or `initrdmem=` | accepted; UNIT on VIRTUAL vectors; GRUB's and the kernel's side read in their sources (THEORETICAL); PHYSICAL once: K-10 passed on the development PC's measured command line (E-282) | 2026-12-16 |
 | [D-126](#d-126) | The image build and `tools/bootfiles.py add` refuse a kernel built without an option that a check's PASS takes for granted (module signing, the early lockdown LSM, sysctl, the BPF LSM, both IOMMU drivers, KASLR) | accepted; UNIT; the real configs of 0.1.7, 0.1.8 and the next bases pass | 2026-12-16 |
 | [D-127](#d-127) | A version is released only when the kernel its boot-files entries name has been examined: the early words, the initcalls and the parameter sweep of that very kernel are in `tests/fixtures/kernel/`, so K-6's completeness tests run on it | accepted; UNIT; the kernels of 0.1.6, 0.1.7 and 0.1.8 have them | 2026-12-16 |
+| [D-128](#d-128) | `tgos verify-result --require-met` and `--require-pass CHECK` let a relying party ask for the verdict `met` on a physical TPM and for single checks; a required check counts only as `pass` on a basis the TPM binds, never on the attester's word | accepted; UNIT, also on the real verifier's results for the genuine 0.1.8 boot vectors (VIRTUAL) | 2026-12-16 |
 
 ## Records
 
@@ -4021,3 +4022,38 @@ Open decisions that only the project's owner can take are not recorded here unti
   The tables still have the sweep's limits (threat model, section 5).
 - **Evidence:** E-256, [tests/test_examined_kernels.py](../tests/test_examined_kernels.py),
   [record](../evidence/fixes/examined-kernels/README.md).
+
+
+### D-128
+
+**A relying party can require the verdict and single checks when it checks a result (2026-12-16)**
+
+- **Status:** accepted. UNIT (`tests/test_verify_result_require.py`, E-261), also on the real verifier's signed results for
+  the genuine 0.1.8 boot vectors (a simulated TPM, VIRTUAL vectors).
+- **Context:** `tgos verify-result` exits 0 for any authentic and current result, whatever its verdict. A relying party
+  that wants more reads the JSON itself. The verdict alone does not say that an unchanged TGOS release booted: a start
+  without `tgos.mode=protected` is judged like any distribution ([D-009](#d-009)), K-10 does not apply there, and PM-1 is
+  not counted. The threat model's advice (R10) was "ask for K-10 = pass and PM-1 = pass", with no tool that asks.
+- **Decision:** `--require-met` needs the verdict `met` and `hardware_trust` `physical`. `--require-pass CHECK`, once per
+  check, needs the check in the result's `checks` exactly once, with the status `pass` exactly, on the basis `measured`,
+  `tpm` or `measured+attester-reported`. Anything else is exit 1: a missing or repeated check, `warn`, `n/a`, `unknown`,
+  another spelling, or a pass on the basis `attester-reported` or `runtime`. An option value that is not one check's id is
+  exit 2, as an empty `--challenge` (KI-137). The requirements are read only after the signature, the pinned key and the
+  lifetime. Without them, the command behaves as before.
+- **Why:** a pass on the attester's own report proves nothing ([D-023](#d-023)): the attester can add a failure, never a
+  pass. `measured+attester-reported` is a measured request whose report can only fail it, so its pass is the measured
+  one. A repeated check is refused because a reader that keeps the first copy and one that keeps the last would disagree.
+- **Rejected alternatives:**
+  1. One option for "an unchanged TGOS release" (PM-1 and K-10). The set changes when K-11 counts ([D-121](#d-121)); a
+     relying party that names the checks knows what it asked for.
+  2. Making exit 0 mean `met`. Scripts that check only the signature would change meaning without notice.
+  3. Requiring the TPM with every `--require-pass`. A check's pass is a fact about the boot; the TPM is a separate
+     requirement (`--require-met`). Instead the output names `hardware_trust` when `--require-pass` comes without
+     `--require-met` (review RR-1: K-10 and PM-1 pass on a software TPM's consistent log).
+- **Consequences:** an unchanged TGOS release, started from its protected entry, on a physical TPM is
+  `--require-met --require-pass PM-1 --require-pass K-10` ([attestation-protocol.md](attestation-protocol.md#5-round-trip-2--evidence-submission),
+  [threat-model.md](threat-model.md) R10). `--require-pass K-11` asks for the measured deployment before the verdict
+  counts it; no published release passes it yet. The signed verdict line at the end of the output still prints the
+  verifier's own words unshortened, as before.
+- **Evidence:** E-261, [tests/test_verify_result_require.py](../tests/test_verify_result_require.py),
+  [record](../evidence/fixes/verify-result-require/README.md).
