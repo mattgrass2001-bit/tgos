@@ -6,16 +6,20 @@
   tools/bootfiles.py add --image NAME --release VER --base BASE_REF (--root DIR | --registry REF) [--published REF]
   tools/bootfiles.py verify                            every entry is valid and no two entries contradict each other
 
-`add` records the files of one image variant (NAME is `tgos` or `tgos-nvidia`) for a release. TGOS boots its base's
-kernel and initramfs unchanged (image/build/build.sh), so the base's own image gives the same values as the TGOS image
-built on it: at a base change, run `add` with the new base for both variants before the first build, or the build stops
-(check_image_root). `--registry` reads only the layers whose history names `rpm/kernel-core` or `initramfs.img` (how
-Bazzite's and TGOS's chunked images are cut, seen 2026-12-15); `--root` (for example `podman image mount`) reads the whole
+`add` records the files of one image variant (NAME is `tgos` or `tgos-nvidia`) for a release. Up to 0.1.8 TGOS boots its
+base's kernel and initramfs unchanged (image/build/build.sh), so the base's own image gives the same values as the TGOS
+image built on it: at a base change, run `add` with the new base for both variants before the first build, or the build
+stops (check_image_root). `--registry` reads the layers whose history names `rpm/kernel-core` or `initramfs.img` (how
+Bazzite's chunked images are cut, seen 2026-12-15) and, for a TGOS image, every layer that TGOS's build added on top of its
+base (E-257): the image names its base by digest (label io.tgos.base.image), the base's uncompressed layer digests must be
+the first of the image's, and a file in a later layer replaces the labelled one. A whiteout or a link over vmlinuz,
+initramfs.img, config or a directory above them is refused. `--root` (for example `podman image mount`) reads the whole
 image. Both give a kernel's Authenticode digest (PCR 4) and the SHA-256 of both files (PCR 9), and both read the kernel's
 record of its build (usr/lib/modules/<version>/config, in the kernel-core layer): `add` refuses a kernel built with an
 initramfs or kernel parameters of its own (D-125, E-254, bootfiles.kernel_config_problems), and `read` names it and exits 1.
-`--registry` sees the files only as the labelled layers hold them: a later layer that replaced one would not be seen (review
-RG-1). The image build reads the finished image's own files (check_image_root), so such an image stops there.
+Within the base, `--registry` still sees the files only as the labelled layers hold them: an unlabelled base layer that
+replaced one would not be seen (review RG-1 of E-254). The image build reads the finished image's own files
+(check_image_root), so such an image stops there.
 
 To refuse a published kernel (a vulnerable kernel that a TGOS release shipped, threat-model R10), set its entries'
 `withdrawn` to the reason, by hand; `verify` checks the file afterwards. `pins_deployment` (K-11, D-121) is also set by
@@ -27,6 +31,7 @@ import argparse
 import hashlib
 import json
 import os
+import posixpath
 import re
 import shutil
 import subprocess
@@ -56,9 +61,9 @@ def _get(url: str, token: str, accept: str | None = None):
     return urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=600)
 
 
-def registry_boot_files(ref: str) -> list[dict]:
-    """Stream the kernel and initramfs out of a pinned image (HOST/REPO@sha256:...) without storing any layer."""
-    m = _REF.fullmatch(ref)
+def _open_image(ref: str) -> tuple[str, str, str, dict, dict]:
+    """The manifest and config of a pinned image (HOST/REPO@sha256:...), each checked against its digest."""
+    m = _REF.fullmatch(ref or "")
     if not m:
         raise SystemExit(f"{ref!r}: give a registry reference pinned by digest, HOST/REPO@sha256:...")
     host, repo, digest = m["host"], m["repo"], m["digest"]
@@ -75,26 +80,120 @@ def registry_boot_files(ref: str) -> list[dict]:
         config_body = r.read()
     if "sha256:" + hashlib.sha256(config_body).hexdigest() != manifest["config"]["digest"]:
         raise SystemExit(f"{ref}: the image's config does not have its digest")
-    history = [h for h in json.loads(config_body).get("history", []) if not h.get("empty_layer")]
+    config = json.loads(config_body)
+    if not isinstance(config, dict):
+        raise SystemExit(f"{ref}: the image's config is no JSON object")
+    return host, repo, token, manifest, config
+
+
+def _diff_ids(config: dict) -> list:
+    ids = (config.get("rootfs") or {}).get("diff_ids")
+    return ids if isinstance(ids, list) else []
+
+
+def _own_layers(ref: str, manifest: dict, config: dict) -> set[int]:
+    """The layers TGOS's build added to its base (image/Containerfile): empty for an image that is no TGOS image. A TGOS
+    image names its base, pinned (label io.tgos.base.image); the base's uncompressed layer digests (rootfs.diff_ids) must
+    be the first of the image's, and at least one layer must follow them. The compressed layers differ (the base's are
+    zstd, the published TGOS images' gzip), so diff_ids are compared. That those name the layers' contents is what a pull
+    checks; this reader hashes the compressed layers it streams, as the manifest names them."""
+    inner = config.get("config") or {}
+    labels = (inner.get("Labels") or {}) if isinstance(inner, dict) else None
+    if not isinstance(labels, dict):            # review RR-3: a clean refusal, not a crash
+        raise SystemExit(f"{ref}: the image's config has no readable labels; mount the image and use --root")
+    base = labels.get("io.tgos.base.image")
+    if base is None and not any(k.startswith("io.tgos.") for k in labels):
+        return set()
+    if not isinstance(base, str) or not _REF.fullmatch(base):
+        raise SystemExit(f"{ref}: a TGOS image that does not name its base by digest (io.tgos.base.image {base!r}), so "
+                         "its own layers are not known; mount the image and use --root")
+    ids = _diff_ids(config)
+    base_ids = _diff_ids(_open_image(base)[4])
+    if len(ids) != len(manifest["layers"]):
+        raise SystemExit(f"{ref}: its config names {len(ids)} layer digests for {len(manifest['layers'])} layers; "
+                         "mount the image and use --root")
+    if not base_ids or len(ids) <= len(base_ids) or ids[:len(base_ids)] != base_ids:
+        raise SystemExit(f"{ref}: its first layers are not those of its base {base} with a layer of its own above them; "
+                         "mount the image and use --root")
+    return set(range(len(base_ids), len(ids)))
+
+
+_BOOT_NAMES = ("vmlinuz", "initramfs.img", "config")
+_BOOT_DIRS = ("", "usr", "usr/lib", "usr/lib/modules")
+
+
+def _member_name(name: str) -> str:
+    """A layer member's path, relative and normalised ("./usr/x", "/usr/x" and "usr/x" are one path)."""
+    return posixpath.normpath("/" + name).lstrip("/")
+
+
+def _over_boot_files(path: str) -> bool:
+    """Whether `path` is a boot file (usr/lib/modules/<version>/vmlinuz|initramfs.img|config) or a directory above one."""
+    parts = path.split("/") if path else []
+    if path in _BOOT_DIRS or (len(parts) == 4 and parts[:3] == ["usr", "lib", "modules"]):
+        return True
+    return len(parts) == 5 and parts[:3] == ["usr", "lib", "modules"] and parts[4] in _BOOT_NAMES
+
+
+def _own_layer_problem(name: str, member: tarfile.TarInfo, links: set[str]) -> str | None:
+    """Why a member of a layer TGOS's build added hides or redirects a boot file, so that only the merged file system
+    tells what a PC boots (None: it does not). A whiteout deletes, an opaque marker empties a directory, a link or another
+    non-regular file at a boot file's path or a non-directory above one points elsewhere. A member below a link that a
+    TGOS layer made, or below /lib (the base's link to usr/lib, usr-merge), is written through the link by an extracting
+    tool, so it may land on a boot file under another name (review RR-1, RR-2); no build writes such a member."""
+    parts = name.split("/")
+    for i in range(1, len(parts)):
+        above = "/".join(parts[:i])
+        if above in links:
+            return f"/{name} lies below /{above}, a link made in a layer of TGOS's build"
+    if parts[0] == "lib" and len(parts) > 1:
+        return f"/{name} lies below /lib, which the base links to usr/lib"
+    d, base = posixpath.split(name)
+    if base == ".wh..wh..opq":
+        return f"/{name} empties /{d}" if _over_boot_files(d) else None
+    if base.startswith(".wh."):
+        target = posixpath.join(d, base[4:])
+        return f"/{name} deletes /{target}" if _over_boot_files(target) else None
+    if not _over_boot_files(name):
+        return None
+    if name.split("/")[-1] in _BOOT_NAMES and len(name.split("/")) == 5:
+        return None if member.isfile() else f"/{name} is no regular file"
+    return None if member.isdir() else f"/{name} is no directory"
+
+
+def registry_boot_files(ref: str) -> list[dict]:
+    """Stream the kernel and initramfs out of a pinned image (HOST/REPO@sha256:...) without storing any layer: the layers
+    labelled rpm/kernel-core or initramfs.img, and every layer that TGOS's build added (_own_layers), in layer order. A
+    file in a TGOS layer replaces a labelled one; one that two labelled layers hold, or a TGOS layer that hides one, is
+    refused."""
+    host, repo, token, manifest, config = _open_image(ref)
+    history = [h for h in config.get("history", []) if not h.get("empty_layer")]
     if len(history) != len(manifest["layers"]):
         raise SystemExit(f"{ref}: history and layers do not pair up; mount the image and use --root")
-    layers = [layer for h, layer in zip(history, manifest["layers"])
-              if any(k in h.get("created_by", "") + " " + h.get("comment", "") for k in _LAYER_LABELS)]
-    if not layers:
+    own = _own_layers(ref, manifest, config)
+    labelled = {i for i, h in enumerate(history)
+                if any(k in h.get("created_by", "") + " " + h.get("comment", "") for k in _LAYER_LABELS)} - own
+    if not labelled:
         raise SystemExit(f"{ref}: no layer is labelled {' or '.join(_LAYER_LABELS)}; mount the image and use --root")
-    found: dict[str, dict] = {}
-    for layer in layers:
+    found: dict[tuple[str, str], dict] = {}
+    links: set[str] = set()                     # links that TGOS's layers made, in layer order (review RR-1)
+    for i in sorted(labelled | own):
+        layer, mine = manifest["layers"][i], i in own
         h = hashlib.sha256()
         zstd = layer.get("mediaType", "").endswith("+zstd")
         with _get(f"https://{host}/v2/{repo}/blobs/{layer['digest']}", token) as r, _layer_stream(r, h, zstd) as reader:
             with tarfile.open(fileobj=reader, mode="r|" if zstd else "r|*") as tar:
                 for member in tar:
-                    name = member.name.lstrip("./")
+                    name = _member_name(member.name)
+                    if mine:
+                        if why := _own_layer_problem(name, member, links):
+                            raise SystemExit(f"{ref}: in a layer of TGOS's build, {why}; mount the image and use --root")
+                        (links.add if member.issym() else links.discard)(name)
                     parts = name.split("/")
-                    if not (len(parts) == 5 and parts[:3] == ["usr", "lib", "modules"]
-                            and parts[4] in ("vmlinuz", "initramfs.img", "config")):
+                    if not (len(parts) == 5 and parts[:3] == ["usr", "lib", "modules"] and parts[4] in _BOOT_NAMES):
                         continue
-                    if (parts[3], parts[4]) in found:
+                    key = (parts[3], parts[4])
+                    if key in found and not mine and not found[key]["own"]:
                         raise SystemExit(f"{ref}: /{name} is in two labelled layers; mount the image and use --root")
                     if parts[4] == "config":            # the kernel's record of its build (D-125, E-254)
                         if not member.isfile():
@@ -104,30 +203,31 @@ def registry_boot_files(ref: str) -> list[dict]:
                         else:
                             text = tar.extractfile(member).read().decode("utf-8", errors="replace")
                             problems = kernel_config_problems(text)
-                        found[(parts[3], parts[4])] = {"problems": problems}
+                        found[key] = {"problems": problems, "own": mine}
                         continue
                     if not member.isfile():
                         continue
                     data = tar.extractfile(member).read()
-                    found[(parts[3], parts[4])] = {"sha256": hashlib.sha256(data).hexdigest(), "size": len(data)}
+                    found[key] = {"sha256": hashlib.sha256(data).hexdigest(), "size": len(data), "own": mine}
                     if parts[4] == "vmlinuz":
-                        found[(parts[3], parts[4])]["authenticode"] = authenticode_digest(data).hex()
+                        found[key]["authenticode"] = authenticode_digest(data).hex()
             reader.drain()
         if "sha256:" + h.hexdigest() != layer["digest"]:
             raise SystemExit(f"{ref}: layer {layer['digest']} does not have its digest")
     out = []
     for kver in sorted({k for k, f in found if f != "config"}):
         vmlinuz, initrd = found.get((kver, "vmlinuz")), found.get((kver, "initramfs.img"))
-        config = found.get((kver, "config"), {"problems": ["no config next to vmlinuz in the labelled layers, so nothing "
-                                                           "shows how the kernel was built (D-125)"]})
+        config_found = found.get((kver, "config"), {"problems": ["no config next to vmlinuz in the labelled layers "
+                                                                 "or TGOS's own, so nothing shows how the kernel was "
+                                                                 "built (D-125)"]})
         if vmlinuz and initrd:
             out.append({"kernel_version": kver, "vmlinuz_sha256": vmlinuz["sha256"],
                         "vmlinuz_authenticode_sha256": vmlinuz["authenticode"], "vmlinuz_size": vmlinuz["size"],
                         "initrd": [{"sha256": initrd["sha256"], "size": initrd["size"]}],
-                        "kernel_config_problems": config["problems"]})
+                        "kernel_config_problems": config_found["problems"]})
         else:
             raise SystemExit(f"{ref}: {kver} has {'no initramfs.img' if vmlinuz else 'no vmlinuz'} in the labelled "
-                             "layers; mount the image and use --root")
+                             "layers or TGOS's own; mount the image and use --root")
     return out
 
 

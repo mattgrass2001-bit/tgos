@@ -1,0 +1,3 @@
+# whole unit suite after the change (E-257, with the review's fixes), cloud container
+PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/ bench/tests/
+6569 passed, 67 skipped in 311.03s (0:05:11)
