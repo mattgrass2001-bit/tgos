@@ -50,3 +50,5 @@ RestrictNamespaces=yes
 LockPersonality=yes
 MemoryDenyWriteExecute=yes
 SystemCallArchitectures=native
+# No port I/O or PCI configuration calls (ioperm, iopl, pciconfig_*), which CAP_SYS_RAWIO would allow (review RS-5).
+SystemCallFilter=~@raw-io

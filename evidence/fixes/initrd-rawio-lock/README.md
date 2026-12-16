@@ -109,9 +109,23 @@ a controller that only udev loads as a module is not read. The reads delay udev 
 12.5 s when disks do not answer. None of this has run in a VM or on a PC **[UNTESTED]**; the lab's case (b) adds an AHCI
 disk to the VM, the unit's time, `/dev/sd*` in its log and the reading in `tgos status`.
 
+An independent reviewer (Sonnet) read the change with systemd v262's and Linux 7.3.6's source
+([review-smart/REPORT.md](review-smart/REPORT.md)). Nothing high; the ordering, the directory across the switch and the
+kernel's probing before init were confirmed in the source.
+
+| Finding | Done |
+|---|---|
+| RS-1, low: a deeply nested report raised `RecursionError` | Caught in both readers; any report that does not read as a JSON object is `unknown`, also in the real root's own reading (before, an exit status 0 with an unreadable report was `ok`) |
+| RS-2, low: `\d` took non-ASCII digits | `[0-9]`; a report whose own `smartctl.exit_status` differs from the record is `unknown` |
+| RS-3, low/medium: the wall clock timed the reads | `/proc/uptime`, which a clock change does not move |
+| RS-4, low: `smartctl` is required by the module | Kept: dracut refuses a module named with `--add` whose `check()` fails, and the image build stops (seen in PR 130's first CI build); the build's list of programs now names `smartctl` |
+| RS-5, low: port I/O before the lock | `SystemCallFilter=~@raw-io` in the initramfs's unit and in D-056's unit |
+| RS-6, RS-7, low | Timing tests now use 1 s and 3.4 s limits with more than 1 s to spare; every damaged record must be `unknown` |
+| RS-8, low | KI-34 says UNIT; planted faults for `O_NONBLOCK`, `RecursionError`, Unicode digits, the report's exit status and the system-call filter |
+
 Checks: the new tests failed 27 times on PR 178's head before the fix (`9f99adc`;
 [old-code-release-review.txt](old-code-release-review.txt), together with the init-link check and the migration's log
-below); 28 of 28 planted faults caught ([planted-faults-smart.txt](planted-faults-smart.txt),
+below); 34 of 34 planted faults caught ([planted-faults-smart.txt](planted-faults-smart.txt),
 [tools/planted_faults_smart.py](tools/planted_faults_smart.py)), among them USB disks read, a write command, no limit
 for one disk or for all, a stuck `smartctl` waited for, a timeout written as an exit status, the reading after the lock or
 on General starts, every capability, `/sys` writable, the answers removed at the switch, an exit status without a report

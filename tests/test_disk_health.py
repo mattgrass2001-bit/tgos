@@ -193,6 +193,8 @@ def test_a_missing_smartctl_or_garbage_gives_unknown_not_ok():
     assert dh.read_disk("sda", 8, Smartctl({"sda": FileNotFoundError(2, "No such file or directory")}))["verdict"] == "unknown"
     garbage = lambda name, s: (2, "Smartctl open device: /dev/sda failed: Permission denied")
     assert dh.read_disk("sda", 8, garbage)["verdict"] == "unknown"
+    for out in ("", "not json", "[1]", '{"a":' + "[" * 100000 + "]" * 100000 + "}"):    # the last: RecursionError (review RS-1)
+        assert dh.read_disk("sda", 8, lambda name, s: (0, out))["verdict"] == "unknown", out[:20]
 
 
 # --- the result file and the journal --------------------------------------------------------------------------------------------------------------------------------------
@@ -438,8 +440,8 @@ def test_the_initramfs_reads_the_sata_disks_and_the_real_root_judges_them(tmp_pa
                                     "sdd": "pci0000:00/0000:00:01.0/0000:01:00.0/host9/port-9:0/end_device-9:0/target9:0:0/9:0:0:0"})
     bin_dir = fake_smartctl(tmp_path, {"sda": (report(attrs=OK_ATTRS, errors=2), 64, 0),
                                        "sdc": (report(model="EXAMPLE SSD 512GB", attrs=((5, "Reallocated_Sector_Ct", 7, None),)), 8, 0)})
-    out, said, took = collect(tmp_path, root, bin_dir)
-    assert took < 1.5, took                                    # a disk that answered is not waited on for its whole limit
+    out, said, took = collect(tmp_path, root, bin_dir, per_disk_us=3_000_000, total_us=10_000_000)
+    assert took < 2.5, took                                    # a disk that answered is not waited on for its whole limit (3 s)
     assert sorted(p.name for p in out.iterdir()) == ["done", "sda.json", "sda.status", "sdc.json", "sdc.status", "started"]
     assert (out / "started").read_text().split() == ["sda", "sdc"]
     assert (tmp_path / "smartctl.log").read_text().splitlines() == ["--json=c -H -A -l error /dev/sda", "--json=c -H -A -l error /dev/sdc"]
@@ -455,15 +457,16 @@ def test_the_initramfs_reads_the_sata_disks_and_the_real_root_judges_them(tmp_pa
 
 
 def test_a_disk_that_does_not_answer_in_the_initramfs_is_a_warning_and_the_rest_are_bounded(tmp_path, monkeypatch):
-    """Each disk gets at most its own limit (here 0.5 s, then half a second after the kill), so a slow first disk leaves time
-    for the next; all disks together get at most the total (here 2.4 s), so the last is not read."""
+    """Each disk gets at most its own limit (here 1 s, then half a second after the kill), so a slow first disk leaves time
+    for the next; all disks together get at most the total (here 3.4 s), so the last is not read. The earliest the third disk
+    can end is 3.0 s, which leaves less than the 0.5 s a disk needs; the second and third start with more than 1 s to spare."""
     ata5 = "pci0000:00/0000:00:17.0/ata5/host4/target4:0:0/4:0:0:0"
     ata6 = "pci0000:00/0000:00:17.0/ata6/host5/target5:0:0/5:0:0:0"
     root = sysfs(tmp_path / "sys", {"sda": SATA, "sdc": SATA2, "sde": ata5, "sdf": ata6})
     bin_dir = fake_smartctl(tmp_path, {"sda": (report(), 0, 5), "sdc": (report(attrs=OK_ATTRS), 0, 0), "sde": (report(), 0, 5),
                                        "sdf": (report(), 0, 0)})
-    out, said, took = collect(tmp_path, root, bin_dir, per_disk_us=500_000, total_us=2_400_000)
-    assert took < 4, took
+    out, said, took = collect(tmp_path, root, bin_dir, per_disk_us=1_000_000, total_us=3_400_000)
+    assert took < 8, took
     assert (out / "sda.status").read_text().strip() == "timeout" and "/dev/sda did not answer in time" in said
     assert (out / "sdc.status").read_text().strip() == "0"
     assert (out / "sde.status").read_text().strip() == "timeout"
@@ -486,7 +489,8 @@ def test_a_usb_disk_is_not_read_even_behind_an_ata_port(tmp_path):
     assert (out / "started").read_text().split() == ["sda"] and not (out / "sdg.status").exists()
 
 
-@pytest.mark.parametrize("damage", ["garbage", "too big", "link", "fifo", "no answer file", "empty answer", "answer not json", "300"])
+@pytest.mark.parametrize("damage", ["garbage", "too big", "link", "fifo", "no answer file", "empty answer", "answer not json", "300",
+                                    "arabic-indic zero", "deep answer", "another exit status", "status a directory"])
 def test_a_damaged_record_from_the_initramfs_reads_as_unknown_never_ok(tmp_path, monkeypatch, damage):
     root = sysfs(tmp_path / "sys", {"sda": SATA})
     out = tmp_path / "initrd"
@@ -509,13 +513,35 @@ def test_a_damaged_record_from_the_initramfs_reads_as_unknown_never_ok(tmp_path,
     elif damage in ("empty answer", "answer not json"):
         status.write_text("0\n")
         (out / "sda.json").write_text("" if damage == "empty answer" else "[1, 2]")
+    elif damage == "arabic-indic zero":                       # \d would take it, int() reads 0 (review RS-2)
+        status.write_text("\u0660\n")
+    elif damage == "deep answer":                             # json.loads raises RecursionError (review RS-1)
+        status.write_text("0\n")
+        (out / "sda.json").write_text('{"a":' + "[" * 100000 + "]" * 100000 + "}")
+    elif damage == "another exit status":                     # the report says 8 (failing), the record 0
+        status.write_text("0\n")
+        (out / "sda.json").write_text(json.dumps(report() | {"smartctl": {"version": [7, 5], "exit_status": 8}}))
+    elif damage == "status a directory":
+        status.mkdir()
     else:
         status.write_text(damage + "\n")
     monkeypatch.setattr(dh, "boot_id", lambda: BOOT)
     result = tmp_path / "disk-health.json"
     dh.check(root, result, rawio=lambda: False, initrd=out)
-    assert json.loads(result.read_text())["disks"][0]["verdict"] in ("unknown", "warning")
-    assert json.loads(result.read_text())["disks"][0]["verdict"] != "ok"
+    assert json.loads(result.read_text())["disks"][0]["verdict"] == "unknown"
+
+
+def test_a_report_that_names_the_same_exit_status_is_judged(tmp_path, monkeypatch):
+    root = sysfs(tmp_path / "sys", {"sda": SATA})
+    out = tmp_path / "initrd"
+    out.mkdir()
+    (out / "started").write_text("sda\n")
+    (out / "sda.status").write_text("8\n")
+    (out / "sda.json").write_text(json.dumps(report() | {"smartctl": {"version": [7, 5], "exit_status": 8}}))
+    monkeypatch.setattr(dh, "boot_id", lambda: BOOT)
+    result = tmp_path / "disk-health.json"
+    dh.check(root, result, rawio=lambda: False, initrd=out)
+    assert json.loads(result.read_text())["disks"][0]["verdict"] == "failing"
 
 
 def test_with_the_capability_the_real_root_still_reads_the_disks_itself(tmp_path, monkeypatch):
@@ -550,9 +576,10 @@ def test_the_initramfs_reads_before_the_lock_with_the_same_sandbox_as_the_real_r
     assert u["RuntimeDirectoryPreserve"] == ["yes"] and u["ExecStart"] == ["/usr/libexec/tgos-initrd-smart"]
     for k in ("ProtectSystem", "ProtectKernelTunables", "ProtectKernelModules", "ProtectKernelLogs", "ProtectHome",
               "ProtectControlGroups", "PrivateNetwork", "NoNewPrivileges", "CapabilityBoundingSet", "DevicePolicy", "DeviceAllow",
-              "RestrictAddressFamilies", "RestrictNamespaces", "LockPersonality", "MemoryDenyWriteExecute", "SystemCallArchitectures"):
+              "RestrictAddressFamilies", "RestrictNamespaces", "LockPersonality", "MemoryDenyWriteExecute", "SystemCallArchitectures",
+              "SystemCallFilter"):
         assert u.get(k) == real.get(k), k
-    assert u["CapabilityBoundingSet"] == ["CAP_SYS_RAWIO"]
+    assert u["CapabilityBoundingSet"] == ["CAP_SYS_RAWIO"] and u["SystemCallFilter"] == ["~@raw-io"]
     for k in ("After", "Requires", "Wants", "BindsTo"):
         assert all(x in ("systemd-journald.socket",) for v in u.get(k, []) for x in v.split()), k
     assert "PrivateTmp" not in u

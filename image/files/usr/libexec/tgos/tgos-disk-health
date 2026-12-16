@@ -159,11 +159,13 @@ def read_disk(name: str, seconds: float = PER_DISK_SECONDS, run=None) -> dict:
         entry["verdict"], entry["reasons"] = "warning", [f"the disk did not answer within {seconds:.0f} s"]
         return entry
     try:
-        report = json.loads(out or "{}")
-    except ValueError:
-        report = {}
-    report = report if isinstance(report, dict) else {}
+        report = json.loads(out or "")
+    except (ValueError, RecursionError):
+        report = None
     entry["exit_status"] = status
+    if not isinstance(report, dict):          # no report: an exit status alone is no "ok" (review RS-1)
+        entry["reasons"] = [f"smartctl's report could not be read (exit status {status})"]
+        return entry
     entry["model"] = clean(report.get("model_name") or report.get("model_family"))[:80]
     entry["verdict"], entry["reasons"] = judge(report, status if status >= 0 else 1)
     temp = (report.get("temperature") or {}).get("current")
@@ -249,14 +251,18 @@ def initrd_answers(directory: Path = INITRD) -> dict | None:
         if status == "timeout":
             answers[name] = (None, "")
             continue
-        if not re.fullmatch(r"\d{1,3}", status) or int(status) > 255:
+        if not re.fullmatch(r"[0-9]{1,3}", status) or int(status) > 255:
             answers[name] = (1, "")
             continue
         try:
             out = _read_small(directory / f"{name}.json")
-            if not isinstance(json.loads(out), dict):
+            rep = json.loads(out)
+            if not isinstance(rep, dict):
                 raise ValueError
-        except (OSError, ValueError):
+            said = (rep.get("smartctl") or {}).get("exit_status") if isinstance(rep.get("smartctl"), dict) else None
+            if isinstance(said, int) and said != int(status):
+                raise ValueError                  # the report names another exit status than the record (review RS-2)
+        except (OSError, ValueError, RecursionError):
             answers[name] = (1, "")            # an exit status without smartctl's report proves nothing
             continue
         answers[name] = (int(status), out)

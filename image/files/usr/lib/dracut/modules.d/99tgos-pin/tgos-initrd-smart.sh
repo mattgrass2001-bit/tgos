@@ -16,13 +16,16 @@
 set -u
 set -f
 SYS=/sys
+UPTIME=/proc/uptime
 OUT=${RUNTIME_DIRECTORY:-/run/tgos-initrd-smart}
 PER_DISK_US=8000000
 TOTAL_US=12000000
 
-now_us() {                                       # microseconds, from bash's own clock (no date(1) in the initrd)
-    local t=$EPOCHREALTIME
-    echo "${t//[!0-9]/}"
+now_us() {                                       # microseconds since boot: a clock that a clock change does not move (review RS-3)
+    local up rest
+    read -r up rest < "$UPTIME" || up=0
+    up=${up//[!0-9]/}                            # /proc/uptime gives hundredths: "123.45"
+    echo $(( 10#${up:-0} * 10000 ))
 }
 
 ata_disks() {
