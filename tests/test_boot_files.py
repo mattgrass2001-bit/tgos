@@ -504,7 +504,8 @@ def initrd_command_replaced_by(log: bytes, command: str) -> bytes:
 def test_the_initrd_read_by_another_grub_command_fails():
     """RB-5: `cat` reads the published initramfs (the same PCR 9 sequence), but the kernel gets no initrd."""
     c, v = local(initrd_command_replaced_by(raw(), "cat"))
-    assert c["K-10"].status == FAIL and "names 0 file(s)" in c["K-10"].detail, c["K-10"].detail
+    # KI-147 (E-245) names the reason more generally: no 'initrd' command after the kernel's command line
+    assert c["K-10"].status == FAIL and "not the one 'initrd' command" in c["K-10"].detail, c["K-10"].detail
     assert v["state"] == "not_met" and "K-10" in v["failing"]
 
 

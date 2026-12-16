@@ -1,0 +1,9 @@
+FAILED ../audit3-B/proof-tests/test_k10_dash_initrd.py::test_dash_argument_after_the_published_initrd_must_not_pass_k10
+FAILED ../audit3-B/proof-tests/test_k10_newc_initrd.py::test_newc_wrapped_published_initrd_must_not_pass_k10
+FAILED ../audit3-B/proof-tests/test_k10_newc_initrd.py::test_newc_wrapped_published_initrd_through_the_real_verifier
+FAILED ../audit3-B/proof-tests/test_k10_newc_initrd.py::test_k11_must_not_pass_when_the_pinning_initrd_was_only_wrapped_as_a_file
+PASSED ../audit3-B/proof-tests/test_k10_dash_initrd.py::test_control_a_second_plain_path_is_counted_and_fails_k10
+PASSED ../audit3-B/proof-tests/test_k10_newc_initrd.py::test_control_genuine_018_protected_boot_passes_k10_and_is_met
+PASSED ../audit3-B/proof-tests/test_k10_newc_initrd.py::test_control_a_second_initrd_file_fails_k10
+PASSED ../audit3-B/proof-tests/test_k10_newc_initrd.py::test_control_k11_passes_when_the_pinning_initrd_is_given_as_the_initrd
+4 failed, 4 passed in 0.48s
