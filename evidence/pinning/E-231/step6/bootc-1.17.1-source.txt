@@ -1,0 +1,76 @@
+# bootc v1.17.1 (https://github.com/bootc-dev/bootc, tag v1.17.1, Apache-2.0 OR MIT): the lines E-231 step 6 relies on, quoted with their line numbers.
+
+## crates/lib/src/install.rs, lines 1072 to 1082
+ 1072      let repo_verity_state = ostree_ext::fsverity::is_verity_enabled(&repo)?;
+ 1073      let prepare_root_composefs = state
+ 1074          .ostree_prepareroot_config
+ 1075          .get("composefs.enabled")
+ 1076          .map(|v| ComposefsState::from_str(&v))
+ 1077          .transpose()?
+ 1078          .unwrap_or(ComposefsState::default());
+ 1079      if prepare_root_composefs.requires_fsverity() || repo_verity_state.desired == Tristate::Enabled
+ 1080      {
+ 1081          ostree_ext::fsverity::ensure_verity(repo).await?;
+ 1082      }
+
+## crates/ostree-ext/src/fsverity.rs, lines 76 to 140
+   76  }
+   77  
+   78  /// Ensure that fsverity is enabled on this repository.
+   79  ///
+   80  /// - Walk over all regular file objects and ensure that fsverity is enabled on them
+   81  /// - Update the repo config if necessary to ensure that future objects have it by default
+   82  /// - Update the repo config to enable fsverity on the file itself as a completion flag
+   83  pub async fn ensure_verity(repo: &ostree::Repo) -> Result<()> {
+   84      let state = is_verity_enabled(repo)?;
+   85      // If we're already enabled, then we're done.
+   86      if state.enabled {
+   87          return Ok(());
+   88      }
+   89  
+   90      // Limit concurrency here
+   91      const MAX_CONCURRENT: usize = 3;
+   92  
+   93      let repodir = Dir::reopen_dir(&repo.dfd_borrow())?;
+   94  
+   95      // It's convenient here to reuse tokio's spawn_blocking as a threadpool basically.
+   96      let mut joinset = tokio::task::JoinSet::new();
+   97  
+   98      // Walk over all objects
+   99      for ent in repodir.read_dir("objects")? {
+  100          // Block here if the queue is full
+  101          while joinset.len() >= MAX_CONCURRENT {
+  102              // SAFETY: We just checked the length so we know there's something pending
+  103              let _: () = joinset.join_next().await.unwrap()??;
+  104          }
+  105          let ent = ent?;
+  106          if !ent.file_type()?.is_dir() {
+  107              continue;
+  108          }
+  109          let objdir = ent.open_dir()?;
+  110          // Spawn a thread for each object directory just on general principle
+  111          // of doing multi-threading.
+  112          joinset.spawn_blocking(move || enable_fsverity_in_objdir(&objdir));
+  113      }
+  114  
+  115      // Drain the remaining tasks.
+  116      while let Some(output) = joinset.join_next().await {
+  117          let _: () = output??;
+  118      }
+  119  
+  120      // Ensure the flag is set in the config file, which is what libostree parses.
+  121      if state.desired != Tristate::Enabled {
+  122          let config = repo.copy_config();
+  123          config.set_boolean(INTEGRITY_SECTION, INTEGRITY_FSVERITY, true);
+  124          repo.write_config(&config)?;
+  125          repo.reload_config(gio::Cancellable::NONE)?;
+  126      }
+  127      // And finally, enable fsverity as a flag that we have successfully
+  128      // enabled fsverity on all objects.
+  129      let f = repodir.open(CONFIG_PATH)?;
+  130      match composefs_fsverity::enable_verity_raw::<Sha256HashValue>(f.as_fd()) {
+  131          Ok(()) => Ok(()),
+  132          Err(composefs_fsverity::EnableVerityError::AlreadyEnabled) => Ok(()),
+  133          Err(e) => Err(e.into()),
+  134      }
+  135  }

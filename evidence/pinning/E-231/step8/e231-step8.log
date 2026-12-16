@@ -1,0 +1,153 @@
+
+=================== [19:24:36Z] 1. e231-migrated, the General entry chosen in GRUB's menu
+[lab 19:24:38] reverted tgos-dev to e231-migrated
+[lab 19:24:38] started tgos-dev (pid 159126; 6144 MiB; sb=on tpm=on iommu=on; ssh 127.0.0.1:2222)
+/srv/tgos-lab/work/e231-evidence/step8/1-menu-general-selected.png 1280x800
+running
+entry: tgos.mode=general 
+## tpm2_getcap handles-persistent
+- 0x81010001
+- 0x81010016
+## tpm2_getcap handles-nv-index
+- 0x1C00002
+- 0x1C00016
+- 0x1C08000
+## ls -l /var/lib/systemd/tpm2-srk-public-key.*
+ls: cannot access '/var/lib/systemd/tpm2-srk-public-key.*': No such file or directory
+## /run/systemd/tpm2-srk-public-key.*
+ls: cannot access '/run/systemd/tpm2-srk-public-key.*': No such file or directory
+
+=================== [19:25:22Z] 2. a restart into the default entry, e231's protected one
+running
+entry: tgos.mode=protected systemd.tpm2_measured_os=1
+## tpm2_getcap handles-persistent
+- 0x81000001
+- 0x81010001
+- 0x81010016
+## tpm2_getcap handles-nv-index
+- 0x1C00002
+- 0x1C00016
+- 0x1C08000
+## ls -l /var/lib/systemd/tpm2-srk-public-key.*
+-r--r--r--. 1 root root 178 Dec 16 19:25 /var/lib/systemd/tpm2-srk-public-key.pem
+-r--r--r--. 1 root root  92 Dec 16 19:25 /var/lib/systemd/tpm2-srk-public-key.tpm2b_public
+## /run/systemd/tpm2-srk-public-key.*
+-r--r--r--. 1 root root 178 Dec 16 19:25 /run/systemd/tpm2-srk-public-key.pem
+-r--r--r--. 1 root root  92 Dec 16 19:25 /run/systemd/tpm2-srk-public-key.tpm2b_public
+## journalctl -b -o short-monotonic -u systemd-tpm2-setup-early -u systemd-tpm2-setup -u systemd-pcrproduct (initrd and after)
+[    4.646530] tgos systemd-tpm2-setup[649]: New SRK generated and stored in the TPM.
+[    4.647268] tgos systemd-tpm2-setup[649]: SRK fingerprint is 539e143e5007f1e2b004cd23caf87e01e6fd5709321b5c6c7a50bdf496c21f05.
+[    4.647373] tgos systemd-tpm2-setup[649]: SRK public key saved to '/run/systemd/tpm2-srk-public-key.pem' in PEM format.
+[    4.647393] tgos systemd-tpm2-setup[649]: SRK public key saved to '/run/systemd/tpm2-srk-public-key.tpm2b_public' in TPM2B_PUBLIC format.
+[    4.659124] tgos systemd-tpm2-setup[649]: NvPCR initialization is not authorized in this boot (no PCR public key, no signed PCR policy for NvPCR initialization, or not running in the initrd), unable to allocate NvPCR 
+[    4.659126] tgos systemd-tpm2-setup[649]: Skipped 4 NvPCR(s) because NvPCR initialization is not authorized in this boot, proceeding anyway.
+[    4.659649] tgos systemd[1]: Finished systemd-tpm2-setup-early.service - Early TPM SRK Setup.
+[    5.375194] tgos systemd[1]: Starting systemd-pcrproduct.service - TPM NvPCR Product ID Measurement...
+[    5.383410] tgos systemd[1]: Starting systemd-tpm2-setup.service - TPM SRK Setup...
+[    5.404357] tgos systemd[1]: Finished systemd-pcrproduct.service - TPM NvPCR Product ID Measurement.
+[    5.616010] tgos systemd[1]: Finished systemd-tpm2-setup.service - TPM SRK Setup.
+## this start's journal lines about SRK, EK, NvPCR, NV indexes
+[    4.588337] tgos systemd[1]: Starting systemd-tpm2-setup-early.service - Early TPM SRK Setup...
+[    4.646530] tgos systemd-tpm2-setup[649]: New SRK generated and stored in the TPM.
+[    4.647268] tgos systemd-tpm2-setup[649]: SRK fingerprint is 539e143e5007f1e2b004cd23caf87e01e6fd5709321b5c6c7a50bdf496c21f05.
+[    4.647373] tgos systemd-tpm2-setup[649]: SRK public key saved to '/run/systemd/tpm2-srk-public-key.pem' in PEM format.
+[    4.647393] tgos systemd-tpm2-setup[649]: SRK public key saved to '/run/systemd/tpm2-srk-public-key.tpm2b_public' in TPM2B_PUBLIC format.
+[    4.659124] tgos systemd-tpm2-setup[649]: NvPCR initialization is not authorized in this boot (no PCR public key, no signed PCR policy for NvPCR initialization, or not running in the initrd), unable to allocate NvPCR 
+[    4.659126] tgos systemd-tpm2-setup[649]: Skipped 4 NvPCR(s) because NvPCR initialization is not authorized in this boot, proceeding anyway.
+[    4.659649] tgos systemd[1]: Finished systemd-tpm2-setup-early.service - Early TPM SRK Setup.
+[    4.659733] tgos systemd[1]: systemd-pcrnvdone.service - TPM PCR NvPCR Initialization Separator skipped, unmet condition check ConditionPathExists=/etc/initrd-release
+[    5.375194] tgos systemd[1]: Starting systemd-pcrproduct.service - TPM NvPCR Product ID Measurement...
+[    5.383410] tgos systemd[1]: Starting systemd-tpm2-setup.service - TPM SRK Setup...
+[    5.403216] tgos systemd-pcrextend[845]: NvPCR 'hardware' is not initialized, skipping gracefully.
+[    5.404357] tgos systemd[1]: Finished systemd-pcrproduct.service - TPM NvPCR Product ID Measurement.
+[    5.409889] tgos systemd-tpm2-setup[846]: SRK already stored in the TPM.
+[    5.409974] tgos systemd-tpm2-setup[846]: SRK fingerprint is 539e143e5007f1e2b004cd23caf87e01e6fd5709321b5c6c7a50bdf496c21f05.
+[    5.504367] tgos systemd-tpm2-setup[846]: SRK public key saved to '/var/lib/systemd/tpm2-srk-public-key.pem' in PEM format.
+[    5.599112] tgos systemd-tpm2-setup[846]: SRK public key saved to '/var/lib/systemd/tpm2-srk-public-key.tpm2b_public' in TPM2B_PUBLIC format.
+[    5.616010] tgos systemd[1]: Finished systemd-tpm2-setup.service - TPM SRK Setup.
+[    9.399114] tgos systemd[1]: Starting systemd-pcrlogin@966.service - TPM NvPCR Measurement of User Record for UID 966...
+[    9.412172] tgos systemd-pcrextend[2430]: NvPCR 'login' is not initialized, skipping gracefully.
+[    9.418058] tgos systemd[1]: Finished systemd-pcrlogin@966.service - TPM NvPCR Measurement of User Record for UID 966.
+[   11.951725] tgos systemd[1]: Starting systemd-pcrlogin@1000.service - TPM NvPCR Measurement of User Record for UID 1000...
+[   11.970171] tgos systemd-pcrextend[2679]: NvPCR 'login' is not initialized, skipping gracefully.
+[   11.972402] tgos systemd[1]: Finished systemd-pcrlogin@1000.service - TPM NvPCR Measurement of User Record for UID 1000.
+[   12.715669] tgos sudo[2947]:     tgos : PWD=/var/home/tgos ; USER=root ; COMMAND=/usr/sbin/tpm2_getcap handles-nv-index
+## the unit files
+[Unit]
+Description=Early TPM SRK Setup
+Documentation=man:systemd-tpm2-setup.service(8)
+DefaultDependencies=no
+Conflicts=shutdown.target
+After=tpm2.target systemd-pcrphase-initrd.service systemd-pcrosseparator.service
+Before=sysinit.target shutdown.target
+ConditionSecurity=measured-os
+ConditionPathExists=!/run/systemd/tpm2-srk-public-key.pem
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/systemd/systemd-tpm2-setup --early=yes --graceful
+SuccessExitStatus=PROTOCOL
+SuccessExitStatus=UNAVAILABLE
+SuccessExitStatus=CANTCREAT
+SuccessExitStatus=CONFIG
+[Service]
+TimeoutStopFailureMode=abort
+[Unit]
+Description=TPM SRK Setup
+Documentation=man:systemd-tpm2-setup.service(8)
+DefaultDependencies=no
+Conflicts=shutdown.target
+After=tpm2.target systemd-tpm2-setup-early.service systemd-remount-fs.service
+Before=sysinit.target shutdown.target
+RequiresMountsFor=/var/lib/systemd
+ConditionSecurity=measured-os
+ConditionPathExists=!/etc/initrd-release
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/systemd/systemd-tpm2-setup --graceful
+SuccessExitStatus=PROTOCOL
+SuccessExitStatus=UNAVAILABLE
+[Service]
+TimeoutStopFailureMode=abort
+[Unit]
+Description=TPM NvPCR Product ID Measurement
+Documentation=man:systemd-pcrproduct.service(8)
+DefaultDependencies=no
+Conflicts=shutdown.target
+After=tpm2.target systemd-pcrnvdone.service
+Before=sysinit.target shutdown.target
+RequiresMountsFor=/var/lib/systemd/nvpcr
+ConditionPathExists=!/etc/initrd-release
+ConditionSecurity=measured-os
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/systemd/systemd-pcrextend --graceful --product-id
+[Service]
+TimeoutStopFailureMode=abort
+## systemd-analyze security conditions: measured-os
+ConditionResult=yes
+
+ConditionResult=yes
+[lab 19:25:59] tgos-dev stopped
+
+=================== [19:25:59Z] 3. for comparison: m6-protected-0.1.8 (0.1.8's protected entry, without the word)
+[lab 19:26:01] reverted tgos-dev to m6-protected-0.1.8
+[lab 19:26:36] ssh is up after ~12s
+running
+entry: tgos.mode=protected 
+## tpm2_getcap handles-persistent
+- 0x81010001
+- 0x81010016
+## tpm2_getcap handles-nv-index
+- 0x1C00002
+- 0x1C00016
+- 0x1C08000
+## ls -l /var/lib/systemd/tpm2-srk-public-key.*
+ls: cannot access '/var/lib/systemd/tpm2-srk-public-key.*': No such file or directory
+## /run/systemd/tpm2-srk-public-key.*
+ls: cannot access '/run/systemd/tpm2-srk-public-key.*': No such file or directory
+[    5.530643] tgos systemd[1]: systemd-tpm2-setup.service - TPM SRK Setup skipped, unmet condition check ConditionSecurity=measured-os
+[lab 19:26:48] tgos-dev stopped
+##### e231-step8 done 19:26:48

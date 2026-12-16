@@ -1,0 +1,12 @@
+== qcow2-lab: bootc-image-builder --type qcow2, 1005s, log /srv/tgos-lab/build/logs/bib-qcow2-lab-20261216T190557Z.log
+Build
+Pipeline image: bacfdeba17544d3e50c8642a91e0accd020f311546af8c489dc257f0378cf10d
+Build
+Pipeline qcow2: 522365843b8f52690e4642a440be1969b332a5ad3ac9be93fed10176fd3ce090
+Build
+Pipelines
+Build complete!
+Results saved in .
+Checkpoints
+Build complete!
+Results saved in .
