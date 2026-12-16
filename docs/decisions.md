@@ -133,6 +133,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-112](#d-112) | TGOS starts greenboot's count of starts at the shutdown that writes an update into the boot menu, so that a first start that never reaches the health check is counted too | accepted; UNIT; VIRTUAL (E-204, one lab VM run); not on a PC | 2026-12-15 |
 | [D-115](#d-115) | Pin the deployment on protected boots with TGOS's own initramfs: fs-verity required and the composefs digest measured into PCR 11 between systemd's initrd barriers (option B of the feasibility note) | proposed; THEORETICAL, the VM prototype decides | 2026-12-15 |
 | [D-116](#d-116) | Do not take systemd's signed TPM reports as attestation input now: systemd 262 has no nonce, leaves PCRs 6, 8 and 10 out and does not bind its key to the EK; look again when the base has systemd 263 | accepted; THEORETICAL (source read) | 2026-12-16 |
+| [D-117](#d-117) | A platform key that is a known test key (PKfail) makes SB-1 a WARN, not a FAIL: what such a key enrols shows in SB-2 and K-1 when it is used | accepted; UNIT (synthetic logs) | 2026-12-16 |
 
 ## Records
 
@@ -3317,3 +3318,44 @@ Open decisions that only the project's owner can take are not recorded here unti
   next to TGOS's quote: TGOS's credential activation as the voucher, and TGOS's nonce through `--nonce`. That step first
   needs a lab VM case.
 - **Evidence:** [note](../research/systemd-signed-reports.md), E-233.
+
+### D-117
+
+**A platform key that is a known test key (PKfail) makes SB-1 a WARN, not a FAIL (2026-12-16)**
+
+- **Status:** accepted. UNIT: synthetic logs made from the test vectors (`tests/test_pk_test_key.py`). No real PC with a
+  test platform key was measured (E-235).
+- **Context:** Some boards left the factory with a platform key (PK) that the firmware maker's sample code shipped as a
+  test key, and the private key of one of them is public (Binarly's "PKfail", 2024, [BRLY-2024-005](https://binarly.io/advisories/brly-2024-005),
+  [CERT VU#455367](https://kb.cert.org/vuls/id/455367)). Whoever holds a PK's private key can
+  sign new KEK, db and dbx contents. fwupd's HSI report flags such a PK (attribute `org.fwupd.hsi.Uefi.Pk`), and TGOS did
+  not look at the PK's contents at all: SB-1 only asked whether the PK is set ([note](../research/fwupd-hsi.md), E-234).
+- **Decision:** `interpret()` in `src/tgos/policy/measured.py` reads the PK's contents from its PCR 7 configuration event
+  (the event's data is bound to its digest) with fwupd's rule: a certificate whose subject or issuer contains
+  `DO NOT TRUST` or `DO NOT SHIP`, or AMI's test key by the SHA-1 of the entry. TGOS also matches the words in any case of
+  their ASCII letters, and in the bytes of an entry that is not a readable certificate. SB-1 is then a WARN that names
+  the entry, with the remediation to install the board maker's firmware update. The name is shown without control
+  characters, and an unreadable entry's bytes are not shown. A PK that cannot be read (not a signature list, more than 16
+  entries) leaves SB-1 as it was and says that the test was not made. Only the first PK configuration event before the
+  PCR 7 separator is read; a later one is an anomaly, as before.
+- **Why a WARN:**
+  1. A WARN keeps `met` (`SATISFIED` in `checks.py`). A FAIL would refuse every player whose board maker shipped a test
+     key, for a fault the player cannot fix without a firmware update.
+  2. The key matters only when someone uses it, and the uses that change what boots show in other checks (reasoned from
+     the code, not tried against a real attack). A db certificate enrolled with it that verifies a boot component is a
+     PCR 7 authority that is not well known, so SB-2 and K-1 fail. A program dropped from dbx with it fails K-1 if it is
+     on Microsoft's list, whatever this PC's dbx holds ([D-078](#d-078)). Deleting the PK puts the firmware in Setup
+     Mode, and `SecureBoot` is then measured as 0, so SB-1 fails.
+  3. Epic's requirement is "Secure Boot enabled", which a test PK does not change.
+- **Rejected alternatives:**
+  1. A FAIL: see 1. It would add no protection that SB-2, K-1 and D-078 do not give on the boot being judged.
+  2. Leave it out: the player and the vendor would not learn that the board's Secure Boot keys can be replaced by anyone
+     with administrator rights on any system on the PC.
+  3. A list of every leaked test key: TGOS found none beyond fwupd's rule. A leaked production key is not detectable
+     this way, and neither is a test key whose name is spelled otherwise (`DO-NOT-TRUST`) or a UTF-16 name inside an
+     entry that is not a readable certificate.
+- **Consequences:** `tgos status`, the dashboard's Secure Boot tile and the verifier's result show the finding. The
+  runtime-only SB-1 (no measured log) does not read the PK. The SHA-1 path was tested with another certificate's hash
+  put on the list, not with AMI's key itself, which TGOS does not have.
+- **Evidence:** E-235, [tests/test_pk_test_key.py](../tests/test_pk_test_key.py),
+  [record](../evidence/fixes/pk-test-key/README.md).

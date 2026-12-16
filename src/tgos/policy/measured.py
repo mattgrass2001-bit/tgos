@@ -237,6 +237,56 @@ GRUB_INITRD_LOADS = {"initrd", "initrdefi", "initrd16"}
 GRUB_FOREIGN_BOOTS = {"chainloader", "exit", "multiboot", "multiboot2", "appleloader", "kfreebsd", "knetbsd",
                       "kopenbsd", "legacy_kernel", "xnu_kernel", "xnu_kernel64"}
 # Linux EFI stub tagged events (drivers/firmware/efi/libstub/efi-stub-helper.c, PCR 9)
+# E-235, D-117 (PKfail): a platform key that is a known test key. The rule is fwupd's Uefi.Pk test
+# (plugins/uefi-boot/fu-uefi-boot-pk-device.c at fwupd c2466cbc): "DO NOT TRUST" or "DO NOT SHIP" in the subject or the
+# issuer of a PK certificate, or AMI's test key by the SHA-1 of the entry's data after its owner GUID (what fwupd hashes).
+# TGOS matches the words in any case of their ASCII letters (fwupd: as written), and in the raw bytes of an entry the
+# library cannot read as a certificate (a UTF-16 name there is missed). SB-1
+# shows a finding as a WARN; the verdict does not change (D-117).
+PK_TEST_KEY_SHA1 = {"a773113bafaf5129aa83fd0912e95da4fa555f91": "AMI's test platform key (fwupd's list)"}
+PK_TEST_KEY_WORDS = ("DO NOT TRUST", "DO NOT SHIP")
+PK_MAX_ENTRIES = 16        # a PK holds one entry (UEFI 2.10, 32.3.1); more is read as "not checked", never as a finding
+PK_TEXT_LIMIT = 160
+
+
+def pk_test_key(data: bytes) -> tuple[str, str]:
+    """Read the PK's contents, the digest-bound data of its PCR 7 configuration event. Returns (finding, not_read):
+    `finding` says which entry is a known test key and why; `not_read` says why the contents could not be read, so no
+    test was made. Both empty: read, and no entry is a known test key."""
+    try:
+        lists = uefi.parse_signature_lists(data, PK_MAX_ENTRIES)
+    except uefi.SignatureListTooLong:
+        return "", f"it holds more than the {PK_MAX_ENTRIES} entries TGOS reads in a platform key"
+    except uefi.UEFIParseError as e:
+        return "", cut(f"it is not a valid signature list ({e})", PK_TEXT_LIMIT)
+    n = 0
+    for sl in lists:
+        for entry in sl.entries:
+            n += 1
+            sha1 = hashlib.sha1(entry.data).hexdigest()
+            if sha1 in PK_TEST_KEY_SHA1:
+                return f"entry {n} is {PK_TEST_KEY_SHA1[sha1]} (SHA-1 {sha1})", ""
+            if sl.type != "x509":
+                continue
+            try:
+                cert = load_certificate(entry.data)
+                names = (("subject", cert.subject.rfc4514_string()), ("issuer", cert.issuer.rfc4514_string()))
+            except Exception:  # noqa: BLE001 - not readable as a certificate: its bytes are searched, and not shown
+                names = (("bytes", entry.data.decode("latin-1")),)
+            for where, text in names:
+                # ASCII letters only are upper-cased: Unicode case rules would turn other letters into these words
+                upper = "".join(ch.upper() if ch.isascii() else "?" for ch in text)
+                for word in PK_TEST_KEY_WORDS:
+                    if word not in upper:
+                        continue
+                    if where == "bytes":
+                        return f"entry {n} is not a readable certificate and its bytes contain '{word}'", ""
+                    # The name is the PK maker's text: control characters (terminal escapes, line breaks) are not shown
+                    shown = "".join(ch if ch.isprintable() else "?" for ch in text)
+                    return cut(f"entry {n}'s {where} contains '{word}': {shown}", PK_TEXT_LIMIT), ""
+    return "", ""
+
+
 STUB_TAGS = {tcg.LINUX_LOAD_OPTIONS_EVENT_TAG: "Linux EFI stub 'LOADED_IMAGE::LoadOptions'",
              tcg.LINUX_INITRD_EVENT_TAG: "Linux EFI stub 'Linux initrd'"}
 
@@ -246,6 +296,8 @@ class MeasuredBoot:
     secure_boot: bool | None = None
     secure_boot_raw: bytes | None = None
     pk_present: bool = False
+    pk_test_key: str = ""                     # E-235: why the PK is a known test key (PKfail); "" when it is not one
+    pk_unread: str = ""                       # E-235: why the PK's contents could not be read for that test
     kek_present: bool = False
     db_present: bool = False
     dbx_present: bool = False
@@ -417,6 +469,8 @@ def interpret(log: tcg.EventLog, bound_pcrs: set[int] | None = None, shims=None)
                 mb.secure_boot = v.data == b"\x01"
             elif v.name == "PK":
                 mb.pk_present = len(v.data) > 0
+                if mb.pk_present:
+                    mb.pk_test_key, mb.pk_unread = pk_test_key(v.data)
             elif v.name == "KEK":
                 mb.kek_present = len(v.data) > 0
             elif v.name == "db":
