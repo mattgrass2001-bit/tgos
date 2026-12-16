@@ -141,9 +141,9 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-120](#d-120) | The verifier accepts only RSA attestation keys: an elliptic-curve AK is refused, because the ECDSA and ECSchnorr signing of Intel's fTPM and ST33 TPMs before their fixes gives the key away (TPM-Fail) | accepted; UNIT (a simulated TPM with an ECDSA AK through the real verifier) | 2026-12-16 |
 | [D-121](#d-121) | A verifier check, K-11, reads which deployment the initrd reported in PCR 11 (D-115); it is shown and not counted, and it passes only for an initrd that a lab run showed to measure the deployment | accepted; UNIT (simulated logs and a simulated TPM through the real verifier); no release measures a deployment yet | 2026-12-16 |
 | [D-122](#d-122) | The protected entry turns systemd's import of system credentials off (`systemd.import_credentials=no`); K-6 counts a word that switches it back on, and not yet the word's absence | accepted; UNIT (source reading and the real evaluation of measured lines); VIRTUAL (E-242, one lab VM run); not on a PC | 2026-12-16 |
-| [D-123](#d-123) | The verifier takes only the TCG RSA 2048 endorsement key of template L-1, so one TPM has one `ek_pseudonym` where the quote's qualifiedSigner is checked (amended by E-251) | accepted; UNIT (the real verifier, simulated TPM keys; the lab's VIRTUAL EKs are L-1); the check accepted the development PC's Intel PTT key as L-1 (PHYSICAL, E-280); a whole `dev` verifier session on real hardware **[UNTESTED]** | 2026-12-16 |
-| [D-124](#d-124) | K-10 fails when PCR 8 names `gfxterm` or `normal_exit`, and when an initrd file is not on the kernel's local device | accepted; UNIT on VIRTUAL vectors; GRUB's side read in its source (THEORETICAL), a real PC's GRUB configuration **[UNTESTED]** | 2026-12-16 |
-| [D-125](#d-125) | K-10 requires a command line on which a kernel without its initrd cannot reach user space: every `root=` by UUID or label, `rootfstype=` only btrfs, xfs or ext4, no `initrd=` or `initrdmem=` | accepted; UNIT on VIRTUAL vectors; GRUB's and the kernel's side read in their sources (THEORETICAL), a real PC's `root=` **[UNTESTED]** | 2026-12-16 |
+| [D-123](#d-123) | The verifier takes only the TCG RSA 2048 endorsement key of template L-1, so one TPM has one `ek_pseudonym` where the quote's qualifiedSigner is checked (amended by E-251) | accepted; UNIT (the real verifier, simulated TPM keys; the lab's VIRTUAL EKs are L-1); the check accepted the development PC's Intel PTT key as L-1 (PHYSICAL, E-280); a whole `dev` verifier session accepted it (PHYSICAL, E-282); the refusal of another template on real hardware **[UNTESTED]** | 2026-12-16 |
+| [D-124](#d-124) | K-10 fails when PCR 8 names `gfxterm` or `normal_exit`, and when an initrd file is not on the kernel's local device | accepted; UNIT on VIRTUAL vectors; GRUB's side read in its source (THEORETICAL); PHYSICAL once: K-10 passed on the development PC's real GRUB configuration (E-282) | 2026-12-16 |
+| [D-125](#d-125) | K-10 requires a command line on which a kernel without its initrd cannot reach user space: every `root=` by UUID or label, `rootfstype=` only btrfs, xfs or ext4, no `initrd=` or `initrdmem=` | accepted; UNIT on VIRTUAL vectors; GRUB's and the kernel's side read in their sources (THEORETICAL); PHYSICAL once: K-10 passed on the development PC's measured command line (E-282) | 2026-12-16 |
 | [D-126](#d-126) | The image build and `tools/bootfiles.py add` refuse a kernel built without an option that a check's PASS takes for granted (module signing, the early lockdown LSM, sysctl, the BPF LSM, both IOMMU drivers, KASLR) | accepted; UNIT; the real configs of 0.1.7, 0.1.8 and the next bases pass | 2026-12-16 |
 | [D-127](#d-127) | A version is released only when the kernel its boot-files entries name has been examined: the early words, the initcalls and the parameter sweep of that very kernel are in `tests/fixtures/kernel/`, so K-6's completeness tests run on it | accepted; UNIT; the kernels of 0.1.6, 0.1.7 and 0.1.8 have them | 2026-12-16 |
 
@@ -3194,7 +3194,8 @@ Open decisions that only the project's owner can take are not recorded here unti
     the base"](build-and-test.md#changing-the-base)), and a release publishes the list with its images.
   - Local status trusts root for the lists under `/ostree/deploy` (as for GRUB's allowlist, threat-model §4.4).
   - The NVIDIA image's entries were read from the registry only; no NVIDIA boot was measured. K-10 has never run on a
-    physical boot.
+    physical boot. *Later:* it has once, and passed (E-282, PHYSICAL: `dev`'s agent and verifier judging the development PC's
+    installed 0.1.8); a failing case on real hardware, an installed 0.1.9 and an NVIDIA boot are still open.
 - **Review:** an independent agent at `85b48a2`: no forged log got past the rule; 13 findings (RB-1 to RB-13). Fixed:
   RB-2, RB-4 to RB-7, RB-11 to RB-13; recorded: RB-1 (this decision), RB-3 (§4.4), RB-8 (KI-135), RB-9 (consequences
   above), RB-10 (tests added; 23 of 25 planted faults caught, the other two cannot change a result).
@@ -3705,7 +3706,10 @@ Open decisions that only the project's owner can take are not recorded here unti
   real TPM is recorded. On real hardware (PHYSICAL, E-280): `check_endorsement_key` accepted the development PC's Intel
   PTT RSA endorsement key, made as TGOS's agent makes it, as template L-1
   ([fields](../evidence/physical/first-start-0.1.8-2026-12-16/raw/tpm-ek-template.txt)). A whole session of the `dev`
-  verifier with that TPM has not run (its `met` in E-280 came from 0.1.8's verifier, which predates D-123).
+  verifier with that TPM has not run (its `met` in E-280 came from 0.1.8's verifier, which predates D-123). *Later:* a whole
+  `dev` verifier session (d9236014) accepted the PC's L-1 EK in `create_session`, with the quote's qualifiedSigner matched and
+  enforced, and gave `met`, `hardware_trust: physical` (E-282, PHYSICAL, one session); the refusal of another template on real
+  hardware is **[UNTESTED]**.
 - **Amended (E-251, fourth audit A4-3):** the L-1 rule checks the public area that the client sends. Only the quote's
   qualifiedSigner, which holds the AK's Qualified Name under the EK, ties those bytes to a key in the TPM. The H-1 key
   has L-1's name algorithm and symmetric key, so the TPM activates a credential made for an L-1-shaped area that carries
@@ -3759,8 +3763,9 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Status:** accepted. UNIT: the genuine 0.1.8 lab boot (VIRTUAL vector) changed event by event, through `evaluate()` and
   the real verifier (`tests/test_audit4_boot.py`, E-250). What GRUB does was read in Fedora 45's GRUB source (rhboot
   `fedora-45`); no GRUB ran, and that Fedora's signed `grubx64.efi` keeps rescue mode open and has `gfxterm`, `gfxmenu` and
-  `http` built in is from memory (THEORETICAL). No real PC's PCR 8 list is recorded, so the absence of a false refusal on
-  real PCs is **[UNTESTED]**.
+  `http` built in is from memory (THEORETICAL). One real PC's PCR 8 list is recorded, and K-10 did not refuse it (E-282,
+  PHYSICAL, [record](../evidence/physical/attest-dev-2026-12-16/README.md): the development PC's 0.1.8, with greenboot's lines). Other PCs, and a GRUB that uses
+  `gfxterm`, are **[UNTESTED]**.
 - **Context:** K-10 ([D-106](#d-106), KI-147) passes when, after the kernel's command line, GRUB ran one `initrd` command
   and PCR 9 shows the published initrd. That shows that the `initrd` command gave the files to the kernel only if GRUB
   reads files after the kernel solely inside commands that it measures. The fourth audit (B4-1) and its review (RA4-1)
@@ -3804,8 +3809,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Status:** accepted. UNIT: the genuine 0.1.8 lab boot (VIRTUAL vector) changed event by event, through `evaluate()` and
   the real verifier (`tests/test_k10_root_without_initrd.py`, E-253). What GRUB and the kernel do was read in their
   sources (rhboot/grub2 `fedora-45`, Linux 7.3); no GRUB or kernel ran (THEORETICAL). The kernel build options it rests on
-  were read from the published 0.1.7 and 0.1.8 images. No real PC's `root=` other than the lab's is recorded, so the
-  absence of a false refusal on real PCs is **[UNTESTED]**.
+  were read from the published 0.1.7 and 0.1.8 images. One real PC's measured `root=UUID=` line is recorded, and K-10 did
+  not refuse it (E-282, PHYSICAL, [record](../evidence/physical/attest-dev-2026-12-16/README.md)). Other PCs are **[UNTESTED]**.
 - **Context:** K-10 shows that GRUB measured the published initrd after the kernel, and that its one `initrd` command
   after the kernel's command line named the right number of files. It cannot show that this command gave the files to
   the kernel, because GRUB also reads files outside measured commands: its graphical menu and its rescue mode
