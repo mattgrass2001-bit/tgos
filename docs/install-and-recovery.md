@@ -143,7 +143,8 @@ VIRTUAL). No real PC has been installed from it yet. Set up the firmware (§1) f
    Download the three parts into one folder. Joining needs about 12.5 GB of free space; delete the parts afterwards. Then join
    them in order and check the result against the SHA-256 written here, `84d4999516961606bf7b9a962fd7936f8fd8a6a849fe54b363fc2c32f206a2a2`:
    - **On Windows:** open the folder in File Explorer, click into the address bar, type `powershell`, press Enter, and run these
-     two lines **[UNTESTED]**:
+     two lines (tried in Windows PowerShell 5.1 and PowerShell 7 on GitHub's Windows Server 2025 machine, E-271; not yet on a
+     Windows 10 or 11 PC):
 
      ```powershell
      cmd /c copy /b tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part1 + tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part2 + tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part3 tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso
@@ -151,14 +152,19 @@ VIRTUAL). No real PC has been installed from it yet. Set up the firmware (§1) f
      ```
 
      After a while the second line must print `True`.
-   - **On Linux:** run these two lines in that folder; the second must print `tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso: OK` (tried on the published parts, E-209):
+   - **On Linux:** run these two lines in that folder; the second must print `tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso: OK` (tried on the published parts, E-209 and E-271):
 
      ```sh
      cat tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part1 tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part2 tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part3 > tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso
      echo "84d4999516961606bf7b9a962fd7936f8fd8a6a849fe54b363fc2c32f206a2a2  tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso" | sha256sum -c
      ```
+   - **On macOS:** open Terminal, type `cd ` (with the space), drag the folder into the window, press Enter **[UNTESTED]**, and
+     run these two lines; the second must print `tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso: OK` (tried in zsh on GitHub's macOS 15 machine, E-271):
 
-     On macOS, join with the same `cat` and compare `shasum -a 256 tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso` with the SHA-256 above **[UNTESTED]**.
+     ```sh
+     cat tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part1 tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part2 tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part3 > tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso
+     echo "84d4999516961606bf7b9a962fd7936f8fd8a6a849fe54b363fc2c32f206a2a2  tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso" | shasum -a 256 -c
+     ```
 
    If the check fails, download the parts again and do not use the file. The same SHA-256 is in
    [`release/`](../release/tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.sha256) and in the release run's build record. GitHub has also signed it

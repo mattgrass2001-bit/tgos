@@ -1719,7 +1719,8 @@ Open decisions that only the project's owner can take are not recorded here unti
      "this name has this SHA-256". The job holds no secret and uses no key of the project; it runs only on `main`.
   4. The guide ([install-and-recovery.md](install-and-recovery.md) §2, step 1) says how to download, join (Windows `copy /b`,
      Linux and macOS `cat`) and check the file against the SHA-256 written in the guide itself, not against a file from the
-     release page. `gh attestation verify` checks the signature; it must name the workflow and `main` (`--signer-workflow`,
+     release page. `.github/workflows/guide-join.yml` runs those lines, as the guide gives them, on GitHub's Windows, Linux
+     and macOS machines when a pull request into `main` changes the step (E-271). `gh attestation verify` checks the signature; it must name the workflow and `main` (`--signer-workflow`,
      `--source-ref`), because the predicate type is only a name that any workflow of the repository could use.
 - **Rejected alternatives and why:**
   1. One file on another host (a download service, SourceForge, the project's own storage): each needs an account of the
@@ -1734,7 +1735,8 @@ Open decisions that only the project's owner can take are not recorded here unti
   12.5 GB of free space for a moment). The ISO is the release run's, with 0.1.8's known issues of the installer (KI-50, KI-51,
   KI-52 in [known-issues.md](known-issues.md)); no real PC has been installed from it. Each later version's ISO needs the same
   steps: installed by hand in a VM, uploaded in parts, then `iso.yml`. GitHub's immutable releases, a setting of the owner's,
-  would keep the parts from being replaced after the check. Joining on Windows is **[UNTESTED]**.
+  would keep the parts from being replaced after the check. The guide's join lines ran on GitHub's Windows Server, Ubuntu and
+  macOS machines (E-271); no person has joined the parts on a Windows 10 or 11 PC or on a Mac yet.
 - **Evidence:** `tests/test_iso_check.py` (25 tests; 24 fail without the script, [output](../evidence/fixes/iso-publication/old-code.txt);
   13 of 13 planted faults caught, [output](../evidence/fixes/iso-publication/mutants.txt)), an independent review
   ([review](../evidence/fixes/iso-publication/review.md)),
