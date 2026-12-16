@@ -1,0 +1,40 @@
+systemctl show greenboot-healthcheck.service:
+ActiveState=active
+Result=success
+ExecMainStatus=0
+
+journal of this start:
+none
+Starting greenboot-healthcheck.service - Greenboot Health Checks Runner...
+ INFO  greenboot::handler > System detected as rpm-ostree (status.booted.image is null or absent)
+ INFO  greenboot          > Kernel booted successfully, disarming GRUB fallback before healthchecks
+ INFO  greenboot          > Initial /boot mount state: rw
+ INFO  greenboot          > /boot is already rw; no remount needed
+ INFO  greenboot::grub    > Clear grubenv: fallback
+ INFO  greenboot::greenboot > Skipping disabled script: 01_repository_dns_check.sh
+ INFO  greenboot::greenboot > running required check /usr/lib/greenboot/check/required.d/02_watchdog.sh
+ INFO  greenboot::greenboot > required script /usr/lib/greenboot/check/required.d/02_watchdog.sh success!
+ INFO  greenboot::greenboot > Device:        /dev/watchdog0
+Identity:      iTCO_wdt [version 6]
+Timeout:       30 seconds
+Timeleft:       2 seconds
+FLAG           DESCRIPTION               STATUS BOOT-STATUS
+KEEPALIVEPING  Keep alive ping reply          0           0
+MAGICCLOSE     Supports magic close char      0           0
+SETTIMEOUT     Set timeout (in seconds)       0           0
+ INFO  greenboot::greenboot > Skipping disabled script: 01_update_platforms_check.sh
+ INFO  greenboot            > greenboot health-check passed.
+ INFO  greenboot::greenboot > running green check /usr/lib/greenboot/green.d/50-tgos-failed-updates
+ INFO  greenboot::greenboot > green script /usr/lib/greenboot/green.d/50-tgos-failed-updates success!
+ INFO  greenboot            > Initial /boot mount state: rw
+ INFO  greenboot            > /boot is already rw; no remount needed
+ INFO  greenboot::grub      > Set grubenv: boot_success=1
+ INFO  greenboot::grub      > Clear grubenv: boot_counter
+ INFO  greenboot            > Initial /boot mount state: rw
+ INFO  greenboot            > /boot is already rw; no remount needed
+ INFO  greenboot::grub      > Clear grubenv: greenboot_next_deployment_id
+Finished greenboot-healthcheck.service - Greenboot Health Checks Runner.
+
+GRUB's environment (greenboot's, GRUB's and TGOS's variables only):
+  boot_success=1
+/boot/grub2/grub.cfg: 7 lines with boot_counter (greenboot's counting), the glued line 'save_env boot_success### END ...' of greenboot 0.16.5 and older (E-177 fact 2)

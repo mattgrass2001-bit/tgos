@@ -240,4 +240,4 @@ With `--ek-template` it also makes the agent's transient endorsement key once, a
 whether D-123's check accepts it, never the key ([record](../evidence/fixes/first-start-ek-template/README.md), E-228, UNIT).
 Read the folder before it is committed ([record](../evidence/fixes/first-start-report/README.md), E-225, UNIT; two read-only runs on the
 development PC before its first start of 0.1.8, [E-205](../evidence/fixes/first-start-report/baseline-0.1.7/README.md), PHYSICAL;
-**[UNTESTED]** at a first start).
+one at its first start of 0.1.8, with `--ek-template`, [E-280](../evidence/physical/first-start-0.1.8-2026-12-16/README.md), PHYSICAL).

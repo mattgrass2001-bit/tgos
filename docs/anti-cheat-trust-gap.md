@@ -341,7 +341,7 @@ The effect on titles is our estimate (**Assumption**).
    sure an update on the `rpm-ostree` path carries new protected parameters (KI-08; written on `dev`, D-060, not yet
    shown in a VM), and that the base's
    `ujust check-anticheat --unset-kargs` cannot silently remove them (KI-25). Then the first real change of version
-   (roadmap task 3). Epic plans to open v2 to other developers, so every EAC title that adopts v2 depends on this.
+   (roadmap task 3; done on the development PC on 2026-12-16, 0.1.7 to 0.1.8, `met` with its TPM's attestation, E-280). Epic plans to open v2 to other developers, so every EAC title that adopts v2 depends on this.
 3. **More hardware.** `met` holds on one PC with Intel PTT. AMD fTPM, discrete TPMs, AMD-Vi and NVIDIA have never run on
    real hardware (KI-36). Without them, a large share of gaming PCs is unknown for EAC v2 (roadmap task 4).
 4. **Pin what boots, and attest kernel code loaded at run time.** Publish reference digests of the kernel and initrd per

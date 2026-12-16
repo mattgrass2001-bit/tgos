@@ -1,7 +1,8 @@
 # 0.1.8 staged on the development PC, not started (E-148, PHYSICAL, 2026-12-15 13:48 UTC)
 
 As the owner chose on 2026-12-15 ("Publish, then move stable": stage it on the PC with no restart), after GitHub's `stable` had moved
-to 0.1.8 (13:45 UTC). **The PC was not restarted. 0.1.8 is staged for its next start and has not been seen running there.**
+to 0.1.8 (13:45 UTC). **The PC was not restarted. 0.1.8 is staged for its next start and has not been seen running there.** *Later, 2026-12-16:* the
+owner restarted the PC at 14:42 UTC and 0.1.8 started ([E-280](first-start-0.1.8-2026-12-16/README.md), PHYSICAL).
 
 **Before.** The PC ran 0.1.7 (`45.20261125-tgos.0.1.7`, digest `sha256:2f3b5121...`, Protected Gaming Mode) from
 `ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable`, not held. It has a locally installed package and four requests
