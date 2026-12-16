@@ -1,0 +1,3 @@
+# whole unit suite on wip/d115-real after the release thread's review fixes (cloud container, 2026-12-16)
+# PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/ bench/tests/
+6660 passed, 67 skipped in 296.42s (0:04:56)

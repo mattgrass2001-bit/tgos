@@ -635,3 +635,32 @@ def check_image_root(root: Path, image: str, reference: BootFilesList) -> list[s
             if withdrawn:
                 problems.append(f"{image} {b['kernel_version']}: withdrawn ({withdrawn[0].withdrawn})")
     return problems
+
+
+# D-115: TGOS builds its own initramfs (image/build/build-initramfs.sh), so the initramfs of a build is known only once it
+# is built. The image's own copy of the list gets it, named for the build, so that local status's K-10 knows the file the
+# PC measures; a remote verifier learns it only at release step 4 (docs/build-and-test.md "Publishing a version"), read
+# from the published image. The kernel must still be one that the list holds for the image: an image with any other
+# kernel gets no entry and stops at check_image_root (image/build/build.sh section 8b).
+BUILD_RELEASE_PREFIX = "image build "
+
+
+def own_initramfs_entries(root: Path, image: str, reference: BootFilesList, base: str, build: str) -> list[dict]:
+    """Entries for the image's own copy of the list: one for each kernel of the image at `root` that `reference` holds for
+    `image` (same version, file and Authenticode digests; not withdrawn anywhere) but not with this initramfs. Each is the
+    kernel's values with the image's initramfs, and its only release name is BUILD_RELEASE_PREFIX + `build`, which no
+    version number has, so the entry can never count as a release (tests/test_own_initramfs.py)."""
+    out = []
+    for b in image_boot_files(root):
+        kernel = [e for e in reference.entries if e.image == image and e.kernel_version == b["kernel_version"]
+                  and e.vmlinuz_sha256 == b["vmlinuz_sha256"]
+                  and e.vmlinuz_authenticode_sha256 == b["vmlinuz_authenticode_sha256"]]
+        initrd = tuple(f["sha256"] for f in b["initrd"])
+        if (not kernel or any(e.withdrawn for e in reference.kernels(b["vmlinuz_authenticode_sha256"]))
+                or any(e.initrd_sha256 == initrd for e in kernel)):
+            continue
+        out.append({"image": image, "kernel_version": b["kernel_version"], "base": base,
+                    "vmlinuz_sha256": b["vmlinuz_sha256"], "vmlinuz_authenticode_sha256": b["vmlinuz_authenticode_sha256"],
+                    "vmlinuz_size": b["vmlinuz_size"], "initrd": b["initrd"],
+                    "releases": [(BUILD_RELEASE_PREFIX + build)[:64]], "published_images": [], "withdrawn": ""})
+    return out

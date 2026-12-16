@@ -70,4 +70,4 @@ PCR 11 and a log that replays to it. Findings and what was done:
 - No initrd measures a deployment in any release, so K-11 has never passed on a boot, VIRTUAL or PHYSICAL. It fails on
   every protected boot today and changes no verdict.
 - The record format was read from systemd's source (main branch, 2026-12-16), not from a log of a real TGOS boot.
-- Whether `.ostree.cfs` digests are the same on two PCs that deploy one image is the lab's question 2 (E-231).
+- Whether `.ostree.cfs` digests are the same on two PCs that deploy one image is the lab's question 2 (E-231). Later note: step 6 (VIRTUAL) found them byte-identical for a fresh install and an updated VM of one image ([D-115](../../../docs/decisions.md#d-115)).

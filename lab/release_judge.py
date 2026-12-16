@@ -225,6 +225,26 @@ def judge_suite(doc: dict, min_total: int = SUITE_TESTS) -> Judge:
     return j
 
 
+_INITRAMFS_LINE = re.compile(r"^(image|record): ([0-9a-f]{64})  /usr/lib/modules/([^/\s]+)/initramfs\.img$", re.M)
+
+
+def tgos_initramfs(touched: list[str], evidence: str) -> list[str]:
+    """D-115: the lines of `touched` that are TGOS's own initramfs. Accepted only for one kernel, only as a
+    change ('C') of that kernel's initramfs.img and its directory, and only if initramfs.txt holds exactly one line for the
+    image's file and one for the build's record of it, well formed and with the same digest: the digest GRUB measures into
+    PCR 9, which K-10 judges. Any other line that names either is refused (review RP-5: the last of several used to win)."""
+    lines = [ln for ln in evidence.splitlines() if ln.startswith(("image:", "record:"))]
+    matched = [_INITRAMFS_LINE.fullmatch(ln) for ln in lines]
+    if len(lines) != 2 or not all(matched):
+        return []
+    found = {mt[1]: (mt[2], mt[3]) for mt in matched}
+    if set(found) != {"image", "record"} or found["image"] != found["record"]:
+        return []
+    kver = found["image"][1]
+    own = {f"C /usr/lib/modules/{kver}", f"C /usr/lib/modules/{kver}/initramfs.img"}
+    return [t for t in touched if t in own]
+
+
 def judge_build(d: Path, repro: bool) -> Judge:
     j = Judge()
 
@@ -235,8 +255,12 @@ def judge_build(d: Path, repro: bool) -> Judge:
     j.check("bootc container lint", "lint exit code: 0" in read("bootc-lint.txt"), str(d / "bootc-lint.txt"))
     diff = read("image-diff-vs-bazzite.txt")
     touched = re.findall(r"^[ACD] /(?:usr/lib/modules|usr/lib/efi|usr/lib/bootupd|usr/lib/ostree-boot|boot)/.*$", diff, re.M)
-    j.check("kernel, shim, GRUB and modules unchanged from Bazzite", bool(diff) and not touched,
-            "; ".join(touched[:3]) or ("no change below the boot payload paths" if diff else "diff missing"))
+    own = tgos_initramfs(touched, read("initramfs.txt"))       # D-115: kernel, modules, shim, GRUB stay the base's
+    rest = [t for t in touched if t not in own]
+    j.check("kernel, shim, GRUB and modules unchanged from Bazzite", bool(diff) and not rest,
+            "; ".join(rest[:3]) or ("no change below the boot payload paths" + ("; the initramfs is TGOS's, as the "
+                                                                                 "build recorded it (D-115)" if own else "")
+                                    if diff else "diff missing"))
     j.check("shim and GRUB builds are in the reference lists", re.search(r"^missing: 0$", read("boot-path-refcheck.txt"), re.M),
             str(d / "boot-path-refcheck.txt"))
     if repro:

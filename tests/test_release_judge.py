@@ -180,6 +180,51 @@ def test_build_evidence(tmp_path):
     assert failed(rj.judge_build(tmp_path, repro=True)) == ["kernel, shim, GRUB and modules unchanged from Bazzite", "bit-identical rebuild"]
 
 
+# D-115: TGOS's own initramfs may differ from the base's, and nothing else below the boot payload paths
+K = "7.3.6-ogc4.1.fc45.x86_64"
+D1, D2 = "a" * 64, "b" * 64
+
+
+def _initramfs_build(tmp_path, diff: str, evidence: str | None):
+    (tmp_path / "bootc-lint.txt").write_text("lint exit code: 0\n")
+    (tmp_path / "image-diff-vs-bazzite.txt").write_text("# diff\nA /usr/bin/tgos\n" + diff)
+    (tmp_path / "boot-path-refcheck.txt").write_text("OK x\nmissing: 0\n")
+    if evidence is not None:
+        (tmp_path / "initramfs.txt").write_text(evidence)
+    return failed(rj.judge_build(tmp_path, repro=False))
+
+
+OWN = f"C /usr/lib/modules/{K}\nC /usr/lib/modules/{K}/initramfs.img\n"
+RECORDED = f"image: {D1}  /usr/lib/modules/{K}/initramfs.img\nrecord: {D1}  /usr/lib/modules/{K}/initramfs.img\n"
+UNCHANGED = "kernel, shim, GRUB and modules unchanged from Bazzite"
+
+
+def test_build_accepts_tgos_initramfs_as_recorded(tmp_path):
+    assert _initramfs_build(tmp_path, OWN, RECORDED) == []
+
+
+@pytest.mark.parametrize("diff, evidence", [
+    (OWN, None),                                                                    # no evidence of the initramfs
+    (OWN, RECORDED.replace(f"record: {D1}", f"record: {D2}")),                      # the image's file is not the recorded one
+    (OWN, f"image: {D1}  /usr/lib/modules/{K}/initramfs.img\nrecord: none\n"),     # no build record
+    (OWN + f"C /usr/lib/modules/{K}/vmlinuz\n", RECORDED),                          # the kernel changed too
+    (OWN + f"A /usr/lib/modules/{K}/extra/rogue.ko\n", RECORDED),                   # a module added
+    (f"A /usr/lib/modules/{K}/initramfs.img\n", RECORDED),                          # added, not changed
+    (OWN + "C /usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi\n", RECORDED),        # shim changed
+    (OWN.replace(K, "7.3.7"), RECORDED),                                            # another kernel's initramfs
+    (OWN, RECORDED + RECORDED.replace(K, "7.3.7")),                                 # two kernels
+    # review RP-5: exactly one line for the image's file and one for the record, both well formed
+    (OWN, RECORDED.replace(f"image: {D1}", f"image: {D2}") + RECORDED.split("\n")[0] + "\n"),  # a later image line agrees
+    (OWN, RECORDED + RECORDED),                                                     # every line twice
+    (OWN, RECORDED.replace(f"record: {D1}", f"record: {D2}") + f"record: {D1}  /usr/lib/modules/{K}/initramfs.img\n"),
+    (OWN, RECORDED.replace(f"/{K}/", f"/{K} x/")),                                  # a name with a blank: unread lines
+    (OWN, RECORDED + f"image: {D2}  /usr/lib/modules/{K} x/initramfs.img\n"),      # a second kernel the pattern cannot read
+    (OWN, RECORDED.split("\n")[1] + "\n"),                                          # the record alone
+])
+def test_build_refuses_anything_but_the_recorded_initramfs(tmp_path, diff, evidence):
+    assert _initramfs_build(tmp_path, diff, evidence) == [UNCHANGED]
+
+
 def test_missing_evidence_never_passes(tmp_path, capsys):
     assert rj.main(["leave", str(tmp_path / "nope.txt")]) == 1
     assert "RESULT: FAIL" in capsys.readouterr().out

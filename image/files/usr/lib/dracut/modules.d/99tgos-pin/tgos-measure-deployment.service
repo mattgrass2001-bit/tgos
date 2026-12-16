@@ -1,0 +1,15 @@
+[Unit]
+Description=TGOS: measure the deployment's composefs image into PCR 11
+DefaultDependencies=no
+ConditionPathExists=/etc/initrd-release
+# Protected Gaming Mode starts only, as the barrier it sits between (tgos-pcrphase-initrd.conf: measured-OS mode stays off).
+ConditionKernelCommandLine=tgos.mode=protected
+After=ostree-prepare-root.service systemd-pcrphase-initrd.service tpm2.target
+Before=initrd-switch-root.target initrd.target
+FailureAction=reboot-force
+
+[Service]
+Environment=SYSTEMD_FORCE_MEASURE=1
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/tgos-measure-deployment
