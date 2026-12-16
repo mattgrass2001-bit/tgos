@@ -1,0 +1,269 @@
+free on /srv: 1033 GB
+
+=================== [20:24:42Z] 1. the LAB unattended ISO of localhost/tgos:pin-c4ebea4 (c4ebea4's lab/image-iso.sh, --out /srv/tgos-lab/images/e231-step9-c4ebea4)
+image-iso exit 0 after 248 s
+  kernel-core kernel-core-7.3.8-300.fc45.x86_64 RSA/SHA256, Sun Dec  6 20:33:52 2026, Key ID 655a4b02f577861e
+  kernel-core kernel-core-7.3.9-300.fc45.x86_64 RSA/SHA256, Tue Dec 15 02:05:14 2026, Key ID 655a4b02f577861e
+  lorax lorax-45.4-1.fc45.x86_64 RSA/SHA256, Tue Sep 22 21:27:42 2026, Key ID 655a4b02f577861e
+  shim-x64 shim-x64-16.1-7.x86_64 RSA/SHA256, Tue Mar 31 19:44:12 2026, Key ID 655a4b02f577861e
+  skopeo skopeo-1.25.1-2.fc45.x86_64 RSA/SHA256, Mon Nov 16 02:05:34 2026, Key ID 655a4b02f577861e
+[lab 20:28:50] done; artifacts in /srv/tgos-lab/images/e231-step9-c4ebea4 (SHA256SUMS), summary in /srv/tgos-lab/work/e231-evidence/step9/iso-evidence/artifacts.txt
+ISO: tgos-45.20261207-tgos.0.1.8-x86_64-LAB-unattended.iso, 6952390656 bytes
+
+=================== [20:28:50Z] 2. a new VM e231-iso (empty 64G disk, fresh software TPM), the unattended install (Secure Boot on)
+[lab 20:28:50] vTPM provisioned (EK certificate issuer: lab CA in /srv/tgos-lab/swtpm-ca)
+[lab 20:28:50] created VM e231-iso at /srv/tgos-lab/vms/e231-iso (ssh port 2228)
+[lab 20:28:51] started e231-iso (pid 263060; 6144 MiB; sb=on tpm=on iommu=on; ssh 127.0.0.1:2228)
+the installer powered the VM off after 1011 s
+
+=================== [20:45:41Z] 3. the installed disk, offline and read-only, before its first start
+raw: 15G used
+disk.raw1 2048 1228800 C12A7328-F81F-11D2-BA4B-00A0C93EC93B
+disk.raw2 1230848 4194304 0FC63DAF-8483-4772-8E79-3D69D8477DE4
+disk.raw3 5425152 128790528 0FC63DAF-8483-4772-8E79-3D69D8477DE4
+root filesystem: btrfs
+btrfs ro,relatime,seclabel,ssd,rescue=nologreplay,discard=async,space_cache=v2,subvolid=5,subvol=/
+ostree at: /root/ostree
+## repository config
+[core]
+repo_version=1
+mode=bare
+
+[sysroot]
+bootloader=none
+bootprefix=true
+readonly=true
+
+[remote "default"]
+url=/run/install/repo/container
+## deployments
+9625af2768605b05f413b43cec61bb57ab25a1d958beacfb5b7e97a9f205e8d7.0
+repo/config: ENODATA
+every regular object, by kind: {'.file': {'ENODATA': 172207}, '.dirmeta': {'ENODATA': 90}, '.dirtree': {'ENODATA': 50621}, '.commit': {'ENODATA': 259}}; symlinks: 17477
+deploy/9625af2768605b05f413b43cec61bb57ab25a1d958beacfb5b7e97a9f205e8d7.0/.ostree.cfs: ENODATA, sha256 c7268343576567c2a2dc9eaf1a842601094dd3ca8d083049e4a3bbeafc3b94ed, 56356864 bytes
+[origin]
+container-image-reference=ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable
+unmounted; raw copy deleted
+.ostree.cfs: step 9 (ISO install) c7268343576567c2a2dc9eaf1a842601094dd3ca8d083049e4a3bbeafc3b94ed, step 8b (update) c7268343576567c2a2dc9eaf1a842601094dd3ca8d083049e4a3bbeafc3b94ed: same
+
+=================== [20:45:53Z] 4. the first start (MokManager confirmed over the serial console)
+[lab 20:45:53] started e231-iso (pid 268514; 6144 MiB; sb=on tpm=on iommu=on; ssh 127.0.0.1:2228)
+[password entered] screen: │ ││ ││ ││ ││ ││ ││ ││ ││ ││ │└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘┘┌───────────────────────┐│ Reboot ││ Enroll key from disk ││ Enroll hash from disk │└───────────────────────┘
+[select Reboot] screen: zzite-based) (ostree:0) UEFI Firmware Settings TGOS (Bazzite-based) (ostree:0) - General (developer) mode TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel The highlighted entry will be executed automatically in 5s. The highlighted entry will be executed automatically in 4s.
+enrollment confirmed; VM rebooting
+degraded
+--- 4-first-start.txt:
+# 2026-12-16T20:47:42Z
+## entry
+ostree=/ostree/boot.1/default/4948ded559b577649884548b2adb15056d541056cab41fafb04f0e4a2e86f262/0
+tgos.mode=protected
+boot id: 92eae6a4-8923-47a3-9045-2c4519ffd859
+## / mount
+overlay ro,relatime,seclabel,lowerdir+=/run/ostree/.private/cfsroot-lower,datadir+=/sysroot/ostree/repo/objects,redirect_dir=on,metacopy=on
+## the booted deployment's .ostree.cfs
+deployment: 9625af2768605b05f413b43cec61bb57ab25a1d958beacfb5b7e97a9f205e8d7.0
+sha256: c7268343576567c2a2dc9eaf1a842601094dd3ca8d083049e4a3bbeafc3b94ed
+lsattr flags: --------------------V-
+## repository config [ex-integrity]
+[ex-integrity]
+fsverity=maybe
+## TPM persistent handles
+- 0x81010001
+- 0x81010016
+## TPM NV indexes
+- 0x1C00002
+- 0x1C00016
+- 0x1C08000
+## SRK public key files
+ls: Zugriff auf '/var/lib/systemd/tpm2-srk-public-key.*' nicht möglich: Datei oder Verzeichnis nicht gefunden
+ls: Zugriff auf '/run/systemd/tpm2-srk-public-key.*' nicht möglich: Datei oder Verzeichnis nicht gefunden
+## PCR 11: the log replayed against tpm2_pcrread
+  enter-initrd  sha256=51e6b92f405d1f98d96e3de343d61d420ad6923b25de21d766f9298192f14fed
+  tgos-deployment:composefs:cfs-sha256:c7268343576567c2a2dc9eaf1a842601094dd3ca8d083049e4a3bbeafc3b94ed  sha256=e3e5f35a61678c95a4483d333aabe0ad5d78e55841cd3ec653662d224800050b
+  leave-initrd  sha256=3be261aff7db92bf507eae947f4003ffa2bcad0bffe3524601d62d0bc8be7135
+  sysinit  sha256=730bb5a583ba880c277e656d2dc8aba1a314a11b14d25b05153d2bab82567a48
+  ready  sha256=b24d6d33736ecd5604a4b17bc9c6481039fac362bb7df044ef1c10a2bfd21db6
+records: 5; each digest is the SHA-256 of its string: True; replay 492c1372fa701817ec2a4f96ba725bc62a8371ea15aa9d3f1084da5fda6ee938; tpm2_pcrread 492c1372fa701817ec2a4f96ba725bc62a8371ea15aa9d3f1084da5fda6ee938; equal: T
+## PCR 0-7 and 9: the firmware's event log replayed against tpm2_pcrread
+  PCR 0: replay dd6f2aaa932eba7a... pcrread dd6f2aaa932eba7a... equal: True
+  PCR 1: replay 45d2f8b112f54631... pcrread 45d2f8b112f54631... equal: True
+  PCR 2: replay 2ef8e58d741c2bb0... pcrread 2ef8e58d741c2bb0... equal: True
+  PCR 3: replay 3d458cfe55cc03ea... pcrread 3d458cfe55cc03ea... equal: True
+  PCR 4: replay d5017b178ed0ff8b... pcrread d5017b178ed0ff8b... equal: True
+  PCR 5: replay 3d7a0bad632428d0... pcrread 3d7a0bad632428d0... equal: True
+  PCR 6: replay 3d458cfe55cc03ea... pcrread 3d458cfe55cc03ea... equal: True
+  PCR 7: replay eadc303c7bee3566... pcrread eadc303c7bee3566... equal: True
+  PCR 9: replay c0e5ed717d06f7b7... pcrread c0e5ed717d06f7b7... equal: True
+## units of the running system (systemctl show: LoadState ActiveState SubState ConditionResult Result ExecMainStatus)
+systemd-tpm2-setup: loaded inactive dead no success 0 
+systemd-pcrproduct: loaded inactive dead no success 0 
+systemd-pcrphase-sysinit: loaded active exited yes success 0 
+systemd-pcrphase: loaded active exited yes success 0 
+tgos-verity-migrate: loaded inactive dead yes success 0 
+## the initrd's and early units, from PID 1's journal (ran: a Finished line; skipped: 'skipped, unmet condition'; absent: no line)
+[    1.685415] tgos systemd[1]: Finished systemd-pcrphase-initrd.service - TPM PCR Barrier (initrd).
+[    2.638328] tgos systemd[1]: Starting tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode)...
+[    2.647755] tgos systemd[1]: Finished tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode).
+[    2.663737] tgos systemd[1]: Starting tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11...
+[    2.757678] tgos systemd[1]: Finished tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11.
+[    2.789706] tgos systemd[1]: Stopped tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11.
+[    2.813054] tgos systemd[1]: Stopped systemd-pcrphase-initrd.service - TPM PCR Barrier (initrd).
+[    5.422777] tgos systemd[1]: systemd-pcrproduct.service - TPM NvPCR Product ID Measurement skipped, unmet condition check ConditionSecurity=measured-os
+[    5.422808] tgos systemd[1]: systemd-tpm2-setup.service - TPM SRK Setup skipped, unmet condition check ConditionSecurity=measured-os
+[    8.900090] tgos systemd[1]: Starting systemd-pcrphase-sysinit.service - TPM PCR Barrier (Initialization)...
+[    8.918415] tgos systemd[1]: Finished systemd-pcrphase-sysinit.service - TPM PCR Barrier (Initialization).
+[    9.797188] tgos systemd[1]: Starting systemd-pcrphase.service - TPM PCR Barrier (User)...
+[    9.829209] tgos systemd[1]: Finished systemd-pcrphase.service - TPM PCR Barrier (User).
+## this start's journal: the pin, the measurement, the migration, SRK/NvPCR
+[    1.680115] tgos systemd-pcrextend[240]: Extended PCR index 11 with 'enter-initrd' (banks sha1, sha256).
+[    1.685415] tgos systemd[1]: Finished systemd-pcrphase-initrd.service - TPM PCR Barrier (initrd).
+[    2.638328] tgos systemd[1]: Starting tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode)...
+[    2.647599] tgos tgos-pin-config[539]: tgos-pin-config: /sysroot/ostree/boot.1/default/4948ded559b577649884548b2adb15056d541056cab41fafb04f0e4a2e86f262/0/.ostree.cfs has no fs-verity yet (tgos-verity-migrate has not f
+[    2.647755] tgos systemd[1]: Finished tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode).
+[    2.663737] tgos systemd[1]: Starting tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11...
+[    2.742631] tgos tgos-measure-deployment[551]: tgos-measure-deployment: measuring 'tgos-deployment:composefs:cfs-sha256:c7268343576567c2a2dc9eaf1a842601094dd3ca8d083049e4a3bbeafc3b94ed' into PCR 11
+[    2.756886] tgos systemd-pcrextend[551]: Extended PCR index 11 with 'tgos-deployment:composefs:cfs-sha256:c7268343576567c2a2dc9eaf1a842601094dd3ca8d083049e4a3bbeafc3b94ed' (banks sha1, sha256).
+[    2.757678] tgos systemd[1]: Finished tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11.
+[    2.789676] tgos systemd[1]: tgos-measure-deployment.service: Deactivated successfully.
+[    2.789706] tgos systemd[1]: Stopped tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11.
+[    2.790492] tgos systemd[1]: Stopping systemd-pcrphase-initrd.service - TPM PCR Barrier (initrd)...
+[    2.810959] tgos systemd-pcrextend[586]: Extended PCR index 11 with 'leave-initrd' (banks sha1, sha256).
+[    2.812971] tgos systemd[1]: systemd-pcrphase-initrd.service: Deactivated successfully.
+[    2.813054] tgos systemd[1]: Stopped systemd-pcrphase-initrd.service - TPM PCR Barrier (initrd).
+[    5.422808] tgos systemd[1]: systemd-tpm2-setup.service - TPM SRK Setup skipped, unmet condition check ConditionSecurity=measured-os
+[    9.061034] tgos systemd[1]: Starting tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+[    9.104964] tgos systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[   72.934929] tgos tgos-verity-migrate[2081]: tgos-verity-migrate: ex-integrity.fsverity = maybe (was unset)
+[   72.934929] tgos tgos-verity-migrate[2081]: tgos-verity-migrate: ostree admin post-copy (fs-verity for every object, then for each composefs image)
+[   72.934929] tgos tgos-verity-migrate[2081]: tgos-verity-migrate: done; the next protected start mounts the deployment with fs-verity required
+[   72.939059] tgos systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[   72.939259] tgos systemd[1]: tgos-verity-migrate.service: Consumed 20.400s CPU time over 1min 3.878s wall clock time, 2G memory peak.
+[    2.647599] tgos tgos-pin-config[539]: tgos-pin-config: /sysroot/ostree/boot.1/default/4948ded559b577649884548b2adb15056d541056cab41fafb04f0e4a2e86f262/0/.ostree.cfs has no fs-verity yet (tgos-verity-migrate has not f
+[    2.660906] tgos ostree-prepare-root[543]: composefs: mounted successfully (verity=false)
+[    4.458866] tgos systemd[1]: systemd-tpm2-setup-early.service - Early TPM SRK Setup skipped, unmet condition check ConditionSecurity=measured-os
+[    4.458871] tgos systemd[1]: systemd-pcrnvdone.service - TPM PCR NvPCR Initialization Separator skipped, unmet condition check ConditionPathExists=/etc/initrd-release
+[    5.422777] tgos systemd[1]: systemd-pcrproduct.service - TPM NvPCR Product ID Measurement skipped, unmet condition check ConditionSecurity=measured-os
+[    5.422808] tgos systemd[1]: systemd-tpm2-setup.service - TPM SRK Setup skipped, unmet condition check ConditionSecurity=measured-os
+## local verdict
+verdict: met_on_virtual_tpm
+K-6 pass None of the known weakening or boot-control parameters that count in the verdict are present. | mode: None | words: None
+K-10 pass The kernel (PCR 4 Authenticode b063c38eeef0b281...) and its initrd (PCR 9, directly after the kernel file #93, nothing after them) are those of tgos 7.3.6-ogc4.1.fc45.x86_64 (image build 45.20261207-tgos.0.1.8)
+K-11 fail the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to 
+PM-1 pass Measured boot entry marker tgos.mode=protected. | mode: protected | words: None
+4b: not possible: the migration had already ended (Wed 2026-12-16 21:47:38 CET)
+
+=================== [20:47:43Z] 5. tgos-verity-migrate to its end (up to 30 minutes)
+ActiveState=inactive
+Result=success
+ExecMainStartTimestamp=Wed 2026-12-16 20:46:34 CET
+ExecMainExitTimestamp=Wed 2026-12-16 21:47:38 CET
+ExecMainStatus=0
+[    9.061034] tgos systemd[1]: Starting tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+[    9.104964] tgos systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[   72.934929] tgos tgos-verity-migrate[2081]: tgos-verity-migrate: ex-integrity.fsverity = maybe (was unset)
+[   72.934929] tgos tgos-verity-migrate[2081]: tgos-verity-migrate: ostree admin post-copy (fs-verity for every object, then for each composefs image)
+[   72.934929] tgos tgos-verity-migrate[2081]: tgos-verity-migrate: done; the next protected start mounts the deployment with fs-verity required
+[   72.939059] tgos systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[   72.939259] tgos systemd[1]: tgos-verity-migrate.service: Consumed 20.400s CPU time over 1min 3.878s wall clock time, 2G memory peak.
+[ex-integrity]
+fsverity=maybe
+--------------------V- /sysroot/ostree/deploy/default/deploy/9625af2768605b05f413b43cec61bb57ab25a1d958beacfb5b7e97a9f205e8d7.0/.ostree.cfs
+
+=================== [20:47:44Z] 6. a protected start after the migration
+running
+--- 6-protected-after.txt:
+# 2026-12-16T20:48:10Z
+## entry
+ostree=/ostree/boot.1/default/4948ded559b577649884548b2adb15056d541056cab41fafb04f0e4a2e86f262/0
+tgos.mode=protected
+boot id: a0dd1447-d7dd-4a8f-b24d-a11778595a09
+## / mount
+overlay ro,relatime,seclabel,lowerdir+=/run/ostree/.private/cfsroot-lower,datadir+=/sysroot/ostree/repo/objects,redirect_dir=on,metacopy=on,verity=require
+## the booted deployment's .ostree.cfs
+deployment: 9625af2768605b05f413b43cec61bb57ab25a1d958beacfb5b7e97a9f205e8d7.0
+sha256: c7268343576567c2a2dc9eaf1a842601094dd3ca8d083049e4a3bbeafc3b94ed
+lsattr flags: --------------------V-
+## repository config [ex-integrity]
+[ex-integrity]
+fsverity=maybe
+## TPM persistent handles
+- 0x81010001
+- 0x81010016
+## TPM NV indexes
+- 0x1C00002
+- 0x1C00016
+- 0x1C08000
+## SRK public key files
+ls: Zugriff auf '/var/lib/systemd/tpm2-srk-public-key.*' nicht möglich: Datei oder Verzeichnis nicht gefunden
+ls: Zugriff auf '/run/systemd/tpm2-srk-public-key.*' nicht möglich: Datei oder Verzeichnis nicht gefunden
+## PCR 11: the log replayed against tpm2_pcrread
+  enter-initrd  sha256=51e6b92f405d1f98d96e3de343d61d420ad6923b25de21d766f9298192f14fed
+  tgos-deployment:composefs-verity:cfs-sha256:c7268343576567c2a2dc9eaf1a842601094dd3ca8d083049e4a3bbeafc3b94ed  sha256=5ade9414d311e882c857afaa5cc442a94f65bf3bdd0d746665921993aeaab4d2
+  leave-initrd  sha256=3be261aff7db92bf507eae947f4003ffa2bcad0bffe3524601d62d0bc8be7135
+  sysinit  sha256=730bb5a583ba880c277e656d2dc8aba1a314a11b14d25b05153d2bab82567a48
+  ready  sha256=b24d6d33736ecd5604a4b17bc9c6481039fac362bb7df044ef1c10a2bfd21db6
+records: 5; each digest is the SHA-256 of its string: True; replay 123bb90f9e84b2b0263d6aee95af6fce01dc07c035b2da0d19df7456dbbcda7a; tpm2_pcrread 123bb90f9e84b2b0263d6aee95af6fce01dc07c035b2da0d19df7456dbbcda7a; equal: T
+## PCR 0-7 and 9: the firmware's event log replayed against tpm2_pcrread
+  PCR 0: replay dd6f2aaa932eba7a... pcrread dd6f2aaa932eba7a... equal: True
+  PCR 1: replay 45d2f8b112f54631... pcrread 45d2f8b112f54631... equal: True
+  PCR 2: replay 2ef8e58d741c2bb0... pcrread 2ef8e58d741c2bb0... equal: True
+  PCR 3: replay 3d458cfe55cc03ea... pcrread 3d458cfe55cc03ea... equal: True
+  PCR 4: replay d5017b178ed0ff8b... pcrread d5017b178ed0ff8b... equal: True
+  PCR 5: replay 3d7a0bad632428d0... pcrread 3d7a0bad632428d0... equal: True
+  PCR 6: replay 3d458cfe55cc03ea... pcrread 3d458cfe55cc03ea... equal: True
+  PCR 7: replay eadc303c7bee3566... pcrread eadc303c7bee3566... equal: True
+  PCR 9: replay 6f1b4168ad2a36ec... pcrread 6f1b4168ad2a36ec... equal: True
+## units of the running system (systemctl show: LoadState ActiveState SubState ConditionResult Result ExecMainStatus)
+systemd-tpm2-setup: loaded inactive dead no success 0 
+systemd-pcrproduct: loaded inactive dead no success 0 
+systemd-pcrphase-sysinit: loaded active exited yes success 0 
+systemd-pcrphase: loaded active exited yes success 0 
+tgos-verity-migrate: loaded inactive dead yes success 0 
+## the initrd's and early units, from PID 1's journal (ran: a Finished line; skipped: 'skipped, unmet condition'; absent: no line)
+[    1.651066] tgos systemd[1]: Finished systemd-pcrphase-initrd.service - TPM PCR Barrier (initrd).
+[    2.612798] tgos systemd[1]: Starting tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode)...
+[    2.629356] tgos systemd[1]: Finished tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode).
+[    2.654090] tgos systemd[1]: Starting tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11...
+[    2.850059] tgos systemd[1]: Finished tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11.
+[    2.884943] tgos systemd[1]: Stopped tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11.
+[    2.903090] tgos systemd[1]: Stopped systemd-pcrphase-initrd.service - TPM PCR Barrier (initrd).
+[    5.905551] tgos systemd[1]: systemd-pcrproduct.service - TPM NvPCR Product ID Measurement skipped, unmet condition check ConditionSecurity=measured-os
+[    5.905608] tgos systemd[1]: systemd-tpm2-setup.service - TPM SRK Setup skipped, unmet condition check ConditionSecurity=measured-os
+[    7.742954] tgos systemd[1]: Starting systemd-pcrphase-sysinit.service - TPM PCR Barrier (Initialization)...
+[    7.769865] tgos systemd[1]: Finished systemd-pcrphase-sysinit.service - TPM PCR Barrier (Initialization).
+[    8.593531] tgos systemd[1]: Starting systemd-pcrphase.service - TPM PCR Barrier (User)...
+[    8.620474] tgos systemd[1]: Finished systemd-pcrphase.service - TPM PCR Barrier (User).
+## this start's journal: the pin, the measurement, the migration, SRK/NvPCR
+[    1.645132] tgos systemd-pcrextend[236]: Extended PCR index 11 with 'enter-initrd' (banks sha1, sha256).
+[    1.651066] tgos systemd[1]: Finished systemd-pcrphase-initrd.service - TPM PCR Barrier (initrd).
+[    2.612798] tgos systemd[1]: Starting tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode)...
+[    2.629152] tgos tgos-pin-config[538]: tgos-pin-config: composefs with fs-verity required on this start
+[    2.629356] tgos systemd[1]: Finished tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode).
+[    2.654090] tgos systemd[1]: Starting tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11...
+[    2.832755] tgos tgos-measure-deployment[551]: tgos-measure-deployment: measuring 'tgos-deployment:composefs-verity:cfs-sha256:c7268343576567c2a2dc9eaf1a842601094dd3ca8d083049e4a3bbeafc3b94ed' into PCR 11
+[    2.849637] tgos systemd-pcrextend[551]: Extended PCR index 11 with 'tgos-deployment:composefs-verity:cfs-sha256:c7268343576567c2a2dc9eaf1a842601094dd3ca8d083049e4a3bbeafc3b94ed' (banks sha1, sha256).
+[    2.850059] tgos systemd[1]: Finished tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11.
+[    2.884920] tgos systemd[1]: tgos-measure-deployment.service: Deactivated successfully.
+[    2.884943] tgos systemd[1]: Stopped tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11.
+[    2.886117] tgos systemd[1]: Stopping systemd-pcrphase-initrd.service - TPM PCR Barrier (initrd)...
+[    2.901751] tgos systemd-pcrextend[587]: Extended PCR index 11 with 'leave-initrd' (banks sha1, sha256).
+[    2.902027] tgos systemd[1]: systemd-pcrphase-initrd.service: Deactivated successfully.
+[    2.903090] tgos systemd[1]: Stopped systemd-pcrphase-initrd.service - TPM PCR Barrier (initrd).
+[    5.905608] tgos systemd[1]: systemd-tpm2-setup.service - TPM SRK Setup skipped, unmet condition check ConditionSecurity=measured-os
+[    7.894563] tgos systemd[1]: Starting tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+[    7.968588] tgos systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[    8.227929] tgos tgos-verity-migrate[2016]: tgos-verity-migrate: the deployment's files have fs-verity already
+[    8.340224] tgos systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[    2.651180] tgos ostree-prepare-root[545]: composefs: mounted successfully (verity=true)
+[    5.124331] tgos systemd[1]: systemd-tpm2-setup-early.service - Early TPM SRK Setup skipped, unmet condition check ConditionSecurity=measured-os
+[    5.124335] tgos systemd[1]: systemd-pcrnvdone.service - TPM PCR NvPCR Initialization Separator skipped, unmet condition check ConditionPathExists=/etc/initrd-release
+[    5.905551] tgos systemd[1]: systemd-pcrproduct.service - TPM NvPCR Product ID Measurement skipped, unmet condition check ConditionSecurity=measured-os
+[    5.905608] tgos systemd[1]: systemd-tpm2-setup.service - TPM SRK Setup skipped, unmet condition check ConditionSecurity=measured-os
+## local verdict
+verdict: met_on_virtual_tpm
+K-6 pass None of the known weakening or boot-control parameters that count in the verdict are present. | mode: None | words: None
+K-10 pass The kernel (PCR 4 Authenticode b063c38eeef0b281...) and its initrd (PCR 9, directly after the kernel file #93, nothing after them) are those of tgos 7.3.6-ogc4.1.fc45.x86_64 (image build 45.20261207-tgos.0.1.8)
+K-11 fail the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to 
+PM-1 pass Measured boot entry marker tgos.mode=protected. | mode: protected | words: None
+cleanup: /srv/tgos-lab/work/e231-step9-tmp and /srv/tgos-lab/images/e231-step9-c4ebea4 removed (the VM e231-iso is kept)
+##### e231-9 done 20:48:13

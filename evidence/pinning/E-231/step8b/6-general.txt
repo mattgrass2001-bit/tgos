@@ -1,0 +1,70 @@
+# 2026-12-16T20:23:07Z
+## entry
+ostree=/ostree/boot.0/default/4948ded559b577649884548b2adb15056d541056cab41fafb04f0e4a2e86f262/0
+tgos.mode=general
+boot id: 923260ff-4123-4d65-884d-b9606ec28def
+## / mount
+overlay ro,relatime,seclabel,lowerdir+=/run/ostree/.private/cfsroot-lower,datadir+=/sysroot/ostree/repo/objects,redirect_dir=on,metacopy=on
+## the booted deployment's .ostree.cfs
+deployment: aaaff1499c35798be3da0c12fddf9fb100980ca56ede118426e99a90ec4edae8.0
+sha256: c7268343576567c2a2dc9eaf1a842601094dd3ca8d083049e4a3bbeafc3b94ed
+lsattr flags: --------------------V-
+## repository config [ex-integrity]
+[ex-integrity]
+fsverity=maybe
+## TPM persistent handles
+- 0x81010001
+- 0x81010016
+## TPM NV indexes
+- 0x1C00002
+- 0x1C00016
+- 0x1C08000
+## SRK public key files
+ls: cannot access '/var/lib/systemd/tpm2-srk-public-key.*': No such file or directory
+ls: cannot access '/run/systemd/tpm2-srk-public-key.*': No such file or directory
+## PCR 11: the log replayed against tpm2_pcrread
+records: 0; each digest is the SHA-256 of its string: True; replay 0000000000000000000000000000000000000000000000000000000000000000; tpm2_pcrread 0000000000000000000000000000000000000000000000000000000000000000; equal: True
+## PCR 0-7 and 9: the firmware's event log replayed against tpm2_pcrread
+  PCR 0: replay dd6f2aaa932eba7a... pcrread dd6f2aaa932eba7a... equal: True
+  PCR 1: replay 05614d8d67935099... pcrread 05614d8d67935099... equal: True
+  PCR 2: replay 2ef8e58d741c2bb0... pcrread 2ef8e58d741c2bb0... equal: True
+  PCR 3: replay 3d458cfe55cc03ea... pcrread 3d458cfe55cc03ea... equal: True
+  PCR 4: replay d5017b178ed0ff8b... pcrread d5017b178ed0ff8b... equal: True
+  PCR 5: replay 81e5fc60d8171d2c... pcrread 81e5fc60d8171d2c... equal: True
+  PCR 6: replay 3d458cfe55cc03ea... pcrread 3d458cfe55cc03ea... equal: True
+  PCR 7: replay eadc303c7bee3566... pcrread eadc303c7bee3566... equal: True
+  PCR 9: replay 5398daba3ef43117... pcrread 5398daba3ef43117... equal: True
+## units of the running system (systemctl show: LoadState ActiveState SubState ConditionResult Result ExecMainStatus)
+systemd-tpm2-setup: loaded inactive dead no success 0 
+systemd-pcrproduct: loaded inactive dead no success 0 
+systemd-pcrphase-sysinit: loaded inactive dead no success 0 
+systemd-pcrphase: loaded inactive dead no success 0 
+tgos-verity-migrate: loaded inactive dead yes success 0 
+## the initrd's and early units, from PID 1's journal (ran: a Finished line; skipped: 'skipped, unmet condition'; absent: no line)
+[    2.615694] tgos systemd[1]: tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode) skipped, unmet condition check ConditionKernelCommandLine=tgos.mode=protected
+[    2.652721] tgos systemd[1]: tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11 skipped, unmet condition check ConditionKernelCommandLine=tgos.mode=protected
+[    2.691094] tgos systemd[1]: tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode) skipped, unmet condition check ConditionKernelCommandLine=tgos.mode=protected
+[    5.366064] tgos systemd[1]: systemd-pcrproduct.service - TPM NvPCR Product ID Measurement skipped, unmet condition check ConditionSecurity=measured-os
+[    5.366098] tgos systemd[1]: systemd-tpm2-setup.service - TPM SRK Setup skipped, unmet condition check ConditionSecurity=measured-os
+[    6.385170] tgos systemd[1]: systemd-pcrphase-sysinit.service - TPM PCR Barrier (Initialization) skipped, unmet condition check ConditionKernelCommandLine=tgos.mode=protected
+[    7.088306] tgos systemd[1]: systemd-pcrphase.service - TPM PCR Barrier (User) skipped, unmet condition check ConditionKernelCommandLine=tgos.mode=protected
+## this start's journal: the pin, the measurement, the migration, SRK/NvPCR
+[    2.615694] tgos systemd[1]: tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode) skipped, unmet condition check ConditionKernelCommandLine=tgos.mode=protected
+[    2.652721] tgos systemd[1]: tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11 skipped, unmet condition check ConditionKernelCommandLine=tgos.mode=protected
+[    2.691094] tgos systemd[1]: tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode) skipped, unmet condition check ConditionKernelCommandLine=tgos.mode=protected
+[    5.366098] tgos systemd[1]: systemd-tpm2-setup.service - TPM SRK Setup skipped, unmet condition check ConditionSecurity=measured-os
+[    6.478451] tgos systemd[1]: Starting tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+[    6.692642] tgos systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[    6.941035] tgos tgos-verity-migrate[1837]: tgos-verity-migrate: the deployment's files have fs-verity already
+[    6.944267] tgos systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[    2.650303] tgos ostree-prepare-root[534]: composefs: mounted successfully (verity=false)
+[    4.446779] tgos systemd[1]: systemd-tpm2-setup-early.service - Early TPM SRK Setup skipped, unmet condition check ConditionSecurity=measured-os
+[    4.446783] tgos systemd[1]: systemd-pcrnvdone.service - TPM PCR NvPCR Initialization Separator skipped, unmet condition check ConditionPathExists=/etc/initrd-release
+[    5.366064] tgos systemd[1]: systemd-pcrproduct.service - TPM NvPCR Product ID Measurement skipped, unmet condition check ConditionSecurity=measured-os
+[    5.366098] tgos systemd[1]: systemd-tpm2-setup.service - TPM SRK Setup skipped, unmet condition check ConditionSecurity=measured-os
+## local verdict
+verdict: not_met
+K-6 pass None of the known weakening or boot-control parameters that count in the verdict are present. | mode: None | words: None
+K-10 n/a Not a TGOS Protected Gaming Mode boot (the measured command line does not carry tgos.mode=protected): TGOS's reference values for the kernel and the initrd do not apply, and the verdict rests on Epic's checks and K-6 as for any distribution. | mode: None | words: None
+K-11 n/a Not a measured TGOS Protected Gaming Mode boot: TGOS's deployment pin does not apply. | mode: None | words: None
+PM-1 warn Measured boot entry marker tgos.mode=general. | mode: general | words: None

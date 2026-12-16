@@ -12,7 +12,7 @@ the deployment's `.ostree.cfs`, the composefs image ostree writes when it deploy
 in this list. A release cannot list its own digest (the list is one of the files the digest covers), so the release
 steps add it from the lab VMs that the release run installed or updated (docs/build-and-test.md, "Publishing a
 version"). A fresh `bootc install-to-filesystem` (never started) and an update to the same build gave the same file
-(E-231 step 6, VIRTUAL); an install from the ISO is not shown.
+(E-231 step 6, VIRTUAL), and so did an ISO install and an update (E-231 steps 8b and 9, VIRTUAL).
 
 `read` needs nothing but Python's standard library, so a copy of this file runs alone on a TGOS system:
 `sudo python3 -I deployments.py read`. `add` and `verify` run in a checkout and use its `src/tgos`, never one in a

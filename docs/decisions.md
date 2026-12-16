@@ -3383,8 +3383,10 @@ Open decisions that only the project's owner can take are not recorded here unti
   `sysinit`, `ready`; a changed copy of an object file, without fs-verity, gives read errors; an older `.ostree.cfs` put
   in place of the booted one stops the start; a PC with a layered package keeps working. A fresh `bootc install-to-filesystem`
   of the image (never started) and an updated VM had byte-identical `.ostree.cfs` files (the note's question 2, E-231
-  step 6, VIRTUAL, [records](../evidence/pinning/E-231/README.md), `118ec57`; an install from TGOS's ISO, which deploys
-  through Anaconda, is not shown), while their ostree commits differed in metadata: so K-11 keys on the `.ostree.cfs`
+  step 6, VIRTUAL, [records](../evidence/pinning/E-231/README.md), `118ec57`). For the built change (`c4ebea4`), an install
+  from TGOS's ISO, which deploys through Anaconda, gave the same `.ostree.cfs` as an update, without fs-verity until
+  `tgos-verity-migrate` ran on its first start (E-231 steps 8b and 9, VIRTUAL, one run each). In both cases the ostree
+  commits differed in metadata: so K-11 keys on the `.ostree.cfs`
   digest, one per image. Not shown: a physical PC, GitHub's runners building the same initramfs. K-11 stays
   shown and not counted ([D-121](#d-121)), and `pins_deployment` stays false until a lab run of a release build.
 - **Decided:** 2026-12-15 (E-230), after the owner asked for a way around the upstream gaps of R10.

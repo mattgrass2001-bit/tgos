@@ -552,8 +552,8 @@ recorded. **[UNTESTED]**: no release has been made this way yet.
    `tgos-iso`) reads the fresh installation of the desktop image (the ISO holds only that one). `lab/release_judge.py
    deployments` then judges the three reads into `evidence/M5/VERSION/deployments.txt`, and the run stops unless each shows
    one booted deployment of the release, built with the build id `release`, and the installation's digest equals the
-   updated VM's. That an installation from the ISO gives the same digest as an update is an assumption so far (D-115's
-   question 2; E-231 step 9 is the first look): should they differ, the run stops, and listing both needs a decision
+   updated VM's. That an installation from the ISO gives the same digest as an update was seen once, for a dev build (D-115's
+   question 2, E-231 step 9, VIRTUAL): should they differ, the run stops, and listing both needs a decision
    first. Then, on `dev`, with HEX the digest that `deployments.txt` names for each image (for `tgos`, the value both
    VMs showed):
 
@@ -565,9 +565,11 @@ recorded. **[UNTESTED]**: no release has been made this way yet.
 
    With a VM's disk mounted on the lab host, `add --sysroot MOUNTED_ROOT` reads the digest itself and refuses a build whose
    build id is not `release`, another image or another version (E-259). A fresh `bootc install-to-filesystem` (never
-   started) and an update to the same lab build gave the same `.ostree.cfs` (E-231 step 6, VIRTUAL); an install from the
-   ISO is not shown. **[UNTESTED]**: no release has been listed this way yet; `tools/deployments.py read` has not run on a
-   TGOS system, and `lab/record-deployments.sh` has run only with a stand-in for the VM (the unit tests).
+   started) and an update to the same lab build gave the same `.ostree.cfs` (E-231 step 6, VIRTUAL); an ISO install gave
+   the same `.ostree.cfs` as an update, without fs-verity until `tgos-verity-migrate` ran on its first start (E-231 step 9,
+   VIRTUAL, one run). `lab/record-deployments.sh` and `tools/deployments.py read` ran in two lab VMs of a dev build
+   (E-231 steps 8b and 9, VIRTUAL). **[UNTESTED]**: no release has been listed this way yet, and no release run has
+   recorded and judged the reads.
 5. Try the version on one PC: `sudo bootc switch --enforce-container-sigpolicy ghcr.io/OWNER/tgos:VERSION`
    **[UNTESTED]**: no run of this step is on record.
 6. "Run workflow" by hand with `version` set to the version. For 0.1.7, run 48602246947 moved `stable` of both images at
