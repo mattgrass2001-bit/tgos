@@ -196,6 +196,9 @@ class Evidence:
     runtime: dict = field(default_factory=dict)
     agent: dict = field(default_factory=dict)
     ima_log: bytes | None = None     # IMA binary_runtime_measurements read after the quote (optional: older agents)
+    # systemd's userspace measurement log, PCR 11's records only, read after the quote (D-115, K-11; optional: agents
+    # before 0.1.9). eventlog.systemd_log.Pcr11Log.
+    pcr11_log: object | None = None
 
     def to_json(self) -> str:
         d = {
@@ -207,6 +210,8 @@ class Evidence:
             "uefi_variables": {k: b64(v) for k, v in self.uefi_variables.items()},
             "runtime": self.runtime, "agent": self.agent,
         }
+        if self.pcr11_log is not None:
+            d["pcr11_log"] = self.pcr11_log.to_dict()
         return json.dumps(d)
 
     @classmethod
@@ -236,6 +241,13 @@ class Evidence:
             except (TypeError, ValueError) as exc:
                 raise ValueError(f"evidence.quote.pcrs.{bank}: {exc}") from None
         uefi = _field(d, "uefi_variables", dict, optional=True) or {}
+        pcr11_log = None
+        if d.get("pcr11_log") is not None:
+            from .eventlog.systemd_log import Pcr11Log
+            try:
+                pcr11_log = Pcr11Log.from_dict(d["pcr11_log"])
+            except ValueError as exc:
+                raise ValueError(f"evidence: field 'pcr11_log': {exc}") from None
         return cls(
             session_id=_field(d, "session_id", str), ek_public=_bytes(d, "ek_public"), ak_public=_bytes(d, "ak_public"),
             quote_message=_bytes(q, "message", "evidence.quote"), quote_signature=_bytes(q, "signature", "evidence.quote"),
@@ -243,7 +255,7 @@ class Evidence:
             ek_certificate=_bytes(d, "ek_certificate", optional=True),
             uefi_variables={str(k): _bytes(uefi, k, "evidence.uefi_variables") for k in uefi},
             runtime=_field(d, "runtime", dict, optional=True) or {}, agent=_field(d, "agent", dict, optional=True) or {},
-            ima_log=_bytes(d, "ima_log", optional=True))
+            ima_log=_bytes(d, "ima_log", optional=True), pcr11_log=pcr11_log)
 
 
 def runtime_to_dict(rt) -> dict:

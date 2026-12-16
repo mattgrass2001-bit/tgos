@@ -161,6 +161,8 @@ S=Spoofing, T=Tampering, R=Repudiation, I=Info disclosure, D=Denial of service, 
 | D/E: the active local user disturbs the system's jobs through the dashboard's units (KI-95) | `systemctl start --job-mode=flush tgos-status.service` under a polkit yes for `manage-units`, which cannot see the job mode: every queued job is cancelled, a reboot included; `replace-irreversibly` makes reboots fail while the job runs | no polkit rule for `manage-units`; the dashboard starts the units through `pkexec tgos-dashboard-trigger status\|attest` (yes for the active local session only), which accepts one word, uses the job mode `fail` (it never reverses a queued job) and `--no-ask-password` (no tty password agent as root), and says yes to the session polkit maps the caller to, which for a process outside any session is the user's display session ([D-073](decisions.md#d-073)) | **[MITIGATED]** at UNIT level, tests/test_audit2_dashboard.py (E-153); no polkitd or systemd PID 1 ran |
 | T: root adds a GRUB build to the local allowlist | `/etc/tgos/grub-allowlist.d/*.json` | `tgos status` accepts builds listed by any installed TGOS deployment or by such a file, because an honest rollback needs it (R13). A remote verifier never reads the attester's files. If it runs on a TGOS machine itself with the installed data, it also uses that machine's lists | **[MITIGATED]** remotely; local status trusts root by design |
 | T: root lists another kernel or initrd as a release's | `/ostree/deploy/*/deploy/*/usr/lib/tgos/data/reference/boot-files.json` (K-10, D-106; review RB-3) | `tgos status` reads every installed deployment's list, because an honest rollback boots an older release; an entry cannot be checked for structure as a GRUB build can. A remote verifier pinned to its own copy never reads the attester's files; one that runs from the installed data on a TGOS machine also reads that machine's lists. A withdrawal in any list wins | **[MITIGATED]** remotely; local status trusts root by design |
+| T: root lists another deployment as a release's, or marks an initrd as measuring | `deployments.json` and `boot-files.json` (`pins_deployment`) of the installed deployments (K-11, D-121) | as the row above: `tgos status` reads every installed deployment's lists, a verifier pinned to its own copy never reads the attester's files; a withdrawal in any list wins; K-11 is not counted | **[MITIGATED]** remotely; local status trusts root by design |
+| T: root writes PCR 11's whole sequence after the boot | the initrd measured nothing (PCR 11 still zero), then root extends `enter-initrd`, a listed word, `leave-initrd`, `sysinit`, `ready` (review RV40-1) | K-11 passes only when K-10 matched an initrd that a lab run showed to measure and to stop the boot when it cannot, K-6 passes and `systemd.tpm2_measured_os` is on; SMBIOS credentials could still change the initrd's units (KI-146) | **[PARTIAL]** UNIT (E-240); no initrd is marked yet |
 
 ### 4.5 Development verifier
 
@@ -404,7 +406,9 @@ Two remedies exist:
   verifier check compares it with the published digests. It needs no signer and no upstream change. The read of
   0.1.8 found composefs without fs-verity, so the files behind `/usr` are not checked today. It also found that the
   initrd's emergency shell asks for no password ([note](../research/deployment-pinning.md)). The prototype in the lab VM
-  comes next.
+  comes next. The verifier's side exists on `dev` (0.1.9): K-11 reads the word from PCR 11 and systemd's log, shown and
+  not counted, and passes only for an initrd that a lab run marked as measuring ([D-121](decisions.md#d-121), E-240, UNIT).
+  No release measures a deployment yet, so it fails on every protected boot.
 
 ### R11 — The vendor's anti-cheat service on TGOS · **[PARTIAL]** (installs, starts and ran through 8 matches on one PC; what it checks is not published)
 
