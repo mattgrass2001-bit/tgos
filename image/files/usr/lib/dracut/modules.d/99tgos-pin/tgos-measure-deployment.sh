@@ -4,7 +4,8 @@
 #   tgos-deployment:composefs-verity:cfs-sha256:<hex>  composefs is mounted with fs-verity required (overlayfs verity=require)
 #   tgos-deployment:composefs:cfs-sha256:<hex>         composefs is mounted, the files behind it are not checked
 #   tgos-deployment:unpinned:<reason>                  anything else
-# The reasons rawio and rawio-holder say that the IOMMU domain type lock is missing (D-129): the deployment is measured as
+# The reason init says that the system's init does not open (review RC-2 of E-262, below). The reasons rawio and
+# rawio-holder say that the IOMMU domain type lock is missing (D-129): the deployment is measured as
 # pinned only where no thread still running holds CAP_SYS_RAWIO in any of its capability sets, PID 1 included, and the
 # kernel's usermode helpers do not get it (tgos-rawio-lock.service dropped it). Every later process descends from one that
 # was checked, so none gets the capability for the rest of this boot, whatever the real root's /etc says.
@@ -155,6 +156,18 @@ while read -r _ _ _ _ mnt _ rest; do
     fi
 done < /proc/self/mountinfo
 [ -n "$mode" ] || measure "tgos-deployment:unpinned:not-composefs"
+
+# The system's init must open. After the switch systemd runs /usr/lib/systemd/systemd, then /sbin/init, and when that
+# does not exist (ENOENT) it starts /bin/sh from the system as PID 1, a root shell on the console (systemd v262,
+# do_reexecute). Kernel 7.3's overlayfs answers ENOENT when the ostree object behind a file is missing or is not a regular
+# file (lazy lowerdata lookup in ovl_open), so one deleted object would start that shell after a pinned word. Opening the
+# file here does the same lookup, and with verity=require checks the object's fs-verity digest too.
+for init in /sysroot/usr/lib/systemd/systemd /sysroot/sbin/init; do
+    if ! [ -f "$init" ] || ! { : < "$init"; } 2> /dev/null; then
+        echo "tgos-measure-deployment: the system's init $init does not open"
+        measure "tgos-deployment:unpinned:init"
+    fi
+done
 
 # sha256sum prints "<hex>  <file>"
 out=$(sha256sum -b < "$cfs") || measure "tgos-deployment:unpinned:digest"

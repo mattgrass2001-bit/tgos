@@ -17,8 +17,9 @@
 #   where no process has the capability any more.
 # - The initrd keeps the base's prepare-root.conf (enabled = yes); the image's own file asks for verity at deploy time, so
 #   ostree writes every file's digest into the composefs image.
-# - tgos-crash-reboot.conf: the initrd's systemd restarts instead of freezing when it cannot go on, so a counted start
-#   (D-135) falls back to the previous version (KI-151). Named to sort after the base's system.conf.d files.
+# - tgos-crash-reboot.conf: the initrd's systemd restarts instead of freezing when it crashes or cannot run the system's
+#   init, so a counted start (D-135) falls back to the previous version (KI-151). Named to sort after the base's
+#   system.conf.d files.
 
 check() {
     # Say which program is missing: dracut logs require_binaries' reason only at debug level (first CI build of PR 130).

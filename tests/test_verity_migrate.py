@@ -260,18 +260,19 @@ def test_the_initramfs_restarts_instead_of_freezing():
 def test_the_crash_restart_is_not_a_kernel_parameter():
     """The initrd's own file, not systemd.crash_action= on the line: K-6 refuses that word on the protected entry
     (UNIT_CONTROL), and the measured line stays as published. The image's files and data/ (the protected entry's
-    kernel parameters, data/protected-kargs.conf) are both read."""
+    kernel parameters, data/protected-kargs.conf) are both read, and src/, lab/ and packaging/ too (review RC-8)."""
     from tgos.policy import cmdline
-    assert "systemd.crash_action" in cmdline.UNIT_CONTROL
+    assert {"systemd.crash_action", "systemd.crash_reboot"} <= set(cmdline.UNIT_CONTROL)
     repo = FILES.parents[1]
     assert (repo / "data" / "protected-kargs.conf").is_file()
-    for f in [*(repo / "image").rglob("*"), *(repo / "data").rglob("*")]:
+    for f in [p for top in ("image", "data", "src", "lab", "packaging") for p in (repo / top).rglob("*")]:
         if f.is_file() and f.suffix not in (".png", ".gz", ".img", ".der", ".bin"):
             try:
                 text = f.read_text(encoding="utf-8")
             except UnicodeDecodeError:
                 continue
-            assert "systemd.crash_action=" not in text and "systemd.crash-action=" not in text, f
+            for word in ("systemd.crash_action=", "systemd.crash-action=", "systemd.crash_reboot=", "systemd.crash-reboot="):
+                assert word not in text, (f, word)
 
 
 def _unit(name):

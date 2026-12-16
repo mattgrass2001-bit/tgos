@@ -12,7 +12,9 @@ $SYSTEMD_FORCE_MEASURE=1, which the cap exports and the units set.
 """
 from __future__ import annotations
 
+import hashlib
 import os
+import re
 import subprocess
 from pathlib import Path
 
@@ -61,9 +63,10 @@ def fake_proc(tmp_path: Path, pid1: str | None = CLEAR, umh: str | None = "42948
 
 
 def run(tmp_path: Path, script: str, cmdline: str, tpm2: bool, rc: int = 0, shell: str | None = None,
-        proc: Path | None = None) -> tuple[int, list[str]]:
+        proc: Path | None = None, sysroot: Path | None = None) -> tuple[int, list[str]]:
     """Run a copy of the script whose fixed paths point into tmp_path; return its exit code and pcrextend's arguments.
-    The shell is the script's own (its #! line) unless the test names one."""
+    The shell is the script's own (its #! line) unless the test names one. With sysroot, the measuring script's
+    /sysroot and /proc/self/mountinfo are a system root the test made (fake_sysroot)."""
     log = tmp_path / "pcrextend.log"
     fake = tmp_path / "pcrextend"
     fake.write_text(f'#!/bin/sh\necho "$*" >> "{log}"\necho "${{SYSTEMD_FORCE_MEASURE-unset}}" >> "{log}.env"\nexit {rc}\n')
@@ -80,6 +83,10 @@ def run(tmp_path: Path, script: str, cmdline: str, tpm2: bool, rc: int = 0, shel
     if script == "tgos-measure-deployment.sh":                       # D-129's check reads a /proc of the test's own,
         assert "\nPROC=/proc\n" in text                                 # never the host's (review RL-6)
         text = text.replace("\nPROC=/proc\n", f"\nPROC={proc or fake_proc(tmp_path)}\n")
+        if sysroot is not None:
+            assert "< /proc/self/mountinfo" in text
+            text = text.replace("< /proc/self/mountinfo", f"< {sysroot.parent / 'mountinfo'}")
+            text = re.sub(r"(?<![\w/])/sysroot", str(sysroot), text)       # the leading /sysroot, not /sysroot/sysroot's second
     copy = tmp_path / script
     copy.write_text(text)
     shell = shell or ("bash" if text.startswith("#!/bin/bash") else "sh")
@@ -476,3 +483,164 @@ def test_the_initrd_carries_the_lock_and_the_measurement_comes_after_it():
     s = _settings(PIN / "tgos-measure-deployment.service")
     assert "tgos-rawio-lock.service" in next(x for x in s if x.startswith("After=")).split()
 
+
+
+_INSTALL = r"""
+set -euo pipefail
+moddir=$1 initdir=$2 systemdsystemunitdir=/usr/lib/systemd/system
+inst_multiple() { printf '%s\n' "$@" >> "$initdir/.inst_multiple"; }
+inst_simple() { mkdir -p "$initdir$(dirname "$2")"; cp "$1" "$initdir$2"; }
+derror() { echo "derror: $*" >&2; }
+fake_systemctl() {   # -q --root DIR add-wants TARGET UNIT, as dracut's $SYSTEMCTL is called
+    [ "$1 $2 $4" = "-q --root add-wants" ] || { echo "unexpected systemctl $*" >&2; return 1; }
+    mkdir -p "$3/etc/systemd/system/$5.wants"
+    ln -s "/usr/lib/systemd/system/$6" "$3/etc/systemd/system/$5.wants/$6"
+}
+SYSTEMCTL=fake_systemctl
+source "$moddir/module-setup.sh"
+install
+"""
+
+
+def installed_tree(tmp_path: Path) -> Path:
+    """Run module-setup.sh's install() with dracut's helpers replaced by copies into a directory, so a test sees what
+    the initramfs gets, not what the script's text says (review RC-7: a commented or unreached line has the same text)."""
+    tree = tmp_path / "initrd"
+    tree.mkdir()
+    r = subprocess.run(["bash", "-c", _INSTALL, "install", str(PIN), str(tree)], capture_output=True, text=True,
+                       env={"PATH": os.environ.get("PATH", "/usr/bin:/bin")})
+    assert r.returncode == 0, r.stderr
+    return tree
+
+
+SYSTEM_CONF_DIRS = ("etc/systemd/system.conf.d", "run/systemd/system.conf.d", "usr/lib/systemd/system.conf.d",
+                    "usr/local/lib/systemd/system.conf.d")
+
+
+def test_the_initramfs_restarts_instead_of_freezing_as_installed(tmp_path):
+    """E-262: after install() the initramfs has exactly one manager setting from this module, CrashAction=reboot in the
+    [Manager] section of a .conf file in a directory systemd's PID 1 reads (systemd-system.conf(5)), and nothing else
+    there; the drop-in of the lock (D-129) is written at start time to /run, not shipped."""
+    tree = installed_tree(tmp_path)
+    found = {}
+    for d in SYSTEM_CONF_DIRS:
+        for f in sorted((tree / d).glob("*")):
+            found[f"{d}/{f.name}"] = _settings(f)
+    assert found == {"usr/lib/systemd/system.conf.d/99-tgos-crash-reboot.conf": ["[Manager]", "CrashAction=reboot"]}
+    stray = [p for p in tree.rglob("*.conf") if "CrashAction" in p.read_text() and "system.conf.d" not in str(p)]
+    assert stray == []
+
+
+def test_the_install_step_installs_and_starts_every_piece(tmp_path):
+    """The lock, the measurement and the config unit are in the tree, executable, and wanted by their targets."""
+    tree = installed_tree(tmp_path)
+    for prog in ("tgos-measure-deployment", "tgos-pin-config", "tgos-pcr-cap", "tgos-rawio-lock"):
+        p = tree / "usr/libexec" / prog
+        assert p.is_file() and os.access(p, os.X_OK), prog
+    wants = {(p.parent.name, p.name) for p in (tree / "etc/systemd/system").glob("*.wants/*")}
+    assert wants == {("initrd-root-fs.target.wants", "tgos-pin-config.service"),
+                     ("initrd.target.wants", "tgos-measure-deployment.service"),
+                     ("sysinit.target.wants", "tgos-rawio-lock.service")}
+    for unit in ("tgos-measure-deployment.service", "tgos-pin-config.service", "tgos-rawio-lock.service",
+                 "systemd-pcrphase-initrd.service.d/tgos-protected.conf", "emergency.service.d/tgos-pcr-cap.conf",
+                 "rescue.service.d/tgos-pcr-cap.conf", "dracut-emergency.service.d/tgos-pcr-cap.conf"):
+        assert (tree / "usr/lib/systemd/system" / unit).is_file(), unit
+    assert {"sha256sum", "readlink", "lsattr", "sleep", "systemctl"} <= set(
+        (tree / ".inst_multiple").read_text().split())
+
+
+@pytest.mark.skipif(not __import__("shutil").which("systemd-analyze"), reason="systemd-analyze is not installed")
+def test_systemd_reads_the_crash_action_from_the_installed_tree(tmp_path):
+    """systemd's own reader (systemd-analyze cat-config, the drop-in search of PID 1) finds the file in the tree."""
+    tree = installed_tree(tmp_path)
+    r = subprocess.run(["systemd-analyze", "cat-config", f"--root={tree}", "systemd/system.conf"],
+                       capture_output=True, text=True)
+    assert "99-tgos-crash-reboot.conf" in r.stdout and "CrashAction=reboot" in r.stdout, r.stdout + r.stderr
+
+
+# --- the whole measurement, in a system root the test makes -----------------------------------------------------------------
+PROTECTED_LINE = f"BOOT_IMAGE=(hd0,gpt2)/vmlinuz root=UUID=x rw ostree={TARGET} tgos.mode=protected"
+CFS = b"composefs image of a published deployment\n"
+
+
+def fake_sysroot(tmp_path: Path, options: str = "ro,lowerdir+=/x,datadir+=/y,verity=require", init: str = "file") -> Path:
+    """A system root as ostree-prepare-root leaves it: the deployment at /sysroot (an overlay whose source is composefs), the
+    physical root at /sysroot/sysroot, the boot link `ostree=` names, the deployment's .ostree.cfs, and the system's init
+    (/usr/lib/systemd/systemd, /sbin -> usr/sbin, /usr/sbin/init -> ../lib/systemd/systemd, as on Fedora). `init`: file,
+    missing (the object behind it is gone: kernel 7.3 answers ENOENT), dir (not a regular file) or dangling."""
+    root = (tmp_path / "sys").resolve() / "sysroot"
+    deploy = root / "sysroot/ostree/deploy/default/deploy/0123abcd.0"
+    deploy.mkdir(parents=True)
+    (deploy / ".ostree.cfs").write_bytes(CFS)
+    link = root / ("sysroot" + TARGET)
+    link.parent.mkdir(parents=True)
+    link.symlink_to(deploy)
+    (root / "usr/lib/systemd").mkdir(parents=True)
+    (root / "usr/sbin").mkdir(parents=True)
+    (root / "sbin").symlink_to("usr/sbin")
+    (root / "usr/sbin/init").symlink_to("../lib/systemd/systemd")
+    systemd = root / "usr/lib/systemd/systemd"
+    if init == "file":
+        systemd.write_bytes(b"\x7fELF")
+    elif init == "dir":
+        systemd.mkdir()
+    elif init == "dangling":
+        (root / "usr/sbin/init").unlink()
+        (root / "usr/sbin/init").symlink_to("../lib/systemd/gone")
+        systemd.write_bytes(b"\x7fELF")
+    elif init == "unopenable":                  # a regular file by stat whose open fails, as overlayfs's for a lost object
+        systemd.symlink_to(_UNOPENABLE)
+    (root.parent / "mountinfo").write_text(
+        f"1 0 0:20 / / rw,relatime - tmpfs none rw\n"
+        f"2 1 0:21 / {root} ro,relatime shared:2 - overlay composefs {options}\n")
+    return root
+
+
+@pytest.mark.parametrize("options, mode", [("ro,lowerdir+=/x,datadir+=/y,verity=require", "composefs-verity"),
+                                           ("ro,lowerdir+=/x,datadir+=/y", "composefs")])
+def test_a_whole_protected_start_measures_the_composefs_image(tmp_path, options, mode):
+    """The word K-11 reads, end to end: the deployment that `ostree=` names, the overlay's verity option, the SHA-256 of
+    the .ostree.cfs file."""
+    rc, calls = run(tmp_path, "tgos-measure-deployment.sh", PROTECTED_LINE, tpm2=True,
+                    sysroot=fake_sysroot(tmp_path, options=options))
+    assert rc == 0 and calls == [f"tgos-deployment:{mode}:cfs-sha256:{hashlib.sha256(CFS).hexdigest()}"], (
+        calls, (tmp_path / "output.txt").read_text())
+
+
+def _unopenable() -> str | None:
+    """A file that stat calls regular and that even root cannot open for reading: a write-only sysctl (procfs checks its
+    mode for root too)."""
+    for f in ("/proc/sys/vm/drop_caches", "/proc/sys/vm/compact_memory"):
+        try:
+            if os.path.isfile(f):
+                open(f, "rb").close()
+        except PermissionError:
+            return f
+        except OSError:
+            continue
+    return None
+
+
+_UNOPENABLE = _unopenable()
+
+
+@pytest.mark.parametrize("init", ["missing", "dir", "dangling", pytest.param("unopenable", marks=pytest.mark.skipif(
+    _UNOPENABLE is None, reason="no write-only sysctl file here"))])
+def test_a_system_whose_init_does_not_open_is_not_pinned(tmp_path, init):
+    """Review RC-2 of E-262: when /sbin/init does not exist after the switch (ENOENT), systemd v262 starts /bin/sh from the
+    system as PID 1, a root shell. On kernel 7.3 a missing ostree object answers ENOENT at open, so the init must open in
+    the initrd before a pinned word is measured."""
+    rc, calls = run(tmp_path, "tgos-measure-deployment.sh", PROTECTED_LINE, tpm2=True,
+                    sysroot=fake_sysroot(tmp_path, init=init))
+    assert rc == 0 and calls == ["tgos-deployment:unpinned:init"], (calls, (tmp_path / "output.txt").read_text())
+    assert "the system's init" in (tmp_path / "output.txt").read_text()
+
+
+def test_the_init_check_reads_the_paths_systemd_runs():
+    """systemd v262's do_reexecute: SYSTEMD_BINARY_PATH (/usr/lib/systemd/systemd), then /sbin/init; the check opens both
+    and comes before the digest, so no pinned word follows a failed open."""
+    text = (PIN / "tgos-measure-deployment.sh").read_text()
+    loop = "for init in /sysroot/usr/lib/systemd/systemd /sysroot/sbin/init; do"
+    assert loop in text
+    assert text.index(loop) < text.index('out=$(sha256sum -b < "$cfs")')
+    assert '{ : < "$init"; }' in text and '[ -f "$init" ]' in text

@@ -3487,7 +3487,14 @@ Open decisions that only the project's owner can take are not recorded here unti
     It was first not taken: in E-231 C it made GRUB start the same protected entry again and again (7 rounds in 181 s),
     because nothing counted the starts. Since [D-135](#d-135) every start is counted, so after four such starts GRUB
     starts the previous version. A TPM that fails every extension restarts the PC the same way (`FailureAction=reboot-force`).
-    General starts share the initramfs and are counted too. These still loop, as D-135 says: the first start after an
+    systemd waits 10 s, so its message can be read, and restarts without `sync()`; the initrd has written only to `/run`,
+    and GRUB keeps its count itself. The setting covers every crash of the initrd's PID 1, and General starts too, which use
+    the same initramfs: a General start that fails there now restarts every 10 s instead of freezing, and it is counted
+    like the others. Not covered: a missing `/sbin/init` (`ENOENT`), where systemd starts `/bin/sh` from the system as
+    PID 1 instead (`do_reexecute`); since E-262's review (RC-2, [KI-152](known-issues.md)) `tgos-measure-deployment`
+    measures such a start as `unpinned:init`, because it opens the system's init before it measures a pinned word. Nor a
+    system's own systemd that fails after the switch: it reads the system's configuration, not the initrd's.
+    These still loop, as D-135 says: the first start after an
     install (nothing counted it yet), a PC whose greenboot check never passes, a fault that the previous version shares
     (a TPM that refuses every extension, objects without fs-verity that both versions use), and two deployments of one
     image on the bootc path (an update of kernel parameters). GRUB shows its menu at each restart, so a person can choose
