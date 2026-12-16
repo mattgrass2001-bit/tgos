@@ -310,8 +310,9 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
 **The AK is a restricted key of the same TPM as the EK.**
 
 - **Rule:** the AK must be a restricted signing key that the TPM made and can never export (`fixedTPM`, `fixedParent`,
-  `sensitiveDataOrigin`, `restricted`, `sign`, not `decrypt`), an RSA key of at least 2048 bits or an ECC key, with a
-  name algorithm and a fixed signing scheme of SHA-256 or stronger. An RSA AK whose modulus has ROCA's fingerprint is
+  `sensitiveDataOrigin`, `restricted`, `sign`, not `decrypt`), an RSA key of at least 2048 bits, with a name algorithm
+  and a fixed RSASSA or RSAPSS signing scheme of SHA-256 or stronger. An elliptic-curve AK is refused: TPM-Fail gives
+  its private key away on Intel's fTPM and ST33 TPMs before their fixes (E-238, [D-120](decisions.md#d-120)). An RSA AK whose modulus has ROCA's fingerprint is
   refused (E-236, [D-118](decisions.md#d-118)). The verifier encrypts the session secret to the EK
   for exactly this AK's name, so only the TPM that holds both can recover it and build the nonce. `tgos verifier` also
   requires the quote's `qualifiedSigner` to be the AK's Qualified Name under the EK.
@@ -322,6 +323,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `Verifier._admit`, `Verifier.appraise`; `src/tgos/cli.py` (`--qualified-signer-check`, default `enforce`; the
   library's default is `report`, for simulation harnesses).
 - **Tests:** `tests/test_ek_and_credential.py::test_make_credential_round_trip`,
+  `tests/test_ak_ecc_refused.py` (E-238),
   `tests/test_ek_and_credential.py::test_wrong_name_fails_integrity`,
   `tests/test_vectors_core.py::test_non_restricted_key_rejected`,
   `tests/test_review_regressions.py::test_verifier6_sha1_attestation_keys_and_quotes_are_refused`,

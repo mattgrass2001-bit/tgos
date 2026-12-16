@@ -136,6 +136,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-117](#d-117) | A platform key that is a known test key (PKfail) makes SB-1 a WARN, not a FAIL: what such a key enrols shows in SB-2 and K-1 when it is used | accepted; UNIT (synthetic logs) | 2026-12-16 |
 | [D-118](#d-118) | The verifier refuses a TPM key with ROCA's fingerprint: an RSA EK makes TPM-1 fail, an RSA AK ends the session; whatever the TPM's maker | accepted; UNIT (simulated TPM with real ROCA-form keys) | 2026-12-16 |
 | [D-119](#d-119) | The verifier refuses a TPM certificate that its issuer revoked, from a revocation list stored with the trust set and made from the makers' CRLs; it fetches nothing | accepted; UNIT (throw-away keys; the list made from CRLs fetched on 2026-12-16) | 2026-12-16 |
+| [D-120](#d-120) | The verifier accepts only RSA attestation keys: an elliptic-curve AK is refused, because the ECDSA and ECSchnorr signing of Intel's fTPM and ST33 TPMs before their fixes gives the key away (TPM-Fail) | accepted; UNIT (a simulated TPM with an ECDSA AK through the real verifier) | 2026-12-16 |
 
 ## Records
 
@@ -1413,7 +1414,8 @@ Open decisions that only the project's owner can take are not recorded here unti
   factory certificate's key as it was; the key itself is the exact test. (5) Reading the EK certificate with an owner or lockout-counted
   authorization: the read is made only when the index allows its own empty password and is exempt from the lockout counter
   (TPMA_NV_AUTHREAD and TPMA_NV_NO_DA), so a refusal can never count towards a lockout. (6) Detecting TPM-Fail on Intel PTT: Intel lists
-  fixed versions of its Management Engine, not of the TPM's reported firmware, and no source maps one to the other. (7) Rejecting a ROCA
+  fixed versions of its Management Engine, not of the TPM's reported firmware, and no source maps one to the other. (Since
+  E-238, [D-120](#d-120), the verifier refuses every elliptic-curve AK, the key that TPM-Fail would give away.) (7) Rejecting a ROCA
   key in the verifier: that belongs to the EK checks, which another thread is changing; it is proposed there. (Done in
   E-236, [D-118](#d-118).)
 - **Consequences:** `tgos status` reads `/sys/class/dmi/id` (four values, never a serial number or UUID), the PCI ids of ISA bridges,
@@ -3460,3 +3462,34 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Evidence:** E-237, [tests/test_tpm_revocation.py](../tests/test_tpm_revocation.py),
   [record](../evidence/fixes/tpm-revocation/README.md),
   [fetched CRLs](../evidence/fetched/tpm-crls-2026-12-16/README.md).
+
+### D-120
+
+**The verifier accepts only RSA attestation keys, because of TPM-Fail (2026-12-16)**
+
+- **Status:** accepted. UNIT: a simulated TPM with an ECDSA AK through the real verifier (`tests/test_ak_ecc_refused.py`).
+  No real TPM with an elliptic-curve AK was used.
+- **Context:** TPM-Fail (Moghimi, Sunar, Eisenbarth, Heninger, USENIX Security 2020, <https://tpm.fail/>): the ECDSA and
+  ECSchnorr signing of Intel's firmware TPM (CVE-2019-11090) and of an STMicroelectronics TPM chip (ST33, CVE-2019-16863)
+  takes a time that depends on the secret nonce. The authors recovered the private key from signature timings; for
+  Intel's fTPM a local program took 4 to 20 minutes, as they report. Until now the verifier accepted an ECC AK with a
+  fixed ECDSA scheme. A cheat on such a TPM could make an ECDSA AK, let the verifier bind it to the EK by credential
+  activation (the TPM really made it), recover its private key from timings, and then sign quotes of any PCR values: a
+  `met` for a boot that never happened. Fixed firmware exists, but TGOS has no source that maps the firmware version a
+  TPM reports to the fix (D-048 (6), KI-71), and that version is the TPM's own statement. TGOS's agent has always made
+  RSA AKs (`tpm2_createak -G rsa -s rsassa`, `src/tgos/agent/agent.py`), and every stored vector's AK is RSA.
+- **Decision:** `check_attestation_key` refuses every AK that is not RSA, and the fixed signing scheme must be RSASSA or
+  RSAPSS. The verifier refuses the session (`create_session`), and `verify_quote` refuses the quote, with a reason that
+  names TPM-Fail and D-120.
+- **Why:** nothing TGOS makes changes, and the one way a timing attack on an AK turns into false evidence is closed for
+  every TPM, fixed or not, without a firmware list.
+- **Rejected alternatives:**
+  1. Refusing ECC AKs only on Intel and ST TPMs (by the EK certificate's maker): other makers' ECC signing was not
+     shown safe, and a list of makers would need upkeep for no gain, since TGOS makes RSA AKs.
+  2. Refusing by firmware version: no source maps it to the fix (see Context).
+  3. Refusing ECC EKs too: an EK only decrypts (credential activation with an ECC EK is ECDH, not a signature), and
+     TPM-Fail is about signing. Not changed; an ECC EK stays accepted.
+- **Consequences:** a third-party agent that makes an ECC AK gets an error at session start, as for the other AK refusals.
+  The ECDSA branch of `quote.verify_signature` stays but is no longer reached by `verify_quote`.
+- **Evidence:** E-238, [tests/test_ak_ecc_refused.py](../tests/test_ak_ecc_refused.py),
+  [record](../evidence/fixes/ak-ecc/README.md).
