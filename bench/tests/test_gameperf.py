@@ -57,8 +57,13 @@ def steady(n=2000, ms=8.0, jitter=0.0, seed=1):
 @pytest.fixture(autouse=True)
 def _no_host_leak(monkeypatch):
     """The harness must never depend on the machine that runs the tests: it knows nothing about a MangoHud wrapper,
-    and a variable like MANGOHUD_FPS_LIMIT in the environment of the test run must not matter."""
+    and a variable like MANGOHUD_FPS_LIMIT in the environment of the test run must not matter. Nor may a game variable
+    that the PC's own session sets (Bazzite's /etc/profile.d/steam.sh sets SDL_VIDEO_MINIMIZE_ON_FOCUS_LOSS, which the
+    harness records as inherited: E-128)."""
     monkeypatch.delenv("MANGOHUD_FPS_LIMIT", raising=False)
+    for k in list(os.environ):
+        if k.startswith(capture._WATCH_PREFIX):
+            monkeypatch.delenv(k, raising=False)
 
 
 # ------------------------------------------------------------------------------------------------ parsing
@@ -507,6 +512,82 @@ def test_scrub_removes_a_home_folder_that_is_not_under_home(monkeypatch):
     monkeypatch.setenv("HOME", "/srv/people/carol")
     assert setup_info.scrub("/srv/people/carol/games/x ok") == "~/games/x ok"
     assert gpreport.display_path("/srv/people/carol/results") == "~/results"
+
+
+def test_scrub_and_display_path_with_a_home_behind_a_link(tmp_path, monkeypatch):
+    """TGOS (Fedora Atomic): /home is a link to /var/home, so HOME is /home/NAME and a resolved path is /var/home/NAME/...
+    Both forms must become '~', not '/var~' (E-128: the first PC run printed '/var~/...'). The same for a home that is
+    not below /home and is reached through a link."""
+    monkeypatch.setenv("HOME", "/home/alice")                           # the TGOS layout, on any machine
+    assert setup_info.scrub("/var/home/alice/x and /home/alice/y") == "~/x and ~/y"
+    with monkeypatch.context() as m:                                    # where /home is not a link (GitHub's CI): the
+        m.setattr(os.path, "realpath", lambda p, *a, **k: p)            # pattern must come before the plain HOME
+        assert setup_info.scrub("/var/home/alice/x and /home/alice/y") == "~/x and ~/y"
+    real = tmp_path / "data" / "people" / "carol"
+    (real / "results").mkdir(parents=True)
+    (tmp_path / "people").symlink_to(tmp_path / "data" / "people")
+    monkeypatch.setenv("HOME", str(tmp_path / "people" / "carol"))
+    (tmp_path / "elsewhere").mkdir()
+    monkeypatch.chdir(tmp_path / "elsewhere")                           # not above the home: display_path must scrub
+    assert setup_info.scrub(f"{real}/games/x and {tmp_path}/people/carol/y") == "~/games/x and ~/y"
+    assert gpreport.display_path(tmp_path / "people" / "carol" / "results") == "~/results"
+
+
+def test_scrub_removes_a_whole_home_in_one_pass(monkeypatch):
+    """Review of E-128: HOME and the general pattern in two passes left a nested HOME's name behind (pattern first) or
+    wrote '/var~' (HOME first). One pass from left to right, with HOME tried first at each place, does neither."""
+    tgos = lambda p, *a, **k: "/var" + p if p.startswith("/home/") else p      # /home is a link to /var/home
+    plain = lambda p, *a, **k: p                                                # /home is a folder (GitHub's CI)
+    for realpath in (tgos, plain):
+        with monkeypatch.context() as m:
+            m.setattr(os.path, "realpath", realpath)
+            m.setenv("HOME", "/home/staff/a.smith")                             # a home below /home/GROUP
+            assert setup_info.scrub("/home/staff/a.smith/x") == "~/x"
+            m.setenv("HOME", "/home/al ice")                                    # a space in the name
+            assert setup_info.scrub("/home/al ice/x") == "~/x"
+            m.setenv("HOME", "/home/al")                                        # HOME is the start of another name
+            assert setup_info.scrub("/home/alice/x and /home/al/y") == "~/x and ~/y"
+            m.setenv("HOME", "/export/home/carol")                              # /home/... inside HOME
+            assert setup_info.scrub("/export/home/carol/x") == "~/x"
+            m.setenv("HOME", "/home/alice")                                     # punctuation after a path stays
+            assert setup_info.scrub("'/home/alice' \"/home/bob\", /home/alice/x, (/home/bob).") == "'~' \"~\", ~/x, (~)."
+            assert setup_info.scrub("/home/o'bob/x /home/[bob]/y") == "~/x ~]/y"          # inside a name: it goes
+            m.setenv("HOME", "/home/staff/a.smith")                             # a full stop after HOME, review of E-128
+            assert setup_info.scrub("saved in /home/staff/a.smith. Then /home/staff/a.smith.old/x") == "saved in ~. Then ~/x"
+            m.setenv("HOME", "/u/carol")                                        # a folder named after HOME goes too
+            assert setup_info.scrub("/u/carol-games/x and /u/carol.") == "~/x and ~."
+            m.setenv("HOME", "/")                                               # no HOME at all: nothing is cut
+            assert setup_info.scrub("/usr/bin/x --y 1") == "/usr/bin/x --y 1"
+    with monkeypatch.context() as m:
+        m.setattr(os.path, "realpath", tgos)
+        m.setenv("HOME", "/home/staff/a.smith")
+        assert setup_info.scrub("/var/home/staff/a.smith/x") == "~/x"
+
+
+def test_display_path_from_a_folder_above_the_home(tmp_path, monkeypatch):
+    """Review of E-128: run from / or /home, the relative form 'home/NAME/x' named the person."""
+    home = tmp_path / "people" / "carol"
+    (home / "results").mkdir(parents=True)
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.chdir(tmp_path)
+    assert gpreport.display_path(home / "results") == "~/results"
+    assert gpreport.display_path(tmp_path / "people") == "people"                # not below the home: relative
+    monkeypatch.chdir(home)
+    assert gpreport.display_path(home / "results") == "results"                 # in the home itself: relative
+    monkeypatch.chdir("/")
+    assert gpreport.display_path(home / "results") == "~/results"
+    assert gpreport.display_path("/home/bob/x") == "~/x"                        # another person's home, from /
+    (home / "tgos" / "results").mkdir(parents=True)
+    monkeypatch.chdir(home / "tgos")                                            # the usual case: a short relative path
+    assert gpreport.display_path(home / "tgos" / "results") == "results"
+
+
+def test_scrub_with_a_home_that_resolves_to_its_own_parent(tmp_path, monkeypatch):
+    """The longer form of HOME goes first: here HOME is a link to '..', so its resolved form is a prefix of it."""
+    (tmp_path / "u").mkdir()
+    (tmp_path / "u" / "carol").symlink_to("..")
+    monkeypatch.setenv("HOME", str(tmp_path / "u" / "carol"))
+    assert setup_info.scrub(f"{tmp_path}/u/carol/x") == "~/x"
 
 
 def test_level_is_decided_by_the_harness():

@@ -1,0 +1,266 @@
+{
+ "across": {
+  "avg_fps": {
+   "cv_pct": 0.0,
+   "max": 28920.371860300133,
+   "mean": 28920.371860300133,
+   "min": 28920.371860300133,
+   "n": 1,
+   "sd": 0.0
+  },
+  "coverage": {
+   "cv_pct": 0.0,
+   "max": 0.9982545440678263,
+   "mean": 0.9982545440678263,
+   "min": 0.9982545440678263,
+   "n": 1,
+   "sd": 0.0
+  },
+  "cpu_load_mean": {
+   "cv_pct": 0.0,
+   "max": 17.070135128206903,
+   "mean": 17.070135128206903,
+   "min": 17.070135128206903,
+   "n": 1,
+   "sd": 0.0
+  },
+  "duration_s": {
+   "cv_pct": 0.0,
+   "max": 4.991,
+   "mean": 4.991,
+   "min": 4.991,
+   "n": 1,
+   "sd": 0.0
+  },
+  "fps_0_1pct_low": {
+   "cv_pct": 0.0,
+   "max": 4086.1036843906854,
+   "mean": 4086.1036843906854,
+   "min": 4086.1036843906854,
+   "n": 1,
+   "sd": 0.0
+  },
+  "fps_0_1pct_low_mean": {
+   "cv_pct": 0.0,
+   "max": 2587.361410439582,
+   "mean": 2587.361410439582,
+   "min": 2587.361410439582,
+   "n": 1,
+   "sd": 0.0
+  },
+  "fps_1pct_low": {
+   "cv_pct": 0.0,
+   "max": 19937.31707511581,
+   "mean": 19937.31707511581,
+   "min": 19937.31707511581,
+   "n": 1,
+   "sd": 0.0
+  },
+  "fps_1pct_low_mean": {
+   "cv_pct": 0.0,
+   "max": 7986.3483440953805,
+   "mean": 7986.3483440953805,
+   "min": 7986.3483440953805,
+   "n": 1,
+   "sd": 0.0
+  },
+  "frames_over_100ms": {
+   "cv_pct": null,
+   "max": 0.0,
+   "mean": 0.0,
+   "min": 0.0,
+   "n": 1,
+   "sd": 0.0
+  },
+  "frames_over_33ms": {
+   "cv_pct": null,
+   "max": 0.0,
+   "mean": 0.0,
+   "min": 0.0,
+   "n": 1,
+   "sd": 0.0
+  },
+  "frames_over_50ms": {
+   "cv_pct": null,
+   "max": 0.0,
+   "mean": 0.0,
+   "min": 0.0,
+   "n": 1,
+   "sd": 0.0
+  },
+  "gpu_load_mean": {
+   "cv_pct": 0.0,
+   "max": 91.19622827133722,
+   "mean": 91.19622827133722,
+   "min": 91.19622827133722,
+   "n": 1,
+   "sd": 0.0
+  },
+  "hitch_events": {
+   "cv_pct": null,
+   "max": 0.0,
+   "mean": 0.0,
+   "min": 0.0,
+   "n": 1,
+   "sd": 0.0
+  },
+  "hitch_events_per_min": {
+   "cv_pct": null,
+   "max": 0.0,
+   "mean": 0.0,
+   "min": 0.0,
+   "n": 1,
+   "sd": 0.0
+  },
+  "hitch_frames": {
+   "cv_pct": null,
+   "max": 0.0,
+   "mean": 0.0,
+   "min": 0.0,
+   "n": 1,
+   "sd": 0.0
+  },
+  "last_hitch_at_s": {
+   "cv_pct": null,
+   "max": 0.0,
+   "mean": 0.0,
+   "min": 0.0,
+   "n": 1,
+   "sd": 0.0
+  },
+  "max_ms": {
+   "cv_pct": 0.0,
+   "max": 4.06983,
+   "mean": 4.06983,
+   "min": 4.06983,
+   "n": 1,
+   "sd": 0.0
+  },
+  "mean_abs_delta_ms": {
+   "cv_pct": 0.0,
+   "max": 0.00196930736614566,
+   "mean": 0.00196930736614566,
+   "min": 0.00196930736614566,
+   "n": 1,
+   "sd": 0.0
+  },
+  "mean_ms": {
+   "cv_pct": 0.0,
+   "max": 0.03457770200295143,
+   "mean": 0.03457770200295143,
+   "min": 0.03457770200295143,
+   "n": 1,
+   "sd": 0.0
+  },
+  "median_ms": {
+   "cv_pct": 0.0,
+   "max": 0.033321,
+   "mean": 0.033321,
+   "min": 0.033321,
+   "n": 1,
+   "sd": 0.0
+  },
+  "n": {
+   "cv_pct": 0.0,
+   "max": 144337.0,
+   "mean": 144337.0,
+   "min": 144337.0,
+   "n": 1,
+   "sd": 0.0
+  },
+  "p95_ms": {
+   "cv_pct": 0.0,
+   "max": 0.036122200000000014,
+   "mean": 0.036122200000000014,
+   "min": 0.036122200000000014,
+   "n": 1,
+   "sd": 0.0
+  },
+  "p99_9_ms": {
+   "cv_pct": 0.0,
+   "max": 0.2447319199999984,
+   "mean": 0.2447319199999984,
+   "min": 0.2447319199999984,
+   "n": 1,
+   "sd": 0.0
+  },
+  "p99_ms": {
+   "cv_pct": 0.0,
+   "max": 0.05015720000000007,
+   "mean": 0.05015720000000007,
+   "min": 0.05015720000000007,
+   "n": 1,
+   "sd": 0.0
+  },
+  "stdev_ms": {
+   "cv_pct": 0.0,
+   "max": 0.01806159145998919,
+   "mean": 0.01806159145998919,
+   "min": 0.01806159145998919,
+   "n": 1,
+   "sd": 0.0
+  },
+  "time_lost_pct": {
+   "cv_pct": null,
+   "max": 0.0,
+   "mean": 0.0,
+   "min": 0.0,
+   "n": 1,
+   "sd": 0.0
+  }
+ },
+ "kind": "frames",
+ "level": {
+  "level": "PHYSICAL",
+  "software_rendered": false,
+  "software_rendered_reason": null
+ },
+ "mangohud": {
+  "cpu": "Intel Core Ultra 7 270K Plus",
+  "cpuscheduler": "performance",
+  "gpu": "AMD Radeon RX 9070 XT (RADV GFX1201)",
+  "kernel": "7.3.5-ogc3.1.fc45.x86_64",
+  "os": "TGOS (Bazzite-based)"
+ },
+ "n_ok": 1,
+ "n_runs": 1,
+ "runs": [
+  {
+   "cache_usage": null,
+   "excluded_because": null,
+   "exit_code": -15,
+   "metrics": {
+    "avg_fps": 28920.371860300133,
+    "coverage": 0.9982545440678263,
+    "cpu_load_mean": 17.070135128206903,
+    "duration_s": 4.991,
+    "fps_0_1pct_low": 4086.1036843906854,
+    "fps_0_1pct_low_mean": 2587.361410439582,
+    "fps_1pct_low": 19937.31707511581,
+    "fps_1pct_low_mean": 7986.3483440953805,
+    "frames_over_100ms": 0,
+    "frames_over_33ms": 0,
+    "frames_over_50ms": 0,
+    "gpu_load_mean": 91.19622827133722,
+    "hitch_events": 0,
+    "hitch_events_per_min": 0.0,
+    "hitch_frames": 0,
+    "last_hitch_at_s": 0.0,
+    "max_ms": 4.06983,
+    "mean_abs_delta_ms": 0.00196930736614566,
+    "mean_ms": 0.03457770200295143,
+    "median_ms": 0.033321,
+    "n": 144337,
+    "p95_ms": 0.036122200000000014,
+    "p99_9_ms": 0.2447319199999984,
+    "p99_ms": 0.05015720000000007,
+    "stdev_ms": 0.01806159145998919,
+    "time_lost_pct": 0.0
+   },
+   "ok": true,
+   "run": 1,
+   "warnings": []
+  }
+ ],
+ "schema": "tgos-gameperf/1"
+}

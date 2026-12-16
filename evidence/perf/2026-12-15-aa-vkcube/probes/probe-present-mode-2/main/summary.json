@@ -1,0 +1,59 @@
+{
+ "across": {},
+ "kind": "frames",
+ "level": {
+  "level": "PHYSICAL",
+  "software_rendered": false,
+  "software_rendered_reason": null
+ },
+ "mangohud": {
+  "cpu": "Intel Core Ultra 7 270K Plus",
+  "cpuscheduler": "performance",
+  "gpu": "AMD Radeon RX 9070 XT (RADV GFX1201)",
+  "kernel": "7.3.5-ogc3.1.fc45.x86_64",
+  "os": "TGOS (Bazzite-based)"
+ },
+ "n_ok": 0,
+ "n_runs": 1,
+ "runs": [
+  {
+   "cache_usage": null,
+   "excluded_because": "only 98 frames (at least 300 are needed)",
+   "exit_code": -15,
+   "metrics": {
+    "avg_fps": 19.7555154173655,
+    "coverage": 0.9999947685766677,
+    "cpu_load_mean": 5.40420387755102,
+    "duration_s": 4.961,
+    "fps_0_1pct_low": 19.476080767891226,
+    "fps_0_1pct_low_mean": 19.475068990431897,
+    "fps_1pct_low": 19.485191498026396,
+    "fps_1pct_low_mean": 19.475068990431897,
+    "frames_over_100ms": 0,
+    "frames_over_33ms": 98,
+    "frames_over_50ms": 94,
+    "gpu_load_mean": 2.9081632653061225,
+    "hitch_events": 0,
+    "hitch_events_per_min": 0.0,
+    "hitch_frames": 0,
+    "last_hitch_at_s": 0.0,
+    "max_ms": 51.3477,
+    "mean_abs_delta_ms": 0.4515886597938148,
+    "mean_ms": 50.61877551020409,
+    "median_ms": 50.60265,
+    "n": 98,
+    "p95_ms": 51.189315,
+    "p99_9_ms": 51.3450325,
+    "p99_ms": 51.321025,
+    "stdev_ms": 0.4135869589215108,
+    "time_lost_pct": 0.0
+   },
+   "ok": false,
+   "run": 1,
+   "warnings": [
+    "only 98 frames: too few for a 1 % low (need at least 300)"
+   ]
+  }
+ ],
+ "schema": "tgos-gameperf/1"
+}

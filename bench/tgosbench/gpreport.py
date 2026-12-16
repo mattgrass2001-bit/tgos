@@ -56,12 +56,19 @@ def level_line(level: dict | None, kind: str = "frames") -> str:
 
 def display_path(path: str | Path) -> str:
     """A path as it may appear in a record: relative to the current folder when it is below it, else with the home
-    folder removed. An absolute path of the person's home must not reach a public repository."""
+    folder removed. An absolute path of a home must not reach a public repository, and neither may a relative one that
+    passes through it: run from / or /home, 'home/NAME/x' would name the person (E-128). So when the scrub changes the
+    path but not the current folder, the relative form would carry what the scrub removes, and the scrubbed absolute
+    path is written instead."""
     p = Path(path).resolve()
+    cwd = Path.cwd().resolve()
     try:
-        return str(p.relative_to(Path.cwd().resolve()))
+        rel = p.relative_to(cwd)
     except ValueError:
         return setup_info.scrub(str(p))
+    if setup_info.scrub(str(p)) != str(p) and setup_info.scrub(str(cwd)) == str(cwd):
+        return setup_info.scrub(str(p))
+    return setup_info.scrub(str(rel))
 
 
 def _notes(r: dict) -> str:

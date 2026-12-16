@@ -1,0 +1,76 @@
+{
+ "cache_usage": null,
+ "exit_code": -15,
+ "loadavg_1m_before": 2.48,
+ "mangohud_system_line": {
+  "cpu": "Intel Core Ultra 7 270K Plus",
+  "cpuscheduler": "performance",
+  "driver": "",
+  "gpu": "AMD Radeon RX 9070 XT (RADV GFX1201)",
+  "kernel": "7.3.5-ogc3.1.fc45.x86_64",
+  "os": "TGOS (Bazzite-based)",
+  "ram": "32296612",
+  "raw_line": "TGOS (Bazzite-based),Intel Core Ultra 7 270K Plus,AMD Radeon RX 9070 XT (RADV GFX1201),32296612,7.3.5-ogc3.1.fc45.x86_64,,performance"
+ },
+ "mem_available_kib_before": 16634220,
+ "metrics": {
+  "avg_fps": 19.7555154173655,
+  "coverage": 0.9999947685766677,
+  "cpu_load_mean": 5.40420387755102,
+  "duration_s": 4.961,
+  "fps_0_1pct_low": 19.476080767891226,
+  "fps_0_1pct_low_mean": 19.475068990431897,
+  "fps_1pct_low": 19.485191498026396,
+  "fps_1pct_low_mean": 19.475068990431897,
+  "frames_over_100ms": 0,
+  "frames_over_33ms": 98,
+  "frames_over_50ms": 94,
+  "gpu_load_mean": 2.9081632653061225,
+  "hitch_events": 0,
+  "hitch_events_per_min": 0.0,
+  "hitch_frames": 0,
+  "hitch_rule": {
+   "cluster_gap_s": 0.25,
+   "factor": 3.0,
+   "floor_ms": 20.0,
+   "threshold_ms": 151.80795
+  },
+  "last_hitch_at_s": 0.0,
+  "max_ms": 51.3477,
+  "mean_abs_delta_ms": 0.4515886597938148,
+  "mean_ms": 50.61877551020409,
+  "median_ms": 50.60265,
+  "n": 98,
+  "p95_ms": 51.189315,
+  "p99_9_ms": 51.3450325,
+  "p99_ms": 51.321025,
+  "per_frame_log": true,
+  "stdev_ms": 0.4135869589215108,
+  "time_lost_pct": 0.0,
+  "warnings": [
+   "only 98 frames: too few for a 1 % low (need at least 300)"
+  ],
+  "worst_hitches": []
+ },
+ "output_tail": [
+  "WARNING: radv is not a conformant Vulkan implementation, testing use only.",
+  "[2026-12-15 08:59:25.210] [MANGOHUD] [info] [cpu.cpp:636] hwmon: using input: /sys/class/hwmon/hwmon8/temp1_input",
+  "Selected GPU 0: AMD Radeon RX 9070 XT (RADV GFX1201), type: DiscreteGpu",
+  "[2026-12-15 08:59:27.371] [MANGOHUD] [error] [cpu.cpp:794] Failed to initialize CPU power data",
+  "[2026-12-15 08:59:27.879] [MANGOHUD] [error] [cpu.cpp:794] Failed to initialize CPU power data",
+  "[2026-12-15 08:59:28.383] [MANGOHUD] [error] [cpu.cpp:794] Failed to initialize CPU power data",
+  "[2026-12-15 08:59:28.890] [MANGOHUD] [error] [cpu.cpp:794] Failed to initialize CPU power data",
+  "[2026-12-15 08:59:29.396] [MANGOHUD] [error] [cpu.cpp:794] Failed to initialize CPU power data",
+  "[2026-12-15 08:59:32.382] [MANGOHUD] [info] [logging.cpp:79] /tmp/tgos-gameperf-mh-79_0u4qm/vkcube_2026-12-15_08-59-27_summary.csv"
+ ],
+ "peak_rss_mib": {
+  "harness": 21.7,
+  "largest_child_so_far": 62.5
+ },
+ "run": 1,
+ "started": "2026-12-15T14:59:25+00:00",
+ "stop": "terminated",
+ "stopped_because": "MangoHud finished its log",
+ "wall_seconds": 10.6,
+ "warnings": []
+}

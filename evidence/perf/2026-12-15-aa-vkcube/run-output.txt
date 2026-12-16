@@ -1,0 +1,27 @@
+[1/12] A run-01: starting (MangoHud logs from 5 s after the process starts, for 30 s)
+    MangoHud finished its log; 7199 frames, 240.0 fps, 1% low 229.3, 0 hitch events
+[2/12] A2 run-01: starting (MangoHud logs from 5 s after the process starts, for 30 s)
+    MangoHud finished its log; 7199 frames, 240.0 fps, 1% low 231.1, 0 hitch events
+[3/12] A2 run-02: starting (MangoHud logs from 5 s after the process starts, for 30 s)
+    MangoHud finished its log; 7199 frames, 240.0 fps, 1% low 234.7, 0 hitch events
+[4/12] A run-02: starting (MangoHud logs from 5 s after the process starts, for 30 s)
+    MangoHud finished its log; 7199 frames, 240.0 fps, 1% low 230.9, 0 hitch events
+[5/12] A run-03: starting (MangoHud logs from 5 s after the process starts, for 30 s)
+    MangoHud finished its log; 7199 frames, 240.0 fps, 1% low 230.9, 0 hitch events
+[6/12] A2 run-03: starting (MangoHud logs from 5 s after the process starts, for 30 s)
+    MangoHud finished its log; 7199 frames, 240.0 fps, 1% low 230.1, 0 hitch events
+[7/12] A2 run-04: starting (MangoHud logs from 5 s after the process starts, for 30 s)
+    MangoHud finished its log; 7199 frames, 240.0 fps, 1% low 235.2, 0 hitch events
+[8/12] A run-04: starting (MangoHud logs from 5 s after the process starts, for 30 s)
+    MangoHud finished its log; 7199 frames, 240.0 fps, 1% low 229.7, 0 hitch events
+[9/12] A run-05: starting (MangoHud logs from 5 s after the process starts, for 30 s)
+    MangoHud finished its log; 7199 frames, 240.0 fps, 1% low 229.1, 0 hitch events
+[10/12] A2 run-05: starting (MangoHud logs from 5 s after the process starts, for 30 s)
+    MangoHud finished its log; 7199 frames, 240.0 fps, 1% low 231.4, 0 hitch events
+[11/12] A2 run-06: starting (MangoHud logs from 5 s after the process starts, for 30 s)
+    MangoHud finished its log; 7199 frames, 240.0 fps, 1% low 229.9, 0 hitch events
+[12/12] A run-06: starting (MangoHud logs from 5 s after the process starts, for 30 s)
+    MangoHud finished its log; 7199 frames, 240.0 fps, 1% low 229.4, 0 hitch events
+A: gameperf-results/aa-vkcube/A/report.md
+A2: gameperf-results/aa-vkcube/A2/report.md
+exit 0

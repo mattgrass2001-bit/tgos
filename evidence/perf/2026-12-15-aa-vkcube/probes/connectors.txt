@@ -1,0 +1,2 @@
+DP-1=disconnected DP-2=disconnected DP-3=disconnected HDMI-A-1=disconnected HDMI-A-2=disconnected DP-4=disconnected DP-5=disconnected HDMI-A-3=disconnected HDMI-A-4=disconnected Writeback-1=unknown 
+2026-12-15T14:59:24Z
