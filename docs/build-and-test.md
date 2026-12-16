@@ -352,7 +352,13 @@ What goes into the image and why: [image/README.md](../image/README.md). How it 
    `tgos-45.20261125-tgos.0.1.7-x86_64-installer.iso`: `…-LAB.qcow2` (for lab VMs), `…-installer.iso` (the one for users)
    and `…-LAB-unattended.iso`, each with a `.sha256` file. **Never start a PC from the `LAB-unattended` ISO:** it wipes the
    disk without asking ([image/README.md](../image/README.md#installation-media)). After each ISO build every RPM that
-   bootc-image-builder fetched is checked with Fedora 45's key; the script fails otherwise. `BIB_CPUS` (default `0-9`) limits
+   bootc-image-builder fetched is checked with Fedora 45's key; the script fails otherwise. Since E-270 (on `dev`, not yet in a
+   release) the ISO builds read bootc-image-builder's definitions from `image/installer/bib-defs`, which add Fedora's graphics
+   firmware to the installer ([D-114](decisions.md#d-114)). Each ISO build then stops, and its ISO is renamed
+   `*.FAILED-firmware-check`, unless the build's log says that the folder was read and `tools/installer-firmware-check.py` finds
+   the firmware in the ISO's initrd and install.img. That check needs `unsquashfs` and writes `installer-firmware-NAME.txt` and
+   `bib-defs-NAME.sha256` into the evidence folder. When the pinned bootc-image-builder changes, the folder must change with it
+   (its README). `BIB_CPUS` (default `0-9`) limits
    the CPUs of the build, because each compressor thread needs memory. The two ISOs of 0.1.7 took 10 minutes with
    `BIB_CPUS=0-15` ([log](../evidence/M5/0.1.7/release-run.log), step 3).
 5. **The installer for users.** Git keeps only its checksum: copy `…-installer.iso` and its `.sha256` file to `release/` by

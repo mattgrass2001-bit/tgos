@@ -1,0 +1,22 @@
+# E-270: tests/test_installer_firmware.py on dev 44595e9 (before the change) with only the new tool added: the definitions folder and the
+# changes to lab/image-iso.sh missing. Every test of those two parts fails; the 61 that pass are the tool's own tests (the tool is new;
+# its real FAIL case is the published 0.1.8 ISO in control-output.txt).
+FAILED tests/test_installer_firmware.py::test_bib_defs_holds_only_the_known_files
+FAILED tests/test_installer_firmware.py::test_each_file_is_upstreams_without_the_marked_lines[eln.yaml]
+FAILED tests/test_installer_firmware.py::test_each_file_is_upstreams_without_the_marked_lines[fedora.yaml]
+FAILED tests/test_installer_firmware.py::test_each_file_is_upstreams_without_the_marked_lines[rhel.yaml]
+FAILED tests/test_installer_firmware.py::test_each_file_is_upstreams_without_the_marked_lines[rhivos.yaml]
+FAILED tests/test_installer_firmware.py::test_each_file_is_upstreams_without_the_marked_lines[bootc-generic/imagetypes.yaml]
+FAILED tests/test_installer_firmware.py::test_each_file_is_upstreams_without_the_marked_lines[fedora/imagetypes.yaml]
+FAILED tests/test_installer_firmware.py::test_the_folder_belongs_to_the_pinned_bootc_image_builder
+FAILED tests/test_installer_firmware.py::test_upstream_sums_cover_every_definition_file
+FAILED tests/test_installer_firmware.py::test_exactly_the_three_firmware_packages_are_added_to_the_installer_list
+FAILED tests/test_installer_firmware.py::test_the_added_packages_are_those_of_fedoras_own_installer_platform
+FAILED tests/test_installer_firmware.py::test_iso_builds_get_the_definitions_and_print_that_they_read_them
+FAILED tests/test_installer_firmware.py::test_the_disk_image_build_is_unchanged
+FAILED tests/test_installer_firmware.py::test_a_build_that_did_not_read_the_definitions_stops
+FAILED tests/test_installer_firmware.py::test_an_iso_without_the_firmware_stops_and_is_moved_aside
+FAILED tests/test_installer_firmware.py::test_an_iso_that_could_not_be_checked_stops_too
+FAILED tests/test_installer_firmware.py::test_a_good_iso_passes_and_the_definitions_are_recorded
+FAILED tests/test_installer_firmware.py::test_build_one_checks_every_iso_build_after_the_finish_and_before_the_record
+18 failed, 61 passed, 1 skipped in 0.62s

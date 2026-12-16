@@ -1,0 +1,15 @@
+pinned image: quay.io/centos-bootc/bootc-image-builder@sha256:851523884a476a8131415c07084bd73d8d7d9ed084e3d3faf210feda59b64332
+manifest sha256: 851523884a476a8131415c07084bd73d8d7d9ed084e3d3faf210feda59b64332 (must be the pinned digest)
+usr/bin/bootc-image-builder (the entry point; usr/bin/image-builder is a hard link to it) from layer sha256:4c400f405b3ba2917c21ea0788644a84dab6595c91e85e3ee7fcbbc06e3ede69, sha256 408389db9cd3d34cc2deefa9968d75766e5122cee48dedfbb0380045c35199ea
+built as image-builder 89.0.0
+override switch in the binary: yamldir True | IMAGE_BUILDER_EXPERIMENTAL True | warning text True
+definition files named in the binary (of a list of known names): fedora/imagetypes.yaml bootc-generic/imagetypes.yaml rhel-7/imagetypes.yaml rhel-8/imagetypes.yaml rhel-9/imagetypes.yaml rhel-10/imagetypes.yaml rhivos-2/imagetypes.yaml rhivos-core-2/imagetypes.yaml eln-11/_shared.yaml eln-11/disk.yaml
+of these, not in bib-defs (other distributions): rhel-7/imagetypes.yaml rhel-8/imagetypes.yaml rhel-9/imagetypes.yaml rhel-10/imagetypes.yaml rhivos-2/imagetypes.yaml rhivos-core-2/imagetypes.yaml eln-11/_shared.yaml eln-11/disk.yaml
+UPSTREAM.sha256 names the pinned image: True
+eln.yaml: 2541 bytes, sha256 as UPSTREAM.sha256, found in the binary 1 time(s)
+fedora.yaml: 2831 bytes, sha256 as UPSTREAM.sha256, found in the binary 1 time(s)
+rhel.yaml: 21580 bytes, sha256 as UPSTREAM.sha256, found in the binary 1 time(s)
+rhivos.yaml: 1040 bytes, sha256 as UPSTREAM.sha256, found in the binary 1 time(s)
+bootc-generic/imagetypes.yaml: 7735 bytes, sha256 as UPSTREAM.sha256, found in the binary 1 time(s)
+fedora/imagetypes.yaml: 98483 bytes, sha256 as UPSTREAM.sha256, found in the binary 1 time(s)
+RESULT: every file is the pinned binary's own copy

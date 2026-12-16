@@ -49,5 +49,5 @@ answered:
 
 ## Not done
 
-- No change to the ISO. The message is cosmetic, and adding Fedora's graphics firmware to the installer would make it larger.
-- Whether the ISO's build (bootc-image-builder) can add packages to the installer's own system was not looked into.
+- No change to the ISO in this record. E-270 found the cause and adds the firmware for the next ISO
+  ([record](../installer-firmware/README.md), [D-114](../../../docs/decisions.md#d-114)).
