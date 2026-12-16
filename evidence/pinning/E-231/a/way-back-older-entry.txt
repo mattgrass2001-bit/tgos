@@ -1,0 +1,30 @@
+running
+tgos.mode=protected
+ostree=/ostree/boot.0/default/b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/0
+boot_success=1
+next_entry=
+  ostree-image-signed:docker://registry.tgos.lab:5000/tgos:e231
+                   Digest: sha256:018f39fa74cc2adad17288e428cfbd8a71ab1c000b43b80098882ac10c844f14
+                  Version: 45.20261207-tgos.0.1.8 (2026-12-07T04:43:55Z)
+● ostree-image-signed:docker://registry.tgos.lab:5000/tgos:0.1.8
+                   Digest: sha256:9a5aacfd78cf2a841f8342c0c31efd38d27112e08e313de96237e6bcc66eec74
+                  Version: 45.20261207-tgos.0.1.8 (2026-12-07T04:43:55Z)
+tgos status: {'state': 'met_on_virtual_tpm', 'failing': [], 'not_evaluated': [], 'unverified': [], 'counted_checks': ['TPM-1', 'MB-1', 'MB-2', 'SB-1', 'SB-2', 'SB-3', 'K-1', 'K-2', 'K-3', 'K-4', 'K-5', 'IO-1', 'K-6', 'PM-2'], 'note': "Local/development verification of Epic's published EAC Linux v2 platform requirements (TPM-1, MB-1, MB-2, SB-1..SB-3, K-1..K-5, IO-1), plus the measured kernel command-line integrity (K-6: no integrity-weakening or boot-control parameter) and, on TGOS Protected Gaming Mode boots, its runtime enforcement (PM-2; attester-reported in remote attestation, n/a elsewhere). Not an Easy Anti-Cheat decision: Epic's service performs its own checks."}
+--- greenboot this boot:
+Starting greenboot-healthcheck.service - Greenboot Health Checks Runner...
+ INFO  greenboot::greenboot > Skipping disabled script: 01_repository_dns_check.sh
+ INFO  greenboot::greenboot > running required check /usr/lib/greenboot/check/required.d/02_watchdog.sh
+client(id:cli dbus:1.26 unit:greenboot-healthcheck.service uid:0) added; new total=2
+client(id:cli dbus:1.26 unit:greenboot-healthcheck.service uid:0) vanished; remaining=1
+ INFO  greenboot::greenboot > required script /usr/lib/greenboot/check/required.d/02_watchdog.sh success!
+ INFO  greenboot::greenboot > Device:        /dev/watchdog0
+ INFO  greenboot::greenboot > Skipping disabled script: 01_update_platforms_check.sh
+ INFO  greenboot            > greenboot health-check passed.
+ INFO  greenboot::greenboot > running green check /usr/lib/greenboot/green.d/50-tgos-failed-updates
+client(id:cli dbus:1.27 unit:greenboot-healthcheck.service uid:0) added; new total=1
+client(id:cli dbus:1.27 unit:greenboot-healthcheck.service uid:0) vanished; remaining=0
+--- previous boot in the journal:
+ -3 7243d737c2524a81839e94ec8cdcb5ea Tue 2026-12-15 10:09:44 UTC Tue 2026-12-15 10:10:01 UTC
+ -2 74183f78c41345be8e491a0ee187725f Wed 2026-12-16 15:19:08 UTC Wed 2026-12-16 15:29:55 UTC
+ -1 dc79e4716231407d9776a0916525ee30 Wed 2026-12-16 15:30:06 UTC Wed 2026-12-16 15:30:48 UTC
+  0 0ea077b323384bdd9e7d360653469385 Wed 2026-12-16 15:52:52 UTC Wed 2026-12-16 15:53:09 UTC

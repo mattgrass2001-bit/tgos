@@ -1,0 +1,1 @@
+(no [ex-...] section in /sysroot/ostree/repo/config)

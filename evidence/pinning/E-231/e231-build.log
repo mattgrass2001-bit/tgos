@@ -1,0 +1,61 @@
+PR 130's head: d1476ef4278b03dbe4253516673189795fb90612
+the worktree: d1476ef4278b03dbe4253516673189795fb90612
+before: localhost/tgos:dev f618923e2c89178195d69c7c
+before: localhost/tgos:dev-e4595a8 f618923e2c89178195d69c7c
+before: localhost/tgos:dev-bca03ec 6638d76ae9057e2176a421c8
+before: localhost/tgos:dev-ca69862 839f0b6e74184ace4e76810a
+before: localhost/tgos:0.1.7-lab fc214f51e497f5957cdd02e6
+##### 13:39:04 lab/image-build.sh --tag localhost/tgos:pin-d1476ef --evidence /srv/tgos-lab/work/e231-evidence (from d1476ef)
+[lab 13:39:04] syncing build context to /srv/tgos-lab/build/ctx
+2026/12/16 13:39:04 INFO Not using native diff for overlay, this may cause degraded performance for building images: kernel has CONFIG_OVERLAY_FS_REDIRECT_DIR enabled
+[lab 13:39:07] building localhost/tgos:pin-d1476ef (45.20261207-tgos.0.1.8, build id dev-20261216, SOURCE_DATE_EPOCH=1796618635); log: /srv/tgos-lab/build/logs/image-build-20261216T133907Z.log
+[lab 13:40:31] WARNING: boot payload paths differ from the base: C /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64
+C /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img
+# boot-path reference check (2026-12-16T13:40:31Z): Authenticode of the image's EFI payload vs data/reference
+OK      f29ae65741d350a1d73be8230dbfda62c6c63bcb00992f9b36931340ab5448be  efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi  (grub-allowlist.json)
+OK      9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f  efi/shim/16.1-7/EFI/fedora/shimx64.efi  (shim-allowlist.json)
+missing: 0
+[lab 13:40:32] built localhost/tgos:pin-d1476ef id=f957842770a441cff6f5e8611f4e9e544f753eb0374b4b5c49fa5a95194e2e53 digest=sha256:284a0ac6691734016490461e2447a1d582c532a03c972c308e5c44c007b2f819 in 74s; evidence in /srv/tgos-lab/work/e231-evidence
+localhost/tgos:pin-d1476ef f957842770a441cff6f5e8611f4e9e544f753eb0374b4b5c49fa5a95194e2e53 sha256:284a0ac6691734016490461e2447a1d582c532a03c972c308e5c44c007b2f819
+image-build exit 0 after 88 s
+after: localhost/tgos:pin-d1476ef f957842770a441cff6f5e861
+after: localhost/tgos:dev f618923e2c89178195d69c7c
+after: localhost/tgos:dev-e4595a8 f618923e2c89178195d69c7c
+after: localhost/tgos:dev-bca03ec 6638d76ae9057e2176a421c8
+after: localhost/tgos:dev-ca69862 839f0b6e74184ace4e76810a
+after: localhost/tgos:0.1.7-lab fc214f51e497f5957cdd02e6
+##### the build's reports in the image (/usr/share/tgos/build)
+total 40
+-rw-r--r--. 1 root root  326 Dec  7 04:43 boot-files.txt
+-rw-r--r--. 1 root root  160 Dec  7 04:43 boot-path-digest.txt
+-rw-r--r--. 1 root root 1253 Dec  7 04:43 initramfs-programs.txt
+-rw-r--r--. 1 root root 3720 Dec  7 04:43 initramfs-rebuild-base.log
+-rw-r--r--. 1 root root  301 Dec  7 04:43 initramfs-reproducible.txt
+-rw-r--r--. 1 root root 4200 Dec  7 04:43 initramfs-tgos.log
+-rw-r--r--. 1 root root  122 Dec  7 04:43 initramfs-tgos.txt
+-rw-r--r--. 1 root root 1090 Dec  7 04:43 kargs-report.json
+-rw-r--r--. 1 root root  376 Dec  7 04:43 runtime-deps.txt
+-rw-r--r--. 1 root root    0 Dec  7 04:43 systemd-analyze-verify.txt
+initramfs-reproducible.txt: 301 bytes
+initramfs-tgos.txt: 122 bytes
+initramfs-tgos.log: 4200 bytes
+boot-files.txt: 326 bytes
+initramfs-programs.txt: 1253 bytes
+##### bootc container lint
+bootc container lint exit 0
+Checks passed: 14
+Checks skipped: 1
+##### prepare-root.conf, the kernel parameters, the dracut module
+# TGOS (D-115, PROTOTYPE): ostree reads the NEW deployment's file when it deploys. 'verity' makes it compute every file's
+# fs-verity digest from the content and write it into the composefs image (.ostree.cfs), so the image does not depend on
+# which objects already have fs-verity on this PC. The initramfs keeps 'enabled = yes' for General boots; Protected Gaming
+# Mode boots switch verity on in the initrd (tgos-pin-config).
+[composefs]
+enabled = verity
+[sysroot]
+readonly = true
+99tgos-pin
+/usr/lib/bootc/kargs.d/10-tgos-protected.toml:20:  "systemd.tpm2_measured_os=1",
+/usr/share/tgos/build/kargs-report.json:23:    "systemd.tpm2_measured_os=1",
+no fsverity program
+##### e231-build exit

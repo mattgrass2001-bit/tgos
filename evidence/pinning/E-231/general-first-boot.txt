@@ -1,0 +1,31 @@
+# collect-boot.sh 2026-12-16T13:54:05Z
+## /proc/cmdline (relevant words)
+ostree=/ostree/boot.0/default/3c34a320eebdaeed44de8b36f147508d7270d6eafc24f95c1483113e4eef7991/0
+tgos.mode=general
+## mount at /
+composefs overlay ro,relatime,seclabel,lowerdir+=/run/ostree/.private/cfsroot-lower,datadir+=/sysroot/ostree/repo/objects,redirect_dir=on,metacopy=on
+## the booted deployment's composefs image
+deployment: /ostree/deploy/default/deploy/b015ea757fa96f5fac50536543d858b822e13bb7940c936ab79dc4c030c6bddb.0
+cfs-sha256 (what the initrd measures): 1072df524bf22c626472168b65e2a8aad2cfa80dc57fdb0e679e7388f51b7225  /ostree/deploy/default/deploy/b015ea757fa96f5fac50536543d858b822e13bb7940c936ab79dc4c030c6bddb.0/.ostree.cfs
+no fsverity program in this image
+## repository config (ex-integrity) and fs-verity on a sample of objects
+(no [ex-integrity] section)
+objects sampled: 500, with fs-verity: 0
+## PCR 11 log (/run/log/systemd/tpm2-measure.log, PCR 11 records only)
+replayed PCR 11: 0000000000000000000000000000000000000000000000000000000000000000
+tpm2_pcrread  : 11: 0x0000000000000000000000000000000000000000000000000000000000000000
+## initrd units
+[    2.622239] tgos systemd[1]: Starting ostree-prepare-root.service - OSTree Prepare OS/...
+[    2.635514] tgos ostree-prepare-root[534]: Resolved OSTree target to: /sysroot/ostree/deploy/default/deploy/b015ea757fa96f5fac50536543d858b822e13bb7940c936ab79dc4c030c6bddb.0
+[    2.635648] tgos ostree-prepare-root[534]: sysroot.readonly configuration value: 1 (fs writable: 1)
+[    2.648117] tgos ostree-prepare-root[534]: composefs: mounted successfully (verity=false)
+[    2.650220] tgos ostree-prepare-root[534]: Resolved OSTree target to: /sysroot.tmp/sysroot/ostree/deploy/default/deploy/b015ea757fa96f5fac50536543d858b822e13bb7940c936ab79dc4c030c6bddb.0
+[    2.650895] tgos systemd[1]: Finished ostree-prepare-root.service - OSTree Prepare OS/.
+[    2.651901] tgos systemd[1]: tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11 skipped, unmet condition check ConditionSecurity=measured-os
+[    2.701133] tgos systemd[1]: tgos-pin-config.service - TGOS: require fs-verity for the deployment (Protected Gaming Mode) skipped, unmet condition check ConditionKernelCommandLine=tgos.mode=protected
+## local verdict (K-10 and the summary)
+verdict: {'state': 'not_met', 'failing': ['K-3', 'K-4', 'IO-1'], 'not_evaluated': [], 'unverified': [], 'counted_checks': ['TPM-1', 'MB-1', 'MB-2', 'SB-1', 'SB-2', 'SB-3', 'K-1', 'K-2', 'K-3', 'K-4', 'K-5', 'IO-1', 'K-6', 'PM-2', 'K-10'], 'note': "Local/development verification of Epic's published EAC Linux v2 platform requirements (TPM-1, MB-1, MB-2, SB-1..SB-3, K-1..K-5, IO-1), plus the measured kernel command-line integrity (K-6: no integrity-weakening or boot-control parameter) and, on TGOS Protected Gaming Mode boots, its runtime enforcement (PM-2; attester-reported in remote attestation, n/a elsewhere) and the published kernel and initrd of a TGOS release (K-10, n/a elsewhere). Not an Easy Anti-Cheat decision: Epic's service performs its own checks."}
+K-6 pass None of the known weakening or boot-control parameters that count in the verdict are present.
+K-10 n/a Not a TGOS Protected Gaming Mode boot (the measured command line does not carry tgos.mode=protected): TGOS's reference values for the kernel and the initrd do n
+PM-1 warn Measured boot entry marker tgos.mode=general.
+PM-2 n/a Not a TGOS Protected Gaming Mode boot (the measured command line does not carry tgos.mode=protected): TGOS's runtime enforcement does not apply, and the verdict

@@ -1,0 +1,22 @@
+
+=================== [16:07:27Z] the VM from e231-switched: the General start
+[lab 16:07:27] tgos-dev stopped
+[lab 16:07:28] reverted tgos-dev to e231-switched
+[lab 16:08:09] ssh is up after ~18s
+running
+tgos.mode=general
+booted image: sha256:018f39fa74cc2adad17288e428cfbd8a71ab1c000b43b80098882ac10c844f14
+
+=================== [16:08:15Z] rd.systemd.break=pre-switch-root on the new protected entry (the one with systemd.tpm2_measured_os=1)
+entry: /boot/loader/entries/ostree-2.conf
+systemd.tpm2_measured_os=1 rd.systemd.break=pre-switch-root 
+boot_success=1
+next_entry=
+
+=================== [16:08:16Z] the restart into the default entry; the shell at the breakpoint on the serial console
+the breakpoint's shell after 18 s of this start
+!! no b'\\n==END' within 180s; tail: b' (device 0:41): mounted with root inode @ nid 36.\r\n[    9.788634] overlayfs: lower file \'f2b218a9c9ba09ece7947e43f655b3689c5c480ac189037daef19aa93dcf96.file\' has no fs-verity digest\r\n[    9.799609] overlayfs: lower file \'eab941bff02eae094921aa6743c1c278b262cf47245184e100a2a1d6382367.file\' has no fs-verity digest\r\nsh-5.3# echo ==prepare-root.conf; cat /usr/lib/ostree/prepare-root.conf /etc/ostr\rree/prepare-root.conf 2>&1\r\n\r==prepare-root.conf\r\n[composefs]\r\nenabled = yes\r\n[sysroot]\r\nreadonly = true\r\n[composefs]\r\nenabled = verity\r\n[sysroot]\r\nreadonly = true\r\nsh-5.3# echo ==E""ND\r\n\r==END\r\nsh-5.3# '
+--- the console of this start: 301 lines
+/srv/tgos-lab/work/e231-evidence/a/screen-after-the-diagnosis.png 1280x800
+[lab 16:13:40] tgos-dev stopped
+##### e231-a-diag done 16:13:40

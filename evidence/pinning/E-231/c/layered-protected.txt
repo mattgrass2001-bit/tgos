@@ -1,0 +1,38 @@
+tgos.mode=protected
+systemd.tpm2_measured_os=1
+overlay ro,relatime,seclabel,lowerdir+=/run/ostree/.private/cfsroot-lower,datadir+=/sysroot/ostree/repo/objects,redirect_dir=on,metacopy=on,verity=require
+cowsay-3.8.4-6.fc45.noarch
+Usage:
+  ostree admin [OPTION…] --print-current-dir|COMMAND
+
+Commands for managing a host system booted with ostree
+
+Builtin "admin" Commands:
+  cleanup                  Delete untagged deployments and repository objects
+  config-diff              Diff current /etc configuration versus default
+  deploy                   Checkout revision REFSPEC as the new default deployment
+  lock-finalization        Change the finalization locking state of the staged deployment
+  prepare-soft-reboot      Prepare deployment for soft-reboot
+  init-fs                  Initialize a root filesystem
+  os-init                  Initialize empty state for given operating system
+  stateroot-init           Initialize empty state for given operating system
+  pin                      Change the "pinning" state of a deployment, INDEX can be >= 0 or one of booted, pending or rollback strings
+  post-copy                Update the repo and deployments as needed after a copy
+  set-origin               Set Origin and create a new origin file
+  status                   List deployments
+  switch                   Construct new tree from REFSPEC and deploy it
+  undeploy                 Delete deployment INDEX
+  set-default              Make deployment INDEX the default
+  unlock                   Make the current deployment mutable (as a hotfix or development)
+  upgrade                  Construct new tree from current origin and deploy it, if it changed
+  kargs                    Change kernel arguments
+
+Help Options:
+  -h, --help         Show help options
+
+Application Options:
+  --sysroot=PATH     Create a new OSTree sysroot at PATH
+  -v, --verbose      Print debug information during command processing
+  --version          Print version information and exit
+
+error: Read-only file system

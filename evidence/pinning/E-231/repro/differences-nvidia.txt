@@ -1,0 +1,26 @@
+128462c128462
+< aaccea1a1564a0279702c71c469fde779a7e2aa1ac2184e4c7b73bb7a68bae5c  /usr/share/tgos/build/initramfs-rebuild-base.log
+---
+> 0bb0cadd7744949ed681a4c5b8f7693ab7d54975eca4dcdcac518c9379a67d4c  /usr/share/tgos/build/initramfs-rebuild-base.log
+128464c128464
+< 8190cfbf43bdbb93dfe7072c0436662b8bf763e041f95f50767d78135bf775ff  /usr/share/tgos/build/initramfs-tgos.log
+---
+> 7fc17e7918888c0918fe0bba3e03adcf4c5040b1ffa398dff00224a3daabd0b7  /usr/share/tgos/build/initramfs-tgos.log
+195291c195291
+< 63540ea8038890ed3f5b5dc40eea2a1a55d1c8f4984b0ea84e4ddeb0309fc192  /etc/hostname
+---
+> 357d84ba1171dc931ad9805fa3bd468a7f32d484f283db3b7985deff90657dfb  /etc/hostname
+197360c197360
+< 34e09ae21c6a7ead8c08d40062a94c9baa82a596e3851adb1791369f29b46c23  /etc/hosts
+---
+> 5a49bb0e4316056b6e874ed6adbf3ffac7a5d7e191bbe2d55d3708b824242473  /etc/hosts
+## initramfs-rebuild-base.log: the lines that differ
+5c5
+< dracut[E]: FAILED: /usr/lib/dracut/dracut-install -D /var/tmp/dracut.djT6F8b/initramfs -f /root /root
+---
+> dracut[E]: FAILED: /usr/lib/dracut/dracut-install -D /var/tmp/dracut.dQsqUz3/initramfs -f /root /root
+## initramfs-tgos.log: the lines that differ
+5c5
+< dracut[E]: FAILED: /usr/lib/dracut/dracut-install -D /var/tmp/dracut.d6ltNrY/initramfs -f /root /root
+---
+> dracut[E]: FAILED: /usr/lib/dracut/dracut-install -D /var/tmp/dracut.dINFsrB/initramfs -f /root /root
