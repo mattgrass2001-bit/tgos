@@ -31,7 +31,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
 | [INV-14](#inv-14) | Leaving Protected Gaming Mode needs a restart | VIRTUAL, UNIT |
 | [INV-15](#inv-15) | IO-1 needs a translating IOMMU | PHYSICAL (one Intel VT-d), VIRTUAL, UNIT |
 | [INV-16](#inv-16) | Updates are accepted only with TGOS's signature | accepting: PHYSICAL; refusing: VIRTUAL; UNIT |
-| [INV-17](#inv-17) | TGOS adds no key to the boot chain and changes nothing in it | PHYSICAL, UNIT |
+| [INV-17](#inv-17) | TGOS adds no key to the boot chain and changes nothing in it but its own initramfs | PHYSICAL, UNIT |
 | [INV-18](#inv-18) | The dashboard gives an ordinary user no new power | UNIT |
 | [INV-19](#inv-19) | The TPM's identity leaves the PC only on request | PHYSICAL, UNIT; partly not built |
 | [INV-20](#inv-20) | The verifier bounds what a client can make it hold | UNIT |
@@ -716,19 +716,24 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
 
 ## INV-17
 
-**TGOS adds no key to the boot chain and changes nothing in it.**
+**TGOS adds no key to the boot chain and changes nothing in it but its own initramfs.**
 
 - **Rule:** the TGOS build changes nothing below the boot payload paths (`/usr/lib/modules`, `/usr/lib/efi`,
-  `/usr/lib/bootupd`, `/usr/lib/ostree-boot`, `/boot`), so shim, GRUB, the kernel and its modules stay the base's, signed
-  by Microsoft, Fedora and Universal Blue. TGOS puts no key of its own into `db` or the MOK list: the interactive
+  `/usr/lib/bootupd`, `/usr/lib/ostree-boot`, `/boot`) except the kernel's `initramfs.img`, so shim, GRUB, the kernel and
+  its modules stay the base's, signed by Microsoft, Fedora and Universal Blue. Since [D-115](decisions.md#d-115) the
+  initramfs is TGOS's own: the base's dracut procedure with the base's packages plus the dracut module `tgos-pin`
+  (`image/build/build-initramfs.sh`). No signature covers an initramfs in the base either; GRUB measures it into PCR 9, and
+  K-10 accepts only the digests that the list of a release names (`data/reference/boot-files.json`, added before the
+  release run builds, [build-and-test.md](build-and-test.md#publishing-a-version)). TGOS puts no key of its own into `db` or the MOK list: the interactive
   installer only queues Universal Blue's kernel key (`/etc/pki/akmods/certs/akmods-ublue.der`) as a MOK. TGOS's
   update keys only check container images ([INV-16](#inv-16)).
 - **Why:** [D-002](decisions.md#d-002); [DEVELOPMENT.md section 0](../DEVELOPMENT.md#0-ground-rules-from-the-project-brief)
   (prefer existing distribution signing keys); requirements EAC-1, EAC-3, TGOS-KEY-1.
-- **Enforced in:** `image/build/build.sh` (`boot_path_digest` before and after; the build stops if they differ);
-  `lab/release_judge.py` `judge_build` (no change below those paths in the image diff); `image/installer/interactive.ks`
-  (the MOK request).
-- **Tests:** `tests/test_release_judge.py::test_build_evidence`. `build.sh` itself has no unit test; its check runs in
+- **Enforced in:** `image/build/build.sh` (`boot_path_digest` before and after, every file but `initramfs.img`; the
+  build stops if they differ); `lab/release_judge.py` `judge_build` (no change below those paths in the image diff but the
+  one kernel's `initramfs.img`, and only when the image's file has the digest the build recorded, `tgos_initramfs`);
+  `image/installer/interactive.ks` (the MOK request).
+- **Tests:** `tests/test_release_judge.py::test_build_evidence` and the D-115 cases after it. `build.sh` itself has no unit test; its check runs in
   every image build. No test checks that no TGOS key is enrolled.
 - **Level:** UNIT for the judge's rule. The lab's 0.1.7 image build logged equal digests
   ([build log](../evidence/M4/0.1.7/desktop/image-build.txt)) and the judge passed it
