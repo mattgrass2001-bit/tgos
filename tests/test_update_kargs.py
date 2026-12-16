@@ -28,7 +28,8 @@ LSM_NEW = "lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,integrity,safes
 PROTECTED = ["lockdown=integrity", "module.sig_enforce=1", "sysctl.kernel.kexec_load_disabled=1", "intel_iommu=on",
              "amd_iommu=force_isolation", "iommu.passthrough=0", "iommu.strict=1", "efi=disable_early_pci_dma", LSM_OLD,
              "sysctl.kernel.yama.ptrace_scope=1", "sysctl.kernel.kptr_restrict=1", "sysctl.kernel.dmesg_restrict=1",
-             "sysctl.kernel.unprivileged_bpf_disabled=1", "sysctl.kernel.perf_event_paranoid=2", "tgos.mode=protected"]
+             "sysctl.kernel.unprivileged_bpf_disabled=1", "sysctl.kernel.perf_event_paranoid=2",
+             "systemd.tpm2_measured_os=1", "tgos.mode=protected"]  # PROTOTYPE (D-115): measured-os
 ROOT = ["root=UUID=0f0e0d0c-0b0a-4909-8807-060504030201", "rootflags=subvol=root", "rw"]
 
 
