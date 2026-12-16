@@ -212,6 +212,7 @@ their logs hold the player's name and ids and are never published as they are), 
 | `lab/rpmostree-shutdown-test.sh` | `--from SNAPSHOT [--guide] [IMAGE] [PACKAGE]` | reverts `tgos-dev` to SNAPSHOT, serves two versions made from IMAGE (default `localhost/tgos:0.1.8`) at the lab address `tgos:rpmostree-test`, layers PACKAGE (default `cowsay`) so that the daily update takes rpm-ostree's path, lets greenboot take the later version back, and then restarts the VM while the daily update holds that version loaded, up to four times until greenboot's shutdown unit names it; it watches the next two starts (KI-116, D-089) | `evidence/fixes/rpmostree-shutdown/IMAGE-TAG[-guide]/vm.txt`; ran on 2026-12-15 (VIRTUAL, E-202): 0.1.8 made the failed version the default again, `dev` at `ca69862` passed; with `--guide` it then follows the guide's way out for 0.1.8 (E-203: it worked, [record](../evidence/fixes/rpmostree-shutdown/0.1.8-guide/README.md)) ([record](../evidence/fixes/rpmostree-shutdown/README.md)) |
 | `lab/count-starts-test.sh` | `--from SNAPSHOT [IMAGE]` | reverts `tgos-dev` to SNAPSHOT, serves three versions made from IMAGE (default `localhost/tgos:dev`, which must have `tgos-failed-updates arm`) at the lab address `tgos:count-test`: one with, LAB ONLY, `systemd.unit=emergency.target` in its kargs.d, whose every start is reset from outside, and one that a lab-only health check fails; checks greenboot's count of starts with `arm` (KI-10, D-112, E-224) and the order at the shutdowns | `evidence/fixes/count-starts/vm-e204/vm.txt`; ran on 2026-12-15 (VIRTUAL, E-204): PASS, 31 checks ([record](../evidence/fixes/count-starts/vm-e204/README.md)) |
 | `tools/tested-images.py` | `show VERSION NAME`, `keys VERSION`, `before VERSION`, `add VERSION NAME=DIGEST...`, `shipped` | reads and writes `release/tested-images.json` |
+| `tools/deployments.py` | `read [--sysroot DIR]`, `add --image NAME --release VERSION (--sysroot DIR [--deployment ID] \| --cfs-sha256 HEX)`, `verify` | reads the deployments of a system; writes `data/reference/deployments.json` ([Publishing a version](#publishing-a-version) step 4) |
 
 `lab/lib.sh` holds the helpers that every script sources; `lab/bases.sh` pins the two Bazzite bases. The bench (`bench/run.py`,
 `bench/lab-prepare.sh`, `bench/lab-scratch-disk.sh`, `bench/update_reliability.sh`, `bench/valve_compat.py`) is described in
@@ -539,6 +540,30 @@ recorded. **[UNTESTED]**: no release has been made this way yet.
 
    `--registry` also reads the layers TGOS's own build added (E-257), so it gives the image's own kernel and initramfs even
    where TGOS's build replaced the base's. Until 2026-12-16 this step came after `stable` had moved.
+
+   Since [D-115](decisions.md#d-115), also list each image's deployment for K-11 ([D-121](decisions.md#d-121)):
+   `data/reference/deployments.json` is inside the image, so a release cannot name its own deployment there. The release
+   run deployed the tested images in lab VMs: `lab/release-all.sh`'s step 2 (`lab/release-test.sh`, `tgos-dev`, updated
+   to the desktop image, and to the NVIDIA image in its `nvidia` stage, which ends by reverting the VM) and step 4
+   (`lab/image-install-test.sh`, `tgos-iso`, a fresh installation of the desktop image; the ISO holds only that one). On
+   such a VM, a copy of `tools/deployments.py` (its `read` needs only Python's standard library) run as
+   `sudo python3 -I deployments.py read` names each deployment's image, version and build id, the SHA-256 of its
+   `.ostree.cfs` (`cfs_sha256`), and which one is booted. Keep its output as `evidence/M5/VERSION/deployments.txt`. For
+   `tgos` the updated VM and the fresh installation must show the same digest; for `tgos-nvidia` the `nvidia` stage is the
+   only source, so read it before the revert. (`lab/release-test.sh` and `lab/image-install-test.sh` are to record it
+   themselves; until they do, it is a step by hand.) Then, on `dev`, with HEX the booted deployment's `cfs_sha256` from
+   `deployments.txt` (for `tgos`, the value both VMs showed):
+
+   ```
+   python3 -I tools/deployments.py add --image tgos --release VERSION --cfs-sha256 HEX
+   python3 -I tools/deployments.py add --image tgos-nvidia --release VERSION --cfs-sha256 HEX
+   python3 -I tools/deployments.py verify
+   ```
+
+   With a VM's disk mounted on the lab host, `add --sysroot MOUNTED_ROOT` reads the digest itself and refuses a build whose
+   build id is not `release`, another image or another version (E-259). A fresh `bootc install-to-filesystem` (never
+   started) and an update to the same lab build gave the same `.ostree.cfs` (E-231 step 6, VIRTUAL); an install from the
+   ISO is not shown. **[UNTESTED]**: no release has been listed this way yet, and the tool has not run on a TGOS system.
 5. Try the version on one PC: `sudo bootc switch --enforce-container-sigpolicy ghcr.io/OWNER/tgos:VERSION`
    **[UNTESTED]**: no run of this step is on record.
 6. "Run workflow" by hand with `version` set to the version. For 0.1.7, run 48602246947 moved `stable` of both images at

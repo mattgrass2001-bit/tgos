@@ -3375,9 +3375,10 @@ Open decisions that only the project's owner can take are not recorded here unti
   VIRTUAL, [records](../evidence/pinning/E-231/README.md)): a protected start of the pinned image mounts composefs with `verity=require`, and PCR 11 holds exactly
   `enter-initrd`, `tgos-deployment:composefs-verity:cfs-sha256:<digest of the booted .ostree.cfs>`, `leave-initrd`,
   `sysinit`, `ready`; a changed copy of an object file, without fs-verity, gives read errors; an older `.ostree.cfs` put
-  in place of the booted one stops the start; a PC with a layered package keeps working. A fresh install and an updated
-  VM of the same image had byte-identical `.ostree.cfs` files (the note's question 2, E-231 step 6, VIRTUAL; records to
-  follow from the release thread), while their ostree commits differed in metadata: so K-11 keys on the `.ostree.cfs`
+  in place of the booted one stops the start; a PC with a layered package keeps working. A fresh `bootc install-to-filesystem`
+  of the image (never started) and an updated VM had byte-identical `.ostree.cfs` files (the note's question 2, E-231
+  step 6, VIRTUAL, [records](../evidence/pinning/E-231/README.md), `118ec57`; an install from TGOS's ISO, which deploys
+  through Anaconda, is not shown), while their ostree commits differed in metadata: so K-11 keys on the `.ostree.cfs`
   digest, one per image. Not shown: a physical PC, GitHub's runners building the same initramfs. K-11 stays
   shown and not counted ([D-121](#d-121)), and `pins_deployment` stays false until a lab run of a release build.
 - **Decided:** 2026-12-15 (E-230), after the owner asked for a way around the upstream gaps of R10.
@@ -3691,7 +3692,8 @@ Open decisions that only the project's owner can take are not recorded here unti
   3. K-11 replays the records against PCR 11 (the shortest prefix that reproduces it counts). Each counted record must be
      the SHA-256 of its word, and the words must be exactly `enter-initrd`, one TGOS word, `leave-initrd`, then `sysinit`
      and `ready` or a prefix of them. The word must say `composefs-verity`, and its digest must be in
-     `data/reference/deployments.json` (empty today) and not withdrawn in any list.
+     `data/reference/deployments.json` (empty today; the release steps add a release's digest with `tools/deployments.py`,
+     E-259) and not withdrawn in any list.
   4. The order proves something only if the initrd measured from the start of the boot; otherwise PCR 11 is zero when
      root gets control, and root can extend the whole sequence itself. So K-11 also needs: K-10 matched an initrd whose
      `boot-files.json` entry has `pins_deployment: true`, set by hand only after a lab run showed that this initrd
