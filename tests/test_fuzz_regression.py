@@ -77,6 +77,9 @@ def test_the_ek_rule_passes_exactly_the_template_l1_area():
     pool = seeds()
     seen = _run("tpm_public-ek", 1500, lambda rng: target(F.mutate(rng, rng.choice(pool))))
     assert seen["parsed, L-1"] and seen["parsed"], dict(seen)
+    # review RF2-3: every byte of the area's fields changed in turn (59 positions, about 40 changes each)
+    seen = _run("structured-ek", 2500, lambda rng: target(F.structured_ek(rng)))
+    assert seen["parsed, L-1"] and seen["parsed"] >= 1500, dict(seen)
 
 
 def test_k11_judges_changed_pcr11_logs_by_its_rule():

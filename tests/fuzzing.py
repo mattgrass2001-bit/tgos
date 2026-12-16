@@ -47,6 +47,7 @@ import io
 import json
 import math
 import random
+import re
 import struct
 import tempfile
 import threading
@@ -214,25 +215,78 @@ def t_tpm_public(raw: bytes) -> str:
     return "parsed, L-1" if ek_ok else "parsed"
 
 
+def structured_ek(rng: random.Random) -> bytes:
+    """A genuine L-1 EK area (a lab vector) with one byte of its first 58 bytes (every field but the modulus) or of the
+    modulus's first byte changed, or unchanged (review RF2-3: a rule that ignores one byte is caught in a unit run)."""
+    raw = bytearray(rng.choice(_files("*/ek.pub")))
+    head = len(raw) - 314              # 2 for a TPM2B-wrapped area, 0 for a bare one
+    if rng.random() < 0.9:
+        i = head + rng.choice(range(len(L1_HEAD) + 1))
+        raw[i] = rng.choice([v for v in range(256) if v != raw[i]])
+    return bytes(raw)
+
+
 # === systemd's PCR 11 log and K-11's rule (E-247: code added after E-218, by E-240) ================================
 WITHDRAWN_CFS = hashlib.sha256(b"a withdrawn .ostree.cfs").hexdigest()
+# review RF2-1: the withdrawn digest is also named by a second entry that is not withdrawn (a withdrawal in any entry
+# wins), and NEAR_CFS shares all but its last digit with the listed one
 PCR11_REFERENCE = dp.DeploymentList([dp.Deployment("tgos", DP.CFS, ("0.2.0",)),
+                                     dp.Deployment("tgos-nvidia", WITHDRAWN_CFS, ("0.1.9",)),
                                      dp.Deployment("tgos", WITHDRAWN_CFS, ("0.1.9",), withdrawn="test: withdrawn")],
                                     "fuzz list")
+NEAR_CFS = DP.CFS[:63] + ("0" if DP.CFS[63] != "0" else "1")
+# review RF2-2: the word's grammar, written here from deployment.py's docstring and not taken from its WORD
+PIN_WORD = re.compile(r"tgos-deployment:composefs-verity:cfs-sha256:([0-9a-f]{64})")
 
 
-def pcr11_log_contract(log) -> None:
-    """What eventlog.systemd_log.parse returns is what the agent sends: bounded, and accepted as it is by the verifier's
-    Pcr11Log.from_dict (a log the agent read must never make its own evidence unreadable)."""
-    if len(log.records) > sl.MAX_RECORDS or log.error is not None:
-        raise AssertionError(f"{len(log.records)} records, error {log.error!r}")
+def _pcr11_bounds(log, *, error_allowed: bool = False) -> None:
+    if len(log.records) > sl.MAX_RECORDS:
+        raise AssertionError(f"{len(log.records)} records, more than {sl.MAX_RECORDS}")
+    if log.error is not None and not (error_allowed and log.error in sl.ERRORS and not log.records):
+        raise AssertionError(f"error {log.error!r} with {len(log.records)} record(s)")
+    for flag in (log.incomplete, log.truncated):
+        if type(flag) is not bool:
+            raise AssertionError(f"flag {flag!r} is not true or false")
+    if type(log.unreadable_records) is not int or not 0 <= log.unreadable_records <= sl.MAX_LOG_BYTES:
+        raise AssertionError(f"unreadable_records {log.unreadable_records!r}")
     for r in log.records:
-        if r.sha256 is not None and not (len(r.sha256) == 64 and all(c in "0123456789abcdef" for c in r.sha256)):
+        if r.sha256 is not None and not (type(r.sha256) is str and len(r.sha256) == 64
+                                         and all(c in "0123456789abcdef" for c in r.sha256)):
             raise AssertionError(f"record digest {r.sha256!r} is not 64 lower-case hex digits")
-        if r.string is not None and not (isinstance(r.string, str) and 0 < len(r.string) <= sl.MAX_WORD):
+        if r.string is not None and not (type(r.string) is str and 0 < len(r.string) <= sl.MAX_WORD):
             raise AssertionError(f"record word {r.string!r:.80} is out of bounds")
+
+
+def _pcr11_record_count(raw: bytes) -> tuple[int, int]:
+    """(PCR 11 records, unreadable elements) of a log, counted here: an element is a JSON object (read as strictly as
+    the verifier reads JSON), and a PCR 11 record is one whose "pcr" is the integer 11 (not 11.0, not true)."""
+    from tgos.evidence import strict_json_loads
+    chunks = raw.split(b"\x1e")
+    pcr11, bad = 0, 1 if chunks[0].strip() else 0
+    for chunk in chunks[1:]:
+        try:
+            doc = strict_json_loads(chunk.strip(b"\n\r\t ").decode("utf-8"))
+        except (UnicodeDecodeError, ValueError):
+            doc = None
+        if not isinstance(doc, dict):
+            bad += 1
+        elif type(doc.get("pcr")) is int and doc["pcr"] == 11:
+            pcr11 += 1
+    return pcr11, bad
+
+
+def pcr11_log_contract(log, raw: bytes | None = None) -> None:
+    """What eventlog.systemd_log.parse returns is what the agent sends: bounded, accepted as it is by the verifier's
+    Pcr11Log.from_dict (a log the agent read must never make its own evidence unreadable), and, for the bytes `raw` it
+    read, exactly its PCR 11 records (counted independently: _pcr11_record_count, review RF2-4)."""
+    _pcr11_bounds(log)
     if sl.Pcr11Log.from_dict(json.loads(json.dumps(log.to_dict()))) != log:
         raise AssertionError("the verifier reads back another log than the agent sent")
+    if raw is not None:
+        n, bad = _pcr11_record_count(raw)
+        if (len(log.records), log.truncated, log.unreadable_records) != (min(n, sl.MAX_RECORDS), n > sl.MAX_RECORDS, bad):
+            raise AssertionError(f"the reader kept {len(log.records)} record(s) (truncated {log.truncated}, "
+                                 f"{log.unreadable_records} unreadable); the log has {n} PCR 11 record(s), {bad} unreadable")
 
 
 def _replay11(records) -> list[bytes]:
@@ -259,12 +313,12 @@ def judge_contract(pcr11: bytes, log, finding) -> str:
     words = [r.string for r in log.records[:bound or 0]]
     plain = all(r.string is not None and hashlib.sha256(r.string.encode("utf-8", "surrogatepass")).hexdigest() == r.sha256
                 for r in log.records[:bound or 0])
-    m = dp.WORD.fullmatch(words[1]) if bound and bound >= 3 and words[1] else None
+    m = PIN_WORD.fullmatch(words[1]) if bound and bound >= 3 and words[1] else None
     listed = ({e.cfs_sha256 for e in PCR11_REFERENCE.entries}
               - {e.cfs_sha256 for e in PCR11_REFERENCE.entries if e.withdrawn})
     if not (log.error is None and bound is not None and bound >= 3 and plain and words[0] == "enter-initrd"
             and words[2] == "leave-initrd" and tuple(words[3:]) == ("sysinit", "ready")[:bound - 3] and m
-            and m.group(1) == "composefs-verity" and m.group(2) in listed and "tgos-emergency" not in words):
+            and m.group(1) in listed and "tgos-emergency" not in words):
         raise AssertionError(f"K-11 passed a log that the rule refuses: bound {bound}, words {words}")
     return "pass"
 
@@ -276,7 +330,7 @@ def _pcr11_values(rng: random.Random, log) -> list[bytes]:
 
 def t_pcr11_file(raw: bytes) -> str:
     log = sl.parse(raw)
-    pcr11_log_contract(log)
+    pcr11_log_contract(log, raw)
     rng = random.Random(raw)
     outcome = {judge_contract(v, log, dp.judge(v, log, PCR11_REFERENCE)) for v in _pcr11_values(rng, log)}
     head = "refused element(s)" if log.unreadable_records else "parsed"     # parse never raises; it skips what it refuses
@@ -290,7 +344,10 @@ def _pcr11_seeds() -> list[bytes]:
             DP.genuine_log(["enter-initrd", pin.replace("composefs-verity", "composefs"), "leave-initrd"]),
             DP.genuine_log() + DP.record("tgos-emergency") + DP.record("enter-initrd"),
             DP.genuine_log() + DP.record("ready") * (sl.MAX_RECORDS - 4),       # one past the limit: cut and marked
-            DP.record("enter-initrd") + DP.record("") + DP.record("x" * (sl.MAX_WORD + 1))]   # words the reader drops
+            DP.record("enter-initrd") + DP.record("") + DP.record("x" * (sl.MAX_WORD + 1)),   # words the reader drops
+            # elements that are not PCR 11 records although they look close (review RF2-4)
+            b'\x1e{"pcr":11.0,"digests":[],"content":{"string":"a"}}\n\x1e{"pcr":true}\n\x1e{"pcr":"11"}\n'
+            b'\x1e{"nv_index":11}\n' + DP.record("ready")]
 
 
 _PCR11_WORDS = ("enter-initrd", "leave-initrd", "sysinit", "ready", "tgos-emergency", "shutdown", "final")
@@ -300,10 +357,12 @@ def structured_pcr11(rng: random.Random):
     """(PCR 11, a Pcr11Log as the verifier reads it): a sequence of systemd's phase words and TGOS words, some changed
     (another case, a space, a NUL, an unlisted or non-verity digest), some records not plain (another digest, none, no
     word), and PCR 11 the replay of a random prefix, of the honest boot, or random."""
-    cfs = rng.choice((DP.CFS, DP.CFS, DP.OTHER_CFS, WITHDRAWN_CFS, "0" * 64))
+    cfs = rng.choice((DP.CFS, DP.CFS, DP.OTHER_CFS, WITHDRAWN_CFS, NEAR_CFS, "0" * 64))
     tgos = rng.choice((f"tgos-deployment:composefs-verity:cfs-sha256:{cfs}",) * 4 + (
                        f"tgos-deployment:composefs:cfs-sha256:{cfs}",
                        "tgos-deployment:unpinned:no-verity", f"tgos-deployment:composefs-verity:cfs-sha256:{cfs.upper()}",
+                       f"tgos-deployment:composefs-verity-x:cfs-sha256:{cfs}",
+                       f"tgos-deployment:composefs-verity:x:cfs-sha256:{cfs}", f"tgos-deployment:composefs-verity:cfs-sha256:{cfs}0",
                        f"tgos-deployment:composefs-verity:cfs-sha256:{cfs}\n"))
     words = list(DP.BOOT[:rng.choice((3, 4, 5, 5, 5))])
     words[1] = tgos
@@ -324,7 +383,11 @@ def structured_pcr11(rng: random.Random):
     records = []
     for w in words:
         r = rng.random()
-        if r < 0.05:
+        if w.startswith("tgos-deployment:") and rng.random() < 0.2:
+            # the log names one deployment while the TPM was extended with another's word (the attack K-11's plain-word
+            # test stops; review RF2, fault RF-k)
+            records.append(sl.Pcr11Record(DP.sha(w.replace(cfs, DP.OTHER_CFS) if cfs != DP.OTHER_CFS else DP.PIN), w))
+        elif r < 0.05:
             records.append(sl.Pcr11Record(None, w))
         elif r < 0.1:
             records.append(sl.Pcr11Record(DP.sha(w), None))
@@ -341,14 +404,41 @@ def t_pcr11_structured(rng: random.Random) -> str:
     return "K-11 " + judge_contract(pcr11, log, dp.judge(pcr11, log, PCR11_REFERENCE))
 
 
+def _pcr11_dict_edit(rng: random.Random, seed: dict) -> dict:
+    """One edit at a bound of the field (review RF2-4): one record past the limit, an upper-case digest, a flag or
+    count of another type, an error next to records, an empty or over-long word."""
+    doc = copy.deepcopy(seed)
+    record = {"sha256": DP.sha("ready"), "string": "ready"}
+    op = rng.randrange(8)
+    if op == 0:
+        doc["records"] = [record] * rng.choice((sl.MAX_RECORDS, sl.MAX_RECORDS + 1))
+    elif op == 1:
+        doc["records"] = [dict(record, sha256=record["sha256"].upper())]
+    elif op == 2:
+        doc["unreadable_records"] = rng.choice((True, False, 1.0, sl.MAX_LOG_BYTES, sl.MAX_LOG_BYTES + 1, -1))
+    elif op == 3:
+        doc[rng.choice(("incomplete", "truncated"))] = rng.choice((0, 1, "true", None))
+    elif op == 4:
+        doc["error"], doc["records"] = rng.choice(sl.ERRORS), rng.choice(([], [record]))
+    elif op == 5:
+        doc["records"] = [dict(record, string=rng.choice(("", "x" * sl.MAX_WORD, "x" * (sl.MAX_WORD + 1))))]
+    elif op == 6:
+        doc["records"] = [dict(record, sha256=rng.choice((None, "0" * 63, "0" * 65, 5)))]
+    else:
+        doc["records"] = [{k: v for k, v in record.items() if k != rng.choice(("sha256", "string"))}]
+    return doc
+
+
 def t_pcr11_dict(rng: random.Random) -> str:
     """The field as an attester sends it, any JSON value changed: Pcr11Log.from_dict refuses with ValueError only, and
     what it accepts goes through K-11's rule under its contract."""
     seed = sl.parse(rng.choice(_pcr11_seeds())).to_dict()
+    doc = mutate_json(rng, seed) if rng.random() < 0.7 else _pcr11_dict_edit(rng, seed)
     try:
-        log = sl.Pcr11Log.from_dict(mutate_json(rng, seed))
+        log = sl.Pcr11Log.from_dict(doc)
     except ValueError:
         return "refused"
+    _pcr11_bounds(log, error_allowed=True)        # what the verifier takes is what an agent can send (review RF2-4)
     outcome = {judge_contract(v, log, dp.judge(v, log, PCR11_REFERENCE)) for v in _pcr11_values(rng, log)}
     return "accepted, K-11 " + "/".join(sorted(outcome))
 
