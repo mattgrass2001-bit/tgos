@@ -55,7 +55,7 @@ MUTANTS = [
     (WF, "pull requests into dev run it too", "    branches: [main]\n", ""),
     (WF, "a change of the guide does not run it", "      - docs/install-and-recovery.md\n", ""),
     (WF, "one failing system cancels the others", "      fail-fast: false", "      fail-fast: true"),
-    (WF, "macOS is left out", "          - system: macos\n            runner: macos-latest\n            python: python3\n", ""),
+    (WF, "macOS is left out", "          - system: macos\n", "          - system: mac\n"),
     (WF, "the workflow may write to the repository", "permissions:\n  contents: read", "permissions:\n  contents: write"),
 ]
 

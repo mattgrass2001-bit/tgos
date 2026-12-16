@@ -1,4 +1,4 @@
-without a fault: 54 passed in 0.38s
+without a fault: 54 passed in 0.41s
 caught       .github/scripts/guide-join.py: the parts of a join line are not compared: FAILED tests/test_guide_join.py::test_an_inconsistent_step_is_refused[linux join without part 3]
 caught       .github/scripts/guide-join.py: the parts are compared as a set, not in order: FAILED tests/test_guide_join.py::test_an_inconsistent_step_is_refused[windows join out of order]
 caught       .github/scripts/guide-join.py: the join line may end with another name: FAILED tests/test_guide_join.py::test_an_inconsistent_step_is_refused[join into another name]

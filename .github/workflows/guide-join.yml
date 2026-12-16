@@ -41,7 +41,9 @@ jobs:
             runner: ubuntu-24.04
             python: python3
           - system: macos
-            runner: macos-latest
+            # macOS on Intel: on 2026-12-16 GitHub dropped the job on macos-latest (Apple silicon) twice after 15 minutes without
+            # a free machine ("capacity constraints"). The lines and their tools (zsh, cat, shasum) are the same on both.
+            runner: macos-15-intel
             python: python3
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60

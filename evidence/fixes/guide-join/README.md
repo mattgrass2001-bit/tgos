@@ -23,7 +23,7 @@ keeps running them when a later release changes the step.
     print `False` or `NAME: FAILED`.
   - Exit codes: 0 as the guide says, 1 not, 2 the run could not be done.
 - [`.github/workflows/guide-join.yml`](../../../.github/workflows/guide-join.yml) runs `run` on `windows-latest`,
-  `ubuntu-24.04` and `macos-latest`. It runs for pull requests into `main` that change the guide, `release/` or the check, and
+  `ubuntu-24.04` and `macos-15-intel` (Apple silicon machines were not free, see below). It runs for pull requests into `main` that change the guide, `release/` or the check, and
   by hand. It has only read access and no secret.
 - The guide's macOS step was a sentence ("join with the same `cat` and compare `shasum -a 256 ...`"). It is now two lines like
   the Linux ones, with `shasum -a 256 -c`, so that it can be typed and run.
