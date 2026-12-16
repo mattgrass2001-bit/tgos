@@ -8,12 +8,14 @@
 #      run, pam_nologin lets only root log in, and on a start with the migration that is after the migration (steps 8b and 9: TuneD
 #      waits for bootc, bazzite-hardware-setup waits for TuneD, systemd-user-sessions for bazzite-hardware-setup). root's password stays locked.
 #   4. Start 1 (the install's default entry, protected; MokManager first): root's ssh from the moment it answers; once
-#      `ostree admin post-copy` runs: bootc status, ostree admin status, rpm-ostree status and ostree config get, each with a 20 s
-#      timeout, in parallel; the lock trace at about 5 s and 14 s into them; the unit, the setting, the V flags (.ostree.cfs, 200
-#      objects); then QMP system_reset (the hard reset) and at once QMP stop, before the firmware runs: the disk as the reset left it,
-#      read offline (every object's fs-verity); QMP cont.
-#   5. Start 2 (the default entry): the word, the mount, the migration again, a sample of 200 objects; about 10 s into the migration a
-#      clean `systemctl reboot`: the time to the kernel's "reboot: Restarting system", the console.
+#      `ostree admin post-copy` runs: bootc status, ostree admin status, rpm-ostree status and ostree config get, each with a 10 s
+#      timeout (not 20 s: they must end before the reset), in parallel; the lock trace about 3 s and 7 s into them; the unit, the
+#      setting, the V flags (.ostree.cfs, 200 objects); then, about 15 s into the migration (once the four have ended; at the latest
+#      30 s in), QMP system_reset (the hard reset) and at once QMP stop, before the firmware runs: the disk as the reset left it, read
+#      offline (every object's fs-verity); QMP cont.
+#   5. Start 2 (the default entry): the word, the mount, the migration again, a sample of 200 objects (these two in the background);
+#      about 10 s into the migration (at the latest 16 s) a clean `systemctl reboot`: the time to the kernel's "reboot: Restarting
+#      system", the console.
 #   6. Start 3: the word; the journals of starts 1 and 2; the migration to its end; the start's end; the full collect.
 #   7. Start 4 (clean restart): the full collect, every object's and every .ostree.cfs's fs-verity, ostree/bootc/rpm-ostree status.
 #   Every start: e231-collect10.sh (greenboot, tgos-failed-updates, TuneD, is-system-running, systemd-analyze, coredumpctl, the TPM's
@@ -108,6 +110,9 @@ for p in (a, b):
 PY
 } 2>&1 | tee $EV/3-root-key.txt
 grep -qiE "PermitRootLogin\s+no" $EV/3-root-key.txt && { echo "!! 3: PermitRootLogin no"; exit 1; }
+[[ -f $K/root ]] && cmp -s $K/tgos $K/root && [[ $(stat -c %u:%g $K/root) == 0:0 ]] \
+  && [[ "$(getfattr --absolute-names -n security.selinux --only-values $K/root 2>/dev/null)" == "$(getfattr --absolute-names -n security.selinux --only-values $K/tgos 2>/dev/null)" ]] \
+  && [[ -n "$(getfattr --absolute-names -n security.selinux --only-values $K/root 2>/dev/null)" ]] || { echo "!! 3: root's key file is not a labelled copy owned by root"; exit 1; }
 sync; s=$(date +%s); offline_end writeback || { echo "!! 3: the disk could not be written back"; exit 1; }
 echo "the changed disk written back as qcow2 in $(( $(date +%s) - s )) s: $(qemu-img info "$VD/disk.qcow2" | grep -E 'disk size|backing' | tr '\n' ' ')"
 
@@ -116,58 +121,73 @@ m1=$(mark); lab/vm-start.sh "$VM" --sb on --tpm on --iommu on 2>&1 | tail -1
 python3 lab/mokmanager-enroll.py "$VM" --timeout 600 --transcript $EV/4-mokmanager.serial 2>&1 | tail -3
 if ! wait_root_ssh 600; then console_since $m1 >$EV/1-console.txt; shot $EV/1-screen.png; echo "!! 1: root's ssh did not answer"; rssh true 2>&1 | tail -2; exit 1; fi
 echo "[$(date -u +%T)] root's ssh answers, uptime $(rssh 'cut -d" " -f1 /proc/uptime')"
+rssh 'tr " " "\n" </proc/cmdline | grep -qx tgos.mode=protected' || { console_since $m1 >$EV/1-console.txt; echo "!! 1: start 1 is not the protected entry"; exit 1; }
 s=""; for _ in $(seq 240); do s=$(mig); [[ $s == active*post-copy && $s != *no-post-copy ]] && break; sleep 0.5; done
 echo "[$(date -u +%T)] the migration: $s" | tee $EV/1-caught.txt
 if [[ $s != active*post-copy || $s == *no-post-copy ]]; then rssh 'journalctl -b -o short-monotonic --no-pager -u tgos-verity-migrate' >>$EV/1-caught.txt 2>&1; console_since $m1 >$EV/1-console.txt; echo "!! 1: post-copy was not seen running"; exit 1; fi
 
-step "4a. while post-copy runs: four commands with 20 s timeouts in parallel; the lock trace; the state"
+step "4a. while post-copy runs: four commands with 10 s timeouts, the sample and the collect, in parallel; the lock trace; the state"
 pids=()
 for nc in "bootc-status|bootc status --format=json" "ostree-admin-status|ostree admin status" "rpm-ostree-status|rpm-ostree status" "ostree-config-get|ostree config --repo=/sysroot/ostree/repo get ex-integrity.fsverity"; do
   n=${nc%%|*}; c=${nc#*|}
-  rssh "echo \"# \$(date -u +%T.%3N), uptime \$(cut -d' ' -f1 /proc/uptime): timeout -k 5 20 $c\"; timeout -k 5 20 $c; echo \"rc=\$?\"; echo \"# \$(date -u +%T.%3N), uptime \$(cut -d' ' -f1 /proc/uptime): ended\"" >$EV/1-$n.txt 2>&1 &
+  rssh "echo \"# \$(date -u +%T.%3N), uptime \$(cut -d' ' -f1 /proc/uptime): timeout -k 2 10 $c\"; timeout -k 2 10 $c; echo \"rc=\$?\"; echo \"# \$(date -u +%T.%3N), uptime \$(cut -d' ' -f1 /proc/uptime): ended\"" >$EV/1-$n.txt 2>&1 &
   pids+=($!)
 done
+spids=("${pids[@]}")
 rssh 'python3 -I - /sysroot/ostree --sample 200' <$VC >$EV/1-sample200.txt 2>&1 & pids+=($!)
 rssh 'FAST=1 bash -s' <$CX >$EV/1-collect.txt 2>&1 & pids+=($!)
-sleep 5; rssh 'python3 -I -' <$LT >$EV/1-lock-trace-a.txt 2>&1; echo "lock trace a: $(sed -n 2p $EV/1-lock-trace-a.txt)"
+sleep 3; rssh 'python3 -I -' <$LT >$EV/1-lock-trace-a.txt 2>&1; echo "lock trace a: $(sed -n 2p $EV/1-lock-trace-a.txt)"
 rssh 'echo "# $(date -u +%T.%3N), uptime $(cut -d" " -f1 /proc/uptime)"; systemctl status --no-pager -l tgos-verity-migrate.service | head -20
   echo "## the config file"; grep -A2 "^\[ex-integrity\]" /sysroot/ostree/repo/config || echo "(no [ex-integrity] in /sysroot/ostree/repo/config)"
   t=$(tr " " "\n" </proc/cmdline | sed -n "s/^ostree=//p" | head -1); echo "## the booted deployment'"'"'s .ostree.cfs"; lsattr $(readlink -f /sysroot$t)/.ostree.cfs' >$EV/1-state.txt 2>&1
-sleep 6; rssh 'python3 -I -' <$LT >$EV/1-lock-trace-b.txt 2>&1; echo "lock trace b: $(sed -n 2p $EV/1-lock-trace-b.txt)"
-for p in "${pids[@]}"; do for _ in $(seq 60); do kill -0 $p 2>/dev/null || break; sleep 0.5; done; done
-for n in bootc-status ostree-admin-status rpm-ostree-status ostree-config-get; do echo "$n: $(grep -E '^rc=' $EV/1-$n.txt) ($(grep -c . $EV/1-$n.txt) lines)"; done
+sleep 2; rssh 'python3 -I -' <$LT >$EV/1-lock-trace-b.txt 2>&1; echo "lock trace b: $(sed -n 2p $EV/1-lock-trace-b.txt)"
+s=""; for _ in $(seq 120); do
+  s=$(mig); read -r a into pc <<<"$s"; [[ $a != active || $pc != post-copy || $into == - ]] && break
+  busy=0; for p in "${spids[@]}"; do kill -0 $p 2>/dev/null && busy=1; done
+  (( ${into%.*} >= 30 )) && break; (( ${into%.*} >= 15 && busy == 0 )) && break; sleep 0.5
+done
+for n in bootc-status ostree-admin-status rpm-ostree-status ostree-config-get; do echo "$n: $(grep -E '^rc=' $EV/1-$n.txt || echo 'no rc yet') ($(grep -c . $EV/1-$n.txt) lines)"; done
 echo "sample: $(head -1 $EV/1-sample200.txt | cut -c1-200)"
 
 step "4b. the hard reset (QMP system_reset), then at once QMP stop: the VM paused before its firmware runs"
-s=$(mig); { echo "[$(date -u +%T.%3N)] before the reset: $s"; rssh 'journalctl -b -o short-monotonic --no-pager -u tgos-verity-migrate | tail -4; pgrep -af "ostree admin post-copy"'; } 2>&1 | tee $EV/1-before-reset.txt
+{ echo "[$(date -u +%T.%3N)] before the reset: $s"; rssh 'journalctl -b -o short-monotonic --no-pager -u tgos-verity-migrate | tail -4; pgrep -af "(^|/)ostree admin post-copy"'; } 2>&1 | tee $EV/1-before-reset.txt
 if [[ $s != active*post-copy || $s == *no-post-copy ]]; then echo "!! 1: post-copy has ended before the reset"; console_since $m1 >$EV/1-console.txt; exit 1; fi
-qmp system_reset stop 2>&1 | tee -a $EV/1-before-reset.txt; echo "[$(date -u +%T.%3N)] reset and paused" | tee -a $EV/1-before-reset.txt
+q=$(qmp system_reset stop query-status 2>&1); echo "$q" | tee -a $EV/1-before-reset.txt; echo "[$(date -u +%T.%3N)] after the QMP commands" | tee -a $EV/1-before-reset.txt
+[[ $q == *'"running": false'* && $q != *'"error"'* ]] || { echo "!! 1: the reset or the pause failed"; exit 1; }
+for p in "${pids[@]}"; do kill -0 $p 2>/dev/null && { kill $p 2>/dev/null; echo "a record's ssh was still open at the reset and was stopped (pid $p)"; }; done | tee -a $EV/1-before-reset.txt
 console_since $m1 >$EV/1-console.txt; m2=$(mark)
 
 step "4c. the disk as the reset left it, read offline (the VM paused)"
 offline RO || { echo "!! 4c: the disk could not be mounted"; exit 1; }
 python3 -I $VC $R 2>&1 | tee $EV/1-after-reset-disk.txt
 offline_end || { echo "!! 4c: unmount"; exit 1; }
-qmp cont 2>&1 | tee -a $EV/1-before-reset.txt
+q=$(qmp cont query-status 2>&1); echo "$q" | tee -a $EV/1-before-reset.txt; [[ $q == *'"running": true'* ]] || { echo "!! 4c: the VM did not continue"; exit 1; }
 
 step "5. start 2 (the default entry)"
 if ! wait_root_ssh 600; then console_since $m2 >$EV/2-console.txt; shot $EV/2-screen.png; echo "!! 2: root's ssh did not answer"; exit 1; fi
 echo "[$(date -u +%T)] root's ssh answers: $(mig)"
-rssh 'FAST=1 bash -s' <$CX >$EV/2-collect-early.txt 2>&1; grep -qx 'tgos.mode=protected' $EV/2-collect-early.txt || echo "!! 2: not the protected entry"
-rssh 'python3 -I - /sysroot/ostree --sample 200' <$VC >$EV/2-sample200.txt 2>&1; echo "sample: $(head -1 $EV/2-sample200.txt | cut -c1-160)"
-s=""; for _ in $(seq 120); do s=$(mig); read -r a into pc <<<"$s"; [[ $a != active ]] && break; [[ $into != - ]] && (( ${into%.*} >= 10 )) && break; sleep 0.5; done
-{ echo "[$(date -u +%T.%3N)] before the reboot: $s"; rssh 'journalctl -b -o short-monotonic --no-pager -u tgos-verity-migrate | tail -4; pgrep -af "ostree admin post-copy"'; } 2>&1 | tee $EV/2-before-reboot.txt
-[[ $s == active*post-copy && $s != *no-post-copy ]] || echo "!! 2: post-copy was not running 10 s into the migration: the reboot below does not interrupt it" | tee -a $EV/2-before-reboot.txt
+rssh 'FAST=1 bash -s' <$CX >$EV/2-collect-early.txt 2>&1 & c2=$!
+rssh 'python3 -I - /sysroot/ostree --sample 200' <$VC >$EV/2-sample200.txt 2>&1 & s2=$!
+s=""; for _ in $(seq 120); do
+  s=$(mig); read -r a into pc <<<"$s"; [[ $a != active || $pc != post-copy || $into == - ]] && break
+  (( ${into%.*} >= 16 )) && break; (( ${into%.*} >= 10 )) && ! kill -0 $c2 2>/dev/null && ! kill -0 $s2 2>/dev/null && break; sleep 0.5
+done
+{ echo "[$(date -u +%T.%3N)] before the reboot: $s"; rssh 'journalctl -b -o short-monotonic --no-pager -u tgos-verity-migrate | tail -4; pgrep -af "(^|/)ostree admin post-copy"'; } 2>&1 | tee $EV/2-before-reboot.txt
+[[ $s == active*post-copy && $s != *no-post-copy ]] || echo "!! 2: post-copy was not running at the reboot: the reboot below does not interrupt it" | tee -a $EV/2-before-reboot.txt
+for p in $c2 $s2; do kill -0 $p 2>/dev/null && echo "the early collect or the sample was still running at the reboot (pid $p)"; done | tee -a $EV/2-before-reboot.txt
 b2=$(bootid); m3=$(mark); t0=$(date +%s.%N); rssh 'systemctl reboot' >/dev/null 2>&1
 for _ in $(seq 1200); do console_since $m3 | grep -q "reboot: Restarting system" && break; sleep 0.25; done; t1=$(date +%s.%N)
 console_since $m3 | grep -q "reboot: Restarting system" && echo "systemctl reboot to the kernel's 'reboot: Restarting system': $(awk "BEGIN{printf \"%.1f\", $t1 - $t0}") s" | tee -a $EV/2-before-reboot.txt || echo "!! 2: no 'reboot: Restarting system' within 5 minutes" | tee -a $EV/2-before-reboot.txt
-console_since $m2 >$EV/2-console.txt; m4=$(mark)
+console_since $m2 >$EV/2-console.txt; m4=$(mark); kill $c2 $s2 2>/dev/null; wait $c2 $s2 2>/dev/null
+grep -qx 'tgos.mode=protected' $EV/2-collect-early.txt || echo "!! 2: not the protected entry"
+B1=$(sed -n 's/^boot id: //p' $EV/1-collect.txt); B2=$(sed -n 's/^boot id: //p' $EV/2-collect-early.txt)
+[[ -n $B2 && $B2 != "$B1" ]] || echo "!! 2: start 2's boot id ($B2) is empty or start 1's ($B1)"
 
 step "6. start 3"
 if ! wait_root_ssh 600; then console_since $m4 >$EV/3-console.txt; shot $EV/3-screen.png; echo "!! 3: root's ssh did not answer"; exit 1; fi
 echo "[$(date -u +%T)] root's ssh answers: $(mig)"; [[ $(bootid) != "$b2" ]] || echo "!! 3: the same boot id as start 2"
 rssh 'FAST=1 bash -s' <$CX >$EV/3-collect-early.txt 2>&1; grep -qx 'tgos.mode=protected' $EV/3-collect-early.txt || echo "!! 3: not the protected entry"
-B1=$(sed -n 's/^boot id: //p' $EV/1-collect.txt | tr -d -); B2=$(sed -n 's/^boot id: //p' $EV/2-collect-early.txt | tr -d -)
+B1=${B1//-/}; B2=${B2//-/}
 rssh "journalctl --list-boots --no-pager | tail -5
   for b in $B1 $B2; do echo; echo \"######## the start \$b\"; journalctl -b \$b -o short-iso-precise --no-pager 2>&1 | sed -n '1p;\$p'
     echo '## tgos-verity-migrate, tuned, tuned-ppd, greenboot-healthcheck, bazzite-hardware-setup, systemd-user-sessions'
@@ -180,8 +200,10 @@ rssh 'bash -s' <$CX >$EV/3-collect.txt 2>&1
 console_since $m4 >$EV/3-console.txt
 
 step "7. start 4 (a clean restart)"
-b3=$(bootid); m5=$(mark); rssh 'systemctl reboot' >/dev/null 2>&1; sleep 10
-if ! wait_root_ssh 600 || [[ $(bootid) == "$b3" ]]; then console_since $m5 >$EV/4-console.txt; shot $EV/4-screen.png; echo "!! 4: no new start"; exit 1; fi
+b3=$(bootid); m5=$(mark); rssh 'systemctl reboot' >/dev/null 2>&1
+for _ in $(seq 1200); do console_since $m5 | grep -q "reboot: Restarting system" && break; sleep 0.25; done
+b=""; t5=$SECONDS; while (( SECONDS - t5 < 600 )); do b=$(bootid); [[ -n $b && $b != "$b3" ]] && break; sleep 2; done
+if [[ -z $b || $b == "$b3" ]]; then console_since $m5 >$EV/4-console.txt; shot $EV/4-screen.png; echo "!! 4: no new start"; exit 1; fi
 rssh 'timeout 300 systemctl is-system-running --wait' 2>&1 | tail -1
 rssh 'bash -s' <$CX >$EV/4-collect.txt 2>&1; grep -qx 'tgos.mode=protected' $EV/4-collect.txt || echo "!! 4: not the protected entry"
 rssh 'python3 -I - /sysroot/ostree' <$VC >$EV/4-every-object.txt 2>&1; cat $EV/4-every-object.txt | cut -c1-300

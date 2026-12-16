@@ -66,14 +66,20 @@ for d in sorted((x for x in os.listdir("/proc") if x.isdigit()), key=int):
             print(f"{d} {rd(f'/proc/{d}/comm').strip()} fd {fd} -> {target}")
             for l in locks:
                 print("     " + l)
-print("## the lock files (device major:minor:inode, as /proc/locks writes it)")
+locks = rd("/proc/locks").rstrip()
+print("## the lock files and their lines in /proc/locks (matched by inode: on btrfs stat's device is the subvolume's, not the one")
+print("## /proc/locks writes)")
 for f in ("/sysroot/ostree/lock", "/sysroot/ostree/repo/.lock", "/run/ostree/lock", "/run/bootc.lock", "/run/rpm-ostree.lock"):
     try:
-        s = os.stat(f)
-        print(f"{f}: {os.major(s.st_dev):02x}:{os.minor(s.st_dev):02x}:{s.st_ino}")
+        ino = os.stat(f).st_ino
     except OSError as e:
         print(f"{f}: {e.strerror}")
-print("## /proc/locks"); print(rd("/proc/locks").rstrip())
+        continue
+    hits = [x for x in locks.splitlines() if any(re.fullmatch(rf"[0-9a-f]+:[0-9a-f]+:{ino}", w) for w in x.split())]
+    print(f"{f}: inode {ino}; {len(hits)} line(s) in /proc/locks")
+    for x in hits:
+        print("     " + x)
+print("## /proc/locks"); print(locks)
 print("## lslocks"); print(run(["lslocks", "-u", "-o", "COMMAND,PID,TYPE,MODE,M,BLOCKER,PATH"]))
 print("## fuser -v /sysroot/ostree/lock"); print(run(["fuser", "-v", "/sysroot/ostree/lock"]))
 print("## lsof /sysroot/ostree/lock"); print(run(["lsof", "-n", "/sysroot/ostree/lock"]))
