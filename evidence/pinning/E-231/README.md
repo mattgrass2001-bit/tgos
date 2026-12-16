@@ -7,6 +7,8 @@ no `fsverity` program, so the migration cannot run as written. Case A (below) th
 migration, as an updated PC would: **it does not start.** Case B migrated with ostree's own `ostree admin post-copy`, and case C ran
 steps 5 and 7 after it, a layered package and `systemd.crash_action=reboot`. The initramfs's reproducibility: [repro/](repro/).
 Step 6 (another machine's `.ostree.cfs`): a fresh install gives the same digest ([step6/](step6/)).
+Step 8: the protected start with `systemd.tpm2_measured_os=1` made systemd store a persistent SRK at `0x81000001` in the VM's
+software TPM ([step8/](step8/)).
 
 ## Step 1: the build (question 1)
 
