@@ -62,7 +62,8 @@ check). The tests model both with and without the glued `save_env` line of fact 
 - **No passing check in this start:** on a PC where greenboot's check never finishes (a masked health-check unit, a check that waits
   forever) nothing is counted, as before. Without this guard the count would have kept such a PC on an old version for good, without a
   word (review F3).
-- **A PC without greenboot's GRUB fragment** never counts; there `arm` changes nothing (the real PC's `grub.cfg` was not read).
+- **A PC without greenboot's GRUB fragment** never counts; there `arm` changes nothing. The development PC has the fragment, with
+  the glued line of E-177's fact 2 (E-205, PHYSICAL, [lines](../first-start-report/baseline-0.1.7/grub-cfg-greenboot-lines.txt)).
 
 ## Review and answers
 
@@ -113,5 +114,6 @@ The list that was here, "Not shown: needs a VM", with what [E-204](vm-e204/READM
   **On `dev` since E-227** ([D-113](../../../docs/decisions.md#d-113), KI-117, UNIT, [record](../boot-success-timer/README.md)): a drop-in
   skips Fedora's service where greenboot is installed, so that only greenboot's check ends a count. **[UNTESTED]** in a VM.
 - soft-reboot or kexec into the update: not shown.
-- Whether the real PC's `grub.cfg` contains greenboot's fragment: not read. The VM's does (its last line glued to the end marker, E-177's
-  fact 2), and the count worked with it.
+- Whether the real PC's `grub.cfg` contains greenboot's fragment: **yes**, on the development PC (E-205, PHYSICAL,
+  [lines](../first-start-report/baseline-0.1.7/grub-cfg-greenboot-lines.txt)): lines 72 to 92, the last one glued to the end marker (E-177's fact 2), as in
+  the VM, where the count worked with it. A count on the PC itself was not run.

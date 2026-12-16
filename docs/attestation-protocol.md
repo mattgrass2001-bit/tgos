@@ -418,7 +418,7 @@ preferably by the TPM reset counter in the signed quote. They never trust `agent
 |---|---|---|
 | 0 | met | valid for the pinned key, within its lifetime, and every `--challenge`/`--expect-*` matches |
 | 1 | not met | signature invalid, expired, no valid `expires_at`, or a mismatch |
-| 2 | error or refusal: verifier unreachable, `400`/`429`/`503`, plain `http` not allowed, wrong pinned key (also one in another base64 spelling), malformed answer (also one that cannot be shown: a missing or non-text field, a key twice, nesting too deep, an unpaired surrogate), any unexpected error | the file cannot be read or is not a signed result (also a key twice in an object, nesting too deep or an unpaired surrogate) |
+| 2 | error or refusal: verifier unreachable, `400`/`429`/`503`, plain `http` not allowed, wrong pinned key (also one in another base64 spelling), malformed answer (also one that cannot be shown: a missing or non-text field, a key twice, nesting too deep, an unpaired surrogate), any unexpected error | the file cannot be read or is not a signed result (also a key twice in an object, nesting too deep or an unpaired surrogate), or `--challenge`, `--expect-ak-name` or `--expect-ek-pseudonym` is empty (since 0.1.9; before, an empty one was skipped, KI-137) |
 | 3 | met only on a virtual TPM | not used |
 | 5 | not authenticated: no key pinned | no key pinned |
 

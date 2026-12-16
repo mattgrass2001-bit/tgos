@@ -250,7 +250,12 @@ def cmd_verify_result(args) -> int:
         signed = strict_json_loads(Path(args.file).read_bytes())
         if not isinstance(signed, dict) or not isinstance(signed.get("result"), dict):
             raise ValueError("not a signed attestation result")
-        want_challenge = base64.b64encode(bytes.fromhex(args.challenge)).decode() if args.challenge else None
+        # E-219 review RF-1: an empty expectation (an unset shell variable) was skipped, and the result read as valid
+        for flag, value in (("--challenge", args.challenge), ("--expect-ak-name", args.expect_ak_name),
+                            ("--expect-ek-pseudonym", args.expect_ek_pseudonym)):
+            if value is not None and not value.strip():
+                raise ValueError(f"{flag} is empty, so it would check nothing")
+        want_challenge = base64.b64encode(bytes.fromhex(args.challenge)).decode() if args.challenge is not None else None
     except (OSError, ValueError) as exc:
         print(f"cannot check {args.file}: {exc}", file=sys.stderr)
         return EXIT_ERROR

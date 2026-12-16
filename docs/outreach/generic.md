@@ -2,7 +2,7 @@
 
 **Draft, 2026-12-15. Not sent.** For: an anti-cheat vendor or game publisher, `[recipient: to fill in]`. From: the TGOS
 project, `[sender and contact address: to fill in]`. Repository:
-[github.com/mattgrass2001-bit/tgos](https://github.com/mattgrass2001-bit/tgos) (public, no licence yet). Each "E-" number
+[github.com/mattgrass2001-bit/tgos](https://github.com/mattgrass2001-bit/tgos) (public, Apache-2.0). Each "E-" number
 is a row in its [DEVELOPMENT.md](../../DEVELOPMENT.md); each "KI-" number is in [known-issues.md](../known-issues.md).
 Briefs for Epic and BattlEye are next to this one.
 
@@ -28,7 +28,7 @@ runs on Linux. We want to learn which evidence would matter to you, and which ga
 - **A check with 14 counted rules** (`tgos status` on the PC, and remote attestation): Epic's published EAC Linux v2
   requirements as 12 checks, a reject list for command-line words that weaken the platform, and TGOS's own runtime
   hardening. Anything failed, unknown or missing gives `not_met`.
-- **Facts outside the verdict, in 0.1.8 (not released):** the TPM's type; TPM firmware and keys on public lists of
+- **Facts outside the verdict, in 0.1.8 (released on 2026-12-15):** the TPM's type; TPM firmware and keys on public lists of
   faulty ones (versions named by AMD and Activision, ST's TPM-Fail versions, faulTPM on AMD Zen 1 to 3, ROCA keys; not
   TPM-Fail on Intel PTT); and a BIOS dated before 2025 on a chipset that its maker listed for the pre-boot DMA flaw CERT
   VU#382314 (UNIT, E-102, E-103; KI-71, KI-72).
@@ -78,13 +78,14 @@ Levels: **PHYSICAL** (real hardware, evidence linked), **VIRTUAL** (a lab VM wit
 - **One PC, one TPM type** (Intel PTT). AMD fTPM, discrete TPMs, NVIDIA cards and a second PC never ran (KI-36).
 - **TGOS's check during the start says `not_met` on that PC**, at every start of 0.1.7 (9 of 9): the boot splash still
   holds `CAP_SYS_RAWIO` when PM-2 counts it (KI-01). Repeated after the login of the first start, the same check said
-  `met`; later starts were not checked again. The fix is in 0.1.8, which is not released.
+  `met`; later starts were not checked again. The fix is in 0.1.8, released on 2026-12-15, which has not yet started
+  on that PC.
 - **What boots is not pinned.** An older kernel signed by a well-known key passes, and the initrd, `/usr` and `/etc` are
   not measured (KI-29).
 - **No anti-cheat's server has been seen in a record judging a TGOS PC**, beyond letting it play (for Epic: KI-33).
-- **Faults in TGOS's own check in the released version 0.1.7:** one critical, where an enrolled key with a crafted owner
+- **Faults in TGOS's own check in the versions up to 0.1.7:** one critical, where an enrolled key with a crafted owner
   GUID read as the Universal Blue key (KI-47), and 19 found by an audit, two of them critical (KI-60 to KI-69). The fixes
-  are in 0.1.8, not released, at level UNIT; some residuals stay open (KI-62, KI-68).
+  are in 0.1.8, released on 2026-12-15, at level UNIT; some residuals stay open (KI-62, KI-68).
 - **TGOS's update-signing keys** sign update images only, not the boot chain. Both are on the development PC, and the
   main key is also a GitHub secret (KI-13, KI-14).
 

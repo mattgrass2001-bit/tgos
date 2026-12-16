@@ -11,8 +11,8 @@ there in Protected Gaming Mode, each in its own EAC session, with no violation a
 for a public service. What each anti-cheat asks of a PC, and what TGOS still lacks:
 [docs/anti-cheat-trust-gap.md](docs/anti-cheat-trust-gap.md). Short briefs for vendors, not sent yet:
 [docs/outreach/](docs/outreach/README.md). TGOS asks vendors for information and decisions, never for an exception.
-Weaknesses go to a private report ([SECURITY.md](SECURITY.md)). The repository has no licence yet
-([KI-16](docs/known-issues.md#open-decisions)).
+Weaknesses go to a private report ([SECURITY.md](SECURITY.md)). The repository is under the Apache License 2.0
+([licence](#licence)).
 
 ## What version 0.1.8 is, and is not
 
@@ -105,7 +105,7 @@ Weaknesses go to a private report ([SECURITY.md](SECURITY.md)). The repository h
   0.1.6; git has only their checksum files. The ISO of 0.1.8, `tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso` (SHA-256 `84d4999516961606bf7b9a962fd7936f8fd8a6a849fe54b363fc2c32f206a2a2`,
   [build record](evidence/M4/0.1.8/iso/artifacts.txt)), was built and installed in the release run (VIRTUAL) and is not published either. If your copy does not have it, [build it](#build-a-release-lab). A PC with stock
   Bazzite can switch to TGOS instead ([guide §2.1](docs/install-and-recovery.md#21-from-an-installed-bazzite-instead-of-the-iso),
-  **[UNTESTED]**). The project has no licence yet.
+  **[UNTESTED]**).
 
 ## What it consists of
 - **Base:** a bootc image derived from Bazzite (Universal Blue), pinned by digest. Microsoft UEFI CA → Fedora shim →
@@ -159,8 +159,9 @@ Weaknesses go to a private report ([SECURITY.md](SECURITY.md)). The repository h
 | [.github/](.github) | The workflow and scripts for publishing on GitHub: build both images again, compare their digests with `release/tested-images.json`, sign them, move `stable` (where the publication stands: DEVELOPMENT.md section 5a) |
 | [tests/](tests) | Unit tests and the [security suite](tests/system/securitysuite) (35 system tests; [0.1.7 report](evidence/M6/tgos-dev-0.1.7/security-report.md): 30 pass, 5 cannot be run in a VM lab) |
 | [bench/](bench) | Compatibility and performance test framework |
-| [docs/research-report.md](docs/research-report.md), [research/](research) | Research R1–R9 with sources |
+| [docs/research-report.md](docs/research-report.md), [research/](research) | Research R1–R9 with sources, and the feasibility note on pinning the deployment ([deployment-pinning.md](research/deployment-pinning.md)) |
 | [evidence/](evidence) | Raw outputs behind the claims |
+| [LICENSE](LICENSE), [NOTICE](NOTICE) | The Apache License 2.0, and the files that are other people's and keep their own terms |
 
 ## Quick start (lab)
 The lab is one container with Fedora 45 and every program that the scripts need. Nothing is installed on the PC, which may run TGOS
@@ -201,3 +202,10 @@ the image and the ISOs alone, and how long each step took: [docs/build-and-test.
 Virtual results are labelled virtual; runtime self-reports never turn a measured failure into a pass; a result is
 only "authenticated" against a pinned verifier key; no game is called supported because its executable launches;
 publisher-dependent blockers are documented, not worked around.
+
+## Licence
+TGOS is under the Apache License, Version 2.0: [LICENSE](LICENSE). Copyright 2026 The TGOS Authors. The owner chose it
+on 2026-12-15 ([D-098](docs/decisions.md#d-098)). Some files in this repository are other people's and keep
+their own terms; [NOTICE](NOTICE) lists them. The images built from it hold Bazzite's and Fedora's software under its own
+licences, and the names and logos of Fedora and Bazzite in the image are still an open question
+([KI-16](docs/known-issues.md#open-decisions)).

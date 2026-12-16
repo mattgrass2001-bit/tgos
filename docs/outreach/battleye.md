@@ -2,7 +2,7 @@
 
 **Draft, 2026-12-15. Not sent.** For: BattlEye Innovations, and the publishers of BattlEye titles that are not open on
 Linux. From: the TGOS project, `[sender and contact address: to fill in]`. Repository:
-[github.com/mattgrass2001-bit/tgos](https://github.com/mattgrass2001-bit/tgos) (public, no licence yet). Each "E-" number
+[github.com/mattgrass2001-bit/tgos](https://github.com/mattgrass2001-bit/tgos) (public, Apache-2.0). Each "E-" number
 is a row in its [DEVELOPMENT.md](../../DEVELOPMENT.md); each "KI-" number is in [known-issues.md](../known-issues.md).
 
 ## In short
@@ -51,13 +51,14 @@ that such a decision can rest on more than the name "Linux". The decision stays 
 - **One PC, one TPM type** (Intel PTT). AMD fTPM, discrete TPMs, NVIDIA cards and a second PC never ran (KI-36).
 - **TGOS's check during the start says `not_met` on that PC**, at every start of 0.1.7 (9 of 9): the boot splash still
   holds `CAP_SYS_RAWIO` when PM-2 counts it (KI-01). Repeated after the login of the first start, the same check said
-  `met`; later starts were not checked again. The fix is in 0.1.8, which is not released.
+  `met`; later starts were not checked again. The fix is in 0.1.8, released on 2026-12-15, which has not yet started
+  on that PC.
 - **No deny-list for vulnerable but validly signed kernels or modules** (the counterpart of `BE-3`): TGOS accepts an older
   kernel that a well-known key signed (KI-29), and IMA measures module loads that the verifier does not judge.
 - **No hypervisor-enforced kernel integrity** like Windows' HVCI. Bare-metal Linux has nothing like it upstream.
-- **Faults in TGOS's own check in the released version 0.1.7:** one critical, where an enrolled key with a crafted owner
+- **Faults in TGOS's own check in the versions up to 0.1.7:** one critical, where an enrolled key with a crafted owner
   GUID read as the Universal Blue key (KI-47), and 19 found by an audit, two of them critical (KI-60 to KI-69). The fixes
-  are in 0.1.8, which is not released, at level UNIT; some residuals stay open (KI-62, KI-68).
+  are in 0.1.8, released on 2026-12-15, at level UNIT; some residuals stay open (KI-62, KI-68).
 
 ## What we ask
 

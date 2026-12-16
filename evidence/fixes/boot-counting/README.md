@@ -34,7 +34,8 @@ THEORETICAL: read in greenboot's, bootupd's and GRUB's source, together with lab
    ([example](../../M5/0.1.8/handoff-8c/vectors-7.3.6/tgos-dev-protected/eventlog.yaml), line 915). The 0.1.8 VM still had it, so an
    update does not rewrite the static `grub.cfg` (VIRTUAL). Which PCs carry the line depends on the greenboot that wrote their
    `grub.cfg`; v0.16.6 and v0.16.7 end the fragment with a newline. The real PC was not checked (a read-only
-   `grep -n "save_env boot_success" /boot/grub2/grub.cfg` would tell). Today this changes nothing: greenboot writes `boot_success`
+   `grep -n "save_env boot_success" /boot/grub2/grub.cfg` would tell). *Later, 2026-12-15:* the development PC has the glued line, as
+   the lab VMs do, in lines 72 to 92 of its `grub.cfg`, the same lines as in E-204's VM (E-205, PHYSICAL, [lines](../first-start-report/baseline-0.1.7/grub-cfg-greenboot-lines.txt)). Today this changes nothing: greenboot writes `boot_success`
    itself (fact 4). It matters for anything that arms the counter while grubenv still says `boot_success=1` (see the end).
 3. **greenboot writes `boot_counter` in one place only.** `set_boot_counter_at` in `grub.rs` writes it, and refuses when a counter
    exists. It is called once, in the health check's failure branch, when no counter exists yet ("First health check failure"). Then
@@ -110,4 +111,5 @@ New: KI-115 (a new kernel that this PC does not trust) and KI-116 (the never-wri
   grubenv still says `boot_success=1` from the last good start. It must not arm the counter for an update whose finalization is locked.
   This changes the boot path and needs a decision and a VM run. The cost: four starts that do not reach the end of the health check,
   for whatever reason, also bring the previous version back.
-- The real PC's `grub.cfg` (fact 2) was not read.
+- The real PC's `grub.cfg` (fact 2) was not read. *Later, 2026-12-15:* read on the development PC, read-only: it has greenboot's
+  counting lines and the glued line of fact 2 (E-205, PHYSICAL, [record](../first-start-report/baseline-0.1.7/README.md)).

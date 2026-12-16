@@ -1,0 +1,2 @@
+# sudo sh state-check.sh before and after the report (2026-12-15 22:46 UTC), saved outside the repository and compared:
+# diff before.txt after.txt: no output, exit 0. The outputs (TPM handle numbers, checksums of boot files) are not kept.

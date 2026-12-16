@@ -122,6 +122,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-089](#d-089) | Before greenboot's check, TGOS clears greenboot's update trigger when the update it names never reached the boot menu (amends D-086) | accepted | 2026-12-15 |
 | [D-095](#d-095) | What publishers say about Secure Boot, a TPM or attestation is recorded per title, with its source, and changes no status | accepted | 2026-12-15 |
 | [D-096](#d-096) | `tgos games` shows the publishers' statements and points to `tgos status`; the dashboard puts this PC's checks next to each, never green unless measured here on a physical PC | accepted | 2026-12-15 |
+| [D-097](#d-097) | The upstream proposals of roadmap task 8 are RFC kernel patches: a lockdown gate on switching IOMMU groups to identity, and an IMA record of the IOMMU state, after a fix for a crash that their tests found | accepted | 2026-12-15 |
+| [D-098](#d-098) | The repository is under the Apache License 2.0, copyright "The TGOS Authors"; other people's files keep their own terms | accepted (the owner's choice) | 2026-12-15 |
 | [D-105](#d-105) | A CA that carries DICE evidence issues EK certificates only with the EK purpose, or under Intel's own anchors | accepted (narrows D-042's accepted risk 1); UNIT | 2026-12-15 |
 | [D-106](#d-106) | The verdict counts K-10 on TGOS protected boots: the kernel and the initrd of a published release, by PCR 4 and PCR 9 digests | accepted; UNIT and VIRTUAL vectors | 2026-12-15 |
 | [D-107](#d-107) | A firmware log that does not replay in a PCR the policy never reads still fails MB-1, but no longer hides the other checks | accepted; UNIT | 2026-12-15 |
@@ -130,6 +132,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-111](#d-111) | `ujust tgos-updates status` says in words what updates do on this PC, and changes nothing | accepted; UNIT | 2026-12-15 |
 | [D-112](#d-112) | TGOS starts greenboot's count of starts at the shutdown that writes an update into the boot menu, so that a first start that never reaches the health check is counted too | accepted; UNIT; VIRTUAL (E-204, one lab VM run); not on a PC | 2026-12-15 |
 | [D-113](#d-113) | Where greenboot is installed, only greenboot's health check says that a start went well: Fedora's two-minute boot-success timer does not run | accepted; UNIT, VM run pending | 2026-12-15 |
+| [D-115](#d-115) | Pin the deployment on protected boots with TGOS's own initramfs: fs-verity required and the composefs digest measured into PCR 11 between systemd's initrd barriers (option B of the feasibility note) | proposed; THEORETICAL, the VM prototype decides | 2026-12-15 |
 
 ## Records
 
@@ -1417,7 +1420,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 
 **Vendors get short briefs; the long submission is their annex, and nothing is sent without the owner**
 
-- **Status:** accepted (drafts). Sending stays the owner's decision (D-018, KI-17), after a licence (KI-16).
+- **Status:** accepted (drafts). Sending stays the owner's decision (D-018, KI-17). The licence it waited for was chosen on 2026-12-15 ([D-098](#d-098)).
 - **Decided:** 2026-12-15, on the coordinator's request for a vendor-engagement packet.
 - **Context:** [vendor-submission.md](vendor-submission.md) (2026-12-11) is a long technical document for Epic, with a short
   section for other vendors. Since then Fortnite became `fully_verified` (E-122), and an audit found faults in the released
@@ -2870,7 +2873,7 @@ Open decisions that only the project's owner can take are not recorded here unti
     old entry's check passes and clears the count, and the next start is the hanging entry again, without a count. Not worse than
     before.
   - A PC on which greenboot's check never passes gets no count, as before. A PC whose `grub.cfg` lacks greenboot's fragment never
-    counts.
+    counts. The development PC has the fragment, with fact 2's glued line (E-205, PHYSICAL).
   - The way back after a failed check keeps its four starts. That the whole chain works at a real shutdown and start is
     **[UNTESTED]**: no VM has run it ([record](../evidence/fixes/count-starts/README.md), "Not shown"). *Later, 2026-12-15:* seen in a
     lab VM (E-204, VIRTUAL, [record](../evidence/fixes/count-starts/vm-e204/README.md)): `arm` ran after greenboot's `ExecStop=` within the 15 s stop timeout, four starts that
@@ -2988,6 +2991,86 @@ Open decisions that only the project's owner can take are not recorded here unti
   `test_a_malformed_statement_is_left_out`, `test_a_statement_from_another_list_cannot_reach_the_terminal_with_control_characters`,
   `test_this_pc_is_green_only_on_a_physical_pc_measured_by_the_root_helper` and others),
   [record](../evidence/games-trust-display/README.md), [review](../evidence/games-trust-display/review-REPORT.md).
+
+### D-097
+
+**The upstream proposals of roadmap task 8 are RFC kernel patches: a lockdown gate on switching IOMMU groups to identity, and an IMA record of the IOMMU state, after a fix for a crash that their tests found**
+
+- **Status:** accepted (drafts; sending is the owner's decision).
+- **Decided:** 2026-12-15 (E-109).
+- **Context:** Roadmap task 8 asks for two proposals: a lockdown gate for changing IOMMU domain types (threat-model R2) and a
+  measured event that says the IOMMU is active (KI-30: run-time states are reported by the attester, not measured). TGOS
+  closes R2 only in a running Protected Gaming Mode boot, by dropping `CAP_SYS_RAWIO` (D-015), and nothing measured says
+  what the IOMMU does. A proposal in words is easy to ignore; a patch that builds and was tried is what kernel
+  maintainers review.
+- **Decision:** Three patches against v7.4-rc7, sent as one RFC series
+  ([draft](upstream/iommu-lockdown-and-measurement.md)). (1) A fix: the type file's store checks the group's default
+  domain again under the group's mutex, because the default domain is freed when the last device leaves the group, and a
+  `DMA-FQ` write that raced with that removal oopsed unpatched v7.4-rc7 (3 of 3 stress runs). It has a `Fixes:` tag and
+  goes first, so that it can be taken alone. (2) A lockdown reason `LOCKDOWN_UNRESTRICTED_DMA` in the integrity class,
+  checked before `capable()` when a group is switched to `identity`. The generic name and the order follow the review of
+  the 2021 VFIO no-IOMMU lockdown patch. (3) IMA critical data with the label `iommu`: one text line per PCI device with
+  its group and default domain type, the configured default, the number of IOMMUs, and counts of devices without a group
+  and of devices not known to be translated. It is taken at the end of the iommu core's initcalls (which wait for it),
+  and again from a work item after each change to a group's type, each PCI device added to or removed from the bus or a
+  group, and each IOMMU registered or unregistered. Each record has a sequence number, because IMA drops a record equal
+  to an earlier one; a write that does not change the type adds no record. A short record with another event name
+  stands in for one that does not fit or cannot be allocated. The patches carry no `Signed-off-by`: the kernel's rules
+  let only a person certify the DCO, and the owner sends them or not. Each changelog and the cover letter say that an AI
+  assistant wrote them.
+- **Rejected alternatives and why:** (1) Refusing every write to the type file under lockdown: `DMA` makes a group
+  safer, and `DMA-FQ` is x86's default, so maintainers would have no reason to accept it. Whether `DMA-FQ` should be
+  refused is asked in the cover letter instead. (2) Refusing `auto` too, as the first version did: the review showed
+  that `auto` gives the type the group had at boot, which a remove and rescan of its device gives anyway, so refusing it
+  protects nothing. (3) A reason named after the type file (for example `LOCKDOWN_IOMMU_DOMAIN`): VFIO's no-IOMMU mode is
+  the same risk, and its review asked for a generic name. (4) Taking the record inside the type file's store, as the
+  first version did: the walk over the groups can drop a group's last reference, which removes the group's sysfs files
+  while one of them is being written; the review made it hang. (5) A measured event from user space (`TGOS-MB-4`,
+  through `systemd-pcrextend` in the initrd): it says what a program read, once, and cannot see a change after boot. The
+  kernel sees every change. (6) A firmware or boot-loader event: it cannot know what the kernel did with the IOMMU.
+  (7) A record of only "IOMMU on or off": a verifier needs to know which devices are left untranslated (identity groups,
+  devices with no group, VFIO's no-IOMMU mode), as the Intel platform opt-in can leave internal devices identity mapped
+  (R6 F9). (8) Folding the fix into the lockdown patch: a bug fix that can go to the stable kernels should not wait for
+  an RFC.
+- **Consequences:** Nothing changes for TGOS until a kernel with the patches ships in Fedora and Bazzite. Then the type
+  file would be locked by lockdown, which the measured command line proves, and not only by the unit that drops
+  `CAP_SYS_RAWIO`. The drop stays needed: VFIO's no-IOMMU mode works under lockdown and needs only that capability (run L
+  of E-109); patch 3 records it, patch 2 does not refuse it. The verifier could judge IO-1 and `TGOS-IO-3` from the
+  record. The record does not follow domains that drivers attach (VFIO, iommufd), devices on other buses, or per-IOMMU
+  settings; the cover letter says so. Sending is in the owner's table of [roadmap.md](roadmap.md#waiting-for-the-owner).
+- **Evidence:** [record](../evidence/upstream-iommu-2026-12-15/README.md), [patches](upstream/patches/iommu-2026-12-15/).
+
+### D-098
+
+**The repository is under the Apache License 2.0, copyright "The TGOS Authors"; other people's files keep their own terms**
+
+- **Status:** accepted. The owner chose it.
+- **Decided:** 2026-12-15, by the owner, after a comparison of the options (an engineering reading of the licence texts, not
+  legal advice).
+- **Context:** The repository has been public since 2026-12-10 without a licence, so nobody could reuse its code, and the vendor
+  briefs waited for one ([D-049](#d-049), KI-16). The comparison weighed four licences against what TGOS is: a derivative of Bazzite
+  and Universal Blue, whose own repositories are under Apache-2.0, with an attestation agent and a verifier that an anti-cheat
+  vendor might want to read, test or reuse in its own service.
+- **Decision:** `LICENSE` holds the Apache License 2.0, word for word as the Apache Software Foundation publishes it (the same text
+  as Bazzite's `LICENSE` apart from a leading blank line). The copyright line is "Copyright 2026 The TGOS Authors", in `NOTICE`:
+  it names the people who wrote the repository's files and keeps personal names out of a public repository. `NOTICE` also lists the
+  files that are other people's and keep their own terms: `data/tpm-roots/` (Microsoft's and AMD's certificates),
+  `data/wellknown-keys/`, `tests/fixtures/secureboot-certs/`, `tests/fixtures/secureboot-dbx/` (BSD-2-Clause-Patent; the
+  generated `src/tgos/status/dbxlist.py` comes from it), `tests/fixtures/shim/`, `evidence/fetched/`, and the kernel patches in
+  `docs/upstream/patches/` with the kernel test change of [D-097](#d-097) (GPL-2.0-only, the kernel's licence, as every patch
+  sent to the kernel must be).
+- **Rejected alternatives and why:** (1) MPL-2.0: it keeps changes to TGOS's own files open, but a file-level copyleft is a new
+  question for every vendor's lawyers, and TGOS asks vendors to read and reuse its verifier. (2) MIT: short, but without the explicit
+  patent licence that Apache-2.0 gives, which matters for attestation code. (3) GPL-3.0: a vendor could not put TGOS's agent or
+  verifier code into a closed client or service, and many companies' rules forbid it outright. (4) No licence, only public: nobody
+  may reuse the code, which defeats the outreach.
+- **Consequences:** The vendor briefs and the submission say "Apache-2.0". Files have no SPDX headers yet; the licence covers the
+  repository through `LICENSE`. A BPF or kernel file, if TGOS ever ships one, needs a GPL-compatible licence of its own (R6-15).
+  Not settled by this decision: the names and logos of Fedora and Bazzite in the image (KI-16 stays open for them); what the
+  published images owe as source for the GPL software in them; whether text and code written with AI assistants carry copyright
+  at all (the US Copyright Office's report of 2025-01-29 says purely AI-generated material does not), which affects how much of the
+  repository the licence can grant, not whether it may be used.
+- **Evidence:** [LICENSE](../LICENSE), [NOTICE](../NOTICE); the owner's answer of 2026-12-15 is outside the repository.
 
 ### D-105
 
@@ -3202,3 +3285,51 @@ Open decisions that only the project's owner can take are not recorded here unti
   planted faults caught.
 - **Evidence:** [record](../evidence/fixes/verifier-disk/README.md), [review](../evidence/fixes/verifier-disk/review/REPORT.md);
   `tests/test_verifier_disk.py`.
+
+### D-115
+
+**Pin the deployment on protected boots with TGOS's own initramfs: fs-verity required, and the composefs digest measured into PCR 11 (2026-12-15)**
+
+- **Status:** proposed. THEORETICAL. The prototype in the lab VM decides; until then nothing in the image, the verifier or
+  the verdict changes.
+- **Decided:** 2026-12-15 (E-230), after the owner asked for a way around the upstream gaps of R10.
+- **Context:** K-10 pins the kernel and the initrd on TGOS protected boots ([D-106](#d-106)), but not what the initrd
+  mounts. The 0.1.8 initrd mounts composefs without fs-verity, and the command line cannot switch verity on
+  ([note](../research/deployment-pinning.md), [evidence](../evidence/pinning/README.md)).
+- **Decision (proposed):** option B of the note.
+  1. TGOS builds its own initramfs: Bazzite's dracut configuration and one TGOS module.
+  2. The image's `prepare-root.conf` asks for verity, so ostree writes every file's digest into the composefs image when
+     it deploys. The initrd keeps Bazzite's `enabled = yes`. On `tgos.mode=protected` boots only, the module writes
+     `/etc/ostree/prepare-root.conf` with `enabled = verity`.
+  3. A unit computes the composefs image's fs-verity digest from its content. It measures
+     `tgos-deployment:composefs-verity:sha256:<digest>` into PCR 11 with `systemd-pcrextend`. It runs between
+     `enter-initrd` and `leave-initrd`, under `measured-os`, with `FailureAction=reboot-force`. Verity mode does not
+     check the image file itself, so this measurement is what pins it.
+  4. The initrd's emergency units cap PCR 11 before the shell starts.
+  5. The protected entry gets `systemd.tpm2_measured_os=1`. K-6 counts `ostree.prepare-root.composefs=`, `composefs=`
+     and `composefs.digest=` there.
+  6. A verifier check, K-11, requires exactly `enter-initrd`, the TGOS event and `leave-initrd` in PCR 11. It compares
+     the digest with a published list. It is shown and not counted until it has run on a real PC.
+- **Rejected alternatives and why:**
+  1. Signed composefs with a per-build key: the config applies to every boot of the deployment. A PC with layered
+     packages would not boot at all, and the derived images would need a new, signing release pipeline.
+  2. bootc's composefs-native backend with a UKI: it needs a fresh install, has no layering and is still experimental, and
+     a signed UKI was rejected ([D-019](#d-019)).
+  3. IMA `ima_policy=tcb`: it hashes game files on first use, and its log grows with every file and carries home-directory
+     paths.
+  4. Measuring from the real root (after the switch): the code that measured would be part of what it measures.
+- **Consequences:**
+  - D-106's build rule "the boot payload is unchanged" becomes "the kernel is unchanged and the initrd is this build's".
+  - PCs need fs-verity switched on for their existing ostree objects before a protected boot can use verity.
+  - `/etc`, `/var` and runtime root stay open (R10).
+  - Whether a PC with layered packages may use Protected Gaming Mode is the owner's decision.
+- **Review:** an independent agent read the note against the sources and the 0.1.8 initrd. It confirmed the facts about
+  the command line, the config order and the password-less shell. It found 14 points (PF-1 to PF-14), all folded into
+  the note:
+  - verity mode does not check the composefs image itself;
+  - the emergency path runs `emergency.service`, and isolating it measures `leave-initrd` before the shell;
+  - `rd.shell=0` in the initrd is overridden by the command line;
+  - `composefs=` starts bootc's root setup;
+  - turning on fs-verity later does not rewrite old images.
+- **Evidence:** [note](../research/deployment-pinning.md), [evidence](../evidence/pinning/README.md),
+  [review](../evidence/pinning/review/REPORT.md).

@@ -44,6 +44,24 @@ FAULTS = [
        "except (ValueError, KeyError) as exc:\n            raise VerifierError(f\"malformed evidence")]),
     ("F10 EK certificate: an unreadable extension list raises out of the check", "tgos/tpm/ekcert.py",
      [("    except ValueError as exc:   # the leaf is not signed-checked yet", "    except KeyError as exc:   # the leaf is not signed-checked yet")]),
+    # E-219: the relying party's side, `tgos verify-result`
+    ("F11 verify-result: the Ed25519 signature not checked", "tgos/verifier/service.py",
+     [('        pub.verify(strict_b64decode(signed["signature"]), canonical(signed["result"]))', "        pass")]),
+    ("F12 verify-result: the embedded key not compared with the pinned one", "tgos/verifier/service.py",
+     [("            if not hmac.compare_digest(embedded, want):", "            if False:")]),
+    ("F13 strict JSON: a key twice accepted (the last value wins)", "tgos/evidence.py",
+     [("object_pairs_hook=_one_value_per_key, parse_float", "parse_float")]),
+    ("F14 strict base64: another spelling of the same bytes accepted", "tgos/evidence.py",
+     [("    if n:\n        last = text[-4:]", "    if False:\n        last = text[-4:]")]),
+    ("F15 strict JSON: nesting too deep raises RecursionError", "tgos/evidence.py",
+     [("    except RecursionError:\n        raise ValueError(\"JSON document is nested too deeply\")",
+       "    except KeyError:\n        raise ValueError(\"JSON document is nested too deeply\")")]),
+    ("F16 verify-result: an empty --challenge or --expect-* skipped (the bug review RF-1 of E-219 found)", "tgos/cli.py",
+     [("            if value is not None and not value.strip():", "            if False:")]),
+    ("F17 verify-result: an expired result counts as current", "tgos/verifier/service.py",
+     [("    if now > expires:", "    if False:")]),
+    ("F18 verify-result: a result without a valid lifetime passes", "tgos/cli.py",
+     [('    elif lifetime != "valid":', '    elif False:')]),
 ]
 TEST = "tests/test_fuzz_regression.py"
 
