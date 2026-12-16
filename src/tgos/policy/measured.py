@@ -309,7 +309,11 @@ class MeasuredBoot:
     kernel_cmdline_events: int = 0            # PCR 8 bodies that are (or look like) a kernel command line
     kernel_loads: int = 0                     # GRUB 'linux' commands measured in PCR 8
     kernel_image: str = ""                    # image argument of the paired GRUB 'linux' command (digest-bound)
-    initrd_images: list[str] = field(default_factory=list)   # files of the GRUB 'initrd' command after it (digest-bound)
+    initrd_images: list[str] = field(default_factory=list)   # arguments of the GRUB 'initrd' command after it, verbatim
+                                                             # (digest-bound; KI-147: none is dropped or unwrapped)
+    # KI-147: the GRUB commands measured in PCR 8 after the paired kernel command line, in order (None for a measurement
+    # whose string is unknown). K-10 requires exactly one, the 'initrd' command (bootfiles.initrd_command_problem).
+    after_kernel_commands: list[str | None] = field(default_factory=list)
     grub_files: list[tuple[str, str]] = field(default_factory=list)   # (path, sha256) measured into PCR 9
     pcr9_foreign: list[str] = field(default_factory=list)    # PCR 9 events GRUB never logs (EFI-stub tags); labels only
     # D-106 (K-10): (event index, SHA-256 hex) of every PCR 9 extension in log order, whatever its logged type: what
@@ -751,19 +755,22 @@ def _cmdline_like(body: str) -> bool:
 
 
 def _initrd_files(bodies: list[str | None]) -> list[str]:
-    """Files of the last GRUB 'initrd' command among `bodies` (the PCR 8 commands after the kernel load; a later initrd
-    command replaces an earlier one). GRUB measures a command as its words joined by single spaces, and a 'newc:NAME:PATH'
-    component opens PATH (grub-core/loader/linux.c grub_initrd_init)."""
-    files: list[str] = []
+    """Arguments of the last GRUB 'initrd' command among `bodies` (the PCR 8 commands after the kernel load; a later
+    initrd command replaces an earlier one), verbatim. GRUB measures a command as its words joined by single spaces.
+
+    KI-147 (audit 2026-12-16, B-1 to B-3): every argument is kept as written. GRUB's 'initrd' takes no options; it opens
+    every argument as a file, and when one fails the command fails and the kernel starts without an initrd, after the
+    earlier files were already measured. An argument that starts with '-' is therefore one more file, not an option. A
+    'newc:NAME:PATH' component is not unwrapped: Fedora's x86_64 EFI loader (grub-core/loader/i386/efi/linux.c) opens the
+    whole word as a file name, and upstream's (grub-core/loader/linux.c grub_initrd_init) puts PATH into an archive as
+    one file named NAME, so the kernel does not unpack it as its initrd. K-10 (bootfiles.initrd_command_problem) refuses
+    an argument that is not a file name, and any command but one 'initrd' after the kernel's command line."""
+    args: list[str] = []
     for body in bodies:
         word, _, rest = (body or "").partition(" ")
         if word in GRUB_INITRD_LOADS:
-            files = []
-            for arg in (a for a in rest.split(" ") if a and not a.startswith("-")):
-                if arg.startswith("newc:") and ":" in arg[5:]:
-                    arg = arg[5:].split(":", 1)[1]
-                files.append(arg)
-    return files
+            args = rest.split(" ") if rest else []
+    return args
 
 
 def _pcr9_label(ev: tcg.Event) -> str:
@@ -808,6 +815,7 @@ def _pcr8_grammar(log: tcg.EventLog, mb: MeasuredBoot) -> None:
                 mb.bootloader = "grub"
                 mb.kernel_image = argv[0]   # the file GRUB's 'linux' opened (and measured into PCR 9 under this name)
                 mb.initrd_images = _initrd_files(bodies[i + 2:])
+                mb.after_kernel_commands = list(bodies[i + 2:])
         else:
             mb.anomalies.append(f"#{seq[i].index}: GRUB '{word}' kernel load is not immediately followed in PCR 8 by its "
                                 "kernel command line - booted command line unknown")
