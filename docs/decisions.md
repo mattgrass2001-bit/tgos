@@ -3416,7 +3416,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Context:** until now the verifier checked no revocation. The stated defence against a CA whose key leaked was to take
   that CA out of `data/tpm-roots` (D-043, D-044, threat model 4.2). That does not stop a TPM that sends a copy of the CA
   in its own chain: the anchor above it still issues it, and the path is accepted. The makers publish CRLs at the
-  addresses their certificates name. 122 could be fetched (119 distinct and readable). Their 182 entries revoke 3 stored
+  addresses their certificates name. 122 could be fetched (95 distinct and readable with every `cryptography` release). Their 182 entries revoke 3 stored
   issuing CAs (Nationz's first certificates of its CAs 001 to 003, re-issued under the same keys) and 179 certificates
   that are not stored (178 under Microsoft's TPM root, 1 under Infineon's ECC root). The 85 CRLs of issuing CAs revoke no
   EK certificate.
@@ -3425,7 +3425,8 @@ Open decisions that only the project's owner can take are not recorded here unti
     its issuer's key and, where a stored CA of the CRL's issuer name holds that key, that name. `tools/tpm_roots.py
     add-crl` writes it. It reads a CRL only if a stored CA's key verifies the CRL's signature. It refuses delta,
     indirect and reason-partitioned CRLs, unknown critical extensions, a CRL dated after its fetch, an older CRL from the
-    same address, and an issuer key that is neither RSA nor EC.
+    same address, an issuer key that is neither RSA nor EC, and an empty list where RFC 5280 asks for at least one
+    element (NSING's and Nations Technologies' CRLs: `cryptography` 51 refuses them, 50 reads them).
   - The verifier reads the list of the trust set that covers the directories it is given, without a flag, and says at
     start whether it has one. A certificate counts as revoked when an entry has its serial number, the entry's key
     verifies its signature, and the entry's name (if it has one) is the certificate's issuer, as DER or as text.
