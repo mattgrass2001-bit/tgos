@@ -60,4 +60,4 @@ An independent review of these records found 8 points, all confirmed and changed
 ## Not shown
 
 One start and one attestation. A verifier on another machine (the verifier ran on the PC it judged). D-123's refusal and D-107's
-handling (neither had anything to act on). A PC whose GRUB uses `gfxterm` or `normal_exit` (the lab case E-252 is queued).
+handling (neither had anything to act on). A PC whose GRUB uses `gfxterm` or `normal_exit` (E-252 entered GRUB's two paths in a lab VM, VIRTUAL, [record](../../fixes/audit4/lab/README.md); not on a PC).
