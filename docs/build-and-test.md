@@ -509,11 +509,25 @@ As for 0.1.7 on 2026-12-10 ([record](../evidence/M4/0.1.7/github-publish.txt), E
    For 0.1.7, run 48599177880 signed both images; its jobs' lines run from 16:57 to 17:13 UTC. The tags of 0.1.6 and 0.1.7 were
    each moved once, to a commit that fixed the publishing scripts or the workflow (E-054, E-059). That is no longer possible:
    a fault in the tagged commit now needs a new commit and a new version.
-4. Try the version on one PC: `sudo bootc switch --enforce-container-sigpolicy ghcr.io/OWNER/tgos:VERSION`
+4. Add the release to `data/reference/boot-files.json` on `dev` before `stable` moves (step 6): a verifier that does not
+   know a PC's release gives `not_met` (K-10). Read each image by its digest in `release/tested-images.json`, never by a tag,
+   and record that digest as published:
+
+   ```
+   python3 -I tools/bootfiles.py add --image tgos --release VERSION --base DESKTOP_BASE \
+     --registry ghcr.io/OWNER/tgos@sha256:... --published ghcr.io/OWNER/tgos@sha256:...
+   python3 -I tools/bootfiles.py add --image tgos-nvidia --release VERSION --base NVIDIA_BASE \
+     --registry ghcr.io/OWNER/tgos-nvidia@sha256:... --published ghcr.io/OWNER/tgos-nvidia@sha256:...
+   python3 -I tools/bootfiles.py verify
+   ```
+
+   `--registry` also reads the layers TGOS's own build added (E-257), so it gives the image's own kernel and initramfs even
+   where TGOS's build replaced the base's. Until 2026-12-16 this step came after `stable` had moved.
+5. Try the version on one PC: `sudo bootc switch --enforce-container-sigpolicy ghcr.io/OWNER/tgos:VERSION`
    **[UNTESTED]**: no run of this step is on record.
-5. "Run workflow" by hand with `version` set to the version. For 0.1.7, run 48602246947 moved `stable` of both images at
+6. "Run workflow" by hand with `version` set to the version. For 0.1.7, run 48602246947 moved `stable` of both images at
    17:23 UTC.
-6. In the lab, what a PC gets from GitHub now (VIRTUAL, with GitHub's real registry and keys; both need `stable` to give the
+7. In the lab, what a PC gets from GitHub now (VIRTUAL, with GitHub's real registry and keys; both need `stable` to give the
    tested images):
 
    ```
@@ -523,8 +537,6 @@ As for 0.1.7 on 2026-12-10 ([record](../evidence/M4/0.1.7/github-publish.txt), E
 
    OLD-UNATTENDED-ISO is the previous version's `…-LAB-unattended.iso`; `--by-itself` is for a previous version that already
    follows the published address (0.1.6 and later). For 0.1.7 both passed, 33 and 17 checks, from 17:23 UTC on (E-059 c and d).
-7. Add the release to `data/reference/boot-files.json` with the two published digests (`tools/bootfiles.py add ...
-   --published`, [Changing the base](#changing-the-base)) on `dev`, so that the next verifier knows the release.
 8. Bring `main` to the released commit. For 0.1.7, `main` was merged into the developer line and then moved forward to it
    ([branches](#branches)).
 
@@ -567,14 +579,14 @@ python3 -I tools/bootfiles.py verify
 ```
 
 Each `NEW_..._BASE` is the pinned reference from `lab/bases.sh` (`ghcr.io/ublue-os/bazzite@sha256:...`). `--registry` streams
-only the kernel and initramfs layers (Bazzite's layers are zstd: the `zstd` command must be installed) and checks every
-digest; `--root DIR` reads a mounted image instead (`podman image mount`). Both also read the kernel's
+only the kernel and initramfs layers, and for a TGOS image also the layers TGOS's own build added (E-257, [record](../evidence/fixes/registry-own-layers/README.md));
+Bazzite's layers are zstd, so the `zstd` command must be installed. It checks every digest; `--root DIR` reads a mounted image instead (`podman image mount`). Both also read the kernel's
 `usr/lib/modules/<version>/config`: `add` refuses a kernel built with an initramfs, kernel parameters or a boot
 configuration of its own, because K-10's D-125 rule does not hold for it, and the image build stops on such a kernel too
 (E-254, [record](../evidence/fixes/ki150/README.md#the-build-gate-e-254)). The values of the 0.1.8 bases equal those of the
 published 0.1.8 images (E-211, [record](../evidence/fixes/boot-files/README.md)). When a version is published, add its
 release name and the published digests to the entries it uses (`add --published ghcr.io/OWNER/tgos@sha256:...`, the same
-command with the image's own reference); `tests/test_boot_files.py` checks that every version in
+command with the image's own reference; [Publishing a version](#publishing-a-version) step 4); `tests/test_boot_files.py` checks that every version in
 `release/tested-images.json` is listed for both images. A verifier must have the list of a PC's release: an older one
 gives `not_met`.
 

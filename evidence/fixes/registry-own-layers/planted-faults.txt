@@ -1,0 +1,18 @@
+CAUGHT  TGOS's layers not read: exit 1; 35 failed, 14 passed, 1 warning in 26.26s
+CAUGHT  a TGOS image without a base label read as a base: exit 1; 1 failed, 48 passed, 1 warning in 7.90s
+CAUGHT  first layers not compared with the base's: exit 1; 1 failed, 48 passed, 1 warning in 8.13s
+CAUGHT  no layer above the base accepted: exit 1; 1 failed, 48 passed, 1 warning in 8.59s
+CAUGHT  layer digests that do not pair up accepted: exit 1; 1 failed, 48 passed, 1 warning in 8.42s
+CAUGHT  whiteouts not looked at: exit 1; 8 failed, 41 passed, 1 warning in 8.08s
+CAUGHT  opaque markers not looked at: exit 1; 5 failed, 44 passed, 1 warning in 8.37s
+CAUGHT  directories above a boot file not counted: exit 1; 13 failed, 36 passed, 1 warning in 8.75s
+CAUGHT  a linked boot file in a TGOS layer accepted: exit 1; 4 failed, 45 passed, 1 warning in 7.80s
+CAUGHT  a linked directory in a TGOS layer accepted: exit 1; 3 failed, 46 passed, 1 warning in 8.25s
+CAUGHT  names stripped the old way: exit 1; 3 failed, 46 passed, 1 warning in 8.49s
+CAUGHT  TGOS's layers read before the base's: exit 1; 10 failed, 39 passed, 1 warning in 8.25s
+CAUGHT  a TGOS layer may not replace a labelled file: exit 1; 9 failed, 40 passed, 1 warning in 7.69s
+CAUGHT  links a TGOS layer made not remembered (RR-1): exit 1; 4 failed, 45 passed, 1 warning in 8.08s
+CAUGHT  a member below a remembered link accepted (RR-1): exit 1; 4 failed, 45 passed, 1 warning in 8.36s
+CAUGHT  a member below /lib accepted (RR-2): exit 1; 1 failed, 48 passed, 1 warning in 7.93s
+CAUGHT  labels of another type not refused (RR-3): exit 1; 2 failed, 47 passed, 1 warning in 7.85s
+17/17 planted faults caught
