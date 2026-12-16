@@ -134,6 +134,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-115](#d-115) | Pin the deployment on protected boots with TGOS's own initramfs: fs-verity required and the composefs digest measured into PCR 11 between systemd's initrd barriers (option B of the feasibility note) | proposed; THEORETICAL, the VM prototype decides | 2026-12-15 |
 | [D-116](#d-116) | Do not take systemd's signed TPM reports as attestation input now: systemd 262 has no nonce, leaves PCRs 6, 8 and 10 out and does not bind its key to the EK; look again when the base has systemd 263 | accepted; THEORETICAL (source read) | 2026-12-16 |
 | [D-117](#d-117) | A platform key that is a known test key (PKfail) makes SB-1 a WARN, not a FAIL: what such a key enrols shows in SB-2 and K-1 when it is used | accepted; UNIT (synthetic logs) | 2026-12-16 |
+| [D-118](#d-118) | The verifier refuses a TPM key with ROCA's fingerprint: an RSA EK makes TPM-1 fail, an RSA AK ends the session; whatever the TPM's maker | accepted; UNIT (simulated TPM with real ROCA-form keys) | 2026-12-16 |
 
 ## Records
 
@@ -1409,7 +1410,8 @@ Open decisions that only the project's owner can take are not recorded here unti
   authorization: the read is made only when the index allows its own empty password and is exempt from the lockout counter
   (TPMA_NV_AUTHREAD and TPMA_NV_NO_DA), so a refusal can never count towards a lockout. (6) Detecting TPM-Fail on Intel PTT: Intel lists
   fixed versions of its Management Engine, not of the TPM's reported firmware, and no source maps one to the other. (7) Rejecting a ROCA
-  key in the verifier: that belongs to the EK checks, which another thread is changing; it is proposed there.
+  key in the verifier: that belongs to the EK checks, which another thread is changing; it is proposed there. (Done in
+  E-236, [D-118](#d-118).)
 - **Consequences:** `tgos status` reads `/sys/class/dmi/id` (four values, never a serial number or UUID), the PCI ids of ISA bridges,
   the first bytes of the DMAR and IVRS tables, `/proc/cpuinfo`, and on an Infineon TPM up to 4 KB of its endorsement certificate, which
   is tested and never printed or kept. The Windows pre-check reads the same through the registry, `GetSystemFirmwareTable` and Windows'
@@ -3359,3 +3361,44 @@ Open decisions that only the project's owner can take are not recorded here unti
   put on the list, not with AMI's key itself, which TGOS does not have.
 - **Evidence:** E-235, [tests/test_pk_test_key.py](../tests/test_pk_test_key.py),
   [record](../evidence/fixes/pk-test-key/README.md).
+
+### D-118
+
+**The verifier refuses a TPM key with ROCA's fingerprint (2026-12-16)**
+
+- **Status:** accepted. UNIT: a simulated TPM with real RSA keys of ROCA's form, through the real verifier
+  (`tests/test_ek_roca_verifier.py`). No real Infineon TPM with such a key was read (E-236).
+- **Context:** Infineon's RSA library made keys whose private key can be computed from the public key (ROCA,
+  CVE-2017-15361; Nemec et al., ACM CCS 2017). A remote verdict rests on two TPM keys. Credential activation shows that
+  the answer came from whoever holds the EK's private key, and the AK's signature over the quote shows that it came from
+  whoever holds the AK's. If either private key can be computed, software without the TPM can answer, and the verdict
+  says nothing about the PC. `tgos status` warned about such an EK certificate since D-048, which proposed the refusal for
+  the EK checks; the verifier accepted the key, and a simulated TPM with a ROCA-form EK got `met_on_virtual_tpm`.
+- **Decision:**
+  - `src/tgos/tpm/structures.py` holds the fingerprint test (the moduli test of the authors' detector, 38 primes) once,
+    for the verifier and for `tgos status`.
+  - An RSA EK whose modulus has the fingerprint is a problem of the EK certificate check: the TPM is `untrusted`, TPM-1
+    fails, and the verdict is `not_met`. The TPM's own EK public area is tested, since credential activation encrypts to it.
+  - An RSA AK whose modulus has the fingerprint fails `check_attestation_key`: the verifier refuses the session.
+  - A verifier that allows a missing EK certificate (development use) still names the weak EK.
+  - Every maker's key is tested. A modulus from another generator has the fingerprint by chance with a probability of
+    about one in 240 million.
+- **Why:**
+  1. The EK and the AK are the proof that a TPM took part. A WARN would let `met` rest on a key that can be computed.
+  2. The key decides, not the maker's name in the certificate: a key with the fingerprint is weak whoever made it, and
+     the names are not needed to test it.
+  3. ECC keys are not affected and are not tested.
+- **Rejected alternatives:**
+  1. A warning, as `tgos status` gives: see 1.
+  2. Testing only certificates that name Infineon: see 2.
+  3. Refusing by Infineon's firmware version: no primary list could be read (D-048), and a firmware update need not
+     change a key that already exists.
+- **Consequences:** a PC whose TPM has such an EK or makes such AKs never gets `met` (UNIT: shown with a simulated
+  TPM, not with a real Infineon TPM). An honest TPM whose key has the fingerprint by chance (about one in 240 million
+  keys) is refused too. Whether Infineon's firmware update
+  replaces the factory EK and its certificate was not checked. The authors estimated the work to compute a 2048-bit key
+  at 140.8 CPU years, $20,000 to $40,000 on rented machines in 2017
+  ([authors' page](https://crocs.fi.muni.cz/public/papers/rsa_ccs17)), which a cheat seller could pay once per TPM. The local check (`tgos status`) still only
+  warns, because it attests nothing to anyone.
+- **Evidence:** E-236, [tests/test_ek_roca_verifier.py](../tests/test_ek_roca_verifier.py),
+  [record](../evidence/fixes/ek-roca/README.md).

@@ -19,7 +19,7 @@ from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec, padding, rsa
 
-from .structures import PublicArea
+from .structures import ROCA_PROBLEM, PublicArea, rsa_key_has_roca_fingerprint
 
 # The library warns when a certificate's serial number is zero or negative, and says that a future release will raise an
 # exception instead. Real firmware and TPM vendors issue such certificates (E-064); nobody who reads `tgos status`, the
@@ -934,6 +934,10 @@ def _validate_ek_certificate(cert_der: bytes, ek: PublicArea, store: TrustStore,
     res.key_matches_ek = _same_key(leaf, ek)
     if not res.key_matches_ek:
         res.problems.append("EK certificate public key does not match the TPM's endorsement key")
+    # E-236, D-118: the key credential activation encrypts to is the TPM's own EK; whoever can compute its private key can
+    # activate the credential without the TPM, whatever certificate it carries.
+    if rsa_key_has_roca_fingerprint(ek):
+        res.problems.append("the TPM's RSA endorsement key " + ROCA_PROBLEM)
     if not (leaf.not_valid_before_utc <= now <= leaf.not_valid_after_utc):
         res.warnings.append("EK certificate outside its validity period (TPMs often outlive EK certificate dates)")
 
