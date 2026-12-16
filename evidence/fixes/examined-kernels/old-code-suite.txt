@@ -1,0 +1,21 @@
+# Whole suite (tests/ bench/tests/) on a copy of dev 7ad3a1e (git archive into /tmp) with a made-up kernel 7.4.1-ogc1.1.fc45.x86_64
+# listed for both images and release 0.1.8 in data/reference/boot-files.json (copied from the 7.3.6 entries; new vmlinuz and
+# Authenticode digests; no fixtures). No test about K-6 or its fixtures fails. The 12 test_boot_files failures pin the list's
+# size (4 entries; a base change updates them with the list). The 2 test_update_source failures happen in this /tmp copy with
+# the original list too, and pass in the checkout: not related.
+# command: PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/ bench/tests/
+FAILED tests/test_boot_files.py::test_the_list_names_every_published_release_and_both_variants
+FAILED tests/test_boot_files.py::test_the_tool_finds_no_problem_in_the_list
+FAILED tests/test_boot_files.py::test_a_bad_entry_is_skipped_and_named_and_the_others_count[upper-case]
+FAILED tests/test_boot_files.py::test_a_bad_entry_is_skipped_and_named_and_the_others_count[no-authenticode]
+FAILED tests/test_boot_files.py::test_a_bad_entry_is_skipped_and_named_and_the_others_count[no-initrd]
+FAILED tests/test_boot_files.py::test_a_bad_entry_is_skipped_and_named_and_the_others_count[short-initrd]
+FAILED tests/test_boot_files.py::test_a_bad_entry_is_skipped_and_named_and_the_others_count[bad-version]
+FAILED tests/test_boot_files.py::test_a_bad_entry_is_skipped_and_named_and_the_others_count[withdrawn-type]
+FAILED tests/test_boot_files.py::test_a_bad_entry_is_skipped_and_named_and_the_others_count[releases-type]
+FAILED tests/test_boot_files.py::test_a_verifier_deployment_uses_the_list_next_to_its_shim_allowlist
+FAILED tests/test_boot_files.py::test_local_appraisal_adds_every_deployments_list
+FAILED tests/test_boot_files.py::test_a_result_names_no_path_of_the_verifier
+FAILED tests/test_update_source.py::test_a_file_that_is_right_is_not_written
+FAILED tests/test_update_source.py::test_a_policy_in_roots_home_is_named_in_the_journal
+14 failed, 6480 passed, 67 skipped in 312.90s (0:05:12)

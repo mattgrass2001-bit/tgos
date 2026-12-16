@@ -1,0 +1,5 @@
+# tests/test_examined_kernels.py (this change) on the same planted copy of dev 7ad3a1e: the main rule test
+# (the other tests of the file build on the real list, so they fail there too and are left out)
+E         Left contains one more item: '7.4.1-ogc1.1.fc45.x86_64 (0.1.8): no early-words-7.4.1-ogc1.1.fc45.x86_64.tsv, initcalls-7.4.1-ogc1.1.fc45.x86_64.tsv, param-effects-7.4.1-ogc1.1.fc45.x86_64.tsv in kernel/'
+FAILED tests/test_examined_kernels.py::test_every_kernel_of_a_tested_release_is_examined
+1 failed in 0.07s

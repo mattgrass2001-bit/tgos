@@ -1,0 +1,3 @@
+# Whole suite on the tree of this change (dev 7ad3a1e + E-256), cloud container, Python 3.13.18
+# command: PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/ bench/tests/
+6520 passed, 67 skipped in 312.81s (0:05:12)
