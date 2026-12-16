@@ -54,7 +54,10 @@ with its level today:
   with the key entry, so compare its size with the firmware's log area; on a PC with Windows installed from the 0.1.8 ISO, check
   `/root/tgos-ks-clock.log` and Windows' time ([physical-validation.md](physical-validation.md)). `sudo python3 -I
   tools/first-start-report.py` checks these at once, read-only, and writes a folder ready to commit (E-225, UNIT,
-  [record](../evidence/fixes/first-start-report/README.md)); the dashboard and Windows' time stay checks by eye.
+  [record](../evidence/fixes/first-start-report/README.md)); the dashboard and Windows' time stay checks by eye. *Later, 2026-12-16:* seen on
+  the development PC (E-280, PHYSICAL, [record](../evidence/physical/first-start-0.1.8-2026-12-16/README.md)): exit 0, every checked row PASS, the start's check `met` after waiting 0.11 s
+  for `plymouthd`, no warning, the event log 52,528 bytes against a LAML of 65,536. Not checked: the dashboard by eye; this PC's
+  Windows was not installed from the 0.1.8 ISO.
 - **Suspend and resume on the real PC, with the monitor off** (needs the owner; THEORETICAL until then). The development PC has
   never been suspended; its kernel's default sleep is `deep` (S3). After the resume the screen must come back, and the AMD card's
   `power/control` must still read `on`. The rule of [D-055](decisions.md#d-055) is written for the card's runtime power-down; that it
@@ -65,11 +68,12 @@ with its level today:
 
 ### 3. The first change of version on a real PC — owner
 
-No real PC has changed version yet. The first real PC follows `stable` and has a local package, so it takes the
+**Done for one PC on 2026-12-16** (E-280, PHYSICAL, one start, [record](../evidence/physical/first-start-0.1.8-2026-12-16/README.md)): the development PC went from 0.1.7 to 0.1.8 and was
+`met` all three ways below. The update was staged by hand with `rpm-ostree upgrade`, the daily update's path, not by the update's timer; the attestation's verifier ran on the same PC, as in E-064. The first real PC follows `stable` and has a local package, so it takes the
 `rpm-ostree` path of the daily update (E-069).
 
 `stable` moved to 0.1.8 on 2026-12-15 07:45 CST, and 0.1.8 was staged on the development PC the same morning by `sudo rpm-ostree
-upgrade`, the path its daily update takes (E-148, PHYSICAL); it starts at the PC's next restart. Done when the first real PC started a
+upgrade`, the path its daily update takes (E-148, PHYSICAL); it started on 2026-12-16 at 14:42 UTC. Done when the first real PC started a
 new version and was `met` three ways:
 the status check during the start (this also proves the PM-2 fix of 0.1.8 on real hardware), `sudo tgos status` after
 the login, and an attestation by its real TPM. Recorded with PHYSICAL evidence. The first two, and the rest of task 2's list, are
@@ -152,7 +156,7 @@ Decisions and actions only the owner can take. None of them blocks task 1, excep
 | Record a whole match of more titles: Goose Goose Duck, Enlisted (task 5; Fortnite is done, E-122); and run `sudo tgos status` before and after the next one | Needs accounts and a person | [games record](../evidence/physical/games-2026-12-11.md) |
 | Move the spare update-signing key offline, and both private keys off the development PC | A stolen key is a stolen update channel (threat-model R8) | [known-issues.md](known-issues.md#security-residual-risks), KI-13 |
 | How to protect the signing key on GitHub (for example an environment with a required reviewer) | A push to `dev` runs code from the pushed commit with the key | [known-issues.md](known-issues.md#security-residual-risks), KI-14 |
-| Restart the development PC into the staged 0.1.8 (the local workaround `amdgpu.runpm=0` is already removed from it, E-148), and let the monitor sleep once | The only test of the rule at a real start (`journalctl -k -t tgos-gpu-runtime-pm` must say "switched off"); the workaround would hide a fault of the rule | [known-issues.md](known-issues.md), KI-80; [record](../evidence/fixes/real-pc/display-wake/README.md) |
+| Let the monitor sleep once on the development PC, which runs 0.1.8 without the local workaround `amdgpu.runpm=0` since 2026-12-16 (E-148) | The rule ran at the first start of 0.1.8 ("switched off for this boot", E-280, PHYSICAL); that the screen comes back after a sleep with the rule alone is not seen yet, and the workaround would have hidden a fault of the rule | [known-issues.md](known-issues.md), KI-80; [record](../evidence/fixes/real-pc/display-wake/README.md) |
 | Fedora's and Bazzite's names and logos in the image | Must be settled before TGOS is given to other people | [known-issues.md](known-issues.md#open-decisions), KI-16 |
 | Whether to file the reports for other projects, and from which account | Drafts, not filed: comments on Mesa, Xwayland and drm/amd issues for KI-80 and KI-82, and a report to the board maker; filing needs accounts | [upstream/README.md](upstream/README.md), E-126 |
 | Whether to send the three kernel patches of task 8, under your name | Only the sender may add the `Signed-off-by` that certifies the patches, and must be able to answer the maintainers' questions; sending puts the name and address on public lists | [upstream/iommu-lockdown-and-measurement.md](upstream/iommu-lockdown-and-measurement.md), E-109 |

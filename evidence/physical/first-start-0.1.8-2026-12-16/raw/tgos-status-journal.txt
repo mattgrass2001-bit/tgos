@@ -1,0 +1,5 @@
+run 1:     12.622 s  Starting tgos-status.service - TGOS platform status snapshot (policy engine, for the security dashboard)...
+run 1:     12.979 s  waited 0.11 s for the end of processes from before the capability drop: 739:plymouthd
+run 1:     12.979 s  wrote /run/tgos/status.json: EAC v2 local verdict met
+run 1:     12.991 s  tgos-status.service: Deactivated successfully.
+run 1:     12.991 s  Finished tgos-status.service - TGOS platform status snapshot (policy engine, for the security dashboard).

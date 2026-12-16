@@ -3,8 +3,9 @@
 `tools/first-start-report.py` checks, in one run after the login, what roadmap task 2 ("On the real PC, at its first start of
 0.1.8") and task 3 (the first change of version on a real PC) ask for by hand, and writes a folder that can be committed as
 evidence. The release thread asked for these checks for the development PC's restart into 0.1.8 (E-148). Level: **UNIT**.
-It has not run at a first start yet. *Later, 2026-12-15:* two read-only runs on the development PC before its first start of 0.1.8, with 0.1.7
-running (E-205, PHYSICAL, read-only, [baseline](baseline-0.1.7/README.md)).
+It had not run at a first start when this was written. *Later, 2026-12-15:* two read-only runs on the development PC before its first start of 0.1.8, with 0.1.7
+running (E-205, PHYSICAL, read-only, [baseline](baseline-0.1.7/README.md)). *Later, 2026-12-16:* it ran at the development PC's first start of 0.1.8,
+exit 0 ([E-280](../../physical/first-start-0.1.8-2026-12-16/README.md), PHYSICAL).
 
 ## How to run it
 

@@ -1,0 +1,4 @@
+# sudo sh state-check.sh before and after the report (2026-12-16 14:43 UTC), compared: diff before.txt after.txt gave no output.
+# Compared: the TPM's persistent, transient and loaded-session handles and NV indices; TPM2_PT_PERMANENT and TPM2_PT_STARTUP_CLEAR with
+# their flags (-A8, inLockout included); the lockout counter, MAX_AUTH_FAIL, LOCKOUT_INTERVAL and LOCKOUT_RECOVERY; the checksums of the
+# boot entries, grubenv and grub.cfg; efibootmgr's output. The outputs (handle numbers, checksums) are not kept.
