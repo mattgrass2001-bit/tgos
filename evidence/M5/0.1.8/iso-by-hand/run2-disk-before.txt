@@ -1,0 +1,16 @@
+# disk.sh win-disk.qcow2 clean (evidence/fixes/real-pc/installer/tools/disk.sh), 2026-12-16 00:33 UTC: its console output, copied from the
+# terminal of the run, and its file win-disk.qcow2.windows-partitions (the sha256 of partitions 3 and 4, 16 hex digits each).
+# disk.sh writes random data into NTFS "Windows", so these values belong to this one disk.
+::/EFI/
+::/EFI/Boot/
+::/EFI/Microsoft/
+::/EFI/Boot/bootx64.efi
+::/EFI/Microsoft/Boot/
+::/EFI/Microsoft/Boot/bootmgfw.efi
+1e59a2eb6c07ec05
+a8a3bc7ea0b93d1a
+Number  Start (sector)    End (sector)  Size       Code  Name
+   1            2048          206847   100.0 MiB   EF00  
+   2          206848          239615   16.0 MiB    0C01  
+   3          239616        17016831   8.0 GiB     0700  
+   4       232935424       234880990   950.0 MiB   2700  

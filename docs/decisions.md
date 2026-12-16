@@ -1701,7 +1701,8 @@ Open decisions that only the project's owner can take are not recorded here unti
   and recorded the interactive ISO `tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso` (6,214,385,664 bytes, SHA-256 `84d49995...`,
   [build record](../evidence/M4/0.1.8/iso/artifacts.txt), committed before the tag `v0.1.8`). The release run installed only the
   unattended lab ISO, built from the same image (E-144, [step 8 (a)](../evidence/M5/0.1.8/handoff-8a/README.md)); the interactive
-  file itself was never installed (step 8 (b), [roadmap.md](roadmap.md) task 2). ISOs are not reproducible (KI-40), so a new build
+  file itself was never installed (step 8 (b), [roadmap.md](roadmap.md) task 2). *Later, 2026-12-15:* installed by hand in lab VMs, on an empty
+  disk and next to Windows' partitions (E-208, VIRTUAL, [record](../evidence/M5/0.1.8/iso-by-hand/README.md)). ISOs are not reproducible (KI-40), so a new build
   would not be the recorded file. GitHub takes no release file of 2 GiB or more
   ([GitHub's documentation](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases)).
 - **Decision:**
