@@ -1,0 +1,134 @@
+
+=================== [03:17:09Z] the images
+localhost/tgos:pr123-587ee61 1849f02022165734d32374b6f25f5d1474890287a83771d28e7e01908434e06a 2026-12-07 04:43:55 +0000 UTC drop-in: yes
+localhost/tgos:dev-bca03ec 6638d76ae9057e2176a421c81b9b4481596a357ae06d8d03b8279ea49decd1b4 2026-12-07 04:43:55 +0000 UTC drop-in: no
+
+=================== [03:17:10Z] tgos-dev from the snapshot m6-protected-0.1.8, with the lab's rule for registry.tgos.lab:5000/tgos and without its daily timer
+[lab 03:17:12] reverted tgos-dev to m6-protected-0.1.8
+[lab 03:17:48] ssh is up after ~12s
+running
+
+=================== [03:17:51Z] trust configuration in tgos-dev (what a published TGOS image would ship in /etc)
+policy for registry.tgos.lab:5000/tgos: [{"type": "sigstoreSigned", "keyPath": "/etc/pki/containers/tgos-lab-updates.pub", "signedIdentity": {"type": "matchRepository"}}]
+default: [{'type': 'reject'}] | docker catch-all: [{'type': 'insecureAcceptAnything'}]
+Removed '/etc/systemd/system/timers.target.wants/uupd.timer'.
+
+=================== [03:17:53Z] case A's image: localhost/tgos:pr123-587ee61
+2026/12/16 03:17:53 INFO Not using native diff for overlay, this may cause degraded performance for building images: kernel has CONFIG_OVERLAY_FS_REDIRECT_DIR enabled
+--- registry.tgos.lab:5000/tgos:e207-a serves localhost/tgos:pr123-587ee61: sha256:6310ddf3f430c8d17973769487a7afd2d2528842e6eefb0e4449972112b3adbd
+  Version: 45.20261207-tgos.0.1.8
+  Digest: sha256:6310ddf3f430c8d17973769487a7afd2d2528842e6eefb0e4449972112b3adbd
+system: running
+booted: registry.tgos.lab:5000/tgos:e207-a sha256:6310ddf3f430c8d17973769487a7afd2d2528842e6eefb0e4449972112b3adbd
+ActiveState=active Result=success 
++++ ok: the VM runs localhost/tgos:pr123-587ee61 (sha256:6310ddf3f430c8d17973769487a7afd2d2528842e6eefb0e4449972112b3adbd)
+[Unit]
+ConditionPathExists=!/usr/libexec/greenboot/greenboot
+-rwxr-xr-x. 1 root root 1892368 Jan  1  1970 /usr/libexec/greenboot/greenboot
+greenboot-0.16.6-0.fc45.x86_64
+grub2-tools-2.12-83.fc45.x86_64
+--- /boot:
+UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 /boot auto ro 0 0
+/dev/vda3 ext4 ro,relatime,seclabel
+--- linger:
+Linger=no
+enabled
++++ ok: A: the running image has the drop-in
+--- /boot as the VM mounts it: /dev/vda3 ext4 ro,relatime,seclabel
+
+=================== [03:28:44Z] case A: boot_success=0, then a login of the lab user that stays 200 s
+--- before: boot_success=1
+user manager: active
+--- greenboot left boot_success=1
+boot_success=0
+/boot for the login: rw,relatime,seclabel
+--- no login for 40 s, so that the lab user's manager stops (logind's UserStopDelaySec is 10 s)
+--- the login (its first lines show that its user manager is new):
+login epoch 1797391765 (03:29:25)
+user manager started: 58547603 us after boot; now: 58.71 s
+timer at login: ActiveState=active LastTrigger=[]
+grubenv at login: boot_success=0
+/boot at login: rw,relatime,seclabel
+after 200 s, at 03:32:46:
+timer: LastTrigger=[Wed 2026-12-16 03:31:57 UTC]
+service: ActiveState=inactive
+service: ConditionResult=no
+service: ConditionTimestamp=Wed 2026-12-16 03:31:57 UTC
+service: Result=success
+service: ExecMainStartTimestamp=
+service: ExecMainStatus=0
+/boot after: rw,relatime,seclabel
+--- journalctl --user -u grub-boot-success.service --since @1797391765:
+2026-12-16T03:31:57+00:00 tgos systemd[3235]: grub-boot-success.service - Mark boot as successful skipped, unmet condition check ConditionPathExists=!/usr/libexec/greenboot/greenboot
+--- grub2-editenv list:
+boot_success=0
++++ ok: A: at the login the timer was waiting and had not run
++++ ok: A: boot_success=0 when the login began
++++ ok: A: the timer fired during the login
++++ ok: A: this login's journal says the service was skipped (ConditionPathExists=!/usr/libexec/greenboot/greenboot)
++++ ok: A: systemd checked the condition (ConditionResult=no, with a time)
++++ ok: A: boot_success=0 after the login
+boot_success=1
+ro,relatime,seclabel
+--- boot_success set back to 1, /boot read-only again
+
+=================== [03:32:46Z] case B's image: localhost/tgos:dev-bca03ec (the control)
+2026/12/16 03:32:46 INFO Not using native diff for overlay, this may cause degraded performance for building images: kernel has CONFIG_OVERLAY_FS_REDIRECT_DIR enabled
+--- registry.tgos.lab:5000/tgos:e207-b serves localhost/tgos:dev-bca03ec: sha256:0f971dff222240b578154bd6a0aa089d724efb65cac832b034ca3aecfeeee799
+  Version: 45.20261207-tgos.0.1.8
+  Digest: sha256:0f971dff222240b578154bd6a0aa089d724efb65cac832b034ca3aecfeeee799
+system: running
+booted: registry.tgos.lab:5000/tgos:e207-b sha256:0f971dff222240b578154bd6a0aa089d724efb65cac832b034ca3aecfeeee799
+ActiveState=active Result=success 
++++ ok: the VM runs localhost/tgos:dev-bca03ec (sha256:0f971dff222240b578154bd6a0aa089d724efb65cac832b034ca3aecfeeee799)
+ls: cannot access '/usr/lib/systemd/user/grub-boot-success.service.d/20-tgos-greenboot.conf': No such file or directory
+/dev/vda3 ext4 ro,relatime,seclabel
++++ ok: B: the running image has no drop-in
+
+=================== [03:35:24Z] case B: boot_success=0, then a login of the lab user that stays 200 s
+--- before: boot_success=1
+user manager: active
+--- greenboot left boot_success=1
+boot_success=0
+/boot for the login: rw,relatime,seclabel
+--- no login for 40 s, so that the lab user's manager stops (logind's UserStopDelaySec is 10 s)
+--- the login (its first lines show that its user manager is new):
+login epoch 1797392165 (03:36:05)
+user manager started: 59188033 us after boot; now: 59.36 s
+timer at login: ActiveState=active LastTrigger=[]
+grubenv at login: boot_success=0
+/boot at login: rw,relatime,seclabel
+after 200 s, at 03:39:25:
+timer: LastTrigger=[Wed 2026-12-16 03:38:40 UTC]
+service: ActiveState=inactive
+service: ConditionResult=yes
+service: ConditionTimestamp=Wed 2026-12-16 03:38:40 UTC
+service: Result=success
+service: ExecMainStartTimestamp=Wed 2026-12-16 03:38:40 UTC
+service: ExecMainStatus=0
+/boot after: rw,relatime,seclabel
+--- journalctl --user -u grub-boot-success.service --since @1797392165:
+2026-12-16T03:38:40+00:00 tgos systemd[3238]: Starting grub-boot-success.service - Mark boot as successful...
+2026-12-16T03:38:40+00:00 tgos systemd[3238]: Finished grub-boot-success.service - Mark boot as successful.
+--- grub2-editenv list:
+boot_success=1
++++ ok: B: at the login the timer was waiting and had not run
++++ ok: B: boot_success=0 when the login began
++++ ok: B: the timer fired during the login
++++ ok: B: this login's journal says the service ran
++++ ok: B: the service started and succeeded
++++ ok: B: boot_success=1 after the login (the timer wrote it)
+boot_success=1
+ro,relatime,seclabel
+--- boot_success set back to 1, /boot read-only again
+
+=================== [03:39:26Z] case B-ro: boot_success=0, then a login of the lab user that stays 200 s
+--- before: boot_success=1
+user manager: active
+--- greenboot left boot_success=1
+boot_success=0
+/boot for the login: ro,relatime,seclabel
+--- no login for 40 s, so that the lab user's manager stops (logind's UserStopDelaySec is 10 s)
+--- the login (its first lines show that its user manager is new):
+
+RESULT: FAIL (the run stopped early)
