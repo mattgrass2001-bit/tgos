@@ -492,6 +492,13 @@ commit, and the default token reads only. No rule requires a pull request
 
 As for 0.1.7 on 2026-12-10 ([record](../evidence/M4/0.1.7/github-publish.txt), E-059):
 
+Before the release run builds its images, the list `data/reference/boot-files.json` must name the version for both images,
+because the list is inside the image and the unit tests of step 1 check it
+(`test_every_tested_release_is_listed_for_both_images`). On a new base, the commands of [Changing the base](#changing-the-base)
+do it. On an unchanged base, run the same two `add` commands with `--release VERSION`, without `--published`. Step 4 then
+reads the published images: "listed already" shows that they hold the listed files, and "new entry" that they do not, which
+must be explained before `stable` moves.
+
 1. Commit the evidence of the release run and `release/tested-images.json` (for 0.1.7: 09bf0bb). From then until the tag is
    pushed, change nothing that goes into the images or their build (`image/`, `src/`, `data/`, `packaging/`,
    `lab/image-build.sh`, `lab/lib.sh`, `lab/bases.sh`, `lab/ublue-os.pub`): GitHub must build exactly what the lab tested.
