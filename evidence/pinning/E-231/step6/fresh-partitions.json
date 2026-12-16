@@ -1,0 +1,38 @@
+{
+   "partitiontable": {
+      "label": "gpt",
+      "id": "E60F0AC7-92FE-4BE8-9852-65916AE542D5",
+      "device": "/srv/tgos-lab/work/e231-step6/fresh.raw",
+      "unit": "sectors",
+      "firstlba": 2048,
+      "lastlba": 87015390,
+      "sectorsize": 512,
+      "partitions": [
+         {
+            "node": "/srv/tgos-lab/work/e231-step6/fresh.raw1",
+            "start": 2048,
+            "size": 2048,
+            "type": "21686148-6449-6E6F-744E-656564454649",
+            "uuid": "0816BD97-235B-4FC1-9E02-627DF8B7DB16"
+         },{
+            "node": "/srv/tgos-lab/work/e231-step6/fresh.raw2",
+            "start": 4096,
+            "size": 1026048,
+            "type": "C12A7328-F81F-11D2-BA4B-00A0C93EC93B",
+            "uuid": "2E40A748-236E-4C95-BCAC-F12E98C08896"
+         },{
+            "node": "/srv/tgos-lab/work/e231-step6/fresh.raw3",
+            "start": 1030144,
+            "size": 2097152,
+            "type": "BC13C2FF-59E6-4262-A352-B275FD6F7172",
+            "uuid": "F479C756-B4EC-4284-BB8E-EE917EEC5BFD"
+         },{
+            "node": "/srv/tgos-lab/work/e231-step6/fresh.raw4",
+            "start": 3127296,
+            "size": 83886080,
+            "type": "4F68BCE3-E8CD-4DB1-96E7-FBCAF984B709",
+            "uuid": "F4112A4D-180F-49DB-AC4E-509693F2279A"
+         }
+      ]
+   }
+}

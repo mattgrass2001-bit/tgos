@@ -6,7 +6,9 @@ branch `claude/project-thread-sai1d1` had been deleted). Level: **VIRTUAL**. **S
 no `fsverity` program, so the migration cannot run as written. Case A (below) then started the new protected entry without the
 migration, as an updated PC would: **it does not start.** Case B migrated with ostree's own `ostree admin post-copy`, and case C ran
 steps 5 and 7 after it, a layered package and `systemd.crash_action=reboot`. The initramfs's reproducibility: [repro/](repro/).
-Step 6 (a second VM) was not run.
+Step 6 (another machine's `.ostree.cfs`): a fresh install gives the same digest ([step6/](step6/)).
+Step 8: the protected start with `systemd.tpm2_measured_os=1` made systemd store a persistent SRK at `0x81000001` in the VM's
+software TPM ([step8/](step8/)).
 
 ## Step 1: the build (question 1)
 
@@ -267,7 +269,7 @@ All VIRTUAL, one VM (`tgos-dev`), one run of each case unless said otherwise.
 
 ## Not shown
 
-Step 6 (a second VM's `.ostree.cfs` digest for the same image); a PC; how long post-copy takes on a real disk; what GRUB or TGOS's
+A PC; how long post-copy takes on a real disk; what GRUB or TGOS's
 start counting does after more failed protected starts than the 7 seen; what PCR 11 held in 7b's frozen start.
 
 Also not tried **[UNTESTED]**: question 5's attack of adding `composefs=` or `ostree.prepare-root.composefs=no` to the protected entry
