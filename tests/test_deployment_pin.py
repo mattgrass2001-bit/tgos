@@ -42,6 +42,9 @@ OTHER_CFS = hashlib.sha256(b"another .ostree.cfs").hexdigest()
 PIN = f"tgos-deployment:composefs-verity:cfs-sha256:{CFS}"
 BOOT = ["enter-initrd", PIN, "leave-initrd", "sysinit", "ready"]
 MEASURED_OS = "systemd.tpm2_measured_os=1"
+# The protected entry carries MEASURED_OS since D-115 (data/protected-kargs.conf); the line without it is what a PC on an
+# older entry has, so the tests that ask what happens without the word start from this one.
+PROTECTED_WITHOUT = [w for w in cs.PROTECTED if not w.startswith("systemd.tpm2_measured_os")]
 ARGV = cs.STOCK_ARGV + cs.PROTECTED + [MEASURED_OS]
 BOOT_ID = "8c1f6e2a4b3d4f5e9a0b1c2d3e4f5a6b"
 MACHINE_ID = "0123456789abcdef0123456789abcdef"
@@ -422,14 +425,14 @@ def test_without_measured_os_root_could_have_written_pcr_11_itself(words):
     """Without systemd.tpm2_measured_os the initrd measures nothing (efi_measured_os() on a GRUB boot), PCR 11 is zero
     when root gets control, and root could extend the whole sequence itself. Every occurrence must be true, in every
     reading of the line (a GRUB argument with a space is one word with the value "0 x"; systemd would take the last)."""
-    c, _ = appraise(cs.STOCK_ARGV + cs.PROTECTED + words)
+    c, _ = appraise(cs.STOCK_ARGV + PROTECTED_WITHOUT + words)
     assert c["K-11"].status == FAIL and "systemd.tpm2_measured_os" in c["K-11"].detail, c["K-11"].detail
 
 
 @pytest.mark.parametrize("value", ["", "yes", "TRUE", "on", "y", "t"])
 def test_control_every_true_spelling_counts(value):
     word = "systemd.tpm2_measured_os" + (f"={value}" if value else "")
-    c, _ = appraise(cs.STOCK_ARGV + cs.PROTECTED + [word])
+    c, _ = appraise(cs.STOCK_ARGV + PROTECTED_WITHOUT + [word])
     assert c["K-11"].status == PASS, c["K-11"].detail
 
 
@@ -483,7 +486,7 @@ def test_an_unlisted_deployment_fails_remotely_and_is_unknown_locally():
 
 
 def test_local_unknown_needs_the_unlisted_digest_to_be_the_only_problem():
-    c, _ = appraise(cs.STOCK_ARGV + cs.PROTECTED, mode="local", reference=listing())
+    c, _ = appraise(cs.STOCK_ARGV + PROTECTED_WITHOUT, mode="local", reference=listing())
     assert c["K-11"].status == FAIL
 
 
