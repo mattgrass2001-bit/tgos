@@ -143,6 +143,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-122](#d-122) | The protected entry turns systemd's import of system credentials off (`systemd.import_credentials=no`); K-6 counts a word that switches it back on, and not yet the word's absence | accepted; UNIT (source reading and the real evaluation of measured lines); [UNTESTED] in a booted VM (lab case E-242) | 2026-12-16 |
 | [D-123](#d-123) | The verifier takes only the TCG RSA 2048 endorsement key of template L-1, so one TPM has one `ek_pseudonym` where the quote's qualifiedSigner is checked (amended by E-251) | accepted; UNIT (the real verifier, simulated TPM keys; the lab's VIRTUAL EKs are L-1); real hardware **[UNTESTED]** | 2026-12-16 |
 | [D-124](#d-124) | K-10 fails when PCR 8 names `gfxterm` or `normal_exit`, and when an initrd file is not on the kernel's local device | accepted; UNIT on VIRTUAL vectors; GRUB's side read in its source (THEORETICAL), a real PC's GRUB configuration **[UNTESTED]** | 2026-12-16 |
+| [D-125](#d-125) | K-10 requires a command line on which a kernel without its initrd cannot reach user space: every `root=` by UUID or label, `rootfstype=` only btrfs, xfs or ext4, no `initrd=` or `initrdmem=` | accepted; UNIT on VIRTUAL vectors; GRUB's and the kernel's side read in their sources (THEORETICAL), a real PC's `root=` **[UNTESTED]** | 2026-12-16 |
 
 ## Records
 
@@ -3780,7 +3781,54 @@ Open decisions that only the project's owner can take are not recorded here unti
   `custom.cfg`) or runs `normal_exit` fails K-10 and is `not_met` in Protected Gaming Mode, even when it boots honestly; the
   remedy is to remove that line. A boot from a network is never `met` in Protected Gaming Mode. The rule rests on the two
   paths found: GRUB's source was not searched exhaustively, so another unmeasured reader may exist (KI-149, open).
+  Amended (E-253): a search found a third one, the variable hooks that a `for` loop triggers without a measurement
+  ([KI-150](known-issues.md)); [D-125](#d-125) makes K-10 independent of finding them.
   GRUB's menu editor boots even when the last command failed (review RA4-3), so an `initrd` that fails after it measured
   its files (review RK-3) would boot without one; that needs an allocation to fail and was not shown.
 - **Evidence:** E-250, [tests/test_audit4_boot.py](../tests/test_audit4_boot.py),
   [record](../evidence/fixes/audit4/README.md), [audit](../evidence/audit-2026-12-16-4/README.md).
+
+### D-125
+
+**K-10 requires a command line on which a kernel started without its initrd cannot reach user space (2026-12-16)**
+
+- **Status:** accepted. UNIT: the genuine 0.1.8 lab boot (VIRTUAL vector) changed event by event, through `evaluate()` and
+  the real verifier (`tests/test_k10_root_without_initrd.py`, E-253). What GRUB and the kernel do was read in their
+  sources (rhboot/grub2 `fedora-45`, Linux 7.3); no GRUB or kernel ran (THEORETICAL). The kernel build options it rests on
+  were read from the published 0.1.7 and 0.1.8 images. No real PC's `root=` other than the lab's is recorded, so the
+  absence of a false refusal on real PCs is **[UNTESTED]**.
+- **Context:** K-10 shows that GRUB measured the published initrd after the kernel, and that its one `initrd` command
+  after the kernel's command line named the right number of files. It cannot show that this command gave the files to
+  the kernel, because GRUB also reads files outside measured commands: its graphical menu and its rescue mode
+  ([KI-149](known-issues.md), [D-124](#d-124)), and the write hooks of `prefix`, `lang`, `locale_dir` and
+  `secondary_locale_dir`, which a `for` loop triggers without any measurement ([KI-150](known-issues.md)). An `initrd`
+  command that fails, such a read of the published file, and an entry whose last statement runs no command start the
+  kernel without an initrd while K-10 passes. Whether that matters depends on the kernel: with `root=PARTUUID=` or
+  `/dev/...` it mounts the root file system itself and runs its init, and on x86 `initrd=` or `initrdmem=ADDR,SIZE`
+  give it an initrd from memory when the boot loader passed none.
+- **Decision:** K-10 fails unless the measured command line has at least one `root=`, every `root=` is `UUID=...` or
+  `LABEL=...`, every `rootfstype=` names only btrfs, xfs or ext4, and neither `initrd=` nor `initrdmem=` is among the
+  kernel's parameters (before a bare `--`) (`bootfiles.initrd_bypass_problems()`). A GRUB boot whose command line is not
+  known does not pass.
+- **Why:** the kernel cannot resolve a file system UUID or label (Linux 7.3 `block/early-lookup.c`: only `PARTUUID=`,
+  `PARTLABEL=`, `/dev/...` and device numbers; `init/do_mounts.c`: `/dev/nfs`, `/dev/cifs`, `/dev/ram`, `mtd`, `ubi`).
+  Without an initrd it has no `/init` (TGOS's kernel is built without an initramfs of its own), so it calls
+  `prepare_namespace()`, cannot mount its root and panics before any program runs. Nothing is then left to answer a
+  challenge with that boot's PCRs. The rule closes every path that starts the kernel without its initrd, found or not
+  (KI-147's RK-3 and RA4-3, KI-149, KI-150), and TGOS's own entries already meet it (the installer writes
+  `root=UUID=`).
+- **Rejected alternatives:**
+  1. Finding and refusing each unmeasured reader in GRUB: the `for` loop leaves nothing in PCR 8 to refuse, and a search
+     cannot prove that no other exists.
+  2. The order of events across PCRs (PCR 9's read before or after PCR 8's `initrd`): the TPM binds each PCR's sequence,
+     not their order in the log, so an attester can reorder them.
+  3. Accepting more `root=` forms that need the initrd (`/dev/mapper/...`, `/dev/disk/by-uuid/...`): they are refused
+     for now because the kernel's name lookup for `/dev/...` was not read for every case; TGOS never writes them.
+- **Consequences:** a PC whose boot entry names its root another way (an LVM name, `PARTUUID=`) fails K-10 and is
+  `not_met` in Protected Gaming Mode; K-10's remedy text says so. The rule rests on the kernel's build: a TGOS kernel
+  with a built-in initramfs, a built-in command line or an embedded bootconfig would undo it, so a release's kernel
+  configuration should be checked (evidence/fixes/ki150/kernel-config.txt shows 0.1.7 and 0.1.8; no build gate checks it
+  yet). The for-loop read itself stays invisible to K-10. The lasting answer stays evidence from the initrd itself
+  (D-115).
+- **Evidence:** E-253, [tests/test_k10_root_without_initrd.py](../tests/test_k10_root_without_initrd.py),
+  [record](../evidence/fixes/ki150/README.md).

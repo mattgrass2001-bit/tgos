@@ -774,7 +774,9 @@ def boot_files_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk
                  "Boot an unchanged TGOS release in Protected Gaming Mode. An initramfs built on this PC is not the "
                  "release's: `rpm-ostree initramfs --disable` (and `rpm-ostree initramfs-etc --untrack-all`), then "
                  "reboot. That also ends a TPM disk unlock set up with `ujust setup-luks-tpm-unlock`, which needs an "
-                 "initramfs built on the PC (KI-135): the two exclude each other. A verifier must know the release: "
+                 "initramfs built on the PC (KI-135): the two exclude each other. Name the root file system by UUID "
+                 "(root=UUID=..., as TGOS's installer does) and leave out initrd=, initrdmem= and a rootfstype= other "
+                 "than btrfs, xfs or ext4 (D-125). A verifier must know the release: "
                  "update its TGOS package (data/reference/boot-files.json).", req, evidence)
 
 

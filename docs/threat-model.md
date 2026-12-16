@@ -385,7 +385,10 @@ MokManager with reference digests, and it judges the command line. The rest is o
   measured by another command, or by an `initrd` command that then fails, does not pass (UNIT; THEORETICAL on GRUB's side).
   Since E-250 ([KI-149](known-issues.md), [D-124](decisions.md#d-124)) it also fails when PCR 8 names `gfxterm` or
   `normal_exit`, GRUB's two known ways to read a file without a measured command (its graphical menu and its rescue
-  mode), and when an initrd file is not on the kernel's local device. Other unmeasured readers in GRUB were not ruled out.
+  mode), and when an initrd file is not on the kernel's local device. A later search found a third (a `for` loop's
+  variable hooks, [KI-150](known-issues.md)), so since E-253 ([D-125](decisions.md#d-125)) K-10 also requires a command
+  line on which a kernel started without its initrd cannot reach user space: every `root=` by UUID or label, no
+  `rootfstype=` that needs no device, no `initrd=` or `initrdmem=`. It no longer depends on finding every reader.
   K-10 cannot see whether GRUB could still allocate and read the files after measuring them (review RK-3). Still open: a boot that drops
   `tgos.mode=protected` is judged like any distribution (D-009), so root can rebuild the initrd, remove that one word and
   keep `met` (review RB-1). A relying party that wants an unchanged TGOS release must ask for K-10 = pass and PM-1 = pass.

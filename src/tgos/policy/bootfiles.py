@@ -289,7 +289,9 @@ def initrd_bypass_problems(cmd) -> list[str]:
     root= is a file system UUID or label (the kernel cannot find it alone; the last root= is the kernel's, the first may
     be another reader's, so all are judged), every rootfstype= names only file systems with a device, and no initrd= or
     initrdmem= points the kernel at memory. Then such a kernel panics in mount_root() before any user-space program runs,
-    and nothing is left to answer a challenge with that boot's PCRs.
+    and nothing is left to answer a challenge with that boot's PCRs. That also rests on the kernel's build: no built-in
+    initramfs (CONFIG_INITRAMFS_SOURCE=""), no built-in command line (CONFIG_CMDLINE_BOOL off) and no embedded bootconfig,
+    as read from the 0.1.7 and 0.1.8 images (evidence/fixes/ki150/kernel-config.txt; review RK5-1).
     K-10 needs this because it cannot prove that GRUB gave the kernel the initrd it measured: GRUB reads files outside
     measured commands in more ways than one (gfxmenu and rescue mode, KI-149; the write hooks of variables that a 'for'
     loop sets, which PCR 8 never shows, KI-150), and Fedora's menu code boots after an entry whose last statement ran no
@@ -394,7 +396,7 @@ def boot_files_finding(pcr9: list[tuple[int, str]], kernel_authenticode: str | N
     `kernel_image`: the
     file the paired 'linux' command opened, whose device the initrd files must be on (B4-2); `kernel_cmdline`: the
     measured command line (cmdline.KernelCmdline), which must leave a kernel without its initrd no way to run a program
-    (initrd_bypass_problems(), D-125)."""
+    (initrd_bypass_problems(), D-125); without it (None) a GRUB boot does not pass (review RK5-2)."""
     f = BootFilesFinding(ok=False, kernel_authenticode=kernel_authenticode or "")
     if not reference.entries:
         f.problems.append(f"no reference values for the kernel and the initrd ({reference.label}): "
@@ -445,7 +447,9 @@ def boot_files_finding(pcr9: list[tuple[int, str]], kernel_authenticode: str | N
         return f
     problem = ((unmeasured_path_problem(unmeasured_paths or [])
                 or initrd_command_problem(after_kernel, len(match.initrd_sha256), match.label, kernel_image)
-                or "; ".join(initrd_bypass_problems(kernel_cmdline) if kernel_cmdline is not None else []))
+                or ("; ".join(initrd_bypass_problems(kernel_cmdline)) if kernel_cmdline is not None else
+                    "the measured kernel command line is not known, so it cannot be shown that a kernel started without "
+                    "its initrd stops before user space (D-125)"))
                if after_kernel is not None else "")
     if problem:                 # RB-5, KI-147, B4-1, B4-2, RA4-1, KI-150
         f.problems.append(problem)

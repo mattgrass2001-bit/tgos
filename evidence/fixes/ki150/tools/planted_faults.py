@@ -12,11 +12,16 @@ TESTS = ["tests/test_k10_root_without_initrd.py", "tests/test_audit4_boot.py", "
 FAULTS = [
     ("K-10 passes no command line", [(CK, "mb.kernel_image if on_path else None, kernel_cmdline=cmd)",
                                       "mb.kernel_image if on_path else None)")]),
-    ("bypass problems not judged", [(BF, '                or "; ".join(initrd_bypass_problems(kernel_cmdline) if kernel_cmdline is not None else []))',
-                                     '                or "")')]),
+    ("bypass problems not judged", [(BF, '                or ("; ".join(initrd_bypass_problems(kernel_cmdline)) if kernel_cmdline',
+                                     '                or ("" if kernel_cmdline')]),
     ("missing root= allowed", [(BF, "    if not roots:\n        out.append(", "    if False:\n        out.append(")]),
     ("only the first root= judged", [(BF, "    bad = [r for r in roots if not r.startswith(ROOT_NEEDS_INITRD)]",
                                       "    bad = [r for r in roots[:1] if not r.startswith(ROOT_NEEDS_INITRD)]")]),
+    ("only the last root= judged", [(BF, "    bad = [r for r in roots if not r.startswith(ROOT_NEEDS_INITRD)]",
+                                     "    bad = [r for r in roots[-1:] if not r.startswith(ROOT_NEEDS_INITRD)]")]),
+    ("unknown command line passes", [(BF, '''                or ("; ".join(initrd_bypass_problems(kernel_cmdline)) if kernel_cmdline is not None else
+                    "the measured kernel command line''', '''                or ("; ".join(initrd_bypass_problems(kernel_cmdline)) if kernel_cmdline is not None else
+                    "" and "the measured kernel command line''')]),
     ("PARTUUID= taken as initrd-only", [(BF, 'ROOT_NEEDS_INITRD = ("UUID=", "LABEL=")',
                                          'ROOT_NEEDS_INITRD = ("UUID=", "LABEL=", "PARTUUID=")')]),
     ("any root= prefix containing UUID accepted", [(BF, "if not r.startswith(ROOT_NEEDS_INITRD)]",
@@ -36,8 +41,8 @@ FAULTS = [
                                          "[w.split('=')[0] for w in cmd.init_args if w.split('=')[0] in INITRD_FROM_MEMORY_WORDS]")]),
     ("root read after -- too", [(BF, '    roots = cmd.all("root")',
                                  '    roots = cmd.all("root") + [w[5:] for w in cmd.init_args if w.startswith("root=")]')]),
-    ("rule ignored when the published initrd was loaded", [(BF, '                or "; ".join(initrd_bypass_problems(kernel_cmdline) if kernel_cmdline is not None else []))',
-                                                            '                or "; ".join(initrd_bypass_problems(kernel_cmdline) if kernel_cmdline is not None and after_kernel != ["initrd " + (kernel_image or "")] and False else []))')]),
+    ("bare initrd word allowed", [(BF, "    words = [k for k, _ in cmd.params if k in INITRD_FROM_MEMORY_WORDS]",
+                                   "    words = [k for k, v in cmd.params if k in INITRD_FROM_MEMORY_WORDS and v is not None]")]),
 ]
 FAULTS.insert(0, ("control: no fault (must pass)", [(BF, 'ROOT_NEEDS_INITRD = ("UUID=", "LABEL=")', 'ROOT_NEEDS_INITRD = ("UUID=", "LABEL=")')]))
 ONLY = sys.argv[2:]

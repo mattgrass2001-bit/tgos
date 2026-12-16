@@ -203,13 +203,26 @@ def test_ki150_through_the_real_verifier(vfy):  # noqa: F811
     ("root=UUID=a rootfstype=btrfs", True), ("root=UUID=a -- root=/dev/sda3 initrd=0x1,0x2", True),
     ("root=UUID=a root-=x", True),
     ("root=uuid=0123", False), ("root=PARTUUID=0123", False), ("rw", False), ("root", False),
-    ("root=UUID=a root=/dev/sda3", False), ('root=UUID=a "root=/dev/sda3"', False),
+    ("root=UUID=a root=/dev/sda3", False), ('root=UUID=a "root=/dev/sda3"', False), ("root=/dev/sda3 root=UUID=a", False),
     ("root=UUID=a rootfstype=", False), ("root=UUID=a rootfstype=tmpfs", False),
     ("root=UUID=a initrd", False), ("root=UUID=a initrdmem=1,2", False), ("root=UUID=a initrd=\\EFI\\x.img", False),
 ])
 def test_rule_initrd_bypass_problems(line, ok):
     probs = bootfiles.initrd_bypass_problems(kcmd.parse(line, strip_image=False))
     assert (probs == []) == ok, (line, probs)
+
+
+def test_a_grub_boot_without_a_known_command_line_does_not_pass():
+    """Review RK5-2: the rule cannot be skipped by leaving the command line out."""
+    mb = local(LOG)[2]
+    from tgos.policy.wellknown import WellKnownKeys
+    wk = WellKnownKeys.load()
+    path = measured.tgos_boot_path(mb, wk.shims, measured.grub_allowlist_for(wk))
+    args = (mb.pcr9_digests, path.kernel.sha256, bootfiles.boot_files_for(wk), list(mb.after_kernel_commands),
+            list(mb.unmeasured_paths), mb.kernel_image)
+    assert bootfiles.boot_files_finding(*args, kernel_cmdline=mb.kernel_cmdline).ok                     # control
+    f = bootfiles.boot_files_finding(*args)
+    assert not f.ok and "command line is not known" in f.problems[0], f.problems
 
 
 def test_residual_for_loop_boot_with_tgos_root_still_passes_k10():
