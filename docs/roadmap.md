@@ -68,11 +68,12 @@ with its level today:
 
 ### 3. The first change of version on a real PC — owner
 
-No real PC has changed version yet. The first real PC follows `stable` and has a local package, so it takes the
+**Done for one PC on 2026-12-16** (E-280, PHYSICAL, one start, [record](../evidence/physical/first-start-0.1.8-2026-12-16/README.md)): the development PC went from 0.1.7 to 0.1.8 and was
+`met` all three ways below; the attestation's verifier ran on the same PC, as in E-064. The first real PC follows `stable` and has a local package, so it takes the
 `rpm-ostree` path of the daily update (E-069).
 
 `stable` moved to 0.1.8 on 2026-12-15 07:45 CST, and 0.1.8 was staged on the development PC the same morning by `sudo rpm-ostree
-upgrade`, the path its daily update takes (E-148, PHYSICAL); it starts at the PC's next restart. Done when the first real PC started a
+upgrade`, the path its daily update takes (E-148, PHYSICAL); it started on 2026-12-16 at 14:42 UTC. Done when the first real PC started a
 new version and was `met` three ways:
 the status check during the start (this also proves the PM-2 fix of 0.1.8 on real hardware), `sudo tgos status` after
 the login, and an attestation by its real TPM. Recorded with PHYSICAL evidence. The first two, and the rest of task 2's list, are

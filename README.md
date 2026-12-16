@@ -63,7 +63,8 @@ Weaknesses go to a private report ([SECURITY.md](SECURITY.md)). The repository i
   `stable` was then the 0.1.6 that the PC ran.
   On the first real PC the timer started the daily update by itself, and it found nothing newer
   ([log](evidence/physical/first-start-2026-12-10/update-by-timer.txt)).
-  Not shown: a change of version on a real PC, the NVIDIA image on a real NVIDIA card, and a version taken back on GitHub (DEVELOPMENT.md section 5a says where the publication stands). 0.1.6 had known issues in the helper
+  Not shown then: a change of version on a real PC (*later:* the development PC went from 0.1.7 to 0.1.8 on 2026-12-16 and was
+  `met` at its first start, E-280), the NVIDIA image on a real NVIDIA card, and a version taken back on GitHub (DEVELOPMENT.md section 5a says where the publication stands). 0.1.6 had known issues in the helper
   `ujust tgos-updates` and three wrong or unclear texts on the screen (DEVELOPMENT.md E-054 and E-055). 0.1.7 fixes the
   helper's issues: the plain helper did nothing in a tested version started from the boot menu, `hold` in the newest
   version asked nothing, `nvidia` and `desktop` ended a hold, one piece of advice in a rare state was wrong, and "Restart
