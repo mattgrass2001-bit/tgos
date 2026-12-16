@@ -15,12 +15,13 @@ Where the addresses come from:
   folder, not a file, and no CRL was read for them.
 
 Plain HTTP for most addresses: the transport proves nothing. A CRL counts only through `tools/tpm_roots.py add-crl`, which
-checks its signature with the key of a stored CA. 95 of the 122 went into `data/tpm-roots/revoked.json`. Of the other
-27, two are the same bytes as a stored one under another address (Intel's `EK_Platform.crl` on three hosts), Intel's
-`OnDie_CA.crl` is not strict DER, and the 24 CRLs of NSING and Nations Technologies carry an issuer alternative name
+checks its signature with the key of a stored CA. 96 of the 122 went into `data/tpm-roots/revoked.json`. Of the other
+26, two are the same bytes as a stored one under another address (Intel's `EK_Platform.crl` on three hosts), and the 24 CRLs of NSING and Nations Technologies carry an issuer alternative name
 extension that is an empty list (`30 00`; RFC 5280 asks for at least one name). `cryptography` 51 refuses those 24 and 50
 read them (all 24 empty), so the first list held them and CI, on 51, could not rebuild it; `add-crl` now refuses them
-with every release ([KI-145](../../../docs/known-issues.md)). `tests/test_tpm_revocation.py`
+with every release ([KI-145](../../../docs/known-issues.md)). Intel's `OnDie_CA.crl` is not strict DER either (NULL
+parameters after its ECDSA algorithm); since E-239 `add-crl` reads it without them and checks its signature over its
+own bytes. `tests/test_tpm_revocation.py`
 rebuilds the list from these files and checks that it is byte-for-byte the stored one.
 
 What the CRLs say: [the E-237 record](../../fixes/tpm-revocation/README.md).

@@ -27,5 +27,12 @@ CAUGHT tool: entries never bound to the name  (FAILED tests/test_tpm_revocation.
 CAUGHT tool: any issuer key type accepted  (FAILED tests/test_tpm_revocation.py::test_add_crl_refuses_an_issuer_key_the_verifier_cannot_use)
 CAUGHT tool: empty list RFC 5280 forbids read (depends on the cryptography release)  (FAILED tests/test_tpm_revocation.py::test_the_stored_list_is_rebuilt_byte_for_byte_from_the_fetched_crls)
 CAUGHT tool: empty-list walk never finds the extension  (FAILED tests/test_tpm_revocation.py::test_the_stored_list_is_rebuilt_byte_for_byte_from_the_fetched_crls)
+CAUGHT tool: NULL-parameter CRL signature not checked  (FAILED tests/test_tpm_revocation.py::test_a_null_parameter_crl_is_checked_over_its_own_bytes_not_over_the_copy)
+CAUGHT tool: NULL-parameter CRL whose two algorithms differ read  (FAILED tests/test_tpm_revocation.py::test_a_null_parameter_crl_whose_two_algorithms_differ_is_refused)
+CAUGHT tool: NULL-parameter CRL with trailing bytes read  (FAILED tests/test_tpm_revocation.py::test_a_null_parameter_crl_with_another_defect_is_refused)
+CAUGHT tool: NULL-parameter CRL with longer headers read (RV39-1)  (FAILED tests/test_tpm_revocation.py::test_a_null_parameter_crl_with_one_more_defect_is_refused[damage2-a longe)
+CAUGHT tool: NULL-parameter CRL with other parameters read  (FAILED tests/test_tpm_revocation.py::test_a_null_parameter_crl_with_one_more_defect_is_refused[damage0-other p)
+CAUGHT tool: NULL-parameter CRLs not read  (FAILED tests/test_tpm_revocation.py::test_the_stored_list_is_rebuilt_byte_for_byte_from_the_fetched_crls)
+CAUGHT tool: NULL-parameter note not recorded  (FAILED tests/test_tpm_revocation.py::test_the_stored_list_is_rebuilt_byte_for_byte_from_the_fetched_crls)
 CAUGHT verifier start line missing  (FAILED tests/test_tpm_revocation.py::test_the_verifier_says_at_start_whether_it_has_a_list)
-30 of 30 caught
+37 of 37 caught
