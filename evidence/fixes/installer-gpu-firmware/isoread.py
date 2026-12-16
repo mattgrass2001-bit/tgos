@@ -1,21 +1,32 @@
-"""Read ranges of the published 0.1.8 ISO through its three release parts, with curl (no full download)."""
+"""Read the published 0.1.8 ISO through its three release parts: ISO 9660 directories and files by their place (E-229)."""
+import os
 import struct
 import subprocess
 import sys
+from pathlib import Path
 
 BASE = "https://github.com/mattgrass2001-bit/tgos/releases/download/v0.1.8/tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part"
 PART = 2071461888
 
 
 def get(off: int, n: int) -> bytes:
+    """n bytes at offset off of the ISO: from the part files in $ISOREAD_DIR when they are there (run.sh checks them first),
+    else with HTTP ranges from the release."""
     out = b""
     while n > 0:
         i, o = divmod(off, PART)
         k = min(n, PART - o)
-        r = subprocess.run(["curl", "-sfL", "--retry", "4", "-r", f"{o}-{o + k - 1}", BASE + str(i + 1)], capture_output=True, check=True)
-        if len(r.stdout) != k:
-            raise SystemExit(f"short read at {off}: {len(r.stdout)} of {k}")
-        out += r.stdout
+        local = Path(os.environ.get("ISOREAD_DIR", "/nonexistent")) / (Path(BASE).name + str(i + 1))
+        if local.is_file():
+            with open(local, "rb") as f:
+                f.seek(o)
+                got = f.read(k)
+        else:
+            got = subprocess.run(["curl", "-sfL", "--retry", "4", "-r", f"{o}-{o + k - 1}", BASE + str(i + 1)], capture_output=True,
+                                 check=True).stdout
+        if len(got) != k:
+            raise SystemExit(f"short read at {off}: {len(got)} of {k}")
+        out += got
         off += k
         n -= k
     return out
