@@ -211,6 +211,12 @@ def cmd_verifier(args) -> int:
         print(f"[verifier] pinned non-strict intermediate {li.label} ({li.subject}): "
               + (f"usable, signature verified over its original TBS bytes with {li.verified_by.label}" if li.verified_by
                  else f"NOT used ({li.problem}); chains through it fail closed"), flush=True)
+    rv = store.revocations   # D-119: the trust set's revocation list, found next to its index
+    if rv is None:
+        print("[verifier] no revocation list found next to the trust set: revoked TPM CAs are not refused", flush=True)
+    else:
+        print(f"[verifier] revocation list {', '.join(rv.sources)}: {rv.count()} revoked certificates from {rv.crls} "
+              "CRLs" + "".join(f"; {p}" for p in rv.problems), flush=True)
     v = Verifier(store, WellKnownKeys.load(Path(args.wellknown)) if args.wellknown else WellKnownKeys.load(),
                  Path(args.state), require_physical=args.require_physical,
                  qualified_signer=args.qualified_signer_check, max_connections=args.max_connections,
