@@ -213,7 +213,12 @@ named `tgos-lab` (decision [D-010](decisions.md#d-010), E-066). How to start, us
   `localhost/tgos:takeback-0.1.7` and `localhost/tgos:dev-0a90a9e` (E-170's dev build) are there too. The lab-side clone
   `/srv/tgos-lab/work/dev-checkout` follows `dev`; what it held before E-200 and E-201 is in
   `/srv/tgos-lab/work/kept-2026-12-15-dev-checkout-before-e200` and `...-before-e201`. Since E-201 (2026-12-15) `localhost/tgos:dev`
-  is `dev` at `ca69862`, with E-178's fix (`839f0b6e…`); E-170's build stays under `localhost/tgos:dev-0a90a9e`.
+  is `dev` at `ca69862`, with E-178's fix (`839f0b6e…`); E-170's build stays under `localhost/tgos:dev-0a90a9e`. E-204 built `dev`
+  at `bca03ec` and kept the one before as `localhost/tgos:dev-ca69862`; since E-206 `localhost/tgos:dev` is `dev` at `e4595a8`
+  (`f618923e…`), with `bca03ec`'s build under `localhost/tgos:dev-bca03ec`. E-206 left the VM `clock-onerror` and its ISO in
+  `/srv/tgos-lab/images/e206`. Its ISO build overwrote the osbuild manifest of the lab's 0.1.8 LAB-unattended ISO (the dev image
+  calls itself 0.1.8); that file is lost, its summary is in `evidence/M4/0.1.8/iso/`, and `SHA256SUMS` was computed again
+  ([record](../evidence/fixes/clock-onerror/vm-e206/README.md)).
   Never remove the container: `lab/host-container.sh stop` removes it.
 - **Leftovers to remove**, after asking the owner: the work folders and VMs of the 0.1.8 engineers and provers, if any are
   found in the rebuilt lab; the folders `/srv/tgos-lab/work/kept-2026-12-15-*` once nothing in them is needed; the unused old

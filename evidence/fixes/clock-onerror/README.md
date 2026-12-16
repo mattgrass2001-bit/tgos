@@ -1,7 +1,9 @@
 # E-226: the installer puts Windows' time back into the clock chip after an installation that stopped (KI-51)
 
 Level: **UNIT**. Seen only with the stand-ins of `tests/test_installer.py`. Anaconda's error path has not run with this section
-(**[UNTESTED]** in a VM).
+(**[UNTESTED]** in a VM). *Later, 2026-12-15:* both lab cases ran once in a VM (E-206, VIRTUAL, [record](vm-e206/README.md)): an error
+after Anaconda's clock step put local time into the chip, and after an error before it the section wrote nothing (its own line). Both
+in the unattended ISO's non-interactive text mode.
 
 ## The gap
 
@@ -69,10 +71,15 @@ TGOS's `%onerror` comes earlier in the file, so it runs first. Two cases:
   says ... now, as the new system expects it", and the chip about the zone's offset away from `date -u` when the VM's zone is not UTC.
 - **An error before Anaconda's step:** `%pre --erroronfail` / `exit 1` / `%end` at the end of the kickstart. Expected: "the new system
   does not take the clock chip for local time: the chip is left as it is", and no `hwclock` in `/tmp/program.log`.
+  *Later (E-206):* a failing `%pre` runs no `%onerror` at all in 45.30: it ends Anaconda before its error handler exists (read in the
+  sources, THEORETICAL). The lab case used `%pre-install` instead. `/tmp/program.log` cannot tell the cases apart: Anaconda's own
+  write of the chip is not logged there ([record](vm-e206/README.md)).
 
 ## Not shown
 
-- Anaconda's real error path with this section, Quit in the graphical installer, and a real clock chip (**[UNTESTED]**).
+- Quit in the graphical installer, a failing `%pre`, and a real clock chip (**[UNTESTED]**). Anaconda's error path after a failing
+  `%post` and `%pre-install` in non-interactive text mode: seen in a VM (E-206, VIRTUAL). The same in the graphical installer of the
+  interactive ISO, and a chip on local time when the installer starts: not run.
 - A failure inside `ConfigureTimezoneTask`, after Anaconda's step and before `/etc/adjtime` says `LOCAL`: then this section writes
   nothing and the chip keeps UTC (THEORETICAL; one file write).
 - An earlier installation's `/root/tgos-ks-clock.log` on a kept `/var` (review F5): the section would then write nothing, and the chip
