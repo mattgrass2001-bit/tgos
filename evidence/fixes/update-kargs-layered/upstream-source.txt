@@ -1,0 +1,67 @@
+# rpm-ostree's source at coreos/rpm-ostree main 90ab85abe9b4540d21edd12c88ca9c1c7b0ad997 (fetched 2026-12-16 from raw.githubusercontent.com), the lines KI-165's reading rests on.
+# Read only; not run. Line numbers are of that commit.
+
+## src/daemon/rpmostreed-transaction-types.cxx: `rpm-ostree kargs` (kernel_arg_transaction_execute, kernel_arg_apply) deploys through the upgrader, without a pull
+  2833	
+  2834	  /* don't want to pull new content for this */
+  2835	  int upgrader_flags = 0;
+  2836	  upgrader_flags |= RPMOSTREE_SYSROOT_UPGRADER_FLAGS_SYNTHETIC_PULL;
+  2837	  upgrader_flags |= RPMOSTREE_SYSROOT_UPGRADER_FLAGS_PKGCACHE_ONLY;
+  2838	  if (vardict_lookup_bool (self->options, "lock-finalization", FALSE))
+  2839	    upgrader_flags |= RPMOSTREE_SYSROOT_UPGRADER_FLAGS_LOCK_FINALIZATION;
+  2840	
+  2841	  /* Read in the existing kernel args and convert those to an #OstreeKernelArg instance for API
+  2842	   * usage */
+  2843	  g_autoptr (OstreeKernelArgs) kargs = ostree_kernel_args_from_string (self->existing_kernel_args);
+  2844	  g_autoptr (RpmOstreeSysrootUpgrader) upgrader = rpmostree_sysroot_upgrader_new (
+  2845	      sysroot, self->osname, static_cast<RpmOstreeSysrootUpgraderFlags> (upgrader_flags),
+  2846	      cancellable, error);
+  2720	  g_auto (GStrv) kargs_strv = ostree_kernel_args_to_strv (kargs);
+  2721	  rpmostree_sysroot_upgrader_set_kargs (upgrader, kargs_strv);
+  2722	
+  2723	  if (!rpmostree_sysroot_upgrader_deploy (upgrader, NULL, cancellable, error))
+  2724	    return FALSE;
+
+## src/daemon/rpmostree-sysroot-upgrader.cxx: rpmostree_sysroot_upgrader_deploy assembles the layered commit again and stages when booted
+  1366	
+  1367	  /* Generate the final ostree commit */
+  1368	  if (!perform_local_assembly (self, cancellable, error))
+  1369	    return FALSE;
+  1370	
+  1371	  /* make sure we have a known target to deploy */
+  1372	  const char *target_revision = self->final_revision ?: self->base_revision;
+  1373	  g_assert (target_revision);
+  1374	
+  1375	  /* Use staging only if we're booted into the target root. */
+  1376	  const gboolean use_staging = (ostree_sysroot_get_booted_deployment (self->sysroot) != NULL);
+  1421	  if (use_staging)
+  1422	    {
+  1423	      auto task = rpmostreecxx::progress_begin_task ("Staging deployment");
+  1424	      if (!ostree_sysroot_stage_tree_with_options (self->sysroot, self->osname, target_revision,
+  1425	                                                   origin, self->cfg_merge_deployment, &opts,
+  1426	                                                   &new_deployment, cancellable, error))
+  1427	        return FALSE;
+  1428	    }
+
+## src/daemon/rpmostreed-deployment-utils.cxx: a layered deployment's JSON has the base commit as base-checksum
+   168	
+   169	  gboolean is_layered = FALSE;
+   170	  g_autofree char *base_checksum = NULL;
+   171	  g_auto (GStrv) layered_pkgs = NULL;
+   172	  g_auto (GStrv) layered_modules = NULL;
+   173	  g_autoptr (GVariant) removed_base_pkgs = NULL;
+   174	  g_autoptr (GVariant) replaced_base_local_pkgs = NULL;
+   175	  g_autoptr (GVariant) replaced_base_remote_pkgs = NULL;
+   176	  if (!rpmostree_deployment_get_layered_info (
+   177	          repo, deployment, &is_layered, NULL, &base_checksum, &layered_pkgs, &layered_modules,
+   178	          &removed_base_pkgs, &replaced_base_local_pkgs, &replaced_base_remote_pkgs, error))
+   179	    return FALSE;
+   180	
+   181	  g_autoptr (GVariant) base_commit = NULL;
+   182	  if (is_layered)
+   183	    {
+   184	      if (!ostree_repo_load_variant (repo, OSTREE_OBJECT_TYPE_COMMIT, base_checksum, &base_commit,
+   185	                                     error))
+   186	        return glnx_prefix_error (error, "Reading base commit");
+   187	
+   188	      g_variant_dict_insert (dict, "base-checksum", "s", base_checksum);

@@ -4,7 +4,11 @@ image/files/usr/libexec/tgos/tgos-update-kargs runs systemctl and rpm-ostree. He
 the source of rpm-ostree 2026.3 (`rpm-ostree upgrade` and `rpm-ostree kargs` build on the first deployment, the loaded one if there is
 one; --append-if-missing compares whole words with the current parameters, --delete-if-present with the parameters before the change;
 an unchanged result exits 77) and of bootc 1.17.1 (compute_apply_kargs_diff), see evidence/fixes/update-kargs/upstream-source.txt.
-The deployments have the keys of rpm-ostree's JSON (evidence/M4/0.1.7/helper.txt).
+The deployments have the keys of rpm-ostree's JSON (evidence/M4/0.1.7/helper.txt). Every test runs twice: on a PC with local
+rpm-ostree changes ("layered"), where a deployment's `checksum` is its layered commit, its `base-checksum` the version's commit, and every
+change makes the layered commit again, `rpm-ostree kargs` included (KI-165); and on one without ("plain"), where `checksum` is the
+version's commit and `rpm-ostree kargs` keeps it (rpm-ostree's rpmostreed-deployment-utils.cxx and rpmostree-sysroot-upgrader.cxx,
+evidence/fixes/update-kargs-layered/README.md).
 """
 import importlib.machinery
 import importlib.util
@@ -17,6 +21,15 @@ import sys
 from pathlib import Path
 
 import pytest
+
+LAYERED = [True]
+
+
+@pytest.fixture(autouse=True, params=[True, False], ids=["layered", "plain"])
+def layering(request):
+    LAYERED[0] = request.param
+    yield request.param
+    LAYERED[0] = True
 
 REPO = Path(__file__).resolve().parents[1]
 FILES = Path(os.environ.get("TGOS_TEST_IMAGE_FILES") or REPO / "image" / "files")
@@ -83,20 +96,31 @@ def bootc(kargs, old, new):
 class PC:
     """rpm-ostree and the deployments' folders of one PC."""
 
-    def __init__(self, tmp, kargsd, kargs, local_changes=True):
-        self.tmp, self.state, self.calls, self.local, self.busy, self.vanish = tmp, "running", [], local_changes, 0, False
+    def __init__(self, tmp, kargsd, kargs, local_changes=None):
+        self.tmp, self.state, self.calls, self.busy, self.vanish = tmp, "running", [], 0, False
+        self.local = LAYERED[0] if local_changes is None else local_changes
+        self.stage_kargs, self.commits = True, 0
         self.deps, self.kargs, self.files = [], {}, {}
         self.add("0.1.8", kargsd, kargs, booted=True)
 
     def folder(self, d):
         return self.tmp / "ostree/deploy" / d["osname"] / "deploy" / f"{d['checksum']}.{d['serial']}"
 
+    def layered(self):
+        """A new layered commit: rpm-ostree assembles the packages again on the version's commit (perform_local_assembly)."""
+        self.commits += 1
+        return f"{0xc0ffee0000 + self.commits:064x}"
+
     def add(self, version, kargsd, kargs, booted=False, staged=False, checksum=None):
+        """checksum: the version's commit."""
         serial = max((d["serial"] for d in self.deps), default=-1) + 1
-        d = {"osname": "default", "checksum": checksum or f"{len(self.deps) + 1:064x}", "serial": serial, "version": version,
+        commit = checksum or f"{len(self.deps) + 1:064x}"
+        d = {"osname": "default", "checksum": self.layered() if self.local else commit, "serial": serial, "version": version,
              "booted": booted, "staged": staged, "pinned": False, "container-image-reference":
              "ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable",
              "container-image-reference-digest": "sha256:" + f"{len(self.deps) + 1:064x}"}
+        if self.local:
+            d["base-checksum"] = commit
         f = self.folder(d) / "usr/lib/bootc/kargs.d"
         f.mkdir(parents=True, exist_ok=True)
         for name, text in (kargsd or {}).items():
@@ -129,8 +153,9 @@ class PC:
             return ok(self.state + "\n", 0 if self.state == "running" else 1)
         if cmd == ["rpm-ostree", "status", "--json"]:
             return ok(json.dumps({"deployments": self.deps}))
-        if cmd == ["rpm-ostree", "cleanup", "--pending"]:
-            self.deps = [d for d in self.deps if not d.get("staged")]
+        if cmd == ["rpm-ostree", "cleanup", "--pending"]:          # every deployment before the running one, staged or not
+            i = next(i for i, d in enumerate(self.deps) if d["booted"])
+            self.deps = self.deps[i:]
             return ok()
         if cmd[:3] == ["rpm-ostree", "kargs", "--unchanged-exit-77"]:
             assert all(re.fullmatch(r"--(append-if-missing|delete-if-present)=\S+", a) for a in cmd[3:]), cmd
@@ -151,12 +176,15 @@ class PC:
                     now.remove(w)
             if now == before:
                 return ok("No changes.\n", 77)
-            d = dict(base, staged=True, booted=False, serial=max(x["serial"] for x in self.deps) + 1)
+            d = dict(base, staged=self.stage_kargs, booted=False, serial=max(x["serial"] for x in self.deps) + 1)
+            if self.local:
+                d["checksum"] = self.layered()
             self.folder(d).parent.mkdir(parents=True, exist_ok=True)
             os.symlink(self.folder(base), self.folder(d))
             self.kargs[(d["checksum"], d["serial"])] = now
             self.files[(d["checksum"], d["serial"])] = self.files[(base["checksum"], base["serial"])]
-            self.deps = [d] + [x for x in self.deps if not x.get("staged")]
+            i = next(i for i, x in enumerate(self.deps) if x["booted"])
+            self.deps = [d] + self.deps[i:] if base is not self.deps[i] else [d] + self.deps
             return ok()
         raise AssertionError(f"unexpected command {cmd}")
 
@@ -417,7 +445,7 @@ def test_a_parameter_change_of_the_same_version_is_left_alone(uk, tmp_path):
     pc = pc_with(uk, tmp_path)
     assert uk.main(["x", "before", "uupd"]) == 0
     booted = pc.deps[0]
-    pc.add("0.1.8", None, ROOT + PROTECTED + ["nowatchdog"], staged=True, checksum=booted["checksum"])
+    pc.add("0.1.8", None, ROOT + PROTECTED + ["nowatchdog"], staged=True, checksum=booted.get("base-checksum") or booted["checksum"])
     assert uk.main(["x", "apply", "uupd"]) == 0
     assert kargs_calls(pc) == []
 
@@ -581,3 +609,83 @@ def test_the_build_check_lets_it_pass_only_as_a_read_place(tmp_path):
     m.KNOWN_WORDS.pop(("usr/libexec/tgos/tgos-update-kargs", ""))
     found = m.check(root)
     assert len(found) == 1 and "usr/libexec/tgos/tgos-update-kargs may take a protected kernel parameter away" in found[0], found
+
+
+# --- KI-165: after `rpm-ostree kargs` the loaded update is found by its version, not by its layered commit -----------------------------------
+def test_ki165_the_loaded_update_is_still_found_when_its_layered_commit_is_made_again(uk, tmp_path):
+    """E-242 (VIRTUAL): with a package layered, 0.1.8's program logged "the loaded update ... went away" after a successful change,
+    because `rpm-ostree kargs` assembles the layered commit again and the loaded update's `checksum` changes; its `base-checksum` does
+    not. The update stayed loaded and started with the new parameter."""
+    pc = on(uk, PC(tmp_path, V8, ROOT + PROTECTED, local_changes=True))
+    assert daily(uk, pc, "0.1.9", kd(PROTECTED + ["init_on_free=1"])) == 0
+    assert pc.of(pc.staged()) == ROOT + PROTECTED + ["init_on_free=1"]
+    assert not any(p <= 3 for p, _ in uk.logged), uk.logged
+    assert ["rpm-ostree", "cleanup", "--pending"] not in pc.calls
+    assert uk.ident(pc.staged()) in uk.followed()
+
+
+def test_ki165_a_loaded_update_that_rpm_ostree_did_not_stage_is_still_the_next_start(uk, tmp_path):
+    """Should rpm-ostree write the changed deployment as a pending one rather than a staged one, it is still the next start."""
+    pc = pc_with(uk, tmp_path)
+    pc.stage_kargs = False
+    assert daily(uk, pc, "0.1.9", kd(PROTECTED + ["init_on_free=1"])) == 0
+    assert pc.deps[0]["staged"] is False and pc.deps[0]["booted"] is False
+    assert pc.of(pc.deps[0]) == ROOT + PROTECTED + ["init_on_free=1"]
+    assert not any(p <= 3 for p, _ in uk.logged), uk.logged
+
+
+def test_ki165_another_version_as_the_next_start_is_still_an_error_and_is_not_removed(uk, tmp_path):
+    """Between the change and the check another version became the next start (the other updater): an error, and that version is not
+    removed, because it is not a copy of the running one."""
+    pc = pc_with(uk, tmp_path)
+    assert uk.main(["x", "before", "uupd"]) == 0
+    pc.update("0.1.9", kd(PROTECTED + ["init_on_free=1"]))
+    real = pc.run
+
+    def other_updater(cmd, timeout=30):
+        r = real(cmd, timeout)
+        if cmd[1:2] == ["kargs"]:
+            pc.update("0.1.10", kd(PROTECTED + ["init_on_free=1"]))
+        return r
+    uk.run = other_updater
+    assert uk.main(["x", "apply", "uupd"]) == 1
+    assert any(p == 3 and "went away" in msg for p, msg in uk.logged)
+    assert ["rpm-ostree", "cleanup", "--pending"] not in pc.calls
+    assert pc.deps[0]["version"] == "0.1.10"
+
+
+def test_ki165_when_the_next_start_after_the_change_is_the_running_version_nothing_is_removed(uk, tmp_path):
+    """The changed update was removed right after the change (by the user, or the other updater's check of failed versions): the
+    running version is the next start again. An error, and `cleanup --pending` is not run, since nothing pending is left."""
+    pc = pc_with(uk, tmp_path)
+    assert uk.main(["x", "before", "uupd"]) == 0
+    pc.update("0.1.9", kd(PROTECTED + ["init_on_free=1"]))
+    real = pc.run
+
+    def removed_after(cmd, timeout=30):
+        r = real(cmd, timeout)
+        if cmd[1:2] == ["kargs"]:
+            pc.deps = [d for d in pc.deps if d["booted"] or not d.get("staged")]
+        return r
+    uk.run = removed_after
+    assert uk.main(["x", "apply", "uupd"]) == 1
+    assert pc.deps[0]["booted"] is True
+    assert any(p == 3 and "went away" in msg for p, msg in uk.logged)
+    assert ["rpm-ostree", "cleanup", "--pending"] not in pc.calls
+
+
+def test_ki165_the_same_commit_under_another_os_name_is_not_the_loaded_update(uk, tmp_path):
+    """After the change the next start is the same version's commit deployed under another OS name: not this update."""
+    pc = pc_with(uk, tmp_path)
+    assert uk.main(["x", "before", "uupd"]) == 0
+    pc.update("0.1.9", kd(PROTECTED + ["init_on_free=1"]))
+    real = pc.run
+
+    def other_os(cmd, timeout=30):
+        r = real(cmd, timeout)
+        if cmd[1:2] == ["kargs"]:
+            pc.deps[0] = dict(pc.deps[0], osname="other")
+        return r
+    uk.run = other_os
+    assert uk.main(["x", "apply", "uupd"]) == 1
+    assert any(p == 3 and "went away" in msg for p, msg in uk.logged)
