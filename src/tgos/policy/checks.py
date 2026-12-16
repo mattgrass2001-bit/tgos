@@ -224,6 +224,11 @@ REMEDIATION = {
     "pcrs_unreadable": "The TPM's SHA-256 PCR values cannot be read: check in firmware setup that the TPM is enabled and that its SHA-256 PCR bank is active, then restart. If Windows with BitLocker is on this PC, have its recovery key ready first.",
     "unsigned_module": "A kernel module without a valid signature was loaded since this start. Remove the driver or program that loads it, then restart.",
     "secureboot": "Enable Secure Boot in firmware setup (standard/Microsoft keys). Do not leave the platform in Setup Mode. TGOS and Bazzite start with Secure Boot on only if their kernel key is enrolled: run ujust enroll-secure-boot-key first, restart and confirm it on the blue screen.",
+    "pk_test_key": ("The firmware's platform key is a test key (PKfail). The private key of such test keys has been "
+                    "published, so anyone with administrator rights on any system on this PC could enrol new Secure "
+                    "Boot keys with it. Install the board maker's firmware update that replaces the platform key "
+                    "(fwupd may offer one), or ask the maker for one. The verdict does not count this warning: a boot "
+                    "component verified by a key enrolled that way fails SB-2 and K-1."),
     "tpm": "Enable the TPM 2.0 (Intel PTT / AMD fTPM / discrete TPM) in firmware setup.",
     "mok": "Remove Machine Owner Keys that are not on the well-known list (mokutil --export writes the enrolled keys as files; sudo mokutil --delete FILE, restart, confirm on the blue screen), or move personal keys to the firmware db.",
     "bpf": "Use a kernel built with CONFIG_BPF_LSM=y and include 'bpf' in CONFIG_LSM or lsm=.",
@@ -909,10 +914,17 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
     # --- Secure Boot ---------------------------------------------------------------------------------------------
     if mb is not None and mb.secure_boot is not None:
         ok = mb.secure_boot and mb.pk_present and mb.kek_present and mb.db_present
-        add(Check("SB-1", "UEFI Secure Boot enabled", PASS if ok else FAIL, "measured",
+        # E-235, D-117: a known test platform key (PKfail) is a WARN, never a FAIL: whatever its holder enrols shows in
+        # the authorities of the boot that uses it (SB-2, K-1), and a revoked program fails K-1 whatever dbx holds (D-078).
+        st = (WARN if mb.pk_test_key else PASS) if ok else FAIL
+        pk_note = (f" The platform key is a known test key (PKfail): {mb.pk_test_key}." if mb.pk_test_key else
+                   f" The platform key was not checked for a test key: {mb.pk_unread}." if mb.pk_unread else "")
+        add(Check("SB-1", "UEFI Secure Boot enabled", st, "measured",
                   f"SecureBoot={int(bool(mb.secure_boot))}, PK={'set' if mb.pk_present else 'empty'}, KEK={'set' if mb.kek_present else 'empty'}, db={'set' if mb.db_present else 'empty'}, dbx={'set' if mb.dbx_present else 'empty'} (PCR 7)." +
-                  (f" Runtime efivar SecureBoot={rt.secure_boot_efivar}." if rt.secure_boot_efivar is not None else ""),
-                  "" if ok else REMEDIATION["secureboot"], "EAC-3"))
+                  (f" Runtime efivar SecureBoot={rt.secure_boot_efivar}." if rt.secure_boot_efivar is not None else "") + pk_note,
+                  {PASS: "", WARN: REMEDIATION["pk_test_key"]}.get(st, REMEDIATION["secureboot"]), "EAC-3",
+                  {"platform_key": {"test_key": mb.pk_test_key, "not_read": mb.pk_unread}}
+                  if (mb.pk_test_key or mb.pk_unread) else {}))
     else:
         st = PASS if rt.secure_boot_efivar == 1 and rt.setup_mode_efivar == 0 else FAIL
         add(Check("SB-1", "UEFI Secure Boot enabled", st, "runtime",

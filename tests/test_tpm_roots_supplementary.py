@@ -67,9 +67,9 @@ def _copy_roots(tmp: Path, *, without_amd_roots: bool) -> Path:
     shutil.copytree(ROOTS, dst)
     if without_amd_roots:
         idx = _index(dst)
-        for e in [e for e in idx["files"] if "source" in e]:
+        for e in [e for e in idx["files"] if "source" in e and e["kind"] == "physical"]:
             (dst / e["file"]).unlink()
-        idx["files"] = [e for e in idx["files"] if "source" not in e]
+        idx["files"] = [e for e in idx["files"] if "source" not in e or e["kind"] != "physical"]
         (dst / "index.json").write_text(json.dumps(idx, indent=1) + "\n")
     return dst
 
@@ -369,7 +369,8 @@ def test_gap_import_trustedtpm_keeps_the_two_amd_roots_end_to_end(tmp_path, monk
     _import(tool, data, cab, run, monkeypatch)
     out = capsys.readouterr().out
     idx = _index(data)
-    assert sorted(e["file"] for e in idx["files"] if "source" in e) == sorted([RSA_FILE, ECC_FILE]), out
+    assert sorted(e["file"] for e in idx["files"] if "source" in e and e["kind"] == "physical") \
+        == sorted([RSA_FILE, ECC_FILE]), out
     assert "DROPPED" not in out
     assert _disk_files(data) == sorted(e["file"] for e in idx["files"])
     st = ekcert.TrustStore()

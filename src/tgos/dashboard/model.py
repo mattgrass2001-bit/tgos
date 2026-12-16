@@ -142,7 +142,8 @@ GROUPS = (
 # result means; the check's own detail text is always shown next to them.
 TILES = (
     ("secure_boot", "Secure Boot", ("SB-1",),
-     {"pass": "Enabled", "fail": "Disabled, in Setup Mode, or not measured"}),
+     {"pass": "Enabled", "fail": "Disabled, in Setup Mode, or not measured",
+      "warn": "Enabled, but the platform key is a known test key (PKfail)"}),
     ("tpm", "TPM 2.0", ("TPM-1",),
      {"pass": "TPM 2.0 present (genuineness needs attestation)", "fail": "No usable TPM 2.0 found",
       "warn": "Virtual or unverified TPM"}),

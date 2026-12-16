@@ -390,6 +390,41 @@ def parse_public(data: bytes, sized: bool | None = None) -> PublicArea:
     return pub
 
 
+# ROCA (CVE-2017-15361; Nemec, Sys, Svenda, Klinec, Matyas, "The Return of Coppersmith's Attack", ACM CCS 2017): Infineon's
+# RSA library made primes of the form k*M + (65537^a mod M), M a product of small primes, and the private key of such a
+# key can be computed from its public key. The modulus N then lies, mod each small prime p, in the subgroup that 65537
+# generates mod p. This is the moduli test of the authors' detector (github.com/crocs-muni/roca, roca/detect.py,
+# has_fingerprint_moduli; MIT licence) with its 38 primes from 3 to 167. Another generator's modulus passes all 38 by
+# chance with a probability of about 2^-27.8. One definition for the verifier (EK and AK, D-118) and `tgos status` (D-048).
+ROCA_PRIMES = (3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103,
+               107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167)
+
+
+def _roca_subgroup_mask(p: int, g: int = 65537) -> int:
+    """Bit r set for each r in the subgroup that g generates mod p."""
+    mask, x = 0, 1
+    while True:
+        x = x * g % p
+        mask |= 1 << x
+        if x == 1:
+            return mask
+
+
+ROCA_MASKS = tuple(_roca_subgroup_mask(p) for p in ROCA_PRIMES)
+ROCA_PROBLEM = ("has the ROCA fingerprint (CVE-2017-15361, a flaw of Infineon's RSA library): its private key can be "
+                "computed from the public key, so software without the TPM could answer for it (D-118)")
+
+
+def roca_fingerprint(n: int) -> bool:
+    """True when the RSA modulus `n` has ROCA's fingerprint."""
+    return n > 1 and all((1 << (n % p)) & m for p, m in zip(ROCA_PRIMES, ROCA_MASKS))
+
+
+def rsa_key_has_roca_fingerprint(pub: PublicArea) -> bool:
+    """For an RSA public area: does its modulus have ROCA's fingerprint? False for every other key type."""
+    return pub.type == ALG_RSA and roca_fingerprint(int.from_bytes(pub.rsa_modulus, "big"))
+
+
 def check_attestation_key(pub: PublicArea) -> list[str]:
     """Return the reasons `pub` is NOT acceptable as an attestation key (empty list == acceptable).
 
@@ -413,4 +448,6 @@ def check_attestation_key(pub: PublicArea) -> list[str]:
         problems.append("AK has no fixed RSASSA/RSAPSS/ECDSA signing scheme")
     elif pub.scheme_hash not in (ALG_SHA256, ALG_SHA384, ALG_SHA512):
         problems.append("AK signing scheme uses a hash weaker than SHA-256")
+    if rsa_key_has_roca_fingerprint(pub):
+        problems.append("AK " + ROCA_PROBLEM)       # anyone who computes it can sign quotes (E-236)
     return problems

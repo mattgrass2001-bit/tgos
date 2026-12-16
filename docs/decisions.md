@@ -132,6 +132,9 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-111](#d-111) | `ujust tgos-updates status` says in words what updates do on this PC, and changes nothing | accepted; UNIT | 2026-12-15 |
 | [D-112](#d-112) | TGOS starts greenboot's count of starts at the shutdown that writes an update into the boot menu, so that a first start that never reaches the health check is counted too | accepted; UNIT; VIRTUAL (E-204, one lab VM run); not on a PC | 2026-12-15 |
 | [D-115](#d-115) | Pin the deployment on protected boots with TGOS's own initramfs: fs-verity required and the composefs digest measured into PCR 11 between systemd's initrd barriers (option B of the feasibility note) | proposed; THEORETICAL, the VM prototype decides | 2026-12-15 |
+| [D-116](#d-116) | Do not take systemd's signed TPM reports as attestation input now: systemd 262 has no nonce, leaves PCRs 6, 8 and 10 out and does not bind its key to the EK; look again when the base has systemd 263 | accepted; THEORETICAL (source read) | 2026-12-16 |
+| [D-117](#d-117) | A platform key that is a known test key (PKfail) makes SB-1 a WARN, not a FAIL: what such a key enrols shows in SB-2 and K-1 when it is used | accepted; UNIT (synthetic logs) | 2026-12-16 |
+| [D-118](#d-118) | The verifier refuses a TPM key with ROCA's fingerprint: an RSA EK makes TPM-1 fail, an RSA AK ends the session; whatever the TPM's maker | accepted; UNIT (simulated TPM with real ROCA-form keys) | 2026-12-16 |
 
 ## Records
 
@@ -1407,7 +1410,8 @@ Open decisions that only the project's owner can take are not recorded here unti
   authorization: the read is made only when the index allows its own empty password and is exempt from the lockout counter
   (TPMA_NV_AUTHREAD and TPMA_NV_NO_DA), so a refusal can never count towards a lockout. (6) Detecting TPM-Fail on Intel PTT: Intel lists
   fixed versions of its Management Engine, not of the TPM's reported firmware, and no source maps one to the other. (7) Rejecting a ROCA
-  key in the verifier: that belongs to the EK checks, which another thread is changing; it is proposed there.
+  key in the verifier: that belongs to the EK checks, which another thread is changing; it is proposed there. (Done in
+  E-236, [D-118](#d-118).)
 - **Consequences:** `tgos status` reads `/sys/class/dmi/id` (four values, never a serial number or UUID), the PCI ids of ISA bridges,
   the first bytes of the DMAR and IVRS tables, `/proc/cpuinfo`, and on an Infineon TPM up to 4 KB of its endorsement certificate, which
   is tested and never printed or kept. The Windows pre-check reads the same through the registry, `GetSystemFirmwareTable` and Windows'
@@ -3290,3 +3294,111 @@ Open decisions that only the project's owner can take are not recorded here unti
   - turning on fs-verity later does not rewrite old images.
 - **Evidence:** [note](../research/deployment-pinning.md), [evidence](../evidence/pinning/README.md),
   [review](../evidence/pinning/review/REPORT.md).
+
+### D-116
+
+**Do not take systemd's signed TPM reports as attestation input now (2026-12-16)**
+
+- **Status:** accepted. THEORETICAL: read from systemd's v262 source and manual pages, not run (E-233).
+- **Context:** systemd 262 signs a "system report" with the TPM (`systemd-report --sign=`). The survey of related
+  projects asked whether TGOS should accept it before extending its own evidence format
+  ([note](../research/systemd-signed-reports.md)).
+- **Decision:** the verifier does not accept such a report, as evidence on its own or next to TGOS's quote. Look again
+  when the base ships systemd 263 or later.
+- **Why:**
+  1. systemd 262 has no nonce option (`--nonce=` came in 263), and the quote's qualifying data is empty, so a report can
+     be replayed ([INV-07](security-invariants.md#inv-07)).
+  2. The quoted PCR set is fixed and leaves out PCR 6, PCR 8 (GRUB's command lines, which K-6 reads) and PCR 10 (the
+     IMA seal).
+  3. The signing key's tie to the EK is an optional voucher of no fixed format, not credential activation.
+  4. If the TPM has no persistent EK, the first signature makes one persistent. On the development PC that breaks rule 5
+     of [CLAUDE.md](../CLAUDE.md), so `--sign=tpm2` is never run there.
+- **Rejected alternatives:**
+  1. Accept the report as is: it would give up freshness and the key binding that every check rests on.
+  2. Build TGOS's evidence on systemd's format now: the format is marked experimental and has no verifier.
+- **Consequences:** TGOS keeps its own quote and evidence format. A later step could add systemd's NvPCR certification
+  next to TGOS's quote: TGOS's credential activation as the voucher, and TGOS's nonce through `--nonce`. That step first
+  needs a lab VM case.
+- **Evidence:** [note](../research/systemd-signed-reports.md), E-233.
+
+### D-117
+
+**A platform key that is a known test key (PKfail) makes SB-1 a WARN, not a FAIL (2026-12-16)**
+
+- **Status:** accepted. UNIT: synthetic logs made from the test vectors (`tests/test_pk_test_key.py`). No real PC with a
+  test platform key was measured (E-235).
+- **Context:** Some boards left the factory with a platform key (PK) that the firmware maker's sample code shipped as a
+  test key, and the private key of one of them is public (Binarly's "PKfail", 2024, [BRLY-2024-005](https://binarly.io/advisories/brly-2024-005),
+  [CERT VU#455367](https://kb.cert.org/vuls/id/455367)). Whoever holds a PK's private key can
+  sign new KEK, db and dbx contents. fwupd's HSI report flags such a PK (attribute `org.fwupd.hsi.Uefi.Pk`), and TGOS did
+  not look at the PK's contents at all: SB-1 only asked whether the PK is set ([note](../research/fwupd-hsi.md), E-234).
+- **Decision:** `interpret()` in `src/tgos/policy/measured.py` reads the PK's contents from its PCR 7 configuration event
+  (the event's data is bound to its digest) with fwupd's rule: a certificate whose subject or issuer contains
+  `DO NOT TRUST` or `DO NOT SHIP`, or AMI's test key by the SHA-1 of the entry. TGOS also matches the words in any case of
+  their ASCII letters, and in the bytes of an entry that is not a readable certificate. SB-1 is then a WARN that names
+  the entry, with the remediation to install the board maker's firmware update. The name is shown without control
+  characters, and an unreadable entry's bytes are not shown. A PK that cannot be read (not a signature list, more than 16
+  entries) leaves SB-1 as it was and says that the test was not made. Only the first PK configuration event before the
+  PCR 7 separator is read; a later one is an anomaly, as before.
+- **Why a WARN:**
+  1. A WARN keeps `met` (`SATISFIED` in `checks.py`). A FAIL would refuse every player whose board maker shipped a test
+     key, for a fault the player cannot fix without a firmware update.
+  2. The key matters only when someone uses it, and the uses that change what boots show in other checks (reasoned from
+     the code, not tried against a real attack). A db certificate enrolled with it that verifies a boot component is a
+     PCR 7 authority that is not well known, so SB-2 and K-1 fail. A program dropped from dbx with it fails K-1 if it is
+     on Microsoft's list, whatever this PC's dbx holds ([D-078](#d-078)). Deleting the PK puts the firmware in Setup
+     Mode, and `SecureBoot` is then measured as 0, so SB-1 fails.
+  3. Epic's requirement is "Secure Boot enabled", which a test PK does not change.
+- **Rejected alternatives:**
+  1. A FAIL: see 1. It would add no protection that SB-2, K-1 and D-078 do not give on the boot being judged.
+  2. Leave it out: the player and the vendor would not learn that the board's Secure Boot keys can be replaced by anyone
+     with administrator rights on any system on the PC.
+  3. A list of every leaked test key: TGOS found none beyond fwupd's rule. A leaked production key is not detectable
+     this way, and neither is a test key whose name is spelled otherwise (`DO-NOT-TRUST`) or a UTF-16 name inside an
+     entry that is not a readable certificate.
+- **Consequences:** `tgos status`, the dashboard's Secure Boot tile and the verifier's result show the finding. The
+  runtime-only SB-1 (no measured log) does not read the PK. The SHA-1 path was tested with another certificate's hash
+  put on the list, not with AMI's key itself, which TGOS does not have.
+- **Evidence:** E-235, [tests/test_pk_test_key.py](../tests/test_pk_test_key.py),
+  [record](../evidence/fixes/pk-test-key/README.md).
+
+### D-118
+
+**The verifier refuses a TPM key with ROCA's fingerprint (2026-12-16)**
+
+- **Status:** accepted. UNIT: a simulated TPM with real RSA keys of ROCA's form, through the real verifier
+  (`tests/test_ek_roca_verifier.py`). No real Infineon TPM with such a key was read (E-236).
+- **Context:** Infineon's RSA library made keys whose private key can be computed from the public key (ROCA,
+  CVE-2017-15361; Nemec et al., ACM CCS 2017). A remote verdict rests on two TPM keys. Credential activation shows that
+  the answer came from whoever holds the EK's private key, and the AK's signature over the quote shows that it came from
+  whoever holds the AK's. If either private key can be computed, software without the TPM can answer, and the verdict
+  says nothing about the PC. `tgos status` warned about such an EK certificate since D-048, which proposed the refusal for
+  the EK checks; the verifier accepted the key, and a simulated TPM with a ROCA-form EK got `met_on_virtual_tpm`.
+- **Decision:**
+  - `src/tgos/tpm/structures.py` holds the fingerprint test (the moduli test of the authors' detector, 38 primes) once,
+    for the verifier and for `tgos status`.
+  - An RSA EK whose modulus has the fingerprint is a problem of the EK certificate check: the TPM is `untrusted`, TPM-1
+    fails, and the verdict is `not_met`. The TPM's own EK public area is tested, since credential activation encrypts to it.
+  - An RSA AK whose modulus has the fingerprint fails `check_attestation_key`: the verifier refuses the session.
+  - A verifier that allows a missing EK certificate (development use) still names the weak EK.
+  - Every maker's key is tested. A modulus from another generator has the fingerprint by chance with a probability of
+    about one in 240 million.
+- **Why:**
+  1. The EK and the AK are the proof that a TPM took part. A WARN would let `met` rest on a key that can be computed.
+  2. The key decides, not the maker's name in the certificate: a key with the fingerprint is weak whoever made it, and
+     the names are not needed to test it.
+  3. ECC keys are not affected and are not tested.
+- **Rejected alternatives:**
+  1. A warning, as `tgos status` gives: see 1.
+  2. Testing only certificates that name Infineon: see 2.
+  3. Refusing by Infineon's firmware version: no primary list could be read (D-048), and a firmware update need not
+     change a key that already exists.
+- **Consequences:** a PC whose TPM has such an EK or makes such AKs never gets `met` (UNIT: shown with a simulated
+  TPM, not with a real Infineon TPM). An honest TPM whose key has the fingerprint by chance (about one in 240 million
+  keys) is refused too. Whether Infineon's firmware update
+  replaces the factory EK and its certificate was not checked. The authors estimated the work to compute a 2048-bit key
+  at 140.8 CPU years, $20,000 to $40,000 on rented machines in 2017
+  ([authors' page](https://crocs.fi.muni.cz/public/papers/rsa_ccs17)), which a cheat seller could pay once per TPM. The local check (`tgos status`) still only
+  warns, because it attests nothing to anyone.
+- **Evidence:** E-236, [tests/test_ek_roca_verifier.py](../tests/test_ek_roca_verifier.py),
+  [record](../evidence/fixes/ek-roca/README.md).

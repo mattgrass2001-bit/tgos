@@ -266,7 +266,8 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   ends at one of Intel's own anchors, [D-105](decisions.md#d-105); `2.23.133.8.12`, the purpose of Intel's on-die PTT CAs, counts only in a
   chain that ends at a key of Intel's On-Die CA, [D-066](decisions.md#d-066)); an intermediate that expired after it issued the certificate below it is used with
   a warning, and one that expired before, or is not yet valid, is refused ([D-043](decisions.md#d-043)); and the unsigned
-  EK certificate is read in bounded time (INV-20, INV-21).
+  EK certificate is read in bounded time (INV-20, INV-21). Since E-236 ([D-118](decisions.md#d-118)): an RSA EK whose
+  modulus has ROCA's fingerprint (CVE-2017-15361) is a problem, because its private key can be computed.
 - **Details:** certificates from the TPM (`ek_chain`, read from the NV indices `0x01C00100` to `0x01C001FF`; at most 16,
   each at most 16 KiB) are untrusted path material and never read leniently. Intel PTT needs them: its issuing
   authorities are stored only in the TPM (E-015). The verifier refuses a session without an EK certificate. If the TPM
@@ -305,7 +306,8 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
 
 - **Rule:** the AK must be a restricted signing key that the TPM made and can never export (`fixedTPM`, `fixedParent`,
   `sensitiveDataOrigin`, `restricted`, `sign`, not `decrypt`), an RSA key of at least 2048 bits or an ECC key, with a
-  name algorithm and a fixed signing scheme of SHA-256 or stronger. The verifier encrypts the session secret to the EK
+  name algorithm and a fixed signing scheme of SHA-256 or stronger. An RSA AK whose modulus has ROCA's fingerprint is
+  refused (E-236, [D-118](decisions.md#d-118)). The verifier encrypts the session secret to the EK
   for exactly this AK's name, so only the TPM that holds both can recover it and build the nonce. `tgos verifier` also
   requires the quote's `qualifiedSigner` to be the AK's Qualified Name under the EK.
 - **Why:** [D-004](decisions.md#d-004); [threat model §4.2](threat-model.md#42-tpm--the-ekak-identity);
@@ -321,7 +323,8 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `tests/test_review_regressions.py::test_verifier6_oversized_qualified_signer_is_rejected`,
   `tests/test_protocol_hardening.py::test_verify_quote_enforces_the_expected_qualified_signer_on_the_genuine_quote`,
   `tests/test_protocol_hardening.py::test_enforcing_verifier_meets_a_sealed_protected_boot_and_rejects_a_foreign_signer`,
-  `tests/test_protocol_hardening.py::test_tgos_verifier_cli_enforces_the_qualified_signer_by_default`.
+  `tests/test_protocol_hardening.py::test_tgos_verifier_cli_enforces_the_qualified_signer_by_default`,
+  `tests/test_ek_roca_verifier.py` (ROCA keys, E-236).
 - **Level:** PHYSICAL: the real TPM refused a secret for a key it does not hold and one made for another TPM (P-03);
   it would not load another TPM's AK, and the quotes then signed with its own AK were refused (N-09d); with another
   TPM's EK it could not open the session's secret (N-09e) ([record](../evidence/physical/security-2026-12-11.md),

@@ -1,0 +1,31 @@
+CAUGHT: fingerprint not compared  FAILED tests/test_tpm_intermediates_supplementary.py::test_refuses_a_fingerprint_that_does_not_match
+CAUGHT: fingerprint format not checked  FAILED tests/test_tpm_intermediates_supplementary.py::test_refuses_a_fingerprint_that_does_not_match
+CAUGHT: self-issued allowed  FAILED tests/test_tpm_intermediates_supplementary.py::test_refuses_a_self_issued_certificate
+CAUGHT: DICE allowed  FAILED tests/test_tpm_intermediates_supplementary.py::test_refuses_a_ca_with_dice_evidence
+CAUGHT: issuer problems ignored  FAILED tests/test_tpm_intermediates_supplementary.py::test_refuses_a_certificate_that_is_not_a_ca
+CAUGHT: duplicate hash allowed  FAILED tests/test_tpm_intermediates_supplementary.py::test_refuses_a_duplicate_by_hash_and_by_key
+CAUGHT: duplicate key allowed  FAILED tests/test_tpm_intermediates_supplementary.py::test_refuses_a_duplicate_by_hash_and_by_key
+CAUGHT: anchor hash not checked  FAILED tests/test_tpm_intermediates_supplementary.py::test_refuses_an_anchor_whose_bytes_differ_from_the_index
+CAUGHT: anchor signature not checked  FAILED tests/test_tpm_intermediates_supplementary.py::test_each_goes_in_again_through_the_tool
+CAUGHT: intermediate kind accepted as issuer  FAILED tests/test_tpm_intermediates_supplementary.py::test_refuses_a_ca_issued_by_a_stored_intermediate_not_by
+CAUGHT: vendor not checked  FAILED tests/test_tpm_intermediates_supplementary.py::test_refuses_garbage_two_certificates_bad_vendor_and_bad
+CAUGHT: existing file overwritten  FAILED tests/test_tpm_intermediates_supplementary.py::test_an_existing_file_is_never_overwritten
+CAUGHT: name not sanitized  FAILED tests/test_tpm_intermediates_supplementary.py::test_the_name_cannot_leave_the_vendor_directory[../../ph
+CAUGHT: listed_sha256 not recorded  FAILED tests/test_tpm_intermediates_supplementary.py::test_each_goes_in_again_through_the_tool
+CAUGHT: save_supplementary saves anchors only  FAILED tests/test_tpm_intermediates_supplementary.py::test_save_anchors_still_saves_only_anchors
+CAUGHT: restore order not sorted  FAILED tests/test_tpm_intermediates_supplementary.py::test_anchors_are_restored_before_the_intermediates_they_
+CAUGHT: restore drops fingerprint  FAILED tests/test_tpm_intermediates_supplementary.py::test_all_survive_a_refresh
+CAUGHT: restore adds intermediates as anchors  FAILED tests/test_tpm_intermediates_supplementary.py::test_all_survive_a_refresh
+CAUGHT: import uses save_anchors  FAILED tests/test_tpm_intermediates_supplementary.py::test_import_trustedtpm_keeps_and_prints_them_end_to_end
+CAUGHT: save_anchors default includes intermediates  FAILED tests/test_tpm_intermediates_supplementary.py::test_save_anchors_still_saves_only_anchors
+CAUGHT: below=1 instead of 0  FAILED tests/test_tpm_intermediates_supplementary.py::test_each_goes_in_again_through_the_tool
+CAUGHT: future fetch date allowed  FAILED tests/test_tpm_intermediates_supplementary.py::test_a_fetch_date_after_today_is_refused
+CAUGHT: bad calendar date not wrapped  FAILED tests/test_tpm_intermediates_supplementary.py::test_a_bad_or_future_fetch_date_is_refused_not_a_crash[2
+CAUGHT: anchor validity not checked  FAILED tests/test_tpm_intermediates_supplementary.py::test_refuses_a_ca_under_an_anchor_that_is_not_valid_on_t
+CAUGHT: same key as anchor allowed  FAILED tests/test_tpm_intermediates_supplementary.py::test_refuses_a_ca_whose_key_is_a_stored_anchor
+CAUGHT: renewed same-key copy refused  FAILED tests/test_tpm_intermediates_supplementary.py::test_accepts_a_renewed_copy_with_the_same_key
+CAUGHT: same-content reissue allowed  FAILED tests/test_tpm_intermediates_supplementary.py::test_refuses_a_duplicate_by_hash_and_by_key
+CAUGHT: restore catches only Refused  FAILED tests/test_tpm_intermediates_supplementary.py::test_a_malformed_saved_entry_is_dropped_not_a_crash[no-u
+CAUGHT: import not rolled back  FAILED tests/test_tpm_intermediates_supplementary.py::test_an_import_that_fails_puts_the_trust_set_back
+CAUGHT: url not checked  FAILED tests/test_tpm_intermediates_supplementary.py::test_a_malformed_saved_entry_is_dropped_not_a_crash[url-
+30 of 30 caught
