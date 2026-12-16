@@ -1,0 +1,8 @@
+# KI-145 (2), 2026-12-16 ~04:00 UTC, from a cloud container through its HTTPS proxy: AMD's fTPM PKI addresses named in the stored AMD fTPM issuing CAs
+GET http://ftpm.amd.com/pki/crl -> 400 27 bytes
+GET https://ftpm.amd.com/pki/crl -> 400 27 bytes
+GET http://ftpm.amd.com/pki/crl/23452201D41C5AB064032BD23F158FEF -> 400 27 bytes
+GET http://ftpm.amd.com/pki/aia/23452201D41C5AB064032BD23F158FEF -> 200 777 bytes
+POST https://ftpm.amd.com/pki/ocsp (application/ocsp-request, RFC 6960 request for PRG-AER under AMDTPM, no nonce) -> 501 31 bytes
+GET http://ftpm.amd.com/pki/ocsp/<base64 request> (RFC 6960 GET form) -> 200 0 bytes
+# the AIA answer is the AMDTPM root (DER), the same as data/tpm-roots; no CRL and no OCSP answer could be read
