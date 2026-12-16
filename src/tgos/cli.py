@@ -253,6 +253,12 @@ TPM_BOUND_BASES = ("measured", "tpm", "measured+attester-reported")
 CHECK_ID = re.compile(r"[A-Z]{1,6}-[0-9]{1,3}")
 
 
+def _short(value) -> str:
+    """A value from the file for a message: its repr, at most 40 characters (review RR-3: a cut repr read as a whole)."""
+    text = repr(value)
+    return text if len(text) <= 40 else text[:37] + "..."
+
+
 def _requirement_problems(result: dict, require_met: bool, require_pass: list[str]) -> list[str]:
     """What the signed result lacks for --require-met and each --require-pass CHECK (empty when it has all)."""
     problems = []
@@ -263,7 +269,7 @@ def _requirement_problems(result: dict, require_met: bool, require_pass: list[st
         trust = verdicts.get("hardware_trust")
         if state != "met" or trust != "physical":
             problems.append(f"--require-met asks for the verdict 'met' on a 'physical' TPM, and the result says "
-                            f"{state!r:.40} on {trust!r:.40}")
+                            f"{_short(state)} on {_short(trust)}")
     checks = result.get("checks") if isinstance(result.get("checks"), list) else []
     for cid in require_pass:
         found = [c for c in checks if isinstance(c, dict) and c.get("id") == cid]
@@ -272,9 +278,9 @@ def _requirement_problems(result: dict, require_met: bool, require_pass: list[st
             continue
         status, basis = found[0].get("status"), found[0].get("basis")
         if status != "pass":
-            problems.append(f"{cid} is {status!r:.40}, not 'pass'")
+            problems.append(f"{cid} is {_short(status)}, not 'pass'")
         elif basis not in TPM_BOUND_BASES:
-            problems.append(f"{cid} passed on the basis {basis!r:.40}, which the TPM does not bind: the attester's own "
+            problems.append(f"{cid} passed on the basis {_short(basis)}, which the TPM does not bind: the attester's own "
                             "report can add a failure but never prove a pass (D-023, D-128)")
     return problems
 
@@ -339,13 +345,19 @@ def cmd_verify_result(args) -> int:
     checked = [n for n, v in (("challenge", want_challenge), ("AK name", args.expect_ak_name),
                               ("EK pseudonym", args.expect_ek_pseudonym)) if v]
     required = (["verdict met on a physical TPM"] if args.require_met else []) + [f"{c} pass" for c in require_pass]
+    # Review RR-1: a check's pass says nothing about the TPM that quoted it (K-10 passes on a software TPM's consistent log)
+    verdicts = r.get("verdicts") if isinstance(r.get("verdicts"), dict) else {}
+    tpm_note = (f"; note: hardware_trust is {_short(verdicts.get('hardware_trust'))}, and --require-pass does not ask "
+                "for the TPM (add --require-met)") if (require_pass and not args.require_met
+                                                       and verdicts.get("hardware_trust") != "physical") else ""
     # Review RA4-5 (fourth audit, D-123): a verifier in 'report' mode marks a pseudonym that the quote's qualifiedSigner
     # did not tie to the AK. The key behind it is still in the attesting TPM (it activated the credential), so a match
     # still names that key; but the same TPM can have another pseudonym, so a ban list by pseudonym is not complete.
     unbound = ("; note: subject.ek_pseudonym_bound is false (a verifier in 'report' mode could not tie this pseudonym "
                "to the AK; the same TPM can have another pseudonym)") if subject.get("ek_pseudonym_bound") is False else ""
     print("signature valid (pinned verifier key)" + (f"; {', '.join(checked)} as expected" if checked else "")
-          + (f"; required: {', '.join(required)}" if required else "") + f"; {lifetime_text}{unbound}; {_signed_verdict(r)}")
+          + (f"; required: {', '.join(required)}" if required else "")
+          + f"; {lifetime_text}{unbound}{tpm_note}; {_signed_verdict(r)}")
     return 0
 
 
@@ -438,8 +450,9 @@ def main(argv: list[str] | None = None) -> int:
                    help="the signed verdict must be 'met' with hardware_trust 'physical'")
     s.add_argument("--require-pass", action="append", metavar="CHECK",
                    help="this check (for example K-10) must be in the result once, with the status 'pass' on a basis the "
-                        "TPM binds (not 'attester-reported'); repeat for more. An unchanged TGOS release on its "
-                        "protected entry: --require-pass PM-1 --require-pass K-10")
+                        "TPM binds (not 'attester-reported'); repeat for more. It does not ask for the TPM: an unchanged "
+                        "TGOS release on its protected entry and a physical TPM is --require-met --require-pass PM-1 "
+                        "--require-pass K-10")
     s.set_defaults(fn=cmd_verify_result)
     from . import bootentries as _be, mode as _mode  # light modules (no third-party imports)
     s = sub.add_parser("mode", help="show or switch the boot mode (Protected Gaming Mode / General developer mode)")

@@ -94,6 +94,28 @@ def test_without_a_requirement_the_exit_code_still_means_only_authentic(tmp_path
     assert code == 0 and "signed verdict: not_met" in out, out
 
 
+def test_a_pass_says_nothing_about_the_tpm_and_the_output_says_so(tmp_path, capsys):
+    """Review RR-1: K-10 and PM-1 pass on a software TPM's consistent log; only --require-met asks for the TPM. Without it
+    the output names the hardware trust."""
+    res = result("not_met", "untrusted", checks=[check("PM-1"), check("K-10"), check("TPM-1", "fail", "tpm")])
+    path = write(tmp_path, res)
+    code, out = run(capsys, path, *PIN, "--require-pass", "PM-1", "--require-pass", "K-10")
+    assert code == 0 and "hardware_trust is 'untrusted', and --require-pass does not ask for the TPM" in out, out
+    assert run(capsys, path, *PIN, "--require-met", "--require-pass", "PM-1", "--require-pass", "K-10")[0] == 1
+    code, out = run(capsys, write(tmp_path, result()), *PIN, "--require-pass", "K-10")
+    assert code == 0 and "does not ask for the TPM" not in out, out                    # physical: nothing to say
+
+
+def test_text_from_the_file_is_short_in_the_output(tmp_path, capsys):
+    """Review RR-3: a status, basis, state or trust from the file is shown in the requirement messages as at most 40
+    characters of its repr. (The signed verdict line after them prints the verifier's own words as before.)"""
+    res = result("m" * 5000, "t" * 5000, checks=[check("K-10", "x\n" * 2500), check("PM-1", "pass", "y" * 5000)])
+    code, out = run(capsys, write(tmp_path, res), *PIN, "--require-met", "--require-pass", "K-10", "--require-pass", "PM-1")
+    messages = out.split("; signed verdict:")[0]
+    assert code == 1 and "K-10 is '" + "x\\n" * 12 + "..., not 'pass'" in messages, messages
+    assert "\n" not in messages and len(messages) < 800, (len(messages), messages)
+
+
 # === 2. what it refuses ================================================================================================
 @pytest.mark.parametrize("state,trust", [("not_met", "physical"), ("met_on_virtual_tpm", "virtual"), ("met", "virtual"),
                                          ("met", None), (None, "physical"), ("MET", "physical"), ("met", "Physical")])
