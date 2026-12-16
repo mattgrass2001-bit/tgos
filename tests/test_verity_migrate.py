@@ -245,12 +245,30 @@ def test_the_initramfs_asks_for_verity_only_when_the_image_has_it():
     assert "After=sysroot.mount" in unit and "Before=ostree-prepare-root.service" in unit
 
 
-def test_the_initramfs_keeps_systemds_freeze():
-    """No CrashAction=reboot: E-231 C (VIRTUAL) showed GRUB starting the same protected entry again and again (7 rounds in
-    181 s, no fallback) when boot counting is not armed. A start that cannot go on stops with its message on screen."""
-    assert not (PIN / "tgos-crash-reboot.conf").exists()
+def test_the_initramfs_restarts_instead_of_freezing():
+    """KI-151, E-262: a start whose /sbin/init cannot run (an exchanged composefs image, a file without fs-verity) ends in
+    systemd's crash handler, which freezes unless CrashAction= says otherwise (crash-handler.c, v262). Since every protected
+    start is counted (D-135), the initrd restarts instead, and GRUB starts the previous version once the count runs out.
+    Before D-135, E-231 C (VIRTUAL) saw the same restart loop 7 times in 181 s with no fallback, so it was not taken."""
+    conf = PIN / "tgos-crash-reboot.conf"
+    settings = [ln.strip() for ln in conf.read_text().splitlines() if ln.strip() and not ln.lstrip().startswith("#")]
+    assert settings == ["[Manager]", "CrashAction=reboot"], settings
     setup = (PIN / "module-setup.sh").read_text()
-    assert "CrashAction" not in setup and "system.conf.d" not in setup and "lsattr" in setup
+    assert 'inst_simple "$moddir/tgos-crash-reboot.conf" /usr/lib/systemd/system.conf.d/99-tgos-crash-reboot.conf' in setup
+
+
+def test_the_crash_restart_is_not_a_kernel_parameter():
+    """The initrd's own file, not systemd.crash_action= on the line: K-6 refuses that word on the protected entry
+    (UNIT_CONTROL), and the measured line stays as published."""
+    from tgos.policy import cmdline
+    assert "systemd.crash_action" in cmdline.UNIT_CONTROL
+    for f in (FILES.parents[0]).rglob("*"):
+        if f.is_file() and f.suffix not in (".png", ".gz", ".img"):
+            try:
+                text = f.read_text(encoding="utf-8")
+            except UnicodeDecodeError:
+                continue
+            assert "systemd.crash_action=" not in text and "systemd.crash-action=" not in text, f
 
 
 def _unit(name):

@@ -13,6 +13,8 @@
 #   value is right; on a protected boot with a TPM 2.0 the shell does not start without it.
 # - The initrd keeps the base's prepare-root.conf (enabled = yes); the image's own file asks for verity at deploy time, so
 #   ostree writes every file's digest into the composefs image.
+# - tgos-crash-reboot.conf: the initrd's systemd restarts instead of freezing when it cannot go on, so a counted start
+#   (D-135) falls back to the previous version (KI-151). Named to sort after the base's system.conf.d files.
 
 check() {
     # Say which program is missing: dracut logs require_binaries' reason only at debug level (first CI build of PR 130).
@@ -39,6 +41,7 @@ install() {
     inst_simple "$moddir/tgos-measure-deployment.service" "$systemdsystemunitdir/tgos-measure-deployment.service"
     inst_simple "$moddir/tgos-pin-config.service" "$systemdsystemunitdir/tgos-pin-config.service"
     inst_simple "$moddir/tgos-pcrphase-initrd.conf" "$systemdsystemunitdir/systemd-pcrphase-initrd.service.d/tgos-protected.conf"
+    inst_simple "$moddir/tgos-crash-reboot.conf" /usr/lib/systemd/system.conf.d/99-tgos-crash-reboot.conf
     local u
     for u in emergency rescue dracut-emergency; do
         inst_simple "$moddir/tgos-pcr-cap.conf" "$systemdsystemunitdir/$u.service.d/tgos-pcr-cap.conf"
