@@ -1,0 +1,13 @@
+[Unit]
+Description=TGOS: measure the deployment's composefs image into PCR 11
+DefaultDependencies=no
+ConditionPathExists=/etc/initrd-release
+ConditionSecurity=measured-os
+After=ostree-prepare-root.service systemd-pcrphase-initrd.service tpm2.target
+Before=initrd-switch-root.target initrd.target
+FailureAction=reboot-force
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/tgos-measure-deployment
