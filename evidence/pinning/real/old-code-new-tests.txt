@@ -1,0 +1,59 @@
+# the new and changed D-115 test files, each run on dev 2b0cec5 (before the change), after the review's fixes (2026-12-16)
+## tests/test_own_initramfs.py
+11 failed in 0.63s
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/oldcode/image/build/build-initramfs.sh'
+FAILED tests/test_own_initramfs.py::test_a_listed_kernel_with_the_builds_own_initramfs_gets_a_build_named_entry
+FAILED tests/test_own_initramfs.py::test_build_initramfs_prints_only_the_digest_on_stdout
+FAILED tests/test_own_initramfs.py::test_dracuts_log_stays_out_of_the_image
+FAILED tests/test_own_initramfs.py::test_no_build_named_entry_can_enter_the_repositorys_list
+FAILED tests/test_own_initramfs.py::test_no_entry_for_a_kernel_listed_only_for_the_other_image
+FAILED tests/test_own_initramfs.py::test_no_entry_for_a_kernel_listed_only_under_another_authenticode_digest
+FAILED tests/test_own_initramfs.py::test_no_entry_for_a_kernel_the_list_does_not_hold
+FAILED tests/test_own_initramfs.py::test_no_entry_for_a_withdrawn_kernel - Im...
+FAILED tests/test_own_initramfs.py::test_no_entry_when_the_list_holds_the_initramfs_already
+FAILED tests/test_own_initramfs.py::test_the_gate_passes_once_the_entry_is_in_the_images_list
+FAILED tests/test_own_initramfs.py::test_the_image_list_learns_the_initramfs_before_the_gate_reads_it
+## tests/test_pin_initrd_scripts.py
+29 failed in 0.83s
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/oldcode/image/files/usr/lib/dracut/modules.d/99tgos-pin/tgos-measure-deployment.sh'
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/oldcode/image/files/usr/lib/dracut/modules.d/99tgos-pin/tgos-pcr-cap.conf'
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/oldcode/image/files/usr/lib/dracut/modules.d/99tgos-pin/tgos-pcr-cap.sh'
+FAILED tests/test_pin_initrd_scripts.py::test_a_protected_boot_has_the_measured_word
+FAILED tests/test_pin_initrd_scripts.py::test_elsewhere_the_cap_is_tried_and_its_failure_ignored[rhgb quiet systemd.tpm2_measured-True]
+FAILED tests/test_pin_initrd_scripts.py::test_elsewhere_the_cap_is_tried_and_its_failure_ignored[rhgb quiet-True]
+FAILED tests/test_pin_initrd_scripts.py::test_elsewhere_the_cap_is_tried_and_its_failure_ignored[tgos.mode=protected systemd.tpm2_measured_os=1-False]
+FAILED tests/test_pin_initrd_scripts.py::test_every_shell_of_the_initrd_runs_the_cap_and_its_failure_counts
+FAILED tests/test_pin_initrd_scripts.py::test_on_a_line_that_names_the_measured_word_with_a_tpm_the_cap_must_work["systemd.tpm2_measured_os=1"]
+FAILED tests/test_pin_initrd_scripts.py::test_on_a_line_that_names_the_measured_word_with_a_tpm_the_cap_must_work[rhgb quiet\nsystemd.tpm2_measured_os=1]
+FAILED tests/test_pin_initrd_scripts.py::test_on_a_line_that_names_the_measured_word_with_a_tpm_the_cap_must_work[systemd.tpm2-measured-os=1]
+FAILED tests/test_pin_initrd_scripts.py::test_on_a_line_that_names_the_measured_word_with_a_tpm_the_cap_must_work[systemd.tpm2_measured-os]
+FAILED tests/test_pin_initrd_scripts.py::test_on_a_line_that_names_the_measured_word_with_a_tpm_the_cap_must_work[systemd.tpm2_measured_os='1']
+FAILED tests/test_pin_initrd_scripts.py::test_on_a_line_that_names_the_measured_word_with_a_tpm_the_cap_must_work[systemd.tpm2_measured_os=0 systemd.tpm2_measured_os=yes]
+FAILED tests/test_pin_initrd_scripts.py::test_on_a_line_that_names_the_measured_word_with_a_tpm_the_cap_must_work[systemd.tpm2_measured_os=0]
+FAILED tests/test_pin_initrd_scripts.py::test_on_a_line_that_names_the_measured_word_with_a_tpm_the_cap_must_work[systemd.tpm2_measured_os=1 systemd.tpm2_measured_os=0]
+FAILED tests/test_pin_initrd_scripts.py::test_on_a_line_that_names_the_measured_word_with_a_tpm_the_cap_must_work[systemd.tpm2_measured_os=On]
+FAILED tests/test_pin_initrd_scripts.py::test_on_a_line_that_names_the_measured_word_with_a_tpm_the_cap_must_work[systemd.tpm2_measured_os=YES]
+FAILED tests/test_pin_initrd_scripts.py::test_on_a_line_that_names_the_measured_word_with_a_tpm_the_cap_must_work[systemd.tpm2_measured_os=bogus]
+FAILED tests/test_pin_initrd_scripts.py::test_on_a_line_that_names_the_measured_word_with_a_tpm_the_cap_must_work[systemd.tpm2_measured_os]
+FAILED tests/test_pin_initrd_scripts.py::test_on_a_line_that_names_the_measured_word_with_a_tpm_the_cap_must_work[tgos.mode=protected systemd.tpm2_measured_os=1]
+FAILED tests/test_pin_initrd_scripts.py::test_the_cap_is_strict_wherever_k11_reads_the_measured_word_as_on["systemd.tpm2_measured_os=on"]
+FAILED tests/test_pin_initrd_scripts.py::test_the_cap_is_strict_wherever_k11_reads_the_measured_word_as_on[rhgb systemd.tpm2_measured_os=1 quiet]
+FAILED tests/test_pin_initrd_scripts.py::test_the_cap_is_strict_wherever_k11_reads_the_measured_word_as_on[systemd.tpm2-measured-os=YES]
+FAILED tests/test_pin_initrd_scripts.py::test_the_cap_is_strict_wherever_k11_reads_the_measured_word_as_on[systemd.tpm2_measured-os=T]
+FAILED tests/test_pin_initrd_scripts.py::test_the_cap_is_strict_wherever_k11_reads_the_measured_word_as_on[systemd.tpm2_measured_os=1 systemd.tpm2_measured_os=y]
+FAILED tests/test_pin_initrd_scripts.py::test_the_cap_is_strict_wherever_k11_reads_the_measured_word_as_on[systemd.tpm2_measured_os=1]
+FAILED tests/test_pin_initrd_scripts.py::test_the_cap_is_strict_wherever_k11_reads_the_measured_word_as_on[systemd.tpm2_measured_os=TRUE]
+FAILED tests/test_pin_initrd_scripts.py::test_the_cap_is_strict_wherever_k11_reads_the_measured_word_as_on[systemd.tpm2_measured_os]
+FAILED tests/test_pin_initrd_scripts.py::test_with_a_tpm_in_the_firmware_a_failed_measurement_fails_the_unit
+FAILED tests/test_pin_initrd_scripts.py::test_with_a_tpm_in_the_firmware_the_measurement_is_not_graceful
+FAILED tests/test_pin_initrd_scripts.py::test_without_a_tpm_in_the_firmware_the_measurement_is_graceful
+## tests/test_verity_migrate.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+1 error in 0.17s
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/oldcode/image/files/usr/libexec/tgos/tgos-verity-migrate'
+ERROR tests/test_verity_migrate.py - FileNotFoundError: [Errno 2] No such fil...
+## tests/test_release_judge.py
+1 failed, 39 passed in 0.14s
+FAILED tests/test_release_judge.py::test_build_accepts_tgos_initramfs_as_recorded
+## tests/test_deployment_pin.py
+122 passed in 0.91s

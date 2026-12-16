@@ -110,10 +110,12 @@ boot without `tgos.mode=protected` is still judged without K-10, the deployment 
 has run on a physical PC once (E-282: `dev`'s agent and verifier on an installed 0.1.8, pass; a failing case on real hardware,
 an installed 0.1.9 and an NVIDIA boot are not run), and the release steps must add each version (build-and-test.md, "Changing the base").
 
-**Next, pinning the deployment (proposed 2026-12-15, [D-115](decisions.md#d-115), E-230):** TGOS builds its own
-initramfs, which requires fs-verity on protected boots and measures the composefs digest into PCR 11. The
-[feasibility note](../research/deployment-pinning.md) lists five questions for the lab VM. Done when they are answered
-there, D-115 is accepted or replaced, and R10 is updated.
+**Pinning the deployment ([D-115](decisions.md#d-115), accepted 2026-12-16):** TGOS builds its own initramfs, which
+requires fs-verity on protected boots and measures the composefs digest into PCR 11. Built on `dev` (E-258, UNIT); the lab
+VM answered the [feasibility note](../research/deployment-pinning.md)'s questions 1, 3, 4 and 5 (E-231, VIRTUAL). Left:
+question 2 (the same `.ostree.cfs` digest on two PCs, queued in the lab) and with it `data/reference/deployments.json`;
+a lab run of the first release build, then `pins_deployment`; a physical protected start; pairing the stopped start with
+boot counting ([KI-151](known-issues.md)); and the decision to count K-11 ([D-121](decisions.md#d-121)).
 
 ### 7. PCs with an incomplete firmware log
 

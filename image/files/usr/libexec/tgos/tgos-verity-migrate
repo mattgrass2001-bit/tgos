@@ -12,14 +12,21 @@ it, and this program does the migration on the running system:
    writes later fs-verity too (ostree 2026.4: _ostree_repo_parse_fsverity_config, _ostree_tmpf_fsverity), and every composefs
    image it writes for a new deployment. "maybe", not "yes": on a filesystem without fs-verity (ext4 without its 'verity'
    feature) ostree then goes on without it, and the initramfs keeps composefs without fs-verity; "yes" would stop updates there.
+   /sysroot is mounted read-only; `ostree config` on the system repository remounts it writable in a mount namespace of its
+   own, as `ostree admin` does (ostree 2026.4 src/ostree/ot-main.c parse_repo_option_and_maybe_remount; E-231 B5, VIRTUAL:
+   exit 0 on the read-only /sysroot, review RP-1).
 2. It runs `ostree admin post-copy`, which switches fs-verity on for every loose object and then for each deployment's
    .ostree.cfs (ostree_sysroot_update_post_copy). The composefs image comes last, so its fs-verity says that the run finished.
    The image already holds every file's digest: TGOS's own prepare-root.conf says `enabled = verity`, so the deploy computed them
    (checkout_one_composefs_file_at).
 
 Nothing is done when the booted deployment's composefs image has fs-verity and the config asks for it. The program asks the kernel
-itself (FS_IOC_MEASURE_VERITY) and needs no fsverity program. Exit 0: migrated, or nothing to do, or a filesystem without
-fs-verity; 1: setting the config or post-copy failed (it runs again at the next start).
+itself (FS_IOC_MEASURE_VERITY) and needs no fsverity program: a filesystem without fs-verity answers EOPNOTSUPP (ext4 without
+its 'verity' feature) or ENOTTY (xfs), and nothing is done there. If post-copy ends without giving the composefs image fs-verity,
+the deployment is written to TRIED and post-copy does not run again for it: post-copy reads every object (7.6 minutes in E-231 B)
+and holds the sysroot lock, during which an update has to wait (review RP-3). The next deployment is tried again.
+Exit 0: migrated, or nothing to do, or nothing possible; 1: setting the config or post-copy failed (it runs again at the next
+start).
 """
 import errno
 import fcntl
@@ -31,6 +38,7 @@ import sys
 from pathlib import Path
 
 REPO = "/sysroot/ostree/repo"
+TRIED = "var/lib/tgos/verity-migrate-tried"      # below the root: the deployment whose post-copy gave its image no fs-verity
 SETTING = "ex-integrity.fsverity"
 # include/uapi/linux/fsverity.h: FS_IOC_MEASURE_VERITY = _IOWR('f', 134, struct fsverity_digest), the struct being
 # { __u16 digest_algorithm; __u16 digest_size; __u8 digest[]; } (4 bytes without the digest)
@@ -111,6 +119,11 @@ def main(root: Path = Path("/"), runner=run, state=verity_state) -> int:
         print("tgos-verity-migrate: this filesystem has no fs-verity; protected starts mount the deployment without it, and K-11 "
               "shows it as not pinned")
         return 0
+    tried = root / TRIED
+    if before == "missing" and _read(tried) == target:
+        print(f"tgos-verity-migrate: post-copy ran for this deployment once and gave its composefs image no fs-verity ({tried}); "
+              "not again until the next deployment. Protected starts stay without fs-verity, and K-11 shows it as not pinned")
+        return 0
     if not wants_verity(value):
         r = runner(["ostree", "config", f"--repo={REPO}", "set", SETTING, "maybe"])
         if r.returncode != 0:
@@ -126,11 +139,30 @@ def main(root: Path = Path("/"), runner=run, state=verity_state) -> int:
     if after == "enabled":
         print("tgos-verity-migrate: done; the next protected start mounts the deployment with fs-verity required")
         return 0
-    # ostree stops quietly where the filesystem cannot (ext4 without its 'verity' feature answers 'missing' too). The unit must not
-    # fail for that: it is the same at every start, and protected starts simply stay without fs-verity (K-11: not pinned).
-    print(f"tgos-verity-migrate: post-copy ended, but the composefs image's fs-verity is {after}: this filesystem may not support "
-          "fs-verity (ext4 needs its 'verity' feature); protected starts stay without it, and K-11 shows the deployment as not pinned")
+    # With "maybe" ostree goes on quietly where it cannot give a file fs-verity. The unit must not fail for that, and must not
+    # read the whole repository again at every start: the deployment is written down, and the next one is tried again.
+    _write(tried, target)
+    print(f"tgos-verity-migrate: post-copy ended, but the composefs image's fs-verity is {after}; protected starts stay without "
+          "it, and K-11 shows the deployment as not pinned. Not tried again for this deployment")
     return 0
+
+
+def _read(path: Path) -> str | None:
+    try:
+        return path.read_text(encoding="utf-8").strip()
+    except (OSError, UnicodeDecodeError):
+        return None
+
+
+def _write(path: Path, text: str) -> None:
+    """Best effort: without the note, post-copy runs again at the next start, as before."""
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(path.name + ".new")
+        tmp.write_text(text + "\n", encoding="utf-8")
+        os.replace(tmp, path)
+    except OSError as exc:
+        print(f"tgos-verity-migrate: cannot write {path} ({exc}); post-copy runs again at the next start")
 
 
 if __name__ == "__main__":

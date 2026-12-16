@@ -123,13 +123,52 @@ def test_a_failed_post_copy_fails_the_unit(tmp_path):
     assert m.main(_root(tmp_path), ostree, _states("missing")) == 1
 
 
-def test_a_filesystem_without_fs_verity_does_not_fail_the_unit(tmp_path, capsys):
-    """ostree stops quietly where the filesystem cannot; ext4 without its feature answers 'missing' too. The unit must not fail at
-    every start for that."""
+def test_a_post_copy_that_gives_no_fs_verity_does_not_fail_the_unit(tmp_path, capsys):
+    """With "maybe" ostree goes on quietly where it cannot give a file fs-verity. The unit must not fail at every start for
+    that."""
     ostree = Ostree(value=None)
     assert m.main(_root(tmp_path), ostree, _states("missing", "missing")) == 0
     out = capsys.readouterr().out
-    assert "may not support fs-verity" in out and "not pinned" in out
+    assert "not pinned" in out and "Not tried again for this deployment" in out
+    assert (tmp_path / m.TRIED).read_text() == TARGET + "\n"
+
+
+def test_post_copy_is_not_repeated_at_every_start_for_the_same_deployment(tmp_path, capsys):
+    """Review RP-3: post-copy reads every object (7.6 minutes in E-231 B) and holds the sysroot lock; once it gave this
+    deployment's image no fs-verity, the next starts leave it."""
+    root = _root(tmp_path)
+    assert m.main(root, Ostree(value=None), _states("missing", "missing")) == 0
+    for _ in range(2):
+        again = Ostree(value="maybe")
+        assert m.main(root, again, _states("missing")) == 0
+        assert "admin post-copy" not in again.did(), "full-repository scan at every start"
+    assert "ran for this deployment once" in capsys.readouterr().out
+
+
+def test_the_next_deployment_is_tried_again(tmp_path):
+    root = _root(tmp_path)
+    (tmp_path / m.TRIED).parent.mkdir(parents=True)
+    (tmp_path / m.TRIED).write_text("/ostree/boot.1/default/fedcba98/0\n")      # an earlier deployment
+    ostree = Ostree(value="maybe")
+    assert m.main(root, ostree, _states("missing", "enabled")) == 0
+    assert ostree.did() == ["get", "admin post-copy"]
+
+
+def test_the_note_never_stops_putting_the_setting_back(tmp_path):
+    """The note only spares a full read for an image without fs-verity; a removed setting is set again whatever it says."""
+    root = _root(tmp_path)
+    (tmp_path / m.TRIED).parent.mkdir(parents=True)
+    (tmp_path / m.TRIED).write_text(TARGET + "\n")
+    ostree = Ostree(value=None)
+    assert m.main(root, ostree, _states("enabled", "enabled")) == 0
+    assert ostree.did() == ["get", "set", "admin post-copy"]
+
+
+def test_a_note_that_cannot_be_written_does_not_fail_the_unit(tmp_path, capsys):
+    root = _root(tmp_path)
+    (tmp_path / "var").write_text("not a directory")
+    assert m.main(root, Ostree(value=None), _states("missing", "missing")) == 0
+    assert "runs again at the next start" in capsys.readouterr().out
 
 
 def test_a_filesystem_that_answers_unsupported_is_left_alone(tmp_path):

@@ -213,6 +213,13 @@ def test_build_accepts_tgos_initramfs_as_recorded(tmp_path):
     (OWN + "C /usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi\n", RECORDED),        # shim changed
     (OWN.replace(K, "7.3.7"), RECORDED),                                            # another kernel's initramfs
     (OWN, RECORDED + RECORDED.replace(K, "7.3.7")),                                 # two kernels
+    # review RP-5: exactly one line for the image's file and one for the record, both well formed
+    (OWN, RECORDED.replace(f"image: {D1}", f"image: {D2}") + RECORDED.split("\n")[0] + "\n"),  # a later image line agrees
+    (OWN, RECORDED + RECORDED),                                                     # every line twice
+    (OWN, RECORDED.replace(f"record: {D1}", f"record: {D2}") + f"record: {D1}  /usr/lib/modules/{K}/initramfs.img\n"),
+    (OWN, RECORDED.replace(f"/{K}/", f"/{K} x/")),                                  # a name with a blank: unread lines
+    (OWN, RECORDED + f"image: {D2}  /usr/lib/modules/{K} x/initramfs.img\n"),      # a second kernel the pattern cannot read
+    (OWN, RECORDED.split("\n")[1] + "\n"),                                          # the record alone
 ])
 def test_build_refuses_anything_but_the_recorded_initramfs(tmp_path, diff, evidence):
     assert _initramfs_build(tmp_path, diff, evidence) == [UNCHANGED]

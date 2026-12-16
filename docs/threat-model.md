@@ -395,6 +395,10 @@ MokManager with reference digests, and it judges the command line. The rest is o
 - **Deployment.** `ostree=`, `roothash=`, `usrhash=` and `systemd.verity_*` select what is mounted as the system. K-6 does
   not judge them; every honest TGOS boot has an `ostree=` word, and its value changes with the deployment. K-10 does not
   read them either: any image built on a listed Bazzite base boots the same kernel and initrd as TGOS and passes K-10.
+  Since E-258 (on `dev`, unreleased; [D-115](decisions.md#d-115)) TGOS's own initrd requires fs-verity for every file
+  behind `/usr` on protected boots and measures the deployment's composefs image into PCR 11, which K-11 reads (seen in a
+  lab VM, E-231, VIRTUAL). K-11 is shown and not counted, and K-10 still accepts the base's initrd, which measures
+  nothing, so this part stays open until K-11 counts ([D-121](decisions.md#d-121)).
 - **Userspace.** The image's `/usr` (Bazzite's composefs is not signature-enforced) and the mutable `/etc` are not
   measured.
 

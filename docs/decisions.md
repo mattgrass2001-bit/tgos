@@ -133,7 +133,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-112](#d-112) | TGOS starts greenboot's count of starts at the shutdown that writes an update into the boot menu, so that a first start that never reaches the health check is counted too | accepted; UNIT; VIRTUAL (E-204, one lab VM run); not on a PC | 2026-12-15 |
 | [D-113](#d-113) | Where greenboot is installed, only greenboot's health check says that a start went well: Fedora's two-minute boot-success timer does not run | accepted; UNIT; VIRTUAL (E-207); not on a PC | 2026-12-15 |
 | [D-114](#d-114) | The installer ISO gets Fedora's graphics firmware through bootc-image-builder's own definitions, copied byte for byte with three packages added (a fourth since E-272), and its build stops when the firmware is not in the ISO | accepted; UNIT, the lab's first build and a VM run pending | 2026-12-16 |
-| [D-115](#d-115) | Pin the deployment on protected boots with TGOS's own initramfs: fs-verity required and the composefs digest measured into PCR 11 between systemd's initrd barriers (option B of the feasibility note) | proposed; THEORETICAL, the VM prototype decides | 2026-12-15 |
+| [D-115](#d-115) | Pin the deployment on protected boots with TGOS's own initramfs: fs-verity required and the composefs digest measured into PCR 11 between systemd's initrd barriers (option B of the feasibility note) | accepted; built on `dev` (E-258, UNIT), the lab VM run E-231 VIRTUAL; K-11 still not counted | 2026-12-15 |
 | [D-116](#d-116) | Do not take systemd's signed TPM reports as attestation input now: systemd 262 has no nonce, leaves PCRs 6, 8 and 10 out and does not bind its key to the EK; look again when the base has systemd 263 | accepted; THEORETICAL (source read) | 2026-12-16 |
 | [D-117](#d-117) | A platform key that is a known test key (PKfail) makes SB-1 a WARN, not a FAIL: what such a key enrols shows in SB-2 and K-1 when it is used | accepted; UNIT (synthetic logs) | 2026-12-16 |
 | [D-118](#d-118) | The verifier refuses a TPM key with ROCA's fingerprint: an RSA EK makes TPM-1 fail, an RSA AK ends the session; whatever the TPM's maker | accepted; UNIT (simulated TPM with real ROCA-form keys) | 2026-12-16 |
@@ -3371,8 +3371,13 @@ Open decisions that only the project's owner can take are not recorded here unti
 
 **Pin the deployment on protected boots with TGOS's own initramfs: fs-verity required, and the composefs digest measured into PCR 11 (2026-12-15)**
 
-- **Status:** proposed. THEORETICAL. The prototype in the lab VM decides; until then nothing in the image, the verifier or
-  the verdict changes.
+- **Status:** accepted 2026-12-16 and built on `dev` (E-258, UNIT; unreleased). The prototype ran in a lab VM (E-231,
+  VIRTUAL): a protected start of the pinned image mounts composefs with `verity=require`, and PCR 11 holds exactly
+  `enter-initrd`, `tgos-deployment:composefs-verity:cfs-sha256:<digest of the booted .ostree.cfs>`, `leave-initrd`,
+  `sysinit`, `ready`; a changed copy of an object file, without fs-verity, gives read errors; an older `.ostree.cfs` put
+  in place of the booted one stops the start; a PC with a layered package keeps working. Not shown: a physical PC, whether two PCs that deploy the same image get the same
+  `.ostree.cfs` digest (the note's question 2, queued in the lab), GitHub's runners building the same initramfs. K-11 stays
+  shown and not counted ([D-121](#d-121)), and `pins_deployment` stays false until a lab run of a release build.
 - **Decided:** 2026-12-15 (E-230), after the owner asked for a way around the upstream gaps of R10.
 - **Context:** K-10 pins the kernel and the initrd on TGOS protected boots ([D-106](#d-106)), but not what the initrd
   mounts. The 0.1.8 initrd mounts composefs without fs-verity, and the command line cannot switch verity on
@@ -3399,9 +3404,41 @@ Open decisions that only the project's owner can take are not recorded here unti
   3. IMA `ima_policy=tcb`: it hashes game files on first use, and its log grows with every file and carries home-directory
      paths.
   4. Measuring from the real root (after the switch): the code that measured would be part of what it measures.
+- **As built (E-258), after the lab run:**
+  - The initramfs comes from the base's dracut procedure plus `tgos-pin` (`image/build/build-initramfs.sh`). It was the
+    same in every lab build of one commit (three desktop, two NVIDIA builds); dracut's log stays out of the image, which
+    otherwise differed in the name of dracut's temporary folder.
+  - fs-verity is required only once the deployment's `.ostree.cfs` has it (`tgos-pin-config`, `fsverity measure`).
+    Requiring it on files without it stopped the start at `/sbin/init` (E-231 A). Until then the word says `composefs`
+    and K-11 shows the deployment as not pinned.
+  - `tgos-verity-migrate.service` switches fs-verity on, at every start where it is missing: `ostree config set
+    ex-integrity.fsverity maybe`, then `ostree admin post-copy` (every object, then each `.ostree.cfs`; 245,935 objects in
+    7.6 minutes and 7.5 % more disk in the VM, E-231 B). Without that setting new objects get no fs-verity, so the unit
+    sets it again if it went missing. `ostree config` remounts the read-only `/sysroot` writable in a mount namespace of
+    its own, as `ostree admin` does (ostree 2026.4 `ot-main.c`; E-231 B5). The first run holds ostree's sysroot lock for
+    those minutes, and an update started meanwhile has to wait for it. If post-copy ends without giving the image
+    fs-verity, the unit writes the deployment down and leaves it until the next deployment (review RP-3); a filesystem
+    without fs-verity (ext4 without its feature, xfs) answers so at once, and nothing runs.
+  - The measurement and the shells' cap use `--graceful` only where the firmware has no TPM 2.0 (no ACPI TPM2 table). Where
+    it has one, a failed measurement restarts the PC (`FailureAction=reboot-force`) and a failed cap keeps the shell from
+    starting, so PCR 11 cannot stay zero for root to extend the whole sequence (review RV40-1). UNIT, in a sandbox: E-231 C
+    tried a VM without a TPM and a masked unit, not a failed extension with a TPM present **[UNTESTED]**. The cap is strict
+    wherever the command line names `systemd.tpm2_measured_os` in any spelling (review RP-2).
+  - The image's own copy of `boot-files.json` gets the build's initramfs as `image build VERSION`, only for a kernel the
+    list holds for the image. A release adds its initramfs under its version from a lab build before the release run
+    ([build-and-test.md](build-and-test.md#publishing-a-version)); `tools/bootfiles.py --registry` reads TGOS's own layers
+    for that (E-257). INV-17 names the initramfs as the one boot file TGOS changes.
+  - Not taken: `CrashAction=reboot`. In E-231 C it made GRUB start the same protected entry again and again (7 rounds in
+    181 s) because no boot counting was armed; the start now stops with systemd's freeze. A TPM that fails every
+    extension restarts the PC in the same loop. GRUB shows its menu each time, so a person can choose General; an
+    unattended PC loops ([KI-151](known-issues.md)). Pairing both with boot counting is the follow-up.
+  - Not taken: `rd.shell=0` or `rd.emergency=reboot`. The cap makes every value extended from an initrd shell one that K-11
+    refuses, and the initrd's shell without a password is the base's on every entry.
 - **Consequences:**
   - D-106's build rule "the boot payload is unchanged" becomes "the kernel is unchanged and the initrd is this build's".
   - PCs need fs-verity switched on for their existing ostree objects before a protected boot can use verity.
+  - K-10 still accepts the base's initramfs, which measures nothing, for a listed kernel; K-11 shows such a boot as not
+    pinned. Only counting K-11 closes that.
   - `/etc`, `/var` and runtime root stay open (R10).
   - Whether a PC with layered packages may use Protected Gaming Mode is the owner's decision.
 - **Review:** an independent agent read the note against the sources and the 0.1.8 initrd. It confirmed the facts about

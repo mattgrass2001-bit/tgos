@@ -230,16 +230,17 @@ _INITRAMFS_LINE = re.compile(r"^(image|record): ([0-9a-f]{64})  /usr/lib/modules
 
 def tgos_initramfs(touched: list[str], evidence: str) -> list[str]:
     """D-115: the lines of `touched` that are TGOS's own initramfs. Accepted only for one kernel, only as a
-    change ('C') of that kernel's initramfs.img and its directory, and only if initramfs.txt shows the image's file and
-    the build's record of it with the same digest: the digest GRUB measures into PCR 9, which K-10 judges."""
-    found: dict[str, dict[str, str]] = {}
-    for kind, digest, kver in _INITRAMFS_LINE.findall(evidence):
-        found.setdefault(kver, {})[kind] = digest
-    if len(found) != 1:
+    change ('C') of that kernel's initramfs.img and its directory, and only if initramfs.txt holds exactly one line for the
+    image's file and one for the build's record of it, well formed and with the same digest: the digest GRUB measures into
+    PCR 9, which K-10 judges. Any other line that names either is refused (review RP-5: the last of several used to win)."""
+    lines = [ln for ln in evidence.splitlines() if ln.startswith(("image:", "record:"))]
+    matched = [_INITRAMFS_LINE.fullmatch(ln) for ln in lines]
+    if len(lines) != 2 or not all(matched):
         return []
-    kver, d = next(iter(found.items()))
-    if not d.get("image") or d.get("image") != d.get("record"):
+    found = {mt[1]: (mt[2], mt[3]) for mt in matched}
+    if set(found) != {"image", "record"} or found["image"] != found["record"]:
         return []
+    kver = found["image"][1]
     own = {f"C /usr/lib/modules/{kver}", f"C /usr/lib/modules/{kver}/initramfs.img"}
     return [t for t in touched if t in own]
 

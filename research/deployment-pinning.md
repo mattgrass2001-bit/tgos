@@ -150,5 +150,28 @@ What stays open:
    - add `composefs=` or `ostree.prepare-root.composefs=no`;
    - extend PCR 11 after the boot.
 
+## What the lab VM answered (E-231, VIRTUAL, 2026-12-16)
+
+The prototype (d1476ef), then the changes it led to, in the lab VM on the owner's PC. Records: the release thread's E-231
+evidence (`evidence/pinning/E-231/`, its own pull request). The built change is E-258 ([D-115](../docs/decisions.md#d-115)).
+
+1. Bazzite's dracut procedure with `tgos-pin` gave the same initramfs in every build of one commit: three desktop builds
+   (`4742f54a…`) and two NVIDIA builds (`8a4f3399…`). The images differed only in two dracut logs that named dracut's
+   temporary folder; the built change keeps those logs out of the image.
+2. **Open.** Whether two PCs that deploy the same image get the same `.ostree.cfs` digest is queued in the lab (a fresh
+   install and an updated VM, compared by commit and `composefs-info dump`).
+3. `ostree config set ex-integrity.fsverity maybe` and `ostree admin post-copy` gave fs-verity to all 245,935 objects and
+   both `.ostree.cfs` in 7.6 minutes, with 1.19 GB (7.5 %) more disk use. The older deployment still started. New
+   objects get fs-verity only while the setting stays. Without fs-verity on the objects, a protected start that required it
+   stopped at `/sbin/init` (case A).
+4. `systemd.tpm2_measured_os=1` ran the PCR 11 phases on a GRUB start, and the TGOS word sat between `enter-initrd` and
+   `leave-initrd`; its digest was the booted `.ostree.cfs`'s SHA-256, and the replayed log equalled the TPM's PCR 11.
+5. A changed object file: read errors on the protected start, the changed file on a General start. An exchanged
+   `.ostree.cfs` (0.1.8's): the start stopped. A renamed `.ostree.cfs`: `tgos-emergency` in PCR 11, then dracut's
+   emergency shell, which needs no password in the initrd. The unit masked by `rd.systemd.mask`: no word; only K-6 catches
+   the parameter. A hand extension after the start: the word appears a second time, after `ready`, which K-11 refuses.
+   Without a TPM both units went on; the built change measures with `--graceful` only where the firmware has no TPM 2.0.
+   A layered package (`cowsay`) installed and started with `verity=require`.
+
 The lab runs on the owner's PC: one VM at a time, within the 8 GB cap. The image build (`image/`) and the
 update and install code belong to other threads; the steps that touch them are agreed with those threads first.

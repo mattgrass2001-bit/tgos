@@ -1,0 +1,41 @@
+# Review fixes on the old code (wip/d115-real fb45b6b, before the review's fixes), 2026-12-16
+
+## tests/test_pin_initrd_scripts.py with fb45b6b's tgos-pcr-cap.sh (RP-2)
+FAILED tests/test_pin_initrd_scripts.py::test_on_a_line_that_names_the_measured_word_with_a_tpm_the_cap_must_work[systemd.tpm2_measured_os=YES]
+FAILED tests/test_pin_initrd_scripts.py::test_on_a_line_that_names_the_measured_word_with_a_tpm_the_cap_must_work[systemd.tpm2_measured_os=On]
+FAILED tests/test_pin_initrd_scripts.py::test_on_a_line_that_names_the_measured_word_with_a_tpm_the_cap_must_work[systemd.tpm2-measured-os=1]
+FAILED tests/test_pin_initrd_scripts.py::test_on_a_line_that_names_the_measured_word_with_a_tpm_the_cap_must_work[systemd.tpm2_measured-os]
+FAILED tests/test_pin_initrd_scripts.py::test_on_a_line_that_names_the_measured_word_with_a_tpm_the_cap_must_work["systemd.tpm2_measured_os=1"]
+FAILED tests/test_pin_initrd_scripts.py::test_on_a_line_that_names_the_measured_word_with_a_tpm_the_cap_must_work[systemd.tpm2_measured_os='1']
+FAILED tests/test_pin_initrd_scripts.py::test_on_a_line_that_names_the_measured_word_with_a_tpm_the_cap_must_work[systemd.tpm2_measured_os=1 systemd.tpm2_measured_os=0]
+FAILED tests/test_pin_initrd_scripts.py::test_on_a_line_that_names_the_measured_word_with_a_tpm_the_cap_must_work[systemd.tpm2_measured_os=0]
+FAILED tests/test_pin_initrd_scripts.py::test_on_a_line_that_names_the_measured_word_with_a_tpm_the_cap_must_work[systemd.tpm2_measured_os=bogus]
+FAILED tests/test_pin_initrd_scripts.py::test_on_a_line_that_names_the_measured_word_with_a_tpm_the_cap_must_work[rhgb quiet\nsystemd.tpm2_measured_os=1]
+FAILED tests/test_pin_initrd_scripts.py::test_the_cap_is_strict_wherever_k11_reads_the_measured_word_as_on[systemd.tpm2-measured-os=YES]
+FAILED tests/test_pin_initrd_scripts.py::test_the_cap_is_strict_wherever_k11_reads_the_measured_word_as_on["systemd.tpm2_measured_os=on"]
+FAILED tests/test_pin_initrd_scripts.py::test_the_cap_is_strict_wherever_k11_reads_the_measured_word_as_on[systemd.tpm2_measured-os=T]
+FAILED tests/test_pin_initrd_scripts.py::test_the_cap_is_strict_wherever_k11_reads_the_measured_word_as_on[systemd.tpm2_measured_os=TRUE]
+14 failed, 15 passed in 0.24s
+
+## tests/test_release_judge.py with fb45b6b's lab/release_judge.py (RP-5)
+FAILED tests/test_release_judge.py::test_build_refuses_anything_but_the_recorded_initramfs[C /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64\nC /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img\n-image: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb  /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img\nrecord: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img\nimage: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img\n]
+FAILED tests/test_release_judge.py::test_build_refuses_anything_but_the_recorded_initramfs[C /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64\nC /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img\n-image: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img\nrecord: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img\nimage: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img\nrecord: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img\n]
+FAILED tests/test_release_judge.py::test_build_refuses_anything_but_the_recorded_initramfs[C /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64\nC /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img\n-image: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img\nrecord: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb  /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img\nrecord: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img\n]
+FAILED tests/test_release_judge.py::test_build_refuses_anything_but_the_recorded_initramfs[C /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64\nC /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img\n-image: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img\nrecord: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img\nimage: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb  /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64 x/initramfs.img\n]
+4 failed, 36 passed in 0.08s
+
+## tests/test_verity_migrate.py with fb45b6b's tgos-verity-migrate (RP-3)
+tests/test_verity_migrate.py:132: AssertionError
+E           AssertionError: full-repository scan at every start
+tests/test_verity_migrate.py:144: AssertionError
+E       AttributeError: module 'tgos_verity_migrate' has no attribute 'TRIED'
+tests/test_verity_migrate.py:150: AttributeError
+E       AttributeError: module 'tgos_verity_migrate' has no attribute 'TRIED'
+tests/test_verity_migrate.py:160: AttributeError
+tests/test_verity_migrate.py:171: AssertionError
+FAILED tests/test_verity_migrate.py::test_a_post_copy_that_gives_no_fs_verity_does_not_fail_the_unit
+FAILED tests/test_verity_migrate.py::test_post_copy_is_not_repeated_at_every_start_for_the_same_deployment
+FAILED tests/test_verity_migrate.py::test_the_next_deployment_is_tried_again
+FAILED tests/test_verity_migrate.py::test_the_note_never_stops_putting_the_setting_back
+FAILED tests/test_verity_migrate.py::test_a_note_that_cannot_be_written_does_not_fail_the_unit
+5 failed, 25 passed in 0.09s

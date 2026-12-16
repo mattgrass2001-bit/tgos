@@ -65,8 +65,17 @@ def test_a_protected_boot_has_the_measured_word():
 
 @pytest.mark.parametrize("cmdline", ["tgos.mode=protected systemd.tpm2_measured_os=1",
                                      "systemd.tpm2_measured_os=0 systemd.tpm2_measured_os=yes",
-                                     "systemd.tpm2_measured_os"])
-def test_on_a_measured_boot_with_a_tpm_the_cap_must_work(tmp_path, cmdline):
+                                     "systemd.tpm2_measured_os",
+                                     # spellings systemd reads as on (review RP-2): case-insensitive values, '-' for '_', quotes
+                                     "systemd.tpm2_measured_os=YES", "systemd.tpm2_measured_os=On",
+                                     "systemd.tpm2-measured-os=1", "systemd.tpm2_measured-os", '"systemd.tpm2_measured_os=1"',
+                                     "systemd.tpm2_measured_os='1'",
+                                     # named switched off: strict without need, never the other way round
+                                     "systemd.tpm2_measured_os=1 systemd.tpm2_measured_os=0", "systemd.tpm2_measured_os=0",
+                                     "systemd.tpm2_measured_os=bogus",
+                                     # a line in two lines: systemd reads the whole file
+                                     "rhgb quiet\nsystemd.tpm2_measured_os=1"])
+def test_on_a_line_that_names_the_measured_word_with_a_tpm_the_cap_must_work(tmp_path, cmdline):
     assert run(tmp_path, "tgos-pcr-cap.sh", cmdline, tpm2=True) == (0, ["tgos-emergency"])
     (tmp_path / "pcrextend.log").unlink()
     rc, calls = run(tmp_path, "tgos-pcr-cap.sh", cmdline, tpm2=True, rc=1)
@@ -76,11 +85,27 @@ def test_on_a_measured_boot_with_a_tpm_the_cap_must_work(tmp_path, cmdline):
 @pytest.mark.parametrize("cmdline, tpm2", [
     ("tgos.mode=protected systemd.tpm2_measured_os=1", False),      # no TPM 2.0: nothing to cap
     ("rhgb quiet", True),                                            # General: not a measured boot
-    ("systemd.tpm2_measured_os=1 systemd.tpm2_measured_os=0", True),  # the last word wins
+    ("rhgb quiet systemd.tpm2_measured", True),                      # not the name
 ])
 def test_elsewhere_the_cap_is_tried_and_its_failure_ignored(tmp_path, cmdline, tpm2):
     rc, calls = run(tmp_path, "tgos-pcr-cap.sh", cmdline, tpm2=tpm2, rc=1)
     assert rc == 0 and calls == ["--graceful tgos-emergency"], calls
+
+
+K11_ON = ["systemd.tpm2_measured_os=1", "systemd.tpm2-measured-os=YES", '"systemd.tpm2_measured_os=on"',
+          "systemd.tpm2_measured_os", "systemd.tpm2_measured-os=T", "systemd.tpm2_measured_os=1 systemd.tpm2_measured_os=y",
+          "systemd.tpm2_measured_os=TRUE", "rhgb systemd.tpm2_measured_os=1 quiet"]
+
+
+@pytest.mark.parametrize("line", K11_ON)
+def test_the_cap_is_strict_wherever_k11_reads_the_measured_word_as_on(tmp_path, line):
+    """Every line the verifier's K-11 reads as measured (checks.measured_os_on, all user-space readings) makes the cap
+    strict, so a shell cannot start with PCR 11 uncapped on a boot K-11 could accept (review RP-2)."""
+    from tgos.policy import checks, cmdline as kcmd
+    proc = "BOOT_IMAGE=(hd0,gpt2)/vmlinuz " + line                    # /proc/cmdline, as the cap and K-11 read it
+    assert checks.measured_os_on(kcmd.parse(proc)), "the line must be one K-11 reads as on"
+    rc, calls = run(tmp_path, "tgos-pcr-cap.sh", proc, tpm2=True, rc=1)
+    assert rc == 1 and calls == ["tgos-emergency"], (line, rc, calls)
 
 
 def test_every_shell_of_the_initrd_runs_the_cap_and_its_failure_counts():

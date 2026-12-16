@@ -3,26 +3,27 @@
 # first gets a word that no verifier accepts, so that a value extended from the shell can never look like a clean boot:
 # without it, a root shell opened before tgos-measure-deployment (E-231 C case 7c, VIRTUAL: dracut's emergency shell
 # needs no password in the initrd) could extend a TGOS word for a deployment that was not mounted, then leave-initrd.
-# On a measured boot (systemd.tpm2_measured_os on, as protected boots set it) whose firmware has a TPM 2.0, the cap must
-# work: if it fails, this script fails and the shell does not start. Elsewhere it is tried and its failure is ignored.
+# Where the command line names systemd.tpm2_measured_os at all (protected boots set it to 1) and the firmware has a TPM 2.0,
+# the cap must work: if it fails, this script fails and the shell does not start. Elsewhere it is tried and its failure is
+# ignored. "Names at all", in any spelling and with any value, rather than systemd's own reading (src/basic/proc-cmdline.c:
+# '-' equals '_' in the name, quotes removed, values case-insensitive, the last value wins), which a shell copy could get
+# wrong (review RP-2): K-11 passes only on a line that names it, every occurrence on, so the cap is strict wherever K-11 can
+# pass. On a line that names it switched off, the cap is strict without need.
 set -u
 set -f
 PCREXTEND=/usr/lib/systemd/systemd-pcrextend
 TPM2_TABLE=/sys/firmware/acpi/tables/TPM2
 
-IFS= read -r cmdline < /proc/cmdline || cmdline=""
-measured=0
-for w in $cmdline; do        # the last word wins, as in systemd's reading of the kernel command line
-    case "$w" in
-        systemd.tpm2_measured_os|systemd.tpm2_measured_os=1|systemd.tpm2_measured_os=yes|systemd.tpm2_measured_os=y|\
-        systemd.tpm2_measured_os=true|systemd.tpm2_measured_os=t|systemd.tpm2_measured_os=on) measured=1 ;;
-        systemd.tpm2_measured_os=*) measured=0 ;;
-    esac
-done
+cmdline=""
+while IFS= read -r line || [ -n "$line" ]; do cmdline="$cmdline $line"; done < /proc/cmdline   # every line, as systemd reads it
+strict=0
+case "$cmdline" in
+    *tpm2[-_]measured[-_]os*) strict=1 ;;
+esac
 
-if [ "$measured" = 1 ] && [ -e "$TPM2_TABLE" ]; then
+if [ "$strict" = 1 ] && [ -e "$TPM2_TABLE" ]; then
     echo "tgos-pcr-cap: extending PCR 11 with tgos-emergency before the shell"
     exec "$PCREXTEND" tgos-emergency
 fi
-"$PCREXTEND" --graceful tgos-emergency || echo "tgos-pcr-cap: PCR 11 not extended (not a measured boot with a TPM 2.0)"
+"$PCREXTEND" --graceful tgos-emergency || echo "tgos-pcr-cap: PCR 11 not extended (no TPM 2.0, or a line without systemd.tpm2_measured_os)"
 exit 0
