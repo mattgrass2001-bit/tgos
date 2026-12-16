@@ -1,0 +1,54 @@
+
+=================== [15:15:46Z] the VM from m6-protected-0.1.8; the switch to registry.tgos.lab:5000/tgos:e231
+Error: parsing image name "docker://registry.tgos.lab:5000/tgos:e231": fetching manifest e231 in registry.tgos.lab:5000/tgos: pinging container registry registry.tgos.lab:5000: Get "http://registry.tgos.lab:5000/v2/": dial tcp 127.0.0.1:5000: connect: connection refused
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import json, sys; print(json.load(sys.stdin)["Digest"])
+                            ~~~~~~~~~^^^^^^^^^^^
+  File "/usr/lib64/python3.15/json/__init__.py", line 306, in load
+    return loads(fp.read(),
+        cls=cls, object_hook=object_hook,
+        parse_float=parse_float, parse_int=parse_int,
+        parse_constant=parse_constant, object_pairs_hook=object_pairs_hook,
+        array_hook=array_hook, **kw)
+  File "/usr/lib64/python3.15/json/__init__.py", line 371, in loads
+    return _default_decoder.decode(s)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^
+  File "/usr/lib64/python3.15/json/decoder.py", line 358, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.15/json/decoder.py", line 376, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+registry.tgos.lab:5000/tgos:e231 serves:  (pin-d1476ef, published in steps 2-4)
+[lab 15:15:48] reverted tgos-dev to m6-protected-0.1.8
+[lab 15:16:25] ssh is up after ~15s
+running
+Removed '/etc/systemd/system/timers.target.wants/uupd.timer'.
+error: Switching: Switching (ostree): Preparing import: Fetching manifest: failed to invoke method OpenImage: fetching manifest e231 in registry.tgos.lab:5000/tgos: pinging container registry registry.tgos.lab:5000: Get "http://registry.tgos.lab:5000/v2/": dial tcp 10.0.2.2:5000: connect: connection refused
+bootc switch took 2 s
+boot_success=1
+next_entry=tgos-general-0
+[lab 15:16:34] tgos-dev stopped
+[lab 15:16:34] snapshot e231-switched created
+
+=================== [15:16:34Z] A: the start from the snapshot (General, next_entry), then an ordinary restart into the default entry
+[lab 15:17:10] ssh is up after ~12s
+running
+tgos.mode=general
+boot_success=1
+next_entry=
+## /boot/loader/entries/ostree-1.conf: TGOS (Bazzite-based) (ostree:1)
+tgos.mode=protected 
+## /boot/loader/entries/ostree-2.conf: TGOS (Bazzite-based) (ostree:0)
+tgos.mode=protected 
+--- the restart began at 15:17:14; waiting up to 10 minutes for ssh
+A: ssh is up after 2 s
+kex_exchange_identification: read: Connection reset by peer
+A: running after 2 s
+--- collect-boot.sh -> a/protected-first-boot.txt:
+kex_exchange_identification: read: Connection reset by peer
+kex_exchange_identification: read: Connection reset by peer
+--- the console of this boot: 42 lines; lines about verity, composefs, the pin, emergency:
+A: the VM is LEFT RUNNING for the way back by hand (boot menu, older entry)
+##### e231-a done 15:17:16

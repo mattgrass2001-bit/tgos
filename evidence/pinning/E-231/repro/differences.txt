@@ -1,0 +1,27 @@
+## initramfs-rebuild-base.log (75 or 72 lines): diff of the copies in localhost/tgos:pin-d1476ef-ra and -rb
+5c5
+< dracut[E]: FAILED: /usr/lib/dracut/dracut-install -D /var/tmp/dracut.dexeEHD/initramfs -f /root /root
+---
+> dracut[E]: FAILED: /usr/lib/dracut/dracut-install -D /var/tmp/dracut.di2fFs5/initramfs -f /root /root
+## initramfs-tgos.log (75 or 72 lines): diff of the copies in localhost/tgos:pin-d1476ef-ra and -rb
+5c5
+< dracut[E]: FAILED: /usr/lib/dracut/dracut-install -D /var/tmp/dracut.daUPGyZ/initramfs -f /root /root
+---
+> dracut[E]: FAILED: /usr/lib/dracut/dracut-install -D /var/tmp/dracut.dwNWNPr/initramfs -f /root /root
+## every file under /usr and /etc, sha256 (podman run of each image): the lines that differ
+128477c128477
+< 31f49283a3b86cb6f29ba05ed2176d7d6debeda574192957eef429c2ef83e6a8  /usr/share/tgos/build/initramfs-rebuild-base.log
+---
+> d32e7f75e27b655240c37f86a5861fa0bcf075da30c86fe5144b23adce25b458  /usr/share/tgos/build/initramfs-rebuild-base.log
+128479c128479
+< 203560977d350da8ee8207a15cc8404d815c9bb442d207b79f8f772b8059cbec  /usr/share/tgos/build/initramfs-tgos.log
+---
+> 8709c4c25458008a0ad7ada90e210b8ba8426890d53f8226bbcd1fe7084e76b6  /usr/share/tgos/build/initramfs-tgos.log
+195258c195258
+< 4911d6c05fb33c98794b641b304de3cf7210936ac3cc956bd14517d577b83852  /etc/hostname
+---
+> 377671d34d3440dcf8d3c37a6be791c155d9923085d460384aabd9a3ff0bf9c5  /etc/hostname
+197347c197347
+< d702812a943e006486f97835ff3c733159f4b70222bc6f9a42760544c8c52b1b  /etc/hosts
+---
+> 196bda13fb8356555bcc9d5c9c1d4d106241801f48f76223555a7a45b39859ff  /etc/hosts

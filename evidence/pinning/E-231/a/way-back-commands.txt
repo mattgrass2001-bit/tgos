@@ -1,0 +1,26 @@
+# Case A's way back, typed by hand in the lab container (sudo podman exec tgos-lab bash -c '...'), 2026-12-16, with what they printed.
+# Kept from the session's transcript after the review asked for it; the commands are as run, the lab paths shortened to $EV and $SER
+# ($EV=/srv/tgos-lab/work/e231-evidence, $SER=/srv/tgos-lab/vms/tgos-dev/logs/serial.log). The console of this start is
+# serial-of-the-way-back.txt (the serial log's lines 181906 to 182410).
+
+## 1. the frozen VM pictured, a reset through QEMU's control socket, the menu stopped (15:52:36 to 15:52:38 UTC)
+cd /srv/tgos-lab/work/dev-checkout
+python3 lab/vm-display.py tgos-dev shot $EV/a/screen-frozen-before-reset.png
+L0=$(wc -l <$SER)                                   # 181905
+python3 -I - <<PY                                   # QMP: qmp_capabilities, then system_reset
+...  f.write(json.dumps({"execute":"system_reset"})+"\n") ...
+PY
+date -u +%T                                         # 15:52:36
+for i in $(seq 60); do tail -n +$((L0+1)) $SER | grep -aq "Press enter to boot" && break; sleep 0.5; done
+python3 lab/vm-display.py tgos-dev key down shot $EV/a/wayback-menu.png     # one "down" stops the 5 s countdown and selects ostree:1
+date -u +%T                                         # 15:52:38
+# printed: reset: {"timestamp": {...}, "event": "RESET", ...}; /srv/tgos-lab/work/e231-evidence/a/screen-frozen-before-reset.png 1280x800;
+#          /srv/tgos-lab/work/e231-evidence/a/wayback-menu.png 1280x800
+
+## 2. Enter on TGOS (Bazzite-based) (ostree:1), then ssh, then the checks (way-back-older-entry.txt)
+python3 lab/vm-display.py tgos-dev key ret
+t0=$(date +%s); for i in $(seq 60); do lab/vm-ssh.sh tgos-dev true >/dev/null 2>&1 && break; sleep 5; done
+echo "ssh after $(( $(date +%s)-t0 )) s"            # printed: ssh after 21 s (from the Enter key to ssh answering; polled every 5 s)
+lab/vm-ssh.sh tgos-dev "timeout 300 systemctl is-system-running --wait; cat /proc/cmdline | ...; sudo grub2-editenv list | ...;
+  rpm-ostree status | ...; sudo tgos status --json | ...; sudo journalctl -b -o cat | grep -iE 'greenboot|boot_counter' ...;
+  sudo journalctl --list-boots | tail -4" | tee $EV/a/way-back-older-entry.txt

@@ -1,0 +1,12 @@
+# How differences.txt was made: by hand in the lab container after e231-repro.sh (whose own diff block runs only when the initramfs
+# digests differ, and they did not), 2026-12-16 16:48 to 16:50 UTC. Kept from the session's transcript after the review asked for it.
+# T=/srv/tgos-lab/work/e231-repro-tmp (removed afterwards). e231-repro-nvidia.sh does the same for the NVIDIA builds in its own script.
+for t in pin-d1476ef-ra pin-d1476ef-rb; do
+  podman run --rm --network=none --entrypoint /usr/bin/sh localhost/tgos:$t -c "find /usr /etc -xdev -type f -print0 2>/dev/null | xargs -0 sha256sum 2>/dev/null" > $T/$t.sums
+done                                              # 198,085 lines each
+diff $T/pin-d1476ef-ra.sums $T/pin-d1476ef-rb.sums
+for f in initramfs-rebuild-base.log initramfs-tgos.log; do
+  for t in pin-d1476ef-ra pin-d1476ef-rb; do podman run --rm --network=none --entrypoint /usr/bin/cat localhost/tgos:$t /usr/share/tgos/build/$f > $T/$t.$f; done
+  diff $T/pin-d1476ef-ra.$f $T/pin-d1476ef-rb.$f
+done
+# The image history was read with: podman history --no-trunc --format "{{.ID}} {{.Size}} {{.CreatedBy}}" localhost/tgos:<tag>

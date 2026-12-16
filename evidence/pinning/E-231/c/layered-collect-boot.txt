@@ -1,0 +1,49 @@
+# collect-boot.sh 2026-12-16T17:56:13Z
+## /proc/cmdline (relevant words)
+tgos.mode=protected
+ostree=/ostree/boot.1/default/3c34a320eebdaeed44de8b36f147508d7270d6eafc24f95c1483113e4eef7991/0
+systemd.tpm2_measured_os=1
+## mount at /
+composefs overlay ro,relatime,seclabel,lowerdir+=/run/ostree/.private/cfsroot-lower,datadir+=/sysroot/ostree/repo/objects,redirect_dir=on,metacopy=on,verity=require
+## the booted deployment's composefs image
+deployment: /ostree/deploy/default/deploy/bda2cadb6f4c9cad1d2106ecf2e66a9ef17f5117527d5cd197cd494302067568.0
+cfs-sha256 (what the initrd measures): d37295b108c169d0d9d542622f420ce549fc14f6aada13b160ad76785331630b  /ostree/deploy/default/deploy/bda2cadb6f4c9cad1d2106ecf2e66a9ef17f5117527d5cd197cd494302067568.0/.ostree.cfs
+no fsverity program in this image
+## repository config (ex-integrity) and fs-verity on a sample of objects
+[ex-integrity]
+fsverity=maybe
+objects sampled: 500, with fs-verity: 0
+## PCR 11 log (/run/log/systemd/tpm2-measure.log, PCR 11 records only)
+  enter-initrd  sha256=51e6b92f405d1f98d96e3de343d61d420ad6923b25de21d766f9298192f14fed
+  tgos-deployment:composefs-verity:cfs-sha256:d37295b108c169d0d9d542622f420ce549fc14f6aada13b160ad76785331630b  sha256=ccbe526fcefd6441cab14a889e8e3fe62f05683bc3d0565b85cc11018e9d85e1
+  leave-initrd  sha256=3be261aff7db92bf507eae947f4003ffa2bcad0bffe3524601d62d0bc8be7135
+  sysinit  sha256=730bb5a583ba880c277e656d2dc8aba1a314a11b14d25b05153d2bab82567a48
+  ready  sha256=b24d6d33736ecd5604a4b17bc9c6481039fac362bb7df044ef1c10a2bfd21db6
+replayed PCR 11: 5a5de1c28b0912bd9060ec2eb937ec9ba8c5008df4c6a0ad887fa991c76342fa
+tpm2_pcrread  : 11: 0x5A5DE1C28B0912BD9060EC2EB937EC9BA8C5008DF4C6A0AD887FA991C76342FA
+## initrd units
+[    1.614547] tgos tgos-pin-config[241]: tgos-pin-config: composefs with fs-verity required on this boot
+[    1.663123] tgos systemd-pcrextend[238]: Extended PCR index 11 with 'enter-initrd' (banks sha1, sha256).
+[    1.672288] tgos systemd[1]: Finished systemd-pcrphase-initrd.service - TPM PCR Barrier (initrd).
+[    2.633845] tgos systemd[1]: Starting ostree-prepare-root.service - OSTree Prepare OS/...
+[    2.644292] tgos ostree-prepare-root[543]: Resolved OSTree target to: /sysroot/ostree/deploy/default/deploy/bda2cadb6f4c9cad1d2106ecf2e66a9ef17f5117527d5cd197cd494302067568.0
+[    2.644544] tgos ostree-prepare-root[543]: sysroot.readonly configuration value: 1 (fs writable: 1)
+[    2.657352] tgos ostree-prepare-root[543]: composefs: mounted successfully (verity=true)
+[    2.660098] tgos ostree-prepare-root[543]: Resolved OSTree target to: /sysroot.tmp/sysroot/ostree/deploy/default/deploy/bda2cadb6f4c9cad1d2106ecf2e66a9ef17f5117527d5cd197cd494302067568.0
+[    2.660554] tgos systemd[1]: Finished ostree-prepare-root.service - OSTree Prepare OS/.
+[    2.661308] tgos systemd[1]: Starting tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11...
+[    2.706304] tgos tgos-measure-deployment[550]: tgos-measure-deployment: measuring 'tgos-deployment:composefs-verity:cfs-sha256:d37295b108c169d0d9d542622f420ce549fc14f6aada13b160ad76785331630b' into PCR 11
+[    2.720841] tgos systemd-pcrextend[550]: Extended PCR index 11 with 'tgos-deployment:composefs-verity:cfs-sha256:d37295b108c169d0d9d542622f420ce549fc14f6aada13b160ad76785331630b' (banks sha1, sha256).
+[    2.721259] tgos systemd[1]: Finished tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11.
+[    2.774307] tgos systemd[1]: tgos-measure-deployment.service: Deactivated successfully.
+[    2.774337] tgos systemd[1]: Stopped tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11.
+[    2.774739] tgos systemd[1]: Stopping systemd-pcrphase-initrd.service - TPM PCR Barrier (initrd)...
+[    2.790724] tgos systemd-pcrextend[586]: Extended PCR index 11 with 'leave-initrd' (banks sha1, sha256).
+[    2.791143] tgos systemd[1]: systemd-pcrphase-initrd.service: Deactivated successfully.
+[    2.791213] tgos systemd[1]: Stopped systemd-pcrphase-initrd.service - TPM PCR Barrier (initrd).
+## local verdict (K-10 and the summary)
+verdict: {'state': 'met_on_virtual_tpm', 'failing': [], 'not_evaluated': [], 'unverified': [], 'counted_checks': ['TPM-1', 'MB-1', 'MB-2', 'SB-1', 'SB-2', 'SB-3', 'K-1', 'K-2', 'K-3', 'K-4', 'K-5', 'IO-1', 'K-6', 'PM-2', 'K-10'], 'note': "Local/development verification of Epic's published EAC Linux v2 platform requirements (TPM-1, MB-1, MB-2, SB-1..SB-3, K-1..K-5, IO-1), plus the measured kernel command-line integrity (K-6: no integrity-weakening or boot-control parameter) and, on TGOS Protected Gaming Mode boots, its runtime enforcement (PM-2; attester-reported in remote attestation, n/a elsewhere) and the published kernel and initrd of a TGOS release (K-10, n/a elsewhere). Not an Easy Anti-Cheat decision: Epic's service performs its own checks."}
+K-6 pass None of the known weakening or boot-control parameters that count in the verdict are present.
+K-10 pass The kernel (PCR 4 Authenticode b063c38eeef0b281...) and its initrd (PCR 9, directly after the kernel file #96, nothing after them) are those of tgos 7.3.6-ogc4.
+PM-1 pass Measured boot entry marker tgos.mode=protected.
+PM-2 pass Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's

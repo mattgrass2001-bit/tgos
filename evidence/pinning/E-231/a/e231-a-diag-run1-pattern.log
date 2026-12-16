@@ -1,0 +1,21 @@
+
+=================== [15:54:30Z] the VM from e231-switched: the General start
+[lab 15:54:32] tgos-dev stopped
+[lab 15:54:34] reverted tgos-dev to e231-switched
+[lab 15:55:11] ssh is up after ~15s
+running
+tgos.mode=general
+booted image: sha256:018f39fa74cc2adad17288e428cfbd8a71ab1c000b43b80098882ac10c844f14
+
+=================== [15:55:18Z] rd.systemd.break=pre-switch-root on the new protected entry (the one with systemd.tpm2_measured_os=1)
+entry: /boot/loader/entries/ostree-2.conf
+systemd.tpm2_measured_os=1 rd.systemd.break=pre-switch-root 
+boot_success=1
+next_entry=
+
+=================== [15:55:19Z] the restart into the default entry; the shell at the breakpoint on the serial console
+!! no b'pre-switch-root' within 600s; tail: b"] Reached target initrd-fs.target - Initrd File Systems.\r\r\r\n         Starting dracut-mount.service - dracut mount hook...\r\r\r\n[  OK  ] Finished dracut-mount.service - dracut mount hook.\r\r\r\n[  OK  ] Finished tgos-measure-deployment.s\xe2\x80\xa6ment's composefs image into PCR 11.\r\r\r\n[  OK  ] Reached target initrd.target - Initrd Default Target.\r\r\r\n         Starting breakpoint-pre-switch-roo\xe2\x80\xa6Breakpoint Before Switching Root...\r\r\r\n         Starting dracut-pre-pivot.service \xe2\x80\xa6racut pre-pivot and cleanup hook...\r\r\r\n[  OK  ] Finished dracut-pre-pivot.service - dracut pre-pivot and cleanup hook.\r\r\r\nsh-5.3# "
+--- the console of this start: 190 lines
+/srv/tgos-lab/work/e231-evidence/a/screen-after-the-diagnosis.png 1280x800
+[lab 16:07:20] tgos-dev stopped
+##### e231-a-diag done 16:07:20
