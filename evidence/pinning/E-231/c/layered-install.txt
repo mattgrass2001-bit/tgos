@@ -1,0 +1,13 @@
+tgos.mode=protected
+maybe
+Writing rpmdb...done
+Writing OSTree commit...done
+Staging deployment...done
+Added:
+  cowsay-3.8.4-6.fc45.noarch
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
+rpm-ostree install: exit 0, 649 s
+deployment: True False bda2cadb6f4c9cad b015ea757fa96f5f ['cowsay']
+deployment: False True b015ea757fa96f5f  []
+deployment: False False cba976f517d8fd7d  []
+the newest deployment: bda2cadb6f4c9cad1d2106ecf2e66a9ef17f5117527d5cd197cd494302067568.0

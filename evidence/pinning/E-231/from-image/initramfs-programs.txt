@@ -1,0 +1,27 @@
++ echo '# programs the pin and its lab case use (absent ones are named)'
+# programs the pin and its lab case use (absent ones are named)
++ for b in sha256sum fsverity composefs-info mkcomposefs readlink /usr/lib/systemd/systemd-pcrextend
++ command -v sha256sum
+/usr/sbin/sha256sum
++ for b in sha256sum fsverity composefs-info mkcomposefs readlink /usr/lib/systemd/systemd-pcrextend
++ command -v fsverity
++ echo 'absent: fsverity'
+absent: fsverity
++ for b in sha256sum fsverity composefs-info mkcomposefs readlink /usr/lib/systemd/systemd-pcrextend
++ command -v composefs-info
+/usr/sbin/composefs-info
++ for b in sha256sum fsverity composefs-info mkcomposefs readlink /usr/lib/systemd/systemd-pcrextend
++ command -v mkcomposefs
+/usr/sbin/mkcomposefs
++ for b in sha256sum fsverity composefs-info mkcomposefs readlink /usr/lib/systemd/systemd-pcrextend
++ command -v readlink
+/usr/sbin/readlink
++ for b in sha256sum fsverity composefs-info mkcomposefs readlink /usr/lib/systemd/systemd-pcrextend
++ command -v /usr/lib/systemd/systemd-pcrextend
+/usr/lib/systemd/systemd-pcrextend
++ rpm -q dracut fsverity-utils composefs ostree
+dracut-111-5.fc45.x86_64
+package fsverity-utils is not installed
+composefs-1.0.8-7.fc45.x86_64
+ostree-2026.4-1.fc45.x86_64
++ true

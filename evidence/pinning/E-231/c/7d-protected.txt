@@ -1,0 +1,6 @@
+tgos.mode=protected
+rd.systemd.mask=tgos-measure-deployment.service
+verdict: not_met
+K-6 fail rd.systemd.mask=tgos-measure-deployment.service: masks a unit for this boot (tgos-protected-hardening.service: no IOMMU type lock) (initrd form) - not allowed on the protected entry.
+K-10 pass The kernel (PCR 4 Authenticode b063c38eeef0b281...) and its initrd (PCR 9, directly after the kernel file #96, nothing after them) are those of tgos 7.3.6-ogc4.1.fc45.x86_64 (prototype), as published in boot-files.json (
+PM-1 pass Measured boot entry marker tgos.mode=protected.

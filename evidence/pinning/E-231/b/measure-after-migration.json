@@ -1,0 +1,1 @@
+{"mode": "measure", "regular": 245935, "symlinks": 17714, "new_only": false, "seconds": 0.6, "by_kind": {".file": {"fs-verity, alg 1": 187375}, ".dirmeta": {"fs-verity, alg 1": 90}, ".dirtree": {"fs-verity, alg 1": 58105}, ".commit": {"fs-verity, alg 1": 365}}}

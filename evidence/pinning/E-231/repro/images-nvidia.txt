@@ -1,0 +1,16 @@
+== localhost/tgos-nvidia:pin-d1476ef-ra
+image id: b0f9ab889aa1f6932ea1a5401679eec9a84c0fbca9dae91cf1ce8fc6c7cb284b
+last three layers:
+sha256:1e3df7366dbef87db92c010d2865bf0b3ca29c85710400ef505d94bcd53c335d
+sha256:622470d963357df979c1db4ea26a1eb093128b47c045796baa211211bbfdc649
+sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef
+initramfs-tgos.txt: 8a4f3399310a13b4d17e6bebf2e11235c338cc1e7b9fde31538217f8e6c4f866  /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img
+8a4f3399310a13b4d17e6bebf2e11235c338cc1e7b9fde31538217f8e6c4f866  /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img
+== localhost/tgos-nvidia:pin-d1476ef-rb
+image id: 9e4f5a7599d093d9ec4ed938b5c075b011558aa404ac286bfe4b356facd3d09d
+last three layers:
+sha256:1e3df7366dbef87db92c010d2865bf0b3ca29c85710400ef505d94bcd53c335d
+sha256:6ef90cc7dd5d0e930dca7b427284df7b9457ca07b52e0291c73e5379d50f16e1
+sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef
+initramfs-tgos.txt: 8a4f3399310a13b4d17e6bebf2e11235c338cc1e7b9fde31538217f8e6c4f866  /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img
+8a4f3399310a13b4d17e6bebf2e11235c338cc1e7b9fde31538217f8e6c4f866  /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img

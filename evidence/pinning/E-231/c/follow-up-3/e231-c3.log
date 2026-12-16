@@ -1,0 +1,20 @@
+
+=================== [18:13:06Z] 7c again: .ostree.cfs renamed away; the emergency shell on the serial console
+[lab 18:13:09] reverted tgos-dev to e231-migrated
+[lab 18:13:52] ssh is up after ~15s
+running
+mv: exit 0
+sx: exit 3
+prompt seen: ["Give root password|Cannot open access|Freezing execution|login\\\\:'", 'Press Enter for system maintenance']
+PCR 11 before-exit: words ['enter-initrd', 'leave-initrd', 'tgos-emergency']; each digest = SHA-256 of its string: True; replay 3D671F5136201107..., sysfs 3D671F5136201107...; equal: True
+PCR 11 after-exit: not reached
+/srv/tgos-lab/work/e231-evidence/c3/7c-screen.png 1280x800
+[    2.645770] ostree-prepare-root[546]: ostree-prepare-root: Failed to mount composefs: composefs: failed to mount: No such file or directory
+[FAILED] Failed to start ostree-prepare-root.service - OSTree Prepare OS/.
+Extended PCR index 11 with 'tgos-emergency' (banks sha1, sha256)
+Entering emergency mode. Exit the shell to continue.
+Press Enter for system maintenance
+{"pcr":11,"digests":[{"hashAlg":"sha1","digest":"b1b01d5f73f321eb70e76f8a0e241ac0a3fa4a6e"},{"hashAlg":"sha256","digest":"51e6b92f405d1f98d96e3de343d61d420ad69
+{"pcr":11,"digests":[{"hashAlg":"sha1","digest":"c7988c10492e3261cfc49daf85d556e63afdfc1b"},{"hashAlg":"sha256","digest":"0e03453c86f497316498f57adf2cf4d255593
+[lab 18:21:30] tgos-dev stopped
+##### e231-c3 done 18:21:30

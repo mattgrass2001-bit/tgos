@@ -1,0 +1,105 @@
+
+=================== [16:51:02Z] B1: two images from localhost/tgos:pin-d1476ef with one changed file each, signed and served
+E-231 b: one changed file
+2026/12/16 16:51:12 INFO Not using native diff for overlay, this may cause degraded performance for building images: kernel has CONFIG_OVERLAY_FS_REDIRECT_DIR enabled
+registry.tgos.lab:5000/tgos:e231b serves: sha256:e3d0deeff428a66d747268991480ca0d4785b9df9ce1142f13d8a555817c75d1
+E-231 c: one changed file
+2026/12/16 16:51:59 INFO Not using native diff for overlay, this may cause degraded performance for building images: kernel has CONFIG_OVERLAY_FS_REDIRECT_DIR enabled
+registry.tgos.lab:5000/tgos:e231c serves: sha256:e7d76f618550165d558a5ac14b6be5fc518150cea7a676400bf7318b55108b81
++++ ok: B1: registry.tgos.lab:5000/tgos:e231 still serves sha256:018f39fa74cc2adad17288e428cfbd8a71ab1c000b43b80098882ac10c844f14
+
+=================== [16:52:40Z] B2: the General start of the e231 deployment, from e231-switched
+[lab 16:52:42] reverted tgos-dev to e231-switched
+[lab 16:53:25] ssh is up after ~15s
+running
+tgos.mode=general
+overlay ro,relatime,seclabel,lowerdir+=/run/ostree/.private/cfsroot-lower,datadir+=/sysroot/ostree/repo/objects,redirect_dir=on,metacopy=on
+ro,relatime,seclabel,discard=async,space_cache=v2,subvolid=256,subvol=/root
+ostree-2026.4-1.fc45.x86_64
+bootc-1.17.1-1.fc45.x86_64
+rpm-ostree-2026.3-2.fc45.x86_64
+util-linux-2.42.4-1.fc45.x86_64
++++ ok: B2: General start of sha256:018f39fa74cc2adad17288e428cfbd8a71ab1c000b43b80098882ac10c844f14
+(no [ex-...] section in /sysroot/ostree/repo/config)
+the deployments' composefs images: /sysroot/ostree/deploy/default/deploy/b015ea757fa96f5fac50536543d858b822e13bb7940c936ab79dc4c030c6bddb.0/.ostree.cfs /sysroot/ostree/deploy/default/deploy/cba976f517d8fd7d0881da7165efc7adc410b387d0a6b6cbf29b51721730eead.0/.ostree.cfs 
+
+=================== [16:53:32Z] B3: before
+df -B1 /sysroot used, available: 15957225472 24919183360
+    Used:			       15925669888
+    Free (estimated):		       24920231936	(min: 13658525696)
+{"mode": "measure", "regular": 245935, "symlinks": 17714, "new_only": false, "seconds": 0.6, "by_kind": {".file": {"ENODATA": 187375}, ".dirmeta": {"ENODATA": 90}, ".dirtree": {"ENODATA": 58105}, ".commit": {"ENODATA": 365}}}
+0 of 187375 .file objects have fs-verity
++++ ok: B3: no .file object has fs-verity
+{"/sysroot/ostree/deploy/default/deploy/b015ea757fa96f5fac50536543d858b822e13bb7940c936ab79dc4c030c6bddb.0/.ostree.cfs": "ENODATA", "/sysroot/ostree/deploy/default/deploy/cba976f517d8fd7d0881da7165efc7adc410b387d0a6b6cbf29b51721730eead.0/.ostree.cfs": "ENODATA"}
+
+=================== [16:53:39Z] B4: ostree admin post-copy without any setting (expected: nothing changes)
+/sysroot: ro,relatime,seclabel,discard=async,space_cache=v2,subvolid=256,subvol=/root
+ostree admin post-copy: exit 0, 732 ms
++++ ok: B4: ostree admin post-copy exit 0
+{"mode": "measure", "regular": 245935, "symlinks": 17714, "new_only": false, "seconds": 0.6, "by_kind": {".file": {"ENODATA": 187375}, ".dirmeta": {"ENODATA": 90}, ".dirtree": {"ENODATA": 58105}, ".commit": {"ENODATA": 365}}}
+0 of 187375 .file objects have fs-verity
++++ ok: B4: still no .file object has fs-verity
+{"/sysroot/ostree/deploy/default/deploy/b015ea757fa96f5fac50536543d858b822e13bb7940c936ab79dc4c030c6bddb.0/.ostree.cfs": "ENODATA", "/sysroot/ostree/deploy/default/deploy/cba976f517d8fd7d0881da7165efc7adc410b387d0a6b6cbf29b51721730eead.0/.ostree.cfs": "ENODATA"}
+
+=================== [16:53:42Z] B5: ex-integrity.fsverity=maybe, then ostree admin post-copy
+ostree config set: exit 0
+maybe
++++ ok: B5: ex-integrity.fsverity is maybe
+/sysroot: ro,relatime,seclabel,discard=async,space_cache=v2,subvolid=256,subvol=/root
+ostree admin post-copy: exit 0, 454519 ms
+the migration's method: ostree admin post-copy
+df -B1 /sysroot used, available: 17150148608 24918327296
+    Used:			       17118593024
+    Free (estimated):		       24919375872	(min: 13657669632)
+{"mode": "measure", "regular": 245935, "symlinks": 17714, "new_only": false, "seconds": 0.6, "by_kind": {".file": {"fs-verity, alg 1": 187375}, ".dirmeta": {"fs-verity, alg 1": 90}, ".dirtree": {"fs-verity, alg 1": 58105}, ".commit": {"fs-verity, alg 1": 365}}}
+187375 of 187375 .file objects have fs-verity
++++ ok: B5: every .file object has fs-verity (ostree admin post-copy)
+{"/sysroot/ostree/deploy/default/deploy/b015ea757fa96f5fac50536543d858b822e13bb7940c936ab79dc4c030c6bddb.0/.ostree.cfs": "fs-verity, alg 1", "/sysroot/ostree/deploy/default/deploy/cba976f517d8fd7d0881da7165efc7adc410b387d0a6b6cbf29b51721730eead.0/.ostree.cfs": "fs-verity, alg 1"}
++++ ok: B5: each deployment's .ostree.cfs has fs-verity
+
+=================== [17:01:19Z] B5b: the rollback deployment (0.1.8) still starts in General mode after the migration (HANDOFF step 4)
+running
+tgos.mode=general
+ro,relatime,seclabel,lowerdir+=/run/ostree/.private/cfsroot-lower,datadir+=/sysroot/ostree/repo/objects,redirect_dir=on,metacopy=on
++++ ok: B5b: 0.1.8's General entry started after the migration
+running
++++ ok: B5b: back in e231's General start
+
+=================== [17:02:13Z] B6: a second deploy with ex-integrity.fsverity=maybe (bootc switch registry.tgos.lab:5000/tgos:e231b)
+Queued for next boot: ostree-image-signed:docker://registry.tgos.lab:5000/tgos:e231b
+  Version: 45.20261207-tgos.0.1.8
+  Digest: sha256:e3d0deeff428a66d747268991480ca0d4785b9df9ce1142f13d8a555817c75d1
+bootc switch took 52 s
+{"mode": "measure", "regular": 11, "symlinks": 17475, "new_only": true, "seconds": 0.0, "by_kind": {".dirtree": {"fs-verity, alg 1": 8}, ".file": {"fs-verity, alg 1": 1}, ".commit": {"fs-verity, alg 1": 2}}}
+objects added by the deploy: 11 {'.dirtree': {'fs-verity, alg 1': 8}, '.file': {'fs-verity, alg 1': 1}, '.commit': {'fs-verity, alg 1': 2}}
++++ ok: e231b: the deploy added .file objects, measured above
+{"/sysroot/ostree/deploy/default/deploy/070137e0a3614f1aa8cc1ad52ff7896e84a1b6b67134dac6ec4a38935f550d2e.0/.ostree.cfs": "fs-verity, alg 1"}
+
+=================== [17:03:17Z] B7: the setting removed; a third deploy (bootc switch registry.tgos.lab:5000/tgos:e231c, replacing the staged e231b), for comparison
+error: Key file does not have key “fsverity” in group “ex-integrity”
++++ ok: B7: the setting is removed
+Queued for next boot: ostree-image-signed:docker://registry.tgos.lab:5000/tgos:e231c
+  Version: 45.20261207-tgos.0.1.8
+  Digest: sha256:e7d76f618550165d558a5ac14b6be5fc518150cea7a676400bf7318b55108b81
+bootc switch took 41 s
+{"mode": "measure", "regular": 11, "symlinks": 17475, "new_only": true, "seconds": 0.0, "by_kind": {".commit": {"ENODATA": 2}, ".dirtree": {"ENODATA": 8}, ".file": {"ENODATA": 1}}}
+objects added by the deploy: 11 {'.commit': {'ENODATA': 2}, '.dirtree': {'ENODATA': 8}, '.file': {'ENODATA': 1}}
++++ ok: e231c: the deploy added .file objects, measured above
+{"/sysroot/ostree/deploy/default/deploy/32801680fa3511e24d237f131c0fe9680b8cc527d5ff5950dfa4e19faf9df64e.0/.ostree.cfs": "ENODATA"}
+put back: maybe
++++ ok: B7: ex-integrity.fsverity is maybe again
+
+=================== [17:04:01Z] B8: the staged deployment removed; the default entry is e231's protected entry again (no redeploy); the snapshot e231-migrated
+Pruned images: 1 (layers: 1)
+Freed: 147.6 kB (pkgcache branches: 0)
+staged: None
+booted: sha256:018f39fa74cc2adad17288e428cfbd8a71ab1c000b43b80098882ac10c844f14
+## /boot/loader/entries/ostree-1.conf: TGOS (Bazzite-based) (ostree:1) 
+## /boot/loader/entries/ostree-2.conf: TGOS (Bazzite-based) (ostree:0) systemd.tpm2_measured_os=1
+next_entry=
++++ ok: B8: nothing staged; the booted deployment is e231 and its protected entry is ostree:0
+[lab 17:04:08] tgos-dev stopped
+[lab 17:04:08] snapshot e231-migrated created
+
+RESULT: PASS (15 passed, 0 failed); the migration's method: ostree admin post-copy
+##### e231-b done 17:04:08

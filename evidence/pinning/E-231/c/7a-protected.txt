@@ -1,0 +1,10 @@
+tgos.mode=protected
+cat: /usr/bin/true: Input/output error
+cat /usr/bin/true: exit 1
+bash: line 1: /usr/bin/true: Input/output error
+run: exit 126
+[    6.788836] overlayfs: lower file 'e455a8fd69419ed7e4380eee7bf770973281ef695ba447358a54a133c8d467.file' has no fs-verity digest
+[   23.750648] overlayfs: lower file 'e455a8fd69419ed7e4380eee7bf770973281ef695ba447358a54a133c8d467.file' has no fs-verity digest
+[   23.751187] overlayfs: lower file 'e455a8fd69419ed7e4380eee7bf770973281ef695ba447358a54a133c8d467.file' has no fs-verity digest
+[   23.751204] overlayfs: lower file 'e455a8fd69419ed7e4380eee7bf770973281ef695ba447358a54a133c8d467.file' has no fs-verity digest
+[   23.751206] overlayfs: lower file 'e455a8fd69419ed7e4380eee7bf770973281ef695ba447358a54a133c8d467.file' has no fs-verity digest

@@ -1,0 +1,66 @@
+tgos.mode=protected
+systemd.tpm2_measured_os=1
+overlay ro,relatime,seclabel,lowerdir+=/run/ostree/.private/cfsroot-lower,datadir+=/sysroot/ostree/repo/objects,redirect_dir=on,metacopy=on,verity=require
+ls: cannot access '/dev/tpm*': No such file or directory
+Startup finished in 510ms (kernel) + 2.391s (initrd) + 32.149s (userspace) = 35.051s 
+--- the measuring units:
+     Active: inactive (dead) since Wed 2026-12-16 17:05:43 UTC; 32s ago
+● systemd-pcrphase.service - TPM PCR Barrier (User)
+     Active: active (exited) since Wed 2026-12-16 17:05:59 UTC; 16s ago
+    Process: 2247 ExecStart=/usr/lib/systemd/systemd-pcrextend --graceful ready (code=exited, status=0/SUCCESS)
+--- this start, about the TPM, the measurement and verity:
+[    1.601131] tgos kernel: Command line: BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-3c34a320eebdaeed44de8b36f147508d7270d6eafc24f95c1483113e4eef7991/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/3c34a320eebdaeed44de8b36f147508d7270d6eafc24f95c1483113e4eef7991/0 bluetooth.disable_ertm=1 quiet rhgb systemd.tpm2_measured_os=1
+[    1.601633] tgos kernel: Kernel command line: BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-3c34a320eebdaeed44de8b36f147508d7270d6eafc24f95c1483113e4eef7991/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/3c34a320eebdaeed44de8b36f147508d7270d6eafc24f95c1483113e4eef7991/0 bluetooth.disable_ertm=1 quiet rhgb systemd.tpm2_measured_os=1
+[    1.610110] tgos kernel: device-mapper: core: CONFIG_IMA_DISABLE_HTABLE is disabled. Duplicate IMA measurements will not be recorded in the IMA log.
+[    1.610374] tgos kernel: Btrfs loaded, zoned=yes, fsverity=yes
+[    1.610382] tgos kernel: ima: No TPM chip found, activating TPM-bypass!
+[    1.610392] tgos kernel: audit: type=1807 audit(1797440740.508:2): action=measure func=KEXEC_KERNEL_CHECK res=1
+[    1.610398] tgos kernel: audit: type=1807 audit(1797440740.508:4): action=measure func=MODULE_CHECK res=1
+[    1.610741] tgos systemd[1]: systemd 262.2-1.fc45 running in system mode (+PAM +AUDIT +SELINUX -APPARMOR +IMA +IPE +SMACK +SECCOMP +GNUTLS +OPENSSL +ACL +BLKID +CURL +ELFUTILS +FIDO2 +IDN2 +KMOD +LIBCRYPTSETUP +LIBCRYPTSETUP_PLUGINS +LIBFDISK +PCRE2 +PWQUALITY +P11KIT +QRENCODE +TPM2 +BZIP2 +LZ4 +XZ +ZLIB +ZSTD +BPF_FRAMEWORK +BTF +XKBCOMMON +UTMP +LIBARCHIVE)
+[    1.610817] tgos systemd[1]: Starting systemd-pcrphase-initrd.service - TPM PCR Barrier (initrd)...
+[    1.610822] tgos systemd[1]: Starting tgos-pin-config.service - TGOS: require fs-verity for the deployment (Protected Gaming Mode)...
+[    1.610852] tgos systemd[1]: Finished systemd-pcrphase-initrd.service - TPM PCR Barrier (initrd).
+[    1.610875] tgos systemd[1]: Finished tgos-pin-config.service - TGOS: require fs-verity for the deployment (Protected Gaming Mode).
+[    1.598534] tgos systemd-pcrextend[239]: No complete TPM2 support detected, exiting gracefully.
+[    1.613282] tgos tgos-pin-config[242]: tgos-pin-config: composefs with fs-verity required on this boot
+[    1.636894] tgos dracut-cmdline[278]: Using kernel command line parameters:  rd.driver.pre=vfio rd.driver.pre=vfio_iommu_type1 rd.driver.pre=vfio_pci   BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-3c34a320eebdaeed44de8b36f147508d7270d6eafc24f95c1483113e4eef7991/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/3c34a320eebdaeed44de8b36f147508d7270d6eafc24f95c1483113e4eef7991/0 bluetooth.disable_ertm=1 quiet rhgb systemd.tpm2_measured_os=1
+[    2.637617] tgos ostree-prepare-root[544]: composefs: mounted successfully (verity=true)
+[    2.640658] tgos systemd[1]: Starting tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11...
+[    2.703128] tgos tgos-measure-deployment[551]: tgos-measure-deployment: measuring 'tgos-deployment:composefs-verity:cfs-sha256:1072df524bf22c626472168b65e2a8aad2cfa80dc57fdb0e679e7388f51b7225' into PCR 11
+[    2.704393] tgos systemd-pcrextend[551]: No complete TPM2 support detected, exiting gracefully.
+[    2.704763] tgos systemd[1]: Finished tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11.
+[    2.764479] tgos systemd[1]: tgos-measure-deployment.service: Deactivated successfully.
+[    2.764523] tgos systemd[1]: Stopped tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11.
+[    2.771503] tgos systemd[1]: Stopping systemd-pcrphase-initrd.service - TPM PCR Barrier (initrd)...
+[    2.774399] tgos systemd-pcrextend[587]: No complete TPM2 support detected, exiting gracefully.
+[    2.775482] tgos systemd[1]: systemd-pcrphase-initrd.service: Deactivated successfully.
+[    2.775537] tgos systemd[1]: Stopped systemd-pcrphase-initrd.service - TPM PCR Barrier (initrd).
+[    4.441115] tgos systemd[1]: systemd 262.2-1.fc45 running in system mode (+PAM +AUDIT +SELINUX -APPARMOR +IMA +IPE +SMACK +SECCOMP +GNUTLS +OPENSSL +ACL +BLKID +CURL +ELFUTILS +FIDO2 +IDN2 +KMOD +LIBCRYPTSETUP +LIBCRYPTSETUP_PLUGINS +LIBFDISK +PCRE2 +PWQUALITY +P11KIT +QRENCODE +TPM2 +BZIP2 +LZ4 +XZ +ZLIB +ZSTD +BPF_FRAMEWORK +BTF +XKBCOMMON +UTMP +LIBARCHIVE)
+[    4.441236] tgos systemd[1]: Reached target veritysetup.target - Local Verity Protected Volumes.
+[    4.441293] tgos systemd[1]: Listening on systemd-pcrextend.socket - TPM PCR Measurements.
+[    4.441297] tgos systemd[1]: systemd-pcrlock.socket - Make TPM PCR Policy skipped, unmet condition check ConditionSecurity=measured-uki
+[    4.441336] tgos systemd[1]: systemd-sysupdate-notify-pcrlock.socket - Recompute TPM PCR Policy on Completed System Update skipped, unmet condition check ConditionSecurity=measured-uki
+[    4.441440] tgos systemd[1]: Starting systemd-pcrmachine.service - TPM PCR Machine ID Measurement...
+[    4.441443] tgos systemd[1]: systemd-pcrosseparator.service - TPM PCR OS Separator skipped, unmet condition check ConditionPathExists=/etc/initrd-release
+[    4.441449] tgos systemd[1]: Starting systemd-tpm2-setup-early.service - Early TPM SRK Setup...
+[    4.441497] tgos systemd[1]: Finished systemd-pcrmachine.service - TPM PCR Machine ID Measurement.
+[    4.441500] tgos systemd[1]: Finished systemd-tpm2-setup-early.service - Early TPM SRK Setup.
+[    4.441505] tgos systemd[1]: systemd-pcrnvdone.service - TPM PCR NvPCR Initialization Separator skipped, unmet condition check ConditionPathExists=/etc/initrd-release
+[    4.430183] tgos systemd-pcrextend[653]: No complete TPM2 support detected, exiting gracefully.
+[    4.430422] tgos systemd-tpm2-setup[654]: No complete TPM2 support detected, exiting gracefully.
+[    4.957017] tgos systemd[1]: systemd 262.2-1.fc45 running in system mode (+PAM +AUDIT +SELINUX -APPARMOR +IMA +IPE +SMACK +SECCOMP +GNUTLS +OPENSSL +ACL +BLKID +CURL +ELFUTILS +FIDO2 +IDN2 +KMOD +LIBCRYPTSETUP +LIBCRYPTSETUP_PLUGINS +LIBFDISK +PCRE2 +PWQUALITY +P11KIT +QRENCODE +TPM2 +BZIP2 +LZ4 +XZ +ZLIB +ZSTD +BPF_FRAMEWORK +BTF +XKBCOMMON +UTMP +LIBARCHIVE)
+--- the slowest units:
+15.542s greenboot-healthcheck.service
+15.323s fedora-atomic-desktop-mandb-update.service
+12.004s cardwired.service
+11.888s bootloader-update.service
+11.454s NetworkManager.service
+10.190s systemd-hostnamed.service
+ 7.482s tuned.service
+ 5.256s ModemManager.service
+--- the verdict:
+not_met
+TPM-1 fail /dev/tpm0 present=False, TPM major version=None; running under kvm, so this TPM is virtual/emulated. Genuineness is only established by remote attesta
+K-6 unknown No measured kernel command line (no GRUB kernel_cmdline event in the event log), so whether a weakening or boot-control parameter was passed cannot be
+K-10 n/a No measured kernel command line, so this is not a measured TGOS Protected Gaming Mode boot: TGOS's reference values for the kernel and the initrd do n
+PM-2 n/a No measured kernel command line, so this is not a measured TGOS Protected Gaming Mode boot: TGOS's runtime enforcement does not apply.

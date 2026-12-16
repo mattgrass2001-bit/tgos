@@ -1,0 +1,44 @@
+the worktree: d1476ef4278b03dbe4253516673189795fb90612, clean
+##### 16:44:44 lab/image-build.sh --no-cache --tag localhost/tgos:pin-d1476ef-ra --evidence /srv/tgos-lab/work/e231-evidence/repro/a
+image-build exit 0 after 84 s
+OK      f29ae65741d350a1d73be8230dbfda62c6c63bcb00992f9b36931340ab5448be  efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi  (grub-allowlist.json)
+OK      9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f  efi/shim/16.1-7/EFI/fedora/shimx64.efi  (shim-allowlist.json)
+missing: 0
+[lab 16:46:08] built localhost/tgos:pin-d1476ef-ra id=7068b54cdc8023a7e7ba848413388ea308690c2196fe890c606e98d8ca363c81 digest=sha256:00a5710a32cdda7167891d4e6e1612f73ea648b5ab99ed6c1bbd8f5d87dbf1f0 in 72s; evidence in /srv/tgos-lab/work/e231-evidence/repro/a
+localhost/tgos:pin-d1476ef-ra 7068b54cdc8023a7e7ba848413388ea308690c2196fe890c606e98d8ca363c81 sha256:00a5710a32cdda7167891d4e6e1612f73ea648b5ab99ed6c1bbd8f5d87dbf1f0
+##### 16:46:08 lab/image-build.sh --no-cache --tag localhost/tgos:pin-d1476ef-rb --evidence /srv/tgos-lab/work/e231-evidence/repro/b
+image-build exit 0 after 77 s
+OK      f29ae65741d350a1d73be8230dbfda62c6c63bcb00992f9b36931340ab5448be  efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi  (grub-allowlist.json)
+OK      9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f  efi/shim/16.1-7/EFI/fedora/shimx64.efi  (shim-allowlist.json)
+missing: 0
+[lab 16:47:25] built localhost/tgos:pin-d1476ef-rb id=91f3df5fa60a4afb555df2252adc0f779b2183e1d2b8908923aaeff08090ca0c digest=sha256:f4b275f7ebd31827dac8bac0978157ca3a24dc24b391dc9b9f147ebfbe10e6a5 in 64s; evidence in /srv/tgos-lab/work/e231-evidence/repro/b
+localhost/tgos:pin-d1476ef-rb 91f3df5fa60a4afb555df2252adc0f779b2183e1d2b8908923aaeff08090ca0c sha256:f4b275f7ebd31827dac8bac0978157ca3a24dc24b391dc9b9f147ebfbe10e6a5
+
+##### the three images
+== localhost/tgos:pin-d1476ef
+image id: f957842770a441cff6f5e8611f4e9e544f753eb0374b4b5c49fa5a95194e2e53
+last three layers:
+sha256:4628ecd0da56ba5037e455876c9aa57e949b53c10d8a9f41cf3b2533efd1e2e3
+sha256:a4cbb7ecab00cfe5c1a790839beaa57f245dfb30783af5f8837464afe7ab7c76
+sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef
+initramfs-tgos.txt: 4742f54a8fe657e2c789bc71e5184e10a5c3b58928aa1735991396ecebe179f6  /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img
+4742f54a8fe657e2c789bc71e5184e10a5c3b58928aa1735991396ecebe179f6  /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img
+== localhost/tgos:pin-d1476ef-ra
+image id: 7068b54cdc8023a7e7ba848413388ea308690c2196fe890c606e98d8ca363c81
+last three layers:
+sha256:4628ecd0da56ba5037e455876c9aa57e949b53c10d8a9f41cf3b2533efd1e2e3
+sha256:c0268fa74138c4ec4a2384e518d9be5c6b5032aa583797db9c98453e032f22b2
+sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef
+initramfs-tgos.txt: 4742f54a8fe657e2c789bc71e5184e10a5c3b58928aa1735991396ecebe179f6  /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img
+4742f54a8fe657e2c789bc71e5184e10a5c3b58928aa1735991396ecebe179f6  /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img
+== localhost/tgos:pin-d1476ef-rb
+image id: 91f3df5fa60a4afb555df2252adc0f779b2183e1d2b8908923aaeff08090ca0c
+last three layers:
+sha256:4628ecd0da56ba5037e455876c9aa57e949b53c10d8a9f41cf3b2533efd1e2e3
+sha256:173c6ab46e908804f078ca808f9ee74a18da44bac35df5859fe514e699da2e5e
+sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef
+initramfs-tgos.txt: 4742f54a8fe657e2c789bc71e5184e10a5c3b58928aa1735991396ecebe179f6  /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img
+4742f54a8fe657e2c789bc71e5184e10a5c3b58928aa1735991396ecebe179f6  /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img
+
+RESULT: the same initramfs digest in all three builds
+##### e231-repro done 16:47:27

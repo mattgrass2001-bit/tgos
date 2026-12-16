@@ -1,0 +1,75 @@
+dracut[E]: No '/dev/log' or 'logger' included for syslog logging
+dracut[I]: Detected podman container.
+dracut[I]: Executing: /usr/bin/dracut --no-hostonly --kver 7.3.6-ogc4.1.fc45.x86_64 --reproducible -v --add "fido2 tgos-pin" -f /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img
+dracut-install: ERROR: installing '/root' to '/root'
+dracut[E]: FAILED: /usr/lib/dracut/dracut-install -D /var/tmp/dracut.dwIAV6w/initramfs -f /root /root
+dracut[I]: *** Including module: nss-softokn ***
+dracut[I]: *** Including module: bash ***
+dracut[I]: *** Including module: systemd ***
+dracut[I]: *** Including module: fips ***
+dracut[I]: *** Including module: fips-crypto-policies ***
+dracut[I]: *** Including module: systemd-ask-password ***
+dracut[I]: *** Including module: systemd-battery-check ***
+dracut[I]: *** Including module: systemd-initrd ***
+dracut[I]: *** Including module: systemd-journald ***
+dracut[I]: *** Including module: systemd-modules-load ***
+dracut[I]: *** Including module: systemd-pcrextend ***
+dracut[I]: *** Including module: systemd-sysctl ***
+dracut[I]: *** Including module: systemd-tmpfiles ***
+dracut[I]: *** Including module: systemd-udevd ***
+dracut[I]: *** Including module: modsign ***
+dracut[I]: *** Including module: i18n ***
+dracut[I]: *** Including module: drm ***
+dracut[I]: *** Including module: plymouth ***
+dracut[I]: *** Including module: ostree ***
+dracut[I]: *** Including module: bootc ***
+dracut[I]: *** Including module: btrfs ***
+dracut[I]: *** Including module: crypt ***
+dracut[I]: *** Including module: crypt-lib ***
+dracut[I]: *** Including module: dm ***
+dracut[I]: *** Including module: fs-lib ***
+dracut[I]: *** Including module: kernel-modules ***
+dracut[I]: *** Including module: kernel-modules-extra ***
+dracut[I]: *** Including module: lvm ***
+dracut[I]: *** Including module: mdraid ***
+dracut[I]: *** Including module: nvdimm ***
+dracut[I]: *** Including module: qemu ***
+dracut[I]: *** Including module: prefixdevname ***
+dracut[I]: *** Including module: systemd-cryptsetup ***
+dracut[I]: *** Including module: fido2 ***
+dracut[I]: *** Including module: pcsc ***
+dracut[I]: *** Including module: pkcs11 ***
+dracut[I]: *** Including module: tpm2-tss ***
+dracut[I]: *** Including module: hwdb ***
+dracut[I]: *** Including module: lunmask ***
+dracut[I]: *** Including module: resume ***
+dracut[I]: *** Including module: rootfs-block ***
+dracut[I]: *** Including module: terminfo ***
+dracut[I]: *** Including module: udev-rules ***
+dracut[I]: *** Including module: virtfs ***
+dracut[I]: *** Including module: virtiofs ***
+dracut[I]: *** Including module: dracut-systemd ***
+dracut[I]: *** Including module: initqueue ***
+dracut[I]: *** Including module: usrmount ***
+dracut[I]: *** Including module: systemd-sysusers ***
+dracut[I]: *** Including module: base ***
+dracut[I]: *** Including module: memstrack ***
+dracut[I]: *** Including module: shell-interpreter ***
+dracut[I]: *** Including module: shutdown ***
+dracut[I]: *** Including module: openssl ***
+dracut[I]: *** Including module: tgos-pin ***
+dracut[I]: *** Including modules done ***
+dracut[I]: *** Installing kernel module dependencies ***
+dracut[I]: *** Installing kernel module dependencies done ***
+dracut[I]: *** Resolving dependencies for executables and libraries ***
+dracut[I]: *** Resolving dependencies for executables and libraries done ***
+dracut[I]: *** Generating early-microcode cpio image ***
+dracut[I]: *** Constructing AuthenticAMD.bin ***
+dracut[I]: *** Constructing GenuineIntel.bin ***
+dracut[I]: *** Store current command line parameters ***
+dracut[I]: *** Creating image file '/usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img.tmp' ***
+dracut[I]: *** Hardlinking files ***
+dracut[I]: *** Hardlinking files done ***
+dracut[I]: *** Creating initramfs image file '/usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img.tmp' done ***
+dracut[I]: *** Moving image file '/usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img.tmp' to '/usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img' ***
+dracut[I]: *** Moving image file '/usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img.tmp' to '/usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img' done ***
