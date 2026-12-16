@@ -8,12 +8,13 @@ The lab runs on the owner's PC: one VM at a time, 8 GB in total. The release thr
 
 | File | Change |
 |---|---|
-| `image/files/usr/lib/dracut/modules.d/99tgos-pin/` | A new dracut module, added only by `--add tgos-pin`. It contains:<br>- `tgos-pin-config.service`: on `tgos.mode=protected` boots it writes the initrd's `/etc/ostree/prepare-root.conf` with `enabled = verity`.<br>- `tgos-measure-deployment.service`: measures `tgos-deployment:<mode>:sha256:<fs-verity digest of .ostree.cfs>` into PCR 11 under `measured-os`.<br>- `tgos-pcr-cap.conf`: a drop-in for `emergency.service`, `rescue.service` and `dracut-emergency.service` that extends `tgos-emergency` first.<br>- The initrd's own `prepare-root.conf` stays `enabled = yes`. |
+| `image/files/usr/lib/dracut/modules.d/99tgos-pin/` | A new dracut module, added only by `--add tgos-pin`. It contains:<br>- `tgos-pin-config.service`: on `tgos.mode=protected` boots it writes the initrd's `/etc/ostree/prepare-root.conf` with `enabled = verity`.<br>- `tgos-measure-deployment.service`: measures `tgos-deployment:<mode>:cfs-sha256:<SHA-256 of .ostree.cfs>` into PCR 11 under `measured-os` (the image has no `fsverity` program: `fsverity-utils` is not installed, seen in CI).<br>- `tgos-pcr-cap.conf`: a drop-in for `emergency.service`, `rescue.service` and `dracut-emergency.service` that extends `tgos-emergency` first.<br>- The initrd's own `prepare-root.conf` stays `enabled = yes`. |
 | `image/files/usr/lib/ostree/prepare-root.conf` | The image's file asks for `verity`, so that ostree writes every file's digest into `.ostree.cfs` at deploy time. |
 | `image/build/build-initramfs.sh`, `image/build/build.sh` | Section 0 runs the base's own dracut command again and records whether it reproduces the base's initramfs (question 1). Section 7c builds TGOS's initramfs with `tgos-pin`. The boot-payload fingerprint leaves out `initramfs.img`. Section 8b adds this build's kernel and initrd to the image's own `boot-files.json` (release `prototype`). |
 | `data/protected-kargs.conf` | The protected entry gets `systemd.tpm2_measured_os=1`. |
 | `tests/test_update_kargs.py`, `tests/test_honest_machines.py` | Count the extra parameter (16). |
 | `evidence/pinning/tools/collect-boot.sh` | A read-only report of one boot, run as root in the VM. |
+| `lab/image-build.sh`, `lab/release_judge.py`, `tests/test_release_judge.py` | The release thread's requirement (a), as a prototype: the build evidence gains `initramfs.txt` (the image's initramfs digest and the build's record of it), and `judge_build` accepts a change below `/usr/lib/modules` only for that one kernel's `initramfs.img` and its directory, and only when the two digests agree. Kernel, modules, shim and GRUB must still be the base's. INV-17's text changes in the real pull request, with D-115. |
 
 ## The VM case (E-231)
 
