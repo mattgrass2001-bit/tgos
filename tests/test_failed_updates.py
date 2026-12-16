@@ -515,6 +515,55 @@ def test_a_version_that_did_not_finish_starting_comes_off_the_list_when_it_start
     assert fu.main(["x", "record"]) == 0 and listed(fu) == []
 
 
+# --- the end of the count of the running version's next starts (KI-151, D-135, E-273) ----------------------------------------------------
+# `arm-next` started greenboot's count for the version that ran at a shutdown with nothing loaded (tgos_counted=running:<greenboot's id>).
+# Its starts stopped before greenboot's check (a Protected Gaming Mode start that cannot check its files, KI-151), GRUB started entry 1
+# at the end of the count, and greenboot's fallback step made the running version the default. That version is told, not listed.
+def test_a_version_whose_next_starts_stopped_is_told_and_not_listed(desk):
+    pc = on(desk, PC([dep("45.20261214-tgos.0.1.8", GOOD, booted=True), dep("45.20261215-tgos.0.1.9", BAD)], journal=GRUB))
+    pc.grubenv = {"boot_success": "0", "boot_counter": "-1", "tgos_counted": "running:" + BAD}
+    assert desk.main(["x", "record"]) == 0 and listed(desk) == []
+    assert (told(desk)["kind"], told(desk)["left"], told(desk)["now"]) == ("start_count_ended", "0.1.9", "0.1.8")
+    assert any(prio == 4 and "did not finish starting, several times in a row" in m and "KI-151" in m and "not put on the list" in m
+               for prio, m in desk.logged)
+    assert not any("not noted on the list" in m for _, m in desk.logged)
+
+
+def test_on_the_rpm_ostree_path_the_count_of_next_starts_names_the_checksum(desk):
+    pc = on(desk, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD, checksum="e" * 64)], journal=GRUB))
+    pc.grubenv = {"boot_counter": "-1", "tgos_counted": "running:" + "e" * 64}
+    desk.main(["x", "record"])
+    assert listed(desk) == [] and told(desk)["kind"] == "start_count_ended"
+
+
+@pytest.mark.parametrize("grubenv", [{"boot_counter": "2", "tgos_counted": "running:" + BAD},
+                                     {"boot_counter": "-1", "tgos_counted": "running:" + NEXT},
+                                     {"boot_counter": "-1", "tgos_counted": "running:"},
+                                     {"boot_counter": "-1", "tgos_counted": "running" + BAD},
+                                     {"boot_counter": "-1", "tgos_counted": "running:running:" + BAD}])
+def test_another_count_or_one_that_has_not_ended_is_grubs_choice_as_before(desk, grubenv):
+    pc = on(desk, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=GRUB))
+    pc.grubenv = grubenv
+    desk.main(["x", "record"])
+    assert listed(desk) == [] and told(desk)["kind"] == "not_started"
+
+
+def test_the_end_of_a_count_of_next_starts_without_greenboots_grub_line_is_not_read(desk):
+    pc = on(desk, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)]))
+    pc.grubenv = {"boot_counter": "-1", "tgos_counted": "running:" + BAD}
+    desk.main(["x", "record"])
+    assert told(desk)["kind"] == "none" and ["grub2-editenv", "/boot/grub2/grubenv", "list"] not in pc.calls
+
+
+def test_the_count_of_next_starts_ending_is_what_the_notice_reads(desk):
+    from tgos.dashboard import notice
+    pc = on(desk, PC([dep("45.20261214-tgos.0.1.8", GOOD, booted=True), dep("45.20261215-tgos.0.1.9", BAD)], journal=GRUB))
+    pc.grubenv = {"boot_counter": "-1", "tgos_counted": "running:" + BAD}
+    desk.main(["x", "record"])
+    shown = notice.update_notice_for(told(desk))
+    assert shown.title == "TGOS started the previous version" and shown.body.startswith("Version 0.1.9 did not finish starting")
+
+
 # --- what updates do on this PC: ujust tgos-updates status (E-223, D-111) -----------------------------------------------------------------------------------------------------
 # Read only: `ujust tgos-updates` without a word follows the tested versions, which changes a held PC or one on the developer builds.
 # uupd.timer and uupd.service as Universal Blue ships them (evidence/fixes/updates-status/sources/): a timer at 04:00, a oneshot service.

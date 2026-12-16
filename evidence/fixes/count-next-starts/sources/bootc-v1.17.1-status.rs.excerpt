@@ -1,0 +1,82 @@
+# bootc v1.17.1, crates/lib/src/status.rs, lines 243-290 and 341-372 (https://raw.githubusercontent.com/bootc-dev/bootc/v1.17.1/crates/lib/src/status.rs)
+pub(crate) fn boot_entry_from_deployment(
+    sysroot: &SysrootLock,
+    deployment: &ostree::Deployment,
+) -> Result<BootEntry> {
+    let (
+        CachedImageStatus {
+            image,
+            cached_update,
+        },
+        incompatible,
+    ) = if let Some(origin) = deployment.origin().as_ref() {
+        let incompatible = crate::utils::origin_has_rpmostree_stuff(origin);
+        let cached_imagestatus = if incompatible {
+            // If there are local changes, we can't represent it as a bootc compatible image.
+            CachedImageStatus::default()
+        } else if let Some(image) = get_image_origin(origin)? {
+            imagestatus(sysroot, deployment, image)?
+        } else {
+            // The deployment isn't using a container image
+            CachedImageStatus::default()
+        };
+        (cached_imagestatus, incompatible)
+    } else {
+        // The deployment has no origin at all (this generally shouldn't happen)
+        (CachedImageStatus::default(), false)
+    };
+
+    let soft_reboot_capable = has_soft_reboot_capability(sysroot, deployment);
+    let download_only = deployment.is_staged() && deployment.is_finalization_locked();
+    let store = Some(crate::spec::Store::OstreeContainer);
+    let r = BootEntry {
+        image,
+        cached_update,
+        incompatible,
+        soft_reboot_capable,
+        download_only,
+        store,
+        pinned: deployment.is_pinned(),
+        ostree: Some(crate::spec::BootEntryOstree {
+            checksum: deployment.csum().into(),
+            // SAFETY: The deployserial is really unsigned
+            deploy_serial: deployment.deployserial().try_into().unwrap(),
+            stateroot: deployment.stateroot().into(),
+        }),
+        composefs: None,
+    };
+    Ok(r)
+}
+# ...
+#[context("Computing status")]
+pub(crate) fn get_status(
+    booted_ostree: &crate::store::BootedOstree<'_>,
+) -> Result<(Deployments, Host)> {
+    let sysroot = booted_ostree.sysroot;
+    let booted_deployment = Some(&booted_ostree.deployment);
+    let stateroot = booted_deployment.as_ref().map(|d| d.osname());
+    let (mut related_deployments, other_deployments) = sysroot
+        .deployments()
+        .into_iter()
+        .partition::<VecDeque<_>, _>(|d| Some(d.osname()) == stateroot);
+    let staged = related_deployments
+        .iter()
+        .position(|d| d.is_staged())
+        .map(|i| related_deployments.remove(i).unwrap());
+    tracing::debug!("Staged: {staged:?}");
+    // Filter out the booted, the caller already found that
+    if let Some(booted) = booted_deployment.as_ref() {
+        related_deployments.retain(|f| !f.equal(booted));
+    }
+    let rollback = related_deployments.pop_front();
+    let rollback_queued = match (booted_deployment.as_ref(), rollback.as_ref()) {
+        (Some(booted), Some(rollback)) => rollback.index() < booted.index(),
+        _ => false,
+    };
+    let boot_order = if rollback_queued {
+        BootOrder::Rollback
+    } else {
+        BootOrder::Default
+    };
+    tracing::debug!("Rollback queued={rollback_queued:?}");
+    let other = {

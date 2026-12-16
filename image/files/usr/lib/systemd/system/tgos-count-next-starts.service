@@ -1,0 +1,36 @@
+[Unit]
+Description=TGOS: count the next starts of this version, so that GRUB starts the previous one after starts that stop
+Documentation=file:///usr/share/doc/tgos/image-README.md
+# KI-151, D-135: a Protected Gaming Mode start that cannot check or measure the system's files stops in the initrd (D-115), and
+# without a count GRUB starts the same entry at every restart. At every shutdown this unit's ExecStop= runs
+# `tgos-failed-updates arm-next`: when nothing is loaded for the next start, greenboot's check passed in this start and the
+# running version is the boot menu's first entry, it starts greenboot's count of starts for that version (boot_counter,
+# boot_success=0, greenboot's trigger naming it). A start that passes greenboot's check ends the count; after four starts that
+# do not, GRUB starts the previous version and greenboot makes it the default. A loaded update is `arm`'s (D-112), in
+# greenboot's own trigger unit.
+#
+# Ordering: systemd stops units in the reverse of their start order (systemd.unit(5)). After= on the two finalize units makes
+# this unit STOP BEFORE them, while ostree's mark of a loaded deployment (/run/ostree/staged-deployment) is still there and the
+# boot menu is still the one that the running version made: ostree-finalize-staged's ExecStop= writes a loaded update into
+# it. The rest mirrors ostree-finalize-staged.service (DefaultDependencies=no, Before=basic.target final.target,
+# Conflicts=final.target), so that the unit is active for the whole session and is stopped, not just killed, at the end;
+# nothing here is ordered against a unit that has default dependencies, which would make a cycle with Before=basic.target.
+# RequiresMountsFor= keeps /boot (GRUB's environment) and /sysroot (bootc's status) mounted until it is done.
+# PrivateMounts=yes: /boot is made writable for the write in a mount namespace of the command's own, as greenboot does it.
+# "-": this never fails the unit or the shutdown.
+# Static unit: pulled in by /usr/lib/systemd/system/multi-user.target.wants/ (part of the immutable image).
+DefaultDependencies=no
+ConditionPathExists=/run/ostree-booted
+RequiresMountsFor=/sysroot /boot
+After=local-fs.target systemd-journal-flush.service
+After=ostree-finalize-staged.service bootc-finalize-staged.service
+Before=basic.target final.target
+Conflicts=final.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/true
+ExecStop=-/usr/libexec/tgos/tgos-failed-updates arm-next
+PrivateMounts=yes
+TimeoutStopSec=90

@@ -345,6 +345,20 @@ def test_an_update_that_did_not_finish_starting_is_told_as_such():
                       "again. Updates skip that version; the next version comes as usual.")
 
 
+def test_a_version_whose_next_starts_stopped_is_told_as_such_and_not_as_skipped():
+    """GRUB started the previous version because the count of the running version's next starts ended (KI-151, D-135, E-273): the version
+    is not on the list, so the notice must not say that updates skip it, and it names Protected Gaming Mode's stop as one cause only."""
+    n = notice.update_notice_for(note("start_count_ended"))
+    assert n.title == "TGOS started the previous version" and n.opens_dashboard is False
+    assert n.body == ("Version 0.1.9 did not finish starting, several times in a row, so this PC now runs 0.1.8. That happens, for "
+                      "example, when a start in Protected Gaming Mode cannot check or measure the system's files. Updates can load 0.1.9 "
+                      "again. If this happens again, see section 7 of TGOS's guide \"Installing, updating and recovering TGOS\".")
+    assert "skip" not in n.body
+    n = notice.update_notice_for(note("start_count_ended", left="", now=""))
+    assert n.body.startswith("The version that ran before did not finish starting, several times in a row, so this PC now runs the "
+                             "previous version. ") and "Updates can load that version again." in n.body
+
+
 def test_nothing_is_said_for_a_normal_start_or_a_note_of_another_kind():
     for doc in (note("none"), note("something-new"), note("went_back") | {"format": "tgos-update-notice/2"},
                 {"kind": "went_back"}, {}):
