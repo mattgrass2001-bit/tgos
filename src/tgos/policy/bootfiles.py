@@ -509,14 +509,57 @@ KERNEL_CONFIG_ABSENT = {          # set only when an option above is on; any val
     "CONFIG_BOOT_CONFIG_EMBED": "an embedded boot configuration, which adds kernel parameters",
     "CONFIG_BOOT_CONFIG_EMBED_FILE": "an embedded boot configuration, which adds kernel parameters",
 }
+# E-255 (D-126): the build options that a check's PASS takes for granted. Each check reads a measured word that a kernel
+# built otherwise ignores without a sound, so with one of these different the check would pass on a kernel that does
+# not do what its measured command line asks for. option -> (value, the check, why). The published kernels have them all
+# (evidence/fixes/kernel-build-facts/). Every CONFIG_ option that the code under src/tgos/ or image/build/*.py names is
+# either here, in the D-125 tables above, or in KERNEL_CONFIG_NOT_GATED with the reason it needs no gate
+# (tests/test_kernel_build_facts.py keeps them in step; an assumption written without its CONFIG_ name escapes that scan).
+KERNEL_CONFIG_CHECKS = {
+    "CONFIG_MODULE_SIG": ("y", "K-2", "module.sig_enforce=1 and lockdown=integrity enforce module signatures only in a "
+                                      "kernel built with module signing (kernel/module/signing.c)"),
+    "CONFIG_SECURITY_LOCKDOWN_LSM": ("y", "K-3", "lockdown=integrity does nothing in a kernel without the lockdown LSM"),
+    "CONFIG_SECURITY_LOCKDOWN_LSM_EARLY": ("y", "K-3", "K-3 does not ask for 'lockdown' in lsm=; only the early lockdown LSM "
+                                                       "is active whatever lsm= lists (security/lockdown/lockdown.c)"),
+    "CONFIG_BPF_LSM": ("y", "K-5", "the kernel silently skips 'bpf' in lsm= when the BPF LSM is not built in"),
+    "CONFIG_SYSCTL": ("y", "K-4", "the measured sysctl.* words, kernel.kexec_load_disabled among them, are applied only "
+                                  "by fs/proc/proc_sysctl.c do_sysctl_args(), which Linux 7.3 builds only with CONFIG_SYSCTL"),
+    "CONFIG_INTEL_IOMMU": ("y", "IO-1", "intel_iommu=on turns on VT-d only in a kernel with the VT-d driver"),
+    "CONFIG_AMD_IOMMU": ("y", "IO-1", "amd_iommu=force_isolation acts only in a kernel with the AMD-Vi driver"),
+    "CONFIG_RANDOMIZE_BASE": ("y", "K-8 (shown, not counted)", "a kernel without KASLR has none for K-8 to find on"),
+}
+# The CONFIG_ options that the policy code names but that need no gate, and why.
+KERNEL_CONFIG_NOT_GATED = {
+    "CONFIG_LSM": "only local status reads the running kernel's default list (a remote K-5 needs a measured lsm= with bpf); "
+                  "image/build/gen-kargs.py builds the protected lsm= from it",
+    "CONFIG_IMA_DEFAULT_HASH": "an ima_hash= the kernel rejects keeps this default; the seal reads the boot_aggregate's "
+                               "algorithm from the log and takes only SHA-256, -384 or -512 (eventlog/ima.py), so another "
+                               "default fails closed (review RF-1)",
+    "CONFIG_INTEL_IOMMU_DEFAULT_ON": "IO-1 asks for intel_iommu=on on the measured line, so the default does not count",
+    "CONFIG_LOCK_DOWN_IN_EFI_SECURE_BOOT": "K-3 asks for an explicit lockdown=integrity; implicit lockdown is not taken",
+    "CONFIG_MODULE_SIG_FORCE": "K-2 asks for module.sig_enforce=1 or lockdown=integrity; forced enforcement is only stricter",
+    "CONFIG_IMA": "without IMA, PCR 10 holds no boot_aggregate and the seal fails (fail closed)",
+    "CONFIG_IMA_MEASURE_PCR_IDX": "another PCR leaves PCR 10 without the boot_aggregate and the seal fails (fail closed)",
+    "CONFIG_IMA_INIT_LATE_SYNC": "seal_params names IMA's initcall under both settings (_IMA_INITCALLS)",
+    "CONFIG_KALLSYMS": "without it initcall_blacklist= matches no name, which only takes effects away",
+    "CONFIG_CRASH_DUMP": "ima=off acts only with elfcorehdr=, which seal_params refuses on a protected line",
+    "CONFIG_TCG_TIS": "without a TPM driver IMA runs in TPM-bypass and the seal fails (fail closed)",
+    "CONFIG_TCG_CRB": "without a TPM driver IMA runs in TPM-bypass and the seal fails (fail closed)",
+    "CONFIG_X86_ACPI_CPUFREQ": "names a harmless initcall, built in or a module",
+    "CONFIG_CRYPTO_USER_API_AEAD": "blacklisting the AF_ALG initcalls only takes attack surface away",
+    "CONFIG_KGDB": "K-6 refuses every kgdb and kdb word whatever the kernel has",
+    "CONFIG_VIRTIO_MMIO_CMDLINE_DEVICES": "K-6 refuses virtio_mmio.device= whatever the kernel has",
+    "CONFIG_GART_IOMMU": "iommu=<number> sizes the K8 GART aperture, which is not VT-d or AMD-Vi, so IO-1's answer stays",
+}
 KERNEL_CONFIG_LIMIT = 4 << 20     # a kernel's config is about 300 KB
 _CONFIG_SET = re.compile(r"(CONFIG_[A-Za-z0-9_]+)=(.*)")
 _CONFIG_OFF = re.compile(r"# (CONFIG_[A-Za-z0-9_]+) is not set")
 
 
 def kernel_config_problems(text: str) -> list[str]:
-    """Why a kernel built with this Kconfig file (usr/lib/modules/<version>/config) is not one that D-125 holds for.
-    [] when it is: see KERNEL_CONFIG_REQUIRED, _OFF and _ABSENT. An option named twice is refused (Kconfig reads the last
+    """Why a kernel built with this Kconfig file (usr/lib/modules/<version>/config) is not one that D-125 holds for, or
+    one whose build a check's PASS takes for granted (D-126). [] when it is: see KERNEL_CONFIG_REQUIRED, _OFF, _ABSENT and
+    _CHECKS. An option named twice is refused (Kconfig reads the last
     one; a file written by Kconfig names each once)."""
     values: dict[str, str] = {}
     off: set[str] = set()
@@ -543,6 +586,10 @@ def kernel_config_problems(text: str) -> list[str]:
     for key, why in KERNEL_CONFIG_ABSENT.items():
         if key in values:
             problems.append(f"{key}={values[key][:60]}: {why}; D-125 needs none")
+    for key, (want, check, why) in KERNEL_CONFIG_CHECKS.items():
+        if values.get(key) != want:
+            got = f"{key}={values[key][:60]}" if key in values else f"{key} {'is not set' if key in off else 'is not named'}"
+            problems.append(f"{got}; {check} needs {key}={want}: {why} (D-126)")
     if values.get("CONFIG_BOOT_CONFIG") == "y" and "CONFIG_BOOT_CONFIG_EMBED" not in off | values.keys():
         problems.append("CONFIG_BOOT_CONFIG_EMBED is not named, though CONFIG_BOOT_CONFIG=y makes Kconfig write it: "
                         "nothing shows that no boot configuration is embedded (review RG-2)")

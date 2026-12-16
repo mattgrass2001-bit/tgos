@@ -144,6 +144,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-123](#d-123) | The verifier takes only the TCG RSA 2048 endorsement key of template L-1, so one TPM has one `ek_pseudonym` where the quote's qualifiedSigner is checked (amended by E-251) | accepted; UNIT (the real verifier, simulated TPM keys; the lab's VIRTUAL EKs are L-1); the check accepted the development PC's Intel PTT key as L-1 (PHYSICAL, E-280); a whole `dev` verifier session on real hardware **[UNTESTED]** | 2026-12-16 |
 | [D-124](#d-124) | K-10 fails when PCR 8 names `gfxterm` or `normal_exit`, and when an initrd file is not on the kernel's local device | accepted; UNIT on VIRTUAL vectors; GRUB's side read in its source (THEORETICAL), a real PC's GRUB configuration **[UNTESTED]** | 2026-12-16 |
 | [D-125](#d-125) | K-10 requires a command line on which a kernel without its initrd cannot reach user space: every `root=` by UUID or label, `rootfstype=` only btrfs, xfs or ext4, no `initrd=` or `initrdmem=` | accepted; UNIT on VIRTUAL vectors; GRUB's and the kernel's side read in their sources (THEORETICAL), a real PC's `root=` **[UNTESTED]** | 2026-12-16 |
+| [D-126](#d-126) | The image build and `tools/bootfiles.py add` refuse a kernel built without an option that a check's PASS takes for granted (module signing, the early lockdown LSM, sysctl, the BPF LSM, both IOMMU drivers, KASLR) | accepted; UNIT; the real configs of 0.1.7, 0.1.8 and the next bases pass | 2026-12-16 |
 
 ## Records
 
@@ -3844,3 +3845,49 @@ Open decisions that only the project's owner can take are not recorded here unti
   (D-115).
 - **Evidence:** E-253, [tests/test_k10_root_without_initrd.py](../tests/test_k10_root_without_initrd.py),
   [record](../evidence/fixes/ki150/README.md).
+
+### D-126
+
+**The image build refuses a kernel built without an option that a check's PASS takes for granted (2026-12-16)**
+
+- **Status:** accepted. UNIT (`tests/test_kernel_build_facts.py`, E-255). The full configs of 0.1.7, 0.1.8 and the bases
+  of the next build pass ([run](../evidence/fixes/kernel-build-facts/real-configs.txt)). The options' effects were read
+  in the Linux 7.3 source, not booted.
+- **Context:** K-2, K-3, K-4, K-5 and IO-1 count in the verdict on measured words: `module.sig_enforce=1` and
+  `lockdown=integrity`, `sysctl.kernel.kexec_load_disabled=1`, `lsm=...,bpf`, `intel_iommu=on` and
+  `amd_iommu=force_isolation`. K-8 is shown and reads `nokaslr`. A kernel built without the matching feature ignores the
+  word without a sound, and no measurement shows how a kernel was built (threat model R14). So each of these checks
+  rests on the build. The 7.3.5 kernel was checked by reading its config once; after that, nothing checked a new kernel.
+  The image build checked two options in `image/build/gen-kargs.py`.
+- **Decision:** `bootfiles.KERNEL_CONFIG_CHECKS` names, for each such check, the option and the value it needs:
+  - `CONFIG_MODULE_SIG=y` (K-2);
+  - `CONFIG_SECURITY_LOCKDOWN_LSM=y` and `CONFIG_SECURITY_LOCKDOWN_LSM_EARLY=y` (K-3, which does not ask for `lockdown`
+    in `lsm=`);
+  - `CONFIG_SYSCTL=y` (K-4: `proc_sysctl.c`, which applies `sysctl.*` boot words, is built only with it in Linux 7.3);
+  - `CONFIG_BPF_LSM=y` (K-5);
+  - `CONFIG_INTEL_IOMMU=y` and `CONFIG_AMD_IOMMU=y` (IO-1);
+  - `CONFIG_RANDOMIZE_BASE=y` (K-8).
+
+  `kernel_config_problems()` refuses a kernel whose `usr/lib/modules/<version>/config` differs. So
+  `check_image_root()` stops the image build, and `tools/bootfiles.py add` does not publish the kernel (E-254's paths).
+  Every other `CONFIG_` option that `src/tgos/` or `image/build/*.py` names is in `KERNEL_CONFIG_NOT_GATED`, each with
+  its reason. A test fails on a name that is in neither table.
+- **Why:** a release's kernel then has what the checks assume, and a base change that drops one of these options stops
+  at the build instead of turning those checks' PASS into a claim the kernel does not keep. Most options the code names
+  need no gate: without them a check fails (the IMA options, the TPM drivers), or the check asks for an explicit word,
+  so the option's default does not count (`INTEL_IOMMU_DEFAULT_ON`, `LOCK_DOWN_IN_EFI_SECURE_BOOT`).
+- **Rejected alternatives:**
+  1. Gating `CONFIG_IMA_DEFAULT_HASH="sha256"`. The seal reads the boot_aggregate's algorithm from the log and takes
+     only SHA-256, -384 or -512, so another default fails closed. A gate would refuse a sha384 kernel for no reason
+     (review RF-1).
+  2. A verifier-side check of the build: the verifier sees only digests. The published list (`boot-files.json`) is the
+     place where a kernel is accepted, and `tools/bootfiles.py add` now runs this gate before it names one. The two
+     kernels the list names today (7.3.5 of 0.1.6 and 0.1.7, 7.3.6 of 0.1.8) pass it.
+  3. Reading the options out of vmlinuz (`CONFIG_IKCONFIG=y`): it needs the kernel's zstd payload to be unpacked. The
+     config file and vmlinuz come from one kernel-core package, so this stays a later step (E-254's RG-3).
+- **Consequences:** a base whose kernel drops one of these options stops the image build, and the base cannot be
+  published until the option is back or the check is changed with a new decision. A `CONFIG_` assumption written in
+  the code without its name escapes the scan. The image's own `gen-kargs.py` keeps its two checks, so they now run
+  twice.
+- **Evidence:** E-255, [tests/test_kernel_build_facts.py](../tests/test_kernel_build_facts.py),
+  [record](../evidence/fixes/kernel-build-facts/README.md).
