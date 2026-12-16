@@ -1,8 +1,8 @@
 """K-11: which deployment a TGOS Protected Gaming Mode boot mounted, read from PCR 11 (D-115, D-121, E-240).
 
 D-115's initrd module measures one word into PCR 11 after ostree-prepare-root has mounted the deployment, between
-systemd's `enter-initrd` and `leave-initrd` (image/files/usr/lib/dracut/modules.d/99tgos-pin, a prototype on its own
-branch until the lab has run it):
+systemd's `enter-initrd` and `leave-initrd` (image/files/usr/lib/dracut/modules.d/99tgos-pin; its prototype ran in a lab
+VM, E-231, VIRTUAL):
 
   tgos-deployment:composefs-verity:cfs-sha256:<hex>  composefs mounted with fs-verity required (overlayfs verity=require)
   tgos-deployment:composefs:cfs-sha256:<hex>         composefs mounted, the files behind it unchecked
