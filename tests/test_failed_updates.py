@@ -446,12 +446,13 @@ def test_an_unreadable_grub_environment_counts_as_no_ended_count(desk):
 
 
 @pytest.mark.parametrize("journal", [NORMAL, BACK])
-def test_grubs_environment_is_read_only_after_grubs_choice(desk, journal):
-    """boot_counter=-1 without greenboot's GRUB line: nothing new (greenboot's own way back, or a start without a trigger)."""
+def test_grubs_environment_is_read_only_after_grubs_choice_or_greenboots_way_back(desk, journal):
+    """boot_counter=-1 without greenboot's GRUB line: nothing new (greenboot's own way back, or a start without a trigger). After
+    greenboot's own way back only tgos_counted is read (review R-1 of E-273), never the count."""
     pc = on(desk, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=journal))
     pc.grubenv = {"boot_counter": "-1"}
     desk.main(["x", "record"])
-    assert ["grub2-editenv", "/boot/grub2/grubenv", "list"] not in pc.calls
+    assert (["grub2-editenv", "/boot/grub2/grubenv", "list"] in pc.calls) == (journal == BACK)
     assert told(desk)["kind"] == ("went_back" if journal == BACK else "none")
     assert "why" not in (desk.load() or [{}])[0]
 
@@ -513,6 +514,90 @@ def test_a_version_that_did_not_finish_starting_comes_off_the_list_when_it_start
     fu.STATE.write_text(json.dumps({"format": fu.FORMAT, "entries": [{"digest": BAD, "version": "0.1.9", "why": "count"}]}))
     on(fu, PC([dep("0.1.9", BAD, booted=True), dep("0.1.8", GOOD)]))
     assert fu.main(["x", "record"]) == 0 and listed(fu) == []
+
+
+# --- the end of the count of the running version's next starts (KI-151, D-135, E-273) ----------------------------------------------------
+# `arm-next` started greenboot's count for the version that ran at a shutdown with nothing loaded (tgos_counted=running:<greenboot's id>).
+# Its starts stopped before greenboot's check (a Protected Gaming Mode start that cannot check its files, KI-151), GRUB started entry 1
+# at the end of the count, and greenboot's fallback step made the running version the default. That version is told, not listed.
+def test_a_version_whose_next_starts_stopped_is_told_and_not_listed(desk):
+    pc = on(desk, PC([dep("45.20261214-tgos.0.1.8", GOOD, booted=True), dep("45.20261215-tgos.0.1.9", BAD)], journal=GRUB))
+    pc.grubenv = {"boot_success": "0", "boot_counter": "-1", "tgos_counted": "running:" + BAD}
+    assert desk.main(["x", "record"]) == 0 and listed(desk) == []
+    assert (told(desk)["kind"], told(desk)["left"], told(desk)["now"]) == ("start_count_ended", "0.1.9", "0.1.8")
+    assert any(prio == 4 and "did not finish starting, several times in a row" in m and "KI-151" in m and "not put on the list" in m
+               for prio, m in desk.logged)
+    assert not any("not noted on the list" in m for _, m in desk.logged)
+
+
+def test_on_the_rpm_ostree_path_the_count_of_next_starts_names_the_checksum(desk):
+    pc = on(desk, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD, checksum="e" * 64)], journal=GRUB))
+    pc.grubenv = {"boot_counter": "-1", "tgos_counted": "running:" + "e" * 64}
+    desk.main(["x", "record"])
+    assert listed(desk) == [] and told(desk)["kind"] == "start_count_ended"
+
+
+@pytest.mark.parametrize("grubenv", [{"boot_counter": "2", "tgos_counted": "running:" + BAD},
+                                     {"boot_counter": "-1", "tgos_counted": "running:" + NEXT},
+                                     {"boot_counter": "-1", "tgos_counted": "running:"},
+                                     {"boot_counter": "-1", "tgos_counted": "running" + BAD},
+                                     {"boot_counter": "-1", "tgos_counted": "running:running:" + BAD}])
+def test_another_count_or_one_that_has_not_ended_is_grubs_choice_as_before(desk, grubenv):
+    pc = on(desk, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=GRUB))
+    pc.grubenv = grubenv
+    desk.main(["x", "record"])
+    assert listed(desk) == [] and told(desk)["kind"] == "not_started"
+
+
+def test_the_end_of_a_count_of_next_starts_without_greenboots_grub_line_is_not_read(desk):
+    pc = on(desk, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)]))
+    pc.grubenv = {"boot_counter": "-1", "tgos_counted": "running:" + BAD}
+    desk.main(["x", "record"])
+    assert told(desk)["kind"] == "none" and ["grub2-editenv", "/boot/grub2/grubenv", "list"] not in pc.calls
+
+
+def test_the_count_of_next_starts_ending_is_what_the_notice_reads(desk):
+    from tgos.dashboard import notice
+    pc = on(desk, PC([dep("45.20261214-tgos.0.1.8", GOOD, booted=True), dep("45.20261215-tgos.0.1.9", BAD)], journal=GRUB))
+    pc.grubenv = {"boot_counter": "-1", "tgos_counted": "running:" + BAD}
+    desk.main(["x", "record"])
+    shown = notice.update_notice_for(told(desk))
+    assert shown.title == "TGOS started the previous version" and shown.body.startswith("Version 0.1.9 did not finish starting")
+
+
+# Review R-1 of E-273: with arm-next's trigger set, greenboot's own way back after failed checks at the end of the count (the trigger is
+# set: "Boot counter exhausted and next-deployment-id is set") also ends the count of a version that passed the check on this PC before.
+# greenboot removes boot_counter and its trigger then, not tgos_counted. That version is told, not listed, as for a count without a check.
+@pytest.mark.parametrize("checksum_path", [False, True])
+def test_greenboots_way_back_at_the_end_of_a_count_of_next_starts_is_told_and_not_listed(desk, checksum_path):
+    left = dep("45.20261215-tgos.0.1.9", BAD, checksum="e" * 64)
+    pc = on(desk, PC([dep("45.20261214-tgos.0.1.8", GOOD, booted=True), left], journal=BACK))
+    pc.grubenv = {"boot_success": "0", "tgos_counted": "running:" + ("e" * 64 if checksum_path else BAD)}
+    assert desk.main(["x", "record"]) == 0 and listed(desk) == [] and not desk.STATE.exists()
+    assert (told(desk)["kind"], told(desk)["left"], told(desk)["now"]) == ("start_count_ended", "0.1.9", "0.1.8")
+    assert any(prio == 4 and "failed greenboot's start-up check in each of the counted starts" in m and "not put on the list" in m
+               and "D-135" in m for prio, m in desk.logged)
+    assert not any("did not finish starting" in m or "failed its start-up health check" in m for _, m in desk.logged)
+
+
+@pytest.mark.parametrize("grubenv", [{"boot_success": "0"}, {"tgos_counted": BAD}, {"tgos_counted": "running:" + GOOD},
+                                     {"tgos_counted": "running:" + NEXT}, {"tgos_counted": "running:"}, {"tgos_counted": "running" + BAD},
+                                     None])
+def test_greenboots_way_back_from_anything_but_a_count_of_next_starts_lists_the_version_as_before(desk, grubenv):
+    """No name, `arm`'s name (an update), arm-next's name of another version (the running one, or one that is gone), or an environment
+    that cannot be read: greenboot's way back after failed checks lists the version (D-036)."""
+    pc = on(desk, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
+    pc.grubenv = grubenv
+    assert desk.main(["x", "record"]) == 0 and listed(desk) == [BAD] and told(desk)["kind"] == "went_back"
+    assert (grubenv is None) == any("whether greenboot's way back ended a count of next starts is not known" in m for _, m in desk.logged)
+
+
+def test_greenboots_way_back_from_the_same_image_says_so_and_reads_no_name(desk):
+    pc = on(desk, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.8", GOOD, checksum="other")], journal=BACK))
+    pc.grubenv = {"tgos_counted": "running:" + GOOD}
+    desk.main(["x", "record"])
+    assert listed(desk) == [] and told(desk)["kind"] == "went_back_unlisted"
+    assert ["grub2-editenv", "/boot/grub2/grubenv", "list"] not in pc.calls
 
 
 # --- what updates do on this PC: ujust tgos-updates status (E-223, D-111) -----------------------------------------------------------------------------------------------------
@@ -1399,7 +1484,11 @@ def test_the_build_check_sees_its_one_way_back_and_knows_it():
     text = m.joined(SCRIPT.read_text())
     assert {" ".join(x.group(1).split()) for x in m.COMMAND.finditer(text)} == {"ostree admin set-default"}
     assert ("usr/libexec/tgos/tgos-failed-updates", "") in m.KNOWN
-    assert not re.search(r"""["'](?:rollback|rebase|deploy|switch)["']""", SCRIPT.read_text())
+    # One quoted word is a field of bootc's status that is read, never a command: the deployment that bootc calls "rollback", which is
+    # the boot menu's first entry when rollbackQueued is true (arm-next, D-135). Any other quoted word of that kind stops the test.
+    source = SCRIPT.read_text()
+    assert source.count('bootc_id(host.get("rollback"))') == 1
+    assert not re.search(r"""["'](?:rollback|rebase|deploy|switch)["']""", source.replace('bootc_id(host.get("rollback"))', ""))
 
 
 

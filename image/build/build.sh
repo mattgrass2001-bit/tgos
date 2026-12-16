@@ -74,7 +74,7 @@ python3 "$CTX/image/build/gen-kargs.py" --conf /usr/lib/tgos/data/protected-karg
 # disable` cannot switch the protected-mode hardening off (only an explicit mask can). `systemctl is-enabled`
 # reports these units as "static".
 install -d -m 0755 /usr/lib/systemd/system/multi-user.target.wants /usr/lib/systemd/system/sysinit.target.wants
-for u in tgos-bootentries.service tgos-bootentries-finalize.service tgos-mok-check.service tgos-update-rule.service tgos-verity-migrate.service; do
+for u in tgos-bootentries.service tgos-bootentries-finalize.service tgos-count-next-starts.service tgos-mok-check.service tgos-update-rule.service tgos-verity-migrate.service; do
   ln -sfn "../$u" "/usr/lib/systemd/system/multi-user.target.wants/$u"; done
 ln -sfn ../tgos-protected-hardening.service /usr/lib/systemd/system/sysinit.target.wants/tgos-protected-hardening.service
 ln -sfn ../tgos-protected-sysctl.service /usr/lib/systemd/system/sysinit.target.wants/tgos-protected-sysctl.service
@@ -180,6 +180,14 @@ grep -qx 'ExecStop=/usr/libexec/greenboot/greenboot set-rollback-trigger' "$u" |
 grep -qx 'After=ostree-finalize-staged.service rpm-ostreed.service' "$u" || { echo "$u is no longer ordered after ostree-finalize-staged.service: read it again for 20-tgos-count-starts.conf (D-112)" >&2; exit 1; }
 # Only TGOS's drop-in may change that unit: another one with an empty ExecStop= would drop `arm` without a word.
 [[ "$(ls -A "$u.d")" == "20-tgos-count-starts.conf" && ! -e "/etc/systemd/system/${u##*/}.d" ]] || { echo "another drop-in changes ${u##*/}: read it for 20-tgos-count-starts.conf (D-112)" >&2; exit 1; }
+# `tgos-failed-updates arm-next` (KI-151, D-135) runs as the ExecStop= of TGOS's own tgos-count-next-starts.service. No drop-in may
+# change that unit either (review R-4 of E-273). It stops before ostree's and bootc's finalizing units because it is ordered After=
+# them, which holds without a cycle only while they have no default dependencies, as in the sources read (ostree v2026.4, bootc v1.17.1).
+n=tgos-count-next-starts.service
+[[ ! -e "/usr/lib/systemd/system/$n.d" && ! -e "/etc/systemd/system/$n.d" ]] || { echo "a drop-in changes $n: read it for D-135" >&2; exit 1; }
+grep -qx 'DefaultDependencies=no' /usr/lib/systemd/system/ostree-finalize-staged.service || { echo "ostree-finalize-staged.service has default dependencies now: read it again for $n (D-135)" >&2; exit 1; }
+f=/usr/lib/systemd/system/bootc-finalize-staged.service
+[[ ! -e "$f" ]] || grep -qx 'DefaultDependencies=no' "$f" || { echo "$f has default dependencies now: read it again for $n (D-135)" >&2; exit 1; }
 # Only greenboot's check may end its count of starts (KI-117, D-113). Fedora's grub-boot-success.service (grub2-tools; its timer is enabled
 # for every user) writes boot_success=1 two minutes into a login, also before greenboot's check has passed (read in the units' text). TGOS's
 # drop-in keeps it from running where greenboot's program is. The build fails if that program is not where the drop-in looks, if greenboot's

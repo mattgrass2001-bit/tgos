@@ -310,13 +310,14 @@ def test_a_start_whose_test_broke_counts_its_attack_as_failed(pr, monkeypatch):
 
 # --- S3: an update in the middle ends the series --------------------------------------------------------------------------------------------------
 def test_the_unit_is_as_reviewed():
-    """The whole unit: its order before the login screen and the update timer, the condition on the program's copy (second review, M3), the lock of the login
+    """The whole unit: its order before the login screen and the update timer and after greenboot's check (E-273: a series that restarts
+    before the check passes four times in a row would end in the previous version), the condition on the program's copy (second review, M3), the lock of the login
     before the program starts and after it ends however it ends, and the time limit."""
     m = load()
     assert m.SERVICE == textwrap.dedent("""\
         [Unit]
         Description=TGOS restart tests (lab/suite/physical_restarts.py)
-        After=systemd-user-sessions.service tgos-bootentries.service
+        After=systemd-user-sessions.service tgos-bootentries.service greenboot-healthcheck.service
         Before=display-manager.service uupd.timer
         ConditionPathExists=/var/lib/tgos-restart-tests/program/lab/suite/physical_restarts.py
 
