@@ -261,7 +261,11 @@ Residuals:
 - The drop is **not measured**. Root can mask the unit in `/etc` for a later boot (R10). A remote verifier never sees
   that mask. It gets only the facts the agent reports, which can add a failure and never prove the lock. An honest agent
   reports the missing lock; a lying one can report "ok", or leave the facts out (n/a), and the verdict stays met. A
-  `systemd.mask=` on the kernel command line is measured and fails K-6.
+  `systemd.mask=` on the kernel command line is measured and fails K-6. *Later, on `dev` (unreleased):* TGOS's
+  initramfs makes the drop first, before udev and the boot splash, where nothing in the real root's `/etc` can stop it,
+  and measures the deployment as pinned only where no process kept the capability ([D-129](decisions.md#d-129), E-264,
+  UNIT). So K-11's pass shows the lock. K-11 is shown and not counted ([D-121](decisions.md#d-121)), and no published
+  initrd passes it yet, so this residual stands until K-11 counts.
   Kernel patches that refuse the switch to `identity` under lockdown, and record the IOMMU state in IMA, are drafted
   and were tried in QEMU (E-109, [D-097](decisions.md#d-097), [draft](upstream/iommu-lockdown-and-measurement.md)); they
   are not sent, and no kernel that TGOS uses has them. Even with them, VFIO's no-IOMMU mode works under lockdown and

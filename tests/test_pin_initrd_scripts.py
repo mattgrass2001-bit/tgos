@@ -23,8 +23,31 @@ PIN = ROOT / "image/files/usr/lib/dracut/modules.d/99tgos-pin"
 PROTECTED = (ROOT / "data/protected-kargs.conf").read_text()
 
 
-def run(tmp_path: Path, script: str, cmdline: str, tpm2: bool, rc: int = 0, shell: str = "sh") -> tuple[int, list[str]]:
-    """Run a copy of the script whose fixed paths point into tmp_path; return its exit code and pcrextend's arguments."""
+CLEAR = "000001fffffdffff"                 # every capability but CAP_SYS_RAWIO (bit 17)
+FULL = "000001ffffffffff"
+PF_KTHREAD = 0x00200000
+
+
+def fake_proc(tmp_path: Path, pid1: str | None = CLEAR, umh: str | None = "4294836223 511",
+              others: tuple = ()) -> Path:
+    """A /proc with PID 1, the usermode helpers' set and other processes as (pid, state, flags, CapBnd or None)."""
+    proc = tmp_path / "proc"
+    (proc / "sys/kernel/usermodehelper").mkdir(parents=True, exist_ok=True)
+    if umh is not None:
+        (proc / "sys/kernel/usermodehelper/bset").write_text(umh + "\n")
+    for pid, state, flags, bnd in ((1, "S", 4194560, pid1),) + tuple(others):
+        d = proc / str(pid)
+        d.mkdir(exist_ok=True)
+        # comm may hold spaces and ") ": the script reads the fields after the last ") "
+        (d / "stat").write_text(f"{pid} (a) b) {state} 0 {pid} {pid} 0 -1 {flags} 0 0 0 0 1 2 0 0 20 0 1 0 100 0 0\n")
+        (d / "status").write_text("Name:\tx\n" + (f"CapBnd:\t{bnd}\n" if bnd is not None else "") + "CapAmb:\t0000000000000000\n")
+    return proc
+
+
+def run(tmp_path: Path, script: str, cmdline: str, tpm2: bool, rc: int = 0, shell: str | None = None,
+        proc: Path | None = None) -> tuple[int, list[str]]:
+    """Run a copy of the script whose fixed paths point into tmp_path; return its exit code and pcrextend's arguments.
+    The shell is the script's own (its #! line) unless the test names one."""
     log = tmp_path / "pcrextend.log"
     fake = tmp_path / "pcrextend"
     fake.write_text(f'#!/bin/sh\necho "$*" >> "{log}"\necho "${{SYSTEMD_FORCE_MEASURE-unset}}" >> "{log}.env"\nexit {rc}\n')
@@ -38,8 +61,11 @@ def run(tmp_path: Path, script: str, cmdline: str, tpm2: bool, rc: int = 0, shel
                      ("/proc/cmdline", str(tmp_path / "cmdline"))):
         assert old in text, old
         text = text.replace(old, new)
+    if "\nPROC=/proc\n" in text:                                       # D-129's check reads a /proc of the test's own
+        text = text.replace("\nPROC=/proc\n", f"\nPROC={proc or fake_proc(tmp_path)}\n")
     copy = tmp_path / script
     copy.write_text(text)
+    shell = shell or ("bash" if text.startswith("#!/bin/bash") else "sh")
     r = subprocess.run([shell, str(copy)], capture_output=True, text=True, env={"PATH": os.environ.get("PATH", "/usr/bin:/bin")})
     return r.returncode, log.read_text().splitlines() if log.exists() else []
 
@@ -271,3 +297,118 @@ def test_the_cap_stays_lenient_where_the_word_is_not_named(tmp_path, shell, line
     when the extend fails."""
     rc, calls = run(tmp_path, "tgos-pcr-cap.sh", "BOOT_IMAGE=(hd0,gpt2)/vmlinuz " + line, tpm2=True, rc=1, shell=shell)
     assert rc == 0 and calls == ["--graceful tgos-emergency"], (line, rc, calls)
+
+
+# --- D-129: the IOMMU domain type lock in the initrd ------------------------------------------------------------------------
+NO_OSTREE = "BOOT_IMAGE=/vmlinuz root=UUID=x"
+
+
+@pytest.mark.parametrize("pid1, umh, others, word", [
+    (FULL, "4294836223 511", (), "rawio"),                              # PID 1 kept the capability
+    (None, "4294836223 511", (), "rawio"),                              # PID 1's set unreadable: counts as kept
+    ("zz", "4294836223 511", (), "rawio"),
+    (CLEAR, "4294967295 511", (), "rawio"),                             # the usermode helpers kept it
+    (CLEAR, None, (), "rawio"),
+    (CLEAR, "x 511", (), "rawio"),
+    (CLEAR, "4294836223 511", ((500, "S", 0, FULL),), "rawio-holder"),   # a process from before the drop
+    (CLEAR, "4294836223 511", ((500, "R", 4194304, FULL),), "rawio-holder"),
+    (CLEAR, "4294836223 511", ((500, "S", 0, None),), None),            # no CapBnd line: gone meanwhile, skipped
+    (CLEAR, "4294836223 511", ((2, "S", PF_KTHREAD, FULL), (3, "I", PF_KTHREAD | 0x40, FULL)), None),   # kernel threads
+    (CLEAR, "4294836223 511", ((500, "Z", 0, FULL),), None),            # a zombie runs nothing
+    (CLEAR, "4294836223 511", ((500, "S", 0, CLEAR), (501, "S", 0, CLEAR)), None),
+])
+def test_the_deployment_counts_as_pinned_only_without_cap_sys_rawio(tmp_path, pid1, umh, others, word):
+    """D-129: where PID 1, the usermode helpers or a running process still has CAP_SYS_RAWIO, the deployment is measured as
+    unpinned (K-11 fails); otherwise the measurement goes on as before (here: no ostree= word)."""
+    proc = fake_proc(tmp_path, pid1=pid1, umh=umh, others=others)
+    rc, calls = run(tmp_path, "tgos-measure-deployment.sh", NO_OSTREE, tpm2=True, proc=proc)
+    want = f"tgos-deployment:unpinned:{word}" if word else "tgos-deployment:unpinned:no-ostree"
+    assert rc == 0 and calls == [want], calls
+
+
+def test_k11_reads_the_lock_words_as_unpinned():
+    from tgos.policy import deployment as dep
+    for reason in ("rawio", "rawio-holder"):
+        assert dep.UNPINNED.fullmatch(f"tgos-deployment:unpinned:{reason}")
+
+
+LOCK = PIN / "tgos-rawio-lock.sh"
+
+
+def run_lock(tmp_path: Path, status: str | None, reexec_rc: int = 0, reexec_clears: bool = True) -> tuple[int, list[str], str]:
+    """Run tgos-rawio-lock with a fake PID 1 status file and a fake systemctl that, on daemon-reexec, rewrites PID 1's
+    CapBnd from the drop-in it finds (as systemd's initialize_runtime does)."""
+    st = tmp_path / "status"
+    if status is not None:
+        st.write_text(f"Name:\tsystemd\nCapBnd:\t{status}\n")
+    dropin = tmp_path / "run/systemd/system.conf.d"
+    calls = tmp_path / "systemctl.log"
+    bindir = tmp_path / "bin"
+    bindir.mkdir()
+    clear = f"sed -i 's/^CapBnd:.*/CapBnd:\\t{CLEAR}/' '{st}'" if reexec_clears else ":"
+    (bindir / "systemctl").write_text(
+        f'#!/bin/sh\necho "$*" >> "{calls}"\n'
+        f'if [ "$1" = daemon-reexec ]; then\n'
+        f'  grep -qx "CapabilityBoundingSet=~CAP_SYS_RAWIO" "{dropin}/40-tgos-initrd-rawio.conf" && {clear}\n'
+        f'  exit {reexec_rc}\nfi\nexit 0\n')
+    (bindir / "systemctl").chmod(0o755)
+    text = LOCK.read_text()
+    for old, new in (("PID1_STATUS=/proc/1/status", f"PID1_STATUS={st}"), ("DROPIN_DIR=/run/systemd/system.conf.d", f"DROPIN_DIR={dropin}")):
+        assert old in text, old
+        text = text.replace(old, new)
+    copy = tmp_path / "lock.sh"
+    copy.write_text(text)
+    r = subprocess.run(["bash", str(copy)], capture_output=True, text=True,
+                       env={"PATH": f"{bindir}:{os.environ.get('PATH', '/usr/bin:/bin')}"})
+    return r.returncode, calls.read_text().splitlines() if calls.exists() else [], r.stdout + r.stderr
+
+
+def test_the_lock_drops_cap_sys_rawio_from_pid_1(tmp_path):
+    rc, calls, out = run_lock(tmp_path, FULL)
+    assert rc == 0 and calls[0] == "daemon-reexec" and "left PID 1's bounding set" in out, (calls, out)
+    dropin = tmp_path / "run/systemd/system.conf.d/40-tgos-initrd-rawio.conf"
+    assert [ln for ln in dropin.read_text().splitlines() if not ln.startswith("#")] == \
+        ["[Manager]", "CapabilityBoundingSet=~CAP_SYS_RAWIO"]
+    assert not (tmp_path / "run/systemd/system.conf.d/40-tgos-initrd-rawio.conf.tmp").exists()
+
+
+def test_the_lock_does_nothing_where_pid_1_has_dropped_it(tmp_path):
+    rc, calls, out = run_lock(tmp_path, CLEAR)
+    assert rc == 0 and calls == [] and "already" in out
+
+
+@pytest.mark.parametrize("status, reexec_rc, clears", [
+    (FULL, 1, True),               # daemon-reexec failed
+    (FULL, 0, False),              # PID 1 came back with the capability
+    (None, 0, False),              # PID 1's status unreadable before and after
+])
+def test_a_lock_that_did_not_take_fails_the_unit(tmp_path, status, reexec_rc, clears):
+    rc, calls, out = run_lock(tmp_path, status, reexec_rc=reexec_rc, reexec_clears=clears)
+    assert rc == 1 and "daemon-reexec" in calls, (calls, out)
+
+
+def test_the_lock_runs_first_and_waits_for_nothing():
+    """It runs on protected starts only, in the initrd, before udev, dracut's hooks and the boot splash; it may not wait for a
+    device (devices come from udev, which is ordered after it), and its failure does not stop the start."""
+    s = _settings(PIN / "tgos-rawio-lock.service")
+    assert "DefaultDependencies=no" in s and "ConditionPathExists=/etc/initrd-release" in s
+    assert "ConditionKernelCommandLine=tgos.mode=protected" in s
+    before = " ".join(x.split("=", 1)[1] for x in s if x.startswith("Before="))
+    for unit in ("sysinit.target", "systemd-udevd.service", "systemd-udev-trigger.service", "dracut-cmdline.service",
+                 "dracut-pre-udev.service", "plymouth-start.service", "initrd-switch-root.target"):
+        assert unit in before.split(), unit
+    after = [x.split("=", 1)[1] for x in s if x.startswith(("After=", "Requires=", "Wants=", "BindsTo="))]
+    assert after == ["systemd-journald.socket"], after
+    assert not any(x.startswith(("FailureAction", "SuccessAction", "OnFailure")) for x in s)
+
+
+def test_the_initrd_carries_the_lock_and_the_measurement_comes_after_it():
+    setup = (PIN / "module-setup.sh").read_text()
+    assert 'inst_simple "$moddir/tgos-rawio-lock.sh" /usr/libexec/tgos-rawio-lock' in setup
+    assert 'inst_simple "$moddir/tgos-rawio-lock.service" "$systemdsystemunitdir/tgos-rawio-lock.service"' in setup
+    assert '$SYSTEMCTL -q --root "$initdir" add-wants sysinit.target tgos-rawio-lock.service' in setup
+    assert '"$initdir/usr/libexec/tgos-rawio-lock"' in setup                               # made executable
+    assert "inst_multiple sha256sum readlink lsattr sleep systemctl" in setup
+    s = _settings(PIN / "tgos-measure-deployment.service")
+    assert "tgos-rawio-lock.service" in next(x for x in s if x.startswith("After=")).split()
+

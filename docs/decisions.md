@@ -147,6 +147,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-126](#d-126) | The image build and `tools/bootfiles.py add` refuse a kernel built without an option that a check's PASS takes for granted (module signing, the early lockdown LSM, sysctl, the BPF LSM, both IOMMU drivers, KASLR) | accepted; UNIT; the real configs of 0.1.7, 0.1.8 and the next bases pass | 2026-12-16 |
 | [D-127](#d-127) | A version is released only when the kernel its boot-files entries name has been examined: the early words, the initcalls and the parameter sweep of that very kernel are in `tests/fixtures/kernel/`, so K-6's completeness tests run on it | accepted; UNIT; the kernels of 0.1.6, 0.1.7 and 0.1.8 have them | 2026-12-16 |
 | [D-128](#d-128) | `tgos verify-result --require-met` and `--require-pass CHECK` let a relying party ask for the verdict `met` on a physical TPM and for single checks; a required check counts only as `pass` on a basis the TPM binds, never on the attester's word | accepted; UNIT, also on the real verifier's results for the genuine 0.1.8 boot vectors (VIRTUAL) | 2026-12-16 |
+| [D-129](#d-129) | On protected starts TGOS's initramfs drops `CAP_SYS_RAWIO` from PID 1's bounding set before udev, dracut's hooks and the boot splash, and measures the deployment as pinned only where no process kept it, so K-11's pass shows the IOMMU domain type lock that an `/etc` mask could switch off unseen | accepted; UNIT, lab VM case to come | 2026-12-16 |
 | [D-135](#d-135) | TGOS counts the next starts of the running version at every shutdown with nothing loaded, so that GRUB starts the previous version after four starts that stop before greenboot's check (a Protected Gaming Mode start that cannot check its files) | accepted; UNIT; a VM run pending | 2026-12-16 |
 
 ## Records
@@ -4188,3 +4189,53 @@ Open decisions that only the project's owner can take are not recorded here unti
   `image/files/usr/lib/systemd/system/tgos-count-next-starts.service`, `image/build/build.sh`, `src/tgos/dashboard/notice.py`,
   `tests/test_unfinalized_trigger.py`, `tests/test_failed_updates.py`, `tests/test_login_notice.py`,
   [record](../evidence/fixes/count-next-starts/README.md).
+
+### D-129
+
+**The IOMMU domain type lock is set in TGOS's initramfs, and K-11 shows it (2026-12-16)**
+
+- **Status:** accepted. UNIT (`tests/test_pin_initrd_scripts.py`, E-264). The lab VM case is to come **[UNTESTED]**.
+- **Context:** on a Protected Gaming Mode start, `tgos-protected-hardening.service` removes `CAP_SYS_RAWIO` from PID 1's
+  capability bounding set right after the switch to the real root. Without that capability, nobody can give an IOMMU
+  group an identity domain at runtime, so a device without a driver, such as a DMA card, cannot read memory past the
+  IOMMU ([R2](threat-model.md); [INV-13](security-invariants.md#inv-13)). Root can mask that unit in the real root's
+  `/etc` for the next start. The verifier then has only the attester's own report (PM-2), and a lying agent reports
+  `ok`. The drop was not measured.
+- **Decision:**
+  - The initrd module `99tgos-pin` gets `tgos-rawio-lock.service`. On starts whose command line has `tgos.mode=protected`
+    in systemd's reading, it writes the same `CapabilityBoundingSet=~CAP_SYS_RAWIO` drop-in into `/run` and runs `systemctl
+    daemon-reexec` in the initrd. It runs before `systemd-udevd`, udev's trigger, dracut's hooks and the boot splash, and
+    it waits for no device.
+  - PID 1 keeps its bounding set through the switch to the real root (execve), and a capability that left the bounding
+    set comes back only with a new boot. So nothing in the real root's `/etc` can undo the drop.
+  - `tgos-measure-deployment` measures the deployment as pinned only where PID 1, the kernel's usermode helpers and every
+    running process lack the capability. Otherwise it measures `tgos-deployment:unpinned:rawio` or `:rawio-holder`.
+    Kernel threads and zombies are skipped, and an unreadable value counts as the capability. Every later process
+    descends from one that was checked, so K-11's pass shows that no process can change an IOMMU group's type for the
+    rest of the boot.
+  - A failed drop does not stop the start: the real root's unit tries again, and K-11 shows the deployment as unpinned.
+  - Every boot-files entry marked `pins_deployment` must come from an initramfs with this check. None is marked yet, so
+    every future one has it.
+- **Why:** the initramfs is TGOS's own and K-10 identifies it by its PCR 9 digest, while the real root's `/etc` is
+  measured nowhere. The check sits in the measurement that K-11 already reads, so the verifier needs no new rule and no
+  new PCR 11 word.
+- **Rejected alternatives:**
+  1. A PCR 11 word of its own for the lock. An early word needs the TPM device, which needs udev, which must start after
+     the drop (an ordering cycle). A late word changes K-11's sequence for every verifier.
+  2. Only the drop-in in `/run`, read by the real root's PID 1. A drop-in of the same name in `/etc` masks it, and a later
+     one gives the capability back.
+  3. The drop in the initrd's own `system.conf`. General and protected starts share one initramfs, and General keeps
+     stock behaviour ([D-009](#d-009)).
+  4. PM-2 on a measured basis now. K-11 is shown and not counted ([D-121](#d-121)), and no published initrd passes it.
+     PM-2 stays as it is until K-11 counts.
+- **Consequences:**
+  - The boot splash (`plymouthd`), which lives on into the real root, now starts without the capability. That removes
+    PM-2's one regular holder, once a lab run shows it.
+  - Programs in the initrd that send raw SCSI or ATA commands lose them on protected starts. udev in the real root
+    already runs without them there.
+  - The real root's `tgos-protected-hardening.service` finds the capability gone and records "not needed (already
+    dropped)". Its self-test, its sysctl and its result file are unchanged.
+  - The remote residual of R2 closes when K-11 counts.
+- **Evidence:** E-264, [tests/test_pin_initrd_scripts.py](../tests/test_pin_initrd_scripts.py),
+  [record](../evidence/fixes/initrd-rawio-lock/README.md).
+

@@ -4,6 +4,10 @@
 #   tgos-deployment:composefs-verity:cfs-sha256:<hex>  composefs is mounted with fs-verity required (overlayfs verity=require)
 #   tgos-deployment:composefs:cfs-sha256:<hex>         composefs is mounted, the files behind it are not checked
 #   tgos-deployment:unpinned:<reason>                  anything else
+# The reasons rawio and rawio-holder say that the IOMMU domain type lock is missing (D-129): the deployment is measured as
+# pinned only where PID 1, the kernel's usermode helpers and every process still running lack CAP_SYS_RAWIO
+# (tgos-rawio-lock.service dropped it). Every later process descends from one of them, so none can change an IOMMU group's
+# type for the rest of the boot, whatever the real root's /etc says.
 # <hex> is the SHA-256 of the deployment's .ostree.cfs, read from its content. sha256sum (coreutils) replaces the fsverity
 # program: with it, dracut refused the module in PR 130's first CI build without naming the missing program. Verity mode
 # does not check that file itself, so this measurement is what pins it. Only a failed measurement fails the unit
@@ -31,6 +35,45 @@ IFS= read -r cmdline < /proc/cmdline || true
 case "$cmdline" in
     *[![:print:]]*) measure "tgos-deployment:unpinned:cmdline" ;;
 esac
+
+# D-129: no CAP_SYS_RAWIO in PID 1's bounding set, in the usermode helpers' set, or in any process still running. Kernel
+# threads (PF_KTHREAD) are the kernel's own, and a zombie runs nothing. An unreadable value counts as the capability.
+PROC=/proc
+CAP_SYS_RAWIO=17
+PF_KTHREAD=$((0x00200000))
+rawio_in() {
+    case "$1" in
+        ""|*[!0-9a-fA-F]*) return 0 ;;
+    esac
+    (( (16#$1 >> CAP_SYS_RAWIO) & 1 ))
+}
+capbnd_of() {
+    local key value
+    { while read -r key value; do
+        [ "$key" = CapBnd: ] && { echo "$value"; return 0; }
+    done < "$1"; } 2> /dev/null
+    return 1
+}
+bnd=$(capbnd_of "$PROC/1/status") || bnd=""
+rawio_in "$bnd" && measure "tgos-deployment:unpinned:rawio"
+read -r umh_lo _ < "$PROC/sys/kernel/usermodehelper/bset" 2> /dev/null || umh_lo=""
+case "$umh_lo" in
+    ""|*[!0-9]*) measure "tgos-deployment:unpinned:rawio" ;;
+esac
+(( (umh_lo >> CAP_SYS_RAWIO) & 1 )) && measure "tgos-deployment:unpinned:rawio"
+set +f
+for d in "$PROC"/[0-9]*; do
+    { stat=$(< "$d/stat"); } 2> /dev/null || continue            # gone meanwhile
+    read -r -a fields <<< "${stat##*) }"                          # the fields after "pid (comm) ": state is the first
+    [ "${fields[0]:-}" = Z ] && continue
+    case "${fields[6]:-}" in
+        ""|*[!0-9]*) ;;
+        *) (( fields[6] & PF_KTHREAD )) && continue ;;
+    esac
+    bnd=$(capbnd_of "$d/status") || continue
+    rawio_in "$bnd" && { set -f; measure "tgos-deployment:unpinned:rawio-holder"; }
+done
+set -f
 
 # ostree-prepare-root takes the FIRST 'ostree=' word, splitting at single spaces (otcore_find_proc_cmdline_key).
 target=""

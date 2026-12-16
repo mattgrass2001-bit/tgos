@@ -540,7 +540,8 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   unit is ordered after it, and the program bounds itself to about 12.5 s. A `smartctl` it left behind, stuck on a disk
   that does not answer, is recorded as a holder and fails PM-2 like any other. A task whose user namespace cannot be read
   counts as a holder (fail closed); since 0.1.8 not one that has ended during the scan (ENOENT or ESRCH and no `/proc`
-  entry any more, audit L-3).
+  entry any more, audit L-3). Since [D-129](decisions.md#d-129) (on `dev`, unreleased), TGOS's initramfs makes the same
+  drop first, before udev and the boot splash, and the real root's unit finds the capability gone.
 - **Why:** [D-009](decisions.md#d-009), [D-015](decisions.md#d-015) (the lock drops `CAP_SYS_RAWIO`);
   [R2](threat-model.md#r2--runtime-iommu-downgrade-on-an-unbound-device--partial-closed-for-a-running-protected-boot-not-attestable),
   [R10](threat-model.md#r10--the-deployment-is-not-pinned-and-userspace-and-etc-are-not-measured--open);
@@ -577,6 +578,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   ([report](../evidence/M6/tgos-dev-0.1.7/security-report.md)); a masked unit gives `not_met`
   ([log](../evidence/M5/0.1.7/runtime-checks.txt), step a1, E-057). Needs physical: N-08a, which on the owner's PC may
   run only right before a restart ([D-016](decisions.md#d-016)). Cannot be proven remotely: the drop is not measured.
+  Since D-129, K-11's pass shows it (UNIT), and K-11 is not counted yet.
 - **If broken:** root, or a process from before the drop, switches an IOMMU group to an identity domain or lowers a sysctl
   while the verdict says `met`.
 

@@ -1,0 +1,17 @@
+[Unit]
+Description=TGOS: no CAP_SYS_RAWIO from the initrd on (IOMMU domain type lock, Protected Gaming Mode; D-129)
+DefaultDependencies=no
+ConditionPathExists=/etc/initrd-release
+# Protected Gaming Mode starts only, in systemd's reading of the line, as the deployment's measurement that checks the result.
+ConditionKernelCommandLine=tgos.mode=protected
+After=systemd-journald.socket
+# Before every process that later runs with administrator-chosen input: udev and its rules, dracut's hooks, the boot splash
+# (plymouthd lives on into the real root). Nothing here may wait for a device: devices come from udev, which waits for this.
+Before=sysinit.target systemd-udevd.service systemd-udev-trigger.service dracut-cmdline.service dracut-pre-udev.service
+Before=plymouth-start.service initrd-switch-root.target shutdown.target
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/tgos-rawio-lock

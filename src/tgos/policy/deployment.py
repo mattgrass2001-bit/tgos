@@ -6,7 +6,8 @@ VM, E-231, VIRTUAL):
 
   tgos-deployment:composefs-verity:cfs-sha256:<hex>  composefs mounted with fs-verity required (overlayfs verity=require)
   tgos-deployment:composefs:cfs-sha256:<hex>         composefs mounted, the files behind it unchecked
-  tgos-deployment:unpinned:<reason>                  anything else
+  tgos-deployment:unpinned:<reason>                  anything else; rawio and rawio-holder: a process kept
+                                                     CAP_SYS_RAWIO, so the IOMMU domain type lock is missing (D-129)
 
 <hex> is the SHA-256 of the deployment's .ostree.cfs. Verity mode makes overlayfs check every file against that image's
 digests when the file is opened, and nothing checks the image itself: the measurement is what pins it.
