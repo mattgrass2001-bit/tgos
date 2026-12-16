@@ -1,14 +1,23 @@
-without a fault: 79 passed, 1 skipped in 0.30s
+without a fault: 94 passed, 1 skipped in 0.37s
 caught       tools/installer-firmware-check.py: Tegra folders count as NVIDIA's discrete chips: FAILED tests/test_installer_firmware.py::test_firmware_families[usr/lib/firmware/nvidia/tu10x/typec/ccg_primary.bin.xz-None]
 caught       tools/installer-firmware-check.py: the USB-C controller's tu10x counts as NVIDIA firmware (review L4): FAILED tests/test_installer_firmware.py::test_firmware_families[usr/lib/firmware/nvidia/tu10x/typec/ccg_primary.bin.xz-None]
 caught       tools/installer-firmware-check.py: links and folders count as firmware files: FAILED tests/test_installer_firmware.py::test_links_and_folders_do_not_count_as_firmware
 caught       tools/installer-firmware-check.py: firmware only under usr/lib, not lib: FAILED tests/test_installer_firmware.py::test_firmware_families[lib/firmware/amdgpu/x.bin-amdgpu]
 caught       tools/installer-firmware-check.py: xe is not required: FAILED tests/test_installer_firmware.py::test_firmware_families[usr/lib/firmware/xe/lnl_gsc_1.bin.xz-xe]
-caught       tools/installer-firmware-check.py: nvidia-gpu-firmware is not required: FAILED tests/test_installer_firmware.py::test_exactly_the_three_firmware_packages_are_added_to_the_installer_list
+caught       tools/installer-firmware-check.py: nvidia-gpu-firmware is not required: FAILED tests/test_installer_firmware.py::test_exactly_the_four_firmware_packages_are_added_to_the_installer_list
+caught       tools/installer-firmware-check.py: mt7xxx-firmware is not required: FAILED tests/test_installer_firmware.py::test_exactly_the_four_firmware_packages_are_added_to_the_installer_list
+caught       tools/installer-firmware-check.py: MediaTek's Wi-Fi firmware is not required: FAILED tests/test_installer_firmware.py::test_judge_counts_every_missing_thing
+caught       tools/installer-firmware-check.py: Bluetooth firmware counts as Wi-Fi: FAILED tests/test_installer_firmware.py::test_which_files_are_mediatek_wifi_firmware[mediatek/BT_RAM_CODE_MT7922_1_1_hdr.bin.xz-False]
+caught       tools/installer-firmware-check.py: MT7921's firmware (named MT7961) does not count: FAILED tests/test_installer_firmware.py::test_which_files_are_mediatek_wifi_firmware[mediatek/WIFI_RAM_CODE_MT7961_1.bin.xz-True]
+caught       tools/installer-firmware-check.py: MT7925's folder is not looked in: FAILED tests/test_installer_firmware.py::test_which_files_are_mediatek_wifi_firmware[mediatek/mt7925/WIFI_RAM_CODE_MT7925_1_1.bin.xz-True]
+caught       tools/installer-firmware-check.py: the initrd must have Wi-Fi firmware too: FAILED tests/test_installer_firmware.py::test_judge_counts_every_missing_thing
+caught       tools/installer-firmware-check.py: install.img need not have Wi-Fi firmware: FAILED tests/test_installer_firmware.py::test_judge_counts_every_missing_thing
 caught       tools/installer-firmware-check.py: a missing package is reported but not counted: FAILED tests/test_installer_firmware.py::test_judge_counts_every_missing_thing
 caught       tools/installer-firmware-check.py: a missing firmware family is reported but not counted: FAILED tests/test_installer_firmware.py::test_judge_counts_every_missing_thing
 caught       tools/installer-firmware-check.py: the initrd's result is left out: FAILED tests/test_installer_firmware.py::test_one_thing_missing_fails[initrd-amdgpu]
 caught       tools/installer-firmware-check.py: the drivers' list takes links too: FAILED tests/test_installer_firmware.py::test_kernel_and_drivers
+caught       tools/installer-firmware-check.py: a folder counts as a Wi-Fi driver: FAILED tests/test_installer_firmware.py::test_the_report_names_the_mediatek_wifi_drivers
+caught       tools/installer-firmware-check.py: the Wi-Fi drivers are not reported: FAILED tests/test_installer_firmware.py::test_the_report_names_the_mediatek_wifi_drivers
 caught       tools/installer-firmware-check.py: only the first archive of the initrd is read: FAILED tests/test_installer_firmware.py::test_initrd_of_several_archives_each_packed_its_own_way
 caught       tools/installer-firmware-check.py: regular files are taken for links: FAILED tests/test_installer_firmware.py::test_cpio_names_and_kinds
 caught       tools/installer-firmware-check.py: a cut cpio archive is read as if whole: FAILED tests/test_installer_firmware.py::test_unreadable_initrds[cut]
@@ -44,8 +53,9 @@ caught       lab/image-iso.sh: a new bootc-image-builder with the old definition
 caught       lab/image-iso.sh: the ISOs are not checked: FAILED tests/test_installer_firmware.py::test_build_one_checks_every_iso_build_after_the_finish_and_before_the_record
 caught       lab/image-iso.sh: the definitions used are not recorded: FAILED tests/test_installer_firmware.py::test_a_good_iso_passes_and_the_definitions_are_recorded
 caught       lab/image-iso.sh: the total of the definitions is of the wrong text: FAILED tests/test_installer_firmware.py::test_a_good_iso_passes_and_the_definitions_are_recorded
-caught       image/installer/bib-defs/fedora/imagetypes.yaml: a fourth package is added: FAILED tests/test_installer_firmware.py::test_exactly_the_three_firmware_packages_are_added_to_the_installer_list
+caught       image/installer/bib-defs/fedora/imagetypes.yaml: a fifth package is added: FAILED tests/test_installer_firmware.py::test_exactly_the_four_firmware_packages_are_added_to_the_installer_list
+caught       image/installer/bib-defs/fedora/imagetypes.yaml: mt7xxx-firmware is not added: FAILED tests/test_installer_firmware.py::test_exactly_the_four_firmware_packages_are_added_to_the_installer_list
 caught       image/installer/bib-defs/fedora/imagetypes.yaml: an upstream line is changed without a mark: FAILED tests/test_installer_firmware.py::test_each_file_is_upstreams_without_the_marked_lines[fedora/imagetypes.yaml]
 caught       image/installer/bib-defs/fedora/imagetypes.yaml: the mark is put on an upstream line: FAILED tests/test_installer_firmware.py::test_each_file_is_upstreams_without_the_marked_lines[fedora/imagetypes.yaml]
-caught       image/installer/bib-defs/fedora/imagetypes.yaml: a package goes to Fedora's own installer list instead: FAILED tests/test_installer_firmware.py::test_exactly_the_three_firmware_packages_are_added_to_the_installer_list
-49 of 49 planted faults caught, 0 void
+caught       image/installer/bib-defs/fedora/imagetypes.yaml: a package goes to Fedora's own installer list instead: FAILED tests/test_installer_firmware.py::test_exactly_the_four_firmware_packages_are_added_to_the_installer_list
+59 of 59 planted faults caught, 0 void

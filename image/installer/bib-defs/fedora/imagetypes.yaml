@@ -2914,6 +2914,7 @@ image_types:
             - lsof
             - madan-fonts
             - mt-st
+            - mt7xxx-firmware  # TGOS (KI-118): MediaTek Wi-Fi firmware, as in Fedora's own installer platform above
             - mtr
             - net-tools
             - nfs-utils

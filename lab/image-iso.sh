@@ -29,11 +29,12 @@
 # The ISO builds therefore pass Fedora 45's own repositories with --force-repo. Packages from --force-repo are
 # not GPG-checked by osbuild, so after each ISO build EVERY RPM in the osbuild source cache is verified with
 # rpmkeys against the Fedora 45 key alone (evidence/M4/installer-rpm-signatures.txt); the script fails otherwise.
-# Installer runtime packages (KI-06, D-114): the pinned bootc-image-builder (image-builder 89.0.0) takes them from its built-in
-# Fedora image type "bootc-rpm-installer", which lacks Fedora's graphics firmware. The ISO builds therefore read image-builder's
-# definitions from image/installer/bib-defs (its own v89.0.0 files, byte for byte, plus amd-, intel- and nvidia-gpu-firmware; see
-# the README there) through image-builder's switch IMAGE_BUILDER_EXPERIMENTAL=yamldir. A build stops unless its log says that
-# the folder was read, and unless tools/installer-firmware-check.py finds the firmware in the ISO's initrd and install.img
+# Installer runtime packages (KI-06, KI-118, D-114): the pinned bootc-image-builder (image-builder 89.0.0) takes them from its
+# built-in Fedora image type "bootc-rpm-installer", which lacks Fedora's graphics firmware and MediaTek's Wi-Fi firmware. The ISO
+# builds therefore read image-builder's definitions from image/installer/bib-defs (its own v89.0.0 files, byte for byte, plus
+# amd-, intel- and nvidia-gpu-firmware and mt7xxx-firmware; see the README there) through image-builder's switch
+# IMAGE_BUILDER_EXPERIMENTAL=yamldir. A build stops unless its log says that the folder was read, and unless
+# tools/installer-firmware-check.py finds the firmware in the ISO's initrd and install.img
 # (evidence: installer-firmware-<build>.txt, and bib-defs-<build>.sha256 for the definitions that were used).
 # Every output gets a SHA-256 sum; sizes and sums are appended to evidence/M4/artifacts.txt.
 # The lab console password (qcow2 + unattended ISO) is generated once into $OUT/lab-console-password (0600); only
@@ -223,13 +224,13 @@ check_installer_firmware() {  # check_installer_firmware NAME ISO LOG: stop unle
   local name="$1" iso="$2" logf="$3"
   if ! grep -qF "$BIB_DEFS_READ" "$logf"; then   # the ISO is moved aside in both cases, so that no later step takes it for a good one
     mv -f "$iso" "$iso.FAILED-firmware-check"
-    die "bootc-image-builder did not say that it read $BIB_DEFS (no '$BIB_DEFS_READ' in $logf): the installer would lack the graphics firmware (KI-06); the ISO is now $iso.FAILED-firmware-check"
+    die "bootc-image-builder did not say that it read $BIB_DEFS (no '$BIB_DEFS_READ' in $logf): the installer would lack the graphics and Wi-Fi firmware (KI-06, KI-118); the ISO is now $iso.FAILED-firmware-check"
   fi
   bib_defs_sums >"$EVID/bib-defs-$name.sha256" || die "cannot list $BIB_DEFS"
   if ! python3 -I "$REPO/tools/installer-firmware-check.py" "$iso" >"$EVID/installer-firmware-$name.txt" 2>&1; then
     tail -20 "$EVID/installer-firmware-$name.txt" >&2
     mv -f "$iso" "$iso.FAILED-firmware-check"
-    die "$(basename "$iso") lacks the graphics firmware or could not be checked (KI-06): $EVID/installer-firmware-$name.txt; the ISO is now $iso.FAILED-firmware-check"
+    die "$(basename "$iso") lacks the graphics or Wi-Fi firmware, or could not be checked (KI-06, KI-118): $EVID/installer-firmware-$name.txt; the ISO is now $iso.FAILED-firmware-check"
   fi
   tail -1 "$EVID/installer-firmware-$name.txt"
 }

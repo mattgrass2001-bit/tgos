@@ -204,8 +204,9 @@ Details that matter:
   installer's own system comes from bootc-image-builder's Fedora definition `bootc-rpm-installer`, which lacks Fedora's
   graphics firmware (KI-06). Since E-270 (`dev`, unreleased) the ISO builds read bootc-image-builder's definitions from
   [installer/bib-defs](installer/bib-defs/README.md): its own files, byte for byte, with `amd-gpu-firmware`,
-  `intel-gpu-firmware` and `nvidia-gpu-firmware` added ([D-114](../docs/decisions.md#d-114)). A build stops when
-  `tools/installer-firmware-check.py` does not find that firmware in the ISO. **[UNTESTED]** until the lab's first build with it.
+  `intel-gpu-firmware` and `nvidia-gpu-firmware` added ([D-114](../docs/decisions.md#d-114)), and since E-272 MediaTek's
+  Wi-Fi firmware `mt7xxx-firmware` (KI-118). A build stops when `tools/installer-firmware-check.py` does not find that
+  firmware in the ISO. **[UNTESTED]** until the lab's first build with it.
 * **Updates.** Since 0.1.6 an installed system follows the project's own address (`data/update-source.json`:
   `ghcr.io/mattgrass2001-bit/tgos:stable`, NVIDIA image `tgos-nvidia`). `build/update-source.py` puts one rule into
   `/etc/containers/policy.json`: every image under `ghcr.io/mattgrass2001-bit` (also names that Bazzite's recipes derive, such as

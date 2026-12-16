@@ -1,4 +1,4 @@
-# E-270: the installer ISO gets Fedora's graphics firmware (KI-06, D-114)
+# E-270: the installer ISO gets Fedora's graphics firmware (KI-06, D-114), and E-272: MediaTek's Wi-Fi firmware (KI-118)
 
 The installer has the graphics drivers but none of their firmware, so they give up and the installer stays on the firmware's
 simple screen with the message "GPU failed to initialize" (KI-06; seen with 0.1.7 on a real PC, E-062; read in the published
@@ -69,7 +69,7 @@ files are image-builder's at tag `v89.0.0` (Apache-2.0), with their SHA-256 in [
   script fail.
 - [mutants.txt](mutants.txt): 49 of 49 planted faults caught, 0 void ([mutants.py](mutants.py)).
 - Side finding: the 0.1.8 installer has no MediaTek Wi-Fi firmware either, while its `mt7921e` and `mt7925e` drivers are there
-  ([mediatek.txt](mediatek.txt)). Filed as KI-118, and not changed here.
+  ([mediatek.txt](mediatek.txt)). Filed as KI-118, and added in E-272 (below).
 
 ## Review
 
@@ -104,15 +104,43 @@ identical), and ran the full suite (6,168 passed). Verdict "not ready" over 3 me
   0.1.8 initrd already has the five drivers. The check stops the build if not.
 - Upstream: the fix belongs in image-builder's `bootc-rpm-installer`. Nothing is filed; filing is the owner's choice.
 
+## E-272: MediaTek's Wi-Fi firmware (KI-118)
+
+The same folder adds a fourth package, `mt7xxx-firmware`, with one line marked `# TGOS (KI-118)`. Fedora's own installer
+platform lists it next to the graphics firmware, and `bootc-rpm-installer` lacks it the same way. Its files cover MediaTek's
+MT7921 (its firmware is named MT7961), MT7922 and MT7925 Wi-Fi cards, common on AMD boards, and older MediaTek chips. The RPM
+(`20261124-1.fc45`) is 32 MB of already compressed files: about 33 MB more in install.img.
+
+- `tools/installer-firmware-check.py` now also asks install.img for a Wi-Fi firmware file of MT7921, MT7922 or MT7925 under
+  `mediatek/`, and its rpm database for the fourth package. Bluetooth firmware and older chips do not count. Any one of the
+  three chips' files is enough, and the patch files (`WIFI_MT79xx_patch_mcu_*`) are not counted: the package in the rpm
+  database stands for the rest.
+- It does not ask the initrd. The published 0.1.8 initrd has no driver of these PCIe cards (`mt7921e`, `mt7925e`), only
+  `mt7921s` for SDIO cards ([initrd-wifi.txt](initrd-wifi.txt)). So the cards' drivers load in install.img, where the
+  firmware is. The report now names the MediaTek Wi-Fi drivers of each file, so the lab's build shows whether that still
+  holds for the next initrd **[UNTESTED]**.
+- [control-output.txt](control-output.txt) (rerun with the fourth package): the published 0.1.8 ISO now fails with 15 things
+  missing, the two new ones among them. The case from Fedora's real files passes: 4 Wi-Fi files of those three chips (initrd
+  without them). It fails without `mt7xxx-firmware`, files and package taken out together.
+- Tests: 94, 1 skipped where no `zstd` program is installed. Planted faults: 59 of 59 caught ([mutants.txt](mutants.txt)),
+  among them 10 new ones for this change.
+- **[UNTESTED]** in a built ISO, and no MediaTek card has been tried: the lab's build below covers it too.
+- Review (Sonnet, [review-e272.md](review-e272.md)): "ready after two small record fixes", no high finding. Answered: the initrd statement now rests on
+  [initrd-wifi.txt](initrd-wifi.txt) and the report's new driver line (medium); `lab/image-iso.sh`'s header and messages name
+  the Wi-Fi firmware; four more cases for the file names; the loose points of the match are written above.
+
 ## Lab case for the release thread
 
-On `dev` at or after this change, as one VM at a time within the lab's 8 GB:
+On `dev` at or after this change (and E-272), as one VM at a time within the lab's 8 GB. While `dev` still calls itself
+0.1.8, `lab/image-iso.sh` refuses to write over the released 0.1.8 files: give it `--out DIR` (PR 151).
 
 1. **Equivalence of the definitions.** Run `bootc-image-builder --log-level info manifest --type anaconda-iso --rootfs btrfs`
-   with `lab/image-iso.sh`'s `--force-repo` arguments twice. Once give it a copy of `image/installer/bib-defs` with the three
+   with `lab/image-iso.sh`'s `--force-repo` arguments twice. Once give it a copy of `image/installer/bib-defs` with the four
    `# TGOS` lines removed, through the switch. Once run it without the switch. The two manifests must be the same, apart from
    anything that changes between two runs anyway.
-2. **The build.** `lab/image-iso.sh --iso` (and `--iso-unattended`). It must pass `check_installer_firmware`. Record the
+2. **The build.** `lab/image-iso.sh --iso --out DIR` (and `--iso-unattended`). It must pass `check_installer_firmware`.
+   Its report names the MediaTek Wi-Fi drivers in the initrd: if `mt7921e` or `mt7925e` is there, dracut should have put their
+   firmware there too; say so in the record (E-272). Record the
    sizes of the ISO, `initrd.img` and `install.img` against 0.1.8's (6,214,385,664, 126,701,912 and 1,044,692,992 bytes).
 3. **A VM install** of the unattended ISO, as in E-208: the installer starts and installs, `tgos status` afterwards.
 4. **Later, on a real PC (owner):** the interactive ISO starts without "GPU failed to initialize" and at the screen's own

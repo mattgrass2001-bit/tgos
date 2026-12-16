@@ -5,6 +5,7 @@ tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part3: OK
 # ISO: tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part1 + tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part2 + tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part3 (6214385664 bytes)
 # images/pxeboot/initrd.img: 126701912 bytes, sha256 062f6595c26b3ab449ace419743a95d45e8584cdd9e67debb6fa2af052d5c857
 kernel: 7.3.8-300.fc45.x86_64; graphics drivers: amdgpu i915 nouveau radeon xe
+      MediaTek Wi-Fi drivers: mt7921s
 FAIL  initrd: firmware files for amdgpu: 0
 FAIL  initrd: firmware files for radeon: 0
 FAIL  initrd: firmware files for i915: 0
@@ -13,57 +14,71 @@ FAIL  initrd: firmware files for nvidia (discrete): 0
       folders under nvidia/: none
 # images/install.img: 1044692992 bytes, sha256 c98fe47759a21f2f7ef888760231083ea8fe9f2d91c0923b9879a046a47a042e
 kernel: 7.3.8-300.fc45.x86_64; graphics drivers: amdgpu i915 nouveau radeon xe
+      MediaTek Wi-Fi drivers: mt7921e mt7921s mt7921u mt7925e mt7925u
 FAIL  install.img: firmware files for amdgpu: 0
 FAIL  install.img: firmware files for radeon: 0
 FAIL  install.img: firmware files for i915: 0
 FAIL  install.img: firmware files for xe: 0
 FAIL  install.img: firmware files for nvidia (discrete): 0
+FAIL  install.img: firmware files for mediatek Wi-Fi: 0
       folders under nvidia/: tegra124 tegra186 tegra194 tegra210 tegra234 tegra264
       packages in the rpm database: 919
 FAIL  install.img: package amd-gpu-firmware: not in the rpm database
 FAIL  install.img: package intel-gpu-firmware: not in the rpm database
+FAIL  install.img: package mt7xxx-firmware: not in the rpm database
 FAIL  install.img: package nvidia-gpu-firmware: not in the rpm database
-RESULT: FAIL, 13 missing: the installer would start without graphics firmware (KI-06)
+RESULT: FAIL, 15 missing: the installer would start without some of its firmware (KI-06, KI-118)
 exit code 1 (1 expected)
 
-# 2. made from 0.1.8's initrd and Fedora's three packages
+# 2. made from 0.1.8's initrd and Fedora's four packages
 831595938479554109ebe413be62a175b71a4aa5d5dd22dcc438db26800197b1  amd-gpu-firmware-20261124-1.fc45.noarch.rpm  (https://dl.fedoraproject.org/pub/fedora/linux/updates/45/Everything/x86_64/Packages/a/amd-gpu-firmware-20261124-1.fc45.noarch.rpm)
 aff2c78dc3634d583e61e089fc1b35593f281569949364c9494db76dcad0b30c  intel-gpu-firmware-20261124-1.fc45.noarch.rpm  (https://dl.fedoraproject.org/pub/fedora/linux/updates/45/Everything/x86_64/Packages/i/intel-gpu-firmware-20261124-1.fc45.noarch.rpm)
+043b92a4abc98b2d2fcdfed699d2b2ea87546682ad6cfdb73e6d5a6ac4f780fd  mt7xxx-firmware-20261124-1.fc45.noarch.rpm  (https://dl.fedoraproject.org/pub/fedora/linux/updates/45/Everything/x86_64/Packages/m/mt7xxx-firmware-20261124-1.fc45.noarch.rpm)
 e42e2b1dd554aaf6762de061e506c6a6b054af935a8015cbb988685e6e08a5d2  nvidia-gpu-firmware-20261124-1.fc45.noarch.rpm  (https://dl.fedoraproject.org/pub/fedora/linux/updates/45/Everything/x86_64/Packages/n/nvidia-gpu-firmware-20261124-1.fc45.noarch.rpm)
-1155 regular files and 477 links from the three packages
+1235 regular files and 482 links from the four packages
 # images/pxeboot/initrd.img: 126709468 bytes, sha256 420b225f1ade40b5af57d311b13123106b920311247ff3cd75c14e419d0b6661
 kernel: 7.3.8-300.fc45.x86_64; graphics drivers: amdgpu i915 nouveau radeon xe
+      MediaTek Wi-Fi drivers: mt7921s
 PASS  initrd: firmware files for amdgpu: 593
 PASS  initrd: firmware files for radeon: 148
 PASS  initrd: firmware files for i915: 124
 PASS  initrd: firmware files for xe: 14
 PASS  initrd: firmware files for nvidia (discrete): 224
       folders under nvidia/: ad102 ga100 ga102 ga103 ga104 ga106 ga107 gb100 gb202 gh100 gk20a gm200 gm204 gm206 gm20b gp100 gp102 gp104 gp106 gp107 gp108 gp10b gv100 tu102 tu104 tu106 tu10x tu116 tu117
-# images/install.img: 102400 bytes, sha256 eb3fdf2428e8080c16720d6400808ecfe9b25f3df3e7e6ec78751d21befbb286
+# images/install.img: 106496 bytes, sha256 f927e525ca276661821b491a95be482e236e1192970aed0595c0b7ffa02b7e98
 kernel: 7.3.8-300.fc45.x86_64; graphics drivers: amdgpu i915 nouveau radeon xe
+      MediaTek Wi-Fi drivers: none
 PASS  install.img: firmware files for amdgpu: 593
 PASS  install.img: firmware files for radeon: 148
 PASS  install.img: firmware files for i915: 124
 PASS  install.img: firmware files for xe: 14
 PASS  install.img: firmware files for nvidia (discrete): 224
+PASS  install.img: firmware files for mediatek Wi-Fi: 4
       folders under nvidia/: ad102 ga100 ga102 ga103 ga104 ga106 ga107 gb100 gb202 gh100 gk20a gm200 gm204 gm206 gm20b gp100 gp102 gp104 gp106 gp107 gp108 gp10b gv100 tu102 tu104 tu106 tu10x tu116 tu117
-      packages in the rpm database: 3
+      packages in the rpm database: 4
 PASS  install.img: package amd-gpu-firmware: 20261124-1.fc45
 PASS  install.img: package intel-gpu-firmware: 20261124-1.fc45
+PASS  install.img: package mt7xxx-firmware: 20261124-1.fc45
 PASS  install.img: package nvidia-gpu-firmware: 20261124-1.fc45
-RESULT: PASS, the installer has the graphics firmware of AMD, Intel and NVIDIA cards
+RESULT: PASS, the installer has the graphics firmware of AMD, Intel and NVIDIA cards and MediaTek's Wi-Fi firmware
 exit code 0 (0 expected)
 
 # 3a. the same without intel-gpu-firmware in the rpm database
 FAIL  install.img: package intel-gpu-firmware: not in the rpm database
-RESULT: FAIL, 1 missing: the installer would start without graphics firmware (KI-06)
+RESULT: FAIL, 1 missing: the installer would start without some of its firmware (KI-06, KI-118)
 exit code 1 (1 expected)
 
-# 3b. 0.1.8's initrd as it is, with the fixed install.img
+# 3b. the same without mt7xxx-firmware: neither in the rpm database nor its files
+FAIL  install.img: firmware files for mediatek Wi-Fi: 0
+FAIL  install.img: package mt7xxx-firmware: not in the rpm database
+RESULT: FAIL, 2 missing: the installer would start without some of its firmware (KI-06, KI-118)
+exit code 1 (1 expected)
+
+# 3c. 0.1.8's initrd as it is, with the fixed install.img
 FAIL  initrd: firmware files for amdgpu: 0
 FAIL  initrd: firmware files for radeon: 0
 FAIL  initrd: firmware files for i915: 0
 FAIL  initrd: firmware files for xe: 0
 FAIL  initrd: firmware files for nvidia (discrete): 0
-RESULT: FAIL, 5 missing: the installer would start without graphics firmware (KI-06)
+RESULT: FAIL, 5 missing: the installer would start without some of its firmware (KI-06, KI-118)
 exit code 1 (1 expected)
