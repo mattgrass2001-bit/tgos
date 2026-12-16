@@ -3372,7 +3372,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 **Pin the deployment on protected boots with TGOS's own initramfs: fs-verity required, and the composefs digest measured into PCR 11 (2026-12-15)**
 
 - **Status:** accepted 2026-12-16 and built on `dev` (E-258, UNIT; unreleased). The prototype ran in a lab VM (E-231,
-  VIRTUAL): a protected start of the pinned image mounts composefs with `verity=require`, and PCR 11 holds exactly
+  VIRTUAL, [records](../evidence/pinning/E-231/README.md)): a protected start of the pinned image mounts composefs with `verity=require`, and PCR 11 holds exactly
   `enter-initrd`, `tgos-deployment:composefs-verity:cfs-sha256:<digest of the booted .ostree.cfs>`, `leave-initrd`,
   `sysinit`, `ready`; a changed copy of an object file, without fs-verity, gives read errors; an older `.ostree.cfs` put
   in place of the booted one stops the start; a PC with a layered package keeps working. Not shown: a physical PC, whether two PCs that deploy the same image get the same

@@ -1,7 +1,7 @@
 # E-258: the deployment pin built into the image (D-115)
 
 Cloud container, `dev` at `2b0cec5`, 2026-12-16. UNIT here; the lab VM runs behind it are E-231 (VIRTUAL, the release
-thread's records). The change is [D-115](../../../docs/decisions.md#d-115) as built, after the prototype (`d1476ef`, PR 130,
+thread's [records](../E-231/README.md)). The change is [D-115](../../../docs/decisions.md#d-115) as built, after the prototype (`d1476ef`, PR 130,
 closed) and the lab's answers ([note](../../../research/deployment-pinning.md#what-the-lab-vm-answered-e-231-virtual-2026-12-16)).
 
 ## What changes
