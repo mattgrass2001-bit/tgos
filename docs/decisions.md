@@ -132,6 +132,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-111](#d-111) | `ujust tgos-updates status` says in words what updates do on this PC, and changes nothing | accepted; UNIT | 2026-12-15 |
 | [D-112](#d-112) | TGOS starts greenboot's count of starts at the shutdown that writes an update into the boot menu, so that a first start that never reaches the health check is counted too | accepted; UNIT; VIRTUAL (E-204, one lab VM run); not on a PC | 2026-12-15 |
 | [D-115](#d-115) | Pin the deployment on protected boots with TGOS's own initramfs: fs-verity required and the composefs digest measured into PCR 11 between systemd's initrd barriers (option B of the feasibility note) | proposed; THEORETICAL, the VM prototype decides | 2026-12-15 |
+| [D-116](#d-116) | Do not take systemd's signed TPM reports as attestation input now: systemd 262 has no nonce, leaves PCRs 6, 8 and 10 out and does not bind its key to the EK; look again when the base has systemd 263 | accepted; THEORETICAL (source read) | 2026-12-16 |
 
 ## Records
 
@@ -3290,3 +3291,29 @@ Open decisions that only the project's owner can take are not recorded here unti
   - turning on fs-verity later does not rewrite old images.
 - **Evidence:** [note](../research/deployment-pinning.md), [evidence](../evidence/pinning/README.md),
   [review](../evidence/pinning/review/REPORT.md).
+
+### D-116
+
+**Do not take systemd's signed TPM reports as attestation input now (2026-12-16)**
+
+- **Status:** accepted. THEORETICAL: read from systemd's v262 source and manual pages, not run (E-233).
+- **Context:** systemd 262 signs a "system report" with the TPM (`systemd-report --sign=`). The survey of related
+  projects asked whether TGOS should accept it before extending its own evidence format
+  ([note](../research/systemd-signed-reports.md)).
+- **Decision:** the verifier does not accept such a report, as evidence on its own or next to TGOS's quote. Look again
+  when the base ships systemd 263 or later.
+- **Why:**
+  1. systemd 262 has no nonce option (`--nonce=` came in 263), and the quote's qualifying data is empty, so a report can
+     be replayed ([INV-07](security-invariants.md#inv-07)).
+  2. The quoted PCR set is fixed and leaves out PCR 6, PCR 8 (GRUB's command lines, which K-6 reads) and PCR 10 (the
+     IMA seal).
+  3. The signing key's tie to the EK is an optional voucher of no fixed format, not credential activation.
+  4. If the TPM has no persistent EK, the first signature makes one persistent. On the development PC that breaks rule 5
+     of [CLAUDE.md](../CLAUDE.md), so `--sign=tpm2` is never run there.
+- **Rejected alternatives:**
+  1. Accept the report as is: it would give up freshness and the key binding that every check rests on.
+  2. Build TGOS's evidence on systemd's format now: the format is marked experimental and has no verifier.
+- **Consequences:** TGOS keeps its own quote and evidence format. A later step could add systemd's NvPCR certification
+  next to TGOS's quote: TGOS's credential activation as the voucher, and TGOS's nonce through `--nonce`. That step first
+  needs a lab VM case.
+- **Evidence:** [note](../research/systemd-signed-reports.md), E-233.
