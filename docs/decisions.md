@@ -3749,7 +3749,8 @@ Open decisions that only the project's owner can take are not recorded here unti
      `boot-files.json` entry has `pins_deployment: true`, set by hand only after a lab run showed that this initrd
      measures the deployment and stops a protected boot when it cannot (the prototype still measures with `--graceful`:
      the real D-115 change must not on protected boots), and, since [D-129](#d-129), that it drops `CAP_SYS_RAWIO`
-     before the measurement and measures `unpinned:rawio-holder` when a process keeps it; K-6 passes (no `SYSTEMD_FORCE_MEASURE=0`, no masked pcrphase
+     before the measurement and measures `unpinned:rawio-holder` when a process keeps it, and, since
+     [KI-152](known-issues.md) (E-262), that it measures `unpinned:init` when the system's init does not open; K-6 passes (no `SYSTEMD_FORCE_MEASURE=0`, no masked pcrphase
      unit); and `systemd.tpm2_measured_os` is on in every reading of the measured line. Changed by E-258 (D-115,
      review B1): measured-OS mode stays off, and K-11 asks instead for the whole word `tgos.mode=protected` in
      systemd's own reading, the condition under which TGOS's units measure.
