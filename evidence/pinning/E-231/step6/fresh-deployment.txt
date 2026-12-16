@@ -1,0 +1,7 @@
+## the fresh install's deployments (folder names: <commit>.<serial>)
+5c1329afe75283ce57027e67d5c3acecaff7f0317e504f26fda9ae3a333eb525.0
+## 5c1329afe75283ce57027e67d5c3acecaff7f0317e504f26fda9ae3a333eb525.0
+1072df524bf22c626472168b65e2a8aad2cfa80dc57fdb0e679e7388f51b7225  /root/ostree/deploy/default/deploy/5c1329afe75283ce57027e67d5c3acecaff7f0317e504f26fda9ae3a333eb525.0/.ostree.cfs
+size 56352768
+[origin]
+container-image-reference=ostree-image-signed:docker://localhost/tgos:pin-d1476ef

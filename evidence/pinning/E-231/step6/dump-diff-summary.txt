@@ -1,0 +1,3 @@
+paths only in the fresh image: 0 []
+paths only in the updated image: 0 []
+order of the common paths in the dumps: same

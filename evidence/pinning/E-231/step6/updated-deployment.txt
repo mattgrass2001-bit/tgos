@@ -1,0 +1,17 @@
+running
+## b015ea757fa96f5fac50536543d858b822e13bb7940c936ab79dc4c030c6bddb.0
+1072df524bf22c626472168b65e2a8aad2cfa80dc57fdb0e679e7388f51b7225  /ostree/deploy/default/deploy/b015ea757fa96f5fac50536543d858b822e13bb7940c936ab79dc4c030c6bddb.0/.ostree.cfs
+size 56352768
+[origin]
+container-image-reference=ostree-image-signed:docker://registry.tgos.lab:5000/tgos:e231
+commit b015ea757fa96f5fac50536543d858b822e13bb7940c936ab79dc4c030c6bddb
+ContentChecksum:  4040a5e892c599482780616bf5d74ab19d1e4c6159a13ef249899ffd7102fb86
+Date:  2026-12-07 04:43:55 +0000
+(no subject)
+
+## metadata keys:
+ostree.container.image-config
+ostree.importer.version
+ostree.manifest
+ostree.manifest-digest
+error: No such metadata key 'ostree.composefs.digest.v0'
