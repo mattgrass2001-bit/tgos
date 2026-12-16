@@ -1,0 +1,125 @@
+# ostree v2026.4 (https://github.com/ostreedev/ostree, tag v2026.4, LGPL-2.0-or-later): the lines E-231 B relies on, quoted with their line numbers.
+
+## src/libostree/ostree-repo-verity.c, lines 33 to 90
+   33  _ostree_repo_parse_fsverity_config (OstreeRepo *self, GError **error)
+   34  {
+   35    /* Currently experimental */
+   36    OtTristate use_composefs;
+   37    OtTristate use_fsverity;
+   38  
+   39  #ifdef HAVE_LINUX_FSVERITY_H
+   40    self->fs_verity_supported = _OSTREE_FEATURE_MAYBE;
+   41  #else
+   42    self->fs_verity_supported = _OSTREE_FEATURE_NO;
+   43  #endif
+   44  
+   45    /* Composefs use implies fsverity default of maybe */
+   46    if (!ot_keyfile_get_tristate_with_default (self->config, _OSTREE_INTEGRITY_SECTION, "composefs",
+   47                                               OT_TRISTATE_NO, &use_composefs, error))
+   48      return FALSE;
+   49  
+   50    if (!ot_keyfile_get_tristate_with_default (self->config, _OSTREE_INTEGRITY_SECTION, "fsverity",
+   51                                               (use_composefs != OT_TRISTATE_NO) ? OT_TRISTATE_MAYBE
+   52                                                                                 : OT_TRISTATE_NO,
+   53                                               &use_fsverity, error))
+   54      return FALSE;
+   55  
+   56    if (use_fsverity != OT_TRISTATE_NO)
+   57      {
+   58        self->fs_verity_wanted = (_OstreeFeatureSupport)use_fsverity;
+   59      }
+   60    else
+   61      {
+   62        /* Fall back to old configuration key */
+   63        static const char fsverity_section[] = "ex-fsverity";
+   64  
+   65        self->fs_verity_wanted = _OSTREE_FEATURE_NO;
+   66        gboolean fsverity_required = FALSE;
+   67        if (!ot_keyfile_get_boolean_with_default (self->config, fsverity_section, "required", FALSE,
+   68                                                  &fsverity_required, error))
+   69          return FALSE;
+   70        if (fsverity_required)
+   71          {
+   72            self->fs_verity_wanted = _OSTREE_FEATURE_YES;
+   73          }
+   74        else
+   75          {
+   76            gboolean fsverity_opportunistic = FALSE;
+   77            if (!ot_keyfile_get_boolean_with_default (self->config, fsverity_section, "opportunistic",
+   78                                                      FALSE, &fsverity_opportunistic, error))
+   79              return FALSE;
+   80            if (fsverity_opportunistic)
+   81              self->fs_verity_wanted = _OSTREE_FEATURE_MAYBE;
+   82          }
+   83      }
+   84  
+   85    if (self->fs_verity_wanted == _OSTREE_FEATURE_YES
+   86        && self->fs_verity_supported == _OSTREE_FEATURE_NO)
+   87      return glnx_throw (error, "fsverity required, but libostree compiled without support");
+   88  
+   89    return TRUE;
+   90  }
+
+## src/libostree/ostree-sysroot-cleanup.c, lines 588 to 649
+  588  /**
+  589   * ostree_sysroot_update_post_copy:
+  590   * @self: Sysroot
+  591   * @error: Error
+  592   *
+  593   * Update a sysroot as needed after having copied it into place using file-level
+  594   * operations. This enables options like fs-verity on the required files that may
+  595   * have been lost during the copy.
+  596   *
+  597   * Since: 2023.11
+  598   */
+  599  gboolean
+  600  ostree_sysroot_update_post_copy (OstreeSysroot *self, GCancellable *cancellable, GError **error)
+  601  {
+  602    OstreeRepo *repo = ostree_sysroot_repo (self);
+  603  
+  604    if (repo->fs_verity_wanted == _OSTREE_FEATURE_NO)
+  605      return TRUE;
+  606  
+  607    g_autoptr (GHashTable) objects
+  608        = ostree_repo_list_objects_set (repo, OSTREE_REPO_LIST_OBJECTS_LOOSE, cancellable, error);
+  609    if (objects == NULL)
+  610      return FALSE;
+  611  
+  612    GLNX_HASH_TABLE_FOREACH (objects, GVariant *, key)
+  613      {
+  614        const char *checksum;
+  615        OstreeObjectType objtype;
+  616  
+  617        ostree_object_name_deserialize (key, &checksum, &objtype);
+  618  
+  619        char loose_path_buf[_OSTREE_LOOSE_PATH_MAX];
+  620        _ostree_loose_path (loose_path_buf, checksum, objtype, repo->mode);
+  621  
+  622        gboolean supported;
+  623        if (!_ostree_ensure_fsverity (repo, FALSE, repo->objects_dir_fd, loose_path_buf, &supported,
+  624                                      error))
+  625          return FALSE;
+  626  
+  627        if (!supported)
+  628          break; /* If not supported, skip rest */
+  629      }
+  630  
+  631    g_autoptr (GPtrArray) all_deployment_dirs = NULL;
+  632    if (!list_all_deployment_directories (self, &all_deployment_dirs, cancellable, error))
+  633      return FALSE;
+  634    g_assert (all_deployment_dirs); /* Pacify static analysis */
+  635    for (guint i = 0; i < all_deployment_dirs->len; i++)
+  636      {
+  637        OstreeDeployment *deployment = all_deployment_dirs->pdata[i];
+  638        g_autofree char *deployment_path = ostree_sysroot_get_deployment_dirpath (self, deployment);
+  639  
+  640        g_autofree char *cfs_file = g_build_filename (deployment_path, OSTREE_COMPOSEFS_NAME, NULL);
+  641  
+  642        gboolean supported;
+  643        if (!_ostree_ensure_fsverity (repo, TRUE, self->sysroot_fd, cfs_file, &supported, error))
+  644          return FALSE;
+  645  
+  646        if (!supported)
+  647          break; /* If not supported, skip rest */
+  648      }
+  649  

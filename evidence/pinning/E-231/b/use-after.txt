@@ -1,0 +1,3 @@
+df -B1 /sysroot used, available: 17150148608 24918327296
+    Used:			       17118593024
+    Free (estimated):		       24919375872	(min: 13657669632)

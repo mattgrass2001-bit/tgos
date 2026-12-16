@@ -102,10 +102,37 @@ gets back only by resetting the PC and choosing the older entry in GRUB's menu. 
 deployment fs-verity before its first protected start, or keep the initrd from requiring it until that is done. PCR 11 does get
 extensions in such a start, with the word between `enter-initrd` and `leave-initrd`, but nothing runs that could report them.
 
+## Case B: the migration with ostree's own command, and new objects ([b/](b/))
+
+[e231-b.sh](b/e231-b.sh), [e231-b.log](b/e231-b.log), 16:51 to 17:04 UTC, from the offline snapshot `e231-switched`: **15 of 15 checks
+ok.** The script was reviewed before its first run together with C's; 16 points, all acted on ([review](review-scripts-b-c.md)).
+The method is ostree's, from ostree 2026.4's source ([excerpts](b/ostree-2026.4-source.txt)), not the image's man page, which names
+only the section: `ex-integrity.fsverity` is read as yes, no or maybe, and `ostree admin post-copy` does nothing while it is unset;
+with it set, post-copy enables fs-verity on every loose regular object (symlinks skipped, "already enabled" accepted) and then on
+every deployment's `.ostree.cfs`. The image has ostree 2026.4, bootc 1.17.1, rpm-ostree 2026.3. The Python ioctl loop
+([verity.py](b/verity.py)) only measured (`FS_IOC_MEASURE_VERITY`); its fallback to enable was not needed.
+
+| Step | Seen |
+|---|---|
+| B3, before (General start of the e231 deployment) | 245,935 regular loose objects (187,375 `.file`, 58,105 `.dirtree`, 90 `.dirmeta`, 365 `.commit`) and 17,714 symlinks; none with fs-verity (ENODATA), nor either deployment's `.ostree.cfs`; the repository config has no `[ex-...]` section; btrfs "Used" 15,925,669,888 bytes |
+| B4, `ostree admin post-copy` without the setting | exit 0 after 0.7 s; nothing changed (still 0 of 187,375) |
+| B5, `ostree config set ex-integrity.fsverity maybe`, then `ostree admin post-copy` | the setting was written on the read-only `/sysroot` (exit 0, no remount; `/sysroot` was `ro` for both post-copy runs); **post-copy: exit 0 after 454.5 s**; then every one of the 245,935 regular objects has fs-verity (algorithm 1, SHA-256), and so do both deployments' `.ostree.cfs` (e231's and 0.1.8's); btrfs "Used" 17,118,593,024 bytes: **+1.19 GB (+7.5 %)** |
+| B5b, the rollback after the migration (HANDOFF step 4) | 0.1.8's General entry (`next_entry=tgos-general-1`) started, `sha256:9a5aacfd78cf...`; then e231's General entry again |
+| B6, a second deploy with `maybe` (`bootc switch` to `tgos:e231b`, the prototype with one changed file) | 52 s; the 11 objects it added (1 `.file`, 8 `.dirtree`, 2 `.commit`) all have fs-verity, and so does the new deployment's `.ostree.cfs` |
+| B7, the setting removed, a third deploy (`tgos:e231c`, replacing the staged e231b) | 41 s; the 11 objects it added and the new `.ostree.cfs` have **no** fs-verity (ENODATA); the setting put back to `maybe` |
+| B8 | the staged deployment removed (`rpm-ostree cleanup -p`); nothing staged, the booted deployment is e231 and its protected entry is `ostree:0`, not redeployed; the VM stopped; the offline snapshot `e231-migrated` |
+
+What case B shows (VIRTUAL, one VM, one run): on an updated PC, `ostree config set ex-integrity.fsverity maybe` and `ostree admin
+post-copy` switch fs-verity on for every object and every deployment's composefs image, here in 7.6 minutes for 188,000 file
+objects and with 7.5 % more space used on the VM's disk. With the setting kept, a later deploy gives its new objects and its
+`.ostree.cfs` fs-verity by itself, so the migration is needed once. Without the setting, a deploy's new objects have none, and (case
+A) a protected start that requires verity would then fail: the setting must stay. How long it takes on a real PC's disk was not
+measured.
+
 ## What this means for the open questions
 
-- **Question 3 (migration):** as built, an existing PC cannot switch fs-verity on: no program, and the repository does not do it at
-  deploy time. Another way is needed (for example `FS_IOC_ENABLE_VERITY` from a small tool, or `fsverity-utils` in the image).
+- **Question 3 (migration):** as built, the image has no `fsverity` program and the repository does not do it at deploy time, but
+  ostree's own `ex-integrity.fsverity=maybe` and `ostree admin post-copy` do it (case B): once, if the setting is kept.
 - **Protected boot after an update without the migration:** case A: it does not start (`/sbin/init`: Input/output error, systemd
   freezes); the way back is a reset and the older entry in GRUB's menu.
 - **The audit thread's questions** (the word between `enter-initrd` and `leave-initrd`; a protected boot when the measurement cannot
