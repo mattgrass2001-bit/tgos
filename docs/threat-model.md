@@ -518,7 +518,10 @@ Some protections depend on how the kernel was built, not on what was measured:
 - `CONFIG_RANDOMIZE_BASE` decides whether KASLR exists at all; K-6 and K-8 only check that nothing on the line disables it.
 
 They were checked for TGOS's OGC 7.3.5 kernel by reading its configuration, not by attestation. Kernel reference
-values (R10) would make them provable per release.
+values (R10) would make them provable per release. Since E-254 the image build and `tools/bootfiles.py add` read each
+kernel's configuration and refuse a built-in initramfs, a built-in command line (`CMDLINE_BOOL`, `CMDLINE`,
+`CMDLINE_OVERRIDE`) and an embedded boot configuration, which K-10's D-125 rule needs; the configuration file is the
+kernel package's record, not read out of the kernel.
 
 **K-6 is a reject list.** A word TGOS has not reviewed passes. For the TGOS 7.3.5 kernel and image, three checks look for
 gaps, and unit tests keep their results in step with the code (tests/test_round4c.py, tests/test_param_effects.py):

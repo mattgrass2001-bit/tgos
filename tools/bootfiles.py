@@ -14,6 +14,8 @@ Bazzite's and TGOS's chunked images are cut, seen 2026-12-15); `--root` (for exa
 image. Both give a kernel's Authenticode digest (PCR 4) and the SHA-256 of both files (PCR 9), and both read the kernel's
 record of its build (usr/lib/modules/<version>/config, in the kernel-core layer): `add` refuses a kernel built with an
 initramfs or kernel parameters of its own (D-125, E-254, bootfiles.kernel_config_problems), and `read` names it and exits 1.
+`--registry` sees the files only as the labelled layers hold them: a later layer that replaced one would not be seen (review
+RG-1). The image build reads the finished image's own files (check_image_root), so such an image stops there.
 
 To refuse a published kernel (a vulnerable kernel that a TGOS release shipped, threat-model R10), set its entries'
 `withdrawn` to the reason, by hand; `verify` checks the file afterwards. `pins_deployment` (K-11, D-121) is also set by

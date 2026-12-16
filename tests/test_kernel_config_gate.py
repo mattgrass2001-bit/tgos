@@ -66,12 +66,13 @@ def test_the_published_kernels_config_passes():
     (GOOD + 'CONFIG_INITRAMFS_SOURCE=""\n', "CONFIG_INITRAMFS_SOURCE is named twice"),
     (GOOD + "CONFIG_CMDLINE_BOOL=y\n", "CONFIG_CMDLINE_BOOL is named twice"),
     (GOOD + "# CONFIG_CMDLINE_BOOL is not set\n", "CONFIG_CMDLINE_BOOL is named twice"),
+    (swap("# CONFIG_BOOT_CONFIG_EMBED is not set", ""), "CONFIG_BOOT_CONFIG_EMBED is not named"),
     ("", "CONFIG_X86_64 is not named"),
     ("not a kernel config\n", "CONFIG_INITRAMFS_SOURCE is not named"),
 ], ids=["initramfs-source", "initramfs-space", "initramfs-missing", "no-initrd-support", "not-x86-64",
         "cmdline-bool+cmdline", "cmdline-value", "cmdline-bool", "cmdline-bool-missing", "cmdline-empty-alone",
         "cmdline-override", "bootconfig-embed", "bootconfig-embed-file", "twice-set", "twice-same", "twice-off-then-on",
-        "twice-off", "empty", "garbage"])
+        "twice-off", "embed-not-named", "empty", "garbage"])
 def test_a_kernel_built_otherwise_is_refused(text, key):
     got = problems(text)
     assert any(key in p for p in got), got
@@ -83,9 +84,21 @@ def test_a_kernel_built_otherwise_is_refused(text, key):
     swap("# CONFIG_CMDLINE_PARTITION is not set", "CONFIG_CMDLINE_PARTITION=y"),     # a name that starts the same
     swap("CONFIG_BOOT_CONFIG=y", "# CONFIG_BOOT_CONFIG is not set"),
     GOOD + "CONFIG_LOCALVERSION=\"\"\n# a comment\n\n",
-], ids=["crlf", "bootconfig-force", "cmdline-partition", "no-bootconfig", "other-lines"])
+    swap("# CONFIG_BOOT_CONFIG_EMBED is not set", "", swap("CONFIG_BOOT_CONFIG=y", "# CONFIG_BOOT_CONFIG is not set")),
+], ids=["crlf", "bootconfig-force", "cmdline-partition", "no-bootconfig", "other-lines", "no-bootconfig-no-embed"])
 def test_control_other_options_do_not_matter(text):
     assert problems(text) == []
+
+
+def test_a_full_size_config_is_read_quickly_and_judged_by_its_lines():
+    """Review RG-7: the real files are about 300 KB (evidence/fixes/ki150/gate/real-configs.txt has the full runs)."""
+    import time
+    def filler(tag: str) -> str:
+        return "".join(f"CONFIG_{tag}_{i}=y\n# CONFIG_{tag}_OFF_{i} is not set\n" for i in range(4000))
+    start = time.monotonic()
+    assert problems(filler("A") + GOOD + filler("B")) == []
+    bad = problems(filler("A") + swap('CONFIG_INITRAMFS_SOURCE=""', 'CONFIG_INITRAMFS_SOURCE="x"') + filler("B"))
+    assert any("INITRAMFS_SOURCE" in p for p in bad) and time.monotonic() - start < 5, bad
 
 
 # =========================================================================================================================
@@ -285,13 +298,9 @@ def test_the_tool_does_not_publish_a_registry_kernel_built_otherwise(monkeypatch
 # =========================================================================================================================
 # 5. Where the gate runs
 # =========================================================================================================================
-def test_the_build_gate_reads_the_kernel_config_through_check_image_root():
-    """image/build/build.sh section 8b calls check_image_root on the image's own root (test_boot_files checks the call);
-    the kernel's config is read there, so a base whose kernel D-125 does not hold for stops the build."""
-    import inspect
-
-    from tgos.policy import bootfiles
-    assert "kernel_config_file_problems" in inspect.getsource(bootfiles.check_image_root)
+def test_the_build_gate_runs_check_image_root_on_the_images_own_root():
+    """image/build/build.sh section 8b calls check_image_root on the image's own root, which reads the kernel's config
+    (section 2 above), so a base whose kernel D-125 does not hold for stops the build."""
     text = (ROOT / "image/build/build.sh").read_text()
     gate_text = text[text.index("# --- 8b. "):text.index("# --- 9. ")]
     assert 'check_image_root(Path("/"), image, listed)' in gate_text, gate_text

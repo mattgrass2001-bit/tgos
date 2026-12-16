@@ -20,6 +20,7 @@ FAULTS = [
     ("CMDLINE_OVERRIDE allowed", [(BF, '    "CONFIG_CMDLINE_OVERRIDE": "kernel parameters of its own that replace the boot loader\'s",\n', "")]),
     ("embedded bootconfig allowed", [(BF, '    "CONFIG_BOOT_CONFIG_EMBED": "an embedded boot configuration, which adds kernel parameters",\n', ""),
                                      (BF, '    "CONFIG_BOOT_CONFIG_EMBED_FILE": "an embedded boot configuration, which adds kernel parameters",\n', "")]),
+    ("embedded bootconfig may be unnamed (RG-2)", [(BF, '    if values.get("CONFIG_BOOT_CONFIG") == "y" and "CONFIG_BOOT_CONFIG_EMBED" not in off | values.keys():', '    if False:')]),
     ("an option named twice allowed", [(BF, "        if key in values or key in off:", "        if False:")]),
     ("only set options checked for twice", [(BF, "        if key in values or key in off:", "        if key in values:")]),
     ("lines split on LF only", [(BF, "    for line in text.splitlines():\n        m = _CONFIG_SET", "    for line in text.split(\"\\n\"):\n        m = _CONFIG_SET")]),

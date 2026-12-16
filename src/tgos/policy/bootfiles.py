@@ -490,9 +490,11 @@ def image_boot_files(root: Path) -> list[dict]:
 # add parameters that GRUB's measured command line does not show). The kernels of 0.1.7, 0.1.8 and the bases of the next
 # build are built that way (evidence/fixes/ki150/kernel-config.txt, E-254). The image build (check_image_root) and
 # tools/bootfiles.py read the kernel's own record of its build, usr/lib/modules/<version>/config from the same kernel-core
-# package, and refuse any other: Kconfig writes every visible option of an x86-64 build, so the options below are named
-# in the file whether they are on or off, and a file that does not name them is not taken. The record is what the
-# package says about its kernel; nothing here reads the options out of vmlinuz.
+# package, and refuse any other. Kconfig writes each visible option of a build, on or off, so the options that are always
+# visible on x86-64 (REQUIRED, OFF, and BOOT_CONFIG_EMBED when BOOT_CONFIG is on) must be named; a file that does not
+# name them is not taken. The record is what the package says about its kernel; nothing here reads the options out of
+# vmlinuz (the published kernels also carry their config inside, CONFIG_IKCONFIG=y; comparing the two is not done, review
+# RG-3).
 KERNEL_CONFIG_REQUIRED = {
     "CONFIG_X86_64": ("y", "an x86-64 kernel (D-125 follows the x86 kernel's code)"),
     "CONFIG_BLK_DEV_INITRD": ("y", "initrd support (D-125 was shown for kernels that have it)"),
@@ -541,6 +543,9 @@ def kernel_config_problems(text: str) -> list[str]:
     for key, why in KERNEL_CONFIG_ABSENT.items():
         if key in values:
             problems.append(f"{key}={values[key][:60]}: {why}; D-125 needs none")
+    if values.get("CONFIG_BOOT_CONFIG") == "y" and "CONFIG_BOOT_CONFIG_EMBED" not in off | values.keys():
+        problems.append("CONFIG_BOOT_CONFIG_EMBED is not named, though CONFIG_BOOT_CONFIG=y makes Kconfig write it: "
+                        "nothing shows that no boot configuration is embedded (review RG-2)")
     return problems
 
 
