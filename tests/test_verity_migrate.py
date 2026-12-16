@@ -245,12 +245,34 @@ def test_the_initramfs_asks_for_verity_only_when_the_image_has_it():
     assert "After=sysroot.mount" in unit and "Before=ostree-prepare-root.service" in unit
 
 
-def test_the_initramfs_keeps_systemds_freeze():
-    """No CrashAction=reboot: E-231 C (VIRTUAL) showed GRUB starting the same protected entry again and again (7 rounds in
-    181 s, no fallback) when boot counting is not armed. A start that cannot go on stops with its message on screen."""
-    assert not (PIN / "tgos-crash-reboot.conf").exists()
+def test_the_initramfs_restarts_instead_of_freezing():
+    """KI-151, E-262: a start whose /sbin/init cannot run (an exchanged composefs image, a file without fs-verity) ends in
+    systemd's crash handler, which freezes unless CrashAction= says otherwise (crash-handler.c, v262). Since every protected
+    start is counted (D-135), the initrd restarts instead, and GRUB starts the previous version once the count runs out.
+    Before D-135, E-231 C (VIRTUAL) saw the same restart loop 7 times in 181 s with no fallback, so it was not taken."""
+    conf = PIN / "tgos-crash-reboot.conf"
+    settings = [ln.strip() for ln in conf.read_text().splitlines() if ln.strip() and not ln.lstrip().startswith("#")]
+    assert settings == ["[Manager]", "CrashAction=reboot", "CrashShell=no"], settings
     setup = (PIN / "module-setup.sh").read_text()
-    assert "CrashAction" not in setup and "system.conf.d" not in setup and "lsattr" in setup
+    assert 'inst_simple "$moddir/tgos-crash-reboot.conf" /usr/lib/systemd/system.conf.d/99-tgos-crash-reboot.conf' in setup
+
+
+def test_the_crash_restart_is_not_a_kernel_parameter():
+    """The initrd's own file, not systemd.crash_action= on the line: K-6 refuses that word on the protected entry
+    (UNIT_CONTROL), and the measured line stays as published. The image's files and data/ (the protected entry's
+    kernel parameters, data/protected-kargs.conf) are both read, and src/, lab/ and packaging/ too (review RC-8)."""
+    from tgos.policy import cmdline
+    assert {"systemd.crash_action", "systemd.crash_reboot"} <= set(cmdline.UNIT_CONTROL)
+    repo = FILES.parents[1]
+    assert (repo / "data" / "protected-kargs.conf").is_file()
+    for f in [p for top in ("image", "data", "src", "lab", "packaging") for p in (repo / top).rglob("*")]:
+        if f.is_file() and f.suffix not in (".png", ".gz", ".img", ".der", ".bin"):
+            try:
+                text = f.read_text(encoding="utf-8")
+            except UnicodeDecodeError:
+                continue
+            for word in ("systemd.crash_action=", "systemd.crash-action=", "systemd.crash_reboot=", "systemd.crash-reboot="):
+                assert word not in text, (f, word)
 
 
 def _unit(name):
@@ -505,3 +527,10 @@ def test_an_object_is_looked_at_before_it_is_opened(tmp_path, monkeypatch):
     flags = opened[0][1]
     assert flags & os.O_NOCTTY and flags & os.O_NOFOLLOW and flags & os.O_NONBLOCK
 
+
+
+def test_each_line_reaches_the_journal_when_it_is_printed():
+    """E-231 step 9 (VIRTUAL): under systemd stdout is a pipe, and Python buffers it, so every line got the time of the exit."""
+    text = (FILES / "usr/libexec/tgos/tgos-verity-migrate").read_text()
+    tail = text[text.index('if __name__ == "__main__":'):]
+    assert tail.index("sys.stdout.reconfigure(line_buffering=True)") < tail.index("sys.exit(main())")

@@ -6,7 +6,9 @@ Documentation=file:///usr/share/doc/tgos/image-README.md
 # program has ended. The program bounds itself (12 s for all disks); a smartctl that still waits in the kernel for a disk that does
 # not answer is not waited for (KillMode=process): it is then recorded as a holder of the capability at the drop, and PM-2 fails
 # until it ends (INV-13, fails closed). General mode keeps the usual disk monitors. A manual start after the lock could only read
-# "unknown", so it is refused.
+# "unknown", so it is refused. Since D-129 (E-264) TGOS's initramfs takes the capability before udev; the initramfs then reads
+# the disks itself just before (tgos-initrd-smart.service), and this unit, without the capability, judges its answers from
+# /run/tgos-initrd-smart into the same result file.
 ConditionKernelCommandLine=tgos.mode=protected
 DefaultDependencies=no
 Before=tgos-protected-hardening.service sysinit.target shutdown.target
@@ -48,3 +50,5 @@ RestrictNamespaces=yes
 LockPersonality=yes
 MemoryDenyWriteExecute=yes
 SystemCallArchitectures=native
+# No port I/O or PCI configuration calls (ioperm, iopl, pciconfig_*), which CAP_SYS_RAWIO would allow (review RS-5).
+SystemCallFilter=~@raw-io

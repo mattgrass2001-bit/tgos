@@ -261,7 +261,11 @@ Residuals:
 - The drop is **not measured**. Root can mask the unit in `/etc` for a later boot (R10). A remote verifier never sees
   that mask. It gets only the facts the agent reports, which can add a failure and never prove the lock. An honest agent
   reports the missing lock; a lying one can report "ok", or leave the facts out (n/a), and the verdict stays met. A
-  `systemd.mask=` on the kernel command line is measured and fails K-6.
+  `systemd.mask=` on the kernel command line is measured and fails K-6. *Later, on `dev` (unreleased):* TGOS's
+  initramfs makes the drop first, before udev and the boot splash, where nothing in the real root's `/etc` can stop it,
+  and measures the deployment as pinned only where no process kept the capability ([D-129](decisions.md#d-129), E-264,
+  UNIT). So K-11's pass shows the lock. K-11 is shown and not counted ([D-121](decisions.md#d-121)), and no published
+  initrd passes it yet, so this residual stands until K-11 counts.
   Kernel patches that refuse the switch to `identity` under lockdown, and record the IOMMU state in IMA, are drafted
   and were tried in QEMU (E-109, [D-097](decisions.md#d-097), [draft](upstream/iommu-lockdown-and-measurement.md)); they
   are not sent, and no kernel that TGOS uses has them. Even with them, VFIO's no-IOMMU mode works under lockdown and
@@ -276,7 +280,9 @@ Residuals:
   of the processes recorded at the drop, 15 s at most; one that stays still fails PM-2 (VIRTUAL, E-073,
   [record](../evidence/fixes/real-pc/status/README.md)). An independent prover repeated it with real processes (UNIT, E-077).
 - A second possible holder since [D-056](decisions.md#d-056): the `smartctl` of `tgos-disk-health`, if it is still
-  waiting in the kernel for a SATA disk that does not answer when the lock is set. PM-2 fails until it ends.
+  waiting in the kernel for a SATA disk that does not answer when the lock is set. PM-2 fails until it ends. Since
+  [D-129](decisions.md#d-129) (`dev`) the initramfs runs that `smartctl` before its own lock, and one left waiting makes
+  the deployment's measurement say unpinned.
 - Tools that need `CAP_SYS_RAWIO` fail in protected mode (some smartctl/hdparm passthrough, MSR reads), and a program
   file that carries it as a forced file capability does not start at all. SATA disks' health is read once at each
   start, before the drop ([D-056](decisions.md#d-056)).

@@ -4,7 +4,7 @@ DefaultDependencies=no
 ConditionPathExists=/etc/initrd-release
 # Protected Gaming Mode starts only, as the barrier it sits between (tgos-pcrphase-initrd.conf: measured-OS mode stays off).
 ConditionKernelCommandLine=tgos.mode=protected
-After=ostree-prepare-root.service systemd-pcrphase-initrd.service tpm2.target
+After=ostree-prepare-root.service systemd-pcrphase-initrd.service tpm2.target tgos-rawio-lock.service
 Before=initrd-switch-root.target initrd.target
 FailureAction=reboot-force
 

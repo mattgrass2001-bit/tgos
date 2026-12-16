@@ -11,13 +11,22 @@
 #   never run (no persistent TPM objects or NV indexes on a TPM that Windows shares; review B1).
 # - tgos-pcr-cap.conf, tgos-pcr-cap.sh: the emergency and rescue shells first extend PCR 11 with tgos-emergency, so no later
 #   value is right; on a protected boot with a TPM 2.0 the shell does not start without it.
+# - tgos-rawio-lock.service (D-129): on tgos.mode=protected boots, CAP_SYS_RAWIO leaves PID 1's bounding set before udev,
+#   dracut's hooks and the boot splash start, as tgos-protected-hardening.service does in the real root; there an /etc
+#   mask can stop it, here nothing in the real root can. tgos-measure-deployment measures the deployment as pinned only
+#   where no process has the capability any more.
+# - tgos-initrd-smart.service (D-056, D-129): on tgos.mode=protected boots, reads the health of SATA disks just before the
+#   lock, which no later process could do; tgos-disk-health in the real root judges the answers.
 # - The initrd keeps the base's prepare-root.conf (enabled = yes); the image's own file asks for verity at deploy time, so
 #   ostree writes every file's digest into the composefs image.
+# - tgos-crash-reboot.conf: the initrd's systemd restarts instead of freezing when it crashes or cannot run the system's
+#   init, so a counted start (D-135) falls back to the previous version (KI-151). Named to sort after the base's
+#   system.conf.d files.
 
 check() {
     # Say which program is missing: dracut logs require_binaries' reason only at debug level (first CI build of PR 130).
     local b missing=0
-    for b in sha256sum readlink lsattr /usr/lib/systemd/systemd-pcrextend; do
+    for b in sha256sum readlink lsattr sleep systemctl smartctl /usr/lib/systemd/systemd-pcrextend; do
         find_binary "$b" > /dev/null 2>&1 || { derror "tgos-pin: '$b' not found"; missing=1; }
     done
     [ "$missing" = 0 ] || return 1
@@ -25,20 +34,27 @@ check() {
 }
 
 depends() {
-    echo ostree systemd-pcrextend
+    echo ostree systemd-pcrextend bash
     return 0
 }
 
 install() {
-    inst_multiple sha256sum readlink lsattr
+    inst_multiple sha256sum readlink lsattr sleep systemctl smartctl
+    # smartctl's drive database, where the base has it (smartctl falls back to its built-in copy)
+    [ -f /usr/share/smartmontools/drivedb.h ] && inst_simple /usr/share/smartmontools/drivedb.h
     inst_simple "$moddir/tgos-measure-deployment.sh" /usr/libexec/tgos-measure-deployment
     inst_simple "$moddir/tgos-pin-config.sh" /usr/libexec/tgos-pin-config
     inst_simple "$moddir/tgos-pcr-cap.sh" /usr/libexec/tgos-pcr-cap
+    inst_simple "$moddir/tgos-rawio-lock.sh" /usr/libexec/tgos-rawio-lock
+    inst_simple "$moddir/tgos-initrd-smart.sh" /usr/libexec/tgos-initrd-smart
     chmod 0755 "$initdir/usr/libexec/tgos-measure-deployment" "$initdir/usr/libexec/tgos-pin-config" \
-        "$initdir/usr/libexec/tgos-pcr-cap"
+        "$initdir/usr/libexec/tgos-pcr-cap" "$initdir/usr/libexec/tgos-rawio-lock" "$initdir/usr/libexec/tgos-initrd-smart"
     inst_simple "$moddir/tgos-measure-deployment.service" "$systemdsystemunitdir/tgos-measure-deployment.service"
     inst_simple "$moddir/tgos-pin-config.service" "$systemdsystemunitdir/tgos-pin-config.service"
+    inst_simple "$moddir/tgos-rawio-lock.service" "$systemdsystemunitdir/tgos-rawio-lock.service"
+    inst_simple "$moddir/tgos-initrd-smart.service" "$systemdsystemunitdir/tgos-initrd-smart.service"
     inst_simple "$moddir/tgos-pcrphase-initrd.conf" "$systemdsystemunitdir/systemd-pcrphase-initrd.service.d/tgos-protected.conf"
+    inst_simple "$moddir/tgos-crash-reboot.conf" /usr/lib/systemd/system.conf.d/99-tgos-crash-reboot.conf
     local u
     for u in emergency rescue dracut-emergency; do
         inst_simple "$moddir/tgos-pcr-cap.conf" "$systemdsystemunitdir/$u.service.d/tgos-pcr-cap.conf"
@@ -50,4 +66,6 @@ install() {
     rm -f "$initdir/etc/ostree/prepare-root.conf"
     $SYSTEMCTL -q --root "$initdir" add-wants initrd-root-fs.target tgos-pin-config.service
     $SYSTEMCTL -q --root "$initdir" add-wants initrd.target tgos-measure-deployment.service
+    $SYSTEMCTL -q --root "$initdir" add-wants sysinit.target tgos-rawio-lock.service
+    $SYSTEMCTL -q --root "$initdir" add-wants sysinit.target tgos-initrd-smart.service
 }

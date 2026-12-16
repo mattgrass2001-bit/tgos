@@ -6,7 +6,9 @@ VM, E-231, VIRTUAL):
 
   tgos-deployment:composefs-verity:cfs-sha256:<hex>  composefs mounted with fs-verity required (overlayfs verity=require)
   tgos-deployment:composefs:cfs-sha256:<hex>         composefs mounted, the files behind it unchecked
-  tgos-deployment:unpinned:<reason>                  anything else
+  tgos-deployment:unpinned:<reason>                  anything else; rawio and rawio-holder: a process kept
+                                                     CAP_SYS_RAWIO, so the IOMMU domain type lock is missing (D-129);
+                                                     init: the system's init did not open in the initrd (E-262, RC-2)
 
 <hex> is the SHA-256 of the deployment's .ostree.cfs. Verity mode makes overlayfs check every file against that image's
 digests when the file is opened, and nothing checks the image itself: the measurement is what pins it.
@@ -263,3 +265,58 @@ def judge(pcr11: bytes, log: Pcr11Log, reference: DeploymentList) -> DeploymentF
         return f
     f.ok, f.entry = True, named[0]
     return f
+
+
+# --- the system's init, as the initrd checks it (E-262 review RC-2, KI-152) -----------------------------------------------
+SYSTEM_INIT = "usr/lib/systemd/systemd"        # systemd's SYSTEMD_BINARY_PATH, which it runs first after the switch
+INIT_NAMES = (SYSTEM_INIT, "sbin/init")       # then /sbin/init; tgos-measure-deployment opens both under /sysroot
+_LINK_LIMIT = 16
+
+
+def resolve_in_root(root: Path, path: str) -> str:
+    """`path` (relative to `root`) with every symbolic link on the way resolved inside `root`, as the kernel resolves it once
+    `root` is `/`. An absolute link, a `..` above `root` or more than 16 links is a ValueError: tgos-measure-deployment opens
+    the init as `/sysroot/...` in the initrd, where an absolute link would lead into the initrd's own root instead."""
+    todo = [c for c in path.split("/") if c]
+    done: list[str] = []
+    hops = 0
+    while todo:
+        c = todo.pop(0)
+        if c == ".":
+            continue
+        if c == "..":
+            if not done:
+                raise ValueError(f"{path}: a '..' leads above the image's root")
+            done.pop()
+            continue
+        here = root.joinpath(*done, c)
+        if here.is_symlink():
+            hops += 1
+            if hops > _LINK_LIMIT:
+                raise ValueError(f"{path}: more than {_LINK_LIMIT} symbolic links")
+            target = str(here.readlink())
+            if target.startswith("/"):
+                raise ValueError(f"/{'/'.join(done + [c])} is an absolute link ({target[:100]}); in the initrd it would lead "
+                                 "into the initrd's own root")
+            todo = [x for x in target.split("/") if x] + todo
+            continue
+        done.append(c)
+    return "/".join(done)
+
+
+def init_link_problems(root: Path) -> list[str]:
+    """Why tgos-measure-deployment's check of the system's init (KI-152) would not see the file that systemd runs after the
+    switch, for the image at `root` (empty: both names lead, by relative links only, to the regular file usr/lib/systemd/systemd).
+    The image build stops on any (image/build/build.sh section 8b)."""
+    problems = []
+    for name in INIT_NAMES:
+        try:
+            got = resolve_in_root(root, name)
+        except (ValueError, OSError) as exc:
+            problems.append(f"/{name}: {exc}")
+            continue
+        if got != SYSTEM_INIT:
+            problems.append(f"/{name} leads to /{got}, not /{SYSTEM_INIT}")
+        elif not (root / got).is_file():
+            problems.append(f"/{got} is not a regular file in the image")
+    return problems

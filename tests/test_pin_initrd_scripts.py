@@ -12,7 +12,9 @@ $SYSTEMD_FORCE_MEASURE=1, which the cap exports and the units set.
 """
 from __future__ import annotations
 
+import hashlib
 import os
+import re
 import subprocess
 from pathlib import Path
 
@@ -23,8 +25,48 @@ PIN = ROOT / "image/files/usr/lib/dracut/modules.d/99tgos-pin"
 PROTECTED = (ROOT / "data/protected-kargs.conf").read_text()
 
 
-def run(tmp_path: Path, script: str, cmdline: str, tpm2: bool, rc: int = 0, shell: str = "sh") -> tuple[int, list[str]]:
-    """Run a copy of the script whose fixed paths point into tmp_path; return its exit code and pcrextend's arguments."""
+CLEAR = "000001fffffdffff"                 # every capability but CAP_SYS_RAWIO (bit 17)
+FULL = "000001ffffffffff"
+ZERO = "0000000000000000"
+RAWIO_ONLY = "0000000000020000"
+PF_KTHREAD = 0x00200000
+
+
+def _status(bnd: str | None, caps: dict | None = None) -> str:
+    """A status file: every capability set as `bnd` (inheritable and ambient empty), or none at all for None."""
+    if bnd is None:
+        return "Name:\tx\n"
+    sets = {"CapInh": ZERO, "CapPrm": bnd, "CapEff": bnd, "CapBnd": bnd, "CapAmb": ZERO} | (caps or {})
+    return "Name:\tx\n" + "".join(f"{k}:\t{v}\n" for k, v in sets.items())
+
+
+def fake_proc(tmp_path: Path, pid1: str | None = CLEAR, umh: str | None = "4294836223 511",
+              others: tuple = (), threads: dict | None = None, caps: dict | None = None) -> Path:
+    """A /proc with PID 1, the usermode helpers' set and other processes as (pid, state, flags, CapBnd or None). Each
+    process has a task list with itself; `threads` adds tasks {pid: [(tid, state, CapBnd)]}; `caps` overrides sets of
+    the other processes."""
+    proc = tmp_path / "proc"
+    (proc / "sys/kernel/usermodehelper").mkdir(parents=True, exist_ok=True)
+    if umh is not None:
+        (proc / "sys/kernel/usermodehelper/bset").write_text(umh + "\n")
+    for pid, state, flags, bnd in ((1, "S", 4194560, pid1),) + tuple(others):
+        d = proc / str(pid)
+        own = [(pid, state, bnd)] + list((threads or {}).get(pid, []))
+        for tid, tstate, tbnd in own:
+            for where in ([d] if tid == pid else []) + [d / "task" / str(tid)]:
+                where.mkdir(parents=True, exist_ok=True)
+                # comm may hold spaces and ") ": the script reads the fields after the last ") "
+                (where / "stat").write_text(f"{tid} (a) b) {tstate} 0 {pid} {pid} 0 -1 {flags} 0 0 0 0 1 2 0 0 20 0 1 0 100 0 0\n")
+                (where / "status").write_text(_status(tbnd, caps if pid != 1 else None))
+                (where / "comm").write_text("worker one\n")
+    return proc
+
+
+def run(tmp_path: Path, script: str, cmdline: str, tpm2: bool, rc: int = 0, shell: str | None = None,
+        proc: Path | None = None, sysroot: Path | None = None) -> tuple[int, list[str]]:
+    """Run a copy of the script whose fixed paths point into tmp_path; return its exit code and pcrextend's arguments.
+    The shell is the script's own (its #! line) unless the test names one. With sysroot, the measuring script's
+    /sysroot and /proc/self/mountinfo are a system root the test made (fake_sysroot)."""
     log = tmp_path / "pcrextend.log"
     fake = tmp_path / "pcrextend"
     fake.write_text(f'#!/bin/sh\necho "$*" >> "{log}"\necho "${{SYSTEMD_FORCE_MEASURE-unset}}" >> "{log}.env"\nexit {rc}\n')
@@ -38,9 +80,18 @@ def run(tmp_path: Path, script: str, cmdline: str, tpm2: bool, rc: int = 0, shel
                      ("/proc/cmdline", str(tmp_path / "cmdline"))):
         assert old in text, old
         text = text.replace(old, new)
+    if script == "tgos-measure-deployment.sh":                       # D-129's check reads a /proc of the test's own,
+        assert "\nPROC=/proc\n" in text                                 # never the host's (review RL-6)
+        text = text.replace("\nPROC=/proc\n", f"\nPROC={proc or fake_proc(tmp_path)}\n")
+        if sysroot is not None:
+            assert "< /proc/self/mountinfo" in text
+            text = text.replace("< /proc/self/mountinfo", f"< {sysroot.parent / 'mountinfo'}")
+            text = re.sub(r"(?<![\w/])/sysroot", str(sysroot), text)       # the leading /sysroot, not /sysroot/sysroot's second
     copy = tmp_path / script
     copy.write_text(text)
+    shell = shell or ("bash" if text.startswith("#!/bin/bash") else "sh")
     r = subprocess.run([shell, str(copy)], capture_output=True, text=True, env={"PATH": os.environ.get("PATH", "/usr/bin:/bin")})
+    (tmp_path / "output.txt").write_text(r.stdout + r.stderr)
     return r.returncode, log.read_text().splitlines() if log.exists() else []
 
 
@@ -271,3 +322,379 @@ def test_the_cap_stays_lenient_where_the_word_is_not_named(tmp_path, shell, line
     when the extend fails."""
     rc, calls = run(tmp_path, "tgos-pcr-cap.sh", "BOOT_IMAGE=(hd0,gpt2)/vmlinuz " + line, tpm2=True, rc=1, shell=shell)
     assert rc == 0 and calls == ["--graceful tgos-emergency"], (line, rc, calls)
+
+
+# --- D-129: the IOMMU domain type lock in the initrd ------------------------------------------------------------------------
+NO_OSTREE = "BOOT_IMAGE=/vmlinuz root=UUID=x"
+
+
+@pytest.mark.parametrize("pid1, umh, others, word", [
+    (FULL, "4294836223 511", (), "rawio"),                              # PID 1 kept the capability
+    (None, "4294836223 511", (), "rawio"),                              # PID 1's set unreadable: counts as kept
+    ("zz", "4294836223 511", (), "rawio"),
+    (CLEAR, "4294967295 511", (), "rawio"),                             # the usermode helpers kept it
+    (CLEAR, None, (), "rawio"),
+    (CLEAR, "x 511", (), "rawio"),
+    (CLEAR, "4294836223 511", ((500, "S", 0, FULL),), "rawio-holder"),   # a process from before the drop
+    (CLEAR, "4294836223 511", ((500, "R", 4194304, FULL),), "rawio-holder"),
+    (CLEAR, "4294836223 511", ((500, "S", 0, None),), "rawio-holder"),  # sets unreadable while it runs (review RL-2)
+    (CLEAR, "4294836223 511", ((2, "S", PF_KTHREAD, FULL), (3, "I", PF_KTHREAD | 0x40, FULL)), None),   # kernel threads
+    (CLEAR, "4294836223 511", ((500, "Z", 0, FULL),), None),            # a zombie runs nothing
+    (CLEAR, "4294836223 511", ((500, "S", 0, CLEAR), (501, "S", 0, CLEAR)), None),
+])
+def test_the_deployment_counts_as_pinned_only_without_cap_sys_rawio(tmp_path, pid1, umh, others, word):
+    """D-129: where PID 1, the usermode helpers or a running process still has CAP_SYS_RAWIO, the deployment is measured as
+    unpinned (K-11 fails); otherwise the measurement goes on as before (here: no ostree= word)."""
+    proc = fake_proc(tmp_path, pid1=pid1, umh=umh, others=others)
+    rc, calls = run(tmp_path, "tgos-measure-deployment.sh", NO_OSTREE, tpm2=True, proc=proc)
+    want = f"tgos-deployment:unpinned:{word}" if word else "tgos-deployment:unpinned:no-ostree"
+    assert rc == 0 and calls == [want], calls
+
+
+def test_a_thread_is_checked_even_when_its_leader_has_ended(tmp_path):
+    """Review RL-1: capabilities belong to each thread; a group whose leader ended (Z) can still have a running thread."""
+    proc = fake_proc(tmp_path, others=((500, "Z", 0, CLEAR),), threads={500: [(501, "S", FULL)]})
+    rc, calls = run(tmp_path, "tgos-measure-deployment.sh", NO_OSTREE, tpm2=True, proc=proc)
+    assert calls == ["tgos-deployment:unpinned:rawio-holder"], calls
+    proc = fake_proc(tmp_path / "b", others=((500, "S", 0, CLEAR),), threads={500: [(501, "Z", FULL), (502, "X", FULL)]})
+    rc, calls = run(tmp_path / "b", "tgos-measure-deployment.sh", NO_OSTREE, tpm2=True, proc=proc)
+    assert calls == ["tgos-deployment:unpinned:no-ostree"], calls                       # ended threads run nothing
+
+
+@pytest.mark.parametrize("field", ["CapInh", "CapPrm", "CapEff", "CapAmb"])
+def test_every_capability_set_is_read(tmp_path, field):
+    """Review RL-3: a process that dropped the capability only from its bounding set keeps using it (permitted,
+    effective), and an inheritable one comes back through a file capability at the next execve."""
+    proc = fake_proc(tmp_path, others=((500, "S", 0, CLEAR),), caps={field: RAWIO_ONLY})
+    rc, calls = run(tmp_path, "tgos-measure-deployment.sh", NO_OSTREE, tpm2=True, proc=proc)
+    assert calls == ["tgos-deployment:unpinned:rawio-holder"], (field, calls)
+    (tmp_path / "pcrextend.log").unlink()
+    st = proc / "1" / "status"
+    st.write_text(st.read_text().replace(f"{field}:\t", f"{field}:\t{RAWIO_ONLY}\nX:\t"))   # PID 1 too
+    for f in (proc / "500").rglob("status"):
+        f.write_text(_status(CLEAR))
+    rc, calls = run(tmp_path, "tgos-measure-deployment.sh", NO_OSTREE, tpm2=True, proc=proc)
+    assert calls == ["tgos-deployment:unpinned:rawio"], (field, calls)
+
+
+def test_a_running_thread_whose_sets_cannot_be_read_counts_as_a_holder(tmp_path):
+    """Review RL-2: the process is there (its stat is read), its status file is not: that counts as the capability."""
+    proc = fake_proc(tmp_path, others=((500, "S", 0, CLEAR),))
+    for f in (proc / "500").rglob("status"):
+        f.unlink()
+    rc, calls = run(tmp_path, "tgos-measure-deployment.sh", NO_OSTREE, tpm2=True, proc=proc)
+    assert calls == ["tgos-deployment:unpinned:rawio-holder"], calls
+
+
+def test_a_holder_is_named_in_the_log(tmp_path):
+    """Review RL-5: on a PC whose K-11 reads rawio-holder, the unit's log says which process held it."""
+    proc = fake_proc(tmp_path, others=((612, "S", 0, FULL),))
+    log = tmp_path / "pcrextend.log"
+    text = (PIN / "tgos-measure-deployment.sh").read_text()
+    assert 'echo "tgos-measure-deployment: CAP_SYS_RAWIO held by pid ${d##*/}, thread ${t##*/} ($(name_of "$t"))"' in text
+    rc, calls = run(tmp_path, "tgos-measure-deployment.sh", NO_OSTREE, tpm2=True, proc=proc)
+    assert calls == ["tgos-deployment:unpinned:rawio-holder"] and log.exists()
+    assert "CAP_SYS_RAWIO held by pid 612, thread 612 (worker?one)" in (tmp_path / "output.txt").read_text()
+
+
+def test_k11_reads_the_lock_words_as_unpinned():
+    from tgos.policy import deployment as dep
+    for reason in ("rawio", "rawio-holder"):
+        assert dep.UNPINNED.fullmatch(f"tgos-deployment:unpinned:{reason}")
+
+
+LOCK = PIN / "tgos-rawio-lock.sh"
+
+
+def run_lock(tmp_path: Path, status: str | None, reexec_rc: int = 0, reexec_clears: bool = True) -> tuple[int, list[str], str]:
+    """Run tgos-rawio-lock with a fake PID 1 status file and a fake systemctl that, on daemon-reexec, rewrites PID 1's
+    CapBnd from the drop-in it finds (as systemd's initialize_runtime does)."""
+    st = tmp_path / "status"
+    if status is not None:
+        st.write_text(f"Name:\tsystemd\nCapBnd:\t{status}\n")
+    dropin = tmp_path / "run/systemd/system.conf.d"
+    calls = tmp_path / "systemctl.log"
+    bindir = tmp_path / "bin"
+    bindir.mkdir()
+    clear = f"sed -i 's/^CapBnd:.*/CapBnd:\\t{CLEAR}/' '{st}'" if reexec_clears else ":"
+    (bindir / "systemctl").write_text(
+        f'#!/bin/sh\necho "$*" >> "{calls}"\n'
+        f'if [ "$1" = daemon-reexec ]; then\n'
+        f'  grep -qx "CapabilityBoundingSet=~CAP_SYS_RAWIO" "{dropin}/40-tgos-initrd-rawio.conf" && {clear}\n'
+        f'  exit {reexec_rc}\nfi\nexit 0\n')
+    (bindir / "systemctl").chmod(0o755)
+    text = LOCK.read_text()
+    for old, new in (("PID1_STATUS=/proc/1/status", f"PID1_STATUS={st}"), ("DROPIN_DIR=/run/systemd/system.conf.d", f"DROPIN_DIR={dropin}")):
+        assert old in text, old
+        text = text.replace(old, new)
+    copy = tmp_path / "lock.sh"
+    copy.write_text(text)
+    r = subprocess.run(["bash", str(copy)], capture_output=True, text=True,
+                       env={"PATH": f"{bindir}:{os.environ.get('PATH', '/usr/bin:/bin')}"})
+    return r.returncode, calls.read_text().splitlines() if calls.exists() else [], r.stdout + r.stderr
+
+
+def test_the_lock_drops_cap_sys_rawio_from_pid_1(tmp_path):
+    rc, calls, out = run_lock(tmp_path, FULL)
+    assert rc == 0 and calls[0] == "daemon-reexec" and "left PID 1's bounding set" in out, (calls, out)
+    dropin = tmp_path / "run/systemd/system.conf.d/40-tgos-initrd-rawio.conf"
+    assert [ln for ln in dropin.read_text().splitlines() if not ln.startswith("#")] == \
+        ["[Manager]", "CapabilityBoundingSet=~CAP_SYS_RAWIO"]
+    assert not (tmp_path / "run/systemd/system.conf.d/40-tgos-initrd-rawio.conf.tmp").exists()
+
+
+def test_the_lock_does_nothing_where_pid_1_has_dropped_it(tmp_path):
+    rc, calls, out = run_lock(tmp_path, CLEAR)
+    assert rc == 0 and calls == [] and "already" in out
+
+
+@pytest.mark.parametrize("status, reexec_rc, clears", [
+    (FULL, 1, True),               # daemon-reexec failed
+    (FULL, 0, False),              # PID 1 came back with the capability
+    (None, 0, False),              # PID 1's status unreadable before and after
+])
+def test_a_lock_that_did_not_take_fails_the_unit(tmp_path, status, reexec_rc, clears):
+    rc, calls, out = run_lock(tmp_path, status, reexec_rc=reexec_rc, reexec_clears=clears)
+    assert rc == 1 and "daemon-reexec" in calls, (calls, out)
+
+
+def test_the_lock_runs_first_and_waits_for_nothing():
+    """It runs on protected starts only, in the initrd, before udev, dracut's hooks and the boot splash; it may not wait for a
+    device (devices come from udev, which is ordered after it), and its failure does not stop the start."""
+    s = _settings(PIN / "tgos-rawio-lock.service")
+    assert "DefaultDependencies=no" in s and "ConditionPathExists=/etc/initrd-release" in s
+    assert "ConditionKernelCommandLine=tgos.mode=protected" in s
+    before = " ".join(x.split("=", 1)[1] for x in s if x.startswith("Before="))
+    for unit in ("sysinit.target", "systemd-udevd.service", "systemd-udev-trigger.service", "dracut-cmdline.service",
+                 "dracut-pre-udev.service", "plymouth-start.service", "initrd-switch-root.target"):
+        assert unit in before.split(), unit
+    after = [x.split("=", 1)[1] for x in s if x.startswith(("After=", "Requires=", "Wants=", "BindsTo="))]
+    assert after == ["systemd-journald.socket"], after
+    assert not any(x.startswith(("FailureAction", "SuccessAction", "OnFailure")) for x in s)
+
+
+def test_the_initrd_carries_the_lock_and_the_measurement_comes_after_it():
+    setup = (PIN / "module-setup.sh").read_text()
+    assert 'inst_simple "$moddir/tgos-rawio-lock.sh" /usr/libexec/tgos-rawio-lock' in setup
+    assert 'inst_simple "$moddir/tgos-rawio-lock.service" "$systemdsystemunitdir/tgos-rawio-lock.service"' in setup
+    assert '$SYSTEMCTL -q --root "$initdir" add-wants sysinit.target tgos-rawio-lock.service' in setup
+    assert '"$initdir/usr/libexec/tgos-rawio-lock"' in setup                               # made executable
+    assert "inst_multiple sha256sum readlink lsattr sleep systemctl smartctl" in setup
+    s = _settings(PIN / "tgos-measure-deployment.service")
+    assert "tgos-rawio-lock.service" in next(x for x in s if x.startswith("After=")).split()
+
+
+
+_INSTALL = r"""
+set -euo pipefail
+moddir=$1 initdir=$2 systemdsystemunitdir=/usr/lib/systemd/system
+inst_multiple() { printf '%s\n' "$@" >> "$initdir/.inst_multiple"; }
+inst_simple() { local dst=${2:-$1}; mkdir -p "$initdir$(dirname "$dst")"; cp "$1" "$initdir$dst"; }
+derror() { echo "derror: $*" >&2; }
+fake_systemctl() {   # -q --root DIR add-wants TARGET UNIT, as dracut's $SYSTEMCTL is called
+    [ "$1 $2 $4" = "-q --root add-wants" ] || { echo "unexpected systemctl $*" >&2; return 1; }
+    mkdir -p "$3/etc/systemd/system/$5.wants"
+    ln -s "/usr/lib/systemd/system/$6" "$3/etc/systemd/system/$5.wants/$6"
+}
+SYSTEMCTL=fake_systemctl
+source "$moddir/module-setup.sh"
+install
+"""
+
+
+def installed_tree(tmp_path: Path) -> Path:
+    """Run module-setup.sh's install() with dracut's helpers replaced by copies into a directory, so a test sees what
+    the initramfs gets, not what the script's text says (review RC-7: a commented or unreached line has the same text)."""
+    tree = tmp_path / "initrd"
+    tree.mkdir()
+    r = subprocess.run(["bash", "-c", _INSTALL, "install", str(PIN), str(tree)], capture_output=True, text=True,
+                       env={"PATH": os.environ.get("PATH", "/usr/bin:/bin")})
+    assert r.returncode == 0, r.stderr
+    return tree
+
+
+SYSTEM_CONF_DIRS = ("etc/systemd/system.conf.d", "run/systemd/system.conf.d", "usr/lib/systemd/system.conf.d",
+                    "usr/local/lib/systemd/system.conf.d")
+
+
+def test_the_initramfs_restarts_instead_of_freezing_as_installed(tmp_path):
+    """E-262: after install() the initramfs has exactly one manager setting from this module, CrashAction=reboot in the
+    [Manager] section of a .conf file in a directory systemd's PID 1 reads (systemd-system.conf(5)), and nothing else
+    there; the drop-in of the lock (D-129) is written at start time to /run, not shipped."""
+    tree = installed_tree(tmp_path)
+    found = {}
+    for d in SYSTEM_CONF_DIRS:
+        for f in sorted((tree / d).glob("*")):
+            found[f"{d}/{f.name}"] = _settings(f)
+    assert found == {"usr/lib/systemd/system.conf.d/99-tgos-crash-reboot.conf": ["[Manager]", "CrashAction=reboot", "CrashShell=no"]}
+    stray = [p for p in tree.rglob("*.conf") if "CrashAction" in p.read_text() and "system.conf.d" not in str(p)]
+    assert stray == []
+
+
+def test_the_install_step_installs_and_starts_every_piece(tmp_path):
+    """The lock, the measurement and the config unit are in the tree, executable, and wanted by their targets."""
+    tree = installed_tree(tmp_path)
+    for prog in ("tgos-measure-deployment", "tgos-pin-config", "tgos-pcr-cap", "tgos-rawio-lock", "tgos-initrd-smart"):
+        p = tree / "usr/libexec" / prog
+        assert p.is_file() and os.access(p, os.X_OK), prog
+    wants = {(p.parent.name, p.name) for p in (tree / "etc/systemd/system").glob("*.wants/*")}
+    assert wants == {("initrd-root-fs.target.wants", "tgos-pin-config.service"),
+                     ("initrd.target.wants", "tgos-measure-deployment.service"),
+                     ("sysinit.target.wants", "tgos-rawio-lock.service"),
+                     ("sysinit.target.wants", "tgos-initrd-smart.service")}
+    for unit in ("tgos-measure-deployment.service", "tgos-pin-config.service", "tgos-rawio-lock.service", "tgos-initrd-smart.service",
+                 "systemd-pcrphase-initrd.service.d/tgos-protected.conf", "emergency.service.d/tgos-pcr-cap.conf",
+                 "rescue.service.d/tgos-pcr-cap.conf", "dracut-emergency.service.d/tgos-pcr-cap.conf"):
+        assert (tree / "usr/lib/systemd/system" / unit).is_file(), unit
+    assert {"sha256sum", "readlink", "lsattr", "sleep", "systemctl", "smartctl"} <= set(
+        (tree / ".inst_multiple").read_text().split())
+
+
+@pytest.mark.skipif(not __import__("shutil").which("systemd-analyze"), reason="systemd-analyze is not installed")
+def test_systemd_reads_the_crash_action_from_the_installed_tree(tmp_path):
+    """systemd's own reader (systemd-analyze cat-config, the drop-in search of PID 1) finds the file in the tree."""
+    tree = installed_tree(tmp_path)
+    r = subprocess.run(["systemd-analyze", "cat-config", f"--root={tree}", "systemd/system.conf"],
+                       capture_output=True, text=True)
+    assert "99-tgos-crash-reboot.conf" in r.stdout and "CrashAction=reboot" in r.stdout, r.stdout + r.stderr
+
+
+# --- the whole measurement, in a system root the test makes -----------------------------------------------------------------
+PROTECTED_LINE = f"BOOT_IMAGE=(hd0,gpt2)/vmlinuz root=UUID=x rw ostree={TARGET} tgos.mode=protected"
+CFS = b"composefs image of a published deployment\n"
+
+
+def fake_sysroot(tmp_path: Path, options: str = "ro,lowerdir+=/x,datadir+=/y,verity=require", init: str = "file") -> Path:
+    """A system root as ostree-prepare-root leaves it: the deployment at /sysroot (an overlay whose source is composefs), the
+    physical root at /sysroot/sysroot, the boot link `ostree=` names, the deployment's .ostree.cfs, and the system's init
+    (/usr/lib/systemd/systemd, /sbin -> usr/sbin, /usr/sbin/init -> ../lib/systemd/systemd, as on Fedora). `init`: file,
+    missing (the object behind it is gone: kernel 7.3 answers ENOENT), dir (not a regular file) or dangling."""
+    root = (tmp_path / "sys").resolve() / "sysroot"
+    deploy = root / "sysroot/ostree/deploy/default/deploy/0123abcd.0"
+    deploy.mkdir(parents=True)
+    (deploy / ".ostree.cfs").write_bytes(CFS)
+    link = root / ("sysroot" + TARGET)
+    link.parent.mkdir(parents=True)
+    link.symlink_to(deploy)
+    (root / "usr/lib/systemd").mkdir(parents=True)
+    (root / "usr/sbin").mkdir(parents=True)
+    (root / "sbin").symlink_to("usr/sbin")
+    (root / "usr/sbin/init").symlink_to("../lib/systemd/systemd")
+    systemd = root / "usr/lib/systemd/systemd"
+    if init == "file":
+        systemd.write_bytes(b"\x7fELF")
+    elif init == "dir":
+        systemd.mkdir()
+    elif init == "dangling":
+        (root / "usr/sbin/init").unlink()
+        (root / "usr/sbin/init").symlink_to("../lib/systemd/gone")
+        systemd.write_bytes(b"\x7fELF")
+    elif init == "unopenable":                  # a regular file by stat whose open fails, as overlayfs's for a lost object
+        systemd.symlink_to(_UNOPENABLE)
+    (root.parent / "mountinfo").write_text(
+        f"1 0 0:20 / / rw,relatime - tmpfs none rw\n"
+        f"2 1 0:21 / {root} ro,relatime shared:2 - overlay composefs {options}\n")
+    return root
+
+
+@pytest.mark.parametrize("options, mode", [("ro,lowerdir+=/x,datadir+=/y,verity=require", "composefs-verity"),
+                                           ("ro,lowerdir+=/x,datadir+=/y", "composefs")])
+def test_a_whole_protected_start_measures_the_composefs_image(tmp_path, options, mode):
+    """The word K-11 reads, end to end: the deployment that `ostree=` names, the overlay's verity option, the SHA-256 of
+    the .ostree.cfs file."""
+    rc, calls = run(tmp_path, "tgos-measure-deployment.sh", PROTECTED_LINE, tpm2=True,
+                    sysroot=fake_sysroot(tmp_path, options=options))
+    assert rc == 0 and calls == [f"tgos-deployment:{mode}:cfs-sha256:{hashlib.sha256(CFS).hexdigest()}"], (
+        calls, (tmp_path / "output.txt").read_text())
+
+
+def _unopenable() -> str | None:
+    """A file that stat calls regular and that even root cannot open for reading: a write-only sysctl (procfs checks its
+    mode for root too)."""
+    for f in ("/proc/sys/vm/drop_caches", "/proc/sys/vm/compact_memory"):
+        try:
+            if os.path.isfile(f):
+                open(f, "rb").close()
+        except PermissionError:
+            return f
+        except OSError:
+            continue
+    return None
+
+
+_UNOPENABLE = _unopenable()
+
+
+@pytest.mark.parametrize("init", ["missing", "dir", "dangling", pytest.param("unopenable", marks=pytest.mark.skipif(
+    _UNOPENABLE is None, reason="no write-only sysctl file here"))])
+def test_a_system_whose_init_does_not_open_is_not_pinned(tmp_path, init):
+    """Review RC-2 of E-262: when /sbin/init does not exist after the switch (ENOENT), systemd v262 starts /bin/sh from the
+    system as PID 1, a root shell. On kernel 7.3 a missing ostree object answers ENOENT at open, so the init must open in
+    the initrd before a pinned word is measured."""
+    rc, calls = run(tmp_path, "tgos-measure-deployment.sh", PROTECTED_LINE, tpm2=True,
+                    sysroot=fake_sysroot(tmp_path, init=init))
+    assert rc == 0 and calls == ["tgos-deployment:unpinned:init"], (calls, (tmp_path / "output.txt").read_text())
+    assert "the system's init" in (tmp_path / "output.txt").read_text()
+
+
+def test_the_init_check_reads_the_paths_systemd_runs():
+    """systemd v262's do_reexecute: SYSTEMD_BINARY_PATH (/usr/lib/systemd/systemd), then /sbin/init; the check opens both
+    and comes before the digest, so no pinned word follows a failed open."""
+    text = (PIN / "tgos-measure-deployment.sh").read_text()
+    loop = "for init in /sysroot/usr/lib/systemd/systemd /sysroot/sbin/init; do"
+    assert loop in text
+    assert text.index(loop) < text.index('out=$(sha256sum -b < "$cfs")')
+    assert '{ : < "$init"; }' in text and '[ -f "$init" ]' in text
+
+
+# --- release review point 2: the init the initrd opens is the one systemd runs ------------------------------------------------
+def _image(tmp_path: Path, sbin: str = "usr/sbin", init: str = "../lib/systemd/systemd", systemd: str = "file") -> Path:
+    root = tmp_path / "image"
+    (root / "usr/lib/systemd").mkdir(parents=True)
+    (root / "usr/sbin").mkdir(parents=True)
+    if sbin:
+        (root / "sbin").symlink_to(sbin)
+    (root / "usr/sbin/init").symlink_to(init)
+    if systemd == "file":
+        (root / "usr/lib/systemd/systemd").write_bytes(b"\x7fELF")
+    elif systemd == "link":
+        (root / "usr/lib/systemd/systemd-real").write_bytes(b"\x7fELF")
+        (root / "usr/lib/systemd/systemd").symlink_to("/usr/lib/systemd/systemd-real")
+    return root
+
+
+def test_fedoras_relative_init_links_pass(tmp_path):
+    from tgos.policy.deployment import init_link_problems, resolve_in_root
+    root = _image(tmp_path)
+    assert init_link_problems(root) == []
+    assert resolve_in_root(root, "sbin/init") == "usr/lib/systemd/systemd"
+
+
+@pytest.mark.parametrize("kw, why", [
+    ({"init": "/usr/lib/systemd/systemd"}, "absolute link"),                     # in the initrd: the initrd's own systemd
+    ({"sbin": "/usr/sbin"}, "absolute link"),
+    ({"init": "../lib/systemd/other"}, "leads to"),
+    ({"init": "../../../../lib/systemd/systemd"}, "above the image's root"),
+    ({"systemd": "missing"}, "not a regular file"),
+    ({"systemd": "link"}, "absolute link"),
+])
+def test_an_init_the_initrd_could_not_check_stops_the_build(tmp_path, kw, why):
+    from tgos.policy.deployment import init_link_problems
+    problems = init_link_problems(_image(tmp_path, **kw))
+    assert problems and any(why in p for p in problems), problems
+
+
+def test_a_link_loop_is_a_problem_not_a_hang(tmp_path):
+    from tgos.policy.deployment import init_link_problems
+    root = _image(tmp_path, init="init2")
+    (root / "usr/sbin/init2").symlink_to("init")
+    assert any("more than 16" in p for p in init_link_problems(root))
+
+
+def test_the_image_build_checks_the_init_links():
+    build = (ROOT / "image/build/build.sh").read_text()
+    assert "from tgos.policy.deployment import init_link_problems" in build
+    assert '+ init_link_problems(Path("/"))' in build
+    from tgos.policy.deployment import INIT_NAMES
+    text = (PIN / "tgos-measure-deployment.sh").read_text()
+    assert "for init in " + " ".join(f"/sysroot/{n}" for n in INIT_NAMES) + "; do" in text

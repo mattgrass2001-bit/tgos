@@ -214,7 +214,7 @@ python3 -I -c 'import sys; sys.path.insert(0, "/usr/lib/tgos/src"); from tgos.po
 # which lab/image-build.sh compares with the image's file (lab/release_judge.py judge_build).
 install -d -m 0700 /var/tmp/tgos-initramfs
 { echo "# programs the pin uses (absent ones are named)"
-  for b in lsattr readlink sha256sum /usr/lib/systemd/systemd-pcrextend; do command -v "$b" || echo "absent: $b"; done
+  for b in lsattr readlink sha256sum smartctl /usr/lib/systemd/systemd-pcrextend; do command -v "$b" || echo "absent: $b"; done
   rpm -q dracut e2fsprogs composefs ostree || true; } >/var/tmp/tgos-initramfs/programs.txt 2>&1
 if ! bash "$CTX/image/build/build-initramfs.sh" 2>/var/tmp/tgos-initramfs/dracut.log >"$REPORT_DIR/initramfs-tgos.txt"; then
   set +x
@@ -260,12 +260,15 @@ import os, sys
 from pathlib import Path
 sys.path.insert(0, "/usr/lib/tgos/src")
 from tgos.policy.bootfiles import IMAGES, BootFilesList, check_image_root, image_boot_files
+from tgos.policy.deployment import init_link_problems
 listed = BootFilesList.load("/usr/lib/tgos/data/reference/boot-files.json")
 image = IMAGES[os.environ["TGOS_VARIANT"]]
 for b in image_boot_files(Path("/")):
     print(image, b["kernel_version"], "vmlinuz", b["vmlinuz_sha256"], "authenticode", b["vmlinuz_authenticode_sha256"],
           "initramfs", b["initrd"][0]["sha256"])
-problems = list(listed.skipped) + check_image_root(Path("/"), image, listed)
+# KI-152: the initrd opens the system's init before it measures a pinned word; that is the file systemd runs only while the
+# links stay relative (in the initrd the system is at /sysroot).
+problems = list(listed.skipped) + check_image_root(Path("/"), image, listed) + init_link_problems(Path("/"))
 for p in problems:
     print("boot files:", p, file=sys.stderr)
 print(f"{len(listed)} entries in {listed.source}; {len(problems)} problems")

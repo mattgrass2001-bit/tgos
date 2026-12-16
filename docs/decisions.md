@@ -147,6 +147,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-126](#d-126) | The image build and `tools/bootfiles.py add` refuse a kernel built without an option that a check's PASS takes for granted (module signing, the early lockdown LSM, sysctl, the BPF LSM, both IOMMU drivers, KASLR) | accepted; UNIT; the real configs of 0.1.7, 0.1.8 and the next bases pass | 2026-12-16 |
 | [D-127](#d-127) | A version is released only when the kernel its boot-files entries name has been examined: the early words, the initcalls and the parameter sweep of that very kernel are in `tests/fixtures/kernel/`, so K-6's completeness tests run on it | accepted; UNIT; the kernels of 0.1.6, 0.1.7 and 0.1.8 have them | 2026-12-16 |
 | [D-128](#d-128) | `tgos verify-result --require-met` and `--require-pass CHECK` let a relying party ask for the verdict `met` on a physical TPM and for single checks; a required check counts only as `pass` on a basis the TPM binds, never on the attester's word | accepted; UNIT, also on the real verifier's results for the genuine 0.1.8 boot vectors (VIRTUAL) | 2026-12-16 |
+| [D-129](#d-129) | On protected starts TGOS's initramfs drops `CAP_SYS_RAWIO` from PID 1's bounding set before udev, dracut's hooks and the boot splash, and measures the deployment as pinned only where no process kept it, so K-11's pass shows the IOMMU domain type lock that an `/etc` mask could switch off unseen | accepted; UNIT, lab VM case to come | 2026-12-16 |
 | [D-135](#d-135) | TGOS counts the next starts of the running version at every shutdown with nothing loaded, so that GRUB starts the previous version after four starts that stop before greenboot's check (a Protected Gaming Mode start that cannot check its files) | accepted; UNIT; a VM run pending | 2026-12-16 |
 
 ## Records
@@ -1673,6 +1674,11 @@ Open decisions that only the project's owner can take are not recorded here unti
   (smartctl's own command timeout is 60 s), still holds the capability at the drop: it is recorded as a holder and PM-2
   fails until it ends (fails closed, INV-13). A disk that did not answer is shown as a warning. USB disks are not read
   (their bridges vary). udisks still logs its failures every 10 minutes.
+- **Later:** since [D-129](#d-129) (E-264, `dev`) TGOS's initramfs takes the capability from PID 1's bounding set before
+  udev, so no process in the real root has it. The initramfs then reads the SATA disks itself just before
+  (`tgos-initrd-smart.service` in `99tgos-pin`, the same command, limits and sandbox), and `tgos-disk-health` in the real
+  root judges its answers into the same result file. A `smartctl` left behind is then seen by the deployment's
+  measurement (the start is measured as unpinned) instead of PM-2. **[UNTESTED]** at a real start.
 - **Evidence:** [image/files/usr/libexec/tgos/tgos-disk-health](../image/files/usr/libexec/tgos/tgos-disk-health),
   [tests/test_disk_health.py](../tests/test_disk_health.py); E-124, [record](../evidence/fixes/disk-health/README.md)
   with the independent review. Not yet seen at a real start.
@@ -3482,10 +3488,28 @@ Open decisions that only the project's owner can take are not recorded here unti
     list holds for the image. A release adds its initramfs under its version from a lab build before the release run
     ([build-and-test.md](build-and-test.md#publishing-a-version)); `tools/bootfiles.py --registry` reads TGOS's own layers
     for that (E-257). INV-17 names the initramfs as the one boot file TGOS changes.
-  - Not taken: `CrashAction=reboot`. In E-231 C it made GRUB start the same protected entry again and again (7 rounds in
-    181 s) because no boot counting was armed; the start now stops with systemd's freeze. A TPM that fails every
-    extension restarts the PC in the same loop. GRUB shows its menu each time, so a person can choose General; an
-    unattended PC loops ([KI-151](known-issues.md)). Pairing both with boot counting is the follow-up.
+  - `CrashAction=reboot` in the initrd, since E-262 (`99tgos-pin/tgos-crash-reboot.conf`, installed as
+    `/usr/lib/systemd/system.conf.d/99-tgos-crash-reboot.conf` in the initramfs only; it also says `CrashShell=no`, systemd's
+    default, because the crash shell would be `/bin/sh` from PID 1 without the emergency units' PCR 11 cap). When `/sbin/init` cannot run after
+    the switch (an exchanged composefs image, a file whose fs-verity was taken away; E-231 A), the initrd's systemd
+    restarts the PC instead of freezing. A failed exec of the system's init returns to systemd's `main()`, which calls
+    `freeze_or_exit_or_reboot()` with the initrd's crash action (systemd v262 `src/core/main.c`, `crash-handler.c`).
+    It was first not taken: in E-231 C it made GRUB start the same protected entry again and again (7 rounds in 181 s),
+    because nothing counted the starts. Since [D-135](#d-135) every start is counted, so after four such starts GRUB
+    starts the previous version. A TPM that fails every extension restarts the PC the same way (`FailureAction=reboot-force`).
+    systemd waits 10 s, so its message can be read, and restarts without `sync()`; the initrd has written only to `/run`,
+    and GRUB keeps its count itself. The setting covers every crash of the initrd's PID 1, and General starts too, which use
+    the same initramfs: a General start that fails there now restarts every 10 s instead of freezing, and it is counted
+    like the others. Not covered: a missing `/sbin/init` (`ENOENT`), where systemd starts `/bin/sh` from the system as
+    PID 1 instead (`do_reexecute`); since E-262's review (RC-2, [KI-152](known-issues.md)) `tgos-measure-deployment`
+    measures such a start as `unpinned:init`, because it opens the system's init before it measures a pinned word. Nor a
+    system's own systemd that fails after the switch: it reads the system's configuration, not the initrd's.
+    These still loop, as D-135 says: the first start after an
+    install (nothing counted it yet), a PC whose greenboot check never passes, a fault that the previous version shares
+    (a TPM that refuses every extension, objects without fs-verity that both versions use), and two deployments of one
+    image on the bootc path (an update of kernel parameters). GRUB shows its menu at each restart, so a person can choose
+    General; an unattended PC loops ([KI-151](known-issues.md)). UNIT; the lab repeats E-231 C with counting
+    **[UNTESTED]**.
   - Not taken: `rd.shell=0` or `rd.emergency=reboot`. The cap makes every value extended from an initrd shell one that K-11
     refuses, and the initrd's shell without a password is the base's on every entry.
 - **Consequences:**
@@ -3734,7 +3758,9 @@ Open decisions that only the project's owner can take are not recorded here unti
      root gets control, and root can extend the whole sequence itself. So K-11 also needs: K-10 matched an initrd whose
      `boot-files.json` entry has `pins_deployment: true`, set by hand only after a lab run showed that this initrd
      measures the deployment and stops a protected boot when it cannot (the prototype still measures with `--graceful`:
-     the real D-115 change must not on protected boots); K-6 passes (no `SYSTEMD_FORCE_MEASURE=0`, no masked pcrphase
+     the real D-115 change must not on protected boots), and, since [D-129](#d-129), that it drops `CAP_SYS_RAWIO`
+     before the measurement and measures `unpinned:rawio-holder` when a process keeps it, and, since
+     [KI-152](known-issues.md) (E-262), that it measures `unpinned:init` when the system's init does not open; K-6 passes (no `SYSTEMD_FORCE_MEASURE=0`, no masked pcrphase
      unit); and `systemd.tpm2_measured_os` is on in every reading of the measured line. Changed by E-258 (D-115,
      review B1): measured-OS mode stays off, and K-11 asks instead for the whole word `tgos.mode=protected` in
      systemd's own reading, the condition under which TGOS's units measure.
@@ -4152,7 +4178,8 @@ Open decisions that only the project's owner can take are not recorded here unti
     set. Before, greenboot stopped at "Boot counter exhausted but no rollback trigger set - manual intervention required" and stayed on
     the failing version. Such a version is told and not listed (above).
   - A freeze ends the start only when someone presses the power button, until the initramfs restarts instead of freezing. The audit
-    thread adds `CrashAction=reboot` to 99tgos-pin on top of this (D-115).
+    thread adds `CrashAction=reboot` to 99tgos-pin on top of this (D-115). *Later:* done on `dev` (E-262, UNIT): the initrd restarts,
+    and the restart is counted.
   - Not covered, and still loops: the first start after an install (nothing counted it yet), a PC whose greenboot check never passes,
     and a fault that the previous version shares (a TPM that refuses every extension, ostree objects without fs-verity that both versions
     use). With a count running GRUB keeps starting the previous version (`boot_counter=-1`). The boot menu's General entry is the way
@@ -4181,3 +4208,69 @@ Open decisions that only the project's owner can take are not recorded here unti
   `image/files/usr/lib/systemd/system/tgos-count-next-starts.service`, `image/build/build.sh`, `src/tgos/dashboard/notice.py`,
   `tests/test_unfinalized_trigger.py`, `tests/test_failed_updates.py`, `tests/test_login_notice.py`,
   [record](../evidence/fixes/count-next-starts/README.md).
+
+### D-129
+
+**The IOMMU domain type lock is set in TGOS's initramfs, and K-11 shows it (2026-12-16)**
+
+- **Status:** accepted. UNIT (`tests/test_pin_initrd_scripts.py`, E-264). The lab VM case is to come **[UNTESTED]**.
+- **Context:** on a Protected Gaming Mode start, `tgos-protected-hardening.service` removes `CAP_SYS_RAWIO` from PID 1's
+  capability bounding set right after the switch to the real root. Without that capability, nobody can give an IOMMU
+  group an identity domain at runtime, so a device without a driver, such as a DMA card, cannot read memory past the
+  IOMMU ([R2](threat-model.md); [INV-13](security-invariants.md#inv-13)). Root can mask that unit in the real root's
+  `/etc` for the next start. The verifier then has only the attester's own report (PM-2), and a lying agent reports
+  `ok`. The drop was not measured.
+- **Decision:**
+  - The initrd module `99tgos-pin` gets `tgos-rawio-lock.service`. On starts whose command line has `tgos.mode=protected`
+    in systemd's reading, it writes the same `CapabilityBoundingSet=~CAP_SYS_RAWIO` drop-in into `/run` and runs `systemctl
+    daemon-reexec` in the initrd. It runs before `systemd-udevd`, udev's trigger, dracut's hooks and the boot splash, and
+    it waits for no device.
+  - PID 1 keeps its bounding set through the switch to the real root (execve), and a capability that left the bounding
+    set comes back only with a new boot. So nothing in the real root's `/etc` can undo the drop.
+  - `tgos-measure-deployment` measures the deployment as pinned only where no running thread holds the capability in any
+    of its five sets (bounding, permitted, effective, inheritable, ambient), PID 1 included, and the kernel's usermode
+    helpers do not get it. Otherwise it measures `tgos-deployment:unpinned:rawio` or `:rawio-holder` and logs which
+    thread held it. Kernel threads and ended threads are skipped, a set that cannot be read counts as the capability, and
+    the scan runs twice, so the child of a process that ended during the first pass is seen in the second.
+  - Only the pinned initrd's own programs have run when the scan runs, so it looks for an honest process started before
+    the lock, not for one that hides.
+  - Every later process descends from one that was checked, and the usermode helpers are covered by their own set. So
+    K-11's pass shows that, from the measurement to the end of this boot, no process gets the capability that the kernel
+    asks for before it changes an IOMMU group's type.
+  - A failed drop does not stop the start: the real root's unit tries again, and K-11 shows the deployment as unpinned.
+  - Every boot-files entry marked `pins_deployment` must come from an initramfs with this check. K-11 cannot tell the
+    difference, because the pinned word is the same, so this is a rule for the lab run that sets the mark (D-121's point
+    4 names it). No entry is marked yet.
+- **Why:** the initramfs is TGOS's own and K-10 identifies it by its PCR 9 digest, while the real root's `/etc` is
+  measured nowhere. The check sits in the measurement that K-11 already reads, so the verifier needs no new rule and no
+  new PCR 11 word.
+- **Rejected alternatives:**
+  1. A PCR 11 word of its own for the lock. An early word needs the TPM device, which needs udev, which must start after
+     the drop (an ordering cycle). A late word changes K-11's sequence for every verifier.
+  2. Only the drop-in in `/run`, read by the real root's PID 1. A drop-in of the same name in `/etc` masks it, and a later
+     one gives the capability back.
+  3. The drop in the initrd's own `system.conf`. General and protected starts share one initramfs, and General keeps
+     stock behaviour ([D-009](#d-009)).
+  4. PM-2 on a measured basis now. K-11 is shown and not counted ([D-121](#d-121)), and no published initrd passes it.
+     PM-2 stays as it is until K-11 counts.
+- **Consequences:**
+  - The boot splash (`plymouthd`), which lives on into the real root, now starts without the capability. That removes
+    PM-2's one regular holder, once a lab run shows it.
+  - Programs in the initrd that send raw SCSI or ATA commands lose them on protected starts. udev in the real root
+    already runs without them there. udev's `ata_id` in the initrd may then give SATA disks no serial, and so no
+    `/dev/disk/by-id/ata-*` names there **[UNTESTED]**. The protected entry names its root by UUID or label (D-125).
+  - The health of SATA disks ([D-056](#d-056)) can no longer be read in the real root: `tgos-disk-health` there has no
+    capability either. So the initrd reads it just before the lock (`tgos-initrd-smart.service`, the same `smartctl`
+    command, limits and sandbox as D-056's unit), its answers go to `/run/tgos-initrd-smart`, and `tgos-disk-health` in
+    the real root judges them and writes the same result file (found in the release thread's review of PR 178). The disks
+    are there before udev: `ahci`, `libata` and `sd_mod` are built into the kernel, and the kernel ends its asynchronous
+    probing before it runs the initrd's init. A disk behind a controller that only udev loads is not read ("unknown"). The
+    reads delay udev and the boot splash, at most about 12.5 s when disks do not answer. A `smartctl` left waiting in the
+    kernel still holds the capability when the deployment is measured, so the start is measured as unpinned (fails closed).
+    **[UNTESTED]** in a VM and on a PC.
+  - The real root's `tgos-protected-hardening.service` finds the capability gone and records "not needed (already
+    dropped)". Its self-test, its sysctl and its result file are unchanged.
+  - The remote residual of R2 closes when K-11 counts.
+- **Evidence:** E-264, [tests/test_pin_initrd_scripts.py](../tests/test_pin_initrd_scripts.py),
+  [record](../evidence/fixes/initrd-rawio-lock/README.md).
+
