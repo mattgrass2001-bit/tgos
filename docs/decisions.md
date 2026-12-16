@@ -131,7 +131,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-110](#d-110) | At the login, one desktop notice says that greenboot took an update back, or that GRUB started the previous version instead of it | accepted | 2026-12-15 |
 | [D-111](#d-111) | `ujust tgos-updates status` says in words what updates do on this PC, and changes nothing | accepted; UNIT | 2026-12-15 |
 | [D-112](#d-112) | TGOS starts greenboot's count of starts at the shutdown that writes an update into the boot menu, so that a first start that never reaches the health check is counted too | accepted; UNIT; VIRTUAL (E-204, one lab VM run); not on a PC | 2026-12-15 |
-| [D-113](#d-113) | Where greenboot is installed, only greenboot's health check says that a start went well: Fedora's two-minute boot-success timer does not run | accepted; UNIT, VM run pending | 2026-12-15 |
+| [D-113](#d-113) | Where greenboot is installed, only greenboot's health check says that a start went well: Fedora's two-minute boot-success timer does not run | accepted; UNIT; VIRTUAL (E-207); not on a PC | 2026-12-15 |
 | [D-114](#d-114) | The installer ISO gets Fedora's graphics firmware through bootc-image-builder's own definitions, copied byte for byte with three packages added (a fourth since E-272), and its build stops when the firmware is not in the ISO | accepted; UNIT, the lab's first build and a VM run pending | 2026-12-16 |
 | [D-115](#d-115) | Pin the deployment on protected boots with TGOS's own initramfs: fs-verity required and the composefs digest measured into PCR 11 between systemd's initrd barriers (option B of the feasibility note) | proposed; THEORETICAL, the VM prototype decides | 2026-12-15 |
 | [D-116](#d-116) | Do not take systemd's signed TPM reports as attestation input now: systemd 262 has no nonce, leaves PCRs 6, 8 and 10 out and does not bind its key to the EK; look again when the base has systemd 263 | accepted; THEORETICAL (source read) | 2026-12-16 |
@@ -2927,7 +2927,7 @@ Open decisions that only the project's owner can take are not recorded here unti
      as a unit that never runs, so the rule would need more states and more code for nothing that the plain rule loses.
 - **Consequences:**
   - Nothing that TGOS's boot menu reads is lost where greenboot runs: a passing check writes 1. On a PC with a read-only `/boot`
-    (`bootc install` mounts it so), where `grub2-set-bootflag` cannot write, the service ends as skipped instead of failed at each login.
+    (`bootc install` mounts it so), where `grub2-set-bootflag` cannot write, the service ends as skipped instead of failed at a login while `boot_success` is 0 (a count, a failed check); where it is already 1 it also succeeded without writing before (E-207 run 1).
   - A start whose check is stuck while a desktop works is counted, like a hang; after four such starts the previous version starts
     (D-112). An older version whose check never passes after a count ended is no longer sent back to the left version by a login.
   - Owner-made state (THEORETICAL): if a person turns greenboot's check off after it passed in a start, and an update loads in that
@@ -2935,8 +2935,8 @@ Open decisions that only the project's owner can take are not recorded here unti
     check that passed in the same start, so a PC whose check is off gets no new count.
   - A drop-in that a person or an administrator adds later (`/etc`, `/run`, a home directory) can reset the condition: it is a default,
     not a lock. Helper scripts that a unit runs are not looked at by the build.
-  - **[UNTESTED]** in a VM and on a PC: the record names a lab case.
-- **Evidence:** E-227; `image/files/usr/lib/systemd/user/grub-boot-success.service.d/20-tgos-greenboot.conf`, `image/build/build.sh`,
+  - Seen in a lab VM (E-207, VIRTUAL, [record](../evidence/fixes/boot-success-timer/vm-e207/README.md)); **[UNTESTED]** on a PC and during an actual count.
+- **Evidence:** E-227, E-207 ([lab run](../evidence/fixes/boot-success-timer/vm-e207/README.md)); `image/files/usr/lib/systemd/user/grub-boot-success.service.d/20-tgos-greenboot.conf`, `image/build/build.sh`,
   `tests/test_boot_success_timer.py`, [record](../evidence/fixes/boot-success-timer/README.md),
   [review](../evidence/fixes/boot-success-timer/review.md).
 

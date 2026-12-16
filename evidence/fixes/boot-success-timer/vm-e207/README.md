@@ -2,7 +2,8 @@
 
 The lab case that E-227's record names ([record](../README.md), "Not shown"). Level: **VIRTUAL**: three runs in the lab VM `tgos-dev`,
 reverted to its snapshot `m6-protected-0.1.8` before each run. The cases that count are run 2's A and B and run 3's B-ro, one run each.
-**A: 6 of 6 checks, B: 6 of 6, B-ro: 5 of 5.**
+**A: 6 of 6 checks, B: 6 of 6, B-ro: 5 of 5.** An independent review of these records found 13 points, all confirmed and changed
+([review.md](review.md)).
 
 ## The images and the VM
 
@@ -16,12 +17,20 @@ reverted to its snapshot `m6-protected-0.1.8` before each run. The cases that co
 - The VM followed each image from the lab registry (`registry.tgos.lab:5000/tgos:e207-a` and `:e207-b`, signed with the lab's update
   key, the same way as `lab/count-starts-test.sh`), with `bootc switch` and a restart. The script checks the booted digest after every
   restart. The lab user `tgos` has no linger.
-- **`/boot` in this VM is read-only:** its `/etc/fstab` line is `UUID=... /boot auto ro 0 0` (as `bootc install` writes it), and
-  `findmnt` says `ro,relatime`. greenboot remounts it read-write for its own writes. The development PC is the same: its greenboot lines
-  say "Initial /boot mount state: ro", "Remounting /boot as rw for operation" (E-205,
-  [greenboot.txt](../../first-start-report/baseline-0.1.7/raw/greenboot.txt)).
+- **`/boot` in this VM, in these starts, is read-only:** its `/etc/fstab` line is `UUID=... /boot auto ro 0 0` (as `bootc install`
+  writes it), and `findmnt` says `ro,relatime`. greenboot remounts it read-write for its own writes. It is not always so: in the same VM,
+  greenboot found `/boot` already read-write at the first start of 0.1.8 on the rpm-ostree path (a package layered,
+  [layered-update.txt](../../../M5/0.1.8/layered-update/layered-update.txt), line 474: "Initial /boot mount state: rw", "/boot is
+  already rw; no remount needed"), and at the shutdown after an update was loaded (E-204). The cause was not read. On the development
+  PC, at the health check of one 0.1.7 start, greenboot found `/boot` read-only and put it back so (E-205,
+  [greenboot.txt](../../first-start-report/baseline-0.1.7/raw/greenboot.txt)); its `fstab`, and its state after an update is loaded or
+  at an update's first start, were not read.
 
-## How a case runs ([e207.sh](e207.sh), reviewed before its first run: [review-script.md](review-script.md))
+## How a case runs
+
+[e207.sh](e207.sh). Its first draft was reviewed before run 1 ([review-script.md](review-script.md)), and 7 points were changed, which
+gave [e207-run1.sh](e207-run1.sh). The `/boot` remounts and case B-ro were added after run 1 and were not reviewed: B-ro's failure
+and `/boot`'s state during its login are read from the printed lines, not checked by the script.
 
 As root over ssh: `mount -o remount,rw /boot`, `grub2-editenv - set boot_success=0`, and for B-ro `mount -o remount,ro /boot` again.
 Then 40 s without a login, so that the lab user's manager stops. Then one ssh login of the lab user that stays 200 s. Its first lines
@@ -39,19 +48,20 @@ greenboot's value (1) and `/boot` is read-only again.
 
 So, in a VM:
 - The drop-in does what D-113 says: the service is skipped where greenboot is installed, and the flag stays as it was.
-- Without the drop-in, the timer writes `boot_success=1` two minutes into an ssh login, when `/boot` is writable. That is KI-117's harm,
-  seen for the first time.
-- With `/boot` read-only, as `bootc install` mounts it in this VM and on the development PC, the timer cannot write at all: it fails
-  each time (a failed user unit). So on such a PC KI-117 can happen only while `/boot` is read-write, for example while greenboot's own
-  remount lasts.
+- Without the drop-in, the timer writes `boot_success=1` two minutes into an ssh login, when `/boot` is writable: the write behind
+  KI-117, seen (0 to 1). It was not during a count (root had set 0 by hand); a count ended this way was not seen.
+- with `/boot` read-only the timer cannot write: when `boot_success` is 0 the unit fails ("Read-only file system", run 3); when it is already 1 `grub2-set-bootflag` exits 0 without writing and the unit ends "Finished" (run 1's control). So KI-117 can happen only while `/boot` is read-write: during greenboot's own remount, and in starts where `/boot` is
+  read-write for another reason (above).
 
 ## The runs that did not count
 
 - **Run 1** ([e207-run1.log](e207-run1.log), [e207-run1.sh](e207-run1.sh)): RESULT FAIL, 13 of 17, because the script did not know that
   `/boot` is read-only. `grub2-editenv` could not write 0 ("Read-only file system"). The rest was seen all the same: the drop-in's skip
-  line, and the control's "Finished". In the control `boot_success` was 1 before and after, so that check showed nothing.
-- **Run 2** stopped in case B-ro at 03:43 UTC, when the owner needed the PC (the trap stopped the VM; RESULT "stopped early"). Cases A
-  and B of run 2 had ended. Run 3 ran case B-ro alone at 13:33 UTC, with the same functions.
+  line, and the control's "Finished" with `Result=success` on a read-only `/boot` while `boot_success` was already 1: `grub2-set-bootflag`
+  returns 0 before writing when the flag is already set ([source](../sources/fedora-45-grub-set-bootflag.c), lines 185 to 186).
+- **Run 2** stopped during case B-ro's login when the owner needed the PC (about 03:43 UTC, from the hand-off; the log's last time is
+  03:39:26). The trap printed its RESULT line ("stopped early"); the log does not show the VM's stop, which the pause's own check saw
+  (no QEMU left). Cases A and B of run 2 had ended. Run 3 ran case B-ro alone at 13:33 UTC, with the same functions.
 
 ## Not shown
 
