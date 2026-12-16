@@ -36,7 +36,9 @@ install() {
         inst_simple "$moddir/tgos-pcr-cap.conf" "$systemdsystemunitdir/$u.service.d/tgos-pcr-cap.conf"
     done
     # 98ostree copied the image's prepare-root.conf (verity); the initrd keeps the base's 'yes' for General boots.
-    install -D -m 0644 "$moddir/prepare-root-initrd.conf" "$initdir/usr/lib/ostree/prepare-root.conf"
+    # `command`: inside this function a bare `install` is this function itself (third CI build of PR 130: endless
+    # recursion, dracut's bash died with a segmentation fault).
+    command install -D -m 0644 "$moddir/prepare-root-initrd.conf" "$initdir/usr/lib/ostree/prepare-root.conf"
     rm -f "$initdir/etc/ostree/prepare-root.conf"
     $SYSTEMCTL -q --root "$initdir" add-wants initrd-root-fs.target tgos-pin-config.service
     $SYSTEMCTL -q --root "$initdir" add-wants initrd.target tgos-measure-deployment.service

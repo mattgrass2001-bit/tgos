@@ -197,13 +197,14 @@ python3 -I -c 'import sys; sys.path.insert(0, "/usr/lib/tgos/src"); from tgos.po
   rpm -q dracut fsverity-utils composefs ostree || true; } >"$REPORT_DIR/initramfs-programs.txt" 2>&1
 if ! bash "$CTX/image/build/build-initramfs.sh" tgos 2>"$REPORT_DIR/initramfs-tgos.log" >"$REPORT_DIR/initramfs-tgos.txt"; then
   set +x
-  echo "## TGOS initramfs build FAILED; section 0 said: $(tail -n 1 "$REPORT_DIR/initramfs-reproducible.txt")"
+  echo "## TGOS initramfs build FAILED; section 0 (the base's initramfs, then its rebuild) said:"
+  cat "$REPORT_DIR/initramfs-reproducible.txt"
   cat "$REPORT_DIR/initramfs-programs.txt"
   grep -E 'dracut\[(E|F|W)\]|rror|cannot|No such' "$REPORT_DIR/initramfs-tgos.log" | head -n 20 | cut -c1-300
   echo "## end of the dracut log"; tail -n 25 "$REPORT_DIR/initramfs-tgos.log" | cut -c1-300
   exit 1
 fi
-cat "$REPORT_DIR/initramfs-programs.txt" "$REPORT_DIR/initramfs-tgos.txt"
+cat "$REPORT_DIR/initramfs-reproducible.txt" "$REPORT_DIR/initramfs-programs.txt" "$REPORT_DIR/initramfs-tgos.txt"
 
 BOOT_AFTER=$(boot_path_digest)
 echo "boot path digest before=$BOOT_BEFORE after=$BOOT_AFTER" | tee "$REPORT_DIR/boot-path-digest.txt"
