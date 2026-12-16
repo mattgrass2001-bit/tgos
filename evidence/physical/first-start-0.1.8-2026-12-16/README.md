@@ -32,4 +32,28 @@ machine-id or network name. Its "host name" hits are the word TGOS: the PC's hos
 hits are the board's vendor and model in the status files, which the repository already names (KI-80). `tools/redact.py` counted 0
 user names.
 
-Not done by this report: the dashboard by eye, the attestation by the real TPM (task 3), the monitor's sleep and wake (KI-80).
+## The attestation by the real TPM ([attest/](attest/))
+
+Physical validation step 4, as E-064 did it on 0.1.7 ([record](../first-start-2026-12-10.md)): at 14:46:50 UTC the installed 0.1.8 `tgos
+verifier` ran on this PC as a normal user (`--host 127.0.0.1 --require-physical`, the installed `/usr/lib/tgos/data/tpm-roots`), and
+`sudo tgos attest --verifier http://127.0.0.1:8080 --verifier-key <its key> --json` ran against it.
+
+- **`tgos attest`: exit 0. Verdict `met`, `hardware_trust: physical`, the result authenticated** (`agent_check: authenticated`).
+- **`tgos verify-result`: exit 0**, "signature valid (pinned verifier key) ... signed verdict: met, hardware_trust: physical"
+  ([verify-result.txt](attest/verify-result.txt)), within the result's 10 minutes.
+- The TPM: Intel, model MTP, `tpm_trust: physical`; its certificate chain leads through Intel's ODCA 2 CSME authorities
+  (`platform.ek_chain`). The quote is good (`quote.ok: true`), with the qualified signer matching and enforced.
+- The checks: TPM-1 pass, MB-1 pass, MB-2 pass, SB-1 pass, SB-2 pass, SB-3 pass, SB-4 pass, K-1 pass, K-2 pass, K-3 pass, K-4 pass, K-5 pass, IO-1 pass, IO-2 pass, K-6 pass, K-7 unknown, K-8 pass, K-9 unknown, CPU-1 unknown, PM-1 pass, PM-2 pass, VIRT-1 unknown, MB-3 unknown. The `unknown` ones (SELinux, the sysctls, the CPU's protections, "not a virtual machine", MB-3) are so in
+  every remote result by design: no TPM vouches for them. 0.1.8's result names no release; its boot path is the allowlisted shim and GRUB.
+- [attest-protected.cleaned.json](attest/attest-protected.cleaned.json) is the result with these cut, because they name this TPM or
+  this start: the session id, the EK pseudonym, the AK name, the replayed PCR values, the IMA boot_aggregate, the TPM's reset count,
+  the qualified signer's names, the boot id, and the UUID in the measured command line. Its signature was checked on the original
+  and is left out.
+- The agent made only transient keys: before and after, the TPM's persistent, transient and session handles, its NV indices,
+  `inLockout`, the lockout counter, the boot entries and the EFI boot order were the same (the check of [state-check.sh](state-check.sh)).
+  No attack suite ran. The verifier was stopped and its state folder (its key and the evidence, with the EK certificate) deleted.
+
+With this, roadmap task 3's "met three ways" holds on the development PC for 0.1.8: the status check during the start, `sudo tgos
+status` after the login, and an attestation by its real TPM (PHYSICAL, one start).
+
+Not done: the dashboard by eye, and the monitor's sleep and wake (KI-80).
