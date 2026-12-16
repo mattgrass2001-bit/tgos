@@ -14,7 +14,8 @@ SHA256SUMS (uploaded as it is):
 
 ## The notes
 git show 00df4df39cff02e318fbdab4113e4dce4f86584d:release/notes-0.1.8.md (branch claude/main-iso-published-179737884629659): 30 lines,
-4516 bytes; none of the words PUBDATE, E209TAG, E208LINE in it.
+4516 bytes, sha256 9f8f6e649bd574287c06897baf97a62a4dde2d0c0c5aaa9ea4282c589b7b8061, git blob 9e0310831a6672ea7b08ad087dc1d07a5ee24420;
+none of the words PUBDATE, E209TAG, E208LINE in it.
 
 ## The tag before
 git ls-remote https://github.com/mattgrass2001-bit/tgos refs/tags/v0.1.8 'refs/tags/v0.1.8^{}' (2026-12-16T00:54Z):

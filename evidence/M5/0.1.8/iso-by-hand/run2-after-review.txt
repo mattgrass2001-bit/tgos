@@ -1,0 +1,37 @@
+# Read on iso-hand-win after the review, 2026-12-16 01:43 UTC, as root, output on the serial console (sgdisk is not in the image; lsblk gives the start sectors)
+E208-X-BEGIN
+2026-12-16T01:43:11Z
+sh: line 1: sgdisk: command not found
+NAME       START  SIZE
+vda               112G
+├─vda1      2048  100M
+├─vda2    206848   16M
+├─vda3    239616    8G
+├─vda4 232935424  950M
+├─vda5  17016832    2G
+└─vda6  21211136  101G
+--- /etc/adjtime:
+0.0 0 0.0
+0
+LOCAL
+--- /root/tgos-ks-clock.log:
+TGOS: the new system takes the clock chip for LOCAL, its time zone is America/Chicago
+TGOS: now the installer's clock says 2026-12-16 01:11:47 UTC and the chip says 2026-12-16 01:11:47
+Leap status     : Normal
+TGOS: is the installer's clock right? it comes from the network
+TGOS: the chip says 2026-12-15 19:11:48 now, as the new system expects it
+               Local time: Tue 2026-12-15 19:43:11 CST
+           Universal time: Wed 2026-12-16 01:43:11 UTC
+                 RTC time: Tue 2026-12-15 19:43:11
+                Time zone: America/Chicago (CST, -0600)
+System clock synchronized: yes
+              NTP service: active
+          RTC in local TZ: yes
+ 
+Warning: The system is configured to read the RTC time in the local time zone.
+         This mode cannot be fully supported. It will create various problems
+         with time zone changes and daylight saving time adjustments. The RTC
+         time is never updated, it relies on external facilities to maintain it.
+         If at all possible, use RTC in UTC by calling
+         'timedatectl set-local-rtc 0'.
+E208-X-END
