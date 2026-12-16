@@ -150,7 +150,7 @@ On `dev` at or after this change (and E-272), as one VM at a time within the lab
 4. **Later, on a real PC (owner):** the interactive ISO starts without "GPU failed to initialize" and at the screen's own
    resolution.
 
-*Later, 2026-12-16:* steps 1 to 3 were run ([lab record](lab/README.md)): A equals B apart from the random FAT volume serial of the
+*Later, 2026-12-16:* steps 1 to 3 were run (E-283, [lab record](lab/README.md)): A equals B apart from the random FAT volume serial of the
 ISO's EFI boot image, and the
 positive control with the four lines differs; both ISOs passed `check_installer_firmware` (ISO +7.6 %, initrd.img 269,867,276 bytes,
 install.img 1,372,766,208); the initrd's MediaTek driver is `mt7921s` only; the unattended install worked in a VM and `tgos status`

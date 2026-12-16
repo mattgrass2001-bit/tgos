@@ -1,7 +1,7 @@
 # Review of the installer firmware lab records (2026-12-16)
 
-One reviewer, read-only; a verifier tried to refute each finding. 7 findings, all confirmed; 6 changed, and finding 6 (the lab
-run needs a row of its own) waits for an experiment number from the release thread.
+One reviewer, read-only; a verifier tried to refute each finding. 7 findings, all confirmed, all changed; finding 6 gave the lab run
+its own row, E-283 (the number from the release thread).
 
 | # | Severity | Where | Finding | Verifier |
 |---|---|---|---|---|
