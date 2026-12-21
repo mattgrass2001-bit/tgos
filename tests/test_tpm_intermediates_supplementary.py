@@ -34,6 +34,9 @@ from tgos.tpm import structures as s  # noqa: E402
 
 ROOTS = REPO / "data" / "tpm-roots"
 FETCHED = "2026-12-16"
+# The tool judges a CA on its fetch date, and the verifier on the day of the run: throw-away certificates start before
+# the fixed fetch date, so they are valid on both, whatever day the tests run (they failed from 2026-12-18 on).
+FETCHED_AT = dt.datetime(2026, 12, 16, tzinfo=dt.timezone.utc)
 DER = serialization.Encoding.DER
 NOW = dt.datetime.now(dt.timezone.utc)
 EK_EKU = x509.ObjectIdentifier("2.23.133.8.1")
@@ -168,7 +171,7 @@ def _cert(subject, issuer, pub, signer, *, ca=True, key_usage=None, eku=None, pa
           not_before=None, not_after=None, san=False):
     b = (x509.CertificateBuilder().subject_name(_name(subject)).issuer_name(_name(issuer)).public_key(pub)
          .serial_number(x509.random_serial_number())
-         .not_valid_before(not_before or NOW - dt.timedelta(days=1))
+         .not_valid_before(not_before or FETCHED_AT - dt.timedelta(days=1))
          .not_valid_after(not_after or NOW + dt.timedelta(days=3650)))
     if ca is not None:
         b = b.add_extension(x509.BasicConstraints(ca=ca, path_length=pathlen), critical=True)
@@ -309,9 +312,9 @@ def test_refuses_a_ca_with_dice_evidence(world):
 
 def test_refuses_a_ca_outside_its_dates_on_the_fetch_date(world):
     root, k = world
-    _refused(root, _ica(k, not_before=NOW - dt.timedelta(days=900), not_after=NOW - dt.timedelta(days=400))[1],
+    _refused(root, _ica(k, not_before=FETCHED_AT - dt.timedelta(days=900), not_after=FETCHED_AT - dt.timedelta(days=400))[1],
              "not currently valid")
-    _refused(root, _ica(k, not_before=NOW + dt.timedelta(days=30))[1], "not currently valid")
+    _refused(root, _ica(k, not_before=FETCHED_AT + dt.timedelta(days=30))[1], "not currently valid")
 
 
 def test_refuses_a_fingerprint_that_does_not_match(world):
@@ -334,7 +337,7 @@ def _day(t: dt.datetime) -> dt.datetime:
 
 def test_refuses_a_duplicate_by_hash_and_by_key(world):
     root, k = world
-    nb, na = _day(NOW - dt.timedelta(days=1)), _day(NOW + dt.timedelta(days=3650))
+    nb, na = _day(FETCHED_AT - dt.timedelta(days=1)), _day(NOW + dt.timedelta(days=3650))
     ik, _ = _ica(k)
     ica = _cert("Test Issuing CA 087", "Test Vendor Root", ik.public_key(), k, key_usage=_ku(True), not_before=nb,
                 not_after=na)
@@ -380,7 +383,7 @@ def test_refuses_a_ca_under_an_anchor_that_is_not_valid_on_the_fetch_date(tmp_pa
     root = _without_e232(tmp_path)
     k = ec.generate_private_key(ec.SECP256R1())
     anchor = _cert("Old Vendor Root", "Old Vendor Root", k.public_key(), k, key_usage=_ku(True),
-                   not_before=NOW - dt.timedelta(days=4000), not_after=NOW - dt.timedelta(days=10))
+                   not_before=FETCHED_AT - dt.timedelta(days=4000), not_after=FETCHED_AT - dt.timedelta(days=10))
     p = root / "physical" / "test" / "old-root.crt"
     p.parent.mkdir(parents=True)
     p.write_bytes(anchor.public_bytes(DER))
