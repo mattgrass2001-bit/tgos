@@ -1,0 +1,27 @@
+● tgos-verity-migrate.timer - TGOS: give the deployment's files fs-verity once the start has finished (D-115, E-263)
+     Loaded: loaded (/usr/lib/systemd/system/tgos-verity-migrate.timer; static)
+     Active: active (running) since Wed 2026-12-16 23:12:38 UTC; 1min 56s ago
+ Invocation: 1050092af2e44b9c8def0781b5d2bd9e
+    Trigger: n/a
+   Triggers: ● tgos-verity-migrate.service
+       Docs: file:///usr/share/doc/tgos/image-README.md
+
+Dec 16 23:12:38 tgos systemd[1]: Started tgos-verity-migrate.timer - TGOS: give the deployment's files fs-verity once the start has finished (D-115, E-263).
+
+● tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)
+     Loaded: loaded (/usr/lib/systemd/system/tgos-verity-migrate.service; static)
+    Drop-In: /usr/lib/systemd/system/service.d
+             └─10-timeout-abort.conf
+     Active: active (running) since Wed 2026-12-16 23:14:28 UTC; 6s ago
+ Invocation: c02a8028dd6d48dcb1b59bee56dd4951
+TriggeredBy: ● tgos-verity-migrate.timer
+       Docs: file:///usr/share/doc/tgos/image-README.md
+   Main PID: 7105 (tgos-verity-mig)
+      Tasks: 1 (limit: 6692)
+     Memory: 512M (high: 512M, available: 0B, peak: 512.4M)
+        CPU: 1.310s
+     CGroup: /system.slice/tgos-verity-migrate.service
+             └─7105 /usr/bin/python3 -I /usr/libexec/tgos/tgos-verity-migrate
+
+Dec 16 23:14:28 tgos systemd[1]: Starting tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+Dec 16 23:14:28 tgos systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).

@@ -12,6 +12,7 @@ set -u
 MODE=$1; V=/var/lib/e231-11; B=$(tr -d - </proc/sys/kernel/random/boot_id)
 N=$(( $(find $V -mindepth 1 -maxdepth 1 -type d | wc -l) + 1 )); O=$V/$N-$B; mkdir -p $O; sync $V
 up() { cut -d' ' -f1 /proc/uptime; }
+now() { cut -d. -f1 /proc/uptime; }   # whole seconds of uptime: not bash's SECONDS, which follows the wall clock (a fresh install's clock is set forward by an hour during its first start, step 9)
 say() { local m="E231WATCH $MODE start $N uptime $(up): $*"; echo "$m" >>$O/timeline.log; sync $O/timeline.log; echo "$m" >/dev/console; [[ -c /dev/ttyS0 ]] && echo "$m" >/dev/ttyS0 2>/dev/null; }
 act() { echo "uptime $(up): $*" >>$O/actions.log; sync $O/actions.log; }
 timed() {  # NAME CMD...: runs CMD, writes its output to NAME.out and "NAME: rc, seconds" to actions.log
@@ -44,8 +45,8 @@ walk_actions() {
   readtest walk /usr/lib64/libQt6WebEngineCore.so.6.11.2 &
   wait; [[ $MODE == A1 || $MODE == B1 || $MODE == B1R ]] && ppd_switch walk; act "the walk's checks end"; }
 say "begins (records in $O)"
-last=""; phase=none; wdone=0; pdone=0; walk_since=""; wpid=""; ppid=""; seen=0; t0=$SECONDS; lastwb=0; pc_first=""; pc_last=""; fast=0
-while (( SECONDS - t0 < 1800 )); do
+last=""; phase=none; wdone=0; pdone=0; walk_since=""; wpid=""; ppid=""; seen=0; t0=$(now); lastwb=0; pc_first=""; pc_last=""; fast=0
+while (( $(now) - t0 < 1800 )); do
   s=$(systemctl show -p Id,ActiveState,Result,LastTriggerUSecMonotonic tgos-verity-migrate.timer tgos-verity-migrate.service greenboot-healthcheck.service tuned.service tuned-ppd.service 2>/dev/null \
       | awk -F= '/^Id=/{id=$2} /^ActiveState=/{a[id]=$2} /^Result=/{r[id]=$2} /^LastTriggerUSecMonotonic=/{if ($2 != "0") tr=$2}
         END{printf "timer %s; migrate %s/%s; greenboot %s/%s; tuned %s; tuned-ppd %s", (tr ? "fired" : "waiting"), a["tgos-verity-migrate.service"], r["tgos-verity-migrate.service"], a["greenboot-healthcheck.service"], r["greenboot-healthcheck.service"], a["tuned.service"], a["tuned-ppd.service"]}')
@@ -54,10 +55,10 @@ while (( SECONDS - t0 < 1800 )); do
   elif [[ $s == *"migrate active"* || $s == *"migrate activating"* ]]; then phase=program; else phase=none; fi
   cur="$s; phase $phase; system $(systemctl is-system-running 2>/dev/null)"
   [[ $cur != "$last" ]] && { echo "uptime $(up): $cur" >>$O/timeline.log; sync $O/timeline.log; last=$cur; }
-  [[ $phase != none ]] && { seen=1; (( SECONDS - lastwb >= 2 )) && { wb "$phase"; lastwb=$SECONDS; }; }
+  [[ $phase != none ]] && { seen=1; (( $(now) - lastwb >= 2 )) && { wb "$phase"; lastwb=$(now); }; }
   [[ $phase == post-copy ]] && { [[ -z $pc_first ]] && pc_first=$(up); pc_last=$(up); }
-  if [[ $phase == program ]]; then [[ -z $walk_since ]] && walk_since=$SECONDS; else walk_since=""; fi
-  if (( wdone == 0 )) && [[ -n $walk_since ]] && (( SECONDS - walk_since >= 3 )) && [[ $MODE != A2 ]]; then wdone=1; walk_actions & wpid=$!; fi
+  if [[ $phase == program ]]; then [[ -z $walk_since ]] && walk_since=$(now); else walk_since=""; fi
+  if (( wdone == 0 )) && [[ -n $walk_since ]] && (( $(now) - walk_since >= 3 )) && [[ $MODE != A2 ]]; then wdone=1; walk_actions & wpid=$!; fi
   if [[ $phase == post-copy ]] && (( pdone == 0 )) && [[ $MODE == A2 || $MODE == B1 ]]; then pdone=1; say "post-copy is running: the power profile switch"; ppd_switch post-copy & ppid=$!; fi
   if [[ $MODE == A1 || $MODE == B1R ]] && [[ -n $wpid ]] && ! kill -0 $wpid 2>/dev/null; then
     if [[ $phase == program ]]; then
@@ -69,7 +70,7 @@ while (( SECONDS - t0 < 1800 )); do
   if [[ $phase == none ]] && [[ $s != *"migrate active"* && $s != *"migrate activating"* ]] && { (( seen )) || [[ $s == "timer fired"*"migrate inactive"* || $s == "timer fired"*"migrate failed"* ]]; } \
      && [[ $(systemctl show -p ExecMainStartTimestampMonotonic --value tgos-verity-migrate.service) != 0 ]] && [[ -z $(systemctl list-jobs --no-legend tgos-verity-migrate.service 2>/dev/null) ]]; then
     (( seen )) || act "the timer fired and the service is inactive without a phase seen: the migration had nothing to do, or ended between two samples"
-    act "post-copy: ${pc_first:+first seen at uptime $pc_first, last seen at $pc_last}${pc_first:-not seen}; the power-profile switch during it: $( (( pdone )) && echo started || echo not done)"
+    act "post-copy: $([[ -n $pc_first ]] && echo "first seen at uptime $pc_first, last seen at $pc_last" || echo "not seen"); the power-profile switch during it: $( (( pdone )) && echo started || echo not done)"
     [[ $MODE == A2 || $MODE == B1 ]] && (( pdone == 0 )) && say "post-copy was not caught: no power-profile switch during it"
     [[ -n $ppid ]] && wait $ppid; [[ -n $wpid ]] && wait $wpid
     if [[ $s == *"migrate inactive/success"* ]] && [[ $MODE != A1 ]]; then

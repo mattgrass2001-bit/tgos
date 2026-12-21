@@ -1,0 +1,5 @@
+E231WATCH A1 start 1 uptime 15.07: begins (records in /var/lib/e231-11/1-3451293e9c984c7cb32f7142179de0af)
+uptime 15.12: timer waiting; migrate inactive/success; greenboot active/success; tuned active; tuned-ppd active; phase none; system running
+uptime 120.04: timer fired; migrate activating/success; greenboot active/success; tuned active; tuned-ppd active; phase program; system running
+uptime 120.15: timer fired; migrate active/success; greenboot active/success; tuned active; tuned-ppd active; phase program; system running
+E231WATCH A1 start 1 uptime 126.44: reboot now: the walk is running (timer fired; migrate active/success; greenboot active/success; tuned active; tuned-ppd active; phase program; system running)

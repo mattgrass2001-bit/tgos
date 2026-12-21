@@ -9,7 +9,7 @@
 #     A3: a protected start: the word, verity=require, every object's and the .cfs's fs-verity, ostree admin status, bootc status.
 #     Afterwards a snapshot (e231-11-after-a) for the E-273 case.
 #   Run B (PART=B): the build's LAB unattended ISO (this checkout's lab/image-iso.sh, a new folder; never published; deleted at the
-#     end), installed into a NEW VM e231-fix; B1, its first start (after MokManager): the watcher (B1) as A1 and A2 together, without
+#     end), installed into a NEW VM (BVM, e231-fix; the second try e231-fix2); B1, its first start (after MokManager): the watcher (B1) as A1 and A2 together, without
 #     a reboot (B1R: with the reboot, if A1's walk ended too early); B2: as A3, and kernel_check.py (PR 177's) in the VM.
 #   Every start: the time from the start to the first ssh login, e231-collect10.sh (fast early, full at the end), the journal's
 #   timeline (kernel start, greenboot's end and result, TuneD, the timer, bootc and rpm-ostree calls, timeouts, core dumps).
@@ -104,7 +104,7 @@ first_login A3 "$b" || exit 1
 vssh 'timeout 300 systemctl is-system-running --wait' 2>&1 | tail -1
 vssh 'sudo bash -s' <$CX >$EV/A3-collect.txt 2>&1; grep -qx 'tgos.mode=protected' $EV/A3-collect.txt && grep -q 'verity=require' $EV/A3-collect.txt || echo "!! A3: not protected with verity=require"
 grep -q 'lsattr flags: .*V' $EV/A3-collect.txt && grep -q 'tgos-deployment:composefs-verity:' $EV/A3-collect.txt || echo "!! A3: no V flag on the .cfs, or no composefs-verity word"
-vssh 'sudo python3 -I - /sysroot/ostree' <$VC >$EV/A3-every-object.txt 2>&1; cut -c1-300 $EV/A3-every-object.txt; grep -q "ENODATA" $EV/A3-every-object.txt && echo "!! A3: objects without fs-verity"
+vssh 'sudo python3 -I - /sysroot/ostree' <$VC >$EV/A3-every-object.txt 2>&1; cut -c1-300 $EV/A3-every-object.txt; grep -q "regular objects: .*ENODATA" $EV/A3-every-object.txt && echo "!! A3: objects without fs-verity"
 vssh 'for c in "ostree admin status" "bootc status --format=json" "rpm-ostree status"; do echo "######## timeout 60 $c"; sudo timeout 60 $c; r=$?; echo; echo "rc=$r"; done' >$EV/A3-status-commands.txt 2>&1; grep -E "^(#|rc=)" $EV/A3-status-commands.txt
 vssh 'sudo grub2-editenv list' >$EV/A3-grubenv.txt 2>&1
 vssh 'sudo tar -C /var/lib/e231-11 -cf - .' | { rm -rf $EV/A-watch; mkdir -p $EV/A-watch && tar -C $EV/A-watch -xf -; }; ls $EV/A-watch
@@ -116,7 +116,7 @@ fi
 if [[ $PART == *B* ]]; then
 step "B0. the LAB unattended ISO of $TAG (this checkout's lab/image-iso.sh, --out $OUT); a new VM e231-fix; the install"
 f=$(df -BG --output=avail /srv | tail -1 | tr -dc 0-9); [[ $f -ge 100 ]] || { echo "!! less than 100 GB free"; exit 1; }
-useVM e231-fix; [[ -e $OUT || -d "$(vm_dir $VM)" ]] && { echo "!! $OUT or the VM $VM exists"; exit 1; }
+useVM ${BVM:-e231-fix}; [[ -e $OUT || -d "$(vm_dir $VM)" ]] && { echo "!! $OUT or the VM $VM exists"; exit 1; }
 mkdir -p $OUT; cp $LAB_IMAGES/tgos/lab-console-password $OUT/ && chmod 600 $OUT/lab-console-password
 s=$(date +%s); EVID=$EV/B-iso-evidence bash lab/image-iso.sh --iso-unattended --image $TAG --out $OUT >$EV/B-image-iso.log 2>&1; rc=$?
 echo "image-iso exit $rc after $(( $(date +%s) - s )) s"; [[ $rc == 0 ]] || exit 1; ISO=$(ls $OUT/*-LAB-unattended.iso | head -1); echo "ISO: $(basename $ISO), $(stat -c %s $ISO) bytes"
@@ -146,7 +146,7 @@ first_login B2 "$b" || exit 1
 vssh 'timeout 300 systemctl is-system-running --wait' 2>&1 | tail -1
 vssh 'sudo bash -s' <$CX >$EV/B2-collect.txt 2>&1; grep -qx 'tgos.mode=protected' $EV/B2-collect.txt && grep -q 'verity=require' $EV/B2-collect.txt || echo "!! B2: not protected with verity=require"
 grep -q 'lsattr flags: .*V' $EV/B2-collect.txt && grep -q 'tgos-deployment:composefs-verity:' $EV/B2-collect.txt || echo "!! B2: no V flag on the .cfs, or no composefs-verity word"
-vssh 'sudo python3 -I - /sysroot/ostree' <$VC >$EV/B2-every-object.txt 2>&1; cut -c1-300 $EV/B2-every-object.txt; grep -q "ENODATA" $EV/B2-every-object.txt && echo "!! B2: objects without fs-verity"
+vssh 'sudo python3 -I - /sysroot/ostree' <$VC >$EV/B2-every-object.txt 2>&1; cut -c1-300 $EV/B2-every-object.txt; grep -q "regular objects: .*ENODATA" $EV/B2-every-object.txt && echo "!! B2: objects without fs-verity"
 vssh 'for c in "ostree admin status" "bootc status --format=json" "rpm-ostree status"; do echo "######## timeout 60 $c"; sudo timeout 60 $c; r=$?; echo; echo "rc=$r"; done' >$EV/B2-status-commands.txt 2>&1; grep -E "^(#|rc=)" $EV/B2-status-commands.txt
 vssh 'sudo tee /var/tmp/e231-kernel_check.py >/dev/null' <$SRC/evidence/fixes/verity-unlocked/tools/kernel_check.py
 vssh 'cd /var/tmp && sudo truncate -s 64M e231-kc.img && sudo mkfs.ext4 -q -O verity -b 4096 e231-kc.img && sudo mkdir -p e231-kc && sudo mount -o loop e231-kc.img e231-kc \
