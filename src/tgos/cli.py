@@ -251,6 +251,13 @@ def _signed_verdict(result: dict) -> str:
 # "attester-reported" alone (PM-2) is the attester's word, and "runtime" is a local reading; neither proves a pass.
 TPM_BOUND_BASES = ("measured", "tpm", "measured+attester-reported")
 CHECK_ID = re.compile(r"[A-Z]{1,6}-[0-9]{1,3}")
+RELEASE = re.compile(r"(0|[1-9][0-9]{0,3})\.(0|[1-9][0-9]{0,3})\.(0|[1-9][0-9]{0,3})")   # ASCII digits, no leading zeros
+
+
+def _release(text) -> tuple[int, int, int] | None:
+    """A TGOS release name ("0.1.9") as numbers to compare, or None for anything else ("dev", "0.1", " 0.1.9")."""
+    m = RELEASE.fullmatch(text) if isinstance(text, str) else None
+    return tuple(int(x) for x in m.groups()) if m else None
 
 
 def _short(value) -> str:
@@ -259,8 +266,35 @@ def _short(value) -> str:
     return text if len(text) <= 40 else text[:37] + "..."
 
 
-def _requirement_problems(result: dict, require_met: bool, require_pass: list[str]) -> list[str]:
-    """What the signed result lacks for --require-met and each --require-pass CHECK (empty when it has all)."""
+def _release_floor_problem(checks: list, floor: str) -> str:
+    """E-266 (D-131): --require-min-release VERSION needs K-10 once, passed on its measured basis, and the kernel and initrd it
+    matched published in VERSION or a later release. An entry that several releases shipped counts by its latest one."""
+    found = [c for c in checks if isinstance(c, dict) and c.get("id") == "K-10"]
+    if len(found) != 1:
+        return f"K-10 is in the result {len(found)} times, and --require-min-release needs it once, passed"
+    k10 = found[0]
+    if k10.get("status") != "pass":
+        return f"--require-min-release needs K-10 passed, and it is {_short(k10.get('status'))}"
+    if k10.get("basis") not in TPM_BOUND_BASES:
+        return f"K-10 passed on the basis {_short(k10.get('basis'))}, which the TPM does not bind (D-023, D-128)"
+    evidence = k10.get("evidence") if isinstance(k10.get("evidence"), dict) else {}
+    matched = evidence.get("matched") if isinstance(evidence.get("matched"), dict) else {}
+    names = matched.get("releases") if isinstance(matched.get("releases"), list) else []
+    want = _release(floor)
+    if want is None:                         # the command line refuses it first (exit 2); a direct caller gets a refusal
+        return f"--require-min-release {_short(floor)} is not a release name"
+    known = sorted({(k, n) for k, n in ((_release(n), n) for n in names) if k is not None})
+    if not known:
+        return f"K-10's match names no release (releases {_short(names)}), so --require-min-release {floor} cannot hold"
+    if known[-1][0] < want:
+        shown = ", ".join(n for _, n in known[-3:]) + (f" (and {len(known) - 3} older)" if len(known) > 3 else "")
+        return f"K-10 matched the kernel and initrd of {shown}, older than the required {floor}"
+    return ""
+
+
+def _requirement_problems(result: dict, require_met: bool, require_pass: list[str], min_release: str | None = None) -> list[str]:
+    """What the signed result lacks for --require-met, each --require-pass CHECK and --require-min-release (empty when it has
+    all)."""
     problems = []
     verdicts = result.get("verdicts") if isinstance(result.get("verdicts"), dict) else {}
     if require_met:
@@ -282,6 +316,10 @@ def _requirement_problems(result: dict, require_met: bool, require_pass: list[st
         elif basis not in TPM_BOUND_BASES:
             problems.append(f"{cid} passed on the basis {_short(basis)}, which the TPM does not bind: the attester's own "
                             "report can add a failure but never prove a pass (D-023, D-128)")
+    if min_release is not None:
+        problem = _release_floor_problem(checks, min_release)
+        if problem:
+            problems.append(problem)
     return problems
 
 
@@ -308,6 +346,8 @@ def cmd_verify_result(args) -> int:
         for cid in require_pass:
             if not CHECK_ID.fullmatch(cid):
                 raise ValueError(f"--require-pass {cid!r:.40} names no check (one id per option, as K-10 or PM-1)")
+        if args.require_min_release is not None and _release(args.require_min_release) is None:
+            raise ValueError(f"--require-min-release {args.require_min_release!r:.40} is not a release name (as 0.1.9)")
         want_challenge = base64.b64encode(bytes.fromhex(args.challenge)).decode() if args.challenge is not None else None
     except (OSError, ValueError) as exc:
         print(f"cannot check {args.file}: {exc}", file=sys.stderr)
@@ -338,17 +378,19 @@ def cmd_verify_result(args) -> int:
         want = getattr(args, flag)
         if want and str(subject.get(key, "")).lower() != want.strip().lower():
             problems.append(f"subject.{key} is {subject.get(key)!r}, expected {want.strip().lower()!r}")
-    problems += _requirement_problems(r, args.require_met, require_pass)
+    problems += _requirement_problems(r, args.require_met, require_pass, args.require_min_release)
     if problems:
         print("signature valid (pinned key) but " + "; ".join(problems) + f"; {_signed_verdict(r)}")
         return 1
     checked = [n for n, v in (("challenge", want_challenge), ("AK name", args.expect_ak_name),
                               ("EK pseudonym", args.expect_ek_pseudonym)) if v]
-    required = (["verdict met on a physical TPM"] if args.require_met else []) + [f"{c} pass" for c in require_pass]
+    required = ((["verdict met on a physical TPM"] if args.require_met else []) + [f"{c} pass" for c in require_pass]
+                + ([f"the kernel and initrd of {args.require_min_release} or later (K-10)"] if args.require_min_release else []))
     # Review RR-1: a check's pass says nothing about the TPM that quoted it (K-10 passes on a software TPM's consistent log)
     verdicts = r.get("verdicts") if isinstance(r.get("verdicts"), dict) else {}
-    tpm_note = (f"; note: hardware_trust is {_short(verdicts.get('hardware_trust'))}, and --require-pass does not ask "
-                "for the TPM (add --require-met)") if (require_pass and not args.require_met
+    asked = " and ".join(o for o, on in (("--require-pass", require_pass), ("--require-min-release", args.require_min_release)) if on)
+    tpm_note = (f"; note: hardware_trust is {_short(verdicts.get('hardware_trust'))}, and {asked} {'do' if ' and ' in asked else 'does'} not ask "
+                "for the TPM (add --require-met)") if ((require_pass or args.require_min_release) and not args.require_met
                                                        and verdicts.get("hardware_trust") != "physical") else ""
     # Review RA4-5 (fourth audit, D-123): a verifier in 'report' mode marks a pseudonym that the quote's qualifiedSigner
     # did not tie to the AK. The key behind it is still in the attesting TPM (it activated the credential), so a match
@@ -453,6 +495,11 @@ def main(argv: list[str] | None = None) -> int:
                         "TPM binds (not 'attester-reported'); repeat for more. It does not ask for the TPM: an unchanged "
                         "TGOS release on its protected entry and a physical TPM is --require-met --require-pass PM-1 "
                         "--require-pass K-10")
+    s.add_argument("--require-min-release", metavar="VERSION",
+                   help="K-10 must have passed, and the kernel and initrd it matched must have been published in TGOS "
+                        "release VERSION (as 0.1.9) or a later one, so a PC started from files that only older releases "
+                        "shipped is refused (a rollback to a known kernel). Files that an older release shares with "
+                        "VERSION pass too. It does not check the deployment (K-11) or ask for the TPM (add --require-met)")
     s.set_defaults(fn=cmd_verify_result)
     from . import bootentries as _be, mode as _mode  # light modules (no third-party imports)
     s = sub.add_parser("mode", help="show or switch the boot mode (Protected Gaming Mode / General developer mode)")

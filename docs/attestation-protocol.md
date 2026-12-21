@@ -329,7 +329,11 @@ on a software TPM's consistent log, so the output names `hardware_trust` when `-
 An unchanged TGOS release, started from its protected entry, on a physical TPM:
 `tgos verify-result FILE --public-key KEY --challenge HEX --require-met --require-pass PM-1 --require-pass K-10`.
 `--require-pass K-11` also asks for the measured deployment, which the verdict does not count yet ([D-121](decisions.md#d-121));
-no published release passes it today.
+no published release passes it today. `--require-min-release VERSION` (E-266, [D-131](decisions.md#d-131)) needs K-10 once,
+passed on such a basis, and the kernel and initrd it matched published in VERSION or a later release (by K-10's
+`evidence.matched.releases`, compared as numbers). A PC started from files that only older releases shipped is refused, so a
+relying party can refuse a rollback to a known kernel without waiting for every verifier's list to withdraw it. Files that
+an older release shares with VERSION pass, and the deployment is not covered (K-11).
 
 **Check basis.** Each check's `basis` says what decided it:
 
@@ -452,7 +456,7 @@ preferably by the TPM reset counter in the signed quote. They never trust `agent
 | Exit code | `tgos attest` | `tgos verify-result` |
 |---|---|---|
 | 0 | met | valid for the pinned key, within its lifetime, every `--challenge`/`--expect-*` matches, and every `--require-*` holds (since 0.1.9) |
-| 1 | not met | signature invalid, expired, no valid `expires_at`, a mismatch, or a `--require-met`/`--require-pass` not met (since 0.1.9) |
+| 1 | not met | signature invalid, expired, no valid `expires_at`, a mismatch, or a `--require-met`/`--require-pass`/`--require-min-release` not met (since 0.1.9) |
 | 2 | error or refusal: verifier unreachable, `400`/`429`/`503`, plain `http` not allowed, wrong pinned key (also one in another base64 spelling), malformed answer (also one that cannot be shown: a missing or non-text field, a key twice, nesting too deep, an unpaired surrogate), any unexpected error | the file cannot be read or is not a signed result (also a key twice in an object, nesting too deep or an unpaired surrogate), or `--challenge`, `--expect-ak-name` or `--expect-ek-pseudonym` is empty (since 0.1.9; before, an empty one was skipped, KI-137), or a `--require-pass` value is not one check's id (since 0.1.9) |
 | 3 | met only on a virtual TPM | not used |
 | 5 | not authenticated: no key pinned | no key pinned |
