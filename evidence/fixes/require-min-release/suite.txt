@@ -1,0 +1,2 @@
+# PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/ bench/tests/   (cloud container, 2026-12-21, E-266 on dev 866747a + E-267 test fix 3a61645)
+7074 passed, 67 skipped in 334.06s (0:05:34)

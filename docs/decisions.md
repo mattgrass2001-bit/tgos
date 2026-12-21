@@ -149,6 +149,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-128](#d-128) | `tgos verify-result --require-met` and `--require-pass CHECK` let a relying party ask for the verdict `met` on a physical TPM and for single checks; a required check counts only as `pass` on a basis the TPM binds, never on the attester's word | accepted; UNIT, also on the real verifier's results for the genuine 0.1.8 boot vectors (VIRTUAL) | 2026-12-16 |
 | [D-129](#d-129) | On protected starts TGOS's initramfs drops `CAP_SYS_RAWIO` from PID 1's bounding set before udev, dracut's hooks and the boot splash, and measures the deployment as pinned only where no process kept it, so K-11's pass shows the IOMMU domain type lock that an `/etc` mask could switch off unseen | accepted; UNIT, lab VM case to come | 2026-12-16 |
 | [D-130](#d-130) | From the initramfs until greenboot's check has passed, a kernel panic restarts the PC after 30 s instead of leaving it stopped, so GRUB's count of failed starts (D-135) goes on by itself; after a passed check the system's own setting comes back | accepted; UNIT, lab VM case to come | 2026-12-16 |
+| [D-131](#d-131) | `tgos verify-result --require-min-release VERSION` lets a relying party refuse a PC whose kernel and initrd (K-10's match) only releases older than VERSION shipped, a rollback to a known kernel, without waiting for every verifier's list to withdraw them | accepted; UNIT | 2026-12-16 |
 | [D-135](#d-135) | TGOS counts the next starts of the running version at every shutdown with nothing loaded, so that GRUB starts the previous version after four starts that stop before greenboot's check (a Protected Gaming Mode start that cannot check its files) | accepted; UNIT; a VM run pending | 2026-12-16 |
 
 ## Records
@@ -4338,3 +4339,46 @@ Open decisions that only the project's owner can take are not recorded here unti
     once and reads "unknown ... or found it asleep" for this start (release thread's review of PR 178).
 - **Evidence:** E-265, [tests/test_panic_restart.py](../tests/test_panic_restart.py),
   [record](../evidence/fixes/panic-restart/README.md).
+
+### D-131
+
+**A relying party can set a release floor for the kernel and the initrd (2026-12-16)**
+
+- **Status:** accepted. UNIT (`tests/test_verify_result_release.py`, E-266), also on the real verifier's signed results for
+  the genuine 0.1.8 boot vectors (a simulated TPM, VIRTUAL vectors; that entry names one release). The published list's
+  entry that 0.1.6 and 0.1.7 shared is tested with its names.
+- **Context:** K-10 accepts the kernel and the initrd of every published TGOS release that is not withdrawn
+  ([D-106](#d-106)). So a PC started from an older release passes, also after a newer release fixed a hole in that kernel.
+  That covers a rollback to an old signed TGOS ([threat-model.md](threat-model.md), "an OLD signed TGOS is given to PCs")
+  and a known-bad signed kernel (BYOVK). An entry's `withdrawn` field refuses it, but only in verifiers that have updated
+  their list, and none is withdrawn yet. K-10's signed evidence already names the matched entry's releases
+  (`matched.releases`).
+- **Decision:** `tgos verify-result --require-min-release VERSION` needs these, and is exit 1 otherwise:
+  - K-10 is in the result exactly once, with the status `pass`, on a basis the TPM binds (as `--require-pass`,
+    [D-128](#d-128)).
+  - At least one name in `matched.releases` is VERSION or later. Names are `N.N.N` with ASCII digits, at most four per part
+    and no leading zeros, and are compared as numbers (0.1.10 is later than 0.1.9). Any other name (a local build, `dev`,
+    a typo) counts for nothing.
+  - A VERSION that is not such a name is exit 2.
+  - The floor is read only after the pinned key, the signature and the lifetime.
+  - Like `--require-pass`, it does not ask for the TPM, and the output says so without `--require-met`.
+- **Why:** the relying party knows which releases it trusts, and the verifier's list knows which files each release
+  shipped. The floor needs no new verifier, no new field and no update of anybody's list. An entry counts by its latest
+  release, because K-10 proves files, not a version. A kernel and initrd that 0.1.8 and 0.1.9 both shipped are 0.1.9's
+  files, and refusing them would refuse 0.1.9 itself.
+- **Rejected alternatives:**
+  1. A floor in the verifier (`tgos verifier --min-release`), so that K-10 fails. The signed verdict would then depend on
+     a setting of the verifier's operator, and two relying parties of one verifier could not differ.
+  2. The deployment's release (K-11) as well. K-11 is shown and not counted ([D-121](#d-121)), and no published release
+     passes it. A floor for it belongs with the decision to count K-11.
+  3. Comparing release names as text. "0.1.10" sorts before "0.1.9".
+- **Consequences:**
+  - The floor says which files started the PC, not which TGOS runs on it. Files that an older release shares with VERSION
+    pass. The system's files are K-11's.
+  - The floor is only as right as the verifier's `data/reference/boot-files.json`. A list without the newer release
+    refuses a good PC (closed). A `releases` list that wrongly names a newer release would admit an old kernel, and the
+    signature does not make the list right. The release steps add a release's name with `tools/bootfiles.py add
+    --release`, from the files of the release's own build ([build-and-test.md](build-and-test.md#publishing-a-version)).
+  - Exit 1 now also means "a floor not met" ([attestation-protocol.md](attestation-protocol.md)).
+- **Evidence:** E-266, [tests/test_verify_result_release.py](../tests/test_verify_result_release.py),
+  [record](../evidence/fixes/require-min-release/README.md).
