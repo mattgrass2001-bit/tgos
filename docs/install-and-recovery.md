@@ -1,5 +1,7 @@
 # Installing, updating and recovering TGOS
 
+**Something broke? Start with the short page [When something goes wrong](when-something-goes-wrong.md).**
+
 > **Development build. Only one physical PC has run TGOS so far** ([physical-validation.md](physical-validation.md)): 0.1.7,
 > installed by hand next to Windows ([record of its first start](../evidence/physical/first-start-2026-12-10.md)).
 > Unless it says otherwise, everything below
@@ -661,6 +663,8 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
 How these updates were tested, and the issues of 0.1.6 with their ways out, are in [§8](#8-how-updates-were-tested-and-issues-of-old-versions).
 
 ## 7. Recovery
+
+A short version for the common problems: [When something goes wrong](when-something-goes-wrong.md).
 
 The bold words say what to do. The firmware setup is explained in §1, the terminal and `sudo` in §3, the boot menu in §5.
 
