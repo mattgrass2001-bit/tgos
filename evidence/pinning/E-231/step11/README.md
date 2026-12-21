@@ -3,8 +3,11 @@
 E-263 (#177) moves `tgos-verity-migrate` to a timer two minutes into the start, after greenboot's check and TuneD, gives the objects
 fs-verity in its own process without ostree's sysroot lock (the walk), and only then runs a short `ostree admin post-copy`. The build:
 `dev`'s head **e921e7f** (#177's squash merge, on 2a1f551 = #174, E-273), built in the lab as `localhost/tgos:pin-e921e7f`
-([build/](build/), [e231-11-build.sh](e231-11-build.sh); `dev`'s image run on GitHub for e921e7f passed). PR 177's files are the same in
-e921e7f as at its head 2b029a7. **VIRTUAL**, lab VMs with software TPMs, one run of each case.
+([build/](build/), [e231-11-build.sh](e231-11-build.sh); `dev`'s image run on GitHub for e921e7f passed:
+[github-image-run-e921e7f.json](build/github-image-run-e921e7f.json)). The build script's check of PR 177's head failed (that commit is not in
+the lab clone: a squash merge), and its facts step stopped at a quoting error; the facts were made by hand afterwards with
+[facts11.sh](build/facts11.sh) ([build/e231-11-build.log](build/e231-11-build.log)). The migration's files are the same in e921e7f as at PR 177's
+head 2b029a7 ([pr177-files-vs-e921e7f.txt](build/pr177-files-vs-e921e7f.txt), compared in a clone that has both). **VIRTUAL**, lab VMs with software TPMs, one run of each case.
 
 Scripts: [e231-11.sh](e231-11.sh) (the host side) and [e231-watch.sh](e231-watch.sh), a watcher copied into the VM over ssh and started
 with `systemd-run` as soon as ssh answers. Every 0.2 s (0.05 s during the walk) it writes each change of the timer, the service, its
@@ -39,7 +42,8 @@ Records: [A-watch/1-3451293e9c984c7cb32f7142179de0af/](A-watch/1-3451293e9c984c7
 
 **During the walk (A1, 2.7 s into it):** `ostree admin status` 0.01 s, rc 0; `bootc status --format=json` 2.08 s, rc 0; the 200 MiB
 read 0.27 s (776 MB/s); the power profile `balanced` to `performance` 0.36 s and back 1.00 s, rc 0, TuneD's `bootc` calls each
-answering "No changes needed for source 'tuned'" ([actions.log](A-watch/1-3451293e9c984c7cb32f7142179de0af/actions.log),
+answering "No changes needed for source 'tuned'"; Dirty was 92 MB at the checks' start, and a `mount` was in D state in
+`wb_wait_for_completion` at 123.7 s and at the reboot ([writeback.log](A-watch/1-3451293e9c984c7cb32f7142179de0af/writeback.log)), without a call waiting long ([actions.log](A-watch/1-3451293e9c984c7cb32f7142179de0af/actions.log),
 [ppd-walk-journal.txt](A-watch/1-3451293e9c984c7cb32f7142179de0af/ppd-walk-journal.txt)). **The reboot during the walk**: the watcher's `systemctl reboot` at
 126.4 s; the service was stopped in 0.35 s; the kernel restarted 2.5 s after the watcher's line ([A1-shutdown.txt](A1-shutdown.txt));
 the next start came up. At that shutdown E-273's unit armed the count: "the next starts of sha256:86589dc726c0 are counted
@@ -52,7 +56,9 @@ after post-copy ended (last seen 223.33 s), so it waited for the lock; the switc
 **Write-back during the walk (A2)** ([writeback.log](A-watch/2-d04fd0d881d14d17ad79d73abf59184f/writeback.log)): Dirty rose to 355 MB (at 139.8 s) and fell back in
 waves; Writeback stayed under 2 MB. Tasks in D state in the 2 s samples: the migration itself (`folio_wait_bit_common` 22 times,
 `read_extent_buffer_pages` 4), btrfs's flush worker in `rq_qos_wait` (5), other workers (`rq_qos_wait`, `lock_extent_buffer_for_io`),
-one `ostree` in `rq_qos_wait`. The I/O scheduler of the VM's disk is `none` ([schedulers.txt](A-watch/1-3451293e9c984c7cb32f7142179de0af/schedulers.txt)), under
+one `ostree` in `rq_qos_wait`. No `bootc` call in A1 or A2 timed out (the only "timed out" lines in their journals are the kernel's clocksource
+watchdog); greenboot's green check `tgos-failed-updates` passed in A1, A2 and A3; TuneD's `chcon` got SELinux denials (`mac_admin`) at each
+profile switch, as before this change (not looked into). The I/O scheduler of the VM's disk is `none` ([schedulers.txt](A-watch/1-3451293e9c984c7cb32f7142179de0af/schedulers.txt)), under
 which the service's `IOSchedulingClass=idle` has no effect.
 
 **A3, the protected start after the migration** ([A3-collect.txt](A3-collect.txt), [A3-every-object.txt](A3-every-object.txt)): `/` with
@@ -66,7 +72,8 @@ B). Then a snapshot `e231-11-after-a` for the E-273 case.
 
 ## Run B: an ISO install (VM e231-fix2)
 
-The build's LAB unattended ISO (242 s, 6,952,409,088 bytes; never published; deleted after the install), installed into a new VM in
+The build's LAB unattended ISO (242 s, 6,952,409,088 bytes; never published; deleted after the install; the first try used another
+build of it, 254 s, 6,952,413,184 bytes), installed into a new VM in
 1100 s, Secure Boot on ([e231-11b2.log](e231-11b2.log), [B-iso-evidence/](B-iso-evidence/)). **The first try (VM e231-fix) recorded no
 migration** ([B-try1/](B-try1/)): the watcher ended 3 s after it started, saying "30 minutes without the migration's end", because it
 timed itself with bash's `SECONDS`, which follows the wall clock, and the fresh install's clock jumped (probably, as in step 9; not
@@ -92,7 +99,8 @@ same seconds the write-back samples show a `mount` in D state, in `btrfs_reconfi
 then `wait_for_commit` and `barrier_all_devices` (9 samples): a remount waiting for the filesystem's write-back
 ([writeback.log](B-watch/1-d16447f199d843249781e6f059224f38/writeback.log)). That this `mount` is `bootc`'s is likely (its `bootc` calls answered as it ended), not
 shown. **During post-copy:** the switch to `performance` began at 189.73 s and took 4.22 s, ending after post-copy (last seen 193.27 s);
-back 0.33 s. After the migration the 200 MiB read took 0.18 s. Records: [B-watch/1-d16447f199d843249781e6f059224f38/](B-watch/1-d16447f199d843249781e6f059224f38/), [B1-last-journal.txt](B1-last-journal.txt),
+back 0.33 s. A `mount` was in D state in the remount's sync in two samples during post-copy too (190.2 s, 192.2 s), so this wait is not
+separated from that one. After the migration the 200 MiB read took 0.18 s. Records: [B-watch/1-d16447f199d843249781e6f059224f38/](B-watch/1-d16447f199d843249781e6f059224f38/), [B1-last-journal.txt](B1-last-journal.txt),
 [B1-analyze.txt](B1-analyze.txt).
 
 **B2, the protected start after the migration** ([B2-collect.txt](B2-collect.txt), [B2-every-object.txt](B2-every-object.txt)):
@@ -113,9 +121,14 @@ In every collect of both VMs the persistent handles `0x81010001`, `0x81010016` a
 
 - The start is left alone: logins at 13 to 14 s, greenboot's check and TuneD done before the timer, `running` before the migration
   began, in the update and in the install (against step 10's 72.8 s without a login and a failed TuneD).
-- The lock is held about 4 to 5 s (post-copy), and a power-profile switch made then waits for it (4.2 s, 4.9 s).
-- The walk itself still stalls `bootc`: a remount's filesystem sync waits for the walk's write-back (B1: 18.6 s for a profile switch).
-  A1's walk checks did not show this (2.7 s in, Dirty still low).
+- The lock is held about 4 to 5 s (post-copy). A power-profile switch made then waited for it in A2 (4.9 s, TuneD's `bootc` answering
+  right after post-copy); in B1 (4.2 s) a remount's sync was waiting at the same time, so the two are not separated there.
+- During the walk, in B1 a profile switch waited 18.6 s while remounts' syncs waited for the walk's write-back (several `mount` processes
+  in D, one still at 148.0 s; that they are `bootc`'s is likely, not shown; one run). A1's checks made no call that waited long, with
+  about the same Dirty at their start and a `mount` in D as well; why the two runs differ is not shown.
 - `IOSchedulingClass=idle` does nothing under the `none` scheduler of the VM's virtio disk (and NVMe disks commonly use `none` too;
   not checked on a PC).
-- Not shown: a PC; the NVIDIA image; a game running during the walk; why A2's walk (97.6 s) took longer than B1's (69.1 s).
+- Not shown: a PC; the NVIDIA image; a game running during the walk; why A2's walk (97.6 s) took longer than B1's (69.1 s); why only
+  B1's walk stalled a call.
+
+An independent review of these records found 9 points, all confirmed and acted on ([review](../review-records-11.md)).
