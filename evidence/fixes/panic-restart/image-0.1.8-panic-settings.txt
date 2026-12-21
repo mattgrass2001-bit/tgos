@@ -1,0 +1,13 @@
+image ghcr.io/mattgrass2001-bit/tgos@sha256:f02beaea5abbe18fb79657f3aa23b8f1a8ecaf6edfc7a9f42f4219ee3829ae73
+
+92 files read under sysctl.d, tuned, kargs.d, just recipes, system.conf.d, modprobe.d, kernel/cmdline
+layer 201: usr/share/ublue-os/just/80-bazzite.just: echo "kernel.panic = 5" | sudo tee /etc/sysctl.d/99-panic.conf > /dev/null
+
+kernel build options (usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/config, sha256 c81f25ce06d2f142d20932c71a1eaa943b707181024c14b63a8e2be145f0d3f4):
+CONFIG_KEXEC=y
+CONFIG_CRASH_DUMP=y
+CONFIG_DRM_PANIC=y
+CONFIG_DRM_PANIC_SCREEN="qr_code"
+CONFIG_PSTORE_RAM=m
+# CONFIG_PANIC_ON_OOPS is not set
+CONFIG_PANIC_TIMEOUT=0

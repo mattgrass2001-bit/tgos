@@ -79,6 +79,9 @@ for u in tgos-bootentries.service tgos-bootentries-finalize.service tgos-count-n
 # The fs-verity migration starts two minutes into the start, after greenboot's check (E-263), by its timer.
 install -d -m 0755 /usr/lib/systemd/system/timers.target.wants
 ln -sfn ../tgos-verity-migrate.timer /usr/lib/systemd/system/timers.target.wants/tgos-verity-migrate.timer
+# Once greenboot's check has passed, a kernel panic stops the PC again (D-130; the initramfs made it restart).
+install -d -m 0755 /usr/lib/systemd/system/greenboot-success.target.wants
+ln -sfn ../tgos-panic-restart-end.service /usr/lib/systemd/system/greenboot-success.target.wants/tgos-panic-restart-end.service
 ln -sfn ../tgos-protected-hardening.service /usr/lib/systemd/system/sysinit.target.wants/tgos-protected-hardening.service
 ln -sfn ../tgos-protected-sysctl.service /usr/lib/systemd/system/sysinit.target.wants/tgos-protected-sysctl.service
 ln -sfn ../tgos-disk-health.service /usr/lib/systemd/system/sysinit.target.wants/tgos-disk-health.service
@@ -141,6 +144,7 @@ python3 "$CTX/image/build/polkit-check.py"
 /usr/bin/tgos bootentries --help >/dev/null
 /usr/bin/tgos mode --help >/dev/null
 bash -n /usr/libexec/tgos/tgos-protected-hardening
+bash -n /usr/libexec/tgos/tgos-panic-restart-end
 for f in /usr/libexec/tgos/tgos-mode /usr/libexec/tgos/tgos-mok-check /usr/libexec/tgos/tgos-protected-sysctl /usr/libexec/tgos/tgos-update-rule /usr/libexec/tgos/tgos-verity-migrate \
          /usr/libexec/tgos/tgos-update-kargs /usr/libexec/tgos/tgos-failed-updates /usr/bin/tgos; do
   python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$f"; done

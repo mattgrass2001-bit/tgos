@@ -1,0 +1,35 @@
+#!/bin/bash
+# TGOS (D-130): this start's health check (greenboot) has passed, so a kernel panic need not restart the PC any more.
+# The initramfs's tgos-panic-restart set kernel.panic and noted its value in /run/tgos-panic-restart. Where kernel.panic
+# still has that value, it goes back to 0 (the kernel's own default) and then to whatever the system's sysctl.d files say
+# (`systemd-sysctl --prefix=kernel.panic`, for example Bazzite's ramoops recipe writes kernel.panic = 5). Where something
+# else changed it since, it stays as it is. The real root's systemd-sysctl.service applies the sysctl.d files at sysinit,
+# long before greenboot's check: a kernel.panic line there wins from then on, and `kernel.panic = 0` there ends the
+# restarts at sysinit (the owner's setting; review RP-1).
+# The value tests compare ASCII digits only (review RP-9).
+export LC_ALL=C
+set -u
+PANIC=/proc/sys/kernel/panic
+MARK=/run/tgos-panic-restart
+SYSCTL=/usr/lib/systemd/systemd-sysctl
+
+[ -f "$MARK" ] || exit 0
+noted=
+read -r noted < "$MARK" || true             # a note without a line end still counts (review RP-3)
+if ! [[ $noted =~ ^[1-9][0-9]{0,3}$ ]]; then
+    echo "tgos-panic-restart-end: $MARK holds no value TGOS writes; kernel.panic left as it is"
+    exit 1
+fi
+now=
+read -r now < "$PANIC" || now=
+if [ "$now" != "$noted" ]; then
+    echo "tgos-panic-restart-end: kernel.panic is '$now', changed since the initramfs; left as it is"
+    rm -f "$MARK"
+    exit 0
+fi
+echo 0 > "$PANIC" || { echo "tgos-panic-restart-end: kernel.panic could not be set back"; exit 1; }
+"$SYSCTL" --prefix=kernel.panic || echo "tgos-panic-restart-end: systemd-sysctl failed; kernel.panic is 0"
+rm -f "$MARK"
+read -r now < "$PANIC" || now=
+echo "tgos-panic-restart-end: the health check passed; kernel.panic is '$now' again (the system's own setting)"
+exit 0

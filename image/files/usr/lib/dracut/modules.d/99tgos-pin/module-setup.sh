@@ -22,6 +22,9 @@
 # - tgos-crash-reboot.conf: the initrd's systemd restarts instead of freezing when it crashes or cannot run the system's
 #   init, so a counted start (D-135) falls back to the previous version (KI-151). Named to sort after the base's
 #   system.conf.d files.
+# - tgos-panic-restart.service (D-130): on every start, kernel.panic becomes 30 s where it was 0, so a kernel panic
+#   (for example a system init that cannot be loaded) restarts the PC and the count goes on; the real root's
+#   tgos-panic-restart-end puts the system's own setting back once greenboot's check has passed.
 
 check() {
     # Say which program is missing: dracut logs require_binaries' reason only at debug level (first CI build of PR 130).
@@ -47,12 +50,15 @@ install() {
     inst_simple "$moddir/tgos-pcr-cap.sh" /usr/libexec/tgos-pcr-cap
     inst_simple "$moddir/tgos-rawio-lock.sh" /usr/libexec/tgos-rawio-lock
     inst_simple "$moddir/tgos-initrd-smart.sh" /usr/libexec/tgos-initrd-smart
+    inst_simple "$moddir/tgos-panic-restart.sh" /usr/libexec/tgos-panic-restart
     chmod 0755 "$initdir/usr/libexec/tgos-measure-deployment" "$initdir/usr/libexec/tgos-pin-config" \
-        "$initdir/usr/libexec/tgos-pcr-cap" "$initdir/usr/libexec/tgos-rawio-lock" "$initdir/usr/libexec/tgos-initrd-smart"
+        "$initdir/usr/libexec/tgos-pcr-cap" "$initdir/usr/libexec/tgos-rawio-lock" "$initdir/usr/libexec/tgos-initrd-smart" \
+        "$initdir/usr/libexec/tgos-panic-restart"
     inst_simple "$moddir/tgos-measure-deployment.service" "$systemdsystemunitdir/tgos-measure-deployment.service"
     inst_simple "$moddir/tgos-pin-config.service" "$systemdsystemunitdir/tgos-pin-config.service"
     inst_simple "$moddir/tgos-rawio-lock.service" "$systemdsystemunitdir/tgos-rawio-lock.service"
     inst_simple "$moddir/tgos-initrd-smart.service" "$systemdsystemunitdir/tgos-initrd-smart.service"
+    inst_simple "$moddir/tgos-panic-restart.service" "$systemdsystemunitdir/tgos-panic-restart.service"
     inst_simple "$moddir/tgos-pcrphase-initrd.conf" "$systemdsystemunitdir/systemd-pcrphase-initrd.service.d/tgos-protected.conf"
     inst_simple "$moddir/tgos-crash-reboot.conf" /usr/lib/systemd/system.conf.d/99-tgos-crash-reboot.conf
     local u
@@ -68,4 +74,5 @@ install() {
     $SYSTEMCTL -q --root "$initdir" add-wants initrd.target tgos-measure-deployment.service
     $SYSTEMCTL -q --root "$initdir" add-wants sysinit.target tgos-rawio-lock.service
     $SYSTEMCTL -q --root "$initdir" add-wants sysinit.target tgos-initrd-smart.service
+    $SYSTEMCTL -q --root "$initdir" add-wants sysinit.target tgos-panic-restart.service
 }

@@ -148,6 +148,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-127](#d-127) | A version is released only when the kernel its boot-files entries name has been examined: the early words, the initcalls and the parameter sweep of that very kernel are in `tests/fixtures/kernel/`, so K-6's completeness tests run on it | accepted; UNIT; the kernels of 0.1.6, 0.1.7 and 0.1.8 have them | 2026-12-16 |
 | [D-128](#d-128) | `tgos verify-result --require-met` and `--require-pass CHECK` let a relying party ask for the verdict `met` on a physical TPM and for single checks; a required check counts only as `pass` on a basis the TPM binds, never on the attester's word | accepted; UNIT, also on the real verifier's results for the genuine 0.1.8 boot vectors (VIRTUAL) | 2026-12-16 |
 | [D-129](#d-129) | On protected starts TGOS's initramfs drops `CAP_SYS_RAWIO` from PID 1's bounding set before udev, dracut's hooks and the boot splash, and measures the deployment as pinned only where no process kept it, so K-11's pass shows the IOMMU domain type lock that an `/etc` mask could switch off unseen | accepted; UNIT, lab VM case to come | 2026-12-16 |
+| [D-130](#d-130) | From the initramfs until greenboot's check has passed, a kernel panic restarts the PC after 30 s instead of leaving it stopped, so GRUB's count of failed starts (D-135) goes on by itself; after a passed check the system's own setting comes back | accepted; UNIT, lab VM case to come | 2026-12-16 |
 | [D-135](#d-135) | TGOS counts the next starts of the running version at every shutdown with nothing loaded, so that GRUB starts the previous version after four starts that stop before greenboot's check (a Protected Gaming Mode start that cannot check its files) | accepted; UNIT; a VM run pending | 2026-12-16 |
 
 ## Records
@@ -3503,7 +3504,9 @@ Open decisions that only the project's owner can take are not recorded here unti
     like the others. Not covered: a missing `/sbin/init` (`ENOENT`), where systemd starts `/bin/sh` from the system as
     PID 1 instead (`do_reexecute`); since E-262's review (RC-2, [KI-152](known-issues.md)) `tgos-measure-deployment`
     measures such a start as `unpinned:init`, because it opens the system's init before it measures a pinned word. Nor a
-    system's own systemd that fails after the switch: it reads the system's configuration, not the initrd's.
+    system's own systemd that fails after the switch: it reads the system's configuration, not the initrd's. Nor an init
+    whose library is missing: the new PID 1 ends and the kernel panics; since [D-130](#d-130) that panic restarts the PC
+    after 30 s.
     These still loop, as D-135 says: the first start after an
     install (nothing counted it yet), a PC whose greenboot check never passes, a fault that the previous version shares
     (a TPM that refuses every extension, objects without fs-verity that both versions use), and two deployments of one
@@ -4274,3 +4277,64 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Evidence:** E-264, [tests/test_pin_initrd_scripts.py](../tests/test_pin_initrd_scripts.py),
   [record](../evidence/fixes/initrd-rawio-lock/README.md).
 
+### D-130
+
+**A kernel panic restarts the PC until the start has passed its health check (2026-12-16)**
+
+- **Status:** accepted. UNIT (`tests/test_panic_restart.py`, E-265). The lab VM case is to come **[UNTESTED]**.
+- **Context:** GRUB counts every start, and after four counted starts that do not pass greenboot's check it starts the
+  previous version ([D-135](#d-135)). A count goes on only when the PC starts again. A start that ends in a kernel panic
+  stays on the panic: the kernel's default `kernel.panic` is 0, which means "wait for ever", and neither the base nor
+  TGOS sets another value (E-265, read from the published 0.1.8 image). The release thread's review of PR 178 found such a
+  case. The system's init opens, but an object behind one of its libraries is missing (Linux 7.3.6's overlayfs answers
+  `ENOENT`, [KI-152](known-issues.md)). The new PID 1 then ends at once, and the kernel panics ("Attempted to kill init!").
+  The initramfs's `CrashAction=reboot` ([D-115](#d-115)) does not cover this, because the initramfs's systemd has
+  already handed PID 1 over. A new kernel that panics in a driver, before the check, stops the PC the same way.
+- **Decision:**
+  - The initrd module `99tgos-pin` gets `tgos-panic-restart.service`. It runs on every start, General or protected,
+    because GRUB counts both. It runs before `systemd-modules-load`, dracut's pre-udev hook and udev, which load the
+    drivers.
+  - Where `kernel.panic` is 0, it sets it to 30 and notes that in `/run/tgos-panic-restart`. `/run` goes along into the
+    real root. A panic from then on restarts the PC after 30 s. That is long enough to scan the kernel's panic screen
+    with a phone, because nothing keeps the panic's text after the restart (release thread's review). Four counted
+    starts then take about two minutes longer than with systemd's 10 s.
+  - A value set before TGOS is left as it is. That covers `panic=`, the kernel's `sysctl.kernel.panic=` on the command
+    line (the unit's conditions, even when the value is 0) and a kernel built with another default.
+  - In the real root, `tgos-panic-restart-end.service` sits in `greenboot-success.target.wants`, with `Requisite=` and
+    `After=` on that target. greenboot 0.16.7 reaches that target only when its check passed. The check is `RequiredBy=`
+    the target and ordered before it; the stored units are in
+    [evidence/fixes/boot-counting/sources](../evidence/fixes/boot-counting/sources/).
+  - Where `kernel.panic` still has the noted value, the end unit sets it to 0 and then applies the system's own sysctl.d
+    setting again (`systemd-sysctl --prefix=kernel.panic`). A value that something else set since is left alone.
+- **Why:**
+  - A panic before the check is a start that failed, and only a restart lets the count end it.
+  - After a passed check, a panic is the owner's to read. Bazzite's default stops on it, and its `ujust` ramoops recipe
+    (which keeps the message in pstore) sets `kernel.panic = 5` only when the owner asks for it.
+  - The initramfs is TGOS's own on every start (K-10 identifies it). Nothing in the real root's `/etc` has to be right
+    for the restart to work.
+- **Rejected alternatives:**
+  1. `panic=30` on the kernel command line. It would also cover a panic before the initramfs's systemd starts. But it is a
+     word that K-6 reads on protected entries; a `kargs.d` change reaches PCs with layered packages only through
+     `tgos-update-kargs` ([KI-08](known-issues.md)); and it holds for the whole session.
+  2. `kernel.panic` for the whole session, without the end unit. A panic in a game would restart the PC after 30 s and
+     take its message with it, unlike Bazzite.
+  3. `CrashAction=reboot` in the real root as well. A crash of the system's PID 1 during a game would restart the PC.
+  4. Checking every library of the system's init in the initramfs, as for the init itself (KI-152). The list is a dozen
+     libraries that changes with systemd, and it would cover no other panic.
+- **Consequences:**
+  - Until the check passes, a panic in the initramfs or the real root restarts the PC after 30 s, and the start is counted.
+    The kernel draws its panic screen first (`CONFIG_DRM_PANIC`, a QR code, in the published 0.1.8 kernel), so it shows for
+    those 30 s.
+  - A panic before the initramfs's systemd starts (the kernel's own start, a built-in driver) still stops the PC.
+  - Where the end unit never runs, a panic restarts the PC for the whole session. That is a PC whose greenboot check
+    fails or never runs (greenboot masked), or one whose `/run` note was changed by hand (the unit fails and says so).
+  - A `kernel.panic` line in the real root's sysctl.d wins from `systemd-sysctl.service` at sysinit on. With 0 there, the
+    restarts end before the check: the owner's setting.
+  - Where kdump has a crash kernel loaded (General mode only; Protected Gaming Mode forbids kexec), the crash kernel runs
+    first.
+  - The SATA health reading in the initramfs ([D-129](#d-129)'s consequence) now asks `smartctl -n standby`. A disk that
+    the firmware left asleep is not woken. Waking can take longer than its 8 s limit, and a `smartctl` killed while waiting
+    in the kernel would still hold `CAP_SYS_RAWIO` when the deployment is measured. Such a disk answers exit status 2 at
+    once and reads "unknown ... or found it asleep" for this start (release thread's review of PR 178).
+- **Evidence:** E-265, [tests/test_panic_restart.py](../tests/test_panic_restart.py),
+  [record](../evidence/fixes/panic-restart/README.md).

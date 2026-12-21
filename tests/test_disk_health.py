@@ -444,7 +444,8 @@ def test_the_initramfs_reads_the_sata_disks_and_the_real_root_judges_them(tmp_pa
     assert took < 2.5, took                                    # a disk that answered is not waited on for its whole limit (3 s)
     assert sorted(p.name for p in out.iterdir()) == ["done", "sda.json", "sda.status", "sdc.json", "sdc.status", "started"]
     assert (out / "started").read_text().split() == ["sda", "sdc"]
-    assert (tmp_path / "smartctl.log").read_text().splitlines() == ["--json=c -H -A -l error /dev/sda", "--json=c -H -A -l error /dev/sdc"]
+    assert (tmp_path / "smartctl.log").read_text().splitlines() == ["--json=c -n standby -H -A -l error /dev/sda",
+                                                                          "--json=c -n standby -H -A -l error /dev/sdc"]
     assert "/dev/sda read (smartctl exit status 64)" in said
     monkeypatch.setattr(dh, "boot_id", lambda: BOOT)
     result = tmp_path / "disk-health.json"
@@ -487,6 +488,23 @@ def test_a_usb_disk_is_not_read_even_behind_an_ata_port(tmp_path):
     bin_dir = fake_smartctl(tmp_path, {"sda": (report(), 0, 0), "sdg": (report(), 0, 0)})
     out, _, _ = collect(tmp_path, root, bin_dir)
     assert (out / "started").read_text().split() == ["sda"] and not (out / "sdg.status").exists()
+
+
+def test_a_disk_asleep_at_the_start_is_not_woken_and_reads_unknown(tmp_path, monkeypatch):
+    """`-n standby` (release thread's review of PR 178): a disk the firmware left asleep answers exit status 2 at once
+    (smartctl(8): bit 1 includes "device is in a low-power mode"), instead of being woken, which can take longer than its limit and
+    leave a killed smartctl holding CAP_SYS_RAWIO. The real root calls it unknown, never ok, and says why."""
+    root = sysfs(tmp_path / "sys", {"sda": SATA})
+    bin_dir = fake_smartctl(tmp_path, {"sda": ({"smartctl": {"exit_status": 2}}, 2, 0)})
+    out, said, _ = collect(tmp_path, root, bin_dir)
+    assert "-n standby" in (tmp_path / "smartctl.log").read_text()
+    assert (out / "sda.status").read_text().strip() == "2"
+    monkeypatch.setattr(dh, "boot_id", lambda: BOOT)
+    result = tmp_path / "disk-health.json"
+    assert dh.check(root, result, run=lambda n, s: pytest.fail("smartctl run in the real root"), rawio=lambda: False, initrd=out) == 0
+    disk = json.loads(result.read_text())["disks"][0]
+    assert disk["verdict"] == "unknown" and "asleep" in disk["reasons"][0]
+    assert dh.messages(json.loads(result.read_text()), BOOT) == []
 
 
 @pytest.mark.parametrize("damage", ["garbage", "too big", "link", "fifo", "no answer file", "empty answer", "answer not json", "300",
@@ -590,6 +608,6 @@ def test_the_initramfs_reads_before_the_lock_with_the_same_sandbox_as_the_real_r
 def test_the_initramfs_runs_smartctl_only_to_read():
     text = COLLECTOR.read_text()
     calls = [ln.strip() for ln in text.splitlines() if ln.strip().startswith("smartctl ")]
-    assert calls == ['smartctl --json=c -H -A -l error "/dev/$name" > "$OUT/$name.json" 2> /dev/null < /dev/null &']
+    assert calls == ['smartctl --json=c -n standby -H -A -l error "/dev/$name" > "$OUT/$name.json" 2> /dev/null < /dev/null &']
     assert "PER_DISK_US=8000000" in text and "TOTAL_US=12000000" in text
     assert dh.PER_DISK_SECONDS == 8 and dh.TOTAL_SECONDS == 12
