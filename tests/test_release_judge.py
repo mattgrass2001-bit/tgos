@@ -166,10 +166,25 @@ def test_nvidia_signature_refusal_or_foreign_signer_fails():
     assert failed(rj.judge_nvidia(t.replace("signer: ublue kernel", "signer: local MOK", 1), "0.1.1")) ==         ["all five NVIDIA modules signed by Universal Blue"]
 
 
-def test_build_evidence(tmp_path):
+# D-230: bootupd's records may differ from the base's when they name the shim and GRUB that the image carries
+RIGHT = "bootupd-record: bootupd's records are right: {'grub2': '1:2.12-84.fc45', 'shim': '16.1-7'}\n"
+REFCHECK = (f"# boot-path reference check\nOK      {'c' * 64}  efi/grub2/1:2.12-84.fc45/EFI/fedora/grubx64.efi  (grub-allowlist.json)\n"
+            f"OK      {'d' * 64}  efi/shim/16.1-7/EFI/fedora/shimx64.efi  (shim-allowlist.json)\nmissing: 0\n")
+ALL_READ = "root-programs: 36 programs run with more rights than the person who starts them (14 with file capabilities), and all of them were read\n"
+NAMED, PROGRAMS = "bootupd's records name the image's shim and GRUB (D-230)", "every program with root's rights was read (D-231)"
+
+
+def _finished_image(tmp_path, records: str | None = RIGHT, programs: str | None = ALL_READ, refcheck: str = REFCHECK):
     (tmp_path / "bootc-lint.txt").write_text("lint exit code: 0\n")
+    (tmp_path / "boot-path-refcheck.txt").write_text(refcheck)
+    for name, text in (("bootupd-record.txt", records), ("root-programs.txt", programs)):
+        if text is not None:
+            (tmp_path / name).write_text(text)
+
+
+def test_build_evidence(tmp_path):
+    _finished_image(tmp_path)
     (tmp_path / "image-diff-vs-bazzite.txt").write_text("# diff\nA /usr/bin/tgos\n")
-    (tmp_path / "boot-path-refcheck.txt").write_text("OK x\nmissing: 0\n")
     (tmp_path / "reproducibility.txt").write_text("RESULT: identical image id (config + layer digests)\n")
     assert rj.judge_build(tmp_path, repro=True).ok
     (tmp_path / "image-diff-vs-bazzite.txt").write_text("C /usr/lib/modules/7.3.5/vmlinuz\n")
@@ -185,10 +200,9 @@ K = "7.3.6-ogc4.1.fc45.x86_64"
 D1, D2 = "a" * 64, "b" * 64
 
 
-def _initramfs_build(tmp_path, diff: str, evidence: str | None):
-    (tmp_path / "bootc-lint.txt").write_text("lint exit code: 0\n")
+def _initramfs_build(tmp_path, diff: str, evidence: str | None, records: str | None = RIGHT, programs: str | None = ALL_READ, refcheck: str = REFCHECK):
+    _finished_image(tmp_path, records, programs, refcheck)
     (tmp_path / "image-diff-vs-bazzite.txt").write_text("# diff\nA /usr/bin/tgos\n" + diff)
-    (tmp_path / "boot-path-refcheck.txt").write_text("OK x\nmissing: 0\n")
     if evidence is not None:
         (tmp_path / "initramfs.txt").write_text(evidence)
     return failed(rj.judge_build(tmp_path, repro=False))
@@ -225,31 +239,66 @@ def test_build_refuses_anything_but_the_recorded_initramfs(tmp_path, diff, evide
     assert _initramfs_build(tmp_path, diff, evidence) == [UNCHANGED]
 
 
-# D-230: bootupd's records may differ from the base's when they name the shim and GRUB that the image carries
-RECORDS = "C /usr/lib/bootupd/updates\nC /usr/lib/bootupd/updates/BIOS.json\nC /usr/lib/bootupd/updates/EFI.json\n"
-RIGHT = "bootupd-record: bootupd's records are right: {'grub2': '1:2.12-84.fc45', 'shim': '16.1-7'}\n"
+RECORDS = "C /usr/lib/bootupd\nC /usr/lib/bootupd/updates\nC /usr/lib/bootupd/updates/BIOS.json\nC /usr/lib/bootupd/updates/EFI.json\n"
+WRONG = ("bootupd-record: EFI.json says {'grub2': '1:2.12-83.fc45', 'shim': '16.1-7'}, the image carries {'grub2': '1:2.12-84.fc45', 'shim': '16.1-7'} (KI-275, D-230)\n")
 
 
 def test_build_accepts_bootupds_records_that_name_the_images_files(tmp_path):
-    (tmp_path / "bootupd-record.txt").write_text(RIGHT)
     assert _initramfs_build(tmp_path, OWN + RECORDS, RECORDED) == []
-    assert "bootupd's records name the image's shim and GRUB (D-230)" in str([c for c in rj.judge_build(tmp_path, repro=False).rows])
+    rows = {name: detail for ok, name, detail in rj.judge_build(tmp_path, repro=False).rows}
+    assert "bootupd's records name the image's shim and GRUB (D-230)" in rows[UNCHANGED] and rows[NAMED] == "grub2 1:2.12-84.fc45, shim 16.1-7"
 
 
-@pytest.mark.parametrize("diff, evidence", [
-    (RECORDS, None),
-    (RECORDS, ""),
-    (RECORDS, "bootupd-record: EFI.json says {'grub2': '1:2.12-83.fc45', 'shim': '16.1-7'}, the image carries {'grub2': '1:2.12-84.fc45', 'shim': '16.1-7'} (KI-275, D-230)\n"),
-    (RECORDS, RIGHT + RIGHT),
-    (RECORDS, RIGHT + "bootupd-record: something else\n"),
-    (RECORDS + "C /usr/lib/bootupd/grub2-static/configs.d/41_custom.cfg\n", RIGHT),           # GRUB's configuration is no record
-    (RECORDS + "A /usr/lib/bootupd/updates/EFI/fedora/grubx64.efi\n", RIGHT),                 # a boot loader in the old place
-    (RECORDS + "C /usr/lib/efi/grub2/1:2.12-84.fc45/EFI/fedora/grubx64.efi\n", RIGHT),
-    (RECORDS.replace("C ", "D "), RIGHT),
+@pytest.mark.parametrize("records, refcheck", [
+    (None, REFCHECK), ("", REFCHECK), (WRONG, REFCHECK), (RIGHT + RIGHT, REFCHECK), (RIGHT + WRONG, REFCHECK),
+    ("Traceback (most recent call last):\nModuleNotFoundError: No module named 'x'\n", REFCHECK),
+    (RIGHT.replace("}", "} and more"), REFCHECK), (RIGHT.replace("'shim'", "'other'"), REFCHECK), (RIGHT.replace(", 'shim': '16.1-7'", ""), REFCHECK),
+    (RIGHT.replace("2.12-84", "2.12-1"), REFCHECK),                                               # another version than the one that was judged
+    (RIGHT.replace("16.1-7", "16.1-70"), REFCHECK), (RIGHT, REFCHECK.replace("16.1-7", "16.1-8")),
+    (RIGHT, "missing: 0\n"), (RIGHT, REFCHECK.replace(REFCHECK.splitlines(True)[2], "")),
+    (RIGHT, REFCHECK + f"OK      {'e' * 64}  efi/grub2/1:2.12-85.fc45/EFI/fedora/grubx64.efi  (grub-allowlist.json)\n")])
+def test_wrong_records_fail_also_when_the_build_left_them_alone(tmp_path, records, refcheck):
+    """KI-275 itself: the base's records are wrong, the build does not touch them, and the image's difference from the base shows nothing."""
+    assert _initramfs_build(tmp_path, OWN, RECORDED, records=records, refcheck=refcheck) == [NAMED]
+
+
+@pytest.mark.parametrize("programs", [
+    None, "", ALL_READ + ALL_READ, ALL_READ.replace("read", "read, but"), "root-programs: /usr/bin/x has 4755 root:root, setuid: read it, then change image/build/root-programs.py (D-231)\n",
+    ALL_READ + "root-programs: cannot tell: [Errno 5] Input/output error\n", "Traceback (most recent call last):\n"])
+def test_a_finished_image_with_a_program_that_nobody_read_fails(tmp_path, programs):
+    assert _initramfs_build(tmp_path, OWN, RECORDED, programs=programs) == [PROGRAMS]
+
+
+def test_podmans_own_lines_do_no_harm(tmp_path):
+    noise = "time=\"2026-12-22T18:00:00Z\" level=warning msg=\"a word of podman's own\"\n"
+    assert _initramfs_build(tmp_path, OWN + RECORDS, RECORDED, records=noise + RIGHT, programs=noise + ALL_READ) == []
+
+
+@pytest.mark.parametrize("line", ["D /boot", "A /boot", "C /boot", "D /usr/lib/efi", "C /usr/lib/efi", "D /usr/lib/bootupd", "A /usr/lib/ostree-boot", "C /usr/lib/ostree-boot", "D /usr/lib/modules"])
+def test_a_folder_of_the_boot_path_that_changed_as_a_whole_fails(tmp_path, line):
+    assert _initramfs_build(tmp_path, "C /usr/lib/modules\n" + OWN + RECORDS + line + "\n", RECORDED) == [UNCHANGED]
+    assert _initramfs_build(tmp_path, "C /usr/lib/modules\n" + OWN + RECORDS + "C /usr/lib/modules-load.d\nA /usr/lib/efivar.conf\nA /bootx\n", RECORDED) == []
+
+
+def test_the_builds_warning_names_the_same_folders():
+    text = (Path(__file__).resolve().parents[1] / "lab/image-build.sh").read_text()
+    pattern = re.compile(re.search(r"^bad=\$\(grep -E '([^']+)' ", text, re.M)[1])
+    lines = [f"{k} /{p}{rest}" for k in "ACD" for p in ("boot", "usr/lib/modules", "usr/lib/efi", "usr/lib/bootupd", "usr/lib/ostree-boot", "usr/lib/modules-load.d", "usr") for rest in ("", "/x")]
+    assert [x for x in lines if pattern.search(x)] == [x for x in lines if rj._PAYLOAD.search(x)]
+
+
+@pytest.mark.parametrize("evidence", [None, "", WRONG, RIGHT + RIGHT, RIGHT + "bootupd-record: something else\n"])
+def test_build_refuses_records_that_nothing_vouches_for(tmp_path, evidence):
+    assert _initramfs_build(tmp_path, OWN + RECORDS, RECORDED, records=evidence) == [UNCHANGED, NAMED]
+
+
+@pytest.mark.parametrize("diff", [
+    RECORDS + "C /usr/lib/bootupd/grub2-static/configs.d/41_custom.cfg\n",                      # GRUB's configuration is no record
+    RECORDS + "A /usr/lib/bootupd/updates/EFI/fedora/grubx64.efi\n",                            # a boot loader in the old place
+    RECORDS + "C /usr/lib/efi/grub2/1:2.12-84.fc45/EFI/fedora/grubx64.efi\n",
+    RECORDS.replace("C ", "D "), RECORDS.replace("C /usr/lib/bootupd/updates/EFI", "A /usr/lib/bootupd/updates/EFI"),
 ])
-def test_build_refuses_other_changes_beside_bootupds_records(tmp_path, diff, evidence):
-    if evidence is not None:
-        (tmp_path / "bootupd-record.txt").write_text(evidence)
+def test_build_refuses_other_changes_beside_bootupds_records(tmp_path, diff):
     assert _initramfs_build(tmp_path, OWN + diff, RECORDED) == [UNCHANGED]
 
 

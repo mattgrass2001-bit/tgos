@@ -17,16 +17,20 @@ REPORT_DIR=/usr/share/tgos/build
 install -d -m 0755 "$REPORT_DIR"
 
 # --- 0. bootupd's record of the boot loader (KI-275, D-230) ------------------------------------------------------------
-# bootupd compares this record, and never the files, with what is on the PC: with a record older than the files, a new GRUB reaches no PC.
-python3 "$CTX/image/build/bootupd-record.py"
-
-# Fingerprint of the protected boot path BEFORE our changes (compared again at the end). TGOS builds its own initramfs
-# (D-115, section 7c), so the fingerprint leaves out initramfs.img; the kernel, modules, shim and GRUB must stay the base's.
+# Fingerprint of the protected boot path BEFORE our changes (compared again at the end): every file, folder and link with its mode, owner and
+# content. TGOS builds its own initramfs (D-115, section 7c), so the fingerprint leaves out initramfs.img; the kernel, modules, shim and GRUB
+# must stay the base's. bootupd's two records are left out too: the program below may write them, and they are compared by themselves.
 boot_path_digest() {
-  find /usr/lib/modules /usr/lib/efi /usr/lib/bootupd /usr/lib/ostree-boot /boot -xdev -type f ! -name initramfs.img 2>/dev/null \
-    | LC_ALL=C sort | xargs -r sha256sum | sha256sum | cut -d' ' -f1
+  local root=${1:-/} tops=(usr/lib/modules usr/lib/efi usr/lib/bootupd usr/lib/ostree-boot boot)
+  local but=(! -name initramfs.img ! -path usr/lib/bootupd/updates/EFI.json ! -path usr/lib/bootupd/updates/BIOS.json)
+  (cd "$root" && { find "${tops[@]}" -xdev "${but[@]}" -printf '%y %m %U:%G %p %l\n'
+                   find "${tops[@]}" -xdev -type f "${but[@]}" -print0 | xargs -0r sha256sum; } | LC_ALL=C sort | sha256sum | cut -d' ' -f1)
 }
+records_digest() { (cd "${1:-/}" && stat -c '%F %a %u:%g %n' usr/lib/bootupd/updates/{EFI,BIOS}.json && sha256sum usr/lib/bootupd/updates/{EFI,BIOS}.json) | sha256sum | cut -d' ' -f1; }
 BOOT_BEFORE=$(boot_path_digest)
+# bootupd compares its record, and never the files, with what is on the PC: with a record older than the files, a new GRUB reaches no PC.
+python3 "$CTX/image/build/bootupd-record.py"
+RECORDS_BEFORE=$(records_digest)
 
 # --- 1. runtime dependencies (present in the base today; installed only if missing) ----
 # e2fsprogs (D-115): the initramfs's tgos-pin reads fs-verity with `lsattr` (its V flag) before it requires fs-verity for the
@@ -359,6 +363,7 @@ rm -rf /var/tmp/tgos-initramfs
 BOOT_AFTER=$(boot_path_digest)
 echo "boot path digest before=$BOOT_BEFORE after=$BOOT_AFTER" | tee "$REPORT_DIR/boot-path-digest.txt"
 [[ "$BOOT_BEFORE" == "$BOOT_AFTER" ]] || { echo "boot payload changed by the TGOS build - refusing" >&2; exit 1; }
+[[ "$RECORDS_BEFORE" == "$(records_digest)" ]] || { echo "bootupd's records changed after bootupd-record.py - refusing" >&2; exit 1; }
 
 # --- 8b. the kernel and the initramfs are a published pair (K-10, D-106) -------------------------------------
 # The image's own list (data/reference/boot-files.json) must name this variant's kernel and initramfs as they are here, by their PCR 4 and
