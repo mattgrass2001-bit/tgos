@@ -72,7 +72,7 @@ ahead of the card, so the wait of section 3 should happen; whether a given game 
 - **UNIT:** `bench/tests/test_vramfull.py`, with stand-ins. The setting goes back after Ctrl+C, a closed terminal and a hard kill, tried with real processes on a stand-in file. [mutate.py](mutate.py) plants
   @FAULTS@ faults one by one, and the tests notice all of them ([output](mutate.txt)).
 - **In a cloud container, software-rendered:** [container-run/](container-run/) is a whole run with Weston, a software Vulkan driver and made-up `/sys` files. Weston was stopped for 1.2 s in each turn A; the test
-  measured 1.225 and 1.227 s there and at most 0.044 s in turns B. That shows that the clock and the report work, and nothing about a card.
+  measured 1.229 and 1.218 s there and at most 0.034 s in turns B. That shows that the clock and the report work, and nothing about a card.
 - **On a card, and with KWin: [UNTESTED].** It can end Xwayland, and Steam with it, so it waits for the owner's yes.
 
 @PCRESULT@
