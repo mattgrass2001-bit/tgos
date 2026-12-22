@@ -58,46 +58,64 @@ graphics +GS +tess, 4 free places: OUT_OF_DEVICE_MEMORY; again with memory free:
 graphics +GS +tess, 5 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
 graphics +GS +tess, 6 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
    exit 0
-== gfx1201 lib LTO=0
+== gfx1201 lib LTO=0 STEP=2
 libraries (no retain, fast link), step pre-raster, 0 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
 libraries (no retain, fast link), step pre-raster, 1 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
 libraries (no retain, fast link), step pre-raster, 2 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+   exit 0
+== gfx1201 lib LTO=0 STEP=3
 libraries (no retain, fast link), step fragment, 0 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
 libraries (no retain, fast link), step fragment, 1 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
 libraries (no retain, fast link), step fragment, 2 free places: success; again with memory free: success
+   exit 0
+== gfx1201 lib LTO=0 STEP=4
 libraries (no retain, fast link), step output, 0 free places: success; again with memory free: success
 libraries (no retain, fast link), step output, 1 free places: success; again with memory free: success
 libraries (no retain, fast link), step output, 2 free places: success; again with memory free: success
+   exit 0
+== gfx1201 lib LTO=0 STEP=5
 libraries (no retain, fast link), step link, 0 free places: success; again with memory free: success
 libraries (no retain, fast link), step link, 1 free places: success; again with memory free: success
 libraries (no retain, fast link), step link, 2 free places: success; again with memory free: success
 libraries (no retain, fast link), step link, 3 free places: success; again with memory free: success
    exit 0
-== gfx1201 lib LTO=1
+== gfx1201 lib LTO=1 STEP=2
 libraries (retain, fast link), step pre-raster, 0 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
 libraries (retain, fast link), step pre-raster, 1 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
 libraries (retain, fast link), step pre-raster, 2 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+   exit 0
+== gfx1201 lib LTO=1 STEP=3
 libraries (retain, fast link), step fragment, 0 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
 libraries (retain, fast link), step fragment, 1 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
 libraries (retain, fast link), step fragment, 2 free places: success; again with memory free: success
+   exit 0
+== gfx1201 lib LTO=1 STEP=4
 libraries (retain, fast link), step output, 0 free places: success; again with memory free: success
 libraries (retain, fast link), step output, 1 free places: success; again with memory free: success
 libraries (retain, fast link), step output, 2 free places: success; again with memory free: success
+   exit 0
+== gfx1201 lib LTO=1 STEP=5
 libraries (retain, fast link), step link, 0 free places: success; again with memory free: success
 libraries (retain, fast link), step link, 1 free places: success; again with memory free: success
 libraries (retain, fast link), step link, 2 free places: success; again with memory free: success
 libraries (retain, fast link), step link, 3 free places: success; again with memory free: success
    exit 0
-== gfx1201 lib LTO=2
+== gfx1201 lib LTO=2 STEP=2
 libraries (retain, optimised link), step pre-raster, 0 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
 libraries (retain, optimised link), step pre-raster, 1 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
 libraries (retain, optimised link), step pre-raster, 2 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+   exit 0
+== gfx1201 lib LTO=2 STEP=3
 libraries (retain, optimised link), step fragment, 0 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
 libraries (retain, optimised link), step fragment, 1 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
 libraries (retain, optimised link), step fragment, 2 free places: success; again with memory free: success
+   exit 0
+== gfx1201 lib LTO=2 STEP=4
 libraries (retain, optimised link), step output, 0 free places: success; again with memory free: success
 libraries (retain, optimised link), step output, 1 free places: success; again with memory free: success
 libraries (retain, optimised link), step output, 2 free places: success; again with memory free: success
+   exit 0
+== gfx1201 lib LTO=2 STEP=5
 libraries (retain, optimised link), step link, 0 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
 libraries (retain, optimised link), step link, 1 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
 libraries (retain, optimised link), step link, 2 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success

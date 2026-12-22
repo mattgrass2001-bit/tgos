@@ -118,14 +118,14 @@ The numbers vary from run to run; the reviewer's are in the [report](review-REPO
   build crashes again: [other-build-and-single-file.log](radv/other-build-and-single-file.log).
 - With AddressSanitizer: no error and no leak in seven cases. A leak planted in the test program is found in each of them:
   [main-patched-asan.log](radv/main-patched-asan.log).
-- The failure at every position: unpatched main crashes in 13 of 18 groups of cases, among them ray tracing and the driver's own
+- The failure at every position: unpatched main crashes in 13 of 27 groups of cases, among them ray tracing and the driver's own
   copies and clears ([log](radv/positions/main-unpatched.log)). With the change every one gives an error, or a success when there is
   room, and always a success with the memory free ([log](radv/positions/main-patched.log)). The same with AddressSanitizer
-  and the leak check: this run is not finished yet.
+  and the leak check: no error, no leak ([log](radv/positions/main-patched-asan.log)).
 
 ## A test that was not made
 
-For the third fault (games with the FMOD sound library crash without a microphone, KI-220, E-402) a test was written: a small
+For the third fault (a Linux game with the FMOD sound library is reported to crash without a microphone, KI-220, E-402) a test was written: a small
 program with FMOD's library against PipeWire 1.6.12 in the same container. The safety check of the agent's tools refused to run
 it, twice, so it was not made and not replaced by another one. What the documents say about that fault is read in the source
 (THEORETICAL).
