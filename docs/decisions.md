@@ -6280,7 +6280,7 @@ does (2026-12-22)**
      not counted.
   4. The file for `tls` goes away with the base that has kernel 7.3.9 ([roadmap, task 9](roadmap.md#9-a-newer-bazzite-base-for-0110)). The file for the protocols stays.
 - **Rejected alternatives and why:**
-  1. `install tls /bin/false`, the way out that the finder and the news give. It also stops the drivers of some network cards that need `tls` (`mlx5_core`, `cxgb4`, `nfp`, `funeth`):
+  1. `install tls /bin/false`, the way out that the finder and the news give. It also stops the drivers of some network cards that need `tls` (`mlx5_core`, `cxgb4`, `csiostor`, `nfp`, `funeth`):
      a PC with such a card would have no network after the update, and could not get the next one.
   2. The base with kernel 7.3.9 in 0.1.9. It needs the kernel's tables, a comparison of the bases and the update runs again ([D-225](#d-225)). The way in can be closed today.
   3. No network namespaces for programs without root (`user.max_net_namespaces=0`). It would close more, but browsers, Flatpak and Steam's containers use them for their own sandboxes.
