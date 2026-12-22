@@ -1944,6 +1944,9 @@ def what_a_protected_start_proves(v: Edge):
         v.r.check(len(words) > 4 and all(w.startswith(k) for (w, _), k in zip(words, kinds)), "an ordinary start measures the barrier, its security state, its deployment and the barrier again")
         tpm = next((x for x in reversed(pcr_11_by_start(log)) if x), [])
         v.r.check([d for _, d in words] == [e["sha256"] for e in tpm] == [sha256(w) for w, _ in words], "and the TPM was given these words, in this order, and no other")
+        rawio = v.out("sed -n 's/^Cap[A-Z][a-z]*:[[:space:]]*//p' /proc/1/status; cut -f1 /proc/sys/kernel/usermodehelper/bset").split()
+        v.r.check(len(rawio) == 6 and not any(int(x, 16) >> 17 & 1 for x in rawio[:5]) and not int(rawio[5]) >> 17 & 1,
+                  f"neither the system's init nor the kernel's helpers have CAP_SYS_RAWIO (D-129): {' '.join(rawio)}")
         judged("pass", "an ordinary start")
         v.r.check(attest.status.get("K-10") == "pass", "the verifier's list names this kernel and initrd")
         here = local_checks(v, "K-11", "K-13")

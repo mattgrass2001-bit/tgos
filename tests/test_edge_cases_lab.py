@@ -134,8 +134,8 @@ class Proof:
     MARK = base64.b64encode(ec.CHANGE_A_FILE.encode()).decode()
 
     def __init__(self):
-        self.file, self.refuse, self.number, self.reads, self.stops, self.tells = None, 0, 0, True, True, True
-        self.k11, self.leaves = {False: "pass", True: "fail"}, True
+        self.file, self.refuse, self.number, self.reads, self.stops = None, 0, 0, True, True
+        self.k11, self.dropped = {False: "pass", True: "fail"}, True
         self.anew()
 
     def anew(self):
@@ -181,6 +181,8 @@ class Proof:
             return (1, "cat: Input/output error") if self.reads and command.split("'")[1] in self.changed else (0, "")
         if command == "sudo cat /run/log/systemd/tpm2-measure.log":
             return 0, "".join("\x1e" + json.dumps({"pcr": 11, "digests": [{"hashAlg": "sha256", "digest": ec.sha256(w)}], "content": {"string": w}}) + "\n" for w in self.words())
+        if command.startswith("sed -n 's/^Cap"):
+            return 0, "\n".join(["0000000000000000", "000001ffff" + ("fd" if self.dropped else "ff") + "ffff"] * 2 + ["0000000000000000", "4294836223\t511"])
         if "-m tgos status --json" in command:
             return 3, json.dumps({"checks": [{"id": i, "status": "unknown" if self.package else "pass", "detail": "x"} for i in ("K-11", "K-13")]})
         if command.startswith("sudo lsinitrd -f "):
@@ -843,7 +845,7 @@ def shifted(what):
 @pytest.mark.parametrize("change, says", [
     (lambda p: setattr(p, "reads", False), "whoever reads it gets an error"), (left_out, "the TPM refuses the word for the deployment, start 1"), (left_out, "the system's init is gone"),
     (lambda p: p.k11.update({False: "fail"}), "an ordinary start: K-11 is"), (lambda p: p.k11.update({True: "pass"}), "a PC with an added package"),
-    (shifted, "the TPM was given these words")])
+    (shifted, "the TPM was given these words"), (lambda p: setattr(p, "dropped", False), "have CAP_SYS_RAWIO")])
 def test_the_case_of_the_proof_sees_a_pc_that_proves_less(change, says, tmp_path, monkeypatch):
     """Each thing that lets K-11 count on this initrd (D-121 point 4) fails the case when it is not so."""
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
