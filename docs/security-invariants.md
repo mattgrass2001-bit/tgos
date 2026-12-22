@@ -201,6 +201,8 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `src/tgos/policy/kernelmodules.py`; `tests/test_kernel_modules.py`, for example
   `::test_k12_is_unknown_without_a_bound_list_and_an_intact_seal`,
   `::test_k12_through_the_real_verifier_needs_an_intact_seal`, `::test_the_local_collector_passes_the_bound_entries`).
+  A module that a release withdrew (`withdrawn_modules`) fails K-12 by the rule of an unknown module, and a withdrawal in any
+  list wins ([D-134](decisions.md#d-134); `tests/test_module_withdrawal.py`).
 - **Why:** [D-007](decisions.md#d-007);
   [R1](threat-model.md#r1--post-boot-pcr-8--pcr-14-append--mitigated-e-018-e-020-e-034-live-proofs-e-023-e-036),
   [threat model §4.3](threat-model.md#43-measured-boot-event-log); requirements EAC-4 and TGOS-LOG-1.

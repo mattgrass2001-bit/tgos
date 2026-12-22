@@ -1,0 +1,29 @@
+CAUGHT: withdrawn_modules not read  FAILED tests/test_module_withdrawal.py::test_a_module_withdrawn_in_an_installed_deployments_list_wins
+CAUGHT: an empty reason accepted  FAILED tests/test_module_withdrawal.py::test_a_bad_withdrawal_makes_the_entry_unreadable_and_k12_judges_nothing[empty-re
+CAUGHT: a long reason accepted  FAILED tests/test_module_withdrawal.py::test_a_bad_withdrawal_makes_the_entry_unreadable_and_k12_judges_nothing[long-rea
+CAUGHT: a key that is not a digest accepted  FAILED tests/test_module_withdrawal.py::test_a_bad_withdrawal_makes_the_entry_unreadable_and_k12_judges_nothing[empty-ke
+CAUGHT: unknown entry keys accepted  FAILED tests/test_module_withdrawal.py::test_rw76_6_an_unknown_key_makes_the_entry_unreadable_and_the_tool_refuses_it
+CAUGHT: the first list's withdrawal only  FAILED tests/test_module_withdrawal.py::test_a_withdrawal_in_any_list_wins_over_a_list_that_still_names_the_module
+CAUGHT: the union drops withdrawals  FAILED tests/test_module_withdrawal.py::test_a_module_the_genuine_start_loaded_fails_k12_once_withdrawn
+CAUGHT: a withdrawn module file counted as known  FAILED tests/test_module_withdrawal.py::test_a_module_the_genuine_start_loaded_fails_k12_once_withdrawn
+CAUGHT: a listed path judged before the withdrawal  FAILED tests/test_module_withdrawal.py::test_a_module_the_genuine_start_loaded_fails_k12_once_withdrawn
+CAUGHT: a withdrawn module from memory counted as known  FAILED tests/test_module_withdrawal.py::test_a_module_loaded_from_memory_is_withdrawn_by_its_path[unpacked]
+CAUGHT: a reason cut at 80 characters  FAILED tests/test_module_withdrawal.py::test_many_withdrawn_modules_keep_the_result_small
+CAUGHT: a withdrawn module firm after an opener  FAILED tests/test_module_withdrawal.py::test_after_an_opener_a_withdrawn_module_leaves_k12_open
+CAUGHT: no cap on the withdrawn modules shown  FAILED tests/test_module_withdrawal.py::test_many_withdrawn_modules_keep_the_result_small
+CAUGHT: a withdrawn module shown uncleaned  FAILED tests/test_module_withdrawal.py::test_a_reason_and_a_path_are_shown_cleaned
+CAUGHT: an IMA word does not open a withdrawn module  FAILED tests/test_module_withdrawal.py::test_with_an_ima_word_on_the_line_no_withdrawn_module_is_firm
+CAUGHT: a firm withdrawn module does not fail  FAILED tests/test_module_withdrawal.py::test_a_module_the_genuine_start_loaded_fails_k12_once_withdrawn
+CAUGHT: an open result does not name withdrawn modules  FAILED tests/test_module_withdrawal.py::test_after_an_opener_a_withdrawn_module_leaves_k12_open
+CAUGHT: a failing result does not name the other withdrawn modules  FAILED tests/test_module_withdrawal.py::test_rw76_3_the_fail_text_counts_only_firm_withdrawals_as_firm
+CAUGHT: the text names non-firm withdrawn entries as firm  FAILED tests/test_module_withdrawal.py::test_rw76_3_the_fail_text_counts_only_firm_withdrawals_as_firm
+CAUGHT: the text names non-firm unknown entries as firm  FAILED tests/test_module_withdrawal.py::test_rw76_3_the_unknown_text_names_only_the_firm_unknowns
+CAUGHT: canonical() drops withdrawals  FAILED tests/test_module_withdrawal.py::test_withdraw_writes_the_modules_digests_and_verify_names_it
+CAUGHT: withdraw takes any path  FAILED tests/test_module_withdrawal.py::test_withdraw_refuses_what_would_withdraw_nothing_or_cannot_be_shown[unlisted]
+CAUGHT: withdraw takes any reason  FAILED tests/test_module_withdrawal.py::test_withdraw_refuses_what_would_withdraw_nothing_or_cannot_be_shown[blank]
+CAUGHT: withdraw twice  FAILED tests/test_module_withdrawal.py::test_withdraw_refuses_an_unknown_kernel_and_a_second_withdrawal
+CAUGHT: verify takes a withdrawal of no listed module  FAILED tests/test_module_withdrawal.py::test_verify_refuses_a_withdrawal_that_names_no_listed_module
+CAUGHT: withdraw takes only the file's digest  FAILED tests/test_module_withdrawal.py::test_withdraw_writes_the_modules_digests_and_verify_names_it
+CAUGHT: the tool rewrites a file with an unknown key  FAILED tests/test_module_withdrawal.py::test_rw76_6_an_unknown_key_makes_the_entry_unreadable_and_the_tool_refuses_it
+CAUGHT: add says nothing of a new build  FAILED tests/test_module_withdrawal.py::test_rw76_1_a_fixed_build_at_the_same_path_is_not_withdrawn
+28/28 planted faults caught

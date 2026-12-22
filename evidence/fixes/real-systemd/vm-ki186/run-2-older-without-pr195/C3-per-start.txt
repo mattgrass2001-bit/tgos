@@ -1,0 +1,280 @@
+######## start 84e5f9b0f3844826b5505369011a995f (2026-12-22T04:54:39+00:00)
+## ostree= ostree=/ostree/boot.1/default/8ceec6817b6ef067e8d8ebd9779ffe1e211d367c644386324806c894a5a7496b/0
+## grubenv before greenboot (lab probe A):
+boot_success=1
+tgos_counted=running:sha256:8d5ac94c33f69eb0c3578e96ce12cdc69b90cb4cced4ee52cf2cebc0b970f997
+[   10.913103] tgos cardwired[2192]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[   11.096774] tgos greenboot[2523]:  INFO  greenboot            > greenboot health-check passed.
+[   11.144427] tgos greenboot[2523]:  INFO  greenboot            > Initial /boot mount state: ro
+[   11.144427] tgos greenboot[2523]:  INFO  greenboot            > Remounting /boot as rw for operation
+[   11.338320] tgos greenboot[2523]:  INFO  greenboot::grub      > Set grubenv: boot_success=1
+[   11.487426] tgos greenboot[2523]:  INFO  greenboot::grub      > Clear grubenv: boot_counter
+[   11.487426] tgos greenboot[2523]:  INFO  greenboot            > Restoring /boot mount to ro
+[   16.332707] tgos cardwired[3392]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[   21.693752] tgos cardwired[3404]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[   27.048227] tgos cardwired[3413]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[   32.395283] tgos cardwired[3422]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[   37.740504] tgos cardwired[3431]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[   43.002693] tgos cardwired[3445]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[   48.360355] tgos cardwired[3454]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[   53.515483] tgos cardwired[3463]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[   58.795852] tgos cardwired[3472]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[   64.086350] tgos cardwired[3481]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[   69.302276] tgos cardwired[3490]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[   74.605142] tgos cardwired[3499]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[   80.103094] tgos cardwired[3515]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[   85.268743] tgos cardwired[3524]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[   90.579053] tgos cardwired[3678]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[   95.772510] tgos cardwired[4245]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  101.220610] tgos cardwired[4268]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  106.526607] tgos cardwired[4279]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  111.770938] tgos cardwired[4291]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  117.118276] tgos cardwired[4305]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  122.285708] tgos cardwired[4316]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  127.656691] tgos cardwired[4330]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  132.769384] tgos cardwired[4601]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  138.047219] tgos cardwired[4686]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  143.269547] tgos cardwired[4708]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  148.519147] tgos cardwired[4719]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  153.768987] tgos cardwired[4728]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  159.019282] tgos cardwired[4739]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  164.277733] tgos cardwired[4748]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  169.521995] tgos cardwired[4759]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  174.769274] tgos cardwired[4768]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  180.030812] tgos cardwired[4779]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  185.270244] tgos cardwired[4788]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  190.523598] tgos cardwired[4799]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  195.776909] tgos cardwired[4811]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  201.018917] tgos cardwired[4820]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  206.281400] tgos cardwired[4831]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  211.530108] tgos cardwired[4840]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  216.770045] tgos cardwired[4851]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  222.031872] tgos cardwired[4860]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  227.282155] tgos cardwired[4871]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  232.533388] tgos cardwired[4880]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  237.769014] tgos cardwired[4891]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  243.032169] tgos cardwired[4900]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  248.281144] tgos cardwired[4915]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  253.541963] tgos greenboot[5047]:  INFO  greenboot::handler > System detected as rpm-ostree (status.booted.image is null or absent)
+[  253.685270] tgos greenboot[5047]:  WARN  greenboot::handler > Error parsing rpm-ostree status
+[  253.685270] tgos greenboot[5047]:  INFO  greenboot          > No staged deployment found; nothing to do.
+[  253.902966] tgos tgos-failed-updates[5139]: an update is loaded, but greenboot's trigger names none: its starts are not counted
+######## start 7f2270a92baa467f81a4c20149dc789f (2026-12-22T04:59:15+00:00)
+## ostree= ostree=/ostree/boot.0/default/910fe3f630d720cc90fe67b12d1e7830f1e7f483d0c0b463af38858ff0b29ee4/0
+## grubenv before greenboot (lab probe A):
+boot_success=1
+tgos_counted=running:sha256:8d5ac94c33f69eb0c3578e96ce12cdc69b90cb4cced4ee52cf2cebc0b970f997
+[    9.692211] tgos cardwired[2202]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[   12.776953] tgos greenboot[2577]: lab: the new deployment: fail
+[   12.776953] tgos greenboot[2577]:  ERROR greenboot            > Greenboot error: required health-check failed, skipping remaining scripts
+[   12.777221] tgos greenboot[2577]:  INFO  greenboot            > Initial /boot mount state: rw
+[   12.777221] tgos greenboot[2577]:  INFO  greenboot            > /boot is already rw; no remount needed
+[   13.547210] tgos greenboot[2577]:  INFO  greenboot::grub      > Set grubenv: boot_success=0
+[   13.917586] tgos greenboot[2577]:  INFO  greenboot            > First health check failure, setting boot counter to 3
+[   13.917658] tgos greenboot[2577]:  INFO  greenboot            > Initial /boot mount state: rw
+[   13.917658] tgos greenboot[2577]:  INFO  greenboot            > /boot is already rw; no remount needed
+[   14.184639] tgos greenboot[2577]:  INFO  greenboot::grub      > boot_counter does not exists
+[   14.184639] tgos greenboot[2577]:  INFO  greenboot::grub      > setting boot counter
+[   14.305418] tgos greenboot[2577]:  INFO  greenboot::grub      > Set grubenv: boot_counter=3
+[   14.409271] tgos greenboot[2577]:  INFO  greenboot::handler   > restarting the system
+[   14.425275] tgos greenboot[2577]: Error: greenboot healthcheck failed
+[   15.964843] tgos tgos-failed-updates[2894]: greenboot's check has not passed in this start (no note of `record` for it): the next starts are not counted (D-135)
+######## start 2b57f89fdaf341d39a0f1a9b7cd2093b (2026-12-22T04:59:42+00:00)
+## ostree= ostree=/ostree/boot.0/default/910fe3f630d720cc90fe67b12d1e7830f1e7f483d0c0b463af38858ff0b29ee4/0
+## grubenv before greenboot (lab probe A):
+boot_success=0
+tgos_counted=running:sha256:8d5ac94c33f69eb0c3578e96ce12cdc69b90cb4cced4ee52cf2cebc0b970f997
+boot_counter=2
+[    8.308529] tgos cardwired[2192]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[    9.057379] tgos greenboot[2561]: lab: the new deployment: fail
+[    9.057379] tgos greenboot[2561]:  ERROR greenboot            > Greenboot error: required health-check failed, skipping remaining scripts
+[    9.057518] tgos greenboot[2561]:  INFO  greenboot            > Initial /boot mount state: rw
+[    9.057518] tgos greenboot[2561]:  INFO  greenboot            > /boot is already rw; no remount needed
+[    9.206143] tgos greenboot[2561]:  INFO  greenboot::grub      > Set grubenv: boot_success=0
+[    9.340385] tgos greenboot[2561]:  INFO  greenboot            > Boot counter is 2, rebooting to try again
+[    9.460100] tgos greenboot[2561]:  INFO  greenboot::handler   > restarting the system
+[    9.477116] tgos greenboot[2561]: Error: greenboot healthcheck failed
+[   10.712351] tgos tgos-failed-updates[2873]: greenboot's check has not passed in this start (no note of `record` for it): the next starts are not counted (D-135)
+######## start d9af7465c3fd47279023d70fa4d89bac (2026-12-22T05:00:04+00:00)
+## ostree= ostree=/ostree/boot.0/default/910fe3f630d720cc90fe67b12d1e7830f1e7f483d0c0b463af38858ff0b29ee4/0
+## grubenv before greenboot (lab probe A):
+boot_success=0
+tgos_counted=running:sha256:8d5ac94c33f69eb0c3578e96ce12cdc69b90cb4cced4ee52cf2cebc0b970f997
+boot_counter=1
+[    8.380088] tgos cardwired[2193]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[    8.877490] tgos greenboot[2565]: lab: the new deployment: fail
+[    8.877490] tgos greenboot[2565]:  ERROR greenboot            > Greenboot error: required health-check failed, skipping remaining scripts
+[    8.877590] tgos greenboot[2565]:  INFO  greenboot            > Initial /boot mount state: rw
+[    8.877590] tgos greenboot[2565]:  INFO  greenboot            > /boot is already rw; no remount needed
+[    9.013682] tgos greenboot[2565]:  INFO  greenboot::grub      > Set grubenv: boot_success=0
+[    9.154612] tgos greenboot[2565]:  INFO  greenboot            > Boot counter is 1, rebooting to try again
+[    9.313412] tgos greenboot[2565]:  INFO  greenboot::handler   > restarting the system
+[    9.355551] tgos greenboot[2565]: Error: greenboot healthcheck failed
+[   10.117984] tgos tgos-failed-updates[2860]: greenboot's check has not passed in this start (no note of `record` for it): the next starts are not counted (D-135)
+######## start 3bf787a0c97e4a7ebbcb9971b048a63c (2026-12-22T05:00:25+00:00)
+## ostree= ostree=/ostree/boot.0/default/910fe3f630d720cc90fe67b12d1e7830f1e7f483d0c0b463af38858ff0b29ee4/0
+## grubenv before greenboot (lab probe A):
+boot_success=0
+tgos_counted=running:sha256:8d5ac94c33f69eb0c3578e96ce12cdc69b90cb4cced4ee52cf2cebc0b970f997
+boot_counter=0
+[    8.241385] tgos cardwired[2202]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[    9.051155] tgos greenboot[2573]: lab: the new deployment: fail
+[    9.051155] tgos greenboot[2573]:  ERROR greenboot            > Greenboot error: required health-check failed, skipping remaining scripts
+[    9.051344] tgos greenboot[2573]:  INFO  greenboot            > Initial /boot mount state: rw
+[    9.051344] tgos greenboot[2573]:  INFO  greenboot            > /boot is already rw; no remount needed
+[    9.171584] tgos greenboot[2573]:  INFO  greenboot::grub      > Set grubenv: boot_success=0
+[    9.469927] tgos greenboot[2573]:  WARN  greenboot            > Boot counter exhausted but no rollback trigger set (neither greenboot_next_deployment_id nor greenboot_rollback_trigger) - manual intervention required
+[    9.469927] tgos greenboot[2573]: Error: Manual intervention required - no rollback trigger
+[   13.654319] tgos cardwired[2938]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[   18.800796] tgos cardwired[3087]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[   24.145808] tgos cardwired[3205]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[   29.411510] tgos cardwired[3323]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[   34.677802] tgos cardwired[3435]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[   39.927398] tgos cardwired[3532]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[   45.178740] tgos cardwired[3630]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[   50.429954] tgos cardwired[3725]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[   55.676147] tgos cardwired[3820]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[   60.914683] tgos cardwired[3915]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[   66.164760] tgos cardwired[4010]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[   71.421750] tgos cardwired[4106]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[   76.668446] tgos cardwired[4201]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[   81.915750] tgos cardwired[4296]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[   87.165141] tgos cardwired[4391]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[   92.414295] tgos cardwired[4486]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[   97.664693] tgos cardwired[4581]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  102.926069] tgos cardwired[4679]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  108.175113] tgos cardwired[4774]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  113.403780] tgos cardwired[4869]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  118.651636] tgos cardwired[4964]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  123.870552] tgos cardwired[5064]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  129.110080] tgos cardwired[5159]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  134.366860] tgos cardwired[5254]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  139.599314] tgos cardwired[5349]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  144.826081] tgos cardwired[5444]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  150.075650] tgos cardwired[5539]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  155.329419] tgos cardwired[5634]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  160.588074] tgos cardwired[5729]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  165.853423] tgos cardwired[5824]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  171.081846] tgos cardwired[5919]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  176.341789] tgos cardwired[6014]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  181.611093] tgos cardwired[6109]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  186.871493] tgos cardwired[6204]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  192.132328] tgos cardwired[6299]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  197.388850] tgos cardwired[6394]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  202.679373] tgos cardwired[6487]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  207.930177] tgos cardwired[6582]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  213.178797] tgos cardwired[6679]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  218.428781] tgos cardwired[6775]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  223.678253] tgos cardwired[6870]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  228.925089] tgos cardwired[6966]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  234.165818] tgos cardwired[7064]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  239.431319] tgos cardwired[7157]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  244.679694] tgos cardwired[7252]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  249.931335] tgos cardwired[7347]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  255.164390] tgos cardwired[7442]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  260.416495] tgos cardwired[7537]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  265.671684] tgos cardwired[7632]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  270.915015] tgos cardwired[7727]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  276.179884] tgos cardwired[7822]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  281.429475] tgos cardwired[7918]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  286.681567] tgos cardwired[8013]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  291.913353] tgos cardwired[8108]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  297.180469] tgos cardwired[8203]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  302.428798] tgos cardwired[8298]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  307.680711] tgos cardwired[8395]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  312.929272] tgos cardwired[8495]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  318.178828] tgos cardwired[8591]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  323.430066] tgos cardwired[8686]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  328.665123] tgos cardwired[8781]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  333.916675] tgos cardwired[8876]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  339.168817] tgos cardwired[8975]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  344.426784] tgos cardwired[9071]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  349.680268] tgos cardwired[9166]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  354.916053] tgos cardwired[9261]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  360.166886] tgos cardwired[9359]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  365.416786] tgos cardwired[9454]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  370.667267] tgos cardwired[9549]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  375.929762] tgos cardwired[9644]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  381.166739] tgos cardwired[9739]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  386.426784] tgos cardwired[9834]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  391.680354] tgos cardwired[9929]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  396.913513] tgos cardwired[10024]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  402.179963] tgos cardwired[10119]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  407.431170] tgos cardwired[10214]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  412.680252] tgos cardwired[10309]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  417.935130] tgos cardwired[10404]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  423.166518] tgos cardwired[10499]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  428.428180] tgos cardwired[10594]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  433.681082] tgos cardwired[10689]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  438.916504] tgos cardwired[10785]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  444.166214] tgos cardwired[10880]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  449.413210] tgos cardwired[10975]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  454.679407] tgos cardwired[11070]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  459.916530] tgos cardwired[11165]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  465.164123] tgos cardwired[11260]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  470.427330] tgos cardwired[11355]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  475.668800] tgos cardwired[11450]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  480.930621] tgos cardwired[11545]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  486.166208] tgos cardwired[11642]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  491.427240] tgos cardwired[11738]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  496.677263] tgos cardwired[11833]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  501.929715] tgos cardwired[11928]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  507.170646] tgos cardwired[12023]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  512.431401] tgos cardwired[12118]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  517.675896] tgos cardwired[12213]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  522.931937] tgos cardwired[12308]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  528.179726] tgos cardwired[12404]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  533.417159] tgos cardwired[12499]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  538.679693] tgos cardwired[12594]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  543.916067] tgos cardwired[12690]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  549.180536] tgos cardwired[12785]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  554.429458] tgos cardwired[12880]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  559.677327] tgos cardwired[12976]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  564.924502] tgos cardwired[13074]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  570.177793] tgos cardwired[13168]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  575.420242] tgos cardwired[13263]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  580.679003] tgos cardwired[13358]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  585.914360] tgos cardwired[13454]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  591.165734] tgos cardwired[13549]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  596.428093] tgos cardwired[13648]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  601.681806] tgos cardwired[13744]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  606.916010] tgos cardwired[13839]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  612.163323] tgos cardwired[13938]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  617.435657] tgos cardwired[14035]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  622.681538] tgos cardwired[14130]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  627.929621] tgos cardwired[14226]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  633.178434] tgos cardwired[14321]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  638.428672] tgos cardwired[14416]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  643.676734] tgos cardwired[14511]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  648.913534] tgos cardwired[14606]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  654.165697] tgos cardwired[14701]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  659.431694] tgos cardwired[14796]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  664.666121] tgos cardwired[14891]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  669.929017] tgos cardwired[14986]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  675.162425] tgos cardwired[15081]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  680.413332] tgos cardwired[15176]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  685.682542] tgos cardwired[15271]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  690.928501] tgos cardwired[15366]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  696.180761] tgos cardwired[15461]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  701.439962] tgos cardwired[15556]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  706.664252] tgos cardwired[15651]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  711.931389] tgos cardwired[15746]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  717.166070] tgos cardwired[15841]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  722.429525] tgos cardwired[15937]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  727.686016] tgos cardwired[16032]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  732.929461] tgos cardwired[16127]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  738.182128] tgos cardwired[16307]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  743.431290] tgos cardwired[16403]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  748.667103] tgos cardwired[16498]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  753.916525] tgos cardwired[16593]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  759.166018] tgos cardwired[16688]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  764.422634] tgos cardwired[16783]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  769.668707] tgos cardwired[16878]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  774.913523] tgos cardwired[16973]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  780.179113] tgos cardwired[17068]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  785.315234] tgos cardwired[17248]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  790.415625] tgos cardwired[17676]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  795.665069] tgos cardwired[17771]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  800.914402] tgos cardwired[18236]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  806.168415] tgos cardwired[18331]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  811.418748] tgos cardwired[18428]: Error: CardwireEbpfError(Aya("tracefs not found"))
