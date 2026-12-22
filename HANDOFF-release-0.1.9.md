@@ -46,6 +46,14 @@ repeat them. Delete it when 0.1.9 is released.
       `sudo lsattr -d /var/lib/plasmalogin/.cache` show the attribute `C`, and `sudo ausearch -m avc -ts boot`, not filtered,
       shows no denial for `chattr`. Expected from the image's policy (`xdm_t`, `unconfined_t`) **[UNTESTED]**. The results go to
       the 1.0 edge-case thread.
+   7. Whether 0.1.9's entries in `data/reference/boot-files.json` may get `pins_deployment: true` ([D-115](docs/decisions.md#d-115),
+      [D-121](docs/decisions.md#d-121)). Only from this run's own records: on a protected start of the release build the initrd
+      measured the `composefs-verity` word, and a protected start stopped when the deployment was changed. Set it by hand, with
+      a link to those records, before the list is published ([publishing a version](docs/build-and-test.md#publishing-a-version),
+      step 4). The 0.1.9 image carries its own list without it, because the flag comes after the build. So its own
+      `tgos status` still shows K-11 and K-13 as unknown, and only a verifier that reads the published list can judge them.
+      On the first protected start judged with the flag, record K-11's and K-13's status. It is the first time K-13 judges a
+      real word. Until then K-13 stays **[UNTESTED]**.
 7. **Records:** experiment row E-286 (the release thread's block), `evidence/M5/0.1.9/`, [docs/status.md](docs/status.md), and
    the notes' placeholders.
 8. **Publishing** ([publishing a version](docs/build-and-test.md#publishing-a-version)):
@@ -63,9 +71,10 @@ repeat them. Delete it when 0.1.9 is released.
   RELEASE-RUN-SB5-LEVEL stands.
 - PR 228: add a line under "Going back from a bad update" if it is in the build.
 - D-135's `met` on a PC: only after step 8's PC start. Until then the notes say nothing about it.
-- The IMA line (D-133): no start with `ima_policy=critical_data` is recorded on `dev` yet (lab case G of 2026-12-22).
+- The IMA line (D-133): lab case G of 2026-12-22 started with `ima_policy=critical_data` (VIRTUAL, `c49ddf4`; its records PR follows). The device-mapper part stays from the kernel's source.
 - The `<uuid>` line has limits that it does not name: a configuration variable in PCR 1 is still sent whole, the verifier's stored
   evidence still holds the UUIDs, and no real firmware log was tried.
+- K-11 and K-13: the notes say "shown and not counted" and nothing more until step 6.7's first judged start.
 - KI-229 (full disk): keep UNIT unless step 6.6 holds; its result may raise the login screen's part to VIRTUAL.
 - KI-192's VIRTUAL level leaves out SELinux: whether it denied anything after GRUB's fallback was not recorded
   ([records](evidence/fixes/keep-version/vm/README.md)).
