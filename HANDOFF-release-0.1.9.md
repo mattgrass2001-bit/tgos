@@ -37,7 +37,10 @@ repeat them. Delete it when 0.1.9 is released.
    2. SB-5 and the EFI partition's GRUB (the audit thread's case): update a VM from 0.1.8 to the release, restart twice, and
       record `sudo bootupctl status` and SB-5 after each start. Expected from bootupd's source and the image's units: 2.12-83 boots
       the first start, `bootloader-update.service` copies 2.12-84, and 2.12-84 boots the second start **[UNTESTED]**. The results
-      go to the audit thread.
+      go to the audit thread. Record too whether the VM's db holds Microsoft UEFI CA 2023 (`tgos status`, D-080) and
+      `journalctl -b -u bootloader-update.service`: bootupd 0.3.2 refuses every update without that certificate when Secure
+      Boot is on ([source](evidence/boot-loaders/e381/bootupd-0.3.2-update-gate.txt), KI-260), and then 2.12-83 stays. If the run shows
+      something else, the audit thread corrects KI-260's row.
    3. After a login on the installed VM, `systemctl --user status tgos-desktop-vram` is active (KI-245; in a VM without a
       graphics card's memory it says "Nothing to do").
    4. The build's log names `grub2-2.12-84.fc45`, or the SB-5 line in the notes is dropped.
