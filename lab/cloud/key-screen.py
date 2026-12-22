@@ -26,7 +26,7 @@ spec.loader.exec_module(mok)
 
 START = time.time()
 SAY = re.compile(r"GRUB version|Booting `|Falling back|error: |Failed to boot|Boot Option Restoration|loading Boot|Press Esc once|key management|Enroll the key|Select Key|"
-                 r"\.cer|View key|Continue|Reboot|^\*|CN=|Subject|Fingerprint|2b e9 91|80 bb 13")
+                 r"\.cer|View key|Continue|Reboot|^\*|CN=|Subject|Fingerprint|2[bB] [eE]9 91|80 [bB]{2} 13")
 
 
 def plain(raw: bytes) -> str:
@@ -99,7 +99,7 @@ class Person:
             self.shot("files")
             self.pick(1, r"View key 0")
             if what == "view":
-                self.pick(0, r"Fingerprint[\s\S]*78 0d")
+                self.pick(0, r"(?i)Fingerprint[\s\S]*78 0d")
                 self.shot("the-key")
                 self.key(b" ", r"View key 0")
             self.pick(1, r"Enroll the key")

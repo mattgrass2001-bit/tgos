@@ -257,8 +257,9 @@ that ISO, §6). Set up the firmware (§1) first.
      shows `2b e9 91 e3 b1 b5 40 70 f4 3d` and `80 bb 13 eb c6 57 e5 a3 78 0d`; any key brings you back. Then choose
      **Continue**, **Yes** and **Reboot**. If the key shows anything else, do not add it: choose **Continue**, then **No** (not
      Esc: there Esc counts as yes), then **Continue boot**, and read [§7.2](#72-bad-shim-signature-the-kernels-key-is-missing).
-     **[UNTESTED]**: the check was read in shim's source, not yet seen on a screen
-     ([record](../evidence/fixes/real-pc/menu/FIXES.md)). If the blue screen comes once more and counts down, leave it alone.
+     **[VERIFIED, virtual]** ([record](../evidence/fixes/real-pc/menu/FIXES.md),
+     [picture](../evidence/update-recovery-edges/pictures/view-key-0.png); the screen writes the letters as capitals).
+     If the blue screen comes once more and counts down, leave it alone.
    - **The first screen says "Reset MOK" where "Enroll MOK" should be?** Then the PC was switched off at this screen before, and
      the installer's question is used up. Do not choose "Reset MOK". With 0.1.8 use **Enroll key from disk** as above, with 0.1.7
      [§7.2](#72-bad-shim-signature-the-kernels-key-is-missing).
@@ -809,8 +810,10 @@ because it uses the same kernel.
 **Since 0.1.8 the boot menu leads back to the blue screen,** with Secure Boot on and without a password. When the start fails,
 its last entry, "TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel", opens by itself and shows these
 steps ([picture](../evidence/fixes/real-pc/menu/pictures/1-the-entry-opens-by-itself.png)). You can also choose it yourself.
-**[VERIFIED, virtual]** ([record](../evidence/fixes/real-pc/menu/README.md)) Right after an update the previous version may start
-instead, or the menu stays on the screen: choose the entry there ([KI-115](known-issues.md), read in the source, not tried).
+**[VERIFIED, virtual]** ([record](../evidence/fixes/real-pc/menu/README.md)) Right after an update two
+things can differ. The previous version may start instead ([KI-115](known-issues.md), read in the source, not tried). And with
+0.1.8, when neither version starts, the menu stays on the screen: choose the entry there. On `dev` it opens by itself then, too
+([KI-251](known-issues.md), [record](../evidence/update-recovery-edges/README.md), VIRTUAL).
 
 1. Take a photo of the steps on the screen, then press **Esc** once. The blue screen comes: press any key within 10 seconds.
    Too late? The PC restarts and shows the steps again.
@@ -829,8 +832,8 @@ instead, or the menu stays on the screen: choose the entry there ([KI-115](known
    Compare with this guide, not only with the boot menu's text: whoever can change the file can change that text too. If the
    key shows anything else, do not add it, because the PC would then trust whatever that key signed. Choose **Continue**, then
    **No** (not Esc: there Esc counts as yes), then **Continue boot**, and take the way below, with Secure Boot off for a while.
-   **[UNTESTED]**: this step was read in shim's source, not yet seen on a screen
-   ([record](../evidence/fixes/real-pc/menu/FIXES.md)).
+   **[VERIFIED, virtual]** ([record](../evidence/fixes/real-pc/menu/FIXES.md),
+   [picture](../evidence/update-recovery-edges/pictures/view-key-0.png); the screen writes the letters as capitals).
 4. Choose **Continue**, **Yes** and **Reboot**.
 
 If the same message comes again after that, the kernel file is damaged: choose the previous version (`ostree:1`) in the boot

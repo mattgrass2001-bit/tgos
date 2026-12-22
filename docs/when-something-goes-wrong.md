@@ -67,7 +67,7 @@ This is not a crash. The PC is asking whether to trust the key that TGOS's syste
 
 1. Read the steps on the screen and take a photo. Press **Esc** once. On the blue screen, press any key within 10 seconds.
 2. Choose **Enroll key from disk**, then the disk that has `TGOS-KERNEL-KEY.cer`, then that file.
-3. **Check the key before you add it** **[UNTESTED]**. Choose **View key 0** and compare its fingerprint with the two rows in
+3. **Check the key before you add it.** Choose **View key 0** and compare its fingerprint with the two rows in
    [section 7.2](install-and-recovery.md#72-bad-shim-signature-the-kernels-key-is-missing), on another device. Do not trust only
    the text on the PC. If it differs, do not add it: follow section 7.2.
 4. If it matches, choose **Continue**, **Yes** and **Reboot**.

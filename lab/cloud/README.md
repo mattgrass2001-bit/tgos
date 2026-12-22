@@ -21,6 +21,8 @@ Both start from a disk that `install-disk.sh` makes with the image's own `bootc 
 | `install-disk.sh` | `STORE NAME ROOT DISK.raw [SIZE]` | installs version NAME (unpacked at ROOT) into a raw disk, in 8 to 13 minutes |
 | `soft-disk.sh` | `STORE INSTALLED.raw DISK.raw` | makes such a disk ready for soft PCs |
 | `soft-edge.py` | `list`, `run ... CASE...`, `shell ...` | the cases on soft PCs, several at a time |
+| `vm-disk.sh` | `DISK OUT.raw` | turns a soft PC's disk into one for a whole PC (SELinux labels, `/boot/efi`, the key file): an update is loaded in two minutes, and its starts are seen with the real firmware |
+| `key-screen.py` | `VM VISIT...` | a person at a VM that does not trust the kernel's key: waits at, cancels or uses the blue screen, as often as asked |
 | `cutpoints.py` | `BASE.raw LOG` | looks at every single write of a whole PC's disk log (`LAB_DISK_LOG=FILE lab/vm-start.sh ...`): would the PC still start if the power went there? |
 
 ## The whole PC, step by step
@@ -40,5 +42,7 @@ swtpm-tools podman buildah skopeo gdisk mtools btrfs-progs xorriso rpm createrep
 What to know:
 
 - Commands inside have to wait longer. `LAB_SLOWER=10 lab/edge-cases.py` multiplies its limits, and the installed disk has longer limits for devices.
+- More than one CPU is risky (`vm-create.sh --cpus 1`). With three, one start of four ended in a kernel panic ("Oops: int3" in `bpf_lsm_file_open`): the
+  kernel changes its own code while another emulated CPU runs it. The PC restarted by itself after 30 seconds, as D-130 wants.
 - This machine's kernel reads no partition table, no FAT and has no fs-verity: `install-disk.sh` works around all three and says so at each place.
 - `df` misleads: when the disk is full, the VM's disk breaks. Keep 5 GB free.
