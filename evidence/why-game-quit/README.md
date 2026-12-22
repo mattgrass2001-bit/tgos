@@ -68,7 +68,7 @@ Epic publishes no list of them. TGOS explains four, from reports of players and 
 | Number | Its words | Meaning in TGOS | Source |
 |---|---|---|---|
 | 301 | Easy Anti-Cheat successfully loaded in-game | It let the game start. The game can still crash or be refused later | PHYSICAL here; many reports |
-| 204 | No anti-cheat module has been found for this game and platform. | It has no Linux version of itself for this game. Most likely the publisher has not turned Linux on. If Steam's tool "Proton EasyAntiCheat Runtime" is not installed, TGOS names that first (an inference, not seen) | [iRacing-On-Linux 7](https://github.com/DanFraserUK/iRacing-On-Linux/issues/7) (number and words, as its reporter wrote them down), [distrobox-gaming 15](https://github.com/akitaonrails/distrobox-gaming/issues/15) (words) |
+| 204 | No anti-cheat module has been found for this game and platform. | It has no Linux version of itself for this game. Most likely the publisher has not turned Linux on. If Steam's tool "Proton EasyAntiCheat Runtime" is not installed, TGOS names that first, for 206 too (an inference, not seen) | [iRacing-On-Linux 7](https://github.com/DanFraserUK/iRacing-On-Linux/issues/7) (number and words, as its reporter wrote them down), [distrobox-gaming 15](https://github.com/akitaonrails/distrobox-gaming/issues/15) (words) |
 | 206 | Failed to load the anti-cheat module. | It does not say why: a requirement of the game, or a problem with Proton. That it can be a requirement rests on one report | [steamac 7](https://github.com/StonkGuy/steamac/issues/7) (log); with Easy Anti-Cheat Linux v2, a dialog that names the Secure Boot keys came with 206: [omarchy 22803](https://github.com/omacom/omarchy/issues/22803) |
 | 210 | Unexpected error. (#1) | A general error: the step is not named | [Proton 10065](https://github.com/ValveSoftware/Proton/issues/10065) |
 | 505 | Could not reach the Easy Anti-Cheat CDN, launching with null client | Most likely a network problem. The game runs on, without protection, so TGOS takes it as the reason only for an end in the first five minutes | [iRacing-On-Linux 7](https://github.com/DanFraserUK/iRacing-On-Linux/issues/7) (as its reporter wrote it down) |
@@ -117,6 +117,26 @@ it. They reported 46 points, some of them twice. All that they showed was fixed,
 - Steam's missing tool for the anti-cheat, the one cause that a player can end with two clicks, stood last in the report.
 - One reviewer changed the code in 93 places, one at a time, and the tests noticed 37. After that every condition of the three modules was changed the same way, and tests were added for what
   slipped through and matters.
+
+## What a fresh reviewer and the owner's own logs found in the second version
+
+On 2026-12-22 a fifth reviewer, who had not seen the first round, tried to break commit `7cd0d221` (15 points; 680,400 combinations of games and facts without a broken sentence), and the same commit ran once,
+read-only, on the development PC against all 83 starts in its logs of Steam and Epic's launcher (**PHYSICAL**, TGOS 0.1.9; 0.65 s in all). There it never named a security check as a reason that was none, and
+would have shown two notices in those 83 starts, both for games with an anti-cheat that had closed in the first minute, and both "did not say why". Seven of its sentences were wrong or misleading. What was found, and fixed with a test each:
+
+- **Whoever pressed Play again at once was never told anything** (reviewer). Each start used up one of the three notices in ten minutes, and each was left out because the next one had followed. After four quick tries at Call of Duty there was
+  no notice and no report. Now the watcher waits six seconds, and a start that is followed by the next does not count.
+- **After a reset of the firmware, Secure Boot and the IOMMU were shown as "not proven" instead of "off"** (reviewer), because the TPM was off too, and what to do about them was left out.
+- A normal start that had lost its start options was told to restart, which changes nothing; a virtual machine with one failed check was told to repair the check; "play it on Windows" left out that TGOS starts with Secure Boot on only after its key
+  is enrolled (reviewer).
+- "The game does not open on Linux" was written after a crash of a game that had run for hours, as Rust and Apex Legends do (reviewer).
+- A clock that is set back while the PC runs kept later starts silent (reviewer). The order in the logs decides now.
+- **Old starts got a later start's messages** (real logs): one game's Easy Anti-Cheat log has no "Log file open" line, Fortnite's log was read without looking at its times, and a game was started again three seconds after its end.
+- **Fortnite's end was told wrongly** (real logs). See below.
+- A program that Steam found inside another game's container was taken for a game of its own (real logs).
+- "TGOS has no result of its own security checks for this start" read as if the start of the game was meant; the PC had been restarted since (real logs).
+- An error code without a known anti-cheat was called "likely, not proven", and nothing said what was likely (real logs).
+- A game was started six times in ten minutes, and one of these starts got a report (real logs). Three short starts in a row now count like one that ends at once.
 
 ## Limits that stay
 

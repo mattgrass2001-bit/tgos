@@ -79,6 +79,8 @@ class Session:
     space: str = ""                  # Epic's launcher: the namespace, by which the game list knows most of its games
     setup: bool = False              # Steam's own step before a first start (it installs what the game needs), not the game
     clock_moved: bool = False        # the end is before the start: the PC's clock was changed, so nobody knows how long it ran
+    nth: int = 0                     # its place among the starts in its launcher's logs: that order holds whatever the clock does
+    launched: bool = True            # Steam's log: the line with the launch command was there, so this is a start for certain
     flatpak: bool = False            # its launcher runs in a Flatpak: the process numbers in its log are the sandbox's own
 
     @property
@@ -112,6 +114,7 @@ class SteamLog:
 
     def __init__(self) -> None:
         self.running: dict[str, Session] = {}
+        self.count = 0
 
     def feed(self, line: str) -> Session | None:
         line = line[:MAX_LINE].rstrip("\r\n")
@@ -122,7 +125,8 @@ class SteamLog:
                 return None
             s = self.running.get(app)
             if s is None or (command and (s.setup or s.end is not None or not 0 <= at - s.start <= ONE_LAUNCH)):
-                s = self.running[app] = Session("steam", app, at, setup=SETUP in command.lower() if command else False)
+                self.count += 1
+                s = self.running[app] = Session("steam", app, at, setup=SETUP in command.lower() if command else False, nth=self.count, launched=bool(command))
             if command and "/proton" in command:
                 s.proton = True
             if len(s.pids) < MAX_PIDS:
@@ -148,10 +152,11 @@ class SteamLog:
 
 
 class EpicLog:
-    """Reads the log of the Epic Games Launcher for Linux. Remembers the last readiness check."""
+    """Reads the log of the Epic Games Launcher for Linux. Remembers the last readiness check. `count`: how many starts the logs before this one hold."""
 
-    def __init__(self) -> None:
+    def __init__(self, count: int = 0) -> None:
         self.running: dict[str, Session] = {}
+        self.count = count
         self.ready: Readiness | None = None
 
     def feed(self, line: str) -> Session | None:
@@ -167,7 +172,8 @@ class EpicLog:
         if m:
             at = utc_seconds(m[1])
             if at is not None:
-                self.running[m[3]] = Session("epic", m[3], at, proton=True, ready=self.ready, space=m[2] or "")
+                self.count += 1
+                self.running[m[3]] = Session("epic", m[3], at, proton=True, ready=self.ready, space=m[2] or "", nth=self.count)
             return None
         m = EPIC_END.match(line)
         if m:
@@ -386,25 +392,31 @@ def eac_logs(prefix: Path | None) -> list[Path]:
     return [p for _, p in sorted(out, key=lambda x: x[0], reverse=True)]
 
 
-def eac_said(prefix: Path | None, s: Session, slack: float = 5) -> Said | None:
-    """How Easy Anti-Cheat's launcher ended in this session, from its newest log. The log has to be of this session: written after its start, and
-    opened in it, by the date in its first line (the other lines have only a time)."""
+BEFORE, AFTER = 2, 2                 # seconds around a start within which a log's time still belongs to it: the launchers write whole seconds
+
+
+def in_session(at: float, s: Session) -> bool:
+    return s.start - BEFORE <= at <= (s.end if s.end is not None else time.time()) + AFTER
+
+
+def eac_said(prefix: Path | None, s: Session) -> Said | None:
+    """How Easy Anti-Cheat's launcher ended in this session, from its newest log. The log has to be of this session: opened in it, by the date in its first
+    line (the other lines have only a time). Some games' logs lack that line (seen on a real PC); then the file must have been written last in this session."""
     for p in eac_logs(prefix)[:1]:
         try:
             changed = os.lstat(p).st_mtime
         except OSError:
             return None
-        if changed < s.start - slack:
+        if changed < s.start - BEFORE:
             return None                                    # of an earlier start
-        lines = tail(p, 512 * 1024)
+        lines, opened = tail(p, 512 * 1024), None
         for i in range(len(lines) - 1, -1, -1):            # a log that several starts share: only the newest start's lines
             m = EAC_OPEN.search(lines[i][:MAX_LINE])
             if m:
-                opened = utc_seconds(f"{m[1]}T{m[2]}")
-                if opened is None or not s.start - slack <= opened <= (s.end or time.time()) + slack:
-                    return None
-                lines = lines[i:]
+                opened, lines = utc_seconds(f"{m[1]}T{m[2]}"), lines[i:]
                 break
+        if not in_session(changed if opened is None else opened, s):
+            return None                                    # of a later start
         for line in reversed(lines):
             m = EAC_RESULT.search(line[:MAX_LINE])
             if m:
@@ -412,23 +424,42 @@ def eac_said(prefix: Path | None, s: Session, slack: float = 5) -> Said | None:
     return None
 
 
-FORTNITE_LOG = "compat/compatdata/Fortnite/pfx/drive_c/users/steamuser/AppData/Local/FortniteGame/Saved/Logs/FortniteGame.log"
+FORTNITE_LOGS = "compat/compatdata/Fortnite/pfx/drive_c/users/steamuser/AppData/Local/FortniteGame/Saved/Logs"
+FORTNITE_LOG = re.compile(r"FortniteGame(-backup-[0-9.-]{8,30})?\.log")          # the last start's, and those before it
+UNREAL_TIME = re.compile(r"\[(\d{4})\.(\d\d)\.(\d\d)-(\d\d)\.(\d\d)\.(\d\d):\d{3}\]")   # UTC, at the start of a line
+UNREAL_CLOSED = re.compile(r"\]LogExit: (?:Display: )?Game engine shut down")
 
 
-def fortnite_said(home: Path, s: Session, slack: float = 5) -> Said | None:
-    """What Epic's servers answered about this PC, as Fortnite logged it last in this session."""
+@dataclass
+class OwnLog:
+    """What the game's own log says about one session."""
+    said: Said | None = None
+    closed: float = 0.0              # when the game shut itself down in order, else 0: after that nothing of it can be a crash of the game
+
+
+def fortnite_says(home: Path, s: Session) -> OwnLog:
+    """Fortnite's own log of this session: what Epic's servers answered about this PC (the last word counts), and whether the game shut down in order."""
+    logs = []
     for base in EPIC_HOMES:
-        p = home / base / FORTNITE_LOG
         try:
-            if os.lstat(p).st_mtime < s.start - slack:
-                continue
+            names = [n for n in os.listdir(home / base / FORTNITE_LOGS) if FORTNITE_LOG.fullmatch(n)]
+            logs += [(os.lstat(home / base / FORTNITE_LOGS / n).st_mtime, home / base / FORTNITE_LOGS / n) for n in names[:200]]
         except OSError:
             continue
+    out = OwnLog()
+    for _, p in sorted(x for x in logs if x[0] >= s.start - BEFORE)[:1]:          # written last after this start: a later start has a log of its own
         for line in reversed(tail(p)):
+            t = UNREAL_TIME.match(line)
+            at = utc_seconds("{}-{}-{}T{}:{}:{}".format(*t.groups())) if t else None
+            if at is None or not in_session(at, s):
+                continue
+            if UNREAL_CLOSED.search(line[:200]):
+                out.closed = out.closed or at
             m = SANCTION.search(line[:MAX_LINE])
             if m:
-                return Said("Fortnite", m[3] == "no", quoted(m[0]), int(m[2]))
-    return None
+                out.said = Said("Fortnite", m[3] == "no", quoted(m[0]), int(m[2]))
+                break
+    return out
 
 
 # --- crashes that systemd recorded ------------------------------------------------------------------------------------------------------------
@@ -443,7 +474,8 @@ AT_THE_END = 2 * 60                 # seconds: a crash that was recorded within 
 class Crash:
     """What systemd's list of crashes says about one session."""
     signal: int | None = 0           # of a crash at the session's end; 0: none is recorded, None: TGOS could not look
-    earlier: float = 0.0             # when one of its processes crashed long before the end, else 0
+    earlier: float = 0.0             # when one of its processes crashed before that, else 0
+    at: float = 0.0                  # when the crash at the end was recorded, 0 if that is not known
 
 
 def crash_of(s: Session, run=subprocess.run) -> Crash:
@@ -472,7 +504,7 @@ def crash_of(s: Session, run=subprocess.run) -> Crash:
         pid, sig, at = (int(x) if isinstance(x, str) and re.fullmatch(r"[0-9]{1,17}", x) else None for x in (pid, sig, at))
         if not sig or not (pid in s.pids or (isinstance(unit, str) and units.fullmatch(unit))):
             continue
-        if at is None or s.end is None or at / 1e6 >= s.end - AT_THE_END:
-            return Crash(sig, out.earlier)
+        if at is None or s.end is None or at / 1e6 >= s.end - min(AT_THE_END, max(30.0, s.lasted / 2)):      # of a short start, only its second half
+            return Crash(sig, out.earlier, at / 1e6 if at else 0.0)
         out.earlier = at / 1e6
     return out

@@ -6480,15 +6480,17 @@ does (2026-12-22)**
   game) or **not known**. They are asked in this order: a missing tool of Steam's that the anti-cheat needs (likely), written down, stopped from outside, recorded crash, found, likely, known, error code, not known.
   1. A recorded crash leads, because it is a fact. What else would keep the game out is named beside it.
   2. The PC's checks are a likely reason only for a game whose publisher has opened it for Linux with Easy Anti-Cheat Linux v2, only for the checks that Epic publishes (never TGOS's own K-6, PM-2 and K-10), and not when Easy Anti-Cheat's log says that it
-     was loaded or Epic's launcher found nothing missing. In a virtual machine the machine itself is named.
-  3. TGOS's checks follow under "Security checks of this PC", the failed ones first, with the sentence that they are TGOS's and that the game did not tell its own results. A check that fails only because another one does (without Secure Boot
-     or the TPM) is shown as "not proven", with that reason. A pass with a warning says so.
+     was loaded. What Epic's launcher looks at itself and finds in order is no reason either; it does not look at the added Secure Boot keys, for example, so those stay one. In a virtual machine the machine itself is named, and "play it on a real PC" is the first step.
+  3. TGOS's checks follow under "Security checks of this PC", the failed ones first, with the sentence that they are TGOS's and that the game did not tell its own results. A check that did not pass only because another one failed (without Secure Boot
+     or the TPM) is shown as "not proven", with that reason. One that failed on evidence of its own stays a failure with its own advice: after a reset of the firmware the TPM, Secure Boot and the IOMMU are off together, and each has to be turned on. A pass with a warning says so.
+     If there is no result, the report says why: the PC was restarted since then, or TGOS has not measured this start of the PC.
   4. A message number of Easy Anti-Cheat gets a meaning only if reports show one ([table](../evidence/why-game-quit/README.md#what-the-numbers-of-easy-anti-cheats-launcher-mean)). An exit code gets none beyond "could not be started", "ended from outside" and the usual
      128 plus signal. A check's advice is never cut: its last sentence can be the warning about BitLocker.
   5. A game that has a part without anti-cheat (`offline_play` in the game list: GTA V's story mode) is not called closed.
-  6. A notice comes when the game's end is worth one: always for what was written down; for a likely or known reason in the first two minutes; for no reason at all in the first minute, and only for a game with an anti-cheat. A report is saved for ends
-     in the first five minutes, and for a later crash of a game with an anti-cheat; `tgos why` also explains what is not saved. A game that was stopped from outside (Steam's Stop button) gets neither. A crash of a game without an anti-cheat gets a report and no notice. A start that is followed by the
-     next within seconds is not told, and a game in a restart loop three times in ten minutes at most.
+  6. A notice comes when the game's end is worth one: always for what was written down; for a likely or known reason in the first two minutes; for no reason at all in the first minute, and only for a game with an anti-cheat. Three starts in a row that each end within five minutes count like one that ends in the first minute. A report is saved for ends
+     in the first five minutes, and for a later crash of a game with an anti-cheat; `tgos why` also explains what is not saved. A game that was stopped from outside (Steam's Stop button) gets neither. A crash of a game without an anti-cheat gets a report and no notice. The watcher waits six
+     seconds after an end. If the same game runs again by then, nothing is told about the start before, and it does not count: whoever presses Play again and again is told after the last try. One game is told of three times in ten minutes at most, all together six times.
+  7. A message, a crash record or a result is used only for the start that it belongs to. The order of the starts comes from the logs, not from the clock, which can be changed while the PC runs.
 - **Rejected alternatives and why:**
   1. Name the failed checks as the reason whenever one fails. For a game that runs on Windows only it would send the player into the firmware for nothing.
   2. Stay silent unless the reason is proven. For Call of Duty nothing is ever written down, so the owner's own example would get no answer.
