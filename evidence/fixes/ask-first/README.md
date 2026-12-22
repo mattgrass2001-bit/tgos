@@ -40,7 +40,7 @@ was seen), so both stay free. Root is never asked, so NetworkManager, Podman, li
 | With the base's own rules beside it: the password for each of these, for five kinds of callers; the start of an update, signed firmware and reading the firewall as before | UNIT, the rules run by node in place of polkitd | `tests/test_polkit_check.py` |
 | The build's check stops 19 changes of a small made-up image, and passes six harmless ones | UNIT | the same |
 | The build's check passes the real polkit files of Bazzite 45.20261221 with TGOS's two rules beside them | by hand, 2026-12-22 | `polkit-check.py --root` on the unpacked base |
-| A whole PC | @@VM488@@ | the VM case `what-root-does-without-a-password` |
+| A whole PC | VIRTUAL: 24 of 24 checks on Bazzite 45.20261221 with this change ([output](vm/asks.txt)), the updater app's own way to start an update among them. 0.1.8 passes 12 of 24 ([output](vm/asks-0.1.8.txt)): there the program opened a port, had `iptables` run as root and stopped the update; one of the 12 is only the port that was open already when root opened it, and two are the USB helper that 0.1.8 does not have | the VM case `what-root-does-without-a-password` |
 
 Not shown: the window that asks for the password on the desktop, `firewall-config`, a real firmware file, a USB device in a virtual machine's window.
 

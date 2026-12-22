@@ -204,7 +204,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-235](#d-235) | The driver of CDEmu's virtual drives, with which any program could make up a disk, and 12 rare file systems stay out of the kernel | accepted, for the version after 0.1.9; VIRTUAL | 2026-12-22 |
 | [D-236](#d-236) | Only root asks systemd's image mounter | accepted, for the version after 0.1.9; VIRTUAL | 2026-12-22 |
 | [D-237](#d-237) | The mainboard's I2C and SMBus buses belong to root, until the owner opens them or has OpenRGB | accepted, for the version after 0.1.9; VIRTUAL | 2026-12-22 |
-| [D-239](#d-239) | An administrator's password before root opens USB devices, changes the firewall, or stops the daily update for a program | accepted, for the version after 0.1.9; @@LEVEL239@@ | 2026-12-22 |
+| [D-239](#d-239) | An administrator's password before root opens USB devices, changes the firewall, or stops the daily update for a program | accepted, for the version after 0.1.9; VIRTUAL for the whole PC, UNIT for the rules | 2026-12-22 |
 | [D-240](#d-240) | Waydroid's service of root waits until the owner has set Waydroid up, only root and `wheel` call `ratbagd` or change something at `cardwired`, and the build stops at a service on the bus that nobody has read | accepted, for the version after 0.1.9; @@LEVEL240@@ | 2026-12-22 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 
@@ -6455,7 +6455,7 @@ does (2026-12-22)**
 
 **An administrator's password before root opens USB devices, changes the firewall, or stops the daily update for a program (2026-12-22)**
 
-- **Status:** accepted, for the version after 0.1.9 (E-488). @@LEVEL239@@; **[UNTESTED]** on a PC.
+- **Status:** accepted, for the version after 0.1.9 (E-488). VIRTUAL for the whole PC, UNIT for the rules; **[UNTESTED]** on a PC.
 - **Context:** the base's polkit files let programs without root have six things from root without a password that a program should not have: raw access to any USB device (0.1.8 does not have that helper), every change of the firewall, firmware without its maker's signature,
   everything that systemd can do to the daily update's units, an entry in systemd's list of machines, and the next start's entry in a boot menu that offers it ([KI-266](known-issues.md), [record](../evidence/fixes/ask-first/README.md)).
 - **Decision:** `49-tgos-ask-first.rules` asks for an administrator's password first. Starting an update and waiting for its end stay free. The build stops at any yes in the base's polkit files that does not stand in `polkit-asks-nobody.txt` or in the
