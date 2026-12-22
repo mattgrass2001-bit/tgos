@@ -20,8 +20,10 @@ pc=vramfull.Pc(str(root),0)
 os.environ.update(XDG_RUNTIME_DIR="/tmp/xdg",WAYLAND_DISPLAY="wl-e",VK_ICD_FILENAMES="/opt/lavapipe/lvp_icd.json")
 wes=subprocess.Popen(["weston","--backend=headless","--renderer=pixman","--socket=wl-e","--width=800","--height=600"],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL); time.sleep(1.5)
 def scope(name,prog,*a):
+    # The tool reads the memory limit back for both of its programs.
+    g=pc.app/f"{name}.scope"; w(g/"memory.max",str(vramfull.PROGRAM_CAP))
     if prog.endswith("vkload"):
-        g=pc.app/f"{name}.scope"; w(g/"dmem.low",f"{R} 0\n"); w(g/"dmem.current",f"{R} 1\n"); w(g/"memory.max",str(vramfull.PROGRAM_CAP)); a=(*a,"--software","--touch","1")
+        w(g/"dmem.low",f"{R} 0\n"); w(g/"dmem.current",f"{R} 1\n"); a=(*a,"--software","--touch","1")
         if pc.low(pc.session)==0:
             def stop(): time.sleep(4); wes.send_signal(signal.SIGSTOP); time.sleep(1.2); wes.send_signal(signal.SIGCONT)
             threading.Thread(target=stop,daemon=True).start()
