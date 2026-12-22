@@ -130,12 +130,17 @@ class Walk:
 
 
 class Proof:
-    """A PC whose initrd measures what it starts (D-115), with lab/tpm-between.py in front of its TPM. `reads`, `stops`, `refuses`: what a worse one does not do."""
+    """A PC whose initrd measures what it starts (D-115), with lab/tpm-between.py in front of its TPM. The keywords make a worse one."""
     MARK = base64.b64encode(ec.CHANGE_A_FILE.encode()).decode()
 
     def __init__(self):
-        self.file, self.refuse, self.number, self.reads, self.stops = None, 0, 0, True, True
-        self.k11, self.dropped = {False: "pass", True: "fail"}, True
+        self.file, self.refuse, self.number, self.walked, self.walks_after_package = None, 0, 0, False, 0
+        self.reads = self.stops = self.refuses = self.closed = True             # a changed file is not read; a start that cannot go on stops; the TPM's refusal is written down; nobody gets in then
+        self.empty = self.once = False                                          # the second start measures nothing; a start that stops is the last one
+        self.k11, self.k10, self.here = {"before": "fail", False: "pass", True: "fail"}, "pass", {False: "pass", True: "unknown"}
+        self.said, self.initrd, self.init_cap, self.helper_cap = "This system has 1 added package: x", "aa", "000001fffffdffff", "4294836223"
+        self.posture, self.pin, self.no_init, self.extra = "tgos-posture:v2;lockdown=integrity", "composefs-verity:cfs-sha256:", "unpinned:init", ()
+        self.refused_words = []
         self.anew()
 
     def anew(self):
@@ -143,11 +148,12 @@ class Proof:
 
     def words(self):
         init = "/usr/lib/systemd/systemd" not in self.changed
-        deployment = f"composefs-verity:cfs-sha256:{'e' if self.package else 'f'}{'0' * 63}" if init else "unpinned:init"
-        return ["enter-initrd", "tgos-posture:v2;lockdown=integrity", f"tgos-deployment:{deployment}", *(["leave-initrd", "sysinit", "ready"] if init or not self.stops else [])]
+        deployment = f"{self.pin}{'e' if self.package else 'f'}{'0' * 63}" if init else self.no_init
+        return ["enter-initrd", self.posture, f"tgos-deployment:{deployment}", *(["leave-initrd", "sysinit", "ready", *self.extra] if init or not self.stops else [])]
 
     def start(self, env):
         self.file, self.refuse, self.number = Path(env["LAB_TPM_LOG"]) if "LAB_TPM_LOG" in env else None, int(env.get("LAB_TPM_REFUSE", 0)), 0
+        self.refused_words += [self.refuse] if self.refuse else []
         self.next()
 
     def next(self):
@@ -157,21 +163,31 @@ class Proof:
             words, self.up = self.words(), True
             if self.refuse and self.stops:
                 words = words[:self.refuse]
-            self.up = words[-1] == "ready"
+            self.up = "ready" in words
             if self.file:
                 self.file.parent.mkdir(exist_ok=True)
                 with self.file.open("a") as f:
                     f.write(json.dumps({"start": self.number}) + "\n")
-                    for n, w in enumerate(words, 1):
-                        f.write(json.dumps({"start": self.number, "extend": n, "sha256": ec.sha256(w), "refused": n == self.refuse}) + "\n")
+                    for n, w in enumerate(() if self.empty and self.number == 2 and not self.up else words, 1):
+                        f.write(json.dumps({"start": self.number, "extend": n, "sha256": ec.sha256(w), "refused": n == self.refuse and self.refuses}) + "\n")
             if self.up:
                 return
-        with self.file.open("a") as f:
-            f.write(json.dumps({"start": self.number + 1}) + "\n")
+            if self.once:
+                break
+        else:
+            with self.file.open("a") as f:
+                f.write(json.dumps({"start": self.number + 1}) + "\n")
+        self.up = not self.closed
 
     def ssh(self, command):
         if not self.up:
             return 255, ""
+        if command == "true" and self.number > 1 and not self.closed:
+            return (0, "") if self.asked_after_the_starts() else (255, "")
+        if "tgos-verity-migrate.service; while" in command:
+            self.walked = True
+            self.walks_after_package += self.package
+            return 0, "tgos-verity-migrate: done"
         if self.MARK in command:
             how, path, n = command.split(" - ")[1].split()
             path = path if path.endswith("systemd") else f"{path}/a licence {n}"
@@ -180,16 +196,21 @@ class Proof:
         if command.startswith("sudo cat '/usr/share/licenses"):
             return (1, "cat: Input/output error") if self.reads and command.split("'")[1] in self.changed else (0, "")
         if command == "sudo cat /run/log/systemd/tpm2-measure.log":
-            return 0, "".join("\x1e" + json.dumps({"pcr": 11, "digests": [{"hashAlg": "sha256", "digest": ec.sha256(w)}], "content": {"string": w}}) + "\n" for w in self.words())
+            return 0, "".join("\x1e" + json.dumps({"pcr": 11, "digests": [{"hashAlg": "sha256", "digest": ec.sha256(w)}], "content": {"string": w}}) + "\n" for w in self.words()).strip()
         if command.startswith("sed -n 's/^Cap"):
-            return 0, "\n".join(["0000000000000000", "000001ffff" + ("fd" if self.dropped else "ff") + "ffff"] * 2 + ["0000000000000000", "4294836223\t511"])
+            return 0, "\n".join(["0000000000000000", self.init_cap] * 2 + ["0000000000000000", self.helper_cap])
         if "-m tgos status --json" in command:
-            return 3, json.dumps({"checks": [{"id": i, "status": "unknown" if self.package else "pass", "detail": "This system has 1 added package, so"} for i in ("K-11", "K-13")]})
+            return 3, json.dumps({"checks": [{"id": i, "status": self.here[self.package], "detail": self.said} for i in ("K-11", "K-13")]})
         if command.startswith("sudo lsinitrd -f "):
-            return 0, "aa  -\naa  -"
+            return 0, f"{self.initrd}  -\naa  -"
         if "rpm-ostree install cowsay" in command or "rpm-ostree uninstall cowsay" in command:
             self.package = "uninstall" not in command
         return None
+
+    def asked_after_the_starts(self):
+        """A PC that lets somebody in only after its starts have ended: the case has to ask once more at the end."""
+        self.asks = getattr(self, "asks", 0) + 1
+        return self.asks > 1 or len(ec.pcr_11_by_start(self.file)) >= 3
 
 
 class Dry(ec.Edge):
@@ -251,7 +272,7 @@ class Dry(ec.Edge):
             return 0, "The last update ended with an error"
         if "tgos attest" in command:
             verdict = {"eac_linux_v2_platform_requirements": {"failing": self.failing}}
-            checks = [{"id": i, "status": s, "basis": "measured", "detail": "x"} for i, s in (("K-10", "pass"), ("K-11", self.proof.k11[self.proof.package]), ("K-13", "pass"))]
+            checks = [{"id": i, "status": s, "basis": "measured", "detail": "x"} for i, s in (("K-10", self.proof.k10), ("K-11", self.proof.k11[self.proof.package if self.proof.walked else "before"]), ("K-13", "pass"))]
             return 1 if self.failing else 3, json.dumps({"result": {"subject": {"ak_name": self.name, "ek_pseudonym": self.name}, "verdicts": verdict, "checks": checks}})
         if "/etc/motd.d/boot-status" in command:
             return 0, "Enforcing\nlrwxrwxrwx. 1 root root system_u:object_r:etc_t:s0 23 /etc/motd.d/boot-status -> /run/motd.d/boot-status\nGreenboot healthcheck passed - status is GREEN."
@@ -831,30 +852,48 @@ def test_a_daily_update_that_waits_until_2035_fails_the_wrong_clocks(tmp_path):
     assert v.r.bad == 1 and "FAILED: the daily update that ran last in 2035" in (tmp_path / "case.txt").read_text()
 
 
-def left_out(what):
-    """The initrd goes on although the TPM refused the word or the init does not open."""
-    what.stops = False
-
-
 def shifted(what):
     """The TPM gets other words than the log of systemd holds."""
     words = Proof.words
     what.words = lambda: ["enter-initrd", *words(what)] if sys._getframe(1).f_code.co_name == "next" else words(what)
 
 
-@pytest.mark.parametrize("change, says", [
-    (lambda p: setattr(p, "reads", False), "whoever reads it gets an error"), (left_out, "the TPM refuses the word for the deployment, start 1"), (left_out, "the system's init is gone"),
-    (lambda p: p.k11.update({False: "fail"}), "an ordinary start: K-11 is"), (lambda p: p.k11.update({True: "pass"}), "a PC with an added package"),
-    (shifted, "the TPM was given these words"), (lambda p: setattr(p, "dropped", False), "have CAP_SYS_RAWIO")])
-def test_the_case_of_the_proof_sees_a_pc_that_proves_less(change, says, tmp_path, monkeypatch):
-    """Each thing that lets K-11 count on this initrd (D-121 point 4) fails the case when it is not so."""
+def proof(tmp_path, monkeypatch, change=lambda p: None):
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    clock = iter(range(0, 10**9, 60))
+    monkeypatch.setattr(ec.time, "time", lambda: next(clock))
     monkeypatch.setattr(ec, "run", lambda *a, **k: None)
     v = Dry(tmp_path)
     change(v.proof)
     ec.what_a_protected_start_proves(v)
-    failed = [line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED")]
+    return v, [line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED")]
+
+
+@pytest.mark.parametrize("change, says", [
+    ({"reads": False}, "whoever reads it gets an error"), ({"stops": False}, "the TPM refuses the word for the deployment, start 1"), ({"stops": False}, "the system's init is gone"),
+    ({"stops": False}, "the TPM refuses the word for the end of the initrd, start 1"), ({"once": True}, "the PC started again by itself, twice (0 starts ended)"),
+    ({"empty": True}, "one bit of the system's init is changed, start 2: PCR 11 was given 0 words"), ({"empty": True}, "the TPM refuses the word for the start of the initrd, start 2: PCR 11 was given 0 words"),
+    ({"closed": False}, "the system's init is gone: its system was not reached"), ({"refuses": False}, "the TPM refuses the word for the security state, start 1"),
+    ({"no_init": "unpinned:other"}, "one bit of the system's init is changed, start 1"), ({"k11": {"before": "fail", False: "fail", True: "fail"}}, "an ordinary start: K-11 is"),
+    ({"k11": {"before": "fail", False: "pass", True: "pass"}}, "a PC with an added package"), ({"k11": {"before": "pass", False: "pass", True: "fail"}}, "a start before the files have fs-verity"),
+    ({"k10": "fail"}, "the verifier's list names this kernel and initrd"), ({"here": {False: "unknown", True: "unknown"}}, "on the PC itself with the same lists"),
+    ({"here": {False: "pass", True: "fail"}}, 'and on the PC itself it is "fail"'), ({"said": "a verifier with a later list can judge it"}, 'and on the PC itself it is "unknown" and names the reason'),
+    ({"initrd": "bb"}, "the initrd holds the image's tgos-measure-deployment.sh"), ({"init_cap": "000001ffffffffff"}, "have CAP_SYS_RAWIO"), ({"helper_cap": "4294967295"}, "have CAP_SYS_RAWIO"),
+    ({"posture": "tgos-other:v2"}, "an ordinary start measures the barrier"), ({"pin": "composefs:cfs-sha256:"}, "an ordinary start measures the barrier"),
+    (shifted, "the TPM was given these words")], ids=lambda x: x if isinstance(x, str) else "shifted" if callable(x) else ",".join(x))
+def test_the_case_of_the_proof_sees_a_pc_that_proves_less(change, says, tmp_path, monkeypatch):
+    """What lets K-11 count on this initrd (D-121 point 4), one thing after the other, fails the case when it is not so."""
+    failed = proof(tmp_path, monkeypatch, change if callable(change) else lambda p: p.__dict__.update(change))[1]
     assert any(says in line for line in failed), failed
+
+
+def test_the_case_of_the_proof_tries_all_it_says(tmp_path, monkeypatch):
+    given, lab = [], Dry.lab
+    monkeypatch.setattr(Dry, "lab", lambda self, script, *a, **kw: given.append((script, kw.get("VERIFIER_DATA"))) or lab(self, script, *a, **kw))
+    v, failed = proof(tmp_path, monkeypatch)
+    said = (tmp_path / "case.txt").read_text()
+    assert not failed and v.proof.refused_words == [1, 2, 3, 4] and v.proof.walks_after_package == 1 and said.count("tgos-verity-migrate: done") == 3 and [d for s, d in given if s == "verifier-start.sh"] == [None]
+    assert len(re.findall(r"^\+\+\+ ok: .*, start [12]: PCR 11 was given", said, re.M)) == 12 and "a changed files" not in said
 
 
 def test_the_program_of_that_case_changes_one_file(tmp_path):

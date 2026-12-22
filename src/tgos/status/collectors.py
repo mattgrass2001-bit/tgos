@@ -7,9 +7,11 @@ from __future__ import annotations
 
 import configparser
 import errno
+import glob
 import json
 import os
 import re
+import stat
 import struct
 import subprocess
 import time
@@ -395,23 +397,40 @@ def tpm_answers(local: LocalMeasuredBoot) -> bool:
     return os.path.isdir(PCR_DIR)
 
 
-def built_here(proc_cmdline: str = "/proc/cmdline", root: str = "/") -> str:
+def booted_deployment(root: str = "/") -> str:
+    """The folder of the deployment that runs, "" when it is not certain. ostree's initrd program writes the device and inode of that folder into
+    /run/ostree-booted (a GVariant a{sv}: the key backing-root-device-inode, a variant of the type (tt), two numbers of 64 bits). The word ostree= of the
+    command line is a link that `rpm-ostree rollback` can turn to the other deployment while this one runs (review of E-388)."""
+    said = _read(os.path.join(root, "run/ostree-booted"), binary=True) or b""
+    key, kind = said.find(b"backing-root-device-inode\0"), b"\0(tt)"
+    end = said.find(kind, key)
+    if key < 0 or end - 16 < key + 26:
+        return ""
+    device, inode = struct.unpack("<QQ", said[end - 16:end])
+    for folder in glob.glob(os.path.join(glob.escape(root), "ostree/deploy/*/deploy/*.*")):
+        try:
+            st = os.lstat(folder)
+        except OSError:
+            continue
+        if (st.st_dev, st.st_ino) == (device, inode) and stat.S_ISDIR(st.st_mode):
+            return folder
+    return ""
+
+
+def built_here(root: str = "/") -> str:
     """What the owner added to the system that runs, so that rpm-ostree built it on this PC and no published list can name it (K-11, D-261):
     "2 added packages", or "" for a system as published and where nothing can be read. The booted deployment's origin file says it, in the
-    groups and keys that rpm-ostree writes. Numbers only: `tgos status` is meant to be shown to others, and a package's name says something of its owner."""
-    line = _read(proc_cmdline) or ""
-    target = next((w[7:] for w in line.split() if w.startswith("ostree=")), "")
-    if not target.startswith("/ostree/"):
-        return ""
-    text = _read(os.path.realpath(os.path.join(root, target.lstrip("/"))) + ".origin") or ""
+    groups and keys that rpm-ostree writes; other ways to build a system on the PC are not looked for. No names: `tgos status` is meant to be shown to others, and a package's name says something of its owner."""
+    folder = booted_deployment(root)
+    text = (_read(folder + ".origin") if folder else "") or ""
     origin = configparser.ConfigParser(delimiters=("=",), interpolation=None, strict=False)
     try:
         origin.read_string(text)
     except configparser.Error:
         return ""
-    count = lambda *groups: sum(len([x for x in v.split(";") if x.strip()]) for g in groups if origin.has_section(g) for v in origin[g].values())
-    added, changed = count("packages", "modules"), count("overrides")
-    return " and ".join(f"{n} {what}{'' if n == 1 else 's'}" for n, what in ((added, "added package"), (changed, "replaced or removed package")) if n)
+    count = lambda group, *keys: sum(len([x for x in v.split(";") if x.strip()]) for k, v in (origin[group].items() if origin.has_section(group) else ()) if not keys or k in keys)
+    added = count("packages") + count("modules", "install")
+    return " and ".join([f"{added} added package{'' if added == 1 else 's'}"] * bool(added) + ["replaced or removed packages"] * bool(count("overrides")))
 
 
 def collect_local_measured_boot(eventlog_path: str = EVENTLOG, ima_path: str | None = None) -> LocalMeasuredBoot:

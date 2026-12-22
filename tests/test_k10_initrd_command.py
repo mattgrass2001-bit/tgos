@@ -186,8 +186,12 @@ def test_k11_does_not_pass_when_the_pinning_initrd_was_only_wrapped():
         checks = {c.id: c for c in evaluate(mb, RuntimeState(**dict(B.cs.CLEAN_RUNTIME, **facts)), wk, ctx)}
         return checks["K-10"].status, checks["K-11"].status
 
-    assert k11(LOG018) == (PASS, PASS)       # control: 0.1.8's protected line (K-11 needs no measured-OS word, D-115 B1)
-    k10_status, k11_status = k11(with_initrd(LOG018, f"newc:x:{P018}"))
+    at = {label: next(e for e in tcg.parse(LOG018).by_pcr(8) if e.data.startswith(label.encode())) for label in ("grub_cmd: linux ", "kernel_cmdline: ")}
+    said = {label: e.data.rstrip(b"\x00").decode().removeprefix(label) + " systemd.import_credentials=no" for label, e in at.items()}
+    log = S.rewrite(LOG018, replace={at["grub_cmd: linux "].index: ipl8("linux " + said["grub_cmd: linux "]), at["kernel_cmdline: "].index: ipl8(said["kernel_cmdline: "], "kernel_cmdline: ")})
+    assert k11(log) == (PASS, PASS)          # control: 0.1.8's protected line with 0.1.9's word that keeps credentials out (K-11 needs no measured-OS word, D-115 B1)
+    assert k11(LOG018)[1] == FAIL            # 0.1.8's own line lets them in (KI-146)
+    k10_status, k11_status = k11(with_initrd(log, f"newc:x:{P018}"))
     assert k10_status == FAIL and k11_status != PASS
 
 

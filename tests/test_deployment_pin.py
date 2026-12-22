@@ -18,6 +18,7 @@ import hashlib
 import json
 import os
 import stat
+import struct
 import sys
 from pathlib import Path
 
@@ -550,32 +551,77 @@ def test_the_owner_of_a_pc_with_added_packages_is_told_that_they_are_the_reason(
     monkeypatch.setitem(globals(), "evaluate", lambda mb, rt, wk, ctx: evaluate_(mb, rt, wk, dataclasses.replace(ctx, built_here="2 added packages")))
     for pins, status in ((True, UNKNOWN), (False, FAIL)):
         k = appraise(mode="local", reference=listing(), pins=pins)[0]["K-11"]
-        assert k.status == status and "has 2 added packages, so rpm-ostree built it on this PC" in k.detail and "later list" not in k.detail
+        assert k.status == status and "has 2 added packages: rpm-ostree built it on this PC" in k.detail and "later list" not in k.detail
         assert k.evidence["built_here"] == "2 added packages"
     k = appraise(mode="local")[0]["K-11"]                                                   # a listed system needs no such words
     assert k.status == PASS and "rpm-ostree" not in k.detail and "built_here" not in k.evidence
 
 
+def booted(folder: Path, inode: int | None = None) -> bytes:
+    """/run/ostree-booted as ostree-prepare-root writes it (ostree v2026.4: a GVariant a{sv}), with two of its keys."""
+    st = folder.stat()
+    entries = b"composefs\0\0\0\0\0\0\0\1\0b".ljust(24, b"\0") + b"backing-root-device-inode\0".ljust(32, b"\0") + struct.pack("<QQ", st.st_dev, inode or st.st_ino) + b"\0(tt)"
+    return entries + b"\x0a\x1a\x00\x12\x35"
+
+
+@pytest.fixture
+def two_deployments(tmp_path):
+    """A PC with two deployments whose kernel is the same: the one that runs and one with five packages, to which the link of the command line leads."""
+    deploy = tmp_path / "sysroot/ostree/deploy/default/deploy"
+    for name in ("ab.0", "ff.0"):
+        (deploy / name).mkdir(parents=True)
+    (deploy / "ff.0.origin").write_text("[packages]\nrequested=another;system;of;this;PC;\n")
+    (tmp_path / "ostree").symlink_to("sysroot/ostree")
+    (tmp_path / "run").mkdir()
+    (tmp_path / "run/ostree-booted").write_bytes(booted(deploy / "ab.0"))
+    return deploy
+
+
 @pytest.mark.parametrize("origin, says", [
     ("[origin]\ncontainer-image-reference=ostree-image-signed:docker://ghcr.io/x/tgos:stable\n", ""),
     ("[origin]\ncontainer-image-reference=x\n\n[packages]\nrequested=cowsay;htop;\nrequested-local=" + "a" * 64 + ":vlc;\n", "3 added packages"),
-    ("[packages]\nrequested=cowsay;\n[overrides]\nremove=firefox;\nreplace-local=x;\n", "1 added package and 2 replaced or removed packages"),
-    ("[packages]\nrequested=\n", ""), ("[modules]\ninstall=x:1/default;\n", "1 added package"), ("no key file", ""), (None, "")])
-def test_what_rpm_ostree_added_is_read_from_the_running_systems_origin(origin, says, tmp_path):
-    """As rpm-ostree writes it (evidence/fixes/updates/taken-back/harness.sh has such files). Only numbers: a package's name is the owner's affair."""
+    ("[packages]\nrequested=cowsay;\n[overrides]\nremove=firefox;\nreplace=repo=foo,kernel,kernel-core;\n", "1 added package and replaced or removed packages"),
+    ("[overrides]\nremove=firefox;\n", "replaced or removed packages"), ("[overrides]\nremove=\n", ""), ("[packages]\nrequested=%(x)s;\nrequested=b;c;\n", "2 added packages"),
+    ("[packages]\nrequested=\n", ""), ("[modules]\ninstall=x:1/default;\nenable=y:2;\n", "1 added package"), ("[modules]\nenable=y:2;\n", ""), ("no key file", ""), (None, "")])
+def test_what_rpm_ostree_added_is_read_from_the_running_systems_origin(origin, says, tmp_path, two_deployments):
+    """As rpm-ostree writes it (evidence/fixes/updates/taken-back/harness.sh has such files). No names: a package's name is the owner's affair."""
     from tgos.status import collectors
-    deploy = tmp_path / "sysroot/ostree/deploy/default/deploy"
-    (deploy / "ab.0").mkdir(parents=True)
-    (tmp_path / "sysroot/ostree/boot.1/default/cd").mkdir(parents=True)
-    (tmp_path / "ostree").symlink_to("sysroot/ostree")
-    (tmp_path / "sysroot/ostree/boot.1/default/cd/0").symlink_to("../../../deploy/default/deploy/ab.0")
-    (deploy / "ff.0.origin").write_text("[packages]\nrequested=another;system;of;this;PC;\n")
     if origin is not None:
-        (deploy / "ab.0.origin").write_text(origin)
-    (tmp_path / "cmdline").write_text("quiet ostree=/ostree/boot.1/default/cd/0 rw\n")
-    assert collectors.built_here(str(tmp_path / "cmdline"), str(tmp_path)) == says
-    (tmp_path / "cmdline").write_text("quiet rw\n")
-    assert collectors.built_here(str(tmp_path / "cmdline"), str(tmp_path)) == ""
+        (two_deployments / "ab.0.origin").write_text(origin)
+    assert collectors.built_here(str(tmp_path)) == says
+
+
+def test_the_running_system_is_found_by_what_the_initrd_wrote_and_nothing_is_said_when_it_is_not_certain(tmp_path, two_deployments):
+    from tgos.status import collectors
+    note = tmp_path / "run/ostree-booted"
+    assert collectors.booted_deployment(str(tmp_path)).endswith("/ab.0")
+    note.write_bytes(booted(two_deployments / "ff.0"))
+    assert collectors.built_here(str(tmp_path)) == "5 added packages"
+    whole = note.read_bytes()
+    for odd in (b"", whole[:60], whole.replace(b"(tt)", b"(xt)"), whole.replace(b"backing", b"hacking"), booted(two_deployments, inode=1), b"backing-root-device-inode\0\0(tt)"):
+        note.write_bytes(odd)
+        assert collectors.built_here(str(tmp_path)) == "", odd
+    note.unlink()
+    assert collectors.built_here(str(tmp_path)) == ""
+
+
+def test_tgos_status_asks_for_what_the_owner_added(tmp_path, monkeypatch):
+    """collect_local_measured_boot() hands it to the checks."""
+    from tgos.status import collectors
+    monkeypatch.setattr(collectors, "built_here", lambda: "7 added packages")
+    log = tmp_path / "log"
+    log.write_bytes(cs.log_for(ARGV) if hasattr(cs, "log_for") else b"")
+    assert collectors.collect_local_measured_boot(str(log)).context.built_here == "7 added packages"
+
+
+@pytest.mark.parametrize("words, holds", [(["systemd.import_credentials=no"], True), ([], False), (["systemd.import_credentials=0"], False), (['x="y systemd.import_credentials=no"'], False)])
+def test_without_the_word_that_keeps_credentials_out_pcr_11_proves_nothing(words, holds):
+    """KI-146: the firmware's tables could then give the initrd a unit that measures a published digest in place of TGOS's. K-6 does not count the word's absence (D-122), K-11 and K-13 do."""
+    argv = cs.STOCK_ARGV + [w for w in cs.PROTECTED if not w.startswith("systemd.import_credentials")] + words
+    for mode in ("remote", "local"):
+        c, _ = appraise(argv, mode=mode)
+        assert (c["K-11"].status == PASS) == holds and ("systemd.import_credentials=no" in c["K-11"].detail) != holds and (words or c["K-6"].status != FAIL)
+        assert ("systemd.import_credentials=no" in c["K-13"].detail) != holds
 
 
 def test_local_unknown_needs_the_unlisted_digest_to_be_the_only_problem():

@@ -1860,13 +1860,12 @@ def sha256(word: str) -> str:
 
 
 def pcr_11_by_start(log: Path) -> list[list[dict]]:
-    """What lab/tpm-between.py saw go to PCR 11, for each start of the machine in which something did, and an empty list at the end once another one has begun."""
+    """What lab/tpm-between.py saw go to PCR 11, for each start of the machine: an empty list for one that measured nothing, and for one that has only begun."""
     starts: dict[int, list[dict]] = {}
     for line in log.read_text().splitlines() if log.exists() else []:
         said = json.loads(line)
         starts.setdefault(said["start"], []).extend([said] if "extend" in said else [])
-    last = max(starts, default=0)
-    return [x for n, x in sorted(starts.items()) if x or n == last]
+    return [x for _, x in sorted(starts.items())]
 
 
 def starts_that_stop(v: Edge, log: Path, what: str, want: list[str | None], refused: bool) -> None:
@@ -1878,7 +1877,7 @@ def starts_that_stop(v: Edge, log: Path, what: str, want: list[str | None], refu
             break
         time.sleep(2)
     seen = pcr_11_by_start(log)
-    v.r.say("\n".join(f"start {n}: " + ("; ".join(f"{e['sha256'][:16]}{' REFUSED' if e['refused'] else ''}" for e in x) or "(under way)") for n, x in enumerate(seen, 1)))
+    v.r.say("\n".join(f"start {n}: " + ("; ".join(f"{e['sha256'][:16]}{' REFUSED' if e['refused'] else ''}" for e in x) or "(nothing)") for n, x in enumerate(seen, 1)))
     v.r.check(len(seen) >= 3, f"{what}: the PC started again by itself, twice ({len(seen) - 1} starts ended)")
     for n, x in enumerate(seen[:2], 1):
         as_wanted = len(x) == len(want) and all(w in (None, e["sha256"]) for w, e in zip(want, x)) and [e["refused"] for e in x] == [False] * (len(x) - 1) + [refused]
@@ -1909,11 +1908,18 @@ def what_a_protected_start_proves(v: Edge):
     """Whether this version's initrd may be marked `pins_deployment` in data/reference/boot-files.json (D-121 point 4, D-261): set the mark on a branch, with the
     release's other entries, and run this case on the published version. The initrd measures the system files that it starts, one changed file of them is refused when
     it is read, and a start that cannot measure, or whose init is changed, never gets to its login."""
+    attest = own_verifier(v, published=True)
+
+    def judged(want: str, what: str) -> None:
+        attest(v, ("K-10", "K-11", "K-13"))
+        v.r.check(attest.status.get("K-11") == want, f"{what}: K-11 is \"{want}\" at the verifier ({attest.status})")
+
+    judged("fail", "a start before the files have fs-verity")
     walk = ("sudo systemctl start tgos-verity-migrate.service; while systemctl is-active -q tgos-verity-migrate.service; do sleep 1; done; "
             "sudo journalctl -b -o cat --no-pager -u tgos-verity-migrate.service")
     v.r.say("--- " + v.out(walk, 1800))
     fs_verity(v)
-    v.r.say(v.out("rpm-ostree status --booted; sha256sum /usr/lib/modules/$(uname -r)/initramfs.img"))
+    v.r.say(v.out("rpm-ostree status --booted; sudo sha256sum /usr/lib/modules/$(uname -r)/initramfs.img"))
     for kept, own in (("usr/libexec/tgos-measure-deployment", "tgos-measure-deployment.sh"), ("usr/lib/systemd/system/tgos-measure-deployment.service", "tgos-measure-deployment.service"),
                       ("usr/libexec/tgos-rawio-lock", "tgos-rawio-lock.sh"), ("usr/lib/systemd/system/systemd-pcrphase-initrd.service.d/tgos-protected.conf", "tgos-pcrphase-initrd.conf")):
         sums = v.out(f"sudo lsinitrd -f {kept} /usr/lib/modules/$(uname -r)/initramfs.img | sha256sum; sha256sum < /usr/lib/dracut/modules.d/99tgos-pin/{own}").replace(" -", "").split()
@@ -1921,21 +1927,16 @@ def what_a_protected_start_proves(v: Edge):
     v.off()
     v.lab("vm-snapshot.sh", v.name, "create", "edge-proof")
     log = v.dir / "logs/tpm-pcr11.jsonl"
-    attest = own_verifier(v, published=True)
 
     def again(**env) -> None:
         v.revert("edge-proof")
         log.unlink(missing_ok=True)
         v.start(wait="LAB_TPM_REFUSE" not in env, LAB_TPM_LOG=str(log), **env)
 
-    def judged(want: str, what: str) -> None:
-        attest(v, ("K-10", "K-11", "K-13"))
-        v.r.check(attest.status.get("K-11") == want, f"{what}: K-11 is \"{want}\" at the verifier ({attest.status})")
-
     try:
         again()
         words = []
-        for x in v.out("sudo cat /run/log/systemd/tpm2-measure.log").split("\x1e")[1:]:
+        for x in filter(None, v.out("sudo cat /run/log/systemd/tpm2-measure.log").split("\x1e")):        # (out() takes the first \x1e away, as white space)
             x = json.loads(x)
             if x.get("pcr") == 11:
                 words.append((x["content"]["string"], next(d["digest"] for d in x["digests"] if d["hashAlg"] == "sha256")))
@@ -1968,9 +1969,9 @@ def what_a_protected_start_proves(v: Edge):
             v.start(wait=False, LAB_TPM_LOG=str(log))
             starts_that_stop(v, log, what, gone, refused=False)
 
-        for n, what in enumerate(("the start of the initrd", "the security state", "the deployment"), 1):
+        for n, what in enumerate(("the start of the initrd", "the security state", "the deployment", "the end of the initrd"), 1):
             again(LAB_TPM_REFUSE=str(n))
-            starts_that_stop(v, log, f"the TPM refuses the word for {what}", [sha256("enter-initrd"), None, sha256(words[2][0]) if len(words) > 2 else ""][:n], refused=True)
+            starts_that_stop(v, log, f"the TPM refuses the word for {what}", [sha256("enter-initrd"), None, sha256(words[2][0]) if len(words) > 2 else "", sha256("leave-initrd")][:n], refused=True)
 
         again()
         rc, said = v.ssh("sudo rpm-ostree install cowsay", 1800)
@@ -1980,9 +1981,10 @@ def what_a_protected_start_proves(v: Edge):
         v.restart()
         judged("fail", "a PC with an added package (D-261)")
         here = local_checks(v, "K-11", "K-13")["K-11"]
-        v.r.check(here["status"] == "unknown" and "has 1 added package, so" in here["detail"], f"and on the PC itself it is \"{here['status']}\" and names the reason")
+        v.r.check(here["status"] == "unknown" and "has 1 added package:" in here["detail"], f"and on the PC itself it is \"{here['status']}\" and names the reason")
         v.r.check(v.ssh("sudo rpm-ostree uninstall cowsay", 1800)[0] == 0, "the package is taken out again")
         v.restart()
+        v.r.say("--- " + v.out(walk, 1800))
         v.restart()
         judged("pass", "the same PC without the package")
     finally:

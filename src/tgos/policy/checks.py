@@ -788,14 +788,22 @@ def boot_files_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk
 PROTECTED_WORD = "tgos.mode=protected"
 
 
+IMPORT_OFF = "systemd.import_credentials=no"
+
+
+def systemd_reads(cmd: kcmd.KernelCmdline, word: str) -> bool:
+    """`word` stands in both of systemd's readings of the measured line, with and without escapes kept."""
+    line = cmd.proc.decode("latin-1") + "\n"
+    return all(word in kcmd.systemd_split(line, retain_escape=keep) for keep in (True, False))
+
+
 def systemd_reads_protected(cmd: kcmd.KernelCmdline) -> bool:
     """D-115 (review B1): systemd's PCR 11 barriers and tgos-measure-deployment run only under
     ConditionKernelCommandLine=tgos.mode=protected (TGOS's drop-ins; systemd's measured-OS mode stays off). systemd
     compares every word of its own reading of /proc/cmdline with the whole word (src/shared/condition.c
     condition_test_kernel_command_line(): streq(); proc_cmdline_strv(): unquoted, escapes kept, newline included). The
     word must stand in both of systemd's readings, with and without escapes kept."""
-    line = cmd.proc.decode("latin-1") + "\n"
-    return all(PROTECTED_WORD in kcmd.systemd_split(line, retain_escape=keep) for keep in (True, False))
+    return systemd_reads(cmd, PROTECTED_WORD)
 
 
 def pcr11_reading(cmd: kcmd.KernelCmdline, ctx: EvalContext, earlier: list[Check], reference):
@@ -803,7 +811,9 @@ def pcr11_reading(cmd: kcmd.KernelCmdline, ctx: EvalContext, earlier: list[Check
     finding). The order in PCR 11 proves something only if the initrd measured from the start: so K-10 must match an
     initrd that a lab run showed to measure the deployment (boot-files.json `pins_deployment`, review RV40-1), K-6 must
     pass (no word that stops the measuring, such as a masked pcrphase unit, RV40-2), and systemd's own reading of the line
-    must hold the word tgos.mode=protected (review B1). The finding's own problems are not in the list."""
+    must hold the word tgos.mode=protected (review B1) and the word that keeps credentials out: without it the firmware's
+    tables can give the initrd a unit that measures in place of TGOS's (KI-146; review of E-388). K-6 does not count that
+    word's absence (D-122). The finding's own problems are not in the list."""
     from .deployment import judge
     by = {c.id: c for c in earlier}
     k6, k10 = by.get("K-6"), by.get("K-10")
@@ -823,6 +833,10 @@ def pcr11_reading(cmd: kcmd.KernelCmdline, ctx: EvalContext, earlier: list[Check
         problems.append("systemd's own reading of the measured command line does not hold the word tgos.mode=protected, "
                         "so the initrd's barriers and measurement did not run (ConditionKernelCommandLine=) and root could "
                         "have extended the whole sequence")
+    if not systemd_reads(cmd, IMPORT_OFF):
+        problems.append(f"systemd's own reading of the measured command line does not hold the word {IMPORT_OFF}, so the "
+                        "firmware or a virtual machine's host could have given the initrd units of its own (KI-146) that "
+                        "measure what they like")
     finding = None
     if ctx.pcr11 is None:
         problems.append("PCR 11 is not TPM-bound" + (f": {ctx.pcr11_detail}" if ctx.pcr11_detail else ""))
@@ -842,8 +856,7 @@ def deployment_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk
     a lab run showed to measure the deployment (boot-files.json `pins_deployment`, review RV40-1), K-6 must pass (no
     word that stops the measuring, such as a masked pcrphase unit, RV40-2), and systemd's own reading of the line must
     hold the word tgos.mode=protected, the condition of the barriers and the measurement (review B1: systemd's
-    measured-OS mode, systemd.tpm2_measured_os, stays off). Shown and NOT counted in the verdict (D-121): it has not run on a real PC, and
-    no release measures it yet. `earlier` are the checks evaluate() made before it (K-6 and K-10 are read by id)."""
+    measured-OS mode, systemd.tpm2_measured_os, stays off). Shown and NOT counted in the verdict (D-121). `earlier` are the checks evaluate() made before it (K-6 and K-10 are read by id)."""
     from .deployment import deployments_for
     title, req = "Deployment pinned in PCR 11 (shown, not counted)", "TGOS-K-11"
     if mb is None or cmd is None or not cmd.protected:
@@ -871,15 +884,15 @@ def deployment_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk
     detail = "; ".join(problems) + "."
     if finding is not None and finding.unlisted and ctx.built_here:
         evidence["built_here"] = ctx.built_here
-        detail += (f" This system has {ctx.built_here}, so rpm-ostree built it on this PC: no published list can name it. Programs installed as "
+        detail += (f" This system has {ctx.built_here}: rpm-ostree built it on this PC, and no published list can name it. Programs installed as "
                    "Flatpaks or with Homebrew leave the system as it was published (D-261).")
     elif status == UNKNOWN:
         detail += (" A release cannot list its own deployment, because the list is one of the files the digest covers: "
-                   "a verifier with a later list can judge it.")
+                   "if this is a published release, a verifier with a later list can judge it.")
     return Check("K-11", title, status, "measured", detail + " Shown, not counted (D-121).",
                  "" if status == UNKNOWN else
-                 "Nothing to do for the verdict: K-11 is not counted. A TGOS release that pins its deployment (D-115) "
-                 "is needed first.", req, evidence)
+                 "Nothing to do for the verdict: K-11 is not counted. It passes for a published TGOS from 0.1.9 on, without packages of your own, "
+                 "in Protected Gaming Mode, when the verifier's lists know that release (D-261).", req, evidence)
 
 
 def posture_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk: WellKnownKeys, ctx: EvalContext,
