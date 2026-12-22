@@ -183,6 +183,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-184](#d-184) | A signed result carries no TPM clock or counter, no digest over PCR 0 to 9 and no subject of the EK certificate or of a CA that the TPM supplied; the verifier's audit log keeps the clock and the seal (`TGOS-PRIV-1`) | accepted; `dev` (0.1.9) | 2026-12-22 |
 | [D-190](#d-190) | No made-up microphone in the image for games that crash without one | working default; the owner has not answered | 2026-12-22 |
 | [D-195](#d-195) | A copy of the system's disk that is connected too is told at each login; TGOS does not choose between the two | accepted; UNIT | 2026-12-22 |
+| [D-196](#d-196) | An old installation's boot loader (KI-233) waits for the base's newer bootupd; TGOS does not move the menu itself | accepted; VIRTUAL | 2026-12-22 |
 | [D-200](#d-200) | Games of every launcher are recognised by the store's id, then by their whole name; a Wine prefix is read when a launcher names it | accepted; extends D-046 | 2026-12-22 |
 | [D-201](#d-201) | A launcher's database is read from a copy, all launchers together get a time limit, and Steam's games never wait for them | accepted | 2026-12-22 |
 | [D-205](#d-205) | The image leaves the desktop without a share of the graphics card's memory until a test on a real card has shown what a share does | done: the test ran (E-444), and D-206 follows from it | 2026-12-22 |
@@ -5727,6 +5728,24 @@ patched packages (2026-12-22).**
      overlook is worse off.
 - **Consequences:** the person has to act. A copy on a USB disk is told as well, for it is the same problem. A `/boot` on a software RAID is not looked at.
 - **Evidence:** E-410, `tests/test_twin_disk.py`.
+
+### D-196
+
+**An old installation's boot loader waits for the base's newer bootupd; TGOS does not move the menu itself (2026-12-22)**
+
+- **Status:** accepted. VIRTUAL.
+- **Context:** where ostree still writes the GRUB menu, bootupd 0.3.2 stops at the menu's link before it updates anything, and its own move to a fixed
+  menu, which the base runs after the update, is never reached (E-420, [KI-233](known-issues.md)). bootupd 0.4.1 follows the link (read in its source,
+  `src/grubconfigs.rs`, which has a test for it). Fedora 45 has it in testing since 2026-12-07.
+- **Decision:** no change of TGOS. The next base that carries bootupd 0.4 repairs it. In a VM the same service with 0.4.1 updated GRUB, also with
+  [D-217](#d-217)'s program, and moved the menu, and the next protected start passed K-10 (E-423).
+- **Rejected alternatives and why:**
+  1. `tgos-boot-loader-update` runs `bootupctl migrate-static-grub-config` before the update. By hand that works (E-420). But then an old GRUB reads the new
+     menu until the update after it has succeeded. The base does it in the other order, and that GRUB may be years old.
+  2. Take 0.4.1 from Fedora's testing into TGOS's image. The boot loader's updater would then differ from the base's, for a fault that leaves the PC working.
+- **Consequences:** until then GRUB on such a PC stays as old as it is, and SB-5 says so. Going back from a version with 0.4 to one with 0.3.2 makes
+  `bootloader-update.service` fail there (KI-234).
+- **Evidence:** E-420, E-423, [output](../evidence/edge-cases-1.0/vm/an-old-boot-menu-and-a-newer-bootupd.txt).
 
 ### D-200
 **Games of every launcher are recognised by the store's id, then by their whole name; a Wine prefix is read when a launcher

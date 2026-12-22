@@ -1811,7 +1811,7 @@ BOOTUPD_041 = ("https://kojipkgs.fedoraproject.org/packages/rust-bootupd/0.4.1/1
 @case("KI-233 KI-260", 15)
 def an_old_boot_menu_and_a_newer_bootupd(v: Edge):
     """bootupd 0.3.2 stops at the old menu's link; 0.4.1 has upstream's repair. It runs here from an overlay that the next start does not have, so that start also
-    shows whether 0.3.2 can go on with what 0.4.1 wrote, as after a way back."""
+    shows whether 0.3.2 can go on with what 0.4.1 wrote, as after a way back. It cannot (KI-234): that check fails until the image has 0.4 itself."""
     url, sha256 = BOOTUPD_041
     certificates_of_2011(v)
     an_older_grub(v)

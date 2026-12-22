@@ -1,4 +1,4 @@
-# Edge cases on a whole PC in a VM (E-362 to E-369, E-410 to E-422)
+# Edge cases on a whole PC in a VM (E-362 to E-369, E-410 to E-423)
 
 Level: **VIRTUAL**. A PC in QEMU/KVM with OVMF, Secure Boot, a TPM in software and an emulated Intel VT-d IOMMU, on GitHub's machines
 ([how](../../../docs/build-and-test.md#the-lab-on-githubs-machines)). It was installed with `bootc install` from a published image, except in the cases that
@@ -62,6 +62,7 @@ failed once was not looked for in the runs of E-362.
 | KI-232 | [starts-until-one-waits-1](starts-until-one-waits-1.txt) | dev-gfec1ff4 | passed, 2 of 2 checks |
 | KI-232 | [starts-until-one-waits-2](starts-until-one-waits-2.txt) | dev-gfec1ff4 | passed, 2 of 2 checks |
 | KI-233 | [an-old-boot-menu-and-new-kernel-arguments](an-old-boot-menu-and-new-kernel-arguments.txt) | dev-gd6b0eb7 | passed, 13 of 13 checks |
+| KI-233, KI-260 | [an-old-boot-menu-and-a-newer-bootupd](an-old-boot-menu-and-a-newer-bootupd.txt) | dev-ga990351,bootupd-0.4.1 | **failed**, 10 of 11 checks |
 | KI-260 | [an-old-boot-menu-and-the-2011-certificates-1](an-old-boot-menu-and-the-2011-certificates-1.txt) | dev-g366fb07 | **failed**, 13 of 17 checks |
 | KI-260 | [an-old-boot-menu-and-the-2011-certificates](an-old-boot-menu-and-the-2011-certificates.txt) | dev-g6525fdd | **failed**, 17 of 20 checks |
 <!-- end of the table -->
