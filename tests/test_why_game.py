@@ -427,6 +427,12 @@ def test_the_watcher_tells_of_each_end_once_and_survives_a_new_log(pc, at_once):
     w.look()
     assert seen[1:] == [("7", 4.0)]
     pc.epic_ran(start=now + 40, lasted=3)
+    p = next((pc.epic / "logs").iterdir())
+    whole = p.read_text()
+    p.write_text(whole[:20])                                       # the first log that Epic's launcher ever wrote here
+    w.look()
+    with p.open("a") as f:
+        f.write(whole[20:])
     w.look()
     assert seen[2:] == [("Fortnite", 3.0)]
     pc.epic_ran(start=now + 60, lasted=2, name="EpicGamesLauncher_2026-12-17_05-00-00.log")
@@ -718,7 +724,13 @@ def test_a_helper_that_crashed_at_the_start_is_not_the_end_of_the_evening(pc):
     pc.game("1568590", "Goose Goose Duck")
     pc.ran("1568590", lasted=5 * 3600)
     f, w, _t = explained(pc, journal((5001, 11, "", T0 + 20)))
-    assert (f.signal, f.crashed_before, w.cause) == (0, T0 + 20, "normal")
+    assert (f.signal, f.crashed_before, w.cause) == (0, T0 + 20, "normal") and "The system recorded a crash of one of its processes at" in W.in_a_line(f, w)
+    pc.log.write_text("")                                                  # a window that reports the crash kept the game open for a while (third review)
+    pc.ran("1568590", lasted=100)
+    f, w, text = explained(pc, journal((5001, 11, "", T0 + 25)))
+    assert (f.signal, f.crashed_before, w.cause, w.save, w.notify) == (0, T0 + 25, "unknown", True, True)
+    assert w.title == "Goose Goose Duck closed after 100 seconds, after one of its processes had crashed" and "TGOS cannot tell whether it ended the game." in w.summary
+    assert "no recorded crash" not in text and "crashed after 25 seconds, and the game was gone after 100 seconds" in text
     f, w, text = explained(pc, journal((5001, 11, "", T0 + 5 * 3600 - 3)))
     assert w.title == "Goose Goose Duck crashed at its end, after 5 hours" and "Some games crash while they close: then nothing is wrong." in w.summary
     assert w.save and not w.notify
@@ -911,6 +923,18 @@ def test_a_program_that_steam_found_beside_a_game_is_no_game(pc, first):
 
 def unreal(at, text) -> str:
     return time.strftime("[%Y.%m.%d-%H.%M.%S:123][ 12]", time.gmtime(at)) + text
+
+
+def test_fortnites_log_is_found_by_the_times_in_it(pc):
+    """The next start puts the old log aside. If that gives the old one a new time, it is not the one of this start all the same (third review)."""
+    logs = pc.home / L.EPIC_HOMES[0] / L.FORTNITE_LOGS
+    logs.mkdir(parents=True)
+    line = "LogFortSystemConfigRequirements: Display: Sanction state updated: restriction active, 2 requirement(s), blocked from play: {}"
+    for name, at, words in (("FortniteGame-backup-2026.12.16-06.50.00.log", T0 - 9000, "no"), ("FortniteGame.log", T0 + 9, "yes")):
+        (logs / name).write_text(unreal(at, line.format(words)) + "\n")
+        os.utime(logs / name, (T0 + (1 if words == "no" else 12), T0 + (1 if words == "no" else 12)))
+    s = L.Session("epic", "Fortnite", T0, T0 + 14)
+    assert L.fortnite_says(pc.home, s).said.ok is False
 
 
 def test_fortnite_that_was_closed_did_not_crash_an_hour_later(pc):
@@ -1500,8 +1524,155 @@ def test_whoever_presses_play_again_at_once_is_told_after_the_last_try(pc, monke
 
 def test_a_game_that_is_tried_again_later_is_told_each_time_but_not_forever(pc, monkeypatch):
     pc.game("1938090", "Call of Duty")
-    assert len(played(pc, monkeypatch, [60 * i for i in range(8)])) == W.MANY_OF_ONE
+    told = played(pc, monkeypatch, [60 * i for i in range(8)], ahead=90)                # the last try is told once the game has stayed closed for a minute
+    assert len(told) == W.MANY_OF_ONE + 1 and 7 * 60 + 14 + W.QUIET <= told[-1][0] <= 7 * 60 + 14 + W.QUIET + 2 * W.STEP
     assert len(played(pc, monkeypatch, [2000 + 300 * i for i in range(4)])) == 4       # after ten minutes the next ones count again
+
+
+def test_starts_that_tell_nothing_do_not_use_up_the_notices(pc, monkeypatch):
+    """Steam's Stop button three times while the start options are set, or games of an hour: the refusal after that is told as quickly as the first (third review)."""
+    pc.game("1938090", "Call of Duty")
+    w = W.Watcher(pc.home, lambda s: None)
+    for i, how in enumerate(({"exit_code": 143}, {"exit_code": 137}, {"signal": 15}, {"end": T0 + 4000.0}) * 2):
+        s = L.Session(**{"launcher": "steam", "app": "5", "start": T0, "end": T0 + 9.0, **how})
+        w.waiting["steam", "5"] = -100.0, s, L.SteamLog()
+        w._hand_over()
+        assert w.recent == [], how
+    for app in range(W.MANY):                                                          # a newcomer tries one game after the other: also the seventh is told
+        w.recent.append((time.monotonic(), str(app)))
+    assert w._too_many(L.Session("steam", "7", T0, T0 + 9), time.monotonic())
+    seen, now = [], time.monotonic()
+    w.ended = lambda s: seen.append(s.app)
+    w.waiting["steam", "7"] = now - W.QUIET + 5, L.Session("steam", "7", T0, T0 + 9), L.SteamLog()
+    w._hand_over()
+    assert seen == []
+    w.waiting["steam", "7"] = now - W.QUIET - 1, L.Session("steam", "7", T0, T0 + 9), L.SteamLog()
+    w._hand_over()
+    assert seen == ["7"] and w.waiting == {}
+
+
+def test_old_starts_are_no_news_when_the_drive_comes_late_or_again(pc, tmp_path, at_once):
+    """Steam's folder on a second drive that is mounted after the login, or was gone for a moment (third review)."""
+    seen = []
+    for i in range(3):
+        pc.ran(str(10 + i), start=T0 + 100 * i)
+    away = pc.home / "away"
+    pc.root.rename(away)
+    w = W.Watcher(pc.home, lambda s: seen.append(s.app))
+    w.look()
+    away.rename(pc.root)
+    w.look()
+    pc.ran("20", start=T0 + 400)
+    w.look()
+    assert seen == ["20"]
+    follow = next(iter(w.steam.values()))[0]
+    follow.close()                                                                     # what a read error leaves
+    text = pc.log.read_text()
+    pc.log.unlink()
+    pc.log.write_text(text + "\n".join(steam_lines("21", T0 + 500, 5)) + "\n")         # ... and the same log as another file, with one more start in it
+    w.look()
+    assert seen == ["20", "21"]
+    pc.log.unlink()
+    pc.log.write_text(text)                                                            # an older copy of it
+    w.look()
+    assert seen == ["20", "21"]
+    pc.ran("22", start=T0 + 600)
+    w.look()
+    assert seen == ["20", "21", "22"]
+    pc.epic_ran(start=T0 - 90000)                                                      # Epic's folder with yesterday's log, where there was none at the login
+    w.look()
+    assert seen == ["20", "21", "22"]
+
+
+def test_the_order_of_two_launcher_logs_is_not_the_clocks_alone(pc):
+    """The clock was an hour ahead when the first log was made, and is right in the second one, whose name is therefore the smaller (third review)."""
+    now = int(time.time())
+    stop = {"failing": "SecureBoot"}
+    pc.epic_ran(start=now + 3500, name="EpicGamesLauncher_2026-12-16_06-03-47.log", **stop)
+    pc.epic_ran(start=now - 60, name="EpicGamesLauncher_2026-12-16_05-08-04.log", **stop)
+    told = []
+    assert W.check(f"epic-Fortnite-{now - 60}", pc.home, ENTRIES, told.append, journal()) == 0 and len(told) == 1
+    pc.epic_ran(start=now - 30, name="EpicGamesLauncher_2026-12-16_05-09-04.log", **stop)
+    assert W.check(f"epic-Fortnite-{now - 60}", pc.home, ENTRIES, told.append, journal()) == 0 and len(told) == 1      # started again since then
+
+
+def test_a_launcher_log_in_which_a_game_still_runs_is_kept(pc, at_once):
+    seen, name = [], "EpicGamesLauncher_2026-12-16_05-0{}-00.log".format
+    w = W.Watcher(pc.home, lambda s: seen.append(s.lasted))
+    (pc.epic / "logs").mkdir(parents=True, exist_ok=True)
+    old = pc.epic / "logs" / name(0)
+    lines = epic_lines(T0, 100)
+    old.write_text("\n".join(lines[:2]) + "\n")
+    w.look()
+    for i in range(1, 6):                                                              # the launcher's icon is clicked again and again
+        (pc.epic / "logs" / name(i)).write_text("nothing\n")
+        os.utime(pc.epic / "logs" / name(i), (T0 + i, T0 + i))
+        w.look()
+    with old.open("a") as f:
+        f.write(lines[2] + "\n")
+    w.look()
+    w.look()
+    assert seen == [100.0] and len(w.epic) == W.EPIC_LOGS                              # told, and only then left
+    assert [s.lasted for s in W.sessions(pc.home)] == [100.0]
+
+
+def test_the_later_start_goes_by_the_log_not_by_the_clock(pc, monkeypatch, capsys):
+    pc.game("1938090", "Call of Duty")
+    pc.ran("1938090", start=T0 + 3600)                                                 # an hour ahead, then corrected, and the next start froze the PC
+    with pc.log.open("a") as f:
+        f.write("\n".join(steam_lines("1938090", T0 + 300, 5, pid=6000)[:2]) + "\n")
+    rc, out = why(monkeypatch, capsys, "--home", str(pc.home))
+    assert rc == 0 and "its launcher's log has no end of that" in out.out
+    pc.log.write_text("")                                                              # corrected while a game ran: its end is where the log has it
+    lines = steam_lines("289070", T0 + 3600, 60)
+    pc.log.write_text("\n".join(lines[:2] + [x.replace(stamp(T0 + 3660), stamp(T0 + 60)) for x in lines[2:]]) + "\n")
+    pc.epic_ran(start=T0 + 1200)
+    assert [s.app for s in W.sessions(pc.home)] == ["289070", "Fortnite"]
+
+
+def test_what_a_changed_clock_leaves_of_a_start(pc, monkeypatch):
+    """The clock was an hour ahead until the network corrected it while the game ran: Easy Anti-Cheat's message is still this start's."""
+    prefix = pc.root / "steamapps/compatdata/5/pfx"
+    s = L.Session("steam", "5", T0 + 3600, T0 + 3600, clock_moved=True, wrote_end=T0 + 14.0)
+    log = prefix / "drive_c/users/steamuser/AppData/Roaming/EasyAntiCheat/p/d" / L.EAC_LOG
+    log.parent.mkdir(parents=True)
+    for opened, wanted in ((T0 + 3605, 204), (T0 + 10, 204), (T0 + 9000, None), (T0 + 1000, None)):
+        day, clock = zulu(opened)[:10], zulu(opened)[11:19]
+        log.write_text(f"[x] Log file open, {day} {clock}Z.\n[x] Launcher finished with: 204, 'No anti-cheat module has been found for this game and platform.'.\n")
+        os.utime(log, (T0 + 12, T0 + 12))
+        said = L.eac_said(prefix, s)
+        assert (said.code if said else None) == wanted, opened
+
+
+def test_the_pc_was_not_restarted_only_because_the_clock_jumped(tmp_path):
+    up, now = tmp_path / "uptime", time.time()
+    up.write_text("500.0 900.0\n")
+    before = W._started_before
+    assert not before(L.Session("steam", "5", now - 6 * 3600, now - 100), up) and before(L.Session("steam", "5", now - 6 * 3600, now - 5 * 3600), up)
+    assert before(L.Session("steam", "5", now - 6 * 3600), up)
+
+
+def test_the_hour_that_comes_twice(monkeypatch):
+    monkeypatch.setenv("TZ", "America/Chicago")
+    time.tzset()
+    try:
+        first, second = 1793514000.0, 1793517600.0                                     # 2026-11-01 01:20 CDT and CST
+        for now, wanted in ((first + 14, first), (second + 14, second), (second + 90000, second)):
+            monkeypatch.setattr(L.time, "time", lambda now=now: now)
+            assert L.local_seconds("2026-11-01 01:20:00") == wanted, now
+        assert L.local_seconds("2026-11-08 01:20:00") == second + 7 * 86400
+        assert L.local_seconds("2026-03-08 02:30:00") is not None                      # an hour that does not exist
+    finally:
+        monkeypatch.undo()
+        time.tzset()
+
+
+def test_a_late_line_and_then_the_next_start(pc):
+    log = L.SteamLog()
+    late = steam_lines("5", T0 + 20, 5, pid=5009, command=False)[0]
+    seen = [log.feed(x) for x in steam_lines("5", T0 + 5, 14) + [late] + steam_lines("5", T0 + 23, 900, pid=6000)[:2]]
+    assert [s.lasted for s in seen if s] == [14.0]
+    assert (log.running["5"].start, log.running["5"].launched) == (T0 + 23, True)
 
 
 def test_a_clock_that_was_set_back_keeps_no_later_start_silent(pc):
@@ -1552,6 +1723,11 @@ def test_three_short_starts_in_a_row_are_worth_a_report(pc):
     assert last((68, 5), (70, 5), (15, 5))[:2] == (3, "unknown")
     assert last((68, 5), (70, 900), (72, 5))[0] == 1 and last((68, 5), (4000, 5), (72, 5))[0] == 1       # a pause, or a long game between them
     assert last((68, 5), (70, 5), (400, 5))[1] == "normal"
+    pc.log.write_text("")
+    for i, code in enumerate((143, 137, 0)):                                                             # Steam's Stop button is no short start
+        pc.ran("993090", start=T0 + 100 * i, lasted=70, code=code, pid=5000 + 10 * i)
+    ended = W.sessions(pc.home)
+    assert W.look_into(ended[-1], pc.home, ENTRIES, journal(), ended)[0].tries == 1
     pc.ran("5", start=T0 + 2000)
     assert W.in_a_row(W.sessions(pc.home)[-1], W.sessions(pc.home)) == 1                               # another game
 

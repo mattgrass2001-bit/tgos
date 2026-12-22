@@ -1173,20 +1173,20 @@ What TGOS saw
 Reason from: unknown. Saved, with a notice.
 
 ```
-Game X closed after 50 seconds, and did not say why
-===================================================
+Game X closed after 50 seconds, after one of its processes had crashed
+======================================================================
 2026-12-16 05:04
 
-TGOS found no message of its anti-cheat (Easy Anti-Cheat), and found no recorded crash at its end. This PC passed all 15 of TGOS's own security checks. If you closed it yourself, nothing is wrong.
+The system recorded the crash after 2 seconds. TGOS cannot tell whether it ended the game. TGOS found no message of its anti-cheat (Easy Anti-Cheat). This PC passed all 15 of TGOS's own security checks.
 
 Why it closed
 -------------
-  TGOS found no reason. The game may have crashed without a record, shown its message in a window of its own, or been closed by you.
+  One of the game's processes crashed after 2 seconds, and the game was gone after 50 seconds. A window that reports a crash can keep a crashed game open for a while. But it can also have been a helper that the game does not need.
   How sure this is: TGOS does not know the reason.
 
 What you can do
 ---------------
-  Start it once more and look for a message in the game's own window. If it happens every time, let Steam check its files: the game's Properties, Installed Files, Verify integrity.
+  Start the game again. If it happens every time, let Steam check its files: the game's Properties, Installed Files, Verify integrity.
   Another Proton version can help: the game's Properties, Compatibility.
 
 Security checks of this PC

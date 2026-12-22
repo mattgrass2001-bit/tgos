@@ -46,7 +46,8 @@ BEHIND = 256 * 1024       # what the watcher reads of a log that is there alread
 AT_START = 10             # ... and a program that could not be started at all is gone within this one
 STOPPED = (130, 137, 143) # SIGINT, SIGKILL, SIGTERM: somebody or something ended it from outside, Steam's Stop button for one
 FROM_OUTSIDE = (2, 9, 15) # ... the same three as Epic's launcher names them
-MANY, MANY_SECONDS, MANY_OF_ONE = 6, 600, 3        # checks of ended games in ten minutes, and of them those of one game: a restart loop is told once, not each time
+MANY, MANY_SECONDS, MANY_OF_ONE = 6, 600, 3        # short starts in ten minutes, and of them those of one game: after so many the next one is told only when ...
+QUIET = 60                # ... its game has stayed closed for this long: a restart loop never does, and somebody who gives up is still told
 EPIC_LOGS = 3             # the newest logs of Epic's launcher that are read: each start of the launcher has its own
 MEMORY = 512 * 1024 * 1024
 CHECK_UNIT = "tgos-game-check@{}.service"
@@ -404,8 +405,13 @@ def explain(f: Facts) -> Why:
         return Why("error", "recorded", f"{f.name} closed{when} with an error", f"{ended_with(s)} {doubt} {only or checks_in_short(c)}",
                    [f"{ended_with(s)} A game that is closed as usual ends with 0.", f"{said}.", *([only] if only else [])],
                    _runtime(f) + again(s), early, bool(acs) and soon)
+    if early and f.crashed_before:
+        return Why("unknown", "unknown", f"{f.name} closed{when}, after one of its processes had crashed",
+                   f"The system recorded the crash {after(f.crashed_before - s.start)}. TGOS cannot tell whether it ended the game. {said}. {only or checks_in_short(c)}",
+                   [f"One of the game's processes crashed {after(f.crashed_before - s.start)}, and the game was gone {after(f.lasted)}. A window that reports a crash can keep a crashed game open for a while. But it can also have been a "
+                    "helper that the game does not need.", *([only] if only else [])], [*_runtime(f), *again(s)], True, bool(acs) and soon)
     if at_once or (early and f.tries >= TRIES):
-        nocrash = "found no recorded crash at its end" if f.signal == 0 and f.crashed_before else "found no recorded crash" if f.signal == 0 else "could not look into the system's list of crashes"
+        nocrash = "found no recorded crash" if f.signal == 0 else "could not look into the system's list of crashes"
         row = f"That was {f.tries} short starts in a row. " if f.tries >= TRIES else ""
         return Why("unknown", "unknown", f"{f.name} closed{when}, and did not say why",
                    f"{said}, and {'TGOS ' if loaded or refused or not (acs or only_valves(f)) else ''}{nocrash}. {row}{only or checks_in_short(c)}{IF_YOU}",
@@ -633,7 +639,7 @@ def in_a_row(s: Session, mine: list[Session]) -> int:
     """How many starts of this game in a row, this one included, ended early, each begun soon after the one before. `mine`: the log's starts, in their order."""
     n, last = 1, s
     for x in sorted((x for x in mine if same_game(x, s) and x.nth < s.nth), key=lambda x: x.nth, reverse=True):
-        if x.clock_moved or x.lasted > EARLY or not 0 <= last.start - (x.end or 0) <= EARLY:
+        if x.clock_moved or x.lasted > EARLY or x.exit_code in STOPPED or x.signal in FROM_OUTSIDE or not 0 <= last.start - (x.end or 0) <= EARLY:
             break
         n, last = n + 1, x
     return n
@@ -642,6 +648,12 @@ def in_a_row(s: Session, mine: list[Session]) -> int:
 def same_game(x: Session, s: Session) -> bool:
     """Of the same game and in the same launcher's logs, so that `nth` can be compared."""
     return (x.launcher, x.app, x.flatpak) == (s.launcher, s.app, s.flatpak)
+
+
+def later(x: Session, s: Session) -> bool:
+    """Was `x` started after `s`? In one log its order says so, whatever the PC's clock did. Between two logs only the clock can, and a time that is still to
+    come was written while the clock was wrong, so before now."""
+    return x.nth > s.nth if x.log == s.log else (s.end or s.start) <= x.start <= time.time() + 60
 
 
 def gather(s: Session, home: Path, entries: list[dict], checks: Checks, run=gamelogs.run_bounded) -> Facts:
@@ -677,6 +689,13 @@ def epic_logs(home: Path) -> list[Path]:
     return sorted(out, key=lambda p: p.name, reverse=True)
 
 
+def _written(log: Path) -> float:
+    try:
+        return os.lstat(log).st_mtime
+    except OSError:
+        return 0.0
+
+
 def in_flatpak(log: Path, home: Path) -> bool:
     try:
         return log.relative_to(home).parts[:2] == (".var", "app")
@@ -691,9 +710,9 @@ def read_logs(home: Path) -> tuple[list[Session], list[Session]]:
 
     def take(log, ended: list[Session], path: Path) -> None:
         for s in (*ended, *log.running.values()):
-            s.flatpak = in_flatpak(path, home)
+            s.flatpak, s.log = in_flatpak(path, home), str(path)
         # A log's order is right also where the PC's clock was changed: no start ended later than the one after it.
-        ends = [s.end or 0.0 for s in ended]
+        ends = [s.wrote_end for s in ended]
         out.extend((min(ends[i:]), s) for i, s in enumerate(ended))
         running.extend(log.running.values())
 
@@ -701,7 +720,7 @@ def read_logs(home: Path) -> tuple[list[Session], list[Session]]:
         log = gamelogs.SteamLog()
         take(log, [s for q in (p.with_name("gameprocess_log.previous.txt"), p) for s in map(log.feed, gamelogs.tail(q)) if s], p)
     count = 0
-    for p in reversed(epic_logs(home)[:EPIC_LOGS]):
+    for p in sorted(sorted(epic_logs(home), key=_written, reverse=True)[:EPIC_LOGS], key=lambda p: p.name):      # those written last: a game can end in an older one
         log = gamelogs.EpicLog(count)
         take(log, [s for s in map(log.feed, gamelogs.tail(p)) if s], p)
         count = log.count
@@ -766,7 +785,7 @@ def look_into(s: Session, home: Path, entries: list[dict], run=gamelogs.run_boun
 def _started_before(s: Session, uptime: Path = Path("/proc/uptime")) -> bool:
     """Was the game started before this start of the PC?"""
     try:
-        return s.start < time.time() - float(uptime.read_text().split()[0]) - 60
+        return (s.end or s.start) < time.time() - float(uptime.read_text().split()[0]) - 60       # by its end: the clock can have been corrected since the start
     except (OSError, ValueError, IndexError):
         return False
 
@@ -782,25 +801,24 @@ class Watcher:
         self.steam: dict[Path, tuple[gamelogs.Follow, gamelogs.SteamLog]] = {}
         self.epic: dict[Path, tuple[gamelogs.Follow, gamelogs.EpicLog, bool]] = {}
         self.waiting: dict[tuple[str, str], tuple[float, Session, object]] = {}      # by game: (when seen, its last end, the log it is in)
-        self.begun, self.recent = False, []                      # `begun`: the first look is over; `recent`: (when, game) of the last checks
+        self.recent: list[tuple[float, str]] = []                # (when, game) of the last short starts that were handed over
 
     def look(self) -> None:
         for p in gamelogs.steam_logs(self.home):
             if p not in self.steam:
                 self.steam[p] = gamelogs.Follow(p, BEHIND), gamelogs.SteamLog()
         newest = epic_logs(self.home)[:EPIC_LOGS]
-        for p in [p for p in self.epic if p not in newest]:      # what it still holds, before it is left
+        for p in [p for p in self.epic if p not in newest and (not self.epic[p][1].running or len(self.epic) > 4 * EPIC_LOGS)]:      # not while a game runs in it
             self._read(*self.epic[p])
             self.epic.pop(p)[0].close()
         for p in reversed(newest):
             if p not in self.epic:                               # a log that was made after the first look is news from its first line, an older one is not
-                new = self.begun and all(p.name > q.name for q in self.epic)
+                new = bool(self.epic) and all(p.name > q.name for q in self.epic)
                 self.epic[p] = gamelogs.Follow(p, BEHIND), gamelogs.EpicLog(), new
         for follow, log in self.steam.values():
-            self._read(follow, log, self.begun)
+            self._read(follow, log, False)
         for follow, log, new in self.epic.values():
             self._read(follow, log, new)
-        self.begun = True
         self._hand_over()
 
     def _read(self, follow, log, new: bool) -> None:
@@ -816,17 +834,15 @@ class Watcher:
             following = log.running.get(s.app)
             if following is not None and following.launched:     # started again: nothing is told about the start before, and it does not count as told
                 del self.waiting[game]
-            elif now - at >= SETTLE:
+            elif now - at >= (max(SETTLE, QUIET) if self._too_many(s, now) else SETTLE):
                 del self.waiting[game]
-                if self._not_too_many(s, now):
-                    self.ended(s)
+                if s.lasted <= EARLY and s.exit_code not in STOPPED and s.signal not in FROM_OUTSIDE:        # the others are hardly ever told
+                    self.recent.append((now, s.app))
+                self.ended(s)
 
-    def _not_too_many(self, s: Session, now: float) -> bool:
+    def _too_many(self, s: Session, now: float) -> bool:
         self.recent = [(at, app) for at, app in self.recent if now - at < MANY_SECONDS]
-        if len(self.recent) >= MANY or sum(app == s.app for _, app in self.recent) >= MANY_OF_ONE:
-            return False
-        self.recent.append((now, s.app))
-        return True
+        return len(self.recent) >= MANY or sum(app == s.app for _, app in self.recent) >= MANY_OF_ONE
 
 
 def start_check(s: Session, run=subprocess.run) -> None:
@@ -859,7 +875,7 @@ def check(name: str, home: Path, entries: list[dict] | None = None, tell=None, r
     if s is None:
         print("tgos why: the launcher's log has no such start of a game", file=sys.stderr)
         return 1
-    if any(same_game(x, s) and x.nth > s.nth and x.launched for x in (*mine, *running)):        # by the log's order: the clock can have been set back
+    if any(same_game(x, s) and later(x, s) and x.launched for x in (*mine, *running)):
         print("The same game has been started again: nothing to tell about the start before.")
         return 0
     f, w, p = look_into(s, home, game_entries() if entries is None else entries, run, mine)
@@ -922,6 +938,8 @@ def in_a_line(f: Facts, w: Why) -> str:
     if f.shut:
         left = f" A process that was left over crashed at {problems.local_time(problems.utc(f.crashed_after))}: that was after the game had closed." if f.crashed_after else ""
         return f"Its own log says that it shut down in order.{left}{said}"
+    if f.crashed_before:
+        return f"The system recorded a crash of one of its processes at {problems.local_time(problems.utc(f.crashed_before))}. TGOS cannot tell whether that ended the game.{said}"
     if s.clock_moved or f.lasted <= EARLY or f.signal is None:
         return "TGOS does not know why. It may have been closed as usual, or have crashed without leaving a trace." + said
     return "TGOS found no recorded crash and no error: it looks like a normal end." + said
@@ -972,7 +990,7 @@ def _cli_main(args) -> int:
     entries, want = game_entries(args.games), " ".join(args.game).strip()
     ended, running = ([s for s in x if not want or called(s, want, home, entries)] for x in read_logs(home))
     s = ended[-1] if ended else None
-    still = max((x for x in running if x.launched and (s is None or x.start >= (s.end or s.start))), key=lambda x: x.start, default=None)
+    still = max((x for x in running if x.launched and (s is None or later(x, s))), key=lambda x: x.start, default=None)
     if s is None and still is None:
         print(f"No start of a game named {clean(want, 80)!r} is in the logs of Steam or of Epic's launcher." if want else
               "The logs of Steam and of Epic's launcher name no game that was started and has ended.")
