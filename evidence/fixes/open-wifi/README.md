@@ -43,4 +43,8 @@ Not shown: a real Wi-Fi card and a real access point; a hotel's sign-in page; IP
 
 ## Review
 
-@@REVIEW389@@
+An agent that did not write the change read it, NetworkManager's source of the same version, and the tests, and planted faults. What it found, and what was done:
+
+- **`firewall-cmd --reload` gave the network the usual zone again**, because NetworkManager hands out the zones that it knows. The script tells NetworkManager now, and the VM case reloads the firewall.
+- The usual zone holds during the whole wait for an address, not "a moment". The text above says so.
+- Three planted faults went unnoticed (another card than `wlan0`, the language of `nmcli`'s words, the zone in the message). The tests notice them now, and so for the new line.
