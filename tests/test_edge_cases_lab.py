@@ -183,6 +183,8 @@ class Dry(ec.Edge):
             return 1, "FAIL Secure Boot is off"
         if command == "tgos mode status":
             return 0, f"Current boot: {self.runs_in}"
+        if command == "systemctl is-active tuned.service":
+            return 0, "active"
         if "systemctl --failed" in command or command == ec.AGAIN:
             return 0, self.again if command == ec.AGAIN else ""
         if "exec systemctl suspend" in command:
@@ -324,8 +326,6 @@ class Idle(Dry):
         if command == "systemctl is-active -q tgos-protected-sysctl.service":
             return 3, ""
         if command == "systemctl show -P ActiveState greenboot-healthcheck.service":
-            return 0, "active"
-        if command == "systemctl is-active tuned.service":
             return 0, "active"
         return rc, text
 
