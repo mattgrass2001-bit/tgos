@@ -1,0 +1,3 @@
+cat: /var/lib/lab-early/e6cabdff4718440aa54e3999dfdfb661/a.txt: No such file or directory
+########## b.txt
+cat: /var/lib/lab-early/e6cabdff4718440aa54e3999dfdfb661/b.txt: No such file or directory

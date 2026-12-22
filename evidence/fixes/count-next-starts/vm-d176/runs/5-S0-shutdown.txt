@@ -1,0 +1,2 @@
+[   42.366643] tgos tgos-failed-updates[3166]: the next starts of sha256:612163aefddb are counted (boot_counter=4): a start that passes greenboot's check ends the count; if none of 4 starts does (a Protected Gaming Mode start that stops, KI-151), GRUB starts the previous version (D-135)
+[  517.157060] tgos tgos-failed-updates[4721]: sha256:612163aefddb is the only deployment: its next starts are not counted. At the end of a count GRUB starts the boot menu's second entry, which is "UEFI Firmware Settings" here (KI-209, D-176)
