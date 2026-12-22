@@ -526,8 +526,8 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   rule for users and a page of its own in text mode, a page before the restart with the questions and answers of the blue
   screen (on `dev`, with Secure Boot off, the order in which to turn it on instead, E-137, UNIT), the kernel's key as `TGOS-KERNEL-KEY.cer` on the EFI partition, and `xconfig --startxonboot`. Shown with the 0.1.7
   ISOs and the changed files put in, in the lab **[VERIFIED, virtual]** (E-075,
-  [record](../evidence/fixes/real-pc/installer/README.md)). The 0.1.8 ISO was built in its release run and has been published
-  since 2026-12-16 ([release `v0.1.8`](https://github.com/mattgrass2001-bit/tgos/releases/tag/v0.1.8); recorded on `main`). On `dev` the ISO builds add graphics and MediaTek Wi-Fi firmware
+  [record](../evidence/fixes/real-pc/installer/README.md)). The 0.1.8 ISO was built in its release run
+  ([status.md](status.md#versions)). On `dev` the ISO builds add graphics and MediaTek Wi-Fi firmware
   ([D-114](decisions.md#d-114), [image/README.md](../image/README.md#installation-media)).
   The lab installed the unattended variant of 0.1.7 without a person, in German and with the real MokManager step:
   `met_on_virtual_tpm` locally and remotely **[VERIFIED, virtual]** (E-057,
