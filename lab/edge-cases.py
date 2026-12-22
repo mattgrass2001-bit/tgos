@@ -2105,7 +2105,7 @@ echo radios: $own $other"""
 @case("KI-310", 15)
 def a_wifi_network_without_a_password(v: Edge):
     """The firewall's zone on Wi-Fi networks with and without a password, and what another computer there reaches: a program of the PC at port 5000, and the lab's sshd, which shows that the way is
-    open. The radios are the kernel's simulated ones (`mac80211_hwsim`)."""
+    open. The radios are the kernel's simulated ones (`mac80211_hwsim`). `nmcli` runs as root here, because NetworkManager asks a login over the network for a password."""
     encoded = lambda text: f"echo {base64.b64encode(text.encode()).decode()} | base64 -d"
     code, said = v.ssh(f"{encoded(RADIOS)} | sudo bash 2>&1")
     if not v.r.check(code == 0 and "radios: " in said, f"two simulated radios: {said[-600:]}"):
@@ -2123,25 +2123,27 @@ def a_wifi_network_without_a_password(v: Edge):
     for number, (kind, (there, here)) in enumerate(WIFI.items()):
         name = f"lab{number}"
         v.out(f"{encoded(chr(10).join(['network={', f'ssid={chr(34)}{name}{chr(34)}', 'mode=2', 'frequency=2412', *there.split(' '), '}', '']))} >/tmp/{name}.conf; "
-              f"sudo ip netns exec lab wpa_supplicant -B -D nl80211 -i {other} -c /tmp/{name}.conf -P /run/lab-ap.pid; sleep 3")
-        v.out(f"nmcli con add type wifi ifname {own} con-name {name} ssid {name} autoconnect no ipv4.method manual ipv4.addresses 10.88.0.1/24 ipv6.method disabled {here}")
-        code, said = v.ssh(f"for i in 1 2 3 4 5; do sudo nmcli dev wifi rescan ifname {own} ssid {name}; sleep 3; nmcli --wait 40 con up {name} 2>&1 && exit 0; done; exit 1")
-        v.r.check(code == 0, f"the PC joins a Wi-Fi network with {kind}" + ("" if code == 0 else f": {said[-800:]}"))
+              f"sudo ip netns exec lab wpa_supplicant -B -D nl80211 -i {other} -c /tmp/{name}.conf -P /run/lab-ap.pid -f /run/lab-ap.log; sleep 3")
+        added = v.out(f"sudo nmcli con add type wifi ifname {own} con-name {name} ssid {name} autoconnect no ipv4.method manual ipv4.addresses 10.88.0.1/24 ipv6.method disabled {here}")
+        code, said = v.ssh(f"for i in 1 2 3 4 5; do sudo nmcli dev wifi rescan ifname {own} ssid {name}; sleep 3; sudo nmcli --wait 40 con up {name} 2>&1 && exit 0; done; exit 1")
+        v.r.check(code == 0, f"the PC joins a Wi-Fi network with {kind}" + ("" if code == 0 else f": {added[-300:]} {said[-800:]}"))
+        if code:
+            v.r.say(v.out("sudo tail -n 12 /run/lab-ap.log; sudo journalctl -b -o cat --no-pager -u NetworkManager -u wpa_supplicant | tail -25")[-4000:])
         seen, wanted = state(), usual if kind == "a password" else public
         v.r.check(seen == wanted, f"with {kind} the firewall's zone is \"{seen[0]}\", and another computer there finds: {', '.join(seen[1])}")
         if kind == "no password":
-            v.out(f"sudo firewall-cmd --reload; nmcli -g connection.zone con show {name}")
+            v.out(f"sudo firewall-cmd --reload; sudo nmcli -g connection.zone con show {name}")
             seen = state()
             v.r.check(seen == public, f"after `firewall-cmd --reload` it is \"{seen[0]}\", and another computer finds: {', '.join(seen[1])}")
-            v.r.check(not v.out(f"nmcli -g connection.zone con show {name}").strip(), "the saved network has no zone of its own from it")
-            v.out(f"nmcli con mod {name} connection.zone FedoraWorkstation; nmcli --wait 40 con up {name}")
+            v.r.check(not v.out(f"sudo nmcli -g connection.zone con show {name}").strip(), "the saved network has no zone of its own from it")
+            v.out(f"sudo nmcli con mod {name} connection.zone FedoraWorkstation; sudo nmcli --wait 40 con up {name}")
             seen = state()
             v.r.check(seen == usual, f"a zone that the owner chose for the network counts: \"{seen[0]}\", {', '.join(seen[1])}")
-        v.out(f"nmcli con down {name}; nmcli con delete {name}; sudo kill $(cat /run/lab-ap.pid); sleep 2")
-    v.out(f"nmcli con add type wifi ifname {own} con-name lab-own mode ap ssid lab-own autoconnect no ipv4.method shared ipv4.addresses 10.88.0.1/24 ipv6.method disabled; nmcli --wait 40 con up lab-own")
+        v.out(f"sudo nmcli con down {name}; sudo nmcli con delete {name}; sudo kill $(cat /run/lab-ap.pid); sleep 2")
+    v.out(f"sudo nmcli con add type wifi ifname {own} con-name lab-own mode ap ssid lab-own autoconnect no ipv4.method shared ipv4.addresses 10.88.0.1/24 ipv6.method disabled; sudo nmcli --wait 40 con up lab-own")
     zone = v.out(f"sudo firewall-cmd --get-zone-of-interface={own} 2>&1").strip()
     v.r.check(zone == "nm-shared", f"the PC as a hotspot without a password keeps NetworkManager's own zone: \"{zone}\"")
-    v.out("nmcli con down lab-own; nmcli con delete lab-own; systemctl --user stop lab-game; sudo ip netns del lab")
+    v.out("sudo nmcli con down lab-own; sudo nmcli con delete lab-own; systemctl --user stop lab-game; sudo ip netns del lab")
     said = v.out("sudo journalctl -b -o short-precise --no-pager -u NetworkManager-dispatcher | tail -20")
     v.r.check(said.count("this Wi-Fi network has no password") == 2, f"the journal says it for the two networks that anybody can join, and for no other: {said[-900:]}")
     refused = [x for x in refused_by_selinux(v).splitlines() if re.search(r"dispatcher|nmcli|busctl|firewalld", x)]
