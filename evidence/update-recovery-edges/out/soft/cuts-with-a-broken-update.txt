@@ -1,0 +1,21 @@
+cuts-with-a-broken-update: cases 1.1 1.7. UNIT, soft PC (lab/cloud/pc.py). 2026-12-22 08:31:31Z, seed 1
+uupd.service: exit 0
++++ ok: the update "hang" is loaded (+hang | *older)
++++ ok: round 1, power cuts after 10.8, 3.3 s: ['stopped', 'stopped', 'login']: no service is started again and again
++++ ok: round 1, power cuts after 10.8, 3.3 s: ['stopped', 'stopped', 'login'] (boot menu: *older | hang; check passed: True; grubenv: boot_success=1 tgos_counted=sha256:2c0ebacd32ce43a6911f2b2b6fd370cb4b9b7840d56f0afe7f15b182d3105985 tgos_left=sha256:2c0ebacd32ce43a6911f2b2b6fd370cb4b9b7840d56f0afe7f15b182d3105985)
++++ ok: round 1, the next start: no service is started again and again
++++ ok: round 1, the next start (boot menu: *older | hang; check passed: True; grubenv: boot_success=1 tgos_left=sha256:2c0ebacd32ce43a6911f2b2b6fd370cb4b9b7840d56f0afe7f15b182d3105985)
+uupd.service: exit 0
++++ ok: the update "hang" is loaded (+hang | *older)
++++ ok: round 2, power cuts after 4.0, 12.7, 2.0 s: ['login']: no service is started again and again
++++ ok: round 2, power cuts after 4.0, 12.7, 2.0 s: ['login'] (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: round 2, the next start: no service is started again and again
++++ ok: round 2, the next start (boot menu: *older; check passed: True; grubenv: boot_success=1)
+uupd.service: exit 0
++++ ok: the update "hang" is loaded (+hang | *older)
++++ ok: round 3, power cuts after 12.2 s: ['stopped', 'stopped', 'stopped', 'login']: no service is started again and again
++++ ok: round 3, power cuts after 12.2 s: ['stopped', 'stopped', 'stopped', 'login'] (boot menu: *older | hang; check passed: True; grubenv: boot_success=1 tgos_counted=sha256:2c0ebacd32ce43a6911f2b2b6fd370cb4b9b7840d56f0afe7f15b182d3105985 tgos_left=sha256:2c0ebacd32ce43a6911f2b2b6fd370cb4b9b7840d56f0afe7f15b182d3105985)
++++ ok: round 3, the next start: no service is started again and again
++++ ok: round 3, the next start (boot menu: *older | hang; check passed: True; grubenv: boot_success=1 tgos_left=sha256:2c0ebacd32ce43a6911f2b2b6fd370cb4b9b7840d56f0afe7f15b182d3105985)
+starts: entry 0, entry 0, stopped, stopped, stopped, stopped, entry 1, entry 0, entry 0, entry 0, entry 0, entry 0, entry 0, entry 0, stopped, stopped, stopped, stopped, entry 1, entry 0
+RESULT: PASS (15 checks passed, 0 failed, 1029 s)

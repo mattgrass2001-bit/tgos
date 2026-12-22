@@ -38,34 +38,34 @@ E- numbers are rows of [DEVELOPMENT.md](../DEVELOPMENT.md) section 4, KI- number
 
 | No. | Pri. | Case | Run | State |
 |---|---|---|---|---|
-| 1.1 | P0 | Power loss in the first start after an update, and again during the automatic way back | U, V | **partly** (UNIT, E-352): the power cut before every single write of GRUB, greenboot and TGOS, up to three times in a row, ends in a working version. Before D-176 the PC could start the broken version for good (KI-207). GRUB's part was compared with the real GRUB (VIRTUAL, 240 starts). A whole VM is left |
+| 1.1 | P0 | Power loss in the first start after an update, and again during the automatic way back | U, V | **partly** (UNIT, E-352): the power cut before every single write of GRUB, greenboot and TGOS, up to three times in a row, ends in a working version. Before D-176 the PC could start the broken version for good (KI-207). GRUB's part was compared with the real GRUB (VIRTUAL, 240 starts). With the image's real programs the power went at every moment from the restart into an update to the end of its first start, for a good one, one that never starts and one that fails its check, and once more in the start after it (UNIT, E-450): the PC always came to a login in a version that works. A whole VM is left |
 | 1.2 | P0 | The disk password's prompt waits for six hours. Does the count of starts take the update back? | V | **partly** (VIRTUAL, E-353): the prompt of the real kernel and TGOS's initramfs has no time limit, and took the password after a little over a minute. GRUB counts once, before the prompt, and nothing behind the prompt has a time limit. Six hours are left |
-| 1.3 | P0 | The previous version does not start either when the way back happens | U, V | **partly** (UNIT, E-352): no order of entries helps; a version chosen in the boot menu that works again stays. After an extra package a third, older version is kept (E-314). A VM is left |
-| 1.4 | P0 | General mode right after an update, before Protected Gaming Mode ever started | U, V | **partly** (UNIT): the count is about the version, not the mode, and the first protected start is counted too (D-135, D-176). A VM is left |
-| 1.5 | P0 | An older version is chosen in the boot menu while the way back is pending | U, V | **partly** (UNIT, E-352; VIRTUAL for a version chosen during a count, before D-176, E-273). With 0.1.8 as the older version, the choice becomes the default (D-135). A VM with D-176 is left |
-| 1.6 | P0 | A BIOS update resets the firmware settings and the boot order | V | **to run**. The way back to the screen that enrolls the kernel's key is VIRTUAL (E-072, E-144) |
-| 1.7 | P1 | Power loss while the PC shuts down with a loaded update | U, V | **partly** (UNIT, E-352, before every write; VIRTUAL for a shutdown during the update, E-202). A cut in a VM is left |
-| 1.8 | P1 | The screen that enrolls the kernel's key is cancelled again and again | V | **partly** (VIRTUAL once, E-144). Several times in a row is left |
+| 1.3 | P0 | The previous version does not start either when the way back happens | U, V | **partly** (UNIT, E-352): no order of entries helps; a version chosen in the boot menu that works again stays. After an extra package a third, older version is kept (E-314). With the image's real programs the PC rests in the version that starts, and is healthy again once its check passes (UNIT, E-450). A VM is left |
+| 1.4 | P0 | General mode right after an update, before Protected Gaming Mode ever started | U, V | **partly** (UNIT): the count is about the version, not the mode, and the first protected start is counted too (D-135, D-176). The same with the image's real programs, also for an update that fails its check (UNIT, E-450). A VM is left |
+| 1.5 | P0 | An older version is chosen in the boot menu while the way back is pending | U, V | **partly** (UNIT, E-352, and with the image's real programs, E-450; VIRTUAL for a version chosen during a count, before D-176, E-273). With 0.1.8 as the older version, the choice becomes the default (D-135). A VM with D-176 is left |
+| 1.6 | P0 | A BIOS update resets the firmware settings and the boot order | V | **shown** (VIRTUAL, E-451), with a TGOS update pending in the same restart: the boot entry comes back by itself, and the screen that helps with the kernel's key opens by itself. In 0.1.8 it does not while an update is pending (KI-251). Its first start after that passed its check, and the next restart was an ordinary one |
+| 1.7 | P1 | Power loss while the PC shuts down with a loaded update | U, V | **partly** (UNIT, E-352, before every write, and with the image's real programs at every moment of the shutdown, E-450; VIRTUAL for a shutdown during the update, E-202). A cut in a VM is left |
+| 1.8 | P1 | The screen that enrolls the kernel's key is cancelled again and again | V | **shown** (VIRTUAL, E-451): cancelled six times in five ways, with an update pending. The help opens again after each, and the seventh time the key was enrolled. The count of starts goes on meanwhile, so the version before starts then |
 | 1.10 | P1 | The clock chip's battery dies and the clock says 2001 | U, V | **partly** (UNIT for the attestation, E-350). A start is left |
-| 1.12 | P2 | The power button at every stage of the start | V | **to run** |
+| 1.12 | P2 | The power button at every stage of the start | V | **partly** (UNIT with the image's real programs, E-450): a power-off at nine moments of an update's first start; the next start is an ordinary one. After four such starts in a row the version before runs, as D-112 says. The button itself, in a VM, is left |
 
 ## 2. Updates and packages
 
 | No. | Pri. | Case | Run | State |
 |---|---|---|---|---|
-| 2.1 | P0 | The internet goes at 99.9 % of an update, then a restart | V | **to run** |
-| 2.2 | P0 | The disk is full between the download and the deployment | V | **to run** |
-| 2.3 | P0 | `/boot` is full while the rest has room | U, V | **partly** (UNIT, E-352): with a boot menu that cannot be written, each count still ends in the version that works. A VM is left |
-| 2.4 | P0 | An update by hand at the moment when the daily one starts | U, V | **partly** (UNIT: two runs of TGOS's own programs wait for each other, E-087). The two updaters themselves are left |
-| 2.5 | P0 | An extra package does not fit the new base | V | **to run** |
-| 2.6 | P0 | Five versions are skipped | U, V | **partly**: agents and verifiers from 0.1.6 to now work with each other (UNIT, E-350); one version skipped in a VM (E-145). The oldest published version to the newest is left |
+| 2.1 | P0 | The internet goes at 99.9 % of an update, then a restart | V | **partly** (UNIT with the image's real programs, E-450): the network goes at 99 % of the last piece, then a restart: the version that ran still runs, and the next daily update arrives. A VM is left |
+| 2.2 | P0 | The disk is full between the download and the deployment | V | **partly** (UNIT with the image's real programs, E-450): with no room, 50 MB or 700 MB left, and with a disk that fills up between the update and the restart, a version that works runs, and the update arrives once there is room. The person is told (KI-250). A VM is left |
+| 2.3 | P0 | `/boot` is full while the rest has room | U, V | **partly** (UNIT, E-352): with a boot menu that cannot be written, each count still ends in the version that works. With a really full `/boot` and the image's real programs the PC keeps its version (UNIT, E-450); that nobody was told is fixed (KI-250, D-210). A VM is left |
+| 2.4 | P0 | An update by hand at the moment when the daily one starts | U, V | **partly** (UNIT with the image's real programs, E-450): the daily update, `bootc upgrade` and `rpm-ostree upgrade` at the same moment end in one loaded update that runs. TGOS's own programs wait for each other (UNIT, E-087). A VM is left |
+| 2.5 | P0 | An extra package does not fit the new base | V | **partly** (UNIT with the image's real programs, E-450): the update is refused, the PC keeps its version with the package, and says so; without the package the update arrives. A VM is left |
+| 2.6 | P0 | Five versions are skipped | U, V | **partly**: from 0.1.6, the oldest published version that updates by itself, straight to the newest, and to the one after it (UNIT with the image's real programs, E-450); agents and verifiers from 0.1.6 to now work with each other (UNIT, E-350); one version skipped in a VM (E-145). A VM is left |
 | 2.7 | P0 | An update writes data that the version before cannot read | U, V | **shown** (UNIT, E-354): 0.1.8 reads the list of failed versions that this tree writes, and 0.1.6 to 0.1.8 verify an attestation that it saved. The two newer notes have no older reader. Data of apps and games is the person's own; no version of TGOS changes it |
-| 2.8 | P1 | GitHub cannot be reached for 30 days | U, V | **partly**: greenboot's own network checks are off in the base, so a start without a network passes (read from the base, edge record); a failed update is tried again (UNIT, E-327). A VM is left |
-| 2.9 | P1 | The network changes from one card to another in the middle of a download | V | **to run**, with two network cards |
-| 2.10 | P1 | From the NVIDIA edition to the desktop edition with an update pending | V | **partly** (VIRTUAL without a pending update, E-041, E-144) |
-| 2.11 | P1 | A package is installed, removed and installed again before a restart | U, V | **partly** (UNIT: random histories of packages, updates and ways back, E-314, and again with D-176) |
+| 2.8 | P1 | GitHub cannot be reached for 30 days | U, V | **partly** (UNIT with the image's real programs, E-450): a registry that is down, answers with errors, or is gone with the whole network: each daily update fails and says so, the PC starts as usual, and the first update after that arrives. A failed update is tried again (UNIT, E-327). 30 real days were not waited. A VM is left |
+| 2.9 | P1 | The network changes from one card to another in the middle of a download | V | **partly** (UNIT with the image's real programs, E-450, two network cards): the update went on over the other card some minutes later, and ran after the restart. A VM is left |
+| 2.10 | P1 | From the NVIDIA edition to the desktop edition with an update pending | V | **partly** (UNIT with the image's real programs, E-450): on the NVIDIA edition with its next update loaded, the desktop edition was asked for: it runs, the NVIDIA version that ran is the way back, and the desktop's updates arrive (VIRTUAL without a pending update, E-041, E-144). A VM is left |
+| 2.11 | P1 | A package is installed, removed and installed again before a restart | U, V | **partly** (UNIT: random histories of packages, updates and ways back, E-314, and again with D-176; and with the image's real programs, E-450, case 11.6). A VM is left |
 | 2.12 | P1 | Three days of sleep with a loaded update | U, V | **partly** (UNIT: a hibernation with a loaded update keeps the count, E-352; the checks run again after a sleep, E-351). A VM is left |
-| 2.13 | P2 | A release comes out while the one before is being downloaded | V | **to run** |
+| 2.13 | P2 | A release comes out while the one before is being downloaded | V | **partly** (UNIT with the image's real programs, E-450): the newer version arrived whole and ran. A VM is left |
 
 ## 3. Hardware and storage
 
@@ -185,16 +185,16 @@ project's own work: comparing the cost of TGOS with stock Bazzite (VIRTUAL, E-04
 
 | No. | Case | Run | State |
 |---|---|---|---|
-| 11.1 | **The forgotten computer:** six months offline, a wrong clock, expired data, missed versions, a new signing key | U, V | **partly** (UNIT for the attestation, E-350). The PC itself is left, with lab keys |
+| 11.1 | **The forgotten computer:** six months offline, a wrong clock, expired data, missed versions, a new signing key | U, V | **partly** (UNIT with the image's real programs, E-450, with test keys): after one change of the signing key the PC takes the new version with its spare key; a version from after a second change is refused until the one in between has brought that key (as E-355 says). Skipped versions are 2.6. The attestation's part is UNIT, E-350. A wrong clock in a start is 1.10. A VM is left |
 | 11.2 | **The ship of Theseus:** network card, memory, disk and at last the board are replaced, one per start | V | **to run**. The graphics card stays |
 | 11.3 | **Two identical computers:** a cloned disk in a second PC of the same kind | U, V | **partly** (UNIT, E-350: two PCs with the same disk are two identities, and neither takes the other's result) |
 | 11.4 | **The worst possible Tuesday:** many failures in one moment | U, V | **partly** (UNIT for the attestation's side, E-350). Update, network loss, full memory and sleep at once are left; the graphics card's part is left out |
 | 11.5 | **The time traveler:** years ahead, then the right date again | U, V | **partly** (UNIT, E-350). Timers and logs in a VM are left |
-| 11.6 | **The zombie update:** load an update, General mode, a package, cancel, an older version, the update again | U, V | **partly** (UNIT, random histories, E-314). This one order in a VM is left |
+| 11.6 | **The zombie update:** load an update, General mode, a package, cancel, an older version, the update again | U, V | **partly** (UNIT, random histories, E-314; this very order with the image's real programs, E-450). A VM is left |
 | 11.7 | **The infinitely patient user:** twelve hours at every prompt | V | **partly**, as 1.2 |
 | 11.8 | **The perfectly secure brick:** a real firmware update makes the PC fail its verdict | U, V | **partly** (UNIT, E-350: the failing check says why, and General mode is untouched by it) |
-| 11.9 | **The abandoned distribution:** GitHub and the verifier are gone | V | **partly** (VIRTUAL, E-039, E-144: back to Bazzite with files kept, while GitHub's registry answers). Months without an answer are 2.8 |
-| 11.10 | **The clean reinstall that is not clean:** home, firmware entries, keys and game drives are kept | V | **to run**. Leftovers of another Linux are PHYSICAL (E-062, E-063) |
+| 11.9 | **The abandoned distribution:** GitHub and the verifier are gone | V | **partly** (VIRTUAL, E-039, E-144: back to Bazzite with files kept, while GitHub's registry answers; without any answer the PC keeps working, UNIT, E-450, case 2.8) |
+| 11.10 | **The clean reinstall that is not clean:** home, firmware entries, keys and game drives are kept | V | **partly** (VIRTUAL, E-452): firmware entries and the enrolled key of an earlier installation do not stand in the way: the PC repairs its boot entry and starts TGOS without the key screen. Leftovers of another Linux are PHYSICAL (E-062, E-063). A kept `/home` is left |
 
 ## Release criteria
 
@@ -204,13 +204,13 @@ The owner's proposal of 2026-12-22, "engineering targets, not official certifica
 |---|---|---|
 | Confirmed P0 defects | 0 unresolved | Open: 6.7's local half (KI-42). The other P0 cases have no known defect, but many are not shown yet |
 | Starts in a row without a fault | 50 | To run in a VM |
-| Cycles of update and way back | 10 | To run in a VM |
+| Cycles of update and way back | 10 | Ten of ten with the image's real programs (UNIT, E-450). To run in a VM |
 | Cycles of sleep and wake-up | 50 | To run in a VM. The development PC: five of five (PHYSICAL, E-340) |
 | Days without a restart | 7 | To run in a VM, on a PC that stays on |
 | Protected matches per title that is called supported | 10 | Not something the project can run. So no title is called supported on the project's word; [the matrix](game-compatibility-matrix.md) says what was seen |
 | Physical PCs | at least 3 | One. The project has no others, so 1.0 has to say on how many PCs it was seen |
 | Unexplained false passes of a security check | 0 | None known. Every one that was found is explained and closed ([known-issues.md](known-issues.md)) |
-| Supported ways of recovery that fail for good | 0 | None known since D-176 (UNIT). The VM cases of section 1 decide |
+| Supported ways of recovery that fail for good | 0 | None known since D-176 (UNIT, E-352, E-450; VIRTUAL for a forgotten key, E-451). The VM cases of section 1 decide |
 | An independent build with the same image digest | equal | Shown for each release: the lab's and GitHub's digests are equal, or nothing is published (E-055, E-059, [reproducibility](../evidence/M4/reproducibility.txt)). ISOs are not reproducible (KI-40) |
 
 The two rows that need people and hardware the project does not have (matches, physical PCs) are targets that the owner set and only the

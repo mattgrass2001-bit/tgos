@@ -1,0 +1,67 @@
+the-registry-is-gone: cases 2.8 11.9. UNIT, soft PC (lab/cloud/pc.py). 2026-12-22 08:57:48Z, seed 1
+uupd.service: exit 1; Failed to start uupd.service - Universal Blue Update Oneshot Service.
+uupd.service: Triggering OnFailure= dependencies.
++++ ok: {'down': True}: the daily update failed after 204 s (exit 1, *older)
+ujust tgos-updates status:
+    What updates do on this PC. Nothing is changed.
+    Running: TGOS 0.1.8
+    Updates follow: the tested versions of the desktop image.
+    Nothing is loaded for the next start.
+    Versions that updates skip: none.
+    Daily update: on from the next start (it is not running now); last run ended Tue 2026-12-22 09:00:28 UTC, with an error (start-limit-hit; journalctl -b -u uupd.service says why).
+    To change it: `ujust tgos-updates back`, `hold`, `dev`, `nvidia` or `desktop`, as section 6 of TGOS's guide "Installing, updating and recovering TGOS" says; `ujust tgos-updates` alone follows the tested versions again.
+    notice: {"format": "tgos-update-notice/1", "boot_id": "14732d38-2e9a-44ef-bdbd-45d6f23d40bc", "kind": "none", "left": "", "now": "0.1.8"}
+● uupd.service loaded failed failed Universal Blue Update Oneshot Service
++++ ok: {'down': True}: the next start: no service is started again and again
++++ ok: {'down': True}: the next start (boot menu: *older; check passed: True; grubenv: boot_success=1)
+uupd.service: exit 1; Failed to start uupd.service - Universal Blue Update Oneshot Service.
+uupd.service: Triggering OnFailure= dependencies.
++++ ok: {'down': False, 'status': 500}: the daily update failed after 202 s (exit 1, *older)
+ujust tgos-updates status:
+    What updates do on this PC. Nothing is changed.
+    Running: TGOS 0.1.8
+    Updates follow: the tested versions of the desktop image.
+    Nothing is loaded for the next start.
+    Versions that updates skip: none.
+    Daily update: on from the next start (it is not running now); last run ended Tue 2026-12-22 09:03:59 UTC, with an error (start-limit-hit; journalctl -b -u uupd.service says why).
+    To change it: `ujust tgos-updates back`, `hold`, `dev`, `nvidia` or `desktop`, as section 6 of TGOS's guide "Installing, updating and recovering TGOS" says; `ujust tgos-updates` alone follows the tested versions again.
+    notice: {"format": "tgos-update-notice/1", "boot_id": "837269c2-9ef4-413e-8924-195abe2c0771", "kind": "none", "left": "", "now": "0.1.8"}
+● uupd.service loaded failed failed Universal Blue Update Oneshot Service
++++ ok: {'down': False, 'status': 500}: the next start: no service is started again and again
++++ ok: {'down': False, 'status': 500}: the next start (boot menu: *older; check passed: True; grubenv: boot_success=1)
+uupd.service: exit 1; Failed to start uupd.service - Universal Blue Update Oneshot Service.
+uupd.service: Triggering OnFailure= dependencies.
++++ ok: {'status': 404}: the daily update failed after 202 s (exit 1, *older)
+ujust tgos-updates status:
+    What updates do on this PC. Nothing is changed.
+    Running: TGOS 0.1.8
+    Updates follow: the tested versions of the desktop image.
+    Nothing is loaded for the next start.
+    Versions that updates skip: none.
+    Daily update: on from the next start (it is not running now); last run ended Tue 2026-12-22 09:07:33 UTC, with an error (start-limit-hit; journalctl -b -u uupd.service says why).
+    To change it: `ujust tgos-updates back`, `hold`, `dev`, `nvidia` or `desktop`, as section 6 of TGOS's guide "Installing, updating and recovering TGOS" says; `ujust tgos-updates` alone follows the tested versions again.
+    notice: {"format": "tgos-update-notice/1", "boot_id": "d77e83b1-b140-4331-997e-d2be2c4d6cd7", "kind": "none", "left": "", "now": "0.1.8"}
+● uupd.service loaded failed failed Universal Blue Update Oneshot Service
++++ ok: {'status': 404}: the next start: no service is started again and again
++++ ok: {'status': 404}: the next start (boot menu: *older; check passed: True; grubenv: boot_success=1)
+uupd.service: exit 1; Failed to start uupd.service - Universal Blue Update Oneshot Service.
+uupd.service: Triggering OnFailure= dependencies.
++++ ok: no network at all: the daily update failed after 346 s (exit 1, *older)
+ujust tgos-updates status:
+    What updates do on this PC. Nothing is changed.
+    Running: TGOS 0.1.8
+    Updates follow: the tested versions of the desktop image.
+    Nothing is loaded for the next start.
+    Versions that updates skip: none.
+    Daily update: on from the next start (it is not running now); last run ended Tue 2026-12-22 09:13:32 UTC, with an error (start-limit-hit; journalctl -b -u uupd.service says why).
+    To change it: `ujust tgos-updates back`, `hold`, `dev`, `nvidia` or `desktop`, as section 6 of TGOS's guide "Installing, updating and recovering TGOS" says; `ujust tgos-updates` alone follows the tested versions again.
+    notice: {"format": "tgos-update-notice/1", "boot_id": "404e8fcc-8701-4045-949f-9f2b41a7bd2f", "kind": "none", "left": "", "now": "0.1.8"}
+● uupd.service loaded failed failed Universal Blue Update Oneshot Service
++++ ok: no network at all: the next start: no service is started again and again
++++ ok: no network at all: the next start (boot menu: *older; check passed: True; grubenv: boot_success=1)
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older)
++++ ok: the registry answers again: the update arrives: no service is started again and again
++++ ok: the registry answers again: the update arrives (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:4186c4b8c171d9e8604dbcd856f89fdad6e420991f690d304db4edfbcbe287c2 greenboot_next_deployment_id=sha256:4186c4b8c171d9e8604dbcd856f89fdad6e420991f690d304db4edfbcbe287c2 boot_counter=4)
+starts: entry 0, entry 0, entry 0, entry 0, entry 0, entry 0
+RESULT: PASS (15 checks passed, 0 failed, 1189 s)

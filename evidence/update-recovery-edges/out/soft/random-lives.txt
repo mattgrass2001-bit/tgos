@@ -1,0 +1,108 @@
+random-lives: cases everything at once. UNIT, soft PC (lab/cloud/pc.py). 2026-12-22 08:24:13Z, seed 1
+--- life 1, step 1: bootc upgrade
+    Removed layers:   1     Size: 203.5 kB
+    Added layers:     1     Size: 584 bytes
++++ ok: at the login (+45.20261207-tgos.0.1.9 | *older; starts: none)
+--- life 1, step 2: the daily update
+uupd.service: exit 0; {"level":"DEBUG","msg":"Brew driver failed to initialize","error":"stat /home/linuxbrew/.linuxbrew: no such file or directory"}
++++ ok: at the login (+45.20261207-tgos.0.1.9 | *older; starts: none)
+--- life 1, step 3: bootc upgrade
+    No changes in ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable => sha256:1785f1a5ef8b6d9049d7b8ce5228c28a89c773fb3a085a907bd3b8874395b971
+    Staged update present, not changed
++++ ok: at the login (+45.20261207-tgos.0.1.9 | *older; starts: none)
+--- life 1, step 4: another version is published
+    hang
++++ ok: at the login (+45.20261207-tgos.0.1.9 | *older; starts: none)
+--- life 1, step 5: another version is published
+    newer
++++ ok: at the login (+45.20261207-tgos.0.1.9 | *older; starts: none)
+--- life 1, step 6: a restart
++++ ok: at the login (*45.20261207-tgos.0.1.9 | older; starts: entry 0)
+--- life 1, step 7: power cuts around a restart
+    power cuts after 3.1, 2.5, 2.0 s
++++ ok: at the login (*45.20261207-tgos.0.1.9 | older; starts: entry 0, entry 0, entry 0, entry 0)
+--- life 1, step 8: a power cut in the middle of an update
++++ ok: at the login (*45.20261207-tgos.0.1.9 | older; starts: entry 0)
+--- life 1, step 9: power cuts around a restart
+    power cuts after 1.7 s
++++ ok: at the login (*45.20261207-tgos.0.1.9 | older; starts: entry 0, entry 0)
+--- life 1, step 10: the daily update
+uupd.service: exit 0; {"level":"DEBUG","msg":"Brew driver failed to initialize","error":"stat /home/linuxbrew/.linuxbrew: no such file or directory"}
++++ ok: at the login (+newer | *45.20261207-tgos.0.1.9 | older; starts: none)
+--- life 1, step 11: rpm-ostree cleanup -p
+    
++++ ok: at the login (*45.20261207-tgos.0.1.9 | older; starts: none)
+--- life 1, step 12: another version is published
+    fails
++++ ok: at the login (*45.20261207-tgos.0.1.9 | older; starts: none)
+--- life 1, step 13: power cuts around a restart
+    power cuts after 12.5, 6.1 s
++++ ok: at the login (*45.20261207-tgos.0.1.9 | older; starts: entry 0, entry 0, entry 0)
+uupd.service: exit 0; {"level":"DEBUG","msg":"Brew driver failed to initialize","error":"stat /home/linuxbrew/.linuxbrew: no such file or directory"}
++++ ok: life 1: the next good update arrives (*newer | 45.20261207-tgos.0.1.9)
++++ ok: life 1: and runs: no service is started again and again
++++ ok: life 1: and runs (boot menu: *newer | 45.20261207-tgos.0.1.9; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:c0d95ba200c25176892068bcaf1431631d41061dd771e9202b70cedb2d8c18d5 greenboot_next_deployment_id=sha256:c0d95ba200c25176892068bcaf1431631d41061dd771e9202b70cedb2d8c18d5 boot_counter=4)
+--- life 2, step 1: tgos-updates back
+    You run version 45.20261207-tgos.0.1.8 (ghcr.io/mattgrass2001-bit/tgos:stable, sha256:421019589e62), and there is no other version in the boot menu to go back to. Nothing changed.
++++ ok: at the login (*older; starts: none)
+--- life 2, step 2: the daily update
+uupd.service: exit 0; {"level":"DEBUG","msg":"Brew driver failed to initialize","error":"stat /home/linuxbrew/.linuxbrew: no such file or directory"}
++++ ok: at the login (+newer | *older; starts: none)
+--- life 2, step 3: the daily update
+uupd.service: exit 0; {"level":"DEBUG","msg":"Brew driver failed to initialize","error":"stat /home/linuxbrew/.linuxbrew: no such file or directory"}
+{"level":"DEBUG","msg":"Brew driver failed to initialize","error":"stat /home/linuxbrew/.linuxbrew: no such file or directory"}
++++ ok: at the login (+newer | *older; starts: none)
+--- life 2, step 4: tgos-updates back
+    You run version 45.20261207-tgos.0.1.8 (ghcr.io/mattgrass2001-bit/tgos:stable, sha256:421019589e62), and there is no other version in the boot menu to go back to. Nothing changed.
++++ ok: at the login (+newer | *older; starts: none)
+--- life 2, step 5: the daily update
+uupd.service: exit 0; {"level":"DEBUG","msg":"Brew driver failed to initialize","error":"stat /home/linuxbrew/.linuxbrew: no such file or directory"}
+{"level":"DEBUG","msg":"Brew driver failed to initialize","error":"stat /home/linuxbrew/.linuxbrew: no such file or directory"}
++++ ok: at the login (+newer | *older; starts: none)
+--- life 2, step 6: the daily update
+uupd.service: exit 0; {"level":"DEBUG","msg":"Brew driver failed to initialize","error":"stat /home/linuxbrew/.linuxbrew: no such file or directory"}
+{"level":"DEBUG","msg":"Brew driver failed to initialize","error":"stat /home/linuxbrew/.linuxbrew: no such file or directory"}
++++ ok: at the login (+newer | *older; starts: none)
+--- life 2, step 7: bootc upgrade
+    No changes in ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable => sha256:c0d95ba200c25176892068bcaf1431631d41061dd771e9202b70cedb2d8c18d5
+    Staged update present, not changed
++++ ok: at the login (+newer | *older; starts: none)
+uupd.service: exit 0; {"level":"DEBUG","msg":"Brew driver failed to initialize","error":"stat /home/linuxbrew/.linuxbrew: no such file or directory"}
+{"level":"DEBUG","msg":"Brew driver failed to initialize","error":"stat /home/linuxbrew/.linuxbrew: no such file or directory"}
++++ ok: life 2: the next good update arrives (*newer | older)
++++ ok: life 2: and runs: no service is started again and again
++++ ok: life 2: and runs (boot menu: *newer | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:c0d95ba200c25176892068bcaf1431631d41061dd771e9202b70cedb2d8c18d5 greenboot_next_deployment_id=sha256:c0d95ba200c25176892068bcaf1431631d41061dd771e9202b70cedb2d8c18d5 boot_counter=4)
+--- life 3, step 1: tgos-updates back
+    You run version 45.20261207-tgos.0.1.8 (ghcr.io/mattgrass2001-bit/tgos:stable, sha256:421019589e62), and there is no other version in the boot menu to go back to. Nothing changed.
++++ ok: at the login (*older; starts: none)
+--- life 3, step 2: a restart
++++ ok: at the login (*older; starts: entry 0)
+--- life 3, step 3: the daily update
+uupd.service: exit 0; {"level":"DEBUG","msg":"Brew driver failed to initialize","error":"stat /home/linuxbrew/.linuxbrew: no such file or directory"}
++++ ok: at the login (+newer | *older; starts: none)
+--- life 3, step 4: the daily update
+uupd.service: exit 0; {"level":"DEBUG","msg":"Brew driver failed to initialize","error":"stat /home/linuxbrew/.linuxbrew: no such file or directory"}
+{"level":"DEBUG","msg":"Brew driver failed to initialize","error":"stat /home/linuxbrew/.linuxbrew: no such file or directory"}
++++ ok: at the login (+newer | *older; starts: none)
+--- life 3, step 5: another version is published
+    fails
++++ ok: at the login (+newer | *older; starts: none)
+--- life 3, step 6: a restart in the middle of an update
++++ ok: at the login (*newer | older; starts: entry 0)
+--- life 3, step 7: power cuts around a restart
+    power cuts after 12.1 s
++++ ok: at the login (*newer | older; starts: entry 0, entry 0)
+--- life 3, step 8: another version is published
+    good
++++ ok: at the login (*newer | older; starts: none)
+--- life 3, step 9: a restart
++++ ok: at the login (*newer | older; starts: entry 0)
+--- life 3, step 10: power cuts around a restart
+    power cuts after 2.8, 2.4 s
++++ ok: at the login (*newer | older; starts: entry 0, entry 0, entry 0)
+uupd.service: exit 0; {"level":"DEBUG","msg":"Brew driver failed to initialize","error":"stat /home/linuxbrew/.linuxbrew: no such file or directory"}
++++ ok: life 3: the next good update arrives (*newer | older)
++++ ok: life 3: and runs: no service is started again and again
++++ ok: life 3: and runs (boot menu: *newer | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:c0d95ba200c25176892068bcaf1431631d41061dd771e9202b70cedb2d8c18d5 greenboot_next_deployment_id=sha256:c0d95ba200c25176892068bcaf1431631d41061dd771e9202b70cedb2d8c18d5 boot_counter=4)
+starts: entry 0
+RESULT: PASS (39 checks passed, 0 failed, 1764 s)

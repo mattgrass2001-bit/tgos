@@ -20,16 +20,49 @@ Nothing here ran on a real PC, and a power cut here loses no write that the disk
 
 ## The soft PC's cases (E-450, UNIT)
 
-One pass over all cases with the final code, on 2026-12-22. "Works" means: the PC comes to its login by itself, in a version that can work, greenboot's check has passed,
-no other version is counted as running, and the next start is the same. Every case also runs the new code of KI-250.
+One pass over all 30 cases with the final code, on 2026-12-22: all passed. A case ends well when the PC comes to its login in a version that can work, greenboot's check has
+passed there, and that version is also the next start. Nobody chooses anything in the boot menu unless the case says so; a start that never ends is ended with the
+reset button, as a person would do. The parts that TGOS adds ran in the versions under test, with KI-250's fix.
 
-@@TABLE@@
+| Case | What happens | Checks that held | Output |
+|---|---|---|---|
+| 1.4, 7.9 | The first start of an update is General mode. It counts, and the start after it is protected | 6 | [text](out/soft/general-right-after-the-update.txt) |
+| 1.4, 1.1 | The same with an update that fails its check: the PC goes back and stays protected | 5 | [text](out/soft/general-first-for-an-update-that-fails.txt) |
+| 1.12, 1.1 | An orderly power-off 0 to 7 s after systemd began, nine times; then four times in a row, which takes the update back (D-112) | 19 | [text](out/soft/power-button-in-the-first-start-of-an-update.txt) |
+| 1.1, 1.7 | The power goes at every moment from the restart into a good update to the end of its first start | 2, 35 cuts | [text](out/soft/every-moment-of-kernel.txt) |
+| 1.1, 1.7 | The same with an update that never starts | 2, 44 cuts | [text](out/soft/every-moment-of-hang.txt) |
+| 1.1, 1.7 | The same with an update that starts and fails its check | 2, 81 cuts | [text](out/soft/every-moment-of-fails.txt) |
+| 1.1, 1.7 | As above, and a second cut in the first 7 s of the start after it | 2, 42 cuts | [text](out/soft/every-moment-of-kernel-and-again.txt) |
+| 1.1, 1.7 | The same with an update that never starts | 2, 53 cuts | [text](out/soft/every-moment-of-hang-and-again.txt) |
+| 1.1, 1.7 | The same with an update that fails its check | 2, 82 cuts | [text](out/soft/every-moment-of-fails-and-again.txt) |
+| 1.1, 1.7 | Cuts at random moments over several starts, with an update that never starts | 15 | [text](out/soft/cuts-with-a-broken-update.txt) |
+| 1.1, 1.7 | The same with a good update | 12 | [text](out/soft/cuts-with-a-good-update.txt) |
+| 1.1, 2.1 | Cuts at random moments of the daily update | 15 | [text](out/soft/cuts-while-the-update-loads.txt) |
+| 1.3 | The version before fails its check too, when the PC goes back to it | 6 | [text](out/soft/neither-version-passes.txt) |
+| 1.5 | The older version is chosen in the menu during the count | 6 | [text](out/soft/older-version-chosen-while-the-way-back-is-pending.txt) |
+| 2.1 | The network goes at 99 % of the new piece, then a restart, a power cut, or a server that falls silent | 12 | [text](out/soft/network-goes-at-99-percent.txt) |
+| 2.2, 5.8 | No room, 50 MB or 700 MB left when the update comes | 15 | [text](out/soft/full-disk.txt) |
+| 2.2, 1.7 | The disk fills up after the update is loaded | 7 | [text](out/soft/full-disk-at-the-restart.txt) |
+| 2.3 | `/boot` has no room for the new kernel | 7 | [text](out/soft/full-boot-partition.txt) |
+| 2.3, 2.8 | The same for two days: the person is told, and with room the update arrives | 15 | [text](out/soft/full-boot-partition-for-days.txt) |
+| 2.4 | The daily update, `bootc upgrade` and `rpm-ostree upgrade` at the same moment | 3 | [text](out/soft/three-updaters-at-once.txt) |
+| 2.5 | A layered package owns a file that the update brings | 17 | [text](out/soft/an-extra-package-does-not-fit.txt) |
+| 2.6 | From 0.1.6 straight to the newest version, then on | 6 | [text](out/soft/five-versions-skipped.txt) |
+| 2.8, 11.9 | No answer, errors, no such address, for days, with a restart each day | 15 | [text](out/soft/the-registry-is-gone.txt) |
+| 2.9 | The network card goes in the middle of a download, and another one comes | 2 | [text](out/soft/another-network-card-in-the-middle.txt) |
+| 2.10 | The NVIDIA edition has loaded its next update, and now the desktop edition is asked for | 6 | [text](out/soft/to-the-other-edition-with-an-update-pending.txt) |
+| 2.11, 11.6 | Update, back, an extra package, the update again, in the order of case 11.6 | 10 | [text](out/soft/zombie-update.txt) |
+| 2.13 | A newer version is published while the PC loads the one before | 3 | [text](out/soft/a-release-during-a-download.txt) |
+| 11.1, 2.6 | The signing key changes once, then twice, while the PC is off | 14 | [text](out/soft/forgotten-while-the-key-changed.txt) |
+| criterion | Ten updates, each with a way back | 40 | [text](out/soft/ten-updates-and-ways-back.txt) |
+| combined | Random lives: updates that work and do not, packages, full disks, lost networks, restarts, power cuts, in any order | 39 | [text](out/soft/random-lives.txt) |
 
-@@CUTS@@ of the power cuts are copies of the disk taken while the PC restarted: whenever `/boot` had changed, and at least every 1.5 seconds. Each was started, and
-started once more.
+337 of the power cuts are copies of the disk that were taken while the PC restarted: whenever `/boot` had changed, and at least every 1.5 seconds. Each was started, and
+restarted once more. In three of the six cases the power went a second time, within 7 seconds of the start after the first cut.
 
-Not kept as results: faults of the test programs themselves. Three cases ended early for that reason and ran again after the repair (the button's signal was sent
-before systemd listens; a mount of one PC lived on in another PC's namespace; a file system that was filled too early). None of them hid a wrong state of a PC.
+What went wrong during the pass were faults of the test programs, and the cases ran again after the repair: the power button's signal came before systemd listened for signals,
+a mount of one PC lived on in the namespace of another PC's program, and one case was stopped by mistake. An earlier pass with the first version of the fix (PR 219's code
+and KI-250's) had begun 16 cases: 9 passed, 3 ended early through such faults, and 4 were stopped for the final code. No case of either pass left a PC that did not come back.
 
 ## A BIOS update that forgets everything, while a TGOS update is pending (E-451, VIRTUAL)
 
