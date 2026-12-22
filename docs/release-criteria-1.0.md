@@ -203,7 +203,7 @@ The owner's proposal of 2026-12-22, "engineering targets, not official certifica
 | Requirement | Target | State |
 |---|---|---|
 | Confirmed P0 defects | 0 unresolved | Open: 6.7's local half (KI-42). The other P0 cases have no known defect, but many are not shown yet |
-| Starts in a row without a fault | 50 | **shown** (VIRTUAL, E-364, [output](../evidence/edge-cases-1.0/vm/fifty-starts.txt)): 50 of 50 protected starts, 36 minutes, each with the expected verdict and no failed unit. No real PC did 50 in a row |
+| Starts in a row without a fault | 50 | **shown** (VIRTUAL, E-364, [output](../evidence/edge-cases-1.0/vm/fifty-starts.txt)): 50 of 50 protected starts, 36 minutes, each with the expected verdict and no failed unit. Two more VMs did 383 and 381 starts in a row, and none waited or failed (E-421; the verdict was not read there). No real PC did 50 in a row |
 | Cycles of update and way back | 10 | Ten of ten with the image's real programs (UNIT, E-450). To run in a VM |
 | Cycles of sleep and wake-up | 50 | **shown** (VIRTUAL, E-414, [output](../evidence/edge-cases-1.0/vm/fifty-sleeps.txt)): 50 of 50 without a restart between them, each with the expected verdict. A VM has no graphics card and no S3 sleep; the development PC did five of five (PHYSICAL, E-340) |
 | Days without a restart | 7 | To run in a VM, on a PC that stays on |

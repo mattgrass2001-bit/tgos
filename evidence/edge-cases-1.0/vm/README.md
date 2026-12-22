@@ -58,6 +58,8 @@ failed once was not looked for in the runs of E-362.
 | KI-73 | [a-firmware-without-the-2023-certificate-before-d-217](a-firmware-without-the-2023-certificate-before-d-217.txt) | dev-ga9a7836 | **failed**, 3 of 4 checks |
 | KI-73, KI-260 | [a-firmware-without-the-2023-certificate](a-firmware-without-the-2023-certificate.txt) | dev-g366fb07 | passed, 11 of 11 checks |
 | of the release criteria | [fifty-starts](fifty-starts.txt) | dev-g0349400 | passed, 50 of 50 checks |
+| KI-232 | [starts-until-one-waits-1](starts-until-one-waits-1.txt) | dev-gfec1ff4 | passed, 2 of 2 checks |
+| KI-232 | [starts-until-one-waits-2](starts-until-one-waits-2.txt) | dev-gfec1ff4 | passed, 2 of 2 checks |
 <!-- end of the table -->
 
 Pictures: the password's prompt of the encrypted disk ([before](pictures/german-keyboard-1-the-prompt.png), [after](pictures/german-keyboard-2-after-the-password.png)). It is
