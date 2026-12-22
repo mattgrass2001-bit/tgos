@@ -37,26 +37,25 @@ a one-word title counts everywhere: noticed by test_lutris_games_by_store_and_by
 itch's titles count: noticed by test_itch_reads_what_butler_has_not_yet_moved_out_of_its_write_ahead_log
 a doubtful name is called unknown: noticed by test_lutris_games_by_store_and_by_name[.local/share/lutris-.config/lutris]
 a whole copy does not replace a broken one: noticed by test_epics_own_launcher_wins_over_another_one_unless_only_the_other_has_the_whole_game
-an unreadable list contradicts Lutris: noticed by test_s1_whatever_goes_wrong_in_one_launcher_the_others_are_read
-a list without titles contradicts Lutris: noticed by test_s1_whatever_goes_wrong_in_one_launcher_the_others_are_read
-any title in Epic's list makes it doubtful: noticed by test_s1_whatever_goes_wrong_in_one_launcher_the_others_are_read
+an unreadable list contradicts Lutris: noticed by test_s4_a_list_that_does_not_say_enough_does_not_contradict_lutris
+a list without titles contradicts Lutris: noticed by test_s4_a_list_that_does_not_say_enough_does_not_contradict_lutris
+any title in Epic's list makes it doubtful: noticed by test_r3_a_game_that_lutris_imported_is_there_only_if_its_launcher_says_so
 a name that no file can have ends a folder's list: noticed by test_s1_an_emoji_in_a_windows_path_and_a_half_one
-such a name ends the way to a Windows path: noticed by test_s1_whatever_goes_wrong_in_one_launcher_the_others_are_read
-a path that leads nowhere is followed to its end: noticed by test_s1_whatever_goes_wrong_in_one_launcher_the_others_are_read
+a path that leads nowhere is followed to its end: noticed by test_s1_an_emoji_in_a_windows_path_and_a_half_one
 two halves of a character stay halves: noticed by test_s1_an_emoji_in_a_windows_path_and_a_half_one
-a view counts as a table: noticed by test_s1_whatever_goes_wrong_in_one_launcher_the_others_are_read
-no limit for the text of all rows: noticed by test_s1_whatever_goes_wrong_in_one_launcher_the_others_are_read
+a view counts as a table: noticed by test_a_database_whose_view_never_ends_is_given_up
+no limit for the text of all rows: noticed by test_s9_a_table_with_too_much_text_is_given_up
 one launcher's error ends all: noticed by test_s1_whatever_goes_wrong_in_one_launcher_the_others_are_read
-no look at the clock between a prefix's entries: noticed by test_s1_whatever_goes_wrong_in_one_launcher_the_others_are_read
-no look at the clock in Epic's titles: noticed by test_s1_whatever_goes_wrong_in_one_launcher_the_others_are_read
-no look at the clock between Epic's files: noticed by test_s1_whatever_goes_wrong_in_one_launcher_the_others_are_read
-Steam's empty list is shown when a launcher is slow: noticed by test_s1_whatever_goes_wrong_in_one_launcher_the_others_are_read
+no look at the clock between a prefix's entries: noticed by test_s2_the_clock_is_looked_at_between_a_prefixs_entries
+no look at the clock in Epic's titles: noticed by test_s6_the_clock_is_looked_at_while_epics_titles_are_read
+no look at the clock between Epic's files: noticed by test_s8_the_clock_is_looked_at_between_files
+Steam's empty list is shown when a launcher is slow: noticed by test_s5_without_steam_a_slow_launcher_does_not_mean_that_there_are_no_games
 Steam's games are lost when a launcher's list fails: noticed by test_s1_whatever_goes_wrong_in_one_launcher_the_others_are_read
-the other spelling of the home directory is shown: noticed by test_s1_whatever_goes_wrong_in_one_launcher_the_others_are_read
-an account's name is shown: noticed by test_s1_whatever_goes_wrong_in_one_launcher_the_others_are_read
-'Rust+' is Rust: noticed by test_s1_whatever_goes_wrong_in_one_launcher_the_others_are_read
-no game is on the list, although one may be: noticed by test_s1_whatever_goes_wrong_in_one_launcher_the_others_are_read
+the other spelling of the home directory is shown: noticed by test_s10_and_s11_what_is_shown_names_no_account
+an account's name is shown: noticed by test_s10_and_s11_what_is_shown_names_no_account
+'Rust+' is Rust: noticed by test_s14_a_plus_is_part_of_a_name
+no game is on the list, although one may be: noticed by test_s7_and_s12_a_name_that_may_be_a_listed_game
 a Steam game is listed twice: noticed by test_r18_each_of_heroics_stores[steam-steam_store/installed.json-steam]
 text that is not Unicode is not replaced: noticed by test_a_folder_name_that_is_no_unicode_is_shown_with_a_sign
 Epic's note is missing for another way: noticed by test_every_program_that_uses_legendary_is_named[.config/heroic/legendaryConfig/legendary/installed.json-heroic]
-61 of 61 changes were noticed.
+60 of 60 changes were noticed.
