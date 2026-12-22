@@ -428,7 +428,9 @@ games from other launchers (the Epic Games Launcher run through Wine or Proton, 
 ([known-issues.md](known-issues.md), KI-70). For Fortnite from Heroic it adds that Epic names its own launcher as the way. On `dev` (not in a released
 version yet), where the game's publisher has said
 something about Secure Boot, a TPM or attestation, a line under the game names it, and `tgos games --details` gives the words and the
-source; `tgos games` measures nothing, so it points to `ujust tgos-status` for what your PC proves. The dashboard's Games page shows the
+source; `tgos games --find TITLE` answers for one game of the list, installed or not (on `dev`, E-301). "SteamOS only" (also on `dev`) means that the
+anti-cheat was seen to let the game run on Valve's SteamOS and to refuse other Linux systems, TGOS among them ([D-150](decisions.md#d-150)).
+`tgos games` measures nothing, so it points to `ujust tgos-status` for what your PC proves. The dashboard's Games page shows the
 same list, your games first; on `dev` it also puts your PC's own Secure Boot, TPM and measured-boot checks next to each such
 statement (E-108). None of this is a promise that a game lets you in: its publisher and its anti-cheat decide that on their
 servers. Nothing is sent anywhere, but `tgos games --json` contains your game names: think before you share it. Unit-tested only,

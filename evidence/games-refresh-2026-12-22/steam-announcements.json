@@ -1,0 +1,402 @@
+[
+ {
+  "appid": 553850,
+  "gid": "1846651706693839",
+  "title": "Changing anti-cheat in HELLDIVERS 2",
+  "date": "2026-10-20",
+  "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1846651706693839",
+  "quotes": [
+   "Transitioning from GameGuard to Easy Anti-Cheat today, October 20th",
+   "I play HELLDIVERS 2 on Steam Deck / Linux. Will I still be able to play?",
+   "Yes, you can still play. Steam Deck and Linux compatibility remains unchanged."
+  ]
+ },
+ {
+  "appid": 553850,
+  "gid": "1846651706694344",
+  "title": "Devoid of Liberty: 7.2.0",
+  "date": "2026-10-20",
+  "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1846651706694344",
+  "quotes": [
+   "Implemented Easy Anti-Cheat"
+  ]
+ },
+ {
+  "appid": 1808500,
+  "gid": "1832065502811700",
+  "title": "Ensuring Fair Play",
+  "date": "2026-05-07",
+  "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1832065502811700",
+  "quotes": [
+   "Our anti-cheat stack combines kernel-level protection from Easy Anti-Cheat with detection capabilities powered by machine-learning (ML) models"
+  ]
+ },
+ {
+  "appid": 1808500,
+  "gid": "1836506165561923",
+  "title": "Store Update 1.35.0",
+  "date": "2026-06-30",
+  "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1836506165561923",
+  "quotes": [
+   "We have completed our rollout of Denuvo Anti-Cheat to all players."
+  ]
+ },
+ {
+  "appid": 1808500,
+  "gid": "1836506165577581",
+  "title": "Live Update 1.36.0",
+  "date": "2026-07-07",
+  "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1836506165577581",
+  "quotes": [
+   "It is now enforced for all players"
+  ]
+ },
+ {
+  "appid": 1808500,
+  "gid": "1845383656378189",
+  "title": "An Update on Anti-Cheat",
+  "date": "2026-09-30",
+  "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1845383656378189",
+  "quotes": [
+   "In addition to kernel-level protection from Denuvo and detections from Anybrain"
+  ]
+ },
+ {
+  "appid": 2073850,
+  "gid": "1839676055884764",
+  "title": "Update 11.3.0",
+  "date": "2026-07-30",
+  "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1839676055884764",
+  "quotes": [
+   "our new in-house anti-cheat solution built by VAIIYA Corp.",
+   "Elytra is in a limited testing phase.",
+   "not yet enforcing"
+  ]
+ },
+ {
+  "appid": 252490,
+  "gid": "1826362059922240",
+  "title": "SHIPSHAPE",
+  "date": "2026-03-05",
+  "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1826362059922240",
+  "quotes": [
+   "Servers can now opt-in to requiring TPM and Secure Boot enabled for players to connect to them. This allows EAC to work better but not all players have it set up."
+  ]
+ },
+ {
+  "appid": 252490,
+  "gid": "1828894815558283",
+  "title": "SPRING CLEAN",
+  "date": "2026-04-02",
+  "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1828894815558283",
+  "quotes": [
+   "approximately 1-in-63 players being cheaters vs 1-in-42 players on a regular server"
+  ]
+ },
+ {
+  "appid": 252490,
+  "gid": "1845383656383226",
+  "title": "LIVESTOCK",
+  "date": "2026-10-01",
+  "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1845383656383226",
+  "quotes": [
+   "Our desired end goal is still to make it global for all servers in Rust, but we still have some ways to go for adoption",
+   "enabling it for 6 of our own servers"
+  ]
+ },
+ {
+  "appid": 359550,
+  "gid": "1847920302249111",
+  "title": "COMMUNITY CHECKPOINT #6: Y11S3.3 UPDATES",
+  "date": "2026-11-02",
+  "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1847920302249111",
+  "quotes": [
+   "The new Legend Division is a permanent solo queue playlist",
+   "you must meet the following requirements to participate",
+   "R6 Shieldguard Secure Platform",
+   "Secure Boot"
+  ]
+ },
+ {
+  "appid": 2507950,
+  "gid": "1839041357024080",
+  "title": "G.T.I. Security Brief | A Mid-Year Look at Our Security Environment",
+  "date": "2026-07-22",
+  "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1839041357024080",
+  "quotes": [
+   "gradually brought Secure Boot and TPM 2.0 into our protection stack"
+  ]
+ },
+ {
+  "appid": 393380,
+  "gid": "1809869180087102",
+  "title": "Update 9.0 FAQ",
+  "date": "2025-09-06",
+  "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1809869180087102",
+  "quotes": [
+   "Squad doesn't have a native Linux build, but can be played through Proton.",
+   "EAC has Linux support, and we do our best to integrate the latest updates as needed.",
+   "we don't usually test on Linux clients"
+  ]
+ },
+ {
+  "appid": 381210,
+  "gid": "1842212951296959",
+  "title": "Anti-Cheat Trials",
+  "date": "2026-08-26",
+  "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1842212951296959",
+  "quotes": [
+   "Compatibility with Steam Deck and Proton has been tested and will continue to be supported"
+  ]
+ },
+ {
+  "appid": 381210,
+  "gid": "1843481262704672",
+  "title": "Denuvo Anti Cheat Trial Update",
+  "date": "2026-09-15",
+  "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1843481262704672",
+  "quotes": [
+   "there will be an update that ends this current Anti Cheat Trial and removes Denuvo from Dead by Daylight"
+  ]
+ },
+ {
+  "appid": 3932890,
+  "gid": "1829528821306735",
+  "title": "Developer's Diary: Anticheat",
+  "date": "2026-04-09",
+  "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1829528821306735",
+  "quotes": [
+   "this is a needed measure in the current world",
+   "Potential implementation of VBS/IOMMU/HVCI to ensure competitive fairness"
+  ]
+ },
+ {
+  "appid": 1938090,
+  "gid": "1823191198605862",
+  "title": "Black Ops 7 and Call of Duty: Warzone Season 02 - Part 2",
+  "date": "2026-01-30",
+  "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1823191198605862",
+  "quotes": [
+   "When Ranked Play launches in Season 02, RICOCHET Anti-Cheat will require a stronger form of Remote Attestation for PC players, in partnership with Microsoft."
+  ]
+ },
+ {
+  "appid": 2767030,
+  "gid": "1791482680863454",
+  "title": "Marvel Rivals Version 20250214 Patch Notes",
+  "date": "2025-02-12",
+  "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1791482680863454",
+  "quotes": [
+   "High-end computers running the Bazzite (Linux) system were mistakenly tapping into low-quality UI resources."
+  ]
+ },
+ {
+  "appid": 3354750,
+  "gid": "1810503566551756",
+  "title": "skate. Early Access PC Specs & Requirements",
+  "date": "2025-09-15",
+  "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1810503566551756",
+  "quotes": [
+   "MacOS, Linux are not supported.",
+   "Steam Deck will not be supported"
+  ]
+ },
+ {
+  "appid": 2073620,
+  "gid": "1810503566562926",
+  "title": "Arena Breakout: Infinite Full Release is live on Steam now!",
+  "date": "2025-09-16",
+  "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1810503566562926",
+  "quotes": [
+   "Linux and the Steam Deck are currently not supported."
+  ]
+ },
+ {
+  "appid": 1752080,
+  "gid": "1850460852981679",
+  "title": "Missive XXI - Pricing, Editions, and Cosmetic Schemas",
+  "date": "2026-11-25",
+  "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1850460852981679",
+  "quotes": [
+   "HUNGER will not support Linux at Early Access launch. This is an intentional decision given the additional complexities surrounding anti-cheat, compatibility, testing and ongoing maintenance.",
+   "keeping an eye on developments in Easy Anti-Cheat",
+   "would like to revisit Linux support as additional security and compatibility improvements become available"
+  ]
+ },
+ {
+  "appid": 1818450,
+  "gid": "1851729137109157",
+  "title": "Patch Notes [09.12.26]",
+  "date": "2026-12-09",
+  "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1851729137109157",
+  "quotes": [
+   "We have never officially supported Linux or Steam Deck",
+   "With EAC added to this version of the client, those methods will no longer work.",
+   "If you're playing on Linux or Steam Deck using the OpenGL client, your current workaround for launching the client will stay the same.",
+   "as an experiment",
+   "currently available as a beta version"
+  ]
+ },
+ {
+  "appid": 513710,
+  "gid": "1849192144179278",
+  "title": "SCUM - November Update | 1.3.6.0.177121",
+  "date": "2026-11-11",
+  "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1849192144179278",
+  "quotes": [
+   "Joining multiplayer servers through Proton is now officially supported on Linux devices, including Steam Deck and Steam Machine."
+  ]
+ },
+ {
+  "appid": 1431300,
+  "gid": "1835871199310842",
+  "title": "SAND: Raiders of Sophie FAQ",
+  "date": "2026-06-21",
+  "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1835871199310842",
+  "quotes": [
+   "It certainly is, though you may need to ensure that you install the Proton BattlEye Runtime in your Steam library."
+  ]
+ },
+ {
+  "appid": 2016590,
+  "gid": "1830797770244464",
+  "title": "Early Access Season #9",
+  "date": "2026-04-28",
+  "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1830797770244464",
+  "quotes": [
+   "Secure Boot, TPM 2.0, and HVCI must be enabled to enter High-Roller and Arena modes."
+  ]
+ },
+ {
+  "appid": 2016590,
+  "gid": "1832065502814049",
+  "title": "Early Access Hotfix #114-1",
+  "date": "2026-05-08",
+  "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1832065502814049",
+  "quotes": [
+   "Fixed an issue where, due to Secure Option compatibility, High-Roller and Arena could not be played on Steam Deck and Linux environments."
+  ]
+ },
+ {
+  "appid": 2479810,
+  "gid": "1846651706687177",
+  "title": "New Features in 0.5 | Devlog",
+  "date": "2026-10-18",
+  "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1846651706687177",
+  "quotes": [
+   "Introduced a fix for Easy Anti-Cheat errors affecting Linux users"
+  ]
+ },
+ {
+  "appid": 2290180,
+  "gid": "5302486388012046226",
+  "title": "Steam Deck update",
+  "date": "2023-11-13",
+  "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/5302486388012046226",
+  "quotes": [
+   "you can now play the game on this platform",
+   "Install the BattlEye Runtime."
+  ]
+ },
+ {
+  "appid": 581320,
+  "gid": "4224937392749204723",
+  "title": "Update 1.11 Operation: Warlord - Hotfix #4",
+  "date": "2021-12-15",
+  "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/4224937392749204723",
+  "quotes": [
+   "we would still need to do quite a bit of development work to properly support Linux, and at this point in time we do not have that capacity"
+  ]
+ },
+ {
+  "appid": 3164330,
+  "gid": "1797820624596829",
+  "title": "Steam FAQ for Infinity Nikki",
+  "date": "2025-04-28",
+  "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1797820624596829",
+  "quotes": [
+   "Can I play Infinity Nikki on Steam Deck? A: Yes."
+  ]
+ },
+ {
+  "appid": 3164330,
+  "gid": "1808601382396886",
+  "title": "August 19: Patch Notes",
+  "date": "2025-08-20",
+  "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1808601382396886",
+  "quotes": [
+   "Fixed an issue where stylists using Steam Deck OLED could not launch the game properly under certain conditions."
+  ]
+ },
+ {
+  "appid": 1604270,
+  "gid": "1814309641472904",
+  "title": "1.0.11 update coming next week",
+  "date": "2025-10-24",
+  "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1814309641472904",
+  "quotes": [
+   "we have implemented Easy Anti-Cheat"
+  ]
+ },
+ {
+  "appid": 2399420,
+  "gid": "1818118366172467",
+  "title": "Le Mans Ultimate announce V1.2 update with huge feature list & more ELMS content",
+  "date": "2025-12-04",
+  "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1818118366172467",
+  "quotes": [
+   "we are adding \" Easy Anti-Cheat \" in this release"
+  ]
+ },
+ {
+  "appid": 2183900,
+  "gid": "6350729003511905685",
+  "title": "Space Marine 2 - Hotfix 3.1",
+  "date": "2024-10-08",
+  "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/6350729003511905685",
+  "quotes": [
+   "Fixed launch issue on Linux and Steam Deck"
+  ]
+ },
+ {
+  "appid": 2073850,
+  "gid": "1806064758605463",
+  "title": "Mid-Season update 7.6 - SUPER CASHBALL!",
+  "date": "2025-07-24",
+  "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1806064758605463",
+  "quotes": [
+   "Proton and Steam Deck are important to our development plans",
+   "we don't officially support Steam Deck"
+  ]
+ },
+ {
+  "appid": 2073850,
+  "gid": "1808061939338156",
+  "title": "Update 7.9 - HEAD2HEAD feat. Ned",
+  "date": "2025-08-14",
+  "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1808061939338156",
+  "quotes": [
+   "Compatibility with SteamDeck and Proton has been tested as well, and we are still committed to serving that part of our community."
+  ]
+ },
+ {
+  "appid": 266410,
+  "gid": "1799088287804386",
+  "title": "2025 Season 2 Patch 5 Release",
+  "date": "2025-05-07",
+  "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1799088287804386",
+  "quotes": [
+   "InstallEOSAntiCheat.bat"
+  ]
+ },
+ {
+  "appid": 1604270,
+  "gid": "1828441623109453",
+  "title": "Baltic Battalion free DLC is out now",
+  "date": "2026-03-30",
+  "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1828441623109453",
+  "quotes": [
+   "both EAC and internal"
+  ]
+ }
+]

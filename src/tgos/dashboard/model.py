@@ -206,6 +206,7 @@ PUBLISHER_STATUS = {
     "blocked_proprietary_os_dependency": ("blocked", "Blocked: depends on a proprietary OS component"),
     "not_tested": ("untested", "Not tested"),
 }
+PENDING_STEAMOS_ONLY = "Pending publisher authorization: on Linux it runs only on Valve's SteamOS"      # field steamos_only (D-150)
 
 ANTI_CHEAT_NAMES = _games.ANTI_CHEAT_NAMES      # one table for the dashboard and `tgos games`
 
@@ -1194,6 +1195,8 @@ def build_games(inp: Inputs, local_by: dict[str, CheckRow], att: AttestationView
             attested = readiness(req, att_by, "verifier", att_label) if att_by else None
         raw_status = _str(e.get("status"), "not_tested")
         kind, plabel = PUBLISHER_STATUS.get(raw_status, ("unknown", f"Unrecognised status {raw_status!r}"))
+        if raw_status == "pending_publisher_authorization" and isinstance(e.get("steamos_only"), dict):
+            plabel = PENDING_STEAMOS_ONLY
         srcs = [str(s) for s in e.get("sources") or []] if isinstance(e.get("sources"), list) else []
         items.append(GameView(
             id=str(e["id"]), title=str(e["title"]), publisher=_str(e.get("publisher")), anti_cheat=ac,
