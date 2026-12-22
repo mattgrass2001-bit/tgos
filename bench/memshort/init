@@ -14,7 +14,7 @@ echo "+memory +cpu" >$C/cgroup.subtree_control
 for g in user user/app user/session machine; do mkdir -p $C/$g; echo "+memory +cpu" >$C/$g/cgroup.subtree_control; done
 mkdir $A/game $A/hog $A/idle $S/desk $C/machine/vm
 echo 500 >$C/user/cpu.weight; echo 500 >$S/cpu.weight; echo 10000 >$A/game/cpu.weight     # as uresourced and the foreground booster set them
-echo 250M >$C/user/memory.min; echo 250M >$S/memory.min
+echo "$t_min_user"M >$C/user/memory.min; echo "$t_min_session"M >$S/memory.min; echo "$t_min_app"M >$A/memory.min; echo "$t_min_game"M >$A/game/memory.min
 echo 0 >$C/machine/vm/memory.swap.max
 low() { [ "$2" = 0 ] || echo "$2M" >"$1/memory.low"; }
 low $C/user "$t_low_user"; low $S "$t_low_session"; low $A "$t_low_app"; low $A/game "$t_low_game"; low $A/idle "$t_low_other"; low $A/hog "$t_low_other"
@@ -33,7 +33,7 @@ end=$(($(date +%s) + t_seconds))
 while kill -0 $H 2>/dev/null && [ "$(date +%s)" -lt $end ]; do sleep 1; sample; done
 if kill -0 $H 2>/dev/null; then echo "hog stays $(cut -d' ' -f1 /proc/uptime)"; else echo "hog gone $(cut -d' ' -f1 /proc/uptime)"; fi
 tail -n 1 /run/hog; sleep 5; sample
-killall frames; sleep 1
+killall frames; for i in $(seq 100); do pidof frames >/dev/null || break; sleep 0.2; done      # one that was swapped out needs a while to end
 grep -h '^{' /run/game /run/desk
 grep -h '^late ' /run/game | awk '{printf "%s+%s ", $2, $3} END {print ""}' | cut -c1-3000 | sed 's/^/late frames of the game: /'
 for g in $A/game $S/desk; do echo "events ${g##*/}: $(tr '\n' ' ' <$g/memory.events)"; grep -E '^(workingset_refault|pswpin|pswpout|pgmajfault)' $g/memory.stat | tr '\n' ' '; echo; done

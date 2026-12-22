@@ -28,11 +28,14 @@ SCENARIOS = {
     "hog":      ((0.030, 0.030, 0.040, 0.050), (0.008, 0.004, 0.010, 0.010), 0.19, 0.08, (250, 9, 0)),
     "hog-gc":   ((0.030, 0.030, 0.040, 0.050), (0.008, 0.004, 0.010, 0.010), 0.19, 0.08, (250, 9, 1)),
     "big-game": ((0.150, 0.250, 0.100, 0.050), (0.008, 0.004, 0.010, 0.010), 0.00, 0.12, (250, 9, 0)),
+    # the same with a desktop of the PC's size (KWin, Xwayland, plasmashell and what they load: about 1.2 GiB of 31.5) instead of one that fits into its 250 MiB
+    "pc":       ((0.030, 0.030, 0.040, 0.050), (0.008, 0.006, 0.010, 0.016), 0.19, 0.06, (250, 9, 1)),
     "hog-slow": ((0.030, 0.030, 0.040, 0.050), (0.008, 0.004, 0.010, 0.010), 0.19, 0.08, (60, 9, 0)),
     # nothing runs away here: everything together needs a fifth more than the memory, and it fits with the swap. Nobody may be killed.
     "tight":    ((0.150, 0.250, 0.100, 0.050), (0.008, 0.004, 0.010, 0.010), 0.00, 0.35, (250, 0.30, 0)),
 }
-BASE = dict(swappiness=10, cluster=3, ttl=0, low_user=0, low_session=0, low_app=0, low_game=0, low_other=0)      # what E-560 read on the PC; low_*: shares of the memory
+BASE = dict(swappiness=10, cluster=3, ttl=0, low_user=0, low_session=0, low_app=0, low_game=0, low_other=0,
+            min_user=250, min_session=250, min_app=0, min_game=0)                         # what E-560 read on the PC; low_*, min_*: shares of the memory, MiB from 1 on
 LOW = dict(low_user=0.55, low_session=0.05, low_app=0.50, low_game=0.50)
 SETTINGS = {
     "as-it-is": {},
@@ -43,6 +46,10 @@ SETTINGS = {
     "low-ttl": {**LOW, "ttl": 1000},
     "low-swap100": {**LOW, "swappiness": 100, "cluster": 0},
     "low-swap100-ttl": {**LOW, "swappiness": 100, "cluster": 0, "ttl": 1000},
+    "low10": dict(low_user=0.14, low_session=0.04, low_app=0.10, low_game=0.10),
+    "min": dict(min_user=0.44, min_session=0.04, min_app=0.40, min_game=0.40),
+    "min10": dict(min_user=0.14, min_session=0.04, min_app=0.10, min_game=0.10),
+    "min-desk": dict(min_user=0.04, min_session=0.04),
     "low-each": dict(low_user=0.55, low_session=0.05, low_app=0.50, low_game=0.25, low_other=0.25),
 }
 
@@ -68,7 +75,7 @@ def words(scenario: str, setting: str, mem: int, seconds: int) -> str:
     game, desk, vm, idle, (rate, limit, again) = SCENARIOS[scenario]
     mib = lambda share: int(share * mem)                                                  # noqa: E731
     s = {**BASE, **SETTINGS[setting]}
-    values = {k: mib(v) if k.startswith("low_") else v for k, v in s.items()}
+    values = {k: mib(v) if k.startswith(("low_", "min_")) and v < 1 else v for k, v in s.items()}
     values |= {"zram": mem // 2, "vm": mib(vm), "idle": mib(idle), "seconds": seconds}
     several = {"game": " ".join(str(mib(x)) for x in game[:3]), "desk": " ".join(str(mib(x)) for x in desk[:3]), "hog": f"{rate} {mib(limit)} {again}"}
     return " ".join([f"t_{k}={v}" for k, v in values.items()] + [f't_{k}={v.replace(" ", ",")}' for k, v in several.items()])
@@ -104,6 +111,9 @@ def judge(text: str) -> dict:
     swapped = [int(m[1]) for m in re.finditer(r" game:\d+\+(\d+) ", text)]
     r["game_swapped_mib"] = max(swapped, default=0)
     r["killed"] = re.findall(r"Killed process \d+ \((\w+)\)", text)
+    free = [(float(m[1]), int(m[2])) for m in re.finditer(r"^([\d.]+) MemAvailable:\d+ \S+ SwapFree:(\d+)", text, re.M)]
+    kills = [(m[2], float(m[1])) for m in re.finditer(r"^\[ *([\d.]+)\] .*Killed process \d+ \((\w+)\)", text, re.M)]
+    r["swap_free_mib"] = [max([(t, f) for t, f in free if t <= at] or free[:1])[1] for _, at in kills] if free else []     # at each kill: an end with much of the swap free came too early
     r["complete"] = text.rstrip().splitlines()[-1:] != [] and "\nEND" in text
     return r
 
