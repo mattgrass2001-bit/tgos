@@ -144,8 +144,8 @@ R5](threat-model.md). Integrity does not block `/proc/kcore` either, but opening
 above takes away. On 0.1.7 root cannot open it in protected mode and can in General mode **[VERIFIED, virtual]**
 ([protected](../evidence/M7/proton-tgos-0.1.7/protected.txt), [General](../evidence/M7/proton-tgos-0.1.7/general.txt), E-057).
 
-**The deployment is pinned** (on `dev`, unreleased, [D-115](decisions.md#d-115)). Once the system's files have fs-verity,
-which `tgos-verity-migrate` gives them after a start, a protected start mounts the system with fs-verity required: a file
+**The deployment is pinned** (on `dev`, unreleased, [D-115](decisions.md#d-115)). Once all of a version's files have fs-verity,
+which `tgos-verity-migrate` gives them after a start or while an update waits for its restart ([D-214](decisions.md#d-214)), a protected start mounts the system with fs-verity required: a file
 behind `/usr` that was changed cannot be read, and a start that cannot run the system's init restarts (§6). TGOS's
 initramfs measures the mounted deployment into PCR 11. K-11 shows it and does not count ([D-121](decisions.md#d-121)).
 Before that word it measures the start's security state (lockdown, security modules, module signatures, kexec, the
@@ -364,7 +364,8 @@ enrolled as MOKs and are not in the boot chain. A fresh 0.1.7 installation has t
 enables; TGOS adds no health check of its own. Up to 0.1.7 the daily update loads the failed version again the next day (KI-55); on `dev` it no longer does ([D-036](decisions.md#d-036), UNIT). The checks that are active do not notice a black screen or a desktop that does not start: choose the previous version in the boot menu yourself then (step 2). In the lab a new version failed a health check on purpose at every start. It started four times, and then the
 previous version came back without anybody doing anything: in Protected Gaming Mode, and attested. A version that hangs before the check cannot restart by itself.
 After a first start that failed the check, each restart by hand counts as one of the four starts; a version whose first start
-already hangs is never counted and starts again at every restart (KI-10, read in greenboot's source, E-177). Neither case was tested.
+already hangs is never counted and starts again at every restart (KI-10, read in greenboot's source, E-177; the second
+case was seen in VMs with 0.1.6 and 0.1.8, E-453, VIRTUAL; the first was not tested).
 On `dev` TGOS starts greenboot's count at the shutdown that writes the update into the boot menu, so a first start that hangs is
 counted too, with four starts as before (E-224, [D-112](decisions.md#d-112), UNIT; seen in a lab VM with a first start that stops in the
 emergency shell, E-204, VIRTUAL, [record](../evidence/fixes/count-starts/vm-e204/README.md); **[UNTESTED]** on a PC).

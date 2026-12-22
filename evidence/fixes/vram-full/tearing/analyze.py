@@ -1,7 +1,12 @@
 #!/usr/bin/env python3
 """What a kernel trace of trace.sh says about KWin's commits: which ones the kernel refused, where, and after which moves of its pictures (KI-82).
 
-    python3 analyze.py trace.txt.xz [--json summary.json] [--bo-size 33423360]
+    python3 analyze.py trace.txt.xz [--json summary.json] [--bo-size 33423360] [--gemwatch FILE] [--turns DIR]
+
+--turns DIR is the folder of a run of bench/vramgentle.py: the trace is then also cut into its turns, by the begin and end that each turn's result.json gives on
+CLOCK_MONOTONIC (trace.sh records with the clock "mono", which is the same). --gemwatch FILE is what gemwatch.py wrote beside the trace: where the compositor's buffers
+lay, several times a second. With it, every check that the driver refused (-22) is set beside the sample before it and the sample after it. See `turns` below for
+what that can tell and what it cannot.
 
 It prints a summary as JSON and then as a short table; with --json the JSON goes into that file and only the table is printed. It reads the file `trace` of a tracing
 instance as text, plain or packed with xz or gzip, in the three forms that trace.sh can leave:
@@ -17,6 +22,9 @@ The form of the lines is that of Linux 7.3.6, kernel/trace/trace_functions_graph
     TIME |  CPU)  TASK-PID  |  DURATION |  function(); /* ret=-22 */       a call without them ("leaf"); the comment only with funcgraph-retval
     TIME |  CPU)  TASK-PID  |  DURATION |  } /* function ret=0x0 */        its end; without funcgraph-retval only "}", or "} /* function */" with funcgraph-tail
     TIME |  CPU)  TASK-PID  |           |  /* event: text */               a tracepoint
+
+With the option funcgraph-args a call has its arguments between the brackets: "amdgpu_bo_pin [amdgpu](bo=0xffff888123456000, domain=0x4) {". They are not used here.
+A return value is looked for behind the brackets only, so an argument that is named "ret" is not taken for one.
 
 A function of a module is written "name [module]". The task's name is cut to 7 characters there. A return value that is a negative error number is written in decimal
 ("ret=-22"), every other one in hexadecimal ("ret=0x0"); with funcgraph-retval-hex all are hexadecimal, and "ret=0xffffffea" is then read as -22. Lines of several CPUs and
@@ -35,7 +43,7 @@ import re
 import sys
 from pathlib import Path
 
-SCANOUT = 33423360                      # bytes of one of KWin's pictures on the development PC: 3840x2160, 10 bits per colour, with DCC
+SCANOUT = 33423360                      # bytes of one of KWin's pictures on the development PC: 3840 x 2176 x 4
 IOCTL, CHECK, PREPARE, PREPARE_FB, EVICT = "drm_mode_atomic_ioctl", "amdgpu_dm_atomic_check", "drm_atomic_helper_prepare_planes", "amdgpu_dm_plane_helper_prepare_fb", "ttm_bo_evict"
 VRAM = 2
 EINVAL = -22
@@ -49,6 +57,7 @@ NAME = re.compile(r"^([A-Za-z_][\w.]*)")
 EXIT = re.compile(r"^\}(?: /\* ([A-Za-z_][\w.]*)?)?")
 EVENT = re.compile(r"^(?:/\* )?(\w+): (.*?)(?: \*/)?$")
 RET = re.compile(r"\bret=(0x[0-9a-fA-F]+|-?\d+)")
+ARGUMENTS = re.compile(r"\(.*\)")                                                                 # from the first bracket to the last: a call's arguments, whatever they hold
 DURATION = re.compile(r"([\d.]+) us")
 MOVE = re.compile(r"bo=(\S+), from=(-?\d+), to=(-?\d+), size=(\d+)")
 FINISH = re.compile(r"res=(-?\d+)")
@@ -101,6 +110,8 @@ class Trace:
         self.other_sizes = 0
         self.where: dict[str, int] = {}                                      # picture-sized buffer -> the memory type it was last moved to
         self.finishes: collections.Counter = collections.Counter()           # (task, result) -> events
+        self.finished: list[tuple[float, int]] = []                          # (time, result) of every amdgpu_dm_atomic_check_finish, for the turns
+        self.others: list[tuple[float, int, int, int]] = []                  # (time, from, to, bytes) of the moves of buffers of other sizes, for the turns
         self.refused_at: list[float] = []                                    # times of checks that ended with -22, from the events (for a trace without calls)
         self.plain_ioctl: dict[int, dict] = {}                               # tracer "function": pid -> its last ioctl, which the lines that follow complete
 
@@ -153,7 +164,8 @@ class Trace:
     def graph(self, t: float, cpu: int, pid: int, duration: str, text: str) -> None:
         self.seen(t, cpu, pid)
         took = float(m[1]) if (m := DURATION.search(duration)) else None
-        ret = decode(m[1]) if (m := RET.search(text)) else None
+        call = not text.startswith(("/*", "}"))
+        ret = decode(m[1]) if (m := RET.search(ARGUMENTS.sub("()", text, count=1) if call else text)) else None
         self.retval |= ret is not None
         stack = self.open[pid]
         if "==========" in text:                                             # the begin or end of an interrupt
@@ -175,6 +187,7 @@ class Trace:
             self.end(stack.pop(), stack, t, took, ret)
         elif (m := NAME.match(text)) and ("(" in text):
             call = {"function": m[1], "pid": pid, "t": t, "below": collections.Counter(), "check": None, "off_card": self.off_card()}
+            text = ARGUMENTS.sub("()", text, count=1)                        # with funcgraph-args the brackets hold the arguments, and those may hold anything
             if text.rstrip().endswith("{") or " { /*" in text:
                 stack.append(call)
             else:                                                            # a leaf: begin and end in one line
@@ -203,10 +216,11 @@ class Trace:
         if name == "amdgpu_bo_move" and (m := MOVE.search(text)):
             if self.bo_size and int(m[4]) != self.bo_size:
                 self.other_sizes += 1
+                self.others.append((t, int(m[2]), int(m[3]), int(m[4])))
                 return
             old, new = int(m[2]), int(m[3])
             inside = None if pid in self.plain_ioctl or self.tracer == "function" else any(c["function"] == PREPARE_FB for c in self.open[pid])       # not known without the calls' ends
-            self.moves.append({"t": t, "task": self.names[pid], "from": old, "to": new, "in_prepare_fb": inside})
+            self.moves.append({"t": t, "task": self.names[pid], "from": old, "to": new, "in_prepare_fb": inside, "size": int(m[4])})
             if new < 0:
                 self.where.pop(m[1], None)
             else:
@@ -214,6 +228,7 @@ class Trace:
         elif name == "amdgpu_dm_atomic_check_finish" and (m := FINISH.search(text)):
             res = int(m[1])
             self.finishes[(self.names[pid], res)] += 1
+            self.finished.append((t, res))
             if res == EINVAL:
                 self.refused_at.append(t)
             for c in self.open[pid]:
@@ -295,6 +310,170 @@ def _count(items) -> dict:
     return dict(sorted(collections.Counter(items).items()))
 
 
+# ------------------------------------------------------------------------------------------------ the turns of the gentle test, and gemwatch.py's samples
+ON_CARD, OFF_CARD = ("VRAM", "VRAM VISIBLE"), ("GTT", "CPU", "NONE")         # amdgpu_gem_info's words; what the driver's check compares is the memory type, and NONE counts as 0 there
+CANNOT_TELL = ("The trace does not show WHICH buffer a commit flipped to: the check's event names the commit's state and its result only. gemwatch.py looks every quarter of a "
+               "second, so the sample before a check is up to that old, and a buffer can move between the sample and the check. What is set side by side here is "
+               "\"the driver refused\" and \"where the compositor's picture-sized buffers lay shortly before and after\"; that fits the claim or does not, and proves no cause.")
+
+
+def read_gemwatch(path: Path, bo_size: int) -> list[tuple[float, dict]]:
+    """The samples of gemwatch.py as (time, {handle: (placement, pin count)}), for the buffers of bo_size bytes only. A sample ends with its "sample" line, so one
+    that was cut off in the middle is left out."""
+    samples, now = [], {}
+    with open_text(path) as f:
+        for line in f:
+            part = line.rstrip("\n").split(",", 5)
+            if line.startswith("#") or len(part) < 5:
+                continue
+            try:
+                t, size, pin = float(part[0]), int(part[2]), int(part[4])
+            except ValueError:
+                continue
+            if part[1] == "sample":
+                samples.append((t, now))
+                now = {}
+            elif part[1] != "smaller" and size == bo_size:
+                now[part[1]] = (part[3], pin)
+    return samples
+
+
+def read_turns(folder: Path) -> tuple[list[dict], list[str]]:
+    """The turns of a run of vramgentle.py that say when they began and ended, and what is wrong with the others."""
+    out, notes = [], []
+    for d in sorted(x for x in folder.iterdir() if x.is_dir()):
+        try:
+            r = json.loads((d / "result.json").read_text())
+            span = r["times"]["turn"]
+            begin, end = float(span["begin_monotonic"]), float(span["end_monotonic"])
+        except FileNotFoundError:
+            notes.append(f"{d.name} has no result.json: the turn was cut off")
+            continue
+        except (OSError, ValueError, KeyError, TypeError):
+            notes.append(f"{d.name}: its result.json does not give times.turn.begin_monotonic and end_monotonic")
+            continue
+        sign = r.get("first_sign") if isinstance(r.get("first_sign"), dict) else None
+        out.append({"turn": d.name, "mode": r.get("mode"), "arm": r.get("arm"), "begin_s": begin, "end_s": end, "alarm": r.get("alarm"),
+                    "first_sign": {"kind": sign.get("kind"), "at_s": sign.get("monotonic"), "asked_mib": sign.get("asked_mib")} if sign else None,
+                    "counted_in_the_journal": {k: (r.get("counts") or {}).get(k) for k in ("commit_invalid", "commit_nomem", "pin_failed")}})
+    return out, notes
+
+
+def _places(buffers: list[tuple[str, int]]) -> str:
+    return ", ".join(f"{n} {place}" for place, n in sorted(collections.Counter(place for place, _ in buffers).items())) or "none"
+
+
+def _joined(times: list[float], samples: list[tuple[float, dict]], first: int, last: int) -> dict:
+    """Checks at these times, each beside the sample before it and the sample after it. `first` and `last` are the turn's first sample and the one behind its last."""
+    at = [t for t, _ in samples]
+    start = samples[first][1] if first < last else {}
+    shown: set = set()                                                       # the buffers seen pinned in this turn so far: they were on the screen
+    seen_at = []
+    for i in range(first, last):
+        shown |= {h for h, (_, pin) in samples[i][1].items() if pin}
+        seen_at.append(set(shown))
+    out = {"checks": len(times), "with_a_sample_before": 0, "off_the_card_before": 0, "none_off_the_card_before": 0, "shown_in_this_turn_and_off_the_card_before": 0,
+           "on_the_card_at_the_turns_first_sample_and_off_it_before": 0, "samples_before": collections.Counter(), "samples_after": collections.Counter()}
+
+    def words(i: int) -> str:
+        was_shown = seen_at[i - first] if first <= i < last else set()
+        b = samples[i][1]
+        return (f"pinned {_places([v for v in b.values() if v[1]])}; shown earlier in this turn: {_places([v for h, v in b.items() if not v[1] and h in was_shown])}; "
+                f"others: {_places([v for h, v in b.items() if not v[1] and h not in was_shown])}")
+
+    for t in times:
+        i = bisect.bisect_right(at, t) - 1
+        if i + 1 < len(samples):
+            out["samples_after"][words(i + 1)] += 1
+        if i < 0:
+            continue
+        b = samples[i][1]
+        off = {h for h, (place, _) in b.items() if place in OFF_CARD}
+        was_shown = seen_at[i - first] if first <= i < last else set()
+        out["with_a_sample_before"] += 1
+        out["off_the_card_before" if off else "none_off_the_card_before"] += 1
+        out["shown_in_this_turn_and_off_the_card_before"] += bool(off & was_shown)
+        out["on_the_card_at_the_turns_first_sample_and_off_it_before"] += any(start.get(h, ("",))[0] in ON_CARD for h in off)
+        out["samples_before"][words(i)] += 1
+    for key in ("samples_before", "samples_after"):
+        out[key] = [{"sample": text, "checks": n} for text, n in out[key].most_common()]
+    return out
+
+
+def turns(trace: Trace, windows: list[dict], samples: list[tuple[float, dict]] | None, size: int) -> list[dict]:
+    """What the trace holds inside each window, and, with gemwatch.py's samples, where the compositor's picture-sized buffers lay around each check of the window.
+    `size` is the bytes of a picture; the trace may have counted the moves of that size only, or of every size."""
+    name = lambda m: f"{PLACES.get(m['from'], m['from'])} -> {PLACES.get(m['to'], m['to'])}"          # noqa: E731
+    at = [t for t, _ in samples] if samples is not None else []
+    out = []
+    for w in windows:
+        inside = lambda t: w["begin_s"] <= t <= w["end_s"]                    # noqa: E731
+        checks = [(t, res) for t, res in trace.finished if inside(t)]
+        moves = [m for m in trace.moves if inside(m["t"]) and m["size"] == size]
+        off = [m["t"] for m in moves if m["from"] == VRAM and m["to"] in (0, 1)]
+        refused = [t for t, res in checks if res == EINVAL]
+        other = [x for x in trace.others if inside(x[0])] + [(m["t"], m["from"], m["to"], m["size"]) for m in trace.moves if inside(m["t"]) and m["size"] != size]
+        results = collections.Counter(str(res) for _, res in checks)
+        t = {**w, "check_finish": {"-22": results.pop("-22", 0), "-12": results.pop("-12", 0), **dict(sorted(results.items()))},
+             "atomic_ioctl": _count(i["result"] for i in trace.ioctls if inside(i["t"])),
+             "picture_moves": {"off_the_card": len(off), "back_to_the_card": sum(m["to"] == VRAM and m["from"] in (0, 1) for m in moves),
+                               "by_task_and_placement": [{"task": task, "placement": place, "events": n} for (task, place), n in sorted(collections.Counter((m["task"], name(m)) for m in moves).items())]},
+             "moves_of_other_sizes": {"events": len(other), "off_the_card": sum(old == VRAM and new in (0, 1) for _, old, new, _ in other),
+                                      "bytes_off_the_card": sum(size for _, old, new, size in other if old == VRAM and new in (0, 1))},
+             "first_move_off_the_card_s": off[0] if off else None, "first_refused_check_s": refused[0] if refused else None,
+             "seconds_from_the_first_move_off_the_card_to_the_first_refused_check": round(refused[0] - off[0], 6) if off and refused else None,
+             "gemwatch": None}
+        if samples is not None:
+            first, last = bisect.bisect_left(at, w["begin_s"]), bisect.bisect_right(at, w["end_s"])
+            pinned = set()
+            for _, b in samples[first:last]:
+                pinned |= {h for h, (_, pin) in b.items() if pin}
+            t["gemwatch"] = {"samples": last - first, "picture_sized_at_the_first_sample": _count(place for place, _ in samples[first][1].values()) if first < last else {},
+                             "seen_pinned": len(pinned), "refused": _joined(refused, samples, first, last), "passed": _joined([x for x, res in checks if res == 0], samples, first, last)}
+        out.append(t)
+    return out
+
+
+def turns_table(rows: list[dict], notes: list[str], bo_size: int) -> str:
+    L = ["", "======== per turn (each turn's begin and end are its result.json's, on CLOCK_MONOTONIC, the clock of the trace)"]
+    for r in rows:
+        sign = r.get("first_sign")
+        head = f"{r['turn']}: {r['begin_s']:.3f} to {r['end_s']:.3f} s"
+        if "mode" in r:
+            head += f"; first sign: {sign['kind'] + ' at ' + str(sign['at_s']) + ' s' if sign else 'none'}; alarm: {r.get('alarm') or 'none'}"
+        c, p, o = r["check_finish"], r["picture_moves"], r["moves_of_other_sizes"]
+        rest = ", ".join(f"{k}: {v}" for k, v in c.items() if k not in ("-22", "-12"))
+        L += ["", head, f"  checks of the driver (amdgpu_dm_atomic_check_finish): {c['-22']} ended with -22 (EINVAL), {c['-12']} with -12 (ENOMEM)" + (f"; {rest}" if rest else ""),
+              f"  commits (drm_mode_atomic_ioctl) by result: {r['atomic_ioctl'] or 'none in the trace'}",
+              f"  moves of picture-sized buffers ({bo_size} bytes): {p['off_the_card']} off the card, {p['back_to_the_card']} back to it"]
+        L += [f"    {x['task']}: {x['placement']}, {x['events']}" for x in p["by_task_and_placement"]]
+        L.append(f"  moves of buffers of other sizes: {o['events']}; off the card: {o['off_the_card']} ({o['bytes_off_the_card'] >> 20} MiB)")
+        if r["first_move_off_the_card_s"] is None or r["first_refused_check_s"] is None:
+            L.append(f"  first move of a picture-sized buffer off the card: {r['first_move_off_the_card_s'] or 'none'}; first refused check: {r['first_refused_check_s'] or 'none'}")
+        else:
+            L.append(f"  first move of a picture-sized buffer off the card at {r['first_move_off_the_card_s']:.6f} s, first refused check at {r['first_refused_check_s']:.6f} s: "
+                     f"{r['seconds_from_the_first_move_off_the_card_to_the_first_refused_check']} s between them")
+        g = r["gemwatch"]
+        if g is None:
+            continue
+        L.append(f"  the compositor's picture-sized buffers (gemwatch.py, {g['samples']} samples in this turn): at the first sample {g['picture_sized_at_the_first_sample'] or 'none'}; "
+                 f"{g['seen_pinned']} were seen pinned (on the screen) in this turn")
+        for key, what in (("refused", "refused checks (-22)"), ("passed", "checks that passed (0)")):
+            j = g[key]
+            L.append(f"  {what}: {j['off_the_card_before']} of {j['checks']} had at least one picture-sized buffer off the card (GTT, CPU or NONE) in the sample before; "
+                     f"{j['none_off_the_card_before']} had none" + (f"; {j['checks'] - j['with_a_sample_before']} had no sample before" if j["checks"] != j["with_a_sample_before"] else ""))
+            if j["checks"]:
+                L.append(f"    {j['shown_in_this_turn_and_off_the_card_before']} had one off the card that was pinned earlier in this turn; "
+                         f"{j['on_the_card_at_the_turns_first_sample_and_off_it_before']} had one off the card that was on it at the turn's first sample")
+                L += [f"    the sample before, {x['checks']} checks: {x['sample']}" for x in j["samples_before"][:4]]
+                L += [f"    the sample after, {x['checks']} checks: {x['sample']}" for x in j["samples_after"][:4]]
+        if any(place in OFF_CARD for place in g["picture_sized_at_the_first_sample"]):
+            L.append("    NOTE: picture-sized buffers were off the card at this turn's first sample already. \"At least one off the card\" is then true for every check and says nothing; "
+                     "look at the two narrower counts.")
+    L += ["", *(f"NOT ANALYZED: {n}" for n in notes), CANNOT_TELL]
+    return "\n".join(L) + "\n"
+
+
 def _by_result(counter: collections.Counter) -> dict:
     out: collections.Counter = collections.Counter()
     for (_, result), n in counter.items():
@@ -356,9 +535,19 @@ def table(s: dict, name: str = "") -> str:
     return "\n".join(L) + "\n"
 
 
-def analyze(path: Path, bo_size: int = SCANOUT) -> dict:
+def analyze(path: Path, bo_size: int = SCANOUT, gemwatch: Path | None = None, turns_of: Path | None = None) -> dict:
+    """The summary. With gemwatch.py's file or a run's folder it has three more keys: "turns", "turns_not_analyzed" and "what_this_cannot_tell"."""
     with open_text(path) as f:
-        return Trace(bo_size).read(f).summary()
+        trace = Trace(bo_size).read(f)
+    s = trace.summary()
+    if gemwatch is None and turns_of is None:
+        return s
+    size = bo_size or SCANOUT                                                # the join is about pictures, also when moves of every size are counted
+    windows, notes = read_turns(turns_of) if turns_of is not None else ([], [])
+    if turns_of is None and trace.first is not None:
+        windows = [{"turn": "the whole trace", "begin_s": trace.first, "end_s": trace.last}]
+    samples = read_gemwatch(gemwatch, size) if gemwatch is not None else None
+    return {**s, "turns": turns(trace, windows, samples, size), "turns_not_analyzed": notes, "what_this_cannot_tell": CANNOT_TELL}
 
 
 def main(argv=None) -> int:
@@ -366,9 +555,11 @@ def main(argv=None) -> int:
     ap.add_argument("trace", type=Path, help="trace.txt, trace.txt.xz or trace.txt.gz")
     ap.add_argument("--json", type=Path, help="write the JSON summary into this file and print only the table")
     ap.add_argument("--bo-size", type=int, default=SCANOUT, help="count only moves of buffers of this many bytes; 0: of every size")
+    ap.add_argument("--gemwatch", type=Path, help="the file that gemwatch.py wrote while the trace was recorded")
+    ap.add_argument("--turns", type=Path, help="the folder of the run of vramgentle.py that the trace was recorded beside")
     a = ap.parse_args(argv)
     try:
-        s = analyze(a.trace, a.bo_size)
+        s = analyze(a.trace, a.bo_size, a.gemwatch, a.turns)
     except (OSError, EOFError, lzma.LZMAError) as e:
         print(f"analyze: {a.trace.name}: {e}", file=sys.stderr)
         return 2
@@ -378,6 +569,8 @@ def main(argv=None) -> int:
     else:
         print(text)
     print(table(s, a.trace.name), end="")
+    if "turns" in s:
+        print(turns_table(s["turns"], s["turns_not_analyzed"], a.bo_size or SCANOUT), end="")
     return 0
 
 

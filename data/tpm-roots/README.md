@@ -62,10 +62,10 @@ CRLs. The verifier reads it from the trust set that covers `--trust-physical-dir
 without a flag, says at start how many entries it has, and refuses a path through a certificate it names (the EK
 certificate, a stored intermediate, one the TPM sends, or a pinned non-strict one); a strict anchor it names is not used.
 An entry is the certificate's serial number, its issuer's key and, when a stored CA of the CRL's issuer name holds that
-key, that name. A list that exists but cannot be read refuses every EK certificate. The list of 2026-12-16 was made from
+key, that name. A list that exists but cannot be read refuses every EK certificate. The list of 2026-12-22, made again for 0.1.9, comes from
 122 CRLs fetched from the addresses the stored certificates name and the issuing CAs' own CRL addresses (raw files and
-addresses: [evidence/fetched/tpm-crls-2026-12-16/](../../evidence/fetched/tpm-crls-2026-12-16/README.md)): 96 stored,
-182 entries. Of the stored CAs only Nationz's first certificates of its CAs 001 to 003 are revoked, and their re-issues
+addresses: [evidence/fetched/tpm-crls-2026-12-22/](../../evidence/fetched/tpm-crls-2026-12-22/README.md)): 96 stored,
+182 entries, the same certificates as in the first list of 2026-12-16. Of the stored CAs only Nationz's first certificates of its CAs 001 to 003 are revoked, and their re-issues
 under the same keys are not, so no path changes. Gaps: [KI-145](../../docs/known-issues.md).
 To add or refresh a CRL: `python3 tools/tpm_roots.py add-crl FILE --url URL --fetched YYYY-MM-DD`. It stores the CRL's
 entries in place of the earlier ones from the same address and key. It refuses a CRL that no stored CA's key signed, a

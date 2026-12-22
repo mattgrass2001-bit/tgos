@@ -156,10 +156,25 @@ owner's (table below): it needs the sender's name and sign-off.
 each for Mesa (the abort behind KI-82), KWin (fullscreen games at fractional scales, KI-190) and the kernel (Bluetooth
 gamepads with short reports), tested without hardware: [upstream/README.md](upstream/README.md). Next for Mesa's: a run on the
 development PC's Radeon with full memory; `bench/vramfull.py` fills the card for such a run
-(E-442, E-444). The kernel's half of KI-82 is explained (E-441, E-443), and its trigger is removed on `dev` ([D-206](decisions.md#d-206)). A fourth, for greenboot (KI-186, E-334), is tested without
+(E-442, E-444). The kernel's half of KI-82 is explained
+by reading and in a user-mode kernel (E-441, E-443, E-447, E-448), and its trigger is removed on `dev` ([D-206](decisions.md#d-206)). Next for it: a full card with
+tearing on ([D-207](decisions.md#d-207)), which has to show whether KI-247 is what KWin's "Invalid argument" was. A kernel patch for KI-247 is prepared (E-449, UNIT) and not sent. A fourth, for greenboot (KI-186, E-334), is tested without
 a real restart. A second round (E-400 to E-402) adds a patch for
 Xwayland (very fast, large monitors, KI-221) and a change for Mesa's Vulkan driver (a game that crashes at every start after full
 graphics memory, KI-222), both tested without hardware. Next for the Mesa one, too: a run on the Radeon with full memory.
+
+### 9. A newer Bazzite base for 0.1.10
+
+0.1.9 keeps the base of 0.1.8 ([D-225](decisions.md#d-225)). Bazzite's stable of 2026-12-21 has kernel 7.3.9 and GRUB 2.12-84 with 16 security fixes.
+**Urgent since 2026-12-22 (E-478):** 7.3.9 fixes CVE-2026-145930, with which any program becomes root ([KI-261](known-issues.md)). 0.1.9 closes the way to that module
+([D-220](decisions.md#d-220)), but not on PCs whose network card needs it, and not the flaws in the kernel's built-in part.
+Work on a branch of its own until 0.1.9 is tagged. Done when:
+
+- both new bases are compared with the old ones as for 0.1.8 ([record](../evidence/M4/0.1.8/base/README.md)), and pinned in `lab/bases.sh` with their
+  entries in `data/reference/boot-files.json` and `kernel-modules.json` ([Changing the base](build-and-test.md#changing-the-base));
+- the new kernel's three tables exist ([D-127](decisions.md#d-127)); the sweep needs VMs with KVM, in the lab or on GitHub's machines;
+- `tgos-closed-tls.conf` is gone from the image, with `bonding` and `tls` in `image/build/modules-check.py`: a network bond works again;
+- a VM went from 0.1.9 to a build on the new base: GRUB 2.12-84 on the EFI partition after its first start, SB-5 passes at the next one, and K-10 passes (VIRTUAL).
 
 ## What version 1.0 needs
 
@@ -168,8 +183,8 @@ state of each case and the criteria have their home in [release-criteria-1.0.md]
 (E-350 to E-354, UNIT), and those about updates and recovery also with the image's real programs and an emulated PC, without the lab (E-450 to E-452,
 [lab/cloud](../lab/cloud/README.md)). Next:
 
-- run the VM cases that are left, on GitHub's machines ([how](build-and-test.md#the-lab-on-githubs-machines)); nobody's PC is needed. The first ones are
-  done (E-362 to E-369, [record](../evidence/edge-cases-1.0/vm/README.md));
+- run the VM cases that are left, on GitHub's machines ([how](build-and-test.md#the-lab-on-githubs-machines)); nobody's PC is needed. Most are
+  done (E-362 to E-369, [record](../evidence/edge-cases-1.0/vm/README.md); updates and recovery: E-453, [record](../evidence/update-recovery-edges/README.md#on-githubs-machines-e-453-virtual));
 - the same cases again on each release candidate, because a result counts for the version that it was seen with.
 
 Done when: every case that the project can run says **shown**, and every release criterion that the project can meet holds. Nobody is asked to
@@ -195,6 +210,7 @@ Decisions and actions only the owner can take. None of them blocks task 1, excep
 | Fedora's and Bazzite's names and logos in the image | Must be settled before TGOS is given to other people | [known-issues.md](known-issues.md#open-decisions), KI-16 |
 | Whether to file the reports and fixes for other projects, and from which account | Drafts, not filed: two fixes for Mesa and one for KWin, for which the owner must write the text (their rules forbid text by an AI); a kernel patch for Bluetooth gamepads, which needs a sign-off; a patch for greenboot and one for Xwayland, which need a sign-off; comments on Xwayland and drm/amd issues for KI-80 and KI-82; a report to the board maker. Filing needs accounts | [upstream/README.md](upstream/README.md), E-126, E-330 to E-332, E-334, E-400, E-401 |
 | Whether to send the three kernel patches of task 8, under your name | Only the sender may add the `Signed-off-by` that certifies the patches, and must be able to answer the maintainers' questions; sending puts the name and address on public lists | [upstream/iommu-lockdown-and-measurement.md](upstream/iommu-lockdown-and-measurement.md), E-109 |
+| Whether to send the kernel patch for refused tearing flips on a full Radeon (KI-247), under your name | Only the sender may add the `Signed-off-by`, and must be able to answer the maintainers' questions; sending puts the name and address on public lists. Tested with KUnit only: wait for a sign from a card first | [upstream/amdgpu-async-flip-full-card.md](upstream/amdgpu-async-flip-full-card.md), E-449 |
 | Whether to send the vendor submission | Draft, not sent | [vendor-submission.md](vendor-submission.md), KI-17 |
 | Confirm that K-6 counts `virtio_mmio.device` | The kernel part of 0.1.8 chose it; the owner has not confirmed | [E-071](../DEVELOPMENT.md), [kernel record](../evidence/fixes/real-pc/kernel/README.md) |
 | Confirm that `/dev/uhid` belongs to root only and that `quiet rhgb` stays; confirm that Universal Blue's backup key is not accepted, so that a change of their key stops the build until a person changes `lab/ublue-os.pub` and its hash | Done in 0.1.8; `logi-ffb` then works only as root | [known-issues.md](known-issues.md), KI-25, KI-26 |

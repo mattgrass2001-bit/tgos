@@ -6,9 +6,10 @@ the time in seconds on the monotonic clock, then the flags that the compositor g
 Pictures that the compositor dropped are counted. A line "# t=... fullscreen=. activated=. width=. height=." follows each xdg_toplevel.configure, and the last line
 "# end=..." repeats that state and says how many shown pictures had no VSYNC flag (tearing=).
 
-    python3 -m tgosbench.wlframes OUT.csv --seconds 30 [--fullscreen] [--tearing]
+    python3 -m tgosbench.wlframes OUT.csv --seconds 30 [--fullscreen] [--tearing] [--pace SECONDS]
 
 --fullscreen  the window covers the screen. Its pictures stay 320x240 in shared memory, and the compositor scales them (wp_viewporter).
+--pace        at most one picture every SECONDS. The window waits for the compositor's frame callback and for this time. 0, the default: as fast as the compositor asks.
 --tearing     asks the compositor to show the window's pictures at once and not at the monitor's next refresh (wp_tearing_control_v1). KWin 6.8.4 does so only for the
               active window, and only when that window is fullscreen (src/compositor.cpp). Exit code 3: the compositor does not offer it.
 
@@ -245,21 +246,26 @@ class Window:
                   + message(self.presentation, 1, self.surface, fb) + message(self.surface, 6))
 
 
-def record(out: Path, seconds: float, fullscreen: bool = False, tearing: bool = False) -> dict:
-    """Each shown picture is written at once, so whoever started this can see from the file that the picture stands still, and each change of the window's state too."""
+def record(out: Path, seconds: float, fullscreen: bool = False, tearing: bool = False, pace: float = 0.0) -> dict:
+    """Each shown picture is written at once, so whoever started this can see from the file that the picture stands still, and each change of the window's state too.
+    With `pace` a picture is drawn only when the compositor asked for one and `pace` seconds have passed since the last one was drawn."""
     w = Window(fullscreen, tearing)
     clock = time.CLOCK_MONOTONIC if w.clock is None else w.clock             # KWin says 1, the monotonic one; Weston may say 4 (the raw one)
     ahead = time.clock_gettime(clock) - time.monotonic()
     count = written = said = 0
-    start = time.monotonic()
+    start = due = time.monotonic()                                           # due: the earliest time of the next picture; never in the future without --pace
     with open(out, "w", buffering=1) as f:
         f.write(f"# start={start:.6f}\n")
         try:
-            while time.monotonic() < start + seconds and not w.closed:
-                if w.ready and w.frame is None and w.free:
+            while (now := time.monotonic()) < start + seconds and not w.closed:
+                if w.ready and w.frame is None and w.free and now >= due:
                     w.draw(count)
                     count += 1
-                w.pump(min(0.1, start + seconds - time.monotonic()))
+                    due = now + pace
+                wait = min(0.1, start + seconds - time.monotonic())
+                if (until := due - time.monotonic()) > 0:                     # only with --pace: wake up when the next picture is due, and not before (no busy loop)
+                    wait = min(wait, until)
+                w.pump(wait)
                 if said != w.configures:
                     said = w.configures
                     f.write(f"# t={time.monotonic():.6f} {w.state()}\n")
@@ -278,9 +284,12 @@ def main(argv=None) -> int:
     ap.add_argument("--seconds", type=float, default=10)
     ap.add_argument("--fullscreen", action="store_true", help="the window covers the screen; its small pictures are scaled by the compositor")
     ap.add_argument("--tearing", action="store_true", help="ask the compositor to show the pictures with tearing; exit code 3 if it does not offer that")
+    ap.add_argument("--pace", type=float, default=0.0, metavar="SECONDS", help="at most one picture every SECONDS; 0, the default: as fast as the compositor asks")
     a = ap.parse_args(argv)
+    if not a.pace >= 0:
+        ap.error("--pace must be 0 or more seconds")
     try:
-        print(record(a.out, a.seconds, a.fullscreen, a.tearing))
+        print(record(a.out, a.seconds, a.fullscreen, a.tearing, a.pace))
     except (Gone, KeyError, OSError) as e:
         print(f"wlframes: {e}", file=sys.stderr)
         return 3 if isinstance(e, NoTearing) else 1

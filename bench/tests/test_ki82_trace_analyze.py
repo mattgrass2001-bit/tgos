@@ -519,6 +519,34 @@ def test_trace_start_falls_back_to_the_function_tracer_and_then_to_the_events_al
     assert stand.got("tracing_on") == "1" and stand.got("events/amdgpu_dm/amdgpu_dm_atomic_check_finish/enable") == "1"
 
 
+def test_trace_start_falls_back_when_function_graph_cannot_show_the_columns_that_the_analysis_reads(stand):
+    (stand.fresh / "options/funcgraph-proc").unlink()                         # this kernel's instances have no such option
+    r = stand.trace("start")
+    assert r.returncode == 0 and stand.got("current_tracer") == "function" and "the option funcgraph-proc is not there" in r.stdout
+    assert "cannot show the time, the CPU and the task in an instance" in r.stdout and "FALLBACK: the tracer 'function'" in r.stdout and "tracer function, return values: no" in r.stdout
+    stand.refuses("options/funcgraph-abstime")                                # or it does not take one
+    (stand.fresh / "options/funcgraph-proc").write_text("0\n")
+    r = stand.trace("start")
+    assert r.returncode == 0 and stand.got("current_tracer") == "function" and "the option funcgraph-abstime could not be set to 1" in r.stdout
+
+
+def test_trace_start_takes_a_kernel_that_has_two_functions_of_one_name(stand):
+    """The kernel lists every function that a name matches, so it may list more lines than names were written. That is no refusal; fewer lines are one (the next test)."""
+    grep = shutil.which("grep")
+    shim(stand.bin, "grep", f'[ "$1" = "-vc" ] && {{ echo $(($({grep} "$@") + 1)); exit 0; }}\nexec {grep} "$@"\n')
+    r = stand.trace("start")
+    assert r.returncode == 0 and stand.got("current_tracer") == "function_graph" and "functions: 9 of 9" in r.stdout, r
+
+
+def test_trace_start_refuses_when_the_kernel_took_the_write_and_no_function(stand):
+    """Then the tracer would record every function of the kernel, in KWin's threads."""
+    before = stand.outside()
+    (stand.fresh / "set_ftrace_filter").unlink()
+    (stand.fresh / "set_ftrace_filter").symlink_to("/dev/null")              # takes every write, and holds nothing afterwards
+    r = stand.trace("start")
+    assert r.returncode == 4 and "the list of functions was not taken (set_ftrace_filter)" in r.stderr and not stand.instance.exists() and stand.outside() == before
+
+
 def test_trace_start_records_every_move_when_the_filter_is_refused_and_says_so(stand):
     stand.refuses("events/amdgpu/amdgpu_bo_move/filter")
     r = stand.trace("start")
@@ -587,6 +615,23 @@ def test_trace_stop_writes_the_trace_and_the_setup_and_removes_the_instance(stan
         assert words in setup, words
     assert analyze.analyze(tmp_path / "out/trace.txt.xz")["atomic_ioctl"]["by_result"]["-22"] == 4          # what stop wrote is what analyze.py reads
     assert stand.trace("status").returncode == 1
+
+
+@pytest.mark.skipif(os.getuid() != 0, reason="only root can give a file away")
+def test_called_through_sudo_the_tools_give_their_files_to_the_caller_and_nothing_else(stand, tmp_path):
+    """sudo names the caller in SUDO_UID and SUDO_GID. A folder that was there before stays whose it was."""
+    owner = lambda p: (p.stat().st_uid, p.stat().st_gid)
+    (tmp_path / "was-there").mkdir()
+    (tmp_path / "was-there/other.txt").write_text("")
+    for out in (tmp_path / "was-there", tmp_path / "new/folder"):
+        assert stand.trace("start").returncode == 0
+        r = stand.trace("stop", str(out), SUDO_UID="12345", SUDO_GID="23456")
+        assert r.returncode == 0 and owner(out / "trace.txt.xz") == owner(out / "trace-setup.txt") == (12345, 23456), r
+    assert owner(tmp_path / "was-there") == owner(tmp_path / "was-there/other.txt") == owner(tmp_path / "new") == (0, 0) and owner(tmp_path / "new/folder") == (12345, 23456)
+    b = Burst(tmp_path)
+    b.env |= {"SUDO_UID": "12345", "SUDO_GID": "23456"}
+    code, out, err = b.run("0.2")
+    assert code == 0 and {owner(p) for p in (b.out, b.out / "atomic-debug.txt.xz", b.out / "atomic-debug-info.txt")} == {(12345, 23456)} and owner(b.debug) == (0, 0)
 
 
 def test_trace_stop_packs_with_gzip_where_there_is_no_xz(stand, tmp_path):
@@ -685,7 +730,7 @@ def test_debugburst_changes_nothing_without_a_reader_or_without_the_file(tmp_pat
     b = Burst(tmp_path)
     shim(b.bin, "dmesg", 'echo "dmesg: read kernel buffer failed: Operation not permitted" >&2; exit 1\n')
     code, out, err = b.run("1")
-    assert code == 3 and "dmesg --follow-new did not stay: dmesg: read kernel buffer failed" in err and b.value() == "0"
+    assert code == 3 and "dmesg --follow-new did not stay: dmesg: read kernel buffer failed" in err and b.value() == "0" and not b.out.exists()
     b.debug.unlink()
     code, out, err = b.run("1")
     assert code == 3 and "cannot be written" in err and not b.debug.exists()
@@ -782,8 +827,9 @@ class Desk(Stand):
         shim(self.bin, "uname", f'[ "$1" = "-n" ] && {{ echo alices-pc; exit 0; }}\nexec {shutil.which("uname")} "$@"\n')
         shutil.copy(burst.bin / "dmesg", self.bin / "dmesg")
         self.env |= {"STATE": str(self.state), "SYS": str(self.sys), "VRAMFULL": f"{sys.executable} {tmp / 'stub.py'}", "DRM_DEBUG_FILE": str(self.debug), "HOME": "/var/home/alice",
-                     "XDG_RUNTIME_DIR": str(tmp / "run"), "IDLE_SECONDS": "0.2", "S": "4", "BURST": "0.3", "STUB_SECONDS": "0.3"}
-        for name in ("R", "M", "R2", "TRACE_KIB"):
+                     "XDG_RUNTIME_DIR": str(tmp / "run"), "IDLE_SECONDS": "0.2", "S": "4", "BURST": "0.3", "STUB_SECONDS": "0.3",
+                     "PLAN": "heavy", "HEAVY_I_KNOW": "yes"}          # the first plan; the gentle one, which is the default, is tested in test_ki82_gentle_run.py
+        for name in ("R", "M", "R2", "TRACE_KIB", "TRACE_BO_SIZE", "GENTLE_ARGS", "VRAMGENTLE", "GEMWATCH_SECONDS", "GEMWATCH_WAIT"):
             self.env.pop(name, None)
 
     def start(self, *args: str, cwd: Path = REPO, **env: str) -> subprocess.Popen:
@@ -797,7 +843,7 @@ class Desk(Stand):
 
     def called(self, word: str = "begin") -> list[str]:
         """What was called, in order, without the folders: 'sudo trace.sh start 16384', 'vramfull run --tearing ...'."""
-        short = lambda x: x.replace(str(self.out), "OUT").replace(f"env BO_SIZE=33423360 bash {TOOLS}/", "").replace(str(self.sys), "SYS")
+        short = lambda x: x.replace(str(self.out), "OUT").replace(f"env BO_SIZE=33423360 bash {TOOLS}/", "").replace(f"python3 -I {TOOLS}/", "").replace(str(self.sys), "SYS")
         return [short(x.split(" ", 2)[2]) for x in self.calls.read_text().splitlines() if x.split(" ", 2)[1] == word]
 
     def spans(self) -> list[tuple[float, float, str]]:
@@ -821,7 +867,7 @@ def desk(tmp_path):
     return Desk(tmp_path)
 
 
-GEM = 'sudo sh -c cat "$1"/kernel/debug/dri/*/amdgpu_gem_info sh SYS'
+GEM = "sudo gemwatch.py dump --debugfs SYS/kernel/debug"                     # root reads the kernel's list of buffers, each card's once
 END = ["sudo trace.sh status", GEM, "sudo trace.sh status"]                  # is an instance left? the readings after; and once more at the very end
 WHOLE = ["sudo true", "sudo trace.sh start 16384", "sudo trace.sh stop OUT/raw/idle", GEM,
          "sudo trace.sh start 16384", "vramfull run --tearing --runs 3 --seconds 4 --over-mib 512 --out OUT/tearing", "sudo trace.sh stop OUT/raw/tearing",
@@ -847,14 +893,18 @@ def test_the_whole_experiment_one_thing_after_the_other(desk):
                   "KWin: pids before '1200', after '1200'. Xwayland: pids before '1300', after '1300'.", '"commit_failed": 3', '"commit_invalid": 2', '"commit_nomem": 1', '"vram": 1234567',
                   "report of tearing: 1 turn", "report of vsync: 1 turn", "report of debug: 1 turn", "kernel trace of idle: tracer: function_graph; all CPUs: entries=406 overrun=6 dropped_events=12",
                   "kernel trace of debug: tracer: function_graph", "refused commits (-22): 4; 4 came after a move off the card", "the kernel's atomic debug lines:", "  put back: yes",
-                  "publish/: the account's name, the PC's name and home paths were replaced by USER, HOST and /home/USER; no file has them any more."):
+                  "publish/: home folders, the account's name and the PC's name were replaced by ~, <user> and <host>; no file has them any more."):
         assert words in s, words
     assert s.count("function_graph, with return values") == 4 and s.count("vramfull.py check") == 2
     before = (desk.out / "raw/before.txt").read_text()
     assert "      2 kwin_wayland\n" in before and "      1 alice-game\n" in before and "2000" not in before and "kwin_wayland: pids 1200\nXwayland: pids 1300\n" in before
-    assert before.split("\n", 2)[2] == (desk.out / "raw/after.txt").read_text().split("\n", 2)[2]
+    numbered = "the programs with buffers, by number and without names"
+    after = (desk.out / "raw/after.txt").read_text()
+    assert before.split("\n", 2)[2].split(numbered)[0] == after.split("\n", 2)[2].split(numbered)[0] and numbered in before and numbered in after
+    assert "the kernel's debug value (drm.debug): 0\n" in before and "The kernel's debug value (drm.debug) before: 0; after: 0\n" in s
     raw = sorted(str(p.relative_to(desk.out / "raw")) for p in (desk.out / "raw").rglob("*") if p.is_file())
-    assert raw == ["after.txt", "before.txt", "debug/atomic-debug-info.txt", "debug/atomic-debug.txt.xz", "debug/trace-setup.txt", "debug/trace.txt.xz", "idle/trace-setup.txt", "idle/trace.txt.xz",
+    assert raw == ["after.txt", "before.txt", "debug/atomic-debug-info.txt", "debug/atomic-debug.txt.xz", "debug/trace-setup.txt", "debug/trace.txt.xz",
+                   "gem-info-after.txt", "gem-info-before.txt", "idle/trace-setup.txt", "idle/trace.txt.xz", "programs-after.txt", "programs-before.txt",
                    "tearing/trace-setup.txt", "tearing/trace.txt.xz", "vsync/trace-setup.txt", "vsync/trace.txt.xz"]
     assert json.loads((desk.out / "analysis/tearing.json").read_text())["atomic_ioctl"]["by_result"]["-22"] == 4
     # What may be published: everything but raw/, with the setups of the traces, and no name in it.
@@ -863,7 +913,7 @@ def test_the_whole_experiment_one_thing_after_the_other(desk):
                                         *(f"{n}/{f}" for n in ("tearing", "vsync", "debug") for f in ("00-A/load.csv", "00-A/result.json", "report.txt", "trace-setup.txt")),
                                         "idle/trace-setup.txt", "debug/atomic-debug-info.txt"])
     assert "written by alice on alices-pc" in (desk.out / "tearing.log").read_text()
-    assert published["tearing.log"] == "the turn's files are in /home/USER/tgos/out, written by USER on HOST; see /home/USER/notes\n"
+    assert published["tearing.log"] == "the turn's files are in ~/tgos/out, written by <user> on <host>; see ~/notes\n"
     assert not any("alice" in text for text in published.values()) and published["SUMMARY.txt"].endswith("no file has them any more.\n")
     assert "alice" not in s                                                   # the summary beside raw/ names nobody either: it has no line of a program's output
 
@@ -987,7 +1037,8 @@ def test_an_experiment_stopped_during_the_debug_lines_gets_the_kernels_value_bac
 def test_a_trace_that_cannot_be_written_ends_the_experiment_and_is_kept_elsewhere(desk):
     p = desk.start(STUB_SECONDS="1.5")
     assert until(lambda: any(x.startswith("vramfull run --tearing") for x in desk.called()))
-    (desk.out / "raw/tearing").write_text("")                                 # where the trace's folder should be
+    (desk.out / "raw/tearing").rmdir()
+    (desk.out / "raw/tearing").write_text("")                                 # a file where the trace's folder was
     out, err = p.communicate(timeout=60)
     assert p.returncode == 14 and "End: the kernel trace of tearing could not be written" in desk.summary(), (p.returncode, out, err)
     assert desk.called() == [*WHOLE[:7], "sudo trace.sh status", "sudo trace.sh stop OUT/raw/left-over", *END[1:]] and not desk.instance.exists()

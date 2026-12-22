@@ -46,6 +46,57 @@ def test_every_case_that_the_page_leaves_to_a_vm_has_a_place():
     assert left - here - set(ec.BY_HAND) == set()
 
 
+class Modules:
+    """What a PC's kernel loads when a program asks, in an image that closes some modules (KI-261). `closed` holds what its modprobe.d files name."""
+    COMES = {"network bond": {"bonding", "tls"}, "kernel TLS": {"tls"}, "SCTP": {"sctp"}, "SCTP list": {"sctp", "sctp_diag"}, "RDS": {"rds"}, "RxRPC": {"rxrpc"},
+             "AFS": {"kafs", "rxrpc"}, "PF_KEY": {"af_key"}, "WireGuard": {"wireguard"}}
+    ASKED = {"network bond": "bonding", "SCTP list": "sctp_diag", "AFS": "kafs"}                              # the module that the request itself names; the others come with it
+    MARK = base64.b64encode(ec.ASK_FOR_MODULES.encode()).decode()
+
+    def __init__(self):
+        self.tls_file, self.protocols, self.lines, self.way_back = {"bonding", "tls"}, set(ec.CLOSED_MODULES) - {"bonding", "tls"}, set(), False
+        self.at_start, self.bond, self.user, self.way_back_works, self.nm_asks_by_name = set(), False, 1000, True, False
+        self.loaded = set()
+
+    def closed(self):
+        return (set() if self.way_back else self.tls_file) | self.protocols | self.lines
+
+    def ask(self, name, root):
+        if self.ASKED.get(name, min(self.COMES[name], default="")) in self.closed() or (name == "kernel TLS" and not root):
+            return set()
+        new = self.COMES[name] - self.loaded
+        self.loaded |= new
+        return new
+
+    def ssh(self, command):
+        if command == "cut -d' ' -f1 /proc/modules":
+            return 0, "\n".join(sorted(self.loaded | {"amdgpu"}))
+        if self.MARK in command:
+            root = "| sudo python3" in command
+            return 0, "\n".join([f"user {0 if root else self.user} loaded before:", *(f"{n}: answers; came: {' '.join(sorted(self.ask(n, root)))}" for n in self.COMES)])
+        if command == "sudo modprobe -r wireguard":
+            self.loaded -= {"wireguard"}
+        elif command == "test -e /usr/lib/modprobe.d/tgos-closed-tls.conf":
+            return (0 if self.protocols else 1), ""
+        elif command == ec.WAY_OUT_OF_0_1_8:
+            self.lines = {"bonding", "tls"}
+        elif command == "sudo touch /etc/modprobe.d/tgos-closed-tls.conf":
+            self.way_back = self.way_back_works
+        elif command.startswith("sudo nmcli connection delete lab-bond"):
+            self.way_back = self.bond = False
+        elif "connection up lab-bond" in command:
+            if "bonding" not in self.closed() or self.nm_asks_by_name:
+                self.bond, self.loaded = True, self.loaded | {"bonding", "tls"}
+            return (0 if self.bond else 4), ""
+        elif command == "test -e /sys/class/net/lab-bond":
+            return (0 if self.bond else 1), ""
+        elif command == "sudo modprobe sctp":
+            self.loaded.add("sctp")
+        else:
+            return None
+        return 0, ""
+
+
 class Dry(ec.Edge):
     """No VM: the commands are kept, and the answers are those of a healthy PC."""
 
@@ -54,6 +105,9 @@ class Dry(ec.Edge):
         self.dir, self.asked, self.now, self.next, self.last = tmp, [], "older", "older", "older"
         self.served, self.full, self.mode, self.runs_in = "older", False, "protected", "protected"
         self.slept, self.devices, self.stopped, self.year = 0, ["0000:00:00.0"], [], "2026"
+        self.due_in, self.modules = 40000, Modules()
+        self.failing = []
+        self.refused = 'avc:  denied  { read } for comm="other" name="x"'
         self.usb, self.lang, self.window, self.sb, self.package = 0, "en_US.UTF-8", False, "on", False
         (tmp / "vm.conf").write_text("NAME=x\nMEM=6144\nCPUS=4\n")
         (tmp / "disk.qcow2").write_text("")
@@ -73,6 +127,8 @@ class Dry(ec.Edge):
     def ssh(self, command, timeout=900):
         """A healthy PC: an update that is asked for is loaded, but on a full disk."""
         self.asked.append(("ssh", command))
+        if (answer := self.modules.ssh(command)) is not None:
+            return answer
         if command == "rpm-ostree status --json":
             return 0, json.dumps({"deployments": [
                 {"version": "45-tgos.0.1.9", "container-image-reference-digest": IMAGES[n], "booted": n == self.now, "staged": n == self.next != self.now}
@@ -89,7 +145,20 @@ class Dry(ec.Edge):
         if command.endswith("tgos-failed-updates status"):
             return 0, "The last update ended with an error"
         if "tgos attest" in command:
-            return 3, json.dumps({"result": {"subject": {"ak_name": self.name, "ek_pseudonym": self.name}}})
+            verdict = {"eac_linux_v2_platform_requirements": {"failing": self.failing}}
+            return 1 if self.failing else 3, json.dumps({"result": {"subject": {"ak_name": self.name, "ek_pseudonym": self.name}, "verdicts": verdict}})
+        if "/etc/motd.d/boot-status" in command:
+            return 0, "Enforcing\nlrwxrwxrwx. 1 root root system_u:object_r:etc_t:s0 23 /etc/motd.d/boot-status -> /run/motd.d/boot-status\nGreenboot healthcheck passed - status is GREEN."
+        if "-u tgos-lab-full.service" in command:
+            return 0, "bash: line 3: echo: write error: No space left on device\nno room for one line"
+        if "sudo python3 -I -" in command:
+            return 0, "3 of 9 files of the repository have no fs-verity; ostree's setting: maybe"
+        if "tgos-measure-deployment.service" in command:
+            return 0, "tgos-measure-deployment: measuring 'tgos-deployment:composefs-verity:cfs-sha256:00' into PCR 11"
+        if "NextElapseUSecRealtime uupd.timer" in command:
+            return 0, f"Wed 2026-12-23 04:00:00 UTC\ninactive\n1797940000\n{1797940000 + self.due_in}"
+        if "avc: +denied" in command:
+            return 0, self.refused
         if command.startswith("sudo ostree fsck"):
             return 0, "fsck exit 0"
         if "last_attestation_check" in command:
@@ -166,6 +235,7 @@ class Dry(ec.Edge):
         return ""
 
     def restart(self):
+        self.modules.loaded, self.modules.bond = set(self.modules.at_start), False
         self.last, self.now = (self.now, self.next) if self.next not in (self.now, "hang") else (self.last, self.now)
         self.next = self.now
         self.runs_in, self.mode = self.mode, "protected"                          # General is a choice for one start
@@ -270,7 +340,8 @@ class Idle(Dry):
 @pytest.mark.parametrize("name, words", [
     ("a-single-version-that-fails-its-check", ["the starts that greenboot made: ['firmware page']", "start 1 by hand: firmware page"]),
     ("neither-version-passes", ["stopped at each of its four starts", "still restarts the PC"]),
-    ("older-version-chosen-while-the-way-back-is-pending", ["chosen after two stopped starts"]), ("wrong-clocks", ["the clock chip says"]),
+    ("older-version-chosen-while-the-way-back-is-pending", ["chosen after two stopped starts"]),
+    ("an-old-version-loads-one-that-hangs", ["the update starts five times in a row"]), ("wrong-clocks", ["the clock chip says"]),
     ("a-new-boot-loader-on-a-full-efi-partition", ["MB free on the EFI partition", "was put off", "the next start updates it"]),
     ("full-boot-partition", ["/boot is full but for"]), ("sleep-with-a-loaded-update", ["the kernel says that it slept"]),
     ("services-go-and-come", ["the journal has ended", "tgos-protected-sysctl.service runs again"]), ("fifty-sleeps", ["did not sleep"]),
@@ -559,3 +630,80 @@ def test_the_cases_of_the_keys_hold_together(name, tmp_path, monkeypatch):
     v.careful = False
     kc.CASES[name][0](v)
     assert (v.r.bad > 0) == (name not in ("the-main-key-is-lost", "an-old-key-signs-along"))
+
+
+@pytest.mark.parametrize("refused, passes", [
+    ("", True), ('avc:  denied  { read } for comm="other" name="x"', True),
+    ('avc:  denied  { write } for comm="greenboot" name="motd.d"', False), ('avc:  denied  { read } for comm="sshd" name="boot-status"', False)])
+def test_a_line_that_selinux_refuses_fails_the_full_disk(refused, passes, tmp_path):
+    v = Dry(tmp_path)
+    v.refused = refused
+    ec.line_for_the_login(v)
+    assert bool(v.r.bad) == (not passes)
+    assert (refused or "nothing") in (tmp_path / "case.txt").read_text()
+
+
+def test_a_daily_update_that_waits_until_2035_fails_the_wrong_clocks(tmp_path):
+    v = Dry(tmp_path)
+    v.due_in = 8 * 365 * 86400
+    ec.wrong_clocks(v)
+    assert v.r.bad == 1 and "FAILED: the daily update that ran last in 2035" in (tmp_path / "case.txt").read_text()
+
+
+@pytest.mark.parametrize("failing, bad", [([], 0), (["K-10"], 0), (["K-6", "K-10"], 3), (["K-6"], 3)])
+def test_the_verifier_may_refuse_a_developer_build_for_its_initramfs_only(failing, bad, tmp_path, monkeypatch):
+    monkeypatch.setattr(ec, "run", lambda *a, **k: None)
+    v = Dry(tmp_path)
+    v.failing = failing
+    ec.two_identical_computers(v)
+    assert v.r.bad == bad
+
+
+def test_an_image_that_has_only_one_layer_more_shares_all_the_others():
+    """lab/cloud/images.py built: an image made on another one's layers. The first VM with this checkout's files ran the developer build without them."""
+    spec = importlib.util.spec_from_file_location("lab_images", REPO / "lab/cloud/images.py")
+    images = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(images)
+    assert images.shared(["a", "b", "c"], ["a", "b"]) == 2 and images.shared(["a", "b"], ["a", "b", "c"]) == 2
+    assert images.shared(["a", "x"], ["a", "b", "c"]) == 1 and images.shared(["x"], ["a"]) == 0
+
+
+def of_0_1_8(m):
+    m.tls_file, m.protocols = set(), set()
+
+
+@pytest.mark.parametrize("change, says", [
+    (lambda m: None, None),
+    (of_0_1_8, None),
+    (lambda m: m.tls_file.remove("bonding"), "none of the closed modules comes: bonding, tls"),
+    (lambda m: m.tls_file.remove("tls"), "none of the closed modules comes: tls"),                         # only a program with root shows this one
+    (lambda m: m.protocols.remove("sctp_diag"), "none of the closed modules comes: sctp, sctp_diag"),
+    (lambda m: m.protocols.remove("kafs"), "none of the closed modules comes: kafs, rxrpc"),
+    (lambda m: setattr(m, "user", 0), "a program without root asked nine times"),
+    (lambda m: m.COMES.pop("WireGuard"), "a program without root asked nine times"),
+    (lambda m: m.protocols.add("wireguard"), "WireGuard, which is not closed, came"),
+    (lambda m: (m.at_start.add("tls"), m.loaded.add("tls")), "the start itself loads none of these modules: tls"),
+    (lambda m: setattr(m, "nm_asks_by_name", True), "NetworkManager makes no bond"),
+    (lambda m: setattr(m, "way_back_works", False), "the way back"),
+    (lambda m: (of_0_1_8(m), m.COMES.update({"AFS": set()})), "the fault"),
+    (lambda m: (of_0_1_8(m), setattr(m, "lines", {"bonding", "tls"})), "the fault"),
+    (lambda m: (of_0_1_8(m), m.ASKED.update({"network bond": "bond_of_another_name"})), "the way out: neither"),
+], ids=["with the files", "0.1.8", "bond open", "tls open", "sctp_diag open", "afs open", "asked as root", "no control", "control closed", "loaded at the start",
+        "NetworkManager by name", "no way back", "0.1.8 without afs", "0.1.8 without the fault", "0.1.8 with a way out that does nothing"])
+def test_the_case_of_closed_modules_sees_a_module_that_comes(change, says, tmp_path, monkeypatch):
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v = Dry(tmp_path)
+    v.modules.COMES, v.modules.ASKED = dict(Modules.COMES), dict(Modules.ASKED)
+    change(v.modules)
+    try:
+        ec.what_a_program_can_make_the_kernel_load(v)
+    except KeyError as e:
+        v.r.say(f"+++ FAILED: no row {e}")
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else any(says in line for line in failed), failed
+
+
+def test_the_program_of_that_case_asks_what_the_case_reads():
+    """It is only read here: run on the PC of whoever runs these tests, it would load the modules there."""
+    compile(ec.ASK_FOR_MODULES, "ask", "exec")
+    assert re.findall(r'\("([A-Za-z_ ]+)", (?:lambda|kernel_tls)', ec.ASK_FOR_MODULES) == list(Modules.COMES)

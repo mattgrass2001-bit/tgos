@@ -12,7 +12,7 @@
 # has read it, and dmesg does not say so; journald reads the same lines by itself, so the journal of that second is a second copy to compare with.
 # OUTDIR/atomic-debug-info.txt says how many lines were kept. The reader runs under "timeout", so it ends by itself even when this program was killed.
 #
-# Variable for the tests only: DRM_DEBUG_FILE.
+# Called through sudo, it gives the files it wrote to the one who called it (SUDO_UID). Variable for the tests only: DRM_DEBUG_FILE.
 set -u
 
 DRM_DEBUG_FILE=${DRM_DEBUG_FILE:-/sys/module/drm/parameters/debug}
@@ -34,7 +34,14 @@ command -v dmesg >/dev/null 2>&1 || fail 3 "there is no dmesg"
 command -v timeout >/dev/null 2>&1 || fail 3 "there is no timeout (coreutils)"
 old=$(cat "$DRM_DEBUG_FILE") || fail 3 "$DRM_DEBUG_FILE cannot be read"
 [ -n "$old" ] || fail 3 "$DRM_DEBUG_FILE is empty; its old value is not known, so nothing is changed"
+made=no
+[ -e "$out" ] || made=yes
 mkdir -p "$out" || fail 2 "$out cannot be made"
+give() {
+    [ -n "${SUDO_UID:-}" ] || return 0
+    chown "$SUDO_UID:${SUDO_GID:-$SUDO_UID}" "$@" 2>/dev/null || say "could not give $* to the user $SUDO_UID"
+}
+[ "$made" = no ] || give "$out"
 raw="$out/atomic-debug.txt"
 : >"$raw" || fail 2 "$raw cannot be written"
 
@@ -42,7 +49,12 @@ raw="$out/atomic-debug.txt"
 timeout "$(awk -v s="$seconds" 'BEGIN { print s + 5 }')" dmesg --follow-new >"$raw" 2>"$out/atomic-debug-reader.txt" &
 reader=$!
 sleep 0.3
-kill -0 "$reader" 2>/dev/null || fail 3 "dmesg --follow-new did not stay: $(head -c 300 "$out/atomic-debug-reader.txt")"
+if ! kill -0 "$reader" 2>/dev/null; then
+    why=$(head -c 300 "$out/atomic-debug-reader.txt")
+    rm -f "$raw" "$out/atomic-debug-reader.txt"
+    [ "$made" = no ] || rmdir "$out" 2>/dev/null
+    fail 3 "dmesg --follow-new did not stay: $why"
+fi
 
 guard=""
 nap=""
@@ -72,7 +84,7 @@ trap 'exit 130' INT TERM HUP
 
 # The guard: in a session of its own, so that what stops this program and its family does not stop it.
 # shellcheck disable=SC2016  # the guard's own shell expands these
-setsid bash -c 'sleep "$1"' guard "$(awk -v s="$seconds" 'BEGIN { print s + 3 }')" "$old" "$DRM_DEBUG_FILE" </dev/null >/dev/null 2>&1 &
+setsid bash -c 'sleep "$1"; printf "%s\n" "$2" >"$3"' guard "$(awk -v s="$seconds" 'BEGIN { print s + 3 }')" "$old" "$DRM_DEBUG_FILE" </dev/null >/dev/null 2>&1 &
 guard=$!
 
 changed=yes
@@ -108,5 +120,6 @@ if command -v xz >/dev/null 2>&1; then
 else
     gzip -f "$raw" && packed="$raw.gz"
 fi
+give "${packed:-$raw}" "$out/atomic-debug-info.txt"
 say "$lines lines kept in ${packed:-$raw}"
 [ "$back" = yes ] || exit 7

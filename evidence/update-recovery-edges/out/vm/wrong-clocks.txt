@@ -1,0 +1,22 @@
+wrong-clocks: cases 1.10, 11.1, 11.5. VIRTUAL. 2026-12-22 14:54:33Z, seed 1797950446, cc68c9c67ab2109f049d427c0ac4ae961edfca9f
++++ ok: the clock chip says 2001-01-01, the system Thu Nov  5 00:00:20 UTC 2026
++++ ok: clock chip 2001: no service is started again and again
++++ ok: clock chip 2001 (boot menu: *older | 0.1.8; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:3fda2674cdf73b8a93620e0011398004235381082dde093feeed634c56b99ed8 greenboot_next_deployment_id=sha256:3fda2674cdf73b8a93620e0011398004235381082dde093feeed634c56b99ed8 boot_counter=4)
++++ ok: tgos status: exit 3
++++ ok: the clock chip says 2035-01-01, the system Mon Jan  1 00:00:32 UTC 2035
++++ ok: clock chip 2035: no service is started again and again
++++ ok: clock chip 2035 (boot menu: *older | 0.1.8; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:3fda2674cdf73b8a93620e0011398004235381082dde093feeed634c56b99ed8 greenboot_next_deployment_id=sha256:3fda2674cdf73b8a93620e0011398004235381082dde093feeed634c56b99ed8 boot_counter=4)
++++ ok: tgos status: exit 3
++++ ok: the right time again: no service is started again and again
++++ ok: the right time again (boot menu: *older | 0.1.8; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:3fda2674cdf73b8a93620e0011398004235381082dde093feeed634c56b99ed8 greenboot_next_deployment_id=sha256:3fda2674cdf73b8a93620e0011398004235381082dde093feeed634c56b99ed8 boot_counter=4)
++++ ok: tgos status: exit 3
+Tue 2026-12-22 14:58:33 UTC 1min 35s - - tgos-verity-migrate.timer tgos-verity-migrate.service
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | 0.1.8)
++++ ok: the daily update that ran last in 2035 is due within two days: Wed 2026-12-23 04:03:07 UTC
+inactive
+1797951662
+1797998587
+uupd.timer: Not using persistent file timestamp Mon 2035-01-01 00:00:00 UTC as it is in the future.
+Started uupd.timer - Auto Update System Timer For Universal Blue.
+RESULT: PASS (13 checks passed, 0 failed)

@@ -1,0 +1,15 @@
+An experiment to understand the fault (KI-82), NOT a patch proposal. Against v7.3.6-ogc4.
+
+diff --git a/drivers/gpu/drm/ttm/ttm_bo.c b/drivers/gpu/drm/ttm/ttm_bo.c
+index 9b85b5f38..8f63accf6 100644
+--- a/drivers/gpu/drm/ttm/ttm_bo.c
++++ b/drivers/gpu/drm/ttm/ttm_bo.c
+@@ -1003,7 +1003,7 @@ static int ttm_bo_alloc_resource(struct ttm_buffer_object *bo,
+ 			if (ret) {
+ 				dmem_cgroup_uncharge(alloc_state.charge_pool,
+ 						bo->base.size);
+-				if (ret == -EBUSY)
++				if (ret == -EBUSY || ret == -ENOSPC)
+ 					continue;
+ 				return ret;
+ 			}

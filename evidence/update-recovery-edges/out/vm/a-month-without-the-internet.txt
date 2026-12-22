@@ -1,0 +1,16 @@
+a-month-without-the-internet: cases 2.8, 5.12. VIRTUAL. 2026-12-22 15:15:17Z, seed 1797950446, cc68c9c67ab2109f049d427c0ac4ae961edfca9f
++++ ok: the clock is a month ahead: Fri Jan 22 15:16:28 UTC 2027
++++ ok: the registry cannot be reached
++++ ok: a start after a month without the internet: no service is started again and again
++++ ok: a start after a month without the internet (boot menu: *older | 0.1.8; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:3fda2674cdf73b8a93620e0011398004235381082dde093feeed634c56b99ed8 greenboot_next_deployment_id=sha256:3fda2674cdf73b8a93620e0011398004235381082dde093feeed634c56b99ed8 boot_counter=4)
++++ ok: tgos status: exit 3
+uupd.service: Job for uupd.service failed because the control process exited with error code.
+See "systemctl status uupd.service" and "journalctl -xeu uupd.service" for details.
+exit 1
++++ ok: and one after an update that could not be asked for: no service is started again and again
++++ ok: and one after an update that could not be asked for (boot menu: *older | 0.1.8; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:3fda2674cdf73b8a93620e0011398004235381082dde093feeed634c56b99ed8 greenboot_next_deployment_id=sha256:3fda2674cdf73b8a93620e0011398004235381082dde093feeed634c56b99ed8 boot_counter=4)
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | 0.1.8)
++++ ok: the internet is back: the update arrives: no service is started again and again
++++ ok: the internet is back: the update arrives (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:eebef52d4b332ce269d78f4f5b458694a6f1377331284f2a5deaa46d94a76e9f greenboot_next_deployment_id=sha256:eebef52d4b332ce269d78f4f5b458694a6f1377331284f2a5deaa46d94a76e9f boot_counter=4)
+RESULT: PASS (10 checks passed, 0 failed)

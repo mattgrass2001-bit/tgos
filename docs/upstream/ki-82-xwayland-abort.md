@@ -12,6 +12,8 @@
 - The kernel's part has its own report since 2026-12-03, [drm/amd #6239](https://gitlab.freedesktop.org/drm/amd/-/work_items/6239).
 - The development PC had a second case on 2026-12-21, without an abort
   ([record](../../evidence/physical/ki-82-second-case-2026-12-21.md)).
+- **Which step may have returned `-ENOMEM`:** part A calls this open, and for the real case it still is. In a user-mode kernel (UNIT, E-448) TTM refuses a submission when it meets a busy lock, although the PC's memory has room. The most
+  likely buffer is radeonsi's own ring for vertex attributes (THEORETICAL). See [amdgpu-pin-full-card.md, part C](amdgpu-pin-full-card.md#c-ttm-a-programs-submission-is-refused-although-the-pcs-memory-has-room).
 
 ## Where it goes, and why two places
 

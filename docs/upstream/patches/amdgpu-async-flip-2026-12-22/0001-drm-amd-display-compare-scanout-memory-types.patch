@@ -1,0 +1,376 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: AUTHOR NAME <author@invalid>
+Date: Tue, 22 Dec 2026 15:36:11 +0000
+Subject: [PATCH] drm/amd/display: Compare scanout memory types for async flips
+
+amdgpu_dm_atomic_check() refuses an async flip with -EINVAL when
+amdgpu_dm_crtc_mem_type_changed() finds that a plane's old and new
+framebuffers are in different memory types. It compares the memory types
+that the two buffers have at that moment. Atomic check runs before
+prepare_fb pins the new framebuffer, so TTM may have evicted that buffer
+from VRAM, and its current memory type is then not the one it is scanned
+out of.
+
+On a discrete GPU the display can only scan out of VRAM.
+amdgpu_display_supported_domains() returns VRAM alone, and
+amdgpu_dm_plane_helper_prepare_fb() pins the framebuffer there or the
+commit fails. The memory type of the scanout never changes, but every
+async flip to an evicted framebuffer is refused. The pin that would move
+the buffer back to VRAM is not reached, so the flips to it keep failing
+until something else moves it back. The driver reports a refusal only in
+a debug message, which it also prints for async flips that need a full
+update.
+
+The bug was found by an LLM reading the code. It has not been reproduced
+on hardware. In one session on a Radeon RX 9070 XT with a 7.3.6 kernel
+the compositor logged 11 atomic commits that failed with -EINVAL and 6
+with -ENOMEM within 26 s, next to 7 failed framebuffer pins. That is what
+led to this code, but it is not known whether this check caused any of
+the -EINVAL failures.
+
+Compare the memory types that the framebuffers have while they are
+scanned out. That is VRAM for buffers that
+amdgpu_display_supported_domains() restricts to VRAM, and for cursor
+planes. The cursor rule only mirrors prepare_fb: an async flip cannot
+change the framebuffer of a cursor plane today. For these buffers the
+check also no longer reads tbo.resource of a buffer that is neither
+pinned nor reserved.
+
+What changes besides the false refusals:
+
+- An async flip to an evicted VRAM-only buffer now has to wait until the
+  buffer has been moved back to VRAM, so it can be late. If there is no
+  room, prepare_fb fails with -ENOMEM and two error messages. Both are
+  the same for a synchronous flip today.
+
+- On an APU that scans out of GTT, an async flip from a framebuffer in
+  GTT to a VRAM-only one whose buffer is in GTT at that moment is now
+  refused. It passed the check before, although prepare_fb moves the
+  buffer and so changes the memory type of the scanout.
+
+Buffers that may be scanned out of either VRAM or GTT, which exist only
+on APUs, are still compared by their current memory type. That stays
+inexact where amdgpu_bo_pin() has only one target for such a buffer,
+because of its preferred_domains or on Carrizo and Stoney: if the buffer
+is evicted from there, the flip is still refused wrongly.
+
+The comparison of the current memory types during atomic check came with
+commit a7c0cad0dc06 ("drm/amd/display: ensure async flips are only
+accepted for fast updates"). Commit 4caacd1671b7 ("drm/amd/display: Do
+not elevate mem_type change to full update") moved it into
+amdgpu_dm_crtc_mem_type_changed(), which compared the new state with
+itself and so refused nothing, until commit 8e792f018e10
+("drm/amd/display: Fix mem_type change detection for async flips")
+corrected that. Trees that lack the second of these commits have the
+older form of the check and need a different backport.
+
+Add KUnit cases for evicted VRAM-only framebuffers, for cursor planes and
+for a device that can scan out of GTT, including flips between a
+GTT-capable and a VRAM-only framebuffer. The existing different_domain
+case expected a change between GTT and VRAM on a device without scanout
+from GTT. Set it up as an APU, where this is still a change.
+
+Under UML, five of the seven new cases fail without this change, and all
+of them pass with it.
+
+Fixes: a7c0cad0dc06 ("drm/amd/display: ensure async flips are only accepted for fast updates")
+Fixes: 8e792f018e10 ("drm/amd/display: Fix mem_type change detection for async flips")
+---
+Tool use (Documentation/process/generated-content.rst): an LLM (Claude)
+was used to find the cause by reading the code, to write the change, the
+KUnit cases and this changelog, and to review them in a second pass. The
+submitter has to review all of it, put his own name in the From line and
+add the Signed-off-by.
+
+ .../gpu/drm/amd/display/amdgpu_dm/amdgpu_dm.c |  22 ++-
+ .../display/amdgpu_dm/tests/amdgpu_dm_test.c  | 182 ++++++++++++++++--
+ 2 files changed, 188 insertions(+), 16 deletions(-)
+
+diff --git a/drivers/gpu/drm/amd/display/amdgpu_dm/amdgpu_dm.c b/drivers/gpu/drm/amd/display/amdgpu_dm/amdgpu_dm.c
+index 67bbf95a8c..42babfdfce 100644
+--- a/drivers/gpu/drm/amd/display/amdgpu_dm/amdgpu_dm.c
++++ b/drivers/gpu/drm/amd/display/amdgpu_dm/amdgpu_dm.c
+@@ -3686,6 +3686,25 @@ static inline uint32_t get_mem_type(struct drm_framebuffer *fb)
+ 	return abo->tbo.resource ? abo->tbo.resource->mem_type : 0;
+ }
+ 
++/*
++ * Memory type that @fb has while @plane scans it out. Atomic check runs before
++ * prepare_fb pins the new framebuffer, so its buffer can be evicted at that
++ * point and its current memory type says nothing about the scanout.
++ */
++static uint32_t get_scanout_mem_type(struct drm_plane *plane,
++				     struct drm_framebuffer *fb)
++{
++	struct amdgpu_bo *abo = gem_to_amdgpu_bo(fb->obj[0]);
++
++	/* prepare_fb pins these to VRAM, or the commit fails. */
++	if (plane->type == DRM_PLANE_TYPE_CURSOR ||
++	    amdgpu_display_supported_domains(drm_to_adev(plane->dev), abo->flags) ==
++	    AMDGPU_GEM_DOMAIN_VRAM)
++		return TTM_PL_VRAM;
++
++	return get_mem_type(fb);
++}
++
+ STATIC_IFN_KUNIT void amdgpu_dm_update_cursor(struct drm_plane *plane,
+ 					      struct drm_plane_state *old_plane_state,
+ 					      struct dc_stream_update *update)
+@@ -6364,7 +6383,8 @@ STATIC_IFN_KUNIT bool amdgpu_dm_crtc_mem_type_changed(struct drm_device *dev,
+ 			continue;
+ 
+ 		if (old_plane_state->fb && new_plane_state->fb &&
+-		    get_mem_type(old_plane_state->fb) != get_mem_type(new_plane_state->fb))
++		    get_scanout_mem_type(plane, old_plane_state->fb) !=
++		    get_scanout_mem_type(plane, new_plane_state->fb))
+ 			return true;
+ 	}
+ 
+diff --git a/drivers/gpu/drm/amd/display/amdgpu_dm/tests/amdgpu_dm_test.c b/drivers/gpu/drm/amd/display/amdgpu_dm/tests/amdgpu_dm_test.c
+index e77e6fa18a..4351cdf7b2 100644
+--- a/drivers/gpu/drm/amd/display/amdgpu_dm/tests/amdgpu_dm_test.c
++++ b/drivers/gpu/drm/amd/display/amdgpu_dm/tests/amdgpu_dm_test.c
+@@ -9,6 +9,7 @@
+ #include <linux/pci.h>
+ #include <drm/drm_atomic.h>
+ #include <drm/drm_blend.h>
++#include <drm/drm_cache.h>
+ #include <drm/drm_connector.h>
+ #include <drm/drm_crtc.h>
+ #include <drm/drm_framebuffer.h>
+@@ -1967,7 +1968,7 @@ struct dm_test_mem_type_ctx {
+  * buffer objects with a TTM resource instead of a live TTM device.
+  */
+ static struct drm_framebuffer *dm_test_alloc_fb(struct kunit *test,
+-						u32 mem_type)
++						u32 mem_type, u64 bo_flags)
+ {
+ 	struct drm_framebuffer *fb;
+ 	struct ttm_resource *res;
+@@ -1982,6 +1983,7 @@ static struct drm_framebuffer *dm_test_alloc_fb(struct kunit *test,
+ 
+ 	res->mem_type = mem_type;
+ 	abo->tbo.resource = res;
++	abo->flags = bo_flags;
+ 	fb->obj[0] = &abo->tbo.base;
+ 
+ 	return fb;
+@@ -1995,6 +1997,8 @@ static struct dm_test_mem_type_ctx *dm_test_mem_type_ctx_alloc(struct kunit *tes
+ 	KUNIT_ASSERT_NOT_NULL(test, ctx);
+ 
+ 	ctx->adev = dm_kunit_alloc_adev(test);
++	/* amdgpu_dm only runs with DC. Without gpu_vm_support: a discrete GPU. */
++	ctx->adev->dc_enabled = true;
+ 	ctx->state = dm_test_alloc_commit(test, ctx->adev);
+ 	ctx->crtc_state = kunit_kzalloc(test, sizeof(*ctx->crtc_state), GFP_KERNEL);
+ 	KUNIT_ASSERT_NOT_NULL(test, ctx->crtc_state);
+@@ -2017,6 +2021,37 @@ static struct dm_test_mem_type_ctx *dm_test_mem_type_ctx_alloc(struct kunit *tes
+ 	return ctx;
+ }
+ 
++static bool dm_test_mem_type_changed(struct kunit *test,
++				     struct dm_test_mem_type_ctx *ctx,
++				     u32 old_type, u64 old_flags,
++				     u32 new_type, u64 new_flags)
++{
++	ctx->old_plane_state->fb = dm_test_alloc_fb(test, old_type, old_flags);
++	ctx->new_plane_state->fb = dm_test_alloc_fb(test, new_type, new_flags);
++	ctx->state->planes[ctx->plane->index].old_state = ctx->old_plane_state;
++	ctx->state->planes[ctx->plane->index].new_state = ctx->new_plane_state;
++
++	return amdgpu_dm_crtc_mem_type_changed(&ctx->adev->ddev, ctx->state,
++					       ctx->crtc_state);
++}
++
++/*
++ * Make the device an APU that can scan out of GTT. Only buffers with
++ * AMDGPU_GEM_CREATE_CPU_GTT_USWC may do so, and only where
++ * amdgpu_bo_support_uswc() allows USWC mappings. That function is not exported
++ * for a modular test, so keep the condition below in sync with it.
++ */
++static void dm_test_mem_type_enable_sg_display(struct kunit *test,
++					       struct dm_test_mem_type_ctx *ctx)
++{
++	if (IS_ENABLED(CONFIG_X86_32) ||
++	    (IS_ENABLED(CONFIG_X86) && !IS_ENABLED(CONFIG_X86_PAT)) ||
++	    !drm_arch_can_wc_memory())
++		kunit_skip(test, "no USWC mappings, scanout is always from VRAM");
++
++	ctx->adev->mode_info.gpu_vm_support = true;
++}
++
+ /**
+  * dm_test_mem_type_changed_no_planes - Test an empty plane mask reports no change
+  * @test: The KUnit test context
+@@ -2055,14 +2090,125 @@ static void dm_test_mem_type_changed_same_domain(struct kunit *test)
+ {
+ 	struct dm_test_mem_type_ctx *ctx = dm_test_mem_type_ctx_alloc(test);
+ 
+-	ctx->old_plane_state->fb = dm_test_alloc_fb(test, TTM_PL_VRAM);
+-	ctx->new_plane_state->fb = dm_test_alloc_fb(test, TTM_PL_VRAM);
+-	ctx->state->planes[ctx->plane->index].old_state = ctx->old_plane_state;
+-	ctx->state->planes[ctx->plane->index].new_state = ctx->new_plane_state;
++	KUNIT_EXPECT_FALSE(test, dm_test_mem_type_changed(test, ctx, TTM_PL_VRAM, 0,
++							  TTM_PL_VRAM, 0));
++}
+ 
+-	KUNIT_EXPECT_FALSE(test, amdgpu_dm_crtc_mem_type_changed(&ctx->adev->ddev,
+-								ctx->state,
+-								ctx->crtc_state));
++/**
++ * dm_test_mem_type_changed_vram_only_gtt - Test a VRAM-only fb evicted to GTT is no change
++ * @test: The KUnit test context
++ */
++static void dm_test_mem_type_changed_vram_only_gtt(struct kunit *test)
++{
++	struct dm_test_mem_type_ctx *ctx = dm_test_mem_type_ctx_alloc(test);
++	const u64 uswc = AMDGPU_GEM_CREATE_CPU_GTT_USWC;
++
++	KUNIT_EXPECT_FALSE(test, dm_test_mem_type_changed(test, ctx, TTM_PL_VRAM, 0,
++							  TTM_PL_TT, 0));
++	KUNIT_EXPECT_FALSE(test, dm_test_mem_type_changed(test, ctx, TTM_PL_VRAM, uswc,
++							  TTM_PL_TT, uswc));
++}
++
++/**
++ * dm_test_mem_type_changed_vram_only_system - Test a VRAM-only fb evicted to system is no change
++ * @test: The KUnit test context
++ */
++static void dm_test_mem_type_changed_vram_only_system(struct kunit *test)
++{
++	struct dm_test_mem_type_ctx *ctx = dm_test_mem_type_ctx_alloc(test);
++	const u64 uswc = AMDGPU_GEM_CREATE_CPU_GTT_USWC;
++
++	KUNIT_EXPECT_FALSE(test, dm_test_mem_type_changed(test, ctx, TTM_PL_VRAM, 0,
++							  TTM_PL_SYSTEM, 0));
++	KUNIT_EXPECT_FALSE(test, dm_test_mem_type_changed(test, ctx, TTM_PL_VRAM, uswc,
++							  TTM_PL_SYSTEM, uswc));
++}
++
++/**
++ * dm_test_mem_type_changed_cursor - Test an evicted cursor fb is no change
++ * @test: The KUnit test context
++ */
++static void dm_test_mem_type_changed_cursor(struct kunit *test)
++{
++	struct dm_test_mem_type_ctx *ctx = dm_test_mem_type_ctx_alloc(test);
++	const u64 uswc = AMDGPU_GEM_CREATE_CPU_GTT_USWC;
++
++	dm_test_mem_type_enable_sg_display(test, ctx);
++
++	ctx->plane->type = DRM_PLANE_TYPE_CURSOR;
++
++	KUNIT_EXPECT_FALSE(test, dm_test_mem_type_changed(test, ctx, TTM_PL_VRAM, uswc,
++							  TTM_PL_TT, uswc));
++	KUNIT_EXPECT_FALSE(test, dm_test_mem_type_changed(test, ctx, TTM_PL_VRAM, uswc,
++							  TTM_PL_SYSTEM, uswc));
++}
++
++/**
++ * dm_test_mem_type_changed_sg_no_uswc - Test an fb without USWC is VRAM-only on an APU
++ * @test: The KUnit test context
++ */
++static void dm_test_mem_type_changed_sg_no_uswc(struct kunit *test)
++{
++	struct dm_test_mem_type_ctx *ctx = dm_test_mem_type_ctx_alloc(test);
++
++	dm_test_mem_type_enable_sg_display(test, ctx);
++
++	KUNIT_EXPECT_FALSE(test, dm_test_mem_type_changed(test, ctx, TTM_PL_VRAM, 0,
++							  TTM_PL_TT, 0));
++}
++
++/**
++ * dm_test_mem_type_changed_sg_same_domain - Test identical domains with scanout from GTT
++ * @test: The KUnit test context
++ */
++static void dm_test_mem_type_changed_sg_same_domain(struct kunit *test)
++{
++	struct dm_test_mem_type_ctx *ctx = dm_test_mem_type_ctx_alloc(test);
++	const u64 uswc = AMDGPU_GEM_CREATE_CPU_GTT_USWC;
++
++	dm_test_mem_type_enable_sg_display(test, ctx);
++
++	KUNIT_EXPECT_FALSE(test, dm_test_mem_type_changed(test, ctx, TTM_PL_VRAM, uswc,
++							  TTM_PL_VRAM, uswc));
++	KUNIT_EXPECT_FALSE(test, dm_test_mem_type_changed(test, ctx, TTM_PL_TT, uswc,
++							  TTM_PL_TT, uswc));
++}
++
++/**
++ * dm_test_mem_type_changed_sg_to_vram_only - Test a flip from GTT to a VRAM-only fb
++ * @test: The KUnit test context
++ *
++ * prepare_fb moves the new buffer to VRAM, so this is a change wherever the
++ * buffer is now.
++ */
++static void dm_test_mem_type_changed_sg_to_vram_only(struct kunit *test)
++{
++	struct dm_test_mem_type_ctx *ctx = dm_test_mem_type_ctx_alloc(test);
++	const u64 uswc = AMDGPU_GEM_CREATE_CPU_GTT_USWC;
++
++	dm_test_mem_type_enable_sg_display(test, ctx);
++
++	KUNIT_EXPECT_TRUE(test, dm_test_mem_type_changed(test, ctx, TTM_PL_TT, uswc,
++							 TTM_PL_VRAM, 0));
++	KUNIT_EXPECT_TRUE(test, dm_test_mem_type_changed(test, ctx, TTM_PL_TT, uswc,
++							 TTM_PL_TT, 0));
++}
++
++/**
++ * dm_test_mem_type_changed_sg_from_vram_only - Test a flip from a VRAM-only fb
++ * @test: The KUnit test context
++ */
++static void dm_test_mem_type_changed_sg_from_vram_only(struct kunit *test)
++{
++	struct dm_test_mem_type_ctx *ctx = dm_test_mem_type_ctx_alloc(test);
++	const u64 uswc = AMDGPU_GEM_CREATE_CPU_GTT_USWC;
++
++	dm_test_mem_type_enable_sg_display(test, ctx);
++
++	KUNIT_EXPECT_FALSE(test, dm_test_mem_type_changed(test, ctx, TTM_PL_VRAM, 0,
++							  TTM_PL_VRAM, uswc));
++	KUNIT_EXPECT_TRUE(test, dm_test_mem_type_changed(test, ctx, TTM_PL_VRAM, 0,
++							 TTM_PL_TT, uswc));
+ }
+ 
+ /**
+@@ -2072,15 +2218,14 @@ static void dm_test_mem_type_changed_same_domain(struct kunit *test)
+ static void dm_test_mem_type_changed_different_domain(struct kunit *test)
+ {
+ 	struct dm_test_mem_type_ctx *ctx = dm_test_mem_type_ctx_alloc(test);
++	const u64 uswc = AMDGPU_GEM_CREATE_CPU_GTT_USWC;
+ 
+-	ctx->old_plane_state->fb = dm_test_alloc_fb(test, TTM_PL_TT);
+-	ctx->new_plane_state->fb = dm_test_alloc_fb(test, TTM_PL_VRAM);
+-	ctx->state->planes[ctx->plane->index].old_state = ctx->old_plane_state;
+-	ctx->state->planes[ctx->plane->index].new_state = ctx->new_plane_state;
++	dm_test_mem_type_enable_sg_display(test, ctx);
+ 
+-	KUNIT_EXPECT_TRUE(test, amdgpu_dm_crtc_mem_type_changed(&ctx->adev->ddev,
+-							       ctx->state,
+-							       ctx->crtc_state));
++	KUNIT_EXPECT_TRUE(test, dm_test_mem_type_changed(test, ctx, TTM_PL_VRAM, uswc,
++							 TTM_PL_TT, uswc));
++	KUNIT_EXPECT_TRUE(test, dm_test_mem_type_changed(test, ctx, TTM_PL_TT, uswc,
++							 TTM_PL_VRAM, uswc));
+ }
+ 
+ /* Tests for fill_dc_dirty_rects() */
+@@ -5306,6 +5451,13 @@ static struct kunit_case amdgpu_dm_tests[] = {
+ 	KUNIT_CASE(dm_test_mem_type_changed_no_planes),
+ 	KUNIT_CASE(dm_test_mem_type_changed_missing_state),
+ 	KUNIT_CASE(dm_test_mem_type_changed_same_domain),
++	KUNIT_CASE(dm_test_mem_type_changed_vram_only_gtt),
++	KUNIT_CASE(dm_test_mem_type_changed_vram_only_system),
++	KUNIT_CASE(dm_test_mem_type_changed_cursor),
++	KUNIT_CASE(dm_test_mem_type_changed_sg_no_uswc),
++	KUNIT_CASE(dm_test_mem_type_changed_sg_same_domain),
++	KUNIT_CASE(dm_test_mem_type_changed_sg_to_vram_only),
++	KUNIT_CASE(dm_test_mem_type_changed_sg_from_vram_only),
+ 	KUNIT_CASE(dm_test_mem_type_changed_different_domain),
+ 	/* fill_dc_dirty_rects */
+ 	KUNIT_CASE(dm_test_dirty_rects_cursor_plane),
+-- 
+2.43.0
+

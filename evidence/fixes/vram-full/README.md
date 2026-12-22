@@ -1,6 +1,7 @@
 # When a game fills the graphics card's memory: who is pushed out, and why the picture is refused (KI-82, KI-245)
 
-2026-12-22, E-440 to E-445, decisions [D-205](../../../docs/decisions.md#d-205) and [D-206](../../../docs/decisions.md#d-206). **On the development PC's Radeon the picture stuttered in 5 of 5 turns with today's setting and in 0 of 5 with a share of the card for the desktop (section 5). TGOS sets that share from the next version on (section 6).** The two failures on the development PC are in
+2026-12-22, E-440 to E-445, decisions [D-205](../../../docs/decisions.md#d-205) and [D-206](../../../docs/decisions.md#d-206). **On the development PC's Radeon the picture stuttered in 5 of 5 turns with today's setting and in 0 of 5 with a share of the card for the desktop (section 5). TGOS sets that share from the next version on (section 6).** How a full card can hold the
+picture and end Xwayland is in section 8 (E-447, E-448); that part was read and tried without a card, and not yet seen on one. The two failures on the development PC are in
 [the first](../../physical/ki-82-screen-failure-2026-12-14.md) and [the second case](../../physical/ki-82-second-case-2026-12-21.md).
 
 ## 1. What the PC's settings say (E-440, PHYSICAL)
@@ -60,8 +61,7 @@ for it with some of its memory off the card.
 each of 9 failed pins, and filling the memory alone did not cause the fault: the card had to be busy. That fits "the lock is held". It does not prove it. The fault is also reported on GNOME
 ([Bazzite 6487](https://github.com/ublue-os/bazzite/issues/6487)); whether `dmemcg-booster` ran there is not known, so that report does not tell the two sections apart.
 
-**What is not known:** which of the two made the picture stand still for 26 seconds in the second case; whether KWin's pictures had been pushed out (nothing logged it); why KWin's commits first failed with
-"Invalid argument".
+**What this section left open** was why KWin's commits first failed with "Invalid argument", and what stopped the picture in the second case. Section 8 has what was found since, and what is still not known.
 
 ## 4. The test for a real card (E-442)
 
@@ -98,7 +98,7 @@ per turn, the filling program 512 MiB larger than the card. Raw files, reports a
   average less than half of its pictures (39 to 57 %) and left that work to the filling program. Nothing here separates the two.
 - **Section 3's cause is still there.** With the share it had no occasion: nothing was pushed out, so nothing had to come back.
 
-**Not shown:** a real game; the freeze of 26 s and the end of Xwayland (neither happened in any turn); a card with 4 or 8 GB, where the desktop's part is larger; two cards; Intel's and NVIDIA's cards; a turn longer than 25 s. The turns
+**Not shown:** a real game; a picture that stands still for many seconds, and the end of Xwayland (neither happened in any turn); a card with 4 or 8 GB, where the desktop's part is larger; two cards; Intel's and NVIDIA's cards; a turn longer than 25 s. The turns
 are not independent of each other: KWin held 652 MiB before the first turn, and between 170 and 356 MiB before the others.
 
 **Seen by the way:**
@@ -135,3 +135,55 @@ a value that a later version of the boost had set, a logout while it waited coun
 
 A fourth agent tried only the corrections, on the image's systemd: it found no way to leave a wrong value behind in a login, logout, restart or stop of the user's systemd, and five sentences here and in the decision that said more than their evidence. They are corrected.
 It also showed that a stray SIGTERM while the service waits ends it as a success without the protection; the unit's comment says so.
+
+## 8. What held the picture, and what ended Xwayland (E-447, E-448)
+
+Found on 2026-12-22, after the sections above: the sources were read again (Linux 7.3.6-ogc4 and mainline of 2026-12-21, KWin 6.8.4, Mesa 26.3.1), both cases were read again, and a refused submission was tried in the user-mode kernel.
+**It is an explanation that fits, not a proof.** The parts have different levels, and nobody has seen the whole chain on a card: the test with tearing (E-446, [its tools](tearing/README.md)) has not run.
+
+| | What happens on a full card | Level | Home |
+|---|---|---|---|
+| 1 | A favoured game pushes the desktop's pictures into the PC's memory | PHYSICAL with a test program (E-444) | sections 2 and 5 |
+| 2 | With tearing on, amdgpu refuses a picture that lies there: "Invalid argument" | THEORETICAL | [draft for amdgpu](../../../docs/upstream/amdgpu-async-flip-full-card.md) |
+| 3 | KWin drops that frame and does not send it again | THEORETICAL | below |
+| 4 | Without tearing amdgpu tries to bring the picture back, and fails if the game holds its lock: "Cannot allocate memory" | UNIT for the reason; the failed pins PHYSICAL | section 3, [kernel-run, section 2](kernel-run/README.md#2-can-kwins-picture-come-back-while-the-game-is-busy) |
+| 5 | A program's own work is refused for a lock, not for missing memory. Mesa then ends Xwayland | UNIT for the refusal; which buffer it is: THEORETICAL | [kernel-run, section 4](kernel-run/README.md#4-can-a-programs-own-submission-bring-its-buffers-back-while-the-game-is-busy) |
+| 6 | With a share for `session.slice` the desktop's memory stays on the card, so 2, 4 and 5 have no occasion there | PHYSICAL without tearing (E-444), UNIT for 5; with tearing not yet tried | sections 5 and 6 |
+
+### The picture (steps 2 to 4)
+
+- **The refusal.** For a tearing flip amdgpu compares where the old and the new picture lie at that moment, and refuses the flip if the places differ. It does so before the step that would bring the new picture back to the card. The kernel
+  writes only a debug line, which fits the second case: no kernel line goes with its "Invalid argument". The places in the source, the kernels that have the check and a patch (UNIT, never run on a card) are in the draft.
+- **KWin does not notice in advance.** For a picture that KWin draws itself, it asks the kernel for a test before it draws, with the picture that it drew last (`renderTestBuffer()`, `drm_egl_layer_surface.cpp:306-319`). The real commit carries the new picture. If that one fails and no other commit waits,
+  KWin writes "Atomic commit failed" and drops it (`drm_commit_thread.cpp:184-202`). If others wait, it merges them and tries again without a line. So the lines in its log are the least number of failures.
+  If KWin shows the game's own buffer directly, the test and the real commit carry the same one, and such a failure needs a push-out between the two. Which way it was in the second case is not known.
+- **One refusal does not stop the screen for good.** The next test uses the refused picture (again if KWin draws it itself). If that still lies in the PC's memory, the test fails too, and KWin goes over to a normal flip for that frame without a message (`drm_output.cpp:314-326`). The normal flip pins the
+  picture, which is step 4. If the pin works, that frame is shown. So the screen can stand still for long only if the normal flips fail as well, or if few frames come at all. How much each of them did in the second case is not known.
+- **Drawing does not always bring a picture back.** amdgpu moves a program's buffers back to a full card only while a budget lasts, 8 MB/s for the whole card and all programs (`amdgpu_cs.c:711-790`, `:846-864`). The game's own moves use it up.
+  After that a picture in the PC's memory stays there, and KWin draws into it there.
+- **A failed pin harms others.** Before it gives up it has already pushed out each buffer that it could lock and was allowed to take, of any program, and does not put them back (THEORETICAL).
+- **When it needs tearing.** KWin tears only for an active fullscreen window that asks for it (`compositor.cpp:903`). In the second case the game had asked for it. That, and what the logs say about those 25 seconds, is in the
+  [readings of 2026-12-22](../../physical/ki-82-readings-2026-12-22.md). They show failed commits over 25.2 s. They do not measure the screen.
+
+### Xwayland (step 5)
+
+- When the search for room meets a lock that an older submission holds, TTM reports that as missing room and does not try the PC's memory. The program's submission is refused, although there is room. This was shown with the kernel's own code by two separately written stand-ins.
+- Xwayland does not survive one refusal, because Mesa ends a program without a robust context ([E-330](../../../docs/upstream/mesa-enomem-retry.md)). In the first case Steam ended with it.
+- **An ordinary buffer that lies in the PC's memory is not refused.** The best candidate is Mesa's ring for vertex attributes: it may lie on the card only, every drawing submission names it, and it has no place at all once it was pushed out.
+- **An observation that fits (PHYSICAL, [readings](../../physical/ki-82-readings-2026-12-22.md)):** hours after the test of section 5, Xwayland, KWin, Steam and three other programs held buffers of 11,010,048 bytes without any place. That is
+  exactly the size that Mesa 26.3.1 computes for this ring on a card of this generation with four shader engines (`ac_gpu_info.c:1746-1777`: 5632 + 4096 + 1024 KiB). RADV's ring has the same size, so the size does not tell the two drivers apart.
+  So these buffers are probably that ring, pushed out by the test (an inference). It does not show that one of them was refused.
+
+### What the share does not cover
+
+The share of D-206 is for `session.slice`. A program in `app.slice` that does not have the focus has no `dmem.low` of its own, and against a game in the same slice only its own value counts (`ttm_bo_evict_cb()` in `ttm_bo.c`, `page_counter_calculate_protection()`;
+THEORETICAL). So the game can still push out a browser or a chat program, and step 5 can then hit that program. This is how Bazzite's boost is meant: the game comes first. It fits that a browser's graphics process ended in the first case, and that an
+Electron program's graphics process crashed six times in section 5; the cause of neither was logged.
+
+### What is still not known
+
+- Whether steps 2 and 3 happen on a card as read, and whether the share prevents them with tearing on: E-446, not run.
+- Which buffer was refused in the first case, and in section 5. Nothing logged it.
+- Where KWin's pictures lay in the two cases. Nothing logged that either.
+- The first case ran on kernel 7.3.5, and its source was not read for this. Its log has failed pins and refused submissions and no "Invalid argument", so steps 4 and 5 can fit it, and nothing in it points at step 2.
+- How a real game behaves with the share. E-444 used a test program.

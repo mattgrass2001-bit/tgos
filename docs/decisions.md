@@ -153,7 +153,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-131](#d-131) | `tgos verify-result --require-min-release VERSION` lets a relying party refuse a PC whose kernel and initrd (K-10's match) only releases older than VERSION shipped, a rollback to a known kernel, without waiting for every verifier's list to withdraw them | accepted; UNIT | 2026-12-16 |
 | [D-132](#d-132) | The image build and `tools/bootfiles.py` take a kernel's config file only when it is byte for byte the config the kernel carries inside (`CONFIG_IKCONFIG=y`), so the options D-125 and D-126 judge are that kernel's | accepted; UNIT, and both published 0.1.8 images read (their kernel passes) | 2026-12-22 |
 | [D-133](#d-133) | Check K-12, shown and not counted, names every kernel module that a protected boot read for loading that is not a file of a TGOS release (IMA's list against a reference list per kernel build, `data/reference/kernel-modules.json`); `ima_policy=critical_data` on the protected entry for `init_module()` | parts 1-3 built (E-374, E-375, UNIT; `warn` on the recorded 0.1.8 boot, VIRTUAL; no start with `ima_policy=critical_data` run) | 2026-12-22 |
-| [D-134](#d-134) | A release can withdraw one of its own kernel modules (`withdrawn_modules`: the SHA-256 of its file and contents, with a reason, written by `tools/kernelmodules.py withdraw`); K-12 then names it where a protected start read it, and a withdrawal in any list wins (`TGOS-REV-1`) | accepted; UNIT; no module withdrawn | 2026-12-22 |
+| [D-134](#d-134) | A release can withdraw one of its own kernel modules (`withdrawn_modules`: the SHA-256 of its file and contents, with a reason, written by `tools/kernelmodules.py withdraw`); K-12 then names it where a protected start read it, and a withdrawal in any list wins (`TGOS-REV-1`) | accepted; UNIT; one module withdrawn: `tls.ko` of 7.3.6 (D-220) | 2026-12-22 |
 | [D-135](#d-135) | TGOS counts the next starts of the running version at every shutdown with nothing loaded, so that GRUB starts the previous version after four starts that stop before greenboot's check (a Protected Gaming Mode start that cannot check its files) | accepted; UNIT; a VM run pending | 2026-12-16 |
 | [D-140](#d-140) | A release meets D-135's condition in two steps: K-10's pass and `met_on_virtual_tpm` on a counted protected start of the release build in the lab before the tag, and K-10's pass and `met` on the development PC before `stable` moves | accepted; nothing run yet | 2026-12-22 |
 | [D-145](#d-145) | On mains power TGOS keeps the PC's analog sound chip awake with a script that Bazzite's TuneD profiles include; no profile name of TGOS's own is saved in `/etc`, and HDMI chips are left out | accepted; UNIT, and the base's own TuneD on made-up chips | 2026-12-22 |
@@ -187,14 +187,19 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-201](#d-201) | A launcher's database is read from a copy, all launchers together get a time limit, and Steam's games never wait for them | accepted | 2026-12-22 |
 | [D-205](#d-205) | The image leaves the desktop without a share of the graphics card's memory until a test on a real card has shown what a share does | done: the test ran (E-444), and D-206 follows from it | 2026-12-22 |
 | [D-206](#d-206) | The desktop gets the same right to the graphics card's memory as the games: a user service writes the whole card into `session.slice/dmem.low` at each login | accepted | 2026-12-22 |
+| [D-207](#d-207) | On the owner's PC the heavy test of a full card is not repeated while other work runs there; the test with tearing uses a gentle filler in a slice of its own | accepted | 2026-12-22 |
+| [D-208](#d-208) | TGOS leaves KWin's screen tearing on and prepares no change for KWin | accepted; to be checked again after the test with tearing | 2026-12-22 |
 | [D-210](#d-210) | An update that did not get into the boot menu is told at the login, on the Updates page and in `status`, with the reason | accepted | 2026-12-22 |
 | [D-211](#d-211) | The help screen for the kernel's key opens by itself also while an update is pending: it is GRUB's second fallback, after the other version | accepted | 2026-12-22 |
 | [D-212](#d-212) | greenboot's line for the login is kept in memory, so that a full disk does not end the start-up check before it began | accepted | 2026-12-22 |
 | [D-213](#d-213) | An update that is loaded in a start whose check did not run gets a count of its own when the running version has one | accepted | 2026-12-22 |
+| [D-214](#d-214) | A protected start requires fs-verity only for a deployment that carries a mark: `tgos-verity-migrate` has seen every file of it with fs-verity. An update gets the mark while it waits for its restart | accepted | 2026-12-22 |
 | [D-215](#d-215) | TGOS baseline 1: 19 checks passed on a basis the TPM binds, and no failure the attester reports; every signed result judges it, and `tgos verify-result --require-baseline 1` asks for it; a released version never changes | accepted; `dev` (0.1.9) | 2026-12-22 |
 | [D-216](#d-216) | Version 2 of the initrd's posture word names the devices of identity groups, and K-13 exempts an AMD APU's GPU as IO-1 does, once its driver has registered a card | accepted | 2026-12-22 |
 | [D-217](#d-217) | The boot loader is updated where db lacks Microsoft UEFI CA 2023 when the update changes no file the firmware checks: bootupd's check is skipped only when every file but GRUB is on the EFI partition already, byte for byte | accepted | 2026-12-22 |
 | [D-218](#d-218) | TGOS's evidence goes to other verifiers as tpm2-tools' files, checked by a tool without TGOS's code; a withheld firmware event keeps an empty header that tpm2-tools reads | accepted; UNIT | 2026-12-22 |
+| [D-220](#d-220) | TGOS's image keeps programs from making the kernel load `tls` (CVE-2026-145930, "Dirty Wrap") and the protocols SCTP, RDS, RxRPC and PF_KEY: `blacklist` lines, a check in the build, and `tls.ko` of 7.3.6 withdrawn; a network bond stops working | accepted; VIRTUAL | 2026-12-22 |
+| [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 
 ## Records
 
@@ -3544,7 +3549,8 @@ Open decisions that only the project's owner can take are not recorded here unti
     other unit measures or provisions anything, now or in a later systemd. K-11 asks for the whole word
     `tgos.mode=protected` in systemd's own reading of the line, not for the measured-OS word. UNIT (unit files read,
     drop-in rules from `systemd.unit(5)`); the lab's step 8b runs it.
-  - fs-verity is required only once the deployment's `.ostree.cfs` has it (`tgos-pin-config`). It reads the file's
+  - fs-verity is required only once the deployment's `.ostree.cfs` has it (`tgos-pin-config`), and, since [D-214](#d-214), only when
+    `tgos-verity-migrate` has marked the deployment: the image's own fs-verity did not show that its files had it (KI-254). It reads the file's
     `FS_VERITY_FL` with `lsattr` (e2fsprogs, in the base); the base has no `fsverity` program, and the build fetches
     nothing (review B2: the first image checks of PR 167 failed at `dnf install fsverity-utils` without network).
     Requiring it on files without it stopped the start at `/sbin/init` (E-231 A). Until then the word says `composefs`
@@ -4651,7 +4657,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 
 **A release can withdraw one of its own kernel modules, and K-12 then names it where a protected start read it (2026-12-22)**
 
-- **Status:** accepted and built (E-376, UNIT). No module is withdrawn. K-12 stays shown and not counted ([D-133](#d-133)).
+- **Status:** accepted and built (E-376, UNIT). One module is withdrawn since E-478: `tls.ko` of 7.3.6 ([D-220](#d-220)). K-12 stays shown and not counted ([D-133](#d-133)).
   Lab case G ran K-12 with this reader and no withdrawal (VIRTUAL, [records](../evidence/ima-modules/vm/README.md)); a withdrawn module was not tried in a VM
   **[UNTESTED]**.
 - **Context:** BattlEye refuses software that uses known-vulnerable, validly signed kernel drivers (`BE-3`), and Windows has
@@ -5785,6 +5791,7 @@ names it (2026-12-22).**
   base protects the memory of the program with the focus and of `app.slice`, but not of `session.slice`, where KWin and Xwayland run
   (KI-245). Since Linux 7.3 a game that fills the card may therefore push out the desktop's pictures before its own memory goes to the
   PC's. Whether that happened in the two cases is not known.
+  *Corrected on 2026-12-22 (E-447):* in the second case the logs show 17 failed commits in 25 s, not a picture that stood still all the time.
 - **Decision:** nothing is changed in the image. `bench/vramfull.py` compares `session.slice` without a share (as today) and with the whole
   card on a real, full card. A share is built in when that test shows fewer or shorter stalls and names the cost.
 - **Why:** the rule of this project is no tuning without a measurement ([game-performance-measurement.md](game-performance-measurement.md#1-the-rule)).
@@ -5801,6 +5808,7 @@ names it (2026-12-22).**
      all the time, and the player can do little during a match.
   5. The parameters `ttm.pages_limit` and `amdgpu.gttsize`. They set how much of the PC's memory the card may use, not who keeps the card's own.
   6. A kernel with a changed amdgpu, or without 7.3's change. TGOS uses the base's signed kernel (D-002), and no patch for amdgpu has been written.
+     *Since E-449 (2026-12-22)* there is one for the refused tearing flip (KI-247), not for the pin, and it was not tried on a card.
 - **Consequences:** until D-206 is in a release, the picture can stand still again on a full card.
 - **Evidence:** E-440 to E-444, [record](../evidence/fixes/vram-full/README.md), [notes for the kernel and the booster](upstream/amdgpu-pin-full-card.md).
 
@@ -5830,6 +5838,47 @@ names it (2026-12-22).**
   out. The way to switch the service off for one user is `systemctl --user stop tgos-desktop-vram.service`, then `systemctl --user mask tgos-desktop-vram.service`; `mask --now` leaves the value behind.
 - **Evidence:** E-444, E-445, [record](../evidence/fixes/vram-full/README.md#5-the-run-on-the-development-pc-e-444-physical), `tests/test_desktop_vram.py`. Not seen yet: the installed
   service at a real login, and a full card with it on.
+
+### D-207
+**On the owner's PC the heavy test of a full graphics card is not repeated while other work runs there; the test with tearing uses a gentle filler (2026-12-22).**
+- **Status:** accepted. The gentle test had not run when this was written.
+- **Situation:** the reading of E-447 says why KWin's pictures are refused with "Invalid argument" when a game uses tearing (KI-247). Only a full card with a tearing window can show whether that is so. The test that
+  filled the card in the night, `bench/vramfull.py run` (E-444), also hit the programs that happened to be open: 10 graphics resets of KWin with the trial, and another program's graphics process crashed 6 times. The owner's programs and
+  other work of the project run on the same PC.
+- **Decision:** `vramfull.py run` is not started there while other work depends on running programs. The test with tearing fills the card with discardable buffers from a program that never submits work to the card. It runs in a slice of its own,
+  beside `app.slice` and not in it ([its tools](../evidence/fixes/vram-full/tearing/README.md)).
+- **Why:**
+  - A program that submits nothing holds no lock during a submission, so it does not cause the refusals of KI-248 itself (read and UNIT, E-448). Discardable buffers are dropped when they have to go, and need no room in the PC's memory.
+  - In `app.slice` the filler would be a neighbour of the owner's programs, and they have no protection of their own against a neighbour (KI-249). Seen from another slice, `app.slice` has the whole card as its `dmem.low`
+    and hands it down. `session.slice` has 0, so the desktop stands to the filler as it does to a game today. This is read in the kernel's source.
+- **Rejected alternatives:**
+  1. The heavy test again, with a tearing window. It is closer to a game, but its harm to other programs is known.
+  2. No test. The explanation would stay read only, and the patch for the kernel (E-449) without any sign from a card.
+  3. The filler in `app.slice`, as in E-444. It would push the owner's other programs off the card.
+- **Consequences:** the filler is not a game. It stands for "a protected program has filled the card" and for nothing more: not for a busy game's locks, so not for the failed pins and refused submissions of KI-82.
+  That a gentle filler leaves the other programs alone is read, not seen.
+- **What would change it:** the owner allows the heavy test at a time when nothing else runs on the PC, or a second PC with a Radeon.
+- **Evidence:** E-444, E-447, E-448, [the run of the night](../evidence/fixes/vram-full/README.md#5-the-run-on-the-development-pc-e-444-physical), [readings](../evidence/physical/ki-82-readings-2026-12-22.md#4-which-group-had-a-right-to-the-card).
+
+### D-208
+**TGOS leaves KWin's screen tearing on and prepares no change for KWin (2026-12-22).**
+- **Status:** accepted; to be checked again after the test with tearing ([D-207](#d-207)).
+- **Situation:** with tearing, amdgpu refuses a picture that was pushed off the card (KI-247, THEORETICAL). KWin 6.8.4 allows tearing by default, for a fullscreen window that has the focus and asks for it. When the kernel refuses the real
+  flip, KWin drops the frame and does not send it again without tearing. Its fallback to a flip without tearing works only in the test before the next frame.
+- **Decision:** the image keeps KWin's default, and no change for KWin is written. [D-206](#d-206) is what TGOS does against KI-247.
+- **Why:**
+  - D-206 keeps the desktop's pictures on the card, and the refusal needs a picture that is not there. In E-444 no picture was refused in the five turns with the share (PHYSICAL, without tearing).
+  - Tearing is a player's choice: it shortens the delay, and a game has to ask for it.
+  - The fault is the kernel's, and a patch for it is prepared ([draft](upstream/amdgpu-async-flip-full-card.md)).
+  - KWin takes no text that an AI wrote ([rules](upstream/README.md#what-each-project-says-about-ai)), so the owner would have to write and defend a change that he did not ask for. KWin's development version has moved the fallbacks since 6.8.4, so a change
+    would have to be made and tried there, not on the version in the image.
+- **Rejected alternatives:**
+  1. `AllowTearing` off by default. By the reading it avoids "Invalid argument", but every player would lose tearing for a fault that D-206 takes the occasion from. The failed pins of KI-82 would remain without D-206.
+  2. A change for KWin that sends a refused tearing frame again without tearing. By the reading it would save the frame if the picture can be brought back at that moment, and not on a card where the pin fails.
+  3. A patched KWin in the image. TGOS would have to rebuild KWin for every update of the base.
+- **Consequences:** a player whose card is full can still meet KI-247 until D-206 is in a release, and wherever D-206 does not hold, for example when somebody else has set `session.slice`'s value.
+- **What would change it:** "Invalid argument" with tearing on although the desktop has its share, in the test or in play.
+- **Evidence:** E-444, E-447, E-449, [readings](../evidence/physical/ki-82-readings-2026-12-22.md). Not yet tried on a card: D-206 with tearing.
 
 ### D-210
 **An update that did not get into the boot menu is told at the login, on the Updates page and in `status`, with the reason (2026-12-22).**
@@ -5921,6 +5970,45 @@ names it (2026-12-22).**
 - **Consequences:** a locked update (D-086) in such a start changes nothing: the running version's count goes on.
 - **Evidence:** E-454, `tests/test_edge_recovery.py` (every number of starts without a check, four kinds of updates, power cuts at each write of the restart), and the
   image's real programs ([record](../evidence/update-recovery-edges/README.md)).
+
+### D-214
+**A protected start requires fs-verity only for a deployment that carries a mark: `tgos-verity-migrate` has seen every file of it with fs-verity (2026-12-22).**
+- **Status:** accepted; `dev` (0.1.9). It amends [D-115](#d-115). Reviewed by the audit thread and the release thread (PR 249).
+- **Situation:** `tgos-pin-config` required fs-verity as soon as the deployment's composefs image, `.ostree.cfs`, had it. D-115 took that as the sign that the
+  migration had finished, because `ostree admin post-copy` gives it to the images last. But the migration begins with ostree's setting
+  (`ex-integrity.fsverity = maybe`), and from then on ostree writes the image of every new deployment with fs-verity. An update that was loaded while the walk still ran,
+  or after a restart had stopped it, shares most of its files with the version before, and those had none yet. Its protected start required fs-verity for them, no
+  program could be opened, and the start ended in a panic or a frozen systemd. GRUB went back to the version before, and the update was listed as failed (KI-254).
+- **Decision:**
+  1. The mark is the sticky bit (mode 1000) of the deployment's own `.ostree.cfs`, which has no other meaning on a file. fs-verity protects a file's content and lets its mode
+     change. The mark goes with the file, so it cannot be left over for another deployment, and the initramfs reads it with the shell's `[ -k ]`, without another program.
+  2. `tgos-verity-migrate` sets it only for a deployment that was there before a walk began which then saw every object of the repository with fs-verity, when the image has it too,
+     and after `syncfs`. ostree writes a deployment's image after its files are in the repository, so such a walk has seen them all. A file that was open for writing, a directory
+     that could not be read or a walk that ended early leaves everything unmarked until the next run.
+  3. `tgos-pin-config` requires fs-verity only with lsattr's `V` and the mark. Without the mark the start goes on without fs-verity, is measured as `composefs`, and K-11 shows the
+     deployment as not pinned.
+  4. The program is done only when every deployment is marked: the running one, the one before and a loaded one. It used to look at the running one only, by ostree's link, which leads to
+     another deployment once a way back has changed the order of the boot menu in the same start (VIRTUAL, E-455). `tgos-verity-migrate.path` starts it when an update is loaded
+     (`/run/ostree/staged-deployment`), so that the update's first start is pinned. A deployment that comes during a walk gets another walk in the same run, five at most.
+- **Why this weakens nothing:** the mark is not evidence and is not measured. `tgos-measure-deployment` still reads what was mounted. A mark that root sets by hand can only stop a start; one
+  that root takes away gives a start that is measured as not pinned, as removing ostree's setting always did.
+- **Rejected alternatives:**
+  1. One file for the whole system that says "the migration has finished" (this thread's first plan). It would be stale for a deployment that came from a program with the old setting
+     (the audit thread's review).
+  2. Setting `maybe` only after the walk. Files that ostree writes during the walk would have no fs-verity, and post-copy would have to do them under the sysroot lock.
+  3. Looking at a deployment's files in the initramfs. There are about 200,000, before the first program of the system runs.
+  4. No updates while the walk runs. A restart in the middle would still leave the setting without the files.
+- **Consequences:**
+  - A PC whose files got fs-verity from an earlier `dev` build, and a new installation, start once more without the pin, until the timer has set the mark two minutes after a start.
+  - When the PC restarts before an update has its mark, the update's first start works and is not pinned. The same holds when an update is loaded in the moment in which
+    a run of the program ends: systemd does not start a service that still runs. The timer marks it after that start.
+  - A run reads the state of every object once more for each update, at idle priority.
+  - When post-copy says that all is well but gives the image of a deployment that does not run no fs-verity, each start walks and runs post-copy again. The note that prevents this
+    (review RP-3) covers the running deployment only. It has not been seen.
+  - A person who has ostree delete and fetch damaged files again (`ostree fsck --delete`, then a pull) on a disk that is full at that moment can get a file without fs-verity into
+    a marked deployment; a protected start then cannot read that file. The next update's walk repairs it, and General mode does not require fs-verity (the audit thread's review; THEORETICAL).
+- **Evidence:** E-455 (VIRTUAL, before and with the change), [record](../evidence/fixes/verity-mark/README.md); `tests/test_verity_migrate.py` (200 random histories of updates, removals and restarts during the walk),
+  `tests/test_pin_initrd_scripts.py`.
 
 ### D-215
 
@@ -6074,7 +6162,7 @@ does (2026-12-22)**
   CA 2023, because a new shim that only that certificate signed would not start there
   ([source](../evidence/boot-loaders/e381/bootupd-0.3.2-update-gate.txt)). Since 2026-06-26 Microsoft signs new shims only with
   that certificate ([D-080](#d-080)), so the fear is real for a new shim. But the check refuses the whole update, and the update
-  is mostly GRUB: TGOS 0.1.9 is to bring GRUB 2.12-84.fc45 with 16 security fixes and keep shim 16.1-7 ([D-183](#d-183); no image carries it yet). On such a
+  is mostly GRUB: Fedora's GRUB 2.12-84.fc45 has 16 security fixes and comes with the same shim, 16.1-7 ([D-183](#d-183); no TGOS image carries it yet, *later:* 0.1.9 does not either, [D-225](#d-225)). On such a
   PC GRUB never reaches the EFI partition, `bootloader-update.service` fails at every start, and SB-5 warns for good
   ([KI-260](known-issues.md)). Of the files bootupd writes (TGOS 0.1.8's update: shim, its fallback program and MokManager, each
   for x64 and ia32, two CSV files and GRUB; [list](../evidence/boot-loaders/e472/tgos-0.1.8/efi-payload.txt)), the firmware
@@ -6134,7 +6222,7 @@ does (2026-12-22)**
     still on the config that `grub2-mkconfig` wrote, that turns on bootupd's static GRUB config for the first time, which
     changes what GRUB runs and measures: K-10's PCR 8 lines, the count of starts (D-176) and the lines of KI-250. Every lab
     VM had the certificate, so all K-10 evidence so far comes after that migration. The lab case
-    `a-firmware-without-the-2023-certificate` on a build with this decision must show it **[UNTESTED]**: GRUB 2.12-84 on the
+    `a-firmware-without-the-2023-certificate` on a build with this decision must show it **[UNTESTED]**: the image's newer GRUB on the
     EFI partition, the migration's journal and `ostree config get sysroot.bootloader`, then K-10 and the count at the next
     protected start. The release thread makes that case a gate before the 0.1.9 tag.
 - **Evidence:** E-472, [record](../evidence/boot-loaders/e472/README.md), `tests/test_boot_loader_update.py`; review RB472-1 to
@@ -6170,7 +6258,8 @@ does (2026-12-22)**
      roots, its chain to those roots alone. It reads each file once, refuses links, FIFOs, devices and files over its
      limit, needs every file that `SHA256SUMS` lists and no other, and runs the programs on copies in a new private
      folder. A part that is missing fails; the chain is skipped only when no roots are given. Exit code 0 all passed, 1 a
-     check failed, 2 it could not run, 3 nothing failed but the freshness was not checked (`--nonce-unknown`).
+     check failed, 2 it could not run, 3 nothing failed but the freshness was not checked (`--nonce-unknown`). Since E-474
+     it also checks each firmware event's data against its digest (see the consequences).
   3. The agent sends a withheld event with the smallest data of its type that tpm2-tools reads (`tcg.WITHHELD_DATA`): a
      boot variable as an empty UEFI_VARIABLE_DATA (32 zero bytes: no GUID, no name, no data, which no firmware measures), a
      firmware blob as base 0 and length 0, an image load event without a device path, and an H-CRTM event as its fixed
@@ -6201,12 +6290,81 @@ does (2026-12-22)**
     version) accepts a genuine TPM's quote of other PCRs labelled as PCRs 0-9; the review showed it with swtpm (RE-1).
     The checker reads the selection itself, and the folder's README says to. TGOS's own verifier labels the values by the
     signed selection (`tpm/quote.py`).
-  - The data of each firmware event is not checked against its digest: the agent withholds some of it (D-181), and a
-    changed Secure Boot variable's data with the old digest would still pass the checker. TGOS's verifier binds the data
-    of the events it reads (`check_event_data`).
+  - Later (E-474): the checker also reads the firmware log itself, beside `tpm2_eventlog`, and binds the data of each
+    event whose digest covers it (separators, actions, Secure Boot variables and keys, GRUB's commands and command lines)
+    with the rules of `check_event_data`. It fails a Secure Boot variable or a PCR 8 event that no digest covers (an
+    event's type is not in its digest), a Spec ID event that gives an algorithm another digest size than its own, and
+    events for PCRs that no TPM has; it does not count events for PCRs the quote does not bind. The review showed why the
+    second reader matters: with a declared SM3 size of 2048 bytes, `tpm2_eventlog` read a forged SecureBoot value from the
+    same event whose real data the digests cover (RD-1, VIRTUAL). TGOS's own parser refuses such a log. The data of a
+    loaded image and the data the agent withholds (D-181) stay unchecked: no digest covers them.
   - `tpm2_eventlog` still warns that the GPT event's digest does not match its data, because the data is withheld, and goes on.
   - The firmware log's other PCRs (11, 12, 13) are not compared with the quote: programs after the boot loader extend them.
   - An agent on `dev` from PR 224 to this change sends logs that `tpm2_eventlog` refuses; TGOS's verifier reads both.
   - No vendor has said that it will read these files.
 - **Evidence:** E-473, [record](../evidence/attestation/e473/README.md), `tests/test_evidence_files.py`,
   `tests/test_firmware_log_privacy.py`; the independent review RE-1 to RE-9 in the record.
+
+### D-220
+
+**TGOS's image keeps programs from making the kernel load `tls` and four protocols, until a kernel with the fixes comes (2026-12-22)**
+
+- **Status:** accepted and built (E-478). VIRTUAL, in a VM with a developer build and in one with 0.1.8; **[UNTESTED]** on a PC. The exploit was not run.
+- **Context:** Kernel 7.3.6, in 0.1.8 and in 0.1.9's base, has CVE-2026-145930 ("Dirty Wrap") in the module `tls`: a program without root can change the cached
+  contents of a file that it can only read, and so become root. The kernel project fixed it in 7.3.9 on 2026-12-14, and a program that uses it
+  [has been public](https://openwall.com/lists/oss-security/2026/12/16/7) since 2026-12-16. The pinned base's `tls.ko` lacks the fix, the newer base's has it
+  ([compared](../evidence/fixes/closed-modules/README.md#the-pinned-kernel-has-the-flaw)). A program without root cannot ask for `tls` itself. But it can ask for a network bond
+  in a network namespace of its own; the kernel then loads `bonding`, and `tls` with it. The change logs from 7.3.7 to 7.3.9 also name flaws in SCTP, RDS, RxRPC and PF_KEY
+  that a program without root can reach, and any program can make the kernel load these modules ([KI-261](known-issues.md)).
+- **Decision:**
+  1. Two files in `/usr/lib/modprobe.d` name `bonding` and `tls`, and `sctp`, `sctp_diag`, `rds`, `rxrpc`, `kafs` and `af_key`, in `blacklist` lines. Such a line takes a module's
+     aliases away, and the kernel asks by alias. Root still loads a module by its name.
+  2. `image/build/modules-check.py` stops a build in which an alias that a program can use still brings one of them, alone or as another module's need. It reads the
+     kernel's index and modprobe.d, and asks the image's own `modprobe` for every such alias.
+  3. `tls.ko` of 7.3.6 is withdrawn in `data/reference/kernel-modules.json` ([D-134](#d-134)), so K-12 names it, with the CVE, where a protected start loaded it. K-12 stays shown and
+     not counted.
+  4. The file for `tls` goes away with the base that has kernel 7.3.9 ([roadmap, task 9](roadmap.md#9-a-newer-bazzite-base-for-0110)). The file for the protocols stays.
+- **Rejected alternatives and why:**
+  1. `install tls /bin/false`, the way out that the finder and the news give. It also stops the drivers of some network cards that need `tls` (`mlx5_core`, `cxgb4`, `csiostor`, `nfp`, `funeth`):
+     a PC with such a card would have no network after the update, and could not get the next one.
+  2. The base with kernel 7.3.9 in 0.1.9. It needs the kernel's tables, a comparison of the bases and the update runs again ([D-225](#d-225)). The way in can be closed today.
+  3. No network namespaces for programs without root (`user.max_net_namespaces=0`). It would close more, but browsers, Flatpak and Steam's containers use them for their own sandboxes.
+  4. `kernel.modules_disabled=1` after the start. A controller or a USB network card connected later would not work.
+- **Consequences:**
+  - A network bond stops working. The way back is an empty file `/etc/modprobe.d/tgos-closed-tls.conf`, and the flaw is then open again.
+  - On a PC with one of the network cards above, the driver loads `tls` at the start. The flaw stays open there until the newer kernel.
+  - A program that wants kernel TLS (`TCP_ULP`) gets an error, also with root, and does its own encryption. NFS over TLS does not work without the way back; the image has no program for it (`tlshd`).
+  - AFS and IPsec programs that use PF_KEY need `sudo modprobe` first, or the way back.
+  - Flaws in the built-in part of 7.3.6 stay open, and no file closes them, for example CVE-2026-143348 (IPv6 routes), CVE-2026-143292 (TCP) and CVE-2026-146036 (IPsec's
+    packet marks), which the kernel project's records say a program without root reaches. So 0.1.10 is urgent.
+  - The files prove nothing to a verifier. A remote verifier sees the kernel's version (K-10), and with K-12 which modules were loaded.
+- **Evidence:** E-478, [record](../evidence/fixes/closed-modules/README.md), `tests/test_closed_modules.py`, the VM case `what-a-program-can-make-the-kernel-load`.
+
+### D-225
+
+**0.1.9 keeps the Bazzite base of 0.1.8; the newer base is the first work for 0.1.10 (2026-12-22)**
+
+- **Status:** accepted.
+- **Context:** `lab/bases.sh` pins Bazzite 45.20261207 (kernel 7.3.6-ogc4.1, GRUB 2.12-83). Bazzite's current stable, 45.20261221, has
+  kernel 7.3.9-ogc1.1 and GRUB 2.12-84.fc45, which fixes 16 published flaws that are reachable under Secure Boot
+  ([D-183](#d-183)); shim is 16.1-7 in both ([record](../evidence/boot-loaders/bases-2026-12-22.txt)). The notes and the hand-off of 0.1.9 expected 2.12-84. The build of the
+  last week carries 2.12-83, because the base is pinned.
+- **Decision:** 0.1.9 is released on 45.20261207. The move to 45.20261221 or a newer base starts right after, for 0.1.10, on a branch of its
+  own, and reaches `dev` only when 0.1.9 is tagged: until then `dev` must be able to give the release a fix.
+- **Why:**
+  - A new kernel needs its own tables before a release may name it ([D-127](#d-127)): the words it looks up, its initcalls, and a sweep that boots
+    it once per word. The base's files, keys and rules are compared first ([how it was done for 0.1.8](../evidence/M4/0.1.8/base/README.md)).
+  - Everything seen in VMs for 0.1.9 (the pinned start, the count of starts, updates, power cuts) was seen on kernel 7.3.6. With another kernel
+    and another GRUB it would have to be seen again.
+  - 0.1.9 makes no PC worse: every 0.1.8 has GRUB 2.12-83. It does carry the change that lets a new GRUB reach PCs without Microsoft's 2023
+    certificate ([D-217](#d-217)), so 0.1.10's GRUB reaches them.
+- **Rejected alternatives:**
+  1. Move to 45.20261221 now and delay 0.1.9: PCs would wait longer for the fixes that 0.1.9 has, among them updates that are lost and starts that do not end well.
+  2. Take only GRUB from the newer base: TGOS would ship a mix that neither Bazzite nor Fedora ships and tests, and rpm's list of files in the image would no longer be true.
+- **Consequences:**
+  - SB-5 warns on every PC with 0.1.9, as the notes say. The verdict does not change.
+  - The flaws in GRUB need a crafted file on the disk that GRUB reads, so they matter to whoever already has root on the PC, or the disk. What such a person can
+    do with them against TGOS's checks stands in the [threat model](threat-model.md) (R10).
+  - The kernel's fixes between 7.3.6 and 7.3.9 were not read one by one. When one of them closes a hole that a program without root can use, 0.1.10 becomes urgent.
+    *Later (E-478, the same day):* this has happened. 7.3.9 fixes CVE-2026-145930, with which a program without root becomes root, and a program that does it is public ([KI-261](known-issues.md)).
+    0.1.9 keeps its base and closes the way to that module ([D-220](#d-220)); 0.1.10 is urgent.

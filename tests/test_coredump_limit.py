@@ -119,12 +119,15 @@ def test_systemd_itself_reads_exactly_this_file_for_the_whole_image_tree():
 
 @needs_analyze
 def test_a_file_of_the_same_name_in_etc_replaces_ours_and_an_empty_one_goes_back_to_the_defaults(tmp_path):
-    """The way back that the file's comment names."""
+    """The way back that the file's comment names. An empty file of the same name masks ours. systemd 255 still names the empty file, systemd 262 leaves
+    masked files out of its answer (seen in the lab, in the release run of 0.1.9), so the test asks for ours first and then that it is gone."""
     root = tmp_path / "root"
     (root / "usr" / "lib" / "systemd").mkdir(parents=True)
     shutil.copytree(CONF.parent, root / "usr" / "lib" / "systemd" / "coredump.conf.d")
+    ours = f"usr/lib/systemd/coredump.conf.d/{CONF.name}"
+    assert listed(cat_config(root), root) == [ours]
     (root / "etc" / "systemd" / "coredump.conf.d").mkdir(parents=True)
     (root / "etc" / "systemd" / "coredump.conf.d" / CONF.name).write_text("")
     done = cat_config(root)
-    assert listed(done, root) == [f"etc/systemd/coredump.conf.d/{CONF.name}"], done.stdout          # the one in /etc, and not ours
+    assert listed(done, root) in ([f"etc/systemd/coredump.conf.d/{CONF.name}"], []), done.stdout    # at most the one in /etc, and not ours
     assert settings(done) == [], done.stdout
