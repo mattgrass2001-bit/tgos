@@ -12,7 +12,7 @@ everything in from port 1025 up, because games and programs that play or share o
 | **Passim**, port 27500 on every network | It shares files with the other computers of a network, by their hash. fwupd's default (`P2pPolicy=metadata`) hands it the lists of new firmware, so that ten computers in an office load them once. **Any program may start it**, by a call on the system bus | Closed here |
 | `sshd` | Off in the base (its preset). The lab switches it on for itself | nothing to do |
 | `avahi-daemon` (UDP 5353) | Finds printers and other devices by name | stays: printing and streaming in the home network need it |
-| `systemd-resolved` | Asks by LLMNR but does not answer (`LLMNR=resolve`), and mDNS is off | nothing to do |
+| `systemd-resolved`, port 5355 on every network | It asks for the names of other computers by LLMNR, the way of older Windows PCs. It does not answer such questions (`LLMNR=resolve`), but it waits there, and the second computer reached it over TCP. mDNS is off | stays: without it the PC does not find a Windows PC by its bare name |
 | `chronyd` | Asks for the time; its port for commands listens on the PC itself only | nothing to do |
 | `kdeconnectd` (from port 1716) | The owner's phone. It starts with the desktop and takes commands only from devices that the owner paired | stays: Bazzite's users expect it |
 
@@ -31,7 +31,7 @@ Nobody has reported a flaw of Passim that is open, as far as was looked. Its ser
 | What | Level | How |
 |---|---|---|
 | The step on a made-up base: the word and the mask are there, a base without Passim is left alone, and one with a setting of its own stops the build | UNIT | `tests/test_open_ports.py` |
-| A whole PC | @@VM384@@ | the VM case `what-another-computer-reaches`: a PC with an open desktop, after fwupd's look for new lists. A second network with a computer of its own tries every TCP port |
+| A whole PC | VIRTUAL, 2026-12-22: 5 of 5 checks on a build with the new base ([output](vm/new-base.txt)). fwupd got its lists, Passim did not run, and a program that asked for it heard "unit is masked". With 0.1.8 it ran after fwupd's look, and the second computer reached it on port 27500 ([output](vm/0.1.8.txt)) | the VM case `what-another-computer-reaches`: a PC with an open desktop, after fwupd's look for new lists. A second network with a computer of its own tries every TCP port |
 
 Not shown: which UDP ports the firewall lets through (they are only listed), IPv6 from the second computer, a PC with Steam, a game or a printer, and another computer with Passim.
 
