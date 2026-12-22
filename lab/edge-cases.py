@@ -1597,6 +1597,20 @@ def boot_loader(v: Edge, when: str) -> None:
         f"echo \"sysroot.bootloader, and where grub.cfg leads: $({MENU})\"; sudo ls -l /boot/grub2; sudo grub2-editenv - list | xargs"))
 
 
+def menu_of_an_old_installation(v: Edge) -> None:
+    """ostree and grub2-mkconfig wrote the menu before bootupd had one of its own (Fedora's image-based systems until 2024): a link leads to it, in the folder of the entries."""
+    v.r.say(v.out(f"{WRITABLE.format('/sysroot')}; sudo ostree config --repo=/ostree/repo unset sysroot.bootloader; {AS_BEFORE.format('/sysroot')}"))
+    v.r.say(v.out(f"{WRITABLE.format('/boot')}; sudo cp -a /boot/grub2/grub.cfg /boot/grub2/grub.cfg.lab; "
+                  f"sudo ln -sfn ../loader/grub.cfg /boot/grub2/grub.cfg; sudo grub2-mkconfig -o /boot/loader/grub.cfg 2>&1 | tail -5; sync; {AS_BEFORE.format('/boot')}"))
+    v.r.check((menu := v.out(MENU)) == "unset ../loader/grub.cfg", f"the menu is the one of an old installation ({menu})")
+
+
+def loader_folders(v: Edge, when: str) -> str:
+    """Which folder of entries is in force, and what is in both."""
+    v.r.say(f"--- {when}:\n" + (seen := v.out("cd /boot; sudo ls -ld loader*; sudo ls -lR loader.0 loader.1 2>&1; sudo ls -l grub2; sudo grep -H ^options loader/entries/*.conf | cut -c1-600")))
+    return seen
+
+
 def updated_boot_loader(v: Edge, what: str) -> None:
     """After a start: the update service brought the image's GRUB, and has not failed."""
     v.r.say(v.out(f"journalctl -b -o short-monotonic --no-hostname --no-pager -u {BOOT_LOADER}"))
@@ -1633,10 +1647,7 @@ def an_old_boot_menu_and_the_2011_certificates(v: Edge):
     ran there. It runs at the first start of a version with D-217, and GRUB's count of starts and K-10 must hold after it."""
     certificates_of_2011(v)
     an_older_grub(v)
-    v.r.say(v.out(f"{WRITABLE.format('/sysroot')}; sudo ostree config --repo=/ostree/repo unset sysroot.bootloader; {AS_BEFORE.format('/sysroot')}"))
-    v.r.say(v.out(f"{WRITABLE.format('/boot')}; sudo cp -a /boot/grub2/grub.cfg /boot/grub2/grub.cfg.lab; "
-                  f"sudo ln -sfn ../loader/grub.cfg /boot/grub2/grub.cfg; sudo grub2-mkconfig -o /boot/loader/grub.cfg 2>&1 | tail -5; sync; {AS_BEFORE.format('/boot')}"))
-    v.r.check((menu := v.out(MENU)) == "unset ../loader/grub.cfg", f"the menu is the one of an old installation ({menu})")
+    menu_of_an_old_installation(v)
     v.r.say(v.out("sudo grep -vE '^ *(#|$)' /boot/loader/grub.cfg"))
     boot_loader(v, "before")
     attest = own_verifier(v)
@@ -1666,6 +1677,46 @@ def an_old_boot_menu_and_the_2011_certificates(v: Edge):
         attest(v, ("K-10",))
     finally:
         end_verifier(v)
+
+
+@case("KI-233", 20)
+def an_old_boot_menu_and_new_kernel_arguments(v: Edge):
+    """An update whose kernel arguments differ gets a new folder of entries, and the old menu's link leads into it. ostree has to write the menu there again."""
+    def change(what: str) -> None:
+        v.r.say(v.out("sudo rpm-ostree kargs --append=lab.old=1 2>&1 | tail -3"))
+        v.r.say("ostree-finalize-staged, as at the shutdown: " + v.out(
+            "sudo systemctl stop ostree-finalize-staged.service; journalctl -b -o cat --no-pager -u ostree-finalize-staged.service | tail -25", 600))
+        loader_folders(v, f"{what}, after ostree")
+        v.out("sudo systemctl stop tgos-bootentries-finalize.service")
+        loader_folders(v, f"{what}, after TGOS's own entries")
+        v.r.check(v.ssh("sudo test -s /boot/grub2/grub.cfg")[0] == 0, f"{what}: the link leads to a menu")
+
+    def starts_again(what: str) -> None:
+        v.console_from = v.console_length()
+        v.ssh("sudo systemctl reboot", 30)
+        try:
+            v.r.say(f"{what}: " + str(v.until_login(limit=240)))
+            v.runs("older", what)
+            v.r.check("lab.old=1" in v.out("cat /proc/cmdline"), f"{what}: with the new arguments")
+        except Failed as exc:
+            for line in ("set pager=0", "echo $root $prefix $config_directory", "ls ($root)/", "ls ($root)/loader.0/", "ls ($root)/loader.1/", "ls ($root)/grub2/", "cat ($root)/grub2/grub.cfg"):
+                v.type(line + "\r")
+                wait(3)
+            v.r.check(False, f"{what}: {exc}")
+            v.r.say(v.console())
+            v.cut()
+
+    menu_of_an_old_installation(v)
+    loader_folders(v, "before")
+    change("the old menu")
+    starts_again("the old menu")
+    v.revert("edge-base")
+    v.start()
+    menu_of_an_old_installation(v)
+    v.r.say("bootupctl migrate-static-grub-config: " + v.out("sudo bootupctl migrate-static-grub-config 2>&1; echo exit $?"))
+    v.r.check((menu := v.out(MENU)) == "none file", f"bootupd's own command moves the old menu ({menu})")
+    change("the moved menu")
+    starts_again("the moved menu")
 
 
 @case("11.4", 30, p0=True)

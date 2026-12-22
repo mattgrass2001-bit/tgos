@@ -59,7 +59,7 @@ class Dry(ec.Edge):
         self.failing = []
         self.refused = 'avc:  denied  { read } for comm="other" name="x"'
         self.usb, self.lang, self.window, self.sb, self.package = 0, "en_US.UTF-8", False, "on", False
-        self.older_grub = self.old_menu = False
+        self.older_grub, self.old_menu, self.words = False, False, "1"
         (tmp / "vm.conf").write_text("NAME=x\nMEM=6144\nCPUS=4\n")
         (tmp / "disk.qcow2").write_text("")
         (tmp / "logs").mkdir()
@@ -155,6 +155,12 @@ class Dry(ec.Edge):
             return int(self.older_grub), ""
         if "unset sysroot.bootloader" in command:
             self.old_menu = True
+        if command.startswith("sudo bootupctl migrate-static-grub-config"):
+            self.old_menu = False
+        if "kargs --append=lab.old=1" in command:
+            self.words = "lab.old=1"
+        if command == "cat /proc/cmdline":
+            return 0, f"quiet {self.words}"
         if command == ec.MENU:
             return 0, "unset ../loader/grub.cfg" if self.old_menu else "none file"
         if command.endswith("base64 -w0"):
