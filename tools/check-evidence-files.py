@@ -15,9 +15,10 @@ or a file is missing); 3 nothing failed, but the freshness was not checked (--no
 Every check shows that the files agree with each other. None shows that a TPM made the quote: a software key that signs a
 quote of its own making, under the name of a real EK, passes them all. Only a credential activation in the verifier's own
 session ties the attestation key to the EK's TPM (protocol §4), and only the EK certificate's chain to roots you trust ties
-the EK to a TPM maker. Also not checked: the data of each firmware event against its digest (TGOS's agent withholds some,
-D-181), PCRs 12, 13 and 15, which boot files, kernels and settings a policy accepts, and attester.json, which the TPM does not
-bind.
+the EK to a TPM maker. Also not checked: the data of firmware events whose digest covers something else (a loaded image, or
+data TGOS's agent withholds, D-181), PCRs 12, 13 and 15, which boot files, kernels and settings a policy accepts, and
+attester.json, which the TPM does not bind. The data of the events whose digest covers it (separators, actions, Secure Boot
+variables and keys, GRUB's commands) is checked (E-474).
 
 The folder is read once, file by file, without following links; the programs then run on copies in a new private folder,
 so that no file of the folder can stand in for an argument (tpm2-tools read `-q`'s value as a file first when one of that
@@ -215,6 +216,101 @@ def fields(data: bytes) -> list[bytes]:
         out.append(data[pos + 4:pos + 4 + n])
         pos += 4 + n
     return out
+
+
+EV_NO_ACTION, EV_SEPARATOR, EV_ACTION, EV_IPL, EV_EFI_ACTION = 0x3, 0x4, 0x5, 0xD, 0x80000007
+VARIABLE_DATA = (0x80000001, 0x800000E0, 0x800000E3, 0x800000E4)   # driver config, authority, SPDM policy and authority
+GRUB_PREFIXES = (b"grub_cmd: ", b"kernel_cmdline: ", b"module_cmdline: ", b"grub_kernel_cmdline ")
+LOG_ALGS = {0x0004: "sha1", 0x000B: "sha256", 0x000C: "sha384", 0x000D: "sha512"}
+
+
+def firmware_events(raw: bytes) -> tuple[list[dict], dict[int, bytes]]:
+    """The firmware's TCG log in its crypto-agile form (TCG PC Client PFP, 10.2), read here a second time beside
+    tpm2_eventlog: each event after the Spec ID event with whether its data is what its digests cover (True, False, or None
+    where the digest covers something that is not in the log: an image, a variable measured by its data only, withheld
+    data), and the sha256 replay of PCRs 0-23. The types and rules are those of the TCG specification and GRUB."""
+    def u32(at: int) -> int:
+        if at + 4 > len(raw):
+            raise ValueError(f"the log ends at byte {len(raw)}, inside an event")
+        return struct.unpack_from("<I", raw, at)[0]
+
+    if len(raw) < 32 or u32(4) != EV_NO_ACTION:
+        raise ValueError("it does not start with a Spec ID event")
+    spec = raw[32:32 + u32(28)]
+    if not spec.startswith(b"Spec ID Event03\0") or len(spec) < 28:
+        raise ValueError("it is not a crypto-agile log (no Spec ID Event03)")
+    count = struct.unpack_from("<I", spec, 24)[0]
+    if count > 8 or len(spec) < 28 + 4 * count:
+        raise ValueError(f"its Spec ID event names {count} algorithms")
+    sizes = dict(struct.unpack_from("<HH", spec, 28 + 4 * i) for i in range(count))
+    events, extends, locality, pos = [], [], 0, 32 + len(spec)
+    while pos < len(raw):
+        pcr, etype, n = u32(pos), u32(pos + 4), u32(pos + 8)
+        p, digests = pos + 12, {}
+        for _ in range(n):
+            if p + 2 > len(raw) or struct.unpack_from("<H", raw, p)[0] not in sizes:
+                raise ValueError(f"event {len(events)} has a digest of an algorithm the Spec ID event does not name")
+            alg = struct.unpack_from("<H", raw, p)[0]
+            digests[LOG_ALGS.get(alg, f"0x{alg:04x}")] = raw[p + 2:p + 2 + sizes[alg]]
+            p += 2 + sizes[alg]
+        size = u32(p)
+        if p + 4 + size > len(raw):
+            raise ValueError(f"the data of event {len(events)} goes past the log's end")
+        data, pos = raw[p + 4:p + 4 + size], p + 4 + size
+        if etype == EV_NO_ACTION:
+            if pcr == 0 and data.startswith(b"StartupLocality\0") and len(data) >= 17:
+                locality = data[16]
+            events.append({"pcr": pcr, "type": etype, "bound": None})
+            continue
+        if len(digests.get("sha256", b"")) != 32:
+            raise ValueError(f"event {len(events)} has no sha256 digest")
+        extends.append((pcr, digests["sha256"]))
+        events.append({"pcr": pcr, "type": etype, "bound": event_data_fits(pcr, etype, data, digests)})
+    replay = {p: b"\xff" * 32 if 17 <= p <= 22 else bytes(32) for p in range(24)}
+    if locality:
+        replay[0] = bytes(31) + bytes([locality])
+    for pcr, digest in extends:
+        if pcr in replay:
+            replay[pcr] = hashlib.sha256(replay[pcr] + digest).digest()
+    return events, replay
+
+
+def event_data_fits(pcr: int, etype: int, data: bytes, digests: dict[str, bytes]) -> bool | None:
+    def fits(payload: bytes) -> bool:
+        return bool(digests) and all(hashlib.new(n, payload).digest() == d for n, d in digests.items()
+                                     if n in hashlib.algorithms_available)
+    if etype == EV_SEPARATOR or etype in VARIABLE_DATA:
+        return fits(data)               # a separator's value; a UEFI_VARIABLE_DATA: GUID, name and contents (db, dbx, SecureBoot)
+    if etype in (EV_ACTION, EV_EFI_ACTION):
+        return fits(data) or fits(data.rstrip(b"\0"))
+    if etype == EV_IPL and pcr == 8:    # GRUB's commands and the kernel's command line: the text after GRUB's prefix
+        text = data.rstrip(b"\0")
+        for prefix in GRUB_PREFIXES:
+            if text.startswith(prefix):
+                body = text[len(prefix):]
+                return fits(body) or fits(body + b"\0")
+        return True if fits(text) or fits(data) else None
+    return None
+
+
+def check_event_data(files: dict[str, bytes], replayed: dict[int, bytes] | None, r: Report) -> None:
+    try:
+        events, own = firmware_events(files["eventlog.bin"])
+    except (ValueError, struct.error) as exc:
+        r.line("FAIL", "firmware event data", f"this tool cannot read the log: {exc}")
+        return
+    if replayed is not None:
+        differ = [p for p in BOUND_PCRS if not hmac.compare_digest(own[p], replayed.get(p, bytes(32)))]
+        if differ:
+            r.line("FAIL", "firmware log, two readers", f"tpm2_eventlog replays PCR {', '.join(map(str, differ))} otherwise "
+                   "than this tool")
+    wrong = [f"event {k} (PCR {e['pcr']}, type 0x{e['type']:x})" for k, e in enumerate(events) if e["bound"] is False]
+    if wrong:
+        r.line("FAIL", "firmware event data", f"its data is not what its digests cover: {', '.join(wrong[:5])}")
+    else:
+        r.line("PASS", "firmware event data", f"the data of {sum(e['bound'] is True for e in events)} events (separators, "
+               "actions, Secure Boot variables and keys, GRUB's commands) is what their digests cover; withheld data and "
+               "loaded images are not covered by them")
 
 
 def check_ima(files: dict[str, bytes], quoted: dict[int, bytes], r: Report) -> None:
@@ -453,13 +549,14 @@ def check_files(a, files: dict[str, bytes], refused: list[str], work: Path) -> i
         if later:
             r.line("NOTE", "firmware log, other PCRs", f"it also extends PCR {', '.join(map(str, later))}, which programs after "
                    "the boot loader extend further (systemd, IMA); those are not compared with it")
+    check_event_data(files, replayed, r)
     check_ima(files, quoted, r)
     check_pcr11(files, quoted, r)
     check_ek_certificate(files, a, r, run(["tpm2_print", "-t", "TPM2B_PUBLIC", "ek.pub"], work).stdout, work)
     r.line("NOTE", "limits", "these lines show that the files agree with each other; they cannot show that a TPM made the "
            "quote, which a software key under a real EK's name would pass too. Only a credential activation in your own session "
            "(protocol §4) ties the attestation key to the EK's TPM, and only --ek-roots ties the EK to a TPM maker. Not checked: "
-           "each firmware event's data against its digest (TGOS withholds some, D-181), PCRs 12, 13 and 15, which boot files "
+           "the data of events whose digest covers something else (images, withheld data, D-181), PCRs 12, 13 and 15, which boot files "
            "and kernels your policy accepts, and attester.json, which the TPM does not bind")
     if r.failed:
         return 1
