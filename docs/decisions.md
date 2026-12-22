@@ -3885,8 +3885,8 @@ Open decisions that only the project's owner can take are not recorded here unti
   3. K-11 replays the records against PCR 11 (the shortest prefix that reproduces it counts). Each counted record must be
      the SHA-256 of its word, and the words must be exactly `enter-initrd`, one TGOS word, `leave-initrd`, then `sysinit`
      and `ready` or a prefix of them. The word must say `composefs-verity`, and its digest must be in
-     `data/reference/deployments.json` (empty today; the release steps add a release's digest with `tools/deployments.py`,
-     E-259) and not withdrawn in any list.
+     `data/reference/deployments.json` (0.1.9 is the first release in it, E-491; the release steps add a release's digest with
+     `tools/deployments.py`, E-259) and not withdrawn in any list.
   4. The order proves something only if the initrd measured from the start of the boot; otherwise PCR 11 is zero when
      root gets control, and root can extend the whole sequence itself. So K-11 also needs: K-10 matched an initrd whose
      `boot-files.json` entry has `pins_deployment: true`, set by hand only after a lab run showed that this initrd
