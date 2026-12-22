@@ -1,0 +1,6 @@
+# Both saved initramfs files read with Python's own zstd reader (backports.zstd 1.9.0 on Python 3.13; the image build's
+# Python 3.14 has it as compression.zstd) and with the zstd program, 2026-12-22, check of this branch
+zstd module: tgos-dev g866747a: sha256 567aa485ee16fed7..., parts plain, zstd, 5311 entries, 0 problems
+zstd module: tgos 0.1.8: sha256 25cacde12b1dd174..., parts plain, zstd, 5279 entries, 26 problems
+zstd program: tgos-dev g866747a: sha256 567aa485ee16fed7..., parts plain, zstd, 5311 entries, 0 problems
+zstd program: tgos 0.1.8: sha256 25cacde12b1dd174..., parts plain, zstd, 5279 entries, 26 problems

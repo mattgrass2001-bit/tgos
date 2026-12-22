@@ -224,8 +224,9 @@ their logs hold the player's name and ids and are never published as they are), 
 ## Unit tests
 
 The unit tests are in `tests/` and `bench/tests/`, 1,753 of them on `main` (5c9b454). GitHub runs them on every pull request and every push to
-`main` (`.github/workflows/tests.yml`: Python 3.13 in the official `python` image, with only `jq`, pytest, `cryptography` and PyYAML
-installed, so the tests that need lab tools skip). That run is a check of the code, not a release test. They also run in the release build (step 1) and by hand.
+`main` (`.github/workflows/tests.yml`: Python 3.13 in the official `python` image on Debian 13, in four processes). Since E-320 it installs the
+programs that tests ask for (systemd, udev, node, skopeo, xorriso and others) and fails when a test skips because one is missing. What still
+skips there needs the lab's packages and kernels, `CAP_SYS_RAWIO`, or a user who is not root. That run is a check of the code, not a release test. They also run in the release build (step 1) and by hand.
 
 **In the lab**, in the lab shell, the release build's command (`lab/release-build.sh`):
 

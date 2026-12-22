@@ -153,6 +153,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-135](#d-135) | TGOS counts the next starts of the running version at every shutdown with nothing loaded, so that GRUB starts the previous version after four starts that stop before greenboot's check (a Protected Gaming Mode start that cannot check its files) | accepted; UNIT; a VM run pending | 2026-12-16 |
 | [D-150](#d-150) | A title that an anti-cheat opens only for Valve's SteamOS stays pending, is named as such, and TGOS never says it is SteamOS to get in | accepted; UNIT | 2026-12-22 |
 | [D-151](#d-151) | An open Linux path needs Valve's newest saved report on SteamOS and a second sign beyond SteamOS; "kernel-level" on a Steam page does not decide; the validator checks what a machine can check | accepted; UNIT | 2026-12-22 |
+| [D-160](#d-160) | A disk or partition gets 90 s to appear at the start, systemd's own default, instead of Fedora's 45 s | accepted; UNIT | 2026-12-22 |
+| [D-161](#d-161) | TGOS ships `/etc/default/grub` with one line, so that a boot menu written by Bazzite's own commands does not name `gfxterm` and keeps the verdict | accepted; UNIT | 2026-12-22 |
 
 ## Records
 
@@ -3432,6 +3434,9 @@ Open decisions that only the project's owner can take are not recorded here unti
   - The initramfs comes from the base's dracut procedure plus `tgos-pin` (`image/build/build-initramfs.sh`). It was the
     same in every lab build of one commit (three desktop, two NVIDIA builds); dracut's log stays out of the image, which
     otherwise differed in the name of dracut's temporary folder.
+  - dracut logs a file it cannot install and goes on. So the build reads the new initramfs back and stops when part of
+    `tgos-pin` is missing or changed, or when another unit, drop-in or setting would undo it (E-268, UNIT;
+    `src/tgos/policy/initramfs.py`; the published dev build `g866747a` passes, 0.1.8 fails).
   - **systemd's measured-OS mode stays off** (review B1 by the release thread). With `systemd.tpm2_measured_os=1`,
     systemd v262 also starts `systemd-tpm2-setup-early` and `systemd-tpm2-setup`. They make an SRK (0x81000001) and an EK
     (0x81010001) persistent in the TPM when none is there, and allocate NV indexes for NvPCRs. That happens on a TPM that
@@ -4400,8 +4405,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Decided:** 2026-12-22 (E-300, E-301).
 - **Context:** Anti-Cheat Expert (ACE) lets some titles run on a Steam Deck or SteamOS and refuses other Linux systems. For three
   titles GamingOnLinux saw both in its own tests (Mecha BREAK, Infinity Nikki, Wuthering Waves). For a fourth, NTE: Neverness to Everness, it saw
-  the refusal on desktop Linux; that the game runs on SteamOS is Valve's rating only. Valve rates such a title Playable on SteamOS, so by Valve's rating alone it would look open for TGOS. Players get past the refusal with
-  a variable that tells the game it runs on SteamOS, or with a modified Proton that sets it.
+  the refusal on desktop Linux; that the game runs on SteamOS is Valve's rating only. Valve rates such a title Playable on SteamOS, so by
+  Valve's rating alone it would look open for TGOS. Players get past the refusal with a variable that tells the game it runs on SteamOS, or with a modified Proton that sets it.
 - **Decision:**
   1. Such a title is `pending_publisher_authorization`, with a requirement profile (a Linux path exists) and the new field
      `steamos_only`: what was seen, by whom, when, and the source. The status's definition says so.
@@ -4451,3 +4456,81 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Evidence:** `bench/tests/test_bench.py` (`test_every_steam_title_repeats_its_newest_saved_valve_report`, `test_a_rating_that_changed_is_named`,
   `test_the_report_fetched_last_counts_whatever_folder_it_is_in`),
   [record](../evidence/games-refresh-2026-12-22/README.md).
+
+### D-160
+
+**A disk gets 90 s to appear at the start instead of 45 s (2026-12-22)**
+
+- **Status:** accepted. UNIT (`tests/test_device_timeout.py`, E-322). No slow start was run with it **[UNTESTED]**.
+- **Context:** a start waits for every device of `/etc/fstab` that has no `nofail`. Fedora builds systemd with 45 s for every
+  timeout without a value of its own, and this wait takes it too; systemd's own default is 90 s. udev, which finds the disks,
+  starts in a Protected Gaming Mode start only after `tgos-protected-hardening.service`. In one lab VM with an overloaded disk
+  that service took 26 s, the wait for `/boot` ended 10 s after udev was started, and the start ended in emergency mode (KI-22,
+  VIRTUAL, E-073). The longer limit was left to the owner. The owner asked on 2026-12-21 for a stable TGOS without questions
+  about single changes, and this one is a line that is easy to take back.
+- **Decision:** `DefaultDeviceTimeoutSec=90s` in `/usr/lib/systemd/system.conf.d/90-tgos-device-timeout.conf`. Only the wait
+  for devices changes.
+- **Why:** nothing is lost on a healthy PC, where the disks appear within a second or two. A start that gives up 45 s early
+  leaves the person in a shell that says "root account is locked".
+- **Rejected alternatives:**
+  1. No limit. A drive that was taken out of the PC and left in `/etc/fstab` would hold the start up for good.
+  2. Starting udev before the hardening unit. The unit closes a capability before the first program an administrator can
+     choose runs, and udev's rules start such programs ([D-129](#d-129), PM-2).
+  3. A higher `DefaultTimeoutStartSec=`. It would double the wait for every service that hangs.
+- **Consequences:**
+  - An `/etc/fstab` line without `nofail` for a missing drive leads to emergency mode after 90 s, not 45 s.
+  - dracut copies `system.conf.d` into the initramfs, so the initramfs of the next release differs by this file. Its digest is
+    recorded with the release as always ([D-106](#d-106), [D-115](#d-115)).
+  - udev's own start limit is still 45 s. In the recorded VM udev ran into it as well, so 90 s might not have been enough there.
+- **Evidence:** E-322, [the journal of that start](../evidence/fixes/real-pc/status/11-emergency.txt).
+
+### D-161
+
+**A boot menu written by `grub2-mkconfig` uses the console (2026-12-22)**
+
+- **Status:** accepted. UNIT (`tests/test_grub_default.py`, E-323). No start from such a menu was run **[UNTESTED]**.
+- **Context:** TGOS's boot menu is bootupd's fixed file. Bazzite's `ujust regenerate-grub` and `ujust grub-timeout`, also
+  buttons in its Portal, replace it with one that `grub2-mkconfig` writes. That program reads `/etc/default/grub`, which the
+  base does not have, and without a setting it takes GRUB's graphical terminal. Since [D-124](#d-124) K-10 fails when PCR 8
+  names `gfxterm`, on purpose. So 0.1.9 would have taken the verdict from everybody who had pressed one of those buttons.
+- **Decision:** TGOS ships `/etc/default/grub` with `GRUB_TERMINAL_OUTPUT="console"` and nothing else. The image build runs the
+  base's own `/etc/grub.d/00_header` with it and stops if the menu would name `gfxterm` or `normal_exit`, if another script of
+  the base names them, or if `grub2-mkconfig` no longer reads the file.
+- **Why:** the console is what the fixed menu uses already, so the menu looks the same before and after. The rule of D-124
+  stays as strict as it is.
+- **Rejected alternatives:**
+  1. Accepting `gfxterm` when no theme is set. PCR 8 cannot show what an unmeasured path set later (D-124, review RA4-1).
+  2. Replacing the two recipes. `sudo grub2-mkconfig` typed from a guide would still lose the verdict.
+  3. Changing the base's `/etc/grub.d/00_header`. A file of the base in `/etc` that TGOS edits keeps its old text on every PC
+     whose owner touched it, and every new base has to be compared.
+- **Consequences:**
+  - `ujust grub-timeout` now finds a file and asks once, "Existing GRUB File ... Continue", before it goes on. It puts the
+    file back afterwards.
+  - A person's own `/etc/default/grub` is kept at updates and wins. With `gfxterm` in it, or without a word about the terminal, a
+    menu written from it fails K-10 as D-124 says; it needs the line `GRUB_TERMINAL_OUTPUT="console"`.
+  - A menu written before the update keeps `gfxterm` until `ujust regenerate-grub` runs again.
+    [install-and-recovery.md](install-and-recovery.md) section 7 says so. K-10's own message names `gfxterm`, but not this remedy.
+  - `grub2-mkconfig` writes its texts in English for the console.
+- **Evidence:** E-323, [record](../evidence/fixes/grub-mkconfig/README.md).
+
+### D-165
+**Faults of other projects are fixed as patches for those projects, in the form their rules allow; TGOS does not carry the
+patched packages (2026-12-22).**
+- **Situation:** the owner asked to fix general Linux faults too, not only TGOS's own (2026-12-21). E-330 to E-332 found
+  three and wrote a fix for each: Mesa, KWin, the kernel. Mesa and KWin do not accept text written by an AI, and none of
+  the three accepts a submission by one ([rules](upstream/README.md#what-each-project-says-about-ai)).
+- **Decision:** each fix is kept in `docs/upstream/patches/` with a page that says what was tested. For Mesa and KWin it is
+  a plain change without a commit message, and the page says that its text must not be pasted. For the kernel it is a
+  complete patch without a sign-off. The image keeps the base's own Mesa, KWin and kernel.
+- **Why:** a fix upstream reaches every Linux gamer and needs no upkeep here. None of the three has run on a real card, a
+  real monitor or a real gamepad, and a graphics driver that nobody has tried on hardware does not belong in an image.
+- **Rejected alternatives:**
+  1. A patched Mesa in the image, because KI-82 ended a game on the owner's PC. TGOS would have to rebuild Mesa for every
+     update of the base, and it is not shown that the change would have saved that session. It can be looked at again after
+     a run on the development PC.
+  2. Ready-made texts for Mesa and KDE. They would break those projects' rules, and it is the owner's name on them.
+  3. Only bug reports. The faults are known upstream already (Mesa #16098, KDE bug 530267); what was missing is the cause
+     and a fix.
+- **Consequences:** the owner has to write the text for Mesa and KDE. The drafts from E-126 for Mesa become material, not
+  text to paste. The patches age: test them again on the then current source before sending.
+- **Evidence:** E-330, E-331, E-332, E-333, [record](../evidence/upstream-bugs-2026-12-21/README.md).

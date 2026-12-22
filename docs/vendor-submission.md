@@ -492,7 +492,7 @@ TGOS still accepts is in §5.1. The details are in [DEVELOPMENT.md](../DEVELOPME
     fixed: Bazzite's updater app still calls the image "bazzite:stable", which belongs to the open item about Fedora's
     and Bazzite's names and logos, and it shows the date of the Bazzite base as the last update. That date is kept on
     purpose: the image's own date stays that of its base.
-  - The installer ISO is not published; only the update images go to the registry.
+  - The installer ISO of 0.1.8 is published as a release on GitHub, in three parts, since 2026-12-16 ([D-100](https://github.com/mattgrass2001-bit/tgos/blob/13a974169a5308a5f385a90b2559ca41dfb85686/docs/decisions.md#d-100)); the update images go to the registry.
 - **Open risks** are listed in [threat-model.md](threat-model.md) §5.
 
 ## 10. Reproducing our results

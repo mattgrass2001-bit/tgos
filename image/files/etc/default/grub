@@ -1,0 +1,7 @@
+# TGOS: the settings that grub2-mkconfig reads. Bazzite's `ujust regenerate-grub` and `ujust grub-timeout` (also buttons in its Portal) run it; nothing else in TGOS
+# does: the boot menu of an installation is bootupd's fixed file.
+#
+# Without this line grub2-mkconfig chooses GRUB's graphical terminal ("terminal_output gfxterm"). Since 0.1.9 the anti-cheat verdict refuses a start whose
+# measurements name it (check K-10, D-124), because GRUB can then read files that the TPM never hears about. With "console" the menu looks as it does without
+# grub2-mkconfig, and the verdict stays (KI-185, D-161). A boot menu that was made before this file existed: run `ujust regenerate-grub` once, then restart.
+GRUB_TERMINAL_OUTPUT="console"
