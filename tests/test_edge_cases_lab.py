@@ -7,6 +7,7 @@ import random
 import re
 import subprocess
 import sys
+import tarfile
 import threading
 import time
 from pathlib import Path
@@ -21,6 +22,9 @@ spec.loader.exec_module(ec)
 spec = importlib.util.spec_from_file_location("install_cases", REPO / "lab/install-cases.py")
 ic = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ic)
+spec = importlib.util.spec_from_file_location("key_cases", REPO / "lab/key-cases.py")
+kc = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(kc)
 IMAGES = {n: "sha256:" + str(i) * 64 for i, n in enumerate(("older", "good", "hang", "big", "kernel"), 1)}
 
 
@@ -35,7 +39,7 @@ def rows():
 def test_every_case_that_the_page_leaves_to_a_vm_has_a_place():
     page = {no: (where, state) for no, where, state in rows()}
     assert len(page) > 90
-    here = {no for _, numbers, *_ in [*ec.CASES.values(), *ic.CASES.values()] for no in numbers}
+    here = {no for _, numbers, *_ in [*ec.CASES.values(), *ic.CASES.values(), *kc.CASES.values()] for no in numbers}
     assert here <= set(page) and set(ec.BY_HAND) <= set(page), "a number that the page does not have"
     assert not here & set(ec.BY_HAND)
     left = {no for no, (where, state) in page.items() if "V" in where and not state.startswith(("**shown**", "**open**"))}
@@ -407,3 +411,84 @@ def test_the_typed_password_is_the_one_of_the_installation():
     places = {"bracket_left": "\u00fc", "minus": "\u00df", "slash": "-", "y": "z", "z": "y", "alt_r-q": "@", "alt_r-e": "\u20ac", "shift-g": "G"}
     password, keys = ic.GERMAN
     assert "".join(places.get(k, k) for k in keys) == password
+
+
+def test_versions_with_other_keys(tmp_path):
+    """lab/key-cases.py: each version ships its two keys in the place of TGOS's, is signed with the keys that the table names and nothing else, and has a number of its own."""
+    shop, root = kc.Shop(tmp_path), tmp_path / "root/usr/share/tgos"
+    root.mkdir(parents=True)
+    (root / "image-info.json").write_text(json.dumps({"tgos_version": "0.1.9", "update_source": "x"}))
+    config = {"created": "2026-12-01T00:00:00Z", "config": {"Labels": {"org.opencontainers.image.version": "45.1-tgos.0.1.9"}}, "rootfs": {"diff_ids": []}, "history": []}
+    shop.name("pc", shop.put(json.dumps({"schemaVersion": 2, "config": {"digest": shop.put(json.dumps(config).encode())}, "layers": []}).encode()))
+    kc.make(shop, tmp_path / "root")
+    tags, numbers = json.loads((tmp_path / "tags.json").read_text())[kc.OURS], []
+    assert tags["stable"] == shop.name("one")
+    for name, (ships, signed) in kc.VERSIONS.items():
+        digest = shop.name(name)
+        manifest = shop.json(digest)
+        numbers.append(shop.json(manifest["config"]["digest"])["config"]["Labels"]["version"])
+        with tarfile.open(shop.blobs / manifest["layers"][-1]["digest"][7:]) as t:
+            assert [t.extractfile(f).read() for f in kc.images.KEY_FILES] == [shop.public(k) for k in ships]
+        sig = tags.get(digest.replace(":", "-") + ".sig")
+        assert (sig is None) == (name == "unsigned")
+        found = ""
+        for layer in shop.json(sig)["layers"] if sig else []:
+            said = shop.blobs / layer["digest"][7:]
+            (tmp_path / "sig").write_bytes(base64.b64decode(layer["annotations"]["dev.cosignproject.cosign/signature"]))
+            for k in "ABCD":
+                (tmp_path / "pub").write_bytes(shop.public(k))
+                ok = subprocess.run(["openssl", "dgst", "-sha256", "-verify", tmp_path / "pub", "-signature", tmp_path / "sig", said], capture_output=True).returncode == 0
+                found += k if ok else ""
+            assert (json.loads(said.read_text())["critical"]["image"]["docker-manifest-digest"] == digest) == (name != "mixed-up")
+        assert found == (signed or ("C" if name == "mixed-up" else ""))
+    assert len(set(numbers)) == len(kc.VERSIONS) and numbers[0] == "45.1-tgos.0.1.10"
+
+
+@pytest.mark.parametrize("name", kc.CASES)
+def test_the_cases_of_the_keys_hold_together(name, tmp_path, monkeypatch):
+    """A PC that loads what is signed with a key it trusts, and nothing else, passes; one that loads everything does not pass the cases that have to refuse something."""
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+
+    class Shop:
+        def name(self, n):
+            return "sha256:" + str(list(kc.VERSIONS).index(n)) * 64
+
+        def public(self, k):
+            return f"key {k}\n".encode()
+
+        def json(self, digest):
+            return {"config": {"digest": digest, "Labels": {"version": "45-tgos.0.1." + digest[-1]}}}
+
+    class Keys(kc.Pc):
+        careful, now, staged, stable = True, "one", "", "one"
+
+        def serve(self, n):
+            self.stable = n
+            return self.images[n]
+
+        def load(self, n):
+            if not self.careful or set(kc.VERSIONS[self.now][0]) & set(kc.VERSIONS[n][1]):
+                self.staged = n
+
+        def ssh(self, command, timeout=900):
+            assert subprocess.run(["bash", "-n", "-c", command]).returncode == 0
+            if command == "rpm-ostree status --json":
+                return 0, json.dumps({"deployments": [{"version": "x", "container-image-reference-digest": self.images[n], "booted": n == self.now, "staged": n == self.staged}
+                                                      for n in dict.fromkeys(filter(None, (self.staged, self.now)))]})
+            if "systemctl start uupd.service" in command:
+                self.load(self.stable)
+            if m := re.search(r"bootc switch .*:(\S+) 2>&1", command):
+                self.load(self.stable if m[1] == "stable" else list(kc.VERSIONS)[int(m[1][-1])])
+            if "cat tgos-updates.pub" in command:
+                return 0, "".join(f"key {k}\n" for k in kc.VERSIONS[self.now][0]).strip()
+            return (3 if "tgos status" in command else 0), "" if command == ec.AGAIN else "Source image rejected: None of the signatures were accepted"
+
+        def restart(self):
+            self.now, self.staged = self.staged or self.now, ""
+    v = Keys(ec.Report(tmp_path / "a.txt"), Shop())
+    kc.CASES[name][0](v)
+    assert v.r.good and not v.r.bad, (tmp_path / "a.txt").read_text()
+    v = Keys(ec.Report(tmp_path / "b.txt"), Shop())
+    v.careful = False
+    kc.CASES[name][0](v)
+    assert (v.r.bad > 0) == (name not in ("the-main-key-is-lost", "an-old-key-signs-along"))

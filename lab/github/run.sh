@@ -7,7 +7,8 @@
 #   lab/github/run.sh ready TAG CASE...    what these cases need: pc or installer
 #   lab/github/run.sh cases CASE...        lab/edge-cases.py run --installed on the PC. With the word "updates" in front: the cases that load updates, which are made
 #                                          from the image and served by a registry on this machine. With "installs" in front: lab/install-cases.py with the installer;
-#                                          with "installs-0.1.8", with the published installer of that version. "on-0.1.8" in front: on a PC with that version
+#                                          with "installs-0.1.8", with the published installer of that version. "on-0.1.8" in front: on a PC with that version;
+#                                          "keys": lab/key-cases.py, on a PC whose update keys were made here
 #
 # The PC is made by lab/cloud/install-disk.sh, as on a cloud machine; its first starts are here. Nothing is uploaded, signed or published, and no secret is used.
 set -euo pipefail
@@ -70,10 +71,11 @@ image() {  # image TAG: $root is where its files are
     --add-mok 605dab50-e046-4300-abb6-3dd810dd8b23 "$root/etc/pki/akmods/certs/akmods-ublue.der"
 }
 
-pc() {
-  local root; image "$1"
+pc() {  # pc TAG [keys]: with "keys", version "one" of lab/key-cases.py, whose keys were made here
+  local root name=pc; image "$1"
+  if [[ ${2:-} == keys ]]; then step "versions with other keys"; name=one; python3 "$REPO/lab/key-cases.py" make "$STORE" "$root"; fi
   step "the installation"
-  "$REPO/lab/cloud/install-disk.sh" "$STORE" pc "$root" "$W/pc.raw"
+  "$REPO/lab/cloud/install-disk.sh" "$STORE" "$name" "$root" "$W/pc.raw"
   podman image unmount --all >/dev/null
   "$REPO/lab/vm-create.sh" tgos-dev --base "$W/pc.raw" --size 44G
   step "its first starts"
@@ -116,6 +118,7 @@ ready() {
     installs) installer "$1" ;;
     installs-*) installer "${2#installs-}" ;;
     on-*) pc "${2#on-}" ;;
+    keys) pc "$1" keys ;;
     *) pc "$1" ;;
   esac
 }
@@ -124,6 +127,11 @@ cases() {
   if [[ $1 == installs* ]]; then
     shift; step "installations: $*"
     python3 "$REPO/lab/install-cases.py" run "$@"
+    return
+  fi
+  if [[ $1 == keys ]]; then
+    shift; step "changes of keys: $*"
+    python3 "$REPO/lab/key-cases.py" run "$STORE" "$@"
     return
   fi
   [[ $1 != on-* ]] || shift

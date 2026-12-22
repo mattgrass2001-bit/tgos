@@ -57,7 +57,7 @@ AGAIN = ("systemctl show '*.service' -p Id -p NRestarts -p SubState | awk -v RS=
 AS_BEFORE = "[ \"$ro\" != 1 ] || sudo mount -o remount,bind,ro {0}"
 CASES: dict[str, tuple] = {}                               # name: (function, numbers in the list, P0?, about how long)
 
-# Cases of the list that need a VM and are neither here nor in lab/install-cases.py, and why. The page says the same (tests/test_edge_cases_lab.py compares the two).
+# Cases of the list that need a VM and are neither here nor in lab/install-cases.py or lab/key-cases.py, and why. The page says the same (tests/test_edge_cases_lab.py compares the two).
 BY_HAND = {
     "1.2": "hours of waiting; evidence/edge-cases-1.0/tools/password_prompt.py HOURS does it",
     "1.6": "the way back needs MokManager's screen: lab/mokmanager-enroll.py",
@@ -67,7 +67,6 @@ BY_HAND = {
     "2.9": "needs a VM with two network cards", "2.10": "needs both editions: lab/image-nvidia-test.sh",
     "5.1": "as 1.2", "5.5": "needs a desktop",
     "5.9": "needs a desktop",
-    "9.4": "with lab keys, a script of its own", "9.5": "as 9.4", "9.6": "as 9.4", "9.7": "as 9.4", "9.8": "as 9.4",
     "9.9": "lab/github-scripts-test.sh", "9.10": "as 9.9",
     "11.3": "two VMs, which do not fit the lab's memory at once", "11.7": "as 1.2", "11.9": "back to Bazzite: lab/image-leave-test.sh",
 }
