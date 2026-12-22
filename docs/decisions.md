@@ -2920,7 +2920,8 @@ Open decisions that only the project's owner can take are not recorded here unti
     `boot_success=0` (on PCs with fact 2's glued line GRUB never writes it) and `tgos_counted=<the trigger's id>`.
   - It does so only when an update is loaded, greenboot's trigger names it, its finalization is not locked (D-086), greenboot is not
     counting failed starts of the running version itself, and greenboot's check passed in this very start (`record`'s note of this
-    start, D-110). Anything unclear leaves GRUB's environment as it is.
+    start, D-110). Anything unclear leaves GRUB's environment as it is. *Later, 2026-12-22:* or in an earlier start, while the count that
+    began there goes on ([D-213](#d-213)).
   - `unfinalized` (D-089) clears the count together with the trigger when the update was not written into the boot menu, but only
     a count that `tgos_counted` names; greenboot's own count stays greenboot's.
   - When the count ends, GRUB starts the previous version and sets `boot_counter=-1`; greenboot sees its trigger's deployment not
