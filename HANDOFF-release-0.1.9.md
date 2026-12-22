@@ -42,6 +42,10 @@ repeat them. Delete it when 0.1.9 is released.
       graphics card's memory it says "Nothing to do").
    4. The build's log names `grub2-2.12-84.fc45`, or the SB-5 line in the notes is dropped.
    5. If PR 228 is in the build: the fallback stage attests after the new PCR 8 lines of a start with a loaded update.
+   6. A full disk's fix ([D-178](docs/decisions.md#d-178)): after a login on the installed VM, `lsattr -d ~/.cache` and
+      `sudo lsattr -d /var/lib/plasmalogin/.cache` show the attribute `C`, and `sudo ausearch -m avc -ts boot`, not filtered,
+      shows no denial for `chattr`. Expected from the image's policy (`xdm_t`, `unconfined_t`) **[UNTESTED]**. The results go to
+      the 1.0 edge-case thread.
 7. **Records:** experiment row E-286 (the release thread's block), `evidence/M5/0.1.9/`, [docs/status.md](docs/status.md), and
    the notes' placeholders.
 8. **Publishing** ([publishing a version](docs/build-and-test.md#publishing-a-version)):
@@ -62,6 +66,7 @@ repeat them. Delete it when 0.1.9 is released.
 - The IMA line (D-133): no start with `ima_policy=critical_data` is recorded on `dev` yet (lab case G of 2026-12-22).
 - The `<uuid>` line has limits that it does not name: a configuration variable in PCR 1 is still sent whole, the verifier's stored
   evidence still holds the UUIDs, and no real firmware log was tried.
+- KI-229 (full disk): keep UNIT unless step 6.6 holds; its result may raise the login screen's part to VIRTUAL.
 - KI-192's VIRTUAL level leaves out SELinux: whether it denied anything after GRUB's fallback was not recorded
   ([records](evidence/fixes/keep-version/vm/README.md)).
 - Raise a level only from the release run's own record. The build record that the notes link, `evidence/M4/0.1.9/iso/artifacts.txt`,
