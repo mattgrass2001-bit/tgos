@@ -8,9 +8,11 @@ import errno
 import fcntl
 import importlib.machinery
 import importlib.util
+import inspect
 import os
 import random
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -344,8 +346,8 @@ def test_the_objects_get_fs_verity_before_post_copy(tmp_path, capsys):
     namespaced = []
     assert m.main(root, runner, _states("missing", "enabled"), sysroot=lambda r: namespaced.append(r) or None,
                   enable=enable) == 0
-    assert log == ["config --repo=" + m.REPO, "show --property=ActiveState", "config --repo=" + m.REPO, "enable ee", "enable cc",
-                   "enable dd", "admin post-copy"], log
+    assert log[:3] + sorted(log[3:-1]) + log[-1:] == ["config --repo=" + m.REPO, "show --property=ActiveState", "config --repo=" + m.REPO, "enable cc", "enable dd",
+                                                      "enable ee", "admin post-copy"], log
     assert namespaced == [runner]
     assert "fs-verity switched on for 3 objects without the sysroot lock (0 had it, 0 skipped, 0 left without)" in capsys.readouterr().out
 
@@ -631,7 +633,10 @@ class Pc:
 
     def enable(self, dir_fd, name):
         self.at()
-        ino = os.stat(name, dir_fd=dir_fd).st_ino
+        try:
+            ino = os.stat(name, dir_fd=dir_fd).st_ino
+        except FileNotFoundError:                                          # removed after the walk had looked into its folder
+            return "skipped"
         had = ino in self.verity
         self.verity.add(ino)
         return "had" if had else "enabled"
@@ -872,6 +877,20 @@ def test_no_deployment_is_marked_too_early_whatever_happens_meanwhile(tmp_path, 
     assert all(pc.marked(c) and pc.starts(c) for c in pc.uses)
 
 
+def test_the_walk_goes_in_the_order_of_the_inodes(tmp_path):
+    """E-487: beside each other on the disk, so that btrfs writes few leaves for many files. The names are hashes and say nothing about that."""
+    base, made = tmp_path / "repo/objects", []
+    for i in range(300):
+        name = base / f"{i * 151 % 256:02x}" / (f"{i * 7919 % 1000:062x}" + ".file")
+        name.parent.mkdir(parents=True, exist_ok=True)
+        name.write_bytes(b"x")
+        made.append(name)
+    asked = []
+    counts = m.enable_objects(tmp_path / "repo", lambda fd, n: asked.append(os.stat(n, dir_fd=fd).st_ino) or "enabled", NoPace)
+    assert asked == sorted(p.stat().st_ino for p in made) and counts["enabled"] == 300
+    assert not [fd for fd in os.listdir("/proc/self/fd") if os.path.realpath(f"/proc/self/fd/{fd}").startswith(str(tmp_path))]
+
+
 # --- write-back pacing (E-269) -----------------------------------------------------------------------------------------------
 class Proc:
     """Stand-ins for /proc/self/io, /proc/meminfo, syncfs and the clock."""
@@ -1060,6 +1079,34 @@ def test_a_sync_that_took_long_makes_the_next_portion_smaller_in_that_measure():
         assert pace.portion == expected, takes
     assert pace.longest == 60.0 and [round(s, 6) for s in p.rests] == [0.0] * 4 + [1.0, 0.4, m.PACE_REST, 0.2] and abs(pace.rested - sum(p.rests)) < 1e-9
     assert pace.syncs["own"] == 8 and pace.portions == (m.PACE_LEAST, m.PACE_BYTES)
+
+
+def test_only_the_walks_own_syncs_say_how_large_a_portion_may_be():
+    """A sync for the system's Dirty writes what others wrote, or next to nothing."""
+    p = Proc(dirty=m.PACE_DIRTY, takes=0.0)
+    pace = p.pacer(3)
+    _objects(p, pace, m.PACE_EVERY)
+    assert pace.syncs["dirty"] == 1 and pace.portion == m.PACE_LEAST
+    p.mine = m.PACE_BYTES
+    _objects(p, pace, m.PACE_EVERY)
+    assert pace.syncs["own"] == 1 and pace.portion == m.PACE_LEAST * 2
+    p.sys, p.takes = m.PACE_DIRTY, 30.0
+    _objects(p, pace, m.PACE_EVERY, step=1.0)
+    assert pace.syncs["dirty"] == 2 and pace.portion == m.PACE_LEAST * 2 and p.rests[-1] == m.PACE_REST
+
+
+def test_a_clock_that_is_set_and_a_stop_during_a_rest(monkeypatch):
+    """The real clock and the real rest: setting the PC's clock must not make a sync look long, and a shutdown need not wait for a rest."""
+    real = {k: v.default for k, v in inspect.signature(m.Pacer.__init__).parameters.items()}
+    assert real["clock"] is m.time.monotonic and real["rest"] is m.time.sleep
+    code = "import importlib.machinery as i, importlib.util as u, sys; sys.dont_write_bytecode = True\n" \
+           f"l = i.SourceFileLoader('m', {str(m.__file__)!r}); m = u.module_from_spec(u.spec_from_loader('m', l)); l.exec_module(m)\n" \
+           "p = m.Pacer(0, sync=lambda fd: 0, clock=iter([15.0, 15.0]).__next__)\nprint('rests', flush=True)\np._sync('own', 0.0)"
+    child = subprocess.Popen([sys.executable, "-I", "-c", code], stdout=subprocess.PIPE, text=True)
+    assert child.stdout.readline() == "rests\n"
+    m.time.sleep(0.3)
+    child.terminate()
+    assert child.wait(3) == -15
 
 
 def test_after_its_last_sync_the_walk_does_not_rest():

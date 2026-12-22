@@ -94,7 +94,10 @@ GREENBOOT_CHECK = "greenboot-healthcheck.service"
 # whatever another program wanted on the disk for good (fsync) waited behind them: a login took 3.2 s, up to 46 s. So the walk
 # rests after each sync as long as the sync took (at most PACE_REST seconds). Its portions begin at PACE_LEAST, double after a
 # sync that took less than half of PACE_LONG, up to PACE_BYTES, and shrink in the measure in which one took longer than PACE_LONG.
-# A disk that writes 64 MiB in a quarter of a second, as a PC's SSD should, soon gets the same portions as before.
+# A disk that writes 64 MiB in a quarter of a second soon gets the same portions as before.
+# And it writes less: btrfs keeps a file's Merkle tree beside its inode, in 16 KiB leaves that many files share. In the order of the
+# names, which are hashes, every file is in a leaf of its own, and each sync writes whole leaves. In the order of the inodes
+# neighbours share them: a stand-in with 60,000 files wrote a tenth (E-487).
 PACE_BYTES = 64 << 20
 PACE_LEAST = 8 << 20
 PACE_LONG = 0.5
@@ -239,8 +242,8 @@ class Pacer:
 
 
 def enable_objects(repo: Path, enable=enable_verity, pacer=None) -> dict:
-    """Walk objects/<2 hex>/<62 hex>.file without following links, switching fs-verity on for each. The counts, and 'stop'
-    with the reason when the walk ended early; 'syncs' and the ones after it say what the pacing did."""
+    """Walk objects/<2 hex>/<62 hex>.file without following links, switching fs-verity on for each, in the order of their inodes. The
+    counts, and 'stop' with the reason when the walk ended early; 'syncs' and the ones after it say what the pacing did."""
     counts = {"enabled": 0, "had": 0, "skipped": 0, "left": 0, "stop": None, "syncs": {"own": 0, "dirty": 0, "end": 0}, "sync_s": 0.0,
               "longest_s": 0.0, "rest_s": 0.0, "portions": None, "pacing_off": None}
     try:
@@ -256,30 +259,29 @@ def _walk(repo: Path, enable, counts: dict, pacer) -> dict:
     except OSError as exc:
         counts["stop"] = f"cannot open the objects ({exc.strerror})"
         return counts
-    pace = pacer(top)
+    pace, folders, objects = pacer(top), [], []
     try:
         for sub in sorted(os.listdir(top)):
             if len(sub) != 2 or not all(c in "0123456789abcdef" for c in sub):
                 continue
             try:
-                sub_fd = os.open(sub, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=top)
+                folders.append(os.open(sub, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=top))
             except OSError as exc:                 # its files are not seen
                 counts["skipped" if exc.errno == errno.ENOENT else "left"] += 1
                 continue
-            try:
-                for name in sorted(os.listdir(sub_fd)):
-                    if not name.endswith(".file"):
-                        continue
-                    answer = enable(sub_fd, name)
-                    if answer.startswith("stop:"):
-                        counts["stop"] = answer[len("stop:"):]
-                        return counts
-                    counts[answer] += 1
-                    pace.tick()
-            finally:
-                os.close(sub_fd)
+            with os.scandir(folders[-1]) as entries:
+                objects.extend((e.inode(), e.name, folders[-1]) for e in entries if e.name.endswith(".file"))
+        for _, name, folder in sorted(objects):
+            answer = enable(folder, name)
+            if answer.startswith("stop:"):
+                counts["stop"] = answer[len("stop:"):]
+                return counts
+            counts[answer] += 1
+            pace.tick()
     finally:
         pace.finish()
+        for folder in folders:
+            os.close(folder)
         counts.update(syncs=dict(pace.syncs), sync_s=round(pace.waited, 1), longest_s=round(pace.longest, 1), rest_s=round(pace.rested, 1),
                       portions=pace.portions, pacing_off=pace.off)
         os.close(top)
