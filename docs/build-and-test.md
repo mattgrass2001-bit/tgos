@@ -507,6 +507,11 @@ commit, and the default token reads only. No rule requires a pull request
 
 As for 0.1.7 on 2026-12-10 ([record](../evidence/M4/0.1.7/github-publish.txt), E-059):
 
+The machine that runs `tools/bootfiles.py add` or `read` (with `--root` or `--registry`) needs Python's zstd module
+(`compression.zstd` in Python 3.14, or `backports.zstd`) or the `zstd` command. Since E-371 ([D-132](decisions.md#d-132)) the tool
+unpacks each kernel to compare its config file with the config inside it. Without either, it names the kernel's problem
+"neither Python's zstd module nor the zstd program is here" and adds nothing. `--registry` already needed the `zstd` command for Bazzite's layers.
+
 Before the release run builds its images, the list `data/reference/boot-files.json` must name the version for both images,
 because the list is inside the image and the unit tests of step 1 check it
 (`test_every_tested_release_is_listed_for_both_images`). On a new base, the commands of [Changing the base](#changing-the-base)
@@ -644,7 +649,9 @@ only the kernel and initramfs layers, and for a TGOS image also the layers TGOS'
 Bazzite's layers are zstd, so the `zstd` command must be installed. It checks every digest; `--root DIR` reads a mounted image instead (`podman image mount`). Both also read the kernel's
 `usr/lib/modules/<version>/config`: `add` refuses a kernel built with an initramfs, kernel parameters or a boot
 configuration of its own, because K-10's D-125 rule does not hold for it, and the image build stops on such a kernel too
-(E-254, [record](../evidence/fixes/ki150/README.md#the-build-gate-e-254)). The values of the 0.1.8 bases equal those of the
+(E-254, [record](../evidence/fixes/ki150/README.md#the-build-gate-e-254)). The file is taken only when it is the config the
+kernel carries inside, which they unpack from `vmlinuz` with Python's zstd module (3.14, or `backports.zstd`) or else the
+`zstd` command (E-371, [D-132](decisions.md#d-132)). The values of the 0.1.8 bases equal those of the
 published 0.1.8 images (E-211, [record](../evidence/fixes/boot-files/README.md)). When a version is published, add its
 release name and the published digests to the entries it uses (`add --published ghcr.io/OWNER/tgos@sha256:...`, the same
 command with the image's own reference; [Publishing a version](#publishing-a-version) step 4); `tests/test_boot_files.py` checks that every version in

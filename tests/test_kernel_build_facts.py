@@ -15,7 +15,7 @@ import sys
 
 import pytest
 
-from test_boot_files import ROOT, fake_root, ref  # noqa: E402
+from test_boot_files import ROOT, fake_root, ref, write_kernel  # noqa: E402
 from test_kernel_config_gate import GOOD, TOOL, config_of, empty_list, problems, ADD  # noqa: E402
 
 from tgos.policy import bootfiles  # noqa: E402
@@ -65,14 +65,14 @@ def test_a_kernel_without_an_option_a_check_relies_on_is_refused(key, change):
 
 def test_the_build_gate_stops_an_image_whose_kernel_lacks_the_bpf_lsm(tmp_path):
     root, entry = fake_root(tmp_path)
-    config_of(root, entry).write_text(without("CONFIG_BPF_LSM", "# CONFIG_BPF_LSM is not set"))
+    write_kernel(root, entry, without("CONFIG_BPF_LSM", "# CONFIG_BPF_LSM is not set"))
     got = bootfiles.check_image_root(root, "tgos", ref([entry]))
     assert len(got) == 1 and "K-5 needs CONFIG_BPF_LSM=y" in got[0], got
 
 
 def test_the_tool_does_not_publish_a_kernel_without_module_signing(tmp_path):
     root, entry = fake_root(tmp_path)
-    config_of(root, entry).write_text(without("CONFIG_MODULE_SIG", "# CONFIG_MODULE_SIG is not set"))
+    write_kernel(root, entry, without("CONFIG_MODULE_SIG", "# CONFIG_MODULE_SIG is not set"))
     lst = empty_list(tmp_path)
     before = lst.read_bytes()
     r = subprocess.run(TOOL + ["--file", str(lst)] + ADD + ["--root", str(root)], capture_output=True, text=True)

@@ -579,7 +579,9 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   load it again the next day; up to 0.1.7 it does (KI-55). A person who finds that a new version causes trouble runs `ujust tgos-updates
   back` (on `dev`, E-170, [D-085](decisions.md#d-085)) or uses the button on the dashboard's page Updates (on `dev`, E-310,
   [D-155](decisions.md#d-155)): the previous version becomes the next start, and the version left goes on the same list, so that later
-  versions still come.
+  versions still come. Also on `dev` (UNIT): `tgos-keep-version` pins an older version at the shutdown when an extra package or a second
+  update would push it off the PC (E-314, [D-157](decisions.md#d-157)), and after GRUB's fallback `tgos-failed-updates` makes the running version
+  the boot menu's first entry where bootc or rpm-ostree does not (E-315, [D-158](decisions.md#d-158)).
 - **Revocation** — "signed by a well-known key" also admits *old, vulnerable* signed kernels
   ([research/R3 §2.12](../research/R3-windows-platform-security-and-maa.md), SBAT cannot revoke a kernel without
   SBAT metadata). Up to 0.1.8 TGOS compares neither the kernel nor the initrd with a reference value, and it does not judge

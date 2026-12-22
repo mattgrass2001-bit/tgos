@@ -1,0 +1,236 @@
+# rehearse.sh with the real ostree 2026.4, cases 1 to 13, one after another. Two of ostree's own lines are left out (Copying /etc, Bootloader updated), and the boot id.
+# '*' runs, 'pinned' is ostree's pin. The images are small stand-ins; case 1 and 5 run without tgos-keep-version.
+v7 = sha256:22a706ae6723
+v8 = sha256:147e82faca64
+v9 = sha256:45e56db55964
+v10 = sha256:ce9ad9e64710
+
+== 1. an extra package, without tgos-keep-version
+  start of entry 0:
+    menu: v7*
+  loaded for the next start: v8
+    note: none
+  start of entry 0:
+    menu: v8* | v7
+  loaded for the next start: v8-vlc
+    note: none
+  start of entry 0:
+    menu: v8-vlc* | v8
+
+== 2. an extra package, another one, then two updates
+  start of entry 0:
+    menu: v7*
+  loaded for the next start: v8
+    note: none
+  start of entry 0:
+    menu: v8* | v7
+  loaded for the next start: v8-vlc
+    journal: <5>45.1-tgos.0.1.7 (sha256:22a706ae6723) stays on this PC (pinned), because what is loaded is the running version once more, or the running version is one that updates skip here: there would be no version left to go back to
+    note: {"format": "tgos-kept-version/1", "kept": {"5fc56d8fe0d542143c0e722d3c12567d2c9f4ea9b79b7015f684c8fa39c2f591.0": 1797905024271091179}}
+  start of entry 0:
+    menu: v8-vlc* | v8 | v7 pinned
+  loaded for the next start: v8-vlc-htop
+    ostree: Transaction complete; bootconfig swap: no; bootversion: boot.1.0, deployment count change: 0
+    note: {"format": "tgos-kept-version/1", "kept": {"5fc56d8fe0d542143c0e722d3c12567d2c9f4ea9b79b7015f684c8fa39c2f591.0": 1797905024271091179}}
+  start of entry 0:
+    menu: v8-vlc-htop* | v8-vlc | v7 pinned
+  loaded for the next start: v9
+    journal: <5>45.1-tgos.0.1.7 (sha256:22a706ae6723) is not needed any more: it leaves this PC with this restart
+    note: none
+  start of entry 0:
+    menu: v9* | v8-vlc-htop
+  loaded for the next start: v10
+    note: none
+  start of entry 0:
+    menu: v10* | v9
+
+== 3. a kernel parameter: the same commit once more
+  start of entry 0:
+    menu: v7*
+  loaded for the next start: v8
+    note: none
+  start of entry 0:
+    menu: v8* | v7
+  loaded for the next start: v8 with another parameter
+    journal: <5>45.1-tgos.0.1.7 (sha256:22a706ae6723) stays on this PC (pinned), because what is loaded is the running version once more, or the running version is one that updates skip here: there would be no version left to go back to
+    note: {"format": "tgos-kept-version/1", "kept": {"5fc56d8fe0d542143c0e722d3c12567d2c9f4ea9b79b7015f684c8fa39c2f591.0": 1797905024200546201}}
+  start of entry 0:
+    menu: v8* | v8 | v7 pinned
+
+== 4. v8 is left for v7 (as `ujust tgos-updates back` does), and v9 is loaded before the restart
+  start of entry 0:
+    menu: v7*
+  loaded for the next start: v8
+    note: none
+  start of entry 0:
+    menu: v8* | v7
+    menu: v7 | v8*
+  loaded for the next start: v9
+    journal: <5>45.1-tgos.0.1.7 (sha256:22a706ae6723) stays on this PC (pinned), because what is loaded is the running version once more, or the running version is one that updates skip here: there would be no version left to go back to
+    note: {"format": "tgos-kept-version/1", "kept": {"20c8d42abf24bcc757af310a6deabc6a67f4a648d93b0a34132a006f96d6a0f0.0": 1797905025973422594}}
+  start of entry 0:
+    menu: v9* | v7 pinned | v8
+  loaded for the next start: v10
+    journal: <5>45.1-tgos.0.1.7 (sha256:22a706ae6723) is not needed any more: it leaves this PC with this restart
+    note: none
+  start of entry 0:
+    menu: v10* | v9
+
+== 5. the same without tgos-keep-version
+  start of entry 0:
+    menu: v7*
+  loaded for the next start: v8
+    note: none
+  start of entry 0:
+    menu: v8* | v7
+    menu: v7 | v8*
+  loaded for the next start: v9
+    note: none
+  start of entry 0:
+    menu: v9* | v8
+
+== 6. a version that somebody pinned by hand counts, and its pin stays
+  start of entry 0:
+    menu: v7*
+  loaded for the next start: v8
+    note: none
+  start of entry 0:
+    menu: v8* | v7
+  Deployment 1 is now pinned
+  loaded for the next start: v8-vlc
+    note: none
+  start of entry 0:
+    menu: v8-vlc* | v8 | v7 pinned
+  loaded for the next start: v9
+    note: none
+  start of entry 0:
+    menu: v9* | v8-vlc | v7 pinned
+
+== 7. the loaded version is locked (kept out of the boot menu): nothing is pinned
+  start of entry 0:
+    menu: v7*
+  loaded for the next start: v8
+    note: none
+  start of entry 0:
+    menu: v8* | v7
+  loaded for the next start: v8-vlc
+    note: none
+  start of entry 0:
+    menu: v8* | v7
+
+== 8. /boot is too small for one more kernel: the older version is kept only as long as nothing new has to fit
+  start of entry 0:
+    menu: v7*
+  loaded for the next start: v8
+    note: none
+  start of entry 0:
+    menu: v8* | v7
+  loaded for the next start: v8-vlc
+    journal: <5>45.1-tgos.0.1.7 (sha256:22a706ae6723) stays on this PC (pinned), because what is loaded is the running version once more, or the running version is one that updates skip here: there would be no version left to go back to
+    note: {"format": "tgos-kept-version/1", "kept": {"d0ee20dc2325ace2cb9e437df9b013bca191c146c98be78bb347439e31d1c4e3.0": 1797905027923520741}}
+  start of entry 0:
+    menu: v8-vlc* | v8 | v7 pinned
+  loaded for the next start: v8-initramfs
+    journal: <5>45.1-tgos.0.1.7 (sha256:22a706ae6723) is not kept on this PC: /boot has 63 MiB free, and 64 MiB may be needed
+    note: none
+  start of entry 0:
+    menu: v8-initramfs* | v8-vlc
+
+== 9. v7 is started from the boot menu and held (its image once more, at another address): v8, which was left, is not kept
+  start of entry 0:
+    menu: v7*
+  loaded for the next start: v8
+    note: none
+  start of entry 0:
+    menu: v8* | v7
+  start of entry 1:
+    menu: v8 | v7*
+  loaded for the next start: v7-address
+    note: none
+  start of entry 0:
+    menu: v7-address* | v7
+
+== 10. the disk gets full: with nothing loaded, the kept version is removed (the program's copy here takes less than 4096 GiB free for full)
+  start of entry 0:
+    menu: v7*
+  loaded for the next start: v8
+    note: none
+  start of entry 0:
+    menu: v8* | v7
+  loaded for the next start: v8-vlc
+    journal: <5>45.1-tgos.0.1.7 (sha256:22a706ae6723) stays on this PC (pinned), because what is loaded is the running version once more, or the running version is one that updates skip here: there would be no version left to go back to
+    note: {"format": "tgos-kept-version/1", "kept": {"78e9b96651350735401bb4e184dd7e159dc3b55ba4882a8c905c90e5fb86279f.0": 1797905029436546512}}
+  start of entry 0:
+    menu: v8-vlc* | v8 | v7 pinned
+    journal: <5>45.1-tgos.0.1.7 (sha256:22a706ae6723), which TGOS kept to go back to, is removed from this PC to make room: the disk has 19 GiB free, and an update may need 4097 GiB
+    note: none
+    menu: v8-vlc* | v8
+
+== 11. a person removes TGOS's pin and sets it again: then it is the person's
+  start of entry 0:
+    menu: v7*
+  loaded for the next start: v8
+    note: none
+  start of entry 0:
+    menu: v8* | v7
+  loaded for the next start: v8-vlc
+    journal: <5>45.1-tgos.0.1.7 (sha256:22a706ae6723) stays on this PC (pinned), because what is loaded is the running version once more, or the running version is one that updates skip here: there would be no version left to go back to
+    note: {"format": "tgos-kept-version/1", "kept": {"78e9b96651350735401bb4e184dd7e159dc3b55ba4882a8c905c90e5fb86279f.0": 1797905030064546549}}
+  start of entry 0:
+    menu: v8-vlc* | v8 | v7 pinned
+  Deployment 2 is now unpinned
+  Deployment 2 is now pinned
+  loaded for the next start: v9
+    note: none
+  start of entry 0:
+    menu: v9* | v8-vlc | v7 pinned
+
+== 12. KI-192, with tgos-failed-updates record: three entries, the first one did not start, and rpm-ostree put the last one first
+  start of entry 0:
+    menu: v7*
+  loaded for the next start: v8
+    note: none
+  start of entry 0:
+    menu: v8* | v7
+  loaded for the next start: v9
+    note: none
+  start of entry 1:
+    menu: v9 | v8* | v7 pinned
+  rpm-ostree's way back from the second entry puts the third one first:
+    menu: v7 pinned | v9 | v8*
+    journal: 45.1-tgos.0.1.8 (an unknown image, sha256:147e82faca64), which GRUB started instead of the version that did not start, is the boot menu's first entry now: greenboot's own way back did not make it that (KI-192)
+    journal: version 45.1-tgos.0.1.9 (an unknown image, sha256:45e56db55964) did not finish starting on this PC (no start passed greenboot's check before the count of starts ended), and GRUB started 45.1-tgos.0.1.8 (an unknown image, sha256:147e82faca64). Updates will not load it again; the next version that is published is loaded as usual. To try it once more: sudo bootc upgrade (with local rpm-ostree changes: sudo rpm-ostree upgrade), then restart.
+    list: {
+    list:  "format": "tgos-failed-updates/1",
+    list:  "entries": [
+    list:   {
+    list:    "digest": "sha256:45e56db55964c2ea7d66590766543379f642ce975df6db1a730e5d88558ea6fa",
+    list:    "image": "",
+    list:    "version": "45.1-tgos.0.1.9",
+    list:    "failed_at": "2026-12-22T02:03:51Z",
+    list:    "came_back_to": "45.1-tgos.0.1.8",
+    list:    "greenboot": "GRUB kernel fallback detected: expected deployment 41c4bc6d11f4ebe3b05b557b3304d9df83bef415d35617e20e8a363df2e20ed9, booted x",
+    list:    "why": "count"
+    list:   }
+    list:  ]
+    list: }
+    desktop: {"format": "tgos-update-notice/1", "boot_id": "...", "kind": "count_ended", "left": "0.1.9", "now": "0.1.8"}
+    menu: v8* | v7 pinned | v9
+
+== 13. KI-192: the first extra package does not start, and bootc refuses to go back
+  start of entry 0:
+    menu: v7*
+  loaded for the next start: v8
+    note: none
+  start of entry 0:
+    menu: v8* | v7
+  loaded for the next start: v8-vlc
+    journal: <5>45.1-tgos.0.1.7 (sha256:22a706ae6723) stays on this PC (pinned), because what is loaded is the running version once more, or the running version is one that updates skip here: there would be no version left to go back to
+    note: {"format": "tgos-kept-version/1", "kept": {"659ae800a69b8c174e22095f9ea7953420e6417b5bee4761936e1dfbf0051978.0": 1797905031137242103}}
+  start of entry 1:
+    menu: v8-vlc | v8* | v7 pinned
+    journal: 45.1-tgos.0.1.8 (an unknown image, sha256:147e82faca64), which GRUB started instead of the version that did not start, is the boot menu's first entry now: greenboot's own way back did not make it that (KI-192)
+    journal: version 45.1-tgos.0.1.8 (an unknown image, sha256:147e82faca64) with other local changes did not finish starting, and GRUB started 45.1-tgos.0.1.8 (an unknown image, sha256:147e82faca64). Nothing is put on the list: the boot menu has another entry of the same image, without its last change (an extra package, a kernel parameter)
+    list: none
+    desktop: {"format": "tgos-update-notice/1", "boot_id": "...", "kind": "count_ended_unlisted", "left": "", "now": "0.1.8"}
+    menu: v8* | v8-vlc | v7 pinned

@@ -11,8 +11,9 @@
 # was checked, so none gets the capability for the rest of this boot, whatever the real root's /etc says.
 # <hex> is the SHA-256 of the deployment's .ostree.cfs, read from its content. sha256sum (coreutils) replaces the fsverity
 # program: with it, dracut refused the module in PR 130's first CI build without naming the missing program. Verity mode
-# does not check that file itself, so this measurement is what pins it. Only a failed measurement fails the unit
-# (FailureAction=reboot-force, as systemd's own barrier).
+# does not check that file itself, so this measurement is what pins it. Two things fail the unit (FailureAction=reboot-force,
+# as systemd's own barrier): a failed measurement, and a system whose init does not open, once the start's word is
+# measured (KI-152, E-372: the start would end at systemd's fallback shell, and a restart is counted).
 #
 # --graceful (measure nothing, succeed) only when the firmware has no TPM 2.0, that is no ACPI TPM2 table: then TPM-1
 # fails and the verdict is not_met anyway. Where the firmware has one, a measurement that fails stops the start, or PCR 11
@@ -27,7 +28,35 @@ TPM2_TABLE=/sys/firmware/acpi/tables/TPM2
 GRACEFUL=--graceful
 [ -e "$TPM2_TABLE" ] && GRACEFUL=
 
+# The system's init must open. After the switch systemd runs /usr/lib/systemd/systemd, then /sbin/init, and when that
+# does not exist (ENOENT) it starts /bin/sh from the system as PID 1, a root shell on the console (systemd v262,
+# do_reexecute). Kernel 7.3's overlayfs answers ENOENT when the ostree object behind a file is missing or is not a regular
+# file (lazy lowerdata lookup in ovl_open), so one deleted object would start that shell after a pinned word. Opening the
+# file here does the same lookup, and with verity=require checks the object's fs-verity digest too. The check is made
+# once, before any word, so that every word below, pinned or not, sees it (review RE372-1 of E-372).
+# A start whose init does not open is measured as unpinned and then restarted (KI-152, E-372): nothing crashes at that
+# shell, so the initrd's CrashAction=reboot (E-262) does not apply, and in a lab VM the start waited at the prompt for
+# 15 minutes (VIRTUAL). A restart is counted like any start that stops before greenboot's check (D-135), so after four
+# the PC starts the previous version. General starts keep systemd's shell: when both versions share the broken file it
+# is the last way in, and nothing is measured there.
+init_missing=""
+for init in /sysroot/usr/lib/systemd/systemd /sysroot/sbin/init; do
+    if ! [ -f "$init" ] || ! { : < "$init"; } 2> /dev/null; then
+        init_missing=$init
+        break
+    fi
+done
+
 measure() {
+    if [ -n "$init_missing" ]; then
+        local msg="tgos-measure-deployment: the system's init $init_missing does not open; measuring '$1' into PCR 11, then restarting"
+        echo "$msg"
+        # The restart throws the initrd's journal away; the kernel's log at error level reaches the console even with
+        # 'quiet', so the reason can be read there (the release thread's review).
+        { echo "<3>$msg" > /dev/kmsg; } 2> /dev/null || true
+        "$PCREXTEND" ${GRACEFUL:+"$GRACEFUL"} "$1"
+        exit 1
+    fi
     echo "tgos-measure-deployment: measuring '$1' into PCR 11${GRACEFUL:+ (no TPM 2.0 in the firmware: --graceful)}"
     exec "$PCREXTEND" ${GRACEFUL:+"$GRACEFUL"} "$1"
 }
@@ -166,17 +195,8 @@ while read -r _ _ _ _ mnt _ rest; do
 done <<< "$mountinfo"
 [ -n "$mode" ] || measure "tgos-deployment:unpinned:not-composefs"
 
-# The system's init must open. After the switch systemd runs /usr/lib/systemd/systemd, then /sbin/init, and when that
-# does not exist (ENOENT) it starts /bin/sh from the system as PID 1, a root shell on the console (systemd v262,
-# do_reexecute). Kernel 7.3's overlayfs answers ENOENT when the ostree object behind a file is missing or is not a regular
-# file (lazy lowerdata lookup in ovl_open), so one deleted object would start that shell after a pinned word. Opening the
-# file here does the same lookup, and with verity=require checks the object's fs-verity digest too.
-for init in /sysroot/usr/lib/systemd/systemd /sysroot/sbin/init; do
-    if ! [ -f "$init" ] || ! { : < "$init"; } 2> /dev/null; then
-        echo "tgos-measure-deployment: the system's init $init does not open"
-        measure "tgos-deployment:unpinned:init"
-    fi
-done
+# The system's init (checked at the top): a start whose init does not open is never measured as pinned.
+[ -z "$init_missing" ] || measure "tgos-deployment:unpinned:init"
 
 # sha256sum prints "<hex>  <file>"
 out=$(sha256sum -b < "$cfs") || measure "tgos-deployment:unpinned:digest"

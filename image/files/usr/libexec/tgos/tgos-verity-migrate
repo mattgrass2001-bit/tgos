@@ -38,6 +38,7 @@ and holds the sysroot lock, during which an update has to wait (review RP-3). Th
 Exit 0: migrated, or nothing to do, or nothing possible; 1: setting the config or post-copy failed (it runs again at the next
 start).
 """
+import ctypes
 import errno
 import fcntl
 import os
@@ -45,6 +46,7 @@ import stat
 import struct
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 REPO = "/sysroot/ostree/repo"
@@ -64,6 +66,20 @@ ENABLE_ARG = struct.pack("=IIIIQIIQ88x", 1, FS_VERITY_HASH_ALG_SHA256, 4096, 0, 
 # the request, which is the same for every object, so they end the walk too (review RE263-6).
 SKIP = (errno.ENOENT, errno.ELOOP, errno.ETXTBSY, errno.EFBIG)
 GREENBOOT_CHECK = "greenboot-healthcheck.service"
+# Write-back pacing (E-269). On btrfs, switching fs-verity on writes each object's Merkle tree into the filesystem's metadata,
+# which waits for the next commit. In lab VMs the walk left up to 445 MB dirty (E-231 step 11, VIRTUAL), and a power-profile
+# switch took 18.6 s while a remount (TuneD calls bootc) waited in its sync for that write-back. The I/O class idle does
+# nothing under the `none` scheduler. So the walk syncs its own filesystem whenever it has dirtied PACE_BYTES since the last
+# sync (its own count: /proc/self/io write_bytes, counted when a page is dirtied), or when the system's Dirty is above
+# PACE_DIRTY (at most once in PACE_GAP seconds, or four times as long as the last sync took, so that another writer's data
+# on the same filesystem cannot keep the walk syncing), and once at its end, so that post-copy, which holds the sysroot
+# lock, starts clean. Another sync then finds little to wait for. The cost: each commit writes the tree's changed leaves
+# again, so the walk writes more in all (about 30% more reached the disk in a btrfs stand-in, E-269). It looks every
+# PACE_EVERY objects.
+PACE_BYTES = 64 << 20
+PACE_DIRTY = 128 << 20
+PACE_GAP = 1.0
+PACE_EVERY = 64
 
 
 def verity_state(path) -> str:
@@ -115,23 +131,95 @@ def enable_verity(dir_fd: int, name: str) -> str:
         os.close(fd)
 
 
-def enable_objects(repo: Path, enable=enable_verity) -> dict:
-    """Walk objects/<2 hex>/<62 hex>.file without following links, switching fs-verity on for each. The counts, and 'stop'
-    with the reason when the walk ended early."""
-    counts = {"enabled": 0, "had": 0, "skipped": 0, "stop": None}
+def own_written() -> int | None:
+    """The bytes this process has dirtied (or written) so far, or None without task I/O accounting."""
     try:
-        return _walk(repo, enable, counts)
+        with open("/proc/self/io", "rb") as f:
+            for line in f:
+                if line.startswith(b"write_bytes:"):
+                    return int(line.split()[1])
+    except (OSError, ValueError, IndexError):
+        pass
+    return None
+
+
+def system_dirty() -> int | None:
+    """The system's dirty page cache in bytes (/proc/meminfo Dirty), or None."""
+    try:
+        with open("/proc/meminfo", "rb") as f:
+            for line in f:
+                if line.startswith(b"Dirty:"):
+                    return int(line.split()[1]) * 1024
+    except (OSError, ValueError, IndexError):
+        pass
+    return None
+
+
+def syncfs(fd: int) -> int:
+    """syncfs(2) on the filesystem of `fd`: 0, or the error number."""
+    libc = ctypes.CDLL(None, use_errno=True)
+    return 0 if libc.syncfs(fd) == 0 else (ctypes.get_errno() or errno.EIO)
+
+
+class Pacer:
+    """Syncs the walk's filesystem now and then (see PACE_BYTES). A sync that fails turns the pacing off; the walk goes on.
+    `syncs` counts them by reason: 'own' (the walk's bytes), 'dirty' (the system's Dirty) and 'end'."""
+
+    def __init__(self, fd: int, written=own_written, dirty=system_dirty, sync=syncfs, clock=time.monotonic) -> None:
+        self.fd, self.written, self.dirty, self.sync, self.clock = fd, written, dirty, sync, clock
+        self.base, self.last, self.gap = written(), None, PACE_GAP
+        self.objects, self.waited, self.off = 0, 0.0, None
+        self.syncs = {"own": 0, "dirty": 0, "end": 0}
+
+    def tick(self) -> None:
+        """After each object."""
+        self.objects += 1
+        if self.off or self.objects % PACE_EVERY:
+            return
+        now, mine = self.clock(), self.written()
+        if mine is not None and self.base is not None and mine - self.base >= PACE_BYTES:
+            self._sync("own", now)
+            return
+        dirty = self.dirty()
+        if dirty is not None and dirty >= PACE_DIRTY and (self.last is None or now - self.last >= self.gap):
+            self._sync("dirty", now)
+
+    def finish(self) -> None:
+        """After the walk."""
+        if not self.off and self.objects:
+            self._sync("end", self.clock())
+
+    def _sync(self, why: str, now: float) -> None:
+        err = self.sync(self.fd)
+        if err:
+            self.off = os.strerror(err)
+            return
+        self.last = self.clock()
+        self.syncs[why] += 1
+        self.waited += self.last - now
+        self.gap = max(PACE_GAP, 4 * (self.last - now))
+        self.base = self.written()
+
+
+def enable_objects(repo: Path, enable=enable_verity, pacer=None) -> dict:
+    """Walk objects/<2 hex>/<62 hex>.file without following links, switching fs-verity on for each. The counts, and 'stop'
+    with the reason when the walk ended early; 'syncs', 'sync_s' and 'pacing_off' say what the pacing did."""
+    counts = {"enabled": 0, "had": 0, "skipped": 0, "stop": None, "syncs": {"own": 0, "dirty": 0, "end": 0}, "sync_s": 0.0,
+              "pacing_off": None}
+    try:
+        return _walk(repo, enable, counts, pacer or Pacer)
     except OSError as exc:                     # reading a directory failed: post-copy still runs and decides (review RE263-4)
         counts["stop"] = f"reading the objects failed ({exc.strerror})"
         return counts
 
 
-def _walk(repo: Path, enable, counts: dict) -> dict:
+def _walk(repo: Path, enable, counts: dict, pacer) -> dict:
     try:
         top = os.open(repo / "objects", os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
     except OSError as exc:
         counts["stop"] = f"cannot open the objects ({exc.strerror})"
         return counts
+    pace = pacer(top)
     try:
         for sub in sorted(os.listdir(top)):
             if len(sub) != 2 or not all(c in "0123456789abcdef" for c in sub):
@@ -150,9 +238,12 @@ def _walk(repo: Path, enable, counts: dict) -> dict:
                         counts["stop"] = answer[len("stop:"):]
                         return counts
                     counts[answer] += 1
+                    pace.tick()
             finally:
                 os.close(sub_fd)
     finally:
+        pace.finish()
+        counts.update(syncs=dict(pace.syncs), sync_s=round(pace.waited, 1), pacing_off=pace.off)
         os.close(top)
     return counts
 
@@ -192,8 +283,8 @@ def wants_verity(value: str | None) -> bool:
     return value in ("maybe", "yes", "true", "1")
 
 
-def main(root: Path = Path("/"), runner=run, state=verity_state, sysroot=None, enable=None) -> int:
-    sysroot, enable = sysroot or writable_sysroot, enable or enable_verity
+def main(root: Path = Path("/"), runner=run, state=verity_state, sysroot=None, enable=None, pacer=None) -> int:
+    sysroot, enable, pacer = sysroot or writable_sysroot, enable or enable_verity, pacer or Pacer
     if not (root / "run/ostree-booted").exists():
         print("tgos-verity-migrate: not an ostree system; nothing to do")
         return 0
@@ -239,10 +330,14 @@ def main(root: Path = Path("/"), runner=run, state=verity_state, sysroot=None, e
         print(f"tgos-verity-migrate: {SETTING} = maybe (was {value or 'unset'})")
     why_not = sysroot(runner)
     if why_not is None:
-        counts = enable_objects(root / REPO.lstrip("/"), enable)
+        counts = enable_objects(root / REPO.lstrip("/"), enable, pacer)
         print(f"tgos-verity-migrate: fs-verity switched on for {counts['enabled']} objects without the sysroot lock "
               f"({counts['had']} had it, {counts['skipped']} skipped)"
               + (f"; stopped early: {counts['stop']}, post-copy does the rest" if counts["stop"] else ""))
+        n = counts["syncs"]
+        print(f"tgos-verity-migrate: the walk synced its filesystem {sum(n.values())} times in {counts['sync_s']} s "
+              f"({n['own']} for its own {PACE_BYTES >> 20} MiB, {n['dirty']} for the system's Dirty, {n['end']} at its end)"
+              + (f"; pacing turned off: syncfs failed ({counts['pacing_off']})" if counts["pacing_off"] else ""))
     else:
         print(f"tgos-verity-migrate: {why_not}; post-copy switches fs-verity on for every object, holding the sysroot lock")
     print("tgos-verity-migrate: ostree admin post-copy (fs-verity for any object still without it, then for each composefs "

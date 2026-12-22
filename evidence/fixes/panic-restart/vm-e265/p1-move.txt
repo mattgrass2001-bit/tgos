@@ -1,0 +1,3 @@
+/usr/lib64/systemd/libsystemd-shared-262.2-1.fc45.so: /sysroot/ostree/repo/objects/1b/b9c61e7289906f4180dde3faf41acc50765582f6ba185333972ef56655975c.file
+-rwxr-xr-x. 3 root root 6515208 Jan  1  1970 /sysroot/ostree/lab-p1-libsystemd-shared.file
+moved

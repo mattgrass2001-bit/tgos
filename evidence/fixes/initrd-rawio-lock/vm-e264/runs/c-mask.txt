@@ -1,0 +1,4 @@
+Created symlink '/etc/systemd/system/tgos-protected-hardening.service' → '/dev/null'.
+masked
+Removed '/etc/systemd/system/tgos-protected-hardening.service'.
+static

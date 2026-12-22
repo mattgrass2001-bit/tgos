@@ -1,6 +1,6 @@
 # SATA disk health before the capability lock (E-124, D-056, KI-34)
 
-**Level: UNIT, with parts tried on the development PC without root; never started at a real start.**
+**Level: UNIT, with parts tried on the development PC without root; never started at a real start when this was written** (later, on 0.1.8: see the end, E-340).
 
 Files: [planted-faults.py](planted-faults.py) (21 of 21 caught, the run is at the end of the next file), [on-the-pc.txt](on-the-pc.txt) (what was tried on the PC: the disks it would read, smartctl as the user,
 `systemd-analyze verify` with and without the options that would cycle, and the kernel source behind D-056).
@@ -32,3 +32,7 @@ kernel finishes their probing before it starts `init`).
 
 A real start in Protected Gaming Mode (VIRTUAL or PHYSICAL) with the unit; smartctl as root on a real SATA disk;
 the desktop notification; the time it adds to a start.
+
+*Later, 2026-12-22:* with 0.1.8, `tgos-disk-health` gave `ok` for a SATA disk at each of nine starts of the development PC
+(PHYSICAL, E-340, [record](../../physical/journal-starts-0.1.8-2026-12-22.md)). The desktop notification and the added time
+are still not shown.

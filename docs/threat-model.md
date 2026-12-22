@@ -549,8 +549,9 @@ Some protections depend on how the kernel was built, not on what was measured:
 They were checked for TGOS's OGC 7.3.5 kernel by reading its configuration, not by attestation. Kernel reference
 values (R10) would make them provable per release. Since E-254 the image build and `tools/bootfiles.py add` read each
 kernel's configuration and refuse a built-in initramfs, a built-in command line (`CMDLINE_BOOL`, `CMDLINE`,
-`CMDLINE_OVERRIDE`) and an embedded boot configuration, which K-10's D-125 rule needs; the configuration file is the
-kernel package's record, not read out of the kernel. Since E-255 ([D-126](decisions.md#d-126)) the same gate also needs
+`CMDLINE_OVERRIDE`) and an embedded boot configuration, which K-10's D-125 rule needs. The configuration file is the
+kernel package's record; since E-371 ([D-132](decisions.md#d-132)) it is taken only when it is byte for byte the
+configuration the kernel carries inside (`CONFIG_IKCONFIG=y`). Since E-255 ([D-126](decisions.md#d-126)) the same gate also needs
 the options that a check's PASS takes for granted: `MODULE_SIG` (K-2), `SECURITY_LOCKDOWN_LSM` and `_EARLY` (K-3),
 `SYSCTL` (K-4), `BPF_LSM` (K-5), `INTEL_IOMMU` and `AMD_IOMMU` (IO-1), `RANDOMIZE_BASE` (K-8). `IOMMU_DEFAULT_PASSTHROUGH`
 needs no gate, because IO-1 asks for an explicit `iommu.passthrough=0`.
