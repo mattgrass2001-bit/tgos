@@ -29,6 +29,8 @@ every entry there is a problem that users hit often enough for the maintainers t
   its documentation lists the fix as something the user must do. Each item gives a command that checks it on a running TGOS.
 - Problems that need a particular GPU, board or headset cannot be settled in a cloud container. They are listed below,
   under "Not done".
+- **Since E-291 (2026-12-22) the base's own files were read** for the statements marked E-291: the pinned base of 0.1.8 (45.20261207) was unpacked in a cloud container, and its own programs read the files of items 1 to 6, 10, 11, 14 and 15
+  ([record](../evidence/fixes/everyday-on-the-base/README.md)). That shows that a file is found and understood, not that the symptom goes away on a PC.
 
 ## Ranking
 
@@ -63,8 +65,8 @@ These came up in the research and need nothing from TGOS. "Seen" means TGOS has 
   of 65530). Fedora's change to 1048576 was accepted for Fedora 39 in 2023 (the page says to add the new default to `/usr/lib/sysctl.d/` and does not say that it shipped;
   [change page](https://fedoraproject.org/wiki/Changes/IncreaseVmMaxMapCount)), and Arch followed in 2024
   ([GamingOnLinux](https://www.gamingonlinux.com/2024/04/arch-linux-changes-vmmax-map-count-to-match-fedora-ubuntu-for-better-gaming); its address ends "to-match-fedora-ubuntu"). Both pages were read through a tool that summarises a page.
-  The development PC shows 2147483642 (PHYSICAL, 0.1.7 on Bazzite 45.20261125, [settings read](../evidence/physical/settings-2026-12-15.txt)), far above 65530 and above Fedora's value. What sets it was not read: it is not in systemd v262's
-  `sysctl.d/50-default.conf` (the only systemd file read), and Bazzite's `60-kernel.conf` holds one other line (below). Nothing to do. Check on a running TGOS of 0.1.8: `sysctl vm.max_map_count`. [UNTESTED]
+  The development PC shows 2147483642 (PHYSICAL, 0.1.7 on Bazzite 45.20261125, [settings read](../evidence/physical/settings-2026-12-15.txt)), far above 65530 and above Fedora's value. Two files of the
+  base of 0.1.8 set it: `/usr/lib/sysctl.d/10-map-count.conf` (1048576) and, later in the order and so the one that counts, `70-gaming.conf` (2147483642) (E-291). Nothing to do. Check on a running TGOS of 0.1.8: `sysctl vm.max_map_count`. [UNTESTED]
 - **NVIDIA does not wake from sleep** after the card's memory was not saved. The NVIDIA image loads the driver with
   `NVreg_PreserveVideoMemoryAllocations=1` (seen in the boot of the NVIDIA variant, VIRTUAL, without an NVIDIA card:
   [record](../evidence/M5/nvidia-variant-boot-0.1.1.txt)). Other sleep problems of NVIDIA cards (the "flip event timeout"
@@ -87,11 +89,11 @@ These came up in the research and need nothing from TGOS. "Seen" means TGOS has 
 - **Shutdown that waits 90 seconds for a service** ("a stop job is running"). Fedora's change for Fedora 38 cut the wait to 45 seconds
   ([change page](https://fedoraproject.org/wiki/Changes/Shorter_Shutdown_Timer)); a Fedora forum thread is titled "45 second timeout at shutdown". Bazzite goes further: its source has
   `etc/systemd/system.conf.d/timeout.conf` in the desktop build with `DefaultTimeoutStopSec=15s`
-  ([file](https://raw.githubusercontent.com/ublue-os/bazzite/main/system_files/desktop/shared/etc/systemd/system.conf.d/timeout.conf), read on 2026-12-15 on the `main` branch, as the second audit also read it; the pinned base was not read).
+  ([file](https://raw.githubusercontent.com/ublue-os/bazzite/main/system_files/desktop/shared/etc/systemd/system.conf.d/timeout.conf), read on 2026-12-15 on the `main` branch, as the second audit also read it; the pinned base of 0.1.8 has the file with that line, E-291).
   Nothing to do, except that a unit with its own longer limit keeps it: `uupd` and `uupd-manual` have 600 s and `tgos-bootentries-finalize` 2 minutes, on purpose
   (`image/files/usr/lib/systemd/system/`). Check on a running TGOS: `systemctl show -p DefaultTimeoutStopUSec`. [UNTESTED]
 - **The file indexer (Baloo) reading the whole home folder.** Fedora's package narrows the default folders to Documents, Music, Pictures, Videos and Downloads (a participant in
-  [KDE's forum](https://discuss.kde.org/t/discussion-on-baloo-defaults/39526); their role is not named there). The base was not read.
+  [KDE's forum](https://discuss.kde.org/t/discussion-on-baloo-defaults/39526); their role is not named there). Bazzite goes further: its `baloofilerc` excludes the whole home folder (`exclude folders[$e]=$HOME`, `usr/share/kde-settings/kde-profile/default/xdg/` in the base, E-291).
 - **A PlayStation controller's touchpad that moves the desktop pointer.** Handled in Steam, as far as one forum answer says; not known elsewhere (KI-77, c). Bazzite's build script installs the package `ds-inhibit` and enables `ds-inhibit.service` in the desktop build
   (`build_files/bazzite/07-install-packages.sh` and `12-finalize.sh` on the `main` branch, read on 2026-12-15). TGOS has seen it: the package is in the base's list of packages
   ([manifest](../evidence/fixes/real-pc/base/prover/logs/desktop-manifest.json)) and a process `ds-inhibit` runs in the runtime checks of 0.1.3 to 0.1.5 (VIRTUAL, for example
@@ -110,6 +112,9 @@ These came up in the research and need nothing from TGOS. "Seen" means TGOS has 
   sandboxed and sees every folder the person can. Heroic is a Flatpak if the person installs it from Flathub; its manifest opens `/run/media`, `/mnt`, `/media`, `~/Games/Heroic`, Documents and Desktop
   ([manifest](https://raw.githubusercontent.com/flathub/com.heroicgameslauncher.hgl/master/com.heroicgameslauncher.hgl.yml), read on 2026-12-15). A drive mounted somewhere else (say `/games`) is not visible to it:
   `flatpak override --user --filesystem=/games com.heroicgameslauncher.hgl`. Check: `flatpak info --show-permissions com.heroicgameslauncher.hgl`. [UNTESTED] Steam is another case ([item 12](#12-a-game-drive-that-is-not-mounted-read-only-without-permission-or-full)).
+- **Games and programs cannot tell Discord what a person does (Rich Presence), because its Flatpak keeps the socket to itself.** Flathub's page asks for a link made by hand ([below](#needs-hardware-or-work-upstream)). Bazzite puts it in the settings of every
+  new account (`/etc/skel/.config/user-tmpfiles.d/discord-rpc.conf`, E-291). An account that is older than that file does not get it; then copy the file to `~/.config/user-tmpfiles.d/` and log in again. [UNTESTED]
+- **`switcherooctl launch %command%` from guides for laptops with two graphics cards.** Bazzite's `/usr/bin/switcherooctl` is a script that says it was replaced by `cardwire` and starts the program with `cardwire launch` (E-291, read, not run).
 - **A slowdown from the kernel's split-lock handling.** Unless `kernel.split_lock_mitigate` is 0, the kernel makes a program that does a split lock wait and lets one core at a time do it; the kernel's text adds that 0 "will also
   increase system exposure to denial of service attacks from split lock users" ([sysctl text](https://github.com/torvalds/linux/blob/master/Documentation/admin-guide/sysctl/kernel.rst)). A player on Fedora 44 reports 60 to 80
   jittery frames per second in The Division 2 that rose "to the 180's" with `sudo sysctl -w kernel.split_lock_mitigate=0` (one poster, no logs, nobody else tried it: [thread](https://discussion.fedoraproject.org/t/poor-performance-in-just-one-game/197907)). Bazzite already sets it:
@@ -133,13 +138,14 @@ a time; the table above says which are in.
   (plasma-keyboard 6.7.6) says the switch also stops a stuck-key fault
   ([bug 529307](http://www.mail-archive.com/kde-bugs-dist@kde.org/msg1235675.html)).
   The base has the component: its package list of 0.1.8 holds `plasma-keyboard` 6.8.4 next to `plasma-workspace` 6.8.4
-  ([list](../evidence/M4/0.1.8/base/logs/compare/rpm-new-desktop.txt)). Whether the pop-up is still on by default in 6.8.x was not read.
+  ([list](../evidence/M4/0.1.8/base/logs/compare/rpm-new-desktop.txt)). The pop-up is still on by default there: the program's own list of settings
+  (`usr/share/config.kcfg/plasmakeyboardsettings.kcfg` in the base) has `diacriticsPopupEnabled` with the default `true` (E-291).
 - **The fix.** `image/files/etc/xdg/plasmakeyboardrc` sets `diacriticsPopupEnabled=false` in `[General]`. That is the
   key that the settings page writes when the box is cleared, in `~/.config/plasmakeyboardrc` (read from the same two
   sources above). `/etc/xdg` is the system-wide default of KDE's configuration, and the person's own file wins over it.
   The file does not lock the key. That the settings page writes an explicit `true` when someone turns the pop-up back
   on, and so overrides the system default, is how KDE's configuration classes behave in general; it was not checked
-  for this component. [UNTESTED]
+  for this component. [UNTESTED] Seen with the base's own `kreadconfig6` and `kwriteconfig6` (E-291): with TGOS's file the value is `false` for a person who set nothing, and a `true` in the person's own file wins.
 - **Not covered.** The login screen has its own copy of the setting (Plasma Login Manager's home), which a game does not see.
 - **Check on a running TGOS.** `kreadconfig6 --file plasmakeyboardrc --group General --key diacriticsPopupEnabled`
   prints `false`; hold a letter key in a text field: no pop-up. [UNTESTED]
@@ -161,6 +167,7 @@ a time; the table above says which are in.
   program.
 - **Risk.** If a person layers the real `gamemode` package with `rpm-ostree`, this file may collide with the package's own
   `/usr/bin/gamemoderun`; Bazzite does not support layering it. [UNTESTED]
+- **Seen in the base (E-291).** The base has no `gamemoderun`. With TGOS's file a program runs under the base's own bash and its exit status is kept.
 - **Check on a running TGOS.** Put `gamemoderun %command%` in a game's launch options: it starts.
 - **Test.** `tests/test_gamemoderun_shim.py` runs the script, and runs build.sh's install loop against a fake base with and
   without a `gamemoderun`.
@@ -186,6 +193,7 @@ a time; the table above says which are in.
 - **Not known.** Whether Steam overrides the Mesa value for the games it starts was not found (the page above names only the NVIDIA variable). The default matters most for
   games started by other launchers and for NVIDIA's cache. Flatpak passes the caller's environment on to an app unless `--clear-env` is given
   ([manual of `flatpak run`](https://github.com/flatpak/flatpak/blob/main/doc/flatpak-run.xml), read on 2026-12-15), so these variables should reach a launcher that is a Flatpak and was started from the session; that was not tried. [UNTESTED]
+- **Seen with the base's systemd (E-291).** Its generator for a person's session prints both variables with these values.
 - **Check on a running TGOS.** `systemctl --user show-environment | grep -E 'MESA_SHADER|__GL_SHADER'` after a login.
   [UNTESTED]
 - **Test.** `tests/test_shader_and_wifi_defaults.py`.
@@ -199,6 +207,7 @@ a time; the table above says which are in.
   (disabled) as the default of every connection that sets nothing itself.
 - **Cost.** A laptop on battery uses a little more power. A person who wants power saving back writes a file of the same
   name in `/etc/NetworkManager/conf.d/` with `wifi.powersave = 3`, or sets it for one connection in the network settings.
+- **Seen with the base's NetworkManager (E-291).** `NetworkManager --print-config` has no `wifi.powersave` without TGOS's file, so the base sets none, and `wifi.powersave=2` with it.
 - **Check on a running TGOS.** `NetworkManager --print-config` shows `wifi.powersave=2` in `[connection]`; after a
   connection is up, `iw dev <name> get power_save` says `off`. [UNTESTED]
 - **Test.** `tests/test_shader_and_wifi_defaults.py`.
@@ -230,6 +239,7 @@ a time; the table above says which are in.
   one gets another with `hostnamectl set-hostname`. Someone who wants the old behaviour writes a file of the same name in
   `/etc/NetworkManager/conf.d` with `hostname-mode=default`.
 - **Not done.** Writing a static name at install (the installer could ask for one) is a bigger change and needs a VM.
+- **Seen with the base's NetworkManager (E-291).** `NetworkManager --print-config` shows `hostname-mode=none` in `[main]` with TGOS's file and nothing without it.
 - **Check on a running TGOS.** `NetworkManager --print-config` shows `hostname-mode=none` in `[main]`; `hostnamectl` shows
   the same transient name for a whole session, and a renewed lease does not change it. [UNTESTED]
 - **Test.** `tests/test_hostname_default.py` reads the file and models NetworkManager's rules for shadowing and order, so a
@@ -245,7 +255,7 @@ Three complaints have a fix that gives something up, so they are not defaults of
 - Turning a tweak off removes only a file whose whole text is what the helper writes. A file of the same name that somebody else made or edited (also one that has the helper's mark), a link (a settings manager can make one; also as a folder
   above the file), and anything that is not a plain file are never changed or removed. The settings folder itself may be a link.
 - The recipe refuses to run as root, because the files would go into root's settings.
-- Everything the helper writes is [UNTESTED] on a PC: no WirePlumber or KWin has read these files. The checks below say how to see it.
+- Everything the helper writes is [UNTESTED] on a PC. The base's own WirePlumber read the two sound files, on a made-up device, and systemd's generator the third (E-291, [record](../evidence/fixes/everyday-on-the-base/README.md)); KWin did not run. The checks below say how to see it.
 
 ### 6. A Bluetooth headset drops to low-quality sound
 
@@ -257,7 +267,7 @@ Three complaints have a fix that gives something up, so they are not defaults of
 - **The tweak `bluetooth-headset`.** `~/.config/wireplumber/wireplumber.conf.d/60-tgos-bluetooth-keep-quality.conf` sets `bluetooth.autoswitch-to-headset-profile = false` in `wireplumber.settings`. The headset stays in the music profile.
 - **Cost.** In the music profile the headset offers no microphone. A person who needs the headset's own microphone chooses the call profile by hand in the sound settings, or uses another microphone.
 - **Not known.** The thread on Fedora Discussion edits WirePlumber's system file instead; its first poster writes that they "managed to change the wireplumber config to disable this 'feature'" and gives no further result, and the one reply says it could not be tested.
-  The form used here is WirePlumber's own for settings in a fragment ([its documentation](https://pipewire.pages.freedesktop.org/wireplumber/daemon/configuration/modifying_configuration.html) shows it for another setting). The WirePlumber of the base was not read; fragments need version 0.5.
+  The form used here is WirePlumber's own for settings in a fragment ([its documentation](https://pipewire.pages.freedesktop.org/wireplumber/daemon/configuration/modifying_configuration.html) shows it for another setting). The base has WirePlumber 0.5.18, and with this file its `wpctl settings` shows the setting as `false`, without it as `true` (E-291; no headset).
   A value saved earlier with `wpctl settings --save` may win over a fragment (not checked). The setting for a single device (`bluetooth.disable-autoswitch` in `monitor.bluez.rules`) was not used.
 - **Check on a running TGOS.** After `systemctl --user restart wireplumber`, `wpctl settings` lists `bluetooth.autoswitch-to-headset-profile` as `false`; then open a game or a recorder with a headset connected: the profile stays. [UNTESTED]
 - **Test.** `tests/test_everyday_tweaks.py`.
@@ -270,6 +280,7 @@ Three complaints have a fix that gives something up, so they are not defaults of
   ([ALSA configuration](https://pipewire.pages.freedesktop.org/wireplumber/daemon/configuration/alsa.html)). A summary of Bazzite's repository that was not checked against it says that Bazzite ships such a rule for its Steam Deck images only.
 - **The tweak `sound-idle`.** `~/.config/wireplumber/wireplumber.conf.d/60-tgos-sound-no-idle-suspend.conf` adds a rule to `monitor.alsa.rules` that matches the nodes `~alsa_output.*` and `~alsa_input.*` and sets `session.suspend-timeout-seconds = 0`.
 - **Cost.** The devices stay awake and busy while the session runs: a little more power. Devices that are not ALSA nodes (Bluetooth, for example) are not changed.
+- **Seen with the base's WirePlumber (E-291).** A made-up device that played a sound was `suspended` 7 seconds after its end without the file, and still `idle` after 10 seconds with it. So the 5 seconds are the base's default on the desktop image too.
 - **Not every pop.** A poster on a [Manjaro thread](https://forum.manjaro.org/t/how-to-configure-pipewire-to-stop-speaker-continiously-popping-before-first-sound-played/145524) set the same timeout to 0 (in WirePlumber 0.4's Lua file) and
   still had a pop every second until the first sound played after login; a second file of the same kind did not help either, and the thread has no answer. So this tweak does not cure every pop.
   What was set there is the old file format; whether the new one behaves differently was not shown.
@@ -282,6 +293,7 @@ Three complaints have a fix that gives something up, so they are not defaults of
   ([page](https://docs.bazzite.gg/General/issues_and_resolutions/index.html)).
 - **The tweak `software-cursor`.** `~/.config/environment.d/99-tgos-software-cursor.conf` has the same line. KWin then draws the cursor itself.
 - **Cost.** It may use more power. It helps only the people whose cursor misbehaves, which is why it is not a default.
+- **Seen with the base's systemd (E-291).** Its generator for a person's session prints the variable while the tweak is on. KWin was not run.
 - **Check on a running TGOS.** After the next login, `systemctl --user show-environment | grep KWIN_FORCE_SW_CURSOR` prints `KWIN_FORCE_SW_CURSOR=1`. That the cursor stops flickering needs the affected card. [UNTESTED]
 - **Test.** `tests/test_everyday_tweaks.py`.
 
@@ -354,6 +366,7 @@ folder where games are kept. The helper is `image/files/usr/libexec/tgos/tgos-ga
   This is a default although it gives something up (D-050): what goes is the stack trace of the biggest crashes, which a player rarely needs (not measured), and the way back is one file. Storage, compression and the other limits are not touched.
   The way back: a file of the same name (or an empty one) in `/etc/systemd/coredump.conf.d`. A developer who needs the stack of a big program raises the limit that way for the run.
 - **Not known.** That this removes the freeze (the thread's cause is not known, and on the development PC a running Vulkan program did not stall during a dump, with or without the limit, but the desktop was not watched), how a dump of more than 4 GiB or one on a smaller PC behaves, and how often a cut core matters. The file itself was not booted on a PC. [UNTESTED]
+- **Seen with the base's systemd (E-291).** `systemd-analyze cat-config systemd/coredump.conf` lists the file, and no other file of the base sets a limit.
 - **Check on a running TGOS.** `systemd-analyze cat-config systemd/coredump.conf` lists the file; `coredumpctl list` and `du -sh /var/lib/systemd/coredump` show what a crash left; after a crash of a big program `journalctl -t systemd-coredump -o verbose | grep COREDUMP_TRUNCATED` shows `COREDUMP_TRUNCATED=1` when the limit worked. [UNTESTED]
 - **Test.** `tests/test_coredump_limit.py` (the file is read byte by byte, and the real `systemd-analyze` is asked which files it reads for the whole image tree), [record](../evidence/fixes/memory-and-cores/README.md).
 
@@ -418,10 +431,11 @@ each program does was read in its sources, not run. [UNTESTED]
   was set to `performance` that way; [E-125](../DEVELOPMENT.md), [settings read on the PC](../evidence/physical/settings-2026-12-15.txt)). That read lists `tuned-adm` and `busctl` and no `powerprofilesctl`, and
   TuneD's spec file lists no `powerprofilesctl` in its `ppd` package ([`tuned.spec`](https://raw.githubusercontent.com/redhat-performance/tuned/master/tuned.spec), `%files ppd`, read on 2026-12-15). A first version of this file held
   the profile with `powerprofilesctl launch` when it was there and otherwise started the game. An independent reviewer pointed out that tuned-ppd's `HoldProfile` calls `switch_profile`, which sets TuneD's own profile
-  (`tuned/ppd/controller.py`, read again on 2026-12-15): even the trial hold would change TuneD's profile twice before the real hold, for a client that is probably not there. Whether a profile makes any game faster is not shown
+  (`tuned/ppd/controller.py`, read again on 2026-12-15): even the trial hold would change TuneD's profile twice before the real hold, for a client that is not there (E-291: the base of 0.1.8 has no `powerprofilesctl`). Whether a profile makes any game faster is not shown
   either (CachyOS's own forum has [a thread that asks](https://discuss.cachyos.org/t/what-does-setting-the-power-profile-accomplish-in-game-performance-script/27545)). So the stand-in only keeps the launch from
   failing. [UNTESTED] on a PC.
 - **What it leaves out.** CachyOS's hold of the profile, and its `systemd-inhibit`, which keeps the screen from locking during the game.
+- **Seen in the base (E-291).** The base has no `game-performance`. With TGOS's file a program runs under the base's own bash and its exit status is kept.
 - **Check on a running TGOS.** Put `game-performance %command%` in a game's launch options: it starts, and the Steam log shows the note.
 - **Test.** `tests/test_game_performance_shim.py` runs the script, and runs build.sh's install loop against a fake base with and without a `game-performance` and a `gamemoderun`.
 
@@ -516,6 +530,20 @@ Both items are defaults of the image. For both, the base's own programs were run
   without the pop. [UNTESTED]
 - **Test.** `tests/test_everyday_sound.py`; the build stops if a later base changes these profiles or the settings that use them (`image/build/sound-profiles.py`).
 
+## Settings that KDE already has
+
+Two complaints that people bring from Windows have a switch in System Settings. TGOS changes neither by itself and has no `ujust` tweak for them: the switch is one click, and a tweak would have to edit a file that KDE writes too
+([D-147](decisions.md#d-147)). The names are from the base's Plasma 6.8.4 (E-291); nobody has clicked through them on a TGOS. [UNTESTED]
+
+- **The mouse feels different from Windows, or speeds up when it is moved fast** (threads: [Universal Blue](https://universal-blue.discourse.group/t/why-is-mouse-acceleration-enabled-by-default/10954),
+  [Fedora](https://discussion.fedoraproject.org/t/mouse-pointer-acceleration-defaults-under-plasma-wayland-on-install/179313)). System Settings, Mouse: turn off "Enable pointer acceleration". It counts for one mouse at a time (KWin stores it by the
+  mouse's name and ids), so do it again for a new mouse.
+- **Push-to-talk works in Discord's window but not in the game.** On Wayland a program hears keys only while it is in front. For programs that run through XWayland KWin passes on the modifier keys and combinations with them, not mouse buttons
+  (`kwin.kcfg`: `XwaylandEavesdrops` is `Combinations`, `XwaylandEavesdropsMouse` is `false`). System Settings, Legacy X11 App Support: "Listening for mouse buttons: Allowed" lets a side button work (KDE calls it "Moderate security"; it fixed it for
+  one poster, and not the middle button for another: [CachyOS forum](https://discuss.cachyos.org/t/wayland-global-hotkeys-for-ptt-and-the-middle-mouse-button/13437)). The simplest way that changes nothing: use Ctrl, Alt or Shift as the
+  push-to-talk key. "Always allowed" for keystrokes lets every such program read what is typed in any other; KDE's own text there warns of stolen passwords, so do not use it. None of this reaches a Discord that runs as a Wayland program: these
+  settings are for X11 programs only.
+
 ## Not done
 
 (Items A and B, the Bluetooth headset and the Windows drive, are now items 6 and 7 above. The letters C and D stay as they were, because other pages link to them.)
@@ -550,10 +578,9 @@ Bazzite's issue tracker, Reddit and other forums were not searched. In neither t
 ([June 2024](https://universal-blue.discourse.group/t/nvidia-optimus-wont-work-with-steam-games/2347), no fix confirmed; [December 2024 to July 2025](https://universal-blue.discourse.group/t/nvidia-gpu-not-being-used-bazzite-41-nvidia-edition/5907)).
 The answers there were the "Run using dedicated graphics card" option of the shortcut, `switcherooctl`, the variables `__NV_PRIME_RENDER_OFFLOAD=1`, `__GLX_VENDOR_LIBRARY_NAME=nvidia` and `__VK_LAYER_NV_optimus=NVIDIA_only` in the launch options or in
 `~/.config/environment.d`, and, for the one fix that a second user confirmed, enrolling the NVIDIA driver's signing key for Secure Boot (how TGOS handles that key: [install-and-recovery.md](install-and-recovery.md)).
-The base's package lists of 0.1.8 (desktop and NVIDIA) have no package whose name holds `prime`, `switcheroo` or `optimus`
-([desktop list](../evidence/M4/0.1.8/base/logs/compare/rpm-new-desktop.txt), [NVIDIA list](../evidence/M4/0.1.8/base/logs/compare/rpm-new-nvidia.txt), searched by name). That does not show that `prime-run` or `switcherooctl` is absent,
-because Bazzite also copies scripts into the image that no package list shows, and it leaves open whether the shortcut option and `switcherooctl` work on the base at all (KDE's option is understood to use the service `switcheroo-control`, from memory and not read here, and the lists do not name it).
-If they do not, `switcherooctl` is itself a command from guides that the image lacks. Check on a running TGOS: `command -v prime-run switcherooctl`, `systemctl status switcheroo-control`. [UNTESTED]
+In the base of 0.1.8 (desktop, read on 2026-12-22, E-291) there is no `prime-run`. `switcherooctl` is there, as Bazzite's own script that hands over to `cardwire` ([above](#already-handled-by-the-base-or-by-fedora)); `cardwired.service` is
+enabled and there is no `switcheroo-control.service`. Whether the shortcut option works with `cardwire` was not tried. The NVIDIA base's files were not read; its package list has no package whose name holds `prime`, `switcheroo` or `optimus` either
+([list](../evidence/M4/0.1.8/base/logs/compare/rpm-new-nvidia.txt)). Check on a running TGOS: `command -v prime-run switcherooctl`, `systemctl status cardwired`. [UNTESTED]
 A `prime-run` would not have helped the people in those threads, and it could break OpenGL on a PC where it is pasted by mistake, so none was written.
 
 ### Needs hardware or work upstream
@@ -572,7 +599,7 @@ A `prime-run` would not have helped the people in those threads, and it could br
   ([GamingOnLinux](https://www.gamingonlinux.com/2025/01/Discord-screen-sharing-with-audio-on-linux-wayland-is-officially-here/)); what the Flatpak does today was not checked. The Flathub page of Discord says that Wayland is
   on by default since Discord 0.0.94 (2025-05-05), that the Flatpak cannot scan running programs to show the game being played ("no workaround or solution"), and that Rich Presence needs a link made by hand
   (`ln -sf $XDG_RUNTIME_DIR/{app/com.discordapp.Discord,}/discord-ipc-0`, or a user tmpfiles line; [Flathub page](https://github.com/flathub/com.discordapp.Discord), [its wiki](https://github.com/flathub/com.discordapp.Discord/wiki/Rich-Precense-(discord-rpc))).
-  Those are the app's and the sandbox's limits, and the link alone does not show a Steam game as the "playing" status, so the image does nothing. [UNTESTED] on TGOS.
+  Those are the app's and the sandbox's limits, and the link alone does not show a Steam game as the "playing" status, so TGOS adds nothing. Bazzite makes the link for new accounts ([above](#already-handled-by-the-base-or-by-fedora), E-291). [UNTESTED] on TGOS.
 - An Xbox controller that loops on Bluetooth: it needs a firmware update from Windows.
 - Windows' Fast Startup that locks the network or the drives: the fix is in Windows.
 - A crackling or popping sound that item 10 does not cure, mostly in Wine and Proton games. The threads read name different causes and cures, and in none did a second person confirm one:
@@ -584,7 +611,7 @@ A `prime-run` would not have helped the people in those threads, and it could br
   of them adds delay. What a run needs: `pw-top` and `pw-metadata -n settings` while it crackles, the governor and `energy_performance_preference` of the processor, and the same game with one change at a time.
 - A system that freezes when memory runs out. What ships, as far as it could be read: the base's service `systemd-oomd` with Fedora's configuration (a Bazzite maintainer in
   [a forum thread](https://universal-blue.discourse.group/t/bug-report-bazzite-does-not-handle-oom-properly/11911)), swap on zram made by `zram-generator` (a maintainer says, in
-  [issue 3409](https://github.com/ublue-os/bazzite/issues/3409), that he raised its size from RAM/4 to RAM/2, each up to 4096 MB, and that a swap file will not be considered there; Bazzite's [guide](https://docs.bazzite.gg/Advanced/swapfile/) tells a person how to make one; a commit named on that page speaks of a cap of 16 GB, so the size on a 32 GB PC is not clear), and `dmemcg-booster` (the build script enables it).
+  [issue 3409](https://github.com/ublue-os/bazzite/issues/3409), that he raised its size from RAM/4 to RAM/2, each up to 4096 MB, and that a swap file will not be considered there; Bazzite's [guide](https://docs.bazzite.gg/Advanced/swapfile/) tells a person how to make one; the base of 0.1.8 has `zram-size = min(ram / 2, 16384)`, so 16 GB at most, E-291), and `dmemcg-booster` (the build script enables it).
   TGOS has seen both units start in a VM run of 2026-12-02 (VIRTUAL, console lines 1094 and 1111 of [boot-009-general.log](../evidence/M7/run-20261202-r2/serial/boot-009-general.log)).
   **The values on the development PC (E-118, PHYSICAL, read only, [record](../evidence/physical/ki77-2026-12-16/README.md)):** `systemd-oomd` watches `system.slice` and every slice of the user's session and acts when a slice's
   full memory stall stays above 80 % for 20 s; it then kills one app's scope below that slice, the one whose memory is being reclaimed fastest (systemd's source, by the research). No unit kills on swap use (Fedora removed that in 2022;

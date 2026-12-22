@@ -153,6 +153,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-135](#d-135) | TGOS counts the next starts of the running version at every shutdown with nothing loaded, so that GRUB starts the previous version after four starts that stop before greenboot's check (a Protected Gaming Mode start that cannot check its files) | accepted; UNIT; a VM run pending | 2026-12-16 |
 | [D-145](#d-145) | On mains power TGOS keeps the PC's analog sound chip awake with a script that Bazzite's TuneD profiles include; no profile name of TGOS's own is saved in `/etc`, and HDMI chips are left out | accepted; UNIT, and the base's own TuneD on made-up chips | 2026-12-22 |
 | [D-146](#d-146) | A PlayStation controller's sound devices get a lower priority than every other one; they are not hidden or switched off | accepted; UNIT, and the base's own WirePlumber with made-up devices | 2026-12-22 |
+| [D-147](#d-147) | Mouse acceleration and push-to-talk outside the window stay as KDE sets them; the page says where the switches are, and there is no `ujust` tweak | accepted; the files read in the base | 2026-12-22 |
 | [D-160](#d-160) | A disk or partition gets 90 s to appear at the start, systemd's own default, instead of Fedora's 45 s | accepted; UNIT | 2026-12-22 |
 | [D-161](#d-161) | TGOS ships `/etc/default/grub` with one line, so that a boot menu written by Bazzite's own commands does not name `gfxterm` and keeps the verdict | accepted; UNIT | 2026-12-22 |
 
@@ -4440,6 +4441,23 @@ Open decisions that only the project's owner can take are not recorded here unti
   3. Raise the mainboard's and the monitor's priority. That would also put them above a USB headset, which people expect to take over.
 - **Consequences:** a person who wants the sound on the controller chooses it once in the sound settings, and WirePlumber keeps that. A choice that was stored before the update stays, so a PC on which the controller was once chosen is not changed.
 - **Evidence:** E-290, [tests/test_everyday_sound.py](../tests/test_everyday_sound.py), [record](../evidence/fixes/everyday-sound/README.md).
+
+### D-147
+
+**Mouse acceleration and push-to-talk outside the window are explained, not changed (2026-12-22)**
+
+- **Status:** accepted. The names, the defaults and KDE's warnings were read in the base's Plasma 6.8.4 (E-291). Nobody has used the switches on a TGOS: **[UNTESTED]**.
+- **Context:** people who come from Windows ask why the mouse speeds up when it is moved fast, and why push-to-talk works in Discord's window but not in the game. Both follow from KDE's defaults, which the base does not change, and System Settings has a
+  switch for each ([linux-annoyances.md](linux-annoyances.md#settings-that-kde-already-has)).
+- **Decision:** TGOS keeps KDE's defaults and adds no `ujust tgos-tweaks` entry. The annoyances page names the switch, what it costs, and the way that needs no change (a modifier key for push-to-talk).
+- **Rejected alternatives:**
+  1. A default of no acceleration in the image. It is a matter of taste, it also reaches people with a touchpad or an office mouse, and KWin keeps the setting for each device in the person's own file.
+  2. An opt-in tweak for either, as [D-050](#d-050) made three. Those are files of their own that one command puts there and takes away. These settings live in KDE's shared files (`kcminputrc`, `kwinrc`), which System Settings writes too, so the
+     tweak would have to edit a file that is not TGOS's and could not take back exactly what it did.
+  3. Letting X11 programs hear all keys or the mouse buttons by default. KDE's own text says that listening to all keys can let malicious software steal passwords, and calls the mouse buttons "Moderate security". A system that is about trust does not
+     loosen that for everybody.
+- **Consequences:** a person has to find the page or the switch. If many ask, the login notice or the dashboard could link to it.
+- **Evidence:** E-291, [record](../evidence/fixes/everyday-on-the-base/README.md).
 
 ### D-160
 

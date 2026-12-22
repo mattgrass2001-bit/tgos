@@ -1,0 +1,108 @@
+== the base: '45.20261207'
+=== base
+-- item 1: Plasma Keyboard's pop-up, read as a Plasma session reads its settings (env.sh of the base sets XDG_CONFIG_DIRS)
+   default in the program's own list: <default>true</default>
+   kreadconfig6: [no file sets it]
+   after the person turned it on (kwriteconfig6 true): [true]
+-- items 3 and 11: the variables of a person's session (systemd's own generator)
+-- items 4 and 5: NetworkManager --print-config
+   [main]
+   [connection-disable-wifi-scan-rand-mac-address]
+   [connection-24-clat-auto]
+   [connection.22-wifi-mac-addr]
+-- item 14: systemd-coredump's settings
+   # /usr/lib/systemd/coredump.conf
+   # /etc/ if the original file is shipped in /usr/), or by creating "drop-ins" in
+-- items 2, 9 and 15: commands from guides
+   gamemoderun: not there
+   game-performance: not there
+   prime-run: not there
+   powerprofilesctl: not there
+-- already handled: what the last file in systemd's order sets
+   vm.max_map_count=1048576  (/usr/lib/sysctl.d/10-map-count.conf)
+   vm.max_map_count=2147483642  (/usr/lib/sysctl.d/70-gaming.conf)
+   kernel.split_lock_mitigate=0  (/usr/lib/sysctl.d/60-kernel.conf)
+   DefaultTimeoutStopSec=15s  (/etc/systemd/system.conf.d/timeout.conf)
+-- read, not run: other files of the base that the page names
+   /etc/skel/.config/user-tmpfiles.d/discord-rpc.conf:
+      L %t/discord-ipc-0 - - - - app/com.discordapp.Discord/discord-ipc-0
+   /etc/systemd/zram-generator.conf:
+      [zram0]
+      compression-algorithm=zstd
+      zram-size = min(ram / 2, 16384)
+   /usr/share/kde-settings/kde-profile/default/xdg/baloofilerc:
+      [General]
+      exclude folders[$e]=$HOME
+   /usr/bin/switcherooctl:
+      title="Switcherooctl is deprecated on Bazzite and has been replaced by cardwire."
+          exec /usr/bin/cardwire launch "$@"
+      cardwire list
+      exit 1
+   cardwired.service: /etc/systemd/system/multi-user.target.wants/cardwired.service /usr/lib/systemd/system/cardwired.service
+   switcheroo-control.service: not there
+   kwin.kcfg: 4 choices for XwaylandEavesdrops, default <default>Combinations</default>; XwaylandEavesdropsMouse <default>false</default>
+   KDE's words in System Settings (the English side of the German catalogues):
+      @option:check: Enable pointer acceleration
+      @info:usagetip: High security; push-to-talk and other modifier-only global shortcuts will work in X11 apps
+      @info:usagetip: Moderate security; all global shortcuts will work in X11 apps
+      @info:usagetip: Moderate security; global shortcuts involving mouse buttons will work in X11 apps
+      @info:usagetip: Note that using this setting will reduce system security and permit malicious software to steal passwords and spy on the text that you type. Make sure you understand and accept this risk.
+      @option:radio Listening for keystrokes is allowed for…: As above, plus any key pressed while the Control, Alt, or Meta key is also pressed
+      @option:radio Listening for keystrokes is allowed for…: Only the Meta, Control, Alt, and Shift keys
+      @option:radio Listening for keystrokes is always allowed: Always allowed
+      @option:radio Listening for keystrokes is prohibited: Prohibited
+      @option:radio Listening for mouse buttons is allowed: Allowed
+      @title:group: Listening for keystrokes:
+      @title:group: Listening for mouse buttons:
+=== tgos
+-- item 1: Plasma Keyboard's pop-up, read as a Plasma session reads its settings (env.sh of the base sets XDG_CONFIG_DIRS)
+   default in the program's own list: <default>true</default>
+   kreadconfig6: [false]
+   after the person turned it on (kwriteconfig6 true): [true]
+-- items 3 and 11: the variables of a person's session (systemd's own generator)
+   MESA_SHADER_CACHE_MAX_SIZE=10G
+   __GL_SHADER_DISK_CACHE_SIZE=10737418240
+-- items 4 and 5: NetworkManager --print-config
+   [main]
+   hostname-mode=none
+   [connection]
+   wifi.powersave=2
+   [connection-disable-wifi-scan-rand-mac-address]
+   [connection-24-clat-auto]
+   [connection.22-wifi-mac-addr]
+-- item 14: systemd-coredump's settings
+   # /usr/lib/systemd/coredump.conf
+   # /etc/ if the original file is shipped in /usr/), or by creating "drop-ins" in
+   # /usr/lib/systemd/coredump.conf.d/90-tgos-core-size.conf
+   ProcessSizeMax=2G
+   ExternalSizeMax=2G
+-- items 2, 9 and 15: commands from guides
+   gamemoderun: /usr/bin/gamemoderun, runs a program: yes, exit status 7 is kept 7
+   game-performance: /usr/bin/game-performance, runs a program: yes, exit status 7 is kept 7
+   prime-run: not there
+   powerprofilesctl: not there
+-- already handled: what the last file in systemd's order sets
+   vm.max_map_count=1048576  (/usr/lib/sysctl.d/10-map-count.conf)
+   vm.max_map_count=2147483642  (/usr/lib/sysctl.d/70-gaming.conf)
+   kernel.split_lock_mitigate=0  (/usr/lib/sysctl.d/60-kernel.conf)
+   DefaultTimeoutStopSec=15s  (/etc/systemd/system.conf.d/timeout.conf)
+-- items 6, 10 and 11: the opt-in helper with the base's Python (Python 3.15.2)
+   bluetooth-headset: on 0, bluetooth-headset: on
+   sound-idle: on 0, sound-idle: on
+   software-cursor: on 0, software-cursor: on
+   the session then has KWIN_FORCE_SW_CURSOR=1
+   files left after off: []
+== the two tweaks off
+   bluetooth.autoswitch-to-headset-profile: Value: true 
+   session.suspend-timeout-seconds of alsa_output.pci-0000_00_1f.3.analog-stereo: not set
+   while a sound plays: running
+   2 s after it ended: idle
+   7 s after it ended: suspended
+   10 s after it ended: suspended
+== the two tweaks on
+   bluetooth.autoswitch-to-headset-profile: Value: false 
+   session.suspend-timeout-seconds of alsa_output.pci-0000_00_1f.3.analog-stereo: 0
+   while a sound plays: running
+   2 s after it ended: idle
+   7 s after it ended: idle
+   10 s after it ended: idle
