@@ -8,7 +8,8 @@ repeat them. Delete it when 0.1.9 is released.
 
 - **Code:** `dev` at or after `44da939` holds what 0.1.9 has so far. It includes GRUB 2.12-84 on the GRUB list and the shown check
   SB-5 (E-381, `87e7b650`), tracefs on protected starts (KI-228, `672b188`), one attestation key per verifier (D-182, `ca72ef4`) and
-  the desktop's share of graphics memory (KI-245, `4d19dd0`). Still open: PR 228 (KI-250, KI-251) and PR 200 (D-135's documents).
+  the desktop's share of graphics memory (KI-245, `4d19dd0`). PR 228 (KI-250, KI-251, `a9a7836`) and PR 243 (KI-230,
+  `fec1ff47`) are in too. Still open: PR 200 (D-135's documents).
 - **`main`:** it has no commit that `dev` lacks since PR 232 merged it in, so the release can bring `main` forward to the tagged
   commit.
 - **Version:** `dev` still says 0.1.8 (`src/tgos/__init__.py`, `image/Containerfile`). `data/reference/boot-files.json` has no
@@ -21,8 +22,8 @@ repeat them. Delete it when 0.1.9 is released.
 ## Steps, in order
 
 1. **Choose the commit** of `dev` and push it as `release/0.1.9-candidate` ([D-065](docs/decisions.md#d-065),
-   [what starts what](docs/build-and-test.md#what-starts-what)). The build must be at or after `87e7b650`. Decide about PR 228
-   first: in the build or not.
+   [what starts what](docs/build-and-test.md#what-starts-what)). The build must be at or after `fec1ff47`, which has PR 228 (`a9a7836`) and PR 243
+   (`fec1ff47`, KI-230).
 2. **Raise the version** to 0.1.9 ([the image and the ISOs](docs/build-and-test.md#the-image-and-the-isos), item 1).
 3. **Add the TPM makers' revocation lists** again ([before the run](docs/build-and-test.md#before-the-run)).
 4. **List 0.1.9's boot files and kernel modules** before the release build: build both images once, mount them, `add --root`,
@@ -37,14 +38,15 @@ repeat them. Delete it when 0.1.9 is released.
    2. SB-5 and the EFI partition's GRUB (the audit thread's case): update a VM from 0.1.8 to the release, restart twice, and
       record `sudo bootupctl status` and SB-5 after each start. Expected from bootupd's source and the image's units: 2.12-83 boots
       the first start, `bootloader-update.service` copies 2.12-84, and 2.12-84 boots the second start **[UNTESTED]**. The results
-      go to the audit thread. Record too whether the VM's db holds Microsoft UEFI CA 2023 (`tgos status`, D-080) and
+      go to the audit thread. `journalctl -b -u bootloader-update.service` must not say "was not updated" (D-179's room check), and
+      `findmnt /boot/efi` must show the EFI partition. Record too whether the VM's db holds Microsoft UEFI CA 2023 (`tgos status`, D-080) and
       `journalctl -b -u bootloader-update.service`: bootupd 0.3.2 refuses every update without that certificate when Secure
       Boot is on ([source](evidence/boot-loaders/e381/bootupd-0.3.2-update-gate.txt), KI-260), and then 2.12-83 stays. If the run shows
       something else, the audit thread corrects KI-260's row.
    3. After a login on the installed VM, `systemctl --user status tgos-desktop-vram` is active (KI-245; in a VM without a
       graphics card's memory it says "Nothing to do").
    4. The build's log names `grub2-2.12-84.fc45`, or the SB-5 line in the notes is dropped.
-   5. If PR 228 is in the build: the fallback stage attests after the new PCR 8 lines of a start with a loaded update.
+   5. PR 228 is in the build: the fallback stage attests after the new PCR 8 lines of a start with a loaded update.
    6. A full disk's fix ([D-178](docs/decisions.md#d-178)): after a login on the installed VM, `lsattr -d ~/.cache` and
       `sudo lsattr -d /var/lib/plasmalogin/.cache` show the attribute `C`, and `sudo ausearch -m avc -ts boot`, not filtered,
       shows no denial for `chattr`. Expected from the image's policy (`xdm_t`, `unconfined_t`) **[UNTESTED]**. The results go to
@@ -57,6 +59,9 @@ repeat them. Delete it when 0.1.9 is released.
       `tgos status` still shows K-11 and K-13 as unknown, and only a verifier that reads the published list can judge them.
       On the first protected start judged with the flag, record K-11's and K-13's status. It is the first time K-13 judges a
       real word. Until then K-13 stays **[UNTESTED]**.
+   8. KI-232 (the 1.0 edge-case thread's, VIRTUAL, cause unknown): if a start waits about 90 s with "Job
+      dev-zram0.device/start running", keep that start's whole journal (`journalctl -b -o short-monotonic`) and send it to that
+      thread. It was seen once in several hundred starts, at a new version's first start; 0.1.8's lab saw a similar wait (KI-23).
 7. **Records:** experiment row E-286 (the release thread's block), `evidence/M5/0.1.9/`, [docs/status.md](docs/status.md), and
    the notes' placeholders.
 8. **Publishing** ([publishing a version](docs/build-and-test.md#publishing-a-version)):
@@ -72,7 +77,6 @@ repeat them. Delete it when 0.1.9 is released.
 
 - SB-5: keep the line only if step 6.4 holds. Its timing sentence needs step 6.2's result; until then the placeholder
   RELEASE-RUN-SB5-LEVEL stands.
-- PR 228: add a line under "Going back from a bad update" if it is in the build.
 - D-135's `met` on a PC: only after step 8's PC start. Until then the notes say nothing about it.
 - The IMA line (D-133): lab case G of 2026-12-22 started with `ima_policy=critical_data` (VIRTUAL, `c49ddf4`; its records PR follows). The device-mapper part stays from the kernel's source.
 - The `<uuid>` line has limits that it does not name: a configuration variable in PCR 1 is still sent whole, the verifier's stored
