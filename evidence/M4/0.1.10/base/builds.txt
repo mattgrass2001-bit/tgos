@@ -1,32 +1,10 @@
-The checks of both editions' builds on GitHub's machines, 2026-12-22, of this branch at 086a519b, merged into dev.
-Run: https://github.com/mattgrass2001-bit/tgos/actions/runs/51119833734 (level UNIT: the images were built and read, not started)
+The checks of both editions' builds on GitHub's machines, 2026-12-22, of this branch at 91eee975, merged into dev.
+Run: https://github.com/mattgrass2001-bit/tgos/actions/runs/51161280411 (level UNIT: the images were built and read, not started)
 The version in the names is still 0.1.9: it is raised in the release steps.
 
-== desktop
-[lab 17:22:03] WARNING: boot payload paths differ from the base: C /usr/lib/bootupd/updates
-C /usr/lib/bootupd/updates/BIOS.json
-C /usr/lib/bootupd/updates/EFI.json
-C /usr/lib/modules/7.3.9-ogc1.1.fc45.x86_64
-C /usr/lib/modules/7.3.9-ogc1.1.fc45.x86_64/initramfs.img
-OK      c04b03e2b6e7b0f5deea29b3699625668ad6fdfac3b16b73a93bb066ea1ca30e  efi/grub2/1:2.12-84.fc45/EFI/fedora/grubx64.efi  (grub-allowlist.json)
-OK      9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f  efi/shim/16.1-7/EFI/fedora/shimx64.efi  (shim-allowlist.json)
-missing: 0
-[lab 17:22:04] built localhost/tgos:0.1.9 id=33f7c0cac711be33420e4bdba288b638dc4e90bbf94b25b0227f9b5854eb51e7 digest=sha256:df0475ada4878bde98a977be37f0aa1ed1ae50e2873a751ed18e688303eb3be4 in 134s; evidence in /work/evidence
-PASS  bootc container lint: /work/evidence/bootc-lint.txt
-PASS  kernel, shim, GRUB and modules unchanged from Bazzite: no change below the boot payload paths; the initramfs is TGOS's, as the build recorded it (D-115); bootupd's records name the image's shim and GRUB (D-230)
-PASS  shim and GRUB builds are in the reference lists: /work/evidence/boot-path-refcheck.txt
-RESULT: PASS (3/3 facts)
-bootupd-record: EFI.json says {'grub2': '1:2.12-83.fc45', 'shim': '16.1-7'}, the image carries {'grub2': '1:2.12-84.fc45', 'shim': '16.1-7'}
-bootupd-record: BIOS.json says {'grub2': '1:2.12-83.fc45'}, the image carries {'grub2': '1:2.12-84.fc45'}
-bootupd-record: bootupd wrote both records again: {'grub2': '1:2.12-84.fc45', 'shim': '16.1-7'}, dated 1797638073
-udev-check: no rule gives input away or runs a program for a made-up device, except the 84 that were read
-modules-check: no program can make the kernel load bonding, tls, sctp, sctp_diag, rds, smc, smc_diag, tipc, tipc_diag, rxrpc, kafs, af_key, kcm, atm, mpls_router, mpls_iptunnel, l2tp_ip, l2tp_ip6, l2tp_eth, nfc, ieee802154_socket, ieee802154_6lowpan, can_bcm, can_isotp, can_j1939, vcan, vxcan, openvswitch, ip_vs, xt_ipvs, batman_adv, gtp, pfcp, amt, bareudp, hsr, geneve, macsec, nbd, nf_conntrack_h323, nf_nat_h323, nf_conntrack_snmp, nf_nat_snmp_basic, nf_conntrack_amanda, nf_nat_amanda, nf_conntrack_sane, virt_wifi, netdevsim, nlmon, vsockmon, sch_cbs, sch_choke, sch_drr, sch_etf, sch_ets, sch_gred, sch_hfsc, sch_hhf, sch_multiq, sch_plug, sch_qfq, sch_red, sch_sfb, sch_taprio, cls_basic, cls_flow, cls_route, em_canid, em_cmp, em_ipset, em_ipt, em_meta, em_nbyte, em_text, em_u32, act_connmark, act_ct, act_ctinfo, act_gate, act_ife, act_meta_mark, act_meta_skbprio, act_meta_skbtcindex, act_mpls, act_nat, act_sample, act_simple, act_skbmod, act_tunnel_key. Drivers of hardware that still do: atlantic (macsec), b53_mdio (hsr), b53_mmap (hsr), b53_spi (hsr), b53_srab (hsr), bcm_sf2 (hsr), csiostor (tls), cxacru (atm), cxgb4 (tls), dsa_core (hsr), funeth (tls), hellcreek_sw (hsr, sch_taprio), lan9303_i2c (hsr), lan9303_mdio (hsr), microread_i2c (nfc), microread_mei (nfc), mlx5_core (tls), mlx5_dpll (tls), mlx5_fwctl (tls), mlx5_ib (macsec, tls), mlx5_vdpa (tls), mlx5_vfio_pci (tls), mscc (macsec), mt7530_mdio (hsr), mt7530_mmio (hsr), mv88e6xxx (hsr), mxl862xx_dsa (hsr), nfcmrvl_usb (nfc), nfp (tls), nxp_c45_tja (macsec), nxp_nci_i2c (nfc), pn532_uart (nfc), pn533_i2c (nfc), pn533_usb (nfc), pn544_i2c (nfc), pn544_mei (nfc), port100 (nfc), qca8k (hsr), solos_pci (atm), speedtch (atm), st21nfca_i2c (nfc), tag_brcm (hsr), tag_dsa (hsr), tag_gswip (hsr), tag_hellcreek (hsr), tag_ksz (hsr), tag_lan9303 (hsr), tag_mtk (hsr), tag_mxl862xx (hsr), tag_netc (hsr), tag_none (hsr), tag_ocelot (hsr), tag_ocelot_8021q (hsr), tag_qca (hsr), tag_rtl4_a (hsr), tag_rtl8_4 (hsr), tag_sja1105 (hsr), tag_trailer (hsr), tag_xrs700x (hsr), trf7970a (nfc), ueagle_atm (atm), xrs700x_i2c (hsr), xrs700x_mdio (hsr)
-root-programs: /usr/libexec/spice-gtk-x86_64/spice-client-glib-usb-acl-helper no longer runs as root
-root-programs: /usr/bin/ksu no longer runs as root
-root-programs: 36 programs run with more rights than the person who starts them (14 with file capabilities), and all of them were read
-
 == nvidia-open
-[lab 17:21:00] WARNING: boot payload paths differ from the base: C /usr/lib/bootupd/updates
+[lab 20:35:27] WARNING: boot payload paths differ from the base: C /usr/lib/bootupd
+C /usr/lib/bootupd/updates
 C /usr/lib/bootupd/updates/BIOS.json
 C /usr/lib/bootupd/updates/EFI.json
 C /usr/lib/modules/7.3.9-ogc1.1.fc45.x86_64
@@ -34,11 +12,13 @@ C /usr/lib/modules/7.3.9-ogc1.1.fc45.x86_64/initramfs.img
 OK      c04b03e2b6e7b0f5deea29b3699625668ad6fdfac3b16b73a93bb066ea1ca30e  efi/grub2/1:2.12-84.fc45/EFI/fedora/grubx64.efi  (grub-allowlist.json)
 OK      9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f  efi/shim/16.1-7/EFI/fedora/shimx64.efi  (shim-allowlist.json)
 missing: 0
-[lab 17:21:01] built localhost/tgos-nvidia:0.1.9 id=b1241780a47b6ee4913b4912aefd1d2fc89f99cd32b192ceef99145f0b356504 digest=sha256:db8fae764030c8bf93f30433359a4c390fbf2cec9e2903f97aaa599afc0c5283 in 107s; evidence in /work/evidence
+[lab 20:35:28] built localhost/tgos-nvidia:0.1.9 id=eb2a4b3397d3a084b460961fbf3c7f206564398d26d4bfa6c34d7b31022df24e digest=sha256:1b5a3b47242e38fab1232f28393672ffaf1b1b7b73a162dfdcd916d623dd051a in 153s; evidence in /work/evidence
 PASS  bootc container lint: /work/evidence/bootc-lint.txt
 PASS  kernel, shim, GRUB and modules unchanged from Bazzite: no change below the boot payload paths; the initramfs is TGOS's, as the build recorded it (D-115); bootupd's records name the image's shim and GRUB (D-230)
 PASS  shim and GRUB builds are in the reference lists: /work/evidence/boot-path-refcheck.txt
-RESULT: PASS (3/3 facts)
+PASS  bootupd's records name the image's shim and GRUB (D-230): grub2 1:2.12-84.fc45, shim 16.1-7
+PASS  every program with root's rights was read (D-231): root-programs: 38 programs run with more rights than the person who starts them (14 with file capabilities), and all of them were read
+RESULT: PASS (5/5 facts)
 bootupd-record: EFI.json says {'grub2': '1:2.12-83.fc45', 'shim': '16.1-7'}, the image carries {'grub2': '1:2.12-84.fc45', 'shim': '16.1-7'}
 bootupd-record: BIOS.json says {'grub2': '1:2.12-83.fc45'}, the image carries {'grub2': '1:2.12-84.fc45'}
 bootupd-record: bootupd wrote both records again: {'grub2': '1:2.12-84.fc45', 'shim': '16.1-7'}, dated 1797638073
@@ -47,3 +27,29 @@ modules-check: no program can make the kernel load bonding, tls, sctp, sctp_diag
 root-programs: /usr/libexec/spice-gtk-x86_64/spice-client-glib-usb-acl-helper no longer runs as root
 root-programs: /usr/bin/ksu no longer runs as root
 root-programs: 38 programs run with more rights than the person who starts them (14 with file capabilities), and all of them were read
+
+== desktop
+[lab 20:32:30] WARNING: boot payload paths differ from the base: C /usr/lib/bootupd
+C /usr/lib/bootupd/updates
+C /usr/lib/bootupd/updates/BIOS.json
+C /usr/lib/bootupd/updates/EFI.json
+C /usr/lib/modules/7.3.9-ogc1.1.fc45.x86_64
+C /usr/lib/modules/7.3.9-ogc1.1.fc45.x86_64/initramfs.img
+OK      c04b03e2b6e7b0f5deea29b3699625668ad6fdfac3b16b73a93bb066ea1ca30e  efi/grub2/1:2.12-84.fc45/EFI/fedora/grubx64.efi  (grub-allowlist.json)
+OK      9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f  efi/shim/16.1-7/EFI/fedora/shimx64.efi  (shim-allowlist.json)
+[lab 20:32:30] built localhost/tgos:0.1.9 id=3523262f07927760483db5f0351291defd6b0941186c332aa41eabd303c6fe1d digest=sha256:fee0d373ebdc30f079eeaee1a9e31efa672ca9705103ae28c655ed22beb44f72 in 96s; evidence in /work/evidence
+missing: 0
+PASS  bootc container lint: /work/evidence/bootc-lint.txt
+PASS  kernel, shim, GRUB and modules unchanged from Bazzite: no change below the boot payload paths; the initramfs is TGOS's, as the build recorded it (D-115); bootupd's records name the image's shim and GRUB (D-230)
+PASS  shim and GRUB builds are in the reference lists: /work/evidence/boot-path-refcheck.txt
+PASS  bootupd's records name the image's shim and GRUB (D-230): grub2 1:2.12-84.fc45, shim 16.1-7
+PASS  every program with root's rights was read (D-231): root-programs: 36 programs run with more rights than the person who starts them (14 with file capabilities), and all of them were read
+RESULT: PASS (5/5 facts)
+bootupd-record: EFI.json says {'grub2': '1:2.12-83.fc45', 'shim': '16.1-7'}, the image carries {'grub2': '1:2.12-84.fc45', 'shim': '16.1-7'}
+bootupd-record: BIOS.json says {'grub2': '1:2.12-83.fc45'}, the image carries {'grub2': '1:2.12-84.fc45'}
+bootupd-record: bootupd wrote both records again: {'grub2': '1:2.12-84.fc45', 'shim': '16.1-7'}, dated 1797638073
+udev-check: no rule gives input away or runs a program for a made-up device, except the 84 that were read
+modules-check: no program can make the kernel load bonding, tls, sctp, sctp_diag, rds, smc, smc_diag, tipc, tipc_diag, rxrpc, kafs, af_key, kcm, atm, mpls_router, mpls_iptunnel, l2tp_ip, l2tp_ip6, l2tp_eth, nfc, ieee802154_socket, ieee802154_6lowpan, can_bcm, can_isotp, can_j1939, vcan, vxcan, openvswitch, ip_vs, xt_ipvs, batman_adv, gtp, pfcp, amt, bareudp, hsr, geneve, macsec, nbd, nf_conntrack_h323, nf_nat_h323, nf_conntrack_snmp, nf_nat_snmp_basic, nf_conntrack_amanda, nf_nat_amanda, nf_conntrack_sane, virt_wifi, netdevsim, nlmon, vsockmon, sch_cbs, sch_choke, sch_drr, sch_etf, sch_ets, sch_gred, sch_hfsc, sch_hhf, sch_multiq, sch_plug, sch_qfq, sch_red, sch_sfb, sch_taprio, cls_basic, cls_flow, cls_route, em_canid, em_cmp, em_ipset, em_ipt, em_meta, em_nbyte, em_text, em_u32, act_connmark, act_ct, act_ctinfo, act_gate, act_ife, act_meta_mark, act_meta_skbprio, act_meta_skbtcindex, act_mpls, act_nat, act_sample, act_simple, act_skbmod, act_tunnel_key. Drivers of hardware that still do: atlantic (macsec), b53_mdio (hsr), b53_mmap (hsr), b53_spi (hsr), b53_srab (hsr), bcm_sf2 (hsr), csiostor (tls), cxacru (atm), cxgb4 (tls), dsa_core (hsr), funeth (tls), hellcreek_sw (hsr, sch_taprio), lan9303_i2c (hsr), lan9303_mdio (hsr), microread_i2c (nfc), microread_mei (nfc), mlx5_core (tls), mlx5_dpll (tls), mlx5_fwctl (tls), mlx5_ib (macsec, tls), mlx5_vdpa (tls), mlx5_vfio_pci (tls), mscc (macsec), mt7530_mdio (hsr), mt7530_mmio (hsr), mv88e6xxx (hsr), mxl862xx_dsa (hsr), nfcmrvl_usb (nfc), nfp (tls), nxp_c45_tja (macsec), nxp_nci_i2c (nfc), pn532_uart (nfc), pn533_i2c (nfc), pn533_usb (nfc), pn544_i2c (nfc), pn544_mei (nfc), port100 (nfc), qca8k (hsr), solos_pci (atm), speedtch (atm), st21nfca_i2c (nfc), tag_brcm (hsr), tag_dsa (hsr), tag_gswip (hsr), tag_hellcreek (hsr), tag_ksz (hsr), tag_lan9303 (hsr), tag_mtk (hsr), tag_mxl862xx (hsr), tag_netc (hsr), tag_none (hsr), tag_ocelot (hsr), tag_ocelot_8021q (hsr), tag_qca (hsr), tag_rtl4_a (hsr), tag_rtl8_4 (hsr), tag_sja1105 (hsr), tag_trailer (hsr), tag_xrs700x (hsr), trf7970a (nfc), ueagle_atm (atm), xrs700x_i2c (hsr), xrs700x_mdio (hsr)
+root-programs: /usr/libexec/spice-gtk-x86_64/spice-client-glib-usb-acl-helper no longer runs as root
+root-programs: /usr/bin/ksu no longer runs as root
+root-programs: 36 programs run with more rights than the person who starts them (14 with file capabilities), and all of them were read

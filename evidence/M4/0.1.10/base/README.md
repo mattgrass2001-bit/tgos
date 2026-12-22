@@ -12,7 +12,7 @@ GRUB 2.12-84), desktop and NVIDIA (open modules). [D-225](../../../../docs/decis
 | `reviews.md` | What was read in the rest of the base, and what TGOS changed because of it (E-500) |
 | `vm/` | What VMs showed on this base ([list](reviews.md#what-the-vms-showed); VIRTUAL) |
 | `bootupd-record.txt`, `hori-nodes.txt`, `hdmi-sound.txt` | The base's own programs on what E-500 changed or decided |
-| `builds.txt` | Both editions built with every check: what each check printed (UNIT, [run 51119833734](https://github.com/mattgrass2001-bit/tgos/actions/runs/51119833734)) |
+| `builds.txt` | Both editions built with every check: what each check printed (UNIT, [run 51161280411](https://github.com/mattgrass2001-bit/tgos/actions/runs/51161280411)) |
 | `comparison.tar.xz` | The full output: one file for each section, both package lists, the modules with their signers, the kernel's functions and symbols (SHA-256 `132d04165732c9cbd3ea994ab8a007e6ce6aa7be503cb292bd6084a0af192f8d`). Two texts were replaced in it: the build machine's folder `/home/runner/work/tgos/tgos` by `/home/user/tgos`, and the `@` in Universal Blue's address by ` at ` |
 
 To run it again, write `bases compare-bases 0.1.8` into `lab/github/request.txt` on a `wip/` branch
