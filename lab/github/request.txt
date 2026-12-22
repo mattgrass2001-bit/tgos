@@ -3,6 +3,6 @@
 # "on-this-checkout" for today's developer build with this branch's files over it,
 # "from-0.1.6" or "from-nvidia" for a PC that has that version or edition before and gets today's build (the cases marked --before).
 # A push that changes this file starts them; an empty list starts nothing.
-verity-fixed on-this-checkout updates an-update-while-the-files-get-fs-verity cuts-with-a-broken-update
-clock-fixed on-this-checkout updates a-month-without-the-internet sleep-with-a-loaded-update
-room-fixed on-this-checkout updates an-extra-package-does-not-fit full-disk
+ten-fixed on-this-checkout updates ten-updates-and-ways-back
+twins-fixed on-this-checkout updates two-identical-computers
+clocks-fixed on-this-checkout updates wrong-clocks an-update-while-the-files-get-fs-verity
