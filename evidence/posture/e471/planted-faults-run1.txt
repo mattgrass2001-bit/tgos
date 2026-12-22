@@ -1,0 +1,44 @@
+CAUGHT: the script says a card is registered without one  FAILED tests/test_posture.py::test_v2_each_field_of_a_device_is_read_as_io1_reads_it_or_unread[change18-1002.0300.1022.ivhd.f.-.0]
+CAUGHT: the script names no driver as amdgpu  FAILED tests/test_posture.py::test_v2_each_field_of_a_device_is_read_as_io1_reads_it_or_unread[change18-1002.0300.1022.ivhd.f.-.0]
+CAUGHT: the script writes an upstream bridge as a root bus  FAILED tests/test_posture.py::test_v2_the_gpu_of_an_apu_in_an_identity_group_is_named
+CAUGHT: the script writes Intel's IOMMU as AMD's  FAILED tests/test_posture.py::test_v2_each_field_of_a_device_is_read_as_io1_reads_it_or_unread[change10-1002.0300.1022.dmar.f.amdgpu.1]
+CAUGHT: the script writes a removable device as fixed  FAILED tests/test_posture.py::test_v2_each_field_of_a_device_is_read_as_io1_reads_it_or_unread[change13-1002.0300.1022.ivhd.r.amdgpu.1]
+CAUGHT: the script names more devices than the word holds  FAILED tests/test_posture.py::test_v2_more_devices_than_the_word_holds_or_a_group_without_one_are_unread
+CAUGHT: an identity group without a device is not unread  FAILED tests/test_posture.py::test_every_word_the_script_writes_is_one_the_verifier_reads_and_stays_short
+CAUGHT: the sme flag is not read  FAILED tests/test_posture.py::test_v2_memory_encryption_is_read_from_the_first_flags_line[svm sme smep-1]
+CAUGHT: a flag that only starts with sev counts  FAILED tests/test_posture.py::test_v2_memory_encryption_is_read_from_the_first_flags_line[svm sev_es sev_snp-0]
+CAUGHT: a missing flags line is written as no encryption  FAILED tests/test_posture.py::test_v2_without_a_flags_line_memory_encryption_is_unread[None]
+CAUGHT: any kernel release length is written  FAILED tests/test_posture.py::test_v2_the_kernel_release_is_written_as_the_kernel_says_it_or_unread[7777777777777777777777777777777777777777
+CAUGHT: the list of security modules may be 200 characters again  FAILED tests/test_posture.py::test_the_security_modules_are_written_only_as_a_plain_list[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+CAUGHT: a group type's count is not capped  FAILED tests/test_posture.py::test_v2_a_count_over_9999_is_unread_so_the_word_stays_short
+CAUGHT: a count of devices without a group is not capped  FAILED tests/test_posture.py::test_v2_a_count_over_9999_is_unread_so_the_word_stays_short
+CAUGHT: unread group types leave the identity devices named  FAILED tests/test_posture.py::test_review_rp77_3_a_missing_directory_is_unread_not_empty
+CAUGHT: the script still writes version 1  FAILED tests/test_posture.py::test_control_a_healthy_start_measures_its_state_before_the_deployment_word
+CAUGHT: no registered card is needed  FAILED tests/test_posture.py::test_v2_a_gpu_whose_driver_has_not_registered_a_card_is_unread_not_exempted[change0]
+CAUGHT: another driver is unread, not a failure  FAILED tests/test_posture.py::test_v2_a_device_that_is_not_an_apus_gpu_bound_to_its_driver_stays_a_failure[change10]
+CAUGHT: a GPU behind an ATI bridge (a discrete card) is accepted  FAILED tests/test_posture.py::test_v2_a_device_that_is_not_an_apus_gpu_bound_to_its_driver_stays_a_failure[change4]
+CAUGHT: an unread bridge is accepted  FAILED tests/test_posture.py::test_v2_a_device_that_is_not_an_apus_gpu_bound_to_its_driver_stays_a_failure[change5]
+CAUGHT: the IOMMU unit is not read  FAILED tests/test_posture.py::test_v2_a_device_that_is_not_an_apus_gpu_bound_to_its_driver_stays_a_failure[change6]
+CAUGHT: removable is not read  FAILED tests/test_posture.py::test_v2_a_device_that_is_not_an_apus_gpu_bound_to_its_driver_stays_a_failure[change9]
+CAUGHT: the other display class is no GPU  FAILED tests/test_posture.py::test_v2_what_io1_accepts_is_accepted[change2]
+CAUGHT: the vendor is not read  FAILED tests/test_posture.py::test_v2_a_device_that_is_not_an_apus_gpu_bound_to_its_driver_stays_a_failure[change0]
+CAUGHT: Linux 7.3 forces the identity domain too  FAILED tests/test_posture.py::test_v2_before_linux_74_with_force_isolation_the_gpu_is_translated_so_identity_fails
+CAUGHT: an unread release counts as 7.4  FAILED tests/test_posture.py::test_v2_before_linux_74_with_force_isolation_the_gpu_is_translated_so_identity_fails
+CAUGHT: force_isolation is not read  FAILED tests/test_posture.py::test_v2_before_linux_74_with_force_isolation_the_gpu_is_translated_so_identity_fails
+CAUGHT: an unread release fails instead of unread  FAILED tests/test_posture.py::test_v2_an_unread_kernel_release_is_unread - As...
+CAUGHT: the CPU's encryption flags are not read  FAILED tests/test_posture.py::test_v2_memory_encryption_rules_the_exemption_out_and_unread_flags_are_unread
+CAUGHT: the line's mem_encrypt= is not read  FAILED tests/test_posture.py::test_v2_memory_encryption_rules_the_exemption_out_and_unread_flags_are_unread
+CAUGHT: unread encryption flags are not unread  FAILED tests/test_posture.py::test_v2_memory_encryption_rules_the_exemption_out_and_unread_flags_are_unread
+CAUGHT: too many devices to name pass silently  FAILED tests/test_posture.py::test_v2_too_many_identity_devices_to_name_leave_it_unread_where_the_exemption_could_apply
+CAUGHT: a driver still probing passes silently  FAILED tests/test_posture.py::test_v2_a_gpu_whose_driver_has_not_registered_a_card_is_unread_not_exempted[change0]
+MISSED: a group with another function beside the GPU is exempted  
+CAUGHT: the exempted groups stay failures  FAILED tests/test_posture.py::test_v2_control_on_linux_74_the_gpu_of_an_apu_is_exempted_as_io1_exempts_it
+CAUGHT: the identity devices need not fit the count of groups  FAILED tests/test_posture.py::test_v2_a_word_whose_identity_devices_do_not_fit_is_not_read[change0]
+CAUGHT: unread devices are read without an identity group  FAILED tests/test_posture.py::test_v2_identity_unread_is_read_only_where_identity_groups_were_counted
+CAUGHT: named devices are read when the group types were unread  FAILED tests/test_posture.py::test_v2_a_word_whose_identity_devices_do_not_fit_is_not_read[change4]
+MISSED: a v1 word gets the exemption  
+CAUGHT: K-13 takes force_isolation as absent  FAILED tests/test_posture.py::test_k13_takes_force_isolation_and_mem_encrypt_from_the_measured_line
+CAUGHT: K-13 does not take the line's mem_encrypt=  FAILED tests/test_posture.py::test_k13_takes_force_isolation_and_mem_encrypt_from_the_measured_line
+CAUGHT: K-13 does not show the exemption  FAILED tests/test_posture.py::test_k13_passes_an_apu_on_linux_74_and_shows_the_exemption
+CAUGHT: K-13 does not show the identity devices  FAILED tests/test_posture.py::test_k13_passes_an_apu_on_linux_74_and_shows_the_exemption
+41/43 planted faults caught

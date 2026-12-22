@@ -662,6 +662,9 @@ def test_v2_a_group_of_a_gpu_and_another_function_is_exempted_only_if_both_are_t
     assert f.bad and not f.exempt
     two = APU_GPU_WORD + "+" + APU_GPU_WORD.replace("0300", "0380")
     assert judged2(APU_74.replace("identity=" + APU_GPU_WORD, "identity=" + two)).exempt == [two]
+    unbound = "1002.0403.1022.ivhd.f.-.0"                 # another function without a driver yet: still no GPU's group
+    f = judged2(APU_74.replace("identity=" + APU_GPU_WORD, f"identity={APU_GPU_WORD}+{unbound}"))
+    assert f.bad and "1 identity" in f.bad[-1] and not f.exempt and not f.unread, (f.bad, f.unread)
 
 
 def test_v2_too_many_identity_devices_to_name_leave_it_unread_where_the_exemption_could_apply():
@@ -673,9 +676,24 @@ def test_v2_too_many_identity_devices_to_name_leave_it_unread_where_the_exemptio
 
 
 def test_v1_words_keep_their_reading_an_identity_group_fails():
-    f = judged(HEALTHY_POSTURE_V1.replace("groups=DMA:3,blocked:1", "groups=DMA:3,identity:1"))
-    assert len(f.bad) == 1 and "1 identity" in f.bad[0] and not f.exempt and "version" not in f.facts
+    """Version 1 names no device: an identity group fails, with or without force_isolation on the line."""
+    word = HEALTHY_POSTURE_V1.replace("groups=DMA:3,blocked:1", "groups=DMA:3,identity:1")
+    for isolated in (True, False):
+        f = ps.judge(ps.parse(word), rawio_locked=True, force_isolation=isolated)
+        assert len(f.bad) == 1 and "1 identity" in f.bad[0] and not f.exempt and not f.unread, (f.bad, f.unread)
+        assert "version" not in f.facts
     assert not judged(HEALTHY_POSTURE_V1).bad
+
+
+@pytest.mark.parametrize("word", [
+    "tgos-posture:v1;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;"
+    "kexec_load_disabled=1;iommus=1;groups=DMA:6;no_group=none",
+    "tgos-posture:v1;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;"
+    "kexec_load_disabled=1;iommus=0;groups=none;no_group=?"])
+def test_v1_the_words_a_lab_vm_measured_are_still_read(word):
+    """E-377's lab VM (VIRTUAL, evidence/posture/e377/vm/README.md): the two version 1 words it measured."""
+    p = ps.parse(word)
+    assert p is not None and p.version == 1 and p.iommus in (0, 1)
 
 
 # --- K-13 with version 2 --------------------------------------------------------------------------------------------
