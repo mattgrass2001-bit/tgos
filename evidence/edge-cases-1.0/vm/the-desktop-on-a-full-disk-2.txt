@@ -1,0 +1,27 @@
+the-desktop-on-a-full-disk: cases 5.8. VIRTUAL. 2026-12-22 17:28:44Z, seed 1797960452, d6becb261d66659bb94693441d5d410c3cbe0bc1
++++ ok: with room the login screen opens
++++ ok: /var is full but for 1245184 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
++++ FAILED: with no free block the login screen opens
+Enforcing
+---------------C------ /var/lib/plasmalogin/.cache
+audit records of this start: 0 in auditd's log, 66 in the journal
++++ ok: SELinux refused none of the login screen's steps; what it refused in this start:
+nothing
++++ ok: with room the desktop opens
++++ ok: /var is full but for 983040 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
++++ ok: with no free block the desktop opens
+---------------C------ /var/home/tgos/.cache
+Tue 2026-12-22 17:40:57 UTC 3097 1000 1000 SIGABRT missing /usr/libexec/kf6/baloo_idle_monitor          -
+Tue 2026-12-22 17:40:58 UTC 3123 1000 1000 SIGABRT missing /usr/bin/ksecretd                            -
+Tue 2026-12-22 17:41:04 UTC 3332 1000 1000 SIGABRT none    /usr/bin/ksplashqml                          -
+Tue 2026-12-22 17:41:04 UTC 3341 1000 1000 SIGABRT none    /usr/libexec/plasma-fallback-session-restore -
+audit records of this start: 1 in auditd's log, 551 in the journal
++++ ok: SELinux refused none of the desktop's steps; what it refused in this start:
+AVC avc:  denied  { mac_admin } for  pid=2543 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=2569 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
++++ ok: with room again: no service is started again and again
++++ ok: with room again (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: tgos status: exit 3
+RESULT: FAIL (12 checks passed, 1 failed)

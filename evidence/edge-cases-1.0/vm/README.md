@@ -1,4 +1,4 @@
-# Edge cases on a whole PC in a VM (E-362 to E-369, E-410 to E-423)
+# Edge cases on a whole PC in a VM (E-362 to E-369, E-410 to E-425)
 
 Level: **VIRTUAL**. A PC in QEMU/KVM with OVMF, Secure Boot, a TPM in software and an emulated Intel VT-d IOMMU, on GitHub's machines
 ([how](../../../docs/build-and-test.md#the-lab-on-githubs-machines)). It was installed with `bootc install` from a published image, except in the cases that
@@ -13,6 +13,7 @@ failed once was not looked for in the runs of E-362.
 |---|---|---|---|
 | 1.3 | [a-single-version-that-fails-its-check-0.1.8](a-single-version-that-fails-its-check-0.1.8.txt) | 0.1.8 | **failed**, 1 of 4 checks |
 | 1.3 | [a-single-version-that-fails-its-check](a-single-version-that-fails-its-check.txt) | dev-g0c2a0a4 | passed, 4 of 4 checks |
+| 2.2, 5.8 | [full-disk](full-disk.txt) | dev-ga990351 | passed, 22 of 22 checks |
 | 3.1 | [two-equal-disks](two-equal-disks.txt) | dev-g565a0e2 | passed, 10 of 10 checks |
 | 3.2 | [a-nearly-full-efi-partition-0.1.8](a-nearly-full-efi-partition-0.1.8.txt) | 0.1.8 | **failed**, 11 of 13 checks |
 | 3.2 | [a-nearly-full-efi-partition-16-mb](a-nearly-full-efi-partition-16-mb.txt) | dev-g0c2a0a4,with-this-check | passed, 10 of 10 checks |
@@ -33,8 +34,16 @@ failed once was not looked for in the runs of E-362.
 | 5.4 | [another-language](another-language.txt) | dev-g0349400 | passed, 8 of 8 checks |
 | 5.7 | [sleep-while-a-flatpak-is-installed](sleep-while-a-flatpak-is-installed.txt) | dev-g0349400 | passed, 7 of 7 checks |
 | 5.8 | [the-desktop-on-a-full-disk-0.1.8](the-desktop-on-a-full-disk-0.1.8.txt) | 0.1.8 | **failed**, 9 of 11 checks |
+| 5.8 | [the-desktop-on-a-full-disk-2](the-desktop-on-a-full-disk-2.txt) | dev-ga990351 | **failed**, 12 of 13 checks |
 | 5.8 | [the-desktop-on-a-full-disk](the-desktop-on-a-full-disk.txt) | dev-g0c2a0a4 | passed, 11 of 11 checks |
+| 5.8, KI-229 | [the-login-screen-on-a-full-disk-1](the-login-screen-on-a-full-disk-1.txt) | dev-ga990351 | passed, 32 of 32 checks |
+| 5.8, KI-229 | [the-login-screen-on-a-full-disk-2](the-login-screen-on-a-full-disk-2.txt) | dev-ga990351 | passed, 32 of 32 checks |
+| 5.8, KI-229 | [the-login-screen-on-a-full-disk-3](the-login-screen-on-a-full-disk-3.txt) | dev-ga990351 | **failed**, 98 of 100 checks |
+| 5.8, KI-229 | [the-login-screen-on-a-full-disk-4](the-login-screen-on-a-full-disk-4.txt) | dev-ga990351 | **failed**, 98 of 100 checks |
+| 5.8, KI-229 | [the-login-screen-on-a-full-disk-5](the-login-screen-on-a-full-disk-5.txt) | dev-g36a02f4 | **failed**, 99 of 100 checks |
+| 5.8, KI-229 | [the-login-screen-on-a-full-disk](the-login-screen-on-a-full-disk.txt) | dev-g36a02f4 | **failed**, 96 of 100 checks |
 | 5.11 | [two-controllers-with-the-same-ids](two-controllers-with-the-same-ids.txt) | dev-g0349400 | passed, 5 of 5 checks |
+| 5.13 | [days-without-a-restart-trial](days-without-a-restart-trial.txt) | dev-ga990351 | a trial of the method, no result |
 | 5.13 | [five-hours-without-a-restart](five-hours-without-a-restart.txt) | dev-g8a7ca19 | passed, 9 of 9 checks |
 | 5.15 | [a-network-folder-that-is-not-there](a-network-folder-that-is-not-there.txt) | dev-g0349400 | passed, 4 of 4 checks |
 | 7.1 | [the-dashboard-ends](the-dashboard-ends.txt) | dev-g0349400 | passed, 5 of 5 checks |
@@ -66,6 +75,12 @@ failed once was not looked for in the runs of E-362.
 | KI-260 | [an-old-boot-menu-and-the-2011-certificates-1](an-old-boot-menu-and-the-2011-certificates-1.txt) | dev-g366fb07 | **failed**, 13 of 17 checks |
 | KI-260 | [an-old-boot-menu-and-the-2011-certificates](an-old-boot-menu-and-the-2011-certificates.txt) | dev-g6525fdd | **failed**, 17 of 20 checks |
 <!-- end of the table -->
+
+The login screen on a full disk (E-424, KI-235): `the-login-screen-on-a-full-disk.txt` is the machine with three slow starts, with what the black box saw in the first of
+them; of the other two the first two looks are left. Of the files 1 to 5, other machines without a black box (1 to 4) or without a slow start (5), only the checks and the times are
+kept. In two rounds the lab left 10 MB free by mistake; the login screen opened in both. `the-desktop-on-a-full-disk-2.txt` is one start more.
+
+`days-without-a-restart-trial.txt` (E-425) is a trial of a run in parts, stopped before its end. Its "hours" were five minutes long.
 
 Pictures: the password's prompt of the encrypted disk ([before](pictures/german-keyboard-1-the-prompt.png), [after](pictures/german-keyboard-2-after-the-password.png)). It is
 in text there because the lab's kernel parameters send the start's messages to the serial console; a PC shows Plymouth's picture (E-361).
