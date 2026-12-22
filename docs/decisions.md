@@ -203,7 +203,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-224](#d-224) | No program without root brings the firewall's rarely used parts into the kernel | accepted, for the version after 0.1.9; VIRTUAL | 2026-12-22 |
 | [D-235](#d-235) | The driver of CDEmu's virtual drives, with which any program could make up a disk, and 12 rare file systems stay out of the kernel | accepted, for the version after 0.1.9; @@LEVEL235@@ | 2026-12-22 |
 | [D-236](#d-236) | Only root asks systemd's image mounter | accepted, for the version after 0.1.9; @@LEVEL236@@ | 2026-12-22 |
-| [D-237](#d-237) | The mainboard's I2C and SMBus buses belong to root, until the owner opens them or has OpenRGB | accepted, for the version after 0.1.9; @@LEVEL237@@ | 2026-12-22 |
+| [D-237](#d-237) | The mainboard's I2C and SMBus buses belong to root, until the owner opens them or has OpenRGB | accepted, for the version after 0.1.9; VIRTUAL | 2026-12-22 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 
 ## Records
@@ -6432,7 +6432,7 @@ does (2026-12-22)**
 
 **The mainboard's I2C and SMBus buses belong to root, until the owner opens them or has OpenRGB (2026-12-22)**
 
-- **Status:** accepted, for the version after 0.1.9 (E-486). @@LEVEL237@@; **[UNTESTED]** on a PC.
+- **Status:** accepted, for the version after 0.1.9 (E-486). VIRTUAL; **[UNTESTED]** on a PC.
 - **Context:** `openrgb-udev-rules` gives every I2C bus to every program of the person at the screen, and the kernel asks for nothing more. The memory modules' descriptions, voltage regulators and fan chips are on such buses, and a wrong write
   there can break a PC for good ([KI-265](known-issues.md), [record](../evidence/fixes/mainboard-bus/README.md)). OpenRGB is not in the image.
 - **Decision:** `72-tgos-mainboard-bus.rules` takes the tag `uaccess` from these nodes, except on graphics cards, DisplayLink docks and USB devices (but not Intel's USB bridges inside laptops). The owner's file `/etc/tgos/programs-may-use-the-mainboard-bus` gives it back, and

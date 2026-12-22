@@ -61,7 +61,7 @@ The build's check of udev rules (`image/build/udev-check.py`) now knows the I2C 
 | Ten kinds of buses, with the base's two rules and systemd's step: all open without the new rule; with it only those of graphics cards, a dock and a USB adapter; all with the owner's file | UNIT, in a model of udev | `tests/test_mainboard_bus.py` |
 | `on`, `off`, the search for OpenRGB in eight places, the recipe | UNIT, in a made-up PC | the same |
 | The build's check passes the base's real rules and stops two others | UNIT | `tests/test_base_checks.py` |
-| A whole PC | @@VM486@@ | the VM case `the-mainboards-bus`: a program opens the node and sends nothing |
+| A whole PC | VIRTUAL, 9 of 9 checks on the version after the review ([output](vm/bus-7.3.9.txt)); on 0.1.8 the program opens the memory modules' bus ([output](vm/bus-0.1.8.txt)) | the VM case `the-mainboards-bus`: a program opens the node and sends nothing |
 
 Not shown: that KDE still sets the brightness of a monitor on a real graphics card (only the model says so), a real mainboard, OpenRGB itself, a laptop's touchpad or camera, a DisplayLink dock (that its buses have a parent named `evdi` was read
 in the driver).
