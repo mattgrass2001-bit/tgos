@@ -408,12 +408,12 @@ def library_folders(root: Path, problems: list[str], home: Path | None = None) -
 
 
 def _tilde(text: str, home: Path) -> str:
-    """The home directory as ~, with either separator (Windows paths may use both)."""
+    """The home directory as ~, with either separator behind it (Windows paths may use both) or at the end of a path."""
     h = str(home).rstrip("/\\")
     # On Fedora's image systems /home is a link to /var/home, and a launcher may write either.
     both = [h] + [b + h[len(a):] for a, b in (("/home/", "/var/home/"), ("/var/home/", "/home/")) if h.startswith(a)] if h else []
     for one in sorted(both, key=len, reverse=True):
-        text = text.replace(one + "/", "~/").replace(one + "\\", "~\\")
+        text = re.sub(re.escape(one) + r"(?![\w.-])", "~", text)          # not /home/meg for /home/me
     return text
 
 

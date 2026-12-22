@@ -851,16 +851,19 @@ def test_s1_whatever_goes_wrong_in_one_launcher_the_others_are_read(tmp_path, mo
     lutris(tmp_path, {"name": "League of Legends"})
 
     def broken(*a):
-        raise KeyError(f"{tmp_path}/x\x1b[2J")
+        raise KeyError(f"{'x' * at}{tmp_path}/x\x1b[2J")
 
     monkeypatch.setattr(L, "read_heroic", broken)
     monkeypatch.setattr(L, "read_prefix", broken)
-    lib = read(tmp_path)
-    assert [a.name for a in lib.apps] == ["ELDEN RING"] and [o.name for o in lib.others] == ["League of Legends"]
-    assert [p.split(": not")[0] for p in lib.problems] == ["Heroic", "~/.wine"] and "\x1b" not in str(lib.problems) and str(tmp_path) not in str(lib.problems)
+    for at in range(0, 320, 5):                                              # wherever a long message is cut, the home directory is not in it
+        lib = read(tmp_path)
+        assert [a.name for a in lib.apps] == ["ELDEN RING"] and [o.name for o in lib.others] == ["League of Legends"]
+        assert [p.split(": not")[0] for p in lib.problems] == ["Heroic", "~/.wine"] and "\x1b" not in str(lib.problems)
+        assert str(tmp_path)[:15] not in str(lib.problems)
+    at = 0
     monkeypatch.setattr(L, "read_all", broken)
     lib, note = S.read_library_in_time(str(tmp_path), seconds=30)
-    assert [a.name for a in lib.apps] == ["ELDEN RING"] and note.startswith("Only Steam's games are shown: the lists of the other launchers could not be read: KeyError")
+    assert [a.name for a in lib.apps] == ["ELDEN RING"] and note.startswith("Only Steam's games are shown: the lists of the other launchers could not be read: KeyError") and str(tmp_path) not in note
 
 
 def test_s2_a_long_path_that_leads_nowhere_costs_no_time(tmp_path):
@@ -972,7 +975,7 @@ def test_s10_and_s11_what_is_shown_names_no_account(tmp_path):
     assert f"~/.wine/drive_c/users/<name>/{L.EPIC_WINDOWS}/installations.jsonl" in lib.other_sources
     assert not any(x in s for s in lib.other_sources for x in ("someone", "\u009b", "\u202e"))
     for base in ("/home/", "/var/home/"):
-        assert G.shown_path("/var/home/me/a and /home/me/b, /home/meg/c", Path(base + "me")) == "~/a and ~/b, /home/meg/c"
+        assert G.shown_path("/var/home/me/a and /home/me/b, /home/meg/c, '/home/me': gone", Path(base + "me")) == "~/a and ~/b, /home/meg/c, '~': gone"
     assert G.shown_path("/run/media/me/disk/Games: gone", Path("/root")) == "/run/media/<name>/disk/Games: gone"
 
 

@@ -96,6 +96,8 @@ def try_one(m) -> tuple[str, bool]:
 
 with ThreadPoolExecutor(int(sys.argv[1]) if len(sys.argv) > 1 else 4) as pool:
     only = re.compile(sys.argv[2] if len(sys.argv) > 2 else "")
+    if not try_one(("nothing", L, "READ_SECONDS = 1.5 ", "READ_SECONDS = 1.5 "))[0].endswith("NOT NOTICED"):
+        sys.exit("The tests fail without a change too: nothing can be said about the changes.")
     results = list(pool.map(try_one, [m for m in MUTANTS if only.search(m[0])]))
 print("\n".join(text for text, _ in results))
 print(f"{sum(ok for _, ok in results)} of {len(results)} changes were noticed.")

@@ -247,7 +247,7 @@ def read_library_in_time(library_home: str | None = None, seconds: float = LIBRA
         try:
             box["lib"] = _games.read_library(Path(library_home) if library_home else Path.home(), steam_read=lambda lib: box.update(steam=lib))
         except Exception as exc:              # noqa: BLE001 - files the user controls must never stop the window from opening
-            box["err"] = f"{exc.__class__.__name__}: {_games.clean(str(exc))}"
+            box["err"] = f"{exc.__class__.__name__}: {_games.shown_path(str(exc), Path(library_home) if library_home else Path.home())}"
 
     t = threading.Thread(target=work, name="tgos-games-library", daemon=True)
     t.start()
