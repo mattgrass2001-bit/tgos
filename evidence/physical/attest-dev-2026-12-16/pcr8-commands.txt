@@ -1,0 +1,65 @@
+# The GRUB commands and the kernel command line that GRUB measured into PCR 8 on this start (2026-12-16, development PC, 0.1.8, protected),
+# read as root from /sys/kernel/security/tpm0/binary_bios_measurements with the checkout's parser (tgos.eventlog.tcg). UUIDs and FAT volume ids
+# are replaced by <UUID>. K-10 read these through the agent's evidence and named no problem (no gfxterm, no normal_exit).
+#36 EV_IPL: grub_cmd: [ -e (md/md-boot) ]
+#37 EV_IPL: grub_cmd: [ -f (hd1,gpt1)/EFI/fedora/bootuuid.cfg ]
+#38 EV_IPL: grub_cmd: source (hd1,gpt1)/EFI/fedora/bootuuid.cfg
+#40 EV_IPL: grub_cmd: set BOOT_UUID=<UUID>
+#41 EV_IPL: grub_cmd: [ -n <UUID> ]
+#42 EV_IPL: grub_cmd: search --fs-uuid <UUID> --set prefix --no-floppy
+#43 EV_IPL: grub_cmd: [ -d (hd1,gpt5)/grub2 ]
+#44 EV_IPL: grub_cmd: set prefix=(hd1,gpt5)/grub2
+#45 EV_IPL: grub_cmd: configfile (hd1,gpt5)/grub2/grub.cfg
+#47 EV_IPL: grub_cmd: [ -d (md/md-boot)/grub2 ]
+#48 EV_IPL: grub_cmd: [ -f (hd1,gpt5)/grub2/bootuuid.cfg ]
+#49 EV_IPL: grub_cmd: source (hd1,gpt5)/grub2/bootuuid.cfg
+#51 EV_IPL: grub_cmd: set BOOT_UUID=<UUID>
+#52 EV_IPL: grub_cmd: [ -n <UUID> ]
+#53 EV_IPL: grub_cmd: search --fs-uuid <UUID> --set boot --no-floppy
+#54 EV_IPL: grub_cmd: set root=hd1,gpt5
+#55 EV_IPL: grub_cmd: [ -f (hd1,gpt5)/grub2/grubenv ]
+#56 EV_IPL: grub_cmd: load_env -f (hd1,gpt5)/grub2/grubenv
+#58 EV_IPL: grub_cmd: [ -f (hd1,gpt5)/grub2/console.cfg ]
+#59 EV_IPL: grub_cmd: menuentry_id_option=--id
+#60 EV_IPL: grub_cmd: set timeout_style=menu
+#61 EV_IPL: grub_cmd: set timeout=1
+#62 EV_IPL: grub_cmd: [ -f (hd1,gpt5)/grub2/user.cfg ]
+#63 EV_IPL: grub_cmd: insmod increment
+#64 EV_IPL: grub_cmd: [ -n  -a 1 = 0 ]
+#65 EV_IPL: grub_cmd: set boot_success=0
+#66 EV_IPL: grub_cmd: save_env boot_success### END 08_greenboot.cfg
+#67 EV_IPL: grub_cmd: blscfg
+#70 EV_IPL: grub_cmd: [  ]
+#71 EV_IPL: grub_cmd: [ efi = efi ]
+#72 EV_IPL: grub_cmd: menuentry UEFI Firmware Settings --id uefi-firmware {
+                fwsetup
+        }
+#73 EV_IPL: grub_cmd: [ -f (hd1,gpt5)/grub2/custom.cfg ]
+#74 EV_IPL: grub_cmd: source (hd1,gpt5)/grub2/custom.cfg
+#76 EV_IPL: grub_cmd: [ -n  ]
+#77 EV_IPL: grub_cmd: [ menu = menu -a 1 = 1 ]
+#78 EV_IPL: grub_cmd: set timeout=5
+#79 EV_IPL: grub_cmd: [ -f (hd1,gpt5)/boot/ostree/default-b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 ]
+#80 EV_IPL: grub_cmd: menuentry TGOS (Bazzite-based) (ostree:0) - General (developer) mode --id tgos-general-0 --unrestricted {
+	insmod all_video
+	set gfxpayload=keep
+	insmod gzio
+	linux ($root)/boot/ostree/default-b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 ostree=/ostree/boot.1/default/b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/0 rhgb quiet root=UUID=<UUID> vconsole.keymap=us rootflags=subvol=root rw bluetooth.disable_ertm=1 amdgpu.ppfeaturemask=0xFFF7FFFF tgos.mode=general
+	initrd ($root)/boot/ostree/default-b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/initramfs-7.3.6-ogc4.1.fc45.x86_64.img
+}
+#81 EV_IPL: grub_cmd: [ -f (hd1,gpt5)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 ]
+#82 EV_IPL: grub_cmd: menuentry TGOS (Bazzite-based) (ostree:1) - General (developer) mode --id tgos-general-1 --unrestricted {
+	insmod all_video
+	set gfxpayload=keep
+	insmod gzio
+	linux ($root)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 ostree=/ostree/boot.1/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 rhgb quiet root=UUID=<UUID> vconsole.keymap=us rootflags=subvol=root rw bluetooth.disable_ertm=1 tgos.mode=general
+	initrd ($root)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/initramfs-7.3.5-ogc3.1.fc45.x86_64.img
+}
+#83 EV_IPL: grub_cmd: load_video
+#84 EV_IPL: grub_cmd: insmod all_video
+#85 EV_IPL: grub_cmd: set gfxpayload=keep
+#86 EV_IPL: grub_cmd: insmod gzio
+#87 EV_IPL: grub_cmd: linux (hd1,gpt5)/boot/ostree/default-b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 ostree=/ostree/boot.1/default/b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/0 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected rhgb quiet root=UUID=<UUID> vconsole.keymap=us rootflags=subvol=root rw bluetooth.disable_ertm=1 amdgpu.ppfeaturemask=0xFFF7FFFF
+#91 EV_IPL: kernel_cmdline: (hd1,gpt5)/boot/ostree/default-b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 ostree=/ostree/boot.1/default/b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/0 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected rhgb quiet root=UUID=<UUID> vconsole.keymap=us rootflags=subvol=root rw bluetooth.disable_ertm=1 amdgpu.ppfeaturemask=0xFFF7FFFF
+#92 EV_IPL: grub_cmd: initrd (hd1,gpt5)/boot/ostree/default-b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/initramfs-7.3.6-ogc4.1.fc45.x86_64.img
+# 47 PCR 8 events

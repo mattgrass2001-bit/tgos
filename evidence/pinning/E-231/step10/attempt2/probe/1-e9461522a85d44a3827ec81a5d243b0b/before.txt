@@ -1,0 +1,8 @@
+# 21:25:26.886, uptime 40.56: active 30.5 post-copy
+[   10.099709] tgos systemd[1]: Starting tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+[   10.161830] tgos systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+## post-copy
+2269 ostree admin post-copy
+still running: ostree-config-get
+still running: sample200
+still running: collect

@@ -1,0 +1,132 @@
+
+=================== [14:13:27Z] 5: the image localhost/tgos:dev (c999b500dcc9, dev 750f390): units that use system credentials
+/usr/lib/bootc/kargs.d/10-tgos-protected.toml:20:  "systemd.import_credentials=no",
+--- files with ImportCredential, LoadCredential or SetCredential:
+/usr/lib/systemd/system/console-getty.service
+/usr/lib/systemd/system/container-getty@.service
+/usr/lib/systemd/system/getty@.service
+/usr/lib/systemd/system/serial-getty@.service
+/usr/lib/systemd/system/sshd@.service
+/usr/lib/systemd/system/systemd-firstboot.service
+/usr/lib/systemd/system/systemd-fsck-root.service
+/usr/lib/systemd/system/systemd-fsck@.service
+/usr/lib/systemd/system/systemd-homed-firstboot.service
+/usr/lib/systemd/system/systemd-journald.service
+/usr/lib/systemd/system/systemd-network-generator.service
+/usr/lib/systemd/system/systemd-networkd.service
+/usr/lib/systemd/system/systemd-quotacheck-root.service
+/usr/lib/systemd/system/systemd-quotacheck@.service
+/usr/lib/systemd/system/systemd-resolved.service
+/usr/lib/systemd/system/systemd-sysctl.service
+/usr/lib/systemd/system/systemd-sysusers.service
+/usr/lib/systemd/system/systemd-tmpfiles-clean.service
+/usr/lib/systemd/system/systemd-tmpfiles-setup-dev-early.service
+/usr/lib/systemd/system/systemd-tmpfiles-setup-dev.service
+/usr/lib/systemd/system/systemd-tmpfiles-setup.service
+/usr/lib/systemd/system/systemd-udev-load-credentials.service
+/usr/lib/systemd/system/systemd-userdb-load-credentials.service
+/usr/lib/systemd/system/systemd-vconsole-setup.service
+--- the credential: tgos-cred-probe.service, base64 of 125 bytes: W1VuaXRdCkRlc2NyaXB0aW9uPVRHT1MgY3JlZGVudGlhbCBwcm9iZQpbU2VydmljZV0KVHlwZT1vbmVzaG90CkV4ZWNTdGFydD0vdXNyL2Jpbi90cnVlCltJbnN0YWxsXQpXYW50ZWRCeT1tdWx0aS11c2VyLnRhcmdldAo=
+
+=================== [14:13:27Z] 4a: bootc's path: 0.1.8 -> localhost/tgos:dev
+[lab 14:13:29] reverted tgos-dev to m6-protected-0.1.8
+[lab 14:14:08] ssh is up after ~15s
+running
+Removed '/etc/systemd/system/timers.target.wants/uupd.timer'.
+2026/12/16 14:14:11 INFO Not using native diff for overlay, this may cause degraded performance for building images: kernel has CONFIG_OVERLAY_FS_REDIRECT_DIR enabled
+registry.tgos.lab:5000/tgos:e242 serves localhost/tgos:dev: sha256:4ece4dc178401dbba82a186ea398c2a0da8a2d840c0fe2ba96110becc391804a
+Queued for next boot: ostree-image-signed:docker://registry.tgos.lab:5000/tgos:e242
+  Version: 45.20261207-tgos.0.1.8
+  Digest: sha256:4ece4dc178401dbba82a186ea398c2a0da8a2d840c0fe2ba96110becc391804a
+--- after the switch, before the restart:
+## ostree-1.conf: TGOS (Bazzite-based) (ostree:1) | ostree=/ostree/boot.1/default/82785ba11143516613007518fc57b5 | credentials: none | tgos.mode=protected
+## ostree-2.conf: TGOS (Bazzite-based) (ostree:0) | ostree=/ostree/boot.1/default/b243f38fecdd9ee49dd1794143763f | credentials: none | tgos.mode=protected
+GENERAL: TGOS (Bazzite-based) (ostree:0) - General (developer) mode | ostree=/ostree/boot.1/default/b243f38fecdd9ee49dd1794143763f | credentials: none | tgos.mode=general
+GENERAL: TGOS (Bazzite-based) (ostree:1) - General (developer) mode | ostree=/ostree/boot.1/default/82785ba11143516613007518fc57b5 | credentials: none | tgos.mode=general
+--- the VM is shut down (the shutdown finalizes the switch) and started again with the credential:
+[lab 14:23:43] tgos-dev stopped
+
+=================== [14:23:43Z] 2: the protected entry of the new deployment, with the credential
+[lab 14:24:08] ssh is up after ~9s
+running
++++ ok: the VM runs localhost/tgos:dev (sha256:4ece4dc178401dbba82a186ea398c2a0da8a2d840c0fe2ba96110becc391804a)
+## ostree-1.conf: TGOS (Bazzite-based) (ostree:1) | ostree=/ostree/boot.0/default/b243f38fecdd9ee49dd1794143763f | credentials: none | tgos.mode=protected
+## ostree-2.conf: TGOS (Bazzite-based) (ostree:0) | ostree=/ostree/boot.0/default/b243f38fecdd9ee49dd1794143763f | credentials: systemd.import_credentials=no | tgos.mode=protected
+GENERAL: TGOS (Bazzite-based) (ostree:0) - General (developer) mode | ostree=/ostree/boot.0/default/b243f38fecdd9ee49dd1794143763f | credentials: none | tgos.mode=general
+GENERAL: TGOS (Bazzite-based) (ostree:1) - General (developer) mode | ostree=/ostree/boot.0/default/b243f38fecdd9ee49dd1794143763f | credentials: none | tgos.mode=general
+BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no
+
+notices: 2
+[    1.606793] bazzite kernel: Command line: BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no
+[    1.607308] bazzite kernel: Kernel command line: BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no
+[    1.611341] bazzite systemd[1]: systemd.import_credentials=no is set, skipping importing of credentials.
+[    1.639217] bazzite dracut-cmdline[264]: Using kernel command line parameters:  rd.driver.pre=vfio rd.driver.pre=vfio_iommu_type1 rd.driver.pre=vfio_pci   BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no
+[    4.581331] tgos systemd[1]: systemd.import_credentials=no is set, skipping importing of credentials.
+[    4.581734] tgos systemd[1]: Listening on systemd-creds.socket - Credential Encryption/Decryption.
+[    4.581956] tgos systemd[1]: Starting systemd-udev-load-credentials.service - Load udev Rules from Credentials...
+[    4.582014] tgos systemd[1]: Finished systemd-udev-load-credentials.service - Load udev Rules from Credentials.
+--- systemctl status tgos-cred-probe.service:
+Unit tgos-cred-probe.service could not be found.
+--- generator.early: ls: cannot access '/run/systemd/generator.early/': No such file or directory 
+--- /run/credentials/@system:
+ls: cannot access '/run/credentials/@system/': No such file or directory
+check K-6 pass None of the known weakening or boot-control parameters that count in the verdict are present.
+check PM-1 pass Measured boot entry marker tgos.mode=protected.
+check PM-2 pass Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, 
+verdict met_on_virtual_tpm
++++ ok: 2: /proc/cmdline has systemd.import_credentials=no
++++ ok: 2: a protected boot
++++ ok: 2: systemd's notice 'skipping importing of credentials' (2 times)
++++ ok: 2: tgos-cred-probe.service is not found
++++ ok: 2: no systemd.extra-unit.* or systemd.unit-dropin.* in /run/credentials/@system
++++ ok: 2: K-6 passes
+
+=================== [14:24:09Z] 3: the General entry of the same deployment, with the same credential (GRUB's next_entry=tgos-general-0; the qemu process keeps -smbios)
+running
+BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/vmlinuz-7.3.6-ogc4.1.fc45.x86_64 root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/0 bluetooth.disable_ertm=1 quiet rhgb tgos.mode=general
+
+notices: 0
+--- systemctl status tgos-cred-probe.service:
+○ tgos-cred-probe.service - TGOS credential probe
+     Loaded: loaded (/run/systemd/generator.early/tgos-cred-probe.service; generated)
+    Drop-In: /usr/lib/systemd/system/service.d
+             └─10-timeout-abort.conf
+     Active: inactive (dead) since Wed 2026-12-16 14:24:28 UTC; 7s ago
+ Invocation: 08298ff26ef84ae684e67051a4eda4cb
+[    6.380396] tgos systemd[1]: Starting tgos-cred-probe.service - TGOS credential probe...
+[    6.416764] tgos systemd[1]: tgos-cred-probe.service: Deactivated successfully.
+[    6.416841] tgos systemd[1]: Finished tgos-cred-probe.service - TGOS credential probe.
+--- /run/credentials/@system:
+total 8
+drwx------. 2 root root  80 Dec 16 14:24 .
+drwxr-xr-x. 6 root root 120 Dec 16 14:24 ..
+-r--------. 1 root root 125 Dec 16 14:24 systemd.extra-unit.tgos-cred-probe.service
+-r--------. 1 root root  37 Dec 16 14:24 systemd.unit-dropin.multi-user.target
++++ ok: 3: a General boot
++++ ok: 3: no systemd.import_credentials on the command line
++++ ok: 3: no 'skipping importing' notice
++++ ok: 3: tgos-cred-probe.service exists and ran
++++ ok: 3: /run/credentials/@system/systemd.extra-unit.tgos-cred-probe.service exists
+[lab 14:24:38] tgos-dev stopped
+
+=================== [14:24:38Z] 4b: rpm-ostree's path: 0.1.8 follows registry.tgos.lab:5000/tgos:e242, cowsay layered; the daily update loads localhost/tgos:dev
+[lab 14:24:39] reverted tgos-dev to m6-protected-0.1.8
+[lab 14:25:17] ssh is up after ~15s
+running
+Removed '/etc/systemd/system/timers.target.wants/uupd.timer'.
+2026/12/16 14:25:20 INFO Not using native diff for overlay, this may cause degraded performance for building images: kernel has CONFIG_OVERLAY_FS_REDIRECT_DIR enabled
+registry.tgos.lab:5000/tgos:e242 serves localhost/tgos:0.1.8: sha256:9a5aacfd78cf2a841f8342c0c31efd38d27112e08e313de96237e6bcc66eec74
+  Version: 45.20261207-tgos.0.1.8
+  Digest: sha256:9a5aacfd78cf2a841f8342c0c31efd38d27112e08e313de96237e6bcc66eec74
+running
+  cowsay-3.8.4-6.fc45.noarch
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
+running
+cowsay-3.8.4-6.fc45.noarch
+                   Digest: sha256:9a5aacfd78cf2a841f8342c0c31efd38d27112e08e313de96237e6bcc66eec74
+          LayeredPackages: cowsay
++++ ok: 4b: 0.1.8 from registry.tgos.lab:5000/tgos:e242 runs with cowsay layered
+2026/12/16 14:37:29 INFO Not using native diff for overlay, this may cause degraded performance for building images: kernel has CONFIG_OVERLAY_FS_REDIRECT_DIR enabled
+registry.tgos.lab:5000/tgos:e242 serves localhost/tgos:dev: sha256:4ece4dc178401dbba82a186ea398c2a0da8a2d840c0fe2ba96110becc391804a
+
+RESULT: FAIL (the run stopped early)

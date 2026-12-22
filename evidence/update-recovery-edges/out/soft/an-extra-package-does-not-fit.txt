@@ -1,0 +1,52 @@
+an-extra-package-does-not-fit: cases 2.5. UNIT, soft PC (lab/cloud/pc.py). 2026-12-22 08:57:44Z, seed 1
+Added:
+  tgos-lab-tool-1-1.noarch
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
++++ ok: the package is there (*older(tgos-lab-tool) | older)
++++ ok: with the package: no service is started again and again
++++ ok: with the package (boot menu: *older(tgos-lab-tool) | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:0f3f2640a51faf06d55ba1aeb6a1a69383fdd0b4f2d0d113628687dd7d54f8f7 greenboot_next_deployment_id=0f3f2640a51faf06d55ba1aeb6a1a69383fdd0b4f2d0d113628687dd7d54f8f7 boot_counter=4)
+uupd.service: exit 1; Failed to start uupd.service - Universal Blue Update Oneshot Service.
+uupd.service: Triggering OnFailure= dependencies.
++++ ok: day 1: the daily update says that it failed (exit 1)
++++ ok: the update is not loaded (*older(tgos-lab-tool) | older)
+ujust tgos-updates status:
+    What updates do on this PC. Nothing is changed.
+    Running: TGOS 0.1.8
+    Updates follow: the tested versions of the desktop image.
+    Nothing is loaded for the next start.
+    Versions that updates skip: none.
+    Daily update: on from the next start (it is not running now); last run ended Tue 2026-12-22 09:06:23 UTC, with an error (start-limit-hit; journalctl -b -u uupd.service says why).
+    To change it: `ujust tgos-updates back`, `hold`, `dev`, `nvidia` or `desktop`, as section 6 of TGOS's guide "Installing, updating and recovering TGOS" says; `ujust tgos-updates` alone follows the tested versions again.
+    notice: {"format": "tgos-update-notice/1", "boot_id": "f3d36f41-0e26-42fb-ab61-85f8a8a0722a", "kind": "none", "left": "", "now": "0.1.8"}
+● uupd.service loaded failed failed Universal Blue Update Oneshot Service
++++ ok: the person can see that the last update failed
++++ ok: day 1, after the refused update: no service is started again and again
++++ ok: day 1, after the refused update (boot menu: *older(tgos-lab-tool) | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:0f3f2640a51faf06d55ba1aeb6a1a69383fdd0b4f2d0d113628687dd7d54f8f7 greenboot_next_deployment_id=0f3f2640a51faf06d55ba1aeb6a1a69383fdd0b4f2d0d113628687dd7d54f8f7 boot_counter=4)
+uupd.service: exit 1; Failed to start uupd.service - Universal Blue Update Oneshot Service.
+uupd.service: Triggering OnFailure= dependencies.
++++ ok: day 2: the daily update says that it failed (exit 1)
++++ ok: the update is not loaded (*older(tgos-lab-tool) | older)
+ujust tgos-updates status:
+    What updates do on this PC. Nothing is changed.
+    Running: TGOS 0.1.8
+    Updates follow: the tested versions of the desktop image.
+    Nothing is loaded for the next start.
+    Versions that updates skip: none.
+    Daily update: on from the next start (it is not running now); last run ended Tue 2026-12-22 09:11:30 UTC, with an error (start-limit-hit; journalctl -b -u uupd.service says why).
+    To change it: `ujust tgos-updates back`, `hold`, `dev`, `nvidia` or `desktop`, as section 6 of TGOS's guide "Installing, updating and recovering TGOS" says; `ujust tgos-updates` alone follows the tested versions again.
+    notice: {"format": "tgos-update-notice/1", "boot_id": "040586de-7a28-4a2f-b031-e562a3d64a21", "kind": "none", "left": "", "now": "0.1.8"}
+● uupd.service loaded failed failed Universal Blue Update Oneshot Service
++++ ok: the person can see that the last update failed
++++ ok: day 2, after the refused update: no service is started again and again
++++ ok: day 2, after the refused update (boot menu: *older(tgos-lab-tool) | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:0f3f2640a51faf06d55ba1aeb6a1a69383fdd0b4f2d0d113628687dd7d54f8f7 greenboot_next_deployment_id=0f3f2640a51faf06d55ba1aeb6a1a69383fdd0b4f2d0d113628687dd7d54f8f7 boot_counter=4)
++++ ok: still the version before, with its package (*older(tgos-lab-tool) | older)
+Removed:
+  tgos-lab-tool-1-1.noarch
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
+uupd.service: exit 0; {"level":"DEBUG","msg":"Brew driver failed to initialize","error":"stat /home/linuxbrew/.linuxbrew: no such file or directory"}
+{"level":"WARN","msg":"Failed checking for system updates, running the system update anyway","error":"running skopeo inspect failed: exit status 1"}
++++ ok: without the package the update arrives: no service is started again and again
++++ ok: without the package the update arrives (boot menu: *clash | older(tgos-lab-tool); check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:7a5f8f676939be4ce3a5244ec8634f8c51bb47d1ee92c93e26a9b80c775cf181 greenboot_next_deployment_id=sha256:7a5f8f676939be4ce3a5244ec8634f8c51bb47d1ee92c93e26a9b80c775cf181 boot_counter=4)
++++ ok: *clash | older(tgos-lab-tool)
+starts: entry 0, entry 0, entry 0, entry 0, entry 0
+RESULT: PASS (17 checks passed, 0 failed, 1022 s)

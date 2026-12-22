@@ -1,0 +1,11 @@
+tgos.mode=general
+stat size: 36424
+bytes read: 36447
+sha256 of what is read: f23b44c4f273b303
+the last 22 bytes read (by a stream, not a seek):
+0000000   #       c   h   a   n   g   e   d       b   y       E   -   2
+0000020   3   1       7   a  \n
+0000026
+tail -c 22 on the file:
+0000000  \0  \0  \0  \0  \0  \0 001  \0  \0  \0  \0  \0  \0  \0  \0  \0
+0000020  \0  \0  \0  \0  \0  \0

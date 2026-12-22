@@ -1,0 +1,6 @@
+systemd 262 (262.2-1.fc45)
+OnCalendar=*-*-* 04:00:00
+UTC                  now Tue 02:54 UTC   the timer: Tue 2026-12-22 04:00:00 UTC (in that zone: Tue 04:00)
+America/Chicago      now Mon 20:54 CST   the timer: Tue 2026-12-22 04:00:00 CST (in that zone: Tue 04:00)
+Asia/Tokyo           now Tue 11:54 JST   the timer: Wed 2026-12-23 04:00:00 JST (in that zone: Wed 04:00)
+Pacific/Kiritimati   now Tue 16:54 +14   the timer: Wed 2026-12-23 04:00:00 +14 (in that zone: Wed 04:00)

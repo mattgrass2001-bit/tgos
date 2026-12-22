@@ -1,0 +1,123 @@
+From 28f7c342b4cb74c222c7ef70833713b9be5dcd94 Mon Sep 17 00:00:00 2001
+From: TGOS draft <draft@invalid>
+Date: Tue, 15 Dec 2026 14:43:38 +0000
+Subject: [RFC PATCH 0/3] iommu: Lock down and measure the default domain type of groups
+
+Kernel lockdown in integrity mode keeps root from changing the running
+kernel. The IOMMU is part of that protection: it keeps devices from
+writing to kernel memory by DMA. But since v5.11 root can switch an
+IOMMU group whose devices have no driver bound to an identity domain,
+through /sys/kernel/iommu_groups/<grp_id>/type, and no lockdown check
+applies. After that the group's devices can DMA anywhere. Lockdown
+already refuses raw PCI access through sysfs and /proc
+(LOCKDOWN_PCI_ACCESS), because a device that can DMA can change the
+kernel; this is the same risk through the IOMMU.
+
+Remote attestation has a related gap. A verifier can read the kernel
+command line from the TPM event log (intel_iommu=on,
+iommu.passthrough=0, lockdown=integrity, ...), but that is a request.
+Nothing measured says whether the IOMMU started, which devices it
+covers, or whether a group was switched after boot. Anti-cheat
+platform requirements now ask for these settings on Linux: Epic's Easy
+Anti-Cheat Linux v2 asks for the IOMMU on with passthrough off, and for
+lockdown [2][3], so this is no longer only a server question.
+
+Patch 1 is a fix for a NULL dereference in the type file's store that
+the tests for the other two patches found: a write of "DMA-FQ" that
+races with the removal of the group's last device. It has a Fixes tag
+and does not depend on the rest.
+
+Patch 2 adds a lockdown reason, LOCKDOWN_UNRESTRICTED_DMA, and checks
+it before a group is switched to "identity". It follows the review of
+the 2021 VFIO no-IOMMU lockdown patch [1]: the reason is generic, so
+that VFIO's no-IOMMU mode could share it, and the LSM is asked before
+capable(). "auto" stays allowed, because it gives the type the group
+had at boot, which a remove and rescan of its devices gives too.
+
+Patch 3 measures the IOMMU state of PCI devices as IMA critical data
+with the label "iommu": one line per device with its group and the
+group's default domain type, and counts of devices without a group and
+of devices not known to be translated. The record is taken at the end
+of the iommu core's initcalls, and again, from a work item, after each
+change to a group's type, each PCI device added or removed, and each
+IOMMU registered or unregistered. Each record holds a sequence number,
+because IMA drops a record equal to an earlier one.
+
+Tested only in QEMU 8.2.2 without KVM, on a q35 machine with
+intel-iommu (intremap=off), an e1000e NIC, and in one run swtpm as
+TPM 2.0. Kernel: v7.4-rc7 x86_64 defconfig plus INTEL_IOMMU,
+SECURITY_LOCKDOWN_LSM, IMA, TCG_TIS and PROVE_LOCKING; some runs also
+had VFIO_NOIOMMU, VFIO_PCI and DETECT_HUNG_TASK.
+
+  - Patch 1: a loop that writes "DMA-FQ" and "DMA" to the e1000e
+    group's type file while another task removes the device and
+    rescans the bus 400 times oopses unpatched v7.4-rc7 within a second
+    (3 of 3 runs). With the fix: no oops in 3 runs, and none in 3 runs
+    of the whole series.
+  - Patch 2, lockdown=integrity: "identity" is refused with EPERM and
+    the log says "unrestricted device DMA is restricted"; "auto",
+    "DMA-FQ" and "DMA" are accepted. Unpatched v7.4-rc7 accepts all of
+    them under lockdown. Without lockdown, all are accepted as before.
+    For uid 0 without CAP_SYS_RAWIO the error codes are as before
+    (EACCES), except "identity" under lockdown (EPERM).
+  - Patch 3, ima_policy=critical_data: one record at boot and one after
+    each write that changes a type; 200 writes of the current type and
+    200 of "auto" add none. A remove and rescan of the device adds a
+    record. The last record shows the current state, also after a
+    return to an earlier type. With swtpm, a replay of the IMA log
+    matches PCR 10. Without an IOMMU, every device is listed as
+    "group=none" and counted; a device that VFIO's no-IOMMU mode takes
+    shows as "type=unknown" and is counted as not translated.
+  - A sleep of 3 s added to the work item while the device is removed
+    during a type write: no hang. An earlier version that measured
+    inside the store hung there.
+  - No lockdep report, warning or hung task. checkpatch is clean apart
+    from the missing Signed-off-by. W=1 gives no warnings in the changed
+    files; iommu.c also builds with CONFIG_PCI=n and with
+    CONFIG_SECURITY=n.
+
+Not tested: real hardware, AMD IOMMU, ARM SMMU, Thunderbolt hotplug,
+and SELinux's lockdown hook.
+
+Questions:
+  - Should a change to "DMA-FQ" also be refused under lockdown? Lazy
+    invalidation reduces isolation, but it is the default on x86.
+  - Should VFIO's no-IOMMU mode be gated by the same reason? It still
+    works under lockdown, and needs only CAP_SYS_RAWIO.
+  - Is iommu.c the right home for the record, should it have its own
+    Kconfig option, and is a text record in the format of the type file
+    the right format? A hotplug storm adds one record per work run (the
+    stress test above logged about 4,000); should records be limited?
+  - Should the record follow domains that drivers attach themselves
+    (VFIO, iommufd)?
+
+These patches were written with an AI coding assistant (Anthropic's
+Claude Opus 5.5) for the TGOS project, a Linux gaming system that aims
+to meet anti-cheat platform requirements without working around them.
+The assistant wrote the code, the changelogs, this letter and the
+tests, and ran the tests in the setup above; a second session of the
+same assistant reviewed the first version, which led to the work item,
+the change-only records and the device triggers.
+<SUBMITTER: say here how you reviewed the patches, as
+Documentation/process/generated-content.rst asks.>
+
+[1] https://lore.kernel.org/kvm/20210506155004.7e214d8f@redhat.com/T/
+[2] https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2
+[3] https://www.easy.ac/support/articles#linux-setup
+
+TGOS draft (3):
+  iommu: Check the default domain under the group mutex in store_type
+  iommu: Refuse identity default domains through sysfs under lockdown
+  iommu: Measure the IOMMU state of PCI devices as IMA critical data
+
+ .../ABI/testing/sysfs-kernel-iommu_groups     |   4 +
+ drivers/iommu/iommu.c                         | 282 ++++++++++++++++--
+ include/linux/security.h                      |   1 +
+ security/security.c                           |   1 +
+ 4 files changed, 260 insertions(+), 28 deletions(-)
+
+
+base-commit: 0c2bc7e77f8a46125d6da37a048612fe7dd4be24
+-- 
+2.43.0
+

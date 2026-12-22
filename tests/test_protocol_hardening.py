@@ -181,7 +181,8 @@ def _vector_runtime(vm: str) -> dict:
 
 
 EXPECTED_VERDICT = {"fc45-generic": "not_met", "fc45-uki": "not_met", "tgos-dev-general": "not_met",
-                    "tgos-dev-protected": "met_on_virtual_tpm"}
+                    "tgos-dev-protected": "met_on_virtual_tpm", "tgos-0.1.8-general": "not_met",
+                    "tgos-0.1.8-protected": "met_on_virtual_tpm"}
 
 
 @pytest.mark.parametrize("vm", [v for v in GENUINE if v in EXPECTED_VERDICT and (VEC / v / "runtime.txt").exists()])
@@ -338,6 +339,18 @@ def _status_of(port: int, request: bytes = b"GET /healthz HTTP/1.0\r\n\r\n") -> 
         sock.close()
 
 
+def _reply_status(sock: socket.socket) -> int:
+    """The status code of the answer already sent on SOCK (the socket's own timeout applies), or 0 if none came."""
+    data = b""
+    while b"\r\n" not in data:
+        chunk = sock.recv(4096)
+        if not chunk:
+            break
+        data += chunk
+    parts = data.split(b" ", 2)
+    return int(parts[1]) if len(parts) > 1 and parts[1].isdigit() else 0
+
+
 def _wait(cond, timeout: float = 10.0) -> bool:
     end = time.monotonic() + timeout
     while time.monotonic() < end:
@@ -364,10 +377,14 @@ def test_concurrency_cap_answers_503_and_bounds_threads(tmp_path):
         before = threading.active_count()
         extra = [_stall(port) for _ in range(20)]
         assert _wait(lambda: threading.active_count() <= before + 2, timeout=8), threading.active_count() - before
+        # Every stalled extra has had its 503 before the held clients go: an extra whose handler had not yet looked for a
+        # slot could otherwise take one of the freed slots, and the check for 200 below could meet a 503 (a race, seen as
+        # a rare failure under load, not reproduced: E-156).
+        assert [_reply_status(sock) for sock in extra] == [503] * len(extra)
         for sock in held + extra:
             sock.close()
         assert _wait(lambda: v.http_slots._value == 2)    # slots come back when clients go away
-        assert _status_of(port) == 200
+        assert _wait(lambda: _status_of(port) == 200)
         assert any(json.loads(x)["event"] == "busy" for x in (v.state / "audit.jsonl").read_text().splitlines())
     finally:
         for sock in held + extra:
@@ -426,7 +443,7 @@ def wire_agent(monkeypatch, tmp_path: Path, tpm: QNTPM, log_bytes: bytes, pcrs: 
     monkeypatch.setattr(agent, "STATE", tmp_path / "agent-state")
     (tmp_path / "attestation.conf").write_text(conf)
     monkeypatch.setattr(agent, "CONFIG", tmp_path / "attestation.conf")
-    monkeypatch.setattr(agent, "prepare_keys", lambda w: (tpm.ek_public, tpm.ek_cert_der, tpm.ak_public))
+    monkeypatch.setattr(agent, "prepare_keys", lambda w, home=None: (tpm.ek_public, tpm.ek_cert_der, tpm.ak_public))
     monkeypatch.setattr(agent, "read_ek_chain", lambda w: [])
     monkeypatch.setattr(agent, "activate", lambda w, c: tpm.activate_credential(c))
     monkeypatch.setattr(agent, "quote", lambda w, n: tpm.quote(n, pcrs) + ({"sha256": dict(pcrs)},))
@@ -506,7 +523,7 @@ def test_status_shows_authentication_and_the_boot_of_the_saved_result(live, tmp_
 def test_plain_http_to_a_non_loopback_verifier_is_refused_unless_allowed(tmp_path, monkeypatch, capsys):
     touched = []
 
-    def tpm_step(w):
+    def tpm_step(w, home=None):
         touched.append(w)
         raise RuntimeError("TPM touched")
     monkeypatch.setattr(agent, "prepare_keys", tpm_step)
@@ -521,9 +538,13 @@ def test_plain_http_to_a_non_loopback_verifier_is_refused_unless_allowed(tmp_pat
     assert touched == []                                   # refused before any TPM work or network traffic
     assert cli.main(["attest", "--verifier", "http://10.0.2.2:8080"]) == 2
     assert "--allow-insecure-http" in capsys.readouterr().err
-    for url in ("http://127.0.0.1:9", "http://[::1]:9", "http://localhost:9", "https://verifier.example"):
+    for url in ("http://127.0.0.1:9", "http://[::1]:9", "https://verifier.example"):
         with pytest.raises(RuntimeError, match="TPM touched"):
             agent.attest(url)
+    with pytest.raises(agent.AgentError, match="127.0.0.1"):   # a name, not an address: refused (audit L-1, D-070)
+        agent.attest("http://localhost:9")                    # before the TPM step, which raises RuntimeError
+    with pytest.raises(RuntimeError, match="TPM touched"):
+        agent.attest("http://localhost:9", allow_insecure_http=True)
     with pytest.raises(RuntimeError, match="TPM touched"):
         agent.attest("http://10.0.2.2:8080", allow_insecure_http=True)
     conf.write_text("ALLOW_INSECURE_HTTP=yes\n")
@@ -540,7 +561,7 @@ def test_a_malformed_self_signed_answer_is_refused_not_printed(tmp_path, monkeyp
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
     monkeypatch.setattr(agent, "STATE", tmp_path / "state")
     monkeypatch.setattr(agent, "CONFIG", tmp_path / "none.conf")
-    monkeypatch.setattr(agent, "prepare_keys", lambda w: (b"ek", None, b"ak"))
+    monkeypatch.setattr(agent, "prepare_keys", lambda w, home=None: (b"ek", None, b"ak"))
     monkeypatch.setattr(agent, "read_ek_chain", lambda w: [])
     monkeypatch.setattr(agent, "activate", lambda w, c: b"s" * 32)
     monkeypatch.setattr(agent, "quote", lambda w, n: (b"m", b"s", {"sha256": {}}))
@@ -554,14 +575,14 @@ def test_a_malformed_self_signed_answer_is_refused_not_printed(tmp_path, monkeyp
               "verifier_public_key": _b64(key.public_key().public_bytes(serialization.Encoding.Raw,
                                                                         serialization.PublicFormat.Raw))}
     replies = iter([{"session_id": "s1", "credential": "AAAA"}, signed])
-    monkeypatch.setattr(agent, "_post", lambda url, payload, timeout=60: next(replies))
+    monkeypatch.setattr(agent, "_post", lambda url, payload, timeout=60, check_listener=True: next(replies))
     assert cli.main(["attest", "--verifier", "http://127.0.0.1:9"]) == 2
     assert "malformed" in capsys.readouterr().err
     assert not (tmp_path / "state" / "attestation" / "latest.json").exists()
 
 
 def test_a_malformed_pinned_key_is_refused_before_any_tpm_work(tmp_path, monkeypatch):
-    monkeypatch.setattr(agent, "prepare_keys", lambda w: pytest.fail("TPM touched"))
+    monkeypatch.setattr(agent, "prepare_keys", lambda w, home=None: pytest.fail("TPM touched"))
     monkeypatch.setattr(agent, "CONFIG", tmp_path / "none.conf")
     for key in ("not base64!", _b64(b"short"), _b64(bytes(33))):
         with pytest.raises(agent.AgentError, match="Ed25519"):
@@ -606,7 +627,7 @@ def test_dashboard_never_uses_an_unpinned_result():
     key = st["last_attestation"]["verifier_public_key"]
 
     def view(cfg: AttestationConfig):
-        m = build_model(Inputs(status=st, status_source="file", attestation=st["last_attestation"], config=cfg,
+        m = build_model(Inputs(status=st, status_source="helper", attestation=st["last_attestation"], config=cfg,
                                games={"schema": "tgos-games/1", "profiles": {"p": {"checks": ["TPM-1"]}},
                                       "games": [{"id": "g", "title": "G", "profile": "p"}]}, now=1796300000.0))
         return m.attestation, m.games.items[0]

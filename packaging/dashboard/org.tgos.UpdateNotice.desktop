@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=TGOS update notice
+Comment=One notice after the login if TGOS was updated, an update was taken back at this start, or the previous version started instead of it (E-222, E-311)
+Exec=tgos-dashboard --update-notice
+Icon=org.tgos.Dashboard
+Terminal=false
+X-GNOME-Autostart-enabled=true

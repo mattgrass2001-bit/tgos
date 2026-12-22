@@ -1,0 +1,9 @@
+ActiveState=inactive
+Result=success
+ExecMainStatus=0
+[    7.498669] tgos systemd[1]: Starting tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+[    7.563452] tgos systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[  764.874882] tgos tgos-verity-migrate[2017]: tgos-verity-migrate: ostree admin post-copy (fs-verity for every object, then for each composefs image)
+[  764.874882] tgos tgos-verity-migrate[2017]: tgos-verity-migrate: done; the next protected start mounts the deployment with fs-verity required
+[  764.878308] tgos systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[  764.878566] tgos systemd[1]: tgos-verity-migrate.service: Consumed 18.047s CPU time over 12min 37.379s wall clock time, 3.4G memory peak.

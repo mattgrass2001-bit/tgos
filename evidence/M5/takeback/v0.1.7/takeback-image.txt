@@ -1,0 +1,46 @@
+=== 2026-12-15T17:25:26Z take-back image: v0.1.7 on its own base, dated 2026-12-07T04:44:02Z
+HEAD is now at b6a30b4 A release tag uploads to the address of the tested versions again
+worktree at b6a30b4ec42973dbfce90b055845bde98260de3b (v0.1.7)
+--- the only change to v0.1.7 (git diff in the worktree):
+ lab/image-build.sh | 15 +++++++++++++++
+ 1 file changed, 15 insertions(+)
+diff --git a/lab/image-build.sh b/lab/image-build.sh
+index 668a600..a7ce8a3 100755
+--- a/lab/image-build.sh
++++ b/lab/image-build.sh
+@@ -75,6 +75,21 @@ CREATED=$(podman image inspect "$BASE_IMAGE" --format '{{ index .Labels "org.ope
+ BASE_NAME=${BASE_IMAGE%@*}; BASE_DIGEST=${BASE_IMAGE#*@}
+ BASE_REVISION=$(podman image inspect "$BASE_IMAGE" --format '{{ index .Labels "org.opencontainers.image.revision" }}')
+ SDE=$(date -u -d "$CREATED" +%s)
++IMAGE_DATE_FLOOR="2026-12-07T04:44:02Z"   # lab/takeback-image.sh
++# The image's date is its base's creation time, unless lab/bases.sh sets a later date floor for a take-back version (KI-09, D-088). Unset, nothing differs from a build before it.
++FLOOR_NOTE=""
++if [[ -n "${IMAGE_DATE_FLOOR:-}" ]]; then
++  [[ "$IMAGE_DATE_FLOOR" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] && FLOOR=$(date -u -d "$IMAGE_DATE_FLOOR" +%s 2>/dev/null) \
++    || die "IMAGE_DATE_FLOOR in lab/bases.sh is not a date like 2026-12-07T04:43:55Z: '$IMAGE_DATE_FLOOR'; nothing is built"
++  # A floor is the date of a version that was published, so it lies in the past. A later one is a typing error, and would make the build depend on when it runs.
++  (( FLOOR <= $(date -u +%s) )) || die "IMAGE_DATE_FLOOR in lab/bases.sh, $IMAGE_DATE_FLOOR, is later than now; nothing is built"
++  if (( FLOOR > SDE )); then
++    SDE=$FLOOR; FLOOR_NOTE="the date floor of lab/bases.sh, $IMAGE_DATE_FLOOR, which is later than the base's date $CREATED"
++  else
++    FLOOR_NOTE="the base's date $CREATED; the date floor of lab/bases.sh, $IMAGE_DATE_FLOOR, is not later"
++  fi
++  log "image date: $FLOOR_NOTE"
++fi
+ 
+ build() {  # build TAG LOGFILE [extra podman args]
+   local tag="$1" logf="$2"; shift 2
+--- build
+[lab 17:25:27] syncing build context to /srv/tgos-lab/build/ctx
+[lab 17:25:27] image date: the date floor of lab/bases.sh, 2026-12-07T04:44:02Z, which is later than the base's date 2026-11-25T15:40:35Z
+[lab 17:25:27] building localhost/tgos:takeback-0.1.7 (45.20261125-tgos.0.1.7, build id dev-20261215, SOURCE_DATE_EPOCH=1796618642); log: /srv/tgos-lab/build/logs/image-build-20261215T172527Z.log
+# boot-path reference check (2026-12-15T17:26:02Z): Authenticode of the image's EFI payload vs data/reference
+OK      f29ae65741d350a1d73be8230dbfda62c6c63bcb00992f9b36931340ab5448be  efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi  (grub-allowlist.json)
+OK      9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f  efi/shim/16.1-7/EFI/fedora/shimx64.efi  (shim-allowlist.json)
+missing: 0
+[lab 17:26:02] built localhost/tgos:takeback-0.1.7 id=4183d868af4226b08de218161044b8821f49d9cef93a9728f572accacebd4746 digest=sha256:65779aa8a594f7f7c66b665b8e7c7a7cc4307727cccd3a7ed5143b5d4fd2412b in 25s; evidence in /srv/tgos-lab/work/dev-checkout/evidence/M5/takeback/v0.1.7/build
+localhost/tgos:takeback-0.1.7 4183d868af4226b08de218161044b8821f49d9cef93a9728f572accacebd4746 sha256:65779aa8a594f7f7c66b665b8e7c7a7cc4307727cccd3a7ed5143b5d4fd2412b
+image: localhost/tgos:takeback-0.1.7  created 2026-12-07T04:44:02Z  io.tgos.version 0.1.7  id 4183d868af4226b08de218161044b8821f49d9cef93a9728f572accacebd4746
+--- pushed, signed with the lab update key, as registry.tgos.lab:5000/tgos:0.1.7-floor
+2026/12/15 17:26:02 INFO Not using native diff for overlay, this may cause degraded performance for building images: kernel has CONFIG_OVERLAY_FS_REDIRECT_DIR enabled
+sha256:c8d4fe7f81f67c6299cb56e8d71a3871d23ac736699cdc601d815f2c36b06387 2026-12-07T04:44:02Z

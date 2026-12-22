@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
 # A whole TGOS release in the lab, without a person (VIRTUAL). Stops at the first failed step.
 #
-#   lab/release-all.sh --from SNAPSHOT [--start-at STEP]
+#   lab/release-all.sh --from SNAPSHOT [--start-at STEP] [--stages LIST]
 #
 #   --from SNAPSHOT    snapshot of tgos-dev with the previous version, e.g. m6-protected-0.1.2 (needed for steps 1 and 2)
 #   --start-at STEP    continue an interrupted release of the same version at step 2, 3, 4 or 5. Only without a new build: after a change under image/, src/, data/ or
 #                      packaging/, or to lab/image-build.sh, lab/lib.sh, lab/bases.sh or lab/ublue-os.pub (GitHub's build runs them too), or to the helper's test (lab/helper-harness.sh,
 #                      lab/image-helper-test.sh, which step 1 runs), start again at step 1. Steps 3 to 6 run only on
 #                      the images that passed step 2 (evidence/M5/VERSION/release-test-passed.txt).
+#   --stages LIST      with --start-at 2: run only these stages of step 2 again (for example suite), after a fault of the test itself, on the same images. Step 2 has
+#                      passed only when the last run of EVERY stage on this build passed (lab/release_judge.py stages reads evidence/M5/VERSION/summary.txt).
+#                      A stage that failed because of the image needs a new image, so step 1. Needs --from only for the stages update and fallback.
 #
 # The version comes from src/tgos/__init__.py. Steps, with their evidence:
 #   1. lab/release-build.sh        unit tests, both images, bit-identical rebuild, signed publication   evidence/M4/VERSION
@@ -16,6 +19,8 @@
 #   3. lab/image-iso.sh            installer ISO and lab-only unattended ISO, every RPM verified         evidence/M4/VERSION/iso
 #   4. lab/image-install-test.sh   installation from the unattended ISO with the real MokManager step
 #                                  (VM tgos-iso is deleted and installed again)                          evidence/M5/VERSION/iso
+#      then lab/release_judge.py deployments: the .ostree.cfs digests that steps 2 and 4 read for K-11 (D-115, E-284):
+#      the release's, booted, one per image (the installation's equal to the updated VM's)            evidence/M5/VERSION/deployments.txt
 #   5. on that installation, in Protected Gaming Mode and in General mode: lab/proton-test.sh and
 #      lab/dashboard-shots.sh                                                                            evidence/M7, evidence/dashboard
 #   6. release/tested-images.json: the digests of both images, now that everything has passed. GitHub publishes exactly these
@@ -23,16 +28,18 @@
 # Takes about 90 minutes and stays within the lab's 8 GB. Nothing else may need much memory in the lab at the same time.
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 need python3
-FROM=""; START=1
+FROM=""; START=1; STAGES=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --from) FROM="${2:?}"; shift 2 ;;
     --start-at) START="${2:?}"; shift 2 ;;
-    *) sed -n '2,20p' "$0"; exit 2 ;;
+    --stages) STAGES="${2:?}"; shift 2 ;;
+    *) sed -n '2,23p' "$0"; exit 2 ;;
   esac
 done
 [[ "$START" =~ ^[1-5]$ ]] || die "--start-at takes a step from 1 to 5"
-(( START > 2 )) || [[ -n "$FROM" ]] || die "--from SNAPSHOT is needed for steps 1 and 2"
+[[ -z "$STAGES" || "$START" == 2 ]] || die "--stages goes only with --start-at 2"
+(( START > 2 )) || [[ -n "$FROM" ]] || [[ -n "$STAGES" && ",$STAGES," != *,update,* && ",$STAGES," != *,fallback,* ]] || die "--from SNAPSHOT is needed for steps 1 and 2"
 VER=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' "$REPO/src/tgos/__init__.py")
 export PYTHONDONTWRITEBYTECODE=1
 L="$REPO/lab"; VM=tgos-iso
@@ -79,7 +86,10 @@ fi
 if (( START <= 2 )); then
   log "=== TGOS $VER: 2. release test"
   before=$(ids)
-  "$L/release-test.sh" "$VER" --from "$FROM"
+  rm -f "$TESTED"      # a stage that fails now takes back what an earlier run had proved
+  "$L/release-test.sh" "$VER" ${FROM:+--from "$FROM"} ${STAGES:+--stages "$STAGES"}
+  python3 -I "$L/release_judge.py" stages "$REPO/evidence/M5/$VER/summary.txt" --to "$VER" --build "$REPO/evidence/M4/$VER/release.txt" \
+    | tee "$REPO/evidence/M5/$VER/judged-stages.txt"
   same_as_built
   # The record names only images that stayed the same from the beginning to the end of step 2 (third review, LAB3-TESTED-DURING-STEP2).
   [[ "$(ids)" == "$before" ]] || die "the images changed during step 2: start again at step 1"
@@ -119,6 +129,10 @@ print(f"installed system: local {local}, remote {remote} ({at.get('agent_check')
 print("RESULT: PASS" if ok else "RESULT: FAIL")
 sys.exit(0 if ok else 1)
 EOF
+# K-11's reference values (D-115): "Publishing a version" step 4 lists these digests in data/reference/deployments.json
+M5="$REPO/evidence/M5/$VER"
+python3 -I "$L/release_judge.py" deployments --to "$VER" --need tgos=2 --need tgos-nvidia=1 \
+  "$M5/deployments-update.json" "$M5/iso/deployments.json" "$M5/deployments-nvidia.json" | tee "$M5/deployments.txt"
 
 log "=== TGOS $VER: 5. Proton and dashboard on the installed system"
 gssh() { "$L/vm-ssh.sh" "$VM" "$@"; }

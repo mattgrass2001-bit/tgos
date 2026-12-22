@@ -1,0 +1,11 @@
+[Unit]
+Description=E-231 step 10 lab probe: records the start while tgos-verity-migrate runs (lab VM only; removed after the run)
+After=tgos-verity-migrate.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/bash /etc/e231/e231-probe.sh
+StandardOutput=journal
+
+[Install]
+WantedBy=multi-user.target

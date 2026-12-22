@@ -1,0 +1,35 @@
+# Linux v7.3 sources read for E-255 (fetched 2026-12-16 from raw.githubusercontent.com/torvalds/linux/v7.3/<path>; only the lines read are quoted).
+
+fs/proc/Makefile  sha256 fb24b11affb86441001a6c7e534a4b1c0479807d441ff25bbd5721ae70775cdb
+32:proc-$(CONFIG_SYSCTL)		+= proc_sysctl.o
+
+security/lockdown/lockdown.c  sha256 fec032ce5ae3a85f66db28a4454a819d70abfe5cbbecfe4f1a115276fc04e00a
+38:static int __init lockdown_param(char *level)
+53:early_param("lockdown", lockdown_param);
+164:#ifdef CONFIG_SECURITY_LOCKDOWN_LSM_EARLY
+165:DEFINE_EARLY_LSM(lockdown) = {
+166:#else
+167:DEFINE_LSM(lockdown) = {
+168:#endif
+169:	.id = &lockdown_lsmid,
+170:	.init = lockdown_lsm_init,
+
+security/lockdown/Kconfig  sha256 20463f34fa75c5029a1f5815a4ed6d07754295337e06f94dba8d75ecb88d19aa
+config SECURITY_LOCKDOWN_LSM
+	bool "Basic module for enforcing kernel lockdown"
+	depends on SECURITY
+	select MODULE_SIG if MODULES
+	help
+	  Build support for an LSM that enforces a coarse kernel lockdown
+	  behaviour.
+
+config SECURITY_LOCKDOWN_LSM_EARLY
+	bool "Enable lockdown LSM early in init"
+	depends on SECURITY_LOCKDOWN_LSM
+	help
+	  Enable the lockdown LSM early in boot. This is necessary in order
+	  to ensure that lockdown enforcement can be carried out on kernel
+	  boot parameters that are otherwise parsed before the security
+	  subsystem is fully initialised. If enabled, lockdown will
+	  unconditionally be called before any other LSMs.
+

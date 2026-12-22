@@ -1,0 +1,14 @@
+sleep-while-a-flatpak-is-installed: cases 5.7. VIRTUAL. 2026-12-22 09:10:54Z, seed 1797930615, 8f242e49bf3dc1dcc710ca27b2f8ab83a07d5a59
++++ ok: the download runs when the PC goes to sleep
++++ ok: the PC slept while the Flatpak came
+success
+non-delta: meta: 5 content: 42
+transfer: secs: 72 size: 42.0 MB
+system: Pulled runtime/org.example.Slow/x86_64/master from lab
+system: Installed runtime/org.example.Slow/x86_64/master from lab
++++ ok: after the sleep the Flatpak is there with every file
++++ ok: Flatpak finds nothing to repair
++++ ok: an ordinary start after it: no service is started again and again
++++ ok: an ordinary start after it (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: tgos status: exit 3
+RESULT: PASS (7 checks passed, 0 failed)

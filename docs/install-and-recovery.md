@@ -1,11 +1,14 @@
 # Installing, updating and recovering TGOS
 
+**Something broke? Start with the short page [When something goes wrong](when-something-goes-wrong.md).**
+
 > **Development build. Only one physical PC has run TGOS so far** ([physical-validation.md](physical-validation.md)): 0.1.7,
 > installed by hand next to Windows ([record of its first start](../evidence/physical/first-start-2026-12-10.md)).
 > Unless it says otherwise, everything below
 > was exercised only on **virtual hardware** in the lab (QEMU/KVM, OVMF Secure Boot, swtpm vTPM). Steps that have not been
 > run anywhere are marked **[UNTESTED]**. The tests of version 0.1.7 are in DEVELOPMENT.md E-057, E-059
-> and E-062 to E-069; those of 0.1.8, the current version, in E-144 to E-146 (E-146 PHYSICAL, the others VIRTUAL)
+> and E-062 to E-069; those of 0.1.8 in E-144 to E-146 (E-146 PHYSICAL, the others VIRTUAL); the release run of 0.1.9, the
+> current version, is E-286 ([judged results](../evidence/M5/0.1.9/judged-stages.txt)) (VIRTUAL)
 > (numbers such as E-057 and D-006 are entries in that file), those of 0.1.6 in E-054 to E-056. The steps that a person does
 > with mouse and keyboard were done that way with 0.1.4 and 0.1.5, and the installation, the first start, `hold` and the
 > updater app again with 0.1.6; with 0.1.7 the installation, the first start and the updater app, on the physical PC
@@ -15,9 +18,10 @@
 
 **To try TGOS on a spare PC, read sections 1 to 3. Section 7 is for problems; section 8 holds the records of the update
 tests.** A PC with Bazzite can switch instead of installing: [§2.1](#21-from-an-installed-bazzite-instead-of-the-iso)
-(**[UNTESTED]**, on `dev`). Read section 2 to its end before you begin,
+(tried in a VM only, E-147). Read section 2 to its end before you begin,
 and keep this guide open on another device, because the PC itself is busy then. The links called "picture" show the real
-screens of versions 0.1.4, 0.1.5 and 0.1.6. What is different from 0.1.8 on is marked "since 0.1.8". The changes of its
+screens of versions 0.1.4, 0.1.5 and 0.1.6. What is different from 0.1.8 on is marked "since 0.1.8", from 0.1.9 on
+"since 0.1.9". The changes of its
 installer were tried in VMs, on the ISO of 0.1.7 ([record](../evidence/fixes/real-pc/installer/README.md)).
 
 TGOS is Bazzite (Universal Blue), a Linux for gaming, as a bootc image. It normally starts in **Protected Gaming Mode**, with
@@ -27,8 +31,8 @@ signed boot chain and kernel: Microsoft-signed shim, Fedora-signed GRUB, and a k
 It adds no signing keys of its own to that boot chain. Since 0.1.6 the project has keys of its own, but only for the
 signatures of its update images (§6).
 
-**The installer ISO of 0.1.8 has been public since 2026-12-16** ([release `v0.1.8`](https://github.com/mattgrass2001-bit/tgos/releases/tag/v0.1.8), [D-100](decisions.md#d-100)): the
-file that the release run built and recorded, in three parts that you join (§2, step 1). Since 0.1.6 an installed TGOS looks once a day for a new
+**The installer ISO of 0.1.9 has been public since 2026-12-22** ([release `v0.1.9`](https://github.com/mattgrass2001-bit/tgos/releases/tag/v0.1.9), [D-100](decisions.md#d-100)): the
+file that the release run built and recorded, in four parts that you join (§2, step 1). Since 0.1.6 an installed TGOS looks once a day for a new
 version and accepts it only with the project's signature (§6; the update images are signed on GitHub and have been public
 since 10 December 2026). But security fixes arrive only when this small project publishes a new
 version: a fix of Bazzite can take weeks. Use TGOS for tests, not as your everyday PC. The ISOs of 0.1.7 and 0.1.6 are not
@@ -64,8 +68,11 @@ Each line with `[FIX ]` names something to change. The program also compares the
 which is what TGOS's most important check depends on. It names your TPM (for example "AMD fTPM") and its firmware version, and
 says if AMD, Activision or ST list that firmware as needing an update (E-102, E-103). It names your board, its BIOS and chipset, and
 says if the board's maker lists such boards as having the pre-boot DMA flaw that Riot found (CERT VU#382314): a BIOS from before 2025
-cannot have the fix, so install the newest one from the maker's support page (E-103). None of these lines stops TGOS; they are
-unit-tested only. At the end it
+cannot have the fix, so install the newest one from the maker's support page (E-103). It
+also says whether the firmware holds Microsoft's 2023
+Secure Boot certificates, which a future shim may need, and how far Windows has got with adding them (E-105), and whether the firmware's
+list of revoked boot programs (dbx) holds Microsoft's revocations (E-106). None of these lines stops
+TGOS; they are unit-tested only. At the end it
 lists those of your games (from Steam, the Epic Games
 Launcher and the Riot Client) that TGOS's game list knows, and which of them to keep playing on Windows, for example VALORANT and
 League of Legends. For that part it needs PyYAML: type `python -m pip install pyyaml` first. Unit-tested only (E-101); **[UNTESTED]** on
@@ -135,42 +142,44 @@ was installed, in a VM and without a person ([judgement](../evidence/M5/0.1.7/is
 follows `stable` and is offered 0.1.7 by its daily update (shown in a VM with the lab variant of
 that ISO, §6). The published ISO of 0.1.8 was installed by hand on an empty disk in a VM before its upload: the steps below,
 the key of step 5, `tgos status` and the first update passed ([record](../evidence/M5/0.1.8/iso-by-hand/README.md), E-208,
-VIRTUAL). No real PC has been installed from it yet. Set up the firmware (§1) first.
+VIRTUAL). No real PC has been installed from it. The ISO of 0.1.9, which step 1 downloads, was joined from its four parts and
+installed by hand on an empty disk in a VM in the same way ([record](../evidence/M5/0.1.9/iso-by-hand/README.md), E-286, VIRTUAL; its
+first update was not tried); on a real PC it is **[UNTESTED]**. Set up the firmware (§1) first.
 
-1. **Download, join and check the file.** The ISO of 0.1.8 is `tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso` (6.21 GB;
-   [build record](../evidence/M4/0.1.8/iso/artifacts.txt)). GitHub takes no file of 2 GiB or more, so the
-   [release `v0.1.8`](https://github.com/mattgrass2001-bit/tgos/releases/tag/v0.1.8) has it in three parts: `tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part1`, `.part2` and `.part3`.
-   Download the three parts into one folder. Joining needs about 12.5 GB of free space; delete the parts afterwards. Then join
-   them in order and check the result against the SHA-256 written here, `84d4999516961606bf7b9a962fd7936f8fd8a6a849fe54b363fc2c32f206a2a2`:
+1. **Download, join and check the file.** The ISO of 0.1.9 is `tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso` (6.96 GB;
+   build record [artifacts.txt](../evidence/M4/0.1.9/iso/artifacts.txt)). GitHub takes no file of 2 GiB or more, so the
+   [release `v0.1.9`](https://github.com/mattgrass2001-bit/tgos/releases/tag/v0.1.9) has it in four parts: `tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part1`, `.part2`, `.part3` and `.part4`.
+   Download the four parts into one folder. Joining needs about 14 GB of free space; delete the parts afterwards. Then join
+   them in order and check the result against the SHA-256 written here, `0a4b74371cde190bdd04c80420b1f190b132b2a3726337edcd88d67e352b6633`:
    - **On Windows:** open the folder in File Explorer, click into the address bar, type `powershell`, press Enter, and run these
-     two lines (tried in Windows PowerShell 5.1 and PowerShell 7 on GitHub's Windows Server 2025 machine, E-271; not yet on a
-     Windows 10 or 11 PC):
+     two lines (the same lines for the parts of 0.1.8 were tried in Windows PowerShell 5.1 and PowerShell 7 on GitHub's
+     Windows Server 2025 machine, E-271; not yet on a Windows 10 or 11 PC):
 
      ```powershell
-     cmd /c copy /b tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part1 + tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part2 + tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part3 tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso
-     (Get-FileHash tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso).Hash -eq '84d4999516961606bf7b9a962fd7936f8fd8a6a849fe54b363fc2c32f206a2a2'
+     cmd /c copy /b tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part1 + tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part2 + tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part3 + tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part4 tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso
+     (Get-FileHash tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso).Hash -eq '0a4b74371cde190bdd04c80420b1f190b132b2a3726337edcd88d67e352b6633'
      ```
 
      After a while the second line must print `True`.
-   - **On Linux:** run these two lines in that folder; the second must print `tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso: OK` (tried on the published parts, E-209 and E-271):
+   - **On Linux:** run these two lines in that folder; the second must print `tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso: OK` (the same lines were tried on the published parts of 0.1.8, E-209 and E-271):
 
      ```sh
-     cat tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part1 tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part2 tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part3 > tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso
-     echo "84d4999516961606bf7b9a962fd7936f8fd8a6a849fe54b363fc2c32f206a2a2  tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso" | sha256sum -c
+     cat tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part1 tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part2 tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part3 tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part4 > tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso
+     echo "0a4b74371cde190bdd04c80420b1f190b132b2a3726337edcd88d67e352b6633  tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso" | sha256sum -c
      ```
    - **On macOS:** open Terminal, type `cd ` (with the space), drag the folder into the window, press Enter **[UNTESTED]**, and
-     run these two lines; the second must print `tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso: OK` (tried in zsh on GitHub's macOS 15 machine, E-271):
+     run these two lines; the second must print `tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso: OK` (the same lines for the parts of 0.1.8 were tried in zsh on GitHub's macOS 15 machine, E-271):
 
      ```sh
-     cat tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part1 tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part2 tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part3 > tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso
-     echo "84d4999516961606bf7b9a962fd7936f8fd8a6a849fe54b363fc2c32f206a2a2  tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso" | shasum -a 256 -c
+     cat tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part1 tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part2 tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part3 tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.part4 > tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso
+     echo "0a4b74371cde190bdd04c80420b1f190b132b2a3726337edcd88d67e352b6633  tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso" | shasum -a 256 -c
      ```
 
    If the check fails, download the parts again and do not use the file. The same SHA-256 is in
-   [`release/`](../release/tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.sha256) and in the release run's build record. GitHub has also signed it
-   ([D-100](decisions.md#d-100)): its workflow `iso.yml` joined the parts that the release serves and compared them with this
-   SHA-256 (E-209). With GitHub's command line tool `gh`, signed in to any GitHub account, this checks that signature:
-   `gh attestation verify tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso --repo mattgrass2001-bit/tgos --signer-workflow mattgrass2001-bit/tgos/.github/workflows/iso.yml --source-ref refs/heads/main --predicate-type https://github.com/mattgrass2001-bit/tgos/blob/main/docs/decisions.md#d-100`.
+   the folder [`release/`](../release/), file [`tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.sha256`](../release/tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso.sha256), and in the release run's build record. GitHub signs it too
+   ([D-100](decisions.md#d-100)): after the publication its workflow `iso.yml` joins the parts that the release serves, compares
+   them with this SHA-256 and has GitHub sign the result (for 0.1.8: E-209). With GitHub's command line tool `gh`, signed in to any GitHub account, this checks that signature:
+   `gh attestation verify tgos-45.20261207-tgos.0.1.9-x86_64-installer.iso --repo mattgrass2001-bit/tgos --signer-workflow mattgrass2001-bit/tgos/.github/workflows/iso.yml --source-ref refs/heads/main --predicate-type https://github.com/mattgrass2001-bit/tgos/blob/main/docs/decisions.md#d-100`.
 2. **Write it to a USB stick** of 8 GB or more. This erases the stick. Copying the file onto the stick is not
    enough. Use Fedora Media Writer (free, from `fedoraproject.org`, for Windows, macOS and Linux): choose **Select .iso
    file**, then the ISO and the stick, and press **Write** **[UNTESTED]**. On Linux, `dd` works too. On Windows, the
@@ -207,7 +216,8 @@ VIRTUAL). No real PC has been installed from it yet. Set up the firmware (§1) f
      - **Only the disk for TGOS may have the black check mark** ([picture](../evidence/M5/0.1.5/by-hand/09-only-the-disk-for-tgos-marked.png)). If the
        PC has one disk, it is marked already. If it has several, none is marked at first: click the one for TGOS. A click on a
        marked disk takes the mark away again. Check the name and the size of the marked disk. Disks without a mark are not
-       touched.
+       touched. Two disks of the same model and size differ here in their free space, and a disk's serial number shows when the pointer rests on
+       it ([picture](../evidence/edge-cases-1.0/vm/pictures/two-equal-disks-4-pointer-on-disk-1.png); seen in a VM, E-418).
      - **Next to Windows on the same disk:** only if the disk has 64 GB or more of unallocated space (in Windows: Disk Management,
        "Shrink Volume"; back up first). Mark that disk, leave "Automatic" and press **Done**: TGOS takes the empty space. **No window about
        missing space may come up. If one does, press Cancel: "Delete all" would delete Windows.** Done by hand on a real PC:
@@ -218,7 +228,9 @@ VIRTUAL). No real PC has been installed from it yet. Set up the firmware (§1) f
        partitions and its folder `EFI/Microsoft` stayed as they were; the firmware's fallback loader `EFI/Boot/bootx64.efi` became
        shim ([known-issues.md](known-issues.md), KI-130; E-208, VIRTUAL, [record](../evidence/M5/0.1.8/iso-by-hand/README.md)).
        The installer may warn that the `/boot/efi` partition is smaller than 500 MiB: Windows makes it 100 MB. The warning does
-       not stop the installation, and TGOS started from it there (E-208).
+       not stop the installation, and TGOS started from it there (E-208). TGOS's boot files need 14 MB on that partition,
+       and as much again while an update replaces them. Since 0.1.9 the installer looks for 30 MB before it changes a file there,
+       and stops if they are missing ([D-179](decisions.md#d-179)); the one of 0.1.8 does not look ([KI-230](known-issues.md)).
        **If a Linux was on this PC before, remove its boot files first** ([§7](#7-recovery), row
        *Bootloader write config*): the installer of 0.1.7 stops at them, after it has changed the disk. Since 0.1.8 they may
        stay.
@@ -249,7 +261,10 @@ VIRTUAL). No real PC has been installed from it yet. Set up the firmware (§1) f
    - Wait for "Complete!" and press **Reboot System**. **Since 0.1.8 one more page comes: it shows the questions of step 5 and
      the answers** ([picture](../evidence/fixes/real-pc/installer/04-page-before-the-restart.png)). Write them down or take a
      photo, then press **Restart now**; the button works after five seconds. If nobody presses it, the PC restarts by itself
-     after 30 minutes. The page does not come if step 5 will not come.
+     after 30 minutes. The page does not come if step 5 will not come. Since 0.1.9 (E-137): if
+     Secure Boot was off during the installation, step 5 does not come, and the page says instead how to turn Secure Boot on
+     without locking TGOS out, in the order of [§7.2](#72-bad-shim-signature-the-kernels-key-is-missing) steps 2 to 5
+     **[UNTESTED]** in a real installer.
    - Remove the stick when the screen goes dark. **Stay at the PC: the next screen needs you.**
 5. **Confirm the key. Do not just press Enter here.** The restart shows a blue screen
    ([picture](../evidence/M5/0.1.4/by-hand/07-mokmanager.png)) and waits. This is not a crash: it asks whether the PC may
@@ -276,8 +291,8 @@ VIRTUAL). No real PC has been installed from it yet. Set up the firmware (§1) f
      shows `2b e9 91 e3 b1 b5 40 70 f4 3d` and `80 bb 13 eb c6 57 e5 a3 78 0d`; any key brings you back. Then choose
      **Continue**, **Yes** and **Reboot**. If the key shows anything else, do not add it: choose **Continue**, then **No** (not
      Esc: there Esc counts as yes), then **Continue boot**, and read [§7.2](#72-bad-shim-signature-the-kernels-key-is-missing).
-     Seen on the screen in a lab VM, with these rows ([record](../evidence/M5/0.1.8/handoff-8a/README.md), E-144, VIRTUAL);
-     **[UNTESTED]** on a PC. The check itself was read in shim's source ([record](../evidence/fixes/real-pc/menu/FIXES.md)). If the blue screen comes once more and counts down, leave it alone.
+     Seen on the screen in lab VMs, with these rows ([record](../evidence/M5/0.1.8/handoff-8a/README.md), E-144; [picture](../evidence/update-recovery-edges/pictures/view-key-0.png), E-451; VIRTUAL).
+     The screen writes the letters as capitals. **[UNTESTED]** on a PC. The check itself was read in shim's source ([record](../evidence/fixes/real-pc/menu/FIXES.md)). If the blue screen comes once more and counts down, leave it alone.
    - **The first screen says "Reset MOK" where "Enroll MOK" should be?** Then the PC was switched off at this screen before, and
      the installer's question is used up. Do not choose "Reset MOK". With 0.1.8 use **Enroll key from disk** as above, with 0.1.7
      [§7.2](#72-bad-shim-signature-the-kernels-key-is-missing).
@@ -297,17 +312,26 @@ VIRTUAL). No real PC has been installed from it yet. Set up the firmware (§1) f
      Bazzite project. If "Some System Updates Failed" comes up, see §6. Close both. Bazzite's welcome window opens,
      and Steam downloads its client (about 480 MB) and then asks you to sign in. For Wi-Fi, click the network icon at the
      right end of the bar at the bottom.
-   - **On `dev`, not in a released version yet** (E-135, UNIT only): if this start does not meet the anti-cheat requirements,
+   - **Since 0.1.9** (E-135, UNIT only): if this start does not meet the anti-cheat requirements,
      one more notice, "TGOS: this PC does not meet the anti-cheat requirements", names the failed checks, for example SB-1
      for Secure Boot; a click on it opens the dashboard (§3), which says what to do. In General mode it says that a restart
      brings Protected Gaming Mode back. It comes once per start and login, and never when everything is met. To switch it
      off for your account, use the desktop's autostart settings, or this line in a terminal **[UNTESTED]**:
      `mkdir -p ~/.config/autostart && printf '[Desktop Entry]\nHidden=true\n' > ~/.config/autostart/org.tgos.LoginNotice.desktop`
+   - **Since 0.1.9** (E-222, D-110, E-311, D-156, UNIT only): a notice says so if this is the first
+     start of a newer TGOS version ("TGOS was updated to ..."), if TGOS went back to
+     the previous version because the update failed its checks at the start ("TGOS went back to the previous version"), or if the
+     previous version started instead of the update ("TGOS started the previous version"), with both version numbers (§6). A click
+     opens the dashboard's page Updates. It is switched off the same way, with the file name `org.tgos.UpdateNotice.desktop` **[UNTESTED]**.
 
 **Custom partitioning [UNTESTED]:** create `/boot` as a partition of its own with ext4 (1 GB or more), also when `/` is
 btrfs, and let the installer format `/` **and** `/boot`. GRUB does not find its files inside a btrfs subvolume, and with an
 old `/boot` the installation stops with an `ostree` error after the old system is gone. To keep an existing `/home`, do not
-tick "Reformat" for it or for `/boot/efi`.
+tick "Reformat" for it or for `/boot/efi`. (With the same choices the unattended lab installer kept a `/home` on a partition of its own, in a VM,
+E-416.) Keep `/` on btrfs, the installer's default: since 0.1.9, which pins
+its system files ([D-115](decisions.md#d-115)), `bootc install` needs a file system with fs-verity,
+and fails on xfs or on ext4 without its `verity` feature (read in bootc's source, **[UNTESTED]**; whether the installer's
+own path does the same is not known).
 
 **What the installer adds to a normal Fedora installation:** the protected kernel parameters on the default boot entry and
 the General entry next to it ([protected-kargs.ks](../image/installer/protected-kargs.ks); without the parameters the
@@ -321,13 +345,15 @@ before the restart.
 
 ### 2.1 From an installed Bazzite instead of the ISO
 
-**[UNTESTED]: no PC and no VM has done this yet. On `dev`, not in a released version yet (E-136, D-063).** Instead of installing
-from the ISO, a PC that already runs Bazzite can switch to TGOS. It needs Bazzite's KDE desktop (`ghcr.io/ublue-os/bazzite`) or its
+**Tried in a VM only: one run on 2026-12-15 passed, from a stock Bazzite 45.20261207 to 0.1.8 from GitHub (E-147, VIRTUAL,
+[record](../evidence/fixes/first-boot/bazzite-switch.txt)). No real PC has done it yet (E-136, D-063).** The script is in the repository, not in
+the image. A PC that already runs
+Bazzite can switch to TGOS instead of installing from the ISO. It needs Bazzite's KDE desktop (`ghcr.io/ublue-os/bazzite`) or its
 image for NVIDIA's open driver (`ghcr.io/ublue-os/bazzite-nvidia-open`), set up as in §1, with Secure Boot on. Not the
 handheld variant (`bazzite-deck`), not GNOME, not the image for NVIDIA's closed driver. Your files in `/home` stay.
 
 1. **Get the file** [tools/switch-from-bazzite.py](../tools/switch-from-bazzite.py). In a terminal (§3):
-   `curl -fLO https://raw.githubusercontent.com/mattgrass2001-bit/tgos/dev/tools/switch-from-bazzite.py` puts it into the folder
+   `curl -fLO https://raw.githubusercontent.com/mattgrass2001-bit/tgos/main/tools/switch-from-bazzite.py` puts it into the folder
    the terminal is in. It needs nothing else: TGOS's address and its two public keys are in it. Read it before you run it with
    administrator rights.
 2. **Let it look first:** `sudo python3 -I switch-from-bazzite.py --dry-run` (`-I` keeps Python from loading other files of
@@ -338,7 +364,8 @@ handheld variant (`bazzite-deck`), not GNOME, not the image for NVIDIA's closed 
    - **local changes made with rpm-ostree are not taken along:** packages from `rpm-ostree install`, overrides, and initramfs
      settings, also one loaded for the next start. `bootc switch` starts TGOS with nothing but its image (read in bootc's
      source). Note the packages and install them again in TGOS if you need them. If you set up TPM disk unlocking
-     (`ujust setup-luks-tpm-unlock`), expect to type the disk's passphrase at the start and to set it up again **[UNTESTED]**;
+     (`ujust setup-luks-tpm-unlock`), expect to type the disk's passphrase at the start and to set it up again **[UNTESTED]**
+     (since 0.1.9, a PC set up that way says NOT MET: check K-10, [§7](#7-recovery));
    - Secure Boot off, the kernel's key not enrolled, an account without a password, a Bazzite update that waits for the restart
      (the switch replaces it).
 3. **Switch:** `sudo python3 -I switch-from-bazzite.py` and answer `y`. It first writes TGOS's rule for its updates (§6) and its
@@ -347,8 +374,9 @@ handheld variant (`bazzite-deck`), not GNOME, not the image for NVIDIA's closed 
    (NVIDIA: `tgos-nvidia`), with the rule in `/etc` (also if root has a `policy.json` of its own), and bootc shows the download
    of a few GB. bootc puts TGOS's protected kernel parameters on the new boot entry. If the switch fails or is stopped, the PC
    stays on Bazzite; the rule stays too, which concerns only TGOS's images.
-4. **Restart.** TGOS starts in Protected Gaming Mode. During this first start it writes its General entries and the file
-   `TGOS-KERNEL-KEY.cer` (§2 step 5); they are in the boot menu from the next start on. Check the result (§3).
+4. **Restart.** TGOS starts in Protected Gaming Mode. During this first start it writes its General entries, which are in
+   the boot menu from the next start on, and since 0.1.8 the file `TGOS-KERNEL-KEY.cer` (§2 step 5); 0.1.7 did not write
+   that file. Check the result (§3).
 
 What the ISO does and this way does not: the clock with Windows (§3, "The clock"), the rule that every administrator needs a
 password (it only warns), and the page about the blue screen; Bazzite's installer has enrolled the same kernel key already, if
@@ -398,8 +426,8 @@ the first one gave it ([output](../evidence/physical/first-start-2026-12-10/tgos
   `journalctl -b -u tgos-status` names the process that it waited for.
 - The PC is in General mode, which never meets the requirements (§5).
 - A firmware setting (§1), or an extra Secure Boot key ([§7.3](#73-removing-an-extra-secure-boot-key-sb-3)). If Windows is
-  on this PC too, have its BitLocker recovery key ready before you change a firmware setting (§1). On `dev` (not in a
-  released version yet) every printed advice that sends you into firmware setup says so at its end (E-134).
+  on this PC too, have its BitLocker recovery key ready before you change a firmware setting (§1). Since 0.1.9
+  every printed advice that sends you into firmware setup says so at its end (E-134).
 - A kernel parameter that you added, for example from a tuning guide. Parameters such as `mitigations=off`, `nokaslr`,
   `iommu=pt` or a `memmap=` workaround fail on purpose. [protected-gaming-mode.md §3.3](protected-gaming-mode.md) has the
   groups and shows how to remove one.
@@ -408,7 +436,9 @@ the first one gave it ([output](../evidence/physical/first-start-2026-12-10/tgos
 Epic's service does its own checks, and nobody has seen its answer for a TGOS machine. The local check also does not prove
 that the TPM is genuine. Only remote attestation looks at the TPM manufacturer's certificate. Neither of them proves that the
 installed system is an unchanged TGOS: an older kernel with a valid signature passes, and the initrd (the part that is loaded
-together with the kernel) and the system files are not compared with a reference ([threat-model.md R10](threat-model.md)).
+together with the kernel) of a General mode start and the system files are not compared with a reference
+([threat-model.md R10](threat-model.md)). Since 0.1.9 a Protected Gaming Mode boot also needs the kernel and initrd of a published release
+(check K-10; those of an older release still pass). The system files are still not compared.
 
 **The clock.** Windows keeps the PC's hardware clock on local time, Linux prefers UTC. If the installer finds a Windows (NTFS)
 partition on one of the disks, it sets TGOS to local time. Otherwise it sets it to UTC. **The installer of 0.1.7 leaves the
@@ -417,7 +447,7 @@ wrong time, off by the difference between your time zone and UTC (six hours
 ahead on the first real PC). Start TGOS once with a network connection: it corrects the clock, which is then on local time, as
 Windows expects
 ([record](../evidence/physical/first-start-2026-12-10.md), E-064). The installer of 0.1.8 leaves the clock on local time
-([record](../evidence/fixes/real-pc/installer/README.md)). Two cases need a command:
+([record](../evidence/fixes/real-pc/installer/README.md)). These cases need a step of their own:
 
 - **Windows stays on the PC, but its disk was unplugged during the installation,** or Windows shows a wrong time after you have
   used TGOS: `sudo timedatectl set-local-rtc 1`.
@@ -425,20 +455,37 @@ Windows expects
 - **Windows keeps the clock on UTC** (you have set `RealTimeIsUniversal` in Windows): the installer of 0.1.8 puts the clock
   on local time if it has a network connection. In TGOS run `sudo timedatectl set-local-rtc 0`, then let Windows correct its
   clock once **[UNTESTED]** ([known-issues.md](known-issues.md), KI-50).
+- **The installation stopped with an error** after the installer had set the clock: Windows may show a wrong time. Let
+  Windows set its clock again (Settings, Time & language, Date & time, "Sync now"). The installer of 0.1.8 leaves UTC in the clock then; since 0.1.9 the installer
+  puts local time back on its way out (seen once in a lab VM in text mode, E-206, VIRTUAL; **[UNTESTED]** in the
+  graphical installer and on a PC; [known-issues.md](known-issues.md), KI-51).
 
 **Your games.** Since 0.1.8, `ujust tgos-games` (or `tgos games`, without `sudo`) reads your Steam libraries and the Epic games
 you installed with Heroic or legendary, and says for each installed game that is on TGOS's [game list](game-compatibility-matrix.md) what that list knows: "Linux path open", "No Linux path
-yet" or "Needs Windows" (play those on Windows), with the anti-cheat. `ujust tgos-games all` also lists every game on the list, for
-games from other launchers (the Epic Games Launcher run through Wine or Proton, Lutris), which are not read yet
-([known-issues.md](known-issues.md), KI-70). For Fortnite from Heroic it adds that Epic names its own launcher as the way. The dashboard's Games page shows the
-same, your games first. None of this is a promise that a game lets you in: its publisher and its anti-cheat decide that on their
-servers. Nothing is sent anywhere, but `tgos games --json` contains your game names: think before you share it. Unit-tested only,
-with libraries written by the tests (E-100, E-101); **[UNTESTED]** on a PC.
+yet" or "Needs Windows" (play those on Windows), with the anti-cheat. `ujust tgos-games all` also lists every game on the list. 0.1.8 does
+not read other launchers. Since 0.1.9 (E-430) it also reads the Epic Games Launcher for Linux, Lutris, Bottles, Faugus
+Launcher, Minigalaxy and GOG's installers, the itch app, Heroic's other stores, the programs you added to Steam, and what the Windows launchers of
+Epic, Riot, Battle.net, Ubisoft, EA and GOG installed in the Wine prefixes of those programs. It says which launcher has the game, and "recognised by
+its name" when it had no better sign. A name that other programs have too, such as "Rust", is listed apart: check that one yourself. What it does not find:
+[known-issues.md](known-issues.md), KI-241. For Fortnite from another launcher than Epic's own for Linux it adds that Epic names its own launcher as the way.
+Also since 0.1.9, where the game's publisher has said
+something about Secure Boot, a TPM or attestation, a line under the game names it, and `tgos games --details` gives the words and the
+source; `tgos games --find TITLE` answers for one game of the list and says whether it is installed (since 0.1.9, E-301, E-430). "SteamOS only" (also since 0.1.9) means that the
+anti-cheat was seen to let the game run on Valve's SteamOS and to refuse other Linux systems, TGOS among them ([D-150](decisions.md#d-150)).
+`tgos games` measures nothing, so it points to `ujust tgos-status` for what your PC proves. The dashboard's Games page shows the
+same list, your games first; since 0.1.9 it also puts your PC's own Secure Boot, TPM and measured-boot checks next to each such
+statement (E-108). None of this is a promise that a game lets you in: its publisher and its anti-cheat decide that on their
+servers. Nothing is sent anywhere, but `tgos games --json` contains your game names: think before you share it. Seen on one PC: Steam's
+games and Fortnite in Epic's launcher for Linux (PHYSICAL, E-431). The other launchers are unit-tested only, with files written by the tests, and
+**[UNTESTED]** on a PC.
 
 **Remote attestation: players do not need it.** `sudo tgos attest --verifier URL --verifier-key KEY` talks to TGOS's
-development verifier, not to Epic's. Use an `https://` URL: plain `http://` is accepted only to the same machine or with
-`--allow-insecure-http` (lab networks). Without `--verifier-key`, and without a key in `/etc/tgos/attestation.conf`, the
-result is UNAUTHENTICATED (exit code 5). The verifier keeps all evidence it receives on its disk.
+development verifier, not to Epic's. Use an `https://` URL: plain `http://` is accepted only to the same machine, written
+as `127.0.0.1` or `[::1]`, when the verifier there runs as root, or with `--allow-insecure-http` (lab networks, or a
+verifier you started as yourself). That rule for plain `http://` holds since 0.1.9 (D-070): 0.1.8 accepts it to any loopback address.
+Without `--verifier-key`, and without a key in `/etc/tgos/attestation.conf`, the result is UNAUTHENTICATED (exit code 5). The
+verifier keeps the evidence it receives on its disk (since 0.1.9 at most 1 GiB of it by default, `--store-limit`; the oldest is
+removed first, [D-108](decisions.md#d-108)).
 
 ## 4. Fortnite and other EAC Linux v2 games
 
@@ -492,6 +539,7 @@ start: the following one is protected again. There are three ways:
 | TGOS (Bazzite-based) (ostree:0) | **Protected Gaming Mode**, the normal start (the menu does not call it that) |
 | TGOS (Bazzite-based) (ostree:0) - General (developer) mode | **General mode** |
 | TGOS (Bazzite-based) (ostree:1), with and without "General" | The same two modes of the previous version. These entries appear after the first change, such as an update or a new kernel parameter |
+| TGOS (Bazzite-based) (ostree:2), with and without "General" | An older version that stays because `(ostree:1)` is the same version as `(ostree:0)`, for example after you installed a package (since 0.1.9; §6), or one that you pinned |
 | TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel | Not a system: the way back to the blue screen about the kernel's key ([§7.2](#72-bad-shim-signature-the-kernels-key-is-missing)). Since 0.1.8, only with Secure Boot on. Opened by mistake it does no harm: "Continue boot" on the blue screen restarts the PC |
 | UEFI Firmware Settings | The firmware setup of the PC (§1) |
 
@@ -508,16 +556,37 @@ nothing is loaded over a metered connection. A new TGOS on the same Bazzite is 1
 - **Only signed versions.** TGOS accepts an image from that address, and from any other name under
   `ghcr.io/mattgrass2001-bit`, only with a signature of the project's key or of its spare. Anything else is refused, and the
   PC stays as it is.
+- **A PC that was switched off for a very long time** can refuse every update with a signature error: that happens when TGOS changed its keys twice
+  meanwhile. (TGOS has never changed them so far.) The release notes then name a version between the two changes. Load it by its number,
+  restart, and follow the updates again: `sudo bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos:X.Y.Z` (NVIDIA:
+  `tgos-nvidia:X.Y.Z`), restart, `ujust tgos-updates`, restart. These steps were tried in a VM with test keys
+  (E-412, VIRTUAL, [D-177](decisions.md#d-177)), not on a PC.
 - **There is no fixed schedule.** Security fixes of Bazzite reach TGOS only when the project publishes a version with them.
 - **Messages of the updater.** "Some System Updates Failed" means that the address could not be reached or that a signature
-  was wrong: the PC stays as it is and tries again the next day (`journalctl -b -u uupd.service` says why). "There hasn't been
+  was wrong: the PC stays as it is and tries again the next day (`journalctl -b -u uupd.service` says why). The updater also puts
+  the update off, without a message, while the network is busy, for example with a game's download. Up to 0.1.8 it then waits for the
+  next day or the next start; since 0.1.9 it tries again every hour ([D-163](decisions.md#d-163)). "There hasn't been
   an update in over a month" means that this PC has run the same version for a month: nothing new was published, or the PC
   was not restarted after an update was loaded, or it is on hold (`sudo bootc status` shows a version number instead of
   `stable`; `ujust tgos-updates` ends the hold). The PC works, but it misses security fixes.
+- **The dashboard's page Updates** (since 0.1.9; E-310, [D-155](decisions.md#d-155); tested only with
+  stand-ins, **[UNTESTED]** on a PC) shows the running version, a version loaded for the next start, the daily update and the skipped
+  versions, and has a button to go back to the version before. It does what `ujust tgos-updates status` and `back` do in a terminal.
+- **What updates do on this PC.** `ujust tgos-updates status` says it in words and changes nothing (since 0.1.9;
+  tested only with stand-ins, **[UNTESTED]** on a PC): the running version, whether updates follow the tested
+  versions, a held version or the developer builds, a version loaded for the next start, the versions that updates skip, and
+  whether the daily update is on, with its next and last run. It asks for no password. Only the list of skipped versions may
+  need `sudo` after `tgos attest`, and it says so.
+- **Automatic updates off or on.** `sudo systemctl disable --now uupd.timer` ends the daily update, and
+  `sudo systemctl enable --now uupd.timer` starts it again (both **[UNTESTED]** on TGOS). Without the daily update no fix arrives by
+  itself: look for one with `sudo bootc upgrade`. `ujust tgos-updates status` and the dashboard's page Updates say which it is.
+  Universal Blue's `ujust toggle-updates`, which other guides name, is not in Bazzite's image and so not in TGOS (E-313).
 
 ```sh
+ujust tgos-updates status      # what updates do on this PC; changes nothing (since 0.1.9)
 sudo bootc status              # the running, the staged and the previous version, and where updates come from
 sudo bootc upgrade             # look for a new version now; it is used from the next restart
+ujust tgos-updates back        # go back from a version that causes trouble; updates skip only that one (since 0.1.9)
 ujust tgos-updates hold        # stay on the running version, for example after going back from a bad one
 ujust tgos-updates             # follow all new tested versions again
 ujust tgos-updates nvidia      # change to the image for NVIDIA graphics; "desktop" changes back (not Bazzite's toggle-nvk)
@@ -538,7 +607,29 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   but for addresses of their own, and a signature counts only for its address: a PC that follows the tested versions never
   accepts one.
 
-- **A new version causes trouble:** in this order: start the previous version from the boot menu (the entries with
+- **A new version causes trouble:** **since 0.1.9** (E-170, E-201: UNIT, and a lab VM run without local rpm-ostree changes that passed after two fixes; **[UNTESTED]** on a
+  PC): run `ujust tgos-updates back` in a terminal and restart, or use the button on the dashboard's page Updates, which runs the same
+  program (E-310, UNIT). If the daily update loads a newer version before that restart, the newer one starts instead, and the version you went
+  back to stays in the boot menu ([D-157](decisions.md#d-157), if there is room). It names the version you run and the older one in the boot
+  menu and asks first; then it asks for your password. The older version starts from the next restart on, and the daily update does
+  not load the newer one again; the next version that is published is loaded as usual. If the new version does not get as far as the
+  desktop, start the previous version from the boot menu (the entries with `ostree:1`) and run `ujust tgos-updates back` there: it
+  keeps that version for the next starts, and no restart is needed. If `ostree:1` has the same trouble and the menu has `ostree:2`, do the
+  same with that one: after an installed package `ostree:1` is the same version without the package. `back` looks at two versions only, the one you
+  run and the next older one (or the one that starts next), and never goes to a newer version. It changes nothing, and says why, while an update runs (the
+  daily update or the updater app), when another update is loaded for the next start already (restart into that one first: it may fix
+  the trouble), when the two versions follow different addresses (a held version, the developer builds, or the other image: going back
+  would change where updates come from), and when it cannot tell which version is newer (two developer builds of one version). Use
+  `hold` there. Your files
+  in your home folder stay as they are; system settings that changed since the update (a new password, a Wi-Fi network saved for all
+  users) are as they were in the older version. Choosing the version you left once in the boot menu does not end the skip; to try it
+  again for good, run `sudo bootc upgrade` (with local rpm-ostree changes: `sudo rpm-ostree upgrade`) in the version you went back to,
+  then restart. With local rpm-ostree changes, on 0.1.8 a shutdown or restart while the daily update loads again a version that
+  greenboot took back can make that version the default again: it then runs at every start, and greenboot no longer takes it back
+  (its journal says "manual intervention required"; KI-116, E-202, VIRTUAL; 0.1.9 has a fix, and the `dev` build tried kept the older version). The way out for 0.1.8
+  below got a lab VM out of that state (E-203, VIRTUAL).
+  In 0.1.8 and older, which do not have `back`, do this instead,
+  in this order: start the previous version from the boot menu (the entries with
   `ostree:1`), run `ujust tgos-updates hold` in a terminal, and restart. Without the hold the updater installs the same version
   again the next day; `sudo bootc rollback` alone does not last for the same reason, and neither Bazzite's updater app nor the
   Bazzite Portal rolls back in TGOS: the app's rollback card is off
@@ -553,11 +644,23 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   rpm-ostree changes (packages from `rpm-ostree install`, overrides or removed packages, initramfs settings such as those of
   `ujust setup-luks-tpm-unlock`), it then names them, says that they are not taken along, and asks again: answer yes. After the
   restart, make them again (packages: `sudo rpm-ostree install NAME`, then restart) **[UNTESTED]**. Both questions and the restart
-  were seen on 0.1.8 in a lab VM with a layered package (E-203, VIRTUAL, [record](https://github.com/mattgrass2001-bit/tgos/blob/76d6c035bc3c262190ff2a89306e647077d2d6a3/evidence/fixes/rpmostree-shutdown/0.1.8-guide/README.md)). If the
+  were seen on 0.1.8 in a lab VM with a layered package (E-203, VIRTUAL, [record](../evidence/fixes/rpmostree-shutdown/0.1.8-guide/README.md)). If the
   restart would remove another version, a loaded update included, it names both and asks first (pinned versions stay):
   answer no if you are in the bad version ([log](../evidence/M4/0.1.7/helper.txt), scenarios answers and newest). 0.1.6 asks
   only if the next start would run another version (§8). If the version you run was held before, the other one stays as
   the previous version.
+- **Extra packages and the version to go back to.** Bazzite's system keeps two versions: the one that runs and the one before. After
+  `sudo rpm-ostree install NAME`, a kernel parameter or another change of that kind, both are the version you run, once with and once
+  without the change, and the older one is gone ([KI-181](known-issues.md), seen on a PC with 0.1.8).
+  - Since 0.1.9 TGOS keeps the older one as a third entry in the boot menu, `(ostree:2)`, until the next
+    update ([D-157](decisions.md#d-157), E-314; tried with the real ostree in a container, **[UNTESTED]** on a PC). It does not when `/boot` or the disk
+    is short of space (`journalctl -b -1 -u tgos-keep-version.service` says why). On a disk that is nearly full TGOS
+    removes that version again, so that updates still fit.
+  - In 0.1.8 and older: run `sudo ostree admin pin 1` **before** you install the package, with no update loaded; `sudo ostree admin status` lists the
+    versions, and the pinned one stays until you remove the pin with `sudo ostree admin pin --unpin 2` (its number then, `ostree:2` in the boot
+    menu) **[UNTESTED]** on a PC. Do not keep many: each needs space on `/boot`, and an update fails when that is full.
+  - Since 0.1.9, to keep the version that TGOS keeps already for as long as you like, remove the pin and set it again:
+    `sudo ostree admin pin --unpin 2`, then `sudo ostree admin pin 2`. TGOS never removes a pin of yours.
 - **If the NVIDIA image does not start** after `ujust tgos-updates nvidia`: choose the previous entry in the boot menu, run
   `ujust tgos-updates desktop`, and restart. Since 0.1.7 `nvidia` and `desktop` keep a hold: a PC that is held on a version
   stays on that version of the other image ([log](../evidence/M4/0.1.7/helper.txt), scenario images). In 0.1.6 they end the
@@ -572,18 +675,41 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   whole PC ([record](../evidence/fixes/updates/taken-back/README.md), E-055): bootc took the older version; rpm-ostree took
   it only if both had the same image date, or with `--allow-downgrade`. In TGOS the image date is that of the Bazzite base.
 - **A new version that fails its start-up health check** at four starts is taken back by itself. On a real PC few things
-  trigger that check: a black screen or a hang is not counted. Choose the previous version in the boot menu then (§7,
-  [protected-gaming-mode.md §6](protected-gaming-mode.md#6-recovery-if-a-protected-boot-fails)), and use `hold` as above. Up to 0.1.7,
+  trigger that check. Up to 0.1.8 this can be missing on a PC with packages that you added with `rpm-ostree install`
+  ([KI-186](known-issues.md); fixed since 0.1.9, but the update from 0.1.8 to 0.1.9 still runs 0.1.8's code). Up to 0.1.8 a new
+  version whose first start never gets that far (it hangs, the kernel panics, or an emergency shell
+  opens) starts again at every restart (KI-10, read in greenboot's source, E-177; the hang was seen in VMs with 0.1.6 and
+  0.1.8, E-453, VIRTUAL). A black screen on a running system is not noticed. Choose the previous version in the boot menu then; it shows for five seconds at every start, unless the
+  menu was hidden or its time changed (§7,
+  [protected-gaming-mode.md §6](protected-gaming-mode.md#6-recovery-if-a-protected-boot-fails)), and use `back` (since 0.1.9) or `hold`
+  as above. **Since 0.1.9** (E-224, [D-112](decisions.md#d-112), UNIT;
+  in a lab VM, E-204, VIRTUAL: four starts, the previous version at the fifth, the version listed and the login note written; a later
+  update skipping it and the notice on a desktop not shown; **[UNTESTED]** on a PC; not for the update from 0.1.8 to 0.1.9, which
+  runs 0.1.8's code): TGOS counts a new version's first starts too, so after four starts that never finish, the fifth start
+  runs the previous version by itself, updates skip the version left, and a notice at the login says so. A start finishes when
+  greenboot's check has passed; how long that takes on a PC was not timed (in E-204's lab VM each start whose check failed was
+  over after about 21 seconds). So after an update, let the PC start fully at least once: a working version whose first four
+  starts are all switched off before the check (at the boot menu or by a power cut, for example) is left and skipped like a
+  failed one until the next version ([D-112](decisions.md#d-112); not tried with a working version, **[UNTESTED]**). To try
+  such a version once more, see the end of this bullet. Since 0.1.9 the next starts of a version that has started well are
+  counted too ([D-135](decisions.md#d-135), [D-176](decisions.md#d-176); UNIT, **[UNTESTED]** on a PC): the count begins as soon as
+  greenboot's check has passed, so it also covers a session that ends with a power cut. When no version on the PC passes the check, the PC
+  restarts by itself and then stays with the one you can use; the next update is tried as usual (KI-227, E-356, UNIT). Such a version is also left after four
+  starts in a row that do not get that far, but it is not put on the list, so updates can load it again. A PC with a single
+  version, as after an installation, is not counted, because there is nothing to go back to. A kernel panic between the initramfs and that check restarts the PC
+  after 30 seconds by itself ([D-130](decisions.md#d-130); UNIT, **[UNTESTED]**). Up to 0.1.7,
   after the automatic way back the updater loads the failing version again the next day: run `ujust tgos-updates hold` in the
   version that came back and restart. If the updater has already loaded the failing version again, hold names it and asks:
-  answer yes there, because the version you run is the good one. **Since 0.1.8** (E-087, UNIT; on 0.1.8 in a lab VM with a
-  layered package, E-202 and E-203; KI-55): TGOS notes a version that greenboot took back after failed health checks, and the daily
-  update and the updater app do not load it again. On 0.1.8 with local rpm-ostree changes, a shutdown or restart while the daily
-  update loads that version again can make it the default again: it then runs at every start, and greenboot stops taking it back
-  (its journal says "manual intervention required"; KI-116, E-202, VIRTUAL, [record](https://github.com/mattgrass2001-bit/tgos/blob/f560e39f7a0703c035cd45f26ae595a94d3102ad/evidence/fixes/rpmostree-shutdown/README.md)). Then start the previous version
-  from the boot menu and use `hold` as in the bullet above; that got a lab VM out of this state (E-203, VIRTUAL). Otherwise you need not hold; the next version that is published is loaded as usual
-  **[UNTESTED]**. A version that you left by choosing an older entry in the boot menu is not noted. `ujust update` does not show
-  that a version was removed again; `journalctl -b -u uupd.service -u uupd-manual.service` does **[UNTESTED]**. To try that
+  answer yes there, because the version you run is the good one. **Since 0.1.8** (E-087: UNIT; in a lab VM on `dev`, case 8 of
+  E-170's run, and on 0.1.8 with a layered package, E-202 and E-203 steps 2 and 3; KI-55): TGOS notes a version that greenboot took back after failed health checks, and the daily update and
+  the updater app do not load it again. Then you need not hold; the next version that is published is loaded as usual
+  **[UNTESTED]**. One exception: on 0.1.8 with local rpm-ostree changes, a shutdown while the daily update loads that version
+  again can make it the default again (KI-116, E-202); then use the way out for 0.1.8 in the bullet above (E-203, VIRTUAL). Since 0.1.9 a notice at the login says that TGOS went back and names both versions (E-222, D-110, UNIT); without it,
+  greenboot says so only in a terminal ("FALLBACK BOOT DETECTED!"). A version that you left by choosing an older entry in the boot
+  menu is not noted. Right after an update was loaded, greenboot cannot tell that choice from an update that GRUB could not start,
+  and keeps the older version as the next start in both cases; since 0.1.9 a notice at the login then says "TGOS started the previous
+  version", and `ujust tgos-updates back` skips the newer one. `ujust update` does not show
+  that a version was removed again; `journalctl -b -u uupd.service -u uupd-manual.service` does (seen for `uupd.service` in a lab VM). To try that
   version once more: `sudo bootc upgrade` (with local rpm-ostree changes: `sudo rpm-ostree upgrade`) and restart; once it
   starts healthy it is taken off the list **[UNTESTED]**.
 - **A PC with 0.1.5** does not know the address or the key yet. Run once
@@ -609,11 +735,24 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   shared. Each version has its own `/etc`, so system settings you changed after the update are not in the older one.
 - If you changed `/etc/containers/policy.json` yourself, TGOS puts its own rule for updates back at every start
   (`tgos-update-rule.service`) and leaves your rules alone, except rules for single images under `ghcr.io/mattgrass2001-bit`:
-  they would win over TGOS's rule, so they are removed, and the journal names them.
+  they would win over TGOS's rule, so they are removed, and the journal names them. Since 0.1.9 (UNIT only; KI-101,
+  D-072) it also puts back TGOS's two keys in `/etc/pki/containers` (`tgos-updates.pub`, `tgos-updates-backup.pub`) if they
+  were changed, removed or made links: a key of your own there is replaced at the next start **[UNTESTED]**. For images of your
+  own, use another address with a key file of another name. Anything at these paths that is not a regular file of a sane size
+  (a FIFO, a device, a `policy.json` of more than 1 MiB, a key larger than the image's copy) is replaced by the image's copy too, and the journal names it. So is a link at these paths, a file with a second name, one that is not root's or one that group or others may write; a link at `policy.json` is replaced by a file with the same rules **[UNTESTED]**.
+- **`rpm-ostree` without `sudo` asks for the password.** Since 0.1.9 (UNIT only; KI-96, D-071), `rpm-ostree rollback`,
+  `cleanup`, `cancel`, `install`, `uninstall`, `upgrade` (also `upgrade --check`) and `refresh-md`, typed without `sudo` or
+  started by a program of your desktop, ask for an administrator's password in the desktop's password window, as `kargs`,
+  `rebase` and `deploy` already did. Bazzite let any program of yours run them without one, and so make an older version the
+  next start, drop a loaded update, or keep the next update from applying. In a terminal without the desktop, use `sudo`.
+  `rpm-ostree status` asks nothing, as before, and the daily update, the updater app's "Start update" (both run as root) and
+  `ujust tgos-updates` are not changed **[UNTESTED]**.
 
 How these updates were tested, and the issues of 0.1.6 with their ways out, are in [§8](#8-how-updates-were-tested-and-issues-of-old-versions).
 
 ## 7. Recovery
+
+A short version for the common problems: [When something goes wrong](when-something-goes-wrong.md).
 
 The bold words say what to do. The firmware setup is explained in §1, the terminal and `sudo` in §3, the boot menu in §5.
 
@@ -621,18 +760,21 @@ The bold words say what to do. The firmware setup is explained in §1, the termi
 
 | What you see | What to do |
 |---|---|
-| Protected Gaming Mode does not boot or misbehaves, for example the PC hangs or the screen stays black | **Choose General (developer) mode in the boot menu** (§5). It is the same signed system without the protected parameters, and it is there from the very first start on. You choose it anew at every start. If the PC hangs, hold the power button until it is off, and switch it on again. If you miss the five seconds, tap an arrow key while the PC starts. If the PC restarts by itself before the login screen appears (Bazzite's hardware setup can do that once), choose General again. Possible causes are firmware IOMMU bugs and devices that fail under strict IOMMU: report the hardware ([physical-validation.md](physical-validation.md)). |
+| Protected Gaming Mode does not boot or misbehaves, for example the PC hangs or the screen stays black | **Choose General (developer) mode in the boot menu** (§5). It is the same signed system without the protected parameters, and it is there from the very first start on. You choose it anew at every start. If the PC hangs, hold the power button until it is off, and switch it on again. If you miss the five seconds, tap an arrow key while the PC starts. If the PC restarts by itself before the login screen appears (Bazzite's hardware setup can do that once), choose General again. Since 0.1.9 (E-258) a protected start also stops, with *Freezing execution* or a restart before the login, when it cannot check its system files or measure them; General starts as before ([KI-151](known-issues.md)) **[UNTESTED]** on a PC. Since 0.1.9 (E-273) the PC counts such starts: after four starts in a row that stop before the system's start-up check, the fifth runs the previous version and keeps it, and a notice at the login says so ([D-135](decisions.md#d-135)) **[UNTESTED]**. A frozen start counts once you switch the PC off and on. Since 0.1.9 a kernel panic between the initramfs and that check restarts the PC by itself after 30 seconds ([D-130](decisions.md#d-130)) **[UNTESTED]**. Possible causes are firmware IOMMU bugs and devices that fail under strict IOMMU: report the hardware ([physical-validation.md](physical-validation.md)). |
 | *bad shim signature* and *you need to load the kernel first* after the boot menu ([picture](../evidence/M5/0.1.4/by-hand/09-key-missing-bad-shim-signature.png)) | **Enroll the missing key:** follow the steps that the PC shows (since 0.1.8), or [§7.2](#72-bad-shim-signature-the-kernels-key-is-missing). General mode does not help, because it uses the same kernel. |
 | A blue screen about "MOK management" | **This is not a crash: do not switch the PC off.** After an installation, do §2 step 5 (the password is `universalblue`); after `mokutil --delete`, [§7.3](#73-removing-an-extra-secure-boot-key-sb-3) step 5. |
-| An update broke something | **Choose the previous version** (the previous deployment, `ostree:1`) in the boot menu. That is for one start. To stay on it, run `ujust tgos-updates hold` and restart (on 0.1.8 in a lab VM, E-203); run `ujust tgos-updates` to follow new versions again only once a version newer than the bad one is published: run earlier, it would load the bad one again **[UNTESTED]** (§6). |
-| The firmware's settings open at every start instead of TGOS, on a PC with a single version | **Choose `TGOS (Bazzite-based) (ostree:0)` in the boot menu** (§5), at every start until TGOS's start-up check passes again. greenboot's check failed four starts in a row and ended its count in the boot menu's second entry, which is "UEFI Firmware Settings" when there is no previous version ([KI-227](known-issues.md)). `journalctl -b -u greenboot-healthcheck.service` names the check that fails. `sudo mount -o remount,rw /boot` and then `sudo grub2-editenv - set boot_counter=-2` make TGOS start by itself again **[UNTESTED]**. |
+| An update broke something | **Run `ujust tgos-updates back` and restart**, or press "Go back to TGOS ..." on the dashboard's page Updates (both since 0.1.9; the command was seen in a lab VM, the page only with stand-ins, **[UNTESTED]** on a PC): the previous version starts, and updates skip only the version you left (§6). If the new version does not start properly, **choose the previous version** (the previous deployment, `ostree:1`) in the boot menu first and run `ujust tgos-updates back` there. In 0.1.8 and older: choose the previous version in the boot menu, run `ujust tgos-updates hold`, and restart (a lab VM, E-203); run `ujust tgos-updates` to follow new versions again only once a version newer than the bad one is published: run earlier, it would load the bad one again **[UNTESTED]** (§6). |
+| The firmware's settings open at every start instead of TGOS, on a PC with a single version (0.1.8 and older) | **Choose `TGOS (Bazzite-based) (ostree:0)` in the boot menu** (§5), at every start until TGOS's start-up check passes again. greenboot's check failed four starts in a row and ended its count in the boot menu's second entry, which is "UEFI Firmware Settings" when there is no previous version ([KI-227](known-issues.md)). `journalctl -b -u greenboot-healthcheck.service` names the check that fails. `sudo mount -o remount,rw /boot` and then `sudo grub2-editenv - set boot_counter=-2` make TGOS start by itself again **[UNTESTED]**. |
 | A kernel parameter you added | **Choose the previous entry** (`ostree:1`) in the boot menu, then run `sudo bootc rollback` and restart. Here that lasts, because both entries are the same version; `hold` would also stop all updates. Or remove the parameter: `sudo rpm-ostree kargs --delete=NAME=VALUE`. |
 | The installer's screen stays black | **In the menu of the stick, choose "Troubleshooting" and then "Install TGOS 45 in basic graphics mode"** **[UNTESTED]**. |
-| Messages such as *GPU failed to initialize* while the stick starts | **Ignore them if the installer's pages appear.** The installer has no firmware for AMD and Intel graphics cards and uses a simple screen; the installed TGOS has the firmware (E-062). |
+| Messages such as *GPU failed to initialize* while the stick starts | **Ignore them if the installer's pages appear.** The installer of 0.1.7 has no firmware for AMD and Intel graphics cards and uses a simple screen; the installed TGOS has the firmware (E-062). The ISO of 0.1.8 has no such firmware either ([E-229](../evidence/fixes/installer-gpu-firmware/README.md), read from the published file); that its pages appear on a real PC was seen with 0.1.7 only. Since 0.1.9 the ISO has the firmware (KI-06, E-270; a lab build and an unattended install, E-283, VIRTUAL; **[UNTESTED]** on a real PC). |
+| The stick was pulled out, or lost its contact, during the installation: a page full of error texts, *input/output error* | **Switch the PC off, plug the stick in again and start the installation from the beginning**, on the same disk. That the disk is half written does not matter, and the other disks were not touched (seen in a VM, E-417) |
 | The installer of 0.1.7 stops with *Bootloader write config: grub2-mkconfig: Child process exited with code 1* | **Remove the boot files of an old Linux, then install again** (0.1.8 does not need this). The boot partition that TGOS shares with Windows still holds them ([what happened](../evidence/physical/first-install-2026-12-10.md)). Only if no other Linux on this PC is in use: in Windows, open a terminal as administrator and run `mountvol S: /S`, `dir S:\EFI`, then for a folder of the old Linux, for example `fedora`, `cmd /c rmdir /s S:\EFI\fedora` (answer `Y`), and `mountvol S: /D` **[UNTESTED]**. Leave `Microsoft` and `Boot` alone. Delete the two partitions of the failed installation in Disk Management (about 2 GB and the rest of the space, without a drive letter), so that the space is empty again. |
 | The installer of 0.1.8 stops with *another Linux on this PC (…) starts from the same boot partition, and TGOS would replace its boot files* ([picture](../evidence/fixes/real-pc/installer/07-another-linux-is-still-there.png)) | **Give TGOS a disk of its own** (§1), or remove the other Linux first if you do not need it any more. Nothing of that Linux or of Windows was changed, but TGOS's two new partitions are in the empty space already (2 GB and the rest): delete them before you install again. **Exit Installer** restarts the PC. |
+| The installer of 0.1.9 or later stops with *the boot partition (EFI) of this disk has only … MB free* | **Give TGOS a disk of its own** (§1). No file on that partition was changed, but TGOS's two new partitions are in the empty space already (2 GB and the rest): delete them before you install again. What may be deleted on a Windows EFI partition depends on the PC, so this guide names nothing. **Exit Installer** restarts the PC. |
+| You copied TGOS's disk to a larger one, and both are in the PC (since 0.1.9 a notice at the login says *Two disks hold the same TGOS*) | **Shut down and unplug the disk you do not want to use**, best before the first start after copying. Both have the same ids, so the PC takes parts from either one, and files or updates can go to the wrong disk ([KI-231](known-issues.md)). To use the old disk for something else, erase it while it is connected to another system **[UNTESTED]** |
 | Nothing boots, and you want to save your files first | **Use the repair console of the stick.** In its menu choose "Troubleshooting", "Rescue a TGOS system", then type `1` and press Enter. With an encrypted disk it asks for the passphrase; the keyboard layout is US. Press Enter again for a command line ([picture](../evidence/M5/0.1.5/by-hand/25-rescue-shell-with-the-encrypted-system.png)). Your files are in `/mnt/sysimage/home`; copying them to another disk needs some Linux knowledge. `exit` restarts the PC. |
-| Nothing boots | **Boot the installer USB and reinstall.** This erases the disk you choose, with your files. Custom partitioning can keep `/home` if `/` and `/boot` are formatted (end of §2) **[UNTESTED]**. |
+| Nothing boots | **Boot the installer USB and reinstall.** This erases the disk you choose, with your files. Custom partitioning can keep `/home` if it is a partition of its own and `/` and `/boot` are formatted (end of §2): shown in a VM with the unattended lab installer (E-416), **[UNTESTED]** by hand. |
 
 **`tgos status` or the dashboard says NOT MET** (look for the short names of the failed checks)
 
@@ -641,21 +783,29 @@ The bold words say what to do. The firmware setup is explained in §1, the termi
 | K-3, K-4 and IO-1, and the mode is General | **Restart.** General mode never meets the requirements (§5). |
 | SB-1, TPM-1 or IO-1, for example after a firmware update | **Re-enable Secure Boot with factory keys, the TPM and VT-d/AMD-Vi** (§1). If Windows is on this PC too, have its BitLocker recovery key ready first (§1). Firmware updates can reset settings. If Secure Boot was off when you installed TGOS, turn it on and follow the steps that the PC then shows ([§7.2](#72-bad-shim-signature-the-kernels-key-is-missing)). With 0.1.7 and older do the second part of §7.2 from its step 2 on first, or TGOS will not start. |
 | SB-2 and K-1, although Secure Boot is on | **Make the firmware enforce Secure Boot.** Some MSI boards show it as on and still start unsigned programs. "Image Execution Policy: Deny Execute" or "Secure Boot Preset: Maximum Security" is reported to help ([research R1, 2.4](../research/R1-eac-linux-v2.md)) **[UNTESTED]**. |
+| K-10 names `gfxterm` | **Run `ujust regenerate-grub`, then restart.** The boot menu was written again by `ujust regenerate-grub` or `ujust grub-timeout` before TGOS 0.1.9, with GRUB's graphical screen, which the check refuses. Since 0.1.9 the same commands write a menu that passes (KI-185) **[UNTESTED]** on a PC. If you have written an `/etc/default/grub` of your own, it is kept: it needs the line `GRUB_TERMINAL_OUTPUT="console"` first. |
 | SB-3 (an unknown key) | **Remove the extra key:** [§7.3](#73-removing-an-extra-secure-boot-key-sb-3). |
 | K-6, or IO-1 names a parameter | **Run the `sudo rpm-ostree kargs --delete=…` command it prints, then restart.** A kernel parameter you added weakens the system ([protected-gaming-mode.md §3.3](protected-gaming-mode.md)). |
 | Any check that says that the default boot entry **has lost** a parameter | **Run `ujust tgos-restore-parameters`, then restart.** Somebody removed one of TGOS's kernel parameters, for example while undoing a guide. A restart alone does not bring it back. The command puts back every missing one. |
 | MB-1 on every start | **Do what the message says: usually a firmware setting or a firmware update.** The measurement log of the PC's firmware is missing, has no SHA-256 values or does not match the TPM; the message says which. `tools/check-windows-pc.py` shows the same on Windows (§1). |
 | MB-2 and K-1 | **Restart normally and check again.** The start did not go straight from the firmware to TGOS, for example because you used the firmware's one-time boot menu or the firmware had lost its boot entries. If Windows is first in the boot order, put TGOS first (§1). If the checks fail at every start, follow the printed advice. |
 | MB-2 and K-1, and the detail names a **GRUB build that is not listed** ("is not an allowlisted GRUB build") | **Start the newest version, or update TGOS.** A rollback never replaces GRUB by an older one, so an older TGOS can run with a newer GRUB that it does not know. Since 0.1.2 `tgos status` also accepts the builds that any other installed TGOS version lists, so this happens only when no installed version knows the build. A remote verifier uses only its own list. |
+| K-10 (since 0.1.9): the kernel or initrd is not that of a published release | **Start an unchanged TGOS release.** An initramfs that this PC built is not one, for example after `ujust setup-luks-tpm-unlock`: run `sudo rpm-ostree initramfs --disable` (and `sudo rpm-ostree initramfs-etc --untrack-all`), then restart. That ends TPM disk unlocking: the disk then asks for its passphrase at every start, because the two exclude each other ([known-issues.md](known-issues.md), KI-135). For other causes, follow the printed advice. **[UNTESTED]** on a PC. |
+| K-1 (and MB-2), and the detail says "revoked by Microsoft's dbx list" (since 0.1.9) | **Follow the printed advice.** A program that Microsoft has revoked was part of this start. Start TGOS's own boot entry, remove that program from the boot order, and bring the firmware's list of revoked programs (dbx) up to date. **[UNTESTED]** on a PC. |
 | PM-2 | **Check again after logging in.** Part of the protection is not running, and right after the start of 0.1.7 the reason can be the boot splash (since 0.1.8 the check of the start waits for it, and `journalctl -b -u tgos-status` names what it waited for). If it stays, follow the printed advice. A restart into Protected Gaming Mode restores changed values. A masked service (one that somebody switched off for good) must be unmasked first: `sudo systemctl unmask tgos-protected-hardening.service tgos-protected-sysctl.service`. |
 
 **Other questions**
 
 | What happened | What to do |
 |---|---|
+| A notice at the login says "TGOS was updated to ..." (since 0.1.9; UNIT) | **You need not do anything.** This is the first start of a newer version. If something stopped working since then, a click on the notice opens the dashboard's page Updates, which says whether this PC can go back, and does it (§6). **[UNTESTED]** on a PC. |
+| A notice at the login says "TGOS went back to the previous version" (since 0.1.9; UNIT) | **If it says "Updates skip", you need not do anything.** The update did not pass its checks at the start, or did not finish starting several times in a row, so the PC runs the version before it, and the daily update leaves the failed version out; the next version that is published comes as usual. **If it does not say "Updates skip",** TGOS could not note the version, and the daily update can load it again: **run `ujust tgos-updates back`** (it says what it will do and asks first; §6). To try a skipped version once more, see the end of the bullet on failed health checks in §6. **[UNTESTED]** on a PC. |
+| A notice at the login says "TGOS started the previous version" (since 0.1.9; UNIT) | **If it says that a version did not finish starting, or did not pass its checks, several times in a row,** the PC counted those starts: see the first row of the first table above. Otherwise: **if you chose the older version in the boot menu, nothing is wrong.** If you did not, the update could not start. If the screen said *bad shim signature*, see [§7.2](#72-bad-shim-signature-the-kernels-key-is-missing). The daily update can load the newer version again; to stay on the older one and skip the newer one, **run `ujust tgos-updates back`** (it says what it will do and asks first; §6). **[UNTESTED]** on a PC. |
+| A notice at the login says "TGOS could not install the last update" (since 0.1.9; UNIT) | **Make room, if it says that something is full.** The update was loaded, but at the shutdown it could not be written into the boot menu, so the PC still runs the version before. *The disk was full:* delete or move something large, for example a game. *The boot partition (/boot) was full:* `sudo ostree admin status` lists the versions on the PC; those marked "pinned" are kept until you run `sudo ostree admin pin --unpin N`, with N counted from 0 at the top. `sudo du -ah /boot \| sort -h \| tail` shows what else is there. Then restart. If the daily update has loaded it again meanwhile, that restart starts it; if not, the next daily update loads it, and the restart after that starts it. The notice is about the last shutdown, so it still says "was full" until you restart. **[UNTESTED]** on a PC. |
 | A restart button of the dashboard or `tgos mode … --reboot` says that the restart was refused | **Try again later.** Nothing was changed. Another program blocks restarts at the moment, for example while it writes firmware. `systemd-inhibit --list` names it. |
-| TPM cleared, or firmware updated | **You need not do anything.** Nothing in TGOS is sealed to the TPM, and the attestation key is created again when needed. If you set up TPM disk unlocking yourself (`ujust setup-luks-tpm-unlock`), expect to type your LUKS passphrase, the one of the disk, once and to enroll again **[UNTESTED]**. |
+| TPM cleared, or firmware updated | **You need not do anything.** Nothing in TGOS is sealed to the TPM, and the attestation key is created again when needed. The exception: a firmware update that also forgets the enrolled keys. Then the screen says "bad shim signature" and TGOS's help opens by itself: [§7.2](#72-bad-shim-signature-the-kernels-key-is-missing) (seen in a VM whose firmware had forgotten everything, [record](../evidence/update-recovery-edges/README.md)). If a TGOS update was waiting at that time, and the PC was restarted four times or more before the key was enrolled, it runs the version before; the next update comes as usual. If you set up TPM disk unlocking yourself (`ujust setup-luks-tpm-unlock`), expect to type your LUKS passphrase, the one of the disk, once and to enroll again **[UNTESTED]**. Since 0.1.9 such an unlock makes check K-10 fail (see the table above). |
 | The screen stays dark after the monitor was off or its cable out, until a restart (an AMD graphics card, and the processor's graphics switched on in the firmware) | **Restart.** TGOS keeps such a card powered from the first version with the fix on (KI-80 says which). The board's firmware offers a laptop's switch for the card's power that cannot work on a desktop (KI-80 in [known-issues.md](known-issues.md)). On older versions, run `echo on \| sudo tee /sys/bus/pci/devices/0000:03:00.0/power/control` after every start (the card's address is `0000:` and the first column of `lspci -d 1002::0300`), or once `sudo rpm-ostree kargs --append-if-missing=amdgpu.runpm=0` and restart **[UNTESTED]**. `journalctl -k -t tgos-gpu-runtime-pm` says whether TGOS keeps the card powered and why. |
+| Windows shows a wrong time after TGOS was installed or used, often off by your distance from UTC | **See "The clock" in [§3](#3-check-what-you-got).** It names the cause and the step for each case. |
 | Windows starts instead of TGOS, for example after a firmware update | **Put TGOS first in the firmware's boot order again** (§1; the entry "Bazzite"). A firmware update can reset the boot order, as it can reset other settings, and some Windows updates are reported to put Windows first. Until then the firmware's one-time boot menu starts TGOS, but such a start can fail MB-2 **[UNTESTED]**. |
 | Go back to stock Bazzite | See [§7.1](#71-going-back-to-stock-bazzite). |
 
@@ -685,7 +835,7 @@ What stays, and why:
 - The file `TGOS-KERNEL-KEY.cer` on the EFI partition (since 0.1.8). It is the public certificate of the same key; you can
   delete it.
 - `/var` is shared by all versions, so the folder `/var/lib/tgos` stays. If you ever ran `tgos attest`, it holds the
-  attestation key (usable only with this PC's TPM) and the last result. Bazzite does not use the folder, and you can delete
+  attestation keys (usable only with this PC's TPM; since 0.1.9 one for each verifier, in `aks/`) and the last result. Bazzite does not use the folder, and you can delete
   it. The test log shows these files after the switch.
 
 Stock Bazzite starts without the protected parameters, so it does not meet the EAC v2 requirements until you add the ones
@@ -700,7 +850,10 @@ because it uses the same kernel.
 **Since 0.1.8 the boot menu leads back to the blue screen,** with Secure Boot on and without a password. When the start fails,
 its last entry, "TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel", opens by itself and shows these
 steps ([picture](../evidence/fixes/real-pc/menu/pictures/1-the-entry-opens-by-itself.png)). You can also choose it yourself.
-**[VERIFIED, virtual]** ([record](../evidence/fixes/real-pc/menu/README.md))
+**[VERIFIED, virtual]** ([record](../evidence/fixes/real-pc/menu/README.md)) Right after an update two
+things can differ. The previous version may start instead ([KI-115](known-issues.md), read in the source, not tried). And with
+0.1.8, when neither version starts, the menu stays on the screen: choose the entry there. Since 0.1.9 it opens by itself then, too
+([KI-251](known-issues.md), [record](../evidence/update-recovery-edges/README.md), VIRTUAL).
 
 1. Take a photo of the steps on the screen, then press **Esc** once. The blue screen comes: press any key within 10 seconds.
    Too late? The PC restarts and shows the steps again.
@@ -719,8 +872,8 @@ steps ([picture](../evidence/fixes/real-pc/menu/pictures/1-the-entry-opens-by-it
    Compare with this guide, not only with the boot menu's text: whoever can change the file can change that text too. If the
    key shows anything else, do not add it, because the PC would then trust whatever that key signed. Choose **Continue**, then
    **No** (not Esc: there Esc counts as yes), then **Continue boot**, and take the way below, with Secure Boot off for a while.
-   Seen on the screen in a lab VM, with these rows ([record](../evidence/M5/0.1.8/handoff-8a/README.md), E-144, VIRTUAL);
-   **[UNTESTED]** on a PC. The check itself was read in shim's source ([record](../evidence/fixes/real-pc/menu/FIXES.md)).
+   Seen on the screen in lab VMs, with these rows ([record](../evidence/M5/0.1.8/handoff-8a/README.md), E-144; [picture](../evidence/update-recovery-edges/pictures/view-key-0.png), E-451; VIRTUAL).
+   The screen writes the letters as capitals. **[UNTESTED]** on a PC. The check itself was read in shim's source ([record](../evidence/fixes/real-pc/menu/FIXES.md)).
 4. Choose **Continue**, **Yes** and **Reboot**.
 
 If the same message comes again after that, the kernel file is damaged: choose the previous version (`ostree:1`) in the boot
@@ -779,7 +932,7 @@ or a Ventoy stick ([research R8](../research/R8-distro-evaluation.md)). As long 
 ### 7.4 Close the kernel's TLS module on 0.1.8 ("Dirty Wrap")
 
 The kernel of 0.1.8 has a flaw that lets any program on the PC take it over, also a program that you never gave your password (CVE-2026-145930, [KI-261](known-issues.md)). Programs that use it are
-public since 2026-12-16. It does not work over the network: a program must already run on your PC. 0.1.9, which is not released yet, will close the way in by itself. **On 0.1.8, close it by hand.** In a terminal (§3):
+public since 2026-12-16. It does not work over the network: a program must already run on your PC. 0.1.9 closes the way in by itself. **On 0.1.8, close it by hand.** In a terminal (§3):
 
 ```sh
 printf 'blacklist bonding\nblacklist tls\n' | sudo tee /etc/modprobe.d/dirty-wrap.conf
@@ -789,6 +942,7 @@ Then restart the PC. (In a lab VM with 0.1.8 a program could load the module bef
 `sudo rm /etc/modprobe.d/dirty-wrap.conf`.
 
 - **What it costs:** two network cards joined into one (a "bond") stop working. An ordinary cable or Wi-Fi connection does not change.
+- **Your PC uses a bond, and you update to 0.1.9:** the bond stops working there too. `sudo touch /etc/modprobe.d/tgos-closed-tls.conf` brings it back and leaves the flaw open.
 - **It does not help** when `lsmod | grep -w tls` prints a line that names `mlx5_core`, `cxgb4`, `csiostor`, `nfp` or `funeth`: the driver of your network card (Mellanox/NVIDIA, Chelsio, Netronome,
   Fungible) needs the module. The flaw then stays open until 0.1.10 brings the fixed kernel. Until then, run only programs that you trust.
 

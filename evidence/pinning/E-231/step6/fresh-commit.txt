@@ -1,0 +1,11 @@
+commit 5c1329afe75283ce57027e67d5c3acecaff7f0317e504f26fda9ae3a333eb525
+ContentChecksum:  4040a5e892c599482780616bf5d74ab19d1e4c6159a13ef249899ffd7102fb86
+Date:  2026-12-07 04:43:55 +0000
+(no subject)
+
+## metadata keys:
+ostree.container.image-config
+ostree.importer.version
+ostree.manifest
+ostree.manifest-digest
+error: No such metadata key 'ostree.composefs.digest.v0'

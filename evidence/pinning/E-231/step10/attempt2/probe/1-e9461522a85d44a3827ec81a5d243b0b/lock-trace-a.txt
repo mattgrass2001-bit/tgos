@@ -1,0 +1,168 @@
+# 2026-12-16T21:25:21Z uptime 35.41
+into the migration: 25.3 s
+## the processes, each thread: state, wchan, kernel stack
+### 2039 tgos-verity-mig (parent 1 systemd): /usr/bin/python3 -I /usr/libexec/tgos/tgos-verity-migrate
+-- task 2039 tgos-verity-mig: S (sleeping), wchan poll_schedule_timeout.constprop.0
+     [<0>] poll_schedule_timeout.constprop.0+0x37/0x90
+     [<0>] do_poll.constprop.0+0x237/0x340
+     [<0>] do_sys_poll+0x218/0x2a0
+     [<0>] __x64_sys_ppoll+0xdf/0x180
+     [<0>] do_syscall_64+0xc2/0x4a0
+     [<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+### 2269 ostree (parent 2039 tgos-verity-mig): ostree admin post-copy
+-- task 2269 ostree: D (disk sleep), wchan read_extent_buffer_pages
+     [<0>] read_extent_buffer_pages+0x47/0x60
+     [<0>] btrfs_read_extent_buffer+0x6f/0x1c0
+     [<0>] read_block_for_search+0x2e9/0x3f0
+     [<0>] btrfs_next_old_leaf+0x46c/0x800
+     [<0>] btrfs_get_next_valid_item+0x5e/0xa0
+     [<0>] btrfs_real_readdir+0x2fc/0x540
+     [<0>] iterate_dir+0xa2/0x290
+     [<0>] __x64_sys_getdents64+0x88/0x140
+     [<0>] do_syscall_64+0xc2/0x4a0
+     [<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+### 2282 ostree (parent 2277 bootupctl): ostree config --repo=/sysroot/ostree/repo get sysroot.bootloader
+-- task 2282 ostree: D (disk sleep), wchan rq_qos_wait
+     [<0>] rq_qos_wait+0xe5/0x1b0
+     [<0>] wbt_wait+0xbb/0x120
+     [<0>] __rq_qos_throttle+0x27/0x40
+     [<0>] blk_mq_submit_bio+0x3ab/0x9e0
+     [<0>] submit_bio_noacct_nocheck+0xfc/0x1d0
+     [<0>] btrfs_submit_bio+0x91/0x1a0
+     [<0>] btrfs_submit_chunk+0x1e2/0x730
+     [<0>] btrfs_submit_bbio+0x1a/0x30
+     [<0>] write_meta_extent_buffer+0x6f/0x80
+     [<0>] btree_writepages+0x1b4/0x440
+     [<0>] do_writepages+0xd0/0x160
+     [<0>] filemap_writeback+0xc2/0xf0
+     [<0>] btrfs_sync_fs+0xbb/0x1a0
+     [<0>] sync_filesystem+0x45/0xa0
+### 2381 ostree (parent 2378 timeout): ostree config --repo=/sysroot/ostree/repo get ex-integrity.fsverity
+-- task 2381 ostree: D (disk sleep), wchan path_mount
+     [<0>] path_mount+0x641/0x750
+     [<0>] __x64_sys_mount+0x11a/0x150
+     [<0>] do_syscall_64+0xc2/0x4a0
+     [<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+### 2383 bootc (parent 2376 timeout): bootc status --format=json
+-- task 2383 bootc: S (sleeping), wchan do_wait
+     [<0>] do_wait+0x5a/0x130
+     [<0>] kernel_wait4+0xe7/0x180
+     [<0>] __do_sys_wait4+0xd7/0xf0
+     [<0>] do_syscall_64+0xc2/0x4a0
+     [<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+### 2390 rpm-ostree (parent 1 systemd): rpm-ostree start-daemon
+-- task 2390 rpm-ostree: S (sleeping), wchan ep_poll
+     [<0>] ep_poll+0x462/0x550
+     [<0>] do_epoll_wait+0x63/0xb0
+     [<0>] __x64_sys_epoll_wait+0x70/0x120
+     [<0>] do_syscall_64+0xc2/0x4a0
+     [<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+-- task 2393 tokio-rt-worker: S (sleeping), wchan poll_schedule_timeout.constprop.0
+     [<0>] poll_schedule_timeout.constprop.0+0x37/0x90
+     [<0>] do_poll.constprop.0+0x237/0x340
+     [<0>] do_sys_poll+0x218/0x2a0
+     [<0>] __x64_sys_ppoll+0xdf/0x180
+     [<0>] do_syscall_64+0xc2/0x4a0
+     [<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+-- task 2394 gmain: S (sleeping), wchan poll_schedule_timeout.constprop.0
+     [<0>] poll_schedule_timeout.constprop.0+0x37/0x90
+     [<0>] do_poll.constprop.0+0x237/0x340
+     [<0>] do_sys_poll+0x218/0x2a0
+     [<0>] __x64_sys_ppoll+0xdf/0x180
+     [<0>] do_syscall_64+0xc2/0x4a0
+     [<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+-- task 2395 pool-spawner: S (sleeping), wchan futex_do_wait
+     [<0>] futex_do_wait+0x4e/0x80
+     [<0>] __futex_wait+0xc4/0x130
+     [<0>] futex_wait+0xb0/0x150
+     [<0>] do_futex+0x11d/0x1f0
+     [<0>] __x64_sys_futex+0x12a/0x220
+     [<0>] do_syscall_64+0xc2/0x4a0
+     [<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+-- task 2396 gdbus: S (sleeping), wchan poll_schedule_timeout.constprop.0
+     [<0>] poll_schedule_timeout.constprop.0+0x37/0x90
+     [<0>] do_poll.constprop.0+0x237/0x340
+     [<0>] do_sys_poll+0x218/0x2a0
+     [<0>] __x64_sys_ppoll+0xdf/0x180
+     [<0>] do_syscall_64+0xc2/0x4a0
+     [<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+-- task 2415 pool-0: S (sleeping), wchan futex_do_wait
+     [<0>] futex_do_wait+0x4e/0x80
+     [<0>] __futex_wait+0xc4/0x130
+     [<0>] futex_wait+0xb0/0x150
+     [<0>] do_futex+0x11d/0x1f0
+     [<0>] __x64_sys_futex+0x12a/0x220
+     [<0>] do_syscall_64+0xc2/0x4a0
+     [<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+## open files that carry a lock (fdinfo 'lock:') or are lock files
+2038 mandb fd 4 -> /var/cache/man/2038
+     lock:	1: FLOCK  ADVISORY  WRITE 2038 00:25:992212 0 EOF
+2269 ostree fd 7 -> /sysroot/ostree/lock
+     lock:	1: OFDLCK ADVISORY  WRITE -1 00:25:992243 0 EOF
+## the lock files and their lines in /proc/locks (matched by inode: on btrfs stat's device is the subvolume's, not the one
+## /proc/locks writes)
+/sysroot/ostree/lock: inode 992243; 1 line(s) in /proc/locks
+     2: OFDLCK ADVISORY  WRITE -1 00:25:992243 0 EOF
+/sysroot/ostree/repo/.lock: inode 284; 0 line(s) in /proc/locks
+/run/ostree/lock: No such file or directory
+/run/bootc.lock: No such file or directory
+/run/rpm-ostree.lock: No such file or directory
+## /proc/locks
+1: FLOCK  ADVISORY  WRITE 2390 00:1f:2239 0 EOF
+2: OFDLCK ADVISORY  WRITE -1 00:25:992243 0 EOF
+3: FLOCK  ADVISORY  WRITE 2038 00:25:992212 0 EOF
+## lslocks
+COMMAND           PID   TYPE MODE  M BLOCKER PATH
+mandb            2038  FLOCK WRITE 0         /var/cache/man/2038
+ostree           2269 OFDLCK WRITE 0         /sysroot/ostree/lock
+rpm-ostree       2390  FLOCK WRITE 0         /run...
+## fuser -v /sysroot/ostree/lock
+  2269                     BEN.        PID ZUGR.  BEFEHL
+/sysroot/ostree/lock:
+                     root      F.... ostree
+## lsof /sysroot/ostree/lock
+COMMAND  PID USER FD   TYPE DEVICE SIZE/OFF   NODE NAME
+ostree  2269 root 7u   REG   0,39        0 992243 /sysroot/ostree/lock
+## systemctl list-jobs
+JOB UNIT                                       TYPE  STATE
+403 plymouth-quit-wait.service                 start waiting
+464 upower.service                             start running
+411 greenboot-healthcheck.service              start waiting
+413 boot-complete.target                       start waiting
+349 NetworkManager.service                     start running
+459 plasmalogin.service                        start waiting
+390 tuned.service                              start waiting
+360 tgos-status.service                        start waiting
+438 remote-fs.target                           start waiting
+347 network-online.target                      start waiting
+445 rpc-statd-notify.service                   start waiting
+461 accounts-daemon.service                    start running
+433 serial-getty@ttyS0.service                 start waiting
+402 ublue-os-media-automount.service           start waiting
+385 remote-veritysetup.target                  start waiting
+450 bazzite-flatpak-manager.service            start waiting
+412 greenboot-success.target                   start waiting
+171 graphical.target                           start waiting
+351 network.target                             start waiting
+417 bootloader-update.service                  start running
+399 remote-cryptsetup.target                   start waiting
+348 NetworkManager-wait-online.service         start waiting
+172 multi-user.target                          start waiting
+386 remote-integritysetup.target               start waiting
+446 remote-fs-pre.target                       start waiting
+425 polkit.service                             start running
+428 getty.target                               start waiting
+389 systemd-user-sessions.service              start waiting
+414 bazzite-hardware-setup.service             start waiting
+424 ModemManager.service                       start waiting
+361 fedora-atomic-desktop-mandb-update.service start running
+442 rpc-gssd.service                           start waiting
+406 plymouth-quit.service                      start waiting
+439 nfs-client.target                          start waiting
+288 systemd-pcrphase.service                   start waiting
+441 gssproxy.service                           start waiting
+462 tuned-ppd.service                          start waiting
+374 systemd-logind.service                     start running
+452 sshd.service                               start waiting
+
+39 jobs listed.

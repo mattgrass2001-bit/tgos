@@ -1,0 +1,6 @@
+# 2026-12-16T23:20:18Z lab/image-iso.sh: quay.io/centos-bootc/bootc-image-builder@sha256:851523884a476a8131415c07084bd73d8d7d9ed084e3d3faf210feda59b64332, payload localhost/tgos:pin-e921e7f (id 72c20149abfab97af63467d6a744329e5ef6e245ef8d2dcfac60834440469e67, version 45.20261207-tgos.0.1.8)
+iso-unattended   /srv/tgos-lab/images/e231-step11-e921e7f/tgos-45.20261207-tgos.0.1.8-x86_64-LAB-unattended.iso
+  sha256 971baae8150fa7c386cd52e88563ce4633f2f6c4aefac1f21c3554fb719ea008
+  size   6952413184 bytes (6.5G)
+  image  localhost/tgos:pin-e921e7f (id 72c20149abfab97af63467d6a744329e5ef6e245ef8d2dcfac60834440469e67)
+  built  2026-12-16T23:24:12Z with quay.io/centos-bootc/bootc-image-builder@sha256:851523884a476a8131415c07084bd73d8d7d9ed084e3d3faf210feda59b64332

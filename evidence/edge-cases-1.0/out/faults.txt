@@ -1,0 +1,81 @@
+ 0 found by test_starts_that_stop_end_in_the_previous_version_which_greenboot_makes_the_default[False-True] | the version left is not noted with the new count
+ 1 found by test_only_arm_nexts_name_for_this_trigger_makes_the_count_arm_nexts[running:sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaa | an update that took over another count is noted as left
+ 2 found by test_starts_that_stop_end_in_the_previous_version_which_greenboot_makes_the_default[False-True] | the new count is one start short
+ 3 found by test_the_end_of_a_count_is_remembered_when_the_power_goes_and_a_person_helps | the note of an earlier end is ignored
+ 4 found by test_the_end_of_another_versions_count_is_not_charged_to_an_update | another version's end is charged to the update
+ 5 found by test_an_installed_pc_whose_check_fails_from_the_start_can_always_be_used[fails] | the count that is taken over keeps its old name
+ 6 found by test_an_update_gets_all_its_starts_after_starts_that_were_cut_off | the count that is taken over keeps its old number
+ 7 found by test_a_broken_update_never_keeps_the_pc_from_a_working_version[fails-True] | a count that ended with its own version as second entry stays
+ 8 found by test_an_installed_pc_whose_check_fails_from_the_start_can_always_be_used[fails] | the first entry is not counted after that
+ 9 found by test_the_version_that_came_back_is_not_counted_towards_the_one_that_was_left | the trigger stays after that
+10 found by test_the_version_that_came_back_is_not_counted_towards_the_one_that_was_left | the count goes on although it would end in the version left
+11 found by test_only_arm_nexts_name_for_this_trigger_makes_the_count_arm_nexts[running:sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaa | greenboot's trigger for another update is not taken over
+12 found by test_a_broken_update_followed_by_a_good_one[fails] | the first entry is not compared
+13 found by test_where_bootc_cannot_tell_the_default_a_count_is_left_alone | goes on where bootc cannot tell the default
+14 found by test_the_only_version_left_is_not_counted_any_more | the only version left stays counted at a start
+15 found by test_a_stale_name_does_not_make_greenboots_later_trigger_ours | a trigger without its count makes a menu choice the default
+16 found by test_a_stale_name_does_not_make_greenboots_later_trigger_ours | the same for an update's first passing start
+17 found by test_a_pc_leaves_its_rest_when_there_is_a_better_version[None-None-0] | greenboot's own count is not looked at
+18 found by test_a_pc_leaves_its_rest_when_there_is_a_better_version[None-None-0] | a PC that rests is not looked at before the check
+19 found by test_a_name_without_a_count_is_removed_at_the_next_start[env0-left0] | the last start is not looked at
+20 found by test_a_left_version_that_is_the_first_entry_gets_no_second_round | a left version that is the first entry gets a second round
+21 found by test_a_version_that_worked_and_never_starts_again_does_not_hold_a_pc_whose_older_one_fails_the_check[dies-True | a version is left without greenboot's word for it
+22 found by test_a_version_whose_check_fails_goes_back_after_four_starts_where_it_stayed_before[True] | a version is never left by greenboot's word
+23 found by test_only_the_version_that_greenboot_went_back_from_is_noted_as_left | any version is noted as left
+24 found by test_a_start_that_passes_the_check_ends_the_count_and_the_next_shutdown_starts_it_again | arm-next's name is removed
+25 found by test_a_damaged_environment_is_written_anew_before_greenboots_check[# GRUB Environment Block\nboot_counter=3\n- | a short environment counts as whole
+26 found by test_a_damaged_environment_that_cannot_be_written_stops_nothing | an environment that cannot be written stops the program
+27 found by test_every_change_of_grubs_environment_goes_to_the_place_where_grub_reads_it | the environment is not written through to the disk
+28 found by test_a_sync_that_fails_stops_nothing | a sync that fails stops the program
+29 found by test_after_a_failed_check_grub_stays_with_the_running_version[3] | rest does nothing
+30 found by test_after_a_failed_check_grub_stays_with_the_running_version[3] | rest with a count that GRUB ends
+31 found by test_a_pc_leaves_its_rest_when_there_is_a_better_version[None-menu4--5] | rest not on a PC with a single version
+32 found by test_a_pc_leaves_its_rest_when_there_is_a_better_version[sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa | rest not beside a version that never passed
+33 found by test_a_pc_leaves_its_rest_when_there_is_a_better_version[running:sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa | rest also for a version that passed here once and still reaches the check
+34 found by test_an_installed_pc_whose_check_fails_from_the_start_can_always_be_used[fails] | rest not for a version that worked and never starts again
+35 found by test_a_version_that_worked_and_never_starts_again_does_not_hold_a_pc_whose_older_one_fails_the_check[dies-True | telling the end forgets how that version was left
+36 found by test_the_first_entry_gets_its_turn_when_nothing_says_that_it_does_not_work[ok-False] | a second entry without any note keeps the PC
+37 found by test_the_first_entry_that_runs_after_an_ended_count_gets_no_new_count | the first entry is counted again although it runs
+38 found by test_the_previous_version_chosen_in_the_boot_menu_stays_a_choice_for_one_start[0-False] | a choice in the menu ends the other version's count
+39 found by test_an_update_that_nothing_can_name_at_the_shutdown_is_counted_all_the_same[ok-ok-dies] | the end of a count without a name is not settled
+40 found by test_a_choice_in_the_boot_menu_does_not_end_a_count_without_a_name | a count without a name is settled before its end
+41 found by test_rest_changes_nothing_else[env2-None] | rest also when greenboot goes back
+42 found by test_rest_changes_nothing_else[env1-None] | rest also after a check that passed
+43 found by test_a_pc_leaves_its_rest_when_there_is_a_better_version[None-menu5--5] | rest also when the running version is the second entry
+44 found by test_a_pc_leaves_its_rest_when_there_is_a_better_version[sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb | rest whatever the other version is
+45 found by test_a_pc_leaves_its_rest_when_there_is_a_better_version[None-None-0] | rest does not end when there is a better version
+46 found by test_a_pc_leaves_its_rest_when_there_is_a_better_version[None-None-0] | the count is removed when the rest ends, so an update is not counted
+47 found by test_while_greenboot_counts_failed_starts_the_trigger_is_left_to_it[-1] | GRUB's own end of a count is taken for rest
+48 found by test_at_rest_a_trigger_for_an_update_that_was_never_written_is_cleared | at rest, a trigger for an update that was never written is left to greenboot
+49 found by test_the_drop_in_runs_it_before_greenboots_check_and_never_stops_the_check | rest is not run
+50 found by test_an_update_loaded_after_the_check_failed_for_good_is_counted[0] | an update that is loaded after the check failed for good is not counted
+51 found by test_an_update_loaded_after_the_check_failed_for_good_is_counted[0] | the ended count keeps it from being counted
+52 found by test_an_update_loaded_after_the_check_failed_for_good_is_counted[-2] | not counted while the PC rests
+53 found by test_an_update_loaded_after_the_check_failed_for_good_is_counted[0] | counted only while the PC rests
+54 found by test_an_older_version_that_a_person_went_back_to_and_that_stops_working[dies] | the version that a person went back to is counted at the shutdown only
+55 found by test_an_older_version_that_a_person_went_back_to_and_that_stops_working[dies] | it is counted only after the menu was turned round
+56 found by test_a_boot_menu_that_back_cannot_turn_round_leaves_the_running_version_counted | its count stays when the menu could not be turned round
+57 found by test_an_older_version_that_a_person_went_back_to_and_that_stops_working[dies] | the running version is counted before the menu is turned round
+58 found by test_an_update_that_turns_bad_and_another_one_after_it[noload] | the end that was noted is not told
+59 found by test_a_version_that_worked_and_never_starts_again_does_not_hold_a_pc_whose_older_one_fails_the_check[dies-True | the end is told at every start
+60 found by test_the_count_of_the_running_version_is_not_taken_for_greenboots_word_about_the_update[True-False] | arm-next's trigger counts as greenboot's word
+61 found by test_an_update_that_is_not_written_leaves_the_running_version_counted_and_first[how0] | a locked update leaves its trigger
+62 found by test_the_count_of_the_running_version_is_not_taken_for_greenboots_word_about_the_update[False-False] | an update that nobody can name keeps the running version's trigger
+63 found by test_the_count_of_the_running_version_is_not_taken_for_greenboots_word_about_the_update[False-False] | an update that nobody can name is not counted
+64 found by test_the_count_of_the_running_version_is_not_taken_for_greenboots_word_about_the_update[False-False] | an update that nobody can name keeps the running version's name
+65 found by test_the_environment_is_read_from_the_disk_and_not_from_the_kernels_memory | GRUB's environment is read from the kernel's memory
+66 found by test_hibernating_with_an_update_loaded_does_not_end_the_session_either | a wake-up with an update loaded is not looked at
+67 found by test_a_shutdown_with_an_update_loaded_is_left_to_arm | a shutdown with an update loaded is taken for a wake-up
+68 found by test_without_a_passing_check_in_this_start_the_next_starts_are_not_counted | counts without a passing check
+69 found by test_a_pc_with_a_single_version_always_starts_it[True] | the only version is counted
+70 found by test_the_only_version_left_is_not_counted_any_more | the only version left stays counted in the session
+71 found by test_the_same_version_with_another_kernel_parameter_that_never_starts[fails] | a version that passes stays a left one
+72 found by test_a_count_whose_end_would_be_a_left_version_is_taken_away | a count may end in a left version
+73 found by test_a_count_whose_end_would_be_a_left_version_is_taken_away | a count that would end in a left version goes on
+74 found by test_an_update_that_is_not_written_leaves_the_running_version_counted_and_first[how0] | greenboot's `fallback` for an update that is not written stays
+75 found by test_a_count_that_is_there_already_is_not_written_again | the count is written again at each shutdown
+76 found by test_the_unit_counts_once_the_check_has_passed | the unit also runs after a failed check
+77 found by test_the_unit_counts_once_the_check_has_passed | the unit is not ordered after a sleep
+78 found by test_the_unit_counts_once_the_check_has_passed | the unit runs once in a session
+79 found by test_the_unit_counts_once_the_check_has_passed | the unit leaves /boot writable for all
+80 faults, 0 survive (two runs: 0 to 79; 37 and 40 again, which had survived the first run, with their tests)

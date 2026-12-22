@@ -1,0 +1,53 @@
+# Upstream sources read for the pinning feasibility note (E-230), 2026-12-15 about 23:35 to 23:55 UTC
+# Fetched from raw.githubusercontent.com, branch main. The branch heads when checked (git ls-remote):
+#   ostreedev/ostree    main f10945435e53055948515ffe8a1daf9bc32f784d
+#   systemd/systemd     main 59db5dbbf63d1d81700e6b4932f8b919bac0f2d1
+#   util-linux/util-linux master 68c021f28a9612eee1b5a1249b6c373b7413c61b
+# The installed versions differ from main: 0.1.8's initrd has ostree 2026.4-1.fc45 (the strings of its
+# ostree-prepare-root match every message quoted below; initrd-0.1.8-tgos.txt) and a systemd with measured-os (v261+).
+
+## files (sha256 of the copy read)
+  e903bdb89e524ce17d0ceb8ad536e128a0cf18b45d9390e9765f002a7bd50135  otcore-prepare-root.c
+  10dca4a9be78e3d4f1d31b93f5c2b0ea569022662ecc9b0178a93a96a71ab757  ostree-prepare-root.c
+  7b89dd8b4d72084679a274a1b63ec6821de90c76c6840d237b1c6e98c15b2dd5  ostree-sysroot-deploy.c
+  a4a99956409bd0dc0036496acac09be302817aa8e5af29b2193e2f6d0724af28  ostree-repo-checkout.c
+  3c5071589340771c5e300ae85353ffd0772c404a2030d687e4a1d2ce891258c4  ostree-repo-verity.c
+  d9d075b65077dabfdccc08f517c5fcb6f9ac93e75d585154cee72a4642eb0c39  ostree-repo-composefs.c
+  4d3d3297ff314d448d7e94bfeca3df5e2b18aa094ff0a5c6543329ffff9e75ed  ostree-prepare-root.xml
+  6331b91742a8508cb1b936496b48ca6600bb22a59d22c65cedbfb08f79204e55  composefs.md
+  8fa130b4df4150c83e83ec13c8f4f8ee6f3097bb983881f158c5b4c7a4ecd4e5  pcrphase.xml
+  afa8bd33e029af7370565c907cadcbb55633628323c2843ab4e8a4ab703135e8  unit.xml
+  6100b28febfaf86ad65e1e1defcbd97676f0a86ff1e46341dce666df3d08f1ea  sulogin.c
+  paths: ostree src/libotcore/otcore-prepare-root.c, src/switchroot/ostree-prepare-root.c, src/libostree/ostree-sysroot-deploy.c,
+  src/libostree/ostree-repo-checkout.c, src/libostree/ostree-repo-verity.c, src/libostree/ostree-repo-composefs.c,
+  man/ostree-prepare-root.xml, docs/composefs.md; systemd man/systemd-pcrphase.service.xml, man/systemd.unit.xml;
+  util-linux login-utils/sulogin.c
+
+## what each says (line numbers in the copy read)
+- otcore-prepare-root.c 143-167 otcore_load_config(): reads usr/lib/ostree/prepare-root.conf, then etc/ostree/prepare-root.conf;
+  g_key_file_load_from_data() replaces the whole file, so the last file found wins (in the initrd: /etc over /usr/lib).
+- otcore-prepare-root.c 205-224: [composefs] enabled = signed -> composefs on, verity required, signature required;
+  = verity -> composefs on, verity required; else a tristate (yes/no/maybe).
+- otcore-prepare-root.c 230-258: the public keys are loaded only when the CONFIG says signed (before the karg is read).
+- otcore-prepare-root.c 259-276: the karg ostree.prepare-root.composefs= overrides the config: "signed" sets signed and verity
+  (without loading keys); every other value goes through the tristate parser (yes/no/maybe; "verity" is refused) and
+  switches signatures off. So the command line can switch composefs off, never switch verity on.
+- otcore-prepare-root.c 317-341, 368-384, 662-680: a commit made by bootc from a container image is unsigned; prepare-root then
+  validates the PARENT ("bootc base commit") and its composefs digest instead.
+- otcore-prepare-root.c 619-716: signed mode passes the commit's ostree.composefs.digest.v0 as the expected fs-verity digest of
+  the image (LCFS_MOUNT_FLAGS_REQUIRE_VERITY); verity mode only requires fs-verity; "yes" requires nothing.
+- ostree-sysroot-deploy.c 674-693: at deploy, the composefs image is written with verity "requested" 1 (maybe) unless the
+  deployment's own prepare-root.conf requires verity (2). Comment: "the fsverity digest is only added if present on disk in
+  the unsigned case".
+- ostree-repo-checkout.c 1326-1395: verity 2 computes every file's fs-verity digest from its content when the object has none;
+  verity yes compares the result with the commit's composefs digest when the commit carries one; the image file gets fs-verity
+  through _ostree_tmpf_fsverity() (the repository's setting).
+- ostree-repo-verity.c 33-90: [ex-integrity] composefs=true makes fsverity default to "maybe"; fsverity=yes requires it.
+- composefs.md 56-78: the transient-key recipe (a per-build Ed25519 key in the initrd, commit signed, key thrown away).
+- systemd-pcrphase.service.xml 147-149, 196-206, 304-318: PCR 11 gets enter-initrd, leave-initrd, sysinit, ready, shutdown,
+  final; systemd-pcrextend --pcr= (v255) chooses the PCR; every measurement is logged to /run/log/systemd/tpm2-measure.log
+  (JSON-SEQ, CEL-JSON-like records).
+- systemd.unit.xml 1698-1700: ConditionSecurity=measured-os (v261) is true with a measured UKI or with the kernel command-line
+  switch systemd.tpm2_measured_os=; the boot and runtime measurement services are conditioned on it.
+- sulogin.c 458-466 valid(): an empty password is valid; 570-640 getrootpwent(); 1195-1225: with an empty password (and no
+  -e) any answer starts the shell.

@@ -1,0 +1,51 @@
+The tests of the review round (AP-1 to AP-12) on the tools of 1c735e8 (round 2), cloud container, Python 3.13.18.
+Run: pytest tests/test_archive_privacy.py -k 'not ap4_long_runs and not ap7' with tools/archive_privacy.py and tools/redact.py of 1c735e8.
+The tests that pass here are controls (placeholders, built-in folders, QEMU disks) and spellings that round 2 already found.
+
+FAILED tests/test_archive_privacy.py::test_binary_member_strings_are_text_checked_and_names_are
+FAILED tests/test_archive_privacy.py::test_ap1_a_second_tar_after_the_first_ones_end_is_read[]
+FAILED tests/test_archive_privacy.py::test_ap1_a_second_tar_after_the_first_ones_end_is_read[xz]
+FAILED tests/test_archive_privacy.py::test_ap1_a_second_tar_after_the_first_ones_end_is_read[gz]
+FAILED tests/test_archive_privacy.py::test_ap2_a_zip_behind_a_stub_is_read
+FAILED tests/test_archive_privacy.py::test_ap2_an_archive_kind_that_is_not_read_is_reported[7z]
+FAILED tests/test_archive_privacy.py::test_ap2_an_archive_kind_that_is_not_read_is_reported[rar]
+FAILED tests/test_archive_privacy.py::test_ap2_an_archive_kind_that_is_not_read_is_reported[cpio]
+FAILED tests/test_archive_privacy.py::test_ap2_an_archive_kind_that_is_not_read_is_reported[ar]
+FAILED tests/test_archive_privacy.py::test_ap2_an_archive_kind_that_is_not_read_is_reported[lz4]
+FAILED tests/test_archive_privacy.py::test_ap2_an_archive_kind_that_is_not_read_is_reported[cab]
+FAILED tests/test_archive_privacy.py::test_ap3_a_damaged_inner_archive_does_not_hide_the_next_member[PK\x03\x04garbage]
+FAILED tests/test_archive_privacy.py::test_ap3_a_damaged_inner_archive_does_not_hide_the_next_member[BZhgarbage]
+FAILED tests/test_archive_privacy.py::test_ap3_a_damaged_inner_archive_does_not_hide_the_next_member[\x1f\x8bgarbage]
+FAILED tests/test_archive_privacy.py::test_ap5_more_spellings_of_a_home_folder[json]
+FAILED tests/test_archive_privacy.py::test_ap5_more_spellings_of_a_home_folder[lower]
+FAILED tests/test_archive_privacy.py::test_ap5_more_spellings_of_a_home_folder[device]
+FAILED tests/test_archive_privacy.py::test_ap5_more_spellings_of_a_home_folder[run-media]
+FAILED tests/test_archive_privacy.py::test_ap5_more_spellings_of_a_home_folder[non-ascii]
+FAILED tests/test_archive_privacy.py::test_ap5_built_in_folders_and_placeholders_pass[C:\\Users\\Public\\x]
+FAILED tests/test_archive_privacy.py::test_ap5_built_in_folders_and_placeholders_pass[C:\\Users\\Default\\x]
+FAILED tests/test_archive_privacy.py::test_ap5_built_in_folders_and_placeholders_pass[/Users/Shared/x]
+FAILED tests/test_archive_privacy.py::test_ap5_disk_ids_with_serial_numbers[nvme-Samsung_SSD_980_PRO_1TB_S5GXNX0T123456]
+FAILED tests/test_archive_privacy.py::test_ap5_disk_ids_with_serial_numbers[scsi-0ATA_ST2000DM008-2FR1_ZFL0ABCD]
+FAILED tests/test_archive_privacy.py::test_ap5_disk_ids_with_serial_numbers[scsi-SATA_WDC_WD10EZEX-08W_WD-WCC6Y0ABCDEF]
+FAILED tests/test_archive_privacy.py::test_ap5_private_keys_and_pgp_blocks[PRIVATE KEY]
+FAILED tests/test_archive_privacy.py::test_ap5_private_keys_and_pgp_blocks[RSA PRIVATE KEY]
+FAILED tests/test_archive_privacy.py::test_ap5_private_keys_and_pgp_blocks[EC PRIVATE KEY]
+FAILED tests/test_archive_privacy.py::test_ap5_private_keys_and_pgp_blocks[OPENSSH PRIVATE KEY]
+FAILED tests/test_archive_privacy.py::test_ap5_private_keys_and_pgp_blocks[ENCRYPTED PRIVATE KEY]
+FAILED tests/test_archive_privacy.py::test_ap5_private_keys_and_pgp_blocks[PGP PRIVATE KEY BLOCK]
+FAILED tests/test_archive_privacy.py::test_ap5_private_keys_and_pgp_blocks[PGP MESSAGE]
+FAILED tests/test_archive_privacy.py::test_ap10_every_gzip_members_header_is_read
+FAILED tests/test_archive_privacy.py::test_ap11_zip_extra_fields_are_read
+FAILED tests/test_archive_privacy.py::test_ap8_redact_prints_no_name_in_a_path
+FAILED tests/test_archive_privacy.py::test_ap9_a_three_letter_name_alone_in_utf16_is_found[le]
+FAILED tests/test_archive_privacy.py::test_ap9_a_three_letter_name_alone_in_utf16_is_found[be]
+37 failed, 99 passed, 5 deselected in 10.46s
+
+On the tools of 1c735e8, the tests left out of utf16-and-review-tests-on-1c735e8.txt (cloud container, Python 3.13.18):
+  -k ap4_long_runs: exit 124 after 90 s (stopped by a 90 s limit)
+  -k ap7: exit 124 after 90 s (stopped by a 90 s limit)
+
+Rules(generic=True).hits() on the code of 1c735e8 (cloud container, Python 3.13.18)
+     b'a' * 25,000:   0.42 s
+     b'a' * 50,000:   1.95 s
+    b'a' * 100,000:   7.85 s

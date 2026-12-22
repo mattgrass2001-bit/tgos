@@ -1,0 +1,2 @@
+probe removed: ls: Zugriff auf '/etc/e231' nicht möglich: Datei oder Verzeichnis nicht gefunden ls: Zugriff auf '/etc/systemd/system/e231-probe.service' nicht möglich: Datei oder Verzeichnis nicht gefunden ls: Zugriff auf '/var/lib/e231-probe' nicht möglich: Datei oder Verzeichnis nicht gefunden 
+root's key file stays: -rw-r--r--. 1 root root 90 16. Dez 23:23 /etc/ssh/authorized_keys.d/root

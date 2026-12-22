@@ -1,6 +1,6 @@
 # TGOS roadmap
 
-**As of 2026-12-15.** This is the list of what comes next, in order of priority. Each task says when it is done. A task
+**As of 2026-12-22.** This is the list of what comes next, in order of priority. Each task says when it is done. A task
 is done only when its acceptance criteria hold and the evidence is linked (see [CLAUDE.md](../CLAUDE.md)). When a task is
 done, record it in [DEVELOPMENT.md](../DEVELOPMENT.md) section 4, update [status.md](status.md), and remove the task
 here or move the next one up. Open problems without a task yet are in [known-issues.md](known-issues.md). Made
@@ -14,8 +14,10 @@ a game account, a signing key, or a decision that is theirs.
 ### 1. Finish the restart tests and run them on the real PC (E-070) — owner for the last step
 
 The tests of [physical-validation.md](physical-validation.md) that need a restart have not been run on any real PC.
-A tool that runs them all as one command is written but unfinished, on the branch `wip/restart-tests`. Its
-`HANDOFF-restart-tests.md` says what is left and how to rehearse it in the lab.
+A tool that runs them all as one command is written but unfinished, on `dev` since 2026-12-15 (`lab/suite/physical_restarts.py`;
+the safety review's findings are changed in code, UNIT, E-175). It was rehearsed once in a lab VM on 0.1.7 and 0.1.8
+(VIRTUAL, E-175, [record](../evidence/fixes/restart-tests/rehearsal-2026-12-15/README.md)), before one later change (E-179,
+UNIT). [HANDOFF-restart-tests.md](../HANDOFF-restart-tests.md) says what is left and how to rehearse it in the lab.
 
 Done when:
 - every finding of the three reviews is applied or answered in the hand-off file, and an independent reviewer who did not
@@ -26,7 +28,7 @@ Done when:
   `/var/lib/tgos` were as before, apart from the results the tool writes (VIRTUAL, evidence linked);
 - `lab/suite/physical.py` (the tests without a restart) ran again on the real PC after its refactoring, with no restart
   and with the results of E-067 or an explanation of each difference (PHYSICAL);
-- the pull request into `main` is merged, and the hand-off file is deleted in it;
+- the work has reached `main` (on `dev` since 2026-12-15; *later:* on `main` with 0.1.9), and the hand-off file is deleted with the E-070 record;
 - **owner:** the owner ran the series on the real PC, and the results are recorded as E-070 (PHYSICAL).
 
 ### 2. What 0.1.8 left open
@@ -41,33 +43,46 @@ with its level today:
   "Continue, then No" with another certificate in the real MokManager, the wait with the real `plymouthd`, whether shim keeps an owner
   GUID chosen as a DER header (KI-47), the build checks on a base's real files in the image (`udevadm test`, `ujust check-anticheat`),
   the Logitech question of KI-26, the installer's page against Anaconda at other screen sizes, over RDP and in German, and a real full
-  or read-only EFI partition (KI-51).
+  or read-only EFI partition (KI-51). Anaconda's error path with the clock section's new `%onerror` (KI-51, E-226,
+  [record](../evidence/fixes/clock-onerror/README.md#what-the-lab-can-run-virtual)); *later:* seen in a VM, E-206 (VIRTUAL).
 - **Genuine boot vectors of kernel 7.3.6** (KI-28): captured in the release run (E-144,
-  [record](../evidence/M5/0.1.8/handoff-8c/README.md)); still to be put into `tests/vectors/` under new names, because the 7.3.5
-  vectors stay for 0.1.7, so that a unit test reads them.
+  [record](../evidence/M5/0.1.8/handoff-8c/README.md)). **Done on `dev` on 2026-12-15** (E-214,
+  [record](../evidence/fixes/vectors-0.1.8/README.md)): they are `tests/vectors/tgos-0.1.8-protected` and `-general`, and the
+  end-to-end verdict tests read them next to the 7.3.5 vectors.
 - **One installation by hand from the 0.1.8 interactive ISO** next to a Windows-like disk, and one on an empty disk (step 8 (b) of the release run; *later:* the empty disk done in a lab VM, E-208, VIRTUAL, [record](../evidence/M5/0.1.8/iso-by-hand/README.md), where `bootc upgrade --check` says "Update available" for the running version (its diff: 0 layers added) and the first update receives 147 KB and stages nothing; next to Windows' partitions done too, the NTFS partitions and `EFI/Microsoft` unchanged, the fallback loader `EFI/Boot/bootx64.efi` now shim (KI-130); still open: a chip on Windows' local time when the installer starts, with [disk.sh](../evidence/fixes/real-pc/installer/tools/disk.sh), [rtc-watch.py](../evidence/fixes/real-pc/installer/tools/rtc-watch.py)).
 - **On the real PC, at its first start of 0.1.8** (PHYSICAL once seen; task 3): `journalctl -b -u tgos-status` names the wait or nothing,
   there is no `CryptographyDeprecationWarning`, the dashboard says MET without "Refresh"; the event log of a start is 1,422 bytes longer
   with the key entry, so compare its size with the firmware's log area; on a PC with Windows installed from the 0.1.8 ISO, check
-  `/root/tgos-ks-clock.log` and Windows' time ([physical-validation.md](physical-validation.md)).
-- **Suspend and resume on the real PC, with the monitor off** (needs the owner; THEORETICAL until then). The development PC has
-  never been suspended; its kernel's default sleep is `deep` (S3). After the resume the screen must come back, and the AMD card's
-  `power/control` must still read `on`. The rule of [D-055](decisions.md#d-055) is written for the card's runtime power-down; that it
-  also covers the resume path through ATPX is THEORETICAL ([known-issues.md](known-issues.md), KI-80).
+  `/root/tgos-ks-clock.log` and Windows' time ([physical-validation.md](physical-validation.md)). `sudo python3 -I
+  tools/first-start-report.py` checks these at once, read-only, and writes a folder ready to commit (E-225, UNIT,
+  [record](../evidence/fixes/first-start-report/README.md)); the dashboard and Windows' time stay checks by eye. *Later, 2026-12-16:* seen on
+  the development PC (E-280, PHYSICAL, [record](../evidence/physical/first-start-0.1.8-2026-12-16/README.md)): exit 0, every checked row PASS, the start's check `met` after waiting 0.11 s
+  for `plymouthd`, no warning, the event log 52,528 bytes against a LAML of 65,536. Not checked: the dashboard by eye; this PC's
+  Windows was not installed from the 0.1.8 ISO.
+- **Suspend and resume on the real PC, with the monitor off** (needs the owner). The development PC's journal shows five
+  suspends and resumes on 0.1.8 without an amdgpu or drm error (PHYSICAL, E-340, [record](../evidence/physical/journal-starts-0.1.8-2026-12-22.md)).
+  It does not show whether the monitor was off, whether a picture came back, or what the AMD card's `power/control` read
+  afterwards. After a resume with the monitor off the screen must come back, and `power/control` must still read `on`. The
+  rule of [D-055](decisions.md#d-055) is written for the card's runtime power-down; that it also covers the resume path
+  through ATPX is THEORETICAL ([known-issues.md](known-issues.md), KI-80).
 - **Independent review of what the release run changed.** The final reviews ran up to candidate 3
-  ([second review](../evidence/fixes/real-pc/final-review-2/README.md)); the lows KI-91 to KI-93 are open.
+  ([second review](../evidence/fixes/real-pc/final-review-2/README.md)); the lows KI-91, KI-92 and KI-93 are fixed in 0.1.9 (E-212, E-172, E-171).
 - The status part's report keeps six broken links (its prover's F5): the report is kept word for word.
 
 ### 3. The first change of version on a real PC — owner
 
-No real PC has changed version yet. The first real PC follows `stable` and has a local package, so it takes the
+**Done for one PC on 2026-12-16** (E-280, PHYSICAL, one start, [record](../evidence/physical/first-start-0.1.8-2026-12-16/README.md)): the development PC went from 0.1.7 to 0.1.8 and was
+`met` all three ways below. The update was staged by hand with `rpm-ostree upgrade`, the daily update's path, not by the update's timer; the attestation's verifier ran on the same PC, as in E-064. The first real PC follows `stable` and has a local package, so it takes the
 `rpm-ostree` path of the daily update (E-069).
 
 `stable` moved to 0.1.8 on 2026-12-15 07:45 CST, and 0.1.8 was staged on the development PC the same morning by `sudo rpm-ostree
-upgrade`, the path its daily update takes (E-148, PHYSICAL); it starts at the PC's next restart. Done when the first real PC started a
+upgrade`, the path its daily update takes (E-148, PHYSICAL); it started on 2026-12-16 at 14:42 UTC. Done when the first real PC started a
 new version and was `met` three ways:
 the status check during the start (this also proves the PM-2 fix of 0.1.8 on real hardware), `sudo tgos status` after
-the login, and an attestation by its real TPM. Recorded with PHYSICAL evidence.
+the login, and an attestation by its real TPM. Recorded with PHYSICAL evidence. The first two, and the rest of task 2's list, are
+in the report of `tools/first-start-report.py` (E-225); the attestation is not. The same report from the development PC before the
+restart, with 0.1.7 running, is kept to compare with ([E-205](../evidence/fixes/first-start-report/baseline-0.1.7/README.md),
+PHYSICAL): the two version rows NOT SEEN, and KI-01, KI-02, KI-80 and KI-04 as in 0.1.7.
 
 ### 4. Physical validation beyond one PC — owner
 
@@ -90,6 +105,28 @@ Threat-model risk R10: the deployment is not pinned, and an exchanged initrd is 
 release publishes reference digests for its kernel and initrd, the verifier can compare them, a test shows that an
 exchanged initrd fails, and [threat-model.md](threat-model.md) R10 is updated.
 
+**Done on 2026-12-15, released with 0.1.9 (E-211, [D-106](decisions.md#d-106), UNIT on VIRTUAL vectors):**
+`data/reference/boot-files.json` lists the kernel and initrd of 0.1.6 to 0.1.8 for both images; check K-10 counts in the
+verdict on TGOS protected boots; an exchanged initrd gives `not_met`, also through the real verifier
+(`tests/test_boot_files.py`); the image build stops when its own files are not listed; R10 is updated. What is left: a
+boot without `tgos.mode=protected` is still judged without K-10, the deployment and user space are not pinned (R10), K-10
+has run on a physical PC once (E-282: `dev`'s agent and verifier on an installed 0.1.8, pass; a failing case on real hardware,
+an installed 0.1.9 and an NVIDIA boot are not run), and the release steps must add each version (build-and-test.md, "Changing the base").
+
+**Pinning the deployment ([D-115](decisions.md#d-115), accepted 2026-12-16):** TGOS builds its own initramfs, which
+requires fs-verity on protected boots and measures the composefs digest into PCR 11. Built (E-258, UNIT) and released with 0.1.9; the lab
+VM answered the [feasibility note](../research/deployment-pinning.md)'s five questions (E-231, VIRTUAL; question 2: one
+`.ostree.cfs` digest per image, a fresh `bootc install-to-filesystem`, an ISO install and an updated VM alike). The release steps fill
+`data/reference/deployments.json` with `tools/deployments.py` (E-259, UNIT); the release run's lab scripts record its `read` (E-284,
+UNIT), which ran in two lab VMs (E-231 steps 8b and 9, VIRTUAL). The first start that runs the fs-verity migration waits for it and
+ends `degraded` (E-231 steps 8b and 9); with the fix, E-263, the first start was usable in lab VMs (E-231 step 11, VIRTUAL: logins at 13 to 14 s,
+no `bootc` timeout), but the migration's write-back still delayed one power-profile switch by 18.6 s. Since E-269 the walk syncs its
+filesystem as it goes (UNIT, a btrfs stand-in: peak Dirty about six times lower, remounts about three times faster); in a lab VM the profile switches during the walk then took at most 2.07 s, and the walk about 1.9 times as long (VIRTUAL, one run; whether the pacing made the switches faster is not shown, [records](../evidence/fixes/verity-pacing/vm/README.md)). Left:
+listing the first release that way; a lab run of the first release build, then `pins_deployment`; a physical protected start (in lab VMs a stopped start ended in the previous version after four counted starts, E-273's lab case,
+[KI-151](known-issues.md), and a start that panics restarted after 30 s, E-265's, [D-130](decisions.md#d-130), both VIRTUAL); what a protected
+start should do when the system's init is missing (a protected start now restarts and is counted, E-372, VIRTUAL, one run, [records](../evidence/fixes/init-restart/vm/README.md); General starts and 0.1.8 still stop at the shell, [KI-152](known-issues.md)); what a choice of 0.1.8 in the boot menu during a count should do (it makes 0.1.8 the default, E-273's
+lab case, [D-135](decisions.md#d-135)); and the decision to count K-11 ([D-121](decisions.md#d-121)).
+
 ### 7. PCs with an incomplete firmware log
 
 Review finding HW-1 and risk R13: some firmware logs cannot be replayed completely, and such PCs are `not_met` today.
@@ -97,10 +134,63 @@ Done when logs of real PCs have decided whether MB-1 may replay only PCRs 4, 7, 
 `boot_aggregate` with the TPM's own PCRs 0 to 9, the decision is recorded in [decisions.md](decisions.md), and the
 check and its tests follow it.
 
+**Done on 2026-12-15, released with 0.1.9 (E-213, [D-107](decisions.md#d-107), UNIT):** the public logs answered
+part of the question. The known PCR 5 case is a SHA-1 log that TGOS refuses anyway, twelve public SHA-256 logs and the
+development PC's replay completely, and the policy now reads PCR 2 too. So MB-1 stays strict (Epic's requirement 4), but
+a log that replays PCR 2, 4, 7, 8, 9 and 14 and whose seal holds against the TPM's own PCR 0 to 9 no longer hides the
+other checks; MB-2 and K-1 stay unverified across such a gap. Local status and the remote verifier both follow it
+(`tests/test_firmware_log_gap.py`). What is left: a SHA-256 log of a real PC that does not replay, and Epic's answer on
+such PCs (KI-18).
+
 ### 8. Upstream proposals
 
 Done when the two proposals are written and sent upstream: a lockdown gate for changing IOMMU domain types (risk R2),
 and a measured event that says the IOMMU is active.
+
+**Written (E-109, [D-097](decisions.md#d-097)), not sent:** three kernel patches as one RFC series (a fix for a crash that
+the tests found in unpatched Linux, the lockdown gate, and the IMA record), tried in QEMU with an emulated Intel IOMMU
+(VIRTUAL): [upstream/iommu-lockdown-and-measurement.md](upstream/iommu-lockdown-and-measurement.md). Sending is the
+owner's (table below): it needs the sender's name and sign-off.
+
+**Faults that every Linux gamer can meet (owner, 2026-12-21; E-330 to E-333, [D-165](decisions.md#d-165)), not sent:** a fix
+each for Mesa (the abort behind KI-82), KWin (fullscreen games at fractional scales, KI-190) and the kernel (Bluetooth
+gamepads with short reports), tested without hardware: [upstream/README.md](upstream/README.md). Next for Mesa's: a run on the
+development PC's Radeon with full memory; `bench/vramfull.py` fills the card for such a run
+(E-442, E-444). The kernel's half of KI-82 is explained
+by reading and in a user-mode kernel (E-441, E-443, E-447, E-448), and its trigger is removed in 0.1.9 ([D-206](decisions.md#d-206)). A full card
+with tearing on was tried on the development PC ([D-207](decisions.md#d-207), E-446, PHYSICAL, [record](../evidence/fixes/vram-full/tearing/pc-run-2026-12-22/README.md)): the refusal of KI-247 was seen once, in one of six turns. An
+observation that seemed to speak against the explanation is cleared up by a reading of the raw trace on the PC ([readings](../evidence/fixes/vram-full/tearing/pc-run-2026-12-22/raw-trace-readings.md); the trace is not published). Next for it: a test that reaches the refusal in most turns; a changed filler needs a review and the owner's leave before
+it runs there. A kernel patch for KI-247 is prepared (E-449, UNIT) and not sent. A fourth, for greenboot (KI-186, E-334), is tested without
+a real restart. A second round (E-400 to E-402) adds a patch for
+Xwayland (very fast, large monitors, KI-221) and a change for Mesa's Vulkan driver (a game that crashes at every start after full
+graphics memory, KI-222), both tested without hardware. Next for the Mesa one, too: a run on the Radeon with full memory.
+
+### 9. A newer Bazzite base for 0.1.10
+
+0.1.9 keeps the base of 0.1.8 ([D-225](decisions.md#d-225)). Bazzite's stable of 2026-12-21 has kernel 7.3.9 and GRUB 2.12-84 with 16 security fixes.
+**Urgent since 2026-12-22 (E-478):** 7.3.9 fixes CVE-2026-145930, with which any program becomes root ([KI-261](known-issues.md)). 0.1.9 closes the way to that module
+([D-220](decisions.md#d-220)), but not on PCs whose network card needs it, and not the flaws in the kernel's built-in part.
+Work on a branch of its own until 0.1.9 is tagged. Done when:
+
+- both new bases are compared with the old ones as for 0.1.8 ([record](../evidence/M4/0.1.8/base/README.md)), and pinned in `lab/bases.sh` with their
+  entries in `data/reference/boot-files.json` and `kernel-modules.json` ([Changing the base](build-and-test.md#changing-the-base));
+- the new kernel's three tables exist ([D-127](decisions.md#d-127)); the sweep needs VMs with KVM, in the lab or on GitHub's machines;
+- `tgos-closed-tls.conf` is gone from the image, with `bonding` and `tls` in `image/build/modules-check.py`: a network bond works again;
+- a VM went from 0.1.9 to a build on the new base: GRUB 2.12-84 on the EFI partition after its first start, SB-5 passes at the next one, and K-10 passes (VIRTUAL).
+
+## What version 1.0 needs
+
+The owner set a list of about 145 edge cases and ten release criteria on 2026-12-22: 1.0 is not released before they are met. The list, the
+state of each case and the criteria have their home in [release-criteria-1.0.md](release-criteria-1.0.md). The cases that need no VM were run
+(E-350 to E-354, UNIT), and those about updates and recovery also with the image's real programs and an emulated PC, without the lab (E-450 to E-452,
+[lab/cloud](../lab/cloud/README.md)). Next:
+
+- run the VM cases that are left, on GitHub's machines ([how](build-and-test.md#the-lab-on-githubs-machines)); nobody's PC is needed. Most are
+  done (E-362 to E-369, [record](../evidence/edge-cases-1.0/vm/README.md); updates and recovery: E-453, [record](../evidence/update-recovery-edges/README.md#on-githubs-machines-e-453-virtual));
+- the same cases again on each release candidate, because a result counts for the version that it was seen with.
+
+Done when: every case that the project can run says **shown**, and every release criterion that the project can meet holds. Nobody is asked to
+run the cases that need a graphics card, a monitor, a game or hardware that would have to be broken; they are listed as left out.
 
 ## Housekeeping
 
@@ -115,20 +205,22 @@ Decisions and actions only the owner can take. None of them blocks task 1, excep
 | What | Why it matters | Where it is described |
 |---|---|---|
 | Start the lab after a restart of the development PC (root) | Agents have no root; the lab is down after every restart | [status.md](status.md#the-lab) |
-| Run the restart tests on the real PC (task 1) | Only the owner can restart that PC | `HANDOFF-restart-tests.md` on `wip/restart-tests` |
+| Run the restart tests on the real PC (task 1) | Only the owner can restart that PC | [HANDOFF-restart-tests.md](../HANDOFF-restart-tests.md) |
 | Record a whole match of more titles: Goose Goose Duck, Enlisted (task 5; Fortnite is done, E-122); and run `sudo tgos status` before and after the next one | Needs accounts and a person | [games record](../evidence/physical/games-2026-12-11.md) |
 | Move the spare update-signing key offline, and both private keys off the development PC | A stolen key is a stolen update channel (threat-model R8) | [known-issues.md](known-issues.md#security-residual-risks), KI-13 |
 | How to protect the signing key on GitHub (for example an environment with a required reviewer) | A push to `dev` runs code from the pushed commit with the key | [known-issues.md](known-issues.md#security-residual-risks), KI-14 |
-| Restart the development PC into the staged 0.1.8 (the local workaround `amdgpu.runpm=0` is already removed from it, E-148), and let the monitor sleep once | The only test of the rule at a real start (`journalctl -k -t tgos-gpu-runtime-pm` must say "switched off"); the workaround would hide a fault of the rule | [known-issues.md](known-issues.md), KI-80; [record](../evidence/fixes/real-pc/display-wake/README.md) |
 | Fedora's and Bazzite's names and logos in the image | Must be settled before TGOS is given to other people | [known-issues.md](known-issues.md#open-decisions), KI-16 |
+| Whether to file the reports and fixes for other projects, and from which account | Drafts, not filed: two fixes for Mesa and one for KWin, for which the owner must write the text (their rules forbid text by an AI); a kernel patch for Bluetooth gamepads, which needs a sign-off; a patch for greenboot and one for Xwayland, which need a sign-off; comments on Xwayland and drm/amd issues for KI-80 and KI-82; a report to the board maker. Filing needs accounts | [upstream/README.md](upstream/README.md), E-126, E-330 to E-332, E-334, E-400, E-401 |
+| Whether to send the three kernel patches of task 8, under your name | Only the sender may add the `Signed-off-by` that certifies the patches, and must be able to answer the maintainers' questions; sending puts the name and address on public lists | [upstream/iommu-lockdown-and-measurement.md](upstream/iommu-lockdown-and-measurement.md), E-109 |
+| Whether to send the kernel patch for refused tearing flips on a full Radeon (KI-247), under your name | Only the sender may add the `Signed-off-by`, and must be able to answer the maintainers' questions; sending puts the name and address on public lists. Not ready: the patch is tested with KUnit only. The refusal was seen once on a card with the unpatched driver (E-446), and there is no reliable way to repeat it yet. The observation that seemed to speak against the explanation is cleared up ([readings](../evidence/fixes/vram-full/tearing/pc-run-2026-12-22/raw-trace-readings.md), read on the PC from traces that are not published). Still missing: the unpatched and the patched driver compared on a card, and which condition in the driver refused | [upstream/amdgpu-async-flip-full-card.md](upstream/amdgpu-async-flip-full-card.md), E-446, E-449 |
 | Whether to send the vendor submission | Draft, not sent | [vendor-submission.md](vendor-submission.md), KI-17 |
-| A longer time limit for `/boot` to appear on very slow disks | Raised by the 0.1.8 work | [known-issues.md](known-issues.md#defects-in-tgos), KI-22 |
 | Confirm that K-6 counts `virtio_mmio.device` | The kernel part of 0.1.8 chose it; the owner has not confirmed | [E-071](../DEVELOPMENT.md), [kernel record](../evidence/fixes/real-pc/kernel/README.md) |
 | Confirm that `/dev/uhid` belongs to root only and that `quiet rhgb` stays; confirm that Universal Blue's backup key is not accepted, so that a change of their key stops the build until a person changes `lab/ublue-os.pub` and its hash | Done in 0.1.8; `logi-ffb` then works only as root | [known-issues.md](known-issues.md), KI-25, KI-26 |
 | Keep the status helper's wait while systemd still starts the system (after 180 s of uptime) and PM-2's count of zombies? | The brief did not ask for either | [known-issues.md](known-issues.md), KI-01 |
-| The installer's page: ask for the key check ("View key 0"), and say the page in more than English? Now or after 0.1.8 for KI-50 (write nothing into the chip when its time is within 60 s of the network time), KI-51 and KI-52? | All are code under `image/installer/` that only an Anaconda VM can test | [known-issues.md](known-issues.md), KI-04, KI-50 to KI-52 |
-| Keep the words of the key check until a VM has shown MokManager's screen; keep the exit code 1 of `tgos bootentries status` for a missing or different key file | Chosen by the menu part | [known-issues.md](known-issues.md), KI-04, KI-46 |
+| The installer's page: ask for the key check ("View key 0"), and say the page in more than English? For the next release, change KI-50 too (write nothing into the chip when its time is within 60 s of the network time)? KI-52 and KI-51 are fixed in 0.1.9 (E-174, E-226) | All are code under `image/installer/` that only an Anaconda VM can test | [known-issues.md](known-issues.md), KI-04, KI-50 to KI-52 |
+| Keep the words of the key check, which a VM has shown since (E-144, E-451); keep the exit code 1 of `tgos bootentries status` for a missing or different key file | Chosen by the menu part | [known-issues.md](known-issues.md), KI-04, KI-46 |
 | Search every text file in `rollback-check.py` (KI-48), and accept a likely false stop of the stricter udev check at a new base | False stops on a whole image are unknown | [known-issues.md](known-issues.md), KI-48, KI-49 |
 | `docker.io/library/registry:2` from Docker Hub in two lab scripts: acceptable or another source? | A supply-chain question for the lab | [known-issues.md](known-issues.md), KI-27 |
 | Whether TGOS's own hardening should count in the verdict | Today it is reported, not counted ([D-017](decisions.md#d-017)) | [known-issues.md](known-issues.md#open-decisions), KI-19 |
 | Whether to rewrite the public history to remove personal data (E-061) | Changes every commit id that installed systems and records name | [known-issues.md](known-issues.md#open-decisions), KI-15 |
+| Whether to overrule the working defaults of the everyday-annoyances work: no SELinux module for old Source engine games, and keeping the `game-performance` stand-in, Wi-Fi power saving off, the hostname mode and the 2 GiB core cut | They are recommendations that the coordinator set as defaults; the owner has not answered | [D-090](decisions.md#d-090), [D-091](decisions.md#d-091), KI-120 |

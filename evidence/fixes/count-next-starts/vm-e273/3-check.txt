@@ -1,0 +1,2 @@
+total 4
+-rwxr-xr-x. 1 root root unconfined_u:object_r:etc_t:s0 69 Dec 22 00:35 99-lab-fail.sh

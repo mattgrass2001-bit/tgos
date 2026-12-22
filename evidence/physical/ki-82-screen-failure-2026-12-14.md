@@ -14,7 +14,7 @@ addresses are left out. The game sessions are in [fortnite-2026-12-13-and-14.md]
 | 19:10:30, 19:16:04 | The browser opens again (two more instances) | journal |
 | 19:14 to 19:17 | The game's frames stall: 10 hitches of more than one second (the first at 19:14), none before 19:14 | game log (`HITCHHUNTER`) |
 | 19:17:48 | `amdgpu 0000:03:00.0: Using 41-bit DMA addresses`: the card's 32-bit DMA address range behind the IOMMU is used up for the first time in this start (10 h 43 min). In the same second KWin's screen update fails: `pin failed`, `Failed to pin framebuffer: -ENOMEM`, `Atomic commit failed: Cannot allocate memory` (twice more by 19:17:59) | kernel log, journal |
-| 19:17:59 | `Not enough memory for command submission!` six times; the browser's GPU process crashes (SIGTRAP) and is restarted | kernel log, coredumpctl |
+| 19:17:59 | `Not enough memory for command submission!` five times (once more at 19:18:00); the browser's GPU process crashes (SIGTRAP) and is restarted | kernel log, coredumpctl |
 | 19:18:00 | Xwayland aborts (SIGABRT). Its clients end with it: Fortnite (its log stops at 19:18:00.470), Steam (exit code 1) | coredumpctl, journal, game log |
 | 19:18:02 | EAC's service stops: "monitored game(s) exited" | journal |
 | 19:18:56 to 19:51:59 | Fortnite runs again, six matches, with no memory error | journal, game log |

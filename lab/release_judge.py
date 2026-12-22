@@ -14,6 +14,16 @@ fact that cannot be found is a FAIL, never a skip.
   release_judge.py nvidia   LOG --to 0.1.2                  NVIDIA image boots protected, its modules' signature is accepted
   release_judge.py suite    security-report.json            the whole suite ran, nothing failed, only X-* not executable
   release_judge.py build    DIR [--repro]                   image-build.sh evidence: lint, boot payload, reference check
+  release_judge.py deployments --to 0.1.2 [--need IMAGE=N] FILE...
+                                                            K-11's reference values (D-115, E-259, E-284): each FILE is the
+                                                            output of `tools/deployments.py read` on a VM of the release run;
+                                                            its booted deployment is the release's, and every deployment of
+                                                            one image has the same .ostree.cfs digest
+  release_judge.py restarts LOG                             no service that systemd starts again and again, read at least
+                                                            five minutes into a protected start (E-285, KI-228)
+  release_judge.py stages   summary.txt --to 0.1.2 --build release.txt
+                                                            every stage of the release test has passed on this build: the last
+                                                            run of each stage counts, and only runs after the build
 """
 from __future__ import annotations
 
@@ -21,8 +31,12 @@ import argparse
 import json
 import re
 import sys
+from datetime import datetime
 from pathlib import Path
 
+RESTARTS_AFTER = 300          # seconds of uptime before the restarts are read: a service that fails takes a while each time
+RESTARTS_MAX = 2              # restarts that a service may have (as lab/edge-cases.py's AGAIN); more is a loop
+RESTARTS_MIN_SERVICES = 20    # fewer services in the read means that the read itself went wrong
 SUITE_TESTS = 35              # tests/system/securitysuite: P-01..P-04, S-01, N-*, X-01..X-05
 SECTION = re.compile(r"^={10,} \[\d\d:\d\d:\d\dZ\] (.*)$")
 ATTEST = re.compile(r"^--- (?:remote )?attestation: (\S+) \| trust: (\S+) \| authenticated: (.*?) \| measured mode: (\S+) \| seal: (\S+)",
@@ -225,6 +239,26 @@ def judge_suite(doc: dict, min_total: int = SUITE_TESTS) -> Judge:
     return j
 
 
+_INITRAMFS_LINE = re.compile(r"^(image|record): ([0-9a-f]{64})  /usr/lib/modules/([^/\s]+)/initramfs\.img$", re.M)
+
+
+def tgos_initramfs(touched: list[str], evidence: str) -> list[str]:
+    """D-115: the lines of `touched` that are TGOS's own initramfs. Accepted only for one kernel, only as a
+    change ('C') of that kernel's initramfs.img and its directory, and only if initramfs.txt holds exactly one line for the
+    image's file and one for the build's record of it, well formed and with the same digest: the digest GRUB measures into
+    PCR 9, which K-10 judges. Any other line that names either is refused (review RP-5: the last of several used to win)."""
+    lines = [ln for ln in evidence.splitlines() if ln.startswith(("image:", "record:"))]
+    matched = [_INITRAMFS_LINE.fullmatch(ln) for ln in lines]
+    if len(lines) != 2 or not all(matched):
+        return []
+    found = {mt[1]: (mt[2], mt[3]) for mt in matched}
+    if set(found) != {"image", "record"} or found["image"] != found["record"]:
+        return []
+    kver = found["image"][1]
+    own = {f"C /usr/lib/modules/{kver}", f"C /usr/lib/modules/{kver}/initramfs.img"}
+    return [t for t in touched if t in own]
+
+
 def judge_build(d: Path, repro: bool) -> Judge:
     j = Judge()
 
@@ -235,8 +269,12 @@ def judge_build(d: Path, repro: bool) -> Judge:
     j.check("bootc container lint", "lint exit code: 0" in read("bootc-lint.txt"), str(d / "bootc-lint.txt"))
     diff = read("image-diff-vs-bazzite.txt")
     touched = re.findall(r"^[ACD] /(?:usr/lib/modules|usr/lib/efi|usr/lib/bootupd|usr/lib/ostree-boot|boot)/.*$", diff, re.M)
-    j.check("kernel, shim, GRUB and modules unchanged from Bazzite", bool(diff) and not touched,
-            "; ".join(touched[:3]) or ("no change below the boot payload paths" if diff else "diff missing"))
+    own = tgos_initramfs(touched, read("initramfs.txt"))       # D-115: kernel, modules, shim, GRUB stay the base's
+    rest = [t for t in touched if t not in own]
+    j.check("kernel, shim, GRUB and modules unchanged from Bazzite", bool(diff) and not rest,
+            "; ".join(rest[:3]) or ("no change below the boot payload paths" + ("; the initramfs is TGOS's, as the "
+                                                                                 "build recorded it (D-115)" if own else "")
+                                    if diff else "diff missing"))
     j.check("shim and GRUB builds are in the reference lists", re.search(r"^missing: 0$", read("boot-path-refcheck.txt"), re.M),
             str(d / "boot-path-refcheck.txt"))
     if repro:
@@ -245,10 +283,181 @@ def judge_build(d: Path, repro: bool) -> Judge:
     return j
 
 
+_HEX64 = re.compile(r"[0-9a-f]{64}")
+DEPLOYMENT_IMAGES = ("tgos", "tgos-nvidia")          # = tools/deployments.py IMAGES.values() (a test holds them equal)
+
+
+def _read_output(text: str) -> list:
+    """The JSON list that `tools/deployments.py read` printed, from the first line that starts with '['; lines before it
+    (a banner, which may itself hold a '[') are ignored."""
+    start = re.search(r"^\[", text, re.M)
+    if start is None:
+        raise ValueError("no JSON list")
+    try:
+        doc, _ = json.JSONDecoder().raw_decode(text[start.start():])
+    except RecursionError:
+        raise ValueError("nested too deeply") from None
+    if not isinstance(doc, list) or not all(isinstance(d, dict) for d in doc):
+        raise ValueError("not a list of deployments")
+    return doc
+
+
+def judge_deployments(files: list[Path], new: str, need: dict[str, int]) -> Judge:
+    """D-115's K-11 needs each release image's .ostree.cfs digest in data/reference/deployments.json, and the release
+    cannot list its own (docs/build-and-test.md, "Publishing a version", step 4). The release run reads the deployments of
+    its VMs with tools/deployments.py read. Each read must show exactly one booted deployment: the release's image at
+    version `new`, built with the build id `release`, with a well-formed digest. Every read of one image must give the same
+    digest, since a release publishes one digest per image (E-231 step 6). `need` says how many reads each image needs: the
+    desktop image has an updated VM and a fresh installation, the NVIDIA image only the switched VM."""
+    j = Judge()
+    digests: dict[str, dict[str, str]] = {}
+    for f in files:
+        label = f"{f.parent.name}/{f.name}"
+        try:
+            found = _read_output(f.read_text(encoding="utf-8", errors="replace"))
+        except (OSError, ValueError) as e:
+            j.check(f"{label}: read", False, f"cannot use it: {e}")
+            continue
+        booted = [d for d in found if d.get("booted") is True]
+        if len(booted) != 1:
+            j.check(f"{label}: one booted deployment", False, f"{len(booted)} booted of {len(found)}")
+            continue
+        d = booted[0]
+        image, ver, build, cfs = d.get("image"), d.get("tgos_version"), d.get("build_id"), d.get("cfs_sha256")
+        ok = (image in DEPLOYMENT_IMAGES and ver == new and build == "release" and isinstance(cfs, str)
+              and _HEX64.fullmatch(cfs) is not None and not d.get("problem"))
+        j.check(f"{label}: booted {image} {new}, build id release, digest read", ok,
+                f"{str(d.get('deployment'))[:20]}: image {image!r:.40}, version {ver!r:.40}, build id {build!r:.40}, "
+                f"cfs_sha256 {cfs!r:.70}" + (f", problem {str(d.get('problem'))[:120]!r}" if d.get("problem") else ""))
+        if ok:
+            digests.setdefault(image, {})[label] = cfs
+    for image in sorted(set(need) | set(digests)):
+        seen = digests.get(image, {})
+        values = sorted(set(seen.values()))
+        want = need.get(image, 1)
+        j.check(f"{image}: one .ostree.cfs digest in {want} or more reads", len(seen) >= want and len(values) == 1,
+                (f"cfs_sha256 {values[0]} ({', '.join(sorted(seen))})" if len(values) == 1 else
+                 "the reads differ, so one digest per image does not hold for this release (E-231 question 2): "
+                 + "; ".join(f"{lb}: {v}" for lb, v in sorted(seen.items())) if values else "no usable read"))
+    return j
+
+
+def judge_restarts(text: str) -> Judge:
+    """`systemctl --failed` never lists a service that systemd starts again and again: it is "activating" between its tries. On every
+    protected start of `dev` Bazzite's graphics card manager did that for as long as the PC ran (KI-228), and no stage of the release
+    test noticed. LOG: a line `uptime: SECONDS`, then `systemctl show '*.service' -p Id -p NRestarts -p ActiveState -p SubState` (a block
+    for each service; systemd prints the properties in its own order). A slow loop (a start that hangs until its limit, then a wait) has
+    only a few restarts after five minutes, so a service that was started again and is waiting for the next try ("auto-restart") or
+    still starting counts as a loop too, whatever its count. Not read: the services of the user's session, and a service without
+    Restart= that D-Bus starts anew at each request (NRestarts stays 0)."""
+    j = Judge()
+    up = re.search(r"^uptime: (\d+)\s*$", text, re.M)
+    j.check(f"read at least {RESTARTS_AFTER} s into the start", up is not None and int(up.group(1)) >= RESTARTS_AFTER,
+            f"{up.group(1)} s" if up else "no 'uptime:' line")
+    services: dict[str, int] = {}
+    waiting: dict[str, str] = {}
+    for block in re.split(r"\n\s*\n", text):
+        props = dict(line.split("=", 1) for line in block.splitlines() if re.fullmatch(r"(Id|NRestarts|ActiveState|SubState)=.*", line))
+        if props.get("Id", "").endswith(".service") and props.get("NRestarts", "").isdigit():
+            services[props["Id"]] = int(props["NRestarts"])
+            if int(props["NRestarts"]) >= 1 and (props.get("SubState") == "auto-restart" or props.get("ActiveState") == "activating"):
+                waiting[props["Id"]] = props.get("SubState") or props.get("ActiveState", "")
+    j.check("the restarts of the services were read", len(services) >= RESTARTS_MIN_SERVICES,
+            f"{len(services)} services (at least {RESTARTS_MIN_SERVICES} expected)")
+    loops = {s: n for s, n in sorted(services.items()) if n > RESTARTS_MAX}
+    j.check(f"no service was started again more than {RESTARTS_MAX} times", not loops,
+            ", ".join(f"{s} ({n} times)" for s, n in loops.items()) or f"highest {max(services.values(), default=0)}")
+    j.check("no service that was started again is still waiting for its next try or starting", not waiting,
+            ", ".join(f"{s} ({services[s]} times, {state})" for s, state in sorted(waiting.items())) or "none")
+    return j
+
+
+def _stage_lines(new: str) -> dict[str, list[tuple[str, str]]]:
+    """lab/release-test.sh's `result` lines of each stage: a name, and the pattern of the text before ": RESULT: "."""
+    v = re.escape(new)
+    return {"update": [("refusals", "unsigned and foreign-signed images refused"),
+                       ("update and rollback", rf"update \S+ -> {v}, rollback, roll-forward"),
+                       ("deployment read", rf"deployment of {v} read for K-11 \(updated VM\)")],
+            "fallback": [("back by itself", rf"{v} does not come up: back to \S+ by itself")],
+            "runtime": [("no restarting service", "no service started again and again"), ("enforcement", "runtime enforcement")],
+            "suite": [("security suite", "security suite")],
+            "leave": [("leaving TGOS", "leaving TGOS")],
+            "nvidia": [("NVIDIA-open image", "NVIDIA-open image"), ("deployment read", rf"deployment of the NVIDIA image {v} read for K-11")]}
+
+
+def judge_stages(summary: str, build: str, new: str) -> Judge:
+    """A stage that stopped because of a fault of the test itself can be run again alone on the same images (release-all.sh --start-at 2
+    --stages). Then no single run says that step 2 passed, so this reads every run in summary.txt, which release-test.sh only ever
+    appends to. For each stage the LAST run that had it counts, so a later failure takes an earlier pass away, and so does a later run
+    that began and never ended. A run from before the build in release.txt tested other images and counts for nothing. The stages after
+    `update` start from the snapshot that `update` makes, which outlives a new build: they count only from the last update run on. That
+    the images are still the build's is release-all.sh's own check."""
+    j = Judge()
+    when = re.search(rf"^# TGOS {re.escape(new)} release build, (\S+)", build, re.M)
+
+    def time_of(text: str) -> datetime | None:
+        try:
+            t = datetime.fromisoformat(text)
+        except ValueError:
+            return None
+        return t if t.tzinfo is not None else None
+
+    built = time_of(when.group(1)) if when else None
+    j.check(f"the build of {new} has a time", built is not None, when.group(1) if when else "no 'release build' line")
+    if not j.ok:
+        return j
+    runs: list[tuple[datetime, list[str], str, str]] = []       # end (or beginning, when it never ended), stages, block, what it is
+    begun: tuple[datetime, list[str]] | None = None
+
+    def aborted() -> None:
+        if begun:
+            runs.append((*begun, "", f"run that began {begun[0].isoformat()} and never ended"))
+
+    for block in re.split(r"^(?=# TGOS )", summary, flags=re.M):
+        head = re.match(rf"# TGOS {re.escape(new)} release test on \S+, stages (\S+), (started|finished) (\S+) ", block)
+        t = time_of(head.group(3)) if head else None
+        if t is None or t <= built:
+            continue
+        stages = head.group(1).split(",")
+        if head.group(2) == "started":
+            aborted()
+            begun = (t, stages)
+            continue
+        if begun and begun[1] != stages:
+            aborted()
+        begun = None
+        runs.append((t, stages, block, f"run that ended {t.isoformat()}"))
+    aborted()
+    runs.sort(key=lambda r: r[0])
+    snapshot = max((t for t, stages, _, _ in runs if "update" in stages), default=None)
+    for stage, wanted in _stage_lines(new).items():
+        mine = [r for r in runs if stage in r[1]]
+        if not mine:
+            j.check(f"stage {stage}", False, "never run on this build")
+            continue
+        end, _, block, which = mine[-1]
+        if snapshot is None or (stage != "fallback" and end < snapshot):
+            j.check(f"stage {stage}", False, f"{which}: before the last update run, so from another snapshot")
+            continue
+        for name, w in wanted:
+            lines = re.findall(rf"^{w}: (RESULT: .*)$", block, re.M)
+            j.check(f"stage {stage}: {name}", len(lines) == 1 and lines[0].startswith("RESULT: PASS"),
+                    f"{lines[0] if len(lines) == 1 else f'{len(lines)} results'}, {which}"
+                    + (f" (run {len(mine)} of this stage)" if len(mine) > 1 else ""))
+    return j
+
+
+def _need(text: str) -> tuple[str, int]:
+    image, sep, n = text.partition("=")
+    if not sep or image not in DEPLOYMENT_IMAGES or not n.isdigit() or int(n) < 1:
+        raise argparse.ArgumentTypeError(f"{text!r}: give IMAGE=N, IMAGE one of {', '.join(DEPLOYMENT_IMAGES)}, N 1 or more")
+    return image, int(n)
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="stage", required=True)
-    for name in ("update", "negative", "fallback", "leave", "nvidia", "suite", "build"):
+    for name in ("update", "negative", "fallback", "leave", "nvidia", "suite", "build", "restarts"):
         p = sub.add_parser(name)
         p.add_argument("path", type=Path)
         if name in ("update", "fallback"):
@@ -260,18 +469,30 @@ def main(argv: list[str] | None = None) -> int:
             p.add_argument("--repro", action="store_true")
         if name == "suite":
             p.add_argument("--min-total", type=int, default=SUITE_TESTS)
+    p = sub.add_parser("deployments")
+    p.add_argument("files", type=Path, nargs="+")
+    p.add_argument("--to", dest="new", required=True)
+    p.add_argument("--need", type=_need, action="append", default=[], help="IMAGE=N: N reads of IMAGE must agree")
+    p = sub.add_parser("stages")
+    p.add_argument("path", type=Path)
+    p.add_argument("--to", dest="new", required=True)
+    p.add_argument("--build", type=Path, required=True, help="release.txt of step 1")
     a = ap.parse_args(argv)
     try:
-        if a.stage == "build":
+        if a.stage == "deployments":
+            j = judge_deployments(a.files, a.new, dict(a.need))
+        elif a.stage == "build":
             j = judge_build(a.path, a.repro)
+        elif a.stage == "stages":
+            j = judge_stages(a.path.read_text(encoding="utf-8"), a.build.read_text(encoding="utf-8"), a.new)
         else:
             text = a.path.read_text(encoding="utf-8", errors="replace")
             j = {"update": lambda: judge_update(text, a.old, a.new), "negative": lambda: judge_negative(text),
                  "fallback": lambda: judge_fallback(text, a.old, a.new),
                  "leave": lambda: judge_leave(text), "nvidia": lambda: judge_nvidia(text, a.new),
-                 "suite": lambda: judge_suite(json.loads(text), a.min_total)}[a.stage]()
+                 "suite": lambda: judge_suite(json.loads(text), a.min_total), "restarts": lambda: judge_restarts(text)}[a.stage]()
     except (OSError, ValueError) as e:
-        print(f"FAIL  {a.stage}: cannot judge {a.path}: {e}\nRESULT: FAIL")
+        print(f"FAIL  {a.stage}: cannot judge {getattr(a, 'path', None) or ' '.join(map(str, a.files))}: {e}\nRESULT: FAIL")
         return 1
     print(j.report())
     return 0 if j.ok else 1

@@ -1,0 +1,18 @@
+    7 s | verdict: MET (VIRTUAL MACHINE) | snapshot 14 min ago | lifetime: valid until 2026-12-22 02:58:23 UTC (25 s left by this machine's clock) | said to be old: False | banner: -
+   13 s | verdict: MET (VIRTUAL MACHINE) | snapshot 14 min ago | lifetime: valid until 2026-12-22 02:58:23 UTC (25 s left by this machine's clock) | said to be old: False | banner: -
+   18 s | verdict: MET (VIRTUAL MACHINE) | snapshot 14 min ago | lifetime: valid until 2026-12-22 02:58:23 UTC (25 s left by this machine's clock) | said to be old: False | banner: -
+   23 s | verdict: MET (VIRTUAL MACHINE) | snapshot 14 min ago | lifetime: valid until 2026-12-22 02:58:23 UTC (25 s left by this machine's clock) | said to be old: False | banner: -
+   28 s | verdict: MET (VIRTUAL MACHINE) | snapshot 14 min ago | lifetime: valid until 2026-12-22 02:58:23 UTC (25 s left by this machine's clock) | said to be old: False | banner: -
+   33 s | verdict: MET (VIRTUAL MACHINE) | snapshot 14 min ago | lifetime: valid until 2026-12-22 02:58:23 UTC (25 s left by this machine's clock) | said to be old: False | banner: -
+   38 s | verdict: MET (VIRTUAL MACHINE) | snapshot 14 min ago | lifetime: valid until 2026-12-22 02:58:23 UTC (25 s left by this machine's clock) | said to be old: False | banner: -
+   43 s | verdict: MET (VIRTUAL MACHINE) | snapshot 14 min ago | lifetime: valid until 2026-12-22 02:58:23 UTC (25 s left by this machine's clock) | said to be old: False | banner: -
+   48 s | verdict: MET (VIRTUAL MACHINE) | snapshot 14 min ago | lifetime: valid until 2026-12-22 02:58:23 UTC (25 s left by this machine's clock) | said to be old: False | banner: -
+   53 s | verdict: MET (VIRTUAL MACHINE) | snapshot 14 min ago | lifetime: valid until 2026-12-22 02:58:23 UTC (25 s left by this machine's clock) | said to be old: False | banner: -
+   58 s | verdict: MET (VIRTUAL MACHINE) | snapshot 14 min ago | lifetime: valid until 2026-12-22 02:58:23 UTC (25 s left by this machine's clock) | said to be old: False | banner: -
+   63 s | verdict: MET (VIRTUAL MACHINE) | snapshot 14 min ago | lifetime: valid until 2026-12-22 02:58:23 UTC (25 s left by this machine's clock) | said to be old: False | banner: -
+       a new snapshot arrives: NOT MET, failing PM-2
+   68 s | verdict: MET (VIRTUAL MACHINE) | snapshot 14 min ago | lifetime: valid until 2026-12-22 02:58:23 UTC (25 s left by this machine's clock) | said to be old: False | banner: -
+   73 s | verdict: MET (VIRTUAL MACHINE) | snapshot 14 min ago | lifetime: valid until 2026-12-22 02:58:23 UTC (25 s left by this machine's clock) | said to be old: False | banner: -
+   78 s | verdict: MET (VIRTUAL MACHINE) | snapshot 14 min ago | lifetime: valid until 2026-12-22 02:58:23 UTC (25 s left by this machine's clock) | said to be old: False | banner: -
+   83 s | verdict: MET (VIRTUAL MACHINE) | snapshot 14 min ago | lifetime: valid until 2026-12-22 02:58:23 UTC (25 s left by this machine's clock) | said to be old: False | banner: -
+   88 s | verdict: MET (VIRTUAL MACHINE) | snapshot 14 min ago | lifetime: valid until 2026-12-22 02:58:23 UTC (25 s left by this machine's clock) | said to be old: False | banner: -

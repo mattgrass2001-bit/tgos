@@ -1,0 +1,292 @@
+# The initramfs of TGOS 0.1.8 (image tgos), read from the registry on 2026-12-15 (E-230)
+# image: ghcr.io/mattgrass2001-bit/tgos@sha256:f02beaea5abbe18fb79657f3aa23b8f1a8ecaf6edfc7a9f42f4219ee3829ae73
+# commands: python3 -I tools/fetch-image-files.py <image> OUT initramfs.img,ostree,systemd,dracut
+#           python3 -I tools/list-initramfs.py OUT/usr__lib__modules__7.3.6-ogc4.1.fc45.x86_64__initramfs.img list.txt
+
+## the file
+usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img  266771319 bytes  sha256 25cacde12b1dd17406dd8765d910ce4db7485e4c606f6a37d937d1506b2f3553
+  = the 0.1.8 tgos entry's initrd in data/reference/boot-files.json (line 60): this is the file K-10 pins
+  layout: an uncompressed early cpio (7 entries, CPU microcode) and a zstd-compressed cpio (5,273 entries)
+
+## entries that matter for pinning (mode, size, name), out of 5280
+0o40755 0 etc/cmdline.d
+0o100644 73 etc/cmdline.d/20-force_drivers.conf
+0o100644 85 etc/passwd
+0o100644 0 etc/passwd-
+0o100600 15 etc/shadow
+0o100755 1704 usr/bin/dracut-emergency
+0o100755 44704 usr/bin/sulogin
+0o120777 4 usr/bin/tpm2_pcrextend -> tpm2
+0o100755 53128 usr/lib/ostree/ostree-prepare-root
+0o100644 52 usr/lib/ostree/prepare-root.conf
+0o100755 15944 usr/lib/systemd/system-generators/systemd-tpm2-generator
+0o100644 1100 usr/lib/systemd/system/debug-shell.service
+0o100644 683 usr/lib/systemd/system/dracut-emergency.service
+0o120777 30 usr/lib/systemd/system/initrd-root-fs.target.wants/ostree-prepare-root.service -> ../ostree-prepare-root.service
+0o120777 34 usr/lib/systemd/system/initrd.target.wants/systemd-pcrphase-initrd.service -> ../systemd-pcrphase-initrd.service
+0o100644 1173 usr/lib/systemd/system/ostree-prepare-root.service
+0o100644 0 usr/lib/systemd/system/emergency.service
+0o100644 694 usr/lib/systemd/system/rescue.service
+0o100644 935 usr/lib/systemd/system/systemd-pcrphase-initrd.service
+0o100644 567 usr/lib/systemd/system/tpm2.target
+0o100755 38112 usr/lib/systemd/systemd-pcrextend
+0o120777 21 usr/lib64/libcomposefs.so.1 -> libcomposefs.so.1.4.0
+0o100755 70048 usr/lib64/libcomposefs.so.1.4.0
+0o120777 21 usr/lib64/libtss2-esys.so.0 -> libtss2-esys.so.0.0.1
+0o120777 28 usr/lib64/libtss2-tcti-device.so.0 -> libtss2-tcti-device.so.0.0.0
+0o120777 24 usr/lib64/libtss2-tctildr.so.0 -> libtss2-tctildr.so.0.0.0
+  (no fsverity program, no etc/ostree/ directory, no initramfs-root-binding.key)
+
+## usr/lib/ostree/prepare-root.conf  (sha256 06e212012ede5dfe...)
+[composefs]
+enabled = yes
+[sysroot]
+readonly = true
+
+## usr/lib/systemd/system/systemd-pcrphase-initrd.service  (sha256 341d068172a67b84...)
+#  SPDX-License-Identifier: LGPL-2.1-or-later
+#
+#  This file is part of systemd.
+#
+#  systemd is free software; you can redistribute it and/or modify it
+#  under the terms of the GNU Lesser General Public License as published by
+#  the Free Software Foundation; either version 2.1 of the License, or
+#  (at your option) any later version.
+
+[Unit]
+Description=TPM PCR Barrier (initrd)
+Documentation=man:systemd-pcrphase-initrd.service(8)
+DefaultDependencies=no
+Conflicts=shutdown.target initrd-switch-root.target
+After=tpm2.target
+Before=sysinit.target cryptsetup-pre.target cryptsetup.target shutdown.target initrd-switch-root.target systemd-sysext.service
+ConditionPathExists=/etc/initrd-release
+ConditionSecurity=measured-os
+FailureAction=reboot-force
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/systemd/systemd-pcrextend --graceful enter-initrd
+ExecStop=/usr/lib/systemd/systemd-pcrextend --graceful leave-initrd
+
+## usr/lib/systemd/system/ostree-prepare-root.service  (sha256 ec1e72fc226a64fb...)  (licence header comment left out)
+
+[Unit]
+Description=OSTree Prepare OS/
+Documentation=man:ostree(1)
+DefaultDependencies=no
+ConditionKernelCommandLine=ostree
+ConditionPathExists=/etc/initrd-release
+After=sysroot.mount
+Requires=sysroot.mount
+Before=initrd-root-fs.target
+
+OnFailure=emergency.target
+OnFailureJobMode=isolate
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/ostree/ostree-prepare-root /sysroot
+StandardInput=null
+StandardOutput=journal
+StandardError=journal+console
+RemainAfterExit=yes
+
+## usr/lib/systemd/system/dracut-emergency.service  (sha256 0986611c81ab2c08...)
+#  This file is part of dracut.
+
+[Unit]
+Description=Dracut Emergency Shell
+Documentation=man:dracut.bootup(7)
+DefaultDependencies=no
+After=systemd-vconsole-setup.service
+Wants=systemd-vconsole-setup.service
+Conflicts=shutdown.target emergency.target
+
+[Service]
+Environment=HOME=/
+Environment=DRACUT_SYSTEMD=1
+Environment=NEWROOT=/sysroot
+WorkingDirectory=/
+ExecStart=-/usr/bin/dracut-emergency
+ExecStopPost=-/bin/rm -f -- /.console_lock
+Type=oneshot
+StandardInput=tty-force
+StandardOutput=inherit
+StandardError=inherit
+KillMode=process
+IgnoreSIGPIPE=no
+TasksMax=infinity
+
+# Bash ignores SIGTERM, so we send SIGHUP instead, to ensure that bash
+# terminates cleanly.
+KillSignal=SIGHUP
+
+## usr/bin/dracut-emergency  (sha256 755a2296bdc1e438...)
+#!/usr/bin/sh
+
+export DRACUT_SYSTEMD=1
+if [ -f /dracut-state.sh ]; then
+    . /dracut-state.sh 2> /dev/null
+fi
+command -v getarg > /dev/null || . /lib/dracut-lib.sh
+
+source_conf /etc/conf.d
+
+type plymouth > /dev/null 2>&1 && plymouth quit
+
+export _rdshell_name="dracut" action="Boot" hook="emergency"
+_emergency_action=$(getarg rd.emergency)
+
+if getargbool 1 rd.shell || getarg rd.break; then
+    RDSOSREPORT="$(rdsosreport)"
+    source_hook "$hook"
+    while read -r _tty rest; do
+        (
+            echo
+            echo "$RDSOSREPORT"
+            echo
+            echo
+            echo 'Entering emergency mode. Exit the shell to continue.'
+            echo 'Type "journalctl" to view system logs.'
+            echo 'You might want to save "/run/initramfs/rdsosreport.txt" to a USB stick or /boot'
+            echo 'after mounting them and attach it to a bug report.'
+            echo
+            echo
+        ) > /dev/"$_tty"
+    done < /proc/consoles
+    [ -f /etc/profile ] && . /etc/profile
+    [ -z "$PS1" ] && PS1="$_rdshell_name:\${PWD}# "
+    export PS1
+
+    if getargbool 0 SYSTEMD_SULOGIN_FORCE; then
+        # allows passwordless logins if root account is locked.
+        exec sulogin -e
+    else
+        exec sulogin
+    fi
+else
+    export hook="shutdown-emergency"
+    warn "$action has failed. To debug this issue add \"rd.shell rd.debug\" to the kernel command line."
+    source_hook "$hook"
+    [ -z "$_emergency_action" ] && _emergency_action=poweroff
+fi
+
+/bin/rm -f -- /.console_lock
+
+case "$_emergency_action" in
+    reboot)
+        reboot -f || exit 1
+        ;;
+    poweroff)
+        poweroff -f || exit 1
+        ;;
+    halt)
+        halt -f || exit 1
+        ;;
+esac
+
+exit 0
+
+## etc/cmdline.d/20-force_drivers.conf  (sha256 6bce96ab3226137f...)
+rd.driver.pre=vfio
+rd.driver.pre=vfio_iommu_type1
+rd.driver.pre=vfio_pci
+
+## usr/lib/ostree/ostree-prepare-root: version and the strings that show the behaviour read in the sources
+ostree.prepare-root.composefs
+fsverity not enabled on composefs image
+Wrong fsverity digest in composefs image
+handling karg ostree.prepare-root.composefs
+composefs+ostree: Validating composefs using bootc base commit
+composefs: Verifying digest: %s
+composefs: mounted successfully (verity=%s)
+{"type":"rpm","name":"ostree","version":"2026.4-1.fc45","architecture":"x86_64","osCpe":"cpe:/o:fedoraproject:fedora:45"}
+
+## etc/passwd and etc/shadow in the initrd: user name and password field only
+etc/passwd:
+  tss:x
+  root:
+etc/shadow:
+  tss:!*
+  root's password field is empty and etc/shadow has no root line. util-linux sulogin (login-utils/sulogin.c, getrootpwent()
+  and the prompt loop) then starts the root shell for any answer, also an empty one: dracut-emergency's shell asks for
+  no password. ostree-prepare-root.service has OnFailure=emergency.target, so a failed prepare-root (for example a
+  missing .ostree.cfs, which is disk state that nothing measures) reaches it without a changed command line
+  (THEORETICAL: read from the files and sources; not yet tried in a VM).
+
+## hard links: usr/lib/systemd/system/emergency.service and rescue.service are one file (newc inode 4271, nlink 2);
+## the cpio stores the data with the last name, so the list shows emergency.service with size 0
+
+## usr/lib/systemd/system/rescue.service  (sha256 0ced1e7cb545a372...)
+#  This file is part of dracut.
+
+[Unit]
+Description=Emergency Shell
+Documentation=man:dracut.bootup(7)
+DefaultDependencies=no
+After=systemd-vconsole-setup.service
+Wants=systemd-vconsole-setup.service
+Conflicts=shutdown.target
+Before=shutdown.target
+
+[Service]
+Environment=HOME=/
+Environment=DRACUT_SYSTEMD=1
+Environment=NEWROOT=/sysroot
+WorkingDirectory=/
+ExecStart=/usr/bin/dracut-emergency
+ExecStopPost=-/usr/bin/systemctl --fail --no-block default
+Type=idle
+StandardInput=tty-force
+StandardOutput=inherit
+StandardError=inherit
+KillMode=process
+IgnoreSIGPIPE=no
+TasksMax=infinity
+
+# Bash ignores SIGTERM, so we send SIGHUP instead, to ensure that bash
+# terminates cleanly.
+KillSignal=SIGHUP
+
+## usr/lib/systemd/system/emergency.target  (sha256 b13aeda793b89021...)
+#  SPDX-License-Identifier: LGPL-2.1-or-later
+#
+#  This file is part of systemd.
+#
+#  systemd is free software; you can redistribute it and/or modify it
+#  under the terms of the GNU Lesser General Public License as published by
+#  the Free Software Foundation; either version 2.1 of the License, or
+#  (at your option) any later version.
+
+[Unit]
+Description=Emergency Mode
+Documentation=man:systemd.special(7)
+Requires=emergency.service
+After=emergency.service
+AllowIsolate=yes
+
+## usr/lib/systemd/system/bootc-root-setup.service  (sha256 d05d8153991ade1b...)
+[Unit]
+Description=bootc setup root
+Documentation=man:bootc(1)
+DefaultDependencies=no
+ConditionKernelCommandLine=|composefs
+ConditionKernelCommandLine=|composefs.digest
+ConditionPathExists=/etc/initrd-release
+After=sysroot.mount
+After=ostree-prepare-root.service
+Requires=sysroot.mount
+Before=initrd-root-fs.target
+
+OnFailure=emergency.target
+OnFailureJobMode=isolate
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/bootc/initramfs-setup setup-root
+StandardInput=null
+StandardOutput=journal
+StandardError=journal+console
+RemainAfterExit=yes

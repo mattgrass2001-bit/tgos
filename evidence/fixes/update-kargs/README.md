@@ -64,6 +64,9 @@ busy, the differences from bootc written down (D-060), and more upstream facts.
 
 - A change of version on this path with the real rpm-ostree, in a VM or on a PC: a version whose kargs.d adds a parameter, loaded by
   `uupd.service` on a VM with a layered package, then the restart and `tgos status` (VIRTUAL). No such version exists yet.
+  *Later, 2026-12-16:* E-242 (VIRTUAL, [record](../import-credentials/vm-e242/README.md)) did this with `dev`'s new word
+  `systemd.import_credentials=no`: the word reached the new protected entry and the next start, the program logged a false "went
+  away" error (KI-165), and `tgos status` was not run after it.
 - `sudo rpm-ostree upgrade` typed by hand is not covered; there `tgos status` names a missing parameter after the restart, and
   `ujust tgos-restore-parameters` puts it back, as before. A shutdown during the update leaves the loaded update as rpm-ostree
   loaded it, the same way.

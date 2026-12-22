@@ -1,0 +1,26 @@
+# evidence/fixes/bootc-shutdown/mutants.py on the program of E-173 after its review (2026-12-15T12:55:38Z, cloud container, UNIT): 24 of 24 caught
+none                                                       148 passed in 1.13s
+S1 bootc is never asked                                    16 failed, 132 passed in 1.59s
+S2 bootc is asked while rpm-ostree's service still runs    8 failed, 140 passed in 1.49s
+S3 an unknown state of the service counts as ended         1 failed, 147 passed in 1.22s
+S4 a failed service counts as running                      1 failed, 147 passed in 1.17s
+S5 a loaded change by hand counts as named                 1 failed, 147 passed in 1.12s
+S6 any digest is taken                                     2 failed, 146 passed in 1.16s
+S7 nothing loaded counts as cannot tell                    2 failed, 146 passed in 1.21s
+S8 bootc's errors are not caught                           2 failed, 146 passed in 1.05s
+S9 the lock is not asked for                               9 failed, 139 passed in 1.44s
+S10 the lock is not checked                                3 failed, 145 passed in 1.09s
+S11 ostree's mark is not looked at                         1 failed, 147 passed in 1.02s
+S12 bootc's downloadOnly is not looked at                  5 failed, 143 passed in 1.12s
+S13 bootc's answer goes the rpm-ostree way                 12 failed, 136 passed in 1.42s
+S14 no note on the lock path                               4 failed, 144 passed in 1.26s
+S15 a failed lock is not said                              5 failed, 143 passed in 1.26s
+S16 the version loaded before is kept out too              2 failed, 146 passed in 1.18s
+S17 bootc's answer leaves the note of an unchecked update  1 failed, 147 passed in 1.17s
+S18 the lock counts also when another deployment is loaded now 2 failed, 146 passed in 1.06s
+S19 a lock on another deployment is not taken back         2 failed, 146 passed in 1.35s
+S20 a deactivating service counts as ended                 2 failed, 146 passed in 1.17s
+S21 ostree's lock is waited for ten times longer           1 failed, 147 passed in 1.10s
+S22 bootc is waited for ten times longer                   1 failed, 147 passed in 1.23s
+S23 an ostree that cannot be run is not caught             1 failed, 147 passed in 1.24s
+S24 nothing loaded after the lock counts as failed         1 failed, 147 passed in 1.18s

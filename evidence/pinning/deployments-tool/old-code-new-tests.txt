@@ -1,0 +1,4 @@
+ERROR tests/test_deployments_tool.py::test_an_entry_whose_releases_are_not_a_list_refuses_add
+ERROR tests/test_deployments_tool.py::test_the_booted_deployment_is_told_apart_from_its_namesake_in_another_stateroot
+ERROR tests/test_deployments_tool.py::test_a_failed_check_leaves_no_staged_file
+2 failed, 60 errors in 0.70s

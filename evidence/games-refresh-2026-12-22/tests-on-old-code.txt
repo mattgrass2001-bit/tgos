@@ -1,0 +1,57 @@
+The new and changed tests, with the new list, matrix and saved reports, on the code before the change: origin/dev a9793fa
+(src/, tools/, bench/gen_game_matrix.py and bench/valve_compat.py are the old ones; bench/steam_news.py is new and was copied, or test_bench.py could not be imported).
+
+FAILED tests/test_games_library.py::test_every_status_of_the_real_list_has_a_kind_and_every_anti_cheat_a_name
+FAILED tests/test_games_library.py::test_a_steamos_only_title_is_pending_and_says_so_plainly
+FAILED tests/test_games_library.py::test_the_dashboard_names_the_steamos_only_titles
+FAILED tests/test_games_library.py::test_find_looks_in_titles_publishers_and_anti_cheats[tokon-ids0]
+FAILED tests/test_games_library.py::test_find_looks_in_titles_publishers_and_anti_cheats[T\u014cKON-ids1]
+FAILED tests/test_games_library.py::test_find_looks_in_titles_publishers_and_anti_cheats[pubg battle-ids2]
+FAILED tests/test_games_library.py::test_find_looks_in_titles_publishers_and_anti_cheats[7 days-ids3]
+FAILED tests/test_games_library.py::test_find_looks_in_titles_publishers_and_anti_cheats[krafton-ids4]
+FAILED tests/test_games_library.py::test_find_looks_in_titles_publishers_and_anti_cheats[riot vanguard-ids5]
+FAILED tests/test_games_library.py::test_find_looks_in_titles_publishers_and_anti_cheats[no such game-ids6]
+FAILED tests/test_games_library.py::test_find_looks_in_titles_publishers_and_anti_cheats[nte-ids7]
+FAILED tests/test_games_library.py::test_find_looks_in_titles_publishers_and_anti_cheats[ironshield-ids8]
+FAILED tests/test_games_library.py::test_find_looks_in_titles_publishers_and_anti_cheats[counterstrike-ids9]
+FAILED tests/test_games_library.py::test_find_looks_in_titles_publishers_and_anti_cheats[faceit-ids10]
+FAILED tests/test_games_library.py::test_find_looks_in_titles_publishers_and_anti_cheats[ironmace-ids11]
+FAILED tests/test_games_library.py::test_find_looks_in_titles_publishers_and_anti_cheats[gta v-ids12]
+FAILED tests/test_games_library.py::test_find_looks_in_titles_publishers_and_anti_cheats[CS:GO-ids13]
+FAILED tests/test_games_library.py::test_find_looks_in_titles_publishers_and_anti_cheats[overwatch 2-ids14]
+FAILED tests/test_games_library.py::test_find_looks_in_titles_publishers_and_anti_cheats[ea fc-ids15]
+FAILED tests/test_games_library.py::test_find_looks_in_titles_publishers_and_anti_cheats[-ids16]
+FAILED tests/test_games_library.py::test_find_looks_in_titles_publishers_and_anti_cheats[...-ids17]
+FAILED tests/test_games_library.py::test_find_looks_in_titles_publishers_and_anti_cheats[\x1b[2J-ids18]
+FAILED tests/test_games_library.py::test_cli_find_reads_no_library_and_says_what_an_unknown_game_means
+FAILED tests/test_games_library.py::test_find_folds_accents_sorts_by_title_and_reads_only_lists
+FAILED tests/test_games_library.py::test_a_hostile_list_cannot_steer_the_terminal_through_find
+FAILED tests/test_games_library.py::test_find_names_the_entries_it_could_not_read
+FAILED tests/test_games_library.py::test_json_output_survives_a_yaml_date_where_a_number_belongs
+FAILED tests/test_games_library.py::test_an_installed_steamos_only_game_is_marked_among_the_pending_ones
+FAILED tests/test_games_library.py::test_the_windows_precheck_says_that_steamos_only_games_stay_on_windows
+FAILED bench/tests/test_bench.py::test_generated_markdown_is_current
+FAILED bench/tests/test_bench.py::test_every_steam_title_repeats_its_newest_saved_valve_report
+FAILED bench/tests/test_bench.py::test_a_rating_that_changed_is_named[game0-report0-valve.deck is 'verified']
+FAILED bench/tests/test_bench.py::test_a_rating_that_changed_is_named[game1-report1-valve.token is None]
+FAILED bench/tests/test_bench.py::test_a_rating_that_changed_is_named[game2-report2-rates it unsupported on SteamOS (D-151)]
+FAILED bench/tests/test_bench.py::test_a_rating_that_changed_is_named[game3-report3-rates it unknown on SteamOS (D-151)]
+FAILED bench/tests/test_bench.py::test_a_rating_that_changed_is_named[game4-report4-no saved Valve report for app 2]
+FAILED bench/tests/test_bench.py::test_a_rating_that_changed_is_named[game5-report5-valve.token is 'SteamOSDoesNotSupport']
+FAILED bench/tests/test_bench.py::test_a_rating_that_changed_is_named[game6-report6-steam_appid must be]
+FAILED bench/tests/test_bench.py::test_a_rating_that_changed_is_named[game7-report7-steam_appid must be]
+FAILED bench/tests/test_bench.py::test_a_rating_that_changed_is_named[game8-report8-valve a mapping]
+FAILED bench/tests/test_bench.py::test_a_rating_that_changed_is_named[game9-report9-the sources name Steam app 1, steam_appid is None]
+FAILED bench/tests/test_bench.py::test_a_rating_that_changed_is_named[game10-report10-name Steam app 22, steam_appid is 1]
+FAILED bench/tests/test_bench.py::test_the_report_fetched_last_counts_whatever_folder_it_is_in
+FAILED bench/tests/test_bench.py::test_steamos_only_titles_are_pending_and_have_their_own_section
+FAILED bench/tests/test_bench.py::test_the_whole_list_is_refused_for_one_wrong_field[elden-ring-change0-valve.steamos is 'verified']
+FAILED bench/tests/test_bench.py::test_the_whole_list_is_refused_for_one_wrong_field[mecha-break-change1-steamos_only needs]
+FAILED bench/tests/test_bench.py::test_the_whole_list_is_refused_for_one_wrong_field[elden-ring-change2-unknown field 'steamos_onyl']
+FAILED bench/tests/test_bench.py::test_the_whole_list_is_refused_for_one_wrong_field[elden-ring-change3-aliases must be a non-empty list]
+FAILED bench/tests/test_bench.py::test_the_whole_list_is_refused_for_one_wrong_field[elden-ring-change4-aliases must be a non-empty list]
+FAILED bench/tests/test_bench.py::test_the_whole_list_is_refused_for_one_wrong_field[elden-ring-change5-the alias ]
+FAILED bench/tests/test_bench.py::test_valve_compat_takes_the_lists_app_ids_and_its_own
+
+tests/test_games_library.py: 29 failed, 95 passed, 8 skipped in 8.74s
+bench/tests/test_bench.py: 22 failed, 90 passed in 10.42s

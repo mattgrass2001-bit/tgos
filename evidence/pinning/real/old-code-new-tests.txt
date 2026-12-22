@@ -1,0 +1,77 @@
+# the new and changed D-115 test files, each run on dev 24f08201386555db00ccee147812a9e1f3393bbf (before the change), 2026-12-16
+## tests/test_own_initramfs.py
+11 failed in 0.43s
+FAILED tests/test_own_initramfs.py::test_a_listed_kernel_with_the_builds_own_initramfs_gets_a_build_named_entry
+FAILED tests/test_own_initramfs.py::test_build_initramfs_prints_only_the_digest_on_stdout
+FAILED tests/test_own_initramfs.py::test_dracuts_log_stays_out_of_the_image
+FAILED tests/test_own_initramfs.py::test_no_build_named_entry_can_enter_the_repositorys_list
+FAILED tests/test_own_initramfs.py::test_no_entry_for_a_kernel_listed_only_for_the_other_image
+FAILED tests/test_own_initramfs.py::test_no_entry_for_a_kernel_listed_only_under_another_authenticode_digest
+FAILED tests/test_own_initramfs.py::test_no_entry_for_a_kernel_the_list_does_not_hold
+FAILED tests/test_own_initramfs.py::test_no_entry_for_a_withdrawn_kernel - Im...
+FAILED tests/test_own_initramfs.py::test_no_entry_when_the_list_holds_the_initramfs_already
+FAILED tests/test_own_initramfs.py::test_the_gate_passes_once_the_entry_is_in_the_images_list
+FAILED tests/test_own_initramfs.py::test_the_image_list_learns_the_initramfs_before_the_gate_reads_it
+## tests/test_pin_initrd_scripts.py
+33 failed, 1 passed in 0.65s
+FAILED tests/test_pin_initrd_scripts.py::test_each_barrier_runs_on_protected_starts_only_and_forces_measuring[tgos-pcrphase-initrd.conf-]
+FAILED tests/test_pin_initrd_scripts.py::test_each_barrier_runs_on_protected_starts_only_and_forces_measuring[tgos-protected.conf-0]
+FAILED tests/test_pin_initrd_scripts.py::test_each_barrier_runs_on_protected_starts_only_and_forces_measuring[tgos-protected.conf-1]
+FAILED tests/test_pin_initrd_scripts.py::test_elsewhere_the_cap_is_tried_and_its_failure_ignored[rhgb quiet systemd.tpm2_measured_os=1-True]
+FAILED tests/test_pin_initrd_scripts.py::test_elsewhere_the_cap_is_tried_and_its_failure_ignored[rhgb quiet tgos.mode=general-True]
+FAILED tests/test_pin_initrd_scripts.py::test_elsewhere_the_cap_is_tried_and_its_failure_ignored[rhgb quiet-True]
+FAILED tests/test_pin_initrd_scripts.py::test_elsewhere_the_cap_is_tried_and_its_failure_ignored[tgos.mode=protected-False]
+FAILED tests/test_pin_initrd_scripts.py::test_every_shell_of_the_initrd_runs_the_cap_and_its_failure_counts
+FAILED tests/test_pin_initrd_scripts.py::test_on_a_line_that_names_the_protected_word_with_a_tpm_the_cap_must_work["tgos.mode=protected"]
+FAILED tests/test_pin_initrd_scripts.py::test_on_a_line_that_names_the_protected_word_with_a_tpm_the_cap_must_work[rhgb quiet tgos.mode=protected lockdown=integrity]
+FAILED tests/test_pin_initrd_scripts.py::test_on_a_line_that_names_the_protected_word_with_a_tpm_the_cap_must_work[rhgb quiet\ntgos.mode=protected]
+FAILED tests/test_pin_initrd_scripts.py::test_on_a_line_that_names_the_protected_word_with_a_tpm_the_cap_must_work[tgos.mode=protected systemd.tpm2_measured_os=0]
+FAILED tests/test_pin_initrd_scripts.py::test_on_a_line_that_names_the_protected_word_with_a_tpm_the_cap_must_work[tgos.mode=protected]
+FAILED tests/test_pin_initrd_scripts.py::test_on_a_line_that_names_the_protected_word_with_a_tpm_the_cap_must_work[tgos.mode=protectedx]
+FAILED tests/test_pin_initrd_scripts.py::test_on_a_line_that_names_the_protected_word_with_a_tpm_the_cap_must_work[x="y tgos.mode=protected"]
+FAILED tests/test_pin_initrd_scripts.py::test_the_cap_forces_systemds_measuring[False]
+FAILED tests/test_pin_initrd_scripts.py::test_the_cap_forces_systemds_measuring[True]
+FAILED tests/test_pin_initrd_scripts.py::test_the_cap_is_strict_wherever_k11_can_pass["tgos.mode=protected"]
+FAILED tests/test_pin_initrd_scripts.py::test_the_cap_is_strict_wherever_k11_can_pass[rhgb tgos.mode=protected quiet]
+FAILED tests/test_pin_initrd_scripts.py::test_the_cap_is_strict_wherever_k11_can_pass[tgos.mode=protected systemd.tpm2_measured_os=0]
+FAILED tests/test_pin_initrd_scripts.py::test_the_cap_is_strict_wherever_k11_can_pass[tgos.mode=protected]
+FAILED tests/test_pin_initrd_scripts.py::test_the_cap_is_strict_wherever_k11_can_pass[x=1\ttgos.mode=protected]
+FAILED tests/test_pin_initrd_scripts.py::test_the_initrd_asks_for_verity_only_when_lsattr_shows_it[---------------------- {cfs}-0-False]
+FAILED tests/test_pin_initrd_scripts.py::test_the_initrd_asks_for_verity_only_when_lsattr_shows_it[-----------------------e----V----- {cfs}-0-True]
+FAILED tests/test_pin_initrd_scripts.py::test_the_initrd_asks_for_verity_only_when_lsattr_shows_it[--------------------V- {cfs}-0-True]
+FAILED tests/test_pin_initrd_scripts.py::test_the_initrd_asks_for_verity_only_when_lsattr_shows_it[--------------------V- {cfs}-1-False]
+FAILED tests/test_pin_initrd_scripts.py::test_the_initrd_asks_for_verity_only_when_lsattr_shows_it[-------------e-------- /sysroot/V/x/.ostree.cfs-0-False]
+FAILED tests/test_pin_initrd_scripts.py::test_the_initrd_asks_for_verity_only_when_lsattr_shows_it[-1-False]
+FAILED tests/test_pin_initrd_scripts.py::test_the_initrd_carries_its_barriers_drop_in
+FAILED tests/test_pin_initrd_scripts.py::test_the_measurement_runs_on_protected_starts_only_and_forces_measuring
+FAILED tests/test_pin_initrd_scripts.py::test_with_a_tpm_in_the_firmware_a_failed_measurement_fails_the_unit
+FAILED tests/test_pin_initrd_scripts.py::test_with_a_tpm_in_the_firmware_the_measurement_is_not_graceful
+FAILED tests/test_pin_initrd_scripts.py::test_without_a_tpm_in_the_firmware_the_measurement_is_graceful
+## tests/test_verity_migrate.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+1 error in 0.10s
+ERROR tests/test_verity_migrate.py - FileNotFoundError: [Errno 2] No such fil...
+## tests/test_release_judge.py
+1 failed, 39 passed in 0.10s
+FAILED tests/test_release_judge.py::test_build_accepts_tgos_initramfs_as_recorded
+## tests/test_deployment_pin.py
+16 failed, 105 passed in 1.11s
+FAILED tests/test_deployment_pin.py::test_an_unbound_firmware_log_leaves_k11_unverified
+FAILED tests/test_deployment_pin.py::test_an_unlisted_deployment_fails_remotely_and_is_unknown_locally
+FAILED tests/test_deployment_pin.py::test_control_a_pinned_protected_boot_passes_k11[local]
+FAILED tests/test_deployment_pin.py::test_control_a_pinned_protected_boot_passes_k11[remote]
+FAILED tests/test_deployment_pin.py::test_control_a_quoted_protected_word_is_whole_in_systemds_reading
+FAILED tests/test_deployment_pin.py::test_control_the_measured_os_word_changes_nothing_for_k11[words0]
+FAILED tests/test_deployment_pin.py::test_control_the_measured_os_word_changes_nothing_for_k11[words2]
+FAILED tests/test_deployment_pin.py::test_control_the_verifier_passes_a_pinned_boot
+FAILED tests/test_deployment_pin.py::test_k11_is_not_counted_in_the_verdict
+FAILED tests/test_deployment_pin.py::test_the_word_must_stand_in_both_of_systemds_readings[False]
+FAILED tests/test_deployment_pin.py::test_the_word_must_stand_in_both_of_systemds_readings[True]
+FAILED tests/test_deployment_pin.py::test_without_systemds_own_protected_word_root_could_have_written_pcr_11_itself[words0]
+FAILED tests/test_deployment_pin.py::test_without_systemds_own_protected_word_root_could_have_written_pcr_11_itself[words1]
+FAILED tests/test_deployment_pin.py::test_without_systemds_own_protected_word_root_could_have_written_pcr_11_itself[words2]
+FAILED tests/test_deployment_pin.py::test_without_systemds_own_protected_word_root_could_have_written_pcr_11_itself[words3]
+FAILED tests/test_deployment_pin.py::test_without_systemds_own_protected_word_root_could_have_written_pcr_11_itself[words4]
+## tests/test_k10_initrd_command.py
+1 failed, 32 passed in 0.61s
+FAILED tests/test_k10_initrd_command.py::test_k11_does_not_pass_when_the_pinning_initrd_was_only_wrapped

@@ -1,0 +1,58 @@
+E       AssertionError: check_endorsement_key gave []; refused (ValueError: Encryption failed) with no session after 81 signature checks
+FAILED tests/test_audit4_tpm.py::test_a4_1_a_chain_certificate_with_a_costly_dsa_key_is_ignored
+FAILED tests/test_audit4_tpm.py::test_a4_2_a_request_refused_without_a_session_costs_no_signature_check
+FAILED tests/test_audit4_tpm.py::test_a4_2_the_per_address_session_limit_never_counts_such_requests
+FAILED tests/test_audit4_tpm.py::test_a4_1_only_the_stored_key_types_enter_the_pool[dsa-2048]
+FAILED tests/test_audit4_tpm.py::test_a4_1_only_the_stored_key_types_enter_the_pool[brainpool-p512]
+FAILED tests/test_audit4_tpm.py::test_a4_1_only_the_stored_key_types_enter_the_pool[secp256k1]
+FAILED tests/test_audit4_tpm.py::test_a4_3_report_mode_marks_the_second_pseudonym_unbound
+FAILED tests/test_audit4_tpm.py::test_a4_3_verify_result_names_an_unbound_pseudonym
+FAILED tests/test_audit4_boot.py::test_b4_1_initrd_that_opened_nothing_then_menu_reads_published_must_not_pass_k10[relabelled]
+FAILED tests/test_audit4_boot.py::test_b4_1_initrd_that_opened_nothing_then_menu_reads_published_must_not_pass_k10[http]
+FAILED tests/test_audit4_boot.py::test_b4_1_initrd_that_opened_nothing_then_menu_reads_published_must_not_pass_k10[firmware-log]
+FAILED tests/test_audit4_boot.py::test_b4_1_verdict_must_not_be_met[relabelled]
+FAILED tests/test_audit4_boot.py::test_b4_1_verdict_must_not_be_met[http]
+FAILED tests/test_audit4_boot.py::test_b4_1_through_the_real_verifier
+FAILED tests/test_audit4_boot.py::test_b4_1_any_pcr8_command_naming_gfxterm_fails_k10[terminal_output gfxterm]
+FAILED tests/test_audit4_boot.py::test_b4_1_any_pcr8_command_naming_gfxterm_fails_k10[terminal_output --append gfxterm]
+FAILED tests/test_audit4_boot.py::test_b4_1_any_pcr8_command_naming_gfxterm_fails_k10[terminal_output console gfxterm]
+FAILED tests/test_audit4_boot.py::test_b4_1_any_pcr8_command_naming_gfxterm_fails_k10[insmod gfxterm]
+FAILED tests/test_audit4_boot.py::test_b4_2_an_initrd_argument_on_an_unmeasured_device_is_refused[(proc)/luks_script]
+FAILED tests/test_audit4_boot.py::test_b4_2_an_initrd_argument_on_an_unmeasured_device_is_refused[(memdisk)/initrd.img]
+FAILED tests/test_audit4_boot.py::test_b4_2_an_initrd_argument_on_an_unmeasured_device_is_refused[(memdisk,msdos1)/initrd.img]
+FAILED tests/test_audit4_boot.py::test_b4_2_k10_refuses_the_published_initrd_named_on_another_device[(hd1,gpt3)]
+FAILED tests/test_audit4_boot.py::test_b4_2_k10_refuses_the_published_initrd_named_on_another_device[(hd0,gpt5)]
+FAILED tests/test_audit4_boot.py::test_b4_2_k10_refuses_the_published_initrd_named_on_another_device[(hd0)]
+FAILED tests/test_audit4_boot.py::test_b4_2_k10_refuses_the_published_initrd_named_on_another_device[(hd0,gpt3,msdos1)]
+FAILED tests/test_audit4_boot.py::test_b4_2_k10_refuses_the_published_initrd_named_on_another_device[(hd0,gpt30)]
+FAILED tests/test_audit4_boot.py::test_b4_2_k10_refuses_the_published_initrd_named_on_another_device[(memdisk,msdos1)]
+FAILED tests/test_audit4_boot.py::test_b4_2_k10_refuses_the_published_initrd_named_on_another_device[(PROC)]
+FAILED tests/test_audit4_boot.py::test_b4_2_k10_refuses_the_published_initrd_named_on_another_device[(proc]
+FAILED tests/test_audit4_boot.py::test_b4_2_k10_refuses_the_published_initrd_named_on_another_device[(http,192.0.2.1)]
+FAILED tests/test_audit4_boot.py::test_b4_2_k10_refuses_the_published_initrd_named_on_another_device[(pxe:192.0.2.1)]
+FAILED tests/test_audit4_boot.py::test_b4_2_k10_refuses_the_published_initrd_named_on_another_device[]
+FAILED tests/test_audit4_boot.py::test_b4_2_another_partition_of_the_kernels_disk_is_refused[(hd0,gpt5)/x]
+FAILED tests/test_audit4_boot.py::test_b4_2_another_partition_of_the_kernels_disk_is_refused[(hd0)/x]
+FAILED tests/test_audit4_boot.py::test_b4_2_another_partition_of_the_kernels_disk_is_refused[(hd0,gpt3,msdos1)/x]
+FAILED tests/test_audit4_boot.py::test_b4_2_another_partition_of_the_kernels_disk_is_refused[(hd0,gpt30)/x]
+FAILED tests/test_audit4_boot.py::test_b4_2_control_both_on_root_or_both_on_the_kernels_device_are_accepted
+FAILED tests/test_audit4_boot.py::test_b4_1_the_http_form_is_refused_by_the_device_rules
+FAILED tests/test_audit4_boot.py::test_ra4_1a_gfxterm_selected_in_rescue_mode_must_not_pass_k10[relabelled]
+FAILED tests/test_audit4_boot.py::test_ra4_1a_gfxterm_selected_in_rescue_mode_must_not_pass_k10[firmware-log]
+FAILED tests/test_audit4_boot.py::test_ra4_1b_rescue_mode_reader_and_boot_must_not_pass_k10[disk-relabelled]
+FAILED tests/test_audit4_boot.py::test_ra4_1b_rescue_mode_reader_and_boot_must_not_pass_k10[disk-firmware-log]
+FAILED tests/test_audit4_boot.py::test_ra4_1b_rescue_mode_reader_and_boot_must_not_pass_k10[http-firmware-log]
+FAILED tests/test_audit4_boot.py::test_ra4_1_verdict_must_not_be_met[A-relabelled]
+FAILED tests/test_audit4_boot.py::test_ra4_1_verdict_must_not_be_met[B-disk-relabelled]
+FAILED tests/test_audit4_boot.py::test_ra4_1_verdict_must_not_be_met[B-http-firmware-log]
+FAILED tests/test_audit4_boot.py::test_ra4_1_through_the_real_verifier[A-relabelled]
+FAILED tests/test_audit4_boot.py::test_ra4_1_through_the_real_verifier[B-http-firmware-log]
+FAILED tests/test_audit4_boot.py::test_ra4_1_any_pcr8_command_naming_normal_exit_fails_k10[normal_exit]
+FAILED tests/test_audit4_boot.py::test_ra4_1_any_pcr8_command_naming_normal_exit_fails_k10[eval normal_exit]
+FAILED tests/test_audit4_boot.py::test_ra4_1_any_pcr8_command_naming_normal_exit_fails_k10[echo normal_exit]
+FAILED tests/test_audit4_boot.py::test_ra4_1_a_kernel_and_initrd_from_a_network_fail_k10[(http,192.0.2.1)]
+FAILED tests/test_audit4_boot.py::test_ra4_1_a_kernel_and_initrd_from_a_network_fail_k10[(https,192.0.2.1)]
+FAILED tests/test_audit4_boot.py::test_ra4_1_a_kernel_and_initrd_from_a_network_fail_k10[(tftp,192.0.2.1)]
+FAILED tests/test_audit4_boot.py::test_ra4_1_a_kernel_and_initrd_from_a_network_fail_k10[(pxe)]
+FAILED tests/test_audit4_boot.py::test_ra4_1_a_kernel_and_initrd_from_a_network_fail_k10[(pxe:192.0.2.1)]
+56 failed, 27 passed in 9.04s

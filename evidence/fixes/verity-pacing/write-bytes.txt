@@ -1,0 +1,1 @@
+kernel 6.18.44-fc-v3140: 28661 xattrs of 3000 bytes = 81 MiB; write_bytes +123 MiB, Dirty +124 MiB

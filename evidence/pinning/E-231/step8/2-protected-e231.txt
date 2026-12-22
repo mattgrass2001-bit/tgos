@@ -1,0 +1,15 @@
+entry: tgos.mode=protected systemd.tpm2_measured_os=1
+## tpm2_getcap handles-persistent
+- 0x81000001
+- 0x81010001
+- 0x81010016
+## tpm2_getcap handles-nv-index
+- 0x1C00002
+- 0x1C00016
+- 0x1C08000
+## ls -l /var/lib/systemd/tpm2-srk-public-key.*
+-r--r--r--. 1 root root 178 Dec 16 19:25 /var/lib/systemd/tpm2-srk-public-key.pem
+-r--r--r--. 1 root root  92 Dec 16 19:25 /var/lib/systemd/tpm2-srk-public-key.tpm2b_public
+## /run/systemd/tpm2-srk-public-key.*
+-r--r--r--. 1 root root 178 Dec 16 19:25 /run/systemd/tpm2-srk-public-key.pem
+-r--r--r--. 1 root root  92 Dec 16 19:25 /run/systemd/tpm2-srk-public-key.tpm2b_public

@@ -1,0 +1,60 @@
+every-moment-of-hang-and-again: cases 1.1 1.7. UNIT, soft PC (lab/cloud/pc.py). 2026-12-22 08:18:54Z, seed 1
+uupd.service: exit 0
++++ ok: the update "hang" is loaded (+hang | *older)
+--- 397 looks in 52 s, 53 moments kept
+ok  cut at   0.00 s: starts entry 0, entry 0: *older; the next start: *older
+ok  cut at   0.52 s: starts entry 0, entry 0: *older; the next start: *older
+ok  cut at   0.91 s: starts entry 0, entry 0: *older; the next start: *older
+ok  cut at   1.15 s: starts entry 0, entry 0: *older; the next start: *older
+ok  cut at   1.25 s: starts entry 0, entry 0: *older; the next start: *older
+ok  cut at   2.83 s: starts entry 0, entry 0: *older; the next start: *older
+ok  cut at   4.56 s: starts entry 0, entry 0: *older; the next start: *older
+ok  cut at   6.32 s: starts entry 0, entry 0: *older; the next start: *older
+ok  cut at   7.03 s: starts stopped, stopped, stopped, stopped, entry 1: *older | hang; the next start: *older | hang
+ok  cut at   7.52 s: starts stopped, stopped, stopped, stopped, entry 1: *older | hang; the next start: *older | hang
+ok  cut at   7.62 s: starts stopped, stopped, stopped, stopped, entry 1: *older | hang; the next start: *older | hang
+ok  cut at   8.66 s: starts stopped, stopped, stopped, entry 1: *older | hang; the next start: *older | hang
+ok  cut at   8.76 s: starts stopped, stopped, entry 1: *older | hang; the next start: *older | hang
+ok  cut at   8.96 s: starts stopped, entry 1: *older | hang; the next start: *older | hang
+ok  cut at   9.06 s: starts entry 1, entry 1: *older | hang; the next start: *older | hang
+ok  cut at   9.26 s: starts entry 1, entry 1: *older | hang; the next start: *older | hang
+ok  cut at  10.80 s: starts entry 1, entry 1: *older | hang; the next start: *older | hang
+ok  cut at  12.31 s: starts entry 1, entry 1: *older | hang; the next start: *older | hang
+ok  cut at  13.84 s: starts entry 1, entry 1: *older | hang; the next start: *older | hang
+ok  cut at  15.44 s: starts entry 1, entry 1: *older | hang; the next start: *older | hang
+ok  cut at  16.59 s: starts stopped, stopped, stopped, stopped, entry 1: *older | hang; the next start: *older | hang
+ok  cut at  18.27 s: starts stopped, stopped, stopped, stopped, entry 1: *older | hang; the next start: *older | hang
+ok  cut at  18.41 s: starts stopped, stopped, stopped, stopped, entry 1: *older | hang; the next start: *older | hang
+ok  cut at  18.51 s: starts entry 0, entry 0: *older | hang; the next start: *older | hang
+ok  cut at  20.51 s: starts entry 0, entry 0: *older | hang; the next start: *older | hang
+ok  cut at  22.07 s: starts entry 0, entry 0: *older | hang; the next start: *older | hang
+ok  cut at  23.61 s: starts entry 0, entry 0: *older | hang; the next start: *older | hang
+ok  cut at  23.82 s: starts entry 0, entry 0: *older | hang; the next start: *older | hang
+ok  cut at  24.82 s: starts entry 0, entry 0: *older | hang; the next start: *older | hang
+ok  cut at  26.33 s: starts entry 0, entry 0: *older | hang; the next start: *older | hang
+ok  cut at  27.84 s: starts entry 0, entry 0: *older | hang; the next start: *older | hang
+ok  cut at  29.42 s: starts entry 0, entry 0: *older | hang; the next start: *older | hang
+ok  cut at  30.95 s: starts entry 0, entry 0: *older | hang; the next start: *older | hang
+ok  cut at  32.47 s: starts entry 0, entry 0: *older | hang; the next start: *older | hang
+ok  cut at  33.98 s: starts entry 0, entry 0: *older | hang; the next start: *older | hang
+ok  cut at  35.30 s: starts entry 0, entry 0: *older | hang; the next start: *older | hang
+ok  cut at  35.82 s: starts entry 0, entry 0: *older | hang; the next start: *older | hang
+ok  cut at  36.01 s: starts entry 0, entry 0: *older | hang; the next start: *older | hang
+ok  cut at  36.11 s: starts entry 0, entry 0: *older | hang; the next start: *older | hang
+ok  cut at  36.67 s: starts entry 0, entry 0: *older | hang; the next start: *older | hang
+ok  cut at  38.20 s: starts entry 0, entry 0: *older | hang; the next start: *older | hang
+ok  cut at  39.07 s: starts entry 0, entry 0: *older | hang; the next start: *older | hang
+ok  cut at  39.50 s: starts entry 0, entry 0: *older | hang; the next start: *older | hang
+ok  cut at  39.60 s: starts entry 0, entry 0: *older | hang; the next start: *older | hang
+ok  cut at  40.25 s: starts entry 0, entry 0: *older | hang; the next start: *older | hang
+ok  cut at  41.77 s: starts entry 0, entry 0: *older | hang; the next start: *older | hang
+ok  cut at  43.29 s: starts entry 0, entry 0: *older | hang; the next start: *older | hang
+ok  cut at  44.88 s: starts entry 0, entry 0: *older | hang; the next start: *older | hang
+ok  cut at  46.43 s: starts entry 0, entry 0: *older | hang; the next start: *older | hang
+ok  cut at  47.80 s: starts entry 0, entry 0: *older | hang; the next start: *older | hang
+ok  cut at  48.51 s: starts entry 0, entry 0: *older | hang; the next start: *older | hang
+ok  cut at  48.86 s: starts entry 0, entry 0: *older | hang; the next start: *older | hang
+ok  cut at  51.36 s: starts entry 0, entry 0: *older | hang; the next start: *older | hang
++++ ok: 53 moments of a power cut, each with a second one: 0 end badly
+starts: entry 0
+RESULT: PASS (2 checks passed, 0 failed, 2395 s)

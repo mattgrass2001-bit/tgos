@@ -1,0 +1,89 @@
+every-moment-of-fails-and-again: cases 1.1 1.7. UNIT, soft PC (lab/cloud/pc.py). 2026-12-22 08:19:35Z, seed 1
+uupd.service: exit 0
++++ ok: the update "fails" is loaded (+fails | *older)
+--- 644 looks in 93 s, 82 moments kept
+ok  cut at   0.00 s: starts entry 0, entry 0: *older; the next start: *older
+ok  cut at   0.76 s: starts entry 0, entry 0: *older; the next start: *older
+ok  cut at   2.22 s: starts entry 0, entry 0: *older; the next start: *older
+ok  cut at   3.78 s: starts entry 0, entry 0: *older; the next start: *older
+ok  cut at   5.38 s: starts entry 0, entry 0: *older; the next start: *older
+ok  cut at   6.91 s: starts entry 0, entry 0: *older; the next start: *older
+ok  cut at   8.45 s: starts entry 0, entry 0: *older; the next start: *older
+ok  cut at   9.05 s: starts entry 0, entry 0, entry 0, entry 0, entry 0: *older | fails; the next start: *older | fails
+ok  cut at   9.71 s: starts entry 0, entry 0, entry 0, entry 0, entry 0: *older | fails; the next start: *older | fails
+ok  cut at   9.83 s: starts entry 0, entry 0, entry 0, entry 0, entry 0: *older | fails; the next start: *older | fails
+ok  cut at   9.93 s: starts entry 0, entry 0, entry 0, entry 0, entry 0: *older | fails; the next start: *older | fails
+ok  cut at  11.50 s: starts entry 0, entry 0, entry 0, entry 0: *older | fails; the next start: *older | fails
+ok  cut at  13.06 s: starts entry 0, entry 0, entry 0, entry 0: *older | fails; the next start: *older | fails
+ok  cut at  14.56 s: starts entry 0, entry 0, entry 0, entry 0: *older | fails; the next start: *older | fails
+ok  cut at  16.06 s: starts entry 0, entry 0, entry 0, entry 0: *older | fails; the next start: *older | fails
+ok  cut at  17.58 s: starts entry 0, entry 0, entry 0, entry 0: *older | fails; the next start: *older | fails
+ok  cut at  19.31 s: starts entry 0, entry 0, entry 0, entry 0: *older | fails; the next start: *older | fails
+ok  cut at  20.90 s: starts entry 0, entry 0, entry 0, entry 0: *older | fails; the next start: *older | fails
+ok  cut at  21.66 s: starts entry 0, entry 0, entry 0, entry 0: *older | fails; the next start: *older | fails
+ok  cut at  22.39 s: starts entry 0, entry 0, entry 0, entry 0, entry 0: *older | fails; the next start: *older | fails
+ok  cut at  22.50 s: starts entry 0, entry 0, entry 0, entry 0: *older | fails; the next start: *older | fails
+ok  cut at  22.60 s: starts entry 0, entry 0, entry 0, entry 0: *older | fails; the next start: *older | fails
+ok  cut at  23.17 s: starts entry 0, entry 0, entry 0, entry 0: *older | fails; the next start: *older | fails
+ok  cut at  24.13 s: starts entry 0, entry 0, entry 0: *older | fails; the next start: *older | fails
+ok  cut at  25.66 s: starts entry 0, entry 0, entry 0: *older | fails; the next start: *older | fails
+ok  cut at  27.16 s: starts entry 0, entry 0, entry 0: *older | fails; the next start: *older | fails
+ok  cut at  28.70 s: starts entry 0, entry 0, entry 0: *older | fails; the next start: *older | fails
+ok  cut at  30.27 s: starts entry 0, entry 0, entry 0: *older | fails; the next start: *older | fails
+ok  cut at  31.29 s: starts entry 0, entry 0, entry 0: *older | fails; the next start: *older | fails
+ok  cut at  31.77 s: starts entry 0, entry 0, entry 0: *older | fails; the next start: *older | fails
+ok  cut at  32.47 s: starts entry 0, entry 0, entry 0: *older | fails; the next start: *older | fails
+ok  cut at  36.47 s: starts entry 0, entry 1: *older | fails; the next start: *older | fails
+ok  cut at  38.09 s: starts entry 0, entry 1: *older | fails; the next start: *older | fails
+ok  cut at  39.67 s: starts entry 0, entry 1: *older | fails; the next start: *older | fails
+ok  cut at  41.19 s: starts entry 0, entry 1: *older | fails; the next start: *older | fails
+ok  cut at  42.73 s: starts entry 0, entry 1: *older | fails; the next start: *older | fails
+ok  cut at  44.39 s: starts entry 0, entry 1, entry 0: *older | fails; the next start: *older | fails
+ok  cut at  44.76 s: starts entry 0, entry 1: *older | fails; the next start: *older | fails
+ok  cut at  45.02 s: starts entry 0, entry 1: *older | fails; the next start: *older | fails
+ok  cut at  45.65 s: starts entry 0, entry 1: *older | fails; the next start: *older | fails
+ok  cut at  46.26 s: starts entry 1, entry 0: *older | fails; the next start: *older | fails
+ok  cut at  46.36 s: starts entry 1, entry 1: *older | fails; the next start: *older | fails
+ok  cut at  47.92 s: starts entry 1, entry 1: *older | fails; the next start: *older | fails
+ok  cut at  50.29 s: starts entry 1, entry 1: *older | fails; the next start: *older | fails
+ok  cut at  51.92 s: starts entry 1, entry 1: *older | fails; the next start: *older | fails
+ok  cut at  53.49 s: starts entry 1, entry 1: *older | fails; the next start: *older | fails
+ok  cut at  55.03 s: starts entry 1, entry 1: *older | fails; the next start: *older | fails
+ok  cut at  55.93 s: starts entry 1, entry 1: *older | fails; the next start: *older | fails
+ok  cut at  56.50 s: starts entry 1, entry 1: *older | fails; the next start: *older | fails
+ok  cut at  56.86 s: starts entry 1, entry 1: *older | fails; the next start: *older | fails
+ok  cut at  56.96 s: starts entry 1, entry 0: *older | fails; the next start: *older | fails
+ok  cut at  58.49 s: starts entry 1, entry 1, entry 0: *older | fails; the next start: *older | fails
+ok  cut at  60.00 s: starts entry 1, entry 0: *older | fails; the next start: *older | fails
+ok  cut at  61.56 s: starts entry 1, entry 1, entry 0: *older | fails; the next start: *older | fails
+ok  cut at  63.08 s: starts entry 1, entry 0: *older | fails; the next start: *older | fails
+ok  cut at  65.11 s: starts entry 1, entry 0: *older | fails; the next start: *older | fails
+ok  cut at  66.69 s: starts entry 1, entry 1, entry 0: *older | fails; the next start: *older | fails
+ok  cut at  68.19 s: starts entry 1, entry 1, entry 0: *older | fails; the next start: *older | fails
+ok  cut at  69.74 s: starts entry 1, entry 1, entry 0: *older | fails; the next start: *older | fails
+ok  cut at  70.31 s: starts entry 0, entry 0: *older | fails; the next start: *older | fails
+ok  cut at  70.42 s: starts entry 0, entry 0: *older | fails; the next start: *older | fails
+ok  cut at  70.63 s: starts entry 0, entry 0: *older | fails; the next start: *older | fails
+ok  cut at  71.02 s: starts entry 0, entry 0: *older | fails; the next start: *older | fails
+ok  cut at  71.73 s: starts entry 0, entry 0: *older | fails; the next start: *older | fails
+ok  cut at  73.24 s: starts entry 0, entry 0: *older | fails; the next start: *older | fails
+ok  cut at  74.78 s: starts entry 0, entry 0: *older | fails; the next start: *older | fails
+ok  cut at  76.34 s: starts entry 0, entry 0: *older | fails; the next start: *older | fails
+ok  cut at  77.70 s: starts entry 0, entry 0: *older | fails; the next start: *older | fails
+ok  cut at  77.91 s: starts entry 0, entry 0: *older | fails; the next start: *older | fails
+ok  cut at  78.05 s: starts entry 0, entry 0: *older | fails; the next start: *older | fails
+ok  cut at  79.21 s: starts entry 0, entry 0: *older | fails; the next start: *older | fails
+ok  cut at  79.31 s: starts entry 0, entry 0: *older | fails; the next start: *older | fails
+ok  cut at  79.41 s: starts entry 0, entry 0: *older | fails; the next start: *older | fails
+ok  cut at  80.96 s: starts entry 0, entry 0: *older | fails; the next start: *older | fails
+ok  cut at  82.16 s: starts entry 0, entry 0: *older | fails; the next start: *older | fails
+ok  cut at  83.05 s: starts entry 0, entry 0: *older | fails; the next start: *older | fails
+ok  cut at  85.29 s: starts entry 0, entry 0: *older | fails; the next start: *older | fails
+ok  cut at  86.85 s: starts entry 0, entry 0: *older | fails; the next start: *older | fails
+ok  cut at  88.38 s: starts entry 0, entry 0: *older | fails; the next start: *older | fails
+ok  cut at  89.91 s: starts entry 0, entry 0: *older | fails; the next start: *older | fails
+ok  cut at  90.52 s: starts entry 0, entry 0: *older | fails; the next start: *older | fails
+ok  cut at  92.05 s: starts entry 0, entry 0: *older | fails; the next start: *older | fails
++++ ok: 82 moments of a power cut, each with a second one: 0 end badly
+starts: entry 0
+RESULT: PASS (2 checks passed, 0 failed, 3947 s)

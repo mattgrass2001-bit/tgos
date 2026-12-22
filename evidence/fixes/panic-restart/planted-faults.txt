@@ -1,0 +1,33 @@
+# python3 evidence/fixes/panic-restart/tools/planted_faults.py .  (each fault planted alone, then the three test files run; PYTHONDONTWRITEBYTECODE=1)
+CAUGHT: a timeout set before TGOS overwritten  FAILED tests/test_panic_restart.py::test_a_timeout_set_before_tgos_is_left_alone[5]
+CAUGHT: no note for the real root  FAILED tests/test_panic_restart.py::test_a_kernel_panic_restarts_the_pc_from_the_initramfs_on
+CAUGHT: a failed setting not reported  FAILED tests/test_panic_restart.py::test_a_setting_that_does_not_take_fails_the_unit_and_notes_nothing
+CAUGHT: a note although nothing was set  FAILED tests/test_panic_restart.py::test_a_setting_that_does_not_take_fails_the_unit_and_notes_nothing
+CAUGHT: another wait than the note says  FAILED tests/test_panic_restart.py::test_a_kernel_panic_restarts_the_pc_from_the_initramfs_on
+CAUGHT: a panic= parameter overruled  FAILED tests/test_panic_restart.py::test_the_initramfs_part_runs_on_every_start_before_udev
+CAUGHT: protected starts only  FAILED tests/test_panic_restart.py::test_the_initramfs_part_runs_on_every_start_before_udev
+CAUGHT: after udev  FAILED tests/test_panic_restart.py::test_the_initramfs_part_runs_on_every_start_before_udev
+CAUGHT: ordered before the lock  FAILED tests/test_panic_restart.py::test_the_initramfs_part_is_not_ordered_against_the_lock
+CAUGHT: in the real root too  FAILED tests/test_panic_restart.py::test_the_initramfs_part_runs_on_every_start_before_udev
+CAUGHT: the kernel's sysctl parameter overruled (RP-4)  FAILED tests/test_panic_restart.py::test_the_initramfs_part_runs_on_every_start_before_udev
+CAUGHT: after modules-load (RP-5)  FAILED tests/test_panic_restart.py::test_the_initramfs_part_runs_on_every_start_before_udev
+CAUGHT: a note without a line end ignored (RP-3)  FAILED tests/test_panic_restart.py::test_a_note_without_a_line_end_still_counts
+CAUGHT: /proc/sys read-only (RP-6)  FAILED tests/test_panic_restart.py::test_the_real_root_part_may_write_kernel_parameters
+CAUGHT: not in the initramfs  FAILED tests/test_panic_restart.py::test_the_initramfs_gets_the_program_and_starts_it
+CAUGHT: not started  FAILED tests/test_panic_restart.py::test_the_initramfs_gets_the_program_and_starts_it
+CAUGHT: any value set back  FAILED tests/test_panic_restart.py::test_a_setting_changed_since_the_initramfs_is_left_alone
+CAUGHT: another value than 0 set back  FAILED tests/test_panic_restart.py::test_after_the_check_the_systems_own_setting_comes_back
+CAUGHT: the system's own setting not applied again  FAILED tests/test_panic_restart.py::test_after_the_check_the_systems_own_setting_comes_back
+CAUGHT: every sysctl applied again  FAILED tests/test_panic_restart.py::test_after_the_check_the_systems_own_setting_comes_back
+CAUGHT: the note kept  FAILED tests/test_panic_restart.py::test_after_the_check_the_systems_own_setting_comes_back
+CAUGHT: any note trusted  FAILED tests/test_panic_restart.py::test_a_note_that_tgos_does_not_write_changes_nothing[0\n]
+CAUGHT: a note of 0 trusted  FAILED tests/test_panic_restart.py::test_a_note_that_tgos_does_not_write_changes_nothing[0\n]
+CAUGHT: after a failed check too  FAILED tests/test_panic_restart.py::test_the_real_root_part_runs_only_after_a_passed_check
+CAUGHT: before the check  FAILED tests/test_panic_restart.py::test_the_real_root_part_runs_only_after_a_passed_check
+CAUGHT: at every start  FAILED tests/test_panic_restart.py::test_the_real_root_part_runs_only_after_a_passed_check
+CAUGHT: without the initramfs's note  FAILED tests/test_panic_restart.py::test_both_parts_name_the_same_note_and_the_value_the_end_accepts
+CAUGHT: never linked  FAILED tests/test_panic_restart.py::test_the_real_root_part_runs_only_after_a_passed_check
+CAUGHT: no syntax check  FAILED tests/test_panic_restart.py::test_the_real_root_part_runs_only_after_a_passed_check
+CAUGHT: a sleeping disk woken  FAILED tests/test_disk_health.py::test_the_initramfs_reads_the_sata_disks_and_the_real_root_judges_them
+CAUGHT: a sleeping disk not named  FAILED tests/test_disk_health.py::test_a_disk_asleep_at_the_start_is_not_woken_and_reads_unknown
+31/31 planted faults caught

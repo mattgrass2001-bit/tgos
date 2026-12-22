@@ -3546,6 +3546,618 @@
    "subject": "CN=STSAFE TPM RSA Intermediate CA 11,O=STMicroelectronics NV,C=CH",
    "lenient": false,
    "not_after": "2042-01-01"
+  },
+  {
+   "file": "physical/amd/AMDTPM_RSA_Root_264D39A23CEB5D5B49D610044EEBD121.crt",
+   "vendor": "amd",
+   "kind": "physical",
+   "sha256": "67bd2472a546751caca5f358a78f80727531671338960a9bcfdfbe6a34d0c6a1",
+   "subject": "CN=AMDTPM,O=Advanced Micro Devices,ST=CA,L=Sunnyvale,C=US,OU=Engineering",
+   "lenient": false,
+   "not_after": "2039-10-23",
+   "source": {
+    "name": "Fetched outside the TrustedTpm package (D-044)",
+    "url": "http://ftpm.amd.com/pki/aia/264D39A23CEB5D5B49D610044EEBD121",
+    "fetched": "2026-12-15",
+    "check": "self-signed, cA=TRUE; its key verifies the signed-package intermediates in `verifies` (18) under an exact issuer-name match",
+    "verifies": [
+     "intermediates/amd/AMD-fTPM-RSA-ICA-AERFamily-CCB96594EB1D57D7560EFB6022F67275.crt",
+     "intermediates/amd/AMD-fTPM-RSA-ICA-CRDFamily-B7F5D6F2A3165E235FD1FFBE69F2BFA9.crt",
+     "intermediates/amd/AMD-fTPM-RSA-ICA-GNFamily-639A786220D457236F8C816E1555F565.crt",
+     "intermediates/amd/AMD-fTPM-RSA-ICA-GNRFamily-FE5429C191BE55C2613A0F7DC3360E89.crt",
+     "intermediates/amd/AMD-fTPM-RSA-ICA-HPTFamily-0B7F833A00D15BEB46BA18CCE36E0244.crt",
+     "intermediates/amd/AMD-fTPM-RSA-ICA-KRKFamily-C1C1ED276EC755E277AD88C79AAE8EE7.crt",
+     "intermediates/amd/AMD-fTPM-RSA-ICA-MDNFamily-D053AFB18A3059D86723CD7D018489D2.crt",
+     "intermediates/amd/AMD-fTPM-RSA-ICA-PHX2Family-D63C16CBD4705E5B5C91095FD728772B.crt",
+     "intermediates/amd/AMD-fTPM-RSA-ICA-PHXFamily-A993351137005452447E60D15764141E.crt",
+     "intermediates/amd/AMD-fTPM-RSA-ICA-RMBFamily-51ADE34A2F8253525E2321AD63F7B197.crt",
+     "intermediates/amd/AMD-fTPM-RSA-ICA-RPLFamily-1E34E7EF9C15FA479A9F398BC865D60.crt",
+     "intermediates/amd/AMD-fTPM-RSA-ICA-SHPFamily-56994D25E17B5ED968FDD36ABD64804E.crt",
+     "intermediates/amd/AMD-fTPM-RSA-ICA-STPFamily-E66DF8C15E99581D7EEFA04D9ECE369A.crt",
+     "intermediates/amd/AMD-fTPM-RSA-ICA-STXFamily-AC721D42534F54F84DBA160B17E1C920.crt",
+     "intermediates/amd/AMD-fTPM-RSA-ICA-STXHFamily-f9afd54db71d51bc482ed80e4a118f62.crt",
+     "intermediates/amd/AMD-fTPM-RSA-RNFamily.crt",
+     "intermediates/amd/AMD-fTPM-RSA-RVFamily.crt",
+     "intermediates/amd/AMD-fTPM-RSA-SSPFamily.crt"
+    ],
+    "note": "Trusted because: self-signed, and its key signed 18 intermediates of the signed package (D-044). Corroboration only: its key id 578c545f796951421221a4a578acdb5f682f89c8 (the SHA-1 of the key, and the authority key id of those 18) is named in a public article about AMD's fTPM PKI."
+   }
+  },
+  {
+   "file": "physical/amd/AMDTPM_ECC_Root_23452201D41C5AB064032BD23F158FEF.crt",
+   "vendor": "amd",
+   "kind": "physical",
+   "sha256": "14aac9fd58471a612afd75d8c0955daf99f091b1863702f9e0d4113faf234f9d",
+   "subject": "CN=AMDTPM,O=Advanced Micro Devices,ST=CA,L=Sunnyvale,C=US,OU=Engineering",
+   "lenient": false,
+   "not_after": "2041-01-01",
+   "source": {
+    "name": "Fetched outside the TrustedTpm package (D-044)",
+    "url": "http://ftpm.amd.com/pki/aia/23452201D41C5AB064032BD23F158FEF",
+    "fetched": "2026-12-15",
+    "check": "self-signed, cA=TRUE; its key verifies the signed-package intermediates in `verifies` (18) under an exact issuer-name match",
+    "verifies": [
+     "intermediates/amd/AMD-fTPM-ECC-ICA-AERFamily-6A668AE95CA8508559C3E1D872F2417D.crt",
+     "intermediates/amd/AMD-fTPM-ECC-ICA-CRDFamily-5B401A1127EA54E3685B06D275FE8399.crt",
+     "intermediates/amd/AMD-fTPM-ECC-ICA-GNFamily-403113170A425ABD6B04CE6BF21FD467.crt",
+     "intermediates/amd/AMD-fTPM-ECC-ICA-GNRFamily-842A9A2652E452CC63DBD8FA9C218ED4.crt",
+     "intermediates/amd/AMD-fTPM-ECC-ICA-HPTFamily-F21A726D76AF588151CA619A0596D812.crt",
+     "intermediates/amd/AMD-fTPM-ECC-ICA-KRKFamily-ACEB8D2B409157C74EB2EE08CED9B645.crt",
+     "intermediates/amd/AMD-fTPM-ECC-ICA-MDNFamily-87A9580E58935BBD40616CCF1820BEEF.crt",
+     "intermediates/amd/AMD-fTPM-ECC-ICA-PHX2Family-3887D9A52A04517246E45296FF1E2F8E.crt",
+     "intermediates/amd/AMD-fTPM-ECC-ICA-PHXFamily-3411EF15082F59EC465D7DEC188BB0A1.crt",
+     "intermediates/amd/AMD-fTPM-ECC-ICA-RMBFamily-D30EE6F7557055BA66AD1A1DD1157D2C.crt",
+     "intermediates/amd/AMD-fTPM-ECC-ICA-RPLFamily-5B8502F0A93A5B6E50D659FED374CF19.crt",
+     "intermediates/amd/AMD-fTPM-ECC-ICA-SHPFamily-EB7F6EC0482058DC50691212B414464A.crt",
+     "intermediates/amd/AMD-fTPM-ECC-ICA-STPFamily-DE88506F89845CC24D912DBA442CADCD.crt",
+     "intermediates/amd/AMD-fTPM-ECC-ICA-STXFamily-7C4760BD7AC95E2F5336A9D6028B1E10.crt",
+     "intermediates/amd/AMD-fTPM-ECC-ICA-STXHFamily-841ED9E18F875F705AFACAD1CEFAFE37.crt",
+     "intermediates/amd/AMD-fTPM-ECC-RNFamily.crt",
+     "intermediates/amd/AMD-fTPM-ECC-RVFamily.crt",
+     "intermediates/amd/AMD-fTPM-ECC-SSPFamily.crt"
+    ],
+    "note": "Trusted because: self-signed, and its key signed 18 intermediates of the signed package (D-044). Its key id f21ad0f8e8a306e9cbcd387e86726317dbc1beb9 (the SHA-1 of the key, and the authority key id of those 18) is not named in any public source we read."
+   }
+  },
+  {
+   "file": "intermediates/infineon/OptigaEccMfrCA021.crt",
+   "vendor": "infineon",
+   "kind": "intermediates",
+   "sha256": "4ae6bdecb6048cb63f787b04ca4d07a0ad972e5b4e31524bf1ad92ed467ab6f7",
+   "subject": "CN=Infineon OPTIGA(TM) ECC Manufacturing CA 021,OU=OPTIGA(TM) TPM2.0,O=Infineon Technologies AG,C=DE",
+   "lenient": false,
+   "not_after": "2037-03-21",
+   "source": {
+    "name": "Fetched outside the TrustedTpm package (E-232)",
+    "url": "https://pki.infineon.com/OptigaEccMfrCA021/OptigaEccMfrCA021.crt",
+    "fetched": "2026-12-16",
+    "check": "strict X.509, not self-issued, no DICE evidence, no problem under the verifier's issuer rules on the fetch date; issued by the stored anchor in `issued_by` (exact issuer name and signature)",
+    "issued_by": "physical/infineon/Infineon_OPTIGA(TM)_ECC_Root_CA.crt",
+    "listed_sha256": "4ae6bdecb6048cb63f787b04ca4d07a0ad972e5b4e31524bf1ad92ed467ab6f7",
+    "note": "fingerprint listed by loicsikidi/tpm-ca-certificates v0.11.2 (.tpm-intermediates.yaml, commit 39f742e1)"
+   }
+  },
+  {
+   "file": "intermediates/infineon/OptigaEccMfrCA059.crt",
+   "vendor": "infineon",
+   "kind": "intermediates",
+   "sha256": "2cf44f32fa67c460493e11dce1af849d57e4f919ff5583fd71c56d8cca3a2f0c",
+   "subject": "CN=Infineon OPTIGA(TM) TPM 2.0 ECC CA 059,OU=OPTIGA(TM),O=Infineon Technologies AG,C=DE",
+   "lenient": false,
+   "not_after": "2042-03-10",
+   "source": {
+    "name": "Fetched outside the TrustedTpm package (E-232)",
+    "url": "https://pki.infineon.com/OptigaEccMfrCA059/OptigaEccMfrCA059.crt",
+    "fetched": "2026-12-16",
+    "check": "strict X.509, not self-issued, no DICE evidence, no problem under the verifier's issuer rules on the fetch date; issued by the stored anchor in `issued_by` (exact issuer name and signature)",
+    "issued_by": "physical/infineon/Infineon_OPTIGA(TM)_ECC_Root_CA_2.crt",
+    "listed_sha256": "2cf44f32fa67c460493e11dce1af849d57e4f919ff5583fd71c56d8cca3a2f0c",
+    "note": "fingerprint listed by loicsikidi/tpm-ca-certificates v0.11.2 (.tpm-intermediates.yaml, commit 39f742e1)"
+   }
+  },
+  {
+   "file": "intermediates/infineon/OptigaEccMfrCA066.crt",
+   "vendor": "infineon",
+   "kind": "intermediates",
+   "sha256": "f4d2ad7c44492444ba5623ad9c48e6f3ff68c938c505ab7166587734b49d7bab",
+   "subject": "CN=Infineon OPTIGA(TM) TPM 2.0 ECC CA 066,OU=OPTIGA(TM),O=Infineon Technologies AG,C=DE",
+   "lenient": false,
+   "not_after": "2043-07-03",
+   "source": {
+    "name": "Fetched outside the TrustedTpm package (E-232)",
+    "url": "https://pki.infineon.com/OptigaEccMfrCA066/OptigaEccMfrCA066.crt",
+    "fetched": "2026-12-16",
+    "check": "strict X.509, not self-issued, no DICE evidence, no problem under the verifier's issuer rules on the fetch date; issued by the stored anchor in `issued_by` (exact issuer name and signature)",
+    "issued_by": "physical/infineon/Infineon_OPTIGA(TM)_ECC_Root_CA_2.crt",
+    "listed_sha256": "f4d2ad7c44492444ba5623ad9c48e6f3ff68c938c505ab7166587734b49d7bab",
+    "note": "fingerprint listed by loicsikidi/tpm-ca-certificates v0.11.2 (.tpm-intermediates.yaml, commit 39f742e1)"
+   }
+  },
+  {
+   "file": "intermediates/infineon/OptigaEccMfrCA071.crt",
+   "vendor": "infineon",
+   "kind": "intermediates",
+   "sha256": "4af52c81fd383f676f7e207f8d4446c1c0b9ca58e3d76f97806d635958e3b441",
+   "subject": "CN=Infineon OPTIGA(TM) TPM 2.0 ECC CA 071,OU=OPTIGA(TM),O=Infineon Technologies AG,C=DE",
+   "lenient": false,
+   "not_after": "2044-10-22",
+   "source": {
+    "name": "Fetched outside the TrustedTpm package (E-232)",
+    "url": "https://pki.infineon.com/OptigaEccMfrCA071/OptigaEccMfrCA071.crt",
+    "fetched": "2026-12-16",
+    "check": "strict X.509, not self-issued, no DICE evidence, no problem under the verifier's issuer rules on the fetch date; issued by the stored anchor in `issued_by` (exact issuer name and signature)",
+    "issued_by": "physical/infineon/Infineon_OPTIGA(TM)_ECC_Root_CA_2.crt",
+    "listed_sha256": "4af52c81fd383f676f7e207f8d4446c1c0b9ca58e3d76f97806d635958e3b441",
+    "note": "fingerprint listed by loicsikidi/tpm-ca-certificates v0.11.2 (.tpm-intermediates.yaml, commit 39f742e1)"
+   }
+  },
+  {
+   "file": "intermediates/infineon/OptigaEccMfrCA074.crt",
+   "vendor": "infineon",
+   "kind": "intermediates",
+   "sha256": "6ee2453cbae681043e3b12d01b495c06aec4ed379842ade146b4477f486c5254",
+   "subject": "CN=Infineon OPTIGA(TM) TPM 2.0 ECC CA 074,OU=OPTIGA(TM),O=Infineon Technologies AG,C=DE",
+   "lenient": false,
+   "not_after": "2043-07-25",
+   "source": {
+    "name": "Fetched outside the TrustedTpm package (E-232)",
+    "url": "https://pki.infineon.com/OptigaEccMfrCA074/OptigaEccMfrCA074.crt",
+    "fetched": "2026-12-16",
+    "check": "strict X.509, not self-issued, no DICE evidence, no problem under the verifier's issuer rules on the fetch date; issued by the stored anchor in `issued_by` (exact issuer name and signature)",
+    "issued_by": "physical/infineon/Infineon_OPTIGA(TM)_ECC_Root_CA.crt",
+    "listed_sha256": "6ee2453cbae681043e3b12d01b495c06aec4ed379842ade146b4477f486c5254",
+    "note": "fingerprint listed by loicsikidi/tpm-ca-certificates v0.11.2 (.tpm-intermediates.yaml, commit 39f742e1)"
+   }
+  },
+  {
+   "file": "intermediates/infineon/OptigaEccMfrCA075.crt",
+   "vendor": "infineon",
+   "kind": "intermediates",
+   "sha256": "73aa50c81ea4395eac55c0b69d58c5ec5aaf32faa259172f537ccd9d504e7780",
+   "subject": "CN=Infineon OPTIGA(TM) TPM 2.0 ECC CA 075,OU=OPTIGA(TM),O=Infineon Technologies AG,C=DE",
+   "lenient": false,
+   "not_after": "2043-07-25",
+   "source": {
+    "name": "Fetched outside the TrustedTpm package (E-232)",
+    "url": "https://pki.infineon.com/OptigaEccMfrCA075/OptigaEccMfrCA075.crt",
+    "fetched": "2026-12-16",
+    "check": "strict X.509, not self-issued, no DICE evidence, no problem under the verifier's issuer rules on the fetch date; issued by the stored anchor in `issued_by` (exact issuer name and signature)",
+    "issued_by": "physical/infineon/Infineon_OPTIGA(TM)_ECC_Root_CA.crt",
+    "listed_sha256": "73aa50c81ea4395eac55c0b69d58c5ec5aaf32faa259172f537ccd9d504e7780",
+    "note": "fingerprint listed by loicsikidi/tpm-ca-certificates v0.11.2 (.tpm-intermediates.yaml, commit 39f742e1)"
+   }
+  },
+  {
+   "file": "intermediates/infineon/OptigaEccMfrCA077.crt",
+   "vendor": "infineon",
+   "kind": "intermediates",
+   "sha256": "f53b8b0e97c66198f481674845d37780a6fdbb0233ee611ed57fbbff663acea5",
+   "subject": "CN=Infineon OPTIGA(TM) TPM 2.0 ECC CA 077,OU=OPTIGA(TM),O=Infineon Technologies AG,C=DE",
+   "lenient": false,
+   "not_after": "2043-07-25",
+   "source": {
+    "name": "Fetched outside the TrustedTpm package (E-232)",
+    "url": "https://pki.infineon.com/OptigaEccMfrCA077/OptigaEccMfrCA077.crt",
+    "fetched": "2026-12-16",
+    "check": "strict X.509, not self-issued, no DICE evidence, no problem under the verifier's issuer rules on the fetch date; issued by the stored anchor in `issued_by` (exact issuer name and signature)",
+    "issued_by": "physical/infineon/Infineon_OPTIGA(TM)_ECC_Root_CA.crt",
+    "listed_sha256": "f53b8b0e97c66198f481674845d37780a6fdbb0233ee611ed57fbbff663acea5",
+    "note": "fingerprint listed by loicsikidi/tpm-ca-certificates v0.11.2 (.tpm-intermediates.yaml, commit 39f742e1)"
+   }
+  },
+  {
+   "file": "intermediates/infineon/OptigaEccMfrCA078.crt",
+   "vendor": "infineon",
+   "kind": "intermediates",
+   "sha256": "3487ebbb5e396cfe76b16db08df3e473b66ab46d63ab996a1d62ce97f93f8c8c",
+   "subject": "CN=Infineon OPTIGA(TM) TPM 2.0 ECC CA 078,OU=OPTIGA(TM),O=Infineon Technologies AG,C=DE",
+   "lenient": false,
+   "not_after": "2043-07-25",
+   "source": {
+    "name": "Fetched outside the TrustedTpm package (E-232)",
+    "url": "https://pki.infineon.com/OptigaEccMfrCA078/OptigaEccMfrCA078.crt",
+    "fetched": "2026-12-16",
+    "check": "strict X.509, not self-issued, no DICE evidence, no problem under the verifier's issuer rules on the fetch date; issued by the stored anchor in `issued_by` (exact issuer name and signature)",
+    "issued_by": "physical/infineon/Infineon_OPTIGA(TM)_ECC_Root_CA.crt",
+    "listed_sha256": "3487ebbb5e396cfe76b16db08df3e473b66ab46d63ab996a1d62ce97f93f8c8c",
+    "note": "fingerprint listed by loicsikidi/tpm-ca-certificates v0.11.2 (.tpm-intermediates.yaml, commit 39f742e1)"
+   }
+  },
+  {
+   "file": "intermediates/infineon/OptigaEccMfrCA081.crt",
+   "vendor": "infineon",
+   "kind": "intermediates",
+   "sha256": "4a80e31f8339f342c47d6e41e342f1e685d3e701b47bf322897c699dce27db1d",
+   "subject": "CN=Infineon OPTIGA(TM) TPM 2.0 ECC CA 081,OU=OPTIGA(TM),O=Infineon Technologies AG,C=DE",
+   "lenient": false,
+   "not_after": "2046-01-16",
+   "source": {
+    "name": "Fetched outside the TrustedTpm package (E-232)",
+    "url": "https://pki.infineon.com/OptigaEccMfrCA081/OptigaEccMfrCA081.crt",
+    "fetched": "2026-12-16",
+    "check": "strict X.509, not self-issued, no DICE evidence, no problem under the verifier's issuer rules on the fetch date; issued by the stored anchor in `issued_by` (exact issuer name and signature)",
+    "issued_by": "physical/infineon/Infineon_OPTIGA(TM)_ECC_Root_CA_2.crt",
+    "listed_sha256": "4a80e31f8339f342c47d6e41e342f1e685d3e701b47bf322897c699dce27db1d",
+    "note": "fingerprint listed by loicsikidi/tpm-ca-certificates v0.11.2 (.tpm-intermediates.yaml, commit 39f742e1)"
+   }
+  },
+  {
+   "file": "intermediates/infineon/OptigaEccMfrCA084.crt",
+   "vendor": "infineon",
+   "kind": "intermediates",
+   "sha256": "7a09cc8fcd2244974135b704d8a292862119133fd433cc2b924a0e88a5389433",
+   "subject": "CN=Infineon OPTIGA(TM) TPM 2.0 ECC CA 084,OU=OPTIGA(TM),O=Infineon Technologies AG,C=DE",
+   "lenient": false,
+   "not_after": "2043-07-25",
+   "source": {
+    "name": "Fetched outside the TrustedTpm package (E-232)",
+    "url": "https://pki.infineon.com/OptigaEccMfrCA084/OptigaEccMfrCA084.crt",
+    "fetched": "2026-12-16",
+    "check": "strict X.509, not self-issued, no DICE evidence, no problem under the verifier's issuer rules on the fetch date; issued by the stored anchor in `issued_by` (exact issuer name and signature)",
+    "issued_by": "physical/infineon/Infineon_OPTIGA(TM)_ECC_Root_CA.crt",
+    "listed_sha256": "7a09cc8fcd2244974135b704d8a292862119133fd433cc2b924a0e88a5389433",
+    "note": "fingerprint listed by loicsikidi/tpm-ca-certificates v0.11.2 (.tpm-intermediates.yaml, commit 39f742e1)"
+   }
+  },
+  {
+   "file": "intermediates/infineon/OptigaEccMfrCA085.crt",
+   "vendor": "infineon",
+   "kind": "intermediates",
+   "sha256": "e69724c0d69de75ddc21cf5dbe5fdeef962949c232a723636fce1be14541edbf",
+   "subject": "CN=Infineon OPTIGA(TM) TPM 2.0 ECC CA 085,OU=OPTIGA(TM),O=Infineon Technologies AG,C=DE",
+   "lenient": false,
+   "not_after": "2043-07-25",
+   "source": {
+    "name": "Fetched outside the TrustedTpm package (E-232)",
+    "url": "https://pki.infineon.com/OptigaEccMfrCA085/OptigaEccMfrCA085.crt",
+    "fetched": "2026-12-16",
+    "check": "strict X.509, not self-issued, no DICE evidence, no problem under the verifier's issuer rules on the fetch date; issued by the stored anchor in `issued_by` (exact issuer name and signature)",
+    "issued_by": "physical/infineon/Infineon_OPTIGA(TM)_ECC_Root_CA.crt",
+    "listed_sha256": "e69724c0d69de75ddc21cf5dbe5fdeef962949c232a723636fce1be14541edbf",
+    "note": "fingerprint listed by loicsikidi/tpm-ca-certificates v0.11.2 (.tpm-intermediates.yaml, commit 39f742e1)"
+   }
+  },
+  {
+   "file": "intermediates/infineon/OptigaEccMfrCA086.crt",
+   "vendor": "infineon",
+   "kind": "intermediates",
+   "sha256": "b45c315daf4b886a418c6d8643fddffddf8b3fabddaa183c5fc5341338529901",
+   "subject": "CN=Infineon OPTIGA(TM) TPM 2.0 ECC CA 086,OU=OPTIGA(TM),O=Infineon Technologies AG,C=DE",
+   "lenient": false,
+   "not_after": "2043-07-25",
+   "source": {
+    "name": "Fetched outside the TrustedTpm package (E-232)",
+    "url": "https://pki.infineon.com/OptigaEccMfrCA086/OptigaEccMfrCA086.crt",
+    "fetched": "2026-12-16",
+    "check": "strict X.509, not self-issued, no DICE evidence, no problem under the verifier's issuer rules on the fetch date; issued by the stored anchor in `issued_by` (exact issuer name and signature)",
+    "issued_by": "physical/infineon/Infineon_OPTIGA(TM)_ECC_Root_CA.crt",
+    "listed_sha256": "b45c315daf4b886a418c6d8643fddffddf8b3fabddaa183c5fc5341338529901",
+    "note": "fingerprint listed by loicsikidi/tpm-ca-certificates v0.11.2 (.tpm-intermediates.yaml, commit 39f742e1)"
+   }
+  },
+  {
+   "file": "intermediates/infineon/OptigaEccMfrCA087.crt",
+   "vendor": "infineon",
+   "kind": "intermediates",
+   "sha256": "7fcb7e5abc392a3cf2355e185f0817368dae8f771a4727abea3cc5b0371f5784",
+   "subject": "CN=Infineon OPTIGA(TM) TPM 2.0 ECC CA 087,OU=OPTIGA(TM),O=Infineon Technologies AG,C=DE",
+   "lenient": false,
+   "not_after": "2043-07-25",
+   "source": {
+    "name": "Fetched outside the TrustedTpm package (E-232)",
+    "url": "https://pki.infineon.com/OptigaEccMfrCA087/OptigaEccMfrCA087.crt",
+    "fetched": "2026-12-16",
+    "check": "strict X.509, not self-issued, no DICE evidence, no problem under the verifier's issuer rules on the fetch date; issued by the stored anchor in `issued_by` (exact issuer name and signature)",
+    "issued_by": "physical/infineon/Infineon_OPTIGA(TM)_ECC_Root_CA.crt",
+    "listed_sha256": "7fcb7e5abc392a3cf2355e185f0817368dae8f771a4727abea3cc5b0371f5784",
+    "note": "fingerprint listed by loicsikidi/tpm-ca-certificates v0.11.2 (.tpm-intermediates.yaml, commit 39f742e1)"
+   }
+  },
+  {
+   "file": "intermediates/infineon/OptigaRsaMfrCA059.crt",
+   "vendor": "infineon",
+   "kind": "intermediates",
+   "sha256": "492b2158958cdededf3b658f64d9af978d9272e48ab47d16b79a0112e37488e0",
+   "subject": "CN=Infineon OPTIGA(TM) TPM 2.0 RSA CA 059,OU=OPTIGA(TM),O=Infineon Technologies AG,C=DE",
+   "lenient": false,
+   "not_after": "2042-03-10",
+   "source": {
+    "name": "Fetched outside the TrustedTpm package (E-232)",
+    "url": "https://pki.infineon.com/OptigaRsaMfrCA059/OptigaRsaMfrCA059.crt",
+    "fetched": "2026-12-16",
+    "check": "strict X.509, not self-issued, no DICE evidence, no problem under the verifier's issuer rules on the fetch date; issued by the stored anchor in `issued_by` (exact issuer name and signature)",
+    "issued_by": "physical/infineon/Infineon_OPTIGA(TM)_RSA_Root_CA_2.crt",
+    "listed_sha256": "492b2158958cdededf3b658f64d9af978d9272e48ab47d16b79a0112e37488e0",
+    "note": "fingerprint listed by loicsikidi/tpm-ca-certificates v0.11.2 (.tpm-intermediates.yaml, commit 39f742e1)"
+   }
+  },
+  {
+   "file": "intermediates/infineon/OptigaRsaMfrCA066.crt",
+   "vendor": "infineon",
+   "kind": "intermediates",
+   "sha256": "f7f8781b517beba6f234e1a5275346dde5389af0fce11a9a80043a5845218a9b",
+   "subject": "CN=Infineon OPTIGA(TM) TPM 2.0 RSA CA 066,OU=OPTIGA(TM),O=Infineon Technologies AG,C=DE",
+   "lenient": false,
+   "not_after": "2043-07-03",
+   "source": {
+    "name": "Fetched outside the TrustedTpm package (E-232)",
+    "url": "https://pki.infineon.com/OptigaRsaMfrCA066/OptigaRsaMfrCA066.crt",
+    "fetched": "2026-12-16",
+    "check": "strict X.509, not self-issued, no DICE evidence, no problem under the verifier's issuer rules on the fetch date; issued by the stored anchor in `issued_by` (exact issuer name and signature)",
+    "issued_by": "physical/infineon/Infineon_OPTIGA(TM)_RSA_Root_CA_2.crt",
+    "listed_sha256": "f7f8781b517beba6f234e1a5275346dde5389af0fce11a9a80043a5845218a9b",
+    "note": "fingerprint listed by loicsikidi/tpm-ca-certificates v0.11.2 (.tpm-intermediates.yaml, commit 39f742e1)"
+   }
+  },
+  {
+   "file": "intermediates/infineon/OptigaRsaMfrCA071.crt",
+   "vendor": "infineon",
+   "kind": "intermediates",
+   "sha256": "1252a8f3c180274669c3cc0b14e8fadf2e02c2e137d73234cd72fac88dcbe226",
+   "subject": "CN=Infineon OPTIGA(TM) TPM 2.0 RSA CA 071,OU=OPTIGA(TM),O=Infineon Technologies AG,C=DE",
+   "lenient": false,
+   "not_after": "2044-10-22",
+   "source": {
+    "name": "Fetched outside the TrustedTpm package (E-232)",
+    "url": "https://pki.infineon.com/OptigaRsaMfrCA071/OptigaRsaMfrCA071.crt",
+    "fetched": "2026-12-16",
+    "check": "strict X.509, not self-issued, no DICE evidence, no problem under the verifier's issuer rules on the fetch date; issued by the stored anchor in `issued_by` (exact issuer name and signature)",
+    "issued_by": "physical/infineon/Infineon_OPTIGA(TM)_RSA_Root_CA_2.crt",
+    "listed_sha256": "1252a8f3c180274669c3cc0b14e8fadf2e02c2e137d73234cd72fac88dcbe226",
+    "note": "fingerprint listed by loicsikidi/tpm-ca-certificates v0.11.2 (.tpm-intermediates.yaml, commit 39f742e1)"
+   }
+  },
+  {
+   "file": "intermediates/infineon/OptigaRsaMfrCA074.crt",
+   "vendor": "infineon",
+   "kind": "intermediates",
+   "sha256": "15dae01ca632da40fe8aba3b80d01ac9d9da72b566720c566114c135863fe364",
+   "subject": "CN=Infineon OPTIGA(TM) TPM 2.0 RSA CA 074,OU=OPTIGA(TM),O=Infineon Technologies AG,C=DE",
+   "lenient": false,
+   "not_after": "2043-07-25",
+   "source": {
+    "name": "Fetched outside the TrustedTpm package (E-232)",
+    "url": "https://pki.infineon.com/OptigaRsaMfrCA074/OptigaRsaMfrCA074.crt",
+    "fetched": "2026-12-16",
+    "check": "strict X.509, not self-issued, no DICE evidence, no problem under the verifier's issuer rules on the fetch date; issued by the stored anchor in `issued_by` (exact issuer name and signature)",
+    "issued_by": "physical/infineon/Infineon_OPTIGA(TM)_RSA_Root_CA.crt",
+    "listed_sha256": "15dae01ca632da40fe8aba3b80d01ac9d9da72b566720c566114c135863fe364",
+    "note": "fingerprint listed by loicsikidi/tpm-ca-certificates v0.11.2 (.tpm-intermediates.yaml, commit 39f742e1)"
+   }
+  },
+  {
+   "file": "intermediates/infineon/OptigaRsaMfrCA075.crt",
+   "vendor": "infineon",
+   "kind": "intermediates",
+   "sha256": "650d16543ee052b56cc0f6727883740c55d26f225a57c50fd5ad8f64f07255da",
+   "subject": "CN=Infineon OPTIGA(TM) TPM 2.0 RSA CA 075,OU=OPTIGA(TM),O=Infineon Technologies AG,C=DE",
+   "lenient": false,
+   "not_after": "2043-07-25",
+   "source": {
+    "name": "Fetched outside the TrustedTpm package (E-232)",
+    "url": "https://pki.infineon.com/OptigaRsaMfrCA075/OptigaRsaMfrCA075.crt",
+    "fetched": "2026-12-16",
+    "check": "strict X.509, not self-issued, no DICE evidence, no problem under the verifier's issuer rules on the fetch date; issued by the stored anchor in `issued_by` (exact issuer name and signature)",
+    "issued_by": "physical/infineon/Infineon_OPTIGA(TM)_RSA_Root_CA.crt",
+    "listed_sha256": "650d16543ee052b56cc0f6727883740c55d26f225a57c50fd5ad8f64f07255da",
+    "note": "fingerprint listed by loicsikidi/tpm-ca-certificates v0.11.2 (.tpm-intermediates.yaml, commit 39f742e1)"
+   }
+  },
+  {
+   "file": "intermediates/infineon/OptigaRsaMfrCA077.crt",
+   "vendor": "infineon",
+   "kind": "intermediates",
+   "sha256": "c9375aa439e08c79b1140ff60730dfcda8695e914d8aa06476a35fb867875834",
+   "subject": "CN=Infineon OPTIGA(TM) TPM 2.0 RSA CA 077,OU=OPTIGA(TM),O=Infineon Technologies AG,C=DE",
+   "lenient": false,
+   "not_after": "2043-07-25",
+   "source": {
+    "name": "Fetched outside the TrustedTpm package (E-232)",
+    "url": "https://pki.infineon.com/OptigaRsaMfrCA077/OptigaRsaMfrCA077.crt",
+    "fetched": "2026-12-16",
+    "check": "strict X.509, not self-issued, no DICE evidence, no problem under the verifier's issuer rules on the fetch date; issued by the stored anchor in `issued_by` (exact issuer name and signature)",
+    "issued_by": "physical/infineon/Infineon_OPTIGA(TM)_RSA_Root_CA.crt",
+    "listed_sha256": "c9375aa439e08c79b1140ff60730dfcda8695e914d8aa06476a35fb867875834",
+    "note": "fingerprint listed by loicsikidi/tpm-ca-certificates v0.11.2 (.tpm-intermediates.yaml, commit 39f742e1)"
+   }
+  },
+  {
+   "file": "intermediates/infineon/OptigaRsaMfrCA078.crt",
+   "vendor": "infineon",
+   "kind": "intermediates",
+   "sha256": "7fb7a06d4a5b7b439613a468c1de4606cf0addb3886ec068e354d1cbc2aee1bb",
+   "subject": "CN=Infineon OPTIGA(TM) TPM 2.0 RSA CA 078,OU=OPTIGA(TM),O=Infineon Technologies AG,C=DE",
+   "lenient": false,
+   "not_after": "2043-07-25",
+   "source": {
+    "name": "Fetched outside the TrustedTpm package (E-232)",
+    "url": "https://pki.infineon.com/OptigaRsaMfrCA078/OptigaRsaMfrCA078.crt",
+    "fetched": "2026-12-16",
+    "check": "strict X.509, not self-issued, no DICE evidence, no problem under the verifier's issuer rules on the fetch date; issued by the stored anchor in `issued_by` (exact issuer name and signature)",
+    "issued_by": "physical/infineon/Infineon_OPTIGA(TM)_RSA_Root_CA.crt",
+    "listed_sha256": "7fb7a06d4a5b7b439613a468c1de4606cf0addb3886ec068e354d1cbc2aee1bb",
+    "note": "fingerprint listed by loicsikidi/tpm-ca-certificates v0.11.2 (.tpm-intermediates.yaml, commit 39f742e1)"
+   }
+  },
+  {
+   "file": "intermediates/infineon/OptigaRsaMfrCA081.crt",
+   "vendor": "infineon",
+   "kind": "intermediates",
+   "sha256": "d184842b9706a49252772309e10518edab2feab7b10d82ee445a5e585ac359be",
+   "subject": "CN=Infineon OPTIGA(TM) TPM 2.0 RSA CA 081,OU=OPTIGA(TM),O=Infineon Technologies AG,C=DE",
+   "lenient": false,
+   "not_after": "2046-01-16",
+   "source": {
+    "name": "Fetched outside the TrustedTpm package (E-232)",
+    "url": "https://pki.infineon.com/OptigaRsaMfrCA081/OptigaRsaMfrCA081.crt",
+    "fetched": "2026-12-16",
+    "check": "strict X.509, not self-issued, no DICE evidence, no problem under the verifier's issuer rules on the fetch date; issued by the stored anchor in `issued_by` (exact issuer name and signature)",
+    "issued_by": "physical/infineon/Infineon_OPTIGA(TM)_RSA_Root_CA_2.crt",
+    "listed_sha256": "d184842b9706a49252772309e10518edab2feab7b10d82ee445a5e585ac359be",
+    "note": "fingerprint listed by loicsikidi/tpm-ca-certificates v0.11.2 (.tpm-intermediates.yaml, commit 39f742e1)"
+   }
+  },
+  {
+   "file": "intermediates/infineon/OptigaRsaMfrCA084.crt",
+   "vendor": "infineon",
+   "kind": "intermediates",
+   "sha256": "b67c8633b803e9feb6ed0f0b35febbcbe5f5739cbc7080c0c32e87c807555c24",
+   "subject": "CN=Infineon OPTIGA(TM) TPM 2.0 RSA CA 084,OU=OPTIGA(TM),O=Infineon Technologies AG,C=DE",
+   "lenient": false,
+   "not_after": "2043-07-25",
+   "source": {
+    "name": "Fetched outside the TrustedTpm package (E-232)",
+    "url": "https://pki.infineon.com/OptigaRsaMfrCA084/OptigaRsaMfrCA084.crt",
+    "fetched": "2026-12-16",
+    "check": "strict X.509, not self-issued, no DICE evidence, no problem under the verifier's issuer rules on the fetch date; issued by the stored anchor in `issued_by` (exact issuer name and signature)",
+    "issued_by": "physical/infineon/Infineon_OPTIGA(TM)_RSA_Root_CA.crt",
+    "listed_sha256": "b67c8633b803e9feb6ed0f0b35febbcbe5f5739cbc7080c0c32e87c807555c24",
+    "note": "fingerprint listed by loicsikidi/tpm-ca-certificates v0.11.2 (.tpm-intermediates.yaml, commit 39f742e1)"
+   }
+  },
+  {
+   "file": "intermediates/infineon/OptigaRsaMfrCA085.crt",
+   "vendor": "infineon",
+   "kind": "intermediates",
+   "sha256": "cf25d3b11567a76259aed3fa8ca90d1c92c822e8f408a60850c1748fbbda05b5",
+   "subject": "CN=Infineon OPTIGA(TM) TPM 2.0 RSA CA 085,OU=OPTIGA(TM),O=Infineon Technologies AG,C=DE",
+   "lenient": false,
+   "not_after": "2043-07-25",
+   "source": {
+    "name": "Fetched outside the TrustedTpm package (E-232)",
+    "url": "https://pki.infineon.com/OptigaRsaMfrCA085/OptigaRsaMfrCA085.crt",
+    "fetched": "2026-12-16",
+    "check": "strict X.509, not self-issued, no DICE evidence, no problem under the verifier's issuer rules on the fetch date; issued by the stored anchor in `issued_by` (exact issuer name and signature)",
+    "issued_by": "physical/infineon/Infineon_OPTIGA(TM)_RSA_Root_CA.crt",
+    "listed_sha256": "cf25d3b11567a76259aed3fa8ca90d1c92c822e8f408a60850c1748fbbda05b5",
+    "note": "fingerprint listed by loicsikidi/tpm-ca-certificates v0.11.2 (.tpm-intermediates.yaml, commit 39f742e1)"
+   }
+  },
+  {
+   "file": "intermediates/infineon/OptigaRsaMfrCA086.crt",
+   "vendor": "infineon",
+   "kind": "intermediates",
+   "sha256": "258c2663bd8c49154e666a6582bd05712233b36732ee18dfe6a42bb762f22304",
+   "subject": "CN=Infineon OPTIGA(TM) TPM 2.0 RSA CA 086,OU=OPTIGA(TM),O=Infineon Technologies AG,C=DE",
+   "lenient": false,
+   "not_after": "2043-07-25",
+   "source": {
+    "name": "Fetched outside the TrustedTpm package (E-232)",
+    "url": "https://pki.infineon.com/OptigaRsaMfrCA086/OptigaRsaMfrCA086.crt",
+    "fetched": "2026-12-16",
+    "check": "strict X.509, not self-issued, no DICE evidence, no problem under the verifier's issuer rules on the fetch date; issued by the stored anchor in `issued_by` (exact issuer name and signature)",
+    "issued_by": "physical/infineon/Infineon_OPTIGA(TM)_RSA_Root_CA.crt",
+    "listed_sha256": "258c2663bd8c49154e666a6582bd05712233b36732ee18dfe6a42bb762f22304",
+    "note": "fingerprint listed by loicsikidi/tpm-ca-certificates v0.11.2 (.tpm-intermediates.yaml, commit 39f742e1)"
+   }
+  },
+  {
+   "file": "intermediates/infineon/OptigaRsaMfrCA087.crt",
+   "vendor": "infineon",
+   "kind": "intermediates",
+   "sha256": "f43aa9cc82b5baf4e60bf8b6a63341f1bdc9988a9bef00819e3f027e5584c83a",
+   "subject": "CN=Infineon OPTIGA(TM) TPM 2.0 RSA CA 087,OU=OPTIGA(TM),O=Infineon Technologies AG,C=DE",
+   "lenient": false,
+   "not_after": "2043-07-25",
+   "source": {
+    "name": "Fetched outside the TrustedTpm package (E-232)",
+    "url": "https://pki.infineon.com/OptigaRsaMfrCA087/OptigaRsaMfrCA087.crt",
+    "fetched": "2026-12-16",
+    "check": "strict X.509, not self-issued, no DICE evidence, no problem under the verifier's issuer rules on the fetch date; issued by the stored anchor in `issued_by` (exact issuer name and signature)",
+    "issued_by": "physical/infineon/Infineon_OPTIGA(TM)_RSA_Root_CA.crt",
+    "listed_sha256": "f43aa9cc82b5baf4e60bf8b6a63341f1bdc9988a9bef00819e3f027e5584c83a",
+    "note": "fingerprint listed by loicsikidi/tpm-ca-certificates v0.11.2 (.tpm-intermediates.yaml, commit 39f742e1)"
+   }
+  },
+  {
+   "file": "intermediates/stmicro/stmtpmecc384int03.crt",
+   "vendor": "stmicro",
+   "kind": "intermediates",
+   "sha256": "3141ea3b55a11f632e61df027cee4b4c8a9febe312615f8898d20844a182f1ae",
+   "subject": "CN=STM TPM ECC384 Intermediate CA 03 for CISCO,OU=CISCO,O=STMicroelectronics NV,C=CH",
+   "lenient": false,
+   "not_after": "2099-01-12",
+   "source": {
+    "name": "Fetched outside the TrustedTpm package (E-232)",
+    "url": "https://secure.globalsign.com/cacert/stmtpmecc384int03.crt",
+    "fetched": "2026-12-16",
+    "check": "strict X.509, not self-issued, no DICE evidence, no problem under the verifier's issuer rules on the fetch date; issued by the stored anchor in `issued_by` (exact issuer name and signature)",
+    "issued_by": "physical/stmicro/STM_TPM_ECC_Root_CA_01.crt",
+    "listed_sha256": "3141ea3b55a11f632e61df027cee4b4c8a9febe312615f8898d20844a182f1ae",
+    "note": "fingerprint listed by loicsikidi/tpm-ca-certificates v0.11.2 (.tpm-intermediates.yaml, commit 39f742e1)"
+   }
+  },
+  {
+   "file": "intermediates/stmicro/stsafetpmeccint20.crt",
+   "vendor": "stmicro",
+   "kind": "intermediates",
+   "sha256": "ad032d3a142c4aaf35b39ade2d311e943986f4f522ebcd65cd94c5edc1416836",
+   "subject": "CN=STSAFE TPM ECC Intermediate CA 20,O=STMicroelectronics NV,C=CH",
+   "lenient": false,
+   "not_after": "2043-01-01",
+   "source": {
+    "name": "Fetched outside the TrustedTpm package (E-232)",
+    "url": "https://sw-center.st.com/STSAFE/stsafetpmeccint20.crt",
+    "fetched": "2026-12-16",
+    "check": "strict X.509, not self-issued, no DICE evidence, no problem under the verifier's issuer rules on the fetch date; issued by the stored anchor in `issued_by` (exact issuer name and signature)",
+    "issued_by": "physical/stmicro/STSAFE_ECC_Root_CA_02.cer",
+    "listed_sha256": "ad032d3a142c4aaf35b39ade2d311e943986f4f522ebcd65cd94c5edc1416836",
+    "note": "fingerprint listed by loicsikidi/tpm-ca-certificates v0.11.2 (.tpm-intermediates.yaml, commit 39f742e1)"
+   }
+  },
+  {
+   "file": "intermediates/stmicro/stsafetpmeccint21.crt",
+   "vendor": "stmicro",
+   "kind": "intermediates",
+   "sha256": "6a4a8e2a9c2e58540d4dd2e51ad557ec4dab706173368f3546082568e0532c5b",
+   "subject": "CN=STSAFE TPM ECC Intermediate CA 21,O=STMicroelectronics NV,C=CH",
+   "lenient": false,
+   "not_after": "2043-01-01",
+   "source": {
+    "name": "Fetched outside the TrustedTpm package (E-232)",
+    "url": "https://sw-center.st.com/STSAFE/stsafetpmeccint21.crt",
+    "fetched": "2026-12-16",
+    "check": "strict X.509, not self-issued, no DICE evidence, no problem under the verifier's issuer rules on the fetch date; issued by the stored anchor in `issued_by` (exact issuer name and signature)",
+    "issued_by": "physical/stmicro/STSAFE_ECC_Root_CA_02.cer",
+    "listed_sha256": "6a4a8e2a9c2e58540d4dd2e51ad557ec4dab706173368f3546082568e0532c5b",
+    "note": "fingerprint listed by loicsikidi/tpm-ca-certificates v0.11.2 (.tpm-intermediates.yaml, commit 39f742e1)"
+   }
+  },
+  {
+   "file": "intermediates/stmicro/stsafetpmrsaint20.crt",
+   "vendor": "stmicro",
+   "kind": "intermediates",
+   "sha256": "01169235efd77842b40bd9030175e46894da6c0a2cd838125ee426a8c41a5374",
+   "subject": "CN=STSAFE TPM RSA Intermediate CA 20,O=STMicroelectronics NV,C=CH",
+   "lenient": false,
+   "not_after": "2043-01-01",
+   "source": {
+    "name": "Fetched outside the TrustedTpm package (E-232)",
+    "url": "https://sw-center.st.com/STSAFE/stsafetpmrsaint20.crt",
+    "fetched": "2026-12-16",
+    "check": "strict X.509, not self-issued, no DICE evidence, no problem under the verifier's issuer rules on the fetch date; issued by the stored anchor in `issued_by` (exact issuer name and signature)",
+    "issued_by": "physical/stmicro/STSAFE_RSA_Root_CA_02.cer",
+    "listed_sha256": "01169235efd77842b40bd9030175e46894da6c0a2cd838125ee426a8c41a5374",
+    "note": "fingerprint listed by loicsikidi/tpm-ca-certificates v0.11.2 (.tpm-intermediates.yaml, commit 39f742e1)"
+   }
+  },
+  {
+   "file": "intermediates/stmicro/stsafetpmrsaint21.crt",
+   "vendor": "stmicro",
+   "kind": "intermediates",
+   "sha256": "251f0c6199a14190f978dfd39a94fcd23674f99efb880ba2a1654d49af2b06a7",
+   "subject": "CN=STSAFE TPM RSA Intermediate CA 21,O=STMicroelectronics NV,C=CH",
+   "lenient": false,
+   "not_after": "9999-12-31",
+   "source": {
+    "name": "Fetched outside the TrustedTpm package (E-232)",
+    "url": "https://sw-center.st.com/STSAFE/stsafetpmrsaint21.crt",
+    "fetched": "2026-12-16",
+    "check": "strict X.509, not self-issued, no DICE evidence, no problem under the verifier's issuer rules on the fetch date; issued by the stored anchor in `issued_by` (exact issuer name and signature)",
+    "issued_by": "physical/stmicro/STSAFE_RSA_Root_CA_02.cer",
+    "listed_sha256": "251f0c6199a14190f978dfd39a94fcd23674f99efb880ba2a1654d49af2b06a7",
+    "note": "fingerprint listed by loicsikidi/tpm-ca-certificates v0.11.2 (.tpm-intermediates.yaml, commit 39f742e1)"
+   }
   }
  ],
  "skipped_unparsable": []

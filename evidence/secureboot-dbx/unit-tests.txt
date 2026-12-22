@@ -1,0 +1,3 @@
+The whole unit-test suite after the change, merged with dev d2e1140; 2026-12-15, cloud container, Python 3.13.18.
+PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/ bench/tests/
+3658 passed, 63 skipped in 100.11s (0:01:40)

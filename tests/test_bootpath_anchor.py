@@ -505,8 +505,12 @@ def test_pcr9_labels_and_pcr8_initrd_are_recorded_from_the_genuine_vector():
     assert not measured.tgos_boot_path(uki, S.WK.shims).ok
 
 
-def test_initrd_parsing_handles_newc_and_later_commands():
-    assert measured._initrd_files(["initrd /a.img", "echo x", "initrd newc:early:/b.img /c.img"]) == ["/b.img", "/c.img"]
+def test_initrd_parsing_keeps_every_argument_of_the_last_command():
+    # KI-147 (E-245): a 'newc:NAME:PATH' component is kept as written (the kernel does not get PATH as its initrd), and an
+    # argument that starts with '-' is one more file (GRUB's 'initrd' takes no options); K-10 refuses both.
+    assert measured._initrd_files(["initrd /a.img", "echo x", "initrd newc:early:/b.img /c.img"]) == \
+        ["newc:early:/b.img", "/c.img"]
+    assert measured._initrd_files(["initrd /a.img -x"]) == ["/a.img", "-x"]
     assert measured._initrd_files(["insmod gzio"]) == []
 
 
@@ -562,7 +566,7 @@ def _tgos_runtime(vm: str) -> dict:
             "virtualization": "kvm"}
 
 
-@pytest.mark.parametrize("vm", ["tgos-dev-protected", "tgos-dev-general"])
+@pytest.mark.parametrize("vm", ["tgos-dev-protected", "tgos-dev-general", "tgos-0.1.8-protected", "tgos-0.1.8-general"])
 def test_genuine_tgos_vectors_are_on_the_accepted_path(vfy, vm):
     """The real TGOS image boots exactly shim -> GRUB 2.12-83.fc45 (allowlisted, data/reference/grub-allowlist.json)
     -> one kernel; GRUB enters the kernel through the handover protocol (no EFI-stub tag in PCR 9); the firmware's db
@@ -574,10 +578,11 @@ def test_genuine_tgos_vectors_are_on_the_accepted_path(vfy, vm):
     mb = measured.interpret(tcg.parse((d / "eventlog.bin").read_bytes()), bound_pcrs=set(REQUIRED_BOUND_PCRS))
     bp = measured.tgos_boot_path(mb, S.WK.shims)
     assert bp.ok and bp.grub.version == "2.12-83.fc45" and len(mb.boot_apps) == 3, (bp.problems, bp.consistency)
-    assert mb.anomalies == [] and mb.pcr9_foreign == [] and mb.kernel_image.endswith("/vmlinuz-7.3.5-ogc3.1.fc45.x86_64")
+    kernel = (d / "runtime.txt").read_text().splitlines()[0]          # 7.3.5-ogc3.1 (0.1.1 on the 0.1.6 base), 7.3.6-ogc4.1 (0.1.8)
+    assert mb.anomalies == [] and mb.pcr9_foreign == [] and mb.kernel_image.endswith(f"/vmlinuz-{kernel}")
     assert measured.ima_seal_params(mb.kernel_cmdline).all() == []
     res = S.appraise(vfy, vm, S.raw_log(vm), S.quoted_pcrs(vm), S.raw_ima(vm), runtime=_tgos_runtime(vm))
     c = S.by_id(res)
     assert res["boot"]["boot_seal"]["state"] == "ok" and c["K-1"]["status"] == PASS and c["MB-2"]["status"] == PASS, summary(res)
     assert "Fedora 45 grub2-efi-x64 2.12-83.fc45" in c["K-1"]["detail"] and "before shim's SbatLevel" in c["K-1"]["detail"]
-    assert S.state(res) == ("met_on_virtual_tpm" if vm == "tgos-dev-protected" else "not_met"), summary(res)
+    assert S.state(res) == ("met_on_virtual_tpm" if vm.endswith("-protected") else "not_met"), summary(res)

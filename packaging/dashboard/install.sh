@@ -7,9 +7,10 @@
 # environment (all optional):
 #   PREFIX           default /usr
 #   BINDIR           default $PREFIX/bin          -> tgos-dashboard (GUI launcher, runs unprivileged)
-#   LIBEXECDIR       default $PREFIX/libexec      -> tgos/tgos-dashboard-helper (root helper, used by the units)
+#   LIBEXECDIR       default $PREFIX/libexec      -> tgos/tgos-dashboard-helper (root helper, used by the units),
+#                                                    tgos/tgos-dashboard-trigger (pkexec helper that starts the units)
 #   UNITDIR          default $PREFIX/lib/systemd/system
-#   SYSCONFDIR       default /etc                  -> xdg/autostart/org.tgos.LoginNotice.desktop
+#   SYSCONFDIR       default /etc                  -> xdg/autostart/org.tgos.LoginNotice.desktop, org.tgos.UpdateNotice.desktop
 #   PYTHON           default /usr/bin/python3
 #   TGOS_PYTHONPATH  directory that contains the `tgos` package, if it is not in $PYTHON's site-packages
 #                    (the launchers also probe /usr/lib/tgos/src, /usr/share/tgos/src, /usr/local/lib/tgos/src)
@@ -47,6 +48,9 @@ install -D -m 0644 "$HERE/org.tgos.Dashboard.svg" "$DESTDIR$PREFIX/share/icons/h
 # One notice at the login if this start does not meet the requirements (tgos-dashboard --login-notice; E-135, D-062). A
 # user switches it off in the desktop's autostart settings, which hide it for that user only.
 install -D -m 0644 "$HERE/org.tgos.LoginNotice.desktop" "$DESTDIR$SYSCONFDIR/xdg/autostart/org.tgos.LoginNotice.desktop"
+# One notice at the login if greenboot took an update back at this start, or GRUB started the previous version instead of it
+# (tgos-dashboard --update-notice; E-222, D-110). Switched off the same way.
+install -D -m 0644 "$HERE/org.tgos.UpdateNotice.desktop" "$DESTDIR$SYSCONFDIR/xdg/autostart/org.tgos.UpdateNotice.desktop"
 subst "$HERE/launcher.py.in" "$DESTDIR$BINDIR/tgos-dashboard" 0755
 sed -i -e 's|@MODULE@|tgos.dashboard.__main__|' "$DESTDIR$BINDIR/tgos-dashboard"
 
@@ -55,14 +59,19 @@ subst "$HERE/launcher.py.in" "$DESTDIR$LIBEXECDIR/tgos/tgos-dashboard-helper" 07
 sed -i -e 's|@MODULE@|tgos.dashboard.helper|' "$DESTDIR$LIBEXECDIR/tgos/tgos-dashboard-helper"
 subst "$HERE/tgos-status.service" "$DESTDIR$UNITDIR/tgos-status.service" 0644
 subst "$HERE/tgos-attest.service" "$DESTDIR$UNITDIR/tgos-attest.service" 0644
-install -d -m 0755 "$DESTDIR$UNITDIR/multi-user.target.wants"
-ln -sfn ../tgos-status.service "$DESTDIR$UNITDIR/multi-user.target.wants/tgos-status.service"
+for target in multi-user suspend hibernate hybrid-sleep suspend-then-hibernate; do      # as [Install] of the unit says
+  install -d -m 0755 "$DESTDIR$UNITDIR/$target.target.wants"
+  ln -sfn ../tgos-status.service "$DESTDIR$UNITDIR/$target.target.wants/tgos-status.service"
+done
 install -D -m 0644 "$HERE/80-tgos-dashboard.preset" "$DESTDIR$PREFIX/lib/systemd/system-preset/80-tgos-dashboard.preset"
 install -D -m 0644 "$HERE/tgos-dashboard.tmpfiles" "$DESTDIR$PREFIX/lib/tmpfiles.d/tgos-dashboard.conf"
 
-# polkit: pkexec action for the tgos CLI (admin auth, as polkit's default) + rule for the two units
+# polkit: pkexec of the tgos CLI (admin auth, as polkit's default) and of the trigger, which starts the two units for the
+# active local user without a password (D-073). No rule for systemd's manage-units: it cannot see the job mode (KI-95).
+# The dashboard runs the trigger at /usr/libexec/tgos (tgos.dashboard.actions.TRIGGER); with another LIBEXECDIR it falls back
+# to pkexec of the tgos CLI.
+subst "$HERE/tgos-dashboard-trigger" "$DESTDIR$LIBEXECDIR/tgos/tgos-dashboard-trigger" 0755
 subst "$HERE/org.tgos.dashboard.policy" "$DESTDIR$PREFIX/share/polkit-1/actions/org.tgos.dashboard.policy" 0644
-install -D -m 0644 "$HERE/50-tgos-dashboard.rules" "$DESTDIR$PREFIX/share/polkit-1/rules.d/50-tgos-dashboard.rules"
 
 # Documentation and configuration template
 install -D -m 0644 "$HERE/README.md" "$DESTDIR$PREFIX/share/doc/tgos-dashboard/README.md"

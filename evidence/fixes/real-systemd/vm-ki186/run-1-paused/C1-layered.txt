@@ -1,0 +1,12 @@
+hello-2.12.3-2.fc45.x86_64
+State: idle
+Deployments:
+● ostree-image-signed:docker://registry.tgos.lab:5000/tgos:devcb3eb86
+                   Digest: sha256:8d5ac94c33f69eb0c3578e96ce12cdc69b90cb4cced4ee52cf2cebc0b970f997
+                  Version: 45.20261207-tgos.0.1.8 (2026-12-07T04:43:55Z)
+          LayeredPackages: hello
+
+  ostree-image-signed:docker://registry.tgos.lab:5000/tgos:devcb3eb86
+                   Digest: sha256:8d5ac94c33f69eb0c3578e96ce12cdc69b90cb4cced4ee52cf2cebc0b970f997
+                  Version: 45.20261207-tgos.0.1.8 (2026-12-07T04:43:55Z)
+the older deployment (with the package): c887ba23a44b643c2f1f1ce55ecd66de4a4c677080032ebc4430a37ce1459c27

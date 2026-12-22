@@ -3,7 +3,8 @@ Description=TGOS platform status snapshot (policy engine, for the security dashb
 Documentation=file:///usr/share/doc/tgos-dashboard/README.md
 # Runs `tgos status --json` (tgos.status.collectors + tgos.policy.checks) as root and writes
 # /run/tgos/status.json (0644) for the unprivileged dashboard. Started at boot and on demand
-# (`systemctl start tgos-status.service`; a polkit rule lets the active local user do that).
+# (the dashboard runs `pkexec /usr/libexec/tgos/tgos-dashboard-trigger status`, which the active local user may run
+# without a password, D-073).
 # The boot snapshot waits for the end of the boot splash (review DV-R07): plymouthd starts in the
 # initrd, before Protected Gaming Mode drops CAP_SYS_RAWIO, and keeps that capability until it exits.
 # PM-2 fails while it runs, so a snapshot taken earlier showed every honest boot as not met.
@@ -18,6 +19,9 @@ Documentation=file:///usr/share/doc/tgos-dashboard/README.md
 # this one is multi-user.target, which waits for both plymouth units in any case. The ordering is void
 # if plymouth is not installed, and both units finish at once if it is disabled (plymouth.enable=0).
 After=local-fs.target tpm2.target plymouth-quit.service plymouth-quit-wait.service
+# Once more after every sleep (KI-206): suspend.target and the others are reached when the PC is awake again, and pull this unit in.
+# While it slept, the PC was out of the system's sight, and a snapshot from before a short sleep would still count as fresh.
+After=suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target
 StartLimitIntervalSec=60
 StartLimitBurst=10
 
@@ -51,4 +55,4 @@ DevicePolicy=closed
 DeviceAllow=/dev/tpmrm0 rw
 
 [Install]
-WantedBy=multi-user.target
+WantedBy=multi-user.target suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target

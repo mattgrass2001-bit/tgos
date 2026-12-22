@@ -1,0 +1,15 @@
+files: /tmp/after-sleep.FRjqsD
+7983.81 check: status --output /run/tgos/status.json
+7983.86 suspend: asleep
+7986.87 suspend: awake
+7986.92 check: status --output /run/tgos/status.json
+7988.91 hibernate: asleep
+7991.92 hibernate: awake
+7991.97 check: status --output /run/tgos/status.json
+7993.96 hybrid-sleep: asleep
+7996.96 hybrid-sleep: awake
+7997.02 check: status --output /run/tgos/status.json
+7999.00 suspend-then-hibernate: asleep
+8002.01 suspend-then-hibernate: awake
+8002.06 check: status --output /run/tgos/status.json
+failed units: 

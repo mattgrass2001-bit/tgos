@@ -1,0 +1,138 @@
+From 520979629c8b407c6cf8c30a3b20d907752384ec Mon Sep 17 00:00:00 2001
+From: TGOS draft <draft@invalid>
+Date: Tue, 15 Dec 2026 12:51:01 +0000
+Subject: [RFC PATCH 2/3] iommu: Refuse identity default domains through sysfs
+ under lockdown
+
+Since v5.11 a privileged user can change the default domain type of an
+IOMMU group by writing to /sys/kernel/iommu_groups/<grp_id>/type, once
+no driver is bound to its devices. Writing "identity" turns translation
+off for the group: its devices can then DMA to any physical address,
+kernel text and data included. The ABI document calls this "Maximum
+performance but zero protection". The write needs CAP_SYS_ADMIN and
+CAP_SYS_RAWIO, but no lockdown check applies, so root can undo the
+DMA protection on a kernel that is locked down to keep root from
+modifying it.
+
+Add a lockdown reason, LOCKDOWN_UNRESTRICTED_DMA, in the integrity
+class, and ask security_locked_down() before a group is switched to
+"identity". "DMA" and "DMA-FQ" keep translation on and stay allowed.
+"auto" stays allowed too: it selects the type that the group gets at
+boot, which is also what a remove and rescan of its devices gives.
+
+The LSM is asked before capable(), so that a refused request does not
+set PF_SUPERPRIV, as asked for in review of an earlier lockdown patch
+for VFIO. So under lockdown a write of "identity" fails with EPERM
+whatever the caller's capabilities; the other error codes do not
+change, and an unknown string still gets EACCES from a caller without
+the capabilities.
+
+The name is generic on purpose: the same review suggested that VFIO's
+no-IOMMU mode, another way for user space to get unrestricted DMA,
+could share one reason. This patch does not gate that mode.
+
+An AI coding assistant (Anthropic's Claude Opus 5.5) wrote this patch
+and its changelog. It was built for x86_64 and tested only in QEMU
+with an emulated Intel IOMMU; see the cover letter.
+
+Link: https://lore.kernel.org/kvm/20210506155004.7e214d8f@redhat.com/
+---
+ .../ABI/testing/sysfs-kernel-iommu_groups     |  4 +++
+ drivers/iommu/iommu.c                         | 26 ++++++++++++++-----
+ include/linux/security.h                      |  1 +
+ security/security.c                           |  1 +
+ 4 files changed, 26 insertions(+), 6 deletions(-)
+
+diff --git a/Documentation/ABI/testing/sysfs-kernel-iommu_groups b/Documentation/ABI/testing/sysfs-kernel-iommu_groups
+index a42d4383d..59031920c 100644
+--- a/Documentation/ABI/testing/sysfs-kernel-iommu_groups
++++ b/Documentation/ABI/testing/sysfs-kernel-iommu_groups
+@@ -51,6 +51,10 @@ Description:	/sys/kernel/iommu_groups/<grp_id>/type shows the type of default
+ 		auto      Change to the type the device was booted with.
+ 		========  ======================================================
+ 
++		When the kernel is locked down in integrity mode, a write of
++		"identity" fails with EPERM (lockdown reason "unrestricted
++		device DMA"). The other values are still accepted.
++
+ 		The default domain type of a group may be modified only when
+ 
+ 		- The device in the group is not bound to any device driver.
+diff --git a/drivers/iommu/iommu.c b/drivers/iommu/iommu.c
+index 9ce43ec35..b5c0d07c1 100644
+--- a/drivers/iommu/iommu.c
++++ b/drivers/iommu/iommu.c
+@@ -32,6 +32,7 @@
+ #include <linux/cdx/cdx_bus.h>
+ #include <trace/events/iommu.h>
+ #include <linux/sched/mm.h>
++#include <linux/security.h>
+ #include <linux/msi.h>
+ #include <uapi/linux/iommufd.h>
+ #include <linux/generic_pt/iommu.h>
+@@ -3256,12 +3257,6 @@ static ssize_t iommu_group_store_type(struct iommu_group *group,
+ 	struct group_device *gdev;
+ 	int ret, req_type;
+ 
+-	if (!capable(CAP_SYS_ADMIN) || !capable(CAP_SYS_RAWIO))
+-		return -EACCES;
+-
+-	if (WARN_ON(!group) || !group->default_domain)
+-		return -EINVAL;
+-
+ 	if (sysfs_streq(buf, "identity"))
+ 		req_type = IOMMU_DOMAIN_IDENTITY;
+ 	else if (sysfs_streq(buf, "DMA"))
+@@ -3271,6 +3266,25 @@ static ssize_t iommu_group_store_type(struct iommu_group *group,
+ 	else if (sysfs_streq(buf, "auto"))
+ 		req_type = 0;
+ 	else
++		req_type = -1;
++
++	/*
++	 * An identity domain lets the devices of the group reach all of
++	 * memory, kernel memory included. Ask the LSMs before capable(), so
++	 * that a refused request does not mark the task as having used its
++	 * privilege. "auto" is not refused: it selects the type that the
++	 * group would get at boot or when its devices are probed again.
++	 */
++	if (req_type == IOMMU_DOMAIN_IDENTITY) {
++		ret = security_locked_down(LOCKDOWN_UNRESTRICTED_DMA);
++		if (ret)
++			return ret;
++	}
++
++	if (!capable(CAP_SYS_ADMIN) || !capable(CAP_SYS_RAWIO))
++		return -EACCES;
++
++	if (WARN_ON(!group) || !group->default_domain || req_type < 0)
+ 		return -EINVAL;
+ 
+ 	mutex_lock(&group->mutex);
+diff --git a/include/linux/security.h b/include/linux/security.h
+index 40831fab5..abca3b131 100644
+--- a/include/linux/security.h
++++ b/include/linux/security.h
+@@ -148,6 +148,7 @@ enum lockdown_reason {
+ 	LOCKDOWN_DBG_WRITE_KERNEL,
+ 	LOCKDOWN_RTAS_ERROR_INJECTION,
+ 	LOCKDOWN_XEN_USER_ACTIONS,
++	LOCKDOWN_UNRESTRICTED_DMA,
+ 	LOCKDOWN_INTEGRITY_MAX,
+ 	LOCKDOWN_KCORE,
+ 	LOCKDOWN_KPROBES,
+diff --git a/security/security.c b/security/security.c
+index c50f833d5..c6a290215 100644
+--- a/security/security.c
++++ b/security/security.c
+@@ -63,6 +63,7 @@ const char *const lockdown_reasons[LOCKDOWN_CONFIDENTIALITY_MAX + 1] = {
+ 	[LOCKDOWN_DBG_WRITE_KERNEL] = "use of kgdb/kdb to write kernel RAM",
+ 	[LOCKDOWN_RTAS_ERROR_INJECTION] = "RTAS error injection",
+ 	[LOCKDOWN_XEN_USER_ACTIONS] = "Xen guest user action",
++	[LOCKDOWN_UNRESTRICTED_DMA] = "unrestricted device DMA",
+ 	[LOCKDOWN_INTEGRITY_MAX] = "integrity",
+ 	[LOCKDOWN_KCORE] = "/proc/kcore access",
+ 	[LOCKDOWN_KPROBES] = "use of kprobes",
+-- 
+2.43.0
+

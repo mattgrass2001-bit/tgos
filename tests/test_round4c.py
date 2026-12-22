@@ -1,7 +1,8 @@
 """Round 4c, fix engineer: the work list of evidence/fixes/round4c/lead-brief.md - D4BP-1..7, S4B-1 and COVER.
 
 Genuine data and method as in round 4b: the real TGOS 0.1.1 Protected Gaming Mode vector (tests/vectors/tgos-dev-protected,
-OVMF Secure Boot + swtpm => VIRTUAL) re-measured as GRUB measures an edited entry and appraised by the REAL Verifier (only the
+OVMF Secure Boot + swtpm => VIRTUAL) and, review RV18-5, the real TGOS 0.1.8 one (tests/vectors/tgos-0.1.8-protected; the three
+tests that appraise a protected vector run on both, ids 0.1.1 and 0.1.8) re-measured as GRUB measures an edited entry and appraised by the REAL Verifier (only the
 TPM key handling is simulated, test_ima_seal.SimTPM), and the genuine fc45-generic GRUB vector with GRUB's PCR 8 measurements
 redone for any argv (test_cmdline_semantics). Every regression test here FAILS on /srv/tgos-lab/snap/pre-r4c-20261207 and PASSES
 now (evidence/fixes/round4c/engineer/counterfactual.txt); the tests marked [control] guard honest configurations and pass on both.
@@ -36,6 +37,14 @@ PROTECTED = cs.STOCK_ARGV + cs.PROTECTED
 GENERAL = cs.STOCK_ARGV + cs.without("tgos.mode")
 FIX = Path(__file__).resolve().parent / "fixtures" / "kernel"
 KERNELS = Path("/srv/tgos-lab/kernels")                 # RELEASE/{vmlinux,vmlinuz,System.map} of the TGOS kernels, taken from the base images (lab-local; COVER regen)
+
+
+@pytest.fixture(params=[pytest.param("tgos-dev-protected", id="0.1.1"), pytest.param("tgos-0.1.8-protected", id="0.1.8")])
+def vector(request, monkeypatch):
+    """Point test_verdict_r4's helpers (remeasure, runtime_txt, appraise_vector) at one genuine protected vector."""
+    monkeypatch.setattr(R, "VM", request.param)
+    monkeypatch.setattr(R, "VEC", S.VEC / request.param)
+    return request.param
 
 
 def counted(argv: list[str]) -> list[str]:
@@ -75,7 +84,7 @@ def test_d4bp1_amd_sha_check_is_an_x86_word_quoting_and_dashes_do_not_hide_it():
         assert any(f.startswith("microcode.amd_sha_check=off: switches") for f in g), (line, g)
 
 
-def test_d4bp1_through_the_real_verifier_on_the_genuine_protected_line(harness):  # noqa: F811
+def test_d4bp1_through_the_real_verifier_on_the_genuine_protected_line(harness, vector):  # noqa: F811
     res = R.appraise_vector(harness, "microcode.amd_sha_check=off")
     c, v = S.by_id(res), R.verdict(res)
     assert res["boot"]["boot_seal"]["state"] == "ok"            # an honest, sealed boot of that line
@@ -121,7 +130,7 @@ def test_d4bp6_not_judged_off_protected_lines(word):
     assert counted(GENERAL + [word]) == [], word
 
 
-def test_d4bp6_through_the_real_verifier(harness):  # noqa: F811
+def test_d4bp6_through_the_real_verifier(harness, vector):  # noqa: F811
     extra = "systemd.pull=tar,sysext,verify=no,runtime=yes:x:http://192.0.2.1/x.tar"
     res = R.appraise_vector(harness, extra, runtime=dict(R.runtime_txt(extra), **P.enforcement_ok(R.remeasure(extra)[3])))
     c, v = S.by_id(res), R.verdict(res)
@@ -445,7 +454,7 @@ def test_cover_early_words_fixture_matches_the_kernel(fixture):
 
 
 # === the genuine vectors keep their verdicts (every line of the brief: 'the genuine vectors keep their verdicts') ======
-def test_genuine_protected_vector_still_met(harness):  # noqa: F811
+def test_genuine_protected_vector_still_met(harness, vector):  # noqa: F811
     res = R.appraise_vector(harness)                            # the genuine protected line, honest enforcement facts
     assert R.verdict(res)["state"] == "met_on_virtual_tpm", R.verdict(res)
 

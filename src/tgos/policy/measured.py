@@ -92,16 +92,28 @@ Audit 2026-12-15 (evidence/audit-2026-12-15/fixes/policy.md):
   * Independent review, second round. RP-1: a configuration event for a variable outside PCR7_CONFIGURATION, a
     missing PCR 7 separator, and shim's SbatLevel before the separator are unexplained too. RP-2: subjects and issuers
     are cut to TEXT_LIMIT characters.
+
+Microsoft's dbx list (D-078, E-155): every PCR 2 and PCR 4 extension whose SHA-256 digest is the Authenticode hash of a
+program that Microsoft revoked for 64-bit x86 PCs (DBX_REVOKED, built from tgos.status.dbxlist: X64 and X64_OPTIONAL)
+is recorded in MeasuredBoot.dbx_revoked, whatever its logged type, and tgos_boot_path() makes each one a problem (K-1
+fails; MB-2 too on a GRUB boot). The PC's own dbx is not read for this: a stale or empty dbx lets a revoked program run.
+The appraiser's copy of the list decides (a verifier's, not the attester's), and an empty copy fails closed.
+Independent review (RX-4): K-1 names each revoked digest once, with its first event and how many events carry it, at most
+DBX_NAMED of them, and counts the rest; the logged device path is cut to TEXT_LIMIT characters. One problem stays for any
+number of hits, so the verdict still fails.
 """
 from __future__ import annotations
 
+import datetime as _dt
 import hashlib
 import json
 import re
-from dataclasses import dataclass, field
+import unicodedata
+from dataclasses import dataclass, field, replace
 from pathlib import Path, PureWindowsPath
 
 from ..eventlog import tcg, uefi
+from ..status import dbxlist, sbcerts
 from ..tpm.ekcert import load_certificate
 from . import cmdline as kcmd
 
@@ -129,6 +141,41 @@ class BootApp:
     sha256: str            # TPM-bound: the image's Authenticode SHA-256
     index: int = 0
     type_name: str = ""    # logged event type: display only, NOT covered by the digest
+
+
+# Microsoft's revocations in dbx for 64-bit x86 PCs (D-078): Authenticode SHA-256 -> (its table in tgos.status.dbxlist,
+# the date Microsoft added it). Both tables count: X64, what Microsoft's signed dbx updates carry, and X64_OPTIONAL
+# (Windows boot managers signed under PCA 2011 and three GRUB files), which they leave out; TGOS's boot path needs none
+# of them. Read at each appraisal, so the appraiser's own copy decides: a verifier judges with the list of its version.
+DBX_REVOKED: dict[str, tuple[str, str]] = {
+    **{h.lower(): ("X64", d) for d, hashes in dbxlist.X64.items() for h in hashes},
+    **{h.lower(): ("X64_OPTIONAL", d) for d, hashes in dbxlist.X64_OPTIONAL.items() for h in hashes},
+}
+# Firmware extends PCR 4 with each boot application's Authenticode SHA-256 and PCR 2 with each driver's that it loads
+# from an option ROM or a Driver#### entry (TCG PC Client PFP); shim extends PCR 4 with each image it verifies.
+DBX_PCRS = (2, 4)
+# D-107: the firmware-log PCRs whose events the policy reads - facts from PCR 4, 7, 8, 9 and 14, the dbx check from
+# PCR 2 and 4 (D-078). From PCR 0, 1, 3, 5 and 6 it reads only three facts, all of which fail MB-2 or K-1: an error
+# separator, a second separator, an event that contradicts its digest (separator_errors, anomalies, unbound_events).
+# A log that replays these PCRs, but not all of PCR 0-9 and 14, still fails MB-1; if IMA's boot_aggregate equals the
+# TPM's own PCR 0-9 the other checks are judged, and MB-2 and K-1 can at best be unknown (policy/checks.py,
+# gap_excused, GAP_UNPROVABLE; independent review RG-1).
+POLICY_PCRS = (2, 4, 7, 8, 9, 14)
+# Distinct revoked digests that K-1's detail and evidence name, each once (independent review RX-4: one text per event made
+# 20,000 appended events 33 MB of checks); the rest are counted. The verdict does not depend on it.
+DBX_NAMED = 8
+
+
+@dataclass
+class RevokedImage:
+    """A PCR 2 or PCR 4 extension whose SHA-256 digest is on Microsoft's dbx list (D-078)."""
+    pcr: int
+    index: int
+    sha256: str            # TPM-bound: the digest that was extended
+    table: str             # X64 | X64_OPTIONAL
+    added: str             # the date Microsoft added it
+    path: str = ""         # display only, NOT covered by the digest
+    type_name: str = ""    # display only, NOT covered by the digest
 
 
 # Fixed PCR 4 measurements that are not applications (TCG PC Client PFP): EV_EFI_ACTION / EV_ACTION strings and the
@@ -172,6 +219,12 @@ PCR7_CONFIGURATION = frozenset({"SecureBoot", "PK", "KEK", "db", "dbx", "dbt", "
 # Audit review RP-2: a certificate's subject or issuer can be as long as the certificate, and SB-2, SB-3, K-1 and the
 # signed result name it. Longer texts are cut to this many characters, and say how long they were.
 TEXT_LIMIT = 256
+# KI-112: per-event lists in MB-2's and K-1's detail and evidence name at most LISTED_NAMED kinds of text, each cut to
+# ITEM_LIMIT characters (named()); 20,000 appended firmware actions made 19 MB of checks before. The verdict reads the
+# whole lists.
+LISTED_NAMED = 20
+ITEM_LIMIT = 1024
+_EVENT_NUMBER = re.compile(r"#\d+")
 MOK_MEASUREMENTS = ("MokList", "MokListX", "MokListTrusted")     # shim's PCR 14 order (mok.c mok_state_variable_data)
 # Round 4b (M1). shim 15.6+ (every listed 15.8/16.1 build) logs its MokPolicy variable into PCR 14 directly after
 # MokListTrusted when the variable exists (mok.c: MOK_MIRROR_DELETE_FIRST | MOK_VARIABLE_LOG, .pcr = 14; tpm_log_event:
@@ -182,10 +235,92 @@ MOK_POLICY = "MokPolicy"
 MOK_POLICY_REQUIRE_NX = 0x01
 _MOK_POLICY_BY_DIGEST = {hashlib.sha256(bytes([v])).digest(): v for v in range(256) if not v & ~MOK_POLICY_REQUIRE_NX}
 GRUB_KERNEL_LOADS = {"linux", "linuxefi", "linux16"}
+
+# Audit B4-1 and review RA4-1 (fourth audit, 2026-12-16; D-124), read in Fedora 45's GRUB (rhboot fedora-45): words of a
+# measured GRUB command that open a way to read files, or to run commands, without a PCR 8 measurement.
+# - 'gfxterm': the only terminal with a full-screen menu (term/gfxterm.c sets .fullscreen); with it and the variable
+#   'theme', normal/menu.c menu_init() calls gfxmenu, which opens the theme file (gfxmenu/theme_loader.c) on every draw.
+# - 'normal_exit': the one command that ends normal mode (normal/main.c); kern/main.c then runs rescue mode, whose parser
+#   (kern/rescue_parser.c) runs commands without grub_verify_string(): there 'terminal_output gfxterm', 'load_env -f F'
+#   (F measured into PCR 9) and 'boot' leave nothing in PCR 8.
+UNMEASURED_PATH_WORDS = frozenset({"gfxterm", "normal_exit"})
 GRUB_INITRD_LOADS = {"initrd", "initrdefi", "initrd16"}
 GRUB_FOREIGN_BOOTS = {"chainloader", "exit", "multiboot", "multiboot2", "appleloader", "kfreebsd", "knetbsd",
                       "kopenbsd", "legacy_kernel", "xnu_kernel", "xnu_kernel64"}
 # Linux EFI stub tagged events (drivers/firmware/efi/libstub/efi-stub-helper.c, PCR 9)
+# E-235, D-117 (PKfail): a platform key that is a known test key. The rule is fwupd's Uefi.Pk test
+# (plugins/uefi-boot/fu-uefi-boot-pk-device.c at fwupd c2466cbc): "DO NOT TRUST" or "DO NOT SHIP" in the subject or the
+# issuer of a PK certificate, or AMI's test key by the SHA-1 of the entry's data after its owner GUID (what fwupd hashes).
+# TGOS matches the words in any case of their ASCII letters (fwupd: as written), and in the raw bytes of an entry the
+# library cannot read as a certificate (a UTF-16 name there is missed). SB-1
+# shows a finding as a WARN; the verdict does not change (D-117).
+PK_TEST_KEY_SHA1 = {"a773113bafaf5129aa83fd0912e95da4fa555f91": "AMI's test platform key (fwupd's list)"}
+PK_TEST_KEY_WORDS = ("DO NOT TRUST", "DO NOT SHIP")
+PK_MAX_ENTRIES = 16        # a PK holds one entry (UEFI 2.10, 32.3.1); more is read as "not checked", never as a finding
+PK_TEXT_LIMIT = 160
+
+
+# E-472 (KI-260): bootupd 0.3.2 refuses to update the boot loader while Secure Boot is on and db lacks Microsoft UEFI CA 2023.
+# SB-5 says so where its advice is to update the boot loader. A certificate counts by its exact DER bytes, as sbcerts counts it
+# (D-080: bytes after the DER certificate in an entry, which some firmware adds, are left out). bootupd compares the list's
+# entries with the certificate (src/secureboot.rs); whether its parser leaves such bytes out too was not checked (review RB472-8).
+UEFI_CA_2023_SHA256 = sbcerts.BY_ID["uefi-2023"].cert_sha256
+DB_MAX_ENTRIES = uefi.MAX_SIGNATURE_ENTRIES
+DB_TEXT_LIMIT = 160
+
+
+def db_holds_uefi_ca_2023(data: bytes) -> tuple[bool | None, str]:
+    """(whether db's contents, the digest-bound data of its PCR 7 configuration event, hold Microsoft UEFI CA 2023, why they
+    could not be read). (None, reason) when they could not be read; an empty db holds nothing (False)."""
+    if not data:
+        return False, ""
+    try:
+        lists = uefi.parse_signature_lists(data, DB_MAX_ENTRIES)
+    except uefi.SignatureListTooLong:
+        return None, f"it holds more than the {DB_MAX_ENTRIES} entries TGOS reads in a signature database"
+    except uefi.UEFIParseError as e:
+        return None, cut(f"it is not a valid signature list ({e})", DB_TEXT_LIMIT)
+    return any(sbcerts.microsoft_cert(sl, entry) is sbcerts.BY_ID["uefi-2023"] for sl in lists for entry in sl.entries), ""
+
+
+def pk_test_key(data: bytes) -> tuple[str, str]:
+    """Read the PK's contents, the digest-bound data of its PCR 7 configuration event. Returns (finding, not_read):
+    `finding` says which entry is a known test key and why; `not_read` says why the contents could not be read, so no
+    test was made. Both empty: read, and no entry is a known test key."""
+    try:
+        lists = uefi.parse_signature_lists(data, PK_MAX_ENTRIES)
+    except uefi.SignatureListTooLong:
+        return "", f"it holds more than the {PK_MAX_ENTRIES} entries TGOS reads in a platform key"
+    except uefi.UEFIParseError as e:
+        return "", cut(f"it is not a valid signature list ({e})", PK_TEXT_LIMIT)
+    n = 0
+    for sl in lists:
+        for entry in sl.entries:
+            n += 1
+            sha1 = hashlib.sha1(entry.data).hexdigest()
+            if sha1 in PK_TEST_KEY_SHA1:
+                return f"entry {n} is {PK_TEST_KEY_SHA1[sha1]} (SHA-1 {sha1})", ""
+            if sl.type != "x509":
+                continue
+            try:
+                cert = load_certificate(entry.data)
+                names = (("subject", cert.subject.rfc4514_string()), ("issuer", cert.issuer.rfc4514_string()))
+            except Exception:  # noqa: BLE001 - not readable as a certificate: its bytes are searched, and not shown
+                names = (("bytes", entry.data.decode("latin-1")),)
+            for where, text in names:
+                # ASCII letters only are upper-cased: Unicode case rules would turn other letters into these words
+                upper = "".join(ch.upper() if ch.isascii() else "?" for ch in text)
+                for word in PK_TEST_KEY_WORDS:
+                    if word not in upper:
+                        continue
+                    if where == "bytes":
+                        return f"entry {n} is not a readable certificate and its bytes contain '{word}'", ""
+                    # The name is the PK maker's text: control characters (terminal escapes, line breaks) are not shown
+                    shown = "".join(ch if ch.isprintable() else "?" for ch in text)
+                    return cut(f"entry {n}'s {where} contains '{word}': {shown}", PK_TEXT_LIMIT), ""
+    return "", ""
+
+
 STUB_TAGS = {tcg.LINUX_LOAD_OPTIONS_EVENT_TAG: "Linux EFI stub 'LOADED_IMAGE::LoadOptions'",
              tcg.LINUX_INITRD_EVENT_TAG: "Linux EFI stub 'Linux initrd'"}
 
@@ -195,8 +330,12 @@ class MeasuredBoot:
     secure_boot: bool | None = None
     secure_boot_raw: bytes | None = None
     pk_present: bool = False
+    pk_test_key: str = ""                     # E-235: why the PK is a known test key (PKfail); "" when it is not one
+    pk_unread: str = ""                       # E-235: why the PK's contents could not be read for that test
     kek_present: bool = False
     db_present: bool = False
+    db_uefi_ca_2023: bool | None = None       # E-472: db holds Microsoft UEFI CA 2023, by its exact bytes (D-080); None: not read
+    db_unread: str = ""                       # E-472: why db's contents were not read for that
     dbx_present: bool = False
     authorities: list[Authority] = field(default_factory=list)
     sbat_level: str = ""
@@ -206,9 +345,21 @@ class MeasuredBoot:
     kernel_cmdline_events: int = 0            # PCR 8 bodies that are (or look like) a kernel command line
     kernel_loads: int = 0                     # GRUB 'linux' commands measured in PCR 8
     kernel_image: str = ""                    # image argument of the paired GRUB 'linux' command (digest-bound)
-    initrd_images: list[str] = field(default_factory=list)   # files of the GRUB 'initrd' command after it (digest-bound)
+    initrd_images: list[str] = field(default_factory=list)   # arguments of the GRUB 'initrd' command after it, verbatim
+                                                             # (digest-bound; KI-147: none is dropped or unwrapped)
+    # KI-147: the GRUB commands measured in PCR 8 after the paired kernel command line, in order (None for a measurement
+    # whose string is unknown). K-10 requires exactly one, the 'initrd' command (bootfiles.initrd_command_problem).
+    after_kernel_commands: list[str | None] = field(default_factory=list)
+    # Audit B4-1 and review RA4-1 (2026-12-16, fourth audit; D-124): GRUB commands in PCR 8, anywhere, with a word of
+    # UNMEASURED_PATH_WORDS ('#<index> <command>'): a way for GRUB to read files, or run commands, that PCR 8 does not
+    # show, so K-10 cannot tell which command read the files after the kernel (bootfiles.unmeasured_path_problem).
+    unmeasured_paths: list[str] = field(default_factory=list)
     grub_files: list[tuple[str, str]] = field(default_factory=list)   # (path, sha256) measured into PCR 9
     pcr9_foreign: list[str] = field(default_factory=list)    # PCR 9 events GRUB never logs (EFI-stub tags); labels only
+    # D-106 (K-10): (event index, SHA-256 hex) of every PCR 9 extension in log order, whatever its logged type: what
+    # replay binds. Empty when PCR 9 is not among the bound PCRs.
+    pcr9_digests: list[tuple[int, str]] = field(default_factory=list)
+    bound_pcrs: frozenset[int] | None = None  # interpret()'s `bound_pcrs` (None: no binding was asked for)
     uki_sections: list[str] = field(default_factory=list)
     mok_event_digests: dict[str, str] = field(default_factory=dict)  # MokList/MokListX/MokListTrusted -> sha256
     separator_errors: list[int] = field(default_factory=list)
@@ -235,12 +386,30 @@ class MeasuredBoot:
     # not logged). Informational only: PCR 14 is outside the IMA seal and its labels are not digest-bound, so a value
     # here never makes a check pass.
     mok_policy: int | None = None
+    # D-078: PCR 2 and PCR 4 extensions whose digest is on Microsoft's dbx list (DBX_REVOKED), in log order.
+    dbx_revoked: list[RevokedImage] = field(default_factory=list)
 
 
 def cut(text: str, limit: int = TEXT_LIMIT) -> str:
     """`text`, or its first `limit` characters and its length (audit review RP-2). Display text only: no decision reads
     a subject or an issuer; keys are matched by the SHA-256 of their public key."""
     return text if len(text) <= limit else f"{text[:limit]}… [{len(text)} characters]"
+
+
+def named(items, what: str, limit: int = LISTED_NAMED) -> list[str]:
+    """A list of per-event texts as a check's detail or evidence shows it (KI-112): texts that differ only in their event
+    numbers (`#123`) are one kind, named once by its first text with the number of the others; at most `limit` kinds are
+    named, each cut to ITEM_LIMIT characters, and one more item counts the events of the rest. Display only: every
+    decision reads the whole list, so any number of events still fails."""
+    kinds: dict[str, list] = {}
+    for text in items:
+        kinds.setdefault(_EVENT_NUMBER.sub("#", text), [text, 0])[1] += 1
+    groups = list(kinds.values())
+    out = [cut(text, ITEM_LIMIT) + (f" (and {n - 1:,} more like it)" if n > 1 else "") for text, n in groups[:limit]]
+    rest = sum(n for _, n in groups[limit:])
+    if rest:
+        out.append(f"and {rest:,} more {what} of {len(groups) - limit:,} other kind(s)")
+    return out
 
 
 def _cert_authority(name: str, data: bytes) -> Authority:
@@ -289,6 +458,7 @@ def interpret(log: tcg.EventLog, bound_pcrs: set[int] | None = None, shims=None)
     reported (FF3-6), and whether the build that ran logs MokPolicy into PCR 14 (M1: a property of the binary its digest
     names); K-1 and tgos_boot_path() judge the first stage with the caller's own allowlist."""
     mb = MeasuredBoot()
+    mb.bound_pcrs = None if bound_pcrs is None else frozenset(bound_pcrs)
     mismatched = tcg.check_all(log)
     mb.unbound_events = [f"#{e.index} PCR{e.pcr} {e.type_name}" for e in mismatched]
     bad = {e.index for e in mismatched}
@@ -298,6 +468,10 @@ def interpret(log: tcg.EventLog, bound_pcrs: set[int] | None = None, shims=None)
     seen_config: set[str] = set()
     seen_spdm_policy: set[str] = set()
     for ev in log.events:
+        # D-106: PCR 9's digest sequence as replay extends it (every type but EV_NO_ACTION), before any label is read
+        if ev.pcr == 9 and ev.type != tcg.EV_NO_ACTION and (bound_pcrs is None or 9 in bound_pcrs):
+            d = ev.digests.get("sha256")
+            mb.pcr9_digests.append((ev.index, d.hex() if isinstance(d, (bytes, bytearray)) else ""))
         if ev.index in bad:
             continue
         if ev.type == tcg.EV_SEPARATOR:
@@ -339,11 +513,15 @@ def interpret(log: tcg.EventLog, bound_pcrs: set[int] | None = None, shims=None)
                 mb.secure_boot = v.data == b"\x01"
             elif v.name == "PK":
                 mb.pk_present = len(v.data) > 0
+                if mb.pk_present:
+                    mb.pk_test_key, mb.pk_unread = pk_test_key(v.data)
             elif v.name == "KEK":
                 mb.kek_present = len(v.data) > 0
             elif v.name == "db":
-                # Its certificates are not read: only one that verified something counts, and that one is an authority (below).
+                # Its certificates do not count as authorities: only one that verified something counts, and that one is an
+                # authority (below). Whether it holds Microsoft UEFI CA 2023 is read for SB-5 alone (KI-260, E-472).
                 mb.db_present = len(v.data) > 0
+                mb.db_uefi_ca_2023, mb.db_unread = db_holds_uefi_ca_2023(v.data)
             elif v.name == "dbx":
                 mb.dbx_present = len(v.data) > 0
         if ev.pcr == 7 and ev.type == tcg.EV_EFI_VARIABLE_AUTHORITY and isinstance(ev.decoded, uefi.VariableData):
@@ -399,6 +577,7 @@ def interpret(log: tcg.EventLog, bound_pcrs: set[int] | None = None, shims=None)
                             "(relabelled event?)")
         mb.pcr7_unexplained.append("no PCR 7 separator")
     _check_event_types(log, mb)
+    _dbx_revoked(log, mb)
     shims = shims if shims is not None else default_shim_allowlist()
     _pcr4_applications(log, mb, shims)
     _pcr8_grammar(log, mb)     # a paired GRUB kernel load sets bootloader=grub (with bound UKI sections: anomaly)
@@ -415,6 +594,23 @@ def _check_event_types(log: tcg.EventLog, mb: MeasuredBoot) -> None:
                                 "logs (relabelled event?)")
             if ev.pcr == 7:   # e.g. an authority relabelled to hide it: SB-2 cannot claim it saw every authority
                 mb.pcr7_unexplained.append(f"#{ev.index} {ev.type_name}")
+
+
+def _dbx_revoked(log: tcg.EventLog, mb: MeasuredBoot) -> None:
+    """D-078: every PCR 2 and PCR 4 extension whose SHA-256 digest (the bank the quote binds) is on Microsoft's dbx list,
+    whatever its logged type: types are not covered by the digest, and a digest equal to a revoked image's Authenticode
+    hash is that image. EV_NO_ACTION records are never extended (replay skips them). Not limited to the bound PCRs: a
+    revocation can only add a failure, and without a bound log MB-1 fails anyway."""
+    table = DBX_REVOKED
+    for ev in log.events:
+        if ev.pcr not in DBX_PCRS or ev.type == tcg.EV_NO_ACTION:
+            continue
+        digest = ev.digests.get("sha256", b"").hex()
+        hit = table.get(digest)
+        if hit is None:
+            continue
+        path = ev.decoded.device_path if isinstance(ev.decoded, uefi.ImageLoadEvent) else ""
+        mb.dbx_revoked.append(RevokedImage(ev.pcr, ev.index, digest, hit[0], hit[1], path, ev.type_name))
 
 
 def _spdm_event(ev: tcg.Event, mb: MeasuredBoot, after_separator: bool, seen_policy: set[str]) -> None:
@@ -520,7 +716,7 @@ def _pcr4_applications(log: tcg.EventLog, mb: MeasuredBoot, shims) -> None:
     preshim: list[tuple[int, str]] = []
     if shim is not None and shim is not first:
         mb.preshim_shim_index = shim.index
-        preshim = [(a.index, f"#{a.index} application logged as '{a.path or a.type_name}'")
+        preshim = [(a.index, f"#{a.index} application logged as '{cut(a.path or a.type_name)}'")
                    for a in mb.boot_apps if a.index < shim.index]
     for idx, marker in mb.pcr4_boot_attempts:
         if shim is not None and idx < shim.index:
@@ -601,19 +797,22 @@ def _cmdline_like(body: str) -> bool:
 
 
 def _initrd_files(bodies: list[str | None]) -> list[str]:
-    """Files of the last GRUB 'initrd' command among `bodies` (the PCR 8 commands after the kernel load; a later initrd
-    command replaces an earlier one). GRUB measures a command as its words joined by single spaces, and a 'newc:NAME:PATH'
-    component opens PATH (grub-core/loader/linux.c grub_initrd_init)."""
-    files: list[str] = []
+    """Arguments of the last GRUB 'initrd' command among `bodies` (the PCR 8 commands after the kernel load; a later
+    initrd command replaces an earlier one), verbatim. GRUB measures a command as its words joined by single spaces.
+
+    KI-147 (audit 2026-12-16, B-1 to B-3): every argument is kept as written. GRUB's 'initrd' takes no options; it opens
+    every argument as a file, and when one fails the command fails and the kernel starts without an initrd, after the
+    earlier files were already measured. An argument that starts with '-' is therefore one more file, not an option. A
+    'newc:NAME:PATH' component is not unwrapped: Fedora's x86_64 EFI loader (grub-core/loader/i386/efi/linux.c) opens the
+    whole word as a file name, and upstream's (grub-core/loader/linux.c grub_initrd_init) puts PATH into an archive as
+    one file named NAME, so the kernel does not unpack it as its initrd. K-10 (bootfiles.initrd_command_problem) refuses
+    an argument that is not a file name, and any command but one 'initrd' after the kernel's command line."""
+    args: list[str] = []
     for body in bodies:
         word, _, rest = (body or "").partition(" ")
         if word in GRUB_INITRD_LOADS:
-            files = []
-            for arg in (a for a in rest.split(" ") if a and not a.startswith("-")):
-                if arg.startswith("newc:") and ":" in arg[5:]:
-                    arg = arg[5:].split(":", 1)[1]
-                files.append(arg)
-    return files
+            args = rest.split(" ") if rest else []
+    return args
 
 
 def _pcr9_label(ev: tcg.Event) -> str:
@@ -636,6 +835,11 @@ def _pcr8_grammar(log: tcg.EventLog, mb: MeasuredBoot) -> None:
         bodies.append(body)
     loads = []
     for i, body in enumerate(bodies):
+        # B4-1, RA4-1: GRUB measures a command after it has expanded the words (script/execute.c), so in normal mode a
+        # variable, a function or 'eval' cannot hide these words. Rescue mode measures nothing, which is why leaving
+        # normal mode ('normal_exit') is one of them.
+        if body is not None and UNMEASURED_PATH_WORDS & set(body.split(" ")):
+            mb.unmeasured_paths.append(f"#{seq[i].index} {body[:80]!r}")
         word = body.split(" ", 1)[0] if body is not None else ""
         if word in GRUB_KERNEL_LOADS:
             loads.append(i)
@@ -658,6 +862,7 @@ def _pcr8_grammar(log: tcg.EventLog, mb: MeasuredBoot) -> None:
                 mb.bootloader = "grub"
                 mb.kernel_image = argv[0]   # the file GRUB's 'linux' opened (and measured into PCR 9 under this name)
                 mb.initrd_images = _initrd_files(bodies[i + 2:])
+                mb.after_kernel_commands = list(bodies[i + 2:])
         else:
             mb.anomalies.append(f"#{seq[i].index}: GRUB '{word}' kernel load is not immediately followed in PCR 8 by its "
                                 "kernel command line - booted command line unknown")
@@ -816,6 +1021,85 @@ GRUB_ALLOWLIST_DROPIN_DIR = Path("/etc/tgos/grub-allowlist.d")
 _EXTRA_REQUIRED = ("package", "version", "package_url", "package_sha256", "package_verified", "files", "sbat")
 
 
+# E-381 (D-183): a listed GRUB build can lack security fixes that were published after it was built. Its entry then
+# names each such fix ("lacks_fixes"); K-1 still accepts the build (withdrawing it would fail every PC that boots it),
+# and SB-5 shows what it lacks, not counted. Bounds keep a hostile extra list small.
+GRUB_FLAW_MAX = 16                       # fixes one entry may list
+GRUB_FLAW_CVES_MAX = 64                  # CVE ids one fix may name
+_CVE_ID = re.compile(r"CVE-[0-9]{4}-[0-9]{4,7}")
+_ISO_DAY = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
+
+
+def _plain_line(v) -> bool:
+    """A short printable line: no control, format (bidi), surrogate, private-use or unassigned character (review
+    RG81-9), so that what SB-5 shows reads as written and always encodes as UTF-8."""
+    return (isinstance(v, str) and bool(v.strip()) and len(v) <= 200
+            and not any(unicodedata.category(c).startswith("C") for c in v))
+
+
+@dataclass(frozen=True)
+class GrubFlaw:
+    """Published security fixes that a listed GRUB build lacks: the advisory that brought them (`advisory`, e.g. a
+    Fedora update id), the build that has them (`fixed_in`, a `version` of the same package in the list), the day the
+    flaws were made public (`published`), their CVE ids and where that is written (`source`, an https address)."""
+    advisory: str
+    fixed_in: str
+    published: str
+    cves: tuple[str, ...]
+    source: str
+
+
+def grub_flaws(entry: dict) -> tuple[GrubFlaw, ...]:
+    """The `lacks_fixes` of a GRUB allowlist entry, checked; () when it has none. Raises ValueError when the field is
+    malformed: not a list of at most GRUB_FLAW_MAX objects each with a short advisory and fixed_in, a real ISO day, an
+    https source and 1..GRUB_FLAW_CVES_MAX distinct CVE ids, or when two items name the same advisory."""
+    raw = entry.get("lacks_fixes")
+    if raw is None:
+        return ()
+    if not isinstance(raw, list) or len(raw) > GRUB_FLAW_MAX:
+        raise ValueError(f"lacks_fixes is not a list of at most {GRUB_FLAW_MAX} items")
+    out: list[GrubFlaw] = []
+    for item in raw:
+        if not isinstance(item, dict):
+            raise ValueError("a lacks_fixes item is not an object")
+        text = {k: item.get(k) for k in ("advisory", "fixed_in", "published", "source")}
+        bad = [k for k, v in text.items() if not _plain_line(v)]
+        if bad:
+            raise ValueError(f"lacks_fixes item {item.get('advisory')!r}: {', '.join(bad)} missing or not a short line")
+        if not _ISO_DAY.fullmatch(text["published"]):
+            raise ValueError(f"lacks_fixes item {text['advisory']!r}: published {text['published']!r} is not YYYY-MM-DD")
+        try:
+            _dt.date.fromisoformat(text["published"])
+        except ValueError:
+            raise ValueError(f"lacks_fixes item {text['advisory']!r}: published {text['published']!r} is no real day")
+        src = text["source"]
+        if not src.startswith("https://") or not src[len("https://"):].split("/", 1)[0] or " " in src:
+            raise ValueError(f"lacks_fixes item {text['advisory']!r}: source is not an https address with a host")
+        cves = item.get("cves")
+        if (not isinstance(cves, list) or not cves or len(cves) > GRUB_FLAW_CVES_MAX
+                or not all(isinstance(c, str) and _CVE_ID.fullmatch(c) for c in cves) or len(set(cves)) != len(cves)):
+            raise ValueError(f"lacks_fixes item {text['advisory']!r}: cves is not a list of 1 to {GRUB_FLAW_CVES_MAX} "
+                             "distinct CVE ids")
+        if any(f.advisory == text["advisory"] for f in out):
+            raise ValueError(f"lacks_fixes names the advisory {text['advisory']!r} twice")
+        out.append(GrubFlaw(text["advisory"], text["fixed_in"], text["published"], tuple(cves), text["source"]))
+    return tuple(out)
+
+
+def _join_flaws(a: tuple[GrubFlaw, ...], b: tuple[GrubFlaw, ...]) -> tuple[GrubFlaw, ...]:
+    """`a` with the fixes of `b` added: an advisory both name keeps `a`'s fields and gets the CVE ids of both (at most
+    GRUB_FLAW_CVES_MAX); an advisory only `b` names is appended."""
+    out = list(a)
+    for f in b:
+        i = next((n for n, g in enumerate(out) if g.advisory == f.advisory), None)
+        if i is None:
+            out.append(f)
+        else:
+            cves = out[i].cves + tuple(c for c in f.cves if c not in out[i].cves)
+            out[i] = replace(out[i], cves=cves[:GRUB_FLAW_CVES_MAX])
+    return tuple(out)
+
+
 @dataclass(frozen=True)
 class GrubBuild:
     """One distribution-signed GRUB build, identified by the Authenticode SHA-256 shim extends into PCR 4."""
@@ -826,6 +1110,8 @@ class GrubBuild:
     version: str
     signed_under: tuple[str, ...]
     source: str = ""        # "" = the appraiser's own allowlist; else the extra local allowlist that listed it (FF3-1)
+    lacks_fixes: tuple[GrubFlaw, ...] = ()      # E-381 (D-183): published fixes this build lacks; SB-5 shows them
+    fixes_unread: tuple[str, ...] = ()           # extra lists whose `lacks_fixes` for this build could not be read
 
     @property
     def label(self) -> str:
@@ -862,7 +1148,15 @@ class GrubAllowlist:
         self.skipped = list(skipped or [])
         self._by_digest: dict[str, GrubBuild] = {}
         for b in builds:
-            self._by_digest.setdefault(b.authenticode_sha256, b)
+            first = self._by_digest.setdefault(b.authenticode_sha256, b)
+            if first is not b:
+                # E-381: the first listing names the build, but the fixes it lacks are those of EVERY list that names it,
+                # so an older deployment's list (written before a fix was published, or before its advisory was revised
+                # to name more CVEs, review RG81-3) cannot hide what a newer one records.
+                joined = _join_flaws(first.lacks_fixes, b.lacks_fixes)
+                if joined != first.lacks_fixes or b.fixes_unread:
+                    self._by_digest[b.authenticode_sha256] = replace(
+                        first, lacks_fixes=joined, fixes_unread=first.fixes_unread + b.fixes_unread)
 
     @classmethod
     def load(cls, path: Path = DEFAULT_GRUB_ALLOWLIST, vendor_cas: frozenset[str] | None = None,
@@ -892,14 +1186,26 @@ class GrubAllowlist:
                 problem = _extra_entry_problem(e, vendor_cas)
                 if problem:
                     raise ValueError(f"{path}: {d}: {problem}")
+            unread: tuple[str, ...] = ()
+            try:
+                flaws = grub_flaws(e)
+            except ValueError as exc:
+                if vendor_cas is None:
+                    raise ValueError(f"{path}: {d}: {exc}") from None
+                # Review RG81-1: in an EXTRA list (another deployment's, perhaps written by a newer TGOS with other
+                # bounds, or a drop-in) the field is information only: the build stays listed for K-1, and SB-5 says
+                # that a list names fixes for it that this code cannot read.
+                flaws, unread = (), (source_label or str(path),)
             builds.append(GrubBuild(d, str(e.get("distro", "")), str(e.get("release", "")), str(e.get("package", "")),
-                                    str(e.get("version", "")), tuple(map(str, e["signed_under"])), source_label))
+                                    str(e.get("version", "")), tuple(map(str, e["signed_under"])), source_label, flaws,
+                                    unread))
         return cls(builds, source=str(path))
 
     @classmethod
     def union(cls, primary: "GrubAllowlist", extras: list[Path], vendor_cas: frozenset[str]) -> "GrubAllowlist":
         """`primary` plus the builds of every extra local allowlist that passes the checks (FF3-1). The primary's entry
-        wins for a digest listed twice; a malformed or failing extra file is skipped as a whole and named in `skipped`."""
+        wins for a digest listed twice, except that the fixes the build lacks are joined from every list (E-381); a
+        malformed or failing extra file is skipped as a whole and named in `skipped`."""
         builds, skipped, used = list(primary.builds), [], [primary.source]
         for p in extras:
             try:
@@ -1055,6 +1361,64 @@ P_NOT_GRUB_LOADED = "the kernel was not loaded by GRUB"
 P_PCR9_STUB = "PCR 9 holds measurements GRUB never makes"
 P_PCR9_FILES = "GRUB's PCR 9 file measurements do not include"
 P_MOKPOLICY = "PCR 14 MokPolicy measurement that TGOS does not accept"      # round 4b (M1)
+P_REVOKED = "revoked by Microsoft's dbx list"                               # D-078
+P_DBX_MISSING = "Microsoft's dbx list is not available to this appraiser"   # D-078
+
+
+def _dbx_by_digest(mb: MeasuredBoot) -> list[tuple[RevokedImage, int]]:
+    """mb.dbx_revoked by digest, in the order each digest first appears: (its first event, how many events carry it)."""
+    first: dict[str, RevokedImage] = {}
+    count: dict[str, int] = {}
+    for r in getattr(mb, "dbx_revoked", None) or []:
+        first.setdefault(r.sha256, r)
+        count[r.sha256] = count.get(r.sha256, 0) + 1
+    return [(r, count[d]) for d, r in first.items()]
+
+
+def dbx_evidence(mb: MeasuredBoot) -> dict:
+    """K-1's evidence `dbx_list` (D-078): the list this appraiser judged PCR 2 and PCR 4 against (in a signed result: the
+    verifier's), and the revoked digests in the order they first appear, at most DBX_NAMED, each with its first event and
+    the number of events that carry it. `revoked_digests` and `revoked_events` count all of them (review RX-4)."""
+    groups = _dbx_by_digest(mb)
+    return {"date": dbxlist.LIST_DATE, "source": dbxlist.SOURCE, "entries": len(DBX_REVOKED),
+            "revoked": [{"pcr": r.pcr, "event": r.index, "sha256": r.sha256, "list": r.table, "added": r.added, "events": n}
+                        for r, n in groups[:DBX_NAMED]],
+            "revoked_digests": len(groups), "revoked_events": sum(n for _, n in groups)}
+
+
+def dbx_problems(mb: MeasuredBoot, shims=None, grubs: GrubAllowlist | None = None) -> list[str]:
+    """D-078: one problem for each distinct digest on Microsoft's dbx list among the PCR 2 and PCR 4 measurements
+    (mb.dbx_revoked), naming its first event, how many events carry it, the table, the date Microsoft added it, the list's
+    date and its source, and the allowlist entry if `shims` or `grubs` list it. At most DBX_NAMED digests are named; one
+    more problem counts the rest (review RX-4), so any number of hits fails. Without the list (an empty DBX_REVOKED) no
+    boot can be shown free of revoked programs: fail closed."""
+    if not DBX_REVOKED:
+        return [f"{P_DBX_MISSING} (no entries): revocations cannot be checked, so no boot is accepted"]
+    groups = _dbx_by_digest(mb)
+    out = []
+    for r, n in groups[:DBX_NAMED]:
+        what = ("carried by Microsoft's signed dbx updates" if r.table == "X64" else
+                "marked optional, left out of Microsoft's signed dbx updates")
+        listed = []
+        match = getattr(shims, "match", None)
+        build = match(r.sha256) if callable(match) else None
+        if build is not None:
+            listed.append(f"the shim allowlist lists it as {build.label}")
+        if any(r.sha256 in getattr(b, "mokmanager", ()) for b in getattr(shims, "builds", None) or []):
+            listed.append("the shim allowlist lists it as a MokManager")
+        grub = grubs.match(r.sha256) if grubs is not None else None
+        if grub is not None:
+            listed.append(f"the GRUB allowlist lists it as {grub.label}")
+        out.append(f"PCR {r.pcr} #{r.index} (Authenticode SHA-256 {r.sha256}, logged as '{cut(r.path or r.type_name)}')"
+                   + (f" and {n - 1} more PCR 2 or PCR 4 measurement(s) with the same digest are " if n > 1 else " is ")
+                   + f"{P_REVOKED} for 64-bit x86 PCs ({r.table}: {what}; added {r.added}; the list as of "
+                   f"{dbxlist.LIST_DATE}, {dbxlist.SOURCE}): a program that Microsoft revoked was measured on this boot"
+                   + (f"; {' and '.join(listed)}, so that allowlist is out of date" if listed else ""))
+    rest = groups[DBX_NAMED:]
+    if rest:
+        out.append(f"{len(rest)} more distinct digest(s), in {sum(n for _, n in rest)} PCR 2 or PCR 4 measurement(s), are "
+                   f"{P_REVOKED} too (the list as of {dbxlist.LIST_DATE}); only the first {DBX_NAMED} digests are named")
+    return out
 
 
 def _logged_name(app: BootApp) -> str:
@@ -1066,7 +1430,7 @@ def _unlisted_second_stage(app: BootApp, grubs: GrubAllowlist, where: str, shim_
                            mokmanagers: frozenset[str]) -> str:
     """Why the application after shim (or after MokManager) is not accepted. The logged name only picks the wording; the
     decision is the digest's: nothing but a listed GRUB build (or the listed MokManager) is accepted in this place."""
-    ident = f"{where} (#{app.index}: Authenticode SHA-256 {app.sha256}, logged as '{app.path or app.type_name}')"
+    ident = f"{where} (#{app.index}: Authenticode SHA-256 {app.sha256}, logged as '{cut(app.path or app.type_name)}')"
     count = (f"{len(grubs)} builds" + (f"; allowlist unavailable: {grubs.source}" if not len(grubs) else "")
              + (f"; {len(grubs.skipped)} local allowlist file(s) skipped: {'; '.join(grubs.skipped[:2])}"
                 if getattr(grubs, "skipped", None) else ""))
@@ -1094,9 +1458,11 @@ def tgos_boot_path(mb: MeasuredBoot, shims, grubs: GrubAllowlist | None = None) 
     MokManager listed with that shim build), then exactly one application, the kernel GRUB had shim verify (no boot
     loader build), GRUB's single paired kernel load in PCR 8, and - labels only - GRUB's PCR 9 file measurements of that
     kernel and its initrd without Linux EFI-stub tags. Applications and boot attempts before the shim get their own
-    problem (FF3-6); boot attempts after it are a return to the firmware or, after the kernel, tampering."""
+    problem (FF3-6); boot attempts after it are a return to the firmware or, after the kernel, tampering. A PCR 2 or
+    PCR 4 measurement on Microsoft's dbx list is a problem wherever it is (D-078, dbx_problems()), listed first."""
     grubs = grubs if grubs is not None else grub_allowlist()
     bp = BootPath()
+    bp.problems += dbx_problems(mb, shims, grubs)
     apps = mb.boot_apps
     match = getattr(shims, "match", None)
 
@@ -1110,7 +1476,7 @@ def tgos_boot_path(mb: MeasuredBoot, shims, grubs: GrubAllowlist | None = None) 
     mokmanagers = frozenset(lookup(shim.sha256)) if shim is not None and callable(lookup) else frozenset()
     if shim_pos:
         bp.preboot = apps[:shim_pos]
-        items = [f"#{a.index} application logged as '{a.path or a.type_name}'" for a in bp.preboot[:3]]
+        items = [f"#{a.index} application logged as '{cut(a.path or a.type_name)}'" for a in bp.preboot[:3]]
         items += [f"#{i} firmware action '{t}'" for i, t in mb.pcr4_boot_attempts if i < shim.index][:3]
         bp.problems.append(
             f"{len(bp.preboot)} PCR 4 application(s) measured before the allowlisted {build.label} shim (#{shim.index}): "
@@ -1577,6 +1943,17 @@ _R_MOKPOLICY = ("shim logged its MokPolicy variable into PCR 14 in a form TGOS c
                 "not measure MokListTrusted because the MokListTrusted variable exists (`mokutil --untrust-mok`); `sudo "
                 "mokutil --trust-mok` (confirmed in MokManager on the next boot) makes shim measure it again, and also "
                 "lets the kernel trust your enrolled MOK keys again.")
+_R_REVOKED = ("A program or driver that Microsoft revoked in dbx was measured on this boot (the detail names its PCR, its "
+              "event and its Authenticode SHA-256). shim measures an image before it checks it (shim 16.1 verify.c), and "
+              "firmware may too, so it either ran because this PC's dbx lacks the revocation, or it was refused and the "
+              "firmware went on to the next boot option. Boot TGOS's own entry (shim -> GRUB -> kernel; `sudo bootupctl "
+              "update` restores its boot files), take the revoked program out of the boot order and the ESP (for PCR 2: "
+              "the device or the driver that the firmware loaded), and bring the firmware's dbx up to date (`fwupdmgr "
+              "update`, Windows Update or a firmware update). If the detail says that an allowlist lists it, that "
+              "allowlist is out of date and the entry must be removed from it.")
+_R_DBX_MISSING = ("This appraiser has no copy of Microsoft's dbx list (src/tgos/status/dbxlist.py is empty), so it cannot "
+                  "tell a revoked boot program from another. Reinstall TGOS or the verifier, or regenerate the list with "
+                  "tools/gen-dbx-list.py.")
 _R_ANOMALY = ("Reboot cleanly into a TGOS boot menu entry. The event log shows measurements that the boot components never "
               "make in that place (extended after boot, relabelled, duplicated or out of order); a boot whose log shows "
               "them is treated as tampering. If it repeats on a clean boot, report the event log (`sudo tgos status "
@@ -1596,6 +1973,10 @@ def boot_problem_remediation(problem: str) -> str | None:
     prefixed texts checks.py builds from them), else None. The first matching kind wins; the order puts the most
     specific and most actionable first."""
     p = problem or ""
+    if P_REVOKED in p:
+        return _R_REVOKED
+    if P_DBX_MISSING in p:
+        return _R_DBX_MISSING
     if P_PRESHIM in p:
         return _R_PRESHIM
     if P_MOKMANAGER in p:

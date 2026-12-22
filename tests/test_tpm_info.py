@@ -134,6 +134,21 @@ def test_out_of_order_answers_and_moredata_at_the_end_send_no_extra_command():
     tpm = Odd({0x105: 1, 0x106: 2})
     assert T.read_linux("none", send=tpm).read and len(tpm.commands) == 1
 
+
+def test_a_firmware_update_of_the_tpm_shows_at_once_and_nothing_of_the_old_one_stays():
+    """The owner's case 6.11 (docs/release-criteria-1.0.md): the same PC before and after its maker's update, and back to a faulty one."""
+    tpm = FakeTpm(props(b"AMD", 0x00030036, 5))                                   # 3.54.0.5: AMD's list of firmware whose attestation may fail
+    def look():
+        return T.read_linux("none", send=tpm, cpu=("AuthenticAMD", 0x19, 0x61))
+    old = look()
+    assert old.firmware == "3.54.0.5" and old.status == "warn" and {n.id for n in old.notes} >= {"AMD-FTPM-ATTEST", "AMD-FTPM-STUTTER"}
+    tpm.table = props(b"AMD", 0x0003005C, 0x00020005)                             # 3.92.2.5
+    new = look()
+    assert new.firmware == "3.92.2.5" and not new.notes and "3.54" not in json.dumps(T.text_lines(new))
+    tpm.table = props(b"AMD", 0x00030036, 5)
+    assert look().notes == old.notes
+
+
 # --- what the TPM is -------------------------------------------------------------------------------------------------------------------------
 @pytest.mark.parametrize("maker, vendor, virt, kind, words", [
     (b"AMD", b"AMD\0", "none", "amd-ftpm", "AMD fTPM"),

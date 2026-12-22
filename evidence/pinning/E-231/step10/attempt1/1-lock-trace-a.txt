@@ -1,0 +1,89 @@
+# 2026-12-16T21:54:24Z uptime 80.29
+into the migration: 71.3 s
+## the processes, each thread: state, wchan, kernel stack
+### 2753 rpm-ostree (parent 1 systemd): rpm-ostree start-daemon
+-- task 2753 rpm-ostree: S (sleeping), wchan ep_poll
+     [<0>] ep_poll+0x462/0x550
+     [<0>] do_epoll_wait+0x63/0xb0
+     [<0>] __x64_sys_epoll_wait+0x70/0x120
+     [<0>] do_syscall_64+0xc2/0x4a0
+     [<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+-- task 2758 tokio-rt-worker: S (sleeping), wchan poll_schedule_timeout.constprop.0
+     [<0>] poll_schedule_timeout.constprop.0+0x37/0x90
+     [<0>] do_poll.constprop.0+0x237/0x340
+     [<0>] do_sys_poll+0x218/0x2a0
+     [<0>] __x64_sys_ppoll+0xdf/0x180
+     [<0>] do_syscall_64+0xc2/0x4a0
+     [<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+-- task 2759 gmain: S (sleeping), wchan poll_schedule_timeout.constprop.0
+     [<0>] poll_schedule_timeout.constprop.0+0x37/0x90
+     [<0>] do_poll.constprop.0+0x237/0x340
+     [<0>] do_sys_poll+0x218/0x2a0
+     [<0>] __x64_sys_ppoll+0xdf/0x180
+     [<0>] do_syscall_64+0xc2/0x4a0
+     [<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+-- task 2760 pool-spawner: S (sleeping), wchan futex_do_wait
+     [<0>] futex_do_wait+0x4e/0x80
+     [<0>] __futex_wait+0xc4/0x130
+     [<0>] futex_wait+0xb0/0x150
+     [<0>] do_futex+0x11d/0x1f0
+     [<0>] __x64_sys_futex+0x12a/0x220
+     [<0>] do_syscall_64+0xc2/0x4a0
+     [<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+-- task 2761 gdbus: S (sleeping), wchan poll_schedule_timeout.constprop.0
+     [<0>] poll_schedule_timeout.constprop.0+0x37/0x90
+     [<0>] do_poll.constprop.0+0x237/0x340
+     [<0>] do_sys_poll+0x218/0x2a0
+     [<0>] __x64_sys_ppoll+0xdf/0x180
+     [<0>] do_syscall_64+0xc2/0x4a0
+     [<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+-- task 2929 pool-1: S (sleeping), wchan futex_do_wait
+     [<0>] futex_do_wait+0x4e/0x80
+     [<0>] __futex_wait+0xc4/0x130
+     [<0>] futex_wait+0xb0/0x150
+     [<0>] do_futex+0x11d/0x1f0
+     [<0>] __x64_sys_futex+0x12a/0x220
+     [<0>] do_syscall_64+0xc2/0x4a0
+     [<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+## open files that carry a lock (fdinfo 'lock:') or are lock files
+3996 kwin_wayland fd 15 -> /run/user/966/wayland-0.lock
+     lock:	1: FLOCK  ADVISORY  WRITE 3996 00:56:81 0 EOF
+3996 kwin_wayland fd 74 -> /run/user/966/kwin-xwayland-eis-socket.3996.lock
+     lock:	1: FLOCK  ADVISORY  WRITE 3996 00:56:85 0 EOF
+4217 pipewire fd 16 -> /run/user/966/pipewire-0.lock
+     lock:	1: FLOCK  ADVISORY  WRITE 4217 00:56:89 0 EOF
+4217 pipewire fd 18 -> /run/user/966/pipewire-0-manager.lock
+     lock:	1: FLOCK  ADVISORY  WRITE 4217 00:56:90 0 EOF
+4719 kactivitymanage fd 18 -> /var/lib/plasmalogin/.local/share/kactivitymanagerd/resources/database
+     lock:	1: POSIX  ADVISORY  WRITE 4719 00:25:992678 1073741824 1073742335
+## the lock files and their lines in /proc/locks (matched by inode: on btrfs stat's device is the subvolume's, not the one
+## /proc/locks writes)
+/sysroot/ostree/lock: No such file or directory
+/sysroot/ostree/repo/.lock: inode 284; 0 line(s) in /proc/locks
+/run/ostree/lock: No such file or directory
+/run/bootc.lock: No such file or directory
+/run/rpm-ostree.lock: No such file or directory
+## /proc/locks
+1: FLOCK  ADVISORY  WRITE 3996 00:56:85 0 EOF
+2: POSIX  ADVISORY  WRITE 4719 00:25:992678 1073741824 1073742335
+3: FLOCK  ADVISORY  WRITE 4217 00:56:90 0 EOF
+4: FLOCK  ADVISORY  WRITE 4217 00:56:89 0 EOF
+5: FLOCK  ADVISORY  WRITE 2753 00:1f:2361 0 EOF
+6: FLOCK  ADVISORY  WRITE 3996 00:56:81 0 EOF
+## lslocks
+COMMAND           PID  TYPE MODE  M BLOCKER PATH
+kwin_wayland     3996 FLOCK WRITE 0         /run/user/966/wayland-0.lock
+rpm-ostree       2753 FLOCK WRITE 0         /run...
+pipewire         4217 FLOCK WRITE 0         /run/user/966/pipewire-0.lock
+pipewire         4217 FLOCK WRITE 0         /run/user/966/pipewire-0-manager.lock
+kactivitymanage  4719 POSIX READ  0         /var/lib/plasmalogin/.local/share/kactivitymanagerd/resources/database
+kactivitymanage  4719 POSIX READ  0         /var/lib/plasmalogin/.local/share/kactivitymanagerd/resources/database-shm
+kactivitymanage  4719 POSIX WRITE 0         /var/lib/plasmalogin/.local/share/kactivitymanagerd/resources/database-shm
+kactivitymanage  4719 POSIX READ  0         /var/lib/plasmalogin/.local/share/kactivitymanagerd/resources/database-shm
+kwin_wayland     3996 FLOCK WRITE 0         /run/user/966/kwin-xwayland-eis-socket.3996.lock
+## fuser -v /sysroot/ostree/lock
+Angegebener Dateiname /sysroot/ostree/lock existiert nicht.
+## lsof /sysroot/ostree/lock
+lsof: status error on /sysroot/ostree/lock: No such file or directory
+## systemctl list-jobs
+No jobs running.

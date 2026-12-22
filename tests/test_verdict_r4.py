@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from pathlib import Path
 
 import pytest
@@ -85,18 +86,19 @@ def local_pm2(record_changes: dict | None = None, argv: list[str] | None = None,
 
 
 # === D-009: one definition of what the verdict counts ==============================================================
-def test_verdict_counts_epics_twelve_plus_k6_and_pm2():
-    assert checks.VERDICT_CHECKS == EPIC + ("K-6", "PM-2")
+def test_verdict_counts_epics_twelve_plus_k6_pm2_and_k10():
+    assert checks.VERDICT_CHECKS == EPIC + ("K-6", "PM-2", "K-10")
     assert tuple(checks.EAC_V2_CHECKS) == checks.VERDICT_CHECKS          # the former name is the whole set now
     passing = [Check(i, i, PASS, "measured", "") for i in EPIC]
     v = eac_v2_verdict(passing)
-    assert v["state"] == "not_met" and v["not_evaluated"] == ["K-6", "PM-2"]     # missing means not met
-    for note in ("Epic's published", "K-6", "PM-2", "Not an Easy Anti-Cheat decision"):
+    assert v["state"] == "not_met" and v["not_evaluated"] == ["K-6", "PM-2", "K-10"]     # missing means not met
+    for note in ("Epic's published", "K-6", "PM-2", "K-10", "Not an Easy Anti-Cheat decision"):
         assert note in v["note"], v["note"]
     assert v["counted_checks"] == list(checks.VERDICT_CHECKS)
-    full = passing + [Check("K-6", "", PASS, "measured", ""), Check("PM-2", "", NA, "measured", "")]
+    full = passing + [Check("K-6", "", PASS, "measured", ""), Check("PM-2", "", NA, "measured", ""),
+                      Check("K-10", "", NA, "measured", "")]
     assert eac_v2_verdict(full)["state"] == "met"
-    for gate in ("K-6", "PM-2"):
+    for gate in ("K-6", "PM-2", "K-10"):
         for status, key in ((FAIL, "failing"), (UNKNOWN, "unverified")):
             v = eac_v2_verdict([c if c.id != gate else Check(gate, "", status, "measured", "") for c in full])
             assert v["state"] == "not_met" and v[key] == [gate], (gate, status, v)
@@ -390,6 +392,28 @@ def test_pm2_remote_reported_ok_passes_attester_reported(harness):
     assert verdict(res)["state"] == "met_on_virtual_tpm"
 
 
+def test_the_dashboard_legend_does_not_deny_the_remote_pm2_pass(harness):
+    """KI-41: the dashboard explained the basis "attester-reported" as one that can never make a check pass, while the
+    remote PM-2 above passes on exactly that basis. The explanation must name that pass and say what it is worth."""
+    from tgos.dashboard import model as M
+    res = appraise_vector(harness, runtime=dict(runtime_txt(), **P.enforcement_ok(_body())))
+    pm2 = S.by_id(res)["PM-2"]
+    assert pm2["status"] == PASS
+    kind, label, text = M.basis_info(pm2["basis"])
+    assert (kind, label) == ("attester", "ATTESTER-REPORTED")
+    flat = " ".join(text.lower().split())
+    sentences = [s for s in re.split(r"(?<=[.:;])\s+", flat) if s]
+    # review of E-216: no sentence may deny a pass in other words either ("cannot make a check pass", ...)
+    denial = re.compile(r"\b(never|cannot|can't|can not|not able to|unable to)\b[^.]{0,40}\b(make|yield|give|let)\b"
+                        r"[^.]{0,30}\bpass")
+    assert not [s for s in sentences if denial.search(s)], text
+    # the one check that passes on it is named where the pass is, and what the verdict counts that pass as
+    assert any("pm-2" in s and "passes" in s for s in sentences), text
+    assert any("counts" in s and "n/a" in s for s in sentences), text
+    assert {"kind": "attester", "label": "ATTESTER-REPORTED", "text": text} in [
+        {k: b.get(k) for k in ("kind", "label", "text")} for b in M.legend()["basis"]]
+
+
 @pytest.mark.parametrize("changes, text", [
     ({"units": {u: {"mask_files": ["/etc/systemd/system/" + u + " -> /dev/null"]} for u in P.PM2_UNITS}}, "is masked"),
     ({"pid1_capbnd": P.CAPBND_FULL}, "CAP_SYS_RAWIO"),
@@ -429,7 +453,7 @@ def test_pm2_remote_junk_from_the_attester_never_passes(harness, junk):
 
 
 @pytest.mark.parametrize("vm, expected", [("tgos-dev-general", "not_met"), ("fc45-generic", "not_met"),
-                                          ("fc45-uki", "not_met")])
+                                          ("fc45-uki", "not_met"), ("tgos-0.1.8-general", "not_met")])
 def test_genuine_non_protected_vectors_keep_their_verdicts_and_pm2_is_na(harness, vm, expected):
     res = S.appraise(harness, vm, S.raw_log(vm), S.quoted_pcrs(vm), S.raw_ima(vm), runtime={"virtualization": "kvm"})
     assert verdict(res)["state"] == expected

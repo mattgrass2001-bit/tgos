@@ -1,0 +1,25 @@
+# evidence/fixes/boot-files/review/test_k10_review.py on the fixed code (E-211, before commit). Demo tests of fixed findings now fail, and the strict xfails of RB-2 and RB-5 now pass (XPASS(strict) = FAILED): both are the expected sign of a fix.
+PASSED evidence/fixes/boot-files/review/test_k10_review.py::test_holds_a_hidden_exchanged_initrd_relabelled_no_action_does_not_pass
+PASSED evidence/fixes/boot-files/review/test_k10_review.py::test_holds_an_initrd_measurement_moved_to_an_unquoted_pcr_does_not_pass
+PASSED evidence/fixes/boot-files/review/test_k10_review.py::test_holds_the_published_initrd_extended_after_boot_fails_locally
+PASSED evidence/fixes/boot-files/review/test_k10_review.py::test_holds_no_action_records_between_kernel_and_initrd_change_nothing
+PASSED evidence/fixes/boot-files/review/test_k10_review.py::test_holds_duplicate_entries_and_a_skipped_bad_entry_change_nothing
+PASSED evidence/fixes/boot-files/review/test_k10_review.py::test_holds_a_malformed_list_next_to_the_shim_allowlist_does_not_fall_back_to_the_default
+PASSED evidence/fixes/boot-files/review/test_k10_review.py::test_holds_the_kernel_of_another_release_with_this_releases_initrd_fails
+PASSED evidence/fixes/boot-files/review/test_k10_review.py::test_holds_the_kernel_file_of_another_release_under_this_pcr4_kernel_fails
+PASSED evidence/fixes/boot-files/review/test_k10_review.py::test_rb1_demo_without_the_protected_marker_an_exchanged_initrd_still_gives_met
+PASSED evidence/fixes/boot-files/review/test_k10_review.py::test_rb2_control_the_withdrawal_works_without_another_deployment
+PASSED evidence/fixes/boot-files/review/test_k10_review.py::test_rb4_demo_a_verifier_on_an_ostree_host_also_reads_its_deployments_lists
+PASSED evidence/fixes/boot-files/review/test_k10_review.py::test_holds_a_verifier_pinned_to_its_own_list_ignores_the_hosts_deployments
+PASSED evidence/fixes/boot-files/review/test_k10_review.py::test_rb4_demo_on_a_tgos_host_the_repository_tests_read_the_installed_lists
+PASSED evidence/fixes/boot-files/review/test_k10_review.py::test_rb1_demo_k10_does_not_pin_the_deployment
+FAILED evidence/fixes/boot-files/review/test_k10_review.py::test_holds_an_entry_with_two_initrds_needs_both_and_nothing_else
+FAILED evidence/fixes/boot-files/review/test_k10_review.py::test_rb2_a_withdrawal_survives_the_union_with_older_deployments
+FAILED evidence/fixes/boot-files/review/test_k10_review.py::test_rb2_demo_the_union_lets_an_older_list_undo_the_withdrawal
+FAILED evidence/fixes/boot-files/review/test_k10_review.py::test_rb3_demo_any_file_under_the_deploy_root_counts_locally
+FAILED evidence/fixes/boot-files/review/test_k10_review.py::test_rb5_demo_the_initrd_file_read_by_another_grub_command_passes
+FAILED evidence/fixes/boot-files/review/test_k10_review.py::test_rb5_k10_requires_grubs_initrd_command
+FAILED evidence/fixes/boot-files/review/test_k10_review.py::test_rb6_demo_a_remote_result_names_the_verifiers_file_path
+FAILED evidence/fixes/boot-files/review/test_k10_review.py::test_rb7_demo_the_dashboard_files_k10_under_other_checks
+FAILED evidence/fixes/boot-files/review/test_k10_review.py::test_rb12_demo_k10_reads_unbound_pcr4_and_pcr8_facts
+9 failed, 14 passed, 2 warnings in 0.53s

@@ -1,0 +1,8 @@
+== scale 1.5
+randr        2560x1440+0+0
+desktop      1707x960
+workarea     (not set)
+normal       800x600+879+447
+fullscreen   2560x1440+0+0
+fs+monitors  2561x1440+0+0
+restored     800x600+879+447

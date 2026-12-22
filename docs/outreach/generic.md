@@ -58,7 +58,7 @@ Levels: **PHYSICAL** (real hardware, evidence linked), **VIRTUAL** (a lab VM wit
 | At the PC's first start (2026-12-10) its TPM (Intel PTT) attested the boot: all 14 counted checks `met`, `hardware_trust: physical`. The check during that start said `not_met` (KI-01, below) | PHYSICAL, one PC, one start; the verifier ran on the same PC | E-064, [record](../../evidence/physical/first-start-2026-12-10.md) |
 | Attacks on the attestation that need no restart (another TPM's keys, replayed or changed evidence, a forged result) refused with the real TPM, 13 of 13 | PHYSICAL | E-067, [record](../../evidence/physical/security-2026-12-11.md) |
 | EAC through Proton in another title joined an online room for at most 33 s; BattlEye's native client in Unturned stayed connected to a server of our own for almost 15 minutes; no kick in either | PHYSICAL | E-065, [record](../../evidence/physical/games-2026-12-11.md) |
-| The released image gives `met_on_virtual_tpm` locally and remotely; remote attestation gives it also after a signed update from 0.1.6 (the lab's registry and update key), a rollback and the roll-forward | VIRTUAL | E-057, [summary](../../evidence/M5/0.1.7/summary.txt), [vendor-submission.md §3](../vendor-submission.md#3-how-tgos-meets-each-eac-linux-v2-requirement) |
+| The 0.1.7 image gives `met_on_virtual_tpm` locally and remotely; remote attestation gives it also after a signed update from 0.1.6 (the lab's registry and update key), a rollback and the roll-forward | VIRTUAL | E-057, [summary](../../evidence/M5/0.1.7/summary.txt), [vendor-submission.md §3](../vendor-submission.md#3-how-tgos-meets-each-eac-linux-v2-requirement) |
 
 ## Your published Windows requirements, and what TGOS has
 
@@ -76,16 +76,19 @@ Levels: **PHYSICAL** (real hardware, evidence linked), **VIRTUAL** (a lab VM wit
 ## What is not shown, and known faults
 
 - **One PC, one TPM type** (Intel PTT). AMD fTPM, discrete TPMs, NVIDIA cards and a second PC never ran (KI-36).
-- **TGOS's check during the start says `not_met` on that PC**, at every start of 0.1.7 (9 of 9): the boot splash still
-  holds `CAP_SYS_RAWIO` when PM-2 counts it (KI-01). Repeated after the login of the first start, the same check said
-  `met`; later starts were not checked again. The fix is in 0.1.8, released on 2026-12-15, which has not yet started
-  on that PC.
+- **TGOS's check during the start said `not_met` on that PC** at every start of 0.1.7 (9 of 9): the boot splash still
+  held `CAP_SYS_RAWIO` when PM-2 counted it (KI-01). Repeated after the login of the first start, the same check said
+  `met`; later starts of 0.1.7 were not checked again. The fix is in 0.1.8, released on 2026-12-15. What that PC's first
+  start of 0.1.8 showed is in KI-01's row of [known-issues.md](../known-issues.md).
 - **What boots is not pinned.** An older kernel signed by a well-known key passes, and the initrd, `/usr` and `/etc` are
   not measured (KI-29).
 - **No anti-cheat's server has been seen in a record judging a TGOS PC**, beyond letting it play (for Epic: KI-33).
 - **Faults in TGOS's own check in the versions up to 0.1.7:** one critical, where an enrolled key with a crafted owner
   GUID read as the Universal Blue key (KI-47), and 19 found by an audit, two of them critical (KI-60 to KI-69). The fixes
   are in 0.1.8, released on 2026-12-15, at level UNIT; some residuals stay open (KI-62, KI-68).
+- **Faults found after 0.1.8's release** that it has or may have, among them KI-116 (high, on an update path), KI-96 and
+  KI-97 (medium) and KI-146 (low). Their fixes are in 0.1.9, released on 2026-12-22, at the level that
+  each one's row gives ([known-issues.md](../known-issues.md)).
 - **TGOS's update-signing keys** sign update images only, not the boot chain. Both are on the development PC, and the
   main key is also a GitHub secret (KI-13, KI-14).
 

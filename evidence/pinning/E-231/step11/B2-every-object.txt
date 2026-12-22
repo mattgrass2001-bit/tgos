@@ -1,0 +1,3 @@
+every one of the 223181 regular objects: {'fs-verity': 223181}; by kind: {'.file': {'fs-verity': 172209}, '.dirtree': {'fs-verity': 50623}, '.commit': {'fs-verity': 259}, '.dirmeta': {'fs-verity': 90}}; symlinks: 17480
+repo/config: ENODATA
+deploy/4d2674077227155ee2f4f250e03960ca4070f85cb55fa9ac4cd397009603bd4e.0/.ostree.cfs: fs-verity, sha256 3994cf0c4b2d467ece5a8a6702c7018e0b0c23d076709060ccab4ac2de3262bc, 56356864 bytes

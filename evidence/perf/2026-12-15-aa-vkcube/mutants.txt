@@ -1,0 +1,150 @@
+# All planted faults of the harness (evidence/fixes/gameperf-harness/mutants.py), run on the development PC on 2026-12-15
+# on the final code of E-128 (bench/ tree 94fdfb8), in three shards: mutants.py --shard K/3
+## shard 0/3
+# unchanged copy: pytest exit 0 (0 = the tests pass, which they must)
+F01	killed	a sampled log passes as per-frame
+F04	killed	no floor under the hitch rule
+F07	killed	time lost counts the whole frame, not the excess
+F10	killed	a frame time of zero is kept
+F13	killed	no warning for a log with few frames
+F16	killed	any header with frametime is accepted
+A02	killed	a p-value from one run
+A05	killed	no minimum effect
+A08	killed	too few runs gives a verdict
+A11	killed	the caller's own variables are not compared
+C02	killed	variants are not reversed every second round
+C05	killed	the cold cache overrides what the person set
+C08	killed	a loose ambient limit counts as the cap
+C11	killed	only the game is stopped, not what it started
+C14	killed	a kill is not reported
+C17	killed	the cold run does not get its fresh cache
+S01	killed	kernel words that nobody listed are written out
+S04	killed	the loosest limit counts, not the tightest
+S06b	killed	a home reached through a link is recorded
+S06e	killed	the punctuation after a home path is eaten
+S06h	killed	HOME=/ cuts every path
+R06	killed	run from the home, a path below it is written whole, not short
+B03	killed	a boot is recorded twice
+R02	killed	one filled cache makes all cold runs cold
+G01	killed	an unjudged comparison exits with 0
+B-1a	killed	bare metal is UNKNOWN: systemd-detect-virt exits 1 there
+SA1	killed	SIGTERM leaves the game running
+SA4	killed	a launcher that ended leaves its game running
+SA7	killed	children left by a launcher are not reported
+D2	killed	logs of another setup are added to a group
+U2	killed	a run of a few frames counts
+U5	killed	a boot that had not finished counts
+CM1	killed	two different commands are comparable
+CM5	killed	an unknown machine is comparable
+L1	killed	software rendering is missed when the GPU name has a comma
+P2	killed	a path typed as a setting or variable reaches the record
+P5	killed	a MAC address with dashes is recorded
+P8	killed	a mount or device unit names the person's storage
+V2	killed	--runs 0 is accepted
+V5	killed	a name that starts with a dot is accepted
+V8	killed	report on a wrong folder ends in a traceback
+K2	killed	the memory cap is planned but not applied
+K5	killed	a link inside the cache root is followed
+K8	killed	a warm run does not record its cache
+Z1	killed	sysctls are read from the wrong place
+Z4	killed	hugepages are not recorded
+# 46 killed, 0 survived, 0 not applied, of 46
+## shard 1/3
+# unchanged copy: pytest exit 0 (0 = the tests pass, which they must)
+F02	killed	average fps as the mean of rates (MangoHud's own mistake)
+F05	killed	every frame above the median is a hitch
+F08	killed	the gap between hitch frames is measured from the wrong end
+F11	killed	time lost divided by the wrong thing
+F14	killed	elapsed read in the wrong unit
+F17	killed	rows that are not numbers are not dropped
+A03	killed	no correction for four metrics
+A06	killed	better and worse swapped
+A09	killed	differences that nobody declared are accepted
+A12	killed	p is not looked at
+C03	killed	a warm-up of 0 means never log
+C06	killed	a cache folder is removed without the marker
+C09	killed	swap is not capped
+C12	killed	the group is not killed when SIGTERM is ignored
+C15	killed	a run without a log counts as a good run
+C18	killed	paths of the caller's variables are recorded
+S02	killed	UUIDs are not scrubbed
+S05	killed	no graphics card is not noticed
+S06c	killed	the general pattern before HOME: a HOME below /home/GROUP keeps its name
+S06f	killed	only the general pattern: a home outside /home is recorded
+S06i	killed	a home name with a quote or a bracket inside is cut there and its tail is recorded
+B01	killed	a minute counts as a second
+B04	killed	boots of different setups share a group
+R03	killed	an absolute home path in a report
+G02	killed	the 8 GB cap is not the default
+B-1b	killed	a program that answers with a non-zero exit status is ignored
+SA2	killed	an interrupted run leaves its temporary folder
+SA5	killed	zombies count as live processes
+SA8	killed	a command that ended counts as finished while its children run
+D3	killed	stalls accepts a warm group as A
+U3	killed	a log of a crashed game counts as a full run
+U6	killed	left-out runs are not shown in the comparison
+CM2	killed	another driver or MangoHud version is comparable
+CM6	killed	a sampled p-value is shown as exact
+L2	killed	a boot report talks about software rendering
+P3	killed	a path typed in a note reaches the record
+P6	killed	the user name and host name are recorded
+P9	killed	a service instance names a disk or a user
+V3	killed	a negative warm-up is accepted
+V6	killed	a size that is no size is accepted
+V9	killed	a Steam line with a space in the folder breaks
+K3	killed	a variable for every run overrides a variant's
+K6	killed	the mangohud wrapper is never used
+K9	killed	a command is not given time to end by itself
+Z2	killed	sysctls that do not exist are recorded as missing values
+C18b	killed	the harness's own MangoHud variables are recorded as the caller's
+# 46 killed, 0 survived, 0 not applied, of 46
+## shard 2/3
+# unchanged copy: pytest exit 0 (0 = the tests pass, which they must)
+F03	killed	mean of the FASTEST 1 % instead of the slowest
+F06	killed	hitch frames in a row are not merged into one event
+F09	killed	off by one when trimming the start
+F12	killed	events per minute not per minute
+F15	killed	coverage counts the frame before the log started
+A01	killed	the observed split is not counted in the permutation p
+A04	killed	a verdict when only one group is large enough
+A07	killed	a mixed result is called better
+A10	killed	the invocation id counts as a difference
+C01	killed	8G is 8M
+C04	killed	the frame limiter variable stays in the game's environment
+C07	killed	a folder outside the cache root is removed
+C10	killed	a cap that failed its trial is used anyway
+C13	killed	the smallest log is used
+C16	killed	the cache directories are left behind
+C19	killed	the end of the log is not noticed
+S03	killed	a virtual machine is called PHYSICAL
+S06	killed	the home folder itself is not removed
+S06d	killed	HOME /home/al cuts /home/alice to ~ice, and HOME-games keeps its tail
+S06g	killed	the shorter form of HOME first: a HOME that resolves to its own parent keeps its name
+R05	killed	run from / or /home, a relative path names the person
+B02	killed	the initrd is left out
+R01	killed	groups that differ are judged
+R04	killed	cold and warm cannot be compared
+G03	killed	run without a command goes on
+B-1c	killed	a degraded system has no recorded state
+SA3	killed	an interrupted run leaves its cold caches
+SA6	killed	a command that does not exist ends in a traceback
+D1	killed	runs of two sessions are mixed in one group
+U1	killed	a sampled log counts as a run
+U4	killed	a log with no frames counts
+U7	killed	the report does not say that a run was left out
+CM3	killed	a removed frame limiter is not compared
+CM7	killed	a GPU name with a comma is not compared
+P1	killed	a path typed as the scene reaches the record
+P4	killed	the name of a person in /run/media is recorded
+P7	killed	a macOS-style home folder is recorded
+V1	killed	--seconds 0 (never stop) is accepted
+V4	killed	a name that leaves the results folder is accepted
+V7	killed	8 means 8 bytes
+K1	killed	a cap is believed without reading the limit back
+K4	killed	the record names the wrong variable value
+K7	killed	--no-wrapper is ignored
+K10	killed	the 0.1 % low is the 1 % low
+Z3	killed	zram is not recorded
+K11	killed	a variant label that leaves the folder is accepted
+# 46 killed, 0 survived, 0 not applied, of 46
+# total: 138 killed, 0 survived, 0 not applied, of 138

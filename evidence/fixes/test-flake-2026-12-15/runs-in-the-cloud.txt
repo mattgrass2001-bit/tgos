@@ -1,0 +1,3 @@
+Cloud container, Python 3.13, 4 CPUs, 2026-12-15. Each line: number of runs, then pytest's last line without its time.
+whole file, 4 busy-loop programs:      25 35 passed
+nine server tests (-k concurrency_cap, request_deadline, bounded_server, redirects, unpinned, status_shows, session_cannot, platform_fields), 6 busy-loop programs:      60 9 passed, 26 deselected

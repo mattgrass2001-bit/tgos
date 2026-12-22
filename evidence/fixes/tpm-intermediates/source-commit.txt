@@ -1,0 +1,2 @@
+39f742e14a824c29d5a4b1549cdbbc537456ee3e 2026-05-25 fix(api): select provenance attestation #182 (#183)
+v0.11.2

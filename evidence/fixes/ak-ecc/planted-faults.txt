@@ -1,0 +1,8 @@
+CAUGHT elliptic-curve AK not refused  (FAILED tests/test_ak_ecc_refused.py::test_an_ecdsa_ak_is_refused - AssertionE...)
+CAUGHT only an ECDSA-scheme ECC AK refused  (FAILED tests/test_ak_ecc_refused.py::test_an_ecc_ak_with_another_scheme_is_refused_too[16])
+CAUGHT ECDSA back among the fixed schemes, type check gone  (FAILED tests/test_ak_ecc_refused.py::test_an_ecdsa_ak_is_refused - AssertionE...)
+CAUGHT RSA length check lost with the new branch  (FAILED tests/test_ak_ecc_refused.py::test_control_a_short_rsa_ak_is_still_refused)
+CAUGHT quote check skips the key check  (FAILED tests/test_ak_ecc_refused.py::test_a_valid_ecdsa_quote_is_refused - As...)
+CAUGHT session check skips the key check  (FAILED tests/test_ak_ecc_refused.py::test_the_verifier_refuses_a_session_for_an_ecdsa_ak)
+CAUGHT problem text without the reason  (FAILED tests/test_ak_ecc_refused.py::test_an_ecdsa_ak_is_refused - AssertionE...)
+7 of 7 caught

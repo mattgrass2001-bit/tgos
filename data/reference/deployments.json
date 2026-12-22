@@ -1,0 +1,22 @@
+{
+  "format": "tgos-deployments/1",
+  "description": "Deployments that TGOS releases published for K-11 (D-115, D-121): the SHA-256 of a deployment's .ostree.cfs, which D-115's initrd module measures into PCR 11 as tgos-deployment:composefs-verity:cfs-sha256:<hex>. 0.1.9 is the first release whose initrd measures it. A release cannot name its own deployment here (this file is one of the files the digest covers); the release steps add it to a later list. A non-empty 'withdrawn' refuses an entry, in any list.",
+  "entries": [
+    {
+      "image": "tgos",
+      "cfs_sha256": "f14d6319a3c8b16445acdeef74ca6ec5d2c0716cea0f2c971d7a95f4763ce588",
+      "releases": [
+        "0.1.9"
+      ],
+      "withdrawn": ""
+    },
+    {
+      "image": "tgos-nvidia",
+      "cfs_sha256": "190b201c304165c13f179ad3c483993c96170316862aa1a04960a0ef6307e1c4",
+      "releases": [
+        "0.1.9"
+      ],
+      "withdrawn": ""
+    }
+  ]
+}

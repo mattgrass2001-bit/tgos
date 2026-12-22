@@ -1,0 +1,30 @@
+
+=================== [18:34:28Z] B. logins every 3 s during the walk
+[lab 18:34:30] reverted tgos-dev to m6-protected-0.1.9
+[lab 18:35:12] ssh is up after ~18s
+B: logger started at uptime 33.47
+logins from uptime 90
+the walk's unit ended (lab clock 18:47:15.221)
+[  746.147560] tgos tgos-verity-migrate[25269]: tgos-verity-migrate: the walk synced its filesystem 72 times in 546.3 s (71 for its own 64 MiB, 0 for the system's Dirty, 1 at its end)
+[  746.147560] tgos tgos-verity-migrate[25269]: tgos-verity-migrate: ostree admin post-copy (fs-verity for any object still without it, then for each composefs image)
+[  751.178970] tgos tgos-verity-migrate[25269]: tgos-verity-migrate: every file of cba976f517d8 has fs-verity: marked
+[  751.195256] tgos tgos-verity-migrate[25269]: tgos-verity-migrate: every file of f51c096570c6 has fs-verity: marked
+[  751.269921] tgos tgos-verity-migrate[25269]: tgos-verity-migrate: done; the next protected start mounts the deployment with fs-verity required
+[lab 18:49:24] tgos-dev stopped
+
+=================== [18:49:24Z] C1. a restart 40 s into the walk
+[lab 18:49:27] reverted tgos-dev to m6-protected-0.1.9
+[lab 18:50:07] ssh is up after ~18s
+C1: logger started at uptime 30.73
+C1: the walk active at 18:51:40.115 (121.67 active 0)
+C1: reboot asked at 18:52:20.119; Restarting system at 18:52:30.062
+[lab 18:52:31] tgos-dev stopped
+
+=================== [18:52:31Z] C2. a restart after the walk has ended
+[lab 18:52:33] reverted tgos-dev to m6-protected-0.1.9
+[lab 18:53:13] ssh is up after ~18s
+C2: logger started at uptime 32.16
+C2: the walk ended (851.54 inactive 850243169)
+C2: reboot asked at 19:07:14.889; Restarting system at 19:07:17.630
+[lab 19:07:18] tgos-dev stopped
+##### walk-measure done 19:07:18

@@ -1,0 +1,4 @@
+none mq-deadline kyber [bfq] 
+[none] mq-deadline kyber bfq 
+/sys/block/sr0/queue/scheduler: none mq-deadline kyber [bfq] 
+/sys/block/vda/queue/scheduler: [none] mq-deadline kyber bfq 

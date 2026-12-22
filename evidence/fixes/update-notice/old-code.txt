@@ -1,0 +1,70 @@
+E-222: the new and changed tests of tests/test_failed_updates.py and tests/test_login_notice.py, run on dev 9a977f5 (before the change).
+Command: PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/test_failed_updates.py tests/test_login_notice.py -rfE
+ERROR = the test's fixture needs tgos-failed-updates' BOOT_ID, which the old program does not have.
+
+fu = <module 'failed_updates' from '/tmp/old-e222/image/files/usr/libexec/tgos/tgos-failed-updates'>
+E       AttributeError: <module 'failed_updates' from '/tmp/old-e222/image/files/usr/libexec/tgos/tgos-failed-updates'> has no attribute 'BOOT_ID'
+tests/test_failed_updates.py:285: AttributeError
+fu = <module 'failed_updates' from '/tmp/old-e222/image/files/usr/libexec/tgos/tgos-failed-updates'>
+E       AttributeError: <module 'failed_updates' from '/tmp/old-e222/image/files/usr/libexec/tgos/tgos-failed-updates'> has no attribute 'BOOT_ID'
+tests/test_failed_updates.py:285: AttributeError
+fu = <module 'failed_updates' from '/tmp/old-e222/image/files/usr/libexec/tgos/tgos-failed-updates'>
+E       AttributeError: <module 'failed_updates' from '/tmp/old-e222/image/files/usr/libexec/tgos/tgos-failed-updates'> has no attribute 'BOOT_ID'
+tests/test_failed_updates.py:285: AttributeError
+fu = <module 'failed_updates' from '/tmp/old-e222/image/files/usr/libexec/tgos/tgos-failed-updates'>
+E       AttributeError: <module 'failed_updates' from '/tmp/old-e222/image/files/usr/libexec/tgos/tgos-failed-updates'> has no attribute 'BOOT_ID'
+tests/test_failed_updates.py:285: AttributeError
+fu = <module 'failed_updates' from '/tmp/old-e222/image/files/usr/libexec/tgos/tgos-failed-updates'>
+E       AttributeError: <module 'failed_updates' from '/tmp/old-e222/image/files/usr/libexec/tgos/tgos-failed-updates'> has no attribute 'BOOT_ID'
+tests/test_failed_updates.py:285: AttributeError
+fu = <module 'failed_updates' from '/tmp/old-e222/image/files/usr/libexec/tgos/tgos-failed-updates'>
+E       AttributeError: <module 'failed_updates' from '/tmp/old-e222/image/files/usr/libexec/tgos/tgos-failed-updates'> has no attribute 'BOOT_ID'
+tests/test_failed_updates.py:285: AttributeError
+fu = <module 'failed_updates' from '/tmp/old-e222/image/files/usr/libexec/tgos/tgos-failed-updates'>
+E       AttributeError: <module 'failed_updates' from '/tmp/old-e222/image/files/usr/libexec/tgos/tgos-failed-updates'> has no attribute 'BOOT_ID'
+tests/test_failed_updates.py:285: AttributeError
+fu = <module 'failed_updates' from '/tmp/old-e222/image/files/usr/libexec/tgos/tgos-failed-updates'>
+E       AttributeError: <module 'failed_updates' from '/tmp/old-e222/image/files/usr/libexec/tgos/tgos-failed-updates'> has no attribute 'BOOT_ID'
+tests/test_failed_updates.py:285: AttributeError
+fu = <module 'failed_updates' from '/tmp/old-e222/image/files/usr/libexec/tgos/tgos-failed-updates'>
+E       AttributeError: <module 'failed_updates' from '/tmp/old-e222/image/files/usr/libexec/tgos/tgos-failed-updates'> has no attribute 'BOOT_ID'
+tests/test_failed_updates.py:285: AttributeError
+fu = <module 'failed_updates' from '/tmp/old-e222/image/files/usr/libexec/tgos/tgos-failed-updates'>
+E       AttributeError: <module 'failed_updates' from '/tmp/old-e222/image/files/usr/libexec/tgos/tgos-failed-updates'> has no attribute 'BOOT_ID'
+tests/test_failed_updates.py:285: AttributeError
+fu = <module 'failed_updates' from '/tmp/old-e222/image/files/usr/libexec/tgos/tgos-failed-updates'>
+E       AttributeError: <module 'failed_updates' from '/tmp/old-e222/image/files/usr/libexec/tgos/tgos-failed-updates'> has no attribute 'BOOT_ID'
+tests/test_failed_updates.py:285: AttributeError
+fu = <module 'failed_updates' from '/tmp/old-e222/image/files/usr/libexec/tgos/tgos-failed-updates'>
+tests/test_failed_updates.py:925: AssertionError
+        """greenboot went back, but tgos-failed-updates could not put the version on its list (review F-1, F-2)."""
+FAILED tests/test_failed_updates.py::test_both_updaters_at_once_keep_their_own_note
+FAILED tests/test_login_notice.py::test_an_update_that_greenboot_took_back_is_told_with_both_versions
+FAILED tests/test_login_notice.py::test_an_update_that_grub_did_not_start_is_told_with_both_causes
+FAILED tests/test_login_notice.py::test_a_way_back_that_is_not_on_the_list_is_told_without_saying_that_updates_skip_it
+FAILED tests/test_login_notice.py::test_nothing_is_said_for_a_normal_start_or_a_note_of_another_kind
+FAILED tests/test_login_notice.py::test_a_version_that_is_no_short_line_of_text_is_not_shown[None]
+FAILED tests/test_login_notice.py::test_a_version_that_is_no_short_line_of_text_is_not_shown[3]
+FAILED tests/test_login_notice.py::test_a_version_that_is_no_short_line_of_text_is_not_shown[bad2]
+FAILED tests/test_login_notice.py::test_a_version_that_is_no_short_line_of_text_is_not_shown[]
+FAILED tests/test_login_notice.py::test_a_version_that_is_no_short_line_of_text_is_not_shown[0.1.9\n<b>]
+FAILED tests/test_login_notice.py::test_a_version_that_is_no_short_line_of_text_is_not_shown[xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx]
+FAILED tests/test_login_notice.py::test_it_waits_for_the_note_of_this_start_longer_than_for_the_status
+FAILED tests/test_login_notice.py::test_a_note_that_root_did_not_write_alone_gives_no_notice
+FAILED tests/test_login_notice.py::test_the_update_notice_has_no_button_and_does_not_wait
+FAILED tests/test_login_notice.py::test_the_update_entry_runs_it_once_per_start_and_login
+FAILED tests/test_login_notice.py::test_the_status_notice_and_the_update_notice_have_their_own_marks
+FAILED tests/test_login_notice.py::test_a_desktop_that_never_answers_gets_the_update_notice_at_the_next_login
+FAILED tests/test_login_notice.py::test_the_update_autostart_entry_is_installed_and_starts_the_notice
+ERROR tests/test_failed_updates.py::test_the_desktop_is_told_that_greenboot_went_back
+ERROR tests/test_failed_updates.py::test_the_desktop_is_told_that_grub_started_the_previous_version
+ERROR tests/test_failed_updates.py::test_a_normal_start_tells_the_desktop_that_nothing_happened
+ERROR tests/test_failed_updates.py::test_a_way_back_that_lists_nothing_is_told_without_saying_that_updates_skip_it[deps0-]
+ERROR tests/test_failed_updates.py::test_a_way_back_that_lists_nothing_is_told_without_saying_that_updates_skip_it[deps1-]
+ERROR tests/test_failed_updates.py::test_a_list_that_cannot_be_saved_still_tells_the_desktop
+ERROR tests/test_failed_updates.py::test_a_version_listed_before_counts_as_listed_when_the_list_cannot_be_saved
+ERROR tests/test_failed_updates.py::test_two_builds_of_one_version_are_told_apart
+ERROR tests/test_failed_updates.py::test_a_version_tried_again_by_hand_that_fails_again_is_told_again
+ERROR tests/test_failed_updates.py::test_a_note_that_cannot_be_written_changes_nothing_else
+ERROR tests/test_failed_updates.py::test_the_note_is_what_the_notice_reads
+18 failed, 162 passed, 11 errors in 1.56s

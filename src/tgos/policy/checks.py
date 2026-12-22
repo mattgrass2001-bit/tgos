@@ -15,8 +15,8 @@ Every check states its *basis*:
 Requirement IDs (EAC-n, TGOS-n) refer to docs/requirements-matrix.md.
 
 The verdict (eac_v2_verdict, decision D-009) counts VERDICT_CHECKS: Epic's published EAC Linux v2 list (12 checks),
-the measured command-line integrity K-6, and PM-2, Protected Gaming Mode's runtime enforcement (n/a off TGOS
-protected boots). UNKNOWN, missing, or any status other than pass, warn and n/a in any of them means not_met.
+the measured command-line integrity K-6, PM-2, Protected Gaming Mode's runtime enforcement, and K-10, the published
+kernel and initrd of a TGOS release (both n/a off TGOS protected boots). UNKNOWN, missing, or any status other than pass, warn and n/a in any of them means not_met.
 """
 from __future__ import annotations
 
@@ -24,7 +24,9 @@ import re
 from dataclasses import asdict, dataclass, field
 
 from ..eventlog import uefi
+from ..status import dbxlist
 from . import cmdline as kcmd
+from . import measured
 from .measured import MeasuredBoot, mok_certificates
 from .wellknown import WellKnownKeys
 
@@ -174,6 +176,9 @@ class EvalContext:
     quote_ok: bool | None = None
     log_bound: bool | None = None                # event log replay equals quoted/local PCRs
     log_detail: str = ""
+    # D-107: the PCRs whose replay differs from the TPM when every PCR the policy reads (measured.POLICY_PCRS) replays;
+    # empty otherwise. Set by the collector and the verifier; gap_excused() decides what it changes.
+    log_gap: tuple[int, ...] = ()
     mok_binding: dict[str, str] = field(default_factory=dict)
     mok_variables: dict[str, bytes] = field(default_factory=dict)
     minimum_sbat: str = "2024040900"
@@ -182,6 +187,14 @@ class EvalContext:
     # which remote mode treats like no-ima-evidence). Replay binds what PCRs 0-9 hold, the seal binds when.
     boot_seal: str | None = None
     boot_seal_detail: str = ""
+    # K-11 (D-115, D-121): the TPM's SHA-256 PCR 11 (local: read from the TPM; remote: only when a verified quote covers
+    # it), why it is None, and PCR 11's records of systemd's measurement log (eventlog.systemd_log.Pcr11Log) read after it.
+    pcr11: bytes | None = None
+    pcr11_detail: str = ""
+    pcr11_log: object | None = None
+    # K-12 (D-133): the IMA entries the TPM's PCR 10 binds (eventlog.ima.ImaEntry, boot_aggregate first). Set only with
+    # an `ok` boot_aggregate seal (BootSeal.entries); None otherwise.
+    ima_entries: list | None = None
 
 
 # Changing a setting in firmware setup can make Windows ask for its BitLocker recovery key at its next start, and many
@@ -211,9 +224,19 @@ REMEDIATION = {
     "sha256_bank": "The TPM works, but the firmware's measurement log has no SHA-256 values. Enable the SHA-256 PCR bank in firmware setup (under TPM, Security Device or Trusted Computing) or update the firmware. If Windows with BitLocker is on this PC, have its recovery key ready first.",
     "no_log": "The firmware hands over no measurement log (without root it cannot be read: run tgos status with sudo). Check that the TPM is enabled in firmware setup and that the PC starts in UEFI mode, not CSM or legacy, then update the firmware.",
     "log_mismatch": "Restart once, without using the firmware's setup or boot menu. If the same PCR differs after every restart, the log of this PC's own firmware is incomplete, which is a firmware bug: update the firmware, and on an AMD PC that offers both choose the AMD fTPM instead of Pluton. If Windows with BitLocker is on this PC, have its recovery key ready first.",
+    "log_gap": "Restart once, without using the firmware's setup or boot menu. If the same PCR differs after every "
+               "restart, this PC's firmware most likely leaves measurements out of the log it hands to the system. "
+               "Update the firmware, and on an AMD PC that offers both choose the AMD fTPM instead of Pluton in firmware "
+               "setup; report it to the PC's maker. MB-1 cannot pass while the log does not replay, because Epic's "
+               "requirement asks for a log that replays against the TPM (D-107).",
     "pcrs_unreadable": "The TPM's SHA-256 PCR values cannot be read: check in firmware setup that the TPM is enabled and that its SHA-256 PCR bank is active, then restart. If Windows with BitLocker is on this PC, have its recovery key ready first.",
     "unsigned_module": "A kernel module without a valid signature was loaded since this start. Remove the driver or program that loads it, then restart.",
     "secureboot": "Enable Secure Boot in firmware setup (standard/Microsoft keys). Do not leave the platform in Setup Mode. TGOS and Bazzite start with Secure Boot on only if their kernel key is enrolled: run ujust enroll-secure-boot-key first, restart and confirm it on the blue screen.",
+    "pk_test_key": ("The firmware's platform key is a test key (PKfail). The private key of such test keys has been "
+                    "published, so anyone with administrator rights on any system on this PC could enrol new Secure "
+                    "Boot keys with it. Install the board maker's firmware update that replaces the platform key "
+                    "(fwupd may offer one), or ask the maker for one. The verdict does not count this warning: a boot "
+                    "component verified by a key enrolled that way fails SB-2 and K-1."),
     "tpm": "Enable the TPM 2.0 (Intel PTT / AMD fTPM / discrete TPM) in firmware setup.",
     "mok": "Remove Machine Owner Keys that are not on the well-known list (mokutil --export writes the enrolled keys as files; sudo mokutil --delete FILE, restart, confirm on the blue screen), or move personal keys to the firmware db.",
     "bpf": "Use a kernel built with CONFIG_BPF_LSM=y and include 'bpf' in CONFIG_LSM or lsm=.",
@@ -263,10 +286,28 @@ def _iommu_remedy(cmd: kcmd.KernelCmdline | None, missing: list[str], table: obj
     return " ".join(parts)
 
 
+# The checks that read measured.MeasuredBoot's separator_errors, anomalies or unbound_events, which come from every PCR
+# (review RG-1). tests/test_firmware_log_gap.py checks that no other check reads them.
+GAP_UNPROVABLE = ("MB-2", "K-1")
+
+
+def gap_excused(mb, ctx: EvalContext) -> bool:
+    """D-107 (roadmap task 7, review HW-1): the firmware's log does not replay every one of PCR 0-9 and 14, but it does
+    replay every PCR the policy reads (measured.POLICY_PCRS), and IMA's boot_aggregate equals the TPM's own PCR 0-9 (so
+    nothing was extended after the kernel started). MB-1 still fails; the other checks are judged instead of being
+    marked unverified, because every fact they read is bound to the TPM."""
+    from ..evidence import REQUIRED_BOUND_PCRS
+    from .measured import POLICY_PCRS
+    gap, policy = set(ctx.log_gap or ()), set(POLICY_PCRS)
+    return bool(ctx.log_bound is False and gap and ctx.boot_seal == "ok" and mb is not None
+                and mb.bound_pcrs is not None and policy <= mb.bound_pcrs
+                and gap <= set(REQUIRED_BOUND_PCRS) - policy and not gap & mb.bound_pcrs)
+
+
 def _log_remedy(detail: str, parsed: bool) -> str:
     """MB-1: the cause is in the collector's or the verifier's text (status/collectors.py, eventlog/tcg.py, tpm/quote.py)."""
     if parsed:
-        if "mismatch in PCR []" in detail:                 # nothing differs, but the TPM's values are not there to compare with
+        if "mismatch in PCR []" in detail or "gave no PCR value" in detail:      # nothing differs, but the TPM's values are not there to compare with
             return REMEDIATION["pcrs_unreadable"]
         return REMEDIATION["log_mismatch" if "replay mismatch" in detail.lower() or "does not match the supplied/replayed PCR values" in detail else "measured"]
     if any(t in detail for t in ("not present in event log", "SHA1-only", "not a crypto-agile log", "lacks a sha256 digest")):
@@ -695,6 +736,341 @@ def protected_enforcement_check(cmd: kcmd.KernelCmdline | None, rt: "RuntimeStat
                  req, {"applies": True, "reported": True, "failures": fails, "not_reported": missing})
 
 
+def boot_files_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk: WellKnownKeys) -> Check:
+    """K-10 (D-106, threat-model R10): on a measured TGOS Protected Gaming Mode boot, the kernel and the initrd are those
+    of a published TGOS release (data/reference/boot-files.json; bootfiles.boot_files_finding() for the rule). n/a on
+    every other boot, as PM-2 is, so a distribution that meets Epic's list is judged by the same rules as TGOS. Only
+    digests that replay binds are read: the kernel's Authenticode digest in PCR 4 and PCR 9's sequence of digests."""
+    from .bootfiles import boot_files_finding, boot_files_for
+    title, req = "Kernel and initrd of a published TGOS release", "TGOS-K-10"
+    if mb is None or cmd is None:
+        return Check("K-10", title, NA, "measured", "No measured kernel command line, so this is not a measured TGOS "
+                     "Protected Gaming Mode boot: TGOS's reference values for the kernel and the initrd do not apply.", "",
+                     req, {"applies": False})
+    if not cmd.protected:
+        return Check("K-10", title, NA, "measured", "Not a TGOS Protected Gaming Mode boot (the measured command line "
+                     "does not carry tgos.mode=protected): TGOS's reference values for the kernel and the initrd do not "
+                     "apply, and the verdict rests on Epic's checks and K-6 as for any distribution.", "", req,
+                     {"applies": False})
+    path = measured.tgos_boot_path(mb, wk.shims, measured.grub_allowlist_for(wk))
+    on_path = path.kernel is not None and mb.bootloader == "grub" and mb.kernel_loads == 1
+    reference = boot_files_for(wk)
+    unbound = sorted({4, 8, 9} - mb.bound_pcrs) if mb.bound_pcrs is not None else []
+    f = boot_files_finding(mb.pcr9_digests, path.kernel.sha256 if on_path else None, reference,
+                           list(mb.after_kernel_commands) if on_path else None,
+                           list(mb.unmeasured_paths), mb.kernel_image if on_path else None, kernel_cmdline=cmd)
+    if unbound:                  # review RB-12: the kernel (PCR 4), GRUB's commands (PCR 8), the files (PCR 9)
+        f.ok, f.problems = False, [f"PCR {', '.join(map(str, unbound))} of this log is not bound to the TPM, so the "
+                                   "kernel and the initrd it shows prove nothing"] + f.problems
+    evidence = {"applies": True, "kernel_authenticode_sha256": f.kernel_authenticode or None,
+                "pcr9_kernel_event": f.pcr9_kernel_index, "pcr9_after_kernel": f.pcr9_initrd[:4],
+                "reference": reference.label, "matched": None, "problems": f.problems}
+    if f.ok:
+        e = f.entry
+        evidence["matched"] = {"image": e.image, "kernel_version": e.kernel_version, "releases": list(e.releases),
+                               "pins_deployment": e.pins_deployment}
+        return Check("K-10", title, PASS, "measured",
+                     f"The kernel (PCR 4 Authenticode {f.kernel_authenticode[:16]}...) and its initrd (PCR 9, directly "
+                     f"after the kernel file #{f.pcr9_kernel_index}, nothing after them) are those of {e.label}, as "
+                     f"published in {reference.label}.", "", req, evidence)
+    return Check("K-10", title, FAIL, "measured", "; ".join(f.problems) + ".",
+                 "Boot an unchanged TGOS release in Protected Gaming Mode. An initramfs built on this PC is not the "
+                 "release's: `rpm-ostree initramfs --disable` (and `rpm-ostree initramfs-etc --untrack-all`), then "
+                 "reboot. That also ends a TPM disk unlock set up with `ujust setup-luks-tpm-unlock`, which needs an "
+                 "initramfs built on the PC (KI-135): the two exclude each other. Name the root file system by UUID "
+                 "(root=UUID=..., as TGOS's installer does) and leave out initrd=, initrdmem= and a rootfstype= other "
+                 "than btrfs, xfs or ext4 (D-125). A verifier must know the release: "
+                 "update its TGOS package (data/reference/boot-files.json).", req, evidence)
+
+
+PROTECTED_WORD = "tgos.mode=protected"
+
+
+def systemd_reads_protected(cmd: kcmd.KernelCmdline) -> bool:
+    """D-115 (review B1): systemd's PCR 11 barriers and tgos-measure-deployment run only under
+    ConditionKernelCommandLine=tgos.mode=protected (TGOS's drop-ins; systemd's measured-OS mode stays off). systemd
+    compares every word of its own reading of /proc/cmdline with the whole word (src/shared/condition.c
+    condition_test_kernel_command_line(): streq(); proc_cmdline_strv(): unquoted, escapes kept, newline included). The
+    word must stand in both of systemd's readings, with and without escapes kept."""
+    line = cmd.proc.decode("latin-1") + "\n"
+    return all(PROTECTED_WORD in kcmd.systemd_split(line, retain_escape=keep) for keep in (True, False))
+
+
+def pcr11_reading(cmd: kcmd.KernelCmdline, ctx: EvalContext, earlier: list[Check], reference):
+    """What K-11 and K-13 need before PCR 11's words prove anything, and deployment.judge()'s reading of them: (problems,
+    finding). The order in PCR 11 proves something only if the initrd measured from the start: so K-10 must match an
+    initrd that a lab run showed to measure the deployment (boot-files.json `pins_deployment`, review RV40-1), K-6 must
+    pass (no word that stops the measuring, such as a masked pcrphase unit, RV40-2), and systemd's own reading of the line
+    must hold the word tgos.mode=protected (review B1). The finding's own problems are not in the list."""
+    from .deployment import judge
+    by = {c.id: c for c in earlier}
+    k6, k10 = by.get("K-6"), by.get("K-10")
+    problems: list[str] = []
+    matched = (k10.evidence.get("matched") or {}) if k10 is not None and k10.status == PASS else None
+    if matched is None:
+        problems.append("K-10 does not pass, so the initrd is not a published release's and PCR 11 proves nothing: an "
+                        "initrd that measures nothing leaves PCR 11 to whoever gets root")
+    elif matched.get("pins_deployment") is not True:
+        problems.append("the published initrd that K-10 matched is not one that a lab run showed to measure the "
+                        "deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that "
+                        "measures nothing leaves PCR 11 to whoever gets root")
+    if k6 is None or k6.status not in (PASS, WARN):
+        problems.append("K-6 does not pass: a word on the measured command line can switch systemd's measuring off "
+                        "(SYSTEMD_FORCE_MEASURE=0, a masked pcrphase unit), so PCR 11 proves nothing")
+    if not systemd_reads_protected(cmd):
+        problems.append("systemd's own reading of the measured command line does not hold the word tgos.mode=protected, "
+                        "so the initrd's barriers and measurement did not run (ConditionKernelCommandLine=) and root could "
+                        "have extended the whole sequence")
+    finding = None
+    if ctx.pcr11 is None:
+        problems.append("PCR 11 is not TPM-bound" + (f": {ctx.pcr11_detail}" if ctx.pcr11_detail else ""))
+    elif ctx.pcr11_log is None:
+        problems.append("no PCR 11 log: " + ("the agent sent none (agents before 0.1.9 send none)" if ctx.mode == "remote"
+                                             else "systemd's measurement log was not read"))
+    else:
+        finding = judge(ctx.pcr11, ctx.pcr11_log, reference)
+    return problems, finding
+
+
+def deployment_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk: WellKnownKeys, ctx: EvalContext,
+                     earlier: list[Check]) -> Check:
+    """K-11 (D-115, D-121, E-240): on a measured TGOS Protected Gaming Mode boot, PCR 11 shows which deployment the
+    initrd reported it mounted, with fs-verity (deployment.judge() for the rule). n/a on every other boot, as K-10 is.
+    The order in PCR 11 proves something only if the initrd measured from the start: so K-10 must match an initrd that
+    a lab run showed to measure the deployment (boot-files.json `pins_deployment`, review RV40-1), K-6 must pass (no
+    word that stops the measuring, such as a masked pcrphase unit, RV40-2), and systemd's own reading of the line must
+    hold the word tgos.mode=protected, the condition of the barriers and the measurement (review B1: systemd's
+    measured-OS mode, systemd.tpm2_measured_os, stays off). Shown and NOT counted in the verdict (D-121): it has not run on a real PC, and
+    no release measures it yet. `earlier` are the checks evaluate() made before it (K-6 and K-10 are read by id)."""
+    from .deployment import deployments_for
+    title, req = "Deployment pinned in PCR 11 (shown, not counted)", "TGOS-K-11"
+    if mb is None or cmd is None or not cmd.protected:
+        return Check("K-11", title, NA, "measured", "Not a measured TGOS Protected Gaming Mode boot: TGOS's deployment "
+                     "pin does not apply.", "", req, {"applies": False, "counted": False})
+    reference = deployments_for(wk)
+    problems, finding = pcr11_reading(cmd, ctx, earlier, reference)
+    problems = problems + (finding.problems if finding else [])
+    evidence = {"applies": True, "counted": False, "reference": reference.label, "problems": problems,
+                "words": finding.words if finding else [], "mode": finding.mode if finding else None,
+                "cfs_sha256": finding.cfs_sha256 if finding else None, "matched": None}
+    if finding is not None and finding.ok and not problems:
+        e = finding.entry
+        evidence["matched"] = {"image": e.image, "releases": list(e.releases)}
+        local = (" Read from this PC's own lists, which root can change, as every local check trusts root."
+                 if ctx.mode == "local" else "")
+        return Check("K-11", title, PASS, "measured",
+                     f"Between enter-initrd and leave-initrd in PCR 11, the published initrd reported that it mounted the "
+                     f"deployment {finding.cfs_sha256[:16]}... (SHA-256 of its .ostree.cfs) with fs-verity required; "
+                     f"{reference.label} names it as {e.label}. Nothing after the boot checks that the running root is "
+                     f"still that deployment.{local} Shown, not counted (D-121).", "", req, evidence)
+    # A release cannot name its own deployment (the list is one of the files the digest covers): locally that alone is
+    # not a failure, only a verifier with a later list can judge it.
+    status = UNKNOWN if (ctx.mode == "local" and finding is not None and finding.unlisted and len(problems) == 1) else FAIL
+    detail = "; ".join(problems) + "."
+    if status == UNKNOWN:
+        detail += (" A release cannot list its own deployment, because the list is one of the files the digest covers: "
+                   "a verifier with a later list can judge it.")
+    return Check("K-11", title, status, "measured", detail + " Shown, not counted (D-121).",
+                 "" if status == UNKNOWN else
+                 "Nothing to do for the verdict: K-11 is not counted. A TGOS release that pins its deployment (D-115) "
+                 "is needed first.", req, evidence)
+
+
+def posture_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk: WellKnownKeys, ctx: EvalContext,
+                  earlier: list[Check]) -> Check:
+    """K-13 (TGOS-MB-4, D-180, E-377): on a measured TGOS Protected Gaming Mode boot, the security state that the
+    published initrd read and measured into PCR 11 (posture.py): lockdown, the running security modules (the BPF LSM),
+    enforced module signatures and the IOMMU's groups. States, where K-3, K-5 and IO-1 see what the command line asked
+    for. The word proves something only where K-11's words do (pcr11_reading()), whether or not the deployment is listed.
+    From word version 2 (E-471, D-216) an identity group that holds an AMD APU's GPU is exempted as IO-1 exempts it, on
+    the measured line's amd_iommu=force_isolation and mem_encrypt= (posture.judge). Shown and NOT counted in the verdict
+    (D-180)."""
+    from .deployment import deployments_for
+    from . import posture as ps
+    from .posture import AFTER_LOCK, LOCK_MISSING, judge, parse
+    title, req = "Security state measured by the initrd (shown, not counted)", "TGOS-MB-4"
+    if mb is None or cmd is None or not cmd.protected:
+        return Check("K-13", title, NA, "measured", "Not a measured TGOS Protected Gaming Mode boot: TGOS's initrd does "
+                     "not measure its state.", "", req, {"applies": False, "counted": False})
+    problems, finding = pcr11_reading(cmd, ctx, earlier, deployments_for(wk))
+    evidence: dict = {"applies": True, "counted": False, "problems": problems, "word": None, "facts": None}
+    reason = finding.unpinned_reason if finding is not None and finding.mode == "unpinned" else None
+    if finding is not None and not finding.sequence_ok:
+        problems = problems + finding.problems
+    elif not problems and reason in LOCK_MISSING and finding.posture is None:
+        evidence["problems"] = [f"the initrd measured the deployment as unpinned ({reason})"]
+        return Check("K-13", title, FAIL, "measured", f"The initrd measured the deployment as unpinned ({reason}): a "
+                     "process still had or could get CAP_SYS_RAWIO (D-129), so it measured no security state, and a "
+                     "process could change an IOMMU group's type. Shown, not counted (D-180).",
+                     "Nothing to do for the verdict: K-13 is not counted. K-11 names the same word.", req, evidence)
+    elif finding is not None and finding.posture is None:
+        problems = problems + (
+            [f"the initrd measured the deployment as unpinned ({reason}) before D-129's check, so it measured no "
+             "security state"] if reason is not None and reason not in AFTER_LOCK else
+            ["PCR 11 holds no posture word after enter-initrd: the initrd is older than E-377"])
+    if problems:
+        evidence["problems"] = problems
+        return Check("K-13", title, UNKNOWN, "measured", "; ".join(problems) + ". Shown, not counted (D-180).", "", req,
+                     evidence)
+    evidence["word"] = finding.posture
+    p = parse(finding.posture)
+    if p is None:
+        return Check("K-13", title, UNKNOWN, "measured", "the posture word in PCR 11 is not one this verifier reads "
+                     "(tgos-posture:v1 or v2). Shown, not counted (D-180).", "", req, evidence)
+    f = judge(p, rawio_locked=reason is None or reason in AFTER_LOCK, force_isolation=kcmd.amd_force_isolation(cmd),
+              mem_encrypt_requested=kcmd.mem_encrypt_requested(cmd))
+    evidence["facts"] = f.facts
+    groups = ", ".join(f"{n} {k}" for k, n in sorted((p.groups or {}).items())) or "none"
+    ungrouped = ("?" if p.no_group is None else ", ".join(
+        f"{n} of class {k}" + (f" ({ps.UNGROUPED_ACCEPTED[k]})" if k in ps.UNGROUPED_ACCEPTED else "")
+        for k, n in sorted(p.no_group.items())) or "none")
+    seen = (f"In PCR 11, before leave-initrd, the published initrd measured lockdown {p.lockdown}, security modules "
+            f"{','.join(p.lsm) if p.lsm else '?'}, sig_enforce {p.sig_enforce}, kexec_load_disabled {p.kexec_load_disabled}, "
+            f"{p.iommus if p.iommus is not None else '?'} IOMMU(s) with groups {groups if p.groups is not None else '?'}, "
+            f"and PCI devices without a group: {ungrouped}")
+    if p.version >= 2:
+        identity = ("?" if p.identity is None else
+                    "; ".join("+".join(d.text() for d in g) for g in p.identity) or "none")
+        seen += (f"; kernel {p.kernel or '?'}, memory encryption flags {p.mem_encrypt}, identity groups' devices "
+                 f"(vendor.class.bridge.iommu.removable.driver.drm): {identity}")
+    if f.exempt:
+        seen += ("; exempted as an AMD APU's GPU, which the AMD IOMMU driver puts into an identity domain itself (" +
+                 ("Linux 7.4 and later, whatever amd_iommu=force_isolation says" if kcmd.amd_force_isolation(cmd) else
+                  "a PASID-capable device without amd_iommu=force_isolation on the measured line") +
+                 "; IO-1's exemption): " + ", ".join(f.exempt))
+    if f.bad:
+        return Check("K-13", title, FAIL, "measured", f"{seen}; " + "; ".join(f.bad) + ". Shown, not counted (D-180).",
+                     "Nothing to do for the verdict: K-13 is not counted. Compare with K-3, K-5 and IO-1, which judge "
+                     "what the command line asked for.", req, evidence)
+    if f.unread:
+        return Check("K-13", title, UNKNOWN, "measured", f"{seen}; the initrd could not read " + ", ".join(f.unread) +
+                     ". Shown, not counted (D-180).", "", req, evidence)
+    return Check("K-13", title, PASS, "measured", f"{seen}. These states hold for the rest of the start: lockdown only "
+                 "rises, the security modules are fixed at boot, signatures stay enforced, kexec stays disabled, and "
+                 "D-129's lock keeps every process from changing a group's type. A device that appears later is not "
+                 "covered: its group gets the type the kernel and the IOMMU driver choose then. Shown, not counted "
+                 "(D-180).", "", req, evidence)
+
+
+MAX_SHOWN_K12 = 20
+
+
+def kernel_modules_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk: WellKnownKeys, ctx: EvalContext,
+                         earlier: list[Check]) -> Check:
+    """K-12 (D-133, E-374): on a measured TGOS Protected Gaming Mode boot, whether the kernel modules that IMA recorded
+    in PCR 10 are modules a TGOS release published for the kernel that K-10 matched (kernelmodules.judge() for the rule).
+    n/a on every other boot, as K-10 is. Shown and NOT counted in the verdict (D-133): it has not run on a real PC, and
+    a module loaded from memory is recorded only when the start measures critical data. `earlier` are the checks
+    evaluate() made before it (K-10 is read by id)."""
+    from ..eventlog import ima as imamod
+    from .kernelmodules import ima_words, judge, kernel_modules_for
+    title, req = "Kernel modules are a release's own (shown, not counted)", "TGOS-IMA-1"
+    if mb is None or cmd is None or not cmd.protected:
+        return Check("K-12", title, NA, "measured", "Not a measured TGOS Protected Gaming Mode boot: TGOS's list of "
+                     "kernel modules does not apply.", "", req, {"applies": False, "counted": False})
+    reference = kernel_modules_for(wk)
+    k10 = next((c for c in earlier if c.id == "K-10"), None)
+    matched = (k10.evidence.get("matched") or {}) if k10 is not None and k10.status == PASS else None
+    kver = matched.get("kernel_version") if matched else None
+    evidence: dict = {"applies": True, "counted": False, "reference": reference.label, "kernel_version": kver,
+                      "skipped": reference.skipped[:MAX_SHOWN_K12], "problems": []}
+    problems: list[str] = evidence["problems"]
+    kernel, withdrawn = reference.for_kernel(kver) if isinstance(kver, str) else (None, "")
+    if not isinstance(kver, str):
+        problems.append("K-10 does not pass, so the kernel is not a published release's and there is no list to "
+                        "compare its modules with")
+    elif kernel is None:
+        problems.append(f"{reference.label} has no list for the kernel {kver}")
+    if reference.skipped:
+        # a skipped entry may have carried a withdrawal (review RK12-3): nothing is judged against a partial list
+        problems.append(f"the module lists hold {len(reference.skipped)} part(s) this verifier could not read "
+                        f"({'; '.join(reference.skipped[:2])}), which may withdraw a kernel's list")
+    if not mb.secure_boot:
+        # Without Secure Boot the kernel loads no IMA architecture policy, so no rule records module files (review RV75-1)
+        problems.append("the firmware did not measure Secure Boot as on, and the kernel records module files only under "
+                        "Secure Boot (its IMA architecture policy)")
+    if not ctx.ima_entries or ctx.boot_seal != imamod.SEAL_OK:
+        problems.append("the IMA measurement list is not bound to the TPM with an intact boot_aggregate seal" +
+                        (f": {ctx.boot_seal_detail}" if ctx.boot_seal_detail else ""))
+    local = (" Read from this PC's own lists, which root can change, as every local check trusts root."
+             if ctx.mode == "local" else "")
+    if problems:
+        return Check("K-12", title, UNKNOWN, "measured", "; ".join(problems) + "." + local + " Shown, not counted "
+                     "(D-133).", "", req, evidence)
+    f = judge(ctx.ima_entries, kernel)
+    words = ima_words(cmd)
+    # With an IMA word on the measured line the kernel's rules are not its own from the start: no unknown entry is firm.
+    firm = 0 if words else f.unknown_firm
+    firm_withdrawn = 0 if words else f.withdrawn_firm           # D-134: the same rule for a withdrawn module
+    opened = ([f"the measured command line sets what IMA measures ({', '.join(words)}): which files leave an entry "
+               "may differ from the kernel's own policy"] if words else []) + f.open
+    evidence.update({"list": kernel.label, "judged": f.judged, "files_known": f.files_known,
+                     "buffers_known": f.buffers_known, "unknown": f.unknown, "unknown_count": f.unknown_count,
+                     "unknown_firm": firm, "critical_data": f.critical_data, "kernel_version_seen": f.kernel_version_seen,
+                     "other_buffers": f.other_buffers, "open": opened, "open_count": f.open_count + bool(words),
+                     "ima_words": words, "wrong": f.wrong, "withdrawn_modules": f.withdrawn,
+                     "withdrawn_count": f.withdrawn_count, "withdrawn_firm": firm_withdrawn})
+    counts = (f"Of the {f.judged} IMA entries after boot_aggregate that the TPM binds, {f.files_known} are module "
+              f"files and {f.buffers_known} modules loaded from memory that TGOS published for {kver}" +
+              (" and has not withdrawn" if f.withdrawn_count else ""))
+    n_open = f.open_count + bool(words)
+    open_text = "; ".join(opened[:3]) + (f"; and {n_open - 3} more" if n_open > 3 else "")
+
+    # The firm entries come first in each list, so the first n of them are the ones counted (review RW76-3).
+    def unknown_text(n: int, which: str) -> str:
+        first = ", ".join(f"entry {u['index']} {u['name']!r} {u['sha256'][:16]}..." for u in f.unknown[:min(3, n)])
+        return (f"{n} measured {'entry is' if n == 1 else 'entries are'} none of the modules TGOS published for "
+                f"{kver}{which} ({first}{', ...' if n > 3 else ''})")
+
+    def withdrawn_text(n: int, which: str, skip: int = 0) -> str:
+        """The n withdrawn entries after the first `skip` (those already named)."""
+        first = "; ".join(f"entry {w['index']} {w['module']!r}: {w['reason']}" for w in f.withdrawn[skip:skip + min(3, n)])
+        return (f"{n} measured {'entry is a module' if n == 1 else 'entries are modules'} that TGOS withdrew for {kver} "
+                f"after publishing {'it' if n == 1 else 'them'}{which} ({first or 'not listed'}{'; ...' if n > 3 else ''})")
+
+    if withdrawn or f.wrong or firm or firm_withdrawn:
+        why = ([f"the list for {kver} is withdrawn: {withdrawn}"] if withdrawn else []) + f.wrong
+        if firm_withdrawn:
+            why.append(withdrawn_text(firm_withdrawn, ", read for loading under the kernel's own IMA rules"))
+        if firm:
+            why.append(unknown_text(firm, " under the kernel's own IMA rules"))
+        if f.withdrawn_count > firm_withdrawn:          # also named when the check fails for another reason (RW76-4)
+            why.append(withdrawn_text(f.withdrawn_count - firm_withdrawn, ", after the first entry that leaves the result "
+                                      "open" if not words else ", with an IMA word on the measured line",
+                                      skip=firm_withdrawn))
+        return Check("K-12", title, FAIL, "measured", f"{counts}; " + "; ".join(why) + "." + local +
+                     " Shown, not counted (D-133).",
+                     "Nothing to do for the verdict: K-12 is not counted. An unlisted entry is a module that is not "
+                     "the release's (for example one built on this PC) or a module of a release whose list this "
+                     "verifier lacks." + (" A withdrawn module is one of a release's own that has a known flaw (the "
+                     "reason says which): update to a release that replaces it, or keep user space from loading it "
+                     "(D-134)." if f.withdrawn_count else ""), req, evidence)
+    if n_open:
+        extra = f"; {unknown_text(f.unknown_count, ', after the first of these')}" if f.unknown_count else ""
+        if f.withdrawn_count:
+            extra += f"; {withdrawn_text(f.withdrawn_count, ', after the first of these')}"
+        return Check("K-12", title, UNKNOWN, "measured", f"{counts}; {open_text}{extra}." + local +
+                     " Shown, not counted (D-133).", "", req, evidence)
+    if not f.files_known:
+        # A start whose kernel did not run its module rule (shim's validation off: the kernel then sees Secure Boot as off)
+        # records no module file at all; an empty or critical-data-only list shows nothing about modules (review RV75-1).
+        return Check("K-12", title, UNKNOWN, "measured", f"{counts}: IMA recorded no module file, so the kernel's rule "
+                     "that records them was not in force and nothing shows which modules were loaded." + local +
+                     " Shown, not counted (D-133).", "", req, evidence)
+    if not f.critical_data:
+        return Check("K-12", title, WARN, "measured", f"{counts}, and no entry is of another module. This start did not "
+                     "measure critical data (its entry 1 is not the kernel's version), so a module loaded from memory "
+                     "(init_module) left no entry: only modules loaded from files are covered." + local +
+                     " Shown, not counted (D-133).",
+                     "Nothing to do for the verdict: K-12 is not counted. A start with ima_policy=critical_data on its "
+                     "command line also records modules loaded from memory (D-133).", req, evidence)
+    return Check("K-12", title, PASS, "measured", f"{counts}, and no entry is of another module. The start measured "
+                 "critical data (entry 1 is the kernel's version), so modules loaded from memory left entries too, under "
+                 "the kernel's own IMA rules. An entry means a module was read for loading; a module loaded before IMA "
+                 "started is not recorded, and nor is one loaded after a signed IMA policy replaced those rules without "
+                 "recording itself (D-133)." + local + " Shown, not counted (D-133).", "", req, evidence)
+
+
 def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys, ctx: EvalContext) -> list[Check]:
     rt = rt or RuntimeState()
     checks: list[Check] = []
@@ -734,9 +1110,24 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
                   f"No usable TCG event log: {ctx.log_detail}" if ctx.log_detail and not ctx.log_bound else
                   "No TCG event log available.", _log_remedy(ctx.log_detail or "", False), "EAC-4"))
     else:
-        add(Check("MB-1", "Measured boot log bound to TPM", PASS if ctx.log_bound else FAIL, "measured",
-                  ctx.log_detail or ("Event log replay equals the TPM PCR values." if ctx.log_bound else "Event log replay does NOT match TPM PCRs (log forged, truncated, or PCRs extended out of band)."),
-                  "" if ctx.log_bound else _log_remedy(ctx.log_detail or "Event log replay mismatch", True), "EAC-4"))
+        if gap_excused(mb, ctx):
+            from .measured import POLICY_PCRS
+            add(Check("MB-1", "Measured boot log bound to TPM", FAIL, "measured",
+                      (ctx.log_detail + " " if ctx.log_detail else "") +
+                      f"The log does not replay PCR {sorted(ctx.log_gap)}. Every PCR the policy reads "
+                      f"({', '.join(map(str, POLICY_PCRS))}) replays, and IMA's boot_aggregate equals the TPM's own "
+                      "PCR 0-9, so PCR 0-9 did not change after the kernel started: the difference was made before. "
+                      "The most likely cause is a firmware that leaves measurements out of its log (review HW-1)"
+                      + ("; this log came from the attester, so who left them out cannot be shown" if ctx.mode == "remote"
+                         else "") +
+                      ". The other checks are judged on the PCRs that replay; MB-2 and K-1 stay unverified, because "
+                      "an error event in the PCRs that do not replay cannot be excluded. MB-1 still fails, because "
+                      "Epic's requirement asks for a log that replays against the TPM (D-107).",
+                      REMEDIATION["log_gap"], "EAC-4", {"log_gap": sorted(ctx.log_gap)}))
+        else:
+            add(Check("MB-1", "Measured boot log bound to TPM", PASS if ctx.log_bound else FAIL, "measured",
+                      ctx.log_detail or ("Event log replay equals the TPM PCR values." if ctx.log_bound else "Event log replay does NOT match TPM PCRs (log forged, truncated, or PCRs extended out of band)."),
+                      "" if ctx.log_bound else _log_remedy(ctx.log_detail or "Event log replay mismatch", True), "EAC-4"))
         problems = []
         # Review FF3-9: the remediation follows the first failing problem that has a specific answer, in the order the
         # problems are listed: measured.boot_problem_remediation() for strings measured.py produced (boot path,
@@ -754,7 +1145,8 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
         if mb.separator_errors:
             problems.append(f"measurement error separators in PCR {sorted(set(mb.separator_errors))}")
         if mb.anomalies:
-            problems.append("event-log structure shows post-boot PCR extension or an ambiguous boot: " + "; ".join(mb.anomalies[:4]))
+            problems.append("event-log structure shows post-boot PCR extension or an ambiguous boot: "
+                            + "; ".join(measured.named(mb.anomalies, "anomalies", limit=4)))
             queue += [("anomaly", a) for a in mb.anomalies]
         cmdline_problems = kcmd.integrity_problems(mb.kernel_cmdline)  # policy-1/6: malformed, bootconfig, unclean line
         problems += cmdline_problems
@@ -769,7 +1161,7 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
             # MokManager, an unlisted GRUB after a rollback, post-boot extension...); the prefix must not frame them.
             problems.append("the boot path is not the one TGOS accepts for PCR 8's GRUB kernel load (shim -> [a listed "
                             "MokManager] -> an allowlisted GRUB -> one kernel): "
-                            + "; ".join((boot_path.problems + boot_path.consistency)[:3]))
+                            + "; ".join(measured.named(boot_path.problems + boot_path.consistency, "problems", limit=3)))
             queue += [("boot", p) for p in boot_path.problems + boot_path.consistency]
         seal_params = ima_seal_params(mb.kernel_cmdline)
         if seal_params.disables:
@@ -808,21 +1200,31 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
                   "; ".join(problems) or (f"{len(mb.boot_apps)} boot applications measured; boot loader: {mb.bootloader}."
                                           + path_note + sealed.get(ctx.boot_seal or "", "")),
                   mb2_remedy,
-                  "EAC-4", {"boot_apps": [a.path for a in mb.boot_apps], "bootloader": mb.bootloader, "anomalies": mb.anomalies,
+                  "EAC-4", {"boot_apps": [measured.cut(a.path) for a in mb.boot_apps[:measured.LISTED_NAMED]],
+                            "boot_apps_total": len(mb.boot_apps),          # KI-112: the first LISTED_NAMED paths, cut
+                            "bootloader": mb.bootloader, "anomalies": measured.named(mb.anomalies, "anomalies"),
                             "boot_seal": ctx.boot_seal,
                             "boot_path": {"grub": boot_path.grub.label if boot_path.grub else None,
                                           "kernel_pcr4_event": boot_path.kernel.index if boot_path.kernel else None,
-                                          "problems": boot_path.problems,
-                                          "pcr9_consistency (event labels, not digest-bound)": boot_path.consistency},
+                                          "problems": measured.named(boot_path.problems, "problems"),
+                                          "pcr9_consistency (event labels, not digest-bound)":
+                                              measured.named(boot_path.consistency, "labels")},
                             "ima_seal_parameters": seal_params.all()}))
 
     # --- Secure Boot ---------------------------------------------------------------------------------------------
     if mb is not None and mb.secure_boot is not None:
         ok = mb.secure_boot and mb.pk_present and mb.kek_present and mb.db_present
-        add(Check("SB-1", "UEFI Secure Boot enabled", PASS if ok else FAIL, "measured",
+        # E-235, D-117: a known test platform key (PKfail) is a WARN, never a FAIL: whatever its holder enrols shows in
+        # the authorities of the boot that uses it (SB-2, K-1), and a revoked program fails K-1 whatever dbx holds (D-078).
+        st = (WARN if mb.pk_test_key else PASS) if ok else FAIL
+        pk_note = (f" The platform key is a known test key (PKfail): {mb.pk_test_key}." if mb.pk_test_key else
+                   f" The platform key was not checked for a test key: {mb.pk_unread}." if mb.pk_unread else "")
+        add(Check("SB-1", "UEFI Secure Boot enabled", st, "measured",
                   f"SecureBoot={int(bool(mb.secure_boot))}, PK={'set' if mb.pk_present else 'empty'}, KEK={'set' if mb.kek_present else 'empty'}, db={'set' if mb.db_present else 'empty'}, dbx={'set' if mb.dbx_present else 'empty'} (PCR 7)." +
-                  (f" Runtime efivar SecureBoot={rt.secure_boot_efivar}." if rt.secure_boot_efivar is not None else ""),
-                  "" if ok else REMEDIATION["secureboot"], "EAC-3"))
+                  (f" Runtime efivar SecureBoot={rt.secure_boot_efivar}." if rt.secure_boot_efivar is not None else "") + pk_note,
+                  {PASS: "", WARN: REMEDIATION["pk_test_key"]}.get(st, REMEDIATION["secureboot"]), "EAC-3",
+                  {"platform_key": {"test_key": mb.pk_test_key, "not_read": mb.pk_unread}}
+                  if (mb.pk_test_key or mb.pk_unread) else {}))
     else:
         st = PASS if rt.secure_boot_efivar == 1 and rt.setup_mode_efivar == 0 else FAIL
         add(Check("SB-1", "UEFI Secure Boot enabled", st, "runtime",
@@ -850,7 +1252,8 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
         device_warn = _device_authority_warning(mb, wk)
         st = (FAIL if (unknown or non_cert or not boot_certs or mb.pcr7_unexplained)
               else (WARN if option_rom or device_warn else PASS))
-        detail = ("Authorities used (PCR 7): " + "; ".join(names)) if (certs or non_cert) else "No certificate authorities measured in PCR 7."
+        detail = (("Authorities used (PCR 7): " + "; ".join(measured.named(names, "authorities")))      # KI-112 review RB112-1
+                  if (certs or non_cert) else "No certificate authorities measured in PCR 7.")
         if certs and not boot_certs:
             detail += ". No boot-path authority: only option-ROM authorities are logged."
         if mb.pcr7_unexplained:
@@ -870,10 +1273,13 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
                   "" if st == PASS else ("No action needed for the boot chain; the warning concerns "
                                          + " and ".join(concerns) + "." if st == WARN else
                                          "Boot only components signed by well-known keys (see Epic's list); custom-signed boot paths are fine for the general boot entry but not for protected play."),
-                  "EAC-3", {"unknown": [a.subject for a in unknown] + [a.subject or a.variable for a in non_cert],
-                            "option_rom": [a.subject for a in option_rom],
-                            "spdm_device_authorities": [str(getattr(a, "subject", "") or getattr(a, "kind", "") or a)
-                                                        for a in (getattr(mb, "device_authorities", None) or [])]}))
+                  "EAC-3", {"unknown": measured.named([a.subject for a in unknown] + [a.subject or a.variable for a in non_cert],
+                                                      "authorities"),
+                            "option_rom": measured.named([a.subject for a in option_rom], "authorities"),
+                            "authorities_total": len(certs) + len(non_cert),
+                            "spdm_device_authorities": measured.named(
+                                [str(getattr(a, "subject", "") or getattr(a, "kind", "") or a)
+                                 for a in (getattr(mb, "device_authorities", None) or [])], "authorities")}))
 
     first_app = mb.boot_apps[0] if mb is not None and mb.boot_apps else None
     first_shim = wk.shims.match(first_app.sha256) if first_app else None
@@ -945,6 +1351,7 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
             add(Check("SB-4", "SBAT revocation level current", st, "measured",
                       f"SbatLevel {mb.sbat_level.splitlines()[0] if mb.sbat_level else ''} (minimum {ctx.minimum_sbat}).",
                       "" if st == PASS else "Apply shim/SBAT updates (fwupd / distro updates).", "TGOS-SB-4"))
+        add(grub_fixes_check(mb, boot_path))
 
     # --- Kernel ------------------------------------------------------------------------------------------------------
     if mb is not None:
@@ -983,7 +1390,7 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
             reasons.append("no boot application measured in PCR 4")
         elif first_shim is None:
             reasons.append(f"unknown first-stage boot application (PCR 4 #{first_app.index}: Authenticode SHA-256 "
-                           f"{first_app.sha256[:16]}..., logged as '{first_app.path or first_app.type_name}') - not a "
+                           f"{first_app.sha256[:16]}..., logged as '{measured.cut(first_app.path or first_app.type_name)}') - not a "
                            f"Microsoft-signed shim build in the reference allowlist ({len(wk.shims)} builds"
                            + (f"; allowlist unavailable: {wk.shims.source}" if not len(wk.shims) else "") + ")"
                            + (f"; it ran before the allowlisted {wk.shims.match(later_shim.sha256).label} shim "
@@ -1031,7 +1438,9 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
                   f"Authenticode {k1_path.kernel.sha256[:16]}...); "
                   "every boot-path verifying authority is well-known"
                   + (f" ({len(option_rom)} option-ROM authority not counted)" if option_rom else "") + "."
-                  if ok else "; ".join(reasons) + ".")
+                  + f" No PCR 2 or PCR 4 measurement is on Microsoft's dbx list for 64-bit x86 PCs (as of "
+                    f"{dbxlist.LIST_DATE})."
+                  if ok else "; ".join(measured.named(reasons, "reasons")) + ".")
         # Review FF3-9/FF3-1: a boot-path problem measured.py can explain (an unlisted GRUB build after a rollback,
         # MokManager, firmware applications before shim) gets its own remediation; else the generic one.
         k1_remedy = "" if ok else next(
@@ -1043,11 +1452,14 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
                   k1_remedy, "EAC-1",
                   {"first_stage": {"sha256": first_app.sha256 if first_app else None,
                                    "allowlisted": first_shim.label if first_shim else None},
-                   "db_authorities": [a.subject for a in boot_ca],
+                   "db_authorities": measured.named([a.subject for a in boot_ca], "authorities"),
                    "db_authority_before_shim": bool(boot_ca_first),
                    "boot_path": {"grub": k1_path.grub.label if k1_path.grub else None,
                                  "kernel_sha256": k1_path.kernel.sha256 if k1_path.kernel else None,
-                                 "problems": k1_path.problems, "pcr9_consistency": k1_path.consistency}}))
+                                 "problems": measured.named(k1_path.problems, "problems"),
+                                 "pcr9_consistency": measured.named(k1_path.consistency, "labels")},
+                   # D-078: the list this appraiser judged PCR 2 and PCR 4 against (in a signed result: the verifier's)
+                   "dbx_list": measured.dbx_evidence(mb)}))
 
     # The measured command line is read exactly as the kernel reads it (cmdline.py; review policy-1/4/10). A malformed
     # one (lost or non-UTF-8 bytes, embedded NUL, over-long) has no certain kernel view: nothing may pass from it.
@@ -1381,8 +1793,12 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
     else:
         add(Check("K-6", "No integrity-weakening or boot-control kernel parameters", UNKNOWN, "measured",
                   "No measured kernel command line (no GRUB kernel_cmdline event in the event log), so whether a "
-                  "weakening or boot-control parameter was passed cannot be shown.", REMEDIATION["measured" if ctx.log_bound else "no_cmdline"], "TGOS-K-6",
+                  "weakening or boot-control parameter was passed cannot be shown.", REMEDIATION["measured" if ctx.log_bound or gap_excused(mb, ctx) else "no_cmdline"], "TGOS-K-6",
                   {"counted": [], "not_counted": []}))
+    add(boot_files_check(mb, cmd, wk))
+    add(deployment_check(mb, cmd, wk, ctx, checks))
+    add(kernel_modules_check(mb, cmd, wk, ctx, checks))
+    add(posture_check(mb, cmd, wk, ctx, checks))
     if rt.selinux is not None:
         st = PASS if rt.selinux == "enforcing" else FAIL
         add(Check("K-7", "SELinux enforcing", st, "runtime", f"SELinux mode: {rt.selinux}.",
@@ -1503,11 +1919,22 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
                   "", "TGOS-VIRT"))
     # Facts read from an event log that is NOT bound to the TPM (quote or local PCR replay failed) are attester-supplied
     # data. MB-1 already fails; never let any other measured row claim pass/warn/n-a from that data (M6 finding N-09c).
-    if mb is not None and ctx.log_bound is False:
+    # D-107: unless every PCR the policy reads is bound and the seal holds against the TPM's own PCR 0-9 (gap_excused).
+    if mb is not None and ctx.log_bound is False and not gap_excused(mb, ctx):
         for c in checks:
             if c.id != "MB-1" and c.basis.startswith("measured") and c.status in (PASS, WARN, NA):
                 c.status = UNKNOWN
                 c.detail = "UNVERIFIED: the event log is not bound to the TPM's PCRs (see MB-1). " + c.detail
+    # D-107, independent review RG-1: MB-2 and K-1 fail on facts read from every PCR (an error separator, a second
+    # separator, an event that contradicts its digest). The PCRs of an excused gap do not replay, so such an event there
+    # cannot be excluded: those two checks may fail, but not pass.
+    if gap_excused(mb, ctx):
+        why = (f"the log does not replay PCR {sorted(ctx.log_gap)}, so a measurement-error separator, a second separator "
+               "or an event that contradicts its digest there cannot be excluded (D-107)")
+        for c in checks:
+            if c.id in GAP_UNPROVABLE and c.status in (PASS, WARN, NA):
+                c.status = UNKNOWN
+                c.detail = f"UNVERIFIED: {why}. " + c.detail
     # Remote attestation: attester-reported runtime facts may add failures but never yield a pass (agent-1/verifier-5).
     if ctx.mode == "remote":
         for c in checks:
@@ -1532,6 +1959,77 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
     return checks
 
 
+SB5_CVES_LISTED = 20           # CVE ids SB-5's evidence lists per fix
+SB5_FLAWS_LISTED = 8           # fixes (advisories) SB-5's evidence lists (review RG81-5)
+
+
+
+# KI-260 (E-472, D-217): why `sudo bootupctl update` refuses on such a PC, and what still updates GRUB there
+SB5_NO_UEFI_CA_2023 = (
+    " This PC's firmware db (as the TPM measured it) lacks Microsoft UEFI CA 2023. While Secure Boot is on, bootupd 0.3.2 then "
+    "refuses `bootupctl update`, because a new shim that only that certificate signed would not start here, and it writes no "
+    "new GRUB either (KI-260). From the TGOS version that carries D-217 on, bootloader-update.service still updates GRUB at the "
+    "next start when every other boot file stays the same [UNTESTED]; on older versions and on other systems nothing updates "
+    "it here until db holds the certificate. Windows Update adds it on many PCs that also run Windows, a firmware update from "
+    "the PC's maker may add it, and fwupd can install Microsoft's signed update of db (`fwupdmgr refresh`, then "
+    "`fwupdmgr update`) where it offers one [UNTESTED].")
+
+
+def grub_fixes_check(mb, boot_path) -> Check:
+    """SB-5 (TGOS-SB-5, D-183, E-381): whether the GRUB build in the TPM-bound PCR 4 boot path lacks security fixes that
+    were published after it was built, as data/reference/grub-allowlist.json records them (`lacks_fixes`). K-1 accepts
+    such a build all the same (withdrawing it would fail every PC that boots it); SB-5 shows it and is not counted.
+    What it means: a GRUB flaw that runs code under Secure Boot lets whoever can write the files GRUB reads (root on
+    the PC, or anyone with the disk) run code after GRUB measured itself, and that code could extend PCR 8 and PCR 9 as
+    a published boot would while starting another kernel. MB-2 and K-10 cannot tell such a start from an honest one."""
+    title, req = "Boot loader has the published security fixes (shown, not counted)", "TGOS-SB-5"
+    grub = getattr(boot_path, "grub", None)
+    if grub is None:
+        why = ("not a GRUB boot" if mb.bootloader != "grub" else
+               "the boot path holds no GRUB build of TGOS's GRUB list (K-1 and MB-2 judge the path)")
+        return Check("SB-5", title, NA, "measured", f"No listed GRUB build to look up: {why}. Shown, not counted "
+                     "(D-183).", "", req)
+    flaws, unread = grub.lacks_fixes, getattr(grub, "fixes_unread", ())
+    evidence = {"grub": grub.label,
+                "lacks_fixes": [{"advisory": f.advisory, "fixed_in": f.fixed_in, "published": f.published,
+                                 "cves": list(f.cves[:SB5_CVES_LISTED]), "cve_count": len(f.cves)}
+                                for f in flaws[:SB5_FLAWS_LISTED]],
+                "advisory_count": len(flaws)}
+    if mb.secure_boot:
+        # KI-260 (E-472): bootupd refuses to update the boot loader while Secure Boot is on and db lacks this certificate
+        evidence["db_holds_microsoft_uefi_ca_2023"] = mb.db_uefi_ca_2023
+        if mb.db_unread:
+            evidence["db_not_read"] = mb.db_unread
+    if unread:
+        evidence["lacks_fixes_unread_in"] = [measured.cut(u) for u in unread[:SB5_FLAWS_LISTED]]
+    unread_note = (f" A further GRUB list ({measured.cut(unread[0])}{' and others' if len(unread) > 1 else ''}) names "
+                   "fixes for this build in a form this version cannot read." if unread else "")
+    if not flaws:
+        if unread:
+            return Check("SB-5", title, UNKNOWN, "measured", f"The boot path's GRUB, {grub.label}, lacks none of the "
+                         "security fixes that the GRUB lists this version can read record." + unread_note +
+                         " Shown, not counted (D-183).", "", req, evidence)
+        return Check("SB-5", title, PASS, "measured", f"The boot path's GRUB, {grub.label}, lacks none of the security "
+                     "fixes that TGOS's GRUB list records. Shown, not counted (D-183).", "", req, evidence)
+    named = "; ".join(f"{f.advisory}: {len(f.cves)} CVE(s) made public on {f.published}, fixed in {f.fixed_in}"
+                      for f in flaws[:3]) + (f"; and {len(flaws) - 3} more advisories" if len(flaws) > 3 else "")
+    if len(flaws) > 1:
+        named = f"{sum(len(f.cves) for f in flaws)} CVE(s) in all; {named}"
+    fixed_names = ", ".join(sorted({f.fixed_in for f in flaws})[:3])
+    return Check("SB-5", title, WARN, "measured",
+                 f"The boot path's GRUB, {grub.label}, lacks published security fixes ({named}). A GRUB flaw "
+                 "that runs code under Secure Boot lets whoever can write the files GRUB reads (root on this PC, or "
+                 "anyone with the disk) run code after GRUB measured itself; that code could extend PCR 8 and PCR 9 as a "
+                 "published boot would and start another kernel, which MB-2 and K-10 cannot tell. Shown, not counted "
+                 "(D-183)." + unread_note,
+                 f"Nothing is needed for the verdict: SB-5 is not counted. Once an update of this system carries a GRUB "
+                 f"with these fixes (the list names {fixed_names}), install it, then make sure the EFI partition holds "
+                 "that GRUB: `sudo bootupctl status` shows the build there, and `sudo bootupctl update` copies the "
+                 "running version's GRUB to it. On another distribution, install its GRUB update and update the EFI "
+                 "partition's copy the same way." + (SB5_NO_UEFI_CA_2023 if mb.secure_boot and mb.db_uefi_ca_2023 is False
+                                                      else ""), req, evidence)
+
+
 # --- The verdict (decision D-009, round 4) --------------------------------------------------------------------------
 # ONE definition of what the 'eac_linux_v2_platform_requirements' verdict counts; the dashboard imports VERDICT_CHECKS
 # and keeps no copy.
@@ -1540,16 +2038,18 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
 #     are a WARN and do not count);
 #  3. PM-2: Protected Gaming Mode's runtime enforcement - n/a on everything but a measured TGOS protected boot, so a
 #     distribution that meets Epic's list is judged by the same rules as TGOS.
-# PM-1, K-7, K-8, K-9, IO-2, CPU-1, VIRT-1 (and the verifier's MB-3) stay informational. A FAIL, an UNKNOWN, any other
+#  4. K-10 (D-106): on a measured TGOS protected boot, the kernel and the initrd are a published release's; n/a elsewhere.
+# PM-1, K-7, K-8, K-9, K-11 (D-121), IO-2, CPU-1, VIRT-1 (and the verifier's MB-3) stay informational. A FAIL, an UNKNOWN, any other
 # status than pass, warn and n/a (SATISFIED), or a missing check among VERDICT_CHECKS means not_met.
 EPIC_EAC_V2_CHECKS = ("TPM-1", "MB-1", "MB-2", "SB-1", "SB-2", "SB-3", "K-1", "K-2", "K-3", "K-4", "K-5", "IO-1")
-VERDICT_CHECKS = EPIC_EAC_V2_CHECKS + ("K-6", "PM-2")
+VERDICT_CHECKS = EPIC_EAC_V2_CHECKS + ("K-6", "PM-2", "K-10")
 EAC_V2_CHECKS = VERDICT_CHECKS    # former name, kept for importers: now the verdict's whole check list (D-009)
 VERDICT_NOTE = ("Local/development verification of Epic's published EAC Linux v2 platform requirements (TPM-1, MB-1, "
                 "MB-2, SB-1..SB-3, K-1..K-5, IO-1), plus the measured kernel command-line integrity (K-6: no "
                 "integrity-weakening or boot-control parameter) and, on TGOS Protected Gaming Mode boots, its runtime "
-                "enforcement (PM-2; attester-reported in remote attestation, n/a elsewhere). Not an Easy Anti-Cheat "
-                "decision: Epic's service performs its own checks.")
+                "enforcement (PM-2; attester-reported in remote attestation, n/a elsewhere) and the published kernel and "
+                "initrd of a TGOS release (K-10, n/a elsewhere). Not an Easy Anti-Cheat decision: Epic's service performs "
+                "its own checks.")
 
 
 def eac_v2_verdict(checks: list[Check]) -> dict:

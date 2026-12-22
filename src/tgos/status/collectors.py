@@ -5,11 +5,13 @@ event log via securityfs). Anything unreadable is recorded as unknown rather tha
 """
 from __future__ import annotations
 
+import errno
 import json
 import os
 import re
 import struct
 import subprocess
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -66,12 +68,19 @@ def _efivar_u8(name: str, guid: str = EFI_GLOBAL) -> int | None:
 
 
 def detect_virtualization() -> str:
+    """systemd-detect-virt's answer: on bare metal it prints 'none' and exits 1, in a VM or container it prints what it
+    found and exits 0. When its detection fails it prints nothing and exits 1 (audit L-4): that, any other output, and a
+    program that cannot run all mean "cannot tell", and the CPU's hypervisor flag decides ('unknown-hypervisor', which
+    counts as virtual, or 'unknown', which does not: INV-03)."""
     try:
         out = subprocess.run(["systemd-detect-virt"], capture_output=True, text=True, timeout=5)
-        return out.stdout.strip() or "none"
+        answer = out.stdout.strip()
+        if answer == "none" or (out.returncode == 0 and answer):
+            return answer
     except (OSError, subprocess.SubprocessError):
-        cpuinfo = _read("/proc/cpuinfo") or ""
-        return "unknown-hypervisor" if " hypervisor" in cpuinfo else "unknown"
+        pass
+    cpuinfo = _read("/proc/cpuinfo") or ""
+    return "unknown-hypervisor" if " hypervisor" in cpuinfo else "unknown"
 
 
 _PCI_ADDRESS = re.compile(r"[0-9a-f]{4,}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-7]")
@@ -245,7 +254,8 @@ def rawio_holders(root: str = "/", *, uncapped: bool = False) -> tuple[list[dict
     Excluded: kernel threads (PF_KTHREAD), and tasks in another user namespace - a new user namespace starts with a
     full capability set, but cap_capable() never grants it in an ancestor namespace, and the IOMMU type write checks
     the initial one (an unprivileged `unshare -U` or a sandbox would otherwise look like a holder). A task whose
-    namespace cannot be read counts (fail closed). Returns (holders, total, error); holders is capped at
+    namespace cannot be read counts (fail closed), unless it has ended meanwhile: ENOENT or ESRCH and no /proc entry
+    any more (audit L-3). Returns (holders, total, error); holders is capped at
     MAX_RAWIO_HOLDERS (the report), unless `uncapped` (the dashboard helper's wait, which reports none of them)."""
     r = lambda p: os.path.join(root, p.lstrip("/"))  # noqa: E731
     try:
@@ -275,7 +285,9 @@ def rawio_holders(root: str = "/", *, uncapped: bool = False) -> tuple[list[dict
                 continue
             try:
                 ns = os.readlink(task / "ns" / "user")
-            except OSError:
+            except OSError as exc:
+                if exc.errno in (errno.ENOENT, errno.ESRCH) and not os.path.lexists(task):
+                    continue                   # the task ended after its status was read: it holds nothing (audit L-3)
                 ns = "unreadable"
             if ns == init_ns or ns == "unreadable":
                 sets.update(hit)
@@ -343,13 +355,25 @@ def collect_protected_enforcement(root: str = "/") -> dict:
     return rec
 
 
+PCR_DIR = "/sys/class/tpm/tpm0"
+PCR_TRIES = 4                 # a TPM that is busy (its self-test after a start, another program's key generation) answers later
+PCR_WAIT = 0.5                # seconds between two tries
+
+
 def read_pcrs_sysfs(bank: str = "sha256", pcrs=range(24)) -> dict[int, bytes]:
-    """PCR values straight from the TPM driver (Linux >= 5.12 exposes /sys/class/tpm/tpm0/pcr-<bank>/<n>)."""
+    """PCR values straight from the TPM driver (Linux >= 5.12 exposes /sys/class/tpm/tpm0/pcr-<bank>/<n>). One that cannot be read is
+    asked for again, PCR_TRIES times in all; without a TPM, or without this bank, there is nothing to wait for."""
+    folder = f"{PCR_DIR}/pcr-{bank}"
     out = {}
-    for p in pcrs:
-        v = _read(f"/sys/class/tpm/tpm0/pcr-{bank}/{p}")
-        if v:
-            out[p] = bytes.fromhex(v)
+    for attempt in range(PCR_TRIES):
+        for p in pcrs:
+            v = None if p in out else _read(f"{folder}/{p}")
+            if v:
+                out[p] = bytes.fromhex(v)
+        if len(out) == len(pcrs) or not os.path.isdir(folder):
+            break
+        if attempt < PCR_TRIES - 1:
+            time.sleep(PCR_WAIT)
     return out
 
 
@@ -358,6 +382,16 @@ class LocalMeasuredBoot:
     measured: mbmod.MeasuredBoot | None = None
     context: EvalContext = field(default_factory=EvalContext)
     pcrs: dict[int, bytes] = field(default_factory=dict)
+
+
+def tpm_answers(local: LocalMeasuredBoot) -> bool:
+    """Whether this status check heard from the TPM. The PCRs were read only when there is an event log that can be read; otherwise one is
+    read here. Where the driver shows no SHA-256 PCRs, its entry for the TPM decides (it goes when the driver loses the chip)."""
+    if local.measured is not None:
+        return bool(local.pcrs)
+    if os.path.isdir(f"{PCR_DIR}/pcr-sha256"):
+        return bool(read_pcrs_sysfs(pcrs=range(1)))
+    return os.path.isdir(PCR_DIR)
 
 
 def collect_local_measured_boot(eventlog_path: str = EVENTLOG, ima_path: str | None = None) -> LocalMeasuredBoot:
@@ -379,13 +413,24 @@ def collect_local_measured_boot(eventlog_path: str = EVENTLOG, ima_path: str | N
         out.context.log_detail = f"Event log malformed or without a SHA-256 bank: {exc}"
         return out
     out.pcrs = read_pcrs_sysfs("sha256")
+    # K-11 (D-121): PCR 11 as the TPM holds it, then systemd's log, which only grows (read after the PCR).
+    from ..eventlog import systemd_log
+    out.context.pcr11 = out.pcrs.get(11)
+    out.context.pcr11_detail = "" if out.context.pcr11 is not None else "PCR 11 could not be read from the TPM"
+    out.context.pcr11_log = systemd_log.read()
     bound = {p for p in FIRMWARE_PCRS if p in out.pcrs and replayed.get(p) == out.pcrs[p]}
     out.measured = mbmod.interpret(log, bound_pcrs=bound)
     mismatched = [p for p in FIRMWARE_PCRS if p in out.pcrs and replayed.get(p) != out.pcrs[p]]
     missing = [p for p in FIRMWARE_PCRS if p not in out.pcrs]
     out.context.log_bound = not mismatched and not missing
+    # D-107: a log that replays every PCR the policy reads but not all of FIRMWARE_PCRS (a firmware that leaves events
+    # out of its log, review HW-1). MB-1 still fails; the seal below is then checked against the TPM's own PCR 0-9.
+    if mismatched and not missing and set(mbmod.POLICY_PCRS) <= bound:
+        out.context.log_gap = tuple(mismatched)
     out.context.log_detail = ("Event log replay equals the TPM's PCR " + ",".join(map(str, FIRMWARE_PCRS)) + " (SHA-256)."
                               if out.context.log_bound else
+                              "The TPM gave no PCR value at all, so the event log cannot be compared with it. Either the TPM "
+                              "does not answer, or its driver found none." if not out.pcrs else
                               f"Replay mismatch in PCR {mismatched}; unreadable PCR {missing}.")
     mok = {n: _read(f"{MOK_DIR}/{n}", binary=True) for n in ("MokListRT", "MokListXRT", "MokListTrustedRT")}
     mok = {k: v for k, v in mok.items() if v is not None}
@@ -404,6 +449,8 @@ def collect_local_measured_boot(eventlog_path: str = EVENTLOG, ima_path: str | N
         except imamod.ImaLogError as exc:
             seal = imamod.BootSeal(imamod.SEAL_MISSING, f"IMA measurement list rejected: {exc}")
         else:
-            seal = imamod.check_boot_aggregate(ima_log, ima_log.bound_prefix(out.pcrs[imamod.IMA_PCR]), log)
+            seal = imamod.check_boot_aggregate(ima_log, ima_log.bound_prefix(out.pcrs[imamod.IMA_PCR]), log,
+                                               tpm_pcrs=out.pcrs if out.context.log_gap else None)
     out.context.boot_seal, out.context.boot_seal_detail = seal.state, seal.detail
+    out.context.ima_entries = seal.entries if seal.state == imamod.SEAL_OK and seal.entries else None   # K-12
     return out

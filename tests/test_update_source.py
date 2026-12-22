@@ -136,14 +136,20 @@ def test_the_build_passes_the_variant_on_and_the_image_has_its_own_date():
 # --- at every start: the rule is still there (review PC-1 and UY-10) ----------------------------------------------------------------------------------------------------------
 def rule(tmp_path: Path, policy, monkeypatch, default=None):
     m = module("update_rule", FILES / "usr/libexec/tgos/tgos-update-rule")
+    monkeypatch.setattr(m, "ROOT_UID", os.geteuid())           # the files of the test are the test user's, as root's are on a PC (failed for any run that is not root's)
     (tmp_path / "etc").mkdir()
     (tmp_path / "rules.json").write_text(json.dumps(us.rules_for(SRC)))
     if policy is not None:
         (tmp_path / "etc/policy.json").write_text(policy if isinstance(policy, str) else json.dumps(policy))
     if default is not None:
         (tmp_path / "default.json").write_text(json.dumps(default))
-    for name, f in (("RULES", "rules.json"), ("POLICY", "etc/policy.json"), ("FROM_IMAGE", "default.json"), ("ROOTS_OWN", "roots-own.json")):
+    for name, f in (("RULES", "rules.json"), ("POLICY", "etc/policy.json"), ("FROM_IMAGE", "default.json"), ("ROOTS_OWN", "roots-own.json"),
+                    ("ETC", "etc"), ("IMAGE_ETC", "usr-etc")):
         monkeypatch.setattr(m, name, tmp_path / f)
+    for k in SRC["keys"]:                                       # the keys that the rule names, the PC's and the image's (KI-101), both as shipped
+        for d in ("etc", "usr-etc"):
+            (tmp_path / d / k[len("/etc/"):]).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(FILES / k.lstrip("/"), tmp_path / d / k[len("/etc/"):])
     before = (tmp_path / "etc/policy.json").stat().st_ino if policy is not None else None
     rc = m.main()
     after = tmp_path / "etc/policy.json"
@@ -240,6 +246,7 @@ def test_bazzites_rollback_and_rebase_helper_explains_the_tgos_way(tmp_path, arg
     """Bazzite's helper rolls back with rpm-ostree, which the daily updater undoes the next day, and rebases to stock Bazzite. The Portal runs it with "-y && reboot"."""
     r = subprocess.run(["bash", str(BRH), *args], stdin=subprocess.DEVNULL, capture_output=True, text=True)
     assert r.returncode == rc and "ujust tgos-updates hold" in r.stdout and "rpm-ostree" not in r.stderr, r.stdout + r.stderr
+    assert "go back to the previous version:  run   ujust tgos-updates back   in a terminal, and restart;" in r.stdout    # E-170
 
 
 @linux
@@ -319,7 +326,18 @@ def test_every_file_that_tgos_installs_passes_the_check_for_other_ways_back(tmp_
     shutil.copytree(FILES, root, symlinks=True, dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__"))
     assert rc.check(root) == []
     assert rc.TIP.pattern == us.TIP.pattern and set(rc.KNOWN) == {("usr/share/ublue-os/just/60-custom.just", "tgos-updates"),
-                                                                 ("usr/share/ublue-os/just/40-nvidia.just", "toggle-nvk"), ("usr/share/ublue-os/just/92-bazzite-verify.just", "verify-image")}
+                                                                 ("usr/share/ublue-os/just/40-nvidia.just", "toggle-nvk"), ("usr/share/ublue-os/just/92-bazzite-verify.just", "verify-image"),
+                                                                 ("usr/libexec/tgos/tgos-failed-updates", "")}    # `ujust tgos-updates back` (E-170, D-085)
+
+
+def test_the_check_for_other_ways_back_still_stops_an_unknown_program_that_moves_versions(tmp_path):
+    """Listing tgos-failed-updates must not open the door for others: the same command in another program, or in TGOS's own folder under
+    another name, still stops the build."""
+    root = bazzite_root(tmp_path)
+    shutil.copytree(FILES, root, symlinks=True, dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__"))
+    for name in ("usr/libexec/tgos/tgos-other", "usr/bin/helper"):
+        (root / name).write_text("#!/bin/sh\nostree admin set-default 1\n")
+    assert sorted(f.split(" runs ")[0] for f in rc.check(root)) == ["usr/bin/helper", "usr/libexec/tgos/tgos-other"]
 
 
 def portal(root, a, b):
@@ -368,6 +386,7 @@ def test_bazzites_tips_about_going_back_become_tgos_tip(tmp_path):
     assert len(rc.check(root)) == 3 and us.tgos_tips(tips) == 3 and us.tgos_tips(tips) == 0 and rc.check(root) == []
     assert (tips / "10-ublue.md").read_text().splitlines() == [TIPS[0], us.TGOS_TIP, TIPS[2]] and (tips / "20-bazzite.md").read_text() == TIPS_2[0] + "\n"
     assert (tips / "sv/10-ublue.md").read_text() == TIPS_SV[0] + "\n" and "ujust tgos-updates hold" in us.TGOS_TIP and "\n" not in us.TGOS_TIP
+    assert us.TGOS_TIP.startswith("*Update break something?* Run `ujust tgos-updates back` and restart")
 
 
 @linux
@@ -454,6 +473,15 @@ ASKED = "Without hold, the next start would run "
     # an update is loaded for the next start (HOLD-STAGED): the question names it, and a pinned version is not removed (HOLD-MESSAGE)
     ("hold", "desktop", [dep(V7, "tgos:stable", staged=True), dep(V6, "tgos:stable", booted=True), dep(V5, "tgos:stable", pinned=True)], "y\n", 0, SWITCH + "tgos:0.1.6",
      [f"{ASKED}the loaded update {named(V7, 'tgos:stable')}.", f"The next restart removes: {named(V7, 'tgos:stable')}."], [named(V5, "tgos:stable")]),
+    # tgos-keep-version may keep an older version that comes after the running one (D-157), and never a newer one that comes before it
+    ("hold", "desktop", [dep(V6, "tgos:stable", booted=True, digest=DIGEST), dep(V5, "tgos:stable", digest="sha256:" + "e" * 64)], "y\n", 0, SWITCH + "tgos:0.1.6",
+     [f"{GOES}{named(V5, 'tgos:stable')}.\nBut {named(V5, 'tgos:stable')} stays, to go back to, if it is the older version, updates do not skip it, and there is room for it."], []),
+    ("hold", "desktop", [dep(V7, "tgos:stable", booted=True, digest=DIGEST), dep(V6, "tgos:stable", digest="sha256:" + "e" * 64),
+                         dep(V5, "tgos:stable", digest="sha256:" + "f" * 64, pinned=True)], "y\n", 0, SWITCH + "tgos:0.1.6", [GOES], ["to go back to"]),   # that one is kept
+    ("hold", "desktop", [dep(V6, "tgos:stable", booted=True, digest=DIGEST), dep(V6, "tgos:stable", checksum="less", digest=DIGEST),
+                         dep(V5, "tgos:stable", digest="sha256:" + "e" * 64, pinned=True)], "y\n", 0, SWITCH + "tgos:0.1.6", [GOES], ["to go back to"]),
+    ("hold", "desktop", [dep(V7, "tgos:stable", digest="sha256:" + "e" * 64), dep(V6, "tgos:stable", booted=True, digest=DIGEST)], "y\n", 0, SWITCH + "tgos:0.1.6",
+     [GOES + named(V7, "tgos:stable")], ["to go back to"]),
     # the same image loaded again with a new origin (hold twice before the restart): nothing to ask
     ("hold", "desktop", [dep(V6, "tgos:0.1.6", staged=True), dep(V6, "tgos:stable", booted=True)], "", 0, SWITCH + "tgos:0.1.6", [], [ASKED]),
     # the running version already follows the address (HOLD-NOOP): bootc switch would change nothing, so the running one becomes the next start
@@ -547,6 +575,51 @@ def test_the_helper_for_updates(tmp_path, argument, variant, deployments, answer
         assert want + ("\n" if want.startswith(SWITCH) else "") in out and out.count("AS ROOT") == 1, out
         if tool == "works":                                                                                         # a restart is asked for exactly when something was loaded
             assert ("Restart the computer now." in out) is want.startswith(SWITCH) and ("no restart is needed" in out) is (not want.startswith(SWITCH)), out
+
+
+@linux
+def test_the_helper_hands_back_to_the_program_before_it_reads_anything(tmp_path):
+    """`ujust tgos-updates back` (E-170, D-085): the recipe starts tgos-failed-updates, which asks and acts; the recipe itself reads no
+    file, runs no rpm-ostree and no pkexec for it. Any other word is not taken for it."""
+    body = (FILES / "usr/share/ublue-os/just/60-custom.just").read_text().split('\ntgos-updates WHAT="":\n', 1)[1].split("\n\n", 1)[0]
+    assert body.count("/usr/libexec/tgos/tgos-failed-updates back") == 1
+    stand_in = tmp_path / "failed-updates"
+    stand_in.write_text(f"#!/bin/sh\necho \"PROGRAM: $*\"\nexit 7\n")
+    stand_in.chmod(0o755)
+    (tmp_path / "bin").mkdir()
+    for name in ("rpm-ostree", "pkexec", "jq"):
+        (tmp_path / "bin" / name).write_text(f"#!/bin/sh\necho 'CALLED {name}' >&2\nexit 1\n")
+        (tmp_path / "bin" / name).chmod(0o755)
+    for word, rc, says in (("back", 7, "PROGRAM: back"), ("backs", 1, "CALLED jq"), ("Back", 1, "CALLED jq")):
+        text = body.replace("{{ WHAT }}", word).replace("/usr/libexec/tgos/tgos-failed-updates", str(stand_in))
+        (tmp_path / "recipe").write_text("\n".join(line.removeprefix("    ") for line in text.splitlines()) + "\n")
+        r = subprocess.run(["bash", str(tmp_path / "recipe")], stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                           env=dict(os.environ, PATH=f"{tmp_path / 'bin'}:{os.environ['PATH']}"))
+        assert r.returncode == rc and says in r.stdout + r.stderr, (word, r.stdout, r.stderr)
+        assert ("CALLED" in r.stderr) is (word != "back") and ("PROGRAM" in r.stdout) is (word == "back"), (r.stdout, r.stderr)
+    assert "usage: ujust tgos-updates [status|back|hold|dev|nvidia|desktop]" in body
+
+
+@linux
+def test_status_hands_over_to_the_program_before_it_reads_anything(tmp_path):
+    """`ujust tgos-updates status` (E-223, D-111): read only. The recipe starts the program at once, without a password; no word at all still
+    follows the tested versions."""
+    body = (FILES / "usr/share/ublue-os/just/60-custom.just").read_text().split('\ntgos-updates WHAT="":\n', 1)[1].split("\n\n", 1)[0]
+    assert body.count("/usr/libexec/tgos/tgos-failed-updates status") == 1
+    stand_in = tmp_path / "failed-updates"
+    stand_in.write_text("#!/bin/sh\necho \"PROGRAM: $*\"\nexit 0\n")
+    stand_in.chmod(0o755)
+    (tmp_path / "bin").mkdir()
+    for name in ("rpm-ostree", "pkexec", "jq"):
+        (tmp_path / "bin" / name).write_text(f"#!/bin/sh\necho 'CALLED {name}' >&2\nexit 1\n")
+        (tmp_path / "bin" / name).chmod(0o755)
+    for word, rc, says in (("status", 0, "PROGRAM: status"), ("Status", 1, "CALLED jq"), ("", 1, "CALLED jq")):
+        text = body.replace("{{ WHAT }}", word).replace("/usr/libexec/tgos/tgos-failed-updates", str(stand_in))
+        (tmp_path / "recipe").write_text("\n".join(line.removeprefix("    ") for line in text.splitlines()) + "\n")
+        r = subprocess.run(["bash", str(tmp_path / "recipe")], stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                           env=dict(os.environ, PATH=f"{tmp_path / 'bin'}:{os.environ['PATH']}"))
+        assert r.returncode == rc and says in r.stdout + r.stderr, (word, r.stdout, r.stderr)
+        assert ("PROGRAM" in r.stdout) is (word == "status") and ("CALLED pkexec" not in r.stderr), (r.stdout, r.stderr)
 
 
 @linux
@@ -677,6 +750,10 @@ SKOPEO = """#!/usr/bin/env bash
 policy=""; [[ "$1" == --policy ]] && policy=" [$(grep -o '"keyDatas":[^]]*' "$2")]"
 echo "$*$policy" >>"$LOG"
 case "$*$policy" in
+  *inspect*Created*tgos-nvidia:stable) echo "${STABLE_DATE_NVIDIA:-$STABLE_DATE}" ;;
+  *inspect*Created*:stable) echo "$STABLE_DATE" ;;
+  *inspect*--no-creds*Created*tgos-nvidia:*) echo "${NEW_DATE_NVIDIA:-$NEW_DATE}" ;;
+  *inspect*--no-creds*Created*) echo "$NEW_DATE" ;;
   *inspect*--no-creds*) [[ "$PRIVATE" != 1 ]] || { echo denied >&2; exit 1; }; echo "$UPLOADED" ;;
   *inspect*io.tgos.version*) [[ -n "$NOW_STABLE" ]] || exit 1; echo "$NOW_STABLE" ;;
   *inspect*) echo "$UPLOADED" ;;
@@ -711,8 +788,12 @@ def sign(tmp_path, **env):
     return in_container(tmp_path, "sign-in-container.sh", **({"SIGNING_KEY": "the passphrase\nline 1 of the key\nline 2\n", "RUN": "77", "VER": "0.1.7", "KEYS_NOW": '["now"]', "BEFORE": "0.1.6", "KEYS_BEFORE": '["before"]'} | env))
 
 
+DEC07, NOV25 = "1796618635 2026-12-07T04:43:55Z", "1795621235 2026-11-25T15:40:35Z"                                # 0.1.8's and 0.1.7's desktop images on ghcr.io
+
+
 def stable(tmp_path, **env):
-    return in_container(tmp_path, "stable-in-container.sh", **({"VERSION": "0.1.7", "KEYS": json.dumps({"0.1.6": ["six"], "0.1.7": ["seven"], "0.1.8": ["eight"]})} | env))
+    return in_container(tmp_path, "stable-in-container.sh", **({"VERSION": "0.1.7", "KEYS": json.dumps({"0.1.6": ["six"], "0.1.7": ["seven"], "0.1.8": ["eight"]}),
+                                                                "NEW_DATE": DEC07, "STABLE_DATE": DEC07} | env))
 
 
 @linux
@@ -762,6 +843,52 @@ def test_stable_does_not_move_if_a_pc_could_not_take_the_version(tmp_path, env, 
     """Review PC-6 and UY-4: the check was logged in. A package is private at first, and then no PC can load it, although the workflow says "published"."""
     r, log = stable(tmp_path, **env)
     assert r.returncode != 0 and says in r.stderr and not [c for c in log if c.startswith("copy") and c.endswith(":stable")]
+
+
+@linux
+@pytest.mark.parametrize("new, now, warned", [(NOV25, DEC07, True), (DEC07, DEC07, False), (DEC07, NOV25, False), ("1796618642 2026-12-07T04:44:02Z", DEC07, False)])
+def test_stable_warns_but_moves_when_the_new_version_is_dated_before_the_current_one(tmp_path, new, now, warned):
+    """KI-09, E-145: a PC with added packages is updated by rpm-ostree, which refuses an image dated before the one it runs. So `stable` back from 0.1.8 to 0.1.7 reaches
+    every PC except those. The move goes on (it is right for every other PC), but the run says so, and names the date floor (D-088) that would take those PCs back too."""
+    r, log = stable(tmp_path, NOW_STABLE="0.1.8", NEW_DATE=new, STABLE_DATE=now)
+    assert r.returncode == 0, r.stderr
+    warnings = [line for line in r.stdout.splitlines() if line.startswith("::warning::")]
+    assert len(warnings) == (2 if warned else 0)                                                                         # once for each image
+    if warned:
+        assert all(f"is dated {new.split()[1]}, before 0.1.8 ({now.split()[1]})" in w and "KI-09" in w and "IMAGE_DATE_FLOOR" in w for w in warnings)
+        assert "ghcr.io/somebody/tgos:0.1.7" in warnings[0] and "ghcr.io/somebody/tgos-nvidia:0.1.7" in warnings[1]
+    assert f"image date of 0.1.7 {new.split()[1]}, of 0.1.8 {now.split()[1]}" in r.stdout
+    dates = [c for c in log if "Created" in c]
+    assert len(dates) == 4 and all(c.endswith(":0.1.7") and "--no-creds" in c for c in dates[0::2]) and all(c.endswith(":stable") and "--authfile" in c for c in dates[1::2])
+    assert [c for c in log if c.startswith("copy") and c.endswith(":stable")] == [log[-2], log[-1]]                   # moved all the same, as the very last steps
+
+
+@linux
+@pytest.mark.parametrize("floor, warned", [("1796618642 2026-12-07T04:44:02Z", []), ("1796618635 2026-12-07T04:43:55Z", ["tgos-nvidia"])])
+def test_each_image_is_compared_with_its_own_date(tmp_path, floor, warned):
+    """D-088: 0.1.8's NVIDIA image is dated 7 s after its desktop image. A take-back built with the later date as its floor reaches both; with the desktop's date,
+    PCs with the NVIDIA image and added packages would still refuse it, and the run must say so for that image only."""
+    r, _ = stable(tmp_path, NOW_STABLE="0.1.8", NEW_DATE=floor, STABLE_DATE=DEC07, STABLE_DATE_NVIDIA="1796618642 2026-12-07T04:44:02Z")
+    assert r.returncode == 0, r.stderr
+    assert [w.split("::warning::ghcr.io/somebody/")[1].split(":")[0] for w in r.stdout.splitlines() if w.startswith("::warning::")] == warned
+    assert "tgos-nvidia: image date of 0.1.7 %s, of 0.1.8 2026-12-07T04:44:02Z" % floor.split()[1] in r.stdout
+
+
+@linux
+@pytest.mark.parametrize("new, now", [("", DEC07), (DEC07, ""), ("not a date", DEC07), ("1796618635", DEC07)])
+def test_stable_warns_but_moves_when_the_dates_cannot_be_read(tmp_path, new, now):
+    r, log = stable(tmp_path, NOW_STABLE="0.1.8", NEW_DATE=new, STABLE_DATE=now)
+    assert r.returncode == 0, r.stderr
+    assert [line for line in r.stdout.splitlines() if line.startswith("::warning::")] == \
+        [f"::warning::The image dates of ghcr.io/somebody/{n}:0.1.7 and ghcr.io/somebody/{n}:stable could not be read, so it is not known whether PCs with added packages "
+         "take 0.1.7 (KI-09)." for n in ("tgos", "tgos-nvidia")]
+    assert [c for c in log if c.startswith("copy") and c.endswith(":stable")] == [log[-2], log[-1]]
+
+
+@linux
+def test_the_first_stable_compares_no_dates(tmp_path):
+    r, log = stable(tmp_path, NOW_STABLE="", NEW_DATE=NOV25, STABLE_DATE=DEC07)
+    assert r.returncode == 0 and "::warning::" not in r.stdout and not [c for c in log if "Created" in c]
 
 
 # --- the developer builds --------------------------------------------------------------------------------------------------------------------------------------------------------

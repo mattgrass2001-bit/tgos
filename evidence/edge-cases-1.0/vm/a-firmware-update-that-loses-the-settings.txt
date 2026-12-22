@@ -1,0 +1,31 @@
+a-firmware-update-that-loses-the-settings: cases 11.8. VIRTUAL. 2026-12-22 09:35:30Z, seed 1797931727, 4fcf1cf242491fdb448e2d41736e7a8223a9319c
++++ ok: a start with Secure Boot off: no service is started again and again
++++ ok: a start with Secure Boot off (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: tgos status: exit 1, and Secure Boot is named
+lues (runtime): ptrace_scope=1, unprivileged_bpf_disabled=1, perf_event_paranoid=2, kptr_restrict=1, dmesg_restrict=1, dev.tty.ldisc_autoload=0. Measured boot parameters: sysctl.kernel.kexec_load_disabled=1, sysctl.kernel.yama.ptrace_scope=1, sysctl.kernel.kptr_restrict=1, sysctl.kernel.dmesg_restrict=1, sysctl.kernel.unprivileged_bpf_disabled=1, sysctl.kernel.perf_event_paranoid=2 (boot-time values; root can change them later). ptrace_scope 1 is sufficient: a non-root process can attach only to its own descendants or to a process that allowed it with PR_SET_PTRACER. Scope 2 (CAP_SYS_PTRACE for every attach) is not required because it also ignores PR_SET_PTRACER, which Wine's wineserver needs (D-006); protecting the game's memory beyond that is the anti-cheat's BPF LSM policy (EAC-8).
+  [PASS] CPU-1  CPU memory protections (SMEP/SMAP/UMIP)  (runtime)
+           SMEP, SMAP, UMIP active; CET shadow stack/IBT not reported
+  [PASS] PM-1   Protected Gaming Mode boot entry  (measured)
+           Measured boot entry marker tgos.mode=protected.
+  [PASS] PM-2   Protected Gaming Mode runtime enforcement  (runtime)
+           Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither masked nor failed, and the measured sysctl values are unchanged since boot (as measured; see K-9 for TGOS's baseline).
+  [WARN] VIRT-1 Virtualization disclosed  (runtime)
+           Running under kvm. Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs.
+
+EAC Linux v2 platform requirements: NOT_MET  failing: MB-2, SB-1, SB-2, K-1, K-10
+  Local/development verification of Epic's published EAC Linux v2 platform requirements (TPM-1, MB-1, MB-2, SB-1..SB-3, K-1..K-5, IO-1), plus the measured kernel command-line integrity (K-6: no integrity-weakening or boot-control parameter) and, on TGOS Protected Gaming Mode boots, its runtime enforcement (PM-2; attester-reported in remote attestation, n/a elsewhere) and the published kernel and initrd of a TGOS release (K-10, n/a elsewhere). Not an Easy Anti-Cheat decision: Epic's service performs its own checks.
+
+This PC's TPM: a virtual TPM (inside a virtual machine: kvm), firmware 8217.4131.22.13878
+  [INFO] What a virtual TPM measures describes the virtual machine, not a PC. The local check TPM-1 warns about it.
+
+This PC's board: a board that the firmware does not name, BIOS 2024.02-2ubuntu0.10 from 2026-09-23 (inside a virtual machine: kvm; this is the virtual machine's board)
+  Kernel DMA Protection: the firmware does not offer it (ACPI DMAR flag not set)
+
+Secure Boot certificates: the firmware has no Secure Boot keys (setup mode) (inside a virtual machine: kvm; these are the virtual machine's lists)
+  KEK: empty
+  db: empty
+  dbx: empty
++++ ok: Secure Boot is on again: no service is started again and again
++++ ok: Secure Boot is on again (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: tgos status: exit 3
+RESULT: PASS (6 checks passed, 0 failed)

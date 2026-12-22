@@ -1,0 +1,71 @@
+F0 unchanged copy (control): NOT CAUGHT - 30 passed in 10.27s
+F1 named() does not group texts by kind: CAUGHT - 11 failed, 19 passed in 10.28s
+    test_the_checks_stay_small_and_the_verdict_fails[20,000 firmware actions after the kernel-local]
+    test_the_checks_stay_small_and_the_verdict_fails[20,000 firmware actions after the kernel-remote]
+    test_the_checks_stay_small_and_the_verdict_fails[500 copies of one certificate with a long subject (RB112-1)-local]
+    test_the_checks_stay_small_and_the_verdict_fails[500 copies of one certificate with a long subject (RB112-1)-remote]
+F2 no limit on the kinds: CAUGHT - 10 failed, 20 passed in 10.40s
+    test_the_checks_stay_small_and_the_verdict_fails[99,885 applications with empty paths-local]
+    test_the_checks_stay_small_and_the_verdict_fails[99,885 applications with empty paths-remote]
+    test_the_checks_stay_small_and_the_verdict_fails[20,000 PCR 7 events that cannot be evaluated-local]
+    test_the_checks_stay_small_and_the_verdict_fails[20,000 PCR 7 events that cannot be evaluated-remote]
+F3 items not cut: CAUGHT - 1 failed, 29 passed in 10.19s
+    test_named_cuts_each_item_and_leaves_short_lists_alone
+F4 the rest is not counted: CAUGHT - 2 failed, 28 passed in 10.26s
+    test_named_counts_the_kinds_beyond_the_limit
+    test_named_cuts_each_item_and_leaves_short_lists_alone
+F5 every number is an event number: CAUGHT - 1 failed, 29 passed in 12.07s
+    test_named_counts_the_kinds_beyond_the_limit
+F6 MB-2's boot_apps evidence lists every path: CAUGHT - 10 failed, 20 passed in 13.79s
+    test_the_checks_stay_small_and_the_verdict_fails[99,885 applications with empty paths-local]
+    test_the_checks_stay_small_and_the_verdict_fails[99,885 applications with empty paths-remote]
+    test_the_checks_stay_small_and_the_verdict_fails[one application with a 300,059-character path-local]
+    test_the_checks_stay_small_and_the_verdict_fails[one application with a 300,059-character path-remote]
+F7 MB-2's anomalies evidence whole: CAUGHT - 7 failed, 23 passed in 10.70s
+    test_the_checks_stay_small_and_the_verdict_fails[20,000 firmware actions after the kernel-local]
+    test_the_checks_stay_small_and_the_verdict_fails[20,000 firmware actions after the kernel-remote]
+    test_the_checks_stay_small_and_the_verdict_fails[20,000 PCR 7 events that cannot be evaluated-local]
+    test_the_checks_stay_small_and_the_verdict_fails[20,000 PCR 7 events that cannot be evaluated-remote]
+F8 MB-2's boot path problems whole: CAUGHT - 4 failed, 26 passed in 10.44s
+    test_the_checks_stay_small_and_the_verdict_fails[20,000 firmware actions after the kernel-local]
+    test_the_checks_stay_small_and_the_verdict_fails[20,000 firmware actions after the kernel-remote]
+    test_the_verifiers_signed_result_stays_small[20,000 firmware actions after the kernel]
+    test_the_review_case_of_ki_112_is_counted_not_listed
+F9 K-1's detail joins every reason: CAUGHT - 4 failed, 26 passed in 10.34s
+    test_the_checks_stay_small_and_the_verdict_fails[20,000 firmware actions after the kernel-local]
+    test_the_checks_stay_small_and_the_verdict_fails[20,000 firmware actions after the kernel-remote]
+    test_the_verifiers_signed_result_stays_small[20,000 firmware actions after the kernel]
+    test_the_review_case_of_ki_112_is_counted_not_listed
+F10 K-1's boot path problems whole: CAUGHT - 5 failed, 25 passed in 10.05s
+    test_the_checks_stay_small_and_the_verdict_fails[20,000 firmware actions after the kernel-local]
+    test_the_checks_stay_small_and_the_verdict_fails[20,000 firmware actions after the kernel-remote]
+    test_the_verifiers_signed_result_stays_small[20,000 firmware actions after the kernel]
+    test_the_review_case_of_ki_112_is_counted_not_listed
+F11 the pre-shim text names the path whole: CAUGHT - 1 failed, 29 passed in 10.62s
+    test_a_long_path_on_the_boot_path_is_cut_in_every_text[31-before shim]
+F12 the second-stage text names the path whole: CAUGHT - 1 failed, 29 passed in 10.65s
+    test_a_long_path_on_the_boot_path_is_cut_in_every_text[37-between shim and GRUB]
+F13 K-1's first-stage text names the path whole: CAUGHT - 1 failed, 29 passed in 10.40s
+    test_a_long_path_on_the_boot_path_is_cut_in_every_text[31-before shim]
+F14 boot_apps_total left out: CAUGHT - 2 failed, 28 passed in 10.79s
+    test_many_applications_keep_their_count_in_the_evidence
+    test_a_clean_boot_names_every_application
+F16 SB-2's detail names every authority (review RB112-1): CAUGHT - 7 failed, 23 passed in 10.49s
+    test_the_checks_stay_small_and_the_verdict_fails[98,000 unparseable PCR 7 authorities with distinct names (RB112-1)-local]
+    test_the_checks_stay_small_and_the_verdict_fails[98,000 unparseable PCR 7 authorities with distinct names (RB112-1)-remote]
+    test_the_checks_stay_small_and_the_verdict_fails[500 copies of one certificate with a long subject (RB112-1)-local]
+    test_the_checks_stay_small_and_the_verdict_fails[500 copies of one certificate with a long subject (RB112-1)-remote]
+F17 SB-2's unknown evidence whole: CAUGHT - 7 failed, 23 passed in 10.37s
+    test_the_checks_stay_small_and_the_verdict_fails[98,000 unparseable PCR 7 authorities with distinct names (RB112-1)-local]
+    test_the_checks_stay_small_and_the_verdict_fails[98,000 unparseable PCR 7 authorities with distinct names (RB112-1)-remote]
+    test_the_checks_stay_small_and_the_verdict_fails[500 copies of one certificate with a long subject (RB112-1)-local]
+    test_the_checks_stay_small_and_the_verdict_fails[500 copies of one certificate with a long subject (RB112-1)-remote]
+F18 the verifier's boot.authorities whole: CAUGHT - 1 failed, 29 passed in 11.16s
+    test_the_verifiers_signed_result_stays_small[500 copies of one certificate with a long subject (RB112-1)]
+F19 authorities_total left out: CAUGHT - 1 failed, 29 passed in 10.37s
+    test_repeated_authorities_are_one_kind_and_the_total_is_kept
+F15 K-1's decision reads the shown list without its count line: CAUGHT - 16 failed, 14 passed in 11.68s
+    test_the_checks_stay_small_and_the_verdict_fails[20,000 firmware actions after the kernel-local]
+    test_the_checks_stay_small_and_the_verdict_fails[20,000 firmware actions after the kernel-remote]
+    test_the_checks_stay_small_and_the_verdict_fails[99,885 applications with empty paths-local]
+    test_the_checks_stay_small_and_the_verdict_fails[99,885 applications with empty paths-remote]

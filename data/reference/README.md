@@ -207,6 +207,7 @@ show the structure: `fc45-generic` and both `tgos-dev-*` vectors are `[shim, GRU
 
 | Build | Authenticode SHA-256 (PCR 4) | grubx64.efi SHA-256 | Package (koji, signed copy) | Seen in |
 |---|---|---|---|---|
+| Fedora 45 grub2-efi-x64 2.12-84.fc45 | `c04b03e2b6e7b0f5deea29b3699625668ad6fdfac3b16b73a93bb066ea1ca30e` | `723f53a32a7f...` | `d2c96cf86d39ed0c...` | Fedora 45 security update FEDORA-2026-42f7acc23b (stable 2026-12-21): `/usr/lib/efi/grub2/1:2.12-84.fc45/EFI/fedora/grubx64.efi` of the package; not yet seen in a TGOS image (E-381) |
 | Fedora 45 grub2-efi-x64 2.12-83.fc45 | `f29ae65741d350a1d73be8230dbfda62c6c63bcb00992f9b36931340ab5448be` | `49ae82fcf713...` | `190badba747947a2...` | TGOS image `localhost/tgos:dev` bootupd payload `/usr/lib/efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi`; PCR 4 #37 of `tests/vectors/tgos-dev-{protected,general}` |
 | Fedora 45 grub2-efi-x64 2.12-81.fc45 | `a1f4e105059c2816e6f1a3a961fb66ae8ad273fe6cbbb04b37053f7b7949ff78` | `a3af8ec994af...` | `2cebd219fc6101e1...` | Fedora-Cloud-Base-Generic-45-1.4 ESP; PCR 4 #37 of `tests/vectors/fc45-generic` |
 
@@ -218,12 +219,19 @@ embedded Authenticode signature over exactly that digest that verifies and chain
 same files were found byte-identical in the TGOS image, the bootc-image-builder ESP tree and the Fedora cloud image.
 Log: `evidence/fixes/round3/bootpath-anchor-grub-allowlist-build.txt`.
 
+2.12-84 (E-381) was checked without `rpm`: `evidence/boot-loaders/e381/tools/rpm_verify_unpack.py` reads the package's header, verifies its OpenPGP header signature with `gpgv` against only the Fedora 45 primary key (the same fingerprint, from Fedora's `fedora-repos` sources, `evidence/boot-loaders/e381/key-check.txt`), checks the payload's SHA-256 and unpacks the payload's files. Log: `evidence/boot-loaders/e381/package-check.txt`, `add-grub.txt`.
+
+### Published fixes a listed build lacks (E-381, [D-183](../../docs/decisions.md#d-183))
+
+An entry can carry `lacks_fixes`: a list of objects, each naming an advisory (`advisory`), the `version` of the listed build of the same package that has its fixes (`fixed_in`), the day the flaws were made public (`published`, YYYY-MM-DD), their CVE ids (`cves`) and an https address that names them (`source`). K-1 still accepts the build; SB-5 shows what it lacks and is not counted. 2.12-81 and 2.12-83 lack the 16 fixes of FEDORA-2026-42f7acc23b (the CVEs of the GRUB 2.18~rc1 announcement of 2026-12-08), which 2.12-84 has. Write the field with `tools/refvalues.py grub-lacks-fixes --digest HEX ... --advisory ID --fixed-in VERSION --published DAY --source URL --cve CVE-... ...`; `verify-grub` checks its form and that `fixed_in` names another listed build of the same package that does not lack the same fixes. `add-grub` keeps the field when it adds a listed build again. When several lists name a build (local appraisal, below), the fixes it lacks are joined from all of them, and an extra list whose field cannot be read keeps its builds.
+
 ## Maintenance
 
 bootupd updates the ESP's shim/GRUB only when `bootupctl update` runs, so an installed TGOS machine can boot an older
 Fedora 45 GRUB than the image carries. Every GRUB build that can be on a TGOS ESP must be listed; one that is not makes
 MB-2 and K-1 fail ("not an allowlisted GRUB build") - fail closed by design. A remote verifier must never prune a build
-and must list a build before any TGOS release ships it.
+and must list a build before any TGOS release ships it. When the distribution publishes a GRUB security fix, list the fixed build and mark
+the older ones with `grub-lacks-fixes` (above).
 
 ### Rollback: the local appraiser reads every installed deployment's list (round 4, review FF3-1)
 
@@ -260,3 +268,54 @@ Before listing a new GRUB build, confirm on a genuine boot that it still enters 
 protocol: no Linux EFI-stub `EV_EVENT_TAG` (`LOADED_IMAGE::LoadOptions` 0x8F3B22ED, `Linux initrd` 0x8F3B22EC) in PCR 9
 and exactly one PCR 4 measurement of the kernel. A GRUB that starts the kernel through LoadImage/StartImage would need the
 LoadOptions tag BOUND to the PCR 8 command line instead (not implemented: no genuine vector shows that path).
+
+## `boot-files.json`: the kernel and the initrd of each release (K-10, D-106)
+
+Each entry names one image variant's kernel and initrd for the releases that boot them: `vmlinuz_authenticode_sha256`
+(what shim extends into PCR 4 for the kernel, computed by `src/tgos/policy/authenticode.py`), `vmlinuz_sha256` and
+`initrd[].sha256` (what GRUB extends into PCR 9 when it opens the files), `releases`, the `base` they come from, the
+`published_images` they were read from, and `withdrawn` (non-empty: the kernel is refused, with the reason). Written by
+`tools/bootfiles.py` from the published images and their Bazzite bases (2026-12-15: 0.1.6 to 0.1.8, both variants;
+[record](../../evidence/fixes/boot-files/README.md)). The values equal the PCR 4 and PCR 9 digests of the genuine lab boots
+in `tests/vectors/tgos-dev-protected` (the 0.1.7 base) and `evidence/M5/0.1.8/handoff-8c/vectors-7.3.6` (0.1.8), so GRUB
+measures the raw file (VIRTUAL). `tgos.policy.bootfiles.BootFilesList` loads it; a missing or unreadable file lists
+nothing and K-10 fails (fail closed); a bad entry is skipped and named. A verifier with a `boot-files.json` next to its
+shim allowlist reads only that copy. The image build checks its own files against the installed copy
+(`image/build/build.sh`, section 8b); a base change adds its entries first ([build-and-test.md](../../docs/build-and-test.md#changing-the-base)).
+
+Since 0.1.9 TGOS builds its own initramfs ([D-115](../../docs/decisions.md#d-115)), which the repository's list cannot hold
+before the build. So the image build first adds it to the image's own copy of the list, only for a kernel that the list
+already holds, with `image build VERSION` as its only release name, which is no version number. A remote verifier gets the
+release's entry at release step 4 ([build-and-test.md](../../docs/build-and-test.md#publishing-a-version)). The image
+build and `tools/bootfiles.py` (`read` and `add`, from `--root` or `--registry`) also refuse a kernel whose Kconfig file
+breaks what [D-125](../../docs/decisions.md#d-125) and D-126 rest on (`kernel_config_problems()`).
+
+An entry may also say `"pins_deployment": true`: a lab run showed that this initrd measures the deployment it mounts into
+PCR 11 (D-115) and stops a protected boot when it cannot. Set it by hand, only after that run; `tools/bootfiles.py` never
+writes it. K-11 passes only for such an initrd ([D-121](../../docs/decisions.md#d-121)). No entry has it yet.
+
+## `deployments.json`: the deployments a release published (K-11, D-121)
+
+Format `tgos-deployments/1`. Each entry names an `image`, the `releases`, `cfs_sha256` (the SHA-256 of the deployment's
+`.ostree.cfs`, which D-115's initrd module measures into PCR 11 as `tgos-deployment:composefs-verity:cfs-sha256:<hex>`)
+and `withdrawn` (non-empty: refused, in any list). Empty today: no release's deployment is listed yet. A release cannot
+name its own deployment here, because this file is one of the files the digest covers; the release steps add it to a
+later list (`tools/deployments.py`: `read`, `add`, `verify`), and `tgos status` shows such a deployment as `unknown`.
+`tgos.policy.deployment.DeploymentList` loads it as
+K-10 loads `boot-files.json`: a missing or unreadable file lists nothing, a bad entry is skipped, a verifier with a copy
+next to its shim allowlist reads only that, and local status adds every installed deployment's list.
+
+## `kernel-modules.json`: the kernel modules a release published (K-12, D-133)
+
+Format `tgos-kernel-modules/1`. One entry per kernel build (`kernel_version`, the directory name under `/usr/lib/modules`)
+names the `images` and `releases` that carry it, the `sources` it was read from (registry references pinned by digest),
+`withdrawn` (non-empty: the kernel's list is refused, in any list), and two maps from a SHA-256 to the module's path under
+`/usr/lib/modules/<kernel_version>/`: `modules`, the digest of each module file as stored (what IMA records when a module
+is loaded from its file, so the compressed file for a `.ko.xz`), and `unpacked`, the digest of a compressed module's
+contents (what IMA records, as critical data, for a module loaded from memory). The images and releases of one kernel share
+one entry. Written and checked by `tools/kernelmodules.py` (`read`, `add`, `verify`; [build-and-test.md](../../docs/build-and-test.md#publishing-a-version)).
+On 2026-12-22 (E-374): 7.3.6-ogc4.1.fc45.x86_64 from the published 0.1.8 images (`tgos` 5,135 module files, `tgos-nvidia`
+5,140; 39 compressed), 602 KB. Older kernels are not listed: K-12 says `unknown` for them.
+`tgos.policy.kernelmodules.KernelModulesList` loads it as K-10 loads `boot-files.json`: a missing or unreadable file lists
+nothing, a bad entry is skipped (and K-12 then judges nothing, since the skipped entry may have withdrawn a kernel), a
+verifier with a copy next to its shim allowlist reads only that, and local status adds every installed deployment's list.

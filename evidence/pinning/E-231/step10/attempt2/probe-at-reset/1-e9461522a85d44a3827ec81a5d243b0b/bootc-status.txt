@@ -1,0 +1,3 @@
+# 21:25:15.883, uptime 29.55: timeout -k 2 10 bootc status --format=json
+rc=124
+# 21:25:26.031, uptime 39.70: ended

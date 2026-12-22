@@ -20,12 +20,12 @@ FIX = Path(__file__).parent / "fixtures"
 EXPECTED = {
     "usr/bin/tgos-dashboard": 0o755,
     "usr/libexec/tgos/tgos-dashboard-helper": 0o755,
+    "usr/libexec/tgos/tgos-dashboard-trigger": 0o755,
     "usr/lib/systemd/system/tgos-status.service": 0o644,
     "usr/lib/systemd/system/tgos-attest.service": 0o644,
     "usr/lib/systemd/system-preset/80-tgos-dashboard.preset": 0o644,
     "usr/lib/tmpfiles.d/tgos-dashboard.conf": 0o644,
     "usr/share/polkit-1/actions/org.tgos.dashboard.policy": 0o644,
-    "usr/share/polkit-1/rules.d/50-tgos-dashboard.rules": 0o644,
     "usr/share/applications/org.tgos.Dashboard.desktop": 0o644,
     "usr/share/icons/hicolor/scalable/apps/org.tgos.Dashboard.svg": 0o644,
     "usr/share/doc/tgos-dashboard/README.md": 0o644,
@@ -46,13 +46,21 @@ def dest(tmp_path_factory):
     return d
 
 
+SLEEPS = ("suspend", "hibernate", "hybrid-sleep", "suspend-then-hibernate")
+
+
 def test_files_and_modes(dest):
     for rel, mode in EXPECTED.items():
         p = dest / rel
         assert p.is_file(), rel
         assert p.stat().st_mode & 0o777 == mode, rel
-    link = dest / "usr/lib/systemd/system/multi-user.target.wants/tgos-status.service"
-    assert link.is_symlink() and os.readlink(link) == "../tgos-status.service"
+    unit = (dest / "usr/lib/systemd/system/tgos-status.service").read_text()
+    wanted_by = next(ln for ln in unit.splitlines() if ln.startswith("WantedBy=")).split("=")[1].split()
+    assert wanted_by == [f"{t}.target" for t in ("multi-user", *SLEEPS)]        # KI-206: at the start, and after every sleep
+    for target in wanted_by:
+        link = dest / "usr/lib/systemd/system" / f"{target}.wants/tgos-status.service"
+        assert link.is_symlink() and os.readlink(link) == "../tgos-status.service", target
+    assert f"After={' '.join(f'{t}.target' for t in SLEEPS)}" in unit.splitlines(), "without it the check runs before the sleep"
 
 
 def test_no_placeholders_left(dest):
@@ -113,7 +121,7 @@ def test_the_boot_snapshot_waits_for_the_splash_without_depending_on_plymouth(de
                 "OnSuccess", "PropagatesStopTo", "StopPropagatedFrom", "JoinsNamespaceOf"):
         assert key not in unit["Unit"], key
     assert unit["Unit"].get("DefaultDependencies", ["yes"]) == ["yes"]
-    assert unit["Service"]["Type"] == ["oneshot"] and unit["Install"]["WantedBy"] == ["multi-user.target"]
+    assert unit["Service"]["Type"] == ["oneshot"] and unit["Install"]["WantedBy"][0].split()[0] == "multi-user.target"
     attest = unit_entries(dest / "usr/lib/systemd/system/tgos-attest.service")
     assert not any("plymouth" in v for vals in attest["Unit"].values() for v in vals)   # on demand, after login
 
@@ -125,18 +133,22 @@ def test_the_helpers_own_wait_fits_into_the_time_limit_of_the_unit(dest):
     assert 0 < helper.WAIT_LIMIT <= int(limit) / 4
 
 
-def test_polkit_action_and_rule(dest):
+def test_polkit_actions(dest):
+    """pkexec of tgos asks for an administrator and shows the command line (KI-99); the trigger that starts the two units is
+    yes for the active local session only (D-073). No polkit rule: one for systemd's manage-units cannot see the job mode
+    (KI-95; tests/test_audit2_dashboard.py evaluates the rules)."""
     root = ET.parse(dest / "usr/share/polkit-1/actions/org.tgos.dashboard.policy").getroot()
-    action = root.find("action")
-    assert action.get("id") == "org.tgos.dashboard.run-tgos"
-    defaults = {e.tag: e.text for e in action.find("defaults")}
-    assert defaults == {"allow_any": "auth_admin", "allow_inactive": "auth_admin", "allow_active": "auth_admin"}
-    annot = {a.get("key"): a.text for a in action.findall("annotate")}
-    assert annot["org.freedesktop.policykit.exec.path"] == "/usr/bin/tgos"
-    rule = (dest / "usr/share/polkit-1/rules.d/50-tgos-dashboard.rules").read_text()
-    assert "subject.local && subject.active" in rule
-    assert rule.count('action.lookup("unit") ==') == 2 and "tgos-status.service" in rule and "tgos-attest.service" in rule
-    assert '"start"' in rule and "stop" not in rule.split("polkit.addRule")[1].split("return")[0]
+    acts = {a.get("id"): a for a in root.findall("action")}
+    assert sorted(acts) == ["org.tgos.dashboard.run-tgos", "org.tgos.dashboard.trigger"]
+    expect = {"org.tgos.dashboard.run-tgos": ({"allow_any": "auth_admin", "allow_inactive": "auth_admin",
+                                               "allow_active": "auth_admin"}, "/usr/bin/tgos"),
+              "org.tgos.dashboard.trigger": ({"allow_any": "no", "allow_inactive": "no", "allow_active": "yes"},
+                                             "/usr/libexec/tgos/tgos-dashboard-trigger")}
+    for aid, (defaults, path) in expect.items():
+        assert {e.tag: e.text for e in acts[aid].find("defaults")} == defaults, aid
+        assert {a.get("key"): a.text for a in acts[aid].findall("annotate")} == {"org.freedesktop.policykit.exec.path": path}
+        assert "$(command_line)" in acts[aid].findtext("message"), aid
+    assert not (dest / "usr/share/polkit-1/rules.d").exists()
 
 
 def test_desktop_file(dest):

@@ -175,7 +175,7 @@ systemd.gpt_auto	names the root file system or deployment to boot, or how it is 
 systemd.hostname	settings of the running system that no enforcement unit depends on	libsystemd-shared-262.1-1.fc45.so
 systemd.image_filter	names the root file system or deployment to boot, or how it is found and verified; every entry needs root= and ostree=. What the named deployment contains is not measured: the documented limit that the lead decided not to judge by words (round 4c brief: ostree=, roothash=, usrhash=, systemd.verity_*). The TGOS initramfs has no verity generator, and gpt-auto does nothing while root= is on the line	systemd-gpt-auto-generator, udevadm
 systemd.image_policy	names the root file system or deployment to boot, or how it is found and verified; every entry needs root= and ostree=. What the named deployment contains is not measured: the documented limit that the lead decided not to judge by words (round 4c brief: ostree=, roothash=, usrhash=, systemd.verity_*). The TGOS initramfs has no verity generator, and gpt-auto does nothing while root= is on the line	systemd-gpt-auto-generator, udevadm
-systemd.import_credentials	whether and when system credentials are accepted; the words that inject one count	systemd
+systemd.import_credentials	counted	systemd
 systemd.journald	messages, logs, splash screen and core files: no unit is added, skipped or changed	systemd-journald
 systemd.journald.forward_to_console	messages, logs, splash screen and core files: no unit is added, skipped or changed	systemd-journald
 systemd.journald.forward_to_kmsg	messages, logs, splash screen and core files: no unit is added, skipped or changed	systemd-journald

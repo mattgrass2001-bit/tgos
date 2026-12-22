@@ -1,0 +1,113 @@
+
+=================== [08:47:22Z] 5. (PR 219) a single version whose check always fails: it stays, never the firmware's settings
+[lab 08:47:24] reverted tgos-dev to c49-ready
+[lab 08:48:06] ssh is up after ~15s
+running
+* default 138bc3d29b5886330d7daaa1b6e8bc396742a27c25a6dcfffbc9cc90453426f3.0
+    origin: <unknown origin type>
+  default cba976f517d8fd7d0881da7165efc7adc410b387d0a6b6cbf29b51721730eead.0 (rollback)
+    origin: <unknown origin type>
+Deployment 1 is already unpinned
+Bootloader updated; bootconfig swap: yes; bootversion: boot.1.1, deployment count change: -1
+installed
+boot 6874766417ae4feba4338b17edcded86 138bc3d29b58
+boot_success=0 tgos_counted=running:sha256:612163aefddb1d9b9863002dbfb115fc0cf5f021add213791a182d47c1582f00 greenboot_next_deployment_id=sha256:612163aefddb1d9b9863002dbfb115fc0cf5f021add213791a182d47c1582f00 boot_counter=4 
+[08:56:37] start b743fc821f1a48e9963936d56f810ba4 (greenboot-healthcheck activating): boot b743fc821f1a48e9963936d56f810ba4 138bc3d29b58 boot_success=0  
+[08:57:03] start 5ac7db9ca5f2428ca60502060a0f0a6b (greenboot-healthcheck activating): boot 5ac7db9ca5f2428ca60502060a0f0a6b 138bc3d29b58 boot_success=0 boot_counter=-3  
+5: greenboot said "manual intervention required" in start 5ac7db9ca5f2428ca60502060a0f0a6b
+restarts on the console since the reboot: 2
+5-R1: a new start answered: 11.06 s of uptime (boot 57623206-485b-4f68-b9e0-e57ab74e716f)
+degraded
+5-R1: firmware front page: 0; kernel after the last firmware line: 1
+R1: boot 57623206485b4f68b9e0e57ab74e716f 138bc3d29b58 boot_success=0 boot_counter=-4  ; restarts on its console: 1
+5-R2: a new start answered: 11.32 s of uptime (boot ce349950-630f-4ead-85f8-ac6bb1261d90)
+degraded
+5-R2: firmware front page: 0; kernel after the last firmware line: 1
+R2: boot ce349950630f4ead85f8ac6bb1261d90 138bc3d29b58 boot_success=0 boot_counter=-5  ; restarts on its console: 1
+5-R3: a new start answered: 11.39 s of uptime (boot 49aeac8b-5fe2-49b7-9335-a5471ce77f7d)
+degraded
+5-R3: firmware front page: 0; kernel after the last firmware line: 1
+R3: boot 49aeac8b5fe249b79335a5471ce77f7d 138bc3d29b58 boot_success=0 boot_counter=-6  ; restarts on its console: 1
+
+=================== [08:59:28Z] 1. a counted start (D-176: counted right after greenboot's check)
+[lab 08:59:32] reverted tgos-dev to c49-ready
+[lab 09:00:13] ssh is up after ~15s
+running
+boot 0ade4b6c11f0462ebc202f4f7f369b0a 138bc3d29b58
+boot_success=0 tgos_counted=running:sha256:612163aefddb1d9b9863002dbfb115fc0cf5f021add213791a182d47c1582f00 greenboot_next_deployment_id=sha256:612163aefddb1d9b9863002dbfb115fc0cf5f021add213791a182d47c1582f00 boot_counter=4 
+1-S2: a new start answered: 12.00 s of uptime (boot 59fde929-d99c-433c-8522-046f19f8b12a)
+running
+boot 59fde929d99c433c8522046f19f8b12a 138bc3d29b58
+boot_success=0 tgos_counted=running:sha256:612163aefddb1d9b9863002dbfb115fc0cf5f021add213791a182d47c1582f00 greenboot_next_deployment_id=sha256:612163aefddb1d9b9863002dbfb115fc0cf5f021add213791a182d47c1582f00 boot_counter=4 
+[   32.853786] tgos tgos-failed-updates[3048]: the next starts of sha256:612163aefddb are counted (boot_counter=4): a start that passes greenboot's check ends the count; if none of 4 starts does (a Protected Gaming Mode start that stops, KI
+
+=================== [09:00:52Z] 3. a counted version whose check fails
+[lab 09:00:56] reverted tgos-dev to c49-ready
+[lab 09:01:37] ssh is up after ~15s
+running
+installed
+3: another deployment's start answered (boot b1bf69c7bb66438b9900a9d2c73c5a02)
+running
+[09:03:21] a start answered: 24425bb0d4b94eedae8a03be73176328 /ostree/boot.0/default/d60fdcdf82a89940813fd7ac304c13e0fdab3d6de71c9a0094935b38746130b9/0
+[09:03:51] a start answered: b1bf69c7bb66438b9900a9d2c73c5a02 /ostree/boot.1/default/b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/0
+155:[   43.854902] reboot: Restarting system
+156:[=3hBdsDxe: loading Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+157:BdsDxe: starting Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+692:[   13.014944] reboot: Restarting system
+693:[=3hBdsDxe: loading Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+694:BdsDxe: starting Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+1225:[   12.127524] reboot: Restarting system
+1226:[=3hBdsDxe: loading Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+1227:BdsDxe: starting Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+1759:[   12.205161] reboot: Restarting system
+1760:[=3hBdsDxe: loading Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+1761:BdsDxe: starting Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+2296:[   17.669175] reboot: Restarting system
+2297:[=3hBdsDxe: loading Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+2298:BdsDxe: starting Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+
+=================== [09:03:53Z] 2. a counted version whose protected starts stop: 0.1.8's .ostree.cfs in the new deployment's place, with fs-verity
+[lab 09:03:57] reverted tgos-dev to c49-ready
+[lab 09:04:36] ssh is up after ~15s
+running
+booted: /sysroot/ostree/deploy/default/deploy/138bc3d29b5886330d7daaa1b6e8bc396742a27c25a6dcfffbc9cc90453426f3.0
+other: /sysroot/ostree/deploy/default/deploy/cba976f517d8fd7d0881da7165efc7adc410b387d0a6b6cbf29b51721730eead.0
+fs-verity switched on for /sysroot/ostree/deploy/default/deploy/138bc3d29b5886330d7daaa1b6e8bc396742a27c25a6dcfffbc9cc90453426f3.0/.ostree.cfs
+2: another deployment's start answered (boot ac984b228a5749f2810f2b25c7872d40)
+running
+[09:04:46] a start answered: da82a245336245a39386041bdee931d4 /ostree/boot.0/default/d60fdcdf82a89940813fd7ac304c13e0fdab3d6de71c9a0094935b38746130b9/0
+[09:06:36] a start answered: ac984b228a5749f2810f2b25c7872d40 /ostree/boot.0/default/b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/0
+149:[   42.299932] reboot: Restarting system
+150:[=3hBdsDxe: loading Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+151:BdsDxe: starting Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+195:tgos-measure-deployment: the system's init /sysroot/usr/lib/systemd/systemd does not open; measuring 'tgos-deployment:unpinned:init' into PCR 11, then restarting
+199:[    8.283947] reboot: Restarting system
+200:[=3hBdsDxe: loading Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+201:BdsDxe: starting Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+243:tgos-measure-deployment: the system's init /sysroot/usr/lib/systemd/systemd does not open; measuring 'tgos-deployment:unpinned:init' into PCR 11, then restarting
+247:[    8.256565] reboot: Restarting system
+248:[=3hBdsDxe: loading Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+249:BdsDxe: starting Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+291:tgos-measure-deployment: the system's init /sysroot/usr/lib/systemd/systemd does not open; measuring 'tgos-deployment:unpinned:init' into PCR 11, then restarting
+295:[    8.243393] reboot: Restarting system
+296:[=3hBdsDxe: loading Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+297:BdsDxe: starting Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+341:tgos-measure-deployment: the system's init /sysroot/usr/lib/systemd/systemd does not open; measuring 'tgos-deployment:unpinned:init' into PCR 11, then restarting
+345:[    8.261409] reboot: Restarting system
+346:[=3hBdsDxe: loading Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+347:BdsDxe: starting Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+
+=================== [09:06:37Z] 4. a menu choice of 0.1.8 for one start, then the first entry again
+[lab 09:06:41] reverted tgos-dev to c49-ready
+[lab 09:07:22] ssh is up after ~15s
+running
+4-S2-second-entry: a new start answered: 16.91 s of uptime (boot 7c536df4-27bf-4ca6-b0c5-e0024008ef18)
+running
+4-S3: a new start answered: 10.77 s of uptime (boot e6cabdff-4718-440a-a54e-3999dfdfb661)
+running
+/srv/tgos-lab/work/dev-c49ddf4-evidence/caseH/4-S2-state.txt:## entry: tgos.mode=protected ostree=/ostree/boot.0/default/b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/0 
+/srv/tgos-lab/work/dev-c49ddf4-evidence/caseH/4-S2-state.txt:tgos_counted=running:sha256:612163aefddb1d9b9863002dbfb115fc0cf5f021add213791a182d47c1582f00
+/srv/tgos-lab/work/dev-c49ddf4-evidence/caseH/4-S3-state.txt:## entry: tgos.mode=protected ostree=/ostree/boot.1/default/b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/0 
+/srv/tgos-lab/work/dev-c49ddf4-evidence/caseH/4-S3-state.txt:tgos_counted=running:sha256:612163aefddb1d9b9863002dbfb115fc0cf5f021add213791a182d47c1582f00
+[lab 09:08:31] tgos-dev stopped
+##### caseH done 09:08:31

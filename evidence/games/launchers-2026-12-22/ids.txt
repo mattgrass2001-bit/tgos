@@ -1,0 +1,61 @@
+The lines behind launcher_ids in data/games/games.yaml, read on 2026-12-22.
+
+1. umu-database 8a5c423, umu-database.csv (title, store, codename); the first is a title that is NOT the listed Enhanced edition:
+   Grand Theft Auto V | egs | 9d2d0eb64d5c44529cece33fe2a46482
+   Grand Theft Auto V Enhanced | egs | 8769e24080ea413b8ebca3f1b8c50951
+   Genshin Impact | egs | 41869934302e4b8cafac2d3c0e7c293d
+   Rocket League® | egs | Sugar
+   Mount & Blade II: Bannerlord | gog | 1564781494
+   Zenless Zone Zero | egs | 525aa0efd70f4399b9f64bcd2a5b38c7
+   Wuthering Waves | egs | a5faf668dbaf499c8dc2917bf1c346e5
+   Marvel Rivals | egs | 575efd0b5dd54429b035ffc8fe2d36d0
+   ARC Raiders | egs | 20f01ab5e0fa4e798c6d58eeb8d86989
+   The Crew™ Motorfest | egs | 7305e8f554ba45ca8d90ffccab939f21
+   Once Human | egs | 8c28826b510b40d0bd967b6fa011917e
+   SKULL AND BONES™ | egs | f9b5d1f1a85e4a63acd3a4471cafed29
+
+2. Epic's productmapping, https://store-content.ak.epicgames.com/api/content/productmapping (namespace: store page):
+   b4bb52a95d0b43d9af543c6ec3c54e04: arc-raiders
+   52f57f57120c440fad9bfa0e6c279317: battlefield-2042
+   a14a02aa3c8143729605eaf7c93d7501: battlefield-6
+   15e6680a0c164ee189fcc3eb10398fd6: brawlhalla
+   bd46d4ce259349e5bd8b3ded20274737: chivalry-2
+   611482b8586142cda48a0786eb8a127c: dead-by-daylight
+   428115def4ca4deea9d69c99c5a5a99e: destiny-2
+   1d4d85b1051e41ee8f1a099e99d59f3f: ea-sports-fc-26
+   sundrop: for-honor
+   879b0d8776ab46a59a129983ba78f0ce: genshin-impact
+   94cec4802e954a6c9579e29e8b817f3a: insurgency-sandstorm
+   1d3e38b5e921433caffbbef89e265517: iracing
+   312a1e4f0c8e479e97d92a587dd52a33: killing-floor-3
+   24b9b5e323bc40eea252a10cdd3b2f10: league-of-legends
+   aeac94c7a11048758064b82f8f8d20ed: mount-and-blade-2
+   85f0435aa88347d185dbcb147716609b: predecessor
+   carnation: rainbow-six-siege-x
+   83d6990f16444655866b04be562bf589: riders-republic
+   9773aa1aa54f4f7b80e44bef04986cea: rocket-league
+   0c05e0889c3e42a4be1d81077d6e653a: skull-and-bones
+   16ed9f15b1b449ccb59cb610b13df5b8: smite-2
+   squad: squad
+   ada73cc2d68a46a18f529ebb87328dee: teamfight-tactics
+   599d248ca46b45a8b40a3b4e484712cb: the-crew-2
+   9533b9db84274b15886caa464445a975: the-crew-motorfest
+   impala: the-division-2
+   6504cc61472e498796e0b4963a201438: the-outlast-trials
+   cbd5b3d310a54b12bf3fe8c41994174f: valorant
+   f640a0c1648147fea7e81565b45a3003: warhammer-40000-space-marine-2
+
+3. https://github.com/Haoose/UPLAY_GAME_ID, README.md (a list that players keep; its author's names):
+   635 - Tom Clancy's Rainbow Six® Siege
+   1842 - Tom Clancy's Rainbow Six® Siege (RU)
+   1843 - Tom Clancy's Rainbow Six® Siege (Steam)
+   4932 - Tom Clancy's The Division® 2
+   665 - The Crew 2 (Steam Version)
+   922 - The Crew Motorfest (Steam)
+   2855 - The Crew 2 (Uplay Connect)
+   5037 - The Crew 2
+   569 - For Honor
+   1713 - Skull and Bones
+   3458 - For Honor
+   5480 - Riders Republic (Steam)
+   5487 - Riders Republic

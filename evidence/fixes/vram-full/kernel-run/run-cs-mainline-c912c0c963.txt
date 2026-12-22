@@ -1,0 +1,1008 @@
+# Linux mainline c912c0c963 (2026-12-21) as a user-mode kernel, init-cs.sh; the lines of ki82 and init, the warnings of the lock checks, and the first warning's call trace; 2026-12-22. Level: UNIT
+ki82: ready, a card of 64 MiB
+init: kernel 7.4.0-04179-gc912c0c963de-dirty; test/vram 67108864
+init: == 1. each start and each kind of places, unprotected program; game idle 1 try, busy 20 tries
+ki82: cs start=card kind=cardonly game=idle result=0 first=0 done=1 us=4 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+table: card, cardonly, idle               |  1 of  1 | | ended: 1x card | 0.0 to 0.0 ms | game: 1x idle | back-off from the game lock 0 | room in PC memory after the refusal 0, no room 0 | restarts 0 | warnings 0
+ki82: cs start=card kind=cardonly game=older result=0 first=0 done=1 us=6 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=card kind=cardonly game=older result=0 first=0 done=1 us=8 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=card kind=cardonly game=older result=0 first=0 done=1 us=6 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=card kind=cardonly game=older result=0 first=0 done=1 us=7 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=card kind=cardonly game=older result=0 first=0 done=1 us=8 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=card kind=cardonly game=older result=0 first=0 done=1 us=6 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=card kind=cardonly game=older result=0 first=0 done=1 us=7 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=card kind=cardonly game=older result=0 first=0 done=1 us=7 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=card kind=cardonly game=older result=0 first=0 done=1 us=7 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=card kind=cardonly game=older result=0 first=0 done=1 us=6 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=card kind=cardonly game=older result=0 first=0 done=1 us=6 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=card kind=cardonly game=older result=0 first=0 done=1 us=7 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=card kind=cardonly game=older result=0 first=0 done=1 us=7 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=card kind=cardonly game=older result=0 first=0 done=1 us=8 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=card kind=cardonly game=older result=0 first=0 done=1 us=7 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=card kind=cardonly game=older result=0 first=0 done=1 us=6 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=card kind=cardonly game=older result=0 first=0 done=1 us=7 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=card kind=cardonly game=older result=0 first=0 done=1 us=9 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=card kind=cardonly game=older result=0 first=0 done=1 us=5 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=card kind=cardonly game=older result=0 first=0 done=1 us=7 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+table: card, cardonly, busy               | 20 of 20 | | ended: 20x card | 0.0 to 0.0 ms | game: 20x older | back-off from the game lock 0 | room in PC memory after the refusal 0, no room 0 | restarts 0 | warnings 0
+ki82: cs start=pc kind=cardonly game=idle result=0 first=0 done=1 us=26 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+table: pc, cardonly, idle                 |  1 of  1 | | ended: 1x card | 0.0 to 0.0 ms | game: 1x idle | back-off from the game lock 0 | room in PC memory after the refusal 0, no room 0 | restarts 0 | warnings 0
+ki82: cs start=pc kind=cardonly game=older result=-12 first=-12 done=0 us=24 ended=pc backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=pc kind=cardonly game=older result=-12 first=-12 done=0 us=36 ended=pc backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=pc kind=cardonly game=older result=-12 first=-12 done=0 us=21 ended=pc backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=pc kind=cardonly game=older result=-12 first=-12 done=0 us=24 ended=pc backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=pc kind=cardonly game=older result=-12 first=-12 done=0 us=28 ended=pc backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=pc kind=cardonly game=older result=-12 first=-12 done=0 us=28 ended=pc backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=pc kind=cardonly game=older result=-12 first=-12 done=0 us=21 ended=pc backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=pc kind=cardonly game=older result=-12 first=-12 done=0 us=21 ended=pc backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=pc kind=cardonly game=older result=-12 first=-12 done=0 us=24 ended=pc backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=pc kind=cardonly game=older result=-12 first=-12 done=0 us=25 ended=pc backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=pc kind=cardonly game=older result=-12 first=-12 done=0 us=20 ended=pc backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=pc kind=cardonly game=older result=-12 first=-12 done=0 us=26 ended=pc backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=pc kind=cardonly game=older result=-12 first=-12 done=0 us=19 ended=pc backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=pc kind=cardonly game=older result=-12 first=-12 done=0 us=24 ended=pc backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=pc kind=cardonly game=older result=-12 first=-12 done=0 us=20 ended=pc backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=pc kind=cardonly game=older result=-12 first=-12 done=0 us=20 ended=pc backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=pc kind=cardonly game=older result=-12 first=-12 done=0 us=27 ended=pc backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=pc kind=cardonly game=older result=-12 first=-12 done=0 us=23 ended=pc backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=pc kind=cardonly game=older result=-12 first=-12 done=0 us=25 ended=pc backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=pc kind=cardonly game=older result=-12 first=-12 done=0 us=25 ended=pc backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+table: pc, cardonly, busy                 |  0 of 20 | 20x error -12 | ended: 20x pc | 0.0 to 0.0 ms | game: 20x older | back-off from the game lock 20 | room in PC memory after the refusal 20, no room 0 | restarts 0 | warnings 0
+ki82: cs start=temp kind=cardonly game=idle result=0 first=0 done=1 us=27 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+table: temp, cardonly, idle               |  1 of  1 | | ended: 1x card | 0.0 to 0.0 ms | game: 1x idle | back-off from the game lock 0 | room in PC memory after the refusal 0, no room 0 | restarts 0 | warnings 0
+ki82: cs start=temp kind=cardonly game=older result=-12 first=-12 done=0 us=20 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=temp kind=cardonly game=older result=-12 first=-12 done=0 us=20 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=temp kind=cardonly game=older result=-12 first=-12 done=0 us=22 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=temp kind=cardonly game=older result=-12 first=-12 done=0 us=35 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=temp kind=cardonly game=older result=-12 first=-12 done=0 us=22 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=temp kind=cardonly game=older result=-12 first=-12 done=0 us=26 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=temp kind=cardonly game=older result=-12 first=-12 done=0 us=26 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=temp kind=cardonly game=older result=-12 first=-12 done=0 us=26 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=temp kind=cardonly game=older result=-12 first=-12 done=0 us=23 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=temp kind=cardonly game=older result=-12 first=-12 done=0 us=20 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=temp kind=cardonly game=older result=-12 first=-12 done=0 us=21 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=temp kind=cardonly game=older result=-12 first=-12 done=0 us=20 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=temp kind=cardonly game=older result=-12 first=-12 done=0 us=30 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=temp kind=cardonly game=older result=-12 first=-12 done=0 us=44 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=temp kind=cardonly game=older result=-12 first=-12 done=0 us=27 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=temp kind=cardonly game=older result=-12 first=-12 done=0 us=25 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=temp kind=cardonly game=older result=-12 first=-12 done=0 us=26 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=temp kind=cardonly game=older result=-12 first=-12 done=0 us=23 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=temp kind=cardonly game=older result=-12 first=-12 done=0 us=26 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=temp kind=cardonly game=older result=-12 first=-12 done=0 us=21 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+table: temp, cardonly, busy               |  0 of 20 | 20x error -12 | ended: 20x temp | 0.0 to 0.0 ms | game: 20x older | back-off from the game lock 20 | room in PC memory after the refusal 20, no room 0 | restarts 0 | warnings 0
+ki82: cs start=system kind=cardonly game=idle result=0 first=0 done=1 us=45 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+table: system, cardonly, idle             |  1 of  1 | | ended: 1x card | 0.0 to 0.0 ms | game: 1x idle | back-off from the game lock 0 | room in PC memory after the refusal 0, no room 0 | restarts 0 | warnings 0
+ki82: cs start=system kind=cardonly game=older result=-12 first=-12 done=0 us=23 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=cardonly game=older result=-12 first=-12 done=0 us=25 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=cardonly game=older result=-12 first=-12 done=0 us=26 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=cardonly game=older result=-12 first=-12 done=0 us=25 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=cardonly game=older result=-12 first=-12 done=0 us=20 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=cardonly game=older result=-12 first=-12 done=0 us=41 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=cardonly game=older result=-12 first=-12 done=0 us=25 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=cardonly game=older result=-12 first=-12 done=0 us=18 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=cardonly game=older result=-12 first=-12 done=0 us=26 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=cardonly game=older result=-12 first=-12 done=0 us=25 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=cardonly game=older result=-12 first=-12 done=0 us=22 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=cardonly game=older result=-12 first=-12 done=0 us=21 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=cardonly game=older result=-12 first=-12 done=0 us=25 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=cardonly game=older result=-12 first=-12 done=0 us=21 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=cardonly game=older result=-12 first=-12 done=0 us=27 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=cardonly game=older result=-12 first=-12 done=0 us=21 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=cardonly game=older result=-12 first=-12 done=0 us=26 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=cardonly game=older result=-12 first=-12 done=0 us=27 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=cardonly game=older result=-12 first=-12 done=0 us=21 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=cardonly game=older result=-12 first=-12 done=0 us=26 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+table: system, cardonly, busy             |  0 of 20 | 20x error -12 | ended: 20x system | 0.0 to 0.0 ms | game: 20x older | back-off from the game lock 20 | room in PC memory after the refusal 20, no room 0 | restarts 0 | warnings 0
+ki82: cs start=none kind=cardonly game=idle result=0 first=0 done=1 us=33 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+table: none, cardonly, idle               |  1 of  1 | | ended: 1x card | 0.0 to 0.0 ms | game: 1x idle | back-off from the game lock 0 | room in PC memory after the refusal 0, no room 0 | restarts 0 | warnings 0
+ki82: cs start=none kind=cardonly game=older result=-12 first=-12 done=0 us=22 ended=none backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=none kind=cardonly game=older result=-12 first=-12 done=0 us=20 ended=none backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=none kind=cardonly game=older result=-12 first=-12 done=0 us=21 ended=none backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=none kind=cardonly game=older result=-12 first=-12 done=0 us=20 ended=none backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=none kind=cardonly game=older result=-12 first=-12 done=0 us=20 ended=none backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=none kind=cardonly game=older result=-12 first=-12 done=0 us=54 ended=none backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=none kind=cardonly game=older result=-12 first=-12 done=0 us=25 ended=none backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=none kind=cardonly game=older result=-12 first=-12 done=0 us=26 ended=none backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=none kind=cardonly game=older result=-12 first=-12 done=0 us=20 ended=none backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=none kind=cardonly game=older result=-12 first=-12 done=0 us=26 ended=none backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=none kind=cardonly game=older result=-12 first=-12 done=0 us=21 ended=none backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=none kind=cardonly game=older result=-12 first=-12 done=0 us=28 ended=none backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=none kind=cardonly game=older result=-12 first=-12 done=0 us=27 ended=none backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=none kind=cardonly game=older result=-12 first=-12 done=0 us=24 ended=none backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=none kind=cardonly game=older result=-12 first=-12 done=0 us=26 ended=none backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=none kind=cardonly game=older result=-12 first=-12 done=0 us=25 ended=none backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=none kind=cardonly game=older result=-12 first=-12 done=0 us=26 ended=none backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=none kind=cardonly game=older result=-12 first=-12 done=0 us=26 ended=none backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=none kind=cardonly game=older result=-12 first=-12 done=0 us=20 ended=none backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=none kind=cardonly game=older result=-12 first=-12 done=0 us=20 ended=none backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+table: none, cardonly, busy               |  0 of 20 | 20x error -12 | ended: 20x none | 0.0 to 0.1 ms | game: 20x older | back-off from the game lock 20 | room in PC memory after the refusal 20, no room 0 | restarts 0 | warnings 0
+ki82: cs start=card kind=pref game=idle result=0 first=0 done=1 us=8 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+table: card, pref, idle                   |  1 of  1 | | ended: 1x card | 0.0 to 0.0 ms | game: 1x idle | back-off from the game lock 0 | room in PC memory after the refusal 0, no room 0 | restarts 0 | warnings 0
+ki82: cs start=card kind=pref game=older result=0 first=0 done=1 us=9 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=card kind=pref game=older result=0 first=0 done=1 us=8 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=card kind=pref game=older result=0 first=0 done=1 us=8 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=card kind=pref game=older result=0 first=0 done=1 us=8 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=card kind=pref game=older result=0 first=0 done=1 us=8 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=card kind=pref game=older result=0 first=0 done=1 us=9 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=card kind=pref game=older result=0 first=0 done=1 us=8 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=card kind=pref game=older result=0 first=0 done=1 us=8 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=card kind=pref game=older result=0 first=0 done=1 us=9 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=card kind=pref game=older result=0 first=0 done=1 us=8 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=card kind=pref game=older result=0 first=0 done=1 us=8 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=card kind=pref game=older result=0 first=0 done=1 us=9 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=card kind=pref game=older result=0 first=0 done=1 us=8 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=card kind=pref game=older result=0 first=0 done=1 us=8 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=card kind=pref game=older result=0 first=0 done=1 us=8 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=card kind=pref game=older result=0 first=0 done=1 us=8 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=card kind=pref game=older result=0 first=0 done=1 us=8 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=card kind=pref game=older result=0 first=0 done=1 us=9 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=card kind=pref game=older result=0 first=0 done=1 us=8 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=card kind=pref game=older result=0 first=0 done=1 us=8 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+table: card, pref, busy                   | 20 of 20 | | ended: 20x card | 0.0 to 0.0 ms | game: 20x older | back-off from the game lock 0 | room in PC memory after the refusal 0, no room 0 | restarts 0 | warnings 0
+ki82: cs start=pc kind=pref game=idle result=0 first=0 done=1 us=28 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+table: pc, pref, idle                     |  1 of  1 | | ended: 1x card | 0.0 to 0.0 ms | game: 1x idle | back-off from the game lock 0 | room in PC memory after the refusal 0, no room 0 | restarts 0 | warnings 0
+ki82: cs start=pc kind=pref game=older result=0 first=-12 done=1 us=22 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=pref game=older result=0 first=-12 done=1 us=27 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=pref game=older result=0 first=-12 done=1 us=22 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=pref game=older result=0 first=-12 done=1 us=29 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=pref game=older result=0 first=-12 done=1 us=25 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=pref game=older result=0 first=-12 done=1 us=22 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=pref game=older result=0 first=-12 done=1 us=20 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=pref game=older result=0 first=-12 done=1 us=24 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=pref game=older result=0 first=-12 done=1 us=25 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=pref game=older result=0 first=-12 done=1 us=21 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=pref game=older result=0 first=-12 done=1 us=21 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=pref game=older result=0 first=-12 done=1 us=22 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=pref game=older result=0 first=-12 done=1 us=25 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=pref game=older result=0 first=-12 done=1 us=22 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=pref game=older result=0 first=-12 done=1 us=25 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=pref game=older result=0 first=-12 done=1 us=27 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=pref game=older result=0 first=-12 done=1 us=20 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=pref game=older result=0 first=-12 done=1 us=25 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=pref game=older result=0 first=-12 done=1 us=27 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=pref game=older result=0 first=-12 done=1 us=27 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+table: pc, pref, busy                     | 20 of 20 | | ended: 20x pc | 0.0 to 0.0 ms | game: 20x older | back-off from the game lock 20 | room in PC memory after the refusal 0, no room 0 | restarts 0 | warnings 0
+ki82: cs start=temp kind=pref game=idle result=0 first=0 done=1 us=44 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+table: temp, pref, idle                   |  1 of  1 | | ended: 1x card | 0.0 to 0.0 ms | game: 1x idle | back-off from the game lock 0 | room in PC memory after the refusal 0, no room 0 | restarts 0 | warnings 0
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/870
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+Call Trace:
+ [<60419c2b>] ? __ww_mutex_lock.constprop.0+0x15bb/0x1910
+ [<60057048>] ? dump_stack_lvl+0x5e/0x7a
+ [<60035a5c>] ? record_print_text.cold+0x19/0x19
+ [<60031061>] ? __warn.cold+0x79/0x11f
+ [<60065f80>] ? um_get_signals+0x10/0x10
+ [<6003119d>] ? warn_slowpath_fmt.cold+0x96/0x9b
+ [<600c43c8>] ? debug_mutex_add_waiter+0x48/0xc0
+ [<6006ff70>] ? __warn+0x40/0x40
+ [<60419c2b>] ? __ww_mutex_lock.constprop.0+0x15bb/0x1910
+ [<600a38c0>] ? wake_up_process+0x20/0x20
+ [<60419fca>] ? ww_mutex_lock_interruptible+0x2a/0x430
+ [<60379528>] ? __ttm_bo_lru_cursor_next+0x1e8/0x380
+ [<60379340>] ? ttm_bo_move_memcpy+0x2a0/0x2a0
+ [<603799b1>] ? ttm_lru_walk_for_evict+0x81/0x250
+ [<60379930>] ? ttm_bo_vunmap+0xb0/0xb0
+ [<603766eb>] ? ttm_bo_evict_alloc+0xeb/0x180
+ [<60376b8e>] ? ttm_bo_alloc_resource+0x26e/0x380
+ [<60376920>] ? ttm_bo_alloc_at_place+0x1a0/0x1a0
+ [<60377a2a>] ? ttm_bo_validate+0xaa/0x1f0
+ [<60377980>] ? ttm_bo_evict_cb+0x1b0/0x1b0
+ [<60391a05>] ? cs_bo_validate+0xf5/0x120
+ [<60419fa0>] ? __ww_mutex_lock_interruptible_slowpath+0x20/0x20
+ [<60391f6a>] ? cs+0x37a/0xaa0
+ [<6005b600>] ? destroy_context+0xe0/0xe0
+ [<6005b600>] ? destroy_context+0xe0/0xe0
+ [<6040e2f0>] ? vsscanf+0x960/0x960
+ [<60393536>] ? cmd_write+0xc46/0x1410
+ [<601988df>] ? do_truncate+0xcf/0xf0
+ [<60240c70>] ? open_proxy_open+0xd0/0xd0
+ [<60240d17>] ? full_proxy_open_regular+0xa7/0x100
+ [<601ce3b0>] ? mnt_drop_write+0x70/0x70
+ [<601b0966>] ? terminate_walk+0xc6/0x110
+ [<601b78b5>] ? path_openat+0x865/0xce0
+ [<60065fb6>] ? um_set_signals+0x36/0x60
+ [<60240ece>] ? full_proxy_write+0x5e/0xa0
+ [<60065f80>] ? um_get_signals+0x10/0x10
+ [<6019dde7>] ? vfs_write+0xd7/0x4a0
+ [<60065fb6>] ? um_set_signals+0x36/0x60
+ [<60065f80>] ? um_get_signals+0x10/0x10
+ [<6005c1cc>] ? um_tlb_sync+0x18c/0x510
+ [<6019e33e>] ? ksys_write+0x6e/0x110
+ [<6005b258>] ? handle_syscall+0x88/0xc0
+ [<60068741>] ? userspace+0x261/0x830
+ [<6005b640>] ? copy_chunk_from_user+0x40/0x40
+ki82: cs start=temp kind=pref game=older result=-12 first=-12 done=0 us=269 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/875
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=temp kind=pref game=older result=-12 first=-12 done=0 us=242 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/880
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=temp kind=pref game=older result=-12 first=-12 done=0 us=334 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/885
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=temp kind=pref game=older result=-12 first=-12 done=0 us=244 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/890
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=temp kind=pref game=older result=-12 first=-12 done=0 us=282 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/895
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=temp kind=pref game=older result=-12 first=-12 done=0 us=378 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/900
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=temp kind=pref game=older result=-12 first=-12 done=0 us=244 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/905
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=temp kind=pref game=older result=-12 first=-12 done=0 us=361 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/910
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=temp kind=pref game=older result=-12 first=-12 done=0 us=317 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/915
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=temp kind=pref game=older result=-12 first=-12 done=0 us=332 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/920
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=temp kind=pref game=older result=-12 first=-12 done=0 us=231 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/925
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=temp kind=pref game=older result=-12 first=-12 done=0 us=236 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/930
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=temp kind=pref game=older result=-12 first=-12 done=0 us=289 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/935
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=temp kind=pref game=older result=-12 first=-12 done=0 us=249 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/940
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=temp kind=pref game=older result=-12 first=-12 done=0 us=307 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/945
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=temp kind=pref game=older result=-12 first=-12 done=0 us=352 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/950
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=temp kind=pref game=older result=-12 first=-12 done=0 us=340 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/955
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=temp kind=pref game=older result=-12 first=-12 done=0 us=329 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/960
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=temp kind=pref game=older result=-12 first=-12 done=0 us=302 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/965
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=temp kind=pref game=older result=-12 first=-12 done=0 us=312 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+table: temp, pref, busy                   |  0 of 20 | 20x error -12 | ended: 20x temp | 0.2 to 0.4 ms | game: 20x older | back-off from the game lock 20 | room in PC memory after the refusal 20, no room 0 | restarts 0 | warnings 20 [20x DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)]
+ki82: cs start=system kind=pref game=idle result=0 first=0 done=1 us=35 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+table: system, pref, idle                 |  1 of  1 | | ended: 1x card | 0.0 to 0.0 ms | game: 1x idle | back-off from the game lock 0 | room in PC memory after the refusal 0, no room 0 | restarts 0 | warnings 0
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/987
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=system kind=pref game=older result=-12 first=-12 done=0 us=412 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/992
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=system kind=pref game=older result=-12 first=-12 done=0 us=356 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/997
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=system kind=pref game=older result=-12 first=-12 done=0 us=229 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/1002
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=system kind=pref game=older result=-12 first=-12 done=0 us=256 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/1007
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=system kind=pref game=older result=-12 first=-12 done=0 us=305 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/1012
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=system kind=pref game=older result=-12 first=-12 done=0 us=346 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/1017
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=system kind=pref game=older result=-12 first=-12 done=0 us=247 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/1022
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=system kind=pref game=older result=-12 first=-12 done=0 us=235 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/1027
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=system kind=pref game=older result=-12 first=-12 done=0 us=414 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/1032
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=system kind=pref game=older result=-12 first=-12 done=0 us=297 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/1037
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=system kind=pref game=older result=-12 first=-12 done=0 us=254 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/1042
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=system kind=pref game=older result=-12 first=-12 done=0 us=378 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/1047
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=system kind=pref game=older result=-12 first=-12 done=0 us=309 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/1052
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=system kind=pref game=older result=-12 first=-12 done=0 us=241 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/1057
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=system kind=pref game=older result=-12 first=-12 done=0 us=305 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/1062
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=system kind=pref game=older result=-12 first=-12 done=0 us=348 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/1067
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=system kind=pref game=older result=-12 first=-12 done=0 us=370 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/1072
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=system kind=pref game=older result=-12 first=-12 done=0 us=322 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/1077
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=system kind=pref game=older result=-12 first=-12 done=0 us=302 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/1082
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=system kind=pref game=older result=-12 first=-12 done=0 us=255 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+table: system, pref, busy                 |  0 of 20 | 20x error -12 | ended: 20x system | 0.2 to 0.4 ms | game: 20x older | back-off from the game lock 20 | room in PC memory after the refusal 20, no room 0 | restarts 0 | warnings 20 [20x DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)]
+ki82: cs start=none kind=pref game=idle result=0 first=0 done=1 us=38 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+table: none, pref, idle                   |  1 of  1 | | ended: 1x card | 0.0 to 0.0 ms | game: 1x idle | back-off from the game lock 0 | room in PC memory after the refusal 0, no room 0 | restarts 0 | warnings 0
+ki82: cs start=none kind=pref game=older result=0 first=-12 done=1 us=36 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=pref game=older result=0 first=-12 done=1 us=38 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=pref game=older result=0 first=-12 done=1 us=35 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=pref game=older result=0 first=-12 done=1 us=34 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=pref game=older result=0 first=-12 done=1 us=32 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=pref game=older result=0 first=-12 done=1 us=27 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=pref game=older result=0 first=-12 done=1 us=26 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=pref game=older result=0 first=-12 done=1 us=25 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=pref game=older result=0 first=-12 done=1 us=27 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=pref game=older result=0 first=-12 done=1 us=27 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=pref game=older result=0 first=-12 done=1 us=29 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=pref game=older result=0 first=-12 done=1 us=34 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=pref game=older result=0 first=-12 done=1 us=31 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=pref game=older result=0 first=-12 done=1 us=29 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=pref game=older result=0 first=-12 done=1 us=30 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=pref game=older result=0 first=-12 done=1 us=35 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=pref game=older result=0 first=-12 done=1 us=33 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=pref game=older result=0 first=-12 done=1 us=36 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=pref game=older result=0 first=-12 done=1 us=34 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=pref game=older result=0 first=-12 done=1 us=41 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+table: none, pref, busy                   | 20 of 20 | | ended: 20x pc | 0.0 to 0.0 ms | game: 20x older | back-off from the game lock 20 | room in PC memory after the refusal 0, no room 0 | restarts 0 | warnings 0
+ki82: cs start=card kind=both game=idle result=0 first=0 done=1 us=6 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+table: card, both, idle                   |  1 of  1 | | ended: 1x card | 0.0 to 0.0 ms | game: 1x idle | back-off from the game lock 0 | room in PC memory after the refusal 0, no room 0 | restarts 0 | warnings 0
+ki82: cs start=card kind=both game=older result=0 first=0 done=1 us=43 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=card kind=both game=older result=0 first=0 done=1 us=8 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=card kind=both game=older result=0 first=0 done=1 us=8 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=card kind=both game=older result=0 first=0 done=1 us=7 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=card kind=both game=older result=0 first=0 done=1 us=9 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=card kind=both game=older result=0 first=0 done=1 us=9 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=card kind=both game=older result=0 first=0 done=1 us=7 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=card kind=both game=older result=0 first=0 done=1 us=9 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=card kind=both game=older result=0 first=0 done=1 us=8 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=card kind=both game=older result=0 first=0 done=1 us=8 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=card kind=both game=older result=0 first=0 done=1 us=8 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=card kind=both game=older result=0 first=0 done=1 us=22 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=card kind=both game=older result=0 first=0 done=1 us=9 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=card kind=both game=older result=0 first=0 done=1 us=9 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=card kind=both game=older result=0 first=0 done=1 us=8 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=card kind=both game=older result=0 first=0 done=1 us=8 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=card kind=both game=older result=0 first=0 done=1 us=8 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=card kind=both game=older result=0 first=0 done=1 us=7 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=card kind=both game=older result=0 first=0 done=1 us=9 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=card kind=both game=older result=0 first=0 done=1 us=8 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+table: card, both, busy                   | 20 of 20 | | ended: 20x card | 0.0 to 0.0 ms | game: 20x older | back-off from the game lock 0 | room in PC memory after the refusal 0, no room 0 | restarts 0 | warnings 0
+ki82: cs start=pc kind=both game=idle result=0 first=0 done=1 us=13 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+table: pc, both, idle                     |  1 of  1 | | ended: 1x pc | 0.0 to 0.0 ms | game: 1x idle | back-off from the game lock 0 | room in PC memory after the refusal 0, no room 0 | restarts 0 | warnings 0
+ki82: cs start=pc kind=both game=older result=0 first=0 done=1 us=15 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=both game=older result=0 first=0 done=1 us=12 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=both game=older result=0 first=0 done=1 us=14 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=both game=older result=0 first=0 done=1 us=13 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=both game=older result=0 first=0 done=1 us=16 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=both game=older result=0 first=0 done=1 us=14 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=both game=older result=0 first=0 done=1 us=13 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=both game=older result=0 first=0 done=1 us=16 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=both game=older result=0 first=0 done=1 us=54 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=both game=older result=0 first=0 done=1 us=15 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=both game=older result=0 first=0 done=1 us=13 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=both game=older result=0 first=0 done=1 us=14 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=both game=older result=0 first=0 done=1 us=16 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=both game=older result=0 first=0 done=1 us=14 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=both game=older result=0 first=0 done=1 us=14 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=both game=older result=0 first=0 done=1 us=14 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=both game=older result=0 first=0 done=1 us=13 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=both game=older result=0 first=0 done=1 us=14 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=both game=older result=0 first=0 done=1 us=16 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=both game=older result=0 first=0 done=1 us=15 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+table: pc, both, busy                     | 20 of 20 | | ended: 20x pc | 0.0 to 0.1 ms | game: 20x older | back-off from the game lock 0 | room in PC memory after the refusal 0, no room 0 | restarts 0 | warnings 0
+ki82: cs start=temp kind=both game=idle result=0 first=0 done=1 us=35 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+table: temp, both, idle                   |  1 of  1 | | ended: 1x card | 0.0 to 0.0 ms | game: 1x idle | back-off from the game lock 0 | room in PC memory after the refusal 0, no room 0 | restarts 0 | warnings 0
+ki82: cs start=temp kind=both game=older result=-12 first=-12 done=0 us=23 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=temp kind=both game=older result=-12 first=-12 done=0 us=26 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=temp kind=both game=older result=-12 first=-12 done=0 us=27 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=temp kind=both game=older result=-12 first=-12 done=0 us=22 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=temp kind=both game=older result=-12 first=-12 done=0 us=26 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=temp kind=both game=older result=-12 first=-12 done=0 us=25 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=temp kind=both game=older result=-12 first=-12 done=0 us=21 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=temp kind=both game=older result=-12 first=-12 done=0 us=26 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=temp kind=both game=older result=-12 first=-12 done=0 us=24 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=temp kind=both game=older result=-12 first=-12 done=0 us=24 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=temp kind=both game=older result=-12 first=-12 done=0 us=23 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=temp kind=both game=older result=-12 first=-12 done=0 us=24 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=temp kind=both game=older result=-12 first=-12 done=0 us=46 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=temp kind=both game=older result=-12 first=-12 done=0 us=22 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=temp kind=both game=older result=-12 first=-12 done=0 us=35 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=temp kind=both game=older result=-12 first=-12 done=0 us=46 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=temp kind=both game=older result=-12 first=-12 done=0 us=27 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=temp kind=both game=older result=-12 first=-12 done=0 us=27 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=temp kind=both game=older result=-12 first=-12 done=0 us=21 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=temp kind=both game=older result=-12 first=-12 done=0 us=27 ended=temp backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+table: temp, both, busy                   |  0 of 20 | 20x error -12 | ended: 20x temp | 0.0 to 0.0 ms | game: 20x older | back-off from the game lock 20 | room in PC memory after the refusal 20, no room 0 | restarts 0 | warnings 0
+ki82: cs start=system kind=both game=idle result=0 first=0 done=1 us=36 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+table: system, both, idle                 |  1 of  1 | | ended: 1x card | 0.0 to 0.0 ms | game: 1x idle | back-off from the game lock 0 | room in PC memory after the refusal 0, no room 0 | restarts 0 | warnings 0
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=28 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=21 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=31 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=21 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=21 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=20 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=21 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=29 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=21 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=20 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=23 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=21 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=28 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=20 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=22 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=25 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=22 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=28 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=28 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=26 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+table: system, both, busy                 |  0 of 20 | 20x error -12 | ended: 20x system | 0.0 to 0.0 ms | game: 20x older | back-off from the game lock 20 | room in PC memory after the refusal 20, no room 0 | restarts 0 | warnings 0
+ki82: cs start=none kind=both game=idle result=0 first=0 done=1 us=19 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+table: none, both, idle                   |  1 of  1 | | ended: 1x pc | 0.0 to 0.0 ms | game: 1x idle | back-off from the game lock 0 | room in PC memory after the refusal 0, no room 0 | restarts 0 | warnings 0
+ki82: cs start=none kind=both game=older result=0 first=0 done=1 us=22 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=both game=older result=0 first=0 done=1 us=20 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=both game=older result=0 first=0 done=1 us=20 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=both game=older result=0 first=0 done=1 us=22 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=both game=older result=0 first=0 done=1 us=19 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=both game=older result=0 first=0 done=1 us=20 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=both game=older result=0 first=0 done=1 us=25 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=both game=older result=0 first=0 done=1 us=20 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=both game=older result=0 first=0 done=1 us=24 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=both game=older result=0 first=0 done=1 us=32 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=both game=older result=0 first=0 done=1 us=21 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=both game=older result=0 first=0 done=1 us=24 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=both game=older result=0 first=0 done=1 us=24 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=both game=older result=0 first=0 done=1 us=20 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=both game=older result=0 first=0 done=1 us=22 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=both game=older result=0 first=0 done=1 us=20 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=both game=older result=0 first=0 done=1 us=23 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=both game=older result=0 first=0 done=1 us=24 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=both game=older result=0 first=0 done=1 us=19 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=both game=older result=0 first=0 done=1 us=19 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+table: none, both, busy                   | 20 of 20 | | ended: 20x pc | 0.0 to 0.0 ms | game: 20x older | back-off from the game lock 0 | room in PC memory after the refusal 0, no room 0 | restarts 0 | warnings 0
+init: == 2. the same with a ticket OLDER than the game's
+ki82: cs start=pc kind=cardonly game=younger result=0 first=0 done=1 us=70136 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=cardonly game=younger result=0 first=0 done=1 us=70068 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=cardonly game=younger result=0 first=0 done=1 us=80028 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=cardonly game=younger result=0 first=0 done=1 us=69623 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=cardonly game=younger result=0 first=0 done=1 us=69943 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=cardonly game=younger result=0 first=0 done=1 us=70009 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=cardonly game=younger result=0 first=0 done=1 us=70067 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=cardonly game=younger result=0 first=0 done=1 us=70007 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=cardonly game=younger result=0 first=0 done=1 us=70032 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=cardonly game=younger result=0 first=0 done=1 us=70090 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=cardonly game=younger result=0 first=0 done=1 us=70086 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=cardonly game=younger result=0 first=0 done=1 us=69998 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=cardonly game=younger result=0 first=0 done=1 us=70051 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=cardonly game=younger result=0 first=0 done=1 us=70004 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=cardonly game=younger result=0 first=0 done=1 us=70152 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=cardonly game=younger result=0 first=0 done=1 us=80051 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=cardonly game=younger result=0 first=0 done=1 us=80119 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=cardonly game=younger result=0 first=0 done=1 us=70035 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=cardonly game=younger result=0 first=0 done=1 us=80003 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=cardonly game=younger result=0 first=0 done=1 us=70063 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+table: pc, cardonly, busy, older          | 20 of 20 | | ended: 20x card | 69.6 to 80.1 ms | game: 20x younger | back-off from the game lock 0 | room in PC memory after the refusal 0, no room 0 | restarts 0 | warnings 0
+ki82: cs start=temp kind=cardonly game=younger result=0 first=0 done=1 us=69999 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=temp kind=cardonly game=younger result=0 first=0 done=1 us=70116 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=temp kind=cardonly game=younger result=0 first=0 done=1 us=69967 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=temp kind=cardonly game=younger result=0 first=0 done=1 us=70166 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=temp kind=cardonly game=younger result=0 first=0 done=1 us=69982 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=temp kind=cardonly game=younger result=0 first=0 done=1 us=79960 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=temp kind=cardonly game=younger result=0 first=0 done=1 us=69985 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=temp kind=cardonly game=younger result=0 first=0 done=1 us=80164 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=temp kind=cardonly game=younger result=0 first=0 done=1 us=70044 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=temp kind=cardonly game=younger result=0 first=0 done=1 us=80063 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=temp kind=cardonly game=younger result=0 first=0 done=1 us=80034 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=temp kind=cardonly game=younger result=0 first=0 done=1 us=70063 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=temp kind=cardonly game=younger result=0 first=0 done=1 us=80276 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=temp kind=cardonly game=younger result=0 first=0 done=1 us=70086 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=temp kind=cardonly game=younger result=0 first=0 done=1 us=80157 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=temp kind=cardonly game=younger result=0 first=0 done=1 us=80053 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=temp kind=cardonly game=younger result=0 first=0 done=1 us=80140 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=temp kind=cardonly game=younger result=0 first=0 done=1 us=80024 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=temp kind=cardonly game=younger result=0 first=0 done=1 us=80258 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=temp kind=cardonly game=younger result=0 first=0 done=1 us=70093 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+table: temp, cardonly, busy, older        | 20 of 20 | | ended: 20x card | 70.0 to 80.3 ms | game: 20x younger | back-off from the game lock 0 | room in PC memory after the refusal 0, no room 0 | restarts 0 | warnings 0
+ki82: cs start=system kind=cardonly game=younger result=0 first=0 done=1 us=70083 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=cardonly game=younger result=0 first=0 done=1 us=70010 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=cardonly game=younger result=0 first=0 done=1 us=80051 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=cardonly game=younger result=0 first=0 done=1 us=80085 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=cardonly game=younger result=0 first=0 done=1 us=80080 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=cardonly game=younger result=0 first=0 done=1 us=70110 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=cardonly game=younger result=0 first=0 done=1 us=80063 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=cardonly game=younger result=0 first=0 done=1 us=70072 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=cardonly game=younger result=0 first=0 done=1 us=79956 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=cardonly game=younger result=0 first=0 done=1 us=80146 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=cardonly game=younger result=0 first=0 done=1 us=70035 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=cardonly game=younger result=0 first=0 done=1 us=70131 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=cardonly game=younger result=0 first=0 done=1 us=70003 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=cardonly game=younger result=0 first=0 done=1 us=70120 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=cardonly game=younger result=0 first=0 done=1 us=70055 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=cardonly game=younger result=0 first=0 done=1 us=70079 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=cardonly game=younger result=0 first=0 done=1 us=70061 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=cardonly game=younger result=0 first=0 done=1 us=70005 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=cardonly game=younger result=0 first=0 done=1 us=80106 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=cardonly game=younger result=0 first=0 done=1 us=70152 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+table: system, cardonly, busy, older      | 20 of 20 | | ended: 20x card | 70.0 to 80.1 ms | game: 20x younger | back-off from the game lock 0 | room in PC memory after the refusal 0, no room 0 | restarts 0 | warnings 0
+ki82: cs start=none kind=cardonly game=younger result=0 first=0 done=1 us=70141 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=cardonly game=younger result=0 first=0 done=1 us=69964 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=cardonly game=younger result=0 first=0 done=1 us=70085 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=cardonly game=younger result=0 first=0 done=1 us=69980 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=cardonly game=younger result=0 first=0 done=1 us=70171 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=cardonly game=younger result=0 first=0 done=1 us=70122 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=cardonly game=younger result=0 first=0 done=1 us=80005 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=cardonly game=younger result=0 first=0 done=1 us=70033 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=cardonly game=younger result=0 first=0 done=1 us=80021 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=cardonly game=younger result=0 first=0 done=1 us=70101 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=cardonly game=younger result=0 first=0 done=1 us=70082 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=cardonly game=younger result=0 first=0 done=1 us=70091 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=cardonly game=younger result=0 first=0 done=1 us=70009 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=cardonly game=younger result=0 first=0 done=1 us=69865 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=cardonly game=younger result=0 first=0 done=1 us=80115 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=cardonly game=younger result=0 first=0 done=1 us=70135 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=cardonly game=younger result=0 first=0 done=1 us=69996 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=cardonly game=younger result=0 first=0 done=1 us=70029 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=cardonly game=younger result=0 first=0 done=1 us=69968 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=cardonly game=younger result=0 first=0 done=1 us=80094 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+table: none, cardonly, busy, older        | 20 of 20 | | ended: 20x card | 69.9 to 80.1 ms | game: 20x younger | back-off from the game lock 0 | room in PC memory after the refusal 0, no room 0 | restarts 0 | warnings 0
+ki82: cs start=pc kind=pref game=younger result=0 first=0 done=1 us=80046 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=pref game=younger result=0 first=0 done=1 us=70121 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=pref game=younger result=0 first=0 done=1 us=80107 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=pref game=younger result=0 first=0 done=1 us=70028 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=pref game=younger result=0 first=0 done=1 us=69992 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=pref game=younger result=0 first=0 done=1 us=69976 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=pref game=younger result=0 first=0 done=1 us=69986 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=pref game=younger result=0 first=0 done=1 us=70101 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=pref game=younger result=0 first=0 done=1 us=80088 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=pref game=younger result=0 first=0 done=1 us=80063 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=pref game=younger result=0 first=0 done=1 us=80064 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=pref game=younger result=0 first=0 done=1 us=80094 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=pref game=younger result=0 first=0 done=1 us=70065 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=pref game=younger result=0 first=0 done=1 us=70129 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=pref game=younger result=0 first=0 done=1 us=70044 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=pref game=younger result=0 first=0 done=1 us=70077 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=pref game=younger result=0 first=0 done=1 us=69914 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=pref game=younger result=0 first=0 done=1 us=70230 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=pref game=younger result=0 first=0 done=1 us=70068 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=pref game=younger result=0 first=0 done=1 us=70201 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+table: pc, pref, busy, older              | 20 of 20 | | ended: 20x card | 69.9 to 80.1 ms | game: 20x younger | back-off from the game lock 0 | room in PC memory after the refusal 0, no room 0 | restarts 0 | warnings 0
+ki82: cs start=temp kind=pref game=younger result=0 first=0 done=1 us=69937 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=temp kind=pref game=younger result=0 first=0 done=1 us=70120 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=temp kind=pref game=younger result=0 first=0 done=1 us=69944 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=temp kind=pref game=younger result=0 first=0 done=1 us=70085 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=temp kind=pref game=younger result=0 first=0 done=1 us=70273 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=temp kind=pref game=younger result=0 first=0 done=1 us=70162 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=temp kind=pref game=younger result=0 first=0 done=1 us=70084 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=temp kind=pref game=younger result=0 first=0 done=1 us=70044 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=temp kind=pref game=younger result=0 first=0 done=1 us=70040 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=temp kind=pref game=younger result=0 first=0 done=1 us=70083 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=temp kind=pref game=younger result=0 first=0 done=1 us=69969 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=temp kind=pref game=younger result=0 first=0 done=1 us=80023 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=temp kind=pref game=younger result=0 first=0 done=1 us=70013 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=temp kind=pref game=younger result=0 first=0 done=1 us=70030 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=temp kind=pref game=younger result=0 first=0 done=1 us=80060 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=temp kind=pref game=younger result=0 first=0 done=1 us=79961 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=temp kind=pref game=younger result=0 first=0 done=1 us=79947 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=temp kind=pref game=younger result=0 first=0 done=1 us=70095 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=temp kind=pref game=younger result=0 first=0 done=1 us=80068 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=temp kind=pref game=younger result=0 first=0 done=1 us=80006 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+table: temp, pref, busy, older            | 20 of 20 | | ended: 20x card | 69.9 to 80.1 ms | game: 20x younger | back-off from the game lock 0 | room in PC memory after the refusal 0, no room 0 | restarts 0 | warnings 0
+ki82: cs start=system kind=pref game=younger result=0 first=0 done=1 us=70049 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=pref game=younger result=0 first=0 done=1 us=69971 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=pref game=younger result=0 first=0 done=1 us=69959 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=pref game=younger result=0 first=0 done=1 us=70067 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=pref game=younger result=0 first=0 done=1 us=70179 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=pref game=younger result=0 first=0 done=1 us=70083 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=pref game=younger result=0 first=0 done=1 us=80113 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=pref game=younger result=0 first=0 done=1 us=69965 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=pref game=younger result=0 first=0 done=1 us=70047 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=pref game=younger result=0 first=0 done=1 us=70023 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=pref game=younger result=0 first=0 done=1 us=69950 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=pref game=younger result=0 first=0 done=1 us=70025 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=pref game=younger result=0 first=0 done=1 us=70108 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=pref game=younger result=0 first=0 done=1 us=70022 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=pref game=younger result=0 first=0 done=1 us=69999 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=pref game=younger result=0 first=0 done=1 us=70178 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=pref game=younger result=0 first=0 done=1 us=69947 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=pref game=younger result=0 first=0 done=1 us=80112 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=pref game=younger result=0 first=0 done=1 us=70175 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=pref game=younger result=0 first=0 done=1 us=69997 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+table: system, pref, busy, older          | 20 of 20 | | ended: 20x card | 69.9 to 80.1 ms | game: 20x younger | back-off from the game lock 0 | room in PC memory after the refusal 0, no room 0 | restarts 0 | warnings 0
+ki82: cs start=none kind=pref game=younger result=0 first=0 done=1 us=69961 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=pref game=younger result=0 first=0 done=1 us=70053 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=pref game=younger result=0 first=0 done=1 us=70208 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=pref game=younger result=0 first=0 done=1 us=70005 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=pref game=younger result=0 first=0 done=1 us=69994 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=pref game=younger result=0 first=0 done=1 us=70115 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=pref game=younger result=0 first=0 done=1 us=69973 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=pref game=younger result=0 first=0 done=1 us=70121 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=pref game=younger result=0 first=0 done=1 us=80095 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=pref game=younger result=0 first=0 done=1 us=80069 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=pref game=younger result=0 first=0 done=1 us=80040 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=pref game=younger result=0 first=0 done=1 us=70005 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=pref game=younger result=0 first=0 done=1 us=70081 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=pref game=younger result=0 first=0 done=1 us=70127 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=pref game=younger result=0 first=0 done=1 us=70163 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=pref game=younger result=0 first=0 done=1 us=80218 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=pref game=younger result=0 first=0 done=1 us=79985 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=pref game=younger result=0 first=0 done=1 us=70122 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=pref game=younger result=0 first=0 done=1 us=70094 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=pref game=younger result=0 first=0 done=1 us=70169 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+table: none, pref, busy, older            | 20 of 20 | | ended: 20x card | 70.0 to 80.2 ms | game: 20x younger | back-off from the game lock 0 | room in PC memory after the refusal 0, no room 0 | restarts 0 | warnings 0
+ki82: cs start=pc kind=both game=younger result=0 first=0 done=1 us=16 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=both game=younger result=0 first=0 done=1 us=18 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=both game=younger result=0 first=0 done=1 us=18 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=both game=younger result=0 first=0 done=1 us=18 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=both game=younger result=0 first=0 done=1 us=18 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=both game=younger result=0 first=0 done=1 us=16 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=both game=younger result=0 first=0 done=1 us=17 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=both game=younger result=0 first=0 done=1 us=23 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=both game=younger result=0 first=0 done=1 us=18 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=both game=younger result=0 first=0 done=1 us=19 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=both game=younger result=0 first=0 done=1 us=17 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=both game=younger result=0 first=0 done=1 us=18 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=both game=younger result=0 first=0 done=1 us=17 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=both game=younger result=0 first=0 done=1 us=17 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=both game=younger result=0 first=0 done=1 us=19 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=both game=younger result=0 first=0 done=1 us=19 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=both game=younger result=0 first=0 done=1 us=19 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=both game=younger result=0 first=0 done=1 us=18 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=both game=younger result=0 first=0 done=1 us=18 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=both game=younger result=0 first=0 done=1 us=16 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+table: pc, both, busy, older              | 20 of 20 | | ended: 20x pc | 0.0 to 0.0 ms | game: 20x younger | back-off from the game lock 0 | room in PC memory after the refusal 0, no room 0 | restarts 0 | warnings 0
+ki82: cs start=temp kind=both game=younger result=0 first=0 done=1 us=70106 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=temp kind=both game=younger result=0 first=0 done=1 us=69974 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=temp kind=both game=younger result=0 first=0 done=1 us=70038 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=temp kind=both game=younger result=0 first=0 done=1 us=70136 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=temp kind=both game=younger result=0 first=0 done=1 us=70016 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=temp kind=both game=younger result=0 first=0 done=1 us=70105 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=temp kind=both game=younger result=0 first=0 done=1 us=69943 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=temp kind=both game=younger result=0 first=0 done=1 us=70155 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=temp kind=both game=younger result=0 first=0 done=1 us=70160 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=temp kind=both game=younger result=0 first=0 done=1 us=69917 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=temp kind=both game=younger result=0 first=0 done=1 us=70169 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=temp kind=both game=younger result=0 first=0 done=1 us=69982 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=temp kind=both game=younger result=0 first=0 done=1 us=70053 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=temp kind=both game=younger result=0 first=0 done=1 us=80065 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=temp kind=both game=younger result=0 first=0 done=1 us=70127 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=temp kind=both game=younger result=0 first=0 done=1 us=70074 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=temp kind=both game=younger result=0 first=0 done=1 us=80008 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=temp kind=both game=younger result=0 first=0 done=1 us=69968 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=temp kind=both game=younger result=0 first=0 done=1 us=70097 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=temp kind=both game=younger result=0 first=0 done=1 us=70098 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+table: temp, both, busy, older            | 20 of 20 | | ended: 20x card | 69.9 to 80.1 ms | game: 20x younger | back-off from the game lock 0 | room in PC memory after the refusal 0, no room 0 | restarts 0 | warnings 0
+ki82: cs start=system kind=both game=younger result=0 first=0 done=1 us=69952 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=younger result=0 first=0 done=1 us=70026 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=younger result=0 first=0 done=1 us=80062 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=younger result=0 first=0 done=1 us=80028 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=younger result=0 first=0 done=1 us=80066 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=younger result=0 first=0 done=1 us=80013 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=younger result=0 first=0 done=1 us=80028 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=younger result=0 first=0 done=1 us=79983 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=younger result=0 first=0 done=1 us=80175 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=younger result=0 first=0 done=1 us=80052 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=younger result=0 first=0 done=1 us=69530 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=younger result=0 first=0 done=1 us=70077 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=younger result=0 first=0 done=1 us=70116 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=younger result=0 first=0 done=1 us=70760 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=younger result=0 first=0 done=1 us=70038 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=younger result=0 first=0 done=1 us=70109 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=younger result=0 first=0 done=1 us=70117 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=younger result=0 first=0 done=1 us=69954 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=younger result=0 first=0 done=1 us=70000 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=younger result=0 first=0 done=1 us=70111 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+table: system, both, busy, older          | 20 of 20 | | ended: 20x card | 69.5 to 80.2 ms | game: 20x younger | back-off from the game lock 0 | room in PC memory after the refusal 0, no room 0 | restarts 0 | warnings 0
+ki82: cs start=none kind=both game=younger result=0 first=0 done=1 us=26 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=both game=younger result=0 first=0 done=1 us=29 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=both game=younger result=0 first=0 done=1 us=26 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=both game=younger result=0 first=0 done=1 us=31 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=both game=younger result=0 first=0 done=1 us=24 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=both game=younger result=0 first=0 done=1 us=23 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=both game=younger result=0 first=0 done=1 us=29 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=both game=younger result=0 first=0 done=1 us=27 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=both game=younger result=0 first=0 done=1 us=26 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=both game=younger result=0 first=0 done=1 us=23 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=both game=younger result=0 first=0 done=1 us=27 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=both game=younger result=0 first=0 done=1 us=25 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=both game=younger result=0 first=0 done=1 us=26 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=both game=younger result=0 first=0 done=1 us=23 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=both game=younger result=0 first=0 done=1 us=26 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=both game=younger result=0 first=0 done=1 us=29 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=both game=younger result=0 first=0 done=1 us=23 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=both game=younger result=0 first=0 done=1 us=25 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=both game=younger result=0 first=0 done=1 us=24 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=both game=younger result=0 first=0 done=1 us=25 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+table: none, both, busy, older            | 20 of 20 | | ended: 20x pc | 0.0 to 0.0 ms | game: 20x younger | back-off from the game lock 0 | room in PC memory after the refusal 0, no room 0 | restarts 0 | warnings 0
+init: == 3. nothing to push out and no lock to run into: the game's buffers are pinned, the game idle and busy
+ki82: cs start=system kind=cardonly game=idle result=-12 first=-12 done=0 us=15 ended=system backoff=no restarts=0 room=yes pcfree=255MiB checks=on
+table: system, cardonly, pinned, idle     |  0 of  1 | 1x error -12 | ended: 1x system | 0.0 to 0.0 ms | game: 1x idle | back-off from the game lock 0 | room in PC memory after the refusal 1, no room 0 | restarts 0 | warnings 0
+ki82: cs start=system kind=cardonly game=older result=-12 first=-12 done=0 us=16 ended=system backoff=no restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=cardonly game=older result=-12 first=-12 done=0 us=15 ended=system backoff=no restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=cardonly game=older result=-12 first=-12 done=0 us=14 ended=system backoff=no restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=cardonly game=older result=-12 first=-12 done=0 us=16 ended=system backoff=no restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=cardonly game=older result=-12 first=-12 done=0 us=16 ended=system backoff=no restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=cardonly game=older result=-12 first=-12 done=0 us=36 ended=system backoff=no restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=cardonly game=older result=-12 first=-12 done=0 us=15 ended=system backoff=no restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=cardonly game=older result=-12 first=-12 done=0 us=15 ended=system backoff=no restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=cardonly game=older result=-12 first=-12 done=0 us=15 ended=system backoff=no restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=cardonly game=older result=-12 first=-12 done=0 us=18 ended=system backoff=no restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=cardonly game=older result=-12 first=-12 done=0 us=14 ended=system backoff=no restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=cardonly game=older result=-12 first=-12 done=0 us=18 ended=system backoff=no restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=cardonly game=older result=-12 first=-12 done=0 us=16 ended=system backoff=no restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=cardonly game=older result=-12 first=-12 done=0 us=15 ended=system backoff=no restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=cardonly game=older result=-12 first=-12 done=0 us=17 ended=system backoff=no restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=cardonly game=older result=-12 first=-12 done=0 us=15 ended=system backoff=no restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=cardonly game=older result=-12 first=-12 done=0 us=24 ended=system backoff=no restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=cardonly game=older result=-12 first=-12 done=0 us=14 ended=system backoff=no restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=cardonly game=older result=-12 first=-12 done=0 us=16 ended=system backoff=no restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=cardonly game=older result=-12 first=-12 done=0 us=18 ended=system backoff=no restarts=0 room=yes pcfree=255MiB checks=on
+table: system, cardonly, pinned, busy     |  0 of 20 | 20x error -12 | ended: 20x system | 0.0 to 0.0 ms | game: 20x older | back-off from the game lock 0 | room in PC memory after the refusal 20, no room 0 | restarts 0 | warnings 0
+ki82: cs start=system kind=both game=idle result=0 first=0 done=1 us=23 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+table: system, both, pinned, idle         |  1 of  1 | | ended: 1x pc | 0.0 to 0.0 ms | game: 1x idle | back-off from the game lock 0 | room in PC memory after the refusal 0, no room 0 | restarts 0 | warnings 0
+ki82: cs start=system kind=both game=older result=0 first=0 done=1 us=23 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=older result=0 first=0 done=1 us=28 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=older result=0 first=0 done=1 us=26 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=older result=0 first=0 done=1 us=24 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=older result=0 first=0 done=1 us=23 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=older result=0 first=0 done=1 us=104 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=older result=0 first=0 done=1 us=24 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=older result=0 first=0 done=1 us=26 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=older result=0 first=0 done=1 us=19 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=older result=0 first=0 done=1 us=21 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=older result=0 first=0 done=1 us=22 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=older result=0 first=0 done=1 us=20 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=older result=0 first=0 done=1 us=23 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=older result=0 first=0 done=1 us=23 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=older result=0 first=0 done=1 us=24 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=older result=0 first=0 done=1 us=25 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=older result=0 first=0 done=1 us=26 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=older result=0 first=0 done=1 us=21 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=older result=0 first=0 done=1 us=22 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=older result=0 first=0 done=1 us=20 ended=pc backoff=no restarts=0 room=- pcfree=255MiB checks=on
+table: system, both, pinned, busy         | 20 of 20 | | ended: 20x pc | 0.0 to 0.1 ms | game: 20x older | back-off from the game lock 0 | room in PC memory after the refusal 0, no room 0 | restarts 0 | warnings 0
+init: == 4. two buffers in one submission
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=28 ended=system+system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=22 ended=system+system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=23 ended=system+system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=28 ended=system+system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=26 ended=system+system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=22 ended=system+system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=25 ended=system+system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=28 ended=system+system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=22 ended=system+system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=20 ended=system+system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=22 ended=system+system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=23 ended=system+system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=23 ended=system+system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=27 ended=system+system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=21 ended=system+system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=20 ended=system+system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=22 ended=system+system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=25 ended=system+system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=20 ended=system+system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=24 ended=system+system backoff=game restarts=0 room=yes pcfree=255MiB checks=on
+table: system x2, both, busy              |  0 of 20 | 20x error -12 | ended: 20x system+system | 0.0 to 0.0 ms | game: 20x older | back-off from the game lock 20 | room in PC memory after the refusal 20, no room 0 | restarts 0 | warnings 0
+ki82: cs start=system kind=both game=younger result=0 first=0 done=2 us=70187 ended=card+card backoff=no restarts=0 room=- pcfree=254MiB checks=on
+ki82: cs start=system kind=both game=younger result=0 first=0 done=2 us=80048 ended=card+card backoff=no restarts=0 room=- pcfree=254MiB checks=on
+ki82: cs start=system kind=both game=younger result=0 first=0 done=2 us=69885 ended=card+card backoff=no restarts=0 room=- pcfree=254MiB checks=on
+ki82: cs start=system kind=both game=younger result=0 first=0 done=2 us=80106 ended=card+card backoff=no restarts=0 room=- pcfree=254MiB checks=on
+ki82: cs start=system kind=both game=younger result=0 first=0 done=2 us=69859 ended=card+card backoff=no restarts=0 room=- pcfree=254MiB checks=on
+ki82: cs start=system kind=both game=younger result=0 first=0 done=2 us=80112 ended=card+card backoff=no restarts=0 room=- pcfree=254MiB checks=on
+ki82: cs start=system kind=both game=younger result=0 first=0 done=2 us=80062 ended=card+card backoff=no restarts=0 room=- pcfree=254MiB checks=on
+ki82: cs start=system kind=both game=younger result=0 first=0 done=2 us=80076 ended=card+card backoff=no restarts=0 room=- pcfree=254MiB checks=on
+ki82: cs start=system kind=both game=younger result=0 first=0 done=2 us=69963 ended=card+card backoff=no restarts=0 room=- pcfree=254MiB checks=on
+ki82: cs start=system kind=both game=younger result=0 first=0 done=2 us=70109 ended=card+card backoff=no restarts=0 room=- pcfree=254MiB checks=on
+ki82: cs start=system kind=both game=younger result=0 first=0 done=2 us=80108 ended=card+card backoff=no restarts=0 room=- pcfree=254MiB checks=on
+ki82: cs start=system kind=both game=younger result=0 first=0 done=2 us=70113 ended=card+card backoff=no restarts=0 room=- pcfree=254MiB checks=on
+ki82: cs start=system kind=both game=younger result=0 first=0 done=2 us=70073 ended=card+card backoff=no restarts=0 room=- pcfree=254MiB checks=on
+ki82: cs start=system kind=both game=younger result=0 first=0 done=2 us=80088 ended=card+card backoff=no restarts=0 room=- pcfree=254MiB checks=on
+ki82: cs start=system kind=both game=younger result=0 first=0 done=2 us=80066 ended=card+card backoff=no restarts=0 room=- pcfree=254MiB checks=on
+ki82: cs start=system kind=both game=younger result=0 first=0 done=2 us=70111 ended=card+card backoff=no restarts=0 room=- pcfree=254MiB checks=on
+ki82: cs start=system kind=both game=younger result=0 first=0 done=2 us=70166 ended=card+card backoff=no restarts=0 room=- pcfree=254MiB checks=on
+ki82: cs start=system kind=both game=younger result=0 first=0 done=2 us=70348 ended=card+card backoff=no restarts=0 room=- pcfree=254MiB checks=on
+ki82: cs start=system kind=both game=younger result=0 first=0 done=2 us=80117 ended=card+card backoff=no restarts=0 room=- pcfree=254MiB checks=on
+ki82: cs start=system kind=both game=younger result=0 first=0 done=2 us=80139 ended=card+card backoff=no restarts=0 room=- pcfree=254MiB checks=on
+table: system x2, both, busy, older       | 20 of 20 | | ended: 20x card+card | 69.9 to 80.1 ms | game: 20x younger | back-off from the game lock 0 | room in PC memory after the refusal 0, no room 0 | restarts 0 | warnings 0
+init: == 5. the program itself is protected (it has the focus), the game is not
+ki82: cs start=system kind=both game=idle result=0 first=0 done=1 us=25 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+table: system, both, protected, idle      |  1 of  1 | | ended: 1x card | 0.0 to 0.0 ms | game: 1x idle | back-off from the game lock 0 | room in PC memory after the refusal 0, no room 0 | restarts 0 | warnings 0
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/3538
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=314 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/3543
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=335 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/3548
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=252 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/3553
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=244 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/3558
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=352 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/3563
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=308 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/3568
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=361 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/3573
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=330 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/3578
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=329 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/3583
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=283 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/3588
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=311 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/3593
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=441 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/3598
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=340 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/3603
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=323 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/3608
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=303 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/3613
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=282 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/3618
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=438 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/3623
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=283 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/3628
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=301 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/3633
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=system kind=both game=older result=-12 first=-12 done=0 us=367 ended=system backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+table: system, both, protected, busy      |  0 of 20 | 20x error -12 | ended: 20x system | 0.2 to 0.4 ms | game: 20x older | back-off from the game lock 20 | room in PC memory after the refusal 20, no room 0 | restarts 0 | warnings 20 [20x DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)]
+ki82: cs start=none kind=both game=idle result=0 first=0 done=1 us=29 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+table: none, both, protected, idle        |  1 of  1 | | ended: 1x card | 0.0 to 0.0 ms | game: 1x idle | back-off from the game lock 0 | room in PC memory after the refusal 0, no room 0 | restarts 0 | warnings 0
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/3655
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=none kind=both game=older result=-12 first=-12 done=0 us=357 ended=none backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/3660
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=none kind=both game=older result=-12 first=-12 done=0 us=334 ended=none backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/3665
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=none kind=both game=older result=-12 first=-12 done=0 us=305 ended=none backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/3670
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=none kind=both game=older result=-12 first=-12 done=0 us=382 ended=none backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/3675
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=none kind=both game=older result=-12 first=-12 done=0 us=276 ended=none backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/3680
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=none kind=both game=older result=-12 first=-12 done=0 us=330 ended=none backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/3685
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=none kind=both game=older result=-12 first=-12 done=0 us=253 ended=none backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/3690
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=none kind=both game=older result=-12 first=-12 done=0 us=248 ended=none backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/3695
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=none kind=both game=older result=-12 first=-12 done=0 us=318 ended=none backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/3700
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=none kind=both game=older result=-12 first=-12 done=0 us=257 ended=none backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/3705
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=none kind=both game=older result=-12 first=-12 done=0 us=304 ended=none backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/3710
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=none kind=both game=older result=-12 first=-12 done=0 us=240 ended=none backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/3715
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=none kind=both game=older result=-12 first=-12 done=0 us=306 ended=none backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/3720
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=none kind=both game=older result=-12 first=-12 done=0 us=403 ended=none backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/3725
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=none kind=both game=older result=-12 first=-12 done=0 us=313 ended=none backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/3730
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=none kind=both game=older result=-12 first=-12 done=0 us=334 ended=none backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/3735
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=none kind=both game=older result=-12 first=-12 done=0 us=371 ended=none backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/3740
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=none kind=both game=older result=-12 first=-12 done=0 us=297 ended=none backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/3745
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=none kind=both game=older result=-12 first=-12 done=0 us=236 ended=none backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+WARNING: kernel/locking/ww_mutex.h:483 at __ww_mutex_lock.constprop.0+0x15bb/0x1910, CPU#0: sh/3750
+DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)
+ki82: cs start=none kind=both game=older result=-12 first=-12 done=0 us=314 ended=none backoff=game restarts=0 room=yes pcfree=255MiB checks=off
+table: none, both, protected, busy        |  0 of 20 | 20x error -12 | ended: 20x none | 0.2 to 0.4 ms | game: 20x older | back-off from the game lock 20 | room in PC memory after the refusal 20, no room 0 | restarts 0 | warnings 20 [20x DEBUG_LOCKS_WARN_ON(ww_ctx->contending_lock)]
+ki82: cs start=pc kind=both game=older result=0 first=0 done=1 us=27 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=both game=older result=0 first=0 done=1 us=23 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=both game=older result=0 first=0 done=1 us=21 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=both game=older result=0 first=0 done=1 us=22 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=both game=older result=0 first=0 done=1 us=22 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=both game=older result=0 first=0 done=1 us=26 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=both game=older result=0 first=0 done=1 us=22 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=both game=older result=0 first=0 done=1 us=26 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=both game=older result=0 first=0 done=1 us=26 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=both game=older result=0 first=0 done=1 us=23 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=both game=older result=0 first=0 done=1 us=73 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=both game=older result=0 first=0 done=1 us=20 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=both game=older result=0 first=0 done=1 us=24 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=both game=older result=0 first=0 done=1 us=54 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=both game=older result=0 first=0 done=1 us=24 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=both game=older result=0 first=0 done=1 us=21 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=both game=older result=0 first=0 done=1 us=26 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=both game=older result=0 first=0 done=1 us=23 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=both game=older result=0 first=0 done=1 us=27 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=pc kind=both game=older result=0 first=0 done=1 us=20 ended=pc backoff=game restarts=0 room=- pcfree=255MiB checks=on
+table: pc, both, protected, busy          | 20 of 20 | | ended: 20x pc | 0.0 to 0.1 ms | game: 20x older | back-off from the game lock 20 | room in PC memory after the refusal 0, no room 0 | restarts 0 | warnings 0
+ki82: cs start=system kind=both game=younger result=0 first=0 done=1 us=80038 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=younger result=0 first=0 done=1 us=79995 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=younger result=0 first=0 done=1 us=70027 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=younger result=0 first=0 done=1 us=70272 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=younger result=0 first=0 done=1 us=70004 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=younger result=0 first=0 done=1 us=69954 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=younger result=0 first=0 done=1 us=70163 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=younger result=0 first=0 done=1 us=80014 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=younger result=0 first=0 done=1 us=70065 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=younger result=0 first=0 done=1 us=70158 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=younger result=0 first=0 done=1 us=70059 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=younger result=0 first=0 done=1 us=70006 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=younger result=0 first=0 done=1 us=70071 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=younger result=0 first=0 done=1 us=69903 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=younger result=0 first=0 done=1 us=70080 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=younger result=0 first=0 done=1 us=69993 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=younger result=0 first=0 done=1 us=70018 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=younger result=0 first=0 done=1 us=70112 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=younger result=0 first=0 done=1 us=70227 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=system kind=both game=younger result=0 first=0 done=1 us=69982 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+table: system, both, protected, older     | 20 of 20 | | ended: 20x card | 69.9 to 80.0 ms | game: 20x younger | back-off from the game lock 0 | room in PC memory after the refusal 0, no room 0 | restarts 0 | warnings 0
+ki82: cs start=none kind=both game=younger result=0 first=0 done=1 us=70006 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=both game=younger result=0 first=0 done=1 us=70082 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=both game=younger result=0 first=0 done=1 us=69987 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=both game=younger result=0 first=0 done=1 us=69918 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=both game=younger result=0 first=0 done=1 us=69958 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=both game=younger result=0 first=0 done=1 us=72149 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=both game=younger result=0 first=0 done=1 us=69882 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=both game=younger result=0 first=0 done=1 us=80098 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=both game=younger result=0 first=0 done=1 us=70099 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=both game=younger result=0 first=0 done=1 us=70051 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=both game=younger result=0 first=0 done=1 us=70052 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=both game=younger result=0 first=0 done=1 us=70119 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=both game=younger result=0 first=0 done=1 us=69989 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=both game=younger result=0 first=0 done=1 us=80012 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=both game=younger result=0 first=0 done=1 us=70062 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=both game=younger result=0 first=0 done=1 us=80084 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=both game=younger result=0 first=0 done=1 us=79963 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=both game=younger result=0 first=0 done=1 us=80677 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=both game=younger result=0 first=0 done=1 us=70104 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+ki82: cs start=none kind=both game=younger result=0 first=0 done=1 us=79999 ended=card backoff=no restarts=0 room=- pcfree=255MiB checks=on
+table: none, both, protected, older       | 20 of 20 | | ended: 20x card | 69.9 to 80.7 ms | game: 20x younger | back-off from the game lock 0 | room in PC memory after the refusal 0, no room 0 | restarts 0 | warnings 0
+init: == end

@@ -1,0 +1,5 @@
+# 21:54:24.619, uptime 80.00: timeout -k 2 10 ostree admin status
+* default 9625af2768605b05f413b43cec61bb57ab25a1d958beacfb5b7e97a9f205e8d7.0
+    origin: <unknown origin type>
+rc=0
+# 21:54:24.635, uptime 80.01: ended

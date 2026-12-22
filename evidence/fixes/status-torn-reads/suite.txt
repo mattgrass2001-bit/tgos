@@ -1,0 +1,3 @@
+# PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/ bench/tests/ on this change (dev a059e28 + E-370), cloud container, Python 3.13.18
+7287 passed, 68 skipped in 317.31s (0:05:17)
+exit 0

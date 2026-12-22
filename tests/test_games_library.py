@@ -4,12 +4,14 @@ The Steam trees below are written by the tests in the layout and format that Ste
 entries and in the older one where the value is the path; appmanifest_<id>.acf with AppState). No real Steam library was read (UNIT)."""
 from __future__ import annotations
 
+import datetime as dt
 import json
 import os
 import re
 from pathlib import Path
 
 import pytest
+import yaml
 
 from tgos import games as G
 from tgos.dashboard.model import Inputs, build_model
@@ -216,7 +218,8 @@ def test_every_status_of_the_real_list_has_a_kind_and_every_anti_cheat_a_name():
 
 # --- tgos games --------------------------------------------------------------------------------------------------------------------------------
 @pytest.fixture
-def user(monkeypatch):
+def user(monkeypatch, tmp_path_factory):
+    monkeypatch.setenv("HOME", str(tmp_path_factory.mktemp("home")))        # without --home: never the libraries of whoever runs the tests
     monkeypatch.setattr(os, "geteuid", lambda: 1000)
     monkeypatch.setattr(G, "current_mode", lambda *a, **k: "protected")
 
@@ -292,7 +295,7 @@ def test_dashboard_puts_your_games_first_with_the_same_advice(tmp_path):
     assert lib.read and lib.steam_found and lib.installed == ["counter-strike-2", "apex-legends", "counter-strike-2-faceit"]
     # FACEIT is a way of playing Counter-Strike 2, not a third installed game (prover finding 4)
     assert lib.games_listed == 2 and lib.not_listed == ["Stardew Valley"]
-    assert lib.message == "2 of your 3 installed games are on TGOS's list of games with an anti-cheat."
+    assert lib.message == "2 of the 3 games found on this PC are on TGOS's list of games with an anti-cheat."
     # the rest keep the list's order
     rest = [g.id for g in gv.items if not g.on_this_pc]
     assert rest == [e["id"] for e in real_entries() if e["id"] not in ("counter-strike-2", "apex-legends", "counter-strike-2-faceit")]
@@ -471,13 +474,13 @@ def test_f5_a_library_that_blocks_does_not_hold_up_the_window(monkeypatch):
 
     from tgos.dashboard import sources
     gate = threading.Event()
-    monkeypatch.setattr(G, "read_library", lambda home: gate.wait(5) or G.Library())
+    monkeypatch.setattr(G, "read_library", lambda home, **kw: gate.wait(5) or G.Library())
     t0 = _time.monotonic()
     lib, note = sources.read_library_in_time("/nowhere", seconds=0.2)
     assert lib is None and "took longer than 0.2 s" in note and _time.monotonic() - t0 < 2
     gate.set()
 
-    def boom(home):
+    def boom(home, **kw):
         raise ValueError("x" * 10000)
     monkeypatch.setattr(G, "read_library", boom)
     lib, note = sources.read_library_in_time("/nowhere")
@@ -550,12 +553,13 @@ def test_a_game_in_two_launchers_is_listed_once(tmp_path):
 
 def test_launcher_ids_are_checked():
     by, problems = G.launcher_index([entry("a", launcher_ids={"epic": ["A"], "riot": ["a.live"]}), entry("b", launcher_ids=["x"]),
-                                     entry("c", launcher_ids={"gog": ["c"]}), entry("d", launcher_ids={"epic": "D"}),
+                                     entry("c", launcher_ids={"origin": ["c"]}), entry("d", launcher_ids={"epic": "D"}),
                                      entry("e", launcher_ids={"epic": ["A"]})])
     assert sorted(by) == [("epic", "A"), ("riot", "a.live")] and [e["id"] for e in by[("epic", "A")]] == ["a", "e"]
     assert len(problems) == 3
     real = {(launcher, name) for e in real_entries() for launcher, names in (e.get("launcher_ids") or {}).items() for name in names}
-    assert real == {("epic", "Fortnite"), ("riot", "valorant.live"), ("riot", "league_of_legends.live")}
+    assert real >= {("epic", "Fortnite"), ("riot", "valorant.live"), ("riot", "league_of_legends.live"), ("gog", "1564781494"), ("ubisoft", "4932")}
+    assert {launcher for launcher, _ in real} == set(G.LAUNCHERS)
 
 
 def epic_item(folder: Path, name: str, **fields) -> None:
@@ -728,13 +732,13 @@ def test_p2_f6_the_precheck_prints_names_the_console_cannot_show(monkeypatch):
 def test_p2_f7_fortnite_from_heroic_names_epics_own_way(tmp_path):
     legendary(tmp_path, Fortnite="Fortnite")
     (m,) = G.match(G.read_library(tmp_path), real_entries(), "protected").listed
-    assert m.advice.kind == "verified" and m.advice.text.endswith(G.THROUGH_HEROIC)
+    assert m.advice.kind == "verified" and m.advice.text.endswith(G.not_epics_way("heroic"))
     windows = tmp_path / "win"
     epic_item(windows / "Manifests", "A", AppName="Fortnite", DisplayName="Fortnite")
     lib = G.Library()
     G.read_epic_manifests(windows / "Manifests", lib, [])
     (m,) = G.match(lib, real_entries(), "protected").listed
-    assert G.THROUGH_HEROIC not in m.advice.text                                # the Epic Games Launcher itself: no such note
+    assert "another way" not in m.advice.text                                   # the Epic Games Launcher itself: no such note
 
 
 def test_p2_f8_old_copies_test_versions_and_old_steam_folders(tmp_path):
@@ -762,3 +766,283 @@ def test_p2_f10_home_with_backslashes_and_windows_paths(tmp_path):
     root = steam(tmp_path)                                                        # only on Windows is C:\... an absolute path
     library_file(root, Path("D:\\SteamLibrary"))
     assert Path("D:\\SteamLibrary") in G.library_folders(root, [], tmp_path)
+
+
+def test_no_text_says_that_no_match_was_recorded_once_one_was():
+    """Release review of 0.1.8: the dashboard's default note and the test-environment list still said so after E-122."""
+    from tgos.dashboard.model import LibraryView
+    yaml = pytest.importorskip("yaml")
+    assert G.NO_MATCH_YET not in LibraryView().note
+    conclusion = yaml.safe_load((REPO / "data/games/anticheat-test-environments.yaml").read_text(encoding="utf-8"))["conclusion"]
+    assert "E-122" in conclusion and "no record of the run" not in conclusion
+
+
+def test_the_played_through_tooltip_is_a_whole_sentence():
+    text = (REPO / "src/tgos/dashboard/app.py").read_text(encoding="utf-8")
+    assert "this way of playing is not\"" not in text and "so TGOS cannot tell whether you use it.\"" in text
+
+
+# --- what publishers said about Secure Boot, a TPM or attestation (the list's trust_signals; E-107, D-095, D-096) ----------------------------
+FORBIDDEN_WORDS = ("playable", "supported", "works on", "compatible")
+GOOD = {"kind": "required_on_windows", "signals": ["secure_boot", "tpm"], "said": "'Both are required'", "by": "A publisher",
+        "date": "2026-01-02", "source": "https://example.org/req"}
+
+
+def test_publisher_statements_are_read_as_the_list_holds_them_and_change_no_advice():
+    entries = real_entries()
+    by_id = {e["id"]: e for e in entries}
+    for e in entries:
+        got = G.trust_statements(e)
+        assert len(got) == len(e.get("trust_signals") or []), e["id"]          # the real list has no malformed statement
+        bare = {k: v for k, v in e.items() if k != "trust_signals"}
+        assert G.advice(e) == G.advice(bare) and G.advice(e, "general") == G.advice(bare, "general")
+        for t, raw in zip(got, e.get("trust_signals") or []):
+            assert (t.kind, t.signals, t.said, t.by, t.source) == (raw["kind"], raw["signals"], raw["said"], raw["by"], raw["source"])
+            assert t.date == raw["date"].isoformat() and t.label == G.TRUST_KINDS[t.kind]
+            assert not any(w in t.meaning.lower() for w in FORBIDDEN_WORDS)
+    riot = G.trust_statements(by_id["valorant"])
+    assert [t.kind for t in riot] == ["said_missing_on_linux", "required_on_windows"]
+    assert "no verifier of Riot Games is known to check a TGOS PC" in riot[0].meaning and "attest boot state" in riot[0].said
+    assert "not which kernel modules were loaded" in riot[0].meaning              # TGOS does not attest them (VAN-1, TGOS-IMA-1)
+    assert "game list records no Linux path" in riot[1].meaning
+    assert "ujust tgos-status" in G.trust_statements(by_id["fortnite"])[0].meaning
+
+
+@pytest.mark.parametrize("bad", [
+    {"kind": "wanted"}, {"kind": ["required_on_windows"]}, {"signals": "tpm"}, {"signals": []}, {"signals": [["tpm"]]},
+    {"signals": ["hvci"]}, {"said": " "}, {"said": None}, {"by": 5}, {"source": "evidence/x.md"}, {"source": None},
+    {"date": "yesterday"}, {"date": 2026}, {"date": None},
+])
+def test_a_malformed_statement_is_left_out(bad):
+    e = entry(trust_signals=[dict(GOOD, **bad), GOOD])
+    got = G.trust_statements(e)
+    assert [t.source for t in got] == [GOOD["source"]] and got[0].date == "2026-01-02"
+    assert G.trust_statements(entry(trust_signals="Secure Boot")) == [] and G.trust_statements(entry(trust_signals=[None, 3])) == []
+    long = G.trust_statements(entry(trust_signals=[dict(GOOD, said="x" * 5000, signals=["tpm", "tpm"])]))[0]
+    assert long.said == "x" * G.MAX_STATEMENT + "..." and long.signals == ["tpm"]
+
+
+@pytest.mark.parametrize("source", ["https://example.org/a b", "https://example.org/\x1b[2J", "https://example.org/\nfake line",
+                                    "https://example.org/\u202e", "https://" + "a" * 400, "javascript:alert(1)"])
+def test_a_statement_from_another_list_cannot_reach_the_terminal_with_control_characters(source):
+    """Review finding 1: a list given with --games is not TGOS's; its words are printed, so escape sequences must not survive."""
+    bad = dict(GOOD, said="'x'\x1b]0;title\x07 \x1b[31mred\r\nFake: line", by="A\x1b[2Jpublisher",
+               source=source.encode().decode("unicode_escape"))
+    assert G.trust_statements(entry(trust_signals=[bad])) == []
+    t = G.trust_statements(entry(publisher="P\x1b[31m", trust_signals=[dict(bad, source=GOOD["source"])]))[0]
+    assert not any(ord(c) < 32 or 0x7f <= ord(c) <= 0x9f for c in t.said + t.by + t.meaning)
+    assert "Fake: line" in t.said and t.by == "A [2Jpublisher"         # the escape character is gone; what is left is printable text
+
+
+def test_a_statement_date_is_a_day():
+    import datetime as dt
+    t = G.trust_statements(entry(trust_signals=[dict(GOOD, date=dt.datetime(2026, 1, 2, 10, 0))]))[0]
+    assert t.date == "2026-01-02"
+    assert G.trust_statements(entry(trust_signals=[dict(GOOD, date="２０２６-01-02")])) == []    # full-width digits are not a date
+
+
+def test_cli_shows_publisher_statements_and_points_to_tgos_status(user, capsys, tmp_path):
+    root = steam(tmp_path)
+    manifest(root, 1172470, "Apex Legends")
+    manifest(root, 2807960, "Battlefield 6")
+    rc, out, _ = run(capsys, "--home", str(tmp_path))
+    assert rc == 0 and "Publisher on attestation: says Linux lacks it (Apex Legends anti-cheat team" in out
+    assert "Publisher on Secure Boot, TPM 2.0: requires it on Windows (Electronic Arts, 2025-08-04)" in out
+    assert G.SEE_STATUS in out and "https://www.ea.com/" not in out                       # the words and the source only with --details
+    assert "the list's reading (tgos games --details gives their words and the source)." in out
+    rc, out, _ = run(capsys, "--home", str(tmp_path), "--details")
+    assert "the list's reading. " in out and "--details gives" not in out
+    assert "Source: https://www.ea.com/games/battlefield/battlefield-6/news/secure-boot-information" in out
+    assert "'Secure Boot is a requirement to play Battlefield 6 on PC'" in out
+    rc, out, _ = run(capsys, "--home", str(tmp_path), "--json", "--all")
+    d = json.loads(out)
+    apex = next(m for m in d["listed"] if m["id"] == "apex-legends")
+    assert [t["kind"] for t in apex["trust"]] == ["said_missing_on_linux"] and apex["trust"][0]["date"] == "2024-10-31"
+    assert sum(bool(a["trust"]) for a in d["all"]) == sum(bool(e.get("trust_signals")) for e in real_entries()) == 15
+    other = tmp_path / "other"
+    manifest(steam(other), 1245620, "ELDEN RING")
+    rc, out, _ = run(capsys, "--home", str(other))
+    assert rc == 0 and "Publisher on" not in out and G.SEE_STATUS not in out
+
+
+def _status_with(**statuses):
+    """The lab capture of a Protected Gaming Mode boot (VIRTUAL), with some checks set to other results."""
+    st = json.loads((REPO / "tests/fixtures/status-dash-fc45-protected-attested.json").read_text())
+    for c in st["checks"]:
+        if c["id"] in statuses:
+            c["status"] = statuses[c["id"]]
+    return st
+
+
+def test_dashboard_shows_each_statement_next_to_this_pcs_checks(tmp_path):
+    root = steam(tmp_path)
+    manifest(root, 1172470, "Apex Legends")
+    gv = dashboard(G.read_library(tmp_path), status=_status_with()).games
+    val = next(g for g in gv.items if g.id == "valorant")
+    missing, windows = val.trust
+    assert (missing.kind, missing.this_pc_checks, windows.kind, windows.this_pc_checks) == \
+        ("said_missing_on_linux", ["MB-1", "MB-2"], "required_on_windows", ["SB-1", "TPM-1"])
+    assert "SB-1 UEFI Secure Boot enabled: PASS" in windows.this_pc and "TPM-1 TPM 2.0 present" in windows.this_pc
+    assert "no current attestation by the verifier configured for TGOS" in missing.this_pc and "not one of the publisher's" not in missing.this_pc
+    # the lab's VM: a virtual TPM is never green (KI-42), and the text says why
+    assert windows.this_pc_status == "warn" and "virtual machine" in windows.this_pc
+    assert "the platform readiness above" in next(g for g in gv.items if g.id == "fortnite").trust[0].meaning
+    from tgos.dashboard.model import Inputs as _In
+    stale = build_model(_In(status=_status_with(), status_source="helper", games=G.load_game_list(str(REAL_LIST))[0], games_path="g",
+                            library=G.read_library(tmp_path), now=1796300000.0, local_boot_id="another-boot"))
+    assert stale.source.stale and "may be out of date" in next(g for g in stale.games.items if g.id == "valorant").trust[1].this_pc
+    failing = dashboard(G.read_library(tmp_path), status=_status_with(**{"SB-1": "fail"})).games
+    assert next(g for g in failing.items if g.id == "valorant").trust[1].this_pc_status == "fail"
+    none = dashboard(G.read_library(tmp_path)).games
+    t = next(g for g in none.items if g.id == "apex-legends").trust[0]
+    assert t.this_pc_status == "unknown" and t.this_pc.startswith("Not measured on this PC yet")
+    listed = {e["id"]: e for e in real_entries()}
+    for g in gv.items:
+        assert [x.kind for x in g.trust] == [x.kind for x in G.trust_statements(listed[g.id])]
+        for x in g.trust:
+            assert not any(w in (x.this_pc + x.meaning).lower() for w in FORBIDDEN_WORDS), g.id
+
+
+def test_this_pc_is_green_only_on_a_physical_pc_measured_by_the_root_helper():
+    from tgos.dashboard import model as M
+    row = lambda cid, st: M.CheckRow(cid, cid + " title", st, M.STATUS_LABEL[st], st, "measured", "measured", "", "local", "", "", "", "", False)  # noqa: E731
+    by = {c: row(c, "pass") for c in ("SB-1", "TPM-1", "MB-1", "MB-2")}
+    att = M.AttestationView(False, False, "unknown", "", "not-checked", "")
+    real = M.PlatformView(False, "none", "")
+    sb_tpm = ["secure_boot", "tpm"]
+    assert M.trust_on_this_pc(sb_tpm, by, att, real, False)[1] == "pass"
+    assert M.trust_on_this_pc(sb_tpm, by, att, real, True)[1] == "warn"                    # a status file, not this machine
+    assert M.trust_on_this_pc(sb_tpm, by, att, M.PlatformView(True, "kvm", ""), False)[1] == "warn"
+    unknown_vm = M.trust_on_this_pc(sb_tpm, by, att, M.PlatformView(None, "", ""), False)      # review finding 2: VIRT-1 missing
+    assert unknown_vm[1] == "warn" and "not known (VIRT-1)" in unknown_vm[0]
+    stale = M.trust_on_this_pc(sb_tpm, by, att, real, False, stale=True)                     # review finding 3
+    assert stale[1] == "warn" and "may be out of date" in stale[0]
+    assert M.trust_on_this_pc(["secure_boot"], dict(by, **{"SB-1": row("SB-1", "unknown")}), att, real, False)[1] == "unknown"
+    assert M.trust_on_this_pc(["secure_boot"], dict(by, **{"SB-1": row("SB-1", "n/a")}), att, real, False)[1] == "unknown"
+    assert M.trust_on_this_pc(["tpm"], {"SB-1": by["SB-1"]}, att, real, False)[1] == "unknown"   # TPM-1 not in the data
+    # review finding 4: the measured-boot checks alone are this PC's own word; attestation needs a current result that says met
+    alone = M.trust_on_this_pc(["attestation"], by, att, real, False)
+    assert alone[1] == "unknown" and "nobody outside this PC has checked them" in alone[0]
+    met = M.AttestationView(True, True, "pass", "MET - physical TPM", "valid", "", verifier_name="lab-verifier", current=True)
+    text, st, _ = M.trust_on_this_pc(["attestation"], by, met, real, False)
+    assert st == "pass" and "The verifier configured for TGOS (lab-verifier), not one of the publisher's, checked this boot: MET - physical TPM" in text
+    not_met = M.AttestationView(True, True, "fail", "NOT MET - failing SB-2", "valid", "", verifier_name="lab-verifier", current=True)
+    assert M.trust_on_this_pc(["attestation"], by, not_met, real, False)[1] == "fail"
+    virtual = M.AttestationView(True, True, "warn", "MET ON VIRTUAL TPM", "valid", "", verifier_name="lab-verifier", current=True)
+    assert M.trust_on_this_pc(["attestation"], by, virtual, real, False)[1] == "warn"
+
+
+def test_the_dashboard_renders_the_publisher_and_this_pc_rows():
+    text = (REPO / "src/tgos/dashboard/app.py").read_text(encoding="utf-8")
+    assert 'f"Publisher on {' in text and 'f"This PC, for {' in text and "t.this_pc_status" in text
+
+
+# --- titles that run only on Valve's SteamOS (D-150), and looking one game up (--find) ---------------------------------------------------------
+STEAMOS = {"seen": "x", "by": "y", "date": "2025-07-02", "source": "https://example.org/"}
+
+
+def test_a_steamos_only_title_is_pending_and_says_so_plainly():
+    a = G.advice(entry(status="pending_publisher_authorization", ac=("ace",), steamos_only=STEAMOS), "protected")
+    assert (a.kind, a.headline) == ("pending", G.STEAMOS_ONLY)
+    assert "only on Valve's SteamOS" in a.text and "TGOS is not SteamOS and does not say it is" in a.text and "Play it on Windows" in a.text
+    # the field speaks only for a pending title, and only when it is what the list's schema says
+    for e in (entry(status="pending_publisher_authorization"), entry(status="pending_publisher_authorization", steamos_only="yes")):
+        assert G.advice(e).headline == "No Linux path yet"
+    for status, kind in (("platform_requirements_satisfied", "open"), ("blocked_proprietary_os_dependency", "windows"), ("not_tested", "unknown")):
+        a = G.advice(entry(status=status, steamos_only=STEAMOS))
+        assert a.kind == kind and a.headline != G.STEAMOS_ONLY, status
+
+
+def test_no_advice_tells_a_player_to_pretend_to_be_steamos():
+    """CLAUDE.md, rule 1: nothing that tells an anti-cheat something false about the PC. That such settings exist is said as a reason (D-150); no text
+    of the list, the advice or the matrix spells one out. The sources' addresses are left out: they are other people's pages."""
+    trick = re.compile(r"steam(os|deck)\s*=\s*1|%command%|dw-?proton", re.I)
+    for e in real_entries():
+        for text in (G.advice(e).text, str(e.get("blocker") or ""), str((e.get("steamos_only") or {}).get("seen") or "")):
+            assert not trick.search(text), e["id"]
+    matrix = (REPO / "docs/game-compatibility-matrix.md").read_text(encoding="utf-8")
+    assert "Wuthering Waves" in matrix and not trick.search(re.sub(r"https?://[^\s>)]+", "", matrix))
+
+
+def test_the_dashboard_names_the_steamos_only_titles():
+    data = {"schema": "tgos-games/1", "profiles": {"proton-runtime": {"title": "t", "checks": []}}, "games": [
+        entry("only", status="pending_publisher_authorization", steamos_only=STEAMOS), entry("not-yet", status="pending_publisher_authorization")]}
+    only, not_yet = build_model(Inputs(status=None, games=data, games_path="g", now=1796300000.0)).games.items
+    assert only.publisher_status_label.endswith("on Linux it runs only on Valve's SteamOS") and only.advice_headline == "SteamOS only"
+    data["games"] = [entry("open", steamos_only=STEAMOS)]          # the validator refuses this list; the dashboard still must not say so of an open title
+    assert "SteamOS" not in build_model(Inputs(status=None, games=data, games_path="g", now=1796300000.0)).games.items[0].publisher_status_label
+    assert not_yet.publisher_status_label.endswith("Linux not enabled by the publisher") and only.publisher_status_kind == not_yet.publisher_status_kind
+
+
+@pytest.mark.parametrize("text, ids", [
+    ("tokon", {"marvel-tokon"}), ("TŌKON", {"marvel-tokon"}), ("pubg battle", {"pubg-battlegrounds"}), ("7 days", {"7-days-to-die"}),
+    ("krafton", {"pubg-battlegrounds"}), ("riot vanguard", {"valorant", "league-of-legends", "teamfight-tactics"}), ("no such game", set()),
+    ("nte", {"neverness-to-everness"}), ("ironshield", {"dark-and-darker"}), ("counterstrike", {"counter-strike-2", "counter-strike-2-faceit"}),
+    ("faceit", {"counter-strike-2-faceit"}), ("ironmace", {"dark-and-darker"}), ("gta v", {"gta-online"}), ("CS:GO", {"counter-strike-2"}),
+    ("overwatch 2", {"overwatch"}), ("ea fc", {"ea-sports-fc-26", "ea-sports-fc-27"}), ("", set()), ("...", set()), ("\x1b[2J", set())])
+def test_find_looks_in_titles_publishers_and_anti_cheats(text, ids):
+    assert {e["id"] for e in G.find_entries(real_entries(), text)} == ids
+
+
+def test_cli_find_says_what_an_unknown_game_means(user, capsys):
+    rc, out, _ = run(capsys, "--find", "mecha")
+    assert rc == 0 and out.startswith("[SteamOS only] Mecha BREAK, anti-cheat: Anti-Cheat Expert\n") and G.NOT_A_PROMISE in out and "Why:" not in out
+    rc, out, _ = run(capsys, "--find", "battlefield 6", "--details")
+    assert rc == 0 and "Why: EA Javelin Anticheat" in out and "'Secure Boot is a requirement to play Battlefield 6 on PC'" in out
+    rc, out, _ = run(capsys, "--find", "no\x1b[31m game")
+    assert rc == 1 and "Try the full title" in out and "TGOS has no information about it" in out and "\x1b" not in out
+    rc, out, _ = run(capsys, "--find", "fortnite", "--json")
+    d = json.loads(out)
+    assert rc == 0 and d["format"] == G.FOUND_FORMAT and [g["id"] for g in d["found"]] == ["fortnite"] and d["found"][0]["advice"]["kind"] == "verified"
+
+
+def write_list(tmp_path, *games):
+    p = tmp_path / "list.yaml"
+    p.write_text(yaml.safe_dump({"schema": "tgos-games/1", "games": list(games)}, allow_unicode=True), encoding="utf-8")
+    return str(p)
+
+
+def test_find_folds_accents_sorts_by_title_and_reads_only_lists():
+    games = [entry("b", title="Zorn"), entry("a", title="Ōkami", aliases=["zorro"]), entry("c", title="zoo", aliases="zorn", ac=("ace",))]
+    assert [e["id"] for e in G.find_entries(games, "okami")] == ["a"] and G.find_entries(games, "kami") == []         # an accent does not start a word
+    assert [e["id"] for e in G.find_entries(games, "zo")] == ["c", "b", "a"]
+    assert [e["id"] for e in G.find_entries(games, "zorn")] == ["b"]
+
+
+def test_a_hostile_list_cannot_steer_the_terminal_through_find(user, capsys, tmp_path):
+    esc = "\x1b]0;x\x07\u202e"
+    bad = entry("evil", title=f"Evil{esc} game", status="pending_publisher_authorization", ac=(f"ac{esc}",), publisher=f"P{esc}", blocker=f"why{esc} not",
+                last_reviewed=f"now{esc}")
+    path = write_list(tmp_path, bad, {"title": f"no id{esc}"})
+    for flags in ((), ("--details",), ("--json",)):
+        rc, out, err = run(capsys, "--find", "evil", "--games", path, *flags)
+        assert rc == 0 and "Evil" in out and not re.search(r"[\x00-\x09\x0b-\x1f\x7f-\x9f\u202a-\u202e]", out + err), (flags, out)
+    assert "Why: why" in run(capsys, "--find", "evil", "--games", path, "--details")[1]
+
+
+def test_find_names_the_entries_it_could_not_read(user, capsys, tmp_path):
+    path = write_list(tmp_path, entry("a", title="Alpha"), {"title": "Beta"})
+    rc, out, _ = run(capsys, "--find", "beta", "--games", path)
+    assert rc == 1 and "Could not read: game entry #2 has no id or title; left out" in out
+    assert json.loads(run(capsys, "--find", "beta", "--games", path, "--json")[1])["problems"] == ["game entry #2 has no id or title; left out"]
+
+
+def test_json_output_survives_a_yaml_date_where_a_number_belongs(user, capsys, tmp_path):
+    path = write_list(tmp_path, entry("a", title="Alpha", steam_appid=dt.date(2026, 12, 22)), entry("b", title="Beta", steam_appid=7))
+    d = json.loads(run(capsys, "--find", "alpha", "--games", path, "--json")[1])
+    assert d["found"][0]["steam_appid"] is None
+    assert json.loads(run(capsys, "--find", "beta", "--games", path, "--json")[1])["found"][0]["steam_appid"] == 7
+
+
+def test_an_installed_steamos_only_game_is_marked_among_the_pending_ones(user, capsys, tmp_path):
+    root = steam(tmp_path)
+    manifest(root, 3513350, "Wuthering Waves")
+    manifest(root, 252490, "Rust")
+    out = run(capsys, "--home", str(tmp_path))[1]
+    assert "Wuthering Waves, anti-cheat: Anti-Cheat Expert  [SteamOS only]\n" in out and "Rust, anti-cheat: Easy Anti-Cheat\n" in out
+
+
+def test_the_windows_precheck_says_that_steamos_only_games_stay_on_windows():
+    pc = precheck()
+    heading = next(h for kinds, h in pc.GAME_GROUPS if kinds == ("pending",))
+    assert "or only for Valve's SteamOS" in heading and heading.startswith("Keep Windows for these too")

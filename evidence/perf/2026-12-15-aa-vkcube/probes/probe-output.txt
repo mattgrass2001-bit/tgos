@@ -1,0 +1,6 @@
+[1/1] main run-01: starting (MangoHud logs from 2 s after the process starts, for 5 s)
+    MangoHud finished its log; 98 frames, 19.8 fps, 1% low 19.5, 0 hitch events
+main: gameperf-results/probe-present-mode-2/main/report.md
+[1/1] main run-01: starting (MangoHud logs from 2 s after the process starts, for 5 s)
+    MangoHud finished its log; 144337 frames, 28920.4 fps, 1% low 19937.3, 0 hitch events
+main: gameperf-results/probe-present-mode-0/main/report.md

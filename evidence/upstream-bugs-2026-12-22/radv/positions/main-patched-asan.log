@@ -1,0 +1,259 @@
+== gfx1201 gfx 
+graphics, 0 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+graphics, 1 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+graphics, 2 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+graphics, 3 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+graphics, 4 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+graphics, 5 free places: success; again with memory free: success
+graphics, 6 free places: success; again with memory free: success
+graphics +GS, 0 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+graphics +GS, 1 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+graphics +GS, 2 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+graphics +GS, 3 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+graphics +GS, 4 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+graphics +GS, 5 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+graphics +GS, 6 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+graphics +tess, 0 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+graphics +tess, 1 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+graphics +tess, 2 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+graphics +tess, 3 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+graphics +tess, 4 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+graphics +tess, 5 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+graphics +tess, 6 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+graphics +GS +tess, 0 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+graphics +GS +tess, 1 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+graphics +GS +tess, 2 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+graphics +GS +tess, 3 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+graphics +GS +tess, 4 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+graphics +GS +tess, 5 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+graphics +GS +tess, 6 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+   exit 0
+== polaris10 gfx 
+graphics, 0 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+graphics, 1 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+graphics, 2 free places: success; again with memory free: success
+graphics, 3 free places: success; again with memory free: success
+graphics, 4 free places: success; again with memory free: success
+graphics, 5 free places: success; again with memory free: success
+graphics, 6 free places: success; again with memory free: success
+graphics +GS, 0 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+graphics +GS, 1 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+graphics +GS, 2 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+graphics +GS, 3 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+graphics +GS, 4 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+graphics +GS, 5 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+graphics +GS, 6 free places: success; again with memory free: success
+graphics +tess, 0 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+graphics +tess, 1 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+graphics +tess, 2 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+graphics +tess, 3 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+graphics +tess, 4 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+graphics +tess, 5 free places: success; again with memory free: success
+graphics +tess, 6 free places: success; again with memory free: success
+graphics +GS +tess, 0 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+graphics +GS +tess, 1 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+graphics +GS +tess, 2 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+graphics +GS +tess, 3 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+graphics +GS +tess, 4 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+graphics +GS +tess, 5 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+graphics +GS +tess, 6 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+   exit 0
+== gfx1201 lib LTO=0 STEP=2
+libraries (no retain, fast link), step pre-raster, 0 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+libraries (no retain, fast link), step pre-raster, 1 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+libraries (no retain, fast link), step pre-raster, 2 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+   exit 0
+== gfx1201 lib LTO=0 STEP=3
+libraries (no retain, fast link), step fragment, 0 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+libraries (no retain, fast link), step fragment, 1 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+libraries (no retain, fast link), step fragment, 2 free places: success; again with memory free: success
+   exit 0
+== gfx1201 lib LTO=0 STEP=4
+libraries (no retain, fast link), step output, 0 free places: success; again with memory free: success
+libraries (no retain, fast link), step output, 1 free places: success; again with memory free: success
+libraries (no retain, fast link), step output, 2 free places: success; again with memory free: success
+   exit 0
+== gfx1201 lib LTO=0 STEP=5
+libraries (no retain, fast link), step link, 0 free places: success; again with memory free: success
+libraries (no retain, fast link), step link, 1 free places: success; again with memory free: success
+libraries (no retain, fast link), step link, 2 free places: success; again with memory free: success
+libraries (no retain, fast link), step link, 3 free places: success; again with memory free: success
+   exit 0
+== gfx1201 lib LTO=1 STEP=2
+libraries (retain, fast link), step pre-raster, 0 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+libraries (retain, fast link), step pre-raster, 1 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+libraries (retain, fast link), step pre-raster, 2 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+   exit 0
+== gfx1201 lib LTO=1 STEP=3
+libraries (retain, fast link), step fragment, 0 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+libraries (retain, fast link), step fragment, 1 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+libraries (retain, fast link), step fragment, 2 free places: success; again with memory free: success
+   exit 0
+== gfx1201 lib LTO=1 STEP=4
+libraries (retain, fast link), step output, 0 free places: success; again with memory free: success
+libraries (retain, fast link), step output, 1 free places: success; again with memory free: success
+libraries (retain, fast link), step output, 2 free places: success; again with memory free: success
+   exit 0
+== gfx1201 lib LTO=1 STEP=5
+libraries (retain, fast link), step link, 0 free places: success; again with memory free: success
+libraries (retain, fast link), step link, 1 free places: success; again with memory free: success
+libraries (retain, fast link), step link, 2 free places: success; again with memory free: success
+libraries (retain, fast link), step link, 3 free places: success; again with memory free: success
+   exit 0
+== gfx1201 lib LTO=2 STEP=2
+libraries (retain, optimised link), step pre-raster, 0 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+libraries (retain, optimised link), step pre-raster, 1 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+libraries (retain, optimised link), step pre-raster, 2 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+   exit 0
+== gfx1201 lib LTO=2 STEP=3
+libraries (retain, optimised link), step fragment, 0 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+libraries (retain, optimised link), step fragment, 1 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+libraries (retain, optimised link), step fragment, 2 free places: success; again with memory free: success
+   exit 0
+== gfx1201 lib LTO=2 STEP=4
+libraries (retain, optimised link), step output, 0 free places: success; again with memory free: success
+libraries (retain, optimised link), step output, 1 free places: success; again with memory free: success
+libraries (retain, optimised link), step output, 2 free places: success; again with memory free: success
+   exit 0
+== gfx1201 lib LTO=2 STEP=5
+libraries (retain, optimised link), step link, 0 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+libraries (retain, optimised link), step link, 1 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+libraries (retain, optimised link), step link, 2 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+libraries (retain, optimised link), step link, 3 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+   exit 0
+== gfx1201 bin 
+import of graphics binaries, 0 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+import of graphics binaries, 1 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+import of graphics binaries, 2 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+import of graphics binaries, 3 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+import of a compute binary, 0 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+import of a compute binary, 1 free places: success; again with memory free: success
+import of a compute binary, 2 free places: success; again with memory free: success
+import of a compute binary, 3 free places: success; again with memory free: success
+   exit 0
+== gfx1201 obj 
+objects, not linked, 0 free places: OUT_OF_DEVICE_MEMORY, handles ------; again with memory free: success
+objects, not linked, 1 free places: OUT_OF_DEVICE_MEMORY, handles -----x; again with memory free: success
+objects, not linked, 2 free places: OUT_OF_DEVICE_MEMORY, handles ----x-; again with memory free: success
+objects, not linked, 3 free places: OUT_OF_DEVICE_MEMORY, handles ----xx; again with memory free: success
+objects, not linked, 4 free places: OUT_OF_DEVICE_MEMORY, handles ----xx; again with memory free: success
+objects, not linked, 5 free places: OUT_OF_DEVICE_MEMORY, handles ----xx; again with memory free: success
+objects, not linked, 6 free places: OUT_OF_DEVICE_MEMORY, handles ----xx; again with memory free: success
+objects, not linked, 7 free places: OUT_OF_DEVICE_MEMORY, handles --x--x; again with memory free: success
+objects, all linked but compute, 0 free places: OUT_OF_DEVICE_MEMORY, handles ------; again with memory free: success
+objects, all linked but compute, 1 free places: OUT_OF_DEVICE_MEMORY, handles -----x; again with memory free: success
+objects, all linked but compute, 2 free places: OUT_OF_DEVICE_MEMORY, handles -----x; again with memory free: success
+objects, all linked but compute, 3 free places: OUT_OF_DEVICE_MEMORY, handles -----x; again with memory free: success
+objects, all linked but compute, 4 free places: OUT_OF_DEVICE_MEMORY, handles -----x; again with memory free: success
+objects, all linked but compute, 5 free places: OUT_OF_DEVICE_MEMORY, handles -----x; again with memory free: success
+objects, all linked but compute, 6 free places: OUT_OF_DEVICE_MEMORY, handles -----x; again with memory free: success
+objects, all linked but compute, 7 free places: OUT_OF_DEVICE_MEMORY, handles -----x; again with memory free: success
+objects, V+F linked, the rest not, 0 free places: OUT_OF_DEVICE_MEMORY, handles ---; again with memory free: success
+objects, V+F linked, the rest not, 1 free places: OUT_OF_DEVICE_MEMORY, handles --x; again with memory free: success
+objects, V+F linked, the rest not, 2 free places: OUT_OF_DEVICE_MEMORY, handles --x; again with memory free: success
+objects, V+F linked, the rest not, 3 free places: OUT_OF_DEVICE_MEMORY, handles --x; again with memory free: success
+objects, V+F linked, the rest not, 4 free places: OUT_OF_DEVICE_MEMORY, handles --x; again with memory free: success
+objects, V+F linked, the rest not, 5 free places: success, handles xxx; again with memory free: success
+objects, V+F linked, the rest not, 6 free places: success, handles xxx; again with memory free: success
+objects, V+F linked, the rest not, 7 free places: success, handles xxx; again with memory free: success
+   exit 0
+== gfx1201 objbin 
+shader object from a binary, 0 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+shader object from a binary, 1 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+shader object from a binary, 2 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+shader object from a binary, 3 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+   exit 0
+== gfx1201 rt 
+ray tracing pipeline, 0 free places: OUT_OF_HOST_MEMORY; again with memory free: success
+ray tracing pipeline, 1 free places: OUT_OF_HOST_MEMORY; again with memory free: success
+ray tracing pipeline, 2 free places: OUT_OF_HOST_MEMORY; again with memory free: success
+ray tracing pipeline, 3 free places: OUT_OF_HOST_MEMORY; again with memory free: success
+ray tracing pipeline, 4 free places: OUT_OF_HOST_MEMORY; again with memory free: success
+ray tracing pipeline, 5 free places: OUT_OF_HOST_MEMORY; again with memory free: success
+ray tracing pipeline, 6 free places: OUT_OF_HOST_MEMORY; again with memory free: success
+ray tracing pipeline, 7 free places: OUT_OF_HOST_MEMORY; again with memory free: success
+ray tracing pipeline, 8 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+ray tracing pipeline, 9 free places: success; again with memory free: success
+ray tracing pipeline, 10 free places: success; again with memory free: success
+   exit 0
+== polaris10 meta OP=0
+blit image, 0 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+blit image, 1 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+blit image, 2 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+blit image, 3 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+blit image, 4 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+blit image, 5 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+blit image, 6 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+   exit 0
+== polaris10 meta OP=1
+clear image, 0 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+clear image, 1 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+clear image, 2 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+clear image, 3 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+clear image, 4 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+clear image, 5 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+clear image, 6 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+   exit 0
+== polaris10 meta OP=2
+copy image to image, 0 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+copy image to image, 1 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+copy image to image, 2 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+copy image to image, 3 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+copy image to image, 4 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+copy image to image, 5 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+copy image to image, 6 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+   exit 0
+== polaris10 meta OP=3
+resolve image, 0 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+resolve image, 1 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+resolve image, 2 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+resolve image, 3 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+resolve image, 4 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+resolve image, 5 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+resolve image, 6 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+   exit 0
+== polaris10 meta OP=4
+fill buffer, 0 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+fill buffer, 1 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+fill buffer, 2 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+fill buffer, 3 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+fill buffer, 4 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+fill buffer, 5 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+fill buffer, 6 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+   exit 0
+== vega10 meta OP=2
+copy image to image, 0 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+copy image to image, 1 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+copy image to image, 2 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+copy image to image, 3 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+copy image to image, 4 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+copy image to image, 5 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+copy image to image, 6 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+   exit 0
+== gfx1201 meta OP=0
+blit image, 0 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+blit image, 1 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+blit image, 2 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+blit image, 3 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+blit image, 4 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+blit image, 5 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+blit image, 6 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+   exit 0
+== gfx1201 meta OP=2
+copy image to image, 0 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+copy image to image, 1 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+copy image to image, 2 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+copy image to image, 3 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+copy image to image, 4 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+copy image to image, 5 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+copy image to image, 6 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+   exit 0
+== gfx1201 meta OP=3
+resolve image, 0 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+resolve image, 1 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+resolve image, 2 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+resolve image, 3 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+resolve image, 4 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+resolve image, 5 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+resolve image, 6 free places: OUT_OF_DEVICE_MEMORY; again with memory free: success
+   exit 0

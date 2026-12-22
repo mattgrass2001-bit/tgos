@@ -1,0 +1,803 @@
+# tests/test_boot_files.py of E-211 on dev 8054a83 (before K-10): the test file alone, without tests/conftest.py, data/reference/boot-files.json and tools/bootfiles.py
+# PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider -rA tests/test_boot_files.py
+FFFFFFFFFFFFFFFFF.FFFFFFFFF.FFFFFFFFFFFFFFFFFFF                          [100%]
+=================================== FAILURES ===================================
+________ test_the_list_names_every_published_release_and_both_variants _________
+
+    def test_the_list_names_every_published_release_and_both_variants():
+>       from tgos.policy.bootfiles import BootFilesList
+E       ModuleNotFoundError: No module named 'tgos.policy.bootfiles'
+
+tests/test_boot_files.py:120: ModuleNotFoundError
+______________ test_the_bases_that_the_next_build_uses_are_listed ______________
+
+    def test_the_bases_that_the_next_build_uses_are_listed():
+        """lab/bases.sh is where the bases stand. A base without entries would stop the next build (check_image_root), so a
+        base change and its entries land together."""
+        text = (ROOT / "lab/bases.sh").read_text()
+        bases = {m.group(2): m.group(1) for m in re.finditer(r"(DESKTOP|NVIDIA)_BASE=\"?(?:\$\{NVIDIA_BASE:-)?"
+                                                              r"(ghcr\.io/ublue-os/[a-z-]+@sha256:[0-9a-f]{64})", text)}
+        assert len(bases) == 2, bases
+>       entries = json.loads(LIST.read_text())["entries"]
+                             ^^^^^^^^^^^^^^^^
+
+tests/test_boot_files.py:143: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/local/lib/python3.13/pathlib/_local.py:546: in read_text
+    return PathBase.read_text(self, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.13/pathlib/_abc.py:632: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/old8054/data/reference/boot-files.json'), mode = 'r'
+buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/old8054/data/reference/boot-files.json'
+
+/usr/local/lib/python3.13/pathlib/_local.py:537: FileNotFoundError
+__________________ test_the_tool_finds_no_problem_in_the_list __________________
+
+    def test_the_tool_finds_no_problem_in_the_list():
+        r = subprocess.run([sys.executable, "-I", str(ROOT / "tools/bootfiles.py"), "verify"], capture_output=True, text=True)
+>       assert r.returncode == 0 and "4 entries, 0 problems" in r.stdout, r.stdout + r.stderr
+E       AssertionError: /usr/local/bin/python3: can't open file '/tmp/old8054/tools/bootfiles.py': [Errno 2] No such file or directory
+E         
+E       assert (2 == 0)
+E        +  where 2 = CompletedProcess(args=['/usr/local/bin/python3', '-I', '/tmp/old8054/tools/bootfiles.py', 'verify'], returncode=2, std...err="/usr/local/bin/python3: can't open file '/tmp/old8054/tools/bootfiles.py': [Errno 2] No such file or directory\n").returncode
+
+tests/test_boot_files.py:151: AssertionError
+____ test_a_bad_entry_is_skipped_and_named_and_the_others_count[upper-case] ____
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-2658/test_a_bad_entry_is_skipped_an0')
+change = <function <lambda> at 0x7f729818cae0>
+why = "'vmlinuz_sha256' is not of the expected form"
+
+    @pytest.mark.parametrize("change, why", [
+        (lambda e: e.update(vmlinuz_sha256=e["vmlinuz_sha256"].upper()), "'vmlinuz_sha256' is not of the expected form"),
+        (lambda e: e.update(vmlinuz_authenticode_sha256=""), "'vmlinuz_authenticode_sha256' is missing"),
+        (lambda e: e.update(initrd=[]), "'initrd' must list"),
+        (lambda e: e.update(initrd=[{"sha256": "00" * 31}]), "no lower-case hex SHA-256"),
+        (lambda e: e.update(kernel_version="7.3.6 evil/../"), "'kernel_version' is not of the expected form"),
+        (lambda e: e.update(withdrawn=7), "'withdrawn' is missing or not a short string"),
+        (lambda e: e.update(releases="0.1.8"), "'releases' must be a list"),
+    ], ids=["upper-case", "no-authenticode", "no-initrd", "short-initrd", "bad-version", "withdrawn-type", "releases-type"])
+    def test_a_bad_entry_is_skipped_and_named_and_the_others_count(tmp_path, change, why):
+>       from tgos.policy.bootfiles import BootFilesList
+E       ModuleNotFoundError: No module named 'tgos.policy.bootfiles'
+
+tests/test_boot_files.py:164: ModuleNotFoundError
+_ test_a_bad_entry_is_skipped_and_named_and_the_others_count[no-authenticode] __
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-2658/test_a_bad_entry_is_skipped_an1')
+change = <function <lambda> at 0x7f729818cb80>
+why = "'vmlinuz_authenticode_sha256' is missing"
+
+    @pytest.mark.parametrize("change, why", [
+        (lambda e: e.update(vmlinuz_sha256=e["vmlinuz_sha256"].upper()), "'vmlinuz_sha256' is not of the expected form"),
+        (lambda e: e.update(vmlinuz_authenticode_sha256=""), "'vmlinuz_authenticode_sha256' is missing"),
+        (lambda e: e.update(initrd=[]), "'initrd' must list"),
+        (lambda e: e.update(initrd=[{"sha256": "00" * 31}]), "no lower-case hex SHA-256"),
+        (lambda e: e.update(kernel_version="7.3.6 evil/../"), "'kernel_version' is not of the expected form"),
+        (lambda e: e.update(withdrawn=7), "'withdrawn' is missing or not a short string"),
+        (lambda e: e.update(releases="0.1.8"), "'releases' must be a list"),
+    ], ids=["upper-case", "no-authenticode", "no-initrd", "short-initrd", "bad-version", "withdrawn-type", "releases-type"])
+    def test_a_bad_entry_is_skipped_and_named_and_the_others_count(tmp_path, change, why):
+>       from tgos.policy.bootfiles import BootFilesList
+E       ModuleNotFoundError: No module named 'tgos.policy.bootfiles'
+
+tests/test_boot_files.py:164: ModuleNotFoundError
+____ test_a_bad_entry_is_skipped_and_named_and_the_others_count[no-initrd] _____
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-2658/test_a_bad_entry_is_skipped_an2')
+change = <function <lambda> at 0x7f729818cc20>, why = "'initrd' must list"
+
+    @pytest.mark.parametrize("change, why", [
+        (lambda e: e.update(vmlinuz_sha256=e["vmlinuz_sha256"].upper()), "'vmlinuz_sha256' is not of the expected form"),
+        (lambda e: e.update(vmlinuz_authenticode_sha256=""), "'vmlinuz_authenticode_sha256' is missing"),
+        (lambda e: e.update(initrd=[]), "'initrd' must list"),
+        (lambda e: e.update(initrd=[{"sha256": "00" * 31}]), "no lower-case hex SHA-256"),
+        (lambda e: e.update(kernel_version="7.3.6 evil/../"), "'kernel_version' is not of the expected form"),
+        (lambda e: e.update(withdrawn=7), "'withdrawn' is missing or not a short string"),
+        (lambda e: e.update(releases="0.1.8"), "'releases' must be a list"),
+    ], ids=["upper-case", "no-authenticode", "no-initrd", "short-initrd", "bad-version", "withdrawn-type", "releases-type"])
+    def test_a_bad_entry_is_skipped_and_named_and_the_others_count(tmp_path, change, why):
+>       from tgos.policy.bootfiles import BootFilesList
+E       ModuleNotFoundError: No module named 'tgos.policy.bootfiles'
+
+tests/test_boot_files.py:164: ModuleNotFoundError
+___ test_a_bad_entry_is_skipped_and_named_and_the_others_count[short-initrd] ___
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-2658/test_a_bad_entry_is_skipped_an3')
+change = <function <lambda> at 0x7f729818cfe0>
+why = 'no lower-case hex SHA-256'
+
+    @pytest.mark.parametrize("change, why", [
+        (lambda e: e.update(vmlinuz_sha256=e["vmlinuz_sha256"].upper()), "'vmlinuz_sha256' is not of the expected form"),
+        (lambda e: e.update(vmlinuz_authenticode_sha256=""), "'vmlinuz_authenticode_sha256' is missing"),
+        (lambda e: e.update(initrd=[]), "'initrd' must list"),
+        (lambda e: e.update(initrd=[{"sha256": "00" * 31}]), "no lower-case hex SHA-256"),
+        (lambda e: e.update(kernel_version="7.3.6 evil/../"), "'kernel_version' is not of the expected form"),
+        (lambda e: e.update(withdrawn=7), "'withdrawn' is missing or not a short string"),
+        (lambda e: e.update(releases="0.1.8"), "'releases' must be a list"),
+    ], ids=["upper-case", "no-authenticode", "no-initrd", "short-initrd", "bad-version", "withdrawn-type", "releases-type"])
+    def test_a_bad_entry_is_skipped_and_named_and_the_others_count(tmp_path, change, why):
+>       from tgos.policy.bootfiles import BootFilesList
+E       ModuleNotFoundError: No module named 'tgos.policy.bootfiles'
+
+tests/test_boot_files.py:164: ModuleNotFoundError
+___ test_a_bad_entry_is_skipped_and_named_and_the_others_count[bad-version] ____
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-2658/test_a_bad_entry_is_skipped_an4')
+change = <function <lambda> at 0x7f729818d080>
+why = "'kernel_version' is not of the expected form"
+
+    @pytest.mark.parametrize("change, why", [
+        (lambda e: e.update(vmlinuz_sha256=e["vmlinuz_sha256"].upper()), "'vmlinuz_sha256' is not of the expected form"),
+        (lambda e: e.update(vmlinuz_authenticode_sha256=""), "'vmlinuz_authenticode_sha256' is missing"),
+        (lambda e: e.update(initrd=[]), "'initrd' must list"),
+        (lambda e: e.update(initrd=[{"sha256": "00" * 31}]), "no lower-case hex SHA-256"),
+        (lambda e: e.update(kernel_version="7.3.6 evil/../"), "'kernel_version' is not of the expected form"),
+        (lambda e: e.update(withdrawn=7), "'withdrawn' is missing or not a short string"),
+        (lambda e: e.update(releases="0.1.8"), "'releases' must be a list"),
+    ], ids=["upper-case", "no-authenticode", "no-initrd", "short-initrd", "bad-version", "withdrawn-type", "releases-type"])
+    def test_a_bad_entry_is_skipped_and_named_and_the_others_count(tmp_path, change, why):
+>       from tgos.policy.bootfiles import BootFilesList
+E       ModuleNotFoundError: No module named 'tgos.policy.bootfiles'
+
+tests/test_boot_files.py:164: ModuleNotFoundError
+__ test_a_bad_entry_is_skipped_and_named_and_the_others_count[withdrawn-type] __
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-2658/test_a_bad_entry_is_skipped_an5')
+change = <function <lambda> at 0x7f729818cea0>
+why = "'withdrawn' is missing or not a short string"
+
+    @pytest.mark.parametrize("change, why", [
+        (lambda e: e.update(vmlinuz_sha256=e["vmlinuz_sha256"].upper()), "'vmlinuz_sha256' is not of the expected form"),
+        (lambda e: e.update(vmlinuz_authenticode_sha256=""), "'vmlinuz_authenticode_sha256' is missing"),
+        (lambda e: e.update(initrd=[]), "'initrd' must list"),
+        (lambda e: e.update(initrd=[{"sha256": "00" * 31}]), "no lower-case hex SHA-256"),
+        (lambda e: e.update(kernel_version="7.3.6 evil/../"), "'kernel_version' is not of the expected form"),
+        (lambda e: e.update(withdrawn=7), "'withdrawn' is missing or not a short string"),
+        (lambda e: e.update(releases="0.1.8"), "'releases' must be a list"),
+    ], ids=["upper-case", "no-authenticode", "no-initrd", "short-initrd", "bad-version", "withdrawn-type", "releases-type"])
+    def test_a_bad_entry_is_skipped_and_named_and_the_others_count(tmp_path, change, why):
+>       from tgos.policy.bootfiles import BootFilesList
+E       ModuleNotFoundError: No module named 'tgos.policy.bootfiles'
+
+tests/test_boot_files.py:164: ModuleNotFoundError
+__ test_a_bad_entry_is_skipped_and_named_and_the_others_count[releases-type] ___
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-2658/test_a_bad_entry_is_skipped_an6')
+change = <function <lambda> at 0x7f729818cf40>
+why = "'releases' must be a list"
+
+    @pytest.mark.parametrize("change, why", [
+        (lambda e: e.update(vmlinuz_sha256=e["vmlinuz_sha256"].upper()), "'vmlinuz_sha256' is not of the expected form"),
+        (lambda e: e.update(vmlinuz_authenticode_sha256=""), "'vmlinuz_authenticode_sha256' is missing"),
+        (lambda e: e.update(initrd=[]), "'initrd' must list"),
+        (lambda e: e.update(initrd=[{"sha256": "00" * 31}]), "no lower-case hex SHA-256"),
+        (lambda e: e.update(kernel_version="7.3.6 evil/../"), "'kernel_version' is not of the expected form"),
+        (lambda e: e.update(withdrawn=7), "'withdrawn' is missing or not a short string"),
+        (lambda e: e.update(releases="0.1.8"), "'releases' must be a list"),
+    ], ids=["upper-case", "no-authenticode", "no-initrd", "short-initrd", "bad-version", "withdrawn-type", "releases-type"])
+    def test_a_bad_entry_is_skipped_and_named_and_the_others_count(tmp_path, change, why):
+>       from tgos.policy.bootfiles import BootFilesList
+E       ModuleNotFoundError: No module named 'tgos.policy.bootfiles'
+
+tests/test_boot_files.py:164: ModuleNotFoundError
+_____ test_a_list_that_cannot_be_read_lists_nothing_and_k10_fails[missing] _____
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-2658/test_a_list_that_cannot_be_rea0')
+wk_copy = <tgos.policy.wellknown.WellKnownKeys object at 0x7f72981310f0>
+content = None
+
+    @pytest.mark.parametrize("content", [None, "not json", json.dumps({"format": "tgos-boot-files/2", "entries": []}),
+                                         json.dumps({"format": "tgos-boot-files/1"}), json.dumps([1, 2])],
+                             ids=["missing", "not-json", "other-format", "no-entries", "not-an-object"])
+    def test_a_list_that_cannot_be_read_lists_nothing_and_k10_fails(tmp_path, wk_copy, content):
+>       from tgos.policy.bootfiles import BootFilesList
+E       ModuleNotFoundError: No module named 'tgos.policy.bootfiles'
+
+tests/test_boot_files.py:176: ModuleNotFoundError
+____ test_a_list_that_cannot_be_read_lists_nothing_and_k10_fails[not-json] _____
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-2658/test_a_list_that_cannot_be_rea1')
+wk_copy = <tgos.policy.wellknown.WellKnownKeys object at 0x7f72981315b0>
+content = 'not json'
+
+    @pytest.mark.parametrize("content", [None, "not json", json.dumps({"format": "tgos-boot-files/2", "entries": []}),
+                                         json.dumps({"format": "tgos-boot-files/1"}), json.dumps([1, 2])],
+                             ids=["missing", "not-json", "other-format", "no-entries", "not-an-object"])
+    def test_a_list_that_cannot_be_read_lists_nothing_and_k10_fails(tmp_path, wk_copy, content):
+>       from tgos.policy.bootfiles import BootFilesList
+E       ModuleNotFoundError: No module named 'tgos.policy.bootfiles'
+
+tests/test_boot_files.py:176: ModuleNotFoundError
+__ test_a_list_that_cannot_be_read_lists_nothing_and_k10_fails[other-format] ___
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-2658/test_a_list_that_cannot_be_rea2')
+wk_copy = <tgos.policy.wellknown.WellKnownKeys object at 0x7f72981b2b10>
+content = '{"format": "tgos-boot-files/2", "entries": []}'
+
+    @pytest.mark.parametrize("content", [None, "not json", json.dumps({"format": "tgos-boot-files/2", "entries": []}),
+                                         json.dumps({"format": "tgos-boot-files/1"}), json.dumps([1, 2])],
+                             ids=["missing", "not-json", "other-format", "no-entries", "not-an-object"])
+    def test_a_list_that_cannot_be_read_lists_nothing_and_k10_fails(tmp_path, wk_copy, content):
+>       from tgos.policy.bootfiles import BootFilesList
+E       ModuleNotFoundError: No module named 'tgos.policy.bootfiles'
+
+tests/test_boot_files.py:176: ModuleNotFoundError
+___ test_a_list_that_cannot_be_read_lists_nothing_and_k10_fails[no-entries] ____
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-2658/test_a_list_that_cannot_be_rea3')
+wk_copy = <tgos.policy.wellknown.WellKnownKeys object at 0x7f72981908d0>
+content = '{"format": "tgos-boot-files/1"}'
+
+    @pytest.mark.parametrize("content", [None, "not json", json.dumps({"format": "tgos-boot-files/2", "entries": []}),
+                                         json.dumps({"format": "tgos-boot-files/1"}), json.dumps([1, 2])],
+                             ids=["missing", "not-json", "other-format", "no-entries", "not-an-object"])
+    def test_a_list_that_cannot_be_read_lists_nothing_and_k10_fails(tmp_path, wk_copy, content):
+>       from tgos.policy.bootfiles import BootFilesList
+E       ModuleNotFoundError: No module named 'tgos.policy.bootfiles'
+
+tests/test_boot_files.py:176: ModuleNotFoundError
+__ test_a_list_that_cannot_be_read_lists_nothing_and_k10_fails[not-an-object] __
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-2658/test_a_list_that_cannot_be_rea4')
+wk_copy = <tgos.policy.wellknown.WellKnownKeys object at 0x7f7298190490>
+content = '[1, 2]'
+
+    @pytest.mark.parametrize("content", [None, "not json", json.dumps({"format": "tgos-boot-files/2", "entries": []}),
+                                         json.dumps({"format": "tgos-boot-files/1"}), json.dumps([1, 2])],
+                             ids=["missing", "not-json", "other-format", "no-entries", "not-an-object"])
+    def test_a_list_that_cannot_be_read_lists_nothing_and_k10_fails(tmp_path, wk_copy, content):
+>       from tgos.policy.bootfiles import BootFilesList
+E       ModuleNotFoundError: No module named 'tgos.policy.bootfiles'
+
+tests/test_boot_files.py:176: ModuleNotFoundError
+___________ test_the_genuine_protected_boot_of_the_0_1_7_base_passes ___________
+
+    def test_the_genuine_protected_boot_of_the_0_1_7_base_passes():
+        c, v = local(raw())
+>       k = c["K-10"]
+            ^^^^^^^^^
+E       KeyError: 'K-10'
+
+tests/test_boot_files.py:192: KeyError
+_______________ test_the_genuine_protected_boot_of_0_1_8_passes ________________
+
+    def test_the_genuine_protected_boot_of_0_1_8_passes():
+        c, _ = local(raw(V018), vec=V018)
+>       k = c["K-10"]
+            ^^^^^^^^^
+E       KeyError: 'K-10'
+
+tests/test_boot_files.py:203: KeyError
+________________________ test_an_exchanged_initrd_fails ________________________
+
+    def test_an_exchanged_initrd_fails():
+        """The roadmap's acceptance test: same kernel, another initrd (a dracut image with a hook of its own)."""
+        c, v = local(redigest(raw(), INITRD_EV, OTHER))
+>       k = c["K-10"]
+            ^^^^^^^^^
+E       KeyError: 'K-10'
+
+tests/test_boot_files.py:225: KeyError
+______________ test_a_second_initrd_after_the_published_one_fails ______________
+
+    def test_a_second_initrd_after_the_published_one_fails():
+        """GRUB's `initrd a b` measures both; the second cpio can replace any file of the first."""
+>       k = k10(append(raw(), pcr9(9, OTHER)))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_boot_files.py:233: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+log = b'\x00\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00%\x0...,Z\xf5SS\x96\xef\xb3\xb2\x0b\xda\x98\xf31\x05\xff\xa4\xed\xc37\'\x00\x00\x00(hd0,gpt3)/boot/ostree/x/initramfs.img\x00'
+kw = {}
+
+    def k10(log: bytes, **kw):
+>       return local(log, **kw)[0]["K-10"]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'K-10'
+
+tests/test_boot_files.py:99: KeyError
+________________ test_an_initrd_before_the_published_one_fails _________________
+
+    def test_an_initrd_before_the_published_one_fails():
+>       k = k10(S.rewrite(raw(), insert_before={INITRD_EV: pcr9(9, OTHER)}))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_boot_files.py:238: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+log = b'\x00\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00%\x0...1a\x9d\x9d\xea\x83\x9b+\x8dt|~\xbd^\xa6a\\@\xf4/D\xa6\xdb\xeb\xa0(\x00\x00\x00Exit Boot Services Returned with Success'
+kw = {}
+
+    def k10(log: bytes, **kw):
+>       return local(log, **kw)[0]["K-10"]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'K-10'
+
+tests/test_boot_files.py:99: KeyError
+_____________________________ test_no_initrd_fails _____________________________
+
+    def test_no_initrd_fails():
+>       k = k10(S.rewrite(raw(), replace={INITRD_EV: None}))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_boot_files.py:243: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+log = b'\x00\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00%\x0...1a\x9d\x9d\xea\x83\x9b+\x8dt|~\xbd^\xa6a\\@\xf4/D\xa6\xdb\xeb\xa0(\x00\x00\x00Exit Boot Services Returned with Success'
+kw = {}
+
+    def k10(log: bytes, **kw):
+>       return local(log, **kw)[0]["K-10"]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'K-10'
+
+tests/test_boot_files.py:99: KeyError
+__________________ test_the_kernel_file_measured_twice_fails ___________________
+
+    def test_the_kernel_file_measured_twice_fails():
+>       k = k10(append(raw(), pcr9(9, K735_FILE), pcr9(9, INITRD_735)))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_boot_files.py:248: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+log = b'\x00\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00%\x0...90\x05\xb8\x01\xcf:\x0b\xf2\x07\x92\x1f\xd3y\x1aX\x80T\xff\xf8\'\x00\x00\x00(hd0,gpt3)/boot/ostree/x/initramfs.img\x00'
+kw = {}
+
+    def k10(log: bytes, **kw):
+>       return local(log, **kw)[0]["K-10"]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'K-10'
+
+tests/test_boot_files.py:99: KeyError
+____________ test_a_kernel_file_that_is_not_the_published_one_fails ____________
+
+    def test_a_kernel_file_that_is_not_the_published_one_fails():
+        """PCR 4 names the published kernel but GRUB read another file (only possible with a forged log, which replay or
+        the seal catch; K-10 does not rely on that)."""
+>       k = k10(redigest(raw(), KERNEL_EV, OTHER))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_boot_files.py:255: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+log = b'\x00\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00%\x0...1a\x9d\x9d\xea\x83\x9b+\x8dt|~\xbd^\xa6a\\@\xf4/D\xa6\xdb\xeb\xa0(\x00\x00\x00Exit Boot Services Returned with Success'
+kw = {}
+
+    def k10(log: bytes, **kw):
+>       return local(log, **kw)[0]["K-10"]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'K-10'
+
+tests/test_boot_files.py:99: KeyError
+_______________ test_labels_and_event_types_of_pcr9_do_not_count _______________
+
+    def test_labels_and_event_types_of_pcr9_do_not_count():
+        """Relabelling the genuine initrd measurement changes nothing; relabelling a foreign digest as the initrd passes
+        nothing."""
+        relabelled = redigest(raw(), INITRD_EV, INITRD_735, data=b"(hd0,gpt3)/boot/evil.img\x00", etype=0x80000001)
+>       assert k10(relabelled).status == PASS
+               ^^^^^^^^^^^^^^^
+
+tests/test_boot_files.py:263: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+log = b'\x00\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00%\x0...1a\x9d\x9d\xea\x83\x9b+\x8dt|~\xbd^\xa6a\\@\xf4/D\xa6\xdb\xeb\xa0(\x00\x00\x00Exit Boot Services Returned with Success'
+kw = {}
+
+    def k10(log: bytes, **kw):
+>       return local(log, **kw)[0]["K-10"]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'K-10'
+
+tests/test_boot_files.py:99: KeyError
+_____________________ test_an_unbound_pcr9_proves_nothing ______________________
+
+    def test_an_unbound_pcr9_proves_nothing():
+>       k = k10(raw(), bound=tuple(p for p in REQUIRED_BOUND_PCRS if p != 9))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_boot_files.py:269: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+log = b'\x00\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00%\x0...1a\x9d\x9d\xea\x83\x9b+\x8dt|~\xbd^\xa6a\\@\xf4/D\xa6\xdb\xeb\xa0(\x00\x00\x00Exit Boot Services Returned with Success'
+kw = {'bound': (0, 1, 2, 3, 4, 5, ...)}
+
+    def k10(log: bytes, **kw):
+>       return local(log, **kw)[0]["K-10"]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'K-10'
+
+tests/test_boot_files.py:99: KeyError
+__________ test_a_kernel_no_release_shipped_fails_on_a_protected_boot __________
+
+    def test_a_kernel_no_release_shipped_fails_on_a_protected_boot():
+        """Fedora's own kernel with TGOS's protected command line (fc45-generic re-measured): not a TGOS release's."""
+        c, v = local(cs.log_for(cs.STOCK_ARGV + cs.PROTECTED), vec=VEC / "fc45-generic")
+>       assert c["K-10"].status == FAIL and "not the kernel of a published TGOS release" in c["K-10"].detail, c["K-10"].detail
+               ^^^^^^^^^
+E       KeyError: 'K-10'
+
+tests/test_boot_files.py:276: KeyError
+____________________ test_k10_is_na_without_a_measured_boot ____________________
+
+    def test_k10_is_na_without_a_measured_boot():
+>       from tgos.policy.checks import boot_files_check
+E       ImportError: cannot import name 'boot_files_check' from 'tgos.policy.checks' (/tmp/old8054/src/tgos/policy/checks.py)
+
+tests/test_boot_files.py:290: ImportError
+________________________ test_a_withdrawn_kernel_fails _________________________
+
+wk_copy = <tgos.policy.wellknown.WellKnownKeys object at 0x7f72993b3650>
+
+    def test_a_withdrawn_kernel_fails(wk_copy):
+>       k = k10(raw(), wk=listed(wk_copy, withdrawn="CVE-2099-0001: lockdown bypass (test)"))
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_boot_files.py:295: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+wk = <tgos.policy.wellknown.WellKnownKeys object at 0x7f72993b3650>
+changes = {'withdrawn': 'CVE-2099-0001: lockdown bypass (test)'}
+
+    def listed(wk, **changes):
+>       from tgos.policy import bootfiles
+E       ImportError: cannot import name 'bootfiles' from 'tgos.policy' (/tmp/old8054/src/tgos/policy/__init__.py)
+
+tests/test_boot_files.py:109: ImportError
+_______________ test_a_withdrawn_entry_does_not_hide_a_good_one ________________
+
+wk_copy = <tgos.policy.wellknown.WellKnownKeys object at 0x7f72993b3050>
+
+    def test_a_withdrawn_entry_does_not_hide_a_good_one(wk_copy):
+        """Two entries for one kernel: one withdrawn, the other still accepted (for example another image variant)."""
+>       from tgos.policy import bootfiles
+E       ImportError: cannot import name 'bootfiles' from 'tgos.policy' (/tmp/old8054/src/tgos/policy/__init__.py)
+
+tests/test_boot_files.py:301: ImportError
+_ test_the_published_kernel_with_another_variants_initrd_passes_only_as_that_variant _
+
+    def test_the_published_kernel_with_another_variants_initrd_passes_only_as_that_variant():
+        """The NVIDIA image's initrd with the same kernel is a published pair too: K-10 names it, not the desktop image."""
+>       nvidia = next(e for e in json.loads(LIST.read_text())["entries"]
+                                            ^^^^^^^^^^^^^^^^
+                      if e["image"] == "tgos-nvidia" and e["kernel_version"].startswith("7.3.5"))
+
+tests/test_boot_files.py:311: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/local/lib/python3.13/pathlib/_local.py:546: in read_text
+    return PathBase.read_text(self, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.13/pathlib/_abc.py:632: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/old8054/data/reference/boot-files.json'), mode = 'r'
+buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/old8054/data/reference/boot-files.json'
+
+/usr/local/lib/python3.13/pathlib/_local.py:537: FileNotFoundError
+________________ test_the_verifier_refuses_an_exchanged_initrd _________________
+
+vfy = (<test_ima_seal.SimTPM object at 0x7f72993faa50>, <tgos.verifier.service.Verifier object at 0x7f72993f9940>)
+
+    def test_the_verifier_refuses_an_exchanged_initrd(vfy):  # noqa: F811
+        """Roadmap task 6's test, end to end: the REAL Verifier, a TPM whose PCRs are the replay of the log, IMA's seal
+        intact. Only K-10 tells the exchanged initrd apart."""
+        good = honest(vfy, PROT, raw())
+        gc = {c["id"]: c for c in good["checks"]}
+        gv = good["verdicts"]["eac_linux_v2_platform_requirements"]
+>       assert gc["K-10"]["status"] == PASS and "K-10" not in gv["failing"], gc["K-10"]
+               ^^^^^^^^^^
+E       KeyError: 'K-10'
+
+tests/test_boot_files.py:326: KeyError
+_____________________ test_the_verifier_reads_its_own_list _____________________
+
+vfy = (<test_ima_seal.SimTPM object at 0x7f72993faa50>, <tgos.verifier.service.Verifier object at 0x7f72993f9940>)
+
+    def test_the_verifier_reads_its_own_list(vfy):  # noqa: F811
+        """The evidence carries no list; the verifier reads its own data/reference/boot-files.json (or the copy next to its
+        shim allowlist)."""
+>       from tgos.policy import bootfiles
+E       ImportError: cannot import name 'bootfiles' from 'tgos.policy' (/tmp/old8054/src/tgos/policy/__init__.py)
+
+tests/test_boot_files.py:337: ImportError
+_____ test_a_verifier_deployment_uses_the_list_next_to_its_shim_allowlist ______
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-2658/test_a_verifier_deployment_use0')
+
+    def test_a_verifier_deployment_uses_the_list_next_to_its_shim_allowlist(tmp_path):
+>       from tgos.policy import bootfiles
+E       ImportError: cannot import name 'bootfiles' from 'tgos.policy' (/tmp/old8054/src/tgos/policy/__init__.py)
+
+tests/test_boot_files.py:342: ImportError
+_______________ test_local_appraisal_adds_every_deployments_list _______________
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-2658/test_local_appraisal_adds_ever0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f7298160640>
+
+    def test_local_appraisal_adds_every_deployments_list(tmp_path, monkeypatch):
+>       from tgos.policy import bootfiles
+E       ImportError: cannot import name 'bootfiles' from 'tgos.policy' (/tmp/old8054/src/tgos/policy/__init__.py)
+
+tests/test_boot_files.py:360: ImportError
+_____________ test_the_gate_passes_an_image_whose_files_are_listed _____________
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-2658/test_the_gate_passes_an_image_0')
+
+    def test_the_gate_passes_an_image_whose_files_are_listed(tmp_path):
+>       from tgos.policy.bootfiles import check_image_root
+E       ModuleNotFoundError: No module named 'tgos.policy.bootfiles'
+
+tests/test_boot_files.py:400: ModuleNotFoundError
+_______ test_the_gate_stops_an_image_whose_files_are_not_listed[initrd] ________
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-2658/test_the_gate_stops_an_image_w0')
+change = <function <lambda> at 0x7f729818f920>, why = 'is not in test list'
+
+    @pytest.mark.parametrize("change, why", [
+        (lambda e: e.update(initrd=[{"sha256": "00" * 32}]), "is not in test list"),
+        (lambda e: e.update(vmlinuz_sha256="00" * 32), "is not in test list"),
+        (lambda e: e.update(vmlinuz_authenticode_sha256="00" * 32), "is not in test list"),
+        (lambda e: e.update(image="tgos-nvidia"), "is not in test list"),
+        (lambda e: e.update(kernel_version="7.9.8-test.fc45.x86_64"), "is not in test list"),
+        (lambda e: e.update(withdrawn="test reason"), "withdrawn (test reason)"),
+    ], ids=["initrd", "kernel-file", "authenticode", "variant", "version", "withdrawn"])
+    def test_the_gate_stops_an_image_whose_files_are_not_listed(tmp_path, change, why):
+>       from tgos.policy.bootfiles import check_image_root
+E       ModuleNotFoundError: No module named 'tgos.policy.bootfiles'
+
+tests/test_boot_files.py:414: ModuleNotFoundError
+_____ test_the_gate_stops_an_image_whose_files_are_not_listed[kernel-file] _____
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-2658/test_the_gate_stops_an_image_w1')
+change = <function <lambda> at 0x7f729818f9c0>, why = 'is not in test list'
+
+    @pytest.mark.parametrize("change, why", [
+        (lambda e: e.update(initrd=[{"sha256": "00" * 32}]), "is not in test list"),
+        (lambda e: e.update(vmlinuz_sha256="00" * 32), "is not in test list"),
+        (lambda e: e.update(vmlinuz_authenticode_sha256="00" * 32), "is not in test list"),
+        (lambda e: e.update(image="tgos-nvidia"), "is not in test list"),
+        (lambda e: e.update(kernel_version="7.9.8-test.fc45.x86_64"), "is not in test list"),
+        (lambda e: e.update(withdrawn="test reason"), "withdrawn (test reason)"),
+    ], ids=["initrd", "kernel-file", "authenticode", "variant", "version", "withdrawn"])
+    def test_the_gate_stops_an_image_whose_files_are_not_listed(tmp_path, change, why):
+>       from tgos.policy.bootfiles import check_image_root
+E       ModuleNotFoundError: No module named 'tgos.policy.bootfiles'
+
+tests/test_boot_files.py:414: ModuleNotFoundError
+____ test_the_gate_stops_an_image_whose_files_are_not_listed[authenticode] _____
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-2658/test_the_gate_stops_an_image_w2')
+change = <function <lambda> at 0x7f729818fa60>, why = 'is not in test list'
+
+    @pytest.mark.parametrize("change, why", [
+        (lambda e: e.update(initrd=[{"sha256": "00" * 32}]), "is not in test list"),
+        (lambda e: e.update(vmlinuz_sha256="00" * 32), "is not in test list"),
+        (lambda e: e.update(vmlinuz_authenticode_sha256="00" * 32), "is not in test list"),
+        (lambda e: e.update(image="tgos-nvidia"), "is not in test list"),
+        (lambda e: e.update(kernel_version="7.9.8-test.fc45.x86_64"), "is not in test list"),
+        (lambda e: e.update(withdrawn="test reason"), "withdrawn (test reason)"),
+    ], ids=["initrd", "kernel-file", "authenticode", "variant", "version", "withdrawn"])
+    def test_the_gate_stops_an_image_whose_files_are_not_listed(tmp_path, change, why):
+>       from tgos.policy.bootfiles import check_image_root
+E       ModuleNotFoundError: No module named 'tgos.policy.bootfiles'
+
+tests/test_boot_files.py:414: ModuleNotFoundError
+_______ test_the_gate_stops_an_image_whose_files_are_not_listed[variant] _______
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-2658/test_the_gate_stops_an_image_w3')
+change = <function <lambda> at 0x7f729818fb00>, why = 'is not in test list'
+
+    @pytest.mark.parametrize("change, why", [
+        (lambda e: e.update(initrd=[{"sha256": "00" * 32}]), "is not in test list"),
+        (lambda e: e.update(vmlinuz_sha256="00" * 32), "is not in test list"),
+        (lambda e: e.update(vmlinuz_authenticode_sha256="00" * 32), "is not in test list"),
+        (lambda e: e.update(image="tgos-nvidia"), "is not in test list"),
+        (lambda e: e.update(kernel_version="7.9.8-test.fc45.x86_64"), "is not in test list"),
+        (lambda e: e.update(withdrawn="test reason"), "withdrawn (test reason)"),
+    ], ids=["initrd", "kernel-file", "authenticode", "variant", "version", "withdrawn"])
+    def test_the_gate_stops_an_image_whose_files_are_not_listed(tmp_path, change, why):
+>       from tgos.policy.bootfiles import check_image_root
+E       ModuleNotFoundError: No module named 'tgos.policy.bootfiles'
+
+tests/test_boot_files.py:414: ModuleNotFoundError
+_______ test_the_gate_stops_an_image_whose_files_are_not_listed[version] _______
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-2658/test_the_gate_stops_an_image_w4')
+change = <function <lambda> at 0x7f729818fba0>, why = 'is not in test list'
+
+    @pytest.mark.parametrize("change, why", [
+        (lambda e: e.update(initrd=[{"sha256": "00" * 32}]), "is not in test list"),
+        (lambda e: e.update(vmlinuz_sha256="00" * 32), "is not in test list"),
+        (lambda e: e.update(vmlinuz_authenticode_sha256="00" * 32), "is not in test list"),
+        (lambda e: e.update(image="tgos-nvidia"), "is not in test list"),
+        (lambda e: e.update(kernel_version="7.9.8-test.fc45.x86_64"), "is not in test list"),
+        (lambda e: e.update(withdrawn="test reason"), "withdrawn (test reason)"),
+    ], ids=["initrd", "kernel-file", "authenticode", "variant", "version", "withdrawn"])
+    def test_the_gate_stops_an_image_whose_files_are_not_listed(tmp_path, change, why):
+>       from tgos.policy.bootfiles import check_image_root
+E       ModuleNotFoundError: No module named 'tgos.policy.bootfiles'
+
+tests/test_boot_files.py:414: ModuleNotFoundError
+______ test_the_gate_stops_an_image_whose_files_are_not_listed[withdrawn] ______
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-2658/test_the_gate_stops_an_image_w5')
+change = <function <lambda> at 0x7f729818fc40>, why = 'withdrawn (test reason)'
+
+    @pytest.mark.parametrize("change, why", [
+        (lambda e: e.update(initrd=[{"sha256": "00" * 32}]), "is not in test list"),
+        (lambda e: e.update(vmlinuz_sha256="00" * 32), "is not in test list"),
+        (lambda e: e.update(vmlinuz_authenticode_sha256="00" * 32), "is not in test list"),
+        (lambda e: e.update(image="tgos-nvidia"), "is not in test list"),
+        (lambda e: e.update(kernel_version="7.9.8-test.fc45.x86_64"), "is not in test list"),
+        (lambda e: e.update(withdrawn="test reason"), "withdrawn (test reason)"),
+    ], ids=["initrd", "kernel-file", "authenticode", "variant", "version", "withdrawn"])
+    def test_the_gate_stops_an_image_whose_files_are_not_listed(tmp_path, change, why):
+>       from tgos.policy.bootfiles import check_image_root
+E       ModuleNotFoundError: No module named 'tgos.policy.bootfiles'
+
+tests/test_boot_files.py:414: ModuleNotFoundError
+________________ test_the_gate_stops_an_image_without_a_kernel _________________
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-2658/test_the_gate_stops_an_image_w6')
+
+    def test_the_gate_stops_an_image_without_a_kernel(tmp_path):
+>       from tgos.policy.bootfiles import check_image_root
+E       ModuleNotFoundError: No module named 'tgos.policy.bootfiles'
+
+tests/test_boot_files.py:422: ModuleNotFoundError
+_________________________ test_the_build_runs_the_gate _________________________
+
+    def test_the_build_runs_the_gate():
+        text = (ROOT / "image/build/build.sh").read_text()
+>       gate = text[text.index("# --- 8b. "):text.index("# --- 9. ")]
+                    ^^^^^^^^^^^^^^^^^^^^^^^^
+E       ValueError: substring not found
+
+tests/test_boot_files.py:429: ValueError
+________________ test_the_tool_reads_an_image_root_and_adds_it _________________
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-2658/test_the_tool_reads_an_image_r0')
+
+    def test_the_tool_reads_an_image_root_and_adds_it(tmp_path):
+>       root, entry = fake_root(tmp_path)
+                      ^^^^^^^^^^^^^^^^^^^
+
+tests/test_boot_files.py:436: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-2658/test_the_tool_reads_an_image_r0')
+kver = '7.9.9-test.fc45.x86_64', initrd = b'initramfs'
+
+    def fake_root(tmp_path: Path, kver: str = "7.9.9-test.fc45.x86_64", initrd: bytes = b"initramfs") -> tuple[Path, dict]:
+        pe = gzip.decompress((ROOT / "tests/fixtures/shim/fedora-45-shim-x64-16.1-7.mmx64.efi.gz").read_bytes())
+        d = tmp_path / "root" / "usr/lib/modules" / kver
+        d.mkdir(parents=True)
+        (d / "vmlinuz").write_bytes(pe)
+        (d / "initramfs.img").write_bytes(initrd)
+>       from tgos.policy.authenticode import authenticode_digest
+E       ModuleNotFoundError: No module named 'tgos.policy.authenticode'
+
+tests/test_boot_files.py:386: ModuleNotFoundError
+__________ test_the_tool_finds_two_files_with_one_authenticode_digest __________
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-2658/test_the_tool_finds_two_files_0')
+
+    def test_the_tool_finds_two_files_with_one_authenticode_digest(tmp_path):
+>       data = json.loads(LIST.read_text())
+                          ^^^^^^^^^^^^^^^^
+
+tests/test_boot_files.py:456: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/local/lib/python3.13/pathlib/_local.py:546: in read_text
+    return PathBase.read_text(self, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.13/pathlib/_abc.py:632: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/old8054/data/reference/boot-files.json'), mode = 'r'
+buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/old8054/data/reference/boot-files.json'
+
+/usr/local/lib/python3.13/pathlib/_local.py:537: FileNotFoundError
+=============================== warnings summary ===============================
+tests/test_boot_files.py:39
+  /tmp/old8054/tests/test_boot_files.py:39: PytestUnknownMarkWarning: Unknown pytest.mark.real_boot_files - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html
+    pytestmark = pytest.mark.real_boot_files
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/test_boot_files.py::test_control_the_vectors_carry_the_published_digests
+PASSED tests/test_boot_files.py::test_control_any_distribution_without_the_protected_mode_is_judged_without_k10
+FAILED tests/test_boot_files.py::test_the_list_names_every_published_release_and_both_variants
+FAILED tests/test_boot_files.py::test_the_bases_that_the_next_build_uses_are_listed
+FAILED tests/test_boot_files.py::test_the_tool_finds_no_problem_in_the_list
+FAILED tests/test_boot_files.py::test_a_bad_entry_is_skipped_and_named_and_the_others_count[upper-case]
+FAILED tests/test_boot_files.py::test_a_bad_entry_is_skipped_and_named_and_the_others_count[no-authenticode]
+FAILED tests/test_boot_files.py::test_a_bad_entry_is_skipped_and_named_and_the_others_count[no-initrd]
+FAILED tests/test_boot_files.py::test_a_bad_entry_is_skipped_and_named_and_the_others_count[short-initrd]
+FAILED tests/test_boot_files.py::test_a_bad_entry_is_skipped_and_named_and_the_others_count[bad-version]
+FAILED tests/test_boot_files.py::test_a_bad_entry_is_skipped_and_named_and_the_others_count[withdrawn-type]
+FAILED tests/test_boot_files.py::test_a_bad_entry_is_skipped_and_named_and_the_others_count[releases-type]
+FAILED tests/test_boot_files.py::test_a_list_that_cannot_be_read_lists_nothing_and_k10_fails[missing]
+FAILED tests/test_boot_files.py::test_a_list_that_cannot_be_read_lists_nothing_and_k10_fails[not-json]
+FAILED tests/test_boot_files.py::test_a_list_that_cannot_be_read_lists_nothing_and_k10_fails[other-format]
+FAILED tests/test_boot_files.py::test_a_list_that_cannot_be_read_lists_nothing_and_k10_fails[no-entries]
+FAILED tests/test_boot_files.py::test_a_list_that_cannot_be_read_lists_nothing_and_k10_fails[not-an-object]
+FAILED tests/test_boot_files.py::test_the_genuine_protected_boot_of_the_0_1_7_base_passes
+FAILED tests/test_boot_files.py::test_the_genuine_protected_boot_of_0_1_8_passes
+FAILED tests/test_boot_files.py::test_an_exchanged_initrd_fails - KeyError: '...
+FAILED tests/test_boot_files.py::test_a_second_initrd_after_the_published_one_fails
+FAILED tests/test_boot_files.py::test_an_initrd_before_the_published_one_fails
+FAILED tests/test_boot_files.py::test_no_initrd_fails - KeyError: 'K-10'
+FAILED tests/test_boot_files.py::test_the_kernel_file_measured_twice_fails - ...
+FAILED tests/test_boot_files.py::test_a_kernel_file_that_is_not_the_published_one_fails
+FAILED tests/test_boot_files.py::test_labels_and_event_types_of_pcr9_do_not_count
+FAILED tests/test_boot_files.py::test_an_unbound_pcr9_proves_nothing - KeyErr...
+FAILED tests/test_boot_files.py::test_a_kernel_no_release_shipped_fails_on_a_protected_boot
+FAILED tests/test_boot_files.py::test_k10_is_na_without_a_measured_boot - Imp...
+FAILED tests/test_boot_files.py::test_a_withdrawn_kernel_fails - ImportError:...
+FAILED tests/test_boot_files.py::test_a_withdrawn_entry_does_not_hide_a_good_one
+FAILED tests/test_boot_files.py::test_the_published_kernel_with_another_variants_initrd_passes_only_as_that_variant
+FAILED tests/test_boot_files.py::test_the_verifier_refuses_an_exchanged_initrd
+FAILED tests/test_boot_files.py::test_the_verifier_reads_its_own_list - Impor...
+FAILED tests/test_boot_files.py::test_a_verifier_deployment_uses_the_list_next_to_its_shim_allowlist
+FAILED tests/test_boot_files.py::test_local_appraisal_adds_every_deployments_list
+FAILED tests/test_boot_files.py::test_the_gate_passes_an_image_whose_files_are_listed
+FAILED tests/test_boot_files.py::test_the_gate_stops_an_image_whose_files_are_not_listed[initrd]
+FAILED tests/test_boot_files.py::test_the_gate_stops_an_image_whose_files_are_not_listed[kernel-file]
+FAILED tests/test_boot_files.py::test_the_gate_stops_an_image_whose_files_are_not_listed[authenticode]
+FAILED tests/test_boot_files.py::test_the_gate_stops_an_image_whose_files_are_not_listed[variant]
+FAILED tests/test_boot_files.py::test_the_gate_stops_an_image_whose_files_are_not_listed[version]
+FAILED tests/test_boot_files.py::test_the_gate_stops_an_image_whose_files_are_not_listed[withdrawn]
+FAILED tests/test_boot_files.py::test_the_gate_stops_an_image_without_a_kernel
+FAILED tests/test_boot_files.py::test_the_build_runs_the_gate - ValueError: s...
+FAILED tests/test_boot_files.py::test_the_tool_reads_an_image_root_and_adds_it
+FAILED tests/test_boot_files.py::test_the_tool_finds_two_files_with_one_authenticode_digest
+45 failed, 2 passed, 1 warning in 1.48s

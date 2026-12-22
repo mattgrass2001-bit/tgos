@@ -1,0 +1,7 @@
+a-release-during-a-download: cases 2.13. VIRTUAL. 2026-12-22 12:21:31Z, seed 1797938246, 7adb14368e9d1a980deec6506c26f52b21e1ea63
+--- a newer image came during the download: +good | *older | 0.1.8
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | 0.1.8)
++++ ok: the newest release runs: no service is started again and again
++++ ok: the newest release runs (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:c78d4c1d70ca7c454c5f036e126cd2bc8c9576d17d6cf17f98da5cdc2089f396 greenboot_next_deployment_id=sha256:c78d4c1d70ca7c454c5f036e126cd2bc8c9576d17d6cf17f98da5cdc2089f396 boot_counter=4)
+RESULT: PASS (3 checks passed, 0 failed)

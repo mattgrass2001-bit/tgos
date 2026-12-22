@@ -1,0 +1,3 @@
+booted: /sysroot/ostree/deploy/default/deploy/138bc3d29b5886330d7daaa1b6e8bc396742a27c25a6dcfffbc9cc90453426f3.0
+other: /sysroot/ostree/deploy/default/deploy/cba976f517d8fd7d0881da7165efc7adc410b387d0a6b6cbf29b51721730eead.0
+fs-verity switched on for /sysroot/ostree/deploy/default/deploy/138bc3d29b5886330d7daaa1b6e8bc396742a27c25a6dcfffbc9cc90453426f3.0/.ostree.cfs

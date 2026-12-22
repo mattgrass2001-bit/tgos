@@ -13,7 +13,7 @@ tgos-status:
     rc=$?
     [[ $rc == 1 || $rc == 3 ]] || exit $rc
 
-# Which of your installed games have a Linux path, and which need Windows: "all" also lists every game TGOS knows (reads your Steam libraries and Heroic's Epic games; no password, sends nothing)
+# Which of your installed games have a Linux path, and which need Windows: "all" also lists every game TGOS knows (reads the lists of Steam, the Epic Games Launcher, Heroic, Lutris and other launchers; no password, sends nothing)
 [group("tgos")]
 tgos-games WHAT="":
     #!/usr/bin/bash
@@ -98,12 +98,17 @@ check-game-drives:
     #!/usr/bin/bash
     exec /usr/libexec/tgos/tgos-game-drives
 
-# Updates of TGOS: follow all new tested versions, "hold" this version (for example after going back from a bad one), follow the untested builds of the developer branch ("dev"), or change to the image for "nvidia" graphics or back to "desktop"
+# Updates of TGOS: see what updates do on this PC ("status", changes nothing), follow all new tested versions, go "back" from a version that causes trouble (updates then skip only that one), "hold" this version, follow the untested builds of the developer branch ("dev"), or change to the image for "nvidia" graphics or back to "desktop"
 [group("tgos")]
 tgos-updates WHAT="":
     #!/usr/bin/bash
     set -euo pipefail
     what="{{ WHAT }}"
+    # "back": the previous version starts next (or the older one started from the boot menu stays), and the daily update skips the version
+    # left, by the list of tgos-failed-updates; later versions come as usual (E-170, D-085). The program names both versions and asks first.
+    [[ $what != back ]] || exec /usr/libexec/tgos/tgos-failed-updates back
+    # "status": what updates do on this PC, read only, without a password (E-223, D-111). No word at all follows the tested versions.
+    [[ $what != status ]] || exec /usr/libexec/tgos/tgos-failed-updates status
     info=/usr/share/tgos/image-info.json
     data=/usr/lib/tgos/data/update-source.json
     image=$(jq -er .variant "$info")
@@ -133,7 +138,7 @@ tgos-updates WHAT="":
             held=$(sed -nE 's|.*:([0-9]+\.[0-9]+\.[0-9]+)$|\1|p' <<<"$running")
             [[ $channel != tested || -z $held ]] || tag=$held
             [[ $channel != dev || $running != *@sha256:* ]] || echo "The developer build you run was held. The other image has no build under the same name, so the hold ends: this PC will follow its newest developer build." ;;
-        *) echo "usage: ujust tgos-updates [hold|dev|nvidia|desktop]"; exit 2 ;;
+        *) echo "usage: ujust tgos-updates [status|back|hold|dev|nvidia|desktop]"; exit 2 ;;
     esac
     if [[ $channel == dev ]]; then
         src=$(jq -er --arg v "$image" --arg p "$pin" '.dev[$v] + (if $p == "" then ":" + .dev.tag else "@" + $p end)' "$data")
@@ -178,15 +183,19 @@ tgos-updates WHAT="":
         # `ujust tgos-restore-parameters`) would be replaced by the switch without a trace: it has to start first.
         if [[ $(q 'if $n.staged == true and $n.checksum == $b.checksum and ($n | ref) == ($b | ref) and ($b | ref) != $o then "local" else "" end') == local ]]; then
             echo "A change of this version is loaded for the next start (a kernel parameter, for example). This command would drop it."
-            echo "Restart the computer first, then run this again. (To drop that change instead: rpm-ostree cleanup -p)"
+            echo "Restart the computer first, then run this again. (To drop that change instead: sudo rpm-ostree cleanup -p)"
             exit 1
         fi
         next=$(q 'if $n.checksum == $b.checksum then "" elif $n.staged == true then "the loaded update " + ($n | name) else "version " + ($n | name) end')
         # "hold" keeps the running version, and the next restart removes every other one that is not pinned: never without a question, if another version goes.
+        # tgos-keep-version (D-157) keeps the next one after the running one if there is room, when it has another image: the question says so.
         gone=$(q '[.deployments[] | select((.booted or .pinned == true) | not) | select(.checksum != $b.checksum) | name] | unique | join(", ")')
         if [[ -n $hold && ( -n $next || -n $gone ) ]]; then
             [[ -z $next ]] || echo "You run version $now. Without hold, the next start would run $next."
             echo "hold keeps the version you run now${gone:+. The next restart removes: $gone}."
+            kept=$(q '.deployments | map(select(."container-image-reference-digest" != $b."container-image-reference-digest")) as $o
+                | if any($o[]; .pinned == true) then empty else .[([.[] | .booted] | index(true)):] | map(select(IN($o[]))) | first // empty | name end')
+            [[ -z $kept ]] || echo "But $kept stays, to go back to, if it is the older version, updates do not skip it, and there is room for it."
             [[ -n $next ]] || echo "If $now is the version that causes trouble, answer no: start the previous version from the boot menu (ostree:1) and run hold there."
             ask "Keep $now?"
         fi

@@ -1,0 +1,26 @@
+the-worst-possible-tuesday: cases 11.4. VIRTUAL. 2026-12-22 09:31:13Z, seed 1797931280, 4fcf1cf242491fdb448e2d41736e7a8223a9319c
++++ ok: /var is full but for 314507264 bytes
++++ FAILED: round 1: the PC slept while the update came
+--- round 1: ['login']
++++ ok: round 1: older runs
++++ ok: round 1: no service is started again and again
++++ ok: round 1 (boot menu: *older | 0.1.8; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:540137523d348ca81f0e215c378bc45802f1fc8892e3a8a19e294c7235c78533 greenboot_next_deployment_id=sha256:540137523d348ca81f0e215c378bc45802f1fc8892e3a8a19e294c7235c78533 boot_counter=4)
+uupd.service: Job for uupd.service failed because the control process exited with error code.
+See "systemctl status uupd.service" and "journalctl -xeu uupd.service" for details.
+exit 1
++++ ok: the update "good" is loaded (+good | *older | 0.1.8)
++++ FAILED: the case ended early: no new start within 360 s
+Traceback (most recent call last):
+  File "/home/runner/work/tgos/tgos/lab/edge-cases.py", line 1165, in main
+    f(v)
+  File "/home/runner/work/tgos/tgos/lab/edge-cases.py", line 1032, in the_worst_possible_tuesday
+    v.restart()
+  File "/home/runner/work/tgos/tgos/lab/edge-cases.py", line 194, in restart
+    raise Failed(f"no new start within {360 * SLOWER:.0f} s")
+Failed: no new start within 360 s
+
+--- the end of the console (29 lines like these between the two):
+Job dev-zram0.device/start running (14min 35s / 15min)
+[    **] Job dev-zram0.device/start running (14min 50s / 15min)
+
+RESULT: FAIL (5 checks passed, 2 failed)

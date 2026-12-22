@@ -1,0 +1,8 @@
+a-release-during-a-download: cases 2.13. UNIT, soft PC (lab/cloud/pc.py). 2026-12-22 08:35:09Z, seed 1
+--- a newer image came during the download: +good | *older
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older)
++++ ok: the newest release runs: no service is started again and again
++++ ok: the newest release runs (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:4186c4b8c171d9e8604dbcd856f89fdad6e420991f690d304db4edfbcbe287c2 greenboot_next_deployment_id=sha256:4186c4b8c171d9e8604dbcd856f89fdad6e420991f690d304db4edfbcbe287c2 boot_counter=4)
+starts: entry 0, entry 0
+RESULT: PASS (3 checks passed, 0 failed, 299 s)

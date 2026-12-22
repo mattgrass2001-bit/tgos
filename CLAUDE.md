@@ -49,6 +49,7 @@ Each fact has one home. Link to it, and do not copy it.
 |---|---|
 | Where does everything stand? What is proven, and how well? | [docs/status.md](docs/status.md) |
 | What comes next, and when is it done? | [docs/roadmap.md](docs/roadmap.md) |
+| What must hold before version 1.0: the owner's edge cases, with the state of each, and the release criteria | [docs/release-criteria-1.0.md](docs/release-criteria-1.0.md) |
 | What is broken or unsolved? | [docs/known-issues.md](docs/known-issues.md) |
 | Why is it built this way? What was rejected (for example Keylime, D-004, and a signed UKI, D-019)? | [docs/decisions.md](docs/decisions.md) |
 | What must the code always keep true? | [docs/security-invariants.md](docs/security-invariants.md) |
@@ -57,8 +58,11 @@ Each fact has one home. Link to it, and do not copy it.
 | Risks, and the requirements behind every check | [docs/threat-model.md](docs/threat-model.md), [docs/requirements-matrix.md](docs/requirements-matrix.md) |
 | What each anti-cheat asks for, what TGOS gives, what is missing, and which work would move the most titles | [docs/anti-cheat-trust-gap.md](docs/anti-cheat-trust-gap.md) (a summary that links to the homes above) |
 | Which everyday annoyances of Linux gaming (keyboard pop-up, `gamemoderun`, shader stutter, Wi-Fi lag, ...) are fixed in the image, ranked, with the ones left | [docs/linux-annoyances.md](docs/linux-annoyances.md) |
+| How do I measure whether a change makes games faster, smoother or the system quicker to start, and keep the result as evidence? (No tuning change without a measurement.) | [docs/game-performance-measurement.md](docs/game-performance-measurement.md), the tool `bench/gameperf.py` |
 | What happened, experiment by experiment | [DEVELOPMENT.md](DEVELOPMENT.md) section 4 (rows E-001 onwards), section 5 (milestones) |
 | How a user installs, updates and recovers | [docs/install-and-recovery.md](docs/install-and-recovery.md) |
+| What a player does when something breaks (the short page) | [docs/when-something-goes-wrong.md](docs/when-something-goes-wrong.md) |
+| Which reports for other projects (Mesa, Xwayland, the kernel, board makers) are drafted, and what upstream already has | [docs/upstream/README.md](docs/upstream/README.md) (drafts; the owner decides whether to file) |
 | How to test on real hardware | [docs/physical-validation.md](docs/physical-validation.md) |
 | The project's brief | [docs/project-brief.md](docs/project-brief.md) (never edited) |
 
@@ -81,14 +85,16 @@ The repository map is in the [README](README.md#repository-map). The evidence is
   and the numbers of experiments (E-), decisions (D-) and known issues (KI-) come from blocks that the project's coordinator
   gives each thread; take the next number of your own block, not the next number after the last row. The rows are
   therefore not always in order and may have gaps. E-071 to E-079 are the 0.1.8 work (released on 2026-12-15), and E-070 is reserved for
-  the restart tests on `wip/restart-tests`. Without a block, ask for one. Raw output goes under `evidence/`. A choice between alternatives gets a
+  the first run of the restart tests on the real PC (`HANDOFF-restart-tests.md`). Without a block, ask for one. Raw output goes under `evidence/`. A choice between alternatives gets a
   record in docs/decisions.md. When a fact about the current state changes, update docs/status.md and search the
   other documents for the old wording. Many of them repeat the current state, and E-069 had to change twelve documents.
 - **Tests and checks before every commit:** see [docs/build-and-test.md](docs/build-and-test.md). In short, from the
   repository's root: `PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/ bench/tests/` (pytest from a venv
-  outside the lab; on the development PC `main` has one failing test, KI-20, fixed on `dev`). The unit tests take
+  outside the lab; the test that failed on the development PC, KI-20, is fixed since 0.1.8). The unit tests take
   under a minute on the development PC and about two in the lab. The link check is
-  `python3 -I tools/linkcheck.py . <files>`; it always exits with 0, so read its last line ("0 broken links").
+  `python3 -I tools/linkcheck.py . <files>`; it exits with 1 when a link is broken and ends with "0 broken links" when none is.
+  `tests/test_linkcheck.py` checks the main documents (README, CLAUDE.md, DEVELOPMENT.md, SECURITY.md, the hand-off files, `docs/` and the
+  READMEs of `evidence/` and `image/`) in every run of the unit tests.
 - **Root and the lab:** the lab runs as root on the development PC and is started by the owner (see docs/status.md).
   Without root you can still read, write code and documents, and run the unit tests.
 

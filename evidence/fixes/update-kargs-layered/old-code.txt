@@ -1,0 +1,24 @@
+# tests/test_update_kargs.py of this change, run against tgos-update-kargs of dev 3d2b491 (before the fix), 2026-12-16:
+# TGOS_TEST_IMAGE_FILES=<dev's image/files> PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/test_update_kargs.py -rf
+        """Review finding 4: between rpm-ostree's status and its kargs the loaded update is removed (by the other updater's check of failed
+FAILED tests/test_update_kargs.py::test_a_parameter_that_the_new_version_adds_is_on_the_loaded_update[layered]
+FAILED tests/test_update_kargs.py::test_an_entry_of_0_1_8_gets_the_word_that_turns_credential_import_off[layered]
+FAILED tests/test_update_kargs.py::test_the_rpm_ostree_path_ends_where_bootc_would[layered-adds]
+FAILED tests/test_update_kargs.py::test_the_rpm_ostree_path_ends_where_bootc_would[layered-drops one of its own]
+FAILED tests/test_update_kargs.py::test_the_rpm_ostree_path_ends_where_bootc_would[layered-changes lsm]
+FAILED tests/test_update_kargs.py::test_the_rpm_ostree_path_ends_where_bootc_would[layered-user removed one, new adds one]
+FAILED tests/test_update_kargs.py::test_the_rpm_ostree_path_ends_where_bootc_would[layered-user added one]
+FAILED tests/test_update_kargs.py::test_the_rpm_ostree_path_ends_where_bootc_would[layered-adds, then drops again]
+FAILED tests/test_update_kargs.py::test_the_rpm_ostree_path_ends_where_bootc_would[layered-lsm changes twice]
+FAILED tests/test_update_kargs.py::test_the_rpm_ostree_path_ends_where_bootc_would[layered-adds, then the same again]
+FAILED tests/test_update_kargs.py::test_each_updater_keeps_its_own_note[layered]
+FAILED tests/test_update_kargs.py::test_it_waits_while_another_rpm_ostree_command_is_at_work[layered]
+FAILED tests/test_update_kargs.py::test_if_the_loaded_update_went_away_the_copy_of_the_running_version_is_removed[layered]
+FAILED tests/test_update_kargs.py::test_ki165_the_loaded_update_is_still_found_when_its_layered_commit_is_made_again[layered]
+FAILED tests/test_update_kargs.py::test_ki165_the_loaded_update_is_still_found_when_its_layered_commit_is_made_again[plain]
+FAILED tests/test_update_kargs.py::test_ki165_a_loaded_update_that_rpm_ostree_did_not_stage_is_still_the_next_start[layered]
+FAILED tests/test_update_kargs.py::test_ki165_a_loaded_update_that_rpm_ostree_did_not_stage_is_still_the_next_start[plain]
+FAILED tests/test_update_kargs.py::test_ki165_the_same_commit_under_another_os_name_is_not_the_loaded_update[plain]
+FAILED tests/test_update_kargs.py::test_ki165_a_change_the_user_made_on_the_running_version_is_not_removed[layered]
+FAILED tests/test_update_kargs.py::test_ki165_a_change_the_user_made_on_the_running_version_is_not_removed[plain]
+20 failed, 110 passed in 1.41s

@@ -1,0 +1,24 @@
+# The auditor's proof tests (evidence/audit-2026-12-15/second-audit/proof-tests/updates) on the fix (branch local/fix-updates, working tree before the commit), 2026-12-15, Python 3.13.18, node v22.23.5
+# test_u3 still fails by design: its harness accepts only key paths in /usr (its own docstring: a fix that restores /etc from /usr/etc needs its own harness). With the real paths of this container, the fixed program finds no /usr/etc copy, writes nothing and ends with exit 1. tests/test_audit2_updates.py::test_u3_tgos_update_rule_says_signed_while_the_trusted_key_is_somebody_elses is the same test with that harness.
+$ PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider -rA --tb=line evidence/audit-2026-12-15/second-audit/proof-tests/updates/
+...F                                                                     [100%]
+=================================== FAILURES ===================================
+E   AssertionError: tgos-update-rule exit 1, said "<3>/usr/etc/pki/containers/tgos-updates-backup.pub cannot be read ([Errno 2] No such file or directory: '/usr/etc/pki/containers/tgos-updates-backup.pub'): /etc/pki/containers/tgos-updates-backup.pub is not checked\n<3>/usr/etc/pki/containers/tgos-updates.pub cannot be read ([Errno 2] No such file or directory: '/usr/etc/pki/containers/tgos-updates.pub'): /etc/pki/containers/tgos-updates.pub is not checked"; the rule for ghcr.io/mattgrass2001-bit trusts a key that is not in the image (a changed /etc/pki/containers file survives every update and is never compared)
+    assert [b'-----BEGIN...C KEY-----\n'] == [b'-----BEGIN...C KEY-----\n']
+      
+      At index 0 diff: b'-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEHwA43cE6NXyJVGwPiVl/V2v/9LR+\nyqi27BYJIe4F/gHbMbAwpHBRoSbD4f7OnfOqWVkrG0I9FeWn+VcJ/YIQWQ==\n-----END PUBLIC KEY-----\n' != b'-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE1KJirVBIe33zrC5SIOndEzCbk/g0\np3QloDgfOGih2KkoPjRYc8KGeZRlyinx5jba7qzw1HCELYhG4WxfcaKtCQ==\n-----END PUBLIC KEY-----\n'
+      Use -v to get more diff
+<repo>/evidence/audit-2026-12-15/second-audit/proof-tests/updates/test_u3_update_rule_keys.py:78: AssertionError: tgos-update-rule exit 1, said "<3>/usr/etc/pki/containers/tgos-updates-backup.pub cannot be read ([Errno 2] No such file or directory: '/usr/etc/pki/containers/tgos-updates-backup.pub'): /etc/pki/containers/tgos-updates-backup.pub is not checked\n<3>/usr/etc/pki/containers/tgos-updates.pub cannot be read ([Errno 2] No such file or directory: '/usr/etc/pki/containers/tgos-updates.pub'): /etc/pki/containers/tgos-updates.pub is not checked"; the rule for ghcr.io/mattgrass2001-bit trusts a key that is not in the image (a changed /etc/pki/containers file survives every update and is never compared)
+==================================== PASSES ====================================
+_ test_u2_a_policy_that_containers_image_reads_gets_tgos_rule_back_even_with_a_non_utf8_byte _
+----------------------------- Captured stdout call -----------------------------
+<3>/usr/etc/pki/containers/tgos-updates-backup.pub cannot be read ([Errno 2] No such file or directory: '/usr/etc/pki/containers/tgos-updates-backup.pub'): /etc/pki/containers/tgos-updates-backup.pub is not checked
+<3>/usr/etc/pki/containers/tgos-updates.pub cannot be read ([Errno 2] No such file or directory: '/usr/etc/pki/containers/tgos-updates.pub'): /etc/pki/containers/tgos-updates.pub is not checked
+<4><tmp>/test_u2_a_policy_that_containe0/etc/policy.json has bytes that are not UTF-8: read as the container tools read them, as U+FFFD
+<5><tmp>/test_u2_a_policy_that_containe0/etc/policy.json: put back the rule that updates must be signed (missing or different for ghcr.io/mattgrass2001-bit)
+=========================== short test summary info ============================
+PASSED evidence/audit-2026-12-15/second-audit/proof-tests/updates/test_u1_rpm_ostree_polkit.py::test_u1_the_recorded_base_rule_grants_rollback_cleanup_and_install_without_a_password
+PASSED evidence/audit-2026-12-15/second-audit/proof-tests/updates/test_u1_rpm_ostree_polkit.py::test_u1_a_desktop_process_cannot_change_the_next_start_without_an_administrators_password
+PASSED evidence/audit-2026-12-15/second-audit/proof-tests/updates/test_u2_update_rule_encoding.py::test_u2_a_policy_that_containers_image_reads_gets_tgos_rule_back_even_with_a_non_utf8_byte
+FAILED evidence/audit-2026-12-15/second-audit/proof-tests/updates/test_u3_update_rule_keys.py::test_u3_tgos_update_rule_says_signed_while_the_trusted_key_is_somebody_elses
+1 failed, 3 passed in 0.06s

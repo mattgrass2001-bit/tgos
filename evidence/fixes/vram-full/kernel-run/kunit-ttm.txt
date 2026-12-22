@@ -1,0 +1,697 @@
+# TTM's own KUnit tests (kunit.filter_glob=ttm*), result lines only, on five user-mode kernels; 2026-12-22. Level: UNIT
+
+== v7.3.6-ogc4 WITHOUT ttm_ki82.c
+    ok 1 ttm_device_init_basic
+    ok 2 ttm_device_init_multiple
+    ok 3 ttm_device_fini_basic
+    ok 4 ttm_device_init_no_vma_man
+        ok 1 No DMA allocations, no DMA32 required
+        ok 2 DMA allocations, DMA32 required
+        ok 3 No DMA allocations, DMA32 required
+        ok 4 DMA allocations, no DMA32 required
+    ok 5 ttm_device_init_pools
+# ttm_device: pass:5 fail:0 skip:0 total:5
+# Totals: pass:8 fail:0 skip:0 total:8
+ok 1 ttm_device
+        ok 1 One page
+        ok 2 More than one page
+        ok 3 Above the allocation limit
+        ok 4 One page, with coherent DMA mappings enabled
+        ok 5 Above the allocation limit, with coherent DMA mappings enabled
+    ok 1 ttm_pool_alloc_basic
+        ok 1 One page
+        ok 2 More than one page
+        ok 3 Above the allocation limit
+        ok 4 One page, with coherent DMA mappings enabled
+        ok 5 Above the allocation limit, with coherent DMA mappings enabled
+    ok 2 ttm_pool_alloc_basic_dma_addr
+    ok 3 ttm_pool_alloc_order_caching_match
+    ok 4 ttm_pool_alloc_caching_mismatch
+    ok 5 ttm_pool_alloc_order_mismatch
+    ok 6 ttm_pool_free_dma_alloc
+    ok 7 ttm_pool_free_no_dma_alloc
+    ok 8 ttm_pool_fini_basic
+# ttm_pool: pass:8 fail:0 skip:0 total:8
+# Totals: pass:16 fail:0 skip:0 total:16
+ok 2 ttm_pool
+        ok 1 Init resource in TTM_PL_SYSTEM
+        ok 2 Init resource in TTM_PL_VRAM
+        ok 3 Init resource in a private placement
+        ok 4 Init resource in TTM_PL_SYSTEM, set placement flags
+    ok 1 ttm_resource_init_basic
+    ok 2 ttm_resource_init_pinned
+    ok 3 ttm_resource_fini_basic
+    ok 4 ttm_resource_manager_init_basic
+    ok 5 ttm_resource_manager_usage_basic
+    ok 6 ttm_resource_manager_set_used_basic
+    ok 7 ttm_sys_man_alloc_basic
+    ok 8 ttm_sys_man_free_basic
+# ttm_resource: pass:8 fail:0 skip:0 total:8
+# Totals: pass:11 fail:0 skip:0 total:11
+ok 3 ttm_resource
+        ok 1 Page-aligned size
+        ok 2 Extra pages requested
+    ok 1 ttm_tt_init_basic
+    ok 2 ttm_tt_init_misaligned
+    ok 3 ttm_tt_fini_basic
+    ok 4 ttm_tt_fini_sg
+    ok 5 ttm_tt_fini_shmem
+    ok 6 ttm_tt_create_basic
+    ok 7 ttm_tt_create_invalid_bo_type
+    ok 8 ttm_tt_create_ttm_exists
+    ok 9 ttm_tt_create_failed
+    ok 10 ttm_tt_destroy_basic
+    ok 11 ttm_tt_populate_null_ttm
+    ok 12 ttm_tt_populate_populated_ttm
+    ok 13 ttm_tt_unpopulate_basic
+    ok 14 ttm_tt_unpopulate_empty_ttm
+    ok 15 ttm_tt_swapin_basic
+# ttm_tt: pass:15 fail:0 skip:0 total:15
+# Totals: pass:16 fail:0 skip:0 total:16
+ok 4 ttm_tt
+        ok 1 Cannot be interrupted and sleeps
+        ok 2 Cannot be interrupted, locks straight away
+        ok 3 Can be interrupted, sleeps
+    ok 1 ttm_bo_reserve_optimistic_no_ticket
+    ok 2 ttm_bo_reserve_locked_no_sleep
+    ok 3 ttm_bo_reserve_no_wait_ticket
+    ok 4 ttm_bo_reserve_double_resv
+    ok 5 ttm_bo_reserve_interrupted
+    ok 6 ttm_bo_reserve_deadlock
+    ok 7 ttm_bo_unreserve_basic
+    ok 8 ttm_bo_unreserve_pinned
+    ok 9 ttm_bo_unreserve_bulk
+    ok 10 ttm_bo_fini_basic
+    ok 11 ttm_bo_fini_shared_resv
+    ok 12 ttm_bo_pin_basic
+    ok 13 ttm_bo_pin_unpin_resource
+    ok 14 ttm_bo_multiple_pin_one_unpin
+# ttm_bo: pass:14 fail:0 skip:0 total:14
+# Totals: pass:16 fail:0 skip:0 total:16
+ok 5 ttm_bo
+        ok 1 Buffer object for userspace
+        ok 2 Kernel buffer object
+        ok 3 Shared buffer object
+    ok 1 ttm_bo_init_reserved_sys_man
+        ok 1 Buffer object for userspace
+        ok 2 Kernel buffer object
+        ok 3 Shared buffer object
+    ok 2 ttm_bo_init_reserved_mock_man
+    ok 3 ttm_bo_init_reserved_resv
+        ok 1 Buffer object for userspace
+        ok 2 Kernel buffer object
+        ok 3 Shared buffer object
+    ok 4 ttm_bo_validate_basic
+    ok 5 ttm_bo_validate_invalid_placement
+        ok 1 System manager
+        ok 2 VRAM manager
+    ok 6 ttm_bo_validate_same_placement
+    ok 7 ttm_bo_validate_failed_alloc
+    ok 8 ttm_bo_validate_pinned
+    ok 9 ttm_bo_validate_busy_placement
+        ok 1 Buffer object for userspace
+        ok 2 Kernel buffer object
+        ok 3 Shared buffer object
+    ok 10 ttm_bo_validate_multihop
+        ok 1 Buffer object in system domain, no page vector
+        ok 2 Buffer object in system domain with an existing page vector
+    ok 11 ttm_bo_validate_no_placement_signaled
+        ok 1 Buffer object for userspace
+        ok 2 Kernel buffer object
+        ok 3 Shared buffer object
+    ok 12 ttm_bo_validate_no_placement_not_signaled
+    ok 13 ttm_bo_validate_move_fence_signaled
+        ok 1 Waits for GPU
+        ok 2 Tries to lock straight away
+    ok 14 ttm_bo_validate_move_fence_not_signaled
+    ok 15 ttm_bo_validate_swapout
+    ok 16 ttm_bo_validate_happy_evict
+    ok 17 ttm_bo_validate_all_pinned_evict
+    ok 18 ttm_bo_validate_allowed_only_evict
+    ok 19 ttm_bo_validate_deleted_evict
+    ok 20 ttm_bo_validate_busy_domain_evict
+    ok 21 ttm_bo_validate_evict_gutting
+    ok 22 ttm_bo_validate_recrusive_evict
+# ttm_bo_validate: pass:22 fail:0 skip:0 total:22
+# Totals: pass:35 fail:0 skip:0 total:35
+ok 6 ttm_bo_validate
+
+== v7.3.6-ogc4 with ttm_ki82.c
+    ok 1 ttm_device_init_basic
+    # ttm_device_init_multiple: ASSERTION FAILED at drivers/gpu/drm/ttm/tests/ttm_device_test.c:68
+    Expected list_count_nodes(&ttm_devs[0].device_list) == num_dev, but
+        list_count_nodes(&ttm_devs[0].device_list) == 4 (0x4)
+        num_dev == 3 (0x3)
+    not ok 2 ttm_device_init_multiple
+    ok 3 ttm_device_fini_basic
+    ok 4 ttm_device_init_no_vma_man
+        ok 1 No DMA allocations, no DMA32 required
+        ok 2 DMA allocations, DMA32 required
+        ok 3 No DMA allocations, DMA32 required
+        ok 4 DMA allocations, no DMA32 required
+    ok 5 ttm_device_init_pools
+# ttm_device: pass:4 fail:1 skip:0 total:5
+# Totals: pass:7 fail:1 skip:0 total:8
+not ok 1 ttm_device
+        ok 1 One page
+        ok 2 More than one page
+        ok 3 Above the allocation limit
+        ok 4 One page, with coherent DMA mappings enabled
+        ok 5 Above the allocation limit, with coherent DMA mappings enabled
+    ok 1 ttm_pool_alloc_basic
+        ok 1 One page
+        ok 2 More than one page
+        ok 3 Above the allocation limit
+        ok 4 One page, with coherent DMA mappings enabled
+        ok 5 Above the allocation limit, with coherent DMA mappings enabled
+    ok 2 ttm_pool_alloc_basic_dma_addr
+    ok 3 ttm_pool_alloc_order_caching_match
+    ok 4 ttm_pool_alloc_caching_mismatch
+    ok 5 ttm_pool_alloc_order_mismatch
+    ok 6 ttm_pool_free_dma_alloc
+    ok 7 ttm_pool_free_no_dma_alloc
+    ok 8 ttm_pool_fini_basic
+# ttm_pool: pass:8 fail:0 skip:0 total:8
+# Totals: pass:16 fail:0 skip:0 total:16
+ok 2 ttm_pool
+        ok 1 Init resource in TTM_PL_SYSTEM
+        ok 2 Init resource in TTM_PL_VRAM
+        ok 3 Init resource in a private placement
+        ok 4 Init resource in TTM_PL_SYSTEM, set placement flags
+    ok 1 ttm_resource_init_basic
+    ok 2 ttm_resource_init_pinned
+    ok 3 ttm_resource_fini_basic
+    ok 4 ttm_resource_manager_init_basic
+    ok 5 ttm_resource_manager_usage_basic
+    ok 6 ttm_resource_manager_set_used_basic
+    ok 7 ttm_sys_man_alloc_basic
+    ok 8 ttm_sys_man_free_basic
+# ttm_resource: pass:8 fail:0 skip:0 total:8
+# Totals: pass:11 fail:0 skip:0 total:11
+ok 3 ttm_resource
+        ok 1 Page-aligned size
+        ok 2 Extra pages requested
+    ok 1 ttm_tt_init_basic
+    ok 2 ttm_tt_init_misaligned
+    ok 3 ttm_tt_fini_basic
+    ok 4 ttm_tt_fini_sg
+    ok 5 ttm_tt_fini_shmem
+    ok 6 ttm_tt_create_basic
+    ok 7 ttm_tt_create_invalid_bo_type
+    ok 8 ttm_tt_create_ttm_exists
+    ok 9 ttm_tt_create_failed
+    ok 10 ttm_tt_destroy_basic
+    ok 11 ttm_tt_populate_null_ttm
+    ok 12 ttm_tt_populate_populated_ttm
+    ok 13 ttm_tt_unpopulate_basic
+    ok 14 ttm_tt_unpopulate_empty_ttm
+    ok 15 ttm_tt_swapin_basic
+# ttm_tt: pass:15 fail:0 skip:0 total:15
+# Totals: pass:16 fail:0 skip:0 total:16
+ok 4 ttm_tt
+        ok 1 Cannot be interrupted and sleeps
+        ok 2 Cannot be interrupted, locks straight away
+        ok 3 Can be interrupted, sleeps
+    ok 1 ttm_bo_reserve_optimistic_no_ticket
+    ok 2 ttm_bo_reserve_locked_no_sleep
+    ok 3 ttm_bo_reserve_no_wait_ticket
+    ok 4 ttm_bo_reserve_double_resv
+    ok 5 ttm_bo_reserve_interrupted
+    ok 6 ttm_bo_reserve_deadlock
+    ok 7 ttm_bo_unreserve_basic
+    ok 8 ttm_bo_unreserve_pinned
+    ok 9 ttm_bo_unreserve_bulk
+    ok 10 ttm_bo_fini_basic
+    ok 11 ttm_bo_fini_shared_resv
+    ok 12 ttm_bo_pin_basic
+    ok 13 ttm_bo_pin_unpin_resource
+    ok 14 ttm_bo_multiple_pin_one_unpin
+# ttm_bo: pass:14 fail:0 skip:0 total:14
+# Totals: pass:16 fail:0 skip:0 total:16
+ok 5 ttm_bo
+        ok 1 Buffer object for userspace
+        ok 2 Kernel buffer object
+        ok 3 Shared buffer object
+    ok 1 ttm_bo_init_reserved_sys_man
+        ok 1 Buffer object for userspace
+        ok 2 Kernel buffer object
+        ok 3 Shared buffer object
+    ok 2 ttm_bo_init_reserved_mock_man
+    ok 3 ttm_bo_init_reserved_resv
+        ok 1 Buffer object for userspace
+        ok 2 Kernel buffer object
+        ok 3 Shared buffer object
+    ok 4 ttm_bo_validate_basic
+    ok 5 ttm_bo_validate_invalid_placement
+        ok 1 System manager
+        ok 2 VRAM manager
+    ok 6 ttm_bo_validate_same_placement
+    ok 7 ttm_bo_validate_failed_alloc
+    ok 8 ttm_bo_validate_pinned
+    ok 9 ttm_bo_validate_busy_placement
+        ok 1 Buffer object for userspace
+        ok 2 Kernel buffer object
+        ok 3 Shared buffer object
+    ok 10 ttm_bo_validate_multihop
+        ok 1 Buffer object in system domain, no page vector
+        ok 2 Buffer object in system domain with an existing page vector
+    ok 11 ttm_bo_validate_no_placement_signaled
+        ok 1 Buffer object for userspace
+        ok 2 Kernel buffer object
+        ok 3 Shared buffer object
+    ok 12 ttm_bo_validate_no_placement_not_signaled
+    ok 13 ttm_bo_validate_move_fence_signaled
+        ok 1 Waits for GPU
+        ok 2 Tries to lock straight away
+    ok 14 ttm_bo_validate_move_fence_not_signaled
+    ok 15 ttm_bo_validate_swapout
+    ok 16 ttm_bo_validate_happy_evict
+    ok 17 ttm_bo_validate_all_pinned_evict
+    ok 18 ttm_bo_validate_allowed_only_evict
+    ok 19 ttm_bo_validate_deleted_evict
+    ok 20 ttm_bo_validate_busy_domain_evict
+    ok 21 ttm_bo_validate_evict_gutting
+    ok 22 ttm_bo_validate_recrusive_evict
+# ttm_bo_validate: pass:22 fail:0 skip:0 total:22
+# Totals: pass:35 fail:0 skip:0 total:35
+ok 6 ttm_bo_validate
+
+== the same with experiment-A.diff
+    ok 1 ttm_device_init_basic
+    # ttm_device_init_multiple: ASSERTION FAILED at drivers/gpu/drm/ttm/tests/ttm_device_test.c:68
+    Expected list_count_nodes(&ttm_devs[0].device_list) == num_dev, but
+        list_count_nodes(&ttm_devs[0].device_list) == 4 (0x4)
+        num_dev == 3 (0x3)
+    not ok 2 ttm_device_init_multiple
+    ok 3 ttm_device_fini_basic
+    ok 4 ttm_device_init_no_vma_man
+        ok 1 No DMA allocations, no DMA32 required
+        ok 2 DMA allocations, DMA32 required
+        ok 3 No DMA allocations, DMA32 required
+        ok 4 DMA allocations, no DMA32 required
+    ok 5 ttm_device_init_pools
+# ttm_device: pass:4 fail:1 skip:0 total:5
+# Totals: pass:7 fail:1 skip:0 total:8
+not ok 1 ttm_device
+        ok 1 One page
+        ok 2 More than one page
+        ok 3 Above the allocation limit
+        ok 4 One page, with coherent DMA mappings enabled
+        ok 5 Above the allocation limit, with coherent DMA mappings enabled
+    ok 1 ttm_pool_alloc_basic
+        ok 1 One page
+        ok 2 More than one page
+        ok 3 Above the allocation limit
+        ok 4 One page, with coherent DMA mappings enabled
+        ok 5 Above the allocation limit, with coherent DMA mappings enabled
+    ok 2 ttm_pool_alloc_basic_dma_addr
+    ok 3 ttm_pool_alloc_order_caching_match
+    ok 4 ttm_pool_alloc_caching_mismatch
+    ok 5 ttm_pool_alloc_order_mismatch
+    ok 6 ttm_pool_free_dma_alloc
+    ok 7 ttm_pool_free_no_dma_alloc
+    ok 8 ttm_pool_fini_basic
+# ttm_pool: pass:8 fail:0 skip:0 total:8
+# Totals: pass:16 fail:0 skip:0 total:16
+ok 2 ttm_pool
+        ok 1 Init resource in TTM_PL_SYSTEM
+        ok 2 Init resource in TTM_PL_VRAM
+        ok 3 Init resource in a private placement
+        ok 4 Init resource in TTM_PL_SYSTEM, set placement flags
+    ok 1 ttm_resource_init_basic
+    ok 2 ttm_resource_init_pinned
+    ok 3 ttm_resource_fini_basic
+    ok 4 ttm_resource_manager_init_basic
+    ok 5 ttm_resource_manager_usage_basic
+    ok 6 ttm_resource_manager_set_used_basic
+    ok 7 ttm_sys_man_alloc_basic
+    ok 8 ttm_sys_man_free_basic
+# ttm_resource: pass:8 fail:0 skip:0 total:8
+# Totals: pass:11 fail:0 skip:0 total:11
+ok 3 ttm_resource
+        ok 1 Page-aligned size
+        ok 2 Extra pages requested
+    ok 1 ttm_tt_init_basic
+    ok 2 ttm_tt_init_misaligned
+    ok 3 ttm_tt_fini_basic
+    ok 4 ttm_tt_fini_sg
+    ok 5 ttm_tt_fini_shmem
+    ok 6 ttm_tt_create_basic
+    ok 7 ttm_tt_create_invalid_bo_type
+    ok 8 ttm_tt_create_ttm_exists
+    ok 9 ttm_tt_create_failed
+    ok 10 ttm_tt_destroy_basic
+    ok 11 ttm_tt_populate_null_ttm
+    ok 12 ttm_tt_populate_populated_ttm
+    ok 13 ttm_tt_unpopulate_basic
+    ok 14 ttm_tt_unpopulate_empty_ttm
+    ok 15 ttm_tt_swapin_basic
+# ttm_tt: pass:15 fail:0 skip:0 total:15
+# Totals: pass:16 fail:0 skip:0 total:16
+ok 4 ttm_tt
+        ok 1 Cannot be interrupted and sleeps
+        ok 2 Cannot be interrupted, locks straight away
+        ok 3 Can be interrupted, sleeps
+    ok 1 ttm_bo_reserve_optimistic_no_ticket
+    ok 2 ttm_bo_reserve_locked_no_sleep
+    ok 3 ttm_bo_reserve_no_wait_ticket
+    ok 4 ttm_bo_reserve_double_resv
+    ok 5 ttm_bo_reserve_interrupted
+    ok 6 ttm_bo_reserve_deadlock
+    ok 7 ttm_bo_unreserve_basic
+    ok 8 ttm_bo_unreserve_pinned
+    ok 9 ttm_bo_unreserve_bulk
+    ok 10 ttm_bo_fini_basic
+    ok 11 ttm_bo_fini_shared_resv
+    ok 12 ttm_bo_pin_basic
+    ok 13 ttm_bo_pin_unpin_resource
+    ok 14 ttm_bo_multiple_pin_one_unpin
+# ttm_bo: pass:14 fail:0 skip:0 total:14
+# Totals: pass:16 fail:0 skip:0 total:16
+ok 5 ttm_bo
+        ok 1 Buffer object for userspace
+        ok 2 Kernel buffer object
+        ok 3 Shared buffer object
+    ok 1 ttm_bo_init_reserved_sys_man
+        ok 1 Buffer object for userspace
+        ok 2 Kernel buffer object
+        ok 3 Shared buffer object
+    ok 2 ttm_bo_init_reserved_mock_man
+    ok 3 ttm_bo_init_reserved_resv
+        ok 1 Buffer object for userspace
+        ok 2 Kernel buffer object
+        ok 3 Shared buffer object
+    ok 4 ttm_bo_validate_basic
+    ok 5 ttm_bo_validate_invalid_placement
+        ok 1 System manager
+        ok 2 VRAM manager
+    ok 6 ttm_bo_validate_same_placement
+    ok 7 ttm_bo_validate_failed_alloc
+    ok 8 ttm_bo_validate_pinned
+    ok 9 ttm_bo_validate_busy_placement
+        ok 1 Buffer object for userspace
+        ok 2 Kernel buffer object
+        ok 3 Shared buffer object
+    ok 10 ttm_bo_validate_multihop
+        ok 1 Buffer object in system domain, no page vector
+        ok 2 Buffer object in system domain with an existing page vector
+    ok 11 ttm_bo_validate_no_placement_signaled
+        ok 1 Buffer object for userspace
+        ok 2 Kernel buffer object
+        ok 3 Shared buffer object
+    ok 12 ttm_bo_validate_no_placement_not_signaled
+    ok 13 ttm_bo_validate_move_fence_signaled
+        ok 1 Waits for GPU
+        ok 2 Tries to lock straight away
+    ok 14 ttm_bo_validate_move_fence_not_signaled
+    ok 15 ttm_bo_validate_swapout
+    ok 16 ttm_bo_validate_happy_evict
+    ok 17 ttm_bo_validate_all_pinned_evict
+    ok 18 ttm_bo_validate_allowed_only_evict
+    ok 19 ttm_bo_validate_deleted_evict
+    ok 20 ttm_bo_validate_busy_domain_evict
+    ok 21 ttm_bo_validate_evict_gutting
+    ok 22 ttm_bo_validate_recrusive_evict
+# ttm_bo_validate: pass:22 fail:0 skip:0 total:22
+# Totals: pass:35 fail:0 skip:0 total:35
+ok 6 ttm_bo_validate
+
+== the same with experiment-B.diff
+    ok 1 ttm_device_init_basic
+    # ttm_device_init_multiple: ASSERTION FAILED at drivers/gpu/drm/ttm/tests/ttm_device_test.c:68
+    Expected list_count_nodes(&ttm_devs[0].device_list) == num_dev, but
+        list_count_nodes(&ttm_devs[0].device_list) == 4 (0x4)
+        num_dev == 3 (0x3)
+    not ok 2 ttm_device_init_multiple
+    ok 3 ttm_device_fini_basic
+    ok 4 ttm_device_init_no_vma_man
+        ok 1 No DMA allocations, no DMA32 required
+        ok 2 DMA allocations, DMA32 required
+        ok 3 No DMA allocations, DMA32 required
+        ok 4 DMA allocations, no DMA32 required
+    ok 5 ttm_device_init_pools
+# ttm_device: pass:4 fail:1 skip:0 total:5
+# Totals: pass:7 fail:1 skip:0 total:8
+not ok 1 ttm_device
+        ok 1 One page
+        ok 2 More than one page
+        ok 3 Above the allocation limit
+        ok 4 One page, with coherent DMA mappings enabled
+        ok 5 Above the allocation limit, with coherent DMA mappings enabled
+    ok 1 ttm_pool_alloc_basic
+        ok 1 One page
+        ok 2 More than one page
+        ok 3 Above the allocation limit
+        ok 4 One page, with coherent DMA mappings enabled
+        ok 5 Above the allocation limit, with coherent DMA mappings enabled
+    ok 2 ttm_pool_alloc_basic_dma_addr
+    ok 3 ttm_pool_alloc_order_caching_match
+    ok 4 ttm_pool_alloc_caching_mismatch
+    ok 5 ttm_pool_alloc_order_mismatch
+    ok 6 ttm_pool_free_dma_alloc
+    ok 7 ttm_pool_free_no_dma_alloc
+    ok 8 ttm_pool_fini_basic
+# ttm_pool: pass:8 fail:0 skip:0 total:8
+# Totals: pass:16 fail:0 skip:0 total:16
+ok 2 ttm_pool
+        ok 1 Init resource in TTM_PL_SYSTEM
+        ok 2 Init resource in TTM_PL_VRAM
+        ok 3 Init resource in a private placement
+        ok 4 Init resource in TTM_PL_SYSTEM, set placement flags
+    ok 1 ttm_resource_init_basic
+    ok 2 ttm_resource_init_pinned
+    ok 3 ttm_resource_fini_basic
+    ok 4 ttm_resource_manager_init_basic
+    ok 5 ttm_resource_manager_usage_basic
+    ok 6 ttm_resource_manager_set_used_basic
+    ok 7 ttm_sys_man_alloc_basic
+    ok 8 ttm_sys_man_free_basic
+# ttm_resource: pass:8 fail:0 skip:0 total:8
+# Totals: pass:11 fail:0 skip:0 total:11
+ok 3 ttm_resource
+        ok 1 Page-aligned size
+        ok 2 Extra pages requested
+    ok 1 ttm_tt_init_basic
+    ok 2 ttm_tt_init_misaligned
+    ok 3 ttm_tt_fini_basic
+    ok 4 ttm_tt_fini_sg
+    ok 5 ttm_tt_fini_shmem
+    ok 6 ttm_tt_create_basic
+    ok 7 ttm_tt_create_invalid_bo_type
+    ok 8 ttm_tt_create_ttm_exists
+    ok 9 ttm_tt_create_failed
+    ok 10 ttm_tt_destroy_basic
+    ok 11 ttm_tt_populate_null_ttm
+    ok 12 ttm_tt_populate_populated_ttm
+    ok 13 ttm_tt_unpopulate_basic
+    ok 14 ttm_tt_unpopulate_empty_ttm
+    ok 15 ttm_tt_swapin_basic
+# ttm_tt: pass:15 fail:0 skip:0 total:15
+# Totals: pass:16 fail:0 skip:0 total:16
+ok 4 ttm_tt
+        ok 1 Cannot be interrupted and sleeps
+        ok 2 Cannot be interrupted, locks straight away
+        ok 3 Can be interrupted, sleeps
+    ok 1 ttm_bo_reserve_optimistic_no_ticket
+    ok 2 ttm_bo_reserve_locked_no_sleep
+    ok 3 ttm_bo_reserve_no_wait_ticket
+    ok 4 ttm_bo_reserve_double_resv
+    ok 5 ttm_bo_reserve_interrupted
+    ok 6 ttm_bo_reserve_deadlock
+    ok 7 ttm_bo_unreserve_basic
+    ok 8 ttm_bo_unreserve_pinned
+    ok 9 ttm_bo_unreserve_bulk
+    ok 10 ttm_bo_fini_basic
+    ok 11 ttm_bo_fini_shared_resv
+    ok 12 ttm_bo_pin_basic
+    ok 13 ttm_bo_pin_unpin_resource
+    ok 14 ttm_bo_multiple_pin_one_unpin
+# ttm_bo: pass:14 fail:0 skip:0 total:14
+# Totals: pass:16 fail:0 skip:0 total:16
+ok 5 ttm_bo
+        ok 1 Buffer object for userspace
+        ok 2 Kernel buffer object
+        ok 3 Shared buffer object
+    ok 1 ttm_bo_init_reserved_sys_man
+        ok 1 Buffer object for userspace
+        ok 2 Kernel buffer object
+        ok 3 Shared buffer object
+    ok 2 ttm_bo_init_reserved_mock_man
+    ok 3 ttm_bo_init_reserved_resv
+        ok 1 Buffer object for userspace
+        ok 2 Kernel buffer object
+        ok 3 Shared buffer object
+    ok 4 ttm_bo_validate_basic
+    ok 5 ttm_bo_validate_invalid_placement
+        ok 1 System manager
+        ok 2 VRAM manager
+    ok 6 ttm_bo_validate_same_placement
+    ok 7 ttm_bo_validate_failed_alloc
+    ok 8 ttm_bo_validate_pinned
+    ok 9 ttm_bo_validate_busy_placement
+        ok 1 Buffer object for userspace
+        ok 2 Kernel buffer object
+        ok 3 Shared buffer object
+    ok 10 ttm_bo_validate_multihop
+        ok 1 Buffer object in system domain, no page vector
+        ok 2 Buffer object in system domain with an existing page vector
+    ok 11 ttm_bo_validate_no_placement_signaled
+        ok 1 Buffer object for userspace
+        ok 2 Kernel buffer object
+        ok 3 Shared buffer object
+    ok 12 ttm_bo_validate_no_placement_not_signaled
+    ok 13 ttm_bo_validate_move_fence_signaled
+        ok 1 Waits for GPU
+        ok 2 Tries to lock straight away
+    ok 14 ttm_bo_validate_move_fence_not_signaled
+    ok 15 ttm_bo_validate_swapout
+    ok 16 ttm_bo_validate_happy_evict
+    ok 17 ttm_bo_validate_all_pinned_evict
+    ok 18 ttm_bo_validate_allowed_only_evict
+    ok 19 ttm_bo_validate_deleted_evict
+    ok 20 ttm_bo_validate_busy_domain_evict
+    ok 21 ttm_bo_validate_evict_gutting
+    ok 22 ttm_bo_validate_recrusive_evict
+# ttm_bo_validate: pass:22 fail:0 skip:0 total:22
+# Totals: pass:35 fail:0 skip:0 total:35
+ok 6 ttm_bo_validate
+
+== mainline c912c0c963 with ttm_ki82.c
+    ok 1 ttm_device_init_basic
+    # ttm_device_init_multiple: ASSERTION FAILED at drivers/gpu/drm/ttm/tests/ttm_device_test.c:68
+    Expected list_count_nodes(&ttm_devs[0].device_list) == num_dev, but
+        list_count_nodes(&ttm_devs[0].device_list) == 4 (0x4)
+        num_dev == 3 (0x3)
+    not ok 2 ttm_device_init_multiple
+    ok 3 ttm_device_fini_basic
+    ok 4 ttm_device_init_no_vma_man
+        ok 1 No DMA allocations, no DMA32 required
+        ok 2 DMA allocations, DMA32 required
+        ok 3 No DMA allocations, DMA32 required
+        ok 4 DMA allocations, no DMA32 required
+    ok 5 ttm_device_init_pools
+# ttm_device: pass:4 fail:1 skip:0 total:5
+# Totals: pass:7 fail:1 skip:0 total:8
+not ok 1 ttm_device
+        ok 1 One page
+        ok 2 More than one page
+        ok 3 Above the allocation limit
+        ok 4 One page, with coherent DMA mappings enabled
+        ok 5 Above the allocation limit, with coherent DMA mappings enabled
+    ok 1 ttm_pool_alloc_basic
+        ok 1 One page
+        ok 2 More than one page
+        ok 3 Above the allocation limit
+        ok 4 One page, with coherent DMA mappings enabled
+        ok 5 Above the allocation limit, with coherent DMA mappings enabled
+    ok 2 ttm_pool_alloc_basic_dma_addr
+    ok 3 ttm_pool_alloc_order_caching_match
+    ok 4 ttm_pool_alloc_caching_mismatch
+    ok 5 ttm_pool_alloc_order_mismatch
+    ok 6 ttm_pool_free_dma_alloc
+    ok 7 ttm_pool_free_no_dma_alloc
+    ok 8 ttm_pool_fini_basic
+# ttm_pool: pass:8 fail:0 skip:0 total:8
+# Totals: pass:16 fail:0 skip:0 total:16
+ok 2 ttm_pool
+        ok 1 Init resource in TTM_PL_SYSTEM
+        ok 2 Init resource in TTM_PL_VRAM
+        ok 3 Init resource in a private placement
+        ok 4 Init resource in TTM_PL_SYSTEM, set placement flags
+    ok 1 ttm_resource_init_basic
+    ok 2 ttm_resource_init_pinned
+    ok 3 ttm_resource_fini_basic
+    ok 4 ttm_resource_manager_init_basic
+    ok 5 ttm_resource_manager_usage_basic
+    ok 6 ttm_resource_manager_set_used_basic
+    ok 7 ttm_sys_man_alloc_basic
+    ok 8 ttm_sys_man_free_basic
+# ttm_resource: pass:8 fail:0 skip:0 total:8
+# Totals: pass:11 fail:0 skip:0 total:11
+ok 3 ttm_resource
+        ok 1 Page-aligned size
+        ok 2 Extra pages requested
+    ok 1 ttm_tt_init_basic
+    ok 2 ttm_tt_init_misaligned
+    ok 3 ttm_tt_fini_basic
+    ok 4 ttm_tt_fini_sg
+    ok 5 ttm_tt_fini_shmem
+    ok 6 ttm_tt_create_basic
+    ok 7 ttm_tt_create_invalid_bo_type
+    ok 8 ttm_tt_create_ttm_exists
+    ok 9 ttm_tt_create_failed
+    ok 10 ttm_tt_destroy_basic
+    ok 11 ttm_tt_populate_null_ttm
+    ok 12 ttm_tt_populate_populated_ttm
+    ok 13 ttm_tt_unpopulate_basic
+    ok 14 ttm_tt_unpopulate_empty_ttm
+    ok 15 ttm_tt_swapin_basic
+# ttm_tt: pass:15 fail:0 skip:0 total:15
+# Totals: pass:16 fail:0 skip:0 total:16
+ok 4 ttm_tt
+        ok 1 Cannot be interrupted and sleeps
+        ok 2 Cannot be interrupted, locks straight away
+        ok 3 Can be interrupted, sleeps
+    ok 1 ttm_bo_reserve_optimistic_no_ticket
+    ok 2 ttm_bo_reserve_locked_no_sleep
+    ok 3 ttm_bo_reserve_no_wait_ticket
+    ok 4 ttm_bo_reserve_double_resv
+    ok 5 ttm_bo_reserve_interrupted
+    ok 6 ttm_bo_reserve_deadlock
+    ok 7 ttm_bo_unreserve_basic
+    ok 8 ttm_bo_unreserve_pinned
+    ok 9 ttm_bo_unreserve_bulk
+    ok 10 ttm_bo_fini_basic
+    ok 11 ttm_bo_fini_shared_resv
+    ok 12 ttm_bo_pin_basic
+    ok 13 ttm_bo_pin_unpin_resource
+    ok 14 ttm_bo_multiple_pin_one_unpin
+# ttm_bo: pass:14 fail:0 skip:0 total:14
+# Totals: pass:16 fail:0 skip:0 total:16
+ok 5 ttm_bo
+        ok 1 Buffer object for userspace
+        ok 2 Kernel buffer object
+        ok 3 Shared buffer object
+    ok 1 ttm_bo_init_reserved_sys_man
+        ok 1 Buffer object for userspace
+        ok 2 Kernel buffer object
+        ok 3 Shared buffer object
+    ok 2 ttm_bo_init_reserved_mock_man
+    ok 3 ttm_bo_init_reserved_resv
+        ok 1 Buffer object for userspace
+        ok 2 Kernel buffer object
+        ok 3 Shared buffer object
+    ok 4 ttm_bo_validate_basic
+    ok 5 ttm_bo_validate_invalid_placement
+        ok 1 System manager
+        ok 2 VRAM manager
+    ok 6 ttm_bo_validate_same_placement
+    ok 7 ttm_bo_validate_failed_alloc
+    ok 8 ttm_bo_validate_pinned
+    ok 9 ttm_bo_validate_busy_placement
+        ok 1 Buffer object for userspace
+        ok 2 Kernel buffer object
+        ok 3 Shared buffer object
+    ok 10 ttm_bo_validate_multihop
+        ok 1 Buffer object in system domain, no page vector
+        ok 2 Buffer object in system domain with an existing page vector
+    ok 11 ttm_bo_validate_no_placement_signaled
+        ok 1 Buffer object for userspace
+        ok 2 Kernel buffer object
+        ok 3 Shared buffer object
+    ok 12 ttm_bo_validate_no_placement_not_signaled
+    ok 13 ttm_bo_validate_move_fence_signaled
+        ok 1 Waits for GPU
+        ok 2 Tries to lock straight away
+    ok 14 ttm_bo_validate_move_fence_not_signaled
+    ok 15 ttm_bo_validate_swapout
+    ok 16 ttm_bo_validate_happy_evict
+    ok 17 ttm_bo_validate_all_pinned_evict
+    ok 18 ttm_bo_validate_allowed_only_evict
+    ok 19 ttm_bo_validate_deleted_evict
+    ok 20 ttm_bo_validate_busy_domain_evict
+    ok 21 ttm_bo_validate_evict_gutting
+    ok 22 ttm_bo_validate_recrusive_evict
+# ttm_bo_validate: pass:22 fail:0 skip:0 total:22
+# Totals: pass:35 fail:0 skip:0 total:35
+ok 6 ttm_bo_validate

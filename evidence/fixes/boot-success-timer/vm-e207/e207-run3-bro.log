@@ -1,0 +1,70 @@
+
+=================== [13:21:53Z] the images
+localhost/tgos:pr123-587ee61 1849f02022165734d32374b6f25f5d1474890287a83771d28e7e01908434e06a 2026-12-07 04:43:55 +0000 UTC drop-in: yes
+localhost/tgos:dev-bca03ec 6638d76ae9057e2176a421c81b9b4481596a357ae06d8d03b8279ea49decd1b4 2026-12-07 04:43:55 +0000 UTC drop-in: no
+
+=================== [13:21:54Z] tgos-dev from the snapshot m6-protected-0.1.8, with the lab's rule for registry.tgos.lab:5000/tgos and without its daily timer
+[lab 13:21:55] reverted tgos-dev to m6-protected-0.1.8
+[lab 13:22:55] ssh is up after ~27s
+running
+
+=================== [13:23:00Z] trust configuration in tgos-dev (what a published TGOS image would ship in /etc)
+policy for registry.tgos.lab:5000/tgos: [{"type": "sigstoreSigned", "keyPath": "/etc/pki/containers/tgos-lab-updates.pub", "signedIdentity": {"type": "matchRepository"}}]
+default: [{'type': 'reject'}] | docker catch-all: [{'type': 'insecureAcceptAnything'}]
+Removed '/etc/systemd/system/timers.target.wants/uupd.timer'.
+
+=================== [13:23:02Z] case B's image: localhost/tgos:dev-bca03ec (the control)
+2026/12/16 13:23:02 INFO Not using native diff for overlay, this may cause degraded performance for building images: kernel has CONFIG_OVERLAY_FS_REDIRECT_DIR enabled
+--- registry.tgos.lab:5000/tgos:e207-b serves localhost/tgos:dev-bca03ec: sha256:0f971dff222240b578154bd6a0aa089d724efb65cac832b034ca3aecfeeee799
+  Version: 45.20261207-tgos.0.1.8
+  Digest: sha256:0f971dff222240b578154bd6a0aa089d724efb65cac832b034ca3aecfeeee799
+system: running
+booted: registry.tgos.lab:5000/tgos:e207-b sha256:0f971dff222240b578154bd6a0aa089d724efb65cac832b034ca3aecfeeee799
+ActiveState=active Result=success 
++++ ok: the VM runs localhost/tgos:dev-bca03ec (sha256:0f971dff222240b578154bd6a0aa089d724efb65cac832b034ca3aecfeeee799)
+ls: cannot access '/usr/lib/systemd/user/grub-boot-success.service.d/20-tgos-greenboot.conf': No such file or directory
+/dev/vda3 ext4 ro,relatime,seclabel
++++ ok: B: the running image has no drop-in
+
+=================== [13:33:04Z] case B-ro: boot_success=0, then a login of the lab user that stays 200 s
+--- before: boot_success=1
+user manager: active
+--- greenboot left boot_success=1
+boot_success=0
+/boot for the login: ro,relatime,seclabel
+--- no login for 40 s, so that the lab user's manager stops (logind's UserStopDelaySec is 10 s)
+--- the login (its first lines show that its user manager is new):
+login epoch 1797428025 (13:33:45)
+user manager started: 57877828 us after boot; now: 58.04 s
+timer at login: ActiveState=active LastTrigger=[]
+grubenv at login: boot_success=0
+/boot at login: ro,relatime,seclabel
+after 200 s, at 13:37:05:
+timer: LastTrigger=[Wed 2026-12-16 13:36:30 UTC]
+service: ActiveState=failed
+service: ConditionResult=yes
+service: ConditionTimestamp=Wed 2026-12-16 13:36:30 UTC
+service: Result=exit-code
+service: ExecMainStartTimestamp=Wed 2026-12-16 13:36:30 UTC
+service: ExecMainStatus=1
+/boot after: ro,relatime,seclabel
+--- journalctl --user -u grub-boot-success.service --since @1797428025:
+2026-12-16T13:36:30+00:00 tgos systemd[3246]: Starting grub-boot-success.service - Mark boot as successful...
+2026-12-16T13:36:30+00:00 tgos grub2-set-bootflag[3365]: Creating tmpfile failed: Read-only file system
+2026-12-16T13:36:30+00:00 tgos systemd[3246]: grub-boot-success.service: Main process exited, code=exited, status=1/FAILURE
+2026-12-16T13:36:30+00:00 tgos systemd[3246]: grub-boot-success.service: Failed with result 'exit-code'.
+2026-12-16T13:36:30+00:00 tgos systemd[3246]: Failed to start grub-boot-success.service - Mark boot as successful.
+--- grub2-editenv list:
+boot_success=0
++++ ok: B-ro: at the login the timer was waiting and had not run
++++ ok: B-ro: boot_success=0 when the login began
++++ ok: B-ro: the timer fired during the login
++++ ok: B-ro: the service started (no drop-in)
++++ ok: B-ro: boot_success=0 after the login: with /boot read-only the service could not write it
+boot_success=1
+ro,relatime,seclabel
+--- boot_success set back to 1, /boot read-only again
+
+RESULT: PASS (7 passed, 0 failed)
+[lab 13:37:11] tgos-dev stopped
+##### e207 done 13:37:11

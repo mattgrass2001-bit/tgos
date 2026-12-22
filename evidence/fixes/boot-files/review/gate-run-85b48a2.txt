@@ -1,0 +1,6 @@
+listed: bash exit 0, build continues; stdout: 'GATE-PASSED'; stderr: ''
+initrd changed: bash exit 1, build STOPPED; stdout: '1 entries in /tmp/tmpzwodeilo/boot-files.json; 1 problems'; stderr: 'boot files: tgos 7.9.9-test.fc45.x86_64: vmlinuz ed4442fa88cccba3a9e6a32d21a8f4c56bf5aab184f1fb9aadde8d3a9d04dc27 (Authenticode e451b44e33891cbefa0fc09ce602f3b9'
+unknown variant: bash exit 1, build STOPPED; stdout: ''; stderr: "KeyError: 'deck'"
+list unreadable: bash exit 1, build STOPPED; stdout: '0 entries in /tmp/tmpsursy16u/boot-files.json (unreadable); 2 problems'; stderr: 'boot files: tgos 7.9.9-test.fc45.x86_64: vmlinuz ed4442fa88cccba3a9e6a32d21a8f4c56bf5aab184f1fb9aadde8d3a9d04dc27 (Authenticode e451b44e33891cbefa0fc09ce602f3b9'
+bad entry in list: bash exit 1, build STOPPED; stdout: '1 entries in /tmp/tmpf91nnoix/boot-files.json; 1 problems'; stderr: "boot files: /tmp/tmpf91nnoix/boot-files.json entry 1: 'initrd' must list 1 to 8 files"
+no kernel: bash exit 1, build STOPPED; stdout: '1 entries in /tmp/tmpb3ulvvw2/boot-files.json; 1 problems'; stderr: 'boot files: no /usr/lib/modules/<version>/ with vmlinuz and initramfs.img under /tmp/tmpb3ulvvw2/root'

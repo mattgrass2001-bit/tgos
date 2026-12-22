@@ -399,9 +399,11 @@ def _tgos_runtime(vm: str) -> dict:
             "lockdown": next((w.strip("[]") for w in lines[2].split() if w.startswith("[")), None)}
 
 
-@pytest.mark.parametrize("vm, expected", [("tgos-dev-protected", "met_on_virtual_tpm"), ("tgos-dev-general", "not_met")])
+@pytest.mark.parametrize("vm, expected", [("tgos-dev-protected", "met_on_virtual_tpm"), ("tgos-dev-general", "not_met"),
+                                          ("tgos-0.1.8-protected", "met_on_virtual_tpm"), ("tgos-0.1.8-general", "not_met")])
 def test_e2e_genuine_tgos_image_vectors_keep_their_verdicts(harness, vm, expected):
-    """The real TGOS/Bazzite image (shim 16.1-7 -> GRUB 2.12-83.fc45 -> kernel 7.3.5-ogc3.1.fc45) in the lab VM tgos-dev,
+    """The real TGOS/Bazzite image (shim 16.1-7 -> GRUB 2.12-83.fc45 -> kernel 7.3.5-ogc3.1.fc45 in 0.1.1, 7.3.6-ogc4.1.fc45
+    in 0.1.8) in the lab VM tgos-dev,
     vTPM: the protected boot passes on its measured parameters (no runtime IOMMU facts were captured, so IO-1 says the
     hardware state was not reported), the general boot does not, and both disclose the virtual TPM."""
     if not (seal.VEC / vm / "eventlog.bin").exists():
@@ -420,8 +422,8 @@ def test_e2e_genuine_tgos_image_vectors_keep_their_verdicts(harness, vm, expecte
 
 
 # === kernel section (0.1.8): every fixture of every kernel version is accounted for by the policy =====================
-# test_round4c checks only the FIRST (sorted) fixture of each kind, so installed 0.1.7 systems keep their fixtures. These loop over EVERY kernel
-# and image fixture, so a new kernel (7.3.6) and the new base's keys (0.1.8) are judged by the same policy too.
+# These loop over EVERY kernel and image fixture (test_round4c does too since the 0.1.8 work), so a new kernel (7.3.6) and the new base's keys
+# (0.1.8) are judged by the same policy. tests/test_examined_kernels.py makes sure every kernel of a tested release has its fixtures (D-127).
 FIXK = __import__("pathlib").Path(__file__).resolve().parent / "fixtures" / "kernel"
 EARLY_FIXTURES = sorted(FIXK.glob("early-words-*.tsv"))
 EFFECT_FIXTURES = sorted(FIXK.glob("param-effects-*.tsv"))

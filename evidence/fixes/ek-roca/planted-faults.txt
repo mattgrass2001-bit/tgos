@@ -1,0 +1,12 @@
+CAUGHT EK not tested  (FAILED tests/test_ek_roca_verifier.py::test_an_ek_with_rocas_fingerprint_is_not_trusted)
+CAUGHT AK not tested  (FAILED tests/test_ek_roca_verifier.py::test_an_ak_with_rocas_fingerprint_is_refused)
+CAUGHT EK finding only a warning  (FAILED tests/test_ek_roca_verifier.py::test_an_ek_with_rocas_fingerprint_is_not_trusted)
+CAUGHT certificate's key tested instead of the TPM's EK  (FAILED tests/test_ek_roca_verifier.py::test_the_tpms_own_ek_is_tested_even_when_the_certificate_holds_another_)
+CAUGHT fingerprint never true
+CAUGHT any residue instead of all  (FAILED tests/test_ek_roca_verifier.py::test_control_an_ordinary_rsa_ek_is_trusted)
+CAUGHT one prime dropped  (FAILED tests/test_ek_roca_verifier.py::test_the_fingerprint_is_the_status_tools_fingerprint)
+CAUGHT wrong generator
+CAUGHT modulus read little-endian  (FAILED tests/test_ek_roca_verifier.py::test_an_ek_with_rocas_fingerprint_is_not_trusted)
+CAUGHT ECC keys tested as RSA  (FAILED tests/test_ek_roca_verifier.py::test_only_rsa_keys_are_tested - assert...)
+CAUGHT status tool keeps its own copy, broken
+11 of 11 caught

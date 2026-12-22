@@ -1,0 +1,175 @@
+IDX BOOT ID                          FIRST ENTRY                 LAST ENTRY
+ -2 e9461522a85d44a3827ec81a5d243b0b Wed 2026-12-16 23:24:47 CET Wed 2026-12-16 22:25:21 CET
+ -1 4e1ca80a031f491fa3bb0b15dd09a955 Wed 2026-12-16 23:25:53 CET Wed 2026-12-16 23:26:43 CET
+  0 052e1f1fd8b747f5af88753f778f8204 Thu 2026-12-17 00:26:55 CET Wed 2026-12-16 23:29:47 CET
+
+######## the start e9461522a85d44a3827ec81a5d243b0b
+2026-12-16T23:24:47.947662+01:00 tgos kernel: Linux version 7.3.6-ogc4.1.fc45.x86_64 (root@dfea0beaca9d) (gcc (GCC) 16.2.1 20261029 (Red Hat 16.2.1-3), GNU ld version 2.47.20260726) #1 SMP PREEMPT_DYNAMIC Fri Dec  4 17:51:11 UTC 2026
+2026-12-16T22:25:21.722000+01:00 tgos audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=udisks2 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+## tgos-verity-migrate, e231-probe, tuned, tuned-ppd, greenboot-healthcheck, bazzite-hardware-setup, systemd-user-sessions
+[   10.099709] tgos systemd[1]: Starting tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+[   10.161830] tgos systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[   18.938250] tgos systemd[1]: Started e231-probe.service - E-231 step 10 lab probe: records the start while tgos-verity-migrate runs (lab VM only; removed after the run).
+[   27.061509] tgos bash[2294]: E231PROBE start 1 (tgos.mode=protected) uptime 22.66: begins (records in /var/lib/e231-probe/1-e9461522a85d44a3827ec81a5d243b0b)
+[   29.295253] tgos bash[2294]: E231PROBE start 1 (tgos.mode=protected) uptime 27.41: the migration: active 17.3 post-copy
+## its last 60 lines
+[   18.927473] tgos systemd[1]: Started cardwired.service - Cardwire Daemon.
+[   18.926950] tgos audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=cardwired comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   18.926951] tgos audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=avahi-daemon comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   18.928134] tgos systemd[1]: Started avahi-daemon.service - Avahi mDNS/DNS-SD Stack.
+[   18.935037] tgos systemd[1]: Reached target nss-user-lookup.target - User and Group Name Lookups.
+[   18.934950] tgos audit: BPF prog-id=149 op=LOAD
+[   18.936950] tgos audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=e231-probe comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   18.936951] tgos audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-homed-activate comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   18.943951] tgos audit: BPF prog-id=150 op=LOAD
+[   18.943951] tgos audit: BPF prog-id=151 op=LOAD
+[   18.943950] tgos audit: BPF prog-id=152 op=LOAD
+[   18.935708] tgos systemd[1]: Reached target sshd-keygen.target.
+[   18.967951] tgos audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=bazzite-iwd-migration comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   19.123951] tgos audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=tgos-bootentries comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   19.123950] tgos audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=tgos-bootentries comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   18.937138] tgos systemd[1]: Starting accounts-daemon.service - Accounts Service...
+[   18.938250] tgos systemd[1]: Started e231-probe.service - E-231 step 10 lab probe: records the start while tgos-verity-migrate runs (lab VM only; removed after the run).
+[   18.938366] tgos systemd[1]: modprobe@drm.service - Load Kernel Module drm skipped, unmet condition check ConditionKernelModuleLoaded=!drm
+[   18.938491] tgos systemd[1]: Finished systemd-homed-activate.service - Home Area Activation.
+[   18.946214] tgos systemd[1]: Starting systemd-logind.service - User Login Management...
+[   18.969898] tgos systemd[1]: Finished bazzite-iwd-migration.service - Handle IWD migration.
+[   18.970870] tgos systemd[1]: Starting NetworkManager.service - Network Manager...
+[   19.125107] tgos systemd[1]: tgos-bootentries.service: Deactivated successfully.
+[   19.125309] tgos systemd[1]: Finished tgos-bootentries.service - TGOS: generate the General (developer) mode GRUB entries for the current deployments.
+[   22.634852] tgos flatpak[2273]: system: Added remote fedora to oci+https://registry.fedoraproject.org
+[   24.371043] tgos kernel: EXT4-fs (vda2): re-mounted cc98a7cd-93a7-4b41-839f-e03adf3426db.
+[   27.061509] tgos bash[2294]: E231PROBE start 1 (tgos.mode=protected) uptime 22.66: begins (records in /var/lib/e231-probe/1-e9461522a85d44a3827ec81a5d243b0b)
+[   27.421322] tgos flatpak[2322]: system: Added remote fedora-testing to oci+https://registry.fedoraproject.org#testing
+[   27.454659] tgos systemd[1]: Finished flatpak-add-fedora-repos.service - Add Flathub flatpak repositories. This replaces a service included by Fedora that normally installs their repo..
+[   27.452951] tgos audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=flatpak-add-fedora-repos comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   29.295253] tgos bash[2294]: E231PROBE start 1 (tgos.mode=protected) uptime 27.41: the migration: active 17.3 post-copy
+[   29.765763] tgos systemd[1]: Starting rpm-ostreed.service - rpm-ostree System Management Daemon...
+[   29.980950] tgos audit[2391]: AVC avc:  denied  { mac_admin } for  pid=2391 comm="chcon" capability=33  scontext=system_u:system_r:initrc_t:s0 tcontext=system_u:system_r:initrc_t:s0 tclass=capability2 permissive=0
+[   29.980951] tgos audit: SELINUX_ERR op=setxattr invalid_context="system_u:object_r:invalid_bootcinstall_testlabel_t:s0"
+[   30.221951] tgos audit[2397]: AVC avc:  denied  { mac_admin } for  pid=2397 comm="chcon" capability=33  scontext=system_u:system_r:initrc_t:s0 tcontext=system_u:system_r:initrc_t:s0 tclass=capability2 permissive=0
+[   30.221950] tgos audit: SELINUX_ERR op=setxattr invalid_context="system_u:object_r:invalid_bootcinstall_testlabel_t:s0"
+[   30.227965] tgos rpm-ostree[2390]: Reading config file '/etc/rpm-ostreed.conf'
+[   30.544951] tgos audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=rpm-ostreed comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   30.546134] tgos rpm-ostree[2390]: In idle state; will auto-exit in 61 seconds
+[   30.546225] tgos systemd[1]: Started rpm-ostreed.service - rpm-ostree System Management Daemon.
+[   30.549084] tgos rpm-ostree[2390]: client(id:cli dbus:1.23 unit:e231-probe.service uid:0) added; new total=1
+[   30.907652] tgos rpm-ostree[2390]: client(id:cli dbus:1.23 unit:e231-probe.service uid:0) vanished; remaining=0
+[   30.907665] tgos rpm-ostree[2390]: In idle state; will auto-exit in 60 seconds
+[   35.185565] tgos udisksd[2035]: Error initializing polkit authority: Error initializing authority: Error calling StartServiceByName for org.freedesktop.PolicyKit1: Timeout was reached (g-io-error-quark, 24)
+[   35.183951] tgos audit[2037]: ANOM_ABEND auid=4294967295 uid=0 gid=0 ses=4294967295 subj=system_u:system_r:devicekit_power_t:s0 pid=2037 comm="upowerd" exe="/usr/libexec/upowerd" sig=6 res=1
+[   35.205951] tgos audit: BPF prog-id=153 op=LOAD
+[   35.205951] tgos audit: BPF prog-id=154 op=LOAD
+[   35.205950] tgos audit: BPF prog-id=155 op=LOAD
+[   35.206950] tgos audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-coredump@0-28-2459_8860-0 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   35.185590] tgos upowerd[2037]: failed to get polkit authority: Error initializing authority: Fehler beim Aufruf von StartServiceByName für org.freedesktop.PolicyKit1: Zeitüberschreitung wurde erreicht
+[   35.205620] tgos systemd-coredump[2459]: Process 2037 (upowerd) of user 0 terminated abnormally with signal 6/ABRT, processing...
+[   35.207241] tgos systemd[1]: Created slice system-systemd\x2dcoredump.slice - Slice /system/systemd-coredump.
+[   35.208324] tgos systemd[1]: Started systemd-coredump@0-28-2459_8860-0.service - Process Core Dump (PID 2459/UID 0).
+[   35.392141] tgos systemd[1]: brew-setup.service: Deactivated successfully.
+[   35.392282] tgos systemd[1]: Finished brew-setup.service - Setup Brew.
+[   35.392459] tgos systemd[1]: brew-setup.service: Consumed 510ms CPU time over 25.340s wall clock time, 617.3M memory peak.
+[   35.390951] tgos audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=brew-setup comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   35.390950] tgos audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=brew-setup comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   35.397171] tgos systemd[1]: Started udisks2.service - Disk Manager.
+[   35.395950] tgos audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=udisks2 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+
+######## the start 4e1ca80a031f491fa3bb0b15dd09a955
+2026-12-16T23:25:53.945649+01:00 tgos kernel: Linux version 7.3.6-ogc4.1.fc45.x86_64 (root@dfea0beaca9d) (gcc (GCC) 16.2.1 20261029 (Red Hat 16.2.1-3), GNU ld version 2.47.20260726) #1 SMP PREEMPT_DYNAMIC Fri Dec  4 17:51:11 UTC 2026
+2026-12-16T23:26:43.613045+01:00 tgos systemd-journald[647]: Journal stopped
+## tgos-verity-migrate, e231-probe, tuned, tuned-ppd, greenboot-healthcheck, bazzite-hardware-setup, systemd-user-sessions
+[    7.687714] tgos systemd[1]: Starting tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+[    7.908023] tgos systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[    7.921873] tgos systemd[1]: Started e231-probe.service - E-231 step 10 lab probe: records the start while tgos-verity-migrate runs (lab VM only; removed after the run).
+[    8.032252] tgos bash[2123]: E231PROBE start 2 (tgos.mode=protected) uptime 8.01: begins (records in /var/lib/e231-probe/2-4e1ca80a031f491fa3bb0b15dd09a955)
+[    8.253459] tgos systemd[1]: Starting tuned.service - Dynamic System Tuning Daemon...
+[    8.384880] tgos systemd[1]: Starting greenboot-healthcheck.service - Greenboot Health Checks Runner...
+[    8.557302] tgos greenboot[2555]: none
+[    8.616269] tgos bash[2123]: E231PROBE start 2 (tgos.mode=protected) uptime 8.59: the migration: active 0.9 post-copy
+[    8.699098] tgos greenboot[2539]:  INFO  greenboot::greenboot > Skipping disabled script: 01_repository_dns_check.sh
+[    8.699273] tgos greenboot[2539]:  INFO  greenboot::greenboot > running required check /usr/lib/greenboot/check/required.d/02_watchdog.sh
+[    8.755285] tgos greenboot[2539]:  INFO  greenboot::greenboot > required script /usr/lib/greenboot/check/required.d/02_watchdog.sh success!
+[    8.755372] tgos greenboot[2539]:  INFO  greenboot::greenboot > Skipping disabled script: 01_update_platforms_check.sh
+[    8.755499] tgos greenboot[2539]:  INFO  greenboot            > greenboot health-check passed.
+[    8.755499] tgos greenboot[2539]:  INFO  greenboot::greenboot > running green check /usr/lib/greenboot/green.d/50-tgos-failed-updates
+[    8.809726] tgos greenboot[2539]:  INFO  greenboot::greenboot > green script /usr/lib/greenboot/green.d/50-tgos-failed-updates success!
+[    8.809929] tgos greenboot[2539]:  INFO  greenboot            > Initial /boot mount state: ro
+[    8.809929] tgos greenboot[2539]:  INFO  greenboot            > Remounting /boot as rw for operation
+[    8.956131] tgos greenboot[2539]:  INFO  greenboot::grub      > Set grubenv: boot_success=1
+[    9.094089] tgos greenboot[2539]:  INFO  greenboot::grub      > Clear grubenv: boot_counter
+[    9.094089] tgos greenboot[2539]:  INFO  greenboot            > Restoring /boot mount to ro
+[    9.335962] tgos systemd[1]: Finished greenboot-healthcheck.service - Greenboot Health Checks Runner.
+[   18.264033] tgos bash[2123]: E231PROBE start 2 (tgos.mode=protected) uptime 18.15: reboot now: active 10.2 post-copy
+[   18.271817] tgos systemd[1]: e231-probe.service: Deactivated successfully.
+[   18.271961] tgos systemd[1]: Stopped e231-probe.service - E-231 step 10 lab probe: records the start while tgos-verity-migrate runs (lab VM only; removed after the run).
+[   18.272037] tgos systemd[1]: e231-probe.service: Consumed 574ms CPU time over 10.349s wall clock time, 95.8M memory peak.
+[   18.278721] tgos systemd[1]: greenboot-healthcheck.service: Deactivated successfully.
+[   18.278770] tgos systemd[1]: Stopped greenboot-healthcheck.service - Greenboot Health Checks Runner.
+[   18.286699] tgos systemd[1]: Stopping tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+[   18.291696] tgos systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[   18.291818] tgos systemd[1]: Stopped tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[   18.291899] tgos systemd[1]: tgos-verity-migrate.service: Consumed 1.344s CPU time over 10.604s wall clock time, 500.5M memory peak.
+[   18.313111] tgos systemd[1]: tuned.service: Deactivated successfully.
+[   18.313233] tgos systemd[1]: Stopped tuned.service - Dynamic System Tuning Daemon.
+[   18.313354] tgos systemd[1]: tuned.service: Consumed 350ms CPU time over 10.059s wall clock time, 72.2M memory peak.
+## its last 60 lines
+[   24.538135] tgos systemd[1]: Stopped target local-fs-pre.target - Preparation for Local File Systems.
+[   24.541439] tgos systemd[1]: Stopping lvm2-monitor.service - Monitoring of LVM2 mirrors, snapshots etc. using dmeventd or progress polling...
+[   24.541476] tgos systemd[1]: systemd-tmpfiles-setup-dev.service: Deactivated successfully.
+[   24.542769] tgos systemd[1]: Stopped systemd-tmpfiles-setup-dev.service - Create Static Device Nodes in /dev.
+[   24.541127] tgos audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-tmpfiles-setup-dev comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   24.543014] tgos kernel: audit: type=1131 audit(1797459978.865:366): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-tmpfiles-setup-dev comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   24.543126] tgos audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-tmpfiles-setup-dev-early comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   24.544446] tgos systemd[1]: systemd-tmpfiles-setup-dev-early.service: Deactivated successfully.
+[   24.544482] tgos systemd[1]: Stopped systemd-tmpfiles-setup-dev-early.service - Create Static Device Nodes in /dev gracefully.
+[   24.545186] tgos kernel: audit: type=1131 audit(1797459978.867:367): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-tmpfiles-setup-dev-early comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   24.620319] tgos systemd[1]: lvm2-monitor.service: Deactivated successfully.
+[   24.620467] tgos systemd[1]: Stopped lvm2-monitor.service - Monitoring of LVM2 mirrors, snapshots etc. using dmeventd or progress polling.
+[   24.619127] tgos audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=lvm2-monitor comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   24.621009] tgos kernel: audit: type=1131 audit(1797459978.943:368): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=lvm2-monitor comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   24.621127] tgos audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=tgos-protected-hardening comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   24.621127] tgos audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-reboot comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   24.621127] tgos audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-reboot comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   24.622083] tgos systemd[1]: tgos-protected-hardening.service: Deactivated successfully.
+[   24.622109] tgos systemd[1]: Stopped tgos-protected-hardening.service - TGOS Protected Gaming Mode runtime hardening (IOMMU domain type lock: no CAP_SYS_RAWIO this boot).
+[   24.622174] tgos systemd[1]: Reached target shutdown.target - System Shutdown.
+[   24.622197] tgos systemd[1]: Reached target final.target - Late Shutdown Services.
+[   24.622221] tgos systemd[1]: systemd-reboot.service: Deactivated successfully.
+[   24.622230] tgos systemd[1]: Finished systemd-reboot.service - System Reboot.
+[   24.622261] tgos systemd[1]: Reached target reboot.target - System Reboot.
+[   24.623009] tgos kernel: audit: type=1131 audit(1797459978.945:369): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=tgos-protected-hardening comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   24.623023] tgos kernel: audit: type=1130 audit(1797459978.945:370): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-reboot comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   24.623034] tgos kernel: audit: type=1131 audit(1797459978.945:371): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-reboot comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   24.626775] tgos systemd[1]: Shutting down.
+[   24.627126] tgos audit: BPF prog-id=117 op=UNLOAD
+[   24.627126] tgos audit: BPF prog-id=119 op=UNLOAD
+[   24.627127] tgos audit: BPF prog-id=118 op=UNLOAD
+[   24.627126] tgos audit: BPF prog-id=145 op=UNLOAD
+[   24.627127] tgos audit: BPF prog-id=144 op=UNLOAD
+[   24.629008] tgos kernel: audit: type=1334 audit(1797459978.951:372): prog-id=117 op=UNLOAD
+[   24.629023] tgos kernel: audit: type=1334 audit(1797459978.951:373): prog-id=119 op=UNLOAD
+[   24.629029] tgos kernel: audit: type=1334 audit(1797459978.951:374): prog-id=118 op=UNLOAD
+[   24.628127] tgos audit: BPF prog-id=148 op=UNLOAD
+[   24.628126] tgos audit: BPF prog-id=147 op=UNLOAD
+[   24.628126] tgos audit: BPF prog-id=125 op=UNLOAD
+[   24.628126] tgos audit: BPF prog-id=124 op=UNLOAD
+[   24.628127] tgos audit: BPF prog-id=126 op=UNLOAD
+[   24.628127] tgos audit: BPF prog-id=128 op=UNLOAD
+[   24.628127] tgos audit: BPF prog-id=127 op=UNLOAD
+[   24.629126] tgos audit: BPF prog-id=132 op=UNLOAD
+[   24.629127] tgos audit: BPF prog-id=131 op=UNLOAD
+[   24.629127] tgos audit: BPF prog-id=135 op=UNLOAD
+[   24.629126] tgos audit: BPF prog-id=134 op=UNLOAD
+[   24.629127] tgos audit: BPF prog-id=139 op=UNLOAD
+[   24.629127] tgos audit: BPF prog-id=138 op=UNLOAD
+[   24.630127] tgos audit: BPF prog-id=141 op=UNLOAD
+[   24.630127] tgos audit: BPF prog-id=140 op=UNLOAD
+[   24.667127] tgos audit: BPF prog-id=83 op=UNLOAD
+[   24.669572] tgos systemd[1]: Using hardware watchdog /dev/watchdog0: 'iTCO_wdt', version 2.
+[   24.669605] tgos systemd[1]: Watchdog running with a hardware timeout of 10min.
+[   24.670013] tgos kernel: watchdog: watchdog0: watchdog did not stop!
+[   24.739022] tgos systemd-shutdown[1]: Using hardware watchdog /dev/watchdog0: 'iTCO_wdt', version 2.
+[   25.893464] tgos systemd-shutdown[1]: Watchdog running with a hardware timeout of 10min.
+[   25.893502] tgos systemd-shutdown[1]: Syncing filesystems and block devices.
+[   49.287025] tgos systemd-shutdown[1]: Sending SIGTERM to remaining processes...
+[   49.289172] tgos systemd-journald[647]: Journal stopped

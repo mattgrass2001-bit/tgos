@@ -1,0 +1,16 @@
+CAUGHT: attester-reported counts as bound  FAILED tests/test_verify_result_require.py::test_a_pass_the_tpm_does_not_bind_does_not_satisfy_a_requirement[attester-re
+CAUGHT: basis not read  FAILED tests/test_verify_result_require.py::test_a_pass_the_tpm_does_not_bind_does_not_satisfy_a_requirement[attester-re
+CAUGHT: met on any trust  FAILED tests/test_verify_result_require.py::test_require_met_needs_met_on_a_physical_tpm[met-virtual]
+CAUGHT: met on a virtual TPM  FAILED tests/test_verify_result_require.py::test_require_met_needs_met_on_a_physical_tpm[met_on_virtual_tpm-virtual]
+CAUGHT: a duplicate counts  FAILED tests/test_verify_result_require.py::test_a_required_check_must_be_in_the_result_once[checks2]
+CAUGHT: warn counts as pass  FAILED tests/test_verify_result_require.py::test_a_required_check_must_say_exactly_pass[warn]
+CAUGHT: n/a counts as pass  FAILED tests/test_verify_result_require.py::test_a_required_check_must_say_exactly_pass[n/a]
+CAUGHT: status compared without case  FAILED tests/test_verify_result_require.py::test_a_required_check_must_say_exactly_pass[Pass]
+CAUGHT: requirements not applied  FAILED tests/test_verify_result_require.py::test_a_pass_says_nothing_about_the_tpm_and_the_output_says_so
+CAUGHT: --require-met ignored  FAILED tests/test_verify_result_require.py::test_a_pass_says_nothing_about_the_tpm_and_the_output_says_so
+CAUGHT: ids not checked  FAILED tests/test_verify_result_require.py::test_a_requirement_that_names_no_check_is_unusable_input[]
+CAUGHT: an id prefix is enough  FAILED tests/test_verify_result_require.py::test_a_requirement_that_names_no_check_is_unusable_input[K-10,PM-1]
+CAUGHT: an id compared without case  FAILED tests/test_verify_result_require.py::test_a_required_check_must_be_in_the_result_once[checks7]
+CAUGHT: no note on the TPM (RR-1)  FAILED tests/test_verify_result_require.py::test_a_pass_says_nothing_about_the_tpm_and_the_output_says_so
+CAUGHT: file text not cut (RR-3)  FAILED tests/test_verify_result_require.py::test_text_from_the_file_is_short_in_the_output
+15/15 planted faults caught

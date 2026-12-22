@@ -1,7 +1,8 @@
-# A version that greenboot took back is not loaded again (2026-12-15, UNIT)
+# A version that greenboot took back is not loaded again (2026-12-15, UNIT; seen once in a VM since)
 
 `DEVELOPMENT.md` E-087, decision [D-036](../../../docs/decisions.md#d-036), known issue KI-55. Done in a cloud container without a
-VM, a lab or a TPM, on `dev` at `f4b2576`. Everything here is UNIT, and greenboot's behaviour was read in its source, not seen.
+VM, a lab or a TPM, on `dev` at `f4b2576`. Everything here was UNIT, and greenboot's behaviour was read in its source. Since then case 8 of E-170's lab run showed the way back
+once in a VM (VIRTUAL, below).
 
 **The fault.** greenboot, which Bazzite ships and enables, takes a new version back by itself after it failed its start-up health
 check at four starts (VIRTUAL with 0.1.7, [fallback.txt](../../M5/0.1.7/fallback.txt)). The daily update (`uupd`) follows
@@ -54,10 +55,17 @@ tests, a priority prefix only where stdout is the journal, and no claim about a 
 
 ## Not shown
 
-- A real way back with the program in place: a VM where a new version fails greenboot's check under the same address that the PC
+- *Seen in the lab since (VIRTUAL; the end of this point).* A real way back with the program in place: a VM where a new version fails greenboot's check under the same address that the PC
   follows, then `uupd.service`, then the next start (VIRTUAL). `lab/image-update-test.sh fallback` cannot show it as it is: it
   moves the VM to another tag (`tgos:0.1.7`), and greenboot's way back restores the old tag, so uupd finds nothing to load there.
-- That greenboot's binary in the base logs these words (only the source was read; building greenboot here was not allowed), and
+  Case 8 of [lab/updates-back-test.sh](../../../lab/updates-back-test.sh) (written on 2026-12-15) does it at one address:
+  a third version that fails a lab-only health check, greenboot's way back, TGOS's note, the next daily update and a restart. An
+  independent review found no blocker; its five low points are handled ([review-lab-case8.md](review-lab-case8.md)).
+  `tests/test_failed_updates.py` runs the case with its stand-in and checks the program's words in it. It ran once
+  in the lab on 2026-12-15 (VIRTUAL, E-170's run, [record](../updates-back/README.md#the-lab-run-virtual-2026-12-15)): the
+  version started and failed its check four times, greenboot went back to the older version by itself, TGOS noted it, and the next
+  daily update's reload was removed. One check failed, because the case began from the boot order that case 7 left ([KI-116](../../../docs/known-issues.md)).
+- *Seen in a VM since (VIRTUAL, case 8 of E-170's lab run, greenboot 0.16.6); on a PC not shown:* that greenboot's binary in the base logs these words (only the source was read; building greenboot here was not allowed), and
   that `green.d` runs where it can reach `rpm-ostree status` (D-Bus) during the start.
 - A shutdown or restart while an update is running on the bootc path, when rpm-ostree's service is not running: see below.
   (Corrected on 2026-12-15: this said that `ostree-finalize-staged.service` and the update's stop are not ordered. They are,
@@ -104,8 +112,16 @@ take.
 
 Not shown:
 
-- The order at a real shutdown, in a VM (VIRTUAL).
+- The order at a real shutdown, in a VM (VIRTUAL). *Seen since on the rpm-ostree path (E-202, VIRTUAL, [record](../rpmostree-shutdown/README.md)):
+  at a real shutdown rpm-ostree's service was still running for the removal, and the removal came before ostree's finalization. The
+  wait itself was not exercised (rpm-ostree was idle).*
 - On the bootc path, `bootc upgrade` runs inside the updater and needs no service. If rpm-ostree's service is not running then, and
   starting it during the shutdown is refused (not read), a listed version that bootc loaded just before the shutdown can still
   start once.
+  *Closed on 2026-12-15 by E-173 ([record](../bootc-shutdown/README.md), D-086, UNIT): systemd refuses that start (read in its
+  source), and `after` then asks bootc and has ostree keep the version out of the boot menu.* *At a real shutdown in a VM the lock
+  held, but greenboot then made the version the next start ([KI-116](../../../docs/known-issues.md), open), so it is not closed.*
+  *Fixed on `dev` by E-178 and D-089, and seen to pass in a VM on the bootc path (E-201, VIRTUAL, [record](../updates-back/e201/README.md));
+  on the rpm-ostree path, with a package layered, it held in a VM too, and 0.1.8 without it made the failed version the default again (E-202,
+  [record](../rpmostree-shutdown/README.md)).*
 - A transaction that runs longer than 120 s.

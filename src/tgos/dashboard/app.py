@@ -20,10 +20,12 @@ gi.require_version("Pango", "1.0")
 from gi.repository import Adw, Gdk, Gio, GLib, Graphene, Gtk, Pango  # noqa: E402
 
 from .. import __version__  # noqa: E402
+from .. import games as _games  # noqa: E402
 from . import actions as act  # noqa: E402
+from . import updates as upd  # noqa: E402
 from .model import (BASIS, GATING_TEXT, PROVENANCE, STATUS_LABEL, CheckRow, DashboardModel, build_model,  # noqa: E402
-                    fmt_age, look_again)
-from .sources import ATTEST_RUN, gather, read_root_json, tgos_command  # noqa: E402
+                    lifetime_now, look_again, outdated, source_text)
+from .sources import ATTEST_RUN, gather, read_root_json, root_files, tgos_command  # noqa: E402
 
 APP_ID = "org.tgos.Dashboard"
 # Own symbolic icons (src/tgos/dashboard/icons): identical on GNOME (Adwaita) and KDE (Breeze) icon themes.
@@ -31,8 +33,12 @@ ICON_DIR = Path(__file__).resolve().parent / "icons"
 STATUS_ICON = {"pass": "tgos-status-pass-symbolic", "fail": "tgos-status-fail-symbolic", "warn": "tgos-status-warn-symbolic",
                "unknown": "tgos-status-unknown-symbolic", "n/a": "tgos-status-na-symbolic"}
 STATUS_CSS = {"pass": "success", "fail": "error", "warn": "warning", "unknown": "dim-label", "n/a": "dim-label"}
+WATCH_SECONDS = 10               # between two looks at whether an open window still tells the truth (KI-205)
 PAGES = (("overview", "Overview", "security-high-symbolic"), ("checks", "All checks", "view-list-symbolic"),
-         ("games", "Games", "input-gaming-symbolic"), ("attestation", "Attestation", "network-server-symbolic"))
+         ("games", "Games", "input-gaming-symbolic"), ("updates", "Updates", "tgos-updates-symbolic"),
+         ("attestation", "Attestation", "network-server-symbolic"))
+
+UPDATES_AGAIN = 15               # seconds between two looks at a running update, while the Updates page is on the screen
 
 CSS = """
 .tgos-badge { border-radius: 999px; padding: 1px 8px; font-size: 0.78em; font-weight: 800; letter-spacing: 0.04em; }
@@ -193,7 +199,7 @@ def check_row(r: CheckRow) -> Adw.ActionRow:
     row.add_suffix(status_word(r.status))
     row.add_suffix(basis_badge(r.basis_kind, r.basis_label, BASIS.get(r.basis, ("", "", ""))[2]))
     row.add_suffix(provenance_badge(r.provenance))
-    if r.eac_v2:   # D-009: the verdict's check list, as the view-model resolved it (Epic's list + K-6 + PM-2)
+    if r.eac_v2:   # D-009: the verdict's check list, as the view-model resolved it (Epic's list + K-6 + PM-2 + K-10)
         row.add_suffix(flag_badge("COUNTS IN VERDICT", "tgos-gating", GATING_TEXT))
     return row
 
@@ -209,6 +215,11 @@ class DashboardWindow(Adw.ApplicationWindow):
         self.status_override: dict | None = None
         self.busy = False
         self.built_at: float | None = None
+        self.files: tuple = ()                          # what root's files looked like when the pages were built
+        self.asked_for: tuple | None = None             # the snapshot that this window has already asked root to replace by itself
+        self.updates = upd.UpdatesView()
+        self.updates_reading = self.updates_again = False
+        self.updates_timer = 0
         self.page_content: dict[str, Gtk.Widget] = {}
         w, _, h = (args.size or "1280x900").partition("x")
         self.set_default_size(int(w or 1280), int(h or 900))
@@ -220,6 +231,10 @@ class DashboardWindow(Adw.ApplicationWindow):
 
         header = Adw.HeaderBar()
         self.stack = Adw.ViewStack()
+        # Lay out the page on the screen only. By default the stack takes every page's size, and the Games page, far longer than all
+        # others together, then froze the window at each refresh, button and return to it (E-312).
+        self.stack.set_hhomogeneous(False)
+        self.stack.set_vhomogeneous(False)
         switcher = Adw.ViewSwitcher()
         switcher.set_stack(self.stack)
         switcher.set_policy(Adw.ViewSwitcherPolicy.WIDE)
@@ -271,6 +286,9 @@ class DashboardWindow(Adw.ApplicationWindow):
         self._apply_dark()
         self.reload()
         self.connect("notify::is-active", lambda *_: self.on_return())
+        GLib.timeout_add_seconds(WATCH_SECONDS, self.watch)
+        self.stack.connect("notify::visible-child-name", lambda *_: self.read_updates())
+        self.show_page(getattr(args, "page", None))
 
     # ---- data ---------------------------------------------------------------------------------------------------
     def _apply_dark(self):
@@ -283,6 +301,7 @@ class DashboardWindow(Adw.ApplicationWindow):
         if status_override is not None:
             self.status_override = status_override
         a = self.args
+        self.files = root_files()
         inp = gather(a.status_file, a.games, a.attestation_file, a.attestation_conf,
                      status_override=self.status_override if not a.status_file else None,
                      env_run_dir=getattr(a, "testing_env_run_dir", False), library_home=getattr(a, "library_home", None),
@@ -297,18 +316,90 @@ class DashboardWindow(Adw.ApplicationWindow):
         """Measure again without being asked? Only this machine's own snapshot, if it is missing or stale and the service is there."""
         a, m = self.args, self.model
         return (not a.status_file and not getattr(a, "testing_env_run_dir", False) and not a.no_auto_refresh and m is not None
-                and (m.source.kind == "none" or m.source.stale) and act.unit_installed(act.STATUS_UNIT))
+                and (m.source.kind == "none" or m.source.stale) and act.unit_startable(act.STATUS_UNIT))
 
     def on_return(self):
         """Somebody came back to this window: show the current state, not the one of the time when it was opened. Not behind an open question
         ('Restart into ...?'): the measurement would end the busy state while the confirmed restart still waits for the password."""
-        dialog = self.get_visible_dialog() if hasattr(self, "get_visible_dialog") else None
-        if (self.args.screenshot or self.args.now is not None or dialog is not None
+        if (self.args.screenshot or self.args.now is not None or self.dialog_open()
                 or not look_again(self.is_active(), self.busy, self.built_at, time.time())):
             return
         self.reload()
+        self.read_updates()
         if self.auto_refresh_wanted():
             self.on_refresh(interactive=False)
+
+    def watch(self) -> bool:
+        """Every WATCH_SECONDS, for a window that stays open and in view (KI-205): nothing on it may go on reading as current when it is not.
+        A result that expires, an old snapshot, a new one from root after the PC slept: the pages are built again, each at the place where the
+        reader was. Otherwise only the ages in the text move on. Nothing happens behind an open question, as in on_return."""
+        a, m = self.args, self.model
+        if a.screenshot or a.now is not None or a.status_file or m is None or self.busy or self.dialog_open() or not self.get_mapped():
+            return True
+        now = time.time()
+        if outdated(m, self.built_at, now, root_files() != self.files):
+            places = {name: sw.get_vadjustment().get_value() for name, sw in self.pages.items()}
+            self.reload()
+            GLib.idle_add(self.go_back_to, places)
+            # Once for each snapshot: where polkit says no (another user's session is in front), asking again changes nothing.
+            if self.auto_refresh_wanted() and self.asked_for != self.files:
+                self.asked_for = self.files
+                self.on_refresh(interactive=False)
+        else:
+            self.source_label.set_text(source_text(m.source, now))
+            if self.lifetime_row is not None:
+                self.lifetime_row.set_subtitle(lifetime_now(m.attestation, now))
+        return True
+
+    def go_back_to(self, places: dict[str, float]) -> bool:
+        for name, value in places.items():
+            self.pages[name].get_vadjustment().set_value(value)
+        return False
+
+    def dialog_open(self) -> bool:
+        return hasattr(self, "get_visible_dialog") and self.get_visible_dialog() is not None
+
+    def show_page(self, name: str | None):
+        if name not in self.pages:
+            return
+        if self.stack.get_visible_child_name() == name:
+            self.read_updates()                    # a click on a notice, with the page on the screen already
+        self.stack.set_visible_child_name(name)
+
+    def read_updates(self):
+        """Ask tgos-failed-updates what updates do: each time the Updates page comes into view, on a refresh, after going back, and every
+        UPDATES_AGAIN seconds while an update runs. It takes a moment (rpm-ostree's service may have to start), so the page shows what is
+        known until the answer is there. Never with test data on the other pages: this page is always about this machine."""
+        if self.stack.get_visible_child_name() != "updates":
+            return
+        if self.updates_reading:
+            self.updates_again = True              # the answer on its way may be from before what just changed
+            return
+        a = self.args
+        if a.status_file or getattr(a, "testing_env_run_dir", False):
+            self.updates = upd.unavailable("Showing a status file, not this machine: what updates do here is not read.")
+            self.render_page("updates")
+            return
+        self.updates_reading = True
+
+        def done(res):
+            self.updates_reading = False
+            if self.updates_again:
+                self.updates_again = False
+                self.read_updates()
+                return
+            new = upd.view(res)
+            if new != self.updates:                # the same answer again: keep the keyboard's place on the page
+                self.updates = new
+                self.render_page("updates")
+            if new.updating and not self.updates_timer:
+                self.updates_timer = GLib.timeout_add_seconds(UPDATES_AGAIN, look_again_soon)
+
+        def look_again_soon():
+            self.updates_timer = 0
+            self.read_updates()
+            return False
+        self.run_command(upd.STATUS_COMMAND, done)
 
     def action_state(self, aid: str):
         for x in (self.model.actions if self.model else []):
@@ -329,22 +420,24 @@ class DashboardWindow(Adw.ApplicationWindow):
             st = self.action_state(aid)
             self.lookup_action(name).set_enabled(bool(st and st.enabled) and not self.busy)
         self.refresh_btn.set_sensitive(not self.busy)
-        builders = {"overview": self.build_overview, "checks": self.build_checks, "games": self.build_games,
-                    "attestation": self.build_attestation}
-        for name, builder in builders.items():
-            content = vbox(18)
-            content.set_margin_top(18)
-            content.set_margin_bottom(24)
-            content.set_margin_start(12)
-            content.set_margin_end(12)
-            builder(content)
-            clamp = Adw.Clamp()
-            clamp.set_maximum_size(1160)
-            clamp.set_tightening_threshold(900)
-            clamp.set_child(content)
-            self.pages[name].set_child(clamp)
-            self.page_content[name] = clamp
+        for name in self.pages:
+            self.render_page(name)
         self.refresh_btn.grab_focus()
+
+    def render_page(self, name: str):
+        content = vbox(18)
+        content.set_margin_top(18)
+        content.set_margin_bottom(24)
+        content.set_margin_start(12)
+        content.set_margin_end(12)
+        {"overview": self.build_overview, "checks": self.build_checks, "games": self.build_games,
+         "updates": self.build_updates, "attestation": self.build_attestation}[name](content)
+        clamp = Adw.Clamp()
+        clamp.set_maximum_size(1160)
+        clamp.set_tightening_threshold(900)
+        clamp.set_child(content)
+        self.pages[name].set_child(clamp)
+        self.page_content[name] = clamp
 
     def build_overview(self, box: Gtk.Box):
         m = self.model
@@ -367,15 +460,8 @@ class DashboardWindow(Adw.ApplicationWindow):
         parts.append(label(v.scope, "dim-label", "tgos-section-note"))
         if v.note:
             parts.append(label(v.note, "dim-label", "tgos-section-note"))
-        s = m.source
-        src = f"Source: {s.label}"
-        if s.generated_at_text:
-            src += f" - measured {s.generated_at_text}" + (f" ({fmt_age(s.age_seconds)} ago)" if s.age_seconds is not None else "")
-        if s.path:
-            src += f" - {s.path}"
-        if s.host:
-            src += " - " + ", ".join(f"{k}: {val}" for k, val in s.host.items() if k != "boot_id")
-        parts.append(label(src, "dim-label", "tgos-section-note"))
+        self.source_label = label(source_text(m.source, self.built_at), "dim-label", "tgos-section-note")
+        parts.append(self.source_label)
         box.append(card(*parts, spacing=8, css="tgos-verdict"))
 
         # boot mode
@@ -403,12 +489,14 @@ class DashboardWindow(Adw.ApplicationWindow):
         box.append(card(mode_head, label(f"{md.source_check}: {md.detail}", "tgos-mono"),
                         label(md.explanation, "dim-label", "tgos-section-note"), btns, spacing=8, css="tgos-tile"))
 
-        # this PC's TPM and board (shown only; tgos.status.tpminfo and boardinfo, D-047, D-048)
+        # this PC's TPM, board and Secure Boot certificates (shown only; tgos.status.tpminfo, boardinfo, sbcerts: D-047, D-048, D-080)
         tp, bd = m.tpm, m.board
         box.append(info_card("This PC's TPM", tp.status, tp.text + (f", firmware {tp.firmware}" if tp.firmware else ""), [], tp.notes,
                              tp.note))
         box.append(info_card("This PC's board and BIOS", bd.status, bd.text,
                              [f"Kernel DMA Protection: {bd.dma_protection}"] if bd.dma_protection else [], bd.notes, bd.note))
+        sc = m.secure_boot_certs
+        box.append(info_card("Secure Boot certificates", sc.status, sc.text, sc.lines, sc.notes, sc.note))
 
         # tiles
         fb = Gtk.FlowBox()
@@ -491,7 +579,7 @@ class DashboardWindow(Adw.ApplicationWindow):
         box.append(label(gv.message, "dim-label"))
         for p in gv.problems:
             box.append(label(f"Game list problem: {p}", "warning"))
-        # Your games first: the listed games of this user's libraries (Steam, Heroic, legendary), with the same advice as `tgos games` (tgos.games.advice).
+        # Your games first: the listed games of this user's libraries (Steam and the other launchers), with the same advice as `tgos games` (tgos.games.advice).
         lib = gv.library
         if lib.read:
             # the same colours as the review status below: only a recorded whole match is green
@@ -500,7 +588,10 @@ class DashboardWindow(Adw.ApplicationWindow):
             mine = [gm for gm in gv.items if gm.on_this_pc]
             for gm in mine:
                 via = f" (played through {gm.played_through})" if gm.played_through else ""
-                yours.add(action_row(f"{gm.title}{via}: {gm.advice_headline}", gm.advice, advice_status.get(gm.advice_kind, "unknown")))
+                how = "".join(f" ({x})" for x in (gm.installed_as, "" if gm.whole else _games.NOT_WHOLE) if x)
+                yours.add(action_row(f"{gm.title}{via}{how}: {gm.advice_headline}", gm.advice, advice_status.get(gm.advice_kind, "unknown")))
+            if lib.unsure:
+                yours.add(action_row(_games.UNSURE, "; ".join(lib.unsure), "unknown"))
             if lib.not_listed:
                 yours.add(action_row("Not on TGOS's list", "TGOS has no information about these: " + "; ".join(lib.not_listed)))
             for p in lib.problems:
@@ -514,7 +605,8 @@ class DashboardWindow(Adw.ApplicationWindow):
             g = group(gm.title, f"{gm.publisher} - anti-cheat: {ac}")
             if gm.on_this_pc and gm.played_through:
                 g.set_header_suffix(flag_badge("PLAYED THROUGH A GAME ON THIS PC", "tgos-installed",
-                                               f"Played through {gm.played_through}, which is in your Steam library; this way of playing is not"))
+                                               f"Played through {gm.played_through}, which is in your Steam library. This way of playing has no "
+                                               "Steam app of its own, so TGOS cannot tell whether you use it."))
             elif gm.on_this_pc:
                 g.set_header_suffix(flag_badge("ON THIS PC", "tgos-installed", "Found in your game library"))
             pr = action_row("Platform readiness on this machine", gm.platform.label, gm.platform.status)
@@ -532,6 +624,12 @@ class DashboardWindow(Adw.ApplicationWindow):
             g.add(pub)
             if gm.blocker:
                 g.add(action_row("Blocker", gm.blocker))
+            for t in gm.trust:          # D-096: the publisher's words from the game list, then what tgos status measured here
+                g.add(action_row(f"Publisher on {', '.join(t.signal_names)}: {t.label}",
+                                 f"{t.by}, {t.date}: {t.said} Source: {t.source}"))
+                tr = action_row(f"This PC, for {', '.join(t.signal_names)}", f"{t.this_pc} {t.meaning}", t.this_pc_status)
+                tr.add_suffix(provenance_badge("local"))
+                g.add(tr)
             if not gm.profile:
                 prof = "none"
             elif gm.profile_title and gm.profile_title != gm.profile:
@@ -544,7 +642,58 @@ class DashboardWindow(Adw.ApplicationWindow):
             g.add(action_row("Review", meta))
             box.append(g)
 
+    def build_updates(self, box: Gtk.Box):
+        u = self.updates
+        help_link = Gtk.LinkButton.new_with_label(upd.HELP_URL, "Help page: when something goes wrong")
+        help_link.set_halign(Gtk.Align.START)
+        if u.state != "ok":
+            box.append(card(hbox(10, status_icon("unknown", 22), label(u.message)), css="tgos-tile"))
+            box.append(help_link)
+            return
+
+        def restart_button() -> Gtk.Button:
+            b = Gtk.Button(label="Restart now...")
+            b.set_sensitive(not self.busy)
+            b.connect("clicked", lambda *_: self.on_restart())
+            b.set_halign(Gtk.Align.START)
+            return b
+
+        parts = [vbox(2, label("This PC runs", "tgos-tile-title"), label(u.running, "tgos-verdict-label"))]
+        for text in (u.follows, u.updating_text):
+            if text:
+                parts.append(label(text, "dim-label" if text == u.follows else "heading"))
+        for text in u.news():
+            parts.append(label(text, "heading") if text in (u.not_written, u.ready, u.next_start) else label(text))
+        if u.restart:
+            parts.append(restart_button())
+        if u.daily:
+            parts.append(label(u.daily, "dim-label", "tgos-section-note"))
+        if u.release_url:
+            news = Gtk.LinkButton.new_with_label(u.release_url, "What is new in this version")
+            news.set_halign(Gtk.Align.START)
+            parts.append(news)
+        box.append(card(*parts, spacing=8, css="tgos-verdict"))
+
+        parts = [label("Did something stop working after an update?", "title-4"), label(u.back_text)]
+        if u.back == "possible":
+            b = Gtk.Button(label=f"Go back to TGOS {u.keep}..." if u.back_restart else f"Keep TGOS {u.keep}...")
+            b.set_sensitive(not self.busy)
+            b.connect("clicked", lambda *_: self.on_back())
+            b.set_halign(Gtk.Align.START)
+            parts += [label(upd.KEPT.format(keep=u.keep), "dim-label"), b]
+        box.append(card(*parts, spacing=8, css="tgos-tile"))
+
+        box.append(card(label("If the PC does not reach the desktop after an update", "title-4"), label(upd.NOT_STARTING), help_link,
+                        spacing=8, css="tgos-tile"))
+        g = group("Versions that updates skip on this PC", "Versions that failed to start here, or that you left. A newer version comes as usual.")
+        for text in u.skipped:
+            g.add(action_row(text))
+        if u.skipped_note or not u.skipped:
+            g.add(action_row(u.skipped_note or "None"))
+        box.append(g)
+
     def build_attestation(self, box: Gtk.Box):
+        self.lifetime_row: Adw.ActionRow | None = None  # its countdown goes on in watch()
         m = self.model
         a = m.attestation
         head = hbox(10, status_icon(a.status, 32),
@@ -577,7 +726,8 @@ class DashboardWindow(Adw.ApplicationWindow):
                                  a.status))
                 g.add(action_row("Issued", a.issued_at_text or "unknown"))
                 # PROTO-2: a result is current only within its signed lifetime; none = never current
-                g.add(action_row("Signed lifetime", a.lifetime_text, a.lifetime_status))
+                self.lifetime_row = action_row("Signed lifetime", a.lifetime_text, a.lifetime_status)
+                g.add(self.lifetime_row)
                 g.add(action_row("Describes the current boot?", a.freshness_text,
                                  {True: "pass", False: "warn", None: "unknown"}[a.same_boot]))
                 if a.virtualization_text:   # L1: WARN/FAIL VIRT-1 = virtual; UNKNOWN = the attester's unbound claim
@@ -641,8 +791,10 @@ class DashboardWindow(Adw.ApplicationWindow):
         print(f"[dashboard] running: {' '.join(argv)}", file=sys.stderr, flush=True)
         try:
             launcher = Gio.SubprocessLauncher.new(Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE)
-            if argv[:1] == ["pkexec"]:     # it refuses to run for somebody whose login shell is not in /etc/shells, e.g. Homebrew's zsh (review ENV-1)
+            if argv[:1] == [act.PKEXEC]:   # it refuses to run for somebody whose login shell is not in /etc/shells, e.g. Homebrew's zsh (review ENV-1)
                 launcher.setenv("SHELL", "/usr/bin/bash", True)
+            elif argv[:1] == [upd.PROGRAM]:   # it finds rpm-ostree and systemctl by name: the system's, not ones in the user's PATH
+                launcher.setenv("PATH", "/usr/bin:/usr/sbin", True)
             proc = launcher.spawnv(argv)
         except GLib.Error as exc:
             done(act.CommandResult(argv, None, "", "", exc.message))
@@ -663,14 +815,15 @@ class DashboardWindow(Adw.ApplicationWindow):
     def on_refresh(self, interactive: bool = True, then=None):
         if self.busy:
             return
+        self.read_updates()
         if self.args.status_file:
             self.reload()
             self.toast("Status file reloaded.")
             if then:
                 GLib.timeout_add(500, then)
             return
-        units = act.unit_installed(act.STATUS_UNIT)
-        argv = act.refresh_command(tgos_command(), units, interactive)
+        units = act.unit_startable(act.STATUS_UNIT)
+        argv = act.refresh_command(tgos_command(), units)
         self.set_busy(True)
 
         def done(res):
@@ -690,7 +843,7 @@ class DashboardWindow(Adw.ApplicationWindow):
         st = self.action_state("attest")
         if self.busy or not st or not st.enabled:
             return
-        argv = list(st.command)          # model: systemctl start tgos-attest.service, or the pkexec fallback
+        argv = list(st.command)          # model: pkexec of the trigger (tgos-attest.service), or the pkexec fallback
         if not argv:
             self.alert("Attestation not configured", st.reason)
             return
@@ -740,6 +893,71 @@ class DashboardWindow(Adw.ApplicationWindow):
             d.connect("response", respond)
             d.present()
 
+    def ask(self, heading: str, body: str, yes: str, then, no: str = "Cancel"):
+        """A question whose safe answer is the default; `then` runs only after the button `yes`. One question at a time: a double click
+        on a button asks once."""
+        if self.dialog_open():
+            return
+        modern = hasattr(Adw, "AlertDialog")
+        d = Adw.AlertDialog.new(heading, body) if modern else Adw.MessageDialog.new(self, heading, body)
+        d.add_response("cancel", no)
+        d.add_response("yes", yes)
+        d.set_default_response("cancel")
+        d.set_close_response("cancel")
+        d.connect("response", lambda _d, response: then() if response == "yes" else None)
+        if modern:
+            d.present(self)
+        else:
+            d.present()
+
+    def on_back(self):
+        """Go back from a version that causes trouble, as `ujust tgos-updates back` does. The versions are those of the question; the program
+        looks again as root and changes nothing if they are not the ones it would choose (updates.py)."""
+        u = self.updates
+        if self.busy or u.back != "possible":
+            return
+        heading, body, yes = upd.question(u)
+
+        def go():
+            if self.busy:
+                self.alert("Not now", upd.BUSY)
+                return
+            self.set_busy(True)
+
+            def done(res):
+                out = upd.interpret_back(u, res)
+                self.set_busy(False)
+                self.read_updates()
+                if not out.ok:
+                    self.alert("Nothing was changed" if res.returncode in (126, 127) else "Going back did not finish", out.message)
+                elif u.back_restart:
+                    self.ask("Restart now?", f"{out.message} {upd.SOON.format(keep=u.keep)}\n\nSave your work first.", "Restart now",
+                             self._restart, no="Later")
+                else:
+                    self.toast(out.message)
+            self.run_command(upd.back_command(u), done)
+        self.ask(heading, body, yes, go)
+
+    def on_restart(self):
+        if not self.busy:
+            self.ask("Restart the PC?", f"{self.updates.restart} The PC restarts right away: save your work first.", "Restart now",
+                     self._restart)
+
+    def _restart(self):
+        if self.busy:
+            self.alert("Not now", upd.BUSY)
+            return
+        self.set_busy(True)
+
+        def done(res):
+            out = upd.interpret_restart(res)
+            self.set_busy(False)
+            if out.ok:
+                self.toast(out.message)
+            else:
+                self.alert("Not restarted", out.message)
+        self.run_command(upd.RESTART_COMMAND, done)
+
     def _run_mode(self, target: str):
         argv = act.mode_command(tgos_command(), target, act.mode_helper())
         self.set_busy(True)
@@ -787,6 +1005,10 @@ class DashboardApp(Adw.Application):
         self.args = args
         self.win: DashboardWindow | None = None
         self.connect("activate", self.on_activate)
+        # A second start hands over to the window that is open already (Gio.Application): this carries its --page there.
+        page = Gio.SimpleAction.new("page", GLib.VariantType.new("s"))
+        page.connect("activate", lambda _a, name: self.win.show_page(name.get_string()) if self.win else None)
+        self.add_action(page)
 
     def on_activate(self, _app):
         if self.win is None:
@@ -802,7 +1024,7 @@ class DashboardApp(Adw.Application):
         self.win.present()
         self.win.on_return()                   # started a second time: this window may be old
         then = self.take_screenshots if self.args.screenshot else None
-        auto = self.win.auto_refresh_wanted()
+        auto = self.win.auto_refresh_wanted() and not self.win.dialog_open()   # not behind an open question, as in on_return
         if self.args.refresh or (auto and not self.args.screenshot):
             # Non-interactive: succeeds only where polkit allows it without a password (active local session).
             GLib.timeout_add(300, self.auto_refresh, then)
@@ -831,7 +1053,16 @@ class DashboardApp(Adw.Application):
             name = pages[i]
             self.win.stack.set_visible_child_name(name)
 
+            waited = 0
+
             def shoot():
+                nonlocal waited
+                # Not laid out yet (the Games page takes seconds without a graphics card), or rpm-ostree's answer is not there: called
+                # again after the same time.
+                unready = self.win.page_content[name].get_width() <= 0 or (name == "updates" and self.win.updates_reading)
+                if unready and waited < 60:
+                    waited += 1
+                    return True
                 win_ok = self.win.capture(self.win, out / f"{name}-window.png")
                 full_ok = self.win.capture(self.win.page_content[name], out / f"{name}-full.png")
                 report["pages"][name] = {"window": win_ok, "full": full_ok,
@@ -847,4 +1078,10 @@ class DashboardApp(Adw.Application):
 
 def run(args) -> int:
     app = DashboardApp(args)
+    if getattr(args, "page", None) and not args.screenshot:
+        try:
+            if app.register(None) and app.get_is_remote():
+                app.activate_action("page", GLib.Variant("s", args.page))
+        except GLib.Error as exc:                  # no session bus: this start opens a window of its own, on that page
+            print(f"[dashboard] {exc.message}", file=sys.stderr, flush=True)
     return app.run([sys.argv[0]])

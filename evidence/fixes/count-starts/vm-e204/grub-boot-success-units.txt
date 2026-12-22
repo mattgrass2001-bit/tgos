@@ -1,0 +1,20 @@
+# Fedora's grub-boot-success units in localhost/tgos:dev (bca03ec), read with podman run after E-204's run (cat of the two files, rpm -qf).
+### /usr/lib/systemd/user/grub-boot-success.timer
+[Unit]
+Description=Mark boot as successful after the user session has run 2 minutes
+ConditionUser=!@system
+ConditionVirtualization=!container
+
+[Timer]
+OnActiveSec=2min
+
+[Install]
+WantedBy=timers.target
+### /usr/lib/systemd/user/grub-boot-success.service
+[Unit]
+Description=Mark boot as successful
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/grub2-set-bootflag boot_success
+grub2-tools-2.12-83.fc45.x86_64

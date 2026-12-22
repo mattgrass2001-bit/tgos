@@ -1,0 +1,119 @@
+#!/usr/bin/python3 -I
+"""Give the desktop the same right to the graphics card's memory that the games have, so that its picture does not stand still on a full card.
+
+Why (KI-245, D-206). Bazzite's game boost (`dmemcg-booster`) protects the card's memory for `app.slice`, where games and programs run, and not
+for `session.slice`, where KWin, Xwayland and Plasma run. Since Linux 7.3 a program with that protection pushes memory without it off a full
+card. So a game that fills the card pushes the desktop's pictures out, and amdgpu then often cannot place the next one: the picture stands still.
+
+How. The user unit tgos-desktop-vram.service runs `start` once per login. It waits until the boost has protected `app.slice`, and then writes
+the whole card into `session.slice/dmem.low`, for each card that the kernel lists. This reserves nothing: only what the desktop really uses is
+protected. A value that somebody else has set already is left alone. When the unit stops, `stop` sets the values that `start` wrote back to 0.
+
+To switch it off for one user, in this order: `systemctl --user stop tgos-desktop-vram.service`, then `systemctl --user mask
+tgos-desktop-vram.service`. (`mask --now` hides the unit's stop command first, so the protection would last until the user's systemd ends.)
+To switch it on again: `unmask`, then `start`.
+"""
+import os
+import sys
+import time
+from pathlib import Path
+
+CGROUP = Path("/sys/fs/cgroup")
+OWN = Path("/proc/self/cgroup")
+WAIT = 60          # seconds for the boost to start
+MAX = 2 ** 63      # stands for the kernel's word "max"
+
+
+def fail(text: str) -> SystemExit:
+    return SystemExit(f"tgos-desktop-vram: {text}")
+
+
+def amounts(path: Path) -> dict:
+    """`dmem.*`: one line per card, "drm/0000:03:00.0/vram 17095983104", or "max". Without the file, or without a card, there is nothing."""
+    found = {}
+    try:
+        lines = path.read_text().splitlines()
+    except OSError:
+        return found
+    for line in lines:
+        card, _, value = line.partition(" ")
+        if value == "max" or value.isdecimal():
+            found[card] = MAX if value == "max" else int(value)
+    return found
+
+
+def user_manager() -> Path:
+    """The control group of this user's systemd (user@1000.service); this program runs somewhere below it."""
+    own = OWN.read_text().strip().partition("::")[2]
+    parts = own.strip("/").split("/")
+    for i, name in enumerate(parts):
+        if name.startswith("user@") and name.endswith(".service"):
+            return CGROUP.joinpath(*parts[:i + 1])
+    raise fail(f"not started by a user's systemd (control group {own})")
+
+
+def note() -> Path:
+    """The cards that `start` has written to. systemd makes this folder for the unit and removes it after `stop`."""
+    folder = os.environ.get("RUNTIME_DIRECTORY")
+    if not folder:
+        raise fail("not started by its unit (no RUNTIME_DIRECTORY)")
+    return Path(folder) / "cards"
+
+
+def write(low: Path, card: str, value: int) -> None:
+    try:
+        low.write_text(f"{card} {value}\n")
+    except OSError as e:
+        raise fail(f"cannot set {low} for {card}: {e.strerror}")
+    if amounts(low).get(card) != value:
+        raise fail(f"the kernel did not take {value} for {card}")
+
+
+def start(base: Path) -> int:
+    low = base / "session.slice/dmem.low"
+    cards = amounts(CGROUP / "dmem.capacity")
+    if not cards:
+        print("The kernel lists no graphics card whose memory it can protect. Nothing to do.")
+        return 0
+    end = time.monotonic() + WAIT
+    while not (any(amounts(base / "app.slice/dmem.low").values()) and low.exists()):
+        if time.monotonic() > end:
+            print(f"After {WAIT} seconds the game boost protects no memory, so games have no right that the desktop lacks. Nothing changed.")
+            return 0
+        time.sleep(1)
+    now = amounts(low)
+    for card, size in cards.items():
+        if now.get(card):
+            print(f"{card}: the desktop is protected already. Left as it is.")
+        else:
+            with note().open("a") as f:
+                f.write(card + "\n")
+            write(low, card, size)
+            print(f"{card}: the desktop's memory is now as protected as the games' memory.")
+    return 0
+
+
+def stop(base: Path) -> int:
+    """Back to 0 where start() wrote, unless somebody has changed the value since. It also runs when start() failed or was ended."""
+    low = base / "session.slice/dmem.low"
+    try:
+        written = dict.fromkeys(note().read_text().split())
+    except FileNotFoundError:
+        return 0
+    now, cards = amounts(low), amounts(CGROUP / "dmem.capacity")
+    for card in written:
+        if now.get(card) == cards.get(card, 0) != 0:
+            write(low, card, 0)
+            print(f"{card}: the desktop's memory is no longer protected.")
+    return 0
+
+
+def main(argv: list) -> int:
+    if argv[1:] not in (["start"], ["stop"]):
+        print("usage: tgos-desktop-vram start|stop (run by the user unit tgos-desktop-vram.service)", file=sys.stderr)
+        return 2
+    return (start if argv[1] == "start" else stop)(user_manager())
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

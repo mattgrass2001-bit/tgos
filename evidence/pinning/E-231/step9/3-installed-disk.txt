@@ -1,0 +1,20 @@
+## repository config
+[core]
+repo_version=1
+mode=bare
+
+[sysroot]
+bootloader=none
+bootprefix=true
+readonly=true
+
+[remote "default"]
+url=/run/install/repo/container
+## deployments
+9625af2768605b05f413b43cec61bb57ab25a1d958beacfb5b7e97a9f205e8d7.0
+repo/config: ENODATA
+every regular object, by kind: {'.file': {'ENODATA': 172207}, '.dirmeta': {'ENODATA': 90}, '.dirtree': {'ENODATA': 50621}, '.commit': {'ENODATA': 259}}; symlinks: 17477
+deploy/9625af2768605b05f413b43cec61bb57ab25a1d958beacfb5b7e97a9f205e8d7.0/.ostree.cfs: ENODATA, sha256 c7268343576567c2a2dc9eaf1a842601094dd3ca8d083049e4a3bbeafc3b94ed, 56356864 bytes
+[origin]
+container-image-reference=ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable
+.ostree.cfs: step 9 (ISO install) c7268343576567c2a2dc9eaf1a842601094dd3ca8d083049e4a3bbeafc3b94ed, step 8b (update) c7268343576567c2a2dc9eaf1a842601094dd3ca8d083049e4a3bbeafc3b94ed: same

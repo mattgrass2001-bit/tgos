@@ -24,6 +24,8 @@ from tgosbench import report, stats  # noqa: E402
 from tgosbench.scan import scan_serial  # noqa: E402
 import gen_game_matrix as ggm  # noqa: E402
 import latency  # noqa: E402
+import steam_news as sn  # noqa: E402
+import valve_compat as vc  # noqa: E402
 
 
 # ------------------------------------------------------------------------------------------------ statistics
@@ -147,6 +149,25 @@ def test_dashboard_profile_contract():
     (lambda g: g["reports"][0].update(evidence="README.md"), "a report needs"),
     (lambda g: g["reports"][0].update(evidence="../../../etc/hostname"), "a report needs"),
     (lambda g: g.update(reports=5), "reports must be a list"),
+    # trust_signals (E-107): what a publisher said about Secure Boot, a TPM or attestation, with its source
+    (lambda g: g.update(trust_signals=[]), "trust_signals must be a non-empty list"),
+    (lambda g: g.update(trust_signals="Secure Boot"), "trust_signals must be a non-empty list"),
+    (lambda g: g["trust_signals"][0].update(kind="wanted"), "a trust_signals entry needs"),
+    (lambda g: g["trust_signals"][0].update(kind=["required_on_linux"]), "a trust_signals entry needs"),
+    (lambda g: g["trust_signals"][0].update(signals=[["tpm"]]), "a trust_signals entry needs"),
+    (lambda g: g["trust_signals"][0].update(signals=["hvci"]), "a trust_signals entry needs"),
+    (lambda g: g["trust_signals"][0].update(signals=[]), "a trust_signals entry needs"),
+    (lambda g: g["trust_signals"][0].update(signals="tpm"), "a trust_signals entry needs"),
+    (lambda g: g["trust_signals"][0].update(signals=["tpm", "tpm"]), "a trust_signals entry needs"),
+    (lambda g: g["trust_signals"][0].update(said=" "), "a trust_signals entry needs"),
+    (lambda g: g["trust_signals"][0].pop("by"), "a trust_signals entry needs"),
+    (lambda g: g["trust_signals"][0].update(date="2026"), "a trust_signals entry needs"),
+    (lambda g: g["trust_signals"][0].update(source="evidence/sources/x.md"), "a trust_signals entry needs"),
+    (lambda g: g.update(trust_signals=["Epic said so"]), "a trust_signals entry needs"),
+    (lambda g: g["trust_signals"][0].update(rows=["EAC-99"]), "trust_signals rows must be rows"),
+    (lambda g: g["trust_signals"][0].update(rows="EAC-2"), "trust_signals rows must be rows"),
+    (lambda g: g["trust_signals"][0].update(rows=[["EAC-2"]]), "trust_signals rows must be rows"),
+    (lambda g: g.update(profile=None), "required_on_linux needs the profile"),
 ])
 def test_validation_rejects_bad_entries(mutate, needle):
     doc = load_games()
@@ -199,6 +220,45 @@ def test_reports_are_shown_apart_and_change_nothing():
     # no row in "Run on TGOS", no count, no status, no blocker text of another title.
     without = md.replace(section, "").replace("What people reported without a record of the run ([below](#reported-not-recorded)) counts for nothing here. ", "")
     assert without == md_bare
+
+
+def test_trust_signals_are_shown_apart_and_change_nothing():
+    """E-107: what publishers said about Secure Boot, a TPM or attestation is listed in its own section. Like a report, a
+    statement adds that section and one sentence of the header, and changes no count, status or blocker."""
+    doc = load_games()
+    named = {g["id"]: g for g in doc["games"] if g.get("trust_signals")}
+    # the three titles whose publishers said that Linux cannot prove the PC's state (requirements-matrix.md VAN-1 and EA-2)
+    said_missing = {i for i, g in named.items() if any(t["kind"] == "said_missing_on_linux" for t in g["trust_signals"])}
+    assert said_missing == {"valorant", "league-of-legends", "apex-legends"}
+    assert {"battlefield-6", "call-of-duty-black-ops-7", "counter-strike-2-faceit", "delta-force"} <= set(named)
+    # every row named exists in the requirements matrix, and only a title with a Linux path can have a Linux requirement
+    rows = ggm.requirement_rows()
+    assert rows and all(r in rows for g in named.values() for t in g["trust_signals"] for r in t.get("rows") or [])
+    assert all(g["profile"] for g in named.values() for t in g["trust_signals"] if t["kind"] == "required_on_linux")
+    md = ggm.render(doc, None, "data/games/games.yaml")
+    head = "## Where a publisher names Secure Boot, TPM or attestation"
+    section = md[md.index(head):md.index("## Blockers and sources")]
+    for g in named.values():
+        for t in g["trust_signals"]:
+            assert f"| {g['title']} | {ggm.STATUSES[g['status']][0]} | {ggm.TRUST_KINDS[t['kind']][0]} |" in section
+            assert f"]({t['source']}) |" in section and f"{t['date']}]" in section
+    sentence = ggm.trust_sentence(doc["games"])
+    assert sentence.startswith(f"For {len(named)} titles ") and "for 3 of them" in sentence and sentence in md
+    assert "attestation" in named["apex-legends"]["trust_signals"][0]["said"]   # EA never named it: the entry says the reading is ours
+    bare = copy.deepcopy(doc)
+    for g in bare["games"]:
+        g.pop("trust_signals", None)
+    md_bare = ggm.render(bare, None, "data/games/games.yaml")
+    assert head not in md_bare and "where-a-publisher-names" not in md_bare
+    assert md.replace(section, "").replace(sentence, "") == md_bare
+
+
+def test_tgos_games_names_the_kinds_and_signals_as_the_matrix_does():
+    """`tgos games` and the dashboard (src/tgos/games.py) show trust_signals with the matrix's labels (D-096)."""
+    sys.path.insert(0, str(REPO / "src"))
+    from tgos import games as G
+    assert G.TRUST_KINDS == {k: v[0] for k, v in ggm.TRUST_KINDS.items()}
+    assert G.TRUST_SIGNALS == dict(ggm.TRUST_SIGNALS)
 
 
 def test_blocked_titles_have_no_linux_profile():
@@ -401,3 +461,195 @@ def test_the_banner_names_the_fully_verified_titles_and_says_so_when_there_are_n
             g["status"] = "platform_requirements_satisfied"
     md = ggm.render(none, None, "data/games/games.yaml")
     assert "> **Nothing here is fully verified.** No title has a recorded whole match on TGOS." in md and "fully verified:" not in md
+
+
+# ------------------------------------------------------------------------------------------------ Valve's reports and SteamOS-only titles
+def valve_report(appid=1, steamos="playable", deck="verified", tokens=(), fetched="2026-12-22T00:00:00+00:00"):
+    return {"fetched_utc": fetched, "summary": {"appid": appid, "name": "x", "steamos": {"category": steamos, "tokens": list(tokens)},
+                                                "deck": {"category": deck, "tokens": []}, "machine": {"category": deck, "tokens": []}}}
+
+
+def listed(**kw):
+    return {"id": "x", "steam_appid": 1, "status": "platform_requirements_satisfied", "valve": {"steamos": "playable", "deck": "verified"}, **kw}
+
+
+def newest(**kw):
+    r = valve_report(**kw)
+    return {1: {"path": "evidence/x/valve/valve-1.json", "fetched": r["fetched_utc"], "summary": r["summary"]}}
+
+
+def test_every_steam_title_repeats_its_newest_saved_valve_report():
+    raw = ggm.raw_reports()
+    games = [g for g in load_games()["games"] if g.get("steam_appid")]
+    assert len(games) > 100 and all(ggm.validate_valve(g, g["id"], raw) == [] for g in games)
+
+
+@pytest.mark.parametrize("game, report, needle", [
+    (listed(), {"deck": "playable"}, "valve.deck is 'verified'"),
+    (listed(), {"steamos": "unsupported", "tokens": ["UnsupportedAntiCheat_Other"]}, "valve.token is None"),
+    (listed(valve={"steamos": "unsupported", "deck": "verified"}), {"steamos": "unsupported"}, "rates it unsupported on SteamOS (D-151)"),
+    (listed(valve={"steamos": "unknown", "deck": "verified"}), {"steamos": "unknown"}, "rates it unknown on SteamOS (D-151)"),
+    (listed(steam_appid=2), {}, "no saved Valve report for app 2"),
+    (listed(valve={"steamos": "playable", "deck": "verified", "token": "SteamOSDoesNotSupport"}), {}, "valve.token is 'SteamOSDoesNotSupport'"),
+    (listed(steam_appid=[1]), {}, "steam_appid must be"), (listed(steam_appid=0), {}, "steam_appid must be"), (listed(valve=["playable"]), {}, "valve a mapping"),
+    # a title on Steam cannot leave the comparison by losing its number or taking another title's
+    (listed(steam_appid=None, valve=None, sources=["https://store.steampowered.com/app/1/"]), {}, "the sources name Steam app 1, steam_appid is None"),
+    (listed(sources=["https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=22&l=english"]), {}, "name Steam app 22, steam_appid is 1"),
+])
+def test_a_rating_that_changed_is_named(game, report, needle):
+    assert ggm.validate_valve(listed(), "x", newest()) == []
+    errs = ggm.validate_valve(game, "x", newest(**report))
+    assert any(needle in e for e in errs), errs
+    # an entry that claims no path is not held to a rating of Playable
+    assert ggm.validate_valve(listed(status="not_tested", valve={"steamos": "unknown", "deck": "unknown"}), "x", newest(steamos="unknown", deck="unknown")) == []
+
+
+def test_the_report_fetched_last_counts_whatever_folder_it_is_in(tmp_path):
+    for folder, fetched, deck in (("zz-old/valve", "2026-12-01T10:00:00+00:00", "verified"), ("M7/sources/valve", "2026-12-20T10:00:00+00:00", "playable"),
+                                  ("aa/valve", "2026-12-19T10:00:00+00:00", "unsupported")):
+        d = tmp_path / "evidence" / folder
+        d.mkdir(parents=True)
+        (d / "valve-1.json").write_text(json.dumps(valve_report(fetched=fetched, deck=deck)))
+    r = ggm.raw_reports(tmp_path)[1]
+    assert r["summary"]["deck"]["category"] == "playable" and r["path"] == "evidence/M7/sources/valve/valve-1.json"
+    (tmp_path / "evidence/aa/valve/valve-2.json").write_text("{}")
+    with pytest.raises(SystemExit, match="valve-2.json: not a report"):
+        ggm.raw_reports(tmp_path)
+
+
+def test_steamos_only_titles_are_pending_and_have_their_own_section():
+    doc = load_games()
+    only = [g for g in doc["games"] if g.get("steamos_only")]
+    assert {g["id"] for g in only} == {"mecha-break", "infinity-nikki", "wuthering-waves", "neverness-to-everness"}
+    md = ggm.render(doc, None, "x")
+    section = md.split("## Only on Valve's SteamOS")[1].split("\n## ")[0]
+    assert all(f"| {g['title']} |" in section and g["steamos_only"]["source"] in section for g in only)
+    assert "TGOS does not ship, set or recommend that" in section and md.count("** (SteamOS only) |") == len(only)
+    bare = {**doc, "games": [g for g in doc["games"] if not g.get("steamos_only")]}
+    assert "## Only on Valve's SteamOS" not in ggm.render(bare, None, "x")
+    good = only[0]
+    assert ggm.validate_steamos_only(good, "x") == []
+    for change in ({"status": "platform_requirements_satisfied"}, {"profile": None}, {"steamos_only": {}}, {"steamos_only": "yes"},
+                   *({"steamos_only": {**good["steamos_only"], k: v}} for k, v in (("seen", ""), ("by", None), ("date", "2026"), ("source", "gol"), ("source", "https://"),
+                                                                                 ("source", "https://x.org/a b"), ("source", "https://x.org/a|b")))):
+        assert ggm.validate_steamos_only({**good, **change}, "x"), change
+
+
+@pytest.mark.parametrize("title, change, needle", [
+    ("elden-ring", {"valve": {"steamos": "verified", "deck": "verified"}}, "valve.steamos is 'verified'"),
+    ("mecha-break", {"steamos_only": {}}, "steamos_only needs"),
+    ("elden-ring", {"steamos_onyl": {}}, "unknown field 'steamos_onyl'"),
+    ("elden-ring", {"aliases": "ER"}, "aliases must be a non-empty list"), ("elden-ring", {"aliases": [2]}, "aliases must be a non-empty list"),
+    ("elden-ring", {"aliases": ["cs2"]}, "the alias "),
+])
+def test_the_whole_list_is_refused_for_one_wrong_field(title, change, needle):
+    """The checks above run from validate(), which the generator and its --check run."""
+    doc = load_games()
+    assert ggm.validate(doc) == []
+    doc["games"] = [{**g, **change} if g["id"] == title else g for g in doc["games"]]
+    errs = ggm.validate(doc)
+    assert len(errs) == 1 and needle in errs[0], errs
+
+
+def test_valve_compat_takes_the_lists_app_ids_and_its_own(tmp_path, monkeypatch, capsys):
+    (tmp_path / "games.yaml").write_text("games: [{id: a, steam_appid: 11}, {id: b}, {id: c, steam_appid: 12}]\n")
+    monkeypatch.setattr(vc, "fetch", lambda url: {"results": {"steamos_resolved_category": 2}} if "compatibility" in url else {})
+    monkeypatch.setattr(vc, "anticheat_disclosure", lambda appid: [])
+    monkeypatch.setattr(vc.time, "sleep", lambda s: None)
+    monkeypatch.setattr(sys, "argv", ["valve_compat.py", "--out", str(tmp_path / "out"), "--games", str(tmp_path / "games.yaml"), "13", "11"])
+    assert vc.main() == 0
+    assert sorted(p.name for p in (tmp_path / "out").iterdir()) == ["valve-11.json", "valve-12.json", "valve-13.json"]
+    monkeypatch.setattr(sys, "argv", ["valve_compat.py", "--out", str(tmp_path / "out")])
+    with pytest.raises(SystemExit) as e:
+        vc.main()
+    assert e.value.code == 2 and "name app ids or --games" in capsys.readouterr().err
+
+
+# ------------------------------------------------------------------------------------------------ Steam announcements
+def item(contents, gid="7", title="Update", day="2026-12-09"):
+    stamp = int(dt.datetime.fromisoformat(day + "T23:30:00+00:00").timestamp())
+    return {"gid": gid, "title": title, "date": stamp, "url": f"https://example.org/{gid}", "contents": contents}
+
+
+def test_announcements_are_read_without_steams_markup():
+    text = ('[p]We\u2019re moving to [b]Easy Anti-Cheat[/b] , [url="https://x.org/a"]today[/url].[/p][list][*]One[/*][/list] [Warzone] '
+            '[img src="{STEAM_CLAN_IMAGE}/1/a.jpg"][/img][p]Proton is supported.[/p] {STEAM_CLAN_IMAGE}/2/b.png &amp; more<br>end')
+    assert sn.plain(text) == "We're moving to Easy Anti-Cheat, today. One [Warzone] Proton is supported. & more end"
+
+
+def test_scan_finds_the_words_and_stops_at_the_day():
+    items = [item("Bug fixes.", "1"), item("[b]Linux[/b] is not supported", "2", day="2026-12-08"), item("Steam Deck", "3", day="2026-11-30")]
+    assert [h["gid"] for h in sn.scan(items)] == ["2", "3"]
+    assert [(h["gid"], h["date"]) for h in sn.scan(items, since=dt.date(2026, 12, 8))] == [("2", "2026-12-08")]
+    assert [h["gid"] for h in sn.scan(items, "bug")] == ["1"]
+    long = item("linux " + "x " * 500 + "linux linux", "4")
+    assert sn.scan([long])[0]["matches"] == 2 and len(sn.scan([long])[0]["context"][0]) < 250
+
+
+@pytest.mark.parametrize("change, needle", [
+    ({}, None), ({"quotes": ["Linux is supported"]}, "not in the announcement"), ({"quotes": []}, "quotes nothing"), ({"quotes": [" "]}, "not in"),
+    ({"date": "2026-12-10"}, "dated 2026-12-09"), ({"title": "Other"}, "titled 'Update'"), ({"gid": "8"}, "no such announcement")])
+def test_a_quote_must_stand_in_its_announcement(change, needle):
+    q = {"appid": 5, "gid": "7", "title": "Update", "date": "2026-12-09", "url": "u", "quotes": ["Linux isn't supported"], **change}
+    errs = sn.check_quotes([q], {5: [item("[p]Linux isn\u2019t [i]supported[/i][/p]")]})
+    assert (errs == []) if needle is None else (len(errs) == 1 and needle in errs[0]), errs
+
+
+GOOD_QUOTE = {"appid": 5, "gid": "7", "title": "Update", "date": "2026-12-09", "url": "https://example.org/7", "quotes": ["Linux isn't supported"]}
+
+
+@pytest.mark.parametrize("record, needle", [
+    ([GOOD_QUOTE], None), ([], "non-empty list"), ({}, "non-empty list"), (["x"], "announcement 1"), ([{**GOOD_QUOTE, "quotes": "Linux isn't"}], "quotes must be"),
+    ([{**GOOD_QUOTE, "quotes": ["L"]}], "quotes must be"), ([{**GOOD_QUOTE, "quotes": []}], "quotes must be"), ([{**GOOD_QUOTE, "url": "https://example.org/8"}], "ends with the gid"),
+    ([{**GOOD_QUOTE, "appid": None}], "needs appid"), ([{**GOOD_QUOTE, "date": "9 Dec"}], "date must be")])
+def test_a_record_that_says_nothing_does_not_pass_as_checked(record, needle):
+    errs = sn.record_problems(record)
+    assert (errs == []) if needle is None else (errs and needle in errs[0]), errs
+
+
+def test_steam_news_exit_codes_and_the_day_it_asks_for(tmp_path, monkeypatch, capsys):
+    asked = []
+
+    def fake(appid, count=sn.COUNT, until=None):
+        asked.append((appid, until))
+        return [item("[p]Linux isn't supported[/p]\x1b[31m linux", title="Update")]
+    monkeypatch.setattr(sn, "fetch", fake)
+    p = tmp_path / "q.json"
+
+    def check(record):
+        p.write_text(record if isinstance(record, str) else json.dumps(record))
+        return sn.main(["check", str(p)])
+    assert check([GOOD_QUOTE]) == 0 and asked == [(5, dt.date(2026, 12, 9))]
+    assert capsys.readouterr().out == "OK: 1 quotes stand in 1 announcements\n"
+    assert check([{**GOOD_QUOTE, "quotes": ["Linux is supported\x1b[31m"]}]) == 1 and check([]) == 1
+    cap = capsys.readouterr()
+    assert "not in the announcement" in cap.err and "OK" not in cap.out and "\x1b" not in cap.err
+    assert sn.main(["scan", "5"]) == 0
+    out = capsys.readouterr().out
+    assert "Linux isn't supported" in out and "\x1b" not in out
+    for bad in (lambda: check("{"), lambda: sn.main(["check", str(tmp_path / "none")]), lambda: sn.main(["scan", "5", "--match", "("]), lambda: sn.main(["scan"])):
+        with pytest.raises(SystemExit) as e:
+            bad()
+        assert e.value.code == 2
+
+
+def test_an_old_announcement_is_asked_for_by_its_day(monkeypatch):
+    urls = []
+
+    class Answer:
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def read(self): return b'{"appnews": {"newsitems": [{"gid": "1"}, "x"]}}'
+    monkeypatch.setattr(sn.urllib.request, "urlopen", lambda req, timeout: urls.append(req.full_url) or Answer())
+    assert sn.fetch(5) == [{"gid": "1"}] and "enddate" not in urls[0]
+    sn.fetch(5, until=dt.date(2026, 12, 9))
+    assert urls[1].endswith("&enddate=1796860800")            # 2026-12-10 00:00 UTC: the whole day counts
+
+
+def test_the_list_cites_only_announcements_whose_words_are_on_record():
+    """A Steam announcement that data/games/games.yaml cites since 2026-12-22 has its checked words in a steam-announcements.json."""
+    record = {q["url"]: q for p in sorted((REPO / "evidence").glob("*/steam-announcements.json")) for q in json.loads(p.read_text(encoding="utf-8"))}
+    assert record and all(q["quotes"] and q["url"].endswith("/" + q["gid"]) for q in record.values())
+    cited = {s for g in load_games()["games"] for s in [*g["sources"], *(t["source"] for t in g.get("trust_signals") or [])]
+             if "/steam_community_announcements/" in s}
+    assert len(cited) > 20 and cited <= set(record), cited - set(record)

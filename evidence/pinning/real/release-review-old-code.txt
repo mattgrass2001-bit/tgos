@@ -1,0 +1,50 @@
+# the tests after the release thread's review (B1, B2), run on PR 167's first head 3b886e6, 2026-12-16
+## tests/test_pin_initrd_scripts.py
+27 failed, 7 passed in 0.30s
+FAILED tests/test_pin_initrd_scripts.py::test_each_barrier_runs_on_protected_starts_only_and_forces_measuring[tgos-pcrphase-initrd.conf-]
+FAILED tests/test_pin_initrd_scripts.py::test_each_barrier_runs_on_protected_starts_only_and_forces_measuring[tgos-protected.conf-0]
+FAILED tests/test_pin_initrd_scripts.py::test_each_barrier_runs_on_protected_starts_only_and_forces_measuring[tgos-protected.conf-1]
+FAILED tests/test_pin_initrd_scripts.py::test_elsewhere_the_cap_is_tried_and_its_failure_ignored[rhgb quiet systemd.tpm2_measured_os=1-True]
+FAILED tests/test_pin_initrd_scripts.py::test_nothing_in_the_image_switches_systemds_measured_os_mode_on
+FAILED tests/test_pin_initrd_scripts.py::test_on_a_line_that_names_the_protected_word_with_a_tpm_the_cap_must_work["tgos.mode=protected"]
+FAILED tests/test_pin_initrd_scripts.py::test_on_a_line_that_names_the_protected_word_with_a_tpm_the_cap_must_work[rhgb quiet tgos.mode=protected lockdown=integrity]
+FAILED tests/test_pin_initrd_scripts.py::test_on_a_line_that_names_the_protected_word_with_a_tpm_the_cap_must_work[rhgb quiet\ntgos.mode=protected]
+FAILED tests/test_pin_initrd_scripts.py::test_on_a_line_that_names_the_protected_word_with_a_tpm_the_cap_must_work[tgos.mode=protected]
+FAILED tests/test_pin_initrd_scripts.py::test_on_a_line_that_names_the_protected_word_with_a_tpm_the_cap_must_work[tgos.mode=protectedx]
+FAILED tests/test_pin_initrd_scripts.py::test_on_a_line_that_names_the_protected_word_with_a_tpm_the_cap_must_work[x="y tgos.mode=protected"]
+FAILED tests/test_pin_initrd_scripts.py::test_the_cap_forces_systemds_measuring[False]
+FAILED tests/test_pin_initrd_scripts.py::test_the_cap_forces_systemds_measuring[True]
+FAILED tests/test_pin_initrd_scripts.py::test_the_cap_is_strict_wherever_k11_can_pass["tgos.mode=protected"]
+FAILED tests/test_pin_initrd_scripts.py::test_the_cap_is_strict_wherever_k11_can_pass[rhgb tgos.mode=protected quiet]
+FAILED tests/test_pin_initrd_scripts.py::test_the_cap_is_strict_wherever_k11_can_pass[tgos.mode=protected systemd.tpm2_measured_os=0]
+FAILED tests/test_pin_initrd_scripts.py::test_the_cap_is_strict_wherever_k11_can_pass[tgos.mode=protected]
+FAILED tests/test_pin_initrd_scripts.py::test_the_cap_is_strict_wherever_k11_can_pass[x=1\ttgos.mode=protected]
+FAILED tests/test_pin_initrd_scripts.py::test_the_initrd_asks_for_verity_only_when_lsattr_shows_it[---------------------- {cfs}-0-False]
+FAILED tests/test_pin_initrd_scripts.py::test_the_initrd_asks_for_verity_only_when_lsattr_shows_it[-----------------------e----V----- {cfs}-0-True]
+FAILED tests/test_pin_initrd_scripts.py::test_the_initrd_asks_for_verity_only_when_lsattr_shows_it[--------------------V- {cfs}-0-True]
+FAILED tests/test_pin_initrd_scripts.py::test_the_initrd_asks_for_verity_only_when_lsattr_shows_it[--------------------V- {cfs}-1-False]
+FAILED tests/test_pin_initrd_scripts.py::test_the_initrd_asks_for_verity_only_when_lsattr_shows_it[-------------e-------- /sysroot/V/x/.ostree.cfs-0-False]
+FAILED tests/test_pin_initrd_scripts.py::test_the_initrd_asks_for_verity_only_when_lsattr_shows_it[-1-False]
+FAILED tests/test_pin_initrd_scripts.py::test_the_initrd_carries_its_barriers_drop_in
+FAILED tests/test_pin_initrd_scripts.py::test_the_measurement_runs_on_protected_starts_only_and_forces_measuring
+FAILED tests/test_pin_initrd_scripts.py::test_with_a_tpm_in_the_firmware_a_failed_measurement_fails_the_unit
+## tests/test_verity_migrate.py
+3 failed, 28 passed in 0.10s
+FAILED tests/test_verity_migrate.py::test_the_build_needs_no_package_from_the_network
+FAILED tests/test_verity_migrate.py::test_the_initramfs_asks_for_verity_only_when_the_image_has_it
+FAILED tests/test_verity_migrate.py::test_the_initramfs_keeps_systemds_freeze
+## tests/test_deployment_pin.py
+10 failed, 111 passed in 1.12s
+FAILED tests/test_deployment_pin.py::test_control_a_quoted_protected_word_is_whole_in_systemds_reading
+FAILED tests/test_deployment_pin.py::test_control_the_measured_os_word_changes_nothing_for_k11[words2]
+FAILED tests/test_deployment_pin.py::test_the_protected_entry_never_switches_systemds_measured_os_mode_on
+FAILED tests/test_deployment_pin.py::test_the_word_must_stand_in_both_of_systemds_readings[False]
+FAILED tests/test_deployment_pin.py::test_the_word_must_stand_in_both_of_systemds_readings[True]
+FAILED tests/test_deployment_pin.py::test_without_systemds_own_protected_word_root_could_have_written_pcr_11_itself[words0]
+FAILED tests/test_deployment_pin.py::test_without_systemds_own_protected_word_root_could_have_written_pcr_11_itself[words1]
+FAILED tests/test_deployment_pin.py::test_without_systemds_own_protected_word_root_could_have_written_pcr_11_itself[words2]
+FAILED tests/test_deployment_pin.py::test_without_systemds_own_protected_word_root_could_have_written_pcr_11_itself[words3]
+FAILED tests/test_deployment_pin.py::test_without_systemds_own_protected_word_root_could_have_written_pcr_11_itself[words4]
+## tests/test_k10_initrd_command.py
+1 failed, 32 passed in 0.51s
+FAILED tests/test_k10_initrd_command.py::test_k11_does_not_pass_when_the_pinning_initrd_was_only_wrapped

@@ -1,0 +1,61 @@
+without a fault: 94 passed, 1 skipped in 0.37s
+caught       tools/installer-firmware-check.py: Tegra folders count as NVIDIA's discrete chips: FAILED tests/test_installer_firmware.py::test_firmware_families[usr/lib/firmware/nvidia/tu10x/typec/ccg_primary.bin.xz-None]
+caught       tools/installer-firmware-check.py: the USB-C controller's tu10x counts as NVIDIA firmware (review L4): FAILED tests/test_installer_firmware.py::test_firmware_families[usr/lib/firmware/nvidia/tu10x/typec/ccg_primary.bin.xz-None]
+caught       tools/installer-firmware-check.py: links and folders count as firmware files: FAILED tests/test_installer_firmware.py::test_links_and_folders_do_not_count_as_firmware
+caught       tools/installer-firmware-check.py: firmware only under usr/lib, not lib: FAILED tests/test_installer_firmware.py::test_firmware_families[lib/firmware/amdgpu/x.bin-amdgpu]
+caught       tools/installer-firmware-check.py: xe is not required: FAILED tests/test_installer_firmware.py::test_firmware_families[usr/lib/firmware/xe/lnl_gsc_1.bin.xz-xe]
+caught       tools/installer-firmware-check.py: nvidia-gpu-firmware is not required: FAILED tests/test_installer_firmware.py::test_exactly_the_four_firmware_packages_are_added_to_the_installer_list
+caught       tools/installer-firmware-check.py: mt7xxx-firmware is not required: FAILED tests/test_installer_firmware.py::test_exactly_the_four_firmware_packages_are_added_to_the_installer_list
+caught       tools/installer-firmware-check.py: MediaTek's Wi-Fi firmware is not required: FAILED tests/test_installer_firmware.py::test_judge_counts_every_missing_thing
+caught       tools/installer-firmware-check.py: Bluetooth firmware counts as Wi-Fi: FAILED tests/test_installer_firmware.py::test_which_files_are_mediatek_wifi_firmware[mediatek/BT_RAM_CODE_MT7922_1_1_hdr.bin.xz-False]
+caught       tools/installer-firmware-check.py: MT7921's firmware (named MT7961) does not count: FAILED tests/test_installer_firmware.py::test_which_files_are_mediatek_wifi_firmware[mediatek/WIFI_RAM_CODE_MT7961_1.bin.xz-True]
+caught       tools/installer-firmware-check.py: MT7925's folder is not looked in: FAILED tests/test_installer_firmware.py::test_which_files_are_mediatek_wifi_firmware[mediatek/mt7925/WIFI_RAM_CODE_MT7925_1_1.bin.xz-True]
+caught       tools/installer-firmware-check.py: the initrd must have Wi-Fi firmware too: FAILED tests/test_installer_firmware.py::test_judge_counts_every_missing_thing
+caught       tools/installer-firmware-check.py: install.img need not have Wi-Fi firmware: FAILED tests/test_installer_firmware.py::test_judge_counts_every_missing_thing
+caught       tools/installer-firmware-check.py: a missing package is reported but not counted: FAILED tests/test_installer_firmware.py::test_judge_counts_every_missing_thing
+caught       tools/installer-firmware-check.py: a missing firmware family is reported but not counted: FAILED tests/test_installer_firmware.py::test_judge_counts_every_missing_thing
+caught       tools/installer-firmware-check.py: the initrd's result is left out: FAILED tests/test_installer_firmware.py::test_one_thing_missing_fails[initrd-amdgpu]
+caught       tools/installer-firmware-check.py: the drivers' list takes links too: FAILED tests/test_installer_firmware.py::test_kernel_and_drivers
+caught       tools/installer-firmware-check.py: a folder counts as a Wi-Fi driver: FAILED tests/test_installer_firmware.py::test_the_report_names_the_mediatek_wifi_drivers
+caught       tools/installer-firmware-check.py: the Wi-Fi drivers are not reported: FAILED tests/test_installer_firmware.py::test_the_report_names_the_mediatek_wifi_drivers
+caught       tools/installer-firmware-check.py: only the first archive of the initrd is read: FAILED tests/test_installer_firmware.py::test_initrd_of_several_archives_each_packed_its_own_way
+caught       tools/installer-firmware-check.py: regular files are taken for links: FAILED tests/test_installer_firmware.py::test_cpio_names_and_kinds
+caught       tools/installer-firmware-check.py: a cut cpio archive is read as if whole: FAILED tests/test_installer_firmware.py::test_unreadable_initrds[cut]
+caught       tools/installer-firmware-check.py: an unknown format is skipped: FAILED tests/test_installer_firmware.py::test_unreadable_initrds[zip]
+caught       tools/installer-firmware-check.py: an empty initrd passes as read: FAILED tests/test_installer_firmware.py::test_unreadable_initrds[empty]
+caught       tools/installer-firmware-check.py: ./ is not taken off the names: FAILED tests/test_installer_firmware.py::test_cpio_names_and_kinds
+caught       tools/installer-firmware-check.py: a link's name keeps its target: FAILED tests/test_installer_firmware.py::test_squashfs_listing_kinds_links_and_spaces
+caught       tools/installer-firmware-check.py: a system without usr/ passes: FAILED tests/test_installer_firmware.py::test_squashfs_listing_kinds_links_and_spaces
+caught       tools/installer-firmware-check.py: a number is read as a package name: FAILED tests/test_installer_firmware.py::test_rpm_packages
+caught       tools/installer-firmware-check.py: a broken rpm database is not an error: FAILED tests/test_installer_firmware.py::test_a_broken_rpm_database_is_unreadable[junk]
+caught       tools/installer-firmware-check.py: an empty rpm database passes as read (review L4): FAILED tests/test_installer_firmware.py::test_a_broken_rpm_database_is_unreadable[empty]
+caught       tools/installer-firmware-check.py: unsquashfs extracts extended attributes (review L5): FAILED tests/test_installer_firmware.py::test_unsquashfs_is_told_to_leave_extended_attributes
+caught       tools/installer-firmware-check.py: another error ends the check without an answer (review L3): FAILED tests/test_installer_firmware.py::test_any_other_error_means_not_checked
+caught       tools/installer-firmware-check.py: install.img without an rpm database is checked anyway: FAILED tests/test_installer_firmware.py::test_install_img_without_an_rpm_database_cannot_be_checked
+caught       tools/installer-firmware-check.py: a part's offset is carried into the next part: FAILED tests/test_installer_firmware.py::test_iso_files_are_found_through_parts_cut_anywhere
+caught       tools/installer-firmware-check.py: names are compared with their case: FAILED tests/test_installer_firmware.py::test_iso_files_are_found_through_parts_cut_anywhere
+caught       tools/installer-firmware-check.py: a file in several extents is read as one: FAILED tests/test_installer_firmware.py::test_a_file_in_several_extents_is_not_read
+caught       tools/installer-firmware-check.py: a folder is taken for the file: FAILED tests/test_installer_firmware.py::test_iso_paths_that_are_not_files[folder]
+caught       tools/installer-firmware-check.py: reads past the end are allowed: FAILED tests/test_installer_firmware.py::test_not_an_iso_and_reads_past_the_end
+caught       tools/installer-firmware-check.py: a missing thing still exits 0: FAILED tests/test_installer_firmware.py::test_one_thing_missing_fails[initrd-amdgpu]
+caught       tools/installer-firmware-check.py: an unreadable file exits 1: FAILED tests/test_installer_firmware.py::test_install_img_without_an_rpm_database_cannot_be_checked
+caught       tools/installer-firmware-check.py: the temporary folder is left: FAILED tests/test_installer_firmware.py::test_an_iso_with_the_firmware_passes
+caught       tools/installer-firmware-check.py: a wrong option is taken for an ISO: FAILED tests/test_installer_firmware.py::test_usage[args1]
+caught       lab/image-iso.sh: the disk image gets the definitions too: FAILED tests/test_installer_firmware.py::test_the_disk_image_build_is_unchanged
+caught       lab/image-iso.sh: the ISO builds do not get the definitions: FAILED tests/test_installer_firmware.py::test_iso_builds_get_the_definitions_and_print_that_they_read_them
+caught       lab/image-iso.sh: image-builder is not told to print its warnings: FAILED tests/test_installer_firmware.py::test_iso_builds_get_the_definitions_and_print_that_they_read_them
+caught       lab/image-iso.sh: the definitions are given after the image's name: FAILED tests/test_installer_firmware.py::test_iso_builds_get_the_definitions_and_print_that_they_read_them
+caught       lab/image-iso.sh: a build that did not read the definitions goes on: FAILED tests/test_installer_firmware.py::test_a_build_that_did_not_read_the_definitions_stops
+caught       lab/image-iso.sh: a failed firmware check goes on: FAILED tests/test_installer_firmware.py::test_an_iso_without_the_firmware_stops_and_is_moved_aside
+caught       lab/image-iso.sh: a failed ISO keeps its name: FAILED tests/test_installer_firmware.py::test_an_iso_without_the_firmware_stops_and_is_moved_aside
+caught       lab/image-iso.sh: an ISO built without the definitions keeps its name (review L1): FAILED tests/test_installer_firmware.py::test_a_build_that_did_not_read_the_definitions_stops
+caught       lab/image-iso.sh: a new bootc-image-builder with the old definitions (review M3): FAILED tests/test_installer_firmware.py::test_the_folder_belongs_to_the_pinned_bootc_image_builder
+caught       lab/image-iso.sh: the ISOs are not checked: FAILED tests/test_installer_firmware.py::test_build_one_checks_every_iso_build_after_the_finish_and_before_the_record
+caught       lab/image-iso.sh: the definitions used are not recorded: FAILED tests/test_installer_firmware.py::test_a_good_iso_passes_and_the_definitions_are_recorded
+caught       lab/image-iso.sh: the total of the definitions is of the wrong text: FAILED tests/test_installer_firmware.py::test_a_good_iso_passes_and_the_definitions_are_recorded
+caught       image/installer/bib-defs/fedora/imagetypes.yaml: a fifth package is added: FAILED tests/test_installer_firmware.py::test_exactly_the_four_firmware_packages_are_added_to_the_installer_list
+caught       image/installer/bib-defs/fedora/imagetypes.yaml: mt7xxx-firmware is not added: FAILED tests/test_installer_firmware.py::test_exactly_the_four_firmware_packages_are_added_to_the_installer_list
+caught       image/installer/bib-defs/fedora/imagetypes.yaml: an upstream line is changed without a mark: FAILED tests/test_installer_firmware.py::test_each_file_is_upstreams_without_the_marked_lines[fedora/imagetypes.yaml]
+caught       image/installer/bib-defs/fedora/imagetypes.yaml: the mark is put on an upstream line: FAILED tests/test_installer_firmware.py::test_each_file_is_upstreams_without_the_marked_lines[fedora/imagetypes.yaml]
+caught       image/installer/bib-defs/fedora/imagetypes.yaml: a package goes to Fedora's own installer list instead: FAILED tests/test_installer_firmware.py::test_exactly_the_four_firmware_packages_are_added_to_the_installer_list
+59 of 59 planted faults caught, 0 void

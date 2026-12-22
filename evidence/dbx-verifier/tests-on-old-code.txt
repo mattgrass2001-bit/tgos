@@ -1,0 +1,68 @@
+tests/test_dbx_verdict.py run against dev 76dd150 (before this change; the test file only added). 2026-12-15, cloud container, Python 3.13.18, pytest 9.1.1.
+Command: PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/test_dbx_verdict.py -rA --tb=line
+Expected: every test fails except the six named test_control_* (one data control, five verdict controls). The reason of each failure
+is its first failing line (E ...): the old code accepts the revoked program (K-1 PASS, verdict met or met_on_virtual_tpm), has no
+measured.DBX_REVOKED and no K-1 evidence 'dbx_list', its generator writes a list that revokes an allowlisted build, or (pre-shim, after
+the kernel, UKI: K-1 already failed there) its K-1 detail does not name the revocation.
+
+E   Failed: DID NOT RAISE SystemExit
+E   Failed: DID NOT RAISE SystemExit
+E   Failed: DID NOT RAISE SystemExit
+E   Failed: DID NOT RAISE SystemExit
+E   Failed: DID NOT RAISE SystemExit
+E   Failed: DID NOT RAISE SystemExit
+E   AttributeError: module 'tgos.policy.measured' has no attribute 'DBX_REVOKED'
+E   AssertionError: Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corporation UEFI CA 2011 (PCR 7 #29, before shim's SbatL
+E   AssertionError: Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corporation UEFI CA 2011 (PCR 7 #29, before shim's SbatL
+E   AssertionError: Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corporation UEFI CA 2011 (PCR 7 #29, before shim's SbatL
+E   AssertionError: Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corporation UEFI CA 2011 (PCR 7 #29, before shim's SbatL
+E   AssertionError: Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corporation UEFI CA 2011 (PCR 7 #29, before shim's SbatL
+E   AssertionError: Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corporation UEFI CA 2011 (PCR 7 #29, before shim's SbatL
+E   AssertionError: Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corporation UEFI CA 2011 (PCR 7 #29, before shim's SbatL
+E   AssertionError: ({'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...}, 'Secure Boot on; first-stage loader Fedo... (#103), loaded by GRUB (kernel Authenticode a6c6f8826c82bd8c...); every boot-path verifying authorit
+E   AssertionError: ({'state': 'met', 'failing': [], 'not_evaluated': [], 'unverified': [], ...}, 'Secure Boot on; first-stage loader Fedo... (#103), loaded by GRUB (kernel Authenticode a6c6f8826c82bd8c...); every boot-path verifying authorit
+E   AssertionError: Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corporation UEFI CA 2011 (PCR 7 #29, before shim's SbatL
+E   AssertionError: unknown first-stage boot application (PCR 4 #21: Authenticode SHA-256 0328f7dd12b552ef..., logged as 'EV_EFI_BOOT_SERVICES_APPLICATION') - not a Microsoft-signed shim build in the reference allowlist (16 builds); it ran be
+E   AssertionError: Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corporation UEFI CA 2011 (PCR 7 #29, before shim's SbatL
+E   AssertionError: Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corporation UEFI CA 2011 (PCR 7 #29, before shim's SbatL
+E   AssertionError: Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corporation UEFI CA 2011 (PCR 7 #29, before shim's SbatL
+E   AssertionError: boot path: 1 PCR 4 boot application(s) after the kernel GRUB loaded (#111): post-boot PCR 4 extension, a second boot attempt, or a kernel entered through LoadImage/StartImage instead of GRUB's handover.
+E   AssertionError: no bound kernel load (GRUB command line or UKI); boot path: second PCR 4 boot application (#37: Authenticode SHA-256 80b4d96931bf0d02fd91a61e19d14f1da452e66db2408ca8604d411f92659f0a, logged as '\EFI\Linux\7.2.11-300.fc45.x
+E   AssertionError: {'state': 'met_on_virtual_tpm', 'failing': [], 'not_evaluated': [], 'unverified': [], ...}
+E   AssertionError: {'state': 'met_on_virtual_tpm', 'failing': [], 'not_evaluated': [], 'unverified': [], ...}
+E   KeyError: 'dbx_list'
+E   AssertionError: Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corporation UEFI CA 2011 (PCR 7 #29, before shim's SbatL
+PASSED tests/test_dbx_verdict.py::test_control_no_allowlisted_build_is_on_either_of_microsofts_lists
+PASSED tests/test_dbx_verdict.py::test_control_the_honest_protected_boot_keeps_its_verdict[local-none-met]
+PASSED tests/test_dbx_verdict.py::test_control_the_honest_protected_boot_keeps_its_verdict[local-kvm-met_on_virtual_tpm]
+PASSED tests/test_dbx_verdict.py::test_control_the_honest_protected_boot_keeps_its_verdict[remote-none-met]
+PASSED tests/test_dbx_verdict.py::test_control_an_ev_no_action_record_is_not_a_measurement
+PASSED tests/test_dbx_verdict.py::test_control_the_genuine_protected_vector_is_met_on_virtual_tpm_remotely
+FAILED tests/test_dbx_verdict.py::test_the_generator_refuses_a_list_that_revokes_an_allowlisted_build[required-shim]
+FAILED tests/test_dbx_verdict.py::test_the_generator_refuses_a_list_that_revokes_an_allowlisted_build[required-mokmanager]
+FAILED tests/test_dbx_verdict.py::test_the_generator_refuses_a_list_that_revokes_an_allowlisted_build[required-grub]
+FAILED tests/test_dbx_verdict.py::test_the_generator_refuses_a_list_that_revokes_an_allowlisted_build[optional-shim]
+FAILED tests/test_dbx_verdict.py::test_the_generator_refuses_a_list_that_revokes_an_allowlisted_build[optional-mokmanager]
+FAILED tests/test_dbx_verdict.py::test_the_generator_refuses_a_list_that_revokes_an_allowlisted_build[optional-grub]
+FAILED tests/test_dbx_verdict.py::test_the_verdicts_table_is_both_of_microsofts_lists
+FAILED tests/test_dbx_verdict.py::test_a_revoked_program_in_the_kernels_place_is_not_met[local-none-X64]
+FAILED tests/test_dbx_verdict.py::test_a_revoked_program_in_the_kernels_place_is_not_met[local-none-X64_OPTIONAL]
+FAILED tests/test_dbx_verdict.py::test_a_revoked_program_in_the_kernels_place_is_not_met[local-kvm-X64]
+FAILED tests/test_dbx_verdict.py::test_a_revoked_program_in_the_kernels_place_is_not_met[local-kvm-X64_OPTIONAL]
+FAILED tests/test_dbx_verdict.py::test_a_revoked_program_in_the_kernels_place_is_not_met[remote-none-X64]
+FAILED tests/test_dbx_verdict.py::test_a_revoked_program_in_the_kernels_place_is_not_met[remote-none-X64_OPTIONAL]
+FAILED tests/test_dbx_verdict.py::test_a_pass_names_the_list_it_was_judged_against
+FAILED tests/test_dbx_verdict.py::test_an_allowlisted_shim_that_microsoft_revoked_later_fails
+FAILED tests/test_dbx_verdict.py::test_an_allowlisted_grub_that_microsoft_revoked_fails
+FAILED tests/test_dbx_verdict.py::test_an_allowlisted_mokmanager_that_microsoft_revoked_fails
+FAILED tests/test_dbx_verdict.py::test_a_windows_boot_manager_before_shim_is_named_as_revoked
+FAILED tests/test_dbx_verdict.py::test_every_pcr2_and_pcr4_measurement_is_looked_up_by_its_digest[PCR 2 option ROM driver]
+FAILED tests/test_dbx_verdict.py::test_every_pcr2_and_pcr4_measurement_is_looked_up_by_its_digest[PCR 2 relabelled as a firmware blob]
+FAILED tests/test_dbx_verdict.py::test_every_pcr2_and_pcr4_measurement_is_looked_up_by_its_digest[kernel relabelled as a driver]
+FAILED tests/test_dbx_verdict.py::test_every_pcr2_and_pcr4_measurement_is_looked_up_by_its_digest[application after the kernel]
+FAILED tests/test_dbx_verdict.py::test_every_pcr2_and_pcr4_measurement_is_looked_up_by_its_digest[UKI started by shim]
+FAILED tests/test_dbx_verdict.py::test_the_verifier_refuses_a_revoked_program_on_a_virtual_tpm[X64]
+FAILED tests/test_dbx_verdict.py::test_the_verifier_refuses_a_revoked_program_on_a_virtual_tpm[X64_OPTIONAL]
+FAILED tests/test_dbx_verdict.py::test_the_verifiers_own_list_counts - KeyErr...
+FAILED tests/test_dbx_verdict.py::test_an_empty_list_fails_closed - Assertion...
+27 failed, 6 passed in 6.41s

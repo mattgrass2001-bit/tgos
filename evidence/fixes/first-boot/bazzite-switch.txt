@@ -1,0 +1,127 @@
+
+=================== [15:21:29Z] installation of a stock Bazzite: /srv/tgos-lab/images/stock-bazzite/stock-bazzite-45.20261207-x86_64-LAB-unattended.iso
+[lab 15:42:37] ssh is up after ~6s
+--- running: 45.20261207 | origin: ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f None | staged: None None
+--- rule for ghcr.io/mattgrass2001-bit: null
+--- keys: 0 of TGOS's in /etc/pki/containers
+--- tgos status: no tgos
++++ ok: a stock Bazzite runs
++++ ok: Bazzite has no rule for TGOS's address (its "" scope accepts any image of a registry without a rule)
++++ ok: none of TGOS's keys
+SecureBoot enabled
+Failed to access kernel trusted keyring: Required key not available
+/etc/pki/akmods/certs/akmods-ublue.der is already enrolled
++++ ok: Secure Boot is on
++++ ok: the kernel key is enrolled, as after Bazzite's own installer
+
+=================== [15:42:38Z] the file, as guide §2.1 step 1 gets it (this checkout's copy; the guide downloads it from the dev branch)
+091bb3f4f8ca47ac3b08ef7efd59b15ca81c49cea5972dd1a983fc58e6aa92a2  /home/tgos/Downloads/switch-from-bazzite.py
++++ ok: the file arrived unchanged
+
+=================== [15:42:39Z] guide §2.1 step 2: let it look first
+Note: TGOS 45.20261207-tgos.0.1.8 will replace Bazzite 45.20261207.
+This PC can switch to TGOS: ghcr.io/mattgrass2001-bit/tgos:stable, every image only with the signature of TGOS's key.
+--dry-run: nothing was changed.
+rc=0
+--- running: 45.20261207 | origin: ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f None | staged: None None
+--- rule for ghcr.io/mattgrass2001-bit: null
+--- keys: 0 of TGOS's in /etc/pki/containers
+--- tgos status: no tgos
++++ ok: it says that this PC can switch, to ghcr.io/mattgrass2001-bit/tgos:stable
++++ ok: the dry run ends with 0
++++ ok: the dry run wrote no rule
++++ ok: the dry run wrote no key
+signature store: absent
++++ ok: the dry run wrote no signature store
++++ ok: nothing waits for the next start
+
+=================== [15:42:41Z] guide §2.1 step 3: switch, answered with y
+rc=0
+Note: TGOS 45.20261207-tgos.0.1.8 will replace Bazzite 45.20261207.
+This PC can switch to TGOS: ghcr.io/mattgrass2001-bit/tgos:stable, every image only with the signature of TGOS's key.
+Switch this PC to TGOS? It is used from the next restart. [y/N] Written: /etc/pki/containers/tgos-updates.pub
+Written: /etc/pki/containers/tgos-updates-backup.pub
+Written: /etc/containers/policy.json
+Written: /etc/containers/registries.d/tgos.yaml
+Downloading ghcr.io/mattgrass2001-bit/tgos:stable (a few GB); bootc shows its progress.
+Done. Restart the PC: it starts TGOS in Protected Gaming Mode. Then check it with: sudo tgos status
+--- last lines:
+  Version: 45.20261207-tgos.0.1.8
+  Digest: sha256:f02beaea5abbe18fb79657f3aa23b8f1a8ecaf6edfc7a9f42f4219ee3829ae73
+Done. Restart the PC: it starts TGOS in Protected Gaming Mode. Then check it with: sudo tgos status
+To drop the switch before that restart: sudo rpm-ostree cleanup -p. To go back to Bazzite after it: sudo bootc rollback, then restart.
+--- running: 45.20261207 | origin: ghcr.io/mattgrass2001-bit/tgos:stable containerPolicy | staged: 45.20261207-tgos.0.1.8 ghcr.io/mattgrass2001-bit/tgos:stable
+--- rule for ghcr.io/mattgrass2001-bit: [{"type": "sigstoreSigned", "keyPaths": ["/etc/pki/containers/tgos-updates.pub", "/etc/pki/containers/tgos-updates-backup.pub"], "signedIdentity": {"type": "matchRepository"}}]
+--- keys: 2 of TGOS's in /etc/pki/containers
+--- tgos status: no tgos
++++ ok: the switch succeeds
++++ ok: it wrote TGOS's rule
++++ ok: the PC now follows ghcr.io/mattgrass2001-bit/tgos:stable, and its images must pass the policy
++++ ok: TGOS waits for the next start
++++ ok: TGOS's rule is in /etc
++++ ok: both of TGOS's keys are in /etc
+
+=================== [15:43:32Z] the first download is checked: with other keys in place of TGOS's, the same switch is refused
+rc=1
+error: Switching: Switching (ostree): Preparing import: Fetching manifest: failed to invoke method OpenImage: cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature, invalid signature when validating ASN.1 encoded signature
+error: Switching: Switching (ostree): Preparing import: Fetching manifest: failed to invoke method OpenImage: cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature, invalid signature when validating ASN.1 encoded signature
+--- running: 45.20261207 | origin: ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f None | staged: None None
+--- rule for ghcr.io/mattgrass2001-bit: [{"type": "sigstoreSigned", "keyPaths": ["/etc/pki/containers/tgos-updates.pub", "/etc/pki/containers/tgos-updates-backup.pub"], "signedIdentity": {"type": "matchRepository"}}]
+--- keys: 2 of TGOS's in /etc/pki/containers
+--- tgos status: no tgos
++++ ok: the image is refused
++++ ok: refused because of its signature, not for another reason (the lines above)
++++ ok: nothing waits for the next start
+Note: TGOS 45.20261207-tgos.0.1.8 will replace Bazzite 45.20261207.
+This PC can switch to TGOS: ghcr.io/mattgrass2001-bit/tgos:stable, every image only with the signature of TGOS's key.
+Downloading ghcr.io/mattgrass2001-bit/tgos:stable (a few GB); bootc shows its progress.
+layers already present: 256; layers needed: 2 (1.6 MB)
+Deploying...done (8 seconds)
+Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable
+  Version: 45.20261207-tgos.0.1.8
+  Digest: sha256:f02beaea5abbe18fb79657f3aa23b8f1a8ecaf6edfc7a9f42f4219ee3829ae73
+Done. Restart the PC: it starts TGOS in Protected Gaming Mode. Then check it with: sudo tgos status
+To drop the switch before that restart: sudo rpm-ostree cleanup -p. To go back to Bazzite after it: sudo bootc rollback, then restart.
+rc=0
+--- running: 45.20261207 | origin: ghcr.io/mattgrass2001-bit/tgos:stable containerPolicy | staged: 45.20261207-tgos.0.1.8 ghcr.io/mattgrass2001-bit/tgos:stable
+--- rule for ghcr.io/mattgrass2001-bit: [{"type": "sigstoreSigned", "keyPaths": ["/etc/pki/containers/tgos-updates.pub", "/etc/pki/containers/tgos-updates-backup.pub"], "signedIdentity": {"type": "matchRepository"}}]
+--- keys: 2 of TGOS's in /etc/pki/containers
+--- tgos status: no tgos
++++ ok: with TGOS's keys back, the program switches again
++++ ok: TGOS waits for the next start
+
+=================== [15:44:20Z] guide §2.1 step 4: restart
+running
+--- running: 45.20261207-tgos.0.1.8 | origin: ghcr.io/mattgrass2001-bit/tgos:stable containerPolicy | staged: None None
+--- rule for ghcr.io/mattgrass2001-bit: [{"type": "sigstoreSigned", "keyPaths": ["/etc/pki/containers/tgos-updates.pub", "/etc/pki/containers/tgos-updates-backup.pub"], "signedIdentity": {"type": "matchRepository"}}]
+--- keys: 2 of TGOS's in /etc/pki/containers
+--- tgos status: exit 3 (3 = met on a virtual TPM)
++++ ok: TGOS runs and follows ghcr.io/mattgrass2001-bit/tgos:stable under the policy
++++ ok: the verdict: met on a virtual TPM
+Current boot: protected
+key file: present
+updates are accepted only with TGOS's signature
+tgos-update-rule.service: Deactivated successfully.
+Finished tgos-update-rule.service - TGOS: updates are accepted only with the project's signature.
+update rule: in force
++++ ok: the start is Protected Gaming Mode
++++ ok: TGOS wrote the kernel key's file at its first start
++++ ok: TGOS's own unit found the program's rule right and changed nothing
++++ ok: the rule is in force after the restart
+Stop: This PC already follows TGOS (ghcr.io/mattgrass2001-bit/tgos:stable). For other TGOS images use: ujust tgos-updates
+Stop: The published version of TGOS (ghcr.io/mattgrass2001-bit:stable) could not be read; is the PC online?
+Nothing was changed.
+rc=1
++++ ok: a second run says that this PC follows TGOS already
++++ ok: and stops
+
+=================== [15:44:53Z] back to Bazzite, as the program's last line says: bootc rollback, restart
+Next boot: rollback deployment
+running
+--- running: 45.20261207 | origin: ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f None | staged: None None
+--- rule for ghcr.io/mattgrass2001-bit: [{"type": "sigstoreSigned", "keyPaths": ["/etc/pki/containers/tgos-updates.pub", "/etc/pki/containers/tgos-updates-backup.pub"], "signedIdentity": {"type": "matchRepository"}}]
+--- keys: 2 of TGOS's in /etc/pki/containers
+--- tgos status: no tgos
++++ ok: the stock Bazzite runs again
+[lab 15:45:15] tgos-iso stopped
+RESULT: PASS (32 checks)

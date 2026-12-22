@@ -1,0 +1,15 @@
+network-goes-at-99-percent: cases 2.1. VIRTUAL. 2026-12-22 11:43:19Z, seed 1797938246, 7adb14368e9d1a980deec6506c26f52b21e1ea63
+--- the layer that is new has 1073766634 bytes
+--- Started lab-cut.service - [systemd-run] /usr/sbin/bash -c "c=\$(ip -o route show default | sed -E \"s/.* dev ([^ ]+).*/\\1/\"); f=/sys/class/net/\$c/statistics/rx_bytes\na=\$(cat \$f); while [ \$(( \$(cat \$f) - a )) -lt 1063028967 ]; do sleep 0.01; done; ip link set \$c down; echo cut at \$(( \$(cat \$f) - a )) bytes; sleep 5; systemctl reboot".
+cut at 1064117075 bytes
+lab-cut.service: Deactivated successfully.
+Stopped lab-cut.service - [systemd-run] /usr/sbin/bash -c "c=\$(ip -o route show default | sed -E \"s/.* dev ([^ ]+).*/\\1/\"); f=/sys/class/net/\$c/statistics/rx_bytes\na=\$(cat \$f); while [ \$(( \$(cat \$f) - a )) -lt 1063028967 ]; do sleep 0.01; done; ip link set \$c down; echo cut at \$(( \$(cat \$f) - a )) bytes; sleep 5; systemctl reboot".
+lab-cut.service: Consumed 6.506s CPU time over 30.446s wall clock time, 3M memory peak.
++++ ok: the network went at 99 % of the download, then a restart: no service is started again and again
++++ ok: the network went at 99 % of the download, then a restart (boot menu: *older | 0.1.8; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:fce8339cc44dcbece73675a07d35db517d9832a4f0bc10e7e7c142cce209f835 greenboot_next_deployment_id=sha256:fce8339cc44dcbece73675a07d35db517d9832a4f0bc10e7e7c142cce209f835 boot_counter=4)
++++ ok: nothing of the update is in the boot menu
+uupd.service: exit 0
++++ ok: the update "big" is loaded (+big | *older | 0.1.8)
++++ ok: the update arrives at the next try: no service is started again and again
++++ ok: the update arrives at the next try (boot menu: *big | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:1ccc24abb22a793b3a0a38cadf7374f661de77e47a3f7321536e8d8cdc288f32 greenboot_next_deployment_id=sha256:1ccc24abb22a793b3a0a38cadf7374f661de77e47a3f7321536e8d8cdc288f32 boot_counter=4)
+RESULT: PASS (6 checks passed, 0 failed)

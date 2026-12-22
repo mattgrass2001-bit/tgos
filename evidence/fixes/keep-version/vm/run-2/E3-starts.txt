@@ -1,0 +1,3 @@
+[06:20:43] a start answered: bd3c3a1c6ed942ad861c29e3cab47eea d3d16e897d1c23b98ea143777aa6445974234f6249424a674dfa65a917d1de16
+[07:31:51] a start answered: 38b6d45f3a8d4ace9dfdf0211bd6bae9 a4c14c04f44e345b8acabcb35efd209051776d71135bfeeafda3deccad0ebd3b
+restarts on the console: 5

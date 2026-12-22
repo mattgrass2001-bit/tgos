@@ -1,0 +1,1831 @@
+#!/usr/bin/env python3
+"""The edge cases for 1.0 that need a VM (docs/release-criteria-1.0.md). [UNTESTED]: written without a lab, not run yet.
+
+  lab/edge-cases.py list
+  lab/edge-cases.py run --from SNAPSHOT [--image IMAGE [--before IMAGE] | --installed] [--rounds N] [--hours H] [--seed N] CASE... | p0 | all
+
+IMAGE (default localhost/tgos:dev, from lab/image-build.sh) must have D-176. Images are made from it, LAB ONLY, and served signed with the
+lab's key at registry.tgos.lab:5000/tgos:edge-cases: "older" (IMAGE itself), "good" and "kernel" (newer numbers, "kernel" with other boot
+files), "hang" (each start stops in the emergency shell), "big" (1 GB more) and "clash" (it has a file of the package cowsay). The VM tgos-dev is reverted to SNAPSHOT (for example
+m6-protected-0.1.8), follows that address with its daily timer off, and gets the snapshot `edge-base`, from which each case begins and
+which is deleted at the end. One VM runs at a time, with the memory that vm-start.sh gives it; nothing but tgos-dev and new files under
+its folder is changed. `cut` ends QEMU at once, as a power cut does: what the guest had not written to its disk is lost.
+
+--before IMAGE: SNAPSHOT runs this one, an older version or the other edition, and stays with it: the PC of the cases that are marked so in `list`,
+and of them alone. It is served as "before", and once more with a newer number as "before-next".
+
+--installed: SNAPSHOT runs the version under test already, as a disk of lab/cloud/install-disk.sh does. No image is made or served, and a case that
+loads an update fails at that point.
+
+LAB_SLOWER=10 in the environment makes every wait, time limit and moment ten times as long, for a VM without KVM.
+
+Output: evidence/edge-cases-1.0/vm/CASE.txt, each ending in RESULT: PASS or FAIL. A case that fails does not stop the others.
+"""
+from __future__ import annotations
+
+import argparse
+import base64
+import functools
+import http.server
+import io
+import json
+import os
+import random
+import re
+import shutil
+import socket
+import subprocess
+import sys
+import tarfile
+import tempfile
+import threading
+import time
+import traceback
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]
+LAB = Path(os.environ.get("LAB_ROOT", "/srv/tgos-lab"))
+OUT = REPO / "evidence/edge-cases-1.0/vm"
+REGISTRY = "registry.tgos.lab:5000"
+ADDRESS = f"{REGISTRY}/tgos:edge-cases"
+PROGRAM = "/usr/libexec/tgos/tgos-failed-updates"
+SLOWER = float(os.environ.get("LAB_SLOWER", "1"))
+EMERGENCY, LOGIN = "You are in emergency mode", "login: "
+BOOT_ID = "cat /proc/sys/kernel/random/boot_id"
+MET_IN_A_VM = 3                                            # `tgos status`: met_on_virtual_tpm
+WRITABLE = "ro=$(findmnt -no OPTIONS {0} | grep -cE '^ro(,|$)'); [ \"$ro\" != 1 ] || sudo mount -o remount,rw {0}"
+# Services that systemd started again more than twice, or that wait for another try. systemd prints the properties in its own order.
+# uupd waits a minute for another try after each failure, as upstream means it (at most three): only more than two tries count for it.
+AGAIN = ("systemctl show '*.service' -p Id -p NRestarts -p SubState | awk -v RS= -F'\\n' '{id = n = s = \"\"; for (i = 1; i <= NF; i++) {"
+         "if ($i ~ /^Id=/) id = substr($i, 4); if ($i ~ /^NRestarts=/) n = substr($i, 11) + 0; if ($i ~ /^SubState=/) s = substr($i, 10)} "
+         "if (n > 2 || (s ~ /^auto-restart/ && id != \"uupd.service\")) printf \"%s (%s times) \", id, n}'")
+AS_BEFORE = "[ \"$ro\" != 1 ] || sudo mount -o remount,bind,ro {0}"
+CASES: dict[str, tuple] = {}                               # name: (function, numbers in the list, P0?, about how long, needs --before?)
+
+# Cases of the list that need a VM and are neither here nor in lab/install-cases.py or lab/key-cases.py, and why. The page says the same (tests/test_edge_cases_lab.py compares the two).
+BY_HAND = {
+    "1.2": "hours of waiting; evidence/edge-cases-1.0/tools/password_prompt.py HOURS does it",
+    "1.6": "the way back needs MokManager's screen: lab/cloud/key-screen.py",
+    "1.8": "MokManager's screen again and again: lab/cloud/key-screen.py",
+    "5.1": "as 1.2", "5.5": "needs a desktop",
+    "5.9": "needs a desktop",
+    "9.9": "lab/github-scripts-test.sh", "9.10": "as 9.9",
+    "11.7": "as 1.2", "11.9": "back to Bazzite: lab/image-leave-test.sh",
+}
+
+
+class Failed(Exception):
+    """The case cannot go on."""
+
+
+def case(numbers: str, minutes: int, p0: bool = False, before: bool = False):
+    def add(f):
+        CASES[f.__name__.replace("_", "-")] = (f, numbers.split(), p0, minutes, before)
+        return f
+    return add
+
+
+def run(*cmd, timeout: float = 1800, **kw) -> subprocess.CompletedProcess:
+    return subprocess.run([str(c) for c in cmd], text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout, **kw)
+
+
+def wait(seconds: float) -> None:
+    time.sleep(seconds * SLOWER)
+
+
+class Report:
+    def __init__(self, path: Path):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        self.file, self.good, self.bad = path.open("w"), 0, 0
+
+    def say(self, text: str) -> None:
+        for out in (self.file, sys.stdout):
+            print(text, file=out, flush=True)
+
+    def check(self, ok: bool, what: str) -> bool:
+        self.good, self.bad = self.good + ok, self.bad + (not ok)
+        self.say(("+++ ok: " if ok else "+++ FAILED: ") + what)
+        return ok
+
+
+class Vm:
+    """tgos-dev, through the lab's own scripts."""
+    name = "tgos-dev"
+
+    def __init__(self, report: Report):
+        self.r, self.dir, self.console_from = report, LAB / "vms" / self.name, 0
+
+    # --- the machine
+    def lab(self, script: str, *args, timeout: float = 1800, **env) -> str:
+        p = run(REPO / "lab" / script, *args, timeout=timeout * SLOWER, env={**os.environ, **env})
+        if p.returncode:
+            raise Failed(f"{script} {' '.join(map(str, args))}: {p.stdout[-600:]}")
+        return p.stdout
+
+    def start(self, extra: str = "", wait: bool = True, sb: str = "on", **env) -> None:
+        self.lab("vm-start.sh", self.name, "--sb", sb, "--tpm", "on", "--iommu", "on", *(["--extra", extra] if extra else []), **env)
+        if wait:
+            self.up()
+
+    def cut(self) -> None:
+        self.lab("vm-stop.sh", self.name, "--force")
+
+    def off(self) -> None:
+        self.lab("vm-stop.sh", self.name)
+
+    def revert(self, snapshot: str) -> None:
+        self.cut()
+        self.lab("vm-snapshot.sh", self.name, "revert", snapshot)
+
+    def running(self) -> bool:
+        try:
+            os.kill(int((self.dir / "run/qemu.pid").read_text()), 0)
+        except (OSError, ValueError):
+            return False
+        return True
+
+    def qmp(self, command: str, **arguments) -> dict:
+        with socket.socket(socket.AF_UNIX) as s:
+            s.connect(str(self.dir / "run/qmp.sock"))
+            f = s.makefile("rw")
+            f.readline()
+            for c in ({"execute": "qmp_capabilities"}, {"execute": command, "arguments": arguments}):
+                f.write(json.dumps(c) + "\n")
+                f.flush()
+                answer = json.loads(f.readline())
+                while "event" in answer:
+                    answer = json.loads(f.readline())
+        if "error" in answer:
+            raise Failed(f"{command}: {answer['error']}")
+        return answer
+
+    # --- its system
+    def ssh(self, command: str, timeout: float = 900) -> tuple[int, str]:
+        # `timeout N` and `for i in $(seq N); do [`: the limits inside the VM
+        command = re.sub(r"(?<=\btimeout )\d+|(?<=\$\(seq )\d+(?=\); do \[)", lambda m: str(int(int(m[0]) * SLOWER)), command)
+        try:
+            p = run(REPO / "lab/vm-ssh.sh", self.name, command, timeout=timeout * SLOWER)
+        except subprocess.TimeoutExpired:
+            return 124, ""
+        return p.returncode, p.stdout.strip()
+
+    def out(self, command: str, timeout: float = 900) -> str:
+        return self.ssh(command, timeout)[1]
+
+    def up(self, limit: float = 600) -> str:
+        """Until this start has ended: ssh answers, systemd is done, and greenboot's check and what follows it have run."""
+        end = time.time() + limit * SLOWER
+        while self.ssh("true", 15)[0]:
+            if time.time() > end or not self.running():
+                raise Failed(f"no ssh within {limit * SLOWER:.0f} s, QEMU {'runs' if self.running() else 'has ended'}")
+            time.sleep(3)
+        return self.out("timeout 300 systemctl is-system-running --wait; for u in greenboot-healthcheck tgos-count-after-check; do "
+                        "for i in $(seq 60); do [ \"$(systemctl show -P ActiveState $u)\" = activating ] || break; sleep 2; done; done")
+
+    def restart(self) -> None:
+        old = self.out(BOOT_ID)
+        self.console_from = self.console_length()
+        self.ssh("sudo systemctl reboot", 60)
+        self.another_start(old)
+
+    def another_start(self, old: str, limit: float = 360) -> None:
+        """Until a start other than OLD has ended. The console cannot tell: its login prompt comes again whenever an address of the PC changes."""
+        for _ in range(int(limit / 3)):
+            wait(3)
+            rc, new = self.ssh(BOOT_ID, 15)
+            if rc == 0 and new and new != old:
+                break
+        else:
+            for _ in range(200):                           # it may come after a limit of systemd's, and then its journal says what it waited for
+                if self.ssh("true", 15)[0] == 0:
+                    self.failed_units("a start that took too long")
+                    break
+                wait(3)
+            raise Failed(f"no new start within {limit * SLOWER:.0f} s")
+        self.up()
+
+    def until_login(self, most: int = 9, limit: float = 600, choose_at: int | None = None) -> list[str]:
+        """From now on: each start that stops in the emergency shell is reset, as a person presses the reset button. Ends at the first start
+        that reaches the login. CHOOSE_AT: at the menu after so many stopped starts the second entry is chosen."""
+        log = (self.dir / "logs/serial.log").open(errors="replace")
+        log.seek(0, 2)
+        seen, text, chosen = [], "", False
+        while len(seen) <= most:
+            end, hit = time.time() + limit * SLOWER, None
+            while hit is None and time.time() < end:
+                text += log.read()
+                if choose_at == len(seen) and not chosen and "GRUB" in text:
+                    self.type("\x1b[B\r")
+                    chosen = True
+                    seen.append("second entry chosen")
+                hit = next((w for w in (EMERGENCY, LOGIN) if w in text), None)
+                time.sleep(0.3)
+            if hit is None:
+                raise Failed(f"neither the login nor the emergency shell within {limit * SLOWER:.0f} s, after: {seen}")
+            if hit == LOGIN:
+                self.up()
+                return [*seen, "login"]
+            seen.append("stopped")
+            time.sleep(3)
+            self.qmp("system_reset")
+            time.sleep(0.5)
+            text = ""
+            log.seek(0, 2)
+        raise Failed(f"more than {most} starts stopped")
+
+    def start_ends_in(self, limit: float = 420) -> str:
+        """Where the start that is under way ends: "system" (and it stays for 90 s), "restarted", or "firmware page"."""
+        log = (self.dir / "logs/serial.log").open(errors="replace")
+        log.seek(0, 2)
+        text, end, since, boot = "", time.time() + limit * SLOWER, None, ""
+        while time.time() < end:
+            text = (text + log.read())[-20000:]
+            if "Device Manager" in text and "Boot Manager" in text:
+                return "firmware page"
+            rc, now = self.ssh("cat /proc/sys/kernel/random/boot_id", 10)
+            if rc == 0 and now:
+                if boot and now != boot:
+                    return "restarted"
+                boot, since = now, since or time.time()
+                if time.time() - since > 90 * SLOWER:
+                    return "system"
+            time.sleep(2)
+        return "nothing seen"
+
+    def type(self, keys: str) -> None:
+        with socket.socket(socket.AF_UNIX) as s:
+            s.connect(str(self.dir / "run/serial.sock"))
+            for part in re.findall(r"\x1b\[.|.", keys, re.S):
+                s.sendall(part.encode())
+                time.sleep(0.3)
+
+    def menu(self) -> list[dict]:
+        """The entries in the order of the boot menu: number (0.1.N), digest, booted, staged."""
+        try:
+            deployments = json.loads(self.out("rpm-ostree status --json"))["deployments"]
+        except (ValueError, KeyError) as exc:
+            raise Failed(f"rpm-ostree status cannot be read: {exc}") from exc
+        return [{"version": str(d.get("version")).split("-tgos.")[-1], "digest": d.get("container-image-reference-digest"),
+                 "booted": bool(d.get("booted")), "staged": bool(d.get("staged"))} for d in deployments]
+
+
+class Edge(Vm):
+    """What the cases have in common."""
+
+    def __init__(self, report: Report, images: dict[str, str], rounds: int, hours: float, rng: random.Random):
+        super().__init__(report)
+        self.images, self.rounds, self.hours, self.rng = images, rounds, hours, rng
+
+    def second(self, name: str) -> Edge:
+        """Another PC of the same kind, with a firmware and a TPM of its own and a copy of this one's disk. This one is off."""
+        pc = Edge(self.r, self.images, self.rounds, self.hours, self.rng)
+        pc.name, pc.dir = name, LAB / "vms" / name
+        self.lab("vm-create.sh", name, "--size", "44G")
+        run("cp", "--reflink=auto", self.dir / "disk.qcow2", pc.dir / "disk.qcow2", check=True)
+        return pc
+
+    def serve(self, name: str, address: str = ADDRESS) -> str:
+        """The address leads to image NAME from now on."""
+        if name not in self.images:
+            raise Failed(f"this case loads the update \"{name}\", which --installed does not make")
+        run("skopeo", "copy", "--quiet", "--src-tls-verify=false", "--dest-tls-verify=false", "--preserve-digests",
+            f"docker://{REGISTRY}/tgos:edge-{name}", f"docker://{address}", check=True)
+        return self.images[name]
+
+    def names(self) -> str:
+        by = {d: n for n, d in self.images.items()}
+        return " | ".join(("*" if e["booted"] else "") + ("+" if e["staged"] else "") + by.get(e["digest"], e["version"]) for e in self.menu())
+
+    def runs(self, name: str, what: str) -> bool:
+        """NAME runs, is the next start too, and its start passed greenboot's check."""
+        m = self.names()
+        ok = m.split(" | ")[0] == "*" + name
+        env = self.out("sudo grub2-editenv - list | tr '\\n' ' '")
+        rc = self.ssh("systemctl is-active -q greenboot-success.target")[0]
+        again = self.out(AGAIN)                            # `systemctl --failed` does not list a service that systemd starts again and again (KI-228)
+        self.r.check(not again, f"{what}: no service is started again and again" + (f", but {again}" if again else ""))
+        self.failed_units(what)
+        if not self.r.check(ok and rc == 0, f"{what} (boot menu: {m}; check passed: {rc == 0}; grubenv: {env})"):
+            self.earlier_starts()
+        return ok and rc == 0
+
+    def earlier_starts(self) -> None:
+        """What greenboot and TGOS said in this start and the two before it, and the console since the last restart: a start may end before it has a journal."""
+        for b in (-2, -1, 0):
+            self.r.say(f"--- start {b}:\n" + self.out(
+                f"sudo journalctl -b {b} -o short-monotonic --no-hostname --no-pager -u 'greenboot*' -u 'tgos-*' -u ostree-finalize-staged.service | tail -45"))
+        self.r.say("--- the console since the last restart:\n" + self.console())
+
+    def console_length(self) -> int:
+        log = self.dir / "logs/serial.log"
+        return log.stat().st_size if log.exists() else 0
+
+    def console(self, most: int = 150) -> str:
+        """What came on the serial console since the last `restart`, without colours, and without the lines that systemd repeats while it waits."""
+        if not self.console_length():
+            return ""
+        with (self.dir / "logs/serial.log").open("rb") as f:
+            f.seek(min(self.console_from, self.console_length()))
+            text = re.sub(r"\x1b\[[0-9;?]*[A-Za-z]|\x1b[()=>78][0-9A-Z]?", "\n", f.read().decode(errors="replace"))
+        lines, last = [], ""
+        for x in (x.strip() for x in re.split(r"[\r\n]+", text)):
+            alike = re.sub(r"\d+|^[\[\] *]+", "", x)
+            if len(x) > 3 and alike != last:
+                lines.append(x[:300])
+                last = alike
+        return "\n".join(lines[-most:])
+
+    def failed_units(self, what: str) -> None:
+        """No check, for a VM lacks things that some units want: which ones failed, and what the journal says of them and of devices that did not come."""
+        if failed := self.out("systemctl --failed --plain --no-legend | cut -d' ' -f1 | xargs"):
+            self.r.say(f"{what}: failed units: {failed}\n" + self.out(
+                f"for u in {failed}; do journalctl -b -o short-monotonic --no-hostname --no-pager -u $u | tail -12; done; "
+                "journalctl -b -o short-monotonic --no-hostname --no-pager | grep -iE 'zram|udev|modprobe|timed out|Dependency failed' | head -40"))
+
+    def update(self, name: str, arrives: bool = True) -> None:
+        self.serve(name)
+        self.r.say("uupd.service: " + self.out("sudo systemctl reset-failed uupd.service; sudo timeout 1800 systemctl start uupd.service; echo exit $?", 2000))
+        loaded = any(e["staged"] and e["digest"] == self.images[name] for e in self.menu())
+        self.r.check(loaded == arrives, f"the update \"{name}\" is {'loaded' if arrives else 'not loaded'} ({self.names()})")
+
+    def verdict(self, want: int = MET_IN_A_VM) -> None:
+        rc, text = self.ssh("sudo tgos status")
+        self.r.check(rc == want, f"tgos status: exit {rc}" + ("" if rc == want else "\n" + text[-1500:]))
+
+    def fill(self, folder: str, leave: int) -> None:
+        """All of FOLDER's file system but LEAVE bytes is taken. `/boot` is mounted read-only (E-207)."""
+        # btrfs does not give all that df says in one piece (seen with an update loaded): what is refused is tried again in halves.
+        self.out(f"{WRITABLE.format(folder)}; free=$(df --output=avail -B1 {folder} | tail -1); left=$((free - {leave})); step=$left; n=0; "
+                 f"while [ $step -gt 1048576 ]; do f={folder}/tgos-lab-full$n; if sudo fallocate -l $step $f; then left=$((left - step)); "
+                 "n=$((n + 1)); [ $step -le $left ] || step=$left; else sudo rm -f $f; step=$((step / 2)); fi; done; "
+                 f"sync; {AS_BEFORE.format(folder)}")
+        free = self.out(f"df --output=avail -B1 {folder} | tail -1")
+        self.r.check(free.isdigit() and int(free) <= leave + (64 << 20), f"{folder} is full but for {free} bytes")
+
+    def fill_to_the_last_block(self) -> None:
+        """Not one block of /var is free, in this start and in the next ones. A restart gives a few MB back, so a unit takes them again before
+        greenboot's check, for as long as `empty` has not run."""
+        unit = "\n".join(("[Unit]", "ConditionPathExists=/var/tgos-lab-full-last", "Before=greenboot-healthcheck.service", "[Service]", "Type=oneshot",
+                          "ExecStart=/bin/bash /etc/tgos-lab-full.sh"))
+        self.out("printf 'for n in 1 2 3; do dd if=/dev/urandom bs=4k status=none >>/var/tgos-lab-full-last; sync; done\\necho x >/var/tgos-lab-full-line || echo no room for one line\\n' | sudo tee /etc/tgos-lab-full.sh; "
+                 f"printf '{unit}\\n' | sudo tee /etc/systemd/system/tgos-lab-full.service; sudo systemctl daemon-reload; "
+                 "sudo systemctl add-wants greenboot-healthcheck.service tgos-lab-full.service")
+        self.fill("/var", 0)
+        self.out("sudo touch /var/tgos-lab-full-last; sudo systemctl start tgos-lab-full.service")
+
+    def empty(self, folder: str) -> None:
+        self.out(f"{WRITABLE.format(folder)}; sudo rm -f {folder}/tgos-lab-full*; sync; {AS_BEFORE.format(folder)}")
+
+    def sleep(self, seconds: int, whatever_objects: bool = False) -> bool:
+        """To sleep as the menu's "Sleep" does it (logind and systemd; suspend-to-idle, for the VM's firmware has no other), and back by a key. Whether the
+        kernel says that it slept. WHATEVER_OBJECTS: also against a program's lock, as an administrator can. The clock chip does not wake this VM (seen once), so somebody has to press a key whatever happens."""
+        count = "cat /sys/power/suspend_stats/success"
+        before, after = self.out(count), ""
+        # A unit of its own, and two seconds for the answer to get here: `systemctl suspend` may answer only after the sleep.
+        self.out("sudo systemctl stop lab-sleep.service 2>/dev/null; sudo systemctl reset-failed lab-sleep.service 2>/dev/null; "
+                 "sudo systemd-run --quiet --unit=lab-sleep --property=RemainAfterExit=yes bash -c 'sleep 2; exec systemctl suspend"
+                 + (" --check-inhibitors=no'" if whatever_objects else "'"))
+        end = time.time() + (seconds + 120) * SLOWER
+        while self.ssh("true", 5)[0] == 0 and time.time() < end:                             # until it answers no more
+            if self.ssh("systemctl is-failed -q lab-sleep.service", 10)[0] == 0:
+                self.r.say("the sleep was refused: " + self.out("journalctl -b -o cat --no-pager -u lab-sleep.service | head -4; systemd-inhibit --list --no-pager"))
+                return False
+            time.sleep(1)
+        time.sleep(seconds)
+        while time.time() < end:
+            self.qmp("send-key", keys=[{"type": "qcode", "data": "shift"}])
+            after = self.ssh(count, 10)[1]
+            if before.isdigit() and after.isdigit() and int(after) > int(before):
+                return True
+            time.sleep(2)
+        self.r.say(f"it did not sleep (successes before: {before}, after: {after}):\n" + self.out(
+            "grep -H . /sys/power/suspend_stats/{success,fail,last_failed_*}; journalctl -b -o short-monotonic --no-hostname --no-pager | grep -iE 'PM: |suspend|freez|sleep' | tail -25"))
+        return False
+
+    def random_cuts(self, most: int = 3) -> str:
+        """The restart into a loaded update, with up to MOST power cuts at random moments."""
+        cuts = [round(self.rng.uniform(0.5, 45), 1) for _ in range(self.rng.randint(1, most))]
+        self.ssh("sudo systemctl reboot --no-block", 30)
+        for t in cuts:
+            wait(t)
+            self.cut()
+            self.start(wait=False)
+        return f"power cuts after {', '.join(f'{t * SLOWER:g}' for t in cuts)} s"
+
+
+# --- 1: starts and recovery ---------------------------------------------------------------------------------------------------------
+
+@case("1.1 1.7", 60, p0=True)
+def cuts_with_a_broken_update(v: Edge):
+    """Power cuts at random moments of the shutdown and the starts, with an update that never starts: the version before always comes back."""
+    for n in range(v.rounds):
+        v.revert("edge-base")
+        v.start()
+        v.update("hang")
+        when = v.random_cuts()
+        starts = v.until_login()
+        v.runs("older", f"round {n + 1}, {when}: {starts}")
+        v.restart()
+        v.runs("older", f"round {n + 1}, the next start")
+
+
+@case("1.1 1.7", 60, p0=True)
+def cuts_with_a_good_update(v: Edge):
+    """The same with an update that works: one of the two versions runs, and stays."""
+    for n in range(v.rounds):
+        v.revert("edge-base")
+        v.start()
+        v.update("good")
+        when = v.random_cuts()
+        starts = v.until_login()
+        now = v.names().split(" | ")[0].strip("*+")
+        v.r.check(now in ("older", "good"), f"round {n + 1}, {when}: {starts}, {now} runs")
+        v.runs(now, f"round {n + 1}")
+        v.restart()
+        v.runs(now, f"round {n + 1}, the next start")
+
+
+@case("1.3", 25, p0=True)
+def neither_version_passes(v: Edge):
+    """The update does not start and the version before fails its check: the PC comes to rest in the one that can be used."""
+    v.out("sudo mkdir -p /etc/greenboot/check/required.d; printf '#!/bin/bash\\n# LAB ONLY\\nexit 1\\n' | sudo tee "
+          "/etc/greenboot/check/required.d/50-lab-fails.sh; sudo chmod 755 /etc/greenboot/check/required.d/50-lab-fails.sh; sync")
+    v.update("hang")
+    v.ssh("sudo systemctl reboot --no-block", 30)
+    starts = v.until_login()
+    v.r.check(starts.count("stopped") == 4, f"the update stopped at each of its four starts ({starts})")
+    for _ in range(8):                                     # greenboot restarts the PC after each failed check, as long as it counts
+        wait(45)
+        v.up()
+        if v.out("systemctl show -P ActiveState greenboot-healthcheck.service") == "failed" and int(v.out("cut -d. -f1 /proc/uptime") or 0) > 90 * SLOWER:
+            v.r.check(True, "greenboot restarts the PC no more")
+            break
+    else:
+        v.r.check(False, "greenboot still restarts the PC, or its check did not fail")
+    m = v.names()
+    v.r.check(m.split(" | ")[0] == "*older", f"the PC rests in the version that starts ({m}; {v.out('sudo grub2-editenv - list | tr -s "\\n" " "')})")
+    v.out("sudo rm /etc/greenboot/check/required.d/50-lab-fails.sh; sync")
+    v.restart()
+    v.runs("older", "once its check passes again, it is an ordinary start")
+
+
+@case("1.3", 15, p0=True)
+def a_single_version_that_fails_its_check(v: Edge):
+    """KI-227, as after an installation: one version, and a required check that always fails. The PC has to stay with that version instead of opening the firmware's page."""
+    if len(v.menu()) != 1:
+        raise Failed("this PC has more than one version")
+    v.out("sudo mkdir -p /etc/greenboot/check/required.d; printf '#!/bin/bash\\n# LAB ONLY\\nexit 1\\n' | sudo tee "
+          "/etc/greenboot/check/required.d/50-lab-fails.sh; sudo chmod 755 /etc/greenboot/check/required.d/50-lab-fails.sh; sync")
+    v.ssh("sudo systemctl reboot --no-block", 30)
+    seen = []
+    for _ in range(8):                                     # greenboot may restart the PC a few times by itself
+        seen.append(v.start_ends_in())
+        if seen[-1] != "restarted":
+            break
+    v.r.check(seen[-1] == "system", f"the starts that greenboot made: {seen}")
+    for n in range(3):
+        v.cut()
+        v.start(wait=False)
+        end = v.start_ends_in()
+        v.r.check(end == "system", f"start {n + 1} by hand: {end}")
+        if end == "system":
+            v.r.say(v.out("sudo grub2-editenv - list | tr '\\n' ' '; systemctl show -P ActiveState greenboot-healthcheck.service"))
+
+
+@case("1.4 7.9", 15, p0=True)
+def general_right_after_the_update(v: Edge):
+    """The first start of an update is General mode; Protected Gaming Mode comes after it. Then General is chosen and taken back."""
+    v.update("good")
+    v.r.say(v.out("sudo tgos mode general"))
+    v.restart()
+    v.r.check("Current boot: general" in v.out("tgos mode status"), "the first start of the update is General mode")
+    v.runs("good", "the update runs")
+    v.restart()
+    v.r.check("Current boot: protected" in v.out("tgos mode status"), "the start after it is protected")
+    v.runs("good", "and healthy")
+    v.verdict()
+    v.r.say(v.out("sudo tgos mode general; sudo tgos mode protected"))
+    v.restart()
+    v.r.check("Current boot: protected" in v.out("tgos mode status"), "General chosen and taken back: the start is protected")
+    v.verdict()
+
+
+@case("1.5", 15, p0=True)
+def older_version_chosen_while_the_way_back_is_pending(v: Edge):
+    v.update("hang")
+    v.ssh("sudo systemctl reboot --no-block", 30)
+    starts = v.until_login(choose_at=2)
+    v.r.check(starts == ["stopped", "stopped", "second entry chosen", "login"], f"the older version was chosen after two stopped starts ({starts})")
+    v.runs("older", "after two stopped starts the older version was chosen")
+    v.restart()
+    v.runs("older", "and stays")
+
+
+STAMP = "/var/lib/systemd/timers/stamp-uupd.timer"
+
+
+@case("1.10 11.1 11.5", 30)
+def wrong_clocks(v: Edge):
+    """A start in 2001 and one in 2035, without anything that sets the clock, then the right time again. The daily update leaves the time of its last run on the disk: a run in
+    2035 must not keep it away until then."""
+    v.out("sudo systemctl disable --now chronyd.service; sync")
+    for year in ("2001", "2035"):
+        v.off()
+        v.start(f"-rtc base={year}-01-01T00:00:00")
+        chip = v.out("cat /sys/class/rtc/rtc0/date")
+        v.r.check(chip.startswith(year), f"the clock chip says {chip}, the system {v.out('date -u')}")
+        v.runs("older", f"clock chip {year}")
+        v.verdict()
+    v.out("sudo systemctl enable chronyd.service; sync")
+    v.off()
+    v.start()
+    v.runs("older", "the right time again")
+    v.verdict()
+    left = v.out("systemctl list-timers --all --no-legend --no-pager uupd.timer tgos-verity-migrate.timer; systemctl --failed --no-legend")
+    v.r.say(left)
+    v.update("good")
+    v.out(f"sudo touch -d 2035-01-01 {STAMP}; sudo systemctl start uupd.timer")
+    due = v.out("systemctl show -P NextElapseUSecRealtime uupd.timer; systemctl show -P ActiveState uupd.service; date -u +%s; date -u -d \"$(systemctl show -P NextElapseUSecRealtime "
+                "uupd.timer)\" +%s; sudo journalctl -b --no-pager -o cat -u uupd.timer | tail -3; sudo systemctl stop uupd.timer")
+    numbers = [int(x) for x in due.splitlines() if x.isdigit()]
+    v.r.check(len(numbers) == 2 and 0 <= numbers[1] - numbers[0] < 2 * 86400, f"the daily update that ran last in 2035 is due within two days: {due}")
+
+
+@case("1.12", 30)
+def power_button_at_every_stage(v: Edge):
+    """The power button (ACPI) at nine moments of a start, each followed by an ordinary start."""
+    for t in (0.5, 2, 4, 8, 12, 16, 20, 25, 30):
+        v.off()
+        v.start(wait=False)
+        wait(t)
+        v.qmp("system_powerdown")
+        end = time.time() + 90 * SLOWER
+        while v.running() and time.time() < end:
+            time.sleep(1)
+        how = "went off by itself" if not v.running() else f"still ran after {90 * SLOWER:g} s and was switched off"
+        v.cut()
+        v.start()
+        v.runs("older", f"the button after {t * SLOWER:g} s: the PC {how}; the next start")
+
+
+# --- 2: updates -----------------------------------------------------------------------------------------------------------------------
+
+@case("2.1", 20, p0=True)
+def network_goes_at_99_percent(v: Edge):
+    v.serve("big")
+    manifest = json.loads(run("skopeo", "inspect", "--tls-verify=false", "--raw", f"docker://{ADDRESS}", check=True).stdout)
+    size = max(x["size"] for x in manifest["layers"][-3:])                     # the 1 GB of random data
+    old = v.out(BOOT_ID)
+    v.out(f"""sudo systemd-run --unit=lab-cut bash -c 'c=$(ip -o route show default | sed -E "s/.* dev ([^ ]+).*/\\1/"); f=/sys/class/net/$c/statistics/rx_bytes
+a=$(cat $f); while [ $(( $(cat $f) - a )) -lt {size * 99 // 100} ]; do sleep 0.01; done; ip link set $c down; echo cut at $(( $(cat $f) - a )) bytes; sleep 5; systemctl reboot'
+sudo systemctl start --no-block uupd.service""")
+    v.another_start(old, 1800)
+    v.r.say(f"--- the layer that is new has {size} bytes")
+    v.r.say("--- " + v.out("sudo journalctl -b -1 -u lab-cut -o cat --no-pager | grep cut"))
+    v.runs("older", "the network went at 99 % of the download, then a restart")
+    v.r.check(len(v.menu()) <= 2 and "big" not in v.names(), "nothing of the update is in the boot menu")
+    v.update("big")
+    v.restart()
+    v.runs("big", "the update arrives at the next try")
+
+
+# For each deployment: whether its composefs image has fs-verity and tgos-verity-migrate's mark, and how many of its files have no fs-verity. Those do not
+# open in a start that requires it (KI-254).
+FS_VERITY = r"""
+import collections, ctypes, fcntl, os, re, struct
+def verity(path):
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+    try:
+        fcntl.ioctl(fd, 0xc0046686, bytearray(struct.pack("HH", 0, 64) + bytes(64)), True)
+        return True
+    except OSError:
+        return False
+    finally:
+        os.close(fd)
+top, without = "/sysroot/ostree/repo/objects", set()
+objects = [e for d in os.scandir(top) for e in os.scandir(d.path) if e.name.endswith(".file") and e.is_file(follow_symlinks=False)]
+without = {e.inode() for e in objects if not verity(e.path)}
+print(f"{len(without)} of {len(objects)} files of the repository have no fs-verity; ostree's setting:", os.popen("ostree config --repo=/sysroot/ostree/repo get ex-integrity.fsverity 2>&1").read().strip())
+for base, dirs, _ in os.walk("/sysroot/ostree/deploy/default/deploy"):
+    for d in sorted(x for x in dirs if re.fullmatch(r"[0-9a-f]{64}[.][0-9]+", x)):
+        cfs = f"{base}/{d}/.ostree.cfs"
+        found = [os.path.join(b, f)[len(base) + len(d) + 2:] for b, _, fs in os.walk(f"{base}/{d}/usr") for f in fs if os.lstat(os.path.join(b, f)).st_ino in without]
+        print(f"{d[:12]}{d[64:]}: the image has fs-verity: {verity(cfs)}, the mark: {bool(os.stat(cfs).st_mode & 0o1000)}, files of it without fs-verity: {len(found)} {found[:4]}")
+    break
+"""
+
+
+def fs_verity(v: Edge) -> str:
+    said = v.out(f"base64 -d <<<{base64.b64encode(FS_VERITY.encode()).decode()} | sudo python3 -I -")
+    v.r.say("--- " + said)
+    return said
+
+
+@case("2.2 1.1", 20, p0=True)
+def an_update_while_the_files_get_fs_verity(v: Edge):
+    """After an update from a version without D-115, tgos-verity-migrate gives every file fs-verity. A restart stops it halfway, and in the next session an update that works is
+    loaded before it runs again. The update has to start at once, and to be pinned once the rest is done (KI-254). The next update is looked at while it waits for its restart, so its
+    first start is pinned (D-214)."""
+    fs_verity(v)
+    v.out("sudo systemctl start --no-block tgos-verity-migrate.service; for i in $(seq 600); do sudo ostree config --repo=/sysroot/ostree/repo get ex-integrity.fsverity 2>/dev/null "
+          "| grep -q maybe && break; sleep 0.1; done; sleep 2; sudo systemctl kill --signal=SIGKILL tgos-verity-migrate.service")
+    v.r.check("maybe" in fs_verity(v), "it has begun")
+    v.restart()
+    v.out("sudo systemctl stop tgos-verity-migrate.timer tgos-verity-migrate.path 2>&1")
+    v.update("good")
+    fs_verity(v)
+    v.restart()
+    v.runs("good", "the update that was loaded meanwhile")
+    fs_verity(v)
+    v.r.say("--- " + v.out("sudo systemctl start tgos-verity-migrate.service; while systemctl is-active -q tgos-verity-migrate.service; do sleep 1; done; "
+                           "sudo journalctl -b -o cat --no-pager -u tgos-verity-migrate.service", 1800))
+    fs_verity(v)
+    v.restart()
+    v.runs("good", "the start after the rest is done")
+    pinned(v)
+    v.update("big")
+    v.out("for i in $(seq 120); do sudo find /sysroot/ostree/deploy/default/deploy -maxdepth 2 -name .ostree.cfs ! -perm -1000 | grep -q . || break; sleep 5; done")
+    v.r.check("mark: False" not in fs_verity(v), "the next update has its mark before the restart")
+    v.restart()
+    v.runs("big", "the first start of the next update")
+    fs_verity(v)
+    pinned(v)
+    # its path unit sees at the shutdown that ostree takes the file away again: that must start nothing
+    v.r.say("--- the shutdown before\n" + v.out("sudo journalctl -b -1 -o short-monotonic --no-pager -u tgos-verity-migrate.path -u tgos-verity-migrate.service -u ostree-finalize-staged.service"))
+    denied = [x for x in v.out('sudo journalctl -o short-monotonic --no-pager --grep "avc:  denied"').splitlines() if "ostree.cfs" in x or "verity" in x]
+    v.r.check(not denied, f"SELinux refused the mark nowhere: {denied}")
+
+
+def pinned(v: Edge):
+    how = v.out("sudo journalctl -b -o cat --no-pager -u tgos-measure-deployment.service -u tgos-pin-config.service")
+    v.r.check("tgos-deployment:composefs-verity:" in how, f"this start is pinned: {how}")
+
+
+def line_for_the_login(v: Edge):
+    """greenboot's line is in memory (KI-252), and SELinux refused no program the link or the line."""
+    said = v.out("sudo getenforce; ls -lZ /etc/motd.d/boot-status; sudo ls -lLZ /etc/motd.d/boot-status; sudo cat /run/motd.d/boot-status")
+    v.r.check("-> /run/motd.d/boot-status" in said and "healthcheck" in said, f"greenboot's line for the login is in memory: {said}")
+    # auditd starts late: what was refused before it is in the journal alone. Every line is shown.
+    refused = v.out("{ sudo ausearch -m avc -ts boot 2>/dev/null; sudo journalctl -b --no-pager -o cat; } | grep -E 'avc: +denied' | sort -u")
+    v.r.check(not re.search(r"motd|boot-status", refused), f"SELinux refused neither the link nor the line; what it refused in this start:\n{refused or 'nothing'}")
+
+
+@case("2.2 5.8", 30, p0=True)
+def full_disk(v: Edge):
+    """1 GB of update with 700 MB, 50 MB and not one block free."""
+    for leave in (700 << 20, 50 << 20, 0):
+        if leave:
+            v.fill("/var", leave)
+        else:
+            v.fill_to_the_last_block()                     # greenboot's check cannot write a line then (KI-252)
+        v.update("big", arrives=False)
+        v.restart()
+        if not leave:
+            # when greenboot's check began; a few KB come back later in the start
+            said = v.out("journalctl -b -o cat --no-pager -u tgos-lab-full.service | sort -u")
+            v.r.check("no room for one line" in said, f"a file of one line had no room when greenboot's check began: {said}")
+        v.runs("older", f"with {leave >> 20} MB free")
+        v.verdict()
+        if not leave:
+            line_for_the_login(v)
+        v.empty("/var")
+    v.update("big")
+    # A download that ended for want of room must not leave half a file that the next one takes for a whole one.
+    said = v.out("sudo ostree fsck --quiet 2>&1 | tail -5; echo fsck exit ${PIPESTATUS[0]}", 1800)
+    v.r.check(said.endswith("fsck exit 0"), f"every file of every version is whole: {said}")
+    v.restart()
+    v.runs("big", "with room again the update arrives")
+
+
+@case("2.3", 20, p0=True)
+def full_boot_partition(v: Edge):
+    """`/boot` is full, and the update brings other boot files."""
+    v.fill("/boot", 0)
+    v.serve("kernel")
+    v.r.say(v.out("sudo timeout 1800 systemctl start uupd.service; echo uupd exit $?", 2000))
+    v.restart()
+    v.runs("older", "the update could not be written into the boot menu")
+    why = v.out("sudo journalctl -b -1 -u ostree-finalize-staged.service -u uupd.service -o cat --no-pager | grep -iE 'space|ENOSPC' | tail -4")
+    v.r.check(bool(why), f"and the full partition was the reason: {why}")
+    v.empty("/boot")
+    v.update("kernel")
+    v.restart()
+    v.runs("kernel", "with room again the update arrives")
+
+
+OLDER_BOOT_LOADER = """
+import json
+p = "/boot/bootupd-state.json"
+state = json.load(open(p))
+efi = state["installed"]["EFI"]
+new = efi["meta"]["version"]
+efi["meta"].update(timestamp="2025-01-01T00:00:00Z", version="grub2-1:2.12-1.fc45,shim-16.1-1", versions=[{"name": "grub2", "rpm_evr": "1:2.12-1.fc45"}, {"name": "shim", "rpm_evr": "16.1-1"}])
+for name, f in efi["filetree"]["children"].items():
+    if "grubx64" in name:
+        f["sha512"] = f["sha512"][:-1] + ("0" if f["sha512"][-1] != "0" else "1")
+json.dump(state, open(p, "w"))
+print("bootupd now thinks that", efi["meta"]["version"], "is installed, not", new)
+"""
+
+
+@case("3.2", 15, p0=True)
+def a_new_boot_loader_on_a_full_efi_partition(v: Edge):
+    """KI-230: an update brings a new boot loader, and the EFI partition, which Windows shares on some PCs, has no room for a second copy. bootupd's note of what
+    is installed is made older for it; no boot file is changed by hand."""
+    room, unit = "usr/libexec/tgos/tgos-boot-loader-room", "bootloader-update.service"
+    v.r.say(v.out("p=$(lsblk -rnpo PATH,PARTTYPE | awk '$2 == \"c12a7328-f81f-11d2-ba4b-00a0c93ec93b\" {print $1; exit}'); mountpoint -q /boot/efi || "
+                  "echo \"UUID=$(lsblk -no UUID $p) /boot/efi vfat umask=0077,shortname=winnt 0 2\" | sudo tee -a /etc/fstab"))
+    if v.ssh(f"test -x /{room}")[0]:                       # an image from before the fix: the same two files, in /etc
+        files = Path(__file__).resolve().parents[1] / "image/files"
+        script = base64.b64encode((files / room).read_bytes()).decode()
+        conf = (files / f"usr/lib/systemd/system/{unit}.d/20-tgos-room.conf").read_text().replace(f"/{room}", "/etc/tgos-lab-room")
+        v.out(f"echo {script} | base64 -d | sudo tee /etc/tgos-lab-room >/dev/null; sudo chmod 755 /etc/tgos-lab-room; sudo chcon -t bin_t /etc/tgos-lab-room; "
+              f"sudo mkdir -p /etc/systemd/system/{unit}.d; echo {base64.b64encode(conf.encode()).decode()} | base64 -d | sudo tee /etc/systemd/system/{unit}.d/20-tgos-room.conf")
+        v.r.say("the image has no tgos-boot-loader-room yet: this checkout's was put into /etc")
+    v.restart()
+    v.r.check(v.ssh("mountpoint -q /boot/efi")[0] == 0, "the EFI partition is mounted, as after an installation from the ISO")
+    older = base64.b64encode(OLDER_BOOT_LOADER.encode()).decode()
+    v.r.say(v.out(f"{WRITABLE.format('/boot')}; echo {older} | base64 -d | sudo python3 -; sync; {AS_BEFORE.format('/boot')}; sudo bootupctl status --print-if-available"))
+    look = "df --output=avail -B1M /boot/efi | tail -1 | tr -d ' '; sudo ls -A /boot/efi/EFI | xargs"
+    v.out("f=$(df --output=avail -B1 /boot/efi | tail -1); sudo head -c $((f - (5 << 20))) /dev/zero | sudo tee /boot/efi/lab-full.bin >/dev/null; sync")
+    before = v.out(look)
+    v.r.check(before.split("\n")[0] in ("4", "5") and ".btmp" not in before, f"MB free on the EFI partition, and its folders: {before!r}")
+    # what a version without the check does
+    v.r.say("bootupd alone: " + v.out("sudo bootupctl update 2>&1 | tail -3") + "\nfree and folders after it: " + repr(v.out(look)))
+    v.restart()
+    v.r.say(v.out(f"journalctl -b -o cat --no-pager -u {unit}"))
+    v.r.check(v.out(f"systemctl show -P Result {unit}") == "exec-condition", "the boot loader's update was put off, and is no failed unit")
+    v.r.check((after := v.out(look)) == before, f"the EFI partition is as before, without the half copy: {after!r}")
+    v.runs("older", "a start without room for the new boot loader")
+    v.out("sudo rm -f /boot/efi/lab-full.bin; sync")
+    v.restart()
+    v.r.say(v.out(f"journalctl -b -o cat --no-pager -u {unit}"))
+    v.r.check(not re.search(r"available:.*EFI", v.out("sudo bootupctl status --print-if-available")) and v.out(f"systemctl show -P Result {unit}") == "success", "with room the next start updates it")
+    v.restart()
+    v.runs("older", "and the PC starts with it")
+    v.verdict()
+
+
+@case("2.4", 10, p0=True)
+def three_updaters_at_once(v: Edge):
+    v.serve("good")
+    v.r.say(v.out("sudo systemctl start --no-block uupd.service; sudo bootc upgrade 2>&1 | tail -2 & sudo rpm-ostree upgrade 2>&1 | tail -2 & wait; "
+                  "for i in $(seq 200); do [ \"$(systemctl show -P ActiveState uupd.service)\" = activating ] || break; sleep 3; done", 2000))
+    v.r.check(v.names().count("good") == 1, f"the update is there once ({v.names()})")
+    v.restart()
+    v.runs("good", "and runs")
+    v.verdict()
+
+
+@case("2.8 5.12", 20)
+def a_month_without_the_internet(v: Edge):
+    """Only the lab's own network is left, without a way out, a name server or the registry, and the clock goes on by 31 days."""
+    c = "$(nmcli -g NAME con show --active | head -1)"
+    v.out("sudo sed -i 's/^10.0.2.2 /10.0.2.99 /' /etc/hosts; "
+          f"sudo nmcli con mod \"{c}\" ipv4.never-default yes ipv4.ignore-auto-dns yes ipv6.method disabled; sudo systemctl disable chronyd; sync")
+    v.off()
+    v.start(time.strftime("-rtc base=%Y-%m-%dT%H:%M:%S", time.gmtime(time.time() + 31 * 86400)))
+    now = v.out("date +%s")
+    v.r.check(now.isdigit() and int(now) > time.time() + 30 * 86400, f"the clock is a month ahead: {v.out('date -u')}")
+    v.r.check(v.ssh("timeout 10 bash -c '</dev/tcp/registry.tgos.lab/5000'")[0] != 0, "the registry cannot be reached")
+    v.runs("older", "a start after a month without the internet")
+    v.verdict()
+    v.r.say("uupd.service: " + v.out("sudo timeout 1800 systemctl start uupd.service; echo exit $?", 2000))
+    v.restart()
+    v.runs("older", "and one after an update that could not be asked for")
+    v.out("sudo sed -i 's/^10.0.2.99 /10.0.2.2 /' /etc/hosts; "
+          f"sudo nmcli con mod \"{c}\" ipv4.never-default no ipv4.ignore-auto-dns no ipv6.method auto; sudo systemctl enable chronyd; sync")
+    v.off()
+    v.start()
+    v.update("good")
+    v.restart()
+    v.runs("good", "the internet is back: the update arrives")
+
+
+@case("2.5", 20, p0=True)
+def an_extra_package_does_not_fit(v: Edge):
+    """The package cowsay, from Fedora, and an update that brings one of its files itself: the two cannot be put together."""
+    v.r.say(v.out("sudo rpm-ostree install cowsay 2>&1 | tail -3", 1800))
+    v.restart()
+    v.r.check(v.ssh("rpm -q cowsay")[0] == 0, "the package is there")
+    v.runs("older", "with the package")
+    for day in (1, 2):
+        v.update("clash", arrives=False)
+        said = v.out("/usr/libexec/tgos/tgos-failed-updates status")
+        v.r.check("with an error" in said or "its last run failed" in said, f"day {day}: `ujust tgos-updates status` says that the last update failed: {said}")
+        v.restart()
+        v.r.check(v.ssh("rpm -q cowsay")[0] == 0, "the package is still there")
+        v.runs("older", f"day {day}, after the refused update")
+    v.r.say(v.out("sudo rpm-ostree uninstall cowsay 2>&1 | tail -3", 1800))
+    v.update("clash")
+    v.restart()
+    v.runs("clash", "without the package the update arrives")
+
+
+@case("2.6 11.1", 30, p0=True, before=True)
+def an_old_version_takes_the_newest(v: Edge):
+    """A PC with an old version whose clock says 2001 takes the newest one directly, with its own programs. Then an update that never starts, and one that works."""
+    v.out("sudo systemctl disable --now chronyd.service; sync")
+    v.off()
+    v.start("-rtc base=2001-01-01T00:00:00")
+    chip = v.out("cat /sys/class/rtc/rtc0/date")
+    v.r.check(chip.startswith("2001"), f"the clock chip says {chip}, the system {v.out('date -u')}; {v.out('cat /usr/share/tgos/image-info.json')}")
+    v.update("older")
+    v.restart()
+    v.runs("older", "straight to the newest, with the clock in 2001")
+    v.out("sudo systemctl enable chronyd.service; sync")
+    v.off()
+    v.start()
+    v.runs("older", "the right time again")
+    v.verdict()
+    v.r.say(v.out("systemctl --failed --no-legend; ls -la /var/lib/tgos; sudo ostree admin status"))
+    v.update("hang")
+    v.ssh("sudo systemctl reboot --no-block", 30)
+    starts = v.until_login()
+    v.r.check(starts.count("stopped") == 4, f"the next update stopped at each of its four starts ({starts})")
+    v.runs("older", "after an update that never starts")
+    v.update("good")
+    v.restart()
+    v.runs("good", "and the one after it")
+
+
+@case("2.6 1.1", 20, p0=True, before=True)
+def an_old_version_loads_one_that_hangs(v: Edge):
+    """Up to 0.1.8 nothing counts starts that stop before greenboot's check (KI-10): the update starts again and again, until a person chooses the older version in the
+    boot menu. That one has to stay, and to take the next version."""
+    v.update("hang")
+    v.ssh("sudo systemctl reboot --no-block", 30)
+    starts = v.until_login(choose_at=5)
+    v.r.check(starts == ["stopped"] * 5 + ["second entry chosen", "login"], f"the update starts five times in a row, then the older version is chosen ({starts})")
+    v.runs("before", "after the choice in the boot menu")
+    v.restart()
+    v.runs("before", "and it stays")
+    v.update("older")
+    v.restart()
+    v.runs("older", "the next version arrives")
+    v.verdict()
+
+
+@case("2.9", 25)
+def another_network_card_in_the_middle(v: Edge):
+    """Two cards at one router, as a cable and Wi-Fi at home. The one in use goes at a third of the download, and does not come back."""
+    conf = v.dir / "vm.conf"
+    was = conf.read_text()
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    v.off()
+    v.start(f"-netdev user,id=n1,net=10.0.2.0/24,host=10.0.2.2,dhcpstart=10.0.2.60,hostfwd=tcp:127.0.0.1:{port}-:22 "
+            "-device virtio-net-pci,disable-legacy=on,iommu_platform=on,ats=on,netdev=n1")
+    v.r.say("--- " + v.out("ip -br a; ip route"))
+    v.serve("big")
+    v.out("""sudo tee /run/lab-cut.sh >/dev/null <<'EOF'
+c=$(ip -o route show default | head -1 | sed -E 's/.* dev ([^ ]+).*/\\1/'); f=/sys/class/net/$c/statistics/rx_bytes
+a=$(cat $f); while [ $(( $(cat $f) - a )) -lt 350000000 ]; do sleep 0.01; done; nmcli dev disconnect $c; echo cut: $c after $(( $(cat $f) - a )) bytes
+EOF
+sudo systemd-run --unit=lab-cut bash /run/lab-cut.sh; sudo systemctl start --no-block uupd.service""")
+    try:
+        for _ in range(100):
+            wait(3)
+            if v.ssh("true", 15)[0]:
+                break
+        else:
+            raise Failed("the first card never went")
+        v.qmp("set_link", name="n0", up=False)
+        begin = time.time()
+        conf.write_text(re.sub(r"(?m)^SSH_PORT=.*$", f"SSH_PORT={port}", was))
+        v.r.say("--- " + v.out("journalctl -b -u lab-cut -o cat --no-pager | grep cut:; ip -br a; ip route"))
+        v.out("for i in $(seq 900); do case $(systemctl show -P ActiveState uupd.service) in activating|deactivating) sleep 2;; *) break;; esac; done", 2400)
+        v.r.say(f"--- the update went on or ended {time.time() - begin:.0f} s after the change: {v.names()}; "
+                + v.out("journalctl -b -u uupd.service --no-pager -o cat | grep -iE 'error|fail' | tail -3"))
+        if "+big" not in v.names():
+            v.update("big")
+        v.restart()
+        v.runs("big", "the update arrived over the other card")
+    finally:
+        v.cut()
+        conf.write_text(was)
+
+
+@case("2.10", 25, before=True)
+def to_the_other_edition_with_an_update_pending(v: Edge):
+    """The PC runs the NVIDIA edition, its next update is loaded, and `ujust tgos-updates desktop` asks for the desktop edition."""
+    source, desktop = "/usr/lib/tgos/data/update-source.json", f"{REGISTRY}/tgos:edge-desktop"
+    v.update("before-next")
+    v.serve("older", desktop)
+    v.r.say(v.out(f"""sudo jq '.desktop = "{REGISTRY}/tgos" | .tag = "edge-desktop"' {source} | sudo tee /run/lab-source.json >/dev/null
+sudo chcon --reference={source} /run/lab-source.json; sudo mount --bind /run/lab-source.json {source}; printf 'y\\ny\\n' | sudo ujust tgos-updates desktop 2>&1 | tail -12""", 2000))
+    v.restart()
+    v.runs("older", "the desktop edition")
+    m = v.names()
+    v.r.check("before" in m.split(" | ") and "before-next" not in m, f"with the NVIDIA edition that ran to go back to ({m})")
+    v.verdict()
+    v.serve("good", desktop)
+    v.r.say(v.out("sudo systemctl reset-failed uupd.service; sudo timeout 1800 systemctl start uupd.service; echo exit $?", 2000))
+    v.restart()
+    v.runs("good", "and its updates arrive")
+
+
+@case("2.11 11.6", 30, p0=True)
+def zombie_update(v: Edge):
+    """An update, General mode, a package, the package goes again, the older version, and the update once more."""
+    v.update("good")
+    v.r.say(v.out("sudo tgos mode general; sudo rpm-ostree install cowsay 2>&1 | tail -1; sudo rpm-ostree uninstall cowsay 2>&1 | tail -1; "
+                  "sudo rpm-ostree install cowsay 2>&1 | tail -1; sudo rpm-ostree cleanup -p 2>&1 | tail -1", 1800))
+    v.restart()
+    v.r.say(f"--- {v.names()}")
+    now = v.names().split(" | ")[0].strip("*+")
+    v.runs(now, "after the changes of mind")
+    if now != "good":
+        v.update("good")
+        v.restart()
+    v.runs("good", "the update runs")
+    v.r.say(v.out("printf 'y\\ny\\n' | sudo timeout 300 ujust tgos-updates back 2>&1 | tail -4"))
+    v.restart()
+    v.runs("older", "taken back by hand")
+    v.r.say(v.out("sudo bootc upgrade 2>&1 | tail -2", 1800))
+    v.restart()
+    v.runs("good", "loaded once more by hand")
+    v.verdict()
+
+
+@case("2.12", 15)
+def sleep_with_a_loaded_update(v: Edge):
+    v.update("good")
+    for n in range(3):
+        v.r.check(v.sleep(60), f"sleep {n + 1}: the kernel says that it slept")
+    v.r.check("+good" in v.names(), f"after three sleeps the update is still loaded ({v.names()})")
+    v.restart()
+    v.runs("good", "and starts")
+
+
+@case("2.13", 20)
+def a_release_during_a_download(v: Edge):
+    v.serve("big")
+    v.out("sudo systemctl start --no-block uupd.service; sleep 6")
+    v.serve("good")
+    v.out("for i in $(seq 300); do [ \"$(systemctl show -P ActiveState uupd.service)\" = activating ] || break; sleep 3; done", 1000)
+    v.r.say(f"--- a newer image came during the download: {v.names()}")
+    v.update("good")
+    v.restart()
+    v.runs("good", "the newest release runs")
+
+
+# --- 3: hardware ----------------------------------------------------------------------------------------------------------------------
+
+def disk(v: Edge, name: str, size: str) -> Path:
+    path = v.dir / f"edge-{name}.qcow2"
+    path.unlink(missing_ok=True)
+    run("qemu-img", "create", "-q", "-f", "qcow2", path, size, check=True)
+    return path
+
+
+@case("3.4", 15, p0=True)
+def the_game_drive_goes(v: Edge):
+    v.off()
+    d = disk(v, "games", "2G")
+    port = (f"-device pcie-root-port,id=rp1,chassis=9,slot=9 -drive file={d},if=none,id=games,format=qcow2 "
+            "-device virtio-blk-pci,drive=games,id=gdev,bus=rp1,serial=labgames")
+    v.start(port)
+    v.r.say(v.out("d=/dev/disk/by-id/virtio-labgames; sudo mkfs.ext4 -q $d; sudo mkdir -p /var/mnt/games; "
+                  "echo \"LABEL=games /var/mnt/games ext4 nofail,x-systemd.device-timeout=10 0 0\" | sudo tee -a /etc/fstab; sudo e2label $d games; "
+                  "sudo mount /var/mnt/games; sudo systemd-run --unit=lab-use bash -c 'while :; do date >>/var/mnt/games/x; sync; sleep 0.2; done'; sleep 3"))
+    v.qmp("device_del", id="gdev")
+    wait(20)
+    v.r.check(v.ssh("timeout 20 ls / >/dev/null && systemctl is-active -q tgos-protected-hardening.service", 60)[0] == 0, "the system goes on without the drive")
+    v.verdict()
+    v.off()
+    v.start()
+    v.runs("older", "a start without the drive")
+    v.verdict()
+    d.unlink()
+
+
+@case("3.6", 25)
+def the_cloned_disk_is_connected_too(v: Edge):
+    """Both disks have the same UUIDs everywhere, so nothing in the system can tell them apart: shown is which one each part comes from (KI-231)."""
+    def parts(what: str) -> list[str]:
+        disks = v.out("for d in /sysroot /boot; do lsblk -no PKNAME $(findmnt -no SOURCE $d | cut -d[ -f1) | head -1; done").split()
+        v.r.say(f"{what}: the system is on {disks[0]}, /boot on {disks[1]}" if len(disks) == 2 else f"{what}: lsblk names {disks}")
+        return disks
+
+    v.off()
+    clone = v.dir / "edge-clone.qcow2"
+    shutil.copyfile(v.dir / "disk.qcow2", clone)
+    v.start(f"-drive file={clone},if=none,id=clone,format=qcow2 -device virtio-blk-pci,drive=clone,bootindex=9")
+    v.r.say(v.out("lsblk -o NAME,SIZE,MOUNTPOINTS"))
+    parts("start 1")
+    v.runs("older", "a start with both disks")
+    for n in range(2, 7):
+        v.restart()
+        parts(f"start {n}")
+    v.update("good")
+    v.restart()
+    parts("the start after the update")
+    v.runs("good", "an update with both disks")
+    v.off()
+    clone.unlink()
+    v.start()
+    v.runs("good", "and without the clone")
+
+
+def new_tpm(v: Edge) -> None:
+    run("swtpm_setup", "--tpm2", "--tpmstate", v.dir / "tpm", "--config", LAB / "swtpm-ca/swtpm_setup.conf", "--create-ek-cert", "--create-platform-cert",
+        "--lock-nvram", "--pcr-banks", "sha1,sha256", "--overwrite", check=True)
+
+
+@case("3.7 6.3", 10)
+def another_tpm(v: Edge):
+    """As after a new board: the TPM is another one."""
+    before = v.out("sudo tgos status --json | python3 -c 'import json, sys; print(json.load(sys.stdin)[\"verdict\"][\"state\"])'")
+    v.off()
+    new_tpm(v)
+    v.start()
+    v.r.say(f"--- before: {before}")
+    v.runs("older", "a start with another TPM")
+    v.verdict()
+
+
+@case("3.8 3.11", 25)
+def the_memory_changes(v: Edge):
+    """An update is loaded with the usual memory and started with 3 GB, without swap."""
+    v.update("good")
+    conf = v.dir / "vm.conf"
+    was = conf.read_text()
+    v.off()
+    try:
+        conf.write_text(re.sub(r"(?m)^MEM=.*$", "MEM=3072", was))
+        v.start()
+        v.runs("good", "the update starts with 3 GB")
+        v.r.say(v.out("sudo swapoff -a; free -m | head -2"))
+        v.verdict()
+        v.update("big")
+        v.restart()
+        v.runs("big", "and loads the next one without swap")
+        v.off()
+    finally:
+        conf.write_text(was)
+    v.start()
+    v.runs("big", "the old memory again")
+
+
+@case("3.9", 20)
+def a_disk_with_read_errors(v: Edge):
+    """4,000 sectors of the system's own partition cannot be read once each, spread by chance: a read that is tried again succeeds."""
+    v.off()
+    bad = v.dir / "edge-errors.conf"
+    sectors = sorted(v.rng.sample(range(3 << 21, 40 << 21), 4000))              # behind the EFI partition and /boot
+    bad.write_text("".join(f'[inject-error]\nevent = "none"\niotype = "read"\nerrno = "5"\nonce = "on"\nsector = "{n}"\n\n' for n in sectors))
+    v.start(wait=False, LAB_DISK_ERRORS=str(bad))
+    try:
+        v.up()
+    except Failed as exc:
+        v.r.say(f"--- {exc}")
+    errors = v.out("sudo journalctl -k -b --no-pager | grep -c 'I/O error, dev'")
+    v.r.check(errors.isdigit() and int(errors) > 0, f"the kernel saw read errors: {errors or 'the PC did not start'}")
+    rc, text = v.ssh("sudo tgos status")
+    v.r.check(rc != 0, f"tgos status with a disk that fails: exit {rc}")
+    v.r.say(v.out("sudo btrfs device stats /sysroot; sudo btrfs scrub start -B /var 2>&1 | tail -9; "
+                  "for u in $(systemctl --failed --no-legend --plain | cut -d' ' -f1); do echo \"--- $u\"; sudo journalctl -b -u $u -o cat --no-pager | tail -20; done"))
+    v.cut()
+    bad.unlink()
+    v.start()
+    v.runs("older", "the next start, without errors")
+    v.verdict()
+
+
+@case("3.10", 10)
+def a_usb_hub_goes(v: Edge):
+    """Keyboard, mouse, sound and a stick behind one USB hub, which goes while the stick is written to."""
+    v.off()
+    stick = disk(v, "stick", "256M")
+    v.start("-device qemu-xhci,id=xhci -device usb-hub,id=hub,bus=xhci.0,port=1 -device usb-kbd,bus=xhci.0,port=1.1 -device usb-mouse,bus=xhci.0,port=1.2 "
+            "-audiodev none,id=snd -device usb-audio,audiodev=snd,bus=xhci.0,port=1.3 "
+            f"-drive file={stick},if=none,id=stick,format=qcow2 -device usb-storage,drive=stick,bus=xhci.0,port=1.4")
+    count = "ls /sys/bus/usb/devices | grep -c '^[0-9]*-1[.][1-4]$'"
+    v.r.check(v.out(count) == "4", "keyboard, mouse, sound and a stick are there")
+    v.r.say(v.out("d=$(ls /dev/disk/by-id/usb-*0:0 | head -1); sudo mkfs.vfat $d; sudo mkdir -p /var/mnt/stick; sudo mount $d /var/mnt/stick; "
+                  "sudo systemd-run --unit=lab-use bash -c 'while :; do date >>/var/mnt/stick/x; sync; sleep 0.2; done'; sleep 3; cat /proc/asound/cards"))
+    v.qmp("device_del", id="hub")
+    wait(20)
+    v.r.check(v.out(count) == "0", "all four are gone")
+    v.r.check(v.ssh("timeout 20 ls / >/dev/null && systemctl is-active -q tgos-protected-hardening.service", 60)[0] == 0, "the system goes on without them")
+    v.r.say(v.out("systemctl --failed --no-legend"))
+    v.verdict()
+    v.off()
+    v.start()
+    v.runs("older", "a start without the hub")
+    stick.unlink()
+
+
+@case("3.12", 10)
+def twelve_more_disks(v: Edge):
+    v.off()
+    disks = [disk(v, f"more-{n}", "64M") for n in range(12)]
+    v.start(" ".join(f"-drive file={d},if=none,id=m{n},format=qcow2 -device virtio-blk-pci,drive=m{n}" for n, d in enumerate(disks)))
+    v.r.say(f"--- {v.out('lsblk -dno NAME | wc -l')} disks")
+    v.runs("older", "a start with twelve more disks")
+    v.verdict()
+    v.off()
+    for d in disks:
+        d.unlink()
+
+
+# --- 5: the desktop, as far as it needs no screen ------------------------------------------------------------------------------------
+
+@case("5.4", 20)
+def another_language(v: Edge):
+    """German writes numbers with a comma, and Turkish has two letters i, which programs that change the case of a text trip over."""
+    for lang in ("de_DE.UTF-8", "tr_TR.UTF-8"):
+        v.out(f"sudo localectl set-locale LANG={lang}")
+        v.restart()
+        now = v.out("sudo systemctl show-environment | grep ^LANG=")
+        v.r.check(now == f"LANG={lang}", f"the system's language: {now}")
+        v.runs("older", f"a start in {lang}")
+        v.verdict()
+        v.r.say(v.out(f"LANG={lang} tgos --version; LANG={lang} {PROGRAM} status --json | head -c 300; systemctl --failed --no-legend"))
+
+
+PADS = """import fcntl, os, struct, time
+def pad():
+    fd = os.open("/dev/uinput", os.O_WRONLY | os.O_NONBLOCK)
+    for bit, codes in ((0x40045564, (1, 3)), (0x40045565, (304, 305, 307, 308, 315)), (0x40045567, (0, 1))):
+        for c in codes: fcntl.ioctl(fd, bit, c)
+    for axis in (0, 1): fcntl.ioctl(fd, 0x401c5504, struct.pack("<Hxx6i", axis, 0, -32768, 32767, 16, 128, 0))
+    fcntl.ioctl(fd, 0x405c5503, struct.pack("<4H80sI", 3, 0x45e, 0x28e, 0x114, b"Lab twin pad", 0))
+    fcntl.ioctl(fd, 0x5501)
+    return fd
+pads = [pad(), pad()]
+while True:
+    for value in (1, 0):
+        os.write(pads[0], struct.pack("<qqHHi", 0, 0, 1, 304, value) + struct.pack("<qqHHi", 0, 0, 0, 0, 0))
+        time.sleep(0.5)
+"""
+
+
+@case("5.8", 15)
+def the_desktop_on_a_full_disk(v: Edge):
+    """KI-229 on a whole PC, with SELinux: not one block is free when it starts. First its login screen, then the desktop of a person who is
+    logged in by plasmalogin itself. (lab/cloud/install-disk.sh switches plasmalogin off.)"""
+    opens = ("for i in $(seq 180); do [ -n \"$(pgrep -u {0} -f {1})\" ] && break; sleep 1; done; sleep 20; "
+             "[ -n \"$(pgrep -u {0} -f '^/usr/bin/kwin_wayland')\" ] && [ -n \"$(pgrep -u {0} -f {1})\" ]")
+    screen, desktop = opens.format("plasmalogin", "plasma-login-greeter"), opens.format("tgos", "/usr/bin/plasmashell")
+
+    def full() -> None:
+        rest = "for n in 1 2 3; do sudo dd if=/dev/urandom of=/var/tgos-lab-full-{0}$n bs=4k status=none; sync; done"
+        v.fill("/var", 0)
+        v.out(rest.format("a"))
+        v.restart()                                        # which gives a few MB back
+        v.out(f"sudo systemctl stop plasmalogin.service; sleep 5; {rest.format('b')}; sudo systemctl start plasmalogin.service")
+        free = v.out("df --output=avail -B1 /var | tail -1")
+        v.r.check(free.isdigit() and int(free) < 1 << 20, f"free on /var while the screen comes up: {free} bytes")
+
+    v.out("sudo systemctl unmask plasmalogin.service")
+    v.restart()
+    v.r.check(v.ssh(screen)[0] == 0, "with room the login screen opens")
+    full()
+    v.r.check(v.ssh(screen)[0] == 0, "with no free block the login screen opens")
+    v.r.say(v.out("sudo lsattr -d /var/lib/plasmalogin/.cache; sudo ausearch -m avc -ts boot 2>&1 | grep -E 'chattr|lsattr|tgos-desktop' || echo 'SELinux refused none of its steps'"))
+    v.empty("/var")
+    v.out("printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
+    v.restart()
+    v.r.check(v.ssh(desktop)[0] == 0, "with room the desktop opens")
+    full()
+    v.r.check(v.ssh(desktop)[0] == 0, "with no free block the desktop opens")
+    v.r.say(v.out("lsattr -d ~/.cache; coredumpctl --no-pager --no-legend 2>&1 | tail -5"))
+    v.empty("/var")
+    v.restart()
+    v.runs("older", "with room again")
+    v.verdict()
+
+
+class Slowly(http.server.SimpleHTTPRequestHandler):
+    """A folder, at a megabyte a second for all its readers together."""
+    turn = threading.Lock()
+
+    def copyfile(self, source, outputfile):
+        while part := source.read(65536):
+            with self.turn:
+                time.sleep(len(part) / (1 << 20))
+            outputfile.write(part)
+
+    def log_message(self, *args):
+        pass
+
+
+@case("5.7", 15)
+def sleep_while_a_flatpak_is_installed(v: Edge):
+    """A Flatpak of 40 MB made here, from a slow repository on this machine; the PC sleeps after a few seconds of the download."""
+    v.out("mkdir -p /var/tmp/lab-fp/pak/files /var/tmp/lab-fp/pak/usr && cd /var/tmp/lab-fp && printf '[Runtime]\nname=org.example.Slow\n' >pak/metadata && "
+          "for i in $(seq 40); do head -c 1M /dev/urandom >pak/usr/$i; done; (cd pak/usr && sha256sum [0-9]* >sums); "
+          "flatpak build-export --runtime --disable-sandbox repo pak master && flatpak build-update-repo repo", 300)
+    packed = base64.b64decode(v.out("tar -C /var/tmp/lab-fp/repo -c . | base64 -w0", 300))
+    ref, there = "runtime/org.example.Slow/$(uname -m)/master", "flatpak info org.example.Slow//master >/dev/null"
+    whole = "cd \"$(flatpak info --show-location org.example.Slow//master)/files\" && sha256sum -c --quiet sums"
+    with tempfile.TemporaryDirectory() as folder:
+        with tarfile.open(fileobj=io.BytesIO(packed)) as t:
+            t.extractall(folder, filter="data")
+        with http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Slowly, directory=folder)) as shop:
+            threading.Thread(target=shop.serve_forever, daemon=True).start()
+            v.out(f"sudo flatpak remote-add --system --no-gpg-verify lab http://10.0.2.2:{shop.server_port}")
+            v.out(f"sudo systemd-run --unit=lab-flatpak --property=RemainAfterExit=yes flatpak install --system -y --noninteractive lab {ref}")
+            wait(8)
+            v.r.check(v.out("systemctl show -P SubState lab-flatpak") == "running", "the download runs when the PC goes to sleep")
+            v.r.check(v.sleep(30), "the PC slept while the Flatpak came")
+            v.r.say(v.out("for i in $(seq 600); do [ \"$(systemctl show -P SubState lab-flatpak)\" = running ] || break; sleep 1; done; "
+                          "systemctl show -P Result lab-flatpak; journalctl -b -u lab-flatpak -o cat --no-pager | tail -4", 900))
+            came = v.ssh(there)[0] == 0
+            v.r.check(not came or v.ssh(whole)[0] == 0, f"after the sleep the Flatpak is {'there with every file' if came else 'not there at all'}")
+            if not came:
+                v.r.say(v.out(f"sudo flatpak install --system -y --noninteractive lab {ref} 2>&1 | tail -2", 900))
+                v.r.check(v.ssh(whole)[0] == 0, "the next try brings it with every file")
+            v.r.check(v.ssh("sudo flatpak repair --system --dry-run")[0] == 0, "Flatpak finds nothing to repair")
+            shop.shutdown()
+    v.restart()
+    v.runs("older", "an ordinary start after it")
+    v.verdict()
+
+
+@case("5.11", 5)
+def two_controllers_with_the_same_ids(v: Edge):
+    """Made-up controllers with the same name and numbers, without a serial number. The first one's button is pressed again and again."""
+    v.out(f"sudo modprobe uinput; echo {base64.b64encode(PADS.encode()).decode()} | base64 -d | sudo tee /var/lab-pads.py >/dev/null; "
+          "sudo systemd-run --unit=lab-pads python3 /var/lab-pads.py; sleep 5")
+    nodes = v.out("grep -l 'Lab twin pad' /sys/class/input/event*/device/name | cut -d/ -f5").split()
+    v.r.check(len(nodes) == 2, f"two controllers: {' '.join(nodes)}")
+    pressed = []
+    for n in nodes:
+        info = v.out(f"udevadm info /dev/input/{n}")
+        v.r.check("ID_INPUT_JOYSTICK=1" in info and ":uaccess:" in info, f"{n} is a controller that the person at the screen may read")
+        pressed.append(v.out(f"sudo timeout 5 head -c 24 /dev/input/{n} | wc -c"))
+    v.r.check(sorted(pressed) == ["0", "24"], f"only one of the two reports the button ({' and '.join(pressed)} bytes)")
+    v.verdict()
+
+
+@case("5.15", 20)
+def a_network_folder_that_is_not_there(v: Edge):
+    """As people write it into /etc/fstab, without `nofail`: an NFS and a Windows share on an address where nothing answers."""
+    v.out("sudo mkdir -p /var/mnt/nas /var/mnt/share; printf '10.0.2.77:/games /var/mnt/nas nfs defaults 0 0\\n"
+          "//10.0.2.77/games /var/mnt/share cifs guest 0 0\\n' | sudo tee -a /etc/fstab")
+    v.restart()
+    v.r.say(v.out("systemd-analyze; systemd-analyze blame | head -4; systemctl --failed --no-legend"))
+    v.r.check(v.ssh("findmnt /var/mnt/nas || findmnt /var/mnt/share")[0] != 0, "the folders are not there")
+    v.runs("older", "a start without the network folders")
+    v.verdict()
+
+
+# --- 7: Protected Gaming Mode while it runs ----------------------------------------------------------------------------------------
+
+@case("7.2 7.4 7.14", 15, p0=True)
+def services_go_and_come(v: Edge):
+    """The journal ends, and the protections' services run again without it."""
+    v.out("sudo systemctl stop systemd-journald.socket systemd-journald-dev-log.socket systemd-journald-audit.socket systemd-journald.service")
+    v.ssh("sudo systemctl restart tgos-protected-hardening.service tgos-protected-sysctl.service")
+    v.r.check(v.out("systemctl show -P ActiveState systemd-journald.service") != "active", "the journal has ended")
+    for unit in ("tgos-protected-hardening", "tgos-protected-sysctl"):               # `is-active A B` is content with one of the two
+        v.r.check(v.ssh(f"systemctl is-active -q {unit}.service")[0] == 0, f"{unit}.service runs again without a journal")
+    v.verdict()
+    v.out("sudo systemctl start systemd-journald.service")
+    v.verdict()
+    v.out("sudo sysctl -w kernel.kptr_restrict=0")
+    rc, text = v.ssh("sudo tgos status")
+    v.r.say(f"--- one setting undone: tgos status exit {rc}")
+    v.restart()
+    v.verdict()
+
+
+@case("7.1", 10, p0=True)
+def the_dashboard_ends(v: Edge):
+    """The dashboard, in a compositor without a screen, is killed. It only reads: nothing that protects may go with it."""
+    units = "systemctl list-units --state=active --plain --no-legend 'tgos-*' | cut -d' ' -f1 | grep -v dashboard"
+    before = v.out(units)
+    v.out("sudo loginctl enable-linger $(id -un); sleep 5; export XDG_RUNTIME_DIR=/run/user/$(id -u); systemd-run --user --unit=lab-window -E WLR_BACKENDS=headless "
+          "-E WLR_RENDERER=pixman -E WLR_LIBINPUT_NO_DEVICES=1 -E GSK_RENDERER=cairo cage -- tgos-dashboard")
+    wait(20)
+    v.r.check(v.ssh("pgrep -f bin/tgos-dashboard")[0] == 0, "the dashboard runs")
+    v.verdict()
+    v.out("pkill -9 -f bin/tgos-dashboard; sleep 5")
+    v.r.check(v.ssh("pgrep -f bin/tgos-dashboard")[0] != 0, "the dashboard has ended")
+    after = v.out(units)
+    v.r.check(bool(before) and after == before, f"the same units of TGOS are active as before: {' '.join(after.split())}")
+    v.verdict()
+
+
+@case("7.3", 90, p0=True)
+def fifty_sleeps(v: Edge):
+    """50 times to sleep and back (suspend-to-idle)."""
+    for n in range(1, max(v.rounds, 50) + 1):
+        slept = v.sleep(15)
+        wait(8)
+        age = v.out("echo $(( $(date +%s) - $(stat -c %Y /run/tgos/status.json) ))")
+        rc = v.ssh("sudo tgos status >/dev/null")[0]
+        good = slept and rc == MET_IN_A_VM and age.isdigit() and int(age) <= 60 * SLOWER
+        if not good or n % 10 == 0:
+            v.r.check(good, f"sleep {n}: {'slept' if slept else 'did not sleep'}, tgos status exit {rc}, the last check is {age} s old")
+    v.restart()
+    v.runs("older", "an ordinary start after them")
+
+
+# Runs beside the start. When a device has not come 35 s after the kernel: what systemd, udev and the kernel each know of it, and what makes it come.
+BLACK_BOX = r"""#!/usr/bin/bash
+waits() { systemctl list-jobs --no-legend --no-pager | awk '$3 == "start" && $2 ~ /\.device$/ {print $2}'; }
+for ((i = 0; i < 60; i++)); do
+  read -r up _ </proc/uptime
+  if [ "${up%.*}" -ge 35 ] && [ -n "$(waits)" ]; then
+    echo "LAB-BLACK-BOX at $up s, waiting for: $(waits | xargs)"
+    systemctl list-jobs --no-pager
+    for d in $(waits); do
+      name=$(systemd-escape -u "${d%.device}"); name=${name#dev/}
+      systemctl show "$d" -p ActiveState -p SubState -p SysFSPath -p Following -p Job
+      ls -l "/dev/$name" "/sys/class/block/$name"; cat "/sys/class/block/$name/uevent"
+      echo "--- udev's data"; udevadm info "/sys/class/block/$name"; ls -l /run/udev/data | grep "b$(cat "/sys/class/block/$name/dev")\$"
+      echo "--- another event (change)"; udevadm trigger --action=change "/sys/class/block/$name"; udevadm settle -t 5; sleep 2
+      udevadm info "/sys/class/block/$name"; systemctl show "$d" -p ActiveState -p SubState; echo "still waiting for: $(waits | xargs)"
+      [ -n "$(waits)" ] || break
+      echo "--- another event (add)"; udevadm trigger --action=add "/sys/class/block/$name"; udevadm settle -t 5; sleep 2
+      systemctl show "$d" -p ActiveState -p SubState; echo "still waiting for: $(waits | xargs)"
+      [ -n "$(waits)" ] || break
+      echo "--- systemd reads all devices anew (daemon-reload)"; systemctl daemon-reload; sleep 2; echo "still waiting for: $(waits | xargs)"
+    done
+    journalctl -b -o short-monotonic --no-hostname --no-pager | head -1500 >/var/lib/lab-black-box.journal
+    echo "LAB-BLACK-BOX end"; exit
+  fi
+  sleep 1
+done
+"""
+
+
+ASK_FOR_MODULES = r"""
+# Ask the kernel for things that it loads a module for, and say which modules came.
+import os, socket, subprocess
+
+def modules():
+    with open("/proc/modules") as f:
+        return {line.split()[0] for line in f}
+
+def protocol(*a):
+    try:
+        socket.socket(*a).close()
+        return "answers"
+    except OSError as e:
+        return e.strerror
+
+def kernel_tls():
+    with socket.create_server(("127.0.0.1", 0)) as s, socket.create_connection(s.getsockname()) as c:
+        try:
+            c.setsockopt(socket.IPPROTO_TCP, 31, b"tls")        # TCP_ULP: only asks whether the kernel offers TLS
+            return "answers"
+        except OSError as e:
+            return e.strerror
+
+def program(*a):
+    r = subprocess.run(a, capture_output=True, text=True)
+    return "answers" if r.returncode == 0 else (r.stderr.strip().splitlines() or ["exit %d" % r.returncode])[-1]
+
+own = ("unshare", "--user", "--map-root-user", "--net", "--mount")          # a network and a file system view of its own, which every program may have
+print("user", os.getuid(), "loaded before:", *sorted(modules() & {"tls", "bonding", "sctp", "rds", "rxrpc", "af_key", "wireguard"}))
+for name, ask in (("network bond", lambda: program(*own, "ip", "link", "add", "lab0", "type", "bond")), ("kernel TLS", kernel_tls),
+                  ("SCTP", lambda: protocol(socket.AF_INET, socket.SOCK_STREAM, 132)), ("SCTP list", lambda: program("ss", "--sctp", "--all")),
+                  ("RDS", lambda: protocol(21, socket.SOCK_SEQPACKET, 0)), ("RxRPC", lambda: protocol(33, socket.SOCK_DGRAM, socket.AF_INET)),
+                  ("AFS", lambda: program(*own, "mount", "-t", "afs", "none", "/mnt")), ("PF_KEY", lambda: protocol(15, socket.SOCK_RAW, 2)),
+                  ("WireGuard", lambda: program(*own, "ip", "link", "add", "lab0", "type", "wireguard"))):
+    before = modules()
+    answer = ask()
+    print(f"{name}: {answer}; came:", *sorted(modules() - before))
+"""
+CLOSED_MODULES = {"bonding", "tls", "sctp", "sctp_diag", "rds", "rxrpc", "kafs", "af_key"}
+WAY_OUT_OF_0_1_8 = "printf 'blacklist bonding\\nblacklist tls\\n' | sudo tee /etc/modprobe.d/dirty-wrap.conf"       # as the guide gives it
+
+
+@case("KI-261", 20)
+def what_a_program_can_make_the_kernel_load(v: Edge):
+    """A program without root asks for a network bond, SCTP and the like. In an image that closes these modules none comes, and the way back works. In an older image they come, and
+    the two lines for 0.1.8 stop the way to `tls`. Nobody uses the flaw in `tls` here: the case looks at which modules are loaded."""
+    def loaded() -> set[str]:
+        return set(v.out("cut -d' ' -f1 /proc/modules").split())
+
+    def came(what: str, root: bool = False) -> set[str]:
+        if "wireguard" in loaded():
+            v.out("sudo modprobe -r wireguard")
+        said = v.out(f"base64 -d <<<{base64.b64encode(ASK_FOR_MODULES.encode()).decode()} | {'sudo ' if root else ''}python3 -I -")
+        v.r.say(f"--- {what}:\n{said}")
+        rows = {line.partition(":")[0]: set(line.rpartition("came:")[2].split()) for line in said.splitlines() if "; came:" in line}
+        v.r.check(len(rows) == 9 and re.search("^user 0 " if root else "^user [1-9]", said) is not None and "wireguard" in rows["WireGuard"],
+                  f"{what}: a program {'with' if root else 'without'} root asked nine times, and WireGuard, which is not closed, came")
+        return set().union(*rows.values()) & CLOSED_MODULES
+
+    def bond(sudo: str = "sudo ") -> bool:
+        rc, text = v.ssh(f"{sudo}nmcli --wait 20 connection up lab-bond")
+        there = v.ssh("test -e /sys/class/net/lab-bond")[0] == 0
+        v.r.say(f"--- {sudo}nmcli connection up: exit {rc}: {text[-200:]}; the device is {'there' if there else 'not there'}")
+        return there
+
+    v.r.check(not (at_start := loaded() & CLOSED_MODULES), f"the start itself loads none of these modules{': ' + ', '.join(sorted(at_start)) if at_start else ''}")
+    if v.ssh("test -e /usr/lib/modprobe.d/tgos-closed-tls.conf")[0]:
+        old = came("an image without the two files")
+        v.r.check(old == CLOSED_MODULES, f"the fault: the program made the kernel load {', '.join(sorted(old)) or 'nothing'}")
+        v.restart()
+        v.out(WAY_OUT_OF_0_1_8)
+        new = came("the same image with the two lines for 0.1.8")
+        v.r.check(not new & {"bonding", "tls"} and "sctp" in new, f"the way out: neither bonding nor tls comes ({', '.join(sorted(new)) or 'nothing'} does)")
+        v.restart()
+        new = came("after a restart, and with root", root=True)
+        v.r.check(not new & {"bonding", "tls"} and "sctp" in new, f"the way out holds after a restart, also for a program with root ({', '.join(sorted(new)) or 'nothing'} comes)")
+        v.verdict()
+        return
+    for root in (False, True):                                  # the kernel loads `tls` for "kernel TLS" only when a program with root asks (tcp_ulp.c)
+        new = came(f"an image with the two files, {'with' if root else 'without'} root", root)
+        v.r.check(not new, f"none of the closed modules comes{': ' + ', '.join(sorted(new)) if new else ''}")
+    v.verdict()
+    v.out("sudo nmcli connection add type bond con-name lab-bond ifname lab-bond autoconnect no ipv4.method disabled ipv6.method disabled")
+    v.r.check(not bond("") and not bond(), "the cost: NetworkManager makes no bond, asked by a user or by root")
+    v.r.check(not (loaded() & CLOSED_MODULES), "NetworkManager loaded none of the closed modules either")
+    v.out("sudo touch /etc/modprobe.d/tgos-closed-tls.conf")
+    v.r.check(bond(), "the way back: with an empty file of the same name in /etc/modprobe.d NetworkManager makes the bond, without a restart")
+    old = came("the same image with that empty file")
+    v.r.check({"bonding", "tls"} <= loaded() and not old - {"bonding", "tls"}, f"that file opens nothing else ({', '.join(sorted(old)) or 'nothing more'} comes)")
+    v.r.check(v.ssh("sudo modprobe sctp")[0] == 0 and "sctp" in loaded(), "root still loads a closed protocol by its name")
+    v.out("sudo nmcli connection delete lab-bond; sudo rm /etc/modprobe.d/tgos-closed-tls.conf")
+    v.restart()
+    new = came("after a restart without that file")
+    v.r.check(not new, f"closed again{': ' + ', '.join(sorted(new)) if new else ''}")
+    v.verdict()
+
+
+@case("KI-232", 0)
+def starts_until_one_waits(v: Edge):
+    """About one start in a few hundred waits for a device that is there (/dev/zram0 in E-413): starts for --hours, and a black box in the first that waits."""
+    unit = ("[Unit]\nDefaultDependencies=no\nBefore=shutdown.target\nConflicts=shutdown.target\n[Service]\nExecStart=/usr/bin/bash /etc/lab-black-box.sh\n"
+            "[Install]\nWantedBy=sysinit.target\n")
+    for name, text in (("/etc/lab-black-box.sh", BLACK_BOX), ("/etc/systemd/system/lab-black-box.service", unit),
+                       ("/etc/systemd/system.conf.d/99-lab-device.conf", "[Manager]\nDefaultDeviceTimeoutSec=90s\n")):      # as on a PC; the lab's 15 minutes hide what follows
+        v.out(f"sudo mkdir -p {name.rsplit('/', 1)[0]}; echo {base64.b64encode(text.encode()).decode()} | base64 -d | sudo tee {name} >/dev/null")
+    v.out("sudo restorecon -R /etc/lab-black-box.sh /etc/systemd; sudo systemctl daemon-reload; sudo systemctl enable lab-black-box.service")
+    end, times, box = time.time() + v.hours * 3600, [], ""
+    for _ in range(int(v.hours * 120)):                    # a start takes more than half a minute
+        if time.time() > end or box:
+            break
+        v.restart()
+        times.append(float(v.out("systemctl show -P UserspaceTimestampMonotonic") or 0) / 1e6)
+        times[-1] = float(v.out("systemctl show -P FinishTimestampMonotonic") or 0) / 1e6 - times[-1]
+        if len(times) == 1:
+            v.r.check(v.out("systemctl show -P ActiveEnterTimestampMonotonic lab-black-box") not in ("", "0"), "the black box runs at each start")
+        box = v.out("journalctl -b -o cat --no-pager -u lab-black-box.service | sed -n '/^LAB-BLACK-BOX at/,/^LAB-BLACK-BOX end/p' | grep .")
+        box = box if "BLACK-BOX at" in box else ""
+    times.sort()
+    v.r.say(f"{len(times)} starts; from systemd's beginning to the end: {times[0]:.0f} s at least, {times[len(times) // 2]:.0f} s in the middle, {times[-1]:.0f} s at most")
+    if box:
+        v.r.say(box + "\n--- the journal of this start\n" + v.out("sudo cat /var/lib/lab-black-box.journal"))
+    v.r.check(not box, "no start waited for a device")
+
+
+@case("7.7", 10, p0=True)
+def a_device_after_the_check(v: Edge):
+    """A PCIe device is plugged in while the protected system runs."""
+    v.off()
+    v.start("-device pcie-root-port,id=rp1,chassis=9,slot=9")
+    v.verdict()
+    devices = "ls /sys/bus/pci/devices"
+    before = set(v.out(devices).split())
+    v.qmp("device_add", driver="virtio-net-pci", id="late", bus="rp1")
+    wait(5)
+    late = set(v.out(devices).split()) - before
+    if v.r.check(len(late) == 1, f"one more PCI device: {' '.join(late) or 'none'}"):
+        kind = v.out(f"cat /sys/bus/pci/devices/{late.pop()}/iommu_group/type")
+        v.r.check(kind.startswith("DMA"), f"the new device is behind the IOMMU ({kind})")
+    v.verdict()
+
+
+@case("7.9", 15, p0=True)
+def general_mode_chosen_and_taken_back(v: Edge):
+    env = "sudo grub2-editenv - list | sort"
+    before = v.out(env)
+    v.r.say(v.out("sudo tgos mode general"))
+    v.r.check(v.out(env) != before, "General mode is chosen for the next start")
+    v.verdict()
+    v.r.say(v.out("sudo tgos mode protected"))
+    v.r.check(v.out(env) == before, "taken back: GRUB's environment is as before")
+    v.restart()
+    v.r.check("Current boot: protected" in v.out("tgos mode status"), "the next start is protected")
+    v.verdict()
+
+
+@case("7.12", 15)
+def a_slow_disk(v: Edge):
+    v.off()
+    v.start(wait=False)
+    v.qmp("block_set_io_throttle", device="disk0", bps=8_000_000, bps_rd=0, bps_wr=0, iops=0, iops_rd=0, iops_wr=0)
+    v.up(1500)
+    v.r.say(v.out("systemd-analyze; systemctl --failed --no-legend"))
+    v.runs("older", "a start with 8 MB/s")
+    v.verdict()
+
+
+@case("7.13", 10)
+def checks_under_load(v: Edge):
+    v.out("sudo systemd-run --unit=lab-load bash -c 'for i in $(seq 32); do (while :; do :; done) & done; "
+          "python3 -c \"import mmap, time, os; n = os.sysconf(\\\"SC_AVPHYS_PAGES\\\") * 4096 * 8 // 10; m = bytearray(n); time.sleep(600)\"'; sleep 15")
+    start = time.time()
+    v.verdict()
+    v.r.check(time.time() - start < 120 * SLOWER, f"tgos status took {time.time() - start:.0f} s with 32 busy processes and a full memory")
+
+
+@case("11.2", 45)
+def the_ship_of_theseus(v: Edge):
+    """One part is another one at each start, and stays so: the network card, the memory, the disk with its controller, and at last the board's TPM."""
+    conf = v.dir / "vm.conf"
+    was, parts = conf.read_text(), {}
+    try:
+        for part in ("network card", "memory", "disk", "TPM"):
+            v.off()
+            if part == "network card":
+                parts["LAB_NIC"] = "e1000e,mac=52:54:00:00:00:77"
+            if part == "memory":
+                conf.write_text(re.sub(r"(?m)^MEM=.*$", "MEM=4096", was))
+            if part == "disk":
+                parts["LAB_DISK_DEVICE"] = "nvme,serial=lab-new-disk"
+            if part == "TPM":
+                new_tpm(v)
+            v.start(**parts)
+            v.r.say(v.out("free -m | sed -n 2p; lsblk -dno NAME,SIZE; ls /sys/class/net"))
+            v.runs("older", f"a start with another {part}")
+            v.verdict()
+        v.off()
+    finally:
+        conf.write_text(was)
+
+
+@case("11.3", 25)
+def two_identical_computers(v: Edge):
+    """The disk, with a saved attestation, copied into a second PC of the same kind. Both run at once, are judged by one verifier and take the same update."""
+    unit = {"VERIFIER_UNIT": "tgos-verifier-twins", "VERIFIER_STATE": str(v.dir / "edge-verifier")}
+    said = v.lab("verifier-start.sh", "8089", **unit).splitlines()
+    key = json.loads([line for line in said if line.startswith("{")][-1])["public_key"]
+
+    def attest(pc: Edge) -> dict:
+        rc, text = pc.ssh(f"sudo tgos attest --verifier http://10.0.2.2:8089 --verifier-key {key} --allow-insecure-http --json")
+        result = json.loads(text[text.index("{"):])["result"] if "{" in text else {}
+        failing = result.get("verdicts", {}).get("eac_linux_v2_platform_requirements", {}).get("failing")
+        # The verifier's list names the files of released versions only, so it refuses the initramfs of a developer build (K-10), and nothing else.
+        v.r.check((rc, failing) in ((MET_IN_A_VM, []), (1, ["K-10"])), f"{pc.name}: tgos attest: exit {rc}, failing: {failing}" + ("" if result else "\n" + text[-1500:]))
+        return result.get("subject", {})
+
+    first = attest(v)
+    v.off()
+    twin = v.second("tgos-twin")
+    try:
+        v.start(wait=False)
+        twin.start()
+        v.up()
+        ids = [pc.out("cat /etc/machine-id") for pc in (v, twin)]
+        v.r.check(ids[0] == ids[1] != "", "both have the same machine id, as copies do")
+        saved = twin.out("sudo tgos status --json | python3 -c 'import json, sys; print(json.load(sys.stdin)[\"last_attestation_check\"][\"current\"])'")
+        v.r.check(saved == "False", f"the copy does not take the saved result for its own (current: {saved})")
+        for pc in (v, twin):
+            pc.runs("older", pc.name)
+        second, again = attest(twin), attest(v)
+        v.r.check(all(first.get(k) and first[k] != second.get(k) for k in ("ak_name", "ek_pseudonym")), "for the verifier they are two PCs")
+        v.r.check(first == again, "and the original is still the one it was")
+        for pc in (v, twin):
+            pc.update("good")
+            pc.restart()
+            pc.runs("good", f"{pc.name} has the update")
+            attest(pc)
+    finally:
+        twin.cut()
+        shutil.rmtree(twin.dir)
+        run("systemctl", "stop", "tgos-verifier-twins.service")
+        shutil.rmtree(v.dir / "edge-verifier", ignore_errors=True)
+
+
+@case("11.8", 30)
+def a_firmware_update_that_loses_the_settings(v: Edge):
+    """Secure Boot is off after the firmware's update. The PC must start, say why it does not meet the requirements, and be as before when it is on again."""
+    v.off()
+    v.start(sb="off")
+    v.runs("older", "a start with Secure Boot off")
+    rc, text = v.ssh("sudo tgos status")
+    v.r.check(rc == 1 and "Secure Boot" in text, f"tgos status: exit {rc}, and Secure Boot is named")
+    v.r.say(text[-3000:])
+    v.off()
+    v.start()
+    v.runs("older", "Secure Boot is on again")
+    v.verdict()
+
+
+@case("KI-73", 10)
+def a_firmware_without_the_2023_certificate(v: Edge):
+    """Many PCs know only Microsoft's certificates of 2011. TGOS starts there, and what bootupd does at each start is shown: it refuses every update of the boot
+    loader on such a PC, before it looks whether there is one (bootupd 0.3.2, secureboot.rs)."""
+    v.off()
+    ca = run("python3", "-c", "import virt.firmware as f; print(f.__path__[0])", check=True).stdout.strip() + "/certs/microsoft.com/ms-uefi-2011.pem"      # it comes with virt-fw-vars
+    run("virt-fw-vars", "--inplace", *v.dir.glob("vars-sb.*"), "--delete", "db", "--delete", "KEK", "--delete", "PK", "--enroll-generate", "TGOS lab", "--microsoft-kek", "2011",
+        "--microsoft-db", "none", "--add-db", "77fa9abd-0359-4d32-bd60-28f4e78f784b", ca, "--sb", check=True)
+    v.start()
+    v.r.say(v.out("mokutil --sb-state; mokutil --db | grep -oE 'Subject:.*CN ?=.*' | sort -u"))
+    v.runs("older", "a start with the certificates of 2011 only")
+    v.r.say(v.out("sudo tgos status | grep -iE 'certificate|2023|boot loader|SB-'; journalctl -b -o cat --no-pager -u bootloader-update.service"))
+    v.r.check(v.out("systemctl show -P Result bootloader-update.service") == "success", "the boot loader's update service has not failed")
+    v.verdict()
+
+
+@case("11.4", 30, p0=True)
+def the_worst_possible_tuesday(v: Edge):
+    """A broken update loads while the disk is nearly full and the memory busy; the PC sleeps in the middle, the network goes, and then the power."""
+    for n in range(v.rounds):
+        v.revert("edge-base")
+        v.start()
+        v.fill("/var", v.rng.choice([300, 900, 2500]) << 20)
+        v.serve(v.rng.choice(["hang", "big"]))
+        v.out("sudo systemd-run --unit=lab-load python3 -c 'm = bytearray(1500 << 20); import time; time.sleep(600)'; "
+              "sudo systemctl start --no-block uupd.service; sleep 2", 120)
+        # uupd holds systemd's lock against sleep while it works, so the menu's "Sleep" is refused then. Both are right; a PC that hangs is not.
+        slept, busy = v.sleep(10), v.out("systemctl is-active uupd.service")
+        v.r.check(slept or busy in ("active", "activating"), f"round {n + 1}: the PC {'slept' if slept else 'was not let to sleep'} while the update came (uupd: {busy})")
+        if not slept:
+            v.r.check(v.sleep(10, whatever_objects=True), f"round {n + 1}: and it slept when nobody asked uupd")
+        wait(v.rng.uniform(0, 20))
+        v.ssh("sudo ip link set $(ip -o route show default | sed -E 's/.* dev ([^ ]+).*/\\1/') down", 10)
+        wait(v.rng.uniform(0, 5))
+        v.cut()
+        v.start(wait=False)
+        v.r.say(f"--- round {n + 1}: {v.until_login()}")
+        now = v.names().split(" | ")[0].strip("*+")
+        v.r.check(now in ("older", "big"), f"round {n + 1}: {now} runs")
+        v.runs(now, f"round {n + 1}")
+        v.empty("/var")
+        v.update("good")
+        v.restart()
+        v.runs("good", f"round {n + 1}: the next good update arrives")
+
+
+# --- the release criteria --------------------------------------------------------------------------------------------------------------
+
+@case("", 60)
+def fifty_starts(v: Edge):
+    for n in range(1, max(v.rounds, 50) + 1):
+        v.restart()
+        failed = v.out("systemctl --failed --no-legend --plain | cut -d' ' -f1 | tr '\\n' ' '")
+        rc = v.ssh("sudo tgos status >/dev/null")[0]
+        v.r.check(rc == MET_IN_A_VM and not failed and v.names().split(" | ")[0] == "*older", f"start {n}: tgos status exit {rc}, failed units: {failed or 'none'}")
+
+
+@case("", 60)
+def ten_updates_and_ways_back(v: Edge):
+    v.serve("good")
+    for n in range(1, max(v.rounds, 10) + 1):
+        v.r.say(v.out("sudo bootc upgrade 2>&1 | tail -1", 1800))
+        v.restart()
+        v.runs("good", f"cycle {n}: updated")
+        v.r.say(v.out("printf 'y\\ny\\n' | sudo timeout 300 ujust tgos-updates back 2>&1 | tail -2"))
+        v.restart()
+        v.runs("older", f"cycle {n}: back")
+
+
+@case("5.13", 0)
+def days_without_a_restart(v: Edge):
+    """--hours (168 are the criterion's seven days), with the desktop open: a look every hour at the verdict and at what may grow."""
+    v.out("sudo systemctl unmask plasmalogin.service; printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
+    v.restart()
+    v.r.check(v.ssh("for i in $(seq 180); do pgrep -u tgos -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0, "the desktop is open")
+    boot = v.out("cat /proc/sys/kernel/random/boot_id")
+    look = ("awk '/^(MemAvailable|Slab):/ {printf \"%s %d MB; \", $1, $2 / 1024}' /proc/meminfo; echo \"open files: $(cut -f1 /proc/sys/fs/file-nr); "
+            "processes: $(ls -d /proc/[0-9]* | wc -l); plasmashell: $(ps -o rss= -C plasmashell | head -1) kB; $(journalctl --disk-usage); "
+            "failed: $(systemctl --failed --plain --no-legend | wc -l)\"")
+    v.r.say("at the start: " + v.out(look))
+    for n in range(1, int(v.hours) + 1):
+        time.sleep(3600)
+        rc = v.ssh("sudo tgos status >/dev/null")[0]
+        again = v.out(AGAIN)
+        v.r.check(rc == MET_IN_A_VM and not again and v.out("cat /proc/sys/kernel/random/boot_id") == boot,
+                  f"hour {n}: tgos status exit {rc}; {v.out(look)}" + (f"; started again and again: {again}" if again else ""))
+    v.r.check(v.ssh("pgrep -u tgos -x plasmashell >/dev/null")[0] == 0, "the desktop is still open")
+    v.restart()
+    v.runs("older", "an ordinary start after it")
+
+
+# --- the run --------------------------------------------------------------------------------------------------------------------------
+
+KINDS = {"older": "", "good": "", "hang": "RUN printf 'kargs = [\"systemd.unit=emergency.target\"]\\n' > /usr/lib/bootc/kargs.d/99-tgos-lab-edge.toml",
+         "big": "RUN head -c 1G /dev/urandom > /usr/share/tgos-lab-big",
+         "kernel": "RUN for f in /usr/lib/modules/*/initramfs.img; do head -c 512 /dev/zero >> $f; done",
+         "clash": "RUN echo 'a file of the image, not of the package' > /usr/bin/cowsay"}
+BEFORE = {"before": "", "before-next": ""}
+
+
+def make_images(image: str, kinds: dict[str, str] = KINDS) -> dict[str, str]:
+    """The images as localhost/tgos-edge:NAME, signed in the lab registry as tgos:edge-NAME. The result: NAME -> digest."""
+    look = json.loads(run("podman", "image", "inspect", image, check=True).stdout)[0]
+    if kinds is KINDS and run("podman", "run", "--rm", "--network=none", "--entrypoint", "/usr/bin/grep", image, "-q", "def rest", PROGRAM).returncode:
+        raise SystemExit(f"{image} has no D-176: build this checkout with lab/image-build.sh")
+    label = look["Labels"]["org.opencontainers.image.version"]
+    m = re.fullmatch(r"(.+-tgos\.\d+\.\d+\.)(\d+)", label)
+    if not m:
+        raise SystemExit(f"the version of {image}, {label!r}, is not BASE-tgos.X.Y.Z")
+    made = int(float(run("podman", "image", "inspect", image, "--format", "{{ .Created.Unix }}", check=True).stdout))
+    keys, digests = LAB / "keys/image-signing", {}
+    for n, (name, extra) in enumerate(kinds.items()):
+        with tempfile.TemporaryDirectory() as t:
+            (Path(t) / "Containerfile").write_text(f"FROM {image}\nLABEL io.tgos.lab.edge={name} "
+                                                   f"org.opencontainers.image.version={m[1]}{int(m[2]) + n}\n{extra}\n")
+            run("podman", "build", "-q", "--network=none", "--pull=never", "--timestamp", made + n * 86400, "-t", f"localhost/tgos-edge:{name}", t, check=True)
+        to = f"docker://{REGISTRY}/tgos:edge-{name}"
+        run("skopeo", "copy", "--quiet", "--dest-tls-verify=false", "--dest-compress-format", "zstd", "--sign-by-sigstore-private-key",
+            keys / "tgos-lab-updates.private", "--sign-passphrase-file", keys / "tgos-lab-updates.pass", f"containers-storage:localhost/tgos-edge:{name}", to, check=True)
+        digests[name] = json.loads(run("skopeo", "inspect", "--tls-verify=false", to, check=True).stdout)["Digest"]
+    return digests
+
+
+def prepare(v: Edge, snapshot: str) -> None:
+    runs = "before" if "before" in v.images else "older"
+    v.revert(snapshot)
+    v.start()
+    v.lab("image-update-test.sh", "guest-trust", VM=v.name)
+    v.serve(runs)
+    v.r.say(v.out(f"sudo systemctl disable --now uupd.timer; sudo bootc switch --enforce-container-sigpolicy {ADDRESS} 2>&1 | tail -1", 1800))
+    v.restart()
+    v.restart()                                            # the first start of a version may be another one than the next (fs-verity, D-115)
+    if not v.runs(runs, "the version of the cases runs"):
+        raise SystemExit("the VM does not run the version that the cases start with")
+    v.verdict()
+    v.off()
+    v.lab("vm-snapshot.sh", v.name, "create", "edge-base")
+
+
+def as_installed(v: Edge, snapshot: str) -> None:
+    """--installed: the version that SNAPSHOT runs is the one under test."""
+    v.revert(snapshot)
+    v.start()
+    v.images["older"] = next(e["digest"] for e in v.menu() if e["booted"])
+    v.out("sudo systemctl disable --now uupd.timer")
+    v.r.say(f"the installed version: {v.images['older']}")
+    if not v.runs("older", "the version under test runs"):
+        raise SystemExit("the installed version is not healthy")
+    v.verdict()
+    v.off()
+    v.lab("vm-snapshot.sh", v.name, "create", "edge-base")
+
+
+def main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="do", required=True)
+    sub.add_parser("list")
+    p = sub.add_parser("run")
+    p.add_argument("--from", dest="snapshot", required=True)
+    p.add_argument("--image", default="localhost/tgos:dev")
+    p.add_argument("--before", metavar="IMAGE")
+    p.add_argument("--installed", action="store_true")
+    p.add_argument("--rounds", type=int, default=5, help="rounds of the cases with random moments (5)")
+    p.add_argument("--hours", type=float, default=168)
+    p.add_argument("--seed", type=int, default=int(time.time()))
+    p.add_argument("cases", nargs="+", metavar="CASE")
+    a = ap.parse_args(argv)
+    if a.do == "list":
+        for name, (f, numbers, p0, minutes, before) in CASES.items():
+            print(f"{name:52} {'P0' if p0 else '  '} {', '.join(numbers) or 'criterion':15} about {minutes or '?'} min{', --before' if before else ''}")
+        return 0
+    names = [n for n, c in CASES.items() if n in a.cases or c[4] == bool(a.before) and ("p0" in a.cases and c[2] or "all" in a.cases and n != "days-without-a-restart")]
+    if unknown := set(a.cases) - set(CASES) - {"p0", "all"}:
+        raise SystemExit(f"no such case: {', '.join(sorted(unknown))} (lab/edge-cases.py list)")
+    if other := [n for n in names if CASES[n][4] != bool(a.before)]:
+        raise SystemExit(f"{'not with' if a.before else 'only with'} --before: {', '.join(other)}")
+    if not a.installed and run(REPO / "lab/image-update-test.sh", "registry").returncode:
+        raise SystemExit("the lab registry does not start")
+    images, failed = {} if a.installed else make_images(a.image), []
+    if a.before:
+        images |= make_images(a.before, BEFORE)
+    head = run("git", "-C", REPO, "rev-parse", "HEAD").stdout.strip()
+    first = Edge(Report(OUT / "prepare.txt"), images, a.rounds, a.hours, random.Random(a.seed))
+    first.r.say(f"checkout {head}, {'as installed' if a.installed else a.image}{f' after {a.before}' if a.before else ''}, snapshot {a.snapshot}, seed {a.seed}, LAB_SLOWER {SLOWER:g}, images {json.dumps(images, indent=1)}")
+    (as_installed if a.installed else prepare)(first, a.snapshot)
+    try:
+        for name in names:
+            f = CASES[name][0]
+            r = Report(OUT / f"{name}.txt")
+            v = Edge(r, images, a.rounds, a.hours, random.Random(f"{a.seed}-{name}"))
+            r.say(f"{name}: cases {', '.join(CASES[name][1]) or 'of the release criteria'}. VIRTUAL. {time.strftime('%F %TZ', time.gmtime())}, seed {a.seed}, {head}")
+            try:
+                v.revert("edge-base")
+                v.start()
+                f(v)
+            except (Failed, subprocess.SubprocessError, OSError) as exc:
+                r.check(False, f"the case ended early: {exc}\n{traceback.format_exc(limit=-3)}")
+                if v.running():
+                    r.say("--- the console since the last restart:\n" + v.console())
+            if left := list(v.dir.glob("edge-*.qcow2")):   # a case that ended early
+                v.cut()
+                for disk_file in left:
+                    disk_file.unlink()
+            r.say(f"RESULT: {'FAIL' if r.bad or not r.good else 'PASS'} ({r.good} checks passed, {r.bad} failed)")
+            if r.bad or not r.good:
+                failed.append(name)
+    finally:
+        first.cut()
+        first.lab("vm-snapshot.sh", first.name, "revert", a.snapshot)
+        first.lab("vm-snapshot.sh", first.name, "delete", "edge-base")
+    print(f"{len(names) - len(failed)} of {len(names)} cases passed" + (f"; failed: {', '.join(failed)}" if failed else ""))
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -1,0 +1,29 @@
+## 1. the bootc-image-builder log of the qcow2 build: bootc's install and fs-verity
+log: /srv/tgos-lab/build/logs/bib-qcow2-lab-20261216T190557Z.log
+248:org.osbuild.bootc.install-to-filesystem: 32918b077dfa862c92b279c6fa3c47ea5a3b0150ee987b632b51a17a65988b83 {
+
+## 4. the root filesystem
+TYPE=btrfs
+btrfs ro,relatime,seclabel,ssd,rescue=nologreplay,discard=async,space_cache=v2,subvolid=5,subvol=/
+ostree at: /root/ostree
+
+## 2. the repository config
+[core]
+repo_version=1
+mode=bare
+
+[sysroot]
+bootloader=none
+bootprefix=true
+readonly=true
+
+[ex-integrity]
+fsverity=true
+
+## 3. FS_IOC_MEASURE_VERITY (read-only): the config file, 200 objects, the deployment's .ostree.cfs
+repo/config: fs-verity (alg 1) bd865633fb6b11b6...
+objects: 223135 regular; a sample of 200: {'fs-verity': 200}
+deploy/5c1329afe75283ce57027e67d5c3acecaff7f0317e504f26fda9ae3a333eb525.0/.ostree.cfs: fs-verity (alg 1) 11d40af18a280b4a...
+unmounted
+##### e231-step6b done 19:24:28
+cleanup: /srv/tgos-lab/work/e231-step6-keep removed

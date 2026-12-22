@@ -1,0 +1,32 @@
+The virtual PC in the cloud (QEMU without KVM, OVMF with Secure Boot, swtpm), an image built from 6b947a8b, the last change of PR 219 to the image. VIRTUAL.
+The version number is still that of 0.1.8, as in every build of dev.
+
+=== as built
+TGOS "45.20261207-tgos.0.1.8", tgos.mode=protected, up 9 minutes
+sys-kernel-tracing.mount: inactive, condition no, drop-ins: 
+sys-kernel-debug.mount: inactive; sys-kernel-config.mount: inactive
+/sys/kernel/tracing: nothing mounted
+dr-xr-xr-x. 2 root root 0 Dec 22 06:57 /sys/kernel/tracing
+CAP_SYS_RAWIO in PID 1's bounding set: 0
+cardwired.service: activating, restarts by systemd: 9, 'tracefs not found' in this start's journal: 10
+[  391.784798] systemd[1]: Starting cardwired.service - Cardwire Daemon...
+[  436.542888] cardwired[1932]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  443.089869] systemd[1]: cardwired.service: Scheduled restart job, restart counter is at 1.
+[  443.402887] systemd[1]: Starting cardwired.service - Cardwire Daemon...
+[  461.596377] cardwired[2089]: Error: CardwireEbpfError(Aya("tracefs not found"))
+[  581.840866] systemd[1]: Starting cardwired.service - Cardwire Daemon...
+tgos status: exit 3, 22 checks pass;  [PASS] PM-2 Protected Gaming Mode runtime enforcement (runtime)
+
+=== with TGOS's drop-in for sys-kernel-tracing.mount in /etc, after a restart
+TGOS "45.20261207-tgos.0.1.8", tgos.mode=protected, up 9 minutes
+sys-kernel-tracing.mount: active, condition yes, drop-ins: /etc/systemd/system/sys-kernel-tracing.mount.d/20-tgos-protected.conf
+sys-kernel-debug.mount: inactive; sys-kernel-config.mount: inactive
+/sys/kernel/tracing tracefs rw,nosuid,nodev,noexec,relatime,seclabel
+drwx------. 10 root root 0 Dec 22 07:05 /sys/kernel/tracing
+CAP_SYS_RAWIO in PID 1's bounding set: 0
+cardwired.service: active, restarts by systemd: 0, 'tracefs not found' in this start's journal: 0
+[  296.132805] systemd[1]: Starting cardwired.service - Cardwire Daemon...
+[  351.841814] cardwired[1930]: [ERROR] (ignoring) failed to get inode for hwmon 0000:00:04.0: IO Error: No such file or directory (os error 2)
+[  351.938003] cardwired[1930]: [INFO ] Daemon started succesfully
+[  351.938003] cardwired[1930]: [INFO ] Daemon started succesfully
+tgos status: exit 3, 22 checks pass;  [PASS] PM-2 Protected Gaming Mode runtime enforcement (runtime)

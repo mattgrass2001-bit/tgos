@@ -1,0 +1,38 @@
+dbus-broker-launch: dbus-broker-launch 37, at unix:path=/tmp/tgos-dbus-qop1jv7f/dbus-broker-tgos/bus.socket
+
+$ tgos-other: dbus-test-tool echo --name=inputremapper.Control
+exit 1 
+failed to take bus name inputremapper.Control
+
+$ tgos-input: dbus-test-tool echo --name=inputremapper.Control
+exit 1 
+failed to take bus name inputremapper.Control
+
+$ tgos-admin: dbus-test-tool echo --name=inputremapper.Control
+exit 1 
+failed to take bus name inputremapper.Control
+
+$ root: dbus-test-tool echo --name=inputremapper.Control (in the background)
+running
+
+$ root: dbus-send --bus=unix:path=/tmp/tgos-dbus-qop1jv7f/dbus-broker-tgos/bus.socket --print-reply --dest=inputremapper.Control /inputremapper/Control inputremapper.Control.hello string:tgos
+exit 0
+method return time=1797335698.984789 sender=:1.4 -> destination=:1.5 serial=3 reply_serial=2
+
+$ tgos-admin: dbus-send --bus=unix:path=/tmp/tgos-dbus-qop1jv7f/dbus-broker-tgos/bus.socket --print-reply --dest=inputremapper.Control /inputremapper/Control inputremapper.Control.hello string:tgos
+exit 0
+method return time=1797335698.989937 sender=:1.4 -> destination=:1.6 serial=4 reply_serial=2
+
+$ tgos-input: dbus-send --bus=unix:path=/tmp/tgos-dbus-qop1jv7f/dbus-broker-tgos/bus.socket --print-reply --dest=inputremapper.Control /inputremapper/Control inputremapper.Control.hello string:tgos
+exit 1
+Error org.freedesktop.DBus.Error.AccessDenied: Sender is not authorized to send message
+
+$ tgos-other: dbus-send --bus=unix:path=/tmp/tgos-dbus-qop1jv7f/dbus-broker-tgos/bus.socket --print-reply --dest=inputremapper.Control /inputremapper/Control inputremapper.Control.hello string:tgos
+exit 1
+Error org.freedesktop.DBus.Error.AccessDenied: Sender is not authorized to send message
+
+dbus-broker's messages to the journal:
+Ready
+A security policy denied :1.7 to send method call /inputremapper/Control:inputremapper.Control.hello to inputremapper.Control.
+A security policy denied :1.8 to send method call /inputremapper/Control:inputremapper.Control.hello to inputremapper.Control.
+Dispatched 29 messages @ 9(±9)μs / message.

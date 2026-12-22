@@ -1,0 +1,20 @@
+{
+ "arm": "A",
+ "stopped": null,
+ "stood_still": false,
+ "load_ended_well": true,
+ "vram_top_share": 0.9995,
+ "gtt_top_mib": 3346,
+ "kwin_first_mib": 652,
+ "kwin_least_mib": 31,
+ "longest_still_s": 1.013,
+ "still_s": 12.517,
+ "still_over_1s": 1,
+ "pictures_per_s": 92.97,
+ "load_mib": 16768,
+ "load_frames_per_s": 119.58,
+ "pin_failed": 225,
+ "commands_refused": 12,
+ "commit_failed": 188,
+ "xwayland_ended": 0
+}

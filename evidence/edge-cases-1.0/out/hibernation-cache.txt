@@ -1,0 +1,3 @@
+before the hibernation:                boot_counter=4
+GRUB wrote 3 to the disk; a read says: boot_counter=4
+after read_afresh():                   boot_counter=3

@@ -1,0 +1,35 @@
+_____ test_with_a_tpm_in_the_firmware_a_failed_measurement_fails_the_unit ______
+    def test_with_a_tpm_in_the_firmware_a_failed_measurement_fails_the_unit(tmp_path):
+        (FULL, 1, True),               # daemon-reexec failed
+        (FULL, 1, True),               # daemon-reexec failed
+        (FULL, 1, True),               # daemon-reexec failed
+FAILED tests/test_pin_initrd_scripts.py::test_with_a_tpm_in_the_firmware_the_measurement_is_not_graceful
+FAILED tests/test_pin_initrd_scripts.py::test_with_a_tpm_in_the_firmware_a_failed_measurement_fails_the_unit
+FAILED tests/test_pin_initrd_scripts.py::test_without_a_tpm_in_the_firmware_the_measurement_is_graceful
+FAILED tests/test_pin_initrd_scripts.py::test_the_deployment_counts_as_pinned_only_without_cap_sys_rawio[000001ffffffffff-4294836223 511-others0-rawio]
+FAILED tests/test_pin_initrd_scripts.py::test_the_deployment_counts_as_pinned_only_without_cap_sys_rawio[None-4294836223 511-others1-rawio]
+FAILED tests/test_pin_initrd_scripts.py::test_the_deployment_counts_as_pinned_only_without_cap_sys_rawio[zz-4294836223 511-others2-rawio]
+FAILED tests/test_pin_initrd_scripts.py::test_the_deployment_counts_as_pinned_only_without_cap_sys_rawio[000001fffffdffff-4294967295 511-others3-rawio]
+FAILED tests/test_pin_initrd_scripts.py::test_the_deployment_counts_as_pinned_only_without_cap_sys_rawio[000001fffffdffff-None-others4-rawio]
+FAILED tests/test_pin_initrd_scripts.py::test_the_deployment_counts_as_pinned_only_without_cap_sys_rawio[000001fffffdffff-x 511-others5-rawio]
+FAILED tests/test_pin_initrd_scripts.py::test_the_deployment_counts_as_pinned_only_without_cap_sys_rawio[000001fffffdffff-4294836223 511-others6-rawio-holder]
+FAILED tests/test_pin_initrd_scripts.py::test_the_deployment_counts_as_pinned_only_without_cap_sys_rawio[000001fffffdffff-4294836223 511-others7-rawio-holder]
+FAILED tests/test_pin_initrd_scripts.py::test_the_deployment_counts_as_pinned_only_without_cap_sys_rawio[000001fffffdffff-4294836223 511-others8-rawio-holder]
+FAILED tests/test_pin_initrd_scripts.py::test_the_deployment_counts_as_pinned_only_without_cap_sys_rawio[000001fffffdffff-4294836223 511-others9-None]
+FAILED tests/test_pin_initrd_scripts.py::test_the_deployment_counts_as_pinned_only_without_cap_sys_rawio[000001fffffdffff-4294836223 511-others10-None]
+FAILED tests/test_pin_initrd_scripts.py::test_the_deployment_counts_as_pinned_only_without_cap_sys_rawio[000001fffffdffff-4294836223 511-others11-None]
+FAILED tests/test_pin_initrd_scripts.py::test_a_thread_is_checked_even_when_its_leader_has_ended
+FAILED tests/test_pin_initrd_scripts.py::test_every_capability_set_is_read[CapInh]
+FAILED tests/test_pin_initrd_scripts.py::test_every_capability_set_is_read[CapPrm]
+FAILED tests/test_pin_initrd_scripts.py::test_every_capability_set_is_read[CapEff]
+FAILED tests/test_pin_initrd_scripts.py::test_every_capability_set_is_read[CapAmb]
+FAILED tests/test_pin_initrd_scripts.py::test_a_running_thread_whose_sets_cannot_be_read_counts_as_a_holder
+FAILED tests/test_pin_initrd_scripts.py::test_a_holder_is_named_in_the_log
+FAILED tests/test_pin_initrd_scripts.py::test_the_lock_drops_cap_sys_rawio_from_pid_1
+FAILED tests/test_pin_initrd_scripts.py::test_the_lock_does_nothing_where_pid_1_has_dropped_it
+FAILED tests/test_pin_initrd_scripts.py::test_a_lock_that_did_not_take_fails_the_unit[000001ffffffffff-1-True]
+FAILED tests/test_pin_initrd_scripts.py::test_a_lock_that_did_not_take_fails_the_unit[000001ffffffffff-0-False]
+FAILED tests/test_pin_initrd_scripts.py::test_a_lock_that_did_not_take_fails_the_unit[None-0-False]
+FAILED tests/test_pin_initrd_scripts.py::test_the_lock_runs_first_and_waits_for_nothing
+FAILED tests/test_pin_initrd_scripts.py::test_the_initrd_carries_the_lock_and_the_measurement_comes_after_it
+29 failed, 46 passed in 2.47s

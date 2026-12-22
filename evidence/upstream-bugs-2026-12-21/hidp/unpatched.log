@@ -1,0 +1,21 @@
+7.4.0+
+hci0 00:aa:01:00:00:00
+hci1 00:aa:01:01:00:01
+input device: Xbox Wireless Controller
+RESULT pad sends 16 bytes, descriptor says 16: 20 reports, 60 input events
+RESULT pad sends 15 bytes, descriptor says 16: 20 reports, 0 input events
+RESULT pad sends 14 bytes, descriptor says 16: 20 reports, 0 input events
+--- dmesg
+input: Xbox Wireless Controller as /devices/virtual/bluetooth/hci0/hci0:42/0005:045E:02FD.0001/input/input4
+microsoft 0005:045E:02FD.0001: input,hidraw0: BLUETOOTH HID v9.03 Gamepad [Xbox Wireless Controller] on 00:aa:01:00:00:00
+microsoft 0005:045E:02FD.0001: Event data for report 1 was too short (15 vs 14)
+microsoft 0005:045E:02FD.0001: Event data for report 1 was too short (15 vs 14)
+microsoft 0005:045E:02FD.0001: Event data for report 1 was too short (15 vs 14)
+microsoft 0005:045E:02FD.0001: Event data for report 1 was too short (15 vs 14)
+microsoft 0005:045E:02FD.0001: Event data for report 1 was too short (15 vs 14)
+microsoft 0005:045E:02FD.0001: Event data for report 1 was too short (15 vs 14)
+microsoft 0005:045E:02FD.0001: Event data for report 1 was too short (15 vs 14)
+microsoft 0005:045E:02FD.0001: Event data for report 1 was too short (15 vs 14)
+microsoft 0005:045E:02FD.0001: Event data for report 1 was too short (15 vs 14)
+microsoft 0005:045E:02FD.0001: Event data for report 1 was too short (15 vs 14)
+reboot: Power down

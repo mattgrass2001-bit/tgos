@@ -1,0 +1,11 @@
+free on /srv: 975 GB
+Preparing worktree (detached HEAD e921e7f)
+HEAD is now at e921e7f E-263: the fs-verity migration leaves the start alone (timer after greenboot, objects without ostree's lock) (#177)
+fatal: Not a valid commit name 2b029a79e790ff9bf15ba4abf580d55eb59188bf
+image-build exit 0 after 70 s
+OK      9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f  efi/shim/16.1-7/EFI/fedora/shimx64.efi  (shim-allowlist.json)
+missing: 0
+[lab 22:46:03] built localhost/tgos:pin-e921e7f id=72c20149abfab97af63467d6a744329e5ef6e245ef8d2dcfac60834440469e67 digest=sha256:d59aa020dbbc431c33774f3a831fa9e8f76b06288a827fb6c12ddf9668c02631 in 60
+localhost/tgos:pin-e921e7f 72c20149abfab97af63467d6a744329e5ef6e245ef8d2dcfac60834440469e67 sha256:d59aa020dbbc431c33774f3a831fa9e8f76b06288a827fb6c12ddf9668c02631
+/srv/tgos-lab/run/e231-11-build.sh: line 18: syntax error near unexpected token `('
+/srv/tgos-lab/run/e231-11-build.sh: line 18: `  echo "## versions"; rpm -q tuned bootc ostree rpm-ostree greenboot; cat /usr/lib/tgos/version 2>/dev/null; grep -E "^(VERSION|IMAGE_VERSION|OSTREE_VERSION)=" /usr/lib/os-release' 2>&1 | tee $EV/image-facts.txt'

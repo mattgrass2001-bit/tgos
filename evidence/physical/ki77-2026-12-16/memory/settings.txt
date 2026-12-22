@@ -1,0 +1,146 @@
+# Memory settings of the development PC (TGOS 0.1.7), read without root on 2026-12-16 at 14:05 UTC (E-118).
+# Steam was running; nobody was at the PC. Nothing was changed.
+
+$ grep -E ^IMAGE_VERSION= /etc/os-release
+IMAGE_VERSION="45.20261125-tgos.0.1.7"
+
+$ free -m
+               total        used        free      shared  buff/cache   available
+Mem:           31539       12304        8052         966       12770       19235
+Swap:          15769        8863        6906
+
+$ swapon --show
+NAME       TYPE       SIZE USED PRIO
+/dev/zram0 partition 15.4G 8.7G  100
+
+$ zramctl
+NAME       ALGORITHM DISKSIZE DATA COMPR TOTAL STREAMS MOUNTPOINT
+/dev/zram0 zstd         15.4G 8.4G  5.4G  5.4G         [SWAP]
+
+$ cat /etc/systemd/zram-generator.conf
+[zram0]
+compression-algorithm=zstd
+zram-size = min(ram / 2, 16384)
+
+$ rpm -qf /etc/systemd/zram-generator.conf
+file /etc/systemd/zram-generator.conf is not owned by any package
+
+$ grep -v ^# /usr/lib/systemd/zram-generator.conf
+[zram0]
+zram-size = min(ram, 8192)
+
+$ sysctl vm.swappiness vm.watermark_scale_factor vm.min_free_kbytes vm.page-cluster
+vm.swappiness = 10
+vm.watermark_scale_factor = 10
+vm.min_free_kbytes = 67584
+vm.page-cluster = 3
+
+$ cat /proc/pressure/memory
+some avg10=0.00 avg60=0.00 avg300=0.12 total=1069739187
+full avg10=0.00 avg60=0.00 avg300=0.11 total=1059943430
+
+$ systemctl is-active systemd-oomd
+active
+
+$ systemd-analyze cat-config systemd/oomd.conf
+[OOM]
+[OOM]
+DefaultMemoryPressureDurationSec=20s
+
+$ rpm -qf /usr/lib/systemd/system/system.slice.d/10-oomd-per-slice-defaults.conf /usr/lib/systemd/user/slice.d/10-oomd-per-slice-defaults.conf
+systemd-oomd-defaults-262.1-1.fc45.noarch
+systemd-oomd-defaults-262.1-1.fc45.noarch
+
+$ cat /usr/lib/systemd/user/slice.d/10-oomd-per-slice-defaults.conf
+[Slice]
+ManagedOOMMemoryPressure=kill
+ManagedOOMMemoryPressureLimit=80%
+
+$ systemctl show user@1000.service -p ManagedOOMMemoryPressure -p ManagedOOMSwap -p MemoryMin -p MemoryLow
+MemoryMin=262144000
+MemoryLow=0
+ManagedOOMSwap=auto
+ManagedOOMMemoryPressure=auto
+
+$ oomctl
+Dry Run: no
+Swap Used Limit: 90.00%
+Default Memory Pressure Limit: 60.00%
+Default Memory Pressure Duration: 20s
+System Context:
+	Memory: Used: 12G, Total: 30.7G
+	Swap: Used: 8.6G, Total: 15.3G
+Swap Monitored CGroups:
+Memory Pressure Monitored CGroups:
+	Path: /system.slice
+		Memory Pressure Limit: 80.00%
+		Memory Pressure Duration: 20s
+		Pressure: Avg10: 0.00, Avg60: 0.00, Avg300: 0.00, Total: 1min 43s
+		Current Memory Usage: 559.2M
+		Memory Min: 0B
+		Memory Low: 0B
+		Pgscan: 7507657
+		Last Pgscan: 7507657
+	Path: /user.slice/user-1000.slice/user@1000.service
+		Memory Pressure Limit: 80.00%
+		Memory Pressure Duration: 20s
+		Pressure: Avg10: 0.00, Avg60: 0.00, Avg300: 0.00, Total: 46s
+		Current Memory Usage: 7.2G
+		Memory Min: 250M
+		Memory Low: 0B
+		Pgscan: 57277743
+		Last Pgscan: 57277743
+	Path: /user.slice/user-1000.slice/user@1000.service/app.slice
+		Memory Pressure Limit: 80.00%
+		Memory Pressure Duration: 20s
+		Pressure: Avg10: 0.00, Avg60: 0.00, Avg300: 0.00, Total: 48s
+		Current Memory Usage: 6.6G
+		Memory Min: 0B
+		Memory Low: 0B
+		Pgscan: 56499730
+		Last Pgscan: 56499730
+	Path: /user.slice/user-1000.slice/user@1000.service/background.slice
+		Memory Pressure Limit: 80.00%
+		Memory Pressure Duration: 20s
+		Pressure: Avg10: 0.00, Avg60: 0.00, Avg300: 0.00, Total: 19ms
+		Current Memory Usage: 30.8M
+		Memory Min: 0B
+		Memory Low: 0B
+		Pgscan: 71915
+		Last Pgscan: 71915
+	Path: /user.slice/user-1000.slice/user@1000.service/session.slice
+		Memory Pressure Limit: 80.00%
+		Memory Pressure Duration: 20s
+		Pressure: Avg10: 0.00, Avg60: 0.00, Avg300: 0.00, Total: 839ms
+		Current Memory Usage: 535.7M
+		Memory Min: 250M
+		Memory Low: 0B
+		Pgscan: 415934
+		Last Pgscan: 415934
+	Path: /user.slice/user-1000.slice/user@1000.service/user.slice
+		Memory Pressure Limit: 80.00%
+		Memory Pressure Duration: 20s
+		Pressure: Avg10: 0.00, Avg60: 0.00, Avg300: 0.00, Total: 0
+		Current Memory Usage: 4.8M
+		Memory Min: 0B
+
+$ systemctl is-active dmemcg-booster-system.service
+active
+
+$ systemctl --user is-active dmemcg-booster-user.service
+active
+
+$ powerprofilesctl get
+sh: line 1: powerprofilesctl: command not found
+
+$ tuned-adm active
+Current active profile: throughput-performance-bazzite
+
+$ journalctl -u systemd-oomd (lines other than start and stop), all 10 boots since 2026-12-10
+(none)
+
+$ journalctl _TRANSPORT=kernel (all boots; the first kernel line is from 2026-12-10T23:30:07) | grep -icE 'out of memory|oom-kill|invoked oom-killer|Killed process'
+0
+
+$ journalctl --list-boots -q | wc -l
+10

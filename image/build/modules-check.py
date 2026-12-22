@@ -1,0 +1,139 @@
+#!/usr/bin/python3
+"""Stop the build if a program can still make the kernel load a module that TGOS closes (D-220, KI-261).
+
+A program without root can make the kernel load a module: it opens a socket of a family that no loaded module handles, or asks for a kind of network device in a network
+namespace of its own, and the kernel starts `modprobe` with an alias, for example `net-pf-21` for RDS. A line `blacklist NAME` in modprobe.d takes NAME's aliases away. It does
+not stop another module that needs NAME, so that one must be closed too. CLOSED below names the modules, and this check reads what the image has as `modprobe` does:
+  * each closed module is a module of every kernel in the image. One that is built in cannot be closed by a file, and one that is gone was renamed or is no longer needed here;
+  * no alias that a program can ask for loads a closed module, by itself or as what another module needs. Aliases and needs (softdep) in modprobe.d count too;
+  * no `install` line of modprobe.d names a closed module: such a line runs a command in place of loading a module, and this check does not follow commands;
+  * nothing in modules-load.d loads one at the start of the PC.
+An alias with a colon (pci:..., usb:...) stands for hardware. A driver that needs a closed module still loads it, or the network card would stop working; those are printed.
+On the image itself (--root /) the real `modprobe` is asked as well, for every alias without a colon, and must name no closed module.
+"""
+import argparse
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+CLOSED = ("bonding", "tls", "sctp", "sctp_diag", "rds", "rxrpc", "kafs", "af_key")
+MODPROBE_DIRS = ("etc/modprobe.d", "run/modprobe.d", "usr/local/lib/modprobe.d", "usr/lib/modprobe.d", "lib/modprobe.d")       # kmod's order: the first file of a name wins
+LOAD_DIRS = ("etc/modules-load.d", "run/modules-load.d", "usr/lib/modules-load.d")
+CONTROL = "rtnl-link-wireguard", "wireguard.ko"                                  # an alias that must be answered, or the answers of modprobe prove nothing
+
+
+def norm(name: str) -> str:
+    return name.replace("-", "_")
+
+
+def module_name(path: str) -> str:
+    return norm(path.rsplit("/", 1)[-1].split(".ko")[0])
+
+
+def config(root: Path) -> list[list[str]]:
+    """The lines of the image's modprobe.d, in words. A file hides the files of the same name in the later folders; kmod leaves hidden files (.x.conf) out."""
+    files: dict[str, Path] = {}
+    for d in MODPROBE_DIRS:
+        for f in sorted((root / d).glob("*.conf")):
+            if not f.name.startswith("."):
+                files.setdefault(f.name, f)
+    text = "\n".join(f.read_text(encoding="utf-8", errors="replace") for f in files.values())
+    return [w for w in map(str.split, text.replace("\\\n", " ").splitlines()) if w and not w[0].startswith("#")]
+
+
+def softdeps(lines: list[list[str]]) -> list[tuple[str, set[str]]]:
+    return [(norm(w[1]), {norm(m) for m in w[2:] if not m.endswith(":")}) for w in lines if len(w) > 2 and w[0] == "softdep"]     # softdep NAME pre: A B post: C
+
+
+class Kernel:
+    def __init__(self, folder: Path, lines: list[list[str]]):
+        self.version = folder.name
+        self.needs: dict[str, set[str]] = {}
+        for line in (folder / "modules.dep").read_text().splitlines():
+            path, _, needs = line.partition(":")
+            self.needs[module_name(path)] = {module_name(p) for p in needs.split()}
+        self.modules = set(self.needs)
+        soft = [line.split() for line in (folder / "modules.softdep").read_text().splitlines()] if (folder / "modules.softdep").exists() else []
+        for m, needs in softdeps(soft + lines):
+            self.needs.setdefault(m, set()).update(needs)
+        self.builtin = {module_name(line) for line in (folder / "modules.builtin").read_text().splitlines()}
+        own = [line.split() for line in (folder / "modules.alias").read_text().splitlines()]
+        self.aliases = [(w[1], norm(w[2])) for w in own + lines if len(w) == 3 and w[0] == "alias"]
+
+    def loads(self, module: str) -> set[str]:
+        """`module` and everything that comes with it."""
+        todo, out = [module], set()
+        while todo:
+            m = todo.pop()
+            if m not in out:
+                out.add(m)
+                todo.extend(self.needs.get(m, ()))
+        return out
+
+    def by_programs(self) -> list[tuple[str, str]]:
+        """The aliases that do not stand for hardware. `alias tls tls` gives the module's own name, which only root's `modprobe tls` uses; blacklist lines do not stop names."""
+        return [(a, m) for a, m in self.aliases if ":" not in a and norm(a) != m]
+
+
+def kernels(root: Path, lines: list[list[str]]) -> list[Kernel]:
+    return [Kernel(d, lines) for d in sorted((root / "usr/lib/modules").glob("*")) if (d / "modules.dep").exists()]
+
+
+def judge(root: Path) -> tuple[list[str], list[str]]:
+    """(what is wrong, the drivers of hardware that still load a closed module)."""
+    lines, closed, bad, drivers = config(root), set(CLOSED), [], set()
+    listed = {norm(w[1]) for w in lines if len(w) >= 2 and w[0] == "blacklist"}
+    if not (found := kernels(root, lines)):
+        bad.append("no kernel with a modules.dep in /usr/lib/modules")
+    for k in found:
+        for m in CLOSED:
+            if m in k.builtin:
+                bad.append(f"{k.version}: {m} is built into the kernel; no file can close it")
+            elif m not in k.modules:
+                bad.append(f"{k.version}: there is no module {m}; it was renamed, or the line can go")
+        for alias, m in k.by_programs():
+            if m not in listed and (with_it := closed & k.loads(m)):
+                bad.append(f"{k.version}: a program that asks for {alias} makes the kernel load {m}, and with it {', '.join(sorted(with_it))}")
+        drivers |= {f"{m} ({', '.join(sorted(closed & k.loads(m)))})" for a, m in k.aliases if ":" in a and closed & k.loads(m)}
+    for w in lines:
+        if w[0] == "install" and closed & {norm(x) for x in re.findall(r"[\w-]+", " ".join(w[1:]))}:
+            bad.append(f"modprobe.d has the line `{' '.join(w)[:200]}`, which this check cannot follow")
+    for d in LOAD_DIRS:
+        for f in sorted((root / d).glob("*.conf")):
+            for line in f.read_text(encoding="utf-8", errors="replace").splitlines():
+                if re.match(r"\s*[^#;\s]", line) and any(closed & k.loads(norm(line.strip())) for k in found):
+                    bad.append(f"/{f.relative_to(root)} loads {line.strip()} at the start of the PC")
+    return sorted(set(bad)), sorted(drivers)
+
+
+def ask_modprobe(root: Path) -> list[str]:
+    """What the image's own `modprobe` would load for every alias that a program can ask for: the kernel's own call, without loading anything (-D, which does not look at what the
+    running kernel has loaded). The answers name files, and one that names a closed module is wrong."""
+    bad = []
+    for k in kernels(root, config(root)):
+        aliases = sorted({a for a, _ in k.by_programs() if not re.search(r"[*?\[]", a)})
+        said = subprocess.run(["modprobe", "-S", k.version, "-a", "-D", "--", *aliases], capture_output=True, text=True).stdout
+        if CONTROL[1] not in said:
+            bad.append(f"{k.version}: modprobe does not answer {CONTROL[0]} with {CONTROL[1]}, so its answers prove nothing")
+        bad += [f"{k.version}: modprobe would run `{line.strip()[:200]}` for a program" for line in said.splitlines()
+                if set(CLOSED) & {module_name(w) for w in line.split() if ".ko" in w}]
+    return sorted(set(bad))
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--root", type=Path, default=Path("/"))
+    a = ap.parse_args()
+    bad, drivers = judge(a.root)
+    if a.root.resolve() == Path("/"):
+        bad += ask_modprobe(a.root)
+    if bad:
+        print("modules-check: a program can make the kernel load a module that TGOS closes (D-220):", *bad, sep="\n  ", file=sys.stderr)
+        return 1
+    print(f"modules-check: no program can make the kernel load {', '.join(CLOSED)}. Drivers of hardware that still do: {', '.join(drivers) or 'none'}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

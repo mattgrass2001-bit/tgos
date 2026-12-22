@@ -1,0 +1,43 @@
+full-boot-partition-for-days: cases 2.3 2.8. UNIT, soft PC (lab/cloud/pc.py). 2026-12-22 09:01:14Z, seed 1
++++ ok: /boot is full but for 0 bytes
+uupd.service: exit 0; {"level":"DEBUG","msg":"Brew driver failed to initialize","error":"stat /home/linuxbrew/.linuxbrew: no such file or directory"}
++++ ok: day 1: the update is loaded (+kernel | *older)
++++ ok: day 1: it could not be written into the boot menu: no service is started again and again
++++ ok: day 1: it could not be written into the boot menu (boot menu: *older; check passed: True; grubenv: boot_success=1)
+ujust tgos-updates status:
+    What updates do on this PC. Nothing is changed.
+    Running: TGOS 0.1.8
+    Updates follow: the tested versions of the desktop image.
+    Nothing is loaded for the next start.
+    The update that was loaded at the last shutdown did not get into the boot menu: the boot partition (/boot) was full. This PC stays on its version until that works.
+    Versions that updates skip: none.
+    Daily update: on from the next start (it is not running now); no run since the PC started (`journalctl -u uupd.service` lists earlier ones).
+    To change it: `ujust tgos-updates back`, `hold`, `dev`, `nvidia` or `desktop`, as section 6 of TGOS's guide "Installing, updating and recovering TGOS" says; `ujust tgos-updates` alone follows the tested versions again.
+    notice: {"format": "tgos-update-notice/1", "boot_id": "379ce468-db9d-4f07-9b5a-acc0b46266c5", "kind": "not_written", "left": "", "now": "0.1.8", "why": "the boot partition (/boot) was full"}
+● ostree-boot-complete.service loaded failed failed OSTree Complete Boot
++++ ok: the login notice and `status` say that the update did not arrive: {'format': 'tgos-update-notice/1', 'boot_id': '379ce468-db9d-4f07-9b5a-acc0b46266c5', 'kind': 'not_written', 'left': '', 'now': '0.1.8', 'why': 'the boot partition (/boot) was full'}
+uupd.service: exit 0; {"level":"DEBUG","msg":"Brew driver failed to initialize","error":"stat /home/linuxbrew/.linuxbrew: no such file or directory"}
++++ ok: day 2: the update is loaded (+kernel | *older)
++++ ok: day 2: it could not be written into the boot menu: no service is started again and again
++++ ok: day 2: it could not be written into the boot menu (boot menu: *older; check passed: True; grubenv: boot_success=1)
+ujust tgos-updates status:
+    What updates do on this PC. Nothing is changed.
+    Running: TGOS 0.1.8
+    Updates follow: the tested versions of the desktop image.
+    Nothing is loaded for the next start.
+    The update that was loaded at the last shutdown did not get into the boot menu: the boot partition (/boot) was full. This PC stays on its version until that works.
+    Versions that updates skip: none.
+    Daily update: on from the next start (it is not running now); no run since the PC started (`journalctl -u uupd.service` lists earlier ones).
+    To change it: `ujust tgos-updates back`, `hold`, `dev`, `nvidia` or `desktop`, as section 6 of TGOS's guide "Installing, updating and recovering TGOS" says; `ujust tgos-updates` alone follows the tested versions again.
+    notice: {"format": "tgos-update-notice/1", "boot_id": "fa4648a7-7e5c-4d42-b6de-74372ce7d3eb", "kind": "not_written", "left": "", "now": "0.1.8", "why": "the boot partition (/boot) was full"}
+● ostree-boot-complete.service loaded failed failed OSTree Complete Boot
++++ ok: the login notice and `status` say that the update did not arrive: {'format': 'tgos-update-notice/1', 'boot_id': 'fa4648a7-7e5c-4d42-b6de-74372ce7d3eb', 'kind': 'not_written', 'left': '', 'now': '0.1.8', 'why': 'the boot partition (/boot) was full'}
++++ ok: a start with nothing loaded before: no service is started again and again
++++ ok: a start with nothing loaded before (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: which tells nothing
+uupd.service: exit 0
++++ ok: the update "kernel" is loaded (+kernel | *older)
++++ ok: with room again the update arrives: no service is started again and again
++++ ok: with room again the update arrives (boot menu: *kernel | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:97ed0277ab245d6c32941bfa10c362908075ee3ac6c30dd795d5e33e94b13954 greenboot_next_deployment_id=sha256:97ed0277ab245d6c32941bfa10c362908075ee3ac6c30dd795d5e33e94b13954 boot_counter=4)
+starts: entry 0, entry 0, entry 0, entry 0, entry 0
+RESULT: PASS (15 checks passed, 0 failed, 372 s)

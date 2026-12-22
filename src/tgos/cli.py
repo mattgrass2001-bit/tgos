@@ -4,10 +4,12 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
 from . import __version__
+from .policy.baseline import TPM_BOUND_BASES  # one definition, shared with the baselines (D-215)
 
 SYMBOL = {"pass": "PASS", "fail": "FAIL", "warn": "WARN", "unknown": "????", "n/a": " n/a"}
 
@@ -40,26 +42,39 @@ def _latest_path() -> Path:
     return Path(str(latest_path()))
 
 
+def _pinned_verifier_key() -> str | None:
+    """VERIFIER_PUBLIC_KEY from /etc/tgos/attestation.conf, read as the attestation reads it (audit L-5)."""
+    from .agent.agent import _config
+    return _config().verifier_public_key
+
+
 def _load_last_attestation() -> tuple[dict | None, str]:
+    from .agent.agent import MAX_SAVED
     from .evidence import strict_json_loads
 
     latest = _latest_path()
     if not latest.exists():
         return None, ""
     try:
-        data = strict_json_loads(latest.read_bytes())      # a key twice or deep nesting: unreadable (audit VER-3, VER-4)
+        with latest.open("rb") as f:                         # read with a bound (audit L-2): the agent saves no more
+            raw = f.read(MAX_SAVED + 1)
+        if len(raw) > MAX_SAVED:
+            return None, f"last attestation unreadable (larger than {MAX_SAVED} bytes)"
+        data = strict_json_loads(raw)                       # a key twice or deep nesting: unreadable (audit VER-3, VER-4)
         data["result"]["verdicts"]["eac_linux_v2_platform_requirements"]["state"]  # noqa: B018 - shape check
         return data, ""
     except (OSError, ValueError, KeyError, TypeError) as exc:
         return None, f"last attestation unreadable ({exc.__class__.__name__})"
 
 
-def describe_last_attestation(att: dict, pinned_key: str | None, boot_id: str | None, now: float | None = None) -> dict:
+def describe_last_attestation(att: dict, pinned_key: str | None, boot_id: str | None, now: float | None = None,
+                              tpm_answers: bool = True) -> dict:
     """How far the saved result can be relied on HERE: its signature re-checked with the pinned key (the agent's own
     annotations are unsigned and never trusted), whether the agent recorded it during this boot (agent-10), and its
     signed lifetime (review PROTO-2: a result without a valid expires_at is never current). `current` is true only for
-    an authenticated result of this boot (or of an unknown boot) within its lifetime."""
-    from .verifier.service import result_lifetime, verify_result_signature
+    an authenticated result of this boot (or of an unknown boot) within its lifetime, while the TPM that signed it still
+    answers: `tpm_answers` false means that this status check could read nothing from it (KI-204)."""
+    from .verifier.service import clock_note, result_lifetime, verify_result_signature
 
     if not pinned_key:
         auth, text = None, "UNAUTHENTICATED (no VERIFIER_PUBLIC_KEY pinned): not authoritative"
@@ -75,16 +90,20 @@ def describe_last_attestation(att: dict, pinned_key: str | None, boot_id: str | 
         same, boot_text = None, "boot unknown: no boot_id recorded, may be from an earlier boot"
     lifetime, lifetime_text = result_lifetime(att.get("result"), now)
     if lifetime != "valid":
-        lifetime_text = "NOT CURRENT: " + lifetime_text
+        note = clock_note(att)
+        lifetime_text = "NOT CURRENT: " + lifetime_text + (f"; {note}" if note else "")
+    if not tpm_answers:
+        lifetime_text += "; NOT CURRENT: the TPM that this result is about does not answer now"
     return {"authenticated": auth, "signature": text, "same_boot": same, "boot": boot_text,
             "boot_id": rec, "current_boot_id": boot_id, "lifetime": lifetime, "lifetime_text": lifetime_text,
-            "current": bool(auth and same is not False and lifetime == "valid")}
+            "tpm_answers": tpm_answers,
+            "current": bool(auth and same is not False and lifetime == "valid" and tpm_answers)}
 
 
 def cmd_status(args) -> int:
     from .policy.checks import eac_v2_verdict, evaluate
     from .policy.wellknown import WellKnownKeys
-    from .status import boardinfo, collectors, tpminfo
+    from .status import boardinfo, collectors, sbcerts, tpminfo
 
     if hasattr(os, "geteuid") and os.geteuid() != 0:
         # Without root the event log and EFI variables are unreadable; reporting that as platform failures would be
@@ -98,22 +117,24 @@ def cmd_status(args) -> int:
     verdict = eac_v2_verdict(checks)
     tpm = tpminfo.read_linux(rt.virtualization)   # shown only: never part of a check, the verdict or the exit code (D-047)
     board = boardinfo.read_linux(rt.virtualization)   # the same (D-048)
+    certs = sbcerts.read_linux(rt.virtualization)     # the same (D-080)
     attestation, att_problem = _load_last_attestation()
     att_check = None
     if attestation:
-        from .agent.agent import _config, current_boot_id
-        att_check = describe_last_attestation(attestation, _config().get("VERIFIER_PUBLIC_KEY") or None,
-                                              current_boot_id())
+        from .agent.agent import current_boot_id
+        att_check = describe_last_attestation(attestation, _pinned_verifier_key(), current_boot_id(),
+                                              tpm_answers=collectors.tpm_answers(local))
     if args.json:
         print(json.dumps({"checks": [c.to_dict() for c in checks], "verdict": verdict,
                           "last_attestation": attestation, "last_attestation_check": att_check,
                           "last_attestation_problem": att_problem or None, "tpm": tpm.to_dict(),
-                          "board": board.to_dict()}, indent=2))
+                          "board": board.to_dict(), "secure_boot_certs": certs.to_dict()}, indent=2))
     else:
         _print_checks([c.to_dict() for c in checks], verdict,
                       f"TGOS platform status (local measurements; kernel {rt.kernel_release}, virt={rt.virtualization})")
         print("\n" + "\n".join(tpminfo.text_lines(tpm)))
         print("\n" + "\n".join(boardinfo.text_lines(board)))
+        print("\n" + "\n".join(sbcerts.text_lines(certs)))
         if attestation:
             r = attestation["result"]
             print(f"\nLast remote attestation (saved; {att_check['boot']}): "
@@ -126,8 +147,29 @@ def cmd_status(args) -> int:
     return EXIT.get(verdict["state"], 1)
 
 
+def _check_id(value) -> str:
+    """A check id from a result for a terminal: at most 12 characters, anything but A-Z, 0-9 and '-' as '?' (review
+    RB-10: no escape sequence of a verifier reaches the terminal)."""
+    return re.sub(r"[^A-Z0-9-]", "?", str(value)[:12])
+
+
+def _baseline_lines(result: dict) -> list[str]:
+    """The TGOS baselines a result carries (E-470), one line each, for people; the exit code stays the EAC v2 verdict's."""
+    verdicts = result.get("verdicts") if isinstance(result.get("verdicts"), dict) else {}
+    lines = []
+    for key in sorted(k for k in verdicts if isinstance(k, str) and k.startswith("tgos_baseline_v")):
+        v = verdicts[key] if isinstance(verdicts[key], dict) else {}
+        missing = v.get("missing") if isinstance(v.get("missing"), list) else []
+        lines.append(f"TGOS baseline {_short(v.get('version'))}: {_short(v.get('state'))}"
+                     + (f" (missing: {', '.join(_check_id(m) for m in missing[:20])})" if missing else ""))
+    return (["", *lines] if lines else [])
+
+
 def cmd_attest(args) -> int:
-    from .agent.agent import AgentError, attest
+    from .agent.agent import AgentError, _config, attest
+
+    for problem in _config().problems:    # never silent: a setting that could not be read is switched off (review RL-2)
+        print(f"attestation.conf: {problem}", file=sys.stderr)
 
     try:
         challenge = bytes.fromhex(args.challenge) if args.challenge else None
@@ -142,7 +184,8 @@ def cmd_attest(args) -> int:
     r = signed["result"]
     authenticated = signed.get("agent_check") == "authenticated"
     if args.json:
-        print(json.dumps(signed, indent=2))
+        from .agent.agent import for_relying_party
+        print(json.dumps(for_relying_party(signed), indent=2))     # no boot_id or received_at (D-184)
         if not authenticated:
             print(UNAUTHENTICATED_BANNER, file=sys.stderr)
     else:
@@ -151,12 +194,25 @@ def cmd_attest(args) -> int:
         _print_checks(r["checks"], r["verdicts"]["eac_linux_v2_platform_requirements"],
                       f"Remote attestation by {r['verifier']['name']} ({r['verifier']['mode']}) — TPM trust: {r['platform']['tpm_trust']}"
                       + ("" if authenticated else "  [UNAUTHENTICATED]"))
+        for line in _baseline_lines(r):
+            print(line)
         if not authenticated:
             print("\n" + UNAUTHENTICATED_BANNER)
         print(f"\n{r['disclaimer']}")
     if not authenticated:
         return EXIT_UNAUTHENTICATED
     return EXIT.get(r["verdicts"]["eac_linux_v2_platform_requirements"]["state"], 1)
+
+
+def _at_least_one(text: str) -> int:
+    """An argparse type: a whole number of at least 1 (a bad value is a usage error, exit 2, not a traceback)."""
+    try:
+        n = int(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"not a whole number: {text!r}") from None
+    if n < 1:
+        raise argparse.ArgumentTypeError(f"must be at least 1, not {n}")
+    return n
 
 
 def cmd_verifier(args) -> int:
@@ -185,6 +241,14 @@ def cmd_verifier(args) -> int:
         print(f"[verifier] pinned non-strict intermediate {li.label} ({li.subject}): "
               + (f"usable, signature verified over its original TBS bytes with {li.verified_by.label}" if li.verified_by
                  else f"NOT used ({li.problem}); chains through it fail closed"), flush=True)
+    rv = store.revocations   # D-119: the trust set's revocation list, found next to its index
+    if rv is None:
+        print("[verifier] no revocation list found next to the trust set: revoked TPM CAs are not refused", flush=True)
+    else:
+        print(f"[verifier] revocation list {', '.join(rv.sources)}: {rv.count()} revoked certificates from {rv.crls} "
+              "CRLs" + "".join(f"; {p}" for p in rv.problems), flush=True)
+        for item in store.dropped_anchors:
+            print(f"[verifier]   trust anchor NOT used: {item[:300]}", flush=True)
     v = Verifier(store, WellKnownKeys.load(Path(args.wellknown)) if args.wellknown else WellKnownKeys.load(),
                  Path(args.state), require_physical=args.require_physical,
                  qualified_signer=args.qualified_signer_check, max_connections=args.max_connections,
@@ -194,7 +258,8 @@ def cmd_verifier(args) -> int:
                  max_sessions_per_client=(max(1, args.max_open_sessions // 16) if args.max_sessions_per_client is None
                                           else args.max_sessions_per_client),
                  max_connections_per_client=(max(1, args.max_connections // 2) if args.max_connections_per_client is None
-                                             else args.max_connections_per_client))
+                                             else args.max_connections_per_client),
+                 store_limit=None if args.store_limit is None else args.store_limit * 1024 * 1024)
     serve(v, args.host, args.port)
     return 0
 
@@ -210,11 +275,134 @@ def _signed_verdict(result: dict) -> str:
             f"hardware_trust: {trust if isinstance(trust, str) else 'MISSING'}")
 
 
+# E-261, D-128: the bases on which a check's pass is bound by the TPM: the replayed, quote-bound log ("measured"), the EK
+# chain, credential and quote ("tpm"), and a measured request whose attester report can only add a failure (D-023).
+# "attester-reported" alone (PM-2) is the attester's word, and "runtime" is a local reading; neither proves a pass.
+# TPM_BOUND_BASES itself is in policy/baseline.py.
+CHECK_ID = re.compile(r"[A-Z]{1,6}-[0-9]{1,3}")
+RELEASE = re.compile(r"(0|[1-9][0-9]{0,3})\.(0|[1-9][0-9]{0,3})\.(0|[1-9][0-9]{0,3})")   # ASCII digits, no leading zeros
+
+
+def _release(text) -> tuple[int, int, int] | None:
+    """A TGOS release name ("0.1.9") as numbers to compare, or None for anything else ("dev", "0.1", " 0.1.9")."""
+    m = RELEASE.fullmatch(text) if isinstance(text, str) else None
+    return tuple(int(x) for x in m.groups()) if m else None
+
+
+def _short(value) -> str:
+    """A value from the file for a message: its repr, at most 40 characters (review RR-3: a cut repr read as a whole)."""
+    text = repr(value)
+    return text if len(text) <= 40 else text[:37] + "..."
+
+
+def _release_floor_problem(checks: list, floor: str) -> str:
+    """E-266 (D-131): --require-min-release VERSION needs K-10 once, passed on its measured basis, and the kernel and initrd it
+    matched published in VERSION or a later release. An entry that several releases shipped counts by its latest one."""
+    found = [c for c in checks if isinstance(c, dict) and c.get("id") == "K-10"]
+    if len(found) != 1:
+        return f"K-10 is in the result {len(found)} times, and --require-min-release needs it once, passed"
+    k10 = found[0]
+    if k10.get("status") != "pass":
+        return f"--require-min-release needs K-10 passed, and it is {_short(k10.get('status'))}"
+    if k10.get("basis") not in TPM_BOUND_BASES:
+        return f"K-10 passed on the basis {_short(k10.get('basis'))}, which the TPM does not bind (D-023, D-128)"
+    evidence = k10.get("evidence") if isinstance(k10.get("evidence"), dict) else {}
+    matched = evidence.get("matched") if isinstance(evidence.get("matched"), dict) else {}
+    names = matched.get("releases") if isinstance(matched.get("releases"), list) else []
+    want = _release(floor)
+    if want is None:                         # the command line refuses it first (exit 2); a direct caller gets a refusal
+        return f"--require-min-release {_short(floor)} is not a release name"
+    known = sorted({(k, n) for k, n in ((_release(n), n) for n in names) if k is not None})
+    if not known:
+        return f"K-10's match names no release (releases {_short(names)}), so --require-min-release {floor} cannot hold"
+    if known[-1][0] < want:
+        shown = ", ".join(n for _, n in known[-3:]) + (f" (and {len(known) - 3} older)" if len(known) > 3 else "")
+        return f"K-10 matched the kernel and initrd of {shown}, older than the required {floor}"
+    return ""
+
+
+def _baseline_problem(result: dict, version: int) -> str:
+    """E-470 (D-215): --require-baseline VERSION needs the baseline's signed state 'met', and the signed checks must meet it
+    when this program judges them itself, so a verifier that signs 'met' over checks that do not meet it is refused."""
+    from .policy import baseline
+
+    b = baseline.BASELINES[version]
+    verdicts = result.get("verdicts") if isinstance(result.get("verdicts"), dict) else {}
+    signed = verdicts.get(b.key)
+    if not isinstance(signed, dict):
+        return (f"the result carries no TGOS baseline {version} (verdicts.{b.key}): its verifier is older than 0.1.9 or "
+                "does not know that version")
+    signed_version = signed.get("version")
+    if type(signed_version) is not int or signed_version != version:       # review RB-7: not true, not 1.0
+        return f"the result's TGOS baseline {version} names the version {_short(signed_version)}"
+    if signed.get("state") != "met":
+        missing = signed.get("missing") if isinstance(signed.get("missing"), list) else []
+        return (f"TGOS baseline {version} is {_short(signed.get('state'))}, and --require-baseline needs 'met' on a "
+                f"physical TPM" + (f" (missing: {_short(', '.join(map(str, missing)))})" if missing else ""))
+    if verdicts.get("hardware_trust") != "physical":                        # review RB-2
+        return (f"TGOS baseline {version} is signed as met, but hardware_trust is {_short(verdicts.get('hardware_trust'))}, "
+                "and --require-baseline needs 'physical'")
+    own = baseline.judge(result.get("checks"), b)
+    if own["state"] != "met":
+        return (f"the verifier signed TGOS baseline {version} as met, but its signed checks do not meet it: "
+                + "; ".join(own["reasons"][:4]) + (f"; and {len(own['reasons']) - 4} more" if len(own["reasons"]) > 4 else ""))
+    return ""
+
+
+def _baseline_version(text) -> int | None:
+    """--require-baseline's number, which this program must know; None when the option is not given."""
+    from .policy import baseline
+
+    if text is None:
+        return None
+    if not (isinstance(text, str) and re.fullmatch(r"[1-9][0-9]{0,3}", text)):
+        raise ValueError(f"--require-baseline {text!r:.40} is not a baseline number (as 1)")
+    if int(text) not in baseline.BASELINES:
+        raise ValueError(f"--require-baseline {text}: this tgos knows TGOS baseline "
+                         + ", ".join(map(str, sorted(baseline.BASELINES))) + " (a newer tgos may know more)")
+    return int(text)
+
+
+def _requirement_problems(result: dict, require_met: bool, require_pass: list[str], min_release: str | None = None,
+                          require_baseline: int | None = None) -> list[str]:
+    """What the signed result lacks for --require-met, each --require-pass CHECK, --require-min-release and
+    --require-baseline (empty when it has all)."""
+    problems = []
+    verdicts = result.get("verdicts") if isinstance(result.get("verdicts"), dict) else {}
+    if require_met:
+        eac = verdicts.get("eac_linux_v2_platform_requirements")
+        state = eac.get("state") if isinstance(eac, dict) else None
+        trust = verdicts.get("hardware_trust")
+        if state != "met" or trust != "physical":
+            problems.append(f"--require-met asks for the verdict 'met' on a 'physical' TPM, and the result says "
+                            f"{_short(state)} on {_short(trust)}")
+    checks = result.get("checks") if isinstance(result.get("checks"), list) else []
+    for cid in require_pass:
+        found = [c for c in checks if isinstance(c, dict) and c.get("id") == cid]
+        if len(found) != 1:
+            problems.append(f"{cid} is in the result {len(found)} times, and --require-pass needs it once")
+            continue
+        status, basis = found[0].get("status"), found[0].get("basis")
+        if status != "pass":
+            problems.append(f"{cid} is {_short(status)}, not 'pass'")
+        elif basis not in TPM_BOUND_BASES:
+            problems.append(f"{cid} passed on the basis {_short(basis)}, which the TPM does not bind: the attester's own "
+                            "report can add a failure but never prove a pass (D-023, D-128)")
+    if min_release is not None:
+        problem = _release_floor_problem(checks, min_release)
+        if problem:
+            problems.append(problem)
+    if require_baseline is not None:
+        problem = _baseline_problem(result, require_baseline)
+        if problem:
+            problems.append(problem)
+    return problems
+
+
 def cmd_verify_result(args) -> int:
     import base64
     import time
 
-    from .agent.agent import _config
     from .evidence import strict_json_loads
     from .verifier.service import result_lifetime, verify_result_signature
 
@@ -224,11 +412,24 @@ def cmd_verify_result(args) -> int:
         signed = strict_json_loads(Path(args.file).read_bytes())
         if not isinstance(signed, dict) or not isinstance(signed.get("result"), dict):
             raise ValueError("not a signed attestation result")
-        want_challenge = base64.b64encode(bytes.fromhex(args.challenge)).decode() if args.challenge else None
+        # E-219 review RF-1: an empty expectation (an unset shell variable) was skipped, and the result read as valid
+        for flag, value in (("--challenge", args.challenge), ("--expect-ak-name", args.expect_ak_name),
+                            ("--expect-ek-pseudonym", args.expect_ek_pseudonym)):
+            if value is not None and not value.strip():
+                raise ValueError(f"{flag} is empty, so it would check nothing")
+        # E-261: a requirement spelled so that no check could ever meet it is the caller's mistake, not a verdict
+        require_pass = list(dict.fromkeys(args.require_pass or []))
+        for cid in require_pass:
+            if not CHECK_ID.fullmatch(cid):
+                raise ValueError(f"--require-pass {cid!r:.40} names no check (one id per option, as K-10 or PM-1)")
+        if args.require_min_release is not None and _release(args.require_min_release) is None:
+            raise ValueError(f"--require-min-release {args.require_min_release!r:.40} is not a release name (as 0.1.9)")
+        require_baseline = _baseline_version(args.require_baseline)
+        want_challenge = base64.b64encode(bytes.fromhex(args.challenge)).decode() if args.challenge is not None else None
     except (OSError, ValueError) as exc:
         print(f"cannot check {args.file}: {exc}", file=sys.stderr)
         return EXIT_ERROR
-    pinned = args.public_key or _config().get("VERIFIER_PUBLIC_KEY")
+    pinned = args.public_key or _pinned_verifier_key()
     if not pinned:
         # A result can be re-signed by anyone who embeds their own key (review verifier-4/agent-3).
         consistent = verify_result_signature(signed)
@@ -254,13 +455,29 @@ def cmd_verify_result(args) -> int:
         want = getattr(args, flag)
         if want and str(subject.get(key, "")).lower() != want.strip().lower():
             problems.append(f"subject.{key} is {subject.get(key)!r}, expected {want.strip().lower()!r}")
+    problems += _requirement_problems(r, args.require_met, require_pass, args.require_min_release, require_baseline)
     if problems:
         print("signature valid (pinned key) but " + "; ".join(problems) + f"; {_signed_verdict(r)}")
         return 1
     checked = [n for n, v in (("challenge", want_challenge), ("AK name", args.expect_ak_name),
                               ("EK pseudonym", args.expect_ek_pseudonym)) if v]
+    required = ((["verdict met on a physical TPM"] if args.require_met else []) + [f"{c} pass" for c in require_pass]
+                + ([f"the kernel and initrd of {args.require_min_release} or later (K-10)"] if args.require_min_release else [])
+                + ([f"TGOS baseline {require_baseline} met"] if require_baseline is not None else []))
+    # Review RR-1: a check's pass says nothing about the TPM that quoted it (K-10 passes on a software TPM's consistent log)
+    verdicts = r.get("verdicts") if isinstance(r.get("verdicts"), dict) else {}
+    asked = " and ".join(o for o, on in (("--require-pass", require_pass), ("--require-min-release", args.require_min_release)) if on)
+    tpm_note = (f"; note: hardware_trust is {_short(verdicts.get('hardware_trust'))}, and {asked} {'do' if ' and ' in asked else 'does'} not ask "
+                "for the TPM (add --require-met)") if ((require_pass or args.require_min_release) and not args.require_met
+                                                       and verdicts.get("hardware_trust") != "physical") else ""
+    # Review RA4-5 (fourth audit, D-123): a verifier in 'report' mode marks a pseudonym that the quote's qualifiedSigner
+    # did not tie to the AK. The key behind it is still in the attesting TPM (it activated the credential), so a match
+    # still names that key; but the same TPM can have another pseudonym, so a ban list by pseudonym is not complete.
+    unbound = ("; note: subject.ek_pseudonym_bound is false (a verifier in 'report' mode could not tie this pseudonym "
+               "to the AK; the same TPM can have another pseudonym)") if subject.get("ek_pseudonym_bound") is False else ""
     print("signature valid (pinned verifier key)" + (f"; {', '.join(checked)} as expected" if checked else "")
-          + f"; {lifetime_text}; {_signed_verdict(r)}")
+          + (f"; required: {', '.join(required)}" if required else "")
+          + f"; {lifetime_text}{unbound}{tpm_note}; {_signed_verdict(r)}")
     return 0
 
 
@@ -308,7 +525,9 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--challenge", help="relying-party challenge, hex (8-64 bytes), bound into the quote nonce")
     s.add_argument("--allow-insecure-http", action="store_true",
                    help="allow plain http:// to a non-loopback verifier (lab networks only: the EK certificate and event "
-                        "log cross the network in clear); default ALLOW_INSECURE_HTTP in /etc/tgos/attestation.conf")
+                        "log cross the network in clear), or to a loopback one whose socket is not root's (a verifier "
+                        "you started as yourself: any local user could listen there instead); default "
+                        "ALLOW_INSECURE_HTTP in /etc/tgos/attestation.conf")
     s.set_defaults(fn=cmd_attest)
     s = sub.add_parser("verifier", help="run the development verifier")
     s.add_argument("--host", default="127.0.0.1"); s.add_argument("--port", type=int, default=8080)
@@ -333,15 +552,36 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--max-connections-per-client", type=int,
                    help="connections served at once per client address; more wait up to 10 s, then get 429 (default half "
                         "of --max-connections, so 8). Behind a reverse proxy set it to --max-connections")
+    s.add_argument("--store-limit", type=_at_least_one, metavar="MiB",
+                   help="MiB of evidence and signed results kept in <state>/results/; the oldest go first to make room, "
+                        "and an evidence body larger than the limit is not kept (default 1024). The audit log is rotated "
+                        "at 64 MiB with 3 old files")
     s.set_defaults(fn=cmd_verifier)
     s = sub.add_parser("verify-result", help="check the signature on a saved attestation result",
                        epilog="Exit codes: 0 valid for the pinned key, within its signed lifetime (and all --challenge/"
-                              "--expect-* match), 1 invalid, expired, no valid expires_at, or mismatch, 2 unreadable "
-                              "input, 5 no verifier key pinned (unauthenticated).")
+                              "--expect-* match and every --require-* holds), 1 invalid, expired, no valid expires_at, "
+                              "mismatch, or a requirement not met, 2 unreadable input, 5 no verifier key pinned "
+                              "(unauthenticated). Without --require-*, 0 says nothing about the verdict.")
     s.add_argument("file"); s.add_argument("--public-key", help="the verifier's Ed25519 public key (base64) to authenticate against")
     s.add_argument("--challenge", help="the relying-party challenge (hex) the result must carry")
     s.add_argument("--expect-ak-name", help="the AK Name (hex, as in result.subject.ak_name) the result must name")
     s.add_argument("--expect-ek-pseudonym", help="the EK pseudonym (hex, result.subject.ek_pseudonym) the result must name")
+    s.add_argument("--require-met", action="store_true",
+                   help="the signed verdict must be 'met' with hardware_trust 'physical'")
+    s.add_argument("--require-pass", action="append", metavar="CHECK",
+                   help="this check (for example K-10) must be in the result once, with the status 'pass' on a basis the "
+                        "TPM binds (not 'attester-reported'); repeat for more. It does not ask for the TPM: an unchanged "
+                        "TGOS release on its protected entry and a physical TPM is --require-met --require-pass PM-1 "
+                        "--require-pass K-10")
+    s.add_argument("--require-min-release", metavar="VERSION",
+                   help="K-10 must have passed, and the kernel and initrd it matched must have been published in TGOS "
+                        "release VERSION (as 0.1.9) or a later one, so a PC started from files that only older releases "
+                        "shipped is refused (a rollback to a known kernel). Files that an older release shares with "
+                        "VERSION pass too. It does not check the deployment (K-11) or ask for the TPM (add --require-met)")
+    s.add_argument("--require-baseline", metavar="VERSION",
+                   help="the result's TGOS baseline VERSION (as 1) must be 'met', and its signed checks must meet it when "
+                        "this program judges them too. Baseline 1 asks for a physical TPM and the protected start of a "
+                        "published TGOS release; its criteria never change (D-215)")
     s.set_defaults(fn=cmd_verify_result)
     from . import bootentries as _be, mode as _mode  # light modules (no third-party imports)
     s = sub.add_parser("mode", help="show or switch the boot mode (Protected Gaming Mode / General developer mode)")
@@ -349,8 +589,8 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("bootentries", help="regenerate/show the General (developer) mode GRUB entries")
     _be.add_arguments(s); s.set_defaults(fn=cmd_bootentries)
     from . import games as _games
-    s = sub.add_parser("games", help="which of your installed games have a Linux path, and which need Windows (reads your Steam libraries and the Epic games of Heroic and legendary)",
-                       epilog="Exit codes: 0 a Steam library was read, 1 none was found, 2 the game list could not be read, or run as root.")
+    s = sub.add_parser("games", help="which of your installed games have a Linux path, and which need Windows (reads the lists of Steam, the Epic Games Launcher, Heroic, Lutris and other launchers)",
+                       epilog="Exit codes: 0 a game library was read, or --find found a game on the list, 1 neither, 2 the game list could not be read, or run as root.")
     _games.add_arguments(s); s.set_defaults(fn=cmd_games)
     args = p.parse_args(argv)
     return args.fn(args)

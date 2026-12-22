@@ -1,0 +1,95 @@
+{
+ "command": [
+  "vkcube",
+  "--gpu_number",
+  "0",
+  "--wsi",
+  "wayland",
+  "--width",
+  "1280",
+  "--height",
+  "720",
+  "--present_mode",
+  "0"
+ ],
+ "created": "2026-12-15T14:16:00+00:00",
+ "design": {
+  "cache_mode": "inherit",
+  "fps_limit": 240,
+  "groups_in_invocation": 2,
+  "hitch_rule": {
+   "cluster_gap_s": 0.25,
+   "factor": 3.0,
+   "floor_ms": 20.0
+  },
+  "invocation": "20261215T141522Z",
+  "mangohud_wrapper": true,
+  "memory_cap_bytes": 8589934592,
+  "memory_cap_how": "systemd-run --user --scope (MemoryMax, MemorySwapMax=0), limit read back",
+  "runs_requested": 6,
+  "seconds": 30,
+  "trim_start_s": 0.0,
+  "warmup": 5
+ },
+ "env": {},
+ "inherited_env": {
+  "SDL_VIDEO_MINIMIZE_ON_FOCUS_LOSS": "0"
+ },
+ "kind": "frames",
+ "level": {
+  "level": "PHYSICAL",
+  "software_rendered": false,
+  "software_rendered_reason": null
+ },
+ "name": "aa-vkcube",
+ "notes": "",
+ "phase": null,
+ "python": "3.15.2",
+ "removed_env": [],
+ "scene": "vkcube, spinning cube, 1280x720 window, immediate present, MangoHud limiter 240 fps; no monitor connected",
+ "schema": "tgos-gameperf/1",
+ "settings": {
+  "monitor": "none-connected",
+  "window": "1280x720"
+ },
+ "setup": {
+  "ambient_memory_limit_bytes": null,
+  "cmdline": "lockdown=integrity intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe tgos.mode=protected rhgb quiet",
+  "cmdline_sha256": "0f5926d6ac11",
+  "cpu_boost": null,
+  "cpu_epp": "default",
+  "cpu_governor": "performance",
+  "cpu_model": "Intel(R) Core(TM) Ultra 7 270K Plus",
+  "cpu_scaling_driver": "intel_pstate",
+  "cpu_threads": 24,
+  "gpus": [
+   "8086:7d67 i915",
+   "1002:7550 amdgpu"
+  ],
+  "intel_no_turbo": "0",
+  "kernel_release": "7.3.5-ogc3.1.fc45.x86_64",
+  "loadavg_1m": 2.84,
+  "mem_available_kib": 15841640,
+  "mem_total_kib": 32296612,
+  "on_battery": null,
+  "os": "TGOS (Bazzite-based)",
+  "os_image_version": "45.20261125-tgos.0.1.7",
+  "power_profile": "tuned:throughput-performance-bazzite",
+  "sched_ext": "disabled",
+  "swap_total_kib": 16147964,
+  "sysctl": {
+   "kernel.numa_balancing": "0",
+   "kernel.sched_autogroup_enabled": "1",
+   "kernel.split_lock_mitigate": "0",
+   "vm.compaction_proactiveness": "20",
+   "vm.max_map_count": "2147483642",
+   "vm.page_lock_unfairness": "5",
+   "vm.swappiness": "10"
+  },
+  "tgos_mode": "protected",
+  "transparent_hugepage": "always [madvise] never",
+  "virtualization": "none",
+  "zram_devices": 1
+ },
+ "variant": "A2"
+}

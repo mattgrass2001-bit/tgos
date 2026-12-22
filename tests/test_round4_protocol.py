@@ -274,7 +274,7 @@ def nested_lists(size: int, depth: int = 32) -> bytes:
 def genuine_evidence_bodies() -> list[tuple[str, bytes]]:
     """Evidence exactly as the real agent serialises it (json.dumps of Evidence.to_json()), from the genuine vectors."""
     out = []
-    for vm in ("fc45-generic", "fc45-uki", "tgos-dev-protected", "tgos-dev-general"):
+    for vm in ("fc45-generic", "fc45-uki", "tgos-dev-protected", "tgos-dev-general", "tgos-0.1.8-protected", "tgos-0.1.8-general"):
         tpm_like = {"ek_public": (VEC / vm / "ek.pub").read_bytes(), "ak_public": (VEC / vm / "ak.pub").read_bytes()}
         doc = {"format": "tgos-evidence/1", "session_id": "0" * 32, "ek_public": _b64(tpm_like["ek_public"]),
                "ek_certificate": None, "ak_public": _b64(tpm_like["ak_public"]),
@@ -570,7 +570,7 @@ def test_the_dashboard_never_shows_an_expired_or_lifetime_less_result_as_current
     def view(**changes):
         signed = _resign(st["last_attestation"], key, **changes)
         signed["verifier_public_key"] = pub
-        m = build_model(Inputs(status=st, status_source="file", attestation=signed, games=games, now=now,
+        m = build_model(Inputs(status=st, status_source="helper", attestation=signed, games=games, now=now,
                                config=AttestationConfig(verifier_public_key=pub)))
         return m.attestation, m.games.items[0]
     a, g = view(issued_at=int(now - 60), expires_at=int(now + 540))
@@ -801,8 +801,8 @@ def test_new_runtime_state_fields_flow_from_agent_to_verifier(tmp_path, monkeypa
         monkeypatch.setattr(collectors, "collect_runtime", lambda root="/": Extended(pm2_probe="reported"))
         posted = []
         real_post = agent._post
-        monkeypatch.setattr(agent, "_post", lambda url, payload, timeout=60: (posted.append(payload),
-                                                                               real_post(url, payload, timeout))[1])
+        monkeypatch.setattr(agent, "_post", lambda url, payload, timeout=60, check_listener=True: (
+            posted.append(payload), real_post(url, payload, timeout, check_listener))[1])
         agent.attest(f"http://127.0.0.1:{port}", pinned_key=v.public_key_b64)
         assert posted[1]["runtime"]["pm2_probe"] == "reported"      # the agent sent asdict(collect_runtime())
         assert seen["rt"].pm2_probe == "reported"                    # the verifier kept it

@@ -1,0 +1,2 @@
+the running entry: /boot/loader/entries/ostree-2.conf
+panic=5

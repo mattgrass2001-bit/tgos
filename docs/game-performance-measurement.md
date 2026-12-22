@@ -1,0 +1,299 @@
+# Measuring game performance, and keeping the results as evidence
+
+This is the rule and the tool for every change that is meant to make games run better, start faster or stutter less. The
+tool is [`bench/gameperf.py`](../bench/gameperf.py); it is the one part of the bench that is made for real games on a real
+PC. The older M7 bench ([performance.md](performance.md)) compares TGOS's two modes in lab VMs.
+
+**Level of this work:** the harness and its parsers are **UNIT** (made-up logs, one real MangoHud log, a stand-in for a
+game; E-114). It has been run against real MangoHud and a real Vulkan program in a cloud container with a software renderer
+(**VIRTUAL, software-rendered**), where it worked from start to finish. On 2026-12-15 it ran on the development PC's Radeon
+under TGOS 0.1.7 (**PHYSICAL**, E-128, [record](../evidence/perf/2026-12-15-aa-vkcube/README.md)): an A/A check with vkcube,
+no monitor connected, MangoHud's limiter at 240 fps. It worked from start to finish there too, with the 8 GB cap and
+MangoHud 0.8.4, and found no difference between the two equal groups. It has **not been run on a real game, with a monitor,
+or through Steam**. Everything below that says what a command does with a game is **[UNTESTED]** until a record in
+`evidence/perf/` says otherwise.
+
+## 1. The rule
+
+**No tuning change without a measurement.** A change counts as tuning when it is made to improve how games run: a kernel
+parameter, a sysctl, a power or CPU setting, a shader-cache size, an environment variable for games, a launch wrapper, a
+driver option. It lands on `dev` only together with a record that has these parts:
+
+1. **One question and one variable.** "Does `X` raise the 1 % low of scene `S`?" One thing differs between the two groups.
+2. **At least 5 runs of each, alternating** (A B B A A B ...), in one sitting. The harness does the alternating for
+   environment variables (`--variant`). A system setting that needs a restart or root is measured in two sessions: say so,
+   repeat in the order B A A B, and see whether the result holds.
+3. **A verdict from `gameperf.py compare`**: `better` on at least one headline metric and `worse` on none. `no difference
+   found` is a result too, and it is recorded: it says the change is not worth its cost. `too few runs`, `not comparable`
+   and `cold not proven` are not results.
+4. **The level, from the harness.** A change that is claimed to help players needs a record the harness calls PHYSICAL and
+   not software-rendered, made with a monitor connected and the game's own presentation mode. A VIRTUAL or
+   software-rendered record can show that the harness works or that something on the CPU side changed, and so can a PHYSICAL
+   one with no monitor connected (the harness cannot tell; E-128 was such a run): none of them shows what a player sees.
+5. **What was not shown**, in the record's own words.
+
+A change that is a fix for something else (a crash, a security gap) and is not meant to speed anything up needs the
+measurement only to show that it does not make games slower: the same rule, with `no difference found` as the wanted result.
+
+Changes that were made before this rule, in [linux-annoyances.md](linux-annoyances.md) and elsewhere, were not measured.
+They stay "not shown to help" until a record of this kind exists. This document is how to make one.
+
+## 2. What is measured
+
+**Frame times.** MangoHud writes one row per presented frame (`log_interval=0`): the frame's time in milliseconds and the time
+since the log started. The harness reads the log by column name (MangoHud 0.6.9.1 and the current source differ in their
+columns) and computes:
+
+- `avg_fps`: frames divided by the time they took (1000 divided by the mean frame time). MangoHud's own `_summary.csv` has
+  its own numbers, and **how it makes them depends on the version**. In 0.6.9.1 (the real log in the evidence) its "Average
+  FPS" is the mean of the `fps` column, and its "1% Min FPS" and "0.1% Min FPS" are the mean `fps` of the slowest 1 % and
+  0.1 % of frames. A mean of rates is higher than the rate (3.1 % on that log: 1025.9 against 995.2). The harness reproduces
+  those three numbers to 0.1 fps from the same log ([crosscheck.txt](../evidence/fixes/gameperf-harness/crosscheck.txt)), so
+  its reading of the file is right, and then reports frames over time. In 0.7.2 (source read, not run) "Average FPS" is 1000
+  divided by the mean frame time, as here, and "1% Min FPS" is 1000 divided by the mean frame time of the slowest 1 % (the
+  harness's `fps_1pct_low_mean`); from 0.8.1 the percentiles come from another class that takes 1000 divided by the frame time
+  at a rank of the sorted list (close to `fps_1pct_low`). The base lists of TGOS 0.1.7 and 0.1.8 both hold `terra-mangohud` 0.8.4 for 64 and 32 bits
+  ([0.1.8 list](../evidence/M4/0.1.8/base/logs/compare/rpm-new-desktop.txt)), so a TGOS PC has the 0.8.x definition unless the person installed another MangoHud (a package-list fact, not read on a PC). The definition above was read in the source of other 0.8.x versions (the lab has 0.8.3). 0.8.4 was run on the development PC
+  (E-128): its "1% Min FPS" came within 0.02 % of the harness's `fps_1pct_low`, and its "Average FPS" is frames over time
+  ([crosscheck.txt](../evidence/perf/2026-12-15-aa-vkcube/crosscheck.txt)). So do not compare a number from the harness with one from MangoHud's
+  summary file or from a review site's chart without knowing the version and the definition.
+- `fps_1pct_low` and `fps_0_1pct_low`: 1000 divided by the 99th and the 99.9th percentile frame time (linear interpolation, as
+  `bench/guest/latency.py`). `fps_1pct_low_mean` is the other common definition, 1000 divided by the mean frame time of the
+  slowest 1 % of frames (2.0 % below MangoHud's "1% Min FPS" on that log); it is shown, not used for a verdict.
+- **Hitches.** A frame is a hitch when it takes at least 3 times the median frame and at least 20 ms (so a 4 ms game is not
+  flagged for 15 ms frames, which nobody sees). Hitch frames less than 0.25 s apart are one **event**. `hitch_events_per_min`
+  counts events; `time_lost_pct` is the time the hitch frames took beyond the median, as a share of the whole log; the
+  worst ten events are listed with their time in each run's `run.json` (`worst_hitches`), not in the report. These three numbers are the harness's own definitions, written into every
+  group (`design.hitch_rule`); they are not a standard.
+- **Is it really per frame?** The frame times of a per-frame log add up to the wall-clock span of the log. `coverage` is that
+  ratio. If it is not within 3 % of 1 (a log made with `log_interval` above 0 has one row per sampling tick, not per frame),
+  the run says so, and its percentiles describe samples. A log with fewer than 300 frames, or with a frame of over a second
+  (a loading screen), gets a warning too.
+- **Which runs count.** A run is left out of a comparison, with its reason in the report, when it has no log, no frames,
+  fewer than 300 frames, is not a per-frame log, or covers less than 90 % of the time that was asked for (the game ended
+  early). A boot that systemd had not finished is left out too. A left-out run stays in the folder; `compare` lists it; and
+  five runs with one left out are four, which is `too few runs`.
+
+**Shader-compile stalls.** A stall is a hitch that is there on the first run of a scene and gone on the second. The harness
+makes the first run honest: `--cache cold+warm` gives every cold run a new, empty cache directory for Mesa
+(`MESA_SHADER_CACHE_DIR`), DXVK (`DXVK_STATE_CACHE_PATH`), vkd3d-proton (`VKD3D_SHADER_CACHE_PATH`) and NVIDIA
+(`__GL_SHADER_DISK_CACHE_PATH`), then runs the scene again at once with the cache that the cold run filled. After each run it
+counts the files and bytes in the directories. **A cold run is only called cold when the directories were filled.** If they
+stayed empty, the game or the driver did not use them (Steam may set cache paths of its own for a game it starts, and a driver
+may ignore a variable), `gameperf.py stalls` says `cold not proven`, and gives no verdict. The files are counted after the
+run, not when each was written, and another cache (the game's own, Steam's) may still have been warm: the count shows that
+the stack used these directories, not that nothing else was cached. A cache that the person cleared by hand
+(`--cache-state cold-by-hand`) cannot be proven cold at all. `stalls` takes the cold group as A and the warm group as B, in that
+order, and refuses anything else. The comparison itself is the same test as for
+frame times, on `hitch_events_per_min`, `time_lost_pct` and the second of the last hitch. It shows that first-use work costs
+hitches; it cannot say whether that work was shader compiling, loading or streaming.
+Keep `--warmup` small for these runs (the harness's minimum is 1 s): the log must cover the time in which the shaders are built.
+
+**Boot time.** `gameperf.py boot` reads the boot that is running now: `systemd-analyze time` (firmware, loader, kernel, initrd,
+userspace, and the time until the target), the slowest units, the critical chain, failed units, and the same setup record. It
+never restarts anything; the person restarts and runs it again. One record per boot (a boot that is recorded already is
+refused), and one setup per group (a boot after a kernel or image change goes into another group). **The first boot after an
+update or an installation does extra work: record it with `--boot-kind first-after-update` into its own group and leave it
+out.** systemd measures from the kernel's start, and from the firmware and loader only where the boot loader reports them
+(GRUB does not, the real PC's record has them: [system.txt](../evidence/physical/first-start-2026-12-10/system.txt)); the time
+until the person has picked an entry or typed a password is not in it.
+
+## 3. Running it
+
+Everything runs from a checkout (`python3 bench/gameperf.py ...`), with the standard library only. Run it as the person who
+plays, not as root. It needs MangoHud (`mangohud` on the path, or its Vulkan layer): [performance.md](performance.md) §2.3
+describes the protocol it implements, and `bench/guest/provision.sh --check` lists the lab's tools.
+
+### 3.1 A game that Steam starts
+
+```
+python3 bench/gameperf.py launch-options --seconds 60 --warmup 10
+```
+
+prints one line for the game's Steam launch options, `MANGOHUD=1 MANGOHUD_CONFIG=... mangohud %command%` (it makes the folder
+for the logs, and quotes the value for a folder with a space). `--warmup` counts from the moment MangoHud is loaded into the
+game, which is the start of the process, not the first picture: a game that needs 40 s to reach its scene needs a warm-up of
+more than 40 s, or the log starts in the loading screen (that run is then flagged by its 1 s frame, or left out if it is
+short). Paste the line, start the game, and play **the same scene** every time: the game's own benchmark mode or a replay. Anything a person plays by hand is
+a different scene every time and says little. Undo the launch option afterwards. Then, on the PC that made the logs:
+
+```
+python3 bench/gameperf.py analyze --name NAME --scene "what is on screen" --this-machine \
+    --setting resolution=2560x1440 --setting vsync=off --setting preset=high  ~/gameperf-capture/*.csv
+```
+
+Each log becomes one run in `gameperf-results/NAME/main/`; `--label A` and `--label B` make two groups for a comparison
+(each with its own set of logs, taken in alternating order by hand). `--setting KEY=VALUE` records what the harness cannot see (screen mode,
+frame limiter, the game's quality settings, its version). Two groups with different settings are not comparable. Use
+`--cache-state` for what the shader cache was (for example `cold-by-hand` after the person deleted the game's own cache
+folder; the harness never deletes a cache it did not make).
+
+### 3.2 A command the harness starts
+
+```
+python3 bench/gameperf.py run --name NAME --scene "..." --runs 5 --seconds 60 --warmup 10 \
+    --variant A: --variant B:RADV_PERFTEST=gpl -- COMMAND ARGS
+```
+
+starts the command in its own process group (through `mangohud`, when that exists), waits until MangoHud has written its log,
+stops that group (SIGTERM, then SIGKILL after 10 s), and starts the next run. It stops only what it started. `--variant`
+alternates variants and reverses the order every second round (A B B A ...). With an even number of rounds the first variant
+has both the first and the last run of the session; with an odd number each variant has one end. In E-128 both ends looked
+different from the middle; the cause was not found. `--cache cold+warm` is the stall test (§2). `--env KEY=VALUE`
+is set for every run; a variant's own value wins over it. `--name` and a variant's label may use letters, digits, `_`, `.` and
+`-` only (they become folder names), and a name that holds runs from an earlier session is refused: use another name. A run
+stops the game and removes its temporary folders and cold caches when it is interrupted (Ctrl-C or SIGTERM; exit code 130);
+runs that had finished are kept. It removes `MANGOHUD_FPS_LIMIT` from the game's environment (MangoHud applies it even when a config is
+given) and says so in the group; `--fps-limit N` sets a limiter on purpose. A native game is a command; `proton run`, `umu-run`,
+`wine` and `gamescope -- ...` should be, and none of them has been tried (**[UNTESTED]**). A launcher that starts the game and
+exits is handled (the harness stops the whole group it started), a game that writes several logs gets its largest one used and a
+note. A game that Steam must start is §3.1.
+
+### 3.3 Comparing
+
+```
+python3 bench/gameperf.py compare gameperf-results/NAME/A gameperf-results/NAME/B \
+    --vary env:RADV_PERFTEST --variable "RADV_PERFTEST=gpl" --write compare.md
+python3 bench/gameperf.py stalls  gameperf-results/NAME/main-cold gameperf-results/NAME/main-warm
+python3 bench/gameperf.py compare gameperf-results/bootA gameperf-results/bootB --vary setting:change
+```
+
+`compare` first checks that the two groups are the same in everything but the variable: scene, design (length, warm-up,
+cache, memory cap), declared settings, the game's environment, the caller's `DXVK_`/`MESA_`/`RADV_`/`PROTON_` variables, and the
+setup record (image version, kernel, kernel parameters by hash, CPU governor and driver, GPU and driver, power profile,
+virtualization), the command line, and what MangoHud's own system line says (GPU, driver, MangoHud version, where the log
+holds them: with the harness's MangoHud settings, 0.8.4's log held no driver and no version, so on TGOS only the image
+version tells a driver update apart; E-128).
+Anything else that
+differs makes it say **NOT COMPARABLE** and judge nothing (exit code 3). Logs that were analysed away from their machine
+(no `--this-machine`) have no setup record: `compare` then asks for `--vary setup:unrecorded`, which is the person saying that
+they know the machine is not recorded, and the level stays UNKNOWN. `--vary KEY`
+declares a difference that is the point (`--vary env:` allows every environment variable). Two groups of the same
+configuration are an A/A comparison, a check of the noise; run one before trusting a small difference.
+
+The verdict rule is in the report: both groups have at least 5 runs; p is at most 0.05 divided by the number of headline
+metrics (4 for frame times, 3 for stalls and boots; the p-value is an exact permutation test of the difference of the means,
+which needs no assumption about the shape of the data, and with 4 runs against 4 the smallest possible p is 0.029, so 4 runs can
+never pass; above 11 runs against 11 the p-value is made from 100,000 random relabellings with a fixed seed, and the report marks it
+with a star); and the change is larger than the larger run-to-run coefficient of variation and larger than 2 %. The headline
+metrics are `avg_fps`, `fps_1pct_low`, `hitch_events_per_min` and `time_lost_pct`; the other rows are shown without a verdict.
+`mixed` means one headline got better and another worse: that is not a result for the change either.
+
+### 3.4 The 8 GB rule
+
+The project owner's standing rule is that work run on his PC stays within 8 GB of memory. For the harness that means two things.
+Its own footprint is small and measured: every run records `peak_rss_mib` (the harness's peak, and the largest child's peak so
+far) in `run.json`. And the command it starts is capped: by default `--memory-max 8G` (a unit is required: `8` alone is refused,
+and G is GiB) wraps it in `systemd-run --user --scope -p MemoryMax=8G -p MemorySwapMax=0`. Before the first run the harness
+starts a trial scope and reads the limit back from the kernel; a limit that is not the one asked for is a refusal. If the machine
+already limits the harness's own cgroup to 8 GiB or less (the lab's container), no wrapper is used. A cgroup's limit counts the
+page cache of the files the game reads too (the kernel gives that back first, so a cap this small may slow the game's reads),
+and swap is off for the scope. **If the cap cannot be applied, the harness refuses to run**; `--memory-max none` is the person's explicit
+choice and is written into the group. A game that needs more than 8 GB is killed by the cap (the run says "killed (signal 9)");
+raising the cap is the owner's decision, and a group measured with another cap is not comparable.
+The cap through `systemd-run --user` was applied and read back on the development PC under TGOS 0.1.7 (E-128); that it stops a
+game which needs more was not tried.
+
+### 3.5 What the harness never does
+
+It does not restart or suspend the machine, and does not use `sudo`. It does not stop, close or signal any program it did not
+start. It deletes only cache directories it made itself (below a folder that holds its marker file). It does not touch the
+TPM, the Windows partitions, the keys, or Steam's files. It writes nothing outside `--out`, its cache folder, a temporary folder, and the folder `launch-options` is asked to make.
+
+## 4. Conditions to fix, and write down
+
+A difference between two groups is worth something only when nothing else changed. The harness records the setup it can read
+(§3.3). The rest is up to the person, and goes into `--scene` and `--setting`:
+
+- the same scene, resolution, refresh rate, frame limiter and quality settings; the same game version (a game update changes
+  everything);
+- the same power profile and CPU governor; mains power for a laptop; the machine at its usual temperature (run one scene before
+  the first measured run);
+- nothing else running that is not always running. The harness records the load average before each run; a group in which it
+  differs a lot from run to run is a warning to repeat. Closing the owner's programs is his to do; ask him or choose a moment.
+- the screen. With no monitor connected (off, asleep or switched to another input), vkcube with FIFO presentation (vsync)
+  drew about 20 fps on the development PC (E-128; what paced it was not looked into). Write down whether a monitor was on, and
+  do not compare a run with a screen against one without.
+- a frame rate that MangoHud can log. One row per frame at thousands of frames a second is megabytes of log per second
+  (uncapped vkcube: 29,000 fps, 13 MB in 5 s). Cap such a program with `--fps-limit`, and say so.
+
+The harness also records the game variables that the session itself sets: on TGOS, Bazzite's `/etc/profile.d/steam.sh` sets
+`SDL_VIDEO_MINIMIZE_ON_FOCUS_LOSS=0`, so every group made there lists it as inherited.
+
+## 5. Keeping the results as evidence
+
+A measurement is evidence only if someone can read it without us. Put each experiment in its own folder,
+`evidence/perf/YYYY-MM-DD-topic/`, with:
+
+- `README.md`: the question and the one variable; the exact command lines; the harness's commit (`git rev-parse HEAD`); the
+  design (runs, length, warm-up, cache, cap); the level **as the harness printed it** (PHYSICAL or VIRTUAL, software-rendered or
+  not); the verdict word and the table from `compare`; what was not shown; and what was decided because of it. A result of
+  `no difference found` is written the same way as a good one. Use the template in §7.
+- the group folders, unchanged: `group.json` (design and setup), `summary.json`, `report.md`, and `runs/run-NN/mangohud.csv`
+  with `run.json`. The raw logs are the evidence; the reports can be made again with `gameperf.py report`.
+- `compare-*.md` and its `.json` (`--write`).
+
+Before the commit: run `tools/redact.py` on the folder ([build-and-test.md](build-and-test.md#recording-results)) and scan
+the diff ([CLAUDE.md](../CLAUDE.md), rule 4). The harness already leaves out the host name, user name, machine id, home
+paths, disk ids and UUIDs, and writes only a filtered kernel command line (a fixed list of parameters that change how games
+run; the rest is in the hash). What the person types (`--scene`, `--note`, `--setting`, `--env` and variant values) goes through
+the same scrub as a game's output: home folders (also `/run/media/NAME`, `/Users/NAME`), UUIDs, MAC addresses and the user's
+and the machine's own names are replaced. Unit names in a boot record that name storage or a person (mounts, devices, swap, and
+the instance of a template service) are replaced by their kind. The scrub is a list of patterns, not a proof: read the folder before the commit. It does write the CPU and GPU model, the kernel, the image version and the driver, as the
+project's other records do (for example [E-064](../evidence/physical/first-start-2026-12-10.md)). The output tail of a game
+(the last 40 lines, with home paths removed) is in `run.json`: read it before committing. Then:
+
+- a row in [DEVELOPMENT.md](../DEVELOPMENT.md) section 4, in the style of [build-and-test.md](build-and-test.md#recording-results),
+  with your own next number;
+- a decision record if the measurement changes a default ([decisions.md](decisions.md)); a known issue if it finds something
+  that stays broken ([known-issues.md](known-issues.md));
+- [status.md](status.md) and the other documents that repeat a fact the measurement changes (search for the old wording).
+
+A change that was measured and showed nothing gets a record too, so that nobody repeats the experiment.
+
+## 6. What this does not show
+
+- It shows frame times of one scene on one machine. A result for one game, driver or resolution does not carry over to another.
+- It does not measure input latency (click to photon); that needs a sensor ([performance.md](performance.md) §2.3).
+- MangoHud's overlay costs a little and is in every number. A comparison between two groups is fair; a comparison with a run
+  that has no MangoHud is not. MangoHud writes nothing with `no_display` (lab finding in `bench/guest/latency.py`), so the
+  harness keeps the smallest overlay (`fps_only`).
+- The cold/warm test depends on the game and the driver using the directories the harness points them at. That Mesa does is seen
+  (the real run in the evidence: 15 files, 1.3 MB written in the cold run by lavapipe); for DXVK, vkd3d-proton, NVIDIA and a
+  Steam launch it is **[UNTESTED]**, and the harness says `cold not proven` when it did not happen.
+- The logs it reads are MangoHud 0.6.9.1 (real), 0.8.4 (real, the image's; its summary's average and 1 % low agree with the
+  harness within 0.02 %, the 0.1 % low within 0.35 %, and its average is frames over time, as here:
+  [crosscheck.txt](../evidence/perf/2026-12-15-aa-vkcube/crosscheck.txt))
+  and the format in MangoHud's source of 2026-12-15 (read, made-up logs). 0.7.x was not run. A game with several processes may write several logs; the largest is used and the note says so. The unit of `elapsed` (nanoseconds) is checked by the `coverage` test: a log in
+  another unit is reported as not per frame.
+- The 8 GB limit check reads cgroup v2 only. On cgroup v1 the harness sees no limit and uses `systemd-run` or refuses.
+- Boot times are from systemd; nothing measures from the power button.
+
+## 7. Template for an experiment's README
+
+```
+# <question>, <date>
+Level: PHYSICAL | VIRTUAL, software-rendered (copy it from report.md)
+Question: does <variable> change <metric> in <scene>?
+Variable: <one thing>. Everything else equal (checked by `compare`).
+Commands: <the exact lines>
+Harness: <git rev-parse HEAD>. Games/tools: <name and version>. Machine: <what the report's Setup block says>.
+Design: <runs> runs per group, alternating, <seconds> s after <warmup> s, cache <inherit|cold+warm>, cap <8G|none>.
+Result: <overall word>. <the table from compare-*.md>
+Not shown: <what a reader might assume and may not>.
+Decision: <what was changed, kept or dropped because of it; link the DEVELOPMENT.md row>.
+```
+
+## 8. Files and exit codes
+
+| What | Where |
+|---|---|
+| The tool | `bench/gameperf.py` and `bench/tgosbench/{frames,abtest,capture,boottime,setup_info,gpreport}.py` |
+| Tests | `bench/tests/test_gameperf.py` (fixtures: `bench/tests/fixtures/gameperf/`) |
+| A group | `NAME/GROUP/{group.json,summary.json,report.md,runs/run-NN/{mangohud.csv,mangohud_summary.csv,run.json}}` |
+| The first records | [evidence/fixes/gameperf-harness](../evidence/fixes/gameperf-harness/README.md) (E-114, D-054, KI-79); the first on a PC: [evidence/perf/2026-12-15-aa-vkcube](../evidence/perf/2026-12-15-aa-vkcube/README.md) (E-128) |
+
+`gameperf.py` exits with 0 when it did what was asked (a comparison with any verdict included), 2 on a mistake or a refusal
+(no command, a command that cannot be started, a cap that cannot be applied, a name or number that makes no sense, a log that is
+not a MangoHud log), 3 when `compare` or `stalls` could not judge (`not comparable`, `too few runs`, `cold not proven`, `no data`),
+and 130 when a run was interrupted.

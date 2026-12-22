@@ -1,0 +1,22 @@
+# New tests on the old code (origin/dev 8d8d4b4, before this change), 2026-12-15
+
+## tests/test_secure_boot_certs.py (60 tests)
+
+```
+    from tgos.status import sbcerts as S
+E   ImportError: cannot import name 'sbcerts' from 'tgos.status' (/tmp/oldcode/src/tgos/status/__init__.py)
+=========================== short test summary info ============================
+ERROR tests/test_secure_boot_certs.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+75 deselected, 1 error in 0.35s
+```
+
+All 60 fail: the module src/tgos/status/sbcerts.py does not exist on the old code, so the file cannot be collected.
+
+## The two text tests in tests/test_games_library.py
+
+```
+FAILED tests/test_games_library.py::test_no_text_says_that_no_match_was_recorded_once_one_was
+FAILED tests/test_games_library.py::test_the_played_through_tooltip_is_a_whole_sentence
+2 failed, 75 deselected in 0.28s
+```

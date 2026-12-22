@@ -1358,6 +1358,21 @@ UNIT_CONTROL = {
     "composefs.digest": "makes bootc's initramfs-setup mount the composefs image with this digest as the root file system "
                         "(another /usr, like mount.usr=)",
 }
+# KI-146, D-122: systemd imports system credentials from the SMBIOS type 11 OEM strings (on every PC: only confidential VMs
+# refuse them), from qemu's fw_cfg, from the kernel command line and from the initrd (src/core/import-creds.c
+# import_credentials() of upstream v262.1, the version TGOS ships; Fedora's patches were not read:
+# evidence/fixes/import-credentials/systemd-source.txt), and the credentials systemd.extra-unit.* and systemd.unit-dropin.* define
+# units and drop-ins. The protected entry turns all of it off with systemd.import_credentials=no (data/protected-kargs.conf).
+# systemd reads the word with proc_cmdline_get_bool() and PROC_CMDLINE_STRIP_RD_PREFIX: '-' equals '_', the rd. form counts
+# in the initrd, a bare word is true, and a value parse_boolean() refuses is ignored, so the import goes on. Which of several
+# words wins is not modelled: on the protected entry every spelling whose value is not one of SYSTEMD_FALSE counts (fail
+# closed). The absence of the word does not count yet, because entries of 0.1.8 and before do not have it (D-122).
+CREDENTIAL_IMPORT = "systemd.import_credentials"
+CREDENTIAL_IMPORT_WHY = ("switches systemd's import of system credentials back on (the SMBIOS type 11 OEM strings that "
+                         "firmware or a virtual machine's host sets, qemu fw_cfg, the initrd): systemd.extra-unit.* and "
+                         "systemd.unit-dropin.* credentials define units and drop-ins (KI-146)")
+
+
 # systemd(1) SysV compatibility words (bare, no value): emergency.target or rescue.target. coreos-sulogin-force-
 # generator gives both a password-less root shell on a locked root account; emergency.target skips sysinit.target.
 # '-b' and '-s' appear as '_b' and '_s' after _normalise_key(). (2, 3, 4 and 5 select ordinary targets.)
@@ -1434,6 +1449,8 @@ def unit_control_params(cmd: KernelCmdline) -> list[str]:
             why = UNIT_CONTROL.get(k) or UNIT_CONTROL[base] + (" (initrd form)" if k != base else "")
         elif v is None and k in RUNLEVEL_WORDS:
             why = "boots into emergency or rescue mode (a password-less root shell on Fedora's locked root)"
+        elif base == CREDENTIAL_IMPORT and (v is None or v.lower() not in SYSTEMD_FALSE):
+            why = CREDENTIAL_IMPORT_WHY + (" (initrd form)" if k != base else "")
         elif k.startswith("SYSTEMD_"):
             why = ("sets an environment variable of PID 1 and dracut (SYSTEMD_SULOGIN_FORCE=1: a password-less root "
                    "shell; SYSTEMD_UNIT_PATH replaces the unit search path)")

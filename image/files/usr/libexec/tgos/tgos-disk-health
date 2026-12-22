@@ -18,7 +18,12 @@ and after each one, without serial numbers, so a hanging disk does not take the 
 warning too. A smartctl left waiting in the kernel still holds CAP_SYS_RAWIO when the lock is set: it is recorded as a holder and PM-2
 fails until it ends (fails closed, INV-13).
 
-Run again after the lock (a manual start), it would only get "unknown" for every disk: it then leaves the file of this start as it is.
+Since D-129 (E-264) TGOS's initramfs takes the capability from PID 1's bounding set before udev, so no process in the real root has it,
+this one included. The initramfs then reads the disks itself just before (tgos-initrd-smart, 99tgos-pin): the same smartctl command with
+`-n standby` (a disk left asleep is not woken), the same limits, its answers in /run/tgos-initrd-smart. Without the capability `check` judges those answers instead of running smartctl, and
+writes the same result file. A disk that the initramfs did not read (behind a controller that only udev loads, or after the time ran out)
+is "unknown". Without the capability and without the initramfs's answers (an initramfs without the lock, or a manual start after the
+lock) it leaves the file of this start as it is.
 
 `tgos-disk-health notify` runs in the desktop session (tgos-disk-health-notify.service, a user unit) and shows a desktop notification for
 each disk that is failing or shows warning signs. Nothing for a healthy disk. Between starts nothing watches the SATA disks; General mode
@@ -31,7 +36,7 @@ The verdicts, from smartctl's exit status (smartctl(8), "EXIT STATUS") and the d
            Reallocated_Sector_Ct, Current_Pending_Sector, Offline_Uncorrectable (by smartctl's name for the attribute, the first number
            of its formatted raw value, so that a drive whose maker uses the id for something else is not misread); bit 2 (some SMART
            command failed) is added as a reason
-  unknown  bits 0 or 1 (smartctl could not run or could not open the disk), or bit 2 with nothing else found
+  unknown  bits 0 or 1 (smartctl could not run, could not open the disk, or found it asleep), or bit 2 with nothing else found
   ok       none of these
 Bit 6 (the disk's error log has entries) is kept in the file as a count and in the journal, not shown on the desktop: the log never empties.
 """
@@ -39,6 +44,7 @@ import json
 import os
 import re
 import signal
+import stat
 import subprocess
 import sys
 import tempfile
@@ -48,6 +54,8 @@ from pathlib import Path
 NAME = "tgos-disk-health"
 SMARTCTL = "/usr/bin/smartctl"
 RESULT = Path("/run/tgos-disk-health/disk-health.json")
+INITRD = Path("/run/tgos-initrd-smart")       # what tgos-initrd-smart collected in the initramfs, before the lock (D-129)
+INITRD_MAX_BYTES = 1 << 20
 SCHEMA = "tgos-disk-health/1"
 PER_DISK_SECONDS = 8
 TOTAL_SECONDS = 12                   # the unit's TimeoutStartSec= is 20 s
@@ -63,7 +71,10 @@ def clean(text) -> str:
 
 
 def log(prio: int, msg: str) -> None:
-    print(f"<{prio}>{msg}", flush=True)
+    try:
+        print(f"<{prio}>{msg}", flush=True)
+    except OSError:
+        sys.stdout = open(os.devnull, "w")               # the journal is gone: the work goes on without a log (KI-226)
 
 
 def ata_disks(sys_root: Path = Path("/sys")) -> list[str]:
@@ -95,7 +106,7 @@ def counter(attr: dict) -> int | None:
 def judge(report: dict, exit_status: int) -> tuple[str, list[str]]:
     """(verdict, reasons) from smartctl's JSON report and exit status."""
     if exit_status & 0b11:
-        return "unknown", [f"smartctl could not open or query the disk (exit status {exit_status})"]
+        return "unknown", [f"smartctl could not open or query the disk, or found it asleep (exit status {exit_status})"]
     reasons, warn = [], []
     failing = False
     if exit_status & 8 or (report.get("smart_status") or {}).get("passed") is False:
@@ -151,11 +162,13 @@ def read_disk(name: str, seconds: float = PER_DISK_SECONDS, run=None) -> dict:
         entry["verdict"], entry["reasons"] = "warning", [f"the disk did not answer within {seconds:.0f} s"]
         return entry
     try:
-        report = json.loads(out or "{}")
-    except ValueError:
-        report = {}
-    report = report if isinstance(report, dict) else {}
+        report = json.loads(out or "")
+    except (ValueError, RecursionError):
+        report = None
     entry["exit_status"] = status
+    if not isinstance(report, dict):          # no report: an exit status alone is no "ok" (review RS-1)
+        entry["reasons"] = [f"smartctl's report could not be read (exit status {status})"]
+        return entry
     entry["model"] = clean(report.get("model_name") or report.get("model_family"))[:80]
     entry["verdict"], entry["reasons"] = judge(report, status if status >= 0 else 1)
     temp = (report.get("temperature") or {}).get("current")
@@ -204,22 +217,94 @@ def write_result(doc: dict, path: Path = RESULT) -> None:
         raise
 
 
-def check(sys_root: Path = Path("/sys"), path: Path = RESULT, run=None, clock=time.monotonic, rawio=has_rawio) -> int:
+def _read_small(path: Path) -> str:
+    """A regular file of at most INITRD_MAX_BYTES, not followed through a link."""
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+    with os.fdopen(fd, "rb") as f:
+        if not stat.S_ISREG(os.fstat(f.fileno()).st_mode):
+            raise OSError("not a regular file")
+        data = f.read(INITRD_MAX_BYTES + 1)
+    if len(data) > INITRD_MAX_BYTES:
+        raise OSError("too large")
+    return data.decode("utf-8", "replace")
+
+
+def initrd_answers(directory: Path = INITRD) -> dict | None:
+    """{disk: (exit status or None for "timeout", smartctl's stdout)} that the initramfs collected before the lock, or None when it
+    collected nothing at this start. A disk with a damaged record (an unreadable or odd exit status, no report, a report that is not
+    JSON) answers (1, ""), which judge() calls unknown."""
+    try:
+        _read_small(directory / "started")
+    except OSError:
+        return None
+    answers = {}
+    try:
+        entries = sorted(os.listdir(directory))
+    except OSError:
+        return None
+    for entry in entries:
+        name = entry[:-len(".status")] if entry.endswith(".status") else ""
+        if not DISK.fullmatch(name):
+            continue
+        try:
+            status = _read_small(directory / entry).strip()
+        except OSError:
+            answers[name] = (1, "")
+            continue
+        if status == "timeout":
+            answers[name] = (None, "")
+            continue
+        if not re.fullmatch(r"[0-9]{1,3}", status) or int(status) > 255:
+            answers[name] = (1, "")
+            continue
+        try:
+            out = _read_small(directory / f"{name}.json")
+            rep = json.loads(out)
+            if not isinstance(rep, dict):
+                raise ValueError
+            said = (rep.get("smartctl") or {}).get("exit_status") if isinstance(rep.get("smartctl"), dict) else None
+            if isinstance(said, int) and said != int(status):
+                raise ValueError                  # the report names another exit status than the record (review RS-2)
+        except (OSError, ValueError, RecursionError):
+            answers[name] = (1, "")            # an exit status without smartctl's report proves nothing
+            continue
+        answers[name] = (int(status), out)
+    return answers
+
+
+def check(sys_root: Path = Path("/sys"), path: Path = RESULT, run=None, clock=time.monotonic, rawio=has_rawio,
+          initrd: Path = INITRD) -> int:
+    collected = None
     if not rawio():
-        log(5, "no CAP_SYS_RAWIO: a SATA disk's health can only be read before the lock at the start; the result of this start stays as it is")
-        return 0
+        collected = initrd_answers(initrd)
+        if collected is None:
+            log(5, "no CAP_SYS_RAWIO and nothing read in the initramfs: a SATA disk's health can only be read before the lock at the "
+                   "start; the result of this start stays as it is")
+            return 0
     names = ata_disks(sys_root)
+    when = ("in the initramfs, before CAP_SYS_RAWIO was taken from every process" if collected is not None
+            else "before CAP_SYS_RAWIO was dropped")
     doc = {"schema": SCHEMA, "boot_id": boot_id(), "time": int(time.time()), "complete": False,
            "disks": [{"disk": n, "model": "", "verdict": "unknown", "reasons": ["not read yet"], "exit_status": None} for n in names],
-           "note": "Read once at the start of Protected Gaming Mode, before CAP_SYS_RAWIO was dropped; not watched until the next start."}
+           "note": f"Read once at the start of Protected Gaming Mode, {when}; not watched until the next start."}
+    if collected is not None:
+        doc["source"] = "initramfs"
     write_result(doc, path)
     deadline = clock() + TOTAL_SECONDS
     for i, n in enumerate(names):
-        left = deadline - clock()
-        if left <= 0.5:
-            doc["disks"][i]["reasons"] = ["not read: the time for all disks had run out"]
-            continue
-        d = read_disk(n, min(PER_DISK_SECONDS, left), run)
+        if collected is not None:
+            if n not in collected:
+                doc["disks"][i]["reasons"] = ["not read at the start: the initramfs did not see the disk in time, or its time had run out"]
+                write_result(doc, path)
+                log(5, f"/dev/{n}: health unknown: not read in the initramfs")
+                continue
+            d = read_disk(n, PER_DISK_SECONDS, lambda name, seconds: collected[name])
+        else:
+            left = deadline - clock()
+            if left <= 0.5:
+                doc["disks"][i]["reasons"] = ["not read: the time for all disks had run out"]
+                continue
+            d = read_disk(n, min(PER_DISK_SECONDS, left), run)
         doc["disks"][i] = d
         write_result(doc, path)
         what = f"/dev/{d['disk']}" + (f" ({d['model']})" if d["model"] else "")

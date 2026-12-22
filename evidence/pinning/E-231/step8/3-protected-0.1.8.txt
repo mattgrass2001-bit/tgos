@@ -1,0 +1,12 @@
+entry: tgos.mode=protected 
+## tpm2_getcap handles-persistent
+- 0x81010001
+- 0x81010016
+## tpm2_getcap handles-nv-index
+- 0x1C00002
+- 0x1C00016
+- 0x1C08000
+## ls -l /var/lib/systemd/tpm2-srk-public-key.*
+ls: cannot access '/var/lib/systemd/tpm2-srk-public-key.*': No such file or directory
+## /run/systemd/tpm2-srk-public-key.*
+ls: cannot access '/run/systemd/tpm2-srk-public-key.*': No such file or directory

@@ -1,0 +1,12 @@
+## the deployment: 9625af2768605b05f413b43cec61bb57ab25a1d958beacfb5b7e97a9f205e8d7.0
+## sshd's settings that decide root's login (sshd_config and sshd_config.d)
+/etc/ssh/sshd_config:AuthorizedKeysFile	.ssh/authorized_keys
+/etc/ssh/sshd_config.d/50-redhat.conf:UsePAM yes
+/etc/ssh/sshd_config.d/40-tgos-lab.conf:AuthorizedKeysFile .ssh/authorized_keys /etc/ssh/authorized_keys.d/%u
+## root's password field (its first character and length only)
+root: "!", 1 characters
+## pam_nologin in sshd's PAM stack
+5:account    required     pam_nologin.so
+root's key file: a copy of the lab user's (cp -a)
+tgos 0 0 0o100644 system_u:object_r:etc_t:s0
+root 0 0 0o100644 system_u:object_r:etc_t:s0

@@ -1,0 +1,24 @@
+# New tests (bench/tests/test_bench.py, tests/test_games_library.py) and new data/games/games.yaml, run on the old code: origin/dev 4a2e916 (bench/gen_game_matrix.py and src/tgos/games.py before this change)
+# command: PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider bench/tests/test_bench.py tests/test_games_library.py -rf
+FAILED bench/tests/test_bench.py::test_validation_rejects_bad_entries[<lambda>-trust_signals must be a non-empty list0]
+FAILED bench/tests/test_bench.py::test_validation_rejects_bad_entries[<lambda>-trust_signals must be a non-empty list1]
+FAILED bench/tests/test_bench.py::test_validation_rejects_bad_entries[<lambda>-a trust_signals entry needs0]
+FAILED bench/tests/test_bench.py::test_validation_rejects_bad_entries[<lambda>-a trust_signals entry needs1]
+FAILED bench/tests/test_bench.py::test_validation_rejects_bad_entries[<lambda>-a trust_signals entry needs2]
+FAILED bench/tests/test_bench.py::test_validation_rejects_bad_entries[<lambda>-a trust_signals entry needs3]
+FAILED bench/tests/test_bench.py::test_validation_rejects_bad_entries[<lambda>-a trust_signals entry needs4]
+FAILED bench/tests/test_bench.py::test_validation_rejects_bad_entries[<lambda>-a trust_signals entry needs5]
+FAILED bench/tests/test_bench.py::test_validation_rejects_bad_entries[<lambda>-a trust_signals entry needs6]
+FAILED bench/tests/test_bench.py::test_validation_rejects_bad_entries[<lambda>-a trust_signals entry needs7]
+FAILED bench/tests/test_bench.py::test_validation_rejects_bad_entries[<lambda>-a trust_signals entry needs8]
+FAILED bench/tests/test_bench.py::test_validation_rejects_bad_entries[<lambda>-a trust_signals entry needs9]
+FAILED bench/tests/test_bench.py::test_validation_rejects_bad_entries[<lambda>-a trust_signals entry needs10]
+FAILED bench/tests/test_bench.py::test_validation_rejects_bad_entries[<lambda>-a trust_signals entry needs11]
+FAILED bench/tests/test_bench.py::test_validation_rejects_bad_entries[<lambda>-trust_signals rows must be rows0]
+FAILED bench/tests/test_bench.py::test_validation_rejects_bad_entries[<lambda>-trust_signals rows must be rows1]
+FAILED bench/tests/test_bench.py::test_validation_rejects_bad_entries[<lambda>-trust_signals rows must be rows2]
+FAILED bench/tests/test_bench.py::test_validation_rejects_bad_entries[<lambda>-required_on_linux needs the profile]
+FAILED bench/tests/test_bench.py::test_trust_signals_are_shown_apart_and_change_nothing
+FAILED bench/tests/test_bench.py::test_generated_markdown_is_current - Assert...
+FAILED tests/test_games_library.py::test_every_status_of_the_real_list_has_a_kind_and_every_anti_cheat_a_name
+21 failed, 116 passed, 8 skipped in 6.50s

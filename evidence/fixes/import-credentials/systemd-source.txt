@@ -1,0 +1,238 @@
+# E-241: what systemd does with system credentials, read from its source on 2026-12-16.
+# TGOS 0.1.8 ships Fedora's systemd 262.1-1.fc45 (tests/fixtures/kernel/userspace-keys-tgos-0.1.8.tsv names libsystemd-shared-262.1-1.fc45.so);
+# the upstream tag v262.1 (73612ea502d53baf9b0df4336cfc296a7ee0d524) was read, and main at 22853e3a17b7dd5fd855597dd8c30eae193de0bb for comparison.
+# Fedora's patches to 262.1 were not read.
+#
+# files (sha256):
+#   d459f4823308c8e38b150c9d2a54323abaf05ee37b5b34f7f62582ab845d4fc5  import-creds-v262.1.c
+#   2e69fcf35c5dfa878bcda7c33d988d421aca34b5e4a82a49e6ca365b4fad0aa2  proc-cmdline-v262.1.c
+#   eae15c4e60ec825842cb99e3848be8fa51c263dfe0d2179ec72e56a0acba9a48  import-creds.c
+#   f273ced2973cdb3fbb0f91dfff2b88e45a448c40e20f7d2240261e77eb5bfc49  proc-cmdline.c
+#   21760389e83ee2cb990c1d4577093d7d8be3a6617e79b7cbc5119b4ce7412acf  parse-util.c
+#   https://raw.githubusercontent.com/systemd/systemd/v262.1/src/core/import-creds.c
+#   https://raw.githubusercontent.com/systemd/systemd/v262.1/src/basic/proc-cmdline.c
+#   https://raw.githubusercontent.com/systemd/systemd/main/src/{core/import-creds.c,basic/proc-cmdline.c,basic/parse-util.c}
+
+== v262.1 src/core/import-creds.c: import_credentials_smbios() (SMBIOS type 11 is read on every PC; only a confidential VM other than TDX skips it)
+static int import_credentials_smbios(ImportCredentialsContext *c) {
+        int r;
+
+        assert(c);
+
+        /* Parses DMI OEM strings fields (SMBIOS type 11), as settable with qemu's -smbios type=11,value=… switch. */
+
+        if (detect_container() > 0) /* don't access /sys/ in a container */
+                return 0;
+
+        /* SMBIOS OEM strings are host-controlled, so by default we don't trust them in a confidential VM.
+         * Exception: under Intel TDX the SMBIOS table (including Type 11) is measured into RTMR0 by the
+         * firmware (TDVF's SmbiosMeasurementDxe) on direct boot, and additionally by systemd-stub on UKI
+         * boot, so a remote verifier can detect host tampering with these credentials. As with the kernel
+         * command line (also host-influenced but measured), we can't and needn't locally verify the
+         * measurement actually happened; the verifier anchors the firmware's behaviour via MRTD. */
+        ConfidentialVirtualization cv = detect_confidential_virtualization();
+        if (cv > 0 && cv != CONFIDENTIAL_VIRTUALIZATION_TDX)
+                return 0;
+
+
+== v262.1 src/core/import-creds.c: import_credentials_trusted() (qemu fw_cfg, SMBIOS, the command line, the initrd)
+static int import_credentials_trusted(ImportCredentialsContext *c) {
+        unsigned n_before;
+        int ret = 0;
+
+        assert(c);
+
+        /* This is invoked during early boot when no credentials have been imported so far. (Specifically, if
+         * the $CREDENTIALS_DIRECTORY or $ENCRYPTED_CREDENTIALS_DIRECTORY environment variables are not set
+         * yet.) */
+
+        n_before = c->n_credentials;
+
+        RET_GATHER(ret, import_credentials_qemu(c));
+        RET_GATHER(ret, import_credentials_smbios(c));
+        RET_GATHER(ret, import_credentials_proc_cmdline(c));
+        RET_GATHER(ret, import_credentials_initrd(c));
+
+        if (c->n_credentials > n_before)
+                log_debug("Imported %u credentials from kernel command line/smbios/fw_cfg/initrd.", c->n_credentials - n_before);
+
+        /* The @system credentials directory is shared with import_credentials_boot(); the caller finalizes. */
+
+== v262.1 src/core/import-creds.c: import_credentials() (the word is read only when no stage before set $CREDENTIALS_DIRECTORY; =no returns before any import)
+        int r;
+
+        r = get_credentials_dir(&received_creds_dir);
+        if (r < 0 && r != -ENXIO) /* ENXIO → env var not set yet */
+                log_warning_errno(r, "Failed to determine credentials directory, ignoring: %m");
+
+        envvar_set = r >= 0;
+
+        r = get_encrypted_credentials_dir(&received_encrypted_creds_dir);
+        if (r < 0 && r != -ENXIO) /* ENXIO → env var not set yet */
+                log_warning_errno(r, "Failed to determine encrypted credentials directory, ignoring: %m");
+
+        envvar_set = envvar_set || r >= 0;
+
+        if (envvar_set) {
+                /* Maybe an earlier stage initrd already set this up? If so, don't try to import anything again. */
+                log_debug("Not importing credentials, $CREDENTIALS_DIRECTORY or $ENCRYPTED_CREDENTIALS_DIRECTORY already set.");
+
+                /* But, let's make sure the creds are available from our regular paths. */
+                if (received_creds_dir)
+                        r = symlink_credential_dir("CREDENTIALS_DIRECTORY", received_creds_dir, SYSTEM_CREDENTIALS_DIRECTORY);
+                else
+                        r = 0;
+
+                if (received_encrypted_creds_dir)
+                        RET_GATHER(r, symlink_credential_dir("ENCRYPTED_CREDENTIALS_DIRECTORY",
+                                                             received_encrypted_creds_dir,
+                                                             ENCRYPTED_SYSTEM_CREDENTIALS_DIRECTORY));
+
+                RET_GATHER(r, merge_credentials_trusted(received_creds_dir));
+
+        } else {
+                _cleanup_(import_credentials_context_done) ImportCredentialsContext system_ctx = {
+                        .target_dir_fd = -EBADF,
+                };
+                bool import;
+
+                r = proc_cmdline_get_bool("systemd.import_credentials", PROC_CMDLINE_STRIP_RD_PREFIX|PROC_CMDLINE_TRUE_WHEN_MISSING, &import);
+                if (r < 0)
+                        log_debug_errno(r, "Failed to check systemd.import_credentials= kernel command line option, proceeding: %m");
+                else if (!import) {
+                        log_notice("systemd.import_credentials=no is set, skipping importing of credentials.");
+                        return 0;
+                }
+
+                /* System credential context is shared so a single CREDENTIALS_TOTAL_SIZE_MAX is enforced. */
+                r = import_credentials_boot(&system_ctx);
+                RET_GATHER(r, import_credentials_trusted(&system_ctx));
+
+                if (system_ctx.n_credentials > 0)
+                        RET_GATHER(r, finalize_credentials_dir(SYSTEM_CREDENTIALS_DIRECTORY, "CREDENTIALS_DIRECTORY"));
+        }
+
+        report_credentials();
+
+        /* Propagate vmm_notify_socket credential → $NOTIFY_SOCKET env var */
+        (void) setenv_notify_socket();
+
+        return r;
+}
+
+== v262.1 src/basic/proc-cmdline.c (same in main): mangle_word() (rd. form: only in the initrd, prefix stripped with PROC_CMDLINE_STRIP_RD_PREFIX)
+static char *mangle_word(const char *word, ProcCmdlineFlags flags) {
+        char *c = (char*) startswith(word, "rd.");
+        if (c) {
+                /* Filter out arguments that are intended only for the initrd */
+
+                if (!in_initrd())
+                        return NULL;
+
+                if (FLAGS_SET(flags, PROC_CMDLINE_STRIP_RD_PREFIX))
+                        return c;
+
+        } else if (FLAGS_SET(flags, PROC_CMDLINE_RD_STRICT) && in_initrd())
+                /* And optionally filter out arguments that are intended only for the host */
+                return NULL;
+
+        return (char*) word;
+}
+
+== v262.1 src/basic/proc-cmdline.c: cmdline_get_key() (the last word with a value gives the value; a bare word only marks it found)
+static int cmdline_get_key(char **args, const char *key, ProcCmdlineFlags flags, char **ret_value) {
+        _cleanup_free_ char *v = NULL;
+        bool found = false;
+        int r;
+
+        assert(key);
+
+        STRV_FOREACH(p, args) {
+                const char *word;
+
+                word = mangle_word(*p, flags);
+                if (!word)
+                        continue;
+
+                if (ret_value) {
+                        const char *e;
+
+                        e = proc_cmdline_key_startswith(word, key);
+                        if (!e)
+                                continue;
+
+                        if (*e == '=') {
+                                r = free_and_strdup(&v, e+1);
+                                if (r < 0)
+                                        return r;
+
+                                found = true;
+
+                        } else if (*e == 0 && FLAGS_SET(flags, PROC_CMDLINE_VALUE_OPTIONAL))
+                                found = true;
+
+                } else {
+                        if (proc_cmdline_key_streq(word, key)) {
+                                found = true;
+                                break; /* we found what we were looking for */
+                        }
+                }
+        }
+
+        if (ret_value)
+                *ret_value = TAKE_PTR(v);
+
+        return found;
+}
+
+== v262.1 src/basic/proc-cmdline.c: proc_cmdline_get_bool() (bare: true; a value parse_boolean() refuses: error, and import_credentials() proceeds)
+int proc_cmdline_get_bool(const char *key, ProcCmdlineFlags flags, bool *ret) {
+        _cleanup_free_ char *v = NULL;
+        int r;
+
+        assert(ret);
+
+        r = proc_cmdline_get_key(key, (flags & ~PROC_CMDLINE_TRUE_WHEN_MISSING) | PROC_CMDLINE_VALUE_OPTIONAL, &v);
+        if (r < 0)
+                return r;
+        if (r == 0) { /* key not specified at all */
+                *ret = FLAGS_SET(flags, PROC_CMDLINE_TRUE_WHEN_MISSING);
+                return 0;
+        }
+
+        if (v) { /* key with parameter passed */
+                r = parse_boolean(v);
+                if (r < 0)
+                        return r;
+                *ret = r;
+        } else /* key without parameter passed */
+                *ret = true;
+
+        return 1;
+}
+
+== main src/basic/parse-util.c: parse_boolean() (case-insensitive)
+int parse_boolean(const char *v) {
+        if (!v)
+                return -EINVAL;
+
+        if (STRCASE_IN_SET(v,
+                           "1",
+                           "yes",
+                           "y",
+                           "true",
+                           "t",
+                           "on"))
+                return 1;
+
+        if (STRCASE_IN_SET(v,
+                           "0",
+                           "no",
+                           "n",
+                           "false",
+                           "f",
+                           "off"))
+                return 0;
+
+        return -EINVAL;
+}

@@ -1,0 +1,26 @@
+running
+SecureBoot enabled
+grub2-efi-x64-2.12-83.fc45.x86_64
+shim-x64-16.1-7.x86_64
+49ae82fcf7137d84919ccb00f910f29ca284c1f2cf7de21532d714ac3647912f  /boot/efi/EFI/
+351e131d3c4a636704e9cae7d1296baf8a05beca9922cfebbfa48933c9bf1ad3  /boot/efi/EFI/
+tgos.mode=protected
+/boot/grub2/grub.cfg:54:set timeout_style=menu
+/boot/grub2/grub.cfg:55:set timeout=1
+/boot/grub2/grub.cfg:99:# Force the menu to be shown once, with a timeout of ${menu_show_once_timeout}
+/boot/grub2/grub.cfg:100:# if requested by ${menu_show_once_timeout} being set in the env.
+/boot/grub2/grub.cfg:101:if [ "${menu_show_once_timeout}" ]; then
+/boot/grub2/grub.cfg:102:  set timeout_style=menu
+/boot/grub2/grub.cfg:103:  set timeout="${menu_show_once_timeout}"
+/boot/grub2/grub.cfg:104:  unset menu_show_once_timeout
+/boot/grub2/grub.cfg:105:  save_env menu_show_once_timeout
+/boot/grub2/custom.cfg:16:if [ "${timeout_style}" = "menu" -a "${timeout}" = "1" ]; then
+/boot/grub2/custom.cfg:17:  set timeout=5
+/boot/grub2/custom.cfg:23:	set gfxpayload=keep
+/boot/grub2/custom.cfg:33:	set gfxpayload=keep
+/boot/grub2/custom.cfg:40:# starts it by itself when the automatic start of the default entry fails (fallback), never instead of it. Offered only
+/boot/grub2/custom.cfg:68:if [ -z "${fallback}" ]; then
+/boot/grub2/custom.cfg:69:  set fallback=tgos-enroll-key
+grep: /boot/grub2/user.cfg: No such file or directory
+grep: /boot/grub2/console.cfg: No such file or directory
+boot_success=1

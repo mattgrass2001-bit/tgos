@@ -1,0 +1,49 @@
+two-equal-disks: cases 3.1. VIRTUAL. 2026-12-22 12:19:56Z, tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso (sha256 832e87d6aba78979740665b005088abbdf613b35f657cd3126d2b06ebf8a9116), d6ac2f00f9a2a80e8b2ac35042893a68a0479a87
+picture: two-equal-disks-1-language.png
+picture: two-equal-disks-2-overview.png
+picture: two-equal-disks-3-destination.png
+picture: two-equal-disks-4-pointer-on-disk-1.png
+picture: two-equal-disks-5-pointer-on-disk-2.png
++++ ok: the installer has written nothing to the other disk before it was told to
+    TGOS: ostree leaves the boot loader configuration to bootupd (sysroot.bootloader=none)
+installation on the second disk: the installer has finished after 594 s
++++ ok: installation on the second disk: the installation goes through
++++ ok: every byte of the other disk is as before
++++ ok: both disks in the PC, the first start: the start is healthy
++++ ok: both disks in the PC, the first start: tgos status: exit 3
++++ ok: both disks in the PC, the next start: the start is healthy
++++ ok: both disks in the PC, the next start: tgos status: exit 3
+NAME        MODEL          SERIAL       SIZE FSTYPE MOUNTPOINTS
+sr0         QEMU DVD-ROM   QM00005     1024M
+zram0                                   2,9G swap   [SWAP]
+nvme0n1     QEMU NVMe Ctrl TGOSLAB0001   44G
+├─nvme0n1p1                             100M vfat
+├─nvme0n1p2                              16M
+└─nvme0n1p3                            43,9G ntfs
+nvme1n1     QEMU NVMe Ctrl TGOSLAB0002   44G
+├─nvme1n1p1                             600M vfat   /boot/efi
+├─nvme1n1p2                               2G ext4   /boot
+└─nvme1n1p3                            41,4G btrfs  /var/home
+                                                    /var
+                                                    /sysroot/ostree/deploy/default/var
+                                                    /sysroot
+                                                    /etc
+NAME        MODEL          SERIAL       SIZE FSTYPE MOUNTPOINTS
+sr0         QEMU DVD-ROM   QM00005     1024M
+zram0                                   2,9G swap   [SWAP]
+nvme0n1     QEMU NVMe Ctrl TGOSLAB0001   44G
+├─nvme0n1p1                             100M vfat
+├─nvme0n1p2                              16M
+└─nvme0n1p3                            43,9G ntfs
+nvme1n1     QEMU NVMe Ctrl TGOSLAB0002   44G
+├─nvme1n1p1                             600M vfat   /boot/efi
+├─nvme1n1p2                               2G ext4   /boot
+└─nvme1n1p3                            41,4G btrfs  /var/home
+                                                    /var
+                                                    /sysroot/ostree/deploy/default/var
+                                                    /sysroot
+                                                    /etc
++++ ok: the two in other places: the start is healthy
++++ ok: the two in other places: tgos status: exit 3
++++ ok: and after three starts too
+RESULT: PASS (10 checks passed, 0 failed)

@@ -1,0 +1,21 @@
+unchanged copy: rc=0 73 passed in 5.97s
+caught      L-1 accept any uid: test_l1_the_agent_hands_the_tpm_identity_and_logs_to_any_loopback_listener
+caught      L-1 pick the client end (own socket, root): test_l1_the_agent_hands_the_tpm_identity_and_logs_to_any_loopback_listener
+caught      L-1 count TIME_WAIT/FIN_WAIT2 too: test_l1_a_closed_server_end_does_not_count_as_roots
+NOT CAUGHT  L-1 an end the kernel does not list is accepted: 73 passed in 5.99s
+caught      L-1 tcp6 is never read: test_l1_ipv6_and_ipv4_mapped_server_ends_are_found
+caught      L-1 words read big-endian: test_l1_the_agent_hands_the_tpm_identity_and_logs_to_any_loopback_listener
+caught      L-1 the handler skips the check unless asked: test_l1_the_agent_hands_the_tpm_identity_and_logs_to_any_loopback_listener
+NOT CAUGHT  L-1 localhost refusal case-sensitive: 73 passed in 6.04s
+caught      L-1 localhost refusal dropped: test_l1_localhost_is_refused_for_plain_http[http://localhost:8080]
+caught      L-2 no 4 MiB cap: test_l2_the_agent_buffers_an_answer_of_any_size_before_any_check
+caught      L-2 no saved-size cap: test_l2_a_small_deeply_nested_answer_cannot_become_a_huge_saved_file
+NOT CAUGHT  L-2 error body cap huge: 73 passed in 5.97s
+caught      L-2 reason not cut: test_l2_a_long_refusal_text_is_cut
+caught      L-3 ENOENT always means gone: test_l3_control_enoent_for_a_task_that_is_still_listed_counts
+caught      L-4 exit code read instead of output: test_l4_a_failing_systemd_detect_virt_in_a_vm_is_read_as_bare_metal
+NOT CAUGHT  L-4 exit 0 with no output is none: 73 passed in 6.12s
+caught      L-5 ONLINE_EK_CERT on for unclear values: test_l5_the_online_ek_certificate_opt_out_is_ignored[ONLINE_EK_CERT=nope]
+caught      L-5 ALLOW_INSECURE_HTTP on for unclear values: test_l5_the_agent_reads_what_the_dashboard_reads[ALLOW_INSECURE_HTTP=maybe]
+caught      L-5 unreadable file keeps lookup on: test_l5_a_config_that_cannot_be_read_does_not_enable_the_lookup
+15 of 19 caught

@@ -1,0 +1,313 @@
+{
+ "alpha": 0.0125,
+ "min_runs": 5,
+ "min_effect_pct": 2.0,
+ "n_a": 5,
+ "n_b": 5,
+ "headline": {
+  "avg_fps": {
+   "a": {
+    "n": 5,
+    "mean": 240.00440883542402,
+    "sd": 0.00101609973721568,
+    "cv_pct": 0.00042336711319017497,
+    "min": 240.00324084053943,
+    "max": 240.0060363768518
+   },
+   "b": {
+    "n": 5,
+    "mean": 240.00220783110484,
+    "sd": 0.0063286361547101,
+    "cv_pct": 0.002636907473436123,
+    "min": 239.9911265622859,
+    "max": 240.00634499563404
+   },
+   "alpha": 0.0125,
+   "delta": -0.0022010043191755813,
+   "delta_pct": -0.0009170682863100467,
+   "p": 0.7777777777777778,
+   "p_method": "exact",
+   "verdict": "no difference found",
+   "label": "average fps"
+  },
+  "fps_1pct_low": {
+   "a": {
+    "n": 5,
+    "mean": 229.5192215116918,
+    "sd": 0.5997596148280966,
+    "cv_pct": 0.26131127967316875,
+    "min": 228.76312945947984,
+    "max": 230.3250259242333
+   },
+   "b": {
+    "n": 5,
+    "mean": 230.6438712483126,
+    "sd": 0.7887955975174554,
+    "cv_pct": 0.3419972068836086,
+    "min": 229.93736690075517,
+    "max": 231.9291046534626
+   },
+   "alpha": 0.0125,
+   "delta": 1.1246497366207961,
+   "delta_pct": 0.4900024186268452,
+   "p": 0.031746031746031744,
+   "p_method": "exact",
+   "verdict": "no difference found",
+   "label": "1 % low fps"
+  },
+  "hitch_events_per_min": {
+   "a": {
+    "n": 5,
+    "mean": 0.0,
+    "sd": 0.0,
+    "cv_pct": null,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "b": {
+    "n": 5,
+    "mean": 0.0,
+    "sd": 0.0,
+    "cv_pct": null,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "alpha": 0.0125,
+   "delta": 0.0,
+   "delta_pct": null,
+   "p": 1.0,
+   "p_method": "exact",
+   "verdict": "no difference found",
+   "label": "hitches per minute"
+  },
+  "time_lost_pct": {
+   "a": {
+    "n": 5,
+    "mean": 0.0,
+    "sd": 0.0,
+    "cv_pct": null,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "b": {
+    "n": 5,
+    "mean": 0.0,
+    "sd": 0.0,
+    "cv_pct": null,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "alpha": 0.0125,
+   "delta": 0.0,
+   "delta_pct": null,
+   "p": 1.0,
+   "p_method": "exact",
+   "verdict": "no difference found",
+   "label": "time lost to hitches, %"
+  }
+ },
+ "info": {
+  "fps_0_1pct_low": {
+   "a": {
+    "n": 5,
+    "mean": 223.23665584263208,
+    "sd": 5.436236116945467,
+    "cv_pct": 2.4351897301210577,
+    "min": 213.82643465392266,
+    "max": 227.08776428871408
+   },
+   "b": {
+    "n": 5,
+    "mean": 219.29064836917905,
+    "sd": 15.07180557054026,
+    "cv_pct": 6.872981443862874,
+    "min": 192.38074741666895,
+    "max": 226.9701049367681
+   },
+   "alpha": 0.0125,
+   "delta": -3.9460074734530224,
+   "delta_pct": -1.767634199033474,
+   "p": 0.8253968253968254,
+   "p_method": "exact",
+   "verdict": "shown only",
+   "label": "0.1 % low fps"
+  },
+  "fps_1pct_low_mean": {
+   "a": {
+    "n": 5,
+    "mean": 227.04902057669565,
+    "sd": 1.8104435607572782,
+    "cv_pct": 0.797380035447333,
+    "min": 224.02088870331107,
+    "max": 228.73305933866095
+   },
+   "b": {
+    "n": 5,
+    "mean": 226.14066487156552,
+    "sd": 4.798688915613345,
+    "cv_pct": 2.121992927870233,
+    "min": 217.65442831084354,
+    "max": 228.85944273107128
+   },
+   "alpha": 0.0125,
+   "delta": -0.9083557051301341,
+   "delta_pct": -0.40007030324242143,
+   "p": 0.8888888888888888,
+   "p_method": "exact",
+   "verdict": "shown only",
+   "label": "1 % low fps (mean of worst 1 %)"
+  },
+  "p99_ms": {
+   "a": {
+    "n": 5,
+    "mean": 4.35695736,
+    "sd": 0.011382559466482142,
+    "cv_pct": 0.26125019195694266,
+    "min": 4.3416906,
+    "max": 4.3713338
+   },
+   "b": {
+    "n": 5,
+    "mean": 4.33572904,
+    "sd": 0.014785983327056199,
+    "cv_pct": 0.3410264615395845,
+    "min": 4.311662400000001,
+    "max": 4.3490104
+   },
+   "alpha": 0.0125,
+   "delta": -0.021228319999999634,
+   "delta_pct": -0.48722808707954934,
+   "p": 0.031746031746031744,
+   "p_method": "exact",
+   "verdict": "shown only",
+   "label": "p99 frame time, ms"
+  },
+  "max_ms": {
+   "a": {
+    "n": 5,
+    "mean": 4.627940000000001,
+    "sd": 0.21210657344834943,
+    "cv_pct": 4.5831746619089575,
+    "min": 4.50769,
+    "max": 4.99985
+   },
+   "b": {
+    "n": 5,
+    "mean": 4.980372,
+    "sd": 0.8669864671781214,
+    "cv_pct": 17.408066449215468,
+    "min": 4.46506,
+    "max": 6.49768
+   },
+   "alpha": 0.0125,
+   "delta": 0.3524319999999994,
+   "delta_pct": 7.615310483714123,
+   "p": 0.6746031746031746,
+   "p_method": "exact",
+   "verdict": "shown only",
+   "label": "slowest frame, ms"
+  },
+  "mean_abs_delta_ms": {
+   "a": {
+    "n": 5,
+    "mean": 0.07443176604612392,
+    "sd": 0.006973500581794731,
+    "cv_pct": 9.368984443380517,
+    "min": 0.0676355751597666,
+    "max": 0.08202522506251737
+   },
+   "b": {
+    "n": 5,
+    "mean": 0.06693775270908585,
+    "sd": 0.002899730193996237,
+    "cv_pct": 4.331980200468607,
+    "min": 0.0625694026118366,
+    "max": 0.07060995415393166
+   },
+   "alpha": 0.0125,
+   "delta": -0.007494013337038072,
+   "delta_pct": -10.068299779954405,
+   "p": 0.05555555555555555,
+   "p_method": "exact",
+   "verdict": "shown only",
+   "label": "frame-to-frame change, ms"
+  },
+  "gpu_load_mean": {
+   "a": {
+    "n": 5,
+    "mean": 8.265620225031254,
+    "sd": 0.17709105487084095,
+    "cv_pct": 2.142501712509678,
+    "min": 8.10001389081817,
+    "max": 8.481594665925822
+   },
+   "b": {
+    "n": 5,
+    "mean": 8.1499097096819,
+    "sd": 0.224798106512936,
+    "cv_pct": 2.758289533513251,
+    "min": 7.7828865120155575,
+    "max": 8.331157105153494
+   },
+   "alpha": 0.0125,
+   "delta": -0.11571051534935428,
+   "delta_pct": -1.399901183445877,
+   "p": 0.42857142857142855,
+   "p_method": "exact",
+   "verdict": "shown only",
+   "label": "GPU load, % (MangoHud)"
+  },
+  "cpu_load_mean": {
+   "a": {
+    "n": 5,
+    "mean": 3.949764952076677,
+    "sd": 3.8143711879828834,
+    "cv_pct": 96.57210579017854,
+    "min": 1.926840993193499,
+    "max": 10.735595279899986
+   },
+   "b": {
+    "n": 5,
+    "mean": 6.155051088762328,
+    "sd": 4.7205474434365335,
+    "cv_pct": 76.69387914675704,
+    "min": 2.6846458466453673,
+    "max": 13.548263894985416
+   },
+   "alpha": 0.0125,
+   "delta": 2.2052861366856513,
+   "delta_pct": 55.83335118526921,
+   "p": 0.4523809523809524,
+   "p_method": "exact",
+   "verdict": "shown only",
+   "label": "CPU load, % (MangoHud)"
+  }
+ },
+ "overall": "no difference found",
+ "focus": "frames",
+ "a": "none",
+ "b": "full",
+ "variable_text": "a 3 GiB program crashes and is dumped whole (full) against no crash (none)",
+ "comparable": {
+  "ok": true,
+  "variable": [
+   "env:CRASH"
+  ],
+  "stray": [],
+  "declared_but_equal": [],
+  "same_configuration": false
+ },
+ "excluded_a": [],
+ "excluded_b": [],
+ "interleaved": true,
+ "level_a": {
+  "level": "PHYSICAL",
+  "software_rendered": false,
+  "software_rendered_reason": null
+ },
+ "level_b": {
+  "level": "PHYSICAL",
+  "software_rendered": false,
+  "software_rendered_reason": null
+ }
+}

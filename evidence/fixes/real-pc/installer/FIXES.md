@@ -12,7 +12,7 @@ hardware. Paths in the text are relative to the repository's root; links are rel
 | F3 a failure after Anaconda's clock step leaves UTC; `%onerror` | low | Left open | - |
 | F4 a key file that is not the key stays when the copy fails | low | **Fixed** | `03f25ed` |
 | F5 the lab's install test does not show the two new logs | low | **Fixed** (the lab script is **[UNTESTED]** in a lab) | `3787972` |
-| F6 "any fault in it is caught" holds for `refresh()` only | low | Left open | - |
+| F6 "any fault in it is caught" holds for `refresh()` only | low | Left open (fixed later on `dev`, E-174, KI-52) | - |
 
 The new tests on the old code and on the fixed code: [fixes/tests-old-and-new.txt](fixes/tests-old-and-new.txt). On
 `edd09dc` the two new tests of F4 and F5 fail and 38 pass; on the fixed tree all 40 pass.
@@ -83,6 +83,8 @@ writes the chip there, untested, could do more harm than the gap: run before Ana
 into a chip that Windows keeps on local time. Proposed known-issues text below.
 
 ## F6 (low, THEORETICAL): Left open
+
+*Fixed later on `dev`, after 0.1.8 (E-174, D-087, [record](../../anaconda-flags/README.md)).*
 
 No fault was seen with Anaconda 45.30. A `getattr` fallback changes code that only a VM can test with Anaconda, and the
 claim's wording is in the installer's record, which is kept as written. Proposed known-issues text below, and the

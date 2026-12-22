@@ -1,0 +1,51 @@
+SBAT facts for KI-211, read 2026-12-22 from the cloud.
+
+1. The SBAT section of Fedora 45's grubx64.efi from grub2-efi-x64-2.12-84.fc45 (the verified package, package-check.txt):
+    sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md
+    grub,5,Free Software Foundation,grub,2.12,https//www.gnu.org/software/grub/
+    grub.rh,2,Red Hat,grub2,2.12-84.fc45,mailto:secalert (at) redhat.com
+
+2. Fedora's source https://src.fedoraproject.org/rpms/grub2/raw/f45/f/sbat.csv.in:
+    sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md
+    grub,5,Free Software Foundation,grub,@@VERSION@@,https//www.gnu.org/software/grub/
+    grub.rh,2,Red Hat,grub2,@@VERSION_RELEASE@@,mailto:secalert (at) redhat.com
+
+2. Fedora's source https://src.fedoraproject.org/rpms/grub2/raw/rawhide/f/sbat.csv.in:
+    sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md
+    grub,5,Free Software Foundation,grub,@@VERSION@@,https//www.gnu.org/software/grub/
+    grub.rh,2,Red Hat,grub2,@@VERSION_RELEASE@@,mailto:secalert (at) redhat.com
+
+3. shim's published levels, https://raw.githubusercontent.com/rhboot/shim/main/SbatLevel_Variable.txt (sha256 4252972ed389e114388224e7a7b073e6e72afeb2f2ccfbbb856c38d8bee042cf), from 2025021800 on:
+    sbat,1,2025021800
+    shim,4
+    grub,5
+    
+    Revocations for
+    - July 2025 Proxmox-specific Grub issue (PSA-2025-00012-1)
+    
+    sbat,1,2025051000
+    shim,4
+    grub,5
+    grub.proxmox,2
+    
+    Revocations for:
+     - November 2025 grub CVEs (CVE-2025-54770/54771, CVE-2025-61661/61662/61663/61664)
+    
+    sbat,1,2025112400
+    shim,4
+    grub,6
+    
+    Revocations for:
+     - September 2026 grub CVE (CVE-2026-97876)
+    
+    sbat,1,2026092500
+    shim,4
+    grub,7
+    
+    Revocations for:
+     - October 2026 fwupd-efi issue (GHSA-6w3p-4pq7-j3mp)
+    
+    sbat,1,2026102600
+    shim,4
+    grub,7
+    fwupd-efi,2

@@ -59,12 +59,24 @@ def dep(version, digest, booted=False, staged=False, checksum=None):
                 "booted": booted, "staged": staged, "checksum": checksum or digest[7:]}
 
 
+# rpm-ostree's versions as TGOS writes them, and one commit time for all: TGOS images carry their Bazzite base's date, so the time cannot
+# tell two versions apart (independent review, R-2).
+def v(x, base="20261207"):
+    return f"45.{base}-tgos.{x}"
+
+
 class PC:
     """rpm-ostree and journalctl of one PC, as far as the program asks them."""
 
     def __init__(self, deps, journal=NORMAL):
         self.deps, self.journal, self.calls = deps, journal, []
         self.state, self.working, self.service = "running", None, True   # systemctl is-system-running; an update still loading
+        self.busy = False                                   # rpm-ostree works for another client (the updater app, for example)
+        self.units = set()                                  # the updaters' units that run now (bootc's update is no rpm-ostree transaction)
+        self.bootc, self.download_only, self.lock_file = True, True, None   # bootc can tell; it shows downloadOnly (newer bootc)
+        self.failed, self.bootc_says = set(), {}            # units that failed; what bootc says differently of the loaded deployment
+        self.stages_meanwhile = None                        # (digest, version) loaded by someone else right before the lock
+        self.grubenv = {"boot_success": "1"}                # GRUB's environment, as grub2-editenv lists it (None: it cannot be read)
 
     def run(self, cmd, timeout=120):
         self.calls.append(cmd)
@@ -79,26 +91,88 @@ class PC:
                     self.update(*self.working["update"])
                     self.working = None
             return json.dumps({"deployments": self.deps, "transaction": ["Upgrade", ":1.42", "/org/projectatomic/rpmostree1/default"]
-                               if self.working else None})
+                               if self.working or self.busy else None})
         if cmd[:3] == ["rpm-ostree", "cleanup", "--pending"]:
-            self.deps = [d for d in self.deps if d.get("staged") is not True]
+            # rpm-ostree removes every deployment that is not pinned and comes before the running one, not only a loaded update
+            # (rpmostree_syscore_filter_deployments, src/daemon/rpmostree-sysroot-core.cxx; ostree's own "pending").
+            at = next(n for n, d in enumerate(self.deps) if d["booted"])
+            self.deps = [d for d in self.deps[:at] if d.get("pinned")] + self.deps[at:]
             return ""
+        if cmd[:3] == ["ostree", "admin", "set-default"] and len(cmd) == 4:
+            # ostree's list has a loaded (staged) deployment first, as rpm-ostree's has. The entry moves to the top, and a loaded deployment
+            # that is no longer first is dropped (ot-admin-builtin-set-default.c; ostree-sysroot-deploy.c, "silently dropped").
+            i = int(cmd[3])
+            moved = [self.deps[i]] + self.deps[:i] + self.deps[i + 1:]
+            self.deps = moved[:1] + [d for d in moved[1:] if d.get("staged") is not True]
+            return ""
+        if cmd == ["bootc", "status", "--format=json"]:
+            # bootc reads ostree itself, without rpm-ostree's service. A deployment with local rpm-ostree changes has no image and is
+            # "incompatible" (crates/lib/src/spec.rs, BootEntry; uupd's drv/system/system.go reads the same fields).
+            if not self.bootc:
+                raise subprocess.CalledProcessError(1, cmd, "", "error: Initializing storage")
+            def entry(d):
+                own = any(d.get(k) for k in ("requested-packages", "requested-local-packages", "requested-base-removals"))
+                image = None if own else {"image": {"image": REF.split("docker://")[-1], "transport": "registry"},
+                                          "version": d["version"], "timestamp": None, "imageDigest": d["container-image-reference-digest"],
+                                          "architecture": "amd64"}
+                out = {"image": image, "cachedUpdate": None, "incompatible": own, "pinned": bool(d.get("pinned")),
+                       "ostree": {"stateroot": "default", "checksum": d["checksum"], "deploySerial": 0}}
+                return out | ({"downloadOnly": d.get("finalization-locked") is True} if self.download_only else {})
+            staged = next((d for d in self.deps if d.get("staged")), None)
+            booted = next(d for d in self.deps if d["booted"])
+            said = entry(staged) if staged else None
+            if said is not None:                            # "image_": keys of the image to say differently
+                said |= {k: v for k, v in self.bootc_says.items() if k != "image_"}
+                if said["image"] is not None:
+                    said["image"] |= self.bootc_says.get("image_", {})
+            return json.dumps({"apiVersion": "org.containers.bootc/v1", "kind": "BootcHost",
+                               "status": {"staged": said, "booted": entry(booted), "rollback": None}})
+        if cmd[:3] == ["ostree", "admin", "lock-finalization"]:
+            # ot-admin-builtin-lock-finalization.c: the loaded deployment's data gets "locked" (or loses it with --unlock), and ostree's
+            # mark in /run is written (or removed; ostree_sysroot_change_finalization); ostree-finalize-staged then does not write a
+            # locked deployment into the boot menu.
+            if self.stages_meanwhile:                       # another deployment is loaded right before the lock
+                self.update(*self.stages_meanwhile)
+                self.stages_meanwhile = None
+            staged = next((d for d in self.deps if d.get("staged")), None)
+            if staged is None:
+                raise subprocess.CalledProcessError(1, cmd, "", "error: No staged deployment")
+            lock = cmd[3:] != ["--unlock"]
+            staged["finalization-locked"] = lock
+            if self.lock_file is not None:
+                self.lock_file.parent.mkdir(parents=True, exist_ok=True)
+                self.lock_file.touch() if lock else self.lock_file.unlink(missing_ok=True)
+            return "Staged deployment is now " + ("finalization locked\n" if lock else "queued to apply on shutdown\n")
         if cmd == JOURNAL_CMD:
             return self.journal
+        if cmd == ["grub2-editenv", "/boot/grub2/grubenv", "list"]:   # E-224: whether GRUB's count of starts ended
+            if getattr(self, "grubenv", None) is None:
+                raise subprocess.CalledProcessError(1, cmd, "", "error: cannot open /boot/grub2/grubenv")
+            return "".join(f"{k}={v}\n" for k, v in self.grubenv.items())
         raise AssertionError(f"unexpected command {cmd}")
 
     def ask(self, cmd, timeout=10):
-        assert cmd == ["systemctl", "is-system-running"] and timeout
         self.calls.append(cmd)
+        if cmd[:2] == ["systemctl", "show"]:                # E-223: what `status` asks of the daily update's units
+            unit, props = cmd[2], [c.removeprefix("--property=") for c in cmd[3:] if c.startswith("--property=")]
+            said = getattr(self, "shows", {}).get(unit, {"LoadState": "not-found"})
+            return "".join(f"{k}={said.get(k, '')}\n" for k in props)
+        if cmd[:2] == ["systemctl", "is-active"]:           # a unit in self.units is "active", unless self.unit_state names its state
+            return "".join((getattr(self, "unit_state", {}).get(u, "active") if u in self.units else "failed" if u in self.failed else "inactive")
+                           + "\n" for u in cmd[2:])
+        assert cmd == ["systemctl", "is-system-running"] and timeout
         return self.state + "\n"
 
     def update(self, digest, version):
         """What the daily update does: it loads the newest image of the address for the next start, unless that already starts."""
         if digest not in {d["container-image-reference-digest"] for d in self.deps if d["booted"] or d.get("staged")}:
             self.deps = [dep(version, digest, staged=True)] + [d for d in self.deps if not d.get("staged")]
+            if self.lock_file is not None:                  # a new loaded deployment removes ostree's mark ("Also remove the lock")
+                self.lock_file.unlink(missing_ok=True)
 
     def next_start(self):
-        return self.deps[0]["container-image-reference-digest"]
+        """A loaded deployment whose finalization is locked is not written into the boot menu at the shutdown."""
+        return next(d for d in self.deps if not d.get("finalization-locked"))["container-image-reference-digest"]
 
 
 @pytest.fixture
@@ -106,6 +180,7 @@ def fu(tmp_path, monkeypatch):
     m = module()
     monkeypatch.setattr(m, "STATE", tmp_path / "var/lib/tgos/failed-updates.json")
     monkeypatch.setattr(m, "BEFORE", tmp_path / "run/tgos")
+    monkeypatch.setattr(m, "LOCKED", tmp_path / "run/ostree/staged-deployment-locked", raising=False)   # since E-173
     m.logged = []
     monkeypatch.setattr(m, "log", lambda prio, msg: m.logged.append((prio, msg)))
     clock = {"now": 1000.0}                                 # the waits at shutdown take no real time
@@ -212,6 +287,1048 @@ def test_the_list_keeps_the_newest_entries(fu):
     assert listed(fu) == digests[-fu.KEEP:]
 
 
+# --- the note for the desktop (E-222, D-110) ------------------------------------------------------------------------------------------------------------------------------------
+# greenboot says that it went back only in /etc/motd.d, which a terminal shows and the desktop does not. record leaves a note at every healthy
+# start, which `tgos-dashboard --update-notice` shows at the login (src/tgos/dashboard/notice.py, tests/test_login_notice.py).
+DESK_BOOT = "6d1a7c58-0b7e-4f5e-9a35-2f1c0e8b9d41"
+
+
+@pytest.fixture
+def desk(fu, tmp_path, monkeypatch):
+    boot = tmp_path / "proc/boot_id"
+    boot.parent.mkdir()
+    boot.write_text(DESK_BOOT + "\n")
+    monkeypatch.setattr(fu, "BOOT_ID", boot)
+    return fu
+
+
+def told(fu):
+    return json.loads(fu.note_file().read_text())
+
+
+def test_the_desktop_is_told_that_greenboot_went_back(desk):
+    on(desk, PC([dep("45.20261214-tgos.0.1.8", GOOD, booted=True), dep("45.20261214-tgos.0.1.9", BAD)], journal=BACK))
+    assert desk.main(["x", "record"]) == 0 and listed(desk) == [BAD]
+    assert told(desk) == {"format": "tgos-update-notice/1", "boot_id": DESK_BOOT, "kind": "went_back", "left": "0.1.9", "now": "0.1.8"}
+    assert desk.note_file() == desk.BEFORE / "update-notice.json"
+    assert stat.S_IMODE(desk.note_file().stat().st_mode) == 0o644 and stat.S_IMODE(desk.BEFORE.stat().st_mode) == 0o755
+    assert sorted(f.name for f in desk.BEFORE.iterdir()) == ["update-notice.json"]          # no temporary file is left
+
+
+def test_the_desktop_is_told_that_grub_started_the_previous_version(desk):
+    """greenboot made the running version the next start, so the second entry is the update that did not start. The list stays empty:
+    a choice in the boot menu looks the same."""
+    on(desk, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=GRUB))
+    assert desk.main(["x", "record"]) == 0 and listed(desk) == []
+    assert told(desk) | {"boot_id": ""} == {"format": "tgos-update-notice/1", "boot_id": "", "kind": "not_started", "left": "0.1.9",
+                                            "now": "0.1.8"}
+    on(desk, PC([dep("0.1.9", BAD), dep("0.1.8", GOOD, booted=True)], journal=GRUB))     # greenboot's own step failed: done here (KI-192)
+    desk.main(["x", "record"])
+    assert (told(desk)["kind"], told(desk)["left"], told(desk)["now"]) == ("not_started", "0.1.9", "0.1.8")
+
+
+def test_a_normal_start_tells_the_desktop_that_nothing_happened(desk):
+    """The note comes at every healthy start, so that the notice knows that this start was looked at and need not wait any longer."""
+    on(desk, PC([dep("0.1.9", BAD, booted=True), dep("0.1.8", GOOD)]))
+    desk.main(["x", "record"])
+    assert told(desk) == {"format": "tgos-update-notice/1", "boot_id": DESK_BOOT, "kind": "none", "left": "", "now": "0.1.9"}
+
+
+@pytest.mark.parametrize("deps, left", [
+    ([dep("0.1.9", BAD), dep("0.1.8", GOOD, booted=True)], ""),                            # the running version does not start next
+    ([dep("0.1.8", GOOD, booted=True), dep("0.1.8", GOOD, checksum="other")], ""),         # the same image: nothing to skip
+])
+def test_a_way_back_that_lists_nothing_is_told_without_saying_that_updates_skip_it(desk, deps, left):
+    """greenboot went back all the same: the desktop is told, as a way back that is not on the list (review F-2)."""
+    on(desk, PC(deps, journal=BACK))
+    desk.main(["x", "record"])
+    assert listed(desk) == [] and (told(desk)["kind"], told(desk)["left"], told(desk)["now"]) == ("went_back_unlisted", left, "0.1.8")
+
+
+def test_a_list_that_cannot_be_saved_still_tells_the_desktop(desk, monkeypatch):
+    """A full or read-only /var: the version is not on the list, so the desktop is told only that greenboot went back, and record
+    fails as before, so that the journal says why (review F-1)."""
+    on(desk, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
+
+    def full(entries):
+        raise OSError(28, "No space left on device")
+    monkeypatch.setattr(desk, "save", full)
+    assert desk.main(["x", "record"]) == 1 and listed(desk) == []
+    assert (told(desk)["kind"], told(desk)["left"], told(desk)["now"]) == ("went_back_unlisted", "0.1.9", "0.1.8")
+    assert any(p == 3 and "No space left" in msg for p, msg in desk.logged)
+
+
+def test_a_version_listed_before_counts_as_listed_when_the_list_cannot_be_saved(desk, monkeypatch):
+    """The failed version is on the list on disk from an earlier way back; this run's change (the running version, listed too, comes off
+    because it started healthy) cannot be saved. Updates still skip the failed version, and the desktop may say so."""
+    desk.STATE.parent.mkdir(parents=True)
+    desk.STATE.write_text(json.dumps({"format": desk.FORMAT, "entries": [{"digest": GOOD}, {"digest": BAD}]}))
+    on(desk, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
+    monkeypatch.setattr(desk, "save", lambda entries: (_ for _ in ()).throw(OSError(30, "Read-only file system")))
+    assert desk.main(["x", "record"]) == 1
+    assert listed(desk) == [GOOD, BAD] and told(desk)["kind"] == "went_back"
+
+
+def test_two_builds_of_one_version_are_told_apart(desk):
+    """Two developer builds have the same version number; the notice names the start of each digest (review F-4)."""
+    on(desk, PC([dep("45.1-tgos.0.1.9", GOOD, booted=True), dep("45.2-tgos.0.1.9", BAD)], journal=BACK))
+    desk.main(["x", "record"])
+    assert (told(desk)["left"], told(desk)["now"]) == (f"0.1.9 (build {BAD[7:19]})", f"0.1.9 (build {GOOD[7:19]})")
+    on(desk, PC([dep("45.1-tgos.0.1.8", GOOD, booted=True), dep("45.2-tgos.0.1.9", BAD)], journal=BACK))
+    desk.main(["x", "record"])
+    assert (told(desk)["left"], told(desk)["now"]) == ("0.1.9", "0.1.8")
+
+
+def test_a_version_tried_again_by_hand_that_fails_again_is_told_again(desk):
+    on(desk, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
+    desk.main(["x", "record"])
+    desk.note_file().unlink()
+    desk.main(["x", "record"])                                                             # listed already: still on the list
+    assert listed(desk) == [BAD] and told(desk)["kind"] == "went_back"
+
+
+def test_a_note_that_cannot_be_written_changes_nothing_else(desk, tmp_path, monkeypatch):
+    on(desk, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
+    monkeypatch.setattr(desk, "BOOT_ID", tmp_path / "no-such-file")
+    assert desk.main(["x", "record"]) == 0 and listed(desk) == [BAD]                       # the list is kept all the same
+    assert not desk.note_file().exists()
+    assert any(p == 4 and "note for the desktop could not be written" in msg for p, msg in desk.logged)
+    monkeypatch.setattr(desk, "BOOT_ID", tmp_path / "proc/boot_id")
+    desk.BEFORE.mkdir(parents=True, exist_ok=True)
+    desk.note_file().mkdir()                                                               # something else in the way
+    assert desk.main(["x", "record"]) == 0
+    assert sorted(f.name for f in desk.BEFORE.iterdir()) == ["update-notice.json"]          # the temporary file went again
+
+
+def test_the_note_is_what_the_notice_reads(desk):
+    """The two ends together: the note that record writes gives the notice's text."""
+    from tgos.dashboard import notice
+    on(desk, PC([dep("45.20261214-tgos.0.1.8", GOOD, booted=True), dep("45.20261214-tgos.0.1.9", BAD)], journal=BACK))
+    desk.main(["x", "record"])
+    assert desk.NOTE_FORMAT == notice.UPDATE_FORMAT
+    assert notice.update_notice_for(told(desk)).body.startswith("The update 0.1.9 did not pass its checks at the start, so this PC "
+                                                                "runs 0.1.8 again.")
+    on(desk, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=GRUB))
+    desk.main(["x", "record"])
+    assert notice.update_notice_for(told(desk)).title == "TGOS started the previous version"
+    on(desk, PC([dep("0.1.9", BAD, booted=True), dep("0.1.8", GOOD)]))
+    desk.main(["x", "record"])
+    assert notice.update_notice_for(told(desk)) is None
+
+
+# --- the first start of a newer version is told too (E-311, D-156) --------------------------------------------------------------------------------------------------------------------
+def noted(fu):
+    return json.loads(fu.last_file().read_text())
+
+
+def started(fu, deps, journal=NORMAL):
+    on(fu, PC(deps, journal=journal))
+    assert fu.main(["x", "record"]) == 0
+    return told(fu)["kind"], told(fu)["left"], told(fu)["now"]
+
+
+def test_the_first_start_of_a_newer_version_is_told_once(desk):
+    old, new = dep(v("0.1.8"), GOOD), dep(v("0.1.9"), BAD)
+    assert started(desk, [dep(v("0.1.8"), GOOD, booted=True)]) == ("none", "", "0.1.8")
+    assert noted(desk) == {"format": "tgos-last-start/1", "digest": GOOD, "version": v("0.1.8")}
+    assert desk.last_file() == desk.STATE.parent / "last-start.json" and stat.S_IMODE(desk.last_file().stat().st_mode) == 0o644
+    assert started(desk, [new | {"booted": True}, old]) == ("updated", "0.1.8", "0.1.9")
+    assert started(desk, [new | {"booted": True}, old]) == ("none", "", "0.1.9")          # its second start
+    assert noted(desk)["digest"] == BAD and listed(desk) == []
+
+
+def test_the_first_start_with_this_program_takes_the_boot_menus_other_version_for_the_one_before(desk):
+    """An update from 0.1.8, which has no such file: the version before is the boot menu's other one. A fresh installation has none."""
+    assert started(desk, [dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)]) == ("updated", "0.1.8", "0.1.9")
+    desk.last_file().unlink()
+    assert started(desk, [dep(v("0.1.9"), BAD, booted=True)]) == ("none", "", "0.1.9")
+    desk.last_file().unlink()
+    assert started(desk, [dep(v("0.1.9"), BAD, booted=True), dep("45.20261207", NEXT)]) == ("none", "", "0.1.9")   # from stock Bazzite
+
+
+def test_going_back_is_no_update_and_the_next_version_after_it_is(desk):
+    old, new = dep(v("0.1.8"), GOOD), dep(v("0.1.9"), BAD)
+    started(desk, [new | {"booted": True}, old])
+    assert started(desk, [old | {"booted": True}, new]) == ("none", "", "0.1.8") and noted(desk)["digest"] == GOOD
+    assert started(desk, [dep(v("0.1.10"), NEXT, booted=True), old]) == ("updated", "0.1.8", "0.1.10")            # not 0.1.9: 0.1.10 > 0.1.8
+    started(desk, [dep(v("0.1.9"), BAD, booted=True)])
+    assert started(desk, [dep(v("0.1.10"), NEXT, booted=True), new]) == ("updated", "0.1.9", "0.1.10")            # as numbers, not as text
+
+
+def test_a_start_chosen_once_in_the_boot_menu_is_neither_told_nor_noted(desk):
+    old, new = dep(v("0.1.8"), GOOD), dep(v("0.1.9"), BAD)
+    started(desk, [new | {"booted": True}, old])
+    assert started(desk, [new, old | {"booted": True}])[0] == "none" and noted(desk)["digest"] == BAD
+    assert started(desk, [new | {"booted": True}, old])[0] == "none"                      # and back to the usual one: no update either
+
+
+def test_developer_builds_and_changes_of_the_same_version_are_not_told(desk):
+    started(desk, [dep(v("0.1.9"), GOOD, booted=True)])
+    assert started(desk, [dep(v("0.1.9", base="20261214"), BAD, booted=True), dep(v("0.1.9"), GOOD)])[0] == "none"
+    assert noted(desk)["digest"] == BAD
+    assert started(desk, [dep(v("0.1.9", base="20261214"), BAD, booted=True, checksum="d" * 64)])[0] == "none"    # a layered package
+
+
+def test_what_greenboot_did_is_told_before_an_update(desk):
+    """The update 0.1.10 failed, and 0.1.9, new here since the last noted start, runs again: one notice, the more important one."""
+    pinned = dep(v("0.1.8"), GOOD)
+    started(desk, [pinned | {"booted": True}])
+    assert started(desk, [dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.10"), NEXT), pinned], journal=BACK) == ("went_back", "0.1.10", "0.1.9")
+    assert noted(desk)["digest"] == BAD
+
+
+@pytest.mark.parametrize("text", ["{not json", "[]", '{"format": "tgos-last-start/0", "digest": "%s", "version": "%s"}' % (GOOD, v("0.1.8")),
+                                  '{"format": "tgos-last-start/1", "digest": 7, "version": ["0.1.8"]}'])
+def test_a_damaged_note_of_the_last_start_tells_nothing_and_is_written_new(desk, text):
+    desk.last_file().parent.mkdir(parents=True)
+    desk.last_file().write_text(text)
+    assert started(desk, [dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)])[0] == "none"
+    assert noted(desk)["digest"] == BAD
+
+
+def test_a_last_start_that_cannot_be_noted_is_not_told_at_every_start(desk, monkeypatch):
+    """/var is full: the file can be read and not written. The update is told once, at the first start that can note it."""
+    deps = [dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)]
+    started(desk, [dep(v("0.1.8"), GOOD, booted=True)])
+    write = desk.write_json
+
+    def full(path, doc):
+        if path == desk.last_file():
+            raise OSError(28, "No space left on device")
+        write(path, doc)
+    monkeypatch.setattr(desk, "write_json", full)
+    assert started(desk, deps)[0] == "none" and started(desk, deps)[0] == "none" and noted(desk)["digest"] == GOOD
+    assert any(p == 4 and "could not be written" in msg for p, msg in desk.logged)
+    monkeypatch.setattr(desk, "write_json", write)
+    assert started(desk, deps)[0] == "updated" and started(desk, deps)[0] == "none"
+
+
+def test_a_version_that_is_no_longer_on_the_pc_is_not_named_as_the_one_before(desk):
+    """0.1.9 noted itself; the person went back to 0.1.8, which has no such program, and 0.1.10 came (review UP-4)."""
+    started(desk, [dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)])
+    assert started(desk, [dep(v("0.1.10"), NEXT, booted=True), dep(v("0.1.8"), GOOD)]) == ("updated", "0.1.8", "0.1.10")
+    desk.last_file().write_text(json.dumps({"format": desk.LAST_FORMAT, "digest": BAD, "version": v("0.1.9")}))
+    assert started(desk, [dep(v("0.2.0"), NEXT, booted=True), dep("45.20261207", GOOD)])[0] == "none"      # stock Bazzite ran in between
+
+
+def test_the_note_of_an_update_is_what_the_notice_reads(desk):
+    from tgos.dashboard import notice
+    started(desk, [dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)])
+    n = notice.update_notice_for(told(desk))
+    assert n.title == "TGOS was updated to 0.1.9" and n.body.startswith("This PC ran 0.1.8 before. ") and n.page == "updates"
+
+
+# --- the end of the count of starts (KI-10, D-112, E-224) -----------------------------------------------------------------------------------
+# `arm` started greenboot's count of starts at the shutdown that wrote the update into the boot menu. The update never passed greenboot's
+# check, and at the end of the count GRUB started entry 1 and set boot_counter=-1. greenboot saw another deployment than its trigger's
+# ("GRUB kernel fallback detected"), made the running version the default one, and its check passed; green.d runs `record` before greenboot
+# clears the count.
+def test_a_version_that_did_not_finish_starting_goes_on_the_list(desk):
+    pc = on(desk, PC([dep("45.20261214-tgos.0.1.8", GOOD, booted=True), dep("45.20261215-tgos.0.1.9", BAD)], journal=GRUB))
+    pc.grubenv = {"boot_success": "0", "boot_counter": "-1", "tgos_counted": BAD}
+    assert desk.main(["x", "record"]) == 0 and listed(desk) == [BAD]
+    entry = desk.load()[0]
+    assert entry["why"] == "count" and entry["came_back_to"] == "45.20261214-tgos.0.1.8" and "GRUB kernel fallback detected" in entry["greenboot"]
+    assert (told(desk)["kind"], told(desk)["left"], told(desk)["now"]) == ("count_ended", "0.1.9", "0.1.8")
+    assert any("did not finish starting on this PC" in m and prio == 4 for prio, m in desk.logged)
+    assert not any("not noted on the list" in m for _, m in desk.logged)
+    assert ["grub2-editenv", "/boot/grub2/grubenv", "list"] in pc.calls
+
+
+@pytest.mark.parametrize("grubenv", [{"boot_success": "1"}, {"boot_success": "0", "boot_counter": "2"}, {"boot_counter": "0"},
+                                     {"boot_counter": "-1 "}, {}])
+def test_grubs_choice_while_the_count_has_not_ended_stays_off_the_list(desk, grubenv):
+    """A choice of the previous version in the boot menu, or a kernel GRUB could not load, while starts are still counted: D-036 as before.
+    tgos_counted names the update, so that only the count decides."""
+    pc = on(desk, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=GRUB))
+    pc.grubenv = grubenv | {"tgos_counted": BAD}
+    assert desk.main(["x", "record"]) == 0 and listed(desk) == []
+    assert told(desk)["kind"] == "not_started"
+
+
+def test_an_unreadable_grub_environment_counts_as_no_ended_count(desk):
+    pc = on(desk, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=GRUB))
+    pc.grubenv = None
+    assert desk.main(["x", "record"]) == 0 and listed(desk) == [] and told(desk)["kind"] == "not_started"
+    assert any(prio == 4 and "whether the count of starts ended is not known" in m for prio, m in desk.logged)
+
+
+@pytest.mark.parametrize("journal", [NORMAL, BACK])
+def test_grubs_minus_one_counts_only_after_grubs_choice(desk, journal):
+    """boot_counter=-1 without greenboot's GRUB line: nothing new (greenboot's own way back, or a start without a trigger). After
+    greenboot's own way back only tgos_counted is read (review R-1 of E-273), never the count."""
+    pc = on(desk, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=journal))
+    pc.grubenv = {"boot_counter": "-1"}
+    desk.main(["x", "record"])
+    assert told(desk)["kind"] == ("went_back" if journal == BACK else "none")
+    assert "why" not in (desk.load() or [{}])[0]
+
+
+def test_an_ended_count_that_cannot_be_saved_is_told_without_the_list(desk, monkeypatch):
+    pc = on(desk, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=GRUB))
+    pc.grubenv = {"boot_counter": "-1", "tgos_counted": BAD}
+
+    def full(entries):
+        raise OSError(28, "No space left on device")
+    monkeypatch.setattr(desk, "save", full)
+    assert desk.main(["x", "record"]) == 1 and listed(desk) == []
+    assert (told(desk)["kind"], told(desk)["left"]) == ("count_ended_unlisted", "0.1.9")
+
+
+def test_an_ended_count_of_the_same_image_lists_nothing(desk):
+    pc = on(desk, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.8", GOOD, checksum="other")], journal=GRUB))
+    pc.grubenv = {"boot_counter": "-1", "tgos_counted": GOOD}
+    desk.main(["x", "record"])
+    assert listed(desk) == [] and (told(desk)["kind"], told(desk)["left"]) == ("not_started", "")
+
+
+# --- the running version becomes the first entry where greenboot's own way back does not make it that (KI-192, D-158) -----------------
+OLD = "sha256:" + "0" * 64
+VLC, FIRST = "c" * 64, ["ostree", "admin", "set-default"]
+
+
+def grub_says(expected, booted=GOOD, after="Rollback to previous deployment completed successfully"):
+    """greenboot 0.16.6's lines (src/main.rs, detect_grub_fallback and BootState::GrubFallback), with its ids: an image's digest, or
+    rpm-ostree's checksum."""
+    return (f"WARN  greenboot            > GRUB kernel fallback detected: expected deployment {expected}, booted {booted}\n"
+            "INFO  greenboot            > GRUB kernel fallback detected - new deployment failed to boot\n"
+            "INFO  greenboot            > Making GRUB fallback permanent by rolling back to the currently booted deployment\n"
+            f"INFO  greenboot            > {after}")
+
+
+REFUSED = "Failed to make GRUB fallback permanent: Rollback with 'bootc' failed with status: exit status: 1"
+
+
+def test_after_bootcs_refusal_the_version_that_works_is_made_the_first_entry(desk):
+    """An update with the first extra package on a PC that ran TGOS's image as it is: bootc does not go back from a version with local
+    changes. greenboot sets no trigger for it either; `arm` does, with the checksum (KI-186, D-162)."""
+    pc = on(desk, PC([dep(v("0.1.9"), BAD, checksum=VLC) | {"requested-packages": ["vlc"]}, dep(v("0.1.8"), GOOD, booted=True)],
+                     journal=grub_says(VLC, after=REFUSED)))
+    pc.grubenv = {"boot_success": "0", "boot_counter": "-1", "tgos_counted": VLC}
+    assert desk.main(["x", "record"]) == 0
+    assert [c for c in pc.calls if c[:3] == FIRST] == [[*FIRST, "1"]]
+    assert [d["checksum"] for d in pc.deps] == [GOOD[7:], VLC] and pc.deps[0]["booted"]
+    assert listed(desk) == [BAD] and (told(desk)["kind"], told(desk)["left"], told(desk)["now"]) == ("count_ended", "0.1.9", "0.1.8")
+    assert any(prio == 5 and "is the boot menu's first entry now" in m for prio, m in desk.logged)
+
+
+@pytest.mark.parametrize("expected", [BAD, "e" * 64])
+def test_with_three_entries_the_one_that_did_not_start_is_listed_and_not_the_oldest(desk, expected):
+    """rpm-ostree puts the entry AFTER the running one first: 0.1.7, pinned, starts next, then come 0.1.9, which failed, and 0.1.8, which runs."""
+    pc = on(desk, PC([dep(v("0.1.7"), OLD) | {"pinned": True}, dep(v("0.1.9"), BAD, checksum="e" * 64), dep(v("0.1.8"), GOOD, booted=True)],
+                     journal=grub_says(expected, "f" * 64)))
+    pc.grubenv = {"boot_counter": "-1", "tgos_counted": expected}
+    assert desk.main(["x", "record"]) == 0
+    assert [d["version"] for d in pc.deps] == [v("0.1.8"), v("0.1.7"), v("0.1.9")]
+    assert listed(desk) == [BAD] and (told(desk)["kind"], told(desk)["left"], told(desk)["now"]) == ("count_ended", "0.1.9", "0.1.8")
+
+
+def test_a_package_that_does_not_start_lists_nothing_and_is_undone(desk):
+    """The same image with and without the package: the image must stay allowed, and 0.1.7 is not blamed."""
+    pc = on(desk, PC([dep(v("0.1.7"), OLD) | {"pinned": True}, dep(v("0.1.8"), GOOD, checksum=VLC), dep(v("0.1.8"), GOOD, booted=True)],
+                     journal=grub_says(VLC)))
+    pc.grubenv = {"boot_counter": "-1", "tgos_counted": VLC}
+    assert desk.main(["x", "record"]) == 0 and pc.deps[0]["booted"]
+    assert listed(desk) == [] and (told(desk)["kind"], told(desk)["left"]) == ("count_ended_unlisted", "")
+    assert any(prio == 4 and "another entry of the same image" in m and "with other local changes did not finish" in m for prio, m in desk.logged)
+
+
+def test_a_version_is_not_listed_while_another_entry_has_its_image(desk):
+    """Second review, 3a: 0.1.8 with a kernel parameter did not start four times, and 0.1.7 was chosen: 0.1.8 without it may work."""
+    deps = [dep(v("0.1.8"), GOOD, checksum=VLC), dep(v("0.1.8"), GOOD), dep(v("0.1.7"), OLD, booted=True)]
+    pc = on(desk, PC(deps, journal=grub_says(VLC)))
+    pc.grubenv = {"boot_counter": "-1", "tgos_counted": VLC}
+    assert desk.main(["x", "record"]) == 0 and listed(desk) == [] and told(desk)["kind"] == "count_ended_unlisted"
+    # A copy that an update has loaded again is no such entry: it would fail again.
+    deps = [dep(v("0.1.8"), GOOD, staged=True, checksum="d" * 64), dep(v("0.1.8"), GOOD, checksum=VLC), dep(v("0.1.7"), OLD, booted=True)]
+    pc = on(desk, PC(deps, journal=grub_says(VLC)))
+    pc.grubenv = {"boot_counter": "-1", "tgos_counted": VLC}
+    assert desk.main(["x", "record"]) == 0 and listed(desk) == [GOOD]
+
+
+def test_a_version_without_an_image_is_not_listed_and_said_so(desk):
+    pc = on(desk, PC([dep(v("0.1.8"), GOOD, booted=True), dep(v("0.1.9"), "", checksum=VLC), dep("x", "", checksum="d" * 64)], journal=grub_says(VLC)))
+    pc.grubenv = {"boot_counter": "-1", "tgos_counted": VLC}
+    assert desk.main(["x", "record"]) == 0 and listed(desk) == [] and (told(desk)["kind"], told(desk)["left"]) == ("count_ended_unlisted", "")
+    assert any("it has no image that updates could skip" in m for _, m in desk.logged)
+    pc.grubenv = {"boot_counter": "-1", "tgos_counted": "running:" + VLC}
+    assert desk.main(["x", "record"]) == 0 and (told(desk)["kind"], told(desk)["left"]) == ("start_count_ended", "")
+    pc.grubenv = {}
+    desk.logged.clear()
+    assert desk.main(["x", "record"]) == 0 and (told(desk)["kind"], told(desk)["left"]) == ("not_started", "")
+    assert not any("Nothing is put on the list" in m for _, m in desk.logged)
+
+
+def test_an_update_loaded_while_ostree_waited_moves_the_places_and_the_order_is_set_again(desk):
+    """Second review, 1: between reading the list and ostree's own look at it, an update is loaded, and place 1 is another version."""
+    pc = on(desk, PC([dep(v("0.1.9"), BAD), dep(v("0.1.8"), GOOD, booted=True)], journal=grub_says(BAD)))
+    real, late = pc.run, [True]
+
+    def run(cmd, timeout=30):
+        if cmd[:3] == FIRST:
+            assert timeout == 120                           # ostree waits for its lock while an update works
+            if late.pop() if late else False:
+                pc.update(NEXT, v("0.1.10"))
+        return real(cmd, timeout)
+    desk.run = run
+    assert desk.main(["x", "record"]) == 0 and pc.deps[0]["booted"] and [c for c in pc.calls if c[:3] == FIRST] == [[*FIRST, "1"], [*FIRST, "1"]]
+
+
+@pytest.mark.parametrize("exc", [OSError(2, "ostree"), ValueError("no JSON"), KeyError("deployments")])
+def test_an_error_while_the_order_is_set_changes_nothing_else(desk, monkeypatch, exc):
+    pc = on(desk, PC([dep(v("0.1.9"), BAD), dep(v("0.1.8"), GOOD, booted=True)], journal=grub_says(BAD)))
+    pc.grubenv = {"boot_counter": "-1", "tgos_counted": BAD}
+    real = desk.loaded
+
+    def loaded(deps):
+        raise exc
+    monkeypatch.setattr(desk, "loaded", loaded)
+    assert desk.main(["x", "record"]) == 0 and listed(desk) == [BAD] and real
+    assert any(prio == 4 and "could not be made the boot menu's first entry" in m for prio, m in desk.logged)
+
+
+def test_the_order_is_left_alone_without_greenboots_line_or_with_a_version_loaded(desk):
+    """A version chosen in the boot menu runs once only. And with a version loaded, set-default would drop that."""
+    pc = on(desk, PC([dep("0.1.9", BAD), dep("0.1.8", GOOD, booted=True)], journal=NORMAL))
+    desk.main(["x", "record"])
+    assert not [c for c in pc.calls if c[:3] == FIRST] and told(desk)["kind"] == "none"
+    pc = on(desk, PC([dep("0.1.10", NEXT, staged=True), dep("0.1.9", BAD), dep("0.1.8", GOOD, booted=True)], journal=grub_says(BAD)))
+    desk.main(["x", "record"])
+    assert not [c for c in pc.calls if c[:3] == FIRST] and (told(desk)["kind"], told(desk)["left"]) == ("not_started", "0.1.9")
+    pc = on(desk, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=grub_says(BAD)))      # greenboot's step worked
+    desk.main(["x", "record"])
+    assert not [c for c in pc.calls if c[:3] == FIRST]
+
+
+@pytest.mark.parametrize("how", ["fails", "does nothing"])
+def test_an_order_that_cannot_be_changed_is_said_and_the_rest_goes_on(desk, how):
+    pc = on(desk, PC([dep(v("0.1.9"), BAD, checksum=VLC), dep(v("0.1.8"), GOOD, booted=True)], journal=grub_says(VLC, after=REFUSED)))
+    pc.grubenv = {"boot_counter": "-1", "tgos_counted": VLC}
+    real = pc.run
+
+    def run(cmd, timeout=120):
+        if cmd[:3] == FIRST:
+            if how == "fails":
+                raise subprocess.CalledProcessError(1, cmd, "", "error: no")
+            return ""
+        return real(cmd, timeout)
+    desk.run = run
+    assert desk.main(["x", "record"]) == 0 and listed(desk) == [BAD] and told(desk)["kind"] == "count_ended"
+    assert any(prio == 4 and "first entry" in m and ("CalledProcessError" if how == "fails" else "the next start runs 45.20261207-tgos.0.1.9") in m
+               for prio, m in desk.logged)
+
+
+def test_a_version_that_greenboots_line_names_and_that_is_gone_is_not_guessed(desk):
+    for deps in ([], [dep("0.1.7", OLD)], [dep("0.1.9", BAD, staged=True)]):
+        on(desk, PC([d for d in deps if d["staged"]] + [dep("0.1.8", GOOD, booted=True)] + [d for d in deps if not d["staged"]], journal=grub_says(BAD)))
+        assert desk.main(["x", "record"]) == 0 and listed(desk) == [] and (told(desk)["kind"], told(desk)["left"]) == ("not_started", "")
+    on(desk, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=grub_says(GOOD)))           # the running one: greenboot never says so
+    assert desk.main(["x", "record"]) == 0 and told(desk)["left"] == ""
+
+
+@pytest.mark.parametrize("grubenv", [{"boot_counter": "-1"}, {"boot_counter": "-1", "tgos_counted": NEXT},
+                                     {"boot_counter": "-1", "tgos_counted": ""}])
+def test_an_end_of_a_count_for_another_version_is_not_this_ones(desk, grubenv):
+    """Review of E-224, F5: a -1 stays in GRUB's environment until a check passes. It counts only when tgos_counted names the version left:
+    otherwise a later update that never started would be listed as one that did not finish starting."""
+    pc = on(desk, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=GRUB))
+    pc.grubenv = grubenv
+    desk.main(["x", "record"])
+    assert listed(desk) == [] and told(desk)["kind"] == "not_started"
+
+
+def test_on_the_rpm_ostree_path_the_count_names_the_checksum(desk):
+    # greenboot names deployments there by rpm-ostree's checksum, and `arm` copies greenboot's id.
+    pc = on(desk, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD, checksum="e" * 64)], journal=GRUB))
+    pc.grubenv = {"boot_counter": "-1", "tgos_counted": "e" * 64}
+    desk.main(["x", "record"])
+    assert listed(desk) == [BAD] and told(desk)["kind"] == "count_ended"
+
+
+def test_a_version_that_did_not_finish_starting_is_kept_out_and_named_so(fu, capsys):
+    fu.STATE.parent.mkdir(parents=True)
+    fu.STATE.write_text(json.dumps({"format": fu.FORMAT, "entries": [
+        {"digest": BAD, "version": "45.20261215-tgos.0.1.9", "failed_at": "2026-12-15T09:00:00Z", "why": "count"}]}))
+    pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.7", NEXT)]))
+    daily_update(fu, pc, BAD, "0.1.9")
+    assert pc.next_start() == GOOD
+    assert any("which did not finish starting on this PC on 2026-12-15T09:00:00Z, so that GRUB started the previous version" in m
+               for _, m in fu.logged)
+    pc.shows = TIMER_ON
+    fu.SOURCE = REPO / "data/update-source.json"
+    fu.main(["x", "status"])
+    assert f"  - 0.1.9 ({BAD[7:19]}), did not finish starting here on 2026-12-15" in capsys.readouterr().out.splitlines()
+
+
+def test_a_version_that_did_not_finish_starting_comes_off_the_list_when_it_starts_healthy(fu):
+    fu.STATE.parent.mkdir(parents=True)
+    fu.STATE.write_text(json.dumps({"format": fu.FORMAT, "entries": [{"digest": BAD, "version": "0.1.9", "why": "count"}]}))
+    on(fu, PC([dep("0.1.9", BAD, booted=True), dep("0.1.8", GOOD)]))
+    assert fu.main(["x", "record"]) == 0 and listed(fu) == []
+
+
+# --- the end of the count of the running version's next starts (KI-151, D-135, E-273) ----------------------------------------------------
+# `arm-next` started greenboot's count for the version that ran at a shutdown with nothing loaded (tgos_counted=running:<greenboot's id>).
+# Its starts stopped before greenboot's check (a Protected Gaming Mode start that cannot check its files, KI-151), GRUB started entry 1
+# at the end of the count, and greenboot's fallback step made the running version the default. That version is told, not listed.
+def test_a_version_whose_next_starts_stopped_is_told_and_not_listed(desk):
+    pc = on(desk, PC([dep("45.20261214-tgos.0.1.8", GOOD, booted=True), dep("45.20261215-tgos.0.1.9", BAD)], journal=GRUB))
+    pc.grubenv = {"boot_success": "0", "boot_counter": "-1", "tgos_counted": "running:" + BAD}
+    assert desk.main(["x", "record"]) == 0 and listed(desk) == []
+    assert (told(desk)["kind"], told(desk)["left"], told(desk)["now"]) == ("start_count_ended", "0.1.9", "0.1.8")
+    assert any(prio == 4 and "did not finish starting, several times in a row" in m and "KI-151" in m and "not put on the list" in m
+               for prio, m in desk.logged)
+    assert not any("not noted on the list" in m for _, m in desk.logged)
+
+
+def test_on_the_rpm_ostree_path_the_count_of_next_starts_names_the_checksum(desk):
+    pc = on(desk, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD, checksum="e" * 64)], journal=GRUB))
+    pc.grubenv = {"boot_counter": "-1", "tgos_counted": "running:" + "e" * 64}
+    desk.main(["x", "record"])
+    assert listed(desk) == [] and told(desk)["kind"] == "start_count_ended"
+
+
+@pytest.mark.parametrize("grubenv", [{"boot_counter": "2", "tgos_counted": "running:" + BAD},
+                                     {"boot_counter": "-1", "tgos_counted": "running:" + NEXT},
+                                     {"boot_counter": "-1", "tgos_counted": "running:"},
+                                     {"boot_counter": "-1", "tgos_counted": "running" + BAD},
+                                     {"boot_counter": "-1", "tgos_counted": "running:running:" + BAD}])
+def test_another_count_or_one_that_has_not_ended_is_grubs_choice_as_before(desk, grubenv):
+    pc = on(desk, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=GRUB))
+    pc.grubenv = grubenv
+    desk.main(["x", "record"])
+    assert listed(desk) == [] and told(desk)["kind"] == "not_started"
+
+
+def test_the_end_of_a_count_of_next_starts_without_greenboots_grub_line_is_not_read(desk):
+    pc = on(desk, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)]))
+    pc.grubenv = {"boot_counter": "-1", "tgos_counted": "running:" + BAD}
+    desk.main(["x", "record"])
+    assert told(desk)["kind"] == "none" and listed(desk) == []
+
+
+def test_the_count_of_next_starts_ending_is_what_the_notice_reads(desk):
+    from tgos.dashboard import notice
+    pc = on(desk, PC([dep("45.20261214-tgos.0.1.8", GOOD, booted=True), dep("45.20261215-tgos.0.1.9", BAD)], journal=GRUB))
+    pc.grubenv = {"boot_counter": "-1", "tgos_counted": "running:" + BAD}
+    desk.main(["x", "record"])
+    shown = notice.update_notice_for(told(desk))
+    assert shown.title == "TGOS started the previous version" and shown.body.startswith("Version 0.1.9 did not finish starting")
+
+
+# Review R-1 of E-273: with arm-next's trigger set, greenboot's own way back after failed checks at the end of the count (the trigger is
+# set: "Boot counter exhausted and next-deployment-id is set") also ends the count of a version that passed the check on this PC before.
+# greenboot removes boot_counter and its trigger then, not tgos_counted. That version is told, not listed, as for a count without a check.
+@pytest.mark.parametrize("checksum_path", [False, True])
+def test_greenboots_way_back_at_the_end_of_a_count_of_next_starts_is_told_and_not_listed(desk, checksum_path):
+    left = dep("45.20261215-tgos.0.1.9", BAD, checksum="e" * 64)
+    pc = on(desk, PC([dep("45.20261214-tgos.0.1.8", GOOD, booted=True), left], journal=BACK))
+    pc.grubenv = {"boot_success": "0", "tgos_counted": "running:" + ("e" * 64 if checksum_path else BAD)}
+    assert desk.main(["x", "record"]) == 0 and listed(desk) == [] and not desk.STATE.exists()
+    assert (told(desk)["kind"], told(desk)["left"], told(desk)["now"]) == ("start_count_ended", "0.1.9", "0.1.8")
+    assert any(prio == 4 and "failed greenboot's start-up check in each of the counted starts" in m and "not put on the list" in m
+               and "D-135" in m for prio, m in desk.logged)
+    assert not any("did not finish starting" in m or "failed its start-up health check" in m for _, m in desk.logged)
+
+
+@pytest.mark.parametrize("grubenv", [{"boot_success": "0"}, {"tgos_counted": BAD}, {"tgos_counted": "running:" + GOOD},
+                                     {"tgos_counted": "running:" + NEXT}, {"tgos_counted": "running:"}, {"tgos_counted": "running" + BAD},
+                                     None])
+def test_greenboots_way_back_from_anything_but_a_count_of_next_starts_lists_the_version_as_before(desk, grubenv):
+    """No name, `arm`'s name (an update), arm-next's name of another version (the running one, or one that is gone), or an environment
+    that cannot be read: greenboot's way back after failed checks lists the version (D-036)."""
+    pc = on(desk, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
+    pc.grubenv = grubenv
+    assert desk.main(["x", "record"]) == 0 and listed(desk) == [BAD] and told(desk)["kind"] == "went_back"
+    assert (grubenv is None) == any("whether greenboot's way back ended a count of next starts is not known" in m for _, m in desk.logged)
+
+
+def test_greenboots_way_back_from_the_same_image_says_so(desk):
+    pc = on(desk, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.8", GOOD, checksum="other")], journal=BACK))
+    pc.grubenv = {"tgos_counted": "running:" + GOOD}
+    desk.main(["x", "record"])
+    assert listed(desk) == [] and told(desk)["kind"] == "went_back_unlisted"
+
+
+# --- what updates do on this PC: ujust tgos-updates status (E-223, D-111) -----------------------------------------------------------------------------------------------------
+# Read only: `ujust tgos-updates` without a word follows the tested versions, which changes a held PC or one on the developer builds.
+# uupd.timer and uupd.service as Universal Blue ships them (evidence/fixes/updates-status/sources/): a timer at 04:00, a oneshot service.
+TIMER_ON = {"uupd.timer": {"LoadState": "loaded", "UnitFileState": "enabled", "ActiveState": "active",
+                           "NextElapseUSecRealtime": "Wed 2026-12-16 04:00:00 CST"},
+            "uupd.service": {"LoadState": "loaded", "ActiveState": "inactive", "SubState": "dead", "Result": "success",
+                             "ExecMainExitTimestamp": "Tue 2026-12-15 04:03:12 CST"}}
+CHANGE = ("To change it: `ujust tgos-updates back`, `hold`, `dev`, `nvidia` or `desktop`, as section 6 of TGOS's guide \"Installing, updating "
+          "and recovering TGOS\" says; `ujust tgos-updates` alone follows the tested versions again.")
+NOT_OURS = ", which is not an address that TGOS publishes to; `ujust tgos-updates` brings the PC back to the tested versions"
+UNSIGNED = " WITHOUT a check of TGOS's signature (`ujust tgos-updates` sets the signed address again)"
+
+
+def ref(at, transport="ostree-image-signed:docker://"):
+    return transport + "ghcr.io/mattgrass2001-bit/" + at
+
+
+def looked(fu, capsys, deps, shows=TIMER_ON, rc=0, pc=None):
+    pc = on(fu, pc or PC(deps))
+    pc.shows = shows
+    fu.SOURCE = REPO / "data/update-source.json"
+    assert fu.main(["x", "status"]) == rc
+    out = capsys.readouterr().out
+    assert not fu.BEFORE.exists()                                                          # nothing is written
+    for c in pc.calls:                                                                     # and nothing but questions are asked
+        assert c[:3] == ["rpm-ostree", "status", "--json"] or c[:2] in (["systemctl", "show"], ["systemctl", "is-active"]), c
+    return out.splitlines()
+
+
+def test_status_says_what_updates_do_and_changes_nothing(fu, capsys):
+    lines = looked(fu, capsys, [dep("45.20261214-tgos.0.1.8", GOOD, booted=True), dep("45.20261207-tgos.0.1.7", BAD)])
+    assert not fu.STATE.exists()
+    assert lines == ["What updates do on this PC. Nothing is changed.",
+                     "Running: TGOS 0.1.8",
+                     "Updates follow: the tested versions of the desktop image.",
+                     "Nothing is loaded for the next start.",
+                     "Versions that updates skip: none.",
+                     "Daily update: on, next run Wed 2026-12-16 04:00:00 CST; last run ended Tue 2026-12-15 04:03:12 CST, successfully.",
+                     CHANGE]
+
+
+@pytest.mark.parametrize("at, says", [
+    (ref("tgos:stable"), "the tested versions of the desktop image"),
+    (ref("tgos-nvidia:stable"), "the tested versions of the NVIDIA image"),
+    (ref("tgos:0.1.8"), "nothing newer: held on version 0.1.8 of the desktop image (`ujust tgos-updates hold`)"),
+    (ref("tgos-nvidia:0.1.8"), "nothing newer: held on version 0.1.8 of the NVIDIA image (`ujust tgos-updates hold`)"),
+    (ref("tgos-dev:latest"), "the developer builds of the desktop image, made before any test has run on them (`ujust tgos-updates dev`)"),
+    (ref("tgos-nvidia-dev:latest"), "the developer builds of the NVIDIA image, made before any test has run on them (`ujust tgos-updates dev`)"),
+    # a digest names one build, with or without a tag (review L1): nothing newer comes
+    (ref("tgos-dev@" + GOOD), f"nothing newer: held on one developer build of the desktop image, {GOOD[7:19]}"),
+    (ref("tgos-dev:latest@" + GOOD), f"nothing newer: held on one developer build of the desktop image, {GOOD[7:19]}"),
+    (ref("tgos@" + GOOD), f"nothing newer: held on one build of the desktop image, {GOOD[7:19]}"),
+    (ref("tgos:stable@" + GOOD), f"nothing newer: held on one build of the desktop image, {GOOD[7:19]}"),
+    (ref("tgos-nvidia-dev@" + GOOD), f"nothing newer: held on one developer build of the NVIDIA image, {GOOD[7:19]}"),
+    # an address without the signature check (review L1): rpm-ostree's own transports
+    (ref("tgos:stable", "ostree-unverified-registry:"), "the tested versions of the desktop image" + UNSIGNED),
+    (ref("tgos:stable", "ostree-unverified-image:docker://"), "the tested versions of the desktop image" + UNSIGNED),
+    (ref("tgos-dev:latest", "ostree-unverified-registry:"),
+     "the developer builds of the desktop image, made before any test has run on them (`ujust tgos-updates dev`)" + UNSIGNED),
+    (ref("tgos:0.1.8", "ostree-unverified-registry:"), "nothing newer: held on version 0.1.8 of the desktop image (`ujust tgos-updates hold`)" + UNSIGNED),
+    (ref("tgos@" + GOOD, "ostree-unverified-registry:"), f"nothing newer: held on one build of the desktop image, {GOOD[7:19]}" + UNSIGNED),
+    # addresses that the recipe never writes
+    (ref("tgos:latest"), "ghcr.io/mattgrass2001-bit/tgos:latest" + NOT_OURS),
+    (ref("tgos:0.1.8-rc1"), "ghcr.io/mattgrass2001-bit/tgos:0.1.8-rc1" + NOT_OURS),
+    (ref("tgos-dev:0.1.8"), "ghcr.io/mattgrass2001-bit/tgos-dev:0.1.8" + NOT_OURS),
+    (ref("tgos-dev"), "ghcr.io/mattgrass2001-bit/tgos-dev" + NOT_OURS),
+    (ref("tgos-dev:stable"), "ghcr.io/mattgrass2001-bit/tgos-dev:stable" + NOT_OURS),
+    (ref("tgos:dev"), "ghcr.io/mattgrass2001-bit/tgos:dev" + NOT_OURS),
+    (ref("tgos-extra:stable"), "ghcr.io/mattgrass2001-bit/tgos-extra:stable" + NOT_OURS),
+    (ref("tgos-nvidia-open:stable"), "ghcr.io/mattgrass2001-bit/tgos-nvidia-open:stable" + NOT_OURS),   # Bazzite's name; never published
+    (ref("tgos@sha256:abc"), "ghcr.io/mattgrass2001-bit/tgos@sha256:abc" + NOT_OURS),
+    (ref("tgos:stable@sha256:" + "a" * 63), "ghcr.io/mattgrass2001-bit/tgos:stable@sha256:" + "a" * 63 + NOT_OURS),
+])
+def test_status_names_the_address_in_words(fu, capsys, at, says):
+    lines = looked(fu, capsys, [dep("45.20261214-tgos.0.1.8", GOOD, booted=True) | {"container-image-reference": at}])
+    assert lines[2] == f"Updates follow: {says}.", lines[2]
+
+
+def test_status_reads_a_registry_with_a_port(fu, capsys, tmp_path):
+    """A registry's port is not a tag: only the address's last part has one (a lab registry, for example)."""
+    fu.SOURCE = tmp_path / "update-source.json"
+    fu.SOURCE.write_text(json.dumps({"desktop": "localhost:5000/tgos", "nvidia-open": "localhost:5000/tgos-nvidia", "tag": "stable"}))
+    for at, says in (("localhost:5000/tgos:stable", "the tested versions of the desktop image"),
+                     ("localhost:5000/tgos@" + GOOD, f"nothing newer: held on one build of the desktop image, {GOOD[7:19]}"),
+                     ("localhost:5000/tgos", "localhost:5000/tgos" + NOT_OURS)):
+        d = dep("45.20261214-tgos.0.1.8", GOOD, booted=True) | {"container-image-reference": "ostree-image-signed:docker://" + at}
+        assert fu.follows(d, json.loads(fu.SOURCE.read_text())) == says
+
+
+def test_status_of_a_pc_that_runs_no_tgos_image(fu, capsys):
+    bazzite = dep("43.20261201", GOOD, booted=True) | {"container-image-reference": "ostree-image-signed:docker://ghcr.io/ublue-os/bazzite:stable"}
+    lines = looked(fu, capsys, [bazzite])
+    assert lines[1:3] == ["Running: 43.20261201 (not a TGOS version)", "Updates follow: ghcr.io/ublue-os/bazzite:stable" + NOT_OURS + "."]
+    lines = looked(fu, capsys, [dep("45.20261214-tgos.0.1.8", GOOD, booted=True) | {"container-image-reference": None}])
+    assert lines[2] == "Updates follow: no container image" + NOT_OURS + "."
+    lines = looked(fu, capsys, [dep(None, GOOD, booted=True)])
+    assert lines[1] == "Running: an unknown version (not a TGOS version)"
+
+
+def test_status_names_a_loaded_update_and_another_next_start(fu, capsys):
+    held = {"container-image-reference": ref("tgos:0.1.9")}
+    lines = looked(fu, capsys, [dep("45.20261215-tgos.0.1.9", NEXT, staged=True) | held, dep("45.20261214-tgos.0.1.8", GOOD, booted=True)])
+    assert lines[3] == ("Loaded for the next start: TGOS 0.1.9. A restart starts it. Updates then follow: nothing newer: held on version 0.1.9 "
+                        "of the desktop image (`ujust tgos-updates hold`).")
+    lines = looked(fu, capsys, [dep("45.20261207-tgos.0.1.7", BAD), dep("45.20261214-tgos.0.1.8", GOOD, booted=True)])
+    assert lines[3] == "The next start runs TGOS 0.1.7, not the version that runs now. Updates then follow: the tested versions of the desktop image."
+
+
+def test_status_tells_developer_builds_apart_by_their_digest(fu, capsys):
+    """All developer builds carry one version number (the recipe's own note): which one starts next is told by the deployment, not by its
+    number (review M4)."""
+    dev = {"container-image-reference": ref("tgos-dev:latest")}
+    lines = looked(fu, capsys, [dep("45.20261214-tgos.0.1.9", NEXT) | dev, dep("45.20261214-tgos.0.1.9", GOOD, booted=True) | dev])
+    assert lines[1] == f"Running: TGOS 0.1.9 (build {GOOD[7:19]})"
+    assert lines[3] == (f"The next start runs TGOS 0.1.9 (build {NEXT[7:19]}), not the version that runs now. Updates then follow: the developer "
+                        "builds of the desktop image, made before any test has run on them (`ujust tgos-updates dev`).")
+    lines = looked(fu, capsys, [dep("45.20261214-tgos.0.1.9", NEXT, staged=True) | dev, dep("45.20261214-tgos.0.1.9", GOOD, booted=True) | dev])
+    assert lines[3].startswith(f"Loaded for the next start: TGOS 0.1.9 (build {NEXT[7:19]}). A restart starts it.")
+
+
+def test_status_says_when_the_next_start_is_the_same_build(fu, capsys):
+    """`hold` moves to the version's own tag: the same image under another address. Other kernel parameters give the same image, too."""
+    lines = looked(fu, capsys, [dep("45.20261214-tgos.0.1.8", GOOD, staged=True) | {"container-image-reference": ref("tgos:0.1.8")},
+                                dep("45.20261214-tgos.0.1.8", GOOD, booted=True)])
+    assert lines[3] == ("Loaded for the next start: the same build as now, with other packages, another address or other kernel parameters. A restart starts it. "
+                        "Updates then follow: nothing newer: held on version 0.1.8 of the desktop image (`ujust tgos-updates hold`).")
+    lines = looked(fu, capsys, [dep("45.20261214-tgos.0.1.8", GOOD, checksum="d" * 64), dep("45.20261214-tgos.0.1.8", GOOD, booted=True)])
+    assert lines[3] == ("The next start runs the same build as now, with other packages, another address or other kernel parameters. Updates then follow: "
+                        "the tested versions of the desktop image.")
+    lines = looked(fu, capsys, [dep("45.20261214-tgos.0.1.8", GOOD, booted=True), dep("45.20261214-tgos.0.1.8", GOOD, checksum="d" * 64)])
+    assert lines[3] == "Nothing is loaded for the next start."
+    no_digest = {"container-image-reference-digest": None}                                 # without digests nothing is "the same build"
+    lines = looked(fu, capsys, [dep("45.20261214-tgos.0.1.7", BAD) | no_digest, dep("45.20261214-tgos.0.1.8", GOOD, booted=True) | no_digest])
+    assert lines[3].startswith("The next start runs TGOS 0.1.7, not the version that runs now.")
+
+
+@pytest.mark.parametrize("units, state", [({"uupd.service"}, "activating"), ({"uupd-manual.service"}, "active"),
+                                          ({"bootc-fetch-apply-updates.service"}, "deactivating"), ({"uupd.service"}, "reloading"),
+                                          ({"uupd.service"}, "refreshing")])
+def test_status_says_when_an_update_runs(fu, capsys, units, state):
+    pc = PC([dep("45.20261214-tgos.0.1.8", GOOD, booted=True)])
+    pc.units, pc.unit_state = units, dict.fromkeys(units, state)
+    lines = looked(fu, capsys, None, TIMER_ON | {"uupd.service": TIMER_ON["uupd.service"] | {"ActiveState": state, "SubState": "start"}}, pc=pc)
+    assert lines[4] == "An update is running right now."
+    assert lines[6] == "Daily update: on, next run Wed 2026-12-16 04:00:00 CST; it runs now."
+
+
+def test_status_says_when_rpm_ostree_works_for_an_update(fu, capsys):
+    pc = PC([dep("45.20261214-tgos.0.1.8", GOOD, booted=True)])
+    pc.busy = True
+    assert looked(fu, capsys, None, pc=pc)[4] == "An update is running right now."
+
+
+def test_status_does_not_guess_when_systemctl_does_not_answer(fu, capsys):
+    """`updating()` takes "cannot tell" for "busy", which is right before a change and wrong in a report (review M1)."""
+    for fault in (FileNotFoundError("systemctl"), subprocess.TimeoutExpired(["systemctl"], 10)):
+        pc = PC([dep("45.20261214-tgos.0.1.8", GOOD, booted=True)])
+        def ask(cmd, timeout=10, fault=fault, pc=pc):
+            pc.calls.append(cmd)
+            raise fault
+        on(fu, pc)
+        fu.ask = ask
+        fu.SOURCE = REPO / "data/update-source.json"
+        assert fu.main(["x", "status"]) == 0
+        lines = capsys.readouterr().out.splitlines()
+        assert "An update is running right now." not in lines
+        assert lines[4] == "Whether an update runs right now cannot be told: systemctl does not answer."
+        assert lines[6] == "Daily update: its timer (uupd.timer) is not on this system, or systemd does not answer."
+
+
+@pytest.mark.parametrize("fault, why", [(subprocess.TimeoutExpired(["rpm-ostree"], 30), "it took too long"),
+                                        (subprocess.CalledProcessError(1, ["rpm-ostree"]), "it gave an error"),
+                                        (FileNotFoundError("rpm-ostree"), "it gave an error"),
+                                        (ValueError("Expecting value"), "it gave an error")])
+def test_status_says_plainly_when_rpm_ostree_does_not_answer(fu, capsys, fault, why):
+    """No exception's text for a person (review M2)."""
+    def run(cmd, timeout=30):
+        raise fault
+    fu.run = run
+    assert fu.main(["x", "status"]) == 1
+    assert capsys.readouterr().out.splitlines() == [
+        "What updates do on this PC. Nothing is changed.",
+        f"rpm-ostree does not answer ({why}), so nothing can be said. Nothing was changed. Try again in a minute; `rpm-ostree status` shows the same."]
+    assert fu.logged == []
+
+
+def test_status_lists_the_skipped_versions_and_why(fu, capsys):
+    fu.STATE.parent.mkdir(parents=True)
+    fu.STATE.write_text(json.dumps({"format": fu.FORMAT, "entries": [
+        {"digest": BAD, "version": "45.20261214-tgos.0.1.9", "failed_at": "2026-12-14T10:00:00Z", "came_back_to": "0.1.8"},
+        {"digest": NEXT, "version": "45.20261215-tgos.0.1.10", "failed_at": "2026-12-15T09:00:00Z", "by": "user"},
+        {"digest": GOOD}, {"digest": "md5:x"}, "not an entry"]}))
+    before = fu.STATE.read_text()
+    lines = looked(fu, capsys, [dep("45.20261214-tgos.0.1.8", GOOD, booted=True)])
+    assert lines[4:8] == ["Versions that updates skip:",
+                          f"  - 0.1.9 ({BAD[7:19]}), failed its start-up checks here on 2026-12-14",
+                          f"  - 0.1.10 ({NEXT[7:19]}), left with `ujust tgos-updates back` on 2026-12-15",
+                          f"  - an unknown version ({GOOD[7:19]}), failed its start-up checks here"]
+    assert lines[8].startswith("Daily update:")
+    assert fu.STATE.read_text() == before
+
+
+def test_status_says_how_to_see_a_list_it_cannot_read(fu, capsys):
+    fu.STATE.mkdir(parents=True)                                                           # reading it fails, as for a folder only root may read
+    lines = looked(fu, capsys, [dep("45.20261214-tgos.0.1.8", GOOD, booted=True)])
+    assert lines[4] == (f"Versions that updates skip: {fu.STATE} cannot be read as this user; `sudo /usr/libexec/tgos/tgos-failed-updates status` "
+                        "shows them.")
+
+
+@pytest.mark.parametrize("text", ["{not json", json.dumps({"format": "tgos-failed-updates/0", "entries": []}), json.dumps(["sha256:" + "b" * 64])])
+def test_status_says_when_the_list_is_damaged(fu, capsys, text):
+    """A damaged list counts as empty for the daily update; the person is told so instead of reading "none" (review L2)."""
+    fu.STATE.parent.mkdir(parents=True)
+    fu.STATE.write_text(text)
+    lines = looked(fu, capsys, [dep("45.20261214-tgos.0.1.8", GOOD, booted=True)])
+    assert lines[4] == f"Versions that updates skip: none, because {fu.STATE} is damaged; while it is, updates skip nothing."
+    assert fu.STATE.read_text() == text
+
+
+ON = TIMER_ON["uupd.timer"]
+RAN = TIMER_ON["uupd.service"]
+
+
+@pytest.mark.parametrize("timer, service, says", [
+    # the timer: enabled (on after a restart) and active (on now) are two things; `systemctl disable` without --now changes only the first (review M3)
+    ({**ON, "UnitFileState": "disabled", "ActiveState": "inactive"}, RAN,
+     "switched off (uupd.timer is disabled); `sudo systemctl enable --now uupd.timer` turns it on again; last run ended Tue "
+     "2026-12-15 04:03:12 CST, successfully"),
+    ({**ON, "UnitFileState": "disabled"}, RAN,
+     "on until the next restart, then off (uupd.timer is disabled), next run Wed 2026-12-16 04:00:00 CST; last run ended"),
+    ({**ON, "UnitFileState": "", "ActiveState": "inactive"}, RAN, "switched off (uupd.timer is not enabled);"),
+    ({**ON, "ActiveState": "inactive"}, RAN, "on from the next start (it is not running now); last run ended"),
+    ({**ON, "UnitFileState": "enabled-runtime"}, RAN, "on, next run Wed 2026-12-16 04:00:00 CST;"),
+    ({**ON, "UnitFileState": "static"}, RAN, "on, next run"),
+    ({**ON, "LoadState": "masked", "UnitFileState": "masked", "ActiveState": "inactive"}, RAN,
+     "switched off for good (uupd.timer is masked): no update comes by itself."),
+    ({**ON, "LoadState": "masked", "UnitFileState": "masked-runtime"}, RAN, "switched off for good (uupd.timer is masked): no update comes by itself."),
+    ({"LoadState": "not-found"}, RAN, "its timer (uupd.timer) is not on this system, or systemd does not answer."),
+    ({}, {}, "its timer (uupd.timer) is not on this system, or systemd does not answer."),
+    ({**ON, "NextElapseUSecRealtime": ""}, RAN, "on; last run ended Tue 2026-12-15 04:03:12 CST, successfully."),
+    # the service: its last run, or that it runs now
+    (ON, {**RAN, "ActiveState": "failed", "SubState": "failed", "Result": "exit-code"},
+     "on, next run Wed 2026-12-16 04:00:00 CST; last run ended Tue 2026-12-15 04:03:12 CST, with an error (exit-code; journalctl -b -u uupd.service "
+     "says why)."),
+    (ON, {**RAN, "Result": ""}, "with an error (unknown; journalctl"),
+    (ON, {**RAN, "ExecMainExitTimestamp": ""}, "on, next run Wed 2026-12-16 04:00:00 CST; no run since the PC started (`journalctl -u uupd.service` "
+                                                "lists earlier ones)."),
+    (ON, {**RAN, "ActiveState": "activating", "SubState": "auto-restart", "Result": "exit-code"},
+     "on, next run Wed 2026-12-16 04:00:00 CST; its last run failed, and it tries again within a minute."),
+    (ON, {**RAN, "ActiveState": "activating", "SubState": "start"}, "; it runs now."),
+    (ON, {**RAN, "ActiveState": "active", "SubState": "exited"}, "; it runs now."),
+    (ON, {**RAN, "ActiveState": "deactivating", "SubState": "stop-sigterm"}, "; it runs now."),
+    (ON, {**RAN, "ActiveState": "reloading"}, "; it runs now."),
+])
+def test_status_says_what_the_daily_update_does(fu, capsys, timer, service, says):
+    lines = looked(fu, capsys, [dep("45.20261214-tgos.0.1.8", GOOD, booted=True)], {"uupd.timer": timer, "uupd.service": service})
+    daily = next(ln for ln in lines if ln.startswith("Daily update: "))
+    assert says in daily, daily
+
+
+def test_status_without_the_address_file_or_a_running_version(fu, capsys, tmp_path):
+    pc = on(fu, PC([dep("45.20261214-tgos.0.1.8", GOOD, booted=True)]))
+    pc.shows = TIMER_ON
+    fu.SOURCE = tmp_path / "no-such-file.json"
+    assert fu.main(["x", "status"]) == 0
+    out = capsys.readouterr().out
+    assert f"({fu.SOURCE} cannot be read: " in out and "Updates follow: ghcr.io/mattgrass2001-bit/tgos:stable" + NOT_OURS + "." in out
+    assert looked(fu, capsys, [dep("45.20261214-tgos.0.1.8", GOOD)], rc=1)[1:] == ["rpm-ostree names no running version."]
+    assert looked(fu, capsys, [], rc=1)[1:] == ["rpm-ostree names no running version."]
+
+
+def test_status_needs_no_root_and_no_password(fu, capsys, monkeypatch):
+    monkeypatch.setattr(fu.os, "geteuid", lambda: 1000)
+    assert looked(fu, capsys, [dep("45.20261214-tgos.0.1.8", GOOD, booted=True)])[0] == "What updates do on this PC. Nothing is changed."
+
+
+# --- the same for the dashboard's Updates page: status --json (E-310, D-155) ------------------------------------------------------------------------------------------------------
+def page(fu, capsys, deps, rc=0, pc=None, shows=TIMER_ON):
+    pc = on(fu, pc or PC(deps))
+    pc.shows = shows
+    fu.SOURCE = REPO / "data/update-source.json"
+    assert fu.main(["x", "status", "--json"]) == rc
+    out = capsys.readouterr().out
+    assert out.count("\n") == 1 and not fu.BEFORE.exists()
+    for c in pc.calls:                                                                     # read only, as `status` is
+        assert c[:3] == ["rpm-ostree", "status", "--json"] or c[:2] in (["systemctl", "show"], ["systemctl", "is-active"]), c
+    return json.loads(out)
+
+
+def test_the_page_gets_what_status_says_and_what_back_would_do(fu, capsys, monkeypatch):
+    monkeypatch.setattr(fu.os, "geteuid", lambda: 1000)                                    # the dashboard is no root program
+    doc = page(fu, capsys, [dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD, checksum="e" * 64)])
+    assert doc == {
+        "format": "tgos-updates-status/1", "source_error": "", "error": "", "running": "TGOS 0.1.9",
+        "follows": "the tested versions of the desktop image", "loaded": None, "next": None, "updating": False, "not_written": "",
+        "skipped_list": "read", "skipped": [], "daily": "Daily update: on, next run Wed 2026-12-16 04:00:00 CST; last run ended Tue 2026-12-15 04:03:12 CST, successfully.",
+        "back": {"possible": True, "leave": "0.1.9", "keep": "0.1.8", "restart": True, "drop": False, "missing": "", "instead": "", "done": False, "failed": False,
+                 "digest": BAD, "checksum": "e" * 64}}
+    assert not fu.STATE.exists() and fu.logged == []
+
+
+def test_back_names_the_extra_packages_that_the_older_version_does_not_have(fu, capsys, monkeypatch):
+    """tgos-keep-version (D-157) keeps a version from before `rpm-ostree install`: going back to it leaves the package behind."""
+    newer = dep(v("0.1.9"), BAD, booted=True) | {"requested-packages": ["vlc", "htop"]}
+    older = dep(v("0.1.8"), GOOD, checksum="e" * 64) | {"requested-packages": ["htop"]}
+    assert page(fu, capsys, [newer, older])["back"]["missing"] == "package vlc"
+    monkeypatch.setattr(fu, "status", lambda: {"deployments": [newer, older]})
+    monkeypatch.setattr(fu, "reply", lambda q: False)
+    assert fu.back() == 1
+    assert "Not in 0.1.8: package vlc. Make such a change again there" in capsys.readouterr().out
+    newer["booted"], older["booted"] = False, True                    # the older one runs: nothing is left behind
+    assert page(fu, capsys, [newer, older])["back"]["missing"] == ""
+    assert fu.back() == 1
+    assert "Not in" not in capsys.readouterr().out
+
+
+def test_back_names_the_packages_of_a_loaded_copy_too(fu, capsys):
+    """Review L2: the loaded copy of the version to leave has the newest changes, and it is dropped."""
+    old = dep(v("0.1.8"), GOOD, checksum="e" * 64)
+    copy = dep(v("0.1.9"), BAD, staged=True, checksum="d" * 64) | {"requested-packages": ["vlc"]}
+    b = page(fu, capsys, [copy, dep(v("0.1.9"), BAD, booted=True), old])["back"]
+    assert (b["restart"], b["drop"], b["missing"]) == (True, True, "package vlc")
+    b = page(fu, capsys, [copy, old | {"booted": True}, dep(v("0.1.9"), BAD)])["back"]
+    assert (b["restart"], b["drop"], b["missing"]) == (False, True, "package vlc")
+
+
+def test_back_finds_the_third_entry_when_the_first_is_the_running_version_with_a_package(fu, capsys):
+    """Review M4: 0.1.9 with an extra package does not start, 0.1.9 without it was chosen in the boot menu (ostree:1), and 0.1.8 is ostree:2."""
+    deps = [dep(v("0.1.9"), BAD, checksum="d" * 64), dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD, checksum="e" * 64) | {"pinned": True}]
+    b = page(fu, capsys, deps)["back"]
+    assert (b["possible"], b["leave"], b["keep"], b["restart"]) == (True, "0.1.9", "0.1.8", True)
+    pc = on(fu, PC(deps))
+    assert fu.back_now(BAD, "e" * 64) == 0 and pc.deps[0]["checksum"] == "e" * 64 and listed(fu) == [BAD]
+    # ... and from ostree:2 the same version is kept, without a restart.
+    capsys.readouterr()
+    deps = [deps[0], deps[1] | {"booted": False}, deps[2] | {"booted": True}]
+    b = page(fu, capsys, deps)["back"]
+    assert (b["possible"], b["leave"], b["keep"], b["restart"]) == (True, "0.1.9", "0.1.8", False)
+
+
+def test_a_listed_version_does_not_hide_an_older_one_that_is_not(fu, capsys):
+    """Second review, 2: 0.1.9 was left, 0.1.10 came before the restart, and 0.1.8 is pinned by hand."""
+    fu.save([{"digest": BAD, "version": v("0.1.9"), "by": "user"}])
+    deps = [dep(v("0.1.10"), NEXT, booted=True), dep(v("0.1.9"), BAD), dep(v("0.1.8"), GOOD, checksum="e" * 64) | {"pinned": True}]
+    b = page(fu, capsys, deps)["back"]
+    assert (b["possible"], b["leave"], b["keep"]) == (True, "0.1.10", "0.1.8")
+    pc = on(fu, PC(deps))
+    # Asked by somebody who may not read the list: the question named 0.1.9.
+    assert fu.back_now(NEXT, BAD[7:]) == 1 and pc.deps[0]["booted"] and "is one that updates skip on this PC" in (out := capsys.readouterr().out)
+    assert "0.1.8" in out and f"sudo {fu.SELF} back" in out
+    assert fu.back_now(NEXT, "e" * 64) == 0 and pc.deps[0]["checksum"] == "e" * 64
+    capsys.readouterr()
+    b = page(fu, capsys, [dep(v("0.1.10"), NEXT), deps[2], dep(v("0.1.9"), BAD, booted=True)])["back"]       # 0.1.9 was started once more
+    assert not b["possible"] and "To go back to 0.1.8, start that one from the boot menu" in b["why"]
+    assert fu.back() == 1 and "Start version 45.20261207-tgos.0.1.8 (" in capsys.readouterr().out
+    b = page(fu, capsys, [dep(v("0.1.10"), NEXT, booted=True), dep(v("0.1.9"), BAD)])["back"]
+    assert not b["possible"] and "is itself one that updates skip" in b["why"]
+
+
+def test_back_says_how_to_keep_the_running_one_of_two_entries_of_one_version(fu, capsys, monkeypatch):
+    on(fu, PC([dep(v("0.1.9"), BAD, checksum="d" * 64), dep(v("0.1.9"), BAD, booted=True)]))
+    says = "The next start runs 0.1.9 with other packages or kernel parameters than now. If the one that runs now works, `sudo ostree admin set-default 1`"
+    assert fu.back() == 1 and says in capsys.readouterr().out
+    # ... and beside the question, when there is an older version too (second review, 3b): 0.1.9 without the package may well work.
+    monkeypatch.setattr(fu, "reply", lambda q: False)
+    deps = [dep(v("0.1.9"), BAD, checksum="d" * 64), dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD) | {"pinned": True}]
+    on(fu, PC(deps))
+    assert fu.back() == 1 and says in capsys.readouterr().out
+    assert says in page(fu, capsys, deps)["back"]["instead"]
+    # Something loaded: set-default would drop it, so nothing is offered, and the place in ostree's list would be another one.
+    on(fu, PC([dep(v("0.1.9"), BAD, staged=True, checksum="e" * 64), *deps]))
+    assert fu.back() == 1 and "set-default" not in capsys.readouterr().out
+    on(fu, PC([dep(v("0.1.10"), NEXT, staged=True), *deps[:2]]))
+    assert fu.back() == 1 and capsys.readouterr().out.startswith("There is no other version in the boot menu")
+
+
+def test_what_the_page_sends_to_back_now_is_what_back_now_accepts(fu, capsys, monkeypatch):
+    """Both ends together: the two versions of the page's document are the arguments that the root part takes, and it does it."""
+    from tgos.dashboard import updates
+    from tgos.dashboard.actions import CommandResult
+    deps = [dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD, checksum="e" * 64)]
+    pc = PC(deps)
+    seen = updates.view(CommandResult(updates.STATUS_COMMAND, 0, json.dumps(page(fu, capsys, deps, pc=pc)), ""))
+    assert seen.back == "possible" and fu.STATUS_FORMAT == updates.STATUS_FORMAT
+    pkexec, program, *args = updates.back_command(seen)
+    assert (pkexec, program) == ("/usr/bin/pkexec", "/usr/libexec/tgos/tgos-failed-updates") and program == fu.SELF
+    monkeypatch.setattr(fu.os, "geteuid", lambda: 0)
+    assert fu.main(["x", *args]) == 0 and pc.next_start() == GOOD and listed(fu) == [BAD]
+    capsys.readouterr()
+    after = page(fu, capsys, None, pc=PC(pc.deps))
+    assert after["next"] == {"version": "TGOS 0.1.8", "same": False, "follows": "the tested versions of the desktop image"}
+    assert after["back"]["done"] is True and after["back"]["restart"] is True and after["skipped"][0].startswith(f"0.1.9 ({BAD[7:19]}), left with")
+    restart(pc)
+    after = page(fu, capsys, None, pc=PC(pc.deps))
+    assert after["running"] == "TGOS 0.1.8" and after["next"] is None
+    assert after["back"]["done"] is True and after["back"]["restart"] is False
+
+
+def test_the_page_offers_to_keep_the_older_version_that_the_boot_menu_started(fu, capsys):
+    b = page(fu, capsys, [dep(v("0.1.9"), BAD), dep(v("0.1.8"), GOOD, booted=True)])["back"]
+    assert (b["possible"], b["keep"], b["leave"], b["restart"], b["done"]) == (True, "0.1.8", "0.1.9", False, False)
+
+
+def test_the_page_hears_what_is_in_effect_already_and_by_whom(fu, capsys):
+    """greenboot went back and listed 0.1.9: nothing is left to do, and the page must not ask for a password for it (review UP-7). Where the
+    newer version still starts next, `back` has something to do, whoever listed it."""
+    good, bad = dep(v("0.1.8"), GOOD, booted=True), dep(v("0.1.9"), BAD)
+    for entry, done, failed in (({"digest": BAD, "version": v("0.1.9")}, False, True), ({"digest": BAD, "by": "user"}, True, False),
+                                ({"digest": NEXT, "by": "user"}, False, False)):
+        fu.save([entry])
+        b = page(fu, capsys, [good, bad])["back"]
+        assert (b["possible"], b["done"], b["failed"]) == (True, done, failed), entry
+        b = page(fu, capsys, [bad, good])["back"]
+        assert (b["possible"], b["done"], b["failed"]) == (True, False, False), entry
+
+
+def test_the_page_says_that_a_loaded_change_of_the_version_to_leave_goes(fu, capsys):
+    b = page(fu, capsys, [dep(v("0.1.9"), BAD, staged=True, checksum="c" * 64), dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)])["back"]
+    assert b["possible"] is True and b["drop"] is True
+
+
+def test_the_page_hears_of_a_loaded_update_and_waits_for_it(fu, capsys):
+    doc = page(fu, capsys, [dep(v("0.1.10"), NEXT, staged=True), dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)])
+    assert doc["loaded"] == {"version": "TGOS 0.1.10", "same": False, "follows": "the tested versions of the desktop image"} and doc["next"] is None
+    assert doc["back"] == {"possible": False, "why": "TGOS 0.1.10 is loaded for the next start. Restart the PC first: it may fix the trouble."}
+
+
+@pytest.mark.parametrize("deps, says", [
+    ([dep(v("0.1.9"), BAD, booted=True)], "There is no other version on this PC to go back to. After the next update, 0.1.9 stays"),
+    ([dep(v("0.1.9"), BAD, checksum="d" * 64), dep(v("0.1.9"), BAD, booted=True)], "`sudo ostree admin set-default 1` makes it the next start instead. There is no other version on this PC"),
+    ([dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.9"), NEXT)], "cannot be told"),
+    ([dep(v("0.1.9"), "", booted=True), dep(v("0.1.8"), GOOD)], "Updates cannot skip version 0.1.9"),
+    ([dep(v("0.1.8"), GOOD, staged=True, checksum="d" * 64), dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)], "A change of 0.1.8 is loaded"),
+    ([dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD) | {"container-image-reference": ref("tgos:0.1.8")}],
+     "The other version, 0.1.8, gets its updates from another place than 0.1.9"),
+])
+def test_the_page_hears_why_there_is_no_way_back(fu, capsys, deps, says):
+    """In words for a page: there "Nothing changed" would answer a question that nobody asked."""
+    b = page(fu, capsys, deps)["back"]
+    assert b["possible"] is False and says in b["why"] and "othing changed" not in b["why"], b
+
+
+def test_the_page_hears_of_a_skipped_older_version_and_of_a_running_update(fu, capsys):
+    fu.save([{"digest": GOOD, "by": "user"}])
+    deps = [dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)]
+    assert "The older version, 0.1.8, is itself one that updates skip" in page(fu, capsys, deps)["back"]["why"]
+    for busy in ({"busy": True}, {"units": {"uupd.service"}}):
+        pc = PC(deps)
+        vars(pc).update(busy)
+        doc = page(fu, capsys, None, pc=pc)
+        assert doc["updating"] is True and doc["back"] == {"possible": False, "why": "An update is running right now. Whether this PC can go "
+                                                                                     "back is known when it has finished."}
+    pc = PC(deps)
+    ask_, pc.ask = pc.ask, lambda cmd, timeout=10: "" if cmd[:2] == ["systemctl", "show"] else (_ for _ in ()).throw(OSError("no bus"))
+    doc = page(fu, capsys, None, pc=pc)                                                    # what cannot be told is not called an update
+    assert doc["updating"] is None and doc["back"]["why"].startswith("Whether an update runs right now cannot be told, so whether")
+    pc.busy = True                                                                         # rpm-ostree itself says that one runs
+    doc = page(fu, capsys, None, pc=pc)
+    assert doc["updating"] is True and doc["back"]["why"].startswith("An update is running right now.") and ask_
+
+
+@pytest.mark.parametrize("spoil, says", [(lambda p: p.mkdir(parents=True), "unreadable"),
+                                         (lambda p: (p.parent.mkdir(parents=True), p.write_text("{not json")), "damaged"),
+                                         (lambda p: (p.parent.mkdir(parents=True), p.write_text('{"format": "x", "entries": []}')), "damaged")])
+def test_the_page_hears_that_the_list_cannot_be_read(fu, capsys, spoil, says):
+    spoil(fu.STATE)
+    doc = page(fu, capsys, [dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)])
+    assert (doc["skipped_list"], doc["skipped"], doc["back"]["possible"]) == (says, [], True)
+
+
+def test_the_page_hears_that_nothing_can_be_said(fu, capsys):
+    doc = page(fu, capsys, [dep(v("0.1.9"), BAD)], rc=1)
+    assert doc["error"] == "rpm-ostree names no running version." and "back" not in doc
+    pc = PC([])
+    pc.service = False
+    doc = page(fu, capsys, None, rc=1, pc=pc)
+    assert doc["error"].startswith("rpm-ostree does not answer (it gave an error), so nothing can be said.")
+
+
 # --- the daily update ----------------------------------------------------------------------------------------------------------------------------------------------------------
 def daily_update(fu, pc, digest, version, unit="uupd"):
     assert fu.main(["x", "before", unit]) == 0
@@ -261,6 +1378,134 @@ def test_a_retry_of_the_update_after_an_error_still_removes_it(fu):
     assert pc.next_start() == GOOD
 
 
+
+def test_a_change_loaded_by_hand_that_the_update_replaced_is_named(fu):
+    """KI-92 (second final review, B-2): a change loaded by hand and not yet started (`rpm-ostree install foo`, kernel parameters) is the starting
+    point of rpm-ostree's update, so the listed version it loads carries it. Removing that version removes the change too: only one deployment
+    can be loaded. The journal now says so and names it, so that it can be made again."""
+    by_hand = dep("0.1.8", GOOD, staged=True, checksum="d" * 64) | {"requested-packages": ["foo", "vlc"]}
+    pc = on(fu, PC([by_hand, dep("0.1.8", GOOD, booted=True) | {"requested-packages": ["vlc"]}, dep("0.1.9", BAD)]))
+    fu.save([{"digest": BAD}])
+    assert fu.main(["x", "before", "uupd"]) == 0
+    note = (fu.BEFORE / "loaded-before-uupd").read_text().splitlines()
+    assert note[0] == GOOD and json.loads(note[1]) == {"name": f"0.1.8 (ghcr.io/mattgrass2001-bit/tgos:stable, {GOOD[:19]})", "own": "package foo",
+                                                       "kind": "change"}
+    pc.update(BAD, "0.1.9")
+    pc.deps[0]["requested-packages"] = ["foo", "vlc"]       # rpm-ostree builds the update on the loaded change
+    assert fu.main(["x", "after", "uupd"]) == 0
+    assert pc.next_start() == GOOD and not any(d.get("staged") for d in pc.deps)
+    said = [msg for _, msg in fu.logged]
+    assert any("It was removed again" in m for m in said)
+    assert [p for p, m in fu.logged if m.startswith("what was loaded for the next start before this update, 0.1.8 (")
+            and "with package foo, is not loaded any more" in m and "It was a change of the running version, made by hand" in m
+            and "sudo rpm-ostree install NAME" in m] == [4], said                    # a warning (review of E-172, F-9)
+
+
+def test_a_kernel_parameter_loaded_by_hand_is_named_by_its_version(fu):
+    """rpm-ostree's JSON has no kernel parameters: a change of the running image with no package of its own is named by its version."""
+    pc = on(fu, PC([dep("0.1.8", GOOD, staged=True, checksum="d" * 64), dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)]))
+    fu.save([{"digest": BAD}])
+    daily_update(fu, pc, BAD, "0.1.9")
+    assert pc.next_start() == GOOD
+    assert any(m.startswith(f"what was loaded for the next start before this update, 0.1.8 (ghcr.io/mattgrass2001-bit/tgos:stable, {GOOD[:19]}), is not")
+               and "sudo rpm-ostree kargs" in m for _, m in fu.logged), fu.logged
+
+
+def test_with_nothing_loaded_before_the_update_only_the_removal_is_said(fu):
+    pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)]))
+    fu.save([{"digest": BAD}])
+    daily_update(fu, pc, BAD, "0.1.9")
+    assert (fu.BEFORE / "loaded-before-uupd").read_text() == "\n\n"
+    assert [m for _, m in fu.logged if "removed again" in m] and not [m for _, m in fu.logged if "before this update" in m]
+
+
+def test_the_own_changes_are_counted_against_the_version_that_runs_not_the_first_entry(fu):
+    """Review of E-172, F-7: started from the boot menu, the running version is not the first entry. A package the running version has
+    (vlc) is not the loaded change's own, even if the first entry lacks it; only foo is."""
+    loaded_ = dep("0.1.8", GOOD, staged=True, checksum="d" * 64) | {"requested-packages": ["vlc", "foo"]}
+    on(fu, PC([loaded_, dep("0.1.9", NEXT), dep("0.1.8", GOOD, booted=True) | {"requested-packages": ["vlc"]}]))
+    assert fu.main(["x", "before", "uupd"]) == 0
+    note = (fu.BEFORE / "loaded-before-uupd").read_text().splitlines()
+    assert json.loads(note[1])["own"] == "package foo" and json.loads(note[1])["kind"] == "change"
+
+
+@pytest.mark.parametrize("own", [[], ["foo"]], ids=["nothing-of-its-own", "a-package-of-its-own"])
+def test_an_update_that_an_earlier_run_loaded_is_named_as_such(fu, own):
+    """Review of E-172, F-3: what was loaded before need not be a change by hand. An update loaded by yesterday's run (0.1.10, not listed)
+    is replaced when the address now serves a listed version; only a package it had of its own is to be made again."""
+    pc = on(fu, PC([dep("0.1.10", NEXT, staged=True) | {"requested-packages": own}, dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)]))
+    fu.save([{"digest": BAD}])
+    daily_update(fu, pc, BAD, "0.1.9")
+    m = [m for _, m in fu.logged if "before this update" in m]
+    assert len(m) == 1 and "0.1.10 (ghcr.io/mattgrass2001-bit/tgos:stable" in m[0] and "another version that an earlier update had loaded" in m[0]
+    assert "rpm-ostree kargs" not in m[0]
+    assert ("with package foo," in m[0] and "Make its changes of its own again (`sudo rpm-ostree install NAME`" in m[0]) is bool(own), m[0]
+    assert ("rpm-ostree install" in m[0]) is bool(own)
+
+
+def test_a_loaded_switch_to_another_address_is_named_as_such(fu):
+    """A `ujust tgos-updates` switch loaded for the next start (here to the NVIDIA image) that the update replaced: run that command again.
+    Packages the running version has too are not named; one of the switch's own is."""
+    switched = dep("0.1.8", NEXT, staged=True) | {"container-image-reference": REF.replace("/tgos:", "/tgos-nvidia:"),
+                                                  "requested-packages": ["vlc", "foo"]}
+    pc = on(fu, PC([switched, dep("0.1.8", GOOD, booted=True) | {"requested-packages": ["vlc"]}, dep("0.1.9", BAD)]))
+    fu.save([{"digest": BAD}])
+    daily_update(fu, pc, BAD, "0.1.9")
+    m = [m for _, m in fu.logged if "before this update" in m]
+    assert len(m) == 1 and "tgos-nvidia:stable" in m[0] and "with package foo," in m[0] and "vlc" not in m[0]
+    assert "run that command again" in m[0] and "Make its changes of its own again" in m[0]
+
+
+def test_a_before_that_fails_leaves_no_note_of_an_earlier_run(fu):
+    """Review of E-172, F-5: a note of an earlier run could make `after` keep a listed version or name a wrong change."""
+    pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)]))
+    fu.BEFORE.mkdir(parents=True)
+    (fu.BEFORE / "loaded-before-uupd").write_text(BAD + "\n" + json.dumps({"name": "old", "own": "", "kind": "change"}) + "\n")
+    pc.service = False                                      # rpm-ostree's service cannot be asked
+    assert fu.main(["x", "before", "uupd"]) == 1 and not (fu.BEFORE / "loaded-before-uupd").exists()
+    pc.service = True
+    fu.save([{"digest": BAD}])
+    pc.update(BAD, "0.1.9")
+    assert fu.main(["x", "after", "uupd"]) == 0 and pc.next_start() == GOOD        # the listed version is removed, not kept for the old note
+    assert not [m for _, m in fu.logged if "before this update" in m]
+
+
+def test_a_removal_that_does_not_work_names_no_replaced_change(fu, monkeypatch):
+    """Review of E-172, F-8: the replaced change is named only when the update is really gone."""
+    pc = on(fu, PC([dep("0.1.8", GOOD, staged=True, checksum="d" * 64) | {"requested-packages": ["foo"]}, dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)]))
+    fu.save([{"digest": BAD}])
+    assert fu.main(["x", "before", "uupd"]) == 0
+    pc.update(BAD, "0.1.9")
+    monkeypatch.setattr(fu, "drop_loaded", lambda: None)
+    assert fu.main(["x", "after", "uupd"]) == 1 and pc.next_start() == BAD
+    assert not [m for _, m in fu.logged if "before this update" in m] and [m for _, m in fu.logged if "could not be removed again" in m]
+
+
+def test_an_old_note_of_one_line_or_a_broken_second_line_names_nothing(fu):
+    for note in (BAD.replace("b", "e") + "\n", "\n{not json\n", "\n[1, 2]\n"):
+        pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)]))
+        fu.save([{"digest": BAD}])
+        fu.BEFORE.mkdir(parents=True, exist_ok=True)
+        (fu.BEFORE / "loaded-before-uupd").write_text(note)
+        pc.update(BAD, "0.1.9")
+        fu.logged.clear()
+        assert fu.main(["x", "after", "uupd"]) == 0 and pc.next_start() == GOOD, note
+        assert [m for _, m in fu.logged if "removed again" in m] and not [m for _, m in fu.logged if "before this update" in m], note
+
+
+def test_the_own_changes_are_those_the_running_version_does_not_have(fu):
+    running = dep("0.1.8", GOOD, booted=True) | {"requested-packages": ["vlc"], "requested-base-removals": ["firefox"]}
+    loaded_ = dep("0.1.8", GOOD, staged=True) | {"requested-packages": ["vlc", "foo"], "requested-local-packages": ["tool-1.0-1.fc45.x86_64"],
+                                                 "requested-base-removals": ["firefox"], "requested-base-local-replacements": ["mesa-25.0"],
+                                                 "initramfs-etc": ["/etc/crypttab"]}
+    assert fu.own_changes(loaded_, running) == "initramfs settings, package foo, package tool-1.0-1.fc45.x86_64, replaced mesa-25.0"
+    assert fu.own_changes(running, running) == "" and fu.own_changes(running, None) == "package vlc, removed firefox"
+    # a replacement from a repository, as `ujust tgos-updates` reads it; shapes rpm-ostree does not write are left out, never an error (F-4);
+    # white space in a name never splits the journal line (F-6)
+    odd = {"requested-base-remote-replacements": [["updates-testing", ["mesa-1", "mesa-2"]], "kernel-6.18"], "requested-packages": "foo",
+           "requested-base-removals": [7, None, "fire\nfox"], "initramfs-etc": 3}
+    assert fu.own_changes(odd, None) == "removed fire fox, replaced from updates-testing: mesa-1 mesa-2, replaced kernel-6.18"
+
 # --- a shutdown while the update runs (D-036, corrected 2026-12-15) ---------------------------------------------------------------------
 def shutdown_during_update(fu, pc, digest, version, steps):
     """The daily update has asked rpm-ostree for the version; the PC starts to shut down, which stops uupd and its client. rpm-ostree's
@@ -308,14 +1553,220 @@ def test_at_a_shutdown_the_wait_has_an_end(fu):
     assert any(prio == 4 and "still works" in msg for prio, msg in fu.logged)
 
 
-def test_at_a_shutdown_without_rpm_ostrees_service_it_says_what_may_happen(fu):
+@pytest.mark.parametrize("why", ["bootc-cannot-tell", "rpm-ostrees-service-still-runs", "a-change-by-hand"])
+def test_at_a_shutdown_without_rpm_ostrees_service_it_says_what_may_happen(fu, why):
+    """When neither rpm-ostree's service nor bootc can say what was loaded: bootc fails; the service still runs (only the bus is gone), so it
+    may load an update after bootc was asked; or the loaded deployment has local rpm-ostree changes, which bootc does not name."""
     pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
     fu.main(["x", "record"])
     assert fu.main(["x", "before", "uupd"]) == 0
     pc.update(BAD, "0.1.9")                                 # bootc loaded it in uupd's own process, then the shutdown stopped it
+    if why == "bootc-cannot-tell":
+        pc.bootc = False
+    elif why == "rpm-ostrees-service-still-runs":
+        pc.units.add("rpm-ostreed.service")
+    else:
+        pc.deps[0]["requested-packages"] = ["foo"]
     pc.state, pc.service = "stopping", False
     assert fu.main(["x", "after", "uupd"]) == 0
     assert any(prio == 4 and "starts once more, and greenboot takes it back again" in msg for prio, msg in fu.logged)
+    assert ["ostree", "admin", "lock-finalization"] not in pc.calls and pc.next_start() == BAD and fu.unchecked_file().exists()
+    assert (["bootc", "status", "--format=json"] in pc.calls) is (why != "rpm-ostrees-service-still-runs")
+
+
+# --- the same on the bootc path, where rpm-ostree's service is not used (KI-55's last gap, E-173) -------------------------------------------
+def shutdown_after_bootc(fu, pc, digest, version):
+    """The daily update's `bootc upgrade` loaded the version in uupd's own process, and the PC shuts down while uupd still runs (its other
+    parts); rpm-ostree's service is not running and cannot be started now."""
+    assert fu.main(["x", "before", "uupd"]) == 0
+    pc.update(digest, version)
+    pc.state, pc.service = "stopping", False
+    return fu.main(["x", "after", "uupd"])
+
+
+@pytest.mark.parametrize("says", [{"incompatible": True}, {"image_": {"imageDigest": ""}}, {"image_": {"imageDigest": "sha256:short"}},
+                                  {"image": None}], ids=["incompatible-with-an-image", "no-digest", "a-short-digest", "no-image"])
+def test_a_loaded_deployment_that_bootc_does_not_name_cannot_be_told(fu, says):
+    """bootc gives no image for a deployment with local rpm-ostree changes ("incompatible", crates/lib/src/status.rs); whatever else it
+    says that is not a whole digest counts as "cannot tell", never as "nothing listed is loaded"."""
+    pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
+    fu.main(["x", "record"])
+    pc.bootc_says = says
+    assert shutdown_after_bootc(fu, pc, BAD, "0.1.9") == 0
+    assert any(prio == 4 and "bootc cannot tell either" in msg for prio, msg in fu.logged) and fu.unchecked_file().exists()
+    assert ["ostree", "admin", "lock-finalization"] not in pc.calls
+
+
+@pytest.mark.parametrize("state", ["failed", "unknown"])
+def test_bootc_is_asked_only_when_rpm_ostrees_service_has_surely_ended(fu, monkeypatch, state):
+    """A service that failed has ended, and bootc's answer is used; a state that cannot be read counts as running."""
+    pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
+    fu.main(["x", "record"])
+    if state == "failed":
+        pc.failed.add("rpm-ostreed.service")
+    else:
+        real = pc.ask
+        def ask_(cmd, timeout=10):
+            if cmd == ["systemctl", "is-active", "rpm-ostreed.service"]:
+                raise subprocess.TimeoutExpired(cmd, timeout)
+            return real(cmd, timeout)
+        monkeypatch.setattr(fu, "ask", ask_)
+    assert shutdown_after_bootc(fu, pc, BAD, "0.1.9") == 0
+    assert (pc.next_start() == GOOD) is (state == "failed") and (["bootc", "status", "--format=json"] in pc.calls) is (state == "failed")
+
+
+def test_at_a_shutdown_on_the_bootc_path_a_listed_version_is_kept_out_of_the_boot_menu(fu):
+    pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
+    fu.main(["x", "record"])
+    assert shutdown_after_bootc(fu, pc, BAD, "0.1.9") == 0
+    assert ["ostree", "admin", "lock-finalization"] in pc.calls and ["rpm-ostree", "cleanup", "--pending"] not in pc.calls
+    assert [p for p, m in fu.logged if "the update loaded version 0.1.9 (" in m and "It does not start: the PC shuts down" in m] == [4]
+    assert fu.unchecked_file().exists()                     # until the lock is seen at a real shutdown (review of E-173, L2)
+    restart(pc)                                             # ostree did not write it into the boot menu
+    pc.state, pc.service = "running", True
+    assert pc.next_start() == GOOD and [d["version"] for d in pc.deps if d["booted"]] == ["0.1.8"]
+    fu.main(["x", "record"])
+    assert listed(fu) == [BAD] and not fu.unchecked_file().exists()
+
+
+def test_if_another_version_is_loaded_before_the_lock_it_is_unlocked_and_said(fu):
+    """Review of E-173, L1: between bootc's answer and the lock, another (good) version is loaded; the lock would land on it. It is taken
+    back, and the journal says that the listed version could not be kept out (it was replaced anyway)."""
+    pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
+    fu.main(["x", "record"])
+    pc.stages_meanwhile, pc.lock_file = (NEXT, "0.1.10"), fu.LOCKED
+    assert shutdown_after_bootc(fu, pc, BAD, "0.1.9") == 1
+    assert ["ostree", "admin", "lock-finalization", "--unlock"] in pc.calls and pc.next_start() == NEXT and not fu.LOCKED.exists()
+    assert [p for p, m in fu.logged if "could not be kept out of the boot menu" in m] == [3]
+
+
+@pytest.mark.parametrize("state", ["deactivating", "activating", "reloading", ""])
+def test_a_service_that_is_not_surely_ended_is_not_passed_over(fu, monkeypatch, state):
+    """Review of E-173, L5: only "inactive" and "failed" mean that rpm-ostree's service cannot load anything any more."""
+    pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
+    fu.main(["x", "record"])
+    real = pc.ask
+    monkeypatch.setattr(fu, "ask", lambda cmd, timeout=10: state + "\n" if cmd == ["systemctl", "is-active", "rpm-ostreed.service"]
+                        else real(cmd, timeout))
+    assert shutdown_after_bootc(fu, pc, BAD, "0.1.9") == 0
+    assert ["bootc", "status", "--format=json"] not in pc.calls and pc.next_start() == BAD and fu.unchecked_file().exists()
+
+
+def test_at_a_shutdown_on_the_bootc_path_the_waits_end_within_the_stop_timeout(fu):
+    """Review of E-173, L3: every command at a shutdown takes as long as it may (the stand-in counts each one's time limit); the last
+    lock is taken back. All of it must end within the updaters' TimeoutStopSec=, which the last drop-in sets."""
+    pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
+    fu.main(["x", "record"])
+    assert fu.main(["x", "before", "uupd"]) == 0
+    pc.update(BAD, "0.1.9")
+    pc.state, pc.service, pc.stages_meanwhile = "stopping", False, (NEXT, "0.1.10")
+    spent = []
+    run, ask = pc.run, pc.ask
+    fu.run = lambda cmd, timeout=30: spent.append(timeout) or run(cmd, timeout)
+    fu.ask = lambda cmd, timeout=10: spent.append(timeout) or ask(cmd, timeout)
+    assert fu.main(["x", "after", "uupd"]) == 1 and len(spent) == 7
+    for unit in ("uupd", "uupd-manual"):
+        last = sorted((FILES / f"usr/lib/systemd/system/{unit}.service.d").glob("*.conf"))
+        stop = [int(m) for f in last for m in re.findall(r"^TimeoutStopSec=(\d+)$", f.read_text(), re.M)][-1]
+        assert sum(spent) <= stop - 60, (spent, stop)     # a minute left for the rest of the program and the system
+
+
+def test_a_lock_command_that_cannot_be_run_is_said_and_noted(fu, monkeypatch):
+    pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
+    fu.main(["x", "record"])
+    real = pc.run
+    def run(cmd, timeout=120):
+        if cmd[:2] == ["ostree", "admin"]:
+            raise FileNotFoundError(2, "No such file or directory", "ostree")
+        return real(cmd, timeout)
+    monkeypatch.setattr(fu, "run", run)
+    assert shutdown_after_bootc(fu, pc, BAD, "0.1.9") == 1 and fu.unchecked_file().exists() and pc.next_start() == BAD
+    assert [p for p, m in fu.logged if "could not be kept out of the boot menu" in m] == [3]
+
+
+def test_a_loaded_version_that_is_gone_after_the_lock_counts_as_kept_out(fu, monkeypatch):
+    """If nothing is loaded any more when bootc is asked again, nothing listed starts."""
+    pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
+    fu.main(["x", "record"])
+    real = pc.run
+    def run(cmd, timeout=120):
+        out = real(cmd, timeout)
+        if cmd == ["ostree", "admin", "lock-finalization"]:
+            pc.deps = [d for d in pc.deps if not d.get("staged")]
+        return out
+    monkeypatch.setattr(fu, "run", run)
+    assert shutdown_after_bootc(fu, pc, BAD, "0.1.9") == 0 and pc.next_start() == GOOD
+    assert any("It does not start" in m for _, m in fu.logged)
+
+
+def test_an_older_bootc_without_download_only_is_checked_by_ostrees_mark(fu):
+    """bootc shows `downloadOnly` only in newer versions; ostree's mark in /run says the same."""
+    pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
+    fu.main(["x", "record"])
+    pc.download_only, pc.lock_file = False, fu.LOCKED
+    assert shutdown_after_bootc(fu, pc, BAD, "0.1.9") == 0 and pc.next_start() == GOOD
+    assert not [p for p, _ in fu.logged if p == 3]
+
+
+@pytest.mark.parametrize("how", ["no-mark", "the-command-fails"])
+def test_a_listed_version_that_cannot_be_kept_out_is_said_and_noted(fu, monkeypatch, how):
+    pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
+    fu.main(["x", "record"])
+    if how == "no-mark":
+        pc.download_only = False                            # nothing says that the lock took
+    else:
+        real = pc.run
+        def run(cmd, timeout=120):
+            if cmd[:3] == ["ostree", "admin", "lock-finalization"]:
+                raise subprocess.CalledProcessError(1, cmd, "", "error: No staged deployment")
+            return real(cmd, timeout)
+        monkeypatch.setattr(fu, "run", run)
+    assert shutdown_after_bootc(fu, pc, BAD, "0.1.9") == 1
+    assert [p for p, m in fu.logged if "could not be kept out of the boot menu at this shutdown: it starts next" in m] == [3]
+    assert fu.unchecked_file().exists() and not [m for _, m in fu.logged if "It does not start" in m]
+
+
+def test_at_a_shutdown_on_the_bootc_path_other_versions_and_none_are_left_alone(fu):
+    pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
+    fu.main(["x", "record"])
+    assert shutdown_after_bootc(fu, pc, NEXT, "0.1.10") == 0      # a version that is not listed
+    assert pc.next_start() == NEXT and ["ostree", "admin", "lock-finalization"] not in pc.calls
+    pc.deps = [d for d in pc.deps if not d.get("staged")]
+    assert fu.main(["x", "after", "uupd"]) == 0                    # nothing loaded
+    assert ["ostree", "admin", "lock-finalization"] not in pc.calls and not fu.unchecked_file().exists() and not fu.logged[1:]
+
+
+def test_at_a_shutdown_on_the_bootc_path_a_listed_version_loaded_before_stays(fu):
+    """The version was loaded by hand before the update (to try it once more): it stays, as on the other paths."""
+    pc = on(fu, PC([dep("0.1.9", BAD, staged=True), dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)]))
+    fu.save([{"digest": BAD}])
+    assert shutdown_after_bootc(fu, pc, BAD, "0.1.9") == 0
+    assert ["ostree", "admin", "lock-finalization"] not in pc.calls and pc.next_start() == BAD
+    assert any("it was loaded before this update (by hand?): it stays" in m for _, m in fu.logged)
+
+
+def test_at_a_shutdown_on_the_bootc_path_a_person_s_skip_holds(fu, monkeypatch):
+    """Review S-4 of E-170 needed a note because the version could start once more; on the bootc path the lock now keeps it out at the
+    shutdown. greenboot's rollback at the next start (KI-116) is not modelled: this stand-in has no greenboot step."""
+    pc = on(fu, PC([dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)]))
+    ask(fu, monkeypatch, "y")
+    fu.main(["x", "back"])
+    restart(pc)
+    fu.main(["x", "record"])
+    assert shutdown_after_bootc(fu, pc, BAD, v("0.1.9")) == 0
+    assert any("which was left with `ujust tgos-updates back`" in m and "It does not start" in m for _, m in fu.logged)
+    pc.state, pc.service = "running", True
+    restart(pc)
+    assert pc.next_start() == GOOD
+    fu.main(["x", "record"])
+    assert listed(fu) == [BAD] and not fu.unchecked_file().exists()
+
+
+def test_at_a_shutdown_on_the_bootc_path_a_replaced_change_is_named(fu):
+    pc = on(fu, PC([dep("0.1.10", NEXT, staged=True), dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)]))
+    fu.save([{"digest": BAD}])
+    assert shutdown_after_bootc(fu, pc, BAD, "0.1.9") == 0 and pc.next_start() == GOOD
+    assert [m for _, m in fu.logged if "before this update, 0.1.10 (" in m and "another version that an earlier update had loaded" in m]
 
 
 def test_if_rpm_ostrees_service_goes_away_during_the_wait_it_says_what_may_happen(fu):
@@ -323,9 +1774,21 @@ def test_if_rpm_ostrees_service_goes_away_during_the_wait_it_says_what_may_happe
     fu.main(["x", "record"])
     assert fu.main(["x", "before", "uupd"]) == 0
     pc.state, pc.working = "stopping", {"steps": 5, "update": (BAD, "0.1.9"), "stops_after": 3}
+    pc.units.add("rpm-ostreed.service")                     # only the bus went away: the service may go on loading
     assert fu.main(["x", "after", "uupd"]) == 0
     assert any(prio == 4 and "starts once more, and greenboot takes it back again" in msg for prio, msg in fu.logged)
-    assert not any(prio == 3 for prio, _ in fu.logged)
+    assert not any(prio == 3 for prio, _ in fu.logged) and ["bootc", "status", "--format=json"] not in pc.calls
+
+
+def test_if_rpm_ostrees_service_ended_during_the_wait_bootc_is_asked(fu):
+    """The service itself ended (its update with it): what bootc says is loaded is checked."""
+    pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
+    fu.main(["x", "record"])
+    assert fu.main(["x", "before", "uupd"]) == 0
+    pc.update(BAD, "0.1.9")
+    pc.state, pc.working = "stopping", {"steps": 5, "update": (NEXT, "0.1.10"), "stops_after": 3}
+    assert fu.main(["x", "after", "uupd"]) == 0
+    assert ["ostree", "admin", "lock-finalization"] in pc.calls and pc.next_start() == GOOD
 
 
 def test_without_rpm_ostrees_service_and_no_shutdown_it_is_an_error_as_before(fu):
@@ -335,6 +1798,7 @@ def test_without_rpm_ostrees_service_and_no_shutdown_it_is_an_error_as_before(fu
     pc.service = False
     assert fu.main(["x", "after", "uupd"]) == 1
     assert any(prio == 3 and "CalledProcessError" in msg for prio, msg in fu.logged)
+    assert ["bootc", "status", "--format=json"] not in pc.calls
 
 
 def test_an_unreadable_list_skips_nothing(fu):
@@ -368,7 +1832,8 @@ def test_errors_never_stop_a_start_or_an_update(fu):
 
 
 @pytest.mark.parametrize("argv", [[], ["bogus"], ["before"], ["after"], ["record", "uupd"], ["before", "../../etc/x"], ["after", "a b"],
-                                  ["before", ""], ["before", "u" * 65], ["before", "uupd", "more"]])
+                                  ["before", ""], ["before", "u" * 65], ["before", "uupd", "more"], ["back", "now"], ["back-now"],
+                                  ["back-now", BAD], ["back-now", "sha256:xyz", "a" * 64], ["back-now", BAD, "a" * 63], ["back-now", BAD, "a" * 64, "more"]])
 def test_a_wrong_call_changes_nothing(fu, argv):
     fu.run = lambda cmd, timeout=120: pytest.fail(f"ran {cmd}")
     assert fu.main(["x", *argv]) == 2
@@ -386,7 +1851,8 @@ def test_both_updaters_at_once_keep_their_own_note(fu):
     assert fu.main(["x", "after", "uupd-manual"]) == 0      # that run found it loaded already: not its doing
     assert fu.main(["x", "after", "uupd"]) == 0
     assert pc.next_start() == GOOD
-    assert sorted(f.name for f in fu.BEFORE.iterdir()) == ["loaded-before-uupd", "loaded-before-uupd-manual"]
+    assert sorted(f.name for f in fu.BEFORE.iterdir()) == ["after.lock", "loaded-before-uupd", "loaded-before-uupd-manual",   # the lock: E-170, S-2
+                                                            "update-notice.json"]           # record's note for the desktop: E-222
 
 
 def test_the_priority_prefix_is_written_only_into_the_journal_itself(capfd, monkeypatch):
@@ -458,11 +1924,725 @@ def test_the_words_it_looks_for_are_greenboots():
     assert facts.rstrip().endswith("all hold") and all(f"v0.16.{i} " in facts for i in (4, 5, 6, 7))
 
 
-def test_nothing_in_it_looks_like_a_rollback_to_the_build_check():
-    """image/build/rollback-check.py stops the build at a command that takes a PC back or over to another image; this program removes
-    only a loaded update."""
+def test_the_build_check_sees_its_one_way_back_and_knows_it():
+    """image/build/rollback-check.py stops the build at a command that takes a PC back or over to another image. The drop-ins only remove a
+    loaded update. The program itself, since `back` (E-170, D-085), moves an older version that is in the boot menu already to the top,
+    with ostree admin set-default: the check must see that (the words are in the file as one command) and let it pass only because it
+    is listed as TGOS's own, and the program must do nothing else of that kind (no rollback, rebase, deploy or switch)."""
     rc = importlib.util.spec_from_loader("rollback_check", importlib.machinery.SourceFileLoader("rollback_check", str(REPO / "image/build/rollback-check.py")))
     m = importlib.util.module_from_spec(rc)
     rc.loader.exec_module(m)
-    for f in [SCRIPT, *DROPINS]:
+    for f in DROPINS:
         assert not m.COMMAND.search(f.read_text()), f
+    text = m.joined(SCRIPT.read_text())
+    assert {" ".join(x.group(1).split()) for x in m.COMMAND.finditer(text)} == {"ostree admin set-default"}
+    assert ("usr/libexec/tgos/tgos-failed-updates", "") in m.KNOWN
+    # One quoted word is a field of bootc's status that is read, never a command: the deployment that bootc calls "rollback", which is
+    # the boot menu's first entry when rollbackQueued is true (arm-next, D-135). Any other quoted word of that kind stops the test.
+    source = SCRIPT.read_text()
+    assert source.count('bootc_id(host.get("rollback"))') == 1
+    assert not re.search(r"""["'](?:rollback|rebase|deploy|switch)["']""", source.replace('bootc_id(host.get("rollback"))', ""))
+
+
+
+
+def test_an_answer_from_a_pipe_is_written_before_pkexec_runs():
+    """Over ssh or into a log, stdout is a pipe, and pkexec (and back-now under it) write to the same stream: the echoed answer comes first
+    (HARN-11). E-170's lab run, case 1, saw "[y/N] " followed by pkexec's error and only then "y" (lab-run-analysis.md). A real subprocess:
+    capsys and monkeypatch cannot see how writes of two processes interleave."""
+    code = ("import importlib.machinery as m, importlib.util as u, subprocess\n"
+            f"s = u.spec_from_loader('fu', m.SourceFileLoader('fu', {str(SCRIPT)!r})); fu = u.module_from_spec(s); s.loader.exec_module(fu)\n"
+            "fu.reply('Keep 0.1.8 and skip 0.1.9?')\n"
+            "subprocess.run(['sh', '-c', 'echo pkexec-said >&2'])\n")
+    out = subprocess.run([sys.executable, "-I", "-c", code], input="y\n", stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True).stdout
+    assert out == "Keep 0.1.8 and skip 0.1.9? [y/N] y\npkexec-said\n"
+
+
+def test_what_back_said_before_pkexec_comes_before_pkexecs_words():
+    """back() flushes its own words right before it starts pkexec, which writes to the same stream at once (E-170's lab run, case 1)."""
+    assert re.search(r'sys\.stdout\.flush\(\)[^\n]*\n    try:\n        rc = subprocess\.run\(\["pkexec"', SCRIPT.read_text())
+
+
+# --- going back by choice: ujust tgos-updates back (E-170, D-085) ------------------------------------------------------------------------------------------------------------------
+def ask(fu, monkeypatch, answer, root=True):
+    """Answer the question; as root, `back` runs back-now itself, otherwise it would start pkexec."""
+    monkeypatch.setattr("builtins.input", lambda: answer)
+    monkeypatch.setattr(fu.os, "geteuid", lambda: 0 if root else 1000)
+
+
+def restart(pc):
+    """A restart: the first entry starts (a loaded update becomes an ordinary one, unless its finalization is locked: then it is gone)."""
+    deps = [dict(d, staged=False, booted=False) for d in pc.deps if not d.get("finalization-locked")]
+    deps[0]["booted"] = True
+    pc.deps = deps
+
+
+def acted(pc):
+    """The commands that may change something (questions left out: rpm-ostree's status, systemctl, GRUB's environment listed)."""
+    return [c for c in pc.calls if c[:3] != ["rpm-ostree", "status", "--json"] and c[0] != "systemctl"
+            and c != ["grub2-editenv", "/boot/grub2/grubenv", "list"]]
+
+
+def by(fu):
+    return [(e["digest"], e.get("by")) for e in fu.load()]
+
+
+def test_back_in_the_version_that_causes_trouble_starts_the_previous_one_and_updates_skip_only_that_one(fu, monkeypatch, capsys):
+    pc = on(fu, PC([dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)]))
+    ask(fu, monkeypatch, "y")
+    assert fu.main(["x", "back"]) == 0
+    out = capsys.readouterr().out
+    assert "You run version 45.20261207-tgos.0.1.9" in out and "The older version 45.20261207-tgos.0.1.8" in out
+    assert "back makes 0.1.8 start from the next restart on, and updates do not load 0.1.9 again" in out and "Keep 0.1.8 and skip 0.1.9? [y/N]" in out
+    assert "Restart the computer now" in out and "a Wi-Fi network saved for all users" in out and "run in 0.1.8: sudo bootc upgrade" in out
+    assert acted(pc) == [["ostree", "admin", "set-default", "1"]] and pc.next_start() == GOOD
+    e = fu.load()[0]
+    assert by(fu) == [(BAD, "user")] and e["version"] == v("0.1.9") and e["came_back_to"] == v("0.1.8")
+    restart(pc)
+    fu.main(["x", "record"])                                # the healthy start of 0.1.8 does not end the skip
+    assert listed(fu) == [BAD]
+    for _day in range(2):                                   # the registry still offers 0.1.9
+        daily_update(fu, pc, BAD, v("0.1.9"))
+        assert pc.next_start() == GOOD and not any(d.get("staged") for d in pc.deps) and len(pc.deps) == 2
+    assert any("left with `ujust tgos-updates back`" in msg and "removed again" in msg for _, msg in fu.logged)
+    daily_update(fu, pc, NEXT, v("0.1.10"))                 # and the next version comes as usual
+    assert pc.next_start() == NEXT
+
+
+def test_without_back_a_choice_in_the_boot_menu_is_undone_by_the_next_update(fu):
+    """The older entry chosen in the boot menu on a later start: greenboot notes nothing, and the daily update loads the newer version for the
+    next start again. (On the first start after an update greenboot makes the choice permanent: see the GRUB case below.)"""
+    pc = on(fu, PC([dep(v("0.1.9"), BAD), dep(v("0.1.8"), GOOD, booted=True)]))
+    fu.main(["x", "record"])
+    daily_update(fu, pc, BAD, v("0.1.9"))
+    assert pc.next_start() == BAD and listed(fu) == []
+
+
+def test_back_in_the_older_version_started_from_the_boot_menu_keeps_it_without_a_restart(fu, monkeypatch, capsys):
+    pc = on(fu, PC([dep(v("0.1.9"), BAD), dep(v("0.1.8"), GOOD, booted=True)]))
+    ask(fu, monkeypatch, "yes")
+    assert fu.main(["x", "back"]) == 0
+    out = capsys.readouterr().out
+    assert "You run version 45.20261207-tgos.0.1.8" in out and "The newer version 45.20261207-tgos.0.1.9 (" in out and "is in the boot menu too" in out
+    assert "no restart is needed" in out and "Restart the computer" not in out
+    assert acted(pc) == [["ostree", "admin", "set-default", "1"]] and pc.next_start() == GOOD and by(fu) == [(BAD, "user")]
+    assert [d["version"] for d in pc.deps] == [v("0.1.8"), v("0.1.9")]    # 0.1.9 stays in the boot menu
+    daily_update(fu, pc, BAD, v("0.1.9"))
+    assert pc.next_start() == GOOD
+
+
+@pytest.mark.parametrize("journal, before", [(GRUB, []), (BACK, [BAD]), (NORMAL, [])], ids=["grub-fallback", "greenboot-took-it-back", "hold-or-rollback"])
+def test_back_in_the_older_version_that_starts_next_already_never_goes_forward(fu, monkeypatch, capsys, journal, before):
+    """Independent review, R-1: the running version starts next, and the newer one is the other entry. That is the state after greenboot's
+    way back, after a choice of the older entry on the first start after an update (greenboot makes it permanent), after `hold` in the
+    older version, or after a rollback and a restart. back keeps the running version and skips the newer one; it moves nothing."""
+    pc = on(fu, PC([dep(v("0.1.8"), GOOD, booted=True), dep(v("0.1.9"), BAD)], journal=journal))
+    fu.main(["x", "record"])
+    assert listed(fu) == before
+    ask(fu, monkeypatch, "y")
+    assert fu.main(["x", "back"]) == 0
+    out = capsys.readouterr().out
+    assert "Keep 0.1.8 and skip 0.1.9?" in out and "no restart is needed" in out
+    assert acted(pc) == [JOURNAL_CMD] and pc.next_start() == GOOD and by(fu) == [(BAD, "user")]
+
+
+def test_back_again_says_it_is_done_and_never_turns_around(fu, monkeypatch, capsys):
+    pc = on(fu, PC([dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)]))
+    ask(fu, monkeypatch, "y")
+    fu.main(["x", "back"])
+    capsys.readouterr()
+    for step in ("before the restart", "after the restart"):
+        pc.calls.clear()
+        ask(fu, monkeypatch, "")                            # no question is asked now
+        assert fu.main(["x", "back"]) == 0, step
+        out = capsys.readouterr().out
+        assert out.startswith("Already done: 45.20261207-tgos.0.1.8") and ("Restart the computer now" in out) is (step == "before the restart"), out
+        assert acted(pc) == [] and pc.next_start() == GOOD and by(fu) == [(BAD, "user")]
+        restart(pc)
+
+
+def test_a_later_version_on_an_older_base_is_still_the_newer_one(fu, monkeypatch, capsys):
+    """Independent review, R-2: the TGOS number decides, not the Bazzite base, and 0.1.10 comes after 0.1.9."""
+    pc = on(fu, PC([dep(v("0.1.10", "20261125"), NEXT), dep(v("0.1.9"), BAD, booted=True)]))
+    ask(fu, monkeypatch, "y")
+    assert fu.main(["x", "back"]) == 0
+    assert "Keep 0.1.9 and skip 0.1.10?" in capsys.readouterr().out
+    assert pc.next_start() == BAD and listed(fu) == [NEXT]
+
+
+def test_a_loaded_copy_of_the_version_left_goes_and_nothing_else(fu, monkeypatch, capsys):
+    """The daily update ran in the older version and loaded the newer one again. rpm-ostree's cleanup would remove 0.1.9 from the boot menu
+    too (review R-3); ostree drops only the loaded copy when 0.1.8 is put first."""
+    pc = on(fu, PC([dep(v("0.1.9"), BAD, staged=True, checksum="c" * 64), dep(v("0.1.9"), BAD), dep(v("0.1.8"), GOOD, booted=True)]))
+    ask(fu, monkeypatch, "y")
+    assert fu.main(["x", "back"]) == 0
+    assert "A copy of 0.1.9 that is loaded for the next start is removed" in capsys.readouterr().out
+    assert acted(pc) == [["ostree", "admin", "set-default", "2"]]
+    assert [(d["version"], d["checksum"]) for d in pc.deps] == [(v("0.1.8"), "a" * 64), (v("0.1.9"), "b" * 64)] and listed(fu) == [BAD]
+
+
+def test_a_loaded_copy_after_a_queued_rollback_never_takes_the_older_version_with_it(fu, monkeypatch, capsys):
+    """Review R-3: 0.1.8 starts next (a rollback, or back without a restart), 0.1.9 runs, and a copy of 0.1.9 is loaded. rpm-ostree's cleanup
+    would remove 0.1.8 as well, leaving only the bad version."""
+    pc = on(fu, PC([dep(v("0.1.9"), BAD, staged=True, checksum="c" * 64), dep(v("0.1.8"), GOOD), dep(v("0.1.9"), BAD, booted=True)]))
+    ask(fu, monkeypatch, "y")
+    assert fu.main(["x", "back"]) == 0
+    assert acted(pc) == [["ostree", "admin", "set-default", "1"]]
+    assert [d["version"] for d in pc.deps] == [v("0.1.8"), v("0.1.9")] and pc.next_start() == GOOD and listed(fu) == [BAD]
+
+
+def test_the_daily_update_after_back_without_a_restart_keeps_the_older_version(fu, monkeypatch):
+    """Review R-3, the updater's side: back in 0.1.9 without a restart, then an update on the rpm-ostree path loads a copy of 0.1.9 (new
+    layered packages). Removing it must not remove 0.1.8, which starts next."""
+    pc = on(fu, PC([dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)]))
+    ask(fu, monkeypatch, "y")
+    fu.main(["x", "back"])
+    assert fu.main(["x", "before", "uupd"]) == 0
+    pc.deps = [dep(v("0.1.9"), BAD, staged=True, checksum="c" * 64)] + pc.deps
+    assert fu.main(["x", "after", "uupd"]) == 0
+    assert [d["version"] for d in pc.deps] == [v("0.1.8"), v("0.1.9")] and pc.next_start() == GOOD
+    assert ["rpm-ostree", "cleanup", "--pending"] not in pc.calls
+
+
+@pytest.mark.parametrize("deps, says", [
+    ([dep(v("0.1.9"), BAD, booted=True)], "no other version in the boot menu"),
+    ([dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.9"), BAD, checksum="d" * 64)], "no other version in the boot menu"),
+    ([dep(v("0.1.9"), BAD, checksum="d" * 64), dep(v("0.1.9"), BAD, booted=True)], "The next start runs 0.1.9 with other packages or kernel parameters than now."),
+    ([dep(v("0.1.10"), NEXT, staged=True), dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)], "An update is loaded for the next start: 45.20261207-tgos.0.1.10"),
+    ([dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.9"), NEXT)], "cannot be told"),                 # two developer builds of one version
+    ([dep(v("0.1.9"), BAD, booted=True), dep("45.20261207", NEXT)], "cannot be told"),                # stock Bazzite in the boot menu
+    ([dep(v("0.1.9"), "", booted=True), dep(v("0.1.8"), GOOD)], "not a container image with a digest"),
+    ([dep(v("0.1.9"), BAD), dep(v("0.1.8"), GOOD)], "no running version"),
+])
+def test_back_changes_nothing_where_it_cannot_tell_what_to_do(fu, monkeypatch, capsys, deps, says):
+    pc = on(fu, PC(deps))
+    ask(fu, monkeypatch, "y")
+    assert fu.main(["x", "back"]) == 1
+    out = capsys.readouterr().out
+    assert says in out and "Nothing changed" in out, out
+    assert acted(pc) == [] and not fu.STATE.exists()
+
+
+def test_back_never_goes_to_a_version_that_is_skipped_itself(fu, monkeypatch, capsys):
+    pc = on(fu, PC([dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)]))
+    fu.save([{"digest": GOOD, "by": "user"}])
+    ask(fu, monkeypatch, "y")
+    assert fu.main(["x", "back"]) == 1
+    assert "is itself on this PC's list" in capsys.readouterr().out and acted(pc) == [] and pc.next_start() == BAD
+
+
+def test_back_waits_while_rpm_ostree_works(fu, monkeypatch, capsys):
+    """Review R-4: an update loaded while back-now runs would move the index that set-default takes. back refuses while rpm-ostree works,
+    and back-now reads the status again right before the call."""
+    pc = on(fu, PC([dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)]))
+    pc.busy = True
+    ask(fu, monkeypatch, "y")
+    assert fu.main(["x", "back"]) == 1 and "An update is running right now" in capsys.readouterr().out
+    keep = on(fu, PC([dep(v("0.1.8"), GOOD, booted=True), dep(v("0.1.9"), BAD)]))    # also where nothing would move: no question, no list
+    keep.busy = True
+    assert fu.main(["x", "back"]) == 1
+    out = capsys.readouterr().out
+    assert "An update is running right now" in out and "Keep" not in out
+    assert not fu.STATE.exists()
+    on(fu, pc)
+    pc.busy = False
+    real = pc.run
+    calls = {"n": 0}
+
+    def busy_on_the_second_look(cmd, timeout=120):
+        if cmd[:3] == ["rpm-ostree", "status", "--json"]:
+            calls["n"] += 1
+            pc.busy = calls["n"] >= 2
+        return real(cmd, timeout)
+    fu.run = busy_on_the_second_look
+    assert fu.main(["x", "back-now", BAD, "a" * 64]) == 1
+    assert "An update is running right now" in capsys.readouterr().out and acted(pc) == [] and not fu.STATE.exists()
+
+
+@pytest.mark.parametrize("answer", ["", "n", "no", "\x04"])
+def test_back_asks_first_and_a_no_changes_nothing(fu, monkeypatch, capsys, answer):
+    pc = on(fu, PC([dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)]))
+    ask(fu, monkeypatch, answer)
+    assert fu.main(["x", "back"]) == 1
+    assert capsys.readouterr().out.rstrip().endswith("Nothing changed.")
+    assert pc.next_start() == BAD and not fu.STATE.exists() and acted(pc) == []
+
+
+def test_a_closed_input_counts_as_no(fu, monkeypatch):
+    pc = on(fu, PC([dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)]))
+    monkeypatch.setattr(fu.os, "geteuid", lambda: 0)
+
+    def closed():
+        raise EOFError
+    monkeypatch.setattr("builtins.input", closed)
+    assert fu.main(["x", "back"]) == 1 and pc.next_start() == BAD and not fu.STATE.exists()
+
+
+def test_back_as_a_person_runs_the_root_part_through_pkexec_with_both_versions(fu, monkeypatch):
+    pc = on(fu, PC([dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)]))
+    ask(fu, monkeypatch, "y", root=False)
+    seen = []
+
+    def pkexec(cmd, env=None, check=False):
+        seen.append((cmd, env.get("SHELL")))
+        monkeypatch.setattr(fu.os, "geteuid", lambda: 0)   # what pkexec does after the password
+        return subprocess.CompletedProcess(cmd, fu.main(cmd[1:]))
+    monkeypatch.setattr(fu.subprocess, "run", pkexec)
+    assert fu.main(["x", "back"]) == 0
+    assert seen == [(["pkexec", "/usr/libexec/tgos/tgos-failed-updates", "back-now", BAD, "a" * 64], "/usr/bin/bash")]
+    assert pc.next_start() == GOOD and listed(fu) == [BAD]
+
+
+@pytest.mark.parametrize("rc, says", [(126, "the password window was closed"), (127, "pkexec could not get permission")])
+def test_a_refused_permission_is_said_plainly(fu, monkeypatch, capsys, rc, says):
+    pc = on(fu, PC([dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)]))
+    ask(fu, monkeypatch, "y", root=False)
+    monkeypatch.setattr(fu.subprocess, "run", lambda cmd, env=None, check=False: subprocess.CompletedProcess(cmd, rc))
+    assert fu.main(["x", "back"]) == rc
+    out = capsys.readouterr().out
+    assert f"Nothing changed: {says}" in out and pc.next_start() == BAD
+
+
+def test_the_root_part_needs_root_and_the_same_versions_as_the_question(fu, monkeypatch, capsys):
+    pc = on(fu, PC([dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)]))
+    monkeypatch.setattr(fu.os, "geteuid", lambda: 1000)
+    assert fu.main(["x", "back-now", BAD, "a" * 64]) == 2 and pc.calls == []
+    monkeypatch.setattr(fu.os, "geteuid", lambda: 0)
+    for args in ([NEXT, "a" * 64], [BAD, "c" * 64], [GOOD, "b" * 64]):     # another version left, or another one to start
+        assert fu.main(["x", "back-now", *args]) == 1
+        assert "changed since the question" in capsys.readouterr().out
+    assert pc.next_start() == BAD and not fu.STATE.exists()
+    assert fu.main(["x", "back-now", BAD, "a" * 64]) == 0 and pc.next_start() == GOOD
+
+
+@pytest.mark.parametrize("ostree", ["does nothing", "fails", "keeps the copy"])
+def test_a_set_default_that_does_not_take_is_not_called_done(fu, monkeypatch, capsys, ostree):
+    staged = ostree == "keeps the copy"
+    pc = on(fu, PC(([dep(v("0.1.9"), BAD, staged=True, checksum="c" * 64)] if staged else []) + [dep(v("0.1.9"), BAD), dep(v("0.1.8"), GOOD, booted=True)]))
+    real = pc.run
+
+    def broken(cmd, timeout=120):
+        if cmd[0] == "ostree":
+            if ostree == "fails":
+                raise subprocess.CalledProcessError(1, cmd)
+            if staged:                                      # moved, but the loaded copy is still there
+                pc.deps = [pc.deps[0], pc.deps[2], pc.deps[1]]
+            return ""
+        return real(cmd, timeout)
+    fu.run = broken
+    ask(fu, monkeypatch, "y")
+    assert fu.main(["x", "back"]) == 1
+    out = capsys.readouterr().out
+    assert ("could not change the order" in out) is (ostree == "fails") and "Done" not in out and not fu.STATE.exists(), out
+    assert ("could not be made the next start" in out) is (ostree != "fails"), out
+    assert ("The next start runs the loaded 45.20261207-tgos.0.1.9" if staged else "The next start runs 45.20261207-tgos.0.1.9") in out, out
+
+
+def test_the_older_version_is_put_first_by_its_own_entry(fu, monkeypatch):
+    """The running 0.1.8 and another entry of 0.1.8 with other kernel parameters: the running one goes first (by its commit, not by its
+    image)."""
+    pc = on(fu, PC([dep(v("0.1.9"), BAD), dep(v("0.1.8"), GOOD, checksum="d" * 64), dep(v("0.1.8"), GOOD, booted=True)]))
+    ask(fu, monkeypatch, "y")
+    assert fu.main(["x", "back"]) == 0
+    assert acted(pc) == [["ostree", "admin", "set-default", "2"]] and pc.deps[0]["booted"] is True
+
+
+def test_the_previous_version_is_found_behind_other_kernel_parameters(fu, monkeypatch):
+    pc = on(fu, PC([dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.9"), BAD, checksum="d" * 64), dep(v("0.1.8"), GOOD)]))
+    ask(fu, monkeypatch, "y")
+    assert fu.main(["x", "back"]) == 0
+    assert acted(pc) == [["ostree", "admin", "set-default", "2"]] and pc.next_start() == GOOD
+
+
+def test_a_listed_version_with_a_loaded_copy_is_not_already_done(fu, monkeypatch, capsys):
+    pc = on(fu, PC([dep(v("0.1.9"), BAD, staged=True, checksum="c" * 64), dep(v("0.1.8"), GOOD, booted=True), dep(v("0.1.9"), BAD)]))
+    fu.save([{"digest": BAD, "by": "user"}])
+    ask(fu, monkeypatch, "y")
+    assert fu.main(["x", "back"]) == 0
+    assert "Already done" not in capsys.readouterr().out and not any(d.get("staged") for d in pc.deps) and pc.next_start() == GOOD
+
+
+def test_a_list_that_cannot_be_written_is_said_plainly(fu, monkeypatch, capsys):
+    pc = on(fu, PC([dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)]))
+    ask(fu, monkeypatch, "y")
+
+    def full(entries):
+        raise OSError(28, "No space left on device")
+    monkeypatch.setattr(fu, "save", full)
+    assert fu.main(["x", "back"]) == 1
+    out = capsys.readouterr().out
+    assert "the list of skipped versions could not be written" in out and "ujust tgos-updates hold" in out and pc.next_start() == GOOD
+
+
+def test_a_version_left_by_choice_stays_skipped_when_started_once_from_the_boot_menu(fu, monkeypatch):
+    on(fu, PC([dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)]))
+    ask(fu, monkeypatch, "y")
+    fu.main(["x", "back"])
+    on(fu, PC([dep(v("0.1.8"), GOOD), dep(v("0.1.9"), BAD, booted=True)]))        # chosen once in the boot menu
+    fu.main(["x", "record"])
+    assert listed(fu) == [BAD]
+    assert any(p == 6 and "started from the boot menu; updates still skip it" in msg for p, msg in fu.logged)
+    on(fu, PC([dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)]))        # loaded again by hand, and it starts as the next start
+    fu.main(["x", "record"])
+    assert listed(fu) == []
+
+
+def test_a_version_greenboot_noted_comes_off_when_started_healthy_from_the_boot_menu(fu):
+    """D-036's rule for greenboot's own entries stays as it was: any healthy start ends the skip."""
+    on(fu, PC([dep(v("0.1.8"), GOOD, booted=True), dep(v("0.1.9"), BAD)], journal=BACK))
+    fu.main(["x", "record"])
+    on(fu, PC([dep(v("0.1.8"), GOOD), dep(v("0.1.9"), BAD, booted=True)]))
+    fu.main(["x", "record"])
+    assert listed(fu) == []
+
+
+def test_a_person_who_cannot_read_the_list_is_still_asked_and_sees_no_journal_words(fu, monkeypatch, capsys):
+    """/var/lib/tgos is 0700 once `tgos attest` made it. The person's part then cannot tell that the version is listed already; root's part
+    reads the list itself."""
+    pc = on(fu, PC([dep(v("0.1.8"), GOOD), dep(v("0.1.9"), BAD, booted=True)]))
+    fu.save([{"digest": BAD, "by": "user", "failed_at": "2026-12-15T10:00:00Z"}])
+    real = fu.STATE.read_text
+    as_person = {"on": True}
+
+    class Locked(type(fu.STATE)):
+        def read_text(self, *a, **k):
+            if as_person["on"]:
+                raise PermissionError(13, "Permission denied", str(self))
+            return real(*a, **k)
+    monkeypatch.setattr(fu, "STATE", Locked(fu.STATE))
+    ask(fu, monkeypatch, "y", root=False)
+
+    def pkexec(cmd, env=None, check=False):
+        as_person["on"] = False
+        monkeypatch.setattr(fu.os, "geteuid", lambda: 0)
+        return subprocess.CompletedProcess(cmd, fu.main(cmd[1:]))
+    monkeypatch.setattr(fu.subprocess, "run", pkexec)
+    assert fu.main(["x", "back"]) == 0
+    out = capsys.readouterr().out
+    assert "Keep 0.1.8 and skip 0.1.9? [y/N]" in out and "cannot be read" not in out and fu.logged == []
+    assert listed(fu) == [BAD] and pc.next_start() == GOOD
+
+
+
+# --- the second review (S-1 to S-8) ------------------------------------------------------------------------------------------------------------------------------------------------
+@pytest.mark.parametrize("unit", ["uupd.service", "uupd-manual.service", "bootc-fetch-apply-updates.service"])
+def test_back_waits_while_an_updater_runs_also_without_rpm_ostree(fu, monkeypatch, capsys, unit):
+    """Review S-1: bootc's update, the usual path, is no rpm-ostree transaction, but it holds ostree's lock; set-default would wait for it
+    and then use an index from before it."""
+    pc = on(fu, PC([dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)]))
+    pc.units = {unit}
+    ask(fu, monkeypatch, "y")
+    assert fu.main(["x", "back"]) == 1
+    assert "An update is running right now" in capsys.readouterr().out and acted(pc) == [] and not fu.STATE.exists()
+
+
+def test_the_second_look_plans_again_and_an_update_loaded_in_between_stops_it(fu, monkeypatch, capsys):
+    """Review S-1b: an update loaded between back-now's first and second look would be dropped by the move."""
+    pc = on(fu, PC([dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)]))
+    real = pc.run
+    looks = {"n": 0}
+
+    def loads_on_the_second_look(cmd, timeout=120):
+        if cmd[:3] == ["rpm-ostree", "status", "--json"]:
+            looks["n"] += 1
+            if looks["n"] == 2:
+                pc.update(NEXT, v("0.1.10"))
+        return real(cmd, timeout)
+    fu.run = loads_on_the_second_look
+    monkeypatch.setattr(fu.os, "geteuid", lambda: 0)
+    assert fu.main(["x", "back-now", BAD, "a" * 64]) == 1
+    assert "An update is loaded for the next start: 45.20261207-tgos.0.1.10" in capsys.readouterr().out
+    assert acted(pc) == [] and pc.next_start() == NEXT and not fu.STATE.exists()
+
+
+def test_the_older_entry_gone_between_the_two_looks_is_said_plainly(fu, monkeypatch, capsys):
+    """Review S-5 N2: no StopIteration for the person."""
+    pc = on(fu, PC([dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)]))
+    real = pc.run
+    looks = {"n": 0}
+
+    def gone_on_the_second_look(cmd, timeout=120):
+        if cmd[:3] == ["rpm-ostree", "status", "--json"]:
+            looks["n"] += 1
+            if looks["n"] == 2:
+                pc.deps = pc.deps[:1]
+        return real(cmd, timeout)
+    fu.run = gone_on_the_second_look
+    monkeypatch.setattr(fu.os, "geteuid", lambda: 0)
+    assert fu.main(["x", "back-now", BAD, "a" * 64]) == 1
+    out = capsys.readouterr().out
+    assert "no other version in the boot menu" in out and "StopIteration" not in out and acted(pc) == []
+
+
+def test_a_set_default_that_runs_out_of_time_is_said_with_what_starts_next(fu, monkeypatch, capsys):
+    """Review S-5 N3 and S-6."""
+    pc = on(fu, PC([dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)]))
+    real = pc.run
+
+    def slow(cmd, timeout=120):
+        if cmd[0] == "ostree":
+            raise subprocess.TimeoutExpired(cmd, timeout)
+        return real(cmd, timeout)
+    fu.run = slow
+    ask(fu, monkeypatch, "y")
+    assert fu.main(["x", "back"]) == 1
+    out = capsys.readouterr().out
+    assert "could not change the order of the boot menu (TimeoutExpired). The next start runs 45.20261207-tgos.0.1.9" in out
+    assert "back-now:" not in out and not fu.STATE.exists()
+
+
+def test_two_updaters_that_stop_together_do_not_undo_back(fu, monkeypatch):
+    """Review S-2: both `after` runs read the status before either acts. The cleanup did nothing the second time; the move would move
+    another entry. drop_loaded() reads the status itself, right before, and does nothing without a loaded update."""
+    pc = on(fu, PC([dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)]))
+    ask(fu, monkeypatch, "y")
+    fu.main(["x", "back"])
+    for unit in ("uupd", "uupd-manual"):
+        assert fu.main(["x", "before", unit]) == 0
+    pc.deps = [dep(v("0.1.9"), BAD, staged=True, checksum="c" * 64)] + pc.deps
+    snapshot = json.loads(json.dumps(pc.deps))
+    monkeypatch.setattr(fu, "settled", lambda: json.loads(json.dumps(snapshot)))
+    for unit in ("uupd", "uupd-manual"):
+        assert fu.main(["x", "after", unit]) == 0
+    assert [d["version"] for d in pc.deps] == [v("0.1.8"), v("0.1.9")] and pc.next_start() == GOOD
+
+
+@pytest.mark.parametrize("good_ref, bad_ref", [
+    ("ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:0.1.8", REF),            # a held version: no later version would come
+    (REF, "ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-dev:latest"),        # off the developer builds without a word
+    (REF, "ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-nvidia-open:stable"),  # the other image: its 0.1.9 has another digest
+], ids=["held", "dev", "nvidia"])
+def test_back_never_changes_the_address_updates_come_from(fu, monkeypatch, capsys, good_ref, bad_ref):
+    """Review S-3: going back to a deployment that follows another address changes what every later update loads."""
+    good, bad = dep(v("0.1.8"), GOOD), dep(v("0.1.9"), BAD, booted=True)
+    good["container-image-reference"], bad["container-image-reference"] = good_ref, bad_ref
+    pc = on(fu, PC([bad, good]))
+    ask(fu, monkeypatch, "y")
+    assert fu.main(["x", "back"]) == 1
+    out = capsys.readouterr().out
+    assert "The two versions follow different addresses" in out and "Nothing changed" in out and "Updates go on" not in out
+    assert acted(pc) == [] and not fu.STATE.exists()
+
+
+def test_a_person_s_skip_survives_an_update_that_could_not_be_checked_at_a_shutdown(fu, monkeypatch):
+    """Review S-4: on the bootc path a shutdown during the update can let the listed version start once more (KI-55). For a version that a
+    person left, a healthy start as the next start would end the skip; the note of the unchecked update keeps it."""
+    pc = on(fu, PC([dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)]))
+    ask(fu, monkeypatch, "y")
+    fu.main(["x", "back"])
+    restart(pc)
+    fu.main(["x", "record"])
+    assert fu.main(["x", "before", "uupd"]) == 0
+    pc.update(BAD, v("0.1.9"))                              # bootc loaded it, then the PC shuts down
+    pc.state, pc.service, pc.bootc = "stopping", False, False   # and bootc cannot tell either (E-173)
+    assert fu.main(["x", "after", "uupd"]) == 0
+    assert any("a version left with `ujust tgos-updates back` stays on the list" in msg for _, msg in fu.logged)
+    pc.state, pc.service = "running", True
+    restart(pc)                                             # ostree wrote it into the boot menu: 0.1.9 starts
+    fu.main(["x", "record"])
+    assert listed(fu) == [BAD] and any("could not be checked; updates still skip it" in msg for _, msg in fu.logged)
+    fu.main(["x", "record"])                                # the note is used once: a later start as the next start ends the skip as before
+    assert listed(fu) == []
+
+
+def test_back_goes_to_the_next_older_version_not_the_oldest(fu, monkeypatch):
+    """Review S-5 N1."""
+    pc = on(fu, PC([dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD), dep(v("0.1.7"), NEXT)]))
+    ask(fu, monkeypatch, "y")
+    assert fu.main(["x", "back"]) == 0
+    assert acted(pc) == [["ostree", "admin", "set-default", "1"]] and pc.next_start() == GOOD
+
+
+@pytest.mark.parametrize("other", ["45.20261207-tgos.0.1.8.1", "45.20261207-tgos.0.1.8-rc1", "45.20261207-TGOS.0.1.8"])
+def test_only_tgos_own_version_numbers_count(fu, monkeypatch, capsys, other):
+    """Review S-5 N4: a number that is not exactly TGOS's three parts cannot be compared."""
+    pc = on(fu, PC([dep(v("0.1.9"), BAD, booted=True), dep(other, GOOD)]))
+    ask(fu, monkeypatch, "y")
+    assert fu.main(["x", "back"]) == 1 and "cannot be told" in capsys.readouterr().out and acted(pc) == []
+
+
+def test_a_loaded_change_of_the_kept_version_is_not_called_an_update(fu, monkeypatch, capsys):
+    """Review S-7: after `ujust tgos-restore-parameters`, for example."""
+    pc = on(fu, PC([dep(v("0.1.8"), GOOD, staged=True, checksum="e" * 64), dep(v("0.1.8"), GOOD, booted=True), dep(v("0.1.9"), BAD)]))
+    ask(fu, monkeypatch, "y")
+    assert fu.main(["x", "back"]) == 1
+    out = capsys.readouterr().out
+    assert "A change of 0.1.8 is loaded for the next start" in out and "An update is loaded" not in out and acted(pc) == []
+
+
+def test_the_second_look_wants_the_same_plan(fu, monkeypatch, capsys):
+    """Between the looks the older version became the next start some other way (`hold`, for example): not what was asked, so nothing."""
+    pc = on(fu, PC([dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)]))
+    real = pc.run
+    looks = {"n": 0}
+
+    def reordered_on_the_second_look(cmd, timeout=120):
+        if cmd[:3] == ["rpm-ostree", "status", "--json"]:
+            looks["n"] += 1
+            if looks["n"] == 2:
+                pc.deps = [pc.deps[1], pc.deps[0]]
+        return real(cmd, timeout)
+    fu.run = reordered_on_the_second_look
+    monkeypatch.setattr(fu.os, "geteuid", lambda: 0)
+    assert fu.main(["x", "back-now", BAD, "a" * 64]) == 1
+    assert "changed since the question" in capsys.readouterr().out and acted(pc) == [] and not fu.STATE.exists()
+
+
+def test_one_after_at_a_time(fu, monkeypatch):
+    """Review S-2: `after` holds an exclusive lock while it looks and acts, so that the daily update and the updater app take turns."""
+    import fcntl
+    on(fu, PC([dep(v("0.1.8"), GOOD, booted=True), dep(v("0.1.9"), BAD)]))
+    fu.save([{"digest": BAD}])
+    held = []
+
+    def inside(unit, entries):
+        with open(fu.BEFORE / fu.LOCK, "w") as other:
+            try:
+                fcntl.flock(other, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                held.append(False)
+            except BlockingIOError:
+                held.append(True)
+        return 0
+    monkeypatch.setattr(fu, "after_locked", inside)
+    assert fu.main(["x", "after", "uupd"]) == 0 and held == [True]
+
+
+def test_an_updater_state_that_cannot_be_read_counts_as_running(fu, monkeypatch, capsys):
+    pc = on(fu, PC([dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)]))
+    real = pc.ask
+
+    def no_systemctl(cmd, timeout=10):
+        if cmd[:2] == ["systemctl", "is-active"]:
+            raise FileNotFoundError(2, "No such file or directory", "systemctl")
+        return real(cmd, timeout)
+    fu.ask = no_systemctl
+    ask(fu, monkeypatch, "y")
+    assert fu.main(["x", "back"]) == 1 and "An update is running right now" in capsys.readouterr().out and acted(pc) == []
+
+
+# --- the VM test of back (lab/updates-back-test.sh) ------------------------------------------------------------------------------------------------------------------------------
+LAB = REPO / "lab/updates-back-test.sh"
+LAB_VERSIONS = {"VA": v("0.1.8"), "VB": v("0.1.9"), "VC": v("0.1.10"), "SA": "0.1.8", "SB": "0.1.9", "SC": "0.1.10"}   # its versions, as the
+# stand-in's: older, newer, and the one that fails its health check (case 8)
+
+
+def lab_words(text: str) -> list[tuple[int, str, list[str], list[str]]]:
+    """What the VM test judges by the program's words: for each command whose output it keeps (`o=$(...)`) and then checks with lines
+    `prog "$o" "WORDS" "WHAT"`, its case, its kind (back or journal), those words, and the words that its lines `lacks "$o" ...` must not
+    find, with the stand-in's versions put in."""
+    found, case = [], None
+    for line in text.splitlines():
+        m = re.match(r'step "case (\d+):', line)
+        case = int(m[1]) if m else case
+        m = re.match(r"\s*o=\$\((\w+)", line)
+        if m:
+            found.append([case, m[1], [], []])
+        m = re.match(r'\s*(prog|lacks) "\$o" "((?:[^"\\]|\\.)*)" "', line)
+        if m:
+            assert case is not None and found, line
+            words = re.sub(r"\$\{?(VA|VB|VC|SA|SB|SC)\}?", lambda x: LAB_VERSIONS[x[1]], re.sub(r"\\(.)", r"\1", m[2]))
+            assert "$" not in words, line
+            found[-1][2 if m[1] == "prog" else 3].append(words)
+    return [(c, kind, ws, no) for c, kind, ws, no in found if ws]
+
+
+def from_the_menu(pc, digest):
+    """A start of the entry with DIGEST from the boot menu: it runs once, and the order of the boot menu stays."""
+    pc.deps = [dict(d, booted=d["container-image-reference-digest"] == digest) for d in pc.deps if not d.get("staged")]
+
+
+def run_the_lab_cases(fu, monkeypatch, capsys) -> list[tuple[int, str, str]]:
+    """The eight cases of lab/updates-back-test.sh, in its order, with the stand-in: (case, kind, what the program said) for each command of the
+    VM test that is judged by the program's words: what `back` printed, or what went into the journal since the last such look."""
+    said = []
+
+    def back(case, answer=None, root=True, rc=0):
+        if answer is not None:
+            ask(fu, monkeypatch, answer, root)
+        assert fu.main(["x", "back"]) == rc
+        said.append((case, "back", capsys.readouterr().out))
+
+    def journal(case, kind="journal"):
+        said.append((case, kind, "".join(msg + "\n" for _, msg in fu.logged)))
+
+    def since_now():
+        fu.logged.clear()
+        capsys.readouterr()
+    pc = on(fu, PC([dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)]))   # after its setup: the newer version runs
+    since_now()
+    back(1, "n", rc=1)                                          # 1: no; yes as the person over ssh (pkexec cannot ask: 127); yes as root; again
+    with monkeypatch.context() as m:
+        m.setattr(fu.subprocess, "run", lambda cmd, env=None, check=False: subprocess.CompletedProcess(cmd, 127))
+        back(1, "y", root=False, rc=127)
+    back(1, "y")
+    back(1)
+    restart(pc)
+    fu.main(["x", "record"])
+    pc.units = {"uupd.service"}                                 # 2: while the daily update runs; then it loads the newer version again
+    since_now()
+    back(2, rc=1)
+    pc.units = set()
+    daily_update(fu, pc, BAD, v("0.1.9"))
+    journal(2)
+    back(3)                                                     # 3: the older version runs and starts next
+    from_the_menu(pc, BAD)                                      # 4: the newer version, still skipped, from the boot menu
+    since_now()
+    fu.main(["x", "record"])
+    journal(4)
+    back(4)
+    restart(pc)
+    pc.update(BAD, v("0.1.9"))                                  # 5: sudo bootc upgrade, restart
+    restart(pc)
+    since_now()
+    fu.main(["x", "record"])
+    journal(5)
+    assert listed(fu) == []
+    from_the_menu(pc, GOOD)                                     # 6: the older version from the boot menu
+    fu.main(["x", "record"])
+    since_now()
+    back(6)
+    assert pc.next_start() == GOOD and by(fu) == [(BAD, "user")]
+    since_now()                                                 # 7: a shutdown while the daily update runs, after bootc loaded the newer
+    assert shutdown_after_bootc(fu, pc, BAD, v("0.1.9")) == 0  # version; rpm-ostree's service has ended (E-173)
+    journal(7, "journal_before")
+    restart(pc)
+    pc.state, pc.service = "running", True
+    fu.main(["x", "record"])
+    assert pc.next_start() == GOOD and by(fu) == [(BAD, "user")] and not fu.unchecked_file().exists()
+    daily_update(fu, pc, NEXT, v("0.1.10"))                    # 8: a third version, which fails its health check: loaded as usual,
+    assert pc.next_start() == NEXT                              # then greenboot goes back by itself (the older version starts next)
+    old, new = (next(d for d in pc.deps if d["container-image-reference-digest"] == x) for x in (GOOD, NEXT))
+    pc.deps, pc.journal = [dict(old, booted=True, staged=False), dict(new, booted=False, staged=False)], BACK
+    since_now()
+    fu.main(["x", "record"])
+    journal(8)
+    pc.journal = NORMAL
+    assert by(fu) == [(BAD, "user"), (NEXT, None)]
+    since_now()
+    assert daily_update(fu, pc, NEXT, v("0.1.10")) == 0         # assumed, as in case 2: bootc loads the second entry's image again
+    journal(8)
+    restart(pc)
+    assert pc.next_start() == GOOD and [d["container-image-reference-digest"] for d in pc.deps] == [GOOD, NEXT]
+    return said
+
+
+def test_the_vm_test_of_back_looks_for_what_the_program_says(fu, monkeypatch, capsys):
+    """lab/updates-back-test.sh judges a VM run by the program's words, each in the output of one command. Its cases run here with the stand-in,
+    command by command, so that a sentence that changes in the program, or a wrong one in the lab test, fails here and not hours later in
+    the lab (review of the lab test, L-5: matched per command, not per case)."""
+    want = lab_words(LAB.read_text())
+    assert sorted({c for c, *_ in want}) == [1, 2, 3, 4, 5, 6, 7, 8] and sum(len(no) for *_, no in want) == 3
+    said = run_the_lab_cases(fu, monkeypatch, capsys)
+    assert [(c, k) for c, k, *_ in want] == [(c, k) for c, k, _ in said]
+    missing = [(c, w, out) for (c, _, ws, _), (_, _, out) in zip(want, said) for w in ws if w not in out]
+    unwanted = [(c, w, out) for (c, _, _, no), (_, _, out) in zip(want, said) for w in no if w in out]
+    assert missing == [] and unwanted == []
+
+
+def test_the_vm_test_of_back_is_bash_and_ends_in_a_result():
+    text = LAB.read_text()
+    assert subprocess.run(["bash", "-n", str(LAB)], capture_output=True, text=True).returncode == 0
+    head = "\n".join(text.splitlines()[2:5])                  # say how often it ran, and where its results are
+    assert "ran twice in the lab" in head and "evidence/fixes/updates-back/README.md" in head and "evidence/fixes/updates-back/e201/README.md" in head
+    assert 'echo "RESULT: FAIL"' in text and 'echo "RESULT: PASS' in text and '"$OUT"' in text
+    assert 'podman run --rm --network=none --entrypoint /usr/bin/grep "$IMAGE" -q back-now "$P"' in text   # an image without back is refused

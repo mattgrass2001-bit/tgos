@@ -1,0 +1,25 @@
+[Unit]
+Description=TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)
+Documentation=file:///usr/share/doc/tgos/image-README.md
+# Static unit, started by tgos-verity-migrate.timer two minutes into every start, General or protected, and by
+# tgos-verity-migrate.path when an update is loaded; it does nothing once every deployment is marked (D-214). Not part of
+# the start itself (E-263): the first run reads every file of the repository, and while it ran during the start, greenboot's
+# check and tuned timed out on bootc calls that waited for ostree's sysroot lock (E-231 step 8b, VIRTUAL). The objects now
+# get fs-verity without that lock; only post-copy's short last part holds it.
+ConditionPathExists=/run/ostree-booted
+After=local-fs.target boot-complete.target greenboot-healthcheck.service tuned.service tuned-ppd.service
+
+[Service]
+# No CapabilityBoundingSet= here: the kernel switches fs-verity on only for a caller that may write the file (MAY_WRITE), and the
+# objects are 0444/0555, so without CAP_DAC_OVERRIDE every object answers EPERM and the walk stops (release thread's review).
+Type=exec
+ExecStart=/usr/libexec/tgos/tgos-verity-migrate
+Nice=19
+IOSchedulingClass=idle
+# The first run reads the whole repository; the page cache it fills (most of 2.4 GB in E-231 step 8b) is reclaimed from this
+# unit first, not from a running game's.
+MemoryHigh=512M
+PrivateNetwork=yes
+PrivateTmp=yes
+ProtectHome=yes
+NoNewPrivileges=yes

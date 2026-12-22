@@ -1,0 +1,66 @@
+FFFFFFF..F..........................................                     [100%]
+=================================== FAILURES ===================================
+E   AssertionError: {'MB-2': ('pass', '3 boot applications measured; boot loader: grub. Boot path: shim (PCR 4 #31) -> Fedora 45 grub2-efi-x64 2.12-81.fc45 (#3')}
+    assert {'MB-2': 'pass'} == {}
+      
+      Left contains 1 more item:
+      {'MB-2': 'pass'}
+      Use -v to get more diff
+evidence/fixes/firmware-log-gap/review/test_review_firmware_log_gap.py:124: AssertionError: {'MB-2': ('pass', '3 boot applications measured; boot loader: grub. Boot path: shim (PCR 4 #31) -> Fedora 45 grub2-efi-x64 2.12-81.fc45 (#3')}
+E   AssertionError: {'MB-2': ('pass', '3 boot applications measured; boot loader: grub. Boot path: shim (PCR 4 #31) -> Fedora 45 grub2-efi...re Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsof')}
+    assert {'MB-2': 'pas...'K-1': 'pass'} == {}
+      
+      Left contains 2 more items:
+      {'K-1': 'pass', 'MB-2': 'pass'}
+      Use -v to get more diff
+evidence/fixes/firmware-log-gap/review/test_review_firmware_log_gap.py:124: AssertionError: {'MB-2': ('pass', '3 boot applications measured; boot loader: grub. Boot path: shim (PCR 4 #31) -> Fedora 45 grub2-efi...re Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsof')}
+E   AssertionError: {'MB-2': ('pass', '3 boot applications measured; boot loader: grub. Boot path: shim (PCR 4 #31) -> Fedora 45 grub2-efi-x64 2.12-81.fc45 (#3')}
+    assert {'MB-2': 'pass'} == {}
+      
+      Left contains 1 more item:
+      {'MB-2': 'pass'}
+      Use -v to get more diff
+evidence/fixes/firmware-log-gap/review/test_review_firmware_log_gap.py:124: AssertionError: {'MB-2': ('pass', '3 boot applications measured; boot loader: grub. Boot path: shim (PCR 4 #31) -> Fedora 45 grub2-efi-x64 2.12-81.fc45 (#3')}
+E   AssertionError: {'MB-2': ('pass', '3 boot applications measured; boot loader: grub. Boot path: shim (PCR 4 #31) -> Fedora 45 grub2-efi-x64 2.12-81.fc45 (#3')}
+    assert {'MB-2': 'pass'} == {}
+      
+      Left contains 1 more item:
+      {'MB-2': 'pass'}
+      Use -v to get more diff
+evidence/fixes/firmware-log-gap/review/test_review_firmware_log_gap.py:136: AssertionError: {'MB-2': ('pass', '3 boot applications measured; boot loader: grub. Boot path: shim (PCR 4 #31) -> Fedora 45 grub2-efi-x64 2.12-81.fc45 (#3')}
+E   AssertionError: {'MB-2': ('pass', '3 boot applications measured; boot loader: grub. Boot path: shim (PCR 4 #31) -> Fedora 45 grub2-efi...re Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsof')}
+    assert {'MB-2': 'pas...'K-1': 'pass'} == {}
+      
+      Left contains 2 more items:
+      {'K-1': 'pass', 'MB-2': 'pass'}
+      Use -v to get more diff
+evidence/fixes/firmware-log-gap/review/test_review_firmware_log_gap.py:136: AssertionError: {'MB-2': ('pass', '3 boot applications measured; boot loader: grub. Boot path: shim (PCR 4 #31) -> Fedora 45 grub2-efi...re Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsof')}
+E   AssertionError: {'MB-2': ('pass', '3 boot applications measured; boot loader: grub. Boot path: shim (PCR 4 #31) -> Fedora 45 grub2-efi-x64 2.12-81.fc45 (#3')}
+    assert {'MB-2': 'pass'} == {}
+      
+      Left contains 1 more item:
+      {'MB-2': 'pass'}
+      Use -v to get more diff
+evidence/fixes/firmware-log-gap/review/test_review_firmware_log_gap.py:136: AssertionError: {'MB-2': ('pass', '3 boot applications measured; boot loader: grub. Boot path: shim (PCR 4 #31) -> Fedora 45 grub2-efi-x64 2.12-81.fc45 (#3')}
+E   AssertionError: ["this is the firmware's log", 'That is a firmware bug', 'so nothing was extended after the kernel started', 'restarting does not help']
+    assert ["this is the...oes not help'] == []
+      
+      Left contains 4 more items, first extra item: "this is the firmware's log"
+      Use -v to get more diff
+evidence/fixes/firmware-log-gap/review/test_review_firmware_log_gap.py:151: AssertionError: ["this is the firmware's log", 'That is a firmware bug', 'so nothing was extended after the kernel started', 'restarting does not help']
+E   AssertionError: BootSeal.replayed_pcr0_9 holds H(TPM PCR 0-9), not the replay, when the seal is checked against the TPM
+    assert 'cd73e9a2ab7e...433daaaeeccd6' == 'baaa77148b31...b823bf6d8ecd3'
+      
+      - baaa77148b315378d36ed792fa22b619bd98d563bc7f64d17dab823bf6d8ecd3
+      + cd73e9a2ab7ef35eaffb1119e3194d0407b45a41b115e9f5c0c433daaaeeccd6
+evidence/fixes/firmware-log-gap/review/test_review_firmware_log_gap.py:193: AssertionError: BootSeal.replayed_pcr0_9 holds H(TPM PCR 0-9), not the replay, when the seal is checked against the TPM
+=========================== short test summary info ============================
+FAILED evidence/fixes/firmware-log-gap/review/test_review_firmware_log_gap.py::test_rg1_remote_a_failure_in_an_unread_pcr_cannot_be_stripped_into_a_pass[error separator in PCR 5]
+FAILED evidence/fixes/firmware-log-gap/review/test_review_firmware_log_gap.py::test_rg1_remote_a_failure_in_an_unread_pcr_cannot_be_stripped_into_a_pass[second separator in PCR 5]
+FAILED evidence/fixes/firmware-log-gap/review/test_review_firmware_log_gap.py::test_rg1_remote_a_failure_in_an_unread_pcr_cannot_be_stripped_into_a_pass[PCR 5 event text contradicts its digest]
+FAILED evidence/fixes/firmware-log-gap/review/test_review_firmware_log_gap.py::test_rg1_local_a_failure_in_an_unread_pcr_cannot_be_left_out_into_a_pass[error separator in PCR 5]
+FAILED evidence/fixes/firmware-log-gap/review/test_review_firmware_log_gap.py::test_rg1_local_a_failure_in_an_unread_pcr_cannot_be_left_out_into_a_pass[second separator in PCR 5]
+FAILED evidence/fixes/firmware-log-gap/review/test_review_firmware_log_gap.py::test_rg1_local_a_failure_in_an_unread_pcr_cannot_be_left_out_into_a_pass[PCR 5 event text contradicts its digest]
+FAILED evidence/fixes/firmware-log-gap/review/test_review_firmware_log_gap.py::test_rg2_remote_mb1_does_not_blame_the_firmware_for_what_the_attester_left_out
+FAILED evidence/fixes/firmware-log-gap/review/test_review_firmware_log_gap.py::test_rg4_the_seal_field_replayed_pcr0_9_is_the_replay
+8 failed, 44 passed in 9.79s

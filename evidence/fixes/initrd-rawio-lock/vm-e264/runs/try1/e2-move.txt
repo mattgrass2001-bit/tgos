@@ -1,0 +1,4 @@
+/boot: /dev/vda3
+the object: /sysroot/ostree/repo/objects/00/f2b218a9c9ba09ece7947e43f655b3689c5c480ac189037daef19aa93dcf96.file
+-rwxr-xr-x. 3 root root 192048 Jan  1  1970 /sysroot/ostree/lab-e-systemd.file
+moved

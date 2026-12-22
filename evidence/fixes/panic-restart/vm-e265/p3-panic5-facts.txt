@@ -1,0 +1,7 @@
+panic=5
+kernel.panic: 5
+ls: cannot access '/run/tgos-panic-restart': No such file or directory
+[    1.648409] tgos systemd[1]: tgos-panic-restart.service - TGOS: a kernel panic restarts the PC until this start's health check has passed (D-130) skipped, unmet condition check ConditionKernelCommandLine=!panic
+[   12.507573] tgos systemd[1]: tgos-panic-restart-end.service - TGOS: a kernel panic stops the PC again once this start's health check has passed (D-130) skipped, unmet condition check ConditionPathExists=/run/tgos-panic-restart
+ActiveState=inactive
+ConditionResult=no

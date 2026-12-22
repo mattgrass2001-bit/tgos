@@ -1,0 +1,6 @@
+PASS   : KWin::XwaylandServerRestartTest::initTestCase()
+FAIL!  : KWin::XwaylandServerRestartTest::testRestart() 'frameRenderedSpy.wait()' returned FALSE. ()
+   Loc: [autotests/integration/xwaylandserver_restart_test.cpp(100)]
+PASS   : KWin::XwaylandServerRestartTest::cleanupTestCase()
+Totals: 2 passed, 1 failed, 0 skipped, 0 blacklisted, 5051ms
+exit 1

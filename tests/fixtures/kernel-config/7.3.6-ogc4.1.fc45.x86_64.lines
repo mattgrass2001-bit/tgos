@@ -1,0 +1,22 @@
+# The lines of a kernel's config that bootfiles.kernel_config_problems() reads (D-125, E-254; D-126, E-255), in file order,
+# kept from usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/config of the 0.1.8 images and of the bases in lab/bases.sh (one
+# file, SHA-256 c81f25ce06d2f142d20932c71a1eaa943b707181024c14b63a8e2be145f0d3f4, 303749 bytes; evidence/fixes/ki150/gate/). Other lines are left out.
+CONFIG_BPF_LSM=y
+CONFIG_IKCONFIG=y
+CONFIG_BLK_DEV_INITRD=y
+CONFIG_INITRAMFS_SOURCE=""
+CONFIG_BOOT_CONFIG=y
+# CONFIG_BOOT_CONFIG_FORCE is not set
+# CONFIG_BOOT_CONFIG_EMBED is not set
+CONFIG_X86_64=y
+CONFIG_RANDOMIZE_BASE=y
+# CONFIG_CMDLINE_BOOL is not set
+CONFIG_MODULE_SIG=y
+# CONFIG_CMDLINE_PARTITION is not set
+CONFIG_AMD_IOMMU=y
+CONFIG_INTEL_IOMMU=y
+CONFIG_SYSCTL=y
+CONFIG_SECURITY_LOCKDOWN_LSM=y
+CONFIG_SECURITY_LOCKDOWN_LSM_EARLY=y
+CONFIG_IMA_DEFAULT_HASH="sha256"
+CONFIG_CMDLINE_KUNIT_TEST=m

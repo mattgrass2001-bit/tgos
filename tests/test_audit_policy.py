@@ -1,10 +1,13 @@
 """The policy findings of the audit of 2026-12-15 (evidence/audit-2026-12-15/README.md): SB-1, SB-2, SB-3, SB-4, LOG-1 and
 CMD-3. The fixes and their record: evidence/audit-2026-12-15/fixes/policy.md.
 
-Most tests rebuild the genuine VIRTUAL vector tests/vectors/tgos-dev-protected (OVMF + swtpm) with one changed event, keep
+Most tests rebuild a genuine VIRTUAL protected vector (OVMF + swtpm) with one changed event, keep
 every event's data bound to its digest, and run the real evaluate() as `tgos status` runs it (the log and the MOK lists
 bound, the IMA seal ok) and the real Verifier (quote ok, IMA seal ok). Every test fails on the code before the fix, except
 the ones whose docstring starts with "Control", which check an attack's premise or that an honest input keeps its result.
+The vector is tests/vectors/tgos-dev-protected (TGOS 0.1.1) and, review RV18-5, tests/vectors/tgos-0.1.8-protected (TGOS
+0.1.8): the `vector` fixture points this module's PROT, VECTOR, GENUINE and GENUINE_MOKLIST at one of them, so every test that
+uses the vector runs on both (ids 0.1.1 and 0.1.8). The tests of parsers, the allowlists and the verdict arithmetic do not.
 Ported from the auditors' proof tests in evidence/audit-2026-12-15/proof-tests/ (measured/, eventlog/, checks/ CMD-3).
 
 The last part holds the independent reviewer's tests (evidence/audit-2026-12-15/review/policy/): test_rp1_* and test_rp2_*
@@ -15,6 +18,7 @@ from __future__ import annotations
 import json
 import shutil
 import struct
+import sys
 import uuid
 from pathlib import Path
 
@@ -34,10 +38,11 @@ from tgos.tpm import ekcert
 from tgos.verifier.service import Verifier
 
 ROOT = Path(__file__).resolve().parents[1]
-PROT = "tgos-dev-protected"
+PROT = "tgos-dev-protected"              # the names PROT, VECTOR, GENUINE and GENUINE_MOKLIST are re-pointed by the `vector` fixture
 VECTOR = ROOT / "tests" / "vectors" / PROT               # the genuine files, never changed here
 GENUINE = (VECTOR / "eventlog.bin").read_bytes()
 GENUINE_MOKLIST = (VECTOR / "mok" / "MokListRT").read_bytes()
+VECTORS = [pytest.param(PROT, id="0.1.1"), pytest.param(B.PROT_018, id="0.1.8")]
 KEYS = ROOT / "data" / "wellknown-keys"
 WK = S.WK
 FEDORA_SHIM = "9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f"   # Fedora 45 shim-x64 16.1-7 (the vector's)
@@ -48,8 +53,10 @@ EV_SPDM_POLICY, EV_SPDM_AUTHORITY = tcg.EV_EFI_SPDM_DEVICE_POLICY, tcg.EV_EFI_SP
 
 
 # --- helpers ------------------------------------------------------------------------------------------------------------
-def local(log: bytes, moklist: bytes = GENUINE_MOKLIST) -> dict[str, Check]:
-    """evaluate() as `tgos status` runs it: the log bound to the TPM, the MOK lists bound to PCR 14, the IMA seal ok."""
+def local(log: bytes, moklist: bytes | None = None) -> dict[str, Check]:
+    """evaluate() as `tgos status` runs it: the log bound to the TPM, the MOK lists bound to PCR 14, the IMA seal ok.
+    (Default arguments here are None, not GENUINE*: those names change per vector, and a default is fixed at import.)"""
+    moklist = GENUINE_MOKLIST if moklist is None else moklist
     mb = B.interp(log)
     mv = {n: (VECTOR / "mok" / n).read_bytes() for n in S.MOK_NAMES} | {"MokListRT": moklist}
     ctx = EvalContext(mode="local", log_bound=True, mok_binding=measured.bind_mok_variables(mb, mv), mok_variables=mv,
@@ -57,8 +64,20 @@ def local(log: bytes, moklist: bytes = GENUINE_MOKLIST) -> dict[str, Check]:
     return {c.id: c for c in evaluate(mb, RuntimeState(), WK, ctx)}
 
 
+@pytest.fixture(params=VECTORS)
+def vector(request, monkeypatch):
+    """Run the test on one genuine protected vector: this module's names for it point there for the test."""
+    name = request.param
+    here = sys.modules[__name__]
+    monkeypatch.setattr(here, "PROT", name)
+    monkeypatch.setattr(here, "VECTOR", ROOT / "tests" / "vectors" / name)
+    monkeypatch.setattr(here, "GENUINE", (ROOT / "tests" / "vectors" / name / "eventlog.bin").read_bytes())
+    monkeypatch.setattr(here, "GENUINE_MOKLIST", (ROOT / "tests" / "vectors" / name / "mok" / "MokListRT").read_bytes())
+    return name
+
+
 @pytest.fixture
-def vfy(tmp_path, monkeypatch):
+def vfy(tmp_path, monkeypatch, vector):
     """The real Verifier, and a copy of the vector whose MokListRT a test may change (test_ima_seal reads its VEC)."""
     shutil.copytree(VECTOR, tmp_path / "vectors" / PROT)
     monkeypatch.setattr(S, "VEC", tmp_path / "vectors")
@@ -68,8 +87,9 @@ def vfy(tmp_path, monkeypatch):
     return tpm, Verifier(trust, WK, tmp_path / "state")
 
 
-def remote(vfy, log: bytes, moklist: bytes = GENUINE_MOKLIST) -> tuple[dict[str, dict], str, dict]:
+def remote(vfy, log: bytes, moklist: bytes | None = None) -> tuple[dict[str, dict], str, dict]:
     """The real Verifier on this boot: (checks by id, verdict state, the signed result)."""
+    moklist = GENUINE_MOKLIST if moklist is None else moklist
     (S.VEC / PROT / "mok" / "MokListRT").write_bytes(moklist)
     res = B.honest(vfy, PROT, log)
     return S.by_id(res), S.state(res), res
@@ -84,8 +104,9 @@ def mok_measurement() -> tcg.Event:
     return next(e for e in tcg.parse(GENUINE).by_pcr(14) if e.data == b"MokList\x00")
 
 
-def with_moklist(moklist: bytes, log: bytes = GENUINE) -> bytes:
-    """`log` with shim's PCR 14 MokList measurement of `moklist` (what shim measured on that boot)."""
+def with_moklist(moklist: bytes, log: bytes | None = None) -> bytes:
+    """`log` (default: the genuine log) with shim's PCR 14 MokList measurement of `moklist` (what shim measured on that boot)."""
+    log = GENUINE if log is None else log
     mok = mok_measurement()
     return S.rewrite(log, replace={mok.index: S.tcg_event(14, mok.type, mok.data, moklist)})
 
@@ -126,6 +147,13 @@ def counted_entries(monkeypatch) -> list[int]:
     return built
 
 
+# E-235 (D-117): interpret() reads the platform key, and the genuine log's PK holds one entry. E-472 (KI-260): it reads db
+# too, for SB-5, and the genuine logs' db holds five (Microsoft's two certificates of 2011 and three of 2023). A count above
+# this means that entries of the huge list were built.
+PK_ENTRIES, DB_ENTRIES = 1, 5
+READ_ENTRIES = PK_ENTRIES + DB_ENTRIES
+
+
 def minimal_entries(n: int, lists: int = 1) -> bytes:
     """`lists` EFI_SIGNATURE_LISTs of type X.509 that hold `n` entries in all, each entry only an owner GUID (16 bytes,
     the smallest SignatureSize the parser accepts)."""
@@ -135,6 +163,7 @@ def minimal_entries(n: int, lists: int = 1) -> bytes:
 
 
 # === SB-1: a PCR 7 event whose logged type was changed hides an authority from SB-2 ======================================
+@pytest.mark.usefixtures("vector")
 def test_control_the_owners_own_kernel_key_fails_sb2_under_its_genuine_type():
     """Control (passes before the fix too): logged as what it is, the owner's own key fails SB-2 and is named."""
     c = local(*own_key_boot(tcg.EV_EFI_VARIABLE_AUTHORITY))
@@ -143,6 +172,7 @@ def test_control_the_owners_own_kernel_key_fails_sb2_under_its_genuine_type():
 
 @pytest.mark.parametrize("etype", [tcg.EV_EFI_VARIABLE_DRIVER_CONFIG, tcg.EV_SEPARATOR],
                          ids=["as-configuration-after-the-separator", "as-second-separator"])
+@pytest.mark.usefixtures("vector")
 def test_sb1_an_authority_relabelled_as_configuration_or_separator_fails_sb2(etype):
     c = local(*own_key_boot(etype))
     idx = G.kernel_authority(GENUINE).index
@@ -153,6 +183,7 @@ def test_sb1_an_authority_relabelled_as_configuration_or_separator_fails_sb2(ety
 
 @pytest.mark.parametrize("etype", [tcg.EV_EFI_VARIABLE_DRIVER_CONFIG, tcg.EV_SEPARATOR],
                          ids=["as-configuration-after-the-separator", "as-second-separator"])
+@pytest.mark.usefixtures("vector")
 def test_sb1_the_real_verifier_signs_an_sb2_failure_for_a_relabelled_authority(vfy, etype):
     checks, state, _ = remote(vfy, *own_key_boot(etype))
     assert state == "not_met"
@@ -160,6 +191,7 @@ def test_sb1_the_real_verifier_signs_an_sb2_failure_for_a_relabelled_authority(v
 
 
 @pytest.mark.parametrize("etype", [tcg.EV_EFI_ACTION, tcg.EV_SEPARATOR], ids=["control-genuine-action", "as-separator"])
+@pytest.mark.usefixtures("vector")
 def test_sb1_firmware_debug_mode_relabelled_as_a_separator_fails_sb2(etype):
     """Firmware in debug mode measures EV_EFI_ACTION 'UEFI Debug Mode' first into PCR 7. Under its own type SB-2 fails
     (control, passes before the fix too); relabelled as EV_SEPARATOR (its data still hashes to its digest) it did not."""
@@ -171,6 +203,7 @@ def test_sb1_firmware_debug_mode_relabelled_as_a_separator_fails_sb2(etype):
 
 @pytest.mark.parametrize("etype", [tcg.EV_EFI_VARIABLE_AUTHORITY, tcg.EV_EFI_VARIABLE_DRIVER_CONFIG],
                          ids=["control-genuine-authority", "as-duplicate-configuration"])
+@pytest.mark.usefixtures("vector")
 def test_sb1_an_authority_before_the_separator_relabelled_as_a_duplicate_db_configuration_fails_sb2(etype):
     """A firmware 'db' authority logged before the PCR 7 separator (an option ROM verified during boot device selection)
     by a key that is not well-known. Under its own type SB-2 fails (control); relabelled as a second 'db' configuration
@@ -185,6 +218,7 @@ def test_sb1_an_authority_before_the_separator_relabelled_as_a_duplicate_db_conf
 
 
 @pytest.mark.parametrize("etype", [EV_SPDM_AUTHORITY, EV_SPDM_POLICY], ids=["control-genuine-authority", "as-late-policy"])
+@pytest.mark.usefixtures("vector")
 def test_sb1_a_device_authority_relabelled_as_a_late_device_policy_is_not_hidden(etype):
     """An SPDM device authority for 'devdb' after the separator: under its own type SB-2 names it with a WARN (control).
     Relabelled as a device policy (which firmware measures before the separator) it was skipped, and SB-2 passed without
@@ -215,6 +249,7 @@ MS_OWNER = uefi.guid_bytes(uefi.MICROSOFT_OWNER_GUID)
 
 
 @pytest.mark.parametrize("key_id", ["microsoft-uefi-ca-2011", "microsoft-uefi-ca-2023", "microsoft-option-rom-uefi-ca-2023"])
+@pytest.mark.usefixtures("vector")
 def test_sb2_k1_fails_when_shim_verified_the_kernel_with_a_firmware_db_ca(key_id):
     """Microsoft's UEFI CAs sign shims and third-party UEFI programs, the Option ROM CA signs option ROMs: none of them
     signs a Linux kernel. After shim's SbatLevel only a shim vendor certificate, a MOK or a kernel signer may verify."""
@@ -224,6 +259,7 @@ def test_sb2_k1_fails_when_shim_verified_the_kernel_with_a_firmware_db_ca(key_id
     assert name in c["K-1"].detail and "after shim" in c["K-1"].detail, c["K-1"].detail
 
 
+@pytest.mark.usefixtures("vector")
 def test_sb2_the_real_verifier_gives_not_met_for_a_kernel_verified_by_microsofts_uefi_ca(vfy):
     """The firmware's own 'db' authority event data, logged again by shim for the kernel (the auditors' case)."""
     log = kernel_verified_by(firmware_db_authority().decoded.data)
@@ -231,6 +267,7 @@ def test_sb2_the_real_verifier_gives_not_met_for_a_kernel_verified_by_microsofts
     assert checks["K-1"]["status"] == FAIL and state == "not_met", (state, checks["K-1"]["detail"])
 
 
+@pytest.mark.usefixtures("vector")
 def test_sb2_the_real_verifier_gives_not_met_for_a_kernel_verified_by_the_option_rom_ca(vfy):
     """Before the fix this gave met_on_virtual_tpm: SB-2 only warned about an option-ROM authority, K-1 ignored it."""
     checks, state, _ = remote(vfy, kernel_verified_by(MS_OWNER + wk_der("microsoft-option-rom-uefi-ca-2023")))
@@ -251,12 +288,14 @@ def trailing_bytes_boot() -> tuple[bytes, bytes]:
     return with_moklist(moklist), moklist
 
 
+@pytest.mark.usefixtures("vector")
 def test_sb3_a_bound_moklist_with_trailing_bytes_fails_sb3_with_the_reason():
     c = local(*trailing_bytes_boot())
     assert c["SB-3"].status == FAIL, c["SB-3"].detail
     assert "truncated EFI_SIGNATURE_LIST header" in c["SB-3"].detail, c["SB-3"].detail
 
 
+@pytest.mark.usefixtures("vector")
 def test_sb3_the_real_verifier_signs_not_met_for_a_bound_moklist_it_cannot_read(vfy):
     checks, state, _ = remote(vfy, *trailing_bytes_boot())
     assert checks["SB-3"]["status"] == FAIL and state == "not_met", (state, checks["SB-3"]["detail"])
@@ -274,6 +313,7 @@ def leaf_enrolled(shim: str | None = None) -> tuple[bytes, bytes]:
     return log, moklist
 
 
+@pytest.mark.usefixtures("vector")
 def test_sb4_a_vendor_db_leaf_that_the_shim_that_ran_does_not_carry_fails_sb3():
     c = local(*leaf_enrolled())
     assert c["SB-3"].status == FAIL, c["SB-3"].detail
@@ -281,11 +321,13 @@ def test_sb4_a_vendor_db_leaf_that_the_shim_that_ran_does_not_carry_fails_sb3():
     assert "shim built-in vendor_db entry" not in c["SB-3"].detail
 
 
+@pytest.mark.usefixtures("vector")
 def test_sb4_the_real_verifier_names_the_enrolled_vendor_db_leaf(vfy):
     checks, state, _ = remote(vfy, *leaf_enrolled())
     assert checks["SB-3"]["status"] == FAIL and state == "not_met", checks["SB-3"]["detail"]
 
 
+@pytest.mark.usefixtures("vector")
 def test_control_the_shim_that_carries_the_leaf_mirrors_it_and_sb3_accepts_it():
     """Control (passes before the fix too): AlmaLinux's shim carries the leaf in its vendor_db and mirrors it into
     MokListRT (shim mok.c, THEORETICAL), so with that shim first in PCR 4 the leaf is not a user's MOK."""
@@ -295,6 +337,7 @@ def test_control_the_shim_that_carries_the_leaf_mirrors_it_and_sb3_accepts_it():
 
 
 @pytest.mark.parametrize("case", ["first application not an allowlisted shim", "no vendor certificates recorded"])
+@pytest.mark.usefixtures("vector")
 def test_sb4_without_data_that_ties_the_leaf_to_the_shim_that_ran_sb3_fails_closed(tmp_path, case):
     wk = WK
     if case.startswith("first"):
@@ -354,6 +397,7 @@ def test_log1_the_parser_reads_at_most_4096_entries_and_builds_none_beyond(monke
         assert built[0] == 0
 
 
+@pytest.mark.usefixtures("vector")
 def test_log1_the_real_verifier_answers_a_huge_bound_moklist_with_a_short_signed_failure(vfy, monkeypatch):
     _, genuine_state, genuine = remote(vfy, GENUINE)
     assert genuine_state == "met_on_virtual_tpm"
@@ -363,10 +407,11 @@ def test_log1_the_real_verifier_answers_a_huge_bound_moklist_with_a_short_signed
     sb3 = checks["SB-3"]
     assert sb3["status"] == FAIL and state == "not_met"
     assert "100000 entries in MokListRT" in sb3["detail"] and len(sb3["detail"]) < 1024, sb3["detail"][:300]
-    assert built[0] == 0
+    assert built[0] == READ_ENTRIES
     assert len(json.dumps(res)) < len(json.dumps(genuine)) + 4096
 
 
+@pytest.mark.usefixtures("vector")
 def test_log1_the_sb3_listing_names_the_first_32_entries_and_counts_the_rest():
     fedora = wk_der("fedora-secure-boot-ca-20200709")
     known = GENUINE_MOKLIST + G.esl(G.SHIM_OWNER, fedora) * 100
@@ -380,12 +425,13 @@ def test_log1_the_sb3_listing_names_the_first_32_entries_and_counts_the_rest():
     assert len(c["SB-3"].evidence["not_well_known"]) == 32 and c["SB-3"].evidence["not_well_known_count"] == 100
 
 
+@pytest.mark.usefixtures("vector")
 def test_log1_a_huge_devdb_policy_is_counted_without_building_its_entries(monkeypatch):
     built = counted_entries(monkeypatch)
     event = S.tcg_event(7, EV_SPDM_POLICY, B.var_data(DEVDB_GUID, "devdb", minimal_entries(100_000)))
     log = S.rewrite(GENUINE, insert_before={first7(tcg.EV_SEPARATOR): event})
     mb = B.interp(log)
-    assert built[0] == 0
+    assert built[0] == READ_ENTRIES
     assert len(mb.spdm_device_policy) == 1 and "100000 signature entries" in mb.spdm_device_policy[0], mb.spdm_device_policy
 
 
@@ -414,6 +460,7 @@ def test_control_the_known_states_keep_their_meaning(status, state):
 
 
 # === honest inputs ========================================================================================================
+@pytest.mark.usefixtures("vector")
 def test_control_the_genuine_vector_keeps_its_signed_result(vfy):
     """Control (passes before the fix too): the genuine protected boot stays met_on_virtual_tpm with SB-2, SB-3 and K-1
     passing; the scan over every recorded log is evidence/audit-2026-12-15/fixes/scan-*.txt."""
@@ -468,6 +515,7 @@ def without_an_early_separator(log: bytes, where: str) -> bytes:
 
 
 @pytest.mark.parametrize("where", LATE)
+@pytest.mark.usefixtures("vector")
 def test_rp1_an_own_mok_relabelled_as_configuration_fails_sb2_without_an_early_separator(where):
     """Review RP-1. With the PCR 7 separator late or absent, the owner's own kernel key relabelled as a configuration
     event was the first configuration event named 'MokListRT': read, skipped and not reported. SB-2 passed and named
@@ -485,6 +533,7 @@ def test_rp1_an_own_mok_relabelled_as_configuration_fails_sb2_without_an_early_s
 
 
 @pytest.mark.parametrize("where", LATE)
+@pytest.mark.usefixtures("vector")
 def test_rp1_a_kernel_verified_by_microsofts_uefi_ca_as_a_mok_is_not_hidden_by_relabelling(where):
     """Review RP-1. Microsoft UEFI CA 2011 enrolled as a MOK verified the kernel (shim logs it under 'MokListRT'). Logged
     as what it is, K-1's role rule fails (control). Relabelled as a configuration event, SB-2, SB-3 and K-1 all passed."""
@@ -501,6 +550,7 @@ def test_rp1_a_kernel_verified_by_microsofts_uefi_ca_as_a_mok_is_not_hidden_by_r
     assert checks["K-1"].status == FAIL, checks["K-1"].detail
 
 
+@pytest.mark.usefixtures("vector")
 def test_rp1_the_real_verifier_signs_not_met_for_microsofts_uefi_ca_relabelled_before_a_late_separator(vfy):
     """Review RP-1 end to end (quote ok, IMA seal ok): before the second round the real Verifier signed
     met_on_virtual_tpm."""
@@ -517,6 +567,7 @@ def test_rp1_the_real_verifier_signs_not_met_for_microsofts_uefi_ca_relabelled_b
 
 
 @pytest.mark.parametrize("name", ["MokListRT", "Shim", "vendor_db", "SbatLevel"])
+@pytest.mark.usefixtures("vector")
 def test_rp1_a_configuration_event_for_a_variable_firmware_does_not_measure_fails_sb2(name):
     """Review RP-1, the name rule alone (the separator stays where firmware put it). Firmware measures only SecureBoot,
     PK, KEK, db, dbx, dbt and dbr as PCR 7 configuration (TCG PFP; EDK2 Tcg2Dxe and U-Boot efi_tcg2.c); shim's
@@ -530,6 +581,7 @@ def test_rp1_a_configuration_event_for_a_variable_firmware_does_not_measure_fail
     assert c7["K-1"].status == FAIL
 
 
+@pytest.mark.usefixtures("vector")
 def test_control_the_secure_boot_variables_that_firmware_measures_stay_configuration():
     """Control (passes before the second round too): 'dbt' and 'dbr', which firmware measures when they exist, are
     configuration before the separator; nothing is unexplained and the genuine results hold."""
@@ -543,6 +595,7 @@ def test_control_the_secure_boot_variables_that_firmware_measures_stay_configura
 
 
 @pytest.mark.parametrize("where", ["separator-after-sbatlevel", *LATE])
+@pytest.mark.usefixtures("vector")
 def test_rp1_a_pcr7_separator_after_shims_sbatlevel_or_none_fails_sb2_and_k1(where):
     """Review RP-1, the separator rule alone (nothing relabelled). Firmware measures the PCR 7 separator before any boot
     application runs (TCG PFP; EDK2 right after the Secure Boot variables), so shim's SbatLevel follows it. Without that,
@@ -553,6 +606,7 @@ def test_rp1_a_pcr7_separator_after_shims_sbatlevel_or_none_fails_sb2_and_k1(whe
     assert c["K-1"].status == FAIL and "separator" in c["K-1"].detail, c["K-1"].detail
 
 
+@pytest.mark.usefixtures("vector")
 def test_rp1_a_log_without_a_pcr7_separator_fails_sb2_also_without_shims_sbatlevel():
     """Review RP-1, the separator rule without shim's SbatLevel to place it (K-1 fails for the missing SbatLevel anyway):
     without a PCR 7 separator nothing marks the end of the configuration."""
@@ -588,6 +642,7 @@ def long_names_moklist() -> bytes:
     return GENUINE_MOKLIST + G.esl(G.SHIM_OWNER, big_subject_cert(3000)) * 30
 
 
+@pytest.mark.usefixtures("vector")
 def test_rp2_the_sb3_listing_cuts_each_name():
     """Review RP-2. SB-3 named at most 32 entries but each at full length: 30 such certificates gave a 5.8 MB detail and
     as much evidence."""
@@ -600,6 +655,7 @@ def test_rp2_the_sb3_listing_cuts_each_name():
     assert all(len(n) < 300 for n in sb3.evidence["not_well_known"] + sb3.evidence["shim_vendor_db"])
 
 
+@pytest.mark.usefixtures("vector")
 def test_rp2_the_real_verifier_signs_a_short_result_for_a_moklist_of_long_names(vfy):
     """Review RP-2 end to end: before the second round the signed result was 11.5 MB, larger than the 6.4 MB list."""
     _, _, genuine = remote(vfy, GENUINE)
@@ -626,6 +682,7 @@ def _long_text_boots() -> dict[str, bytes]:
 
 
 @pytest.mark.parametrize("case", list(_long_text_boots()))
+@pytest.mark.usefixtures("vector")
 def test_rp2_sb2_and_k1_cut_long_certificate_subjects(case):
     """Review RP-2: SB-2 and K-1 also named certificate subjects at full length (older code). A certificate with a
     subject of about 190,000 characters, in a PCR 7 authority. The key is still named by the start of its subject.
@@ -649,6 +706,7 @@ def test_rp2_sb2_and_k1_cut_long_certificate_subjects(case):
 @pytest.mark.parametrize("etype", [tcg.EV_NO_ACTION, tcg.EV_EFI_PLATFORM_FIRMWARE_BLOB, tcg.EV_EFI_ACTION, tcg.EV_ACTION,
                                    EV_SPDM_POLICY, EV_SPDM_AUTHORITY, tcg.EV_IPL, tcg.EV_EFI_VARIABLE_BOOT,
                                    tcg.EV_POST_CODE])
+@pytest.mark.usefixtures("vector")
 def test_holds_other_relabels_of_the_kernel_authority(etype):
     _guid, c, _key = G.crafted()
     moklist = GENUINE_MOKLIST + G.esl(G.SHIM_OWNER, c)
@@ -662,6 +720,7 @@ def test_holds_other_relabels_of_the_kernel_authority(etype):
     assert checks["SB-2"].status == FAIL and checks["K-1"].status == FAIL, checks["SB-2"].detail
 
 
+@pytest.mark.usefixtures("vector")
 def test_holds_the_genuine_separator_cannot_be_relabelled_away():
     """Relabelling the genuine PCR 7 separator, so that a later relabelled authority would count as 'before the
     separator'."""
@@ -672,6 +731,7 @@ def test_holds_the_genuine_separator_cannot_be_relabelled_away():
         assert checks["SB-2"].status == FAIL, (etype, checks["SB-2"].detail)
 
 
+@pytest.mark.usefixtures("vector")
 def test_holds_a_lone_pcr7_separator_with_data_other_than_zero_fails_sb2():
     """The only PCR 7 separator carries data other than zero (an error separator, or a relabelled event on firmware that
     measures none): it cannot mark the end of the configuration. Catches the reviewer's mutant M4."""
@@ -682,6 +742,7 @@ def test_holds_a_lone_pcr7_separator_with_data_other_than_zero_fails_sb2():
     assert checks["SB-2"].status == FAIL and "data other than zero" in checks["SB-2"].detail, checks["SB-2"].detail
 
 
+@pytest.mark.usefixtures("vector")
 def test_holds_microsoft_ca_enrolled_as_a_mok_fails_k1_by_role():
     """No relabelling: the kernel verified by Microsoft UEFI CA 2011 enrolled as a MOK, logged as 'MokListRT'. Catches
     the reviewer's mutant M10 (role rule only for authorities logged as 'db')."""
@@ -693,6 +754,7 @@ def test_holds_microsoft_ca_enrolled_as_a_mok_fails_k1_by_role():
 
 
 @pytest.mark.parametrize("key_id", ["microsoft-uefi-ca-2011", "microsoft-uefi-ca-2023", "microsoft-option-rom-uefi-ca-2023"])
+@pytest.mark.usefixtures("vector")
 def test_holds_a_firmware_db_authority_appended_after_shim_fails_k1(key_id):
     """An extra 'db' authority after SbatLevel, next to the genuine kernel authority (firmware LoadImage of a
     Microsoft-signed program, or an option ROM dispatched after shim started): K-1 fails closed."""
@@ -702,6 +764,7 @@ def test_holds_a_firmware_db_authority_appended_after_shim_fails_k1(key_id):
     assert checks["K-1"].status == FAIL
 
 
+@pytest.mark.usefixtures("vector")
 def test_holds_a_second_sbatlevel_cannot_hide_a_db_authority():
     """A 'db' authority placed between two SbatLevel events still counts as after the (first) SbatLevel."""
     sbat = next(e for e in tcg.parse(GENUINE).by_pcr(7)
@@ -713,6 +776,7 @@ def test_holds_a_second_sbatlevel_cannot_hide_a_db_authority():
     assert local(log)["K-1"].status == FAIL
 
 
+@pytest.mark.usefixtures("vector")
 def test_holds_a_device_authority_relabelled_as_a_second_device_policy():
     """Firmware measures the 'devdb' policy once, before the separator. A device authority before the separator,
     relabelled as a second policy, must not be hidden. Catches the reviewer's mutant M6."""
@@ -734,6 +798,7 @@ def test_holds_4096_empty_lists_and_one_more():
         uefi.parse_signature_lists(empty * 4097)
 
 
+@pytest.mark.usefixtures("vector")
 def test_holds_4096_certificates_pass_sb3_and_one_more_fails():
     der = wk_der("fedora-secure-boot-ca-20200709")
     moklist = G.esl(G.SHIM_OWNER, der) * 4096
@@ -744,6 +809,7 @@ def test_holds_4096_certificates_pass_sb3_and_one_more_fails():
     assert c["SB-3"].status == FAIL and "4096" in c["SB-3"].detail, c["SB-3"].detail[:300]
 
 
+@pytest.mark.usefixtures("vector")
 def test_holds_sb4_judges_by_the_first_shim_not_by_any_shim_in_pcr4():
     """AlmaLinux's shim measured as a later application, after Fedora's: SB-3 still judges by the first one."""
     log, moklist = leaf_enrolled()

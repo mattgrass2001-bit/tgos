@@ -1,0 +1,22 @@
+without a fault: 36 passed in 0.42s
+caught  no drop-in (the code before the change): 24 failed, 12 passed in 0.73s
+caught  the condition is turned round: Fedora's service runs only where greenboot is: 3 failed, 33 passed in 0.44s
+caught  another path for greenboot's program: 3 failed, 33 passed in 0.42s
+caught  the condition in [Service], where systemd ignores it: 3 failed, 33 passed in 0.44s
+caught  an assertion: the service fails at every login instead of being skipped: 3 failed, 33 passed in 0.55s
+caught  the condition on a path that is always there: 3 failed, 33 passed in 0.46s
+caught  the build does not look for greenboot's program: 2 failed, 34 passed in 0.49s
+caught  the build takes a file that cannot run for greenboot's program: 1 failed, 35 passed in 0.45s
+caught  the build looks only at lines that begin with Exec (the first regex, review F5): 3 failed, 33 passed in 0.45s
+caught  the build misses the program as the first word of a line: 1 failed, 35 passed in 0.50s
+caught  the build looks only at the user units of /usr: 3 failed, 33 passed in 0.49s
+caught  the build does not look in /usr/local: 1 failed, 35 passed in 0.47s
+caught  the build stops when no unit runs grub2-set-bootflag (no `|| true`): 13 failed, 23 passed in 0.51s
+caught  the build stops when Fedora drops its units: 1 failed, 35 passed in 0.48s
+caught  the build takes any list with Fedora's unit in it: 7 failed, 29 passed in 0.54s
+caught  the build counts a comment as a unit that runs it: 6 failed, 30 passed in 0.52s
+caught  the build does not check that greenboot's check is enabled: 18 failed, 18 passed in 0.43s
+caught  the build takes a masked check for an enabled one: 1 failed, 35 passed in 0.45s
+caught  the build lets other drop-ins in: 1 failed, 35 passed in 0.49s
+caught  the build does not look in /etc for drop-ins: 1 failed, 35 passed in 0.48s
+20 of 20 caught

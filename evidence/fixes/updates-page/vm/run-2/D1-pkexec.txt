@@ -1,0 +1,4 @@
+[1;31m==== AUTHENTICATING FOR org.tgos.updates.back ====
+[0mAuthentication is required to go back to this computer's older TGOS version, or keep it, and skip the newer one
+Authenticating as: tgos
+Password: rc=124

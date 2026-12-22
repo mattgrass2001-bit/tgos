@@ -1,0 +1,8 @@
+# SHA-256 of image-builder v89.0.0's own files (data/distrodefs/), the version inside the pinned bootc-image-builder. TGOS's lines (marked "# TGOS") taken out, each file here must give these.
+# pinned: quay.io/centos-bootc/bootc-image-builder@sha256:851523884a476a8131415c07084bd73d8d7d9ed084e3d3faf210feda59b64332 (lab/image-iso.sh's BIB=; a test keeps the two the same)
+6041746fe4c368c8a5214211bdfe227881eb0f3ae52c2c62ae664c72706cf541  eln.yaml
+d5972505e21bbaf4a5f966295d205e2d11eba686b52f654037c4939a6de34e4a  fedora.yaml
+7dbaf298641d3ec86f02408d9ea75d060a6c9c4b4f3f0e33bdfc6e19df785bbd  rhel.yaml
+aeb778576d781d7c274990eb0c6a4c2cd265d8de8fb37b8047c236d085304ac1  rhivos.yaml
+2d9d54b9965979c85d533a2ddda00bfe2630c6e4617c0a15185fbc748b671b2d  bootc-generic/imagetypes.yaml
+d186dcc6e7afb06ffb70480887ad49dbc78d5afd35fefd98963cb51a6c252898  fedora/imagetypes.yaml

@@ -1,0 +1,6 @@
+E231WATCH B1 start 1 uptime 14.26: begins (records in /var/lib/e231-11/1-d16447f199d843249781e6f059224f38)
+E231WATCH B1 start 1 uptime 14.26: begins (records in /var/lib/e231-11/1-d16447f199d843249781e6f059224f38)
+tgos login: E231WATCH B1 start 1 uptime 189.68: post-copy is running: the power profile switch
+E231WATCH B1 start 1 uptime 189.68: post-copy is running: the power profile switch
+E231WATCH B1 start 1 uptime 194.70: the migration has ended (timer fired; migrate inactive/success; greenboot active/success; tuned active; tuned-ppd active; phase none; system running)
+E231WATCH B1 start 1 uptime 194.70: the migration has ended (timer fired; migrate inactive/success; greenboot active/success; tuned active; tuned-ppd active; phase none; system running)

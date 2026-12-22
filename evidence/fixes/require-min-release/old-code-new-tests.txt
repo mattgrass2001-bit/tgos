@@ -1,0 +1,100 @@
+# tests/test_verify_result_release.py on dev ea38a34 (before E-266): PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/test_verify_result_release.py
+# Every test fails there because the option does not exist (argparse exits 2, which these tests do not catch); planted-faults.txt shows the rules are tested.
+_ test_the_floor_needs_k10_passed_on_its_measured_basis[fail-measured-it is 'fail'] _
+    def test_the_floor_needs_k10_passed_on_its_measured_basis(tmp_path, capsys, status, basis, said):
+        """A failed K-10 still carries no match; a K-10 the attester reported would be the attester's own word (D-023)."""
+_ test_the_floor_needs_k10_passed_on_its_measured_basis[n/a-measured-it is 'n/a'] _
+    def test_the_floor_needs_k10_passed_on_its_measured_basis(tmp_path, capsys, status, basis, said):
+        """A failed K-10 still carries no match; a K-10 the attester reported would be the attester's own word (D-023)."""
+_ test_the_floor_needs_k10_passed_on_its_measured_basis[warn-measured-it is 'warn'] _
+    def test_the_floor_needs_k10_passed_on_its_measured_basis(tmp_path, capsys, status, basis, said):
+        """A failed K-10 still carries no match; a K-10 the attester reported would be the attester's own word (D-023)."""
+_ test_the_floor_needs_k10_passed_on_its_measured_basis[PASS-measured-it is 'PASS'] _
+    def test_the_floor_needs_k10_passed_on_its_measured_basis(tmp_path, capsys, status, basis, said):
+        """A failed K-10 still carries no match; a K-10 the attester reported would be the attester's own word (D-023)."""
+_ test_the_floor_needs_k10_passed_on_its_measured_basis[pass-attester-reported-does not bind] _
+    def test_the_floor_needs_k10_passed_on_its_measured_basis(tmp_path, capsys, status, basis, said):
+        """A failed K-10 still carries no match; a K-10 the attester reported would be the attester's own word (D-023)."""
+_ test_the_floor_needs_k10_passed_on_its_measured_basis[pass-runtime-does not bind] _
+    def test_the_floor_needs_k10_passed_on_its_measured_basis(tmp_path, capsys, status, basis, said):
+        """A failed K-10 still carries no match; a K-10 the attester reported would be the attester's own word (D-023)."""
+_ test_the_floor_needs_k10_passed_on_its_measured_basis[pass-None-does not bind] _
+    def test_the_floor_needs_k10_passed_on_its_measured_basis(tmp_path, capsys, status, basis, said):
+        """A failed K-10 still carries no match; a K-10 the attester reported would be the attester's own word (D-023)."""
+_ test_the_floor_needs_k10_passed_on_its_measured_basis[pass-basis7-does not bind] _
+    def test_the_floor_needs_k10_passed_on_its_measured_basis(tmp_path, capsys, status, basis, said):
+        """A failed K-10 still carries no match; a K-10 the attester reported would be the attester's own word (D-023)."""
+__ test_the_floor_needs_k10_passed_on_its_measured_basis[pass--does not bind] __
+    def test_the_floor_needs_k10_passed_on_its_measured_basis(tmp_path, capsys, status, basis, said):
+        """A failed K-10 still carries no match; a K-10 the attester reported would be the attester's own word (D-023)."""
+FAILED tests/test_verify_result_release.py::test_the_files_of_the_floor_or_a_later_release_satisfy_it[releases0-0.1.9]
+FAILED tests/test_verify_result_release.py::test_the_files_of_the_floor_or_a_later_release_satisfy_it[releases1-0.1.9]
+FAILED tests/test_verify_result_release.py::test_the_files_of_the_floor_or_a_later_release_satisfy_it[releases2-0.1.9]
+FAILED tests/test_verify_result_release.py::test_the_files_of_the_floor_or_a_later_release_satisfy_it[releases3-0.1.99]
+FAILED tests/test_verify_result_release.py::test_the_files_of_the_floor_or_a_later_release_satisfy_it[releases4-0.9.9]
+FAILED tests/test_verify_result_release.py::test_the_files_of_the_floor_or_a_later_release_satisfy_it[releases5-0.1.9]
+FAILED tests/test_verify_result_release.py::test_the_files_of_the_floor_or_a_later_release_satisfy_it[releases6-0.1.9]
+FAILED tests/test_verify_result_release.py::test_the_files_of_the_floor_or_a_later_release_satisfy_it[releases7-0.1.9]
+FAILED tests/test_verify_result_release.py::test_the_files_of_the_floor_or_a_later_release_satisfy_it[releases8-0.1.9]
+FAILED tests/test_verify_result_release.py::test_an_older_releases_files_are_refused[releases0-0.1.8]
+FAILED tests/test_verify_result_release.py::test_an_older_releases_files_are_refused[releases1-0.1.6, 0.1.7, 0.1.8]
+FAILED tests/test_verify_result_release.py::test_an_older_releases_files_are_refused[releases2-0.0.99]
+FAILED tests/test_verify_result_release.py::test_an_older_releases_files_are_refused[releases3-0.1.7, 0.1.8]
+FAILED tests/test_verify_result_release.py::test_an_older_releases_files_are_refused[releases4-0.1.8]
+FAILED tests/test_verify_result_release.py::test_an_older_releases_files_are_refused[releases5-0.1.3, 0.1.4, 0.1.5 (and 2 older)]
+FAILED tests/test_verify_result_release.py::test_a_match_without_a_release_name_is_refused[releases0]
+FAILED tests/test_verify_result_release.py::test_a_match_without_a_release_name_is_refused[None]
+FAILED tests/test_verify_result_release.py::test_a_match_without_a_release_name_is_refused[0.1.9]
+FAILED tests/test_verify_result_release.py::test_a_match_without_a_release_name_is_refused[releases3]
+FAILED tests/test_verify_result_release.py::test_a_match_without_a_release_name_is_refused[releases4]
+FAILED tests/test_verify_result_release.py::test_a_match_without_a_release_name_is_refused[releases5]
+FAILED tests/test_verify_result_release.py::test_a_match_without_a_release_name_is_refused[releases6]
+FAILED tests/test_verify_result_release.py::test_a_match_without_a_release_name_is_refused[releases7]
+FAILED tests/test_verify_result_release.py::test_a_match_without_a_release_name_is_refused[releases8]
+FAILED tests/test_verify_result_release.py::test_a_match_without_a_release_name_is_refused[releases9]
+FAILED tests/test_verify_result_release.py::test_a_match_without_a_release_name_is_refused[releases10]
+FAILED tests/test_verify_result_release.py::test_a_match_without_a_release_name_is_refused[releases11]
+FAILED tests/test_verify_result_release.py::test_a_match_without_a_release_name_is_refused[releases12]
+FAILED tests/test_verify_result_release.py::test_a_k10_without_its_match_is_refused[evidence0]
+FAILED tests/test_verify_result_release.py::test_a_k10_without_its_match_is_refused[evidence1]
+FAILED tests/test_verify_result_release.py::test_a_k10_without_its_match_is_refused[evidence2]
+FAILED tests/test_verify_result_release.py::test_a_k10_without_its_match_is_refused[evidence3]
+FAILED tests/test_verify_result_release.py::test_a_k10_without_its_match_is_refused[None]
+FAILED tests/test_verify_result_release.py::test_every_basis_the_tpm_binds_satisfies_the_floor[measured]
+FAILED tests/test_verify_result_release.py::test_every_basis_the_tpm_binds_satisfies_the_floor[tpm]
+FAILED tests/test_verify_result_release.py::test_every_basis_the_tpm_binds_satisfies_the_floor[measured+attester-reported]
+FAILED tests/test_verify_result_release.py::test_a_direct_caller_with_a_bad_floor_is_refused_not_crashed
+FAILED tests/test_verify_result_release.py::test_the_floor_needs_k10_passed_on_its_measured_basis[fail-measured-it is 'fail']
+FAILED tests/test_verify_result_release.py::test_the_floor_needs_k10_passed_on_its_measured_basis[n/a-measured-it is 'n/a']
+FAILED tests/test_verify_result_release.py::test_the_floor_needs_k10_passed_on_its_measured_basis[warn-measured-it is 'warn']
+FAILED tests/test_verify_result_release.py::test_the_floor_needs_k10_passed_on_its_measured_basis[PASS-measured-it is 'PASS']
+FAILED tests/test_verify_result_release.py::test_the_floor_needs_k10_passed_on_its_measured_basis[pass-attester-reported-does not bind]
+FAILED tests/test_verify_result_release.py::test_the_floor_needs_k10_passed_on_its_measured_basis[pass-runtime-does not bind]
+FAILED tests/test_verify_result_release.py::test_the_floor_needs_k10_passed_on_its_measured_basis[pass-None-does not bind]
+FAILED tests/test_verify_result_release.py::test_the_floor_needs_k10_passed_on_its_measured_basis[pass-basis7-does not bind]
+FAILED tests/test_verify_result_release.py::test_the_floor_needs_k10_passed_on_its_measured_basis[pass--does not bind]
+FAILED tests/test_verify_result_release.py::test_the_floor_needs_k10_once[checks0]
+FAILED tests/test_verify_result_release.py::test_the_floor_needs_k10_once[checks1]
+FAILED tests/test_verify_result_release.py::test_the_floor_needs_k10_once[checks2]
+FAILED tests/test_verify_result_release.py::test_a_floor_that_is_not_a_release_name_is_unusable_input[]
+FAILED tests/test_verify_result_release.py::test_a_floor_that_is_not_a_release_name_is_unusable_input[ ]
+FAILED tests/test_verify_result_release.py::test_a_floor_that_is_not_a_release_name_is_unusable_input[0.1]
+FAILED tests/test_verify_result_release.py::test_a_floor_that_is_not_a_release_name_is_unusable_input[0.1.9.1]
+FAILED tests/test_verify_result_release.py::test_a_floor_that_is_not_a_release_name_is_unusable_input[v0.1.9]
+FAILED tests/test_verify_result_release.py::test_a_floor_that_is_not_a_release_name_is_unusable_input[0.1.9 ]
+FAILED tests/test_verify_result_release.py::test_a_floor_that_is_not_a_release_name_is_unusable_input[ 0.1.9]
+FAILED tests/test_verify_result_release.py::test_a_floor_that_is_not_a_release_name_is_unusable_input[01.1.9]
+FAILED tests/test_verify_result_release.py::test_a_floor_that_is_not_a_release_name_is_unusable_input[0.1.09]
+FAILED tests/test_verify_result_release.py::test_a_floor_that_is_not_a_release_name_is_unusable_input[0.1.9-rc1]
+FAILED tests/test_verify_result_release.py::test_a_floor_that_is_not_a_release_name_is_unusable_input[\uff10.1.9]
+FAILED tests/test_verify_result_release.py::test_a_floor_that_is_not_a_release_name_is_unusable_input[0.1.1\uff10]
+FAILED tests/test_verify_result_release.py::test_a_floor_that_is_not_a_release_name_is_unusable_input[0.1.99999]
+FAILED tests/test_verify_result_release.py::test_a_floor_that_is_not_a_release_name_is_unusable_input[latest]
+FAILED tests/test_verify_result_release.py::test_a_floor_that_is_not_a_release_name_is_unusable_input[0,1,9]
+FAILED tests/test_verify_result_release.py::test_the_floor_is_read_only_after_the_signature
+FAILED tests/test_verify_result_release.py::test_the_floor_says_nothing_about_the_tpm_and_the_output_says_so
+FAILED tests/test_verify_result_release.py::test_every_requirement_is_named_together
+FAILED tests/test_verify_result_release.py::test_the_published_list_has_an_entry_that_two_releases_shipped_and_it_counts_by_the_later_one
+FAILED tests/test_verify_result_release.py::test_the_real_verifier_names_the_release_of_the_0_1_8_protected_boot
+FAILED tests/test_verify_result_release.py::test_the_real_verifier_on_a_general_boot_gives_no_release
+70 failed in 3.42s

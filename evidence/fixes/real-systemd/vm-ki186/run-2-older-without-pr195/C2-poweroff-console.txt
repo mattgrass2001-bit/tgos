@@ -1,0 +1,167 @@
+[!p78]3008;end=66e82[  OK  ] Started plymouth-poweroff.service - Show Plymouth Power Off Screen.
+[  OK  ] Stopped greenboot-set-rollback-tri…rvice - Greenboot Rollback trigger.
+[  OK  ] Stopped user@966.service - User Manager for UID 966.
+         Stopping systemd-oomd.service - Us…space Out-Of-Memory (OOM) Killer...
+         Stopping systemd-user-sessions.service - Permit User Sessions...
+         Stopping uresourced.service - User resource assignment daemon...
+         Stopping user-runtime-dir@966.serv… Runtime Directory /run/user/966...
+[  OK  ] Stopped systemd-oomd.service - Userspace Out-Of-Memory (OOM) Killer.
+[  OK  ] Unmounted run-user-966.mount - /run/user/966.
+[  OK  ] Stopped systemd-user-sessions.service - Permit User Sessions.
+[  OK  ] Stopped user-runtime-dir@966.servi…er Runtime Directory /run/user/966.
+[  OK  ] Removed slice user-966.slice - User Slice of UID 966.
+[  OK  ] Stopped bazzite-hardware-setup.ser…igure Bazzite for current hardware.
+         Stopping systemd-homed-activate.service - Home Area Activation...
+         Stopping systemd-logind.service - User Login Management...
+         Stopping systemd-pcrphase.service - TPM PCR Barrier (User)...
+         Stopping tuned.service - Dynamic System Tuning Daemon...
+[  OK  ] Stopped systemd-logind.service - User Login Management.
+[  OK  ] Stopped uresourced.service - User resource assignment daemon.
+[  OK  ] Stopped systemd-homed-activate.service - Home Area Activation.
+[  OK  ] Stopped systemd-pcrphase.service - TPM PCR Barrier (User).
+[  OK  ] Stopped target nss-user-lookup.target - User and Group Name Lookups.
+[  OK  ] Stopped target remote-cryptsetup.target - Remote Encrypted Volumes.
+[  OK  ] Stopped target remote-fs.target - Remote File Systems.
+[  OK  ] Stopped target remote-fs-pre.targe…reparation for Remote File Systems.
+[  OK  ] Stopped target nfs-client.target - NFS client services.
+[  OK  ] Stopped authselect-apply-changes.service - Apply authselect changes.
+         Stopping gssproxy.service - GSSAPI Proxy Daemon...
+         Stopping systemd-homed.service - Home Area Manager...
+[  OK  ] Stopped systemd-userdb-load-creden…ser/group Records from Credentials.
+[  OK  ] Stopped gssproxy.service - GSSAPI Proxy Daemon.
+[  OK  ] Stopped systemd-homed.service - Home Area Manager.
+[  OK  ] Stopped tuned.service - Dynamic System Tuning Daemon.
+[  OK  ] Stopped target network.target - Network.
+         Stopping NetworkManager.service - Network Manager...
+         Stopping polkit.service - Authorization Manager...
+[  OK  ] Stopped polkit.service - Authorization Manager.
+[  OK  ] Stopped NetworkManager.service - Network Manager.
+[  OK  ] Stopped target network-pre.target - Preparation for Network.
+[  OK  ] Stopped bazzite-iwd-migration.service - Handle IWD migration.
+         Stopping firewalld.service - firewalld - dynamic firewall daemon...
+[  OK  ] Stopped systemd-network-generator.…ork Units from Kernel Command Line.
+[  OK  ] Stopped firewalld.service - firewalld - dynamic firewall daemon.
+[  OK  ] Stopped target basic.target - Basic System.
+[  OK  ] Stopped systemd-ask-password-plymo…quests to Plymouth Directory Watch.
+[  OK  ] Stopped target paths.target - Path Units.
+[  OK  ] Stopped bootc-status-updated.path - Monitor bootc for status changes.
+[  OK  ] Stopped cups.path - CUPS Scheduler.
+[  OK  ] Stopped lvm-devices-import.path - …es-import to create system.devices.
+[  OK  ] Stopped target slices.target - Slice Units.
+[  OK  ] Removed slice user.slice - User and Session Slice.
+[  OK  ] Stopped target sockets.target - Socket Units.
+[  OK  ] Closed avahi-daemon.socket - Avahi…DNS/DNS-SD Stack Activation Socket.
+[  OK  ] Closed cups.socket - CUPS Scheduler.
+[  OK  ] Closed pcscd.socket - PC/SC Smart Card Daemon Activation Socket.
+[  OK  ] Closed sshd-unix-local.socket - Op…temd-ssh-generator, AF_UNIX Local).
+[  OK  ] Closed sssd-kcm.socket - SSSD Kerberos Cache Manager responder socket.
+[  OK  ] Closed systemd-hostnamed.socket - Hostname Service Socket.
+[  OK  ] Closed systemd-importd.socket - Disk Image Download Service Socket.
+[  OK  ] Closed systemd-logind-varlink.sock…er Login Management Varlink Socket.
+[  OK  ] Closed systemd-machined.socket - V…tainer Registration Service Socket.
+[  OK  ] Closed systemd-mountfsd.socket - DDI File System Mounter Socket.
+[  OK  ] Closed systemd-mute-console.socket…nsole Output Muting Service Socket.
+[  OK  ] Closed systemd-oomd.socket - Users… Out-Of-Memory (OOM) Killer Socket.
+[  OK  ] Closed systemd-repart.socket - Disk Repartitioning Service Socket.
+[  OK  ] Closed systemd-report-cgroup.socket - CGroup Report Varlink Socket.
+[  OK  ] Closed systemd-report-files.socket - Report Files Metrics Socket.
+[  OK  ] Closed systemd-report-sign-plain.s…igning Socket (Local Software Key).
+[  OK  ] Closed systemd-sysinstall.socket - System Install Tool.
+         Stopping dbus-broker.service - D-Bus System Message Bus...
+         Stopping systemd-pcrphase-sysinit.…TPM PCR Barrier (Initialization)...
+         Stopping tgos-count-next-starts.se…vious one after starts that stop...
+[  OK  ] Stopped dbus-broker.service - D-Bus System Message Bus.
+[  OK  ] Stopped systemd-pcrphase-sysinit.s…- TPM PCR Barrier (Initialization).
+[  OK  ] Stopped target tpm2.target - Trusted Platform Module.
+[  OK  ] Closed dbus.socket - D-Bus System Message Bus Socket.
+[  OK  ] Stopped target sysinit.target - System Initialization.
+[  OK  ] Stopped target clonesetup.target - Local dm-clone Devices.
+[  OK  ] Stopped target cryptsetup.target - Local Encrypted Volumes.
+[  OK  ] Stopped systemd-ask-password-wall.…d Requests to Wall Directory Watch.
+[  OK  ] Stopped target imports.target - Image Downloads.
+[  OK  ] Stopped target integritysetup.targ… Local Integrity Protected Volumes.
+[  OK  ] Stopped target veritysetup.target - Local Verity Protected Volumes.
+[  OK  ] Stopped bootc-update-ca-trust.serv…enerate CA certificate trust store.
+[  OK  ] Stopped bootc-update-crypto-polici…pto-policies backend configuration.
+         Stopping systemd-binfmt.service - Set Up Additional Binary Formats...
+         Stopping systemd-nsresourced.service - Namespace Resource Manager...
+         Stopping systemd-resolved.service - Network Name Resolution...
+[  OK  ] Stopped systemd-update-done.service - Update is Completed.
+[  OK  ] Stopped ldconfig.service - Rebuild Dynamic Linker Cache.
+[  OK  ] Stopped systemd-hwdb-update.service - Rebuild Hardware Database.
+[  OK  ] Stopped systemd-journal-catalog-up….service - Rebuild Journal Catalog.
+         Stopping systemd-update-utmp.servi…ord System Boot/Shutdown in UTMP...
+[  OK  ] Stopped tgos-protected-sysctl.serv…* kernel parameters after sysctl.d.
+[  OK  ] Stopped systemd-nsresourced.service - Namespace Resource Manager.
+[  OK  ] Stopped systemd-resolved.service - Network Name Resolution.
+[  OK  ] Stopped tgos-count-next-starts.ser…revious one after starts that stop.
+[  OK  ] Stopped systemd-binfmt.service - Set Up Additional Binary Formats.
+[  OK  ] Stopped systemd-update-utmp.servic…ecord System Boot/Shutdown in UTMP.
+[  OK  ] Unset automount proc-sys-fs-binfmt…ormats File System Automount Point.
+[  OK  ] Closed systemd-nsresourced.socket - Namespace Resource Manager Socket.
+[  OK  ] Closed systemd-resolved-monitor.so…t - Resolve Monitor Varlink Socket.
+[  OK  ] Closed systemd-resolved-varlink.so…t - Resolve Service Varlink Socket.
+         Stopping auditd.service - Security Audit Logging Service...
+         Stopping ostree-finalize-staged.se…STree Finalize Staged Deployment...
+[  OK  ] Stopped systemd-sysctl.service - Apply Kernel Variables.
+[  OK  ] Closed systemd-coredump.socket - Process Core Dump Socket.
+[  OK  ] Stopped systemd-modules-load.service - Load Kernel Modules.
+[  OK  ] Stopped auditd.service - Security Audit Logging Service.
+[  OK  ] Stopped systemd-tmpfiles-setup.ser…reate System Files and Directories.
+[*     ] Job ostree-finalize-staged.service/stop running (3s / 5min 1s)
+M[**    ] Job ostree-finalize-staged.service/stop running (3s / 5min 1s)
+M[***   ] Job ostree-finalize-staged.service/stop running (4s / 5min 1s)
+M[ ***  ] Job ostree-finalize-staged.service/stop running (4s / 5min 1s)
+M[  *** ] Job ostree-finalize-staged.service/stop running (5s / 5min 1s)
+M[   ***] Job ostree-finalize-staged.service/stop running (5s / 5min 1s)
+M[    **] Job ostree-finalize-staged.service/stop running (6s / 5min 1s)
+M[     *] Job ostree-finalize-staged.service/stop running (6s / 5min 1s)
+M[    **] Job ostree-finalize-staged.service/stop running (7s / 5min 1s)
+M[   ***] Job ostree-finalize-staged.service/stop running (7s / 5min 1s)
+M[  *** ] Job ostree-finalize-staged.service/stop running (8s / 5min 1s)
+M[ ***  ] Job ostree-finalize-staged.service/stop running (8s / 5min 1s)
+M[***   ] Job ostree-finalize-staged.service/stop running (9s / 5min 1s)
+M[**    ] Job ostree-finalize-staged.service/stop running (9s / 5min 1s)
+M[*     ] Job ostree-finalize-staged.service/stop running (10s / 5min 1s)
+M[**    ] Job ostree-finalize-staged.service/stop running (10s / 5min 1s)
+M[***   ] Job ostree-finalize-staged.service/stop running (11s / 5min 1s)
+M[ ***  ] Job ostree-finalize-staged.service/stop running (11s / 5min 1s)
+M[  *** ] Job ostree-finalize-staged.service/stop running (12s / 5min 1s)
+M[   ***] Job ostree-finalize-staged.service/stop running (12s / 5min 1s)
+M[  OK  ] Stopped ostree-finalize-staged.ser… OSTree Finalize Staged Deployment.
+         Stopping ostree-finalize-staged-ho…STree Finalize Staged Deployment...
+         Stopping tgos-bootentries-finalize…r staged-deployment finalization...
+[  OK  ] Stopped ostree-finalize-staged-hol… OSTree Finalize Staged Deployment.
+[  OK  ] Stopped tgos-bootentries-finalize.…ter staged-deployment finalization.
+[  OK  ] Stopped target local-fs.target - Local File Systems.
+         Unmounting boot-efi.mount - /boot/efi...
+         Unmounting sysroot-ostree-deploy-d…ysroot/ostree/deploy/default/var...
+         Unmounting tmp.mount - Temporary Directory /tmp...
+[  OK  ] Stopped ostree-remount.service - OSTree Remount OS/ Bind Mounts.
+[  OK  ] Unmounted boot-efi.mount - /boot/efi.
+[  OK  ] Unmounted sysroot-ostree-deploy-de…/sysroot/ostree/deploy/default/var.
+[  OK  ] Unmounted tmp.mount - Temporary Directory /tmp.
+[  OK  ] Stopped target swap.target - Swaps.
+         Deactivating swap dev-disk-by\x2dd…-4.swap - /dev/disk/by-diskseq/4...
+         Unmounting boot.mount - /boot...
+[  OK  ] Deactivated swap dev-disk-by\x2duu…ce449e-31b0-49e5-bd34-deffc3e1d968.
+[  OK  ] Deactivated swap dev-disk-by\x2dla…m0.swap - /dev/disk/by-label/zram0.
+[  OK  ] Deactivated swap dev-disk-by\x2ddi…eq-4.swap - /dev/disk/by-diskseq/4.
+[  OK  ] Deactivated swap dev-zram0.swap - Compressed Swap on /dev/zram0.
+         Stopping systemd-zram-setup@zram0.…vice - Create swap on /dev/zram0...
+[  OK  ] Stopped systemd-zram-setup@zram0.service - Create swap on /dev/zram0.
+[  OK  ] Removed slice system-systemd\x2dzr…- Slice /system/systemd-zram-setup.
+[  OK  ] Unmounted boot.mount - /boot.
+[  OK  ] Stopped target local-fs-pre.target…Preparation for Local File Systems.
+[  OK  ] Reached target umount.target - Unmount All Filesystems.
+         Stopping lvm2-monitor.service - Mo…ing dmeventd or progress polling...
+[  OK  ] Stopped systemd-tmpfiles-setup-dev…Create Static Device Nodes in /dev.
+[  OK  ] Stopped systemd-sysusers.service - Create System Users.
+[  OK  ] Stopped systemd-tmpfiles-setup-dev…ic Device Nodes in /dev gracefully.
+[  OK  ] Stopped lvm2-monitor.service - Mon…using dmeventd or progress polling.
+[  OK  ] Stopped tgos-protected-hardening.s… lock: no CAP_SYS_RAWIO this boot).
+[  OK  ] Reached target shutdown.target - System Shutdown.
+[  OK  ] Reached target final.target - Late Shutdown Services.
+[  OK  ] Finished systemd-poweroff.service - System Power Off.
+[  OK  ] Reached target poweroff.target - System Power Off.
+[  265.792744] reboot: Power down

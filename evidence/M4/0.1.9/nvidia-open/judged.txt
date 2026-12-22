@@ -1,0 +1,4 @@
+PASS  bootc container lint: /srv/tgos-lab/work/rel019c4-run-src/evidence/M4/0.1.9/nvidia-open/bootc-lint.txt
+PASS  kernel, shim, GRUB and modules unchanged from Bazzite: no change below the boot payload paths; the initramfs is TGOS's, as the build recorded it (D-115)
+PASS  shim and GRUB builds are in the reference lists: /srv/tgos-lab/work/rel019c4-run-src/evidence/M4/0.1.9/nvidia-open/boot-path-refcheck.txt
+RESULT: PASS (3/3 facts)

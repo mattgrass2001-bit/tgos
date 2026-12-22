@@ -1,0 +1,8 @@
+# tests/test_pin_initrd_scripts.py of this change on dev a059e28 (before E-370), cloud container
+E       AssertionError: 619 of 3000 reads counted a process without the capability as a holder
+        """E-370: tgos-rawio-lock reads CapBnd the same way; a torn read failed the unit after a lock that took."""
+E       AssertionError: 67 of 3000 reads gave another CapBnd than 000001fffeffffff
+FAILED tests/test_pin_initrd_scripts.py::test_a_status_file_that_changes_while_it_is_read_gives_the_right_answer
+FAILED tests/test_pin_initrd_scripts.py::test_the_lock_reads_pid_1s_bounding_set_whole
+FAILED tests/test_pin_initrd_scripts.py::test_no_pin_script_reads_a_changing_file_line_by_line
+3 failed, 95 passed in 8.50s

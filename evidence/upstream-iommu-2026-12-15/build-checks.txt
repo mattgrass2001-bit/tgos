@@ -1,0 +1,29 @@
+# Build checks of the series (test tree b18983072dfa; the exported patches have the same code), 2026-12-15, GCC 13
+
+## W=1, x86_64 defconfig + kernel-config.sh: make W=1 drivers/iommu/iommu.o security/security.o
+  CC      security/security.o
+  CC      drivers/iommu/iommu.o
+
+## W=1, CONFIG_PCI=n: make W=1 drivers/iommu/iommu.o
+  CC      drivers/iommu/iommu.o
+exit 0
+
+## W=1, CONFIG_SECURITY=n (so no IMA): make W=1 drivers/iommu/iommu.o
+  CC      drivers/iommu/iommu.o
+exit 0
+
+## scripts/checkpatch.pl --strict on the three patches
+0001-iommu-Check-the-default-domain-under-the-group-mutex.patch
+WARNING: Unknown commit id 'aa0958570f24', maybe rebased or not pulled?
+WARNING: Unknown commit id 'aa0958570f24', maybe rebased or not pulled?
+ERROR: Missing Signed-off-by: line(s)
+total: 1 errors, 2 warnings, 0 checks, 15 lines checked
+0001-iommu-Check-the-default-domain-under-the-group-mutex.patch has style problems, please review.
+0002-iommu-Refuse-identity-default-domains-through-sysfs-.patch
+ERROR: Missing Signed-off-by: line(s)
+total: 1 errors, 0 warnings, 0 checks, 68 lines checked
+0002-iommu-Refuse-identity-default-domains-through-sysfs-.patch has style problems, please review.
+0003-iommu-Measure-the-IOMMU-state-of-PCI-devices-as-IMA-.patch
+ERROR: Missing Signed-off-by: line(s)
+total: 1 errors, 0 warnings, 0 checks, 329 lines checked
+0003-iommu-Measure-the-IOMMU-state-of-PCI-devices-as-IMA-.patch has style problems, please review.

@@ -1,0 +1,91 @@
+# python3 -I evidence/fixes/first-start-report/baseline-0.1.7/privacy-search.py /tmp/first-start-0.1.8, run with sudo on 2026-12-16 after the report.
+# It prints file, line and kind only. The PC's host name is now the default "tgos", so every line with the word TGOS is a "host name" hit;
+# the report itself treats "tgos" as a default name. The board's vendor and model ("model name" hits) are already public in the repository (KI-80).
+values collected: 125 ; kinds: Bluetooth address; Bluetooth address without colons; Bluetooth device or adapter name; IP address; MAC address; MAC address with dashes; MAC address without colons; USB or input device serial or id; boot id; disk id (by-diskseq); disk id (by-id); disk id (by-label); disk id (by-partlabel); disk id (by-partuuid); disk id (by-path); disk id (by-uuid); disk id without its prefix (model and serial); disk model (lsblk); disk ptuuid (lsblk); disk serial (from its id); disk wwn (lsblk); firmware (DMI) board_vendor (model name); firmware (DMI) board_version (model name); firmware (DMI) chassis_asset_tag; firmware (DMI) product_name (model name); firmware (DMI) product_serial; firmware (DMI) product_uuid; firmware (DMI) sys_vendor (model name); graphics card unique id; home folder; host name; installed flatpak id; layered package name; local account name; machine-id; monitor name (EDID); monitor serial number (EDID); monitor serial text (EDID); network connection name (Wi-Fi name and others); permanent MAC address; permanent MAC address with dashes; permanent MAC address without colons; time zone
+values not searched because they are generic words (by kind): disk id (by-label); disk id (by-partlabel)
+VALUE   raw/bootentries.json:7: host name
+VALUE   raw/bootentries.json:10: host name
+VALUE   raw/bootentries.json:11: host name
+PATTERN raw/bootentries.json:11: path or text holding a 64-hex checksum
+VALUE   raw/bootentries.json:12: host name
+VALUE   raw/bootentries.json:13: host name
+VALUE   raw/bootentries.json:18: host name
+VALUE   raw/bootentries.json:21: host name
+VALUE   raw/bootentries.json:22: host name
+PATTERN raw/bootentries.json:22: path or text holding a 64-hex checksum
+VALUE   raw/bootentries.json:23: host name
+VALUE   raw/bootentries.json:24: host name
+VALUE   raw/bootentries.json:30: host name
+VALUE   raw/bootentries.json:31: host name
+VALUE   raw/bootentries.json:34: host name
+VALUE   raw/bootentries.json:35: host name
+VALUE   raw/bootentries.json:40: host name
+VALUE   raw/bootentries.json:49: host name
+VALUE   raw/cmdline.txt:1: host name
+PATTERN raw/cmdline.txt:1: path or text holding a 64-hex checksum
+PATTERN raw/cmdline.txt:1: path or text holding a 64-hex checksum
+VALUE   raw/gpu.txt:1: host name
+VALUE   raw/greenboot.txt:27: host name
+VALUE   raw/greenboot.txt:28: host name
+VALUE   raw/greenboot.txt:38: host name
+VALUE   raw/status-file.json:94: host name
+PATTERN raw/status-file.json:107: 64-hex checksum
+PATTERN raw/status-file.json:116: 64-hex checksum
+VALUE   raw/status-file.json:194: host name
+VALUE   raw/status-file.json:204: host name
+VALUE   raw/status-file.json:217: host name
+VALUE   raw/status-file.json:227: host name
+VALUE   raw/status-file.json:237: host name
+VALUE   raw/status-file.json:249: host name
+VALUE   raw/status-file.json:257: host name
+VALUE   raw/status-file.json:259: host name
+VALUE   raw/status-file.json:269: host name
+VALUE   raw/status-file.json:271: host name
+VALUE   raw/status-file.json:301: host name
+VALUE   raw/status-file.json:318: firmware (DMI) board_vendor (model name)
+VALUE   raw/status-file.json:319: firmware (DMI) product_name (model name)
+VALUE   raw/status-file.json:326: firmware (DMI) product_name (model name)
+VALUE   raw/status-file.json:326: firmware (DMI) board_vendor (model name)
+VALUE   raw/status-file.json:331: host name
+VALUE   raw/status-file.json:342: host name
+VALUE   raw/status-file.json:345: host name
+VALUE   raw/status-file.json:347: host name
+VALUE   raw/status-file.json:359: host name
+VALUE   raw/system.txt:7: host name
+VALUE   raw/tgos-status-journal.txt:1: host name
+VALUE   raw/tgos-status-journal.txt:3: host name
+VALUE   raw/tgos-status-journal.txt:4: host name
+VALUE   raw/tgos-status-journal.txt:5: host name
+VALUE   raw/tgos-status-now.json:94: host name
+PATTERN raw/tgos-status-now.json:107: 64-hex checksum
+PATTERN raw/tgos-status-now.json:116: 64-hex checksum
+VALUE   raw/tgos-status-now.json:194: host name
+VALUE   raw/tgos-status-now.json:204: host name
+VALUE   raw/tgos-status-now.json:217: host name
+VALUE   raw/tgos-status-now.json:227: host name
+VALUE   raw/tgos-status-now.json:237: host name
+VALUE   raw/tgos-status-now.json:249: host name
+VALUE   raw/tgos-status-now.json:257: host name
+VALUE   raw/tgos-status-now.json:259: host name
+VALUE   raw/tgos-status-now.json:269: host name
+VALUE   raw/tgos-status-now.json:271: host name
+VALUE   raw/tgos-status-now.json:301: host name
+VALUE   raw/tgos-status-now.json:318: firmware (DMI) board_vendor (model name)
+VALUE   raw/tgos-status-now.json:319: firmware (DMI) product_name (model name)
+VALUE   raw/tgos-status-now.json:326: firmware (DMI) product_name (model name)
+VALUE   raw/tgos-status-now.json:326: firmware (DMI) board_vendor (model name)
+VALUE   raw/tgos-status-now.json:331: host name
+PATTERN raw/tpm-ek-template.txt:6: 64-hex checksum
+VALUE   raw/tpm-ek-template.txt:12: host name
+VALUE   raw/versions.txt:1: host name
+VALUE   raw/versions.txt:2: host name
+VALUE   report.md:1: host name
+VALUE   report.md:7: host name
+VALUE   report.md:9: host name
+VALUE   report.md:11: host name
+VALUE   report.md:18: host name
+VALUE   report.md:20: host name
+PATTERN report.md:20: path or text holding a 64-hex checksum
+PATTERN report.md:20: path or text holding a 64-hex checksum
+VALUE   report.md:25: host name
+hits 85

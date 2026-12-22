@@ -11,14 +11,14 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
 - Tests are named `file::function`. The lab's test IDs (P-01, N-01, ...) are explained in the
   [security suite report of 0.1.7](../evidence/M6/tgos-dev-0.1.7/security-report.md), the ones tried on the real PC (P-03,
   N-09ap, ...) in [security-2026-12-11.md](../evidence/physical/security-2026-12-11.md).
-- Checked against the code of `main` at commit 5c9b454 (TGOS 0.1.7) on 2026-12-14. Changes marked "0.1.8" or "audit" describe 0.1.8 after the [audit of 2026-12-15](../evidence/audit-2026-12-15/README.md) and its four fixes (UNIT, E-090 to E-094); the independent review of the four fixes and the second round are E-095 (UNIT).
+- Checked against the code of `main` at commit 5c9b454 (TGOS 0.1.7) on 2026-12-14. Changes marked "0.1.8" or "audit" describe 0.1.8 after the [audit of 2026-12-15](../evidence/audit-2026-12-15/README.md) and its four fixes (UNIT, E-090 to E-094); the independent review of the four fixes and the second round are E-095 (UNIT). Changes marked "since 0.1.9" are in 0.1.9 and not in 0.1.8; they include the fixes of the second audit.
 
 | ID | Invariant | Level |
 |---|---|---|
 | [INV-01](#inv-01) | TGOS never works against an anti-cheat and never pretends | a rule for people; kept by review |
 | [INV-02](#inv-02) | The verdict fails closed | PHYSICAL, VIRTUAL, UNIT |
 | [INV-03](#inv-03) | A virtual TPM never gives `met` | VIRTUAL, UNIT; a physical TPM giving `met`: PHYSICAL (one PC) |
-| [INV-04](#inv-04) | Attester-reported facts never make a check pass | VIRTUAL, UNIT |
+| [INV-04](#inv-04) | Attester-reported facts never make a check pass (PM-2 is the one documented exception) | VIRTUAL, UNIT |
 | [INV-05](#inv-05) | Every fact names its basis | PHYSICAL, VIRTUAL, UNIT |
 | [INV-06](#inv-06) | Measured facts count only from a TPM-bound, sealed log | PHYSICAL, VIRTUAL, UNIT |
 | [INV-07](#inv-07) | A quote is fresh, used once and bound to its session | PHYSICAL, VIRTUAL, UNIT |
@@ -31,7 +31,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
 | [INV-14](#inv-14) | Leaving Protected Gaming Mode needs a restart | VIRTUAL, UNIT |
 | [INV-15](#inv-15) | IO-1 needs a translating IOMMU | PHYSICAL (one Intel VT-d), VIRTUAL, UNIT |
 | [INV-16](#inv-16) | Updates are accepted only with TGOS's signature | accepting: PHYSICAL; refusing: VIRTUAL; UNIT |
-| [INV-17](#inv-17) | TGOS adds no key to the boot chain and changes nothing in it | PHYSICAL, UNIT |
+| [INV-17](#inv-17) | TGOS adds no key to the boot chain and changes nothing in it but its own initramfs | PHYSICAL, UNIT |
 | [INV-18](#inv-18) | The dashboard gives an ordinary user no new power | UNIT |
 | [INV-19](#inv-19) | The TPM's identity leaves the PC only on request | PHYSICAL, UNIT; partly not built |
 | [INV-20](#inv-20) | The verifier bounds what a client can make it hold | UNIT |
@@ -62,12 +62,12 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `VERDICT_CHECKS` is present and none of them is FAIL or UNKNOWN; anything else gives `not_met`. Only `pass`, `warn` and `n/a` count as
   satisfied: any other status (`"error"`, an empty one, `None`) is listed as `unverified` (audit CMD-3, [KI-67](known-issues.md)). Which checks count, and why, is [D-009](decisions.md#d-009).
 - **Why:** [D-009](decisions.md#d-009), [D-017](decisions.md#d-017) (TGOS's own hardening is reported, not counted);
-  requirements EAC-1 to EAC-8, TGOS-K-6 and TGOS-PM-2
+  [D-106](decisions.md#d-106) (K-10, counted since 0.1.9, not in 0.1.8); requirements EAC-1 to EAC-8, TGOS-K-6, TGOS-PM-2 and TGOS-K-10
   ([matrix §E](requirements-matrix.md#e-cross-reference-implemented-checks--requirements)).
 - **Enforced in:** `src/tgos/policy/checks.py` `VERDICT_CHECKS`, `SATISFIED`, `eac_v2_verdict`. The dashboard takes the list from
   there and keeps no copy (`src/tgos/dashboard/model.py` `verdict_check_ids`). `src/tgos/cli.py` returns exit code 1 for
   every state other than `met` (0) and `met_on_virtual_tpm` (3).
-- **Tests:** `tests/test_verdict_r4.py::test_verdict_counts_epics_twelve_plus_k6_and_pm2`,
+- **Tests:** `tests/test_verdict_r4.py::test_verdict_counts_epics_twelve_plus_k6_pm2_and_k10`, `tests/test_boot_files.py`,
   `tests/system/test_suite_regressions.py::test_unknown_eac_check_never_yields_met`,
   `tests/test_verdict_r4b.py::test_p_mut_v24_k6_is_unknown_without_a_measured_command_line`,
   `tests/test_verdict_r4.py::test_k6_review_advisory_entries_are_reported_but_not_counted`,
@@ -112,14 +112,17 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   real PC, whose EK chain reaches Intel's pinned root, gives `hardware_trust: physical` and `met` from a verifier started
   with `--require-physical` ([result](../evidence/physical/first-start-2026-12-10/attest-protected.cleaned.json),
   [command](../evidence/physical/first-start-2026-12-10/verify-result.txt), E-064). THEORETICAL: locally, a hypervisor
-  that `systemd-detect-virt` does not see goes unnoticed, and when the tool cannot run and the CPU shows no hypervisor
-  flag, the value `unknown` counts as not virtual (`src/tgos/status/collectors.py` `detect_virtualization`). Only remote
-  attestation proves the TPM ([R7](threat-model.md#r7--vm-based-cheating--mitigated-by-disclosure)).
+  that `systemd-detect-virt` does not see goes unnoticed, and when the tool cannot run or cannot tell and the CPU shows no
+  hypervisor flag, the value `unknown` counts as not virtual (`src/tgos/status/collectors.py` `detect_virtualization`).
+  Since 0.1.9 a failing `systemd-detect-virt` (no output, exit 1) is "cannot tell", not `none`, so the CPU's flag
+  decides (audit L-4, [KI-104](known-issues.md), UNIT: `tests/test_audit2_local.py::test_l4_*`); up to 0.1.8 it read as
+  `none`. Only remote attestation proves the TPM
+  ([R7](threat-model.md#r7--vm-based-cheating--mitigated-by-disclosure)).
 - **If broken:** a VM or a TPM emulator passes as real hardware.
 
 ## INV-04
 
-**Attester-reported facts never make a check pass.**
+**Attester-reported facts never make a check pass, PM-2 excepted (see Details).**
 
 - **Rule:** in remote attestation, a fact that only the attester's own software reports, and that the quote does not
   bind, can make a check FAIL or UNKNOWN but never makes it pass on its own.
@@ -180,15 +183,39 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
 
 - **Rule:** a fact read from the event log counts only if each event's data hashes to its digest and the log's replay
   equals the TPM's PCR values (read locally, or quoted). Otherwise MB-1 or MB-2 fails and every other measured row
-  becomes UNKNOWN. In remote attestation a measured row other than MB-1 can pass only when IMA's `boot_aggregate`, bound
+  becomes UNKNOWN. One narrower case (since 0.1.9, [D-107](decisions.md#d-107)): when every PCR the policy reads (2, 4, 7, 8, 9, 14)
+  replays and IMA's `boot_aggregate` equals the TPM's own PCR 0 to 9, MB-1 still fails, the rows that read only those
+  PCRs keep their results, and MB-2 and K-1 (which read every PCR) can fail but not pass. In remote attestation a measured row other than MB-1 can pass only when IMA's `boot_aggregate`, bound
   through PCR 10, equals the replayed PCR 0 to 9 (the seal). A seal that contradicts the log makes those rows UNKNOWN
   locally too.
+- **K-11** (since 0.1.9, not counted in the verdict) reads another log: PCR 11 and systemd's measurement log
+  ([D-115](decisions.md#d-115), [D-121](decisions.md#d-121)). It passes only if PCR 11 is TPM-bound (remotely, only
+  from a verified quote that covers it) and the log replays to it. The IMA seal does not cover PCR 11, so it also needs
+  K-10 on an initrd marked `pins_deployment`, K-6, and `tgos.mode=protected` in systemd's reading of the command line
+  (`deployment_check` in `checks.py`, `judge` in `src/tgos/policy/deployment.py`; `tests/test_deployment_pin.py`, for
+  example `::test_a_log_that_does_not_replay_fails`, `::test_pcr_11_counts_only_from_a_verified_quote_that_covers_it`,
+  `::test_without_k10_pcr_11_proves_nothing`, `::test_a_published_initrd_not_shown_to_measure_proves_nothing`).
+- **K-12** (since 0.1.9, not counted in the verdict) reads only the entries of the IMA list that PCR 10 binds, only when
+  the firmware measured Secure Boot as on and IMA recorded at least one module file, and only with an `ok` seal: the seal carries those entries (`BootSeal.entries`, never in a result), and the verifier replaces a
+  seal whose quote did not verify ([D-133](decisions.md#d-133); `kernel_modules_check` in `checks.py`, `judge` in
+  `src/tgos/policy/kernelmodules.py`; `tests/test_kernel_modules.py`, for example
+  `::test_k12_is_unknown_without_a_bound_list_and_an_intact_seal`,
+  `::test_k12_through_the_real_verifier_needs_an_intact_seal`, `::test_the_local_collector_passes_the_bound_entries`).
+  A module that a release withdrew (`withdrawn_modules`) fails K-12 by the rule of an unknown module, and a withdrawal in any
+  list wins ([D-134](decisions.md#d-134); `tests/test_module_withdrawal.py`).
+- **K-13** (since 0.1.9, not counted in the verdict) judges the initrd's posture word only where K-11's words prove something
+  (`pcr11_reading()` in `checks.py`: K-10 matched a `pins_deployment` initrd, K-6 passes, systemd's own reading holds
+  `tgos.mode=protected`, PCR 11 is TPM-bound and its log replays), only in the place right after `enter-initrd`, and
+  proves the IOMMU groups' types only with a deployment word measured after D-129's check (`posture.AFTER_LOCK`). The
+  initrd measures the word only after that check ([D-180](decisions.md#d-180); `tests/test_posture.py`, for example
+  `::test_k13_needs_k11s_preconditions`, `::test_a_posture_proves_the_lock_only_with_a_word_from_after_the_check`,
+  `::test_the_lock_words_after_the_posture_are_the_verifiers_list`).
 - **Why:** [D-007](decisions.md#d-007);
   [R1](threat-model.md#r1--post-boot-pcr-8--pcr-14-append--mitigated-e-018-e-020-e-034-live-proofs-e-023-e-036),
   [threat model §4.3](threat-model.md#43-measured-boot-event-log); requirements EAC-4 and TGOS-LOG-1.
 - **Enforced in:** `src/tgos/eventlog/tcg.py` (`check_event_data`, `check_all`); `src/tgos/eventlog/ima.py`
   `check_boot_aggregate`; `src/tgos/verifier/service.py` `bind_ima_pcr10`, `Verifier.appraise`;
-  `src/tgos/policy/checks.py` `evaluate` (the two downgrades at its end).
+  `src/tgos/policy/checks.py` `evaluate` (the downgrades at its end, `gap_excused`, `GAP_UNPROVABLE`).
 - **Tests:** `tests/system/test_suite_regressions.py::test_measured_checks_are_unverified_when_the_log_is_not_bound`,
   `tests/test_vectors_core.py::test_event_data_is_bound_to_digests`,
   `tests/test_vectors_core.py::test_forged_cmdline_text_detected`,
@@ -197,7 +224,8 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `tests/test_ima_seal.py::test_e2e_sealed_protected_boot_is_met`,
   `tests/test_ima_seal.py::test_policy_remote_seal_states`,
   `tests/test_ima_seal.py::test_policy_local_seal_states`,
-  `tests/test_ima_seal.py::test_genuine_vtpm_quote_binds_pcr10_only_through_ima_replay`.
+  `tests/test_ima_seal.py::test_genuine_vtpm_quote_binds_pcr10_only_through_ima_replay`,
+  `tests/test_firmware_log_gap.py` (D-107: which gaps are excused, and that MB-2 and K-1 cannot pass across one).
 - **Level:** PHYSICAL: with the real TPM, a word added to the logged command line fails MB-2 (N-09bp), the same with
   matching digests fails MB-1 and TPM-1 (N-09cp) ([record](../evidence/physical/security-2026-12-11.md), E-067); the
   genuine result has the seal `ok` with 211 IMA entries bound
@@ -257,10 +285,16 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   have `keyCertSign`; and a critical extension that TGOS does not know makes a certificate unusable. These are problems,
   no longer warnings. Since the second round (E-095): an intermediate that has an EKU must name `tcg-kp-EKCertificate` or
   `anyExtendedKeyUsage` (EKU chaining, RE-1: a DICE Embedded CA cannot issue an EK leaf; a CA with no EKU at all is not
-  restricted, [KI-62](known-issues.md); `2.23.133.8.12`, the purpose of Intel's on-die PTT CAs, counts only in a
+  restricted, [KI-62](known-issues.md), unless, since 0.1.9, it carries DICE evidence: then it needs the EK purpose or a chain that
+  ends at one of Intel's own anchors, [D-105](decisions.md#d-105); `2.23.133.8.12`, the purpose of Intel's on-die PTT CAs, counts only in a
   chain that ends at a key of Intel's On-Die CA, [D-066](decisions.md#d-066)); an intermediate that expired after it issued the certificate below it is used with
   a warning, and one that expired before, or is not yet valid, is refused ([D-043](decisions.md#d-043)); and the unsigned
-  EK certificate is read in bounded time (INV-20, INV-21).
+  EK certificate is read in bounded time (INV-20, INV-21). Since E-236 (in 0.1.9, [D-118](decisions.md#d-118)): an RSA EK whose
+  modulus has ROCA's fingerprint (CVE-2017-15361) is a problem, because its private key can be computed. Since E-237
+  (since 0.1.9, [D-119](decisions.md#d-119)): a certificate on the path (the EK certificate, a stored intermediate, one the TPM sends,
+  or a pinned non-strict one) that the trust set's revocation list (`data/tpm-roots/revoked.json`) names is a problem; a
+  strict anchor that it names is not used; and a list that exists but cannot be read is a problem for every EK
+  certificate.
 - **Details:** certificates from the TPM (`ek_chain`, read from the NV indices `0x01C00100` to `0x01C001FF`; at most 16,
   each at most 16 KiB) are untrusted path material and never read leniently. Intel PTT needs them: its issuing
   authorities are stored only in the TPM (E-015). The verifier refuses a session without an EK certificate. If the TPM
@@ -270,7 +304,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
 - **Why:** [D-005](decisions.md#d-005); [threat model §4.2](threat-model.md#42-tpm--the-ekak-identity); requirements
   EAC-2 and TGOS-ATT-1.
 - **Enforced in:** `src/tgos/tpm/ekcert.py` `validate_ek_certificate`, `TrustStore.verify_lenient`,
-  `load_pinned_index`, `_leaf_profile_problems`, `_issuer_problems`, `_strict_issuer_problems`, `parse_lenient_intermediate`, `_names_a_tpm_maker`, `_oid`, `_extension_list`, `KNOWN_CRITICAL_EXTENSIONS`; `src/tgos/agent/agent.py` `read_ek_chain`, `_online_ek_certificate`;
+  `load_pinned_index`, `Revocations`, `TrustStore.revoked`, `_leaf_profile_problems`, `_issuer_problems`, `_dice_layer`, `_intel_firmware_anchor`, `_strict_issuer_problems`, `parse_lenient_intermediate`, `_names_a_tpm_maker`, `_oid`, `_extension_list`, `KNOWN_CRITICAL_EXTENSIONS`; `src/tgos/agent/agent.py` `read_ek_chain`, `_online_ek_certificate`;
   `src/tgos/verifier/service.py` `Verifier.create_session`; `src/tgos/cli.py` `cmd_verifier`.
 - **Tests:** `tests/test_ek_and_credential.py::test_untrusted_without_anchor`,
   `tests/test_ek_and_credential.py::test_cert_key_must_match_tpm_ek`,
@@ -282,6 +316,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `tests/test_ekcert_intel_odca.py::test_pins_match_two_sources`,
   `tests/test_ekcert_intel_odca.py::test_tampered_intermediate_rejected`,
   `tests/test_ekcert_intel_odca.py::test_unparsable_files_are_skipped_not_trusted`,
+  `tests/test_tpm_revocation.py` (revocation list, E-237),
   `tests/test_audit_ekcert.py` (101 tests: `test_ek1_*` to `test_ek5_*`, `test_re1_*` to `test_re5_*`, the `test_control_*` and `test_kill_*` tests; 0.1.8).
 - **Level:** PHYSICAL, one Intel PTT only: its chain was read from Windows
   ([record](../evidence/physical/intel-ptt-ek-chain.md), E-015) and, under TGOS, reached Intel's pinned root in the
@@ -289,8 +324,8 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   E-064), by the code of 0.1.7, and by 0.1.8's rules after the fix of KI-90 (E-142,
   [record](../evidence/physical/ek-rules-2026-12-15.md); its on-die certificates are not stored); with another TPM's EK and certificate, the TPM could not open the session's secret and the quote sent
   without it was refused (N-09e, [record](../evidence/physical/security-2026-12-11.md)). VIRTUAL: the lab's own CA for
-  swtpm, N-09e ([report](../evidence/M6/tgos-dev-0.1.7/security-report.md)). Needs physical: AMD fTPM and discrete
-  TPMs.
+  swtpm, N-09e ([report](../evidence/M6/tgos-dev-0.1.7/security-report.md)). The rules added since 0.1.9, ROCA (E-236)
+  and revocation (E-237), are UNIT. Needs physical: AMD fTPM and discrete TPMs.
 - **If broken:** a TPM simulator with a self-made certificate passes as real hardware.
 
 ## INV-09
@@ -298,30 +333,40 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
 **The AK is a restricted key of the same TPM as the EK.**
 
 - **Rule:** the AK must be a restricted signing key that the TPM made and can never export (`fixedTPM`, `fixedParent`,
-  `sensitiveDataOrigin`, `restricted`, `sign`, not `decrypt`), an RSA key of at least 2048 bits or an ECC key, with a
-  name algorithm and a fixed signing scheme of SHA-256 or stronger. The verifier encrypts the session secret to the EK
+  `sensitiveDataOrigin`, `restricted`, `sign`, not `decrypt`), an RSA key of at least 2048 bits, with a name algorithm
+  and a fixed RSASSA or RSAPSS signing scheme of SHA-256 or stronger. An elliptic-curve AK is refused: TPM-Fail gives
+  its private key away on Intel's fTPM and ST33 TPMs before their fixes (E-238, [D-120](decisions.md#d-120)). An RSA AK whose modulus has ROCA's fingerprint is
+  refused (E-236, [D-118](decisions.md#d-118)). Since 0.1.9 the verifier takes only one EK, the TCG RSA 2048 key of
+  template L-1 ([D-123](decisions.md#d-123)). The verifier encrypts the session secret to the EK
   for exactly this AK's name, so only the TPM that holds both can recover it and build the nonce. `tgos verifier` also
-  requires the quote's `qualifiedSigner` to be the AK's Qualified Name under the EK.
+  requires the quote's `qualifiedSigner` to be the AK's Qualified Name under the EK. That check is also what ties the EK
+  area the client presents to the TPM's own key, and so makes one pseudonym per TPM true ([D-123](decisions.md#d-123),
+  amended by E-251); the result's `subject.ek_pseudonym_bound` says whether it held.
 - **Why:** [D-004](decisions.md#d-004); [threat model §4.2](threat-model.md#42-tpm--the-ekak-identity);
   [protocol §7](attestation-protocol.md#7-cryptographic-bindings-the-core-of-the-protocol); requirement TGOS-ATT-1.
-- **Enforced in:** `src/tgos/tpm/structures.py` `check_attestation_key`, `ak_qualified_name_under_ek`;
+- **Enforced in:** `src/tgos/tpm/structures.py` `check_attestation_key`, `check_endorsement_key`,
+  `ak_qualified_name_under_ek`;
   `src/tgos/tpm/credential.py` `make_credential`; `src/tgos/verifier/service.py` `Verifier.create_session`,
   `Verifier._admit`, `Verifier.appraise`; `src/tgos/cli.py` (`--qualified-signer-check`, default `enforce`; the
   library's default is `report`, for simulation harnesses).
 - **Tests:** `tests/test_ek_and_credential.py::test_make_credential_round_trip`,
+  `tests/test_ak_ecc_refused.py` (E-238),
   `tests/test_ek_and_credential.py::test_wrong_name_fails_integrity`,
   `tests/test_vectors_core.py::test_non_restricted_key_rejected`,
   `tests/test_review_regressions.py::test_verifier6_sha1_attestation_keys_and_quotes_are_refused`,
   `tests/test_review_regressions.py::test_verifier6_oversized_qualified_signer_is_rejected`,
   `tests/test_protocol_hardening.py::test_verify_quote_enforces_the_expected_qualified_signer_on_the_genuine_quote`,
   `tests/test_protocol_hardening.py::test_enforcing_verifier_meets_a_sealed_protected_boot_and_rejects_a_foreign_signer`,
-  `tests/test_protocol_hardening.py::test_tgos_verifier_cli_enforces_the_qualified_signer_by_default`.
+  `tests/test_protocol_hardening.py::test_tgos_verifier_cli_enforces_the_qualified_signer_by_default`,
+  `tests/test_ek_roca_verifier.py` (ROCA keys, E-236),
+  `tests/test_tpm_identity.py` (the EK template).
 - **Level:** PHYSICAL: the real TPM refused a secret for a key it does not hold and one made for another TPM (P-03);
   it would not load another TPM's AK, and the quotes then signed with its own AK were refused (N-09d); with another
   TPM's EK it could not open the session's secret (N-09e) ([record](../evidence/physical/security-2026-12-11.md),
   E-067); the genuine result records the qualified signer as matching and enforced
   ([result](../evidence/physical/first-start-2026-12-10/attest-protected.cleaned.json)). VIRTUAL: P-03, N-09d, N-09e
-  ([report](../evidence/M6/tgos-dev-0.1.7/security-report.md)).
+  ([report](../evidence/M6/tgos-dev-0.1.7/security-report.md)). The rules added since 0.1.9 that refuse an elliptic-curve
+  or ROCA AK are UNIT; the level of the EK template rule is in [D-123](decisions.md#d-123).
 - **If broken:** a key outside the TPM signs quotes in the TPM's name.
 
 ## INV-10
@@ -336,19 +381,33 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `expires_at`, or with a lifetime of 0 or less or of more than 24 hours, is never current. The agent accepts only
   results for its session and pinned key and saves no other. It talks to `https://` or to a loopback `http://` address
   only, unless `ALLOW_INSECURE_HTTP` allows plain `http://`, follows no redirect, and refuses a malformed pinned key
-  before any TPM work. `tgos status` and the dashboard show a saved result as current only if it is authenticated,
-  within its lifetime and not recorded in an earlier boot. The verifier creates its signing key with mode 0600. Since 0.1.8 (audit VER-3, VER-4):
+  before any TPM work. Since 0.1.9 (audit L-1, [D-070](decisions.md#d-070), [KI-97](known-issues.md)) a loopback address
+  must be written out (`localhost` is refused), and over plain `http://` the agent sends nothing until `/proc/net/tcp`
+  or `tcp6` shows that the socket that took this very connection belongs to root or to its own user;
+  `ALLOW_INSECURE_HTTP` turns that check off too. It also reads at most 4 MiB of an answer, cuts a refusal text to 300
+  characters, refuses a result that would make `latest.json` larger than 4 MiB, and `tgos status` reads no more than
+  that (audit L-2, [KI-102](known-issues.md)). The agent, `tgos status` and `tgos verify-result` read
+  `/etc/tgos/attestation.conf` with one parser, `src/tgos/attestconf.py` (audit L-5, [KI-105](known-issues.md)). `tgos
+  status` and the dashboard show a saved result as current only if it is authenticated, within its lifetime and not
+  recorded in an earlier boot. The verifier creates its signing key with mode 0600. Since 0.1.8 (audit VER-3, VER-4):
   `tgos verify-result`, the agent and the verifier read JSON strictly (a key twice in an object, a non-finite number or
-  nesting that is too deep is refused), the signature, the embedded key and the pinned key must be base64 in its one spelling (`b64encode`'s: RV-3), the agent
-  refuses a pinned key in another spelling before any TPM work, `verify-result` prints the signed verdict and
-  `hardware_trust`, and a verifier answer that cannot be shown ends in exit code 2. The agent refuses an answer that is
-  not I-JSON (an unpaired surrogate, RV-1), and printing never ends in exit code 1: stdout writes text it cannot encode as
-  a backslash escape (`cli.main`).
+  nesting that is too deep is refused), the signature, the embedded key and the pinned key must be base64 in its one
+  spelling (`b64encode`'s: RV-3), the agent refuses a pinned key in another spelling before any TPM work,
+  `verify-result` prints the signed verdict and `hardware_trust`, and a verifier answer that cannot be shown ends in
+  exit code 2. The agent refuses an answer that is not I-JSON (an unpaired surrogate, RV-1), and printing never ends in
+  exit code 1: stdout writes text it cannot encode as a backslash escape (`cli.main`). Since 0.1.9 an empty `--challenge`
+  or `--expect-*` value is an error, not a check that is skipped (E-219), and `verify-result` can require what the
+  signed result must hold: `--require-met`, `--require-pass CHECK` (only a pass that rests on the TPM counts),
+  `--require-min-release` and `--require-baseline N`, which also judges the signed checks itself and needs a physical TPM
+  ([D-128](decisions.md#d-128), [D-131](decisions.md#d-131), [D-215](decisions.md#d-215)). Also since 0.1.9 ([D-175](decisions.md#d-175)): a
+  result issued more than 300 s in the reader's future is not current; `tgos status` and the dashboard show no result as current while the
+  last status check heard nothing from the TPM ([KI-204](known-issues.md)); and a verifier that cannot record a result does not give it.
 - **Why:** [threat model §4.4](threat-model.md#44-attestation-agent-attester-root-and-local-status) and
   [§4.5](threat-model.md#45-development-verifier);
   [protocol §7b](attestation-protocol.md#7b-result-authentication-on-the-attester); requirement TGOS-ATT-1.
 - **Enforced in:** `src/tgos/verifier/service.py` `Verifier.appraise`, `verify_result_signature`, `result_lifetime`,
-  `_write_private`; `src/tgos/agent/agent.py` `check_pinned_key`, `check_result`, `check_result_shape`, `_NoRedirect`;
+  `_write_private`; `src/tgos/agent/agent.py` `check_pinned_key`, `check_result`, `check_result_shape`, `_NoRedirect`,
+  `listener_problem`, `_server_end_uid`, `_post` (`MAX_ANSWER`), `_bounded_json` (`MAX_SAVED`); `src/tgos/attestconf.py`;
   `src/tgos/evidence.py` `verifier_url_problem`, `strict_json_loads`, `refuse_unpaired_surrogates`, `strict_b64decode`; `src/tgos/cli.py` `main`, `cmd_attest`, `cmd_verify_result`,
   `describe_last_attestation`; `src/tgos/dashboard/model.py` `build_attestation`.
 - **Tests:** `tests/test_protocol_hardening.py::test_unpinned_attest_is_never_authoritative`,
@@ -366,7 +425,12 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `tests/test_review_regressions.py::test_verifier13_signing_key_is_never_group_or_world_readable`,
   `tests/system/test_suite_regressions.py::test_edited_result_fails`,
   `tests/system/test_suite_regressions.py::test_resigned_forgery_is_rejected_only_with_a_pinned_key`,
-  `tests/test_audit_verifier.py::test_ver3_*`, `test_ver4_*`, `test_rv1_*` and `test_rv3_*` (0.1.8).
+  `tests/test_audit_verifier.py::test_ver3_*`, `test_ver4_*`, `test_rv1_*` and `test_rv3_*` (0.1.8),
+  `tests/test_audit2_local.py::test_l1_*`, `test_l2_*` and `test_l5_*`,
+  `tests/test_edge_units.py::test_a_result_from_the_future_is_not_valid`, `::test_a_result_is_not_current_while_its_tpm_is_silent`,
+  `::test_a_result_whose_audit_line_cannot_be_written_is_not_given` and `tests/test_edge_attestation.py::test_8_5_clocks_that_differ_are_named`,
+  `tests/test_fuzz_regression.py::test_verify_result_refuses_a_signed_result_out_of_date_or_for_another_party`,
+  `tests/test_verify_result_require.py`, `tests/test_verify_result_release.py`.
 - **Level:** PHYSICAL: the real TPM's result verified with the pinned key
   ([check](../evidence/physical/first-start-2026-12-10/verify-result.txt)); a result changed to be valid a day longer, and
   the same re-signed with another key, were both refused by `tgos verify-result` (N-09h,
@@ -394,16 +458,29 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   shim fails closed). Since the second round (E-095, RP-1): SB-2 and K-1 also fail on a PCR 7 configuration event for a
   variable other than `SecureBoot`, `PK`, `KEK`, `db`, `dbx`, `dbt` and `dbr`, on shim's `SbatLevel` before the PCR 7
   separator (the separator must come before shim's `SbatLevel`), and on a log with PCR 7 events and no PCR 7 separator;
-  an option ROM's authority before the separator still only warns.
+  an option ROM's authority before the separator still only warns. Since E-155 (in 0.1.9, [D-078](decisions.md#d-078)): K-1
+  fails, whatever the PC's own dbx holds, if any PCR 2 or PCR 4 extension (any logged type except `EV_NO_ACTION`) has the
+  SHA-256 digest of a program on Microsoft's dbx list for 64-bit x86 PCs, the optional revocations included (`X64` and
+  `X64_OPTIONAL` in `src/tgos/status/dbxlist.py`); the appraiser's own copy of the list decides, never one the attester
+  sends; an empty copy fails every boot; no build on the shim or GRUB allowlist may be on the list, and
+  `tools/gen-dbx-list.py` stops when a refresh would put one there.
+  Since 0.1.9, K-10 also counts on a measured TGOS Protected Gaming Mode boot ([D-106](decisions.md#d-106)): the kernel and
+  the initrd must be those of a published release (`data/reference/boot-files.json`). PCR 8 must show one GRUB `initrd`
+  command after the kernel, naming files on the kernel's local device, and neither `gfxterm` nor `normal_exit`
+  ([D-124](decisions.md#d-124)). The command line must leave a kernel without its initrd no way into user space: every
+  `root=` by UUID or label, no `initrd=` ([D-125](decisions.md#d-125)).
 - **Why:** [D-007](decisions.md#d-007), [D-002](decisions.md#d-002), [D-019](decisions.md#d-019) (shim, GRUB and
-  kernel, no signed UKI), [D-026](decisions.md#d-026) (the firmware-log rules stay strict);
+  kernel, no signed UKI), [D-026](decisions.md#d-026) (the firmware-log rules stay strict), [D-078](decisions.md#d-078)
+  (revoked programs);
   [threat model §4.1](threat-model.md#41-firmware--boot-chain-shim--grub--kernel),
   [R9](threat-model.md#r9--a-user-enrolled-mok-loads-modules-in-protected-mode--partial-detected-not-prevented);
-  requirements EAC-1, EAC-3, TGOS-REF-1, TGOS-MOK-1.
-- **Enforced in:** `src/tgos/policy/measured.py` `tgos_boot_path`, `GrubAllowlist`, `pcr7_unexplained`; `src/tgos/policy/wellknown.py`
+  requirements EAC-1, EAC-3, TGOS-REF-1, TGOS-MOK-1, TGOS-REV-1.
+- **Enforced in:** `src/tgos/policy/measured.py` `tgos_boot_path`, `GrubAllowlist`, `pcr7_unexplained`, `DBX_REVOKED`,
+  `_dbx_revoked`, `dbx_problems`; `src/tgos/policy/wellknown.py`
   `WellKnownKeys`, `KERNEL_PATH_ROLES`, `ShimBuild.carries` (loading fails if a file does not match its pinned fingerprint); `src/tgos/policy/checks.py` `evaluate`
-  (K-1, SB-1 to SB-3); the lists in `data/reference/` and `data/wellknown-keys/`; `lab/image-build.sh` refuses an image
-  whose shim or GRUB is not listed.
+  (K-1, SB-1 to SB-3; K-1's evidence `dbx_list`); the lists in `data/reference/` and `data/wellknown-keys/`;
+  `lab/image-build.sh` refuses an image whose shim or GRUB is not listed; `tools/gen-dbx-list.py` (`allowlisted`).
+  K-10: `src/tgos/policy/bootfiles.py` `boot_files_finding`; `checks.py` `boot_files_check`.
 - **Tests:** `tests/test_bootpath_anchor.py::test_pcr4_must_be_exactly_shim_grub_kernel`,
   `tests/test_bootpath_anchor.py::test_fedora_signed_grub_that_measures_no_pcr8_cannot_stand_in_for_tgos_grub`,
   `tests/test_bootpath_anchor.py::test_db_authority_appended_after_shim_ran_fails_k1_without_the_seal`,
@@ -413,7 +490,11 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `tests/test_mok_owner_guid.py` (a crafted owner GUID; 0.1.8),
   `tests/test_policy.py::test_mok_list_substitution_is_detected`,
   `tests/test_append_attack.py::test_appended_benign_moklist_is_rejected`,
-  `tests/test_audit_policy.py` (87 tests: `test_sb1_*`, `test_sb2_*`, `test_sb4_*`, `test_rp1_*`, `test_holds_*` and controls; 0.1.8).
+  `tests/test_audit_policy.py` (87 tests: `test_sb1_*`, `test_sb2_*`, `test_sb4_*`, `test_rp1_*`, `test_holds_*` and controls; 0.1.8),
+  `tests/test_dbx_verdict.py` (33 tests, local and remote, real and virtual TPM; E-155),
+  `tests/test_dbx_verdict_review.py` (49 tests: any logged type, both tables in PCR 2, every hit, a bounded detail; E-155's
+  independent review). K-10 (since 0.1.9): `tests/test_boot_files.py`, `tests/test_k10_initrd_command.py`,
+  `tests/test_k10_root_without_initrd.py`, `tests/test_audit4_boot.py`.
   Two cases stay open and THEORETICAL: a `db` authority relabelled as the first `db` configuration event, and a device
   authority relabelled as the first `devdb` policy ([record](../evidence/audit-2026-12-15/fixes/policy.md)).
 - **Level:** VIRTUAL: N-01 (Secure Boot off), N-07 (a self-made MOK; the kernel loaded a module signed with it, and only
@@ -423,8 +504,15 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   ([result](../evidence/physical/first-start-2026-12-10/attest-protected.cleaned.json)); hiding part or all of the
   enrolled-key list from the evidence fails SB-3 there (N-10p, N-10p2,
   [record](../evidence/physical/security-2026-12-11.md)). Needs physical: a changed boot path on a real PC (it needs a
-  restart).
-- **If broken:** an unlisted boot loader, or a kernel signed by a key that is not well-known, passes as a protected boot.
+  restart). The dbx rule (E-155) is UNIT only: no real PC and no firmware ran a revoked program for it, and the lab's 64
+  distinct saved VM logs have no hit ([record](../evidence/dbx-verifier/README.md)); the list is a snapshot
+  ([KI-111](known-issues.md)). K-10's levels are in [D-106](decisions.md#d-106), [D-124](decisions.md#d-124) and
+  [D-125](decisions.md#d-125).
+- **If broken:** an unlisted boot loader, or a kernel signed by a key that is not well-known, passes as a protected boot;
+  on a PC whose dbx is stale, a program or driver that Microsoft revoked passes wherever the other rules let it stand: a
+  PCR 2 driver, or a shim, MokManager or GRUB build revoked after it was allowlisted. (In the kernel's place, a program
+  signed by one of Microsoft's CAs already fails K-1 through the `db` authority that shim logs after its SbatLevel; read
+  in shim's source, not seen.)
 
 ## INV-12
 
@@ -438,7 +526,9 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   boot (K-6's gating list) fails the verdict, whichever of these readings sees it, and the protected parameters of `data/protected-kargs.conf` are judged by
   K-2 to K-5 and IO-1 (and reported by K-9) from that line, never from the running system's `/proc/cmdline`.
 - **Details:** the image ships these parameters in `/usr/lib/bootc/kargs.d/` and GRUB measures them
-  ([D-019](decisions.md#d-019)). Without a measured line K-6 is UNKNOWN. K-6 is a reject list: a word that nobody reviewed
+  ([D-019](decisions.md#d-019)). Since 0.1.9 they include `systemd.import_credentials=no` ([D-122](decisions.md#d-122)): on
+  the protected entry a word that switches the import back on fails K-6; the word's absence does not yet
+  ([KI-146](known-issues.md)). Without a measured line K-6 is UNKNOWN. K-6 is a reject list: a word that nobody reviewed
   passes, and reviewed words that do not count are listed with their reasons (`K6_ADVISORY`, `K6_REVIEWED`;
   [D-024](decisions.md#d-024)). A protected boot needs a clean line: printable ASCII words separated by single spaces,
   with no quote or backslash characters and no bare `--`; `bootconfig` is refused on every boot. `tgos.mode=protected`
@@ -464,7 +554,8 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `tests/test_bootpath_anchor.py::test_protected_line_that_disables_or_weakens_ima_is_rejected`,
   `tests/test_bootpath_r4b.py::test_dvr02_every_measured_sysctl_has_its_registering_initcall`,
   `tests/test_audit_cmdline.py` (187 tests: the attacks on the genuine Fedora 45 boot, `test_rc1_*` to `test_rc4_*`, the debug-unit tests, the controls and the ports; 0.1.8); the word tables are kept
-  in step by `tests/test_param_effects.py` and `tests/test_round4c.py`.
+  in step by `tests/test_param_effects.py` and `tests/test_round4c.py`. `tests/test_import_credentials.py` covers the
+  credential-import word (since 0.1.9).
 - **Level:** VIRTUAL: N-03b, N-03c, N-03d, N-05 and N-06 end `not_met`; N-04 (`lockdown=none` after
   `lockdown=integrity`) shows the kernel's own rule, the level only rises, so K-3 passes and K-6 warns
   ([report](../evidence/M6/tgos-dev-0.1.7/security-report.md)); `systemd.mask=tgos-protected-hardening.service` added to
@@ -497,7 +588,12 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   before the drop with `CAP_SYS_RAWIO` as its only capability, `/sys` read-only (so it cannot change an IOMMU group's
   type) and only its own directory writable (not `/run/tgos`). Its program has ended before the drop: the hardening
   unit is ordered after it, and the program bounds itself to about 12.5 s. A `smartctl` it left behind, stuck on a disk
-  that does not answer, is recorded as a holder and fails PM-2 like any other.
+  that does not answer, is recorded as a holder and fails PM-2 like any other. Since D-129 (in 0.1.9) the initramfs reads the
+  disks just before its own lock (`tgos-initrd-smart.service`, the same sandbox), and `tgos-disk-health` in the real root,
+  without the capability, only judges the answers. A task whose user namespace cannot be read
+  counts as a holder (fail closed); since 0.1.9 not one that has ended during the scan (ENOENT or ESRCH and no `/proc`
+  entry any more, audit L-3, [KI-103](known-issues.md)). Since [D-129](decisions.md#d-129) (since 0.1.9), TGOS's initramfs makes the same
+  drop first, before udev and the boot splash, and the real root's unit finds the capability gone.
 - **Why:** [D-009](decisions.md#d-009), [D-015](decisions.md#d-015) (the lock drops `CAP_SYS_RAWIO`);
   [R2](threat-model.md#r2--runtime-iommu-downgrade-on-an-unbound-device--partial-closed-for-a-running-protected-boot-not-attestable),
   [R10](threat-model.md#r10--the-deployment-is-not-pinned-and-userspace-and-etc-are-not-measured--open);
@@ -506,7 +602,8 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
 - **Enforced in:** `src/tgos/policy/checks.py` `protected_enforcement_check`, `pm2_findings`, `sysctl_drift`,
   `_holder_key`, `_result_file_problems`; `src/tgos/status/collectors.py` `collect_protected_enforcement`,
   `rawio_holders`; `image/files/usr/libexec/tgos/tgos-protected-hardening` and `tgos-protected-sysctl`, with their
-  units in `image/files/usr/lib/systemd/system/`.
+  units in `image/files/usr/lib/systemd/system/`; since 0.1.9, the initramfs's `tgos-rawio-lock.sh` (with its unit) and
+  `tgos-measure-deployment.sh` in `image/files/usr/lib/dracut/modules.d/99tgos-pin/`.
 - **Tests:** `tests/test_verdict_r4.py::test_pm2_local_honest_protected_boot_passes`,
   `tests/test_verdict_r4.py::test_pm2_local_fails_when_enforcement_is_not_in_force`,
   `tests/test_verdict_r4.py::test_pm2_local_measured_sysctl_drift_fails_and_names_key_measured_and_running`,
@@ -519,8 +616,11 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `tests/test_image_runtime.py::test_hardening_result_records_boot_id_and_rawio_holders`,
   `tests/test_image_runtime.py::test_sysctl_rerun_restores_and_is_idempotent`,
   `tests/test_disk_health.py::test_the_check_runs_before_the_lock_ends_before_it_and_may_touch_only_disks_and_its_own_directory`,
-  `tests/test_disk_health.py::test_the_lock_is_not_ordered_before_the_check`. The drop itself, in the shell script, has
-  no unit test.
+  `tests/test_disk_health.py::test_the_lock_is_not_ordered_before_the_check`,
+  `tests/test_audit2_local.py::test_l3_*`. The real root's drop, in its shell script, has no unit test. The
+  initramfs's (since 0.1.9): `tests/test_pin_initrd_scripts.py::test_the_lock_drops_cap_sys_rawio_from_pid_1`,
+  `::test_the_lock_runs_first_and_waits_for_nothing`,
+  `::test_the_deployment_counts_as_pinned_only_without_cap_sys_rawio`.
 - **Level:** PHYSICAL: on the real PC the hardening result was `ok` with the lock active, and a new process's write of an
   IOMMU group type was refused with "Permission denied"
   ([result](../evidence/physical/first-start-2026-12-10/protected-hardening.json),
@@ -534,6 +634,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   ([report](../evidence/M6/tgos-dev-0.1.7/security-report.md)); a masked unit gives `not_met`
   ([log](../evidence/M5/0.1.7/runtime-checks.txt), step a1, E-057). Needs physical: N-08a, which on the owner's PC may
   run only right before a restart ([D-016](decisions.md#d-016)). Cannot be proven remotely: the drop is not measured.
+  Since D-129, K-11's pass shows it (UNIT), and K-11 is not counted yet.
 - **If broken:** root, or a process from before the drop, switches an IOMMU group to an identity domain or lowers a sysctl
   while the verdict says `met`.
 
@@ -562,7 +663,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   ([selection](../evidence/M6/tgos-dev-0.1.7/phases/general/precondition.txt)), ends `not_met` (N-05); the kexec
   transition is caught (N-06); `kexec_load` and `kexec_file_load` are refused on the protected boot (N-08a)
   ([report](../evidence/M6/tgos-dev-0.1.7/security-report.md)). Needs physical: no mode switch has been tried on the real
-  PC; the tests that need a restart wait on the branch `wip/restart-tests` (E-070).
+  PC; the tests that need a restart are written but not yet rehearsed (`HANDOFF-restart-tests.md`, E-070).
 - **If broken:** a player starts a game in Protected Gaming Mode and then weakens the running system without the verdict
   noticing.
 
@@ -604,10 +705,23 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
 
 - **Rule:** an installed TGOS accepts an image under the project's namespace (`namespace` in
   `data/update-source.json`) only with a sigstore signature made for that repository by one of its two update keys, and
-  puts this rule back at every start, before `uupd` and `uupd-manual` run.
+  puts this rule back at every start, before `uupd` and `uupd-manual` run. Since 0.1.9 (the second audit's fix) it
+  also puts back the two key files that the rule names, and rpm-ostree asks for an administrator's password before a
+  program of the desktop user rolls the PC back, drops a loaded update, or stops, locks or blocks root's update (UNIT; not
+  closed: uupd's own checks of load, memory and network, which any program can make fail at the update's time).
 - **Details:** the build adds the rule (`sigstoreSigned`, two different P-256 keys, `matchRepository`) to the base's
   `policy.json`, whose default must be `reject`, and stops if a rule for the namespace exists already.
-  `tgos-update-rule.service` restores the rule and removes narrower rules that would win. Drop-ins make `uupd`,
+  `tgos-update-rule.service` restores the rule and removes narrower rules that would win. Since 0.1.9 it reads a `policy.json` with
+  a byte that is not UTF-8 as containers/image does, with U+FFFD in its place, instead of stopping (KI-100), and it
+  replaces a key file in `/etc/pki/containers` that differs from the image's copy in `/usr/etc`, is missing or is a link,
+  because an update keeps a changed `/etc` file and a new key would never arrive (KI-101, D-072). It opens these files
+  without blocking and reads them only if they are regular files of a sane size; anything else is replaced, the rule is
+  repaired before the keys are looked at, and the unit has a start timeout (the review of E-152, RU-2). A link, a second name, another owner or a mode that group or others may write at `policy.json` or at a key makes it write the file again as root's own 0644 file (RU2-1). Since 0.1.9 the image also makes uupd's lock file `/run/uupd.lock` root-only (`tmpfiles.d`, RU2-2, **[UNTESTED]** on a running system). TGOS's polkit rule
+  `49-tgos-rpm-ostree.rules` (since 0.1.9), read before the base's, gives rpm-ostree's actions that change what the next start runs
+  (rollback, cleanup, cancel, package changes, deploy, rebase, boot configuration), and those that can keep root's update
+  from it (`upgrade`, whose `--lock-finalization` stages a version that never applies, and the downloads of
+  `repo-refresh`, which keep the daemon busy), back rpm-ostree's own default, an administrator's password; the base
+  answered yes for rollback, cleanup, cancel, package changes, upgrade and downloads (KI-96, D-071). Drop-ins make `uupd`,
   `uupd-manual`, `rpm-ostreed` and `bootc-fetch-apply-updates` read `/etc/containers/policy.json`, not a file in root's
   home. On GitHub only the two signing steps get the private key: tested versions are signed only from a tag and only
   with the digest in `release/tested-images.json`, developer builds only under names that end in `-dev`, and `stable`
@@ -617,6 +731,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   are the owner's ([CLAUDE.md](../CLAUDE.md)).
 - **Enforced in:** `image/build/update-source.py`; `image/files/usr/libexec/tgos/tgos-update-rule` and
   `tgos-update-rule.service`; the drop-ins `10-tgos-policy.conf` in `image/files/usr/lib/systemd/system/`;
+  `image/files/usr/share/polkit-1/rules.d/49-tgos-rpm-ostree.rules` and `image/build/polkit-check.py` (since 0.1.9);
   `.github/workflows/image.yml`; `.github/scripts/sign.sh`, `sign-in-container.sh`, `dev-in-container.sh`,
   `stable-in-container.sh`, `registry.sh`.
 - **Tests:** `tests/test_update_source.py::test_every_image_of_the_namespace_needs_the_projects_signature_and_nothing_else_changes`,
@@ -633,7 +748,16 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `tests/test_update_source.py::test_the_developer_step_signs_only_names_that_end_in_dev`,
   `tests/test_update_source.py::test_every_variable_reaches_the_container_and_no_secret_is_on_a_command_line`,
   `tests/test_update_source.py::test_the_workflow_gives_away_as_little_as_possible`,
-  `tests/test_release_judge.py::test_negative_step_that_accepted_the_images_fails`.
+  `tests/test_release_judge.py::test_negative_step_that_accepted_the_images_fails`;
+  since 0.1.9: `tests/test_audit2_updates.py` (U-1: `test_u1_a_desktop_process_cannot_change_the_next_start_without_an_administrators_password`,
+  `test_u1_every_action_that_changes_the_next_start_gets_rpm_ostrees_own_defaults_back`,
+  `test_u1_the_build_stops_if_a_rule_could_decide_before_tgos`; U-2:
+  `test_u2_a_policy_that_containers_image_reads_gets_tgos_rule_back_even_with_a_non_utf8_byte`; U-3:
+  `test_u3_tgos_update_rule_says_signed_while_the_trusted_key_is_somebody_elses`,
+  `test_u3_a_missing_or_linked_key_is_put_back`) and `tests/test_audit2_updates_review.py` (RU-1:
+  `test_rr1_a_desktop_program_cannot_keep_the_next_update_from_the_next_start_without_a_password`; RU-2:
+  `test_rr2_a_fifo_at_a_key_path_does_not_hang_the_unit`, `test_ru2_a_fifo_at_the_policy_does_not_hang_and_the_rule_comes_back`,
+  `test_ru2_whatever_the_key_check_raises_the_rule_is_put_back_first`).
 - **Level:** PHYSICAL, accepting only: the one real PC follows `stable` under the rule; the updater app accepted the
   signed image and found the version that runs (E-064), and the daily update, started by its timer, asked for `stable`
   under the same rule and found no newer version (E-069,
@@ -641,7 +765,8 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   refused ([6 facts](../evidence/M5/0.1.7/judged-negative.txt)); real updates from GitHub's registry with its real
   signature and keys ([E-056](../evidence/M5/0.1.6/github-update.txt), [E-059](../evidence/M5/0.1.7/github-update.txt));
   the signing scripts with the real skopeo against a test registry ([log](../evidence/M4/0.1.7/github-scripts.txt)).
-  Needs physical: a refusal, and any change of version, on a real PC. Open by design: an older signed version is
+  Needs physical: a refusal, and any change of version, on a real PC. The key restore, the UTF-8 reading and the polkit
+  rule since 0.1.9 are UNIT only: no polkitd, VM or PC has run them (node stood in for polkitd's duktape). Open by design: an older signed version is
   accepted ([D-028](decisions.md#d-028)), and whoever holds both the account and a key is not stopped
   ([R8](threat-model.md#r8--compromised-signing-key--open-by-nature)).
 - **If broken:** whoever can write to the package, or forge the TLS connection to the registry, installs their own
@@ -649,19 +774,27 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
 
 ## INV-17
 
-**TGOS adds no key to the boot chain and changes nothing in it.**
+**TGOS adds no key to the boot chain and changes nothing in it but its own initramfs.**
 
 - **Rule:** the TGOS build changes nothing below the boot payload paths (`/usr/lib/modules`, `/usr/lib/efi`,
-  `/usr/lib/bootupd`, `/usr/lib/ostree-boot`, `/boot`), so shim, GRUB, the kernel and its modules stay the base's, signed
-  by Microsoft, Fedora and Universal Blue. TGOS puts no key of its own into `db` or the MOK list: the interactive
+  `/usr/lib/bootupd`, `/usr/lib/ostree-boot`, `/boot`) except the kernel's `initramfs.img`, so shim, GRUB, the kernel and
+  its modules stay the base's, signed by Microsoft, Fedora and Universal Blue. Since [D-115](decisions.md#d-115) (in 0.1.9) the
+  initramfs is TGOS's own: the base's dracut procedure with the base's packages plus the dracut module `tgos-pin`
+  (`image/build/build-initramfs.sh`). No signature covers an initramfs in the base either; GRUB measures it into PCR 9, and
+  K-10 accepts only the digests that the list of a release names (`data/reference/boot-files.json`, added before the
+  release run builds, [build-and-test.md](build-and-test.md#publishing-a-version)). Where the list does not hold a build's
+  initramfs, `image/build/build.sh` adds it to the image's own copy as `image build VERSION`, only for a kernel that the
+  list already holds. That is no release name. TGOS puts no key of its own into `db` or the MOK list: the interactive
   installer only queues Universal Blue's kernel key (`/etc/pki/akmods/certs/akmods-ublue.der`) as a MOK. TGOS's
   update keys only check container images ([INV-16](#inv-16)).
 - **Why:** [D-002](decisions.md#d-002); [DEVELOPMENT.md section 0](../DEVELOPMENT.md#0-ground-rules-from-the-project-brief)
   (prefer existing distribution signing keys); requirements EAC-1, EAC-3, TGOS-KEY-1.
-- **Enforced in:** `image/build/build.sh` (`boot_path_digest` before and after; the build stops if they differ);
-  `lab/release_judge.py` `judge_build` (no change below those paths in the image diff); `image/installer/interactive.ks`
-  (the MOK request).
-- **Tests:** `tests/test_release_judge.py::test_build_evidence`. `build.sh` itself has no unit test; its check runs in
+- **Enforced in:** `image/build/build.sh` (`boot_path_digest` before and after, every file but `initramfs.img`; the
+  build stops if they differ); `lab/release_judge.py` `judge_build` (no change below those paths in the image diff but the
+  one kernel's `initramfs.img`, and only when the image's file has the digest the build recorded, `tgos_initramfs`);
+  `image/installer/interactive.ks` (the MOK request).
+- **Tests:** `tests/test_release_judge.py::test_build_evidence` and the D-115 cases after it. `tests/test_own_initramfs.py`
+  (the `image build` entry). `build.sh`'s digest check has no unit test; it runs in
   every image build. No test checks that no TGOS key is enrolled.
 - **Level:** UNIT for the judge's rule. The lab's 0.1.7 image build logged equal digests
   ([build log](../evidence/M4/0.1.7/desktop/image-build.txt)) and the judge passed it
@@ -676,37 +809,61 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
 
 **The dashboard gives an ordinary user no new power.**
 
-- **Rule:** without a password, the active local user may only start or restart `tgos-status.service` and
-  `tgos-attest.service`, which take no parameters. Everything else that needs root asks for an administrator's password
-  through pkexec: `tgos` itself (`auth_admin`, not kept) and the mode helper `/usr/libexec/tgos/tgos-mode`
-  (`auth_admin_keep`), which accepts only `status`, `protected` or `general` with `--reboot` and `--json`.
-- **Details:** the attestation unit takes its verifier address and key from the root-owned `/etc/tgos/attestation.conf`.
-  The status unit runs as root without network (`PrivateNetwork=yes`, only `AF_UNIX`), on a read-only system
-  (`ProtectSystem=strict`), and of the devices it may open only `/dev/tpmrm0` besides the standard pseudo-devices
-  (`DevicePolicy=closed`). The dashboard uses `/run/tgos/status.json` only if root owns it and nobody else can write
-  it, and reads `TGOS_RUN_DIR` only with `--testing-env-run-dir`, then marked untrusted. `tgos status` refuses to run
+- **Rule:** without a password, the active local user may only start `tgos-status.service` and `tgos-attest.service`,
+  which take no parameters, and only through `pkexec /usr/libexec/tgos/tgos-dashboard-trigger status|attest` (polkit action
+  `org.tgos.dashboard.trigger`: `yes` for the active local session, `no` for everybody else). The trigger accepts exactly
+  one of the two words and runs `/usr/bin/systemctl --no-ask-password start --job-mode=fail` for the unit itself, so it never reverses a job
+  that is already queued and never opens systemd's tty password agent as root for the caller's terminal (RD-3). No polkit rule of TGOS
+  answers for systemd's `manage-units`: systemd gives polkit no job mode, so such a rule would also allow
+  `--job-mode=flush` (KI-95, [D-073](decisions.md#d-073)). Everything else that needs root asks for an administrator's
+  password through pkexec: `tgos` itself (`auth_admin`, not kept; the dialog shows the whole command line, KI-99), the
+  mode helper `/usr/libexec/tgos/tgos-mode` (`auth_admin_keep`), which accepts only `status`, `protected` or `general`
+  with `--reboot` and `--json`, and, since E-310, `/usr/libexec/tgos/tgos-failed-updates back-now DIGEST CHECKSUM` (`auth_admin`,
+  not kept, polkit action `org.tgos.updates.back` for that first word only; the program goes back only if its own plan names these
+  two versions, [D-155](decisions.md#d-155)). Its page reads what `tgos-failed-updates status --json` says as the user, and restarts
+  with the user's own `systemctl reboot`.
+- **Details:** this rule holds since 0.1.9. Up to 0.1.8 a TGOS polkit rule answered `manage-units` for the two units
+  (KI-95), forged test files were not marked untrusted (KI-98, KI-106) and the window found its programs through `PATH`
+  (KI-99, [known issues](known-issues.md)). The attestation unit takes its verifier address and key from the root-owned
+  `/etc/tgos/attestation.conf`. The status unit runs as root without network (`PrivateNetwork=yes`, only `AF_UNIX`), on
+  a read-only system (`ProtectSystem=strict`), and of the devices it may open only `/dev/tpmrm0` besides the standard
+  pseudo-devices (`DevicePolicy=closed`). The dashboard uses `/run/tgos/status.json` only if root owns it and nobody
+  else can write it, and reads `TGOS_RUN_DIR` only with `--testing-env-run-dir`, then marked untrusted. A result or
+  verifier key named with `--attestation-file` or `--attestation-conf`, and the result inside a status file chosen with
+  `--status-file` or `--testing-env-run-dir`, is shown as untrusted test data, never used, and Run attestation and the
+  mode switches are off (KI-98, RD-1, [D-074](decisions.md#d-074)). `--now` is accepted only with those two options
+  (RD-2), and a game list chosen with `--games` or `$TGOS_GAMES_FILE` is marked untrusted (KI-106). The `yes` of the
+  trigger holds for the session that polkit finds for the caller: a process outside any session (an SSH login,
+  `systemd-run --user`) is mapped to the user's display session, so a user who is also active at the seat gets `yes`
+  there too (N-1, as the old rule did; they gain no more than the active session has). The window runs pkexec, the
+  trigger, the mode helper and `tgos` by absolute paths, never through PATH (KI-99). `tgos status` refuses to run
   without root (exit code 4), and so does the helper (unless given its hidden test option `--allow-unprivileged`),
   instead of reporting unreadable facts as failures.
 - **Why:** [SECURITY.md](../SECURITY.md) (root's rights through something that TGOS adds);
   [threat model §4.4](threat-model.md#44-attestation-agent-attester-root-and-local-status).
-- **Enforced in:** `packaging/dashboard/50-tgos-dashboard.rules`, `packaging/dashboard/org.tgos.dashboard.policy`,
+- **Enforced in:** `packaging/dashboard/tgos-dashboard-trigger` `command`, `packaging/dashboard/org.tgos.dashboard.policy`,
   `packaging/dashboard/tgos-status.service`, `packaging/dashboard/tgos-attest.service`;
   `image/files/usr/share/polkit-1/actions/org.tgos.mode.policy`; `image/files/usr/libexec/tgos/tgos-mode` `main`;
-  `src/tgos/dashboard/helper.py` `_require_root`; `src/tgos/dashboard/sources.py` `read_root_json`; `src/tgos/cli.py`
-  `cmd_status`.
-- **Tests:** `tests/test_dashboard_packaging.py::test_polkit_action_and_rule`,
-  `tests/test_dashboard_packaging.py::test_units`,
+  `image/files/usr/share/polkit-1/actions/org.tgos.updates.policy`; `image/files/usr/libexec/tgos/tgos-failed-updates` `back_now`;
+  `src/tgos/dashboard/updates.py` `back_command`;
+  `src/tgos/dashboard/helper.py` `_require_root`; `src/tgos/dashboard/sources.py` `read_root_json`, `gather`,
+  `tgos_command`; `src/tgos/dashboard/actions.py` (`PKEXEC`, `TRIGGER`); `src/tgos/dashboard/model.py`
+  `build_attestation`, `build_actions`; `src/tgos/cli.py` `cmd_status`.
+- **Tests:** `tests/test_dashboard_packaging.py::test_polkit_actions`, `tests/test_audit2_dashboard.py` (every shipped
+  polkit rule evaluated for `manage-units`, the trigger's grammar and action, the untrusted attestation options, the
+  absolute paths; E-153), `tests/test_dashboard_packaging.py::test_units`,
   `tests/test_dashboard_helper.py::test_helper_refuses_unprivileged_runs`,
   `tests/test_review_regressions.py::test_agent6_status_refuses_to_guess_without_root`,
   `tests/test_round4_protocol.py::test_the_status_snapshot_is_used_only_when_root_owned_and_not_writable_by_others`
-  (runs only as root), `tests/test_round4_protocol.py::test_tgos_run_dir_is_ignored_without_the_testing_flag` (fails on
-  a PC that has a real `/run/tgos/status.json`, because it expects none),
+  (runs only as root), `tests/test_dashboard_updates.py` (the action and the command of the way back),
+  `tests/test_dashboard_window.py`, `tests/test_round4_protocol.py::test_tgos_run_dir_is_ignored_without_the_testing_flag`,
   `tests/test_round4_protocol.py::test_the_testing_flag_shows_tgos_run_dir_as_untrusted`. No test covers the grammar of
   `tgos-mode` (the image build only checks that `tgos-mode --bogus` fails) or the defaults of `org.tgos.mode.switch`.
-- **Level:** UNIT. The files are in the 0.1.7 image
+- **Level:** UNIT. The files of 0.1.7 are in its image
   ([diff](../evidence/M4/0.1.7/desktop/image-diff-vs-bazzite.txt)), and on the real PC the boot snapshot ran as this
-  unit ([record](../evidence/physical/start-2026-12-14.txt)). Nobody has tried as an ordinary user to start another unit
-  or to pass other arguments.
+  unit ([record](../evidence/physical/start-2026-12-14.txt)). The trigger (since 0.1.9) has run with no polkitd,
+  pkexec or systemd PID 1 ([record](../evidence/audit-2026-12-15/second-audit/fixes/dashboard.md)). Nobody has tried as an
+  ordinary user to start another unit or to pass other arguments.
 - **If broken:** a local program gets root's rights through TGOS, or makes the dashboard show a forged state.
 
 ## INV-19
@@ -714,22 +871,48 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
 **The TPM's identity leaves the PC only on request.**
 
 - **Rule:** `tgos status` uses no network. The EK and the event log leave the PC only in an explicit `tgos attest` (or a
-  start of `tgos-attest.service`), over `https://` or to a loopback address unless plain `http://` is allowed
-  ([INV-10](#inv-10)). A signed result names the TPM by a pseudonym, an HMAC of the EK's public key with a secret of that verifier,
+  start of `tgos-attest.service`), over `https://` or to a loopback socket that root owns unless plain `http://` is
+  allowed ([INV-10](#inv-10); since 0.1.9, [D-070](decisions.md#d-070): up to 0.1.8 any local user listening on the loopback
+  port got them). Since 0.1.9, `ONLINE_EK_CERT` asks the TPM maker's service only while it is unset or a clear yes (audit L-5). A file that cannot be read, or that has any problem (a line that is not `KEY=VALUE`, an unknown or misspelt key) without a clear `ONLINE_EK_CERT=yes`, switches it off too (review RL-2); `tgos attest` prints each problem to stderr.
+  A signed result names the TPM by a pseudonym, an HMAC of the EK's public key with a secret of that verifier,
   never by the EK. Since 0.1.8 (version 2, [D-041](decisions.md#d-041)) the HMAC input is a label and the DER
   SubjectPublicKeyInfo of the key, so one TPM has one pseudonym whatever the encoding of its request, and every pseudonym
-  changed value once. The verifier creates its state directory with mode 0700 and its two secret keys (signing and
+  changed value once. Since E-246 (in 0.1.9, [D-123](decisions.md#d-123)) the verifier takes only the RSA 2048 EK of the TCG template
+  L-1, so a TPM with several certified EKs still has one pseudonym where the quote's qualifiedSigner is checked (the
+  default of `tgos verifier`; E-251, `subject.ek_pseudonym_bound`). The verifier creates its state directory with mode 0700 and its two secret keys (signing and
   pseudonym) with mode 0600; about an existing signing key that others can read it only warns. Evidence is redacted
   before it is published in this repository; personal data that reached the public history earlier stays there until
   the owner decides to rewrite it ([D-032](decisions.md#d-032)).
-- **Known gaps (TGOS-PRIV-1, partly built):** the agent sends the whole firmware log, with SMBIOS serials and disk GUIDs in
-  PCR 1 and 5 events, and uses one AK for every verifier, so `subject.ak_name` is the same everywhere. Without an RSA EK
+  Since 0.1.9 ([D-181](decisions.md#d-181), E-379) the agent sends the firmware log without the data of the events that name
+  the PC: GPT, boot entries, handoff tables and the other types of `tcg.PRIVATE_TYPES` in every PCR, and every type in
+  PCR 1, 3, 5 and 6 whose data the parser does not bind to its digest. An image's device path keeps only the parts the
+  checks show. Every event and digest stays, so the log replays the same. A log the parser refuses is not sent at all.
+  A signed result shows GRUB's and the kernel's file-system identifiers (UUIDs, `PARTUUID=`, `systemd.machine_id=`, a
+  `search --fs-uuid` volume) as `<uuid>`.
+  Since 0.1.9 ([D-182](decisions.md#d-182), E-380) the agent keeps one AK per verifier, in `/var/lib/tgos/aks/` (mode 0700,
+  each directory named by a digest of the verifier's URL), so two verifiers' results name two AKs.
+- **Known gaps (TGOS-PRIV-1, partly built):** up to 0.1.8 the agent sends the whole firmware log, with SMBIOS serials and
+  disk GUIDs in PCR 1 and 5 events. Since 0.1.9 a configuration variable that firmware measures into PCR 1 is still sent
+  whole, because MB-2 checks its data against the digest; the stored evidence still has GRUB's text and the kernel's
+  line with their UUIDs (the digest is the text's), IMA's critical data with device-mapper names and UUIDs, the MOK lists
+  and PCR 7's certificates; and results show `LABEL=`, `/dev/disk/by-id/...` and `ifname=` values as they are. The agent
+  uses one AK for every verifier up to 0.1.8, so `subject.ak_name` is the same everywhere. Up to 0.1.8 a result also
+  carries the TPM's clock and its reset and restart counters (`quote.clock`), digests over PCR 0 to 9 (`boot.boot_seal`)
+  and the EK certificate's subject (`platform.ek_chain`); since 0.1.9 it does not ([D-184](decisions.md#d-184), E-382), but
+  it still shows the TPM's firmware version and the PC's own configuration that the checks show, and the saved
+  `latest.json` the unsigned `boot_id` (`tgos attest --json` prints none), which can link two verifiers' results too
+  (D-184 lists them). Without an RSA EK
   certificate in the TPM it asks the TPM maker's service unless `ONLINE_EK_CERT=no`. The development verifier stores every
-  evidence body, with the EK certificate, and never deletes it.
+  evidence body, with the EK certificate. Up to 0.1.8 it never deletes it; since 0.1.9 the oldest records go once they pass
+  `--store-limit`, 1 GiB by default ([D-108](decisions.md#d-108)). Since 0.1.9 the evidence also carries the records of systemd's measurement log for
+  PCR 11 only.
 - **Why:** [threat model §4.7](threat-model.md#47-privacy-a6); [protocol §12](attestation-protocol.md#12-privacy);
   requirement TGOS-PRIV-1; the repository is public ([CLAUDE.md](../CLAUDE.md), [D-032](decisions.md#d-032)).
 - **Enforced in:** `src/tgos/verifier/service.py` `Verifier.ek_pseudonym`, `Verifier.__init__`, `_write_private`;
-  `src/tgos/evidence.py` `verifier_url_problem`; `src/tgos/agent/agent.py` `_online_ek_certificate`;
+  `src/tgos/evidence.py` `verifier_url_problem`; `src/tgos/agent/agent.py` `_online_ek_certificate`, `listener_problem`,
+  `firmware_log_to_send`, `ak_home`, `verifier_identity`; `src/tgos/eventlog/tcg.py` `without_private_data`; `src/tgos/verifier/service.py`
+  `without_file_system_ids` (since 0.1.9);
+  `src/tgos/attestconf.py`;
   `packaging/dashboard/tgos-status.service`; `tools/redact.py` for published evidence.
 - **Tests:** `tests/test_review_regressions.py::test_verifier9_result_names_the_tpm_the_challenge_and_an_expiry`,
   `tests/test_review_regressions.py::test_verifier13_signing_key_is_never_group_or_world_readable`,
@@ -737,11 +920,17 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `tests/test_review_regressions.py::test_verifier11_audit_trail_records_refusals_and_keeps_the_evidence`,
   `tests/test_protocol_hardening.py::test_plain_http_to_a_non_loopback_verifier_is_refused_unless_allowed`,
   `tests/test_redact.py::test_names_from_the_option_and_from_the_names_file`,
-  `tests/test_audit_verifier.py::test_tpm2_*` (0.1.8).
+  `tests/test_audit_verifier.py::test_tpm2_*` (0.1.8),
+  `tests/test_audit2_local.py::test_l1_the_agent_hands_the_tpm_identity_and_logs_to_any_loopback_listener`,
+  `test_l5_the_online_ek_certificate_opt_out_is_ignored`,
+  `tests/test_deployment_pin.py::test_only_pcr_11_records_are_kept_and_only_their_digest_and_word`,
+  `tests/test_firmware_log_privacy.py` (E-379: every test; `test_no_check_reads_the_data_of_those_events`
+  fails first when a check starts to read withheld data), `tests/test_ak_per_verifier.py` (E-380).
 - **Level:** PHYSICAL: the result that the real TPM signed names it by pseudonym and AK name only (both cut from the
   published copy, [D-032](decisions.md#d-032);
-  [result](../evidence/physical/first-start-2026-12-10/attest-protected.cleaned.json)). UNIT for the rest. Not built:
-  digests-only upload and one AK per verifier.
+  [result](../evidence/physical/first-start-2026-12-10/attest-protected.cleaned.json)). UNIT for the rest; the log
+  without private data was not seen on real firmware, and one AK per verifier not on a TPM. Not built: a consent step and
+  an AK whose quotes hide the TPM's counters.
 - **If broken:** a player can be followed across verifiers and sessions by a permanent hardware identifier.
 
 ## INV-20
@@ -759,14 +948,18 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   SB-3 names at most 32, and every certificate subject and issuer is cut to 256 characters (RP-2). Since the second round
   (E-095, RE-5): the EK certificate and each `ek_chain` certificate are at most 16 KiB and are refused before the session
   request is parsed, and an OBJECT IDENTIFIER over 64 bytes, or a sub-identifier over 19 bytes, is refused (an OID cost
-  44 s of CPU for one 1 MB request, the reviewer's figure).
+  44 s of CPU for one 1 MB request, the reviewer's figure). Since 0.1.9 the verifier also bounds what it keeps on disk
+  (about 1 GiB of evidence and results and a rotated audit log, [D-108](decisions.md#d-108)), ignores a TPM-sent chain
+  certificate with a key of a kind no maker's CA uses (E-246, E-251), and cuts what the checks list, so a padded log does
+  not make the signed result grow with it (E-215, [KI-112](known-issues.md)).
 - **Why:** [threat model §4.5](threat-model.md#45-development-verifier); [protocol §2.1](attestation-protocol.md#21-limits);
   [D-025](decisions.md#d-025) (four limits documented instead of fixed).
 - **Enforced in:** `src/tgos/verifier/service.py` (the limits at its top, `ClientSlots`, `json_body_problem`,
   `parse_request_json`, `make_handler`, `Verifier.check_session_capacity`); `src/tgos/tpm/quote.py` `first_matching_pcr_value`; `src/tgos/tpm/structures.py`
   `parse_pcr_selection_list`; `src/tgos/eventlog/uefi.py` `MAX_SIGNATURE_ENTRIES`, `parse_signature_lists`;
   `src/tgos/policy/checks.py` `SB3_LISTED`; `src/tgos/policy/measured.py` `TEXT_LIMIT`, `cut`; `src/tgos/tpm/ekcert.py` `_oid`, `_key_usage`; `src/tgos/verifier/service.py` `MAX_CERTIFICATE`; `src/tgos/cli.py` `cmd_verifier` keeps the
-  per-address limits in proportion when an operator changes the global ones.
+  per-address limits in proportion when an operator changes the global ones. Since 0.1.9: `service.py` `ResultStore`,
+  `measured.py` `named`, `ekcert.py` `_slow_key`.
 - **Tests:** `tests/test_round4_protocol.py::test_open_sessions_are_bounded`,
   `tests/test_round4_protocol.py::test_appraisals_are_bounded_and_wait_for_a_slot`,
   `tests/test_round4_protocol.py::test_the_prescan_refuses_amplifying_bodies_before_json_loads`,
@@ -774,12 +967,15 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `tests/test_protocol_hardening.py::test_request_deadline_disconnects_a_trickling_client`; the per-address limits:
   `tests/test_round4b_protocol.py`; since 0.1.8 `tests/test_audit_verifier.py::test_tpm1_*` and
   `tests/test_audit_policy.py::test_log1_*` and `test_rp2_*`, `tests/test_audit_ekcert.py::test_re5_*`,
-  `tests/test_audit_verifier.py::test_re5_an_ek_certificate_over_16_kib_is_refused_before_it_is_parsed`. The CPU figures are single runs in one container, not lab measurements.
+  `tests/test_audit_verifier.py::test_re5_an_ek_certificate_over_16_kib_is_refused_before_it_is_parsed`; since 0.1.9
+  `tests/test_verifier_disk.py`, `tests/test_output_bounds.py`,
+  `tests/test_tpm_identity.py::test_a2_a_chain_certificate_with_a_costly_rsa_key_is_ignored` and
+  `tests/test_audit4_tpm.py::test_a4_1_*`. The CPU figures are single runs in one container, not lab measurements.
 - **Level:** UNIT, plus lab measurements of the memory that a large body needs
   ([memory](../evidence/fixes/round4/protocol/memory-bound.txt)) and of many attesters behind one address
   ([burst](../evidence/fixes/round4b/protocol/psess_nat_burst.txt)). Open: clients with
-  several addresses get several shares, and stored evidence has no limit
-  ([threat model §4.5](threat-model.md#45-development-verifier)).
+  several addresses get several shares ([threat model §4.5](threat-model.md#45-development-verifier)). Up to 0.1.8 stored
+  evidence had no limit; since 0.1.9 a client that sends enough pushes older records out instead.
 - **If broken:** one client exhausts the verifier's memory or threads, and nobody else can attest.
 
 ## INV-21
@@ -796,7 +992,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   signed `not_met`.
 - **Why:** [threat model §4.5](threat-model.md#45-development-verifier) (the parser is the attack surface).
 - **Enforced in:** `src/tgos/tpm/structures.py` `Reader`; `src/tgos/eventlog/tcg.py`; `src/tgos/eventlog/ima.py`
-  `parse`; `src/tgos/policy/checks.py` (type checks on every attester value, `_holder_key`, the SB-3 handling of an unreadable
+  `parse`; `src/tgos/eventlog/systemd_log.py` (PCR 11's log, since 0.1.9); `src/tgos/policy/checks.py` (type checks on every attester value, `_holder_key`, the SB-3 handling of an unreadable
   `MokListRT`); `src/tgos/verifier/service.py` `parse_request_json`, `canonical`; `src/tgos/evidence.py` `strict_json_loads`, `refuse_unpaired_surrogates`, `strict_b64decode`;
   `src/tgos/tpm/quote.py` `verify_quote`; `src/tgos/tpm/ekcert.py` `validate_ek_certificate`, `_extension_list`;
   `src/tgos/dashboard/sources.py` `parse_json_object`, `src/tgos/dashboard/model.py` `_result_shape_problem`, `_id_list`,
@@ -816,5 +1012,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   and in the whole EK certificate (in `test_ek4_no_change_to_an_unsigned_leaf_raises`) and, outside the suite, 3 runs of
   20,000 changes ([record](../evidence/audit-2026-12-15/fixes/ekcert.md)); about 2,000 random digest-consistent changes to the
   six vector logs gave no crash and no `met` (E-090); 42,000 changed status captures, results re-signed, gave no exception
-  in the dashboard's model (E-104). No longer fuzzing run is recorded in this repository.
+  in the dashboard's model (E-104). Since 0.1.9, longer campaigns are recorded (E-218, E-219 and E-247:
+  [parser-fuzz](../evidence/fixes/parser-fuzz/README.md), [parser-fuzz-2](../evidence/fixes/parser-fuzz-2/README.md);
+  fixed-seed tests in `tests/test_fuzz_regression.py`).
 - **If broken:** a crafted input skips a check or stops the verifier.

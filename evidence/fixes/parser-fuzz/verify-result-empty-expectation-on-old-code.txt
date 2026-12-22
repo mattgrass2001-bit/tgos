@@ -1,0 +1,7 @@
+# tests/test_fuzz_regression.py -k out_of_date on the code before the fix (src/ of 1e4f81c, dev after PR 121)
+E               AssertionError: ('--challenge', '')
+E               assert 0 == 2
+E                +  where 0 = <function verify_result at 0x7f838fc0afc0>(<fuzzing.SignedResult object at 0x7f838ffacc20>, b'{"result": {"format": "tgos-attestation-result/1", "verifier": {"name": "tgos-dev-verifier", "version": "0.1.8", "mo...=", "verifier_public_key": "/WgFUFvWskkmKpRjI9nrPx/HNDtWXQOSxn4Jum/kLHA=", "signature_alg": "Ed25519(canonical-json)"}', ['--public-key', '/WgFUFvWskkmKpRjI9nrPx/HNDtWXQOSxn4Jum/kLHA=', '--challenge', '', '--expect-ak-name', '000b7f712c137193cfcbf6c1db5fec5d8d4d5ada13600d858d6ec7af26ae1fccb8e9', ...])
+E                +    where <function verify_result at 0x7f838fc0afc0> = F.verify_result
+E                +    and   b'{"result": {"format": "tgos-attestation-result/1", "verifier": {"name": "tgos-dev-verifier", "version": "0.1.8", "mo...=", "verifier_public_key": "/WgFUFvWskkmKpRjI9nrPx/HNDtWXQOSxn4Jum/kLHA=", "signature_alg": "Ed25519(canonical-json)"}' = <fuzzing.SignedResult object at 0x7f838ffacc20>.text
+1 failed, 19 deselected in 1.15s

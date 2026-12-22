@@ -1,0 +1,16 @@
+# tests/test_tpm_intermediates_supplementary.py run on simulated dates (time-machine 2.x in a venv; the plugin is
+# tools/travel_plugin.py). Command, from the repository's root:
+#   TRAVEL_TO=<date> PYTHONPATH=src:evidence/fixes/test-fetch-date/tools python -m pytest -q -p no:cacheprovider \
+#       -p travel_plugin tests/test_tpm_intermediates_supplementary.py
+# Cloud container, 2026-12-21. "old" = dev 866747a, "new" = with this change.
+2026-12-16T12:00 old: 77 passed
+2026-12-21T12:00 old: 15 failed, 62 passed
+2027-06-01T12:00 old: 15 failed, 62 passed
+2026-12-16T12:00 new: 77 passed
+2026-12-17T12:00 new: 77 passed
+2026-12-21T12:00 new: 77 passed
+2027-06-01T12:00 new: 77 passed
+2028-03-01T12:00 new: 77 passed
+2030-12-01T12:00 new: 77 passed
+# Without the plugin, on the real date 2026-12-21: old 15 failed, 62 passed (whole suite: 15 failed, 7059 passed,
+# 67 skipped, all 15 in this file); new 77 passed.

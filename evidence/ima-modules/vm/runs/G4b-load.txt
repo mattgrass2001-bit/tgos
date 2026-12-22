@@ -1,0 +1,6 @@
+## nlmon before
+(not loaded)
+3a3dee628dd2005a0876f8f797de98bf221219019282b4e3e47965cf0da3ba9a  /tmp/mod.ko
+## init_module (syscall 175) of /tmp/mod.ko
+0 0
+nlmon 12288 0 - Live 0xffffffffc0d42000

@@ -1,0 +1,16 @@
+Violations found by E-314's model with D-176 (tools/histories_d176.py), and with the programs of dev before D-176 (the model as it was).
+== 300 1 .15 (histories, pins by hand, how often another entry is chosen)
+D-176:
+1 G back refuses
+before:
+1 G back refuses
+== 300 0 .15 (histories, pins by hand, how often another entry is chosen)
+D-176:
+1 F no healthy start in NN
+before:
+1 F no healthy start in NN
+== 1000 0 .4 (histories, pins by hand, how often another entry is chosen)
+D-176:
+5 G back refuses
+before:
+3 G back refuses

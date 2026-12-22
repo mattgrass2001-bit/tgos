@@ -1,0 +1,47 @@
+E-472 planted faults after the review (2026-12-22; tool: tools/planted_faults.py; three equivalent faults left out, named in the tool).
+
+CAUGHT: the check is always skipped  FAILED tests/test_boot_loader_update.py::test_a_new_shim_is_left_to_bootupd[EFI/BOOT/BOOTX64.EFI]
+CAUGHT: the check is never skipped  FAILED tests/test_boot_loader_update.py::test_a_new_grub_with_the_same_shim_skips_bootupds_check
+CAUGHT: an unmounted partition is read  FAILED tests/test_boot_loader_update.py::test_without_a_mounted_efi_partition_bootupd_decides
+CAUGHT: bootupctl's flag is not looked for  FAILED tests/test_boot_loader_update.py::test_without_the_flag_in_bootupctl_bootupd_decides
+CAUGHT: case is told apart on the partition  FAILED tests/test_boot_loader_update.py::test_a_new_grub_with_the_same_shim_skips_bootupds_check
+CAUGHT: two names for one file on the partition are taken  FAILED tests/test_boot_loader_update.py::test_two_names_for_one_file_on_a_partition_that_tells_case_apart_are_left_to_bootupd
+CAUGHT: find's failure is not seen  FAILED tests/test_boot_loader_update.py::test_a_list_of_the_update_that_find_could_not_make_whole_is_not_used
+CAUGHT: a link in the update is followed  FAILED tests/test_boot_loader_update.py::test_a_link_in_the_update_is_left_to_bootupd[shim/16.1-7/EFI/BOOT/BOOTX64.EFI]
+CAUGHT: a file outside the layout is taken  FAILED tests/test_boot_loader_update.py::test_a_file_of_the_update_outside_the_layout_is_left_to_bootupd[shim/16.1-7/BOOTX64.EFI]
+CAUGHT: two versions of a component are taken  FAILED tests/test_boot_loader_update.py::test_two_versions_of_a_component_are_left_to_bootupd[EFI/BOOT/extra.bin]
+CAUGHT: a file brought twice is taken  FAILED tests/test_boot_loader_update.py::test_a_file_that_two_components_bring_is_left_to_bootupd
+CAUGHT: every component may change  FAILED tests/test_boot_loader_update.py::test_a_shim_file_on_the_partition_that_differs_is_left_to_bootupd[EFI/fedora/mmx64.efi]
+CAUGHT: any file of GRUB's component may change  FAILED tests/test_boot_loader_update.py::test_a_file_of_grubs_component_that_is_no_grub_program_must_stay_the_same[grub.cfg]
+CAUGHT: a GRUB file named like a shim may change  FAILED tests/test_boot_loader_update.py::test_a_file_of_grubs_component_that_is_no_grub_program_must_stay_the_same[grubshimx64.efi]
+CAUGHT: the bytes are not compared  FAILED tests/test_boot_loader_update.py::test_a_new_shim_is_left_to_bootupd[EFI/BOOT/BOOTX64.EFI]
+CAUGHT: a shim the update does not bring is taken  FAILED tests/test_boot_loader_update.py::test_a_shim_on_the_partition_that_the_update_does_not_bring_is_left_to_bootupd[EFI/fedora/shimx64-o
+CAUGHT: only shim*.efi counts as a shim on the partition  FAILED tests/test_boot_loader_update.py::test_a_shim_on_the_partition_that_the_update_does_not_bring_is_left_to_bootupd[EFI/BOOT/BOOTAA64.EF
+CAUGHT: only the update's own folders are looked at, and none  FAILED tests/test_boot_loader_update.py::test_a_shim_on_the_partition_that_the_update_does_not_bring_is_left_to_bootupd[EFI/fedora/shimx64-o
+CAUGHT: the flag is not passed  FAILED tests/test_boot_loader_update.py::test_a_new_grub_with_the_same_shim_skips_bootupds_check
+CAUGHT: another file system than FAT is taken  FAILED tests/test_boot_loader_update.py::test_without_a_fat_file_system_at_boot_efi_bootupd_decides
+CAUGHT: a state that cannot be read is taken  FAILED tests/test_boot_loader_update.py::test_without_grub_a_state_that_cannot_be_read_is_left_to_bootupd[None]
+CAUGHT: a state without the sentinel is taken  FAILED tests/test_boot_loader_update.py::test_without_grub_a_state_with_one_bad_entry_is_left_to_bootupd[bad0]
+CAUGHT: a malformed checksum in the state is taken  FAILED tests/test_boot_loader_update.py::test_without_grub_a_malformed_checksum_of_a_path_the_update_brings_is_left_to_bootupd[sha512:12]
+CAUGHT: a tracked path the update lacks is taken  FAILED tests/test_boot_loader_update.py::test_a_path_the_state_tracks_and_the_update_lacks_is_left_to_bootupd[centos/shimx64.efi]
+CAUGHT: tracked paths are compared in lower case  FAILED tests/test_boot_loader_update.py::test_a_new_grub_with_the_same_shim_skips_bootupds_check
+CAUGHT: a GRUB put there by hand is replaced  FAILED tests/test_boot_loader_update.py::test_a_grub_put_there_by_hand_is_left_to_bootupd
+CAUGHT: a file that cannot be compared is taken  FAILED tests/test_boot_loader_update.py::test_files_that_cannot_be_compared_are_left_to_bootupd
+CAUGHT: the drop-in keeps the base's command  FAILED tests/test_boot_loader_update.py::test_the_service_runs_tgos_program_and_then_the_bases_migration
+CAUGHT: the drop-in sorts after the base's migration  FAILED tests/test_boot_loader_update.py::test_build_checks_pass_on_the_bases_unit
+CAUGHT: the drop-in does not wait for /boot/efi  FAILED tests/test_boot_loader_update.py::test_the_drop_in_waits_for_the_efi_partition
+CAUGHT: build.sh does not check the base's command  FAILED tests/test_boot_loader_update.py::test_build_checks_refuse_a_changed_base_unit[[Service]\nExecStart=/usr/bin/bootupctl update --verbo
+CAUGHT: build.sh does not check later drop-ins  FAILED tests/test_boot_loader_update.py::test_build_checks_refuse_a_later_drop_in_that_empties_execstart
+CAUGHT: build.sh does not check drop-ins before TGOS's  FAILED tests/test_boot_loader_update.py::test_build_checks_refuse_a_command_that_tgos_drop_in_would_drop[10-migrate.conf]
+CAUGHT: build.sh does not check the tools  FAILED tests/test_boot_loader_update.py::test_build_checks_refuse_a_missing_tool[cmp]
+CAUGHT: build.sh does not check bootupctl's flag  FAILED tests/test_boot_loader_update.py::test_build_checks_pass_on_the_bases_unit
+CAUGHT: db is not read  FAILED tests/test_boot_loader_update.py::test_the_genuine_logs_db_holds_the_certificate_and_sb5_says_nothing_more
+CAUGHT: any 2023 certificate counts  FAILED tests/test_boot_loader_update.py::test_a_db_without_the_certificate_makes_sb5_say_why_bootupctl_refuses
+CAUGHT: a db that cannot be read is taken as lacking it  FAILED tests/test_boot_loader_update.py::test_a_db_that_cannot_be_read_says_so_and_claims_nothing
+CAUGHT: too many entries are read anyway  FAILED tests/test_boot_loader_update.py::test_a_db_with_too_many_entries_is_not_read
+CAUGHT: SB-5 says it without Secure Boot  FAILED tests/test_boot_loader_update.py::test_without_secure_boot_sb5_says_nothing_of_it
+CAUGHT: SB-5 says it when db was not read  FAILED tests/test_boot_loader_update.py::test_a_db_that_cannot_be_read_says_so_and_claims_nothing
+CAUGHT: SB-5 never says it  FAILED tests/test_boot_loader_update.py::test_a_db_without_the_certificate_makes_sb5_say_why_bootupctl_refuses
+CAUGHT: SB-5's evidence lacks the finding  FAILED tests/test_boot_loader_update.py::test_the_genuine_logs_db_holds_the_certificate_and_sb5_says_nothing_more
+CAUGHT: SB-5's evidence lacks why db was not read  FAILED tests/test_boot_loader_update.py::test_a_db_that_cannot_be_read_says_so_and_claims_nothing
+44/44 planted faults caught

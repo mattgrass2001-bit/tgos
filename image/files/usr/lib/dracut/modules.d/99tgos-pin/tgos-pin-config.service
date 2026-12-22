@@ -1,0 +1,12 @@
+[Unit]
+Description=TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode)
+DefaultDependencies=no
+ConditionPathExists=/etc/initrd-release
+ConditionKernelCommandLine=tgos.mode=protected
+After=sysroot.mount
+Before=ostree-prepare-root.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/tgos-pin-config

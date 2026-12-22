@@ -1,0 +1,8 @@
+the-game-drive-goes: cases 3.4. VIRTUAL. 2026-12-22 09:31:34Z, seed 1797931852, 4fcf1cf242491fdb448e2d41736e7a8223a9319c
+LABEL=games /var/mnt/games ext4 nofail,x-systemd.device-timeout=10 0 0
++++ ok: the system goes on without the drive
++++ ok: tgos status: exit 3
++++ ok: a start without the drive: no service is started again and again
++++ ok: a start without the drive (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: tgos status: exit 3
+RESULT: PASS (5 checks passed, 0 failed)

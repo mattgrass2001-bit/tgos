@@ -32,6 +32,7 @@ EAC_V2 = ("TPM-1", "MB-1", "MB-2", "SB-1", "SB-2", "SB-3", "K-1", "K-2", "K-3", 
 # enforcement). PM-2 needs the units of the TGOS image; the classic Fedora prototype carries only the parameters, so there
 # PM-2 fails by design and P-01/P-02 cannot pass with tgos 0.1.2 or later.
 COUNTED_BY_TGOS = ("K-6", "PM-2")
+VERIFIER_AUDIT = Path(os.environ.get("VERIFIER_STATE", LAB_ROOT / "verifier")) / "audit.jsonl"      # as lab/verifier-start.sh starts it
 GUEST_DIR = "/var/tmp/tgos-suite"
 GUEST_OUT = f"{GUEST_DIR}/out"
 ROGUE_GUID = "4d4f4b5f-5447-4f53-8000-524f47554521"
@@ -125,12 +126,27 @@ class Ctx:
         except ValueError:
             return None, f"exit {rc}\n{out}\n--- stderr ---\n{err}"
 
+    def attest_help(self) -> str:
+        """The options that this version's `tgos attest` takes. An ssh call that got no answer once left the attestation without its flags,
+        and the agent's own refusal then looked like the case's result (N-12 in 0.1.9's release run). So a call without the text is
+        made again, and without the text at the end the case is an ERROR that names the cause, never a FAIL of the agent."""
+        tries = []
+        for wait in (0, 5, 20):
+            time.sleep(wait)
+            rc, out, err = self.lab.ssh(f"{self.target.tgos} attest --help", timeout=120)
+            if rc == 0 and "--verifier" in out:
+                for t in tries:
+                    log(f"tgos attest --help gave no text at first: {t}")
+                return out
+            tries.append(f"exit {rc}: {(err or out).strip()[-300:]}")
+        raise LabError(f"tgos attest --help gave no text, {len(tries)} times: " + "; ".join(tries))
+
     def attest(self, url: str | None = None, key: str | None = None) -> tuple[dict | None, str]:
         """Remote attestation from the guest. The lab verifier speaks plain HTTP on 10.0.2.2: agents from round 3 on
         refuse that unless told (--allow-insecure-http, detected in --help so older agents keep working), and their
         result counts as authenticated only with a pinned key (the lab verifier's own unless `key` is given)."""
         url = url or self.guest_verifier
-        _, helptext, _ = self.lab.ssh(f"{self.target.tgos} attest --help")
+        helptext = self.attest_help()
         flags = " --allow-insecure-http" if url.startswith("http://") and "--allow-insecure-http" in helptext else ""
         pin = key or (self.pubkey if url == self.guest_verifier else None)
         if pin and "--verifier-key" in helptext:
@@ -359,6 +375,42 @@ def p03(ctx: Ctx) -> Result:
     return r
 
 
+def quote_clock(doc: dict, audit: Path) -> dict:
+    """The TPM's clock and counters in the quote of one `tgos attest --json` answer; {} when they cannot be read. Since E-382 (D-184) a signed result
+    carries none of them (a tag stands for the counters): the lab verifier's audit log keeps them for its operator, read from a quote whose signature it
+    checked. A verifier before E-382 has them in the signed result's quote.clock."""
+    result = doc.get("result") or {}
+    for f in (audit, audit.with_name(audit.name + ".1")):              # .1: the log may have been rotated in between
+        try:
+            lines = f.read_text(encoding="utf-8").splitlines()
+        except OSError:
+            continue
+        for line in reversed(lines):
+            try:
+                rec = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(rec, dict) and rec.get("event") == "appraised" and rec.get("session") == result.get("session_id"):
+                return rec.get("quote_clock") or {}
+    return (result.get("quote") or {}).get("clock") or {}
+
+
+def fresh_run_problems(runs: list[dict]) -> list[str]:
+    """P-04's two attestations in time: each met on this virtual TPM, each with a session of its own, the TPM's clock going on, and no TPM reset between."""
+    if any(x.get("verdict") != "met_on_virtual_tpm" for x in runs):
+        return ["a fresh attestation was not met_on_virtual_tpm"]
+    a, b = runs
+    if a["session_id"] == b["session_id"]:
+        return ["session reused"]
+    if not all(isinstance(x[k], int) for x in runs for k in ("tpm_clock_ms", "reset_count")):
+        return [f"the quotes' clock is neither in the verifier's audit log nor in the result ({a['tpm_clock_ms']}, {b['tpm_clock_ms']})"]
+    if not (b["tpm_clock_ms"] > a["tpm_clock_ms"] and b["reset_count"] == a["reset_count"]):
+        return ["TPM clock not monotonic within one reset"]
+    if a["restart_count"] == b["restart_count"] and a.get("counters_tag") != b.get("counters_tag"):
+        return ["the results' counters_tag differs although the TPM's counters did not change"]
+    return []
+
+
 @test("P-04", "Quote freshness: every attestation uses a new session nonce; stale sessions are refused", "positive",
       "D-004 (nonce = SHA-256('tgos-attest-v1'||session||activated secret)); replay resistance",
       "Two consecutive honest attestations; then correct evidence for a new session is built at once but submitted 125 s later (measured on the verifier's clock), i.e. after the 120 s session lifetime",
@@ -371,18 +423,14 @@ def p04(ctx: Ctx) -> Result:
         r.evidence.append(ctx.write(r.id, f"attestation-{i}.json", doc if doc else raw))
         s = summarize(doc)
         if doc and "result" in doc:
-            q = doc["result"]["quote"]["clock"] or {}
+            q = quote_clock(doc, VERIFIER_AUDIT)
             runs.append({"session_id": s["session_id"], "verdict": s["verdict"], "quote_ok": s["quote_ok"],
-                         "tpm_clock_ms": q.get("clock"), "reset_count": q.get("reset_count"), "restart_count": q.get("restart_count")})
+                         "tpm_clock_ms": q.get("clock"), "reset_count": q.get("reset_count"), "restart_count": q.get("restart_count"),
+                         "counters_tag": (doc["result"].get("quote") or {}).get("counters_tag")})
         else:
             runs.append({"verdict": None, "raw": raw[-400:]})
         time.sleep(2)
-    if any(x.get("verdict") != "met_on_virtual_tpm" for x in runs):
-        probs.append("a fresh attestation was not met_on_virtual_tpm")
-    elif runs[0]["session_id"] == runs[1]["session_id"]:
-        probs.append("session reused")
-    elif not (runs[1]["tpm_clock_ms"] > runs[0]["tpm_clock_ms"] and runs[1]["reset_count"] == runs[0]["reset_count"]):
-        probs.append("TPM clock not monotonic within one reset")
+    probs += fresh_run_problems(runs)
     # Stale session: correct evidence is built at once but submitted only after the 120 s session lifetime. The wait is
     # measured on the lab clock (= the verifier's clock): the nested guest's monotonic clock does not run at the same
     # rate (measured below), so a guest-side sleep would not be a reliable 125 s for the verifier.
@@ -1399,6 +1447,36 @@ def capture_measured_boot(ctx: Ctx, pdir: str) -> dict:
     return summary
 
 
+# Which deployments still wait for the program that gives the files fs-verity, and whether it has run in this boot (D-115, D-214)
+WALK_PROBE = r"""u=tgos-verity-migrate.service
+echo "load=$(systemctl show $u -p LoadState --value)"
+echo "active=$(systemctl show $u -p ActiveState --value)"
+echo "ended=$(systemctl show $u -p ExecMainExitTimestampMonotonic --value)"
+echo "unmarked=$(find /sysroot/ostree/deploy/*/deploy -mindepth 2 -maxdepth 2 -name .ostree.cfs ! -perm -1000 | wc -l)"
+echo "uptime=$(cut -d. -f1 /proc/uptime)"
+"""
+
+
+def wait_verity_walk(ctx: Ctx, timeout: int = 900) -> str:
+    """Wait until TGOS has given the files fs-verity, when this boot is the one that does it (tgos-verity-migrate.timer, two minutes into
+    the first start after the update that brings it, D-115). It reads and marks the whole repository once, and a lab VM answers slowly
+    meanwhile: in 0.1.9's release run the cases of these minutes took 10 to 25 times as long, and N-12 got no answer for 20 s. The
+    suite is about enforcement, not about these minutes; how slow they are is measured on its own
+    (evidence/fixes/verity-pacing/vm-update-path/). Returns what was seen, for verity-walk.txt."""
+    t0, seen = time.time(), {}
+    while time.time() - t0 < timeout:
+        rc, out, _ = ctx.lab.sudo(WALK_PROBE, timeout=120)
+        seen = dict(line.split("=", 1) for line in out.splitlines() if "=" in line) if rc == 0 else {}
+        if seen.get("load") == "not-found":
+            return "this version has no tgos-verity-migrate.service"
+        if seen.get("unmarked") == "0":
+            return f"every deployment is marked (waited {time.time() - t0:.0f} s)"
+        if seen.get("active") in ("inactive", "failed") and seen.get("ended", "0") not in ("", "0"):
+            return f"the walk has ended, {seen.get('unmarked')} deployment(s) not marked (waited {time.time() - t0:.0f} s)"
+        time.sleep(5)
+    return f"NOT ended within {timeout} s: {seen}"
+
+
 def current_vm_config(ctx: Ctx) -> dict:
     c = ctx.lab.started_config()
     c["vars"] = "rogue-mok" if vars_backup(ctx).exists() else ""
@@ -1458,6 +1536,11 @@ def enter_phase(ctx: Ctx, ph: Phase) -> None:
         ctx.phase_evidence.append(ctx.write(pdir, "measured-boot.json", ctx.phase_measured))
     if ctx.phase_problems:
         log(f"precondition NOT met: {ctx.phase_problems}")
+    elif ph.id == PHASES[0].id:
+        # Only here: the later phases take less than the two minutes after which the walk begins, and the marks of this one stay.
+        walk = wait_verity_walk(ctx)
+        log(f"fs-verity: {walk}")
+        ctx.phase_evidence.append(ctx.write(pdir, "verity-walk.txt", walk))
 
 
 def leave_phase(ctx: Ctx, ph: Phase) -> None:

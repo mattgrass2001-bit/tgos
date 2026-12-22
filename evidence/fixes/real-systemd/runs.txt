@@ -1,0 +1,56 @@
+# trigger.sh, tgos-failed-updates of dev a9793fa
+--- greenboot's and TGOS's words
+ INFO  greenboot::handler > System detected as rpm-ostree (status.booted.image is null or absent)
+ WARN  greenboot::handler > Error parsing rpm-ostree status
+ INFO  greenboot          > No staged deployment found; nothing to do.
+an update is loaded, but greenboot's trigger names none: its starts are not counted
+--- GRUB's environment
+boot_success=1
+
+# trigger.sh, tgos-failed-updates with E-325
+--- greenboot's and TGOS's words
+ INFO  greenboot::handler > System detected as rpm-ostree (status.booted.image is null or absent)
+ WARN  greenboot::handler > Error parsing rpm-ostree status
+ INFO  greenboot          > No staged deployment found; nothing to do.
+an update is loaded, but greenboot's trigger names none (greenboot could not ask rpm-ostree?): set here for bbbbbbbbbbbbbbbbbbb, as bootc names it (KI-186, D-162)
+the update bbbbbbbbbbbbbbbbbbb is written into the boot menu now: greenboot counts its starts (boot_counter=4). A start that passes greenboot's check ends the count; if none of 4 starts does, GRUB starts the previous version (KI-10, D-112)
+--- GRUB's environment
+boot_success=0
+greenboot_next_deployment_id=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+fallback=1
+boot_counter=4
+tgos_counted=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+
+# limits.sh
+usbmuxd: TimeoutStartUSec=45s TimeoutStopUSec=5s 
+plasma-plasmashell: TimeoutStartUSec=40s TimeoutStopUSec=15s 
+plasma-plasmashell without TGOS's file: TimeoutStartUSec=40s TimeoutStopUSec=40s 
+a unit without a limit of its own: 15s
+
+# retry.sh
+A: the network is busy at every try
+[1 s] tries=2 uupd=activating auto-restart exit-code  retry.timer=active retry.service=no success 0 
+[6 s] tries=3 uupd=failed failed start-limit-hit  retry.timer=active retry.service=no success 0 
+[12 s] tries=5 uupd=activating start success  retry.timer=active retry.service=yes success 0 
+[16 s] tries=6 uupd=failed failed start-limit-hit  retry.timer=active retry.service=yes success 0 
+B: quiet from now on
+[25 s] tries=7 uupd=inactive dead success  retry.timer=inactive retry.service=yes success 0 
+[37 s] tries=7 uupd=inactive dead success  retry.timer=inactive retry.service=yes success 0 
+C: a part of the update fails
+[42 s] tries=9 uupd=failed failed start-limit-hit  retry.timer=active retry.service=yes success 0 
+[51 s] tries=9 uupd=failed failed start-limit-hit  retry.timer=inactive retry.service=no exec-condition 0 
+[60 s] tries=9 uupd=failed failed start-limit-hit  retry.timer=inactive retry.service=no exec-condition 0 
+D: the daily update is switched off after a refusal
+[65 s] tries=12 uupd=failed failed start-limit-hit  retry.timer=active retry.service=no exec-condition 0 
+[79 s] tries=12 uupd=failed failed start-limit-hit  retry.timer=inactive retry.service=no exec-condition 0 
+
+# once.sh
+without RemainAfterExit=yes: 3 runs, then inactive
+with RemainAfterExit=yes: 1 runs, then active
+
+# clock.sh
+== without the helper
+== with the helper
+only the router (_gateway) is a time server in /etc/chrony.conf: Fedora's public time servers are asked too, in this start (KI-189)
+Added pool 2.fedora.pool.ntp.org
+== Fedora's own file, with the helper

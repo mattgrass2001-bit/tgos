@@ -1,0 +1,10 @@
+[Unit]
+Description=TGOS: an hour after a failed daily update
+Documentation=file:///usr/share/doc/tgos/image-README.md
+# KI-188, D-163. Started by uupd.service when it fails (OnFailure= in 40-tgos-retry.conf), never by itself: no [Install] section.
+# RemainAfterElapse=no: the timer is inactive again after it ran, so that the next failure can start it.
+
+[Timer]
+OnActiveSec=1h
+AccuracySec=5min
+RemainAfterElapse=no

@@ -1,0 +1,53 @@
+
+=================== [08:23:32Z] 1. localhost/tgos:pin-c49ddf4 served as registry.tgos.lab:5000/tgos:devc49ddf4 (signed with the lab's test key); tgos-dev from m6-protected-0.1.8 switched to it
+2026/12/22 08:23:33 INFO Not using native diff for overlay, this may cause degraded performance for building images: kernel has CONFIG_OVERLAY_FS_REDIRECT_DIR enabled
+registry.tgos.lab:5000/tgos:devc49ddf4 serves sha256:612163aefddb1d9b9863002dbfb115fc0cf5f021add213791a182d47c1582f00
+[lab 08:24:26] reverted tgos-dev to m6-protected-0.1.8
+[lab 08:25:01] ssh is up after ~12s
+running
+Removed '/etc/systemd/system/timers.target.wants/uupd.timer'.
+Queued for next boot: ostree-image-signed:docker://registry.tgos.lab:5000/tgos:devc49ddf4
+  Version: 45.20261207-tgos.0.1.8
+  Digest: sha256:612163aefddb1d9b9863002dbfb115fc0cf5f021add213791a182d47c1582f00
+bootc switch took 735 s
+
+=================== [08:37:21Z] 2. the first start of the new deployment (protected); the lab probe into its /etc
+2-first: a new start answered: 18.09 s of uptime (boot cce0fd03-1ef0-42da-8b43-3ac4555b47a4)
+running
+booted: sha256:612163aefddb1d9b9863002dbfb115fc0cf5f021add213791a182d47c1582f00
+Created symlink '/etc/systemd/system/sysinit.target.wants/lab-early-a.service' → '/etc/systemd/system/lab-early-a.service'.
+Created symlink '/etc/systemd/system/multi-user.target.wants/lab-early-b.service' → '/etc/systemd/system/lab-early-b.service'.
+unconfined_u:object_r:systemd_unit_file_t:s0 /etc/systemd/system/lab-early-a.service
+unconfined_u:object_r:systemd_unit_file_t:s0 /etc/systemd/system/lab-early-b.service
+
+/etc/lab-early:
+unconfined_u:object_r:etc_t:s0 lab-early-a.sh
+unconfined_u:object_r:etc_t:s0 lab-early-b.sh
+
+=================== [08:38:19Z] 3. the migration to its end (the timer, two minutes in; up to 30 minutes)
+ActiveState=inactive
+Result=success
+[  120.967022] tgos systemd[1]: Starting tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+[  120.980987] tgos systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[  121.281782] tgos tgos-verity-migrate[5465]: tgos-verity-migrate: ex-integrity.fsverity = maybe (was unset)
+[  285.896621] tgos tgos-verity-migrate[5465]: tgos-verity-migrate: fs-verity switched on for 187473 objects without the sysroot lock (0 had it, 17722 skipped)
+[  285.896621] tgos tgos-verity-migrate[5465]: tgos-verity-migrate: the walk synced its filesystem 72 times in 78.1 s (71 for its own 64 MiB, 0 for the system's Dirty, 1 at its end)
+[  285.896621] tgos tgos-verity-migrate[5465]: tgos-verity-migrate: ostree admin post-copy (fs-verity for any object still without it, then for each composefs image)
+[  290.077112] tgos tgos-verity-migrate[5465]: tgos-verity-migrate: done; the next protected start mounts the deployment with fs-verity required
+[  290.080512] tgos systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[  290.080702] tgos systemd[1]: tgos-verity-migrate.service: Consumed 27.143s CPU time over 2min 49.113s wall clock time, 512.7M memory peak.
+
+=================== [08:42:50Z] 4. a protected start: pinned?
+4-protected: a new start answered: 11.40 s of uptime (boot a2102b5b-6dc2-43c6-a1ef-aa618d481883)
+running
+tgos.mode=protected
+overlay ro,relatime,seclabel,lowerdir+=/run/ostree/.private/cfsroot-lower,datadir+=/sysroot/ostree/repo/objects,redirect_dir=on,metacopy=on,verity=require
+  tgos-deployment:composefs-verity:cfs-sha256:7e783bc6a33aa3937f3276205ccfb2eb595a3ddf7c7cb471fc1d3ebec672ad67  sha256=0446462b04221ff8e7810cc901f8ed85cac0d8b21
+[    3.201981] tgos tgos-measure-deployment[615]: tgos-measure-deployment: measuring 'tgos-deployment:composefs-verity:cfs-sha256:7e783bc6a33aa3937f3276205ccfb2
+[    3.217061] tgos systemd-pcrextend[615]: Extended PCR index 11 with 'tgos-deployment:composefs-verity:cfs-sha256:7e783bc6a33aa3937f3276205ccfb2eb595a3ddf7c7c
+K-11 fail the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 prove
+
+=================== [08:43:18Z] 5. a clean shutdown (E-273 arms a count), the snapshot c49-ready
+[lab 08:43:20] tgos-dev stopped
+[lab 08:43:20] snapshot c49-ready created
+##### cb3-base done 08:43:20

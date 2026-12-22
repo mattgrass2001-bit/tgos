@@ -39,11 +39,11 @@ def derive_nonce(session_id: str, secret: bytes, challenge: bytes = b"") -> byte
 
 
 def is_loopback_host(host: str | None) -> bool:
-    """Literal loopback addresses (127.0.0.0/8, ::1) and the name 'localhost'; nothing that needs DNS to decide."""
+    """Literal loopback addresses (127.0.0.0/8, ::1) only: nothing that needs a resolver to decide. The name
+    'localhost' is not one: it was tried as ::1 first, so a listener on [::1]:8080 got the connection while the
+    verifier ran on 127.0.0.1:8080 (audit L-1)."""
     if not host:
         return False
-    if host.lower() == "localhost":
-        return True
     try:
         return ipaddress.ip_address(host).is_loopback
     except ValueError:
@@ -54,16 +54,25 @@ def verifier_url_problem(url: str | None, allow_insecure_http: bool = False) -> 
     """Transport policy for the verifier URL (review verifier-4/agent-7). Returns why the URL must not be used, or None.
 
     https:// is always acceptable (certificate verification is on). Plain http:// is acceptable only to a loopback
-    address, or when the administrator explicitly allowed it (ALLOW_INSECURE_HTTP=yes / --allow-insecure-http): the
-    EK certificate (a permanent hardware identifier) and the event log would cross the network in clear, and an
-    on-path attacker could answer for the verifier."""
+    address written as one (127.0.0.1, [::1]), or when the administrator explicitly allowed it (ALLOW_INSECURE_HTTP=yes
+    / --allow-insecure-http): the EK certificate (a permanent hardware identifier) and the event log would cross the
+    network in clear, and an on-path attacker could answer for the verifier. To a loopback address the agent also
+    checks, before it sends anything, that root or its own user owns the socket that answers (agent.listener_problem,
+    audit L-1, D-070)."""
     try:
         u = urlsplit(url or "")
         host = u.hostname
+        u.port                      # a port that is no number or out of range is refused here (E-380)
     except ValueError as exc:
         return f"verifier URL {url!r} is malformed ({exc})"
     if u.scheme not in ("http", "https") or not host:
         return f"verifier URL {url!r} must be an https:// URL (or http:// to a loopback address)"
+    if u.query or u.fragment or "?" in (url or "") or "#" in (url or ""):
+        return (f"verifier URL {url!r} must not have a query or a fragment: the agent adds the protocol's paths to it "
+                "(review RA80-4)")
+    if u.scheme == "http" and not allow_insecure_http and host.lower() == "localhost":
+        return ("refusing plain http:// to 'localhost': write the loopback address itself (http://127.0.0.1:PORT or "
+                "http://[::1]:PORT), so that it is clear which socket answers")
     if u.scheme == "http" and not is_loopback_host(host) and not allow_insecure_http:
         return (f"refusing plain http:// to the non-loopback verifier {host}: the EK certificate and the event log would "
                 "cross the network in clear and anyone on the path could answer for the verifier. Use https://, or allow "
@@ -191,6 +200,9 @@ class Evidence:
     runtime: dict = field(default_factory=dict)
     agent: dict = field(default_factory=dict)
     ima_log: bytes | None = None     # IMA binary_runtime_measurements read after the quote (optional: older agents)
+    # systemd's userspace measurement log, PCR 11's records only, read after the quote (D-115, K-11; optional: agents
+    # before 0.1.9). eventlog.systemd_log.Pcr11Log.
+    pcr11_log: object | None = None
 
     def to_json(self) -> str:
         d = {
@@ -202,6 +214,8 @@ class Evidence:
             "uefi_variables": {k: b64(v) for k, v in self.uefi_variables.items()},
             "runtime": self.runtime, "agent": self.agent,
         }
+        if self.pcr11_log is not None:
+            d["pcr11_log"] = self.pcr11_log.to_dict()
         return json.dumps(d)
 
     @classmethod
@@ -231,6 +245,13 @@ class Evidence:
             except (TypeError, ValueError) as exc:
                 raise ValueError(f"evidence.quote.pcrs.{bank}: {exc}") from None
         uefi = _field(d, "uefi_variables", dict, optional=True) or {}
+        pcr11_log = None
+        if d.get("pcr11_log") is not None:
+            from .eventlog.systemd_log import Pcr11Log
+            try:
+                pcr11_log = Pcr11Log.from_dict(d["pcr11_log"])
+            except ValueError as exc:
+                raise ValueError(f"evidence: field 'pcr11_log': {exc}") from None
         return cls(
             session_id=_field(d, "session_id", str), ek_public=_bytes(d, "ek_public"), ak_public=_bytes(d, "ak_public"),
             quote_message=_bytes(q, "message", "evidence.quote"), quote_signature=_bytes(q, "signature", "evidence.quote"),
@@ -238,7 +259,7 @@ class Evidence:
             ek_certificate=_bytes(d, "ek_certificate", optional=True),
             uefi_variables={str(k): _bytes(uefi, k, "evidence.uefi_variables") for k in uefi},
             runtime=_field(d, "runtime", dict, optional=True) or {}, agent=_field(d, "agent", dict, optional=True) or {},
-            ima_log=_bytes(d, "ima_log", optional=True))
+            ima_log=_bytes(d, "ima_log", optional=True), pcr11_log=pcr11_log)
 
 
 def runtime_to_dict(rt) -> dict:

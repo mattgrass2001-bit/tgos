@@ -39,6 +39,9 @@ from dataclasses import asdict, dataclass, field
 from .. import games as _games
 from ..evidence import strict_b64decode
 from ..policy import checks as policy_checks
+from ..status.dbxlist import LIST_DATE as DBX_LIST_DATE, X64 as DBX_X64
+from ..status.sbcerts import BY_ID as SB_CERT_IDS, DBX_KNOWN as SB_DBX_KNOWN, DBX_OPTIONAL_KNOWN as SB_DBX_OPTIONAL_KNOWN
+from ..status.sbcerts import dbx_line as sb_dbx_line, store_line as sb_store_line
 from .actions import attest_command, mode_command, refresh_command
 
 MODEL_FORMAT = "tgos-dashboard-model/1"
@@ -56,9 +59,45 @@ def look_again(active: bool, busy: bool, built_at: float | None, now: float) -> 
     return bool(active and not busy and built_at is not None and not 0 <= now - built_at < PAGE_OLD_AFTER_SECONDS)
 
 
+def next_change(m: DashboardModel) -> float | None:
+    """When the page that shows `m` stops being true by itself, by this machine's clock: the attestation expires, or the snapshot becomes
+    stale (KI-205). None if nothing on it does."""
+    due = []
+    if m.attestation.lifetime == "valid" and m.attestation.expires_at is not None:
+        due.append(m.attestation.expires_at)
+    if m.source.kind == "helper" and not m.source.stale and m.source.generated_at is not None:
+        due.append(m.source.generated_at + STALE_AFTER_SECONDS)
+    return min(due, default=None)
+
+
+def outdated(m: DashboardModel, built_at: float, now: float, files_changed: bool) -> bool:
+    """Does an open window that was built at `built_at` have to be built again? When one of root's files changed (a check after sleep, an
+    attestation started in a terminal), when something on it has expired, or when the clock was set back: then no age on it holds."""
+    due = next_change(m)
+    return files_changed or now < built_at or (due is not None and now > due)
+
+
+def source_text(s: SourceView, now: float) -> str:
+    """The line under the verdict that says where the values come from, and how old they are at `now`."""
+    text = f"Source: {s.label}"
+    if s.generated_at_text:
+        text += f" - measured {s.generated_at_text}" + (f" ({fmt_age(now - s.generated_at)} ago)" if s.generated_at is not None else "")
+    host = ", ".join(f"{k}: {v}" for k, v in s.host.items() if k != "boot_id")
+    return text + "".join(f" - {part}" for part in (s.path, host) if part)
+
+
+def lifetime_now(a: AttestationView, now: float) -> str:
+    """The signed lifetime of the shown result, counted from `now` and not from the moment when the page was built."""
+    from ..verifier.service import result_lifetime
+    if a.lifetime not in ("valid", "expired"):
+        return a.lifetime_text
+    return result_lifetime({"issued_at": a.issued_at, "expires_at": a.expires_at}, now)[1]
+
+
 def verdict_check_ids(present=()) -> tuple[str, ...]:
     """D-009: the checks that gate the 'EAC Linux v2 platform requirements' verdict - Epic's published list plus the
-    measured command-line integrity (K-6) and, on TGOS protected boots, the runtime enforcement (PM-2). ONE definition,
+    measured command-line integrity (K-6) and, on TGOS protected boots, the runtime enforcement (PM-2) and the published
+    kernel and initrd (K-10, D-106). ONE definition,
     in tgos.policy.checks; the dashboard keeps no copy. It uses tgos.policy.checks.VERDICT_CHECKS when the policy names
     the set so; otherwise it asks the policy's own verdict function which checks it counts: every id in `present` (the
     rows on screen) and EAC_V2_CHECKS is offered as FAILING, and the verdict's failing + not_evaluated lists are exactly
@@ -97,10 +136,14 @@ BASIS = {
     "measured+runtime": ("mixed", "MEASURED + RUNTIME",
                          "Combines a measured boot fact with a value reported by the running kernel."),
     # Remote attestation (review L2): what the attesting machine's own software sent is not bound to the TPM quote.
+    # KI-41: PM-2 is the one check that passes on this basis (INV-04's documented exception); say what that pass is worth.
     "attester-reported": ("attester", "ATTESTER-REPORTED",
-                          "Sent by the attesting machine's own software (the TGOS agent), NOT bound to the TPM quote. "
-                          "A verifier uses such a value only to add a failure: it can never make a check pass, and a "
-                          "dishonest attester can hide a problem here."),
+                          "Sent by the attesting machine's own software (the TGOS agent), NOT bound to the TPM quote, "
+                          "so a dishonest attester can hide a problem here. Such a value can add a failure. One check "
+                          "passes on it, PM-2 (Protected Gaming Mode's runtime enforcement): that PASS says only that the "
+                          "attester reported nothing wrong, never that the running state is proven, and the verdict "
+                          "counts it the same as no report (n/a, which the verdict accepts too). Platform facts with this "
+                          "basis are shown only."),
     "measured+attester-reported": ("mixed-attester", "MEASURED + ATTESTER-REPORTED",
                                    "A pass rests on a measured, TPM-bound boot parameter (what the boot requested). The "
                                    "running state it requested is only attester-reported: not bound to the TPM quote, "
@@ -122,11 +165,11 @@ PROVENANCE = {
 }
 
 GROUPS = (
-    ("boot", "Secure Boot and boot chain", ("SB-1", "SB-2", "SB-3", "SB-4")),
+    ("boot", "Secure Boot and boot chain", ("SB-1", "SB-2", "SB-3", "SB-4", "SB-5")),
     ("tpm", "TPM and measured boot", ("TPM-1", "MB-1", "MB-2", "MB-3")),
-    ("kernel", "Kernel integrity", ("K-1", "K-2", "K-3", "K-4", "K-5", "K-6")),
+    ("kernel", "Kernel integrity", ("K-1", "K-2", "K-3", "K-4", "K-5", "K-6", "K-10")),
     ("dma", "DMA protection (IOMMU)", ("IO-1", "IO-2")),
-    ("hardening", "System hardening", ("K-7", "K-8", "K-9", "CPU-1")),
+    ("hardening", "System hardening", ("K-7", "K-8", "K-9", "CPU-1", "K-11", "K-12", "K-13")),
     ("mode", "Boot mode, Protected Gaming Mode enforcement and disclosure", ("PM-1", "PM-2", "VIRT-1")),
 )
 
@@ -134,7 +177,8 @@ GROUPS = (
 # result means; the check's own detail text is always shown next to them.
 TILES = (
     ("secure_boot", "Secure Boot", ("SB-1",),
-     {"pass": "Enabled", "fail": "Disabled, in Setup Mode, or not measured"}),
+     {"pass": "Enabled", "fail": "Disabled, in Setup Mode, or not measured",
+      "warn": "Enabled, but the platform key is a known test key (PKfail)"}),
     ("tpm", "TPM 2.0", ("TPM-1",),
      {"pass": "TPM 2.0 present (genuineness needs attestation)", "fail": "No usable TPM 2.0 found",
       "warn": "Virtual or unverified TPM"}),
@@ -155,7 +199,7 @@ TILES = (
     ("iommu", "IOMMU (DMA protection)", ("IO-1",),
      {"pass": "DMA remapping on, passthrough off", "fail": "IOMMU off or passthrough allowed",
       "n/a": "Not required for this device class"}),
-    # D-009: both count in the verdict as well (CheckRow.eac_v2 / "COUNTS IN VERDICT")
+    # D-009: these count in the verdict as well (CheckRow.eac_v2 / "COUNTS IN VERDICT")
     ("cmdline_integrity", "Boot parameters (K-6)", ("K-6",),
      {"pass": "No integrity-weakening or boot-control parameter measured",
       "fail": "An integrity-weakening or boot-control parameter was measured"}),
@@ -164,6 +208,10 @@ TILES = (
       "fail": "Runtime enforcement missing, masked, failed or drifted",
       "n/a": "Not a TGOS Protected Gaming Mode boot",
       "unknown": "Could not be determined"}),
+    ("boot_files", "Kernel and initrd (K-10)", ("K-10",),
+     {"pass": "The kernel and initrd of a published TGOS release",
+      "fail": "A kernel or initrd that no TGOS release published (an initramfs built on this PC, for example)",
+      "n/a": "Not a TGOS Protected Gaming Mode boot"}),
 )
 HARDWARE_TILES = {"secure_boot", "tpm", "measured_boot", "iommu"}
 GENERIC_TEXT = {"pass": "Requirement met", "fail": "Requirement not met", "warn": "Warning - see details",
@@ -193,6 +241,7 @@ PUBLISHER_STATUS = {
     "blocked_proprietary_os_dependency": ("blocked", "Blocked: depends on a proprietary OS component"),
     "not_tested": ("untested", "Not tested"),
 }
+PENDING_STEAMOS_ONLY = "Pending publisher authorization: on Linux it runs only on Valve's SteamOS"      # field steamos_only (D-150)
 
 ANTI_CHEAT_NAMES = _games.ANTI_CHEAT_NAMES      # one table for the dashboard and `tgos games`
 
@@ -206,6 +255,10 @@ TPM_NOTE = ("Read by `tgos status` (the TPM's maker and firmware version, the pr
 BOARD_NOTE = ("Read from the firmware by `tgos status` (the board's maker and model, the BIOS's version and date) and shown for "
               "information: no check and no verdict depends on it. The board makers name chipsets, not BIOS versions, so TGOS can tell "
               "only that a BIOS from before 2025 lacks the fix.")
+SB_CERTS_NOTE = ("Read from the firmware's KEK, db and dbx by `tgos status` and shown for information: no check and no verdict depends on "
+                 "it. A certificate counts when its bytes are exactly Microsoft's, a revocation in dbx when its hash is on Microsoft's list "
+                 "(the ones that Microsoft's list marks optional are counted apart and never warned about); other entries are counted, never "
+                 "named.")
 
 
 # --------------------------------------------------------------------------------------------------------------
@@ -233,7 +286,7 @@ class CheckRow:
     detail: str
     remediation: str
     requirement: str
-    eac_v2: bool                  # counts in the 'EAC Linux v2 platform requirements' verdict (D-009: incl. K-6, PM-2)
+    eac_v2: bool                  # counts in the 'EAC Linux v2 platform requirements' verdict (D-009: incl. K-6, PM-2, K-10)
     evidence: dict = field(default_factory=dict)
 
 
@@ -368,6 +421,25 @@ class Readiness:
 
 
 @dataclass
+class TrustView:
+    """What a publisher said about Secure Boot, a TPM or attestation (tgos.games.trust_statements), next to what `tgos status`
+    measured about the same on this PC (decision D-096). The publisher's side comes from the game list only; the PC's side from the
+    status snapshot only; neither changes the other or the game's status."""
+    kind: str
+    label: str
+    signals: list[str]
+    signal_names: list[str]
+    said: str
+    by: str
+    date: str
+    source: str
+    meaning: str
+    this_pc: str                  # the checks of `tgos status` for these signals, and for attestation whether this boot is attested
+    this_pc_status: str           # pass | warn | fail | unknown: the worst of those checks
+    this_pc_checks: list[str] = field(default_factory=list)
+
+
+@dataclass
 class GameView:
     id: str
     title: str
@@ -386,22 +458,26 @@ class GameView:
     last_reviewed: str
     virtual_platform: bool = False
     on_this_pc: bool = False      # found in this user's game libraries (tgos.games); installed games come first
+    installed_as: str = ""        # on_this_pc: the launcher it is from, unless that is Steam's own library (tgos.games.installed_as)
+    whole: bool = True            # on_this_pc: fully installed, and its folder is there
     played_through: str = ""      # on_this_pc only through another game of the library (played_via_steam_appid): that game's name
     advice_kind: str = ""         # tgos.games.advice: verified | open | pending | windows | unknown
     advice_headline: str = ""
     advice: str = ""
+    trust: list[TrustView] = field(default_factory=list)   # the game list's trust_signals, each next to this PC's measurements
 
 
 @dataclass
 class LibraryView:
-    read: bool = False            # the user's game libraries (Steam, Heroic, legendary) were looked for
+    read: bool = False            # the user's game libraries (Steam and the other launchers) were looked for
     steam_found: bool = False
     message: str = ""
     installed: list[str] = field(default_factory=list)      # ids of listed games (and ways of playing them) found on this PC, in the order of tgos.games.match
     games_listed: int = 0                                   # how many installed games those are (a game in two launchers once)
     not_listed: list[str] = field(default_factory=list)     # names of installed games that the list does not know
+    unsure: list[str] = field(default_factory=list)         # names that a listed game has too, but that do not say enough (tgos.games.name_index)
     problems: list[str] = field(default_factory=list)
-    note: str = _games.NOT_A_PROMISE + " " + _games.NO_MATCH_YET
+    note: str = _games.NOT_A_PROMISE      # with a game list: games.promise_note(), which adds NO_MATCH_YET while no entry is fully_verified
 
 
 @dataclass
@@ -455,6 +531,18 @@ class BoardView:
 
 
 @dataclass
+class SbCertsView:
+    """Microsoft's Secure Boot certificates in the firmware, as `tgos status` read them (tgos.status.sbcerts, D-080). Shown only: no check
+    and no verdict depends on them."""
+    read: bool = False
+    status: str = "unknown"        # info | warn | unknown
+    text: str = "No status yet."
+    lines: list[str] = field(default_factory=list)       # "KEK: ...", "db: ...", "dbx: ..."
+    notes: list[dict] = field(default_factory=list)      # {"id", "level": warn | info, "text", "sources": [url, ...]}
+    note: str = SB_CERTS_NOTE
+
+
+@dataclass
 class DashboardModel:
     format: str
     generated_at: float
@@ -472,6 +560,7 @@ class DashboardModel:
     legend: dict
     tpm: TpmView = field(default_factory=TpmView)
     board: BoardView = field(default_factory=BoardView)
+    secure_boot_certs: SbCertsView = field(default_factory=SbCertsView)
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -501,6 +590,8 @@ class Inputs:
     attestation: dict | None = None
     attestation_path: str = ""
     attestation_error: str = ""
+    games_untrusted: str = ""         # KI-106 (RD-4): "--games" or "$TGOS_GAMES_FILE" when a game list the user chose is read
+    attestation_untrusted: str = ""   # KI-98: the options that named the result or key file ("--attestation-file", ...)
     attest_run: dict | None = None
     games: dict | None = None
     games_path: str = ""
@@ -509,10 +600,10 @@ class Inputs:
     config: AttestationConfig = field(default_factory=AttestationConfig)
     now: float | None = None
     local_boot_id: str | None = None
-    tgos_command: str = "tgos"
+    tgos_command: str = "/usr/bin/tgos"
     mode_helper: str | None = None
-    status_unit: bool = False     # tgos-status.service installed
-    attest_unit: bool = False     # tgos-attest.service installed
+    status_unit: bool = False     # tgos-status.service and the trigger that starts it installed (actions.unit_startable)
+    attest_unit: bool = False     # tgos-attest.service and the trigger installed
 
 
 # --------------------------------------------------------------------------------------------------------------
@@ -661,7 +752,7 @@ def build_platform(by: dict[str, CheckRow], meta: dict) -> PlatformView:
 
 
 def build_verdict(status: dict | None, by: dict[str, CheckRow], platform: PlatformView,
-                  gating: tuple[str, ...] = VERDICT_CHECKS, untrusted_source: bool = False) -> VerdictView:
+                  gating: tuple[str, ...] = VERDICT_CHECKS, untrusted_source: bool = False, stale: bool = False) -> VerdictView:
     scope = ("Local verification on this machine: the measured boot log is checked against this machine's TPM PCRs "
              "and the running kernel is inspected. This is not remote attestation and does not prove the TPM is genuine.")
     v = status.get("verdict") if isinstance(status, dict) else None
@@ -690,6 +781,9 @@ def build_verdict(status: dict | None, by: dict[str, CheckRow], platform: Platfo
     virtual = bool(platform.is_virtual)
     if virtual and state.startswith("met"):
         label += " (VIRTUAL MACHINE)"
+        st = "warn" if st == "pass" else st
+    if stale:                         # KI-205: never green, never written as if it were so now
+        label += " (when last measured)"
         st = "warn" if st == "pass" else st
     if untrusted_source:              # PROTO-3: never shown as this machine's state
         label = f"UNTRUSTED TEST DATA: {label}"
@@ -805,6 +899,15 @@ def _verify_signature(signed: dict) -> bool:
     return verify_result_signature(signed)
 
 
+def untrusted_attestation(inp: Inputs) -> str:
+    """The command-line options that make the attestation result or its key a user's file (KI-98, RD-1): the two attestation options
+    and the two status sources the user chooses (--status-file, --testing-env-run-dir). The result embedded in such a status file
+    would be checked against root's pinned key, and its reset counter and mode come from that same file, so a genuine result of
+    another PC of the same verifier (or of an earlier boot) would look like this machine's. Empty when nothing was chosen."""
+    own = {"file": "--status-file", "testing": "--testing-env-run-dir"}.get(inp.status_source, "")
+    return " and ".join(x for x in (inp.attestation_untrusted, own) if x)
+
+
 def build_attestation(signed, inp: Inputs, current_mode: str, meta: dict, now: float | None = None) -> AttestationView:
     now = (time.time() if inp.now is None else inp.now) if now is None else now
     cfg = inp.config
@@ -814,6 +917,12 @@ def build_attestation(signed, inp: Inputs, current_mode: str, meta: dict, now: f
             text = f"Attestation result unreadable: {inp.attestation_error}"
         return AttestationView(False, False, "unknown", text, "not-checked", "", path=inp.attestation_path,
                                last_run=inp.attest_run)
+    untrusted = untrusted_attestation(inp)
+    if untrusted:     # KI-98, RD-1: a result or key from files the user chose is never this machine's result
+        return AttestationView(True, False, "warn",
+                               f"UNTRUSTED TEST DATA: the result or the verifier key comes from {untrusted} "
+                               "on the command line, not from root's files - not checked and not used.",
+                               "not-checked", "", path=inp.attestation_path, last_run=inp.attest_run)
     if not isinstance(signed, dict) or not isinstance(signed.get("result"), dict):
         return AttestationView(True, False, "fail", "Unrecognised attestation file (no signed result) - ignored.",
                                "not-checked", "", path=inp.attestation_path, last_run=inp.attest_run)
@@ -903,16 +1012,18 @@ def build_attestation(signed, inp: Inputs, current_mode: str, meta: dict, now: f
     view.issued_at = finite_number(r.get("issued_at"))
     view.issued_at_text = fmt_time(view.issued_at)
     # PROTO-2: the signed lifetime. No valid expires_at (older TGOS verifiers did not set it, or malformed) = never current.
-    from ..verifier.service import result_lifetime
+    from ..verifier.service import clock_note, result_lifetime
     view.lifetime, view.lifetime_text = result_lifetime(r, now)
+    clocks = clock_note(signed) if view.lifetime in ("early", "expired") else ""
     view.expires_at = float(r["expires_at"]) if view.lifetime != "invalid" else None
     view.expires_at_text = fmt_time(view.expires_at)
-    view.lifetime_status = {"valid": "pass", "expired": "warn"}.get(view.lifetime, "fail")
+    view.lifetime_status = {"valid": "pass", "expired": "warn", "early": "warn"}.get(view.lifetime, "fail")
     boot = r.get("boot") or {}
     view.boot_mode = _str(boot.get("mode"), "unknown")
 
     # Does this result describe the CURRENT boot? Prefer the TPM reset counter (signed into the quote, increments
-    # on every TPM reset = every boot) over wall-clock comparisons, which depend on synchronised clocks.
+    # on every TPM reset = every boot) over wall-clock comparisons, which depend on synchronised clocks. Results of a
+    # verifier since E-382 carry no counter (it named the TPM at every verifier, D-184): the agent's boot_id decides.
     tpm_clock = meta.get("tpm_clock") if isinstance(meta.get("tpm_clock"), dict) else {}
     q_clock = (r.get("quote") or {}).get("clock") or {}
     cur_reset, att_reset = tpm_clock.get("reset_count"), q_clock.get("reset_count")
@@ -945,7 +1056,10 @@ def build_attestation(signed, inp: Inputs, current_mode: str, meta: dict, now: f
         view.notes.append("This attestation describes an earlier boot. Run attestation again to attest the current boot.")
 
     stale = view.same_boot is False or view.mode_matches is False
-    view.current = view.lifetime == "valid" and not stale
+    # KI-204: this status check (made in this boot, by root) heard nothing from the TPM whose quote the result stands on
+    checked = inp.status.get("last_attestation_check") if isinstance(inp.status, dict) else None
+    silent = inp.status_source in ("helper", "pkexec") and isinstance(checked, dict) and checked.get("tpm_answers") is False
+    view.current = view.lifetime == "valid" and not stale and not silent
     if view.state == "not_met":
         view.status = "fail"
         view.headline = "NOT MET" + (f" - failing {', '.join(view.failing)}" if view.failing else "")
@@ -964,6 +1078,11 @@ def build_attestation(signed, inp: Inputs, current_mode: str, meta: dict, now: f
     if stale:
         view.headline += " (describes another boot)"
         view.status = worst([view.status, "warn"])
+    if silent:
+        view.headline += " (NOT CURRENT - the TPM does not answer now)"
+        view.status = worst([view.status, "warn"])
+        view.notes.append("The last status check could read nothing from this PC's TPM, so this result no longer says anything about "
+                          "the PC as it is now. Restart the PC; if that does not help, look at the TPM's setting in the firmware.")
     if view.lifetime == "invalid":       # PROTO-2: a failure - never shown as current
         view.headline += " - NOT CURRENT: the signed result has no valid expiry; run attestation again"
         view.status = "fail"
@@ -972,6 +1091,12 @@ def build_attestation(signed, inp: Inputs, current_mode: str, meta: dict, now: f
         view.headline += " (EXPIRED - run attestation again)"
         view.status = worst([view.status, "warn"])
         view.notes.append(f"The signed result {view.lifetime_text}; it is shown as history, not as the current state.")
+    elif view.lifetime == "early":       # D-175: the age of the result is not known, so it is not current
+        view.headline += " (NOT CURRENT - the clocks disagree)"
+        view.status = worst([view.status, "warn"])
+        view.notes.append(f"The signed result was {view.lifetime_text}. Check this PC's date and time, then run attestation again.")
+    if clocks:
+        view.notes.append(f"{clocks[0].upper()}{clocks[1:]}.")
     if view.verifier_mode.upper() == "DEVELOPMENT":
         view.notes.append("Issued by a DEVELOPMENT verifier: not an anti-cheat vendor decision.")
     return view
@@ -1013,28 +1138,74 @@ def readiness(required: list[str], by: dict[str, CheckRow], basis: str, attested
     return Readiness(state, label, status, basis, list(required), **ev)
 
 
+# Which checks of `tgos status` say something about each signal a publisher names (titles in tgos.policy.checks).
+TRUST_CHECKS = {"secure_boot": ("SB-1",), "tpm": ("TPM-1",), "attestation": ("MB-1", "MB-2")}
+
+
+def trust_on_this_pc(signals: list[str], by: dict[str, CheckRow], att: AttestationView, platform: PlatformView,
+                     untrusted_source: bool, stale: bool = False) -> tuple[str, str, list[str]]:
+    """(text, status, check ids): what `tgos status` measured on this PC for the signals a publisher names. Never more than the checks say:
+    green only for a physical PC (VIRT-1 says so), measured here as root (not a status file or test data) and not stale, and for attestation only with a current
+    result of the configured verifier that says met on a physical TPM."""
+    ids = [c for sig in signals for c in TRUST_CHECKS.get(sig, ())]
+    if not by:
+        return "Not measured on this PC yet: no status data (Refresh measures it).", "unknown", ids
+    parts, statuses = [], []
+    for cid in ids:
+        row = by.get(cid)
+        if row is None:
+            parts.append(f"{cid}: not in the status data")
+            statuses.append("unknown")
+        else:
+            parts.append(f"{cid} {row.title}: {row.status_label}")
+            statuses.append(row.status if row.status in ("pass", "warn", "fail") else "unknown")
+    head = ("As the status file shown says (not measured on this machine by the dashboard): " if untrusted_source
+            else "On this PC, as `tgos status` measured it here: ")
+    text = head + "; ".join(parts) + "."
+    if "attestation" in signals:
+        if att.usable and att.current:
+            text += (f" The verifier configured for TGOS ({att.verifier_name or 'unnamed'}), not one of the publisher's, checked this boot: "
+                     f"{att.headline}.")
+            statuses.append(att.status if att.status in ("pass", "warn", "fail") else "unknown")
+        else:
+            text += (" The checks above are this PC's own; this boot has no current attestation by the verifier configured for TGOS, "
+                     "so nobody outside this PC has checked them.")
+            statuses.append("unknown")
+    if stale:
+        text += " The snapshot may be out of date (see the source above); Refresh measures again."
+    if platform.is_virtual:
+        text += " This is a virtual machine: its TPM is virtual and proves nothing about a physical PC."
+    elif platform.is_virtual is None:
+        text += " Whether this is a virtual machine is not known (VIRT-1)."
+    status = min(statuses, key=lambda x: SEVERITY[x]) if statuses else "unknown"
+    if status == "pass" and (platform.is_virtual is not False or untrusted_source or stale):
+        status = "warn"          # green only for a known physical PC (KI-42), measured here as root, not stale
+    return text, status, ids
+
+
 def build_library(inp: Inputs, entries: list[dict], mode: str) -> tuple[LibraryView, dict[str, object]]:
-    """The games of this user's libraries (Steam, Heroic, legendary) that the list knows (tgos.games.match: the same rule as `tgos games`)."""
+    """The games of this user's libraries (Steam and the other launchers) that the list knows (tgos.games.match: the same rule as `tgos games`)."""
     lib = inp.library
     if lib is None:
         return LibraryView(message="Your game libraries were not read.", note=_games.promise_note(entries)), {}
     rep = _games.match(lib, entries, mode if mode in ("protected", "general", "unmarked") else None)
-    n, other = rep.games_listed, len(rep.not_listed)
+    n, other = rep.games_listed, len(rep.not_listed) + len(rep.unsure)
     if not rep.found:
-        msg = ("No game library was found for you: neither Steam's nor that of Heroic or legendary. Other launchers (the Epic Games "
-               "Launcher run through Wine or Proton, Lutris) are not read yet.")
+        msg = f"No game library was found for you. This page looks for: {_games.WHERE_IT_LOOKS}."
     elif n:
-        msg = f"{n} of your {n + other} installed games " + ("is" if n == 1 else "are") + " on TGOS's list of games with an anti-cheat."
+        msg = f"{n} of the {n + other} games found on this PC " + ("is" if n == 1 else "are") + " on TGOS's list of games with an anti-cheat."
     elif rep.listed:
-        msg = f"None of your {other} installed games is on TGOS's list itself, but a way of playing one of them is."
+        msg = f"None of the {other} games found on this PC is on TGOS's list itself, but a way of playing one of them is."
+    elif rep.unsure:
+        msg = f"None of the {other} games found on this PC is on TGOS's list for sure; {len(rep.unsure)} of them may be."
     else:
-        msg = f"None of your {other} installed games is on TGOS's list of games with an anti-cheat."
-    view = LibraryView(True, rep.steam_found, msg, [m.id for m in rep.listed], n, list(rep.not_listed), list(rep.problems), rep.note)
+        msg = f"None of the {other} games found on this PC is on TGOS's list of games with an anti-cheat."
+    view = LibraryView(True, rep.steam_found, msg, [m.id for m in rep.listed], n, list(rep.not_listed), list(rep.unsure), list(rep.problems), rep.note)
     return view, {m.id: m for m in rep.listed}
 
 
 def build_games(inp: Inputs, local_by: dict[str, CheckRow], att: AttestationView, platform: PlatformView,
-                mode: str = "unknown") -> GamesView:
+                mode: str = "unknown", stale: bool = False) -> GamesView:
     path = inp.games_path
     if inp.games is None:
         msg = inp.games_error or "Game list not installed."
@@ -1082,6 +1253,8 @@ def build_games(inp: Inputs, local_by: dict[str, CheckRow], att: AttestationView
             attested = readiness(req, att_by, "verifier", att_label) if att_by else None
         raw_status = _str(e.get("status"), "not_tested")
         kind, plabel = PUBLISHER_STATUS.get(raw_status, ("unknown", f"Unrecognised status {raw_status!r}"))
+        if raw_status == "pending_publisher_authorization" and isinstance(e.get("steamos_only"), dict):
+            plabel = PENDING_STEAMOS_ONLY
         srcs = [str(s) for s in e.get("sources") or []] if isinstance(e.get("sources"), list) else []
         items.append(GameView(
             id=str(e["id"]), title=str(e["title"]), publisher=_str(e.get("publisher")), anti_cheat=ac,
@@ -1091,14 +1264,24 @@ def build_games(inp: Inputs, local_by: dict[str, CheckRow], att: AttestationView
             sources=srcs, last_reviewed=_str(e.get("last_reviewed")), virtual_platform=bool(platform.is_virtual)))
         a = _games.advice(e, mode if mode in ("protected", "general", "unmarked") else None)
         items[-1].advice_kind, items[-1].advice_headline, items[-1].advice = a.kind, a.headline, a.text
+        for t in _games.trust_statements(e):
+            text, st, ids = trust_on_this_pc(t.signals, local_by, att, platform, inp.status_source in UNTRUSTED_SOURCES, stale)
+            meaning = _games.trust_meaning(t.kind, _str(e.get("publisher"))[:_games.MAX_TEXT], dashboard=True)
+            items[-1].trust.append(TrustView(t.kind, t.label, t.signals, t.signal_names, t.said, t.by, t.date, t.source, meaning,
+                                             text, st, ids))
     usable = [e for e in games if isinstance(e, dict) and e.get("id") and e.get("title")]
     library, found = build_library(inp, usable, mode)
     rank = {gid: i for i, gid in enumerate(library.installed)}
     for gv in items:
         gv.on_this_pc = gv.id in found
         gv.played_through = found[gv.id].steam_name if gv.on_this_pc and found[gv.id].via else ""
+        if gv.on_this_pc:
+            m = found[gv.id]
+            gv.installed_as, gv.whole, gv.advice = _games.installed_as(m), m.fully_installed, m.advice.text     # the advice knows how it was installed
     items.sort(key=lambda gv: (0, rank[gv.id]) if gv.on_this_pc else (1, 0))       # stable: the rest keep the list's order
     msg = f"{len(items)} games from {path}" if path else f"{len(items)} games"
+    if inp.games_untrusted:
+        msg += f" (UNTRUSTED: a list chosen with {inp.games_untrusted}, not the image's)"
     return GamesView(True, path, msg, profiles=profiles, items=items, problems=problems, library=library)
 
 
@@ -1146,6 +1329,12 @@ def build_actions(inp: Inputs, mode: ModeView) -> list[ActionState]:
     acts = [ActionState("refresh", "Refresh", True,
                         "Re-run the policy engine as root (tgos-status.service, or pkexec tgos status --json).",
                         refresh_command(tg, inp.status_unit))]
+    if inp.attestation_untrusted:     # KI-98: like --status-file; Refresh only has root measure this machine again
+        why = (f"Showing attestation data from {inp.attestation_untrusted} on the command line: attestation and the mode "
+               "switches are disabled (start the dashboard without these options).")
+        return acts + [ActionState("attest", "Run attestation", False, why),
+                       ActionState("mode_protected", "Restart into Protected Gaming Mode", False, why),
+                       ActionState("mode_general", "Restart into General (developer) mode", False, why)]
     from ..evidence import verifier_url_problem   # stdlib-only module (no GTK, no TPM tooling)
     transport = verifier_url_problem(cfg.verifier_url, cfg.allow_insecure_http) if cfg.verifier_url else None
     if not cfg.verifier_url:
@@ -1175,7 +1364,8 @@ def build_actions(inp: Inputs, mode: ModeView) -> list[ActionState]:
 
 GATING_TEXT = ("Counts in the 'EAC Linux v2 platform requirements' verdict (D-009): Epic's published list, plus the "
                "measured kernel command-line integrity (K-6) and, on TGOS Protected Gaming Mode boots, the runtime "
-               "enforcement (PM-2). A FAIL, UNKNOWN or missing result in any of them means NOT MET.")
+               "enforcement (PM-2) and the published kernel and initrd (K-10). A FAIL, UNKNOWN or missing result in "
+               "any of them means NOT MET.")
 
 
 def legend(gating: tuple[str, ...] = VERDICT_CHECKS) -> dict:
@@ -1206,7 +1396,7 @@ def build_tpm(status: dict | None) -> TpmView:
 
 
 def _notes(raw: dict) -> list[dict]:
-    """The notes of a `tpm` or `board` block, each field checked."""
+    """The notes of a `tpm`, `board` or `secure_boot_certs` block, each field checked."""
     notes = []
     for n in raw.get("notes") if isinstance(raw.get("notes"), list) else []:
         if isinstance(n, dict) and n.get("level") in ("warn", "info") and isinstance(n.get("text"), str):
@@ -1232,6 +1422,52 @@ def build_board(status: dict | None) -> BoardView:
     dma = raw.get("dma_protection_text") if isinstance(raw.get("dma_protection_text"), str) else ""
     return BoardView(True, "warn" if any(n["level"] == "warn" for n in notes) else "info", _short_text(text or "a board"),
                      _short_text(dma), notes)
+
+
+def build_secure_boot_certs(status: dict | None) -> SbCertsView:
+    """The `secure_boot_certs` block of `tgos status --json`. Every field is checked: a missing or odd block shows as not reported. The
+    lines are rebuilt from the certificates' ids and counts; of the block's own text they show only an error text, shortened."""
+    if not isinstance(status, dict):
+        return SbCertsView()
+    raw = status.get("secure_boot_certs")
+    if not isinstance(raw, dict):
+        return SbCertsView(text="Not reported: this status was measured by a tgos that does not read the Secure Boot certificates.")
+    if raw.get("read") is not True:
+        err = raw.get("error") if isinstance(raw.get("error"), str) else ""
+        return SbCertsView(text=_short_text("Not read" + (f": {err}" if err else ".")))
+    lines = []
+    for store in ("kek", "db"):
+        ids = raw.get(store) if isinstance(raw.get(store), list) else []
+        other = raw.get(f"{store}_other")
+        error = raw.get(f"{store}_error") if isinstance(raw.get(f"{store}_error"), str) else ""
+        lines.append(f"{store.upper() if store == 'kek' else store}: " + _short_text(sb_store_line(
+            [i for i in SB_CERT_IDS if i in ids], other if type(other) is int and 0 <= other < 100000 else 0, error)))
+    if raw.get("dbx_checked") is True:
+        lines.append("dbx: " + _short_text(_sb_dbx_line(raw)))
+    notes = _notes(raw)
+    text = raw.get("text") if isinstance(raw.get("text"), str) else ""
+    return SbCertsView(True, "warn" if any(n["level"] == "warn" for n in notes) else "info",
+                       _short_text(text or "Secure Boot certificates"), lines, notes)
+
+
+def _sb_dbx_line(raw: dict) -> str:
+    """The dbx line of a `secure_boot_certs` block, rebuilt from its fields: the missing counts only for dates and up to the counts of
+    Microsoft's list (tgos.status.dbxlist), the certificates only by id. A status compared with another list than this dashboard's, or a
+    count that does not fit, makes the line say so."""
+    error = raw.get("dbx_error") if isinstance(raw.get("dbx_error"), str) else ""
+    if error:
+        return sb_dbx_line({}, 0, [], 0, error)
+    if raw.get("dbx_list_date") != DBX_LIST_DATE or raw.get("dbx_known") != SB_DBX_KNOWN:
+        return "not shown: the status was compared with another list of Microsoft's than this dashboard has"
+    missing, optional = raw.get("dbx_missing"), raw.get("dbx_optional")
+    if not isinstance(missing, dict) or not all(
+            isinstance(d, str) and d in DBX_X64 and type(n) is int and 0 < n <= len(DBX_X64[d]) for d, n in missing.items()) \
+            or type(optional) is not int or not 0 <= optional <= SB_DBX_OPTIONAL_KNOWN:
+        return "not shown: the status has odd counts of revocations"
+    revoked = raw.get("dbx_revoked") if isinstance(raw.get("dbx_revoked"), list) else []
+    other = raw.get("dbx_other")
+    return sb_dbx_line(missing, optional, [i for i in SB_CERT_IDS if i in revoked],
+                       other if type(other) is int and 0 <= other < 100000 else 0, "")
 
 
 def _short_text(text: str, limit: int = 300) -> str:
@@ -1263,13 +1499,21 @@ def build_model(inp: Inputs) -> DashboardModel:
         notices.append(Notice("error", "UNTRUSTED TEST DATA: this status was read from $TGOS_RUN_DIR "
                                        "(--testing-env-run-dir), not from the root status helper. It is not this "
                                        "machine's verified state."))
+    if inp.games_untrusted and inp.games is not None:
+        notices.append(Notice("error", f"UNTRUSTED TEST DATA: the game list comes from {inp.games_untrusted}, not from the image. "
+                                       "Its requirement profiles say which checks a game needs, so a list that names none "
+                                       "would show every game as satisfied. Do not rely on the Games page."))
+    if untrusted_attestation(inp):
+        notices.append(Notice("error", f"UNTRUSTED TEST DATA: the attestation result or verifier key was named with "
+                                       f"{untrusted_attestation(inp)}. Files that the user chose are never used as this "
+                                       "machine's attestation."))
     if meta.get("error"):
         notices.append(Notice("error", f"Status helper error: {meta['error']}"))
     platform = build_platform(by, meta)
-    verdict = build_verdict(status, by, platform, gating, untrusted_source=inp.status_source == "testing")
     mode = build_mode(by) if status else ModeView("unknown", MODE_LABEL["unknown"], "unknown", "No status data.",
                                                   MODE_EXPLANATION["unknown"])
     source = build_source(inp, meta, now)
+    verdict = build_verdict(status, by, platform, gating, untrusted_source=inp.status_source == "testing", stale=source.stale)
     if source.stale:
         notices.append(Notice("warning", f"Status snapshot may be out of date: {source.stale_reason} Use Refresh."))
     att = build_attestation(inp.attestation, inp, mode.current, meta, now)
@@ -1283,9 +1527,9 @@ def build_model(inp: Inputs) -> DashboardModel:
     summary = ([mode_tile] + tiles + [att_tile]) if status else [att_tile]
     if inp.config.problems:
         notices.extend(Notice("warning", p) for p in inp.config.problems)
-    games = build_games(inp, by, att, platform, mode.current)
+    games = build_games(inp, by, att, platform, mode.current, source.stale)
     return DashboardModel(
         format=MODEL_FORMAT, generated_at=now, source=source, platform=platform, verdict=verdict, mode=mode,
         summary=summary, groups=build_groups(rows), problems=build_problems(rows), attestation=att, games=games,
         actions=build_actions(inp, mode), notices=notices, legend=legend(gating), tpm=build_tpm(status),
-        board=build_board(status))
+        board=build_board(status), secure_boot_certs=build_secure_boot_certs(status))

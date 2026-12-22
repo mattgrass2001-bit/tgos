@@ -1,0 +1,18 @@
+PASSED tests/test_ek_roca_verifier.py::test_control_an_ordinary_rsa_ek_is_trusted
+PASSED tests/test_ek_roca_verifier.py::test_control_an_ecc_ek_is_not_tested_for_roca
+PASSED tests/test_ek_roca_verifier.py::test_control_an_ordinary_ak_is_accepted
+PASSED tests/test_ek_roca_verifier.py::test_control_the_simulated_tpm_gives_met_on_virtual_tpm
+FAILED tests/test_ek_roca_verifier.py::test_an_ek_with_rocas_fingerprint_is_not_trusted
+FAILED tests/test_ek_roca_verifier.py::test_the_tpms_own_ek_is_tested_even_when_the_certificate_holds_another_key
+FAILED tests/test_ek_roca_verifier.py::test_random_moduli_do_not_have_the_fingerprint[0]
+FAILED tests/test_ek_roca_verifier.py::test_random_moduli_do_not_have_the_fingerprint[1]
+FAILED tests/test_ek_roca_verifier.py::test_random_moduli_do_not_have_the_fingerprint[2]
+FAILED tests/test_ek_roca_verifier.py::test_random_moduli_do_not_have_the_fingerprint[3]
+FAILED tests/test_ek_roca_verifier.py::test_random_moduli_do_not_have_the_fingerprint[4]
+FAILED tests/test_ek_roca_verifier.py::test_an_ak_with_rocas_fingerprint_is_refused
+FAILED tests/test_ek_roca_verifier.py::test_the_fingerprint_is_the_status_tools_fingerprint
+FAILED tests/test_ek_roca_verifier.py::test_a_roca_ek_gives_not_met_end_to_end
+FAILED tests/test_ek_roca_verifier.py::test_a_roca_ak_is_refused_end_to_end
+FAILED tests/test_ek_roca_verifier.py::test_a_roca_ek_without_a_certificate_is_named
+FAILED tests/test_ek_roca_verifier.py::test_only_rsa_keys_are_tested
+old code: src/ of 2e08f27 (E-235 commit on dev 2203b7f), git archive

@@ -1,0 +1,5 @@
+bootupd v0.3.2 source files read for D-217, fetched 2026-12-22 from https://raw.githubusercontent.com/coreos/bootupd/v0.3.2/src/<file> (THEORETICAL: read, not run).
+c90901e296aa9a140c66dfe74fc94b1bf5d011bd25886e88c040c9255899d188  efi.rs
+04d541257e5216a182c1f42e9388639718d7f60fabb6b5e3c2caf279e3cfa3d1  filetree.rs
+fbdb32e2a4a7bbda30939e898b8b52184e09f4332da498bd7a622273e0a7a428  model.rs
+ae76538715335b15cde05faba18590baa4a5baae65f1f842672b63363bde4396  sha512string.rs

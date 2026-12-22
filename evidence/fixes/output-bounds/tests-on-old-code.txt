@@ -1,0 +1,32 @@
+tests/test_output_bounds.py on the code before the change (dev 428559c, src/ from git archive), 2026-12-15, cloud container, UNIT
+FAILED tests/test_output_bounds.py::test_the_checks_stay_small_and_the_verdict_fails[20,000 firmware actions after the kernel-local]
+FAILED tests/test_output_bounds.py::test_the_checks_stay_small_and_the_verdict_fails[20,000 firmware actions after the kernel-remote]
+FAILED tests/test_output_bounds.py::test_the_checks_stay_small_and_the_verdict_fails[99,885 applications with empty paths-local]
+FAILED tests/test_output_bounds.py::test_the_checks_stay_small_and_the_verdict_fails[99,885 applications with empty paths-remote]
+FAILED tests/test_output_bounds.py::test_the_checks_stay_small_and_the_verdict_fails[one application with a 300,059-character path-local]
+FAILED tests/test_output_bounds.py::test_the_checks_stay_small_and_the_verdict_fails[one application with a 300,059-character path-remote]
+FAILED tests/test_output_bounds.py::test_the_checks_stay_small_and_the_verdict_fails[20,000 PCR 7 events that cannot be evaluated-local]
+FAILED tests/test_output_bounds.py::test_the_checks_stay_small_and_the_verdict_fails[20,000 PCR 7 events that cannot be evaluated-remote]
+FAILED tests/test_output_bounds.py::test_the_checks_stay_small_and_the_verdict_fails[98,000 unparseable PCR 7 authorities with distinct names (RB112-1)-local]
+FAILED tests/test_output_bounds.py::test_the_checks_stay_small_and_the_verdict_fails[98,000 unparseable PCR 7 authorities with distinct names (RB112-1)-remote]
+FAILED tests/test_output_bounds.py::test_the_checks_stay_small_and_the_verdict_fails[500 copies of one certificate with a long subject (RB112-1)-local]
+FAILED tests/test_output_bounds.py::test_the_checks_stay_small_and_the_verdict_fails[500 copies of one certificate with a long subject (RB112-1)-remote]
+FAILED tests/test_output_bounds.py::test_the_verifiers_signed_result_stays_small[20,000 firmware actions after the kernel]
+FAILED tests/test_output_bounds.py::test_the_verifiers_signed_result_stays_small[99,885 applications with empty paths]
+FAILED tests/test_output_bounds.py::test_the_verifiers_signed_result_stays_small[one application with a 300,059-character path]
+FAILED tests/test_output_bounds.py::test_the_verifiers_signed_result_stays_small[20,000 PCR 7 events that cannot be evaluated]
+FAILED tests/test_output_bounds.py::test_the_verifiers_signed_result_stays_small[98,000 unparseable PCR 7 authorities with distinct names (RB112-1)]
+FAILED tests/test_output_bounds.py::test_the_verifiers_signed_result_stays_small[500 copies of one certificate with a long subject (RB112-1)]
+FAILED tests/test_output_bounds.py::test_repeated_authorities_are_one_kind_and_the_total_is_kept
+FAILED tests/test_output_bounds.py::test_the_review_case_of_ki_112_is_counted_not_listed
+FAILED tests/test_output_bounds.py::test_many_applications_keep_their_count_in_the_evidence
+FAILED tests/test_output_bounds.py::test_a_long_logged_path_is_cut_where_it_is_named
+FAILED tests/test_output_bounds.py::test_a_long_path_on_the_boot_path_is_cut_in_every_text[31-before shim]
+FAILED tests/test_output_bounds.py::test_a_long_path_on_the_boot_path_is_cut_in_every_text[37-between shim and GRUB]
+FAILED tests/test_output_bounds.py::test_a_clean_boot_names_every_application
+FAILED tests/test_output_bounds.py::test_another_kind_of_problem_after_a_flood_is_named
+FAILED tests/test_output_bounds.py::test_named_groups_texts_that_differ_only_in_event_numbers
+FAILED tests/test_output_bounds.py::test_named_counts_the_kinds_beyond_the_limit
+FAILED tests/test_output_bounds.py::test_named_cuts_each_item_and_leaves_short_lists_alone
+29 failed, 1 passed in 17.02s
+passed (a control, by design): tests/test_output_bounds.py::test_control_the_remediation_does_not_change_with_the_size_of_a_flood

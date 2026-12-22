@@ -77,7 +77,9 @@ Read in Linux v7.3.5 and master 741be8d29b7e; the OGC kernel's `amdgpu_atpx_hand
 - [drm/amd #4591](https://gitlab.freedesktop.org/drm/amd/-/work_items/4591) (2025-09-21, ASUS ROG STRIX Z890-F,
   RX 9070 XT): the same two ACPI errors, then the card is lost.
 - [drm/amd #6221](https://gitlab.freedesktop.org/drm/amd/-/work_items/6221) (2026-11-30, ASUS TUF Z890-PRO WIFI,
-  RX 9070 XT): the BIOS's SSDT `AmdRef`/`AmdPeg` calls the same missing `PEG0.PEGP._OFF`/`_ON`. No kernel fix.
+  RX 9070 XT): the BIOS's SSDT `AmdRef`/`AmdPeg` calls the same missing `PEG0.PEGP._OFF`/`_ON`. No kernel fix. This PC's BIOS
+  has an SSDT with the same OEM id and table id ([acpi-tables.txt](acpi-tables.txt), from the kernel's table list; added
+  on 2026-12-15, E-126).
 - [ROCm/legacy-rocm-build #6101](https://github.com/ROCm/legacy-rocm-build/issues/6101#issuecomment-4293314872)
   (2026-04, a mini PC with a Radeon AI PRO R9700 in an external GPU dock): the same missing `PEG0.PEGP._ON`. An AMD
   engineer wrote "I think that's incorrect, it should be BACO"
@@ -123,8 +125,13 @@ What was shown, and how well:
 | udev's programs may read `/dev/kmsg` (`system syslog_read`, `CAP_SYSLOG`), the ACPI tables and DMI, and write one line to `/dev/kmsg` under SELinux | THEORETICAL (the PC's policy read with sesearch) | [selinux-policy.txt](selinux-policy.txt) |
 | The decision for laptops, other ways of powering down, other drivers, one or three display devices, other cards' lines and forged lines, unreadable tables and logs, a card already powered down, the `/dev/kmsg` reader with fakes | UNIT: 58 tests, as the user and as root (in a container); 29 of 29 planted faults caught both ways | [unit-tests.txt](unit-tests.txt) |
 
-Not shown: an image with the rule started on any PC or VM; the rule's write of `on` at a real start; a laptop or a
-second desktop. A start without a connected monitor leaves 5 s between amdgpu's start in the initramfs and its first
+**On 0.1.8 (PHYSICAL).** At the first start of 0.1.8 on this PC (2026-12-16) the rule ran: "runtime power management switched
+off for this boot", `power/control` `on`, and no `amdgpu.runpm=0` on the command line ([E-280](../../../physical/first-start-0.1.8-2026-12-16/README.md)).
+On 2026-12-22 the owner reported that the monitor now wakes properly after a long sleep on 0.1.8 (E-129; the owner's words, relayed in
+the project's chat; when and how long the sleep was is not recorded).
+
+Not shown: a laptop or a second desktop; that a picture is on the screen after a suspend and resume (the journal shows five
+resumes without an amdgpu error, [E-340](../../../physical/journal-starts-0.1.8-2026-12-22.md)). A start without a connected monitor leaves 5 s between amdgpu's start in the initramfs and its first
 power-down. The rule can run only once the real root's udev runs: on this PC amdgpu had started at 6.80 s, and udev was
 up at 7.96 s, after the switch to the real root and `tgos-protected-hardening`'s `daemon-reexec`; that leaves about
 3.8 s. A card that powers down before the rule runs is lost until a restart; the program then says so as a warning.

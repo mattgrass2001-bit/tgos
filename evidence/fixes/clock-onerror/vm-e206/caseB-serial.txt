@@ -1,0 +1,296 @@
+[=3hBdsDxe: loading Boot0002 "UEFI QEMU DVD-ROM QM00001 " from PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x0,0xFFFF,0x0)
+BdsDxe: starting Boot0002 "UEFI QEMU DVD-ROM QM00001 " from PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x0,0xFFFF,0x0)
+GRUB version 2.12
+
+┌────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││└────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘     Use the ▲ and ▼ keys to select which entry is highlighted.                                                                                          
+      Press enter to boot the selected OS, `e' to edit the commands before booting or `c' for a command-line.                                              *Install TGOS 45                                                                                                                                             Test this media & install TGOS 45                                                                                                                           Troubleshooting -->                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            The highlighted entry will be executed automatically in 60s.                                                                                                   The highlighted entry will be executed automatically in 59s.                                                                                                   The highlighted entry will be executed automatically in 58s.                                                                                                   The highlighted entry will be executed automatically in 57s.                                                                                                   The highlighted entry will be executed automatically in 56s.                                                                                                   The highlighted entry will be executed automatically in 55s.                                                                                                   The highlighted entry will be executed automatically in 54s.                                                                                                   The highlighted entry will be executed automatically in 53s.                                                                                                   The highlighted entry will be executed automatically in 52s.                                                                                                   The highlighted entry will be executed automatically in 51s.                                                                                                   The highlighted entry will be executed automatically in 50s.                                                                                                   The highlighted entry will be executed automatically in 49s.                                                                                                   The highlighted entry will be executed automatically in 48s.                                                                                                   The highlighted entry will be executed automatically in 47s.                                                                                                   The highlighted entry will be executed automatically in 46s.                                                                                                   The highlighted entry will be executed automatically in 45s.                                                                                                   The highlighted entry will be executed automatically in 44s.                                                                                                   The highlighted entry will be executed automatically in 43s.                                                                                                   The highlighted entry will be executed automatically in 42s.                                                                                                   The highlighted entry will be executed automatically in 41s.                                                                                                   The highlighted entry will be executed automatically in 40s.                                                                                                   The highlighted entry will be executed automatically in 39s.                                                                                                   The highlighted entry will be executed automatically in 38s.                                                                                                   The highlighted entry will be executed automatically in 37s.                                                                                                   The highlighted entry will be executed automatically in 36s.                                                                                                   The highlighted entry will be executed automatically in 35s.                                                                                                   The highlighted entry will be executed automatically in 34s.                                                                                                   The highlighted entry will be executed automatically in 33s.                                                                                                   The highlighted entry will be executed automatically in 32s.                                                                                                   The highlighted entry will be executed automatically in 31s.                                                                                                   The highlighted entry will be executed automatically in 30s.                                                                                                   The highlighted entry will be executed automatically in 29s.                                                                                                   The highlighted entry will be executed automatically in 28s.                                                                                                   The highlighted entry will be executed automatically in 27s.                                                                                                   The highlighted entry will be executed automatically in 26s.                                                                                                   The highlighted entry will be executed automatically in 25s.                                                                                                   The highlighted entry will be executed automatically in 24s.                                                                                                   The highlighted entry will be executed automatically in 23s.                                                                                                   The highlighted entry will be executed automatically in 22s.                                                                                                   The highlighted entry will be executed automatically in 21s.                                                                                                   The highlighted entry will be executed automatically in 20s.                                                                                                   The highlighted entry will be executed automatically in 19s.                                                                                                   The highlighted entry will be executed automatically in 18s.                                                                                                   The highlighted entry will be executed automatically in 17s.                                                                                                   The highlighted entry will be executed automatically in 16s.                                                                                                   The highlighted entry will be executed automatically in 15s.                                                                                                   The highlighted entry will be executed automatically in 14s.                                                                                                   The highlighted entry will be executed automatically in 13s.                                                                                                   The highlighted entry will be executed automatically in 12s.                                                                                                   The highlighted entry will be executed automatically in 11s.                                                                                                   The highlighted entry will be executed automatically in 10s.                                                                                                   The highlighted entry will be executed automatically in 9s.                                                                                                    The highlighted entry will be executed automatically in 8s.                                                                                                    The highlighted entry will be executed automatically in 7s.                                                                                                    The highlighted entry will be executed automatically in 6s.                                                                                                    The highlighted entry will be executed automatically in 5s.                                                                                                    The highlighted entry will be executed automatically in 4s.                                                                                                    The highlighted entry will be executed automatically in 3s.                                                                                                    The highlighted entry will be executed automatically in 2s.                                                                                                    The highlighted entry will be executed automatically in 1s.                                                                                                    The highlighted entry will be executed automatically in 0s.                                                                                                   Booting `Install TGOS 45'
+
+==> /tmp/program.log <==
+23:54:19,918 INF program: Running... losetup --list
+23:54:19,922 INF program: Running... auditctl -e 0
+23:54:19,925 INF program: enabled 0
+23:54:19,925 INF program: failure 1
+23:54:19,925 INF program: pid 0
+23:54:19,925 INF program: rate_limit 0
+23:54:19,925 INF program: backlog_limit 64
+23:54:19,925 INF program: lost 0
+23:54:19,925 INF program: backlog 4
+23:54:19,925 INF program: backlog_wait_time 60000
+23:54:19,925 INF program: backlog_wait_time_actual 0
+23:54:19,925 DBG program: Return code of auditctl: 0
+23:54:19,927 INF program: Running... dbus-daemon --print-address --syslog --config-file=/usr/share/anaconda/dbus/anaconda-bus.conf
+23:54:21,063 INF program: Running... /bin/sh /tmp/ks-script-37gqxlbf
+23:54:21,068 DBG program: Return code of /bin/sh: 0
+23:54:21,068 INF program: Running... /bin/sh /tmp/ks-script-9wdfx2wh
+23:54:21,073 DBG program: Return code of /bin/sh: 0
+
+==> /tmp/anaconda.log <==
+23:54:19,858 DBG core.util: VARIANT_ID not found in os-release files
+23:54:19,859 INF core.configuration.profile: Loading information about profiles from /etc/anaconda/profile.d.
+23:54:19,859 INF core.configuration.profile: Found the 'almalinux' profile at /etc/anaconda/profile.d/almalinux.conf.
+23:54:19,859 INF core.configuration.profile: Found the 'centos' profile at /etc/anaconda/profile.d/centos.conf.
+23:54:19,860 INF core.configuration.profile: Found the 'circle' profile at /etc/anaconda/profile.d/circle.conf.
+23:54:19,860 INF core.configuration.profile: Found the 'fedora-budgie' profile at /etc/anaconda/profile.d/fedora-budgie.conf.
+23:54:19,860 INF core.configuration.profile: Found the 'fedora-cinnamon' profile at /etc/anaconda/profile.d/fedora-cinnamon.conf.
+23:54:19,860 INF core.configuration.profile: Found the 'fedora-designsuite' profile at /etc/anaconda/profile.d/fedora-designsuite.conf.
+23:54:19,861 INF core.configuration.profile: Found the 'fedora-eln' profile at /etc/anaconda/profile.d/fedora-eln.conf.
+23:54:19,861 INF core.configuration.profile: Found the 'fedora-i3' profile at /etc/anaconda/profile.d/fedora-i3.conf.
+23:54:19,861 INF core.configuration.profile: Found the 'fedora-iot' profile at /etc/anaconda/profile.d/fedora-iot.conf.
+23:54:19,861 INF core.configuration.profile: Found the 'fedora-kde-mobile' profile at /etc/anaconda/profile.d/fedora-kde-mobile.conf.
+23:54:19,861 INF core.configuration.profile: Found the 'fedora-kde' profile at /etc/anaconda/profile.d/fedora-kde.conf.
+23:54:19,861 INF core.configuration.profile: Found the 'fedora-kinoite' profile at /etc/anaconda/profile.d/fedora-kinoite.conf.
+23:54:19,861 INF core.configuration.profile: Found the 'fedora-lxde' profile at /etc/anaconda/profile.d/fedora-lxde.conf.
+23:54:19,862 INF core.configuration.profile: Found the 'fedora-lxqt' profile at /etc/anaconda/profile.d/fedora-lxqt.conf.
+23:54:19,862 INF core.configuration.profile: Found the 'fedora-matecompiz' profile at /etc/anaconda/profile.d/fedora-matecompiz.conf.
+23:54:19,862 INF core.configuration.profile: Found the 'fedora-sericea' profile at /etc/anaconda/profile.d/fedora-sericea.conf.
+23:54:19,862 INF core.configuration.profile: Found the 'fedora-server' profile at /etc/anaconda/profile.d/fedora-server.conf.
+23:54:19,862 INF core.configuration.profile: Found the 'fedora-silverblue' profile at /etc/anaconda/profile.d/fedora-silverblue.conf.
+23:54:19,862 INF core.configuration.profile: Found the 'fedora-soas' profile at /etc/anaconda/profile.d/fedora-soas.conf.
+23:54:19,862 INF core.configuration.profile: Found the 'fedora-sway' profile at /etc/anaconda/profile.d/fedora-sway.conf.
+23:54:19,862 INF core.configuration.profile: Found the 'fedora-workstation' profile at /etc/anaconda/profile.d/fedora-workstation.conf.
+23:54:19,863 INF core.configuration.profile: Found the 'fedora-xfce' profile at /etc/anaconda/profile.d/fedora-xfce.conf.
+23:54:19,863 INF core.configuration.profile: Found the 'fedora' profile at /etc/anaconda/profile.d/fedora.conf.
+23:54:19,863 INF core.configuration.profile: Found the 'navix' profile at /etc/anaconda/profile.d/navix.conf.
+23:54:19,863 INF core.configuration.profile: Found the 'ovirt' profile at /etc/anaconda/profile.d/ovirt.conf.
+23:54:19,863 INF core.configuration.profile: Found the 'rhel' profile at /etc/anaconda/profile.d/rhel.conf.
+23:54:19,863 INF core.configuration.profile: Found the 'rhvh' profile at /etc/anaconda/profile.d/rhvh.conf.
+23:54:19,864 INF core.configuration.profile: Found the 'rocky' profile at /etc/anaconda/profile.d/rocky.conf.
+23:54:19,864 INF core.configuration.profile: Found the 'scientific-linux' profile at /etc/anaconda/profile.d/scientific-linux.conf.
+23:54:19,864 INF core.configuration.profile: Found the 'virtuozzo-linux' profile at /etc/anaconda/profile.d/virtuozzo-linux.conf.
+23:54:19,864 DBG core.configuration.profile: Detecting a profile for ID=fedora, VARIANT_ID=None.
+23:54:19,864 INF core.configuration.profile: The 'fedora' profile is detected.
+23:54:19,864 INF core.configuration.anaconda: Load the 'fedora' profile configuration.
+23:54:19,865 INF main: /usr/bin/anaconda 45.30-1.fc45
+23:54:19,866 INF core.util: Reporting the IPMI event: 7
+23:54:19,922 INF startup_utils: check_memory(): total:2951, needed:320
+23:54:19,922 DBG startup_utils: Don't set up proxy variables.
+23:54:19,925 INF main: anaconda called with cmdline = ['/usr/bin/anaconda']
+23:54:19,926 INF main: Default encoding = utf-8 
+23:54:19,926 INF main: Found a kickstart file: /run/install/ks.cfg
+23:54:19,927 INF misc: Configuration loaded from: ['/etc/anaconda/anaconda.conf', '/etc/anaconda/profile.d/fedora.conf', '/etc/anaconda/conf.d/00-do-nothing.conf', '/etc/anaconda/conf.d/01-still-do-nothing.conf', '/etc/anaconda/conf.d/90-osbuild.conf']
+23:54:19,927 INF misc: Writing the runtime configuration to: /run/anaconda/anaconda.conf
+23:54:19,932 INF core.dbus: Connecting to the Anaconda bus at unix:path=/tmp/dbus-lxe30G5VF8,guid=3af7f4f47398c1db5d0b11726b21d32b.
+23:54:21,063 INF kickstart.script: Running kickstart %%pre script(s)
+23:54:21,063 INF stdout: Running pre-installation scripts
+
+==> /tmp/anaconda.log <==
+23:54:21,073 INF kickstart.script: All kickstart %%pre script(s) have been run
+23:54:21,099 INF startup_utils: Parsing kickstart: /run/install/ks.cfg
+23:54:21,230 WRN kickstart: Command ostreecontainer will be parsed in DBus module.
+23:54:21,231 WRN kickstart: Command text will be parsed in DBus module.
+23:54:21,231 WRN kickstart: Command lang will be parsed in DBus module.
+23:54:21,231 WRN kickstart: Command keyboard will be parsed in DBus module.
+23:54:21,232 WRN kickstart: Command timezone will be parsed in DBus module.
+23:54:21,232 WRN kickstart: Command ignoredisk will be parsed in DBus module.
+23:54:21,232 WRN kickstart: Command clearpart will be parsed in DBus module.
+23:54:21,232 WRN kickstart: Command autopart will be parsed in DBus module.
+23:54:21,232 WRN kickstart: Command network will be parsed in DBus module.
+23:54:21,232 WRN kickstart: Command bootloader will be parsed in DBus module.
+23:54:21,234 WRN kickstart: Command rootpw will be parsed in DBus module.
+23:54:21,234 WRN kickstart: Command user will be parsed in DBus module.
+23:54:21,234 WRN kickstart: Command sshkey will be parsed in DBus module.
+23:54:21,234 WRN kickstart: Command services will be parsed in DBus module.
+23:54:21,234 WRN kickstart: Command poweroff will be parsed in DBus module.
+23:54:21,237 WRN kickstart: Command xconfig will be parsed in DBus module.
+23:54:21,362 DBG payload.rpmostreepayload: The flatpak source is not available.
+23:54:21,365 DBG anaconda: setting display mode to TUI
+23:54:21,368 DBG localization: scripts found for locale de_DE.UTF-8: ['Latn']
+23:54:21,368 DBG localization: console fonts found for locale de_DE.UTF-8: ['eurlatgr']
+23:54:21,369 DBG localization: setting console font to eurlatgr
+
+==> /tmp/program.log <==
+23:54:21,369 INF program: Running... setfont eurlatgr
+23:54:21,409 DBG program: Return code of setfont: 0
+
+==> /tmp/anaconda.log <==
+23:54:21,409 DBG localization: console font set successfully to eurlatgr
+23:54:21,409 DBG localization: setting locale to: de_DE.UTF-8
+23:54:21,419 DBG network: Initialization started.
+23:54:21,423 DBG network: Devices found: ['enp0s2']
+23:54:21,424 DBG network: Running task Apply kickstart
+23:54:21,528 DBG network: Apply kickstart result: ['enp0s2']
+23:54:21,530 DBG network: Running task Persist initramfs configuration
+23:54:21,635 DBG network: Persist initramfs configuration result: []
+23:54:21,636 DBG network: Creating network configurations.
+23:54:21,637 DBG network: Initialization finished.
+23:54:21,637 INF core.threads: Running Thread: AnaWaitForConnectingNMThread (140592859948736)
+23:54:21,638 DBG anaconda: changing display mode from TUI to TUI
+23:54:21,638 DBG anaconda: working in noninteractive mode
+23:54:21,645 INF network: got 0 NTP servers from DHCP
+23:54:21,645 WRN stdout: Not asking for remote desktop session because of an automated install
+23:54:21,645 WRN stdout: Not asking for remote desktop session because text mode was explicitly asked for in kickstart
+23:54:21,645 INF anaconda: Display mode is set to 'noninteractive text mode'.
+23:54:21,647 INF core.threads: Thread Done: AnaWaitForConnectingNMThread (140592859948736)
+
+==> /tmp/program.log <==
+23:54:21,648 INF program: Running... losetup --list
+
+==> /tmp/anaconda.log <==
+23:54:21,651 INF startup_utils: check_memory(): total:2951, needed:320
+23:54:21,651 DBG ui.lib.addons: Loading spokes into module path for addon com_redhat_kdump
+
+==> /tmp/program.log <==
+23:54:21,657 INF program: Running... udevadm settle --timeout=300
+23:54:21,666 DBG program: Return code: 0
+23:54:21,668 INF program: Running... udevadm settle --timeout=300
+23:54:21,676 DBG program: Return code: 0
+
+==> /tmp/anaconda.log <==
+23:54:21,678 DBG core.storage: LABEL=OEMDRV matches [] for devicetree=None and disks_only=True
+23:54:21,678 INF core.threads: Running Thread: AnaStorageThread (140592859948736)
+23:54:21,682 INF core.threads: Running Thread: AnaTimeInitThread (140592834021056)
+
+==> /tmp/program.log <==
+23:54:21,688 INF program: Running... hwclock --hctosys --localtime
+
+==> /tmp/anaconda.log <==
+23:54:21,697 DBG payload.manager: Restarting payload thread
+23:54:21,698 INF core.threads: Running Thread: AnaPayloadRestartThread (140592824563392)
+23:54:21,698 INF startup_utils: Geolocation is disabled due to automated kickstart based installation.
+23:54:21,698 INF core.threads: Running Thread: AnaPayloadThread (140592816154304)
+23:54:21,698 INF core.threads: Thread Done: AnaPayloadRestartThread (140592824563392)
+
+==> /tmp/program.log <==
+23:54:21,700 INF program: Running... systemctl start chronyd
+23:54:21,724 DBG program: Return code of systemctl: 0
+
+==> /tmp/anaconda.log <==
+23:54:21,727 DBG simpleline: GLib event loop is used!
+23:54:21,755 INF core.hw: Skipping detection of SMT.
+23:54:21,756 INF lifecycle: Adding controller: SummaryHub
+23:54:21,813 INF lifecycle: Module initialized: LangSpoke
+23:54:21,815 INF lifecycle: Module initialized: TimeSpoke
+23:54:21,817 INF lifecycle: Module initialized: NetworkSpoke
+23:54:21,819 INF core.threads: Running Thread: AnaStorageWatcher (140592824563392)
+23:54:21,821 INF lifecycle: Module initialized: PasswordSpoke
+23:54:21,822 WRN ui.tui.hubs: Spoke PasswordSpoke initialization failure!
+23:54:21,824 INF lifecycle: Module initialized: UserSpoke
+23:54:21,825 WRN ui.tui.hubs: Spoke UserSpoke initialization failure!
+23:54:21,825 INF lifecycle: Initialization of all modules (6) has been started.
+23:54:21,826 WRN misc: /usr/lib64/python3.15/site-packages/gi/events.py:803: DeprecationWarning: 'asyncio.AbstractEventLoopPolicy' is deprecated and slated for removal in Python 3.16
+  AbstractEventLoopPolicy = getattr(asyncio, "AbstractEventLoopPolicy", object)
+
+23:54:21,989 INF core.threads: Thread Done: AnaStorageThread (140592859948736)
+23:54:21,990 DBG ui.lib.storage: Applying partitioning
+23:54:21,990 DBG ui.tui.spokes.storage: Speicherkonfiguration sichern...
+23:54:22,102 DBG ui.tui.spokes.storage: Überprüfe Speichermedien-Konfiguration...
+23:54:22,207 DBG ui.lib.storage: Validation has been completed: ValidationReport(error_messages=[], warning_messages=['Ihre /boot/efi-Partition ist kleiner als 500 MiB, dies ist weniger als die empfohlene Größe für eine normale TGOS-Installation.'])
+23:54:22,237 DBG ui.lib.storage: Partitioning has been applied.
+23:54:22,237 INF lifecycle: Module initialized: StorageSpoke
+23:54:22,237 INF lifecycle: All modules have been initialized.
+23:54:22,237 INF core.threads: Thread Done: AnaStorageWatcher (140592824563392)
+23:54:22,240 INF core.threads: Thread Done: AnaPayloadThread (140592816154304)
+23:54:22,827 DBG simpleline: Scheduling screen SummaryHub
+23:54:22,827 DBG simpleline: New signal RenderScreenSignal enqueued with source ScreenScheduler
+23:54:22,827 DBG simpleline: Scheduling screen ProgressSpoke
+23:54:22,827 DBG simpleline: Starting main loop
+23:54:22,827 DBG simpleline: Processing screen ScreenData(SummaryHub,None,False)
+23:54:22,835 DBG simpleline: Input is required by ScreenData(SummaryHub,None,False) screen
+23:54:22,838 INF ui.lib.space: fs space: 113,07 GiB  needed: 476,84 MiB
+23:54:22,838 DBG simpleline: New signal CloseScreenSignal enqueued with source SummaryHub
+23:54:22,838 DBG simpleline: Closing screen ScreenData(SummaryHub,None,False) from SummaryHub
+23:54:22,838 DBG simpleline: New signal RenderScreenSignal enqueued with source ScreenScheduler
+23:54:22,838 DBG simpleline: Processing screen ScreenData(ProgressSpoke,None,False)
+23:54:22,841 DBG ui.tui.spokes.installation_progress: The installation has started.
+
+==> /tmp/program.log <==
+23:54:32,830 INF program: hwclock: select() to /dev/rtc to wait for clock tick timed out
+23:54:32,830 DBG program: Return code of hwclock: 1
+
+==> /tmp/anaconda.log <==
+23:54:32,830 INF core.threads: Thread Done: AnaTimeInitThread (140592834021056)
+
+==> /tmp/tgos-ks-pre-install.log <==
+TGOS: ostree leaves the boot loader configuration to bootupd (sysroot.bootloader=none)
+
+==> /tmp/anaconda.log <==
+23:54:34,885 ERR ui.tui: Beim Ausführen des Kickstart-Skripts trat ein Fehler in Zeile 223 auf. Hierbei handelt es sich um einen schwerwiegenden Fehler und die Installation wird abgebrochen. Sehen Sie nachfolgend die Details dieses Fehlers:
+
+E206-INJECTED-FAILURE-B
+23:54:34,897 DBG ui.tui.spokes.installation_progress: The installation has finished.
+23:54:34,939 DBG exception: running handleException
+23:54:34,947 CRT exception: Traceback (most recent call last):
+
+  File "/usr/lib/python3.15/site-packages/dasbus/client/handler.py", line 133, in _signal_callback
+    callback(parameters, *callback_args)
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+  File "/usr/lib/python3.15/site-packages/dasbus/client/handler.py", line 365, in _signal_callback
+    callback(*unwrap_variant(parameters))
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+  File "/usr/lib/python3.15/site-packages/dasbus/signal.py", line 53, in emit
+    callback(*args, **kwargs)
+    ~~~~~~~~^^^^^^^^^^^^^^^^^
+
+  File "/usr/lib64/python3.15/site-packages/pyanaconda/ui/tui/spokes/installation_progress.py", line 136, in _on_installation_done
+    self._task_proxy.Finish()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+
+  File "/usr/lib/python3.15/site-packages/dasbus/client/handler.py", line 450, in _call_method
+    return self._get_method_reply(
+           ~~~~~~~~~~~~~~~~~~~~~~^
+        self._client.sync_call,
+        ^^^^^^^^^^^^^^^^^^^^^^^
+        *args,
+        ^^^^^^
+        **kwargs,
+        ^^^^^^^^^
+    )
+    ^
+
+  File "/usr/lib/python3.15/site-packages/dasbus/client/handler.py", line 483, in _get_method_reply
+    return self._handle_method_error(error)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+
+  File "/usr/lib/python3.15/site-packages/dasbus/client/handler.py", line 509, in _handle_method_error
+    raise exception from None
+
+dasbus.error.DBusError: Message recipient disconnected from message bus without replying
+
+23:54:34,982 DBG exception: Gtk cannot be initialized
+23:54:34,982 DBG exception: In the main thread, running exception handler
+
+E206-ONERROR
+--- /tmp/tgos-ks-clock-onerror.log:
+TGOS: the new system does not take the clock chip for local time: the chip is left as it is
+--- read together: chip 2026-12-15 23:54:33 | date -u 2026-12-15 23:54:34 | chip seconds 1797378873 | date seconds 1797378874
+/tmp/ks-script-nn9zniz_: line 4: /mnt/sysroot/etc/adjtime: No such file or directory
+--- the new system's /etc/adjtime: 
+--- the new system's /etc/localtime: 
+--- the clock section's log /mnt/sysroot/root/tgos-ks-clock.log: ls: cannot access '/mnt/sysroot/root/tgos-ks-clock.log': No such file or directory
+--- /run/tgos-clock-onerror-ran: ls: cannot access '/run/tgos-clock-onerror-ran': No such file or directory
+--- /tmp/program.log, hwclock --systohc lines (Anaconda's write): 0
+--- /tmp/program.log, all hwclock lines:
+25:23:54:21,688 INF program: Running... hwclock --hctosys --localtime
+28:23:54:32,830 INF program: hwclock: select() to /dev/rtc to wait for clock tick timed out
+29:23:54:32,830 DBG program: Return code of hwclock: 1
+--- the injected failure ran: A 0, B 1
+--- /tmp/program.log, the kickstart scripts run:
+14:23:54:21,063 INF program: Running... /bin/sh /tmp/ks-script-37gqxlbf
+16:23:54:21,068 INF program: Running... /bin/sh /tmp/ks-script-9wdfx2wh
+--- /tmp/anaconda.log, the kickstart scripts and the clock tasks:
+E206-ONERROR-END
+
+LAB-ONERROR
+NAME     SIZE FSTYPE   PARTLABEL            MOUNTPOINTS
+loop0  996.3M squashfs                      /run/rootfsbase
+sr0      5.8G iso9660                       /run/install/repo
+zram0    2.8G swap                          [SWAP]
+vda      112G                               
+|-vda1   100M vfat     EFI System Partition /mnt/sysroot/boot/efi
+|                                           /mnt/sysimage/boot/efi
+|-vda2    16M                               
+|-vda3     8G ntfs                          
+|-vda4   950M ntfs                          
+|-vda5     2G ext4                          /mnt/sysroot/boot
+|                                           /mnt/sysimage/boot
+`-vda6   101G btrfs                         /mnt/sysroot/home
+                                            /mnt/sysroot
+                                            /mnt/sysimage/home
+                                            /mnt/sysimage
+/tmp/anaconda.log:23:54:22,207 DBG ui.lib.storage: Validation has been completed: ValidationReport(error_messages=[], warning_messages=['Ihre /boot/efi-Partition ist kleiner als 500 MiB, dies ist weniger als die empfohlene Größe für eine normale TGOS-Installation.'])
+/tmp/anaconda.log:    return self._handle_method_error(error)
+/tmp/anaconda.log:  File "/usr/lib/python3.15/site-packages/dasbus/client/handler.py", line 509, in _handle_method_error
+/tmp/anaconda.log:dasbus.error.DBusError: Message recipient disconnected from message bus without replying
+LAB-ONERROR-END

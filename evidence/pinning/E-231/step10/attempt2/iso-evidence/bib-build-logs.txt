@@ -1,0 +1,12 @@
+== iso-unattended: bootc-image-builder --type anaconda-iso, 222s, log /srv/tgos-lab/build/logs/bib-iso-unattended-20261216T220018Z.log
+Build
+        "  echo \"Install finished\" > /dev/ttyS0 || true",
+  echo "Install finished" > /dev/ttyS0 || true
+Pipeline bootiso: 06ad31e7c5f7da3fca0e2b14fde47d6bf1477864eab9aa821ad598db5b797198
+Build
+Pipelines
+Build complete!
+Results saved in .
+Checkpoints
+Build complete!
+Results saved in .

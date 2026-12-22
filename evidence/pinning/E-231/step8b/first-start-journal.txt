@@ -1,0 +1,91 @@
+## journalctl --list-boots
+ -7 02cc2e96e1ee4ea99d6fd09dc2da8258 Tue 2026-12-15 10:09:09 UTC Tue 2026-12-15 10:09:32 UTC
+ -6 7243d737c2524a81839e94ec8cdcb5ea Tue 2026-12-15 10:09:44 UTC Tue 2026-12-15 10:10:01 UTC
+ -5 e51cde44d8514e9085150ec353dc2259 Wed 2026-12-16 20:09:19 UTC Wed 2026-12-16 20:19:45 UTC
+ -4 0f344af6472d465b8c61a14103d256ae Wed 2026-12-16 20:19:58 UTC Wed 2026-12-16 20:22:13 UTC
+ -3 ac4ee25fe94f4d14a0d12568b9320281 Wed 2026-12-16 20:22:26 UTC Wed 2026-12-16 20:22:41 UTC
+ -2 923260ff41234d65884db9606ec28def Wed 2026-12-16 20:22:54 UTC Wed 2026-12-16 20:23:08 UTC
+ -1 1ec85af3cb784c2489c1d276f45d7799 Wed 2026-12-16 20:24:16 UTC Wed 2026-12-16 20:24:32 UTC
+  0 a72970d841cc456fa576681e7549ffe5 Wed 2026-12-16 21:03:55 UTC Wed 2026-12-16 21:04:09 UTC
+## the start 0f344af6472d465b8c61a14103d256ae: first and last lines, the units' states
+2026-12-16T20:19:58.953497+00:00 tgos kernel: Linux version 7.3.6-ogc4.1.fc45.x86_64 (root@dfea0beaca9d) (gcc (GCC) 16.2.1 20261029 (Red Hat 16.2.1-3), GNU ld version 2.47.20260726) #1 SMP PREEMPT_DYNAMIC Fri Dec  4 17:51:11 UTC 2026
+2026-12-16T20:22:13.457679+00:00 tgos systemd-journald[648]: Journal stopped
+## tuned, greenboot-healthcheck, systemd-user-sessions, tgos-verity-migrate (that start)
+[   10.377064] tgos systemd[1]: Starting tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+[   10.415349] tgos systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[   11.826964] tgos systemd[1]: Starting tuned.service - Dynamic System Tuning Daemon...
+[   12.104427] tgos systemd[1]: Starting greenboot-healthcheck.service - Greenboot Health Checks Runner...
+[   42.412438] tgos tgos-failed-updates[2320]: unfinalized: TimeoutExpired(['bootc', 'status', '--format=json'], 30)
+[   42.602330] tgos greenboot[2405]: none
+[   56.977300] tgos systemd[1]: tuned.service: start operation timed out. Terminating.
+[   72.009706] tgos systemd[1]: tuned.service: State 'stop-sigterm' timed out. Aborting.
+[   72.009810] tgos systemd[1]: tuned.service: Killing process 2231 (tuned) with signal SIGABRT.
+[   72.009902] tgos systemd[1]: tuned.service: Killing process 2425 (bootc) with signal SIGABRT.
+[   74.472418] tgos systemd-coredump[2448]: Process 2425 (bootc) of user 0 dumped core.
+                                            
+                                            Module libudev.so.1 from rpm systemd-262.2-1.fc45.x86_64
+                                            Module libcbor.so.0.14 from rpm libcbor-0.14.0-3.fc45.x86_64
+                                            Module libcrypt.so.2 from rpm libxcrypt-4.5.2-4.fc45.x86_64
+                                            Module libresolv.so.2 from rpm glibc-2.44-2.fc45.x86_64
+                                            Module libkeyutils.so.1 from rpm keyutils-1.6.3-8.fc45.x86_64
+                                            Module libkrb5support.so.0 from rpm krb5-1.22.3-1.fc45.x86_64
+                                            Module libcom_err.so.2 from rpm e2fsprogs-1.47.4-2.fc45.x86_64
+                                            Module libk5crypto.so.3 from rpm krb5-1.22.3-1.fc45.x86_64
+                                            Module libkrb5.so.3 from rpm krb5-1.22.3-1.fc45.x86_64
+                                            Module libfido2.so.1 from rpm libfido2-1.17.0-6.fc45.x86_64
+                                            Module libsasl2.so.3 from rpm cyrus-sasl-2.1.28-37.fc45.x86_64
+                                            Module libevent-2.1.so.7 from rpm libevent-2.1.13-1.fc45.x86_64
+                                            Module libunistring.so.5 from rpm libunistring-1.1-12.fc45.x86_64
+                                            Module libblkid.so.1 from rpm util-linux-2.42.4-1.fc45.x86_64
+                                            Module libbrotlicommon.so.1 from rpm brotli-1.2.1-1.fc45.x86_64
+                                            Module libbrotlidec.so.1 from rpm brotli-1.2.1-1.fc45.x86_64
+                                            Module libgssapi_krb5.so.2 from rpm krb5-1.22.3-1.fc45.x86_64
+                                            Module libpsl.so.5 from rpm libpsl-0.23.1-1.fc45.x86_64
+                                            Module libssh.so.4 from rpm libssh-0.12.2-1.fc45.x86_64
+                                            Module libidn2.so.0 from rpm libidn2-2.3.8-4.fc45.x86_64
+                                            Module libnghttp2.so.14 from rpm nghttp2-1.69.0-6.fc45.x86_64
+                                            Module libngtcp2.so.16 from rpm ngtcp2-1.22.1-3.fc45.x86_64
+                                            Module libngtcp2_crypto_ossl.so.0 from rpm ngtcp2-1.22.1-3.fc45.x86_64
+                                            Module libnghttp3.so.9 from rpm nghttp3-1.19.0-1.fc45.x86_64
+                                            Module libxml2.so.16 from rpm libxml2-2.15.4-1.fc45.x86_64
+                                            Module libbz2.so.1 from rpm bzip2-1.0.8-24.fc45.x86_64
+                                            Module liblz4.so.1 from rpm lz4-1.10.0-5.fc45.x86_64
+                                            Module libacl.so.1 from rpm acl-2.4.0-2.fc45.x86_64
+                                            Module libffi.so.8 from rpm libffi-3.5.2-3.fc45.x86_64
+                                            Module libgmodule-2.0.so.0 from rpm glib2-2.90.1-1.fc45.x86_64
+                                            Module libcomposefs.so.1 from rpm composefs-1.0.8-7.fc45.x86_64
+                                            Module libmount.so.1 from rpm util-linux-2.42.4-1.fc45.x86_64
+                                            Module libcurl.so.4 from rpm curl-8.21.0-12.fc45.x86_64
+                                            Module libsystemd.so.0 from rpm systemd-262.2-1.fc45.x86_64
+                                            Module libarchive.so.13 from rpm libarchive-3.8.9-2.fc45.x86_64
+                                            Module liblzma.so.5 from rpm xz-5.8.3-2.fc45.x86_64
+                                            Module libgpg-error.so.0 from rpm libgpg-error-1.61-2.fc45.x86_64
+                                            Module libgpgme.so.45 from rpm gpgme-2.3.1-1.fc45.x86_64
+                                            Module ld-linux-x86-64.so.2 from rpm glibc-2.44-2.fc45.x86_64
+                                            Module libc.so.6 from rpm glibc-2.44-2.fc45.x86_64
+                                            Module libm.so.6 from rpm glibc-2.44-2.fc45.x86_64
+                                            Module libcrypto.so.4 from rpm openssl-4.0.3-1.fc45.x86_64
+                                            Module libssl.so.4 from rpm openssl-4.0.3-1.fc45.x86_64
+                                            Module libzstd.so.1 from rpm zstd-1.6.0-1.fc45.x86_64
+                                            Module libpcre2-8.so.0 from rpm pcre2-10.49-1.fc45.x86_64
+                                            Module libz.so.1 from rpm zlib-ng-2.3.3-6.fc45.x86_64
+                                            Module libglib-2.0.so.0 from rpm glib2-2.90.1-1.fc45.x86_64
+                                            Module libgobject-2.0.so.0 from rpm glib2-2.90.1-1.fc45.x86_64
+## core dumps in that start
+[   72.009810] tgos systemd[1]: tuned.service: Killing process 2231 (tuned) with signal SIGABRT.
+[   72.009902] tgos systemd[1]: tuned.service: Killing process 2425 (bootc) with signal SIGABRT.
+[   72.014429] tgos systemd-coredump[2447]: Process 2425 (bootc) of user 0 terminated abnormally with signal 6/ABRT, processing...
+[   72.014433] tgos systemd-coredump[2446]: Process 2231 (tuned) of user 0 terminated abnormally with signal 6/ABRT, processing...
+[   74.472418] tgos systemd-coredump[2448]: Process 2425 (bootc) of user 0 dumped core.
+[   74.561674] tgos systemd-coredump[2449]: Process 2231 (tuned) of user 0 dumped core.
+[  134.670585] tgos systemd[1]: sshd.service: Unit process 3530 (sshd-session) remains running after unit stopped.
+[  134.670623] tgos systemd[1]: sshd.service: Unit process 3532 (sshd-auth) remains running after unit stopped.
+## coredumpctl list
+TIME                         PID UID GID SIG     COREFILE EXE                   SIZE
+Wed 2026-12-16 20:21:11 UTC 2425   0   0 SIGABRT present  /tmp/.tmp3H4DB6     567.9K
+Wed 2026-12-16 20:21:13 UTC 2231   0   0 SIGABRT present  /usr/bin/python3.15   5.4M
+## failed units in that start
+[   74.567855] tgos systemd[1]: tuned.service: Failed with result 'timeout'.
+[   74.568048] tgos systemd[1]: Failed to start tuned.service - Dynamic System Tuning Daemon.
+[   74.568148] tgos systemd[1]: tuned-ppd.service: Job tuned-ppd.service/start failed with result 'dependency'.
+[  135.239920] tgos systemd-logind[2125]: Failed to start session scope session-11.scope: Resource deadlock avoided

@@ -1,0 +1,15 @@
+useradd 'jürgen': useradd: invalid user name 'jürgen': use --badname to ignore
+useradd 'max muster': useradd: invalid user name 'max muster'
+useradd 'юзер': useradd: invalid user name 'юзер': use --badname to ignore
+C: tgos games ends with 0, finds the game: 2
+C: tgos-game-drives ends with 0: 1 library without a fault
+C: tgos-tweak sound-idle on ends with 0, 1 file
+C: tgos-tweak sound-idle off ends with 0, 0 file
+C.UTF-8: tgos games ends with 0, finds the game: 2
+C.UTF-8: tgos-game-drives ends with 0: 1 library without a fault
+C.UTF-8: tgos-tweak sound-idle on ends with 0, 1 file
+C.UTF-8: tgos-tweak sound-idle off ends with 0, 0 file
+POSIX: tgos games ends with 0, finds the game: 2
+POSIX: tgos-game-drives ends with 0: 1 library without a fault
+POSIX: tgos-tweak sound-idle on ends with 0, 1 file
+POSIX: tgos-tweak sound-idle off ends with 0, 0 file

@@ -1,0 +1,5 @@
+running
+ostree=/ostree/boot.1/default/4948ded559b577649884548b2adb15056d541056cab41fafb04f0e4a2e86f262/0
+tgos.mode=protected
+c7268343576567c2a2dc9eaf1a842601094dd3ca8d083049e4a3bbeafc3b94ed  /sysroot/ostree/deploy/default/deploy/9625af2768605b05f413b43cec61bb57ab25a1d958beacfb5b7e97a9f205e8d7.0/.ostree.cfs
+before: 0 /tmp/tmp.* folders

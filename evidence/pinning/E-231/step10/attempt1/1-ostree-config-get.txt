@@ -1,0 +1,4 @@
+# 21:54:24.314, uptime 79.69: timeout -k 2 10 ostree config --repo=/sysroot/ostree/repo get ex-integrity.fsverity
+maybe
+rc=0
+# 21:54:24.827, uptime 80.21: ended

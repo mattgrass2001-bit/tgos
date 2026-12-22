@@ -1,0 +1,23 @@
+F0 unchanged copy (control): passes: 55 passed in 0.50s
+F1 gap_excused ignores the seal: CAUGHT by tests/test_firmware_log_gap.py::test_a_pcr_extended_after_the_kernel_started_is_not_a_firmware_gap
+F2 PCR 2 left out of POLICY_PCRS: CAUGHT by tests/test_firmware_log_gap.py::test_a_gap_the_policy_never_reads_keeps_every_other_result[exit boot services (PCR 5)-without_ebs-gap0]
+F3 collector sets a gap without the policy PCRs bound: CAUGHT by tests/test_firmware_log_gap.py::test_a_gap_in_a_pcr_the_policy_reads_still_hides_the_other_checks[2]
+F4 gap_excused does not check the bound policy PCRs: CAUGHT by tests/test_firmware_log_gap.py::test_gap_excused_refuses_when_one_condition_fails[change9]
+F5 collector compares the seal with the replay: CAUGHT by tests/test_firmware_log_gap.py::test_a_gap_the_policy_never_reads_keeps_every_other_result[exit boot services (PCR 5)-without_ebs-gap0]
+F6 seal against the TPM never mismatches: CAUGHT by tests/test_firmware_log_gap.py::test_a_pcr_extended_after_the_kernel_started_is_not_a_firmware_gap
+F7 verifier takes the policy PCRs from the attester too: CAUGHT by tests/test_firmware_log_gap.py::test_remote_a_gap_in_a_policy_pcr_next_to_an_unread_one_is_not_excused
+F8 verifier calls a log with a gap bound: CAUGHT by tests/test_firmware_log_gap.py::test_remote_a_gap_the_policy_never_reads_keeps_every_other_result
+F9 verifier binds the gap PCRs in interpret(): CAUGHT by tests/test_firmware_log_gap.py::test_remote_a_gap_the_policy_never_reads_keeps_every_other_result
+F10 verifier's second seal against the replay: CAUGHT by tests/test_firmware_log_gap.py::test_remote_a_gap_the_policy_never_reads_keeps_every_other_result
+F11 cascade not narrowed: CAUGHT by tests/test_firmware_log_gap.py::test_a_gap_the_policy_never_reads_keeps_every_other_result[exit boot services (PCR 5)-without_ebs-gap0]
+F12 MB-1 passes on an excused gap: CAUGHT by tests/test_firmware_log_gap.py::test_a_gap_the_policy_never_reads_keeps_every_other_result[exit boot services (PCR 5)-without_ebs-gap0]
+F13 gap_excused accepts any gap PCR: CAUGHT by tests/test_firmware_log_gap.py::test_gap_excused_refuses_when_one_condition_fails[change10]
+F14 gap_excused accepts a gap PCR that is bound: CAUGHT by tests/test_firmware_log_gap.py::test_gap_excused_refuses_when_one_condition_fails[change11]
+F15 the seal accepts SHA-384 against SHA-256 values: CAUGHT by tests/test_firmware_log_gap.py::test_a_seal_in_another_bank_cannot_be_checked_against_sha256_values[sha384]
+F16 second quote try without the nonce check: passes: 55 passed in 0.47s
+F17 verifier accepts a gap in a policy PCR: passes: 55 passed in 0.56s
+F19 MB-2 and K-1 not downgraded on a gap (review RG-1): CAUGHT by tests/test_firmware_log_gap.py::test_a_gap_the_policy_never_reads_keeps_every_other_result[exit boot services (PCR 5)-without_ebs-gap0]
+F20 K-1 left out of GAP_UNPROVABLE: CAUGHT by tests/test_firmware_log_gap.py::test_a_gap_the_policy_never_reads_keeps_every_other_result[exit boot services (PCR 5)-without_ebs-gap0]
+F21 the seal field holds the TPM's hash again (review RG-4): CAUGHT by tests/test_firmware_log_gap.py::test_remote_a_gap_the_policy_never_reads_keeps_every_other_result
+F22 the verifier's second try never runs: CAUGHT by tests/test_firmware_log_gap.py::test_remote_a_gap_the_policy_never_reads_keeps_every_other_result
+F18 = F7 + F17 (both guards gone): CAUGHT by tests/test_firmware_log_gap.py::test_remote_a_gap_in_a_policy_pcr_next_to_an_unread_one_is_not_excused

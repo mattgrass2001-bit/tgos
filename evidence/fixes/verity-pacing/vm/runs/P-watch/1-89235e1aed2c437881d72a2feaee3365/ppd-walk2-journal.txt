@@ -1,0 +1,34 @@
+[  146.240264] tgos bootc[14466]: No changes needed for source 'tuned'
+[  146.271858] tgos rpm-ostree[10141]: client(id:cli dbus:1.225 unit:tuned.service uid:0) added; new total=1
+[  146.295679] tgos rpm-ostree[10141]: client(id:cli dbus:1.225 unit:tuned.service uid:0) vanished; remaining=0
+[  146.295691] tgos rpm-ostree[10141]: In idle state; will auto-exit in 62 seconds
+[  147.374472] tgos bootc[14763]: No changes needed for source 'tuned'
+[  148.523030] tgos bootc[15004]: No changes needed for source 'tuned'
+[  148.552978] tgos rpm-ostree[10141]: client(id:cli dbus:1.228 unit:tuned.service uid:0) added; new total=1
+[  148.581776] tgos rpm-ostree[10141]: client(id:cli dbus:1.228 unit:tuned.service uid:0) vanished; remaining=0
+[  148.581787] tgos rpm-ostree[10141]: In idle state; will auto-exit in 63 seconds
+[  145.209319] tgos audit[14476]: AVC avc:  denied  { mac_admin } for  pid=14476 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+[  145.209319] tgos audit: SELINUX_ERR op=setxattr invalid_context="system_u:object_r:invalid_bootcinstall_testlabel_t:s0"
+[  145.224319] tgos audit[14477]: AVC avc:  denied  { mac_admin } for  pid=14477 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+[  145.224319] tgos audit: SELINUX_ERR op=setxattr invalid_context="system_u:object_r:invalid_bootcinstall_testlabel_t:s0"
+[  146.240264] tgos bootc[14466]: No changes needed for source 'tuned'
+[  146.271858] tgos rpm-ostree[10141]: client(id:cli dbus:1.225 unit:tuned.service uid:0) added; new total=1
+[  146.295679] tgos rpm-ostree[10141]: client(id:cli dbus:1.225 unit:tuned.service uid:0) vanished; remaining=0
+[  146.295691] tgos rpm-ostree[10141]: In idle state; will auto-exit in 62 seconds
+[  146.322319] tgos audit[14766]: AVC avc:  denied  { mac_admin } for  pid=14766 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+[  146.322319] tgos audit: SELINUX_ERR op=setxattr invalid_context="system_u:object_r:invalid_bootcinstall_testlabel_t:s0"
+[  146.334319] tgos audit[14776]: AVC avc:  denied  { mac_admin } for  pid=14776 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+[  146.334319] tgos audit: SELINUX_ERR op=setxattr invalid_context="system_u:object_r:invalid_bootcinstall_testlabel_t:s0"
+[  147.374472] tgos bootc[14763]: No changes needed for source 'tuned'
+[  147.383319] tgos audit[15005]: AVC avc:  denied  { mac_admin } for  pid=15005 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+[  147.383319] tgos audit: SELINUX_ERR op=setxattr invalid_context="system_u:object_r:invalid_bootcinstall_testlabel_t:s0"
+[  147.394319] tgos audit[15006]: AVC avc:  denied  { mac_admin } for  pid=15006 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+[  147.394319] tgos audit: SELINUX_ERR op=setxattr invalid_context="system_u:object_r:invalid_bootcinstall_testlabel_t:s0"
+[  148.523030] tgos bootc[15004]: No changes needed for source 'tuned'
+[  148.552978] tgos rpm-ostree[10141]: client(id:cli dbus:1.228 unit:tuned.service uid:0) added; new total=1
+[  148.581776] tgos rpm-ostree[10141]: client(id:cli dbus:1.228 unit:tuned.service uid:0) vanished; remaining=0
+[  148.581787] tgos rpm-ostree[10141]: In idle state; will auto-exit in 63 seconds
+[  148.615319] tgos audit[15324]: AVC avc:  denied  { mac_admin } for  pid=15324 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+[  148.615319] tgos audit: SELINUX_ERR op=setxattr invalid_context="system_u:object_r:invalid_bootcinstall_testlabel_t:s0"
+[  148.630319] tgos audit[15332]: AVC avc:  denied  { mac_admin } for  pid=15332 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+[  148.630319] tgos audit: SELINUX_ERR op=setxattr invalid_context="system_u:object_r:invalid_bootcinstall_testlabel_t:s0"

@@ -1,0 +1,43 @@
+# The real game crash of 2026-12-15 on the development PC (Civilization VI, native Linux build, started by Steam), read on 2026-12-16
+# from the journal (journalctl, coredumpctl info) without root. Home path, host name, machine id and boot id replaced.
+
+## coredumpctl info 1930280 (first lines; the module list and the stack trace left out)
+           PID: 1930280 (Civ6)
+           TID: 1930317 (Civ6 (WinID 2))
+           UID: 1000 (USER)
+           GID: 1000 (USER)
+        Signal: 11 (SEGV) si_code: SEGV_MAPERR
+     Timestamp: Tue 2026-12-15 23:09:43 CST (8h ago)
+  Command Line: $'~/.local/share/Steam/steamapps/common/Sid Meier\'s Civilization VI/./Civ6'
+    Executable: ~/.local/share/Steam/steamapps/common/Sid Meier's Civilization VI/Civ6
+ Control Group: /user.slice/user-1000.slice/user@1000.service/app.slice/app-steam-app289070-1930172.scope
+          Unit: user@1000.service
+     User Unit: app-steam-app289070-1930172.scope
+         Slice: user-1000.slice
+     Owner UID: 1000 (USER)
+       Boot ID: BOOT-ID
+    Machine ID: MACHINE-ID
+      Hostname: HOST
+       Storage: /var/lib/systemd/coredump/core.Civ6.1000.BOOT-ID.1930280.1797397783000000.zst (missing)
+
+## the crashed process's limits and memory, from the journal entry (COREDUMP_RLIMIT, COREDUMP_PROC_STATUS)
+    COREDUMP_SIGNAL_NAME=SIGSEGV
+    COREDUMP_RLIMIT=18446744073709551615
+    COREDUMP_COMM=Civ6
+                         VmPeak:	 5282624 kB
+                         VmSize:	 4867256 kB
+                         VmRSS:	 1633264 kB
+                         RssAnon:	 1420136 kB
+                         RssFile:	  207724 kB
+                         VmSwap:	       0 kB
+                         Threads:	65
+
+## the dump in the journal (short-precise)
+Dec 15 23:09:43.949601 HOST kernel: Civ6 (WinID 2)[1930317]: segfault at 0 ip 0000000000000000 sp 00007f3c91eefa78 error 14 likely on CPU 5 (core 28, socket 0)
+Dec 15 23:09:43.951739 HOST systemd-coredump[1932809]: Process 1930280 (Civ6) of user 1000 terminated abnormally with signal 11/SEGV, processing...
+Dec 15 23:09:47.280853 HOST systemd-coredump[1932810]: Process 1930280 (Civ6) of user 1000 dumped core.
+Dec 15 23:09:47.311580 HOST systemd[1]: systemd-coredump@2-28679-1932809_1909337-0.service: Consumed 3.196s CPU time over 3.355s wall clock time, 2.1G memory peak.
+Dec 15 23:09:47.400480 HOST systemd[3968]: app-steam-app289070-1930172.scope: Consumed 13min 45.189s CPU time over 6min 3.313s wall clock time, 5G memory peak.
+
+## the core's unpacked size, measured on 2026-12-16 before the core was removed: zstd -dc CORE | wc -c
+2001707008 bytes (1.86 GiB); on disk 408041358 bytes (389 MiB); zstd -dc took 0.79 s

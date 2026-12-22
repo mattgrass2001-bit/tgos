@@ -1,0 +1,46 @@
+
+=================== [22:59:13Z] A0. localhost/tgos:pin-e921e7f served as registry.tgos.lab:5000/tgos:e263 (signed with the lab's test key); tgos-dev from m6-protected-0.1.8 switched to it
+2026/12/16 22:59:13 INFO Not using native diff for overlay, this may cause degraded performance for building images: kernel has CONFIG_OVERLAY_FS_REDIRECT_DIR enabled
+registry.tgos.lab:5000/tgos:e263 serves sha256:86589dc726c0659074f28d9099fe374a1bf02d643d0aebb8cd2359350e4bdaa5
+[lab 22:59:58] reverted tgos-dev to m6-protected-0.1.8
+[lab 23:00:38] ssh is up after ~18s
+running
+Removed '/etc/systemd/system/timers.target.wants/uupd.timer'.
+Queued for next boot: ostree-image-signed:docker://registry.tgos.lab:5000/tgos:e263
+  Version: 45.20261207-tgos.0.1.8
+  Digest: sha256:86589dc726c0659074f28d9099fe374a1bf02d643d0aebb8cd2359350e4bdaa5
+bootc switch took 677 s
+
+=================== [23:12:00Z] A1. the first start of the new deployment (protected, the default entry): the watcher, a reboot while the walk runs
+A1: the first ssh login answered at uptime 14.20 s (boot 3451293e-9c98-4c7c-b32f-7142179de0af; host 23:12:42)
+Running as unit: e231-watch.service; invocation ID: 6684b88adeff4ca9ba4171834fa5e51a
+E231WATCH A1 start 1 uptime 126.44: reboot now: the walk is running (timer fired; migrate active/success; greenboot active/success; tuned active; tuned-ppd active; phase program; system running)
+A1: the watcher's 'reboot now' line to 'reboot: Restarting system' (seen on the lab host): 2.5 s
+
+=================== [23:14:37Z] A2. the next start (protected): the migration to its end, the power-profile switch during post-copy
+A2: the first ssh login answered at uptime 13.56 s (boot d04fd0d8-81d1-4d17-ad79-d73abf59184f; host 23:15:01)
+Running as unit: e231-watch.service; invocation ID: 33063845de7d4f9f954f15334c8d270f
+E231WATCH A2 start 2 uptime 225.07: the migration has ended (timer fired; migrate inactive/success; greenboot active/success; tuned active; tuned-ppd active; phase none; system running)
+running
+
+=================== [23:18:35Z] A3. a protected start after the migration
+A3: the first ssh login answered at uptime 13.26 s (boot f7cd0bee-f070-49b2-aed4-365d7769cb80; host 23:19:02)
+running
+every one of the 245994 regular objects: {'fs-verity': 245994}; by kind: {'.file': {'fs-verity': 187424}, '.dirtree': {'fs-verity': 58115}, '.commit': {'fs-verity': 365}, '.dirmeta': {'fs-verity': 90}}; symlinks: 17719
+repo/config: ENODATA
+deploy/65b4668d1fd05e6fbc762a35d1373ac07ac01901138f18b83465e71b8c404053.0/.ostree.cfs: fs-verity, sha256 3994cf0c4b2d467ece5a8a6702c7018e0b0c23d076709060ccab4ac2de3262bc, 56356864 bytes
+deploy/cba976f517d8fd7d0881da7165efc7adc410b387d0a6b6cbf29b51721730eead.0/.ostree.cfs: fs-verity, sha256 c98ad545df683a88acd82a148b6c14c8d305c0363bb805e6a29a2bebb50b2665, 45416448 bytes
+!! A3: objects without fs-verity
+######## timeout 60 ostree admin status
+rc=0
+######## timeout 60 bootc status --format=json
+rc=0
+######## timeout 60 rpm-ostree status
+rc=0
+1-3451293e9c984c7cb32f7142179de0af
+2-d04fd0d881d14d17ad79d73abf59184f
+e231-watch.sh
+the watcher removed: ls: cannot access '/var/lib/e231-11': No such file or directory
+[lab 23:19:27] tgos-dev stopped
+[lab 23:19:28] snapshot e231-11-after-a created
+##### e231-11 done 23:19:28

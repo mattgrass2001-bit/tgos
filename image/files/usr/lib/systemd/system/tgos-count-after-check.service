@@ -1,0 +1,26 @@
+[Unit]
+Description=TGOS: count the next starts from now on, so that a power cut does not leave the next one uncounted
+Documentation=file:///usr/share/doc/tgos/image-README.md
+# KI-208, D-176: tgos-count-next-starts.service starts greenboot's count of starts at every shutdown. A session that ends with a power
+# cut, the reset button or a hang has no shutdown, and a file system damaged by just that is what makes the next start stop. So the
+# same step (`tgos-failed-updates arm-next`) runs once greenboot's check has passed. The shutdown runs it again, for a boot menu that
+# changed in between, and `arm` writes over it when an update is loaded.
+# Static unit, linked into greenboot-success.target.wants by the image build. greenboot-success.target is reached only when
+# greenboot's check passed and greenboot has cleared its own count (greenboot 0.16.7: the check is RequiredBy= it and ordered
+# before it); Requisite= keeps this unit from running after a failed check.
+# Once more after a hibernation: each wake-up from one passes GRUB, which takes one off the count, and four of them in one session would
+# end it: GRUB would start the previous version, which cannot continue the session. hibernate.target and the others are reached when the
+# PC is awake again (as in KI-206).
+# PrivateMounts=yes: /boot is made writable for the write in a mount namespace of the command's own, as greenboot does it.
+# "-": this never fails the unit.
+ConditionPathExists=/run/ostree-booted
+Requisite=greenboot-success.target
+After=greenboot-success.target
+After=hibernate.target hybrid-sleep.target suspend-then-hibernate.target
+RequiresMountsFor=/sysroot /boot
+
+[Service]
+Type=oneshot
+ExecStart=-/usr/libexec/tgos/tgos-failed-updates arm-next
+PrivateMounts=yes
+TimeoutStartSec=90

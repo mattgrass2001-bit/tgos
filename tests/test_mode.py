@@ -69,6 +69,18 @@ def test_select_protected_clears_pending_selection(system):  # noqa: F811
     assert any("Protected Gaming Mode" in n for n in out["notes"])
 
 
+def test_choosing_general_and_changing_ones_mind_leaves_the_environment_as_it_was(system):  # noqa: F811
+    """1.0 edge case 7.9, while GRUB counts the next starts (D-135, D-176): the count and greenboot's trigger stay."""
+    boot, sysroot, _ = system
+    before = {"boot_success": "0", "boot_counter": "4", "greenboot_next_deployment_id": "sha256:" + "a" * 64, "tgos_counted": "running:sha256:" + "a" * 64}
+    env = _env_file(boot, before).read_bytes()
+    for _ in range(2):
+        md.select("general", boot, sysroot, remount=lambda p: pytest.fail("no remount"))
+        assert md.read_grubenv(boot / "grub2" / "grubenv") == before | {"next_entry": "tgos-general-0"}
+        md.select("protected", boot, sysroot, remount=lambda p: pytest.fail("no remount"))
+    assert (boot / "grub2" / "grubenv").read_bytes() == env
+
+
 def test_select_protected_warns_when_default_entry_unprotected(system):  # noqa: F811
     boot, sysroot, _ = system
     p = boot / "loader.1" / "entries" / "ostree-2.conf"

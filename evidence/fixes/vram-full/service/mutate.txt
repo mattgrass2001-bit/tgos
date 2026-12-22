@@ -1,0 +1,46 @@
+noticed     wrong root of the control groups: test_the_desktop_gets_the_whole_card_like_the_games_and_loses_it_at_the_end
+noticed     reads PID 1's group: test_the_desktop_gets_the_whole_card_like_the_games_and_loses_it_at_the_end
+noticed     waits for ever: test_without_the_boost_nothing_is_changed
+noticed     waits longer than the unit allows: test_without_the_boost_nothing_is_changed
+noticed     no pause while it waits: test_it_waits_for_the_boost
+noticed     every card must be protected by the boost: test_each_card_gets_its_own_size_and_goes_back
+noticed     does not wait for session.slice/dmem.low: test_it_waits_for_the_boost
+noticed     overwrites somebody else's value: test_a_value_that_somebody_else_has_set_is_left_alone[1073741824]
+noticed     overwrites somebody else's value below the whole card: test_a_value_that_somebody_else_has_set_is_left_alone[1073741824]
+noticed     + takes back what it did not write: test_a_value_that_somebody_else_has_set_is_left_alone[17095983104]
+noticed     + takes back a value that was changed since: test_a_start_that_fails_half_way_is_undone
+noticed     + the note comes after the write: test_each_card_gets_its_own_size_and_goes_back
+noticed     + only the last card is noted: test_each_card_gets_its_own_size_and_goes_back
+noticed     + a refused write is a traceback: test_a_start_that_fails_half_way_is_undone
+noticed     + an unknown line is a traceback: test_a_line_that_it_does_not_know_is_passed_over
+noticed     + `max` is not understood: test_a_value_that_somebody_else_has_set_is_left_alone[max]
+noticed     + works without its unit: test_without_its_unit_it_changes_nothing
+noticed     half the card: test_the_desktop_gets_the_whole_card_like_the_games_and_loses_it_at_the_end
+noticed     one byte: test_the_desktop_gets_the_whole_card_like_the_games_and_loses_it_at_the_end
+noticed     only the first card: test_each_card_gets_its_own_size_and_goes_back
+noticed     only the first card goes back: test_each_card_gets_its_own_size_and_goes_back
+noticed     no card's name in the line: test_the_desktop_gets_the_whole_card_like_the_games_and_loses_it_at_the_end
+noticed     = for the space: test_the_desktop_gets_the_whole_card_like_the_games_and_loses_it_at_the_end
+noticed     no look after the write: test_a_value_that_the_kernel_does_not_take_is_an_error
+noticed     writes to app.slice: test_the_desktop_gets_the_whole_card_like_the_games_and_loses_it_at_the_end
+noticed     takes back from app.slice: test_the_desktop_gets_the_whole_card_like_the_games_and_loses_it_at_the_end
+noticed     one level too deep: test_the_desktop_gets_the_whole_card_like_the_games_and_loses_it_at_the_end
+noticed     no boost is a failure: test_without_the_boost_nothing_is_changed
+noticed     start and stop swapped: test_the_desktop_gets_the_whole_card_like_the_games_and_loses_it_at_the_end
+noticed     another interpreter: test_the_program_can_be_started
+noticed     no interpreter: test_the_program_can_be_started
+noticed     no After= for the session: test_the_unit_says_exactly_this
+noticed     an ordering cycle: test_the_unit_says_exactly_this
+noticed     needs the booster: test_the_unit_says_exactly_this
+noticed     ends the session: test_the_unit_says_exactly_this
+noticed     less time than the program waits: test_the_unit_says_exactly_this
+noticed     starts again for ever: test_the_unit_says_exactly_this
+noticed     ends at once: test_the_unit_says_exactly_this
+noticed     the unit itself in session.slice: test_the_unit_says_exactly_this
+noticed     the unit may not write: test_the_unit_says_exactly_this
+noticed     + nothing goes back after a failed start: test_the_unit_says_exactly_this
+noticed     + a logout while it waits is a failure: test_the_unit_says_exactly_this
+noticed     + no folder for the note: test_the_unit_says_exactly_this
+noticed     the link is commented out: test_the_build_links_and_checks_it
+noticed     no syntax check: test_the_build_links_and_checks_it
+45 of 45 noticed; the unchanged copy passes

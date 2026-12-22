@@ -1,0 +1,39 @@
+# Kernel build options that decide whether the published kernel can reach user space without an initrd (D-125, KI-150).
+# Read 2026-12-16 from usr/lib/modules/<version>/config in the published images' kernel-core layer (anonymous pull,
+# manifest and layer digests checked; evidence/fixes/ki150/tools/fetch_config.py). Only these lines are kept.
+
+## 0.1.8 (7.3.6-ogc4.1.fc45.x86_64), ghcr.io/mattgrass2001-bit/tgos@sha256:f02beaea5abbe18fb79657f3aa23b8f1a8ecaf6edfc7a9f42f4219ee3829ae73
+# config SHA-256 c81f25ce06d2f142d20932c71a1eaa943b707181024c14b63a8e2be145f0d3f4, 303749 bytes
+CONFIG_BLK_DEV_INITRD=y
+CONFIG_INITRAMFS_SOURCE=""
+CONFIG_BOOT_CONFIG=y
+# CONFIG_BOOT_CONFIG_FORCE is not set
+# CONFIG_BOOT_CONFIG_EMBED is not set
+CONFIG_EFI_HANDOVER_PROTOCOL=y
+# CONFIG_CMDLINE_BOOL is not set
+# CONFIG_IP_PNP is not set
+CONFIG_NET_9P=m
+CONFIG_MTD=m
+CONFIG_BLK_DEV_RAM=m
+CONFIG_MD_AUTODETECT=y
+CONFIG_DM_INIT=y
+CONFIG_VIRTIO_FS=m
+CONFIG_UBIFS_FS=m
+
+## 0.1.7 (7.3.5-ogc3.1.fc45.x86_64), ghcr.io/mattgrass2001-bit/tgos@sha256:2f3b51216dadbe918aed5335729beeba2026ec08b0cd77e66478d166a19b3822
+# config SHA-256 5c6b6687231074734d833139efc5385138ffb6426d9fc336019ed557a1acbfae, 303725 bytes
+CONFIG_BLK_DEV_INITRD=y
+CONFIG_INITRAMFS_SOURCE=""
+CONFIG_BOOT_CONFIG=y
+# CONFIG_BOOT_CONFIG_FORCE is not set
+# CONFIG_BOOT_CONFIG_EMBED is not set
+CONFIG_EFI_HANDOVER_PROTOCOL=y
+# CONFIG_CMDLINE_BOOL is not set
+# CONFIG_IP_PNP is not set
+CONFIG_NET_9P=m
+CONFIG_MTD=m
+CONFIG_BLK_DEV_RAM=m
+CONFIG_MD_AUTODETECT=y
+CONFIG_DM_INIT=y
+CONFIG_VIRTIO_FS=m
+CONFIG_UBIFS_FS=m

@@ -1,0 +1,39 @@
+dbus-daemon: D-Bus Message Bus Daemon 1.14.10, listening at unix:abstract=tgos-test-16213-dbus-daemon-tgos,guid=834974c29a46b9450c2d5c956b212a85
+
+$ tgos-other: dbus-test-tool echo --name=inputremapper.Control
+exit 1 
+failed to take bus name inputremapper.Control
+
+$ tgos-input: dbus-test-tool echo --name=inputremapper.Control
+exit 1 
+failed to take bus name inputremapper.Control
+
+$ tgos-admin: dbus-test-tool echo --name=inputremapper.Control
+exit 1 
+failed to take bus name inputremapper.Control
+
+$ root: dbus-test-tool echo --name=inputremapper.Control (in the background)
+running
+
+$ root: dbus-send --bus=unix:abstract=tgos-test-16213-dbus-daemon-tgos,guid=834974c29a46b9450c2d5c956b212a85 --print-reply --dest=inputremapper.Control /inputremapper/Control inputremapper.Control.hello string:tgos
+exit 0
+method return time=1797335686.886160 sender=:1.3 -> destination=:1.4 serial=3 reply_serial=2
+
+$ tgos-admin: dbus-send --bus=unix:abstract=tgos-test-16213-dbus-daemon-tgos,guid=834974c29a46b9450c2d5c956b212a85 --print-reply --dest=inputremapper.Control /inputremapper/Control inputremapper.Control.hello string:tgos
+exit 0
+method return time=1797335686.891830 sender=:1.3 -> destination=:1.5 serial=4 reply_serial=2
+
+$ tgos-input: dbus-send --bus=unix:abstract=tgos-test-16213-dbus-daemon-tgos,guid=834974c29a46b9450c2d5c956b212a85 --print-reply --dest=inputremapper.Control /inputremapper/Control inputremapper.Control.hello string:tgos
+exit 1
+Error org.freedesktop.DBus.Error.AccessDenied: Rejected send message, 2 matched rules; type="method_call", sender=":1.6" (uid=4003 pid=16242 comm="dbus-send --bus=unix:abstract=tgos-test-16213-dbus") interface="inputremapper.Control" member="hello" error name="(unset)" requested_reply="0" destination="inputremapper.Control" (uid=0 pid=16239 comm="/tmp/dbustool/root/usr/bin/dbus-test-tool echo --n")
+
+$ tgos-other: dbus-send --bus=unix:abstract=tgos-test-16213-dbus-daemon-tgos,guid=834974c29a46b9450c2d5c956b212a85 --print-reply --dest=inputremapper.Control /inputremapper/Control inputremapper.Control.hello string:tgos
+exit 1
+Error org.freedesktop.DBus.Error.AccessDenied: Rejected send message, 2 matched rules; type="method_call", sender=":1.7" (uid=4002 pid=16243 comm="dbus-send --bus=unix:abstract=tgos-test-16213-dbus") interface="inputremapper.Control" member="hello" error name="(unset)" requested_reply="0" destination="inputremapper.Control" (uid=0 pid=16239 comm="/tmp/dbustool/root/usr/bin/dbus-test-tool echo --n")
+
+dbus-daemon's own messages: dbus-daemon[16231]: [system] org.freedesktop.DBus.Error.AccessDenied: Failed to set fd limit to 65536: Operation not permitted
+dbus-daemon[16231]: [system] Rejected send message, 2 matched rules; type="method_call", sender=":1.6" (uid=4003 pid=16242 comm="dbus-send --bus=unix:abstract=tgos-test-16213-dbus") interface="inputremapper.Control" member="hello" error name="(unset)" requested_reply="0" destination="inputremapper.Control" (uid=0 pid=16239 comm="/tmp/dbustool/root/usr/bin/dbus-test-tool echo --n")
+dbus-daemon[16231]: [system] Rejected send message, 2 matched rules; type="method_call", sender=":1.7" (uid=4002 pid=16243 comm="dbus-send --bus=unix:abstract=tgos-test-16213-dbus") interface="inputremapper.Control" member="hello" error name="(unset)" requested_reply="0" destination="inputremapper.Control" (uid=0 pid=16239 comm="/tmp/dbustool/root/usr/bin/dbus-test-tool echo --n")
+
+dbus-broker's messages to the journal:
+(none)

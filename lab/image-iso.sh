@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # TGOS installation media + lab disk image via bootc-image-builder (milestone M4). Builds only, never boots.
 #
-#   lab/image-iso.sh [--qcow2] [--iso] [--iso-unattended] [--all] [--image REF]
+#   lab/image-iso.sh [--qcow2] [--iso] [--iso-unattended] [--all] [--image REF] [--out DIR] [--replace]
+#   lab/image-iso.sh --iso-unattended --stock --image REF    (REF: a stock Bazzite, checked into podman's storage first)
 #
 #   --qcow2           LAB disk image for fast lab VMs: user tgos (wheel, passwordless sudo), lab SSH key,
 #                     console password                                  -> $OUT/tgos-<version>-x86_64-LAB.qcow2
@@ -9,6 +10,14 @@
 #                     (bootc-image-builder's ISO, then lab/iso-interactive-finish.sh)
 #   --iso-unattended  LAB ONLY: wipes vda, user tgos + lab SSH key, powers off
 #                                                                       -> $OUT/tgos-<version>-x86_64-LAB-unattended.iso
+#   --stock           with --iso-unattended only: a stock Bazzite as Bazzite's own installer leaves it, for the test of
+#                     tools/switch-from-bazzite.py (lab/bazzite-switch-test.sh). Only the lab's login and the MOK step of
+#                     interactive.ks (Bazzite's installer queues the same key with the same password), none of TGOS's
+#                     fragments          -> $LAB_IMAGES/stock-bazzite/stock-bazzite-<version>-x86_64-LAB-unattended.iso
+#   --out DIR         write the outputs into DIR instead of $LAB_IMAGES/tgos (for example a developer build that still carries
+#                     a released version's number)
+#   --replace         allow writing over the outputs of a RELEASED version (see guard_outputs below); without it the script
+#                     stops before it builds anything
 #
 # bootc-image-builder (pinned by digest) runs from rootful podman with the host's container storage mounted, so it
 # reads localhost/tgos:dev exactly as built by lab/image-build.sh (no registry involved).
@@ -20,6 +29,13 @@
 # The ISO builds therefore pass Fedora 45's own repositories with --force-repo. Packages from --force-repo are
 # not GPG-checked by osbuild, so after each ISO build EVERY RPM in the osbuild source cache is verified with
 # rpmkeys against the Fedora 45 key alone (evidence/M4/installer-rpm-signatures.txt); the script fails otherwise.
+# Installer runtime packages (KI-06, KI-118, D-114): the pinned bootc-image-builder (image-builder 89.0.0) takes them from its
+# built-in Fedora image type "bootc-rpm-installer", which lacks Fedora's graphics firmware and MediaTek's Wi-Fi firmware. The ISO
+# builds therefore read image-builder's definitions from image/installer/bib-defs (its own v89.0.0 files, byte for byte, plus
+# amd-, intel- and nvidia-gpu-firmware and mt7xxx-firmware; see the README there) through image-builder's switch
+# IMAGE_BUILDER_EXPERIMENTAL=yamldir. A build stops unless its log says that the folder was read, and unless
+# tools/installer-firmware-check.py finds the firmware in the ISO's initrd and install.img
+# (evidence: installer-firmware-<build>.txt, and bib-defs-<build>.sha256 for the definitions that were used).
 # Every output gets a SHA-256 sum; sizes and sums are appended to evidence/M4/artifacts.txt.
 # The lab console password (qcow2 + unattended ISO) is generated once into $OUT/lab-console-password (0600); only
 # its SHA-512 crypt hash goes into the build configurations, and evidence copies are redacted.
@@ -30,6 +46,7 @@ need podman sha256sum rpmkeys openssl xorriso implantisomd5 mcopy
 
 BIB=quay.io/centos-bootc/bootc-image-builder@sha256:851523884a476a8131415c07084bd73d8d7d9ed084e3d3faf210feda59b64332
 IMAGE=localhost/tgos:dev
+BIB_DEFS="$REPO/image/installer/bib-defs"   # image-builder's definitions for the ISO builds (KI-06; README there)
 OUT="$LAB_IMAGES/tgos"
 EVID="${EVID:-$REPO/evidence/M4}"          # e.g. EVID=$REPO/evidence/M4/0.1.2/iso
 BUILD="$LAB_ROOT/build"
@@ -37,7 +54,7 @@ FEDORA_REPOS=(https://dl.fedoraproject.org/pub/fedora/linux/releases/45/Everythi
               https://dl.fedoraproject.org/pub/fedora/linux/updates/45/Everything/x86_64/)
 FEDORA_KEY=/usr/share/pki/rpm-gpg/RPM-GPG-KEY-fedora-45-primary
 FEDORA_KEY_FPR=4f50a6114cd5c6976a7f1179655a4b02f577861e
-DO_QCOW=0; DO_ISO=0; DO_ISO_U=0
+DO_QCOW=0; DO_ISO=0; DO_ISO_U=0; STOCK=0; REPLACE=0; OUT_ARG=
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --qcow2) DO_QCOW=1; shift ;;
@@ -45,17 +62,56 @@ while [[ $# -gt 0 ]]; do
     --iso-unattended) DO_ISO_U=1; shift ;;
     --all) DO_QCOW=1; DO_ISO=1; DO_ISO_U=1; shift ;;
     --image) IMAGE="$2"; shift 2 ;;
-    -h|--help) sed -n '2,23p' "$0"; exit 0 ;;
+    --stock) STOCK=1; shift ;;
+    --out) OUT_ARG="${2:?--out DIR}"; shift 2 ;;
+    --replace) REPLACE=1; shift ;;
+    -h|--help) sed -n '2,/^[^#]/{/^#/p}' "$0"; exit 0 ;;
     *) die "unknown option $1" ;;
   esac
 done
 (( DO_QCOW + DO_ISO + DO_ISO_U )) || die "nothing to build (use --qcow2, --iso, --iso-unattended or --all)"
+(( ! STOCK || (DO_ISO_U && ! DO_ISO && ! DO_QCOW) )) || die "--stock builds only --iso-unattended"
+[[ $STOCK == 0 || "$IMAGE" == ghcr.io/ublue-os/bazzite* ]] || die "--stock needs --image with a stock Bazzite (ghcr.io/ublue-os/bazzite...)"
+(( ! STOCK )) || OUT="$LAB_IMAGES/stock-bazzite"   # not next to TGOS's ISOs: lab/image-install-test.sh takes the newest of those by default
+[[ -z "$OUT_ARG" ]] || OUT="$OUT_ARG"
+(( ! (DO_ISO || DO_ISO_U) )) || need python3 unsquashfs   # tools/installer-firmware-check.py
 mkdir -p "$OUT" "$EVID" "$BUILD/bib-store" "$BUILD/bib-rpmmd" "$BUILD/bib-config" "$BUILD/logs"
 podman image exists "$BIB" || podman pull "$BIB"
 podman image exists "$IMAGE" || die "$IMAGE not in root container storage (run lab/image-build.sh)"
 IMAGE_ID=$(podman image inspect "$IMAGE" --format '{{.Id}}')
 VERSION=$(podman image inspect "$IMAGE" --format '{{ index .Labels "org.opencontainers.image.version" }}')
 [[ -n "$VERSION" ]] || die "$IMAGE has no org.opencontainers.image.version label"
+# The installer stops when the EFI partition has less room than NEEDS_MB of shared-efi.ks: this image's boot files have to fit into it twice (D-179).
+if (( ! STOCK && DO_ISO + DO_ISO_U )); then
+  boot_mb=$(podman run --rm --pull=never --network=none "$IMAGE" du -sl --apparent-size -B1M /usr/lib/efi | cut -f1)   # FAT has no hard links
+  needs_mb=$(sed -n 's/^NEEDS_MB=//p' "$REPO/image/installer/shared-efi.ks")
+  (( boot_mb > 0 && 2 * boot_mb + 2 <= needs_mb )) || die "the image's boot files take $boot_mb MB, and image/installer/shared-efi.ks asks for $needs_mb MB on the EFI partition"
+fi
+
+# A released version's outputs are never written over by accident. On 2026-12-15 (E-206) a developer build that still called
+# itself 0.1.8 wrote under 0.1.8's names: it replaced the 0.1.8 LAB ISO's .osbuild-manifest.json, and SHA256SUMS then listed
+# the new file. A version counts as released when release/ holds its installer ISO's checksum (added after the tag). For a
+# version that is not released yet, a build writes over its own earlier outputs as before (a release run's continuation).
+guard_outputs() {  # guard_outputs FINAL_NAME...: stops before any build if this run would write over a released version's files
+  local released="$REPO/release/tgos-$VERSION-x86_64-installer.iso.sha256" n f hit=()
+  if [[ ! -f "$released" ]]; then log "not a released version in this checkout (no $released): outputs of $VERSION may be replaced"; return 0; fi
+  # the release run's own evidence folder of that version (evidence/M4/<x.y.z>/iso) is part of its record too
+  [[ "$(realpath -m "$EVID")" != "$(realpath -m "$REPO/evidence/M4/${VERSION##*tgos.}/iso")" ]] || hit+=("$EVID (the release run's evidence of $VERSION)")
+  for n in "$@"; do
+    for f in "$OUT/$n" "$OUT/$n.sha256" "$OUT/$n.osbuild-manifest.json" "$OUT/$n.bib" "$OUT/$n.FAILED-firmware-check"; do
+      [[ ! -e "$f" && ! -L "$f" ]] || hit+=("$f")
+    done
+  done
+  (( ${#hit[@]} )) || return 0
+  if (( REPLACE )); then log "--replace: writing over ${#hit[@]} file(s) of the released version $VERSION in $OUT"; return 0; fi
+  printf '  %s\n' "${hit[@]}" >&2
+  die "$VERSION is a released version ($released) and this build would write over the ${#hit[@]} file(s) above. Build into another folder with --out DIR, or pass --replace if that is really meant"
+}
+FINALS=()
+(( ! DO_QCOW )) || FINALS+=("tgos-$VERSION-x86_64-LAB.qcow2")
+(( ! DO_ISO )) || FINALS+=("tgos-$VERSION-x86_64-installer.iso")
+if (( DO_ISO_U )); then if (( STOCK )); then FINALS+=("stock-bazzite-$VERSION-x86_64-LAB-unattended.iso"); else FINALS+=("tgos-$VERSION-x86_64-LAB-unattended.iso"); fi; fi
+guard_outputs "${FINALS[@]}"
 
 # --- bootc-image-builder configs, assembled from the kickstart fragments in image/installer/ ----------------------
 #   interactive (deliverable): clock.ks + shared-efi.ks + protected-kargs.ks + update-source.ks + interactive.ks
@@ -103,8 +159,15 @@ make_unattended_cfg() {
   [[ "$ks" != *"@LAB_SSH_PUBKEY@"* && "$ks" != *"@CONSOLE_PASSWORD_HASH@"* ]] || die "kickstart templating failed"
   # Same MOK step as the interactive ISO (interactive.ks: queue the Universal Blue key, confirmed in MokManager at
   # the first boot), so the lab install test exercises the real enrollment flow.
+  if (( ${STOCK:-0} )); then   # only the MOK step: the first %post of interactive.ks, as Bazzite's own installer does it
+    local mok; mok=$(sed -n '/^%post --erroronfail --log=\/root\/tgos-ks-mok.log$/,/^%end$/p' "$KS/interactive.ks")
+    [[ "$mok" == *"mokutil --import"* && "$mok" == *"%end" ]] || die "the MOK step of interactive.ks was not found"
+    write_cfg "$UNATTENDED_CFG" "LAB ONLY unattended installer of a STOCK Bazzite (wipes vda)" "$ks
+$mok"
+  else
   write_cfg "$UNATTENDED_CFG" "LAB ONLY unattended installer (wipes vda)" "$ks
 $(cat "$KS/clock.ks" "$KS/shared-efi.ks" "$KS/protected-kargs.ks" "$KS/update-source.ks" "$KS/interactive.ks")"
+  fi
   enable_locale_screens "$UNATTENDED_CFG"
   sed -E 's/(--password=)[^ ]+/\1<redacted>/; s/\$6\$[^ ]+/<redacted hash>/g' "$UNATTENDED_CFG" >"$EVID/bib-config-unattended-LAB.toml"
 }
@@ -140,13 +203,42 @@ EOF
 
 bib() {  # bib TYPE OUTDIR CONFIG [extra args]
   local type="$1" outdir="$2" cfg="$3"; shift 3
-  local cfgargs=()
+  local cfgargs=() defs=() level=()
   [[ -n "$cfg" ]] && cfgargs=(-v "$cfg:/config.toml:ro")
+  if [[ "$type" == anaconda-iso ]]; then
+    # The installer's packages from image/installer/bib-defs (KI-06). --log-level makes image-builder print that it read them
+    # (without it, image-builder throws its warnings away); build_one stops when the line is missing.
+    defs=(-v "$BIB_DEFS:/tgos-bib-defs:ro" -e IMAGE_BUILDER_EXPERIMENTAL=yamldir=/tgos-bib-defs)
+    level=(--log-level info)
+  fi
   podman run --rm --privileged --pull=never --cpuset-cpus "${BIB_CPUS:-0-9}" \
     --security-opt label=type:unconfined_t \
     -v /var/lib/containers/storage:/var/lib/containers/storage \
-    -v "$outdir:/output" -v "$BUILD/bib-store:/store" -v "$BUILD/bib-rpmmd:/rpmmd" "${cfgargs[@]}" \
-    "$BIB" build --type "$type" --rootfs btrfs --progress verbose "$@" "$IMAGE"
+    -v "$outdir:/output" -v "$BUILD/bib-store:/store" -v "$BUILD/bib-rpmmd:/rpmmd" "${cfgargs[@]}" "${defs[@]}" \
+    "$BIB" "${level[@]}" build --type "$type" --rootfs btrfs --progress verbose "$@" "$IMAGE"
+}
+
+BIB_DEFS_READ='WARNING: using experimental override dir "/tgos-bib-defs"'   # image-builder 89.0.0's words (pkg/distro/defs/loader.go)
+bib_defs_sums() {  # the definitions an ISO build used: SHA-256 of each file, then of that list (for the release's record)
+  local list
+  list=$(cd "$BIB_DEFS" && find . -type f -name '*.yaml' | LC_ALL=C sort | xargs -d '\n' sha256sum) || return 1
+  [[ -n "$list" ]] || return 1
+  printf '# image/installer/bib-defs, read by image-builder through IMAGE_BUILDER_EXPERIMENTAL=yamldir (KI-06)\n%s\ntotal %s\n' \
+    "$list" "$(sha256sum <<<"$list" | cut -d' ' -f1)"
+}
+check_installer_firmware() {  # check_installer_firmware NAME ISO LOG: stop unless bib-defs was read and the ISO has the firmware
+  local name="$1" iso="$2" logf="$3"
+  if ! grep -qF "$BIB_DEFS_READ" "$logf"; then   # the ISO is moved aside in both cases, so that no later step takes it for a good one
+    mv -f "$iso" "$iso.FAILED-firmware-check"
+    die "bootc-image-builder did not say that it read $BIB_DEFS (no '$BIB_DEFS_READ' in $logf): the installer would lack the graphics and Wi-Fi firmware (KI-06, KI-118); the ISO is now $iso.FAILED-firmware-check"
+  fi
+  bib_defs_sums >"$EVID/bib-defs-$name.sha256" || die "cannot list $BIB_DEFS"
+  if ! python3 -I "$REPO/tools/installer-firmware-check.py" "$iso" >"$EVID/installer-firmware-$name.txt" 2>&1; then
+    tail -20 "$EVID/installer-firmware-$name.txt" >&2
+    mv -f "$iso" "$iso.FAILED-firmware-check"
+    die "$(basename "$iso") lacks the graphics or Wi-Fi firmware, or could not be checked (KI-06, KI-118): $EVID/installer-firmware-$name.txt; the ISO is now $iso.FAILED-firmware-check"
+  fi
+  tail -1 "$EVID/installer-firmware-$name.txt"
 }
 
 record() {  # record NAME FILE
@@ -239,6 +331,7 @@ build_one() {  # build_one NAME TYPE CONFIG RESULT_RELPATH FINAL_NAME [extra bib
     "$REPO/lab/iso-interactive-finish.sh" "$OUT/$final.bib" "$OUT/$final" 2>&1 | tee "$EVID/iso-interactive-finish.txt"
     rm -f "$OUT/$final.bib"
   fi
+  [[ "$type" != anaconda-iso ]] || check_installer_firmware "$name" "$OUT/$final" "$logf"
   local mf; mf=$(ls "$dir"/manifest-*.json 2>/dev/null | head -1)
   if [[ -n "$mf" ]]; then
     mv -f "$mf" "$OUT/$final.osbuild-manifest.json"
@@ -265,7 +358,8 @@ if (( DO_ISO )); then
 fi
 if (( DO_ISO_U )); then
   make_unattended_cfg
-  build_one iso-unattended anaconda-iso "$UNATTENDED_CFG" bootiso/install.iso "tgos-$VERSION-x86_64-LAB-unattended.iso" "${FORCE[@]}"
+  name="tgos-$VERSION"; (( STOCK )) && name="stock-bazzite-$VERSION"
+  build_one iso-unattended anaconda-iso "$UNATTENDED_CFG" bootiso/install.iso "$name-x86_64-LAB-unattended.iso" "${FORCE[@]}"
   verify_installer_rpms
 fi
 ( cd "$OUT" && sha256sum tgos-*.iso tgos-*.qcow2 2>/dev/null >SHA256SUMS ) || true

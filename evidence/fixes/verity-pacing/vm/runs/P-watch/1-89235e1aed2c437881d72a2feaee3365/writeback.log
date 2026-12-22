@@ -1,0 +1,575 @@
+# uptime 120.17 program: Dirty: 1188 kB Writeback: 148 kB 
+# uptime 122.00 program: Dirty: 54424 kB Writeback: 0 kB 
+  D 8919/8919 tgos-verity-mig wchan 0
+      [<0>] read_extent_buffer_pages+0x47/0x60
+      [<0>] btrfs_read_extent_buffer+0x6f/0x1c0
+      [<0>] read_block_for_search+0x20c/0x3f0
+      [<0>] btrfs_search_slot+0x3fa/0x1240
+      [<0>] btrfs_lookup_inode+0x52/0xd0
+      [<0>] btrfs_read_locked_inode+0xa7/0x700
+      [<0>] btrfs_iget+0xd7/0x150
+      [<0>] btrfs_lookup_dentry+0x25a/0x5b0
+      [<0>] btrfs_lookup+0x16/0x30
+      [<0>] __lookup_slow+0x6c/0x140
+      [<0>] lookup_slow+0x39/0x60
+      [<0>] path_lookupat+0x186/0x2f0
+# uptime 124.07 program: Dirty: 23172 kB Writeback: 0 kB 
+  D 8919/8919 tgos-verity-mig wchan folio_wait_bit_common
+      [<0>] folio_wait_bit_common+0x161/0x3a0
+      [<0>] filemap_update_page+0x354/0x360
+      [<0>] filemap_get_pages+0x3dc/0x4a0
+      [<0>] filemap_read+0x129/0x4a0
+      [<0>] __kernel_read+0x1c8/0x3b0
+      [<0>] build_merkle_tree+0x1dd/0x510
+      [<0>] enable_verity+0x214/0x3f0
+      [<0>] fsverity_ioctl_enable+0x14f/0x1d0
+      [<0>] btrfs_ioctl+0x1016/0x1540
+      [<0>] __x64_sys_ioctl+0xb9/0x100
+      [<0>] do_syscall_64+0xc2/0x4a0
+      [<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+# uptime 125.04 switch 1: Dirty: 60352 kB Writeback: 0 kB 
+# uptime 126.06 program: Dirty: 888 kB Writeback: 496 kB 
+  D 44/44 rcu_tasks_kthread wchan rcu_tasks_wait_gp
+      [<0>] rcu_tasks_wait_gp+0x193/0x380
+      [<0>] rcu_tasks_one_gp+0xd7/0x160
+      [<0>] rcu_tasks_kthread+0xa6/0xd0
+      [<0>] kthread+0xe6/0x120
+      [<0>] ret_from_fork+0x1a3/0x270
+      [<0>] ret_from_fork_asm+0x1a/0x30
+  D 8919/8919 tgos-verity-mig wchan 0
+      [<0>] folio_wait_bit_common+0x161/0x3a0
+      [<0>] filemap_update_page+0x354/0x360
+      [<0>] filemap_get_pages+0x3dc/0x4a0
+      [<0>] filemap_read+0x129/0x4a0
+      [<0>] __kernel_read+0x1c8/0x3b0
+      [<0>] build_merkle_tree+0x1dd/0x510
+      [<0>] enable_verity+0x214/0x3f0
+      [<0>] fsverity_ioctl_enable+0x14f/0x1d0
+      [<0>] btrfs_ioctl+0x1016/0x1540
+      [<0>] __x64_sys_ioctl+0xb9/0x100
+      [<0>] do_syscall_64+0xc2/0x4a0
+      [<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+  D 10202/10202 mount wchan wb_wait_for_completion
+      [<0>] wb_wait_for_completion+0xa3/0x100
+      [<0>] __writeback_inodes_sb_nr+0xc3/0xf0
+      [<0>] sync_filesystem+0x2e/0xa0
+      [<0>] btrfs_reconfigure+0xe0/0x700
+      [<0>] reconfigure_super+0xf9/0x310
+      [<0>] __do_sys_fsconfig+0x553/0x670
+      [<0>] do_syscall_64+0xc2/0x4a0
+      [<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+# uptime 128.05 program: Dirty: 4320 kB Writeback: 720 kB 
+  D 8919/8919 tgos-verity-mig wchan wb_wait_for_completion
+      [<0>] wb_wait_for_completion+0xa3/0x100
+      [<0>] __writeback_inodes_sb_nr+0xc3/0xf0
+      [<0>] sync_filesystem+0x2e/0xa0
+      [<0>] __x64_sys_syncfs+0x58/0xe0
+      [<0>] do_syscall_64+0xc2/0x4a0
+      [<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+# uptime 130.02 program: Dirty: 32184 kB Writeback: 636 kB 
+# uptime 132.04 program: Dirty: 5976 kB Writeback: 0 kB 
+  D 8919/8919 tgos-verity-mig wchan 0
+      [<0>] read_extent_buffer_pages+0x47/0x60
+      [<0>] btrfs_read_extent_buffer+0x6f/0x1c0
+      [<0>] read_block_for_search+0x20c/0x3f0
+      [<0>] btrfs_search_slot+0x3fa/0x1240
+      [<0>] btrfs_lookup_inode+0x52/0xd0
+      [<0>] btrfs_read_locked_inode+0xa7/0x700
+      [<0>] btrfs_iget+0xd7/0x150
+      [<0>] btrfs_lookup_dentry+0x25a/0x5b0
+      [<0>] btrfs_lookup+0x16/0x30
+      [<0>] __lookup_slow+0x6c/0x140
+      [<0>] lookup_slow+0x39/0x60
+      [<0>] path_lookupat+0x186/0x2f0
+# uptime 134.00 program: Dirty: 19848 kB Writeback: 0 kB 
+  D 8919/8919 tgos-verity-mig wchan folio_wait_bit_common
+      [<0>] folio_wait_bit_common+0x161/0x3a0
+      [<0>] filemap_update_page+0x354/0x360
+      [<0>] filemap_get_pages+0x3dc/0x4a0
+      [<0>] filemap_read+0x129/0x4a0
+      [<0>] __kernel_read+0x1c8/0x3b0
+      [<0>] build_merkle_tree+0x1dd/0x510
+      [<0>] enable_verity+0x214/0x3f0
+      [<0>] fsverity_ioctl_enable+0x14f/0x1d0
+      [<0>] btrfs_ioctl+0x1016/0x1540
+      [<0>] __x64_sys_ioctl+0xb9/0x100
+      [<0>] do_syscall_64+0xc2/0x4a0
+      [<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+# uptime 136.02 program: Dirty: 64524 kB Writeback: 0 kB 
+  D 6677/6677 kworker/0:4+events wchan 0
+      [<0>] worker_thread+0xa2/0x310
+      [<0>] kthread+0xe6/0x120
+      [<0>] ret_from_fork+0x1a3/0x270
+      [<0>] ret_from_fork_asm+0x1a/0x30
+  D 8919/8919 tgos-verity-mig wchan 0
+# uptime 138.00 program: Dirty: 52288 kB Writeback: 644 kB 
+  D 8919/8919 tgos-verity-mig wchan wb_wait_for_completion
+      [<0>] wb_wait_for_completion+0xa3/0x100
+      [<0>] __writeback_inodes_sb_nr+0xc3/0xf0
+      [<0>] sync_filesystem+0x2e/0xa0
+      [<0>] __x64_sys_syncfs+0x58/0xe0
+      [<0>] do_syscall_64+0xc2/0x4a0
+      [<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+# uptime 140.04 program: Dirty: 56684 kB Writeback: 612 kB 
+  D 8919/8919 tgos-verity-mig wchan wb_wait_for_completion
+      [<0>] wb_wait_for_completion+0xa3/0x100
+      [<0>] __writeback_inodes_sb_nr+0xc3/0xf0
+      [<0>] sync_filesystem+0x2e/0xa0
+      [<0>] __x64_sys_syncfs+0x58/0xe0
+      [<0>] do_syscall_64+0xc2/0x4a0
+      [<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+# uptime 142.02 program: Dirty: 65064 kB Writeback: 684 kB 
+  D 8919/8919 tgos-verity-mig wchan wb_wait_for_completion
+      [<0>] wb_wait_for_completion+0xa3/0x100
+      [<0>] __writeback_inodes_sb_nr+0xc3/0xf0
+      [<0>] sync_filesystem+0x2e/0xa0
+      [<0>] __x64_sys_syncfs+0x58/0xe0
+      [<0>] do_syscall_64+0xc2/0x4a0
+      [<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+# uptime 144.00 program: Dirty: 42192 kB Writeback: 648 kB 
+  D 8919/8919 tgos-verity-mig wchan wb_wait_for_completion
+      [<0>] wb_wait_for_completion+0xa3/0x100
+      [<0>] __writeback_inodes_sb_nr+0xc3/0xf0
+      [<0>] sync_filesystem+0x2e/0xa0
+      [<0>] __x64_sys_syncfs+0x58/0xe0
+      [<0>] do_syscall_64+0xc2/0x4a0
+      [<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+# uptime 145.10 switch 2: Dirty: 8596 kB Writeback: 0 kB 
+  D 8919/8919 tgos-verity-mig wchan 0
+      [<0>] folio_wait_bit_common+0x161/0x3a0
+      [<0>] filemap_update_page+0x354/0x360
+      [<0>] filemap_get_pages+0x3dc/0x4a0
+      [<0>] filemap_read+0x129/0x4a0
+      [<0>] __kernel_read+0x1c8/0x3b0
+      [<0>] build_merkle_tree+0x1dd/0x510
+      [<0>] enable_verity+0x214/0x3f0
+      [<0>] fsverity_ioctl_enable+0x14f/0x1d0
+      [<0>] btrfs_ioctl+0x1016/0x1540
+      [<0>] __x64_sys_ioctl+0xb9/0x100
+      [<0>] do_syscall_64+0xc2/0x4a0
+      [<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+# uptime 146.02 program: Dirty: 12484 kB Writeback: 892 kB 
+  D 91/91 kworker/u16:4+events_unbound wchan drm_atomic_helper_wait_for_vblanks.part.0
+      [<0>] drm_atomic_helper_wait_for_vblanks.part.0+0x1ee/0x2b0
+      [<0>] drm_atomic_helper_commit_tail+0xa8/0xc0
+      [<0>] commit_tail+0xee/0x150
+      [<0>] process_one_work+0x1d6/0x3d0
+      [<0>] worker_thread+0x1a6/0x310
+      [<0>] kthread+0xe6/0x120
+      [<0>] ret_from_fork+0x1a3/0x270
+      [<0>] ret_from_fork_asm+0x1a/0x30
+  D 8919/8919 tgos-verity-mig wchan __x64_sys_syncfs
+      [<0>] __x64_sys_syncfs+0x50/0xe0
+      [<0>] do_syscall_64+0xc2/0x4a0
+      [<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+# uptime 148.01 program: Dirty: 20568 kB Writeback: 640 kB 
+  D 8919/8919 tgos-verity-mig wchan __x64_sys_syncfs
+      [<0>] __x64_sys_syncfs+0x50/0xe0
+      [<0>] do_syscall_64+0xc2/0x4a0
+      [<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+  D 15009/15009 mount wchan wb_wait_for_completion
+      [<0>] wb_wait_for_completion+0xa3/0x100
+      [<0>] __writeback_inodes_sb_nr+0xc3/0xf0
+      [<0>] sync_filesystem+0x2e/0xa0
+      [<0>] btrfs_reconfigure+0xe0/0x700
+      [<0>] reconfigure_super+0xf9/0x310
+      [<0>] __do_sys_fsconfig+0x553/0x670
+      [<0>] do_syscall_64+0xc2/0x4a0
+      [<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+# uptime 150.04 program: Dirty: 31276 kB Writeback: 0 kB 
+  D 8919/8919 tgos-verity-mig wchan 0
+      [<0>] folio_wait_bit_common+0x161/0x3a0
+      [<0>] filemap_update_page+0x354/0x360
+      [<0>] filemap_get_pages+0x3dc/0x4a0
+      [<0>] filemap_read+0x129/0x4a0
+      [<0>] __kernel_read+0x1c8/0x3b0
+      [<0>] build_merkle_tree+0x1dd/0x510
+      [<0>] enable_verity+0x214/0x3f0
+      [<0>] fsverity_ioctl_enable+0x14f/0x1d0
+      [<0>] btrfs_ioctl+0x1016/0x1540
+      [<0>] __x64_sys_ioctl+0xb9/0x100
+      [<0>] do_syscall_64+0xc2/0x4a0
+      [<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+# uptime 152.05 program: Dirty: 65484 kB Writeback: 456 kB 
+  D 8919/8919 tgos-verity-mig wchan wb_wait_for_completion
+      [<0>] wb_wait_for_completion+0xa3/0x100
+      [<0>] __writeback_inodes_sb_nr+0xc3/0xf0
+      [<0>] sync_filesystem+0x2e/0xa0
+      [<0>] __x64_sys_syncfs+0x58/0xe0
+      [<0>] do_syscall_64+0xc2/0x4a0
+      [<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+# uptime 154.02 program: Dirty: 34992 kB Writeback: 712 kB 
+  D 8919/8919 tgos-verity-mig wchan wb_wait_for_completion
+      [<0>] wb_wait_for_completion+0xa3/0x100
+      [<0>] __writeback_inodes_sb_nr+0xc3/0xf0
+      [<0>] sync_filesystem+0x2e/0xa0
+      [<0>] __x64_sys_syncfs+0x58/0xe0
+      [<0>] do_syscall_64+0xc2/0x4a0
+      [<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+# uptime 156.06 program: Dirty: 35224 kB Writeback: 588 kB 
+# uptime 158.04 program: Dirty: 15684 kB Writeback: 608 kB 
+# uptime 160.05 program: Dirty: 14492 kB Writeback: 624 kB 
+# uptime 162.06 program: Dirty: 0 kB Writeback: 0 kB 
+  D 8919/8919 tgos-verity-mig wchan barrier_all_devices
+      [<0>] barrier_all_devices+0x136/0x1b0
+      [<0>] write_all_supers+0x43b/0x580
+      [<0>] btrfs_commit_transaction+0x5ca/0xee0
+      [<0>] sync_filesystem+0x81/0xa0
+      [<0>] __x64_sys_syncfs+0x58/0xe0
+      [<0>] do_syscall_64+0xc2/0x4a0
+      [<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+# uptime 164.00 program: Dirty: 2760 kB Writeback: 440 kB 
+# uptime 165.04 switch 3: Dirty: 67936 kB Writeback: 0 kB 
+  D 8919/8919 tgos-verity-mig wchan folio_wait_bit_common
+      [<0>] folio_wait_bit_common+0x161/0x3a0
+      [<0>] filemap_update_page+0x354/0x360
+      [<0>] filemap_get_pages+0x3dc/0x4a0
+      [<0>] filemap_read+0x129/0x4a0
+      [<0>] __kernel_read+0x1c8/0x3b0
+      [<0>] build_merkle_tree+0x1dd/0x510
+      [<0>] enable_verity+0x214/0x3f0
+      [<0>] fsverity_ioctl_enable+0x14f/0x1d0
+      [<0>] btrfs_ioctl+0x1016/0x1540
+      [<0>] __x64_sys_ioctl+0xb9/0x100
+      [<0>] do_syscall_64+0xc2/0x4a0
+      [<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+# uptime 166.05 program: Dirty: 8988 kB Writeback: 192 kB 
+# uptime 168.00 program: Dirty: 14208 kB Writeback: 772 kB 
+  D 44/44 rcu_tasks_kthread wchan synchronize_rcu_normal
+      [<0>] synchronize_rcu_normal+0x25d/0x270
+      [<0>] rcu_tasks_wait_gp+0x2db/0x380
+      [<0>] rcu_tasks_one_gp+0xd7/0x160
+      [<0>] rcu_tasks_kthread+0xa6/0xd0
+      [<0>] kthread+0xe6/0x120
+      [<0>] ret_from_fork+0x1a3/0x270
+      [<0>] ret_from_fork_asm+0x1a/0x30
+  D 8919/8919 tgos-verity-mig wchan __x64_sys_syncfs
+      [<0>] __x64_sys_syncfs+0x50/0xe0
+      [<0>] do_syscall_64+0xc2/0x4a0
+      [<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+# uptime 170.04 program: Dirty: 33268 kB Writeback: 0 kB 
+  D 8919/8919 tgos-verity-mig wchan folio_wait_bit_common
+      [<0>] folio_wait_bit_common+0x161/0x3a0
+      [<0>] filemap_update_page+0x354/0x360
+      [<0>] filemap_get_pages+0x3dc/0x4a0
+      [<0>] filemap_read+0x129/0x4a0
+      [<0>] __kernel_read+0x1c8/0x3b0
+      [<0>] build_merkle_tree+0x1dd/0x510
+      [<0>] enable_verity+0x214/0x3f0
+      [<0>] fsverity_ioctl_enable+0x14f/0x1d0
+      [<0>] btrfs_ioctl+0x1016/0x1540
+      [<0>] __x64_sys_ioctl+0xb9/0x100
+      [<0>] do_syscall_64+0xc2/0x4a0
+      [<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+# uptime 172.04 program: Dirty: 29884 kB Writeback: 0 kB 
+  D 8919/8919 tgos-verity-mig wchan folio_wait_bit_common
+      [<0>] folio_wait_bit_common+0x161/0x3a0
+      [<0>] filemap_update_page+0x354/0x360
+      [<0>] filemap_get_pages+0x3dc/0x4a0
+      [<0>] filemap_read+0x129/0x4a0
+      [<0>] __kernel_read+0x1c8/0x3b0
+      [<0>] build_merkle_tree+0x1dd/0x510
+      [<0>] enable_verity+0x214/0x3f0
+      [<0>] fsverity_ioctl_enable+0x14f/0x1d0
+      [<0>] btrfs_ioctl+0x1016/0x1540
+      [<0>] __x64_sys_ioctl+0xb9/0x100
+      [<0>] do_syscall_64+0xc2/0x4a0
+      [<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+# uptime 174.07 program: Dirty: 52452 kB Writeback: 0 kB 
+  D 8919/8919 tgos-verity-mig wchan 0
+      [<0>] folio_wait_bit_common+0x161/0x3a0
+      [<0>] filemap_update_page+0x354/0x360
+      [<0>] filemap_get_pages+0x3dc/0x4a0
+      [<0>] filemap_read+0x129/0x4a0
+      [<0>] __kernel_read+0x1c8/0x3b0
+      [<0>] build_merkle_tree+0x1dd/0x510
+      [<0>] enable_verity+0x214/0x3f0
+      [<0>] fsverity_ioctl_enable+0x14f/0x1d0
+      [<0>] btrfs_ioctl+0x1016/0x1540
+      [<0>] __x64_sys_ioctl+0xb9/0x100
+      [<0>] do_syscall_64+0xc2/0x4a0
+      [<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+# uptime 176.04 program: Dirty: 56580 kB Writeback: 0 kB 
+# uptime 178.00 program: Dirty: 19084 kB Writeback: 480 kB 
+  D 8919/8919 tgos-verity-mig wchan folio_wait_bit_common
+# uptime 180.02 program: Dirty: 39016 kB Writeback: 588 kB 
+  D 8919/8919 tgos-verity-mig wchan wb_wait_for_completion
+      [<0>] wb_wait_for_completion+0xa3/0x100
+      [<0>] __writeback_inodes_sb_nr+0xc3/0xf0
+      [<0>] sync_filesystem+0x2e/0xa0
+      [<0>] __x64_sys_syncfs+0x58/0xe0
+      [<0>] do_syscall_64+0xc2/0x4a0
+      [<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+# uptime 182.03 program: Dirty: 55648 kB Writeback: 868 kB 
+  D 8919/8919 tgos-verity-mig wchan wb_wait_for_completion
+      [<0>] wb_wait_for_completion+0xa3/0x100
+      [<0>] __writeback_inodes_sb_nr+0xc3/0xf0
+      [<0>] sync_filesystem+0x2e/0xa0
+      [<0>] __x64_sys_syncfs+0x58/0xe0
+      [<0>] do_syscall_64+0xc2/0x4a0
+      [<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+# uptime 184.04 program: Dirty: 68320 kB Writeback: 0 kB 
+# uptime 186.06 program: Dirty: 50532 kB Writeback: 0 kB 
+# uptime 188.04 program: Dirty: 26768 kB Writeback: 0 kB 
+  D 8919/8919 tgos-verity-mig wchan 0
+# uptime 190.06 program: Dirty: 19688 kB Writeback: 0 kB 
+  D 8919/8919 tgos-verity-mig wchan 0
+      [<0>] folio_wait_bit_common+0x161/0x3a0
+      [<0>] filemap_update_page+0x354/0x360
+      [<0>] filemap_get_pages+0x3dc/0x4a0
+      [<0>] filemap_read+0x129/0x4a0
+      [<0>] __kernel_read+0x1c8/0x3b0
+      [<0>] build_merkle_tree+0x1dd/0x510
+      [<0>] enable_verity+0x214/0x3f0
+      [<0>] fsverity_ioctl_enable+0x14f/0x1d0
+      [<0>] btrfs_ioctl+0x1016/0x1540
+      [<0>] __x64_sys_ioctl+0xb9/0x100
+      [<0>] do_syscall_64+0xc2/0x4a0
+      [<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+# uptime 192.01 program: Dirty: 16500 kB Writeback: 0 kB 
+# uptime 194.00 program: Dirty: 39728 kB Writeback: 0 kB 
+  D 8919/8919 tgos-verity-mig wchan folio_wait_bit_common
+      [<0>] folio_wait_bit_common+0x161/0x3a0
+      [<0>] filemap_update_page+0x354/0x360
+      [<0>] filemap_get_pages+0x3dc/0x4a0
+      [<0>] filemap_read+0x129/0x4a0
+      [<0>] __kernel_read+0x1c8/0x3b0
+      [<0>] build_merkle_tree+0x1dd/0x510
+      [<0>] enable_verity+0x214/0x3f0
+      [<0>] fsverity_ioctl_enable+0x14f/0x1d0
+      [<0>] btrfs_ioctl+0x1016/0x1540
+      [<0>] __x64_sys_ioctl+0xb9/0x100
+      [<0>] do_syscall_64+0xc2/0x4a0
+      [<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+# uptime 196.03 program: Dirty: 27976 kB Writeback: 0 kB 
+  D 8919/8919 tgos-verity-mig wchan 0
+# uptime 198.04 program: Dirty: 25904 kB Writeback: 0 kB 
+  D 95/95 kworker/u16:8+netns wchan worker_thread
+      [<0>] worker_thread+0xa2/0x310
+      [<0>] kthread+0xe6/0x120
+      [<0>] ret_from_fork+0x1a3/0x270
+      [<0>] ret_from_fork_asm+0x1a/0x30
+  D 554/554 kworker/1:3+events wchan worker_thread
+      [<0>] worker_thread+0xa2/0x310
+      [<0>] kthread+0xe6/0x120
+      [<0>] ret_from_fork+0x1a3/0x270
+      [<0>] ret_from_fork_asm+0x1a/0x30
+# uptime 200.06 program: Dirty: 50436 kB Writeback: 0 kB 
+  D 8919/8919 tgos-verity-mig wchan folio_wait_bit_common
+# uptime 202.01 program: Dirty: 58044 kB Writeback: 0 kB 
+  D 8919/8919 tgos-verity-mig wchan folio_wait_bit_common
+# uptime 204.02 program: Dirty: 60604 kB Writeback: 0 kB 
+# uptime 206.04 program: Dirty: 52340 kB Writeback: 0 kB 
+  D 8919/8919 tgos-verity-mig wchan 0
+      [<0>] read_extent_buffer_pages+0x47/0x60
+      [<0>] btrfs_read_extent_buffer+0x6f/0x1c0
+      [<0>] read_tree_block+0x66/0xa0
+      [<0>] btrfs_read_node_slot+0x13b/0x150
+      [<0>] push_leaf_right+0xce/0x2a0
+      [<0>] split_leaf+0x3ae/0x840
+      [<0>] btrfs_search_slot+0xc56/0x1240
+      [<0>] btrfs_insert_empty_items+0x3a/0x80
+      [<0>] write_key_bytes+0xf5/0x210
+      [<0>] write_merkle_tree_block+0x4d/0x60
+      [<0>] build_merkle_tree+0x37c/0x510
+      [<0>] enable_verity+0x214/0x3f0
+# uptime 208.00 program: Dirty: 25804 kB Writeback: 0 kB 
+  D 8919/8919 tgos-verity-mig wchan folio_wait_bit_common
+# uptime 210.00 program: Dirty: 55752 kB Writeback: 0 kB 
+  D 8919/8919 tgos-verity-mig wchan folio_wait_bit_common
+      [<0>] folio_wait_bit_common+0x161/0x3a0
+      [<0>] filemap_update_page+0x354/0x360
+      [<0>] filemap_get_pages+0x3dc/0x4a0
+      [<0>] filemap_read+0x129/0x4a0
+      [<0>] __kernel_read+0x1c8/0x3b0
+      [<0>] build_merkle_tree+0x1dd/0x510
+      [<0>] enable_verity+0x214/0x3f0
+      [<0>] fsverity_ioctl_enable+0x14f/0x1d0
+      [<0>] btrfs_ioctl+0x1016/0x1540
+      [<0>] __x64_sys_ioctl+0xb9/0x100
+      [<0>] do_syscall_64+0xc2/0x4a0
+      [<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+# uptime 212.04 program: Dirty: 21504 kB Writeback: 0 kB 
+  D 8919/8919 tgos-verity-mig wchan folio_wait_bit_common
+# uptime 214.02 program: Dirty: 1036 kB Writeback: 0 kB 
+  D 8919/8919 tgos-verity-mig wchan folio_wait_bit_common
+      [<0>] folio_wait_bit_common+0x161/0x3a0
+      [<0>] filemap_update_page+0x354/0x360
+      [<0>] filemap_get_pages+0x3dc/0x4a0
+      [<0>] filemap_read+0x129/0x4a0
+      [<0>] __kernel_read+0x1c8/0x3b0
+      [<0>] build_merkle_tree+0x1dd/0x510
+      [<0>] enable_verity+0x214/0x3f0
+      [<0>] fsverity_ioctl_enable+0x14f/0x1d0
+      [<0>] btrfs_ioctl+0x1016/0x1540
+      [<0>] __x64_sys_ioctl+0xb9/0x100
+      [<0>] do_syscall_64+0xc2/0x4a0
+      [<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+# uptime 216.04 program: Dirty: 264 kB Writeback: 448 kB 
+  D 8919/8919 tgos-verity-mig wchan barrier_all_devices
+      [<0>] barrier_all_devices+0x136/0x1b0
+      [<0>] write_all_supers+0x43b/0x580
+      [<0>] btrfs_commit_transaction+0x5ca/0xee0
+      [<0>] sync_filesystem+0x81/0xa0
+      [<0>] __x64_sys_syncfs+0x58/0xe0
+      [<0>] do_syscall_64+0xc2/0x4a0
+      [<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+# uptime 218.07 program: Dirty: 40996 kB Writeback: 504 kB 
+# uptime 220.03 program: Dirty: 31152 kB Writeback: 720 kB 
+  D 8919/8919 tgos-verity-mig wchan wb_wait_for_completion
+      [<0>] wb_wait_for_completion+0xa3/0x100
+      [<0>] __writeback_inodes_sb_nr+0xc3/0xf0
+      [<0>] sync_filesystem+0x2e/0xa0
+      [<0>] __x64_sys_syncfs+0x58/0xe0
+      [<0>] do_syscall_64+0xc2/0x4a0
+      [<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+# uptime 222.04 program: Dirty: 30812 kB Writeback: 636 kB 
+  D 8919/8919 tgos-verity-mig wchan wb_wait_for_completion
+      [<0>] wb_wait_for_completion+0xa3/0x100
+      [<0>] __writeback_inodes_sb_nr+0xc3/0xf0
+      [<0>] sync_filesystem+0x2e/0xa0
+      [<0>] __x64_sys_syncfs+0x58/0xe0
+      [<0>] do_syscall_64+0xc2/0x4a0
+      [<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+# uptime 224.07 program: Dirty: 51560 kB Writeback: 516 kB 
+  D 8919/8919 tgos-verity-mig wchan wb_wait_for_completion
+      [<0>] wb_wait_for_completion+0xa3/0x100
+      [<0>] __writeback_inodes_sb_nr+0xc3/0xf0
+      [<0>] sync_filesystem+0x2e/0xa0
+      [<0>] __x64_sys_syncfs+0x58/0xe0
+      [<0>] do_syscall_64+0xc2/0x4a0
+      [<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+# uptime 226.00 program: Dirty: 60336 kB Writeback: 584 kB 
+  D 8919/8919 tgos-verity-mig wchan wb_wait_for_completion
+      [<0>] wb_wait_for_completion+0xa3/0x100
+      [<0>] __writeback_inodes_sb_nr+0xc3/0xf0
+      [<0>] sync_filesystem+0x2e/0xa0
+      [<0>] __x64_sys_syncfs+0x58/0xe0
+      [<0>] do_syscall_64+0xc2/0x4a0
+      [<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+# uptime 228.01 program: Dirty: 65880 kB Writeback: 0 kB 
+  D 13/13 kworker/u16:0+events_unbound wchan worker_thread
+      [<0>] worker_thread+0xa2/0x310
+      [<0>] kthread+0xe6/0x120
+      [<0>] ret_from_fork+0x1a3/0x270
+      [<0>] ret_from_fork_asm+0x1a/0x30
+  D 8919/8919 tgos-verity-mig wchan folio_wait_bit_common
+# uptime 230.05 program: Dirty: 58800 kB Writeback: 0 kB 
+# uptime 232.00 program: Dirty: 57496 kB Writeback: 0 kB 
+# uptime 234.02 program: Dirty: 20404 kB Writeback: 0 kB 
+  D 8919/8919 tgos-verity-mig wchan 0
+      [<0>] folio_wait_bit_common+0x161/0x3a0
+      [<0>] filemap_update_page+0x354/0x360
+      [<0>] filemap_get_pages+0x3dc/0x4a0
+      [<0>] filemap_read+0x129/0x4a0
+      [<0>] __kernel_read+0x1c8/0x3b0
+      [<0>] build_merkle_tree+0x1dd/0x510
+      [<0>] enable_verity+0x214/0x3f0
+      [<0>] fsverity_ioctl_enable+0x14f/0x1d0
+      [<0>] btrfs_ioctl+0x1016/0x1540
+      [<0>] __x64_sys_ioctl+0xb9/0x100
+      [<0>] do_syscall_64+0xc2/0x4a0
+      [<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+# uptime 236.06 program: Dirty: 3004 kB Writeback: 0 kB 
+  D 8919/8919 tgos-verity-mig wchan folio_wait_bit_common
+      [<0>] folio_wait_bit_common+0x161/0x3a0
+      [<0>] filemap_update_page+0x354/0x360
+      [<0>] filemap_get_pages+0x3dc/0x4a0
+      [<0>] filemap_read+0x129/0x4a0
+      [<0>] __kernel_read+0x1c8/0x3b0
+      [<0>] build_merkle_tree+0x1dd/0x510
+      [<0>] enable_verity+0x214/0x3f0
+      [<0>] fsverity_ioctl_enable+0x14f/0x1d0
+      [<0>] btrfs_ioctl+0x1016/0x1540
+      [<0>] __x64_sys_ioctl+0xb9/0x100
+      [<0>] do_syscall_64+0xc2/0x4a0
+      [<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+# uptime 238.03 program: Dirty: 44696 kB Writeback: 296 kB 
+# uptime 240.01 program: Dirty: 46492 kB Writeback: 428 kB 
+  D 8919/8919 tgos-verity-mig wchan wb_wait_for_completion
+      [<0>] wb_wait_for_completion+0xa3/0x100
+      [<0>] __writeback_inodes_sb_nr+0xc3/0xf0
+      [<0>] sync_filesystem+0x2e/0xa0
+      [<0>] __x64_sys_syncfs+0x58/0xe0
+      [<0>] do_syscall_64+0xc2/0x4a0
+      [<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+# uptime 242.00 program: Dirty: 31820 kB Writeback: 564 kB 
+  D 8919/8919 tgos-verity-mig wchan wb_wait_for_completion
+      [<0>] wb_wait_for_completion+0xa3/0x100
+      [<0>] __writeback_inodes_sb_nr+0xc3/0xf0
+      [<0>] sync_filesystem+0x2e/0xa0
+      [<0>] __x64_sys_syncfs+0x58/0xe0
+      [<0>] do_syscall_64+0xc2/0x4a0
+      [<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+# uptime 244.06 program: Dirty: 34004 kB Writeback: 472 kB 
+  D 8919/8919 tgos-verity-mig wchan wb_wait_for_completion
+      [<0>] wb_wait_for_completion+0xa3/0x100
+      [<0>] __writeback_inodes_sb_nr+0xc3/0xf0
+      [<0>] sync_filesystem+0x2e/0xa0
+      [<0>] __x64_sys_syncfs+0x58/0xe0
+      [<0>] do_syscall_64+0xc2/0x4a0
+      [<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+# uptime 246.01 program: Dirty: 31636 kB Writeback: 664 kB 
+  D 8919/8919 tgos-verity-mig wchan wb_wait_for_completion
+      [<0>] wb_wait_for_completion+0xa3/0x100
+      [<0>] __writeback_inodes_sb_nr+0xc3/0xf0
+      [<0>] sync_filesystem+0x2e/0xa0
+      [<0>] __x64_sys_syncfs+0x58/0xe0
+      [<0>] do_syscall_64+0xc2/0x4a0
+      [<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+# uptime 248.03 program: Dirty: 64012 kB Writeback: 0 kB 
+  D 8919/8919 tgos-verity-mig wchan folio_wait_bit_common
+      [<0>] folio_wait_bit_common+0x161/0x3a0
+      [<0>] filemap_update_page+0x354/0x360
+      [<0>] filemap_get_pages+0x3dc/0x4a0
+      [<0>] filemap_read+0x129/0x4a0
+      [<0>] __kernel_read+0x1c8/0x3b0
+      [<0>] build_merkle_tree+0x1dd/0x510
+      [<0>] enable_verity+0x214/0x3f0
+      [<0>] fsverity_ioctl_enable+0x14f/0x1d0
+      [<0>] btrfs_ioctl+0x1016/0x1540
+      [<0>] __x64_sys_ioctl+0xb9/0x100
+      [<0>] do_syscall_64+0xc2/0x4a0
+      [<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+# uptime 250.03 program: Dirty: 60356 kB Writeback: 0 kB 
+  D 8919/8919 tgos-verity-mig wchan read_extent_buffer_pages
+      [<0>] folio_wait_bit_common+0x161/0x3a0
+      [<0>] filemap_update_page+0x354/0x360
+      [<0>] filemap_get_pages+0x3dc/0x4a0
+      [<0>] filemap_read+0x129/0x4a0
+      [<0>] __kernel_read+0x1c8/0x3b0
+      [<0>] build_merkle_tree+0x1dd/0x510
+      [<0>] enable_verity+0x214/0x3f0
+      [<0>] fsverity_ioctl_enable+0x14f/0x1d0
+      [<0>] btrfs_ioctl+0x1016/0x1540
+      [<0>] __x64_sys_ioctl+0xb9/0x100
+      [<0>] do_syscall_64+0xc2/0x4a0
+      [<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e
+# uptime 252.20 post-copy: Dirty: 28916 kB Writeback: 0 kB 
+  D 34804/34804 ostree wchan read_extent_buffer_pages
+      [<0>] read_extent_buffer_pages+0x47/0x60
+      [<0>] btrfs_read_extent_buffer+0x6f/0x1c0
+      [<0>] read_block_for_search+0x20c/0x3f0
+      [<0>] btrfs_search_slot+0x3fa/0x1240
+      [<0>] btrfs_lookup_inode+0x52/0xd0
+      [<0>] btrfs_read_locked_inode+0xa7/0x700
+      [<0>] btrfs_iget+0xd7/0x150
+      [<0>] btrfs_lookup_dentry+0x25a/0x5b0
+      [<0>] btrfs_lookup+0x16/0x30
+      [<0>] __lookup_slow+0x6c/0x140
+      [<0>] lookup_slow+0x39/0x60
+      [<0>] path_lookupat+0x186/0x2f0
+# uptime 254.18 post-copy: Dirty: 60640 kB Writeback: 0 kB 
+  D 34804/34804 ostree wchan folio_wait_bit_common
+      [<0>] folio_wait_bit_common+0x161/0x3a0
+      [<0>] filemap_update_page+0x354/0x360
+      [<0>] filemap_get_pages+0x3dc/0x4a0
+      [<0>] filemap_read+0x129/0x4a0
+      [<0>] __kernel_read+0x1c8/0x3b0
+      [<0>] build_merkle_tree+0x1dd/0x510
+      [<0>] enable_verity+0x214/0x3f0
+      [<0>] fsverity_ioctl_enable+0x14f/0x1d0
+      [<0>] btrfs_ioctl+0x1016/0x1540
+      [<0>] __x64_sys_ioctl+0xb9/0x100
+      [<0>] do_syscall_64+0xc2/0x4a0
+      [<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e

@@ -1,0 +1,81 @@
+## the start d16447f199d843249781e6f059224f38: first and last line
+2026-12-17T01:09:54.970258+01:00 tgos kernel: Linux version 7.3.6-ogc4.1.fc45.x86_64 (root@dfea0beaca9d) (gcc (GCC) 16.2.1 20261029 (Red Hat 16.2.1-3), GNU ld version 2.47.20260726) #1 SMP PREEMPT_DYNAMIC Fri Dec  4 17:51:11 UTC 2026
+2026-12-17T01:13:11.514807+01:00 tgos sudo[19880]: pam_unix(sudo:session): session opened for user root(uid=0) by tgos(uid=1000)
+## the timeline (kernel, greenboot, TuneD, the timer and the migration, the first login, user sessions)
+[    1.678052] tgos kernel: Linux version 7.3.6-ogc4.1.fc45.x86_64 (root@dfea0beaca9d) (gcc (GCC) 16.2.1 20261029 (Red Hat 16.2.1-3), GNU ld version 2.47.20260726) #1 SMP PREEMPT_DYNAMIC Fri Dec  4 17:51:11 UTC 2026
+[    9.547223] tgos systemd[1]: Started tgos-verity-migrate.timer - TGOS: give the deployment's files fs-verity once the start has finished (D-115, E-263).
+[   11.707130] tgos systemd[1]: Started tuned.service - Dynamic System Tuning Daemon.
+[   11.827847] tgos systemd[1]: Finished systemd-user-sessions.service - Permit User Sessions.
+[   11.896639] tgos greenboot[2788]:  INFO  greenboot            > greenboot health-check passed.
+[   11.896639] tgos greenboot[2788]:  INFO  greenboot::greenboot > running green check /usr/lib/greenboot/green.d/50-tgos-failed-updates
+[   11.949293] tgos greenboot[2788]:  INFO  greenboot::greenboot > green script /usr/lib/greenboot/green.d/50-tgos-failed-updates success!
+[   12.127303] tgos systemd[3230]: Startup finished in 104ms.
+[   12.178846] tgos systemd[1]: Started tuned-ppd.service - PPD-to-TuneD API Translation Daemon.
+[   12.608740] tgos systemd[1]: Finished greenboot-healthcheck.service - Greenboot Health Checks Runner.
+[   12.609262] tgos systemd[1]: Reached target boot-complete.target - Boot Completion Check.
+[   12.712214] tgos sshd-session[3546]: Accepted publickey for tgos from 10.0.2.2 port 38278 ssh2: ED25519 SHA256:CST9MKbkXJyHdsVFklRHK8mLfkcklni6D50o/AvHju0
+[   12.826459] tgos systemd[3629]: Startup finished in 74ms.
+[   13.195904] tgos sshd-session[3943]: Accepted publickey for tgos from 10.0.2.2 port 38290 ssh2: ED25519 SHA256:CST9MKbkXJyHdsVFklRHK8mLfkcklni6D50o/AvHju0
+[   13.449739] tgos sshd-session[4182]: Accepted publickey for tgos from 10.0.2.2 port 38298 ssh2: ED25519 SHA256:CST9MKbkXJyHdsVFklRHK8mLfkcklni6D50o/AvHju0
+[   13.860275] tgos sshd-session[4357]: Accepted publickey for tgos from 10.0.2.2 port 38304 ssh2: ED25519 SHA256:CST9MKbkXJyHdsVFklRHK8mLfkcklni6D50o/AvHju0
+[   14.355147] tgos sshd-session[4481]: Accepted publickey for tgos from 10.0.2.2 port 38320 ssh2: ED25519 SHA256:CST9MKbkXJyHdsVFklRHK8mLfkcklni6D50o/AvHju0
+[   18.228500] tgos systemd[1]: Reached target multi-user.target - Multi-User System.
+[   18.228562] tgos systemd[1]: Reached target graphical.target - Graphical Interface.
+[   18.228620] tgos systemd[1]: Startup finished in 564ms (kernel) + 2.563s (initrd) + 15.100s (userspace) = 18.228s.
+[  120.060788] tgos systemd[1]: Starting tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+[  120.075801] tgos systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[  193.387433] tgos tgos-verity-migrate[8973]: tgos-verity-migrate: ex-integrity.fsverity = maybe (was unset)
+[  193.387433] tgos tgos-verity-migrate[8973]: tgos-verity-migrate: fs-verity switched on for 172209 objects without the sysroot lock (0 had it, 17480 skipped)
+[  193.387433] tgos tgos-verity-migrate[8973]: tgos-verity-migrate: ostree admin post-copy (fs-verity for any object still without it, then for each composefs image)
+[  193.387433] tgos tgos-verity-migrate[8973]: tgos-verity-migrate: done; the next protected start mounts the deployment with fs-verity required
+[  193.397960] tgos systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[  193.398207] tgos systemd[1]: tgos-verity-migrate.service: Consumed 24.625s CPU time over 1min 13.337s wall clock time, 512.6M memory peak.
+[  194.990855] tgos sshd-session[19513]: Accepted publickey for tgos from 10.0.2.2 port 52638 ssh2: ED25519 SHA256:CST9MKbkXJyHdsVFklRHK8mLfkcklni6D50o/AvHju0
+[  195.127542] tgos systemd[19518]: Startup finished in 94ms.
+[  195.384550] tgos sshd-session[19624]: Accepted publickey for tgos from 10.0.2.2 port 52654 ssh2: ED25519 SHA256:CST9MKbkXJyHdsVFklRHK8mLfkcklni6D50o/AvHju0
+[  195.625091] tgos sshd-session[19701]: Accepted publickey for tgos from 10.0.2.2 port 52670 ssh2: ED25519 SHA256:CST9MKbkXJyHdsVFklRHK8mLfkcklni6D50o/AvHju0
+[  196.592415] tgos sshd-session[19876]: Accepted publickey for tgos from 10.0.2.2 port 52674 ssh2: ED25519 SHA256:CST9MKbkXJyHdsVFklRHK8mLfkcklni6D50o/AvHju0
+## tgos-failed-updates (greenboot's green check)
+[   11.896639] tgos greenboot[2788]:  INFO  greenboot::greenboot > running green check /usr/lib/greenboot/green.d/50-tgos-failed-updates
+[   11.949293] tgos greenboot[2788]:  INFO  greenboot::greenboot > green script /usr/lib/greenboot/green.d/50-tgos-failed-updates success!
+## bootc and rpm-ostree calls, timeouts, core dumps
+[    1.685854] tgos kernel: clocksource: Watchdog remote CPU 1 read timed out
+[    2.745937] tgos systemd[1]: bootc-root-setup.service - bootc setup root skipped, no trigger condition checks were met.
+[    2.889196] tgos systemd[1]: bootc-root-setup.service - bootc setup root skipped, no trigger condition checks were met.
+[    4.882093] tgos systemd[1]: Starting bootc-fstab-edit.service...
+[    4.923202] tgos bootc[644]: Updated /etc/fstab to add `ro` for `/`
+[    4.923794] tgos audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=bootc-fstab-edit comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    4.924166] tgos systemd[1]: Finished bootc-fstab-edit.service.
+[    4.931346] tgos systemd[1]: Starting bootc-sysusers-shadow-sync.service - Sync /etc/shadow and /etc/gshadow before systemd-sysusers...
+[    4.945854] tgos systemd[1]: Finished bootc-sysusers-shadow-sync.service - Sync /etc/shadow and /etc/gshadow before systemd-sysusers.
+[    4.944794] tgos audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=bootc-sysusers-shadow-sync comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    6.897829] tgos systemd[1]: Listening on systemd-bootctl.socket - Boot Loader Control Service Socket.
+[    6.901795] tgos systemd[1]: Listening on systemd-sysupdate-notify-bootctl.socket - Boot Loader UKI Auto-Link on Completed System Update.
+[    6.904496] tgos systemd[1]: Starting bootc-update-ca-trust.service - Regenerate CA certificate trust store...
+[    6.913773] tgos systemd[1]: Starting bootc-update-crypto-policies.service - Regenerate crypto-policies backend configuration...
+[    7.116794] tgos audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=bootc-update-crypto-policies comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    7.117673] tgos systemd[1]: Finished bootc-update-crypto-policies.service - Regenerate crypto-policies backend configuration.
+[    7.919345] tgos systemd[1]: Finished bootc-update-ca-trust.service - Regenerate CA certificate trust store.
+[    7.918794] tgos audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=bootc-update-ca-trust comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    9.545807] tgos systemd[1]: Started bootc-status-updated.path - Monitor bootc for status changes.
+[    9.547608] tgos systemd[1]: Reached target bootc-status-updated-onboot.target - Bootc status trigger state sync.
+[   11.485256] tgos rpm-ostree[2755]: Reading config file '/etc/rpm-ostreed.conf'
+[   11.491489] tgos rpm-ostree[2755]: In idle state; will auto-exit in 63 seconds
+[   11.494827] tgos rpm-ostree[2755]: client(id:cli dbus:1.32 unit:tuned.service uid:0) added; new total=1
+[   11.519407] tgos rpm-ostree[2755]: client(id:cli dbus:1.32 unit:tuned.service uid:0) vanished; remaining=0
+[   11.519416] tgos rpm-ostree[2755]: In idle state; will auto-exit in 64 seconds
+[   11.541794] tgos audit: SELINUX_ERR op=setxattr invalid_context="system_u:object_r:invalid_bootcinstall_testlabel_t:s0"
+[   11.556795] tgos audit: SELINUX_ERR op=setxattr invalid_context="system_u:object_r:invalid_bootcinstall_testlabel_t:s0"
+[   11.702925] tgos bootc[2772]: No changes needed for source 'tuned'
+[   11.768389] tgos rpm-ostree[2755]: client(id:cli dbus:1.33 unit:bazzite-hardware-setup.service uid:0) added; new total=1
+[   11.772270] tgos rpm-ostree[2755]: client(id:cli dbus:1.33 unit:bazzite-hardware-setup.service uid:0) vanished; remaining=0
+[   11.772274] tgos rpm-ostree[2755]: In idle state; will auto-exit in 61 seconds
+[   11.888079] tgos rpm-ostree[2755]: client(id:cli dbus:1.38 unit:greenboot-healthcheck.service uid:0) added; new total=1
+[   11.891620] tgos rpm-ostree[2755]: client(id:cli dbus:1.38 unit:greenboot-healthcheck.service uid:0) vanished; remaining=0
+[   11.891626] tgos rpm-ostree[2755]: In idle state; will auto-exit in 64 seconds
+[   11.936806] tgos rpm-ostree[2755]: client(id:cli dbus:1.41 unit:greenboot-healthcheck.service uid:0) added; new total=1
+[   11.939690] tgos rpm-ostree[2755]: client(id:cli dbus:1.41 unit:greenboot-healthcheck.service uid:0) vanished; remaining=0
+[   11.939696] tgos rpm-ostree[2755]: In idle state; will auto-exit in 62 seconds
+[   11.993795] tgos audit: SELINUX_ERR op=setxattr invalid_context="system_u:object_r:invalid_bootcinstall_testlabel_t:s0"
+[   12.010794] tgos audit: SELINUX_ERR op=setxattr invalid_context="system_u:object_r:invalid_bootcinstall_testlabel_t:s0"
+[   12.169717] tgos bootc[3219]: No changes needed for source 'tuned'

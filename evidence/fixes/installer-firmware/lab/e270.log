@@ -1,0 +1,162 @@
+free on /srv: 1056 GB
+lab clone: 750f390; image localhost/tgos:dev c999b500dcc9, version 45.20261207-tgos.0.1.8; bib quay.io/centos-bootc/bootc-image-builder@sha256:851523884a476a8131415c07084bd73d8d7d9ed084e3d3faf210feda59b64332
+
+=================== [19:28:03Z] 1. the definitions: a copy without the four # TGOS lines, against bootc-image-builder's own
+/srv/tgos-lab/work/e270-tmp/defs-upstream/fedora/imagetypes.yaml:2858:            - amd-gpu-firmware  # TGOS (KI-06): graphics firmware, as in Fedora's own inst
+/srv/tgos-lab/work/e270-tmp/defs-upstream/fedora/imagetypes.yaml:2896:            - intel-gpu-firmware  # TGOS (KI-06): graphics firmware, as in Fedora's own in
+/srv/tgos-lab/work/e270-tmp/defs-upstream/fedora/imagetypes.yaml:2917:            - mt7xxx-firmware  # TGOS (KI-118): MediaTek Wi-Fi firmware, as in Fedora's ow
+/srv/tgos-lab/work/e270-tmp/defs-upstream/fedora/imagetypes.yaml:2924:            - nvidia-gpu-firmware  # TGOS (KI-06): graphics firmware, as in Fedora's own i
+removed: 4 lines
+eln.yaml: OK
+fedora.yaml: OK
+rhel.yaml: OK
+rhivos.yaml: OK
+bootc-generic/imagetypes.yaml: OK
+fedora/imagetypes.yaml: OK
+sha256sum -c exit 0
+force-repo: --force-repo https://dl.fedoraproject.org/pub/fedora/linux/releases/45/Everything/x86_64/os/ --force-repo https://dl.fedoraproject.org/pub/fedora/linux/updates/45/Everything/x86_64/
+manifest B: 9 s, 442832 bytes, override read: 0
+manifest A: 6 s, 442832 bytes, override read: 1
+manifest C: 7 s, 444412 bytes, override read: 1
+manifest B2: 7 s, 442832 bytes, override read: 0
+leaves: B 3351, A 3351, C 3363, B2 3351
+B against B2 (what changes between runs): 1
+   noise: /pipelines[3]/stages[7]/options/volid | 4F5C89AB | AC4DF045
+A against B: 1 differ; not explained by B against B2: 0
+C against B (positive control, the four firmware lines): 913 differ
+   C/B: /pipelines[1]/stages[0]/inputs/packages/references[100]/id | sha256:fc4d6d411f6d8f228053ae7ecf80147540c94038aed6a269f719c03d3f5246c | sha256:7f9bb7281dc5b77de499e6daca94fdf85f12dfdd28654a3d6e8c91e2eef2e1f
+   C/B: /pipelines[1]/stages[0]/inputs/packages/references[101]/id | sha256:7f9bb7281dc5b77de499e6daca94fdf85f12dfdd28654a3d6e8c91e2eef2e1f | sha256:5fb3da8588146afcb988507364ee402912e3fa1e66c9907a4a74e822209832a
+   C/B: /pipelines[1]/stages[0]/inputs/packages/references[102]/id | sha256:5fb3da8588146afcb988507364ee402912e3fa1e66c9907a4a74e822209832a | sha256:7c3b79556875940742264e975ad946909a475560f69ac22f6579ea09f1a8548
+   C/B: /pipelines[1]/stages[0]/inputs/packages/references[103]/id | sha256:7c3b79556875940742264e975ad946909a475560f69ac22f6579ea09f1a8548 | sha256:2069dc16f18a21420ac737bc2aecddb985304f3a6941e4aee7de5fb87804c91
+   C/B: /pipelines[1]/stages[0]/inputs/packages/references[104]/id | sha256:2069dc16f18a21420ac737bc2aecddb985304f3a6941e4aee7de5fb87804c91 | sha256:499b62bf0462250eb3f1c93049f554627edd3c10ac88f5a31a35da7de367251
+   C/B: /pipelines[1]/stages[0]/inputs/packages/references[105]/id | sha256:499b62bf0462250eb3f1c93049f554627edd3c10ac88f5a31a35da7de367251 | sha256:4a8689590be8ddfc8cf0a40e391b51e030a2cc360e44a1db739c5929144f087
+   C/B: /pipelines[1]/stages[0]/inputs/packages/references[106]/id | sha256:4a8689590be8ddfc8cf0a40e391b51e030a2cc360e44a1db739c5929144f087 | sha256:e483c250f1424e7da8664f87d443d317808768c8005996399b307dc8aa65fdf
+   C/B: /pipelines[1]/stages[0]/inputs/packages/references[107]/id | sha256:e483c250f1424e7da8664f87d443d317808768c8005996399b307dc8aa65fdf | sha256:54f14cdb1c8b1ee84990a7f172196fe3010c3cea1903d85446d7046b242a6af
+   C/B: /pipelines[1]/stages[0]/inputs/packages/references[108]/id | sha256:54f14cdb1c8b1ee84990a7f172196fe3010c3cea1903d85446d7046b242a6af | sha256:564c29121fea204345abad94654305c066839be89710ca447a1808693fc1f3f
+   C/B: /pipelines[1]/stages[0]/inputs/packages/references[109]/id | sha256:564c29121fea204345abad94654305c066839be89710ca447a1808693fc1f3f | sha256:e1f4d66e00a816724b2d52b56d91390f263bc5928a748d0b8fd6c3f20907778
+   C/B: /pipelines[1]/stages[0]/inputs/packages/references[110]/id | sha256:e1f4d66e00a816724b2d52b56d91390f263bc5928a748d0b8fd6c3f20907778 | sha256:3f7fdeea9c0fa7211cfed4e7222e6fa4a811bbd07f10028d47fae1f4c63db96
+   C/B: /pipelines[1]/stages[0]/inputs/packages/references[111]/id | sha256:3f7fdeea9c0fa7211cfed4e7222e6fa4a811bbd07f10028d47fae1f4c63db96 | sha256:dc82c7c27203448094a3612a23a081b625ac7748b7b34f6b57bc2637d58e330
+   C/B: /pipelines[1]/stages[0]/inputs/packages/references[112]/id | sha256:dc82c7c27203448094a3612a23a081b625ac7748b7b34f6b57bc2637d58e330 | sha256:fe4f21dd42a7cc23bbb9e746f8c48d6b428e197cf6ab221a10d70ab920e9a35
+   C/B: /pipelines[1]/stages[0]/inputs/packages/references[113]/id | sha256:fe4f21dd42a7cc23bbb9e746f8c48d6b428e197cf6ab221a10d70ab920e9a35 | sha256:904e2160f470f5a1bfb930e481defdb46113ea94159fbc5633e7fe5b37f0de4
+   C/B: /pipelines[1]/stages[0]/inputs/packages/references[114]/id | sha256:904e2160f470f5a1bfb930e481defdb46113ea94159fbc5633e7fe5b37f0de4 | sha256:bba228e76227ebe29a8189c83e3fa99d3a0d9fc047f3364926dfed3df582bc7
+firmware package names in C: 4, in B: 0; e.g. ['Packages/a/amd-gpu-firmware-20261124-1.fc45.noarch.rpm', 'Packages/i/intel-gpu-firmware-20261124-1.fc45.noarch.rpm', 'Packages/m/mt7xxx-firmware-20261124-1.fc45.noarch.rpm', 'Packages/n/nvidia-gpu-firmware-20261124-1.fc45.noarch.rpm']
+RESULT: A equals B apart from run-to-run differences, and C differs from B (the comparison sees the four lines)
+
+=================== [19:28:32Z] 2. the ISOs: EVID=/srv/tgos-lab/work/e270-evidence/iso-evidence lab/image-iso.sh --iso --iso-unattended --out /srv/tgos-lab/images/e270-dev-750f390
+image-iso exit 0 after 577 s
+  grub2-efi-x64 grub2-efi-x64-2.12-83.fc45.x86_64 RSA/SHA256, Wed Oct 14 19:23:55 2026, Key ID 655a4b02f577861e
+  grub2-efi-x64-cdboot grub2-efi-x64-cdboot-2.12-83.fc45.x86_64 RSA/SHA256, Wed Oct 14 19:23:56 2026, Key ID 655a4b02f577861e
+  kernel-core kernel-core-7.3.8-300.fc45.x86_64 RSA/SHA256, Sun Dec  6 20:33:52 2026, Key ID 655a4b02f577861e
+  kernel-core kernel-core-7.3.9-300.fc45.x86_64 RSA/SHA256, Tue Dec 15 02:05:14 2026, Key ID 655a4b02f577861e
+  lorax lorax-45.4-1.fc45.x86_64 RSA/SHA256, Tue Sep 22 21:27:42 2026, Key ID 655a4b02f577861e
+  shim-x64 shim-x64-16.1-7.x86_64 RSA/SHA256, Tue Mar 31 19:44:12 2026, Key ID 655a4b02f577861e
+  skopeo skopeo-1.25.1-2.fc45.x86_64 RSA/SHA256, Mon Nov 16 02:05:34 2026, Key ID 655a4b02f577861e
+[lab 19:38:09] done; artifacts in /srv/tgos-lab/images/e270-dev-750f390 (SHA256SUMS), summary in /srv/tgos-lab/work/e270-evidence/iso-evidence/artifacts.txt
+total 13059300
+-rw-r--r--. 1 root root        235 Dec 16 19:38 SHA256SUMS
+-rw-r--r--. 1 root root 6685814784 Dec 16 19:37 tgos-45.20261207-tgos.0.1.8-x86_64-LAB-unattended.iso
+-rw-r--r--. 1 root root     454764 Dec 16 19:34 tgos-45.20261207-tgos.0.1.8-x86_64-LAB-unattended.iso.osbuild-manifest.json
+-rw-r--r--. 1 root root        120 Dec 16 19:37 tgos-45.20261207-tgos.0.1.8-x86_64-LAB-unattended.iso.sha256
+-rw-r--r--. 1 root root 6685982720 Dec 16 19:33 tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso
+-rw-r--r--. 1 root root     449848 Dec 16 19:28 tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.osbuild-manifest.json
+-rw-r--r--. 1 root root        115 Dec 16 19:33 tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.sha256
+== tgos-45.20261207-tgos.0.1.8-x86_64-LAB-unattended.iso: 6685814784 bytes (0.1.8's same ISO: 6,214,234,112)
+-rw-r--r--    1 0        0        269867276 Dec 16 19:36 '/images/pxeboot/initrd.img'
+-rw-r--r--    1 0        0        1372766208 Dec 16 19:37 '/images/install.img'
+== tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso: 6685982720 bytes (0.1.8's same ISO: 6,214,385,664)
+-rw-r--r--    1 0        0        269867276 Dec 16 19:32 '/images/pxeboot/initrd.img'
+-rw-r--r--    1 0        0        1372766208 Dec 16 19:32 '/images/install.img'
+(0.1.8: initrd.img 126,701,912 and install.img 1,044,692,992 bytes)
+== installer-firmware-iso-interactive.txt
+# images/pxeboot/initrd.img: 269867276 bytes, sha256 cb09dc03afba0a4fea3b057331400f25ee7f333180f6b22556c42ce3a01e583d
+      MediaTek Wi-Fi drivers: mt7921s
+PASS  initrd: firmware files for amdgpu: 558
+PASS  initrd: firmware files for radeon: 148
+PASS  initrd: firmware files for i915: 46
+PASS  initrd: firmware files for xe: 10
+PASS  initrd: firmware files for nvidia (discrete): 222
+# images/install.img: 1372766208 bytes, sha256 4bdc1fbb232c70ed361d699a7e16e6076d3b219a0a683e7eb4adbbecaffb2fed
+      MediaTek Wi-Fi drivers: mt7921e mt7921s mt7921u mt7925e mt7925u
+PASS  install.img: firmware files for amdgpu: 593
+PASS  install.img: firmware files for radeon: 148
+PASS  install.img: firmware files for i915: 124
+PASS  install.img: firmware files for xe: 14
+PASS  install.img: firmware files for nvidia (discrete): 224
+PASS  install.img: firmware files for mediatek Wi-Fi: 4
+PASS  install.img: package amd-gpu-firmware: 20261124-1.fc45
+PASS  install.img: package intel-gpu-firmware: 20261124-1.fc45
+PASS  install.img: package mt7xxx-firmware: 20261124-1.fc45
+PASS  install.img: package nvidia-gpu-firmware: 20261124-1.fc45
+RESULT: PASS, the installer has the graphics firmware of AMD, Intel and NVIDIA cards and MediaTek's Wi-Fi firmware
+== installer-firmware-iso-unattended.txt
+# images/pxeboot/initrd.img: 269867276 bytes, sha256 cb09dc03afba0a4fea3b057331400f25ee7f333180f6b22556c42ce3a01e583d
+      MediaTek Wi-Fi drivers: mt7921s
+PASS  initrd: firmware files for amdgpu: 558
+PASS  initrd: firmware files for radeon: 148
+PASS  initrd: firmware files for i915: 46
+PASS  initrd: firmware files for xe: 10
+PASS  initrd: firmware files for nvidia (discrete): 222
+# images/install.img: 1372766208 bytes, sha256 d863a591a85012ea609d59e390927df153cf695ae4f1e46bd118a01762dc3606
+      MediaTek Wi-Fi drivers: mt7921e mt7921s mt7921u mt7925e mt7925u
+PASS  install.img: firmware files for amdgpu: 593
+PASS  install.img: firmware files for radeon: 148
+PASS  install.img: firmware files for i915: 124
+PASS  install.img: firmware files for xe: 14
+PASS  install.img: firmware files for nvidia (discrete): 224
+PASS  install.img: firmware files for mediatek Wi-Fi: 4
+PASS  install.img: package amd-gpu-firmware: 20261124-1.fc45
+PASS  install.img: package intel-gpu-firmware: 20261124-1.fc45
+PASS  install.img: package mt7xxx-firmware: 20261124-1.fc45
+PASS  install.img: package nvidia-gpu-firmware: 20261124-1.fc45
+RESULT: PASS, the installer has the graphics firmware of AMD, Intel and NVIDIA cards and MediaTek's Wi-Fi firmware
+== tgos-45.20261207-tgos.0.1.8-x86_64-LAB-unattended.iso
+4 files under lib/firmware/mediatek/ in the initrd
+usr/lib/firmware/mediatek/WIFI_MT7902_patch_mcu_1_1_hdr.bin.xz
+usr/lib/firmware/mediatek/WIFI_MT7961_patch_mcu_1_2_hdr.bin.xz
+usr/lib/firmware/mediatek/WIFI_RAM_CODE_MT7902_1.bin.xz
+usr/lib/firmware/mediatek/WIFI_RAM_CODE_MT7961_1.bin.xz
+== tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso
+4 files under lib/firmware/mediatek/ in the initrd
+usr/lib/firmware/mediatek/WIFI_MT7902_patch_mcu_1_1_hdr.bin.xz
+usr/lib/firmware/mediatek/WIFI_MT7961_patch_mcu_1_2_hdr.bin.xz
+usr/lib/firmware/mediatek/WIFI_RAM_CODE_MT7902_1.bin.xz
+usr/lib/firmware/mediatek/WIFI_RAM_CODE_MT7961_1.bin.xz
+
+=================== [19:38:13Z] 3. a VM install of the unattended ISO (tgos-iso)
+        signature: containerPolicy
+      version: 45.20261207-tgos.0.1.8
+      timestamp: 2026-12-15T00:00:00Z
+
+=================== [19:57:51Z] where the installed system gets its updates from
+TGOS: updates come from ghcr.io/mattgrass2001-bit/tgos:stable, signed
+Updated 13cc2eb114c7cee83e7d3f0bd5a6083db1105478e5d895f2032ab56aa0fe3851.0 to pull from ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable
+update source: ghcr.io/mattgrass2001-bit/tgos:stable | transport: registry | signature: containerPolicy | installed image: sha256:fb26cd810c1ed52427d4144d0c4efa28f370d1b197c63e5faeae0538ac3ba1ed
+{"ghcr.io/mattgrass2001-bit": [{"type": "sigstoreSigned", "keyPaths": ["/etc/pki/containers/tgos-updates.pub", "/etc/pki/containers/tgos-updates-backup.pub"], "signedIdentity": {"type": "matchRepository"}}]}
+
+=================== [19:57:52Z] status + remote attestation of the installed system
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import json,sys; print(json.load(sys.stdin)["public_key"])
+                           ~~~~~~~~~^^^^^^^^^^^
+  File "/usr/lib64/python3.15/json/__init__.py", line 306, in load
+    return loads(fp.read(),
+        cls=cls, object_hook=object_hook,
+        parse_float=parse_float, parse_int=parse_int,
+        parse_constant=parse_constant, object_pairs_hook=object_pairs_hook,
+        array_hook=array_hook, **kw)
+  File "/usr/lib64/python3.15/json/__init__.py", line 371, in loads
+    return _default_decoder.decode(s)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^
+  File "/usr/lib64/python3.15/json/decoder.py", line 358, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.15/json/decoder.py", line 376, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import json,sys; d=json.load(open(sys.argv[1])); v=d.get("verdict"); print("tgos status verdict:", v.get("state") if isinstance(v,dict) else v)
+                                 ~~~~^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/srv/tgos-lab/work/e270-evidence/install/tgos-iso-status.json'
+[lab 19:57:54] tgos-iso stopped
+##### e270 done 19:57:54

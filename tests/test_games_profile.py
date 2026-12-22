@@ -27,16 +27,30 @@ def test_the_eac_profile_is_the_verdict():
     assert real_games()["profiles"]["eac-linux-v2"]["checks"] == list(VERDICT_CHECKS)
 
 
+def current_status() -> dict:
+    """The 0.1.2 status as a tgos with K-10 (E-211, D-106) writes it: the same boot, plus K-10's result."""
+    st = copy.deepcopy(status("tgos-0.1.2-protected"))
+    st["checks"].append({"id": "K-10", "title": "Kernel and initrd of a published TGOS release", "status": "pass",
+                         "basis": "measured", "detail": "", "remediation": ""})
+    st["verdict"]["counted_checks"] = list(VERDICT_CHECKS)
+    return st
+
+
 def test_an_honest_protected_boot_satisfies_the_profile():
-    st = status("tgos-0.1.2-protected")
-    m = make(st, gm=real_games())
+    m = make(current_status(), gm=real_games())
     g = game(m, "fortnite").platform
     assert m.verdict.state == "met_on_virtual_tpm" and g.state == "satisfied" and g.status == "warn" and g.warnings == ["TPM-1"], g
 
 
-@pytest.mark.parametrize("failing", ["K-6", "PM-2"])
+def test_a_status_without_k10_does_not_satisfy_the_profile():
+    """A status written before K-10 existed (E-211) proves nothing about the boot files: not evaluated, never satisfied."""
+    g = game(make(status("tgos-0.1.2-protected"), gm=real_games()), "fortnite").platform
+    assert g.state == "not_evaluated" and g.missing == ["K-10"], g
+
+
+@pytest.mark.parametrize("failing", ["K-6", "PM-2", "K-10"])
 def test_the_games_page_agrees_with_the_verdict(failing):
-    st = copy.deepcopy(status("tgos-0.1.2-protected"))
+    st = current_status()
     next(c for c in st["checks"] if c["id"] == failing)["status"] = "fail"
     g = game(make(st, gm=real_games()), "fortnite").platform
     assert g.state == "not_satisfied" and g.failing == [failing], g
@@ -45,11 +59,11 @@ def test_the_games_page_agrees_with_the_verdict(failing):
 def test_a_huge_signed_time_does_not_stop_the_dashboard():
     """Only the pinned verifier key can sign such a result, but a display that does not load helps nobody."""
     st = with_lifetime(status("dash-fc45-protected-attested"))
-    assert make(st, cfg=pinned_test_key()).attestation.issued_at
+    assert make(st, source="helper", cfg=pinned_test_key()).attestation.issued_at
     signed = st["last_attestation"]
     signed["result"]["issued_at"] = 10 ** 400
     signed["signature"] = base64.b64encode(TEST_KEY.sign(canonical(signed["result"]))).decode()
-    att = make(st, cfg=pinned_test_key()).attestation
+    att = make(st, source="helper", cfg=pinned_test_key()).attestation
     assert att.issued_at is None and not att.current
 
 

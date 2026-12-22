@@ -1,0 +1,52 @@
+{
+ "repo": "mattgrass2001-bit/tgos",
+ "digest": "sha256:f02beaea5abbe18fb79657f3aa23b8f1a8ecaf6edfc7a9f42f4219ee3829ae73",
+ "layers_total": 258,
+ "layers": [
+  {
+   "label": "chunkah rpm/kernel-core",
+   "digest": "sha256:1ffe5ff755e9a9a0c6db6870e85d8e3e457930d136abaca6e2311412dbf9c6fe",
+   "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+   "digest_ok": true
+  },
+  {
+   "label": "chunkah rpm/kernel-headers",
+   "digest": "sha256:fd0c1089ab0ad8feb7e136307da4bbfdf85b0f5185283aca716441c804bfd86a",
+   "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+   "digest_ok": true
+  },
+  {
+   "label": "chunkah rpm/kernel",
+   "digest": "sha256:23d6a3ec54c694c5324c677bdfe701b912a4ee5529dd80856a8d33315397591a",
+   "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+   "digest_ok": true
+  },
+  {
+   "label": "chunkah rpm/7zip rpm/aardvark-dns rpm/apr-util rpm/fonts-rpm-macros rpm/freeglut rpm/gzip rpm/hyphen",
+   "digest": "sha256:e8558860bb22bc5ff3f2f65cdde53ae8e502f10a7432d669f3f6569bf35d03c8",
+   "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+   "digest_ok": true
+  },
+  {
+   "label": "chunkah bigfiles/initramfs.img",
+   "digest": "sha256:52c2950048ff4dacc9cd947ce6cee914901774f6a0ae028484cc719068ecb07b",
+   "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+   "digest_ok": true
+  }
+ ],
+ "files": [
+  {
+   "path": "usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/vmlinuz",
+   "type": "file",
+   "size": 19680272,
+   "sha256": "bdf8e89daa152f482a73aadff4878cf89fe05e6ceab6716de732fe0fe7381562",
+   "authenticode_sha256": "b063c38eeef0b2810fa029ae1002f33c88eee5c9763e0e4e722efeaa3532b3e2"
+  },
+  {
+   "path": "usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img",
+   "type": "file",
+   "size": 266771319,
+   "sha256": "25cacde12b1dd17406dd8765d910ce4db7485e4c606f6a37d937d1506b2f3553"
+  }
+ ]
+}

@@ -1,0 +1,333 @@
+KI-82 with tearing, the gentle test: vramgentle.py (a balloon that only holds the card's memory) with kernel traces. 2026-12-22, kernel 7.3.6-ogc4.1.fc45.x86_64.
+Settings: PLAN=gentle GENTLE_ARGS='' BURST=3 TRACE_KIB=16384 BO_SIZE=33423360 TRACE_BO_SIZE=0 THROUGH_MIB=96
+End: the gentle test raised an alarm in main (05-vsync-B: one program in app.slice lost memory of the card while it still ran (it held 368 MiB, now 352))
+The balloon's slice: tgosvramtest.slice was not there when the programs of the test had ended
+
+raw/ is NOT for publication before somebody has looked at it: the kernel traces (trace.txt.xz), the kernel's log lines (atomic-debug.txt.xz), the kernel's
+lists of buffers (gem-info-*.txt) and the lists of programs (before.txt, after.txt, programs-*.txt) name programs that ran on this PC. publish/ is a copy
+of everything else with the account's name, the PC's name and home folders taken out. In the analyses other programs are 'task N'; their names are in raw/task-names.txt only.
+
+Buffers of 11010048 bytes (the size of Mesa's vertex-attribute rings here) that have no place: before 8, after 9. More after than before: such rings of idle programs were thrown away; they are made again at the program's next drawing.
+KWin: pids before '4401', after '4401'. Xwayland: pids before '4634', after '4634'.
+The kernel's debug value (drm.debug) before: could not be read; after: could not be read
+Lines in the journal from the first step to the last (counted, not kept): {"pin_failed": 0, "commands_refused": 0, "commit_failed": 2, "xwayland_ended": 0, "commit_invalid": 0, "commit_nomem": 0}
+vramfull.py check before:
+  {
+   "region": "drm/0000:03:00.0/vram",
+   "capacity": 17095983104,
+   "session.slice dmem.low": 0,
+   "app.slice dmem.low": 17095983104,
+   "vram": 1153056768,
+   "gtt": 2225233920,
+   "session": 704712704,
+   "kwin": 463245312,
+   "app": 388427776,
+   "load": null
+  }
+  A run could start.
+vramfull.py check after:
+  {
+   "region": "drm/0000:03:00.0/vram",
+   "capacity": 17095983104,
+   "session.slice dmem.low": 0,
+   "app.slice dmem.low": 17095983104,
+   "vram": 856100864,
+   "gtt": 2497724416,
+   "session": 420519936,
+   "kwin": 179052544,
+   "app": 375664640,
+   "load": null
+  }
+  A run could start.
+The programs that had buffers of the card's driver before the first run, by number (their names are in raw/ only), and whether each still ran after the last:
+  program 1: 153 buffers, 459 MiB on the card, 1381 MiB elsewhere
+  program 2: 113 buffers, 263 MiB on the card, 282 MiB elsewhere
+  program 3: 26 buffers, 267 MiB on the card, 80 MiB elsewhere
+  program 4: 46 buffers, 0 MiB on the card, 83 MiB elsewhere
+  program 5: 35 buffers, 0 MiB on the card, 76 MiB elsewhere
+  program 6: 15 buffers, 0 MiB on the card, 35 MiB elsewhere
+  program 7: 51 buffers, 0 MiB on the card, 141 MiB elsewhere
+  program 8: 54 buffers, 0 MiB on the card, 115 MiB elsewhere
+  program 9: 70 buffers, 370 MiB on the card, 65 MiB elsewhere
+  9 programs hold buffers of the card's driver; 4 of them hold memory on the card.
+  program 1: pid-unchanged yes
+  program 2: pid-unchanged yes
+  program 3: pid-unchanged yes
+  program 4: pid-unchanged yes
+  program 5: pid-unchanged yes
+  program 6: pid-unchanged yes
+  program 7: pid-unchanged yes
+  program 8: pid-unchanged yes
+  program 9: pid-unchanged yes
+  All 9 programs that held buffers before the test still ran afterwards with the same process id.
+  0 programs hold buffers now that held none before.
+
+======================================================================== idle
+kernel trace of idle: tracer: function_graph; all CPUs: entries=52 overrun=0 dropped_events=0
+the compositor's buffers during idle (gemwatch/idle.csv): # end: the stop file is there; 4 samples in 0.974 s; 0 readings failed
+trace.txt.xz: function_graph, with return values, 54 lines, 71121.639278 to 71122.246336 s (0.607 s)
+lost events per CPU: none; lines not understood: 0; calls without their end: 0; ends without their begin: 0
+
+drm_mode_atomic_ioctl: 4 calls
+  task     the driver's check  prepare_planes  result  calls
+  DP-5     0                   yes             0       2
+  kwin_wa  0                   no              0       2
+  with a picture-sized buffer known to be off the card when the call began: 0 of the refused ones (-22), 0 of the others
+
+amdgpu_dm_atomic_check: 4 calls
+  task     result  calls
+  DP-5     0       2
+  kwin_wa  0       2
+
+amdgpu_dm_plane_helper_prepare_fb: 2 calls; results {'0': 2}
+  duration: 2 values, min 2.715 median 2.72 p99 2.725 max 2.725 us
+  ttm_bo_evict calls below one call (number: calls): {'0': 2}
+  the most: 0 at 71121.642145 s by DP-5, result 0, 2.715 us
+
+the other functions:
+  function                          calls  below the ioctl  results
+  amdgpu_bo_pin                     2      2                {'0': 2}
+  drm_atomic_helper_prepare_planes  2      2                {'0': 2}
+  ttm_bo_validate                   2      2                {'0': 2}
+
+amdgpu_bo_move of buffers of 33423360 bytes: 0 events (0 of other sizes left out)
+
+refused checks, tests and commits together (-22): 0; 0 came after a move off the card
+  seconds since the last such move: none
+
+amdgpu_dm_atomic_check_finish: 4 events; results {'0': 4}
+  task     result  events
+  DP-5     0       2
+  kwin_wa  0       2
+
+======== per turn (each turn's begin and end are its result.json's, on CLOCK_MONOTONIC, the clock of the trace)
+
+the whole trace: 71121.639 to 71122.246 s
+  checks of the driver (amdgpu_dm_atomic_check_finish): 0 ended with -22 (EINVAL), 0 with -12 (ENOMEM); 0: 4
+  the refused checks (-22) by task: none (tests and commits; about two are expected for each "Invalid argument" line of KWin)
+  the refused picture itself: 0 of 0 refused checks were tearing flips; their picture lay off the card in 0, ON the card in 0, not known in 0
+  tests and commits (drm_mode_atomic_ioctl) by result: {'0': 4}
+  moves of picture-sized buffers (33423360 bytes): 0 off the card, 0 back to it
+  moves of buffers of other sizes: 0; off the card: 0 (0 MiB)
+  first move of a picture-sized buffer off the card: none; first refused check: none
+  the compositor's picture-sized buffers (gemwatch.py, 2 samples in this turn): at the first sample {'GTT': 31, 'VRAM VISIBLE': 7}; 1 were seen pinned (on the screen) in this turn
+  refused checks (-22): 0 of 0 had at least one picture-sized buffer off the card (GTT, CPU or NONE) in the sample before; 0 had none (no counterexample: a picture can leave and return between two samples)
+  checks that passed (0): 4 of 4 had at least one picture-sized buffer off the card (GTT, CPU or NONE) in the sample before; 0 had none (no counterexample: a picture can leave and return between two samples)
+    0 had one off the card that was pinned earlier in this turn; 0 had one off the card that was on it at the turn's first sample
+    the sample before, 4 checks: pinned 1 VRAM VISIBLE; shown earlier in this turn: none; others: 31 GTT, 6 VRAM VISIBLE
+    the sample after, 2 checks: pinned 1 VRAM VISIBLE; shown earlier in this turn: none; others: 31 GTT, 6 VRAM VISIBLE
+    NOTE: picture-sized buffers were off the card at this turn's first sample already. "At least one off the card" is then true for every check and says nothing; look at the two narrower counts.
+
+Where a refused picture lay is known only for the checks counted as off or on the card in the line "the refused picture itself": the trace names a check's framebuffer, and its buffer only if a commit pinned the same framebuffer in the same turn and some pin in the trace brought that buffer back to the card. A buffer that never left the card is therefore counted as not known. The lines from gemwatch.py are coarser. It looks every quarter of a second, so a picture can leave the card, be refused and return between two samples: "had none" there does NOT mean that the refused picture lay on the card, and "at least one" does not mean that it was the refused one.
+
+======================================================================== main
+vramgentle.py report main:
+| turn | mode | arm | first sign | at MiB | "Invalid argument" commits | of them while the card was being squeezed | "Cannot allocate memory" commits | failed pins | refused submissions | most of the card in use, of (MiB) | saturated at MiB | torn pictures in squeeze_and_hold | longest standstill in squeeze_and_hold (s) | pictures per s: before, squeeze_and_hold, after | KWin's memory, start -> least (MiB) | alarm |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | tearing | A | none |  | 0 | 0 | 0 | 0 | 0 | 16280 of 16304 |  | 185 | 0.08 | 20.0, 19.95, 19.66 | 437 -> 88 |  |
+| 2 | tearing | B | none |  | 0 | 0 | 0 | 0 | 0 | 16275 of 16304 | 15466.0 | 81 | 0.054 | 20.0, 19.85, 19.95 | 170 -> 170 |  |
+| 3 | tearing | A | none |  | 0 | 0 | 0 | 0 | 0 | 16281 of 16304 |  | 148 | 0.071 | 20.0, 19.88, 20.0 | 170 -> 88 |  |
+| 4 | tearing | B | none |  | 0 | 0 | 0 | 0 | 0 | 16266 of 16304 | 15449.0 | 81 | 0.054 | 20.0, 19.86, 20.0 | 170 -> 170 |  |
+| 5 | vsync | A | none |  | 0 | 0 | 0 | 0 | 0 | 16282 of 16304 |  | 0 | 0.08 | 20.0, 19.9, 20.0 | 170 -> 76 |  |
+| 6 | vsync | B | none |  | 0 | 0 | 0 | 0 | 0 | 16275 of 16304 | 15435.0 | 0 | 0.054 | 20.0, 19.61, 19.66 | 170 -> 170 | one program in app.slice lost memory of the card while it still ran (it held 368 MiB, now 352) |
+
+No tearing:A turn has a result that counts, so this run says nothing about commits refused with "Invalid argument" while the desktop is unprotected.
+Every tearing:B and vsync turn that counts (4) had none.
+
+Notes: turn 1 (tearing:A) is not counted below: NOT REACHED: the balloon came to its last level while the desktop still had memory on the card, so KWin's pictures may never have left it. That is not "no refusal"; turn 3 (tearing:A) is not counted below: NOT REACHED: the balloon came to its last level while the desktop still had memory on the card, so KWin's pictures may never have left it. That is not "no refusal"; turn 6 ended with an ALARM (one program in app.slice lost memory of the card while it still ran (it held 368 MiB, now 352)), and the run ended with it.
+
+kernel trace of main: tracer: function_graph; all CPUs: entries=118835 overrun=0 dropped_events=0
+the compositor's buffers during main (gemwatch/main.csv): # end: the stop file is there; 498 samples in 124.332 s; 0 readings failed
+trace.txt.xz: function_graph, with return values, 118050 lines, 71146.434920 to 71270.493608 s (124.059 s)
+lost events per CPU: none; lines not understood: 0; calls without their end: 0; ends without their begin: 0
+
+drm_mode_atomic_ioctl: 8001 calls
+  task     the driver's check  prepare_planes  result  calls
+  DP-5     0                   no              -16     2
+  DP-5     0                   yes             0       3934
+  kwin_wa  0                   no              0       4059
+  kwin_wa  not called          no              -22     6
+  with a picture-sized buffer known to be off the card when the call began: 5 of the refused ones (-22), 7014 of the others
+
+amdgpu_dm_atomic_check: 7995 calls
+  task     result  calls
+  DP-5     0       3936
+  kwin_wa  0       4059
+
+amdgpu_dm_plane_helper_prepare_fb: 6538 calls; results {'0': 6538}
+  duration: 6538 values, min 0.043 median 0.825 p99 5.322 max 43673.1 us
+  ttm_bo_evict calls below one call (number: calls): {'0': 6523, '2': 9, '8': 3, '130': 1, '131': 2}
+  the most: 131 at 71245.841975 s by DP-5, result 0, 13824.41 us
+
+the other functions:
+  function                          calls  below the ioctl  results
+  amdgpu_bo_pin                     3946   3946             {'0': 3946}
+  amdgpu_vram_mgr_new               484    464              {'-28': 449, '0': 35}
+  drm_atomic_helper_prepare_planes  3934   3934             {'0': 3934}
+  ttm_bo_evict                      434    434              {'0': 434}
+  ttm_bo_evict_alloc                30     30               {'-16': 15, '0': 15}
+  ttm_bo_validate                   4003   3946             {'0': 4003}
+
+amdgpu_bo_move of buffers of 33423360 bytes: 50 events (5228 of other sizes left out)
+  task     from -> to   inside prepare_fb  events
+  DP-5     gtt -> vram  yes                15
+  DP-5     vram -> gtt  yes                14
+  kwin_wa  gtt -> vram  no                 6
+  kwin_wa  vram -> gtt  no                 5
+  python3  vram -> gtt  no                 7
+  task 3   gtt -> vram  no                 3
+  off the card (vram -> gtt or system): 26; 17 of them had no refused check (-22) after them
+  seconds from such a move to the next refused check: 9 values, min 12.568645 median 13.738479 p99 17.363165 max 17.363165 s
+
+refused checks, tests and commits together (-22): 6; 5 came after a move off the card
+  seconds since the last such move: 5 values, min 12.568645 median 13.340488 p99 32.750386 max 32.750386 s
+
+amdgpu_dm_atomic_check_finish: 7995 events; results {'0': 7995}
+  task     result  events
+  DP-5     0       3936
+  kwin_wa  0       4059
+
+======== per turn (each turn's begin and end are its result.json's, on CLOCK_MONOTONIC, the clock of the trace)
+
+00-tearing-A: 71146.400 to 71166.747 s; first sign: none; alarm: none
+  checks of the driver (amdgpu_dm_atomic_check_finish): 0 ended with -22 (EINVAL), 0 with -12 (ENOMEM); 0: 1761
+  the refused checks (-22) by task: none (tests and commits; about two are expected for each "Invalid argument" line of KWin)
+  the refused picture itself: 0 of 0 refused checks were tearing flips; their picture lay off the card in 0, ON the card in 0, not known in 0
+  tests and commits (drm_mode_atomic_ioctl) by result: {'-22': 1, '0': 1761}
+  moves of picture-sized buffers (33423360 bytes): 6 off the card, 3 back to it
+    DP-5: gtt -> vram, 1
+    kwin_wa: gtt -> vram, 2
+    kwin_wa: vram -> gtt, 1
+    python3: vram -> gtt, 5
+  moves of buffers of other sizes: 1060; off the card: 260 (417 MiB)
+  first move of a picture-sized buffer off the card: 71154.480927; first refused check: none
+  the compositor's picture-sized buffers (gemwatch.py, 81 samples in this turn): at the first sample {'GTT': 31, 'VRAM VISIBLE': 7}; 2 were seen pinned (on the screen) in this turn
+  refused checks (-22): 0 of 0 had at least one picture-sized buffer off the card (GTT, CPU or NONE) in the sample before; 0 had none (no counterexample: a picture can leave and return between two samples)
+  checks that passed (0): 1761 of 1761 had at least one picture-sized buffer off the card (GTT, CPU or NONE) in the sample before; 0 had none (no counterexample: a picture can leave and return between two samples)
+    0 had one off the card that was pinned earlier in this turn; 776 had one off the card that was on it at the turn's first sample
+    the sample before, 661 checks: pinned 1 VRAM VISIBLE; shown earlier in this turn: none; others: 31 GTT, 6 VRAM VISIBLE
+    the sample before, 602 checks: pinned 1 VRAM VISIBLE; shown earlier in this turn: 1 VRAM VISIBLE; others: 36 GTT
+    the sample before, 311 checks: pinned 1 VRAM VISIBLE; shown earlier in this turn: 1 VRAM VISIBLE; others: 31 GTT, 5 VRAM VISIBLE
+    the sample before, 76 checks: pinned 1 VRAM VISIBLE; shown earlier in this turn: 1 VRAM VISIBLE; others: 33 GTT, 3 VRAM VISIBLE
+    the sample after, 651 checks: pinned 1 VRAM VISIBLE; shown earlier in this turn: none; others: 31 GTT, 6 VRAM VISIBLE
+    the sample after, 602 checks: pinned 1 VRAM VISIBLE; shown earlier in this turn: 1 VRAM VISIBLE; others: 36 GTT
+    the sample after, 315 checks: pinned 1 VRAM VISIBLE; shown earlier in this turn: 1 VRAM VISIBLE; others: 31 GTT, 5 VRAM VISIBLE
+    the sample after, 74 checks: pinned 1 VRAM VISIBLE; shown earlier in this turn: 1 VRAM VISIBLE; others: 33 GTT, 3 VRAM VISIBLE
+    NOTE: picture-sized buffers were off the card at this turn's first sample already. "At least one off the card" is then true for every check and says nothing; look at the two narrower counts.
+
+01-tearing-B: 71171.805 to 71186.914 s; first sign: none; alarm: none
+  checks of the driver (amdgpu_dm_atomic_check_finish): 0 ended with -22 (EINVAL), 0 with -12 (ENOMEM); 0: 1008
+  the refused checks (-22) by task: none (tests and commits; about two are expected for each "Invalid argument" line of KWin)
+  the refused picture itself: 0 of 0 refused checks were tearing flips; their picture lay off the card in 0, ON the card in 0, not known in 0
+  tests and commits (drm_mode_atomic_ioctl) by result: {'-22': 2, '0': 1008}
+  moves of picture-sized buffers (33423360 bytes): 0 off the card, 0 back to it
+  moves of buffers of other sizes: 621; off the card: 0 (0 MiB)
+  first move of a picture-sized buffer off the card: none; first refused check: none
+  the compositor's picture-sized buffers (gemwatch.py, 61 samples in this turn): at the first sample {'GTT': 33, 'VRAM VISIBLE': 5}; 2 were seen pinned (on the screen) in this turn
+  refused checks (-22): 0 of 0 had at least one picture-sized buffer off the card (GTT, CPU or NONE) in the sample before; 0 had none (no counterexample: a picture can leave and return between two samples)
+  checks that passed (0): 1008 of 1008 had at least one picture-sized buffer off the card (GTT, CPU or NONE) in the sample before; 0 had none (no counterexample: a picture can leave and return between two samples)
+    0 had one off the card that was pinned earlier in this turn; 0 had one off the card that was on it at the turn's first sample
+    the sample before, 621 checks: pinned 1 VRAM VISIBLE; shown earlier in this turn: 1 VRAM VISIBLE; others: 33 GTT, 3 VRAM VISIBLE
+    the sample before, 374 checks: pinned 1 VRAM VISIBLE; shown earlier in this turn: none; others: 33 GTT, 4 VRAM VISIBLE
+    the sample before, 13 checks: pinned 2 VRAM VISIBLE; shown earlier in this turn: none; others: 33 GTT, 3 VRAM VISIBLE
+    the sample after, 627 checks: pinned 1 VRAM VISIBLE; shown earlier in this turn: 1 VRAM VISIBLE; others: 33 GTT, 3 VRAM VISIBLE
+    the sample after, 372 checks: pinned 1 VRAM VISIBLE; shown earlier in this turn: none; others: 33 GTT, 4 VRAM VISIBLE
+    the sample after, 9 checks: pinned 2 VRAM VISIBLE; shown earlier in this turn: none; others: 33 GTT, 3 VRAM VISIBLE
+    NOTE: picture-sized buffers were off the card at this turn's first sample already. "At least one off the card" is then true for every check and says nothing; look at the two narrower counts.
+
+02-tearing-A: 71191.965 to 71210.245 s; first sign: none; alarm: none
+  checks of the driver (amdgpu_dm_atomic_check_finish): 0 ended with -22 (EINVAL), 0 with -12 (ENOMEM); 0: 1159
+  the refused checks (-22) by task: none (tests and commits; about two are expected for each "Invalid argument" line of KWin)
+  the refused picture itself: 0 of 0 refused checks were tearing flips; their picture lay off the card in 0, ON the card in 0, not known in 0
+  tests and commits (drm_mode_atomic_ioctl) by result: {'-16': 2, '-22': 1, '0': 1157}
+  moves of picture-sized buffers (33423360 bytes): 3 off the card, 2 back to it
+    kwin_wa: gtt -> vram, 2
+    kwin_wa: vram -> gtt, 2
+    python3: vram -> gtt, 1
+  moves of buffers of other sizes: 787; off the card: 98 (208 MiB)
+  first move of a picture-sized buffer off the card: 71199.88861; first refused check: none
+  the compositor's picture-sized buffers (gemwatch.py, 73 samples in this turn): at the first sample {'GTT': 33, 'VRAM VISIBLE': 5}; 3 were seen pinned (on the screen) in this turn
+  refused checks (-22): 0 of 0 had at least one picture-sized buffer off the card (GTT, CPU or NONE) in the sample before; 0 had none (no counterexample: a picture can leave and return between two samples)
+  checks that passed (0): 1159 of 1159 had at least one picture-sized buffer off the card (GTT, CPU or NONE) in the sample before; 0 had none (no counterexample: a picture can leave and return between two samples)
+    359 had one off the card that was pinned earlier in this turn; 447 had one off the card that was on it at the turn's first sample
+    the sample before, 376 checks: pinned 1 VRAM VISIBLE; shown earlier in this turn: none; others: 33 GTT, 4 VRAM VISIBLE
+    the sample before, 359 checks: pinned 1 VRAM VISIBLE; shown earlier in this turn: 1 GTT, 1 VRAM VISIBLE; others: 35 GTT
+    the sample before, 314 checks: pinned 1 VRAM VISIBLE; shown earlier in this turn: 2 VRAM VISIBLE; others: 33 GTT, 2 VRAM VISIBLE
+    the sample before, 66 checks: pinned 1 VRAM VISIBLE; shown earlier in this turn: 2 VRAM VISIBLE; others: 34 GTT, 1 VRAM VISIBLE
+    the sample after, 358 checks: pinned 1 VRAM VISIBLE; shown earlier in this turn: 1 GTT, 1 VRAM VISIBLE; others: 35 GTT
+    the sample after, 314 checks: pinned 1 VRAM VISIBLE; shown earlier in this turn: 2 VRAM VISIBLE; others: 33 GTT, 2 VRAM VISIBLE
+    the sample after, 285 checks: pinned 1 VRAM VISIBLE; shown earlier in this turn: 1 VRAM VISIBLE; others: 33 GTT, 3 VRAM VISIBLE
+    the sample after, 103 checks: pinned 1 VRAM VISIBLE; shown earlier in this turn: none; others: 33 GTT, 4 VRAM VISIBLE
+    NOTE: picture-sized buffers were off the card at this turn's first sample already. "At least one off the card" is then true for every check and says nothing; look at the two narrower counts.
+
+03-tearing-B: 71215.303 to 71230.151 s; first sign: none; alarm: none
+  checks of the driver (amdgpu_dm_atomic_check_finish): 0 ended with -22 (EINVAL), 0 with -12 (ENOMEM); 0: 1396
+  the refused checks (-22) by task: none (tests and commits; about two are expected for each "Invalid argument" line of KWin)
+  the refused picture itself: 0 of 0 refused checks were tearing flips; their picture lay off the card in 0, ON the card in 0, not known in 0
+  tests and commits (drm_mode_atomic_ioctl) by result: {'-22': 2, '0': 1396}
+  moves of picture-sized buffers (33423360 bytes): 0 off the card, 0 back to it
+  moves of buffers of other sizes: 618; off the card: 0 (0 MiB)
+  first move of a picture-sized buffer off the card: none; first refused check: none
+  the compositor's picture-sized buffers (gemwatch.py, 60 samples in this turn): at the first sample {'GTT': 33, 'VRAM VISIBLE': 5}; 2 were seen pinned (on the screen) in this turn
+  refused checks (-22): 0 of 0 had at least one picture-sized buffer off the card (GTT, CPU or NONE) in the sample before; 0 had none (no counterexample: a picture can leave and return between two samples)
+  checks that passed (0): 1396 of 1396 had at least one picture-sized buffer off the card (GTT, CPU or NONE) in the sample before; 0 had none (no counterexample: a picture can leave and return between two samples)
+    0 had one off the card that was pinned earlier in this turn; 0 had one off the card that was on it at the turn's first sample
+    the sample before, 738 checks: pinned 1 VRAM VISIBLE; shown earlier in this turn: none; others: 33 GTT, 4 VRAM VISIBLE
+    the sample before, 648 checks: pinned 1 VRAM VISIBLE; shown earlier in this turn: 1 VRAM VISIBLE; others: 33 GTT, 3 VRAM VISIBLE
+    the sample before, 10 checks: pinned 2 VRAM VISIBLE; shown earlier in this turn: none; others: 33 GTT, 3 VRAM VISIBLE
+    the sample after, 1367 checks: pinned 1 VRAM VISIBLE; shown earlier in this turn: 1 VRAM VISIBLE; others: 33 GTT, 3 VRAM VISIBLE
+    the sample after, 18 checks: pinned 1 VRAM VISIBLE; shown earlier in this turn: none; others: 33 GTT, 4 VRAM VISIBLE
+    the sample after, 11 checks: pinned 2 VRAM VISIBLE; shown earlier in this turn: none; others: 33 GTT, 3 VRAM VISIBLE
+    NOTE: picture-sized buffers were off the card at this turn's first sample already. "At least one off the card" is then true for every check and says nothing; look at the two narrower counts.
+
+04-vsync-A: 71235.209 to 71253.388 s; first sign: none; alarm: none
+  checks of the driver (amdgpu_dm_atomic_check_finish): 0 ended with -22 (EINVAL), 0 with -12 (ENOMEM); 0: 925
+  the refused checks (-22) by task: none (tests and commits; about two are expected for each "Invalid argument" line of KWin)
+  the refused picture itself: 0 of 0 refused checks were tearing flips; their picture lay off the card in 0, ON the card in 0, not known in 0
+  tests and commits (drm_mode_atomic_ioctl) by result: {'0': 925}
+  moves of picture-sized buffers (33423360 bytes): 17 off the card, 16 back to it
+    DP-5: gtt -> vram, 14
+    DP-5: vram -> gtt, 14
+    kwin_wa: gtt -> vram, 2
+    kwin_wa: vram -> gtt, 2
+    python3: vram -> gtt, 1
+  moves of buffers of other sizes: 1269; off the card: 374 (271 MiB)
+  first move of a picture-sized buffer off the card: 71244.124436; first refused check: none
+  the compositor's picture-sized buffers (gemwatch.py, 73 samples in this turn): at the first sample {'GTT': 33, 'VRAM VISIBLE': 5}; 3 were seen pinned (on the screen) in this turn
+  refused checks (-22): 0 of 0 had at least one picture-sized buffer off the card (GTT, CPU or NONE) in the sample before; 0 had none (no counterexample: a picture can leave and return between two samples)
+  checks that passed (0): 925 of 925 had at least one picture-sized buffer off the card (GTT, CPU or NONE) in the sample before; 0 had none (no counterexample: a picture can leave and return between two samples)
+    350 had one off the card that was pinned earlier in this turn; 394 had one off the card that was on it at the turn's first sample
+    the sample before, 330 checks: pinned 1 VRAM VISIBLE; shown earlier in this turn: 1 GTT, 1 VRAM VISIBLE; others: 35 GTT
+    the sample before, 322 checks: pinned 1 VRAM VISIBLE; shown earlier in this turn: 2 VRAM VISIBLE; others: 33 GTT, 2 VRAM VISIBLE
+    the sample before, 175 checks: pinned 1 VRAM VISIBLE; shown earlier in this turn: none; others: 33 GTT, 4 VRAM VISIBLE
+    the sample before, 34 checks: pinned 1 VRAM VISIBLE; shown earlier in this turn: 1 VRAM VISIBLE; others: 33 GTT, 3 VRAM VISIBLE
+    the sample after, 332 checks: pinned 1 VRAM VISIBLE; shown earlier in this turn: 1 GTT, 1 VRAM VISIBLE; others: 35 GTT
+    the sample after, 324 checks: pinned 1 VRAM VISIBLE; shown earlier in this turn: 2 VRAM VISIBLE; others: 33 GTT, 2 VRAM VISIBLE
+    the sample after, 171 checks: pinned 1 VRAM VISIBLE; shown earlier in this turn: none; others: 33 GTT, 4 VRAM VISIBLE
+    the sample after, 32 checks: pinned 1 VRAM VISIBLE; shown earlier in this turn: 1 VRAM VISIBLE; others: 33 GTT, 3 VRAM VISIBLE
+    NOTE: picture-sized buffers were off the card at this turn's first sample already. "At least one off the card" is then true for every check and says nothing; look at the two narrower counts.
+
+05-vsync-B: 71258.447 to 71270.180 s; first sign: none; alarm: one program in app.slice lost memory of the card while it still ran (it held 368 MiB, now 352)
+  checks of the driver (amdgpu_dm_atomic_check_finish): 0 ended with -22 (EINVAL), 0 with -12 (ENOMEM); 0: 857
+  the refused checks (-22) by task: none (tests and commits; about two are expected for each "Invalid argument" line of KWin)
+  the refused picture itself: 0 of 0 refused checks were tearing flips; their picture lay off the card in 0, ON the card in 0, not known in 0
+  tests and commits (drm_mode_atomic_ioctl) by result: {'0': 857}
+  moves of picture-sized buffers (33423360 bytes): 0 off the card, 0 back to it
+  moves of buffers of other sizes: 579; off the card: 0 (0 MiB)
+  first move of a picture-sized buffer off the card: none; first refused check: none
+  the compositor's picture-sized buffers (gemwatch.py, 47 samples in this turn): at the first sample {'GTT': 33, 'VRAM VISIBLE': 5}; 3 were seen pinned (on the screen) in this turn
+  refused checks (-22): 0 of 0 had at least one picture-sized buffer off the card (GTT, CPU or NONE) in the sample before; 0 had none (no counterexample: a picture can leave and return between two samples)
+  checks that passed (0): 857 of 857 had at least one picture-sized buffer off the card (GTT, CPU or NONE) in the sample before; 0 had none (no counterexample: a picture can leave and return between two samples)
+    0 had one off the card that was pinned earlier in this turn; 0 had one off the card that was on it at the turn's first sample
+    the sample before, 605 checks: pinned 1 VRAM VISIBLE; shown earlier in this turn: 2 VRAM VISIBLE; others: 33 GTT, 2 VRAM VISIBLE
+    the sample before, 186 checks: pinned 1 VRAM VISIBLE; shown earlier in this turn: none; others: 33 GTT, 4 VRAM VISIBLE
+    the sample before, 66 checks: pinned 1 VRAM VISIBLE; shown earlier in this turn: 1 VRAM VISIBLE; others: 33 GTT, 3 VRAM VISIBLE
+    the sample after, 610 checks: pinned 1 VRAM VISIBLE; shown earlier in this turn: 2 VRAM VISIBLE; others: 33 GTT, 2 VRAM VISIBLE
+    the sample after, 176 checks: pinned 1 VRAM VISIBLE; shown earlier in this turn: none; others: 33 GTT, 4 VRAM VISIBLE
+    the sample after, 64 checks: pinned 1 VRAM VISIBLE; shown earlier in this turn: 1 VRAM VISIBLE; others: 33 GTT, 3 VRAM VISIBLE
+    the sample after, 7 checks: pinned 2 VRAM VISIBLE; shown earlier in this turn: none; others: 33 GTT, 3 VRAM VISIBLE
+    NOTE: picture-sized buffers were off the card at this turn's first sample already. "At least one off the card" is then true for every check and says nothing; look at the two narrower counts.
+
+Where a refused picture lay is known only for the checks counted as off or on the card in the line "the refused picture itself": the trace names a check's framebuffer, and its buffer only if a commit pinned the same framebuffer in the same turn and some pin in the trace brought that buffer back to the card. A buffer that never left the card is therefore counted as not known. The lines from gemwatch.py are coarser. It looks every quarter of a second, so a picture can leave the card, be refused and return between two samples: "had none" there does NOT mean that the refused picture lay on the card, and "at least one" does not mean that it was the refused one.
+
+publish/: home folders, the account's name and the PC's name were replaced by ~, <user> and <host>; no file has them any more. Held back, because a name was left inside a longer word: SUMMARY.txt, idle/trace-setup.txt, log.txt, main/00-tearing-A/balloon.csv, main/01-tearing-B/balloon.csv, main/02-tearing-A/balloon.csv, main/03-tearing-B/balloon.csv, main/04-vsync-A/balloon.csv, main/05-vsync-B/balloon.csv, main/trace-setup.txt.

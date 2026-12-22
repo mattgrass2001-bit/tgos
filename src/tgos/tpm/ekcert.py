@@ -19,7 +19,7 @@ from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec, padding, rsa
 
-from .structures import PublicArea
+from .structures import ROCA_PROBLEM, PublicArea, rsa_key_has_roca_fingerprint
 
 # The library warns when a certificate's serial number is zero or negative, and says that a future release will raise an
 # exception instead. Real firmware and TPM vendors issue such certificates (E-064); nobody who reads `tgos status`, the
@@ -72,6 +72,22 @@ INTEL_ON_DIE_ANCHOR_KEYS = {
     "84b25305bf5f90c399d7f520ad81f451e09b0025d0292143e1388970f9651484": "OnDie CA Root Cert Signing",
     "c41d0c203022aa2f2758bd1eab527d6a64a99c7cb820f030649b276e753b72a8": "ODCA CA2 CSME Intermediate CA",
     "2fd3194de47380c8b45caf6fd0fb1ab34850d52950eb5f95de633eca2a9ee528": "ODCA CA2 OSSE Intermediate CA",
+}
+# KI-62 residual (E-210, D-105): a CA whose certificate carries DICE evidence is a DICE layer CA: an extension in TCG
+# DICE's arc 2.23.133.5.4 (TcbInfo .1, UEID .4, MultiTcbInfo .5 and the rest) or Open DICE's 1.3.6.1.4.1.11129.2.1.24,
+# or a key purpose in TCG DICE's arc (tcg-dice-kp, 2.23.133.5.4.100, for instance tcg-dice-kp-eca next to
+# anyExtendedKeyUsage; review RK-1). Its key belongs to the firmware layer it certifies, so whoever runs that layer can
+# sign a certificate with any profile. Such a CA issues EK certificates only if its EKU names tcg-kp-EKCertificate, or
+# in a chain that ends at one of Intel's own anchors (the On-Die CA above, Intel's DICE SubCA below). Below those every
+# DICE layer CA is trusted as Intel's, whatever Intel product it belongs to, as Intel's on-die PTT CA is (D-066).
+DICE_EXTENSION_ARC = "2.23.133.5.4."
+OID_OPEN_DICE = "1.3.6.1.4.1.11129.2.1.24"
+DICE_NAMES = {"2.23.133.5.4.1": "TcbInfo", "2.23.133.5.4.4": "UEID", "2.23.133.5.4.5": "MultiTcbInfo",
+              OID_OPEN_DICE: "Open DICE", "2.23.133.5.4.100.12": "tcg-dice-kp-eca"}
+# SHA-256 of the SubjectPublicKeyInfo of data/tpm-roots/physical/intel/Intel_DICE_SubCA_CAID343_1_001.cer. Not the DCP
+# DICE Global Root above it: that root certifies other DCP licensees too (tests/test_audit_ekcert.py, section KI-62).
+INTEL_DICE_ANCHOR_KEYS = {
+    "54b4e194a99ed4540171abe71e101c4797b99afbbba7dfd2ce1eb05f71f85dd1": "Intel DICE SubCA CAID:343_1",
 }
 OID_TPM_MANUFACTURER = x509.ObjectIdentifier("2.23.133.2.1")
 OID_TPM_MODEL = x509.ObjectIdentifier("2.23.133.2.2")
@@ -274,6 +290,96 @@ def find_pinned_index(path: Path, levels: int = 3) -> tuple[Path, dict[str, dict
     return None
 
 
+# --- Revocations (E-237, D-119) -------------------------------------------------------------------------------------
+# The trust set's revocation list (data/tpm-roots/revoked.json) holds the certificates that their issuers revoked, read
+# from the issuers' CRLs when the list was made (tools/tpm_roots.py add-crl checks each CRL's signature with a stored
+# CA's key). The verifier fetches nothing: the list is a snapshot, like the dbx list (D-078). It can only take trust
+# away. A certificate on an EK path counts as revoked only if an entry has its serial number AND the revoking issuer's
+# key verifies the certificate's own signature, so a match never depends on how a name is encoded, and an entry
+# cannot hit a certificate that another key issued. It covers what removing a CA from the trust set cannot: a copy of
+# that CA which the TPM sends in its own chain. A list that exists but cannot be read refuses every EK certificate.
+REVOCATIONS_NAME = "revoked.json"
+REVOCATIONS_FORMAT = "tgos-tpm-revocations/1"
+REVOCATIONS_MAX_BYTES = 4 * 1024 * 1024
+
+
+@dataclass
+class Revocations:
+    sources: list[str] = field(default_factory=list)
+    # serial -> [(issuer key, issuer name (DER, text) or None, entry)]; the name is None for a CRL whose issuer name is
+    # not the subject of the stored CA whose key signed it (then the key alone decides: fail closed, review RV37-1)
+    by_serial: dict[int, list[tuple[object, tuple[bytes, str] | None, dict]]] = field(default_factory=dict)
+    crls: int = 0
+    problems: list[str] = field(default_factory=list)
+
+    def count(self) -> int:
+        return sum(len(v) for v in self.by_serial.values())
+
+    def add_file(self, path: Path) -> None:
+        """Read one revocation list into this one. Any defect drops the whole file and records a problem: then every
+        EK certificate is refused (fail closed), never accepted because an entry could not be read."""
+        from base64 import b64decode
+        from cryptography.hazmat.primitives.serialization import load_der_public_key
+
+        self.sources.append(str(path))
+        try:
+            raw = Path(path).read_bytes()
+            if len(raw) > REVOCATIONS_MAX_BYTES:
+                raise ValueError(f"larger than {REVOCATIONS_MAX_BYTES} bytes")
+            doc = json.loads(raw.decode("utf-8"))
+            if not isinstance(doc, dict) or doc.get("format") != REVOCATIONS_FORMAT:
+                raise ValueError(f"not of format {REVOCATIONS_FORMAT}")
+            issuers, names, crls, revoked = doc.get("issuers"), doc.get("names"), doc.get("crls"), doc.get("revoked")
+            if not isinstance(issuers, dict) or not isinstance(names, dict) or not isinstance(crls, list) \
+                    or not isinstance(revoked, list):
+                raise ValueError("issuers and names must be objects, crls and revoked lists")
+            keys = {}
+            for digest, issuer in issuers.items():
+                spki = b64decode(issuer["spki"], validate=True)
+                if hashlib.sha256(spki).hexdigest() != digest:
+                    raise ValueError(f"the key of issuer {digest[:16]}... does not match its SHA-256")
+                key = load_der_public_key(spki)
+                if not isinstance(key, (rsa.RSAPublicKey, ec.EllipticCurvePublicKey)):   # review RV37-3
+                    raise ValueError(f"issuer {digest[:16]}... has a {type(key).__name__}, not an RSA or EC key")
+                keys[digest] = (key, str(issuer["name"]))
+            by_name = {}
+            for digest, name in names.items():
+                der = b64decode(name["der"], validate=True)
+                if hashlib.sha256(der).hexdigest() != digest:
+                    raise ValueError(f"issuer name {digest[:16]}... does not match its SHA-256")
+                by_name[digest] = (der, str(name["text"]))
+            found: dict[int, list] = {}
+            for e in revoked:
+                key, key_name = keys[e["issuer_key_sha256"]]
+                name = None if e["issuer_name_sha256"] is None else by_name[e["issuer_name_sha256"]]
+                serial = e["serial"]
+                if not isinstance(serial, str) or not serial.startswith(("0x", "-0x")):
+                    raise ValueError(f"serial {serial!r} is not a hex string with 0x")
+                found.setdefault(int(serial, 16), []).append(
+                    (key, name, {"issuer": name[1] if name else key_name, "date": str(e["date"]),
+                                 "reason": str(e["reason"]), "crl": str(e["crl"])}))
+        except Exception as exc:  # noqa: BLE001 - any defect, also RecursionError or an unknown key type (RV37-2)
+            self.problems.append(f"the trust set's revocation list {path} could not be read ({type(exc).__name__}: "
+                                 f"{str(exc)[:160]}), so no EK certificate is accepted until it is fixed (D-119)")
+            return
+        for serial, items in found.items():
+            self.by_serial.setdefault(serial, []).extend(items)
+        self.crls += len(crls)
+
+    def revoked(self, serial: int | None, signed_by, issuer_der: bytes, issuer_text: str | None = None) -> str:
+        """Why a certificate is revoked, or "": an entry with its serial number whose issuer key verifies its signature
+        (`signed_by(key)`) and, when the entry has an issuer name, whose name is the certificate's issuer (the same DER,
+        or the same name read as text). Two CAs can share one key under different names, each with its own serial
+        numbers and CRL (review RV37-1)."""
+        for key, name, e in self.by_serial.get(serial, ()) if serial is not None else ():
+            if name is not None and issuer_der != name[0] and (issuer_text is None or issuer_text != name[1]):
+                continue
+            if signed_by(key):
+                return (f"was revoked by its issuer {e['issuer']} on {e['date']} (reason: {e['reason']}; CRL {e['crl']}; "
+                        "in the trust set's revocation list, D-119)")
+        return ""
+
+
 @dataclass
 class LenientIntermediate:
     """A pinned CA certificate that strict parsers refuse, split by hand into its ORIGINAL signed TBS bytes and the
@@ -294,9 +400,11 @@ class LenientIntermediate:
     key_usage: frozenset[int] | None = None       # keyUsage bits set (5 = keyCertSign); None: no keyUsage extension
     unknown_critical: tuple[str, ...] = ()        # critical extensions not in KNOWN_CRITICAL_EXTENSIONS (audit EK-5)
     eku: tuple[str, ...] | None = None            # extendedKeyUsage purposes; None: no EKU extension (review RE-1)
+    dice: tuple[str, ...] = ()                    # DICE evidence extensions it carries (KI-62, D-105)
     pinned_as: str = ""              # path of the index entry that pins this file
     verified_by: TrustAnchor | None = None
     problem: str = ""
+    serial: int | None = None        # serialNumber, read from the signed TBS (revocation list, D-119)
 
     @property
     def subject(self) -> str:
@@ -347,6 +455,7 @@ def parse_lenient_intermediate(der: bytes, label: str) -> LenientIntermediate:
     if any(fields[i][0] != 0x30 for i in (1, 2, 3, 4, 5)):
         raise ValueError("tbsCertificate lacks signature, issuer, validity, subject or subjectPublicKeyInfo")
     tbs_sig_oid = _alg_oid(der, fields[1][1])
+    serial = int.from_bytes(der[fields[0][2]:fields[0][3]], "big", signed=True) if fields[0][0] == 0x02 else None
     _, _, vs, _, _ = fields[3]
     tag_nb, nb_s, nb_e, after_nb = _der_element(der, vs)
     tag_na, na_s, na_e, _ = _der_element(der, after_nb)
@@ -360,7 +469,7 @@ def parse_lenient_intermediate(der: bytes, label: str) -> LenientIntermediate:
         public_key=load_der_public_key(der[fields[5][1]:fields[5][4]]),
         not_before=_der_time(der, nb_s, nb_e, tag_nb), not_after=_der_time(der, na_s, na_e, tag_na),
         is_ca=ca, path_length=path_length, key_usage=key_usage, unknown_critical=unknown,
-        eku=None if eku is None else tuple(eku))
+        eku=None if eku is None else tuple(eku), dice=_dice_extensions(exts), serial=serial)
 
 
 @dataclass
@@ -370,6 +479,27 @@ class TrustStore:
     skipped: list[str] = field(default_factory=list)
     # FF3-2: pinned non-strict intermediates; only those with verified_by set are ever used (see verify_lenient)
     lenient_intermediates: list[LenientIntermediate] = field(default_factory=list)
+    # D-119: the revocation lists of the trust sets that add_dir loaded from (None: no list was found), and the
+    # strict anchors that a loaded list revokes (not used; review RV37-7)
+    revocations: Revocations | None = None
+    dropped_anchors: list[str] = field(default_factory=list)
+
+    def add_revocations(self, path: Path) -> None:
+        """Read a revocation list (format tgos-tpm-revocations/1) once; add_dir does this for the list of the trust set
+        that covers a directory. A list that cannot be read refuses every EK certificate."""
+        if self.revocations is None:
+            self.revocations = Revocations()
+        if str(path) not in self.revocations.sources:
+            self.revocations.add_file(path)
+
+    def revoked(self, cert) -> str:
+        """Why `cert` (a strict certificate or a pinned non-strict intermediate) is revoked, or ""."""
+        if self.revocations is None:
+            return ""
+        if isinstance(cert, LenientIntermediate):
+            return self.revocations.revoked(cert.serial, cert.signed_by, cert.issuer_der)
+        return self.revocations.revoked(cert.serial_number, lambda key: _signed_by(cert, key), cert.issuer.public_bytes(),
+                                        cert.issuer.rfc4514_string())
 
     def add_file(self, path: Path, klass: str, label: str | None = None, as_intermediate: bool = False) -> None:
         data = Path(path).read_bytes()
@@ -392,6 +522,10 @@ class TrustStore:
         for der in ders:
             try:
                 c = load_certificate(der)
+                why = self.revoked(c)
+                if why:   # Microsoft's package stores some issuing CAs as roots; one its issuer revoked is no anchor
+                    self.dropped_anchors.append(f"{label or c.subject.rfc4514_string()} {why}")
+                    continue
                 self.anchors.append(TrustAnchor(c.subject.public_bytes(), c.public_key(), klass,
                                                 label or c.subject.rfc4514_string(), c.subject.rfc4514_string(),
                                                 c.not_valid_before_utc, c.not_valid_after_utc, subject_name=c.subject))
@@ -453,6 +587,11 @@ class TrustStore:
         anchor (verify_lenient, run here; run it again if anchors are added later); until then it is reported here."""
         skipped = []
         before = len(self.lenient_intermediates)
+        # D-119: the revocation list sits next to the index of the hash-pinned trust set that covers this directory
+        # (data/tpm-roots/revoked.json for data/tpm-roots/physical), so the documented command uses it without a flag.
+        found = find_pinned_index(Path(directory) / PINNED_INDEX_NAME, levels=2)
+        if found is not None and (found[0] / REVOCATIONS_NAME).exists():
+            self.add_revocations(found[0] / REVOCATIONS_NAME)
         for p in sorted(Path(directory).glob("**/*")):
             if p.is_file() and p.suffix.lower() in (".pem", ".crt", ".cer", ".der"):
                 try:
@@ -477,9 +616,42 @@ class EKCertResult:
     model: str = ""
     version: str = ""
     chain: list[str] = field(default_factory=list)
+    # E-382 (D-184): the chain as a signed result shows it (see shown_chain)
+    chain_shown: list[str] = field(default_factory=list)
     key_matches_ek: bool = False
     problems: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
+
+
+# The key types of the TPM makers' CAs in data/tpm-roots that load strictly: RSA with e = 65537 and 2048 or 4096 bits, and
+# EC on P-256, P-384 and P-521 (audit A4-1 counted 127 RSA 2048, 54 RSA 4096, 109 P-256, 78 P-384, 36 P-521).
+CHAIN_KEY_CURVES = frozenset({"secp256r1", "secp384r1", "secp521r1"})
+
+
+def _slow_key(cert: x509.Certificate) -> str:
+    """Audits A-2 and A4-1: why a TPM-supplied chain certificate's key is not used to verify signatures, or "". An
+    allow-list: RSA with the public exponent 65537 and at most 4096 bits, or EC on P-256, P-384 or P-521, the key types of
+    every TPM maker's CA in data/tpm-roots (E-246, E-251). Any other key that the library can read (a DSA key of 10,000
+    bits costs about 11 ms per check, an RSA 2048 key 0.03 ms) is ignored, so a request cannot make the chain walk slow
+    with keys no maker uses. A key the library cannot read is left in: its signature check fails at once (about 1 us,
+    review RA4-6)."""
+    try:
+        pk = cert.public_key()
+    except Exception:  # noqa: BLE001 - an unreadable key is refused by the walk's own checks
+        return ""
+    if isinstance(pk, rsa.RSAPublicKey):
+        n = pk.public_numbers()
+        if n.e != 65537:
+            return f"RSA key has a {n.e.bit_length()}-bit public exponent, not 65537"
+        if pk.key_size > 4096:
+            return f"RSA key has {pk.key_size} bits, more than 4096"
+        return ""
+    if isinstance(pk, ec.EllipticCurvePublicKey):
+        if pk.curve.name in CHAIN_KEY_CURVES:
+            return ""
+        return f"elliptic-curve key is on {pk.curve.name[:40]}, not P-256, P-384 or P-521"
+    kind = type(pk).__name__.replace("_", "").replace("PublicKey", "") or "unknown"
+    return f"key is of the type {kind[:40]}, not RSA or EC on P-256, P-384 or P-521"
 
 
 def _same_key(cert: x509.Certificate, ek: PublicArea) -> bool:
@@ -640,15 +812,19 @@ def _basic_constraints(v: bytes) -> tuple[bool, int | None]:
     return ca, path_length
 
 
-def _key_usage(v: bytes) -> frozenset[int]:
+def _key_usage(v: bytes, every_set_bit: bool = False) -> frozenset[int]:
     """Numbers of the bits set in a KeyUsage BIT STRING (0 digitalSignature ... 5 keyCertSign, 6 cRLSign). ValueError if
-    a bit the encoding marks as unused is set (X.690 11.2.1; none of the 401 stored keyUsage values does)."""
+    a bit the encoding marks as unused is set (X.690 11.2.1; none of the 401 stored keyUsage values does), unless
+    `every_set_bit`: then such a bit counts as set. That is the reading for the EK certificate itself (KI-91): EK
+    certificates need not be strict DER (Intel's encode a DEFAULT cA=FALSE, which is why the raw reader exists), and the
+    leaf's keyUsage is read only to refuse keyCertSign and cRLSign, which a set bit can only add. A CA keeps the strict
+    reading. Whether any vendor sets a bit in the unused region is not known (UNIT: made-up certificates only)."""
     s, e = _single(v, 0x03, "keyUsage")
     if e == s or v[s] > 7 or (e - s == 1 and v[s]):
         raise ValueError("keyUsage is not a BIT STRING")
-    if v[s] and v[e - 1] & ((1 << v[s]) - 1):
+    if v[s] and v[e - 1] & ((1 << v[s]) - 1) and not every_set_bit:
         raise ValueError("keyUsage sets a bit its encoding marks as unused")
-    used = (e - s - 1) * 8 - v[s]
+    used = (e - s - 1) * 8 - (0 if every_set_bit else v[s])
     # Only the nine named bits (0 digitalSignature ... 8 decipherOnly) mean something; reading no further keeps the work
     # independent of the length of a keyUsage in an unsigned certificate (review RE-5).
     return frozenset(i for i in range(min(used, 9)) if v[s + 1 + i // 8] & (0x80 >> (i % 8)))
@@ -667,11 +843,13 @@ def _eku(v: bytes) -> list[str]:
     return out
 
 
-def _ca_constraints(exts: dict[str, tuple[bool, bytes]]) -> tuple[bool | None, int | None, frozenset[int] | None,
-                                                                  tuple[str, ...]]:
-    """(cA or None without BasicConstraints, pathLenConstraint, keyUsage bits or None, unknown critical OIDs)."""
+def _ca_constraints(exts: dict[str, tuple[bool, bytes]], leaf: bool = False) -> tuple[bool | None, int | None,
+                                                                                     frozenset[int] | None,
+                                                                                     tuple[str, ...]]:
+    """(cA or None without BasicConstraints, pathLenConstraint, keyUsage bits or None, unknown critical OIDs). `leaf`: the
+    EK certificate itself, whose keyUsage counts every set bit (KI-91)."""
     bc = _basic_constraints(exts[OID_BASIC_CONSTRAINTS][1]) if OID_BASIC_CONSTRAINTS in exts else None
-    ku = _key_usage(exts[OID_KEY_USAGE][1]) if OID_KEY_USAGE in exts else None
+    ku = _key_usage(exts[OID_KEY_USAGE][1], every_set_bit=leaf) if OID_KEY_USAGE in exts else None
     unknown = tuple(o for o, (critical, _) in exts.items() if critical and o not in KNOWN_CRITICAL_EXTENSIONS)
     ca, path_length = (None, None) if bc is None else bc
     return ca, path_length, ku, unknown
@@ -751,7 +929,7 @@ def _leaf_profile_problems(exts: dict[str, tuple[bool, bytes]], attrs: dict[str,
         problems.append("EK certificate has neither the tcg-kp-EKCertificate EKU (2.23.133.8.1) nor a TCG "
                         "subjectAltName naming a TPM manufacturer of the TCG vendor registry: nothing says that it "
                         "certifies a TPM's endorsement key")
-    ca, _, ku, _ = _ca_constraints(exts)
+    ca, _, ku, _ = _ca_constraints(exts, leaf=True)
     if ca:
         problems.append("EK certificate is a CA certificate (BasicConstraints cA=TRUE): an EK is a decryption key")
     signs = [name for bit, name in _KU_NAMES.items() if ku is not None and bit in ku]
@@ -783,7 +961,9 @@ def _issuer_problems(name: str, not_before: dt.datetime, not_after: dt.datetime,
     # tcg-dice-kp-eca) does not issue EK certificates, whatever profile the certificate it signed claims. A CA without
     # an EKU is not restricted (RFC 5280 4.2.1.12); the stored ones that have one all name tcg-kp-EKCertificate. Intel's
     # on-die PTT CA, which comes from the TPM, names 2.23.133.8.12: it passes here, and the walk then requires an
-    # anchor of Intel's On-Die CA hierarchy (KI-90, _odca_purpose_only).
+    # anchor of Intel's On-Die CA hierarchy (KI-90, _odca_purpose_only). A CA without an EKU (or with
+    # anyExtendedKeyUsage) that carries a DICE extension passes here too; the walk then requires one of Intel's own
+    # anchors (KI-62, D-105, _dice_extensions).
     if eku is not None and OID_TCG_KP_EK_CERTIFICATE.dotted_string not in eku and OID_ANY_EXTENDED_KEY_USAGE not in eku \
             and OID_INTEL_ODCA_EK_ISSUING not in eku:
         problems.append(f"{name} may not issue EK certificates: its extended key usage names "
@@ -806,19 +986,66 @@ def _issuer_problems(name: str, not_before: dt.datetime, not_after: dt.datetime,
     return problems, warnings
 
 
+EK_SHOWN = "EK certificate (its subject is not shown, D-184)"
+TPM_CA_SHOWN = "a CA certificate that the TPM supplied (its subject is not shown, D-184)"
+
+
+def shown_chain(chain: list, store: "TrustStore") -> list[str]:
+    """E-382 (D-184, TGOS-PRIV-1): the path below the anchor as a signed result shows it. A maker may write a serial number
+    or a device's own name into the EK certificate's subject, and a DICE layer CA that the TPM supplies is one device's
+    by design: shown, such a subject is the same at every verifier and names the TPM, whatever pseudonym each verifier
+    gives it. Only the subjects of CA certificates of the verifier's own trust set are shown."""
+    known = store.intermediates
+    return [EK_SHOWN] + [c.subject.rfc4514_string() if any(c == k for k in known) else TPM_CA_SHOWN for c in chain[1:]]
+
+
 def _odca_purpose_only(eku) -> bool:
     """KI-90: does this extendedKeyUsage allow EK certificates only through Intel's on-die purpose 2.23.133.8.12?"""
     return (eku is not None and OID_INTEL_ODCA_EK_ISSUING in eku and OID_TCG_KP_EK_CERTIFICATE.dotted_string not in eku
             and OID_ANY_EXTENDED_KEY_USAGE not in eku)
 
 
-def _intel_on_die_anchor(anchor: TrustAnchor) -> bool:
+def _anchor_key_hash(anchor: TrustAnchor) -> str:
     try:
         spki = anchor.public_key.public_bytes(serialization.Encoding.DER,
                                               serialization.PublicFormat.SubjectPublicKeyInfo)
     except Exception:  # noqa: BLE001 - a key that cannot be written out is not one of Intel's
-        return False
-    return hashlib.sha256(spki).hexdigest() in INTEL_ON_DIE_ANCHOR_KEYS
+        return ""
+    return hashlib.sha256(spki).hexdigest()
+
+
+def _intel_on_die_anchor(anchor: TrustAnchor) -> bool:
+    return _anchor_key_hash(anchor) in INTEL_ON_DIE_ANCHOR_KEYS
+
+
+def _intel_firmware_anchor(anchor: TrustAnchor) -> bool:
+    """KI-62 (D-105): an anchor of Intel's On-Die CA or Intel's DICE SubCA, below which DICE layer CAs are Intel's."""
+    key = _anchor_key_hash(anchor)
+    return bool(key) and (key in INTEL_ON_DIE_ANCHOR_KEYS or key in INTEL_DICE_ANCHOR_KEYS)
+
+
+def _dice_extensions(exts: dict[str, tuple[bool, bytes]]) -> tuple[str, ...]:
+    """The DICE evidence extensions among `exts`, in the certificate's order (KI-62): TCG DICE's arc 2.23.133.5.4 and
+    Open DICE's extension."""
+    return tuple(oid for oid in exts if oid.startswith(DICE_EXTENSION_ARC) or oid == OID_OPEN_DICE)
+
+
+def _dice_layer(dice_exts: tuple[str, ...], eku) -> str:
+    """KI-62 (D-105): '' if the CA may issue EK certificates under any anchor, else how it is a DICE layer CA without
+    the EK purpose. DICE evidence: its DICE extensions and the key purposes of its EKU in TCG DICE's arc (RK-1)."""
+    evidence = list(dice_exts) + [p for p in eku or () if p.startswith(DICE_EXTENSION_ARC)]
+    if not evidence or (eku is not None and OID_TCG_KP_EK_CERTIFICATE.dotted_string in eku):
+        return ""
+    shown = ", ".join(f"{DICE_NAMES[o]} {o}" if o in DICE_NAMES else o for o in evidence[:3])
+    return (f"DICE evidence {shown}{' ...' if len(evidence) > 3 else ''}; "
+            f"{'no extended key usage' if eku is None else 'an extended key usage without tcg-kp-EKCertificate'}")
+
+
+def _strict_dice(cert: x509.Certificate) -> tuple[str, ...]:
+    try:
+        return _dice_extensions(_extension_map(cert.tbs_certificate_bytes))
+    except ValueError:  # unreadable extensions are already a problem of _strict_issuer_problems
+        return ()
 
 
 def _strict_eku(cert: x509.Certificate):
@@ -875,15 +1102,30 @@ def _validate_ek_certificate(cert_der: bytes, ek: PublicArea, store: TrustStore,
     res.key_matches_ek = _same_key(leaf, ek)
     if not res.key_matches_ek:
         res.problems.append("EK certificate public key does not match the TPM's endorsement key")
+    # E-236, D-118: the key credential activation encrypts to is the TPM's own EK; whoever can compute its private key can
+    # activate the credential without the TPM, whatever certificate it carries.
+    if rsa_key_has_roca_fingerprint(ek):
+        res.problems.append("the TPM's RSA endorsement key " + ROCA_PROBLEM)
     if not (leaf.not_valid_before_utc <= now <= leaf.not_valid_after_utc):
         res.warnings.append("EK certificate outside its validity period (TPMs often outlive EK certificate dates)")
+    if store.revocations is not None:   # D-119
+        res.problems += store.revocations.problems
+        why = store.revoked(leaf)
+        if why:
+            res.problems.append("EK certificate " + why)
 
     pool = list(store.intermediates)
     lenient = store.usable_lenient()
     pinned_lenient = {li.sha256: li for li in lenient}
     for i, d in enumerate(extra_intermediates or [], 1):
         try:
-            pool.append(_load_path_certificate(d))
+            c = _load_path_certificate(d)
+            slow = _slow_key(c)
+            if slow:            # audit A-2: a signature check with such a key costs up to a hundred times more
+                res.warnings.append(f"TPM-supplied chain certificate #{i} was ignored: its {slow}; no TPM maker's CA in "
+                                    "data/tpm-roots has one")
+                continue
+            pool.append(c)
         except Exception:  # noqa: BLE001 - TPM-supplied path material is untrusted: never lenient, never fatal (FF3-2)
             twin = pinned_lenient.get(hashlib.sha256(d).hexdigest()) if isinstance(d, (bytes, bytearray)) else None
             res.warnings.append(f"TPM-supplied chain certificate #{i} is byte-identical to the hash-pinned non-strict "
@@ -891,13 +1133,14 @@ def _validate_ek_certificate(cert_der: bytes, ek: PublicArea, store: TrustStore,
                                 f"TPM-supplied chain certificate #{i} is not strict DER X.509 and was ignored (certificates "
                                 "from the TPM are never accepted leniently)")
     chain, current = [leaf], leaf
-    final_anchor, odca_only = None, []
+    final_anchor, odca_only, dice_layers = None, [], []
     for _ in range(6):
         anchor = next((a for a in store.anchors if a.issues(current)), None)
         if anchor:
             final_anchor = anchor
             res.trust, res.anchor = anchor.klass, anchor.label
             res.chain = [c.subject.rfc4514_string() for c in chain] + [anchor.display]
+            res.chain_shown = shown_chain(chain, store) + [anchor.display]
             if anchor.not_before and anchor.not_after and not (anchor.not_before <= now <= anchor.not_after):
                 res.problems.append(f"trust anchor {anchor.label} is not currently valid")
             break
@@ -907,27 +1150,46 @@ def _validate_ek_certificate(cert_der: bytes, ek: PublicArea, store: TrustStore,
         # may issue it (validity, CA, path length, keyCertSign, critical extensions, EKU) is used, so a stored expired
         # copy of a CA does not hide the renewed one the TPM sends (audit EK-2).
         child_not_before = current.not_valid_before_utc
-        options = [(c, *_strict_issuer_problems(c, below, now, child_not_before=child_not_before))
-                   for c in pool if c.subject == current.issuer and _issued_by(current, c)]
+        options = []
+        for c in pool:
+            # audit A-2: a certificate already on the path is no candidate (a self-issued CA would be checked again at
+            # every step)
+            if any(c is x or c == x for x in chain):
+                continue
+            if c.subject == current.issuer and _issued_by(current, c):
+                problems, cautions = _strict_issuer_problems(c, below, now, child_not_before=child_not_before)
+                # D-119: a revoked candidate is one with a problem, so a renewed copy that is not revoked is used
+                # instead (a maker that re-issues a CA under the same key revokes the old certificate, not the key).
+                why = store.revoked(c)
+                options.append((c, problems + [f"{c.subject.rfc4514_string()} {why}"] if why else problems, cautions))
         # FF3-2: a hash-pinned non-strict intermediate whose own signature over its original TBS bytes was verified
         # with a configured anchor (TrustStore.verify_lenient); `current` must verify under its key. The walk ends at
         # that anchor, which is checked again here.
-        li = next((x for x in lenient if x.issues(current)), None)
-        if li is not None and li.signed_by(li.verified_by.public_key):
-            options.append((li, *_issuer_problems(li.label, li.not_before, li.not_after, li.is_ca, li.path_length,
+        # Every one that issues `current`, so a revoked copy does not hide a renewed one (review RV37-6).
+        for li in (x for x in lenient if x.issues(current) and x.signed_by(x.verified_by.public_key)):
+            problems, cautions = _issuer_problems(li.label, li.not_before, li.not_after, li.is_ca, li.path_length,
                                                   li.key_usage, li.unknown_critical, li.eku, below, child_not_before,
-                                                  now)))
+                                                  now)
+            why = store.revoked(li)
+            options.append((li, problems + [f"{li.subject} {why}"] if why else problems, cautions))
         if not options:
             res.problems.append(f"no trusted issuer found for {current.issuer.rfc4514_string()}")
             break
         parent, problems, cautions = next((o for o in options if not o[1]), options[0])
         res.warnings += cautions
-        if _odca_purpose_only(parent.eku if isinstance(parent, LenientIntermediate) else _strict_eku(parent)):
-            odca_only.append(parent.subject if isinstance(parent, LenientIntermediate) else parent.subject.rfc4514_string())
+        parent_name = parent.subject if isinstance(parent, LenientIntermediate) else parent.subject.rfc4514_string()
+        parent_eku = parent.eku if isinstance(parent, LenientIntermediate) else _strict_eku(parent)
+        if _odca_purpose_only(parent_eku):
+            odca_only.append(parent_name)
+        # KI-62 (D-105): a DICE layer CA without the EK purpose; judged once the anchor is known
+        why = _dice_layer(parent.dice if isinstance(parent, LenientIntermediate) else _strict_dice(parent), parent_eku)
+        if why:
+            dice_layers.append(f"{parent_name} ({why})")
         if isinstance(parent, LenientIntermediate):
             anchor = final_anchor = parent.verified_by
             res.trust, res.anchor = anchor.klass, anchor.label
             res.chain = [c.subject.rfc4514_string() for c in chain] + [parent.display, anchor.display]
+            res.chain_shown = shown_chain(chain, store) + [parent.display, anchor.display]
             res.warnings.append(f"the chain runs through {parent.subject} ({parent.label}), a non-strict-DER intermediate "
                                 f"CA of the hash-pinned trust set; its signature was verified over its original TBS "
                                 f"bytes with {anchor.label}")
@@ -947,6 +1209,17 @@ def _validate_ek_certificate(cert_der: bytes, ek: PublicArea, store: TrustStore,
                             f"extended key usage names {OID_INTEL_ODCA_EK_ISSUING} (the purpose of Intel's on-die PTT "
                             f"CAs, KI-90) and neither tcg-kp-EKCertificate (2.23.133.8.1) nor anyExtendedKeyUsage, and "
                             f"the chain ends at {final_anchor.label} (EKU chaining)")
+    if dice_layers and final_anchor is not None:
+        which = (f"{dice_layers[0]} is a DICE layer CA" if len(dice_layers) == 1
+                 else f"{'; '.join(dice_layers)}: each is a DICE layer CA")
+        if _intel_firmware_anchor(final_anchor):
+            res.warnings.append(f"{which}; accepted because the chain ends at Intel's {final_anchor.label}, below which "
+                                "DICE layer CAs are trusted as Intel's (D-105)")
+        else:
+            res.problems.append(f"{which}: its key belongs to the firmware layer it certifies, and only a CA whose "
+                                "extended key usage names tcg-kp-EKCertificate (2.23.133.8.1) issues EK certificates "
+                                f"under any anchor; the chain ends at {final_anchor.label}, not at one of Intel's own "
+                                "anchors (KI-62, D-105)")
     if res.trust == "virtual" or res.model.lower() == "swtpm" or res.manufacturer_id == "00001014":
         res.trust = "virtual" if res.trust != "untrusted" else "untrusted"
         res.warnings.append("software/virtual TPM: proves the attestation path only, not physical platform trust")

@@ -99,7 +99,7 @@ def test_the_restore_recipe_adds_exactly_the_parameters_of_the_image(tmp_path, k
     from tgos import bootentries as be
     want = be.load_kargs_toml(toml, arch="x86_64")
     assert r.returncode == 0 and out[:3] == ["SHELL=/usr/bin/bash", "rpm-ostree", "kargs"], (out, r.stderr)
-    assert out[3:-1] == [f"--append-if-missing={k}" for k in want] and len(want) == 15 and "tgos.mode=protected" in want
+    assert out[3:-1] == [f"--append-if-missing={k}" for k in want] and len(want) == 17 and "tgos.mode=protected" in want and "systemd.import_credentials=no" in want and "ima_policy=critical_data" in want
 
 
 # --- HW-1, HW-2, HW-3: the firmware's log ---------------------------------------------------------------------------------------------------
@@ -234,7 +234,7 @@ def test_every_pkexec_call_names_a_known_shell():
     just = [line.strip() for line in (FILES / JUST).read_text(encoding="utf-8").splitlines() if "pkexec " in line and not line.strip().startswith("#")]
     assert len(just) == 5 and all(line.startswith("SHELL=/usr/bin/bash ") for line in just), just            # 0.1.6: tgos-updates switches, or rolls back (HOLD-NOOP)
     app = (REPO / "src/tgos/dashboard/app.py").read_text(encoding="utf-8")
-    assert 'if argv[:1] == ["pkexec"]:' in app and 'launcher.setenv("SHELL", "/usr/bin/bash", True)' in app and "Gio.Subprocess.new(" not in app
+    assert "if argv[:1] == [act.PKEXEC]:" in app and 'launcher.setenv("SHELL", "/usr/bin/bash", True)' in app and "Gio.Subprocess.new(" not in app
 
 
 # --- TLO-2, ENV-2: old pages and clock steps --------------------------------------------------------------------------------------------------

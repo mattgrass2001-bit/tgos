@@ -1,0 +1,7 @@
+eln.yaml: OK
+fedora.yaml: OK
+rhel.yaml: OK
+rhivos.yaml: OK
+bootc-generic/imagetypes.yaml: OK
+fedora/imagetypes.yaml: OK
+sha256sum -c exit 0
