@@ -890,7 +890,9 @@ def test_the_whole_experiment_one_thing_after_the_other(desk):
     spans = desk.spans()
     burst = next(x for x in spans if "debugburst.sh" in x[2])
     debug = next(x for x in spans if "--only A" in x[2])
-    assert debug[0] + 2 <= burst[0] < debug[0] + 3 and burst[1] < debug[1]    # the debug lines were taken in the turn's middle: two seconds after the filling began, of four
+    # The debug lines were taken in the turn's middle: begun two seconds after the filling began, of four. On a loaded machine they begin later and may end after the turn; the
+    # script waits for them before the trace is written (the loop below), so only their begin has to lie inside the turn.
+    assert debug[0] + 2 <= burst[0] < debug[1]
     for a, b in zip(spans, spans[1:]):
         assert a[1] <= b[0] or (a, b) == (debug, burst), (a, b)               # nothing else ran beside anything
     assert not desk.instance.exists() and desk.outside() == outside and desk.debug.read_text() == "0\n"

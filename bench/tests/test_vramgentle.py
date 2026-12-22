@@ -605,7 +605,8 @@ def test_a_tearing_turn_stops_the_balloon_at_the_first_sign_and_records_everythi
     assert r["counts"] == {"pin_failed": 0, "commands_refused": 0, "commit_failed": 1, "xwayland_ended": 0, "commit_invalid": 1, "commit_nomem": 0}
     assert r["seen_live"]["commit_failed"] == 1 and r["signs_without_balloon"] == 0
     evicted = r["first_eviction"]
-    assert FREE + 8 <= evicted["asked_mib"] <= FREE + 120 and evicted["seconds_after_balloon_start"] < sign["seconds_after_balloon_start"] and evicted["session_mib"] <= (SESSION >> 20) - 8
+    # The made-up balloon writes what session.slice holds before it writes its own row, so the row this program has read may be one step older: 128 MiB/s x 6 x 0.02 s, under 16 MiB.
+    assert FREE + 8 - 16 <= evicted["asked_mib"] <= FREE + 120 and evicted["seconds_after_balloon_start"] < sign["seconds_after_balloon_start"] and evicted["session_mib"] <= (SESSION >> 20) - 8
     p, t = r["pictures"], r["times"]
     assert p["squeeze_and_hold_begins_with"] == "the first eviction" and p["squeeze_and_hold"]["begin_monotonic"] == evicted["monotonic"]
     assert p["before"]["pictures_per_s"] > 25 and p["before"]["longest_gap_s"] < 0.2 and p["before"]["without_vsync"] == p["before"]["pictures"] > 5
