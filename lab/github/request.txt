@@ -8,6 +8,6 @@
 # "sweep DIGEST intel|amd I N" for part I of N of a kernel's parameter sweep (docs/build-and-test.md, "Changing the base").
 # "memory SCENARIO.SETTING..." for a small VM that runs out of memory while a game's stand-in plays (bench/memshort/run.py), without a PC.
 # A push that changes this file starts them; an empty list starts nothing.
-desktop on-this-checkout a-program-takes-all-the-memory --rounds 3
+whole-pc on-this-checkout a-program-takes-all-the-memory --rounds 3
 room-pc memory --rounds 6 pc.as-it-is pc.high50 pc.high50-swap12 pc.high40-swap10 pc.max50 pc.noswap
 room-big memory --rounds 6 big-game.as-it-is big-game.high50 big-game.high50-swap12 big-game.high40-swap10 big-game.max50 big-game.noswap
