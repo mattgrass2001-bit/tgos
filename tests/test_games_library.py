@@ -480,7 +480,7 @@ def test_f5_a_library_that_blocks_does_not_hold_up_the_window(monkeypatch):
     assert lib is None and "took longer than 0.2 s" in note and _time.monotonic() - t0 < 2
     gate.set()
 
-    def boom(home):
+    def boom(home, **kw):
         raise ValueError("x" * 10000)
     monkeypatch.setattr(G, "read_library", boom)
     lib, note = sources.read_library_in_time("/nowhere")

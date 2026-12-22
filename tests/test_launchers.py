@@ -661,7 +661,8 @@ def test_r8_epic_games_that_another_launcher_installs_for_heroic(tmp_path):
 
 
 @pytest.mark.parametrize("content, why", [
-    (b"a: &a {x: 1}\nb: {<<: [*a, *a]}", "merge keys"), (b"External_Programs: {" + b"a: 1, " * 60000 + b"}", "too large"), (b"[" * 500, "nested deeper")])
+    (b"a: &a {x: 1}\nb: {<<: [*a, *a]}", "merge keys"), (b"External_Programs: {" + b"a: 1, " * 60000 + b"}", "too large"), (b"[" * 500, "nested deeper")],
+    ids=["merge-keys", "too-large", "too-deep"])
 def test_r9_a_small_yaml_file_cannot_fill_the_memory(tmp_path, content, why):
     p = put(tmp_path / "x.yml", content)
     with pytest.raises(G.VdfError, match=why):
@@ -726,6 +727,7 @@ def test_r18_small_things_in_a_prefix(tmp_path):
                   reg_section(UNINSTALL + "u", DisplayName="Ubisoft Connect"), reg_section(UNINSTALL + "h", DisplayName="Epic Games Launcher"))
     folder(root / "drive_c/fh")
     game = root / "drive_c/Program Files (x86)/GOG Galaxy/Games/B"
+    put(game / "goggame-0.info", {"gameId": "7", "name": "A soundtrack"})                                # nothing to start in it
     put(game / "goggame-1.info", {"gameId": "1", "rootGameId": "1564781494", "name": "DLC", "playTasks": [{}]})
     put(game / "goggame-2.info", {"gameId": "1564781494", "rootGameId": "1564781494", "name": "B", "playTasks": [{}]})
     exe = put(root / "drive_c/x/game.exe", "")
@@ -766,6 +768,26 @@ def test_r15_a_journal_that_goes_while_it_is_copied_and_one_that_stays(tmp_path,
     finally:
         con.execute("ROLLBACK")
         con.close()
+
+
+def test_a_database_that_changes_while_it_is_copied_is_copied_again(tmp_path, monkeypatch):
+    db = lutris(tmp_path, {"name": "Fortnite", "slug": "fortnite"})
+    real = G.read_small
+    calls = []
+
+    def small(path, *a):
+        data = real(path, *a)
+        if path == db:
+            calls.append(path)
+            if len(calls) == 1:                                              # the launcher adds a game right after the first copy was read
+                con = sqlite3.connect(db)
+                con.execute("INSERT INTO games (name, slug, runner, installed) VALUES ('League of Legends', 'league-of-legends', 'wine', 1)")
+                con.commit()
+                con.close()
+        return data
+
+    monkeypatch.setattr(G, "read_small", small)
+    assert sorted(o.name for o in read(tmp_path).others) == ["Fortnite", "League of Legends"] and len(calls) == 2
 
 
 def test_a_folder_name_that_is_no_unicode_is_shown_with_a_sign(tmp_path):
