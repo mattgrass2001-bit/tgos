@@ -40,7 +40,12 @@ from __future__ import annotations
 
 import hashlib
 import json
+import lzma
 import re
+import shutil
+import struct
+import subprocess
+import zlib
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -492,13 +497,14 @@ def image_boot_files(root: Path) -> list[dict]:
 # tools/bootfiles.py read the kernel's own record of its build, usr/lib/modules/<version>/config from the same kernel-core
 # package, and refuse any other. Kconfig writes each visible option of a build, on or off, so the options that are always
 # visible on x86-64 (REQUIRED, OFF, and BOOT_CONFIG_EMBED when BOOT_CONFIG is on) must be named; a file that does not
-# name them is not taken. The record is what the package says about its kernel; nothing here reads the options out of
-# vmlinuz (the published kernels also carry their config inside, CONFIG_IKCONFIG=y; comparing the two is not done, review
-# RG-3).
+# name them is not taken. The record is what the package says about its kernel. Since E-371 (review RG-3 of E-254) it is
+# also compared with the config the kernel carries inside (CONFIG_IKCONFIG=y, embedded_kernel_config()): the file is taken
+# only when it is that one byte for byte, so the options judged are the kernel's own.
 KERNEL_CONFIG_REQUIRED = {
     "CONFIG_X86_64": ("y", "an x86-64 kernel (D-125 follows the x86 kernel's code)"),
     "CONFIG_BLK_DEV_INITRD": ("y", "initrd support (D-125 was shown for kernels that have it)"),
     "CONFIG_INITRAMFS_SOURCE": ('""', "no initramfs of its own: a built-in one runs its /init with no initrd file"),
+    "CONFIG_IKCONFIG": ("y", "the kernel carries its config inside, so the file is shown to be this kernel's (E-371)"),
 }
 KERNEL_CONFIG_OFF = {
     "CONFIG_CMDLINE_BOOL": "no kernel parameters of its own, which GRUB's measured command line would not show",
@@ -596,16 +602,119 @@ def kernel_config_problems(text: str) -> list[str]:
     return problems
 
 
-def kernel_config_file_problems(path: Path) -> list[str]:
+# E-371: the config a kernel carries inside. With CONFIG_IKCONFIG=y, kernel/configs.c puts the build's .config, gzip
+# compressed, between the markers IKCFG_ST and IKCFG_ED into the kernel's read-only data (scripts/extract-ikconfig reads
+# it the same way). An x86 vmlinuz is a bzImage: its setup header ("HdrS" at 0x202, boot protocol 2.08 or later) names
+# the compressed kernel (payload_offset and payload_length at 0x248, counted from the end of the setup sectors). Fedora's
+# kernels compress it with zstd and append its size; gzip and xz are read too. The kernel of 0.1.8 carries the same bytes
+# as its config file (evidence/fixes/kernel-embedded-config/).
+VMLINUX_LIMIT = 512 << 20         # the kernel of 0.1.8 is 78 MiB uncompressed
+_IKCFG = (b"IKCFG_ST", b"IKCFG_ED")
+_PAYLOAD_MAGIC = {b"\x1f\x8b": "gzip", b"\xfd7zXZ\x00": "xz", b"\x28\xb5\x2f\xfd": "zstd"}
+
+
+def _zstd_module():
+    for name in ("compression.zstd", "backports.zstd"):     # Python 3.14, or the backport on 3.13
+        try:
+            return __import__(name, fromlist=["ZstdDecompressor"])
+        except ImportError:
+            continue
+    return None
+
+
+def _inflate(data: bytes, kind: str, limit: int) -> bytes:
+    """One stream of `kind` at the start of `data`, decompressed whole, at most `limit` bytes; ValueError otherwise.
+    What follows the stream (the kernel's appended size) is not read."""
+    if kind == "zstd" and _zstd_module() is None:
+        if not shutil.which("zstd"):
+            raise ValueError("it is zstd, and neither Python's zstd module nor the zstd program is here")
+        for part in (data, data[:-4]):                       # the zstd program refuses the size the kernel appends
+            r = subprocess.run(["zstd", "-dcq"], input=part, capture_output=True, timeout=120)
+            if r.returncode == 0:
+                if len(r.stdout) > limit:
+                    break
+                return r.stdout
+        raise ValueError(f"its zstd stream does not decompress to at most {limit} bytes")
+    d = {"gzip": lambda: zlib.decompressobj(31), "xz": lambda: lzma.LZMADecompressor(lzma.FORMAT_XZ),
+         "zstd": lambda: _zstd_module().ZstdDecompressor()}[kind]()
+    try:
+        out = d.decompress(data, limit + 1)
+    except (zlib.error, lzma.LZMAError, ValueError) as exc:
+        raise ValueError(f"its {kind} stream is damaged ({exc})") from None
+    except Exception as exc:                                 # the zstd module's own error type
+        raise ValueError(f"its {kind} stream is damaged ({exc})") from None
+    if len(out) > limit:
+        raise ValueError(f"its {kind} stream is larger than {limit} bytes")
+    if not d.eof:
+        raise ValueError(f"its {kind} stream ends early")
+    return out
+
+
+def embedded_kernel_config(vmlinuz: bytes) -> bytes:
+    """The config file that an x86 kernel carries inside (CONFIG_IKCONFIG=y), from its bzImage payload. ValueError with
+    the reason when it cannot be read or is not there."""
+    if len(vmlinuz) < 0x250 or vmlinuz[0x202:0x206] != b"HdrS":
+        raise ValueError("vmlinuz is no x86 bzImage (no setup header)")
+    if struct.unpack_from("<H", vmlinuz, 0x206)[0] < 0x208:
+        raise ValueError("vmlinuz's boot protocol is older than 2.08, which names the compressed kernel")
+    start = ((vmlinuz[0x1f1] or 4) + 1) * 512 + struct.unpack_from("<I", vmlinuz, 0x248)[0]
+    length = struct.unpack_from("<I", vmlinuz, 0x24c)[0]
+    if not length or start + length > len(vmlinuz):
+        raise ValueError("the compressed kernel that vmlinuz's setup header names lies outside the file")
+    payload = vmlinuz[start:start + length]
+    kind = next((k for magic, k in _PAYLOAD_MAGIC.items() if payload.startswith(magic)), None)
+    if kind is None:
+        raise ValueError(f"the compressed kernel starts with {payload[:6].hex()}, not gzip, xz or zstd; not read")
+    try:
+        image = _inflate(payload, kind, VMLINUX_LIMIT)
+    except ValueError as exc:
+        raise ValueError(f"the compressed kernel cannot be read: {exc}") from None
+    st, ed = (image.count(m) for m in _IKCFG)
+    if st == 0 and ed == 0:
+        raise ValueError("the kernel carries no config inside (no IKCFG_ST: CONFIG_IKCONFIG is off or a module), so "
+                         "nothing shows that the config file is this kernel's (E-371)")
+    if st != 1 or ed != 1 or image.index(_IKCFG[1]) < image.index(_IKCFG[0]):
+        raise ValueError(f"the kernel holds IKCFG_ST {st} and IKCFG_ED {ed} times, not once each in that order; not read")
+    blob = image[image.index(_IKCFG[0]) + 8:image.index(_IKCFG[1])]
+    if not blob.startswith(b"\x1f\x8b"):
+        raise ValueError("the config inside the kernel is not gzip; not read")
+    try:
+        return _inflate(blob, "gzip", KERNEL_CONFIG_LIMIT)
+    except ValueError as exc:
+        raise ValueError(f"the config inside the kernel cannot be read: {exc}") from None
+
+
+def kernel_config_match_problems(vmlinuz: bytes, config: bytes) -> list[str]:
+    """[] when `config` is byte for byte the config `vmlinuz` carries inside (E-371); otherwise why not."""
+    try:
+        inside = embedded_kernel_config(vmlinuz)
+    except ValueError as exc:
+        return [str(exc)]
+    if inside == config:
+        return []
+    mine, theirs = config.decode("utf-8", "replace").splitlines(), inside.decode("utf-8", "replace").splitlines()
+    differ = sorted(set(mine) ^ set(theirs))
+    if not differ:
+        return ["the config file is not the config the kernel carries inside (CONFIG_IKCONFIG): the same lines in another "
+                "order or with other line ends; the options judged would not be this kernel's (E-371)"]
+    first = differ[0] if len(differ[0]) <= 80 else differ[0][:80] + " ..."
+    return [f"the config file is not the config the kernel carries inside (CONFIG_IKCONFIG): {len(differ)} lines "
+            f"differ, first {first!r}; the options judged would not be this kernel's (E-371)"]
+
+
+def kernel_config_file_problems(path: Path, vmlinuz: bytes | None = None) -> list[str]:
     """kernel_config_problems() of a kernel's config file in an image root; a missing, linked or oversized file is a
-    problem, too (nothing then shows how the kernel was built)."""
+    problem, too (nothing then shows how the kernel was built). With `vmlinuz`, the file must also be the config that the
+    kernel carries inside (kernel_config_match_problems, E-371)."""
     if path.is_symlink():
         return [f"{path.name} is a symbolic link (a mounted image's absolute link would read this machine's file); not read"]
     if not path.is_file():
         return [f"no {path.name} next to vmlinuz, so nothing shows how the kernel was built (D-125)"]
     if path.stat().st_size > KERNEL_CONFIG_LIMIT:
         return [f"{path.name} is larger than {KERNEL_CONFIG_LIMIT} bytes; not read"]
-    return kernel_config_problems(path.read_text(encoding="utf-8", errors="replace"))
+    data = path.read_bytes()
+    problems = kernel_config_problems(data.decode("utf-8", errors="replace"))
+    return problems + (kernel_config_match_problems(vmlinuz, data) if vmlinuz is not None else [])
 
 
 def check_image_root(root: Path, image: str, reference: BootFilesList) -> list[str]:
@@ -620,8 +729,9 @@ def check_image_root(root: Path, image: str, reference: BootFilesList) -> list[s
         return [f"no /usr/lib/modules/<version>/ with vmlinuz and initramfs.img under {root}"]
     problems = []
     for b in found:
-        config = Path(root) / "usr/lib/modules" / b["kernel_version"] / "config"
-        problems += [f"{image} {b['kernel_version']}: {p}" for p in kernel_config_file_problems(config)]
+        kdir = Path(root) / "usr/lib/modules" / b["kernel_version"]
+        problems += [f"{image} {b['kernel_version']}: {p}"
+                     for p in kernel_config_file_problems(kdir / "config", (kdir / "vmlinuz").read_bytes())]
         initrd = tuple(f["sha256"] for f in b["initrd"])
         listed = [e for e in reference.entries if e.image == image and e.kernel_version == b["kernel_version"]
                   and e.vmlinuz_sha256 == b["vmlinuz_sha256"] and e.initrd_sha256 == initrd

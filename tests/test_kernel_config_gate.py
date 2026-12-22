@@ -19,7 +19,7 @@ from pathlib import Path
 
 import pytest
 
-from test_boot_files import ROOT, fake_root, ref  # noqa: E402
+from test_boot_files import ROOT, fake_root, ref, write_kernel  # noqa: E402
 
 FIXTURE = ROOT / "tests/fixtures/kernel-config/7.3.6-ogc4.1.fc45.x86_64.lines"
 GOOD = FIXTURE.read_text()
@@ -120,14 +120,14 @@ def test_control_the_gate_passes_a_listed_kernel_built_as_d125_needs(tmp_path):
 
 def test_the_gate_stops_a_listed_kernel_with_an_initramfs_of_its_own(tmp_path):
     root, entry = fake_root(tmp_path)
-    config_of(root, entry).write_text(swap('CONFIG_INITRAMFS_SOURCE=""', 'CONFIG_INITRAMFS_SOURCE="/usr/src/i.cpio"'))
+    write_kernel(root, entry, swap('CONFIG_INITRAMFS_SOURCE=""', 'CONFIG_INITRAMFS_SOURCE="/usr/src/i.cpio"'))
     got = gate(root, entry)
     assert len(got) == 1 and got[0].startswith(f"tgos {entry['kernel_version']}: ") and "INITRAMFS_SOURCE" in got[0], got
 
 
 def test_the_gate_stops_a_listed_kernel_with_parameters_of_its_own(tmp_path):
     root, entry = fake_root(tmp_path)
-    config_of(root, entry).write_text(swap("# CONFIG_CMDLINE_BOOL is not set", "CONFIG_CMDLINE_BOOL=y"))
+    write_kernel(root, entry, swap("# CONFIG_CMDLINE_BOOL is not set", "CONFIG_CMDLINE_BOOL=y"))
     got = gate(root, entry)
     assert len(got) == 1 and "CONFIG_CMDLINE_BOOL=y" in got[0], got
 
@@ -165,7 +165,7 @@ def test_the_gate_does_not_read_an_oversized_config(tmp_path):
 
 def test_the_gate_names_both_reasons_of_an_unlisted_kernel_built_otherwise(tmp_path):
     root, entry = fake_root(tmp_path)
-    config_of(root, entry).write_text(GOOD + "CONFIG_CMDLINE_OVERRIDE=y\n")
+    write_kernel(root, entry, GOOD + "CONFIG_CMDLINE_OVERRIDE=y\n")
     entry["vmlinuz_sha256"] = "00" * 32
     got = gate(root, entry)
     assert len(got) == 2 and any("CMDLINE_OVERRIDE" in p for p in got) and any("is not in test list" in p for p in got)
@@ -185,7 +185,7 @@ ADD = ["add", "--image", "tgos", "--release", "9.9.9", "--base", "ghcr.io/ublue-
 
 def test_the_tool_does_not_publish_a_kernel_built_otherwise(tmp_path):
     root, entry = fake_root(tmp_path)
-    config_of(root, entry).write_text(swap("# CONFIG_CMDLINE_BOOL is not set", "CONFIG_CMDLINE_BOOL=y"))
+    write_kernel(root, entry, swap("# CONFIG_CMDLINE_BOOL is not set", "CONFIG_CMDLINE_BOOL=y"))
     lst = empty_list(tmp_path)
     before = lst.read_bytes()
     r = subprocess.run(TOOL + ["--file", str(lst)] + ADD + ["--root", str(root)], capture_output=True, text=True)
@@ -223,7 +223,6 @@ def tool():
     return mod
 
 
-PE = gzip.decompress((ROOT / "tests/fixtures/shim/fedora-45-shim-x64-16.1-7.mmx64.efi.gz").read_bytes())
 KVER = "7.9.9-test.fc45.x86_64"
 
 
@@ -260,9 +259,11 @@ def registry(monkeypatch, tool, blob: bytes) -> str:
     return f"ghcr.io/test/kernel@{sha(manifest)}"
 
 
-def kernel_files(config: bytes | None = GOOD.encode()) -> dict[str, bytes]:
+def kernel_files(config: bytes | None = GOOD.encode(), inside: bytes | None = None) -> dict[str, bytes]:
+    """A kernel, its initramfs and its config file; the kernel carries `inside` (default: the same config) (E-371)."""
+    from kernel_image import bzimage
     d = f"usr/lib/modules/{KVER}/"
-    files = {d + "vmlinuz": PE, d + "initramfs.img": b"initramfs"}
+    files = {d + "vmlinuz": bzimage(inside or config or GOOD.encode()), d + "initramfs.img": b"initramfs"}
     if config is not None:
         files[d + "config"] = config
     return files
@@ -280,7 +281,9 @@ def test_control_a_registry_kernel_built_as_d125_needs_has_no_problem(monkeypatc
     (lambda: layer(kernel_files(None)), "no config next to vmlinuz in the labelled layers"),
     (lambda: layer(kernel_files(None), {f"usr/lib/modules/{KVER}/config": "/etc/hostname"}), "no regular file"),
     (lambda: layer(kernel_files(GOOD.encode() + b"#" * (4 << 20))), "larger than"),
-], ids=["cmdline-bool", "no-config", "linked-config", "oversized"])
+    (lambda: layer(kernel_files(GOOD.encode(), inside=swap("# CONFIG_CMDLINE_BOOL is not set", "CONFIG_CMDLINE_BOOL=y").encode())),
+     "is not the config the kernel carries inside"),
+], ids=["cmdline-bool", "no-config", "linked-config", "oversized", "not-the-kernels"])
 def test_a_registry_kernel_built_otherwise_is_named(monkeypatch, tool, blob, why):
     got = tool.registry_boot_files(registry(monkeypatch, tool, blob()))
     assert len(got) == 1 and any(why in p for p in got[0]["kernel_config_problems"]), got
