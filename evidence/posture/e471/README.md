@@ -25,6 +25,10 @@ released kernel before 7.4 ([KI-210](../../../docs/known-issues.md)). Linux 7.4 
   characters or fewer (502 at most).
 - Where an AMD display device in an identity group has no card yet, the script waits for the card before it reads the
   state. The wait lasts at most five seconds (`GPU_WAIT=50`, review RV471-2). Every other PC reads at once.
+  A device with no driver at all counts as waiting. So on Linux 7.4 and later an APU's PC that starts with `nomodeset`,
+  or whose `amdgpu` refuses the GPU or is missing, waits the full five seconds at every protected start, and K-13 says
+  `unknown` (the release thread's review of PR 248). Linux 7.3 translates the APU's GPU under `amd_iommu=force_isolation`
+  (KI-210), so nothing waits there.
 - `src/tgos/policy/posture.py` reads versions 1 and 2. It rejects a version 2 word whose devices do not fit its count of
   identity groups. `judge()` exempts a group as IO-1 does, with one more rule: the GPU's driver must have registered a
   card (`drm` 1).

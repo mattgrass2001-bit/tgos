@@ -5991,8 +5991,11 @@ does (2026-12-22)**
     the measured command line.
   - A group with the APU's shape whose driver is missing or has not registered a card yet is `unknown`, not `fail` and not
     exempt. Where such a device is in an identity group, the script waits for its card before it reads the state, at most
-    five seconds (`GPU_WAIT`, review RV471-2); every other PC reads at once. An unread kernel release or unread encryption
-    flags leave K-13 `unknown` where the exemption could apply. With more identity devices than the word names, one
+    five seconds (`GPU_WAIT`, review RV471-2); every other PC reads at once. A device with no driver at all counts as
+    waiting, so on Linux 7.4 and later an APU's PC that starts with `nomodeset`, or whose `amdgpu` refuses the GPU or is
+    missing, waits the full five seconds at every protected start, and K-13 says `unknown` (the release thread's review).
+    Linux 7.3 translates the APU's GPU under `amd_iommu=force_isolation` (KI-210), so the script does not wait there.
+    An unread kernel release or unread encryption flags leave K-13 `unknown` where the exemption could apply. With more identity devices than the word names, one
     group is `unknown` and the others fail: a PC has one integrated GPU, and a PC with passthrough in effect must still
     fail, as in IO-1 and version 1 (review RV471-1). Memory encryption and another driver (for example `vfio-pci`) rule
     the exemption out first, whatever else is unread (review RV471-4).
