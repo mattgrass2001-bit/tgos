@@ -33,4 +33,4 @@ start ended before it had a journal. When asked, it answers the N-th measurement
 ## Files
 
 - [vm/desktop.txt](vm/desktop.txt), [vm/nvidia.txt](vm/nvidia.txt): what the case printed.
-- `tests/test_edge_cases_lab.py` (stand-ins for PCs that prove less, 23 of them, each of which has to fail the case at the check that is about it), `tests/test_tpm_between.py` (the program in front of the TPM), `tests/test_deployment_pin.py` (the entries with the mark, and which entry counts).
+- `tests/test_edge_cases_lab.py` (stand-ins for PCs that prove less, 24 of them, each of which has to fail the case at the check that is about it), `tests/test_tpm_between.py` (the program in front of the TPM), `tests/test_deployment_pin.py` (the entries with the mark, and which entry counts).

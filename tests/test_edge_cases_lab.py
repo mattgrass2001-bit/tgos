@@ -139,7 +139,7 @@ class Proof:
         self.empty = self.once = False                                          # the second start measures nothing; a start that stops is the last one
         self.k11, self.k10, self.here = {"before": "fail", False: "pass", True: "fail"}, "pass", {False: "pass", True: "unknown"}
         self.said, self.initrd, self.init_cap, self.helper_cap = "This system has 1 added package: x", "aa", "000001fffffdffff", "4294836223"
-        self.posture, self.pin, self.no_init, self.extra = "tgos-posture:v2;lockdown=integrity", "composefs-verity:cfs-sha256:", "unpinned:init", ()
+        self.posture, self.pin, self.no_init, self.after_all = "tgos-posture:v2;lockdown=integrity", "composefs-verity:cfs-sha256:", "unpinned:init", ()
         self.refused_words = []
         self.anew()
 
@@ -149,7 +149,7 @@ class Proof:
     def words(self):
         init = "/usr/lib/systemd/systemd" not in self.changed
         deployment = f"{self.pin}{'e' if self.package else 'f'}{'0' * 63}" if init else self.no_init
-        return ["enter-initrd", self.posture, f"tgos-deployment:{deployment}", *(["leave-initrd", "sysinit", "ready", *self.extra] if init or not self.stops else [])]
+        return ["enter-initrd", self.posture, f"tgos-deployment:{deployment}", *(["leave-initrd", "sysinit", "ready"] if init or not self.stops else self.after_all)]
 
     def start(self, env):
         self.file, self.refuse, self.number = Path(env["LAB_TPM_LOG"]) if "LAB_TPM_LOG" in env else None, int(env.get("LAB_TPM_REFUSE", 0)), 0
@@ -874,7 +874,7 @@ def proof(tmp_path, monkeypatch, change=lambda p: None):
     ({"stops": False}, "the TPM refuses the word for the end of the initrd, start 1"), ({"once": True}, "the PC started again by itself, twice (0 starts ended)"),
     ({"empty": True}, "one bit of the system's init is changed, start 2: PCR 11 was given 0 words"), ({"empty": True}, "the TPM refuses the word for the start of the initrd, start 2: PCR 11 was given 0 words"),
     ({"closed": False}, "the system's init is gone: its system was not reached"), ({"refuses": False}, "the TPM refuses the word for the security state, start 1"),
-    ({"no_init": "unpinned:other"}, "one bit of the system's init is changed, start 1"), ({"k11": {"before": "fail", False: "fail", True: "fail"}}, "an ordinary start: K-11 is"),
+    ({"after_all": ["tgos-emergency"]}, "the system's init is gone, start 1: PCR 11 was given 4 words"), ({"no_init": "unpinned:other"}, "one bit of the system's init is changed, start 1"), ({"k11": {"before": "fail", False: "fail", True: "fail"}}, "an ordinary start: K-11 is"),
     ({"k11": {"before": "fail", False: "pass", True: "pass"}}, "a PC with an added package"), ({"k11": {"before": "pass", False: "pass", True: "fail"}}, "a start before the files have fs-verity"),
     ({"k10": "fail"}, "the verifier's list names this kernel and initrd"), ({"here": {False: "unknown", True: "unknown"}}, "on the PC itself with the same lists"),
     ({"here": {False: "pass", True: "fail"}}, 'and on the PC itself it is "fail"'), ({"said": "a verifier with a later list can judge it"}, 'and on the PC itself it is "unknown" and names the reason'),
