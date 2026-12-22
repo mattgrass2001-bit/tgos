@@ -601,16 +601,15 @@ def a_new_boot_loader_on_a_full_efi_partition(v: Edge):
     v.r.check(before.split("\n")[0] in ("4", "5") and ".btmp" not in before, f"MB free on the EFI partition, and its folders: {before!r}")
     # what a version without the check does
     v.r.say("bootupd alone: " + v.out("sudo bootupctl update 2>&1 | tail -3") + "\nfree and folders after it: " + repr(v.out(look)))
-    v.out("sudo rm -rf /boot/efi/EFI/.btmp.*; sync")
     v.restart()
     v.r.say(v.out(f"journalctl -b -o cat --no-pager -u {unit}"))
     v.r.check(v.out(f"systemctl show -P Result {unit}") == "exec-condition", "the boot loader's update was put off, and is no failed unit")
-    v.r.check(v.out(look) == before, "the EFI partition is as before")
+    v.r.check((after := v.out(look)) == before, f"the EFI partition is as before, without the half copy: {after!r}")
     v.runs("older", "a start without room for the new boot loader")
     v.out("sudo rm -f /boot/efi/lab-full.bin; sync")
     v.restart()
     v.r.say(v.out(f"journalctl -b -o cat --no-pager -u {unit}"))
-    v.r.check(v.out("sudo bootupctl status --print-if-available") == "" and v.out(f"systemctl show -P Result {unit}") == "success", "with room the next start updates it")
+    v.r.check(not re.search(r"available:.*EFI", v.out("sudo bootupctl status --print-if-available")) and v.out(f"systemctl show -P Result {unit}") == "success", "with room the next start updates it")
     v.restart()
     v.runs("older", "and the PC starts with it")
     v.verdict()
@@ -1289,6 +1288,22 @@ def a_firmware_update_that_loses_the_settings(v: Edge):
     v.off()
     v.start()
     v.runs("older", "Secure Boot is on again")
+    v.verdict()
+
+
+@case("KI-73", 10)
+def a_firmware_without_the_2023_certificate(v: Edge):
+    """Many PCs know only Microsoft's certificates of 2011. TGOS starts there, and what bootupd does at each start is shown: it refuses every update of the boot
+    loader on such a PC, before it looks whether there is one (bootupd 0.3.2, secureboot.rs)."""
+    v.off()
+    ca = run("python3", "-c", "import virt.firmware as f; print(f.__path__[0])", check=True).stdout.strip() + "/certs/microsoft.com/ms-uefi-2011.pem"      # it comes with virt-fw-vars
+    run("virt-fw-vars", "--inplace", *v.dir.glob("vars-sb.*"), "--delete", "db", "--delete", "KEK", "--delete", "PK", "--enroll-generate", "TGOS lab", "--microsoft-kek", "2011",
+        "--microsoft-db", "none", "--add-db", "77fa9abd-0359-4d32-bd60-28f4e78f784b", ca, "--sb", check=True)
+    v.start()
+    v.r.say(v.out("mokutil --sb-state; mokutil --db | grep -oE 'Subject:.*CN ?=.*' | sort -u"))
+    v.runs("older", "a start with the certificates of 2011 only")
+    v.r.say(v.out("sudo tgos status | grep -iE 'certificate|2023|boot loader|SB-'; journalctl -b -o cat --no-pager -u bootloader-update.service"))
+    v.r.check(v.out("systemctl show -P Result bootloader-update.service") == "success", "the boot loader's update service has not failed")
     v.verdict()
 
 

@@ -175,7 +175,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-176](#d-176) | TGOS settles a count of starts at every start, starts the next count right after greenboot's check instead of at the shutdown only, and never lets a count end in a version that never passed the check on this PC | accepted; UNIT, GRUB's part VIRTUAL; a VM run pending | 2026-12-22 |
 | [D-177](#d-177) | A new pair of update keys comes with a version that a key of the pair before signs; an old key that is not stolen signs along; version tags stay | accepted; UNIT with test keys; no real key was changed | 2026-12-22 |
 | [D-178](#d-178) | KDE's cache folder gets btrfs's attribute C (changed in place), so that the desktop opens on a full disk | accepted; UNIT with the image's own Plasma | 2026-12-22 |
-| [D-179](#d-179) | The installer looks for 16 MB on a shared EFI partition before it changes a file there, and stops when they are not there | accepted; UNIT, a VM run pending | 2026-12-22 |
+| [D-179](#d-179) | TGOS writes boot files to a shared EFI partition only when they fit: the installer asks for 30 MB there, and an update of the boot loader is put off without room | accepted; VIRTUAL, the last changes UNIT | 2026-12-22 |
 | [D-180](#d-180) | TGOS's initrd measures the start's security state into PCR 11 (lockdown, security modules, module signatures, the kexec latch, the IOMMU groups' types, PCI devices without a group), once no process can hold CAP_SYS_RAWIO; check K-13 shows it, not counted (`TGOS-MB-4`) | accepted; UNIT; no start has measured it | 2026-12-22 |
 | [D-181](#d-181) | `tgos attest` sends the firmware's events that name the PC without their data (GPT, boot entries, handoff tables, PCR 1, 3, 5 and 6), and an image's device path only as far as the checks show it; signed results hide the file-system identifiers of GRUB's text (`TGOS-PRIV-1`) | accepted; `dev` (0.1.9) | 2026-12-22 |
 | [D-182](#d-182) | `tgos attest` keeps one attestation key per verifier, so the results of two verifiers name two AKs (`TGOS-PRIV-1`) | accepted; `dev` (0.1.9) | 2026-12-22 |
@@ -188,6 +188,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-206](#d-206) | The desktop gets the same right to the graphics card's memory as the games: a user service writes the whole card into `session.slice/dmem.low` at each login | accepted | 2026-12-22 |
 | [D-210](#d-210) | An update that did not get into the boot menu is told at the login, on the Updates page and in `status`, with the reason | accepted | 2026-12-22 |
 | [D-211](#d-211) | The help screen for the kernel's key opens by itself also while an update is pending: it is GRUB's second fallback, after the other version | accepted | 2026-12-22 |
+| [D-215](#d-215) | TGOS baseline 1: 19 checks passed on a basis the TPM binds, and no failure the attester reports; every signed result judges it, and `tgos verify-result --require-baseline 1` asks for it; a released version never changes | accepted; `dev` (0.1.9) | 2026-12-22 |
 
 ## Records
 
@@ -5340,24 +5341,39 @@ patched packages (2026-12-22).**
 
 ### D-179
 
-**The installer looks for room on a shared EFI partition before it changes a file there (2026-12-22)**
+**Boot files go to a shared EFI partition only when they fit (2026-12-22)**
 
-- **Status:** accepted. UNIT (`tests/test_hands_on.py`: the section runs against five made-up partitions). Its first run with an ISO in a VM is under way.
+- **Status:** accepted. The installer's part: VIRTUAL with real ISOs and a limit of 16 MB (E-365); with 30 MB UNIT. The update's part: VIRTUAL (E-368), and two repairs after it UNIT.
 - **Decided:** 2026-12-22, from the owner's case 3.2 ([release-criteria-1.0.md](release-criteria-1.0.md)).
-- **Context:** an installation next to Windows on the same disk uses the EFI partition that Windows made. TGOS's boot files take 14 MB there.
-  Neither Anaconda nor bootupd, which copies them at the very end, looks whether they fit.
-- **Decision:** [shared-efi.ks](../image/installer/shared-efi.ks) looks at the partition before the first file on it is touched. With less than 16 MB,
-  counting the folder `EFI/fedora` that the installation replaces, the installer stops and says how much is free, how much is needed, and that no file
-  there was changed. `lab/image-iso.sh` refuses to build an ISO whose image has more boot files than that.
+- **Context:** an installation next to Windows on the same disk uses the EFI partition that Windows made, often 100 MB. TGOS's boot files take 14 MB
+  there. Neither Anaconda nor bootupd, which copies them at the very end, looks whether they fit. With 3 MB free the ISO of 0.1.8 worked for nine minutes and
+  then stopped with "failed to write boot loader configuration"; two of its files stayed on the full partition, Windows' files were as before.
+  Later updates need more: bootupd 0.3.2 writes a second copy of the changed folder (`EFI/fedora`, 12 MB) beside the old one and then exchanges the two,
+  so that a power cut leaves one of them whole. Without room it leaves the half copy behind (E-368; `apply_diff` in its `filetree.rs`), at
+  every start again, and the partition is full for Windows' own updates too.
+- **Decision:**
+  1. The installer ([shared-efi.ks](../image/installer/shared-efi.ks)) looks at the partition before the first file on it is touched. With less than 30 MB, counting files
+     of an old `EFI/fedora` that the installation writes over, it stops and says how much is free, how much is needed, and that no file there was
+     changed. 30 MB are the boot files twice and 2 MB, so that a PC that was just let in can take an update by the second rule.
+     `lab/image-iso.sh` refuses to build an ISO whose image has more boot files than that.
+  2. `bootloader-update.service` first runs `tgos-boot-loader-room` (`ExecCondition=`). When bootupd has a new boot loader and the partition has less room than its files and
+     1 MB, the update is put off: nothing is written, the unit is skipped and not failed, and the journal says how much is missing. A half copy that an earlier update left there is
+     removed, as bootupd does before it writes. The next start tries again.
 - **Rejected alternatives and why:**
   1. A second EFI partition for TGOS on the same disk. Firmware and Windows' own tools expect one for each disk, and Anaconda's automatic layout
      takes the one that exists.
-  2. Leave out files, for example the fallback loader. The files are Fedora's signed set, and bootupd updates them as one.
+  2. Leave out files, for example the 32-bit ones. The files are Fedora's signed set, and bootupd updates them as one.
   3. Make room by deleting what other systems left there. TGOS does not touch another system's boot files.
-- **Consequences:** TGOS's two new partitions are in the empty space already when the installer stops, as when another Linux uses the same folder.
-  The person deletes them before the next try, or gives TGOS a disk of its own. Fedora's boot files may grow: then `lab/image-iso.sh` says so when
-  the ISO is built, and the number has to be raised in one place.
-- **Evidence:** `tests/test_hands_on.py`, `a-nearly-full-efi-partition` in [lab/install-cases.py](../lab/install-cases.py).
+  4. 16 MB in the installer, enough for the installation alone (the ISO of 0.1.8 went through with 12 MB, because it replaces Windows' fallback loader).
+     Such a PC could never take a new boot loader, and one with a revoked boot loader does not start any more with Secure Boot.
+- **Consequences:**
+  - TGOS's two new partitions are in the empty space already when the installer stops, as when another Linux uses the same folder. The person
+    deletes them before the next try, or gives TGOS a disk of its own.
+  - A PC with less room, installed with 0.1.8 or older, keeps its old boot loader until there is room. `tgos status` shows its age (SB-5). No window says so.
+  - The second rule looks only when `/boot/efi` is mounted. If it is not, bootupd mounts the partition itself, and nothing looks at the room.
+  - bootupd's files may grow: then `lab/image-iso.sh` says so when the ISO is built, and the number has to be raised in one place.
+- **Evidence:** E-365, E-368, `tests/test_hands_on.py`, `a-nearly-full-efi-partition` in [lab/install-cases.py](../lab/install-cases.py) and
+  `a-new-boot-loader-on-a-full-efi-partition` in [lab/edge-cases.py](../lab/edge-cases.py).
 
 ### D-180
 
@@ -5827,3 +5843,70 @@ names it (2026-12-22).**
   skip the new version, "did not finish starting here", until a newer one comes or `sudo bootc upgrade` loads it. The count cannot tell why a kernel did not start,
   because no program of TGOS ran.
 - **Evidence:** E-451, [record](../evidence/update-recovery-edges/README.md): the real GRUB before and after (VIRTUAL).
+
+### D-215
+
+**TGOS baseline 1: a fixed, numbered set of criteria that every signed result judges (2026-12-22)**
+
+- **Status:** accepted and built on `dev` (0.1.9; E-470, UNIT). Not seen on a PC or in a lab VM.
+- **Context:** the anti-cheat trust gap's rank 5 ([anti-cheat-trust-gap.md](anti-cheat-trust-gap.md#ranked-engineering-work))
+  and the research report's part B ([research-report.md §4.6](research-report.md#46-proposed-integration-architectures))
+  ask for "a fixed criteria set ('TGOS baseline vN') with a yes/no answer and the list of missing items", so that a
+  vendor or a publisher that is not Epic can name what it requires. The signed verdict cannot be that: it says what Epic
+  publishes for EAC v2 ([D-009](#d-009)), takes `n/a` and warnings, and grows when TGOS counts a new check (K-6, PM-2,
+  K-10). A relying party could already ask for single checks (`--require-pass`, [D-128](#d-128)), but no list had a name
+  that keeps its meaning from release to release.
+- **Decision:**
+  1. `src/tgos/policy/baseline.py` defines numbered baselines. A released version never changes: it names the same
+     checks, and the same states that meet them, in every later release, and a stronger posture is a new version. The
+     tests pin version 1 (`tests/test_baseline.py`).
+  2. Baseline 1 has 19 criteria: the 15 checks of the EAC v2 verdict and SB-4 (shim's SBAT revocation level), IO-2
+     (strict IOTLB invalidation), K-8 (no measured word that turns address-space randomisation off) and PM-1 (the
+     measured Protected Gaming Mode entry). Each must be in the result once and **pass**, on a basis the TPM binds
+     (`measured`, `tpm`, `measured+attester-reported`). The exceptions are named: TPM-1 may warn, which is a virtual TPM,
+     and then the state is `met_on_virtual_tpm`, never `met`; SB-2 may warn about a device's option ROM or SPDM
+     authentication, which verified a device and not the boot chain; K-6 may warn about words that cannot weaken the
+     start; PM-2's pass is the attester's word in every remote result, as in the verdict. SB-1 must have read the
+     platform key for its test-key check (PKfail, [D-117](#d-117)).
+  3. Baseline 1 also has four reports: MB-3, K-7 and CPU-1 must not be `fail`, and VIRT-1 must not warn or fail on the
+     attester's word (the attester says it runs under a hypervisor). Only the attester can report these, so they never
+     pass remotely, but a report can add a failure ([D-023](#d-023)); absent or `unknown` does not count against the
+     baseline.
+  4. The verifier signs `verdicts.tgos_baseline_v1` next to the verdict: `name`, `version`, `state` (`met`,
+     `met_on_virtual_tpm`, `not_met`), `missing` (the check ids that keep it from `met`), `reasons`, `criteria`,
+     `reports` and `note`. A later version is a key of its own (`tgos_baseline_v2`). The verdict, `hardware_trust` and
+     the exit codes stay as they were.
+  5. `tgos verify-result --require-baseline N` needs the signed state `met`, the signed version N as an integer, and
+     `hardware_trust` `physical`, and it judges the signed checks itself with its own definition of N, so a verifier that
+     signs `met` over checks that do not meet it is refused. A number that this `tgos` does not know is unusable input
+     (exit 2). `tgos attest` prints one line per baseline.
+- **Why:** each exception and each added check rests on what the check already says. A warning in SB-1 is a platform
+  key that anyone can sign with; in IO-2 it is lazy invalidation; in PM-1 a General-mode start; in SB-4 an old SBAT
+  level. With PM-1 and K-10 the baseline can only be met on the protected entry of a kernel and initrd that a TGOS
+  release published. The reports are the attester's own failures: before review RB-1 the verifier signed `met` while
+  its own MB-3 said the running command line is not the measured one.
+- **Left out of version 1, and why:**
+  - K-11 (the deployment), K-12 (kernel modules), K-13 (the posture word) and SB-5 (GRUB's fixes): shown and not
+    counted ([D-121](#d-121), [D-133](#d-133), [D-180](#d-180), [D-183](#d-183)); every TGOS PC fails or warns on them
+    today. A version 2 can add them once they count.
+  - K-9: it warns also when a value is not reported, and on a protected start every value it reads is a measured
+    sysctl, whose change PM-2 already fails on.
+  - The other checks that are shown only (TPM firmware, BIOS age, Microsoft's 2023 certificates, dbx): warnings by
+    [D-047](#d-047), [D-048](#d-048), [D-080](#d-080) and [D-081](#d-081).
+- **Rejected alternatives:**
+  1. "No check of the result fails": its meaning would change whenever a release adds a check, so a version would not
+     stay the same.
+  2. A baseline that `tgos status` judges locally: the local checks rest on other bases (`runtime`), so the same start
+     would meet a baseline locally and not remotely. Only a verifier's signed result judges one.
+  3. Recomputing in `tgos verify-result` only, with nothing signed: a relying party that reads the JSON itself would have
+     no signed answer, and the verifier's operator could not see what it said.
+- **Consequences:**
+  - What a check judges is not frozen (review RB-5): its lists and limits (the lowest SBAT level, the known keys, the
+    weakening words, the published releases) follow the verifier's version and may grow stricter. A check is never made
+    weaker without a decision record ([security-invariants.md](security-invariants.md)).
+  - A result of a verifier from before 0.1.9 has no baseline, and `--require-baseline` refuses it.
+  - An agent that reports no Protected Gaming Mode enforcement (older than 0.1.2) can get `met` in the verdict and never
+    the baseline, since PM-2 is `n/a` then.
+  - Not an anti-cheat decision. No vendor has said it accepts baseline 1 or any other.
+- **Evidence:** E-470, [record](../evidence/baseline/e470/README.md), `tests/test_baseline.py`; review RB-1 to RB-10 in the
+  record.

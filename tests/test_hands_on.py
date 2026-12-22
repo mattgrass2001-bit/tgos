@@ -178,16 +178,18 @@ def test_a_dead_linux_on_the_boot_partition_does_not_stop_the_installation_and_a
     assert r.returncode == 1 and "another Linux on this PC (/dev/sdx2)" in r.stdout and log == ""      # stopped before anything was changed
 
 
-@pytest.mark.parametrize("free_kb, ours_kb, goes_on", [(3 * 1024, 0, False), (28 * 1024 - 1, 0, False), (28 * 1024, 0, True), (62 * 1024, 0, True), (15 * 1024, 14 * 1024, True)])
-def test_a_boot_partition_without_room_stops_the_installation_before_it_is_touched(free_kb, ours_kb, goes_on, tmp_path):
-    """The owner's edge case 3.2: bootupd copies TGOS's boot files at the very end and does not look whether they fit. Room that an earlier TGOS takes counts, because it is replaced."""
+@pytest.mark.parametrize("free_kb, there, there_kb, goes_on", [
+    (3 * 1024, "", 0, False), (30 * 1024 - 1, "", 0, False), (30 * 1024, "", 0, True), (62 * 1024, "", 0, True),
+    (17 * 1024, "grubx64.efi", 14 * 1024, True), (17 * 1024, "fwupdx64.efi", 14 * 1024, False)])
+def test_a_boot_partition_without_room_stops_the_installation_before_it_is_touched(free_kb, there, there_kb, goes_on, tmp_path):
+    """The owner's edge case 3.2: bootupd copies TGOS's boot files at the very end and does not look whether they fit. Files of an earlier TGOS are written over, so their room counts; others stay."""
     ks = (REPO / "image/installer/shared-efi.ks").read_text(encoding="utf-8")
     script = ks[ks.index("\nset -eu\n"):ks.index("\n%end")].replace("/mnt/sysimage", str(tmp_path / "sys"))
     efi, b = tmp_path / "sys/boot/efi/EFI", tmp_path / "bin"
     (efi / "Microsoft/Boot").mkdir(parents=True); b.mkdir()
-    if ours_kb:
+    if there:
         (efi / "fedora").mkdir()
-        (efi / "fedora/grubx64.efi").write_bytes(b"\1" * (ours_kb * 1024))
+        (efi / "fedora" / there).write_bytes(b"\1" * (there_kb * 1024))
     for name, text in {"ostree": 'echo "$@" >>"$LOG"', "mountpoint": "exit 0", "df": f"echo Avail; echo {free_kb}"}.items():
         (b / name).write_text(f"#!/bin/sh\n{text}\n")
         (b / name).chmod(0o755)
@@ -195,12 +197,16 @@ def test_a_boot_partition_without_room_stops_the_installation_before_it_is_touch
     r = subprocess.run(["bash", "-c", script], capture_output=True, text=True, env={"PATH": f"{b}:/usr/bin:/bin", "LOG": str(log)})
     assert (r.returncode == 0) is goes_on and bool(log.read_text()) is goes_on, r.stdout + r.stderr
     assert (f"has only {free_kb // 1024} MB free" in r.stdout) is not goes_on
+    # A PC that was just let in has room for the first update too, which asks for the boot files and 1 MB more.
+    assert "(( boot_mb > 0 && 2 * boot_mb + 2 <= needs_mb ))" in (REPO / "lab/image-iso.sh").read_text(encoding="utf-8")
 
 
 @pytest.mark.parametrize("news, mounted, free_kb, left_kb, goes_on", [
-    ("Updates available: EFI", 0, 2 * 1024, 0, False), ("Updates available: EFI", 0, 3 * 1024 + 512, 0, False), ("Updates available: EFI", 0, 4 * 1024 + 64, 0, True),
-    ("Updates available: EFI", 0, 0, 5 * 1024, True),                              # the half copy of an update that did not fit is removed before the next one is written
-    ("", 0, 0, 0, True), ("Updates available: EFI", 1, 0, 0, True)], ids=["no-room", "a-little-short", "just-room", "half-a-copy", "nothing-new", "not-mounted"])
+    ("Updates available: EFI", 0, 2 * 1024, 0, False), ("Updates available: BIOS EFI", 0, 3 * 1024 + 512, 0, False), ("Updates available: EFI", 0, 4 * 1024 + 64, 0, True),
+    ("Updates available: EFI", 0, 0, 5 * 1024, True),                              # bootupd removes the half copy of an update that did not fit before it writes the next one
+    ("Updates available: EFI", 0, 0, 2 * 1024, False),
+    ("", 0, 0, 0, True), ("Updates available: BIOS", 0, 0, 0, True), ("Updates available: EFI", 1, 0, 0, True)],
+    ids=["no-room", "a-little-short", "just-room", "half-a-copy", "half-a-copy-and-no-room", "nothing-new", "only-for-bios", "not-mounted"])
 def test_a_new_boot_loader_is_written_only_when_it_fits(news, mounted, free_kb, left_kb, goes_on, tmp_path):
     """KI-230: bootupd writes a whole copy beside the old one and leaves it there when the partition is full. The new files here take 3 MB, one of them under two names."""
     helper, b = REPO / "image/files/usr/libexec/tgos/tgos-boot-loader-room", tmp_path / "bin"
@@ -218,6 +224,7 @@ def test_a_new_boot_loader_is_written_only_when_it_fits(news, mounted, free_kb, 
         (b / name).chmod(0o755)
     r = subprocess.run([helper, esp.parent, tmp_path / "new"], capture_output=True, text=True, env={"PATH": f"{b}:/usr/bin:/bin"})
     assert r.stderr == "" and r.returncode == (0 if goes_on else 1)
-    assert r.stdout == "" if goes_on else r.stdout.startswith("<4>The boot loader on the EFI partition was not updated: ") and f": {free_kb // 1024} MB are free" in r.stdout
+    assert r.stdout == "" if goes_on else r.stdout.startswith("<4>The boot loader on the EFI partition was not updated: ") and f": {(free_kb + left_kb) // 1024} MB are free" in r.stdout
+    assert sorted(f.name for f in esp.iterdir()) == ([".btmp.fedora"] if left_kb and goes_on else []) + ["fedora"]           # nothing is left behind when nothing will be written
     unit = (REPO / "image/files/usr/lib/systemd/system/bootloader-update.service.d/20-tgos-room.conf").read_text()
     assert "\n[Service]\nExecCondition=/usr/libexec/tgos/tgos-boot-loader-room\n" in unit

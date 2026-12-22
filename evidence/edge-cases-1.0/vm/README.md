@@ -1,4 +1,4 @@
-# Edge cases on a whole PC in a VM (E-362 to E-368)
+# Edge cases on a whole PC in a VM (E-362 to E-369)
 
 Level: **VIRTUAL**. A PC in QEMU/KVM with OVMF, Secure Boot, a TPM in software and an emulated Intel VT-d IOMMU, on GitHub's machines
 ([how](../../../docs/build-and-test.md#the-lab-on-githubs-machines)). It was installed with `bootc install` from a published image, except in the cases that
@@ -13,13 +13,19 @@ failed once was not looked for in the runs of E-362.
 |---|---|---|---|
 | 1.3 | [a-single-version-that-fails-its-check-0.1.8](a-single-version-that-fails-its-check-0.1.8.txt) | 0.1.8 | **failed**, 1 of 4 checks |
 | 1.3 | [a-single-version-that-fails-its-check](a-single-version-that-fails-its-check.txt) | dev-g0c2a0a4 | passed, 4 of 4 checks |
+| 3.2 | [a-nearly-full-efi-partition-0.1.8](a-nearly-full-efi-partition-0.1.8.txt) | 0.1.8 | **failed**, 11 of 13 checks |
+| 3.2 | [a-nearly-full-efi-partition-16-mb](a-nearly-full-efi-partition-16-mb.txt) | dev-g0c2a0a4,with-this-check | passed, 10 of 10 checks |
+| 3.2 | [a-new-boot-loader-on-a-full-efi-partition-1](a-new-boot-loader-on-a-full-efi-partition-1.txt) | dev-ga9a7836,first-check | **failed**, 8 of 10 checks |
 | 3.4 | [the-game-drive-goes](the-game-drive-goes.txt) | dev-g0349400 | passed, 5 of 5 checks |
 | 3.7, 6.3 | [another-tpm](another-tpm.txt) | dev-g0349400 | passed, 3 of 3 checks |
 | 3.9 | [a-disk-with-read-errors](a-disk-with-read-errors.txt) | dev-g0349400 | passed, 5 of 5 checks |
 | 3.10 | [a-usb-hub-goes](a-usb-hub-goes.txt) | dev-g0349400 | passed, 6 of 6 checks |
 | 3.12 | [twelve-more-disks](twelve-more-disks.txt) | dev-g0349400 | passed, 3 of 3 checks |
+| 5.3 | [a-german-keyboard-and-an-encrypted-disk](a-german-keyboard-and-an-encrypted-disk.txt) | dev-g0c2a0a4,installer | passed, 4 of 4 checks |
 | 5.4 | [another-language](another-language.txt) | dev-g0349400 | passed, 8 of 8 checks |
 | 5.7 | [sleep-while-a-flatpak-is-installed](sleep-while-a-flatpak-is-installed.txt) | dev-g0349400 | passed, 7 of 7 checks |
+| 5.8 | [the-desktop-on-a-full-disk-0.1.8](the-desktop-on-a-full-disk-0.1.8.txt) | 0.1.8 | **failed**, 9 of 11 checks |
+| 5.8 | [the-desktop-on-a-full-disk](the-desktop-on-a-full-disk.txt) | dev-g0c2a0a4 | passed, 11 of 11 checks |
 | 5.11 | [two-controllers-with-the-same-ids](two-controllers-with-the-same-ids.txt) | dev-g0349400 | passed, 5 of 5 checks |
 | 5.15 | [a-network-folder-that-is-not-there](a-network-folder-that-is-not-there.txt) | dev-g0349400 | passed, 4 of 4 checks |
 | 7.1 | [the-dashboard-ends](the-dashboard-ends.txt) | dev-g0349400 | passed, 5 of 5 checks |
@@ -30,5 +36,9 @@ failed once was not looked for in the runs of E-362.
 | 7.13 | [checks-under-load](checks-under-load.txt) | dev-g0349400 | passed, 2 of 2 checks |
 | 11.2 | [the-ship-of-theseus](the-ship-of-theseus.txt) | dev-g0349400 | passed, 12 of 12 checks |
 | 11.8 | [a-firmware-update-that-loses-the-settings](a-firmware-update-that-loses-the-settings.txt) | dev-g0349400 | passed, 6 of 6 checks |
+| KI-73 | [a-firmware-without-the-2023-certificate](a-firmware-without-the-2023-certificate.txt) | dev-ga9a7836 | **failed**, 3 of 4 checks |
 | of the release criteria | [fifty-starts](fifty-starts.txt) | dev-g0349400 | passed, 50 of 50 checks |
 <!-- end of the table -->
+
+Pictures: the password's prompt of the encrypted disk ([before](pictures/german-keyboard-1-the-prompt.png), [after](pictures/german-keyboard-2-after-the-password.png)). It is
+in text there because the lab's kernel parameters send the start's messages to the serial console; a PC shows Plymouth's picture (E-361).

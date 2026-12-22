@@ -1,0 +1,5 @@
+evidence/physical/first-start-2026-12-10/attest-protected.cleaned.json: baseline 1 not_met; verdict met; hardware_trust physical
+  K-10 not in the result
+evidence/physical/first-start-0.1.8-2026-12-16/attest/attest-protected.cleaned.json: baseline 1 not_met; verdict met; hardware_trust physical
+  K-10 not in the result
+evidence/physical/attest-dev-2026-12-16/attest-protected.cleaned.json: baseline 1 met; verdict met; hardware_trust physical

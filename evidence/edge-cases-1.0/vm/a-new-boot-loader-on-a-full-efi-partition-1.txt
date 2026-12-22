@@ -1,0 +1,30 @@
+a-new-boot-loader-on-a-full-efi-partition: cases 3.2. VIRTUAL. 2026-12-22 10:33:48Z, seed 1797935588, 37c6478e43b958b5fcbc6535e91619e3642bbd09
+UUID=F3ED-31E5 /boot/efi vfat umask=0077,shortname=winnt 0 2
+the image has no tgos-boot-loader-room yet: this checkout's was put into /etc
++++ ok: the EFI partition is mounted, as after an installation from the ISO
+bootupd now thinks that grub2-1:2.12-1.fc45,shim-16.1-1 is installed, not grub2-1:2.12-83.fc45,shim-16.1-7
+Running as unit: bootupd.service
+Updates available: EFI BIOS
++++ ok: MB free on the EFI partition, and its folders: '5\nBOOT fedora'
+bootupd alone: cp: error copying 'fedora/BOOTX64.CSV' to '.btmp.fedora/BOOTX64.CSV': No space left on device
+cp: error copying 'fedora/shim.efi' to '.btmp.fedora/shim.efi': No space left on device
+error: Failed to update EFI: applying filesystem changes: copy fedora to .btmp.fedora before updating grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi: Subprocess failed: ExitStatus(unix_wait_status(256))
+free and folders after it: '0\n.btmp.fedora BOOT fedora'
+Starting bootloader-update.service - Update bootloader on boot...
+The boot loader on the EFI partition was not updated: 5 MB are free there, and the new one needs 14 MB while it is written. This PC goes on with the one it has. With more room, the next start updates it.
+bootloader-update.service: Skipped due to 'exec-condition'.
+Condition check resulted in bootloader-update.service - Update bootloader on boot being skipped.
++++ ok: the boot loader's update was put off, and is no failed unit
++++ FAILED: the EFI partition is as before
++++ ok: a start without room for the new boot loader: no service is started again and again
++++ ok: a start without room for the new boot loader (boot menu: *older; check passed: True; grubenv: boot_success=1)
+Starting bootloader-update.service - Update bootloader on boot...
+Previous EFI: grub2-1:2.12-1.fc45,shim-16.1-1
+Updated EFI: grub2-1:2.12-83.fc45,shim-16.1-7
+Already using a static GRUB config
+Finished bootloader-update.service - Update bootloader on boot.
++++ FAILED: with room the next start updates it
++++ ok: and the PC starts with it: no service is started again and again
++++ ok: and the PC starts with it (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: tgos status: exit 3
+RESULT: FAIL (8 checks passed, 2 failed)

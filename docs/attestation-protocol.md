@@ -313,7 +313,10 @@ over a wrong or guessed nonce is refused; it does not become a signed `not_met`.
                                                           "failing":[...], "not_evaluated":[...], "unverified":[...],
                                                           "counted_checks":["TPM-1", ..., "IO-1", "K-6", "PM-2", "K-10"],
                                                           "note":"..." },
-                  "hardware_trust":"physical|virtual|untrusted" } },
+                  "hardware_trust":"physical|virtual|untrusted",
+                  "tgos_baseline_v1": { "name":"tgos-baseline", "version":1, "state":"met|met_on_virtual_tpm|not_met",
+                                        "missing":[...], "reasons":[...], "criteria":["TPM-1", ..., "K-10"],
+                                        "reports":["MB-3", "K-7", "CPU-1", "VIRT-1"], "note":"..." } } },
   "signature": "<b64 Ed25519 over canonical(result)>",
   "verifier_public_key": "<b64 raw Ed25519>",
   "signature_alg": "Ed25519(canonical-json)" }
@@ -374,6 +377,15 @@ passed on such a basis, and the kernel and initrd it matched published in VERSIO
 `evidence.matched.releases`, compared as numbers). A PC started from files that only older releases shipped is refused, so a
 relying party can refuse a rollback to a known kernel without waiting for every verifier's list to withdraw it. Files that
 an older release shares with VERSION pass, and the deployment is not covered (K-11).
+
+**TGOS baselines** (on `dev`, E-470, [D-215](decisions.md#d-215)). `verdicts.tgos_baseline_v1` judges the same checks
+against TGOS baseline 1, a fixed list that never changes once released (a stronger one is `tgos_baseline_v2`). Each of its
+19 `criteria` (the verdict's 15 checks and SB-4, IO-2, K-8, PM-1) must be in `checks` once and `pass` on a basis the TPM
+binds; TPM-1 may warn (a virtual TPM: `met_on_virtual_tpm`), SB-2 may warn about a device, K-6 about words that cannot weaken
+the start, and PM-2's pass is the attester's word. Its `reports` must not show a failure the attester reports about itself:
+MB-3, K-7 and CPU-1 not `fail`, VIRT-1 not a hypervisor on the attester's word. `missing` lists the check ids that keep it
+from `met`, and `reasons` says why. `tgos verify-result --require-baseline 1` needs the signed state `met`, the version 1,
+`hardware_trust` `physical`, and the signed checks judged anew by its own definition to give `met` too.
 
 **Check basis.** Each check's `basis` says what decided it:
 
@@ -504,7 +516,7 @@ by the TPM reset counter in the signed quote where a result of a verifier up to 
 | Exit code | `tgos attest` | `tgos verify-result` |
 |---|---|---|
 | 0 | met | valid for the pinned key, within its lifetime, every `--challenge`/`--expect-*` matches, and every `--require-*` holds (since 0.1.9) |
-| 1 | not met | signature invalid, expired, no valid `expires_at`, a mismatch, or a `--require-met`/`--require-pass`/`--require-min-release` not met (since 0.1.9) |
+| 1 | not met | signature invalid, expired, no valid `expires_at`, a mismatch, or a `--require-met`/`--require-pass`/`--require-min-release`/`--require-baseline` not met (since 0.1.9) |
 | 2 | error or refusal: verifier unreachable, `400`/`429`/`503`, plain `http` not allowed, wrong pinned key (also one in another base64 spelling), malformed answer (also one that cannot be shown: a missing or non-text field, a key twice, nesting too deep, an unpaired surrogate), any unexpected error | the file cannot be read or is not a signed result (also a key twice in an object, nesting too deep or an unpaired surrogate), or `--challenge`, `--expect-ak-name` or `--expect-ek-pseudonym` is empty (since 0.1.9; before, an empty one was skipped, KI-137), or a `--require-pass` value is not one check's id (since 0.1.9), or a `--require-min-release` value is not a release name (since 0.1.9) |
 | 3 | met only on a virtual TPM | not used |
 | 5 | not authenticated: no key pinned | no key pinned |

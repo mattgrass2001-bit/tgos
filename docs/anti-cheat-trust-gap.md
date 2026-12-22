@@ -364,7 +364,11 @@ The effect on titles is our estimate (**Assumption**).
    boot-state attestation leaves open, and BattlEye's rule on vulnerable drivers.
 5. **Evidence that any vendor can check.** A documented, versioned bundle: the quote, the firmware event log, the IMA
    log, the EK chain and the IDs of the release's reference values, with a fixed criteria set ("TGOS baseline vN")
-   ([research-report.md §4.6](research-report.md#46-proposed-integration-architectures), part B). Add a measured
+   ([research-report.md §4.6](research-report.md#46-proposed-integration-architectures), part B). On `dev`, unreleased,
+   every signed result judges TGOS baseline 1 and `tgos verify-result --require-baseline 1` asks for it (UNIT, E-470,
+   [D-215](decisions.md#d-215)): 19 checks passed on a basis the TPM binds, no failure the attester reports, and a
+   physical TPM; judged offline, the development PC's protected start meets it (E-282, PHYSICAL). No vendor has said it
+   accepts it, and the deployment, modules and posture word (K-11, K-12, K-13) do not count in version 1. Add a measured
    posture event (`TGOS-MB-4`) and the upstream proposals of roadmap task 8, so that run-time states are measured
    rather than reported (KI-30). This is what EA, Activision through MAA, FACEIT or a cautious publisher could verify
    themselves.
