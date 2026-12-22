@@ -1531,6 +1531,14 @@ def a_firmware_update_that_loses_the_settings(v: Edge):
     v.verdict()
 
 
+NO_STATIC_MENU = """
+import json
+note = "/boot/bootupd-state.json"
+state = json.load(open(note))
+print("bootupd's note about a menu of its own:", state.get("static-configs"), "-> none")
+state["static-configs"] = None
+json.dump(state, open(note, "w"), separators=(",", ":"))   # ostree looks for these characters, not for the value
+"""
 OLDER_GRUB = """
 import hashlib, json, os, subprocess, sys, tempfile
 url, path, sha256, evr = sys.argv[1:]
@@ -1557,7 +1565,7 @@ efi["meta"].update(timestamp="2025-01-01T00:00:00Z", version="grub2-" + evr + ",
 for part in efi["meta"].get("versions") or []:
     if part["name"] == "grub2":
         part["rpm_evr"] = evr
-json.dump(state, open(note, "w"))
+json.dump(state, open(note, "w"), separators=(",", ":"))
 print("on the EFI partition, and in bootupd's note:", efi["meta"]["version"], "instead of", was)
 """
 BOOT_LOADER = "bootloader-update.service"
@@ -1598,9 +1606,11 @@ def boot_loader(v: Edge, when: str) -> None:
 
 
 def menu_of_an_old_installation(v: Edge) -> None:
-    """ostree and grub2-mkconfig wrote the menu before bootupd had one of its own (Fedora's image-based systems until 2024): a link leads to it, in the folder of the entries."""
+    """ostree and grub2-mkconfig wrote the menu before bootupd had one of its own (Fedora's image-based systems until 2024): a link leads to it, in the folder of the entries.
+    bootupd's note says who writes the menu, and ostree reads it: with "static-configs":null it is ostree (Fedora's bug 2312453)."""
     v.r.say(v.out(f"{WRITABLE.format('/sysroot')}; sudo ostree config --repo=/ostree/repo unset sysroot.bootloader; {AS_BEFORE.format('/sysroot')}"))
-    v.r.say(v.out(f"{WRITABLE.format('/boot')}; sudo cp -a /boot/grub2/grub.cfg /boot/grub2/grub.cfg.lab; "
+    code = base64.b64encode(NO_STATIC_MENU.encode()).decode()
+    v.r.say(v.out(f"{WRITABLE.format('/boot')}; echo {code} | base64 -d | sudo python3 -I -; sudo cp -a /boot/grub2/grub.cfg /boot/grub2/grub.cfg.lab; "
                   f"sudo ln -sfn ../loader/grub.cfg /boot/grub2/grub.cfg; sudo grub2-mkconfig -o /boot/loader/grub.cfg 2>&1 | tail -5; sync; {AS_BEFORE.format('/boot')}"))
     v.r.check((menu := v.out(MENU)) == "unset ../loader/grub.cfg", f"the menu is the one of an old installation ({menu})")
 
