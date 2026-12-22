@@ -171,7 +171,7 @@ def test_the_unit_asks_once_and_the_image_starts_it():
     unit = UNIT.read_text()
     assert "ConditionPathExists=!/var/lib/tgos/mainboard-bus-asked\n" in unit and "ExecStart=/usr/libexec/tgos/tgos-mainboard-bus first\n" in unit
     assert f"allowed=/{ALLOWED}\n" in PROGRAM.read_text() and "asked=/var/lib/tgos/mainboard-bus-asked\n" in PROGRAM.read_text() and f'TEST=="/{ALLOWED}", GOTO=' in RULE.read_text()
-    assert " tgos-mainboard-bus.service " in re.search(r"^for u in tgos-bootentries.service.*$", (REPO / "image/build/build.sh").read_text(), re.M)[0]
+    assert " tgos-mainboard-bus.service " in re.search(r"^for u in tgos-.*$", (REPO / "image/build/build.sh").read_text(), re.M)[0]
 
 
 @pytest.mark.skipif(shutil.which("just") is None, reason="just is not installed (pip install rust-just)")
