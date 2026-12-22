@@ -1,7 +1,7 @@
 #!/usr/bin/bash
 # TGOS (D-280, KI-325): while a game runs, one other app cannot take the memory that the game needs. Called by tgos-game-room.service of the person who plays.
 #
-#   tgos-game-room on       each app of this person gets a limit, also one that starts later: half of the memory, or all but 16 GiB if that is more
+#   tgos-game-room on       each app of this person gets a limit, also one that starts later: half of the memory, or all but 16 GiB if that is more. Ends when no game of Steam's runs any more
 #   tgos-game-room off      the limits are gone
 #
 # The limit is the kernel's memory.high: nothing is ended. An app above it is slowed down, and gives up memory of its own instead of the game's.
@@ -18,14 +18,32 @@ limit() {   # FOLDER NAME HIGH SWAP: the part of a unit's settings that says how
     mkdir -p "$units/$1"
     printf '# While a game runs (tgos-game-room).\n[%s]\nMemoryHigh=%s\nMemorySwapMax=%s\n' "$kind" "$3" "$4" >"$units/$1/$2"
 }
+a_game_runs() {   # SLICE. The group alone is not enough: systemd keeps the empty group of a game that ended while it read its files again (seen with systemd 262)
+    local events line
+    for events in "$1"/app-steam-app*.scope/cgroup.events; do
+        [[ -r $events ]] || continue
+        while read -r line; do [[ $line != "populated 1" ]] || return 0; done <"$events"
+    done 2>/dev/null
+    return 1
+}
 case ${1-} in
 on)
     read -r high swap < <(awk '/^MemTotal:/ { m = $2 / 1024; h = m / 2; if (m - 16384 > h) h = m - 16384; printf "%dM %dM\n", h, m / 8 }' /proc/meminfo)
     for folder in app-.{scope,service}.d; do limit "$folder" 60-tgos-game-room.conf "$high" "$swap"; done
     for id in "${games[@]//-/\\x2d}"; do
         for folder in "app-$id-.scope.d" "app-$id@.service.d" "app-flatpak-$id-.scope.d"; do limit "$folder" 61-tgos-game-room.conf infinity infinity; done
+    done
+    systemctl --user daemon-reload
+    # This unit's own group is a neighbour of the games' groups. A game that starts now may not have its own yet, so one look without a game does not count.
+    own=/sys/fs/cgroup$(sed -n 's/^0:://p' /proc/self/cgroup)
+    [[ $own == */tgos-game-room.service && -d $own ]] || { echo "not started by its unit: this program's group is $own" >&2; exit 1; }
+    exec {never}<> <(:)
+    for ((missed = 0; missed < 2; )); do
+        read -rt 5 -u "$never" || :                          # a sleep of five seconds, without a program for it
+        if a_game_runs "${own%/*}"; then missed=0; else missed=$((missed + 1)); fi
     done ;;
-off) find "$units" -name '6[01]-tgos-game-room.conf' -delete ;;
+off)
+    [[ ! -d $units ]] || find "$units" -name '6[01]-tgos-game-room.conf' -delete
+    systemctl --user daemon-reload ;;
 *) echo "usage: tgos-game-room on|off" >&2; exit 2 ;;
 esac
-systemctl --user daemon-reload
