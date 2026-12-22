@@ -165,7 +165,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-158](#d-158) | After GRUB's fallback TGOS itself makes the running version the boot menu's first entry, and takes the failed version's name from greenboot's line | accepted; UNIT | 2026-12-22 |
 | [D-160](#d-160) | A disk or partition gets 90 s to appear at the start, systemd's own default, instead of Fedora's 45 s | accepted; UNIT | 2026-12-22 |
 | [D-161](#d-161) | TGOS ships `/etc/default/grub` with one line, so that a boot menu written by Bazzite's own commands does not name `gfxterm` and keeps the verdict | accepted; UNIT | 2026-12-22 |
-| [D-162](#d-162) | When greenboot names no update at a shutdown although one is loaded, TGOS sets greenboot's trigger with the name that bootc gives | accepted; UNIT | 2026-12-22 |
+| [D-162](#d-162) | When greenboot names no update at a shutdown although one is loaded, TGOS sets greenboot's trigger with the name that bootc gives | accepted; UNIT; VIRTUAL in a lab VM | 2026-12-22 |
 | [D-163](#d-163) | A daily update that `uupd` refused to run is tried again an hour later by a timer of its own | accepted; UNIT | 2026-12-22 |
 | [D-164](#d-164) | When the installer left only the router as time server, Fedora's servers are asked too, without changing `/etc/chrony.conf` | accepted; UNIT | 2026-12-22 |
 | [D-165](#d-165) | Faults of other projects are fixed as patches for those projects; TGOS does not carry the patched packages | accepted | 2026-12-22 |
@@ -4941,7 +4941,9 @@ Open decisions that only the project's owner can take are not recorded here unti
 
 **TGOS sets greenboot's trigger when greenboot cannot (2026-12-22)**
 
-- **Status:** accepted. UNIT (`tests/test_unfinalized_trigger.py`, E-325). **[UNTESTED]** at a real update.
+- **Status:** accepted. UNIT (`tests/test_unfinalized_trigger.py`, E-325). VIRTUAL: in a lab VM with one layered package an
+  update that failed its check was taken back by greenboot after four starts, and without the fix it was not
+  ([records](../evidence/fixes/real-systemd/vm-ki186/README.md)). Not at an update of a PC.
 - **Context:** greenboot's shutdown step names the loaded update in GRUB's environment, and only then takes back a version that
   fails. On a PC with layered packages it asks rpm-ostree, whose service has ended itself by then and cannot be started during a
   shutdown. It then reports no update and ends well (KI-186, seen on the real PC). TGOS's count of an update's first starts
@@ -4964,7 +4966,7 @@ Open decisions that only the project's owner can take are not recorded here unti
     update's first start keeps it, because greenboot takes that start for GRUB's way back and makes the previous version the default.
   - When bootc cannot name the update either, the journal says that this update has no automatic way back.
   - If greenboot's own step fails or is killed, systemd skips TGOS's step, as before.
-- **Evidence:** E-325, [record](../evidence/fixes/real-systemd/README.md).
+- **Evidence:** E-325, [record](../evidence/fixes/real-systemd/README.md), [lab VM records](../evidence/fixes/real-systemd/vm-ki186/README.md).
 
 ### D-163
 

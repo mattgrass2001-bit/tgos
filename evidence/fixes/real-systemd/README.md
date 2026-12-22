@@ -4,6 +4,8 @@
 chrony 4.9, uupd 1.5.10) was unpacked in a cloud container on 2026-12-22, and the changed files were copied over it. [`boot.sh`](boot.sh) then runs the image's systemd as
 PID 1 in namespaces of its own, with an empty target, and a script next to it:
 
+The KI-186 fix was later also run in a lab VM, with a real update, layered package and restarts (VIRTUAL): [vm-ki186/](vm-ki186/README.md).
+
 | Script | Shows | What is not real in it |
 |---|---|---|
 | [`trigger.sh`](trigger.sh) | The shutdown step before an update is written, on a PC with layered packages. greenboot says "Error parsing rpm-ostree status" and "No staged deployment found; nothing to do.", word for word as in the real PC's journal of 2026-12-18. Before E-325 GRUB's environment then held nothing about the update; with it, it holds greenboot's trigger, `fallback=1` and the count. | bootc's answer, the marks of a loaded update, the note of a passed check, and `systemd-detect-virt`, which says "none" because greenboot does nothing in a container |
