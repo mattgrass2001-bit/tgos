@@ -418,8 +418,8 @@ MokManager with reference digests, and it judges the command line. The rest is o
   read them either: any image built on a listed Bazzite base boots the same kernel and initrd as TGOS and passes K-10.
   Since E-258 (on `dev`, unreleased; [D-115](decisions.md#d-115)) TGOS's own initrd requires fs-verity for every file
   behind `/usr` on protected boots and measures the deployment's composefs image into PCR 11, which K-11 reads (seen in
-  a lab VM, E-231, VIRTUAL). It requires fs-verity only once the files have it: after the update `tgos-verity-migrate`
-  adds it, and until then the initrd measures composefs without fs-verity and K-11 does not pass. K-11 is shown and not
+  a lab VM, E-231, VIRTUAL). It requires fs-verity only once `tgos-verity-migrate` has seen it on every file of the deployment
+  ([D-214](decisions.md#d-214)), and until then the initrd measures composefs without fs-verity and K-11 does not pass. K-11 is shown and not
   counted, and K-10 still accepts the base's initrd, which measures nothing, so this part stays open until K-11 counts
   ([D-121](decisions.md#d-121)).
 - **Userspace.** The image's `/usr` (Bazzite's composefs is not signature-enforced) and the mutable `/etc` are not
