@@ -643,7 +643,9 @@ only the kernel and initramfs layers, and for a TGOS image also the layers TGOS'
 Bazzite's layers are zstd, so the `zstd` command must be installed. It checks every digest; `--root DIR` reads a mounted image instead (`podman image mount`). Both also read the kernel's
 `usr/lib/modules/<version>/config`: `add` refuses a kernel built with an initramfs, kernel parameters or a boot
 configuration of its own, because K-10's D-125 rule does not hold for it, and the image build stops on such a kernel too
-(E-254, [record](../evidence/fixes/ki150/README.md#the-build-gate-e-254)). The values of the 0.1.8 bases equal those of the
+(E-254, [record](../evidence/fixes/ki150/README.md#the-build-gate-e-254)). The file is taken only when it is the config the
+kernel carries inside, which they unpack from `vmlinuz` with Python's zstd module (3.14, or `backports.zstd`) or else the
+`zstd` command (E-371, [D-132](decisions.md#d-132)). The values of the 0.1.8 bases equal those of the
 published 0.1.8 images (E-211, [record](../evidence/fixes/boot-files/README.md)). When a version is published, add its
 release name and the published digests to the entries it uses (`add --published ghcr.io/OWNER/tgos@sha256:...`, the same
 command with the image's own reference; [Publishing a version](#publishing-a-version) step 4); `tests/test_boot_files.py` checks that every version in

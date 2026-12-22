@@ -39,7 +39,7 @@ and self-checks of the helpers, of greenboot's version and of the units that TGO
 it also builds TGOS's initramfs (`build/build-initramfs.sh`) and stops unless the image's kernel and initramfs are named in
 its `data/reference/boot-files.json` (for a listed kernel, the new initramfs is added to the image's own copy as
 `image build VERSION`; D-106), the kernel's build config holds what K-10 and the measured-parameter checks rely on (D-125,
-D-126), and the system's init is reached by relative links only (KI-152).
+D-126) and is the config the kernel carries inside (D-132), and the system's init is reached by relative links only (KI-152).
 
 The base itself is taken only with Universal Blue's signature: `lab/bases.sh` holds the digests of both bases (nothing else does), the rule and
 the hash of the key `lab/ublue-os.pub`. A foreign or missing signature stops `lab/image-build.sh` before anything is built, also for a base that is

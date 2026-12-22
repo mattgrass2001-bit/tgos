@@ -242,15 +242,20 @@ def layer(files: dict[str, bytes | None], links: dict[str, str] | None = None) -
     return buf.getvalue()
 
 
-def registry(monkeypatch, tool, blob: bytes) -> str:
-    """Serve one image with one layer labelled rpm/kernel-core; return its pinned reference."""
+def registry(monkeypatch, tool, blob: bytes, own: bytes | None = None) -> str:
+    """Serve one image with one layer labelled rpm/kernel-core (and, with `own`, a layer of TGOS's build after it);
+    return its pinned reference."""
     def sha(b: bytes) -> str:
         return "sha256:" + hashlib.sha256(b).hexdigest()
-    config = json.dumps({"history": [{"created_by": "chunkah rpm/kernel-core"}]}).encode()
+    layers = [blob] + ([own] if own is not None else [])
+    history = [{"created_by": "chunkah rpm/kernel-core"}] + ([{"created_by": "tgos build"}] if own is not None else [])
+    config = json.dumps({"history": history}).encode()
     manifest = json.dumps({"config": {"digest": sha(config)},
-                           "layers": [{"digest": sha(blob), "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip"}]}
-                          ).encode()
-    blobs = {sha(manifest): manifest, sha(config): config, sha(blob): blob}
+                           "layers": [{"digest": sha(b), "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip"}
+                                      for b in layers]}).encode()
+    blobs = {sha(manifest): manifest, sha(config): config} | {sha(b): b for b in layers}
+    if own is not None:                         # _own_layers itself: tests/test_bootfiles_own_layers.py
+        monkeypatch.setattr(tool, "_own_layers", lambda ref, manifest, config: {1})
 
     def get(url, token, accept=None):
         assert token == "t", token
@@ -289,6 +294,19 @@ def test_control_a_registry_kernel_built_as_d125_needs_has_no_problem(monkeypatc
 def test_a_registry_kernel_built_otherwise_is_named(monkeypatch, tool, blob, why):
     got = tool.registry_boot_files(registry(monkeypatch, tool, blob()))
     assert len(got) == 1 and any(why in p for p in got[0]["kernel_config_problems"]), got
+
+
+def test_a_tgos_layer_that_replaces_the_kernel_but_not_its_config_is_named(monkeypatch, tool):
+    """E-371: the config file is compared with the kernel that the image ends up with, not the labelled layer's."""
+    from kernel_image import bzimage
+    other = bzimage(swap("# CONFIG_CMDLINE_BOOL is not set", "CONFIG_CMDLINE_BOOL=y").encode())
+    got = tool.registry_boot_files(registry(monkeypatch, tool, layer(kernel_files()),
+                                            own=layer({f"usr/lib/modules/{KVER}/vmlinuz": other})))
+    assert len(got) == 1 and got[0]["vmlinuz_sha256"] == hashlib.sha256(other).hexdigest(), got
+    assert any("is not the config the kernel carries inside" in p for p in got[0]["kernel_config_problems"]), got
+    same = tool.registry_boot_files(registry(monkeypatch, tool, layer(kernel_files()),           # control: the same kernel
+                                             own=layer({f"usr/lib/modules/{KVER}/vmlinuz": bzimage(GOOD.encode())})))
+    assert same[0]["kernel_config_problems"] == [], same
 
 
 def test_the_tool_does_not_publish_a_registry_kernel_built_otherwise(monkeypatch, tool, tmp_path, capsys):

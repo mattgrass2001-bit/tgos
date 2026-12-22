@@ -36,23 +36,115 @@ def reason(vmlinuz: bytes) -> str:
 
 
 # --- reading the config out of the kernel --------------------------------------------------------------------------------
+def need_zstd(program: bool = True, module: bool = False) -> None:
+    if program and not shutil.which("zstd"):
+        pytest.skip("the test makes its zstd stream with the zstd program")
+    if module and bootfiles._zstd_module() is None:
+        pytest.skip("no Python zstd module here (CI installs backports.zstd)")
+
+
+def sized(stream: bytes, size: int) -> bytes:
+    """An xz or zstd payload as the kernel build makes it: the stream, then the kernel's size."""
+    return stream + struct.pack("<I", size)
+
+
+ZSTD_EMPTY = bytes.fromhex("28b52ffd" "20" "00" "010000")   # one frame: single segment, size 0, one empty last raw block
+
+
 @pytest.mark.parametrize("kind", ["gzip", "xz", "zstd"])
 def test_the_config_inside_is_read_from_each_payload_kind(kind):
+    if kind == "zstd":
+        need_zstd()
     assert embedded_kernel_config(bzimage(CONFIG, kind)) == CONFIG
     assert kernel_config_match_problems(bzimage(CONFIG, kind), CONFIG) == []
 
 
 def test_without_pythons_zstd_module_the_zstd_program_reads_it(monkeypatch):
-    """The image build has Python 3.14's module; a checkout elsewhere may have only the program, which refuses the size
-    the kernel appends after the stream: then the stream is read without it."""
+    """The image build has Python 3.14's module; a checkout elsewhere may have only the program. It is given the first
+    frame alone, as the kernel reads only that one."""
+    need_zstd()
+    monkeypatch.setattr(bootfiles, "_zstd_module", lambda: None)
+    assert embedded_kernel_config(bzimage(CONFIG, "zstd")) == CONFIG
+    stream = compress(vmlinux(CONFIG), "zstd")
+    assert "zstd frame is cut" in reason(bzimage(CONFIG, payload=sized(stream[:-300], len(vmlinux(CONFIG)))))
+    bad = stream[:-10] + bytes([stream[-10] ^ 0xFF]) + stream[-9:]        # a changed byte inside the last block
+    why = reason(bzimage(CONFIG, payload=sized(bad, len(vmlinux(CONFIG)))))
+    assert "zstd stream is damaged (the zstd program refused it)" in why, why
+
+
+def test_without_the_module_or_the_program_zstd_is_named(monkeypatch):
+    monkeypatch.setattr(bootfiles, "_zstd_module", lambda: None)
+    monkeypatch.setattr(bootfiles.shutil, "which", lambda name: None)
+    assert "neither Python's zstd module nor the zstd program" in reason(bzimage(CONFIG, payload=sized(ZSTD_EMPTY, 0)))
+
+
+@pytest.mark.parametrize("program", [False, True], ids=["module", "program"])
+def test_only_the_first_zstd_frame_counts_and_nothing_may_follow_it(monkeypatch, program):
+    """The kernel's decompressor reads the first frame alone (review RE371-2): a config in a second frame is not the
+    booted kernel's, and both ways of reading zstd refuse it alike."""
+    need_zstd(module=not program)
+    if program:
+        monkeypatch.setattr(bootfiles, "_zstd_module", lambda: None)
+    plain, inside = vmlinux(None), vmlinux(CONFIG)
+    two = compress(plain, "zstd") + compress(inside, "zstd")
+    assert "after its zstd stream" in reason(bzimage(CONFIG, payload=sized(two, len(plain) + len(inside))))
+    junk = compress(inside, "zstd") + b"\0" * 8
+    assert "8 bytes after its zstd stream" in reason(bzimage(CONFIG, payload=sized(junk, len(inside))))
+
+
+@pytest.mark.parametrize("kind", ["xz", "zstd"])
+def test_the_size_after_the_stream_must_be_what_it_unpacks_to(kind):
+    if kind == "zstd":
+        need_zstd()
+    inside = vmlinux(CONFIG)
+    why = reason(bzimage(CONFIG, payload=sized(compress(inside, kind), len(inside) + 1)))
+    assert f"unpacks to {len(inside)} bytes, not the {len(inside) + 1}" in why, why
+    assert "is too short" in reason(bzimage(CONFIG, payload=b"\xfd7zXZ\x00"))
+
+
+def test_a_gzip_payload_ends_with_its_stream():
+    """gzip's own last 4 bytes are the size (the kernel build appends none): more after the stream is refused."""
+    assert "4 bytes after its gzip stream" in reason(bzimage(CONFIG, payload=compress(vmlinux(CONFIG), "gzip") + bytes(4)))
+
+
+def test_a_config_inside_with_more_after_its_gzip_stream_is_named():
+    """/proc/config.gz would show a second gzip member too (review RE371-3)."""
+    blob = gzip.compress(CONFIG, mtime=0) + gzip.compress(b"CONFIG_CMDLINE_BOOL=y\n", mtime=0)
+    assert "bytes after its gzip stream, which /proc/config.gz" in reason(bzimage(CONFIG, blob=blob))
+
+
+def test_the_zstd_program_that_cannot_run_or_hangs_is_named(monkeypatch, tmp_path):
+    """Review RE371-4: an error of the system or a program that does not finish becomes a named problem."""
+    need_zstd()
     monkeypatch.setattr(bootfiles, "_zstd_module", lambda: None)
     image = bzimage(CONFIG, "zstd")
-    if shutil.which("zstd"):
-        assert embedded_kernel_config(image) == CONFIG
-        assert embedded_kernel_config(bzimage(CONFIG, payload=compress(vmlinux(CONFIG), "zstd"))) == CONFIG  # no size
-        assert "zstd stream is damaged" in reason(bzimage(CONFIG, payload=compress(vmlinux(CONFIG), "zstd")[:-300]))
-    else:
-        assert "neither Python's zstd module nor the zstd program" in reason(image)
+
+    def full(*a, **k):
+        raise OSError(28, "No space left on device")
+    with monkeypatch.context() as m:
+        m.setattr(bootfiles.tempfile, "TemporaryDirectory", full)
+        assert "the zstd program could not be run (No space left on device)" in reason(image)
+    fake = tmp_path / "zstd"
+    fake.write_text("#!/bin/sh\nexec sleep 30\n")
+    fake.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tmp_path}:{os.environ['PATH']}")
+    monkeypatch.setattr(bootfiles, "ZSTD_PROGRAM_TIMEOUT", 1)
+    assert "the zstd program did not finish in 1 s" in reason(image)
+
+
+def test_an_xz_stream_that_asks_for_too_much_memory_is_not_unpacked():
+    """Review RE371-8: the stream says how large a dictionary it needs; 1 GiB is more than XZ_MEMLIMIT."""
+    inside = vmlinux(CONFIG)
+    xz = bytearray(lzma.compress(inside, format=lzma.FORMAT_XZ, check=lzma.CHECK_CRC32,
+                                 filters=[{"id": lzma.FILTER_LZMA2, "dict_size": 1 << 16}]))
+    head = 12 + (xz[12] + 1) * 4                                       # the block header follows the 12-byte stream header
+    flags = xz[13]
+    assert flags & 0x03 == 0 and not flags & 0xC0, "one filter, no sizes in the block header"
+    assert xz[14:16] == b"\x21\x01", "LZMA2, one byte of properties"
+    xz[16] = 36                                                        # a dictionary of 1 GiB
+    struct.pack_into("<I", xz, head - 4, zlib.crc32(xz[12:head - 4]))
+    why = reason(bzimage(CONFIG, payload=sized(bytes(xz), len(inside))))
+    assert "xz stream is damaged" in why and "emory" in why, why
 
 
 def test_the_payload_can_start_after_the_setup_sectors():
@@ -66,12 +158,14 @@ def test_a_setup_sector_count_of_0_means_4(sects):
 
 
 def _zeros(kind: str, size: int) -> bytes:
-    """A small stream that decompresses to `size` zero bytes, made without holding them."""
+    """A small payload that decompresses to `size` zero bytes, made without holding them."""
     piece = bytes(1 << 20)
     if kind == "zstd":
-        return subprocess.run(f"head -c {size} /dev/zero | zstd -q -c", shell=True, capture_output=True, check=True).stdout
+        return sized(subprocess.run(f"head -c {size} /dev/zero | zstd -q -c", shell=True, capture_output=True,
+                                    check=True).stdout, size)
     c = zlib.compressobj(9, zlib.DEFLATED, 31) if kind == "gzip" else lzma.LZMACompressor(lzma.FORMAT_XZ, preset=0)
-    return b"".join(c.compress(piece) for _ in range(size >> 20)) + c.flush()
+    stream = b"".join(c.compress(piece) for _ in range(size >> 20)) + c.flush()
+    return stream if kind == "gzip" else sized(stream, size)
 
 
 @pytest.mark.parametrize("kind, program", [("gzip", False), ("xz", False), ("zstd", False), ("zstd", True)],
@@ -79,10 +173,8 @@ def _zeros(kind: str, size: int) -> bytes:
 def test_a_payload_that_grows_too_large_stops_while_it_is_unpacked(monkeypatch, kind, program):
     """A small file that would grow to 64 MiB is stopped just past the limit (1 MiB here, 512 MiB in use): not unpacked
     whole and then measured."""
-    if kind == "zstd" and not shutil.which("zstd"):
-        pytest.skip("the test makes its zstd stream with the zstd program")
-    if kind == "zstd" and not program and bootfiles._zstd_module() is None:
-        pytest.skip("no Python zstd module here (CI installs backports.zstd)")
+    if kind == "zstd":
+        need_zstd(module=not program)
     if program:
         monkeypatch.setattr(bootfiles, "_zstd_module", lambda: None)
     image = bzimage(CONFIG, payload=_zeros(kind, 64 << 20))
@@ -143,6 +235,12 @@ def test_a_config_file_that_is_not_the_kernels_is_named():
             "'# CONFIG_CMDLINE_BOOL is not set';") in got[0], got
     two = kernel_config_match_problems(bzimage(CONFIG), OTHER + b"CONFIG_X=y\n")
     assert "only the file has 2 lines, first 'CONFIG_CMDLINE_BOOL=y'; only the kernel's has 1 line" in two[0], two
+
+
+def test_a_line_the_file_holds_twice_is_counted():
+    """Review RE371-7: the same lines, one of them twice, are not 'the same lines in another order'."""
+    got = kernel_config_match_problems(bzimage(CONFIG), CONFIG + b"CONFIG_BPF_LSM=y\n")
+    assert "only the file has 1 line, first 'CONFIG_BPF_LSM=y'; only the kernel's has 0 lines;" in got[0], got
 
 
 def test_the_same_lines_with_other_line_ends_are_not_the_same_file():

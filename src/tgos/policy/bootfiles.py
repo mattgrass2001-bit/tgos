@@ -46,7 +46,9 @@ import shutil
 import struct
 import subprocess
 import tempfile
+import threading
 import zlib
+from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -500,7 +502,10 @@ def image_boot_files(root: Path) -> list[dict]:
 # visible on x86-64 (REQUIRED, OFF, and BOOT_CONFIG_EMBED when BOOT_CONFIG is on) must be named; a file that does not
 # name them is not taken. The record is what the package says about its kernel. Since E-371 (review RG-3 of E-254) it is
 # also compared with the config the kernel carries inside (CONFIG_IKCONFIG=y, embedded_kernel_config()): the file is taken
-# only when it is that one byte for byte, so the options judged are the kernel's own.
+# only when it is that one byte for byte, which catches a package whose file and kernel differ. What is read is the
+# compressed kernel that vmlinuz's setup header names. The boot code finds its kernel by its own link-time addresses, not
+# by that header, so a vmlinuz crafted to name another payload is not caught here; the kernel's digest in boot-files.json
+# pins the file itself.
 KERNEL_CONFIG_REQUIRED = {
     "CONFIG_X86_64": ("y", "an x86-64 kernel (D-125 follows the x86 kernel's code)"),
     "CONFIG_BLK_DEV_INITRD": ("y", "initrd support (D-125 was shown for kernels that have it)"),
@@ -606,10 +611,15 @@ def kernel_config_problems(text: str) -> list[str]:
 # E-371: the config a kernel carries inside. With CONFIG_IKCONFIG=y, kernel/configs.c puts the build's .config, gzip
 # compressed, between the markers IKCFG_ST and IKCFG_ED into the kernel's read-only data (scripts/extract-ikconfig reads
 # it the same way). An x86 vmlinuz is a bzImage: its setup header ("HdrS" at 0x202, boot protocol 2.08 or later) names
-# the compressed kernel (payload_offset and payload_length at 0x248, counted from the end of the setup sectors). Fedora's
-# kernels compress it with zstd and append its size; gzip and xz are read too. The kernel of 0.1.8 carries the same bytes
-# as its config file (evidence/fixes/kernel-embedded-config/).
+# the compressed kernel (payload_offset and payload_length at 0x248, counted from the end of the setup sectors). The
+# kernel's own decompressor (arch/x86/boot/compressed/misc.c) reads one stream (the first zstd frame) and takes the last
+# 4 bytes of the payload as the kernel's size: gzip's own size field, or the size the build appends after an xz or zstd
+# stream. So the payload is taken only when it is one stream followed by nothing (gzip) or by that size (xz, zstd) and
+# unpacks to that size; the config blob only when it is one gzip stream. Fedora's kernels use zstd. The kernel of 0.1.8
+# carries the same bytes as its config file (evidence/fixes/kernel-embedded-config/).
 VMLINUX_LIMIT = 512 << 20         # the kernel of 0.1.8 is 78 MiB uncompressed
+XZ_MEMLIMIT = 256 << 20           # the kernel's xz uses a 32 MiB dictionary (scripts/xz_wrap.sh)
+ZSTD_PROGRAM_TIMEOUT = 120        # seconds; the kernel of 0.1.8 takes under 1
 _IKCFG = (b"IKCFG_ST", b"IKCFG_ED")
 _PAYLOAD_MAGIC = {b"\x1f\x8b": "gzip", b"\xfd7zXZ\x00": "xz", b"\x28\xb5\x2f\xfd": "zstd"}
 
@@ -623,52 +633,82 @@ def _zstd_module():
     return None
 
 
-def _zstd_program(data: bytes, limit: int) -> bytes:
-    """_inflate() for zstd by the zstd program, where Python has no zstd module. Its output is read in pieces and the
-    program stopped past `limit` bytes. The program refuses the size the kernel appends after the stream, so the stream
-    is tried without its last 4 bytes first, then whole."""
+def _zstd_frame_size(data: bytes) -> int:
+    """The length of the zstd frame at the start of `data` (RFC 8878 3.1.1), which is all the kernel reads; ValueError
+    when it is cut or malformed."""
+    if len(data) < 6 or data[:4] != b"\x28\xb5\x2f\xfd":
+        raise ValueError("its zstd frame is cut")
+    fhd = data[4]
+    if fhd & 0x08:
+        raise ValueError("its zstd frame header sets the reserved bit")
+    single, dict_flag, fcs_flag = (fhd >> 5) & 1, fhd & 3, fhd >> 6
+    pos = 5 + (not single) + (0, 1, 2, 4)[dict_flag] + (single, 2, 4, 8)[fcs_flag]
+    while True:
+        if pos + 3 > len(data):
+            raise ValueError("its zstd frame is cut")
+        block = int.from_bytes(data[pos:pos + 3], "little")
+        if (block >> 1) & 3 == 3:
+            raise ValueError("its zstd frame holds a block of the reserved type")
+        pos += 3 + (1 if (block >> 1) & 3 == 1 else block >> 3)
+        if block & 1:
+            break
+    pos += 4 * ((fhd >> 2) & 1)                              # the content checksum
+    if pos > len(data):
+        raise ValueError("its zstd frame is cut")
+    return pos
+
+
+def _zstd_program(frame: bytes, limit: int) -> bytes:
+    """One zstd frame, decompressed by the zstd program where Python has no zstd module: its output is read in pieces,
+    and the program is stopped past `limit` bytes or `ZSTD_PROGRAM_TIMEOUT` seconds. ValueError otherwise."""
     if not shutil.which("zstd"):
         raise ValueError("it is zstd, and neither Python's zstd module nor the zstd program is here")
-    with tempfile.TemporaryDirectory() as tmp:
-        path = Path(tmp) / "payload.zst"
-        for part in (data[:-4], data):
-            path.write_bytes(part)
-            out = bytearray()
+    out = bytearray()
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "payload.zst"
+            path.write_bytes(frame)
             with subprocess.Popen(["zstd", "-dcq", "--", str(path)], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                                   stderr=subprocess.DEVNULL) as proc:
-                while len(out) <= limit and (piece := proc.stdout.read(min(1 << 20, limit + 1 - len(out)))):
-                    out += piece
-                if len(out) > limit:
-                    proc.kill()
-                    raise ValueError(f"its zstd stream is larger than {limit} bytes")
+                fired: list[bool] = []
+                timer = threading.Timer(ZSTD_PROGRAM_TIMEOUT, lambda: fired.append(True) or proc.kill())
+                timer.start()
                 try:
-                    code = proc.wait(timeout=120)
-                except subprocess.TimeoutExpired:
-                    proc.kill()
-                    raise ValueError("the zstd program did not finish in 120 s") from None
-            if code == 0:
-                return bytes(out)
-    raise ValueError("its zstd stream is damaged (the zstd program refused it)")
+                    while len(out) <= limit and (piece := proc.stdout.read(min(1 << 20, limit + 1 - len(out)))):
+                        out += piece
+                    if len(out) > limit:
+                        proc.kill()
+                    code = proc.wait()
+                finally:
+                    timer.cancel()
+    except OSError as exc:
+        raise ValueError(f"the zstd program could not be run ({exc.strerror or exc})") from None
+    if len(out) > limit:
+        raise ValueError(f"its zstd stream is larger than {limit} bytes")
+    if fired:
+        raise ValueError(f"the zstd program did not finish in {ZSTD_PROGRAM_TIMEOUT} s")
+    if code != 0:
+        raise ValueError("its zstd stream is damaged (the zstd program refused it)")
+    return bytes(out)
 
 
-def _inflate(data: bytes, kind: str, limit: int) -> bytes:
-    """One stream of `kind` at the start of `data`, decompressed whole, at most `limit` bytes; ValueError otherwise.
-    What follows the stream (the kernel's appended size) is not read."""
+def _inflate(data: bytes, kind: str, limit: int) -> tuple[bytes, bytes]:
+    """The one stream of `kind` at the start of `data`, decompressed whole to at most `limit` bytes, and what follows it;
+    ValueError otherwise."""
     if kind == "zstd" and _zstd_module() is None:
-        return _zstd_program(data, limit)
-    d = {"gzip": lambda: zlib.decompressobj(31), "xz": lambda: lzma.LZMADecompressor(lzma.FORMAT_XZ),
+        size = _zstd_frame_size(data)
+        return _zstd_program(data[:size], limit), data[size:]
+    d = {"gzip": lambda: zlib.decompressobj(31), "xz": lambda: lzma.LZMADecompressor(lzma.FORMAT_XZ, XZ_MEMLIMIT),
          "zstd": lambda: _zstd_module().ZstdDecompressor()}[kind]()
     try:
         out = d.decompress(data, limit + 1)
-    except (zlib.error, lzma.LZMAError, ValueError) as exc:
-        raise ValueError(f"its {kind} stream is damaged ({exc})") from None
-    except Exception as exc:                                 # the zstd module's own error type
+    except Exception as exc:                                 # zlib.error, lzma.LZMAError, the zstd module's own error
         raise ValueError(f"its {kind} stream is damaged ({exc})") from None
     if len(out) > limit:
         raise ValueError(f"its {kind} stream is larger than {limit} bytes")
     if not d.eof:
         raise ValueError(f"its {kind} stream ends early")
-    return out
+    return out, d.unused_data
 
 
 def embedded_kernel_config(vmlinuz: bytes) -> bytes:
@@ -680,16 +720,23 @@ def embedded_kernel_config(vmlinuz: bytes) -> bytes:
         raise ValueError("vmlinuz's boot protocol is older than 2.08, which names the compressed kernel")
     start = ((vmlinuz[0x1f1] or 4) + 1) * 512 + struct.unpack_from("<I", vmlinuz, 0x248)[0]
     length = struct.unpack_from("<I", vmlinuz, 0x24c)[0]
-    if not length or start + length > len(vmlinuz):
-        raise ValueError("the compressed kernel that vmlinuz's setup header names lies outside the file")
+    if length < 8 or start + length > len(vmlinuz):
+        raise ValueError("the compressed kernel that vmlinuz's setup header names is too short or lies outside the file")
     payload = vmlinuz[start:start + length]
     kind = next((k for magic, k in _PAYLOAD_MAGIC.items() if payload.startswith(magic)), None)
     if kind is None:
         raise ValueError(f"the compressed kernel starts with {payload[:6].hex()}, not gzip, xz or zstd; not read")
+    size = struct.unpack("<I", payload[-4:])[0]
     try:
-        image = _inflate(payload, kind, VMLINUX_LIMIT)
+        image, rest = _inflate(payload if kind == "gzip" else payload[:-4], kind, VMLINUX_LIMIT)
     except ValueError as exc:
         raise ValueError(f"the compressed kernel cannot be read: {exc}") from None
+    if rest:
+        raise ValueError(f"the compressed kernel holds {len(rest)} bytes after its {kind} stream, which the kernel does "
+                         "not read; not read")
+    if len(image) != size:
+        raise ValueError(f"the compressed kernel unpacks to {len(image)} bytes, not the {size} that its last 4 bytes "
+                         "name; not read")
     st, ed = (image.count(m) for m in _IKCFG)
     if st == 0 and ed == 0:
         raise ValueError("the kernel carries no config inside (no IKCFG_ST: CONFIG_IKCONFIG is off or a module), so "
@@ -700,9 +747,13 @@ def embedded_kernel_config(vmlinuz: bytes) -> bytes:
     if not blob.startswith(b"\x1f\x8b"):
         raise ValueError("the config inside the kernel is not gzip; not read")
     try:
-        return _inflate(blob, "gzip", KERNEL_CONFIG_LIMIT)
+        config, rest = _inflate(blob, "gzip", KERNEL_CONFIG_LIMIT)
     except ValueError as exc:
         raise ValueError(f"the config inside the kernel cannot be read: {exc}") from None
+    if rest:
+        raise ValueError(f"the config inside the kernel has {len(rest)} bytes after its gzip stream, which "
+                         "/proc/config.gz would show too; not read")
+    return config
 
 
 def kernel_config_match_problems(vmlinuz: bytes, config: bytes) -> list[str]:
@@ -714,24 +765,25 @@ def kernel_config_match_problems(vmlinuz: bytes, config: bytes) -> list[str]:
     if inside == config:
         return []
     mine, theirs = config.decode("utf-8", "replace").splitlines(), inside.decode("utf-8", "replace").splitlines()
-    mine_set, theirs_set = set(mine), set(theirs)
-    extra = [line for line in mine if line not in theirs_set]           # in file order
-    missing = [line for line in theirs if line not in mine_set]
+    extra, missing = Counter(mine) - Counter(theirs), Counter(theirs) - Counter(mine)
     if not extra and not missing:
         return ["the config file is not the config the kernel carries inside (CONFIG_IKCONFIG): the same lines in another "
                 "order or with other line ends; the options judged would not be this kernel's (E-371)"]
 
-    def lines(found: list[str]) -> str:
-        first = f", first {found[0][:80] + (' ...' if len(found[0]) > 80 else '')!r}" if found else ""
-        return f"{len(found)} line{'' if len(found) == 1 else 's'}{first}"
+    def lines(diff: Counter, order: list[str]) -> str:
+        n = sum(diff.values())
+        first = next((line for line in order if diff[line]), None)
+        shown = f", first {first[:80] + (' ...' if len(first) > 80 else '')!r}" if first is not None else ""
+        return f"{n} line{'' if n == 1 else 's'}{shown}"
     return [f"the config file is not the config the kernel carries inside (CONFIG_IKCONFIG): only the file has "
-            f"{lines(extra)}; only the kernel's has {lines(missing)}; the options judged would not be this kernel's (E-371)"]
+            f"{lines(extra, mine)}; only the kernel's has {lines(missing, theirs)}; the options judged would not be this "
+            "kernel's (E-371)"]
 
 
-def kernel_config_file_problems(path: Path, vmlinuz: bytes | None = None) -> list[str]:
+def kernel_config_file_problems(path: Path, vmlinuz: bytes) -> list[str]:
     """kernel_config_problems() of a kernel's config file in an image root; a missing, linked or oversized file is a
-    problem, too (nothing then shows how the kernel was built). With `vmlinuz`, the file must also be the config that the
-    kernel carries inside (kernel_config_match_problems, E-371)."""
+    problem, too (nothing then shows how the kernel was built). The file must also be the config that `vmlinuz`, the
+    kernel's file, carries inside (kernel_config_match_problems, E-371)."""
     if path.is_symlink():
         return [f"{path.name} is a symbolic link (a mounted image's absolute link would read this machine's file); not read"]
     if not path.is_file():
@@ -740,7 +792,7 @@ def kernel_config_file_problems(path: Path, vmlinuz: bytes | None = None) -> lis
         return [f"{path.name} is larger than {KERNEL_CONFIG_LIMIT} bytes; not read"]
     data = path.read_bytes()
     problems = kernel_config_problems(data.decode("utf-8", errors="replace"))
-    return problems + (kernel_config_match_problems(vmlinuz, data) if vmlinuz is not None else [])
+    return problems + kernel_config_match_problems(vmlinuz, data)
 
 
 def check_image_root(root: Path, image: str, reference: BootFilesList) -> list[str]:

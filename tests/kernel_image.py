@@ -2,7 +2,7 @@
 Authenticode digest can be taken), that is also a bzImage, as GRUB and the check read it: a setup header ("HdrS" at
 0x202, boot protocol 2.15) naming a compressed payload, which holds a stand-in for vmlinux with the config inside between
 IKCFG_ST and IKCFG_ED, as CONFIG_IKCONFIG=y puts it. The real kernel of 0.1.8 has the same layout (PE header at 0x40,
-section table before 0x1f1, a zstd payload with its size appended)."""
+section table before 0x1f1, one zstd frame with the size appended)."""
 from __future__ import annotations
 
 import gzip
@@ -36,10 +36,12 @@ def vmlinux(config: bytes | None, *, markers: tuple[bytes, bytes] = (b"IKCFG_ST"
 def bzimage(config: bytes | None, kind: str = "gzip", *, payload: bytes | None = None, version: int = 0x020F,
             magic: bytes = b"HdrS", length: int | None = None, offset: int = 0, setup_sects: int = SETUP_SECTS,
             **inner) -> bytes:
-    """The whole vmlinuz. `payload` replaces the compressed kernel (with the kernel's 4-byte size appended otherwise).
-    A setup_sects of 0 means 4, as the boot protocol says."""
+    """The whole vmlinuz. `payload` replaces the compressed kernel; otherwise it is made as the kernel build makes it: a
+    gzip stream (whose last 4 bytes are the size), or an xz or zstd stream with the size appended. A setup_sects of 0
+    means 4, as the boot protocol says."""
     image = vmlinux(config, **inner)
-    data = payload if payload is not None else compress(image, kind) + struct.pack("<I", len(image))
+    sized = struct.pack("<I", len(image)) if kind != "gzip" else b""
+    data = payload if payload is not None else compress(image, kind) + sized
     headers = ((setup_sects or 4) + 1) * 512
     raw = bytes(offset) + data
     raw += bytes(-len(raw) % 512)

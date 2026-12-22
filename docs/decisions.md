@@ -150,6 +150,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-129](#d-129) | On protected starts TGOS's initramfs drops `CAP_SYS_RAWIO` from PID 1's bounding set before udev, dracut's hooks and the boot splash, and measures the deployment as pinned only where no process kept it, so K-11's pass shows the IOMMU domain type lock that an `/etc` mask could switch off unseen | accepted; UNIT, lab VM case to come | 2026-12-16 |
 | [D-130](#d-130) | From the initramfs until greenboot's check has passed, a kernel panic restarts the PC after 30 s instead of leaving it stopped, so GRUB's count of failed starts (D-135) goes on by itself; after a passed check the system's own setting comes back | accepted; UNIT, lab VM case to come | 2026-12-16 |
 | [D-131](#d-131) | `tgos verify-result --require-min-release VERSION` lets a relying party refuse a PC whose kernel and initrd (K-10's match) only releases older than VERSION shipped, a rollback to a known kernel, without waiting for every verifier's list to withdraw them | accepted; UNIT | 2026-12-16 |
+| [D-132](#d-132) | The image build and `tools/bootfiles.py` take a kernel's config file only when it is byte for byte the config the kernel carries inside (`CONFIG_IKCONFIG=y`), so the options D-125 and D-126 judge are that kernel's | accepted; UNIT, and both published 0.1.8 images read (their kernel passes) | 2026-12-22 |
 | [D-135](#d-135) | TGOS counts the next starts of the running version at every shutdown with nothing loaded, so that GRUB starts the previous version after four starts that stop before greenboot's check (a Protected Gaming Mode start that cannot check its files) | accepted; UNIT; a VM run pending | 2026-12-16 |
 | [D-150](#d-150) | A title that an anti-cheat opens only for Valve's SteamOS stays pending, is named as such, and TGOS never says it is SteamOS to get in | accepted; UNIT | 2026-12-22 |
 | [D-151](#d-151) | An open Linux path needs Valve's newest saved report on SteamOS and a second sign beyond SteamOS; "kernel-level" on a Steam page does not decide; the validator checks what a machine can check | accepted; UNIT | 2026-12-22 |
@@ -4039,7 +4040,8 @@ Open decisions that only the project's owner can take are not recorded here unti
      place where a kernel is accepted, and `tools/bootfiles.py add` now runs this gate before it names one. The two
      kernels the list names today (7.3.5 of 0.1.6 and 0.1.7, 7.3.6 of 0.1.8) pass it.
   3. Reading the options out of vmlinuz (`CONFIG_IKCONFIG=y`): it needs the kernel's zstd payload to be unpacked. The
-     config file and vmlinuz come from one kernel-core package, so this stays a later step (E-254's RG-3).
+     config file and vmlinuz come from one kernel-core package, so this stayed a later step (E-254's RG-3). Done since
+     E-371: the file is taken only when it equals the config inside the kernel ([D-132](#d-132)).
 - **Consequences:** a base whose kernel drops one of these options stops the image build, and the base cannot be
   published until the option is back or the check is changed with a new decision. A `CONFIG_` assumption written in
   the code without its name escapes the scan. The image's own `gen-kargs.py` keeps its two checks, so they now run
@@ -4404,6 +4406,49 @@ Open decisions that only the project's owner can take are not recorded here unti
   - Exit 1 now also means "a floor not met" ([attestation-protocol.md](attestation-protocol.md)).
 - **Evidence:** E-266, [tests/test_verify_result_release.py](../tests/test_verify_result_release.py),
   [record](../evidence/fixes/require-min-release/README.md).
+
+### D-132
+
+**A kernel's config file is taken only when it is the config the kernel carries inside (2026-12-22)**
+
+- **Status:** accepted. UNIT (`tests/test_kernel_embedded_config.py`, E-371). Both published 0.1.8 images were read from
+  the registry with `tools/bootfiles.py`'s own reader: their kernel (7.3.6-ogc4.1) carries its config file byte for byte,
+  through Python's zstd module and through the `zstd` program ([record](../evidence/fixes/kernel-embedded-config/README.md)).
+  No image build has run the gate yet; the pull request's two image builds are its first run.
+- **Context:** D-125 and D-126 judge a kernel by `usr/lib/modules/<version>/config`, the kernel package's record of its
+  build. Nothing tied that file to `vmlinuz` (E-254's review RG-3): a package, a base or a layer could ship a file that
+  passes beside a kernel built otherwise, and K-10's D-125 rule and the checks D-126 gates would then rest on another
+  kernel's options. TGOS's kernels are built with `CONFIG_IKCONFIG=y`, which puts the build's config, gzip-compressed,
+  between the markers `IKCFG_ST` and `IKCFG_ED` inside the kernel.
+- **Decision:** `embedded_kernel_config()` in `src/tgos/policy/bootfiles.py` reads that config out of `vmlinuz`, and the
+  file is taken only when it is the same bytes. `CONFIG_IKCONFIG=y` joins `KERNEL_CONFIG_REQUIRED`. The image build
+  (`check_image_root`, build step 8b) and both readers of `tools/bootfiles.py` (`--root`, `--registry`) compare; in a
+  registry image the kernel the image ends up with is compared (a TGOS layer may replace it). The reader follows the
+  x86 boot protocol and the kernel's own decompressor: the setup header names the compressed kernel, which must be one
+  gzip, xz or zstd stream (the first zstd frame, as the kernel reads only that one), followed by nothing (gzip) or by
+  the kernel's size (xz, zstd), and must unpack to that size; the config blob must be one gzip stream. Every read is
+  bounded (512 MiB for the kernel, 4 MiB for the config, 256 MiB of xz memory, 120 s for the `zstd` program). Anything
+  else is a named problem, never a pass.
+- **Why:** the comparison turns the file from the package's word into a statement about the kernel that is published
+  beside it, at the cost of unpacking about 78 MiB once per kernel (under a second for 0.1.8). The file stays the
+  thing that is judged, so the rules, their messages and their tests do not change.
+- **Rejected alternatives:**
+  1. Judging only the config inside the kernel and dropping the file: it gives the same result for an honest kernel,
+     but a kernel whose package ships a different file would then go unnoticed, and the file is what people and other
+     tools read.
+  2. Comparing only the options the rules read: equality is simpler, and a difference anywhere means the file is not
+     this kernel's record.
+  3. Keeping the `zstd` program out and requiring Python's zstd module: the image build is meant to use Python 3.14's
+     module, as E-268's initramfs check does, but a checkout with Python 3.13 and no `backports.zstd` would then not run
+     `tools/bootfiles.py` at all. The program is given the first frame alone, so both ways read the same bytes (review
+     RE371-2).
+- **Consequences:** a base whose kernel is built without `CONFIG_IKCONFIG=y` (or with it as a module) stops the image
+  build and cannot be published until the decision is changed. The image build needs Python's zstd module or the
+  `zstd` program. What is read is the payload that the setup header names; the boot code finds its kernel by its own
+  link-time addresses, so a `vmlinuz` crafted to name another payload is not caught by this rule. The kernel's digest
+  in `boot-files.json` (K-10) pins the file itself.
+- **Evidence:** E-371, [tests/test_kernel_embedded_config.py](../tests/test_kernel_embedded_config.py),
+  [record](../evidence/fixes/kernel-embedded-config/README.md).
 
 ### D-150
 
