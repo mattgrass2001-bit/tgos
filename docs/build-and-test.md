@@ -389,11 +389,13 @@ same container that the lab has on a PC (`lab/host-container.sh`), so nobody's P
 
 [lab/github/release-run.sh](../lab/github/release-run.sh) builds the container, installs the published image of that version on `tgos-dev` (by its digest in
 `release/tested-images.json`), waits until its files have fs-verity, takes the snapshot `m6-protected-VERSION`, and runs `lab/release-all.sh`
-from it. The lab's keys are made there and go with the machine. Two artifacts of the run stay for two weeks:
+from it. The lab's keys are made there and go with the machine. A second machine builds the same version, installs it, and runs the three tests
+that otherwise follow the run in the same VM: `lab/count-starts-test.sh`, `lab/updates-back-test.sh` and `lab/rpmostree-shutdown-test.sh`.
+Three artifacts stay for two weeks:
 
 | Artifact | What it holds |
 |---|---|
-| `records` | `evidence.tar.zst`, every file of the repository that the run made or changed (`evidence/`, `release/tested-images.json`), and `lab-logs.tar.zst`, the logs of the VMs and builds, also of a run that stopped |
+| `records-run`, `records-after` | `evidence.tar.zst`, every file of the repository that the run made or changed (`evidence/`, `release/tested-images.json`), and `lab-logs.tar.zst`, the logs of the VMs and builds, also of a run that stopped |
 | `installer` | the installer for users in parts of less than 2 GiB, with its SHA-256; only of a run in which every step passed |
 
 Unpack `evidence.tar.zst` in a checkout of the same commit, look at it, scan it for personal data ([recording results](#recording-results)), and

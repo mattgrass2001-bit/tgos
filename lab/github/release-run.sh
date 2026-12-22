@@ -5,6 +5,8 @@
 #   lab/github/release-run.sh machine            packages, room on the disk, the lab's container
 #   lab/github/release-run.sh previous VERSION   the VM tgos-dev with that published version, installed anew, and its snapshot m6-protected-VERSION
 #   lab/github/release-run.sh run VERSION        lab/release-all.sh --from m6-protected-VERSION; its whole output is kept as evidence/M5/NEW/release-run.log
+#   lab/github/release-run.sh fresh              the checkout's own version, built as the release run builds it, on tgos-dev, installed anew, and its snapshot m6-protected-NEW
+#   lab/github/release-run.sh after              the three tests that follow a release run and revert the same VM (greenboot's count, the way back, rpm-ostree at a shutdown)
 #   lab/github/release-run.sh keep DIR           what the run made, for the workflow to keep: evidence.tar.zst (every file of the repository that is new or changed), and the
 #                                                installer for users in parts of less than 2 GiB with its SHA-256
 #
@@ -43,16 +45,12 @@ machine() {
   lab lab/host-container/test-files.sh | tail -3 || echo "without the test files some unit tests are skipped"
 }
 
-previous() {
-  local old=$1 digest
-  digest=$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))[sys.argv[2]]["tgos"])' "$REPO/release/tested-images.json" "$old")
-  step "the published $old ($digest), installed on tgos-dev"
+# The image localhost/tgos:dev on the VM tgos-dev, installed anew, and after two good starts the snapshot m6-protected-VERSION.
+install() {
   lab bash -euc '
-    for try in 1 2 3; do podman pull -q "ghcr.io/mattgrass2001-bit/tgos@$2" && break; sleep $((try * 20)); done
-    podman tag "ghcr.io/mattgrass2001-bit/tgos@$2" localhost/tgos:dev
-    EVID=/srv/tgos-lab/previous BIB_CPUS=0-$(($(nproc) - 1)) lab/image-iso.sh --qcow2 --image localhost/tgos:dev
+    EVID=/srv/tgos-lab/installed BIB_CPUS=0-$(($(nproc) - 1)) lab/image-iso.sh --qcow2 --image localhost/tgos:dev
     lab/verifier-start.sh 8080 >/dev/null
-    lab/image-validate.sh create' x "$old" "$digest"
+    lab/image-validate.sh create'
   # a first start in which nothing else happens: the files get fs-verity (KI-270), and the start passes its check
   step "its first starts, until its files have fs-verity"
   lab bash -euc '
@@ -66,9 +64,38 @@ previous() {
     g "grep -E \"^(OSTREE_VERSION|BUILD_ID)=\" /etc/os-release; systemctl --failed --no-legend; cat /proc/cmdline; sudo tgos status; echo exit \$?" | tail -45
     lab/vm-stop.sh tgos-dev
     lab/vm-snapshot.sh tgos-dev create "m6-protected-$1"
-    podman rmi -f localhost/tgos:dev >/dev/null; df -h /srv/tgos-lab | tail -1' x "$old"
+    df -h /srv/tgos-lab | tail -1' x "$1"
+}
+
+previous() {
+  local old=$1 digest
+  digest=$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))[sys.argv[2]]["tgos"])' "$REPO/release/tested-images.json" "$old")
+  step "the published $old ($digest), installed on tgos-dev"
+  lab bash -euc 'for try in 1 2 3; do podman pull -q "$1" && break; sleep $((try * 20)); done; podman tag "$1" localhost/tgos:dev' x "ghcr.io/mattgrass2001-bit/tgos@$digest"
+  install "$old"
+  lab podman rmi -f localhost/tgos:dev >/dev/null
   # what these scripts wrote into the checkout is about the old version
   git -C "$REPO" -c safe.directory="$REPO" checkout -q -- evidence; git -C "$REPO" -c safe.directory="$REPO" clean -fdq evidence
+}
+
+fresh() {
+  step "$VER from this checkout, with the options of lab/release-build.sh, installed on tgos-dev"
+  lab bash -euc '
+    lab/image-update-test.sh registry
+    lab/image-build.sh --tag "localhost/tgos:$1" --build-id release --no-cache --evidence /srv/tgos-lab/build/evidence 2>&1 | tail -5
+    podman tag "localhost/tgos:$1" localhost/tgos:dev; podman image inspect "localhost/tgos:$1" --format "{{.Digest}}  image id {{.Id}}"' x "$VER"
+  install "$VER"
+  git -C "$REPO" -c safe.directory="$REPO" checkout -q -- evidence; git -C "$REPO" -c safe.directory="$REPO" clean -fdq evidence
+}
+
+after() {
+  local t bad=""
+  # one after the other: each reverts tgos-dev; and all three, also when one of them finds something
+  for t in count-starts-test updates-back-test rpmostree-shutdown-test; do
+    step "lab/$t.sh"
+    lab bash "lab/$t.sh" --from "m6-protected-$VER" "localhost/tgos:$VER" || bad+=" $t"
+  done
+  [[ -z $bad ]] || { echo "FAILED:$bad"; return 1; }
 }
 
 run() {

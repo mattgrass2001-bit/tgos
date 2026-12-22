@@ -16,7 +16,13 @@ permissions:
 
 jobs:
   release-run:
-    name: release run
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {part: run, name: release run}
+          - {part: after, name: the tests after it}      # they need the new version and its VM, not the run's results, so they have a machine of their own and nothing waits
+    name: ${{ matrix.name }}
     runs-on: ubuntu-24.04
     timeout-minutes: 358
     env:
@@ -35,12 +41,19 @@ jobs:
         if: steps.old.outputs.old
         run: sudo bash lab/github/release-run.sh machine
       - name: A PC with the version before
-        if: steps.old.outputs.old
+        if: steps.old.outputs.old && matrix.part == 'run'
         env:
           OLD: ${{ steps.old.outputs.old }}
         run: sudo bash lab/github/release-run.sh previous "$OLD"
+      - name: A PC with the new version
+        if: steps.old.outputs.old && matrix.part == 'after'
+        run: sudo bash lab/github/release-run.sh fresh
+      - name: The tests after a release run
+        if: steps.old.outputs.old && matrix.part == 'after'
+        timeout-minutes: 240
+        run: sudo bash lab/github/release-run.sh after
       - name: The release run
-        if: steps.old.outputs.old
+        if: steps.old.outputs.old && matrix.part == 'run'
         env:
           OLD: ${{ steps.old.outputs.old }}
         timeout-minutes: 300
@@ -52,14 +65,14 @@ jobs:
         if: always() && steps.old.outputs.old
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: records
+          name: records-${{ matrix.part }}
           path: |
             /home/runner/kept/evidence.tar.zst
             /home/runner/kept/lab-logs.tar.zst
           compression-level: 0
           retention-days: 14
       - name: Keep the installer
-        if: steps.old.outputs.old
+        if: steps.old.outputs.old && matrix.part == 'run'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: installer
