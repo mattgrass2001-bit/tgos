@@ -52,8 +52,10 @@ changing a result?
   configuration variable in PCR 1 is sent whole (a written test event shows it).
 - [planted-faults.txt](planted-faults.txt): 27 of 27 planted faults caught ([tools/planted_faults.py](tools/planted_faults.py);
   some faults make several edits, for example reading the log after the session started).
-- `tests/test_audit2_local.py`'s fixture wrote bytes that were no event log; it now writes the `fc45-generic` vector's
-  log, because the agent parses the log before it sends anything.
+- `tests/test_audit2_local.py` and `tests/test_deployment_pin.py::test_the_agent_sends_the_log_read_after_the_quote` gave
+  the agent bytes that were no event log; they now give it the `fc45-generic` vector's log, because the agent parses the
+  log before it sends anything.
+- The whole unit suite: 8496 passed, 112 skipped ([suite.txt](suite.txt)).
 
 ## Review
 
