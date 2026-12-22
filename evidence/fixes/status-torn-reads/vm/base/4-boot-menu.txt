@@ -1,0 +1,19 @@
+boot_success=1
+tgos_counted=running:sha256:7dc7df0037ab522caa04336a7cc4d683fbc7023d865b379a405d226266fe71c5
+title TGOS (Bazzite-based) (ostree:1)
+options root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/0 bluetooth.disable_ertm=1 quiet rhgb
+title TGOS (Bazzite-based) (ostree:0)
+options root=UUID=ce9e9258-69a0-430f-9264-a3178ab59e4c rootflags=subvol=/root rw boot=UUID=87e31328-af85-4586-b4d4-a9b0c601dbd5 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/910fe3f630d720cc90fe67b12d1e7830f1e7f483d0c0b463af38858ff0b29ee4/0 bluetooth.disable_ertm=1 quiet rhgb systemd.import_credentials=no
+/boot/grub2/grub.cfg:menuentry_id_option="--id"
+/boot/grub2/grub.cfg:### BEGIN 01_users.cfg ###
+/boot/grub2/grub.cfg:### BEGIN /etc/grub.d/01_users ###
+/boot/grub2/grub.cfg:### BEGIN 08_greenboot.cfg ###
+/boot/grub2/grub.cfg:### BEGIN 10_blscfg.cfg ###
+/boot/grub2/grub.cfg:### BEGIN 14_menu_show_once.cfg ###
+/boot/grub2/grub.cfg:### BEGIN 30_uefi-firmware.cfg ###
+/boot/grub2/grub.cfg:        menuentry 'UEFI Firmware Settings' $menuentry_id_option 'uefi-firmware' {
+/boot/grub2/grub.cfg:### BEGIN 41_custom.cfg ###
+/boot/grub2/custom.cfg:### BEGIN TGOS GENERAL MODE ENTRIES (managed by 'tgos bootentries regenerate' - do not edit this block) ###
+/boot/grub2/custom.cfg:menuentry 'TGOS (Bazzite-based) (ostree:0) - General (developer) mode' --id tgos-general-0 --unrestricted {
+/boot/grub2/custom.cfg:menuentry 'TGOS (Bazzite-based) (ostree:1) - General (developer) mode' --id tgos-general-1 --unrestricted {
+/boot/grub2/custom.cfg:menuentry 'TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel' --id tgos-enroll-key {
