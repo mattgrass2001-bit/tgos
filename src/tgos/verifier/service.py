@@ -1012,6 +1012,7 @@ class Verifier:
             "verdicts": {"eac_linux_v2_platform_requirements": eac_v2_verdict(checks),
                          "hardware_trust": trust},
         }
+        result = without_file_system_ids(result, mb.kernel_cmdline.raw if mb and mb.kernel_cmdline else "")
         signed = {"result": result, "signature": base64.b64encode(self.key.sign(canonical(result))).decode(),
                   "verifier_public_key": self.public_key_b64, "signature_alg": "Ed25519(canonical-json)"}
         result_stored = self._store(f"{int(time.time())}-{sid}.json", json.dumps(signed, indent=2).encode())
@@ -1022,6 +1023,30 @@ class Verifier:
                     result_stored=result_stored,
                     verdict=result["verdicts"]["eac_linux_v2_platform_requirements"]["state"], trust=trust)
         return signed
+
+
+_UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.I)
+HIDDEN_UUID = "<uuid>"
+
+
+def without_file_system_ids(result: dict, cmdline: str) -> dict:
+    """The result with every UUID that the measured kernel command line names shown as HIDDEN_UUID, wherever it appears
+    (E-379, D-181). The line names the PC's file systems by UUID (root=UUID=..., boot=UUID=..., rd.luks.uuid=...): the
+    checks read the line, the relying party that gets the result does not need those values, and they would let it
+    link the PC's results. The stored evidence keeps the line: GRUB's PCR 8 digest is the digest of its text."""
+    ids = {u.lower() for u in _UUID.findall(cmdline or "")}
+    if not ids:
+        return result
+
+    def hide(v):
+        if isinstance(v, str):
+            return _UUID.sub(lambda m: HIDDEN_UUID if m[0].lower() in ids else m[0], v)
+        if isinstance(v, dict):
+            return {hide(k): hide(x) for k, x in v.items()}
+        if isinstance(v, list):
+            return [hide(x) for x in v]
+        return v
+    return hide(result)
 
 
 def verify_result_signature(signed: dict, expected_public_key: str | bytes | None = None) -> bool:
