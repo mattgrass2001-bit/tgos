@@ -772,10 +772,12 @@ them; the dev verifier is not privileged.
   §3](../research/R3-windows-platform-security-and-maa.md)). The JSON bundle around them is TGOS's own. On `dev`
   ([D-218](decisions.md#d-218), E-473, UNIT) `tools/evidence-files.py` writes a bundle as the files of tpm2-tools, and
   `tools/check-evidence-files.py FOLDER --nonce HEX` checks them with `tpm2_checkquote`, `tpm2_eventlog`, `tpm2_print` and
-  OpenSSL alone: the attestation key's attributes and qualified name, the quote, the firmware log's replay of PCR 0-9 and
-  14, IMA's list and `boot_aggregate`, PCR 11's records and the EK certificate. It cannot show that the key lives in the
-  TPM; only an activation in the vendor's own session does (§4). Keylime, Microsoft Azure Attestation and vendors' own
-  verifiers were not tried. The dev verifier exists so a vendor can **audit** the
+  OpenSSL alone: the attestation key's attributes and qualified name, the signed PCR selection (read by the tool itself:
+  `tpm2_checkquote` before tpm2-tools 5.7 takes the PCR numbers from the PCR file, CVE-2024-29039), the quote, the
+  firmware log's replay of PCR 0-9 and 14, IMA's list and `boot_aggregate`, PCR 11's records and the EK certificate. It
+  shows that the files agree, not that a TPM made the quote: a software key under a real EK's name passes it too; only an
+  activation in the vendor's own session ties the key to the TPM (§4). Keylime, Microsoft Azure Attestation and vendors'
+  own verifiers were not tried. The dev verifier exists so a vendor can **audit** the
   reference appraisal (about 11,000 lines of Python with comments on `dev`), not so TGOS makes the accept/reject decision.
 - **What TGOS never does:** produce an artifact shaped like a vendor token, use vendor names/logos as issuers, or imply
   acceptance. Every result says that it comes from the TGOS DEVELOPMENT verifier and that it is "NOT an attestation

@@ -526,15 +526,17 @@ def soft_tpm(tmp_path: Path):
     return softpc.SoftPC(tmp_path / "pc", softpc.Maker(tmp_path / "ca")).power_on(NAME)
 
 
-MOVED = {4: 12, 8: 13, 9: 15}       # PCRs that a changed boot makes wrong, and the unused PCRs it hides the good values in
+HIDDEN = 16                         # the debug PCR, which any locality may extend
+SIGNED_ORDER = [0, 1, 2, 3, HIDDEN, *range(5, 16)]
 
 
 @needs_tools
 @pytest.mark.parametrize("honest", [True, False], ids=["honest-selection", "other-pcrs-labelled-as-the-bound-ones"])
 def test_a_quote_of_other_pcrs_labelled_as_the_bound_ones_fails(tmp_path, honest):
-    """RE-1. A PC whose PCRs 4, 8 and 9 are wrong extends the good log's values into PCRs 12, 13 and 15, quotes those, and labels
-    them 4, 8 and 9 in quote.pcrs. tpm2_checkquote before tpm2-tools 5.7 takes the numbers from that file (CVE-2024-29039); a
-    genuine TPM signs. The checker must read the signed selection itself. The honest quote of the same PC shows it is wrong."""
+    """RE-1. A PC whose PCR 4 is wrong (another boot loader) extends the good log's PCR 4 events into PCR 16, quotes PCR 16 in
+    PCR 4's place (sha256:0,1,2,3,16 + sha256:5-15, sixteen values) and labels the values 0-15 in quote.pcrs. tpm2_checkquote
+    before tpm2-tools 5.7 takes the numbers from that file (CVE-2024-29039), the values hash to the signed digest in that
+    order, and a genuine TPM signs. Only the signed selection tells. The honest quote of the same PC shows that PCR 4 is wrong."""
     pc = soft_tpm(tmp_path)
     work = tmp_path / "tpm"
     work.mkdir()
@@ -543,10 +545,9 @@ def test_a_quote_of_other_pcrs_labelled_as_the_bound_ones_fails(tmp_path, honest
                                          env={**__import__("os").environ, "TPM2TOOLS_TCTI": pc.tcti}).stdout
         good = tcg.parse((VEC / NAME / "eventlog.bin").read_bytes())
         for ev in good.events:
-            if ev.type != tcg.EV_NO_ACTION and ev.pcr in MOVED:
-                tool("tpm2_pcrextend", f"{MOVED[ev.pcr]}:sha256={ev.digests['sha256'].hex()}")
-        for pcr in MOVED:
-            tool("tpm2_pcrextend", f"{pcr}:sha256={'ee' * 32}")
+            if ev.type != tcg.EV_NO_ACTION and ev.pcr == 4:
+                tool("tpm2_pcrextend", f"{HIDDEN}:sha256={ev.digests['sha256'].hex()}")
+        tool("tpm2_pcrextend", f"4:sha256={'ee' * 32}")
         tool("tpm2_createek", "-c", "ek.ctx", "-G", "rsa", "-u", "ek.pub")
         tool("tpm2_createak", "-C", "ek.ctx", "-c", "ak.ctx", "-G", "rsa", "-g", "sha256", "-s", "rsassa", "-u", "ak.pub")
         tool("tpm2_flushcontext", "-t")
@@ -555,12 +556,12 @@ def test_a_quote_of_other_pcrs_labelled_as_the_bound_ones_fails(tmp_path, honest
             tool("tpm2_quote", "-c", "ak.ctx", "-l", "sha256:0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15", "-q", quote_nonce,
                  "-m", "quote.msg", "-s", "quote.sig", "-o", "quote.pcrs", "-g", "sha256")
         else:
-            tool("tpm2_quote", "-c", "ak.ctx", "-l", "sha256:0,1,2,3,12+sha256:5,6,7,13,15+sha256:10,11,14", "-q", quote_nonce,
+            tool("tpm2_quote", "-c", "ak.ctx", "-l", f"sha256:0,1,2,3,{HIDDEN}+sha256:5,6,7,8,9,10,11,12,13,14,15", "-q", quote_nonce,
                  "-m", "quote.msg", "-s", "quote.sig", "-g", "sha256")
-            real = {**{p: v for p, v in good.replay("sha256").items() if p in range(16)}}
-            values = {p: real.get(p, bytes(32)) for p in (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 14)}
-            values[10] = quoted_pcrs(VEC / NAME)[10]
-            (work / "quote.pcrs").write_bytes(export.serialized_pcrs(values))
+            read = tool("tpm2_pcrread", "sha256:0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16")
+            actual = {int(p): bytes.fromhex(v) for p, v in re.findall(r"^\s+(\d+)\s*:\s*0x([0-9A-Fa-f]{64})\s*$", read, re.M)}
+            assert actual[HIDDEN] == good.replay("sha256")[4] != actual[4]
+            (work / "quote.pcrs").write_bytes(export.serialized_pcrs({label: actual[p] for label, p in enumerate(SIGNED_ORDER)}))
     finally:
         pc.power_off()
     out = genuine(tmp_path)
@@ -573,9 +574,10 @@ def test_a_quote_of_other_pcrs_labelled_as_the_bound_ones_fails(tmp_path, honest
     seen = lines(text)
     assert rc == 1, text
     if honest:
-        assert seen["quote"] == "PASS" and seen["firmware log"] == "FAIL" and "PCR 4, 8, 9" in text, text
+        assert seen["quote"] == "PASS" and seen["firmware log"] == "FAIL" and "differs from the quote in PCR 4\n" in text, text
     else:
-        assert seen["quote"] == "FAIL" and "PCRs 0-15" in text and "firmware log" not in seen, text
+        assert seen["quote"] == "FAIL" and "selects sha256:0,1,2,3,16 + sha256:5,6,7,8,9,10,11,12,13,14,15" in text, text
+        assert "firmware log" not in seen, text
 
 
 @needs_tools
@@ -720,6 +722,43 @@ def test_a_file_that_is_not_a_plain_file_of_a_sane_size_fails(tmp_path, kind):
                        timeout=60)
     why = {"link": "ima.bin (a link)", "fifo": "ima.bin (not a plain file)", "too-large": "ima.bin (larger than"}[kind]
     assert r.returncode == 1 and why in r.stdout and lines(r.stdout).get("IMA list") == "FAIL", r.stdout + r.stderr
+
+
+@needs_tools
+def test_a_link_that_nothing_else_needs_still_fails_the_folder(tmp_path):
+    """RE-8. A file the checker refuses to read fails the folder even when no check needs it."""
+    out = genuine(tmp_path)
+    (out / "notes.txt").symlink_to(out / "attester.json")
+    rc, text = check(out, "--nonce", nonce(NAME))
+    assert rc == 1 and lines(text)["folder"] == "FAIL" and "notes.txt (a link)" in text, text
+
+
+@needs_tools
+@pytest.mark.parametrize("offset, value", [(0, b"\xff\x54\x43\x48"), (4, b"\x80\x17")], ids=["magic", "type-certify"])
+def test_a_message_that_is_no_quote_fails_before_its_signature(tmp_path, offset, value):
+    """CVE-2024-29038: tpm2_checkquote before 5.7 did not check the magic. A changed magic or type fails as no quote."""
+    out = genuine(tmp_path)
+    raw = bytearray((out / "quote.msg").read_bytes())
+    raw[offset:offset + len(value)] = value
+    (out / "quote.msg").write_bytes(bytes(raw))
+    rewrite_sums(out)
+    rc, text = check(out, "--nonce", nonce(NAME))
+    assert rc == 1 and "not a quote that a TPM made" in text, text
+
+
+@needs_tools
+def test_the_quote_is_read_the_same_by_tpm2_print_and_the_checker(tmp_path):
+    """The checker reads quote.msg itself and compares what it read with tpm2_print's reading, so that the two parsers cannot
+    disagree unseen (here a tpm2_print that prints another extraData)."""
+    import os
+    out = genuine(tmp_path)
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    (bin_dir / "tpm2_print").write_text(f"#!/bin/sh\n{shutil.which('tpm2_print')} \"$@\" | sed 's/^\\(extraData: \\)../\\100/'\n")
+    (bin_dir / "tpm2_print").chmod(0o755)
+    r = subprocess.run([sys.executable, "-I", str(CHECK), str(out), "--nonce", nonce(NAME)], capture_output=True, text=True,
+                       env={**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}"}, timeout=300)
+    assert r.returncode == 1 and "tpm2_print reads quote.msg otherwise" in r.stdout, r.stdout + r.stderr
 
 
 @needs_tools

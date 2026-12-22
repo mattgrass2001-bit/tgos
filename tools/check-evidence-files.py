@@ -397,12 +397,14 @@ def check_files(a, files: dict[str, bytes], refused: list[str], work: Path) -> i
     except (ValueError, struct.error) as exc:
         r.line("FAIL", "quote", f"quote.msg is not a quote: {exc}")
         return 1
-    if (attest.returncode != 0 or q["magic"] != TPM_GENERATED or q["type"] != TPM_ST_ATTEST_QUOTE
-            or yaml_value(attest.stdout, "magic") != f"{TPM_GENERATED:08x}" or yaml_value(attest.stdout, "type") != f"{q['type']:04x}"
-            or yaml_value(attest.stdout, "qualifiedSigner") != q["signer"].hex()
-            or yaml_value(attest.stdout, "extraData") != q["extra"].hex()):
-        r.line("FAIL", "quote", "quote.msg is not a quote that a TPM made (magic ff544347, type 8018), or tpm2_print reads it "
-               "otherwise than this tool")
+    same = attest.returncode == 0 and all(yaml_value(attest.stdout, key) == value for key, value in (
+        ("magic", f"{q['magic']:08x}"), ("type", f"{q['type']:04x}"), ("qualifiedSigner", q["signer"].hex()),
+        ("extraData", q["extra"].hex())))
+    if q["magic"] != TPM_GENERATED or q["type"] != TPM_ST_ATTEST_QUOTE:
+        r.line("FAIL", "quote", "quote.msg is not a quote that a TPM made (magic ff544347, type 8018)")
+        return 1
+    if not same:
+        r.line("FAIL", "quote", "tpm2_print reads quote.msg otherwise than this tool does")
         return 1
     if q["selection"] != SELECTION or len(q["digest"]) != 32:
         r.line("FAIL", "quote", f"the signed quote selects {selection_text(q['selection'])}, not the sha256 PCRs 0-15 that "
