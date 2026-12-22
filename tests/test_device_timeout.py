@@ -1,6 +1,6 @@
 """KI-22, D-160: a disk that the start needs gets 90 s to appear, systemd's own default, instead of Fedora's 45 s.
-UNIT: the file that goes into the image is read as systemd reads it (systemd-analyze cat-config on the image's tree), and the real systemd is asked whether it knows the
-setting. No start was run with it: that a slow start then reaches /boot is THEORETICAL."""
+UNIT: the file that goes into the image is found where systemd looks for it (systemd-analyze cat-config on the image's tree, which prints files and judges no setting; the name of the
+setting is in the image's PID 1, systemd 262.2, read once in the unpacked image). No start was run with it: that a slow start then reaches /boot is THEORETICAL."""
 from __future__ import annotations
 
 import os

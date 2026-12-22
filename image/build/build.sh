@@ -143,7 +143,7 @@ python3 "$CTX/image/build/polkit-check.py"
 # After= planted in a TGOS unit it left out NetworkManager, tuned and greenboot's check (E-321). `systemd-analyze verify` names a cycle and still exits with 0. The
 # mounts of an installed PC come from /etc/fstab, so three made-up ones take part, as systemd-fstab-generator writes them. (The generator itself writes none while
 # /sys is read-only, as in this build, and `verify` does not read its folder.) Then a second look with a planted cycle, a unit that needs /boot before the local file
-# systems: if that one is not named, the first look proved nothing.
+# systems: if that one is not named, the first look proved nothing. The units of the initramfs and of a login are not looked at.
 units=/tmp/tgos-start-order
 install -d -m 0755 $units/local-fs.target.requires
 while read -r unit where type; do
@@ -155,7 +155,7 @@ boot.mount /boot ext4
 boot-efi.mount /boot/efi vfat
 var.mount /var btrfs
 MOUNTS
-start_order() { SYSTEMD_UNIT_PATH=$units: systemd-analyze verify --man=no graphical.target reboot.target 2>&1 || true; }
+start_order() { SYSTEMD_UNIT_PATH=$units: systemd-analyze verify --man=no graphical.target reboot.target poweroff.target suspend.target rescue.target emergency.target 2>&1 || true; }
 order=$(start_order)
 printf '[Unit]\nDefaultDependencies=no\nRequiresMountsFor=/boot\nBefore=local-fs-pre.target\n[Service]\nExecStart=/usr/bin/true\n' >$units/tgos-planted.service
 ln -s ../tgos-planted.service $units/local-fs.target.requires/

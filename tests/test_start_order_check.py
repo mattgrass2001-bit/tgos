@@ -16,6 +16,7 @@ RECORD = REPO / "evidence/fixes/start-order/planted-cycles.txt"
 NO_IPV6 = "Binding to IPv6 address not available since kernel does not support IPv6."
 RECORDED = [line for line in RECORD.read_text().splitlines() if "Found ordering cycle" in line]
 OWN = next(line for line in RECORDED if "tgos-planted.service" in line)                         # the cycle that build.sh plants itself
+TARGETS = "graphical.target reboot.target poweroff.target suspend.target rescue.target emergency.target"
 LAST = "the check of the start's order does not work here\" >&2; exit 1\nfi\n"
 
 
@@ -29,9 +30,9 @@ def run(tmp_path: Path, printed: str, *, code: int = 0, sees_the_planted_one: bo
     bindir, units = tmp_path / "bin", tmp_path / "units"
     bindir.mkdir()
     (tmp_path / "printed").write_text(printed)
-    # The stand-in answers only for the whole start, and only if the image's own unit folders are read after the made-up one (the colon at the end).
+    # The stand-in answers only for the start, the ways to end it and the two rescue shells, and only if the image's own unit folders are read after the made-up one (the colon at the end).
     (bindir / "systemd-analyze").write_text(f'''#!/bin/bash
-[[ "$*" == "verify --man=no graphical.target reboot.target" && $SYSTEMD_UNIT_PATH == {units}: ]] || {{ echo "Failed to initialize manager: asked wrongly ($*)"; exit 1; }}
+[[ "$*" == "verify --man=no {TARGETS}" && $SYSTEMD_UNIT_PATH == {units}: ]] || {{ echo "Failed to initialize manager: asked wrongly ($*)"; exit 1; }}
 [ -e {tmp_path}/seen ] || cp -r {units} {tmp_path}/seen
 cat {tmp_path}/printed >&2
 [[ -e {units}/tgos-planted.service && {int(sees_the_planted_one)} = 1 ]] && printf '%s\\n' "{OWN}" >&2

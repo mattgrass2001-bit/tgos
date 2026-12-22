@@ -4441,8 +4441,9 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Consequences:**
   - `ujust grub-timeout` now finds a file and asks once, "Existing GRUB File ... Continue", before it goes on. It puts the
     file back afterwards.
-  - A person's own `/etc/default/grub` is kept at updates and wins. With `gfxterm` in it, K-10 fails as D-124 says.
-  - A menu written before the update keeps `gfxterm` until `ujust regenerate-grub` runs again. K-10's message names the
-    command, and [install-and-recovery.md](install-and-recovery.md) section 7 names the remedy.
+  - A person's own `/etc/default/grub` is kept at updates and wins. With `gfxterm` in it, or without a word about the terminal, a
+    menu written from it fails K-10 as D-124 says; it needs the line `GRUB_TERMINAL_OUTPUT="console"`.
+  - A menu written before the update keeps `gfxterm` until `ujust regenerate-grub` runs again.
+    [install-and-recovery.md](install-and-recovery.md) section 7 says so. K-10's own message names `gfxterm`, but not this remedy.
   - `grub2-mkconfig` writes its texts in English for the console.
 - **Evidence:** E-323, [record](../evidence/fixes/grub-mkconfig/README.md).

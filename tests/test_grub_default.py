@@ -82,7 +82,9 @@ HEADER = '#!/bin/sh\ncat <<X\nset pager=1\nX\n[ "x$GRUB_TERMINAL_OUTPUT" = x ] &
     ("empty-file", "does not choose the console"),
     ("mkconfig-reads-another-file", "grub2-mkconfig no longer reads"),
     ("another-script-names-gfxterm", "K-10 refuses"),
+    ("another-script-names-normal_exit", "K-10 refuses"),
     ("another-script-only-comments-on-it", None),
+    ("the-header-loads-gfxterm-all-the-same", "K-10 refuses"),
 ])
 def test_the_build_stops_where_the_file_would_not_help(tmp_path, change, says):
     """build.sh's own lines with stand-ins for the base's two scripts."""
@@ -98,6 +100,10 @@ def test_the_build_stops_where_the_file_would_not_help(tmp_path, change, says):
         (tmp_path / "usr/bin/grub2-mkconfig").write_text("  . /usr/lib/grub/defaults\n")
     elif change == "another-script-names-gfxterm":
         (tmp_path / "etc/grub.d/36_theme").write_text("#!/bin/sh\necho 'insmod gfxterm'\n")
+    elif change == "another-script-names-normal_exit":
+        (tmp_path / "etc/grub.d/36_theme").write_text("#!/bin/sh\necho normal_exit\n")
+    elif change == "the-header-loads-gfxterm-all-the-same":
+        (tmp_path / "etc/grub.d/00_header").write_text(HEADER + "echo 'insmod gfxterm'\n")
     elif change == "another-script-only-comments-on-it":
         (tmp_path / "etc/grub.d/36_theme").write_text("#!/bin/sh\n# gfxterm is not used here\n")
     script = build_lines().replace(" /etc/", f" {tmp_path}/etc/").replace(" /usr/bin/", f" {tmp_path}/usr/bin/")
