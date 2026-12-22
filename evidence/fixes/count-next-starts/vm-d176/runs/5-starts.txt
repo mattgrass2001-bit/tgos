@@ -1,0 +1,6 @@
+190:[  517.616307] reboot: Restarting system
+191:[=3hBdsDxe: loading Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+192:BdsDxe: starting Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+733:[   18.979978] reboot: Restarting system
+734:[=3hBdsDxe: loading Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+735:BdsDxe: starting Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi

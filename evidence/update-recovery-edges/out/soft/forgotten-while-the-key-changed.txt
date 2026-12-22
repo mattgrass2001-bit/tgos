@@ -1,0 +1,36 @@
+forgotten-while-the-key-changed: cases 11.1 2.6. UNIT, soft PC (lab/cloud/pc.py). 2026-12-22 08:08:25Z, seed 1
+uupd.service: exit 1; Failed to start uupd.service - Universal Blue Update Oneshot Service.
+uupd.service: Triggering OnFailure= dependencies.
++++ ok: "strange", signed with a key that this PC does not know or not at all, is refused (exit 1, *older)
+uupd.service: exit 1; Failed to start uupd.service - Universal Blue Update Oneshot Service.
+uupd.service: Triggering OnFailure= dependencies.
++++ ok: "unsigned", signed with a key that this PC does not know or not at all, is refused (exit 1, *older)
+uupd.service: exit 1; Failed to start uupd.service - Universal Blue Update Oneshot Service.
+uupd.service: Triggering OnFailure= dependencies.
++++ ok: "after-next", signed with a key that this PC does not know or not at all, is refused (exit 1, *older)
+ujust tgos-updates status:
+    What updates do on this PC. Nothing is changed.
+    Running: TGOS 0.1.8
+    Updates follow: the tested versions of the desktop image.
+    Nothing is loaded for the next start.
+    Versions that updates skip: none.
+    Daily update: on from the next start (it is not running now); last run ended Tue 2026-12-22 08:17:59 UTC, with an error (start-limit-hit; journalctl -b -u uupd.service says why).
+    To change it: `ujust tgos-updates back`, `hold`, `dev`, `nvidia` or `desktop`, as section 6 of TGOS's guide "Installing, updating and recovering TGOS" says; `ujust tgos-updates` alone follows the tested versions again.
+    notice: {"format": "tgos-update-notice/1", "boot_id": "33501a1c-0243-4b8e-bf80-f58e4edfa970", "kind": "none", "left": "", "now": "0.1.8"}
+● uupd.service loaded failed failed Universal Blue Update Oneshot Service
++++ ok: after three refused updates: no service is started again and again
++++ ok: after three refused updates (boot menu: *older; check passed: True; grubenv: boot_success=1)
+uupd.service: exit 0
++++ ok: the update "rotated" is loaded (+rotated | *older)
++++ ok: signed with the spare key: no service is started again and again
++++ ok: signed with the spare key (boot menu: *rotated | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:eb86556f6467844ea925d85e065f9c0632c733b0c2e20c66c2e1fa0fd5f7ab35 greenboot_next_deployment_id=sha256:eb86556f6467844ea925d85e065f9c0632c733b0c2e20c66c2e1fa0fd5f7ab35 boot_counter=4)
+uupd.service: exit 0
++++ ok: the update "next-keys" is loaded (+next-keys | *rotated | older)
++++ ok: which brings the next key: no service is started again and again
++++ ok: which brings the next key (boot menu: *next-keys | rotated; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:1df1dcb763adf0f1103f7c3ecaaa4a03cc9ae11c31ee7d652ab9650c7b091e84 greenboot_next_deployment_id=sha256:1df1dcb763adf0f1103f7c3ecaaa4a03cc9ae11c31ee7d652ab9650c7b091e84 boot_counter=4)
+uupd.service: exit 0
++++ ok: the update "after-next" is loaded (+after-next | *next-keys | rotated)
++++ ok: signed with that key: no service is started again and again
++++ ok: signed with that key (boot menu: *after-next | next-keys; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:1c3348815398765a4c046fab7b7b67d29c76ffc8e495fc9356b176bc06052d2d greenboot_next_deployment_id=sha256:1c3348815398765a4c046fab7b7b67d29c76ffc8e495fc9356b176bc06052d2d boot_counter=4)
+starts: entry 0, entry 0, entry 0, entry 0, entry 0
+RESULT: PASS (14 checks passed, 0 failed, 1385 s)

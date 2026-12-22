@@ -1,0 +1,12 @@
+boot 6874766417ae4feba4338b17edcded86 138bc3d29b58
+boot_success=0 tgos_counted=running:sha256:612163aefddb1d9b9863002dbfb115fc0cf5f021add213791a182d47c1582f00 greenboot_next_deployment_id=sha256:612163aefddb1d9b9863002dbfb115fc0cf5f021add213791a182d47c1582f00 boot_counter=4 
+[08:56:37] start b743fc821f1a48e9963936d56f810ba4 (greenboot-healthcheck activating): boot b743fc821f1a48e9963936d56f810ba4 138bc3d29b58 boot_success=0  
+[08:57:03] start 5ac7db9ca5f2428ca60502060a0f0a6b (greenboot-healthcheck activating): boot 5ac7db9ca5f2428ca60502060a0f0a6b 138bc3d29b58 boot_success=0 boot_counter=-3  
+5: greenboot said "manual intervention required" in start 5ac7db9ca5f2428ca60502060a0f0a6b
+restarts on the console since the reboot: 2
+5-R1: firmware front page: 0; kernel after the last firmware line: 1
+R1: boot 57623206485b4f68b9e0e57ab74e716f 138bc3d29b58 boot_success=0 boot_counter=-4  ; restarts on its console: 1
+5-R2: firmware front page: 0; kernel after the last firmware line: 1
+R2: boot ce349950630f4ead85f8ac6bb1261d90 138bc3d29b58 boot_success=0 boot_counter=-5  ; restarts on its console: 1
+5-R3: firmware front page: 0; kernel after the last firmware line: 1
+R3: boot 49aeac8b5fe249b79335a5471ce77f7d 138bc3d29b58 boot_success=0 boot_counter=-6  ; restarts on its console: 1

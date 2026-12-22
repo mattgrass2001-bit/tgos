@@ -1,0 +1,14 @@
+full-boot-partition: cases 2.3. UNIT, soft PC (lab/cloud/pc.py). 2026-12-22 08:51:13Z, seed 1
++++ ok: /boot is full but for 0 bytes
+uupd exit 0
++++ ok: the update could not be written into the boot menu: no service is started again and again
++++ ok: the update could not be written into the boot menu (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: and the full partition was the reason: bootfs requires additional space: 287.9 MB
+Disabling auto-prune optimization; insufficient space left in bootfs
+error: Installing kernel: regfile copy: No space left on device
+uupd.service: exit 0
++++ ok: the update "kernel" is loaded (+kernel | *older)
++++ ok: with room again the update arrives: no service is started again and again
++++ ok: with room again the update arrives (boot menu: *kernel | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:97ed0277ab245d6c32941bfa10c362908075ee3ac6c30dd795d5e33e94b13954 greenboot_next_deployment_id=sha256:97ed0277ab245d6c32941bfa10c362908075ee3ac6c30dd795d5e33e94b13954 boot_counter=4)
+starts: entry 0, entry 0, entry 0
+RESULT: PASS (7 checks passed, 0 failed, 394 s)

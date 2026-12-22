@@ -51,6 +51,7 @@ class UpdatesView:
     updating: bool = False
     updating_text: str = ""          # that an update runs right now, or that this cannot be told
     ready: str = ""                  # an update that is loaded for the next start
+    not_written: str = ""            # the version loaded at the last shutdown did not get into the boot menu, and why (KI-250)
     next_start: str = ""             # another version that starts next (chosen by `back`, or the running one came from the boot menu)
     restart: str = ""                # what a restart changes, if the page offers one: not away from the version to keep, nor during an update
     skipped: list[str] = field(default_factory=list)
@@ -65,6 +66,11 @@ class UpdatesView:
     digest: str = ""
     checksum: str = ""
     release_url: str = ""
+
+    def news(self) -> list[str]:
+        """What is loaded, what starts next, and what did not arrive (KI-250), for the top of the page: never "nothing is waiting" beside one of them."""
+        said = [t for t in (self.not_written, self.ready, self.next_start) if t]
+        return said if said or self.updating_text or self.restart else ["No newer version is waiting for a restart."]
 
 
 def _text(value) -> str:
@@ -112,6 +118,9 @@ def view(res: CommandResult) -> UpdatesView:
         v.next_start = (f"The next start runs {what}, not the version that runs now." if what else
                         "The next start runs this version with other packages, another address or other kernel parameters.")
         v.restart = f"{_sentence(what)} starts then." if what else "This version starts again then, with those changes."
+    why = _text(doc.get("not_written"))
+    v.not_written = (f"The update that was loaded at the last shutdown did not get into the boot menu: {why}. "
+                     + ("The next restart tries it with what is loaded now." if v.ready else "This PC stays on its version until that works.")) if why else ""
     skipped = doc.get("skipped")
     v.skipped = [t for t in (_sentence(_text(e)).replace(LEFT, "left") for e in skipped) if t] if isinstance(skipped, list) else []
     v.skipped_note = {"read": "", "damaged": "The list of skipped versions is damaged; while it is, updates skip nothing."}.get(

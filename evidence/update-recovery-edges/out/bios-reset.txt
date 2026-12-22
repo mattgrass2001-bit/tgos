@@ -1,0 +1,141 @@
+     72 s    | BdsDxe: loading Boot0001 "UEFI Misc Device" from PciRoot(0x0)/Pci(0x1,0x0)
+     72 s    | Boot Option Restoration
+     72 s    | BdsDxe: loading Boot0002 "Fedora" from HD(1,GPT,(a GUID),0x800,0x12C000)/\EFI\fedora\shimx64.efi
+     72 s    | GRUB version 2.12
+     72 s    | *TGOS (Bazzite-based) (ostree:0)
+     72 s    | Booting `TGOS (Bazzite-based) (ostree:0)'
+     72 s    | error: ../../grub-core/kern/efi/sb.c:shim_lock_verifier_write:192:bad shim signature.
+     72 s    | error: ../../grub-core/loader/i386/efi/linux.c:grub_cmd_initrd:260:you need to load the kernel
+     72 s    | Falling back to `TGOS (Bazzite-based) (ostree:1)'
+     72 s    | Falling back to `TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel'
+     72 s    | 3. The disk with TGOS-KERNEL-KEY.cer (not in this one? Esc, then 2 again)
+     72 s    | 4. TGOS-KERNEL-KEY.cer, then View key 0. Go on only if it shows [Subject]
+     72 s    | CN=ublue kernel and [Fingerprint] 2b e9 91 e3 b1 b5 40 70 f4 3d
+     72 s    | Not so? Continue, then No (Esc would say yes), then Continue boot.
+     72 s    | 5. Continue, then Yes, then Reboot
+     72 s    | Press Esc once to open the blue screen.
+     76 s    | Shim UEFI key management
+     78 s  BLUE SCREEN: nothing
+     93 s    | BdsDxe: loading Boot0002 "Fedora" from HD(1,GPT,(a GUID),0x800,0x12C000)/\EFI\fedora\shimx64.efi
+     93 s  the PC starts again
+    144 s    | GRUB version 2.12
+    144 s    | *TGOS (Bazzite-based) (ostree:0)
+    144 s    | Booting `TGOS (Bazzite-based) (ostree:0)'
+    144 s    | error: ../../grub-core/kern/efi/sb.c:shim_lock_verifier_write:192:bad shim signature.
+    144 s    | error: ../../grub-core/loader/i386/efi/linux.c:grub_cmd_initrd:260:you need to load the kernel
+    144 s    | Falling back to `TGOS (Bazzite-based) (ostree:1)'
+    144 s    | Falling back to `TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel'
+    144 s    | 3. The disk with TGOS-KERNEL-KEY.cer (not in this one? Esc, then 2 again)
+    144 s    | 4. TGOS-KERNEL-KEY.cer, then View key 0. Go on only if it shows [Subject]
+    144 s    | CN=ublue kernel and [Fingerprint] 2b e9 91 e3 b1 b5 40 70 f4 3d
+    144 s    | Not so? Continue, then No (Esc would say yes), then Continue boot.
+    144 s    | 5. Continue, then Yes, then Reboot
+    144 s    | Press Esc once to open the blue screen.
+    148 s    | Shim UEFI key management
+    150 s  BLUE SCREEN: continue
+    150 s    | Continue boot
+    160 s    | BdsDxe: loading Boot0002 "Fedora" from HD(1,GPT,(a GUID),0x800,0x12C000)/\EFI\fedora\shimx64.efi
+    160 s  the PC starts again
+    215 s    | GRUB version 2.12
+    215 s    | *TGOS (Bazzite-based) (ostree:0)
+    215 s    | Booting `TGOS (Bazzite-based) (ostree:0)'
+    215 s    | error: ../../grub-core/kern/efi/sb.c:shim_lock_verifier_write:192:bad shim signature.
+    215 s    | error: ../../grub-core/loader/i386/efi/linux.c:grub_cmd_initrd:260:you need to load the kernel
+    215 s    | Falling back to `TGOS (Bazzite-based) (ostree:1)'
+    215 s    | Falling back to `TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel'
+    215 s    | 3. The disk with TGOS-KERNEL-KEY.cer (not in this one? Esc, then 2 again)
+    215 s    | 4. TGOS-KERNEL-KEY.cer, then View key 0. Go on only if it shows [Subject]
+    215 s    | CN=ublue kernel and [Fingerprint] 2b e9 91 e3 b1 b5 40 70 f4 3d
+    215 s    | Not so? Continue, then No (Esc would say yes), then Continue boot.
+    215 s    | 5. Continue, then Yes, then Reboot
+    215 s    | Press Esc once to open the blue screen.
+    220 s    | Shim UEFI key management
+    221 s  BLUE SCREEN: nothing
+    236 s    | BdsDxe: loading Boot0002 "Fedora" from HD(1,GPT,(a GUID),0x800,0x12C000)/\EFI\fedora\shimx64.efi
+    236 s  the PC starts again
+    297 s    | GRUB version 2.12
+    297 s    | *TGOS (Bazzite-based) (ostree:0)
+    297 s    | Booting `TGOS (Bazzite-based) (ostree:0)'
+    297 s    | error: ../../grub-core/kern/efi/sb.c:shim_lock_verifier_write:192:bad shim signature.
+    297 s    | error: ../../grub-core/loader/i386/efi/linux.c:grub_cmd_initrd:260:you need to load the kernel
+    297 s    | Falling back to `TGOS (Bazzite-based) (ostree:1)'
+    297 s    | Falling back to `TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel'
+    297 s    | 3. The disk with TGOS-KERNEL-KEY.cer (not in this one? Esc, then 2 again)
+    297 s    | 4. TGOS-KERNEL-KEY.cer, then View key 0. Go on only if it shows [Subject]
+    297 s    | CN=ublue kernel and [Fingerprint] 2b e9 91 e3 b1 b5 40 70 f4 3d
+    297 s    | Not so? Continue, then No (Esc would say yes), then Continue boot.
+    297 s    | 5. Continue, then Yes, then Reboot
+    297 s    | Press Esc once to open the blue screen.
+    302 s    | Shim UEFI key management
+    303 s  BLUE SCREEN: esc
+    304 s    | Continue boot
+    316 s    | BdsDxe: loading Boot0002 "Fedora" from HD(1,GPT,(a GUID),0x800,0x12C000)/\EFI\fedora\shimx64.efi
+    316 s  the PC starts again
+    373 s    | GRUB version 2.12
+    373 s    | *TGOS (Bazzite-based) (ostree:1)
+    373 s    | Booting `TGOS (Bazzite-based) (ostree:1)'
+    373 s    | error: ../../grub-core/kern/efi/sb.c:shim_lock_verifier_write:192:bad shim signature.
+    373 s    | error: ../../grub-core/loader/i386/efi/linux.c:grub_cmd_initrd:260:you need to load the kernel
+    373 s    | Falling back to `TGOS (Bazzite-based) (ostree:1)'
+    373 s    | Falling back to `TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel'
+    373 s    | 3. The disk with TGOS-KERNEL-KEY.cer (not in this one? Esc, then 2 again)
+    373 s    | 4. TGOS-KERNEL-KEY.cer, then View key 0. Go on only if it shows [Subject]
+    373 s    | CN=ublue kernel and [Fingerprint] 2b e9 91 e3 b1 b5 40 70 f4 3d
+    373 s    | Not so? Continue, then No (Esc would say yes), then Continue boot.
+    373 s    | 5. Continue, then Yes, then Reboot
+    373 s    | Press Esc once to open the blue screen.
+    378 s    | Shim UEFI key management
+    379 s  BLUE SCREEN: no
+    380 s    | Continue boot
+    383 s    | Select Key
+    385 s    | TGOS-KERNEL-KEY.cer
+    388 s    | View key 0
+    388 s    | Continue
+    392 s    | Enroll the key(s)?
+    404 s    | BdsDxe: loading Boot0002 "Fedora" from HD(1,GPT,(a GUID),0x800,0x12C000)/\EFI\fedora\shimx64.efi
+    404 s  the PC starts again
+    482 s    | GRUB version 2.12
+    482 s    | *TGOS (Bazzite-based) (ostree:1)
+    482 s    | Booting `TGOS (Bazzite-based) (ostree:1)'
+    482 s    | error: ../../grub-core/kern/efi/sb.c:shim_lock_verifier_write:192:bad shim signature.
+    482 s    | error: ../../grub-core/loader/i386/efi/linux.c:grub_cmd_initrd:260:you need to load the kernel
+    482 s    | Falling back to `TGOS (Bazzite-based) (ostree:1)'
+    482 s    | Falling back to `TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel'
+    482 s    | 3. The disk with TGOS-KERNEL-KEY.cer (not in this one? Esc, then 2 again)
+    482 s    | 4. TGOS-KERNEL-KEY.cer, then View key 0. Go on only if it shows [Subject]
+    482 s    | CN=ublue kernel and [Fingerprint] 2b e9 91 e3 b1 b5 40 70 f4 3d
+    482 s    | Not so? Continue, then No (Esc would say yes), then Continue boot.
+    482 s    | 5. Continue, then Yes, then Reboot
+    482 s    | Press Esc once to open the blue screen.
+    487 s    | Shim UEFI key management
+    489 s  BLUE SCREEN: nothing
+    505 s    | BdsDxe: loading Boot0002 "Fedora" from HD(1,GPT,(a GUID),0x800,0x12C000)/\EFI\fedora\shimx64.efi
+    505 s  the PC starts again
+    562 s    | GRUB version 2.12
+    562 s    | *TGOS (Bazzite-based) (ostree:1)
+    562 s    | Booting `TGOS (Bazzite-based) (ostree:1)'
+    562 s    | error: ../../grub-core/kern/efi/sb.c:shim_lock_verifier_write:192:bad shim signature.
+    562 s    | error: ../../grub-core/loader/i386/efi/linux.c:grub_cmd_initrd:260:you need to load the kernel
+    562 s    | Falling back to `TGOS (Bazzite-based) (ostree:1)'
+    562 s    | Falling back to `TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel'
+    562 s    | 3. The disk with TGOS-KERNEL-KEY.cer (not in this one? Esc, then 2 again)
+    562 s    | 4. TGOS-KERNEL-KEY.cer, then View key 0. Go on only if it shows [Subject]
+    562 s    | CN=ublue kernel and [Fingerprint] 2b e9 91 e3 b1 b5 40 70 f4 3d
+    562 s    | Not so? Continue, then No (Esc would say yes), then Continue boot.
+    562 s    | 5. Continue, then Yes, then Reboot
+    562 s    | Press Esc once to open the blue screen.
+    567 s    | Shim UEFI key management
+    568 s  BLUE SCREEN: enroll
+    569 s    | Continue boot
+    572 s    | Select Key
+    574 s    | TGOS-KERNEL-KEY.cer
+    578 s    | View key 0
+    578 s    | Continue
+    581 s    | Enroll the key(s)?
+    584 s    | Reboot
+    595 s    | BdsDxe: loading Boot0002 "Fedora" from HD(1,GPT,(a GUID),0x800,0x12C000)/\EFI\fedora\shimx64.efi
+    595 s  the PC starts again
+    604 s    | GRUB version 2.12
+    604 s    | *TGOS (Bazzite-based) (ostree:1)
+    604 s    | Booting `TGOS (Bazzite-based) (ostree:1)'
+    604 s  done

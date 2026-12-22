@@ -1,0 +1,42 @@
+every-moment-of-kernel: cases 1.1 1.7. UNIT, soft PC (lab/cloud/pc.py). 2026-12-22 07:35:21Z, seed 1
+uupd.service: exit 0
++++ ok: the update "kernel" is loaded (+kernel | *older)
+--- 226 looks in 26 s, 35 moments kept
+ok  cut at   0.00 s: starts entry 0: *older; the next start: *older
+ok  cut at   0.86 s: starts entry 0: *older; the next start: *older
+ok  cut at   0.96 s: starts entry 0: *older; the next start: *older
+ok  cut at   1.06 s: starts entry 0: *older; the next start: *older
+ok  cut at   2.57 s: starts entry 0: *older; the next start: *older
+ok  cut at   5.39 s: starts entry 0: *older; the next start: *older
+ok  cut at   5.59 s: starts entry 0: *older; the next start: *older
+ok  cut at   5.79 s: starts entry 0: *older; the next start: *older
+ok  cut at   5.90 s: starts entry 0: *older; the next start: *older
+ok  cut at   6.03 s: starts entry 0: *older; the next start: *older
+ok  cut at   6.56 s: starts entry 0: *kernel | older; the next start: *kernel | older
+ok  cut at   6.91 s: starts entry 0: *kernel | older; the next start: *kernel | older
+ok  cut at   7.01 s: starts entry 0: *kernel | older; the next start: *kernel | older
+ok  cut at   8.05 s: starts entry 0: *kernel | older; the next start: *kernel | older
+ok  cut at   9.55 s: starts entry 0: *kernel | older; the next start: *kernel | older
+ok  cut at  11.06 s: starts entry 0: *kernel | older; the next start: *kernel | older
+ok  cut at  12.60 s: starts entry 0: *kernel | older; the next start: *kernel | older
+ok  cut at  13.60 s: starts entry 0: *kernel | older; the next start: *kernel | older
+ok  cut at  13.95 s: starts entry 0: *kernel | older; the next start: *kernel | older
+ok  cut at  14.05 s: starts entry 0: *kernel | older; the next start: *kernel | older
+ok  cut at  14.35 s: starts entry 0: *kernel | older; the next start: *kernel | older
+ok  cut at  14.45 s: starts entry 0: *kernel | older; the next start: *kernel | older
+ok  cut at  14.55 s: starts entry 0: *kernel | older; the next start: *kernel | older
+ok  cut at  14.65 s: starts entry 0: *kernel | older; the next start: *kernel | older
+ok  cut at  16.20 s: starts entry 0: *kernel | older; the next start: *kernel | older
+ok  cut at  17.13 s: starts entry 0: *kernel | older; the next start: *kernel | older
+ok  cut at  17.62 s: starts entry 0: *kernel | older; the next start: *kernel | older
+ok  cut at  19.13 s: starts entry 0: *kernel | older; the next start: *kernel | older
+ok  cut at  20.69 s: starts entry 0: *kernel | older; the next start: *kernel | older
+ok  cut at  22.20 s: starts entry 0: *kernel | older; the next start: *kernel | older
+ok  cut at  23.50 s: starts entry 0: *kernel | older; the next start: *kernel | older
+ok  cut at  24.24 s: starts entry 0: *kernel | older; the next start: *kernel | older
+ok  cut at  24.34 s: starts entry 0: *kernel | older; the next start: *kernel | older
+ok  cut at  24.54 s: starts entry 0: *kernel | older; the next start: *kernel | older
+ok  cut at  26.09 s: starts entry 0: *kernel | older; the next start: *kernel | older
++++ ok: 35 moments of a power cut: 0 end badly
+starts: entry 0
+RESULT: PASS (2 checks passed, 0 failed, 972 s)
