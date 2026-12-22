@@ -15,7 +15,8 @@ BASE = REPO / "evidence/fixes/ask-first/base"          # five of the base's file
 SPICE, LIST, ENTRY = "org.spice-space.lowlevelusbaccess", "org.freedesktop.machine1.register-machine", "org.freedesktop.login1.set-reboot-to-boot-loader-entry"
 FIREWALL = [f"org.fedoraproject.FirewallD1.{a}" for a in ("all", "config", "direct", "policies")]
 FIRMWARE, UNITS = "org.freedesktop.fwupd.update-internal", "org.freedesktop.systemd1.manage-units"
-VERBS = ("stop", "restart", "try-restart", "reload", "reload-or-restart", "kill", "kill-subgroup", "reset-failed", "set-property", "freeze", "thaw", "clean", "ref", "cancel", None)
+VERBS = ("stop", "restart", "try-restart", "reload", "reload-or-restart", "kill", "kill-subgroup", "reset-failed", "set-property", "freeze", "thaw", "clean", "cancel", None)
+FREE = ("start", "ref")            # `systemctl start --wait`, which the updater app and `ujust update` run, asks for both
 FAR, AWAY = {**PLAYER, "local": False}, {**PLAYER, "active": False}
 GUEST = {"user": "guest", "active": True, "local": True, "groups": ["guest"]}
 NOBODY = {"user": "nobody", "active": False, "local": False, "groups": []}
@@ -34,15 +35,16 @@ def unit(name: str, verb: str | None, who: dict = PLAYER, ours: bool = True) -> 
 def test_the_base_answers_yes():
     """Control: what the files of the base say without TGOS's rule."""
     assert evaluate(rules(False), [FIREWALL[1], FIREWALL[2], FIRMWARE]) == {FIREWALL[1]: "yes", FIREWALL[2]: "yes", FIRMWARE: "yes"}
-    assert {unit("uupd.service", verb, NOBODY, False) for verb in VERBS} == {"yes"}
+    assert {unit("uupd.service", verb, NOBODY, False) for verb in (*VERBS, *FREE)} == {"yes"}
 
 
 @needs_node
 @pytest.mark.parametrize("who, asked, device", [(PLAYER, "auth_admin_keep", "auth_admin"), (GUEST, "auth_admin_keep", "auth_admin"), (FAR, "auth_admin", "no"), (AWAY, "auth_admin", "no"), (NOBODY, "auth_admin", "no")],
                          ids=["at the screen", "not an administrator", "over the network", "another session on the screen", "a service"])
 def test_the_password_comes_first(who, asked, device):
+    """firewalld's and logind's own .policy files keep the password for everybody for a while, those of systemd and machined only for the person at the screen."""
     got = evaluate(rules(), [*FIREWALL, LIST, ENTRY, SPICE], who)
-    assert got == {**{a: asked for a in (*FIREWALL, LIST, ENTRY)}, SPICE: device}
+    assert got == {**{a: "auth_admin_keep" for a in (*FIREWALL, ENTRY)}, LIST: asked, SPICE: device}
     for name in ("uupd.service", "uupd-manual.service"):
         assert {verb: unit(name, verb, who) for verb in VERBS} == {verb: asked for verb in VERBS}, name
 
@@ -56,7 +58,7 @@ def test_firmware_without_its_makers_signature():
 @needs_node
 def test_what_stays_as_it_was():
     """Starting an update, signed firmware, reading the firewall, other units: TGOS's rule answers nothing."""
-    assert {unit(name, "start", who) for name in ("uupd.service", "uupd-manual.service") for who in (PLAYER, GUEST, NOBODY)} == {"yes"}
+    assert {unit(name, verb, who) for name in ("uupd.service", "uupd-manual.service") for verb in FREE for who in (PLAYER, GUEST, NOBODY)} == {"yes"}
     assert {unit(name, verb) for name in ("uupd.timer", "sshd.service", "xuupd.service") for verb in VERBS} == {OPEN}
     for action in ("org.freedesktop.fwupd.update-internal-trusted", "org.fedoraproject.FirewallD1.info", "org.fedoraproject.FirewallD1.config.info", "org.freedesktop.login1.reboot",
                    "org.freedesktop.login1.set-reboot-to-firmware-setup", "org.freedesktop.NetworkManager.network-control"):
@@ -89,26 +91,29 @@ def policy(*actions: tuple[str, str, str]) -> str:
 
 
 @pytest.fixture
-def root(tmp_path):
+def root(tmp_path, pc):
     root = tmp_path / "root"
     d = root / "usr/share/polkit-1/rules.d"
     d.mkdir(parents=True)
     for f in [*RULES.glob("*.rules"), *BASE.glob("*.rules")]:
         shutil.copy(f, d)
         os.chmod(d / f.name, 0o644)
-    (d / "50-default.rules").write_text('polkit.addAdminRule(function(action, subject) {\n    return ["unix-group:wheel"];   // yes, wheel\n});\n')
+    (d / "50-default.rules").write_text(ADMINS % "wheel")
     (root / "etc/polkit-1/rules.d").mkdir(parents=True)
     (root / "usr/lib/systemd/system").mkdir(parents=True)
+    (root / "usr/lib/systemd/system/uupd@.service").write_text("[Service]\n")
     for name in ("uupd.service", "uupd-manual.service"):
         (root / "usr/lib/systemd/system" / name).write_text("[Service]\n")
     actions = root / "usr/share/polkit-1/actions"
     actions.mkdir()
     (actions / "base.policy").write_text(policy((SPICE, ":no:yes", ""), ("org.freedesktop.login1.reboot", "auth_admin_keep:auth_admin_keep:yes", "org.freedesktop.login1.set-wall-message"),
                                                 ("org.freedesktop.login1.set-wall-message", "auth_admin_keep:auth_admin_keep:auth_admin_keep", ""), ("org.kde.kinfocenter.dmidecode.systeminformation", ":yes:yes", "")))
+    pc.READ_RULES["50-default.rules"] = pc.fingerprint(ADMINS % "wheel")
     return root
 
 
 R, A, E = "usr/share/polkit-1/rules.d/", "usr/share/polkit-1/actions/", "etc/polkit-1/rules.d/"
+ADMINS = 'polkit.addAdminRule(function(action, subject) {\n    return ["unix-group:%s"];   // yes, wheel\n});\n'
 YES = "polkit.addRule(function(action, subject) { if (action.id == '%s') { return polkit.Result.YES; } });\n"
 
 
@@ -118,21 +123,28 @@ YES = "polkit.addRule(function(action, subject) { if (action.id == '%s') { retur
     (R + "40-other.rules", "// org.fedoraproject.FirewallD1.direct\n", ["40-other.rules names the actions of TGOS's rule and is read before 49-tgos-ask-first.rules"]),
     (R + "40-other.rules", 'if (action.lookup("unit") == "uupd.timer") {}\n', ["40-other.rules names the actions of TGOS's rule"]),
     (R + "60-other.rules", "// org.fedoraproject.FirewallD1.direct\n", []),
-    (R + "60-other.rules", YES % "org.example.a", ["60-other.rules answers yes, and nobody has read it as it is now"]),
+    (R + "60-other.rules", YES % "org.example.a", ["60-other.rules answers yes or names administrators, and nobody has read it as it is now"]),
+    (R + "60-other.rules", "// see /usr/bin/*\n" + YES % "org.example.a" + "/* the end */\n", ["60-other.rules answers yes"]),
+    (R + "60-other.rules", "polkit.log('// yes'); polkit.log('/*');\n", ["60-other.rules answers yes"]),
+    (R + "50-default.rules", ADMINS % "users", ["50-default.rules answers yes or names administrators, and nobody has read it"]),
+    (R + "60-other.rules", 'if (action.id == "org.freedesktop.systemd1.manage-units" && action.lookup("unit") == "uupd@player.service") {}\n', []),
+    (R + "60-other.rules", 'if (action.id == "org.freedesktop.systemd1.manage-units" && action.lookup("unit") == "none@player.service") {}\n', ["60-other.rules decides on none@player.service"]),
     (R + "60-other.rules", "polkit.addRule(function(action, subject) { return 'yes'; });\n", ["60-other.rules answers yes"]),
     (R + "60-other.rules", "// says YES to nothing\n/* YES */ polkit.addRule(function(action, subject) { return polkit.Result.NO; });\n", []),
-    (R + "empower.rules", (BASE / "empower.rules").read_text().replace("empower", "wheel"), ["empower.rules answers yes, and nobody has read it as it is now"]),
+    (R + "empower.rules", (BASE / "empower.rules").read_text().replace("empower", "wheel"), ["empower.rules answers yes or names administrators, and nobody has read it as it is now"]),
     (R + "empower.rules", "// a new comment\n" + (BASE / "empower.rules").read_text().replace("    ", "\t"), []),
-    (E + "empower.rules", (BASE / "empower.rules").read_text(), ["etc/polkit-1/rules.d/empower.rules answers yes"]),
+    (E + "empower.rules", (BASE / "empower.rules").read_text(), ["etc/polkit-1/rules.d/empower.rules answers yes or names administrators: a base keeps its rules in"]),
     ("usr/lib/systemd/system/uupd-manual.service", None, ["uupd.rules decides on uupd-manual.service, which the image does not have"]),
-    (A + "new.policy", policy(("org.example.a", "no:no:yes", "")), ["org.example.a asks nobody for a password (active)"]),
+    (A + "new.policy", policy(("org.example.a", "no:no:yes", "")), ["org.example.a asks nobody for an administrator's password (active)"]),
     (A + "new.policy", policy(("org.example.a", "no:no:auth_admin_keep", "")), []),
-    (A + "new.policy", policy(("org.freedesktop.login1.power-off", "yes:auth_admin_keep:yes", "")), ["org.freedesktop.login1.power-off asks nobody for a password (any)"]),
-    (A + "new.policy", policy(("org.freedesktop.login1.power-off", "no:no:yes", "org.example.b\n   org.example.c")), ["org.example.b asks nobody for a password (active)", "org.example.c asks nobody"]),
-    ("etc/polkit-1/actions/new.policy", policy(("org.example.a", ":yes:", "")), ["org.example.a asks nobody for a password (inactive)"]),
+    (A + "new.policy", policy(("org.example.a", "no:no:auth_self_keep", "")), ["org.example.a asks nobody for an administrator's password (self)"]),
+    (A + "new.policy", policy((FIREWALL[2], "auth_admin:auth_admin:auth_admin", "org.example.a")), ["org.example.a asks nobody for an administrator's password (active)"]),
+    (A + "new.policy", policy(("org.freedesktop.login1.power-off", "yes:auth_admin_keep:yes", "")), ["org.freedesktop.login1.power-off asks nobody for an administrator's password (any)"]),
+    (A + "new.policy", policy(("org.freedesktop.login1.power-off", "no:no:yes", "org.example.b\n   org.example.c")), ["org.example.b asks nobody for an administrator's password (active)", "org.example.c asks nobody"]),
+    ("etc/polkit-1/actions/new.policy", policy(("org.example.a", ":yes:", "")), ["org.example.a asks nobody for an administrator's password (inactive)"]),
     (A + "new.policy", "<policyconfig>", ["usr/share/polkit-1/actions/new.policy cannot be read"]),
-], ids=["as it is", "no rule", "a rule before it", "one about the update's timer", "a rule after it", "a new yes", "a new yes in other words", "a yes in a comment", "an old yes for others", "an old yes with a comment", "an old yes in /etc",
-        "no unit of that name", "a new action", "a new action with a password", "an old action for more people", "an action that brings others", "an action in /etc", "a broken file"])
+], ids=["as it is", "no rule", "a rule before it", "one about the update's timer", "a rule after it", "a new yes", "a new yes between two comments", "a yes between quotes", "other administrators", "a unit from a template", "no template of that name", "a new yes in other words", "a yes in a comment", "an old yes for others", "an old yes with a comment", "an old yes in /etc",
+        "no unit of that name", "a new action", "a new action with a password", "with one's own password", "one that a rules file brings along", "an old action for more people", "an action that brings others", "an action in /etc", "a broken file"])
 def test_the_build_stops_at_a_yes_that_nobody_has_read(pc, root, path, text, says):
     if path and text is None:
         (root / path).unlink()
@@ -146,7 +158,7 @@ def test_the_build_stops_at_a_yes_that_nobody_has_read(pc, root, path, text, say
 def test_the_list_of_what_was_read(pc):
     """Every line is one action and who gets the yes; none stands twice; what TGOS's rule asks for has its own heading."""
     lines = [line for line in pc.ASKS_NOBODY.read_text().splitlines() if line and not line.startswith("#")]
-    assert all(re.fullmatch(r"[a-z][\w.-]+( any)?( inactive)?( active)?", line) and " " in line for line in lines) and len({line.split()[0] for line in lines}) == len(lines) == 164
+    assert all(re.fullmatch(r"[a-z][\w.-]+( any)?( inactive)?( active)?( self)?", line) and " " in line for line in lines) and len({line.split()[0] for line in lines}) == len(lines) == 167
     asked = pc.ASKS_NOBODY.read_text().split("asks for the password first: 49-tgos-ask-first.rules\n")[1].split("\n\n")[0].splitlines()
     assert sorted(line.split()[0] for line in asked) == sorted([SPICE, LIST, ENTRY])
     ours = (RULES / "49-tgos-ask-first.rules").read_text()
@@ -154,7 +166,7 @@ def test_the_list_of_what_was_read(pc):
 
 
 def test_the_files_that_the_check_has_read_are_the_bases(pc):
-    assert {f.name: pc.fingerprint(f.read_text()) for f in BASE.glob("*.rules")} == {n: pc.YES_RULES[n] for n in (f.name for f in BASE.glob("*.rules"))}
+    assert {f.name: pc.fingerprint(f.read_text()) for f in BASE.glob("*.rules")} == {n: pc.READ_RULES[n] for n in (f.name for f in BASE.glob("*.rules"))}
 
 
 @needs_node
@@ -165,6 +177,6 @@ def test_the_advice_for_older_versions():
     files = {**rules(False), line[2]: line[1]}
     assert line[2] < "49" and set(evaluate(files, [SPICE, FIREWALL[1], FIREWALL[2], FIRMWARE]).values()) == {"auth_admin"}
     for name in ("uupd.service", "uupd-manual.service"):
-        assert [evaluate(files, [UNITS], NOBODY, {"unit": name, "verb": verb})[UNITS] for verb in ("stop", "set-property", "start")] == ["auth_admin", "auth_admin", "yes"]
+        assert [evaluate(files, [UNITS], NOBODY, {"unit": name, "verb": verb})[UNITS] for verb in ("stop", "set-property", *FREE)] == ["auth_admin", "auth_admin", "yes", "yes"]
     assert evaluate(files, [UNITS, FIREWALL[1] + ".info", "org.freedesktop.fwupd.update-internal-trusted"], details={"unit": "sshd.service", "verb": "stop"}) == {
         a: OPEN for a in (UNITS, FIREWALL[1] + ".info", "org.freedesktop.fwupd.update-internal-trusted")}

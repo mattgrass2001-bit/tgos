@@ -6455,15 +6455,16 @@ does (2026-12-22)**
 - **Status:** accepted, for the version after 0.1.9 (E-488). @@LEVEL239@@; **[UNTESTED]** on a PC.
 - **Context:** the base's polkit files let programs without root have six things from root without a password that a program should not have: raw access to any USB device, every change of the firewall, firmware without its maker's signature,
   everything that systemd can do to the daily update's units, an entry in systemd's list of machines, and the next start's entry in a boot menu that offers it ([KI-266](known-issues.md), [record](../evidence/fixes/ask-first/README.md)).
-- **Decision:** `49-tgos-ask-first.rules` asks for an administrator's password first. Starting an update stays free. The build stops at any yes in the base's polkit files that does not stand in `polkit-asks-nobody.txt` or in the check's list of
-  rules files, by their text.
+- **Decision:** `49-tgos-ask-first.rules` asks for an administrator's password first. Starting an update and waiting for its end stay free. The build stops at any yes in the base's polkit files that does not stand in `polkit-asks-nobody.txt` or in the
+  check's list of rules files, by their text.
 - **Rejected alternatives and why:**
   1. Remove the base's files. The one for `uupd` also lets the updater app start an update, and a file that is gone in one version comes back in the next without a word.
   2. Say no instead of asking. The owner may want each of these.
   3. Take the setuid bit from the USB helper. A program that needs it would fail without saying why; so the owner is asked.
   4. Take over openSUSE's whole list. It would also ask for Wi-Fi hotspots, programs from Flathub and their updates, which a gaming PC's owner does every day.
   5. Ask for Thunderbolt devices too. A dock would need the password at its first use. Somebody has to plug the device in, and the IOMMU limits what it can reach (IO-1).
-- **Consequences:** `firewall-config`, and `firewall-cmd` without `sudo`, ask for the password. A new base with a new yes stops the build until somebody has read it. A file in `/etc/polkit-1/rules.d` with a name that sorts before `49` takes
+- **Consequences:** programs that talk to firewalld themselves ask for the password, as `firewall-config` and `firewall-cmd --add-port` did before; while they do, firewalld answers nobody else, up to a minute. A program can still move a
+  connection to a more open zone of the firewall through NetworkManager, which needs no password for Wi-Fi's sake. A new base with a new yes stops the build until somebody has read it. A file in `/etc/polkit-1/rules.d` with a name that sorts before `49` takes
   any of it back.
 - **Evidence:** E-488, [record](../evidence/fixes/ask-first/README.md), `tests/test_polkit_check.py`, the VM case `what-root-does-without-a-password`.
 

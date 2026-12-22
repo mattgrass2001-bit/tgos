@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Stop the build if root would do something for a program without a password that nobody at TGOS has read (KI-96, D-071; KI-266, D-239).
+"""Stop the build if the base's polkit files let a program have something from root without a password that nobody at TGOS has read (KI-96, D-071; KI-266, D-239).
 
 polkitd (127) reads the *.rules files of the four folders in RULES in the order of their names, a file in /etc before one of the
 same name in /usr (polkitbackendcommon.c, rules_file_name_cmp), and the first rule that answers decides. When none does, the action's
@@ -9,13 +9,16 @@ build stops when
 
   * one of OURS is not there with mode 0644 (polkitd reads it as its own user);
   * a rules file that is read before it names what it decides on: that file would decide first;
-  * a rules file with a yes in it is not in YES_RULES, by its whole text: a file that changes has to be read again;
-  * a .policy file answers yes to an action, or to somebody, that does not stand in polkit-asks-nobody.txt;
+  * a rules file that says yes, or who counts as an administrator, is not in READ_RULES, by its whole text: a file that changes has to
+    be read again;
+  * a .policy file answers yes to an action, or to somebody, or is content with somebody's own password, and that does not stand in
+    polkit-asks-nobody.txt. An action that another one brings along counts like that one, also when a rules file says yes to the other;
   * a rules file that decides on systemd's units (manage-units) names one that the image does not have. polkitd sees only a unit's name,
     and a program can ask systemd for a new unit under a name that is free, with a command of its own.
 
-What it does not see: a rule read before TGOS's that answers for every action without naming one (one for a whole group, for example), if
-somebody has added it to YES_RULES. Whether polkitd really runs TGOS's files is shown only on a running system (docs/known-issues.md, KI-96 and KI-266).
+What it does not see: services of root that ask nobody because they do not know polkit (ratbagd and cardwired of the base, for
+example), and setuid programs. Whether polkitd really runs TGOS's files is shown only on a running system (docs/known-issues.md, KI-96
+and KI-266).
 """
 import argparse
 import hashlib
@@ -31,14 +34,16 @@ RULES = ("etc/polkit-1/rules.d", "run/polkit-1/rules.d", "usr/local/share/polkit
 ACTIONS = ("etc/polkit-1/actions", "run/polkit-1/actions", "usr/local/share/polkit-1/actions", "usr/share/polkit-1/actions")
 UNITS = ("etc/systemd/system", "usr/lib/systemd/system")
 ASKS_NOBODY = Path(__file__).with_name("polkit-asks-nobody.txt")
-WHO = ("any", "inactive", "active")
+WHO = ("any", "inactive", "active", "self")            # self: whoever gives the password of their own account
 IMPLY = "org.freedesktop.policykit.imply"
+TOKENS = re.compile(r""""(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|//[^\n]*|/\*.*?\*/""", re.S)
 
-# The base's rules files that answer yes, by their text without comments and spaces (fingerprint()). Read on 2026-12-22 on Bazzite 45.20261221
-YES_RULES = {
+# The base's rules files that answer yes or name the administrators, by their text without comments and spaces (fingerprint()). Read on 2026-12-22 on Bazzite 45.20261221
+READ_RULES = {
     "11-fedora-kde-policy.rules": "40c164d0b17dbaa8",                # the clock, for wheel
     "20-privileged-ruser.rules": "4a774233c83c9592",                 # Bazzite's script for the first login; its .policy file says yes already
     "30-waydroid.rules": "70da89bf72263cb6",                         # Bazzite's scripts for Waydroid; the same
+    "50-default.rules": "23cb5c705c374509",                         # the administrators are the group wheel
     "empower.rules": "9d383b7ab714ec76",                             # everything, for the group `empower`, which has no member unless root adds one
     "org.a11y.brlapi.rules": "925c7ce2912ffca4",                     # Braille displays, for their group
     "org.fedoraproject.FirewallD1.rules": "6a3d3c4e7e09f557",        # the firewall, for wheel: TGOS asks first
@@ -58,9 +63,9 @@ YES_RULES = {
 
 
 def code(text: str) -> str:
-    """A rules file without its comments, every run of spaces and line ends as one space."""
-    text = re.sub(r"/\*.*?\*/", " ", text, flags=re.S)
-    return " ".join(re.sub(r"(^|\s)//[^\n]*", r"\1", text).split())
+    """A rules file without its comments, every run of spaces and line ends as one space. Read from left to right, so that a word in quotes is no comment, and one comment does not hide
+    the start or the end of another."""
+    return " ".join(TOKENS.sub(lambda m: m[0] if m[0][0] in "\"'" else " ", text).split())
 
 
 def fingerprint(text: str) -> str:
@@ -71,8 +76,9 @@ def files(root: Path, folders: tuple[str, ...], pattern: str) -> list[tuple[str,
     return [(d, f) for d in folders if (root / d).is_dir() for f in sorted((root / d).glob(pattern))]
 
 
-def answers(root: Path) -> tuple[dict[str, set[str]], list[str]]:
-    """({action: who gets a yes from its .policy file, or from that of an action that brings it along}, files that cannot be read)."""
+def answers(root: Path, by_rule: set[str]) -> tuple[dict[str, set[str]], list[str]]:
+    """({action: who gets it without an administrator's password from its .policy file, or from that of an action that brings it along}, files that cannot be read). What an action of
+    BY_RULE brings along, to which a rules file says yes, goes to `active`: for whom that file says it was read with the file."""
     who, brings, bad = {}, {}, []
     for d, f in files(root, ACTIONS, "*.policy"):
         try:
@@ -82,10 +88,14 @@ def answers(root: Path) -> tuple[dict[str, set[str]], list[str]]:
             continue
         for a in actions:
             name = a.get("id", "")
-            who.setdefault(name, set()).update(w for w in WHO if (a.findtext(f"defaults/allow_{w}") or "").strip() == "yes")
+            said = {w: (a.findtext(f"defaults/allow_{w}") or "").strip() for w in WHO[:3]}
+            who.setdefault(name, set()).update({w for w in said if said[w] == "yes"} | ({"self"} if any(s.startswith("auth_self") for s in said.values()) else set()))
             for note in a.iter("annotate"):
                 if note.get("key") == IMPLY:
                     brings.setdefault(name, set()).update((note.text or "").split())
+    for a in by_rule & set(brings):
+        for b in brings[a]:
+            who.setdefault(b, set()).add("active")
     again = True
     while again:
         again = False
@@ -113,21 +123,26 @@ def check(root: Path) -> list[str]:
             first = f.name < ours or (f.name == ours and d != HOME)
             if first and not (d == HOME and f.name in OURS) and any(n in text for n in names):
                 found.append(f"{d}/{f.name} names {what} and is read before {ours}: read it, then change TGOS's rule or this check")
+    by_rule: set[str] = set()
     for d, f, text in rules:
         if d == HOME and f.name in OURS:
             continue
-        if re.search(r"\byes\b", code(text), re.I) and (d != HOME or YES_RULES.get(f.name) != fingerprint(text)):
-            found.append(f"{d}/{f.name} answers yes, and nobody has read it as it is now ({fingerprint(text)}): read what root then does without a password, for whom, and add it to YES_RULES or a question to "
-                         "49-tgos-ask-first.rules")
+        if re.search(r"\byes\b|\baddAdminRule\b", code(text), re.I):
+            by_rule |= set(re.findall(r"""["']([a-z][\w-]*(?:\.[\w-]+){2,})["']""", code(text)))
+            if d != HOME:
+                found.append(f"{d}/{f.name} answers yes or names administrators: a base keeps its rules in /{HOME}, so find out where this one comes from")
+            elif READ_RULES.get(f.name) != fingerprint(text):
+                found.append(f"{d}/{f.name} answers yes or names administrators, and nobody has read it as it is now ({fingerprint(text)}): read what root then does without a password, for whom, and "
+                             "add it to READ_RULES or a question to 49-tgos-ask-first.rules")
         if "manage-units" in code(text):
             for unit in sorted(set(re.findall(r"[\w@:.\\-]+\.(?:service|socket|timer|target|path|mount|slice|scope)\b", code(text)))):
-                if not any((root / u / unit).is_file() for u in UNITS):
+                if not any((root / u / name).is_file() for u in UNITS for name in (unit, re.sub(r"@[^.]+\.", "@.", unit))):
                     found.append(f"{d}/{f.name} decides on {unit}, which the image does not have: a program could make a unit of that name")
-    said, bad = answers(root)
+    said, bad = answers(root, by_rule)
     read = known()
     for action, who in sorted(said.items()):
         if more := who - read.get(action, set()):
-            found.append(f"{action} asks nobody for a password ({' '.join(w for w in WHO if w in more)}): read what root does for it, then add it to {ASKS_NOBODY.name} or a question to 49-tgos-ask-first.rules")
+            found.append(f"{action} asks nobody for an administrator's password ({' '.join(w for w in WHO if w in more)}): read what root does for it, then add it to {ASKS_NOBODY.name} or a question to 49-tgos-ask-first.rules")
     return found + bad
 
 
@@ -138,7 +153,7 @@ def main() -> int:
     for f in found:
         print("polkit-check:", f, file=sys.stderr)
     if not found:
-        print(f"polkit-check: {' and '.join(OURS)} are the first polkit rules that name what they decide on, and all that root does without a password was read")
+        print(f"polkit-check: {' and '.join(OURS)} are the first polkit rules that name what they decide on, and all that the base's polkit files answer with yes was read")
     return 1 if found else 0
 
 

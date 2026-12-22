@@ -1,10 +1,11 @@
-# What root does for a program without asking anybody for a password (D-239). image/build/polkit-check.py stops the build when the
-# base's .policy files answer yes to anything, or to anybody, that does not stand here. A person then reads what root does for it, and
-# adds a line, or a question to 49-tgos-ask-first.rules.
+# What the base's polkit files let a program have from root without an administrator's password (D-239). image/build/polkit-check.py
+# stops the build when a .policy file answers yes to anything, or to anybody, that does not stand here. A person then reads what root
+# does for it, and adds a line, or a question to 49-tgos-ask-first.rules.
 #
 # Each line: the action, and who gets the yes: `active` (a program of the person at the screen), `inactive` (of somebody whose session is
-# in the background) and `any` (of everybody else, a service or somebody who logged in over the network). An action that another one
-# with a yes brings along (org.freedesktop.policykit.imply) counts as answered with yes too.
+# in the background), `any` (of everybody else, a service or somebody who logged in over the network) and `self` (whoever gives the
+# password of their own account). An action that another one with a yes brings along (org.freedesktop.policykit.imply) counts as answered
+# with yes too, also when it is a rules file that says yes to the other.
 #
 # Read on 2026-12-22 on Bazzite 45.20261221: the actions' own descriptions, not each program behind them.
 
@@ -17,7 +18,7 @@ org.spice-space.lowlevelusbaccess active
 org.tgos.dashboard.trigger active
 
 # --- Bazzite's scripts for Waydroid and the first login. They take no command from the program; the first gives the control of
-# --- Tailscale to the user name that it is told, and Tailscale is not switched on
+# --- Tailscale to the user name that it is told. Tailscale is off until the owner switches it on; from then on any program could take it over
 org.bazzite.policykit.privileged.user.setup any inactive active
 org.bazzite.policykit.waydroid.container.restart any inactive active
 org.bazzite.policykit.waydroid.container.start any inactive active
@@ -34,12 +35,13 @@ org.fedoraproject.FirewallD1.policies.info any inactive active
 org.freedesktop.Flatpak.app-update active
 org.freedesktop.Flatpak.metadata-update active
 org.freedesktop.Flatpak.runtime-install active
+org.freedesktop.Flatpak.runtime-uninstall active
 org.freedesktop.Flatpak.runtime-update active
 
 # --- Networks: switching them, one's own connections, a hotspot; the modem's clock
 org.freedesktop.ModemManager1.Time active
 org.freedesktop.NetworkManager.network-control inactive active
-org.freedesktop.NetworkManager.settings.modify.own inactive active
+org.freedesktop.NetworkManager.settings.modify.own inactive active self
 org.freedesktop.NetworkManager.wifi.share.open active
 org.freedesktop.NetworkManager.wifi.share.protected active
 
@@ -70,10 +72,14 @@ org.freedesktop.fwupd.refresh-remote inactive active
 org.freedesktop.realmd.discover-realm any inactive active
 org.freedesktop.sysupdate1.update active
 
+# --- One's own fingerprint, and whether KDE's wallet opens at login: with the password of one's own account
+net.reactivated.fprint.device.enroll self
+org.kde.kcontrol.kcmkwallet5.save self
+
 # --- Every rpm-ostree command says hello with it, `rpm-ostree status` too (D-071)
 org.projectatomic.rpmostree1.client-management active
 
-# --- openSUSE's security team reads each action before it lets one in, and gives these to the same people without a password
+# --- openSUSE's security team reads each action before it lets one in, and gives these at least to the same people without a password
 # --- (polkit-default-privs 1550+20261208, profile "standard")
 com.redhat.tuned.active_profile any inactive active
 com.redhat.tuned.auto_profile active
