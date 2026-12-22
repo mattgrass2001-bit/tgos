@@ -1,0 +1,11 @@
+1/1 tearing:A: no sign, "Invalid argument" commits 0, KWin's memory 170 -> 88 MiB
+dmem.low of session.slice is 0 again, as before.
+| turn | mode | arm | first sign | at MiB | "Invalid argument" commits | of them while the card was being squeezed | "Cannot allocate memory" commits | failed pins | refused submissions | most of the card in use, of (MiB) | saturated at MiB | torn pictures in squeeze_and_hold | longest standstill in squeeze_and_hold (s) | pictures per s: before, squeeze_and_hold, after | KWin's memory, start -> least (MiB) | alarm |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | tearing | A | none |  | 0 | 0 | 0 | 0 | 0 | 16282 of 16304 |  | 143 | 0.183 | 20.0, 19.58, 20.0 | 170 -> 88 |  |
+
+No tearing:A turn has a result that counts, so this run says nothing about commits refused with "Invalid argument" while the desktop is unprotected.
+No tearing:B or vsync turn has a result that counts, so nothing is compared.
+
+Notes: turn 1 (tearing:A) is not counted below: NOT REACHED: the balloon came to its last level while the desktop still had memory on the card, so KWin's pictures may never have left it. That is not "no refusal".
+

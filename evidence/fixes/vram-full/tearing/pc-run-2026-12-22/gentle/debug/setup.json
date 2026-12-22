@@ -1,0 +1,17 @@
+{
+ "made": "2026-12-22T19:27:01+00:00",
+ "tool": "vramgentle",
+ "kernel": "7.3.6-ogc4.1.fc45.x86_64",
+ "capacity": 17095983104,
+ "session_low_before": 0,
+ "plan": "tearing:A",
+ "hold": 4,
+ "reserve_mib": 0,
+ "pace": 0.05,
+ "step_mib_per_s": 128,
+ "fill_mib_per_s": 4096,
+ "cap_mib": 16086,
+ "after_sign_mib": 0,
+ "no_top_up": false,
+ "at_first_sign": true
+}
