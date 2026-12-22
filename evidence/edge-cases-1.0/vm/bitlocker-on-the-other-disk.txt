@@ -1,0 +1,28 @@
+bitlocker-on-the-other-disk: cases 3.5. VIRTUAL. 2026-12-22 12:00:53Z, tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso (sha256 1c067f528ad2410498e70f9d3f74dc136ac7831f3a3040e0f54ee0b73bcc1362), 45f8149437c976aeb5c8a51d16ab29d4f7759d05
+    TGOS: ostree leaves the boot loader configuration to bootupd (sysroot.bootloader=none)
+next to a disk with BitLocker: the installer has finished after 897 s
++++ ok: next to a disk with BitLocker: the installation goes through
++++ ok: every byte of the disk with BitLocker is as before
++++ ok: with the disk in the PC, the first start: the start is healthy
++++ ok: with the disk in the PC, the first start: tgos status: exit 3
++++ ok: with the disk in the PC, the next start: the start is healthy
++++ ok: with the disk in the PC, the next start: tgos status: exit 3
+NAME    SIZE FSTYPE    PARTTYPENAME         MOUNTPOINTS
+sr0    1024M
+zram0   2,9G swap                           [SWAP]
+vda      44G
+├─vda1  600M vfat      EFI System           /boot/efi
+├─vda2    2G ext4      Linux filesystem     /boot
+└─vda3 41,4G btrfs     Linux filesystem     /var/home
+                                            /var
+                                            /sysroot/ostree/deploy/default/var
+                                            /sysroot
+                                            /etc
+vdb      32G
+├─vdb1  100M vfat      EFI System
+├─vdb2   16M           Microsoft reserved
+└─vdb3 31,9G BitLocker Microsoft basic data
++++ ok: TGOS sees that it is BitLocker
++++ ok: a start in General mode
++++ ok: every byte of the disk with BitLocker is as before, after three starts
+RESULT: PASS (9 checks passed, 0 failed)
