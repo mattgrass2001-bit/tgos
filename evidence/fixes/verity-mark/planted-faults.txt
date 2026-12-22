@@ -1,0 +1,18 @@
+passed   no fault: 417 passed
+noticed  marks what is there after the walk: 2 failed, 415 passed
+noticed  marks after a stopped walk: 22 failed, 395 passed
+noticed  a left file is no matter: 1 failed, 416 passed
+noticed  a stop is no matter: 1 failed, 416 passed
+noticed  marks an image without fs-verity: 1 failed, 416 passed
+noticed  one round only: 3 failed, 414 passed
+noticed  short cut without the mark: 68 failed, 349 passed
+noticed  no sync before the mark: 2 failed, 415 passed
+noticed  no sync after the mark: 1 failed, 416 passed
+passed   follows a linked image: 417 passed
+noticed  any directory name: 1 failed, 416 passed
+noticed  inode not compared: 1 failed, 416 passed
+noticed  only the number of the inode: 1 failed, 416 passed
+noticed  post-copy not for a missing image: 7 failed, 410 passed
+noticed  ETXTBSY is skipped: 1 failed, 416 passed
+noticed  old rule: 16 failed, 401 passed
+noticed  wrong bit: 12 failed, 405 passed
