@@ -16,6 +16,8 @@ mkdir $A/game $A/hog $A/idle $S/desk $C/machine/vm
 echo 500 >$C/user/cpu.weight; echo 500 >$S/cpu.weight; echo 10000 >$A/game/cpu.weight     # as uresourced and the foreground booster set them
 echo "$t_min_user"M >$C/user/memory.min; echo "$t_min_session"M >$S/memory.min; echo "$t_min_app"M >$A/memory.min; echo "$t_min_game"M >$A/game/memory.min
 echo 0 >$C/machine/vm/memory.swap.max; [ "$t_game_swap" = max ] || echo "$t_game_swap"M >$A/game/memory.swap.max
+room() { [ "$2" = 0 ] || echo "$2M" >"$A/hog/$1"; }                       # a limit of the other program's own group, as a drop-in for all apps but games could set it
+room memory.high "$t_hog_high"; room memory.max "$t_hog_max"; room memory.swap.max "$t_hog_swap"
 low() { [ "$2" = 0 ] || echo "$2M" >"$1/memory.low"; }
 low $C/user "$t_low_user"; low $S "$t_low_session"; low $A "$t_low_app"; low $A/game "$t_low_game"; low $A/idle "$t_low_other"; low $A/hog "$t_low_other"
 in_() { g=$1; shift; sh -c 'echo $$ >"$0/cgroup.procs"; exec "$@"' "$g" "$@"; }
@@ -30,7 +32,12 @@ sample
 echo "hog starts $(cut -d' ' -f1 /proc/uptime)"
 in_ $A/hog hog $t_hog >/run/hog 2>&1 & H=$!
 end=$(($(date +%s) + t_seconds))
-while kill -0 $H 2>/dev/null && [ "$(date +%s)" -lt $end ]; do sleep 1; sample; done
+stalled=0      # systemd-oomd's rule for a slice or an app: all of it stands still for 80 % of the time, 20 s long
+while kill -0 $H 2>/dev/null && [ "$(date +%s)" -lt $end ]; do
+  sleep 1; sample; p=$(sed -n 's/^full avg10=\([0-9]*\).*/\1/p' $A/hog/memory.pressure)
+  if [ "${p:-0}" -ge 80 ]; then stalled=$((stalled + 1)); else stalled=0; fi
+  if [ "$t_oomd" = 1 ] && [ $stalled -ge 20 ]; then echo "oomd's rule ends the hog $(cut -d' ' -f1 /proc/uptime)"; echo 1 >$A/hog/cgroup.kill; sleep 1; fi
+done
 if kill -0 $H 2>/dev/null; then echo "hog stays $(cut -d' ' -f1 /proc/uptime)"; else echo "hog gone $(cut -d' ' -f1 /proc/uptime)"; fi
 tail -n 1 /run/hog; sleep 5; sample
 killall frames; for i in $(seq 100); do pidof frames >/dev/null || break; sleep 0.2; done      # one that was swapped out needs a while to end
