@@ -6453,7 +6453,7 @@ does (2026-12-22)**
 **An administrator's password before root opens USB devices, changes the firewall, or stops the daily update for a program (2026-12-22)**
 
 - **Status:** accepted, for the version after 0.1.9 (E-488). @@LEVEL239@@; **[UNTESTED]** on a PC.
-- **Context:** the base's polkit files let programs without root have six things from root without a password that a program should not have: raw access to any USB device, every change of the firewall, firmware without its maker's signature,
+- **Context:** the base's polkit files let programs without root have six things from root without a password that a program should not have: raw access to any USB device (0.1.8 does not have that helper), every change of the firewall, firmware without its maker's signature,
   everything that systemd can do to the daily update's units, an entry in systemd's list of machines, and the next start's entry in a boot menu that offers it ([KI-266](known-issues.md), [record](../evidence/fixes/ask-first/README.md)).
 - **Decision:** `49-tgos-ask-first.rules` asks for an administrator's password first. Starting an update and waiting for its end stay free. The build stops at any yes in the base's polkit files that does not stand in `polkit-asks-nobody.txt` or in the
   check's list of rules files, by their text.
