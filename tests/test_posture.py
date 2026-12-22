@@ -221,6 +221,8 @@ def test_k11_reads_the_deployment_word_after_the_posture_word():
     ["enter-initrd", T.PIN, "leave-initrd", HEALTHY_POSTURE, "sysinit", "ready"],
     ["enter-initrd", T.PIN, "leave-initrd", "sysinit", "ready", HEALTHY_POSTURE],
     [HEALTHY_POSTURE, "enter-initrd", T.PIN, "leave-initrd", "sysinit", "ready"],
+    ["enter-initrd", HEALTHY_POSTURE, "tgos-deployment:other", "leave-initrd", "sysinit", "ready"],
+    ["enter-initrd", HEALTHY_POSTURE, "something-else", "leave-initrd", "sysinit", "ready"],
 ])
 def test_a_posture_word_anywhere_else_fails_k11(words):
     f = T.judged(words)

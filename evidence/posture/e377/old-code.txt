@@ -1,0 +1,99 @@
+E-377: the new tests on the old code (dev 66e74c9, before E-377), 2026-12-22.
+
+== 1. tests/test_posture.py as it is: the module tgos.policy.posture does not exist
+70 failed, 21 passed
+
+== 2. with only src/tgos/policy/posture.py copied in (the script, deployment.py and checks.py stay old)
+PASSED tests/test_posture.py::test_a_word_not_written_by_this_initrd_version_is_not_read[tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,landlock,yama,selinux,bpf,ima,evm;sig_enforce=N;kexec_load_disabled=1;iommus=2;groups=DMA-FQ:3,blocked:1;no_group=0]
+PASSED tests/test_posture.py::test_a_word_not_written_by_this_initrd_version_is_not_read[tgos-posture:v1;lockdown=integrity;lsm=lockdown,capability,landlock,yama,selinux,bpf,ima,evm;sig_enforce=N;kexec_load_disabled=1;iommus=2;groups=DMA-FQ:3,blocked:1;no_group=0;x=1]
+PASSED tests/test_posture.py::test_a_word_not_written_by_this_initrd_version_is_not_read[tgos-posture:v1;lockdown=integrity;lsm=lockdown,capability,landlock,yama,selinux,bpf,ima,evm;sig_enforce=N;kexec_load_disabled=1;iommus=2;groups=DMA-FQ:3,DMA-FQ:1,blocked:1;no_group=0]
+PASSED tests/test_posture.py::test_a_word_not_written_by_this_initrd_version_is_not_read[tgos-posture:v1;lockdown=integrity;lsm=Selinux;sig_enforce=N;kexec_load_disabled=1;iommus=2;groups=DMA-FQ:3,blocked:1;no_group=0]
+PASSED tests/test_posture.py::test_a_word_not_written_by_this_initrd_version_is_not_read[tgos-posture:v1;lockdown=integrity;lsm=lockdown,capability,landlock,yama,selinux,bpf,ima,evm;sig_enforce=1;kexec_load_disabled=1;iommus=2;groups=DMA-FQ:3,blocked:1;no_group=0]
+PASSED tests/test_posture.py::test_a_word_not_written_by_this_initrd_version_is_not_read[tgos-posture:v1;lockdown=integrity;lsm=lockdown,capability,landlock,yama,selinux,bpf,ima,evm;sig_enforce=N;kexec_load_disabled=1;groups=DMA-FQ:3,blocked:1;no_group=0]
+PASSED tests/test_posture.py::test_a_word_not_written_by_this_initrd_version_is_not_read[tgos-posture:v1;lockdown=integrity;x;lsm=lockdown,capability,landlock,yama,selinux,bpf,ima,evm;sig_enforce=N;kexec_load_disabled=1;iommus=2;groups=DMA-FQ:3,blocked:1;no_group=0]
+PASSED tests/test_posture.py::test_a_word_not_written_by_this_initrd_version_is_not_read[ tgos-posture:v1;lockdown=integrity;lsm=lockdown,capability,landlock,yama,selinux,bpf,ima,evm;sig_enforce=N;kexec_load_disabled=1;iommus=2;groups=DMA-FQ:3,blocked:1;no_group=0]
+PASSED tests/test_posture.py::test_a_word_not_written_by_this_initrd_version_is_not_read[tgos-posture:v1;lsm=lockdown,capability,landlock,yama,selinux,bpf,ima,evm;lockdown=integrity;lsm=lockdown,capability,landlock,yama,selinux,bpf,ima,evm;sig_enforce=N;kexec_load_disabled=1;iommus=2;groups=DMA-FQ:3,blocked:1;no_group=0]
+PASSED tests/test_posture.py::test_control_the_healthy_word_is_read_field_by_field
+PASSED tests/test_posture.py::test_each_state_that_falls_short_is_named[change0-BPF LSM]
+PASSED tests/test_posture.py::test_each_state_that_falls_short_is_named[change1-no IOMMU]
+PASSED tests/test_posture.py::test_each_state_that_falls_short_is_named[change2-1 identity]
+PASSED tests/test_posture.py::test_each_state_that_falls_short_is_named[change3-2 unmanaged]
+PASSED tests/test_posture.py::test_each_state_that_falls_short_is_named[change4-1 unknown]
+PASSED tests/test_posture.py::test_each_state_that_falls_short_is_named[change5-no group]
+PASSED tests/test_posture.py::test_each_state_that_falls_short_is_named[change6-3 PCI device]
+PASSED tests/test_posture.py::test_each_state_that_falls_short_is_named[change7-kexec]
+PASSED tests/test_posture.py::test_signatures_count_as_enforced_under_lockdown_or_with_sig_enforce
+PASSED tests/test_posture.py::test_unread_fields_are_unread_not_bad
+PASSED tests/test_posture.py::test_without_the_lock_the_groups_types_are_not_proven
+FAILED tests/test_posture.py::test_control_a_healthy_start_measures_its_state_before_the_deployment_word
+FAILED tests/test_posture.py::test_without_a_tpm_in_the_firmware_the_posture_is_graceful_too
+FAILED tests/test_posture.py::test_with_a_tpm_a_failed_posture_measurement_stops_before_the_deployment_word
+FAILED tests/test_posture.py::test_where_d129s_lock_did_not_hold_no_posture_is_measured[proc_kw0-tgos-deployment:unpinned:rawio]
+FAILED tests/test_posture.py::test_where_d129s_lock_did_not_hold_no_posture_is_measured[proc_kw1-tgos-deployment:unpinned:rawio]
+FAILED tests/test_posture.py::test_where_d129s_lock_did_not_hold_no_posture_is_measured[proc_kw2-tgos-deployment:unpinned:rawio-holder]
+FAILED tests/test_posture.py::test_an_unprintable_command_line_measures_no_posture
+FAILED tests/test_posture.py::test_a_start_whose_init_does_not_open_measures_the_posture_and_restarts
+FAILED tests/test_posture.py::test_the_lockdown_level_is_the_bracketed_one_or_unread[[none] integrity confidentiality\n-none]
+FAILED tests/test_posture.py::test_the_lockdown_level_is_the_bracketed_one_or_unread[none integrity [confidentiality]\n-confidentiality]
+FAILED tests/test_posture.py::test_the_lockdown_level_is_the_bracketed_one_or_unread[None-?]
+FAILED tests/test_posture.py::test_the_lockdown_level_is_the_bracketed_one_or_unread[-?]
+FAILED tests/test_posture.py::test_the_lockdown_level_is_the_bracketed_one_or_unread[none [ integrity ] confidentiality\n-?]
+FAILED tests/test_posture.py::test_the_lockdown_level_is_the_bracketed_one_or_unread[[sideways]\n-?]
+FAILED tests/test_posture.py::test_the_security_modules_are_written_only_as_a_plain_list[capability,selinux,bpf-capability,selinux,bpf]
+FAILED tests/test_posture.py::test_the_security_modules_are_written_only_as_a_plain_list[None-?]
+FAILED tests/test_posture.py::test_the_security_modules_are_written_only_as_a_plain_list[-?]
+FAILED tests/test_posture.py::test_the_security_modules_are_written_only_as_a_plain_list[capability,selinux;lockdown=integrity-?]
+FAILED tests/test_posture.py::test_the_security_modules_are_written_only_as_a_plain_list[capability selinux-?]
+FAILED tests/test_posture.py::test_the_security_modules_are_written_only_as_a_plain_list[Capability-?]
+FAILED tests/test_posture.py::test_the_security_modules_are_written_only_as_a_plain_list[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-?]
+FAILED tests/test_posture.py::test_the_security_modules_are_written_only_as_a_plain_list[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]
+FAILED tests/test_posture.py::test_sig_enforce_is_y_n_or_unread[Y\n-Y]
+FAILED tests/test_posture.py::test_sig_enforce_is_y_n_or_unread[N\n-N]
+FAILED tests/test_posture.py::test_sig_enforce_is_y_n_or_unread[None-?]
+FAILED tests/test_posture.py::test_sig_enforce_is_y_n_or_unread[1\n-?]
+FAILED tests/test_posture.py::test_sig_enforce_is_y_n_or_unread[YY\n-?]
+FAILED tests/test_posture.py::test_every_group_is_counted_by_its_type_or_the_count_is_unread[groups0-none]
+FAILED tests/test_posture.py::test_every_group_is_counted_by_its_type_or_the_count_is_unread[groups1-DMA:1,DMA-FQ:1,identity:1]
+FAILED tests/test_posture.py::test_every_group_is_counted_by_its_type_or_the_count_is_unread[groups2-DMA-FQ:1,blocked:1,unknown:1,unmanaged:1]
+FAILED tests/test_posture.py::test_every_group_is_counted_by_its_type_or_the_count_is_unread[groups3-?]
+FAILED tests/test_posture.py::test_every_group_is_counted_by_its_type_or_the_count_is_unread[groups4-?]
+FAILED tests/test_posture.py::test_every_group_is_counted_by_its_type_or_the_count_is_unread[groups5-?]
+FAILED tests/test_posture.py::test_every_group_is_counted_by_its_type_or_the_count_is_unread[groups6-?]
+FAILED tests/test_posture.py::test_the_kexec_latch_is_read_from_proc_or_unread[1\n-1]
+FAILED tests/test_posture.py::test_the_kexec_latch_is_read_from_proc_or_unread[0\n-0]
+FAILED tests/test_posture.py::test_the_kexec_latch_is_read_from_proc_or_unread[None-?]
+FAILED tests/test_posture.py::test_the_kexec_latch_is_read_from_proc_or_unread[2\n-?]
+FAILED tests/test_posture.py::test_the_kexec_latch_is_read_from_proc_or_unread[-?]
+FAILED tests/test_posture.py::test_iommus_and_devices_without_a_group_are_counted
+FAILED tests/test_posture.py::test_a_system_without_the_directories_gives_zero_and_none
+FAILED tests/test_posture.py::test_every_word_the_script_writes_is_one_the_verifier_reads_and_stays_short
+FAILED tests/test_posture.py::test_the_lock_words_after_the_posture_are_the_verifiers_list
+FAILED tests/test_posture.py::test_k11_reads_the_deployment_word_after_the_posture_word
+FAILED tests/test_posture.py::test_a_posture_word_anywhere_else_fails_k11[words0]
+FAILED tests/test_posture.py::test_a_posture_word_anywhere_else_fails_k11[words1]
+FAILED tests/test_posture.py::test_a_posture_word_anywhere_else_fails_k11[words2]
+FAILED tests/test_posture.py::test_a_posture_word_anywhere_else_fails_k11[words3]
+FAILED tests/test_posture.py::test_a_posture_word_anywhere_else_fails_k11[words4]
+FAILED tests/test_posture.py::test_a_posture_word_anywhere_else_fails_k11[words5]
+FAILED tests/test_posture.py::test_control_a_protected_start_with_a_healthy_posture_passes_k13[remote]
+FAILED tests/test_posture.py::test_control_a_protected_start_with_a_healthy_posture_passes_k13[local]
+FAILED tests/test_posture.py::test_k13_is_not_counted_in_the_verdict
+FAILED tests/test_posture.py::test_k13_is_na_off_protected_boots[remote]
+FAILED tests/test_posture.py::test_k13_is_na_off_protected_boots[local]
+FAILED tests/test_posture.py::test_an_initrd_older_than_e377_leaves_k13_unknown_and_k11_unchanged
+FAILED tests/test_posture.py::test_k13_needs_k11s_preconditions
+FAILED tests/test_posture.py::test_k13_judges_the_posture_whether_or_not_the_deployment_is_listed
+FAILED tests/test_posture.py::test_a_word_out_of_place_leaves_k13_unknown
+FAILED tests/test_posture.py::test_a_missing_lock_fails_k13[rawio]
+FAILED tests/test_posture.py::test_a_missing_lock_fails_k13[rawio-holder]
+FAILED tests/test_posture.py::test_a_word_from_before_the_lock_check_leaves_k13_unknown
+FAILED tests/test_posture.py::test_a_posture_proves_the_lock_only_with_a_word_from_after_the_check[init-pass]
+FAILED tests/test_posture.py::test_a_posture_proves_the_lock_only_with_a_word_from_after_the_check[no-ostree-pass]
+FAILED tests/test_posture.py::test_a_posture_proves_the_lock_only_with_a_word_from_after_the_check[rawio-fail]
+FAILED tests/test_posture.py::test_a_posture_proves_the_lock_only_with_a_word_from_after_the_check[cmdline-fail]
+FAILED tests/test_posture.py::test_a_posture_proves_the_lock_only_with_a_word_from_after_the_check[future-reason-fail]
+FAILED tests/test_posture.py::test_a_posture_this_verifier_cannot_read_leaves_k13_unknown
+FAILED tests/test_posture.py::test_an_unread_field_leaves_k13_unknown_and_a_bad_one_fails_it
+FAILED tests/test_posture.py::test_k13_shows_what_was_measured
+70 failed, 21 passed
+The 21 that pass test posture.py's own reading (parse, judge); every test of the script, K-11 and K-13 fails.
