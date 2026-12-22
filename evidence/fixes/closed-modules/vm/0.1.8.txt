@@ -1,0 +1,43 @@
+what-a-program-can-make-the-kernel-load: cases KI-261. VIRTUAL. 2026-12-22 15:46:46Z, seed 1797954368, 563c81b4b906621b0efe651ae6b03bb3d0571711
++++ ok: the start itself loads none of these modules
+--- an image without the two files:
+user 1000 loaded before:
+network bond: answers; came: bonding tls
+kernel TLS: answers; came:
+SCTP: answers; came: ip6_udp_tunnel sctp udp_tunnel
+SCTP list: answers; came: sctp_diag
+RDS: answers; came: rds
+RxRPC: answers; came: krb5 libdes rxrpc
+AFS:        dmesg(1) may have more information after failed mount system call.; came: dns_resolver kafs netfs
+PF_KEY: Operation not permitted; came: af_key
+WireGuard: answers; came: libcurve25519 wireguard
++++ ok: an image without the two files: a program without root asked nine times, and WireGuard, which is not closed, came
++++ ok: the fault: the program made the kernel load af_key, bonding, kafs, rds, rxrpc, sctp, sctp_diag, tls
+--- the same image with the two lines for 0.1.8:
+user 1000 loaded before:
+network bond: Error: Unknown device type.; came:
+kernel TLS: No such file or directory; came:
+SCTP: answers; came: ip6_udp_tunnel sctp udp_tunnel
+SCTP list: answers; came: sctp_diag
+RDS: answers; came: rds
+RxRPC: answers; came: krb5 libdes rxrpc
+AFS:        dmesg(1) may have more information after failed mount system call.; came: dns_resolver kafs netfs
+PF_KEY: Operation not permitted; came: af_key
+WireGuard: answers; came: libcurve25519 wireguard
++++ ok: the same image with the two lines for 0.1.8: a program without root asked nine times, and WireGuard, which is not closed, came
++++ ok: the way out: neither bonding nor tls comes (af_key, kafs, rds, rxrpc, sctp, sctp_diag does)
+--- after a restart, and with root:
+user 0 loaded before:
+network bond: Error: Unknown device type.; came:
+kernel TLS: No such file or directory; came:
+SCTP: answers; came: ip6_udp_tunnel sctp udp_tunnel
+SCTP list: answers; came: sctp_diag
+RDS: answers; came: rds
+RxRPC: answers; came: krb5 libdes rxrpc
+AFS:        dmesg(1) may have more information after failed mount system call.; came: dns_resolver kafs netfs
+PF_KEY: answers; came: af_key
+WireGuard: answers; came: libcurve25519 wireguard
++++ ok: after a restart, and with root: a program with root asked nine times, and WireGuard, which is not closed, came
++++ ok: the way out holds after a restart, also for a program with root (af_key, kafs, rds, rxrpc, sctp, sctp_diag comes)
++++ ok: tgos status: exit 3
+RESULT: PASS (8 checks passed, 0 failed)

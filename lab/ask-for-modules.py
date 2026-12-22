@@ -1,0 +1,101 @@
+# Ask the kernel, without root, for everything that its own list of modules (modules.alias) says a program may ask for by itself, and say which modules came.
+# Only the asking counts: the requests are too short to set anything up, and the network, user and mount namespace are the program's own.
+import collections, ctypes, itertools, os, re, socket, struct, sys
+
+def modules():
+    with open("/proc/modules") as f:
+        return {line.split()[0] for line in f}
+
+def attr(kind, data):
+    return struct.pack("=HH", 4 + len(data), kind) + data + b"\0" * (-len(data) % 4)
+
+def netlink(protocol, kind, flags, body):
+    with socket.socket(socket.AF_NETLINK, socket.SOCK_RAW, protocol) as s:
+        s.settimeout(20)                                             # the kernel answers after modprobe has ended
+        s.sendto(struct.pack("=IHHII", 16 + len(body), kind, 1 | 4 | flags, 1, 0) + body, (0, 0))
+        got = s.recv(65536)
+        if struct.unpack_from("=H", got, 4)[0] == 2:                 # NLMSG_ERROR: 0 is an acknowledgement
+            code = -struct.unpack_from("=i", got, 16)[0]
+            if code:
+                raise OSError(code, os.strerror(code))
+
+def text(s):
+    return s.encode() + b"\0"
+
+def open_socket(family, protocol, kinds):
+    error = None
+    for kind in kinds:
+        try:
+            socket.socket(family, kind, protocol).close()
+            return
+        except OSError as e:
+            error = e
+    raise error
+
+def kernel_tcp(name):
+    with socket.create_server(("127.0.0.1", 0)) as s, socket.create_connection(s.getsockname()) as c:
+        c.setsockopt(socket.IPPROTO_TCP, 31, name.encode())          # TCP_ULP
+
+libc = ctypes.CDLL(None, use_errno=True)
+def mount(kind):
+    if libc.mount(b"none", b"/mnt", kind.encode(), 0, None):
+        raise OSError(ctypes.get_errno(), os.strerror(ctypes.get_errno()))
+    libc.umount2(b"/mnt", 2)
+
+TC = struct.pack("=BxxxiIII", 0, 1, 0x10000, 0xFFFFFFFF, 0)          # struct tcmsg: the loopback device, handle 1:, its root
+FILTER = struct.pack("=BxxxiIII", 0, 1, 0, 0x10000, 1 << 16 | 8)     # preference 1, protocol IPv4 (network byte order)
+handle = itertools.count(2)
+
+def queue(name):                                                     # a new handle each time: the kernel then makes a new queue in place of the one before
+    netlink(0, 36, 0x500, struct.pack("=BxxxiIII", 0, 1, next(handle) << 16, 0xFFFFFFFF, 0) + attr(1, text(name)))
+
+def action(name):                                                    # an action alone is for the PC's own root; as part of a filter anybody may ask for it
+    netlink(0, 44, 0x600, FILTER + attr(1, text("matchall")) + attr(2, attr(2, attr(1, attr(1, text(name))))))
+ANY = (1, 2, 3, 5)                                                   # stream, datagram, raw, packets in order
+ASK = {                                                              # how a program asks for an alias. The first pattern that fits is used
+    r"net-pf-16-proto-4-type-(\d+)": lambda f: netlink(4, 20, 0x300, struct.pack("=BB62x", int(f), 0)),
+    r"net-pf-16-proto-4-type-(\d+)-(\d+)": lambda f, p: netlink(4, 20, 0x300, struct.pack("=BBBxI48x", int(f), int(p), 0, 0xFFFFFFFF)),
+    r"net-pf-16-proto-16-family-(.+)": lambda n: netlink(16, 16, 0, struct.pack("=BBxx", 3, 1) + attr(2, text(n))),
+    r"net-pf-(\d+)-proto-(\d+)-type-(\d+)": lambda f, p, t: open_socket(int(f), int(p), (int(t),)),
+    r"net-pf-(\d+)-proto-(\d+)": lambda f, p: open_socket(int(f), int(p), ANY),
+    r"net-pf-(\d+)": lambda f: open_socket(int(f), 0, ANY),
+    r"can-proto-(\d+)": lambda p: open_socket(29, int(p), ANY),
+    r"rtnl-link-(.+)": lambda n: netlink(0, 16, 0x600, struct.pack("=BxHiII", 0, 0, 0, 0, 0) + attr(3, text(f"lab{next(handle)}")) + attr(18, attr(1, text(n)))),
+    r"net-sch-(.+)": queue,
+    r"net-cls-(.+)": lambda n: netlink(0, 44, 0x600, FILTER + attr(1, text(n))),
+    r"net-act-(.+)": action,
+    r"tcp-ulp-(.+)": kernel_tcp,
+    r"fs-(.+)": mount,
+}
+
+def main(path, own=True):
+    uid, gid = os.getuid(), os.getgid()
+    if own:                                                          # what every program may have: namespaces of its own, with root's rights inside them only
+        os.unshare(os.CLONE_NEWUSER | os.CLONE_NEWNET | os.CLONE_NEWNS)
+        for name, line in (("setgroups", "deny"), ("uid_map", f"0 {uid} 1"), ("gid_map", f"0 {gid} 1")):
+            with open(f"/proc/self/{name}", "w") as f:
+                f.write(line)
+        netlink(0, 16, 0, struct.pack("=BxHiII", 0, 0, 1, 1, 1))     # the loopback device up
+        netlink(0, 36, 0x600, TC + attr(1, text("fq_codel")))        # and a queue that takes filters
+    with open(path) as f:
+        aliases = sorted({w[1] for w in map(str.split, f) if len(w) == 3 and w[0] == "alias"})
+    print("user", uid, "asks for what", path, "lists")
+    start, asked = modules(), 0
+    todo = {}
+    for a in aliases:
+        if (pattern := next((p for p in ASK if re.fullmatch(p, a)), None)):
+            todo.setdefault(pattern, []).append(a)
+    for pattern, mine in sorted(todo.items()):                       # filters and actions come before the queues, which take the place of theirs
+        before, said = modules(), collections.Counter()
+        for a in mine:
+            try:
+                ASK[pattern](*re.fullmatch(pattern, a).groups())
+                said["answers"] += 1
+            except OSError as e:
+                said[e.strerror or str(e)] += 1
+        asked += len(mine)
+        print(f"{pattern}: {len(mine)} asked ({', '.join(f'{v} {k}' for k, v in sorted(said.items()))}); came:", *sorted(modules() - before))
+    print("asked", asked, "aliases; came in all:", *sorted(modules() - start))
+
+if __name__ == "__main__":
+    main(sys.argv[1] if len(sys.argv) > 1 else f"/usr/lib/modules/{os.uname().release}/modules.alias")

@@ -17,7 +17,14 @@ import subprocess
 import sys
 from pathlib import Path
 
-CLOSED = ("bonding", "tls", "sctp", "sctp_diag", "rds", "rxrpc", "kafs", "af_key")
+CLOSED = tuple("""
+    sctp sctp_diag rds smc smc_diag tipc tipc_diag rxrpc kafs af_key kcm atm mpls_router mpls_iptunnel l2tp_ip l2tp_ip6 l2tp_eth nfc
+    ieee802154_socket ieee802154_6lowpan can_bcm can_isotp can_j1939 vcan vxcan openvswitch ip_vs xt_ipvs batman_adv gtp pfcp amt
+    bareudp hsr virt_wifi
+    sch_cbs sch_choke sch_drr sch_dualpi2 sch_etf sch_ets sch_fq_pie sch_gred sch_hfsc sch_hhf sch_multiq sch_plug sch_qfq sch_red
+    sch_sfb sch_taprio cls_basic cls_flow cls_route act_connmark act_ct act_ctinfo act_gate act_ife act_meta_mark act_meta_skbprio
+    act_meta_skbtcindex act_mpls act_nat act_sample act_simple act_skbmod act_tunnel_key
+""".split())
 MODPROBE_DIRS = ("etc/modprobe.d", "run/modprobe.d", "usr/local/lib/modprobe.d", "usr/lib/modprobe.d", "lib/modprobe.d")       # kmod's order: the first file of a name wins
 LOAD_DIRS = ("etc/modules-load.d", "run/modules-load.d", "usr/lib/modules-load.d")
 CONTROL = "rtnl-link-wireguard", "wireguard.ko"                                  # an alias that must be answered, or the answers of modprobe prove nothing
