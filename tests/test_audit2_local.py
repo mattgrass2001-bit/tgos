@@ -84,7 +84,8 @@ def _self_signed_result(session_id: str, padding) -> bytes:
 def stubbed(tmp_path, monkeypatch):
     """Everything below the agent's network exchange is replaced: no TPM is touched, nothing of the real /etc is read."""
     eventlog = tmp_path / "binary_bios_measurements"
-    eventlog.write_bytes(b"FIRMWARE-EVENT-LOG-WITH-SMBIOS-SERIALS")
+    # a real firmware log: since E-379 the agent reads it before it sends anything, and sends nothing if it cannot
+    eventlog.write_bytes((Path(__file__).parent / "vectors" / "fc45-generic" / "eventlog.bin").read_bytes())
     (tmp_path / "mok").mkdir()
     (tmp_path / "mok" / "MokListRT").write_bytes(b"MOKLIST")
     monkeypatch.setattr(agent, "prepare_keys", lambda w: (b"EK-PUBLIC", b"EK-CERTIFICATE-DER", b"AK-PUBLIC"))

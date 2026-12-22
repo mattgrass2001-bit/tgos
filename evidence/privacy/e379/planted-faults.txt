@@ -1,0 +1,28 @@
+CAUGHT: the data of withheld events sent  FAILED tests/test_firmware_log_privacy.py::test_the_sent_log_keeps_every_event_and_digest_and_drops_the_data_of_pcr_1_and_5[fc45-generic]
+CAUGHT: PCR 5 not private  FAILED tests/test_firmware_log_privacy.py::test_in_the_private_pcrs_only_bound_data_stays[5]
+CAUGHT: PCR 3 and 6 not private  FAILED tests/test_firmware_log_privacy.py::test_in_the_private_pcrs_only_bound_data_stays[3]
+CAUGHT: naming types withheld only in the private PCRs  FAILED tests/test_firmware_log_privacy.py::test_an_event_of_a_type_that_names_the_pc_is_sent_without_its_data_in_every_pcr[0-EV_EFI_GPT_EVEN
+CAUGHT: the handoff tables not a naming type  FAILED tests/test_firmware_log_privacy.py::test_an_event_of_a_type_that_names_the_pc_is_sent_without_its_data_in_every_pcr[0-EV_EFI_HANDOFF_
+CAUGHT: a separator's data dropped  FAILED tests/test_firmware_log_privacy.py::test_the_real_verifier_gives_the_same_result_without_that_data[tgos-0.1.8-protected]
+CAUGHT: EV_NO_ACTION kept in the private PCRs  FAILED tests/test_firmware_log_privacy.py::test_in_the_private_pcrs_only_bound_data_stays[1]
+CAUGHT: a configuration variable's data dropped  FAILED tests/test_firmware_log_privacy.py::test_in_the_private_pcrs_only_bound_data_stays[1]
+CAUGHT: image device paths sent as they are  FAILED tests/test_firmware_log_privacy.py::test_no_disk_or_partition_guid_and_no_boot_entry_is_left_in_the_sent_log[fc45-generic]
+CAUGHT: the partition GUID kept  FAILED tests/test_firmware_log_privacy.py::test_no_disk_or_partition_guid_and_no_boot_entry_is_left_in_the_sent_log[fc45-generic]
+CAUGHT: every node but a hard drive kept  FAILED tests/test_firmware_log_privacy.py::test_an_image_load_event_keeps_its_path_and_loses_the_disk_and_device_identifiers
+CAUGHT: the rest of a broken path kept  FAILED tests/test_firmware_log_privacy.py::test_an_image_load_event_keeps_its_path_and_loses_the_disk_and_device_identifiers
+CAUGHT: what follows the end node kept  FAILED tests/test_firmware_log_privacy.py::test_only_the_shown_parts_of_a_device_path_are_sent
+CAUGHT: a device path longer than the event kept  FAILED tests/test_firmware_log_privacy.py::test_an_image_load_event_keeps_its_path_and_loses_the_disk_and_device_identifiers
+CAUGHT: short image data kept  FAILED tests/test_firmware_log_privacy.py::test_only_the_shown_parts_of_a_device_path_are_sent
+CAUGHT: the agent sends the whole log  FAILED tests/test_firmware_log_privacy.py::test_the_agent_sends_the_log_without_that_data
+CAUGHT: a log it cannot read is sent anyway  FAILED tests/test_firmware_log_privacy.py::test_the_agent_sends_no_evidence_when_it_cannot_read_the_log
+CAUGHT: the log read after the session started  FAILED tests/test_firmware_log_privacy.py::test_the_agent_sends_no_evidence_when_it_cannot_read_the_log
+CAUGHT: file-system UUIDs left in the result  FAILED tests/test_firmware_log_privacy.py::test_the_signed_result_names_no_file_system_of_the_pc[tgos-0.1.8-protected]
+CAUGHT: only the kernel line read  FAILED tests/test_firmware_log_privacy.py::test_the_verifier_looks_for_identifiers_in_every_grub_command_not_only_the_kernel_line
+CAUGHT: one spelling hidden  FAILED tests/test_firmware_log_privacy.py::test_only_the_uuids_of_the_line_are_hidden_and_in_any_spelling
+CAUGHT: a cut value left  FAILED tests/test_firmware_log_privacy.py::test_identifiers_from_grubs_text_are_hidden_also_when_a_check_cuts_them[search --no-floppy --fs-u
+CAUGHT: every UUID hidden, not only the PC's  FAILED tests/test_firmware_log_privacy.py::test_only_the_uuids_of_the_line_are_hidden_and_in_any_spelling
+CAUGHT: GRUB's search name not collected  FAILED tests/test_firmware_log_privacy.py::test_identifiers_from_grubs_text_are_hidden_also_when_a_check_cuts_them[grub_cmd: search --no-flo
+CAUGHT: the machine id not collected  FAILED tests/test_firmware_log_privacy.py::test_identifiers_from_grubs_text_are_hidden_also_when_a_check_cuts_them[systemd.machine_id=012345
+CAUGHT: the partition GUID shown  FAILED tests/test_firmware_log_privacy.py::test_the_sent_log_keeps_every_event_and_digest_and_drops_the_data_of_pcr_1_and_5[fc45-generic]
+CAUGHT: a check that reads the GPT event  FAILED tests/test_firmware_log_privacy.py::test_the_real_verifier_gives_the_same_result_without_that_data[tgos-0.1.8-protected]
+27/27 planted faults caught

@@ -882,8 +882,18 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   pseudonym) with mode 0600; about an existing signing key that others can read it only warns. Evidence is redacted
   before it is published in this repository; personal data that reached the public history earlier stays there until
   the owner decides to rewrite it ([D-032](decisions.md#d-032)).
-- **Known gaps (TGOS-PRIV-1, partly built):** the agent sends the whole firmware log, with SMBIOS serials and disk GUIDs in
-  PCR 1 and 5 events, and uses one AK for every verifier, so `subject.ak_name` is the same everywhere. Without an RSA EK
+  On `dev` ([D-181](decisions.md#d-181), E-379) the agent sends the firmware log without the data of the events that name
+  the PC: GPT, boot entries, handoff tables and the other types of `tcg.PRIVATE_TYPES` in every PCR, and every type in
+  PCR 1, 3, 5 and 6 whose data the parser does not bind to its digest. An image's device path keeps only the parts the
+  checks show. Every event and digest stays, so the log replays the same. A log the parser refuses is not sent at all.
+  A signed result shows GRUB's and the kernel's file-system identifiers (UUIDs, `PARTUUID=`, `systemd.machine_id=`, a
+  `search --fs-uuid` volume) as `<uuid>`.
+- **Known gaps (TGOS-PRIV-1, partly built):** up to 0.1.8 the agent sends the whole firmware log, with SMBIOS serials and
+  disk GUIDs in PCR 1 and 5 events. On `dev` a configuration variable that firmware measures into PCR 1 is still sent
+  whole, because MB-2 checks its data against the digest; the stored evidence still has GRUB's text and the kernel's
+  line with their UUIDs (the digest is the text's), IMA's critical data with device-mapper names and UUIDs, the MOK lists
+  and PCR 7's certificates; and results show `LABEL=`, `/dev/disk/by-id/...` and `ifname=` values as they are. The agent
+  uses one AK for every verifier, so `subject.ak_name` is the same everywhere. Without an RSA EK
   certificate in the TPM it asks the TPM maker's service unless `ONLINE_EK_CERT=no`. The development verifier stores every
   evidence body, with the EK certificate. Up to 0.1.8 it never deletes it; on `dev` the oldest records go once they pass
   `--store-limit`, 1 GiB by default ([D-108](decisions.md#d-108)). On `dev` the evidence also carries the records of systemd's measurement log for
@@ -891,7 +901,9 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
 - **Why:** [threat model §4.7](threat-model.md#47-privacy-a6); [protocol §12](attestation-protocol.md#12-privacy);
   requirement TGOS-PRIV-1; the repository is public ([CLAUDE.md](../CLAUDE.md), [D-032](decisions.md#d-032)).
 - **Enforced in:** `src/tgos/verifier/service.py` `Verifier.ek_pseudonym`, `Verifier.__init__`, `_write_private`;
-  `src/tgos/evidence.py` `verifier_url_problem`; `src/tgos/agent/agent.py` `_online_ek_certificate`, `listener_problem`;
+  `src/tgos/evidence.py` `verifier_url_problem`; `src/tgos/agent/agent.py` `_online_ek_certificate`, `listener_problem`,
+  `firmware_log_to_send`; `src/tgos/eventlog/tcg.py` `without_private_data`; `src/tgos/verifier/service.py`
+  `without_file_system_ids` (on `dev`);
   `src/tgos/attestconf.py`;
   `packaging/dashboard/tgos-status.service`; `tools/redact.py` for published evidence.
 - **Tests:** `tests/test_review_regressions.py::test_verifier9_result_names_the_tpm_the_challenge_and_an_expiry`,
@@ -903,11 +915,13 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `tests/test_audit_verifier.py::test_tpm2_*` (0.1.8),
   `tests/test_audit2_local.py::test_l1_the_agent_hands_the_tpm_identity_and_logs_to_any_loopback_listener`,
   `test_l5_the_online_ek_certificate_opt_out_is_ignored` (on `dev`),
-  `tests/test_deployment_pin.py::test_only_pcr_11_records_are_kept_and_only_their_digest_and_word` (on `dev`).
+  `tests/test_deployment_pin.py::test_only_pcr_11_records_are_kept_and_only_their_digest_and_word` (on `dev`),
+  `tests/test_firmware_log_privacy.py` (on `dev`, E-379: every test; `test_no_check_reads_the_data_of_those_events`
+  fails first when a check starts to read withheld data).
 - **Level:** PHYSICAL: the result that the real TPM signed names it by pseudonym and AK name only (both cut from the
   published copy, [D-032](decisions.md#d-032);
-  [result](../evidence/physical/first-start-2026-12-10/attest-protected.cleaned.json)). UNIT for the rest. Not built:
-  digests-only upload and one AK per verifier.
+  [result](../evidence/physical/first-start-2026-12-10/attest-protected.cleaned.json)). UNIT for the rest; the log
+  without private data was not seen on real firmware. Not built: one AK per verifier and a consent step.
 - **If broken:** a player can be followed across verifiers and sessions by a permanent hardware identifier.
 
 ## INV-20
