@@ -132,7 +132,8 @@ class Dry(ec.Edge):
         return 'Running\n{"public_key": "x"}\n' if script == "verifier-start.sh" else ""
 
     programs = {"xwininfo -root -tree": '0x20000a "Sign in to Steam": ("steamwebhelper" "steam")', "pgrep -c steamwebhelper": "7",
-                "cat $HOME/lab-prefix/drive_c/said.txt": "Microsoft Windows 10.0.19045", "podman run --rm quay.io/podman/hello": "!... Hello Podman World ...!"}
+                "cat $HOME/lab-prefix/drive_c/said.txt": "Microsoft Windows 10.0.19045", "podman run --rm quay.io/podman/hello": "!... Hello Podman World ...!",
+                "firewall-cmd --state": "running\nsuccess", "curl -s -m 20": "lab-page", "wget -T 20": "lab-page", "-j TEE": (1, "Extension TEE revision 0 not supported"), "ip -br link": "waydroid0 UP"}
 
     def second(self, name):
         (self.dir / name).mkdir()
@@ -751,6 +752,31 @@ def test_the_case_of_steam_and_proton_sees_a_program_that_does_not_start(ask, an
     v = Dry(tmp_path)
     v.programs = {**Dry.programs, ask: answer}
     ec.steam_and_a_windows_program_start(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else any(says in line for line in failed), failed
+
+
+b64 = lambda text: base64.b64encode(text.encode()).decode()
+
+
+@pytest.mark.parametrize("ask, answer, says", [
+    ("nothing", "", None),
+    ("firewall-cmd --state", "not running", "firewalld runs"),
+    ("curl -s -m 20", "", "a container of root in a network of its own answers"),
+    ("wget -T 20", "wget: bad address 'lab'", "a container of the user in a network of its own answers"),
+    (b64("set -e\n" + ec.RULES["nftables"]), (1, "Error: Could not process rule"), "rules of nftables can be set: Error: Could not process rule"),
+    (b64("set -e\n" + ec.RULES["ebtables, by the name of a card"]), (4, "Invalid argument"), "rules of ebtables, by the name of a card can be set"),
+    ("-j TEE", "", "a rule with a closed part (TEE) is refused"),
+    ("wg-quick up", (1, "Error"), "WireGuard takes the whole traffic, with its firewall rules: Error"),
+    ("ip -br link", "lo UNKNOWN", "Waydroid's network starts"),
+    ("--unshare-net", (1, "bwrap: loopback: Failed RTM_NEWADDR"), "a sandbox without network"),
+], ids=["healthy", "no firewall", "no port", "no name", "no nftables", "no ebtables", "nothing is closed", "no WireGuard", "no Waydroid", "no sandbox"])
+def test_the_case_of_the_networks_sees_one_that_does_not_work(ask, answer, says, tmp_path, monkeypatch):
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v = Dry(tmp_path)
+    v.programs = {**Dry.programs, ask: answer}
+    ec.networks_that_people_use(v)
     v.r.file.flush()
     failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
     assert not failed if says is None else any(says in line for line in failed), failed
