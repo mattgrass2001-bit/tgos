@@ -289,8 +289,8 @@ def p03(pc: Pc) -> None:
 
 def tpm_clock(doc: dict, audit: Path) -> int | None:
     """The TPM's clock (milliseconds) in the quote of one `tgos attest --json` answer, or None. Since E-382 (D-184) a signed result no longer carries it: the
-    verifier's audit log keeps it for its operator (here: this run's verifier, which read it from a quote whose signature it checked), and the agent keeps its own
-    quote's next to the result, unsigned. A verifier before E-382 has it in the signed result's quote.clock."""
+    verifier's audit log keeps it for its operator (here: this run's verifier, which read it from a quote whose signature it checked). A verifier before E-382
+    has it in the signed result's quote.clock."""
     result = doc.get("result") or {}
     sid = result.get("session_id")
     try:
@@ -306,7 +306,7 @@ def tpm_clock(doc: dict, audit: Path) -> int | None:
         if isinstance(rec, dict) and rec.get("event") == "appraised" and rec.get("session") == sid:
             clocks.append((rec.get("quote_clock") or {}).get("clock"))
             break
-    clocks += [((result.get("quote") or {}).get("clock") or {}).get("clock"), (doc.get("quote_clock") or {}).get("clock")]
+    clocks.append(((result.get("quote") or {}).get("clock") or {}).get("clock"))
     return next((c for c in clocks if isinstance(c, int) and not isinstance(c, bool)), None)
 
 

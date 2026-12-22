@@ -1,47 +1,69 @@
-"""Planted faults for E-382 (D-184, TGOS-PRIV-1): each fault puts the TPM's clock, its restart counter or a digest over
-PCR 0-9 back into a signed result, takes the reset counter away from it, loses what the verifier's audit log or the agent
-keeps, or makes the lab's P-04 read the clock from the wrong place. Each must make the tests fail. A fault is one or more
-edits; each text to change must occur once in its file. Run from the repository's root:
-python3 evidence/privacy/e382/tools/planted_faults.py ."""
+"""Planted faults for E-382 (D-184, TGOS-PRIV-1): each fault puts the TPM's clock, a counter, a digest over PCR 0-9 or the
+EK certificate's subject back into a signed result (also in another form, as the review RL-3 planted them), puts the clock
+next to the saved result, loses what the verifier's audit log keeps, or makes the lab's P-04 read the clock from the wrong
+place. Each must make the tests fail. A fault is one or more edits; each text to change must occur once in its file. Run
+from the repository's root: python3 evidence/privacy/e382/tools/planted_faults.py ."""
 import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(sys.argv[1])
-SVC, AGENT, LAB = "src/tgos/verifier/service.py", "src/tgos/agent/agent.py", "lab/suite/physical.py"
-CLOCK_FIELDS = 'RESULT_CLOCK_FIELDS = ("reset_count", "safe")'
+SVC, AGENT, EK, LAB = ("src/tgos/verifier/service.py", "src/tgos/agent/agent.py", "src/tgos/tpm/ekcert.py",
+                       "lab/suite/physical.py")
+QUOTE = '            "quote": {"ok": qv.ok, "problems": qv.problems,\n'
 SEAL_FIELDS = 'RESULT_SEAL_FIELDS = ("state", "detail", "algorithm", "ima_entries_bound")'
-SAVE = '    result["quote_clock"] = quote_clock(msg)\n'
+RET = "    return {k: d.get(k) for k in RESULT_SEAL_FIELDS}\n"
+SIGN = "        result = without_file_system_ids(result, grub_text(log, mb))\n"
+SAVE = '    result["received_at"] = int(time.time())'
 MATCH = '        if isinstance(rec, dict) and rec.get("event") == "appraised" and rec.get("session") == sid:'
+
+
+def clock(expr):         # a field of the quote, from the quote's clock
+    return [(SVC, QUOTE, QUOTE + f'                      "t": {expr} if qv.attest else None,\n')]
+
+
+def seal_detail(expr):   # the seal's detail with something of the whole seal added
+    return [(SVC, RET, f"    import base64 as _b\n    out = {{k: d.get(k) for k in RESULT_SEAL_FIELDS}}\n"
+                       f"    out['detail'] += {expr}\n    return out\n")]
+
+
 FAULTS = [
-    ("the result's clock whole", [(SVC, "    return {k: getattr(clock_info, k) for k in RESULT_CLOCK_FIELDS}", "    return dict(clock_info.__dict__)")]),
-    ("the clock signed", [(SVC, CLOCK_FIELDS, 'RESULT_CLOCK_FIELDS = ("clock", "reset_count", "safe")')]),
-    ("the restart counter signed", [(SVC, CLOCK_FIELDS, 'RESULT_CLOCK_FIELDS = ("reset_count", "restart_count", "safe")')]),
-    ("the reset counter dropped", [(SVC, CLOCK_FIELDS, 'RESULT_CLOCK_FIELDS = ("safe",)')]),
-    ("safe dropped", [(SVC, CLOCK_FIELDS, 'RESULT_CLOCK_FIELDS = ("reset_count",)')]),
-    ("the reset counter read from the wrong field", [(SVC, "    return {k: getattr(clock_info, k) for k in RESULT_CLOCK_FIELDS}",
-                                                      '    return {k: getattr(clock_info, "restart_count") for k in RESULT_CLOCK_FIELDS}')]),
+    ("the result's clock whole", clock("qv.attest.clock_info.__dict__")),
+    ("the clock signed", clock("qv.attest.clock_info.clock")),
+    ("the reset counter signed", clock("qv.attest.clock_info.reset_count")),
+    ("the restart counter signed", clock("qv.attest.clock_info.restart_count")),
+    ("the clock in hex (RL-3)", clock("hex(qv.attest.clock_info.clock)")),
+    ("the clock in seconds (RL-3)", clock("qv.attest.clock_info.clock // 1000")),
+    ("the clock in minutes in a check's detail (RL-3)",
+     [(SVC, SIGN, '        result["checks"][0]["detail"] += f" up {qv.attest.clock_info.clock // 60000} min"\n' + SIGN)]),
     ("the whole seal signed", [(SVC, '"boot_seal": seal_for_result(seal)}', '"boot_seal": seal.to_dict()}')]),
-    ("boot_aggregate signed", [(SVC, SEAL_FIELDS, 'RESULT_SEAL_FIELDS = ("state", "detail", "algorithm", "ima_entries_bound", "boot_aggregate")')]),
-    ("the replayed digest signed", [(SVC, SEAL_FIELDS, 'RESULT_SEAL_FIELDS = ("state", "detail", "algorithm", "ima_entries_bound", "replayed_pcr0_9")')]),
-    ("the TPM's digest signed (D-107 gap)", [(SVC, SEAL_FIELDS, 'RESULT_SEAL_FIELDS = ("state", "detail", "algorithm", "ima_entries_bound", "tpm_pcr0_9")')]),
+    ("boot_aggregate signed", [(SVC, SEAL_FIELDS, SEAL_FIELDS.replace(')', ', "boot_aggregate")'))]),
+    ("the replayed digest signed", [(SVC, SEAL_FIELDS, SEAL_FIELDS.replace(')', ', "replayed_pcr0_9")'))]),
+    ("the TPM's digest signed (D-107 gap)", [(SVC, SEAL_FIELDS, SEAL_FIELDS.replace(')', ', "tpm_pcr0_9")'))]),
+    ("16 hex digits of boot_aggregate in the seal's detail (RL-3)", seal_detail("' ' + d['boot_aggregate'][:16]")),
+    ("boot_aggregate as base64 in the seal's detail (RL-3)",
+     seal_detail("' ' + _b.b64encode(bytes.fromhex(d['boot_aggregate'])).decode().replace('0', 'x')")),
+    ("a UUID-shaped digest of PCR 0-9 (RL-3)",
+     [(SVC, SIGN, '        _a = seal.boot_aggregate\n        result["boot"]["id"] = "-".join((_a[0:8], _a[8:12], _a[12:16], '
+                  '_a[16:20], _a[20:32]))\n' + SIGN)]),
     ("the seal's state dropped", [(SVC, SEAL_FIELDS, 'RESULT_SEAL_FIELDS = ("detail", "algorithm", "ima_entries_bound")')]),
     ("the bound IMA entries dropped", [(SVC, SEAL_FIELDS, 'RESULT_SEAL_FIELDS = ("state", "detail", "algorithm")')]),
     ("the audit log without the seal's digests", [(SVC, "boot_seal=seal.to_dict(),", "boot_seal=seal_for_result(seal),")]),
     ("the audit log without the clock", [(SVC, "quote_clock=qv.attest.clock_info.__dict__ if qv.attest else None,", "quote_clock=None,")]),
-    ("the agent keeps no clock", [(AGENT, SAVE, "")]),
-    ("the agent keeps the verifier's clock", [(AGENT, SAVE, '    result["quote_clock"] = result.get("quote_clock") or quote_clock(msg)\n')]),
-    ("the agent drops the restart counter", [(AGENT, '"restart_count": info.restart_count,\n            ', "")]),
-    ("the agent raises on a quote it cannot read", [(AGENT, "    except (ValueError, struct.error):      # a quote it cannot read",
-                                                     "    except struct.error:      # a quote it cannot read")]),
+    ("the EK chain with its subjects (RL-2)", [(SVC, '"ek_chain": sess.ek_result.chain_shown if', '"ek_chain": sess.ek_result.chain if')]),
+    ("the EK certificate's subject shown (RL-2)", [(EK, "    return [EK_SHOWN] + [", "    return [chain[0].subject.rfc4514_string()] + [")]),
+    ("every CA's subject shown (RL-2)", [(EK, "if any(c == k for k in known) else TPM_CA_SHOWN", "if True else TPM_CA_SHOWN")]),
+    ("a CA known by its subject only (RL-2)", [(EK, "if any(c == k for k in known) else TPM_CA_SHOWN",
+                                                 "if any(c.subject == k.subject for k in known) else TPM_CA_SHOWN")]),
+    ("the agent saves its quote's clock (RL-1)", [(AGENT, SAVE, SAVE + '\n    from ..tpm.structures import parse_attest\n'
+                                                   '    result["quote_clock"] = parse_attest(msg).clock_info.__dict__')]),
     ("P-04 skips the audit log", [(LAB, MATCH, MATCH.replace(":", " and False:"))]),
     ("P-04 takes another session's record", [(LAB, MATCH, MATCH.replace(' and rec.get("session") == sid', ""))]),
     ("P-04 takes a record that is not an appraisal", [(LAB, MATCH, MATCH.replace(' rec.get("event") == "appraised" and', ""))]),
-    ("P-04 prefers the agent's unsigned clock", [(LAB, "    clocks = []\n    for line in reversed(lines):",
-                                                  '    clocks = [(doc.get("quote_clock") or {}).get("clock")]\n    for line in reversed(lines):')]),
+    ("P-04 prefers the older result's clock", [(LAB, "    clocks = []\n    for line in reversed(lines):",
+                                                '    clocks = [((result.get("quote") or {}).get("clock") or {}).get("clock")]\n    for line in reversed(lines):')]),
     ("P-04 takes true for a clock", [(LAB, "if isinstance(c, int) and not isinstance(c, bool)), None)", "if isinstance(c, int)), None)")]),
-    ("P-04 without the older verifier's result", [(LAB, 'clocks += [((result.get("quote") or {}).get("clock") or {}).get("clock"), ',
-                                                    "clocks += [")]),
+    ("P-04 without the older verifier's result", [(LAB, '    clocks.append(((result.get("quote") or {}).get("clock") or {}).get("clock"))\n', "")]),
 ]
 TESTS = ["tests/test_result_linkers.py", "tests/test_firmware_log_gap.py"]
 caught = 0

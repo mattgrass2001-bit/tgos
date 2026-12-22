@@ -363,18 +363,6 @@ def latest_path() -> Path:
     return Path(os.path.join(str(STATE), "attestation", "latest.json"))
 
 
-def quote_clock(msg: bytes) -> dict | None:
-    """The TPMS_CLOCK_INFO of the quote this agent made (clock, reset_count, restart_count, safe); None if it cannot be
-    read. Read from the agent's own quote message, never from the verifier's answer."""
-    from ..tpm.structures import parse_attest
-    try:
-        info = parse_attest(msg).clock_info
-    except (ValueError, struct.error):      # a quote it cannot read here was the verifier's to refuse
-        return None
-    return {"clock": info.clock, "reset_count": info.reset_count, "restart_count": info.restart_count,
-            "safe": bool(info.safe)}
-
-
 def current_boot_id() -> str | None:
     try:
         return Path("/proc/sys/kernel/random/boot_id").read_text().strip() or None
@@ -656,9 +644,6 @@ def attest(verifier: str, save: bool = True, pinned_key: str | None = None, chal
     result["boot_id"] = current_boot_id()      # agent-10: lets `tgos status` tell a result of an earlier boot
     result["verifier_url"] = verifier
     result["received_at"] = int(time.time())   # by this PC's clock: with issued_at it shows clocks that differ (KI-200)
-    # E-382 (D-184): the signed result keeps only the quote's reset counter; the TPM's clock and restart counter of the
-    # quote this PC made are kept here, unsigned, for its own readers (the lab's p04 checks that the clock goes on).
-    result["quote_clock"] = quote_clock(msg)
     from ..verifier.service import clock_note
     note = clock_note(result)
     if note:

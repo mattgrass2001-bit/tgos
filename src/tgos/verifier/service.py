@@ -982,7 +982,7 @@ class Verifier:
             "platform": {"tpm_trust": trust,
                          "tpm_manufacturer": sess.ek_result.manufacturer if tpm_verified else None,
                          "tpm_model": sess.ek_result.model if tpm_verified else None,
-                         "ek_chain": sess.ek_result.chain if tpm_verified else [],
+                         "ek_chain": sess.ek_result.chain_shown if tpm_verified else [],
                          "virtualization": rt.virtualization, "kernel": rt.kernel_release,
                          "os": f"{rt.os_id} {rt.os_version}".strip(),
                          "basis": {"tpm_trust": "tpm", "tpm_manufacturer": "tpm", "tpm_model": "tpm", "ek_chain": "tpm",
@@ -1001,7 +1001,6 @@ class Verifier:
                      "sbat_level": mb.sbat_level if mb else None,
                      "boot_seal": seal_for_result(seal)},
             "quote": {"ok": qv.ok, "problems": qv.problems,
-                      "clock": clock_for_result(qv.attest.clock_info) if qv.attest else None,
                       "tpm_firmware": hex(qv.attest.firmware_version) if qv.attest else None,
                       "qualified_signer": {"value": qv.attest.qualified_signer.hex() if qv.attest else None,
                                            "expected": expected_qn.hex(), "matches": qn_matches,
@@ -1027,19 +1026,13 @@ class Verifier:
 
 
 # E-382 (D-184, TGOS-PRIV-1): what a signed result keeps of the quote's clock and of the boot seal. The TPM's clock (the
-# milliseconds it has run since it was last cleared) and the digests over PCR 0-9 are the same for one PC at every
-# verifier, and the digests stay the same from boot to boot while the firmware and its settings do: two relying parties
-# could link a player's results through them although each verifier names the TPM by its own pseudonym. The verifier
-# still checks the seal and reads the clock; its audit log keeps both for its operator.
-RESULT_CLOCK_FIELDS = ("reset_count", "safe")
+# milliseconds it has run since it was last cleared), its reset and restart counters and the digests over PCR 0-9 are the
+# same for one PC at every verifier (the counters for a whole start, the digests from start to start while the firmware and
+# its settings stay), and they differ between PCs of one build: two relying parties could link a player's results through
+# them although each verifier names the TPM by its own pseudonym (D-123) and gets its own AK (D-182). The result carries no
+# clock at all, and of the seal its state and why. The verifier still checks both; its audit log keeps them for its
+# operator, who has the whole evidence anyway.
 RESULT_SEAL_FIELDS = ("state", "detail", "algorithm", "ima_entries_bound")
-
-
-def clock_for_result(clock_info) -> dict:
-    """The quote's TPMS_CLOCK_INFO as a signed result shows it: the reset counter (every start of the PC raises it; a
-    reader compares it with the TPM's own to tell a result of this start from an older one, as the dashboard does) and
-    `safe`. Not the clock, which names the TPM, nor the restart counter."""
-    return {k: getattr(clock_info, k) for k in RESULT_CLOCK_FIELDS}
 
 
 def seal_for_result(seal) -> dict:

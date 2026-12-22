@@ -1022,7 +1022,8 @@ def build_attestation(signed, inp: Inputs, current_mode: str, meta: dict, now: f
     view.boot_mode = _str(boot.get("mode"), "unknown")
 
     # Does this result describe the CURRENT boot? Prefer the TPM reset counter (signed into the quote, increments
-    # on every TPM reset = every boot) over wall-clock comparisons, which depend on synchronised clocks.
+    # on every TPM reset = every boot) over wall-clock comparisons, which depend on synchronised clocks. Results of a
+    # verifier since E-382 carry no counter (it named the TPM at every verifier, D-184): the agent's boot_id decides.
     tpm_clock = meta.get("tpm_clock") if isinstance(meta.get("tpm_clock"), dict) else {}
     q_clock = (r.get("quote") or {}).get("clock") or {}
     cur_reset, att_reset = tpm_clock.get("reset_count"), q_clock.get("reset_count")
