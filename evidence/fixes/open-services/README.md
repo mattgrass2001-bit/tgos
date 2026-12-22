@@ -32,12 +32,12 @@ All three are in the base of 0.1.8, too (`waydroid`, `libratbag-ratbagd` and `ca
 | With TGOS's files the check passes. It stops at `ratbagd`'s own file and 6 other ways to open or break it, at 3 ways to open `cardwired`, and at 19 kinds of new openings; it passes 11 harmless ones | UNIT | `tests/test_open_services.py` |
 | The menu entry's message, and 7 kinds of another Waydroid that stop the build | UNIT | the same |
 | The check passes the real bus configuration of the base with TGOS's files, and stops without them; the step for the menu entry changes the base's own file | by hand, 2026-12-22 | `dbus-check.py --root` and `waydroid-menu.py --root` on files of the unpacked base |
-| A whole PC | @@VM489@@ | the VM case `services-of-root-that-ask-nobody` |
+| A whole PC | VIRTUAL, 2026-12-22: 10 of 10 checks on a build with the new base ([output](vm/new-base.txt)). With 0.1.8 four of them fail: Waydroid's service starts for a program on a PC without Waydroid, an account outside `wheel` reaches `ratbagd` and changes a setting of `cardwired`, and the menu entry says nothing ([output](vm/0.1.8.txt)) | the VM case `services-of-root-that-ask-nobody` |
 
 Not shown: Waydroid itself after the change, the message on a screen, Piper, a mouse with such settings, a PC with two graphics cards. The Nvidia edition has another package for Waydroid (`waydroid-nvidia`); whether the build passes there
 shows the image check of the pull request.
 
-The first try in a VM with `cardwired` closed failed at one check: `cardwire list` also asks for `Status`, which TGOS's file did not let through, so a second account saw no graphics cards. It does now, and the lab checks it.
+The first try in a VM with `cardwired` closed failed at one check ([output](vm/new-base-first-try.txt)): `cardwire list` also asks for `Status`, which TGOS's file did not let through, so a second account saw no graphics cards. It does now, and the lab checks it.
 
 ## What it costs
 
