@@ -206,7 +206,7 @@ their logs hold the player's name and ids and are never published as they are), 
 | `lab/release_judge.py` | `update\|negative\|fallback\|leave\|nvidia\|suite\|build\|deployments ...` | decides each stage from the facts the scripts recorded |
 | `lab/record-deployments.sh` | `VM FILE` | runs a copy of `tools/deployments.py read` in a running VM and keeps its JSON in FILE (E-284); `lab/release-test.sh` and `lab/image-install-test.sh` call it |
 | `lab/github-scripts-test.sh` | `[--scripts DIR] [--out FILE]` | runs the scripts that sign and publish on GitHub against a throw-away registry; `evidence/M4/VERSION/github-scripts.txt` |
-| `lab/github-update-test.sh` | `OLD-UNATTENDED-ISO [--by-itself]` | deletes `tgos-iso`, installs the previous version in it and lets it update from GitHub's registry; `evidence/M5/VERSION/github-update.txt` |
+| `lab/github-update-test.sh` | `OLD-UNATTENDED-ISO [--by-itself]`, or `--installed VM [--by-itself]` | deletes `tgos-iso`, installs the previous version in it and lets it update from GitHub's registry; with `--installed`, VM has the previous version already; `evidence/M5/VERSION/github-update.txt` |
 | `lab/github-nvidia-test.sh` | `[VM]` (`tgos-iso`) | `ujust tgos-updates nvidia` from GitHub, and back; `evidence/M5/VERSION/github-nvidia.txt` |
 | `lab/bazzite-switch-test.sh` | `[STOCK-UNATTENDED-ISO]` | deletes `tgos-iso`, installs a stock Bazzite in it (builds that ISO if none is given) and runs `tools/switch-from-bazzite.py` as guide §2.1 says, with a refused switch under other keys, and back with `bootc rollback`; `evidence/fixes/first-boot/bazzite-switch.txt`; its first run passed (E-147, VIRTUAL) |
 | `lab/cloud/` ([README](../lab/cloud/README.md)) | see there | the same kinds of cases on a machine without KVM, for example a cloud container: PCs that run the image's real programs in namespaces and can lose their power at any moment (`soft-edge.py`, UNIT), and a whole PC in QEMU's emulation (VIRTUAL, slow); `evidence/update-recovery-edges/`; ran on 2026-12-22 (E-450, E-451) |
@@ -364,6 +364,7 @@ keys keys all
 | `on-VERSION` | a PC with that published version |
 | `on-dev-gCOMMIT` | a PC with the developer build of that commit (`g` and seven digits); `updates` may follow |
 | `on-this-checkout` | a PC with the newest developer build and this branch's own files over it (`lab/github/this-checkout.sh`), for a change that has no build yet; `updates` may follow. What the branch takes away from the image stays in it, so it does not replace a run on the real build |
+| `published-VERSION` (alone, no cases after it) | a PC with that published version, which then uses GitHub's real registry: `lab/github-update-test.sh` and `lab/github-nvidia-test.sh`, step 7 of [Publishing a version](#publishing-a-version). The branch must have the version that `stable` gives |
 | `keys` | a PC whose update keys were made on that machine |
 | `from-VERSION`, `from-nvidia` | a PC with that published version, or with the newest developer build of the NVIDIA edition, and a registry with versions made from it and from the newest developer build, for the cases that `lab/edge-cases.py list` marks `--before` |
 
@@ -689,6 +690,10 @@ and `main`: a verifier acts on it once its own list has it, and a PC's `tgos sta
    bash lab/github-update-test.sh OLD-UNATTENDED-ISO --by-itself
    bash lab/github-nvidia-test.sh
    ```
+
+   Or on one of GitHub's machines, which needs nobody's PC and no ISO: "Lab cases" (`lab.yml`), "Run workflow" on a branch that has
+   the released version, with `cases` set to `published-0.1.8` (the previous version; [The lab on GitHub's
+   machines](#the-lab-on-githubs-machines)).
 
    OLD-UNATTENDED-ISO is the previous version's `…-LAB-unattended.iso`; `--by-itself` is for a previous version that already
    follows the published address (0.1.6 and later). For 0.1.7 both passed, 33 and 17 checks, from 17:23 UTC on (E-059 c and d).

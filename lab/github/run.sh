@@ -11,7 +11,9 @@
 #                                          "on-dev-COMMIT": with the developer build of that commit ("g" and 7 digits); "on-this-checkout": with today's developer
 #                                          build and this checkout's files over it (lab/github/this-checkout.sh), for a change that has no build yet;
 #                                          "keys": lab/key-cases.py, on a PC whose update keys were made here. "from-0.1.6" in front: the cases that begin with
-#                                          an older version (that one) and update it to today's developer build; "from-nvidia": the same with the NVIDIA edition
+#                                          an older version (that one) and update it to today's developer build; "from-nvidia": the same with the NVIDIA edition.
+#                                          "published-0.1.8" alone: a PC with that version gets this checkout's version from GitHub's real registry, as a user's PC
+#                                          does (lab/github-update-test.sh), and then the NVIDIA edition and the desktop edition again (lab/github-nvidia-test.sh)
 #   lab/github/run.sh part KEPT KIND HOURS ALL_HOURS [MINUTES]    one part of a run that is longer than a job may be (.github/workflows/lab-long.yml). KIND: "pc", a PC
 #                                          that is not restarted (lab/long-run.py), or "prompt", the disk's password prompt that nobody answers. What the next part
 #                                          needs is left in the folder KEPT: kept.tar, and from the first part of "pc" base.tar.zst, the disk as installed
@@ -132,12 +134,30 @@ ready() {
       step "the version that it gets: tgos-dev:$1"
       python3 "$REPO/lab/cloud/images.py" "$STORE" pull new "tgos-dev:$1"
       unpacked new >/dev/null; podman image unmount --all >/dev/null ;;
+    published-*) pc "${2#published-}" ;;
     installs) installer "$1" ;;
     installs-*) installer "${2#installs-}" ;;
     on-*) pc "${2#on-}" ;;
     keys) pc "$1" keys ;;
     *) pc "$1" ;;
   esac
+}
+
+published() {
+  local said rc=0 ssh=("$REPO/lab/vm-ssh.sh" tgos-dev)
+  step "the PC forgets the lab's registry: from now on ghcr.io is GitHub's"
+  "$REPO/lab/vm-start.sh" tgos-dev --sb on --tpm on --iommu on --wait-ssh 600
+  "${ssh[@]}" "sudo sed -i /registry.tgos.lab/d /etc/hosts; sudo rm /etc/pki/ca-trust/source/anchors/tgos-lab.crt; sudo update-ca-trust; sudo restorecon /etc/hosts"
+  said=$("${ssh[@]}" "getent ahosts ghcr.io; trust list --filter=ca-anchors | grep -c 'TGOS lab'; true"); echo "$said"
+  # a test that still asked the lab's registry, or trusted its certificate, would show nothing about GitHub
+  [[ $said != *10.0.2.2* && $said =~ [0-9]+\.[0-9]+\.[0-9]+\.[0-9]+ && $said == *$'\n'0 ]] || { echo "+++ FAILED: the PC still uses the lab's registry, or finds none"; return 1; }
+  timeout 300 "$REPO/lab/vm-stop.sh" tgos-dev
+  "$REPO/lab/verifier-start.sh" 8080
+  step "the update from GitHub"
+  "$REPO/lab/github-update-test.sh" --installed tgos-dev --by-itself || rc=1
+  step "the other edition from GitHub, and back"
+  "$REPO/lab/github-nvidia-test.sh" tgos-dev || rc=1
+  return "$rc"
 }
 
 cases() {
@@ -151,6 +171,7 @@ cases() {
     python3 "$REPO/lab/key-cases.py" run "$STORE" "$@"
     return
   fi
+  if [[ $1 == published-* ]]; then published; return; fi
   [[ $1 != on-* ]] || shift
   local from=(--image localhost/tgos:pc)
   [[ $1 != from-* ]] || from=(--image localhost/tgos:new --before localhost/tgos:pc)
