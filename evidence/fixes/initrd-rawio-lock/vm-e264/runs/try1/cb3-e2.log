@@ -1,0 +1,22 @@
+
+=================== [01:20:17Z] (e2) 1. a General start; the object behind /usr/lib/systemd/systemd moved aside
+[lab 01:20:19] reverted tgos-dev to cb3-ready
+[lab 01:20:58] ssh is up after ~15s
+running
+e2-general: a new start answered: 11.89 s of uptime (boot 84522dfa-8d9d-4bc4-9bed-ae5c89e82b35)
+running
+/boot: /dev/vda3
+the object: /sysroot/ostree/repo/objects/00/f2b218a9c9ba09ece7947e43f655b3689c5c480ac189037daef19aa93dcf96.file
+-rwxr-xr-x. 3 root root 192048 Jan  1  1970 /sysroot/ostree/lab-e-systemd.file
+moved
+
+=================== [01:21:35Z] (e2) 2. the protected start; systemd's fallback shell on the serial console
+[  OK  ] Finished systemd-reboot.service - System Reboot.
+[  OK  ] Reached target reboot.target - System Reboot.
+watchdog: watchdog0: watchdog did not stop!
+[   17.437967] watchdog: watchdog0: watchdog did not stop!
+[   17.476384] reboot: Restarting system
+!! e2: no shell on the console (see e2-protected-console.txt)
+
+STOPPED EARLY
+[lab 01:21:40] tgos-dev stopped

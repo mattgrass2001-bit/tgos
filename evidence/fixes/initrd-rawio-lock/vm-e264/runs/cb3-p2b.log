@@ -1,0 +1,16 @@
+
+=================== [02:06:13Z] (p2) a failing greenboot check in a start without a count
+[lab 02:06:15] reverted tgos-dev to cb3-ready
+[lab 02:06:55] ssh is up after ~15s
+running
+Created symlink '/etc/systemd/system/sysinit.target.wants/lab-disarm.service' → '/etc/systemd/system/lab-disarm.service'.
+-rw-r--r--. 1 root root unconfined_u:object_r:systemd_unit_file_t:s0 484 Dec 22 02:06 /etc/systemd/system/lab-disarm.service
+
+/etc/greenboot/check/required.d/:
+total 4
+-rwxr-xr-x. 1 root root unconfined_u:object_r:etc_t:s0 69 Dec 22 02:06 99-lab-fail.sh
+p2-failing: a new start answered: 12.72 s of uptime (boot 7e0cd75b-4f7c-48eb-9c5b-6c4f6df1f44d)
+stopping
+kex_exchange_identification: read: Connection reset by peer
+[lab 02:09:56] tgos-dev stopped
+##### cb3-p2 done 02:09:56
