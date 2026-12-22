@@ -25,6 +25,8 @@ def copy(tmp_path):
     for f in ("lab/github/release-run.sh", ".gitignore"):
         (top / f).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(REPO / f, top / f)
+    (top / "lab/host-container.sh").write_text('#!/bin/bash\necho "the lab: $*"\n')
+    (top / "lab/host-container.sh").chmod(0o755)
     (top / "src/tgos").mkdir(parents=True)
     (top / "src/tgos/__init__.py").write_text('__version__ = "9.8.7"\n')
     (top / "evidence").mkdir()
@@ -68,9 +70,19 @@ def test_the_records_hold_every_new_and_changed_file_and_the_installer_comes_in_
     iso.write_bytes(b"x" * 1000)
     Path(f"{iso}.sha256").write_text(f"{hashlib.sha256(iso.read_bytes()).hexdigest()}  {iso.name}\n")
     (images / "tgos-45.1-tgos.9.8.7-x86_64-LAB-unattended.iso").write_bytes(b"never")
-    r = script(copy, "keep", str(tmp_path / "kept"))
+    logs = tmp_path / "lab/vms/tgos-dev/logs"
+    logs.mkdir(parents=True)
+    (logs / "serial.log").write_bytes(b"x" * 50_000_000)
+    writer = subprocess.Popen(["bash", "-c", f"while :; do echo more >>'{logs}/serial.log'; done"])      # a VM that still runs when a step's time is up: tar says "file changed as we read it"
+    try:
+        r = script(copy, "keep", str(tmp_path / "kept"))
+    finally:
+        writer.kill()
+        writer.wait()
     assert r.returncode == 0, r.stderr
     kept = tmp_path / "kept"
+    logs_kept = subprocess.run(f"zstd -dc '{kept}/lab-logs.tar.zst' | tar -xOf - ./lab-journal.log", shell=True, capture_output=True, text=True, check=True).stdout
+    assert logs_kept == "the lab: run journalctl --no-pager\n"
     names = subprocess.run(f"zstd -dc '{kept}/evidence.tar.zst' | tar -tf -", shell=True, capture_output=True, text=True, check=True).stdout.split("\n")
     assert sorted(filter(None, names)) == ["evidence/changed.txt", "evidence/new folder/a.txt"] and (kept / "deleted.txt").read_text() == "evidence/gone.txt\n"
     assert sorted(p.name for p in kept.glob("*.iso*")) == [f"{iso.name}.part1", f"{iso.name}.sha256"]               # and not the one that wipes a disk without asking

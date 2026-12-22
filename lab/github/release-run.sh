@@ -80,7 +80,7 @@ prepare() {
   step "the published $old ($digest), installed on tgos-dev"
   lab bash -euc 'for try in 1 2 3; do podman pull -q "$1" && break; sleep $((try * 20)); done; podman tag "$1" localhost/tgos:dev' x "ghcr.io/mattgrass2001-bit/tgos@$digest"
   install "$old"
-  lab podman rmi -f localhost/tgos:dev >/dev/null
+  lab podman rmi -f localhost/tgos:dev "ghcr.io/mattgrass2001-bit/tgos@$digest" >/dev/null      # both of its names, or its 11 GB stay
   # what these scripts wrote into the checkout is about the old version
   git -C "$REPO" -c safe.directory="$REPO" checkout -q -- evidence; git -C "$REPO" -c safe.directory="$REPO" clean -fdq evidence
 }
@@ -122,13 +122,16 @@ run() {
 
 keep() {
   local out=$1 iso; mkdir -p "$out"
-  # the journals of the VM and of the lab say why a run stopped, so they come first
-  (cd "$DIR"; find . -path './vms/*/logs' -print0 -o -path ./build/logs -print0 -o -path ./room.log -print0 -o -path ./installed.log -print0) \
-    | tar -C "$DIR" --null -T - -cf - | zstd -q -10 -o "$out/lab-logs.tar.zst"
+  pack() { { tar --null -T - -cf - || (($? == 1)); } | zstd -q -10 -o "$1"; }      # 1: a file that grew while tar read it
+  # The journals of the VMs and of the lab say why a run stopped. After a step's time is up its programs go on, so the lab is stopped first.
+  timeout 120 "$REPO/lab/host-container.sh" run journalctl --no-pager >"$DIR/lab-journal.log" 2>&1 || true
+  timeout 180 "$REPO/lab/host-container.sh" stop || true
+  cd "$DIR"
+  find . -path './vms/*/logs' -print0 -o -path ./build/logs -print0 -o -path ./room.log -print0 -o -path ./installed.log -print0 -o -path ./lab-journal.log -print0 | pack "$out/lab-logs.tar.zst"
   cd "$REPO"
   files() { git -c safe.directory="$REPO" ls-files -z "$@" | sort -zu; }
   files --deleted | tr '\0' '\n' >"$out/deleted.txt"
-  comm -z -23 <(files --modified --others --exclude-standard) <(files --deleted) | tar --null -T - -cf - | zstd -q -10 -o "$out/evidence.tar.zst"
+  comm -z -23 <(files --modified --others --exclude-standard) <(files --deleted) | pack "$out/evidence.tar.zst"
   iso=$(ls "$DIR"/images/tgos/*-tgos."$VER"-x86_64-installer.iso 2>/dev/null || true)
   if [[ -n $iso ]]; then
     cp "$iso.sha256" "$out/"; split -b 1900M -d -a 1 --numeric-suffixes=1 "$iso" "$out/$(basename "$iso").part"
