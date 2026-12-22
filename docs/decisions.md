@@ -6661,3 +6661,30 @@ does (2026-12-22)**
   5. Walk only while nobody uses the PC. A gaming PC may have no such time, and its protected starts would stay unpinned.
 - **Consequences:** the walk keeps the names and inodes of all files in memory while it runs, about 53 MiB for 200,000 files; the unit's `MemoryHigh` is 512 MiB. Until it is done a protected start is not pinned (K-11), as before.
 - **Evidence:** E-487, [record](../evidence/fixes/verity-pacing/rests/README.md), `tests/test_verity_migrate.py`, the VM case `others-while-the-files-get-fs-verity`.
+
+### D-261
+
+**0.1.9's initrds may prove which system they start; a PC with added packages does not pass K-11, and that stays so (2026-12-22)**
+
+- **Status:** accepted. @@LEVEL261@@; **[UNTESTED]** on a PC.
+- **Context:** K-11 says from PCR 11 which published system a protected start runs. It believes PCR 11 only for an initrd that a lab run showed to measure what it starts, and to stop when it cannot
+  ([D-121](#d-121), point 4). No initrd had that mark. 0.1.9 is the first release with TGOS's own initrd, and the first whose digests are in the verifier's lists (E-491). On the development PC its second start measured a
+  digest that no list names (E-492, PHYSICAL), most likely because of the PC's added packages.
+- **Decision:**
+  1. The initrds of 0.1.9, desktop and NVIDIA, get `"pins_deployment": true` in `data/reference/boot-files.json`, after the lab case `what-a-protected-start-proves` passed on the published images of both.
+     A later release gets the mark in the same way: set it on a branch, run the case on the published version, and merge when it passes ([publishing a version](build-and-test.md#publishing-a-version), step 4).
+  2. K-11 stays `fail` at a verifier for a system that no list names, and `unknown` on the PC itself, also when added packages are the only reason.
+  3. K-11 still does not count. On a PC with added packages `tgos status` says now that they are the reason, and that programs from Flatpak or Homebrew leave the system as it was published. It gives their number and not their
+     names, because its output is meant to be shown to others. Before K-11 ever counts, the dashboard has to say the same.
+  4. Where several lists name one initrd, as on a PC with several versions, the entry with the mark is the one that K-10 and K-11 use.
+- **Why:** an added package makes rpm-ostree build a new system on that PC. The files of the published one are in it, but so may be anything else: a package's scripts run as root, and a changed system looks the same from outside, a digest that
+  nobody published. A verifier that let it pass would let every changed system pass. The PC's owner loses nothing by it, because K-11 is shown and not counted.
+- **Rejected alternatives:**
+  1. A list of the packages in the evidence, so that a verifier can build the same system and compare. Two PCs with the same package have different digests when they added it on different days, and the verifier would run foreign packages' scripts.
+  2. The mark for every initrd that this repository's `image/build` makes, without a run. K-10 compares digests; that the initrd in the published image measures, and stops when it cannot, was not seen with it before this case.
+  3. `unknown` instead of `fail` at a verifier. It is a check that the PC does not pass, and a verifier that counts it ([`--require-pass`](attestation-protocol.md)) must not have to know a second word for that.
+- **Consequences:**
+  - A verifier with this list can judge K-11 and K-13 for 0.1.9. That version's own `tgos status` cannot: its list was made before the mark, and it takes the first entry that names its initrd. From the version with point 4 on, a PC judges
+    the version that it runs once a later one, whose list names it, is on the disk too.
+  - A PC on which the walk of `tgos-verity-migrate` has not ended yet fails K-11 for that start, as before.
+- **Evidence:** E-388, [record](../evidence/fixes/deployment-pin/published-0.1.9/README.md), `tests/test_edge_cases_lab.py`, `tests/test_tpm_between.py`, `tests/test_deployment_pin.py`.

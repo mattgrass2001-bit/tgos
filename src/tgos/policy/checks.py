@@ -192,6 +192,8 @@ class EvalContext:
     pcr11: bytes | None = None
     pcr11_detail: str = ""
     pcr11_log: object | None = None
+    # K-11 locally: what the owner added to the running system, so that rpm-ostree built it on this PC (collectors.built_here); "" for none or unknown.
+    built_here: str = ""
     # K-12 (D-133): the IMA entries the TPM's PCR 10 binds (eventlog.ima.ImaEntry, boot_aggregate first). Set only with
     # an `ok` boot_aggregate seal (BootSeal.entries); None otherwise.
     ima_entries: list | None = None
@@ -867,7 +869,11 @@ def deployment_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk
     # not a failure, only a verifier with a later list can judge it.
     status = UNKNOWN if (ctx.mode == "local" and finding is not None and finding.unlisted and len(problems) == 1) else FAIL
     detail = "; ".join(problems) + "."
-    if status == UNKNOWN:
+    if finding is not None and finding.unlisted and ctx.built_here:
+        evidence["built_here"] = ctx.built_here
+        detail += (f" This system has {ctx.built_here}, so rpm-ostree built it on this PC: no published list can name it. Programs installed as "
+                   "Flatpaks or with Homebrew leave the system as it was published (D-261).")
+    elif status == UNKNOWN:
         detail += (" A release cannot list its own deployment, because the list is one of the files the digest covers: "
                    "a verifier with a later list can judge it.")
     return Check("K-11", title, status, "measured", detail + " Shown, not counted (D-121).",

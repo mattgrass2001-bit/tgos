@@ -13,6 +13,7 @@ and initrd tests/conftest.py lists for K-10.
 from __future__ import annotations
 
 import base64
+import dataclasses
 import hashlib
 import json
 import os
@@ -96,7 +97,6 @@ LISTED = listing(dp.Deployment("tgos", CFS, ("0.2.0",)))
 def pinning_initrds(pins: bool = True):
     """The Fedora vectors' kernel and initrd (tests/conftest.py), marked as an initrd that a lab run showed to measure the
     deployment (boot-files.json 'pins_deployment'), as an explicit list."""
-    import dataclasses
     from conftest import FEDORA_VECTOR_KERNELS
     from tgos.policy import bootfiles
     return bootfiles.BootFilesList([dataclasses.replace(e, pins_deployment=pins) for e in FEDORA_VECTOR_KERNELS.entries],
@@ -520,7 +520,6 @@ def test_the_published_list_marks_the_initrds_that_the_lab_tried_and_no_other():
 @pytest.mark.parametrize("order", [(True, False), (False, True)])
 def test_on_a_pc_the_entry_with_the_mark_is_the_one_that_counts(order, monkeypatch):
     """The version that runs lists its own initrd without the mark ("image build ..."), a later version's list on the same PC has the same initrd with it (E-388)."""
-    import dataclasses
     from conftest import FEDORA_VECTOR_KERNELS
     from tgos.policy import bootfiles
     entries = [dataclasses.replace(e, pins_deployment=pins, releases=("0.1.9",) if pins else ("image build 0.1.9",)) for pins in order for e in FEDORA_VECTOR_KERNELS.entries]
@@ -543,6 +542,40 @@ def test_an_unlisted_deployment_fails_remotely_and_is_unknown_locally():
     loc, _ = appraise(mode="local", reference=listing())
     assert r["K-11"].status == FAIL and loc["K-11"].status == UNKNOWN
     assert "cannot list its own deployment" in loc["K-11"].detail
+
+
+def test_the_owner_of_a_pc_with_added_packages_is_told_that_they_are_the_reason(tmp_path, monkeypatch):
+    """D-261: no list can ever name a system that rpm-ostree built on the PC, so "a verifier with a later list can judge it" would be wrong there."""
+    evaluate_ = globals()["evaluate"]
+    monkeypatch.setitem(globals(), "evaluate", lambda mb, rt, wk, ctx: evaluate_(mb, rt, wk, dataclasses.replace(ctx, built_here="2 added packages")))
+    for pins, status in ((True, UNKNOWN), (False, FAIL)):
+        k = appraise(mode="local", reference=listing(), pins=pins)[0]["K-11"]
+        assert k.status == status and "has 2 added packages, so rpm-ostree built it on this PC" in k.detail and "later list" not in k.detail
+        assert k.evidence["built_here"] == "2 added packages"
+    k = appraise(mode="local")[0]["K-11"]                                                   # a listed system needs no such words
+    assert k.status == PASS and "rpm-ostree" not in k.detail and "built_here" not in k.evidence
+
+
+@pytest.mark.parametrize("origin, says", [
+    ("[origin]\ncontainer-image-reference=ostree-image-signed:docker://ghcr.io/x/tgos:stable\n", ""),
+    ("[origin]\ncontainer-image-reference=x\n\n[packages]\nrequested=cowsay;htop;\nrequested-local=" + "a" * 64 + ":vlc;\n", "3 added packages"),
+    ("[packages]\nrequested=cowsay;\n[overrides]\nremove=firefox;\nreplace-local=x;\n", "1 added package and 2 replaced or removed packages"),
+    ("[packages]\nrequested=\n", ""), ("[modules]\ninstall=x:1/default;\n", "1 added package"), ("no key file", ""), (None, "")])
+def test_what_rpm_ostree_added_is_read_from_the_running_systems_origin(origin, says, tmp_path):
+    """As rpm-ostree writes it (evidence/fixes/updates/taken-back/harness.sh has such files). Only numbers: a package's name is the owner's affair."""
+    from tgos.status import collectors
+    deploy = tmp_path / "sysroot/ostree/deploy/default/deploy"
+    (deploy / "ab.0").mkdir(parents=True)
+    (tmp_path / "sysroot/ostree/boot.1/default/cd").mkdir(parents=True)
+    (tmp_path / "ostree").symlink_to("sysroot/ostree")
+    (tmp_path / "sysroot/ostree/boot.1/default/cd/0").symlink_to("../../../deploy/default/deploy/ab.0")
+    (deploy / "ff.0.origin").write_text("[packages]\nrequested=another;system;of;this;PC;\n")
+    if origin is not None:
+        (deploy / "ab.0.origin").write_text(origin)
+    (tmp_path / "cmdline").write_text("quiet ostree=/ostree/boot.1/default/cd/0 rw\n")
+    assert collectors.built_here(str(tmp_path / "cmdline"), str(tmp_path)) == says
+    (tmp_path / "cmdline").write_text("quiet rw\n")
+    assert collectors.built_here(str(tmp_path / "cmdline"), str(tmp_path)) == ""
 
 
 def test_local_unknown_needs_the_unlisted_digest_to_be_the_only_problem():

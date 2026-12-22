@@ -1887,7 +1887,7 @@ def starts_that_stop(v: Edge, log: Path, what: str, want: list[str | None], refu
     v.cut()
 
 
-def local_checks(v: Edge, *ids: str) -> dict[str, str]:
+def local_checks(v: Edge, *ids: str) -> dict[str, dict]:
     """What `tgos status` of this checkout, with its lists, says on the PC. The version's own lists cannot name the version."""
     pack = io.BytesIO()
     with tarfile.open(fileobj=pack, mode="w:gz") as t:
@@ -1901,7 +1901,7 @@ def local_checks(v: Edge, *ids: str) -> dict[str, str]:
         raise Failed(f"tgos status --json of this checkout: {exc}: {said[-600:]}") from exc
     for i in ids:
         v.r.say(f"on the PC itself: {i} {checks[i]['status']}: {checks[i]['detail']}")
-    return {i: checks[i]["status"] for i in ids}
+    return {i: checks[i] for i in ids}
 
 
 @case("", 40)
@@ -1949,8 +1949,8 @@ def what_a_protected_start_proves(v: Edge):
                   f"neither the system's init nor the kernel's helpers have CAP_SYS_RAWIO (D-129): {' '.join(rawio)}")
         judged("pass", "an ordinary start")
         v.r.check(attest.status.get("K-10") == "pass", "the verifier's list names this kernel and initrd")
-        here = local_checks(v, "K-11", "K-13")
-        v.r.check(here["K-11"] == "pass", f"and so it is on the PC itself with the same lists ({here})")
+        here = local_checks(v, "K-11", "K-13")["K-11"]
+        v.r.check(here["status"] == "pass", f"and it is \"{here['status']}\" on the PC itself with the same lists")
 
         changed = [change_a_file(v, "plain", "/usr/share/licenses", 0), change_a_file(v, "verity", "/usr/share/licenses", 1)]
         v.restart()
@@ -1979,8 +1979,8 @@ def what_a_protected_start_proves(v: Edge):
         v.r.say("--- " + v.out(walk, 1800))
         v.restart()
         judged("fail", "a PC with an added package (D-261)")
-        here = local_checks(v, "K-11", "K-13")
-        v.r.check(here["K-11"] == "unknown", f"and on the PC itself it is \"unknown\" ({here})")
+        here = local_checks(v, "K-11", "K-13")["K-11"]
+        v.r.check(here["status"] == "unknown" and "has 1 added package, so" in here["detail"], f"and on the PC itself it is \"{here['status']}\" and names the reason")
         v.r.check(v.ssh("sudo rpm-ostree uninstall cowsay", 1800)[0] == 0, "the package is taken out again")
         v.restart()
         v.restart()

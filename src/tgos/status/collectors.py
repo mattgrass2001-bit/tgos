@@ -5,6 +5,7 @@ event log via securityfs). Anything unreadable is recorded as unknown rather tha
 """
 from __future__ import annotations
 
+import configparser
 import errno
 import json
 import os
@@ -394,6 +395,25 @@ def tpm_answers(local: LocalMeasuredBoot) -> bool:
     return os.path.isdir(PCR_DIR)
 
 
+def built_here(proc_cmdline: str = "/proc/cmdline", root: str = "/") -> str:
+    """What the owner added to the system that runs, so that rpm-ostree built it on this PC and no published list can name it (K-11, D-261):
+    "2 added packages", or "" for a system as published and where nothing can be read. The booted deployment's origin file says it, in the
+    groups and keys that rpm-ostree writes. Numbers only: `tgos status` is meant to be shown to others, and a package's name says something of its owner."""
+    line = _read(proc_cmdline) or ""
+    target = next((w[7:] for w in line.split() if w.startswith("ostree=")), "")
+    if not target.startswith("/ostree/"):
+        return ""
+    text = _read(os.path.realpath(os.path.join(root, target.lstrip("/"))) + ".origin") or ""
+    origin = configparser.ConfigParser(delimiters=("=",), interpolation=None, strict=False)
+    try:
+        origin.read_string(text)
+    except configparser.Error:
+        return ""
+    count = lambda *groups: sum(len([x for x in v.split(";") if x.strip()]) for g in groups if origin.has_section(g) for v in origin[g].values())
+    added, changed = count("packages", "modules"), count("overrides")
+    return " and ".join(f"{n} {what}{'' if n == 1 else 's'}" for n, what in ((added, "added package"), (changed, "replaced or removed package")) if n)
+
+
 def collect_local_measured_boot(eventlog_path: str = EVENTLOG, ima_path: str | None = None) -> LocalMeasuredBoot:
     """Parse the firmware event log and bind it to the local TPM's PCRs (local integrity, not remote attestation).
     `ima_path`: IMA binary measurement list for the boot_aggregate seal (default: securityfs)."""
@@ -418,6 +438,7 @@ def collect_local_measured_boot(eventlog_path: str = EVENTLOG, ima_path: str | N
     out.context.pcr11 = out.pcrs.get(11)
     out.context.pcr11_detail = "" if out.context.pcr11 is not None else "PCR 11 could not be read from the TPM"
     out.context.pcr11_log = systemd_log.read()
+    out.context.built_here = built_here()
     bound = {p for p in FIRMWARE_PCRS if p in out.pcrs and replayed.get(p) == out.pcrs[p]}
     out.measured = mbmod.interpret(log, bound_pcrs=bound)
     mismatched = [p for p in FIRMWARE_PCRS if p in out.pcrs and replayed.get(p) != out.pcrs[p]]

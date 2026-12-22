@@ -184,7 +184,7 @@ class Proof:
         if command.startswith("sed -n 's/^Cap"):
             return 0, "\n".join(["0000000000000000", "000001ffff" + ("fd" if self.dropped else "ff") + "ffff"] * 2 + ["0000000000000000", "4294836223\t511"])
         if "-m tgos status --json" in command:
-            return 3, json.dumps({"checks": [{"id": i, "status": "unknown" if self.package else "pass", "detail": "x"} for i in ("K-11", "K-13")]})
+            return 3, json.dumps({"checks": [{"id": i, "status": "unknown" if self.package else "pass", "detail": "This system has 1 added package, so"} for i in ("K-11", "K-13")]})
         if command.startswith("sudo lsinitrd -f "):
             return 0, "aa  -\naa  -"
         if "rpm-ostree install cowsay" in command or "rpm-ostree uninstall cowsay" in command:
