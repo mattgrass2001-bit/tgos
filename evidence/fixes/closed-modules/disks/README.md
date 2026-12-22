@@ -2,7 +2,7 @@
 
 2026-12-22, for the version after 0.1.9.
 
-A program without root had two ways to show the kernel a disk with contents of its own choice. Both are closed.
+A program without root had a way to show the kernel a disk with contents of its own choice. It is closed. A second one, which only SELinux kept shut, has a second lock now.
 
 ## The driver of virtual CD drives (KI-263)
 
@@ -32,7 +32,12 @@ the administrator's password. Read in the source of systemd 262 (`src/mountfsd/m
 2. It makes a loop device of the program's file, with a scan for partitions: the kernel reads the partition table.
 3. It looks at the image, and only then asks for the password.
 
-So a program can have the kernel read a partition table that it wrote. A file system in the image is not mounted without the password. In the base only `systemd-nspawn`, `systemd-dissect` and other tools of systemd use the service, and only when somebody runs
+So a program could have the kernel read a partition table that it wrote. A file system in the image is not mounted without the password.
+
+**On TGOS SELinux stops this at step 2**, in 0.1.8 too: Fedora's policy lets the service neither open a file in the user's folders nor `/dev/loop-control`, and the program gets "Permission denied" ([both VMs](#in-a-vm)). With SELinux switched off in the
+same VM the kernel read the partition table, and only then came the question for the password. The first version of this record had only read the source, and said that the way was open.
+
+The service can do nothing for programs without root as long as the policy is like this. A later policy that repairs it would open the way without a word, and an owner may have switched SELinux off. So the socket is closed as well; that costs nothing. In the base only `systemd-nspawn`, `systemd-dissect` and other tools of systemd use the service, and only when somebody runs
 them without root; Podman, Distrobox, Flatpak and Waydroid do not (their files do not name it).
 
 **What was done.** A drop-in, `systemd-mountfsd.socket.d/50-tgos-root-only.conf`, gives the socket the mode 0600. Root's tools do not need the service. An empty file of the same name in `/etc` takes it back. The neighbours of this service that also handle disks
@@ -89,12 +94,24 @@ Both are for people who move games and data between PCs. Somebody with a crafted
 
 ## Review
 
-An independent reviewer read the first version, which had closed only `vhba` and the file systems. It found nothing that an ordinary player loses. Its eight points, all taken in above: the second way through `systemd-mountfsd`; disks in `/etc/fstab`; makers of
+An independent reviewer read the first version, which had closed only `vhba` and the file systems. It found nothing that an ordinary player loses. Its eight points, all taken in above: the way through `systemd-mountfsd`; disks in `/etc/fstab`; makers of
 disks that `udev-check.py` did not know; os-prober; numbers without their source; weak checks in the VM case; modules loaded by name in units and rules; and smaller corrections.
 
 ## In a VM
 
-@@VM484@@
+On 2026-12-22, on GitHub's machines with KVM, each with the case's own output:
+
+| Case | Image | Result |
+|---|---|---|
+| `disks-that-a-person-or-a-program-brings` | this change on Bazzite 45.20261221 | 28 of 28 checks ([output](vm/disks.txt)) |
+| the same | 0.1.8 | 23 of 28; the five that fail are the ones that this change is for ([output](vm/disks-0.1.8.txt)) |
+| the case that asks for every closed module | the image with all 155 | passed ([output](vm/modules-155.txt)) |
+
+- `vhba` is not loaded at the start, and drives with ext4, btrfs, xfs, f2fs, FAT, exFAT, NTFS, HFS+, JFS and UDF open. On 0.1.8 `vhba` is loaded.
+- With the owner's empty file `vhba` is loaded at the start again. A program without root then showed a disk of its own, and `udisks2` mounted it without a password (read-only, `nosuid`, `nodev`).
+- `nilfs2` and `minix`, as two of the twelve, are refused until root loads them by name. On 0.1.8 both mount.
+- A program that asks the image mounter is not let in ("Failed to connect"). On 0.1.8 it is let in, and SELinux refuses the service its file and `/dev/loop-control`.
+- No request is known that brings 10 of the 155 modules, `vhba` among them; the other 145 came when asked for with the lines taken away, and none with the lines in place.
 
 ## Not shown
 
