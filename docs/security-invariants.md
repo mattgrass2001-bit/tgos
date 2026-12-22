@@ -895,9 +895,11 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   whole, because MB-2 checks its data against the digest; the stored evidence still has GRUB's text and the kernel's
   line with their UUIDs (the digest is the text's), IMA's critical data with device-mapper names and UUIDs, the MOK lists
   and PCR 7's certificates; and results show `LABEL=`, `/dev/disk/by-id/...` and `ifname=` values as they are. The agent
-  uses one AK for every verifier up to 0.1.8, so `subject.ak_name` is the same everywhere. A result still carries the
-  TPM's clock and its reset and restart counters (`quote.clock`), digests over PCR 0 to 9 (`boot.boot_seal`) and the
-  TPM's firmware version, which can link two verifiers' results too (review RA80-1). Without an RSA EK
+  uses one AK for every verifier up to 0.1.8, so `subject.ak_name` is the same everywhere. Up to 0.1.8 a result also
+  carries the TPM's clock and its reset and restart counters (`quote.clock`), digests over PCR 0 to 9 (`boot.boot_seal`)
+  and the EK certificate's subject (`platform.ek_chain`); on `dev` it does not ([D-184](decisions.md#d-184), E-382), but
+  it still shows the TPM's firmware version and the PC's own configuration that the checks show, and the saved file the
+  unsigned `boot_id`, which can link two verifiers' results too (D-184 lists them). Without an RSA EK
   certificate in the TPM it asks the TPM maker's service unless `ONLINE_EK_CERT=no`. The development verifier stores every
   evidence body, with the EK certificate. Up to 0.1.8 it never deletes it; on `dev` the oldest records go once they pass
   `--store-limit`, 1 GiB by default ([D-108](decisions.md#d-108)). On `dev` the evidence also carries the records of systemd's measurement log for

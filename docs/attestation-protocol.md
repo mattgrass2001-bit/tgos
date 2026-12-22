@@ -297,13 +297,15 @@ over a wrong or guessed nonce is refused; it does not become a signed `not_met`.
     "subject": { "ek_pseudonym":"<32 hex>", "ek_pseudonym_bound":true|false, "ak_name":"<hex>", "note":"..." },
     "relying_party_challenge": "<b64|null>",
     "platform": { "tpm_trust":"physical|virtual|untrusted", "tpm_manufacturer":"...", "tpm_model":"...",
-                  "ek_chain":[...], "virtualization":"...", "kernel":"...", "os":"...",
+                  "ek_chain":["EK certificate (its subject is not shown, D-184)", "...", "<anchor>"],
+                  "virtualization":"...", "kernel":"...", "os":"...",
                   "basis": { "tpm_trust":"tpm", "...":"...", "kernel":"attester-reported" },
                   "attester_reported": ["virtualization","kernel","os"], "note":"..." },
     "boot": { "bootloader":"grub|uki|unknown", "measured_kernel_cmdline":"...", "mode":"protected|general|unknown",
               "secure_boot": true, "authorities":[...], "sbat_level":"...",
-              "boot_seal": { "state":"ok|mismatch|missing|no-ima-evidence", "detail":"...", "...":"..." } },
-    "quote": { "ok": true, "problems":[], "clock":{...}, "tpm_firmware":"0x...",
+              "boot_seal": { "state":"ok|mismatch|missing|no-ima-evidence", "detail":"...", "algorithm":"sha256",
+                             "ima_entries_bound": 1234 } },
+    "quote": { "ok": true, "problems":[], "counters_tag":"<32 hex>", "tpm_firmware":"0x...",
                "qualified_signer": { "value":"<hex>", "expected":"<hex>", "matches":true, "enforced":true, "rule":"..." } },
     "checks": [ { "id":"TPM-1", "title":"...", "status":"pass|fail|warn|unknown|n/a", "basis":"...", "detail":"...",
                   "remediation":"...", "requirement":"EAC-2", "evidence":{...} }, ... ],
@@ -316,6 +318,16 @@ over a wrong or guessed nonce is refused; it does not become a signed `not_met`.
   "verifier_public_key": "<b64 raw Ed25519>",
   "signature_alg": "Ed25519(canonical-json)" }
 ```
+
+**What a result does not carry (on `dev`, [D-184](decisions.md#d-184), E-382).** No `quote.clock` (the TPM's clock and
+its reset and restart counters), no digest over PCR 0 to 9 in `boot.boot_seal` (`boot_aggregate`, `replayed_pcr0_9`,
+`tpm_pcr0_9`), and in `platform.ek_chain` no subject of the EK certificate or of a CA certificate that only the TPM
+supplied: they are the same for one PC at every verifier. The verifier still checks them; its audit record of the
+appraisal (`appraised` in `audit.jsonl`) keeps the clock and the whole seal. Results of verifiers up to 0.1.8 carry them.
+In place of the counters a result has `quote.counters_tag`, an HMAC with the verifier's secret key of the TPM's pseudonym
+and its reset and restart counters: the same in one verifier's results of one start, another after a TPM reset (a new
+start) or restart (a resume from sleep), and another at another verifier. A relying party that sees it change during a
+game session knows that the TPM was reset or restarted in between (threat model: S3-resume PCR reset).
 
 **Lifetime.** A result may be relied on until `expires_at`, 600 s after `issued_at`. A result without a valid
 `expires_at` (older TGOS verifiers did not set one), or with a lifetime of 0 or less or over 24 hours, is never current:
@@ -484,7 +496,8 @@ than 4 MiB is refused and not saved; `tgos status` reads no more than that (audi
 `/var/lib/tgos/attestation/latest.json` carries the unsigned agent annotations `agent_check`, `authenticated`, `boot_id`
 and `verifier_url`. `tgos status` and the dashboard re-verify the signature with their own pinned key and check the signed
 lifetime. They compare the result's boot with the running one: `tgos status` by the recorded `boot_id`, the dashboard
-preferably by the TPM reset counter in the signed quote. They never trust `agent_check` or `authenticated`.
+by the TPM reset counter in the signed quote where a result of a verifier up to 0.1.8 has one, else by `boot_id` too
+([D-184](decisions.md#d-184)). They never trust `agent_check` or `authenticated`.
 
 | Exit code | `tgos attest` | `tgos verify-result` |
 |---|---|---|
@@ -714,12 +727,16 @@ and the details name the word and the unit ([evidence/M5/0.1.7/runtime-checks.tx
   UUIDs (PCR 8's digest is the text's digest), IMA's critical data with device-mapper names and UUIDs, the MOK lists and
   PCR 7's certificates, and the EK certificate. Results show `LABEL=`, `/dev/disk/by-id/...` and `ifname=` values as
   they are.
-- **On `dev`, one AK per verifier ([D-182](decisions.md#d-182), E-380):** two verifiers' results name two AKs. They are
-  still not unlinkable: a result carries the TPM's clock and its reset and restart counters (`quote.clock`, which an AK
-  in the endorsement hierarchy does not hide), digests over PCR 0 to 9 (`boot.boot_seal`), the TPM's firmware version and
-  the kernel's line; verifiers that compare what they were sent also have the EK certificate, the PCR values and the
-  event digests, the MOK lists and the IMA list.
-- **Planned:** SRK-parented AKs so quote counters are obfuscated per key (this needs the SRK public area in the
+- **On `dev`, one AK per verifier ([D-182](decisions.md#d-182), E-380):** two verifiers' results name two AKs.
+- **On `dev`, no clock, counter, boot digest or EK subject in results ([D-184](decisions.md#d-184), E-382):** above, in
+  §5. Results are still not unlinkable. They show the TPM's maker, model and firmware version, the IMA entries the TPM
+  binds (a count that changes during a start), the words a user added to the kernel's line, and, where the checks show
+  them, the subjects of the user's own MOK certificates, unknown modules, processes, devices and device paths. The saved
+  file adds the unsigned `boot_id`, the same at every verifier during one start; a relying party should get the signed
+  result alone where it can. Verifiers that compare what they were sent also have the EK certificate, the quote with its
+  clock, the PCR values and the event digests, the MOK lists and the IMA list.
+- **Planned:** SRK-parented AKs so the quote's counters and firmware version are obfuscated per key (no longer in results
+  since E-382, but in the evidence that a verifier receives) (this needs the SRK public area in the
   evidence, so the verifier can check qualifiedSigner = H(H(TPM_RH_OWNER‖Name(SRK))‖Name(AK)), a formula confirmed on
   swtpm); see [threat-model.md §4.7](threat-model.md#47-privacy-a6).
 

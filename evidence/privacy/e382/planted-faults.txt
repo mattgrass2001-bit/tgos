@@ -5,6 +5,10 @@ CAUGHT: the restart counter signed  FAILED tests/test_result_linkers.py::test_no
 CAUGHT: the clock in hex (RL-3)  FAILED tests/test_result_linkers.py::test_no_value_that_differs_between_two_pcs_is_the_same_at_two_verifiers
 CAUGHT: the clock in seconds (RL-3)  FAILED tests/test_result_linkers.py::test_no_value_that_differs_between_two_pcs_is_the_same_at_two_verifiers
 CAUGHT: the clock in minutes in a check's detail (RL-3)  FAILED tests/test_result_linkers.py::test_no_value_that_differs_between_two_pcs_is_the_same_at_two_verifiers
+CAUGHT: the counters' tag without the verifier's key  FAILED tests/test_result_linkers.py::test_no_value_that_differs_between_two_pcs_is_the_same_at_two_verifiers
+CAUGHT: the counters' tag without the restart counter  FAILED tests/test_result_linkers.py::test_one_verifier_s_tag_of_the_counters_changes_with_a_tpm_reset_or_restart
+CAUGHT: the counters' tag without the reset counter  FAILED tests/test_result_linkers.py::test_one_verifier_s_tag_of_the_counters_changes_with_a_tpm_reset_or_restart
+CAUGHT: no counters' tag  FAILED tests/test_result_linkers.py::test_the_signed_result_carries_no_clock_and_no_counter
 CAUGHT: the whole seal signed  FAILED tests/test_result_linkers.py::test_no_value_that_differs_between_two_pcs_is_the_same_at_two_verifiers
 CAUGHT: boot_aggregate signed  FAILED tests/test_result_linkers.py::test_no_value_that_differs_between_two_pcs_is_the_same_at_two_verifiers
 CAUGHT: the replayed digest signed  FAILED tests/test_result_linkers.py::test_no_value_that_differs_between_two_pcs_is_the_same_at_two_verifiers
@@ -27,4 +31,4 @@ CAUGHT: P-04 takes a record that is not an appraisal  FAILED tests/test_result_l
 CAUGHT: P-04 prefers the older result's clock  FAILED tests/test_result_linkers.py::test_p04_takes_the_clock_from_the_verifier_s_audit_record_of_the_session
 CAUGHT: P-04 takes true for a clock  FAILED tests/test_result_linkers.py::test_p04_falls_back_to_an_older_verifier_s_result
 CAUGHT: P-04 without the older verifier's result  FAILED tests/test_result_linkers.py::test_p04_falls_back_to_an_older_verifier_s_result
-29/29 planted faults caught
+33/33 planted faults caught

@@ -71,6 +71,19 @@ class OtherTPM(QNTPM):
         return att, struct.pack(">HH", s.ALG_RSASSA, s.ALG_SHA256) + _tpm2b(sig)
 
 
+class CountingTPM(QNTPM):
+    """One simulated TPM whose quotes carry the counters set in `counters` (a reset or a restart between two quotes)."""
+    counters = (RESET, RESTART)
+
+    def quote(self, nonce, pcrs, selection=QUOTE_PCRS, key=None):
+        att, _ = super().quote(nonce, pcrs, selection, key)
+        mine = struct.pack(">QIIB", CLOCK, RESET, RESTART, 1)
+        assert att.count(mine) == 1
+        att = att.replace(mine, struct.pack(">QIIB", CLOCK, *self.counters, 1))
+        sig = (key or self.ak).sign(att, padding.PKCS1v15(), hashes.SHA256())
+        return att, struct.pack(">HH", s.ALG_RSASSA, s.ALG_SHA256) + _tpm2b(sig)
+
+
 def other_boot():
     """The genuine protected boot with another firmware setting in PCR 1 (a platform configuration flag), so the digests
     over PCR 0-9 differ; IMA's boot_aggregate and the TPM's PCRs follow."""
@@ -161,7 +174,7 @@ def test_the_two_pcs_really_differ_in_what_the_result_used_to_show(pcs):
 def test_the_signed_result_carries_no_clock_and_no_counter(pcs):
     for row in pcs:
         for _, res in row:
-            assert "clock" not in res["quote"], res["quote"]
+            assert "clock" not in res["quote"] and re.fullmatch(r"[0-9a-f]{32}", res["quote"]["counters_tag"]), res["quote"]
             text = json.dumps(res)
             for n in (CLOCK, OTHER_CLOCK):
                 assert not re.search(rf"(?<![0-9]){n}(?![0-9])", text), "the TPM's clock is in the signed result"
@@ -206,6 +219,35 @@ def test_the_build_wide_exceptions_are_all_seen(pcs):
     paths = [p for p, _ in leaves(pcs[0][0][1])]
     for r in BUILD_WIDE:
         assert any(r.search(p) for p in paths), r.pattern
+
+
+# --- a reset or restart of the TPM, as one relying party sees it ------------------------------------------------------
+def test_one_verifier_s_tag_of_the_counters_changes_with_a_tpm_reset_or_restart(tmp_path):
+    """quote.counters_tag: the same for two results of one start at one verifier, another after a TPM reset or a resume
+    (a relying party can watch for one during a game session, threat model: S3-resume PCR reset)."""
+    tpm = CountingTPM(tmp_path / "t")
+    log_bytes, ima_bytes, pcrs, body = seal.protected_boot()
+    v = verifier(tpm, tmp_path / "v")
+    tags = {}
+    for counters in ((RESET, RESTART), (RESET, RESTART), (RESET, RESTART + 1), (RESET + 1, 0)):
+        tpm.counters = counters
+        res = seal.appraise((tpm, v), "fc45-generic", log_bytes, pcrs, ima_bytes, runtime=seal.protected_runtime(body))
+        assert seal.state(res) == "met_on_virtual_tpm"
+        tag = res["quote"]["counters_tag"]
+        assert re.fullmatch(r"[0-9a-f]{32}", tag), tag
+        tags.setdefault(counters, set()).add(tag)
+    assert all(len(t) == 1 for t in tags.values()), tags                    # one start, one tag
+    assert len({next(iter(t)) for t in tags.values()}) == 3, tags           # a restart or a reset, another tag
+
+
+def test_two_verifiers_tags_of_one_tpm_differ_and_name_nothing_else(pcs):
+    (va, a), (vb, b) = pcs[0]
+    assert a["quote"]["counters_tag"] != b["quote"]["counters_tag"]
+    assert a["quote"]["counters_tag"] not in (a["subject"]["ek_pseudonym"], b["subject"]["ek_pseudonym"])
+    # the tag is the verifier's own: another verifier's key gives another tag for the same counters
+    clock = type("C", (), {"reset_count": RESET, "restart_count": RESTART})()
+    assert va.counters_tag(a["subject"]["ek_pseudonym"], clock) == a["quote"]["counters_tag"]
+    assert vb.counters_tag(a["subject"]["ek_pseudonym"], clock) != a["quote"]["counters_tag"]
 
 
 # --- the EK certificate's chain ------------------------------------------------------------------------------------------
