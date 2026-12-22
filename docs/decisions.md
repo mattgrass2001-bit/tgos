@@ -151,6 +151,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-130](#d-130) | From the initramfs until greenboot's check has passed, a kernel panic restarts the PC after 30 s instead of leaving it stopped, so GRUB's count of failed starts (D-135) goes on by itself; after a passed check the system's own setting comes back | accepted; UNIT, lab VM VIRTUAL (four panics restarted after 30 s, on `cb3eb86`) | 2026-12-16 |
 | [D-131](#d-131) | `tgos verify-result --require-min-release VERSION` lets a relying party refuse a PC whose kernel and initrd (K-10's match) only releases older than VERSION shipped, a rollback to a known kernel, without waiting for every verifier's list to withdraw them | accepted; UNIT | 2026-12-16 |
 | [D-132](#d-132) | The image build and `tools/bootfiles.py` take a kernel's config file only when it is byte for byte the config the kernel carries inside (`CONFIG_IKCONFIG=y`), so the options D-125 and D-126 judge are that kernel's | accepted; UNIT, and both published 0.1.8 images read (their kernel passes) | 2026-12-22 |
+| [D-133](#d-133) | A verifier report, shown and not counted, names every kernel module that a protected boot read for loading that is not a file of a TGOS release (IMA's list against a reference list per kernel build), with `ima_policy=critical_data` on the protected entry for `init_module()` | proposed; E-373 research, nothing built | 2026-12-22 |
 | [D-135](#d-135) | TGOS counts the next starts of the running version at every shutdown with nothing loaded, so that GRUB starts the previous version after four starts that stop before greenboot's check (a Protected Gaming Mode start that cannot check its files) | accepted; UNIT; a VM run pending | 2026-12-16 |
 | [D-145](#d-145) | On mains power TGOS keeps the PC's analog sound chip awake with a script that Bazzite's TuneD profiles include; no profile name of TGOS's own is saved in `/etc`, and HDMI chips are left out | accepted; UNIT, and the base's own TuneD on made-up chips | 2026-12-22 |
 | [D-146](#d-146) | A PlayStation controller's sound devices get a lower priority than every other one; they are not hidden or switched off | accepted; UNIT, and the base's own WirePlumber with made-up devices | 2026-12-22 |
@@ -4488,6 +4489,46 @@ Open decisions that only the project's owner can take are not recorded here unti
   in `boot-files.json` (K-10) pins the file itself.
 - **Evidence:** E-371, [tests/test_kernel_embedded_config.py](../tests/test_kernel_embedded_config.py),
   [record](../evidence/fixes/kernel-embedded-config/README.md).
+
+### D-133
+
+**A verifier report names every kernel module that a protected boot read for loading that is not one of a TGOS release's own (2026-12-22)**
+
+- **Status:** proposed. The feasibility note is E-373 ([research](../research/ima-module-attestation.md)); nothing is built
+  yet. On the four recorded TGOS boots (VIRTUAL lab VMs) the IMA list held only module reads, and each one matched a
+  module file of the published image with the same kernel, and none of the other kernel's (UNIT,
+  [record](../evidence/ima-modules/README.md)).
+- **Context:** EAC-1 asks that every loaded module be signed by a trusted key. K-2 shows the signature policy, and the
+  MOK list is shown, but no check says which modules ran: a module signed by an enrolled key, or an older module of the
+  same key with a known flaw, passes the policy (TGOS-IMA-1, WIN-17; rank 4 of the
+  [trust-gap list](anti-cheat-trust-gap.md)). Under Secure Boot the kernel's IMA architecture policy already records
+  every module file read for loading in PCR 10 (path and SHA-256 of the file as read), and the verifier binds that list
+  to the quote, but reads only its first entry, `boot_aggregate` ([D-007](#d-007)).
+- **Decision (proposed):**
+  1. A reference list per kernel build: the SHA-256 of every module file of each published TGOS image with that kernel,
+     and for compressed files also of the unpacked module (what an `init_module()` buffer carries). A tool makes it from
+     the registry, as `tools/bootfiles.py` makes the boot-file list; it lives in `data/reference/`, never in what the
+     judged system reports.
+  2. A verifier report, shown and not counted (as K-11, [D-121](#d-121)), judges the TPM-bound part of the IMA list on a
+     protected boot: each entry after `boot_aggregate` whose digest is not in the list is named with its path. It passes
+     only when every module read and every `init_module()` buffer is in the list, the measured command line carries
+     `ima_policy=critical_data` and no other `ima_policy` word that the verifier has not read, and no IMA policy was
+     loaded (`ima_policy_loaded`).
+  3. The protected entry gains `ima_policy=critical_data`, so `init_module()` buffers are recorded too. An image change
+     (release thread), which changes the measured command line; its own record when it is made.
+- **Why:** the list already exists on every TGOS protected boot, and a digest names the module's exact bytes, which a
+  signature does not. Being shown first keeps a missed case from turning a good PC's verdict into `not_met`.
+- **Rejected alternatives:**
+  1. Blocking `init_module()` instead of measuring it: LoadPin would, but the kernel is built without it; IPE could, but
+     its policy must be signed by a key in the secondary or platform keyring, which TGOS does not hold.
+  2. The `ima-modsig` template with a signature check: it proves who signed a module, not which module, and it changes
+     the template the seal reads.
+  3. A module list inside the image: the system being judged cannot vouch for itself.
+- **Consequences:** a new kernel in the base needs a new list (about 340 KB of digests for 0.1.8's two images), made
+  before the release build like the boot-file entries. What the report cannot see: modules loaded before IMA starts (a
+  `request_module()` between the initramfs unpacking and IMA's late start; whether TGOS's kernel does that is not known
+  **[UNTESTED]**), loads after the quote, and whether an entry was loaded or refused.
+- **Evidence:** E-373, [research](../research/ima-module-attestation.md), [record](../evidence/ima-modules/README.md).
 
 ### D-145
 
