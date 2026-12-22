@@ -50,14 +50,14 @@ fs-verity).
 - A second update was loaded. The path unit's run marked it, 40 seconds after the update was ready, and its **first** start was pinned.
 - The program was not started during the shutdown before that start, and SELinux refused nothing about the mark.
 
+**On the published developer build** `6525fdd9`, the first one with the fix, the same 13 checks passed ([output](vm/with-the-fix-published-build.txt)).
+
 Two cases that had lost a good update before were run again with the fix. An update that is loaded and waits through three sleeps now starts
 ([before](../../update-recovery-edges/out/vm/sleep-with-a-loaded-update-before.txt), [now](../../update-recovery-edges/out/vm/sleep-with-a-loaded-update.txt)), and so does the first update after a
-month without the internet ([output](../../update-recovery-edges/out/vm/a-month-without-the-internet.txt); `tgos status` fails there for K-10 only, because the lab had not named the branch's
-initramfs in the image's own list, as a build does). An update that never starts, with power cuts at random moments of its starts and of the way back, still ends in the version before, five rounds of five
+month without the internet ([output](../../update-recovery-edges/out/vm/a-month-without-the-internet.txt)). An update that never starts, with power cuts at random moments of its starts and of the way back, still ends in the version before, five rounds of five
 ([output](../../update-recovery-edges/out/vm/cuts-with-a-broken-update.txt)).
 
 ## Not shown
 
 - A PC (PHYSICAL).
-- The build that the project publishes: the VM ran the newest developer build with this branch's files over it (`lab/github/this-checkout.sh`).
 - ext4: the lab's PC has btrfs.

@@ -1,55 +1,131 @@
-full-disk: cases 2.2, 5.8. VIRTUAL. 2026-12-22 12:39:49Z, seed 1797942011, 4ae2765ab832cc3ee47f91d04720da6f08d91f9e
-+++ ok: /var is full but for 733741056 bytes
+full-disk: cases 2.2, 5.8. VIRTUAL. 2026-12-22 15:01:55Z, seed 1797950586, cc68c9c67ab2109f049d427c0ac4ae961edfca9f
++++ ok: /var is full but for 733638656 bytes
 uupd.service: Job for uupd.service failed because the control process exited with error code.
 See "systemctl status uupd.service" and "journalctl -xeu uupd.service" for details.
 exit 1
 +++ ok: the update "big" is not loaded (*older | 0.1.8)
 +++ ok: with 700 MB free: no service is started again and again
-+++ ok: with 700 MB free (boot menu: *older | 0.1.8; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:03ced8e292638ca8b17e5d9e43fc8c191670bb8815c17a5eda4f8d90c381a3f1 greenboot_next_deployment_id=sha256:03ced8e292638ca8b17e5d9e43fc8c191670bb8815c17a5eda4f8d90c381a3f1 boot_counter=4)
++++ ok: with 700 MB free (boot menu: *older | 0.1.8; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:3fda2674cdf73b8a93620e0011398004235381082dde093feeed634c56b99ed8 greenboot_next_deployment_id=sha256:3fda2674cdf73b8a93620e0011398004235381082dde093feeed634c56b99ed8 boot_counter=4)
 +++ ok: tgos status: exit 3
-+++ ok: /var is full but for 52191232 bytes
++++ ok: /var is full but for 52269056 bytes
 uupd.service: Job for uupd.service failed because the control process exited with error code.
 See "systemctl status uupd.service" and "journalctl -xeu uupd.service" for details.
 exit 1
 +++ ok: the update "big" is not loaded (*older | 0.1.8)
 +++ ok: with 50 MB free: no service is started again and again
-+++ ok: with 50 MB free (boot menu: *older | 0.1.8; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:03ced8e292638ca8b17e5d9e43fc8c191670bb8815c17a5eda4f8d90c381a3f1 greenboot_next_deployment_id=sha256:03ced8e292638ca8b17e5d9e43fc8c191670bb8815c17a5eda4f8d90c381a3f1 boot_counter=4)
++++ ok: with 50 MB free (boot menu: *older | 0.1.8; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:3fda2674cdf73b8a93620e0011398004235381082dde093feeed634c56b99ed8 greenboot_next_deployment_id=sha256:3fda2674cdf73b8a93620e0011398004235381082dde093feeed634c56b99ed8 boot_counter=4)
 +++ ok: tgos status: exit 3
-+++ ok: /var is full but for 12288 bytes
++++ ok: /var is full but for 8192 bytes
 uupd.service: Job for uupd.service failed because the control process exited with error code.
 See "systemctl status uupd.service" and "journalctl -xeu uupd.service" for details.
 exit 1
 +++ ok: the update "big" is not loaded (*older | 0.1.8)
-+++ FAILED: a file of one line has no room in this start: 4096
++++ ok: a file of one line had no room when greenboot's check began: Journal file /var/log/journal/448b618ddc174be294cae789bf53173b/system@00000000000000000000000000000000-0000000000000000-0000000000000000.journal corrupted, ignoring file.
+/etc/tgos-lab-full.sh: line 2: echo: write error: No space left on device
+Finished tgos-lab-full.service.
+Starting tgos-lab-full.service...
+dd: error writing 'standard output': No space left on device
+no room for one line
+tgos-lab-full.service: Deactivated successfully.
 +++ ok: with 0 MB free: no service is started again and again
-+++ ok: with 0 MB free (boot menu: *older | 0.1.8; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:03ced8e292638ca8b17e5d9e43fc8c191670bb8815c17a5eda4f8d90c381a3f1 greenboot_next_deployment_id=sha256:03ced8e292638ca8b17e5d9e43fc8c191670bb8815c17a5eda4f8d90c381a3f1 boot_counter=4)
+with 0 MB free: failed units: bootc-update-ca-trust.service bootc-update-crypto-policies.service systemd-random-seed.service systemd-update-utmp.service
+Journal file /var/log/journal/448b618ddc174be294cae789bf53173b/system@00000000000000000000000000000000-0000000000000000-0000000000000000.journal corrupted, ignoring file.
+[    9.811428] systemd[1]: Starting bootc-update-ca-trust.service - Regenerate CA certificate trust store...
+[   12.106145] update-ca-trust[1207]: p11-kit: couldn't write to file: /etc/pki/ca-trust/extracted/openssl/ca-bundle.trust.crt.ovUDTv: Unknown error 28
+[   12.110806] systemd[1]: bootc-update-ca-trust.service: Main process exited, code=exited, status=1/FAILURE
+[   12.111253] systemd[1]: bootc-update-ca-trust.service: Failed with result 'exit-code'.
+[   12.111866] systemd[1]: Failed to start bootc-update-ca-trust.service - Regenerate CA certificate trust store.
+Journal file /var/log/journal/448b618ddc174be294cae789bf53173b/system@00000000000000000000000000000000-0000000000000000-0000000000000000.journal corrupted, ignoring file.
+[    9.827115] systemd[1]: Starting bootc-update-crypto-policies.service - Regenerate crypto-policies backend configuration...
+[   10.907248] bash[886]: Error setting the current policy configuration
+[   10.942689] bash[886]: Error updating current policy marker
+[   11.112897] bash[886]: Error updating current policy dump
+[   11.272487] bash[886]: Setting system policy to DEFAULT
+[   11.272487] bash[886]: Note: System-wide crypto policies are applied on application start-up.
+[   11.272487] bash[886]: It is recommended to restart the system for the change of policies
+[   11.272487] bash[886]: to fully take place.
+[   11.305722] systemd[1]: bootc-update-crypto-policies.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+[   11.307412] systemd[1]: bootc-update-crypto-policies.service: Failed with result 'exit-code'.
+[   11.308221] systemd[1]: Failed to start bootc-update-crypto-policies.service - Regenerate crypto-policies backend configuration.
+Journal file /var/log/journal/448b618ddc174be294cae789bf53173b/system@00000000000000000000000000000000-0000000000000000-0000000000000000.journal corrupted, ignoring file.
+[    8.832565] systemd[1]: Starting systemd-random-seed.service - Load/Save OS Random Seed...
+[    9.023813] systemd-random-seed[831]: Failed to write new random seed file: No space left on device
+[    9.025804] systemd[1]: systemd-random-seed.service: Main process exited, code=exited, status=1/FAILURE
+[    9.026233] systemd[1]: systemd-random-seed.service: Failed with result 'exit-code'.
+[    9.027578] systemd[1]: Failed to start systemd-random-seed.service - Load/Save OS Random Seed.
+Journal file /var/log/journal/448b618ddc174be294cae789bf53173b/system@00000000000000000000000000000000-0000000000000000-0000000000000000.journal corrupted, ignoring file.
+[   10.807431] systemd[1]: Starting systemd-update-utmp.service - Record System Boot/Shutdown in UTMP...
+[   11.178224] systemd-update-utmp[1007]: Failed to write utmp record: No space left on device
+[   11.180482] systemd[1]: systemd-update-utmp.service: Main process exited, code=exited, status=1/FAILURE
+[   11.180770] systemd[1]: systemd-update-utmp.service: Failed with result 'exit-code'.
+[   11.181205] systemd[1]: Failed to start systemd-update-utmp.service - Record System Boot/Shutdown in UTMP.
+Journal file /var/log/journal/448b618ddc174be294cae789bf53173b/system@00000000000000000000000000000000-0000000000000000-0000000000000000.journal corrupted, ignoring file.
+[    7.920834] kernel: zram: Added device: zram0
+[    7.920951] systemd[1]: Created slice system-systemd\x2dzram\x2dsetup.slice - Slice /system/systemd-zram-setup.
+[    7.921124] systemd[1]: Expecting device dev-zram0.device - /dev/zram0...
+[    7.921889] systemd[1]: Listening on systemd-udevd-varlink.socket - udev Varlink Socket.
+[    7.922083] systemd[1]: modprobe@configfs.service - Load Kernel Module configfs skipped, unmet condition check ConditionKernelModuleLoaded=!configfs
+[    7.922119] systemd[1]: modprobe@drm.service - Load Kernel Module drm skipped, unmet condition check ConditionKernelModuleLoaded=!drm
+[    7.922135] systemd[1]: modprobe@efi_pstore.service - Load Kernel Module efi_pstore skipped, unmet condition check ConditionKernelModuleLoaded=!efi_pstore
+[    7.922149] systemd[1]: modprobe@fuse.service - Load Kernel Module fuse skipped, unmet condition check ConditionKernelModuleLoaded=!fuse
+[    7.922506] systemd[1]: Starting systemd-udev-load-credentials.service - Load udev Rules from Credentials...
+[    7.922521] systemd[1]: Starting systemd-udev-trigger.service - Coldplug All udev Devices...
+[    7.922814] systemd[1]: Finished systemd-udev-load-credentials.service - Load udev Rules from Credentials.
+[    7.922830] kernel: audit: type=1130 audit(1797951985.880:8): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-udev-load-credentials comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    7.917516] audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-udev-load-credentials comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    8.182560] systemd[1]: Finished systemd-udev-trigger.service - Coldplug All udev Devices.
+[    8.181517] audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-udev-trigger comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    8.183385] kernel: audit: type=1130 audit(1797951986.144:13): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-udev-trigger comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    8.253889] systemd[1]: modprobe@overlay.service - Load Kernel Module overlay skipped, unmet condition check ConditionKernelModuleLoaded=!overlay
+[    8.256792] systemd[1]: Starting modprobe@tun.service - Load Kernel Module tun...
+[    8.294900] systemd[1]: modprobe@tun.service: Deactivated successfully.
+[    8.295664] systemd[1]: Finished modprobe@tun.service - Load Kernel Module tun.
+[    8.294517] audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=modprobe@tun comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    8.294517] audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=modprobe@tun comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    8.659676] systemd[1]: Starting systemd-udevd.service - Rule-based Manager for Device Events and Files...
+[    8.736718] systemd-udevd[823]: Using default interface naming scheme 'v261'.
+[    9.215102] systemd[1]: Started systemd-udevd.service - Rule-based Manager for Device Events and Files.
+[    9.214517] audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-udevd comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    9.252772] systemd[1]: Found device dev-zram0.device - /dev/zram0.
+[    9.263566] systemd[1]: Starting systemd-zram-setup@zram0.service - Create swap on /dev/zram0...
+[    9.272734] systemd[1]: modprobe@configfs.service - Load Kernel Module configfs skipped, unmet condition check ConditionKernelModuleLoaded=!configfs
+[    9.281147] kernel: zram0: detected capacity change from 0 to 6029312
+[    9.294798] systemd-makefs[857]: Formatting /dev/zram0 as swap
+[    9.300246] systemd[1]: modprobe@fuse.service - Load Kernel Module fuse skipped, unmet condition check ConditionKernelModuleLoaded=!fuse
+[    9.310199] systemd-makefs[857]: /dev/zram0 successfully formatted as swap (label "zram0", uuid d5a6049e-ae34-456c-92b4-8c94a5f8a316)
+[    9.313637] systemd[1]: Finished systemd-zram-setup@zram0.service - Create swap on /dev/zram0.
+[    9.312516] audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-zram-setup@zram0 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    9.322229] systemd[1]: Activating swap dev-zram0.swap - Compressed Swap on /dev/zram0...
+[    9.370082] kernel: Adding 3014652k swap on /dev/zram0.  Priority:100 extents:1 across:3014652k SSDsc
+[    9.371574] systemd[1]: Activated swap dev-zram0.swap - Compressed Swap on /dev/zram0.
+[    9.801164] (udev-worker)[859]: sr0: Process '/usr/sbin/pktsetup -i -d 11:0' failed with exit code 1.
+[   13.702170] (udev-worker)[845]: event2: Process '/bin/input-remapper-control --command autoload --device /dev/input/event2' failed with exit code 1.
++++ ok: with 0 MB free (boot menu: *older | 0.1.8; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:3fda2674cdf73b8a93620e0011398004235381082dde093feeed634c56b99ed8 greenboot_next_deployment_id=sha256:3fda2674cdf73b8a93620e0011398004235381082dde093feeed634c56b99ed8 boot_counter=4)
 +++ ok: tgos status: exit 3
 +++ ok: greenboot's line for the login is in memory: Enforcing
-lrwxrwxrwx. 1 root root system_u:object_r:etc_t:s0 23 Dec 22 12:38 /etc/motd.d/boot-status -> /run/motd.d/boot-status
--rw-r--r--. 1 root root system_u:object_r:motd_var_run_t:s0 47 Dec 22 12:43 /etc/motd.d/boot-status
+lrwxrwxrwx. 1 root root system_u:object_r:etc_t:s0 23 Dec 22 15:00 /etc/motd.d/boot-status -> /run/motd.d/boot-status
+-rw-r--r--. 1 root root system_u:object_r:motd_var_run_t:s0 47 Dec 22 15:06 /etc/motd.d/boot-status
 Greenboot healthcheck passed - status is GREEN.
 +++ ok: SELinux refused neither the link nor the line; what it refused in this start:
-AVC avc:  denied  { getattr } for  pid=2040 comm="bootupctl" path="/sysroot/.bootc-aleph.json" dev="vda3" ino=1103894 scontext=system_u:system_r:bootupd_t:s0 tcontext=system_u:object_r:unlabeled_t:s0 tclass=file permissive=1
-AVC avc:  denied  { mac_admin } for  pid=2325 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
-AVC avc:  denied  { mac_admin } for  pid=2328 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
-AVC avc:  denied  { mac_admin } for  pid=2344 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
-AVC avc:  denied  { mac_admin } for  pid=2345 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
-AVC avc:  denied  { mac_admin } for  pid=2352 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
-AVC avc:  denied  { mac_admin } for  pid=2353 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
-AVC avc:  denied  { mac_admin } for  pid=2412 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
-AVC avc:  denied  { mac_admin } for  pid=2413 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
-AVC avc:  denied  { mac_admin } for  pid=2464 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
-AVC avc:  denied  { mac_admin } for  pid=2467 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
-AVC avc:  denied  { open } for  pid=2040 comm="bootupctl" path="/sysroot/.bootc-aleph.json" dev="vda3" ino=1103894 scontext=system_u:system_r:bootupd_t:s0 tcontext=system_u:object_r:unlabeled_t:s0 tclass=file permissive=1
-AVC avc:  denied  { read } for  pid=2040 comm="bootupctl" name=".bootc-aleph.json" dev="vda3" ino=1103894 scontext=system_u:system_r:bootupd_t:s0 tcontext=system_u:object_r:unlabeled_t:s0 tclass=file permissive=1
+Journal file /var/log/journal/448b618ddc174be294cae789bf53173b/system@00000000000000000000000000000000-0000000000000000-0000000000000000.journal corrupted, ignoring file.
+AVC avc:  denied  { mac_admin } for  pid=1563 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1564 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1581 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1594 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1609 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1612 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1687 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1689 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1743 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1745 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
 uupd.service: exit 0
 +++ ok: the update "big" is loaded (+big | *older | 0.1.8)
-+++ ok: every file of every version is whole: fsck objects (237728/240751) 98%
-fsck objects (239040/240751) 99%
-fsck objects (240502/240751) 99%
-fsck objects (240751/240751) 100%
++++ ok: every file of every version is whole: fsck objects (237580/240759) 98%
+fsck objects (239123/240759) 99%
+fsck objects (240124/240759) 99%
+fsck objects (240759/240759) 100%
 object fsck of 262 commits completed successfully - no errors found.
 fsck exit 0
 +++ ok: with room again the update arrives: no service is started again and again
-+++ ok: with room again the update arrives (boot menu: *big | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:ac57c3fc3adee2fde10b4388c22bb4330a7a6fc543e4844bd6ff2afb64fe389d greenboot_next_deployment_id=sha256:ac57c3fc3adee2fde10b4388c22bb4330a7a6fc543e4844bd6ff2afb64fe389d boot_counter=4)
-RESULT: FAIL (21 checks passed, 1 failed)
++++ ok: with room again the update arrives (boot menu: *big | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:3e865b9c815c481e8e2b78315994dc38ebe435a38ac53dfe7ee8dfa97e6377e0 greenboot_next_deployment_id=sha256:3e865b9c815c481e8e2b78315994dc38ebe435a38ac53dfe7ee8dfa97e6377e0 boot_counter=4)
+RESULT: PASS (22 checks passed, 0 failed)

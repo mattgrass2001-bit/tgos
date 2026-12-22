@@ -1,0 +1,23 @@
+two-identical-computers: cases 11.3. VIRTUAL. 2026-12-22 15:17:23Z, seed 1797950586, cc68c9c67ab2109f049d427c0ac4ae961edfca9f
++++ ok: tgos-dev: tgos attest: exit 1, failing: ['K-10']
++++ ok: both have the same machine id, as copies do
++++ ok: the copy does not take the saved result for its own (current: False)
++++ ok: tgos-dev: no service is started again and again
++++ ok: tgos-dev (boot menu: *older | 0.1.8; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:3fda2674cdf73b8a93620e0011398004235381082dde093feeed634c56b99ed8 greenboot_next_deployment_id=sha256:3fda2674cdf73b8a93620e0011398004235381082dde093feeed634c56b99ed8 boot_counter=4)
++++ ok: tgos-twin: no service is started again and again
++++ ok: tgos-twin (boot menu: *older | 0.1.8; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:3fda2674cdf73b8a93620e0011398004235381082dde093feeed634c56b99ed8 greenboot_next_deployment_id=sha256:3fda2674cdf73b8a93620e0011398004235381082dde093feeed634c56b99ed8 boot_counter=4)
++++ ok: tgos-twin: tgos attest: exit 1, failing: ['K-10']
++++ ok: tgos-dev: tgos attest: exit 1, failing: ['K-10']
++++ ok: for the verifier they are two PCs
++++ ok: and the original is still the one it was
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | 0.1.8)
++++ ok: tgos-dev has the update: no service is started again and again
++++ ok: tgos-dev has the update (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:eebef52d4b332ce269d78f4f5b458694a6f1377331284f2a5deaa46d94a76e9f greenboot_next_deployment_id=sha256:eebef52d4b332ce269d78f4f5b458694a6f1377331284f2a5deaa46d94a76e9f boot_counter=4)
++++ ok: tgos-dev: tgos attest: exit 1, failing: ['K-10']
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | 0.1.8)
++++ ok: tgos-twin has the update: no service is started again and again
++++ ok: tgos-twin has the update (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:eebef52d4b332ce269d78f4f5b458694a6f1377331284f2a5deaa46d94a76e9f greenboot_next_deployment_id=sha256:eebef52d4b332ce269d78f4f5b458694a6f1377331284f2a5deaa46d94a76e9f boot_counter=4)
++++ ok: tgos-twin: tgos attest: exit 1, failing: ['K-10']
+RESULT: PASS (19 checks passed, 0 failed)
