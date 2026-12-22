@@ -18,6 +18,8 @@
 #                                          "sweep DIGEST intel|amd I N": part I of N of the kernel's parameter sweep (D-127) for the kernel of the Bazzite base
 #                                          with that sha256 digest; there is no TGOS PC then, and the result is in the log, packed
 #                                          "compare-bases VERSION": the Bazzite bases of that version against those of this checkout (lab/compare-bases/), packed in the log too
+#                                          "memory SCENARIO.SETTING...": a small VM with the base's kernel that runs out of memory while a game's stand-in plays
+#                                          (bench/memshort/run.py); no TGOS PC either
 #   lab/github/run.sh part KEPT KIND HOURS ALL_HOURS [MINUTES]    one part of a run that is longer than a job may be (.github/workflows/lab-long.yml). KIND: "pc", a PC
 #                                          that is not restarted (lab/long-run.py), or "prompt", the disk's password prompt that nobody answers. What the next part
 #                                          needs is left in the folder KEPT: kept.tar, and from the first part of "pc" base.tar.zst, the disk as installed
@@ -160,6 +162,7 @@ ready() {
     installs-*) installer "${2#installs-}" ;;
     on-*) pc "${2#on-}" ;;
     keys) pc "$1" keys ;;
+    memory) step "the base's kernel"; apt-get install -y -qq --no-install-recommends busybox-static gcc libc6-dev >/dev/null; python3 -I "$REPO/tools/unpack-base.py" "$W/base" | tail -1 ;;
     sweep | compare-bases) ;;      # no TGOS PC: a kernel from the base image and a VM of its own for each word, or files only
     *) pc "$1" ;;
   esac
@@ -208,6 +211,12 @@ cases() {
   if [[ $1 == keys ]]; then
     shift; step "changes of keys: $*"
     python3 "$REPO/lab/key-cases.py" run "$STORE" "$@"
+    return
+  fi
+  if [[ $1 == memory ]]; then
+    shift; step "a memory shortage: $*"
+    python3 "$REPO/bench/memshort/run.py" --kernel "$W"/base/usr/lib/modules/*/ --out "$W/memory" "$@"
+    tail -v -n +1 "$W"/memory/*.txt | grep -vE '^(events|workingset)' | cut -c1-1500
     return
   fi
   [[ $1 != on-* ]] || shift
