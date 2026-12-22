@@ -116,7 +116,8 @@ def test_nothing_is_written_that_could_not_be_read_again(tmp_path):
     assert not (tmp_path / "x").exists()
 
 
-@pytest.mark.parametrize("when", ["9999-12-31T23:59:59Z", "0001-01-01T00:00:00Z", "2019-12-31T23:59:59Z", "2026-02-30T00:00:00Z", P.utc(time.time() + 3 * 86400)])
+@pytest.mark.parametrize("when", ["9999-12-31T23:59:59Z", "0001-01-01T00:00:00Z", "2019-12-31T23:59:59Z", "2026-02-30T00:00:00Z",
+                                  pytest.param(P.utc(time.time() + 3 * 86400), id="in three days")])      # a name with the time in it differs between pytest's processes
 def test_a_date_that_cannot_be_is_no_report_and_stops_nothing(tmp_path, when):
     """One file with the year 9999 kept the whole dashboard from opening (a finding of the review)."""
     write(tmp_path, one().to_json() | {"time": when}, name=one().id)
