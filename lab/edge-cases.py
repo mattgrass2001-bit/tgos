@@ -2181,11 +2181,12 @@ def systemds_services_for_containers(v: Edge):
     before = v.out(asleep).split()
     seen = doors()
     v.r.check(seen == dict.fromkeys(FOR_ROOT, "EACCES"), f"a program without root reaches none of the {len(FOR_ROOT)} sockets: {seen}")
+    after = v.out(asleep).split()
+    v.r.check(before == after == ["inactive"] * 4, f"and its tries started nothing: {before}, then {after}")
     for name in FOR_ROOT_ON_THE_BUS:
         code, said = call(name)
         v.r.check(code != 0 and "denied" in said.lower(), f"nor {name} on the system bus: {said[-300:]}")
-    after = v.out(asleep).split()
-    v.r.check(before == after == ["inactive"] * 4, f"and its tries started nothing: {before}, then {after}")
+    v.r.say(f"the bus starts a service that is asleep before it refuses the call; the service never sees it. Now: {v.out(asleep).split()}")
     read = {line.split()[0] for line in (REPO / "image/build/open-sockets.txt").read_text().splitlines() if line.strip() and not line.startswith("#")}
     now = open_sockets(v.out("systemctl show '*.socket' -p Id -p ActiveState -p SocketMode -p Listen"))
     unread = now - read - {"sshd-vsock.socket"}                                         # (a virtual machine's door for its host, which can do all it likes there)

@@ -46,7 +46,8 @@ Not shown: libvirt and virt-manager with these files; the Nvidia edition's socke
 
 ## What stays open
 
-- Sockets that a service makes for itself when it runs. Neither the build nor the VM case looks for them. `systemd-machined` makes two while it runs (`/run/systemd/userdb/io.systemd.Machine` and `/run/systemd/resolve.hook/io.systemd.Machine`, by its source), for looking up the accounts and the addresses of machines.
+- Sockets that a service makes for itself when it runs. Neither the build nor the VM case looks for them. `systemd-machined` makes two while it runs (`/run/systemd/userdb/io.systemd.Machine` and `/run/systemd/resolve.hook/io.systemd.Machine`, by its source), for looking up the accounts and the addresses of machines. They answer every program, with less than its other doors: no one can add or change a machine there. Taking the two away from programs was not tried, because every look-up of an account goes through that folder.
+- A program without root can still get the four services started, by a call on the bus that is then refused: the bus wakes a service before it looks at its rules. The first run in a VM showed it for `systemd-machined`. The refused call does not reach the service.
 - A socket of a group counts as closed, but for the groups `wheel` and `users`. Whoever puts their account into another group (`docker`, for example) opens its sockets to all their programs.
 - Inside a virtual machine systemd opens one more door to `sshd`, for the machine's host (`sshd-vsock.socket`).
 - `systemd-logind`, `-hostnamed`, `-resolved`, `-userdbd`, `-journald`, `-oomd` and `-creds` answer programs, because the desktop needs them. `systemd-oomd` had a flaw of this kind too in 2026 ([CVE-2026-15059](https://security-tracker.debian.org/tracker/CVE-2026-15059), repaired in 261).
