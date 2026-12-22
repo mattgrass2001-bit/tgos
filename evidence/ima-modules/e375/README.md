@@ -53,5 +53,6 @@ read for these names before it is committed here; the scan in CLAUDE.md rule 4 d
 ## Not shown
 
 - A start with the word: that entry 1 is `kernel_version` on 7.3.6 with the distribution's patches, which records SELinux
-  and device-mapper write on a TGOS start, and K-12's `pass` on a real list. Lab case G (release thread) covers it.
+  and device-mapper write on a TGOS start, and K-12's `pass` on a real list. *Later:* lab case G showed entry 1, SELinux's records and K-12's `pass` in a lab VM
+  (VIRTUAL, [records](../vm/README.md)); device-mapper's record was not shown, since the VM had no such volume.
 - Whether the base's own files remove or change the word (`image/build/rollback-check.py` judges that in the image build).
