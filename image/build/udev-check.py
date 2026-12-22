@@ -2,13 +2,13 @@
 """Stop the build if a udev rule of the base gives input devices or a maker of disks away, or runs a program as root for a device that any program can make up.
 
 A program that may open /dev/uhid or /dev/uinput can type, aim and click as if a keyboard or a mouse did it, under any name. One that may read other devices can log what is typed.
-One that may open /dev/vhba_ctl or /dev/loop-control shows the kernel a disk with contents of its own choice (KI-263).
+One that may open a loop device or one of the makers of DISKS below shows the kernel a disk with contents of its own choice (KI-263).
 The base of 0.1.8 brought a rule that gave /dev/uhid to every user, for one racing wheel (TGOS replaces that file, 71-logi-ffb-uhid.rules). So a person has to read
 
   * a rule (or a line in tmpfiles.d) that lets everybody read or write a device that makes input or hands it out, gives it to a user or a group other than root, or runs a
     program as root or starts a unit for it: such a program can do the same (chown, install ...), and this check cannot read it;
   * a rule that gives such a device to the person at the screen ("uaccess") or to any session that asks for it ("xaccess-..."), and so to every program there, if it makes whole HID
-    devices (PRIVATE), or if the rule is about every device of a kind on which typing can be read (TYPING), not only certain products. A property that an earlier rule or the
+    devices or disks (PRIVATE), or if the rule is about every device of a kind on which typing can be read (TYPING) or every loop device, not only certain products. A property that an earlier rule or the
     hardware database gives to every device of a kind names no products. /dev/uinput may belong to the person at the screen: Steam Input needs it, as in every Bazzite;
   * a rule that runs a program as root, or starts a unit, for an input device that a program can make with /dev/uinput. Such a program chooses the device's name and numbers.
     (Rules about HID devices, such as the one that changes a Logitech wheel's driver, are not looked at: no program can make those up as long as /dev/uhid belongs to root.)
@@ -81,7 +81,10 @@ def numbered(name):
 
 
 # They make whole HID devices, the Bluetooth adapter to which such a device would be connected, or whole disks
-PRIVATE = ("/dev/uhid", "/dev/vhci", "/dev/vhba_ctl", "/dev/loop-control")
+# (/dev/ublk-control makes disks that belong to who asked; /dev/nbd* and /dev/mapper/control ask for CAP_SYS_ADMIN, whoever may open them. Read in Linux 7.3.9)
+DISKS = ("/dev/vhba_ctl", "/dev/loop-control", "/dev/ublk-control", "/dev/zloop-control", "/dev/nvme-fabrics", "/dev/vduse/control")
+PRIVATE = ("/dev/uhid", "/dev/vhci", *DISKS)
+LOOP = "/dev/loop*"                                             # who may write to one puts a file of their own behind it; a program that root runs for one reads the disk
 TYPING = ("/dev/hidraw*", "/dev/usb/hiddev*", "/dev/usbmon*", "/dev/input/event*")
 # The attributes that name a product or its maker, and the properties that every keyboard has. A rule that asks for nothing but other attributes and these properties is about every
 # device of a kind.
@@ -93,8 +96,10 @@ UNUSUAL = ("0000", "ffff", "1a2b", "e5c7")
 BUSES, HID_MAKERS = ("0003", "0005", "0006", "0018", "001F"), ("1A2B:3C4D.0001", "E5C7:9F80.0002")       # a HID device's name: bus, maker, product, number
 COMMON = ("ACTION", "DEV*", "DRIVER", "SUBSYSTEM", "MAJOR", "MINOR", "TAGS", "*SEAT", "ID_BUS", "ID_TYPE", "ID_PATH*", "ID_INPUT", "ID_INPUT_KEY*", "ID_INTEGRATION",
           "ID_USB_DRIVER", "ID_USB_INTERFACE*", "ID_USB_TYPE")
-NODES = [Device("/dev/uhid", ["uhid"], "misc", "", []), Device("/dev/vhci", ["vhci"], "misc", "", []), Device("/dev/vhba_ctl", ["vhba_ctl"], "misc", "", []),
-         Device("/dev/loop-control", ["loop-control"], "misc", "", []), Device("/dev/uinput", ["uinput"], "misc", "", []),
+NODES = [Device("/dev/uhid", ["uhid"], "misc", "", []), Device("/dev/vhci", ["vhci"], "misc", "", []), Device("/dev/uinput", ["uinput"], "misc", "", []),
+         *(Device(f"/dev/{n}", [n], "misc", "", []) for n in ("vhba_ctl", "loop-control", "ublk-control", "zloop-control", "nvme-fabrics")),
+         Device("/dev/vduse/control", ["control"], "vduse", "vduse/", []),
+         Device(LOOP, numbered("loop"), "block", "", [], ("size", "ro", "removable", "partition", "diskseq", "loop/backing_file", "loop/autoclear", "loop/partscan"), ["DISKSEQ"]),
          Device("/dev/hidraw*", numbered("hidraw"), "hidraw", ""), Device("/dev/usb/hiddev*", numbered("hiddev"), "usbmisc", "usb/"),
          Device("/dev/usbmon*", numbered("usbmon"), "usbmon", ""), Device("/dev/input/event*", numbered("event"), "input", "input/"),
          Device("/dev/input/js*", numbered("js"), "input", "input/"), Device("/dev/input/mouse*", [*numbered("mouse"), "mice"], "input", "input/")]
@@ -213,8 +218,8 @@ def asks(token, dev: Device, env: set[str]) -> int:
         return answer(dev.names, op, nocase, value)
     if key == "SUBSYSTEM":
         return answer([dev.subsystem], op, nocase, value)
-    if key == "ENV" and attr == "DEVTYPE" and attr not in env:                                                # none of these kinds of devices has one
-        return answer([""], op, nocase, value)
+    if key == "ENV" and attr == "DEVTYPE" and attr not in env:                                                # of these kinds of devices only disks have one
+        return answer(["disk", "partition"] if dev.subsystem == "block" else [""], op, nocase, value)
     if key == "ENV" and attr in ("DEVNAME", "SUBSYSTEM") and not any(fnmatch(e, attr) for e in env):
         # the kernel's, for real hardware too (a rule cannot rename a node), as long as no import can have given the property another value (second prover, F3)
         return answer((dev.nodes or [""]) if attr == "DEVNAME" else [dev.subsystem], op, nocase, value)
@@ -366,7 +371,7 @@ def for_device(all_rules, dev: Device, hwdb: set[str], wide: set[str] = frozense
 def gives_away(dev: Device, tokens, every: bool) -> bool:
     """Does the rule give such a device to anybody but root, or may it? A program that root runs for the device may (chown, chgrp, install ...), so every such program counts,
     and so does every owner and group but root. (Before, only chmod and setfacl in a program counted, and owner and group not at all. Prover of 0.1.8, F1.)"""
-    if runs_as_root(tokens):
+    if runs_as_root(tokens) and dev.what != LOOP:
         return True
     late = any(key == "TAG" and op == "==" and "uaccess" in value for key, _, op, _, value in tokens)          # systemd's own last step for the devices that have the tag
     for key, attr, op, _, value in tokens:
@@ -379,7 +384,7 @@ def gives_away(dev: Device, tokens, every: bool) -> bool:
         if key == "MODE" and (not re.fullmatch(r"[0-7]+", value) or int(value, 8) & 0o006):
             return True
         handed_out = re.fullmatch(r"uaccess|xaccess-.*", value) and (key == "TAG" or key in ("RUN", "IMPORT") and attr == "builtin" and not late)
-        if handed_out and (dev.what in PRIVATE or every and dev.what in TYPING):
+        if handed_out and (dev.what in PRIVATE or every and dev.what in (*TYPING, LOOP)):
             return True
     return False
 
@@ -581,6 +586,7 @@ KNOWN = {
     ("99-fanatec-wheel-perms.rules", 'SUBSYSTEMS=="usb", ATTRS{idVendor}=="0eb7", MODE="0666"'): WHEEL,
     ("50-udev-default.rules", 'KERNEL=="loop-control", GROUP="disk", OPTIONS+="static_node=loop-control"'):
         "systemd's own: the group disk may use every disk anyway, and TGOS's installer puts its user into wheel only",
+    ("50-udev-default.rules", 'SUBSYSTEM=="block", GROUP="disk"'): "systemd's own: every disk belongs to the group disk, and TGOS's installer puts its user into wheel only",
     ("69-vhba.rules", 'KERNEL=="vhba_ctl", SUBSYSTEM=="misc", TAG+="uaccess"'): "the driver vhba is closed (D-235, tgos-closed-virtual-drives.conf; modules-check.py keeps it "
         "so), and without it there is no such node. Whoever opens it for CDEmu needs this rule",
     **{("99-hori-wheel.rules", f'SUBSYSTEM=="{s}", ATTRS{{idVendor}}=="0f0d", ATTRS{{idProduct}}=="{p}", MODE="0666", '

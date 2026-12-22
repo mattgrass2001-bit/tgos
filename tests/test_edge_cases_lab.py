@@ -146,7 +146,7 @@ class Dry(ec.Edge):
 
     programs = {"xwininfo -root -tree": '0x20000a "Sign in to Steam": ("steamwebhelper" "steam")', "pgrep -c steamwebhelper": "7",
                 "cat $HOME/lab-prefix/drive_c/said.txt": "Microsoft Windows 10.0.19045", "podman run --rm quay.io/podman/hello": "!... Hello Podman World ...!",
-                "grep -hs ^": "x:524288:65536\nx:524288:65536", "busybox:latest echo lab": "lab", "firewall-cmd --state": "running\nsuccess", "curl -s -m 20": "lab-page", "wget -T 20": "lab-page", "modprobe xt_TEE": "", "-j TEE": (1, "Extension TEE revision 0 not supported"), "nmcli con up lab1": "table ip nm-shared-lab1 masquerade", "ip -br link": "waydroid0 UP"}
+                "firewall-cmd --state": "running\nsuccess", "curl -s -m 20": "lab-page", "wget -T 20": "lab-page", "modprobe xt_TEE": "", "-j TEE": (1, "Extension TEE revision 0 not supported"), "nmcli con up lab1": "table ip nm-shared-lab1 masquerade", "ip -br link": "waydroid0 UP"}
 
     def second(self, name):
         (self.dir / name).mkdir()
@@ -924,6 +924,7 @@ class Disks:
     def __init__(self):
         self.closed, self.opened, self.loaded, self.desktop, self.by_name, self.asks, self.password, self.way_back, self.stays = {"nilfs2", "minix", "vhba"}, set(), set(), True, True, True, False, True, False
         self.type = dict(ec.DRIVES)
+        self.image, self.parts, self.now, self.second_driver = {"first": False, "open": True, "last": False}, False, "first", False
 
     def ssh(self, command):
         node = "vhba" in self.loaded
@@ -938,14 +939,22 @@ class Disks:
         if (asked := re.search(r"udisksctl mount --no-user-interaction -b /dev/loop-(\w+)", command)):
             if asked[1] in self.closed:
                 return 1, f"Error mounting: unknown filesystem type '{asked[1]}'"
-            self.loaded |= {"ntfs"} if self.type.get(asked[1]) == "ntfs" else set()
+            self.loaded |= {"ntfs"} if self.type.get(asked[1]) == "ntfs" or asked[1] == "ntfs" and self.second_driver else set()
             return 0, f"Mounted\n{self.type.get(asked[1], asked[1])}\nUnmounted"
         if (name := re.match(r"sudo modprobe (\w+) && sudo mount", command)):
             return (0, "") if self.by_name else (1, "")
-        if command == "sudo touch /etc/modprobe.d/tgos-closed-virtual-drives.conf":
+        if "systemd-dissect --no-ask-password --mount" in command:
+            self.parts = self.image[self.now]
+            return 0, "Failed to mount image: Permission denied"
+        if "loop[0-9]+: p1" in command:
+            return (0, " loop0: p1") if self.parts else (1, "")
+        if "sudo touch /etc/modprobe.d/tgos-closed-virtual-drives.conf" in command:
+            assert "tgos-closed-file-systems.conf /etc/systemd/system/systemd-mountfsd.socket.d/50-tgos-root-only.conf" in command
             self.loaded |= {"vhba"} if self.way_back else set()
-        elif command == "sudo rm /etc/modprobe.d/tgos-closed-virtual-drives.conf":
+            self.closed, self.now = set(), "open"
+        elif command.startswith("sudo rm /etc/modprobe.d/tgos-closed-virtual-drives.conf"):
             self.loaded -= set() if self.stays else {"vhba"}
+            self.now = "last"
         elif "lab-virtual-drive.py lab-shown" in command:
             return 0, "Error mounting /dev/sdb: Not authorized" if self.password or not node else "Mounted /dev/sdb at /run/media/tgos/lab-shown\n/dev/sdb ext4 ro"
         else:
@@ -959,13 +968,17 @@ class Disks:
     (lambda d: d.loaded.add("vhba"), "Bazzite's line asks for the driver of virtual drives at the start, and it is not loaded"),
     (lambda d: setattr(d, "asks", False), "Bazzite's line asks"),
     (lambda d: d.type.update(exfat="?"), "a drive with exfat opens: Mounted"),
-    (lambda d: d.type.update(ntfs="ntfs"), "the kernel's second driver for Windows disks was not used"),
+    (lambda d: d.type.update(ntfs="ntfs"), "a drive with ntfs opens: Mounted"),
+    (lambda d: setattr(d, "second_driver", True), "and that driver was not used"),
+    (lambda d: d.image.update(first=True), "a program asks systemd to mount an image file, and the kernel does not read"),
+    (lambda d: d.image.update(open=False), "the kernel reads the partition table in a program's file"),
+    (lambda d: d.image.update(last=True), "without the files both are closed again"),
     (lambda d: d.closed.discard("minix"), "one with minix does not"),
     (lambda d: setattr(d, "by_name", False), "until root loads nilfs2 by its name"),
-    (lambda d: setattr(d, "way_back", False), "with the owner's empty file the driver is loaded at the start"),
+    (lambda d: setattr(d, "way_back", False), "with the owner's empty files the driver of virtual drives is loaded"),
     (lambda d: setattr(d, "password", True), "the disk service mounts it without a password"),
-    (lambda d: setattr(d, "stays", True), "without the file it is closed again"),
-], ids=["healthy", "no desktop", "loaded at the start", "nobody asks for it", "a drive does not open", "the other NTFS driver", "a file system is open", "no way back for one", "no way back", "a password", "not closed again"])
+    (lambda d: setattr(d, "stays", True), "without the files both are closed again"),
+], ids=["healthy", "no desktop", "loaded at the start", "nobody asks for it", "a drive does not open", "the other NTFS driver", "that driver beside ntfs-3g", "images for programs", "no way back for images", "images stay open", "a file system is open", "no way back for one", "no way back", "a password", "not closed again"])
 def test_the_case_of_the_disks_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     v = Dry(tmp_path)

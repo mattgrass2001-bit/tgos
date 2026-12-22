@@ -271,6 +271,9 @@ done
 # TGOS's drop-in for tracefs (KI-228) resets the conditions of systemd's unit and names them again, so it has to be read again when systemd changes them.
 u=/usr/lib/systemd/system/sys-kernel-tracing.mount
 [[ "$(grep ^Condition "$u" | sort)" == $'ConditionCapability=CAP_SYS_RAWIO\nConditionPathExists=/sys/kernel/tracing\nConditionVirtualization=!lxc' ]] || { echo "$u has other conditions: read it for 20-tgos-protected.conf (KI-228)" >&2; exit 1; }
+# Only root may ask systemd's image mounter (D-236): the drop-in limits every socket of this unit, and is worth nothing if the unit has another name or the service listens elsewhere.
+u=/usr/lib/systemd/system/systemd-mountfsd.socket
+[[ "$(grep -h ^Listen "$u")" == ListenStream=/run/systemd/io.systemd.MountFileSystem && "$(grep -rl MountFileSystem /usr/lib/systemd/system --include='*.socket')" == "$u" ]] || { echo "systemd's image mounter listens elsewhere: read it for 50-tgos-root-only.conf (D-236)" >&2; exit 1; }
 # tgos-keep-version.service (D-157) is ordered the same way, and its program reads ostree's list of versions as JSON.
 k=tgos-keep-version.service
 [[ ! -e "/usr/lib/systemd/system/$k.d" && ! -e "/etc/systemd/system/$k.d" ]] || { echo "a drop-in changes $k: read it for D-157" >&2; exit 1; }
