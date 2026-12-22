@@ -72,7 +72,7 @@ E- numbers are rows of [DEVELOPMENT.md](../DEVELOPMENT.md) section 4, KI- number
 | No. | Pri. | Case | Run | State |
 |---|---|---|---|---|
 | 3.1 | P0 | Two equal disks during the installation | V | **to run**. Two different disks: VIRTUAL (E-052) |
-| 3.2 | P0 | A shared EFI partition that is nearly full | U, V | **partly** (UNIT for the key file, KI-51, E-226). An installation is left |
+| 3.2 | P0 | A shared EFI partition that is nearly full | U, V | **shown** (VIRTUAL, E-365, E-368, [VM](../evidence/edge-cases-1.0/vm/README.md), KI-230): with 3 MB free the installer of 0.1.8 broke off at the very end; the one of `dev` stops before it changes a file there and says how much is missing. A later boot loader that does not fit is put off, and the PC goes on with the one it has. An old Linux's folder on that partition: UNIT, E-226 |
 | 3.3 | P0 | The installation stick is pulled out halfway | V | **to run** |
 | 3.4 | P0 | The drive with the games disappears | V | **shown** (VIRTUAL, E-362, [VM](../evidence/edge-cases-1.0/vm/README.md)), without a game: a drive in `/etc/fstab` goes while a program reads it; the system, `tgos status` and the next start without the drive go on |
 | 3.5 | P0 | A Windows with BitLocker on another disk | V | **partly**: every advice that touches firmware settings warns about BitLocker (UNIT, E-134); an installation next to a Windows-like disk leaves it alone (VIRTUAL, E-052) |

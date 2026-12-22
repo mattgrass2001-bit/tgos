@@ -1,4 +1,3 @@
 # One line for each machine: NAME CASE... (lab/edge-cases.py list). In front of the cases: "updates" for cases that load updates, "installs" for lab/install-cases.py,
 # "keys" for lab/key-cases.py, "on-0.1.8" or "installs-0.1.8" for a published version instead of today's developer build.
 # A push that changes this file starts them; an empty list starts nothing.
-boot-loader a-new-boot-loader-on-a-full-efi-partition
