@@ -299,7 +299,7 @@ def test_the_migration_starts_after_the_start_has_finished():
     assert not any(x.startswith(("Unit=", "OnUnitActiveSec", "OnCalendar", "Persistent")) for x in timer), timer
     build = (FILES.parents[0] / "build/build.sh").read_text()
     assert "ln -sfn ../tgos-verity-migrate.timer /usr/lib/systemd/system/timers.target.wants/tgos-verity-migrate.timer" in build
-    links = next(ln for ln in build.splitlines() if ln.startswith("for u in tgos-bootentries.service"))
+    links = next(ln for ln in build.splitlines() if ln.startswith("for u in tgos-") and " tgos-bootentries.service " in ln)
     assert "tgos-verity-migrate" not in links, links
     assert "/usr/lib/systemd/system/tgos-*.{timer,path}" in build              # systemd-analyze verify reads them too
 
