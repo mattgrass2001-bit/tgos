@@ -111,6 +111,7 @@ Weaknesses go to a private report ([SECURITY.md](SECURITY.md)). The repository i
 ## What it consists of
 - **Base:** a bootc image derived from Bazzite (Universal Blue), pinned by digest. Microsoft UEFI CA → Fedora shim →
   Fedora-signed GRUB → Universal-Blue-signed kernel and modules, all byte-for-byte unchanged ([image/](image/README.md)).
+  On `dev` (unreleased), TGOS builds its own initramfs, with a dracut module of its own ([D-115](docs/decisions.md#d-115)).
 - **Protected Gaming Mode (default boot):** kernel parameters for lockdown, module signatures, kexec, the IOMMU and the
   BPF LSM, shipped in the image and measured into the TPM at every boot. A separate **General (developer) mode** entry
   starts the same system without them, for hardware tuning, kexec and debugging. The measurements tell the two apart.
@@ -118,7 +119,8 @@ Weaknesses go to a private report ([SECURITY.md](SECURITY.md)). The repository i
   ([docs/protected-gaming-mode.md](docs/protected-gaming-mode.md)).
 - **Status check:** `sudo tgos status` judges this boot and says what to change. The verdict counts 12 checks for
   Epic's eight published requirements, the measured kernel command line (K-6) and, in Protected Gaming Mode, its
-  runtime enforcement (PM-2).
+  runtime enforcement (PM-2). On `dev` (unreleased), a Protected Gaming Mode boot also counts K-10: the kernel and initrd
+  must be those of a published release ([D-106](docs/decisions.md#d-106)).
 - **Attestation:** `tgos attest` sends TPM-signed evidence to a separate pure-Python **development verifier**
   (`tgos verifier`), which checks the TPM's certificate, the quote and the boot log and signs its result
   ([docs/attestation-protocol.md](docs/attestation-protocol.md)).
@@ -154,10 +156,11 @@ Weaknesses go to a private report ([SECURITY.md](SECURITY.md)). The repository i
 ## Repository map
 | Path | Contents |
 |---|---|
-| [src/tgos/](src/tgos) | Agent, verifier, policy engine, TPM/event-log parsers, collectors, dashboard, mode/boot-entry tools |
-| [data/](data) | Protected kernel parameters, well-known Secure Boot keys, shim/GRUB reference digests, TPM manufacturer roots, the update source, game matrix data |
+| [src/tgos/](src/tgos) | Agent, verifier, policy engine, TPM/event-log parsers, collectors, dashboard, mode/boot-entry tools, games check |
+| [data/](data) | Protected kernel parameters, well-known Secure Boot keys, shim/GRUB reference digests, TPM manufacturer roots, the update source, game matrix data; on `dev` also kernel/initrd reference values, a still empty list of deployment values, and revoked TPM certificates |
 | [image/](image), [packaging/](packaging) | bootc Containerfile, build and installer configuration; dashboard packaging |
 | [lab/](lab) | The test lab, in one container: QEMU/KVM with OVMF Secure Boot and software TPMs; VM lifecycle, snapshots, verifier, image and ISO builds, release build and test; tests with real games |
+| [tools/](tools) | Tools for a user's PC (`check-windows-pc.py`, `switch-from-bazzite.py`, `write-usb.ps1`, `first-start-report.py` and others) and for the maintainers (reference values, TPM roots, key lists, name redaction, the link check) |
 | [.github/](.github) | The workflow and scripts for publishing on GitHub: build both images again, compare their digests with `release/tested-images.json`, sign them, move `stable` (where the publication stands: DEVELOPMENT.md section 5a) |
 | [tests/](tests) | Unit tests and the [security suite](tests/system/securitysuite) (35 system tests; [0.1.7 report](evidence/M6/tgos-dev-0.1.7/security-report.md): 30 pass, 5 cannot be run in a VM lab) |
 | [bench/](bench) | Compatibility and performance test framework |

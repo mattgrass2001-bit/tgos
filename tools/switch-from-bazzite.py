@@ -3,8 +3,7 @@
 
     sudo python3 -I switch-from-bazzite.py [--dry-run] [--yes]
 
-The installer ISO of TGOS is not published (docs/decisions.md D-027). A player who has Bazzite already can come to TGOS this way
-instead. This file needs nothing else from the project: the address of TGOS's updates and its two public keys are in it, and
+A player who has Bazzite already can come to TGOS this way, without installing again. This file needs nothing else from the project: the address of TGOS's updates and its two public keys are in it, and
 tests/test_switch_from_bazzite.py makes sure that they are the ones in the image. Read it before you run it with sudo.
 
 What it does, in this order, and nothing else:
@@ -28,8 +27,8 @@ What it does, in this order, and nothing else:
      restart; until then nothing else changes. Before that restart `sudo rpm-ostree cleanup -p` drops the switch; after it,
      `sudo bootc rollback` and a restart go back to Bazzite.
 
-[UNTESTED]: written from the installer's steps and the guide (docs/install-and-recovery.md), unit-tested with stand-ins for
-bootc, rpm-ostree, skopeo and mokutil. No PC and no VM has run it yet.
+[UNTESTED] on a real PC: unit-tested with stand-ins for bootc, rpm-ostree, skopeo and mokutil, and run once in a lab VM, from
+stock Bazzite 45.20261207 to TGOS 0.1.8 (E-147, VIRTUAL).
 
 Exit status: 0 switched (restart to use TGOS) or --dry-run without problems, 1 TGOS cannot follow from here, 2 an error, 3 the
 answer was no, 4 not run as root."""

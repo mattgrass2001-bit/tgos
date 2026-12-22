@@ -49,16 +49,19 @@ that such a decision can rest on more than the name "Linux". The decision stays 
 - **The Proton BattlEye Runtime has never run on TGOS**, and no BattlEye title was played under Proton. The Unturned run
   shows a connection, not a match.
 - **One PC, one TPM type** (Intel PTT). AMD fTPM, discrete TPMs, NVIDIA cards and a second PC never ran (KI-36).
-- **TGOS's check during the start says `not_met` on that PC**, at every start of 0.1.7 (9 of 9): the boot splash still
-  holds `CAP_SYS_RAWIO` when PM-2 counts it (KI-01). Repeated after the login of the first start, the same check said
-  `met`; later starts were not checked again. The fix is in 0.1.8, released on 2026-12-15, which has not yet started
-  on that PC.
+- **TGOS's check during the start said `not_met` on that PC** at every start of 0.1.7 (9 of 9): the boot splash still
+  held `CAP_SYS_RAWIO` when PM-2 counted it (KI-01). Repeated after the login of the first start, the same check said
+  `met`; later starts of 0.1.7 were not checked again. The fix is in 0.1.8, released on 2026-12-15. What that PC's first
+  start of 0.1.8 showed is in KI-01's row of [known-issues.md](../known-issues.md).
 - **No deny-list for vulnerable but validly signed kernels or modules** (the counterpart of `BE-3`): TGOS accepts an older
   kernel that a well-known key signed (KI-29), and IMA measures module loads that the verifier does not judge.
 - **No hypervisor-enforced kernel integrity** like Windows' HVCI. Bare-metal Linux has nothing like it upstream.
 - **Faults in TGOS's own check in the versions up to 0.1.7:** one critical, where an enrolled key with a crafted owner
   GUID read as the Universal Blue key (KI-47), and 19 found by an audit, two of them critical (KI-60 to KI-69). The fixes
   are in 0.1.8, released on 2026-12-15, at level UNIT; some residuals stay open (KI-62, KI-68).
+- **Faults found after 0.1.8's release** that it has or may have, among them KI-116 (high, on an update path), KI-96 and
+  KI-97 (medium) and KI-146 (low). Their fixes are on the development branch and not released
+  ([known-issues.md](../known-issues.md)).
 
 ## What we ask
 

@@ -66,7 +66,8 @@ Each line with `[FIX ]` names something to change. The program also compares the
 which is what TGOS's most important check depends on. It names your TPM (for example "AMD fTPM") and its firmware version, and
 says if AMD, Activision or ST list that firmware as needing an update (E-102, E-103). It names your board, its BIOS and chipset, and
 says if the board's maker lists such boards as having the pre-boot DMA flaw that Riot found (CERT VU#382314): a BIOS from before 2025
-cannot have the fix, so install the newest one from the maker's support page (E-103). It says whether the firmware holds Microsoft's 2023
+cannot have the fix, so install the newest one from the maker's support page (E-103). On `dev` (not in a released version yet) it
+also says whether the firmware holds Microsoft's 2023
 Secure Boot certificates, which a future shim may need, and how far Windows has got with adding them (E-105), and whether the firmware's
 list of revoked boot programs (dbx) holds Microsoft's revocations (E-106). None of these lines stops
 TGOS; they are unit-tested only. At the end it
@@ -324,7 +325,8 @@ handheld variant (`bazzite-deck`), not GNOME, not the image for NVIDIA's closed 
    - **local changes made with rpm-ostree are not taken along:** packages from `rpm-ostree install`, overrides, and initramfs
      settings, also one loaded for the next start. `bootc switch` starts TGOS with nothing but its image (read in bootc's
      source). Note the packages and install them again in TGOS if you need them. If you set up TPM disk unlocking
-     (`ujust setup-luks-tpm-unlock`), expect to type the disk's passphrase at the start and to set it up again **[UNTESTED]**;
+     (`ujust setup-luks-tpm-unlock`), expect to type the disk's passphrase at the start and to set it up again **[UNTESTED]**
+     (on `dev`, a PC set up that way says NOT MET: check K-10, [§7](#7-recovery));
    - Secure Boot off, the kernel's key not enrolled, an account without a password, a Bazzite update that waits for the restart
      (the switch replaces it).
 3. **Switch:** `sudo python3 -I switch-from-bazzite.py` and answer `y`. It first writes TGOS's rule for its updates (§6) and its
@@ -396,6 +398,8 @@ Epic's service does its own checks, and nobody has seen its answer for a TGOS ma
 that the TPM is genuine. Only remote attestation looks at the TPM manufacturer's certificate. Neither of them proves that the
 installed system is an unchanged TGOS: an older kernel with a valid signature passes, and the initrd (the part that is loaded
 together with the kernel) and the system files are not compared with a reference ([threat-model.md R10](threat-model.md)).
+On `dev` (not in a released version yet), a Protected Gaming Mode boot also needs the kernel and initrd of a published release
+(check K-10; those of an older release still pass). The system files are still not compared.
 
 **The clock.** Windows keeps the PC's hardware clock on local time, Linux prefers UTC. If the installer finds a Windows (NTFS)
 partition on one of the disks, it sets TGOS to local time. Otherwise it sets it to UTC. **The installer of 0.1.7 leaves the
@@ -421,18 +425,22 @@ Windows expects
 you installed with Heroic or legendary, and says for each installed game that is on TGOS's [game list](game-compatibility-matrix.md) what that list knows: "Linux path open", "No Linux path
 yet" or "Needs Windows" (play those on Windows), with the anti-cheat. `ujust tgos-games all` also lists every game on the list, for
 games from other launchers (the Epic Games Launcher run through Wine or Proton, Lutris), which are not read yet
-([known-issues.md](known-issues.md), KI-70). For Fortnite from Heroic it adds that Epic names its own launcher as the way. Where the game's publisher has said
+([known-issues.md](known-issues.md), KI-70). For Fortnite from Heroic it adds that Epic names its own launcher as the way. On `dev` (not in a released
+version yet), where the game's publisher has said
 something about Secure Boot, a TPM or attestation, a line under the game names it, and `tgos games --details` gives the words and the
 source; `tgos games` measures nothing, so it points to `ujust tgos-status` for what your PC proves. The dashboard's Games page shows the
-same, your games first, and puts your PC's own Secure Boot, TPM and measured-boot checks next to each such statement (E-108). None of this is a promise that a game lets you in: its publisher and its anti-cheat decide that on their
+same list, your games first; on `dev` it also puts your PC's own Secure Boot, TPM and measured-boot checks next to each such
+statement (E-108). None of this is a promise that a game lets you in: its publisher and its anti-cheat decide that on their
 servers. Nothing is sent anywhere, but `tgos games --json` contains your game names: think before you share it. Unit-tested only,
 with libraries written by the tests (E-100, E-101); **[UNTESTED]** on a PC.
 
 **Remote attestation: players do not need it.** `sudo tgos attest --verifier URL --verifier-key KEY` talks to TGOS's
 development verifier, not to Epic's. Use an `https://` URL: plain `http://` is accepted only to the same machine, written
 as `127.0.0.1` or `[::1]`, when the verifier there runs as root, or with `--allow-insecure-http` (lab networks, or a
-verifier you started as yourself). Without `--verifier-key`, and without a key in `/etc/tgos/attestation.conf`, the
-result is UNAUTHENTICATED (exit code 5). The verifier keeps all evidence it receives on its disk.
+verifier you started as yourself). That rule for plain `http://` is on `dev` (D-070): 0.1.8 accepts it to any loopback address.
+Without `--verifier-key`, and without a key in `/etc/tgos/attestation.conf`, the result is UNAUTHENTICATED (exit code 5). The
+verifier keeps the evidence it receives on its disk (on `dev` at most 1 GiB of it by default, `--store-limit`; the oldest is
+removed first, [D-108](decisions.md#d-108)).
 
 ## 4. Fortnite and other EAC Linux v2 games
 
@@ -609,7 +617,11 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   over after about 21 seconds). So after an update, let the PC start fully at least once: a working version whose first four
   starts are all switched off before the check (at the boot menu or by a power cut, for example) is left and skipped like a
   failed one until the next version ([D-112](decisions.md#d-112); not tried with a working version, **[UNTESTED]**). To try
-  such a version once more, see the end of this bullet. Up to 0.1.7,
+  such a version once more, see the end of this bullet. On `dev`, the next starts of a version that has started well are
+  counted too ([D-135](decisions.md#d-135); UNIT, **[UNTESTED]** on a PC): the count begins at a shutdown with no update loaded,
+  after a start that passed the check. Such a version is also left after four starts in a row that do not get that far, but it
+  is not put on the list, so updates can load it again. A kernel panic between the initramfs and that check restarts the PC
+  after 30 seconds by itself ([D-130](decisions.md#d-130); UNIT, **[UNTESTED]**). Up to 0.1.7,
   after the automatic way back the updater loads the failing version again the next day: run `ujust tgos-updates hold` in the
   version that came back and restart. If the updater has already loaded the failing version again, hold names it and asks:
   answer yes there, because the version you run is the good one. **Since 0.1.8** (E-087: UNIT; in a lab VM on `dev`, case 8 of
@@ -672,7 +684,7 @@ The bold words say what to do. The firmware setup is explained in §1, the termi
 
 | What you see | What to do |
 |---|---|
-| Protected Gaming Mode does not boot or misbehaves, for example the PC hangs or the screen stays black | **Choose General (developer) mode in the boot menu** (§5). It is the same signed system without the protected parameters, and it is there from the very first start on. You choose it anew at every start. If the PC hangs, hold the power button until it is off, and switch it on again. If you miss the five seconds, tap an arrow key while the PC starts. If the PC restarts by itself before the login screen appears (Bazzite's hardware setup can do that once), choose General again. On `dev` builds since E-258 (not released) a protected start also stops, with *Freezing execution* or a restart before the login, when it cannot check its system files or measure them; General starts as before ([KI-151](known-issues.md)) **[UNTESTED]** on a PC. On `dev` since E-273 the PC counts such starts: after four starts in a row that stop before the system's start-up check, the fifth runs the previous version and keeps it, and a notice at the login says so ([D-135](decisions.md#d-135)) **[UNTESTED]**. A frozen start counts once you switch the PC off and on. Possible causes are firmware IOMMU bugs and devices that fail under strict IOMMU: report the hardware ([physical-validation.md](physical-validation.md)). |
+| Protected Gaming Mode does not boot or misbehaves, for example the PC hangs or the screen stays black | **Choose General (developer) mode in the boot menu** (§5). It is the same signed system without the protected parameters, and it is there from the very first start on. You choose it anew at every start. If the PC hangs, hold the power button until it is off, and switch it on again. If you miss the five seconds, tap an arrow key while the PC starts. If the PC restarts by itself before the login screen appears (Bazzite's hardware setup can do that once), choose General again. On `dev` builds since E-258 (not released) a protected start also stops, with *Freezing execution* or a restart before the login, when it cannot check its system files or measure them; General starts as before ([KI-151](known-issues.md)) **[UNTESTED]** on a PC. On `dev` since E-273 the PC counts such starts: after four starts in a row that stop before the system's start-up check, the fifth runs the previous version and keeps it, and a notice at the login says so ([D-135](decisions.md#d-135)) **[UNTESTED]**. A frozen start counts once you switch the PC off and on. On `dev`, a kernel panic between the initramfs and that check restarts the PC by itself after 30 seconds ([D-130](decisions.md#d-130)) **[UNTESTED]**. Possible causes are firmware IOMMU bugs and devices that fail under strict IOMMU: report the hardware ([physical-validation.md](physical-validation.md)). |
 | *bad shim signature* and *you need to load the kernel first* after the boot menu ([picture](../evidence/M5/0.1.4/by-hand/09-key-missing-bad-shim-signature.png)) | **Enroll the missing key:** follow the steps that the PC shows (since 0.1.8), or [§7.2](#72-bad-shim-signature-the-kernels-key-is-missing). General mode does not help, because it uses the same kernel. |
 | A blue screen about "MOK management" | **This is not a crash: do not switch the PC off.** After an installation, do §2 step 5 (the password is `universalblue`); after `mokutil --delete`, [§7.3](#73-removing-an-extra-secure-boot-key-sb-3) step 5. |
 | An update broke something | **Run `ujust tgos-updates back` and restart** (on `dev` since 2026-12-15, not released yet; seen in a lab VM, **[UNTESTED]** on a PC): the previous version starts, and updates skip only the version you left (§6). If the new version does not start properly, **choose the previous version** (the previous deployment, `ostree:1`) in the boot menu first and run `ujust tgos-updates back` there. In 0.1.8 and older: choose the previous version in the boot menu, run `ujust tgos-updates hold`, and restart (a lab VM, E-203); run `ujust tgos-updates` to follow new versions again only once a version newer than the bad one is published: run earlier, it would load the bad one again **[UNTESTED]** (§6). |
@@ -697,6 +709,8 @@ The bold words say what to do. The firmware setup is explained in §1, the termi
 | MB-1 on every start | **Do what the message says: usually a firmware setting or a firmware update.** The measurement log of the PC's firmware is missing, has no SHA-256 values or does not match the TPM; the message says which. `tools/check-windows-pc.py` shows the same on Windows (§1). |
 | MB-2 and K-1 | **Restart normally and check again.** The start did not go straight from the firmware to TGOS, for example because you used the firmware's one-time boot menu or the firmware had lost its boot entries. If Windows is first in the boot order, put TGOS first (§1). If the checks fail at every start, follow the printed advice. |
 | MB-2 and K-1, and the detail names a **GRUB build that is not listed** ("is not an allowlisted GRUB build") | **Start the newest version, or update TGOS.** A rollback never replaces GRUB by an older one, so an older TGOS can run with a newer GRUB that it does not know. Since 0.1.2 `tgos status` also accepts the builds that any other installed TGOS version lists, so this happens only when no installed version knows the build. A remote verifier uses only its own list. |
+| K-10 (on `dev`, not released yet): the kernel or initrd is not that of a published release | **Start an unchanged TGOS release.** An initramfs that this PC built is not one, for example after `ujust setup-luks-tpm-unlock`: run `sudo rpm-ostree initramfs --disable` (and `sudo rpm-ostree initramfs-etc --untrack-all`), then restart. That ends TPM disk unlocking: the disk then asks for its passphrase at every start, because the two exclude each other ([known-issues.md](known-issues.md), KI-135). For other causes, follow the printed advice. **[UNTESTED]** on a PC. |
+| K-1 (and MB-2), and the detail says "revoked by Microsoft's dbx list" (on `dev`, not released yet) | **Follow the printed advice.** A program that Microsoft has revoked was part of this start. Start TGOS's own boot entry, remove that program from the boot order, and bring the firmware's list of revoked programs (dbx) up to date. **[UNTESTED]** on a PC. |
 | PM-2 | **Check again after logging in.** Part of the protection is not running, and right after the start of 0.1.7 the reason can be the boot splash (since 0.1.8 the check of the start waits for it, and `journalctl -b -u tgos-status` names what it waited for). If it stays, follow the printed advice. A restart into Protected Gaming Mode restores changed values. A masked service (one that somebody switched off for good) must be unmasked first: `sudo systemctl unmask tgos-protected-hardening.service tgos-protected-sysctl.service`. |
 
 **Other questions**
@@ -704,9 +718,9 @@ The bold words say what to do. The firmware setup is explained in §1, the termi
 | What happened | What to do |
 |---|---|
 | A notice at the login says "TGOS went back to the previous version" (on `dev`, not released yet; UNIT) | **If it says "Updates skip", you need not do anything.** The update did not pass its checks at the start, or did not finish starting several times in a row, so the PC runs the version before it, and the daily update leaves the failed version out; the next version that is published comes as usual. **If it does not say "Updates skip",** TGOS could not note the version, and the daily update can load it again: **run `ujust tgos-updates back`** (it says what it will do and asks first; §6). To try a skipped version once more, see the end of the bullet on failed health checks in §6. **[UNTESTED]** on a PC. |
-| A notice at the login says "TGOS started the previous version" (on `dev`, not released yet; UNIT) | **If you chose the older version in the boot menu, nothing is wrong.** Otherwise the update could not start. If the screen said *bad shim signature*, see [§7.2](#72-bad-shim-signature-the-kernels-key-is-missing). The daily update can load the newer version again; to stay on the older one and skip the newer one, **run `ujust tgos-updates back`** (it says what it will do and asks first; §6). **[UNTESTED]** on a PC. |
+| A notice at the login says "TGOS started the previous version" (on `dev`, not released yet; UNIT) | **If it says that a version did not finish starting, or did not pass its checks, several times in a row,** the PC counted those starts: see the first row of the first table above. Otherwise: **if you chose the older version in the boot menu, nothing is wrong.** If you did not, the update could not start. If the screen said *bad shim signature*, see [§7.2](#72-bad-shim-signature-the-kernels-key-is-missing). The daily update can load the newer version again; to stay on the older one and skip the newer one, **run `ujust tgos-updates back`** (it says what it will do and asks first; §6). **[UNTESTED]** on a PC. |
 | A restart button of the dashboard or `tgos mode … --reboot` says that the restart was refused | **Try again later.** Nothing was changed. Another program blocks restarts at the moment, for example while it writes firmware. `systemd-inhibit --list` names it. |
-| TPM cleared, or firmware updated | **You need not do anything.** Nothing in TGOS is sealed to the TPM, and the attestation key is created again when needed. If you set up TPM disk unlocking yourself (`ujust setup-luks-tpm-unlock`), expect to type your LUKS passphrase, the one of the disk, once and to enroll again **[UNTESTED]**. |
+| TPM cleared, or firmware updated | **You need not do anything.** Nothing in TGOS is sealed to the TPM, and the attestation key is created again when needed. If you set up TPM disk unlocking yourself (`ujust setup-luks-tpm-unlock`), expect to type your LUKS passphrase, the one of the disk, once and to enroll again **[UNTESTED]**. On `dev`, such an unlock makes check K-10 fail (see the table above). |
 | The screen stays dark after the monitor was off or its cable out, until a restart (an AMD graphics card, and the processor's graphics switched on in the firmware) | **Restart.** TGOS keeps such a card powered from the first version with the fix on (KI-80 says which). The board's firmware offers a laptop's switch for the card's power that cannot work on a desktop (KI-80 in [known-issues.md](known-issues.md)). On older versions, run `echo on \| sudo tee /sys/bus/pci/devices/0000:03:00.0/power/control` after every start (the card's address is `0000:` and the first column of `lspci -d 1002::0300`), or once `sudo rpm-ostree kargs --append-if-missing=amdgpu.runpm=0` and restart **[UNTESTED]**. `journalctl -k -t tgos-gpu-runtime-pm` says whether TGOS keeps the card powered and why. |
 | Windows shows a wrong time after TGOS was installed or used, often off by your distance from UTC | **See "The clock" in [§3](#3-check-what-you-got).** It names the cause and the step for each case. |
 | Windows starts instead of TGOS, for example after a firmware update | **Put TGOS first in the firmware's boot order again** (§1; the entry "Bazzite"). A firmware update can reset the boot order, as it can reset other settings, and some Windows updates are reported to put Windows first. Until then the firmware's one-time boot menu starts TGOS, but such a start can fail MB-2 **[UNTESTED]**. |
