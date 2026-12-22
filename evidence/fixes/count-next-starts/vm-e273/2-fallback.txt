@@ -1,0 +1,129 @@
+# 2026-12-22T00:34:45Z
+## entry
+tgos.mode=protected
+ostree=/ostree/boot.0/default/b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/0
+boot id: af3c77f7-0e68-45d7-afd2-834793eaad2a
+## / mount
+overlay ro,relatime,seclabel,lowerdir+=/run/ostree/.private/cfsroot-lower,datadir+=/sysroot/ostree/repo/objects,redirect_dir=on,metacopy=on
+## the booted deployment's .ostree.cfs
+basename: missing operand
+Try 'basename --help' for more information.
+deployment: 
+sha256sum: /.ostree.cfs: No such file or directory
+lsattr flags: lsattr:
+## repository config [ex-integrity]
+[ex-integrity]
+fsverity=maybe
+## TPM persistent handles
+- 0x81010001
+- 0x81010016
+## TPM NV indexes
+- 0x1C00002
+- 0x1C00016
+- 0x1C08000
+## SRK public key files
+ls: cannot access '/var/lib/systemd/tpm2-srk-public-key.*': No such file or directory
+ls: cannot access '/run/systemd/tpm2-srk-public-key.*': No such file or directory
+## PCR 11: the log replayed against tpm2_pcrread
+records: 0; each digest is the SHA-256 of its string: True; replay 0000000000000000000000000000000000000000000000000000000000000000; tpm2_pcrread 0000000000000000000000000000000000000000000000000000000000000000; equal: True
+## PCR 0-7 and 9: the firmware's event log replayed against tpm2_pcrread
+  PCR 0: replay dd6f2aaa932eba7a... pcrread dd6f2aaa932eba7a... equal: True
+  PCR 1: replay 05614d8d67935099... pcrread 05614d8d67935099... equal: True
+  PCR 2: replay 2ef8e58d741c2bb0... pcrread 2ef8e58d741c2bb0... equal: True
+  PCR 3: replay 3d458cfe55cc03ea... pcrread 3d458cfe55cc03ea... equal: True
+  PCR 4: replay d5017b178ed0ff8b... pcrread d5017b178ed0ff8b... equal: True
+  PCR 5: replay 81e5fc60d8171d2c... pcrread 81e5fc60d8171d2c... equal: True
+  PCR 6: replay 3d458cfe55cc03ea... pcrread 3d458cfe55cc03ea... equal: True
+  PCR 7: replay eadc303c7bee3566... pcrread eadc303c7bee3566... equal: True
+  PCR 9: replay 8d7b990af7383dda... pcrread 8d7b990af7383dda... equal: True
+## units of the running system (systemctl show: LoadState ActiveState SubState ConditionResult Result ExecMainStatus)
+systemd-tpm2-setup: loaded inactive dead no success 0 
+systemd-pcrproduct: loaded inactive dead no success 0 
+systemd-pcrphase-sysinit: loaded inactive dead no success 0 
+systemd-pcrphase: loaded inactive dead no success 0 
+tgos-verity-migrate: not-found inactive dead no success 0 
+## the initrd's and early units, from PID 1's journal (ran: a Finished line; skipped: 'skipped, unmet condition'; absent: no line)
+[    5.415015] tgos systemd[1]: systemd-pcrproduct.service - TPM NvPCR Product ID Measurement skipped, unmet condition check ConditionSecurity=measured-os
+[    5.415061] tgos systemd[1]: systemd-tpm2-setup.service - TPM SRK Setup skipped, unmet condition check ConditionSecurity=measured-os
+[    7.542618] tgos systemd[1]: systemd-pcrphase-sysinit.service - TPM PCR Barrier (Initialization) skipped, unmet condition check ConditionSecurity=measured-os
+[   10.031225] tgos systemd[1]: systemd-pcrphase.service - TPM PCR Barrier (User) skipped, unmet condition check ConditionSecurity=measured-os
+## this start's journal: the pin, the measurement, the migration, SRK/NvPCR
+[    5.415061] tgos systemd[1]: systemd-tpm2-setup.service - TPM SRK Setup skipped, unmet condition check ConditionSecurity=measured-os
+[    2.649695] bazzite ostree-prepare-root[535]: composefs: mounted successfully (verity=false)
+[    4.609975] tgos systemd[1]: systemd-tpm2-setup-early.service - Early TPM SRK Setup skipped, unmet condition check ConditionSecurity=measured-os
+[    4.609979] tgos systemd[1]: systemd-pcrnvdone.service - TPM PCR NvPCR Initialization Separator skipped, unmet condition check ConditionPathExists=/etc/initrd-release
+[    5.415015] tgos systemd[1]: systemd-pcrproduct.service - TPM NvPCR Product ID Measurement skipped, unmet condition check ConditionSecurity=measured-os
+[    5.415061] tgos systemd[1]: systemd-tpm2-setup.service - TPM SRK Setup skipped, unmet condition check ConditionSecurity=measured-os
+## local verdict
+verdict: met_on_virtual_tpm
+K-6 pass None of the known weakening or boot-control parameters that count in the verdict are present. | mode: None | words: None
+PM-1 pass Measured boot entry marker tgos.mode=protected. | mode: protected | words: None
+## the start-up's state
+uptime: 23.32 s; is-system-running: running
+Startup finished in 525ms (kernel) + 2.344s (initrd) + 16.410s (userspace) = 19.279s 
+graphical.target reached after 16.410s in userspace.
+## units (ActiveState SubState Result ExecMainStatus)
+tgos-verity-migrate: inactive dead success 0 
+greenboot-healthcheck: active exited success 0 
+tuned: active running success 0 
+tuned-ppd: active running success 0 
+bazzite-hardware-setup: active exited success 0 
+rpm-ostreed: active running success 0 
+rpm-ostree-fix-shadow-mode: inactive dead success 0 
+systemd-user-sessions: active exited success 0 
+## systemd's jobs
+No jobs running.
+## greenboot-healthcheck in this start (without the watchdog's table)
+[   10.189762] tgos systemd[1]: Starting greenboot-healthcheck.service - Greenboot Health Checks Runner...
+[   10.208816] tgos greenboot[2268]: none
+[   11.006103] tgos greenboot[2258]:  INFO  greenboot::handler > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:0.1.8","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:9a5aacfd78cf2a841f8342c0c31efd38d27112e08e313de96237e6bcc66eec74","timestamp":"2026-12-15T00:00:00Z","version":"45.20261207-tgos.0.1.8"})
+[   11.036269] tgos greenboot[2258]:  WARN  greenboot          > GRUB kernel fallback detected: expected deployment sha256:8d5ac94c33f69eb0c3578e96ce12cdc69b90cb4cced4ee52cf2cebc0b970f997, booted sha256:9a5aacfd78cf2a841f8342c0c31efd38d27112e08e313de96237e6bcc66eec74
+[   11.036269] tgos greenboot[2258]:  INFO  greenboot          > GRUB kernel fallback detected - new deployment failed to boot
+[   11.036269] tgos greenboot[2258]:  INFO  greenboot          > Making GRUB fallback permanent by rolling back to the currently booted deployment
+[   11.036269] tgos greenboot[2258]:  INFO  greenboot::handler > Greenboot will now attempt to rollback to a previous deployment.
+[   11.066683] tgos greenboot[2258]:  INFO  greenboot::handler > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:0.1.8","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:9a5aacfd78cf2a841f8342c0c31efd38d27112e08e313de96237e6bcc66eec74","timestamp":"2026-12-15T00:00:00Z","version":"45.20261207-tgos.0.1.8"})
+[   11.066683] tgos greenboot[2258]:  INFO  greenboot::handler > Deployment manager 'bootc' detected, attempting rollback.
+[   11.093960] tgos greenboot[2319]: notice: Reverting queued rollback state
+[   11.094271] tgos bootc[2319]: Rolling back to image: sha256:8d5ac94c33f69eb0c3578e96ce12cdc69b90cb4cced4ee52cf2cebc0b970f997
+[   11.095402] tgos bootc[2319]: bootfs is sufficient for calculated new size: 0 bytes
+[   11.433520] tgos bootc[2319]: Starting syncfs for system repo
+[   11.518405] tgos bootc[2319]: Completed syncfs() for system repo in 85 ms
+[   11.518412] tgos bootc[2319]: Starting freeze/thaw cycle for boot
+[   11.718959] tgos bootc[2319]: Completed freeze/thaw cycle for boot in 200 ms
+[   11.719019] tgos bootc[2319]: Starting freeze/thaw cycle for boot
+[   11.785197] tgos bootc[2319]: Completed freeze/thaw cycle for boot in 66 ms
+[   11.785229] tgos bootc[2319]: Bootloader updated; bootconfig swap: yes; bootversion: boot.1.1, deployment count change: 0
+[   11.786031] tgos bootc[2319]: Starting syncfs for system repo
+[   11.835116] tgos bootc[2319]: Completed syncfs() for system repo in 49 ms
+[   18.054126] tgos greenboot[2319]: Next boot: current deployment
+[   18.060045] tgos greenboot[2258]:  INFO  greenboot          > Rollback to previous deployment completed successfully
+[   18.060216] tgos greenboot[2258]:  INFO  greenboot          > Initial /boot mount state: rw
+[   18.060216] tgos greenboot[2258]:  INFO  greenboot          > /boot is already rw; no remount needed
+[   18.430722] tgos greenboot[2258]:  INFO  greenboot::grub    > Clear grubenv: greenboot_next_deployment_id
+[   18.584814] tgos greenboot[2258]:  INFO  greenboot::grub    > Clear grubenv: fallback
+[   18.614714] tgos greenboot[2258]:  INFO  greenboot::handler > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:0.1.8","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:9a5aacfd78cf2a841f8342c0c31efd38d27112e08e313de96237e6bcc66eec74","timestamp":"2026-12-15T00:00:00Z","version":"45.20261207-tgos.0.1.8"})
+[   18.614922] tgos greenboot[2258]:  INFO  greenboot::greenboot > Skipping disabled script: 01_repository_dns_check.sh
+[   18.614974] tgos greenboot[2258]:  INFO  greenboot::greenboot > running required check /usr/lib/greenboot/check/required.d/02_watchdog.sh
+[   18.637475] tgos greenboot[2258]:  INFO  greenboot::greenboot > required script /usr/lib/greenboot/check/required.d/02_watchdog.sh success!
+[   18.637561] tgos greenboot[2258]:  INFO  greenboot::greenboot > Skipping disabled script: 01_update_platforms_check.sh
+[   18.637561] tgos greenboot[2258]:  INFO  greenboot            > greenboot health-check passed.
+[   18.637584] tgos greenboot[2258]:  INFO  greenboot::greenboot > running green check /usr/lib/greenboot/green.d/50-tgos-failed-updates
+[   18.687814] tgos greenboot[2258]:  INFO  greenboot::greenboot > green script /usr/lib/greenboot/green.d/50-tgos-failed-updates success!
+[   18.687814] tgos greenboot[2258]:  INFO  greenboot::greenboot > greenboot kept the version that GRUB started instead of the loaded one (a version GRUB could not start, or a choice in the boot menu): not noted
+[   18.712545] tgos greenboot[2258]:  INFO  greenboot::handler   > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:0.1.8","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:9a5aacfd78cf2a841f8342c0c31efd38d27112e08e313de96237e6bcc66eec74","timestamp":"2026-12-15T00:00:00Z","version":"45.20261207-tgos.0.1.8"})
+[   18.712619] tgos greenboot[2258]:  INFO  greenboot            > Initial /boot mount state: rw
+[   18.712619] tgos greenboot[2258]:  INFO  greenboot            > /boot is already rw; no remount needed
+[   18.930063] tgos greenboot[2258]:  INFO  greenboot::grub      > Set grubenv: boot_success=1
+## tuned and tuned-ppd in this start
+[   10.006120] tgos systemd[1]: Starting tuned.service - Dynamic System Tuning Daemon...
+[   18.055368] tgos bootc[2344]: No changes needed for source 'tuned'
+[   18.060588] tgos systemd[1]: Started tuned.service - Dynamic System Tuning Daemon.
+[   18.068077] tgos systemd[1]: Starting tuned-ppd.service - PPD-to-TuneD API Translation Daemon...
+[   18.177516] tgos systemd[1]: Started tuned-ppd.service - PPD-to-TuneD API Translation Daemon.
+## coredumpctl list
+No coredumps found.
+## grubenv
+boot_success=1
+tgos_counted=running:sha256:8d5ac94c33f69eb0c3578e96ce12cdc69b90cb4cced4ee52cf2cebc0b970f997
+## /run/nologin
+ls: cannot access '/run/nologin': No such file or directory

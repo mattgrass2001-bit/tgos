@@ -1,0 +1,85 @@
+######## journalctl -b -5
+[   28.498036] tgos greenboot[2622]:  INFO  greenboot            > greenboot health-check passed.
+[   28.498061] tgos greenboot[2622]:  INFO  greenboot::greenboot > running green check /usr/lib/greenboot/green.d/50-tgos-failed-updates
+[   28.550916] tgos greenboot[2622]:  INFO  greenboot::greenboot > green script /usr/lib/greenboot/green.d/50-tgos-failed-updates success!
+[   30.260149] tgos greenboot[2622]:  INFO  greenboot::grub      > Clear grubenv: boot_counter
+######## journalctl -b -4
+[   11.567584] tgos greenboot[2584]:  INFO  greenboot::greenboot > running required check /etc/greenboot/check/required.d/99-lab-fail.sh
+[   11.568236] tgos greenboot[2584]:  ERROR greenboot::greenboot > required script /etc/greenboot/check/required.d/99-lab-fail.sh failed!
+[   11.568236] tgos greenboot[2584]:  ERROR greenboot            > Greenboot error: required health-check failed, skipping remaining scripts
+[   11.827683] tgos greenboot[2584]:  INFO  greenboot            > Boot counter is 3, rebooting to try again
+[   11.992643] tgos greenboot[2584]: Error: greenboot healthcheck failed
+[   12.021760] tgos systemd[1]: greenboot-healthcheck.service: Main process exited, code=exited, status=1/FAILURE
+[   12.021792] tgos systemd[1]: greenboot-healthcheck.service: Failed with result 'exit-code'.
+######## journalctl -b -3
+[   12.099018] tgos greenboot[2562]:  INFO  greenboot::greenboot > running required check /etc/greenboot/check/required.d/99-lab-fail.sh
+[   12.099632] tgos greenboot[2562]:  ERROR greenboot::greenboot > required script /etc/greenboot/check/required.d/99-lab-fail.sh failed!
+[   12.099632] tgos greenboot[2562]:  ERROR greenboot            > Greenboot error: required health-check failed, skipping remaining scripts
+[   12.360602] tgos greenboot[2562]:  INFO  greenboot            > Boot counter is 2, rebooting to try again
+[   12.512481] tgos greenboot[2562]: Error: greenboot healthcheck failed
+[   12.535921] tgos systemd[1]: greenboot-healthcheck.service: Main process exited, code=exited, status=1/FAILURE
+[   12.535954] tgos systemd[1]: greenboot-healthcheck.service: Failed with result 'exit-code'.
+######## journalctl -b -2
+[   10.138426] tgos greenboot[2592]:  INFO  greenboot::greenboot > running required check /etc/greenboot/check/required.d/99-lab-fail.sh
+[   10.139088] tgos greenboot[2592]:  ERROR greenboot::greenboot > required script /etc/greenboot/check/required.d/99-lab-fail.sh failed!
+[   10.139088] tgos greenboot[2592]:  ERROR greenboot            > Greenboot error: required health-check failed, skipping remaining scripts
+[   10.398136] tgos greenboot[2592]:  INFO  greenboot            > Boot counter is 1, rebooting to try again
+[   10.574631] tgos greenboot[2592]: Error: greenboot healthcheck failed
+[   10.575623] tgos systemd[1]: greenboot-healthcheck.service: Main process exited, code=exited, status=1/FAILURE
+[   10.575714] tgos systemd[1]: greenboot-healthcheck.service: Failed with result 'exit-code'.
+######## journalctl -b -1
+[    9.627270] tgos greenboot[2596]:  INFO  greenboot::greenboot > running required check /etc/greenboot/check/required.d/99-lab-fail.sh
+[    9.627886] tgos greenboot[2596]:  ERROR greenboot::greenboot > required script /etc/greenboot/check/required.d/99-lab-fail.sh failed!
+[    9.627886] tgos greenboot[2596]:  ERROR greenboot            > Greenboot error: required health-check failed, skipping remaining scripts
+[   10.208848] tgos greenboot[2596]:  INFO  greenboot            > Boot counter exhausted and next-deployment-id is set - initiating rollback
+[   10.287630] tgos greenboot[2596]:  INFO  greenboot::handler   > Greenboot will now attempt to rollback to a previous deployment.
+[   10.312762] tgos greenboot[2596]:  INFO  greenboot::handler   > Deployment manager 'bootc' detected, attempting rollback.
+[   15.803834] tgos greenboot[2771]: Next boot: rollback deployment
+[   15.808596] tgos greenboot[2596]:  INFO  greenboot            > Rollback successful
+[   16.078878] tgos greenboot[2596]:  INFO  greenboot::grub      > Clear grubenv: boot_counter
+[   16.318716] tgos greenboot[2596]:  INFO  greenboot::grub      > Clear grubenv: greenboot_rollback_trigger
+[   16.339263] tgos greenboot[2596]: Error: greenboot healthcheck failed
+[   16.370426] tgos systemd[1]: greenboot-healthcheck.service: Main process exited, code=exited, status=1/FAILURE
+######## this start
+[    1.617930] bazzite kernel: Fallback order for Node 0: 0 
+[    8.944536] tgos greenboot[2263]:  INFO  greenboot          > FALLBACK BOOT DETECTED! Default bootc deployment has been rolled back.
+[    9.382135] tgos greenboot[2263]:  INFO  greenboot::grub      > Clear grubenv: boot_counter
+######## the lab probe in the failing starts (b.txt)
+--- /var/lib/lab-early/487b809ae51140b6b36f4cf08234b20e/b.txt
+# instant: uptime 30.87
+## greenboot-healthcheck: active success 0 
+## kernel.panic: 0
+## /run/tgos-panic-restart: -rw-r--r--. 1 root root system_u:object_r:var_run_t:s0 3 Dec 22 00:35 /run/tgos-panic-restart
+## tgos-panic-restart-end: inactive yes success 0 
+## is-system-running: starting
+## grubenv
+boot_success=1
+tgos_counted=running:sha256:8d5ac94c33f69eb0c3578e96ce12cdc69b90cb4cced4ee52cf2cebc0b970f997
+# settled: uptime 31.03
+## greenboot-healthcheck: active success 0 
+## kernel.panic: 0
+## /run/tgos-panic-restart: ls: cannot access '/run/tgos-panic-restart': No such file or directory
+## tgos-panic-restart-end: inactive yes success 0 
+## is-system-running: starting
+## grubenv
+boot_success=1
+tgos_counted=running:sha256:8d5ac94c33f69eb0c3578e96ce12cdc69b90cb4cced4ee52cf2cebc0b970f997
+--- /var/lib/lab-early/657a6f2445cb43b291b6c30f6af6be7e/b.txt
+# instant: uptime 11.15
+## greenboot-healthcheck: active success 0 
+## kernel.panic: 0
+## /run/tgos-panic-restart: ls: cannot access '/run/tgos-panic-restart': No such file or directory
+## tgos-panic-restart-end: inactive yes success 0 
+## is-system-running: starting
+## grubenv
+boot_success=1
+tgos_counted=running:sha256:8d5ac94c33f69eb0c3578e96ce12cdc69b90cb4cced4ee52cf2cebc0b970f997
+# settled: uptime 11.30
+## greenboot-healthcheck: active success 0 
+## kernel.panic: 0
+## /run/tgos-panic-restart: ls: cannot access '/run/tgos-panic-restart': No such file or directory
+## tgos-panic-restart-end: inactive yes success 0 
+## is-system-running: starting
+## grubenv
+boot_success=1
+tgos_counted=running:sha256:8d5ac94c33f69eb0c3578e96ce12cdc69b90cb4cced4ee52cf2cebc0b970f997

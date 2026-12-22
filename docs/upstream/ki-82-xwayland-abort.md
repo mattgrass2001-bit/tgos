@@ -2,6 +2,17 @@
 
 **Status: draft, not filed.** For the owner to file, or not. See [README.md](README.md).
 
+**Changed on 2026-12-22:**
+
+- **Do not paste part A.** Mesa's rules ask that the text of comments is the sender's own
+  ([what each project says about AI](README.md#what-each-project-says-about-ai)). Use it as material.
+- **The cause is now known and a fix is tested** (E-330): Mesa gave up trying again in 26.0. See
+  [mesa-enomem-retry.md](mesa-enomem-retry.md), which is the better thing to send. Issue #16098 says that the abort is not
+  a regression; the abort after a single refusal is one.
+- The kernel's part has its own report since 2026-12-03, [drm/amd #6239](https://gitlab.freedesktop.org/drm/amd/-/work_items/6239).
+- The development PC had a second case on 2026-12-21, without an abort
+  ([record](../../evidence/physical/ki-82-second-case-2026-12-21.md)).
+
 ## Where it goes, and why two places
 
 1. **First: a comment on [Mesa #16098](https://gitlab.freedesktop.org/mesa/mesa/-/work_items/16098).** That issue

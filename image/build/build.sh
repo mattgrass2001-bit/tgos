@@ -139,6 +139,36 @@ python3 "$CTX/image/build/dbus-check.py"
 # start runs (KI-96, D-071: the base's own rule answers yes for rollback, cleanup, cancel and install without one).
 python3 "$CTX/image/build/polkit-check.py"
 
+# No start may hold an ordering cycle. systemd breaks one by leaving jobs out of the start, says so only in the journal, and chooses the jobs itself: with one wrong
+# After= planted in a TGOS unit it left out NetworkManager, tuned and greenboot's check (E-321). `systemd-analyze verify` names a cycle and still exits with 0. The
+# mounts of an installed PC come from /etc/fstab, so three made-up ones take part, as systemd-fstab-generator writes them. (The generator itself writes none while
+# /sys is read-only, as in this build, and `verify` does not read its folder.) Then a second look with a planted cycle, a unit that needs /boot before the local file
+# systems: if that one is not named, the first look proved nothing. The units of the initramfs and of a login are not looked at.
+units=/tmp/tgos-start-order
+install -d -m 0755 $units/local-fs.target.requires
+while read -r unit where type; do
+  fsck=''; [[ $type == btrfs ]] || fsck=$'Requires=systemd-fsck@dev-tgos.service\nAfter=systemd-fsck@dev-tgos.service\n'
+  printf '[Unit]\nBefore=local-fs.target\n%s[Mount]\nWhat=/dev/tgos\nWhere=%s\nType=%s\n' "$fsck" "$where" "$type" >"$units/$unit"
+  ln -s "../$unit" $units/local-fs.target.requires/
+done <<'MOUNTS'
+boot.mount /boot ext4
+boot-efi.mount /boot/efi vfat
+var.mount /var btrfs
+MOUNTS
+start_order() { SYSTEMD_UNIT_PATH=$units: systemd-analyze verify --man=no graphical.target reboot.target poweroff.target suspend.target rescue.target emergency.target 2>&1 || true; }
+order=$(start_order)
+printf '[Unit]\nDefaultDependencies=no\nRequiresMountsFor=/boot\nBefore=local-fs-pre.target\n[Service]\nExecStart=/usr/bin/true\n' >$units/tgos-planted.service
+ln -s ../tgos-planted.service $units/local-fs.target.requires/
+planted=$(start_order)
+rm -r $units
+echo "$order"                              # in the log only: the text depends on the build machine (IPv6), and the image must not
+if grep -E 'ordering cycle|Failed to initialize manager' <<<"$order" >&2; then
+  echo "the start of this image has an ordering cycle, or systemd-analyze could not look for one" >&2; exit 1
+fi
+if ! grep -q 'ordering cycle.*tgos-planted.service' <<<"$planted"; then
+  echo "$planted" >&2; echo "systemd-analyze did not name the planted ordering cycle: the check of the start's order does not work here" >&2; exit 1
+fi
+
 # --- 8. self-checks ------------------------------------------------------------------------------------------
 /usr/bin/tgos --version
 /usr/bin/tgos bootentries --help >/dev/null
@@ -195,6 +225,15 @@ n=tgos-count-next-starts.service
 grep -qx 'DefaultDependencies=no' /usr/lib/systemd/system/ostree-finalize-staged.service || { echo "ostree-finalize-staged.service has default dependencies now: read it again for $n (D-135)" >&2; exit 1; }
 f=/usr/lib/systemd/system/bootc-finalize-staged.service
 [[ ! -e "$f" ]] || grep -qx 'DefaultDependencies=no' "$f" || { echo "$f has default dependencies now: read it again for $n (D-135)" >&2; exit 1; }
+# Bazzite's `ujust regenerate-grub` and `ujust grub-timeout` write a new boot menu with grub2-mkconfig. Without a setting it takes GRUB's graphical terminal, whose
+# name in PCR 8 makes K-10 fail (D-124), so TGOS ships /etc/default/grub (KI-185, D-161). Checked with the base's own scripts: they read the file, and the part of the
+# menu that sets the terminal comes out without the words that K-10 refuses.
+grep -qx '  . ${sysconfdir}/default/grub' /usr/bin/grub2-mkconfig || { echo "grub2-mkconfig no longer reads /etc/default/grub (D-161)" >&2; exit 1; }
+menu=$(set -a; . /etc/default/grub; pkgdatadir=/usr/share/grub bash /etc/grub.d/00_header)
+grep -qx 'terminal_output console' <<<"$menu" || { echo "with TGOS's /etc/default/grub, grub2-mkconfig does not choose the console (D-161)" >&2; exit 1; }
+if grep -nwE 'gfxterm|normal_exit' <<<"$menu" >&2 || grep -lwE '^[^#]*(gfxterm|normal_exit)' /etc/grub.d/* | grep -vx /etc/grub.d/00_header >&2; then
+  echo "a boot menu made by grub2-mkconfig would name a GRUB command that K-10 refuses (D-124, D-161)" >&2; exit 1
+fi
 # Only greenboot's check may end its count of starts (KI-117, D-113). Fedora's grub-boot-success.service (grub2-tools; its timer is enabled
 # for every user) writes boot_success=1 two minutes into a login, also before greenboot's check has passed (read in the units' text). TGOS's
 # drop-in keeps it from running where greenboot's program is. The build fails if that program is not where the drop-in looks, if greenboot's
@@ -230,6 +269,31 @@ if ! bash "$CTX/image/build/build-initramfs.sh" 2>/var/tmp/tgos-initramfs/dracut
 fi
 cat /var/tmp/tgos-initramfs/programs.txt
 echo "TGOS initramfs (D-115): $(cat "$REPORT_DIR/initramfs-tgos.txt")"
+# E-268: when dracut cannot install one of tgos-pin's files or links, it writes a line to its log and goes on. So the new
+# initramfs is read back: each of the module's files byte for byte, its start links and programs, that no other unit or
+# drop-in changes its units or the base's units it needs, and the crash restart as the initrd's systemd will read it
+# (tgos.policy.initramfs.pin_problems). Nothing in the initramfs is run.
+if ! python3 -I -B - "$(awk '{print $2}' "$REPORT_DIR/initramfs-tgos.txt")" <<'PY'
+import sys
+from pathlib import Path
+sys.path.insert(0, "/usr/lib/tgos/src")
+from tgos.policy import initramfs
+entries, parts = initramfs.read(Path(sys.argv[1]))
+problems = initramfs.pin_problems(entries, Path("/") / initramfs.MODULE)
+print(f"TGOS initramfs: {len(entries)} entries in {len(parts)} parts ({', '.join(parts)}); tgos-pin: {len(initramfs.FILES)}",
+      f"files, {len(initramfs.WANTS)} start links, {len(initramfs.PROGRAMS)} programs, {len(problems)} problems")
+for line in initramfs.manager_settings(entries)[1]:
+    print("TGOS initramfs, systemd reads:", line)
+for p in problems:
+    print("TGOS initramfs:", p, file=sys.stderr)
+sys.exit(1 if problems else 0)
+PY
+then
+  set +x
+  echo "## the TGOS initramfs could not be read, or lacks part of tgos-pin; dracut's errors and warnings:"
+  grep -E 'dracut\[(E|F|W)\]|rror|cannot|No such' /var/tmp/tgos-initramfs/dracut.log | head -n 20 | cut -c1-300
+  exit 1
+fi
 rm -rf /var/tmp/tgos-initramfs
 
 BOOT_AFTER=$(boot_path_digest)

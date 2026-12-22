@@ -1,0 +1,24 @@
+ 70
+  PCRIndex: 8
+  EventType: EV_IPL
+  DigestCount: 2
+  Digests:
+  - AlgorithmId: sha1
+    Digest: "788b03eed2083e34de33c3c723e95049d9a71c79"
+  - AlgorithmId: sha256
+    Digest: "482d2e4cf59ff0ad4e30f2e813acba1751f68e922099a93e764ac166a844bb62"
+  EventSize: 33
+  Event:
+    String: "grub_cmd: decrement boot_counter\0"
+- EventNum: 71
+  PCRIndex: 8
+  EventType: EV_IPL
+  DigestCount: 2
+  Digests:
+  - AlgorithmId: sha1
+    Digest: "e28b7fa32ad4cb07b0ec05a58a7a18c738ee07f2"
+  - AlgorithmId: sha256
+    Digest: "a0e52fc95f79b54560206605318736652bb9aa0a313bb6da586b200742087b4d"
+  EventSize: 32
+  Event:
+    String: "grub_cmd: save_env boot_counter\0"

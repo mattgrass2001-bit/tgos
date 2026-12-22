@@ -15,8 +15,9 @@ a game account, a signing key, or a decision that is theirs.
 
 The tests of [physical-validation.md](physical-validation.md) that need a restart have not been run on any real PC.
 A tool that runs them all as one command is written but unfinished, on `dev` since 2026-12-15 (`lab/suite/physical_restarts.py`;
-the safety review's findings are changed in code, UNIT, E-175). [HANDOFF-restart-tests.md](../HANDOFF-restart-tests.md) says
-what is left and how to rehearse it in the lab.
+the safety review's findings are changed in code, UNIT, E-175). It was rehearsed once in a lab VM on 0.1.7 and 0.1.8
+(VIRTUAL, E-175, [record](../evidence/fixes/restart-tests/rehearsal-2026-12-15/README.md)), before one later change (E-179,
+UNIT). [HANDOFF-restart-tests.md](../HANDOFF-restart-tests.md) says what is left and how to rehearse it in the lab.
 
 Done when:
 - every finding of the three reviews is applied or answered in the hand-off file, and an independent reviewer who did not
@@ -118,8 +119,10 @@ VM answered the [feasibility note](../research/deployment-pinning.md)'s five que
 UNIT), which ran in two lab VMs (E-231 steps 8b and 9, VIRTUAL). The first start that runs the fs-verity migration waits for it and
 ends `degraded` (E-231 steps 8b and 9); with the fix, E-263, the first start was usable in lab VMs (E-231 step 11, VIRTUAL: logins at 13 to 14 s,
 no `bootc` timeout), but the migration's write-back still delayed one power-profile switch by 18.6 s; bounding it is next. Left:
-listing the first release that way; a lab run of the first release build, then `pins_deployment`; a physical protected start; a lab run of the stopped start with
-boot counting and the initrd's restart, and of a start that panics ([KI-151](known-issues.md), [D-130](decisions.md#d-130); E-273, E-262 and E-265 are UNIT); and the decision to count K-11 ([D-121](decisions.md#d-121)).
+listing the first release that way; a lab run of the first release build, then `pins_deployment`; a physical protected start; a lab run of a start that panics
+([D-130](decisions.md#d-130), E-265, UNIT; the stopped start with boot counting and the initrd's restart ran in a lab VM: E-273's lab case,
+VIRTUAL, [KI-151](known-issues.md)); what a choice of 0.1.8 in the boot menu during a count should do (it makes 0.1.8 the default, E-273's
+lab case, [D-135](decisions.md#d-135)); and the decision to count K-11 ([D-121](decisions.md#d-121)).
 
 ### 7. PCs with an incomplete firmware log
 
@@ -146,6 +149,11 @@ the tests found in unpatched Linux, the lockdown gate, and the IMA record), trie
 (VIRTUAL): [upstream/iommu-lockdown-and-measurement.md](upstream/iommu-lockdown-and-measurement.md). Sending is the
 owner's (table below): it needs the sender's name and sign-off.
 
+**Faults that every Linux gamer can meet (owner, 2026-12-21; E-330 to E-333, [D-165](decisions.md#d-165)), not sent:** a fix
+each for Mesa (the abort behind KI-82), KWin (fullscreen games at fractional scales, KI-190) and the kernel (Bluetooth
+gamepads with short reports), tested without hardware: [upstream/README.md](upstream/README.md). Next for Mesa's: a run on the
+development PC's Radeon with full memory.
+
 ## Housekeeping
 
 - Bring `dev` (and `next`) up to `main` after the release of 0.1.8 is merged.
@@ -165,14 +173,13 @@ Decisions and actions only the owner can take. None of them blocks task 1, excep
 | How to protect the signing key on GitHub (for example an environment with a required reviewer) | A push to `dev` runs code from the pushed commit with the key | [known-issues.md](known-issues.md#security-residual-risks), KI-14 |
 | Let the monitor sleep once on the development PC, which runs 0.1.8 without the local workaround `amdgpu.runpm=0` since 2026-12-16 (E-148) | The rule ran at the first start of 0.1.8 ("switched off for this boot", E-280, PHYSICAL); that the screen comes back after a sleep with the rule alone is not seen yet, and the workaround would have hidden a fault of the rule | [known-issues.md](known-issues.md), KI-80; [record](../evidence/fixes/real-pc/display-wake/README.md) |
 | Fedora's and Bazzite's names and logos in the image | Must be settled before TGOS is given to other people | [known-issues.md](known-issues.md#open-decisions), KI-16 |
-| Whether to file the reports for other projects, and from which account | Drafts, not filed: comments on Mesa, Xwayland and drm/amd issues for KI-80 and KI-82, and a report to the board maker; filing needs accounts | [upstream/README.md](upstream/README.md), E-126 |
+| Whether to file the reports and fixes for other projects, and from which account | Drafts, not filed: fixes for Mesa and KWin, for which the owner must write the text (their rules forbid text by an AI); a kernel patch for Bluetooth gamepads, which needs a sign-off; comments on Xwayland and drm/amd issues for KI-80 and KI-82; a report to the board maker. Filing needs accounts | [upstream/README.md](upstream/README.md), E-126, E-330 to E-332 |
 | Whether to send the three kernel patches of task 8, under your name | Only the sender may add the `Signed-off-by` that certifies the patches, and must be able to answer the maintainers' questions; sending puts the name and address on public lists | [upstream/iommu-lockdown-and-measurement.md](upstream/iommu-lockdown-and-measurement.md), E-109 |
 | Whether to send the vendor submission | Draft, not sent | [vendor-submission.md](vendor-submission.md), KI-17 |
-| A longer time limit for `/boot` to appear on very slow disks | Raised by the 0.1.8 work | [known-issues.md](known-issues.md#defects-in-tgos), KI-22 |
 | Confirm that K-6 counts `virtio_mmio.device` | The kernel part of 0.1.8 chose it; the owner has not confirmed | [E-071](../DEVELOPMENT.md), [kernel record](../evidence/fixes/real-pc/kernel/README.md) |
 | Confirm that `/dev/uhid` belongs to root only and that `quiet rhgb` stays; confirm that Universal Blue's backup key is not accepted, so that a change of their key stops the build until a person changes `lab/ublue-os.pub` and its hash | Done in 0.1.8; `logi-ffb` then works only as root | [known-issues.md](known-issues.md), KI-25, KI-26 |
 | Keep the status helper's wait while systemd still starts the system (after 180 s of uptime) and PM-2's count of zombies? | The brief did not ask for either | [known-issues.md](known-issues.md), KI-01 |
-| The installer's page: ask for the key check ("View key 0"), and say the page in more than English? Now or after 0.1.8 for KI-50 (write nothing into the chip when its time is within 60 s of the network time)? KI-52 and KI-51 are fixed on `dev`, after 0.1.8 (E-174, E-226) | All are code under `image/installer/` that only an Anaconda VM can test | [known-issues.md](known-issues.md), KI-04, KI-50 to KI-52 |
+| The installer's page: ask for the key check ("View key 0"), and say the page in more than English? For the next release, change KI-50 too (write nothing into the chip when its time is within 60 s of the network time)? KI-52 and KI-51 are fixed on `dev`, after 0.1.8 (E-174, E-226) | All are code under `image/installer/` that only an Anaconda VM can test | [known-issues.md](known-issues.md), KI-04, KI-50 to KI-52 |
 | Keep the words of the key check until a VM has shown MokManager's screen; keep the exit code 1 of `tgos bootentries status` for a missing or different key file | Chosen by the menu part | [known-issues.md](known-issues.md), KI-04, KI-46 |
 | Search every text file in `rollback-check.py` (KI-48), and accept a likely false stop of the stricter udev check at a new base | False stops on a whole image are unknown | [known-issues.md](known-issues.md), KI-48, KI-49 |
 | `docker.io/library/registry:2` from Docker Hub in two lab scripts: acceptable or another source? | A supply-chain question for the lab | [known-issues.md](known-issues.md), KI-27 |
