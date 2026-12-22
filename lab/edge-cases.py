@@ -1759,6 +1759,25 @@ def starts_until_one_waits(v: Edge):
     v.r.check(not box, "no start waited for a device")
 
 
+@case("KI-267", 10)
+def services_of_root_that_ask_nobody(v: Edge):
+    """Two services of root that the bus starts for whoever calls them, and that ask nobody for a password (D-240): Waydroid's, on a PC without Waydroid, and ratbagd, which writes into
+    mice. They are only asked how they are; nothing is loaded from the internet, and the VM has no such mouse."""
+    waydroid = "busctl --system --timeout=60 call id.waydro.Container /ContainerManager id.waydro.ContainerManager GetSession 2>&1; systemctl show -P ActiveState waydroid-container.service"
+    said = v.out(waydroid)
+    v.r.check(said.split()[-1:] == ["inactive"] and "not initialized" not in said, f"a program does not get Waydroid's service started on a PC without Waydroid: {said[-300:]}")
+    ratbag = "busctl --system --timeout=60 get-property org.freedesktop.ratbag1 /org/freedesktop/ratbag1 org.freedesktop.ratbag1.Manager APIVersion 2>&1"
+    said = v.out(f"sudo -u nobody {ratbag}")
+    v.r.check("ccess denied" in said, f"an account that is not in wheel does not reach ratbagd: {said[-300:]}")
+    said = v.out(ratbag)
+    v.r.check(re.fullmatch(r"i \d+", said.strip()) is not None, f"the administrator's programs do, for Piper: {said[-300:]}")
+    v.out("sudo mkdir -p /var/lib/waydroid; sudo touch /var/lib/waydroid/waydroid.cfg")
+    said = v.out(waydroid)
+    v.r.check(said.split()[-1:] == ["active"] and "not initialized" in said, f"once root has made Waydroid's settings, its service starts and answers: {said[-300:]}")
+    v.out("sudo systemctl stop waydroid-container.service; sudo rm -r /var/lib/waydroid")
+    v.verdict()
+
+
 @case("7.7", 10, p0=True)
 def a_device_after_the_check(v: Edge):
     """A PCIe device is plugged in while the protected system runs."""

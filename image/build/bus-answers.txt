@@ -1,0 +1,93 @@
+# The names on the system bus that an ordinary program may ask for more than reading, by the bus's policy files, and who decides there what
+# it gets (D-240). image/build/dbus-check.py stops the build when a program may ask a name that does not stand here. A person then reads
+# who may ask it for what, and adds a line, or closes it as inputremapper.Control and org.freedesktop.ratbag1 are.
+#
+# Read on 2026-12-22 on Bazzite 45.20261221. The list says who decides, not that the service does it right.
+
+# --- The service asks polkit; what polkit then answers without a password stands in polkit-asks-nobody.txt
+com.redhat.tuned
+net.reactivated.Fprint
+org.fedoraproject.FirewallD1
+org.fedoraproject.FirewallD1.config
+org.freedesktop.Accounts
+org.freedesktop.Accounts.User
+org.freedesktop.bolt
+org.freedesktop.ColorManager
+org.freedesktop.Flatpak.SystemHelper
+org.freedesktop.fwupd
+org.freedesktop.home1
+org.freedesktop.hostname1
+org.freedesktop.import1
+org.freedesktop.locale1
+org.freedesktop.login1
+org.freedesktop.machine1
+org.freedesktop.ModemManager1
+org.freedesktop.network1
+org.freedesktop.NetworkManager
+org.freedesktop.portable1
+org.freedesktop.realmd
+org.freedesktop.RealtimeKit1
+org.freedesktop.resolve1
+org.freedesktop.systemd1
+org.freedesktop.sysupdate1
+org.freedesktop.timedate1
+org.freedesktop.timesync1
+org.freedesktop.UDisks2
+org.freedesktop.UPower
+org.freedesktop.UPower.Device
+org.freedesktop.UPower.KbdBacklight
+org.projectatomic.rpmostree1
+org.scx.Loader
+
+# --- KDE's helpers: KDE's library asks polkit before a helper does anything
+interface:org.kde.kf6auth
+org.kde.filesharing.samba
+org.kde.fontinst
+org.kde.kameleon.qmk.helper
+org.kde.kameleonhelper
+org.kde.kcontrol.kcmkwallet5
+org.kde.kcontrol.kcmplasmalogin
+org.kde.kded.smart
+org.kde.kinfocenter.dmidecode
+org.kde.kio.admin
+org.kde.kpmcore.helperinterface
+org.kde.ksysguard.processlisthelper
+org.kde.ktexteditor6.katetextbuffer
+org.kde.powerdevil.backlighthelper
+org.kde.powerdevil.chargethresholdhelper
+org.kde.powerdevil.discretegpuhelper
+org.kde.powerdevil.wakeupsourcehelper
+
+# --- The bus, polkit and the login screen themselves
+org.freedesktop.DBus
+org.freedesktop.DisplayManager
+org.freedesktop.PolicyKit1
+
+# --- Everybody may, in every distribution: Bluetooth's devices, names on the local network, sensors, the place on the map (a window asks),
+# --- the power profile, a service that shares firmware lists on the local network and has no root
+net.hadess.PowerProfiles
+net.hadess.SensorProxy
+org.bluez
+org.freedesktop.Avahi
+org.freedesktop.GeoClue2
+org.freedesktop.Passim
+org.freedesktop.UPower.PowerProfiles
+
+# --- Small hints to the scheduler: which program is in front
+org.freedesktop.intel_lpmd
+org.freedesktop.oom1
+org.freedesktop.UResourced
+
+# --- Runs as root and asks nobody. cardwired: which graphics card programs may use, and its settings. Waydroid: starts only on a PC whose
+# --- owner has set it up (waydroid-container.service.d/50-tgos-only-when-set-up.conf). Snapper: its settings name who may; the image has none
+id.waydro.Container
+net.hadess.SwitcherooControl
+org.opengamingcollective.cardwire
+org.opensuse.Snapper
+
+# --- A policy file without a service in the image
+com.redhat.NewPrinterNotification
+com.redhat.PrinterDriversInstaller
+org.bluez.obex
+org.freedesktop.Notifications
+org.selinux
