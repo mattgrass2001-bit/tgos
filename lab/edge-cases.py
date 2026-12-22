@@ -366,7 +366,7 @@ class Edge(Vm):
         greenboot's check, for as long as `empty` has not run."""
         unit = "\n".join(("[Unit]", "ConditionPathExists=/var/tgos-lab-full-last", "Before=greenboot-healthcheck.service", "[Service]", "Type=oneshot",
                           "ExecStart=/bin/bash /etc/tgos-lab-full.sh"))
-        self.out("printf 'for n in 1 2 3; do dd if=/dev/urandom bs=4k status=none >>/var/tgos-lab-full-last; sync; done\\n' | sudo tee /etc/tgos-lab-full.sh; "
+        self.out("printf 'for n in 1 2 3; do dd if=/dev/urandom bs=4k status=none >>/var/tgos-lab-full-last; sync; done\\necho x >/var/tgos-lab-full-line || echo no room for one line\\n' | sudo tee /etc/tgos-lab-full.sh; "
                  f"printf '{unit}\\n' | sudo tee /etc/systemd/system/tgos-lab-full.service; sudo systemctl daemon-reload; "
                  "sudo systemctl add-wants greenboot-healthcheck.service tgos-lab-full.service")
         self.fill("/var", 0)
@@ -679,8 +679,9 @@ def full_disk(v: Edge):
         v.update("big", arrives=False)
         v.restart()
         if not leave:
-            said = v.out("echo x | sudo tee /var/tgos-lab-full-line 2>&1 >/dev/null; df --output=avail -B1 /var | tail -1")
-            v.r.check("No space left on device" in said, f"a file of one line has no room in this start: {said}")
+            # when greenboot's check began; a few KB come back later in the start
+            said = v.out("journalctl -b -o cat --no-pager -u tgos-lab-full.service | sort -u")
+            v.r.check("no room for one line" in said, f"a file of one line had no room when greenboot's check began: {said}")
         v.runs("older", f"with {leave >> 20} MB free")
         v.verdict()
         if not leave:
