@@ -198,7 +198,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-218](#d-218) | TGOS's evidence goes to other verifiers as tpm2-tools' files, checked by a tool without TGOS's code; a withheld firmware event keeps an empty header that tpm2-tools reads | accepted; UNIT | 2026-12-22 |
 | [D-220](#d-220) | TGOS's image keeps programs from making the kernel load `tls` (CVE-2026-145930, "Dirty Wrap") and the protocols SCTP, RDS, RxRPC and PF_KEY: `blacklist` lines, a check in the build, and `tls.ko` of 7.3.6 withdrawn; a network bond stops working | accepted; VIRTUAL | 2026-12-22 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
-| [D-238](#d-238) | The walk that gives files fs-verity rests after each sync and fits its portions to the disk | accepted, for the version after 0.1.9; @@LEVEL238@@ | 2026-12-22 |
+| [D-238](#d-238) | The walk that gives files fs-verity rests after each sync and fits its portions to the disk | accepted, for the version after 0.1.9; VIRTUAL | 2026-12-22 |
 
 ## Records
 
@@ -6329,7 +6329,7 @@ does (2026-12-22)**
 
 **The walk that gives files fs-verity rests after each sync and fits its portions to the disk (2026-12-22)**
 
-- **Status:** accepted, for the version after 0.1.9 (E-487). @@LEVEL238@@; **[UNTESTED]** on a PC.
+- **Status:** accepted, for the version after 0.1.9 (E-487). VIRTUAL; **[UNTESTED]** on a PC.
 - **Context:** `tgos-verity-migrate` gives every file of an updated system fs-verity ([D-115](#d-115)). Since E-269 it syncs its filesystem after every 64 MiB. In the release run of 0.1.9 (E-490, KI-270) those syncs took 546 of the walk's 631 s, and
   every `fsync` of another program waited behind them: a login took 3.2 s at the median and 45.8 s at worst.
 - **Decision:** after each sync the walk rests as long as the sync took, 20 s at most. Its portions begin at 8 MiB. They double, up to 64 MiB, after a sync of less than a quarter of a second, and shrink in the measure in which one took longer than half a second.
