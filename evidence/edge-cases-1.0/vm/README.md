@@ -30,4 +30,5 @@ failed once was not looked for in the runs of E-362.
 | 7.13 | [checks-under-load](checks-under-load.txt) | dev-g0349400 | passed, 2 of 2 checks |
 | 11.2 | [the-ship-of-theseus](the-ship-of-theseus.txt) | dev-g0349400 | passed, 12 of 12 checks |
 | 11.8 | [a-firmware-update-that-loses-the-settings](a-firmware-update-that-loses-the-settings.txt) | dev-g0349400 | passed, 6 of 6 checks |
+| of the release criteria | [fifty-starts](fifty-starts.txt) | dev-g0349400 | passed, 50 of 50 checks |
 <!-- end of the table -->

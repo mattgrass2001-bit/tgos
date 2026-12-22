@@ -203,7 +203,7 @@ The owner's proposal of 2026-12-22, "engineering targets, not official certifica
 | Requirement | Target | State |
 |---|---|---|
 | Confirmed P0 defects | 0 unresolved | Open: 6.7's local half (KI-42). The other P0 cases have no known defect, but many are not shown yet |
-| Starts in a row without a fault | 50 | To run in a VM |
+| Starts in a row without a fault | 50 | **shown** (VIRTUAL, E-364, [output](../evidence/edge-cases-1.0/vm/fifty-starts.txt)): 50 of 50 protected starts, 36 minutes, each with the expected verdict and no failed unit. No real PC did 50 in a row |
 | Cycles of update and way back | 10 | Ten of ten with the image's real programs (UNIT, E-450). To run in a VM |
 | Cycles of sleep and wake-up | 50 | To run in a VM. The development PC: five of five (PHYSICAL, E-340) |
 | Days without a restart | 7 | To run in a VM, on a PC that stays on |
@@ -218,22 +218,23 @@ owner can change. They are not asked for here.
 
 ## What the lab has to run
 
-[lab/edge-cases.py](../lab/edge-cases.py) runs 38 cases in one lab VM, one after the other, each from the same snapshot: power cuts at random moments
-with a broken and with a good update, a version before that fails too, full disks, a network that goes at 99 %, three updaters at once, wrong
-clocks, the power button at nine moments, a drive or a USB hub that goes, read errors, a cloned disk, another TPM, less memory, a device that comes late, another language, 50 starts,
-50 sleeps, ten updates with their ways back, and the combinations 11.4 and 11.6. It is **[UNTESTED]** in a VM until its first run is recorded; its logic was run
-against a stand-in for a healthy PC (`tests/test_edge_cases_lab.py`, UNIT). `lab/edge-cases.py list` shows the cases with their numbers and lengths. By estimate all P0 cases take
-about 8 hours, all others about 6.
+Three programs run the cases, each on a VM that is put back to the same state before each case:
+
+| Program | Cases |
+|---|---|
+| [lab/edge-cases.py](../lab/edge-cases.py) | on an installed PC: power cuts at random moments, full disks, a network that goes at 99 %, wrong clocks, the power button at nine moments, devices that go or come late, other hardware, sleep, 50 starts, 50 sleeps, ten updates with their ways back, the combinations 11.2, 11.4, 11.6 and 11.8 |
+| [lab/install-cases.py](../lab/install-cases.py) | with the installer's own ISO on a USB stick: 3.1, 3.2, 3.3, 3.5, 5.3, 9.12 and 11.10 |
+| [lab/key-cases.py](../lab/key-cases.py) | changes of the update keys, with keys made for it: 9.4 to 9.8, 9.1 |
+
+Each has a `list`. They run on GitHub's machines, without anyone's PC: one line in a file starts them
+([The lab on GitHub's machines](build-and-test.md#the-lab-on-githubs-machines)). In the lab the same programs run from a snapshot, for example:
 
 ```
 lab/edge-cases.py run --from m6-protected-0.1.8 p0
 ```
 
-With `--installed` it tests the version that the VM runs already, without making images. The cases that load no update then need no registry.
-
-The same file names the cases that a VM needs a hand or another script for, and which (`BY_HAND`): installations, MokManager's screen, a real desktop, and the changes
-of signing keys. A test compares both with the tables above, so that no case is forgotten. The lab is shared, so its runs wait in the release work's queue, and all VMs
-together stay under 8 GB.
+`BY_HAND` in `lab/edge-cases.py` names the cases that need another script, and which. A test compares these lists with the tables above, so that no case is
+forgotten. The lab on the owner's PC is shared, so its runs wait in the release work's queue, and all VMs together stay under 8 GB.
 
 The update and recovery cases also run without the lab, on a machine without KVM ([lab/cloud](../lab/cloud/README.md), E-450, E-451): in PCs that run the image's real
 programs in namespaces (UNIT), and a few in a slow, wholly emulated PC (VIRTUAL). They take over the most tedious part, power cuts at every moment, and do not replace the
