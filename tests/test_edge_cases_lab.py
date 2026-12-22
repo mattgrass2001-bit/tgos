@@ -55,6 +55,7 @@ class Modules:
     def __init__(self):
         self.files, self.empty, self.loaded, self.at_start = {f: set(m) for f, m in self.FILES.items()}, set(), set(), set()
         self.user, self.asked, self.ldisc, self.way_back_works, self.by_name, self.left_behind = 1000, 198, "0", True, True, False
+        self.ring, self.bits = ("1", "ring"), "32"
         self.cannot, self.bond, self.copy, self.copy_works, self.copy_opens = "9pnet act_meta_mark", False, False, True, {"sctp"}
 
     def ssh(self, command):
@@ -71,6 +72,10 @@ class Modules:
             return 0, "".join(f"# {f}\n" + "".join(f"blacklist {m}\n" for m in sorted(names)) for f, names in {**self.FILES, **self.files}.items() if f in self.files)
         if command == "cat /proc/sys/dev/tty/ldisc_autoload":
             return 0, self.ldisc + "\n"
+        if command == "cat /proc/sys/vm/mmap_rnd_bits":
+            return 0, self.bits + "\n"
+        if "c.syscall(425, 1, " in command:
+            return 0, self.ring[command.startswith("sudo ")] + "\n"
         if command.startswith("cd /etc/modprobe.d && sudo touch "):
             self.empty = set(command.split("touch ")[1].split()) if self.way_back_works else set()
         elif command.startswith("cd /etc/modprobe.d && sudo rm "):
@@ -675,6 +680,9 @@ def test_an_image_that_has_only_one_layer_more_shares_all_the_others():
     (lambda m: m.BRINGS.pop("wireguard"), "modules that are not closed came"),
     (lambda m: m.at_start.add("sch_hfsc"), "the start itself loads none of them: sch_hfsc"),
     (lambda m: setattr(m, "ldisc", "1"), "dev.tty.ldisc_autoload = 1"),
+    (lambda m: setattr(m, "ring", ("ring", "ring")), "io_uring is refused without root"),
+    (lambda m: setattr(m, "ring", ("1", "1")), "io_uring is refused without root"),
+    (lambda m: setattr(m, "bits", "28"), "one of 2^28 places"),
     (lambda m: setattr(m, "by_name", False), "root still loads closed modules by their names"),
     (lambda m: setattr(m, "way_back_works", False), "the way back works"),
     (lambda m: setattr(m, "left_behind", True), "closed again: bonding, rds, sch_hfsc, sctp, sctp_diag, tls"),
@@ -683,7 +691,7 @@ def test_an_image_that_has_only_one_layer_more_shares_all_the_others():
     (lambda m: setattr(m, "copy", True), "a program gets no SCTP socket"),
     (lambda m: setattr(m, "copy_opens", {"sctp", "rds"}), "and the other lines of the copy still hold"),
     (lambda m: setattr(m, "cannot", "9pnet"), "asked for and not here: act_meta_mark"),
-], ids=["healthy", "no files", "another way in", "asked as root", "hardly asked", "no control", "loaded at the start", "line disciplines", "not by name", "no way back", "left open", "a bond", "no way back for one", "an SCTP socket", "a copy that opens all", "an unknown request"])
+], ids=["healthy", "no files", "another way in", "asked as root", "hardly asked", "no control", "loaded at the start", "line disciplines", "io_uring for all", "io_uring for nobody", "few places", "not by name", "no way back", "left open", "a bond", "no way back for one", "an SCTP socket", "a copy that opens all", "an unknown request"])
 def test_the_case_of_closed_modules_sees_a_module_that_comes(change, says, tmp_path, monkeypatch):
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     v = Dry(tmp_path)

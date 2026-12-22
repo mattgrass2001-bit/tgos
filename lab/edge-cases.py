@@ -1381,6 +1381,9 @@ def what_a_program_can_make_the_kernel_load(v: Edge):
         v.r.check(not new & closed, f"none of the closed modules came, and {len(new - closed)} others did{': ' + ', '.join(sorted(new & closed)) if new & closed else ''}")
     ldisc = v.out("cat /proc/sys/dev/tty/ldisc_autoload").strip()
     v.r.check(ldisc == "0", f"a program without root cannot have a line discipline loaded either (dev.tty.ldisc_autoload = {ldisc})")
+    ring = "python3 -I -c 'import ctypes; c = ctypes.CDLL(None, use_errno=True); print(\"ring\" if c.syscall(425, 1, ctypes.create_string_buffer(120)) >= 0 else ctypes.get_errno())'"
+    v.r.check((asked := (v.out(ring).strip(), v.out(f"sudo {ring}").strip())) == ("1", "ring"), f"io_uring is refused without root (1 = not permitted), and root has it: {', '.join(asked)}")
+    v.r.check((bits := v.out("cat /proc/sys/vm/mmap_rnd_bits").strip()) == "32", f"a 64-bit program's memory starts at one of 2^{bits} places")
     v.verdict()
     v.r.check(v.ssh("sudo modprobe sctp && sudo modprobe sch_hfsc")[0] == 0 and {"sctp", "sch_hfsc"} <= loaded(), "root still loads closed modules by their names")
     v.r.check(v.ssh("sudo ip link add lab-bond type bond")[0] != 0 and "bonding" not in loaded(), "a network bond is refused, for root too")
