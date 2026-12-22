@@ -6442,7 +6442,7 @@ does (2026-12-22)**
 - **Context:** the owner asked for a plain-English log and pop-up when a game closes because of a security check, and, on the same day, for a saved report after a crash of the whole PC. Two programs find these out, one as the player and
   one as root. A player should not have to look in two places.
 - **Decision:** both write the format `tgos-problem/1` (`src/tgos/problems.py`): one JSON file with a title, a summary and sections of plain lines, and the same as text beside it. The player's reports lie in `~/.local/state/tgos/problems` (the newest
-  50, readable by the player alone), root's in `/var/lib/tgos/problems`. The dashboard's page Problems and `tgos why --list` show both, newest first. A report of root counts only if the folder and the file belong to root and nobody else can
+  50, readable by the player alone), root's in `/var/lib/tgos/problems`. Each folder takes only its own writer's kind (a game that quit, a crash of the PC), with a time between 2020 and tomorrow, and the page names the writer. The dashboard's page Problems and `tgos why --list` show both, newest first. A report of root counts only if the folder and the file belong to root and nobody else can
   write them, as with `/run/tgos/status.json`. Every text in a report is data: it is made printable and cut before it is shown, and nothing in it is opened or run.
 - **Rejected alternatives and why:**
   1. The journal alone. A player does not read it, and it is not kept for long.
@@ -6475,18 +6475,26 @@ does (2026-12-22)**
 - **Status:** accepted, for the version after 0.1.10 (E-530). UNIT.
 - **Context:** the owner's example is Call of Duty, which closes on Linux without a word. The game makes its own checks and tells nobody their results. TGOS has a list of its own checks. Put side by side without a word, a player would read them as the
   game's, and a failed one as the reason.
-- **Decision:** every report has one reason, and names its source: **written down** (the anti-cheat's or the launcher's own words, quoted), **known** (the game list says that the game has no Linux path), **likely** (a check that this game's Linux path
-  asks for fails here, or the game ended with an error code), **recorded** (systemd has a crash of the game) or **not known**. They are asked in this order, except that a recorded crash comes before "not known" only: a game whose anti-cheat
-  has no Linux version may well crash because of that. TGOS's checks follow under "Security checks of this PC", the failed ones first, with the sentence that they are TGOS's and that the game did not tell its own results. A message number of Easy
-  Anti-Cheat gets a meaning only if reports show one ([table](../evidence/why-game-quit/README.md#what-the-numbers-of-easy-anti-cheats-launcher-mean)).
-  A notice comes when the game's end is worth one: always for what was written down; for a likely or known reason in the first two minutes; for no reason at all in the first minute, and only for a game with an anti-cheat. A report is saved up to five
-  minutes. A game that was stopped from outside (Steam's Stop button) gets neither, nor does an ordinary crash of a game without an anti-cheat get a notice.
+- **Decision:** every report has one reason, and names its source: **written down** (the anti-cheat's or the game's own words, quoted), **found** (Epic's launcher wrote what Easy Anti-Cheat misses on this PC; that the game closed because of it is
+  likely), **known** (the game list says that the game has no Linux path), **likely** (something that Epic publishes for Easy Anti-Cheat on Linux is missing here, or the game ended with an error code), **recorded** (systemd has a crash of the
+  game) or **not known**. They are asked in this order: a missing tool of Steam's that the anti-cheat needs (likely), written down, stopped from outside, recorded crash, found, likely, known, error code, not known.
+  1. A recorded crash leads, because it is a fact. What else would keep the game out is named beside it.
+  2. The PC's checks are a likely reason only for a game whose publisher has opened it for Linux with Easy Anti-Cheat Linux v2, only for the checks that Epic publishes (never TGOS's own K-6, PM-2 and K-10), and not when Easy Anti-Cheat's log says that it
+     was loaded or Epic's launcher found nothing missing. In a virtual machine the machine itself is named.
+  3. TGOS's checks follow under "Security checks of this PC", the failed ones first, with the sentence that they are TGOS's and that the game did not tell its own results. A check that fails only because another one does (without Secure Boot
+     or the TPM) is shown as "not proven", with that reason. A pass with a warning says so.
+  4. A message number of Easy Anti-Cheat gets a meaning only if reports show one ([table](../evidence/why-game-quit/README.md#what-the-numbers-of-easy-anti-cheats-launcher-mean)). An exit code gets none beyond "could not be started", "ended from outside" and the usual
+     128 plus signal. A check's advice is never cut: its last sentence can be the warning about BitLocker.
+  5. A game that has a part without anti-cheat (`offline_play` in the game list: GTA V's story mode) is not called closed.
+  6. A notice comes when the game's end is worth one: always for what was written down; for a likely or known reason in the first two minutes; for no reason at all in the first minute, and only for a game with an anti-cheat. A report is saved for ends
+     in the first five minutes, and for a later crash of a game with an anti-cheat; `tgos why` also explains what is not saved. A game that was stopped from outside (Steam's Stop button) gets neither. A crash of a game without an anti-cheat gets a report and no notice. A start that is followed by the
+     next within seconds is not told, and a game in a restart loop three times in ten minutes at most.
 - **Rejected alternatives and why:**
   1. Name the failed checks as the reason whenever one fails. For a game that runs on Windows only it would send the player into the firmware for nothing.
   2. Stay silent unless the reason is proven. For Call of Duty nothing is ever written down, so the owner's own example would get no answer.
   3. Notices for every game that closes early. Most of those are closed by the player.
 - **Consequences:** a wrong entry in the game list gives a wrong likely reason; the report says when the entry was last checked. `ujust tgos-why notices-off` or the page's button stops the notices; the reports stay.
-- **Evidence:** E-530, `tests/test_why_game.py`.
+- **Evidence:** E-530, `tests/test_why_game.py`, [every sentence in examples](../evidence/why-game-quit/examples.md).
 
 ### D-258
 
@@ -6499,7 +6507,7 @@ does (2026-12-22)**
   1. K-11, K-12, K-13 and SB-5 start with a title and a text in plain words: what the check is, that it does not change the PC's result, and what to do. They carry DOES NOT COUNT. The check's own title, status, text and basis are one click below. The
      Overview lists them under "Good to know", below the failed checks.
   2. K-11 and K-13 are grey ("NOT PROVEN YET") only when nothing but the missing lab run of this version keeps them open: the policy engine says so itself in the evidence (`only_unproven`), and the dashboard matches no text. K-11 is an amber note when the
-     system's files have no fs-verity yet and nothing else is wrong (`only_unsealed`), as on the first start of every new version. Any other problem beside these keeps the red FAIL.
+     system's files have no fs-verity yet and nothing else is wrong (`only_unsealed`), as on the first start of every new version; the note says where to look if it is still there after two more restarts, because sealing can also stop for good. Any other problem beside these keeps the red FAIL.
   3. SB-5's missing fixes stay an amber note: it is a real gap.
   4. With no `VERIFIER_URL`, no `VERIFIER_PUBLIC_KEY` and no fault in `attestation.conf`, the page Attestation says in grey that no remote check is set up and that this is normal. A saved result that nobody can authenticate is called unused, and its verdict
      is not shown. Once either value is set, UNAUTHENTICATED stays as it was, and a result with a broken signature is a failure on every PC.

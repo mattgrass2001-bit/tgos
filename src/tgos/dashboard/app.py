@@ -465,8 +465,15 @@ class DashboardWindow(Adw.ApplicationWindow):
         content.set_margin_bottom(24)
         content.set_margin_start(12)
         content.set_margin_end(12)
-        {"overview": self.build_overview, "checks": self.build_checks, "games": self.build_games,
-         "updates": self.build_updates, "problems": self.build_problems, "attestation": self.build_attestation}[name](content)
+        build = {"overview": self.build_overview, "checks": self.build_checks, "games": self.build_games,
+                 "updates": self.build_updates, "problems": self.build_problems, "attestation": self.build_attestation}[name]
+        try:
+            build(content)
+        except Exception as exc:  # noqa: BLE001 - any program of the player can write into the folder this page reads: the security pages open all the same
+            if name != "problems":
+                raise
+            print(f"tgos-dashboard: the page Problems could not be shown: {type(exc).__name__}: {exc}", file=sys.stderr)
+            content = vbox(18, card(hbox(10, status_icon("unknown", 22), label("The saved reports could not be shown. The other pages are not affected.")), css="tgos-tile"))
         clamp = Adw.Clamp()
         clamp.set_maximum_size(1160)
         clamp.set_tightening_threshold(900)
@@ -745,14 +752,14 @@ class DashboardWindow(Adw.ApplicationWindow):
             return
         home = Path.home()
         found, bad = problems.read_all(home)
-        for i, p in enumerate(found[:problems.SHOWN]):
+        for i, p in enumerate(problems.to_show(found)):
             if i == 0:
                 parts = [label(p.title, "title-3"), label(problems.local_time(p.time), "dim-label"), label(p.summary, selectable=True)]
                 for s in p.sections:
                     head = label(s.heading, "tgos-tile-title")
                     head.set_margin_top(10)
                     parts += [head, *(label(line, selectable=True) for line in s.lines)]
-                parts.append(label(problems.where(p, home), "dim-label", "tgos-section-note", selectable=True))
+                parts.append(label(f"{problems.written_by(p)} {problems.where(p, home)}", "dim-label", "tgos-section-note", selectable=True))
                 box.append(card(*parts, spacing=8, css="tgos-verdict"))
                 continue
             if i == 1:
@@ -765,7 +772,7 @@ class DashboardWindow(Adw.ApplicationWindow):
             row.add_row(action_row("In short", p.summary))
             for s in p.sections:
                 row.add_row(action_row(s.heading, "\n".join(s.lines)))
-            row.add_row(action_row("Saved in", problems.where(p, home)))
+            row.add_row(action_row(problems.written_by(p), problems.where(p, home)))
             earlier.add(row)
         if not found:
             box.append(card(hbox(10, status_icon("pass", 22), label("Nothing to show: TGOS has saved no report about a game or a crash of this PC.")), css="tgos-tile"))

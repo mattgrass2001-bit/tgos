@@ -47,8 +47,9 @@ TEXTS = {
 }
 UNPROVEN = ("TGOS records this at every protected start, but the project has not proven the record in a test yet. Until then this check cannot pass here, "
             "on any PC. It says nothing about your PC, good or bad.")
-UNSEALED = ("On this start the system's files were not sealed yet, so a changed file would not be noticed when it is read. TGOS seals them by itself, "
-            "beginning a few minutes after a start, and a later restart uses the seal.")
+UNSEALED = ("On this start the system's files were not sealed yet, so a changed file would not be noticed when it is read.")
+UNSEALED_TO_DO = ("TGOS normally seals them by itself, beginning a few minutes after a start, and a later restart uses the seal. If this note is still here "
+                  "after two more restarts, the details and this command say why: journalctl -u tgos-verity-migrate")
 TO_DO = {
     ("SB-5", "warn"): "What to do: install TGOS's updates when they come. If this note stays after an update, the details say how to look further.",
     ("K-12", "fail"): "What to do: install TGOS's updates. If you added a driver yourself, that is the likely reason.",
@@ -65,7 +66,7 @@ def explain(row) -> Plain | None:
     if row.status in ("fail", "unknown") and row.id in ("K-11", "K-13") and row.evidence.get("only_unproven") is True:
         return Plain(title, f"{UNPROVEN} {NO_EFFECT}. {NOTHING_TO_DO}", "n/a", NOT_PROVEN)
     if row.status == "fail" and row.id == "K-11" and row.evidence.get("only_unsealed") is True:
-        return Plain(title, f"{UNSEALED} {NO_EFFECT}. {NOTHING_TO_DO}", "warn", "NOTE")
+        return Plain(title, f"{UNSEALED} {NO_EFFECT}. {UNSEALED_TO_DO}", "warn", "NOTE")
     text = TEXTS.get((row.id, row.status))
     if text is None:
         return None

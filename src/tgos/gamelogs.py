@@ -8,7 +8,8 @@ The formats are those of a real PC (evidence/why-game-quit/README.md):
 
 * Steam, `logs/gameprocess_log.txt`: each process of a game with its number, and "Remove <app> from running list" when the last one is gone.
   An exit code of 0 does not say that nothing crashed: Civilization VI crashed with signal 11 and Steam wrote 0. The first process has the game's
-  code, all others -1. Under Proton only the lowest byte of the game's own code is left.
+  code, all others -1. Under Proton only the lowest byte of the game's own code is left. When Steam or the PC dies, nothing is written at all, so a line
+  with a launch command begins a new start whatever the last one's state.
 * systemd's record of crashes has the number of the process, so it can be joined to Steam's lines. A Windows game can crash without such a record:
   Wine catches the fault and ends normally.
 * the Epic Games Launcher for Linux, its own log: which of Easy Anti-Cheat's requirements it finds missing ("EAC readiness checked"), a game's
@@ -41,7 +42,7 @@ STEAM_GONE = re.compile(STAMP + r"AppID (\d{1,20}) no longer tracking PID (\d{1,
 STEAM_END = re.compile(STAMP + r"Remove (\d{1,20}) from running list")
 ISO = r"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.\d+)?Z "
 EPIC_READY = re.compile(ISO + r".{0,200}? EAC readiness checked: (\d{1,3}) failing \(\[([A-Za-z0-9_, ]{0,600})\]\)")
-EPIC_START = re.compile(ISO + r".{0,200}? Spawning game process .{0,200}?\bapp_id=[^ ]{0,200}?:([A-Za-z0-9_.-]{1,80}) ")
+EPIC_START = re.compile(ISO + r".{0,200}? Spawning game process .{0,200}?\bapp_id=(?:([A-Za-z0-9_-]{1,64}):)?[^ ]{0,200}?:([A-Za-z0-9_.-]{1,80}) ")
 EPIC_END = re.compile(ISO + r".{0,200}? Game session ended (.*)")
 EPIC_APP = re.compile(r"\bapp_id=[^ ]{0,200}?:([A-Za-z0-9_.-]{1,80})(?: |$)")          # the fields after "Game session ended", in any order: they changed
 EPIC_CODE = re.compile(r"\bexit_code=(-?\d{1,12})\b")                                    # between the launcher's versions of December 2026
@@ -75,6 +76,10 @@ class Session:
     proton: bool = False
     signal: int | None = None        # Epic's launcher: the signal that ended the game, if it names one
     ready: Readiness | None = None   # Epic's launcher: its last check of this PC before this start
+    space: str = ""                  # Epic's launcher: the namespace, by which the game list knows most of its games
+    setup: bool = False              # Steam's own step before a first start (it installs what the game needs), not the game
+    clock_moved: bool = False        # the end is before the start: the PC's clock was changed, so nobody knows how long it ran
+    flatpak: bool = False            # its launcher runs in a Flatpak: the process numbers in its log are the sandbox's own
 
     @property
     def lasted(self) -> float:
@@ -97,9 +102,13 @@ def utc_seconds(text: str) -> float | None:
         return None
 
 
+ONE_LAUNCH = 5                      # seconds within which a second command belongs to the same start
+SETUP = "iscriptevaluator.exe"      # Steam's install step, started as a Proton program under the game's app (reports of others, not seen here)
+
+
 class SteamLog:
-    """Reads gameprocess_log.txt line by line. `feed` returns the session that a line ends, else None. A second start of a game that has not
-    ended (Steam was killed) replaces the first."""
+    """Reads gameprocess_log.txt line by line. `feed` returns the session that a line ends, else None. A second start of a game whose end Steam did
+    not write (Steam or the PC died) replaces the first."""
 
     def __init__(self) -> None:
         self.running: dict[str, Session] = {}
@@ -112,8 +121,8 @@ class SteamLog:
             if at is None:
                 return None
             s = self.running.get(app)
-            if s is None or (command and all_gone(s)):
-                s = self.running[app] = Session("steam", app, at)
+            if s is None or (command and (s.setup or s.end is not None or not 0 <= at - s.start <= ONE_LAUNCH)):
+                s = self.running[app] = Session("steam", app, at, setup=SETUP in command.lower() if command else False)
             if command and "/proton" in command:
                 s.proton = True
             if len(s.pids) < MAX_PIDS:
@@ -122,10 +131,10 @@ class SteamLog:
         m = STEAM_GONE.match(line)
         if m:
             s = self.running.get(m[2])
-            if s is not None and int(m[4]) != -1:          # every process but the first ends with -1
-                s.exit_code = int(m[4])
-            if s is not None:
+            if s is not None and (int(m[3]) in s.pids or len(s.pids) >= MAX_PIDS):      # not a late line about the start before this one
                 s.end = local_seconds(m[1])
+                if int(m[4]) != -1:                        # every process but the first ends with -1
+                    s.exit_code = int(m[4])
             return None
         m = STEAM_END.match(line)
         if m:
@@ -133,13 +142,9 @@ class SteamLog:
             at = local_seconds(m[1])
             if s is None or at is None:
                 return None
-            s.end = max(at, s.start)
-            return s
+            s.end, s.clock_moved = max(at, s.start), at < s.start
+            return None if s.setup else s
         return None
-
-
-def all_gone(s: Session) -> bool:
-    return s.exit_code is not None and s.end is not None
 
 
 class EpicLog:
@@ -162,7 +167,7 @@ class EpicLog:
         if m:
             at = utc_seconds(m[1])
             if at is not None:
-                self.running[m[2]] = Session("epic", m[2], at, proton=True, ready=self.ready)
+                self.running[m[3]] = Session("epic", m[3], at, proton=True, ready=self.ready, space=m[2] or "")
             return None
         m = EPIC_END.match(line)
         if m:
@@ -171,7 +176,7 @@ class EpicLog:
             s, at = self.running.pop(name, None), utc_seconds(m[1])
             if s is None or at is None:
                 return None
-            s.end = max(at, s.start)
+            s.end, s.clock_moved = max(at, s.start), at < s.start
             s.exit_code = int(code[1]) if code else None
             s.signal = int(signal[1]) if signal else None
             return s
@@ -210,10 +215,10 @@ def tail(path: Path, limit: int = MAX_TAIL) -> list[str]:
 
 class Follow:
     """New whole lines of a log that another program writes, also after it was replaced (`.previous`) or cut. The file that is there at the
-    first look is read from `behind` bytes before its end: a game may be running already."""
+    first look is read from `behind` bytes before its end: a game may be running already. `old` is true while `lines` gives what was there then."""
 
     def __init__(self, path: Path, behind: int = 0):
-        self.path, self.fd, self.rest, self.first, self.behind = path, None, b"", True, behind
+        self.path, self.fd, self.rest, self.first, self.behind, self.old = path, None, b"", True, behind, False
 
     def close(self) -> None:
         if self.fd is not None:
@@ -234,6 +239,7 @@ class Follow:
 
     def lines(self) -> list[str]:
         out = []
+        self.old = self.first
         try:
             if self.fd is not None:
                 out = self._read()
@@ -314,7 +320,7 @@ SHIPPED = (
 MAX_NAMES = 4000
 
 
-def shipped_anti_cheats(folder: Path | None, depth: int = 3) -> list[str]:
+def shipped_anti_cheats(folder: Path | None, depth: int = 5) -> list[str]:
     """The anti-cheats whose files lie in a game's folder, by name, a few folders deep. Files are not opened and links are not followed."""
     found: list[str] = []
     todo, seen = [(folder, 0)] if folder else [], 0
@@ -345,6 +351,15 @@ class Said:
     ok: bool                         # it says that it started or let the player in
     words: str = ""                  # its words, cleaned; shown in quotation marks
     code: int | None = None
+
+
+HOME_IN_PATH = re.compile(r"(?i)(?:[a-z]:)?[\\/]+(?:var[\\/]+home|home|users|run[\\/]+media|run[\\/]+user)[\\/]+[^\\/\s'\"]+")
+QUOTES = re.compile("[\"\u201c\u201d\u201e\u201f\u00ab\u00bb\u2033\uff02]")
+
+
+def quoted(text: str, limit: int = 160) -> str:
+    """Words from a log, ready to stand between quotation marks: they cannot close them and go on in TGOS's voice, and hold no name of a home directory."""
+    return clean(HOME_IN_PATH.sub("~", QUOTES.sub("'", text[:4 * limit])), limit)
 
 
 def eac_logs(prefix: Path | None) -> list[Path]:
@@ -393,7 +408,7 @@ def eac_said(prefix: Path | None, s: Session, slack: float = 5) -> Said | None:
         for line in reversed(lines):
             m = EAC_RESULT.search(line[:MAX_LINE])
             if m:
-                return Said("Easy Anti-Cheat", int(m[1]) == EAC_LOADED, clean(m[2], 200), int(m[1]))
+                return Said("Easy Anti-Cheat", int(m[1]) == EAC_LOADED, quoted(m[2]), int(m[1]))
     return None
 
 
@@ -412,7 +427,7 @@ def fortnite_said(home: Path, s: Session, slack: float = 5) -> Said | None:
         for line in reversed(tail(p)):
             m = SANCTION.search(line[:MAX_LINE])
             if m:
-                return Said("Fortnite", m[3] == "no", clean(m[0], 200), int(m[2]))
+                return Said("Fortnite", m[3] == "no", quoted(m[0]), int(m[2]))
     return None
 
 
@@ -421,20 +436,31 @@ def fortnite_said(home: Path, s: Session, slack: float = 5) -> Said | None:
 SIGNALS = {4: "an invalid instruction", 5: "a trap", 6: "the program gave up by itself", 7: "a bus error", 8: "a calculation error", 11: "a memory error"}
 COREDUMP = "MESSAGE_ID=fc2e22bc6ee647b6b90729ab34a250b1"          # systemd: SD_MESSAGE_COREDUMP
 CRASH_FIELDS = "COREDUMP_PID,COREDUMP_SIGNAL,COREDUMP_USER_UNIT"
+AT_THE_END = 2 * 60                 # seconds: a crash that was recorded within this time before a game's end may be its end
 
 
-def crash_signal(s: Session, run=subprocess.run) -> int | None:
-    """The signal that ended one of this session's processes, from the journal's records of systemd-coredump; 0 if there is no such record, None
-    if the journal could not be asked. A record belongs to the session if its process is one that Steam listed, or if it ran in the unit that Steam or Epic's launcher makes for the game."""
+@dataclass
+class Crash:
+    """What systemd's list of crashes says about one session."""
+    signal: int | None = 0           # of a crash at the session's end; 0: none is recorded, None: TGOS could not look
+    earlier: float = 0.0             # when one of its processes crashed long before the end, else 0
+
+
+def crash_of(s: Session, run=subprocess.run) -> Crash:
+    """The crash that ended this session, from the journal's records of systemd-coredump. A record belongs to the session if its process is one that
+    Steam listed, or if it ran in the unit that Steam or Epic's launcher makes for the game. In a Flatpak neither fits: the numbers are the sandbox's own."""
+    if s.flatpak or s.clock_moved:
+        return Crash(None)
     units = re.compile(rf"app-steam-app{re.escape(s.app)}-\d+\.scope" if s.launcher == "steam" else rf"app-{re.escape(s.app)}@[0-9a-f]+\.service")
     end = f"--until=@{int(s.end) + 60}" if s.end is not None else "--until=now"
     try:
         r = run(["journalctl", "--quiet", "--no-pager", "--output=json", f"--output-fields={CRASH_FIELDS}", f"--since=@{int(s.start)}", end, COREDUMP],
                 capture_output=True, text=True, errors="replace", timeout=JOURNAL_SECONDS, stdin=subprocess.DEVNULL)
     except (OSError, ValueError, subprocess.SubprocessError):
-        return None
-    if r.returncode not in (0, 1):                        # 1: no entry matches
-        return None
+        return Crash(None)
+    if r.returncode != 0:                                 # also 1: journalctl ends with 0 when nothing matches
+        return Crash(None)
+    out = Crash()
     for line in (r.stdout or "").splitlines()[-200:]:
         try:
             row = json.loads(line)
@@ -442,8 +468,11 @@ def crash_signal(s: Session, run=subprocess.run) -> int | None:
             continue
         if not isinstance(row, dict):
             continue
-        pid, sig, unit = (row.get(k) for k in CRASH_FIELDS.split(","))
-        pid, sig = (int(x) if isinstance(x, str) and re.fullmatch(r"[0-9]{1,10}", x) else None for x in (pid, sig))
-        if sig and (pid in s.pids or (isinstance(unit, str) and units.fullmatch(unit))):
-            return sig
-    return 0
+        pid, sig, unit, at = (row.get(k) for k in (*CRASH_FIELDS.split(","), "__REALTIME_TIMESTAMP"))
+        pid, sig, at = (int(x) if isinstance(x, str) and re.fullmatch(r"[0-9]{1,17}", x) else None for x in (pid, sig, at))
+        if not sig or not (pid in s.pids or (isinstance(unit, str) and units.fullmatch(unit))):
+            continue
+        if at is None or s.end is None or at / 1e6 >= s.end - AT_THE_END:
+            return Crash(sig, out.earlier)
+        out.earlier = at / 1e6
+    return out

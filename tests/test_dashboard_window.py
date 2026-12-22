@@ -519,6 +519,21 @@ def test_the_notices_about_games_can_be_switched_off_on_the_page(screen, home):
         assert whygame.notices_on(home, {}) is on
 
 
+def test_a_page_problems_that_fails_leaves_the_other_pages_open(screen, home, monkeypatch, capsys):
+    """Every program of the player can write into that folder: what it leaves there never keeps the security pages from opening."""
+    from tgos import problems
+    s = screen("--page", "problems")
+
+    def broken(*a, **k):
+        raise RuntimeError("surprise")
+    monkeypatch.setattr(problems, "read_all", broken)
+    s.win.show_page("problems")
+    assert "The saved reports could not be shown. The other pages are not affected." in problems_text(s) and "surprise" in capsys.readouterr().err
+    monkeypatch.setattr(s.win, "build_overview", broken)
+    with pytest.raises(RuntimeError):                              # any other page says so aloud: a security page that is missing must not look calm
+        s.win.render_page("overview")
+
+
 def test_the_page_problems_reads_nothing_beside_test_data(screen, home, tmp_path):
     s = screen("--page", "problems", "--status-file", str(tmp_path / "status.json"))
     assert "Showing a status file, not this machine" in problems_text(s) and s.win.page_content["problems"].buttons() == []

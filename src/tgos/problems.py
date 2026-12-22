@@ -21,6 +21,7 @@ import os
 import re
 import stat
 import tempfile
+import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
@@ -36,12 +37,15 @@ TIME = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z", re.
 MAX_FILE = 64 * 1024
 MAX_FILES = 200              # per folder; a folder with more shows the newest by name, which holds the time
 KEEP = 50                    # the player's own reports that stay
+KEEP_OF_ONE = 10             # ... and of them those about one game: one that restarts again and again does not push the others out
+OLDEST, AHEAD = 1577836800.0, 86400.0      # 2020, and a day from now: a report's time lies between them, or it is not read
 MAX_TITLE, MAX_SUMMARY, MAX_LINE = 160, 800, 600
 MAX_SECTIONS, MAX_LINES = 12, 60
-SHOWN = 30                   # reports on the dashboard's page
-ABOUT = ("TGOS looks at what Steam and Epic's launcher write down about a game's start and end, at the messages of the anti-cheat that lie in files, at the "
-         "system's list of crashes, and at its own security checks. It reads files after the game has ended and touches no running game. It says how sure it is, "
-         "and it says so when it does not know.")
+SHOWN = 30                   # reports on the dashboard's page; the newest of root's are always among them
+SHOWN_OF_ROOT = 5
+ABOUT = ("TGOS looks at what Steam and Epic's launcher write down about a game's start and end. After the end it looks at messages of the anti-cheat that lie in "
+         "files, at the system's list of crashes, and at its own security checks. It only reads files, and never touches a game. It says how sure it is, and it "
+         "says so when it does not know.")
 
 
 @dataclass
@@ -88,14 +92,17 @@ def seconds(text: str) -> float:
     """The time of a report as seconds since 1970; 0 for one that names no real day."""
     try:
         return dt.datetime.strptime(text, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.timezone.utc).timestamp()
-    except ValueError:
+    except (ValueError, OverflowError):
         return 0.0
 
 
 def local_time(text: str) -> str:
     """The time of a report as the clock on the wall showed it."""
     at = seconds(text)
-    return dt.datetime.fromtimestamp(at).strftime("%Y-%m-%d %H:%M") if at else "at an unknown time"
+    try:
+        return dt.datetime.fromtimestamp(at).strftime("%Y-%m-%d %H:%M") if at else "at an unknown time"
+    except (ValueError, OverflowError, OSError):                    # a year that this PC's time zone leads out of the calendar
+        return "at an unknown time"
 
 
 def user_dir(home: Path, env=os.environ) -> Path:
@@ -109,6 +116,18 @@ def where(p: Problem, home: Path) -> str:
         return "The text file of this report is gone."
     path = shown_path(p.text_file, home)
     return f"As text: {path}" if p.text_readable else f"The technical log is in {path}. An administrator can read it."
+
+
+def written_by(p: Problem) -> str:
+    """Who saved a report. A program that runs as the player can write into the player's folder, so the page says which one it is from."""
+    return "Saved by the system." if p.by_root else "Saved in your own folder."
+
+
+def to_show(found: list[Problem], limit: int = SHOWN) -> list[Problem]:
+    """The newest `limit` reports, the newest few of root's always among them."""
+    first = [p for p in found if p.by_root][:SHOWN_OF_ROOT]
+    rest = [p for p in found if not any(p is x for x in first)][:limit - len(first)]
+    return [p for p in found if any(p is x for x in (*first, *rest))]
 
 
 def as_text(p: Problem) -> str:
@@ -132,6 +151,8 @@ def parse(data: object, file_id: str) -> Problem:
         raise ValueError("of an unknown kind")
     if not isinstance(when, str) or not TIME.fullmatch(when):
         raise ValueError("it has no time")
+    if not OLDEST <= seconds(when) <= time.time() + AHEAD:
+        raise ValueError("its time is not a possible one")
     title, summary = data.get("title"), data.get("summary")
     if not isinstance(title, str) or not isinstance(summary, str) or not clean(title, MAX_TITLE):
         raise ValueError("it has no title or summary")
@@ -180,6 +201,8 @@ def read_folder(folder: Path, owner: int, by_root: bool = False) -> tuple[list[P
                 if len(raw) > MAX_FILE:
                     raise ValueError("too large")
                 p = parse(strict_json_loads(raw.decode("utf-8")), name[:-5])
+                if p.kind != ("system_crash" if by_root else "game_quit"):          # each folder has one writer, and that one writes one kind
+                    raise ValueError("a report of this kind does not belong in this folder")
             except (OSError, ValueError) as exc:
                 bad.append(f"{clean(name)}: {clean(getattr(exc, 'strerror', None) or str(exc), 120)}")
                 continue
@@ -222,7 +245,8 @@ def _write(folder: Path, name: str, data: bytes) -> None:
 
 
 def save(p: Problem, folder: Path, keep: int = KEEP) -> Path:
-    """Write a report and its text, and remove the player's oldest ones beyond `keep`. Returns the JSON file."""
+    """Write a report and its text, and remove the player's oldest ones beyond `keep`, and beyond KEEP_OF_ONE of the same game. The new one always
+    stays, and one with a time in the future goes first. Returns the JSON file."""
     if not ID.fullmatch(p.id):
         raise ValueError(f"not an id: {p.id!r}")
     data = json.dumps(p.to_json(), indent=1, ensure_ascii=False).encode("utf-8", "replace")
@@ -232,9 +256,12 @@ def save(p: Problem, folder: Path, keep: int = KEEP) -> Path:
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     _write(folder, f"{p.id}.txt", as_text(p).encode("utf-8", "replace"))   # first, so that a report never names a text that is not there
     _write(folder, f"{p.id}.json", data)
-    ids = sorted({n.rsplit(".", 1)[0] for n in os.listdir(folder) if n.endswith((".json", ".txt")) and ID.fullmatch(n.rsplit(".", 1)[0])
-                  and _age(n)}, key=lambda n: (_age(n), n), reverse=True)
-    for old in ids[keep:]:
+    ids = {n.rsplit(".", 1)[0] for n in os.listdir(folder) if n.endswith((".json", ".txt")) and ID.fullmatch(n.rsplit(".", 1)[0]) and _age(n)} - {p.id}
+    limit = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime(time.time() + AHEAD))
+    newest = sorted(ids, key=lambda n: ("" if _age(n) > limit else _age(n), n), reverse=True)
+    game = p.id.partition(_age(p.id))[2]
+    same = [n for n in newest if n.partition(_age(n))[2] == game]
+    for old in {*newest[max(0, keep - 1):], *same[KEEP_OF_ONE - 1:]}:
         for end in (".json", ".txt"):
             (folder / f"{old}{end}").unlink(missing_ok=True)
     return folder / f"{p.id}.json"

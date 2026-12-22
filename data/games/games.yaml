@@ -56,6 +56,8 @@
 # and refuses other Linux systems (decision D-150). Fields: seen (what was observed, in our words), by, date, source (http(s)). TGOS is not
 # SteamOS and never says it is: no variable, launch option or modified Proton that claims SteamOS or a Steam Deck is set, shipped or
 # recommended (ground rule 1). The title stays pending until its publisher lets other Linux systems in.
+# `offline_play` (optional): what of the title runs without its anti-cheat, in one or two words ("story mode"). `tgos why` then says that only online play is
+# closed, and does not name the anti-cheat as the reason when the game ends (src/tgos/whygame.py). `blocker` has the source.
 # `aliases` (optional): other names that players use ("GTA V", "CS2"), for `tgos games --find`. One name belongs to one title.
 schema: tgos-games/1
 profiles:
@@ -580,6 +582,7 @@ games:
       - "https://www.gamingonlinux.com/2024/09/grand-theft-auto-v-gets-battleye-anti-cheat-breaks-online-play-on-steam-deck-linux"
     last_reviewed: 2026-12-22
     steam_appid: 3240220
+    offline_play: "story mode"
     valve: {steamos: unsupported, deck: unsupported, token: UnsupportedAntiCheatConfiguration}
   - id: unturned
     title: "Unturned"

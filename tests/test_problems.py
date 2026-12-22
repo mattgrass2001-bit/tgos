@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from pathlib import Path
 
 import pytest
@@ -113,3 +114,67 @@ def test_nothing_is_written_that_could_not_be_read_again(tmp_path):
         with pytest.raises(ValueError):
             P.save(bad, tmp_path / "x")
     assert not (tmp_path / "x").exists()
+
+
+@pytest.mark.parametrize("when", ["9999-12-31T23:59:59Z", "0001-01-01T00:00:00Z", "2019-12-31T23:59:59Z", "2026-02-30T00:00:00Z", P.utc(time.time() + 3 * 86400)])
+def test_a_date_that_cannot_be_is_no_report_and_stops_nothing(tmp_path, when):
+    """One file with the year 9999 kept the whole dashboard from opening (a finding of the review)."""
+    write(tmp_path, one().to_json() | {"time": when}, name=one().id)
+    P.save(one(3), tmp_path)
+    found, bad = P.read_folder(tmp_path, ME)
+    assert [p.title for p in found] == ["Report 3"] and len(bad) == 1
+    assert isinstance(P.local_time(when), str)
+
+
+def test_each_folder_holds_only_what_its_writer_writes(tmp_path):
+    """A program that runs as the player cannot leave a "crash of the PC" that looks like root's, and the page names the writer."""
+    write(tmp_path / ".local/state/tgos/problems", one(kind="system_crash").to_json())
+    write(tmp_path / "sys", one(2).to_json())
+    found, bad = P.read_all(tmp_path, {}, tmp_path / "sys", ME)
+    assert found == [] and len(bad) == 2
+    assert P.written_by(one(by_root=True)) == "Saved by the system." and P.written_by(one()) == "Saved in your own folder."
+
+
+def test_roots_reports_are_not_pushed_off_the_page():
+    crash = one(0, kind="system_crash", by_root=True)
+    found = [*(one(n) for n in range(60, 0, -1)), crash]
+    assert len(P.to_show(found)) == P.SHOWN and P.to_show(found)[-1] is crash and P.to_show(found)[0].title == "Report 60"
+
+
+def test_the_new_report_stays_whatever_the_dates_of_the_others(tmp_path):
+    ahead = time.time() + 30 * 86400
+    for n in range(4):                                              # written while the clock was wrong
+        doc = one().to_json() | {"id": P.make_id(f"game/Ahead {n}", ahead + n), "time": P.utc(ahead)}
+        write(tmp_path, doc)
+    P.save(one(9), tmp_path, keep=4)
+    names = sorted(f.stem for f in tmp_path.glob("*.json"))
+    assert one(9).id in names and len(names) == 4
+
+
+def test_one_game_that_restarts_does_not_push_the_others_out(tmp_path):
+    P.save(one(0, id=P.make_id("game/Other", 1797397424)), tmp_path)
+    for n in range(1, 20):
+        P.save(one(n), tmp_path, keep=12)
+    names = [f.stem for f in tmp_path.glob("*.json")]
+    assert len(names) == P.KEEP_OF_ONE + 1 and any(n.endswith("-other") for n in names)
+
+
+def test_a_link_to_a_report_is_no_report(tmp_path):
+    real = write(tmp_path / "elsewhere", one().to_json())
+    (tmp_path / "x").mkdir()
+    (tmp_path / "x" / real.name).symlink_to(real)
+    found, bad = P.read_folder(tmp_path / "x", ME)
+    assert found == [] and len(bad) == 1
+
+
+def test_a_log_that_the_player_may_not_read_is_said_to_be_one(tmp_path, monkeypatch):
+    P.save(one(), tmp_path)
+    monkeypatch.setattr(P.os, "access", lambda *a, **k: False)
+    assert P.read_folder(tmp_path, ME)[0][0].text_readable is False
+
+
+def test_what_cannot_be_read_is_named_from_both_folders(tmp_path):
+    write(tmp_path / ".local/state/tgos/problems", "{", name="mine")
+    write(tmp_path / "sys", "{", name="roots")
+    _found, bad = P.read_all(tmp_path, {}, tmp_path / "sys", ME)
+    assert len(bad) == 2 and any("mine" in b for b in bad) and any("roots" in b for b in bad)

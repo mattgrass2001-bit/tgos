@@ -5,8 +5,10 @@ crashes". This record says where TGOS's explanation (`tgos why`, `src/tgos/whyga
 and what was not seen. Decisions: [D-255](../../docs/decisions.md#d-255), [D-256](../../docs/decisions.md#d-256), [D-257](../../docs/decisions.md#d-257).
 
 **Level.** The formats of the logs were read on the development PC (PHYSICAL, 2026-12-22, read-only, without root; TGOS 0.1.8). The program itself ran only
-in the unit tests, with such lines and with made-up ones (UNIT). The notice and the dashboard's page have not been seen on a desktop **[UNTESTED]**. No start of
-a game that an anti-cheat turned away was on that PC: all of its 11 Easy Anti-Cheat starts had worked, and Call of Duty was never started there.
+in the unit tests, with such lines and with made-up ones (UNIT), and in a container: there the notice went over a real D-Bus session to a stand-in for the desktop's
+notification service, a click on it opened the page, and the page was drawn with GTK 4.14 and libadwaita 1.5, all with made-up data. On a KDE desktop, under a real
+`systemd --user` and with a real game it has not run **[UNTESTED]**. No start of a game that an anti-cheat turned away was on that PC: all of its 11 Easy Anti-Cheat
+starts had worked, and Call of Duty was never started there.
 
 ## What a real PC's logs look like
 
@@ -24,8 +26,14 @@ Steam, `~/.local/share/Steam/logs/gameprocess_log.txt` (the PC's own time, no zo
 
 - Only the first process has the game's exit code; all others end with -1.
 - Over 75 starts the codes were 0 (69 times), 130 (3), 143, 255 and 137 (once each).
+- **A number says little.** 126 and 127 mean that the program could not be started, 130, 137 and 143 that something ended it from outside; above 128, code minus 128 is
+  usually the signal. Under Proton only the lowest byte of the Windows program's own code is left, so no more is read into a number. (The first version of the code read
+  245 as "signal 11", because 256 minus 245 is 11. The second reader found no source for that, and it is gone.)
+- When Steam or the whole PC dies, no end is written. The next line with a command is then a new start.
 - **Exit code 0 does not mean that nothing crashed.** Civilization VI crashed there with signal 11 (systemd recorded process 1930280, one of Steam's list), and
-  Steam wrote 0. So the crash records of systemd are read too, joined by the process number or by the unit `app-steam-app<app>-<number>.scope`.
+  Steam wrote 0. So the crash records of systemd are read too, joined by the process number or by the unit `app-steam-app<app>-<number>.scope`. A record counts as
+  the end of the game only within the last two minutes: a helper process can crash at the start of an evening that goes on for hours. In a Flatpak the process numbers are
+  those of the sandbox, so nothing can be joined, and the report says so.
 
 Easy Anti-Cheat, `<library>/compatdata/<app>/pfx/drive_c/users/steamuser/AppData/Roaming/EasyAntiCheat/<product>/<deployment>/anticheatlauncher.log`, in UTC, with
 the date only in its first line (more of it: [Goose Goose Duck](../physical/games-2026-12-11/goose-goose-duck-eac.txt)):
@@ -60,10 +68,10 @@ Epic publishes no list of them. TGOS explains four, from reports of players and 
 | Number | Its words | Meaning in TGOS | Source |
 |---|---|---|---|
 | 301 | Easy Anti-Cheat successfully loaded in-game | It let the game start. The game can still crash or be refused later | PHYSICAL here; many reports |
-| 204 | No anti-cheat module has been found for this game and platform. | The publisher has not turned Linux on for this game | [iRacing-On-Linux 7](https://github.com/DanFraserUK/iRacing-On-Linux/issues/7) (number and words, as its reporter wrote them down), [distrobox-gaming 15](https://github.com/akitaonrails/distrobox-gaming/issues/15) (words) |
-| 206 | Failed to load the anti-cheat module. | It does not say why: a requirement of the game, or a problem with Proton | [steamac 7](https://github.com/StonkGuy/steamac/issues/7) (log); with Easy Anti-Cheat Linux v2, a dialog that names the Secure Boot keys came with 206: [omarchy 22803](https://github.com/omacom/omarchy/issues/22803) |
+| 204 | No anti-cheat module has been found for this game and platform. | It has no Linux version of itself for this game. Most likely the publisher has not turned Linux on. If Steam's tool "Proton EasyAntiCheat Runtime" is not installed, TGOS names that first (an inference, not seen) | [iRacing-On-Linux 7](https://github.com/DanFraserUK/iRacing-On-Linux/issues/7) (number and words, as its reporter wrote them down), [distrobox-gaming 15](https://github.com/akitaonrails/distrobox-gaming/issues/15) (words) |
+| 206 | Failed to load the anti-cheat module. | It does not say why: a requirement of the game, or a problem with Proton. That it can be a requirement rests on one report | [steamac 7](https://github.com/StonkGuy/steamac/issues/7) (log); with Easy Anti-Cheat Linux v2, a dialog that names the Secure Boot keys came with 206: [omarchy 22803](https://github.com/omacom/omarchy/issues/22803) |
 | 210 | Unexpected error. (#1) | A general error: the step is not named | [Proton 10065](https://github.com/ValveSoftware/Proton/issues/10065) |
-| 505 | Could not reach the Easy Anti-Cheat CDN, launching with null client | A network problem. The game runs without protection | [iRacing-On-Linux 7](https://github.com/DanFraserUK/iRacing-On-Linux/issues/7) (as its reporter wrote it down) |
+| 505 | Could not reach the Easy Anti-Cheat CDN, launching with null client | Most likely a network problem. The game runs on, without protection, so TGOS takes it as the reason only for an end in the first five minutes | [iRacing-On-Linux 7](https://github.com/DanFraserUK/iRacing-On-Linux/issues/7) (as its reporter wrote it down) |
 
 ## What blocked games do on Linux
 
@@ -89,6 +97,33 @@ Read on 2026-12-22, and each point checked by a second reader.
   ([its source](https://github.com/ValveSoftware/wine/blob/experimental_11.0/dlls/ntdll/unix/thread.c)). The report says so where it names "no crash".
 - No vendor says in writing that reading log files is harmless. It is an inference: what they object to is reading or changing a game's memory, loading code into it and
   made-up input. TGOS does none of it, and reads after the game has ended ([D-256](../../docs/decisions.md#d-256)).
+
+What a player reads in each case: [examples](examples.md) (made up; the tests compare it with what the code writes).
+
+## What independent reviewers found in the first version
+
+Four reviewers tried to break commit `47d3a4b3` on 2026-12-22, each from one side: a player's everyday life, honesty of the sentences, hostile files, and how a player reads
+it. They reported 46 points, some of them twice. All that they showed was fixed, with a test for each that fails on the old code; what stays is listed under "Limits". The ones that matter most:
+
+- Failed checks of the PC were named as the reason for games whose publisher never turned Linux on (Rust, FOR HONOR), for games that had crashed, for games that Easy Anti-Cheat had let in, and
+  for checks that only TGOS asks for (K-6, PM-2, K-10). Now only what Epic publishes for a game that is open on Linux can be a likely reason, and only if nothing speaks against it.
+- A virtual machine was not named, and its TPM was called a chip. With Secure Boot off, four other checks were told as findings of their own, which nothing proves.
+- The advice of a check was cut after 400 characters, and with it the warning to have BitLocker's recovery key ready before a change in the firmware.
+- After a freeze of the PC, the next silent close of the same game was counted as an evening of hours. A clock that is corrected after the login made the watcher deaf or repeat old news.
+- `journalctl`'s failure was told as "no crash", and `tgos why` said of a recorded crash after 40 minutes that the list of crashes could not be read. A helper that crashed at the start made
+  "crashed after 300 minutes" of a normal evening.
+- One report file with the year 9999 kept the whole dashboard from opening. A file in the player's folder could pose as the system's own crash report.
+- An anti-cheat's words could close their own quotation mark and go on in TGOS's voice.
+- Steam's missing tool for the anti-cheat, the one cause that a player can end with two clicks, stood last in the report.
+- One reviewer changed the code in 93 places, one at a time, and the tests noticed 37. After that every condition of the three modules was changed the same way, and tests were added for what
+  slipped through and matters.
+
+## Limits that stay
+
+- In the hour that comes twice when daylight-saving time ends, Steam's local times are ambiguous: a game that ran over it can count as shorter or longer than it was.
+- Steam's step that installs things before a first start is recognised by its program's name (`iscriptevaluator.exe`), from reports of others.
+- `XDG_CONFIG_HOME` and `XDG_STATE_HOME` count only if the player's `systemd --user` knows them too, not if a shell alone sets them.
+- A game that restarts again and again is looked into three times in ten minutes, all games together six times.
 
 ## Run it
 
