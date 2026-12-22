@@ -1,0 +1,39 @@
+# GitHub Actions, workflow guide-join.yml, run 49754326536 (pull request 150, head 4eb0599), job "the guide's windows lines"
+# https://github.com/mattgrass2001-bit/tgos/actions/runs/49754326536 ; lines of the job's log: the runner image, then the step that runs guide-join.py
+2026-12-16T08:32:47.6592500Z Version: 20261207.648
+2026-12-16T08:32:47.6606490Z Image: windows-2025-vs2026
+2026-12-16T08:32:47.6608122Z Version: 20261207.335.1
+2026-12-16T08:33:04.2119881Z guide: docs/install-and-recovery.md at this checkout, step 1 of section 2; release mattgrass2001-bit/tgos v0.1.8; tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso, 3 parts, SHA-256 84d4999516961606bf7b9a962fd7936f8fd8a6a849fe54b363fc2c32f206a2a2
+2026-12-16T08:33:04.3188514Z system: Windows-2025Server-10.0.26100-SP0 (AMD64)
+2026-12-16T08:33:05.0435496Z folder D:\a\_temp\guide-join: 157.4 GB free
+2026-12-16T08:33:05.0436077Z folder C:\guide-join: 31.3 GB free
+2026-12-16T08:33:05.0436558Z folder D:\guide-join: 157.4 GB free
+2026-12-16T08:33:05.0437451Z folder: D:\guide-join (lines typed into each shell's standard input, not an interactive window)
+2026-12-16T08:33:34.8763086Z downloaded tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part1: 2,071,461,888 bytes, SHA-256 6abc05fb410ed1c0cd54f4852223807942edb0766f43a28b5015ce53eb856a85 (equal to GitHub's digest)
+2026-12-16T08:34:03.2292189Z downloaded tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part2: 2,071,461,888 bytes, SHA-256 cbd40aa424d03f75570500f03f063e130c8655e56acbb8958f7cf6325c04f7b6 (equal to GitHub's digest)
+2026-12-16T08:34:33.2215668Z downloaded tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part3: 2,071,461,888 bytes, SHA-256 6635e255f3bfd3182e1d3c975e87a2563ab58c6b540a6f7b0849b6bbf3db86da (equal to GitHub's digest)
+2026-12-16T08:35:02.3976299Z as expected: Windows PowerShell 5.1.26100.33822: last line 'True' (expected 'True'), exit 0, joined file 6,214,385,664 bytes
+2026-12-16T08:35:14.8768220Z     | tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part1
+2026-12-16T08:35:14.8769015Z     | tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part2
+2026-12-16T08:35:14.8769469Z     | tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part3
+2026-12-16T08:35:14.8769865Z     |         1 file(s) copied.
+2026-12-16T08:35:14.8770157Z     | True
+2026-12-16T08:35:14.8770755Z as expected: Windows PowerShell 5.1.26100.33822, parts 1 and 2 swapped: last line 'False' (expected 'False'), exit 0, joined file 6,214,385,664 bytes
+2026-12-16T08:35:40.4863160Z     | tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part2
+2026-12-16T08:35:40.4864059Z     | tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part1
+2026-12-16T08:35:40.4864765Z     | tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part3
+2026-12-16T08:35:40.4865377Z     |         1 file(s) copied.
+2026-12-16T08:35:40.4865800Z     | False
+2026-12-16T08:35:40.4866623Z as expected: PowerShell 7 7.6.10: last line 'True' (expected 'True'), exit 0, joined file 6,214,385,664 bytes
+2026-12-16T08:35:52.3299900Z     | tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part1
+2026-12-16T08:35:52.3300452Z     | tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part2
+2026-12-16T08:35:52.3300893Z     | tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part3
+2026-12-16T08:35:52.3301276Z     |         1 file(s) copied.
+2026-12-16T08:35:52.3301588Z     | True
+2026-12-16T08:35:52.3303052Z as expected: PowerShell 7 7.6.10, parts 1 and 2 swapped: last line 'False' (expected 'False'), exit 0, joined file 6,214,385,664 bytes
+2026-12-16T08:35:53.3183080Z     | tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part2
+2026-12-16T08:35:53.3183639Z     | tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part1
+2026-12-16T08:35:53.3184121Z     | tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part3
+2026-12-16T08:35:53.3184497Z     |         1 file(s) copied.
+2026-12-16T08:35:53.3184777Z     | False
+2026-12-16T08:35:53.3185058Z result: AS THE GUIDE SAYS on Windows

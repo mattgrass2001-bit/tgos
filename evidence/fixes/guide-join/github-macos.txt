@@ -1,0 +1,19 @@
+# GitHub Actions, workflow guide-join.yml, run 49759745499 (pull request 150, head 727374b), job "the guide's macos lines" on macos-15-intel
+# https://github.com/mattgrass2001-bit/tgos/actions/runs/49759745499 ; lines of the job's log: the runner image, then the step that runs guide-join.py
+2026-12-16T09:04:22.8997260Z Version: 20261207.648
+2026-12-16T09:04:22.9016080Z Image: macos-15
+2026-12-16T09:04:22.9016910Z Version: 20261207.0896.2
+2026-12-16T09:04:37.7971820Z guide: docs/install-and-recovery.md at this checkout, step 1 of section 2; release mattgrass2001-bit/tgos v0.1.8; tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso, 3 parts, SHA-256 84d4999516961606bf7b9a962fd7936f8fd8a6a849fe54b363fc2c32f206a2a2
+2026-12-16T09:04:37.8316790Z system: macOS-15.8.3-x86_64-i386-64bit-Mach-O (x86_64)
+2026-12-16T09:04:38.1827860Z folder /Users/runner/work/_temp/guide-join: 111.3 GB free
+2026-12-16T09:04:38.1828660Z folder /Users/runner/guide-join: 111.3 GB free
+2026-12-16T09:04:38.1829960Z folder: /Users/runner/work/_temp/guide-join (lines typed into each shell's standard input, not an interactive window)
+2026-12-16T09:05:29.9879840Z downloaded tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part1: 2,071,461,888 bytes, SHA-256 6abc05fb410ed1c0cd54f4852223807942edb0766f43a28b5015ce53eb856a85 (equal to GitHub's digest)
+2026-12-16T09:06:30.3099930Z downloaded tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part2: 2,071,461,888 bytes, SHA-256 cbd40aa424d03f75570500f03f063e130c8655e56acbb8958f7cf6325c04f7b6 (equal to GitHub's digest)
+2026-12-16T09:07:36.6566200Z downloaded tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part3: 2,071,461,888 bytes, SHA-256 6635e255f3bfd3182e1d3c975e87a2563ab58c6b540a6f7b0849b6bbf3db86da (equal to GitHub's digest)
+2026-12-16T09:09:02.5947220Z as expected: zsh 5.9: last line 'tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso: OK' (expected 'tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso: OK'), exit 0, joined file 6,214,385,664 bytes
+2026-12-16T09:10:02.6019810Z     | tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso: OK
+2026-12-16T09:10:02.6022460Z as expected: zsh 5.9, parts 1 and 2 swapped: last line 'tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso: FAILED' (expected 'tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso: FAILED'), exit 1, joined file 6,214,385,664 bytes
+2026-12-16T09:10:03.1566360Z     | tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso: FAILED
+2026-12-16T09:10:03.2470930Z     | shasum: WARNING: 1 computed checksum did NOT match
+2026-12-16T09:10:03.4755180Z result: AS THE GUIDE SAYS on macOS

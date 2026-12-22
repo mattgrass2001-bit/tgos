@@ -1,0 +1,37 @@
+# gh attestation verify on the ISO joined from the downloaded parts (gh 2.89.0, signed in; a cloud container).
+# The command of install-and-recovery.md section 2 step 1 and of the release notes:
+$ gh attestation verify tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso --repo mattgrass2001-bit/tgos --signer-workflow mattgrass2001-bit/tgos/.github/workflows/iso.yml --source-ref refs/heads/main --predicate-type https://github.com/mattgrass2001-bit/tgos/blob/main/docs/decisions.md#d-100
+exit 0
+
+# The same with --format json; the fields that matter, read from its output:
+subject: tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso sha256:84d4999516961606bf7b9a962fd7936f8fd8a6a849fe54b363fc2c32f206a2a2
+predicateType: https://github.com/mattgrass2001-bit/tgos/blob/main/docs/decisions.md#d-100
+predicate: {
+ "agrees_with": [
+  "release/tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.sha256 on the branch that ran this check",
+  "evidence/M4/0.1.8/iso/artifacts.txt at v0.1.8 (the release run)"
+ ],
+ "iso": "tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso",
+ "parts_joined_in_order": [
+  "tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part1",
+  "tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part2",
+  "tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part3"
+ ],
+ "sha256": "84d4999516961606bf7b9a962fd7936f8fd8a6a849fe54b363fc2c32f206a2a2",
+ "tag": "v0.1.8"
+}
+sourceRepositoryURI: https://github.com/mattgrass2001-bit/tgos
+sourceRepositoryRef: refs/heads/main
+sourceRepositoryDigest: c8f53b1b522760497e6f37439f3a26bbba260c41
+buildSignerURI: https://github.com/mattgrass2001-bit/tgos/.github/workflows/iso.yml@refs/heads/main
+buildTrigger: workflow_dispatch
+runInvocationURI: https://github.com/mattgrass2001-bit/tgos/actions/runs/49688295856/attempts/1
+verified timestamps: ['Tlog']
+
+# Negative controls: both must fail.
+$ head -c 1048576 <part1> > not-the-iso.bin; gh attestation verify not-the-iso.bin <the same flags>
+Error: HTTP 404: Not Found (no attestation for sha256:edbba16277d4a0f72a2e5490e8f8884f4fe0dec9bf93ee19886e55015b1b645c)
+exit 1
+$ gh attestation verify <the ISO> <the same flags, but --signer-workflow mattgrass2001-bit/tgos/.github/workflows/image.yml>
+Error: verifying with issuer "sigstore.dev"
+exit 1

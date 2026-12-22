@@ -1,0 +1,32 @@
+E208-R-BEGIN
+2026-12-16T00:48:55Z
+ -2 16487a9587f94db9aebd0d62e6f9f577 Tue 2026-12-15 18:23:34 CST Tue 2026-12-15 18:33:50 CST
+ -1 0067d116756b40c9a89bee4d28544b02 Tue 2026-12-15 18:37:09 CST Tue 2026-12-15 18:44:12 CST
+  0 9e771a20aad04ec0be3c8ad158a17f6b Tue 2026-12-15 18:44:23 CST Tue 2026-12-15 18:48:55 CST
+ 18:48:55 up 4 min,  1 user,  load average: 0.04, 0.07, 0.03
+tgos status exit 3
+  [WARN] TPM-1  TPM 2.0 present  (runtime)
+  [WARN] VIRT-1 Virtualization disclosed  (runtime)
+EAC Linux v2 platform requirements: MET_ON_VIRTUAL_TPM
+  Local/development verification of Epic's published EAC Linux v2 platform requirements (TPM-1, MB-1, MB-2, SB-1..SB-3, K-1..K-5, IO-1), plus the measured kernel command-line integrity (K-6: no integrity-weakening or boot-control parameter) and, on TGOS Protected Gaming Mode boots, its runtime enforcement (PM-2; attester-reported in remote attestation, n/a elsewhere). Not an Easy Anti-Cheat decision: Epic's service performs its own checks.
+BLS entries: /boot/loader.1/entries
+  [protected] TGOS (Bazzite-based) (ostree:0)  (ostree-1.conf; TGOS, General entry tgos-general-0)
+/boot/grub2/custom.cfg: TGOS block present, up to date
+  tgos-general-0: TGOS (Bazzite-based) (ostree:0) - General (developer) mode
+  tgos-enroll-key: TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel (shown only under Secure Boot)
+/boot/efi/TGOS-KERNEL-KEY.cer: up to date
+tgos bootentries status exit 0
+failed units listed above (none if empty)
+● Booted image: ghcr.io/mattgrass2001-bit/tgos:stable
+        Digest: sha256:f02beaea5abbe18fb79657f3aa23b8f1a8ecaf6edfc7a9f42f4219ee3829ae73 (amd64)
+       Version: 45.20261207-tgos.0.1.8 (2026-12-15T00:00:00Z)
+State: idle
+Deployments:
+● ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable
+                   Digest: sha256:f02beaea5abbe18fb79657f3aa23b8f1a8ecaf6edfc7a9f42f4219ee3829ae73
+                  Version: 45.20261207-tgos.0.1.8 (2026-12-07T04:43:55Z)
+docker://ghcr.io/mattgrass2001-bit/tgos:stable
+oci:/run/install/repo/container
+No changes in: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable
+bootc upgrade --check exit 0
+E208-R-END

@@ -124,6 +124,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-096](#d-096) | `tgos games` shows the publishers' statements and points to `tgos status`; the dashboard puts this PC's checks next to each, never green unless measured here on a physical PC | accepted | 2026-12-15 |
 | [D-097](#d-097) | The upstream proposals of roadmap task 8 are RFC kernel patches: a lockdown gate on switching IOMMU groups to identity, and an IMA record of the IOMMU state, after a fix for a crash that their tests found | accepted | 2026-12-15 |
 | [D-098](#d-098) | The repository is under the Apache License 2.0, copyright "The TGOS Authors"; other people's files keep their own terms | accepted (the owner's choice) | 2026-12-15 |
+| [D-100](#d-100) | The installer ISO that the release run of 0.1.8 recorded is published on GitHub in parts, and GitHub's attestation signs that the joined parts are that file | accepted | 2026-12-15 |
 | [D-105](#d-105) | A CA that carries DICE evidence issues EK certificates only with the EK purpose, or under Intel's own anchors | accepted (narrows D-042's accepted risk 1); UNIT | 2026-12-15 |
 | [D-106](#d-106) | The verdict counts K-10 on TGOS protected boots: the kernel and the initrd of a published release, by PCR 4 and PCR 9 digests | accepted; UNIT and VIRTUAL vectors | 2026-12-15 |
 | [D-107](#d-107) | A firmware log that does not replay in a PCR the policy never reads still fails MB-1, but no longer hides the other checks | accepted; UNIT | 2026-12-15 |
@@ -873,7 +874,7 @@ Open decisions that only the project's owner can take are not recorded here unti
     it in MokManager.
   - The installer's packages come from Fedora 45's repositories, and every RPM is checked against the Fedora 45 key
     after each ISO build.
-  - The installer ISO is not published; only the update images are public (README.md).
+  - The installer ISO is not published; only the update images are public (README.md). *Later:* the ISO of 0.1.8 is published since 2026-12-16 ([D-100](#d-100)).
 - **Rejected alternatives and why:** relying on `ostreecontainer` for kargs.d: it does not read them. `rpm-ostree
   rebase` from Bazzite: it does not read kargs.d either; `bootc switch` does. Why the ISO is not published is not
   recorded beyond "Only the updates are meant to be public".
@@ -1883,7 +1884,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 
 - **Status:** accepted. **[UNTESTED]** on a PC and in a VM.
 - **Decided:** 2026-12-15 (E-136).
-- **Context:** the installer ISO is not published ([D-027](#d-027)), so a player cannot install TGOS
+- **Context:** the installer ISO is not published ([D-027](#d-027); *later:* the ISO of 0.1.8 is, since 2026-12-16, [D-100](#d-100)), so a player cannot install TGOS
   ([newcomer's reading](../evidence/fixes/first-boot/README.md), row 1). A PC with Bazzite's KDE desktop has the same boot chain
   and kernel key as TGOS. `bootc switch` applies a new image's kargs.d (D-027), and TGOS writes its General entries, its key file
   (since 0.1.8) and its update rule at every start. But Bazzite's `/etc/containers/policy.json` accepts any image from a registry it has no rule
@@ -3133,6 +3134,59 @@ Open decisions that only the project's owner can take are not recorded here unti
   at all (the US Copyright Office's report of 2025-01-29 says purely AI-generated material does not), which affects how much of the
   repository the licence can grant, not whether it may be used.
 - **Evidence:** [LICENSE](../LICENSE), [NOTICE](../NOTICE); the owner's answer of 2026-12-15 is outside the repository.
+
+### D-100
+
+**The installer ISO that the release run of 0.1.8 built and recorded is published on GitHub in parts, and GitHub's attestation signs that the joined parts are that file**
+
+- **Status:** accepted, carried out step by step: the check and its workflow first, then the installation by hand (E-208), then
+  the upload and the attestation (E-209). It changes [D-027](#d-027)'s "The installer ISO is not published". *Later:* all three
+  done; the release `v0.1.8` has been public since 2026-12-16 00:57 UTC, and GitHub's attestation of the joined parts verifies
+  ([record](../evidence/fixes/iso-publication/README.md#publication-e-209)).
+- **Decided:** 2026-12-15, by the owner ("publish the ISO", in the project's chat), after the install work named the unpublished
+  ISO as the first place where a newcomer gets stuck ([newcomer's reading](../evidence/fixes/first-boot/README.md), row 1).
+- **Context:** without a published ISO a player cannot install TGOS ([D-063](#d-063)'s context). The release run of 0.1.8 built
+  and recorded the interactive ISO `tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso` (6,214,385,664 bytes, SHA-256 `84d49995...`,
+  [build record](../evidence/M4/0.1.8/iso/artifacts.txt), committed before the tag `v0.1.8`). The release run installed only the
+  unattended lab ISO, built from the same image (E-144, [step 8 (a)](../evidence/M5/0.1.8/handoff-8a/README.md)); the interactive
+  file itself was never installed (step 8 (b), [roadmap.md](roadmap.md) task 2). *Later, 2026-12-15:* installed by hand in lab VMs, on an empty
+  disk and next to Windows' partitions (E-208, VIRTUAL, [record](../evidence/M5/0.1.8/iso-by-hand/README.md)). ISOs are not reproducible (KI-40), so a new build
+  would not be the recorded file. GitHub takes no release file of 2 GiB or more
+  ([GitHub's documentation](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases)).
+- **Decision:**
+  1. The release `v0.1.8` on GitHub carries that file, cut by `split -n 3` into `tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.part1` to `.part3`, and a file
+     `SHA256SUMS` with the ISO's line and one line per part. The lab's unattended ISO, which erases a disk without asking, is
+     never published.
+  2. Before the upload, the file is installed by hand once in a lab VM, because the release run installed only the unattended
+     variant (E-208).
+  3. The workflow `.github/workflows/iso.yml`, started by hand on `main` after the release is public, downloads the parts as
+     anybody would, joins them in order and computes the SHA-256 (`.github/scripts/iso-check.sh`). Only if it equals both
+     `release/tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso.sha256` on `main` and the release run's record at the tag does GitHub's artifact attestation (Sigstore) sign
+     "this name has this SHA-256". The job holds no secret and uses no key of the project; it runs only on `main`.
+  4. The guide ([install-and-recovery.md](install-and-recovery.md) §2, step 1) says how to download, join (Windows `copy /b`,
+     Linux and macOS `cat`) and check the file against the SHA-256 written in the guide itself, not against a file from the
+     release page. `.github/workflows/guide-join.yml` runs those lines, as the guide gives them, on GitHub's Windows, Linux
+     and macOS machines when a pull request into `main` changes the step (E-271). `gh attestation verify` checks the signature; it must name the workflow and `main` (`--signer-workflow`,
+     `--source-ref`), because the predicate type is only a name that any workflow of the repository could use.
+- **Rejected alternatives and why:**
+  1. One file on another host (a download service, SourceForge, the project's own storage): each needs an account of the
+     owner's, and agents create none (CLAUDE.md rule 6). It stays a follow-up: one file is easier for players than three.
+  2. A new ISO built for the upload: it would not be the recorded file (KI-40).
+  3. A small network installer that loads the image during the installation: not built and not tested.
+  4. Signing the ISO with the update-signing key: that key signs only update images, in the job `sign` of `image.yml`, and is the
+     owner's; a second use would widen what a stolen key could sign.
+  5. Only the checksum: a person can check the file with it, but nothing shows that the parts on GitHub are the recorded file
+     without trusting the page they came from; the attestation is made by GitHub's machine from the parts that GitHub serves.
+- **Consequences:** once it is published, players can install TGOS without building it, but must join three parts (about
+  12.5 GB of free space for a moment). The ISO is the release run's, with 0.1.8's known issues of the installer (KI-50, KI-51,
+  KI-52 in [known-issues.md](known-issues.md)); no real PC has been installed from it. Each later version's ISO needs the same
+  steps: installed by hand in a VM, uploaded in parts, then `iso.yml`. GitHub's immutable releases, a setting of the owner's,
+  would keep the parts from being replaced after the check. The guide's join lines ran on GitHub's Windows Server, Ubuntu and
+  macOS machines (E-271); no person has joined the parts on a Windows 10 or 11 PC or on a Mac yet.
+- **Evidence:** `tests/test_iso_check.py` (25 tests; 24 fail without the script, [output](../evidence/fixes/iso-publication/old-code.txt);
+  13 of 13 planted faults caught, [output](../evidence/fixes/iso-publication/mutants.txt)), an independent review
+  ([review](../evidence/fixes/iso-publication/review.md)),
+  [record of the publication](../evidence/fixes/iso-publication/README.md) (E-208, E-209).
 
 ### D-105
 
