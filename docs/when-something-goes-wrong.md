@@ -3,7 +3,7 @@
 This page is for a PC with TGOS that does not work as it should. Find your problem below and follow the steps in order.
 TGOS has run on one physical PC so far, and most steps here were tried only in virtual PCs. **[UNTESTED]** marks a step that
 nobody has tried on a real PC.
-The page is for version 0.1.9, which is not released yet. If your PC has 0.1.8, read [Still on 0.1.8?](#still-on-018) first.
+The page is for version 0.1.9. If your PC has 0.1.8, read [Still on 0.1.8?](#still-on-018) first.
 
 ## Three things to know first
 
