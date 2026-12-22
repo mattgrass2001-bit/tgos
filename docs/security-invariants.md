@@ -397,8 +397,9 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   exit code 2. The agent refuses an answer that is not I-JSON (an unpaired surrogate, RV-1), and printing never ends in
   exit code 1: stdout writes text it cannot encode as a backslash escape (`cli.main`). On `dev` an empty `--challenge`
   or `--expect-*` value is an error, not a check that is skipped (E-219), and `verify-result` can require what the
-  signed result must hold: `--require-met`, `--require-pass CHECK` (only a pass that rests on the TPM counts) and
-  `--require-min-release` ([D-128](decisions.md#d-128), [D-131](decisions.md#d-131)). Also on `dev` ([D-175](decisions.md#d-175)): a
+  signed result must hold: `--require-met`, `--require-pass CHECK` (only a pass that rests on the TPM counts),
+  `--require-min-release` and `--require-baseline N`, which also judges the signed checks itself and needs a physical TPM
+  ([D-128](decisions.md#d-128), [D-131](decisions.md#d-131), [D-215](decisions.md#d-215)). Also on `dev` ([D-175](decisions.md#d-175)): a
   result issued more than 300 s in the reader's future is not current; `tgos status` and the dashboard show no result as current while the
   last status check heard nothing from the TPM ([KI-204](known-issues.md)); and a verifier that cannot record a result does not give it.
 - **Why:** [threat model §4.4](threat-model.md#44-attestation-agent-attester-root-and-local-status) and

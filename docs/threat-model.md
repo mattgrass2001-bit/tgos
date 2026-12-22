@@ -411,6 +411,8 @@ MokManager with reference digests, and it judges the command line. The rest is o
   keep `met` (review RB-1). A relying party that wants an unchanged TGOS release must ask for K-10 = pass and PM-1 = pass: since
   0.1.9 (E-261, [D-128](decisions.md#d-128)) `tgos verify-result ... --require-met --require-pass PM-1 --require-pass K-10`.
   One that also wants no older release's kernel adds `--require-min-release VERSION` (E-266, [D-131](decisions.md#d-131)).
+  `--require-baseline 1` (E-470, [D-215](decisions.md#d-215)) asks for PM-1 and K-10 too, with the verdict's checks passed
+  and a physical TPM, in one option whose meaning does not change between releases.
 - **Deployment.** `ostree=`, `roothash=`, `usrhash=` and `systemd.verity_*` select what is mounted as the system. K-6 does
   not judge them; every honest TGOS boot has an `ostree=` word, and its value changes with the deployment. K-10 does not
   read them either: any image built on a listed Bazzite base boots the same kernel and initrd as TGOS and passes K-10.

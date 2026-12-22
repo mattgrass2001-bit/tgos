@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 from . import __version__
+from .policy.baseline import TPM_BOUND_BASES  # one definition, shared with the baselines (D-215)
 
 SYMBOL = {"pass": "PASS", "fail": "FAIL", "warn": "WARN", "unknown": "????", "n/a": " n/a"}
 
@@ -146,6 +147,24 @@ def cmd_status(args) -> int:
     return EXIT.get(verdict["state"], 1)
 
 
+def _check_id(value) -> str:
+    """A check id from a result for a terminal: at most 12 characters, anything but A-Z, 0-9 and '-' as '?' (review
+    RB-10: no escape sequence of a verifier reaches the terminal)."""
+    return re.sub(r"[^A-Z0-9-]", "?", str(value)[:12])
+
+
+def _baseline_lines(result: dict) -> list[str]:
+    """The TGOS baselines a result carries (E-470), one line each, for people; the exit code stays the EAC v2 verdict's."""
+    verdicts = result.get("verdicts") if isinstance(result.get("verdicts"), dict) else {}
+    lines = []
+    for key in sorted(k for k in verdicts if isinstance(k, str) and k.startswith("tgos_baseline_v")):
+        v = verdicts[key] if isinstance(verdicts[key], dict) else {}
+        missing = v.get("missing") if isinstance(v.get("missing"), list) else []
+        lines.append(f"TGOS baseline {_short(v.get('version'))}: {_short(v.get('state'))}"
+                     + (f" (missing: {', '.join(_check_id(m) for m in missing[:20])})" if missing else ""))
+    return (["", *lines] if lines else [])
+
+
 def cmd_attest(args) -> int:
     from .agent.agent import AgentError, _config, attest
 
@@ -175,6 +194,8 @@ def cmd_attest(args) -> int:
         _print_checks(r["checks"], r["verdicts"]["eac_linux_v2_platform_requirements"],
                       f"Remote attestation by {r['verifier']['name']} ({r['verifier']['mode']}) — TPM trust: {r['platform']['tpm_trust']}"
                       + ("" if authenticated else "  [UNAUTHENTICATED]"))
+        for line in _baseline_lines(r):
+            print(line)
         if not authenticated:
             print("\n" + UNAUTHENTICATED_BANNER)
         print(f"\n{r['disclaimer']}")
@@ -257,7 +278,7 @@ def _signed_verdict(result: dict) -> str:
 # E-261, D-128: the bases on which a check's pass is bound by the TPM: the replayed, quote-bound log ("measured"), the EK
 # chain, credential and quote ("tpm"), and a measured request whose attester report can only add a failure (D-023).
 # "attester-reported" alone (PM-2) is the attester's word, and "runtime" is a local reading; neither proves a pass.
-TPM_BOUND_BASES = ("measured", "tpm", "measured+attester-reported")
+# TPM_BOUND_BASES itself is in policy/baseline.py.
 CHECK_ID = re.compile(r"[A-Z]{1,6}-[0-9]{1,3}")
 RELEASE = re.compile(r"(0|[1-9][0-9]{0,3})\.(0|[1-9][0-9]{0,3})\.(0|[1-9][0-9]{0,3})")   # ASCII digits, no leading zeros
 
@@ -300,9 +321,52 @@ def _release_floor_problem(checks: list, floor: str) -> str:
     return ""
 
 
-def _requirement_problems(result: dict, require_met: bool, require_pass: list[str], min_release: str | None = None) -> list[str]:
-    """What the signed result lacks for --require-met, each --require-pass CHECK and --require-min-release (empty when it has
-    all)."""
+def _baseline_problem(result: dict, version: int) -> str:
+    """E-470 (D-215): --require-baseline VERSION needs the baseline's signed state 'met', and the signed checks must meet it
+    when this program judges them itself, so a verifier that signs 'met' over checks that do not meet it is refused."""
+    from .policy import baseline
+
+    b = baseline.BASELINES[version]
+    verdicts = result.get("verdicts") if isinstance(result.get("verdicts"), dict) else {}
+    signed = verdicts.get(b.key)
+    if not isinstance(signed, dict):
+        return (f"the result carries no TGOS baseline {version} (verdicts.{b.key}): its verifier is older than 0.1.9 or "
+                "does not know that version")
+    signed_version = signed.get("version")
+    if type(signed_version) is not int or signed_version != version:       # review RB-7: not true, not 1.0
+        return f"the result's TGOS baseline {version} names the version {_short(signed_version)}"
+    if signed.get("state") != "met":
+        missing = signed.get("missing") if isinstance(signed.get("missing"), list) else []
+        return (f"TGOS baseline {version} is {_short(signed.get('state'))}, and --require-baseline needs 'met' on a "
+                f"physical TPM" + (f" (missing: {_short(', '.join(map(str, missing)))})" if missing else ""))
+    if verdicts.get("hardware_trust") != "physical":                        # review RB-2
+        return (f"TGOS baseline {version} is signed as met, but hardware_trust is {_short(verdicts.get('hardware_trust'))}, "
+                "and --require-baseline needs 'physical'")
+    own = baseline.judge(result.get("checks"), b)
+    if own["state"] != "met":
+        return (f"the verifier signed TGOS baseline {version} as met, but its signed checks do not meet it: "
+                + "; ".join(own["reasons"][:4]) + (f"; and {len(own['reasons']) - 4} more" if len(own["reasons"]) > 4 else ""))
+    return ""
+
+
+def _baseline_version(text) -> int | None:
+    """--require-baseline's number, which this program must know; None when the option is not given."""
+    from .policy import baseline
+
+    if text is None:
+        return None
+    if not (isinstance(text, str) and re.fullmatch(r"[1-9][0-9]{0,3}", text)):
+        raise ValueError(f"--require-baseline {text!r:.40} is not a baseline number (as 1)")
+    if int(text) not in baseline.BASELINES:
+        raise ValueError(f"--require-baseline {text}: this tgos knows TGOS baseline "
+                         + ", ".join(map(str, sorted(baseline.BASELINES))) + " (a newer tgos may know more)")
+    return int(text)
+
+
+def _requirement_problems(result: dict, require_met: bool, require_pass: list[str], min_release: str | None = None,
+                          require_baseline: int | None = None) -> list[str]:
+    """What the signed result lacks for --require-met, each --require-pass CHECK, --require-min-release and
+    --require-baseline (empty when it has all)."""
     problems = []
     verdicts = result.get("verdicts") if isinstance(result.get("verdicts"), dict) else {}
     if require_met:
@@ -326,6 +390,10 @@ def _requirement_problems(result: dict, require_met: bool, require_pass: list[st
                             "report can add a failure but never prove a pass (D-023, D-128)")
     if min_release is not None:
         problem = _release_floor_problem(checks, min_release)
+        if problem:
+            problems.append(problem)
+    if require_baseline is not None:
+        problem = _baseline_problem(result, require_baseline)
         if problem:
             problems.append(problem)
     return problems
@@ -356,6 +424,7 @@ def cmd_verify_result(args) -> int:
                 raise ValueError(f"--require-pass {cid!r:.40} names no check (one id per option, as K-10 or PM-1)")
         if args.require_min_release is not None and _release(args.require_min_release) is None:
             raise ValueError(f"--require-min-release {args.require_min_release!r:.40} is not a release name (as 0.1.9)")
+        require_baseline = _baseline_version(args.require_baseline)
         want_challenge = base64.b64encode(bytes.fromhex(args.challenge)).decode() if args.challenge is not None else None
     except (OSError, ValueError) as exc:
         print(f"cannot check {args.file}: {exc}", file=sys.stderr)
@@ -386,14 +455,15 @@ def cmd_verify_result(args) -> int:
         want = getattr(args, flag)
         if want and str(subject.get(key, "")).lower() != want.strip().lower():
             problems.append(f"subject.{key} is {subject.get(key)!r}, expected {want.strip().lower()!r}")
-    problems += _requirement_problems(r, args.require_met, require_pass, args.require_min_release)
+    problems += _requirement_problems(r, args.require_met, require_pass, args.require_min_release, require_baseline)
     if problems:
         print("signature valid (pinned key) but " + "; ".join(problems) + f"; {_signed_verdict(r)}")
         return 1
     checked = [n for n, v in (("challenge", want_challenge), ("AK name", args.expect_ak_name),
                               ("EK pseudonym", args.expect_ek_pseudonym)) if v]
     required = ((["verdict met on a physical TPM"] if args.require_met else []) + [f"{c} pass" for c in require_pass]
-                + ([f"the kernel and initrd of {args.require_min_release} or later (K-10)"] if args.require_min_release else []))
+                + ([f"the kernel and initrd of {args.require_min_release} or later (K-10)"] if args.require_min_release else [])
+                + ([f"TGOS baseline {require_baseline} met"] if require_baseline is not None else []))
     # Review RR-1: a check's pass says nothing about the TPM that quoted it (K-10 passes on a software TPM's consistent log)
     verdicts = r.get("verdicts") if isinstance(r.get("verdicts"), dict) else {}
     asked = " and ".join(o for o, on in (("--require-pass", require_pass), ("--require-min-release", args.require_min_release)) if on)
@@ -508,6 +578,10 @@ def main(argv: list[str] | None = None) -> int:
                         "release VERSION (as 0.1.9) or a later one, so a PC started from files that only older releases "
                         "shipped is refused (a rollback to a known kernel). Files that an older release shares with "
                         "VERSION pass too. It does not check the deployment (K-11) or ask for the TPM (add --require-met)")
+    s.add_argument("--require-baseline", metavar="VERSION",
+                   help="the result's TGOS baseline VERSION (as 1) must be 'met', and its signed checks must meet it when "
+                        "this program judges them too. Baseline 1 asks for a physical TPM and the protected start of a "
+                        "published TGOS release; its criteria never change (D-215)")
     s.set_defaults(fn=cmd_verify_result)
     from . import bootentries as _be, mode as _mode  # light modules (no third-party imports)
     s = sub.add_parser("mode", help="show or switch the boot mode (Protected Gaming Mode / General developer mode)")
