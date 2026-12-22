@@ -1352,7 +1352,7 @@ done
 
 
 ASK_FOR_MODULES = r"""
-# As a program without root: ask the kernel for things that it loads a module for, and say which modules came.
+# Ask the kernel for things that it loads a module for, and say which modules came.
 import os, socket, subprocess
 
 def modules():
@@ -1379,7 +1379,7 @@ def program(*a):
     return "answers" if r.returncode == 0 else (r.stderr.strip().splitlines() or ["exit %d" % r.returncode])[-1]
 
 own = ("unshare", "--user", "--map-root-user", "--net", "--mount")          # a network and a file system view of its own, which every program may have
-print("user", os.getuid(), "loaded before:", *sorted(modules() & {"tls", "bonding", "sctp", "rds", "rxrpc", "af_key"}))
+print("user", os.getuid(), "loaded before:", *sorted(modules() & {"tls", "bonding", "sctp", "rds", "rxrpc", "af_key", "wireguard"}))
 for name, ask in (("network bond", lambda: program(*own, "ip", "link", "add", "lab0", "type", "bond")), ("kernel TLS", kernel_tls),
                   ("SCTP", lambda: protocol(socket.AF_INET, socket.SOCK_STREAM, 132)), ("SCTP list", lambda: program("ss", "--sctp", "--all")),
                   ("RDS", lambda: protocol(21, socket.SOCK_SEQPACKET, 0)), ("RxRPC", lambda: protocol(33, socket.SOCK_DGRAM, socket.AF_INET)),
@@ -1393,44 +1393,58 @@ CLOSED_MODULES = {"bonding", "tls", "sctp", "sctp_diag", "rds", "rxrpc", "kafs",
 WAY_OUT_OF_0_1_8 = "printf 'blacklist bonding\\nblacklist tls\\n' | sudo tee /etc/modprobe.d/dirty-wrap.conf"       # as the guide gives it
 
 
-@case("KI-261", 15)
+@case("KI-261", 20)
 def what_a_program_can_make_the_kernel_load(v: Edge):
     """A program without root asks for a network bond, SCTP and the like. In an image that closes these modules none comes, and the way back works. In an older image they come, and
     the two lines for 0.1.8 stop the way to `tls`. Nobody uses the flaw in `tls` here: the case looks at which modules are loaded."""
-    def came(what: str) -> set[str]:
-        said = v.out(f"base64 -d <<<{base64.b64encode(ASK_FOR_MODULES.encode()).decode()} | python3 -I -")
-        v.r.say(f"--- {what}:\n{said}")
-        rows = [line.rpartition("came:")[2].split() for line in said.splitlines() if "; came:" in line]
-        v.r.check(len(rows) == 9 and re.search(r"^user [1-9]", said) is not None and "wireguard" in {m for r in rows for m in r}
-                  | set(v.out("cut -d' ' -f1 /proc/modules").split()), f"{what}: a user without root asked nine times, and WireGuard, which is not closed, comes")
-        return {m for r in rows for m in r} & CLOSED_MODULES
+    def loaded() -> set[str]:
+        return set(v.out("cut -d' ' -f1 /proc/modules").split())
 
-    in_use = set(v.out("cut -d' ' -f1 /proc/modules").split()) & CLOSED_MODULES
-    v.r.check(not in_use, f"the start itself loads none of these modules{': ' + ', '.join(sorted(in_use)) if in_use else ''}")
+    def came(what: str, root: bool = False) -> set[str]:
+        if "wireguard" in loaded():
+            v.out("sudo modprobe -r wireguard")
+        said = v.out(f"base64 -d <<<{base64.b64encode(ASK_FOR_MODULES.encode()).decode()} | {'sudo ' if root else ''}python3 -I -")
+        v.r.say(f"--- {what}:\n{said}")
+        rows = {line.partition(":")[0]: set(line.rpartition("came:")[2].split()) for line in said.splitlines() if "; came:" in line}
+        v.r.check(len(rows) == 9 and re.search("^user 0 " if root else "^user [1-9]", said) is not None and "wireguard" in rows["WireGuard"],
+                  f"{what}: a program {'with' if root else 'without'} root asked nine times, and WireGuard, which is not closed, came")
+        return set().union(*rows.values()) & CLOSED_MODULES
+
+    def bond(sudo: str = "sudo ") -> bool:
+        rc, text = v.ssh(f"{sudo}nmcli --wait 20 connection up lab-bond")
+        there = v.ssh("test -e /sys/class/net/lab-bond")[0] == 0
+        v.r.say(f"--- {sudo}nmcli connection up: exit {rc}: {text[-200:]}; the device is {'there' if there else 'not there'}")
+        return there
+
+    v.r.check(not (at_start := loaded() & CLOSED_MODULES), f"the start itself loads none of these modules{': ' + ', '.join(sorted(at_start)) if at_start else ''}")
     if v.ssh("test -e /usr/lib/modprobe.d/tgos-closed-tls.conf")[0]:
         old = came("an image without the two files")
-        v.r.check({"bonding", "tls", "sctp", "rds", "rxrpc", "af_key"} <= old, f"the fault: the program made the kernel load {', '.join(sorted(old)) or 'nothing'}")
+        v.r.check(old == CLOSED_MODULES, f"the fault: the program made the kernel load {', '.join(sorted(old)) or 'nothing'}")
         v.restart()
         v.out(WAY_OUT_OF_0_1_8)
         new = came("the same image with the two lines for 0.1.8")
-        v.r.check(not new & {"bonding", "tls"}, f"the way out: neither bonding nor tls comes ({', '.join(sorted(new)) or 'nothing'} does)")
+        v.r.check(not new & {"bonding", "tls"} and "sctp" in new, f"the way out: neither bonding nor tls comes ({', '.join(sorted(new)) or 'nothing'} does)")
+        v.restart()
+        new = came("after a restart, and with root", root=True)
+        v.r.check(not new & {"bonding", "tls"} and "sctp" in new, f"the way out holds after a restart, also for a program with root ({', '.join(sorted(new)) or 'nothing'} comes)")
         v.verdict()
         return
-    new = came("an image with the two files")
-    v.r.check(not new, f"none of the closed modules comes{': ' + ', '.join(sorted(new)) if new else ''}")
+    for root in (False, True):                                  # the kernel loads `tls` for "kernel TLS" only when a program with root asks (tcp_ulp.c)
+        new = came(f"an image with the two files, {'with' if root else 'without'} root", root)
+        v.r.check(not new, f"none of the closed modules comes{': ' + ', '.join(sorted(new)) if new else ''}")
     v.verdict()
-    bond = "sudo nmcli connection add type bond con-name lab-bond ifname lab-bond ipv4.method disabled ipv6.method disabled >/dev/null; sudo nmcli --wait 20 connection up lab-bond"
-    rc, text = v.ssh(bond)
-    v.r.check(rc != 0 and v.ssh("test -e /sys/class/net/lab-bond")[0] != 0, f"the cost: NetworkManager makes no bond (exit {rc}: {text[-200:]})")
+    v.out("sudo nmcli connection add type bond con-name lab-bond ifname lab-bond autoconnect no ipv4.method disabled ipv6.method disabled")
+    v.r.check(not bond("") and not bond(), "the cost: NetworkManager makes no bond, asked by a user or by root")
+    v.r.check(not (loaded() & CLOSED_MODULES), "NetworkManager loaded none of the closed modules either")
     v.out("sudo touch /etc/modprobe.d/tgos-closed-tls.conf")
-    v.ssh("sudo nmcli --wait 20 connection up lab-bond")
-    v.r.check(v.ssh("test -e /sys/class/net/lab-bond")[0] == 0, "the way back: with an empty file of the same name in /etc/modprobe.d NetworkManager makes the bond")
+    v.r.check(bond(), "the way back: with an empty file of the same name in /etc/modprobe.d NetworkManager makes the bond, without a restart")
     old = came("the same image with that empty file")
-    v.r.check(not old - {"bonding", "tls"}, f"that file opens nothing else ({', '.join(sorted(old)) or 'nothing more'} comes)")
-    v.r.check(v.ssh("sudo modprobe sctp")[0] == 0, "root still loads a closed protocol by its name")
+    v.r.check({"bonding", "tls"} <= loaded() and not old - {"bonding", "tls"}, f"that file opens nothing else ({', '.join(sorted(old)) or 'nothing more'} comes)")
+    v.r.check(v.ssh("sudo modprobe sctp")[0] == 0 and "sctp" in loaded(), "root still loads a closed protocol by its name")
     v.out("sudo nmcli connection delete lab-bond; sudo rm /etc/modprobe.d/tgos-closed-tls.conf")
     v.restart()
-    v.r.check(not came("after a restart without it"), "closed again")
+    new = came("after a restart without that file")
+    v.r.check(not new, f"closed again{': ' + ', '.join(sorted(new)) if new else ''}")
     v.verdict()
 
 
