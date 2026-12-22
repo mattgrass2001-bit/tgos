@@ -83,7 +83,5 @@ repeat them. Delete it when 0.1.9 is released.
   evidence still holds the UUIDs, and no real firmware log was tried.
 - K-11 and K-13: the notes say "shown and not counted" and nothing more until step 6.7's first judged start.
 - KI-229 (full disk): keep UNIT unless step 6.6 holds; its result may raise the login screen's part to VIRTUAL.
-- KI-192's VIRTUAL level leaves out SELinux: whether it denied anything after GRUB's fallback was not recorded
-  ([records](evidence/fixes/keep-version/vm/README.md)).
 - Raise a level only from the release run's own record. The build record that the notes link, `evidence/M4/0.1.9/iso/artifacts.txt`,
   must be on `main` before the page is published.

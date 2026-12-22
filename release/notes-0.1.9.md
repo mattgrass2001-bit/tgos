@@ -17,7 +17,7 @@ TGOS 0.1.9 is a research prototype: a Linux gaming system built on Bazzite, made
 
 **Updates on PCs with added packages, and who may change them**
 
-- On a PC with packages added by `rpm-ostree install`, a version that fails its start-up check can be taken back again. If GRUB had to fall back, the version that works becomes the default (KI-186, KI-192, D-158, D-162; VIRTUAL; whether SELinux allowed every step after GRUB's fallback was not recorded). This works from 0.1.9 on; see below for the update from 0.1.8.
+- On a PC with packages added by `rpm-ostree install`, a version that fails its start-up check can be taken back again. If GRUB had to fall back, the version that works becomes the default (KI-186, KI-192, D-158, D-162; VIRTUAL; after GRUB's fallback SELinux, enforcing, recorded no denial of TGOS's step). This works from 0.1.9 on; see below for the update from 0.1.8.
 - An added package or a kernel setting no longer pushes the older version off the PC: it stays as a third line in the boot menu until the next update, if there is room (KI-180, KI-181, D-157; VIRTUAL, **[UNTESTED]** on a PC). Such a PC also gets a new version's kernel settings without a false error message (KI-165; UNIT).
 - A program on the desktop now needs an administrator's password to change what the next start runs with `rpm-ostree`, or to stop root's update. The update keys and the update rule are put back at every start (KI-96, KI-100, KI-101, D-071, D-072; UNIT).
 - A daily update that was put off, for example during a download, is tried again after an hour. There is now a written way to change the update signing keys (KI-188, D-163, D-177; UNIT, test keys only; no key was ever changed).
@@ -68,8 +68,8 @@ TGOS 0.1.9 is a research prototype: a Linux gaming system built on Bazzite, made
 
 **The dashboard and notices**
 
-- A new page, Updates, shows the running version, a loaded update and skipped versions, and has a button to go back (D-155; UNIT, **[UNTESTED]** on TGOS itself).
-- A notice at the login says that TGOS was updated, that it went back, or that the previous version was started. A click opens the page Updates (D-110, D-156; UNIT).
+- A new page, Updates, shows the running version, a loaded update and skipped versions, and has a button to go back (D-155; VIRTUAL: drawn by the image's GTK and its step run as root in a lab VM; polkit's password window and a click on the button **[UNTESTED]**).
+- A notice at the login says that TGOS was updated, that it went back, or that the previous version was started. A click opens the page Updates (D-110, D-156; the note for "updated" at a real first start VIRTUAL, the desktop notice itself UNIT).
 - The dashboard starts its tasks in a narrower way, does not trust result files named on its command line, and an open window notices a result that expired (KI-95, KI-98, KI-99, KI-106, KI-205, D-073, D-074; UNIT).
 
 **Things to know before you update.**

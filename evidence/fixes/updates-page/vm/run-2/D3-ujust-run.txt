@@ -1,0 +1,7 @@
+]3008;start=4e6b452040c447ddb56f544e0bb16031;user=tgos;hostname=tgos;machineid=b72997aa858a4d10819de8d67d9b45a2;bootid=52ee7380810044f18f25b2f9d46acde1;pid=3231;pidfdid=8883;comm=sudo;targetuser=root;type=session\You run version 45.20261207-tgos.0.1.9 (registry.tgos.lab:5000/tgos:devc0e5c10, sha256:10713deadc01). The older version 45.20261207-tgos.0.1.8 (registry.tgos.lab:5000/tgos:devc0e5c10, sha256:7dc7df0037ab) is in the boot menu.
+back makes 0.1.8 start from the next restart on, and updates do not load 0.1.9 again.
+Updates go on: the next version that is published is loaded as usual. Your files in your home folder are not touched; system settings that changed since the update (a new password, a Wi-Fi network saved for all users) are as they were in 0.1.8.
+Keep 0.1.8 and skip 0.1.9? [y/N] y
+Done. Restart the computer now: 45.20261207-tgos.0.1.8 (registry.tgos.lab:5000/tgos:devc0e5c10, sha256:7dc7df0037ab) starts.
+Updates do not load 45.20261207-tgos.0.1.9 (registry.tgos.lab:5000/tgos:devc0e5c10, sha256:10713deadc01) again; the next version that is published is loaded as usual. To try it once more later, run in 0.1.8: sudo bootc upgrade (with local rpm-ostree changes: sudo rpm-ostree upgrade), then restart.
+]3008;end=4e6b452040c447ddb56f544e0bb16031\rc=0
