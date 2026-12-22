@@ -53,7 +53,7 @@ Baseline 1, in short (the whole definition is [D-215](../../../docs/decisions.md
 
   So an honest protected start on a real PC meets baseline 1 by its checks. No verifier with E-470 has appraised a real
   PC.
-- Whole unit suite: see `suite.txt`.
+- The whole unit suite: 9,367 passed, 112 skipped ([suite.txt](suite.txt)).
 
 ## Review
 
