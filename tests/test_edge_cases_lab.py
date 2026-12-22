@@ -1085,7 +1085,8 @@ tcp LISTEN 0 4096 127.0.0.1:631 0.0.0.0:* users:(("cupsd",pid=6,fd=8),("systemd"
 @pytest.mark.parametrize("change, says", [
     ({}, None), ({"list": Ports.LIST + '\ntcp LISTEN 0 10 [::]:27500 [::]:* users:(("passimd",pid=9,fd=9))'}, "but avahi-daemon"), ({"list": Ports.LIST + "\ntcp LISTEN 0 10 0.0.0.0:2049 0.0.0.0:*"}, ": the kernel"),
     ({"knock": "22 closed\n1716 closed"}, "the way from there"), ({"lists": "failed to load Passim\nended 1\ninactive\ninactive"}, "fwupd gets its new lists"),
-], ids=["healthy", "one more program", "the kernel itself", "no way in", "no lists"])
+    ({"list": Ports.LIST + '\nudp UNCONN 0 0 0.0.0.0:9999 0.0.0.0:* users:(("something",pid=9,fd=9))'}, "something"),
+], ids=["healthy", "one more program", "the kernel itself", "no way in", "no lists", "one more over UDP"])
 def test_the_case_of_the_open_ports_sees_what_is_wrong(change, says, tmp_path):
     v = Dry(tmp_path)
     v.disks = Ports()
@@ -1096,7 +1097,8 @@ def test_the_case_of_the_open_ports_sees_what_is_wrong(change, says, tmp_path):
     said = (tmp_path / "case.txt").read_text()
     failed = [line for line in said.splitlines() if line.startswith("+++ FAILED")]
     assert not failed if says is None else len(failed) == 1 and says in failed[0], failed
-    assert "cupsd" not in said and "waits for other computers: kdeconnectd: tcp 1716" in said
+    assert "cupsd" not in said and "waits for other computers: kdeconnectd: tcp 1716" in said and "waits for other computers: avahi-daemon: udp 5353" in said
+    assert ("another computer reaches over TCP: " + ("nothing" if "knock" in change else "sshd at 22, kdeconnectd at 1716")) in said
 
 
 b64 = lambda text: base64.b64encode(text.encode()).decode()

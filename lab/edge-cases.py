@@ -1862,7 +1862,8 @@ KNOCK = "import socket, sys\nfor p in sys.argv[1:]:\n s = socket.socket(); s.set
 
 @case("KI-269", 15)
 def what_another_computer_reaches(v: Edge):
-    """Which programs of a PC with an open desktop wait for other computers, after fwupd's daily look for new lists, and which of them the firewall lets another computer reach. Needs the internet."""
+    """Which programs of a PC with an open desktop wait for other computers, after fwupd's daily look for new lists: over TCP and UDP. Then which of the TCP ports the firewall lets another computer
+    reach, over IPv4. (UDP gives no answer that tells an open port from a closed one, so those are only listed.) Needs the internet."""
     v.out("sudo systemctl unmask plasmalogin.service; printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
     v.restart()
     v.r.check(v.ssh("for i in $(seq 180); do pgrep -u $USER -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0, "the desktop is open")
@@ -1882,7 +1883,7 @@ def what_another_computer_reaches(v: Edge):
           "sudo ip netns exec lab ip addr add 10.88.0.2/24 dev lab1; sudo ip netns exec lab ip link set lab1 up; sleep 3; sudo firewall-cmd --get-default-zone")
     tcp = sorted({port.split()[1] for ports in found.values() for port in ports if port.startswith("tcp")}, key=int)
     said = v.out(f"echo {base64.b64encode(KNOCK.encode()).decode()} | base64 -d | sudo ip netns exec lab python3 - {' '.join(tcp)} 2>&1")
-    v.r.say("another computer reaches: " + (", ".join(f"{name} at {p}" for p in tcp if f"{p} open" in said.splitlines() for name, ports in sorted(found.items()) if f"tcp {p}" in ports) or "nothing"))
+    v.r.say("another computer reaches over TCP: " + (", ".join(f"{name} at {p}" for p in tcp if f"{p} open" in said.splitlines() for name, ports in sorted(found.items()) if f"tcp {p}" in ports) or "nothing"))
     v.r.check("22 open" in said.splitlines(), f"the way from there to the PC is open (the lab's own sshd answers): {' '.join(said.split())[-300:]}")
     v.out("sudo ip link del lab0; sudo ip netns del lab")
     more = sorted(set(found) - set(WAITS))
