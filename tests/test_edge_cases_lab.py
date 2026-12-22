@@ -1185,10 +1185,10 @@ def test_the_case_of_the_open_ports_sees_what_is_wrong(change, says, tmp_path):
 
 
 class Radio:
-    """Wi-Fi networks and the firewall's zones (KI-310). `script`: whether TGOS's script runs."""
+    """Wi-Fi networks and the firewall's zones (KI-310). `script`: whether TGOS's script runs; `told`: whether it tells NetworkManager, too; `saves`: whether that changes the saved network."""
 
     def __init__(self, **change):
-        self.script, self.owners, self.refused, self.way, self.radios, self.joins = True, True, "", True, True, True
+        self.script, self.told, self.saves, self.owners, self.refused, self.way, self.radios, self.joins = True, True, False, True, "", True, True, True
         self.key, self.chosen, self.zone, self.lines = "", "", "", 0
         self.__dict__.update(change)
 
@@ -1199,6 +1199,8 @@ class Radio:
             self.key, self.chosen = re.search(r"key-mgmt (\S+)|$", command)[1] or "", "nm-shared" if "mode ap" in command else ""
         if "connection.zone FedoraWorkstation" in command and self.owners:
             self.chosen = "FedoraWorkstation"
+        if "firewall-cmd --reload" in command and not self.told:
+            self.zone = self.chosen or "FedoraWorkstation"
         if "con up" in command:
             if not self.joins:
                 return 1, "Error: Connection activation failed: The Wi-Fi network could not be found"
@@ -1206,6 +1208,7 @@ class Radio:
             self.zone, self.lines = self.chosen or ("public" if by_script else "FedoraWorkstation"), self.lines + by_script
             return 0, "Connection successfully activated"
         for words, answer in (("get-zone-of-interface", self.zone), ("netns exec lab python3", f"22 {'open' if self.way else 'closed'}\n5000 {'closed' if self.zone == 'public' or not self.way else 'open'}"),
+                              ("nmcli -g connection.zone", self.zone if self.saves else self.chosen),
                               ("-u NetworkManager-dispatcher", "wlan0: this Wi-Fi network has no password.\n" * self.lines), ("ausearch --input-logs -m avc", self.refused)):
             if words in command:
                 return 0, answer
@@ -1213,11 +1216,12 @@ class Radio:
 
 
 @pytest.mark.parametrize("change, count, says", [
-    ({}, 0, ""), ({"script": False}, 3, 'with no password the firewall\'s zone is "FedoraWorkstation"'), ({"owners": False}, 2, "a zone that the owner chose"), ({"way": False}, 4, "22 closed"),
-    ({"radios": False}, 1, "two simulated radios"), ({"joins": False}, 9, "could not be found"),
+    ({}, 0, ""), ({"script": False}, 4, 'with no password the firewall\'s zone is "FedoraWorkstation"'), ({"told": False}, 1, 'after `firewall-cmd --reload` it is "FedoraWorkstation"'), ({"saves": True}, 1, "the saved network has no zone"),
+    ({"owners": False}, 2, "a zone that the owner chose"), ({"way": False}, 5, "22 closed"), ({"radios": False}, 1, "two simulated radios"), ({"joins": False}, 10, "could not be found"),
     ({"refused": 'avc:  denied  { send_msg } for comm="busctl" scontext=system_u:system_r:NetworkManager_dispatcher_custom_t:s0'}, 1, "SELinux refused"),
-], ids=["healthy", "without the script", "the owner's zone does not count", "no way in", "no radios", "it joins none", "SELinux says no"])
-def test_the_case_of_the_wifi_network_sees_what_is_wrong(change, count, says, tmp_path):
+], ids=["healthy", "without the script", "NetworkManager does not know", "it changes the saved network", "the owner's zone does not count", "no way in", "no radios", "it joins none", "SELinux says no"])
+def test_the_case_of_the_wifi_network_sees_what_is_wrong(change, count, says, tmp_path, monkeypatch):
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     v = Dry(tmp_path)
     v.disks = Radio(**change)
     ec.a_wifi_network_without_a_password(v)
@@ -1227,10 +1231,10 @@ def test_the_case_of_the_wifi_network_sees_what_is_wrong(change, count, says, tm
 
 
 class Containers:
-    """systemd's services for containers and images (KI-311)."""
+    """systemd's services for containers and images (KI-311). `open`: sockets that a program without root reaches; `bus`: names that answer it; `more`: what `systemctl show` says besides."""
 
     def __init__(self, **change):
-        self.closed, self.bus, self.started, self.runs, self.root, self.tools, self.way_back, self.touched, self.asked = True, True, False, True, True, True, True, False, False
+        self.open, self.bus, self.up, self.starts, self.more, self.runs, self.root, self.tools, self.deaf, self.way_back, self.touched, self.asked = (), (), False, False, "", True, True, True, (), True, False, False
         self.__dict__.update(change)
 
     def ssh(self, command):
@@ -1238,33 +1242,43 @@ class Containers:
             sudo = "| sudo python3" in command
             one = ec.FOR_ROOT[1] if self.touched and self.way_back else ""
             self.asked = True
-            return 0, "\n".join(f"{p} {'open' if (sudo and self.root) or not self.closed or p == one else 'EACCES'}" for p in ec.FOR_ROOT)
+            return 0, "\n".join(f"{p} {'open' if (sudo and self.root) or p in self.open or p == one else 'EACCES'}" for p in ec.FOR_ROOT)
         if "touch /etc/systemd/system/systemd-machined.socket.d" in command:
             self.touched = True
-        if "sudo busctl" in command:
-            return (0, "a(ssso) 0\nNo machines.\nNo transfers.\nNo images.") if self.tools else (1, "Call failed")
-        for words, answer in (("busctl --system", (1, "Call failed: Access denied") if self.bus else (0, "a(ssso) 0")), ("is-active systemd-machined", (3, "active\ninactive" if self.started and self.asked else "inactive\ninactive")),
-                              ("podman run", (0, "in the container") if self.runs else (125, "cannot set up namespace"))):
+        if "busctl --system" in command:
+            name = command.split(" call ")[1].split()[0]
+            return (0, "a(ssso) 0") if name not in self.deaf and command.startswith("sudo ") or name in self.bus else (1, "Call failed: Access denied")
+        for words, answer in (("sudo machinectl", (0, "No machines.") if self.tools else (1, "Failed to list machines")), ("is-active systemd-machined", (3, "active\ninactive\ninactive\ninactive" if self.up or self.starts and self.asked else "inactive\n" * 4)),
+                              ("systemctl show '*.socket'", (0, SHOWN + self.more)), ("podman run", (0, "in the container") if self.runs else (125, "cannot set up namespace"))):
             if words in command:
                 return answer
         return None
 
 
-@pytest.mark.parametrize("change, says", [({}, None), ({"closed": False}, "reaches none of the 9 sockets"), ({"bus": False}, "nor systemd-machined on the system bus"), ({"started": True}, "started nothing"),
-                                          ({"runs": False}, "cannot set up namespace"), ({"root": False}, "root reaches all of them"), ({"tools": False}, "root's tools"), ({"way_back": False}, "the owner's empty file")],
-                         ids=["healthy", "open sockets", "open on the bus", "a service started", "no container", "closed to root", "root's tools fail", "no way back"])
+unit = lambda name, mode="0666", state="active", listen="/run/x (Stream)": f"SocketMode={mode}\nListen={listen}\nId={name}\nActiveState={state}\n"
+SHOWN = "\n".join([unit("cups.socket"), unit("sshd.socket", listen="[::]:22 (Stream)"), unit("systemd-udevd-kernel.socket", listen="kobject-uevent 1 (Netlink)"), unit("systemd-machined.socket", "0600"), unit("systemd-journald@a.socket"),
+                   unit("new.socket", state="inactive"), unit("sshd-vsock.socket", listen="vsock::22 (Stream)")])
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"open": ec.FOR_ROOT}, "reaches none of the 10 sockets"), ({"open": ec.FOR_ROOT[-1:]}, "reaches none of the 10 sockets"), *(({"bus": (name,)}, f"nor {name} on the system bus") for name in ec.FOR_ROOT_ON_THE_BUS),
+    ({"starts": True}, "started nothing"), ({"up": True}, "started nothing"), ({"more": "\n" + unit("new.socket")}, "nobody has read new.socket"), ({"more": "\n" + unit("new.socket", "0600", listen="@new (Stream)")}, "nobody has read new.socket"),
+    ({"runs": False}, "cannot set up namespace"), ({"root": False}, "root reaches all of them"), ({"deaf": ("org.freedesktop.import1",)}, "root is answered on the bus"), ({"tools": False}, "root's tools"), ({"way_back": False}, "the owner's empty file"),
+], ids=["healthy", "open sockets", "one open socket", "machined on the bus", "importd on the bus", "portabled on the bus", "sysupdated on the bus", "a service started", "a service was up before", "a new open socket", "a new name without a file", "no container",
+        "closed to root", "the bus closed to root", "root's tools fail", "no way back"])
 def test_the_case_of_the_services_for_containers_sees_what_is_wrong(change, says, tmp_path):
     v = Dry(tmp_path)
     v.disks = Containers(**change)
     ec.systemds_services_for_containers(v)
     v.r.file.flush()
     failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
-    assert not failed if says is None else any(says in line for line in failed) and len(failed) == (2 if change == {"closed": False} else 1), failed
+    assert not failed if says is None else any(says in line for line in failed) and len(failed) == (2 if "open" in change else 1), failed
 
 
-def test_the_case_asks_for_the_sockets_that_the_build_closes():
-    text = (Path(__file__).resolve().parent.parent / "image/build/sockets-check.py").read_text()
-    assert set(re.findall(r'"[\w-]+\.socket": "(/run/[^"]+)"', text)) == set(ec.FOR_ROOT)
+def test_the_case_asks_for_the_sockets_and_names_that_the_build_closes():
+    build = Path(__file__).resolve().parent.parent / "image/build"
+    assert set(re.findall(r'"[\w-]+\.socket": "(/run/[^"]+)"', (build / "sockets-check.py").read_text())) == set(ec.FOR_ROOT)
+    assert dict(re.findall(r'\("systemd-\w+", "([\w.]+)", "(\w+)"\)', (build / "dbus-check.py").read_text())) == ec.FOR_ROOT_ON_THE_BUS
 
 
 class Driver:

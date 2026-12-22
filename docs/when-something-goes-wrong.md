@@ -106,7 +106,7 @@ From version 0.1.9 on, TGOS keeps programs away from parts of the kernel that ga
 | A program that names `io_uring`, or a virtual machine that is set to `io='io_uring'` | `echo 'kernel.io_uring_disabled = 0' \| sudo tee /etc/sysctl.d/60-tgos-io-uring.conf` |
 | A virtual machine that you start without root says that it may not open `/dev/vhost-net` or `/dev/vhost-vsock`, or has a slow network over a bridge, from the version after 0.1.10 on (GNOME Boxes and quickemu use neither as they come) | `grep -q '^kvm:' /etc/group \|\| grep '^kvm:' /usr/lib/group \| sudo tee -a /etc/group`, then `sudo usermod -aG kvm $USER`, then restart. To take it back: `sudo gpasswd -d $USER kvm` and a restart |
 | A program says "Address family not supported" for a "vsock" socket, or `ss --vsock` shows nothing, from the version after 0.1.10 on | `sudo touch /etc/modprobe.d/tgos-closed-vm-sockets.conf` |
-| `machinectl`, `importctl` or `storagectl` says "Permission denied" or "Access denied", from the version after 0.1.10 on | put `sudo` before it |
+| `machinectl`, `importctl`, `portablectl`, `updatectl`, `storagectl` or `ssh .host` says "Permission denied" or "Access denied", from the version after 0.1.10 on | put `sudo` before it |
 | A debugger does not attach to a program that runs already | start it with `sudo` |
 | A tool that reads a running game does not find it (automatic splits, positional audio, some overlays), from the version after 0.1.10 on | `echo 'kernel.yama.ptrace_scope = 0' \| sudo tee /etc/sysctl.d/60-tgos-attach.conf`. It counts in General Mode only |
 

@@ -193,7 +193,7 @@ python3 "$CTX/image/build/dbus-check.py"
 # start runs (KI-96, D-071: the base's own rule answers yes for rollback, cleanup, cancel and install without one), nor on the firewall, USB devices and the daily update's
 # units; and the base may answer yes to nothing that nobody has read (KI-266, D-239).
 python3 "$CTX/image/build/polkit-check.py"
-# Only root may ask systemd's services for containers, virtual machines, images and disks (KI-264, D-236; KI-311, D-263), and no other socket of the base may be open to programs that nobody has read.
+# Only root may ask systemd's services for containers, virtual machines, images and disks (KI-264, D-236; KI-311, D-263) and sshd's local door, and no other socket unit of the image may be open to programs that nobody has read.
 python3 "$CTX/image/build/sockets-check.py"
 # No program may make the kernel load the modules that TGOS closes: `tls`, whose flaw in kernel 7.3.6 makes any program root (CVE-2026-145930), and four protocols that no game
 # uses (KI-261, D-220).

@@ -2114,6 +2114,8 @@ def a_wifi_network_without_a_password(v: Edge):
     v.out("systemd-run --user -u lab-game python3 -m http.server 5000 --bind 0.0.0.0; sudo firewall-cmd --get-default-zone")
 
     def state() -> tuple[str, list[str]]:
+        """What NetworkManager and the firewall have agreed on after a moment."""
+        time.sleep(3)
         zone = v.out(f"sudo firewall-cmd --get-zone-of-interface={own} 2>&1").strip()
         return zone, v.out(f"{encoded(KNOCK)} | sudo ip netns exec lab python3 - 22 5000 2>&1").splitlines()
 
@@ -2128,6 +2130,10 @@ def a_wifi_network_without_a_password(v: Edge):
         seen, wanted = state(), usual if kind == "a password" else public
         v.r.check(seen == wanted, f"with {kind} the firewall's zone is \"{seen[0]}\", and another computer there finds: {', '.join(seen[1])}")
         if kind == "no password":
+            v.out(f"sudo firewall-cmd --reload; nmcli -g connection.zone con show {name}")
+            seen = state()
+            v.r.check(seen == public, f"after `firewall-cmd --reload` it is \"{seen[0]}\", and another computer finds: {', '.join(seen[1])}")
+            v.r.check(not v.out(f"nmcli -g connection.zone con show {name}").strip(), "the saved network has no zone of its own from it")
             v.out(f"nmcli con mod {name} connection.zone FedoraWorkstation; nmcli --wait 40 con up {name}")
             seen = state()
             v.r.check(seen == usual, f"a zone that the owner chose for the network counts: \"{seen[0]}\", {', '.join(seen[1])}")
@@ -2143,32 +2149,52 @@ def a_wifi_network_without_a_password(v: Edge):
     v.verdict()
 
 
-# systemd's services of root that only root may ask (image/build/sockets-check.py, ROOT_ONLY)
+# systemd's services of root, and sshd's local door, that only root may ask (image/build/sockets-check.py, ROOT_ONLY and GENERATED; image/build/dbus-check.py, SYSTEMDS)
 FOR_ROOT = ("/run/systemd/io.systemd.Import", "/run/systemd/machine/io.systemd.Machine", "/run/systemd/io.systemd.MountFileSystem", "/run/systemd/io.systemd.NamespaceResource", "/run/systemd/io.systemd.StorageProvider/block",
-            "/run/systemd/io.systemd.StorageProvider/fs", "/run/systemd/io.systemd.sysext", "/run/systemd/io.systemd.SysInstall", "/run/systemd/io.systemd.SysUpdate")
+            "/run/systemd/io.systemd.StorageProvider/fs", "/run/systemd/io.systemd.sysext", "/run/systemd/io.systemd.SysInstall", "/run/systemd/io.systemd.SysUpdate", "/run/ssh-unix-local/socket")
+FOR_ROOT_ON_THE_BUS = {"org.freedesktop.machine1": "ListMachines", "org.freedesktop.import1": "ListTransfers", "org.freedesktop.portable1": "ListImages", "org.freedesktop.sysupdate1": "ListTargets"}
 DOORS = "import errno, socket, sys\nfor p in sys.argv[1:]:\n s = socket.socket(socket.AF_UNIX); n = s.connect_ex(p); print(p, errno.errorcode.get(n, 'open')); s.close()"
+
+
+def open_sockets(shown: str) -> set[str]:
+    """The socket units that listen now and let every program connect, from `systemctl show`; an instance by the name of its template."""
+    found = set()
+    for unit in shown.split("\n\n"):
+        about = [line.partition("=")[::2] for line in unit.splitlines()]
+        one = dict(about)
+        if one.get("ActiveState") == "active" and any(int(one["SocketMode"], 8) & 0o002 or not value.startswith("/") for key, value in about if key == "Listen" and not value.endswith(("(Netlink)", "(Special)"))):
+            found.add(re.sub(r"@.*\.", "@.", one["Id"]))
+    return found
 
 
 @case("KI-311", 10)
 def systemds_services_for_containers(v: Edge):
-    """Who reaches systemd's services for containers, virtual machines, images and disks, over their sockets and on the system bus; and whether what people use goes on: names of accounts, a container
-    without root, and root's own tools. Needs the internet for one small container."""
+    """Who reaches systemd's services for containers, virtual machines, images and disks, and sshd's local door, over their sockets and on the system bus; whether any other socket of the running
+    system is open that nobody has read (image/build/open-sockets.txt); and whether what people use goes on: names of accounts, a container without root, and root's own tools. Needs the internet for
+    one small container."""
     encoded = f"echo {base64.b64encode(DOORS.encode()).decode()} | base64 -d"
     doors = lambda sudo="": dict(line.rsplit(" ", 1) for line in v.out(f"{encoded} | {sudo}python3 - {' '.join(FOR_ROOT)}").splitlines())
-    asleep = "systemctl is-active systemd-machined systemd-importd 2>&1"
-    machines = "busctl --system --timeout=60 call org.freedesktop.machine1 /org/freedesktop/machine1 org.freedesktop.machine1.Manager ListMachines 2>&1"
+    asleep = "systemctl is-active systemd-machined systemd-importd systemd-portabled systemd-sysupdated 2>&1"
+    call = lambda name, sudo="": v.ssh(f"{sudo}busctl --system --timeout=60 call {name} /{name.replace('.', '/')} {name}.Manager {FOR_ROOT_ON_THE_BUS[name]} 2>&1")
     before = v.out(asleep).split()
     seen = doors()
     v.r.check(seen == dict.fromkeys(FOR_ROOT, "EACCES"), f"a program without root reaches none of the {len(FOR_ROOT)} sockets: {seen}")
-    code, said = v.ssh(machines)
-    v.r.check(code != 0 and "denied" in said.lower(), f"nor systemd-machined on the system bus: {said[-300:]}")
+    for name in FOR_ROOT_ON_THE_BUS:
+        code, said = call(name)
+        v.r.check(code != 0 and "denied" in said.lower(), f"nor {name} on the system bus: {said[-300:]}")
     after = v.out(asleep).split()
-    v.r.check(before == after == ["inactive", "inactive"], f"and its tries started nothing: {before}, then {after}")
+    v.r.check(before == after == ["inactive"] * 4, f"and its tries started nothing: {before}, then {after}")
+    read = {line.split()[0] for line in (REPO / "image/build/open-sockets.txt").read_text().splitlines() if line.strip() and not line.startswith("#")}
+    now = open_sockets(v.out("systemctl show '*.socket' -p Id -p ActiveState -p SocketMode -p Listen"))
+    unread = now - read - {"sshd-vsock.socket"}                                         # (a virtual machine's door for its host, which can do all it likes there)
+    v.r.check(bool(now) and not unread, f"{len(now)} sockets of the running system are open to every program" + (f", and nobody has read {', '.join(sorted(unread))}" if unread else ", and each stands in the list of those that were read"))
     code, said = v.ssh("id && getent passwd $USER && userdbctl --no-pager user $USER && ! getent passwd nobody-of-this-name && podman run --rm quay.io/prometheus/busybox:latest echo in the container", 300)
     v.r.check(code == 0 and "in the container" in said, "names of accounts are found, and a container without root runs" + ("" if code == 0 else f": {said[-800:]}"))
     seen = doors("sudo ")
     v.r.check(seen == dict.fromkeys(FOR_ROOT, "open"), f"root reaches all of them: {seen}")
-    code, said = v.ssh(f"sudo {machines} && sudo machinectl --no-pager list && sudo importctl --no-pager list-transfers && sudo machinectl --no-pager list-images")
+    answers = {name: call(name, "sudo ") for name in FOR_ROOT_ON_THE_BUS}
+    v.r.check(all(code == 0 for code, _ in answers.values()), f"root is answered on the bus: { {name: said[-200:] for name, (_, said) in answers.items()} }")
+    code, said = v.ssh("sudo machinectl --no-pager list && sudo importctl --no-pager list-transfers && sudo machinectl --no-pager list-images && sudo portablectl --no-pager list")
     v.r.check(code == 0, "root's tools for containers and images answer" + ("" if code == 0 else f": {said[-800:]}"))
     folder = "/etc/systemd/system/systemd-machined.socket.d"
     v.out(f"sudo mkdir -p {folder}; sudo touch {folder}/50-tgos-root-only.conf")

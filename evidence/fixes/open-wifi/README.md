@@ -9,7 +9,7 @@ reach whatever waits on the PC: a game that hosts, Steam, KDE Connect, a program
 
 ## What was done
 
-`image/files/usr/lib/NetworkManager/dispatcher.d/pre-up.d/90-tgos-open-wifi`. NetworkManager runs it as root when a network has its address, and waits for it before it calls the network ready.
+`image/files/usr/lib/NetworkManager/dispatcher.d/pre-up.d/90-tgos-open-wifi`. NetworkManager runs it as root when a network has its address, and waits for it before it calls the network ready. The script changes the zone at the firewall, and then tells NetworkManager (`nmcli device modify`), which gives a connection's zone out again whenever firewalld loads its settings again. The saved network stays as it is.
 
 | The network | The firewall's zone |
 |---|---|
@@ -26,16 +26,18 @@ reach whatever waits on the PC: a game that hosts, Steam, KDE Connect, a program
 
 | What | Level | How |
 |---|---|---|
-| The script with stand-ins for `nmcli` and `busctl`: each row of the table, other events, a network that is gone, a firewall that says no, a PC without firewalld; and the build's step | UNIT | `tests/test_open_wifi.py` |
-| What `nmcli` says about such networks when a setting is not there | UNIT, NetworkManager 1.46 of Ubuntu, not the base's | by hand |
+| The script with stand-ins for `nmcli` and `busctl`: each row of the table, other events, a network that is gone, a firewall and a NetworkManager that say no, a PC without firewalld; and the build's step | UNIT | `tests/test_open_wifi.py` |
+| What `nmcli` says about such networks when a setting is not there; `nmcli device modify` changes the zone of the connection and not of the saved network | UNIT, NetworkManager 1.46 of Ubuntu, not the base's | by hand |
+| That a zone given in this way is asked for again after a reload, that DHCP is not started again by it, and that it is allowed while the script runs | read, not run | `src/core/devices/nm-device.c` of 1.58.1, the base's version |
 | A whole PC with two simulated radios (`mac80211_hwsim`), one of them an access point in a network namespace of its own | @@SEEN389@@ | the VM case `a-wifi-network-without-a-password` |
 
 Not shown: a real Wi-Fi card and a real access point; a hotel's sign-in page; IPv6 and UDP from the other computer; how System Settings shows the zone.
 
 ## What stays open
 
-- Between the address and the script's end, a moment, the usual zone holds. So it does if the script fails; the journal then has a line of `nm-dispatcher`.
-- When firewalld is started again while the PC is connected, NetworkManager gives it the usual zone again, until the next connection. **[UNTESTED]**
+- From the moment the PC joins the network until it has an address and the script has run, the usual zone holds. This is the whole wait for the network's DHCP, seconds as a rule. NetworkManager runs no script earlier. A computer nearby can use IPv6's own local addresses in that time. If the script fails, the usual zone stays; the journal then
+  has a line of `nm-dispatcher`.
+- Whoever changes the zone or "metered connection" of the network in its settings while connected gives it the usual zone again until the next connection, unless they chose another one (tried with 1.46).
 - A Wi-Fi with one password for all guests, a cable in a hotel, and a phone network keep the usual zone. The PC cannot tell them from home.
 - A program of the owner can choose a zone for a network by itself: NetworkManager asks for no password for that ([D-239](../../../docs/decisions.md#d-239)).
 

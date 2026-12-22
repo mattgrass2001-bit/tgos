@@ -8,27 +8,31 @@ systemd starts many of its services when a program connects to their socket. Thi
 
 | Service | What it does | What a program at the screen gets without a password |
 |---|---|---|
-| `systemd-machined` | keeps the list of containers and virtual machines | adds one; also on the system bus |
+| `systemd-machined` | keeps the list of containers and virtual machines | adds one; on the system bus, too |
 | `systemd-nsresourced` | gives numbers of accounts to containers | a range of numbers, mounts, a group for limits and a network card for a container of its own |
 | `systemd-mountfsd` | mounts images | closed before, by [D-236](../../../docs/decisions.md#d-236) |
-| `systemd-importd` | loads images from the internet | the list of what is being loaded |
+| `systemd-importd` | loads images from the internet | the list of what is being loaded; on the system bus, too |
 | `systemd-sysinstall` | installs a system onto a disk | nothing |
 | `systemd-storage-block`, `systemd-storage-fs` | open disks and folders as storage | lists |
 | `systemd-sysext` | lays extensions over `/usr` | the list of them |
-| `systemd-sysupdate` | updates that TGOS does not use | a look for updates; the image has nothing set up for it |
+| `systemd-sysupdate` | updates that TGOS does not use | a look for updates; on the system bus (`systemd-sysupdated`) their installation too. The image has nothing set up for it |
+| `systemd-portabled`, on the system bus only | adds services to the system that come as an image | the list of them |
 
 "Nothing" and "lists" are what is given. The service still reads what the program sends, as root, before it asks polkit.
+
+One more open socket stands in no file of the base, and the review found it: `systemd-ssh-generator` writes `sshd-unix-local.socket` (`/run/ssh-unix-local/socket`, mode 0666) at each start, for `ssh .host`. Behind it `sshd` runs as root for any program that connects, also while `sshd.service` is off; whoever asks still needs a password or a key. It is in every version of
+TGOS ([0.1.9's start](../../M5/0.1.9/p04-alone/phases/protected/serial-console.txt) names it, "Listening on sshd-unix-local.socke…"). No other generator of the base writes a socket, by the words in the programs.
 
 That this is a way for flaws is on record. In 2026 `systemd-machined` had three, all for a program of the person at the screen: [CVE-2026-4105](https://access.redhat.com/security/cve/CVE-2026-4105) (root, over the system bus), [CVE-2026-40224](https://security-tracker.debian.org/tracker/CVE-2026-40224) (root, over the socket)
 and [CVE-2026-15060](https://security-tracker.debian.org/tracker/CVE-2026-15060) (ends any program). By Debian's list the last one was repaired in 261.2. TGOS 0.1.8 and 0.1.9 have 262.1, and 0.1.10 has 262.2, so none of them is open there.
 
-Who uses the services without root: `machinectl`, `importctl`, `storagectl`, `systemd-nspawn`, `systemd-vmspawn`, and services with `PrivateUsers=managed`; no unit of the base has that. No other program of the base names `org.freedesktop.machine1` or the socket of `systemd-nsresourced`. Podman, Distrobox, Flatpak and Waydroid do not.
+Who uses the services without root: `machinectl`, `importctl`, `storagectl`, `systemd-nspawn`, `portablectl`, `updatectl`, `systemd-vmspawn`, `ssh .host` and `ssh machine/NAME`, and services with `PrivateUsers=managed`; no unit of the base has that. No other program of the base names one of the four on the bus, but for systemd's library, or the socket of `systemd-nsresourced`. Podman, Distrobox, Flatpak and Waydroid do not.
 
 ## What was done
 
-- `image/files/usr/lib/systemd/system/<unit>.socket.d/50-tgos-root-only.conf`, `SocketMode=0600`, for the eight that were open. Each names the owner's way back.
-- `image/files/usr/share/dbus-1/system.d/org.freedesktop.machine1.conf` replaces systemd's file: only root calls `systemd-machined`. `image/build/dbus-check.py` checks it, for the group `wheel` too.
-- `image/build/sockets-check.py` reads every `.socket` unit with its drop-ins, as systemd does. It stops the build when one of the nine is open or listens elsewhere, and when another open one does not stand in `image/build/open-sockets.txt`. 39 stand there, with what answers behind each. The check replaces three lines of `build.sh` that did this for
+- `image/files/usr/lib/systemd/system/<unit>.socket.d/50-tgos-root-only.conf`, `SocketMode=0600`, for the eight that were open and for `sshd-unix-local.socket`. Each names the owner's way back.
+- `image/files/usr/share/dbus-1/system.d/org.freedesktop.{machine1,import1,portable1,sysupdate1}.conf` replace systemd's files: only root calls the four. `image/build/dbus-check.py` checks it, for the group `wheel` too. The same names on a person's own bus are other programs, without root, and stay as they are.
+- `image/build/sockets-check.py` reads every `.socket` unit with its drop-ins, as systemd does. It stops the build when one of the ten is open or listens elsewhere, and when another open one does not stand in `image/build/open-sockets.txt`. 39 stand there, with what answers behind each. The check replaces three lines of `build.sh` that did this for
   `systemd-mountfsd` alone.
 
 ## Seen
@@ -42,7 +46,9 @@ Not shown: libvirt and virt-manager with these files; the Nvidia edition's socke
 
 ## What stays open
 
-- Sockets that a service makes for itself when it runs. A [look in a VM](../open-services/README.md) listed those of an ordinary start; the build does not check them.
+- Sockets that a service makes for itself when it runs. Neither the build nor the VM case looks for them. `systemd-machined` makes two while it runs (`/run/systemd/userdb/io.systemd.Machine` and `/run/systemd/resolve.hook/io.systemd.Machine`, by its source), for looking up the accounts and the addresses of machines.
+- A socket of a group counts as closed, but for the groups `wheel` and `users`. Whoever puts their account into another group (`docker`, for example) opens its sockets to all their programs.
+- Inside a virtual machine systemd opens one more door to `sshd`, for the machine's host (`sshd-vsock.socket`).
 - `systemd-logind`, `-hostnamed`, `-resolved`, `-userdbd`, `-journald`, `-oomd` and `-creds` answer programs, because the desktop needs them. `systemd-oomd` had a flaw of this kind too in 2026 ([CVE-2026-15059](https://security-tracker.debian.org/tracker/CVE-2026-15059), repaired in 261).
 
 ## Review

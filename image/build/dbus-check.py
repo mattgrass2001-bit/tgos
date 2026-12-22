@@ -1,14 +1,14 @@
 #!/usr/bin/python3
 """Stop the build if the system bus lets anybody but root and the group wheel call input-remapper's service or ratbagd or change something at cardwired, or anybody but root own
-their names (KI-84, D-076; KI-267, D-240), if anybody but root calls systemd-machined (KI-311, D-263), or if it lets programs call a service that nobody at TGOS has read (D-240).
+their names (KI-84, D-076; KI-267, D-240), if anybody but root calls systemd-machined, -importd, -portabled or -sysupdated (KI-311, D-263), or if it lets programs call a service that nobody at TGOS has read (D-240).
 
 input-remapper's service runs as root, takes input devices away from the desktop and types in their place what it is told; ratbagd, root too, writes into a mouse what its buttons
 type; cardwired, root too, hides graphics cards from programs. None asks who calls it. Their own policy files let every user call them, and one of them own the name. systemd-machined,
-root too, was three times in 2026 the way for a program without root to become root or to end root's programs; nothing on a gaming PC calls it without root. TGOS
-replaces those files (inputremapper.Control.conf, org.freedesktop.ratbag1.conf, org.opengamingcollective.cardwire.conf and org.freedesktop.machine1.conf in image/files/usr/share/dbus-1/system.d). This check reads the bus's configuration as the bus does:
+root too, was three times in 2026 the way for a program without root to become root or to end root's programs; nothing on a gaming PC calls it or its three relatives without root. TGOS
+replaces those files (image/files/usr/share/dbus-1/system.d). This check reads the bus's configuration as the bus does:
 system.conf with its <include> and <includedir> entries, the files of a folder in the order of their names, and the rules of the contexts default, group, user, at_console and
 mandatory in that order, the last rule that fits a message deciding. It then asks, for the methods of these services, whether a caller may send it and own the name:
-  * root must be allowed both, and a member of wheel must be allowed to call (otherwise the service stops working for the person at the screen), but for systemd-machined;
+  * root must be allowed both, and a member of wheel must be allowed to call (otherwise the service stops working for the person at the screen), but for the four of systemd;
   * nobody else may do either: a user in no group but their own, every user and group that a policy names, and anybody at the console.
 It errs towards finding too much: a condition of an <allow> that this check does not know counts as met, and a <deny> with such a condition does not count (dbus-broker, the program
 that runs the bus, leaves such a rule out). A <policy> that it cannot place stops the build.
@@ -37,10 +37,11 @@ CLOSED = (("input-remapper", NAME, [(m, NAME, m, "/inputremapper/Control") for m
           ("cardwired", CARDWIRE, [("Set", PROPERTIES, "Set", CARD), ("SaveToFile", f"{CARDWIRE}.Config", "SaveToFile", CARD), ("SetAppPolicy", f"{CARDWIRE}.SmartPolicy", "SetAppPolicy", CARD),
                                    ("RequestProcessAccess", f"{CARDWIRE}.SmartPolicy", "RequestProcessAccess", CARD), ("RefreshGpu", f"{CARDWIRE}.Debug", "RefreshGpu", CARD),
                                    ("Lsof", f"{CARDWIRE}.Gpu", "Lsof", CARD), ANYTHING]))                                          # cardwired 0.12.4
-MACHINED = "org.freedesktop.machine1"
-CLOSED += (("systemd-machined", MACHINED, [("ListMachines", f"{MACHINED}.Manager", "ListMachines", "/org/freedesktop/machine1"), ("RegisterMachine", f"{MACHINED}.Manager", "RegisterMachine", "/org/freedesktop/machine1"),
-                                           ("Get", PROPERTIES, "Get", "/org/freedesktop/machine1"), ANYTHING]),)
-ROOT_ONLY = {MACHINED}
+# (the program, its name on the bus, a call of its own that needs no password) of systemd's services that only root may call: ROOT_ONLY
+SYSTEMDS = (("systemd-machined", "org.freedesktop.machine1", "ListMachines"), ("systemd-importd", "org.freedesktop.import1", "ListTransfers"), ("systemd-portabled", "org.freedesktop.portable1", "ListImages"),
+            ("systemd-sysupdated", "org.freedesktop.sysupdate1", "ListTargets"))
+CLOSED += tuple((program, name, [(member, f"{name}.Manager", member, f"/{name.replace('.', '/')}"), ("Get", PROPERTIES, "Get", f"/{name.replace('.', '/')}"), ANYTHING]) for program, name, member in SYSTEMDS)
+ROOT_ONLY = {name for _, name, _ in SYSTEMDS}
 READING = ("org.freedesktop.DBus.Introspectable", "org.freedesktop.DBus.Peer", "org.freedesktop.DBus.ObjectManager")      # interfaces that change nothing
 ANSWERS = Path(__file__).resolve().parent / "bus-answers.txt"
 SYSTEM_CONF = "usr/share/dbus-1/system.conf"
@@ -207,7 +208,7 @@ def check(root: Path, read: set[str] | None = None) -> list[str]:
         judged = [service for service in CLOSED if service[1] == NAME or any(r.get("own") == service[1] for _, rules in pols for r in rules)]
         bad = [line for service in judged for line in closed(pols, *service)]
         return bad + [f"{name} answers programs without root, and nobody has read who decides what it does for them: read it, then add it to {ANSWERS.name} or close it"
-                      for name in sorted(answers(pols, {name for _, name, _ in judged}) - read)]
+                      for name in sorted(answers(pols, {name for _, name, _ in judged} - ROOT_ONLY) - read)]
     except Unreadable as e:
         return [f"cannot read the bus's configuration: {e}"]
 
@@ -219,7 +220,7 @@ def main() -> int:
     for line in bad:
         print("dbus-check:", line, file=sys.stderr)
     if not bad:
-        print(f"dbus-check: only root owns {' and '.join(c[1] for c in CLOSED)}, only root and wheel may call them (cardwired: but for reading; systemd-machined: only root), and who decides at every other name that programs may call was read")
+        print(f"dbus-check: only root owns {' and '.join(c[1] for c in CLOSED)}, only root and wheel may call them (cardwired: but for reading; the four of systemd: only root), and who decides at every other name that programs may call was read")
     return 1 if bad else 0
 
 
