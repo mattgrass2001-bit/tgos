@@ -553,8 +553,8 @@ nothing is loaded over a metered connection. A new TGOS on the same Bazzite is 1
 - **A PC that was switched off for a very long time** can refuse every update with a signature error: that happens when TGOS changed its keys twice
   meanwhile. (TGOS has never changed them so far.) The release notes then name a version between the two changes. Load it by its number,
   restart, and follow the updates again: `sudo bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos:X.Y.Z` (NVIDIA:
-  `tgos-nvidia:X.Y.Z`), restart, `ujust tgos-updates`, restart. **[UNTESTED]** on a PC; the signatures of these steps were tried with test keys
-  (E-355, UNIT, [D-177](decisions.md#d-177)).
+  `tgos-nvidia:X.Y.Z`), restart, `ujust tgos-updates`, restart. These steps were tried in a VM with test keys
+  (E-412, VIRTUAL, [D-177](decisions.md#d-177)), not on a PC.
 - **There is no fixed schedule.** Security fixes of Bazzite reach TGOS only when the project publishes a version with them.
 - **Messages of the updater.** "Some System Updates Failed" means that the address could not be reached or that a signature
   was wrong: the PC stays as it is and tries again the next day (`journalctl -b -u uupd.service` says why). The updater also puts

@@ -1,4 +1,4 @@
-# Edge cases on a whole PC in a VM (E-362 to E-369)
+# Edge cases on a whole PC in a VM (E-362 to E-369, E-410 to E-413)
 
 Level: **VIRTUAL**. A PC in QEMU/KVM with OVMF, Secure Boot, a TPM in software and an emulated Intel VT-d IOMMU, on GitHub's machines
 ([how](../../../docs/build-and-test.md#the-lab-on-githubs-machines)). It was installed with `bootc install` from a published image, except in the cases that
@@ -44,6 +44,7 @@ failed once was not looked for in the runs of E-362.
 | 9.7 | [off-during-two-changes-of-keys](off-during-two-changes-of-keys.txt) | dev-g0c2a0a4,test-keys | passed, 9 of 9 checks |
 | 9.8, 9.1 | [the-registry-answers-with-old-or-wrong-data](the-registry-answers-with-old-or-wrong-data.txt) | dev-g0c2a0a4,test-keys | passed, 16 of 16 checks |
 | 11.2 | [the-ship-of-theseus](the-ship-of-theseus.txt) | dev-g0349400 | passed, 12 of 12 checks |
+| 11.4 | [the-worst-possible-tuesday-1](the-worst-possible-tuesday-1.txt) | dev-g0349400 | **failed**, 5 of 7 checks |
 | 11.4 | [the-worst-possible-tuesday](the-worst-possible-tuesday.txt) | dev-g0c2a0a4 | **failed**, 35 of 40 checks |
 | 11.8 | [a-firmware-update-that-loses-the-settings](a-firmware-update-that-loses-the-settings.txt) | dev-g0349400 | passed, 6 of 6 checks |
 | KI-73 | [a-firmware-without-the-2023-certificate](a-firmware-without-the-2023-certificate.txt) | dev-ga9a7836 | **failed**, 3 of 4 checks |

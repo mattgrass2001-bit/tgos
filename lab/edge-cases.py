@@ -1046,6 +1046,62 @@ def fifty_sleeps(v: Edge):
     v.runs("older", "an ordinary start after them")
 
 
+# Runs beside the start. When a device has not come 35 s after the kernel: what systemd, udev and the kernel each know of it, and what makes it come.
+BLACK_BOX = r"""#!/usr/bin/bash
+waits() { systemctl list-jobs --no-legend --no-pager | awk '$3 == "start" && $2 ~ /\.device$/ {print $2}'; }
+for ((i = 0; i < 60; i++)); do
+  read -r up _ </proc/uptime
+  if [ "${up%.*}" -ge 35 ] && [ -n "$(waits)" ]; then
+    echo "LAB-BLACK-BOX at $up s, waiting for: $(waits | xargs)"
+    systemctl list-jobs --no-pager
+    for d in $(waits); do
+      name=$(systemd-escape -u "${d%.device}"); name=${name#dev/}
+      systemctl show "$d" -p ActiveState -p SubState -p SysFSPath -p Following -p Job
+      ls -l "/dev/$name" "/sys/class/block/$name"; cat "/sys/class/block/$name/uevent"
+      echo "--- udev's data"; udevadm info "/sys/class/block/$name"; ls -l /run/udev/data | grep "b$(cat "/sys/class/block/$name/dev")\$"
+      echo "--- another event (change)"; udevadm trigger --action=change "/sys/class/block/$name"; udevadm settle -t 5; sleep 2
+      udevadm info "/sys/class/block/$name"; systemctl show "$d" -p ActiveState -p SubState; echo "still waiting for: $(waits | xargs)"
+      [ -n "$(waits)" ] || break
+      echo "--- another event (add)"; udevadm trigger --action=add "/sys/class/block/$name"; udevadm settle -t 5; sleep 2
+      systemctl show "$d" -p ActiveState -p SubState; echo "still waiting for: $(waits | xargs)"
+      [ -n "$(waits)" ] || break
+      echo "--- systemd reads all devices anew (daemon-reload)"; systemctl daemon-reload; sleep 2; echo "still waiting for: $(waits | xargs)"
+    done
+    journalctl -b -o short-monotonic --no-hostname --no-pager | head -1500 >/var/lib/lab-black-box.journal
+    echo "LAB-BLACK-BOX end"; exit
+  fi
+  sleep 1
+done
+"""
+
+
+@case("KI-232", 0)
+def starts_until_one_waits(v: Edge):
+    """About one start in a few hundred waits for a device that is there (/dev/zram0 in E-413): starts for --hours, and a black box in the first that waits."""
+    unit = ("[Unit]\nDefaultDependencies=no\nBefore=shutdown.target\nConflicts=shutdown.target\n[Service]\nExecStart=/usr/bin/bash /etc/lab-black-box.sh\n"
+            "[Install]\nWantedBy=sysinit.target\n")
+    for name, text in (("/etc/lab-black-box.sh", BLACK_BOX), ("/etc/systemd/system/lab-black-box.service", unit),
+                       ("/etc/systemd/system.conf.d/99-lab-device.conf", "[Manager]\nDefaultDeviceTimeoutSec=90s\n")):      # as on a PC; the lab's 15 minutes hide what follows
+        v.out(f"sudo mkdir -p {name.rsplit('/', 1)[0]}; echo {base64.b64encode(text.encode()).decode()} | base64 -d | sudo tee {name} >/dev/null")
+    v.out("sudo restorecon -R /etc/lab-black-box.sh /etc/systemd; sudo systemctl daemon-reload; sudo systemctl enable lab-black-box.service")
+    end, times, box = time.time() + v.hours * 3600, [], ""
+    for _ in range(int(v.hours * 120)):                    # a start takes more than half a minute
+        if time.time() > end or box:
+            break
+        v.restart()
+        times.append(float(v.out("systemctl show -P UserspaceTimestampMonotonic") or 0) / 1e6)
+        times[-1] = float(v.out("systemctl show -P FinishTimestampMonotonic") or 0) / 1e6 - times[-1]
+        if len(times) == 1:
+            v.r.check(v.out("systemctl show -P ActiveEnterTimestampMonotonic lab-black-box") not in ("", "0"), "the black box runs at each start")
+        box = v.out("journalctl -b -o cat --no-pager -u lab-black-box.service | sed -n '/^LAB-BLACK-BOX at/,/^LAB-BLACK-BOX end/p' | grep .")
+        box = box if "BLACK-BOX at" in box else ""
+    times.sort()
+    v.r.say(f"{len(times)} starts; from systemd's beginning to the end: {times[0]:.0f} s at least, {times[len(times) // 2]:.0f} s in the middle, {times[-1]:.0f} s at most")
+    if box:
+        v.r.say(box + "\n--- the journal of this start\n" + v.out("sudo cat /var/lib/lab-black-box.journal"))
+    v.r.check(not box, "no start waited for a device")
+
+
 @case("7.7", 10, p0=True)
 def a_device_after_the_check(v: Edge):
     """A PCIe device is plugged in while the protected system runs."""
