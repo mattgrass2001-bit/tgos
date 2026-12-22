@@ -2,7 +2,7 @@
 
 One report is one JSON file and, beside it, the same or more as plain text (`<id>.txt`). Two programs write them:
 
-* `tgos why --watch` (tgos.whygame), as the player: a game that quit at its start or was refused by its anti-cheat. Folder
+* `tgos why --check` (tgos.whygame), as the player: a game that quit at its start or was refused by its anti-cheat. Folder
   ~/.local/state/tgos/problems, kind "game_quit".
 * the PC's crash report, as root: a crash of the whole system. Folder /var/lib/tgos/problems, kind "system_crash". Its text file is the
   cleaned kernel log and only an administrator can read it.

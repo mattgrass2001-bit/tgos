@@ -53,7 +53,7 @@ What TGOS saw
 What its publisher asks for
 ---------------------------
   The publisher, 2026-06-04: The game needs both on Windows.
-  This PC has Secure Boot: yes. This PC has a TPM 2.0: yes. A requirement for Windows PCs. Even where a TGOS PC has the same, that does not open the game on Linux: TGOS's game list records no Linux path of the game that asks for them.
+  This PC has Secure Boot: yes. This PC has a TPM 2.0: yes. The publisher asks this of Windows PCs. As far as TGOS knows, a PC that meets it changes nothing for the game on Linux.
 ```
 
 ## The same with Secure Boot off
@@ -65,7 +65,7 @@ Call of Duty closed after 14 seconds
 ====================================
 2026-12-16 05:03
 
-Most likely reason: its anti-cheat, RICOCHET, runs on Windows only, so the game does not let Linux PCs in. Of TGOS's own 15 security checks of this PC, 10 passed, 5 failed (Secure Boot and what depends on it). No setting on this PC opens the game.
+Most likely reason: its anti-cheat, RICOCHET, runs on Windows only, so the game does not let Linux PCs in. Of TGOS's own 15 security checks of this PC, 12 passed, 1 failed (Secure Boot) and 2 are not proven because of that. No setting on this PC opens the game.
 
 Why it closed
 -------------
@@ -76,18 +76,17 @@ Why it closed
 What you can do
 ---------------
   Play it on Windows. Only the publisher can open the game for Linux.
-  On Windows the game asks for Secure Boot too, and TGOS's own check of it fails on this PC. Before you play there: Turn Secure Boot on in the PC's firmware setup.
+  On Windows its publisher asks for Secure Boot, for the whole game or for a part of it (see below), and TGOS's own check of it fails on this PC. If what you play there needs it: Enable Secure Boot in firmware setup (standard/Microsoft keys). Do not leave the platform in Setup Mode. TGOS and Bazzite start with Secure Boot on only if their kernel key is enrolled: run ujust enroll-secure-boot-key first, restart and confirm it on the blue screen. If Windows with BitLocker is on this PC, have its recovery key ready first.
 
 Security checks of this PC
 --------------------------
-  ✘ Failed: Secure Boot is off or not set up (SB-1). What to do: Turn Secure Boot on in the PC's firmware setup.
-  ? Not proven, because with Secure Boot off nothing can prove it: Only software signed with well-known keys started the PC (SB-2)
-  ? Not proven, because with Secure Boot off nothing can prove it: No unknown keys were added to Secure Boot (SB-3)
-  ? Not proven, because with Secure Boot off nothing can prove it: The system's kernel is signed with a well-known key (K-1)
-  ? Not proven, because with Secure Boot off nothing can prove it: The system's start files are those of a published TGOS version (K-10)
+  ✘ Failed: Secure Boot is off or not set up (SB-1). What to do: Enable Secure Boot in firmware setup (standard/Microsoft keys). Do not leave the platform in Setup Mode. TGOS and Bazzite start with Secure Boot on only if their kernel key is enrolled: run ujust enroll-secure-boot-key first, restart and confirm it on the blue screen. If Windows with BitLocker is on this PC, have its recovery key ready first.
+  ? Not proven, because with Secure Boot off nothing can prove it: "Only software signed with well-known keys started the PC" (SB-2)
+  ? Not proven, because with Secure Boot off nothing can prove it: "The system's kernel is signed with a well-known key" (K-1)
   ✔ Passed: The PC has a TPM 2.0 security chip (TPM-1)
   ✔ Passed: The start of the PC was recorded in the security chip (MB-1)
   ✔ Passed: The record names every part that started the PC (MB-2)
+  ✔ Passed: No unknown keys were added to Secure Boot (SB-3)
   ✔ Passed: Only signed drivers can be loaded (K-2)
   ✔ Passed: The kernel is locked against changes from the start (lockdown) (K-3)
   ✔ Passed: The kernel cannot be swapped while the PC runs (kexec is off from the start) (K-4)
@@ -95,6 +94,8 @@ Security checks of this PC
   ✔ Passed: Devices cannot read the PC's memory freely (IOMMU) (IO-1)
   ✔ Passed: No start option weakens the protection (K-6)
   ✔ Passed: Protected Gaming Mode is in force (PM-2)
+  ✔ Passed: The system's start files are those of a published TGOS version (K-10)
+  Measured at 04:48 on 2026-12-16.
   These are TGOS's own checks of this PC. The game makes its own checks and did not tell TGOS their results, so TGOS cannot say that one of these stopped the game.
 
 What TGOS saw
@@ -106,7 +107,7 @@ What TGOS saw
 What its publisher asks for
 ---------------------------
   The publisher, 2026-06-04: The game needs both on Windows.
-  This PC has Secure Boot: no. This PC has a TPM 2.0: yes. A requirement for Windows PCs. Even where a TGOS PC has the same, that does not open the game on Linux: TGOS's game list records no Linux path of the game that asks for them.
+  This PC has Secure Boot: no. This PC has a TPM 2.0: yes. The publisher asks this of Windows PCs. As far as TGOS knows, a PC that meets it changes nothing for the game on Linux.
 ```
 
 ## The same with a crash record
@@ -130,8 +131,6 @@ Why it closed
 What you can do
 ---------------
   Play it on Windows. Only the publisher can open the game for Linux.
-  Start the game again. If it happens every time, let Steam check its files: the game's Properties, Installed Files, Verify integrity.
-  Another Proton version can help: the game's Properties, Compatibility.
 
 Security checks of this PC
 --------------------------
@@ -148,7 +147,7 @@ What TGOS saw
 What its publisher asks for
 ---------------------------
   The publisher, 2026-06-04: The game needs both on Windows.
-  This PC has Secure Boot: yes. This PC has a TPM 2.0: yes. A requirement for Windows PCs. Even where a TGOS PC has the same, that does not open the game on Linux: TGOS's game list records no Linux path of the game that asks for them.
+  This PC has Secure Boot: yes. This PC has a TPM 2.0: yes. The publisher asks this of Windows PCs. As far as TGOS knows, a PC that meets it changes nothing for the game on Linux.
 ```
 
 ## Fortnite, and Epic's launcher found Secure Boot off
@@ -160,33 +159,32 @@ Fortnite closed after 14 seconds: this PC does not meet Easy Anti-Cheat's requir
 ======================================================================================
 2026-12-16 05:03
 
-Epic's launcher checked this PC for Easy Anti-Cheat and found: Secure Boot is off. That is the most likely reason. Of TGOS's own 15 security checks of this PC, 10 passed, 5 failed (Secure Boot and what depends on it).
+Epic's launcher checked this PC for Easy Anti-Cheat and found: Secure Boot is off. That is the most likely reason. Of TGOS's own 15 security checks of this PC, 12 passed, 1 failed (Secure Boot) and 2 are not proven because of that.
 
 Why it closed
 -------------
-  Before this start, Epic's launcher wrote what Easy Anti-Cheat for Linux misses on this PC: Secure Boot is off (in its log: SecureBoot).
+  Before this start, Epic's launcher wrote what does not fit Easy Anti-Cheat for Linux on this PC: Secure Boot is off (in its log: SecureBoot).
   So the game may have been turned away.
   How sure this is: what the launcher found is written down. That the game closed because of it is likely, not proven: the game itself did not say why.
 
 What you can do
 ---------------
-  Secure Boot is off or not set up: Turn Secure Boot on in the PC's firmware setup.
+  Secure Boot is off or not set up: Enable Secure Boot in firmware setup (standard/Microsoft keys). Do not leave the platform in Setup Mode. TGOS and Bazzite start with Secure Boot on only if their kernel key is enrolled: run ujust enroll-secure-boot-key first, restart and confirm it on the blue screen. If Windows with BitLocker is on this PC, have its recovery key ready first.
 
 Security checks of this PC
 --------------------------
-  ✘ Failed: Secure Boot is off or not set up (SB-1). What to do: Turn Secure Boot on in the PC's firmware setup.
-  ? Not proven, because with Secure Boot off nothing can prove it: Only software signed with well-known keys started the PC (SB-2)
-  ? Not proven, because with Secure Boot off nothing can prove it: No unknown keys were added to Secure Boot (SB-3)
-  ? Not proven, because with Secure Boot off nothing can prove it: The system's kernel is signed with a well-known key (K-1)
-  ? Not proven, because with Secure Boot off nothing can prove it: The system's start files are those of a published TGOS version (K-10)
-  (10 lines: Passed)
+  ✘ Failed: Secure Boot is off or not set up (SB-1). What to do: Enable Secure Boot in firmware setup (standard/Microsoft keys). Do not leave the platform in Setup Mode. TGOS and Bazzite start with Secure Boot on only if their kernel key is enrolled: run ujust enroll-secure-boot-key first, restart and confirm it on the blue screen. If Windows with BitLocker is on this PC, have its recovery key ready first.
+  ? Not proven, because with Secure Boot off nothing can prove it: "Only software signed with well-known keys started the PC" (SB-2)
+  ? Not proven, because with Secure Boot off nothing can prove it: "The system's kernel is signed with a well-known key" (K-1)
+  (12 lines: Passed)
+  Measured at 04:48 on 2026-12-16.
   These are TGOS's own checks of this PC, not the game's. The game did not tell TGOS the results of its own.
 
 What TGOS saw
 -------------
   It started at 05:03:44 and ended at 05:03:58, after 14 seconds.
   The system recorded no crash of the game. A Windows game can crash without such a record.
-  Epic's launcher found missing for Easy Anti-Cheat: Secure Boot is off.
+  Epic's launcher found a problem for Easy Anti-Cheat on this PC: Secure Boot is off.
   Its anti-cheat: Easy Anti-Cheat. TGOS found no message of it that it can read. Anti-cheats often do not say which check failed.
 ```
 
@@ -199,11 +197,12 @@ Fortnite closed after 14 seconds: TGOS is in General mode
 =========================================================
 2026-12-16 05:03
 
-Its anti-cheat needs protections that are off in General mode. That is the most likely reason. Restart the PC: the normal start is Protected Gaming Mode. Then start the game again. Of TGOS's own 15 security checks of this PC, 10 passed, 5 failed (the memory protection IOMMU, Protected Gaming Mode, the kernel lock, the lock against swapping the kernel and more).
+Its anti-cheat needs protections that are off in General mode. That is the most likely reason. Restart the PC: the normal start is Protected Gaming Mode. Then start the game again. Of TGOS's own 13 security checks of this PC, 10 passed, 3 failed (the memory protection IOMMU, the kernel lock and the lock against swapping the kernel).
 
 Why it closed
 -------------
-  Before this start, Epic's launcher wrote what Easy Anti-Cheat for Linux misses on this PC: the kernel lockdown is not set in the start options, kexec is not switched off in the start options, the BPF guard is missing and the memory protection IOMMU lets everything through (in its log: Lockdown, KexecEnabled, BpfLsm, IommuPassthrough).
+  Before this start, Epic's launcher wrote what does not fit Easy Anti-Cheat for Linux on this PC: the kernel lockdown is not set in the start options, kexec is not switched off in the start options, the BPF guard is missing and the memory protection IOMMU lets everything through (in its log: Lockdown, KexecEnabled, BpfLsm, IommuPassthrough).
+  TGOS's own check of the guard for kernel programs passed, so Epic's launcher and TGOS disagree.
   This start of the PC is General mode, which switches some of these protections off.
   So the game may have been turned away.
   How sure this is: what the launcher found is written down. That the game closed because of it is likely, not proven: the game itself did not say why.
@@ -214,20 +213,18 @@ What you can do
 
 Security checks of this PC
 --------------------------
-  ✘ Failed: The start options do not lock the kernel against changes (lockdown) (K-3).
-  ✘ Failed: The start options do not forbid swapping the kernel while the PC runs (kexec) (K-4).
-  ✘ Failed: The guard for small kernel programs is not active (BPF LSM) (K-5).
-  ✘ Failed: Devices could read the PC's memory freely (the IOMMU is off or passes everything through) (IO-1). What to do: Restart into Protected Gaming Mode.
-  ✘ Failed: Protected Gaming Mode is not fully in force (PM-2).
+  ✘ Failed: The start options do not lock the kernel against changes (lockdown) (K-3). What to do: Restart into Protected Gaming Mode, the default start of TGOS (adds lockdown=integrity), or add lockdown=integrity to the kernel command line.
+  ✘ Failed: The start options do not forbid swapping the kernel while the PC runs (kexec) (K-4). What to do: Restart into Protected Gaming Mode, the default start of TGOS (adds sysctl.kernel.kexec_load_disabled=1).
+  ✘ Failed: Devices could read the PC's memory freely (the IOMMU is off or passes everything through) (IO-1). What to do: Restart into Protected Gaming Mode, the default start of TGOS (adds intel_iommu=on iommu.passthrough=0 iommu.strict=1).
   (10 lines: Passed)
-  PM-2: TGOS's own demand. No anti-cheat is known to ask for it.
+  Measured at 04:48 on 2026-12-16.
   These are TGOS's own checks of this PC, not the game's. The game did not tell TGOS the results of its own.
 
 What TGOS saw
 -------------
   It started at 05:03:44 and ended at 05:03:58, after 14 seconds.
   The system recorded no crash of the game. A Windows game can crash without such a record.
-  Epic's launcher found missing for Easy Anti-Cheat: the kernel lockdown is not set in the start options, kexec is not switched off in the start options, the BPF guard is missing and the memory protection IOMMU lets everything through.
+  Epic's launcher found a problem for Easy Anti-Cheat on this PC: the kernel lockdown is not set in the start options, kexec is not switched off in the start options, the BPF guard is missing and the memory protection IOMMU lets everything through.
   Its anti-cheat: Easy Anti-Cheat. TGOS found no message of it that it can read. Anti-cheats often do not say which check failed.
 ```
 
@@ -244,8 +241,8 @@ Epic's launcher checked this PC for Easy Anti-Cheat and found: the memory protec
 
 Why it closed
 -------------
-  Before this start, Epic's launcher wrote what Easy Anti-Cheat for Linux misses on this PC: the memory protection IOMMU is off and "SomethingNew" (in its log: IommuDisabled, SomethingNew).
-  TGOS's own check of the memory protection IOMMU passed, so the two disagree.
+  Before this start, Epic's launcher wrote what does not fit Easy Anti-Cheat for Linux on this PC: the memory protection IOMMU is off and "SomethingNew" (in its log: IommuDisabled, SomethingNew).
+  TGOS's own check of the memory protection IOMMU passed, so Epic's launcher and TGOS disagree.
   So the game may have been turned away.
   How sure this is: what the launcher found is written down. That the game closed because of it is likely, not proven: the game itself did not say why.
 
@@ -263,7 +260,7 @@ What TGOS saw
 -------------
   It started at 05:03:44 and ended at 05:03:58, after 14 seconds.
   The system recorded no crash of the game. A Windows game can crash without such a record.
-  Epic's launcher found missing for Easy Anti-Cheat: the memory protection IOMMU is off and "SomethingNew".
+  Epic's launcher found a problem for Easy Anti-Cheat on this PC: the memory protection IOMMU is off and "SomethingNew".
   Its anti-cheat: Easy Anti-Cheat. TGOS found no message of it that it can read. Anti-cheats often do not say which check failed.
 ```
 
@@ -307,28 +304,29 @@ What TGOS saw
 Reason from: likely. Saved, with a notice.
 
 ```
-Game X closed after 100 seconds: 1 security check of this PC fails
-==================================================================
+Game X closed after 100 seconds: this PC does not meet all of Easy Anti-Cheat's requirements
+============================================================================================
 2026-12-16 05:05
 
-Easy Anti-Cheat for Linux asks for this too. That is the most likely reason. Of TGOS's own 15 security checks of this PC, 13 passed, 2 failed (the memory protection IOMMU and the start files). If you closed it yourself, nothing is wrong.
+Easy Anti-Cheat for Linux asks for more than this PC has. What fails here: the memory protection IOMMU. That is the most likely reason. Of TGOS's own 15 security checks of this PC, 13 passed, 2 failed (the memory protection IOMMU and the start files). If you closed the game yourself, it did not fail.
 
 Why it closed
 -------------
-  This PC does not meet all that Epic publishes for Easy Anti-Cheat on Linux: the memory protection IOMMU. TGOS checks the same things.
+  Epic publishes what Easy Anti-Cheat for Linux asks for, and TGOS checks the same things. These checks fail on this PC: the memory protection IOMMU.
   So the game may have been turned away.
   How sure this is: likely, not proven. The game itself did not say why.
 
 What you can do
 ---------------
-  Devices could read the PC's memory freely (the IOMMU is off or passes everything through): Turn the IOMMU on in the PC's firmware setup (Intel VT-d, AMD-Vi).
+  Devices could read the PC's memory freely (the IOMMU is off or passes everything through): Enable VT-d / AMD-Vi (IOMMU) in firmware setup, then restart. If Windows with BitLocker is on this PC, have its recovery key ready first.
 
 Security checks of this PC
 --------------------------
-  ✘ Failed: Devices could read the PC's memory freely (the IOMMU is off or passes everything through) (IO-1). What to do: Turn the IOMMU on in the PC's firmware setup (Intel VT-d, AMD-Vi).
-  ✘ Failed: The system's start files are not those of a published TGOS version (K-10).
+  ✘ Failed: Devices could read the PC's memory freely (the IOMMU is off or passes everything through) (IO-1). What to do: Enable VT-d / AMD-Vi (IOMMU) in firmware setup, then restart. If Windows with BitLocker is on this PC, have its recovery key ready first.
+  ✘ Failed: The system's start files are not those of a published TGOS version (K-10). What to do: Boot an unchanged TGOS release (shortened here).
   (13 lines: Passed)
   K-10: TGOS's own demand. No anti-cheat is known to ask for it.
+  Measured at 04:48 on 2026-12-16.
   These are TGOS's own checks of this PC, not the game's. The game did not tell TGOS the results of its own.
 
 What TGOS saw
@@ -357,7 +355,7 @@ Why it closed
 
 What you can do
 ---------------
-  Play it on a real PC: TGOS does not hide that this is a virtual machine.
+  Play it on a real PC. TGOS never pretends to be one.
 
 Security checks of this PC
 --------------------------
@@ -471,8 +469,9 @@ What you can do
 
 Security checks of this PC
 --------------------------
-  ✘ Failed: Devices could read the PC's memory freely (the IOMMU is off or passes everything through) (IO-1). What to do: Turn the IOMMU on in the PC's firmware setup (Intel VT-d, AMD-Vi).
+  ✘ Failed: Devices could read the PC's memory freely (the IOMMU is off or passes everything through) (IO-1). What to do: Enable VT-d / AMD-Vi (IOMMU) in firmware setup, then restart. If Windows with BitLocker is on this PC, have its recovery key ready first.
   (14 lines: Passed)
+  Measured at 04:48 on 2026-12-16.
   These are TGOS's own checks of this PC, not the game's. The game did not tell TGOS the results of its own.
 
 What TGOS saw
@@ -480,6 +479,47 @@ What TGOS saw
   It started at 05:03:44 and ended at 05:03:58, after 14 seconds.
   The system recorded no crash of the game. A Windows game can crash without such a record.
   Easy Anti-Cheat wrote: "Failed to load the anti-cheat module." (number 206).
+```
+
+## Easy Anti-Cheat could not load, and Epic's launcher had found Secure Boot off
+
+Reason from: said. Saved, with a notice.
+
+```
+Fortnite closed after 14 seconds: Easy Anti-Cheat did not start
+===============================================================
+2026-12-16 05:03
+
+Easy Anti-Cheat wrote: "Failed to load the anti-cheat module." (number 206). Its Linux part could not be loaded. The number does not say why. Most likely reason: before this start, Epic's launcher found this problem for Easy Anti-Cheat on this PC: Secure Boot is off. Of TGOS's own 15 security checks of this PC, 12 passed, 1 failed (Secure Boot) and 2 are not proven because of that.
+
+Why it closed
+-------------
+  Easy Anti-Cheat's own log says how its start ended: "Failed to load the anti-cheat module." (number 206).
+  Its Linux part could not be loaded. The number does not say why.
+  Most likely reason: before this start, Epic's launcher found this problem for Easy Anti-Cheat on this PC: Secure Boot is off.
+  Epic publishes no list of these numbers. The meaning is from reports of other players and developers.
+  How sure this is: the message is quoted from the log. What it means is as TGOS reads it.
+
+What you can do
+---------------
+  Secure Boot is off or not set up: Enable Secure Boot in firmware setup (standard/Microsoft keys). Do not leave the platform in Setup Mode. TGOS and Bazzite start with Secure Boot on only if their kernel key is enrolled: run ujust enroll-secure-boot-key first, restart and confirm it on the blue screen. If Windows with BitLocker is on this PC, have its recovery key ready first.
+  Start the game once more and read the message in the small window that opens: for games with the new Easy Anti-Cheat for Linux it names the requirement.
+
+Security checks of this PC
+--------------------------
+  ✘ Failed: Secure Boot is off or not set up (SB-1). What to do: Enable Secure Boot in firmware setup (standard/Microsoft keys). Do not leave the platform in Setup Mode. TGOS and Bazzite start with Secure Boot on only if their kernel key is enrolled: run ujust enroll-secure-boot-key first, restart and confirm it on the blue screen. If Windows with BitLocker is on this PC, have its recovery key ready first.
+  ? Not proven, because with Secure Boot off nothing can prove it: "Only software signed with well-known keys started the PC" (SB-2)
+  ? Not proven, because with Secure Boot off nothing can prove it: "The system's kernel is signed with a well-known key" (K-1)
+  (12 lines: Passed)
+  Measured at 04:48 on 2026-12-16.
+  These are TGOS's own checks of this PC, not the game's. The game did not tell TGOS the results of its own.
+
+What TGOS saw
+-------------
+  It started at 05:03:44 and ended at 05:03:58, after 14 seconds.
+  The system recorded no crash of the game. A Windows game can crash without such a record.
+  Easy Anti-Cheat wrote: "Failed to load the anti-cheat module." (number 206).
+  Epic's launcher found a problem for Easy Anti-Cheat on this PC: Secure Boot is off.
 ```
 
 ## Easy Anti-Cheat did not reach its server
@@ -526,7 +566,7 @@ Game X crashed after 70 seconds
 ===============================
 2026-12-16 05:04
 
-The system recorded a crash of the game (a memory error). Easy Anti-Cheat itself had started without a problem. That looks like an ordinary crash, not like a failed security check.
+The system recorded a crash of the game (a memory error). Easy Anti-Cheat itself had started without a problem. That looks like an ordinary crash, not like a failed security check. Of TGOS's own 15 security checks of this PC, 14 passed, 1 failed (the memory protection IOMMU).
 
 Why it closed
 -------------
@@ -538,12 +578,12 @@ What you can do
 ---------------
   Start the game again. If it happens every time, let Steam check its files: the game's Properties, Installed Files, Verify integrity.
   Another Proton version can help: the game's Properties, Compatibility.
-  Devices could read the PC's memory freely (the IOMMU is off or passes everything through): Turn the IOMMU on in the PC's firmware setup (Intel VT-d, AMD-Vi).
 
 Security checks of this PC
 --------------------------
-  ✘ Failed: Devices could read the PC's memory freely (the IOMMU is off or passes everything through) (IO-1). What to do: Turn the IOMMU on in the PC's firmware setup (Intel VT-d, AMD-Vi).
+  ✘ Failed: Devices could read the PC's memory freely (the IOMMU is off or passes everything through) (IO-1). What to do: Enable VT-d / AMD-Vi (IOMMU) in firmware setup, then restart. If Windows with BitLocker is on this PC, have its recovery key ready first.
   (14 lines: Passed)
+  Measured at 04:48 on 2026-12-16.
   These are TGOS's own checks of this PC. The game makes its own checks and did not tell TGOS their results, so TGOS cannot say that one of these stopped the game.
 
 What TGOS saw
@@ -562,25 +602,26 @@ Game X crashed after 70 seconds
 ===============================
 2026-12-16 05:04
 
-The system recorded a crash of the game (the program gave up by itself). That looks like an ordinary crash, not like a failed security check. Apart from the crash: this PC does not meet all that Easy Anti-Cheat asks for (the memory protection IOMMU).
+The system recorded a crash of the game (the program gave up by itself). That looks like an ordinary crash, not like a failed security check. Apart from the crash: this PC does not meet all that Easy Anti-Cheat asks for. What fails here: the memory protection IOMMU. Of TGOS's own 15 security checks of this PC, 14 passed, 1 failed (the memory protection IOMMU).
 
 Why it closed
 -------------
   The system's list of crashes has an entry for this game: the program gave up by itself (signal 6).
   An anti-cheat that turns a PC away usually closes the game without a crash. TGOS found no message of Easy Anti-Cheat, so it cannot rule it out.
-  Apart from the crash: this PC does not meet all that Easy Anti-Cheat asks for (the memory protection IOMMU).
+  Apart from the crash: this PC does not meet all that Easy Anti-Cheat asks for. What fails here: the memory protection IOMMU.
   How sure this is: the crash is recorded. What caused it is not known.
 
 What you can do
 ---------------
   Start the game again. If it happens every time, let Steam check its files: the game's Properties, Installed Files, Verify integrity.
   Another Proton version can help: the game's Properties, Compatibility.
-  Devices could read the PC's memory freely (the IOMMU is off or passes everything through): Turn the IOMMU on in the PC's firmware setup (Intel VT-d, AMD-Vi).
+  Devices could read the PC's memory freely (the IOMMU is off or passes everything through): Enable VT-d / AMD-Vi (IOMMU) in firmware setup, then restart. If Windows with BitLocker is on this PC, have its recovery key ready first.
 
 Security checks of this PC
 --------------------------
-  ✘ Failed: Devices could read the PC's memory freely (the IOMMU is off or passes everything through) (IO-1). What to do: Turn the IOMMU on in the PC's firmware setup (Intel VT-d, AMD-Vi).
+  ✘ Failed: Devices could read the PC's memory freely (the IOMMU is off or passes everything through) (IO-1). What to do: Enable VT-d / AMD-Vi (IOMMU) in firmware setup, then restart. If Windows with BitLocker is on this PC, have its recovery key ready first.
   (14 lines: Passed)
+  Measured at 04:48 on 2026-12-16.
   These are TGOS's own checks of this PC. The game makes its own checks and did not tell TGOS their results, so TGOS cannot say that one of these stopped the game.
 
 What TGOS saw
@@ -638,7 +679,7 @@ It ended with the code 139, which usually stands for a memory error. That looks 
 
 Why it closed
 -------------
-  It ended with the code 139, which usually stands for a memory error. A game that is closed as usual ends with 0.
+  It ended with the code 139, which usually stands for a memory error. A game that is closed as usual ends with the code 0.
   TGOS found no message of its anti-cheat (Easy Anti-Cheat).
   How sure this is: the code is recorded. What caused it is not known.
 
@@ -656,7 +697,7 @@ What TGOS saw
 -------------
   It started at 05:03:44 and ended at 05:03:58, after 14 seconds.
   The system recorded no crash of the game.
-  The launcher wrote the code 139 for its end. A game that is closed as usual ends with 0.
+  The launcher wrote the code 139 for its end. A game that is closed as usual ends with the code 0.
   Its anti-cheat: Easy Anti-Cheat. TGOS found no message of it that it can read. Anti-cheats often do not say which check failed.
 ```
 
@@ -673,7 +714,7 @@ It ended with the error code 1. That looks more like a crash than like a failed 
 
 Why it closed
 -------------
-  It ended with the error code 1. A game that is closed as usual ends with 0.
+  It ended with the error code 1. A game that is closed as usual ends with the code 0.
   Easy Anti-Cheat wrote that it had loaded into the game.
   How sure this is: the code is recorded. What caused it is not known.
 
@@ -692,7 +733,7 @@ What TGOS saw
 -------------
   It started at 05:03:44 and ended at 05:03:58, after 14 seconds.
   The system recorded no crash of the game. A Windows game can crash without such a record.
-  The launcher wrote the code 1 for its end. A game that is closed as usual ends with 0.
+  The launcher wrote the code 1 for its end. A game that is closed as usual ends with the code 0.
   Easy Anti-Cheat wrote: "Easy Anti-Cheat successfully loaded in-game" (number 301).
 ```
 
@@ -705,12 +746,11 @@ Game X closed right away with an error
 ======================================
 2026-12-16 05:03
 
-Its program could not be started (code 127): a file is missing, or Proton is not installed. TGOS does not know of an anti-cheat in this game. TGOS has no result of its own security checks since the PC was started.
+Its program could not be started (code 127): a file is missing, or Proton is not installed. TGOS has no result of its own security checks since the PC was started.
 
 Why it closed
 -------------
-  Its program could not be started (code 127): a file is missing, or Proton is not installed. A game that is closed as usual ends with 0.
-  TGOS does not know of an anti-cheat in this game.
+  Its program could not be started (code 127): a file is missing, or Proton is not installed. So this was not a security check: the game itself did not run yet.
   How sure this is: the code is recorded. What caused it is not known.
 
 What you can do
@@ -725,8 +765,48 @@ What TGOS saw
 -------------
   It started at 05:03:44 and ended at 05:03:45, right away.
   The system recorded no crash of the game. A Windows game can crash without such a record.
-  The launcher wrote the code 127 for its end. A game that is closed as usual ends with 0.
+  The launcher wrote the code 127 for its end. A game that is closed as usual ends with the code 0.
   TGOS does not know whether this game has an anti-cheat: its list of games does not name one, and TGOS found no files of one that it knows.
+```
+
+## Call of Duty, and Proton is missing
+
+Reason from: recorded. Saved, with a notice.
+
+```
+Call of Duty closed right away with an error
+============================================
+2026-12-16 05:03
+
+Its program could not be started (code 127): a file is missing, or Proton is not installed. Whatever caused it, the game does not open on Linux: its anti-cheat, RICOCHET, runs on Windows only, so the game does not let Linux PCs in. This PC passed all 15 of TGOS's own security checks.
+
+Why it closed
+-------------
+  Its program could not be started (code 127): a file is missing, or Proton is not installed. So this was not a security check: the game itself did not run yet.
+  Whatever caused it, the game does not open on Linux: its anti-cheat, RICOCHET, runs on Windows only, so the game does not let Linux PCs in.
+  How sure this is: the code is recorded. What caused it is not known.
+
+What you can do
+---------------
+  Play it on Windows. Only the publisher can open the game for Linux.
+
+Security checks of this PC
+--------------------------
+  (15 lines: Passed)
+  Measured at 04:48 on 2026-12-16.
+  These are TGOS's own checks of this PC. The game makes its own checks and did not tell TGOS their results, so TGOS cannot say that one of these stopped the game.
+
+What TGOS saw
+-------------
+  It started at 05:03:44 and ended at 05:03:45, right away.
+  The system recorded no crash of the game. A Windows game can crash without such a record.
+  The launcher wrote the code 127 for its end. A game that is closed as usual ends with the code 0.
+  Its anti-cheat: RICOCHET. TGOS found no message of it that it can read. Anti-cheats often do not say which check failed.
+
+What its publisher asks for
+---------------------------
+  The publisher, 2026-06-04: The game needs both on Windows.
+  This PC has Secure Boot: yes. This PC has a TPM 2.0: yes. The publisher asks this of Windows PCs. As far as TGOS knows, a PC that meets it changes nothing for the game on Linux.
 ```
 
 ## No reason found
@@ -738,7 +818,7 @@ Game X closed after 14 seconds, and did not say why
 ===================================================
 2026-12-16 05:03
 
-TGOS found no message of its anti-cheat (Easy Anti-Cheat), and found no recorded crash. This PC passed all 15 of TGOS's own security checks. If you closed it yourself, nothing is wrong.
+TGOS found no message of its anti-cheat (Easy Anti-Cheat), and found no recorded crash. This PC passed all 15 of TGOS's own security checks. If you closed the game yourself, it did not fail.
 
 Why it closed
 -------------
@@ -772,7 +852,7 @@ Game X closed after 14 seconds, and did not say why
 ===================================================
 2026-12-16 05:03
 
-Easy Anti-Cheat wrote that it had loaded into the game, and TGOS could not look into the system's list of crashes. This PC passed all 15 of TGOS's own security checks. If you closed it yourself, nothing is wrong.
+Easy Anti-Cheat wrote that it had loaded into the game, and TGOS could not look into the system's list of crashes. This PC passed all 15 of TGOS's own security checks. If you closed the game yourself, it did not fail.
 
 Why it closed
 -------------
@@ -806,7 +886,7 @@ Game X closed after 14 seconds, and did not say why
 ===================================================
 2026-12-16 05:03
 
-TGOS does not know of an anti-cheat in this game, and TGOS could not look into the system's list of crashes. Of TGOS's own 15 security checks of this PC, 14 passed, 1 could not be measured. If you closed it yourself, nothing is wrong.
+TGOS does not know of an anti-cheat in this game, and TGOS could not look into the system's list of crashes. Of TGOS's own 15 security checks of this PC, 14 passed, 1 is not clear. If you closed the game yourself, it did not fail.
 
 Why it closed
 -------------
@@ -820,7 +900,7 @@ What you can do
 
 Security checks of this PC
 --------------------------
-  ? Not measured: Only signed drivers can be loaded (K-2)
+  ? Not clear: "Only signed drivers can be loaded" (K-2)
   (14 lines: Passed)
   These are TGOS's own checks of this PC. The game makes its own checks and did not tell TGOS their results, so TGOS cannot say that one of these stopped the game.
 
@@ -840,7 +920,7 @@ Game X closed after 14 seconds, and did not say why
 ===================================================
 2026-12-16 05:03
 
-TGOS found no message of its anti-cheat (BattlEye), and found no recorded crash. Only its online play is closed on Linux: its publisher has not turned on BattlEye for Linux. Its story mode is not affected. If you closed it yourself, nothing is wrong.
+TGOS found no message of its anti-cheat (BattlEye), and found no recorded crash. Only its online play is closed on Linux: its publisher has not turned on BattlEye for Linux. Its story mode is not affected. If you closed the game yourself, it did not fail.
 
 Why it closed
 -------------
@@ -879,7 +959,7 @@ It ended with the error code 5. That looks like a crash, but TGOS cannot rule ou
 
 Why it closed
 -------------
-  It ended with the error code 5. A game that is closed as usual ends with 0.
+  It ended with the error code 5. A game that is closed as usual ends with the code 0.
   TGOS found no message of its anti-cheat (BattlEye).
   Only its online play is closed on Linux: its publisher has not turned on BattlEye for Linux. Its story mode is not affected.
   How sure this is: the code is recorded. What caused it is not known.
@@ -899,8 +979,52 @@ What TGOS saw
 -------------
   It started at 05:03:44 and ended at 05:03:58, after 14 seconds.
   The system recorded no crash of the game. A Windows game can crash without such a record.
-  The launcher wrote the code 5 for its end. A game that is closed as usual ends with 0.
+  The launcher wrote the code 5 for its end. A game that is closed as usual ends with the code 0.
   Its anti-cheat: BattlEye. TGOS found no message of it that it can read. Anti-cheats often do not say which check failed.
+```
+
+## A game that only asks for Secure Boot in a part of it (on Windows)
+
+Reason from: known. Saved, with a notice.
+
+```
+Rust closed after 14 seconds
+============================
+2026-12-16 05:03
+
+Most likely reason: its publisher has not turned on Easy Anti-Cheat for Linux. Of TGOS's own 15 security checks of this PC, 12 passed, 1 failed (Secure Boot) and 2 are not proven because of that. No setting on this PC opens the game.
+
+Why it closed
+-------------
+  TGOS's list of games says: Easy Anti-Cheat could run on Linux, but the publisher has not turned it on for this game. Play it on Windows.
+  That entry was last checked on 2026-12-22. If the publisher has opened the game for Linux since then, TGOS does not know it yet.
+  How sure this is: likely, not proven. The game itself did not say why.
+
+What you can do
+---------------
+  Play it on Windows. Only the publisher can open the game for Linux.
+  On Windows its publisher asks for Secure Boot, for the whole game or for a part of it (see below), and TGOS's own check of it fails on this PC. If what you play there needs it: Enable Secure Boot in firmware setup (standard/Microsoft keys). Do not leave the platform in Setup Mode. TGOS and Bazzite start with Secure Boot on only if their kernel key is enrolled: run ujust enroll-secure-boot-key first, restart and confirm it on the blue screen. If Windows with BitLocker is on this PC, have its recovery key ready first.
+
+Security checks of this PC
+--------------------------
+  ✘ Failed: Secure Boot is off or not set up (SB-1). What to do: Enable Secure Boot in firmware setup (standard/Microsoft keys). Do not leave the platform in Setup Mode. TGOS and Bazzite start with Secure Boot on only if their kernel key is enrolled: run ujust enroll-secure-boot-key first, restart and confirm it on the blue screen. If Windows with BitLocker is on this PC, have its recovery key ready first.
+  ? Not proven, because with Secure Boot off nothing can prove it: "Only software signed with well-known keys started the PC" (SB-2)
+  ? Not proven, because with Secure Boot off nothing can prove it: "The system's kernel is signed with a well-known key" (K-1)
+  (12 lines: Passed)
+  Measured at 04:48 on 2026-12-16.
+  These are TGOS's own checks of this PC. The game makes its own checks and did not tell TGOS their results, so TGOS cannot say that one of these stopped the game.
+
+What TGOS saw
+-------------
+  It started at 05:03:44 and ended at 05:03:58, after 14 seconds.
+  The system recorded no crash of the game. A Windows game can crash without such a record.
+  Its anti-cheat: Easy Anti-Cheat. TGOS found no message of it that it can read. Anti-cheats often do not say which check failed.
+
+What its publisher asks for
+---------------------------
+  Facepunch Studios (update SHIPSHAPE), 2026-03-05: 'Servers can now opt-in to requiring TPM and Secure Boot enabled for players to connect to them. This allows EAC to work better but not all players have it set up.' Only servers with the 'Secure' tag ask for it.
+  This PC has Secure Boot: no. This PC has a TPM 2.0: yes. The publisher asks this of Windows PCs. As far as TGOS knows, a PC that meets it changes nothing for the game on Linux.
+  Facepunch Studios (update LIVESTOCK), 2026-10-01: 'Our desired end goal is still to make it global for all servers in Rust, but we still have some ways to go for adoption'.
 ```
 
 ## A game that was seen to run on SteamOS only
@@ -912,7 +1036,7 @@ Game X closed after 100 seconds
 ===============================
 2026-12-16 05:05
 
-Most likely reason: on Linux, BattlEye was seen to let it run only on Valve's SteamOS. This PC passed all 15 of TGOS's own security checks. If you closed it yourself, nothing is wrong.
+Most likely reason: on Linux, BattlEye was seen to let it run only on Valve's SteamOS. This PC passed all 15 of TGOS's own security checks. If you closed the game yourself, it did not fail.
 
 Why it closed
 -------------
@@ -946,7 +1070,7 @@ Call of Duty closed after 14 seconds
 ====================================
 2026-12-16 05:03
 
-Most likely reason: its anti-cheat, RICOCHET, runs on Windows only, so the game does not let Linux PCs in. Of TGOS's own 13 security checks of this PC, 1 passed, 7 failed (Secure Boot, the TPM security chip, the memory protection IOMMU and what depends on them) and 5 could not be measured. No setting on this PC opens the game.
+Most likely reason: its anti-cheat, RICOCHET, runs on Windows only, so the game does not let Linux PCs in. Of TGOS's own 13 security checks of this PC, 1 passed, 3 failed (Secure Boot, the TPM security chip and the memory protection IOMMU) and 9 are not proven because of those. No setting on this PC opens the game.
 
 Why it closed
 -------------
@@ -957,23 +1081,23 @@ Why it closed
 What you can do
 ---------------
   Play it on Windows. Only the publisher can open the game for Linux.
-  On Windows the game asks for Secure Boot too, and TGOS's own check of it fails on this PC. Before you play there: Enable Secure Boot in firmware setup (standard/Microsoft keys). Do not leave the platform in Setup Mode. TGOS and Bazzite start with Secure Boot on only if their kernel key is enrolled: run ujust enroll-secure-boot-key first, restart and confirm it on the blue screen. If Windows with BitLocker is on this PC, have its recovery key ready first.
-  On Windows the game asks for a TPM 2.0 too, and TGOS's own check of it fails on this PC. Before you play there: Enable the TPM 2.0 (Intel PTT / AMD fTPM / discrete TPM) in firmware setup. If Windows with BitLocker is on this PC, have its recovery key ready first.
+  On Windows its publisher asks for Secure Boot, for the whole game or for a part of it (see below), and TGOS's own check of it fails on this PC. If what you play there needs it: Enable Secure Boot in firmware setup (standard/Microsoft keys). Do not leave the platform in Setup Mode. TGOS and Bazzite start with Secure Boot on only if their kernel key is enrolled: run ujust enroll-secure-boot-key first, restart and confirm it on the blue screen. If Windows with BitLocker is on this PC, have its recovery key ready first.
+  On Windows its publisher asks for a TPM 2.0, for the whole game or for a part of it (see below), and TGOS's own check of it fails on this PC. If what you play there needs it: Enable the TPM 2.0 (Intel PTT / AMD fTPM / discrete TPM) in firmware setup. If Windows with BitLocker is on this PC, have its recovery key ready first.
 
 Security checks of this PC
 --------------------------
   ✘ Failed: No working TPM 2.0 security chip was found (TPM-1). What to do: Enable the TPM 2.0 (Intel PTT / AMD fTPM / discrete TPM) in firmware setup. If Windows with BitLocker is on this PC, have its recovery key ready first.
   ✘ Failed: Secure Boot is off or not set up (SB-1). What to do: Enable Secure Boot in firmware setup (standard/Microsoft keys). Do not leave the platform in Setup Mode. TGOS and Bazzite start with Secure Boot on only if their kernel key is enrolled: run ujust enroll-secure-boot-key first, restart and confirm it on the blue screen. If Windows with BitLocker is on this PC, have its recovery key ready first.
   ✘ Failed: Devices could read the PC's memory freely (the IOMMU is off or passes everything through) (IO-1). What to do: Enable VT-d / AMD-Vi (IOMMU) in firmware setup, then restart. The measured kernel command line is not available, so this cannot be judged here: solve MB-1 and MB-2 first. If Windows with BitLocker is on this PC, have its recovery key ready first.
-  ? Not proven, because without the security chip (TPM) nothing can prove it: The start of the PC was recorded in the security chip (MB-1)
-  ? Not proven, because without the security chip (TPM) nothing can prove it: Only signed drivers can be loaded (K-2)
-  ? Not proven, because without the security chip (TPM) nothing can prove it: The kernel is locked against changes from the start (lockdown) (K-3)
-  ? Not proven, because without the security chip (TPM) nothing can prove it: The kernel cannot be swapped while the PC runs (kexec is off from the start) (K-4)
-  ? Not proven, because without the security chip (TPM) nothing can prove it: The record names every part that started the PC (MB-2)
-  ? Not proven, because without the security chip (TPM) nothing can prove it: Only software signed with well-known keys started the PC (SB-2)
-  ? Not proven, because without the security chip (TPM) nothing can prove it: No unknown keys were added to Secure Boot (SB-3)
-  ? Not proven, because without the security chip (TPM) nothing can prove it: The system's kernel is signed with a well-known key (K-1)
-  ? Not proven, because without the security chip (TPM) nothing can prove it: No start option weakens the protection (K-6)
+  ? Not proven, because without the security chip (TPM) nothing can prove it: "The start of the PC was recorded in the security chip" (MB-1)
+  ? Not proven, because without the security chip (TPM) nothing can prove it: "Only signed drivers can be loaded" (K-2)
+  ? Not proven, because without the security chip (TPM) nothing can prove it: "The kernel is locked against changes from the start (lockdown)" (K-3)
+  ? Not proven, because without the security chip (TPM) nothing can prove it: "The kernel cannot be swapped while the PC runs (kexec is off from the start)" (K-4)
+  ? Not proven, because without the security chip (TPM) nothing can prove it: "The record names every part that started the PC" (MB-2)
+  ? Not proven, because without the security chip (TPM) nothing can prove it: "Only software signed with well-known keys started the PC" (SB-2)
+  ? Not proven, because without the security chip (TPM) nothing can prove it: "No unknown keys were added to Secure Boot" (SB-3)
+  ? Not proven, because without the security chip (TPM) nothing can prove it: "The system's kernel is signed with a well-known key" (K-1)
+  ? Not proven, because without the security chip (TPM) nothing can prove it: "No start option weakens the protection" (K-6)
   (1 line: Passed)
   Measured at 04:48 on 2026-12-16.
   These are TGOS's own checks of this PC. The game makes its own checks and did not tell TGOS their results, so TGOS cannot say that one of these stopped the game.
@@ -987,7 +1111,7 @@ What TGOS saw
 What its publisher asks for
 ---------------------------
   The publisher, 2026-06-04: The game needs both on Windows.
-  This PC has Secure Boot: no. This PC has a TPM 2.0: no. A requirement for Windows PCs. Even where a TGOS PC has the same, that does not open the game on Linux: TGOS's game list records no Linux path of the game that asks for them.
+  This PC has Secure Boot: no. This PC has a TPM 2.0: no. The publisher asks this of Windows PCs. As far as TGOS knows, a PC that meets it changes nothing for the game on Linux.
 ```
 
 ## General mode, and Secure Boot off as well
@@ -999,11 +1123,11 @@ Game X closed after 14 seconds: TGOS is in General mode
 =======================================================
 2026-12-16 05:03
 
-Its anti-cheat needs protections that are off in General mode. That is the most likely reason. Restart the PC: the normal start is Protected Gaming Mode. Then start the game again. A restart alone does not repair Secure Boot: the report says what does. Of TGOS's own 15 security checks of this PC, 12 passed, 3 failed (Secure Boot, the kernel lock and the lock against swapping the kernel).
+Its anti-cheat needs protections that are off in General mode. That is the most likely reason. Restart the PC: the normal start is Protected Gaming Mode. Then start the game again. A restart alone does not repair Secure Boot: the report says what does. Of TGOS's own 13 security checks of this PC, 6 passed, 5 failed (Secure Boot, the memory protection IOMMU, the kernel lock, the lock against swapping the kernel and more) and 2 are not proven because of those.
 
 Why it closed
 -------------
-  This PC does not meet all that Epic publishes for Easy Anti-Cheat on Linux: Secure Boot, the kernel lock and the lock against swapping the kernel. TGOS checks the same things.
+  Epic publishes what Easy Anti-Cheat for Linux asks for, and TGOS checks the same things. These checks fail on this PC: Secure Boot, the memory protection IOMMU, the kernel lock, the lock against swapping the kernel and the lock against unsigned drivers.
   This start of the PC is General mode, which switches some of these protections off.
   So the game may have been turned away.
   How sure this is: likely, not proven. The game itself did not say why.
@@ -1011,14 +1135,19 @@ Why it closed
 What you can do
 ---------------
   Restart the PC: the normal start is Protected Gaming Mode. Then start the game again.
-  Secure Boot is off or not set up: Turn Secure Boot on in the PC's firmware setup.
+  Secure Boot is off or not set up: Enable Secure Boot in firmware setup (standard/Microsoft keys). Do not leave the platform in Setup Mode. TGOS and Bazzite start with Secure Boot on only if their kernel key is enrolled: run ujust enroll-secure-boot-key first, restart and confirm it on the blue screen. If Windows with BitLocker is on this PC, have its recovery key ready first.
 
 Security checks of this PC
 --------------------------
-  ✘ Failed: The start options do not lock the kernel against changes (lockdown) (K-3).
-  ✘ Failed: The start options do not forbid swapping the kernel while the PC runs (kexec) (K-4).
-  ✘ Failed: Secure Boot is off or not set up (SB-1). What to do: Turn Secure Boot on in the PC's firmware setup.
-  (12 lines: Passed)
+  ✘ Failed: Secure Boot is off or not set up (SB-1). What to do: Enable Secure Boot in firmware setup (standard/Microsoft keys). Do not leave the platform in Setup Mode. TGOS and Bazzite start with Secure Boot on only if their kernel key is enrolled: run ujust enroll-secure-boot-key first, restart and confirm it on the blue screen. If Windows with BitLocker is on this PC, have its recovery key ready first.
+  ✘ Failed: Unsigned drivers can be loaded, or one is loaded (K-2). What to do: Restart into Protected Gaming Mode, the default start of TGOS (adds lockdown=integrity), or add lockdown=integrity to the kernel command line.
+  ✘ Failed: The start options do not lock the kernel against changes (lockdown) (K-3). What to do: Restart into Protected Gaming Mode, the default start of TGOS (adds lockdown=integrity), or add lockdown=integrity to the kernel command line.
+  ✘ Failed: The start options do not forbid swapping the kernel while the PC runs (kexec) (K-4). What to do: Restart into Protected Gaming Mode, the default start of TGOS (adds sysctl.kernel.kexec_load_disabled=1).
+  ✘ Failed: Devices could read the PC's memory freely (the IOMMU is off or passes everything through) (IO-1). What to do: Restart into Protected Gaming Mode, the default start of TGOS (adds intel_iommu=on iommu.passthrough=0 iommu.strict=1).
+  ? Not proven, because with Secure Boot off nothing can prove it: "Only software signed with well-known keys started the PC" (SB-2)
+  ? Not proven, because with Secure Boot off nothing can prove it: "The system's kernel is signed with a well-known key" (K-1)
+  (6 lines: Passed)
+  Measured at 04:48 on 2026-12-16.
   These are TGOS's own checks of this PC, not the game's. The game did not tell TGOS the results of its own.
 
 What TGOS saw
@@ -1062,7 +1191,7 @@ What TGOS saw
 What its publisher asks for
 ---------------------------
   The publisher, 2026-06-04: The game needs both on Windows.
-  A requirement for Windows PCs. Even where a TGOS PC has the same, that does not open the game on Linux: TGOS's game list records no Linux path of the game that asks for them.
+  The publisher asks this of Windows PCs. As far as TGOS knows, a PC that meets it changes nothing for the game on Linux.
 ```
 
 ## The launcher found something, and TGOS has no result
@@ -1078,7 +1207,7 @@ Epic's launcher checked this PC for Easy Anti-Cheat and found: Secure Boot is of
 
 Why it closed
 -------------
-  Before this start, Epic's launcher wrote what Easy Anti-Cheat for Linux misses on this PC: Secure Boot is off (in its log: SecureBoot).
+  Before this start, Epic's launcher wrote what does not fit Easy Anti-Cheat for Linux on this PC: Secure Boot is off (in its log: SecureBoot).
   So the game may have been turned away.
   How sure this is: what the launcher found is written down. That the game closed because of it is likely, not proven: the game itself did not say why.
 
@@ -1094,7 +1223,7 @@ What TGOS saw
 -------------
   It started at 05:03:44 and ended at 05:03:58, after 14 seconds.
   The system recorded no crash of the game. A Windows game can crash without such a record.
-  Epic's launcher found missing for Easy Anti-Cheat: Secure Boot is off.
+  Epic's launcher found a problem for Easy Anti-Cheat on this PC: Secure Boot is off.
   Its anti-cheat: Easy Anti-Cheat. TGOS found no message of it that it can read. Anti-cheats often do not say which check failed.
 ```
 
@@ -1143,7 +1272,7 @@ Game X closed after 72 seconds, and did not say why
 ===================================================
 2026-12-16 05:04
 
-TGOS does not know of an anti-cheat in this game, and TGOS found no recorded crash. That was 3 short starts in a row. This PC passed all 15 of TGOS's own security checks. If you closed it yourself, nothing is wrong.
+TGOS does not know of an anti-cheat in this game, and TGOS found no recorded crash. That was 3 short starts in a row. This PC passed all 15 of TGOS's own security checks. If you closed the game yourself, it did not fail.
 
 Why it closed
 -------------
@@ -1173,20 +1302,20 @@ What TGOS saw
 Reason from: unknown. Saved, with a notice.
 
 ```
-Game X closed after 50 seconds, and did not say why
-===================================================
+Game X closed after 50 seconds, after one of its processes had crashed
+======================================================================
 2026-12-16 05:04
 
-TGOS found no message of its anti-cheat (Easy Anti-Cheat), and found no recorded crash at its end. This PC passed all 15 of TGOS's own security checks. If you closed it yourself, nothing is wrong.
+The system recorded the crash after 2 seconds. TGOS cannot tell whether it ended the game. TGOS found no message of its anti-cheat (Easy Anti-Cheat). This PC passed all 15 of TGOS's own security checks.
 
 Why it closed
 -------------
-  TGOS found no reason. The game may have crashed without a record, shown its message in a window of its own, or been closed by you.
+  One of the game's processes crashed after 2 seconds, and the game was gone after 50 seconds. A window that reports a crash can keep a crashed game open for a while. But it can also have been a helper that the game does not need.
   How sure this is: TGOS does not know the reason.
 
 What you can do
 ---------------
-  Start it once more and look for a message in the game's own window. If it happens every time, let Steam check its files: the game's Properties, Installed Files, Verify integrity.
+  Start the game again. If it happens every time, let Steam check its files: the game's Properties, Installed Files, Verify integrity.
   Another Proton version can help: the game's Properties, Compatibility.
 
 Security checks of this PC
@@ -1207,8 +1336,8 @@ What TGOS saw
 Reason from: said. Saved, with a notice.
 
 ```
-Game X closed after 14 seconds: Easy Anti-Cheat did not start
-=============================================================
+Game X closed after 14 seconds: Easy Anti-Cheat wrote an unknown message
+========================================================================
 2026-12-16 05:03
 
 Easy Anti-Cheat wrote: "Something else." (number 999). TGOS does not know what this number means. This PC passed all 15 of TGOS's own security checks.
@@ -1280,7 +1409,7 @@ Game X closed after 14 seconds, and did not say why
 ===================================================
 2026-12-16 05:03
 
-Its anti-cheat is Valve's own (VAC), which runs on Linux. TGOS knows of no case where it keeps a game from starting, and found no recorded crash. This PC passed all 15 of TGOS's own security checks. If you closed it yourself, nothing is wrong.
+Its anti-cheat is Valve's own (VAC), which runs on Linux. TGOS knows of no case where it keeps a game from starting, and found no recorded crash. This PC passed all 15 of TGOS's own security checks. If you closed the game yourself, it did not fail.
 
 Why it closed
 -------------
@@ -1318,7 +1447,7 @@ Its launcher wrote that signal 11 ended it (a memory error). That looks like a c
 
 Why it closed
 -------------
-  Its launcher wrote that signal 11 ended it (a memory error). A game that is closed as usual ends with 0.
+  Its launcher wrote that signal 11 ended it (a memory error). A game that is closed as usual ends with the code 0.
   TGOS found no message of its anti-cheat (Easy Anti-Cheat).
   How sure this is: the signal is recorded. What caused it is not known.
 
@@ -1384,7 +1513,7 @@ Fortnite closed after 30 seconds, and did not say why
 =====================================================
 2026-12-16 05:04
 
-TGOS found no message of its anti-cheat (Easy Anti-Cheat), and found no recorded crash. This PC passed all 15 of TGOS's own security checks. If you closed it yourself, nothing is wrong.
+TGOS found no message of its anti-cheat (Easy Anti-Cheat), and found no recorded crash. This PC passed all 15 of TGOS's own security checks. If you closed the game yourself, it did not fail.
 
 Why it closed
 -------------
@@ -1405,6 +1534,5 @@ What TGOS saw
 -------------
   It started at 05:03:44 and ended at 05:04:14, after 30 seconds.
   Its own log says that it shut down in order. A process that was left over crashed at 05:53:34.
-  The system recorded no crash of the game. A Windows game can crash without such a record.
   Its anti-cheat: Easy Anti-Cheat. TGOS found no message of it that it can read. Anti-cheats often do not say which check failed.
 ```

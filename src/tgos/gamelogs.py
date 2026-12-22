@@ -85,6 +85,8 @@ class Session:
     space: str = ""                  # Epic's launcher: the namespace, by which the game list knows most of its games
     setup: bool = False              # Steam's own step before a first start (it installs what the game needs), not the game
     clock_moved: bool = False        # the end is before the start: the PC's clock was changed, so nobody knows how long it ran
+    wrote_end: float = 0.0           # ... and this is the time that the log gives for the end
+    log: str = ""                    # the file it is in
     nth: int = 0                     # its place among the starts in its launcher's logs: that order holds whatever the clock does
     guest: bool = False              # Steam's log: a program that Steam found while another game ran and did not start itself (the EA app beside a game of EA's)
     launched: bool = True            # Steam's log: the line with the launch command was there, so this is a start for certain
@@ -95,10 +97,19 @@ class Session:
         return max(0.0, (self.end if self.end is not None else self.start) - self.start)
 
 
+def _sane(at: float) -> float | None:
+    """None for a time before 2000 or after 2099: nobody played then, and Python cannot write every year in every time zone."""
+    return at if 946684800 < at < 4070908800 else None
+
+
 def local_seconds(text: str) -> float | None:
-    """Steam's time stamp: the PC's own clock, without a zone."""
+    """Steam's time stamp: the PC's own clock, without a zone. In the hour that comes twice when daylight-saving time ends, the later of the two moments is
+    taken if it has been already: that is right for a game that has just ended."""
     try:
-        return time.mktime(time.strptime(text, "%Y-%m-%d %H:%M:%S"))
+        t = time.strptime(text, "%Y-%m-%d %H:%M:%S")
+        two = {time.mktime((*t[:8], dst)) for dst in (0, 1)}
+        real = sorted(x for x in two if time.localtime(x)[:6] == t[:6])
+        return _sane(max((x for x in real if x <= time.time() + 60), default=real[0]) if len(real) == 2 else time.mktime(t))
     except (ValueError, OverflowError):
         return None
 
@@ -106,11 +117,12 @@ def local_seconds(text: str) -> float | None:
 def utc_seconds(text: str) -> float | None:
     import calendar
     try:
-        return float(calendar.timegm(time.strptime(text, "%Y-%m-%dT%H:%M:%S")))
+        return _sane(float(calendar.timegm(time.strptime(text, "%Y-%m-%dT%H:%M:%S"))))
     except (ValueError, OverflowError):
         return None
 
 
+LEFT_OVER = 60                      # seconds after a game's end in which a process of it that Steam did not launch is a rest of that start, not a new one
 ONE_LAUNCH = 5                      # seconds within which a second command belongs to the same start
 SETUP = "iscriptevaluator.exe"      # Steam's install step, started as a Proton program under the game's app (reports of others, not seen here)
 
@@ -122,6 +134,7 @@ class SteamLog:
     def __init__(self) -> None:
         self.running: dict[str, Session] = {}
         self.outside: set[str] = set()       # apps with such a line whose first process has not come yet: the order of the two lines is not known
+        self.gone: dict[str, float] = {}     # when a game that Steam launched ended last
         self.count = 0
 
     def feed(self, line: str) -> Session | None:
@@ -132,7 +145,7 @@ class SteamLog:
             if at is None:
                 return None
             s = self.running.get(app)
-            if s is None or (command and (s.setup or s.end is not None or not 0 <= at - s.start <= ONE_LAUNCH)):
+            if s is None or (command and (not s.launched or s.setup or s.end is not None or not 0 <= at - s.start <= ONE_LAUNCH)):
                 self.count += 1
                 guest = app in self.outside and any(x != app for x in self.running)
                 self.outside.discard(app)
@@ -164,7 +177,11 @@ class SteamLog:
             at = local_seconds(m[1])
             if s is None or at is None:
                 return None
-            s.end, s.clock_moved = max(at, s.start), at < s.start
+            s.end, s.clock_moved, s.wrote_end = max(at, s.start), at < s.start, at
+            if s.launched:
+                self.gone[s.app] = at
+            elif 0 <= s.start - self.gone.get(s.app, 0.0) <= LEFT_OVER:
+                return None
             return None if s.setup or s.guest else s
         return None
 
@@ -200,7 +217,7 @@ class EpicLog:
             s, at = self.running.pop(name, None), utc_seconds(m[1])
             if s is None or at is None:
                 return None
-            s.end, s.clock_moved = max(at, s.start), at < s.start
+            s.end, s.clock_moved, s.wrote_end = max(at, s.start), at < s.start, at
             s.exit_code = int(code[1]) if code else None
             s.signal = int(signal[1]) if signal else None
             return s
@@ -239,18 +256,36 @@ def tail(path: Path, limit: int = MAX_TAIL) -> list[str]:
 
 class Follow:
     """New whole lines of a log that another program writes, also after it was replaced (`.previous`) or cut. The file that is there at the
-    first look is read from `behind` bytes before its end: a game may be running already. `old` is true while `lines` gives what was there then."""
+    first look is read from `behind` bytes before its end: a game may be running already. `old` is true while `lines` gives what was there then. A log that
+    was gone for a while (its drive was) goes on where it was left."""
 
     def __init__(self, path: Path, behind: int = 0):
         self.path, self.fd, self.rest, self.first, self.behind, self.old = path, None, b"", True, behind, False
+        self.head, self.at = b"", 0                  # how the file begins, by which it is known again, and how far it was read
 
     def close(self) -> None:
         if self.fd is not None:
             os.close(self.fd)
-        self.fd, self.rest = None, b""
+        self.fd = None
+
+    def _open(self) -> None:
+        self.fd = open_log(self.path)
+        if self.fd is None:
+            return
+        size, same = os.fstat(self.fd).st_size, bool(self.head) and os.pread(self.fd, len(self.head), 0) == self.head
+        if same and size >= self.at:
+            os.lseek(self.fd, self.at, os.SEEK_SET)
+            return
+        self.old = self.first = self.first or same     # the same log, but shorter: an older copy of it holds no news
+        self.at = max(0, size - self.behind) if self.first else 0
+        self.rest = b"\0" if self.at else b""           # the line that is cut in two matches nothing
+        os.lseek(self.fd, self.at, os.SEEK_SET)
+        self.first, self.head = False, b""
 
     def _read(self) -> list[str]:
         out, read = [], 0
+        begins = os.pread(self.fd, 256, 0) if len(self.head) < 256 else b""
+        self.head = begins if begins.startswith(self.head) else self.head
         while True:
             data = os.read(self.fd, 1 << 16)
             if not data:
@@ -258,13 +293,13 @@ class Follow:
             *whole, self.rest = (self.rest + data).split(b"\n")
             self.rest = self.rest[-MAX_LINE:]
             out += [w[:MAX_LINE].decode("utf-8", "replace") for w in whole]
-            read += len(data)
+            read, self.at = read + len(data), self.at + len(data)
             if read >= MAX_TAIL:                   # what is left comes at the next look: the watcher has little memory
                 return out
 
     def lines(self) -> list[str]:
         out = []
-        self.old = self.first
+        self.old = False
         try:
             if self.fd is not None:
                 out = self._read()
@@ -276,18 +311,11 @@ class Follow:
                 if (there.st_dev, there.st_ino) == (mine.st_dev, mine.st_ino) and mine.st_size >= os.lseek(self.fd, 0, os.SEEK_CUR):
                     return out
                 self.close()
-            self.fd = open_log(self.path)
+            self._open()
             if self.fd is not None:
-                if self.first:
-                    size = os.fstat(self.fd).st_size
-                    os.lseek(self.fd, max(0, size - self.behind), os.SEEK_SET)
-                    if size > self.behind:
-                        self.rest = b"\0"           # the line that is cut in two matches nothing
                 out += self._read()
         except OSError:
             self.close()
-        finally:
-            self.first = False
         return out
 
 
@@ -415,6 +443,8 @@ BEFORE, AFTER = 2, 2                 # seconds around a start within which a log
 
 
 def in_session(at: float, s: Session) -> bool:
+    if s.clock_moved:                # written by the old clock soon after the start, or by the new one soon before the end
+        return s.start - BEFORE <= at <= s.start + 300 or s.wrote_end - 300 <= at <= s.wrote_end + AFTER
     return s.start - BEFORE <= at <= (s.end if s.end is not None else time.time()) + AFTER
 
 
@@ -426,7 +456,7 @@ def eac_said(prefix: Path | None, s: Session) -> Said | None:
             changed = os.lstat(p).st_mtime
         except OSError:
             return None
-        if changed < s.start - BEFORE:
+        if changed < s.start - BEFORE and not s.clock_moved:
             return None                                    # of an earlier start
         lines, opened = tail(p, 512 * 1024), None
         for i in range(len(lines) - 1, -1, -1):            # a log that several starts share: only the newest start's lines
@@ -444,6 +474,7 @@ def eac_said(prefix: Path | None, s: Session) -> Said | None:
 
 
 FORTNITE_LOGS = "compat/compatdata/Fortnite/pfx/drive_c/users/steamuser/AppData/Local/FortniteGame/Saved/Logs"
+FORTNITE_LOGS_READ = 4
 FORTNITE_LOG = re.compile(r"FortniteGame(-backup-[0-9.-]{8,30})?\.log")          # the last start's, and those before it
 UNREAL_TIME = re.compile(r"\[(\d{4})\.(\d\d)\.(\d\d)-(\d\d)\.(\d\d)\.(\d\d):\d{3}\]")   # UTC, at the start of a line
 UNREAL_CLOSED = re.compile(r"\]LogExit: (?:Display: )?Game engine shut down")
@@ -466,18 +497,23 @@ def fortnite_says(home: Path, s: Session) -> OwnLog:
         except OSError:
             continue
     out = OwnLog()
-    for _, p in sorted(x for x in logs if x[0] >= s.start - BEFORE)[:1]:          # written last after this start: a later start has a log of its own
+    # Written after this start, the oldest first. Each start has a log of its own, and the next start puts it aside: whether that keeps its time is not known.
+    for _, p in sorted(x for x in logs if x[0] >= s.start - BEFORE)[:FORTNITE_LOGS_READ]:
+        mine = False
         for line in reversed(tail(p)):
             t = UNREAL_TIME.match(line)
             at = utc_seconds("{}-{}-{}T{}:{}:{}".format(*t.groups())) if t else None
             if at is None or not in_session(at, s):
                 continue
+            mine = True
             if UNREAL_CLOSED.search(line[:200]):
                 out.closed = out.closed or at
             m = SANCTION.search(line[:MAX_LINE])
             if m:
                 out.said = Said("Fortnite", m[3] == "no", quoted(m[0]), int(m[2]))
                 break
+        if mine:
+            break
     return out
 
 
@@ -485,7 +521,7 @@ def fortnite_says(home: Path, s: Session) -> OwnLog:
 
 SIGNALS = {4: "an invalid instruction", 5: "a trap", 6: "the program gave up by itself", 7: "a bus error", 8: "a calculation error", 11: "a memory error"}
 COREDUMP = "MESSAGE_ID=fc2e22bc6ee647b6b90729ab34a250b1"          # systemd: SD_MESSAGE_COREDUMP
-CRASH_FIELDS = "COREDUMP_PID,COREDUMP_SIGNAL,COREDUMP_USER_UNIT,COREDUMP_COMM"
+CRASH_FIELDS = "COREDUMP_PID,COREDUMP_SIGNAL,COREDUMP_USER_UNIT,COREDUMP_COMM,COREDUMP_TIMESTAMP"
 EPIC_ITSELF = re.compile(r"(?i)epic.?games.?laun|webkit")     # the launcher's own processes: the AppImage, its program, and the parts that draw its window
 AT_THE_END = 2 * 60                 # seconds: a crash that was recorded within this time before a game's end may be its end
 
@@ -550,8 +586,11 @@ def crash_of(s: Session, run=run_bounded) -> Crash:
             continue
         if not isinstance(row, dict):
             continue
-        pid, sig, unit, comm, at = (row.get(k) for k in (*CRASH_FIELDS.split(","), "__REALTIME_TIMESTAMP"))
-        pid, sig, at = (int(x) if isinstance(x, str) and re.fullmatch(r"[0-9]{1,17}", x) else None for x in (pid, sig, at))
+        pid, sig, unit, comm, at, written = (row.get(k) for k in (*CRASH_FIELDS.split(","), "__REALTIME_TIMESTAMP"))
+        pid, sig, at, written = (int(x) if isinstance(x, str) and re.fullmatch(r"[0-9]{1,17}", x) else None for x in (pid, sig, at, written))
+        at = at or written                                # when it crashed. The record comes later: the memory of a large game is saved first
+        if at is not None and at / 1e6 < s.start - BEFORE:
+            continue                                      # of the start before this one
         unit, comm = (x if isinstance(x, str) else "" for x in (unit, comm))
         named = s.launcher == "epic" and len(s.app) >= 4 and comm.lower().startswith(s.app.lower()[:15]) and not unit.startswith("app-steam-app")
         if not sig or not (pid in s.pids or named or (units.fullmatch(unit) and not EPIC_ITSELF.match(comm))):

@@ -4,8 +4,9 @@ The owner asked for a plain-English explanation when a game closes because of a 
 crashes". This record says where TGOS's explanation (`tgos why`, `src/tgos/whygame.py`, `src/tgos/gamelogs.py`) gets its facts, how sure each one is,
 and what was not seen. Decisions: [D-255](../../docs/decisions.md#d-255), [D-256](../../docs/decisions.md#d-256), [D-257](../../docs/decisions.md#d-257).
 
-**Level.** The formats of the logs were read on the development PC (PHYSICAL, 2026-12-22, read-only, without root; TGOS 0.1.8). The program itself ran only
-in the unit tests, with such lines and with made-up ones (UNIT), and in a container: there the notice went over a real D-Bus session to a stand-in for the desktop's
+**Level.** The formats of the logs were read on the development PC (PHYSICAL, 2026-12-22, read-only, without root; TGOS 0.1.8). The program itself ran
+in the unit tests, with such lines and with made-up ones (UNIT). Its second version also ran once, read-only, over all 83 starts in that PC's logs (PHYSICAL, TGOS 0.1.9, 2026-12-22; [below](#what-a-fresh-reviewer-and-the-owners-own-logs-found-in-the-second-version)); what was
+changed after that has not run on a PC. In a container the notice went over a real D-Bus session to a stand-in for the desktop's
 notification service, a click on it opened the page, and the page was drawn with GTK 4.14 and libadwaita 1.5, all with made-up data. On a KDE desktop, under a real
 `systemd --user` and with a real game it has not run **[UNTESTED]**. No start of a game that an anti-cheat turned away was on that PC: all of its 11 Easy Anti-Cheat
 starts had worked, and Call of Duty was never started there.
@@ -147,6 +148,23 @@ The crash record's unit, `app-Fortnite@<id>.service`, belongs to the desktop ico
 game's, and a crash of a process whose name begins with the game's counts in any other unit too (UNIT). The names of the launcher's processes are an inference: its journal lines come from `epic_games_launcher.appimage`, its package holds
 `epic-games-launcher`, and the strings in its program are those of the toolkit Tauri, which draws with WebKit on Linux. None of them was seen in a crash record.
 
+## What three more reviewers found in the third version
+
+On 2026-12-22 three reviewers tried to break commit `18942d44`: one the order and the times of starts, one every sentence with states of a PC that TGOS's real policy had judged (95,565 random cases, 430 different sentences), one the documents, the tests (158 changes of the code, of which
+the tests noticed 94) and hostile files. They reported 52 points; some were found twice. A fourth reviewer ran them again: 49 hold; of the other three, one rests on an assumption about Fortnite's logs, and two are
+improvements. All 52 were taken in (the hour that comes twice only in part: see the limits), and changes of the code that the tests had not noticed got tests. The ones that matter most:
+
+- **Secure Boot, or the anti-cheat, was named as the reason when Proton was simply missing** (code 127 after a second): nothing of the game had run.
+- **With Easy Anti-Cheat's number 206, what Epic's launcher had found was left out** ("Secure Boot is off"), and the report said that the number does not say why.
+- **Starts about which nothing is told used up the three notices**: after Steam's Stop button three times, a refusal that Easy Anti-Cheat had written down stayed silent.
+- A crash 25 seconds after the start, whose window the player closed after 100 seconds, was no longer told, and `tgos why` said "no recorded crash" although it held the record.
+- If Steam's drive was mounted after the login, or gone for a moment, starts of the last days were told as new.
+- The steps for a game held the repair of TGOS's own demand K-10, which would have ended the disk's unlocking through the TPM and helps with no game. After a crash of a game that the anti-cheat had let in, a step led into the firmware.
+- Checks that only follow from another one were counted as failed ("5 security checks of this PC fail" with the TPM off), and an added Secure Boot key was called "not proven" while Secure Boot was off, although it had been seen.
+- The crash record of one start could be told as the crash of the next, because systemd writes it only when the game's memory has been saved.
+- Three short starts in a row counted only if TGOS knew no reason, so an unknown game got the notice and Call of Duty did not.
+- The examples showed advice that no player gets. They are now made with the real policy, from the event log of a TGOS 0.1.8 of the lab.
+
 ## The memory that the reading takes
 
 On 2026-12-22 at 22:31 UTC the development PC ran out of memory while its owner played, and the game froze. The kernel's report named a helper script of this work, not a part of TGOS: it read the crash records and logs of that PC to learn the two forms above,
@@ -168,10 +186,14 @@ The old version asked for one message id and three fields too, so it could not h
 
 - If the player quits Epic's launcher while the game runs, the launcher writes no end. Then there is no notice, and `tgos why` says that the end was not written down (seen on the development PC).
 
-- In the hour that comes twice when daylight-saving time ends, Steam's local times are ambiguous: a game that ran over it can count as shorter or longer than it was.
+- In the hour that comes twice when daylight-saving time ends, Steam's local times are ambiguous. TGOS takes the later moment if it has been already. That is right for a game that has just ended; a game that ran over that hour can count as shorter or longer than it was, and `tgos why` can be
+  an hour off about a start in the first of the two hours.
+- If the clock is set forward while a game runs, the game counts as longer than it was, and a silent close can stay without a notice.
+- After a clock that was ahead was corrected, `tgos why` can show an older start for as long as the clock had been ahead, if the two games were started by different launchers. The notice is not affected.
+- When the PC's memory is full, the system ends a program from outside, like Steam's Stop button. `tgos why` names both and cannot tell which.
 - Steam's step that installs things before a first start is recognised by its program's name (`iscriptevaluator.exe`), from reports of others.
 - `XDG_CONFIG_HOME` and `XDG_STATE_HOME` count only if the player's `systemd --user` knows them too, not if a shell alone sets them.
-- A game that restarts again and again is looked into three times in ten minutes, all games together six times.
+- A game that restarts again and again is told three times in ten minutes, all games together six times, and after that only when it has stayed closed for a minute.
 
 ## Run it
 
