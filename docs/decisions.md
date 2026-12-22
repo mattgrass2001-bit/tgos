@@ -6373,7 +6373,7 @@ does (2026-12-22)**
 
 - **Status:** accepted, for the version after 0.1.9 (E-500). UNIT with the base's own programs; @@D230VM@@; **[UNTESTED]** on a PC. It makes one exception to [INV-17](security-invariants.md#inv-17).
 - **Context:** Bazzite 45.20261221 carries GRUB 2.12-84 with 16 security fixes, and that is one of the two reasons for 0.1.10. But `/usr/lib/bootupd/updates/EFI.json` in the same image names 2.12-83:
-  Fedora's image build writes the file, and Universal Blue's image between Fedora's and Bazzite's then installs `grub2-tools-extra`, which brought the newer GRUB along ([draft of a report](upstream/universal-blue-bootupd-record.md)). bootupd 0.3.2 compares only this record with its note about the PC (`can_upgrade_to`
+  Fedora's image build writes the file, and Universal Blue's image between Fedora's and Bazzite's then installs `grub2-tools-extra`, which brought the newer GRUB along (inferred from the rpm database, where all of them have one transaction; [draft of a report](upstream/universal-blue-bootupd-record.md)). bootupd 0.3.2 compares only this record with its note about the PC (`can_upgrade_to`
   in its source), never the files. So every PC would hear "At latest version" and keep the old GRUB ([KI-275](known-issues.md)). A test of the image, which has the new GRUB, does not show it.
 - **Decision:**
   1. `image/build/bootupd-record.py` reads the versions from the folders `/usr/lib/efi/<component>/<version>` and from the package that owns `grub2-install`. If a record says something else, it runs
@@ -6389,7 +6389,7 @@ does (2026-12-22)**
   4. `bootupctl update` with force, at every start: it writes to the EFI partition every time.
 - **Consequences:**
   - The two records are no program, no key and no code, and nothing measures them. shim, GRUB and the kernel stay the base's, byte for byte.
-  - A PC takes the new GRUB at its first start of 0.1.10, by the ways of [D-217](#d-217), and measures it from the next start on.
+  - A PC should take the new GRUB at its first start of 0.1.10, by the ways of [D-217](#d-217), and measures it from the next start on.
   - Whoever changes the base sees in the build's `bootupd-record.txt` whether it was needed, and `lab/compare-bases` says it before the build.
 - **Evidence:** E-500, [output with the base's own programs](../evidence/M4/0.1.10/base/bootupd-record.txt), `tests/test_bootupd_record.py`, the VM cases `a-new-grub-with-the-update` and `a-new-grub-with-the-update-and-the-2011-certificates`.
 
@@ -6444,12 +6444,13 @@ does (2026-12-22)**
   2. Its notes name the boards at the top, with the way to stay on 0.1.9, and the Fanatec wheels below it.
   3. The next base is the first stable Bazzite whose kernel has both: the change to the USB controllers taken back (`b8aedefa151e`), and the fixes of 7.3.10. It is not tied to the number 7.3.10,
      which still has the freeze. Before it is pinned, its change log is read for `tun` (6.18.70 took such a change back), and its packages for `hid-fanatecff`.
-- **Why:** a public program that makes any program root concerns every PC, while the freeze concerns a few boards of 2017 to 2020 and leaves a way back in the boot menu. The flaws of KI-278 are in 0.1.8 and
-  0.1.9 too, so waiting does not protect from them.
+- **Why:** 0.1.9 closes the way to "Dirty Wrap" only where no network card needs the module `tls`, and it leaves GRUB's flaws open everywhere. The freeze is reported for four models of ASUS boards; how many others it
+  concerns is not known. It leaves a way back in the boot menu. The flaws of KI-278 are in 0.1.8 and 0.1.9 too, so waiting does not protect from them.
 - **Rejected alternatives:**
   1. Wait for a Bazzite with 7.3.10 or later. Its date is not known, and 7.3.10 itself still freezes on those boards.
   2. A kernel of TGOS's own with the change taken back. It would need a key of TGOS's own in the boot chain ([INV-17](security-invariants.md#inv-17), [D-002](#d-002)).
   3. The Fanatec driver from the old base. Its module is made for kernel 7.3.6, and a new kernel refuses it. One of our own would have no signature that the kernel accepts.
   4. Hold the update back on the boards that freeze. The programs that decide it are those of the old version, which is already on the PCs.
-- **Consequences:** the notes carry more warnings than usual. A person with such a board who does not read them needs the boot menu once if the update came from 0.1.8, and four restarts if it came from 0.1.9.
+- **Consequences:** the notes carry more warnings than usual. A person with such a board who does not read them finds a dark screen. If the update came from 0.1.8, they have to choose the previous version in the boot menu at
+  every start until they run `hold`. If it came from 0.1.9, the PC should go back after four such starts, and does the same again with each later version that has this kernel.
 - **Evidence:** E-500, [what was read](../evidence/M4/0.1.10/base/reviews.md).

@@ -91,7 +91,7 @@ A search for faults that hit many gamers and that nobody has fixed yet. These al
 
 - **Logitech G920 and other HID++ wheels, no force feedback since Linux 7.3**
   ([kernel bug 222286](https://bugzilla.kernel.org/show_bug.cgi?id=222286), caused by `544315e40172`): fixed in the HID
-  maintainers' tree as `ef8cb92017fa`, on its way to 7.4. TGOS's base gets it with a later kernel (KI-191).
+  maintainers' tree as `ef8cb92017fa`, on its way to 7.4. Bazzite's kernels in 0.1.8 and later already carry a repair of this kind, read in the module's machine code; no wheel was tried (KI-191).
 - **The Radeon's memory is full and the kernel refuses to pin the screen's picture**:
   [drm/amd #6239](https://gitlab.freedesktop.org/drm/amd/-/work_items/6239) (2026-12-03, RX 9070 XT, open, no answer yet) has
   the measurements that TGOS lacks for KI-82. It names 7.1.3 as affected too, which speaks against a fault that came only

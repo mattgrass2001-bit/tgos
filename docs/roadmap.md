@@ -179,8 +179,8 @@ the steps from there are in [HANDOFF-release-0.1.10.md](../HANDOFF-release-0.1.1
 ### 10. The base after 0.1.10
 
 0.1.10 has three costs that only a newer base takes away ([D-233](decisions.md#d-233)): a freeze at the start on some ASUS boards ([KI-276](known-issues.md)), flaws that Linux 7.3.10 fixes
-([KI-278](known-issues.md)), and no driver for Fanatec wheels ([KI-277](known-issues.md)). The next base is the first stable Bazzite whose kernel has both the USB change taken back (`b8aedefa151e`) and the
-fixes of 7.3.10. Look for it before the tag of 0.1.10, and each week after it: Bazzite's `build.py` names its kernel, and the kernel's change log names the change.
+([KI-278](known-issues.md)), and no driver for Fanatec wheels ([KI-277](known-issues.md); it also needs Terra's package repaired). The next base is the first stable Bazzite whose kernel has both the USB change taken back (`b8aedefa151e`) and the
+fixes of 7.3.10. If it has the repair for AMD's built-in graphics too (`8125240b6d69`, [KI-280](known-issues.md)), so much the better. Look for it before the tag of 0.1.10, and each week after it: Bazzite's `build.py` names its kernel, and the kernel's change log names the change.
 Done when such a base is pinned by the steps of task 9, or 0.1.10 already stands on one.
 
 ## What version 1.0 needs

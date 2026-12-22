@@ -527,7 +527,7 @@ Both items are defaults of the image. For both, the base's own programs were run
 - **Seen with the base's TuneD 2.29.0 and tuned-ppd:** the chip is `on` after the start, after "Performance" and after "Balanced", and `auto` in "Power Saver", in the battery profile, in "Performance" chosen on battery, and after TuneD ends; both HDMI chips stay `auto`. The base's
   SELinux policy allows TuneD each step. A PC that changes to an image without TGOS's profile keeps working power settings.
 - **Cost.** The chip and its controller draw power all the time on mains power. That was not measured.
-- **Not covered.** (KI-170) "Power Saver", where the pop can stay; chips that the kernel drives another way (Intel's SOF driver in many laptops, a mainboard whose sound is a USB device inside); USB sound devices, and up to 0.1.9 HDMI and TVs (for these the opt-in
+- **Not covered.** (KI-170) "Power Saver", where the pop can stay; chips that the kernel drives another way (Intel's SOF driver in many laptops, a mainboard whose sound is a USB device inside); USB sound devices, and up to 0.1.9 HDMI and TVs, which the base of 0.1.10 should cover [UNTESTED] (for these the opt-in
   tweak of [item 10](#10-sound-that-pops-after-a-pause)); a pop with another cause, such as an amplifier in the speakers. In "Performance" the script looks at the power supply only when that setting starts, because the base has no battery
   profile for it: unplugged later, the chip stays awake, and plugged in later, it stays with the kernel until the next change of the setting. A sound chip that appears late is seen at the next
   change of the power setting, and each change lets the chip go for a moment, so one pop is possible there.

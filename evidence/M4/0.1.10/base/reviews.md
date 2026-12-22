@@ -11,7 +11,7 @@ and GRUB's folder were read, until the image checks built both.
 |---|---|
 | bootupd's record names GRUB 2.12-83 in an image that carries 2.12-84, in both editions, so no PC would take the new one | The build has bootupd write it again: [KI-275](../../../../docs/known-issues.md), [D-230](../../../../docs/decisions.md#d-230), [bootupd-record.txt](bootupd-record.txt) ([how](tools/bootupd-record.sh)) |
 | Two more programs run with root's rights for whoever starts them: a helper of the SPICE client that opens any USB device to the person at the screen, and Kerberos' `ksu` | Both lose the bit, and every such program is on a list now: [D-231](../../../../docs/decisions.md#d-231). The first build of the NVIDIA edition [stopped](https://github.com/mattgrass2001-bit/tgos/actions/runs/51117687072) at one that only this edition has, `Xorg.wrap`, which starts an X server for the person at the screen. It is in the base of 0.1.8 too, and is on the list now |
-| The driver of HORI's truck wheel (1.0.0 to 1.1.3) makes a keyboard, and the driver's rule opens its node to every program | A rule after it closes the keyboard and the mouse: [hori-nodes.txt](hori-nodes.txt) ([how](tools/hori-nodes.py)) |
+| The driver of HORI's truck wheel, 1.1.3 in place of 1.0.0, now makes a keyboard, and the driver's rule opens its node to every program. A virtual mouse, open in the same way, was in 1.0.0 already | A rule after it closes both: [hori-nodes.txt](hori-nodes.txt) ([how](tools/hori-nodes.py)) |
 
 ## What a person may notice
 
@@ -39,7 +39,7 @@ counter at rest, the shutdown of KI-186 and the 146 lines of [the matrix of E-33
 Fixed by 7.3.9 or before, with a program or a description in public: CVE-2026-145930, CVE-2026-143204, CVE-2026-143466, CVE-2026-143532 and CVE-2026-139281. Still open in 7.3.9 and older than 7.3.6:
 [KI-278](../../../../docs/known-issues.md). Closed by [D-221](../../../../docs/decisions.md#d-221)'s list, although 7.3.9 still has them: CVE-2026-157649 (`tls`), CVE-2026-156717 (`6lowpan`), CVE-2026-146375
 (`act_gate`; the fix's own text shows the four commands that stop a processor core) and a fault in `can_bcm`. Bazzite's 7.3.9-ogc2.1, in its testing branch, has the same code in every place that was compared.
-On 2026-12-22 359 changes waited for the version after 7.3.10. Among them is the end of a hang of AMD's processors with GFX 11 graphics; the kernels of 0.1.8 and 0.1.9 have the same code.
+On 2026-12-22 359 changes waited for the version after 7.3.10. Among them is the end of a hang of AMD's processors with GFX 11 graphics; the kernels of 0.1.8 and 0.1.9 have the same code ([KI-280](../../../../docs/known-issues.md)).
 
 ## Read, and nothing to do
 
