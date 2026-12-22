@@ -13,7 +13,8 @@ The page is for version 0.1.9, which is not released yet. If your PC has 0.1.8, 
 |---|---|
 | `TGOS (Bazzite-based) (ostree:0)` | Protected Gaming Mode, the normal start |
 | The same, ending in `General (developer) mode` | General mode: the same system without the gaming protections |
-| Lines with `(ostree:1)` | The previous version, in either mode. It appears after the first change, such as an update |
+| Lines with `(ostree:1)` | The one before, in either mode. It appears after the first change, such as an update |
+| Lines with `(ostree:2)` | An older version. It is there only sometimes, for example after you installed an extra package |
 
 **A terminal** is a window where you type commands. It is the program Konsole: the dark icon with `>` in the bottom bar.
 Type a command and press Enter. To paste, use the window's **Paste** button (Ctrl+V does not work). When it asks for your
@@ -27,8 +28,8 @@ update (a new password, a Wi-Fi network saved for all users) go back to how they
 1. Open the **TGOS Security Dashboard** (click the first icon in the bottom bar and type `TGOS`) and choose **Updates** at the top.
 2. Press **Go back to TGOS ...** **[UNTESTED]**. It names both versions and asks before it changes anything, then asks for your
    password. The previous version is then the one that starts, and updates skip only the version you left.
-3. Restart soon: if a newer update is loaded before that, it starts instead. Later updates arrive as usual, starting with the next
-   version that is published.
+3. Restart. Later updates arrive as usual, starting with the next version that is published. If one is loaded before you restart, that
+   newer version starts instead.
 
 The same in a terminal: `ujust tgos-updates back` **[UNTESTED]**, then restart.
 
@@ -38,7 +39,8 @@ reasons: [Updates](install-and-recovery.md#6-updates).
 ## "The PC does not reach the desktop after an update"
 
 1. Restart the PC. If it hangs, hold the power button until it is off, then switch it on.
-   In the boot menu, pick `TGOS (Bazzite-based) (ostree:1)`.
+   In the boot menu, pick `TGOS (Bazzite-based) (ostree:1)`. If that has the same trouble and the menu has a line with
+   `(ostree:2)`, do it again with that one.
 2. There, open the dashboard's page **Updates** (as above) and press **Keep TGOS ...** **[UNTESTED]**, or run
    `ujust tgos-updates back` in a terminal **[UNTESTED]**. It keeps this version. No second restart is needed.
    If that version is 0.1.8, it has neither: follow [Still on 0.1.8?](#still-on-018).
@@ -127,7 +129,8 @@ Windows. Read [Install from the ISO](install-and-recovery.md#2-install-from-the-
 > 3. The PC now gets no updates. Once a version newer than the bad one is out, run `ujust tgos-updates` **[UNTESTED]**.
 >    Running it earlier would load the bad version again.
 >
-> If you installed extra packages with `rpm-ostree install`, read [Updates](install-and-recovery.md#6-updates) first.
+> If you installed extra packages with `rpm-ostree install`, read [Updates](install-and-recovery.md#6-updates) first: both lines of the
+> boot menu can then be the same version, and that section says how to keep an older one.
 
 ## What to send when you ask for help
 

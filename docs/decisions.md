@@ -158,6 +158,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-151](#d-151) | An open Linux path needs Valve's newest saved report on SteamOS and a second sign beyond SteamOS; "kernel-level" on a Steam page does not decide; the validator checks what a machine can check | accepted; UNIT | 2026-12-22 |
 | [D-155](#d-155) | The dashboard's page Updates shows what updates do on this PC and goes back to the version before with a button, through the same program and plan as `ujust tgos-updates back` | accepted; UNIT | 2026-12-22 |
 | [D-156](#d-156) | The first healthy start of a newer TGOS version is told in a login notice, and every update notice opens the page Updates | accepted; UNIT | 2026-12-22 |
+| [D-157](#d-157) | An older version is pinned at the shutdown when a change of the running one would push it out, and the pin goes at the next update | accepted; UNIT | 2026-12-22 |
+| [D-158](#d-158) | After GRUB's fallback TGOS itself makes the running version the boot menu's first entry, and takes the failed version's name from greenboot's line | accepted; UNIT | 2026-12-22 |
 | [D-160](#d-160) | A disk or partition gets 90 s to appear at the start, systemd's own default, instead of Fedora's 45 s | accepted; UNIT | 2026-12-22 |
 | [D-161](#d-161) | TGOS ships `/etc/default/grub` with one line, so that a boot menu written by Bazzite's own commands does not name `gfxterm` and keeps the verdict | accepted; UNIT | 2026-12-22 |
 | [D-162](#d-162) | When greenboot names no update at a shutdown although one is loaded, TGOS sets greenboot's trigger with the name that bootc gives | accepted; UNIT | 2026-12-22 |
@@ -4205,7 +4207,7 @@ Open decisions that only the project's owner can take are not recorded here unti
   - Every start of a TGOS version on a PC whose greenboot check passes is counted. The cost of D-112 now applies to every version: four
     starts in a row that end before the check passes put the PC on the previous version. Examples are the power button pressed at the
     login screen four times, power cuts, or the firmware-settings entry. Every pass through GRUB counts, also a start of another
-    system from GRUB's menu. Windows started from the firmware's own boot menu, or with `ujust boot-windows` (UEFI BootNext), does not
+    system from GRUB's menu. Windows started from the firmware's own boot menu, or with the program `boot-windows` (UEFI BootNext), does not
     pass through GRUB and is not counted (**[UNTESTED]**: `boot-windows` itself is untested on TGOS,
     [install-and-recovery.md](install-and-recovery.md)). The person is told at the login.
   - Counted starts measure more GRUB commands into PCR 8 (`decrement boot_counter`, `save_env boot_counter`, the expanded
@@ -4573,7 +4575,7 @@ Open decisions that only the project's owner can take are not recorded here unti
      wrong press there costs a player more than a missing button.
 - **Consequences:**
   - After going back, a newer version that the daily update loads before the restart takes the place of the version gone back to
-    ([KI-180](known-issues.md)). The page and the question say so.
+    ([KI-180](known-issues.md)). The page and the question say so. *Later: [D-157](#d-157) keeps that version on the PC too, and the texts say that.*
   - The page's help link names `main`, where the help page is only from the release on that brings it.
   - UNIT only. A real rpm-ostree, polkit's window and the page on the image's GTK are **[UNTESTED]**.
 - **Evidence:** E-310; `src/tgos/dashboard/updates.py`, `src/tgos/dashboard/app.py`,
@@ -4609,6 +4611,73 @@ Open decisions that only the project's owner can take are not recorded here unti
   - UNIT only. KDE Plasma's notice and a real first start after an update are **[UNTESTED]**.
 - **Evidence:** E-311; `image/files/usr/libexec/tgos/tgos-failed-updates` (`updated_from`), `src/tgos/dashboard/notice.py`,
   `tests/test_failed_updates.py`, `tests/test_login_notice.py`, [record](../evidence/fixes/updates-page/README.md).
+
+### D-157
+
+**An older version is pinned at the shutdown when a change of the running one would push it out**
+
+- **Status:** accepted. UNIT (E-314); the boot menus were made by the real ostree 2026.4 in a chroot.
+- **Context:** ostree keeps the running version, the loaded one and pinned ones, and removes the others when it writes the boot
+  menu at the shutdown. After an update that leaves the version before. A local change (`rpm-ostree install`, a kernel parameter)
+  loads the RUNNING version once more, and after the restart both entries are that version ([KI-181](known-issues.md), seen on the
+  development PC). The version gone back to is lost in the same way when an update is loaded before the restart
+  ([KI-180](known-issues.md)). A player then finds nothing to go back to when that version causes trouble.
+- **Decision:**
+  - `tgos-keep-version.service` runs `/usr/libexec/tgos/tgos-keep-version` at each shutdown, right before ostree's finalize step (the same
+    ordering as [D-135](#d-135)'s unit). It uses only the `ostree` command: rpm-ostree's service cannot be started during a
+    shutdown, and bootc names no image for a version with local changes.
+  - If neither the running version nor one that somebody pinned can be gone back to, it pins one that can: another image than
+    the loaded one, not on the list of skipped versions, and no newer than the running one. One version at most.
+  - At the next shutdown with something loaded it looks again, and removes its pin when the running version is enough.
+  - A pin that is not its own is never changed. Its own are in `/var/lib/tgos/kept-version.json`, with the time of the file that holds the pin,
+    so that a pin which a person removed and set again is the person's.
+  - Space comes first. ostree makes room on `/boot` by removing an old version early, but never a pinned one. So nothing is kept
+    when `/boot` has no room for the loaded version's kernel, or the disk has less than 10 GiB beside the 3 % that ostree leaves
+    free. With nothing loaded and less than 5 GiB, the version that TGOS keeps is removed.
+  - Any error is one line in the journal. The shutdown and the loaded version go on.
+- **Rejected alternatives and why:**
+  1. Only explain `sudo ostree admin pin` in the guide: who reads that before installing a package? The guide has it for 0.1.8.
+  2. Keep three versions always: about a gigabyte or more on every PC, and a `/boot` that is 2 GB, for a case that needs a local change.
+  3. Pin at the time of `rpm-ostree install`: there is no hook, and the pin must also go again.
+  4. Keep any other version, also a newer one: `ujust tgos-updates hold` is how a person leaves a bad newer version, and the first
+     version of this program would have kept that one (first review).
+- **Consequences:**
+  - The boot menu can have a third line, `(ostree:2)`. greenboot's way back was not made for three; [D-158](#d-158) is needed with this.
+  - The kept version is as old as the last update, with the security holes of its day, as the previous version always was.
+  - `ostree admin pin` on the version that TGOS keeps already changes nothing. To keep it for good: `--unpin` it, then pin it again.
+  - UNIT only: no real shutdown was seen. **[UNTESTED]** on a PC and in a VM.
+- **Evidence:** E-314; `image/files/usr/libexec/tgos/tgos-keep-version`, `image/files/usr/lib/systemd/system/tgos-keep-version.service`,
+  `tests/test_keep_version.py`, [record](../evidence/fixes/keep-version/README.md).
+
+### D-158
+
+**After GRUB's fallback TGOS itself makes the running version the boot menu's first entry**
+
+- **Status:** accepted. UNIT (E-315); the order was changed by the real ostree 2026.4.
+- **Context:** when a version does not start four times, GRUB starts the second entry, and greenboot is to make that the default
+  ([D-112](#d-112)). It runs `bootc rollback` or `rpm-ostree rollback`. bootc refuses if the failed version has local changes, so that version
+  stays first ([KI-192](known-issues.md)). rpm-ostree puts the entry after the running one first: right with two entries, an even older
+  version with three. `record` then took the second entry for the failed one, which can be the wrong one.
+- **Decision:**
+  - After a start in which greenboot logged GRUB's fallback and whose check passed, `tgos-failed-updates record` makes the running version the
+    first entry with `ostree admin set-default`, unless it is that already or a version is loaded (set-default would drop it). It reads the list
+    right before, and tries a second time if an update moved the entries meanwhile.
+  - The version that did not start is the one that greenboot's line names ("expected deployment ..."). Only without a name in that line is it the second entry.
+  - No version is listed while another entry on the PC has the same image: a package or a kernel parameter may be the fault, and
+    the list knows images only.
+  - `back` and the page Updates look for the first entry of another image that is not listed, also behind a second entry of the
+    running image, and say how to go on with the running one of two such entries.
+- **Rejected alternatives and why:**
+  1. Leave it to greenboot and send a patch: greenboot's missing trigger has one (E-334), bootc's refusal is bootc's, and a PC needs it now.
+  2. Do it before the check: a version that fails the check must not become the default.
+  3. Never have three entries: a person's own pin makes them too.
+- **Consequences:**
+  - A choice in the boot menu at the first start after an update becomes the default also on a PC with extra packages, as it did without them
+    (greenboot cannot tell it from a fallback).
+  - The next start after the fallback is the version that works, also if greenboot's own step failed.
+  - UNIT only. SELinux may see `ostree` started from greenboot's service for the first time: **[UNTESTED]**, a VM has to show it.
+- **Evidence:** E-315; `image/files/usr/libexec/tgos/tgos-failed-updates` (`put_first`, `not_started`, `record`, `plan`), `tests/test_failed_updates.py`,
+  [record](../evidence/fixes/keep-version/README.md), cases 12 and 13.
 
 ### D-160
 

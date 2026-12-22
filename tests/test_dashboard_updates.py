@@ -62,6 +62,17 @@ def test_the_older_version_started_from_the_boot_menu_can_be_kept_without_a_rest
     assert upd.interpret_back(v, CommandResult(["/usr/bin/pkexec"], 0)).message == "TGOS 0.1.8 stays. Updates skip 0.1.9. No restart is needed."
 
 
+def test_what_the_older_version_does_not_have_is_part_of_the_question():
+    said = upd.question(back(missing="package vlc"))[1]
+    assert "TGOS 0.1.8 does not have what you changed with rpm-ostree since: package vlc. Make such a change again there" in said
+    assert "does not have" not in upd.question(back())[1] and "does not have" not in upd.question(back(missing=None))[1]
+
+
+def test_the_page_says_how_to_go_on_with_the_running_one_of_two_entries_of_one_version():
+    assert back(instead="The next start runs 0.1.9 with other packages.").back_text.endswith("comes as usual. The next start runs 0.1.9 with other packages.")
+    assert back(instead=None).back_text == back().back_text == back(instead="").back_text
+
+
 def test_a_loaded_change_that_goes_is_part_of_the_question():
     assert "The change of 0.1.9 that is loaded for the next start is dropped." in upd.question(back(drop=True))[1]
     assert "dropped" not in upd.question(back())[1]
@@ -70,7 +81,7 @@ def test_a_loaded_change_that_goes_is_part_of_the_question():
 def test_what_is_done_already_is_said_and_not_offered_again():
     v = back(done=True)
     assert v.back == "done" and v.back_text.startswith("Done already: 0.1.8 starts next") and v.back_text.endswith(
-        "Restart before the next daily update: a newer version that it loads takes the place of 0.1.8 on this PC.")       # KI-180
+        "If an update loads a newer version before you restart, that one starts instead; 0.1.8 normally stays on this PC, to go back to.")   # KI-180
     assert "Restart" not in back(done=True, restart=False).back_text
     with pytest.raises(ValueError):
         upd.back_command(v)
@@ -93,7 +104,7 @@ def test_a_loaded_update_is_named_and_a_restart_offered():
     assert v.ready == "A change of this version is loaded. It is used from the next restart on."
     assert v.restart == "This version starts again then, with the change that is loaded."
     v = seen(next={"version": "x", "same": True}, back=no)
-    assert v.next_start == "The next start runs this version with another address or other kernel parameters."
+    assert v.next_start == "The next start runs this version with other packages, another address or other kernel parameters."
     assert v.restart == "This version starts again then, with those changes."
     assert seen(next={"version": "TGOS 0.1.8", "same": False}, back=BACK | {"done": True}).restart == "TGOS 0.1.8 starts then."
 
@@ -221,6 +232,7 @@ def test_the_password_dialog_is_for_going_back_only():
 def test_the_boot_menus_line_is_the_one_the_guide_names():
     line = "TGOS (Bazzite-based) (ostree:1)"
     assert f'"{line}"' in upd.NOT_STARTING and f"`{line}`" in (REPO / "docs/when-something-goes-wrong.md").read_text()
+    assert '"(ostree:2)", if the menu has it' in upd.NOT_STARTING and "`(ostree:2)`" in (REPO / "docs/when-something-goes-wrong.md").read_text()
 
 
 def test_the_help_page_the_window_opens_is_in_the_repository():

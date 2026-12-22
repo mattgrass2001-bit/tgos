@@ -473,6 +473,15 @@ ASKED = "Without hold, the next start would run "
     # an update is loaded for the next start (HOLD-STAGED): the question names it, and a pinned version is not removed (HOLD-MESSAGE)
     ("hold", "desktop", [dep(V7, "tgos:stable", staged=True), dep(V6, "tgos:stable", booted=True), dep(V5, "tgos:stable", pinned=True)], "y\n", 0, SWITCH + "tgos:0.1.6",
      [f"{ASKED}the loaded update {named(V7, 'tgos:stable')}.", f"The next restart removes: {named(V7, 'tgos:stable')}."], [named(V5, "tgos:stable")]),
+    # tgos-keep-version may keep an older version that comes after the running one (D-157), and never a newer one that comes before it
+    ("hold", "desktop", [dep(V6, "tgos:stable", booted=True, digest=DIGEST), dep(V5, "tgos:stable", digest="sha256:" + "e" * 64)], "y\n", 0, SWITCH + "tgos:0.1.6",
+     [f"{GOES}{named(V5, 'tgos:stable')}.\nBut {named(V5, 'tgos:stable')} stays, to go back to, if it is the older version, updates do not skip it, and there is room for it."], []),
+    ("hold", "desktop", [dep(V7, "tgos:stable", booted=True, digest=DIGEST), dep(V6, "tgos:stable", digest="sha256:" + "e" * 64),
+                         dep(V5, "tgos:stable", digest="sha256:" + "f" * 64, pinned=True)], "y\n", 0, SWITCH + "tgos:0.1.6", [GOES], ["to go back to"]),   # that one is kept
+    ("hold", "desktop", [dep(V6, "tgos:stable", booted=True, digest=DIGEST), dep(V6, "tgos:stable", checksum="less", digest=DIGEST),
+                         dep(V5, "tgos:stable", digest="sha256:" + "e" * 64, pinned=True)], "y\n", 0, SWITCH + "tgos:0.1.6", [GOES], ["to go back to"]),
+    ("hold", "desktop", [dep(V7, "tgos:stable", digest="sha256:" + "e" * 64), dep(V6, "tgos:stable", booted=True, digest=DIGEST)], "y\n", 0, SWITCH + "tgos:0.1.6",
+     [GOES + named(V7, "tgos:stable")], ["to go back to"]),
     # the same image loaded again with a new origin (hold twice before the restart): nothing to ask
     ("hold", "desktop", [dep(V6, "tgos:0.1.6", staged=True), dep(V6, "tgos:stable", booted=True)], "", 0, SWITCH + "tgos:0.1.6", [], [ASKED]),
     # the running version already follows the address (HOLD-NOOP): bootc switch would change nothing, so the running one becomes the next start

@@ -1,0 +1,27 @@
+[Unit]
+Description=TGOS: keep an older version to go back to when the running one is loaded once more
+Documentation=file:///usr/share/doc/tgos/image-README.md
+# KI-181, D-157: `rpm-ostree install`, a kernel parameter or another local change loads the running version once more, and ostree
+# then removes the version before it when it writes the boot menu at the shutdown. This unit's ExecStop= runs right before that and
+# pins the older version if no other one would be left (/usr/libexec/tgos/tgos-keep-version says when, and when the pin goes again).
+#
+# After= on the two finalize units makes this unit STOP BEFORE them; why, and why there are no default dependencies, is said in
+# tgos-count-next-starts.service, which this one copies. ostree writes the pin into its own directory on /sysroot in a mount
+# namespace of the command's own. /var holds the note of the pin and the list of skipped versions.
+# "-": this never fails the unit or the shutdown.
+# Static unit: pulled in by /usr/lib/systemd/system/multi-user.target.wants/ (part of the immutable image).
+DefaultDependencies=no
+ConditionPathExists=/run/ostree-booted
+RequiresMountsFor=/sysroot /boot /var/lib/tgos
+After=local-fs.target systemd-journal-flush.service
+After=ostree-finalize-staged.service bootc-finalize-staged.service
+Before=basic.target final.target
+Conflicts=final.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/true
+ExecStop=-/usr/libexec/tgos/tgos-keep-version
+PrivateMounts=yes
+TimeoutStopSec=90
