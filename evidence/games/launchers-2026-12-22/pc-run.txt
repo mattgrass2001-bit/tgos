@@ -1,0 +1,42 @@
+tgos games on the development PC, 2026-12-22 (PHYSICAL, one PC). Read-only, as the normal user, from worktrees that were removed afterwards.
+System: TGOS 0.1.8 (45.20261207-tgos.0.1.8), started in Protected Gaming Mode. Steam was running; Epic's launcher and Lutris were not.
+Left out here: the names of the player's other games, account ids, the home directory (~).
+
+1. First version, c8fbf1a, compared with dev, 929c01c
+   exit code 0 for each command, nothing on stderr
+   new  games 0.183 s, again 0.156 s; games --find fortnite 0.156 s; games --json 0.160 s; peak memory 30 MB
+   old  0.145 s, 0.143 s, 0.149 s
+   read_library as the dashboard calls it: 0.016 s, 0.013 s; 18 Steam games, 1 other, programs epic-linux and lutris, 0 problems
+   new output, the lines about Fortnite:
+     Read: Steam; Epic Games Launcher for Linux; Lutris.
+     This start: Protected Gaming Mode.
+
+     Played on TGOS:
+       Fortnite, anti-cheat: Easy Anti-Cheat, BattlEye  [Epic Games Launcher for Linux]
+           A whole match in Protected Gaming Mode was recorded on one TGOS PC. [...]
+   old output: Fortnite is not named. The same 7 listed and 11 unlisted Steam games in both.
+   games --find fortnite, new line: "Installed on this PC: Epic Games Launcher for Linux."
+   ~/.local/share/lutris and ~/.local/share/com.epicgames.eglv2 (top level): names, types, sizes, times and inodes the same before and after.
+   Lutris's pga.db: 0 rows in the table games.
+   Checked against the disk: all 18 Steam games are reported and their folders exist; no launcher is counted as a game.
+
+2. After the review, 7446e46
+   exit code 0 for each command; games 0.149 s, 0.153 s; --find 0.151 s; --json 0.152 s
+   tgos.dashboard.sources.read_library_in_time(): 0.015 s, 18 Steam games, 1 other, 0 problems, no note
+   the same games with the same launchers as in 1; problems and unsure are empty
+   python3 -c "import tgos.dashboard.app" with GTK 4.24 and PyGObject 3.58.1: imports; no window was opened
+
+3. After the second look's fixes, 31cd8f2
+   exit code 0 for each command; games 0.151 s, --find 0.155 s, --json 0.151 s; the three outputs are the same as in 2
+   read_library_in_time(): 0.017 s, 18 Steam games, 1 other, 0 problems, no note
+   no output holds the user's name or a path below /home; Lutris's pga.db is still read without a problem
+   top level of both launchers' folders unchanged; no tgos-games-* folder left in /tmp
+   not exercised: the masking of names in paths below /run/media, userdata and drive_c/users, because this PC has none
+
+4. The two files of Epic's launcher for Linux (~/.local/share/com.epicgames.eglv2)
+   installations.jsonl, mode 0600, one JSON object per line. First line: version, writtenAt, entries. Then per change:
+     installationId (32 hexadecimal digits), complete, dir, platform ("Windows"), namespace ("fn"), itemId, artifactId ("Fortnite"), tags,
+     dependencyConfig, sidecar, launchCommand, launchExecutable, writtenAt; in some lines version, pendingVersion, pendingTags, componentSelection
+   cache/prod/account/<id>/library-cache.json: what the account owns, not what is installed. items: 4 records with recordType "APPLICATION", title
+     ("Fortnite"), relationshipId ("fn:<itemId>:Fortnite"), appId (namespaceId, itemId, appName), acquisitionDate, tags, productId, owned.
+     3 of the 4 records share the namespace fn, so that namespace does not tell which of them is Fortnite; the list has no namespace for it.

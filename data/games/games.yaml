@@ -29,9 +29,22 @@
 # `played_via_steam_appid` (optional): the Steam app through which a way of playing that has no Steam app of its own is started (FACEIT's
 # Counter-Strike 2 is started from Counter-Strike 2, app 730). `tgos games` and the dashboard read it (src/tgos/games.py), to name
 # that way next to the game; it is not the title's own app, and Valve's rating of that app does not cover it.
-# `launcher_ids` (optional): the title's names in other launchers, for the same readers: `epic` (the Epic Games Store's AppName, as in
-# legendary's installed.json and the Epic Games Launcher's *.item manifests; "Fortnite" per https://jayd.ml/games/2020/05/16/epic-games-store-steam-libraries.html)
-# and `riot` (the Riot Client's product, the folder name under C:\ProgramData\Riot Games\Metadata; names as in the crate game-scanner 1.1.1, src/riotgames/types.rs).
+# `launcher_ids` (optional): the title's ids in other launchers, always quoted lists, for the same readers (tgos.games.LAUNCHERS):
+#   epic            the Epic Games Store's AppName, as in legendary's installed.json, the Epic Games Launcher's *.item manifests and its Linux version's
+#                   installations.jsonl. Source: the CODENAME of the store `egs` in https://github.com/Open-Wine-Components/umu-database;
+#                   "Fortnite" per https://jayd.ml/games/2020/05/16/epic-games-store-steam-libraries.html and the file of a real PC.
+#   epic_namespace  Epic's namespace of the product, which its AppNames share; the Linux launcher and the *.item manifests name it. Source: Epic's own
+#                   list of namespaces and the names of their store pages, https://store-content.ak.epicgames.com/api/content/productmapping (read on 2026-12-22).
+#                   Any program in it counts as the title, a test version too. Left out for Grand Theft Auto V, whose old and Enhanced
+#                   editions share one.
+#   gog             GOG's product id (the store `gog` of umu-database).
+#   riot            the Riot Client's product, the folder name under C:\ProgramData\Riot Games\Metadata; as in the crate game-scanner 1.1.1, src/riotgames/types.rs.
+#   ubisoft         Ubisoft Connect's number under Ubisoft\Launcher\Installs in the registry. Source: a list that players keep,
+#                   https://github.com/Haoose/UPLAY_GAME_ID (read on 2026-12-22).
+# `other_names` (optional): other full names under which stores or players list the title, for a game whose launcher gives no id that the list knows. Such
+# a game is recognised by its whole name (D-200): the title or one of these, without regard to case, accents, spaces and signs. A title of
+# one word (Rust, Marathon, Squad) is recognised in a store's own list only, because other programs have such names too; a coined
+# word (VALORANT) can be repeated here, and then counts everywhere. Never a short name: those are `aliases`. One name belongs to one title.
 # A Valve rating is evidence about the anti-cheat's Linux path on Valve's hardware, never proof that a title works on TGOS.
 # `trust_signals` (optional): what a publisher or an anti-cheat's maker said about Secure Boot, a TPM or attestation for the title. Each entry:
 # kind (said_missing_on_linux: Linux cannot prove it, as they see it; required_on_windows: they require it of Windows PCs and the title has
@@ -61,6 +74,7 @@ games:
   # ------------------------------------------------------------------------------------------- Easy Anti-Cheat
   - id: fortnite
     title: "Fortnite"
+    other_names: ["Fortnite"]
     publisher: "Epic Games"
     anti_cheat: [easy-anti-cheat, battleye]
     launcher_ids: {epic: [Fortnite]}
@@ -161,6 +175,7 @@ games:
     aliases: ["DbD"]
     publisher: "Behaviour Interactive"
     anti_cheat: [easy-anti-cheat]
+    launcher_ids: {epic_namespace: ["611482b8586142cda48a0786eb8a127c"]}
     profile: proton-runtime
     status: platform_requirements_satisfied
     blocker: "Not run end-to-end by TGOS (commercial title with online service; not possible in the lab). Linux path: EAC enabled for Proton by the publisher; Valve rates it Verified on Steam Deck and Steam Machine, Playable on SteamOS (2026-12-21). In September 2026 the publisher tried Denuvo Anti-Cheat for two weeks on Steam and wrote 'Compatibility with Steam Deck and Proton has been tested and will continue to be supported'; the trial ended on 2026-09-15. GamingOnLinux's list (read 2026-12-21) says 'Works' and AreWeAntiCheatYet (entry of 2024-09-01) 'Supported'."
@@ -222,6 +237,7 @@ games:
     linux_path: "Proton + EAC runtime"
   - id: hunt-showdown-1896
     title: "Hunt: Showdown 1896"
+    other_names: ["Hunt: Showdown"]
     publisher: "Crytek"
     anti_cheat: [easy-anti-cheat]
     profile: proton-runtime
@@ -254,6 +270,7 @@ games:
     linux_path: "Proton + EAC runtime"
   - id: vrchat
     title: "VRChat"
+    other_names: ["VRChat"]
     publisher: "VRChat Inc."
     anti_cheat: [easy-anti-cheat]
     profile: proton-runtime
@@ -272,6 +289,7 @@ games:
     title: "SMITE 2"
     publisher: "Hi-Rez Studios / Titan Forge Games"
     anti_cheat: [easy-anti-cheat]
+    launcher_ids: {epic_namespace: ["16ed9f15b1b449ccb59cb610b13df5b8"]}
     profile: proton-runtime
     status: platform_requirements_satisfied
     blocker: "Not run end-to-end by TGOS. Linux path: announced with Steam Deck support; Valve rates it Verified on Steam Machine, Playable on Steam Deck and SteamOS (2026-12-21); the Steam page discloses Easy Anti-Cheat. GamingOnLinux's list (read 2026-12-21) says 'Works' and AreWeAntiCheatYet (entry of 2024-02-24) 'Supported'."
@@ -286,8 +304,10 @@ games:
     linux_path: "Proton + EAC runtime"
   - id: brawlhalla
     title: "Brawlhalla"
+    other_names: ["Brawlhalla"]
     publisher: "Ubisoft / Blue Mammoth Games"
     anti_cheat: [easy-anti-cheat]
+    launcher_ids: {epic_namespace: ["15e6680a0c164ee189fcc3eb10398fd6"]}
     profile: proton-runtime
     status: platform_requirements_satisfied
     blocker: "Not run end-to-end by TGOS. Linux path: EAC enabled for Proton; Valve rates it Verified on Steam Deck and Steam Machine, Playable on SteamOS (2026-12-21). AreWeAntiCheatYet (entry of 2024-01-19) says 'Supported'."
@@ -303,6 +323,7 @@ games:
     title: "FOR HONOR"
     publisher: "Ubisoft"
     anti_cheat: [easy-anti-cheat]
+    launcher_ids: {epic_namespace: [sundrop], ubisoft: ["569", "3458"]}
     profile: eac-linux-v2
     status: pending_publisher_authorization
     blocker: "The publisher withdrew Linux support: EAC under Proton was enabled from 2023, then Ubisoft blocked SteamOS/Linux from 2026-09-10, saying it 'cannot meaningfully deploy protection on this platform' (statement quoted by GamingOnLinux). Valve now rates it Unsupported (UnsupportedAntiCheat_Other). EAC v2 is the protected Linux path Ubisoft could adopt; that decision is Ubisoft's."
@@ -316,6 +337,7 @@ games:
     title: "Rocket League"
     publisher: "Psyonix (Epic Games)"
     anti_cheat: [easy-anti-cheat]
+    launcher_ids: {epic: [Sugar], epic_namespace: ["9773aa1aa54f4f7b80e44bef04986cea"]}
     profile: proton-runtime
     status: platform_requirements_satisfied
     blocker: "Not run end-to-end by TGOS. Linux path: Psyonix made Easy Anti-Cheat required for online play on PC on 2026-04-28 and wrote 'Steam Deck and Linux are also supported'; Valve rates it Verified on Steam Deck and Steam Machine, Playable on SteamOS (2026-12-21). No platform requirements are published for this path. GamingOnLinux's list (read 2026-12-21) says 'Works' and AreWeAntiCheatYet (entry of 2026-04-28) 'Supported'."
@@ -332,6 +354,7 @@ games:
     title: "ARC Raiders"
     publisher: "Embark Studios"
     anti_cheat: [denuvo-anti-cheat]
+    launcher_ids: {epic: ["20f01ab5e0fa4e798c6d58eeb8d86989"], epic_namespace: [b4bb52a95d0b43d9af543c6ec3c54e04]}
     profile: proton-runtime
     status: platform_requirements_satisfied
     blocker: "Not run end-to-end by TGOS. Linux path: the Windows game through Proton with Denuvo Anti-Cheat, which replaced Easy Anti-Cheat in 2026: in May Embark still named Easy Anti-Cheat, on 2026-06-30 it had 'completed our rollout of Denuvo Anti-Cheat to all players', and the Steam page now discloses Denuvo as kernel-level anti-cheat (the Windows component). Valve rates it Verified on Steam Machine, Playable on Steam Deck and SteamOS (2026-12-21); a copy of its report of 2026-10-01 still had Verified on Steam Deck (E-107). GamingOnLinux's list (read 2026-12-21) says 'Works', with Proton Experimental; the change of anti-cheat stopped the game for many Linux players in June 2026 until Valve updated Proton (GamingOnLinux, 2026-06-18). No statement by Embark about Linux was found."
@@ -367,6 +390,7 @@ games:
     title: "Squad"
     publisher: "Offworld Industries"
     anti_cheat: [easy-anti-cheat, vac]
+    launcher_ids: {epic_namespace: [squad]}
     profile: proton-runtime
     status: platform_requirements_satisfied
     blocker: "Not run end-to-end by TGOS. Linux path: EAC through Proton; Valve rates it Playable on Steam Deck, SteamOS and Steam Machine (2026-12-21). Offworld wrote on 2025-09-06: 'Squad doesn't have a native Linux build, but can be played through Proton'; 'EAC has Linux support, and we do our best to integrate the latest updates as needed', but 'we don't usually test on Linux clients', so an update can break it for a while. GamingOnLinux's list (read 2026-12-21) says 'Works' and AreWeAntiCheatYet (entry of 2024-08-14) 'Supported'."
@@ -397,8 +421,10 @@ games:
     linux_path: "Proton + EAC runtime"
   - id: the-division-2
     title: "Tom Clancy's The Division 2"
+    other_names: ["The Division 2"]
     publisher: "Ubisoft"
     anti_cheat: [easy-anti-cheat]
+    launcher_ids: {epic_namespace: [impala], ubisoft: ["4932"]}
     profile: proton-runtime
     status: platform_requirements_satisfied
     blocker: "Not run end-to-end by TGOS. Linux path: EAC through Proton; Valve rates it Playable on Steam Deck, SteamOS and Steam Machine (2026-12-21). Ubisoft's Steam update of 2023-01-18 'Fixed an issue that caused the game to be unable to boot on Steam Deck'; AreWeAntiCheatYet dates EAC's Proton support from it, but the update itself does not name EAC or Proton. Ubisoft withdrew another title's Linux path in 2026 (FOR HONOR, docs/requirements-matrix.md UBI-2), so this path can end without notice. GamingOnLinux's list (read 2026-12-21) says 'Works' and AreWeAntiCheatYet (entry of 2024-01-19) 'Supported'."
@@ -440,6 +466,7 @@ games:
     aliases: ["BF6"]
     publisher: "Electronic Arts"
     anti_cheat: [javelin]
+    launcher_ids: {epic_namespace: [a14a02aa3c8143729605eaf7c93d7501]}
     profile: null
     status: blocked_proprietary_os_dependency
     blocker: "EA Javelin Anticheat (kernel-level, Windows-only) with mandatory Windows Secure Boot and strict TPM 2.0 enforcement since 2026-08-28; EA lists 'Virtual Machines and Emulation' among the threats it blocks. No Linux path. Valve: Unsupported (SteamOSDoesNotSupport). EA's job listing for anti-cheat engineering says EA is 'exploring SteamOS' for Javelin (undated; reported 2026-12-07; evidence/sources/ea-javelin-steamos-2026-12-15.md); EA has published no Linux requirements."
@@ -464,6 +491,7 @@ games:
     aliases: ["EA FC 26", "FC26"]
     publisher: "Electronic Arts"
     anti_cheat: [javelin]
+    launcher_ids: {epic_namespace: ["1d4d85b1051e41ee8f1a099e99d59f3f"]}
     profile: null
     status: blocked_proprietary_os_dependency
     blocker: "The Steam page discloses 'EA Javelin Anticheat' as kernel-level anti-cheat; Javelin has no Linux version. Valve: Unsupported on SteamOS/Steam Deck (SteamOSDoesNotSupport). EA's job listing for anti-cheat engineering says EA is 'exploring SteamOS' for Javelin (undated; reported 2026-12-07; evidence/sources/ea-javelin-steamos-2026-12-15.md); EA has published no Linux requirements."
@@ -478,8 +506,10 @@ games:
   - id: rainbow-six-siege-x
     title: "Tom Clancy's Rainbow Six Siege X"
     aliases: ["R6", "R6S"]
+    other_names: ["Tom Clancy's Rainbow Six Siege", "Rainbow Six Siege", "Rainbow Six Siege X"]
     publisher: "Ubisoft"
     anti_cheat: [battleye]
+    launcher_ids: {epic_namespace: [carnation], ubisoft: ["635", "1842", "1843"]}
     profile: proton-runtime
     status: pending_publisher_authorization
     blocker: "BattlEye's Proton runtime exists, but Ubisoft has not requested the per-title configuration: Valve rates it Unsupported with token UnsupportedAntiCheatConfiguration. Ubisoft is also rolling out the 'R6 ShieldGuard Secure Platform', built around Secure Boot, for top-ranked play (2026-01-30); the playlist 'Legend Division', new with the season's middle update (Ubisoft's post of 2026-11-02), requires it together with Secure Boot, so a protected Linux path would additionally need a Linux-aware attestation that Ubisoft accepts."
@@ -510,6 +540,7 @@ games:
     aliases: ["D2"]
     publisher: "Bungie"
     anti_cheat: [battleye]
+    launcher_ids: {epic_namespace: ["428115def4ca4deea9d69c99c5a5a99e"]}
     profile: proton-runtime
     status: pending_publisher_authorization
     blocker: "Bungie does not support Steam Deck/Linux and has not enabled BattlEye's Proton runtime: Valve rates it Unsupported (UnsupportedAntiCheatConfiguration). The Steam page discloses BattlEye as kernel-level anti-cheat (the Windows driver)."
@@ -536,8 +567,10 @@ games:
   - id: gta-online
     title: "Grand Theft Auto V Enhanced (GTA Online)"
     aliases: ["GTA V", "GTA 5"]
+    other_names: ["Grand Theft Auto V Enhanced", "GTA V Enhanced"]
     publisher: "Rockstar Games"
     anti_cheat: [battleye]
+    launcher_ids: {epic: ["8769e24080ea413b8ebca3f1b8c50951"]}
     profile: proton-runtime
     status: pending_publisher_authorization
     blocker: "BattlEye was added to GTA Online in 2024 without the Proton configuration, so online play is unavailable on Linux/Steam Deck; Valve rates GTA V Enhanced Unsupported (UnsupportedAntiCheatConfiguration). Story mode is outside this matrix's scope (it is not anti-cheat protected)."
@@ -549,6 +582,7 @@ games:
     valve: {steamos: unsupported, deck: unsupported, token: UnsupportedAntiCheatConfiguration}
   - id: unturned
     title: "Unturned"
+    other_names: ["Unturned"]
     publisher: "Smartly Dressed Games"
     anti_cheat: [battleye, vac]
     profile: native-linux
@@ -650,6 +684,7 @@ games:
     linux_path: "native Linux client"
   - id: dayz
     title: "DayZ"
+    other_names: ["DayZ"]
     publisher: "Bohemia Interactive"
     anti_cheat: [battleye]
     profile: proton-runtime
@@ -739,9 +774,10 @@ games:
   # ------------------------------------------------------------------------------------------- Riot Vanguard
   - id: valorant
     title: "VALORANT"
+    other_names: ["VALORANT"]
     publisher: "Riot Games"
     anti_cheat: [vanguard]
-    launcher_ids: {riot: [valorant.live]}
+    launcher_ids: {epic_namespace: [cbd5b3d310a54b12bf3fe8c41994174f], riot: ["valorant.live"]}
     profile: null
     status: blocked_proprietary_os_dependency
     blocker: "Riot Vanguard is a Windows kernel driver loaded at boot; VALORANT requires TPM 2.0 + Secure Boot on Windows 11 and, from 2026-12-11, for Ascendant+ players on any Windows. Riot said in 2024 that Linux 'does not currently afford us sufficient ability to attest boot state or kernel modules'. Not on Steam."
@@ -770,7 +806,7 @@ games:
     aliases: ["LoL"]
     publisher: "Riot Games"
     anti_cheat: [vanguard]
-    launcher_ids: {riot: [league_of_legends.live]}
+    launcher_ids: {epic_namespace: ["24b9b5e323bc40eea252a10cdd3b2f10"], riot: ["league_of_legends.live"]}
     profile: null
     status: blocked_proprietary_os_dependency
     blocker: "Vanguard (Windows kernel driver) has been mandatory since 2024; Riot explicitly declined Linux, naming missing boot-state and kernel-module attestation as the reason (2024). Riot's 2026 'Vanguard On-Demand' mode additionally needs Windows 11 25H2's Runtime Driver Attestation Report, VBS and HVCI. Not on Steam."
@@ -845,6 +881,7 @@ games:
   # ------------------------------------------------------------------------------------------- other kernel-level anti-cheats
   - id: pubg-battlegrounds
     title: "PUBG: BATTLEGROUNDS"
+    other_names: ["PUBG"]
     publisher: "Krafton"
     anti_cheat: [kss]
     profile: null
@@ -884,6 +921,7 @@ games:
     valve: {steamos: unsupported, deck: unsupported, token: SteamOSDoesNotSupport}
   - id: maplestory
     title: "MapleStory"
+    other_names: ["MapleStory"]
     publisher: "Nexon"
     anti_cheat: [nexon-game-security]
     profile: proton-runtime
@@ -899,6 +937,7 @@ games:
     valve: {steamos: unsupported, deck: unsupported, token: SteamOSDoesNotSupport}
   - id: roblox
     title: "Roblox"
+    other_names: ["Roblox"]
     publisher: "Roblox Corporation"
     anti_cheat: [hyperion]
     profile: null
@@ -928,6 +967,7 @@ games:
     linux_path: "Proton + EAC runtime"
   - id: soulworker
     title: "SoulWorker"
+    other_names: ["SoulWorker"]
     publisher: "VALOFE / G.O.P"
     anti_cheat: [gameguard]
     profile: proton-runtime
@@ -974,6 +1014,7 @@ games:
     title: "Marvel Rivals"
     publisher: "NetEase Games"
     anti_cheat: [netease-game-security]
+    launcher_ids: {epic: ["575efd0b5dd54429b035ffc8fe2d36d0"]}
     profile: proton-runtime
     status: platform_requirements_satisfied
     blocker: "Not run end-to-end by TGOS. Linux path: Valve rates it Playable on Steam Deck, SteamOS and Steam Machine (2026-12-21); the Steam page discloses 'NetEase Game Security' (not labelled kernel-level). NetEase's patch notes of 2025-02-14 name TGOS's base: they fix that 'High-end computers running the Bazzite (Linux) system were mistakenly tapping into low-quality UI resources.' GamingOnLinux's list has an undated note that desktop Linux needs a launch option that says the PC is a Steam Deck; players named that option since January 2025 (Steam's forum). The same site's article of 2026-07-11 says that launch options can be removed since Valve's fix. We take the dated article; should the option be needed after all, the title belongs under D-150. TGOS does not recommend it. GamingOnLinux's list (read 2026-12-21) says 'Works' and AreWeAntiCheatYet (entry of 2025-02-02) 'Running'."
@@ -1025,6 +1066,7 @@ games:
   - id: overwatch
     title: "Overwatch"
     aliases: ["Overwatch 2", "OW2"]
+    other_names: ["Overwatch", "Overwatch 2"]
     publisher: "Blizzard Entertainment"
     anti_cheat: [blizzard-warden]
     profile: proton-runtime
@@ -1089,8 +1131,10 @@ games:
   - id: space-marine-2
     title: "Warhammer 40,000: Space Marine 2"
     aliases: ["SM2"]
+    other_names: ["Space Marine 2"]
     publisher: "Focus Entertainment / Saber Interactive"
     anti_cheat: [easy-anti-cheat]
+    launcher_ids: {epic_namespace: [f640a0c1648147fea7e81565b45a3003]}
     profile: proton-runtime
     status: platform_requirements_satisfied
     blocker: "Not run end-to-end by TGOS. Linux path: the Windows game through Proton with Easy Anti-Cheat's Linux module; Valve rates it Playable on Steam Deck, SteamOS and Steam Machine (2026-12-21). The anti-cheat's name is from GamingOnLinux's list and AreWeAntiCheatYet (the Steam page is age-gated and was not read). GamingOnLinux's list (read 2026-12-21) says 'Works' and AreWeAntiCheatYet (entry of 2024-10-05) 'Broken'. AreWeAntiCheatYet's entry is older than the publisher's hotfix 3.1 of 2024-10-08, which 'Fixed launch issue on Linux and Steam Deck'. GamingOnLinux notes that Proton Experimental crashes it and Proton 11.0-2 may be needed."
@@ -1105,6 +1149,7 @@ games:
     linux_path: "Proton + EAC runtime"
   - id: darktide
     title: "Warhammer 40,000: Darktide"
+    other_names: ["Darktide"]
     publisher: "Fatshark"
     anti_cheat: [easy-anti-cheat]
     profile: proton-runtime
@@ -1121,6 +1166,7 @@ games:
     title: "The Outlast Trials"
     publisher: "Red Barrels"
     anti_cheat: [easy-anti-cheat]
+    launcher_ids: {epic_namespace: ["6504cc61472e498796e0b4963a201438"]}
     profile: proton-runtime
     status: platform_requirements_satisfied
     blocker: "Not run end-to-end by TGOS. Linux path: the Windows game through Proton with Easy Anti-Cheat's Linux module; Valve rates it Verified on Steam Deck and Steam Machine, Playable on SteamOS (2026-12-21). The Steam page discloses Easy Anti-Cheat as kernel-level anti-cheat (the Windows component). GamingOnLinux's list (read 2026-12-21) says 'Works'."
@@ -1137,6 +1183,7 @@ games:
     aliases: ["KF3"]
     publisher: "Tripwire Interactive"
     anti_cheat: [easy-anti-cheat]
+    launcher_ids: {epic_namespace: ["312a1e4f0c8e479e97d92a587dd52a33"]}
     profile: proton-runtime
     status: platform_requirements_satisfied
     blocker: "Not run end-to-end by TGOS. Linux path: the Windows game through Proton with Easy Anti-Cheat's Linux module; Valve rates it Verified on Steam Machine, Playable on SteamOS, Unsupported on Steam Deck (the Deck for its graphics performance, not the anti-cheat) (2026-12-21). The Steam page discloses Easy Anti-Cheat as kernel-level anti-cheat (the Windows component). GamingOnLinux's list (read 2026-12-21) says 'Works' and AreWeAntiCheatYet (entry of 2024-10-28) 'Running' (marked there as speculative, from before the release)."
@@ -1153,6 +1200,7 @@ games:
     title: "Insurgency: Sandstorm"
     publisher: "Focus Entertainment / New World Interactive"
     anti_cheat: [easy-anti-cheat]
+    launcher_ids: {epic_namespace: ["94cec4802e954a6c9579e29e8b817f3a"]}
     profile: proton-runtime
     status: platform_requirements_satisfied
     blocker: "Not run end-to-end by TGOS. Linux path: the Windows game through Proton with Easy Anti-Cheat's Linux module; Valve rates it Playable on Steam Deck, SteamOS and Steam Machine (2026-12-21). The anti-cheat's name is from GamingOnLinux's list and AreWeAntiCheatYet (the Steam page is age-gated and was not read). GamingOnLinux's list (read 2026-12-21) says 'Works' and AreWeAntiCheatYet (entry of 2024-01-19) 'Supported'. In December 2021 the developer had written that it did 'not have that capacity' to support Linux with Easy Anti-Cheat; no newer statement about it was found."
@@ -1248,6 +1296,7 @@ games:
     title: "Predecessor"
     publisher: "Omeda Studios"
     anti_cheat: [easy-anti-cheat]
+    launcher_ids: {epic_namespace: ["85f0435aa88347d185dbcb147716609b"]}
     profile: proton-runtime
     status: platform_requirements_satisfied
     blocker: "Not run end-to-end by TGOS. Linux path: the Windows game through Proton with Easy Anti-Cheat's Linux module; Valve rates it Verified on Steam Machine, Playable on Steam Deck and SteamOS (2026-12-21). The anti-cheat's name is from GamingOnLinux's list (the Steam page discloses none). GamingOnLinux's list (read 2026-12-21) says 'Works' and AreWeAntiCheatYet (entry of 2024-01-19) 'Supported'."
@@ -1263,6 +1312,7 @@ games:
     title: "Chivalry 2"
     publisher: "Tripwire Presents / Torn Banner Studios"
     anti_cheat: [easy-anti-cheat]
+    launcher_ids: {epic_namespace: [bd46d4ce259349e5bd8b3ded20274737]}
     profile: proton-runtime
     status: platform_requirements_satisfied
     blocker: "Not run end-to-end by TGOS. Linux path: the Windows game through Proton with Easy Anti-Cheat's Linux module; Valve rates it Verified on Steam Machine, Playable on Steam Deck and SteamOS (2026-12-21). The anti-cheat's name is from GamingOnLinux's list and AreWeAntiCheatYet (the Steam page is age-gated and was not read). GamingOnLinux's list (read 2026-12-21) says 'Works' and AreWeAntiCheatYet (entry of 2024-01-19) 'Running'."
@@ -1454,6 +1504,7 @@ games:
     aliases: ["Mount and Blade 2", "Bannerlord 2"]
     publisher: "TaleWorlds Entertainment"
     anti_cheat: [battleye]
+    launcher_ids: {epic_namespace: [aeac94c7a11048758064b82f8f8d20ed], gog: ["1564781494"]}
     profile: proton-runtime
     status: platform_requirements_satisfied
     blocker: "Not run end-to-end by TGOS. Linux path: the Windows game through Proton with BattlEye's Proton runtime; Valve rates it Playable on Steam Deck, SteamOS and Steam Machine (2026-12-21). The anti-cheat's name is from GamingOnLinux's list and AreWeAntiCheatYet (the Steam page discloses none). GamingOnLinux's list (read 2026-12-21) says 'Works' and AreWeAntiCheatYet (entry of 2024-01-19) 'Supported'."
@@ -1484,6 +1535,7 @@ games:
     title: "Riders Republic"
     publisher: "Ubisoft"
     anti_cheat: [battleye]
+    launcher_ids: {epic_namespace: ["83d6990f16444655866b04be562bf589"], ubisoft: ["5480", "5487"]}
     profile: proton-runtime
     status: platform_requirements_satisfied
     blocker: "Not run end-to-end by TGOS. Linux path: the Windows game through Proton with BattlEye's Proton runtime; Valve rates it Verified on Steam Deck and Steam Machine, Playable on SteamOS (2026-12-21). The anti-cheat's name is from GamingOnLinux's list and AreWeAntiCheatYet (the Steam page discloses none). GamingOnLinux's list (read 2026-12-21) says 'Works' and AreWeAntiCheatYet (entry of 2024-01-19) 'Supported'. Ubisoft wrote on 2023-11-13 'you can now play the game on this platform' about Steam Deck, with the BattlEye Runtime installed. Ubisoft withdrew another title's Linux path in 2026 (FOR HONOR, docs/requirements-matrix.md UBI-2), so this path can end without notice."
@@ -1500,6 +1552,7 @@ games:
     title: "The Crew Motorfest"
     publisher: "Ubisoft"
     anti_cheat: [battleye]
+    launcher_ids: {epic: ["7305e8f554ba45ca8d90ffccab939f21"], epic_namespace: ["9533b9db84274b15886caa464445a975"], ubisoft: ["922"]}
     profile: proton-runtime
     status: platform_requirements_satisfied
     blocker: "Not run end-to-end by TGOS. Linux path: the Windows game through Proton with BattlEye's Proton runtime; Valve rates it Verified on Steam Deck and Steam Machine, Playable on SteamOS (2026-12-21). The anti-cheat's name is from GamingOnLinux's list and AreWeAntiCheatYet (the Steam page discloses none). GamingOnLinux's list (read 2026-12-21) says 'Works' and AreWeAntiCheatYet (entry of 2025-10-30) 'Supported'. GamingOnLinux notes that it needs Proton Experimental. Ubisoft withdrew another title's Linux path in 2026 (FOR HONOR, docs/requirements-matrix.md UBI-2), so this path can end without notice."
@@ -1515,6 +1568,7 @@ games:
     title: "Skull and Bones"
     publisher: "Ubisoft"
     anti_cheat: [battleye]
+    launcher_ids: {epic: [f9b5d1f1a85e4a63acd3a4471cafed29], epic_namespace: ["0c05e0889c3e42a4be1d81077d6e653a"], ubisoft: ["1713"]}
     profile: proton-runtime
     status: platform_requirements_satisfied
     blocker: "Not run end-to-end by TGOS. Linux path: the Windows game through Proton with BattlEye's Proton runtime; Valve rates it Verified on Steam Deck and Steam Machine, Playable on SteamOS (2026-12-21). The anti-cheat's name is from GamingOnLinux's list and AreWeAntiCheatYet (the Steam page is age-gated and was not read). GamingOnLinux's list (read 2026-12-21) says 'Works' and AreWeAntiCheatYet (entry of 2024-09-01) 'Running'. Ubisoft withdrew another title's Linux path in 2026 (FOR HONOR, docs/requirements-matrix.md UBI-2), so this path can end without notice."
@@ -1559,6 +1613,7 @@ games:
     linux_path: "native Linux client"
   - id: crossout-remastered
     title: "Crossout Remastered"
+    other_names: ["Crossout"]
     publisher: "Gaijin Network / Targem Games"
     anti_cheat: [battleye]
     profile: proton-runtime
@@ -1617,6 +1672,7 @@ games:
     aliases: ["ZZZ"]
     publisher: "HoYoverse (COGNOSPHERE)"
     anti_cheat: [hoyokprotect]
+    launcher_ids: {epic: ["525aa0efd70f4399b9f64bcd2a5b38c7"]}
     profile: proton-runtime
     status: platform_requirements_satisfied
     blocker: "Not run end-to-end by TGOS. Linux path: the Windows game through Proton with HoYoverse's own anti-cheat; Valve rates it Playable on Steam Deck, SteamOS and Steam Machine (2026-12-21). The Steam page discloses HoYoKProtect as kernel-level anti-cheat (the Windows component). GamingOnLinux's list (read 2026-12-21) says 'Works' and AreWeAntiCheatYet (entry of 2024-07-31) 'Running'. GamingOnLinux started it on Fedora with Valve's Proton 11 on 2026-06-17. No statement by the publisher about Linux was found."
@@ -1648,6 +1704,7 @@ games:
     linux_path: "Proton"
   - id: efootball
     title: "eFootball"
+    other_names: ["eFootball"]
     publisher: "KONAMI"
     anti_cheat: [denuvo-anti-cheat]
     profile: proton-runtime
@@ -1774,6 +1831,7 @@ games:
     valve: {steamos: unsupported, deck: unsupported, token: SteamOSDoesNotSupport}
   - id: stalzone
     title: "STALZONE"
+    other_names: ["STALZONE"]
     publisher: "EXBO"
     anti_cheat: [exens, easy-anti-cheat]
     profile: proton-runtime
@@ -1791,6 +1849,7 @@ games:
     title: "The Crew 2"
     publisher: "Ubisoft"
     anti_cheat: [battleye]
+    launcher_ids: {epic_namespace: ["599d248ca46b45a8b40a3b4e484712cb"], ubisoft: ["665", "2855", "5037"]}
     profile: proton-runtime
     status: pending_publisher_authorization
     blocker: "BattlEye's Proton runtime exists, and Ubisoft uses it for The Crew Motorfest, but not for this title. Valve rates it Unsupported on Steam Deck, SteamOS and Steam Machine (2026-12-21, token UnsupportedAntiCheatConfiguration). The anti-cheat's name is from GamingOnLinux's list and AreWeAntiCheatYet (the Steam page discloses none). GamingOnLinux's list (read 2026-12-21) says 'Broken' and AreWeAntiCheatYet (entry of 2024-10-13) 'Broken'."
@@ -1880,6 +1939,7 @@ games:
     aliases: ["WuWa"]
     publisher: "KURO GAMES"
     anti_cheat: [ace]
+    launcher_ids: {epic: [a5faf668dbaf499c8dc2917bf1c346e5]}
     profile: proton-runtime
     status: pending_publisher_authorization
     blocker: "Only Valve's SteamOS gets in: on other Linux systems it started only with a setting that names the system SteamOS (GamingOnLinux, 2025-07-15), and in November 2026 players still used a Proton build that sets it for the game's launcher. So GamingOnLinux's list (read 2026-12-21) says 'Works' and AreWeAntiCheatYet (entry of 2025-07-04) 'Running', but not as Valve ships it. Valve rates it Playable on Steam Deck, SteamOS and Steam Machine (2026-12-21). The Steam page discloses Anti-Cheat Expert (ACE) as kernel-level anti-cheat. TGOS is not SteamOS and does not say it is, so only the publisher can open the title for TGOS (D-150)."
@@ -1900,6 +1960,7 @@ games:
     valve: {steamos: playable, deck: playable}
   - id: neverness-to-everness
     title: "NTE: Neverness to Everness"
+    other_names: ["Neverness to Everness"]
     publisher: "Perfect World Games / Hotta Studio"
     anti_cheat: [ace]
     profile: proton-runtime
@@ -1938,6 +1999,7 @@ games:
     valve: {steamos: unsupported, deck: unsupported, token: UnsupportedAntiCheat_Other}
   - id: madden-nfl-27
     title: "EA SPORTS Madden NFL 27"
+    other_names: ["Madden NFL 27"]
     publisher: "Electronic Arts"
     anti_cheat: [javelin]
     profile: null
@@ -1953,6 +2015,7 @@ games:
     valve: {steamos: unsupported, deck: unsupported, token: SteamOSDoesNotSupport}
   - id: ea-college-football-27
     title: "EA SPORTS College Football 27"
+    other_names: ["College Football 27"]
     publisher: "Electronic Arts"
     anti_cheat: [javelin]
     profile: null
@@ -2004,6 +2067,7 @@ games:
     aliases: ["BF2042"]
     publisher: "Electronic Arts / DICE"
     anti_cheat: [javelin]
+    launcher_ids: {epic_namespace: ["52f57f57120c440fad9bfa0e6c279317"]}
     profile: null
     status: blocked_proprietary_os_dependency
     blocker: "EA names it as the first title of its Javelin anti-cheat's Secure Boot requirement (2026-09-10; the Steam page is age-gated and was not read). Valve rates it Unsupported on Steam Deck, SteamOS and Steam Machine (2026-12-21, token UnsupportedAntiCheatConfiguration): Valve's token means that the anti-cheat was not set up for Proton. Javelin has no Linux version; EA's job listing for anti-cheat engineering says EA is 'exploring SteamOS' for it (undated; reported 2026-12-07; evidence/sources/ea-javelin-steamos-2026-12-15.md). GamingOnLinux's list (read 2026-12-21) says 'Broken' and AreWeAntiCheatYet (entry of 2024-11-04) 'Denied'."
@@ -2083,6 +2147,7 @@ games:
     aliases: ["TFT"]
     publisher: "Riot Games"
     anti_cheat: [vanguard]
+    launcher_ids: {epic_namespace: [ada73cc2d68a46a18f529ebb87328dee]}
     profile: null
     status: blocked_proprietary_os_dependency
     blocker: "On a PC it is played in the League of Legends client, and Riot says it needs Vanguard there too: 'Vanguard works in tandem with the League Client, so it will need to be running for Teamfight Tactics PC as well.' Vanguard is a Windows kernel driver. Riot names TGOS's base: 'Teamfight Tactics is currently not supported in other operating systems, like Linux, SteamOS, Bazzite OS, etc.' (undated support page, read 2026-12-22). Not on Steam. GamingOnLinux's list (read 2026-12-21) says 'Broken' and AreWeAntiCheatYet (entry of 2024-02-23) 'Denied'."
@@ -2095,6 +2160,7 @@ games:
   # ------------------------------------------------------------------------------------------- contradictory or missing evidence (added 2026-12-22, E-300)
   - id: vermintide-2
     title: "Warhammer: Vermintide 2"
+    other_names: ["Vermintide 2"]
     publisher: "Fatshark"
     anti_cheat: [easy-anti-cheat]
     profile: proton-runtime
@@ -2110,6 +2176,7 @@ games:
     valve: {steamos: unsupported, deck: unsupported, token: UnsupportedAntiCheatConfiguration}
   - id: strinova
     title: "Strinova"
+    other_names: ["Strinova"]
     publisher: "iDreamSky"
     anti_cheat: [ace]
     profile: null
@@ -2127,6 +2194,7 @@ games:
     title: "Once Human"
     publisher: "NetEase Games / Starry Studio"
     anti_cheat: [netease-game-security]
+    launcher_ids: {epic: ["8c28826b510b40d0bd967b6fa011917e"]}
     profile: null
     status: not_tested
     blocker: "Contradictory evidence: Valve rates it Unsupported on Steam Deck, SteamOS and Steam Machine (2026-12-21, token SteamOSDoesNotSupport), a token that names no anti-cheat reason, while GamingOnLinux's list (read 2026-12-21) says 'Works' and AreWeAntiCheatYet (entry of 2024-09-22) 'Running'. The anti-cheat's name (NEAC Protect, NetEase's) is from AreWeAntiCheatYet; the Steam page discloses none. No statement by the publisher was found; TGOS makes no claim."
@@ -2139,6 +2207,7 @@ games:
     valve: {steamos: unsupported, deck: unsupported, token: SteamOSDoesNotSupport}
   - id: fragpunk
     title: "FragPunk"
+    other_names: ["FragPunk"]
     publisher: "NetEase Games / Bad Guitar Studio"
     anti_cheat: [netease-game-security]
     profile: null
@@ -2168,8 +2237,10 @@ games:
     valve: {steamos: playable, deck: unsupported}
   - id: iracing
     title: "iRacing"
+    other_names: ["iRacing"]
     publisher: "iRacing.com Motorsport Simulations"
     anti_cheat: [easy-anti-cheat]
+    launcher_ids: {epic_namespace: ["1d3e38b5e921433caffbbef89e265517"]}
     profile: null
     status: not_tested
     blocker: "Only trackers say how it does on Linux: GamingOnLinux's list (read 2026-12-21) says 'Broken' and AreWeAntiCheatYet (entry of 2024-09-29) 'Broken'. The publisher's release notes on Steam name Epic's anti-cheat (last on 2025-05-07) and say nothing about Linux; the Steam page discloses no anti-cheat, and Valve has no rating for it (2026-12-21). TGOS makes no claim (D-151)."
@@ -2185,6 +2256,7 @@ games:
     title: "Genshin Impact"
     publisher: "HoYoverse (COGNOSPHERE)"
     anti_cheat: [hoyokprotect]
+    launcher_ids: {epic: ["41869934302e4b8cafac2d3c0e7c293d"], epic_namespace: ["879b0d8776ab46a59a129983ba78f0ce"]}
     profile: null
     status: not_tested
     blocker: "Only trackers speak for it: GamingOnLinux's list (read 2026-12-21) says 'Works' and AreWeAntiCheatYet (entry of 2024-09-02) 'Running'; GamingOnLinux adds that 'The developer has never expressed support, but it has worked for a long time.' It is not on Steam, so there is no Valve rating, and no statement by the publisher was found; TGOS makes no claim."
