@@ -58,7 +58,7 @@ boot chain (§2).
 
 The base is pinned by digest:
 `ghcr.io/ublue-os/bazzite@sha256:c26449834016a830bd5531fdb96b100d709752b180012d941569bf778593a27f` (Bazzite
-45.20261207; 0.1.7 used `sha256:b0c3d992…`, 45.20261125). On `dev` (unreleased) the image build makes TGOS's own initramfs
+45.20261207; 0.1.7 used `sha256:b0c3d992…`, 45.20261125). Since 0.1.9 the image build makes TGOS's own initramfs
 (D-115) and leaves it out of the comparison that follows; kernel, modules, shim and GRUB stay the base's. The image build
 hashes every file of the boot payload (kernel, initramfs, modules, EFI binaries) before
 and after TGOS's changes and fails if anything differs ([0.1.7 build
@@ -72,7 +72,7 @@ A system installed from the ISO of 0.1.6 or 0.1.7 is set to take its updates fro
 - **Rule and keys.** The image ships one signature rule in `/etc/containers/policy.json` for the whole namespace
   `ghcr.io/mattgrass2001-bit`, with two public keys, a main key and a spare
   ([rule on an installed system](../evidence/M5/0.1.7/iso/tgos-iso-install.txt)). A service puts the rule back at every
-  start, and on `dev` (unreleased, UNIT only) also the two key files. These are TGOS's own keys, for update images only. They are not in the boot chain, which is unchanged.
+  start, and since 0.1.9 (UNIT only) also the two key files. These are TGOS's own keys, for update images only. They are not in the boot chain, which is unchanged.
 - **What gets signed.** The workflow on GitHub builds both images of a version again and signs them only if their
   digests equal those that the lab recorded after its release run had passed every step
   ([release/tested-images.json](../release/tested-images.json)). GitHub's builds of the 0.1.6 and 0.1.7 sources had
@@ -158,7 +158,7 @@ below is decided from **TPM-bound evidence**: the EK certificate and credential 
 log that replays to it. What the attesting machine reports about its running state can add a failure and is never
 enough for a pass. Rows 5 and 8 prove the measured *request* only: the state of the IOMMU hardware and the kernel
 option `CONFIG_BPF_LSM` are not measured, and both checks say so in their result (basis
-`measured+attester-reported`; threat-model R14). On `dev` (0.1.9, unreleased) TGOS's initrd also measures the states
+`measured+attester-reported`; threat-model R14). Since 0.1.9 TGOS's initrd also measures the states
 into PCR 11 and K-13 shows them, not counted (D-180, E-377, UNIT; no start has measured it yet).
 
 | # | Requirement | TGOS mechanism | Where it is measured | Check | Lab result (virtual) |
@@ -174,14 +174,14 @@ into PCR 11 and K-13 shows them, not counted (D-180, E-377, UNIT; no start has m
 | FAQ | Every MOK well-known; custom keys in db | MOK hygiene check at every boot (`tgos-mok-check`); SB-3 binds the uploaded `MokListRT` to PCR 14 | PCR 14 | SB-3 | PASS |
 
 The verdict `eac_linux_v2_platform_requirements` is stricter than this table. It counts the twelve checks above (IO-2
-is informational) and two more (on `dev` three):
+is informational) and two more (since 0.1.9 three):
 - **K-6:** the measured command line carries no parameter known to weaken the platform or to take over the boot, such
   as `init=`, a kernel debugger, `mitigations=off` or `microcode.amd_sha_check=off`. K-6 is a reject list: a word TGOS
   has not reviewed passes (§6, finding 9).
 - **PM-2**, on TGOS protected boots only: Protected Gaming Mode's runtime enforcement is in force. A remote verifier has
   only the attester's word for it. PM-2 can add a failure; it never proves enforcement. An attester that reports
   nothing about it gets `n/a`, which does not fail.
-- **K-10**, on `dev` (unreleased) and on TGOS protected boots only: the kernel and the initrd are those of a published
+- **K-10**, since 0.1.9 and on TGOS protected boots only: the kernel and the initrd are those of a published
   TGOS release (D-106).
 
 Any other missing or unknown result in a counted check means `not_met`.
@@ -232,10 +232,10 @@ TGOS includes an attester and a development verifier, both with source in this r
 - the full TCG event log and IMA's runtime measurement list;
 - the raw `MokListRT`, `MokListXRT`, `MokListTrustedRT` and `SbatLevelRT` variables;
 - facts about the running system, which the result labels as attester-reported;
-- on `dev`, the PCR 11 records of systemd's measurement log (D-121).
+- since 0.1.9, the PCR 11 records of systemd's measurement log (D-121).
 
 Results are Ed25519-signed, carry `expires_at`, and are authenticated against a pinned verifier key. The verifier is a
-development tool, not a production service: it keeps every appraised evidence body on disk (on `dev` within a size
+development tool, not a production service: it keeps every appraised evidence body on disk (since 0.1.9 within a size
 limit, 1 GiB by default, removing the oldest; D-108), has no CPU limit per
 client address, and two client addresses together can occupy all its connections (threat-model §4.5).
 
@@ -251,16 +251,16 @@ from the TPM to the verdict, not a judgement by a separate machine (§9). TGOS w
 
 - **Which kernel and initrd ran.** Their digests are in the log but are compared with no reference value. An older
   kernel that a well-known key signed is accepted, with its known vulnerabilities, and so is a changed initrd
-  (threat-model R10). On `dev`, K-10 compares both with the published releases' on TGOS protected boots (UNIT on VIRTUAL
+  (threat-model R10). Since 0.1.9, K-10 compares both with the published releases' on TGOS protected boots (UNIT on VIRTUAL
   vectors, E-211); an older release's files still pass.
 - **Which operating system image ran.** `ostree=` and the verity parameters that select a deployment are not judged, and
-  `/usr` and `/etc` are not measured. On `dev`, K-11 reads from PCR 11 which deployment the initrd mounted; it is shown,
-  not counted, and no release measures it yet (D-121).
+  `/usr` and `/etc` are not measured. Since 0.1.9, K-11 reads from PCR 11 which deployment the initrd mounted; it is shown,
+  not counted, and no release's deployment is listed yet (D-121).
 - **Which kernel modules were loaded after boot.** IMA records each module file in PCR 10; 0.1.8's verifier does not judge
-  those entries. On `dev`, K-12 compares them with the modules the release published (`data/reference/kernel-modules.json`);
+  those entries. Since 0.1.9, K-12 compares them with the modules the release published (`data/reference/kernel-modules.json`);
   it is shown, not counted (D-133, E-374, UNIT on VIRTUAL vectors). A release can withdraw one of its modules with a known
   flaw; K-12 then names it, with the reason, where a start read it (D-134, E-376; one is withdrawn, `tls.ko` of kernel 7.3.6, D-220). A module loaded
-  from memory (`init_module`) is recorded only with `ima_policy=critical_data`, which `dev`'s protected entry carries since
+  from memory (`init_module`) is recorded only with `ima_policy=critical_data`, which the protected entry of 0.1.9 carries since
   E-375; a lab VM has started with it once (VIRTUAL: K-12 passed, also after such a load), a PC has not. With it the IMA list also names each device-mapper mapping (for example an encrypted volume) by name and UUID (threat model §4.7).
 - **The IOMMU's actual state, and kernel build options** (§6, findings 10 and 11).
 - **Runtime enforcement.** A root user who masks a TGOS unit in `/etc` and then changes the attester can report that all
@@ -365,7 +365,7 @@ TGOS still accepts is in §5.1. The details are in [DEVELOPMENT.md](../DEVELOPME
 10. **IOMMU evidence is a request.**
     - No TPM measurement records that DMA remapping is active. The command line proves what the kernel was asked to
       do. IOMMU groups, domain types and the presence of a DMAR or IVRS table are reported by the attester.
-    - On `dev` (0.1.9, unreleased) TGOS's initrd measures the IOMMUs, each IOMMU group's type and the PCI devices
+    - Since 0.1.9 TGOS's initrd measures the IOMMUs, each IOMMU group's type and the PCI devices
       without a group into PCR 11, after the check that no process holds `CAP_SYS_RAWIO`, and K-13 shows them, not
       counted (D-180, E-377, UNIT). It says nothing about a device that appears later. A lab VM has measured it once (VIRTUAL), a PC has not.
     - Firmware that follows Microsoft's Kernel DMA Protection requirement logs `DMA Protection Disabled` in PCR 7, and
@@ -469,7 +469,7 @@ TGOS still accepts is in §5.1. The details are in [DEVELOPMENT.md](../DEVELOPME
 - **Honest boots can fail.** A GRUB build that is not listed yet fails MB-2 and K-1. So can one boot after the firmware
   lost its boot entries, when shim's fallback program recreates them (from the source, not tested). Troubleshooting or
   performance parameters such as `mitigations=off`, `memmap=` or `iommu=pt` fail on purpose, and `tgos status` names
-  the word to remove. On `dev`, K-10 also fails on purpose for an initramfs built on the PC, or a `root=` that is not
+  the word to remove. Since 0.1.9, K-10 also fails on purpose for an initramfs built on the PC, or a `root=` that is not
   `UUID=` or `LABEL=`.
 - **Updates.** A real update from GitHub's registry, from 0.1.5 to 0.1.6, passed in a lab VM. Then an installed 0.1.6
   found 0.1.7 by itself with its daily update service, and on 0.1.7 the helper loaded the NVIDIA image from GitHub,
@@ -487,7 +487,7 @@ TGOS still accepts is in §5.1. The details are in [DEVELOPMENT.md](../DEVELOPME
     key.
   - Only a failed start-up health check, or a kernel that GRUB cannot start after an update, triggers the automatic way
     back; after a kernel that GRUB cannot start, the daily update loads the same version again. A new version whose first
-    start hangs, and a black screen on a running system, do not trigger it (KI-10). On `dev` a first start that hangs is
+    start hangs, and a black screen on a running system, do not trigger it (KI-10). Since 0.1.9 a first start that hangs is
     counted too (E-224, D-112, UNIT; seen in a lab VM, E-204, VIRTUAL), and so are any version's later starts that stop
     before that check (D-135, UNIT; seen in a lab VM, E-273 and again with D-176, VIRTUAL; [UNTESTED] on a PC).
   - When the project gives all PCs an older version back, a PC with local rpm-ostree changes gets it only within the
