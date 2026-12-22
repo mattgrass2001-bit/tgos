@@ -8,22 +8,22 @@ repeat them. Delete it when 0.1.9 is released.
 
 - **Code:** `dev` at or after `44da939` holds what 0.1.9 has so far. It includes GRUB 2.12-84 on the GRUB list and the shown check
   SB-5 (E-381, `87e7b650`), tracefs on protected starts (KI-228, `672b188`), one attestation key per verifier (D-182, `ca72ef4`) and
-  the desktop's share of graphics memory (KI-245, `4d19dd0`). PR 228 (KI-250, KI-251, `a9a7836`) and PR 243 (KI-230,
-  `fec1ff47`) are in too. Still open: PR 200 (D-135's documents).
+  the desktop's share of graphics memory (KI-245, `4d19dd0`). PR 228 (KI-250, KI-251, `a9a7836`), PR 243 (KI-230,
+  `fec1ff47`) and PR 245 (KI-252, KI-253, `565a0e2`) are in too. Still open: PR 200 (D-135's documents).
 - **`main`:** it has no commit that `dev` lacks since PR 232 merged it in, so the release can bring `main` forward to the tagged
   commit.
 - **Version:** `dev` still says 0.1.8 (`src/tgos/__init__.py`, `image/Containerfile`). `data/reference/boot-files.json` has no
   0.1.9 entry yet.
-- **Lab:** the batch of 2026-12-22 ran on the development PC until 12:00 UTC. Cases A, C and E have records on `dev`. The others
-  (B, D, F to I, the edge cases) have their records on the lab's `wip/` branches; their records PRs follow. The release run is
-  planned for the next lab window after that.
+- **Lab:** the batch of 2026-12-22 ran on the development PC and stopped at 11:28 UTC. Cases A to I have their records on `dev`,
+  in a VM (VIRTUAL). The edge cases of the 1.0 list run on GitHub's machines now (`lab/github/`), not on the PC. The release run
+  is planned for the next lab window.
 - **Release notes:** draft in [release/notes-0.1.9.md](release/notes-0.1.9.md). Its placeholders are in capitals with dashes.
 
 ## Steps, in order
 
 1. **Choose the commit** of `dev` and push it as `release/0.1.9-candidate` ([D-065](docs/decisions.md#d-065),
-   [what starts what](docs/build-and-test.md#what-starts-what)). The build must be at or after `fec1ff47`, which has PR 228 (`a9a7836`) and PR 243
-   (`fec1ff47`, KI-230).
+   [what starts what](docs/build-and-test.md#what-starts-what)). The build must be at or after `565a0e2`, which has PR 228 (`a9a7836`), PR 243
+   (`fec1ff47`, KI-230) and PR 245 (`565a0e2`, KI-252, KI-253).
 2. **Raise the version** to 0.1.9 ([the image and the ISOs](docs/build-and-test.md#the-image-and-the-isos), item 1).
 3. **Add the TPM makers' revocation lists** again ([before the run](docs/build-and-test.md#before-the-run)).
 4. **List 0.1.9's boot files and kernel modules** before the release build: build both images once, mount them, `add --root`,
@@ -62,6 +62,10 @@ repeat them. Delete it when 0.1.9 is released.
    8. KI-232 (the 1.0 edge-case thread's, VIRTUAL, cause unknown): if a start waits about 90 s with "Job
       dev-zram0.device/start running", keep that start's whole journal (`journalctl -b -o short-monotonic`) and send it to that
       thread. It was seen once in several hundred starts, at a new version's first start; 0.1.8's lab saw a similar wait (KI-23).
+   9. KI-252's link ([D-212](docs/decisions.md#d-212)): on the installed VM, `ls -l /etc/motd.d/boot-status` shows a link to
+      `/run/motd.d/boot-status`, and that file holds greenboot's line of this start. `sudo ausearch -m avc -ts boot -i` and
+      `sudo journalctl -b -k --grep "avc:  denied"`, both kept whole, show no denial that names `motd` or `boot-status`
+      **[UNTESTED]** with SELinux. The results go to the recovery thread (the owner's update and recovery edge cases).
 7. **Records:** experiment row E-286 (the release thread's block), `evidence/M5/0.1.9/`, [docs/status.md](docs/status.md), and
    the notes' placeholders.
 8. **Publishing** ([publishing a version](docs/build-and-test.md#publishing-a-version)):
@@ -83,7 +87,5 @@ repeat them. Delete it when 0.1.9 is released.
   evidence still holds the UUIDs, and no real firmware log was tried.
 - K-11 and K-13: the notes say "shown and not counted" and nothing more until step 6.7's first judged start.
 - KI-229 (full disk): keep UNIT unless step 6.6 holds; its result may raise the login screen's part to VIRTUAL.
-- KI-192's VIRTUAL level leaves out SELinux: whether it denied anything after GRUB's fallback was not recorded
-  ([records](evidence/fixes/keep-version/vm/README.md)).
 - Raise a level only from the release run's own record. The build record that the notes link, `evidence/M4/0.1.9/iso/artifacts.txt`,
   must be on `main` before the page is published.

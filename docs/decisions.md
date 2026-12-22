@@ -4873,7 +4873,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 
 **The dashboard's page Updates shows what updates do on this PC and goes back to the version before with a button**
 
-- **Status:** accepted. UNIT (E-310); the window was opened with real GTK and stand-ins for rpm-ostree and pkexec.
+- **Status:** accepted. UNIT (E-310); the window was opened with real GTK and stand-ins for rpm-ostree and pkexec. VIRTUAL: in a lab VM
+  ([records](../evidence/fixes/updates-page/vm/README.md)).
 - **Context:** going back from a bad update is one command since [D-085](#d-085), but it needs a terminal and somebody who knows
   the command. The dashboard showed nothing about updates ([D-110](#d-110), alternative 2).
 - **Decision:**
@@ -4900,7 +4901,9 @@ Open decisions that only the project's owner can take are not recorded here unti
   - After going back, a newer version that the daily update loads before the restart takes the place of the version gone back to
     ([KI-180](known-issues.md)). The page and the question say so. *Later: [D-157](#d-157) keeps that version on the PC too, and the texts say that.*
   - The page's help link names `main`, where the help page is only from the release on that brings it.
-  - UNIT only. A real rpm-ostree, polkit's window and the page on the image's GTK are **[UNTESTED]**.
+  - In a lab VM (VIRTUAL): the page drawn by the image's GTK 4.24.2 and libadwaita 1.10.0, polkit's text in pkexec's text agent, and
+    `back-now` as root, which left the same state as `ujust tgos-updates back`. polkit's graphical window, a click on the button and
+    anything on a PC are **[UNTESTED]**.
 - **Evidence:** E-310; `src/tgos/dashboard/updates.py`, `src/tgos/dashboard/app.py`,
   `image/files/usr/libexec/tgos/tgos-failed-updates`, `image/files/usr/share/polkit-1/actions/org.tgos.updates.policy`,
   `tests/test_dashboard_updates.py`, `tests/test_dashboard_window.py`, [record](../evidence/fixes/updates-page/README.md).
@@ -4909,7 +4912,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 
 **The first healthy start of a newer TGOS version is told in a login notice, and every update notice opens the page Updates**
 
-- **Status:** accepted. UNIT (E-311). Amends [D-110](#d-110).
+- **Status:** accepted. UNIT (E-311); VIRTUAL: a real first start after an update in a lab VM
+  ([records](../evidence/fixes/updates-page/vm/README.md)). Amends [D-110](#d-110).
 - **Context:** the daily update loads a version in the background, and the next restart starts it without a word. A player whose
   game then stops working does not know that anything changed, nor that the version before is still on the PC.
 - **Decision:**
@@ -4931,7 +4935,8 @@ Open decisions that only the project's owner can take are not recorded here unti
     autostart does not run there, D-110), it is not told. The page always shows the running version.
   - Developer builds of one version have one number and are not told. Nor is a change from stock Bazzite.
   - A full or read-only `/var`: the update is told at the first start that can note it.
-  - UNIT only. KDE Plasma's notice and a real first start after an update are **[UNTESTED]**.
+  - A real first start after an update (0.1.8 to a lab-only 0.1.9) wrote the note `updated` with both versions, and the next start
+    `none` (VIRTUAL). KDE Plasma's notice is **[UNTESTED]**.
 - **Evidence:** E-311; `image/files/usr/libexec/tgos/tgos-failed-updates` (`updated_from`), `src/tgos/dashboard/notice.py`,
   `tests/test_failed_updates.py`, `tests/test_login_notice.py`, [record](../evidence/fixes/updates-page/README.md).
 
@@ -4978,7 +4983,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 **After GRUB's fallback TGOS itself makes the running version the boot menu's first entry**
 
 - **Status:** accepted. UNIT (E-315); the order was changed by the real ostree 2026.4. VIRTUAL: after GRUB's fallback in a lab VM the
-  version that works was the first entry and started again ([records](../evidence/fixes/keep-version/vm/README.md), step 3).
+  version that works was the first entry and started again ([records](../evidence/fixes/keep-version/vm/README.md), step 3), and in a
+  second run of that step SELinux, enforcing, recorded no denial of it ([records](../evidence/fixes/keep-version/vm/run-selinux/README.md)).
 - **Context:** when a version does not start four times, GRUB starts the second entry, and greenboot is to make that the default
   ([D-112](#d-112)). It runs `bootc rollback` or `rpm-ostree rollback`. bootc refuses if the failed version has local changes, so that version
   stays first ([KI-192](known-issues.md)). rpm-ostree puts the entry after the running one first: right with two entries, an even older
@@ -5000,8 +5006,9 @@ Open decisions that only the project's owner can take are not recorded here unti
   - A choice in the boot menu at the first start after an update becomes the default also on a PC with extra packages, as it did without them
     (greenboot cannot tell it from a fallback).
   - The next start after the fallback is the version that works, also if greenboot's own step failed.
-  - SELinux may see `ostree` started from greenboot's service for the first time. In the lab VM the order was changed, but its denials were
-    not recorded: **[UNTESTED]** whether SELinux denied anything ([records](../evidence/fixes/keep-version/vm/README.md), "What this does not show").
+  - SELinux may see `ostree` started from greenboot's service for the first time. In a lab VM, under Enforcing, the order was changed,
+    auditd's log had no AVC record from the start on, and none of the journal's 19 denials named `ostree`
+    ([records](../evidence/fixes/keep-version/vm/run-selinux/README.md); VIRTUAL). What those 19 were was not kept. On a PC **[UNTESTED]**.
 - **Evidence:** E-315; `image/files/usr/libexec/tgos/tgos-failed-updates` (`put_first`, `not_started`, `record`, `plan`), `tests/test_failed_updates.py`,
   [record](../evidence/fixes/keep-version/README.md), cases 12 and 13.
 

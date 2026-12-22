@@ -1,0 +1,3 @@
+Done. Restart the computer now: 45.20261207-tgos.0.1.8 (registry.tgos.lab:5000/tgos:devc0e5c10, sha256:7dc7df0037ab) starts.
+Updates do not load 45.20261207-tgos.0.1.9 (registry.tgos.lab:5000/tgos:devc0e5c10, sha256:10713deadc01) again; the next version that is published is loaded as usual. To try it once more later, run in 0.1.8: sudo bootc upgrade (with local rpm-ostree changes: sudo rpm-ostree upgrade), then restart.
+rc=0

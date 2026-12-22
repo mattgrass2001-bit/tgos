@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import tgos; print("tgos", tgos.__version__)
+    ^^^^^^^^^^^
+ModuleNotFoundError: No module named 'tgos'
+VERSION="45.20261207-tgos.0.1.9 (Bazzite 45.20261207, Kinoite)"
+IMAGE_VERSION="45.20261207-tgos.0.1.9"
