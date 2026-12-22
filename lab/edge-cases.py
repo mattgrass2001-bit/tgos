@@ -1863,8 +1863,9 @@ def what_another_computer_reaches(v: Edge):
     v.out("sudo systemctl unmask plasmalogin.service; printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
     v.restart()
     v.r.check(v.ssh("for i in $(seq 180); do pgrep -u $USER -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0, "the desktop is open")
-    said = v.out("sudo fwupdmgr refresh --force --no-unreported-check 2>&1 | tail -5; sleep 5; systemctl is-active fwupd passim")
-    v.r.say(f"fwupd's look for new lists: {said[-600:]}")
+    said = v.out("sudo fwupdmgr refresh --force --no-unreported-check 2>&1; echo ended $?; sleep 5; systemctl is-active fwupd passim; journalctl -b -o cat -u fwupd | grep -i passim")
+    v.r.check("ended 0" in said.splitlines(), f"fwupd gets its new lists: {said[-600:]}")
+    v.r.say(f"a program asks for Passim: {v.out('busctl --system --timeout=60 get-property org.freedesktop.Passim / org.freedesktop.Passim DaemonVersion 2>&1')[-300:]}")
     found = {}
     for line in v.out("sudo ss -Htulnp").splitlines():
         kind, _, _, _, here, _, *who = line.split()

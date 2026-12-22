@@ -1072,10 +1072,10 @@ tcp LISTEN 0 50 *:1716 *:* users:(("kdeconnectd",pid=5,fd=19))
 tcp LISTEN 0 4096 127.0.0.1:631 0.0.0.0:* users:(("cupsd",pid=6,fd=8),("systemd",pid=1,fd=70))"""
 
     def __init__(self):
-        self.list, self.knock = self.LIST, "22 open\n1716 open"
+        self.list, self.knock, self.lists = self.LIST, "22 open\n1716 open", "Successfully downloaded new metadata\nended 0\nactive\ninactive"
 
     def ssh(self, command):
-        for words, answer in (("ss -Htulnp", self.list), ("netns exec lab python3", self.knock)):
+        for words, answer in (("ss -Htulnp", self.list), ("fwupdmgr refresh", self.lists), ("netns exec lab python3", self.knock)):
             if words in command:
                 return 0, answer
         return None
@@ -1083,8 +1083,8 @@ tcp LISTEN 0 4096 127.0.0.1:631 0.0.0.0:* users:(("cupsd",pid=6,fd=8),("systemd"
 
 @pytest.mark.parametrize("change, says", [
     ({}, None), ({"list": Ports.LIST + '\ntcp LISTEN 0 10 [::]:27500 [::]:* users:(("passimd",pid=9,fd=9))'}, "but avahi-daemon"), ({"list": Ports.LIST + "\ntcp LISTEN 0 10 0.0.0.0:2049 0.0.0.0:*"}, ": the kernel"),
-    ({"knock": "22 closed\n1716 closed"}, "the way from there"),
-], ids=["healthy", "one more program", "the kernel itself", "no way in"])
+    ({"knock": "22 closed\n1716 closed"}, "the way from there"), ({"lists": "failed to load Passim\nended 1\ninactive\ninactive"}, "fwupd gets its new lists"),
+], ids=["healthy", "one more program", "the kernel itself", "no way in", "no lists"])
 def test_the_case_of_the_open_ports_sees_what_is_wrong(change, says, tmp_path):
     v = Dry(tmp_path)
     v.disks = Ports()
