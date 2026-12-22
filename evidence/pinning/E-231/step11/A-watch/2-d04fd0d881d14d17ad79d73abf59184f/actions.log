@@ -1,0 +1,8 @@
+uptime 218.56: power profile (post-copy): it is 'balanced'; via busctl (no powerprofilesctl in the image)
+uptime 223.43: ppd-post-copy-to-performance: rc=0, 4.86 s (began at uptime 218.57)
+uptime 223.45: power profile now 'performance'
+uptime 223.57: post-copy: first seen at uptime 218.54, last seen at 223.33218.54; the power-profile switch during it: started
+uptime 224.75: ppd-post-copy-back-to-balanced: rc=0, 1.29 s (began at uptime 223.46)
+uptime 224.77: power profile now 'balanced'
+uptime 224.81: MemoryPeak: 537518080
+uptime 224.98: dd-after: rc=0, 0.14 s (began at uptime 224.84)

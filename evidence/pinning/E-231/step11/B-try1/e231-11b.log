@@ -1,0 +1,50 @@
+
+=================== [23:20:18Z] B0. the LAB unattended ISO of localhost/tgos:pin-e921e7f (this checkout's lab/image-iso.sh, --out /srv/tgos-lab/images/e231-step11-e921e7f); a new VM e231-fix; the install
+image-iso exit 0 after 254 s
+ISO: tgos-45.20261207-tgos.0.1.8-x86_64-LAB-unattended.iso, 6952413184 bytes
+[lab 23:24:33] vTPM provisioned (EK certificate issuer: lab CA in /srv/tgos-lab/swtpm-ca)
+[lab 23:24:33] created VM e231-fix at /srv/tgos-lab/vms/e231-fix (ssh port 2231)
+[lab 23:24:33] started e231-fix (pid 416475; 6144 MiB; sb=on tpm=on iommu=on; ssh 127.0.0.1:2231)
+the installer powered the VM off after 1150 s
+
+=================== [23:43:43Z] B1. the first start (MokManager, then the default entry): the watcher (B1)
+[lab 23:43:43] started e231-fix (pid 422546; 6144 MiB; sb=on tpm=on iommu=on; ssh 127.0.0.1:2231)
+[select Reboot] screen: zzite-based) (ostree:0) UEFI Firmware Settings TGOS (Bazzite-based) (ostree:0) - General (developer) mode TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel The highlighted entry will be executed automatically in 5s. The highlighted entry will be executed automatically in 4s.
+enrollment confirmed; VM rebooting
+B1: the first ssh login answered at uptime 11.87 s (boot 44bf9402-3760-406c-848f-9bb6ec4ee108; host 23:44:28)
+Running as unit: e231-watch.service; invocation ID: 0a1f8921a4924b1ea8564630a026b422
+E231WATCH B1 start 1 uptime 15.63: 30 minutes without the migration's end (timer waiting; migrate inactive/success; greenboot active/success; tuned active; tuned-ppd active; phase none; system starting)
+running
+
+=================== [23:44:34Z] B2. a protected start after the migration; kernel_check.py
+B2: the first ssh login answered at uptime 13.73 s (boot faedd802-5eb5-4478-a236-46b7b525272d; host 23:45:01)
+running
+!! B2: not protected with verity=require
+!! B2: no V flag on the .cfs, or no composefs-verity word
+every one of the 223181 regular objects: {'ENODATA': 223181}; by kind: {'.file': {'ENODATA': 172209}, '.dirtree': {'ENODATA': 50623}, '.commit': {'ENODATA': 259}, '.dirmeta': {'ENODATA': 90}}; symlinks: 17480
+repo/config: ENODATA
+deploy/4d2674077227155ee2f4f250e03960ca4070f85cb55fa9ac4cd397009603bd4e.0/.ostree.cfs: ENODATA, sha256 3994cf0c4b2d467ece5a8a6702c7018e0b0c23d076709060ccab4ac2de3262bc, 56356864 bytes
+!! B2: objects without fs-verity
+######## timeout 60 ostree admin status
+rc=0
+######## timeout 60 bootc status --format=json
+rc=0
+######## timeout 60 rpm-ostree status
+rc=0
+first walk: {'enabled': 7, 'had': 1, 'skipped': 3, 'stop': None}
+objects/00/c9a6746aca543af8dff39894cfe8173afba21eb01c6fae33d52947222855ef.file         0 bytes kernel=3d248ca542a24fc62d1c43b916eae5016878e2533c88238480b26128a1f1af95
+objects/00/3e6b16cb75f48fb897eff3ae732f3154f6d203b53f33660f01b4c3b6bc2df9.file         1 bytes kernel=25fb2eee968896ebc8411e1c6df55044d3dca99b71051e989548831d17736267
+objects/00/dd6837f284625bdb1cb68f1dbc85c5dc4d8b05bae24c94ed5f55c477326ea2.file      4095 bytes kernel=cd91d1e80790ab6db0123a5e08d2d3731c1fe6295544028d821b6834757d2be5
+objects/7f/a556ae17771093627f8e0326bf68b28fe3ff2b6af705fd5bf68254aace67c3.file      4096 bytes kernel=a4bccb3a55d26e6b8a598a47f524dbe1b14f4582846bd5c70e9961b483735ee1
+objects/7f/fd456405207e87cf821001a44903b42e6c96d89a1670874b8dbb8909434618.file      4097 bytes kernel=abc72da755455b0e12e68b77c2dd5a85b88e619fdb9e6c11f86f90f0e0629339
+objects/ab/8867a250a343479dddb42d5e86fcb243d037162d10d31e266ca5d3525015ee.file    532497 bytes kernel=b6d02539f6f03ba56010cc79e1fb8ec5e051b36c924d0f686be80f68dcc97acb
+objects/ff/f64169d68d32b211d731325a928a216cf695f80d4d2db939e02ed606696c8b.file   1228805 bytes kernel=b7361506e9c9edd85d00a98d41c5bd00bc2730ac0500e53246c74cb8c61a8751
+second walk: {'enabled': 1, 'had': 8, 'skipped': 2, 'stop': None}
+all checks hold
+kernel_check.py exit 0
+scratch filesystem removed: 0
+1-44bf94023760406c848f9bb6ec4ee108
+e231-watch.sh
+the watcher removed: ls: Zugriff auf '/var/lib/e231-11' nicht möglich: Datei oder Verzeichnis nicht gefunden
+[lab 23:45:12] e231-fix stopped
+##### e231-11 done 23:45:12

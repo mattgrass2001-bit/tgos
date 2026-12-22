@@ -1,0 +1,57 @@
+initramfs-tgos.txt: b3bc8be2540e785e19e3edabfb49033c11d5748fdce568750f583b79ec112a31  /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img
+b3bc8be2540e785e19e3edabfb49033c11d5748fdce568750f583b79ec112a31  /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img
+# TGOS (D-115): ostree reads the NEW deployment's file when it deploys. 'verity' makes it compute every file's
+# fs-verity digest from the content and write it into the composefs image (.ostree.cfs), so the image does not depend on
+# which objects already have fs-verity on this PC. The initramfs keeps 'enabled = yes' for General boots; Protected Gaming
+# Mode boots switch verity on in the initrd (tgos-pin-config).
+[composefs]
+enabled = verity
+[sysroot]
+readonly = true
+## the migration's units
+[Unit]
+Description=TGOS: give the deployment's files fs-verity once the start has finished (D-115, E-263)
+Documentation=file:///usr/share/doc/tgos/image-README.md
+# Static unit: pulled in by /usr/lib/systemd/system/timers.target.wants/ (part of the immutable image). A timer, not a link
+# from multi-user.target: ordering the service after boot-complete.target while multi-user.target waits for it would be a
+# cycle, because greenboot's check runs after multi-user.target.
+ConditionPathExists=/run/ostree-booted
+
+[Timer]
+OnBootSec=2min
+AccuracySec=15s
+[Unit]
+Description=TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)
+Documentation=file:///usr/share/doc/tgos/image-README.md
+ConditionPathExists=/run/ostree-booted
+After=local-fs.target boot-complete.target greenboot-healthcheck.service tuned.service tuned-ppd.service
+
+[Service]
+Type=exec
+ExecStart=/usr/libexec/tgos/tgos-verity-migrate
+Nice=19
+IOSchedulingClass=idle
+MemoryHigh=512M
+PrivateNetwork=yes
+PrivateTmp=yes
+ProtectHome=yes
+NoNewPrivileges=yes
+lrwxrwxrwx. 1 root root 28 Dec  7 04:43 /usr/lib/systemd/system/timers.target.wants/tgos-verity-migrate.timer -> ../tgos-verity-migrate.timer
+links from multi-user.target.wants: 0
+## versions
+tuned-2.29.0-1.fc45.noarch
+tuned-ppd-2.29.0-1.fc45.noarch
+bootc-1.17.1-1.fc45.x86_64
+ostree-2026.4-1.fc45.x86_64
+rpm-ostree-2026.3-2.fc45.x86_64
+greenboot-0.16.6-0.fc45.x86_64
+filesystem-3.18-59.fc45.x86_64
+VERSION="45.20261207-tgos.0.1.8 (Bazzite 45.20261207, Kinoite)"
+OSTREE_VERSION="45.20261207-tgos.0.1.8"
+IMAGE_VERSION="45.20261207-tgos.0.1.8"
+## the largest regular files under /usr (for the read test)
+266785981 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img
+233385008 /usr/lib/locale/locale-archive.real
+233385008 /usr/lib/locale/locale-archive
+214446984 /usr/lib64/libQt6WebEngineCore.so.6.11.2
+164994483 /usr/share/homebrew.tar.zst

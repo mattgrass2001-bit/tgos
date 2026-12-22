@@ -1,0 +1,14 @@
+[    9.940798] tgos systemd[1]: Started tgos-verity-migrate.timer - TGOS: give the deployment's files fs-verity once the start has finished (D-115, E-263).
+[   15.037722] tgos systemd[1]: Started e231-watch.service - [systemd-run] /usr/sbin/bash /var/lib/e231-11/e231-watch.sh A1.
+[  120.034736] tgos systemd[1]: Starting tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+[  120.044442] tgos systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[  127.425923] tgos systemd[1]: Stopping e231-watch.service - [systemd-run] /usr/sbin/bash /var/lib/e231-11/e231-watch.sh A1...
+[  127.434061] tgos systemd[1]: Stopping tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+[  127.781576] tgos systemd[1]: e231-watch.service: Deactivated successfully.
+[  127.781694] tgos systemd[1]: Stopped e231-watch.service - [systemd-run] /usr/sbin/bash /var/lib/e231-11/e231-watch.sh A1.
+[  127.781749] tgos systemd[1]: e231-watch.service: Consumed 8.906s CPU time over 1min 52.743s wall clock time, 28.7M memory peak.
+[  127.781876] tgos systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[  127.781989] tgos systemd[1]: Stopped tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[  127.782090] tgos systemd[1]: tgos-verity-migrate.service: Consumed 1.620s CPU time over 7.747s wall clock time, 512.5M memory peak.
+[  127.790046] tgos systemd[1]: tgos-verity-migrate.timer: Deactivated successfully.
+[  127.790072] tgos systemd[1]: Stopped tgos-verity-migrate.timer - TGOS: give the deployment's files fs-verity once the start has finished (D-115, E-263).

@@ -1,0 +1,136 @@
+# 2026-12-16T23:45:02Z
+## entry
+ostree=/ostree/boot.1/default/342681a858e7d8cf62c86c603b8ae249857710430430bbcb1718713aca437533/0
+tgos.mode=protected
+boot id: faedd802-5eb5-4478-a236-46b7b525272d
+## / mount
+overlay ro,relatime,seclabel,lowerdir+=/run/ostree/.private/cfsroot-lower,datadir+=/sysroot/ostree/repo/objects,redirect_dir=on,metacopy=on
+## the booted deployment's .ostree.cfs
+deployment: 4d2674077227155ee2f4f250e03960ca4070f85cb55fa9ac4cd397009603bd4e.0
+sha256: 3994cf0c4b2d467ece5a8a6702c7018e0b0c23d076709060ccab4ac2de3262bc
+lsattr flags: ----------------------
+## repository config [ex-integrity]
+(none)
+## TPM persistent handles
+- 0x81010001
+- 0x81010016
+## TPM NV indexes
+- 0x1C00002
+- 0x1C00016
+- 0x1C08000
+## SRK public key files
+ls: Zugriff auf '/var/lib/systemd/tpm2-srk-public-key.*' nicht möglich: Datei oder Verzeichnis nicht gefunden
+ls: Zugriff auf '/run/systemd/tpm2-srk-public-key.*' nicht möglich: Datei oder Verzeichnis nicht gefunden
+## PCR 11: the log replayed against tpm2_pcrread
+  enter-initrd  sha256=51e6b92f405d1f98d96e3de343d61d420ad6923b25de21d766f9298192f14fed
+  tgos-deployment:composefs:cfs-sha256:3994cf0c4b2d467ece5a8a6702c7018e0b0c23d076709060ccab4ac2de3262bc  sha256=a097c5852e66c71770019628414c7d2629865e1f0458e3bf28dbfdf0b45c79cc
+  leave-initrd  sha256=3be261aff7db92bf507eae947f4003ffa2bcad0bffe3524601d62d0bc8be7135
+  sysinit  sha256=730bb5a583ba880c277e656d2dc8aba1a314a11b14d25b05153d2bab82567a48
+  ready  sha256=b24d6d33736ecd5604a4b17bc9c6481039fac362bb7df044ef1c10a2bfd21db6
+records: 5; each digest is the SHA-256 of its string: True; replay 093ea32850a61c9c4a1c1355ea43f4c82905fd43917a925f76a3559cac696053; tpm2_pcrread 093ea32850a61c9c4a1c1355ea43f4c82905fd43917a925f76a3559cac696053; equal: True
+## PCR 0-7 and 9: the firmware's event log replayed against tpm2_pcrread
+  PCR 0: replay dd6f2aaa932eba7a... pcrread dd6f2aaa932eba7a... equal: True
+  PCR 1: replay 7a4c6c9f7a4bdfb4... pcrread 7a4c6c9f7a4bdfb4... equal: True
+  PCR 2: replay 2ef8e58d741c2bb0... pcrread 2ef8e58d741c2bb0... equal: True
+  PCR 3: replay 3d458cfe55cc03ea... pcrread 3d458cfe55cc03ea... equal: True
+  PCR 4: replay d5017b178ed0ff8b... pcrread d5017b178ed0ff8b... equal: True
+  PCR 5: replay 2a898e1392f145ff... pcrread 2a898e1392f145ff... equal: True
+  PCR 6: replay 3d458cfe55cc03ea... pcrread 3d458cfe55cc03ea... equal: True
+  PCR 7: replay eadc303c7bee3566... pcrread eadc303c7bee3566... equal: True
+  PCR 9: replay cf8fe6d6cf16d7a8... pcrread cf8fe6d6cf16d7a8... equal: True
+## units of the running system (systemctl show: LoadState ActiveState SubState ConditionResult Result ExecMainStatus)
+systemd-tpm2-setup: loaded inactive dead no success 0 
+systemd-pcrproduct: loaded inactive dead no success 0 
+systemd-pcrphase-sysinit: loaded active exited yes success 0 
+systemd-pcrphase: loaded active exited yes success 0 
+tgos-verity-migrate: loaded inactive dead no success 0 
+## the initrd's and early units, from PID 1's journal (ran: a Finished line; skipped: 'skipped, unmet condition'; absent: no line)
+[    1.697588] tgos systemd[1]: Finished systemd-pcrphase-initrd.service - TPM PCR Barrier (initrd).
+[    2.640624] tgos systemd[1]: Starting tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode)...
+[    2.652331] tgos systemd[1]: Finished tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode).
+[    2.667694] tgos systemd[1]: Starting tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11...
+[    2.790281] tgos systemd[1]: Finished tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11.
+[    2.845377] tgos systemd[1]: Stopped tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11.
+[    2.863133] tgos systemd[1]: Stopped systemd-pcrphase-initrd.service - TPM PCR Barrier (initrd).
+[    5.557853] tgos systemd[1]: systemd-pcrproduct.service - TPM NvPCR Product ID Measurement skipped, unmet condition check ConditionSecurity=measured-os
+[    5.557884] tgos systemd[1]: systemd-tpm2-setup.service - TPM SRK Setup skipped, unmet condition check ConditionSecurity=measured-os
+[    7.414764] tgos systemd[1]: Starting systemd-pcrphase-sysinit.service - TPM PCR Barrier (Initialization)...
+[    7.441396] tgos systemd[1]: Finished systemd-pcrphase-sysinit.service - TPM PCR Barrier (Initialization).
+[    8.094594] tgos systemd[1]: Starting systemd-pcrphase.service - TPM PCR Barrier (User)...
+[    8.142567] tgos systemd[1]: Finished systemd-pcrphase.service - TPM PCR Barrier (User).
+## this start's journal: the pin, the measurement, the migration, SRK/NvPCR
+[    1.691113] tgos systemd-pcrextend[239]: Extended PCR index 11 with 'enter-initrd' (banks sha1, sha256).
+[    1.697588] tgos systemd[1]: Finished systemd-pcrphase-initrd.service - TPM PCR Barrier (initrd).
+[    2.640624] tgos systemd[1]: Starting tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode)...
+[    2.652140] tgos tgos-pin-config[539]: tgos-pin-config: /sysroot/ostree/boot.1/default/342681a858e7d8cf62c86c603b8ae249857710430430bbcb1718713aca437533/0/.ostree.cfs has no fs-verity yet (tgos-verity-migrate has not finished): composefs without fs-verity on this start, so the deployment is not pinned (K-11)
+[    2.652331] tgos systemd[1]: Finished tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode).
+[    2.667694] tgos systemd[1]: Starting tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11...
+[    2.773349] tgos tgos-measure-deployment[550]: tgos-measure-deployment: measuring 'tgos-deployment:composefs:cfs-sha256:3994cf0c4b2d467ece5a8a6702c7018e0b0c23d076709060ccab4ac2de3262bc' into PCR 11
+[    2.789663] tgos systemd-pcrextend[550]: Extended PCR index 11 with 'tgos-deployment:composefs:cfs-sha256:3994cf0c4b2d467ece5a8a6702c7018e0b0c23d076709060ccab4ac2de3262bc' (banks sha1, sha256).
+[    2.790281] tgos systemd[1]: Finished tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11.
+[    2.845339] tgos systemd[1]: tgos-measure-deployment.service: Deactivated successfully.
+[    2.845377] tgos systemd[1]: Stopped tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11.
+[    2.845892] tgos systemd[1]: Stopping systemd-pcrphase-initrd.service - TPM PCR Barrier (initrd)...
+[    2.862758] tgos systemd-pcrextend[586]: Extended PCR index 11 with 'leave-initrd' (banks sha1, sha256).
+[    2.863065] tgos systemd[1]: systemd-pcrphase-initrd.service: Deactivated successfully.
+[    2.863133] tgos systemd[1]: Stopped systemd-pcrphase-initrd.service - TPM PCR Barrier (initrd).
+[    5.557884] tgos systemd[1]: systemd-tpm2-setup.service - TPM SRK Setup skipped, unmet condition check ConditionSecurity=measured-os
+[    2.652140] tgos tgos-pin-config[539]: tgos-pin-config: /sysroot/ostree/boot.1/default/342681a858e7d8cf62c86c603b8ae249857710430430bbcb1718713aca437533/0/.ostree.cfs has no fs-verity yet (tgos-verity-migrate has not finished): composefs without fs-verity on this start, so the deployment is not pinned (K-11)
+[    2.665172] tgos ostree-prepare-root[543]: composefs: mounted successfully (verity=false)
+[    4.810222] tgos systemd[1]: systemd-tpm2-setup-early.service - Early TPM SRK Setup skipped, unmet condition check ConditionSecurity=measured-os
+[    4.810225] tgos systemd[1]: systemd-pcrnvdone.service - TPM PCR NvPCR Initialization Separator skipped, unmet condition check ConditionPathExists=/etc/initrd-release
+[    5.557853] tgos systemd[1]: systemd-pcrproduct.service - TPM NvPCR Product ID Measurement skipped, unmet condition check ConditionSecurity=measured-os
+[    5.557884] tgos systemd[1]: systemd-tpm2-setup.service - TPM SRK Setup skipped, unmet condition check ConditionSecurity=measured-os
+## local verdict
+verdict: met_on_virtual_tpm
+K-6 pass None of the known weakening or boot-control parameters that count in the verdict are present. | mode: None | words: None
+K-10 pass The kernel (PCR 4 Authenticode b063c38eeef0b281...) and its initrd (PCR 9, directly after the kernel file #96, nothing after them) are those of tgos 7.3.6-ogc4.1.fc45.x86_64 (image build 45.20261207-tgos.0.1.8), as published in boot-files.json (5 entries, SHA-256 3120e63388b0b5a2...) + 1 installed deployment list(s) (5 entries in all). | mode: None | words: None
+K-11 fail the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root; the deployment is mounted as composefs without fs-verity, so its files are not checked when they are read. Shown, not counted (D-121). | mode: composefs | words: ['enter-initrd', 'tgos-deployment:composefs:cfs-sha256:3994cf0c4b2d467ece5a8a6...', 'leave-initrd', 'sysinit', 'ready']
+PM-1 pass Measured boot entry marker tgos.mode=protected. | mode: protected | words: None
+## the start-up's state
+uptime: 14.36 s; is-system-running: running
+Startup finished in 520ms (kernel) + 2.496s (initrd) + 6.273s (userspace) = 9.290s 
+graphical.target reached after 6.273s in userspace.
+## units (ActiveState SubState Result ExecMainStatus)
+tgos-verity-migrate: inactive dead success 0 
+greenboot-healthcheck: active exited success 0 
+tuned: active running success 0 
+tuned-ppd: active running success 0 
+bazzite-hardware-setup: active exited success 0 
+rpm-ostreed: active running success 0 
+rpm-ostree-fix-shadow-mode: inactive dead success 0 
+systemd-user-sessions: active exited success 0 
+## systemd's jobs
+No jobs running.
+## greenboot-healthcheck in this start (without the watchdog's table)
+[    8.301748] tgos systemd[1]: Starting greenboot-healthcheck.service - Greenboot Health Checks Runner...
+[    8.588707] tgos greenboot[2414]: none
+[    8.738195] tgos greenboot[2408]:  INFO  greenboot::handler > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"ghcr.io/mattgrass2001-bit/tgos:stable","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:fd6625e0fde1cdbfd41d25165f8327da4a408ac4d2c810a2aa6a36eedf620909","timestamp":"2026-12-15T00:00:00Z","version":"45.20261207-tgos.0.1.8"})
+[    8.836125] tgos greenboot[2408]:  INFO  greenboot::greenboot > Skipping disabled script: 01_repository_dns_check.sh
+[    8.836125] tgos greenboot[2408]:  INFO  greenboot::greenboot > running required check /usr/lib/greenboot/check/required.d/02_watchdog.sh
+[    8.855792] tgos greenboot[2408]:  INFO  greenboot::greenboot > required script /usr/lib/greenboot/check/required.d/02_watchdog.sh success!
+[    8.855867] tgos greenboot[2408]:  INFO  greenboot::greenboot > Skipping disabled script: 01_update_platforms_check.sh
+[    8.855874] tgos greenboot[2408]:  INFO  greenboot            > greenboot health-check passed.
+[    8.855929] tgos greenboot[2408]:  INFO  greenboot::greenboot > running green check /usr/lib/greenboot/green.d/50-tgos-failed-updates
+[    8.896639] tgos greenboot[2408]:  INFO  greenboot::greenboot > green script /usr/lib/greenboot/green.d/50-tgos-failed-updates success!
+[    8.896639] tgos greenboot[2408]:  INFO  greenboot            > Initial /boot mount state: rw
+[    8.896639] tgos greenboot[2408]:  INFO  greenboot            > /boot is already rw; no remount needed
+[    9.010406] tgos greenboot[2408]:  INFO  greenboot::grub      > Set grubenv: boot_success=1
+[    9.106216] tgos greenboot[2408]:  INFO  greenboot::grub      > Clear grubenv: boot_counter
+[    9.152906] tgos greenboot[2408]:  INFO  greenboot            > Initial /boot mount state: rw
+[    9.152906] tgos greenboot[2408]:  INFO  greenboot            > /boot is already rw; no remount needed
+[    9.234338] tgos greenboot[2408]:  INFO  greenboot::grub      > Clear grubenv: greenboot_next_deployment_id
+[    9.289800] tgos systemd[1]: Finished greenboot-healthcheck.service - Greenboot Health Checks Runner.
+## tuned and tuned-ppd in this start
+[    8.070606] tgos systemd[1]: Starting tuned.service - Dynamic System Tuning Daemon...
+[    8.491642] tgos bootc[2343]: No changes needed for source 'tuned'
+[    8.495448] tgos systemd[1]: Started tuned.service - Dynamic System Tuning Daemon.
+[    8.500311] tgos systemd[1]: Starting tuned-ppd.service - PPD-to-TuneD API Translation Daemon...
+[    8.582702] tgos systemd[1]: Started tuned-ppd.service - PPD-to-TuneD API Translation Daemon.
+## coredumpctl list
+No coredumps found.
+## grubenv
+boot_success=1
+tgos_counted=running:sha256:fd6625e0fde1cdbfd41d25165f8327da4a408ac4d2c810a2aa6a36eedf620909
+## /run/nologin
+ls: Zugriff auf '/run/nologin' nicht möglich: Datei oder Verzeichnis nicht gefunden

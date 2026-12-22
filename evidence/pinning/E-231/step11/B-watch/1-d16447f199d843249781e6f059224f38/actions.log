@@ -1,0 +1,18 @@
+uptime 123.06: the walk's checks begin
+uptime 123.10: walk-ostree-admin-status: rc=0, 0.01 s (began at uptime 123.09)
+uptime 124.52: dd-walk: rc=0, 1.42 s (began at uptime 123.10)
+uptime 126.37: walk-bootc-status: rc=0, 3.29 s (began at uptime 123.09)
+uptime 126.41: power profile (walk): it is 'balanced'; via busctl (no powerprofilesctl in the image)
+uptime 128.15: ppd-walk-to-performance: rc=0, 1.73 s (began at uptime 126.43)
+uptime 128.23: power profile now 'performance'
+uptime 146.91: ppd-walk-back-to-balanced: rc=0, 18.60 s (began at uptime 128.31)
+uptime 146.93: power profile now 'balanced'
+uptime 146.96: the walk's checks end
+uptime 189.71: power profile (post-copy): it is 'balanced'; via busctl (no powerprofilesctl in the image)
+uptime 193.53: post-copy: first seen at uptime 189.68, last seen at 193.27; the power-profile switch during it: started
+uptime 193.96: ppd-post-copy-to-performance: rc=0, 4.22 s (began at uptime 189.73)
+uptime 193.98: power profile now 'performance'
+uptime 194.32: ppd-post-copy-back-to-balanced: rc=0, 0.33 s (began at uptime 193.99)
+uptime 194.34: power profile now 'balanced'
+uptime 194.38: MemoryPeak: 537604096
+uptime 194.59: dd-after: rc=0, 0.18 s (began at uptime 194.41)
