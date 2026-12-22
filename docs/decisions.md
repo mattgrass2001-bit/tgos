@@ -6451,6 +6451,8 @@ does (2026-12-22)**
   2. A kernel of TGOS's own with the change taken back. It would need a key of TGOS's own in the boot chain ([INV-17](security-invariants.md#inv-17), [D-002](#d-002)).
   3. The Fanatec driver from the old base. Its module is made for kernel 7.3.6, and a new kernel refuses it. One of our own would have no signature that the kernel accepts.
   4. Hold the update back on the boards that freeze. The programs that decide it are those of the old version, which is already on the PCs.
+  5. A kernel parameter that leaves the step out. None does (`drivers/usb/host/pci-quirks.c` of 7.3.9, read): the function has no switch. `initcall_blacklist=pci_apply_final_quirks` would leave out all the late
+     corrections for PCI devices with it, on every PC, because an image cannot set a parameter for some boards only.
 - **Consequences:** the notes carry more warnings than usual. A person with such a board who does not read them finds a dark screen. If the update came from 0.1.8, they have to choose the previous version in the boot menu at
   every start until they run `hold`. If it came from 0.1.9, the PC should go back after four such starts, and does the same again with each later version that has this kernel.
 - **Evidence:** E-500, [what was read](../evidence/M4/0.1.10/base/reviews.md).
