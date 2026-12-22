@@ -15,8 +15,9 @@ an `ok` boot_aggregate seal):
 - a buffer entry named `init_module` must hold the SHA-256 of a listed module as the kernel received it (the
   decompressed module for a compressed file), and its digest field must be the SHA-256 of that buffer;
 - `kernel_version` must be entry 1 (where ima_init writes it) and name the kernel K-10 matched;
-- `ima_policy_loaded`, a violation, a digest that is not SHA-256 or an entry in another PCR leave the result open: a new
-  policy decides what is measured after it, and the others cannot be compared.
+- `ima_policy_loaded`, `ima_policy_written`, a kexec record, a violation, a digest that is not SHA-256 or an entry in
+  another PCR leave the result open: a new policy or kernel decides what is measured after it, and the others cannot be
+  compared.
 
 An entry means a module was read for loading, not that the kernel took it: a module the kernel refused is recorded too.
 Built-in drivers are not modules and are not in any list. A module loaded before IMA starts (late initcall) is not
@@ -43,6 +44,10 @@ _HEX64 = re.compile(r"[0-9a-f]{64}")
 _KVER = re.compile(r"[0-9A-Za-z._+~-]{1,128}")
 IMA_PCR = 10
 INIT_MODULE, KERNEL_VERSION, POLICY_LOADED = "init_module", "kernel_version", "ima_policy_loaded"
+# Linux v7.3 also records a policy written to IMA, before it is parsed (ima_main.c ima_measure_raw_policy, a POLICY_CHECK
+# rule), and the load and start of a kexec (ima_kexec.c ima_measure_kexec_event, critical data): after either, what the list
+# holds may be another policy's or another kernel's choice (E-375).
+POLICY_WRITTEN, KEXEC_EVENTS = "ima_policy_written", ("kexec_load", "kexec_execute")
 SHOWN = 80                       # characters of an entry's name a result shows
 
 
@@ -321,6 +326,11 @@ def judge(entries: list, kernel: KernelModules) -> ModuleFinding:
         elif name == POLICY_LOADED:
             f.add_open(f"a new IMA policy was loaded (entry {e.index}): what is measured after it is that policy's "
                        "choice")
+        elif name == POLICY_WRITTEN:
+            f.add_open(f"a policy was written to IMA (entry {e.index}): if the kernel took it, what is measured after it is "
+                       "that policy's choice")
+        elif name in KEXEC_EVENTS:
+            f.add_open(f"entry {e.index} records a kexec ({name}): what follows it may be another kernel's")
         elif len(f.other_buffers) < MAX_SHOWN and shown(name) not in f.other_buffers:
             f.other_buffers.append(shown(name))
     return f

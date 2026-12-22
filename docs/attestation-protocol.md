@@ -579,8 +579,11 @@ or 0x01; its value is informational. Any further PCR 14 event fails MB-2 and K-1
   not counted ([D-121](decisions.md#d-121)).
 - **K-12** (on `dev`) compares the kernel modules in the TPM-bound part of the IMA list with
   `data/reference/kernel-modules.json` for the kernel K-10 matched, on TGOS protected boots, and only with an intact
-  `boot_aggregate` seal. The verifier already receives the IMA list; nothing new is sent. It is shown and not counted
-  ([D-133](decisions.md#d-133)).
+  `boot_aggregate` seal, and only when the firmware measured Secure Boot as on. The verifier already receives the IMA
+  list. Since E-375 `dev`'s protected entry carries `ima_policy=critical_data`, so the list also holds the kernel's
+  version, modules loaded from memory, SELinux's state, and the name and UUID of each device-mapper mapping (for example
+  an encrypted volume) set up after IMA started ([threat model §4.7](threat-model.md#47-privacy-a6)). It is shown and
+  not counted ([D-133](decisions.md#d-133)).
 - **K-5 (remote)** passes if the measured `lsm=` requests bpf and the attester reports bpf as active. Only the request is
   proven; whether the kernel has `CONFIG_BPF_LSM` is attester-reported (threat-model R14). Without a measured `lsm=` or
   without the report K-5 is `unknown`.

@@ -195,8 +195,8 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   (`deployment_check` in `checks.py`, `judge` in `src/tgos/policy/deployment.py`; `tests/test_deployment_pin.py`, for
   example `::test_a_log_that_does_not_replay_fails`, `::test_pcr_11_counts_only_from_a_verified_quote_that_covers_it`,
   `::test_without_k10_pcr_11_proves_nothing`, `::test_a_published_initrd_not_shown_to_measure_proves_nothing`).
-- **K-12** (on `dev`, not counted in the verdict) reads only the entries of the IMA list that PCR 10 binds, and only
-  with an `ok` seal: the seal carries those entries (`BootSeal.entries`, never in a result), and the verifier replaces a
+- **K-12** (on `dev`, not counted in the verdict) reads only the entries of the IMA list that PCR 10 binds, only when
+  the firmware measured Secure Boot as on and IMA recorded at least one module file, and only with an `ok` seal: the seal carries those entries (`BootSeal.entries`, never in a result), and the verifier replaces a
   seal whose quote did not verify ([D-133](decisions.md#d-133); `kernel_modules_check` in `checks.py`, `judge` in
   `src/tgos/policy/kernelmodules.py`; `tests/test_kernel_modules.py`, for example
   `::test_k12_is_unknown_without_a_bound_list_and_an_intact_seal`,

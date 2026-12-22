@@ -1,0 +1,13 @@
+# E-375 planted faults, cloud container 2026-12-22: PYTHONPATH=src python3 evidence/ima-modules/e375/tools/planted_faults.py .
+CAUGHT: the word left out  FAILED tests/test_ima_critical_data.py::test_the_list_carries_the_word_once_and_no_other_ima_word
+CAUGHT: tcb instead of critical data  FAILED tests/test_ima_critical_data.py::test_the_list_carries_the_word_once_and_no_other_ima_word
+CAUGHT: tcb as well  FAILED tests/test_ima_critical_data.py::test_the_list_carries_the_word_once_and_no_other_ima_word
+CAUGHT: the word twice  FAILED tests/test_ima_critical_data.py::test_the_list_carries_the_word_once_and_no_other_ima_word
+CAUGHT: the word after the marker  FAILED tests/test_ima_critical_data.py::test_the_list_carries_the_word_once_and_no_other_ima_word
+CAUGHT: another IMA word beside it  FAILED tests/test_ima_critical_data.py::test_the_list_carries_the_word_once_and_no_other_ima_word
+CAUGHT: a written policy taken for any other buffer  FAILED tests/test_kernel_modules.py::test_what_cannot_be_compared_leaves_the_result_open[policy-written]
+CAUGHT: kexec records taken for any other buffer  FAILED tests/test_kernel_modules.py::test_what_cannot_be_compared_leaves_the_result_open[kexec-load]
+CAUGHT: critical_data alone taken as an IMA word  FAILED tests/test_ima_critical_data.py::test_the_list_carries_the_word_once_and_no_other_ima_word
+CAUGHT: Secure Boot not required  FAILED tests/test_ima_critical_data.py::test_rv75_1_without_secure_boot_k12_judges_nothing
+CAUGHT: a list without a module file passes  FAILED tests/test_ima_critical_data.py::test_rv75_1_no_module_file_recorded_is_unknown_not_pass
+11/11 planted faults caught
