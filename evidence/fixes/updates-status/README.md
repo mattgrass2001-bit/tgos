@@ -95,6 +95,8 @@ Found while fixing, not by the review: a version that is not TGOS's (stock Bazzi
 ## Not shown
 
 - The real output of `rpm-ostree status --json` and `systemctl show` on a PC, with a person's rights: **[UNTESTED]**.
-- `ujust toggle-updates` on TGOS: **[UNTESTED]**; only its source was read.
+- `ujust toggle-updates` on TGOS: **[UNTESTED]**; only its source was read. *Later, 2026-12-22 (E-313):* the command is not in the image at
+  all. Bazzite's own `10-update.just` has only `update`, `changelogs` and `changelogs-testing`
+  ([what was read](sources/README.md#the-image-itself-e-313)). `status` now names `sudo systemctl enable --now uupd.timer`.
 - During the minute in which `uupd.service` waits to try again, `systemctl is-active` says "activating", so the output also says
   that an update runs (D-111, consequences).

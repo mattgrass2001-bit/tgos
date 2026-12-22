@@ -284,10 +284,11 @@ that ISO, §6). Set up the firmware (§1) first.
      brings Protected Gaming Mode back. It comes once per start and login, and never when everything is met. To switch it
      off for your account, use the desktop's autostart settings, or this line in a terminal **[UNTESTED]**:
      `mkdir -p ~/.config/autostart && printf '[Desktop Entry]\nHidden=true\n' > ~/.config/autostart/org.tgos.LoginNotice.desktop`
-   - **On `dev`, not in a released version yet** (E-222, D-110, UNIT only): after an update, a notice says so if TGOS went back to
+   - **On `dev`, not in a released version yet** (E-222, D-110, E-311, D-156, UNIT only): a notice says so if this is the first
+     start of a newer TGOS version ("TGOS was updated to ..."), if TGOS went back to
      the previous version because the update failed its checks at the start ("TGOS went back to the previous version"), or if the
-     previous version started instead of the update ("TGOS started the previous version"), with both version numbers (§6). It
-     is switched off the same way, with the file name `org.tgos.UpdateNotice.desktop` **[UNTESTED]**.
+     previous version started instead of the update ("TGOS started the previous version"), with both version numbers (§6). A click
+     opens the dashboard's page Updates. It is switched off the same way, with the file name `org.tgos.UpdateNotice.desktop` **[UNTESTED]**.
 
 **Custom partitioning [UNTESTED]:** create `/boot` as a partition of its own with ext4 (1 GB or more), also when `/` is
 btrfs, and let the installer format `/` **and** `/boot`. GRUB does not find its files inside a btrfs subvolume, and with an
@@ -521,15 +522,18 @@ nothing is loaded over a metered connection. A new TGOS on the same Bazzite is 1
   an update in over a month" means that this PC has run the same version for a month: nothing new was published, or the PC
   was not restarted after an update was loaded, or it is on hold (`sudo bootc status` shows a version number instead of
   `stable`; `ujust tgos-updates` ends the hold). The PC works, but it misses security fixes.
+- **The dashboard's page Updates** (on `dev` since 2026-12-22, not released yet; E-310, [D-155](decisions.md#d-155); tested only with
+  stand-ins, **[UNTESTED]** on a PC) shows the running version, a version loaded for the next start, the daily update and the skipped
+  versions, and has a button to go back to the version before. It does what `ujust tgos-updates status` and `back` do in a terminal.
 - **What updates do on this PC.** `ujust tgos-updates status` says it in words and changes nothing (on `dev` since 2026-12-15,
   not released yet; tested only with stand-ins, **[UNTESTED]** on a PC): the running version, whether updates follow the tested
   versions, a held version or the developer builds, a version loaded for the next start, the versions that updates skip, and
   whether the daily update is on, with its next and last run. It asks for no password. Only the list of skipped versions may
   need `sudo` after `tgos attest`, and it says so.
-- **Automatic updates off or on.** Universal Blue's `ujust toggle-updates`, which Bazzite includes, switches the daily update's
-  timer off or on. It changes the timer from the next start on, not right away
-  ([its source](../evidence/fixes/updates-status/sources/README.md); **[UNTESTED]** on TGOS). `ujust tgos-updates status`
-  says which it is now and after a restart.
+- **Automatic updates off or on.** `sudo systemctl disable --now uupd.timer` ends the daily update, and
+  `sudo systemctl enable --now uupd.timer` starts it again (both **[UNTESTED]** on TGOS). Without the daily update no fix arrives by
+  itself: look for one with `sudo bootc upgrade`. `ujust tgos-updates status` and the dashboard's page Updates say which it is.
+  Universal Blue's `ujust toggle-updates`, which other guides name, is not in Bazzite's image and so not in TGOS (E-313).
 
 ```sh
 ujust tgos-updates status      # what updates do on this PC; changes nothing (on dev, unreleased)
@@ -557,7 +561,9 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   accepts one.
 
 - **A new version causes trouble:** **on `dev` since 2026-12-15, not in a released version yet** (E-170, E-201: UNIT, and a lab VM run without local rpm-ostree changes that passed after two fixes; **[UNTESTED]** on a
-  PC): run `ujust tgos-updates back` in a terminal and restart. It names the version you run and the older one in the boot
+  PC): run `ujust tgos-updates back` in a terminal and restart, or use the button on the dashboard's page Updates, which runs the same
+  program (E-310, UNIT). Restart before the next daily update: a newer version that is loaded first starts instead, and the version
+  you went back to is then no longer on the PC ([KI-180](known-issues.md)). It names the version you run and the older one in the boot
   menu and asks first; then it asks for your password. The older version starts from the next restart on, and the daily update does
   not load the newer one again; the next version that is published is loaded as usual. If the new version does not get as far as the
   desktop, start the previous version from the boot menu (the entries with `ostree:1`) and run `ujust tgos-updates back` there: it
@@ -692,7 +698,7 @@ The bold words say what to do. The firmware setup is explained in §1, the termi
 | Protected Gaming Mode does not boot or misbehaves, for example the PC hangs or the screen stays black | **Choose General (developer) mode in the boot menu** (§5). It is the same signed system without the protected parameters, and it is there from the very first start on. You choose it anew at every start. If the PC hangs, hold the power button until it is off, and switch it on again. If you miss the five seconds, tap an arrow key while the PC starts. If the PC restarts by itself before the login screen appears (Bazzite's hardware setup can do that once), choose General again. On `dev` builds since E-258 (not released) a protected start also stops, with *Freezing execution* or a restart before the login, when it cannot check its system files or measure them; General starts as before ([KI-151](known-issues.md)) **[UNTESTED]** on a PC. On `dev` since E-273 the PC counts such starts: after four starts in a row that stop before the system's start-up check, the fifth runs the previous version and keeps it, and a notice at the login says so ([D-135](decisions.md#d-135)) **[UNTESTED]**. A frozen start counts once you switch the PC off and on. On `dev`, a kernel panic between the initramfs and that check restarts the PC by itself after 30 seconds ([D-130](decisions.md#d-130)) **[UNTESTED]**. Possible causes are firmware IOMMU bugs and devices that fail under strict IOMMU: report the hardware ([physical-validation.md](physical-validation.md)). |
 | *bad shim signature* and *you need to load the kernel first* after the boot menu ([picture](../evidence/M5/0.1.4/by-hand/09-key-missing-bad-shim-signature.png)) | **Enroll the missing key:** follow the steps that the PC shows (since 0.1.8), or [§7.2](#72-bad-shim-signature-the-kernels-key-is-missing). General mode does not help, because it uses the same kernel. |
 | A blue screen about "MOK management" | **This is not a crash: do not switch the PC off.** After an installation, do §2 step 5 (the password is `universalblue`); after `mokutil --delete`, [§7.3](#73-removing-an-extra-secure-boot-key-sb-3) step 5. |
-| An update broke something | **Run `ujust tgos-updates back` and restart** (on `dev` since 2026-12-15, not released yet; seen in a lab VM, **[UNTESTED]** on a PC): the previous version starts, and updates skip only the version you left (§6). If the new version does not start properly, **choose the previous version** (the previous deployment, `ostree:1`) in the boot menu first and run `ujust tgos-updates back` there. In 0.1.8 and older: choose the previous version in the boot menu, run `ujust tgos-updates hold`, and restart (a lab VM, E-203); run `ujust tgos-updates` to follow new versions again only once a version newer than the bad one is published: run earlier, it would load the bad one again **[UNTESTED]** (§6). |
+| An update broke something | **Run `ujust tgos-updates back` and restart**, or press "Go back to TGOS ..." on the dashboard's page Updates (both on `dev`, not released yet; the command was seen in a lab VM, the page only with stand-ins, **[UNTESTED]** on a PC): the previous version starts, and updates skip only the version you left (§6). If the new version does not start properly, **choose the previous version** (the previous deployment, `ostree:1`) in the boot menu first and run `ujust tgos-updates back` there. In 0.1.8 and older: choose the previous version in the boot menu, run `ujust tgos-updates hold`, and restart (a lab VM, E-203); run `ujust tgos-updates` to follow new versions again only once a version newer than the bad one is published: run earlier, it would load the bad one again **[UNTESTED]** (§6). |
 | A kernel parameter you added | **Choose the previous entry** (`ostree:1`) in the boot menu, then run `sudo bootc rollback` and restart. Here that lasts, because both entries are the same version; `hold` would also stop all updates. Or remove the parameter: `sudo rpm-ostree kargs --delete=NAME=VALUE`. |
 | The installer's screen stays black | **In the menu of the stick, choose "Troubleshooting" and then "Install TGOS 45 in basic graphics mode"** **[UNTESTED]**. |
 | Messages such as *GPU failed to initialize* while the stick starts | **Ignore them if the installer's pages appear.** The installer has no firmware for AMD and Intel graphics cards and uses a simple screen; the installed TGOS has the firmware (E-062). The ISO of 0.1.8 has no such firmware either ([E-229](../evidence/fixes/installer-gpu-firmware/README.md), read from the published file); that its pages appear on a real PC was seen with 0.1.7 only. The next version's ISO is to have the firmware (KI-06, E-270; no such ISO has been built yet). |
@@ -723,6 +729,7 @@ The bold words say what to do. The firmware setup is explained in §1, the termi
 
 | What happened | What to do |
 |---|---|
+| A notice at the login says "TGOS was updated to ..." (on `dev`, not released yet; UNIT) | **You need not do anything.** This is the first start of a newer version. If something stopped working since then, a click on the notice opens the dashboard's page Updates, which says whether this PC can go back, and does it (§6). **[UNTESTED]** on a PC. |
 | A notice at the login says "TGOS went back to the previous version" (on `dev`, not released yet; UNIT) | **If it says "Updates skip", you need not do anything.** The update did not pass its checks at the start, or did not finish starting several times in a row, so the PC runs the version before it, and the daily update leaves the failed version out; the next version that is published comes as usual. **If it does not say "Updates skip",** TGOS could not note the version, and the daily update can load it again: **run `ujust tgos-updates back`** (it says what it will do and asks first; §6). To try a skipped version once more, see the end of the bullet on failed health checks in §6. **[UNTESTED]** on a PC. |
 | A notice at the login says "TGOS started the previous version" (on `dev`, not released yet; UNIT) | **If it says that a version did not finish starting, or did not pass its checks, several times in a row,** the PC counted those starts: see the first row of the first table above. Otherwise: **if you chose the older version in the boot menu, nothing is wrong.** If you did not, the update could not start. If the screen said *bad shim signature*, see [§7.2](#72-bad-shim-signature-the-kernels-key-is-missing). The daily update can load the newer version again; to stay on the older one and skip the newer one, **run `ujust tgos-updates back`** (it says what it will do and asks first; §6). **[UNTESTED]** on a PC. |
 | A restart button of the dashboard or `tgos mode … --reboot` says that the restart was refused | **Try again later.** Nothing was changed. Another program blocks restarts at the moment, for example while it writes firmware. `systemd-inhibit --list` names it. |

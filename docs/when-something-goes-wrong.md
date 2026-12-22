@@ -24,19 +24,24 @@ update (a new password, a Wi-Fi network saved for all users) go back to how they
 
 ## "A game (or something else) stopped working after an update"
 
-1. In a terminal, run `ujust tgos-updates back` **[UNTESTED]**. It makes the previous version the one that starts, and updates
-   skip only the version you left. It names both versions and asks before it changes anything, then asks for your password.
-2. Restart. Later updates arrive as usual, starting with the next version that is published.
+1. Open the **TGOS Security Dashboard** (click the first icon in the bottom bar and type `TGOS`) and choose **Updates** at the top.
+2. Press **Go back to TGOS ...** **[UNTESTED]**. It names both versions and asks before it changes anything, then asks for your
+   password. The previous version is then the one that starts, and updates skip only the version you left.
+3. Restart soon: if a newer update is loaded before that, it starts instead. Later updates arrive as usual, starting with the next
+   version that is published.
 
-If it changes nothing, it says why. For example, another update is waiting for a restart: restart, then try again. Other
+The same in a terminal: `ujust tgos-updates back` **[UNTESTED]**, then restart.
+
+If there is no such button, the page says why. For example, another update is waiting for a restart: restart, then try again. Other
 reasons: [Updates](install-and-recovery.md#6-updates).
 
 ## "The PC does not reach the desktop after an update"
 
 1. Restart the PC. If it hangs, hold the power button until it is off, then switch it on.
    In the boot menu, pick `TGOS (Bazzite-based) (ostree:1)`.
-2. There, run `ujust tgos-updates back` in a terminal **[UNTESTED]**. It keeps this version. No second restart is needed.
-   If that version is 0.1.8, it has no `back`: follow [Still on 0.1.8?](#still-on-018).
+2. There, open the dashboard's page **Updates** (as above) and press **Keep TGOS ...** **[UNTESTED]**, or run
+   `ujust tgos-updates back` in a terminal **[UNTESTED]**. It keeps this version. No second restart is needed.
+   If that version is 0.1.8, it has neither: follow [Still on 0.1.8?](#still-on-018).
 
 By itself, after four starts that do not finish, the fifth runs the previous version **[UNTESTED]** (not after the update from
 0.1.8, which does not start this count). A black screen on a system
@@ -87,12 +92,15 @@ Other failed checks: [the table of checks](install-and-recovery.md#7-recovery).
 1. Get the BitLocker recovery key first (link above).
 2. In the firmware setup, put TGOS first in the boot order. The entry is called "Bazzite".
 
-## "A notice says TGOS went back, or started the previous version"
+## "A notice says TGOS was updated, went back, or started the previous version"
 
+A click on the notice opens the dashboard's page **Updates**.
+
+- **"TGOS was updated to ..."**: nothing to do. If something stopped working since then, go back as described above.
 - **"TGOS went back to the previous version"** and it says **"Updates skip"**: nothing to do **[UNTESTED]**.
-- The same without "Updates skip": run `ujust tgos-updates back` **[UNTESTED]**.
+- The same without "Updates skip": press **Keep TGOS ...** on that page **[UNTESTED]**.
 - **"TGOS started the previous version"**: if you chose it in the boot menu, nothing is wrong. Otherwise the newer version did
-  not start, and updates may load it again. To skip it, run `ujust tgos-updates back` **[UNTESTED]**. If it says the version
+  not start, and updates may load it again. To skip it, press **Keep TGOS ...** on that page **[UNTESTED]**. If it says the version
   failed to start several times in a row and this happens again, see [Recovery](install-and-recovery.md#7-recovery).
 
 ## "Nothing starts at all"
@@ -111,7 +119,8 @@ Windows. Read [Install from the ISO](install-and-recovery.md#2-install-from-the-
 ## Still on 0.1.8?
 
 > To see your version, run `rpm-ostree status` and look for `tgos.0.1.8`.
-> 0.1.8 has no `ujust tgos-updates back` or `status`, and no notice at the login about updates. To leave a bad update:
+> 0.1.8 has no page Updates, no `ujust tgos-updates back` or `status`, and no notice at the login about updates. To leave a bad
+> update:
 >
 > 1. In the boot menu, pick `TGOS (Bazzite-based) (ostree:1)`.
 > 2. Run `ujust tgos-updates hold` and answer yes. Then restart.
