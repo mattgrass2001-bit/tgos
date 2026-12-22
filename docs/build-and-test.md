@@ -200,7 +200,7 @@ their logs hold the player's name and ids and are never published as they are), 
 
 | Script | Arguments | What it does, and where it writes |
 |---|---|---|
-| `lab/release-all.sh` | `--from SNAPSHOT [--start-at STEP]` | the whole release |
+| `lab/release-all.sh` | `--from SNAPSHOT [--start-at STEP] [--stages LIST]` | the whole release |
 | `lab/release-build.sh` | `[--skip-tests] [--skip-nvidia]` | step 1; `evidence/M4/VERSION/` |
 | `lab/release-test.sh` | `VERSION --from SNAPSHOT [--vm VM] [--stages update,fallback,runtime,suite,leave,nvidia]` | step 2; `evidence/M5/VERSION/`, `evidence/M6/tgos-dev-VERSION/` |
 | `lab/release_judge.py` | `update\|negative\|fallback\|leave\|nvidia\|suite\|build\|deployments ...` | decides each stage from the facts the scripts recorded |
@@ -515,6 +515,12 @@ bash lab/release-all.sh --start-at STEP          # STEP 3, 4 or 5
   or `lab/ublue-os.pub` (GitHub's build runs them too), or to `lab/helper-harness.sh` or `lab/image-helper-test.sh`, start again at step 1.
 - `--from` is needed when the run starts at step 1 or 2. At step 2 the images must be those of step 1's record; from step 3 on
   they must also be the ones that passed step 2.
+- When one stage of step 2 failed because of a fault of the test itself, `--start-at 2 --stages suite` (or another list of
+  stages) runs only that stage again, on the same images. Step 2 has then passed when the last run of every stage on this build
+  passed: `lab/release_judge.py stages` reads all runs in `evidence/M5/VERSION/summary.txt` and writes `judged-stages.txt`. Say in the
+  release record which stage ran twice, and why. A stage that failed because of the image needs a new image, so step 1. After
+  `update` has run again, the stages after it have to run again too (they start from its snapshot). The suite's earlier results are
+  kept in `evidence/M6/VM-VERSION-earlier-N/`.
 - A continuation starts the lab registry again, and the verifier from the code that step 1 froze.
 - The judgement of the installation and steps 5 and 6 run in every continuation.
 
