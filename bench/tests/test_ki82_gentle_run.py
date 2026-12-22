@@ -783,7 +783,7 @@ def test_nothing_is_run_when_the_compositors_buffers_cannot_be_read(desk):
 
 @pytest.mark.parametrize("env, words", [({"BURST": "5.5"}, "BURST has to be more than 0 and at most 5 seconds"), ({"BURST": "3s"}, "BURST has to be a number of seconds"),
                                         ({"TRACE_BO_SIZE": "all"}, "have to be whole numbers"), ({"GEMWATCH_SECONDS": "1e3"}, "have to be whole numbers"),
-                                        ({"THROUGH_MIB": "64.5"}, "have to be whole numbers"), ({"THROUGH_MIB": "257"}, "THROUGH_MIB is at most 256"),
+                                        ({"THROUGH_MIB": "64.5"}, "have to be whole numbers"), ({"THROUGH_MIB": "257"}, "THROUGH_MIB=257 is not possible with these options (at most 192 with the driver's --hold 4): vramgentle: "),
                                         ({"THROUGH_MIB": "256"}, "THROUGH_MIB=256 is not possible with these options"), ({"GENTLE_ARGS": "--wrong"}, "vramgentle.py does not take GENTLE_ARGS='--wrong'")])
 def test_wrong_settings_of_the_gentle_plan_are_refused_before_anything_starts(desk, env, words):
     code, out, err = desk.run(**env)
@@ -843,6 +843,38 @@ def test_no_name_of_a_program_or_of_the_account_is_published(desk):
     assert "task 1" in published["analysis/main.txt"] and "task 1" in published["analysis/main.json"]
     assert "task 1\tSecretG" in (desk.out / "raw/task-names.txt").read_text() and not [n for n in published if "task-names" in n]
     assert published["main/00-tearing-A/balloon.csv"].startswith("# charge is read from /sys/fs/cgroup/user.slice/user-1000.slice/") and published["main/00-tearing-A/balloon.csv"].endswith("# started in ~/tgos\n")
+
+
+FIXED_NAMES = ("charge: /user@1000.service/tgosvramtest.slice/tgos-ki82-balloon.scope/dmem.current\nunits tgos-ki82 tgos-vramgentle-window.scope\n"
+               "python3 -m tgosbench.vramballoon\nin /var/tmp/tgos-ki82-freeze/x and evidence/fixes/vram-full/tearing/trace.sh\n")
+
+
+@pytest.mark.parametrize("host, more, kept", [
+    ("vramtest", "", True), ("bench", "", True), ("gosv", "", True),          # wholly inside a fixed name
+    ("vramtest", "myvramtest2\n", False),                                    # and once more somewhere else
+    ("vramtest", "xtgosvramtest.slice\n", False), ("bench", "tgosbenchmark\n", False),          # a longer word that only has a fixed name in it
+    ("ki82-freeze", "", False), ("e-tgos", "the-tgos-ki82\n", False)])          # partly outside of one
+def test_a_name_inside_the_tests_own_fixed_names_holds_no_file_back(desk, host, more, kept):
+    base.shim(desk.bin, "uname", f'[ "$1" = "-n" ] && {{ echo {host}; exit 0; }}\nexec {base.shutil.which("uname")} "$@"\n')
+    p = desk.start(THROUGH_MIB="0")
+    assert base.until(lambda: (desk.out / "main/00-tearing-A").exists(), 30)
+    (desk.out / "main/00-tearing-A/notes.txt").write_text(FIXED_NAMES + more)
+    out, err = p.communicate(timeout=120)
+    assert p.returncode == 0, (out, err)
+    note, published = desk.summary().splitlines()[-1], desk.out / "publish/main/00-tearing-A/notes.txt"
+    assert note.startswith("publish/: ") and published.exists() is kept and ("main/00-tearing-A/notes.txt" in note) is not kept, note
+    assert not kept or published.read_text() == FIXED_NAMES and f" {host}" not in note
+
+
+def test_the_real_driver_s_limit_is_what_the_script_says(desk):
+    """The script has no limit of its own: with a shorter hold the driver takes more than 192, and the script does too."""
+    (desk.state / "session-7").write_text("Type=wayland\nClass=user\nActive=yes\nLockedHint=yes\n")          # so nothing is started, whatever the options
+    real = f"{sys.executable} bench/vramgentle.py"
+    for env, code, words in (({"THROUGH_MIB": "192"}, 12, "the session is locked"), ({"THROUGH_MIB": "193"}, 2, "THROUGH_MIB=193 is not possible with these options (at most 192 with the driver's --hold 4): "),
+                             ({"THROUGH_MIB": "257"}, 2, "THROUGH_MIB=257 is not possible with these options (at most 192 with the driver's --hold 4): "),
+                             ({"THROUGH_MIB": "256", "GENTLE_ARGS": "--hold 3"}, 12, "the session is locked")):
+        got, out, err = desk.run(VRAMGENTLE=real, **env)
+        assert got == code and words in err and not desk.out.exists(), (env, got, err)
 
 
 def test_the_summary_counts_the_ring_buffers_without_a_place(desk):

@@ -7,13 +7,15 @@ block it holds the lock of the buffer it pushes out, as for any program. It is n
 
     python3 -m tgosbench.vramballoon --device /dev/dri/renderD128 --region drm/0000:03:00.0/vram --fill-to 13000 --then-to 14500 --log OUT.csv
 
-Why it does little to other programs: two facts about the kernel, read in the source of linux 7.3.6 and not yet seen on a card [UNTESTED].
+Why it does little to other programs: two facts about the kernel, read in the source of linux 7.3.6. Below each is what the development PC showed (E-446, PHYSICAL, 16 turns).
   1. Its blocks are "discardable" (AMDGPU_GEM_CREATE_DISCARDABLE). When the kernel needs room it looks at such blocks before ordinary ones that have the same protection
      (dmem.low), and it throws them away instead of copying them. So the balloon gives way quickly, and what it loses does not go into the PC's memory.
+     Seen: in 8 of 8 turns with an unprotected desktop it held less at the end than it had asked for. Only read: the order, and that a lost block is not copied.
   2. A new block may lie on the card or in the PC's memory (domains VRAM and GTT). To make room for it the kernel pushes out memory of cgroups above their dmem.low, and
      only if the balloon's own cgroup is below its dmem.low (one without a value of its own gets a share of its parents'). If that gives no room, the block goes to the PC's memory. The balloon sees that its share of the card did not
      grow, closes the block at once and stops growing ("saturated"). So it does not push protected memory of other programs off the card. This holds while the PC's memory
      has room for the one block; if neither place had room, the kernel would search again with force.
+     Seen: it stopped by itself in 8 of 8 turns with a protected desktop, and no buffer was moved off the card in the 7 of them that had a trace.
 It does push out memory without protection. That is what the test needs, and it is why this program is not harmless to a desktop whose dmem.low is 0.
 
 Before the first block it waits, at most --wait-charge seconds, until its OWN cgroup has a file dmem.current that names --region. In a new slice the kernel's accounting of

@@ -1,7 +1,7 @@
 # When a game fills the graphics card's memory: who is pushed out, and why the picture is refused (KI-82, KI-245)
 
-2026-12-22, E-440 to E-445, decisions [D-205](../../../docs/decisions.md#d-205) and [D-206](../../../docs/decisions.md#d-206). **On the development PC's Radeon the picture stuttered in 5 of 5 turns with today's setting and in 0 of 5 with a share of the card for the desktop (section 5). TGOS sets that share from the next version on (section 6).** How a full card can hold the
-picture and end Xwayland is in section 8 (E-447, E-448); that part was read and tried without a card, and not yet seen on one. The two failures on the development PC are in
+2026-12-22, E-440 to E-448, decisions [D-205](../../../docs/decisions.md#d-205), [D-206](../../../docs/decisions.md#d-206) and [D-207](../../../docs/decisions.md#d-207). **On the development PC's Radeon the picture stuttered in 5 of 5 turns with today's setting and in 0 of 5 with a share of the card for the desktop (section 5). TGOS sets that share from the next version on (section 6).** How a full card can hold the
+picture and end Xwayland is in section 8 (E-447, E-448); that part was read and tried without a card. One step of it, the refused tearing flip, was seen once on the PC's card (E-446, [record](tearing/pc-run-2026-12-22/README.md)), with one observation that is not cleared up. The two failures on the development PC are in
 [the first](../../physical/ki-82-screen-failure-2026-12-14.md) and [the second case](../../physical/ki-82-second-case-2026-12-21.md).
 
 ## 1. What the PC's settings say (E-440, PHYSICAL)
@@ -139,16 +139,21 @@ It also showed that a stray SIGTERM while the service waits ends it as a success
 ## 8. What held the picture, and what ended Xwayland (E-447, E-448)
 
 Found on 2026-12-22, after the sections above: the sources were read again (Linux 7.3.6-ogc4 and mainline of 2026-12-21, KWin 6.8.4, Mesa 26.3.1), both cases were read again, and a refused submission was tried in the user-mode kernel.
-**It is an explanation that fits, not a proof.** The parts have different levels, and nobody has seen the whole chain on a card: the test with tearing (E-446, [its tools](tearing/README.md)) has not run.
+**It is an explanation that fits, not a proof.** The parts have different levels, and nobody has seen the whole chain on a card. The test with tearing (E-446, [its tools](tearing/README.md)) ran on the development PC on 2026-12-22:
+[record](tearing/pc-run-2026-12-22/README.md). With the desktop unprotected amdgpu refused three tearing requests of KWin in one of six tearing turns, and in all three checks the new picture lay in the PC's memory. With the whole card as the desktop's share no buffer left the card
+in 7 of 7 turns with a trace; without it picture-sized buffers left it in 8 of 8.
+
+**One observation is not cleared up, and it may contradict step 2:** in another turn a pin brought a picture back from the PC's memory although no flip had been refused there. Either it was pushed out after the check, or a tearing flip to a picture
+off the card passed the check ([more](tearing/pc-run-2026-12-22/README.md#4-the-observation-that-is-not-cleared-up)).
 
 | | What happens on a full card | Level | Home |
 |---|---|---|---|
 | 1 | A favoured game pushes the desktop's pictures into the PC's memory | PHYSICAL with a test program (E-444) | sections 2 and 5 |
-| 2 | With tearing on, amdgpu refuses a picture that lies there: "Invalid argument" | THEORETICAL | [draft for amdgpu](../../../docs/upstream/amdgpu-async-flip-full-card.md) |
-| 3 | KWin drops that frame and does not send it again | THEORETICAL | below |
+| 2 | With tearing on, amdgpu refuses a picture that lies there: "Invalid argument" | PHYSICAL, seen once (E-446: 3 checks in 1 of 6 tearing turns); the reason inside the driver THEORETICAL | [draft for amdgpu](../../../docs/upstream/amdgpu-async-flip-full-card.md) |
+| 3 | KWin drops that frame and does not send it again | THEORETICAL; what was shown around the one refusal fits (E-446, PHYSICAL) | below |
 | 4 | Without tearing amdgpu tries to bring the picture back, and fails if the game holds its lock: "Cannot allocate memory" | UNIT for the reason; the failed pins PHYSICAL | section 3, [kernel-run, section 2](kernel-run/README.md#2-can-kwins-picture-come-back-while-the-game-is-busy) |
 | 5 | A program's own work is refused for a lock, not for missing memory. Mesa then ends Xwayland | UNIT for the refusal; which buffer it is: THEORETICAL | [kernel-run, section 4](kernel-run/README.md#4-can-a-programs-own-submission-bring-its-buffers-back-while-the-game-is-busy) |
-| 6 | With a share for `session.slice` the desktop's memory stays on the card, so 2, 4 and 5 have no occasion there | PHYSICAL without tearing (E-444), UNIT for 5; with tearing not yet tried | sections 5 and 6 |
+| 6 | With a share for `session.slice` the desktop's memory stays on the card, so 2, 4 and 5 have no occasion there | PHYSICAL without tearing (E-444) and with it (E-446); UNIT for 5 | sections 5 and 6, [E-446](tearing/pc-run-2026-12-22/README.md) |
 
 ### The picture (steps 2 to 4)
 
@@ -159,6 +164,8 @@ Found on 2026-12-22, after the sections above: the sources were read again (Linu
   If KWin shows the game's own buffer directly, the test and the real commit carry the same one, and such a failure needs a push-out between the two. Which way it was in the second case is not known.
 - **One refusal does not stop the screen for good.** The next test uses the refused picture (again if KWin draws it itself). If that still lies in the PC's memory, the test fails too, and KWin goes over to a normal flip for that frame without a message (`drm_output.cpp:314-326`). The normal flip pins the
   picture, which is step 4. If the pin works, that frame is shown. So the screen can stand still for long only if the normal flips fail as well, or if few frames come at all. How much each of them did in the second case is not known.
+  Seen once (E-446, PHYSICAL): after the refused commit two tests were refused without a line, then came two pictures with vsync, and 93 ms after the refusal KWin was tearing again. The refused commit fell into a gap of 58 ms between two shown pictures; the gap directly before it, which ended 11 ms before the refusal, was 112.5 ms (50 ms asked, cause not known).
+  No pin failed and no commit failed with "Cannot allocate memory" in that test. Five commits failed with EBUSY before the card was filled; which kind of flip they were is not published.
 - **Drawing does not always bring a picture back.** amdgpu moves a program's buffers back to a full card only while a budget lasts, 8 MB/s for the whole card and all programs (`amdgpu_cs.c:711-790`, `:846-864`). The game's own moves use it up.
   After that a picture in the PC's memory stays there, and KWin draws into it there.
 - **A failed pin harms others.** Before it gives up it has already pushed out each buffer that it could lock and was allowed to take, of any program, and does not put them back (THEORETICAL).
@@ -180,10 +187,15 @@ The share of D-206 is for `session.slice`. A program in `app.slice` that does no
 THEORETICAL). So the game can still push out a browser or a chat program, and step 5 can then hit that program. This is how Bazzite's boost is meant: the game comes first. It fits that a browser's graphics process ended in the first case, and that an
 Electron program's graphics process crashed six times in section 5; the cause of neither was logged.
 
+**A buffer that two programs share can change sides.** The kernel charges the group of the task that brings a buffer onto the card, not the group of its maker (`ttm_resource_try_charge()`, `kernel/cgroup/dmem.c`; THEORETICAL). Seen once (E-446, PHYSICAL): three
+buffers of 64,880,640 bytes that KWin also has open counted for `session.slice`, and for `app.slice` after they had come back onto the card. So the protection of a shared window buffer can change.
+
 ### What is still not known
 
-- Whether steps 2 and 3 happen on a card as read, and whether the share prevents them with tearing on: E-446, not run.
+- Whether every tearing flip to a picture off the card is refused, or only some (the open observation of E-446), and which condition in the driver refused the three.
+- Whether refusals repeat while a game keeps asking for memory. In E-446 there was one refused commit, and the test does not reach it at will.
+- Whether the installed service keeps the pictures on the card with tearing on. In E-446 the test wrote the share by hand, each hold was about 4 s, one 1 s, and the desktop asked for no new memory.
 - Which buffer was refused in the first case, and in section 5. Nothing logged it.
 - Where KWin's pictures lay in the two cases. Nothing logged that either.
 - The first case ran on kernel 7.3.5, and its source was not read for this. Its log has failed pins and refused submissions and no "Invalid argument", so steps 4 and 5 can fit it, and nothing in it points at step 2.
-- How a real game behaves with the share. E-444 used a test program.
+- How a real game behaves with the share. E-444 and E-446 used test programs.

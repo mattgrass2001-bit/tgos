@@ -1,8 +1,8 @@
 # KI-82 with tearing: tools that ask the kernel why it refuses KWin's pictures
 
-2026-12-22. **Tools only. Neither plan in this folder has run on a graphics card, under KWin, or on a kernel that can be traced. Every step that needs one of them is
-[UNTESTED]. There are no results yet.** What was tried is in section 8: unit tests with stand-ins (UNIT), and the window's program against headless Weston in a
-container. The record of the first test of KI-82 is [one folder up](../README.md).
+2026-12-22. **The gentle plan ran on the development PC on this day (E-446, PHYSICAL): one turn by hand and the plan twice. The results are in
+[pc-run-2026-12-22/](pc-run-2026-12-22/README.md); beside the prediction they are in section 1.** It ran with the tools of commit `480e0558`. What was changed after that commit has not run on a
+PC and is marked [UNTESTED] below. The heavy plan has never run. What was tried without the PC is in section 8. The record of the first test of KI-82 is [one folder up](../README.md).
 
 There are two plans. **The gentle plan (section 3) is the one to run.** The heavy plan (section 5) is the first plan. It is kept, and it must not be run on a PC
 that is in use.
@@ -10,13 +10,13 @@ that is in use.
 ## 1. The question
 
 In the second failure on the development PC KWin wrote "Atomic commit failed: Invalid argument" 11 times, the first time more than eight seconds before the kernel's
-first "Failed to pin framebuffer" ([record](../../../physical/ki-82-second-case-2026-12-21.md), [KI-82](../../../../docs/known-issues.md)). Nothing explains that
-message so far. In the test of 2026-12-22 ([section 5 there](../README.md#5-the-run-on-the-development-pc-e-444-physical)) it did not come: KWin's failed commits all
+first "Failed to pin framebuffer" ([record](../../../physical/ki-82-second-case-2026-12-21.md), [KI-82](../../../../docs/known-issues.md)). When these tools were written
+nothing seen on a card explained that message. In the test of 2026-12-22 ([section 5 there](../README.md#5-the-run-on-the-development-pc-e-444-physical)) it did not come: KWin's failed commits all
 said "Cannot allocate memory" ([messages](../pc-run-2026-12-22/kernel-messages.txt)). That test's window was small and was shown at the monitor's refresh. By what
 the thread that asked for these tools was told, and what no record here says, the game ran in a borderless fullscreen window with VSync off. KWin can show such a
 window with tearing.
 
-What is supposed, from reading the sources, and not shown by anything yet:
+What was supposed before the run, from reading the sources:
 
 - KWin 6.8.4 tears only for the active window, and only when that window is fullscreen and asks for it (`src/compositor.cpp`, line 903). It then hands each picture to
   the kernel with `DRM_MODE_PAGE_FLIP_ASYNC`.
@@ -43,7 +43,22 @@ nothing is refused this way, because each flip pins its picture back. With `dmem
 A `tearing:A` turn without any refusal in which the balloon only came to its last level refutes nothing. KWin's pictures may never have left the card then. The report
 calls such a turn "NOT REACHED" and does not count it.
 
-So the test needs a fullscreen window that asks for tearing, a full card, and a look into the kernel at each of KWin's commits.
+**What was seen (E-446, PHYSICAL, 2026-12-22).** The prediction above is left as it was written before the run. Beside it:
+
+| Expected | Seen |
+|---|---|
+| In a `tearing:A` turn, single "Invalid argument" lines for pictures that were pushed out and then used for a tearing flip | **One line, in one of six `tearing:A` turns.** The driver refused one commit and two tests within 41 ms, and in all three the picture lay in the PC's memory. The other five turns are "NOT REACHED" |
+| After each of them a picture without tearing | Two pictures with vsync, then tearing again, 93 ms after the refusal |
+| No picture that stands still | None. The refused commit fell into a gap of 58 ms between two shown pictures; the gap directly before it, which ended 11 ms before the refusal, was 112.5 ms (50 ms asked, cause not known) |
+| Without tearing nothing is refused, because each flip pins its picture back | 0 refused in two `vsync:A` turns, in which KWin's commit thread brought 4 and 14 pictures back |
+| With setting B KWin's pictures are not pushed out | No buffer of any size moved off the card, in 7 of 7 turns with a trace. With setting A picture-sized buffers left it in 8 of 8 |
+| With setting B nothing is refused | 0 in 7 of 7. That alone proves little, because five of six unprotected tearing turns had no refusal either |
+
+Of the three things that would refute the explanation, the first and the third did not come. **The second may have come once:** in run 2, turn 1, a pin brought a picture back from the PC's memory although no check had been refused and
+every picture after the first was shown with tearing. It is not known whether the picture lay there already when the driver checked the flip. The raw trace on the PC can answer that
+([section 4 of the record](pc-run-2026-12-22/README.md#4-the-observation-that-is-not-cleared-up)). Until then the explanation fits one refusal and is not confirmed.
+
+The test needs a fullscreen window that asks for tearing, a full card, and a look into the kernel at each of KWin's commits.
 
 ## 2. What is here
 
@@ -61,7 +76,10 @@ So the test needs a fullscreen window that asks for tearing, a full card, and a 
 
 The tests of `run-on-pc.sh` stand in for `vramgentle.py` with a program that writes the same files.
 
-## 3. The gentle plan (UNIT with stand-ins; on the PC **[UNTESTED]**)
+## 3. The gentle plan (PHYSICAL, E-446: run on the development PC with commit `480e0558`)
+
+**Not tried on the PC, and still [UNTESTED] there:** the commands that put things back by hand, the debug burst (no debug turn had a first sign), an end by a signal or a kill, and three changes made after the run: the
+check for other runs, the publish step's check for names, and how the script checks `THROUGH_MIB`.
 
 ### First, one turn by hand
 
@@ -69,17 +87,27 @@ As the desktop's user, from the repository's root, with the desktop idle, no gam
 
     python3 bench/vramgentle.py run --out DIR --plan tearing:B
 
+**From a remote shell, do not start the driver with `systemd-run --wait python3 bench/vramgentle.py run ...`.** At `480e0558` the driver looks for processes that have `vramgentle.py` and `run` side by side in their arguments. The waiting
+`systemd-run` has them, so the driver refuses to start ("vramfull.py or another vramgentle.py is running"). That happened on the PC; nothing was loaded. This form worked:
+
+    systemd-run --user --unit=NAME --same-dir --collect --wait bash -c 'exec python3 bench/vramgentle.py run --out DIR --plan tearing:B'
+
+Since then the driver no longer counts a `systemd-run` process (UNIT; **[UNTESTED]** on the PC).
+
 Setting B protects the desktop, so nothing of it should leave the card. Read `DIR/00-tearing-B/result.json` before anything else is run:
 
 | What | What it should be |
 |---|---|
 | `alarm`, `void`, `stopped` | null. An alarm: run nothing more. `void`: KWin did not tear, and the sentence says why |
 | `counts` | `commands_refused`, `commit_invalid`, `commit_nomem`, `pin_failed` are 0 |
-| `saturated_at_mib` | a number: the balloon met the protected memory and stopped |
-| `card.most_used_mib` | at most 32 less than `card.total_mib`: the card was full |
+| `saturated_at_mib` | a number: the balloon met the protected memory and stopped. That alone says that the card was full |
+| `card.most_used_mib` | near `card.total_mib`. On the PC 29 to 39 MiB of 16304 stayed free in setting B, and 22 to 25 in setting A. (This row used to say "at most 32 less", which 4 of 8 turns with setting B did not meet.) |
 | `pictures.squeeze_and_hold.without_vsync` | more than 0: the window tore while the card was full |
 | `window_activated`, `same_pids`, `slice_gone` | true |
-| `pictures.after.begin_monotonic` minus `times.balloon.end_monotonic` | a small part of a second. It is not measured yet how long the kernel takes to free the balloon's memory |
+| `pictures.after.begin_monotonic` minus `times.balloon.end_monotonic` | a small part of a second (0.013 s in the first turn on the PC). The card's use was back in the first sample after the balloon's end, about 0.3 s later |
+
+**Why a full card is not used to the last MiB** (read in the source, THEORETICAL). amdgpu keeps 8 MiB back from programs (`AMDGPU_VM_RESERVED_VRAM`), and it counts a new buffer before it compares (`amdgpu_vram_mgr_new()`, `ttm_resource_init()`).
+So a block of 16 MiB, the balloon's step, is refused when fewer than 24 MiB are free. That fits the 22 to 25 MiB of setting A. It is not the reason for the 29 to 39 MiB of setting B; that reason is not known.
 
 Then wait a minute, look whether every program still runs, and look for a core dump that was still being written at the turn's end:
 
@@ -98,7 +126,7 @@ From a remote shell, so that it does not depend on that shell:
 **While it runs:**
 
 - **Leave the desktop idle and close no program.** A program that ends or gives back more than 64 MiB of the card's memory raises the alarm for `app.slice`, and the run
-  ends. A program there that frees more than 16 MiB while it goes on running raises one too. Such a false alarm does no harm, and the run can be repeated. Start no program: on a full card
+  ends. A program there that frees more than 16 MiB while it goes on running raises one too. Such a false alarm does no harm, and the run can be repeated. One ended run 2 on the PC in turn 6 of 9; it was most likely false. Start no program: on a full card
   a program that asks for more memory can push out another program of `app.slice` ([KI-249](../../../../docs/known-issues.md)).
 - **End it with Ctrl+C, or with SIGTERM to the script** (`systemctl --user stop tgos-ki82` if it was started as that unit). Both are the orderly end; wait until the
   script says "done".
@@ -119,8 +147,7 @@ stays: `sudo bash evidence/fixes/vram-full/tearing/trace.sh stop DIR2`. These co
 
 ### What it does
 
-With the defaults there are nine turns. How long one takes is not measured; by the tool's own waits it should be well under a minute, so the whole should take five to eight
-minutes.
+With the defaults there are nine turns. On the PC a turn took 15 to 20 seconds and the whole plan 5 minutes and 9 seconds.
 
 The steps:
 
@@ -147,7 +174,7 @@ The steps:
    all of them do. Then the count of KWin's messages over the whole time, `analyze.py` for each trace, and `SUMMARY.txt`.
 7. `publish/`.
 
-Variables: `PLAN=gentle`, `GENTLE_ARGS` (empty; more arguments for `vramgentle.py run` in every run; the script's own come last), `THROUGH_MIB=96` (at most 192 with the driver's own `--hold 4`, which the script checks before anything starts; 0 leaves "through"
+Variables: `PLAN=gentle`, `GENTLE_ARGS` (empty; more arguments for `vramgentle.py run` in every run; the script's own come last), `THROUGH_MIB=96` (at most 192 with the driver's own `--hold 4`; the script asks the driver before anything starts. Until the run the script also checked the driver's upper limit, 256, by itself. That named a number that is not reachable with `--hold 4`, so the script now leaves the answer to the driver: **[UNTESTED]** on the PC. 0 leaves "through"
 out), `BURST=3` (at most 5, the limit
 of `debugburst.sh`), `TRACE_KIB=16384`, `BO_SIZE=33423360` (the bytes of one of KWin's pictures, for the analysis), `TRACE_BO_SIZE=0` (what `trace.sh` gets as its
 `BO_SIZE`; 0 records every move of every buffer), `GEMWATCH_SECONDS=900`.
@@ -177,16 +204,36 @@ What it leaves, all below `OUT`:
 | `main/`, `through/`, `debug/` | the folders of `vramgentle.py`: `setup.json`, and for each turn `NN-MODE-ARM/` with `result.json`, `samples.csv`, `shown.csv` (the pictures), `balloon.csv`, `programs.txt`, `journal-errors.txt` and, in `debug/`, `at-first-sign.log`. Each folder also gets `report.txt` |
 | `main.log`, `through.log`, `debug.log` | what `vramgentle.py` printed |
 | `gemwatch/idle.csv`, `main.csv`, `through.csv`, `debug.csv` | where KWin's buffers lay: time (CLOCK_MONOTONIC), handle, bytes, placement, pin count, flags. No name of any program |
-| `analysis/NAME.json`, `NAME.txt` | what `analyze.py` found in each trace, for `main`, `through` and `debug` also per turn. Other programs are "task 1", "task 2" and so on |
+| `analysis/NAME.json`, `NAME.txt` | what `analyze.py` found in each trace, for `main`, `through` and `debug` also per turn. Other programs are "task 1", "task 2" and so on. The numbers hold within one run of the script, and they are not the numbers of "program N" in the summary. "DP-5" is KWin's commit thread, which is named after the monitor's connector; "kwin_wa" is KWin's main thread (the kernel's tracer cuts names to 7 letters); "python3" is the test itself |
 | `raw/before.txt`, `after.txt` | the readings, with the names of the programs that hold buffers |
 | `raw/gem-info-before.txt`, `gem-info-after.txt` | the kernel's whole list of buffers, with every program's name |
 | `raw/programs-before.txt`, `programs-after.txt` | the numbered programs with their names, PIDs and start times |
 | `raw/task-names.txt` | the names behind "task N" |
 | `raw/idle/`, `raw/main/`, `raw/through/`, `raw/debug/` | `trace.txt.xz` and `trace-setup.txt`; in `raw/debug/` also the kernel's debug lines (`atomic-debug.txt.xz`) and `atomic-debug-info.txt` |
 | `raw/left-over/` | only if a tracing instance was still there at the end: its trace |
-| `publish/` | a copy of everything outside `raw/`, with the setups of the traces and `atomic-debug-info.txt`. Home folders, the account's name and the PC's name are replaced ([`setup_info.scrub`](../../../../bench/tgosbench/setup_info.py)); a file that still has one of them is left out and named. The analyses number the tasks of other programs. Read it before it is published. |
+| `publish/` | a copy of everything outside `raw/`, with the setups of the traces and `atomic-debug-info.txt`. Home folders, the account's name and the PC's name are replaced ([`setup_info.scrub`](../../../../bench/tgosbench/setup_info.py)); a file that still has one of them is left out and named. At `480e0558` this held 25 files back because it took a part of the test's own fixed names for a name of the PC or the account, a false alarm; that no longer counts (changed after the run, **[UNTESTED]** on the PC). The analyses number the tasks of other programs. Read it before it is published. |
 
 **`raw/` is not for publication before somebody has looked at it: it names programs that ran on the PC.**
+
+### What the test could do better
+
+Seen in the run on the PC. **These are proposals. None of them is built,** and a changed balloon or driver needs a review and the owner's leave before it runs on his PC.
+
+**Why the later turns did not reach a refusal** (the numbers are PHYSICAL, the conclusion is an inference). The balloon stops at a cap: what is free plus what `session.slice` holds when the turn starts. It compares the cap with the memory that it ASKED for. But
+the kernel throws blocks of the balloon away while it squeezes, and those still count as asked. In all seven later `A` turns it had asked for its cap (15891 or 15876 MiB) and held 128 or 192 MiB less at the end. The first turn of run 1
+had a higher cap (16077 MiB), because `app.slice` held 169 MiB before it and about 355 MiB before the later turns (three shared buffers had changed their group, see [the record](pc-run-2026-12-22/README.md#3-what-the-files-show)). Before run 2 it held 372 MiB.
+What `session.slice` holds does not change the cap, because the cap counts it as free. The refusal came at about 15974 MiB asked for, above the later caps.
+So "through" (to go on after the first sign) and the debug burst (which starts at the first sign) never had a first sign, and their questions are open: do refusals repeat under pressure that goes on, and which condition of the driver refuses?
+
+- **Balloon:** compare the cap with what is held, with a limit for the number of replaced blocks and for the time.
+- **Window:** show some pictures late, so that KWin uses its third buffer. It lies idle otherwise, and it was off the card in all of these turns.
+- **Debug lines:** a burst that begins before the first sign, or a probe that works on this kernel. `amdgpu_dm_crtc_mem_type_changed` could not be traced.
+- **Alarm for one program:** raise it only while the card is full, and compare with the program's highest value too. As it is it gave an alarm that was most likely false, and it would miss a loss after a growth.
+- **`analyze.py`, the counterexample:** list each `prepare_fb` that brought a picture back from the PC's memory, with the check of the same call. As it is it does not look for the second refutation of section 1.
+- **`analyze.py`, the count:** "refused checks, tests and commits together (-22)" also counts calls that never reached the driver's check, and "seconds to the next refused check" rests on it. On the PC it said 7, 3, 1 and 6 where the driver refused 3, 0, 0 and 0.
+  The line `amdgpu_dm_atomic_check_finish` has the driver's own number.
+- **Report:** leave a turn with an alarm out of the controls, and say for "NOT REACHED" that no tearing flip to a picture off the card was seen refused. KWin's pictures did leave the card in those turns.
+- **Names:** the column "KWin's memory" is what KWin's group is charged for. A shared buffer can change the group, so it is not KWin's own memory. `drm.debug` has to be read as root; both summaries say "could not be read".
 
 ## 4. The balloon
 
@@ -200,7 +247,8 @@ before the ordinary ones, whose priority is 1. Buffers that are not protected ag
 rings (11010048 bytes each on this PC). Those of idle programs can be thrown away; Mesa makes them again at the program's next drawing. `SUMMARY.txt` counts how many had
 no place before and after. When a block of the balloon is pushed out it is not copied anywhere: `amdgpu_evict_flags()` in `amdgpu_ttm.c` gives it no place, and its memory is free once it is wiped. The
 balloon submits no work, so it holds no locks across a submission. The kernel does hold the lock of a buffer that it pushes out for the balloon, for the time of that move. The balloon fills fast up to 256 MiB below what is free, then grows slowly,
-and stops growing at the first sign. This is read in the source of Linux 7.3.6 and **[UNTESTED]** as a whole.
+and stops growing at the first sign. This was read in the source of Linux 7.3.6. On the PC (E-446) the balloon filled the card in 16 of 16 turns, stopped by itself in 8 of 8 turns with setting B, and
+its memory was given back each time.
 
 Why other programs should keep their memory. A new buffer of a cgroup that is below its `dmem.low` may push out unprotected buffers only, and when there are none it
 simply goes to the PC's memory (`ttm_bo_alloc_at_place()` in `ttm_bo.c`). The balloon asks for "card or PC memory", looks after every block whether its own cgroup's
@@ -214,7 +262,7 @@ so it creates nothing before its cgroup has a `dmem.current`. **What this does n
 `app.slice` that asks for more memory may push out another program of `app.slice`, because those two are not protected against each other. So the desktop has to be idle.
 `vramgentle.py` watches `dmem.current` of `app.slice` and raises an alarm if it falls by more than 64 MiB, or if one program's part falls by more than 16 MiB while that
 program still runs. The script reads the kernel's list of buffers before and after, so that the summary can say whether every program that had
-buffers still runs as the same process.
+buffers still runs as the same process. On the PC all 9 did, after both runs. That says nothing about how they drew meanwhile.
 
 ## 5. The heavy plan: kept, not to be run on a PC in use (UNIT with stand-ins; on the PC **[UNTESTED]**)
 
@@ -232,7 +280,7 @@ the filling began (`OUT/debug`). Variables: `R=3 S=20 M=512` (turns of each sett
 `TRACE_KIB=16384`, `BO_SIZE=33423360`. With the defaults there are 11 turns of about 35 seconds. The stops, the exit codes 10 to 14, 20 and 130, the readings, the
 summary and `publish/` are those of section 3; `gemwatch.py` does not run in this plan.
 
-## 6. The window and the tests (UNIT; under KWin and on a card **[UNTESTED]**)
+## 6. The window and the tests (the window under KWin: PHYSICAL, E-446; `vramfull.py run --tearing`: UNIT, on a card **[UNTESTED]**)
 
 `wlframes.py --fullscreen` asks for a fullscreen window before its first commit (`xdg_toplevel.set_fullscreen`). Its pictures stay 320x240 pixels of ordinary memory, and
 the compositor scales them to the size it gave (`wp_viewport.set_destination`), so the program still takes no memory of the card. `--tearing` sets the hint "async"
@@ -250,10 +298,14 @@ two messages, counted apart). The report has rows for them when a run recorded t
 `--tearing` starts the window as before. `vramgentle.py` uses the same window and the same check for tearing.
 
 A compositor that never sets the VSYNC flag makes every picture look torn. Headless Weston does so (section 8). So `tearing_pictures` means something under KWin only.
+On the PC KWin gave the flags 7 to pictures with vsync and 6 to pictures with tearing, and it tore for this window in 12 of 12 tearing turns.
 
 ## 7. The kernel tools
 
-### trace.sh (UNIT with a stand-in folder; on a kernel **[UNTESTED]**)
+### trace.sh (PHYSICAL, E-446)
+
+On the PC it recorded with `function_graph`, return values and arguments, without a lost event; 9 of the 10 functions could be traced, `amdgpu_dm_crtc_mem_type_changed` could not.
+The fallbacks below, and a filter with `BO_SIZE`, ran with stand-ins only.
 
 `trace.sh start [KiB per CPU]` makes the instance `instances/tgos-ki82` under `/sys/kernel/tracing` and records there:
 
@@ -289,7 +341,7 @@ outside the instance is written. Called through `sudo`, this tool, `debugburst.s
 buffer is full the oldest records go. `trace-setup.txt` and `SUMMARY.txt` give the overruns, and `analyze.py` counts the "LOST EVENTS" marks. `TRACE_KIB` sets
 another size. The gentle test's window shows 20 pictures a second by default, which leaves far fewer records than an unpaced one.
 
-### gemwatch.py (UNIT with a stand-in folder; on a kernel **[UNTESTED]**)
+### gemwatch.py (PHYSICAL, E-446)
 
 `gemwatch.py --pid PID --out FILE --stop-file PATH [--interval 0.25] [--seconds 300] [--min-bytes 1048576] [--debugfs /sys/kernel/debug]` reads
 `/sys/kernel/debug/dri/<card>/amdgpu_gem_info` every interval and writes, for each buffer of that process of at least `--min-bytes`, one line
@@ -303,14 +355,14 @@ It opens no other file of debugfs, and that one for reading only. The folder has
 `amdgpu_evict_gtt`, `amdgpu_test_ib`, `amdgpu_benchmark`, `ttm/tt_shrink`, `ttm/page_pool_shrink`); one function opens files of debugfs, and it refuses every
 other name. `dri/` has the card's folder and links to it under the numbers of its device files, so each list is read once, by its real path. While the kernel
 prints the list it holds the card's list of open files and, for each file, the lock of its table of buffers (`amdgpu_debugfs_gem_info_show()` in `amdgpu_gem.c`);
-it only tries the buffers' own locks (`amdgpu_bo_print_info()` in `amdgpu_object.c`). The interval cannot be set below 0.05 seconds. How long one reading takes on
-the PC is not measured; each sample's last line has the time (`read_ms`).
+it only tries the buffers' own locks (`amdgpu_bo_print_info()` in `amdgpu_object.c`). The interval cannot be set below 0.05 seconds. On the PC one
+reading took 1.3 to 2.6 ms, and none failed (each sample's last line has the time, `read_ms`).
 
 `gemwatch.py dump` prints every card's list once; the script uses it for its readings. `gemwatch.py programs LIST NAMES [--compare NAMES_BEFORE]` needs no root: it
 numbers the processes that a saved list names, writes their names, PIDs and start times into `NAMES`, and prints the numbers without them. With `--compare` it says
 for each program of the earlier file whether a process with the same PID and the same start time still runs.
 
-### debugburst.sh (UNIT with a stand-in file; on a kernel **[UNTESTED]**)
+### debugburst.sh (UNIT with a stand-in file; on a kernel **[UNTESTED]**: in E-446 it was never started, because the debug turn had no first sign)
 
 `debugburst.sh OUTDIR [seconds]` writes `0x10` (the atomic category) to `/sys/module/drm/parameters/debug` for 1.5 seconds, or for the time given, at most 5, and then
 writes the old value back. The kernel then logs several lines for every atomic commit of every program. The lines are read by `dmesg --follow-new`, started 0.3 s before and stopped
@@ -322,7 +374,7 @@ before it reads them.
 `dmesg` cannot say that lines were lost. If the kernel's own log buffer overflows in that time, lines are missing without a mark. journald reads the same lines, so the
 journal of those seconds is a second copy to compare with.
 
-### analyze.py (UNIT with made-up traces; on a real trace **[UNTESTED]**)
+### analyze.py (UNIT with made-up traces; read the four traces of E-446, PHYSICAL)
 
 `python3 analyze.py trace.txt.xz [--json FILE] [--bo-size N] [--gemwatch FILE] [--turns DIR] [--task-names FILE] [--own-threads FILE]` prints a summary as JSON and as a table:
 
@@ -348,8 +400,8 @@ sample before; K had none", and the same for the checks that passed. Two narrowe
 turn, and checks with one that was on the card at the turn's first sample. They are there because the first count can be true for every check: if picture-sized
 buffers lie off the card before the turn begins, the table says so in a note.
 
-**Tests and commits.** A check that ended with -22 is not always a refused picture. For each "Invalid argument" line of KWin about two are expected: the real commit, on the
-commit thread, and KWin's silent test of the next frame, on the main thread. So the number of -22 is not the number of refused pictures.
+**Tests and commits.** A check that ended with -22 is not always a refused picture. For each "Invalid argument" line of KWin two or more are expected: the real commit, on the
+commit thread, and KWin's silent tests after it, on the main thread. On the PC it was one commit and two tests for one line. (The tool's own text says "about two".) So the number of -22 is not the number of refused pictures.
 
 **Where the refused picture lay.** For each refused check of a tearing flip the table says whether its picture lay off the card, ON the card, or is not known. The trace names
 the framebuffer of the check. Which buffer that is follows from a commit of the same framebuffer in the same turn whose pin brought the buffer back to the card, or that pinned
@@ -364,8 +416,8 @@ counterexample, and "at least one" does not say that it was the refused one.
 With `--task-names FILE` every task that is not KWin's, Xwayland's, the kernel's or Python's is written as "task N", with the same number in every trace that is read with the
 same file. The names are in that file only.
 
-**It has never read a real trace.** The forms of the lines were taken from `kernel/trace/trace_functions_graph.c` and `trace_output.c` of Linux 7.3.6, and the test
-traces are made by a generator that copies those functions. The number of lines not understood is the first thing to look at in a real summary.
+The forms of the lines were taken from `kernel/trace/trace_functions_graph.c` and `trace_output.c` of Linux 7.3.6, and the test
+traces are made by a generator that copies those functions. In the real traces of E-446 no line was left that it did not understand. That number is still the first thing to look at in a summary.
 
 ## 8. What was tried, and what was not
 
@@ -380,14 +432,14 @@ traces are made by a generator that copies those functions. The number of lines 
   `trace.sh` against a stand-in folder for tracefs (a test compares every file outside the instance before and after); `debugburst.sh` against a stand-in file and a
   stand-in `dmesg`, with the three signals and `SIGKILL`; `run-on-pc.sh` with `PLAN=heavy HEAVY_I_KNOW=yes` against stand-ins for `sudo`, `loginctl`, `pgrep`,
   `journalctl` and `vramfull.py`.
-- [`bench/tests/test_ki82_gentle_run.py`](../../../../bench/tests/test_ki82_gentle_run.py), 52 tests: `gemwatch.py` against a stand-in debugfs with the
+- [`bench/tests/test_ki82_gentle_run.py`](../../../../bench/tests/test_ki82_gentle_run.py), 61 tests: `gemwatch.py` against a stand-in debugfs with the
   card's folder, the links to it and the files that must not be opened (one test looks at every `open()` of the program); `trace.sh` with `BO_SIZE=0` and with
   `funcgraph-args`; `analyze.py` with traces that show arguments, with turns and with samples; `run-on-pc.sh` with the default plan against the stand-ins above,
   a `systemctl`, and a program that stands in for `vramgentle.py`: the whole plan in its order, an alarm, a result that cannot be read, a run that did not come to
   its end, no sign in `main`, the three signals, KWin gone, a slice left behind, a `gemwatch.py` that does not end at its stop file, a program that is gone
   afterwards, and the refusal of `PLAN=heavy`. After an independent review: each refused check tied to its framebuffer, its buffer and its place; the names of other
-  programs in no published file; harm in the journal between two runs and after the last; options that the driver would refuse; Ctrl+Z.
-- [`test_vramgentle.py`](../../../../bench/tests/test_vramgentle.py) (119 tests), [`test_vramgentle_with_balloon.py`](../../../../bench/tests/test_vramgentle_with_balloon.py) (5),
+  programs in no published file; harm in the journal between two runs and after the last; options that the driver would refuse; Ctrl+Z. After the run on the PC: a name inside the test's own fixed names, and the driver's limit for `THROUGH_MIB`.
+- [`test_vramgentle.py`](../../../../bench/tests/test_vramgentle.py) (121 tests, two of them for a `systemd-run` that waits), [`test_vramgentle_with_balloon.py`](../../../../bench/tests/test_vramgentle_with_balloon.py) (5),
   [`test_vramballoon.py`](../../../../bench/tests/test_vramballoon.py) (69) and [`test_wlframes_pace.py`](../../../../bench/tests/test_wlframes_pace.py) (8): the driver and the
   balloon against a made-up PC.
 - **Each new test fails when what it tests is broken.** For the first plan's tools, faults were planted one at a time, each a change of one place in one of the six
@@ -421,23 +473,20 @@ window the state fullscreen and the size 800x600, and its own list of what is on
 Without the option the window was 320x240 in the normal layer. Weston never activated the window (the headless backend has no keyboard), offered tearing control, and
 gave every picture the flags 0. So the refusal with exit code 3 and the telling apart of torn pictures were seen with the stand-in only.
 
-**Not tried, because this needs the PC:**
+**On the PC (E-446, PHYSICAL):** the list of what needed the PC is answered as follows.
 
-- The balloon on a card: whether it fills it, whether KWin's pictures are pushed out and nobody else's, and whether it stops in time.
-- `run-on-pc.sh` with the real `vramgentle.py`. The tests stand in for it with a program that writes the files this folder's tools read: the turn folders
-  `NN-MODE-ARM`, and in `result.json` the keys `alarm`, `mode`, `arm`, `first_sign` and `times.turn.begin_monotonic` and `end_monotonic`.
-- `trace.sh` on a real tracefs: whether an instance may be made under `lockdown=integrity`, whether `function_graph`, `set_ftrace_pid` and `funcgraph-args` work in
-  it, whether the list of threads is still in force after `funcgraph-args` was set (the kernel takes the tracer out and in again for it; the tool looks at the list
-  again, and that says what the file holds, not what the kernel does), what the lines really look like, and how fast the buffer fills.
-- `gemwatch.py` on the real list: whether root may read it under `lockdown=integrity`, how long one reading takes, and whether reading it four times a second can
-  be felt.
-- `debugburst.sh` on the real `drm.debug`, and whether `dmesg` keeps up.
-- KWin: whether it gives the test's window the focus, whether it tears for it (with HDR on), and what flags it gives.
-- Whether a full card then gives "Invalid argument" at all. That is the experiment.
+- The balloon fills the card, pushes KWin's pictures out in setting A and not in setting B, and stops in time. Whose the buffers of other sizes were that left the card in setting A is not known.
+- `run-on-pc.sh` with the real `vramgentle.py`: the whole plan once, and once ended by an alarm in the right order (exit code 21).
+- `trace.sh` and `gemwatch.py` work as root on the PC's kernel. Whether reading the list four times a second can be felt was not asked.
+- KWin gives the window the focus and tears for it. Whether HDR was on was not noted.
+- A full card gave "Invalid argument" once.
+
+**Still not tried on the PC:** `debugburst.sh` on the real `drm.debug`, and whether `dmesg` keeps up; the end by a signal or a kill; the commands that put things back by hand; `vramfull.py run --tearing` and the heavy plan; every change after `480e0558`.
 
 ## 9. What the tools take for granted about the PC
 
-Each of these is an assumption until the first run. Where one is wrong the tool says so, or its output shows it, as noted.
+These were assumptions until the first run. On the development PC they held in E-446, except for one function that cannot be traced and for what was not noted (HDR) or not used (the debug lines). On another PC they are assumptions again.
+Where one is wrong the tool says so, or its output shows it, as noted.
 
 - **KWin tears for the test's window.** That needs: the monitor and the driver allow tearing, KWin's setting for tearing in fullscreen windows is on (its default), the
   new fullscreen window gets the focus, and HDR does not prevent it. If not: the turn is void and says which condition failed.

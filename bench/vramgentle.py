@@ -543,7 +543,8 @@ def names(pc: Pc) -> list[str]:
 
 
 def other_runs(pc: Pc) -> list[int]:
-    """The process ids of other runs of vramfull.py or vramgentle.py."""
+    """The process ids of other runs of vramfull.py or vramgentle.py. A systemd-run is none: with --wait it is only the client that waits for the unit. That hides no
+    real run, because a run is always a python process of its own with these arguments, also below systemd-run (with --scope, systemd-run itself becomes that process)."""
     out = []
     for path in pc.proc.glob("[0-9]*/cmdline"):
         pid = int(path.parent.name)
@@ -551,7 +552,7 @@ def other_runs(pc: Pc) -> list[int]:
             args = path.read_bytes().split(b"\0")
         except OSError:
             continue
-        if pid != os.getpid() and any(os.path.basename(a) in (b"vramfull.py", b"vramgentle.py") and b == b"run" for a, b in zip(args, args[1:])):
+        if pid != os.getpid() and os.path.basename(args[0]) != b"systemd-run" and any(os.path.basename(a) in (b"vramfull.py", b"vramgentle.py") and b == b"run" for a, b in zip(args, args[1:])):
             out.append(pid)
     return sorted(out)
 

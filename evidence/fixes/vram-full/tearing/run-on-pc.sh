@@ -511,13 +511,20 @@ from tgosbench import setup_info                 # the project's own scrubber: h
 folder, user, host, home = Path(sys.argv[1]), sys.argv[2], sys.argv[3], sys.argv[4].rstrip("/")
 names = [("<user>", user), ("<host>", host), ("<host>", host.split(".")[0])]
 own = [(label, n) for label, n in dict.fromkeys(names) if len(n) >= 3]
+# The names that this test's own files have in them. A name that lies wholly inside one of these says nothing about the PC it ran on: they are the same on every PC.
+FIXED = ("tgosvramtest.slice", "tgos-ki82", "tgos-vramgentle-window", "tgos-vramfull", "tgos-wlframes", "org.tgos.vramfull", "tgosbench", "evidence/fixes/vram-full/tearing")
+def left(text, n):
+    """Is the name n anywhere in the text but inside a fixed name? A fixed name counts only where it is no part of a longer word itself; "-", "." or "/" may follow it."""
+    spans = [m.span() for f in FIXED if n in f for m in re.finditer(rf"(?<![A-Za-z0-9_.-]){re.escape(f)}(?![A-Za-z0-9_])", text)]
+    inside = {b + i for b, e in spans for i in range(e - b - len(n) + 1)}
+    return any(m.start() not in inside for m in re.finditer(rf"(?={re.escape(n)})", text))
 held = []
 for p in sorted(x for x in folder.rglob("*") if x.is_file()):
     text = p.read_text(errors="replace")
     new = setup_info.scrub(text)
     for label, n in own:                         # the names as this script reads them, in case the scrubber reads others or passes them over as too common
         new = re.sub(rf"(?<![A-Za-z0-9_.-]){re.escape(n)}(?![A-Za-z0-9_-])", label, new)
-    if any(n in new for _, n in own) or len(home) > 1 and home in new:          # a name inside a longer word is not replaced, so the file is not published
+    if any(left(new, n) for _, n in own) or len(home) > 1 and home in new:          # a name inside a longer word is not replaced, so the file is not published
         held.append(str(p.relative_to(folder)))
         p.unlink()
     elif new != text:
@@ -547,7 +554,6 @@ if [ "$PLAN" = gentle ]; then
     for number in "$TRACE_KIB" "$BO_SIZE" "$TRACE_BO_SIZE" "$GEMWATCH_SECONDS" "$GEMWATCH_WAIT" "$THROUGH_MIB"; do
         case "$number" in '' | *[!0-9]*) die 2 "TRACE_KIB, BO_SIZE, TRACE_BO_SIZE, GEMWATCH_SECONDS, GEMWATCH_WAIT and THROUGH_MIB have to be whole numbers, not '$number'" ;; esac
     done
-    [ "$THROUGH_MIB" -le 256 ] || die 2 "THROUGH_MIB is at most 256 (vramgentle.py's limit for --after-sign-mib), not $THROUGH_MIB"
     # debugburst.sh takes more than 0 and at most 5 seconds. A wrong time is refused here, and not by that tool in the middle of a turn.
     case "$BURST" in '' | *[!0-9.]* | *.*.* | .) die 2 "BURST has to be a number of seconds, not '$BURST'" ;; esac
     awk -v s="$BURST" 'BEGIN { exit !(s > 0 && s <= 5) }' || die 2 "BURST has to be more than 0 and at most 5 seconds (debugburst.sh's limit), not $BURST"
@@ -568,7 +574,7 @@ if [ "$PLAN" = gentle ]; then
     # shellcheck disable=SC2086  # GENTLE_ARGS is words
     wrong=$(vramgentle run $GENTLE_ARGS --check-options --out "$OUT/main" 2>&1 >/dev/null) || die 2 "vramgentle.py does not take GENTLE_ARGS='$GENTLE_ARGS': $wrong"
     # shellcheck disable=SC2086  # GENTLE_ARGS is words
-    wrong=$(vramgentle run $GENTLE_ARGS --check-options --after-sign-mib "$THROUGH_MIB" --out "$OUT/through" 2>&1 >/dev/null) || die 2 "THROUGH_MIB=$THROUGH_MIB is not possible with these options: $wrong"
+    wrong=$(vramgentle run $GENTLE_ARGS --check-options --after-sign-mib "$THROUGH_MIB" --out "$OUT/through" 2>&1 >/dev/null) || die 2 "THROUGH_MIB=$THROUGH_MIB is not possible with these options (at most 192 with the driver's --hold 4): $wrong"
     # The debug lines are started by vramgentle.py in a session of its own, without a terminal. A password that sudo remembers for this terminal does not count there.
     setsid -w sudo -n true </dev/null 2>/dev/null || die 11 "'sudo -n true' works here, but not without this terminal: sudo remembers a password for the terminal only. The test's tools need root without a password for its whole time."
 fi

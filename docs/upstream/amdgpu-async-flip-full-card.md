@@ -1,6 +1,7 @@
 # Linux kernel, amdgpu: with tearing on, a picture that was pushed off a full card is refused (KI-82, KI-247)
 
-**Status: a patch with unit tests, not sent, and not ready to send. The effect on a real card is not shown yet**: neither that this check caused a failure, nor that the patch removes one. The kernel accepts patches made with an AI if
+**Status: a patch with unit tests, not sent, and not ready to send.** On a real card with the unpatched driver the refusal was seen once, with each refused picture off the card ([E-446](#what-a-card-showed-e-446)). One observation of
+the same test is not cleared up and may speak against the explanation. The patched driver has not run on a card. The kernel accepts patches made with an AI if
 a person signs and sends them ([the rules](README.md#what-each-project-says-about-ai)). The patch has no `Signed-off-by`: only the sender may add it.
 
 ## The fault, in short
@@ -17,13 +18,31 @@ desktop ([amdgpu-pin-full-card.md](amdgpu-pin-full-card.md), part A). TGOS avoid
 
 ## What the logs show
 
-- **KWin:** `Atomic commit failed: Invalid argument`, one line for each lost picture at most.
+- **KWin:** `Atomic commit failed: Invalid argument`, one line for each refused commit at most.
 - **The kernel: nothing by default.** Only with DRM's debug messages for atomic commits on: `[CRTC:..] async flips are only supported for fast updates`. It prints the same line for a flip that needs a full update, so the line alone
   does not tell the two apart.
 
 In the second case on the development PC (Radeon RX 9070 XT, `7.3.6-ogc4`) KWin logged 11 commits with "Invalid argument" and 6 with "Cannot allocate memory" within 26 seconds, next to 7 failed pins
 ([record](../../evidence/physical/ki-82-second-case-2026-12-21.md)). The game had allowed tearing, and it wanted more memory than the card has ([readings](../../evidence/physical/ki-82-readings-2026-12-22.md)). That fits this fault.
 Whether KWin was tearing at those moments, and where the refused pictures lay, was not logged.
+
+## What a card showed (E-446)
+
+PHYSICAL, 2026-12-22, the same PC, the **unpatched** driver of `7.3.6-ogc4`, KWin 6.8.4. A test program held the card's memory and drew nothing. A fullscreen window showed 20 pictures per second and asked for tearing in 11 of the 15 traced turns
+([record](../../evidence/fixes/vram-full/tearing/pc-run-2026-12-22/README.md)).
+
+- **The refusal, once.** In one of six turns with tearing and without a share for the desktop, `amdgpu_dm_atomic_check()` ended three tearing requests of KWin with `-EINVAL` within 41 ms: one commit, then two tests. The new picture
+  lay in the PC's memory (GTT) in all three. The first refused test carried the same framebuffer as the refused commit, which fits step 6 below.
+- **What KWin did.** It logged one line, for the commit. It showed the next two pictures without tearing and tore again with the third, 93 ms after the refusal. The refused commit fell into a gap
+  of 58 ms between two shown pictures; the gap directly before it, which ended 11 ms before the refusal, was 112.5 ms (50 ms asked, cause not known). The window's own list shows no missing picture, only late ones.
+- **Without tearing** the driver refused nothing in two of two turns without a share, although KWin's commit thread brought 4 and 14 pictures back from the PC's memory in the pin.
+- **With the whole card as the desktop's share** no buffer was moved off the card in 7 of 7 traced turns, 5 of them with tearing. Without it pictures of KWin were, in 8 of 8.
+- **Not cleared up.** In the second run, in a turn with tearing, KWin's commit thread brought one picture back from the PC's memory in the pin, and the driver had refused nothing in that turn. Either the picture was pushed out between the check
+  and the pin, and the explanation stands. Or a tearing flip to a picture off the card passed the check, and then the explanation and the patch's reason are wrong or incomplete. The raw trace on the PC can decide it. The published files
+  cannot.
+
+**Not shown:** which of the check's two conditions refused (`amdgpu_dm_crtc_mem_type_changed()` could not be traced on this kernel, and the debug messages were not on); that the refusal can be repeated at will (the other five turns did
+not get as far); a real game.
 
 ## The chain, with the places in the source
 
@@ -41,19 +60,20 @@ Line numbers: `v7.3.6-ogc4`, and mainline `c912c0c963` (2026-12-21) in brackets 
    (`drm_output.cpp:314-325`; with a variable refresh rate it tries that first). That flip is not refused by this check. It has to pin its picture, which works or fails with `-ENOMEM`. Afterwards tearing is tried again.
 7. **A picture can also come back by itself:** the compositor's next drawing into it asks for a place on the card. amdgpu does not insist on one while its budget for moving buffers, 8 MB/s for the whole card, is used up (`amdgpu_cs.c:711-790`, `:846-864`).
 
-**So this check alone does not explain a picture that stands still for many seconds.** By steps 5 and 6 it costs single pictures, up to about every second one while they keep being pushed out. For a longer standstill the pins have to fail too
+**So this check alone does not explain a picture that stands still for many seconds.** By steps 5 and 6 it costs single pictures, up to about every second one while they keep being pushed out (read; E-446 saw one refused commit). For a longer standstill the pins have to fail too
 ([amdgpu-pin-full-card.md](amdgpu-pin-full-card.md), part B), or no new picture arrives.
 
 ## How well each part is known
 
 | Part | Level |
 |---|---|
-| The check, its history, the order of check and pin | THEORETICAL: read in the source, by more than one reader (E-447) |
+| The check, its history, the order of check and pin | THEORETICAL: read in the source, by more than one reader (E-447). That the comparison is what refused in E-446 was not traced |
 | The comparison refuses a pushed-out picture that could be shown, and with the patch it does not | UNIT: KUnit with made-up buffers (E-449), five new cases fail before and pass after |
-| What KWin does before and after a refusal | THEORETICAL: read in KWin 6.8.4 (E-447) |
+| What KWin does before and after a refusal | THEORETICAL: read in KWin 6.8.4 (E-447). The fallback after a refusal: PHYSICAL, seen once (E-446) |
 | KWin's 17 lines, the failed pins, a game that had allowed tearing | PHYSICAL, one PC |
-| That those "Invalid argument" lines came from this check | Not known |
-| A full card with tearing on, with and without a share for the desktop | Not yet tried on a card. The tools: [tearing test](../../evidence/fixes/vram-full/tearing/README.md) |
+| That those "Invalid argument" lines came from this check | Not known. E-446 makes it more likely, no more |
+| A tearing flip to a picture off the card is refused | PHYSICAL, seen once, in 1 of 6 turns (E-446), with one observation that is not cleared up. No reliable way to repeat it. The tools: [tearing test](../../evidence/fixes/vram-full/tearing/README.md) |
+| With a share for the desktop, and tearing on, its pictures stay on the card | PHYSICAL, 5 of 5 traced turns with tearing (E-446), each with a full card for about 4 s |
 | The patched driver on a card | **[UNTESTED]** |
 
 ## What upstream already has
@@ -63,7 +83,7 @@ Line numbers: `v7.3.6-ogc4`, and mainline `c912c0c963` (2026-12-21) in brackets 
   tool that summarizes the page). There the pictures are split between the two kinds of memory. A display maintainer said that the hardware cannot change between them in an immediate flip. One suggestion was to pin the new picture to
   the kind of memory of the one on the screen. No patch was agreed. This patch does not contradict that: on a card with its own memory the kind never changes.
 - [Horizon issue 12130](https://github.com/horizon-rust/horizon/issues/12130) (November 2026, closed there, kernel 7.2.11, KWin, an APU): "Atomic commit failed: Invalid argument" several times a second with tearing, and none without. It also
-  reports "Atomic commit failed: EBUSY", which the second case does not have. A maintainer there says that amdgpu refuses the async flips, without a trace. The cause was not shown, and it is another kind of device. Read through the same kind of tool.
+  reports "Atomic commit failed: EBUSY", which the second case does not have. E-446 had five such lines, all before the card was filled, so they were not about memory. A maintainer there says that amdgpu refuses the async flips, without a trace. The cause was not shown, and it is another kind of device. Read through the same kind of tool.
 - The kernel's tracker for amdgpu was not searched ([why](README.md#what-each-project-says-about-ai)). A person should look there before sending.
 
 ## What is attached
@@ -74,7 +94,7 @@ would likely ask. It is kernel code under GPL-2.0-only.
 ## If the owner wants to send it
 
 - **Where:** the `amd-gfx` list, with the maintainers and `dri-devel`. Take the names and addresses from the file `MAINTAINERS`, section "AMD DISPLAY CORE", on the day of sending: `scripts/get_maintainer.pl` prints them for the patch.
-- **First a result from a card.** The kernel's `coding-assistants.rst` asks for a reproducer and warns that reports without one may be ignored. The driver cannot be tried on the owner's PC, which loads only signed modules. What the comparison must show is in the
+- **First clear up the observation above, then a better result from a card.** The kernel's `coding-assistants.rst` asks for a reproducer and warns that reports without one may be ignored. One refusal in six turns is not a reproducer. The patched driver cannot be tried on the owner's PC, which loads only signed modules. What the comparison must show is in the
   [patch folder](patches/amdgpu-async-flip-2026-12-22/README.md#what-is-missing-before-it-can-be-sent).
 - Read the patch until you can explain each line. Then put your name in the `From:` line, add your `Signed-off-by`, and bring the changelog's paragraph on hardware up to date.
 - Keep the note on the use of an AI, which stands below the `---` in the patch.

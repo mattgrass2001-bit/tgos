@@ -187,8 +187,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-201](#d-201) | A launcher's database is read from a copy, all launchers together get a time limit, and Steam's games never wait for them | accepted | 2026-12-22 |
 | [D-205](#d-205) | The image leaves the desktop without a share of the graphics card's memory until a test on a real card has shown what a share does | done: the test ran (E-444), and D-206 follows from it | 2026-12-22 |
 | [D-206](#d-206) | The desktop gets the same right to the graphics card's memory as the games: a user service writes the whole card into `session.slice/dmem.low` at each login | accepted | 2026-12-22 |
-| [D-207](#d-207) | On the owner's PC the heavy test of a full card is not repeated while other work runs there; the test with tearing uses a gentle filler in a slice of its own | accepted | 2026-12-22 |
-| [D-208](#d-208) | TGOS leaves KWin's screen tearing on and prepares no change for KWin | accepted; to be checked again after the test with tearing | 2026-12-22 |
+| [D-207](#d-207) | On the owner's PC the heavy test of a full card is not repeated while other work runs there; the test with tearing uses a gentle filler in a slice of its own | accepted; the gentle test ran (E-446) | 2026-12-22 |
+| [D-208](#d-208) | TGOS leaves KWin's screen tearing on and prepares no change for KWin | accepted; checked again after the test with tearing (E-446), no change | 2026-12-22 |
 | [D-210](#d-210) | An update that did not get into the boot menu is told at the login, on the Updates page and in `status`, with the reason | accepted | 2026-12-22 |
 | [D-211](#d-211) | The help screen for the kernel's key opens by itself also while an update is pending: it is GRUB's second fallback, after the other version | accepted | 2026-12-22 |
 | [D-212](#d-212) | greenboot's line for the login is kept in memory, so that a full disk does not end the start-up check before it began | accepted | 2026-12-22 |
@@ -5836,12 +5836,16 @@ names it (2026-12-22).**
   5. Switching the boost off, and the others of D-205.
 - **Consequences:** a full card no longer costs the desktop its pictures. amdgpu's second fault (it does not wait for a busy game's memory) stays, but has no occasion while nothing is pushed
   out. The way to switch the service off for one user is `systemctl --user stop tgos-desktop-vram.service`, then `systemctl --user mask tgos-desktop-vram.service`; `mask --now` leaves the value behind.
-- **Evidence:** E-444, E-445, [record](../evidence/fixes/vram-full/README.md#5-the-run-on-the-development-pc-e-444-physical), `tests/test_desktop_vram.py`. Not seen yet: the installed
-  service at a real login, and a full card with it on.
+- **Evidence:** E-444, E-445, [record](../evidence/fixes/vram-full/README.md#5-the-run-on-the-development-pc-e-444-physical), `tests/test_desktop_vram.py`.
+  E-446 ([record](../evidence/fixes/vram-full/tearing/pc-run-2026-12-22/README.md), PHYSICAL, on 0.1.8, mostly with tearing): with the whole card as `dmem.low` of `session.slice` the kernel's trace shows no buffer of any size that was
+  moved from the card to the PC's memory, in 7 of 7 traced turns. Without it, pictures of KWin were moved off the card in 8 of 8. With tearing on, KWin logged no "Invalid argument" in six turns with the share. That alone proves
+  little, because five of the six tearing turns without it had none either. The filler got about 400 MiB less of the card with the share.
+  The limits of E-446: the test wrote the value by hand, each hold lasted about 4 s, one 1 s, the desktop asked for no new memory in it, and a buffer that is thrown away makes no such event in the trace.
+  Not seen yet: the installed service at a real login, a full card with it on, and a real game.
 
 ### D-207
 **On the owner's PC the heavy test of a full graphics card is not repeated while other work runs there; the test with tearing uses a gentle filler (2026-12-22).**
-- **Status:** accepted. The gentle test had not run when this was written.
+- **Status:** accepted. The gentle test ran on 2026-12-22, after this was written (E-446): one turn by hand, then the whole plan twice. The first run ended by itself after 9 turns, the second was ended by an alarm in its turn 6 of 9.
 - **Situation:** the reading of E-447 says why KWin's pictures are refused with "Invalid argument" when a game uses tearing (KI-247). Only a full card with a tearing window can show whether that is so. The test that
   filled the card in the night, `bench/vramfull.py run` (E-444), also hit the programs that happened to be open: 10 graphics resets of KWin with the trial, and another program's graphics process crashed 6 times. The owner's programs and
   other work of the project run on the same PC.
@@ -5856,18 +5860,26 @@ names it (2026-12-22).**
   2. No test. The explanation would stay read only, and the patch for the kernel (E-449) without any sign from a card.
   3. The filler in `app.slice`, as in E-444. It would push the owner's other programs off the card.
 - **Consequences:** the filler is not a game. It stands for "a protected program has filled the card" and for nothing more: not for a busy game's locks, so not for the failed pins and refused submissions of KI-82.
-  That a gentle filler leaves the other programs alone is read, not seen.
+  *Since E-446 (PHYSICAL):*
+  - **Other programs were left alone, as far as the files can show.** After each of the two runs all 9 programs that held graphics buffers still ran with the same process id. `kwin_wayland` and `Xwayland` kept theirs in all 16 turns. No refused
+    submission, failed pin, graphics reset or core dump was counted. In no traced turn did `app.slice`'s part of the card fall by more than 22 MiB from the turn's first sample. The files do not show how a program drew, or who
+    owned the smaller buffers that left the card in the turns without a share for the desktop.
+  - **The alarm that ended the second run was most likely false.** `app.slice` fell by exactly the same 28 MiB in an earlier turn when the card had room, and the trace has no move off the card in the turn with the alarm.
+  - **The plan reaches the refusal seldom:** in 1 of 6 tearing turns without a share for the desktop. The other five were NOT REACHED, which is not "no refusal". For the same reason two steps never began: more pressure after a first
+    refusal, and the kernel's debug lines during one. So the test says nothing about refusals that repeat under lasting pressure.
+  - The PC ran the tools of commit `480e0558`. Later changes to them are **[UNTESTED]** on the PC, and a changed filler needs a review before it runs there.
 - **What would change it:** the owner allows the heavy test at a time when nothing else runs on the PC, or a second PC with a Radeon.
-- **Evidence:** E-444, E-447, E-448, [the run of the night](../evidence/fixes/vram-full/README.md#5-the-run-on-the-development-pc-e-444-physical), [readings](../evidence/physical/ki-82-readings-2026-12-22.md#4-which-group-had-a-right-to-the-card).
+- **Evidence:** E-446 ([record](../evidence/fixes/vram-full/tearing/pc-run-2026-12-22/README.md)), E-444, E-447, E-448, [the run of the night](../evidence/fixes/vram-full/README.md#5-the-run-on-the-development-pc-e-444-physical), [readings](../evidence/physical/ki-82-readings-2026-12-22.md#4-which-group-had-a-right-to-the-card).
 
 ### D-208
 **TGOS leaves KWin's screen tearing on and prepares no change for KWin (2026-12-22).**
-- **Status:** accepted; to be checked again after the test with tearing ([D-207](#d-207)).
-- **Situation:** with tearing, amdgpu refuses a picture that was pushed off the card (KI-247, THEORETICAL). KWin 6.8.4 allows tearing by default, for a fullscreen window that has the focus and asks for it. When the kernel refuses the real
+- **Status:** accepted. Checked again after the test with tearing ([D-207](#d-207), E-446): what would change it did not come, so it stays as it is.
+- **Situation:** with tearing, amdgpu refuses a picture that was pushed off the card (KI-247; read when this was decided, seen once on a card since, E-446). KWin 6.8.4 allows tearing by default, for a fullscreen window that has the focus and asks for it. When the kernel refuses the real
   flip, KWin drops the frame and does not send it again without tearing. Its fallback to a flip without tearing works only in the test before the next frame.
 - **Decision:** the image keeps KWin's default, and no change for KWin is written. [D-206](#d-206) is what TGOS does against KI-247.
 - **Why:**
   - D-206 keeps the desktop's pictures on the card, and the refusal needs a picture that is not there. In E-444 no picture was refused in the five turns with the share (PHYSICAL, without tearing).
+    In E-446 no buffer was moved off the card in the 7 traced turns with it, 5 of them with tearing (PHYSICAL).
   - Tearing is a player's choice: it shortens the delay, and a game has to ask for it.
   - The fault is the kernel's, and a patch for it is prepared ([draft](upstream/amdgpu-async-flip-full-card.md)).
   - KWin takes no text that an AI wrote ([rules](upstream/README.md#what-each-project-says-about-ai)), so the owner would have to write and defend a change that he did not ask for. KWin's development version has moved the fallbacks since 6.8.4, so a change
@@ -5878,7 +5890,9 @@ names it (2026-12-22).**
   3. A patched KWin in the image. TGOS would have to rebuild KWin for every update of the base.
 - **Consequences:** a player whose card is full can still meet KI-247 until D-206 is in a release, and wherever D-206 does not hold, for example when somebody else has set `session.slice`'s value.
 - **What would change it:** "Invalid argument" with tearing on although the desktop has its share, in the test or in play.
-- **Evidence:** E-444, E-447, E-449, [readings](../evidence/physical/ki-82-readings-2026-12-22.md). Not yet tried on a card: D-206 with tearing.
+- **Evidence:** E-444, E-447, E-449, [readings](../evidence/physical/ki-82-readings-2026-12-22.md).
+  E-446 ([record](../evidence/fixes/vram-full/tearing/pc-run-2026-12-22/README.md), PHYSICAL): with the desktop's share and tearing on, KWin logged no "Invalid argument" in six turns, and the window tore while the card was full. Without the share one of six turns had a refusal.
+  There KWin fell back as read: two pictures without tearing, then tearing again, 93 ms after the refusal. Not tried: the installed service, a real game, and a full card for longer than about 4 s with the share.
 
 ### D-210
 **An update that did not get into the boot menu is told at the login, on the Updates page and in `status`, with the reason (2026-12-22).**

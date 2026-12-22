@@ -541,6 +541,16 @@ def test_another_run_of_either_test_is_refused(pc, root, monkeypatch, tmp_path):
     assert "vramfull.py or another vramgentle.py is running (process 500, 501). Only one of these tests may run at a time." in refused(pc, root, monkeypatch, tmp_path)
 
 
+@pytest.mark.parametrize("program", ["systemd-run", "/usr/bin/systemd-run"])
+def test_the_client_that_waits_for_the_unit_is_no_other_run_but_the_run_in_the_unit_is(pc, root, program):
+    """`systemd-run --wait python3 bench/vramgentle.py run ...` stays beside the run that it started, with the run's own arguments."""
+    write(root / "proc/500/cmdline", f"{program}\0--user\0--unit=x\0--wait\0python3\0bench/vramgentle.py\0run\0--out\0x\0")
+    assert vramgentle.other_runs(pc) == []
+    write(root / "proc/501/cmdline", "/usr/bin/python3\0bench/vramgentle.py\0run\0--out\0x\0")
+    write(root / "proc/502/cmdline", "python3\0bench/vramfull.py\0run\0--out\0systemd-run\0")          # only the program's own name counts
+    assert vramgentle.other_runs(pc) == [501, 502]
+
+
 @pytest.mark.parametrize("change, words", [
     (lambda r: write(r / "proc/99/comm", "wineserver\n"), "Wine or Proton is running"),
     (lambda r: write(r / "sys/devices/pci0000:00/0000:03:00.0/mem_info_vram_used", "9000000000\n"), "53% of the card's memory is in use"),
