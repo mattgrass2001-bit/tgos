@@ -92,7 +92,7 @@ def started(root: Path) -> set[str]:
             for key, value in [*settings(path, "[Unit]"), *settings(path, "[Service]")]:
                 if key in ("Wants", "Requires", "BindsTo", "Upholds", "Sockets"):
                     new += value.split()
-        names = {unit, re.sub("@.*\\.", "@.", unit), *([own.resolve().name] if own else [])}
+        names = {unit, *([own.resolve().name] if own else [])}
         found |= names
         new += [p.name for d in FOLDERS for name in names for kind in ("wants", "requires", "upholds") for p in (root / d / f"{name}.{kind}").glob("*.*")]
     return found
