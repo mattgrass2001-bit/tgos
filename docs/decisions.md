@@ -5715,7 +5715,7 @@ patched packages (2026-12-22).**
   3. The system's UUID instead of `/boot`'s. A btrfs may rightly be on several disks, which then share its UUID.
   4. Refuse updates while both are connected. The update in the VM went through, and a PC that gets no updates for a reason that is easy to
      overlook is worse off.
-- **Consequences:** the person has to act. A copy on a USB disk is told as well, for it is the same problem.
+- **Consequences:** the person has to act. A copy on a USB disk is told as well, for it is the same problem. A `/boot` on a software RAID is not looked at.
 - **Evidence:** E-410, `tests/test_twin_disk.py`.
 
 ### D-200
