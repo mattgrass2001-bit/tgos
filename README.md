@@ -99,18 +99,20 @@ Weaknesses go to a private report ([SECURITY.md](SECURITY.md)). The repository i
   let Goose Goose Duck into an online room for seconds, and BattlEye kept the native client of Unturned connected to a
   server of our own for almost 15 minutes ([record](evidence/physical/games-2026-12-11.md), E-065). Every other title is
   unverified ([matrix](docs/game-compatibility-matrix.md)).
-- **The installer is not published.** Only the updates are meant to be public, and their images on GitHub have been
-  public since 2026-12-10 (DEVELOPMENT.md section 5a says where the publication stands). The installer ISO of 0.1.7,
-  `tgos-45.20261125-tgos.0.1.7-x86_64-installer.iso` (SHA-256 `67f807a8fa13ebdc7b2e9fbe46440724b9bdb14be0df88c06d8fd4807a860aa9`,
-  [build record](evidence/M4/0.1.7/iso/artifacts.txt)), is in `release/` of the original project folder, next to the one of
-  0.1.6; git has only their checksum files. The ISO of 0.1.8, `tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso` (SHA-256 `84d4999516961606bf7b9a962fd7936f8fd8a6a849fe54b363fc2c32f206a2a2`,
-  [build record](evidence/M4/0.1.8/iso/artifacts.txt)), was built and installed in the release run (VIRTUAL) and is not published either. If your copy does not have it, [build it](#build-a-release-lab). A PC with stock
+- **The installer ISO of 0.1.8 is published** (since 2026-12-16, [release `v0.1.8`](https://github.com/mattgrass2001-bit/tgos/releases/tag/v0.1.8),
+  [D-100](https://github.com/mattgrass2001-bit/tgos/blob/13a974169a5308a5f385a90b2559ca41dfb85686/docs/decisions.md#d-100)): `tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso` (SHA-256 `84d4999516961606bf7b9a962fd7936f8fd8a6a849fe54b363fc2c32f206a2a2`,
+  [build record](evidence/M4/0.1.8/iso/artifacts.txt)), the file that the release run built and recorded. It was installed by
+  hand once in a lab VM before the upload (E-208, VIRTUAL, [record](https://github.com/mattgrass2001-bit/tgos/blob/13a974169a5308a5f385a90b2559ca41dfb85686/evidence/M5/0.1.8/iso-by-hand/README.md)); no real PC has been installed from it. It comes in three parts,
+  because GitHub takes no file of 2 GiB or more; [the guide on `main`](https://github.com/mattgrass2001-bit/tgos/blob/main/docs/install-and-recovery.md#2-install-from-the-iso)
+  says how to join and check them. The ISOs of 0.1.7 and 0.1.6 are not published; git has their
+  checksum files in `release/`. A PC with stock
   Bazzite can switch to TGOS instead ([guide §2.1](docs/install-and-recovery.md#21-from-an-installed-bazzite-instead-of-the-iso),
-  **[UNTESTED]**).
+  tried in a VM only, E-147).
 
 ## What it consists of
 - **Base:** a bootc image derived from Bazzite (Universal Blue), pinned by digest. Microsoft UEFI CA → Fedora shim →
   Fedora-signed GRUB → Universal-Blue-signed kernel and modules, all byte-for-byte unchanged ([image/](image/README.md)).
+  On `dev` (unreleased), TGOS builds its own initramfs, with a dracut module of its own ([D-115](docs/decisions.md#d-115)).
 - **Protected Gaming Mode (default boot):** kernel parameters for lockdown, module signatures, kexec, the IOMMU and the
   BPF LSM, shipped in the image and measured into the TPM at every boot. A separate **General (developer) mode** entry
   starts the same system without them, for hardware tuning, kexec and debugging. The measurements tell the two apart.
@@ -118,7 +120,8 @@ Weaknesses go to a private report ([SECURITY.md](SECURITY.md)). The repository i
   ([docs/protected-gaming-mode.md](docs/protected-gaming-mode.md)).
 - **Status check:** `sudo tgos status` judges this boot and says what to change. The verdict counts 12 checks for
   Epic's eight published requirements, the measured kernel command line (K-6) and, in Protected Gaming Mode, its
-  runtime enforcement (PM-2).
+  runtime enforcement (PM-2). On `dev` (unreleased), a Protected Gaming Mode boot also counts K-10: the kernel and initrd
+  must be those of a published release ([D-106](docs/decisions.md#d-106)).
 - **Attestation:** `tgos attest` sends TPM-signed evidence to a separate pure-Python **development verifier**
   (`tgos verifier`), which checks the TPM's certificate, the quote and the boot log and signs its result
   ([docs/attestation-protocol.md](docs/attestation-protocol.md)).
@@ -154,10 +157,11 @@ Weaknesses go to a private report ([SECURITY.md](SECURITY.md)). The repository i
 ## Repository map
 | Path | Contents |
 |---|---|
-| [src/tgos/](src/tgos) | Agent, verifier, policy engine, TPM/event-log parsers, collectors, dashboard, mode/boot-entry tools |
-| [data/](data) | Protected kernel parameters, well-known Secure Boot keys, shim/GRUB reference digests, TPM manufacturer roots, the update source, game matrix data |
+| [src/tgos/](src/tgos) | Agent, verifier, policy engine, TPM/event-log parsers, collectors, dashboard, mode/boot-entry tools, games check |
+| [data/](data) | Protected kernel parameters, well-known Secure Boot keys, shim/GRUB reference digests, TPM manufacturer roots, the update source, game matrix data; on `dev` also kernel/initrd reference values, a still empty list of deployment values, and revoked TPM certificates |
 | [image/](image), [packaging/](packaging) | bootc Containerfile, build and installer configuration; dashboard packaging |
 | [lab/](lab) | The test lab, in one container: QEMU/KVM with OVMF Secure Boot and software TPMs; VM lifecycle, snapshots, verifier, image and ISO builds, release build and test; tests with real games |
+| [tools/](tools) | Tools for a user's PC (`check-windows-pc.py`, `switch-from-bazzite.py`, `write-usb.ps1`, `first-start-report.py` and others) and for the maintainers (reference values, TPM roots, key lists, name redaction, the link check) |
 | [.github/](.github) | The workflow and scripts for publishing on GitHub: build both images again, compare their digests with `release/tested-images.json`, sign them, move `stable` (where the publication stands: DEVELOPMENT.md section 5a) |
 | [tests/](tests) | Unit tests and the [security suite](tests/system/securitysuite) (35 system tests; [0.1.7 report](evidence/M6/tgos-dev-0.1.7/security-report.md): 30 pass, 5 cannot be run in a VM lab) |
 | [bench/](bench) | Compatibility and performance test framework |

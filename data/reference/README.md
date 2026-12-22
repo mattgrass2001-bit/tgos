@@ -275,6 +275,13 @@ nothing and K-10 fails (fail closed); a bad entry is skipped and named. A verifi
 shim allowlist reads only that copy. The image build checks its own files against the installed copy
 (`image/build/build.sh`, section 8b); a base change adds its entries first ([build-and-test.md](../../docs/build-and-test.md#changing-the-base)).
 
+On `dev` TGOS builds its own initramfs ([D-115](../../docs/decisions.md#d-115)), which the repository's list cannot hold
+before the build. So the image build first adds it to the image's own copy of the list, only for a kernel that the list
+already holds, with `image build VERSION` as its only release name, which is no version number. A remote verifier gets the
+release's entry at release step 4 ([build-and-test.md](../../docs/build-and-test.md#publishing-a-version)). The image
+build and `tools/bootfiles.py` (`read` and `add`, from `--root` or `--registry`) also refuse a kernel whose Kconfig file
+breaks what [D-125](../../docs/decisions.md#d-125) and D-126 rest on (`kernel_config_problems()`).
+
 An entry may also say `"pins_deployment": true`: a lab run showed that this initrd measures the deployment it mounts into
 PCR 11 (D-115) and stops a protected boot when it cannot. Set it by hand, only after that run; `tools/bootfiles.py` never
 writes it. K-11 passes only for such an initrd ([D-121](../../docs/decisions.md#d-121)). No entry has it yet.
@@ -285,6 +292,7 @@ Format `tgos-deployments/1`. Each entry names an `image`, the `releases`, `cfs_s
 `.ostree.cfs`, which D-115's initrd module measures into PCR 11 as `tgos-deployment:composefs-verity:cfs-sha256:<hex>`)
 and `withdrawn` (non-empty: refused, in any list). Empty today: no release measures its deployment yet. A release cannot
 name its own deployment here, because this file is one of the files the digest covers; the release steps add it to a
-later list, and `tgos status` shows such a deployment as `unknown`. `tgos.policy.deployment.DeploymentList` loads it as
+later list (`tools/deployments.py`: `read`, `add`, `verify`), and `tgos status` shows such a deployment as `unknown`.
+`tgos.policy.deployment.DeploymentList` loads it as
 K-10 loads `boot-files.json`: a missing or unreadable file lists nothing, a bad entry is skipped, a verifier with a copy
 next to its shim allowlist reads only that, and local status adds every installed deployment's list.

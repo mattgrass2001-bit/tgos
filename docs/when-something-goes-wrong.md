@@ -36,8 +36,10 @@ reasons: [Updates](install-and-recovery.md#6-updates).
 1. Restart the PC. If it hangs, hold the power button until it is off, then switch it on.
    In the boot menu, pick `TGOS (Bazzite-based) (ostree:1)`.
 2. There, run `ujust tgos-updates back` in a terminal **[UNTESTED]**. It keeps this version. No second restart is needed.
+   If that version is 0.1.8, it has no `back`: follow [Still on 0.1.8?](#still-on-018).
 
-By itself, after four starts that do not finish, the fifth runs the previous version **[UNTESTED]**. A black screen on a system
+By itself, after four starts that do not finish, the fifth runs the previous version **[UNTESTED]** (not after the update from
+0.1.8, which does not start this count). A black screen on a system
 that otherwise runs is not noticed, so do not wait for this.
 
 ## "The PC hangs or the screen stays black" (no update before)
@@ -58,7 +60,7 @@ This is not a crash. The PC is asking whether to trust the key that TGOS's syste
 
 1. Read the steps on the screen and take a photo. Press **Esc** once. On the blue screen, press any key within 10 seconds.
 2. Choose **Enroll key from disk**, then the disk that has `TGOS-KERNEL-KEY.cer`, then that file.
-3. **Check the key before you add it.** Choose **View key 0** and compare its fingerprint with the two rows in
+3. **Check the key before you add it** **[UNTESTED]**. Choose **View key 0** and compare its fingerprint with the two rows in
    [section 7.2](install-and-recovery.md#72-bad-shim-signature-the-kernels-key-is-missing), on another device. Do not trust only
    the text on the PC. If it differs, do not add it: follow section 7.2.
 4. If it matches, choose **Continue**, **Yes** and **Reboot**.
@@ -109,7 +111,7 @@ Windows. Read [Install from the ISO](install-and-recovery.md#2-install-from-the-
 ## Still on 0.1.8?
 
 > To see your version, run `rpm-ostree status` and look for `tgos.0.1.8`.
-> 0.1.8 has no `ujust tgos-updates back` or `status`, and no notices at the login. To leave a bad update:
+> 0.1.8 has no `ujust tgos-updates back` or `status`, and no notice at the login about updates. To leave a bad update:
 >
 > 1. In the boot menu, pick `TGOS (Bazzite-based) (ostree:1)`.
 > 2. Run `ujust tgos-updates hold` and answer yes. Then restart.

@@ -67,10 +67,12 @@ counts (decision D-009):
 
 - the 12 checks for Epic's published list: TPM-1, MB-1, MB-2, SB-1 to SB-3, K-1 to K-5, IO-1;
 - **K-6**: no parameter on the measured command line that weakens the system or takes control of the boot (§3.3);
-- **PM-2**, on protected boots only: the runtime enforcement of §2 is in force.
+- **PM-2**, on protected boots only: the runtime enforcement of §2 is in force;
+- **K-10** (0.1.9, on `dev`; [D-106](decisions.md#d-106)), on protected boots only: the kernel and the initrd are those of a
+  published TGOS release (§3.3).
 
 One counted check that fails, or that cannot be decided, makes the verdict `NOT_MET`. The other rows (for example K-7,
-K-9, IO-2) are information. The dashboard marks the counted rows `COUNTS IN VERDICT`.
+K-9, IO-2, and on `dev` K-11, the pinned deployment of §2) are information. The dashboard marks the counted rows `COUNTS IN VERDICT`.
 
 ---
 
@@ -108,7 +110,9 @@ fails and names the value; `sudo systemctl restart tgos-protected-sysctl.service
 
 **Blocked by the IOMMU domain-type lock** (`tgos-protected-hardening`, [threat-model.md R2](threat-model.md)):
 CAP_SYS_RAWIO is removed from the capability bounding set early in every protected boot, so no process started
-afterwards, root included, can switch an IOMMU group to passthrough (`/sys/kernel/iommu_groups/*/type`). Under lockdown
+afterwards, root included, can switch an IOMMU group to passthrough (`/sys/kernel/iommu_groups/*/type`). On `dev`
+(unreleased, [D-129](decisions.md#d-129); UNIT, **[UNTESTED]** in a VM) TGOS's initramfs removes it first, before udev and
+the boot splash. Under lockdown
 most other uses of CAP_SYS_RAWIO are blocked anyway. What is lost on top:
 - raw ATA/SCSI commands, so SMART data of SATA disks and `hdparm` settings, and MSR *reads* (`turbostat`). This comes
   from the kernel source; for SMART it was seen on the development PC (E-121), the rest was not tested. Since `dev` (D-056;
@@ -120,8 +124,9 @@ most other uses of CAP_SYS_RAWIO are blocked anyway. What is lost on top:
 
 **How you see that the enforcement runs.** Check PM-2 of `tgos status` looks at the running system: the lock of this boot
 is active, neither `tgos-protected-hardening` nor `tgos-protected-sysctl` is masked or failed, no process from before the
-lock still holds the capability, and the measured sysctl values are unchanged. The boot splash holds the capability until
-the login screen appears, so run `tgos status` after logging in. Up to 0.1.7 TGOS's own check during the start could come too
+lock still holds the capability, and the measured sysctl values are unchanged. Up to 0.1.8 the boot splash holds the
+capability until the login screen appears, so run `tgos status` after logging in (on `dev` the initramfs removes it before
+the splash starts, D-129). Up to 0.1.7 TGOS's own check during the start could come too
 early: on the one physical PC it said `NOT_MET` because of the splash, and the dashboard shows that until the next check (E-064,
 [record](../evidence/physical/first-start-2026-12-10.md)). Since 0.1.8 that check waits for the processes that were recorded at
 the lock to end, 15 s at most; one that stays still fails PM-2 **[VERIFIED, virtual]** (E-073,
@@ -136,6 +141,12 @@ Closing them while a game runs is the job of the anti-cheat's own eBPF LSM progr
 R5](threat-model.md). Integrity does not block `/proc/kcore` either, but opening it needs CAP_SYS_RAWIO, which the lock
 above takes away. On 0.1.7 root cannot open it in protected mode and can in General mode **[VERIFIED, virtual]**
 ([protected](../evidence/M7/proton-tgos-0.1.7/protected.txt), [General](../evidence/M7/proton-tgos-0.1.7/general.txt), E-057).
+
+**The deployment is pinned** (on `dev`, unreleased, [D-115](decisions.md#d-115)). Once the system's files have fs-verity,
+which `tgos-verity-migrate` gives them after a start, a protected start mounts the system with fs-verity required: a file
+behind `/usr` that was changed cannot be read, and a start that cannot run the system's init restarts (§6). TGOS's
+initramfs measures the mounted deployment into PCR 11. K-11 shows it and does not count ([D-121](decisions.md#d-121)).
+General mode does not require fs-verity.
 
 ---
 
@@ -353,6 +364,12 @@ already hangs is never counted and starts again at every restart (KI-10, read in
 On `dev` TGOS starts greenboot's count at the shutdown that writes the update into the boot menu, so a first start that hangs is
 counted too, with four starts as before (E-224, [D-112](decisions.md#d-112), UNIT; seen in a lab VM with a first start that stops in the
 emergency shell, E-204, VIRTUAL, [record](../evidence/fixes/count-starts/vm-e204/README.md); **[UNTESTED]** on a PC).
+Also on `dev`, so that a version that ran well and then stops at every start is left too ([D-135](decisions.md#d-135), UNIT):
+after a start whose check passed, a shutdown with no update loaded starts the same count for the running version. After four
+starts that stop before the check, the previous version returns and becomes the default. A kernel panic restarts the PC
+after 30 s until the check has passed ([D-130](decisions.md#d-130), UNIT, **[UNTESTED]** in a VM), and a protected start
+that cannot check or measure the system's files restarts too ([D-115](decisions.md#d-115), UNIT), so these starts are
+counted.
 
 **Lab/maintainer note:** the lab scripts answer the GRUB and MokManager menus through the serial console socket, e.g.
 `printf '\033[A\r' | socat - UNIX-CONNECT:/srv/tgos-lab/vms/<vm>/run/serial.sock` (DEVELOPMENT.md E-012). Key presses for the virtual screen
