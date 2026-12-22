@@ -153,7 +153,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-131](#d-131) | `tgos verify-result --require-min-release VERSION` lets a relying party refuse a PC whose kernel and initrd (K-10's match) only releases older than VERSION shipped, a rollback to a known kernel, without waiting for every verifier's list to withdraw them | accepted; UNIT | 2026-12-16 |
 | [D-132](#d-132) | The image build and `tools/bootfiles.py` take a kernel's config file only when it is byte for byte the config the kernel carries inside (`CONFIG_IKCONFIG=y`), so the options D-125 and D-126 judge are that kernel's | accepted; UNIT, and both published 0.1.8 images read (their kernel passes) | 2026-12-22 |
 | [D-133](#d-133) | Check K-12, shown and not counted, names every kernel module that a protected boot read for loading that is not a file of a TGOS release (IMA's list against a reference list per kernel build, `data/reference/kernel-modules.json`); `ima_policy=critical_data` on the protected entry for `init_module()` | parts 1-3 built (E-374, E-375, UNIT; `warn` on the recorded 0.1.8 boot, VIRTUAL; no start with `ima_policy=critical_data` run) | 2026-12-22 |
-| [D-134](#d-134) | A release can withdraw one of its own kernel modules (`withdrawn_modules`: the SHA-256 of its file and contents, with a reason, written by `tools/kernelmodules.py withdraw`); K-12 then names it where a protected start read it, and a withdrawal in any list wins (`TGOS-REV-1`) | accepted; UNIT; no module withdrawn | 2026-12-22 |
+| [D-134](#d-134) | A release can withdraw one of its own kernel modules (`withdrawn_modules`: the SHA-256 of its file and contents, with a reason, written by `tools/kernelmodules.py withdraw`); K-12 then names it where a protected start read it, and a withdrawal in any list wins (`TGOS-REV-1`) | accepted; UNIT; one module withdrawn: `tls.ko` of 7.3.6 (D-220) | 2026-12-22 |
 | [D-135](#d-135) | TGOS counts the next starts of the running version at every shutdown with nothing loaded, so that GRUB starts the previous version after four starts that stop before greenboot's check (a Protected Gaming Mode start that cannot check its files) | accepted; UNIT; a VM run pending | 2026-12-16 |
 | [D-140](#d-140) | A release meets D-135's condition in two steps: K-10's pass and `met_on_virtual_tpm` on a counted protected start of the release build in the lab before the tag, and K-10's pass and `met` on the development PC before `stable` moves | accepted; nothing run yet | 2026-12-22 |
 | [D-145](#d-145) | On mains power TGOS keeps the PC's analog sound chip awake with a script that Bazzite's TuneD profiles include; no profile name of TGOS's own is saved in `/etc`, and HDMI chips are left out | accepted; UNIT, and the base's own TuneD on made-up chips | 2026-12-22 |
@@ -196,6 +196,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-216](#d-216) | Version 2 of the initrd's posture word names the devices of identity groups, and K-13 exempts an AMD APU's GPU as IO-1 does, once its driver has registered a card | accepted | 2026-12-22 |
 | [D-217](#d-217) | The boot loader is updated where db lacks Microsoft UEFI CA 2023 when the update changes no file the firmware checks: bootupd's check is skipped only when every file but GRUB is on the EFI partition already, byte for byte | accepted | 2026-12-22 |
 | [D-218](#d-218) | TGOS's evidence goes to other verifiers as tpm2-tools' files, checked by a tool without TGOS's code; a withheld firmware event keeps an empty header that tpm2-tools reads | accepted; UNIT | 2026-12-22 |
+| [D-220](#d-220) | TGOS's image keeps programs from making the kernel load `tls` (CVE-2026-145930, "Dirty Wrap") and the protocols SCTP, RDS, RxRPC and PF_KEY: `blacklist` lines, a check in the build, and `tls.ko` of 7.3.6 withdrawn; a network bond stops working | accepted; VIRTUAL | 2026-12-22 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
 
 ## Records
@@ -4654,7 +4655,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 
 **A release can withdraw one of its own kernel modules, and K-12 then names it where a protected start read it (2026-12-22)**
 
-- **Status:** accepted and built (E-376, UNIT). No module is withdrawn. K-12 stays shown and not counted ([D-133](#d-133)).
+- **Status:** accepted and built (E-376, UNIT). One module is withdrawn since E-478: `tls.ko` of 7.3.6 ([D-220](#d-220)). K-12 stays shown and not counted ([D-133](#d-133)).
   Lab case G ran K-12 with this reader and no withdrawal (VIRTUAL, [records](../evidence/ima-modules/vm/README.md)); a withdrawn module was not tried in a VM
   **[UNTESTED]**.
 - **Context:** BattlEye refuses software that uses known-vulnerable, validly signed kernel drivers (`BE-3`), and Windows has
@@ -6212,7 +6213,8 @@ does (2026-12-22)**
      roots, its chain to those roots alone. It reads each file once, refuses links, FIFOs, devices and files over its
      limit, needs every file that `SHA256SUMS` lists and no other, and runs the programs on copies in a new private
      folder. A part that is missing fails; the chain is skipped only when no roots are given. Exit code 0 all passed, 1 a
-     check failed, 2 it could not run, 3 nothing failed but the freshness was not checked (`--nonce-unknown`).
+     check failed, 2 it could not run, 3 nothing failed but the freshness was not checked (`--nonce-unknown`). Since E-474
+     it also checks each firmware event's data against its digest (see the consequences).
   3. The agent sends a withheld event with the smallest data of its type that tpm2-tools reads (`tcg.WITHHELD_DATA`): a
      boot variable as an empty UEFI_VARIABLE_DATA (32 zero bytes: no GUID, no name, no data, which no firmware measures), a
      firmware blob as base 0 and length 0, an image load event without a device path, and an H-CRTM event as its fixed
@@ -6243,15 +6245,55 @@ does (2026-12-22)**
     version) accepts a genuine TPM's quote of other PCRs labelled as PCRs 0-9; the review showed it with swtpm (RE-1).
     The checker reads the selection itself, and the folder's README says to. TGOS's own verifier labels the values by the
     signed selection (`tpm/quote.py`).
-  - The data of each firmware event is not checked against its digest: the agent withholds some of it (D-181), and a
-    changed Secure Boot variable's data with the old digest would still pass the checker. TGOS's verifier binds the data
-    of the events it reads (`check_event_data`).
+  - Later (E-474): the checker also reads the firmware log itself, beside `tpm2_eventlog`, and binds the data of each
+    event whose digest covers it (separators, actions, Secure Boot variables and keys, GRUB's commands and command lines)
+    with the rules of `check_event_data`. It fails a Secure Boot variable or a PCR 8 event that no digest covers (an
+    event's type is not in its digest), a Spec ID event that gives an algorithm another digest size than its own, and
+    events for PCRs that no TPM has; it does not count events for PCRs the quote does not bind. The review showed why the
+    second reader matters: with a declared SM3 size of 2048 bytes, `tpm2_eventlog` read a forged SecureBoot value from the
+    same event whose real data the digests cover (RD-1, VIRTUAL). TGOS's own parser refuses such a log. The data of a
+    loaded image and the data the agent withholds (D-181) stay unchecked: no digest covers them.
   - `tpm2_eventlog` still warns that the GPT event's digest does not match its data, because the data is withheld, and goes on.
   - The firmware log's other PCRs (11, 12, 13) are not compared with the quote: programs after the boot loader extend them.
   - An agent on `dev` from PR 224 to this change sends logs that `tpm2_eventlog` refuses; TGOS's verifier reads both.
   - No vendor has said that it will read these files.
 - **Evidence:** E-473, [record](../evidence/attestation/e473/README.md), `tests/test_evidence_files.py`,
   `tests/test_firmware_log_privacy.py`; the independent review RE-1 to RE-9 in the record.
+
+### D-220
+
+**TGOS's image keeps programs from making the kernel load `tls` and four protocols, until a kernel with the fixes comes (2026-12-22)**
+
+- **Status:** accepted and built (E-478). VIRTUAL, in a VM with a developer build and in one with 0.1.8; **[UNTESTED]** on a PC. The exploit was not run.
+- **Context:** Kernel 7.3.6, in 0.1.8 and in 0.1.9's base, has CVE-2026-145930 ("Dirty Wrap") in the module `tls`: a program without root can change the cached
+  contents of a file that it can only read, and so become root. The kernel project fixed it in 7.3.9 on 2026-12-14, and a program that uses it
+  [has been public](https://openwall.com/lists/oss-security/2026/12/16/7) since 2026-12-16. The pinned base's `tls.ko` lacks the fix, the newer base's has it
+  ([compared](../evidence/fixes/closed-modules/README.md#the-pinned-kernel-has-the-flaw)). A program without root cannot ask for `tls` itself. But it can ask for a network bond
+  in a network namespace of its own; the kernel then loads `bonding`, and `tls` with it. The change logs from 7.3.7 to 7.3.9 also name flaws in SCTP, RDS, RxRPC and PF_KEY
+  that a program without root can reach, and any program can make the kernel load these modules ([KI-261](known-issues.md)).
+- **Decision:**
+  1. Two files in `/usr/lib/modprobe.d` name `bonding` and `tls`, and `sctp`, `sctp_diag`, `rds`, `rxrpc`, `kafs` and `af_key`, in `blacklist` lines. Such a line takes a module's
+     aliases away, and the kernel asks by alias. Root still loads a module by its name.
+  2. `image/build/modules-check.py` stops a build in which an alias that a program can use still brings one of them, alone or as another module's need. It reads the
+     kernel's index and modprobe.d, and asks the image's own `modprobe` for every such alias.
+  3. `tls.ko` of 7.3.6 is withdrawn in `data/reference/kernel-modules.json` ([D-134](#d-134)), so K-12 names it, with the CVE, where a protected start loaded it. K-12 stays shown and
+     not counted.
+  4. The file for `tls` goes away with the base that has kernel 7.3.9 ([roadmap, task 9](roadmap.md#9-a-newer-bazzite-base-for-0110)). The file for the protocols stays.
+- **Rejected alternatives and why:**
+  1. `install tls /bin/false`, the way out that the finder and the news give. It also stops the drivers of some network cards that need `tls` (`mlx5_core`, `cxgb4`, `csiostor`, `nfp`, `funeth`):
+     a PC with such a card would have no network after the update, and could not get the next one.
+  2. The base with kernel 7.3.9 in 0.1.9. It needs the kernel's tables, a comparison of the bases and the update runs again ([D-225](#d-225)). The way in can be closed today.
+  3. No network namespaces for programs without root (`user.max_net_namespaces=0`). It would close more, but browsers, Flatpak and Steam's containers use them for their own sandboxes.
+  4. `kernel.modules_disabled=1` after the start. A controller or a USB network card connected later would not work.
+- **Consequences:**
+  - A network bond stops working. The way back is an empty file `/etc/modprobe.d/tgos-closed-tls.conf`, and the flaw is then open again.
+  - On a PC with one of the network cards above, the driver loads `tls` at the start. The flaw stays open there until the newer kernel.
+  - A program that wants kernel TLS (`TCP_ULP`) gets an error, also with root, and does its own encryption. NFS over TLS does not work without the way back; the image has no program for it (`tlshd`).
+  - AFS and IPsec programs that use PF_KEY need `sudo modprobe` first, or the way back.
+  - Flaws in the built-in part of 7.3.6 stay open, and no file closes them, for example CVE-2026-143348 (IPv6 routes), CVE-2026-143292 (TCP) and CVE-2026-146036 (IPsec's
+    packet marks), which the kernel project's records say a program without root reaches. So 0.1.10 is urgent.
+  - The files prove nothing to a verifier. A remote verifier sees the kernel's version (K-10), and with K-12 which modules were loaded.
+- **Evidence:** E-478, [record](../evidence/fixes/closed-modules/README.md), `tests/test_closed_modules.py`, the VM case `what-a-program-can-make-the-kernel-load`.
 
 ### D-225
 
@@ -6279,3 +6321,5 @@ does (2026-12-22)**
   - The flaws in GRUB need a crafted file on the disk that GRUB reads, so they matter to whoever already has root on the PC, or the disk. What such a person can
     do with them against TGOS's checks stands in the [threat model](threat-model.md) (R10).
   - The kernel's fixes between 7.3.6 and 7.3.9 were not read one by one. When one of them closes a hole that a program without root can use, 0.1.10 becomes urgent.
+    *Later (E-478, the same day):* this has happened. 7.3.9 fixes CVE-2026-145930, with which a program without root becomes root, and a program that does it is public ([KI-261](known-issues.md)).
+    0.1.9 keeps its base and closes the way to that module ([D-220](#d-220)); 0.1.10 is urgent.

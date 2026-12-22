@@ -99,8 +99,8 @@
       "vmlinuz_size": 19680272,
       "initrd": [
         {
-          "sha256": "17dbaec714e5b9c4b67bd3f08dbdea32c77a59979e5c53442b0bbd9bdcc4709c",
-          "size": 268233507
+          "sha256": "3516af3e9073f8bded124d778cb309ebbfe7f7250b804a11ec53ccd9be0f35ec",
+          "size": 268229362
         }
       ],
       "releases": [
@@ -118,8 +118,8 @@
       "vmlinuz_size": 19680272,
       "initrd": [
         {
-          "sha256": "de600677805bf09ab53fb3f6f8e7c6e0035c5320735847e41ef89243f33689e7",
-          "size": 237503082
+          "sha256": "601814d22701b76c46a554d2daa2f289dcbc1054fdeca1ba274e69655ba91e9d",
+          "size": 237499873
         }
       ],
       "releases": [
