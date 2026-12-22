@@ -5853,7 +5853,7 @@ names it (2026-12-22).**
 - **Situation:** the first thing that greenboot's health check does is to write "Greenboot healthcheck is in progress" into
   `/etc/motd.d/boot-status`, which a login on a terminal shows. When that fails, greenboot ends with the error and runs no check
   ([source](../evidence/fixes/boot-counting/sources/v0.16.6-main.rs)). On a disk without a free block it always fails, although the PC works. Such a start never passes, so GRUB's
-  count of starts (D-176) goes on. After four of them the PC runs the version before, and updates skip the good one that ran (KI-252).
+  count of starts (D-176) goes on. After four of them the PC runs the version before, although nothing is wrong with the one that ran (KI-252).
 - **Decision:** a rule for systemd-tmpfiles makes `/etc/motd.d/boot-status` a link to `/run/motd.d/boot-status`. greenboot writes through the
   link into memory. `pam_motd` follows links and shows a name that is in both folders once, so the login looks as before.
 - **Why:** a full disk is the PC's state and not the version's fault, and the version before would have the same full disk. The line is about this start
@@ -5874,7 +5874,8 @@ names it (2026-12-22).**
 - **Situation:** `arm` counted an update's first starts only when greenboot's check had passed in the very start that loaded it (D-112). Since D-176 the
   running version's own next starts are counted from its last passing check on, and that count goes on through starts without a check. An update that was
   loaded in such a start therefore began with what was left of it: three starts, two, or one. Its end brought the PC back, but it named the running version, so
-  the update was not listed as failed and nobody was told. The next daily update loaded it again, every day (KI-253).
+  the update was not listed as failed. The login said only that the older of the two runs, which can also be a person's choice in the boot menu. The next daily update loaded the
+  update again, every day (KI-253).
 - **Decision:** when the count in GRUB's environment is the running version's (`tgos_counted=running:…`), `arm` starts the update's count, whether the check has
   passed in this start or not.
 - **Why:** such a count is written only after a check that passed. So the running version did work here, and the reason of D-112 not to count (a PC on which the check never ends would

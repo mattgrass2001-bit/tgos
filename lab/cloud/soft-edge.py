@@ -11,6 +11,7 @@ Level: UNIT with real programs (pc.py says what is not real). Results: $LAB_OUT,
 import argparse
 import base64
 import fcntl
+import gzip
 import hashlib
 import importlib.util
 import json
@@ -486,7 +487,7 @@ def a_broken_update_after_a_start_without_a_check(v: SoftEdge):
     v.out(f"chattr -i {line}")
     v.update("hang")
     if mine:
-        v.out(f"base64 -d >/run/lab-program <<'EOF'\n{base64.b64encode(Path(mine).read_bytes()).decode()}\nEOF\nchmod 755 /run/lab-program; "
+        v.out(f"base64 -d <<'EOF' | gzip -d >/run/lab-program\n{base64.b64encode(gzip.compress(Path(mine).read_bytes())).decode()}\nEOF\nchmod 755 /run/lab-program; "
               "mount --bind /run/lab-program /usr/libexec/tgos/tgos-failed-updates")
     v.ssh("systemctl reboot --no-block", 30)
     starts = v.until_login()

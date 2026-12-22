@@ -1,4 +1,4 @@
-# Updates and recovery on test PCs in the cloud (E-450 to E-452, D-210, D-211, KI-250, KI-251)
+# Updates and recovery on test PCs in the cloud (E-450 to E-454, D-210 to D-213, KI-250 to KI-253)
 
 The cases of sections 1, 2 and 11 of [release-criteria-1.0.md](../../docs/release-criteria-1.0.md), tried on 2026-12-22 on a cloud machine without
 KVM. The tools are in [lab/cloud](../../lab/cloud/README.md). Two kinds of PC were used:
@@ -17,6 +17,8 @@ Nothing here ran on a real PC, and a power cut here loses no write that the disk
 |---|---|---|
 | KI-250 | With a full `/boot`, the daily update loaded the same version every day, "successfully", and it never arrived. Nobody was told | case 2.3 |
 | KI-251 | A BIOS update that forgets the keys, while a TGOS update was pending: the help for the kernel's key did not open by itself | cases 1.6 and 1.8 together |
+| KI-252 | On a disk without a free block greenboot's start-up check ended before it began. After four such starts the PC left a version that works | case 2.2 in a VM (E-453) |
+| KI-253 | An update loaded in such a start got too few starts, and when it never started, updates loaded it again and again | the same |
 
 ## The soft PC's cases (E-450, UNIT)
 
@@ -64,6 +66,19 @@ restarted once more. In three of the six cases the power went a second time, wit
 What went wrong during the pass were faults of the test programs, and the cases ran again after the repair: the power button's signal came before systemd listened for signals,
 a mount of one PC lived on in the namespace of another PC's program, and one case was stopped by mistake. An earlier pass with the first version of the fix (PR 219's code
 and KI-250's) had begun 16 cases: 9 passed, 3 ended early through such faults, and 4 were stopped for the final code. No case of either pass left a PC that did not come back.
+
+## A start without a free block (E-454, UNIT)
+
+The first round of these cases in full VMs (E-453) had one with 0 bytes free at a start. greenboot's check failed there, with the PC in order otherwise. greenboot's source says why: its first act is to
+write a line for the login, and it ends when it cannot ([main.rs](../fixes/boot-counting/sources/v0.16.6-main.rs), `health_check`). The btrfs of a soft PC still finds room for one line when it is
+full, so there the file refuses every change (`chattr +i`), which gives greenboot the same kind of error. A small btrfs filled to the last block shows the error itself (`tests/test_greenboot_motd.py`).
+
+| Case | What happens | Without the fix | With it | Output |
+|---|---|---|---|---|
+| 2.2, 5.8, 1.7 | An update that works has arrived; from then on greenboot cannot write its line | The check fails at four starts, and the fifth runs the version before (KI-252) | Five starts without room for a file all pass; a login over ssh shows the line once; the next update arrives | [text](out/soft/no-room-for-greenboots-line.txt) |
+| 2.2, 1.1 | One such start, then room again, and in the same session an update that never starts | The update gets three starts and not four. The version before runs again, but the update is not on the list, so the next daily update loads it again (KI-253) | Four starts, then the version before; the login says that the update did not finish starting, and updates skip it | [before](out/soft/a-broken-update-after-a-start-without-a-check-before.txt), [after](out/soft/a-broken-update-after-a-start-without-a-check.txt) |
+
+In the second case the soft PC's image had the program without the fix; for "after" the new `tgos-failed-updates` was mounted over it before the restart.
 
 ## A BIOS update that forgets everything, while a TGOS update is pending (E-451, VIRTUAL)
 

@@ -557,7 +557,7 @@ def loaded_unchecked(kind, unchecked=1, left=None):
 @pytest.mark.parametrize("unchecked", [1, 2, 3, 4])
 @pytest.mark.parametrize("kind", ["ok", "dies", "fails", "noload"])
 def test_an_update_after_a_start_without_a_check_gets_its_own_count(kind, unchecked):
-    """KI-253. Before, it got what was left of the running version's count: one to three starts. When it used them up, nobody was told, and the next
+    """KI-253. Before, it got what was left of the running version's count: one to three starts. When it used them up, it was not listed, and the next
     daily update loaded it again."""
     pc = loaded_unchecked(kind, unchecked)
     assert pc.menu == ["N", "A"] and pc.env[COUNT] == "4" and pc.env["tgos_counted"] == digest("N")

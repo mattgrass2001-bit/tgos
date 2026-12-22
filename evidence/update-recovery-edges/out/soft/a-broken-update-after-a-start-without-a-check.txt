@@ -1,0 +1,22 @@
+a-broken-update-after-a-start-without-a-check: cases 2.2 1.1. UNIT, soft PC (lab/cloud/pc.py). 2026-12-22 11:22:21Z, seed 1
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older)
++++ ok: two versions on the PC: no service is started again and again
++++ ok: two versions on the PC (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:4186c4b8c171d9e8604dbcd856f89fdad6e420991f690d304db4edfbcbe287c2 greenboot_next_deployment_id=sha256:4186c4b8c171d9e8604dbcd856f89fdad6e420991f690d304db4edfbcbe287c2 boot_counter=4)
+--- greenboot's check: failed; boot_success=0 tgos_counted=running:sha256:4186c4b8c171d9e8604dbcd856f89fdad6e420991f690d304db4edfbcbe287c2 greenboot_next_deployment_id=sha256:4186c4b8c171d9e8604dbcd856f89fdad6e420991f690d304db4edfbcbe287c2 boot_counter=3
+uupd.service: exit 0
++++ ok: the update "hang" is loaded (+hang | *good | older)
++++ ok: the update got four starts: ['stopped', 'stopped', 'stopped', 'stopped', 'login']
++++ ok: the version before runs again: no service is started again and again
++++ ok: the version before runs again (boot menu: *good | hang; check passed: True; grubenv: boot_success=1 tgos_counted=sha256:2c0ebacd32ce43a6911f2b2b6fd370cb4b9b7840d56f0afe7f15b182d3105985 tgos_left=sha256:2c0ebacd32ce43a6911f2b2b6fd370cb4b9b7840d56f0afe7f15b182d3105985)
++++ ok: and the person is told, and updates skip it: What updates do on this PC. Nothing is changed.
+Running: TGOS 0.1.9
+Updates follow: the tested versions of the desktop image.
+Nothing is loaded for the next start.
+Versions that updates skip:
+  - 0.1.11 (2c0ebacd32ce), did not finish starting here on 2026-12-22
+Daily update: on from the next start (it is not running now); no run since the PC started (`journalctl -u uupd.service` lists earlier ones).
+To change it: `ujust tgos-updates back`, `hold`, `dev`, `nvidia` or `desktop`, as section 6 of TGOS's guide "Installing, updating and recovering TGOS" says; `ujust tgos-updates` alone follows the tested versions again.
+{"format": "tgos-update-notice/1", "boot_id": "16995a90-255d-47e0-9fb3-c1f1e5d834f0", "kind": "count_ended", "left": "0.1.11", "now": "0.1.9"}
+starts: entry 0, entry 0, entry 0, stopped, stopped, stopped, stopped, entry 1
+RESULT: PASS (8 checks passed, 0 failed, 273 s)
