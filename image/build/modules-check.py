@@ -18,7 +18,7 @@ import sys
 from pathlib import Path
 
 CLOSED = ("bonding", "tls", "sctp", "sctp_diag", "rds", "rxrpc", "kafs", "af_key")
-CONFIG_DIRS = ("etc/modprobe.d", "run/modprobe.d", "usr/local/lib/modprobe.d", "usr/lib/modprobe.d", "lib/modprobe.d")       # kmod's order: the first file of a name wins
+MODPROBE_DIRS = ("etc/modprobe.d", "run/modprobe.d", "usr/local/lib/modprobe.d", "usr/lib/modprobe.d", "lib/modprobe.d")       # kmod's order: the first file of a name wins
 LOAD_DIRS = ("etc/modules-load.d", "run/modules-load.d", "usr/lib/modules-load.d")
 CONTROL = "rtnl-link-wireguard", "wireguard.ko"                                  # an alias that must be answered, or the answers of modprobe prove nothing
 
@@ -34,7 +34,7 @@ def module_name(path: str) -> str:
 def config(root: Path) -> list[list[str]]:
     """The lines of the image's modprobe.d, in words. A file hides the files of the same name in the later folders; kmod leaves hidden files (.x.conf) out."""
     files: dict[str, Path] = {}
-    for d in CONFIG_DIRS:
+    for d in MODPROBE_DIRS:
         for f in sorted((root / d).glob("*.conf")):
             if not f.name.startswith("."):
                 files.setdefault(f.name, f)

@@ -75,8 +75,13 @@ TGOS 0.1.9 is a research prototype: a Linux gaming system built on Bazzite, made
 - A notice at the login says that TGOS was updated, that it went back, or that the previous version was started. A click opens the page Updates (D-110, D-156; the note for "updated" at a real first start VIRTUAL, the desktop notice itself UNIT).
 - The dashboard starts its tasks in a narrower way, does not trust result files named on its command line, and an open window notices a result that expired (KI-95, KI-98, KI-99, KI-106, KI-205, D-073, D-074; UNIT).
 
+**A flaw in the kernel**
+
+- The kernel (7.3.6, the same as in 0.1.8) has a flaw that lets any program on the PC become root: CVE-2026-145930, "Dirty Wrap". A program that uses it has been public since 2026-12-16. 0.1.9 closes the way in: programs can no longer make the kernel load the module `tls`, nor four network protocols with flaws of their own that no game uses (SCTP, RDS, RxRPC, PF_KEY) (KI-261, D-220; UNIT; the exploit itself was not run). On a PC with a Mellanox/NVIDIA, Chelsio, Netronome or Fungible network card the driver itself loads `tls`, so the flaw stays open there. The next version is planned with kernel 7.3.9, which has the fix.
+
 **Things to know before you update.**
 
+- Two network cards joined into one connection (a "bond") do not work in 0.1.9, because the kernel's bonding needs the module `tls`. `sudo touch /etc/modprobe.d/tgos-closed-tls.conf` brings the bond back and leaves the flaw above open (D-220).
 - In Protected Gaming Mode the kernel's debugfs and configfs are not mounted (D-129). Tools that read them (for example umr) work in General mode.
 - Protected Gaming Mode now records critical data in IMA's list (D-133): the kernel's version, modules loaded from memory, SELinux's state, and the name and UUID of each device-mapper volume, for example an encrypted disk's LUKS UUID or LVM names. `tgos attest` sends that list to the verifier. No key material is recorded. (The kernel's version and a module loaded from memory were seen in a lab VM, VIRTUAL; the device-mapper part is from the kernel's source, since the VM had no such volume.)
 - `tgos attest` now uses its own attestation key for each verifier, so the AK name in a PC's results changes once, at its first attestation with 0.1.9. A verifier URL with a query, a fragment or a port that is no number is refused (D-182).
