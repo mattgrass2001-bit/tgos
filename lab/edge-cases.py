@@ -2091,6 +2091,58 @@ def what_another_computer_reaches(v: Edge):
     v.verdict()
 
 
+# A Wi-Fi network's access point in a network namespace of its own, so that the PC meets it only over the (simulated) radio.
+WIFI = {"a password": ('key_mgmt=WPA-PSK proto=RSN pairwise=CCMP psk="lab-password"', "wifi-sec.key-mgmt wpa-psk wifi-sec.psk lab-password"), "no password": ("key_mgmt=NONE", ""),
+        "encryption without a password": ("key_mgmt=OWE proto=RSN pairwise=CCMP ieee80211w=2", "wifi-sec.key-mgmt owe")}
+RADIOS = r"""set -e
+modprobe mac80211_hwsim radios=2; sleep 3
+own=$(ls -d /sys/class/net/*/phy80211 | head -1 | cut -d/ -f5); other=$(ls -d /sys/class/net/*/phy80211 | sed -n 2p | cut -d/ -f5)
+ip netns add lab; iw phy "$(cat /sys/class/net/$other/phy80211/name)" set netns name lab
+ip netns exec lab ip addr add 10.88.0.2/24 dev $other; ip netns exec lab ip link set $other up
+echo radios: $own $other"""
+
+
+@case("KI-310", 15)
+def a_wifi_network_without_a_password(v: Edge):
+    """The firewall's zone on Wi-Fi networks with and without a password, and what another computer there reaches: a program of the PC at port 5000, and the lab's sshd, which shows that the way is
+    open. The radios are the kernel's simulated ones (`mac80211_hwsim`)."""
+    encoded = lambda text: f"echo {base64.b64encode(text.encode()).decode()} | base64 -d"
+    code, said = v.ssh(f"{encoded(RADIOS)} | sudo bash 2>&1")
+    if not v.r.check(code == 0 and "radios: " in said, f"two simulated radios: {said[-600:]}"):
+        return v.verdict()
+    own, other = said.split("radios: ")[1].split()[:2]
+    v.out("systemd-run --user -u lab-game python3 -m http.server 5000 --bind 0.0.0.0; sudo firewall-cmd --get-default-zone")
+
+    def state() -> tuple[str, list[str]]:
+        zone = v.out(f"sudo firewall-cmd --get-zone-of-interface={own} 2>&1").strip()
+        return zone, v.out(f"{encoded(KNOCK)} | sudo ip netns exec lab python3 - 22 5000 2>&1").splitlines()
+
+    usual, public = ("FedoraWorkstation", ["22 open", "5000 open"]), ("public", ["22 open", "5000 closed"])
+    for number, (kind, (there, here)) in enumerate(WIFI.items()):
+        name = f"lab{number}"
+        v.out(f"{encoded(chr(10).join(['network={', f'ssid={chr(34)}{name}{chr(34)}', 'mode=2', 'frequency=2412', *there.split(' '), '}', '']))} >/tmp/{name}.conf; "
+              f"sudo ip netns exec lab wpa_supplicant -B -D nl80211 -i {other} -c /tmp/{name}.conf -P /run/lab-ap.pid; sleep 3")
+        v.out(f"nmcli con add type wifi ifname {own} con-name {name} ssid {name} autoconnect no ipv4.method manual ipv4.addresses 10.88.0.1/24 ipv6.method disabled {here}")
+        code, said = v.ssh(f"for i in 1 2 3 4 5; do sudo nmcli dev wifi rescan ifname {own} ssid {name}; sleep 3; nmcli --wait 40 con up {name} 2>&1 && exit 0; done; exit 1")
+        v.r.check(code == 0, f"the PC joins a Wi-Fi network with {kind}" + ("" if code == 0 else f": {said[-800:]}"))
+        seen, wanted = state(), usual if kind == "a password" else public
+        v.r.check(seen == wanted, f"with {kind} the firewall's zone is \"{seen[0]}\", and another computer there finds: {', '.join(seen[1])}")
+        if kind == "no password":
+            v.out(f"nmcli con mod {name} connection.zone FedoraWorkstation; nmcli --wait 40 con up {name}")
+            seen = state()
+            v.r.check(seen == usual, f"a zone that the owner chose for the network counts: \"{seen[0]}\", {', '.join(seen[1])}")
+        v.out(f"nmcli con down {name}; nmcli con delete {name}; sudo kill $(cat /run/lab-ap.pid); sleep 2")
+    v.out(f"nmcli con add type wifi ifname {own} con-name lab-own mode ap ssid lab-own autoconnect no ipv4.method shared ipv4.addresses 10.88.0.1/24 ipv6.method disabled; nmcli --wait 40 con up lab-own")
+    zone = v.out(f"sudo firewall-cmd --get-zone-of-interface={own} 2>&1").strip()
+    v.r.check(zone == "nm-shared", f"the PC as a hotspot without a password keeps NetworkManager's own zone: \"{zone}\"")
+    v.out("nmcli con down lab-own; nmcli con delete lab-own; systemctl --user stop lab-game; sudo ip netns del lab")
+    said = v.out("sudo journalctl -b -o short-precise --no-pager -u NetworkManager-dispatcher | tail -20")
+    v.r.check(said.count("this Wi-Fi network has no password") == 2, f"the journal says it for the two networks that anybody can join, and for no other: {said[-900:]}")
+    refused = [x for x in refused_by_selinux(v).splitlines() if re.search(r"dispatcher|nmcli|busctl|firewalld", x)]
+    v.r.check(not refused, "SELinux refused nothing of it" + (": " + refused[0][:600] if refused else ""))
+    v.verdict()
+
+
 @case("7.7", 10, p0=True)
 def a_device_after_the_check(v: Edge):
     """A PCIe device is plugged in while the protected system runs."""

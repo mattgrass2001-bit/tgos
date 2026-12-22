@@ -158,6 +158,10 @@ if grep -q module_blacklist "$setup"; then
     { echo "$setup uses module_blacklist= in another way than the one that was read for D-243" >&2; exit 1; }
 fi
 
+# --- 6g. a Wi-Fi network without a password gets the firewall's zone "public" (KI-310, D-262): pre-up.d/90-tgos-open-wifi needs this usual zone, this other zone, and NetworkManager's dispatcher ---
+grep -qx "DefaultZone=FedoraWorkstation" /etc/firewalld/firewalld.conf && [[ -e /usr/lib/firewalld/zones/public.xml && -e /etc/systemd/system/dbus-org.freedesktop.nm-dispatcher.service ]] ||
+  { echo "the base's firewall or NetworkManager's dispatcher has changed: read them for D-262" >&2; exit 1; }
+
 # --- 7. packaging hooks: every packaging/*/install.sh (e.g. the security dashboard) ---------------------------
 shopt -s nullglob
 for inst in "$CTX"/packaging/*/install.sh; do

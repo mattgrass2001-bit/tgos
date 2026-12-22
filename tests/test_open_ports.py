@@ -11,7 +11,7 @@ BASE = "[fwupd]\n# use `man 5 fwupd.conf` for documentation\n"
 
 def step(root: Path, conf: str = BASE, passim: bool = True, theirs: str = "") -> subprocess.CompletedProcess:
     """The step of build.sh with every path below another root."""
-    text = re.search(r"^# --- 6e\. .*?(?=^# --- 7\.)", BUILD, re.M | re.S)[0]
+    text = re.search(r"^# --- 6e\. .*?(?=^# --- )", BUILD, re.M | re.S)[0]
     for folder in ("etc/fwupd", "etc/systemd/system", "usr/lib/systemd/system"):
         (root / folder).mkdir(parents=True)
     (root / "etc/fwupd/fwupd.conf").write_text(conf)

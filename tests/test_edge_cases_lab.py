@@ -360,7 +360,7 @@ def test_a_case_runs_to_its_end_and_asks_the_shell_nothing_it_cannot_read(name, 
         v.now = v.next = v.last = "before"
     v.disks = {"disks-that-a-person-or-a-program-brings": Disks, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
                "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v),
-               "programs-that-read-each-other": lambda: Attach(v), "what-programs-get-of-virtual-machines": lambda: Machines()}.get(name, lambda: None)()
+               "programs-that-read-each-other": lambda: Attach(v), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio}.get(name, lambda: None)()
     ec.CASES[name][0](v)
     assert v.r.good and not v.r.bad, "a check that a healthy PC does not pass"
     for kind, *rest in v.asked:
@@ -1182,6 +1182,48 @@ def test_the_case_of_the_open_ports_sees_what_is_wrong(change, says, tmp_path):
     assert not failed if says is None else len(failed) == 1 and says in failed[0], failed
     assert "cupsd" not in said and "waits for other computers: kdeconnectd: tcp 1716" in said and "waits for other computers: avahi-daemon: udp 5353" in said
     assert ("another computer reaches over TCP: " + ("nothing" if "knock" in change else "sshd at 22, kdeconnectd at 1716")) in said
+
+
+class Radio:
+    """Wi-Fi networks and the firewall's zones (KI-310). `script`: whether TGOS's script runs."""
+
+    def __init__(self, **change):
+        self.script, self.owners, self.refused, self.way, self.radios, self.joins = True, True, "", True, True, True
+        self.key, self.chosen, self.zone, self.lines = "", "", "", 0
+        self.__dict__.update(change)
+
+    def ssh(self, command):
+        if "sudo bash" in command and "netns" not in command:
+            return (0, "radios: wlan0 wlan1") if self.radios else (1, "modprobe: FATAL: Module mac80211_hwsim not found")
+        if "nmcli con add" in command:
+            self.key, self.chosen = re.search(r"key-mgmt (\S+)|$", command)[1] or "", "nm-shared" if "mode ap" in command else ""
+        if "connection.zone FedoraWorkstation" in command and self.owners:
+            self.chosen = "FedoraWorkstation"
+        if "con up" in command:
+            if not self.joins:
+                return 1, "Error: Connection activation failed: The Wi-Fi network could not be found"
+            by_script = self.script and not self.chosen and self.key in ("", "owe")
+            self.zone, self.lines = self.chosen or ("public" if by_script else "FedoraWorkstation"), self.lines + by_script
+            return 0, "Connection successfully activated"
+        for words, answer in (("get-zone-of-interface", self.zone), ("netns exec lab python3", f"22 {'open' if self.way else 'closed'}\n5000 {'closed' if self.zone == 'public' or not self.way else 'open'}"),
+                              ("-u NetworkManager-dispatcher", "wlan0: this Wi-Fi network has no password.\n" * self.lines), ("ausearch --input-logs -m avc", self.refused)):
+            if words in command:
+                return 0, answer
+        return None
+
+
+@pytest.mark.parametrize("change, count, says", [
+    ({}, 0, ""), ({"script": False}, 3, 'with no password the firewall\'s zone is "FedoraWorkstation"'), ({"owners": False}, 2, "a zone that the owner chose"), ({"way": False}, 4, "22 closed"),
+    ({"radios": False}, 1, "two simulated radios"), ({"joins": False}, 9, "could not be found"),
+    ({"refused": 'avc:  denied  { send_msg } for comm="busctl" scontext=system_u:system_r:NetworkManager_dispatcher_custom_t:s0'}, 1, "SELinux refused"),
+], ids=["healthy", "without the script", "the owner's zone does not count", "no way in", "no radios", "it joins none", "SELinux says no"])
+def test_the_case_of_the_wifi_network_sees_what_is_wrong(change, count, says, tmp_path):
+    v = Dry(tmp_path)
+    v.disks = Radio(**change)
+    ec.a_wifi_network_without_a_password(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert len(failed) == count and any(says in line for line in failed or [""]), failed
 
 
 class Driver:
