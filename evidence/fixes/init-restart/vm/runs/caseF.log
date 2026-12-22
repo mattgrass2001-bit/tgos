@@ -1,0 +1,92 @@
+step J: the build has no drop-in for sys-kernel-tracing.mount (PR 225 not in it): skipped
+
+=================== [08:43:21Z] F1. a General start; the object behind /usr/lib/systemd/systemd moved aside
+[lab 08:43:23] reverted tgos-dev to c49-ready
+[lab 08:44:04] ssh is up after ~18s
+running
+E-372 lines in the module: 1
+F1-general: a new start answered: 11.89 s of uptime (boot 78478d30-e727-4d67-a8f5-7b8e0bfafe4f)
+running
+boot_success=0
+tgos_counted=running:sha256:612163aefddb1d9b9863002dbfb115fc0cf5f021add213791a182d47c1582f00
+next_entry=
+greenboot_next_deployment_id=sha256:612163aefddb1d9b9863002dbfb115fc0cf5f021add213791a182d47c1582f00
+boot_counter=4
+the object: /sysroot/ostree/repo/objects/00/f2b218a9c9ba09ece7947e43f655b3689c5c480ac189037daef19aa93dcf96.file
+moved
+
+=================== [08:44:40Z] F2. the restart into the protected entry; every start on the serial console
+08:44:43.963 firmware start #1
+08:44:57.176 the measurement's line #1
+08:45:02.260 restart #1
+08:45:03.277 firmware start #2
+08:45:16.508 the measurement's line #2
+08:45:21.598 restart #2
+08:45:22.616 firmware start #3
+08:45:35.863 the measurement's line #3
+08:45:40.959 restart #3
+08:45:41.977 firmware start #4
+08:45:55.253 the measurement's line #4
+08:46:00.358 restart #4
+08:46:01.381 firmware start #5
+08:46:14.165 a shell prompt
+[   15.919603] reboot: Restarting system
+BdsDxe: starting Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+GRUB version 2.12
+      Press enter to boot the selected OS, `e' to edit the commands before booting or `c' for a command-line. ESC to return previous menu.                 *TGOS (Bazzite-based) (ostree:0)                                 
+         Starting tgos-measure-deployment.s…nt's composefs image into PCR 11...
+tgos-measure-deployment: the system's init /sysroot/usr/lib/systemd/systemd does not open; measuring 'tgos-deployment:unpinned:init' into PCR 11, then restarting
+See 'systemctl status tgos-measure-deployment.service' for details.
+[  !!  ] Forcibly rebooting: unit tgos-measu…t.service failed, proceeding in 5s
+[    8.269854] reboot: Restarting system
+BdsDxe: starting Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+GRUB version 2.12
+      Press enter to boot the selected OS, `e' to edit the commands before booting or `c' for a command-line. ESC to return previous menu.                 *TGOS (Bazzite-based) (ostree:0)                                 
+         Starting tgos-measure-deployment.s…nt's composefs image into PCR 11...
+tgos-measure-deployment: the system's init /sysroot/usr/lib/systemd/systemd does not open; measuring 'tgos-deployment:unpinned:init' into PCR 11, then restarting
+See 'systemctl status tgos-measure-deployment.service' for details.
+[  !!  ] Forcibly rebooting: unit tgos-measu…t.service failed, proceeding in 5s
+[    8.251005] reboot: Restarting system
+BdsDxe: starting Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+GRUB version 2.12
+      Press enter to boot the selected OS, `e' to edit the commands before booting or `c' for a command-line. ESC to return previous menu.                 *TGOS (Bazzite-based) (ostree:0)                                 
+         Starting tgos-measure-deployment.s…nt's composefs image into PCR 11...
+tgos-measure-deployment: the system's init /sysroot/usr/lib/systemd/systemd does not open; measuring 'tgos-deployment:unpinned:init' into PCR 11, then restarting
+See 'systemctl status tgos-measure-deployment.service' for details.
+[  !!  ] Forcibly rebooting: unit tgos-measu…t.service failed, proceeding in 5s
+[    8.276354] reboot: Restarting system
+BdsDxe: starting Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+GRUB version 2.12
+      Press enter to boot the selected OS, `e' to edit the commands before booting or `c' for a command-line. ESC to return previous menu.                 *TGOS (Bazzite-based) (ostree:0)                                 
+         Starting tgos-measure-deployment.s…nt's composefs image into PCR 11...
+tgos-measure-deployment: the system's init /sysroot/usr/lib/systemd/systemd does not open; measuring 'tgos-deployment:unpinned:init' into PCR 11, then restarting
+See 'systemctl status tgos-measure-deployment.service' for details.
+[  !!  ] Forcibly rebooting: unit tgos-measu…t.service failed, proceeding in 5s
+[    8.250012] reboot: Restarting system
+BdsDxe: starting Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+GRUB version 2.12
+      Press enter to boot the selected OS, `e' to edit the commands before booting or `c' for a command-line. ESC to return previous menu.                  TGOS (Bazzite-based) (ostree:0)                                 
+78[!p[  !!  ] Failed to execute /sbin/init
+sh-5.3# 
+[lab 08:46:15] tgos-dev stopped
+GPT PMBR size mismatch (87015423 != 134217727) will be corrected by write.
+The backup GPT table is not on the end of the device.
+## grubenv
+ GRUB Environment Block
+ WARNING: Do not edit this file by tools other than grub-editenv!!!
+boot_success=0
+tgos_counted=running:sha256:612163aefddb1d9b9863002dbfb115fc0cf5f021add213791a182d47c1582f00
+next_entry=
+greenboot_next_deployment_id=sha256:612163aefddb1d9b9863002dbfb115fc0cf5f021add213791a182d47c1582f00
+boot_counter=-1
+## entries
+title TGOS (Bazzite-based) (ostree:1)
+title TGOS (Bazzite-based) (ostree:0)
+
+=================== [08:46:29Z] F3. the object back (the snapshot); a protected start: pinned again?
+[lab 08:46:32] reverted tgos-dev to c49-ready
+[lab 08:47:17] ssh is up after ~18s
+running
+F3: pinned again
+[lab 08:47:22] tgos-dev stopped
+##### caseF done 08:47:22
