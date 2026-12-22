@@ -1463,8 +1463,11 @@ def two_identical_computers(v: Edge):
 
     def attest(pc: Edge) -> dict:
         rc, text = pc.ssh(f"sudo tgos attest --verifier http://10.0.2.2:8089 --verifier-key {key} --allow-insecure-http --json")
-        v.r.check(rc == MET_IN_A_VM, f"{pc.name}: tgos attest: exit {rc}" + ("" if rc == MET_IN_A_VM else "\n" + text[-1500:]))
-        return json.loads(text[text.index("{"):])["result"]["subject"] if "{" in text else {}
+        result = json.loads(text[text.index("{"):])["result"] if "{" in text else {}
+        failing = result.get("verdicts", {}).get("eac_linux_v2_platform_requirements", {}).get("failing")
+        # The verifier's list names the files of released versions only, so it refuses the initramfs of a developer build (K-10), and nothing else.
+        v.r.check((rc, failing) in ((MET_IN_A_VM, []), (1, ["K-10"])), f"{pc.name}: tgos attest: exit {rc}, failing: {failing}" + ("" if result else "\n" + text[-1500:]))
+        return result.get("subject", {})
 
     first = attest(v)
     v.off()

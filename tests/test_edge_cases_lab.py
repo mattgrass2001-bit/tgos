@@ -55,6 +55,7 @@ class Dry(ec.Edge):
         self.served, self.full, self.mode, self.runs_in = "older", False, "protected", "protected"
         self.slept, self.devices, self.stopped, self.year = 0, ["0000:00:00.0"], [], "2026"
         self.due_in = 40000
+        self.failing = []
         self.refused = 'avc:  denied  { read } for comm="other" name="x"'
         self.usb, self.lang, self.window, self.sb, self.package = 0, "en_US.UTF-8", False, "on", False
         (tmp / "vm.conf").write_text("NAME=x\nMEM=6144\nCPUS=4\n")
@@ -91,7 +92,8 @@ class Dry(ec.Edge):
         if command.endswith("tgos-failed-updates status"):
             return 0, "The last update ended with an error"
         if "tgos attest" in command:
-            return 3, json.dumps({"result": {"subject": {"ak_name": self.name, "ek_pseudonym": self.name}}})
+            verdict = {"eac_linux_v2_platform_requirements": {"failing": self.failing}}
+            return 1 if self.failing else 3, json.dumps({"result": {"subject": {"ak_name": self.name, "ek_pseudonym": self.name}, "verdicts": verdict}})
         if "/etc/motd.d/boot-status" in command:
             return 0, "Enforcing\nlrwxrwxrwx. 1 root root system_u:object_r:etc_t:s0 23 /etc/motd.d/boot-status -> /run/motd.d/boot-status\nGreenboot healthcheck passed - status is GREEN."
         if "-u tgos-lab-full.service" in command:
@@ -591,6 +593,15 @@ def test_a_daily_update_that_waits_until_2035_fails_the_wrong_clocks(tmp_path):
     v.due_in = 8 * 365 * 86400
     ec.wrong_clocks(v)
     assert v.r.bad == 1 and "FAILED: the daily update that ran last in 2035" in (tmp_path / "case.txt").read_text()
+
+
+@pytest.mark.parametrize("failing, bad", [([], 0), (["K-10"], 0), (["K-6", "K-10"], 3), (["K-6"], 3)])
+def test_the_verifier_may_refuse_a_developer_build_for_its_initramfs_only(failing, bad, tmp_path, monkeypatch):
+    monkeypatch.setattr(ec, "run", lambda *a, **k: None)
+    v = Dry(tmp_path)
+    v.failing = failing
+    ec.two_identical_computers(v)
+    assert v.r.bad == bad
 
 
 def test_an_image_that_has_only_one_layer_more_shares_all_the_others():
