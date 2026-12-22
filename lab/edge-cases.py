@@ -22,7 +22,9 @@ import json
 import os
 import random
 import re
+import shlex
 import shutil
+import signal
 import socket
 import subprocess
 import sys
@@ -39,6 +41,7 @@ ADDRESS = f"{REGISTRY}/tgos:edge-cases"
 PROGRAM = "/usr/libexec/tgos/tgos-failed-updates"
 SLOWER = float(os.environ.get("LAB_SLOWER", "1"))
 EMERGENCY, LOGIN = "You are in emergency mode", "login: "
+FIRMWARE = "BdsDxe: starting"                              # OVMF, at every start: what comes before it is the start before
 MET_IN_A_VM = 3                                            # `tgos status`: met_on_virtual_tpm
 WRITABLE = "ro=$(findmnt -no OPTIONS {0} | grep -cE '^ro(,|$)'); [ \"$ro\" != 1 ] || sudo mount -o remount,rw {0}"
 AS_BEFORE = "[ \"$ro\" != 1 ] || sudo mount -o remount,bind,ro {0}"
@@ -113,12 +116,32 @@ class Vm:
         return p.stdout
 
     def start(self, extra: str = "", wait: bool = True) -> None:
-        self.lab("vm-start.sh", self.name, "--sb", "on", "--tpm", "on", "--iommu", "on", *(["--extra", extra] if extra else []))
+        out = self.lab("vm-start.sh", self.name, "--sb", "on", "--tpm", "on", "--iommu", "on", *(["--extra", extra] if extra else []))
+        if m := re.search(r"started \S+ \(pid \d+; (\d+) MiB", out):     # the memory it got: vm-start.sh may give less (lab review)
+            self.memory = int(m[1])
+            if m[1] != getattr(self, "said_memory", None):
+                self.r.say(f"--- {self.name} started with {m[1]} MiB")
+                self.said_memory = m[1]
+        if m := re.search(r"starts with (\d+) MiB instead of (\d+)", out):
+            self.r.say(f"--- the lab's memory limit: {m[1]} MiB instead of {m[2]}")
         if wait:
             self.up()
 
+    def mark(self) -> int:
+        """Where the console's log ends now: until_login(since=...) reads from here."""
+        return (self.dir / "logs/serial.log").stat().st_size
+
     def cut(self) -> None:
+        pids = []
+        for f in ("qemu.pid", "swtpm.pid"):                # vm-stop.sh --force does not wait for them to end (lab review)
+            try:
+                pids.append(int((self.dir / "run" / f).read_text()))
+            except (OSError, ValueError):
+                pass
         self.lab("vm-stop.sh", self.name, "--force")
+        end = time.monotonic() + 30
+        while time.monotonic() < end and any(Path(f"/proc/{p}").exists() for p in pids):
+            time.sleep(0.1)
 
     def off(self) -> None:
         self.lab("vm-stop.sh", self.name)
@@ -157,6 +180,8 @@ class Vm:
             p = run(REPO / "lab/vm-ssh.sh", self.name, command, timeout=timeout * SLOWER)
         except subprocess.TimeoutExpired:
             return 124, ""
+        if p.returncode == 255:                            # ssh's own failure: its message is not the VM's answer (lab review)
+            return 255, ""
         return p.returncode, p.stdout.strip()
 
     def out(self, command: str, timeout: float = 900) -> str:
@@ -169,8 +194,10 @@ class Vm:
             if time.time() > end or not self.running():
                 raise Failed(f"no ssh within {limit * SLOWER:.0f} s, QEMU {'runs' if self.running() else 'has ended'}")
             time.sleep(3)
-        return self.out("timeout 300 systemctl is-system-running --wait; for u in greenboot-healthcheck tgos-count-after-check; do "
-                        "for i in $(seq 60); do [ \"$(systemctl show -P ActiveState $u)\" = activating ] || break; sleep 2; done; done")
+        inner = max(300, int(limit) - 120)                 # the limits inside follow the caller's (lab review)
+        return self.out(f"timeout {inner} systemctl is-system-running --wait; for u in greenboot-healthcheck tgos-count-after-check; do "
+                        f"for i in $(seq {inner // 2}); do [ \"$(systemctl show -P ActiveState $u)\" = activating ] || break; sleep 2; done; done",
+                        timeout=3 * inner + 60)
 
     def restart(self) -> None:
         old = self.out("cat /proc/sys/kernel/random/boot_id")
@@ -184,16 +211,25 @@ class Vm:
             raise Failed(f"no new start within {360 * SLOWER:.0f} s")
         self.up()
 
-    def until_login(self, most: int = 9, limit: float = 600, choose_at: int | None = None) -> list[str]:
-        """From now on: each start that stops in the emergency shell is reset, as a person presses the reset button. Ends at the first start
-        that reaches the login. CHOOSE_AT: at the menu after so many stopped starts the second entry is chosen."""
-        log = (self.dir / "logs/serial.log").open(errors="replace")
-        log.seek(0, 2)
-        seen, text, chosen = [], "", False
+    def until_login(self, most: int = 9, limit: float = 600, choose_at: int | None = None, since: int | None = None) -> list[str]:
+        """From SINCE (a mark() taken before the command that restarts the VM; else from now on): each start that stops in the emergency
+        shell is reset, as a person presses the reset button. Ends at the first start that reaches the login. Text before a start's
+        firmware line is the start before, whose shutdown prints the login prompt too, and is skipped (lab review). CHOOSE_AT: at the
+        menu after so many stopped starts the second entry is chosen."""
+        log = (self.dir / "logs/serial.log").open("rb")
+        log.seek(since) if since is not None else log.seek(0, 2)
+        seen, text, chosen, fresh = [], "", False, False
         while len(seen) <= most:
             end, hit = time.time() + limit * SLOWER, None
             while hit is None and time.time() < end:
-                text += log.read()
+                text += log.read().decode(errors="replace")
+                if not fresh:
+                    at = text.find(FIRMWARE)
+                    if at < 0:
+                        text = text[-len(FIRMWARE):]
+                        time.sleep(0.3)
+                        continue
+                    text, fresh = text[at:], True
                 if choose_at == len(seen) and not chosen and "GRUB" in text:
                     self.type("\x1b[B\r")
                     chosen = True
@@ -208,9 +244,7 @@ class Vm:
             seen.append("stopped")
             time.sleep(3)
             self.qmp("system_reset")
-            time.sleep(0.5)
-            text = ""
-            log.seek(0, 2)
+            text, fresh = "", False                        # no seek: the rest of the stopped start is skipped up to the next firmware line
         raise Failed(f"more than {most} starts stopped")
 
     def type(self, keys: str) -> None:
@@ -276,10 +310,14 @@ class Edge(Vm):
         self.out(f"{WRITABLE.format(folder)}; sudo rm -f {folder}/tgos-lab-full; sync; {AS_BEFORE.format(folder)}")
 
     def sleep(self, seconds: int) -> bool:
-        """To sleep (suspend-to-idle) and back by the clock chip. Whether the kernel says that it slept."""
+        """To sleep (suspend-to-idle) and back by the clock chip, through systemd as a PC sleeps: suspend.target is reached after the
+        wake-up and pulls tgos-status.service in (KI-206). `rtcwake -m freeze` alone writes /sys/power/state itself and passes systemd
+        by (lab review). Whether the kernel says that it slept."""
         count = "cat /sys/power/suspend_stats/success"
         before = self.out(count)
-        rc = self.ssh(f"sudo rtcwake -m freeze -s {seconds}", 300)[0]
+        rc = self.ssh(f"sudo rtcwake -m no -s {seconds} && sudo systemctl start suspend.target", 300)[0]
+        if rc == 124 and self.ssh("true", 15)[0]:
+            raise Failed(f"the VM did not come back from a sleep of {seconds} s")
         after = self.out(count)
         return rc == 0 and before.isdigit() and after.isdigit() and int(after) > int(before)
 
@@ -290,6 +328,7 @@ class Edge(Vm):
         for t in cuts:
             wait(t)
             self.cut()
+            self.since = self.mark()                       # until_login(since=v.since): from this QEMU's own start
             self.start(wait=False)
         return f"power cuts after {', '.join(f'{t * SLOWER:g}' for t in cuts)} s"
 
@@ -304,7 +343,7 @@ def cuts_with_a_broken_update(v: Edge):
         v.start()
         v.update("hang")
         when = v.random_cuts()
-        starts = v.until_login()
+        starts = v.until_login(since=v.since)
         v.runs("older", f"round {n + 1}, {when}: {starts}")
         v.restart()
         v.runs("older", f"round {n + 1}, the next start")
@@ -318,7 +357,7 @@ def cuts_with_a_good_update(v: Edge):
         v.start()
         v.update("good")
         when = v.random_cuts()
-        starts = v.until_login()
+        starts = v.until_login(since=v.since)
         now = v.names().split(" | ")[0].strip("*+")
         v.r.check(now in ("older", "good"), f"round {n + 1}, {when}: {starts}, {now} runs")
         v.runs(now, f"round {n + 1}")
@@ -332,13 +371,16 @@ def neither_version_passes(v: Edge):
     v.out("sudo mkdir -p /etc/greenboot/check/required.d; printf '#!/bin/bash\\n# LAB ONLY\\nexit 1\\n' | sudo tee "
           "/etc/greenboot/check/required.d/50-lab-fails.sh; sudo chmod 755 /etc/greenboot/check/required.d/50-lab-fails.sh; sync")
     v.update("hang")
+    since = v.mark()
     v.ssh("sudo systemctl reboot --no-block", 30)
-    starts = v.until_login()
+    starts = v.until_login(since=since)
     v.r.check(starts.count("stopped") == 4, f"the update stopped at each of its four starts ({starts})")
     for _ in range(8):                                     # greenboot restarts the PC after each failed check, as long as it counts
         wait(45)
         v.up()
-        if v.out("systemctl show -P ActiveState greenboot-healthcheck.service") == "failed" and int(v.out("cut -d. -f1 /proc/uptime") or 0) > 90 * SLOWER:
+        rc, o = v.ssh("echo $(systemctl show -P ActiveState greenboot-healthcheck.service) $(cut -d. -f1 /proc/uptime)")
+        state, _, secs = o.partition(" ")
+        if rc == 0 and state == "failed" and secs.isdigit() and int(secs) > 90 * SLOWER:
             v.r.check(True, "greenboot restarts the PC no more")
             break
     else:
@@ -371,8 +413,9 @@ def general_right_after_the_update(v: Edge):
 @case("1.5", 15, p0=True)
 def older_version_chosen_while_the_way_back_is_pending(v: Edge):
     v.update("hang")
+    since = v.mark()
     v.ssh("sudo systemctl reboot --no-block", 30)
-    starts = v.until_login(choose_at=2)
+    starts = v.until_login(choose_at=2, since=since)
     v.r.check(starts == ["stopped", "stopped", "second entry chosen", "login"], f"the older version was chosen after two stopped starts ({starts})")
     v.runs("older", "after two stopped starts the older version was chosen")
     v.restart()
@@ -424,10 +467,11 @@ def network_goes_at_99_percent(v: Edge):
     v.serve("big")
     manifest = json.loads(run("skopeo", "inspect", "--tls-verify=false", "--raw", f"docker://{ADDRESS}", check=True).stdout)
     size = max(x["size"] for x in manifest["layers"][-3:])                     # the 1 GB of random data
+    since = v.mark()
     v.out(f"""sudo systemd-run --unit=lab-cut bash -c 'c=$(ip -o route show default | sed -E "s/.* dev ([^ ]+).*/\\1/"); f=/sys/class/net/$c/statistics/rx_bytes
 a=$(cat $f); while [ $(( $(cat $f) - a )) -lt {size * 99 // 100} ]; do sleep 0.01; done; ip link set $c down; echo cut at $(( $(cat $f) - a )) bytes; sleep 5; systemctl reboot'
 sudo systemctl start --no-block uupd.service""")
-    v.r.say(f"--- the layer that is new has {size} bytes; {v.until_login()}")
+    v.r.say(f"--- the layer that is new has {size} bytes; {v.until_login(since=since)}")
     v.r.say("--- " + v.out("sudo journalctl -b -1 -u lab-cut -o cat --no-pager | grep cut"))
     v.runs("older", "the network went at 99 % of the download, then a restart")
     v.r.check(len(v.menu()) <= 2 and "big" not in v.names(), "nothing of the update is in the boot menu")
@@ -481,21 +525,26 @@ def three_updaters_at_once(v: Edge):
 @case("2.8 5.12", 20)
 def a_month_without_the_internet(v: Edge):
     """Only the lab's own network is left, without a way out, a name server or the registry, and the clock goes on by 31 days."""
-    c = "$(nmcli -g NAME con show --active | head -1)"
+    con = v.out("nmcli -g GENERAL.CONNECTION dev show $(ip -o route show default | sed -E 's/.* dev ([^ ]+).*/\\1/' | head -1)")
+    if not con:
+        raise Failed("the network card's connection is not known")
+    c = shlex.quote(con)                                   # the connection of the card with the way out, not `lo` (lab review)
     v.out("sudo sed -i 's/^10.0.2.2 registry/10.0.2.99 registry/' /etc/hosts; "
-          f"sudo nmcli con mod \"{c}\" ipv4.never-default yes ipv4.ignore-auto-dns yes ipv6.method disabled; sudo systemctl disable chronyd; sync")
+          f"sudo nmcli con mod {c} ipv4.never-default yes ipv4.ignore-auto-dns yes ipv6.method disabled; sudo systemctl disable chronyd; sync")
     v.off()
     v.start(time.strftime("-rtc base=%Y-%m-%dT%H:%M:%S", time.gmtime(time.time() + 31 * 86400)))
     now = v.out("date +%s")
     v.r.check(now.isdigit() and int(now) > time.time() + 30 * 86400, f"the clock is a month ahead: {v.out('date -u')}")
     v.r.check(v.ssh("timeout 10 bash -c '</dev/tcp/registry.tgos.lab/5000'")[0] != 0, "the registry cannot be reached")
+    v.r.check(v.out("ip -o route show default; ip -6 -o route show default") == "" and v.ssh("timeout 10 getent hosts fedoraproject.org")[0] != 0,
+              f"no way out and no name server ({con})")
     v.runs("older", "a start after a month without the internet")
     v.verdict()
     v.r.say("uupd.service: " + v.out("sudo timeout 1800 systemctl start uupd.service; echo exit $?", 2000))
     v.restart()
     v.runs("older", "and one after an update that could not be asked for")
     v.out("sudo sed -i 's/^10.0.2.99 registry/10.0.2.2 registry/' /etc/hosts; "
-          f"sudo nmcli con mod \"{c}\" ipv4.never-default no ipv4.ignore-auto-dns no ipv6.method auto; sudo systemctl enable chronyd; sync")
+          f"sudo nmcli con mod {c} ipv4.never-default no ipv4.ignore-auto-dns no ipv6.method auto; sudo systemctl enable chronyd; sync")
     v.off()
     v.start()
     v.update("good")
@@ -540,12 +589,12 @@ def sleep_with_a_loaded_update(v: Edge):
 def a_release_during_a_download(v: Edge):
     v.serve("big")
     v.out("sudo systemctl start --no-block uupd.service; sleep 6")
-    v.serve("good")
+    v.serve("newer")                                       # newer than "big": "good" is older than it (lab review)
     v.out("for i in $(seq 300); do [ \"$(systemctl show -P ActiveState uupd.service)\" = activating ] || break; sleep 3; done", 1000)
     v.r.say(f"--- a newer image came during the download: {v.names()}")
-    v.update("good")
+    v.update("newer")
     v.restart()
-    v.runs("good", "the newest release runs")
+    v.runs("newer", "the newest release runs")
 
 
 # --- 3: hardware ----------------------------------------------------------------------------------------------------------------------
@@ -659,8 +708,9 @@ def services_go_and_come(v: Edge):
     v.out("sudo systemctl start systemd-journald.service")
     v.verdict()
     v.out("sudo sysctl -w kernel.kptr_restrict=0")
-    rc, text = v.ssh("sudo tgos status")
-    v.r.say(f"--- one setting undone: tgos status exit {rc}")
+    rc = v.ssh("sudo tgos status >/dev/null")[0]
+    failing = v.out("sudo tgos status --json | python3 -c 'import json, sys; print(*json.load(sys.stdin)[\"verdict\"][\"failing\"])'")
+    v.r.check(rc == 1 and "PM-2" in failing.split(), f"one setting undone (kptr_restrict=0): tgos status exit {rc}, failing: {failing or 'none'}")
     v.restart()
     v.verdict()
 
@@ -732,8 +782,9 @@ def the_worst_possible_tuesday(v: Edge):
         v.ssh("sudo ip link set $(ip -o route show default | sed -E 's/.* dev ([^ ]+).*/\\1/') down", 10)
         wait(v.rng.uniform(0, 5))
         v.cut()
+        since = v.mark()
         v.start(wait=False)
-        v.r.say(f"--- round {n + 1}: {v.until_login()}")
+        v.r.say(f"--- round {n + 1}: {v.until_login(since=since)}")
         now = v.names().split(" | ")[0].strip("*+")
         v.r.check(now in ("older", "big"), f"round {n + 1}: {now} runs")
         v.runs(now, f"round {n + 1}")
@@ -793,7 +844,7 @@ def make_images(image: str) -> dict[str, str]:
     made = int(float(run("podman", "image", "inspect", image, "--format", "{{ .Created.Unix }}", check=True).stdout))
     hang = "RUN printf 'kargs = [\"systemd.unit=emergency.target\"]\\n' > /usr/lib/bootc/kargs.d/99-tgos-lab-edge.toml"
     kinds = {"older": "", "good": "", "hang": hang, "big": "RUN head -c 1G /dev/urandom > /usr/share/tgos-lab-big",
-             "kernel": "RUN for f in /usr/lib/modules/*/initramfs.img; do head -c 512 /dev/zero >> $f; done"}
+             "kernel": "RUN for f in /usr/lib/modules/*/initramfs.img; do head -c 512 /dev/zero >> $f; done", "newer": ""}   # n=5
     keys, digests = LAB / "keys/image-signing", {}
     for n, (name, extra) in enumerate(kinds.items()):
         with tempfile.TemporaryDirectory() as t:
@@ -809,12 +860,23 @@ def make_images(image: str) -> dict[str, str]:
 
 def prepare(v: Edge, snapshot: str) -> None:
     v.revert(snapshot)
+    v.lab("vm-snapshot.sh", v.name, "delete", "edge-base")   # left by a run that was killed; without one nothing happens (lab review)
     v.start()
     v.lab("image-update-test.sh", "guest-trust", VM=v.name)
     v.serve("older")
     v.r.say(v.out(f"sudo systemctl disable --now uupd.timer; sudo bootc switch --enforce-container-sigpolicy {ADDRESS} 2>&1 | tail -1", 1800))
     v.restart()
-    v.restart()                                            # the first start of a version may be another one than the next (fs-verity, D-115)
+    # The version's one-time work (D-115): the fs-verity migration's timer fires 2 min into a start; without it every case would start
+    # unpinned and walk the repository while it runs (lab review). Run it to its end here, then the first pinned start.
+    v.out("sudo systemctl start --no-block tgos-verity-migrate.service; sleep 5; for i in $(seq 900); do "
+          "[ \"$(systemctl show -P ActiveState tgos-verity-migrate.service)\" = active ] || break; sleep 2; done", 2400)
+    res = v.out("systemctl show -P Result tgos-verity-migrate.service; systemctl show -P ExecMainStatus tgos-verity-migrate.service | tr '\\n' ' '")
+    v.r.say(f"--- tgos-verity-migrate: {res}")
+    if not res.startswith("success"):
+        raise Failed(f"the fs-verity migration did not finish: {res}")
+    v.restart()
+    pin = v.out("sudo journalctl -b -o cat --no-pager -u tgos-measure-deployment | grep -o \"tgos-deployment:[a-z-]*\" | head -1")
+    v.r.say(f"--- the first start after the migration measures {pin or 'nothing'}")
     if not v.runs("older", "the version under test runs"):
         raise SystemExit("the VM does not run the version under test")
     v.verdict()
@@ -843,12 +905,17 @@ def main(argv: list[str]) -> int:
         raise SystemExit(f"no such case: {', '.join(sorted(unknown))} (lab/edge-cases.py list)")
     if run(REPO / "lab/image-update-test.sh", "registry").returncode:
         raise SystemExit("the lab registry does not start")
+    for s in (signal.SIGTERM, signal.SIGHUP):                # so that every finally runs: edge-base, vm.conf, the snapshot (lab review)
+        signal.signal(s, lambda n, _f: sys.exit(128 + n))
     images, failed = make_images(a.image), []
-    head = run("git", "-C", REPO, "rev-parse", "HEAD").stdout.strip()
+    g = subprocess.run(["git", "-c", "safe.directory=*", "-C", str(REPO), "rev-parse", "HEAD"], capture_output=True, text=True)
+    head = os.environ.get("TGOS_EDGE_HEAD") or (g.stdout.strip() if g.returncode == 0 else "checkout unknown")
+    rev = run("podman", "image", "inspect", a.image, "--format", '{{ index .Labels "org.opencontainers.image.revision" }}').stdout.strip()
+    head = f"{head} (the image's revision label: {rev or 'none'})"
     first = Edge(Report(OUT / "prepare.txt"), images, a.rounds, a.hours, random.Random(a.seed))
     first.r.say(f"checkout {head}, {a.image}, snapshot {a.snapshot}, seed {a.seed}, LAB_SLOWER {SLOWER:g}, images {json.dumps(images, indent=1)}")
-    prepare(first, a.snapshot)
     try:
+        prepare(first, a.snapshot)
         for name in names:
             f = CASES[name][0]
             r = Report(OUT / f"{name}.txt")
@@ -858,7 +925,7 @@ def main(argv: list[str]) -> int:
                 v.revert("edge-base")
                 v.start()
                 f(v)
-            except (Failed, subprocess.SubprocessError, OSError) as exc:
+            except Exception as exc:                       # a fault in one case never ends the run (lab review)
                 r.check(False, f"the case ended early: {exc}\n{traceback.format_exc(limit=-3)}")
                 if v.running():
                     r.say("--- the end of the console:\n" + (v.dir / "logs/serial.log").read_text(errors="replace")[-3000:])

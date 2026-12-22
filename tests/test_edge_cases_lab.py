@@ -17,7 +17,7 @@ spec = importlib.util.spec_from_file_location("edge_cases", REPO / "lab/edge-cas
 ec = importlib.util.module_from_spec(spec)
 sys.modules["edge_cases"] = ec
 spec.loader.exec_module(ec)
-IMAGES = {n: "sha256:" + str(i) * 64 for i, n in enumerate(("older", "good", "hang", "big", "kernel"), 1)}
+IMAGES = {n: "sha256:" + str(i) * 64 for i, n in enumerate(("older", "good", "hang", "big", "kernel", "newer"), 1)}
 
 
 def rows():
@@ -79,11 +79,18 @@ class Dry(ec.Edge):
             return 0, "\n".join(self.devices)
         if command.startswith("sudo systemctl stop systemd-journald"):
             self.stopped = ["systemd-journald.service"]
-        if "/dev/tcp/" in command:
+        if "/dev/tcp/" in command or "getent hosts" in command:
             return 1, ""
+        if command.startswith("ip -o route show default; ip -6"):                  # 2.8: no way out
+            return 0, ""
+        if "kernel.kptr_restrict=0" in command:
+            self.drift = True
+        if self.drift and "tgos status" in command:                               # 7.2: a measured setting undone fails PM-2
+            return (0, "PM-2") if "--json" in command else (1, "")
         for ask, answer in (("cat /sys/power/suspend_stats/success", self.slept), ("cat /sys/bus/pci/devices/0000:09:00.0/iommu_group/type", "DMA-FQ"),
                             ("df --output=avail", 4096), ("cat /sys/class/rtc/rtc0/date", f"{self.year}-01-01"), ("date +%s", int(self.clock)),
                             ("systemctl show -P ActiveState greenboot-healthcheck.service", "failed"), ("cut -d. -f1 /proc/uptime", 200),
+                            ("echo $(systemctl show -P ActiveState greenboot-healthcheck.service) $(cut -d. -f1 /proc/uptime)", "failed 200"),
                             ("systemctl show -P ActiveState systemd-journald.service", "inactive" if self.stopped else "active"),
                             ("sudo journalctl -b -1 -u ostree-finalize-staged.service -u uupd.service", "No space left on device")):
             if command.startswith(ask):
@@ -91,6 +98,10 @@ class Dry(ec.Edge):
         return (3 if "tgos status" in command else 0), "1"
 
     clock = 0.0
+    drift = False
+
+    def mark(self):
+        return 0
 
     def start(self, extra="", wait=True):
         super().start(extra, wait)
@@ -102,6 +113,7 @@ class Dry(ec.Edge):
         return ""
 
     def restart(self):
+        self.drift = False
         self.now = self.next if self.next != "hang" else self.now
         self.next = self.now
         self.runs_in, self.mode = self.mode, "protected"                          # General is a choice for one start
@@ -163,8 +175,8 @@ class Idle(Dry):
             return 0, "active"
         if command == "systemctl is-active -q tgos-protected-sysctl.service":
             return 3, ""
-        if command == "systemctl show -P ActiveState greenboot-healthcheck.service":
-            return 0, "active"
+        if command.startswith(("systemctl show -P ActiveState greenboot-healthcheck.service", "echo $(systemctl show -P ActiveState greenboot")):
+            return 0, "active 200"
         return rc, text
 
     def qmp(self, command, **arguments):
@@ -229,18 +241,46 @@ def console(tmp_path, parts, monkeypatch):
     return v
 
 
+FW = "BdsDxe: starting Boot0003 \"Fedora\"\n"                                    # OVMF's line at every start
+
+
 def test_starts_that_stop_are_reset_until_the_login_comes(tmp_path, monkeypatch):
-    v = console(tmp_path, ["GRUB\nYou are in emergency mode. ", "GRUB\nYou are in emergency mode. ", "GRUB\nbazzite login: "], monkeypatch)
+    v = console(tmp_path, [FW + "GRUB\nYou are in emergency mode. ", FW + "GRUB\nYou are in emergency mode. ", FW + "GRUB\nbazzite login: "], monkeypatch)
     assert ec.Vm.until_login(v, limit=20) == ["stopped", "stopped", "login"]
     assert v.resets == ["system_reset"] * 2 and v.typed == []
 
 
 def test_the_second_entry_is_chosen_once(tmp_path, monkeypatch):
-    v = console(tmp_path, ["GRUB\nYou are in emergency mode. ", "GNU GRUB  version 2.12\n", "never"], monkeypatch)
+    v = console(tmp_path, [FW + "GRUB\nYou are in emergency mode. ", FW + "GNU GRUB  version 2.12\n", "never"], monkeypatch)
     late = threading.Timer(1.5, lambda: (tmp_path / "logs/serial.log").open("a").write("login: "))
     late.start()
     assert ec.Vm.until_login(v, limit=20, choose_at=1) == ["stopped", "second entry chosen", "login"]
     assert v.typed == ["\x1b[B\r"]
+
+
+def test_the_start_before_is_not_taken_for_the_new_one(tmp_path, monkeypatch):
+    """Lab review: the start before prints the login prompt again as it shuts down. Only what follows the next firmware line counts."""
+    v = console(tmp_path, ["Stopping session-2.scope\ntgos login: \nreboot: Restarting system\n", FW + "GRUB\nbazzite login: "], monkeypatch)
+    late = threading.Timer(1.5, lambda: (tmp_path / "logs/serial.log").open("a").write(FW + "GRUB\nYou are in emergency mode. "))
+    late.start()
+    assert ec.Vm.until_login(v, limit=20) == ["stopped", "login"]
+    assert v.resets == ["system_reset"]
+
+
+def test_from_a_mark_the_new_start_is_found_even_when_its_firmware_line_came_first(tmp_path, monkeypatch):
+    v = console(tmp_path, ["never"], monkeypatch)
+    since = (tmp_path / "logs/serial.log").stat().st_size
+    with (tmp_path / "logs/serial.log").open("a") as f:
+        f.write(FW + "GRUB\ntgos login: ")
+    assert ec.Vm.until_login(v, limit=20, since=since) == ["login"]
+
+
+def test_an_ssh_that_does_not_connect_gives_no_answer(tmp_path, monkeypatch):
+    """Lab review: ssh's own message (exit 255) is not the VM's answer."""
+    monkeypatch.setattr(ec, "run", lambda *a, **kw: subprocess.CompletedProcess(a, 255, "ssh: connect to host 127.0.0.1 port 2222: Connection refused"))
+    v = Dry.__new__(Dry)
+    ec.Vm.__init__(v, ec.Report(tmp_path / "case.txt"))
+    assert ec.Vm.ssh(v, "cut -d. -f1 /proc/uptime") == (255, "")
 
 
 def test_a_vm_that_says_nothing_ends_the_case(tmp_path, monkeypatch):
