@@ -1,0 +1,4 @@
+# mountinfo_tear.sh 20 under unshare -m --propagation private, cloud container (kernel 6.18.44-fc-v3140); counts of whole-table reads
+line by line: ok 4879
+line by line: torn 8
+in one go:    ok 4887

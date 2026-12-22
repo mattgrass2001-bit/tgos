@@ -42,12 +42,17 @@ esac
 # identifies it), so the scan looks for an honest process started before the lock, not for one that hides. Kernel threads
 # (PF_KTHREAD) are the kernel's own, and an ended thread (state Z or X) runs nothing; a set that cannot be read counts as
 # holding the capability. The scan runs twice, so that the child of a process that ended during the first is seen.
+# A status file is read in one go and then taken apart (E-370). Read line by line with `read`, bash reads 4 KB and seeks
+# back to the end of each line, and each seek makes the kernel write the file anew: when a line before the capability
+# sets changes length in between (State, Vm*, as PID 1's do while it starts units), the lines tear, and a process without
+# the capability was counted as a holder (rawio-holder on a good start: 1 start in about 22 in E-273's VM case,
+# VIRTUAL). A status file is made once for each open, so one read from start to end sees one state.
 PROC=/proc
 CAP_SYS_RAWIO=17
 PF_KTHREAD=$((0x00200000))
 holds_rawio() {                                  # $1: a status file. True when a set holds the capability or is unreadable.
-    local key value seen=0
-    [ -r "$1" ] || return 0
+    local status key value seen=0
+    { status=$(< "$1"); } 2> /dev/null || return 0
     while read -r key value; do
         case "$key" in
             CapInh:|CapPrm:|CapEff:|CapBnd:|CapAmb:) ;;
@@ -58,7 +63,7 @@ holds_rawio() {                                  # $1: a status file. True when 
             ""|*[!0-9a-fA-F]*) return 0 ;;
         esac
         (( (16#$value >> CAP_SYS_RAWIO) & 1 )) && return 0
-    done 2> /dev/null < "$1"
+    done <<< "$status"
     [ "$seen" = 5 ] && return 1
     return 0
 }
@@ -139,8 +144,12 @@ esac
 cfs="$deploy/.ostree.cfs"
 [ -f "$cfs" ] || measure "tgos-deployment:unpinned:no-composefs-image"
 
-# What is mounted at /sysroot: composefs is an overlay whose source is 'composefs'; verity=require is in its options.
+# What is mounted at /sysroot: composefs is an overlay whose source is 'composefs'; verity=require is in its options. The
+# mount table is read from start to end first, without seeking back, as the status files above are (E-370): read line by
+# line, a mount option of another length elsewhere tore lines. A table over 4 KB still takes several reads, each of whole
+# lines, so a mount made or removed between two of them may be seen or not.
 mode=""
+{ mountinfo=$(< /proc/self/mountinfo); } 2> /dev/null || measure "tgos-deployment:unpinned:not-composefs"
 while read -r _ _ _ _ mnt _ rest; do
     [ "$mnt" = /sysroot ] || continue
     fs=" $rest"
@@ -154,7 +163,7 @@ while read -r _ _ _ _ mnt _ rest; do
     else
         mode=""
     fi
-done < /proc/self/mountinfo
+done <<< "$mountinfo"
 [ -n "$mode" ] || measure "tgos-deployment:unpinned:not-composefs"
 
 # The system's init must open. After the switch systemd runs /usr/lib/systemd/systemd, then /sbin/init, and when that

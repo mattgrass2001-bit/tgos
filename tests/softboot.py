@@ -73,6 +73,7 @@ class PC:
         self.kinds, self.saves_success = dict(kinds), saves_success
         self.menu, self.env = list(menu), dict(env)
         self.listed, self.rolled_back = [dict(e) for e in listed], rolled_back
+        self.names_updates = True                           # greenboot can ask rpm-ostree at a shutdown (not with layered packages: KI-186)
         self.rollback_fails = False                         # ostree cannot write the boot menu (/boot is full, for one)
         self.writes_left = None                             # the power goes before the write after this many; None: it stays on
         self.off()
@@ -250,8 +251,9 @@ class PC:
         (or that fails); locked: its finalization is locked, as `tgos-failed-updates after` does for a listed version."""
         self.staged, self.fu.STAGED.there, self.fu.LOCKED.there = load, load is not None, locked
         if load is not None:
-            self.set(**{ID: digest(load)})
-            self.set(**{FALLBACK: "1"})
+            if self.names_updates:
+                self.set(**{ID: digest(load)})
+                self.set(**{FALLBACK: "1"})
             self.tgos("arm")
         self.tgos("arm-next")
         if load is not None and written and not locked:
@@ -260,7 +262,7 @@ class PC:
         self.staged, self.fu.STAGED.there, self.fu.LOCKED.there = None, False, False
 
 
-def walk(kinds, menu, updates=(), turns=None, saves_success=True, cuts=3, failing_writes=True, window=False, rollback_fails=False):
+def walk(kinds, menu, updates=(), turns=None, saves_success=True, cuts=3, failing_writes=True, window=False, rollback_fails=False, names_updates=True):
     """Every state that a PC can be left in, from a first healthy start on, and from each of them whether it finds back by itself.
 
     What can happen: a start, by itself or with the other version chosen in the boot menu, whole or with the power gone before any one of
@@ -275,7 +277,7 @@ def walk(kinds, menu, updates=(), turns=None, saves_success=True, cuts=3, failin
     reach a healthy version without a person; worst is the largest number of starts that any other state needed."""
     pc = PC(kinds, menu, saves_success=saves_success)
     assert pc.start() == "healthy"
-    pc.rollback_fails = rollback_fails
+    pc.rollback_fails, pc.names_updates = rollback_fails, names_updates
 
     def restore(s, writes_left=None):
         (order, env, listed, rolled_back), k, _ = s

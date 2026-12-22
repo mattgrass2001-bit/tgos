@@ -10,7 +10,8 @@ What it may say comes from the game list's status, never from this PC's measurem
   fully_verified                     "Played on TGOS"        a whole protected match was recorded on TGOS
   platform_requirements_satisfied    "Linux path open"       the publisher turned the anti-cheat's Linux path on, and TGOS meets
                                                              what that path asks for; no whole match recorded (the usual case)
-  pending_publisher_authorization    "No Linux path yet"     the anti-cheat could run on Linux, the publisher has not turned it on
+  pending_publisher_authorization    "No Linux path yet"     the anti-cheat could run on Linux, the publisher has not turned it on;
+                                     or "SteamOS only"       (field steamos_only, D-150) it runs on Valve's SteamOS and refuses other Linux
   blocked_proprietary_os_dependency  "Needs Windows"         the anti-cheat exists for Windows only
   not_tested                         "Unknown"               the sources disagree; TGOS makes no claim
 
@@ -34,11 +35,13 @@ import os
 import re
 import stat
 import sys
+import unicodedata
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 GAMES_SCHEMA = "tgos-games/1"
 REPORT_FORMAT = "tgos-games-on-this-pc/1"
+FOUND_FORMAT = "tgos-games-found/1"     # --find --json
 # <root>/src/tgos/games.py -> <root>/data (same layout rule as tgos.policy.wellknown.DEFAULT_DIR); on an installed system /usr/lib/tgos/data
 PACKAGE_DATA = Path(__file__).resolve().parents[2] / "data"
 GAMES_CANDIDATES = (
@@ -96,7 +99,9 @@ ANTI_CHEAT_NAMES = {   # the same names as the dashboard (tgos.dashboard.model.A
     "mhyprot": "mhyprot", "hyperion": "Hyperion (Byfron)", "ace": "Anti-Cheat Expert",
     "nexon-game-security": "Nexon Game Security", "kss": "Krafton Security Services",
     "netease-game-security": "NetEase Game Security", "blizzard-warden": "Warden (Blizzard)",
+    "elytra": "Elytra", "hoyokprotect": "HoYoKProtect", "ironshield": "IronShield", "exens": "EXENS",
 }
+STEAMOS_ONLY = "SteamOS only"            # the headline of a pending title with the list's field `steamos_only` (D-150)
 NOT_A_PROMISE = "This is no promise that a game lets you play: its publisher and its anti-cheat decide that on their servers."
 NO_MATCH_YET = "TGOS has not recorded a whole match of any game yet."
 # The game list's trust_signals (bench/gen_game_matrix.py TRUST_KINDS and TRUST_SIGNALS; a test compares the labels).
@@ -679,7 +684,7 @@ def anti_cheat_names(entry: dict) -> list[str]:
     ac = entry.get("anti_cheat")
     if not isinstance(ac, list):
         return []
-    return [ANTI_CHEAT_NAMES.get(str(a).lower(), str(a)) for a in ac]
+    return [ANTI_CHEAT_NAMES.get(str(a).lower(), clean(str(a))) for a in ac]
 
 
 def advice(entry: dict, mode: str | None = None) -> Advice:
@@ -705,10 +710,16 @@ def advice(entry: dict, mode: str | None = None) -> Advice:
             text = "The game has a Linux version, and its anti-cheat runs there."
         else:
             text = "The publisher opened a Linux path for this game's anti-cheat; the game runs through Proton."
+    elif kind == "pending" and isinstance(entry.get("steamos_only"), dict):
+        # Launch options and Proton builds that name the system "SteamOS" exist. They tell the anti-cheat something false, so TGOS does not
+        # ship or recommend them, and this text does not mention them (CLAUDE.md, rule 1; D-150).
+        return Advice(kind, STEAMOS_ONLY, f"On Linux, {ac} was seen to let this game run only on Valve's SteamOS (Steam Deck, Steam Machine). TGOS is not "
+                                          "SteamOS and does not say it is; only the publisher can open the game for other Linux systems. "
+                                          "Play it on Windows.")
     elif kind == "pending":
         text = f"{ac} could run on Linux, but the publisher has not turned it on for this game. Play it on Windows."
     elif kind == "windows":
-        text = f"{ac} runs only on Windows; its maker offers no Linux version. Play it on Windows."
+        text = f"{ac} is offered for Windows only: no Linux version of it is known. Play it on Windows."
     else:
         text = "TGOS's sources about this game are missing or disagree, so TGOS makes no claim."
     if eac_v2 and kind in ("verified", "open") and mode in ("general", "unmarked"):
@@ -887,6 +898,8 @@ def current_mode(cmdline_path: Path = Path("/proc/cmdline")) -> str | None:
 def add_arguments(p) -> None:
     p.add_argument("--json", action="store_true", help="print the report as JSON (format tgos-games-on-this-pc/1)")
     p.add_argument("--all", action="store_true", help="also list every game on TGOS's list, installed or not (for games from other launchers)")
+    p.add_argument("--find", metavar="TEXT", help="only look TEXT up in the titles, publishers and anti-cheats of TGOS's list (no game "
+                                                  "library is read), and print what the list says about each game found")
     p.add_argument("--details", action="store_true",
                    help="also print each listed game's blocker text, and the words and source of what its publisher said, from the game list")
     p.add_argument("--games", help="game list (default: the installed data/games/games.yaml)")
@@ -907,7 +920,8 @@ def _print_report(rep: Report, entries: list[dict], show_all: bool, details: boo
     w()
     if not rep.found:
         w("No game library was found for this user: neither Steam's nor that of Heroic or legendary. Other launchers (the Epic Games")
-        w("Launcher run through Wine or Proton, Lutris) are not read yet: see the whole list with: tgos games --all")
+        w("Launcher run through Wine or Proton, Lutris) are not read yet: see the whole list with: tgos games --all, or look a game")
+        w("up with: tgos games --find TITLE")
     else:
         if not rep.listed:
             w("None of your installed games is on TGOS's list of games with an anti-cheat.")
@@ -920,7 +934,8 @@ def _print_report(rep: Report, entries: list[dict], show_all: bool, details: boo
             for m in group:
                 ac = ", ".join(ANTI_CHEAT_NAMES.get(a.lower(), a) for a in m.anti_cheat) or "not named"
                 via = f"  [played through {m.steam_name}]" if m.via else ""
-                w(f"  {m.title}, anti-cheat: {ac}{'' if m.fully_installed else '  [not fully installed]'}{via}")
+                only = f"  [{m.advice.headline}]" if m.advice.headline != HEADLINE[kind] else ""      # "SteamOS only" among the pending ones
+                w(f"  {m.title}, anti-cheat: {ac}{'' if m.fully_installed else '  [not fully installed]'}{via}{only}")
                 w(f"      {m.advice.text}")
                 if details and blockers.get(m.id):
                     w(f"      Why: {blockers[m.id]}")
@@ -940,7 +955,7 @@ def _print_report(rep: Report, entries: list[dict], show_all: bool, details: boo
             w()
     if rep.found:
         w("Games of the Epic Games Launcher run through Wine or Proton, of Lutris and of other launchers are not read yet:")
-        w("see the whole list with: tgos games --all")
+        w("see the whole list with: tgos games --all, or look a game up with: tgos games --find TITLE")
         w()
     if show_all:
         w("Every game on TGOS's list:")
@@ -956,8 +971,58 @@ def _print_report(rep: Report, entries: list[dict], show_all: bool, details: boo
     w(f"Game list: {rep.game_list}")
 
 
+def _entry_dict(e: dict, mode: str | None) -> dict:
+    """One listed game in the JSON of --all and --find. Only text and numbers of the list: a YAML date or set in it cannot stop the output."""
+    return {"id": str(e["id"]), "title": clean(str(e["title"])), "steam_appid": number(e.get("steam_appid")), "anti_cheat": anti_cheat_names(e),
+            "advice": asdict(advice(e, mode)), "trust": [asdict(t) for t in trust_statements(e)]}
+
+
+def _words(text: str) -> list[str]:
+    """For --find: the words of a text, without accents, case and punctuation, so that 'tokon' finds 'MARVEL Tōkon'."""
+    plain = "".join(c if c.isalnum() else " " for c in unicodedata.normalize("NFKD", text).casefold() if not unicodedata.combining(c))
+    return plain.split()
+
+
+def find_entries(entries: list[dict], text: str) -> list[dict]:
+    """The listed games with TEXT in their title, `aliases` ("GTA V", "CS2"), publisher, id or an anti-cheat's name, sorted by title. A match starts where a word starts
+    and spaces do not count: 'pubg battle' finds 'PUBG: BATTLEGROUNDS', and 'nte' does not find 'Interactive'. Empty for a text without letters."""
+    want = "".join(_words(text))
+
+    def matches(s: str) -> bool:
+        words = _words(s)
+        return any("".join(words[i:]).startswith(want) for i in range(len(words)))
+
+    if not want:
+        return []
+
+    def texts(e: dict) -> list[str]:
+        more = [str(a) for k in ("aliases", "anti_cheat") if isinstance(e.get(k), list) for a in e[k]]
+        return [str(e["title"]), str(e["id"]), str(e.get("publisher") or ""), *anti_cheat_names(e), *more]
+
+    return sorted((e for e in entries if any(map(matches, texts(e)))), key=lambda e: str(e["title"]).lower())
+
+
+def _print_found(found: list[dict], text: str, mode: str | None, details: bool, out=None) -> None:
+    out = out or sys.stdout
+    w = lambda s="": print(s, file=out)  # noqa: E731
+    if not found:
+        w(f"No game on TGOS's list matches {clean(text)!r}. Try the full title, or see the whole list with: tgos games --all")
+        w("A game that is not on the list may run or not: TGOS has no information about it.")
+    for e in found:
+        a = advice(e, mode)
+        w(f"[{a.headline}] {clean(str(e['title']))}, anti-cheat: {clean(', '.join(anti_cheat_names(e))) or 'not named'}")
+        w(f"    {clean(a.text)}")
+        for t in trust_statements(e):
+            w(f"    Publisher on {', '.join(t.signal_names)}: {t.label[0].lower() + t.label[1:]} ({t.by}, {t.date})")
+            if details:
+                w(f"      {t.said} {t.meaning} Source: {t.source}")
+        if details and e.get("blocker"):
+            w(f"    Why: {clean(str(e['blocker']), 4000)}")
+        w(f"    Reviewed {clean(str(e.get('last_reviewed') or 'on an unknown date'))}.")
+
+
 def cli_main(args) -> int:
-    """Exit codes: 0 a game library was read; 1 none was found; 2 the game list could not be read, or run as root."""
+    """Exit codes: 0 a game library was read, or --find found a game; 1 neither; 2 the game list could not be read, or run as root."""
     if hasattr(os, "geteuid") and os.geteuid() == 0:
         print("Run this as your own user, without sudo or pkexec: it reads your game libraries, and needs no rights.", file=sys.stderr)
         return 2
@@ -970,6 +1035,17 @@ def cli_main(args) -> int:
     except ValueError as exc:
         print(f"{path}: {exc}", file=sys.stderr)
         return 2
+    if args.find is not None:
+        mode, found = current_mode(), find_entries(entries, args.find)
+        if args.json:
+            print(json.dumps({"format": FOUND_FORMAT, "game_list": path, "find": args.find, "mode": mode, "found": [
+                _entry_dict(e, mode) for e in found], "problems": list_problems, "note": promise_note(entries)}, indent=2, ensure_ascii=False))
+        else:
+            _print_found(found, args.find, mode, args.details)
+            for p in list_problems:
+                print(f"Could not read: {p}")
+            print(f"{promise_note(entries)}\nGame list: {path}")
+        return 0 if found else 1
     home = Path(args.home) if args.home else Path.home()
     rep = match(read_library(home), entries, current_mode())
     rep.game_list = path
@@ -977,9 +1053,7 @@ def cli_main(args) -> int:
     if args.json:
         d = rep.to_dict()
         if args.all:
-            d["all"] = [{"id": str(e["id"]), "title": str(e["title"]), "steam_appid": e.get("steam_appid"),
-                         "anti_cheat": anti_cheat_names(e), "advice": asdict(advice(e, rep.mode)),
-                         "trust": [asdict(t) for t in trust_statements(e)]} for e in entries]
+            d["all"] = [_entry_dict(e, rep.mode) for e in entries]
         print(json.dumps(d, indent=2, ensure_ascii=False))
     else:
         _print_report(rep, entries, args.all, args.details)

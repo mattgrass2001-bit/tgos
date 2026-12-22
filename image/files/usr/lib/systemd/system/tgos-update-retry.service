@@ -1,0 +1,18 @@
+[Unit]
+Description=TGOS: try the daily update again that uupd put off
+Documentation=file:///usr/share/doc/tgos/image-README.md
+# KI-188, D-163. Only while the daily update is switched on, now (is-active) and from the next start on (is-enabled), and only when its last run
+# failed: one that goes on, waits for its own next try, or went well is left alone.
+# The journal's line: only when uupd itself refused to run (a busy network, a low battery, a busy PC), which shows no message. When a part of
+# the update failed, uupd shows "Some System Updates Failed" at every try; more tries would only bring more of them.
+# reset-failed: three tries in ten minutes have used up uupd's start limit. --no-block: this does not wait for the update, which runs as
+# uupd.service with its own checks and limits.
+
+[Service]
+Type=oneshot
+ExecCondition=/usr/bin/systemctl --quiet is-active uupd.timer
+ExecCondition=/usr/bin/systemctl --quiet is-enabled uupd.timer
+ExecCondition=/usr/bin/systemctl --quiet is-failed uupd.service
+ExecCondition=/usr/bin/bash -c 'journalctl --quiet --unit=uupd.service --invocation=0 --output=cat | grep --quiet "Hardware checks failed"'
+ExecStart=/usr/bin/systemctl reset-failed uupd.service
+ExecStart=/usr/bin/systemctl --no-block start uupd.service

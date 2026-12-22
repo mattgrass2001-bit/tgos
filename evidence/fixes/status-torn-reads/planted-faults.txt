@@ -1,0 +1,5 @@
+# planted_faults.py on this change, cloud container
+caught: the measurement reads status files line by line again: FAILED tests/test_pin_initrd_scripts.py::test_a_status_file_that_changes_while_it_is_read_gives_the_right_answer
+caught: the lock reads PID 1's status line by line again: FAILED tests/test_pin_initrd_scripts.py::test_the_lock_reads_pid_1s_bounding_set_whole
+caught: the mount table is read line by line again: FAILED tests/test_pin_initrd_scripts.py::test_no_pin_script_reads_a_changing_file_line_by_line
+3/3 planted faults caught

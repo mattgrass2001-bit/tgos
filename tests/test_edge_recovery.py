@@ -215,6 +215,14 @@ def test_with_no_version_that_passes_the_check_the_pc_comes_to_rest(kind):
             assert "stays" in (pc.start(), pc.start())
 
 
+@pytest.mark.parametrize("kind", BROKEN)
+def test_a_broken_update_on_a_pc_with_layered_packages(kind):
+    """greenboot cannot name the update at the shutdown there, and `arm` does it (KI-186, D-162)."""
+    states, bad, worst = walk({"A": "ok", "O": "ok", "N": kind}, ["A", "O"], ["N"], names_updates=False)
+    assert not bad, told(bad)
+    assert len(states) > 130 and worst <= 6
+
+
 def test_hibernating_again_and_again_does_not_end_the_session():
     """Each wake-up passes GRUB and takes one off the count; without the unit's run after it, the fifth one started the previous version."""
     pc = PC({"A": "ok", "O": "ok"}, ["A", "O"])

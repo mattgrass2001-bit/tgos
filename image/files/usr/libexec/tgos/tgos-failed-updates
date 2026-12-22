@@ -49,6 +49,9 @@ a list of the versions that failed here, by the digest of their image:
                 Only after a start whose check passed (record's note of this start), so that a PC on which greenboot's check never
                 finishes is not kept on an old version for good. Not when ostree will not write the update (its finalization is
                 locked: D-086, `bootc upgrade --download-only`), and not while greenboot counts failed starts of the running version.
+                When greenboot set no trigger although an update is loaded, this sets it too, with the name that bootc gives the update
+                (KI-186, D-162): on a PC with layered packages greenboot asks rpm-ostree, whose service ends itself after a minute and
+                cannot be started during a shutdown, and the update would start without greenboot's way back.
                 The cost: a version that works but whose first four starts all end before the check passes (the power cut, or the PC
                 switched off at the login screen each time) is left and skipped like a failed one. The limit: an update that changes
                 only kernel parameters has the running version's id for greenboot, so after the count it starts once more and
@@ -972,22 +975,47 @@ def arm() -> int:
         return 0
     env = grub_vars()
     expected = env.get(TRIGGER[0], "")
-    if not expected:
-        log(4, "an update is loaded, but greenboot's trigger names none: its starts are not counted")
-        return 0
-    ours = env.get(COUNTED, "").startswith(RUNNING)         # `arm-next` counted from this start's check on (D-176): the update takes over
+    counted = env.get(COUNTED, "")
+    ours = counted.startswith(RUNNING)                      # `arm-next` counted from this start's check on (D-176): the update takes over
+    if ours and expected == version(counted):
+        expected = ""                                       # the trigger is still arm-next's: greenboot named no update (below)
+    who = expected[:19] or "(greenboot's trigger names none)"
     if LOCKED.exists():
-        log(6, f"the loaded update {expected[:19]} is locked and will not be written into the boot menu (D-086): its starts are not counted")
+        log(6, f"the loaded update {who} is locked and will not be written into the boot menu (D-086): its starts are not counted")
         return count_next(env) if ours else 0
     if env.get(COUNT[0], "") != "" and not ours:
         log(5, f"greenboot counts failed starts of the running version (boot_counter={env[COUNT[0]]}): left to greenboot; the starts "
-               f"of {expected[:19]} are not counted")
+               f"of {who} are not counted")
         return 0
+    trigger = []
+    if not expected:
+        # On a PC with layered packages greenboot asks rpm-ostree, whose service ends itself after a minute without work and cannot be
+        # started while the PC shuts down: greenboot then says "No staged deployment found" and sets nothing (KI-186).
+        expected = loaded_id()
+        if expected is None:
+            log(4, "an update is loaded, but greenboot's trigger names none, and bootc cannot name it either: its starts are not counted, "
+                   "and greenboot does not go back from it by itself")
+            if ours:
+                clear_trigger(True)                         # the count is not the update's
+            return 0
+        trigger = [f"{TRIGGER[0]}={expected}", f"{TRIGGER[1]}=1"]
+        log(4, f"an update is loaded, but greenboot's trigger names none (greenboot could not ask rpm-ostree?): set here for "
+               f"{expected[:19]}, as bootc names it (KI-186, D-162)")
     n = attempts() + 1                                      # the first start and greenboot's own count after it
-    edit_env("set", f"{COUNT[0]}={n}", f"{COUNT[1]}=0", f"{COUNTED}={expected}")
+    edit_env("set", *trigger, f"{COUNT[0]}={n}", f"{COUNT[1]}=0", f"{COUNTED}={expected}")
     log(5, f"the update {expected[:19]} is written into the boot menu now: greenboot counts its starts (boot_counter={n}). A start "
            f"that passes greenboot's check ends the count; if none of {n} starts does, GRUB starts the previous version (KI-10, D-112)")
     return 0
+
+
+def loaded_id() -> str | None:
+    """greenboot's id of the loaded update as the next start will name it, from bootc's status, which needs no service; None if bootc
+    cannot tell. The next start decides by the update itself whether bootc or rpm-ostree names it (`bootc_id`)."""
+    try:
+        return bootc_id(json.loads(run(["bootc", "status", "--format=json"], BOOTC_WAIT))["status"].get("staged"))
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError, AttributeError) as exc:
+        log(4, f"bootc's status cannot be read ({exc!r})")
+        return None
 
 
 # --- counting the next starts of the running version (KI-151, D-135) -----------------------------------------------------------------------

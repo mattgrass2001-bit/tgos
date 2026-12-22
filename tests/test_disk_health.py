@@ -329,10 +329,11 @@ def test_the_check_runs_before_the_lock_ends_before_it_and_may_touch_only_disks_
     assert u["ConditionKernelCommandLine"] == "tgos.mode=protected" and u["DefaultDependencies"] == "no"
     assert "tgos-protected-hardening.service" in u["Before"].split()
     assert s["Type"] == "oneshot" and s["ExecStart"] == "/usr/libexec/tgos/tgos-disk-health check"
+    assert s["RemainAfterExit"] == "yes"                                               # else it ran 3 to 5 times per start (E-329)
     assert int(s["TimeoutStartSec"]) <= 30 and int(s["TimeoutStopSec"]) <= 10            # it must not hold up the lock for long
     assert dh.TOTAL_SECONDS + 1 < int(s["TimeoutStartSec"]) and dh.PER_DISK_SECONDS <= dh.TOTAL_SECONDS
     assert s["KillMode"] == "process" and s["TimeoutStopFailureMode"] == "kill"       # a smartctl stuck in the kernel is not waited for
-    assert u["RefuseManualStart"] == "yes" and "RemainAfterExit" not in s
+    assert u["RefuseManualStart"] == "yes"
     assert s["RuntimeDirectory"] == "tgos-disk-health"                                 # not /run/tgos, where the lock writes before the drop
     assert s["CapabilityBoundingSet"] == "CAP_SYS_RAWIO"                                   # nothing else, not CAP_SYS_ADMIN
     for k, v in {"ProtectKernelTunables": "yes", "ProtectSystem": "strict", "NoNewPrivileges": "yes", "PrivateNetwork": "yes",

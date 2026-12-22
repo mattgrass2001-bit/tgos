@@ -20,6 +20,8 @@ CASES += [(f"the running version later {k}, GRUB {'saves' if s else 'does not sa
            dict(kinds=NEW, menu=["N", "A"], turns={"N": k}, saves_success=s)) for k in ("dies", "fails", "noload") for s in (True, False)]
 CASES += [(f"an update that {k}, and /boot is full", dict(kinds=TWO | {"N": k}, menu=["A", "O"], updates=["N"], rollback_fails=True, failing_writes=False))
           for k in ("dies", "fails", "noload")]
+CASES += [(f"an update that {k}, on a PC with layered packages (KI-186)", dict(kinds=TWO | {"N": k}, menu=["A", "O"], updates=["N"], names_updates=False))
+          for k in ("dies", "fails", "noload")]
 CASES += [(f"an update that {k}, then a good one, one cut", dict(kinds=TWO | {"N": k, "M": "ok"}, menu=["A", "O"], updates=["N", "M"], cuts=1,
                                                                  failing_writes=False)) for k in ("dies", "fails", "noload")]
 CASES += [("a single version, six cuts in a row", dict(kinds={"A": "ok"}, menu=["A"], cuts=6))]
