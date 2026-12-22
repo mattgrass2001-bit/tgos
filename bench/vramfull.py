@@ -13,8 +13,11 @@ kernel's and KWin's messages. It needs no root and installs nothing. It puts the
 that fails it says so. The setting is gone after a restart of the PC in any case.
 
 **The picture may freeze for some seconds, and Xwayland may end, with Steam and every X11 program (KI-82).** Save everything first. A turn is stopped when the picture
-stands still for 15 seconds. It refuses to go on while Wine or Proton runs or when the card is in use already. Leave the small window in view and the screen unlocked:
-a hidden window looks like a picture that stands still.
+stands still for 15 seconds. It ends when Wine or Proton starts, and refuses to start when the card is in use already. The screen has to be on and unlocked and the small
+window in view: a hidden window shows no pictures, and then the test does not start. It never unlocks or wakes a screen.
+
+From a remote shell start it as a service of the desktop's user, so that it does not depend on that shell:
+  systemd-run --user --unit=tgos-vramfull --same-dir python3 bench/vramfull.py run --out DIR
 
 Memory: what does not fit on the card goes into the PC's memory. At most 6 GiB may (OFF_CARD), and the two programs get 1 GiB each, without swap: 8 GiB in all.
 """
@@ -45,8 +48,20 @@ MESSAGES = {"pin_failed": (("-k",), "Failed to pin framebuffer"), "commands_refu
             "commit_failed": (("_COMM=kwin_wayland",), "Atomic commit failed"), "xwayland_ended": (("_COMM=kwin_wayland",), "The X11 connection broke")}
 
 
-# The program that puts the setting back when this one cannot. It waits until the pipe from this program closes, which the kernel does at any end, also at a kill.
-GUARD = "import sys; path, old = sys.argv[1:]; sys.stdin.read(); open(path, 'w').write(old)"
+# The program that puts the setting back when this one cannot. It waits until the pipe from this program closes, which the kernel does at any end, also at a kill. It leaves
+# this program's family and session and ignores the signals that end those, because whoever stops a shell stops all that it started.
+GUARD = """
+import os, signal, sys
+if os.fork():
+    os._exit(0)
+os.setsid()
+for s in (signal.SIGHUP, signal.SIGINT, signal.SIGTERM):
+    signal.signal(s, signal.SIG_IGN)
+path, old = sys.argv[1:]
+print("ready", flush=True)
+sys.stdin.read()
+open(path, "w").write(old)
+"""
 
 
 class CannotRun(RuntimeError):
@@ -66,6 +81,15 @@ def pause(seconds: float) -> None:
     end = time.monotonic() + seconds
     while not Asked.stop and (left := end - time.monotonic()) > 0:
         time.sleep(min(left, 0.25))
+
+
+def comes_true(what, seconds: float = 5) -> bool:
+    end = time.monotonic() + seconds
+    while not what():
+        if time.monotonic() > end:
+            return False
+        time.sleep(0.05)
+    return True
 
 
 def number(path: Path) -> int | None:
@@ -122,6 +146,18 @@ class Pc:
         return {"vram": number(self.card / "mem_info_vram_used"), "gtt": number(self.card / "mem_info_gtt_used"), **used,
                 "load": region_value(scope / "dmem.current", self.region) if scope else None}
 
+    def wine(self) -> bool:
+        for comm in self.proc.glob("[0-9]*/comm"):
+            try:
+                if comm.read_text().strip() in WINE:
+                    return True
+            except OSError:
+                pass
+        return False
+
+    def capped(self, group: Path) -> bool:
+        return number(group / "memory.max") == PROGRAM_CAP
+
     def problems(self, over_mib: int = 512) -> list[str]:
         """Why a turn cannot start, in sentences. Empty: it can."""
         if not self.card:
@@ -140,13 +176,7 @@ class Pc:
             out.append("The desktop's cgroups have no dmem.low: is dmemcg-booster-user.service running, and is this a Plasma session?")
         elif not os.access(self.session / "dmem.low", os.W_OK):
             out.append("dmem.low of session.slice cannot be written by this account.")
-        running = set()
-        for comm in self.proc.glob("[0-9]*/comm"):
-            try:
-                running.add(comm.read_text().strip())
-            except OSError:
-                pass
-        if running & WINE:
+        if self.wine():
             out.append("Wine or Proton is running. Close the game and its launcher first: this test must never run beside a game.")
         free = next((int(x.split()[1]) >> 10 for x in _lines(self.proc / "meminfo") if x.startswith("MemAvailable:")), 0)
         if free < 8192:
@@ -229,44 +259,50 @@ def end_programs(children: list) -> None:
 def turn(pc: Pc, n: int, arm: str, folder: Path, seconds: float, mib: int) -> dict:
     pc.set_low(pc.session, pc.capacity if arm == "B" else 0)
     name, shown, load = f"tgos-vramfull-{os.getpid()}-{n}", folder / "shown.csv", folder / "load.csv"
+    group, window = pc.app / f"{name}.scope", pc.app / f"{name}-window.scope"
     folder.mkdir()
     env = {**os.environ, "PYTHONPATH": str(BENCH), "PYTHONDONTWRITEBYTECODE": "1"}
     began, children, samples, stopped = time.time(), [], [], None
     try:
         with open(folder / "programs.txt", "w") as out:
             children.append(subprocess.Popen(scope(name + "-window", "tgosbench.wlframes", str(shown), "--seconds", str(seconds + 60)), env=env, stdout=out, stderr=out))
+            if not comes_true(lambda: pc.capped(window)):
+                raise CannotRun("the window's program did not start, or the limit on its memory is not in force (memory.max); see programs.txt")
+            if not comes_true(lambda: read_shown(shown)[0]):
+                raise CannotRun("the pictures of the test's window are not shown: the screen is off or locked, or the window is hidden")
             pause(2)
             start = time.monotonic()
             children.append(subprocess.Popen(scope(name, "tgosbench.vkload", "--mib", str(mib), "--seconds", str(seconds), "--log", str(load)), env=env, stdout=out, stderr=out))
-            group, favoured = pc.app / f"{name}.scope", False
+            if not comes_true(lambda: pc.capped(group) and pc.low(group) is not None):
+                raise CannotRun("the filling program did not start, or the limit on its memory is not in force (memory.max); see programs.txt")
+            pc.set_low(group, pc.capacity)                                   # what plasma-foreground-booster does for the window with the focus
             while children[1].poll() is None:
-                if not favoured and pc.low(group) is not None:           # what plasma-foreground-booster does for the window with the focus
-                    if number(group / "memory.max") != PROGRAM_CAP:
-                        raise CannotRun("the limit on the filling program's memory is not in force (memory.max)")
-                    pc.set_low(group, pc.capacity)
-                    favoured = True
                 now = time.monotonic()
                 samples.append({"t": round(now, 3), **pc.sample(group)})
                 last = read_shown(shown)[0][-1:] or [start]
                 if Asked.stop:
-                    stopped = "somebody ended the test"
+                    break
                 elif children[0].poll() is not None:
                     stopped = "the window's program ended"
                 elif now - max(last[0], start) > STILL_LIMIT:
                     stopped = f"the picture stood still for {STILL_LIMIT:.0f} s"
                 elif now - start > seconds + TOO_LONG:
                     stopped = "the filling program did not end"
+                elif len(samples) % 8 == 0 and pc.wine():
+                    stopped = "Wine or Proton was started"
                 if stopped:
                     break
                 time.sleep(0.25)
             end = time.monotonic()
+            if Asked.stop:
+                stopped = "somebody ended the test"
     finally:
         end_programs(children)
     with open(folder / "samples.jsonl", "w") as f:
         f.writelines(json.dumps(s) + "\n" for s in samples)
     top = max((s["vram"] or 0 for s in samples), default=0)
     kwin = [s["kwin"] for s in samples if s["kwin"] is not None]
-    r = {"arm": arm, "stopped": stopped, "stood_still": bool(stopped and stopped.startswith("the picture")), "load_ended_well": children[1].returncode == 0, "load_was_favoured": favoured, "vram_top_share": round(top / pc.capacity, 4),
+    r = {"arm": arm, "stopped": stopped, "stood_still": bool(stopped and stopped.startswith("the picture")), "load_ended_well": children[1].returncode == 0, "vram_top_share": round(top / pc.capacity, 4),
          "gtt_top_mib": max((s["gtt"] or 0 for s in samples), default=0) >> 20, "kwin_first_mib": kwin[0] >> 20 if kwin else None, "kwin_least_mib": min(kwin) >> 20 if kwin else None,
          **stillness(read_shown(shown)[0], start, end), **load_speed(load), **count_messages(began, time.time())}
     (folder / "result.json").write_text(json.dumps(r, indent=1) + "\n")
@@ -276,12 +312,18 @@ def turn(pc: Pc, n: int, arm: str, folder: Path, seconds: float, mib: int) -> di
 def run(pc: Pc, out: Path, runs: int, seconds: float, over_mib: int) -> int:
     if p := pc.problems(over_mib):
         raise CannotRun(" ".join(p))
+    if pc.low_is(pc.session, pc.capacity):
+        raise CannotRun("session.slice has the whole card already, which is setting B. Did an earlier run end without putting it back? Then restart the PC first, or: "
+                        f"echo '{pc.low_line(0)}' > {pc.session / 'dmem.low'}")
     out.mkdir(parents=True)
-    before, setting = pc.low(pc.session), pc.session / "dmem.low"
+    before = pc.low(pc.session)
     mib = (pc.capacity >> 20) + over_mib
     (out / "setup.json").write_text(json.dumps({"made": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "kernel": os.uname().release, "capacity": pc.capacity,
                                                 "session_low_before": before, "load_mib": mib, "seconds": seconds, "runs": runs, "order": order(runs)}, indent=1) + "\n")
-    guard = subprocess.Popen([sys.executable, "-I", "-c", GUARD, str(setting), pc.low_line(before)], stdin=subprocess.PIPE, start_new_session=True)
+    guard = subprocess.Popen([sys.executable, "-I", "-c", GUARD, str(pc.session / "dmem.low"), pc.low_line(before)], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+    if guard.stdout.readline() != b"ready\n":
+        raise CannotRun("the program that puts the setting back at the end did not start")
+    guard.wait()                                                              # its first half; the second one stays
     try:
         for n, arm in enumerate(order(runs)):
             if n and (p := pc.problems(over_mib)):
@@ -293,13 +335,16 @@ def run(pc: Pc, out: Path, runs: int, seconds: float, over_mib: int) -> int:
             if r["xwayland_ended"]:
                 print("Xwayland ended, and every X11 program with it. The test stops here.", flush=True)
                 break
+            if r["stopped"] and not r["stood_still"]:
+                print("The test stops here.", flush=True)
+                break
             pause(5)
             if Asked.stop:
                 break
     finally:
         put_back(pc, before, guard)
     print(report(out))
-    return 130 if Asked.stop else 0
+    return 130 if Asked.stop else 0 if any(counts(r, "still_s") for _, r in results(out)) else 1
 
 
 def put_back(pc: Pc, before: int, guard: subprocess.Popen) -> None:
@@ -309,10 +354,7 @@ def put_back(pc: Pc, before: int, guard: subprocess.Popen) -> None:
     except (OSError, CannotRun):
         pass                                                                  # the guard tries too, and the reading below decides
     guard.stdin.close()
-    try:
-        guard.wait(10)
-    except subprocess.TimeoutExpired:
-        guard.kill()
+    guard.stdout.read()                                                       # until the guard has ended
     if not pc.low_is(pc.session, before):
         raise CannotRun(f"the old setting could NOT be put back: dmem.low of session.slice is {pc.low(pc.session)}, it was {before}. It is gone after a restart of the PC, or with: "
                         f"echo '{pc.low_line(before)}' > {pc.session / 'dmem.low'}")
@@ -326,32 +368,37 @@ METRICS = ("longest_still_s", "still_s", "still_over_1s", "pictures_per_s", "pin
 
 def counts(r: dict, name: str) -> bool:
     """May this number of this turn be compared? Only from a turn that ran to its end; the longest standstill also when it was what ended the turn (it is then at least so long)."""
-    return bool(r["load_was_favoured"] and (r["load_ended_well"] and not r["stopped"] or r["stood_still"] and name == "longest_still_s"))
+    return bool(r["load_ended_well"] and not r["stopped"] or r["stood_still"] and name == "longest_still_s")
+
+
+def results(folder: Path) -> list[tuple[int, dict]]:
+    return [(int(p.parent.name[:2]) + 1, json.loads(p.read_text())) for p in sorted(folder.glob("[0-9][0-9]-[AB]/result.json"))]
 
 
 def report(folder: Path) -> str:
-    results = [(int(p.parent.name[:2]) + 1, json.loads(p.read_text())) for p in sorted(folder.glob("[0-9][0-9]-[AB]/result.json"))]
-    a, b = ([r for _, r in results if r["arm"] == x] for x in "AB")
+    turns = results(folder)
+    a, b = ([r for _, r in turns if r["arm"] == x] for x in "AB")
     L = [f"{len(a)} turns A (desktop not protected), {len(b)} turns B (desktop protected).", "", "| Per turn | A | B | p (permutation test, two-sided) |", "|---|---|---|---|"]
     for name in METRICS:
         cells = [", ".join(f"{r.get(name)}{'' if counts(r, name) else '*'}" for r in g) for g in (a, b)]
         xa, xb = ([r[name] for r in g if r.get(name) is not None and counts(r, name)] for g in (a, b))
         L.append(f"| {name} | {cells[0]} | {cells[1]} | {f'{abtest.perm_p(xa, xb):.3g}' if len(xa) > 1 and len(xb) > 1 else 'too few'} |")
     notes = []
-    for i, r in results:
+    for i, r in turns:
         if r["stopped"]:
             notes.append(f"turn {i} was stopped: {r['stopped']}")
         elif not r["load_ended_well"]:
             notes.append(f"turn {i}: the filling program failed (see its programs.txt)")
         if r["xwayland_ended"]:
             notes.append(f"turn {i}: Xwayland ended, and every X11 program with it")
-        if not r["load_was_favoured"]:
-            notes.append(f"turn {i}: the filling program had no protection, so this turn says nothing about a game with the focus")
         if r["vram_top_share"] < 0.95:
             notes.append(f"turn {i}: the card was never full ({r['vram_top_share']:.0%})")
-    if any(not counts(r, "still_s") for _, r in results):
+    if any(not counts(r, "still_s") for _, r in turns):
         L += ["", "\\* This turn did not run to its end. The number is shown and not compared."]
-    if results and not any(r["pin_failed"] for _, r in results):
+    refused = [r["pin_failed"] for _, r in turns]
+    if None in refused:
+        L += ["", "**The kernel's log could not be read in every turn, so it is not known whether a picture was refused.**"]
+    elif refused and not any(refused):
         L += ["", "**No picture was refused in any turn. The fault of KI-82 did not happen here, so this run does not say whether the setting helps against it.**"]
     return "\n".join(L + (["", "Notes: " + "; ".join(notes) + "."] if notes else [])) + "\n"
 

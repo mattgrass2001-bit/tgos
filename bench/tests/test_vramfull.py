@@ -168,12 +168,12 @@ def stand_in_scope(pc, seen, load=LOAD, cap=1 << 30, still="1.2"):
     """The two programs as plain Python, and a scope folder that appears as systemd's would. With the desktop unprotected the window stands still for `still` seconds."""
     def scope(name, program, *args):
         seen.append((name, program, pc.low(pc.session)))
+        write(pc.app / f"{name}.scope/memory.max", f"{cap}\n")
         if program == "tgosbench.wlframes":
             return ["/bin/sh", "-c", 'exec "$0" -c "$1" x "$3" "$4" >"$2"', sys.executable, WINDOW, args[0], args[2], still if pc.low(pc.session) == 0 else "0"]
         group = pc.app / f"{name}.scope"
         write(group / "dmem.low", f"{REGION} 0\n")
         write(group / "dmem.current", f"{REGION} 1000\n")
-        write(group / "memory.max", f"{cap}\n")
         return [sys.executable, "-c", load, args[args.index("--log") + 1], args[args.index("--seconds") + 1]]
     return scope
 
@@ -199,7 +199,7 @@ def test_a_run_alternates_restores_and_reports(pc, stand_ins, tmp_path, capsys):
     assert [pc.low(pc.app / f"{n}.scope") for n, p, _ in stand_ins if p == "tgosbench.vkload"] == [FULL, FULL]          # favoured, as a game with the focus is
     a, b = (json.loads((tmp_path / "out" / d / "result.json").read_text()) for d in ("00-A", "01-B"))
     assert a["longest_still_s"] > 1.1 and b["longest_still_s"] < 0.9
-    assert a["load_was_favoured"] and a["load_ended_well"] and a["load_mib"] == 128 and a["stopped"] is None and a["seconds_read"] >= 4
+    assert a["load_ended_well"] and a["load_mib"] == 128 and a["stopped"] is None and a["seconds_read"] >= 4
     assert (a["kwin_first_mib"], a["kwin_least_mib"], b["kwin_least_mib"]) == (389, 300, 389)
     text = capsys.readouterr().out
     assert "never full" in text and "too few" in text and "12345 again" in text and "No picture was refused in any turn" in text
@@ -218,14 +218,61 @@ def test_a_picture_that_stands_still_ends_the_turn_and_the_load(pc, stand_ins, t
 @pytest.mark.parametrize("load, still, words", [
     ("import sys, time; time.sleep(60)", "0", "did not end"),
     (LOAD, "gone", "the window's program ended"),
+    (LOAD, "game", "Wine or Proton was started"),
 ])
-def test_a_program_that_hangs_or_ends_early_is_named(pc, stand_ins, tmp_path, monkeypatch, load, still, words):
+def test_what_ends_a_turn_is_named_and_no_further_turn_starts(pc, root, stand_ins, tmp_path, monkeypatch, load, still, words):
     scope = stand_in_scope(pc, [], load, still="0")
-    monkeypatch.setattr(vramfull, "scope", lambda n, p, *a: ["true"] if still == "gone" and p == "tgosbench.wlframes" else scope(n, p, *a))
-    monkeypatch.setattr(vramfull, "TOO_LONG", 0.5)
+
+    def ends(name, program, *a):
+        command = scope(name, program, *a)
+        if still == "gone" and program == "tgosbench.wlframes":
+            command[2] = command[2].replace("exec ", "timeout 2.5 ")         # KWin's end is the end of every window
+        if still == "game" and program == "tgosbench.vkload":
+            write(root / "proc/99/comm", "wineserver\n")
+        return command
+    monkeypatch.setattr(vramfull, "scope", ends)
+    if load != LOAD:
+        monkeypatch.setattr(vramfull, "TOO_LONG", 0.5)
     t = time.monotonic()
-    r = vramfull.turn(pc, 0, "A", tmp_path / "t", 1, 512)
-    assert words in r["stopped"] and not r["stood_still"] and time.monotonic() - t < 12
+    assert vramfull.run(pc, tmp_path / "out", 2, 4, 0) == 1 and time.monotonic() - t < 25
+    assert [p.name for p in sorted((tmp_path / "out").glob("0*"))] == ["00-A"]
+    r = json.loads((tmp_path / "out/00-A/result.json").read_text())
+    assert words in r["stopped"] and not r["stood_still"]
+
+
+def test_without_pictures_the_card_is_not_filled(pc, stand_ins, tmp_path, monkeypatch):
+    """A screen that is off or locked, or a hidden window: KWin then says of no picture that it was shown."""
+    monkeypatch.setattr(sys.modules[__name__], "WINDOW", "import time; print('# start=0', flush=True); time.sleep(30)")
+    seen = []
+    monkeypatch.setattr(vramfull, "scope", stand_in_scope(pc, seen))
+    monkeypatch.setattr(vramfull.comes_true, "__defaults__", (0.7,))
+    with pytest.raises(vramfull.CannotRun, match="the screen is off or locked"):
+        vramfull.run(pc, tmp_path / "out", 1, 6, 0)
+    assert [p for _, p, _ in seen] == ["tgosbench.wlframes"] and pc.low(pc.session) == 0
+
+
+@pytest.mark.parametrize("program", ["wlframes", "vkload"])
+def test_a_program_without_its_memory_limit_ends_the_run(pc, stand_ins, tmp_path, monkeypatch, program):
+    good, bad = stand_in_scope(pc, []), stand_in_scope(pc, [], cap="max")
+    monkeypatch.setattr(vramfull, "scope", lambda n, p, *a: (bad if p.endswith(program) else good)(n, p, *a))
+    monkeypatch.setattr(vramfull.comes_true, "__defaults__", (0.7,))
+    with pytest.raises(vramfull.CannotRun, match="not in force"):
+        vramfull.run(pc, tmp_path / "out", 1, 6, 0)
+    assert pc.low(pc.session) == 0
+
+
+def test_a_leftover_of_an_earlier_run_is_not_taken_for_the_old_setting(pc, tmp_path):
+    pc.set_low(pc.session, FULL)
+    with pytest.raises(vramfull.CannotRun, match="Did an earlier run end"):
+        vramfull.run(pc, tmp_path / "out", 1, 6, 0)
+    assert not (tmp_path / "out").exists()
+
+
+def test_without_the_guard_nothing_starts(pc, stand_ins, tmp_path, monkeypatch):
+    monkeypatch.setattr(vramfull, "GUARD", "raise SystemExit(1)")
+    with pytest.raises(vramfull.CannotRun, match="did not start"):
+        vramfull.run(pc, tmp_path / "out", 1, 6, 0)
+    assert not stand_ins
 
 
 def test_a_program_that_ignores_the_end_is_killed(monkeypatch):
@@ -235,13 +282,6 @@ def test_a_program_that_ignores_the_end_is_killed(monkeypatch):
     monkeypatch.setattr(c, "wait", lambda timeout: wait(min(timeout, 0.5)))
     vramfull.end_programs([c])
     assert c.returncode == -signal.SIGKILL
-
-
-def test_a_memory_limit_that_is_not_in_force_ends_the_run_and_the_setting_goes_back(pc, stand_ins, tmp_path, monkeypatch):
-    monkeypatch.setattr(vramfull, "scope", stand_in_scope(pc, [], cap="max"))
-    with pytest.raises(vramfull.CannotRun, match="not in force"):
-        vramfull.run(pc, tmp_path / "out", 1, 6, 0)
-    assert pc.low(pc.session) == 0
 
 
 def test_a_game_that_starts_meanwhile_ends_the_test(pc, root, stand_ins, tmp_path, monkeypatch, capsys):
@@ -278,20 +318,33 @@ sys.exit(t.vramfull.main(["run", "--out", {out!r}, "--runs", "2", "--seconds", "
 """
 
 
-def one_stopped_run(root, out, low, signals, in_the_pause):
+def one_stopped_run(root, out, low, signals, in_the_pause, tree=False):
     """Start a run, send the signals 0.2 ms apart while the setting is changed, and return (exit code, output) after everything it started has ended."""
     pc = vramfull.Pc(str(root), 1000)
     pc.set_low(pc.session, low)
     p = subprocess.Popen([sys.executable, "-c", DRIVER.format(tests=str(Path(__file__).parent), root=str(root), out=str(out))], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                         text=True, env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
+                         text=True, process_group=0, env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
     end = time.monotonic() + 30
     while time.monotonic() < end and not ((out / "00-A/result.json").exists() if in_the_pause else (out / "00-A/samples.jsonl").exists() or pc.low(pc.session) == 0):
         time.sleep(0.01)
     if not in_the_pause:
         time.sleep(2.5)                                                       # both programs run now
     assert pc.low(pc.session) == 0
+    family = [p.pid]
+    if tree:                                                                  # whoever stops a shell stops everything below it
+        for stat in Path("/proc").glob("[0-9]*/stat"):
+            try:
+                pid, rest = int(stat.parent.name), stat.read_text().rpartition(")")[2].split()
+            except OSError:
+                continue
+            if int(rest[1]) in family or int(rest[2]) == os.getpgid(p.pid) != os.getpgid(0):
+                family.append(pid)
     for s in signals:
-        p.send_signal(s)
+        for pid in family:
+            try:
+                os.kill(pid, s)
+            except ProcessLookupError:
+                pass
         time.sleep(0.0002)
     text = p.communicate(timeout=30)[0]                                       # the programs of the test hold no copy of this pipe
     end = time.monotonic() + 5
@@ -300,9 +353,10 @@ def one_stopped_run(root, out, low, signals, in_the_pause):
     return p.returncode, text, pc.low(pc.session)
 
 
-@pytest.mark.parametrize("signals, in_the_pause", [((signal.SIGHUP, signal.SIGHUP), True), ((signal.SIGINT, signal.SIGINT, signal.SIGTERM), False), ((signal.SIGKILL,), False)])
-def test_the_setting_goes_back_however_the_test_is_ended(root, tmp_path, signals, in_the_pause):
-    code, text, low = one_stopped_run(root, tmp_path / "out", 4242, signals, in_the_pause)
+@pytest.mark.parametrize("signals, in_the_pause, tree", [((signal.SIGHUP, signal.SIGHUP), True, False), ((signal.SIGINT, signal.SIGINT, signal.SIGTERM), False, False),
+                                                         ((signal.SIGKILL,), False, False), ((signal.SIGTERM, signal.SIGKILL), False, True)])
+def test_the_setting_goes_back_however_the_test_is_ended(root, tmp_path, signals, in_the_pause, tree):
+    code, text, low = one_stopped_run(root, tmp_path / "out", 4242, signals, in_the_pause, tree)
     assert low == 4242
     if signal.SIGKILL in signals:
         assert code == -signal.SIGKILL
@@ -313,7 +367,7 @@ def test_the_setting_goes_back_however_the_test_is_ended(root, tmp_path, signals
 
 
 def test_a_setting_that_cannot_be_put_back_is_said_loudly(pc, stand_ins, tmp_path, monkeypatch, capsys):
-    monkeypatch.setattr(vramfull, "GUARD", "import sys; sys.stdin.read()")
+    monkeypatch.setattr(vramfull, "GUARD", vramfull.GUARD.replace('open(path, "w").write(old)', ""))
     real = pc.set_low
     monkeypatch.setattr(pc, "set_low", lambda g, v: None if g == pc.session and v == 777 else real(g, v))
     (pc.session / "dmem.low").write_text(f"{REGION} 777\n")
@@ -324,7 +378,7 @@ def test_a_setting_that_cannot_be_put_back_is_said_loudly(pc, stand_ins, tmp_pat
 
 # ------------------------------------------------------------------------------------------------ the report
 def result(folder, name, **change):
-    r = {"arm": name[-1], "stopped": None, "stood_still": False, "load_ended_well": True, "load_was_favoured": True, "vram_top_share": 0.99, "longest_still_s": 1.0, "still_s": 1.0,
+    r = {"arm": name[-1], "stopped": None, "stood_still": False, "load_ended_well": True, "vram_top_share": 0.99, "longest_still_s": 1.0, "still_s": 1.0,
          "still_over_1s": 0, "pictures_per_s": 60, "pin_failed": 1, "commands_refused": 0, "commit_failed": 0, "xwayland_ended": 0, "kwin_least_mib": 300, "load_frames_per_s": 50.0}
     write(folder / name / "result.json", json.dumps({**r, **change}))
 
@@ -336,11 +390,11 @@ def test_the_report_compares_only_turns_that_ran_to_their_end(tmp_path):
     assert "| longest_still_s | 5, 6, 7, 8 | 1, 1.1, 1.2, 1.3 | 0.0286 |" in clean and "*" not in clean.split("two-sided")[1] and "Notes" not in clean and "refused in any turn" not in clean
     result(tmp_path, "03-A", longest_still_s=15.2, still_s=15.2, stopped="the picture stood still for 15 s", stood_still=True, load_ended_well=False)
     result(tmp_path, "04-A", longest_still_s=0.1, still_s=0.1, load_ended_well=False)
-    result(tmp_path, "05-B", longest_still_s=0.2, still_s=0.2, load_was_favoured=False, vram_top_share=0.9)
+    result(tmp_path, "05-B", longest_still_s=0.2, still_s=0.2, stopped="the window's program ended", vram_top_share=0.9)
     text = vramfull.report(tmp_path)
     assert "| longest_still_s | 5, 15.2, 0.1*, 8 | 1, 1.1, 0.2*, 1.3 | 0.1 |" in text                 # 3 against 3
     assert "| still_s | 5, 15.2*, 0.1*, 8 | 1, 1.1, 0.2*, 1.3 | 0.1 |" in text                        # 2 against 3
-    for words in ("turn 4 was stopped: the picture stood still", "turn 5: the filling program failed", "turn 6: the filling program had no protection", "turn 6: the card was never full (90%)",
+    for words in ("turn 4 was stopped: the picture stood still", "turn 5: the filling program failed", "turn 6 was stopped: the window's program ended", "turn 6: the card was never full (90%)",
                   "did not run to its end"):
         assert words in text
 
@@ -349,6 +403,8 @@ def test_the_report_says_when_the_fault_did_not_happen(tmp_path):
     result(tmp_path, "00-A", pin_failed=0)
     result(tmp_path, "01-B", pin_failed=0)
     assert "**No picture was refused in any turn." in vramfull.report(tmp_path)
+    result(tmp_path, "01-B", pin_failed=None)                                                     # a journal that cannot be read is not a journal without the message
+    assert "No picture was refused" not in vramfull.report(tmp_path) and "it is not known whether a picture was refused" in vramfull.report(tmp_path)
 
 
 # ------------------------------------------------------------------------------------------------ the window's program, against a tiny compositor
