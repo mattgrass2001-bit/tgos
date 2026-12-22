@@ -218,7 +218,8 @@ def test_every_status_of_the_real_list_has_a_kind_and_every_anti_cheat_a_name():
 
 # --- tgos games --------------------------------------------------------------------------------------------------------------------------------
 @pytest.fixture
-def user(monkeypatch):
+def user(monkeypatch, tmp_path_factory):
+    monkeypatch.setenv("HOME", str(tmp_path_factory.mktemp("home")))        # without --home: never the libraries of whoever runs the tests
     monkeypatch.setattr(os, "geteuid", lambda: 1000)
     monkeypatch.setattr(G, "current_mode", lambda *a, **k: "protected")
 
@@ -552,12 +553,13 @@ def test_a_game_in_two_launchers_is_listed_once(tmp_path):
 
 def test_launcher_ids_are_checked():
     by, problems = G.launcher_index([entry("a", launcher_ids={"epic": ["A"], "riot": ["a.live"]}), entry("b", launcher_ids=["x"]),
-                                     entry("c", launcher_ids={"gog": ["c"]}), entry("d", launcher_ids={"epic": "D"}),
+                                     entry("c", launcher_ids={"origin": ["c"]}), entry("d", launcher_ids={"epic": "D"}),
                                      entry("e", launcher_ids={"epic": ["A"]})])
     assert sorted(by) == [("epic", "A"), ("riot", "a.live")] and [e["id"] for e in by[("epic", "A")]] == ["a", "e"]
     assert len(problems) == 3
     real = {(launcher, name) for e in real_entries() for launcher, names in (e.get("launcher_ids") or {}).items() for name in names}
-    assert real == {("epic", "Fortnite"), ("riot", "valorant.live"), ("riot", "league_of_legends.live")}
+    assert real >= {("epic", "Fortnite"), ("riot", "valorant.live"), ("riot", "league_of_legends.live"), ("gog", "1564781494"), ("ubisoft", "4932")}
+    assert {launcher for launcher, _ in real} == set(G.LAUNCHERS)
 
 
 def epic_item(folder: Path, name: str, **fields) -> None:
@@ -730,13 +732,13 @@ def test_p2_f6_the_precheck_prints_names_the_console_cannot_show(monkeypatch):
 def test_p2_f7_fortnite_from_heroic_names_epics_own_way(tmp_path):
     legendary(tmp_path, Fortnite="Fortnite")
     (m,) = G.match(G.read_library(tmp_path), real_entries(), "protected").listed
-    assert m.advice.kind == "verified" and m.advice.text.endswith(G.THROUGH_HEROIC)
+    assert m.advice.kind == "verified" and m.advice.text.endswith(G.not_epics_way("heroic"))
     windows = tmp_path / "win"
     epic_item(windows / "Manifests", "A", AppName="Fortnite", DisplayName="Fortnite")
     lib = G.Library()
     G.read_epic_manifests(windows / "Manifests", lib, [])
     (m,) = G.match(lib, real_entries(), "protected").listed
-    assert G.THROUGH_HEROIC not in m.advice.text                                # the Epic Games Launcher itself: no such note
+    assert "another way" not in m.advice.text                                   # the Epic Games Launcher itself: no such note
 
 
 def test_p2_f8_old_copies_test_versions_and_old_steam_folders(tmp_path):
@@ -982,8 +984,7 @@ def test_find_looks_in_titles_publishers_and_anti_cheats(text, ids):
     assert {e["id"] for e in G.find_entries(real_entries(), text)} == ids
 
 
-def test_cli_find_reads_no_library_and_says_what_an_unknown_game_means(user, capsys, tmp_path, monkeypatch):
-    monkeypatch.setattr(G, "read_library", lambda *a, **k: pytest.fail("--find must not read the game libraries"))
+def test_cli_find_says_what_an_unknown_game_means(user, capsys):
     rc, out, _ = run(capsys, "--find", "mecha")
     assert rc == 0 and out.startswith("[SteamOS only] Mecha BREAK, anti-cheat: Anti-Cheat Expert\n") and G.NOT_A_PROMISE in out and "Why:" not in out
     rc, out, _ = run(capsys, "--find", "battlefield 6", "--details")

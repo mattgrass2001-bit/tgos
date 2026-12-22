@@ -423,6 +423,7 @@ class GameView:
     last_reviewed: str
     virtual_platform: bool = False
     on_this_pc: bool = False      # found in this user's game libraries (tgos.games); installed games come first
+    installed_as: str = ""        # on_this_pc: the launcher it is from, unless that is Steam's own library (tgos.games.installed_as)
     played_through: str = ""      # on_this_pc only through another game of the library (played_via_steam_appid): that game's name
     advice_kind: str = ""         # tgos.games.advice: verified | open | pending | windows | unknown
     advice_headline: str = ""
@@ -432,7 +433,7 @@ class GameView:
 
 @dataclass
 class LibraryView:
-    read: bool = False            # the user's game libraries (Steam, Heroic, legendary) were looked for
+    read: bool = False            # the user's game libraries (Steam and the other launchers) were looked for
     steam_found: bool = False
     message: str = ""
     installed: list[str] = field(default_factory=list)      # ids of listed games (and ways of playing them) found on this PC, in the order of tgos.games.match
@@ -1127,15 +1128,14 @@ def trust_on_this_pc(signals: list[str], by: dict[str, CheckRow], att: Attestati
 
 
 def build_library(inp: Inputs, entries: list[dict], mode: str) -> tuple[LibraryView, dict[str, object]]:
-    """The games of this user's libraries (Steam, Heroic, legendary) that the list knows (tgos.games.match: the same rule as `tgos games`)."""
+    """The games of this user's libraries (Steam and the other launchers) that the list knows (tgos.games.match: the same rule as `tgos games`)."""
     lib = inp.library
     if lib is None:
         return LibraryView(message="Your game libraries were not read.", note=_games.promise_note(entries)), {}
     rep = _games.match(lib, entries, mode if mode in ("protected", "general", "unmarked") else None)
     n, other = rep.games_listed, len(rep.not_listed)
     if not rep.found:
-        msg = ("No game library was found for you: neither Steam's nor that of Heroic or legendary. Other launchers (the Epic Games "
-               "Launcher run through Wine or Proton, Lutris) are not read yet.")
+        msg = f"No game library was found for you. This page looks for: {_games.WHERE_IT_LOOKS}."
     elif n:
         msg = f"{n} of your {n + other} installed games " + ("is" if n == 1 else "are") + " on TGOS's list of games with an anti-cheat."
     elif rep.listed:
@@ -1217,6 +1217,8 @@ def build_games(inp: Inputs, local_by: dict[str, CheckRow], att: AttestationView
     for gv in items:
         gv.on_this_pc = gv.id in found
         gv.played_through = found[gv.id].steam_name if gv.on_this_pc and found[gv.id].via else ""
+        if gv.on_this_pc:
+            gv.installed_as, gv.advice = _games.installed_as(found[gv.id]), found[gv.id].advice.text     # it knows how the game was installed
     items.sort(key=lambda gv: (0, rank[gv.id]) if gv.on_this_pc else (1, 0))       # stable: the rest keep the list's order
     msg = f"{len(items)} games from {path}" if path else f"{len(items)} games"
     if inp.games_untrusted:

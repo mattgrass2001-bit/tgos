@@ -15,6 +15,7 @@ signals, said, by, date and an http(s) source; its optional `rows` must be rows 
 required_on_linux needs the profile of a Linux path. Like a report, it never changes a status.
 `steamos_only` (the anti-cheat lets the title run on Valve's SteamOS and refuses other Linux systems, D-150) names seen, by, date and an
 http(s) source, and stands only on a pending title with a profile.
+`launcher_ids` and `other_names` are checked by the rules of their reader, src/tgos/games.py: one id or name belongs to one title.
 What an entry says of Valve's rating (`valve`) must be what the newest report saved with bench/valve_compat.py says (RAW_REPORTS), and a title
 on Steam is platform_requirements_satisfied only if that report rates it Playable or Verified on SteamOS (D-151). So after a new set of
 reports was saved, this program names every title whose rating changed.
@@ -32,6 +33,8 @@ from pathlib import Path
 import yaml
 
 REPO = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO / "src"))
+from tgos.games import LAUNCHERS, name_key  # noqa: E402  - the reader of launcher_ids and other_names
 SCHEMA = "tgos-games/1"
 STATUSES = OrderedDict([
     ("fully_verified", ("Fully verified",
@@ -83,7 +86,7 @@ TRUST_KINDS = OrderedDict([
 ])
 REQUIREMENT_ROWS = REPO / "docs/requirements-matrix.md"
 REQUIRED = ("id", "title", "publisher", "anti_cheat", "profile", "status", "blocker", "sources", "last_reviewed")
-OPTIONAL = ("steam_appid", "valve", "linux_path", "trust_signals", "steamos_only", "aliases", "launcher_ids", "played_via_steam_appid", "runs",
+OPTIONAL = ("steam_appid", "valve", "linux_path", "trust_signals", "steamos_only", "aliases", "other_names", "launcher_ids", "played_via_steam_appid", "runs",
             "reports", "evidence")
 WEB = re.compile(r"https?://[^\s|<>\"/]+\.[^\s|<>\"]+")       # an address that a table of the matrix can hold
 STEAM_APP = re.compile(r"^https://store\.steampowered\.com/(?:app/(\d+)|saleaction/ajaxgetdeckappcompatibilityreport\?nAppID=(\d+))")
@@ -195,6 +198,28 @@ def validate_aliases(games: list[dict]) -> list[str]:
     return errs
 
 
+def validate_launchers(games: list[dict]) -> list[str]:
+    """`launcher_ids` and `other_names`, as `tgos games` reads them (tgos.games): the ids are quoted texts under a launcher that it knows, and
+    one id, or one full name (compared as tgos.games.name_key does), means one title."""
+    errs, seen = [], {}
+    for g in games:
+        gid, ids, names = g.get("id"), g.get("launcher_ids"), g.get("other_names")
+        for launcher, values in (ids.items() if isinstance(ids, dict) else [("", None)] if ids is not None else []):
+            if launcher not in LAUNCHERS or not isinstance(values, list) or not values or not all(isinstance(v, str) and v == v.strip() != "" for v in values):
+                errs.append(f"{gid}: launcher_ids must map {', '.join(LAUNCHERS)} to non-empty lists of quoted ids")
+                continue
+            for v in values:
+                if seen.setdefault((launcher, v), gid) != gid:
+                    errs.append(f"{gid}: the {launcher} id {v!r} is also {seen[launcher, v]}'s")
+        if names is not None and (not isinstance(names, list) or not names or not all(isinstance(n, str) and name_key(n) for n in names)):
+            errs.append(f"{gid}: other_names must be a non-empty list of names (quote a number)")
+            names = []
+        for n in [str(g.get("title") or ""), *(names or [])]:
+            if seen.setdefault(("name", name_key(n)), gid) != gid:
+                errs.append(f"{gid}: the name {n!r} is also {seen['name', name_key(n)]}'s")
+    return errs
+
+
 def validate(doc: dict, raw: dict[int, dict] | None = None) -> list[str]:
     """`raw`: the saved Valve reports, or None to read them from the repository."""
     errs = []
@@ -253,6 +278,7 @@ def validate(doc: dict, raw: dict[int, dict] | None = None) -> list[str]:
         if g.get("status") == "blocked_proprietary_os_dependency" and g.get("profile") is not None:
             errs.append(f"{where}: blocked titles have no Linux path, profile must be null")
     errs += validate_aliases(doc.get("games") or [])
+    errs += validate_launchers(doc.get("games") or [])
     for k, n in ids.items():
         if n > 1:
             errs.append(f"duplicate id {k}")
