@@ -425,6 +425,8 @@ def cuts_with_a_broken_update(v: Edge):
         when = v.random_cuts()
         starts = v.until_login()
         v.runs("older", f"round {n + 1}, {when}: {starts}")
+        tuned = v.out("systemctl is-active tuned.service")  # it needs ostree's lock, which the way back holds in this start (KI-281)
+        v.r.check(tuned == "active", f"round {n + 1}, the start that made the way back permanent: TuneD is {tuned}")
         v.restart()
         v.runs("older", f"round {n + 1}, the next start")
 

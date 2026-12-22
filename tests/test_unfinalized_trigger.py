@@ -387,6 +387,15 @@ def test_the_drop_in_runs_it_before_greenboots_check_and_never_stops_the_check()
                      "ExecStopPost=-/usr/libexec/tgos/tgos-failed-updates rest"]
 
 
+def test_greenboots_check_waits_for_tuned_and_does_not_need_it():
+    """KI-281: at the first start after a failed update greenboot's `bootc rollback` holds ostree's lock, for which TuneD's own bootc call waited until systemd gave up. Only the order is
+    set: a Requires=, Wants= or BindsTo= would let a TuneD that fails take the health check with it, and the update would then count as failed."""
+    drop_in = DROPIN.with_name("30-tgos-after-tuned.conf")
+    lines = [ln.strip() for ln in drop_in.read_text().splitlines() if ln.strip() and not ln.startswith("#")]
+    assert lines == ["[Unit]", "After=tuned.service"]
+    assert sorted(f.name for f in DROPIN.parent.iterdir()) == [DROPIN.name, drop_in.name]
+
+
 def test_the_command_takes_no_argument(fu):
     assert fu.main(["tgos-failed-updates", "unfinalized", "x"]) == 2
 
