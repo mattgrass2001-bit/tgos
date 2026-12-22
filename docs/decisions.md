@@ -5301,7 +5301,8 @@ patched packages (2026-12-22).**
 
 **KDE's cache folder gets btrfs's attribute C, so that the desktop opens on a full disk (2026-12-22)**
 
-- **Status:** accepted. UNIT (E-360): the image's own systemd, Plasma and login screen on a real btrfs, no screen, no SELinux and no PC.
+- **Status:** accepted. UNIT (E-360): the image's own systemd, Plasma and login screen on a real btrfs, no screen, no PC, and SELinux only
+  read (the image's policy allows it to `xdm_t` and `unconfined_t`).
 - **Decided:** 2026-12-22, from the owner's case 5.8 ([release-criteria-1.0.md](release-criteria-1.0.md)).
 - **Context:** KDE keeps pictures in files that KWin and the panel map into memory (`~/.cache/*.kcache`, KDE's `KSharedDataCache`). btrfs writes a
   change to a new place. With no free block left it cannot, and a write to mapped memory has no way to report that: the kernel ends the program

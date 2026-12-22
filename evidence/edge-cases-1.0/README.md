@@ -151,7 +151,8 @@ Files that KDE writes anew at each login (the GTK colours) were empty while the 
 a PC. Without the change it did not open on the full disk (SIGBUS again), so a person would not even get to the login. With it, it opened twice. Its
 own program was run (`startplasma-login-wayland`); plasmalogin around it needs a seat and was not.
 
-**What this does not show.** No SELinux, no graphics card, no whole PC. In some of these sessions KDE's logout did nothing. A trace of one shows why:
+**What this does not show.** No graphics card, no whole PC, and SELinux was off. The image's policy was read: it allows a login screen (`xdm_t`) and a
+person's session (`unconfined_t`) to change the folder's attributes and to remove the files. In some of these sessions KDE's logout did nothing. A trace of one shows why:
 systemd refused to end the session because `xdg-desktop-portal` was still starting ("Transaction for graphical-session.target/stop is
 destructive"). Most likely it waited for `rtkit`, which can start no thread in this container. A person who logs out in the seconds in which a PC
 starts its portal may meet the same; that was not tried. The tool then ends the session through systemd.
