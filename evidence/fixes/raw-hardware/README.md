@@ -40,7 +40,7 @@ On Windows, Microsoft and the makers of anti-cheat software keep lists of signed
 | K-6 names what a later word of the same name takes away, and nothing for the cases in which the kernel keeps the word before | UNIT | `tests/test_closed_modules.py` |
 | The build stops when the line is missing, and the driver comes by no number of an AMD processor | UNIT | `tests/test_closed_modules.py`, with the module lists of the base's own kernel |
 | K-6 finds nothing wrong with the new protected line, neither this version's nor 0.1.8's, whose verifiers are in use | UNIT, by hand on 2026-12-22 for 0.1.8 | `k6_findings()` of both on the line made from `data/protected-kargs.conf` |
-| A whole PC | @@VM385@@ | the VM case `a-driver-that-hands-out-the-processor` |
+| A whole PC | VIRTUAL, 2026-12-22: 12 of 12 checks on a build with the new base ([output](vm/new-base.txt)). In Protected Gaming Mode the kernel took the word, systemd passed over Bazzite's line, and root got "Operation not permitted" by the driver's name and with its file under another name. General Mode started without the driver; with the owner's empty file it came again, and without the file root loaded it by its name. With 0.1.8 the driver was loaded in both modes ([output](vm/0.1.8.txt)) | the VM case `a-driver-that-hands-out-the-processor` |
 
 Not shown: a Framework laptop, and a PC with an AMD processor. In the VM the driver finds no processor of its kind and hands out nothing; the case shows whether it is loaded.
 

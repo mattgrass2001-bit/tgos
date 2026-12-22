@@ -6544,7 +6544,7 @@ does (2026-12-22)**
 
 **Protected Gaming Mode refuses `ryzen_smu`, a signed driver that hands root the processor's registers, by a measured word; nothing loads it by itself any more (2026-12-22)**
 
-- **Status:** accepted, for the version after 0.1.10 (E-385). @@LEVEL243@@; **[UNTESTED]** on a PC with an AMD processor.
+- **Status:** accepted, for the version after 0.1.10 (E-385). VIRTUAL: refused in Protected Gaming Mode, for root too, and not loaded by itself in General Mode; **[UNTESTED]** on a PC with an AMD processor.
 - **Context:** Bazzite loads its driver `ryzen_smu` at every start. Through it root reads and writes the registers of an AMD processor's internal network, which the lockdown refuses on the other ways that are known here. It has a
   signature that the kernel trusts, Universal Blue's, so neither `lockdown=integrity` nor `module.sig_enforce=1` keeps it out, and it does not ask the lockdown ([KI-212](known-issues.md), [record](../evidence/fixes/raw-hardware/README.md)).
 - **Decision:**

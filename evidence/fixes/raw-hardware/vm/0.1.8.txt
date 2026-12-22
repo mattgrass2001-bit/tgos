@@ -1,0 +1,18 @@
+a-driver-that-hands-out-the-processor: cases KI-212. VIRTUAL. 2026-12-22 21:45:02Z, seed 1797975864, b706d5e1ed2d0ecd160f2a02e4460014282d73b9
++++ ok: the PC runs in Protected Gaming Mode
++++ FAILED: its kernel command line refuses the driver
++++ FAILED: and the kernel took that word, not another of the same name: (null)
++++ FAILED: Bazzite's line asks for it at the start, systemd passes the line over, and it is not loaded: ['ryzen_smu', 'active']
++++ FAILED: root does not load it either, by its name or as a file of another name: insmod: ERROR: could not insert module /var/tmp/lab.ko: File exists
+/boot is mounted read-only; remounted read-write in a private mount namespace
+next boot (once): tgos-general-0 = TGOS (Bazzite-based) (ostree:0) - General (developer) mode
++++ ok: General Mode
++++ FAILED: the start does not load it
+/boot is mounted read-only; remounted read-write in a private mount namespace
+next boot (once): tgos-general-0 = TGOS (Bazzite-based) (ostree:0) - General (developer) mode
++++ ok: General Mode
++++ ok: with the owner's empty file the start loads it, as Bazzite's does
++++ ok: without the file root loads it by its name
++++ FAILED: the start after it is protected again, without the driver
++++ ok: tgos status: exit 3
+RESULT: FAIL (6 checks passed, 6 failed)
