@@ -26,7 +26,14 @@ Left out here: the names of the player's other games, account ids, the home dire
    the same games with the same launchers as in 1; problems and unsure are empty
    python3 -c "import tgos.dashboard.app" with GTK 4.24 and PyGObject 3.58.1: imports; no window was opened
 
-3. The two files of Epic's launcher for Linux (~/.local/share/com.epicgames.eglv2)
+3. After the second look's fixes, 31cd8f2
+   exit code 0 for each command; games 0.151 s, --find 0.155 s, --json 0.151 s; the three outputs are the same as in 2
+   read_library_in_time(): 0.017 s, 18 Steam games, 1 other, 0 problems, no note
+   no output holds the user's name or a path below /home; Lutris's pga.db is still read without a problem
+   top level of both launchers' folders unchanged; no tgos-games-* folder left in /tmp
+   not exercised: the masking of names in paths below /run/media, userdata and drive_c/users, because this PC has none
+
+4. The two files of Epic's launcher for Linux (~/.local/share/com.epicgames.eglv2)
    installations.jsonl, mode 0600, one JSON object per line. First line: version, writtenAt, entries. Then per change:
      installationId (32 hexadecimal digits), complete, dir, platform ("Windows"), namespace ("fn"), itemId, artifactId ("Fortnite"), tags,
      dependencyConfig, sidecar, launchCommand, launchExecutable, writtenAt; in some lines version, pendingVersion, pendingTags, componentSelection

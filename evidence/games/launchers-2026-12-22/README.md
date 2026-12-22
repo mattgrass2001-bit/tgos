@@ -1,6 +1,6 @@
 # The games of every launcher in `tgos games` (E-430, E-431, KI-70)
 
-2026-12-22. Written and tested in a cloud container (no VM, no launcher installed), then run twice, reading only, on the development PC
+2026-12-22. Written and tested in a cloud container (no VM, no launcher installed), then run three times, reading only, on the development PC
 (PHYSICAL, one PC with TGOS 0.1.8 in Protected Gaming Mode). Decisions: [D-200](../../../docs/decisions.md#d-200),
 [D-201](../../../docs/decisions.md#d-201).
 
