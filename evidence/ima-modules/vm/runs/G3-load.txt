@@ -1,0 +1,4 @@
+## modprobe -v dummy
+insmod /lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/net/dummy.ko numdummies=0 
+rc=0
+dummy 16384 0 - Live 0xffffffffc0b42000

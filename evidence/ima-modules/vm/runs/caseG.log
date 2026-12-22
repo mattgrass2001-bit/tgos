@@ -1,0 +1,53 @@
+
+=================== [09:08:31Z] G-A. a normal protected start
+[lab 09:08:33] reverted tgos-dev to c49-ready
+[lab 09:09:50] ssh is up after ~30s
+running
+## modules with no IMA entry (by name; IMA's entries name the file)
+96 modules loaded; 102 module files named in IMA's list; without an entry: 0
+
+K-12: {"id": "K-12", "title": "Kernel modules are a release's own (shown, not counted)", "status": "pass", "basis": "measured", "detail": "Of the 106 IMA entries after boot_aggregate that the TPM binds, 102 are module files and 0 modules loaded from memory that TGOS published for 7.3.6-ogc4.1.fc45.x86_64, and no entry is of another module. The start measured critical data (entry 1 is the kernel's version), so modules loaded from memory left entries too, under the kernel's own IMA rules. An entry means a module was read for loading; a module loaded before IMA started is not recorded, and nor is
+
+=================== [09:09:51Z] G1. IMA's first three entries (E-375: boot_aggregate, then kernel_version as entry 1); G2 is GA's K-12
+10 f2bf49a8988808cf9cf971b64d658d5a33affd37 ima-ng sha256:c4ae1c3219443bd14a11dd2d62f9b79957bd39574c3ee77398a61d2117e0778a boot_aggregate
+10 b3600a827acaa3c86b6d8115fc255554c6363806 ima-buf sha256:1dd2416490a88a5e767354581bff21953f2579045d10dc97121ef64686dbe100 kernel_version 372e332e362d6f6763342e312e666334352e7838365f3634
+10 4c367dbda1e60e8d4f4a9383d8591ca3d5418040 ima-ng sha256:3837d88ee58c23086c75ac325df4bee10aed9bc02683c6199088316b2e55bf67 /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/fs/fuse/fuse.ko
+
+=================== [09:09:51Z] G3. modprobe -v of one module of the release that is not loaded
+## modprobe -v dummy
+insmod /lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/net/dummy.ko numdummies=0 
+rc=0
+dummy 16384 0 - Live 0xffffffffc0b42000
+## modules with no IMA entry (by name; IMA's entries name the file)
+97 modules loaded; 103 module files named in IMA's list; without an entry: 0
+
+K-12: {"id": "K-12", "title": "Kernel modules are a release's own (shown, not counted)", "status": "pass", "basis": "measured", "detail": "Of the 107 IMA entries after boot_aggregate that the TPM binds, 103 are module files and 0 modules loaded from memory that TGOS published for 7.3.6-ogc4.1.fc45.x86_64, and no entry is of another module. The start measured critical data (entry 1 is the kernel's version), so modules loaded from memory left entries too, under the kernel's own IMA rules. An entry means a module was read for loading; a module loaded before IMA started is not recorded, and nor is
+
+=================== [09:09:52Z] G4a. one more module: its .ko.xz copied to /tmp, xz -dk, insmod of the .ko (finit_module; expected K-12 fail, D-133)
+## nlmon: /lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/net/nlmon.ko
+xz: /tmp/nlmon.ko: File format not recognized
+3a3dee628dd2005a0876f8f797de98bf221219019282b4e3e47965cf0da3ba9a  /lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/net/nlmon.ko
+3a3dee628dd2005a0876f8f797de98bf221219019282b4e3e47965cf0da3ba9a  /tmp/nlmon.ko
+## insmod /tmp/nlmon.ko
+rc=0
+nlmon 12288 0 - Live 0xffffffffc0b43000
+## modules with no IMA entry (by name; IMA's entries name the file)
+98 modules loaded; 104 module files named in IMA's list; without an entry: 0
+
+K-12: {"id": "K-12", "title": "Kernel modules are a release's own (shown, not counted)", "status": "pass", "basis": "measured", "detail": "Of the 108 IMA entries after boot_aggregate that the TPM binds, 104 are module files and 0 modules loaded from memory that TGOS published for 7.3.6-ogc4.1.fc45.x86_64, and no entry is of another module. The start measured critical data (entry 1 is the kernel's version), so modules loaded from memory left entries too, under the kernel's own IMA rules. An entry means a module was read for loading; a module loaded before IMA started is not recorded, and nor is
+
+=================== [09:09:53Z] G4b. a fresh protected start; the same bytes through the init_module syscall (expected: one more known buffer, K-12 pass)
+G4b: a new start answered: 12.75 s of uptime (boot 64c01295-fe9f-42bc-aca4-b168f08d170b)
+running
+## nlmon before
+(not loaded)
+3a3dee628dd2005a0876f8f797de98bf221219019282b4e3e47965cf0da3ba9a  /tmp/mod.ko
+## init_module (syscall 175) of /tmp/mod.ko
+0 0
+nlmon 12288 0 - Live 0xffffffffc0d42000
+## modules with no IMA entry (by name; IMA's entries name the file)
+97 modules loaded; 102 module files named in IMA's list; without an entry: 1
+nlmon
+K-12: {"id": "K-12", "title": "Kernel modules are a release's own (shown, not counted)", "status": "pass", "basis": "measured", "detail": "Of the 107 IMA entries after boot_aggregate that the TPM binds, 102 are module files and 1 modules loaded from memory that TGOS published for 7.3.6-ogc4.1.fc45.x86_64, and no entry is of another module. The start measured critical data (entry 1 is the kernel's version), so modules loaded from memory left entries too, under the kernel's own IMA rules. An entry means a module was read for loading; a module loaded before IMA started is not recorded, and nor is
+[lab 09:10:31] tgos-dev stopped
+##### caseG done 09:10:31
