@@ -111,6 +111,13 @@ From version 0.1.9 on, TGOS keeps programs away from parts of the kernel that ga
 
 To close it again, delete the file and restart.
 
+## "On this Wi-Fi another device does not find my PC"
+
+From the version after 0.1.10 on, TGOS treats a Wi-Fi network without a password as a public place. Other devices there cannot reach games that you host, Remote Play or KDE Connect on your PC. Online games and everything that your PC starts itself work as always.
+
+Is it your own network? Give it a password; that is the better way. Or say that you trust it: System Settings, Wi-Fi & Networking, your network, "Firewall zone": `FedoraWorkstation`. Or in a terminal, with the network's name:
+`nmcli connection modify "NAME" connection.zone FedoraWorkstation`. Then connect again. @@OWNER389@@
+
 ## "Windows starts instead of TGOS"
 
 1. Get the BitLocker recovery key first (link above).

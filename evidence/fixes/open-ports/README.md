@@ -41,7 +41,7 @@ In a network with several such PCs each loads fwupd's lists from the internet it
 
 ## What stays open
 
-- The firewall's zone lets everything in from port 1025 up. A program that waits there is reached from every network that the PC is in, a hotel's too.
+- The firewall's zone lets everything in from port 1025 up. A program that waits there is reached from every network that the PC is in, a hotel's too. For Wi-Fi networks without a password that has changed since ([E-389](../open-wifi/README.md)).
 - Steam waits for other computers while it runs (Remote Play, downloads from another PC of the house). That is its own setting.
 
 ## Review
