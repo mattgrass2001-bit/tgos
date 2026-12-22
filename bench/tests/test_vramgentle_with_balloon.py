@@ -333,7 +333,8 @@ def nothing_stays(pc, root: Path) -> None:
 
 @pytest.mark.parametrize("stall", [0, 0.4])
 def test_the_driver_and_the_balloon_together(pc, tmp_path, monkeypatch, stall):
-    """`stall`: the balloon stands still for so long right after the block that makes KWin's pictures fail, before it writes that level into its log."""
+    """`stall`: the balloon stands still for so long right after the block that makes KWin's pictures fail, before it writes that level into its log. The hold is longer
+    by as much, so that the balloon has the same time for its hold in both cases."""
     root, out = tmp_path / "root", tmp_path / "out"
     if stall:
         write(root / "stand-still", str(stall))
@@ -344,7 +345,7 @@ def test_the_driver_and_the_balloon_together(pc, tmp_path, monkeypatch, stall):
         if sig == signal.SIGUSR1:
             told.append(time.monotonic())                   # after the signal is sent: every line of the balloon that is later than this was written with the signal there
     monkeypatch.setattr(subprocess.Popen, "send_signal", spy)
-    assert vramgentle.run(pc, out, options(plan="tearing:A,tearing:B")) == 0
+    assert vramgentle.run(pc, out, options(plan="tearing:A,tearing:B", hold=1.0 + stall)) == 0
     a, held_a, events_a = turn_files(out / "00-tearing-A")
     b, ticks_b, events_b = turn_files(out / "01-tearing-B")
 
@@ -361,7 +362,7 @@ def test_the_driver_and_the_balloon_together(pc, tmp_path, monkeypatch, stall):
     held = [t for t in held_a if t["phase"] == "hold"]
     assert {t["asked_mib"] for t in held} == {a["balloon"]["top_asked_mib"]} and a["balloon"]["top_asked_mib"] < CAP          # it stopped growing, and not because it was at its level
     assert a["asked_mib_at_signal"] == sign["asked_mib"] and a["after_sign_mib"] == 0          # it was told at the sign
-    assert len(told) == 1 and a["times"]["balloon"]["end_monotonic"] - told[0] >= 1.0 - 0.001          # the hold of 1 s counts from the signal (0.001: the result's times are rounded)
+    assert len(told) == 1 and a["times"]["balloon"]["end_monotonic"] - told[0] >= 1.0 + stall - 0.001          # the hold counts from the signal (0.001: the result's times are rounded)
     grew_on = [t for t in held_a if t["phase"] != "hold" and t["t"] > told[0] + 0.001]          # counted and not timed, so that a busy machine changes nothing (0.001: the log's times are rounded)
     assert len(grew_on) <= 1                                # the balloon obeys at once: at most the line of the tick in which the signal came
     assert held and a["balloon"]["exit_code"] == 0 and a["balloon"]["last_phase"] == "hold"

@@ -1385,23 +1385,25 @@ def test_a_kernel_s_log_that_cannot_be_read_is_refused(pc, root, monkeypatch, tm
 
 @pytest.mark.parametrize("stall", [0, 0.2])
 def test_with_after_sign_mib_the_balloon_grows_on_before_it_is_told_to_stop(pc, root, monkeypatch, tmp_path, stall):
-    """`stall`: the driver stands still for so long on its way to the signal, as on a busy machine. The hold counts from the signal all the same."""
+    """`stall`: the driver stands still for so long on its way to the signal, as on a busy machine. The hold counts from the signal all the same.
+    The balloon grows by 256 MiB per second here (16 x 16), so its cap is about 2 s after the sign's event and the time limit of the growth is 6.25 s: room for a driver
+    that gets to the sign late."""
     order = []                                                                # the driver's looks, the start of --at-first-sign's command and SIGUSR1, as they came
     sent = signals_sent(monkeypatch, stall, order)
-    world = install(monkeypatch, World(pc, root, at=claim(root), speed=6))
+    world = install(monkeypatch, World(pc, root, at=claim(root), speed=16))
     monkeypatch.setattr(vramgentle, "ALARM_STILL", 60)
     look, command = vramgentle.Watch.look, vramgentle.start_at_first_sign
     monkeypatch.setattr(vramgentle.Watch, "look", lambda self, now: (order.append("look"), look(self, now))[1])
     monkeypatch.setattr(vramgentle, "start_at_first_sign", lambda *a: (order.append("command"), command(*a))[1])
-    assert vramgentle.run(pc, tmp_path / "out", options(after_sign_mib=150, step_mib_per_s=128, at_first_sign="true")) == 0
+    assert vramgentle.run(pc, tmp_path / "out", options(after_sign_mib=50, step_mib_per_s=16, at_first_sign="true")) == 0
     r = result(tmp_path / "out")
     sign, at = r["first_sign"], r["asked_mib_at_signal"]
-    assert r["after_sign_mib"] == 150 and sign["asked_mib"] + 150 <= at <= r["cap_mib"] and at <= r["balloon"]["top_asked_mib"]
+    assert r["after_sign_mib"] == 50 and sign["asked_mib"] + 50 <= at <= r["cap_mib"] and at <= r["balloon"]["top_asked_mib"]
     log = (tmp_path / "out/00-tearing-A/balloon.csv").read_text().partition("# signal SIGUSR1")
     before = [vramgentle.balloon_row(x) for x in log[0].splitlines() if not x.startswith("#")]
     # The signal came only then. The stand-in writes the signal down only while it grows: on a machine so busy that the balloon is at its cap before the driver gets to
     # the signal, the line is missing, and the last level before it is the cap.
-    assert (log[1] or r["balloon"]["top_asked_mib"] == r["cap_mib"]) and before[-1]["asked_mib"] >= sign["asked_mib"] + 150
+    assert (log[1] or r["balloon"]["top_asked_mib"] == r["cap_mib"]) and before[-1]["asked_mib"] >= sign["asked_mib"] + 50
     [told] = [t for sig, t in sent if sig == signal.SIGUSR1]
     assert r["times"]["balloon"]["end_monotonic"] - told >= 0.3 - 0.001       # and the hold of 0.3 s counts from it (0.001: the result's times are rounded)
     assert sign["monotonic"] <= r["at_first_sign"]["started_monotonic"] < told
