@@ -217,12 +217,15 @@ def test_the_kernels_version_counts_only_as_entry_1_and_only_if_it_is_k10s_kerne
 
 @pytest.mark.parametrize("extra,why", [
     (buf_entry("ima_policy_loaded", b"measure func=MODULE_CHECK\n"), "new IMA policy"),
+    (buf_entry("ima_policy_written", b"measure func=MODULE_CHECK\n"), "policy was written"),           # E-375
+    (buf_entry("kexec_load", b"kexec_segment_size=0;ima_binary_runtime_size=0;"), "records a kexec"),
+    (buf_entry("kexec_execute", b"kexec_segment_size=0;ima_binary_runtime_size=0;"), "records a kexec"),
     (S.ima_entry("ima-ng", [b"sha256:\x00" + bytes(32), b"/usr/lib/modules/x.ko\x00"], violation=True), "violation"),
     (file_entry(hashlib.sha256(b"x").digest(), pcr=11), "PCR 11"),
     (file_entry(hashlib.sha1(b"x").digest(), algo="sha1"), "sha1 digest"),
     (file_entry(hashlib.sha256(b"x").digest(), algo="sm3"), "sm3 digest"),               # 32 bytes, still not SHA-256
     (S.ima_entry("ima-ngv2", [b"verity:sha256:\x00" + bytes(32), b"/x.ko\x00"]), "fs-verity digest"),
-], ids=["policy-loaded", "violation", "other-pcr", "sha1", "sm3", "verity"])
+], ids=["policy-loaded", "policy-written", "kexec-load", "kexec-execute", "violation", "other-pcr", "sha1", "sm3", "verity"])
 def test_what_cannot_be_compared_leaves_the_result_open(extra, why):
     f = judge(with_entries(extra))
     assert f.open and why in " ".join(f.open) and f.unknown_count == 0 and f.files_known == 102
