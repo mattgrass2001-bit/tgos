@@ -1,0 +1,52 @@
+# image/build/modules-check.py on the module indexes of the two real bases, as it runs in the build (tools/in_place.sh: the base's /usr/lib/modules and modprobe.d in place of this
+# machine's, in a mount namespace of its own; the module files are empty stand-ins, which modprobe -D only names; kmod 31). 2026-12-22, commit 263c1530.
+
+== the pinned base, kernel 7.3.6 (sha256:c2644983...), with TGOS's two files
+modules-check: no program can make the kernel load bonding, tls, sctp, sctp_diag, rds, rxrpc, kafs, af_key. Drivers of hardware that still do: csiostor (tls), cxgb4 (tls), funeth (tls), mlx5_core (tls), mlx5_dpll (tls), mlx5_fwctl (tls), mlx5_ib (tls), mlx5_vdpa (tls), mlx5_vfio_pci (tls), nfp (tls)
+exit 0
+
+== the same without them
+modules-check: a program can make the kernel load a module that TGOS closes (D-220):
+  7.3.6-ogc4.1.fc45.x86_64: a program that asks for fs-afs makes the kernel load kafs, and with it kafs, rxrpc
+  7.3.6-ogc4.1.fc45.x86_64: a program that asks for net-pf-10-proto-132 makes the kernel load sctp, and with it sctp
+  7.3.6-ogc4.1.fc45.x86_64: a program that asks for net-pf-15 makes the kernel load af_key, and with it af_key
+  7.3.6-ogc4.1.fc45.x86_64: a program that asks for net-pf-16-proto-4-type-2-132 makes the kernel load sctp_diag, and with it sctp, sctp_diag
+  7.3.6-ogc4.1.fc45.x86_64: a program that asks for net-pf-2-proto-132 makes the kernel load sctp, and with it sctp
+  7.3.6-ogc4.1.fc45.x86_64: a program that asks for net-pf-21 makes the kernel load rds, and with it rds
+  7.3.6-ogc4.1.fc45.x86_64: a program that asks for net-pf-33 makes the kernel load rxrpc, and with it rxrpc
+  7.3.6-ogc4.1.fc45.x86_64: a program that asks for rtnl-link-bond makes the kernel load bonding, and with it bonding, tls
+  7.3.6-ogc4.1.fc45.x86_64: a program that asks for tcp-ulp-tls makes the kernel load tls, and with it tls
+  7.3.6-ogc4.1.fc45.x86_64: modprobe would run `insmod /lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/net/bonding/bonding.ko max_bonds=0` for a program
+  7.3.6-ogc4.1.fc45.x86_64: modprobe would run `insmod /lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/fs/afs/kafs.ko` for a program
+  7.3.6-ogc4.1.fc45.x86_64: modprobe would run `insmod /lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/net/key/af_key.ko` for a program
+  7.3.6-ogc4.1.fc45.x86_64: modprobe would run `insmod /lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/net/rds/rds.ko` for a program
+  7.3.6-ogc4.1.fc45.x86_64: modprobe would run `insmod /lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/net/rxrpc/rxrpc.ko` for a program
+  7.3.6-ogc4.1.fc45.x86_64: modprobe would run `insmod /lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/net/sctp/sctp.ko` for a program
+  7.3.6-ogc4.1.fc45.x86_64: modprobe would run `insmod /lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/net/sctp/sctp_diag.ko` for a program
+  7.3.6-ogc4.1.fc45.x86_64: modprobe would run `insmod /lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/net/tls/tls.ko` for a program
+exit 1
+
+== Bazzite 45.20261221, kernel 7.3.9 (sha256:f4657136...), with TGOS's two files
+modules-check: no program can make the kernel load bonding, tls, sctp, sctp_diag, rds, rxrpc, kafs, af_key. Drivers of hardware that still do: csiostor (tls), cxgb4 (tls), funeth (tls), mlx5_core (tls), mlx5_dpll (tls), mlx5_fwctl (tls), mlx5_ib (tls), mlx5_vdpa (tls), mlx5_vfio_pci (tls), nfp (tls)
+exit 0
+
+== the same without them
+modules-check: a program can make the kernel load a module that TGOS closes (D-220):
+  7.3.9-ogc1.1.fc45.x86_64: a program that asks for fs-afs makes the kernel load kafs, and with it kafs, rxrpc
+  7.3.9-ogc1.1.fc45.x86_64: a program that asks for net-pf-10-proto-132 makes the kernel load sctp, and with it sctp
+  7.3.9-ogc1.1.fc45.x86_64: a program that asks for net-pf-15 makes the kernel load af_key, and with it af_key
+  7.3.9-ogc1.1.fc45.x86_64: a program that asks for net-pf-16-proto-4-type-2-132 makes the kernel load sctp_diag, and with it sctp, sctp_diag
+  7.3.9-ogc1.1.fc45.x86_64: a program that asks for net-pf-2-proto-132 makes the kernel load sctp, and with it sctp
+  7.3.9-ogc1.1.fc45.x86_64: a program that asks for net-pf-21 makes the kernel load rds, and with it rds
+  7.3.9-ogc1.1.fc45.x86_64: a program that asks for net-pf-33 makes the kernel load rxrpc, and with it rxrpc
+  7.3.9-ogc1.1.fc45.x86_64: a program that asks for rtnl-link-bond makes the kernel load bonding, and with it bonding, tls
+  7.3.9-ogc1.1.fc45.x86_64: a program that asks for tcp-ulp-tls makes the kernel load tls, and with it tls
+  7.3.9-ogc1.1.fc45.x86_64: modprobe would run `insmod /lib/modules/7.3.9-ogc1.1.fc45.x86_64/kernel/drivers/net/bonding/bonding.ko max_bonds=0` for a program
+  7.3.9-ogc1.1.fc45.x86_64: modprobe would run `insmod /lib/modules/7.3.9-ogc1.1.fc45.x86_64/kernel/fs/afs/kafs.ko` for a program
+  7.3.9-ogc1.1.fc45.x86_64: modprobe would run `insmod /lib/modules/7.3.9-ogc1.1.fc45.x86_64/kernel/net/key/af_key.ko` for a program
+  7.3.9-ogc1.1.fc45.x86_64: modprobe would run `insmod /lib/modules/7.3.9-ogc1.1.fc45.x86_64/kernel/net/rds/rds.ko` for a program
+  7.3.9-ogc1.1.fc45.x86_64: modprobe would run `insmod /lib/modules/7.3.9-ogc1.1.fc45.x86_64/kernel/net/rxrpc/rxrpc.ko` for a program
+  7.3.9-ogc1.1.fc45.x86_64: modprobe would run `insmod /lib/modules/7.3.9-ogc1.1.fc45.x86_64/kernel/net/sctp/sctp.ko` for a program
+  7.3.9-ogc1.1.fc45.x86_64: modprobe would run `insmod /lib/modules/7.3.9-ogc1.1.fc45.x86_64/kernel/net/sctp/sctp_diag.ko` for a program
+  7.3.9-ogc1.1.fc45.x86_64: modprobe would run `insmod /lib/modules/7.3.9-ogc1.1.fc45.x86_64/kernel/net/tls/tls.ko` for a program
+exit 1

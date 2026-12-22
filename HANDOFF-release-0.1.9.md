@@ -76,6 +76,8 @@ repeat them. Delete it when 0.1.9 is released.
        deployment's `.ostree.cfs` shows a `t` in its mode and `journalctl -u tgos-verity-migrate` says "marked"; `systemctl status
        tgos-verity-migrate.path` is active. The first start of an update from 0.1.8 or of a new installation is measured as `composefs` (K-11: not
        pinned), and a protected start after the mark as `composefs-verity`. So step 7 above needs the second protected start.
+   13. **A gate** (KI-261, [D-220](docs/decisions.md#d-220)): the case `what-a-program-can-make-the-kernel-load` on the release build itself (GitHub's machines, without `on-this-checkout`)
+       passes: no program makes the kernel load `tls`. The build's log has the line `modules-check: no program can make the kernel load ...`.
 7. **Records:** experiment row E-286 (the release thread's block), `evidence/M5/0.1.9/`, [docs/status.md](docs/status.md), and
    the notes' placeholders.
 8. **Publishing** ([publishing a version](docs/build-and-test.md#publishing-a-version)):
