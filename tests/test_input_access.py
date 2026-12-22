@@ -156,7 +156,7 @@ def apply_rules(rules_dir: Path, node: Node, action="add", programs=None):
         lines, i = by_file[f], 0
         while i < len(lines):
             tokens, i, ok = lines[i], i + 1, True
-            parent_keys = [t for t in tokens if t[0] in ("SUBSYSTEMS", "KERNELS", "ATTRS")]
+            parent_keys = [t for t in tokens if t[0] in ("SUBSYSTEMS", "KERNELS", "DRIVERS", "ATTRS")]
             for key, attr, op, nocase, value in tokens:
                 if op not in ("==", "!=") and key not in ("PROGRAM",):
                     continue
@@ -166,7 +166,7 @@ def apply_rules(rules_dir: Path, node: Node, action="add", programs=None):
                     programs is not None and programs.append(cmd)
                     r = subprocess.run([sys.executable, "-I", str(HELPER), *cmd.split()[1:]], capture_output=True, text=True, timeout=60)
                     hit, result = r.returncode == 0, r.stdout.strip()
-                elif key in ("SUBSYSTEMS", "KERNELS", "ATTRS"):
+                elif key in ("SUBSYSTEMS", "KERNELS", "DRIVERS", "ATTRS"):
                     continue                                                                          # (below: all on one parent)
                 else:
                     values = {"ACTION": [action], "SUBSYSTEM": [node.subsystem], "KERNEL": [node.kernel], "ENV": [node.env.get(attr, "")], "TAG": sorted(current),
@@ -183,7 +183,7 @@ def apply_rules(rules_dir: Path, node: Node, action="add", programs=None):
                     break
             if ok and parent_keys:
                 chain = [(node.subsystem, node.kernel, node.attrs), *node.parents]
-                ok = any(all(any(uc.fnmatch(p, {"SUBSYSTEMS": s, "KERNELS": k}.get(key, a.get(attr, "\0")), nocase) for p in value.split("|")) == (op == "==")
+                ok = any(all(any(uc.fnmatch(p, {"SUBSYSTEMS": s, "KERNELS": k, "DRIVERS": a.get("(driver)", "")}.get(key, a.get(attr, "\0")), nocase) for p in value.split("|")) == (op == "==")
                              and (key != "ATTRS" or attr in a) for key, attr, op, nocase, value in parent_keys) for s, k, a in chain)
             if not ok:
                 continue

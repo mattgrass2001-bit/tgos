@@ -33,7 +33,10 @@ BUSES = {
     "a monitor at a graphics card": ([("i2c", "i2c-7", {}), ("drm", "card1-DP-1", {}), ("drm", "card1", {}), pci("03:00.0", "0x030000"), BRIDGE], True),
     "a graphics card without a monitor output (3D controller)": ([("i2c", "i2c-4", {}), pci("01:00.0", "0x030200"), BRIDGE], True),
     "a DisplayLink dock": ([("i2c", "i2c-8", {}), ("platform", "evdi.0", {})], True),
-    "a USB adapter": ([("i2c", "i2c-8", {}), ("usb", "1-2:1.0", {}), ("usb", "1-2", {}), pci("00:14.0", "0x0c0330")], True),
+    "a laptop's camera sensor behind Intel's USB bridge": ([("i2c", "i2c-8", {}), ("auxiliary", "usbio-bridge.i2c.0", {"(driver)": "i2c-usbio"}), ("usb", "1-7:1.0", {"(driver)": "usbio-bridge"}),
+                                                           ("usb", "1-7", {"(driver)": "usb"}), pci("00:14.0", "0x0c0330")], False),
+    "the same behind the older bridge": ([("i2c", "i2c-8", {}), ("auxiliary", "ljca.ljca-i2c.0", {}), ("usb", "1-7:1.0", {"(driver)": "ljca"}), ("usb", "1-7", {"(driver)": "usb"})], False),
+    "a USB adapter": ([("i2c", "i2c-8", {}), ("usb", "1-2:1.0", {"(driver)": "i2c-tiny-usb"}), ("usb", "1-2", {}), pci("00:14.0", "0x0c0330")], True),
 }
 
 
@@ -58,7 +61,7 @@ def test_only_the_buses_of_graphics_cards_docks_and_usb_stay_with_programs(tmp_p
 
 @linux
 @pytest.mark.parametrize("name", BUSES)
-def test_the_advice_for_older_versions_closes_the_same_buses_but_docks_and_usb(tmp_path, name):
+def test_the_advice_for_older_versions_closes_the_same_buses_and_those_of_usb_devices(tmp_path, name):
     """KI-265 tells people with 0.1.8 to write a small rule file by hand."""
     row = re.search(r"^\| KI-265 .*$", (REPO / "docs/known-issues.md").read_text(), re.M)[0].replace("\\|", "|")
     advice = re.search(r"`(printf .*?) \| sudo tee /etc/udev/rules\.d/72-no-mainboard-bus\.rules`", row)[1]
@@ -67,7 +70,7 @@ def test_the_advice_for_older_versions_closes_the_same_buses_but_docks_and_usb(t
     text = subprocess.run(["bash", "-c", advice], capture_output=True, text=True, check=True).stdout
     for file, lines in {**BASE, "72-no-mainboard-bus.rules": text}.items():
         (rules / file).write_text(lines)
-    assert apply_rules(rules, Node("i2c-dev", "i2c-3", {}, {"name": "x"}, BUSES[name][0]))[2] is ("graphics card" in name and "USB-C" not in name or "monitor at" in name)
+    assert apply_rules(rules, Node("i2c-dev", "i2c-3", {}, {"name": "x"}, BUSES[name][0]))[2] is (BUSES[name][1] and name != "a USB adapter")
 
 
 @linux
@@ -86,19 +89,23 @@ def pc(tmp_path):
     root = tmp_path / "pc"
     for d in ("var/home/a/Applications", "var/home/b", "var/lib", "etc"):
         (root / d).mkdir(parents=True)
-    text, n = re.subn(r"(?<=[=( ])(?=/(?:etc|var|usr/bin/openrgb)/?)", str(root), PROGRAM.read_text())
-    assert n == 7, n                                                                                          # every path of the program, or the test would touch this PC
+    text, n = re.subn(r"(?<=[=( ])(?=/(?:etc|var|dev|usr/bin/openrgb)\b)", str(root), PROGRAM.read_text())
+    assert n == 10, n                                                                                         # every path of the program, or the test would touch this PC
     program = root / "program"
     program.write_text(text)
     (tmp_path / "bin").mkdir()
-    (tmp_path / "bin/udevadm").write_text(f'#!/bin/sh\necho "$*" >>"{root}/udevadm"\nexit ${{RC:-0}}\n')
-    (tmp_path / "bin/udevadm").chmod(0o755)
+    for name in ("udevadm", "setfacl"):
+        (tmp_path / "bin" / name).write_text(f'#!/bin/sh\necho "$*" >>"{root}/{name}"\n[ -e "{root}/{name}-fails" ] && exit 1\nexit 0\n')
+        (tmp_path / "bin" / name).chmod(0o755)
 
-    def run(*args, **env):
-        (root / "udevadm").unlink(missing_ok=True)
-        return subprocess.run(["bash", str(program), *args], capture_output=True, text=True, timeout=60, env={"PATH": f"{tmp_path / 'bin'}:{os.environ['PATH']}", **env})
+    def run(*args):
+        for name in ("udevadm", "setfacl"):
+            (root / name).unlink(missing_ok=True)
+        return subprocess.run(["bash", "-c", 'umask 077; exec bash "$@"', "-", str(program), *args], capture_output=True, text=True, timeout=60,
+                              env={"PATH": f"{tmp_path / 'bin'}:{os.environ['PATH']}"})
     run.root = root
     run.trigger = lambda: (root / "udevadm").read_text().split() if (root / "udevadm").exists() else []
+    run.setfacl = lambda: (root / "setfacl").read_text().split() if (root / "setfacl").exists() else []
     return run
 
 
@@ -110,10 +117,28 @@ def test_on_off_and_status(pc):
     r = pc("on")
     assert r.returncode == 0 and "can use the mainboard's bus now" in r.stdout and pc.trigger() == TRIGGER
     assert (pc.root / ALLOWED).read_text().startswith("# Written by `ujust tgos-mainboard-bus on`.\n") and pc("status").stdout.startswith("on: ")
-    r = pc("off")
-    assert r.returncode == 0 and "from the next start on" in r.stdout and not (pc.root / ALLOWED).exists() and pc("off").returncode == 0
-    assert pc("on", RC="1").returncode == 0 and "restart the PC" in pc("on", RC="1").stderr
+    assert (pc.root / ALLOWED).stat().st_mode & 0o777 == 0o644 and (pc.root / ALLOWED).parent.stat().st_mode & 0o777 == 0o755, "the person at the screen can ask for the status"
+    r = pc("off")                                                                                             # a PC without such a bus
+    assert r.returncode == 0 and "bus now." in r.stdout and not (pc.root / ALLOWED).exists() and pc("off").returncode == 0 and not pc.setfacl()
+    (pc.root / "udevadm-fails").write_text("")
+    r = pc("on")
+    assert r.returncode == 0 and "restart the PC" in r.stderr
     assert pc("open").returncode == 2
+
+
+def test_off_takes_the_access_back_at_once_or_says_that_it_does_not(pc):
+    """udev gives access and never takes it back."""
+    (pc.root / "dev").mkdir()
+    nodes = [str(pc.root / "dev" / n) for n in ("i2c-0", "i2c-11")]
+    for n in (*nodes, str(pc.root / "dev/input")):
+        open(n, "w").close()
+    r = pc("off")
+    assert r.returncode == 0 and "bus now." in r.stdout and pc.setfacl() == ["-b", *nodes] and pc.trigger() == TRIGGER
+    for name in ("udevadm", "setfacl"):
+        (pc.root / f"{name}-fails").write_text("")
+        r = pc("off")
+        assert r.returncode == 0 and r.stdout == "Only root can use the mainboard's bus from the next start on.\n"
+        (pc.root / f"{name}-fails").unlink()
 
 
 @pytest.mark.parametrize("there", [
@@ -123,6 +148,8 @@ def test_on_off_and_status(pc):
     "var/lib/flatpak/app/org.openrgb.OpenRGB/current",
     "var/home/b/.local/share/flatpak/app/org.openrgb.OpenRGB/current",
     "var/home/b/.local/share/applications/OpenRGB.desktop",
+    "var/home/b/.config/autostart/OpenRGB.desktop",
+    "var/home/b/.config/OpenRGB/OpenRGB.json",                                                               # started once, from wherever it is
 ])
 def test_whoever_has_openrgb_keeps_the_bus_at_the_first_start(pc, there):
     (pc.root / there).parent.mkdir(parents=True, exist_ok=True)

@@ -996,10 +996,11 @@ class Bus:
     """Who may open the mainboard's bus (KI-265)."""
 
     def __init__(self):
-        self.name, self.open, self.on, self.off, self.openrgb, self.desktop = "i2c-0", False, True, True, True, True
+        self.name, self.open, self.on, self.off, self.stays_off, self.openrgb, self.desktop, self.was_off = "i2c-0", False, True, True, True, True, True, False
 
     def ssh(self, command):
-        if "-x plasmashell" in command:
+        if "-x plasmashell" in command:                                               # a new start
+            self.open = self.open or self.was_off and not self.stays_off
             return (0, "") if self.desktop else (1, "")
         if "/sys/class/i2c-dev/" in command:
             return 0, self.name + "\n"
@@ -1007,8 +1008,8 @@ class Bus:
             return 0, "opened\nuser::rw- user:tgos:rw-" if self.open else "PermissionError: [Errno 13] Permission denied: '/dev/i2c-0'\nuser::rw-"
         if "tgos-mainboard-bus on " in command:
             self.open = self.on
-        elif command.endswith("tgos-mainboard-bus off"):
-            self.open = not self.off
+        elif "tgos-mainboard-bus off " in command:
+            self.open, self.was_off = not self.off, True
         elif "OpenRGB_1.0_x86_64.AppImage" in command:
             self.open = self.openrgb
         else:
@@ -1018,8 +1019,8 @@ class Bus:
 
 @pytest.mark.parametrize("change, says", [
     ({}, None), ({"desktop": False}, "the desktop is open"), ({"open": True}, "a program may not open the memory modules' bus: opened"), ({"on": False}, "a program may, without a restart"),
-    ({"off": False}, "after `off` and a restart it may not"), ({"openrgb": False}, "on a PC with OpenRGB the first start"),
-], ids=["healthy", "no desktop", "open to programs", "on does nothing", "off does nothing", "OpenRGB is not seen"])
+    ({"off": False}, "after `off` it may not, without a restart"), ({"stays_off": False}, "nor after a restart"), ({"openrgb": False}, "on a PC with OpenRGB the first start"),
+], ids=["healthy", "no desktop", "open to programs", "on does nothing", "off does nothing", "off is forgotten", "OpenRGB is not seen"])
 def test_the_case_of_the_mainboards_bus_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     v = Dry(tmp_path)

@@ -303,6 +303,8 @@ def udev_root(root: Path, **rules) -> Path:
     ('SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", MODE="0666"', "/dev/loop*"),
     ('KERNEL=="i2c-[0-99]*", TAG+="uaccess"', "/dev/i2c-*"),                                                                  # OpenRGB's rule under another file name (KI-265)
     ('SUBSYSTEM=="i2c-dev", GROUP="i2c", MODE="0660"', "/dev/i2c-*"),
+    ('SUBSYSTEM=="i2c-dev", ATTR{name}=="SMBus*", TAG+="uaccess"', "/dev/i2c-*"),                                            # a kind of bus is no product
+    ('KERNEL=="i2c-[0-9]*", ATTRS{name}=="SMBus*", TAG+="uaccess"', "/dev/i2c-*"),
     ('SUBSYSTEM=="block", RUN+="/usr/bin/setfacl -m g:games:rw $devnode"', "/dev/loop*"),
     ('KERNEL=="uinput", MODE="0660", GROUP="input", TAG+="uaccess"', "/dev/uinput"),
     ('KERNEL=="uinput", GROUP="wheel"', "/dev/uinput"),
@@ -346,6 +348,20 @@ def test_a_rule_that_runs_a_program_for_a_made_up_device_stops_the_build(tmp_pat
     made = [f for f in found if "make up" in f]                               # (the same program for a real device's node is counted of its own: see below)
     assert len(made) == 1 and re.search(rf"70-new\.rules:\d runs a program as root for what any program can make up with /dev/uinput: {device}", made[0]), found
     assert all(re.match(r"usr/lib/udev/rules\.d/70-new\.rules:\d (gives away|runs a program)", f) for f in found), found
+
+
+def test_openrgbs_rule_for_the_buses_is_all_right_only_while_tgos_takes_them_back(tmp_path):
+    """KI-265: without 72-tgos-mainboard-bus.rules, or with one that takes nothing away, the entry in KNOWN would be false."""
+    d = tmp_path / "usr/lib/udev/rules.d"
+    d.mkdir(parents=True)
+    (d / "60-openrgb.rules").write_text('KERNEL=="i2c-[0-99]*", TAG+="uaccess"\n')
+    bus = lambda: [line for line in uc.check(tmp_path) if "60-openrgb.rules" in line]
+    assert len(bus()) == 1 and "gives away /dev/i2c-*" in bus()[0]
+    ours = (REPO / "image/files/usr/lib/udev/rules.d/72-tgos-mainboard-bus.rules").read_text()
+    (d / "72-tgos-mainboard-bus.rules").write_text(ours)
+    assert not bus()
+    (d / "72-tgos-mainboard-bus.rules").write_text(ours.replace('\nTAG-="uaccess"', '\n#TAG-="uaccess"'))
+    assert bus()
 
 
 @linux
@@ -552,7 +568,8 @@ def record_of_the_base(root: Path) -> Path:
     record = (REPO / "evidence/fixes/real-pc/base/wheel-package.txt").read_text().split("=================== the base of 0.1.7")[0]
     rules = root / "usr/lib/udev/rules.d"
     rules.mkdir(parents=True)
-    shutil.copy(FILES / TAKER, root / TAKER)                                    # (TGOS's own, which the base does not have)
+    for ours in (TAKER, "usr/lib/udev/rules.d/72-tgos-mainboard-bus.rules"):    # (TGOS's own, which the base does not have)
+        shutil.copy(FILES / ours, root / ours)
     for name, body in re.findall(r"^--- /usr/lib/udev/rules\.d/(\S+)\n(.*?)(?=^--- |^## )", record, re.M | re.S):
         (rules / name).write_text(body)
     for name, line in re.findall(r"^/usr/lib/udev/rules\.d/(\S+?):\d+:(.*uinput.*)$", record, re.M):
@@ -685,6 +702,8 @@ def test_every_rule_that_was_read_is_named_as_it_stands_there(tmp_path):
                 first += 'IMPORT{file}="/run/x"\n'
             root = udev_root(tmp_path / f"{n}-{expect}", **{"00_first": first})
             (root / "usr/lib/udev/rules.d" / name).write_text(change + "\n")
+            if (name, text) in uc.TAKEN_BACK:
+                shutil.copy(FILES / "usr/lib/udev/rules.d" / uc.TAKEN_BACK[name, text], root / "usr/lib/udev/rules.d")
             (root / "usr/lib/udev/hwdb.d").mkdir(parents=True, exist_ok=True)                          # as libgphoto2's: cameras by their interface class too
             (root / "usr/lib/udev/hwdb.d/20-camera.hwdb").write_text("usb:v*p*d*dc*dsc*dp*ic06isc01ip01*\n ID_GPHOTO2=1\n")
             found = [f for f in uc.check(root) if " changes a property that 72-tgos-input-access.rules reads" not in f]    # (00-first's import: RI-4)

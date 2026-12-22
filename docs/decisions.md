@@ -6435,7 +6435,7 @@ does (2026-12-22)**
 - **Status:** accepted, for the version after 0.1.9 (E-486). @@LEVEL237@@; **[UNTESTED]** on a PC.
 - **Context:** `openrgb-udev-rules` gives every I2C bus to every program of the person at the screen, and the kernel asks for nothing more. The memory modules' descriptions, voltage regulators and fan chips are on such buses, and a wrong write
   there can break a PC for good ([KI-265](known-issues.md), [record](../evidence/fixes/mainboard-bus/README.md)). OpenRGB is not in the image.
-- **Decision:** `72-tgos-mainboard-bus.rules` takes the tag `uaccess` from these nodes, except on graphics cards, DisplayLink docks and USB devices. The owner's file `/etc/tgos/programs-may-use-the-mainboard-bus` gives it back, and
+- **Decision:** `72-tgos-mainboard-bus.rules` takes the tag `uaccess` from these nodes, except on graphics cards, DisplayLink docks and USB devices (but not Intel's USB bridges inside laptops). The owner's file `/etc/tgos/programs-may-use-the-mainboard-bus` gives it back, and
   `ujust tgos-mainboard-bus on|off` writes and removes it. At the first start with this rule a service writes it by itself where it finds OpenRGB.
 - **Rejected alternatives and why:**
   1. Leave it, because OpenRGB is popular. Most PCs do not have it, and the access goes to every program, a game's or a browser extension's helper too.
@@ -6443,7 +6443,8 @@ does (2026-12-22)**
   3. Give the buses to OpenRGB alone. The rights of a node know persons, not programs. A small root service that speaks for OpenRGB would do it, but OpenRGB does not work that way today.
   4. Take the access only for the bus with the memory modules. Which bus that is differs from board to board, and regulators and lighting chips are on the others.
   5. Remove the package `openrgb-udev-rules`. Its USB and hidraw rules serve hundreds of devices ([D-075](#d-075)).
-- **Consequences:** whoever installs OpenRGB after that first start has to open the buses for memory modules and some mainboards. Whoever has it keeps the old state, for every program.
+- **Consequences:** whoever installs OpenRGB after that first start has to open the buses for memory modules and some mainboards. Whoever has it keeps the old state, for every program. A copy of OpenRGB in an uncommon place that was never
+  started is not found.
 - **Evidence:** E-486, [record](../evidence/fixes/mainboard-bus/README.md), `tests/test_mainboard_bus.py`, `tests/test_base_checks.py`, the VM case `the-mainboards-bus`.
 
 ### D-225
