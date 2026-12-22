@@ -33,11 +33,11 @@ The facts below change. Before a brief is sent, check each one against its home 
 
 | Fact in the briefs | Home | As of 2026-12-15 |
 |---|---|---|
-| Released version | [status.md](../status.md#versions) | 0.1.8 released on 2026-12-15 (release run: E-144, VIRTUAL); 0.1.7 before it. The briefs say so since 2026-12-15 evening; 0.1.8 has not yet started on the development PC (E-148) |
+| Released version | [status.md](../status.md#versions) | 0.1.8 released on 2026-12-15 (release run: E-144, VIRTUAL); 0.1.7 before it. The briefs say so since 2026-12-15 evening; 0.1.8 has not yet started on the development PC (E-148). *Later:* it first started there on 2026-12-16 (E-280, KI-01) |
 | Fortnite's status and its record | [game-compatibility-matrix.md](../game-compatibility-matrix.md#summary), E-122 | `fully_verified`, one PC, TGOS 0.1.7 |
 | Games and their status counts | [game-compatibility-matrix.md](../game-compatibility-matrix.md#summary) | 53 titles: 1, 30, 7, 13, 2 (since E-107) |
 | The PHYSICAL attestation | E-064, [record](../../evidence/physical/first-start-2026-12-10.md) | one PC, Intel PTT, verifier on the same PC |
-| Faults in released versions | [known-issues.md](../known-issues.md) KI-01, KI-47, KI-60 to KI-69 | fixed on `dev` only |
+| Faults in released versions | [known-issues.md](../known-issues.md) KI-01, KI-47, KI-60 to KI-69, KI-96, KI-97, KI-116, KI-146 | KI-01, KI-47 and KI-60 to KI-69: fixed in 0.1.8 (residuals KI-62, KI-68). *Later:* faults found after its release, such as KI-96, KI-97, KI-116 and KI-146, are fixed on `dev` only |
 | Hardware never tested | [known-issues.md](../known-issues.md) KI-36 | AMD fTPM, discrete TPMs, NVIDIA, a second PC |
 | 0.1.8's stricter EK rules on a real TPM | [known-issues.md](../known-issues.md) KI-90, E-140, E-141, E-146 | a 0.1.8 candidate refused Intel PTT's EK chain on the real PC (PHYSICAL); fixed before the release; the released code gave `met`, `hardware_trust: physical` on that TPM (E-146, PHYSICAL). The Epic brief names it |
 | Epic's requirements and beta | [requirements-matrix.md](../requirements-matrix.md#a-eac-linux-v2-requirements-epic-2026-10-14) | read 2026-12-03 |
