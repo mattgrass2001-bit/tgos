@@ -1641,8 +1641,8 @@ ASKED = {"org.spice-space.lowlevelusbaccess": 2, "org.fedoraproject.FirewallD1.a
 
 @case("KI-266", 12)
 def what_root_does_without_a_password(v: Edge):
-    """A program of the logged-in administrator asks root for things that need the password now (D-239): polkit is asked for each, and four are tried for real. The start of an update, and what
-    root itself does, need none. The keyboard is one that the lab plugs in; a program only asks for its node here and reads nothing from it."""
+    """A program of the logged-in administrator asks root for things that need the password now (D-239): polkit is asked for each, and five are tried for real, all of which 0.1.8 gives. The start of an
+    update, and what root itself does, need none. The keyboard is one that the lab plugs in; a program only asks for its node here and reads nothing from it."""
     def program(command: str) -> str:
         return v.out(f"echo {base64.b64encode(command.encode()).decode()} | base64 -d > lab-asks.sh; systemd-run --user --pipe --wait -q timeout 90 bash $PWD/lab-asks.sh 2>&1")
 
@@ -1661,26 +1661,37 @@ def what_root_does_without_a_password(v: Edge):
     if not re.fullmatch(r"\d+ \d+", where):
         raise Failed(f"this PC shows no USB keyboard: {where}")
     node = "/dev/bus/usb/{:03d}/{:03d}".format(*map(int, where.split()))
-    v.r.check("user:" not in v.out(f"getfacl -cp {node} | grep -v '^user::'"), "the keyboard's USB node belongs to root")
-    said = program(f"(echo '{where}'; sleep 6) | timeout 8 /usr/libexec/spice-gtk-x86_64/spice-client-glib-usb-acl-helper & sleep 4; getfacl -cp {node}; wait")
-    v.r.check("user::" in said and not re.search(r"^user:\w+:", said, re.M), f"and the USB helper does not give it to a program: {' '.join(said.split())}")
+    said = v.out(f"getfacl -cp {node}")
+    v.r.check("group::" in said and not re.search(r"^user:\w+:", said, re.M), f"the keyboard's USB node belongs to root: {' '.join(said.split())}")
+    helper = "/usr/libexec/spice-gtk-x86_64/spice-client-glib-usb-acl-helper"
+    said = program(f"test -u {helper} && echo there; (echo '{where}'; sleep 6) | timeout 8 {helper} & sleep 4; getfacl -cp {node}; wait")
+    v.r.check("there" in said.split() and "group::" in said and not re.search(r"^user:\w+:", said, re.M), f"and the USB helper does not give it to a program: {' '.join(said.split())}")
 
-    said = program("timeout 10 firewall-cmd --add-port=4/tcp; timeout 10 firewall-cmd --direct --passthrough ipv4 -S")
-    port = v.out("for i in $(seq 9); do said=$(sudo firewall-cmd --query-port=4/tcp 2>&1); case $said in yes|no) break;; esac; sleep 10; done; echo $said")     # firewalld answers nobody while it waits for a password, up to 60 s
-    v.r.check(port == "no" and "-P INPUT" not in said, f"a program does not open a port, and does not have iptables run: {port}, {said[-300:]}")
+    # Straight to firewalld: firewall-cmd asks polkit for "all" before it changes something, and the base always wanted a password for that
+    bus = "busctl --system --timeout=10 call -- org.fedoraproject.FirewallD1 /org/fedoraproject/FirewallD1 org.fedoraproject.FirewallD1"
+    # firewalld answers nobody while it waits for a password, up to 60 s
+    port = "for i in $(seq 9); do said=$(sudo firewall-cmd --query-port=4/tcp 2>&1); case $said in yes|no) break;; esac; sleep 10; done; echo $said"
+    said = program(f"{bus}.zone addPort sssi '' 4 tcp 0")
+    open_now = v.out(port, 200)
+    v.r.check(open_now == "no", f"a program does not open a port in the firewall: {open_now}, {said[-200:]}")
+    said = program(f"{bus}.direct passthrough sas ipv4 2 -S INPUT")
+    v.r.check("-P INPUT" not in said and v.out(port, 200) in ("yes", "no"), f"nor does firewalld run iptables for it: {said[-200:]}")
     said = program("systemctl --no-ask-password stop uupd.service; systemctl --no-ask-password set-property --runtime uupd.service IPAddressDeny=any")
     deny = v.out("systemctl show -P IPAddressDeny uupd.service")
     v.r.check(deny == "" and said.count("nteractive authentication required") == 2, f"a program does not stop the daily update, and does not cut it off from the network: {deny!r}, {said[-400:]}")
 
-    said = program("systemctl --no-ask-password start uupd-manual.service && echo started")
-    v.r.check("started" in said.split() and v.ssh("journalctl -b -o cat --no-pager -u uupd-manual.service | grep -qx lab-update")[0] == 0, f"a program starts an update, as the updater app does: {said}")
+    unit = "busctl --system --allow-interactive-authorization=no call org.freedesktop.systemd1 /org/freedesktop/systemd1/unit/uupd_2dmanual_2eservice org.freedesktop.systemd1.Unit"
+    said = program(f"{unit} Ref && echo free; {unit} Stop s replace && echo stopped")
+    v.r.check("free" in said.split() and "stopped" not in said.split(), f"systemd remembers the update by hand for a program that waits for its end, without a question, and does not stop it: {said}")
+    said = program("/usr/libexec/uupd-update; echo ended-$?")
+    v.r.check("lab-update" in said.split() and "ended-0" in said.split(), f"the updater app's program starts an update and sees its end: {said[-300:]}")
     said = v.out("sudo firewall-cmd --add-port=4/tcp; sudo firewall-cmd --query-port=4/tcp; sudo firewall-cmd --remove-port=4/tcp")
     v.r.check(said.split() == ["success", "yes", "success"], f"root changes the firewall as before: {said}")
     answer = base64.b64encode(b"pkcheck --action-id org.fedoraproject.FirewallD1.config --process $$ -u --enable-internal-agent; echo answer-$?").decode()
     said = v.out(f"echo \"$USER:lab-word\" | sudo chpasswd; echo {answer} | base64 -d > lab-answer.sh; (sleep 5; echo lab-word; sleep 5) | timeout 60 python3 -I -c 'import pty; pty.spawn([\"bash\", \"lab-answer.sh\"])'")
     v.r.check("answer-0" in said, f"with the administrator's password polkit says yes: {said[-400:]}")
-    said = v.out("journalctl -b -o cat --no-pager -u polkit.service | grep -iE 'error|exception|49-tgos'")
-    v.r.check(not re.search("error|exception", said, re.I), f"polkit read every rules file: {said}")
+    said = v.out("journalctl -b -o cat --no-pager -u polkit.service | grep -iE 'error|exception'")
+    v.r.check(said == "", f"polkit complains about no rules file: {said}")
     v.verdict()
 
 

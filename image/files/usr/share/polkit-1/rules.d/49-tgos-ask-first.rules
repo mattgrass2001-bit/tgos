@@ -9,7 +9,8 @@
 //   3. to the same: firmware for the PC that its maker did not sign. fwupd refuses it as it is set up; the question is for the
 //      PC whose owner changed that.
 //   4. to every program of everybody: all that systemd can do to the daily update's two services, for example stop them, or cut
-//      them off from the network for good.
+//      them off from the network for good. Here only two things stay free: `start`, and `ref`, with which `systemctl start --wait`
+//      asks systemd to remember a unit until it has seen how it ended. The updater app and `ujust update` do both.
 //   5. to every program of the person at the screen: a virtual machine or a container in systemd's list, which root keeps.
 //   6. to the same: the entry of the boot menu that the next start takes, where the boot loader lets systemd choose it. The GRUB
 //      of the base does not. One that does would let a program start an older TGOS, which 49-tgos-rpm-ostree.rules keeps behind the password.
@@ -17,8 +18,7 @@
 // the base's. For 2 to 4 it gives back what the programs' own .policy files say. Nothing is forbidden, and root is never asked:
 // NetworkManager and Podman set their firewall rules as before.
 //
-// Left to the base: starting the two update services (the updater app's "Start update", `ujust update`), signed firmware, and
-// reading the firewall. polkitd runs this file with duktape: ECMAScript 5.1 only (no let, const or arrow functions).
+// Left to the base: signed firmware, and reading the firewall. polkitd runs this file with duktape: ECMAScript 5.1 only (no let, const or arrow functions).
 polkit.addRule(function(action, subject) {
     var here = subject.local && subject.active;
     if (action.id == "org.spice-space.lowlevelusbaccess") {
@@ -28,16 +28,18 @@ polkit.addRule(function(action, subject) {
         action.id == "org.fedoraproject.FirewallD1.config" ||
         action.id == "org.fedoraproject.FirewallD1.direct" ||
         action.id == "org.fedoraproject.FirewallD1.policies" ||
-        action.id == "org.freedesktop.machine1.register-machine" ||
         action.id == "org.freedesktop.login1.set-reboot-to-boot-loader-entry") {
+        return polkit.Result.AUTH_ADMIN_KEEP;
+    }
+    if (action.id == "org.freedesktop.machine1.register-machine") {
         return here ? polkit.Result.AUTH_ADMIN_KEEP : polkit.Result.AUTH_ADMIN;
     }
     if (action.id == "org.freedesktop.fwupd.update-internal" && here) {
         return polkit.Result.AUTH_ADMIN_KEEP;                            // for others fwupd's own .policy file is stricter
     }
-    if (action.id == "org.freedesktop.systemd1.manage-units" && action.lookup("verb") != "start") {
-        var unit = action.lookup("unit");
-        if (unit == "uupd.service" || unit == "uupd-manual.service") {
+    if (action.id == "org.freedesktop.systemd1.manage-units") {
+        var unit = action.lookup("unit"), verb = action.lookup("verb");
+        if ((unit == "uupd.service" || unit == "uupd-manual.service") && verb != "start" && verb != "ref") {
             return here ? polkit.Result.AUTH_ADMIN_KEEP : polkit.Result.AUTH_ADMIN;
         }
     }
