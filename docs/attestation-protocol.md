@@ -779,7 +779,8 @@ them; the dev verifier is not privileged.
   `tools/check-evidence-files.py FOLDER --nonce HEX` checks them with `tpm2_checkquote`, `tpm2_eventlog`, `tpm2_print` and
   OpenSSL alone: the attestation key's attributes and qualified name, the signed PCR selection (read by the tool itself:
   `tpm2_checkquote` before tpm2-tools 5.7 takes the PCR numbers from the PCR file, CVE-2024-29039), the quote, the
-  firmware log's replay of PCR 0-9 and 14, IMA's list and `boot_aggregate`, PCR 11's records and the EK certificate. It
+  firmware log's replay of PCR 0-9 and 14, the data of each firmware event whose digest covers it (E-474: Secure Boot
+  variables and keys, GRUB's commands), IMA's list and `boot_aggregate`, PCR 11's records and the EK certificate. It
   shows that the files agree, not that a TPM made the quote: a software key under a real EK's name passes it too; only an
   activation in the vendor's own session ties the key to the TPM (§4). Keylime, Microsoft Azure Attestation and vendors'
   own verifiers were not tried. The dev verifier exists so a vendor can **audit** the
