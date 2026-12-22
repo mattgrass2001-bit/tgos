@@ -391,7 +391,7 @@ from `met`, and `reasons` says why. `tgos verify-result --require-baseline 1` ne
 
 | `basis` | Meaning |
 |---|---|
-| `measured` | the replayed, quote-bound event log |
+| `measured` | the replayed, quote-bound event log. For the version after 0.1.9 also a state that the published initrd measured into PCR 11 ([D-219](decisions.md#d-219)): K-5 and IO-1 then pass on `measured`, and their `evidence.measured_state` says `shown`, `contradicted` or `not shown` |
 | `tpm` | EK chain, credential activation, quote |
 | `runtime` | reported by the running system. In remote attestation that is attester-reported and not TPM-bound, so such a row can warn, fail or be `unknown`, but never pass |
 | `measured+attester-reported` (remote), `measured+runtime` (local) | a pass rests on measured boot parameters (the request), while the state they requested is only reported: the IOMMU hardware for IO-1, the active LSM set for K-5, `randomize_va_space` for K-8 |
@@ -629,15 +629,18 @@ or 0x01; its value is informational. Any further PCR 14 event fails MB-2 and K-1
   encryption flags and the devices of each `identity` group, so that K-13 exempts an AMD APU's GPU as IO-1 does
   ([D-216](decisions.md#d-216), E-471). It needs K-11's preconditions and a deployment
   word that shows D-129's lock held. The agent sends nothing new: the word is a record of the PCR 11 log that agents
-  from 0.1.9 send. It is shown and not counted ([D-180](decisions.md#d-180), E-377).
+  from 0.1.9 send. It is shown and not counted ([D-180](decisions.md#d-180), E-377). For the version after 0.1.9 the states of
+  a version 2 word decide K-2 to K-5, IO-1 and IO-2 ([D-219](decisions.md#d-219), E-476): a state that contradicts the check
+  fails it (IO-2 warns), whatever the attester reports, and one that meets it makes the basis of a remote pass
+  `measured`. No other status changes. Every state's result is in K-13's `evidence.requirements`.
 - **K-5 (remote)** passes if the measured `lsm=` requests bpf and the attester reports bpf as active. Only the request is
   proven; whether the kernel has `CONFIG_BPF_LSM` is attester-reported (threat-model R14). Without a measured `lsm=` or
-  without the report K-5 is `unknown`.
+  without the report K-5 is `unknown`. With K-13's word the active LSMs are measured (above).
 - **IO-1 (remote)** passes on what a quote can prove: the measured IOMMU parameters (`intel_iommu=on`, passthrough off,
   allowlisted spellings, nothing that keeps the IOMMU from starting) and no firmware `DMA Protection Disabled`
   EV_EFI_ACTION in PCR 7. That event, required by Microsoft's Kernel DMA Protection OEM rules (TCG PFP 1.06 has none),
   fails IO-1. Whether the IOMMU hardware is active is not measured; attester-reported groups, domain types and DMAR/IVRS
-  can only add failures. A verifier that sees only a quote and these logs cannot know more; the basis
+  can only add failures. With K-13's word they are measured, for the devices present in the initrd (above). A verifier that sees only a quote and these logs cannot know more; the basis
   `measured+attester-reported` and the detail say so.
 - **K-6** fails if the measured command line has a word that weakens a protection or takes over the boot, for example
   `init=/bin/sh`, `mitigations=off`, `microcode.amd_sha_check=off` or, on the protected entry, `systemd.mask=`. It is a

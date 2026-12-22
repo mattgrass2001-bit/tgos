@@ -1,0 +1,67 @@
+the-stick-is-pulled-out: cases 3.3. VIRTUAL. 2026-12-22 13:25:21Z, tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso (sha256 1c8a40c9d1badce08e94c1bcbc6e69293687cf8286de4c96808bd33a5cd6b5ca), 76bcb0a79d23bc900114105b124d7f1209940d54
+early: pulled out when 0.5 GiB were on the disk, 116 s after the start; after 420 s the PC is still on
++++ ok: early: the installer stops and says that it cannot read any more
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+
+  File "/usr/lib/python3.15/site-packages/dasbus/client/handler.py", line 450, in _call_method
+    return self._get_method_reply(
+           ~~~~~~~~~~~~~~~~~~~~~~^
+        self._client.sync_call,
+        ^^^^^^^^^^^^^^^^^^^^^^^
+        *args,
+        ^^^^^^
+        **kwargs,
+        ^^^^^^^^^
+    )
+    ^
+
+  File "/usr/lib/python3.15/site-packages/dasbus/client/handler.py", line 483, in _get_method_reply
+    return self._handle_method_error(error)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+
+  File "/usr/lib/python3.15/site-packages/dasbus/client/handler.py", line 509, in _handle_method_error
+    raise exception from None
+
+pyanaconda.modules.common.errors.installation.PayloadInstallationError: The command 'ostree container image deploy --sysroot=/mnt/sysimage --image=/run/install/repo/container --transport=oci' exited with the code 1:
+error: Performing deployment: Importing: Parsing layer blob sha256:7dc1749fac5a49e3be3af425977cf97ba85535c9dd87d3c31456587a33f59445: client error: : Processing tar: Filtering tar stream: Copying entry: incomplete deflate stream: other error: read /run/install/repo/container/blobs/sha256/7dc1749fac5a49e3be3af425977cf97ba85535c9dd87d3c31456587a33f59445: input/output error
+
+picture: the-stick-is-pulled-out-early.png
++++ ok: early: every byte of the other disk is as before
+late: pulled out when 6.1 GiB were on the disk, 211 s after the start; after 420 s the PC is still on
++++ FAILED: late: the installer stops and says that it cannot read any more
+13:36:59,718 INF ui.lib.space: fs space: 46,38 GiB  needed: 476,84 MiB
+13:36:59,719 DBG simpleline: New signal CloseScreenSignal enqueued with source SummaryHub
+13:36:59,719 DBG simpleline: Closing screen ScreenData(SummaryHub,None,False) from SummaryHub
+13:36:59,719 DBG simpleline: New signal RenderScreenSignal enqueued with source ScreenScheduler
+13:36:59,719 DBG simpleline: Processing screen ScreenData(ProgressSpoke,None,False)
+13:36:59,725 DBG ui.tui.spokes.installation_progress: The installation has started.
+
+==> /tmp/program.log <==
+13:37:05,423 INF program: hwclock: select() to /dev/rtc to wait for clock tick timed out
+13:37:05,426 DBG program: Return code of hwclock: 1
+
+==> /tmp/anaconda.log <==
+13:37:05,428 INF core.threads: Thread Done: AnaTimeInitThread (140488207746752)
+
+==> /tmp/tgos-ks-pre-install.log <==
+TGOS: ostree leaves the boot loader configuration to bootupd (sysroot.bootloader=none)
+
+==> /tmp/anaconda.log <==
+13:38:46,699 ERR ui.tui: Beim Installieren der Nutzlast ist der folgende Fehler aufgetreten. Dies ist ein schwerwiegender Fehler und die Installation wird abgebrochen.
+
+The command 'ostree container image deploy --sysroot=/mnt/sysimage --image=/run/install/repo/container --transport=oci' exited with the code 1:
+error: Performing deployment: Importing: failed to invoke method GetRawBlob: open blobs/sha256/95c5ff67bc54639eaaaab932c31711a732f6e2804fa5cd4c486a09144408272d: no such file or directory
+
+13:38:46,705 DBG ui.tui.spokes.installation_progress: The installation has finished.
+13:38:46,715 DBG exception: running handleException
+picture: the-stick-is-pulled-out-late.png
++++ ok: late: every byte of the other disk is as before
+    TGOS: ostree leaves the boot loader configuration to bootupd (sysroot.bootloader=none)
+the next try, on the disk that was left half written: the installer has finished after 564 s
++++ ok: the next try, on the disk that was left half written: the installation goes through
++++ ok: after the next try, the first start: the start is healthy
++++ ok: after the next try, the first start: tgos status: exit 3
++++ ok: after the next try, the next start: the start is healthy
++++ ok: after the next try, the next start: tgos status: exit 3
++++ ok: every byte of the other disk is as before
+RESULT: FAIL (9 checks passed, 1 failed)

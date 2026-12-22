@@ -292,7 +292,8 @@ On one physical PC the collectors, the agent, the verifier and the runtime units
 
 The verifier and dashboard run the **same** `policy/checks.py`, so local self-check and remote attestation agree
 on what each requirement means; only the *basis* differs. Locally the running system may confirm what was measured.
-Remotely such facts are attester-reported: they can add a failure, and a pass that uses them says so. The verifier is
+Remotely such facts are attester-reported: they can add a failure, and a pass that uses them says so. The states that
+TGOS's initrd measures into PCR 11 are not such facts ([D-219](decisions.md#d-219), for the version after 0.1.9). The verifier is
 pure Python (with the `cryptography` package) and needs no tpm2-tools, so an anti-cheat vendor can audit it (decision
 **D-004**, [research/R9 §I](../research/R9-attestation-prior-art.md)). With the policy, TPM and event-log modules it is
 about 10,900 lines on `dev`, comments included; most of that is policy. It is a development tool, not a public service: it
@@ -663,7 +664,8 @@ well. It does not change the verdict or the exit codes.
 All other checks (MB-3, SB-4, K-7, K-8, K-9, IO-2, CPU-1, PM-1, VIRT-1, and on `dev` K-11, the deployment in PCR 11,
 [D-121](decisions.md#d-121), K-12, the kernel modules in IMA's list, [D-133](decisions.md#d-133), K-13, the security
 state the initrd measured, [D-180](decisions.md#d-180), and SB-5, the published fixes the boot path's GRUB build lacks,
-[D-183](decisions.md#d-183)) are informational.
+[D-183](decisions.md#d-183)) are informational. For the version after 0.1.9 the states behind K-13 also decide K-2 to K-5, IO-1
+and IO-2 ([D-219](decisions.md#d-219), E-476).
 
 | EAC req | TGOS checks | Basis | Status on the protected boot |
 |---|---|---|---|

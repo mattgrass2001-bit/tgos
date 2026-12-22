@@ -150,6 +150,7 @@ behind `/usr` that was changed cannot be read, and a start that cannot run the s
 initramfs measures the mounted deployment into PCR 11. K-11 shows it and does not count ([D-121](decisions.md#d-121)).
 Before that word it measures the start's security state (lockdown, security modules, module signatures, kexec, the
 IOMMU groups), once no process holds `CAP_SYS_RAWIO`; K-13 shows it and does not count ([D-180](decisions.md#d-180)).
+For the version after 0.1.9 this state decides K-2 to K-5, IO-1 and IO-2, whatever the PC reports ([D-219](decisions.md#d-219)).
 General mode does not require fs-verity.
 
 ---
