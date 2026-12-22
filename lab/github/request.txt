@@ -3,3 +3,4 @@
 # "on-this-checkout" for today's developer build with this branch's files over it,
 # "from-0.1.6" or "from-nvidia" for a PC that has that version or edition before and gets today's build (the cases marked --before).
 # A push that changes this file starts them; an empty list starts nothing.
+lying-report a-report-that-hides-an-iommu-that-is-off a-protected-start-judged-by-two-verifiers
