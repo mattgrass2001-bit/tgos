@@ -406,19 +406,34 @@ def test_local_appraisal_adds_every_deployments_list(tmp_path, monkeypatch):
 # =========================================================================================================================
 # 6. The build's gate and the tool
 # =========================================================================================================================
+KERNEL_CONFIG = ROOT / "tests/fixtures/kernel-config/7.3.6-ogc4.1.fc45.x86_64.lines"
+
+
 def fake_root(tmp_path: Path, kver: str = "7.9.9-test.fc45.x86_64", initrd: bytes = b"initramfs") -> tuple[Path, dict]:
-    pe = gzip.decompress((ROOT / "tests/fixtures/shim/fedora-45-shim-x64-16.1-7.mmx64.efi.gz").read_bytes())
+    """An image root with one kernel: a small bzImage that carries the config fixture inside (E-371), the same config
+    file next to it (E-254), and an initramfs; and its list entry."""
     d = tmp_path / "root" / "usr/lib/modules" / kver
     d.mkdir(parents=True)
-    (d / "vmlinuz").write_bytes(pe)
     (d / "initramfs.img").write_bytes(initrd)
-    (d / "config").write_bytes((ROOT / "tests/fixtures/kernel-config/7.3.6-ogc4.1.fc45.x86_64.lines").read_bytes())  # E-254
-    from tgos.policy.authenticode import authenticode_digest
-    entry = {"image": "tgos", "kernel_version": kver, "base": "test", "vmlinuz_sha256": hashlib.sha256(pe).hexdigest(),
-             "vmlinuz_authenticode_sha256": authenticode_digest(pe).hex(), "vmlinuz_size": len(pe),
+    entry = {"image": "tgos", "kernel_version": kver, "base": "test",
              "initrd": [{"sha256": hashlib.sha256(initrd).hexdigest(), "size": len(initrd)}], "releases": ["9.9.9"],
              "published_images": [], "withdrawn": ""}
+    write_kernel(tmp_path / "root", entry, KERNEL_CONFIG.read_bytes())
     return tmp_path / "root", entry
+
+
+def write_kernel(root: Path, entry: dict, config: bytes | str, vmlinuz: bytes | None = None) -> None:
+    """Give the image root's kernel this config file and a vmlinuz that carries the same config inside (or `vmlinuz`),
+    and its digests to `entry`: a kernel built with that config."""
+    from kernel_image import bzimage
+    from tgos.policy.authenticode import authenticode_digest
+    config = config.encode() if isinstance(config, str) else config
+    d = root / "usr/lib/modules" / entry["kernel_version"]
+    pe = bzimage(config) if vmlinuz is None else vmlinuz
+    (d / "vmlinuz").write_bytes(pe)
+    (d / "config").write_bytes(config)
+    entry.update(vmlinuz_sha256=hashlib.sha256(pe).hexdigest(), vmlinuz_authenticode_sha256=authenticode_digest(pe).hex(),
+                 vmlinuz_size=len(pe))
 
 
 def ref(entries: list[dict]):

@@ -8,6 +8,7 @@ What stands in for the other programs follows their sources, which are kept in e
                 boot_success (that directory's README.md, fact 2)
   check()       v0.16.7-main.rs, health_check
   rollback()    `bootc rollback`: a swap of the first two entries (fact 6)
+  rest          ExecStopPost= of greenboot's unit (20-tgos-unfinalized.conf), after a check that failed for good
   shut_down()   v0.16.7-main.rs, SetRollbackTrigger; ostree's finalization keeps the loaded and the running deployment
 
 UNIT: no kernel, no GRUB and no greenboot run here.
@@ -79,6 +80,7 @@ class PC:
         self.off()
         fu = self.fu = program()
         fu.run = self.run
+        fu.ask = lambda cmd, timeout=10: self.run(cmd) if cmd[0] == "journalctl" else "stopping\n" if self.stops else "running\n"
         fu.log = lambda prio, msg: self.logged.append((prio, msg))
         fu.OSTREE_BOOTED, fu.STAGED, fu.LOCKED = Mark(True), Mark(), Mark()
         fu.boot_writable = lambda: True
@@ -92,6 +94,8 @@ class PC:
 
     def off(self):
         self.booted = self.staged = None
+        self.stops = False                                  # a shutdown is under way
+        self.last_said = ""                                  # the journal of the start before, as far as greenboot reads it
         self.checked, self.journal, self.logged, self.told = False, [], [], []
 
     def state(self):
@@ -144,7 +148,9 @@ class PC:
             return json.dumps({"deployments": ([row(self.staged, True)] if self.staged else []) + [row(v, False) for v in self.menu],
                                "transaction": None})
         if cmd[0] == "journalctl":
-            return "\n".join(self.journal)
+            return "\n".join(self.journal) if cmd[3] == "0" else self.last_said
+        if cmd[0] == "sync":
+            return ""
         raise AssertionError(f"unexpected command {cmd}")
 
     def tgos(self, word):
@@ -153,6 +159,10 @@ class PC:
             self.fu.main(["tgos-failed-updates", word])
         except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
             self.logged.append((3, repr(exc)))
+
+    def tgos_if_there(self, word):
+        if hasattr(self.fu, word.replace("-", "_")):
+            self.tgos(word)
 
     # --- a start --------------------------------------------------------------------------------------------------------------------
     def rollback(self):
@@ -178,17 +188,22 @@ class PC:
         "stays" (greenboot: "manual intervention required") or "menu" (GRUB can start nothing by itself). choice: the entry that the
         person takes in the boot menu."""
         self.off()
-        before, self.rolled_back = self.rolled_back, False
         entry = self.grub()
         if choice is not None:
             entry = choice
         if entry >= len(self.menu):
             return "firmware"                                                             # bootupd's next entry: UEFI Firmware Settings
         if self.kinds[self.menu[entry]] == "noload":
-            if self.env.get(FALLBACK) != "1" or entry == 1 or len(self.menu) < 2 or self.kinds[self.menu[1]] == "noload":
+            if self.env.get(FALLBACK) != "1" or entry == 1:
+                return "menu"
+            if len(self.menu) < 2:
+                return "firmware"                                                         # entry 1 there (tools/grub_real.py)
+            if self.kinds[self.menu[1]] == "noload":
                 return "menu"
             entry = 1
         self.booted = self.menu[entry]
+        before, self.rolled_back = self.rolled_back, False                                # the journal of this start follows
+        self.last_said = "greenboot: Rollback successful" if before else ""
         if self.kinds[self.booted] == "dies":
             return "dies"
         self.tgos("unfinalized")                                                          # ExecStartPre= of greenboot's check
@@ -225,6 +240,7 @@ class PC:
         elif int(env[COUNT]) > 0:
             said = "again"
         elif not env.get(ID):
+            self.tgos_if_there("rest")                                                    # ExecStopPost= of greenboot's check
             return "stays"
         else:
             try:
@@ -238,18 +254,22 @@ class PC:
         self.shut_down()                                                                  # greenboot restarts the PC in order
         return said
 
-    def hibernate(self):
-        """The PC hibernates and wakes up again: that passes GRUB, but not greenboot's check. Returns whether the session goes on."""
+    def hibernate(self, loaded=None):
+        """The PC hibernates and wakes up again: that passes GRUB, but not greenboot's check. Returns whether the session goes on.
+        loaded: an update is loaded for the next restart."""
         if self.grub() != self.menu.index(self.booted):
             return False
+        self.staged, self.fu.STAGED.there = loaded, loaded is not None
         if AFTER_CHECK.exists():
             self.tgos("arm-next")                                                         # hibernate.target reached
+        self.staged, self.fu.STAGED.there = None, False
         return True
 
     def shut_down(self, load=None, written=True, locked=False):
         """A restart in order. load: the version that is loaded (staged) for the next start; written: ostree writes it into the boot menu
         (or that fails); locked: its finalization is locked, as `tgos-failed-updates after` does for a listed version."""
         self.staged, self.fu.STAGED.there, self.fu.LOCKED.there = load, load is not None, locked
+        self.stops = True
         if load is not None:
             if self.names_updates:
                 self.set(**{ID: digest(load)})
@@ -259,7 +279,7 @@ class PC:
         if load is not None and written and not locked:
             self.write()
             self.menu = [load, self.booted]
-        self.staged, self.fu.STAGED.there, self.fu.LOCKED.there = None, False, False
+        self.staged, self.fu.STAGED.there, self.fu.LOCKED.there, self.stops = None, False, False, False
 
 
 def walk(kinds, menu, updates=(), turns=None, saves_success=True, cuts=3, failing_writes=True, window=False, rollback_fails=False, names_updates=True):

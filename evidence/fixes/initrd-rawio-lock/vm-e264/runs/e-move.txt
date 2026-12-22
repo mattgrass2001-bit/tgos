@@ -1,0 +1,4 @@
+the object: /sysroot/ostree/repo/objects/00/f2b218a9c9ba09ece7947e43f655b3689c5c480ac189037daef19aa93dcf96.file
+the new deployment: 189a7e3c390c4d41bb94c5cb3c137d2faa6392e6e6af3e36763703c75c8f8234
+-rwxr-xr-x. 3 root root 192048 Jan  1  1970 /sysroot/ostree/lab-e-systemd.file
+moved

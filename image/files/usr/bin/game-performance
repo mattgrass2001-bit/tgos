@@ -4,7 +4,7 @@
 # Guides for CachyOS tell people to put "game-performance %command%" in a game's Steam launch options. Without a program of that name the game does not start
 # (a mistyped copy of that line stopped a game in a thread on Universal Blue's forum; Bazzite's page says the same for `gamemoderun`). This file makes the line harmless.
 # CachyOS's program holds the "performance" power profile of power-profiles-daemon while the game runs. This one does not try: on this base the power profile is kept
-# by tuned-ppd (a profile chosen after installation stays across starts), `powerprofilesctl` is probably not installed, and a hold through tuned-ppd was not shown to
+# by tuned-ppd (a profile chosen after installation stays across starts), `powerprofilesctl` is not installed (E-291), and a hold through tuned-ppd was not shown to
 # work and would switch TuneD's own profile. So it starts the program in its place with `exec`: same process, arguments, environment, signals and working
 # directory. Nothing is asked of any daemon and nothing is changed. docs/linux-annoyances.md, item 15.
 # (Like any bash script, bash adds PWD, SHLVL and _ to the environment of the program.)

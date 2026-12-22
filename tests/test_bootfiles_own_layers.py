@@ -26,10 +26,11 @@ import tarfile
 
 import pytest
 
+from kernel_image import bzimage  # noqa: E402
 from test_boot_files import ROOT  # noqa: E402
 
-PE = gzip.decompress((ROOT / "tests/fixtures/shim/fedora-45-shim-x64-16.1-7.mmx64.efi.gz").read_bytes())
 GOOD = (ROOT / "tests/fixtures/kernel-config/7.3.6-ogc4.1.fc45.x86_64.lines").read_bytes()
+PE = bzimage(GOOD)                  # a PE (its Authenticode digest is taken) and a kernel that carries GOOD inside (E-371)
 KVER = "7.9.9-test.fc45.x86_64"
 MOD = f"usr/lib/modules/{KVER}"
 BASE_INITRD, TGOS_INITRD = b"the base's initramfs", b"TGOS's own initramfs"

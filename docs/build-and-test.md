@@ -214,6 +214,7 @@ their logs hold the player's name and ids and are never published as they are), 
 | `lab/layered-update-test.sh` | `VERSION [PACKAGE [TAKEBACK]]` | on `tgos-dev` from `m6-protected-0.1.7`, with PACKAGE (default `cowsay`) layered: the daily update from the lab registry's `stable` to VERSION, then `stable` goes back to 0.1.7; with TAKEBACK also to that take-back image; `evidence/M5/VERSION/layered-update/` (or `layered-update-TAKEBACK/`); ran on 2026-12-15 (VIRTUAL, E-145, E-200) |
 | `lab/takeback-image.sh` | `OLD-TAG FLOOR` | builds OLD-TAG's code on its own base, dated FLOOR, and pushes it signed to the lab registry as `tgos:VERSION-floor`; `evidence/M5/takeback/OLD-TAG/`; ran on 2026-12-15 (VIRTUAL, E-200) |
 | `lab/count-starts-test.sh` | `--from SNAPSHOT [IMAGE]` | reverts `tgos-dev` to SNAPSHOT, serves three versions made from IMAGE (default `localhost/tgos:dev`, which must have `tgos-failed-updates arm`) at the lab address `tgos:count-test`: one with, LAB ONLY, `systemd.unit=emergency.target` in its kargs.d, whose every start is reset from outside, and one that a lab-only health check fails; checks greenboot's count of starts with `arm` (KI-10, D-112, E-224) and the order at the shutdowns | `evidence/fixes/count-starts/vm-e204/vm.txt`; ran on 2026-12-15 (VIRTUAL, E-204): PASS, 31 checks ([record](../evidence/fixes/count-starts/vm-e204/README.md)) |
+| `tools/unpack-base.py` | `FOLDER [desktop\|nvidia]` | downloads the base pinned in `lab/bases.sh` from its registry, checks every part against the digest and unpacks it (11 GB, up to 15 GB while it runs, about a minute; in FOLDER.partial until it is complete), so that a check can read or run the base's files without a PC or the lab (E-290). Links that lead out of FOLDER may arrive as plain files, and `tar` says so |
 | `tools/tested-images.py` | `show VERSION NAME`, `keys VERSION`, `before VERSION`, `add VERSION NAME=DIGEST...`, `shipped` | reads and writes `release/tested-images.json` |
 | `tools/deployments.py` | `read [--sysroot DIR]`, `add --image NAME --release VERSION (--sysroot DIR [--deployment ID] \| --cfs-sha256 HEX)`, `verify` | reads the deployments of a system; writes `data/reference/deployments.json` ([Publishing a version](#publishing-a-version) step 4) |
 
@@ -506,6 +507,11 @@ commit, and the default token reads only. No rule requires a pull request
 
 As for 0.1.7 on 2026-12-10 ([record](../evidence/M4/0.1.7/github-publish.txt), E-059):
 
+The machine that runs `tools/bootfiles.py add` or `read` (with `--root` or `--registry`) needs Python's zstd module
+(`compression.zstd` in Python 3.14, or `backports.zstd`) or the `zstd` command. Since E-371 ([D-132](decisions.md#d-132)) the tool
+unpacks each kernel to compare its config file with the config inside it. Without either, it names the kernel's problem
+"neither Python's zstd module nor the zstd program is here" and adds nothing. `--registry` already needed the `zstd` command for Bazzite's layers.
+
 Before the release run builds its images, the list `data/reference/boot-files.json` must name the version for both images,
 because the list is inside the image and the unit tests of step 1 check it
 (`test_every_tested_release_is_listed_for_both_images`). On a new base, the commands of [Changing the base](#changing-the-base)
@@ -643,7 +649,9 @@ only the kernel and initramfs layers, and for a TGOS image also the layers TGOS'
 Bazzite's layers are zstd, so the `zstd` command must be installed. It checks every digest; `--root DIR` reads a mounted image instead (`podman image mount`). Both also read the kernel's
 `usr/lib/modules/<version>/config`: `add` refuses a kernel built with an initramfs, kernel parameters or a boot
 configuration of its own, because K-10's D-125 rule does not hold for it, and the image build stops on such a kernel too
-(E-254, [record](../evidence/fixes/ki150/README.md#the-build-gate-e-254)). The values of the 0.1.8 bases equal those of the
+(E-254, [record](../evidence/fixes/ki150/README.md#the-build-gate-e-254)). The file is taken only when it is the config the
+kernel carries inside, which they unpack from `vmlinuz` with Python's zstd module (3.14, or `backports.zstd`) or else the
+`zstd` command (E-371, [D-132](decisions.md#d-132)). The values of the 0.1.8 bases equal those of the
 published 0.1.8 images (E-211, [record](../evidence/fixes/boot-files/README.md)). When a version is published, add its
 release name and the published digests to the entries it uses (`add --published ghcr.io/OWNER/tgos@sha256:...`, the same
 command with the image's own reference; [Publishing a version](#publishing-a-version) step 4); `tests/test_boot_files.py` checks that every version in

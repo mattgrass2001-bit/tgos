@@ -1,0 +1,90 @@
+# histories.py N HANDS CHOOSE with the final programs: how often a check found something, then one example of each kind.
+# Version names: v8+p146 has an extra package, ~k a kernel parameter; * runs, L is on the list, p is a pin of TGOS, pP one of a person's.
+
+== histories.py 1500 1 0
+2 G back refuses
+===== G back refuses | G back refuses: Version 45.1-tgos.0.1.8 (ghcr.io/x/tgos:stable, sha256:56f8921507e0) is itself on this PC' :: v9 | v7p | v8+p146*L
+    start 0 (default 0, counter 2): v9* | v7p | v8+p146L check
+    start 0 (default 0, counter 1): v9* | v7p | v8+p146L check
+    start 0 (default 0, counter 0): v9* | v7p | v8+p146L check
+    start 0 (default 1, counter -1): v9* | v7p | v8+p146L check
+    start 2 (default 1, counter -1): v9 | v7p | v8+p146*L ok
+      -> healthy: v9 | v7p | v8+p146*L 
+  running: v9+p7(st) | v9 | v7p | v8+p146*L
+  written: v9+p7 | v7p | v8+p146*L
+    start 0 (default 0, counter 3): v9+p7* | v7p | v8+p146L check
+    start 0 (default 0, counter 2): v9+p7* | v7p | v8+p146L check
+    start 0 (default 0, counter 1): v9+p7* | v7p | v8+p146L check
+    start 0 (default 0, counter 0): v9+p7* | v7p | v8+p146L check
+    start 0 (default 0, counter None): v7*p | v9+p7 | v8+p146L ok
+      -> healthy: v7*p | v9+p7L | v8+p146L CAMEBACK
+
+== histories.py 1500 1 0.12
+3 G back refuses
+===== G back refuses | G back refuses: Version 45.1-tgos.0.1.9 (ghcr.io/x/tgos:stable, sha256:f0b8e894c1e3) is itself on this PC' :: v10~k330908 | v8~k330908 | v9*pPL | v7pP
+    start 0 (default 0, counter 3): v8~k330908* | v9pPL | v7pP ok
+      -> healthy: v8~k330908* | v9pPL | v7pP 
+  running: v10~k330908(st) | v8~k330908* | v9pPL | v7pP
+  written: v10~k330908 | v8~k330908* | v9pPL | v7pP
+    start 0 (default 0, counter 3): v10~k330908* | v8~k330908 | v9pPL | v7pP ok
+      -> healthy: v10~k330908* | v8~k330908 | v9pPL | v7pP 
+  running: v10~k330908* | v8~k330908 | v9pPL | v7pP
+  written: v10~k330908* | v8~k330908 | v9pPL | v7pP
+    start 2 (default 0, counter 3): v10~k330908 | v8~k330908 | v9*pPL | v7pP ok
+      -> healthy: v10~k330908 | v8~k330908 | v9*pPL | v7pP 
+  running: v10~k330908 | v8~k330908 | v9*pPL | v7pP
+  written: v10~k330908 | v8~k330908 | v9*pPL | v7pP
+    start 0 (default 0, counter 3): v10~k330908* | v8~k330908 | v9pPL | v7pP ok
+      -> healthy: v10~k330908* | v8~k330908 | v9pPL | v7pP 
+
+== histories.py 1500 0 0.12
+2 G back refuses
+===== G back refuses | G back refuses: Version 45.1-tgos.0.1.8 (ghcr.io/x/tgos:stable, sha256:56f8921507e0) is itself on this PC' :: v9 | v7p | v8+p923*L
+    start 0 (default 1, counter -1): v9* | v7p | v8+p923L check
+    start 0 (default 1, counter -1): v9* | v7p | v8+p923L check
+    start 0 (default 1, counter -1): v9* | v7p | v8+p923L check
+    start 2 (default 1, counter -1): v9 | v7p | v8+p923*L ok
+      -> healthy: v9 | v7p | v8+p923*L 
+  running: v9 | v7p | v8+p923*L
+  written: v9 | v7p | v8+p923*L
+    start 0 (default 0, counter 3): v9* | v7p | v8+p923L check
+    start 2 (default 0, counter 2): v9 | v7p | v8+p923*L ok
+      -> healthy: v9 | v7p | v8+p923*L 
+  running: v10(st) | v9 | v7p | v8+p923*L
+  written: v10 | v7p | v8+p923*L
+    start 0 (default 0, counter 3): v10* | v7p | v8+p923L ok
+      -> healthy: v10* | v7p | v8+p923L 
+
+== histories.py 1500 1 0.4
+7 G back refuses
+1 F no healthy start in NN
+===== G back refuses | G back refuses: Version 45.1-tgos.0.1.10 (ghcr.io/x/tgos:stable, sha256:ce66af0c0480) is itself on this PC :: v11~k329193 | v9~k329193p | v10pPL | v10+p763~k900738*L
+    start 0 (default 0, counter 1): v11~k329193* | v9~k329193p | v10pPL | v10+p763~k900738L check
+    start 0 (default 0, counter 0): v11~k329193* | v9~k329193p | v10pPL | v10+p763~k900738L check
+    start 3 (default 1, counter -1): v11~k329193 | v9~k329193p | v10pPL | v10+p763~k900738*L ok
+      -> healthy: v11~k329193 | v9~k329193p | v10pPL | v10+p763~k900738*L 
+  running: v12(st) | v11~k329193 | v9~k329193p | v10pPL | v10+p763~k900738*L
+  written: v12 | v9~k329193p | v10pPL | v10+p763~k900738*L
+    start 0 (default 0, counter 3): v12* | v9~k329193p | v10pPL | v10+p763~k900738L check
+    start 0 (default 0, counter 2): v12* | v9~k329193p | v10pPL | v10+p763~k900738L check
+    start 0 (default 0, counter 1): v12* | v9~k329193p | v10pPL | v10+p763~k900738L check
+    start 0 (default 0, counter 0): v12* | v9~k329193p | v10pPL | v10+p763~k900738L check
+    start 0 (default 1, counter -1): v12* | v9~k329193p | v10pPL | v10+p763~k900738L check
+    start 0 (default 1, counter -1): v12* | v9~k329193p | v10pPL | v10+p763~k900738L check
+    start 1 (default 1, counter -1): v12 | v9~k329193*p | v10pPL | v10+p763~k900738L ok
+      -> healthy: v12 | v9~k329193*p | v10pPL | v10+p763~k900738L 
+===== F no healthy start in NN | F no healthy start in 40
+    start 1 (default 1, counter -1): v7+p778~k430405pP | v7+p778+p778~k430405* | v9+p778~k430405 check
+    start 2 (default 1, counter -1): v7+p778~k430405pP | v7+p778+p778~k430405 | v9+p778~k430405* check
+    start 1 (default 1, counter -1): v7+p778~k430405pP | v7+p778+p778~k430405* | v9+p778~k430405 check
+    start 1 (default 1, counter -1): v7+p778~k430405pP | v7+p778+p778~k430405* | v9+p778~k430405 check
+    start 2 (default 1, counter -1): v7+p778~k430405pP | v7+p778+p778~k430405 | v9+p778~k430405* check
+    start 2 (default 1, counter -1): v7+p778~k430405pP | v7+p778+p778~k430405 | v9+p778~k430405* check
+    start 0 (default 1, counter -1): v7+p778~k430405*pP | v7+p778+p778~k430405 | v9+p778~k430405 check
+    start 2 (default 1, counter -1): v7+p778~k430405pP | v7+p778+p778~k430405 | v9+p778~k430405* check
+    start 1 (default 1, counter -1): v7+p778~k430405pP | v7+p778+p778~k430405* | v9+p778~k430405 check
+    start 1 (default 1, counter -1): v7+p778~k430405pP | v7+p778+p778~k430405* | v9+p778~k430405 check
+    start 1 (default 1, counter -1): v7+p778~k430405pP | v7+p778+p778~k430405* | v9+p778~k430405 check
+    start 2 (default 1, counter -1): v7+p778~k430405pP | v7+p778+p778~k430405 | v9+p778~k430405* check
+    start 1 (default 1, counter -1): v7+p778~k430405pP | v7+p778+p778~k430405* | v9+p778~k430405 check
+    start 0 (default 1, counter -1): v7+p778~k430405*pP | v7+p778+p778~k430405 | v9+p778~k430405 check

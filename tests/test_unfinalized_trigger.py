@@ -46,6 +46,7 @@ class PC:
     def __init__(self, deps, env, local_changes=False, boot="ro"):
         self.deps, self.env, self.local_changes, self.boot = deps, dict(env), local_changes, boot
         self.calls, self.fail = [], set()
+        self.went_back = False                              # greenboot's own way back in the start before, by its journal
         self.bootc_says = {}                                # fields of bootc's status to say differently
 
     def bootc_status(self):
@@ -76,6 +77,9 @@ class PC:
         if cmd[:3] == ["grub2-editenv", "/boot/grub2/grubenv", "set"]:      # E-224
             assert self.boot == "rw", "grubenv written while /boot is read-only"
             self.env.update(kv.split("=", 1) for kv in cmd[3:])
+            return ""
+        if cmd == ["sync", "-f", "/boot/grub2/grubenv"]:
+            assert self.boot == "rw"                        # before /boot is read-only again
             return ""
         if cmd == ["bootc", "status", "--format=json"]:
             return json.dumps(self.bootc_status())
@@ -127,6 +131,7 @@ def fu(tmp_path, monkeypatch):
 
 def on(fu, pc):
     fu.run = pc.run
+    fu.ask = lambda cmd, timeout=10: "greenboot: Rollback successful\n" * pc.went_back if cmd[0] == "journalctl" else "running\n"
     mounts = "/dev/vda3 /sysroot xfs ro,relatime 0 0\n"
     if pc.boot is not None:
         mounts += f"/dev/vda2 /boot ext4 {pc.boot},seclabel,relatime 0 0\n"
@@ -378,7 +383,8 @@ def test_an_option_that_only_contains_ro_is_not_read_as_read_only(fu):
 def test_the_drop_in_runs_it_before_greenboots_check_and_never_stops_the_check():
     lines = [ln.strip() for ln in DROPIN.read_text().splitlines() if ln.strip() and not ln.startswith("#")]
     assert lines == ["[Unit]", "After=tgos-bootentries.service",
-                     "[Service]", "ExecStartPre=-/usr/libexec/tgos/tgos-failed-updates unfinalized"]
+                     "[Service]", "ExecStartPre=-/usr/libexec/tgos/tgos-failed-updates unfinalized",
+                     "ExecStopPost=-/usr/libexec/tgos/tgos-failed-updates rest"]
 
 
 def test_the_command_takes_no_argument(fu):
@@ -543,17 +549,18 @@ def test_a_stale_name_does_not_make_greenboots_later_trigger_ours(fu):
 
 def test_a_name_that_cannot_be_removed_does_not_stop_the_rest(fu):
     pc = on(fu, PC([d(RUNNING, booted=True), d(OLDER)], trigger(LISTED) | {"tgos_counted": OLDER}))
-    real = pc.run
+    real, failed = pc.run, []
 
     def run(cmd, timeout=30):
         if cmd[2:] == ["unset", "tgos_counted"]:
             pc.calls.append(cmd)
+            failed.append(cmd)
             raise subprocess.CalledProcessError(1, cmd, "", "error: cannot open")
         return real(cmd, timeout)
     fu.run = run
     assert fu.main(["tgos-failed-updates", "unfinalized"]) == 0
     assert "greenboot_next_deployment_id" not in pc.env and pc.boot == "ro"
-    assert any("tgos_counted could not be removed" in m for _, m in fu.logged)
+    assert failed and any("GRUB's environment could not be written" in m for _, m in fu.logged)
 
 
 # --- what `arm` leaves alone ----------------------------------------------------------------------------------------------------------------
@@ -882,6 +889,7 @@ def checked(fu):
 
 
 def next_shutdown(fu):
+    fu.stopping = lambda: True
     return fu.main(["tgos-failed-updates", "arm-next"])
 
 
@@ -986,11 +994,13 @@ def test_when_bootc_cannot_name_the_running_version_at_the_start_the_count_is_le
 @pytest.mark.parametrize("counted", ["running:" + OLDER, "running:", "running:" + RUNNING + "x", RUNNING])
 def test_only_arm_nexts_name_for_this_trigger_makes_the_count_arm_nexts(fu, counted):
     """Another name is not this count's: a plain id is `arm`'s (D-112), and with arm-next's name of another version greenboot wrote its
-    trigger for an update after it (D-176). Both are left to greenboot, which makes the running version the default; the count starts again."""
+    trigger for an update after it (D-176). Both are left to greenboot, which makes the running version the default; the count starts again.
+    With another version's name the count was that version's, so the update is not noted as left: it never got a start of its own."""
     env = counted_for(RUNNING) | {"boot_counter": "3", "tgos_counted": counted}
     pc = on(fu, PC([d(RUNNING), d(OLDER, booted=True)], env))
     fu.main(["tgos-failed-updates", "unfinalized"])
-    assert pc.env == env | {"boot_counter": "4", "tgos_counted": RUNNING, "tgos_left": RUNNING}
+    left = {"tgos_left": RUNNING} if counted == RUNNING else {}
+    assert pc.env == env | {"boot_counter": "4", "tgos_counted": RUNNING} | left
     assert pc.greenboot() == OLDER
 
 
@@ -1158,6 +1168,7 @@ def test_a_version_whose_check_fails_goes_back_after_four_starts_where_it_stayed
         # `record`, which tells this version and does not list it (review R-1; tests/test_failed_updates.py). It is noted as left (D-176).
         assert env == {"boot_success": "0", "tgos_counted": "running:" + RUNNING}
         later = on(fu, PC([d(OLDER, booted=True), d(RUNNING)], env))
+        later.went_back = True
         assert fu.main(["tgos-failed-updates", "unfinalized"]) == 0
         assert later.env == env | {"tgos_left": "running:" + RUNNING} and not [c for c in later.calls if "unset" in c]
 
@@ -1186,3 +1197,116 @@ def test_the_unit_runs_arm_next_at_every_shutdown_before_the_finalization_and_ne
             'and D-176" >&2; exit 1; }') in build.splitlines()
     assert "for n in tgos-count-after-check.service tgos-count-next-starts.service; do" in build.splitlines()
     assert "grep -qx 'DefaultDependencies=no' /usr/lib/systemd/system/ostree-finalize-staged.service || {" in build
+
+
+# --- D-176: what the review's faults showed untested --------------------------------------------------------------------------------------
+def after_the_check(fu):
+    """`arm-next` as tgos-count-after-check.service runs it: the PC is not shutting down."""
+    fu.stopping = lambda: False
+    return fu.main(["tgos-failed-updates", "arm-next"])
+
+
+def test_every_change_of_grubs_environment_goes_to_the_place_where_grub_reads_it(fu):
+    """GRUB reads ext4 without its journal: the change must not wait there. The sync comes while /boot can still be written."""
+    checked(fu)
+    pc = on(fu, PC([d(RUNNING, booted=True), d(OLDER)], {"boot_success": "1"}))
+    assert after_the_check(fu) == 0
+    did = [c for c in pc.calls if c[0] in ("mount", "sync") or c[0] == "grub2-editenv" and c[2] != "list"]
+    assert [c[0] for c in did] == ["mount", "grub2-editenv", "sync", "mount"] and did[2] == ["sync", "-f", "/boot/grub2/grubenv"]
+
+
+def test_a_sync_that_fails_stops_nothing(fu):
+    checked(fu)
+    pc = on(fu, PC([d(RUNNING, booted=True), d(OLDER)], {"boot_success": "1"}))
+    pc.fail = {"sync"}
+    assert after_the_check(fu) == 0 and pc.env["boot_counter"] == "4" and pc.boot == "ro"
+    assert any("not yet in the place where GRUB reads it" in m for _, m in fu.logged)
+
+
+def test_a_count_that_is_there_already_is_not_written_again(fu):
+    checked(fu)
+    pc = on(fu, PC([d(RUNNING, booted=True), d(OLDER)], {"boot_success": "1"}))
+    after_the_check(fu)
+    env, pc.calls = dict(pc.env), []
+    assert next_shutdown(fu) == 0 and pc.env == env and not [c for c in pc.calls if c[0] in ("mount", "sync")]
+
+
+def test_the_environment_is_read_from_the_disk_and_not_from_the_kernels_memory(fu, monkeypatch, tmp_path):
+    """After a hibernation the kernel still holds what the file was before (evidence/edge-cases-1.0/tools/hibernation_cache.sh)."""
+    checked(fu)
+    env, did = tmp_path / "grubenv", []
+    env.write_text("x")
+    pc = on(fu, PC([d(RUNNING, booted=True), d(OLDER)], {"boot_success": "1"}))
+    monkeypatch.setattr(fu, "GRUBENV", env)
+    monkeypatch.setattr(fu.os, "posix_fadvise", lambda fd, at, n, advice: did.append((advice, at, n)))
+    monkeypatch.setattr(fu, "grub_vars", lambda: did.append("read") or dict(pc.env))
+    monkeypatch.setattr(fu, "count_next", lambda env: 0)
+    assert after_the_check(fu) == 0 and did == [(fu.os.POSIX_FADV_DONTNEED, 0, 0), "read"]
+
+
+def test_where_bootc_cannot_tell_the_default_a_count_is_left_alone(fu):
+    env = counted_for(NEW) | {"boot_counter": "3"}
+    pc = on(fu, PC([d(NEW), d(RUNNING, booted=True)], env))
+    pc.bootc_says = {"rollbackQueued": None}
+    assert fu.main(["tgos-failed-updates", "unfinalized"]) == 0
+    assert pc.env == env and "cannot tell whether it is the default one" in fu.logged[-1][1]
+
+
+def test_a_left_version_that_is_the_first_entry_gets_no_second_round(fu):
+    """`left_again` is for the version that GRUB starts as the second entry. The first one gets its start by itself."""
+    env = {"boot_success": "0", "boot_counter": "-1", "tgos_left": NEW}
+    pc = on(fu, PC([d(NEW, booted=True), d(RUNNING)], env))
+    assert fu.main(["tgos-failed-updates", "unfinalized"]) == 0 and pc.env == env
+
+
+def test_a_count_whose_end_would_be_a_left_version_is_taken_away(fu):
+    checked(fu)
+    pc = on(fu, PC([d(RUNNING, booted=True), d(OLDER)], counted_for(RUNNING) | {"tgos_counted": "running:" + RUNNING, "tgos_left": OLDER}))
+    assert next_shutdown(fu) == 0
+    assert "boot_counter" not in pc.env and "greenboot_next_deployment_id" not in pc.env and pc.env["tgos_left"] == OLDER
+
+
+def test_a_damaged_environment_that_cannot_be_written_stops_nothing(fu, monkeypatch, tmp_path):
+    env = tmp_path / "grubenv"
+    env.write_bytes(b"")
+    monkeypatch.setattr(fu, "GRUBENV", env)
+    monkeypatch.setattr(fu, "boot_writable", lambda: True)
+
+    def refuse(cmd, timeout=30):
+        if cmd[2] == "list":
+            return ""
+        raise subprocess.CalledProcessError(1, cmd)
+    monkeypatch.setattr(fu, "run", refuse)
+    assert fu.main(["tgos-failed-updates", "unfinalized"]) == 0
+    assert [p for p, m in fu.logged if "could not be written anew" in m] == [3]
+
+
+FAILED_FOR_GOOD = {"boot_success": "0", "boot_counter": "0", "tgos_left": OLDER}
+
+
+def test_after_a_check_that_failed_for_good_grub_stays_with_the_running_version(fu):
+    pc = on(fu, PC([d(RUNNING, booted=True), d(OLDER)], FAILED_FOR_GOOD))
+    assert fu.main(["tgos-failed-updates", "rest"]) == 0
+    assert pc.env == FAILED_FOR_GOOD | {"boot_success": "1"} and "GRUB stays with the running one" in fu.logged[-1][1]
+
+
+@pytest.mark.parametrize("env, menu", [
+    (FAILED_FOR_GOOD | {"boot_counter": "2"}, None),                                     # greenboot restarts the PC: not for good
+    ({"boot_success": "1", "tgos_left": OLDER}, None),                                   # the check passed (ExecStopPost= runs then too)
+    (FAILED_FOR_GOOD | {"greenboot_next_deployment_id": RUNNING}, None),                 # greenboot goes back by itself
+    ({"boot_success": "0", "boot_counter": "0"}, None),                                  # no version was left
+    (FAILED_FOR_GOOD | {"tgos_left": "running:" + OLDER}, None),                         # that one passed the check here once
+    (FAILED_FOR_GOOD | {"tgos_left": NEW}, None),                                        # another version than the one in the menu
+    (FAILED_FOR_GOOD, [d(OLDER), d(RUNNING, booted=True)]),                              # the running one is GRUB's second entry
+    (FAILED_FOR_GOOD, [d(RUNNING, booted=True)]),                                        # the only version
+])
+def test_rest_changes_nothing_else(fu, env, menu):
+    pc = on(fu, PC(menu or [d(RUNNING, booted=True), d(OLDER)], env))
+    assert fu.main(["tgos-failed-updates", "rest"]) == 0 and pc.env == env
+
+
+def test_rest_does_nothing_on_a_pc_without_ostree(fu, monkeypatch, tmp_path):
+    monkeypatch.setattr(fu, "OSTREE_BOOTED", tmp_path / "no")
+    monkeypatch.setattr(fu, "run", lambda *a, **k: 1 / 0)
+    assert fu.main(["tgos-failed-updates", "rest"]) == 0
+    assert fu.main(["tgos-failed-updates", "rest", "x"]) == 2

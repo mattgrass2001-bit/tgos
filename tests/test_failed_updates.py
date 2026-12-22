@@ -322,9 +322,9 @@ def test_the_desktop_is_told_that_grub_started_the_previous_version(desk):
     assert desk.main(["x", "record"]) == 0 and listed(desk) == []
     assert told(desk) | {"boot_id": ""} == {"format": "tgos-update-notice/1", "boot_id": "", "kind": "not_started", "left": "0.1.9",
                                             "now": "0.1.8"}
-    on(desk, PC([dep("0.1.9", BAD), dep("0.1.8", GOOD, booted=True)], journal=GRUB))     # greenboot's own step failed: no order
+    on(desk, PC([dep("0.1.9", BAD), dep("0.1.8", GOOD, booted=True)], journal=GRUB))     # greenboot's own step failed: done here (KI-192)
     desk.main(["x", "record"])
-    assert (told(desk)["kind"], told(desk)["left"], told(desk)["now"]) == ("not_started", "", "0.1.8")
+    assert (told(desk)["kind"], told(desk)["left"], told(desk)["now"]) == ("not_started", "0.1.9", "0.1.8")
 
 
 def test_a_normal_start_tells_the_desktop_that_nothing_happened(desk):
@@ -582,6 +582,150 @@ def test_an_ended_count_of_the_same_image_lists_nothing(desk):
     assert listed(desk) == [] and (told(desk)["kind"], told(desk)["left"]) == ("not_started", "")
 
 
+# --- the running version becomes the first entry where greenboot's own way back does not make it that (KI-192, D-158) -----------------
+OLD = "sha256:" + "0" * 64
+VLC, FIRST = "c" * 64, ["ostree", "admin", "set-default"]
+
+
+def grub_says(expected, booted=GOOD, after="Rollback to previous deployment completed successfully"):
+    """greenboot 0.16.6's lines (src/main.rs, detect_grub_fallback and BootState::GrubFallback), with its ids: an image's digest, or
+    rpm-ostree's checksum."""
+    return (f"WARN  greenboot            > GRUB kernel fallback detected: expected deployment {expected}, booted {booted}\n"
+            "INFO  greenboot            > GRUB kernel fallback detected - new deployment failed to boot\n"
+            "INFO  greenboot            > Making GRUB fallback permanent by rolling back to the currently booted deployment\n"
+            f"INFO  greenboot            > {after}")
+
+
+REFUSED = "Failed to make GRUB fallback permanent: Rollback with 'bootc' failed with status: exit status: 1"
+
+
+def test_after_bootcs_refusal_the_version_that_works_is_made_the_first_entry(desk):
+    """An update with the first extra package on a PC that ran TGOS's image as it is: bootc does not go back from a version with local
+    changes. greenboot sets no trigger for it either; `arm` does, with the checksum (KI-186, D-162)."""
+    pc = on(desk, PC([dep(v("0.1.9"), BAD, checksum=VLC) | {"requested-packages": ["vlc"]}, dep(v("0.1.8"), GOOD, booted=True)],
+                     journal=grub_says(VLC, after=REFUSED)))
+    pc.grubenv = {"boot_success": "0", "boot_counter": "-1", "tgos_counted": VLC}
+    assert desk.main(["x", "record"]) == 0
+    assert [c for c in pc.calls if c[:3] == FIRST] == [[*FIRST, "1"]]
+    assert [d["checksum"] for d in pc.deps] == [GOOD[7:], VLC] and pc.deps[0]["booted"]
+    assert listed(desk) == [BAD] and (told(desk)["kind"], told(desk)["left"], told(desk)["now"]) == ("count_ended", "0.1.9", "0.1.8")
+    assert any(prio == 5 and "is the boot menu's first entry now" in m for prio, m in desk.logged)
+
+
+@pytest.mark.parametrize("expected", [BAD, "e" * 64])
+def test_with_three_entries_the_one_that_did_not_start_is_listed_and_not_the_oldest(desk, expected):
+    """rpm-ostree puts the entry AFTER the running one first: 0.1.7, pinned, starts next, then come 0.1.9, which failed, and 0.1.8, which runs."""
+    pc = on(desk, PC([dep(v("0.1.7"), OLD) | {"pinned": True}, dep(v("0.1.9"), BAD, checksum="e" * 64), dep(v("0.1.8"), GOOD, booted=True)],
+                     journal=grub_says(expected, "f" * 64)))
+    pc.grubenv = {"boot_counter": "-1", "tgos_counted": expected}
+    assert desk.main(["x", "record"]) == 0
+    assert [d["version"] for d in pc.deps] == [v("0.1.8"), v("0.1.7"), v("0.1.9")]
+    assert listed(desk) == [BAD] and (told(desk)["kind"], told(desk)["left"], told(desk)["now"]) == ("count_ended", "0.1.9", "0.1.8")
+
+
+def test_a_package_that_does_not_start_lists_nothing_and_is_undone(desk):
+    """The same image with and without the package: the image must stay allowed, and 0.1.7 is not blamed."""
+    pc = on(desk, PC([dep(v("0.1.7"), OLD) | {"pinned": True}, dep(v("0.1.8"), GOOD, checksum=VLC), dep(v("0.1.8"), GOOD, booted=True)],
+                     journal=grub_says(VLC)))
+    pc.grubenv = {"boot_counter": "-1", "tgos_counted": VLC}
+    assert desk.main(["x", "record"]) == 0 and pc.deps[0]["booted"]
+    assert listed(desk) == [] and (told(desk)["kind"], told(desk)["left"]) == ("count_ended_unlisted", "")
+    assert any(prio == 4 and "another entry of the same image" in m and "with other local changes did not finish" in m for prio, m in desk.logged)
+
+
+def test_a_version_is_not_listed_while_another_entry_has_its_image(desk):
+    """Second review, 3a: 0.1.8 with a kernel parameter did not start four times, and 0.1.7 was chosen: 0.1.8 without it may work."""
+    deps = [dep(v("0.1.8"), GOOD, checksum=VLC), dep(v("0.1.8"), GOOD), dep(v("0.1.7"), OLD, booted=True)]
+    pc = on(desk, PC(deps, journal=grub_says(VLC)))
+    pc.grubenv = {"boot_counter": "-1", "tgos_counted": VLC}
+    assert desk.main(["x", "record"]) == 0 and listed(desk) == [] and told(desk)["kind"] == "count_ended_unlisted"
+    # A copy that an update has loaded again is no such entry: it would fail again.
+    deps = [dep(v("0.1.8"), GOOD, staged=True, checksum="d" * 64), dep(v("0.1.8"), GOOD, checksum=VLC), dep(v("0.1.7"), OLD, booted=True)]
+    pc = on(desk, PC(deps, journal=grub_says(VLC)))
+    pc.grubenv = {"boot_counter": "-1", "tgos_counted": VLC}
+    assert desk.main(["x", "record"]) == 0 and listed(desk) == [GOOD]
+
+
+def test_a_version_without_an_image_is_not_listed_and_said_so(desk):
+    pc = on(desk, PC([dep(v("0.1.8"), GOOD, booted=True), dep(v("0.1.9"), "", checksum=VLC), dep("x", "", checksum="d" * 64)], journal=grub_says(VLC)))
+    pc.grubenv = {"boot_counter": "-1", "tgos_counted": VLC}
+    assert desk.main(["x", "record"]) == 0 and listed(desk) == [] and (told(desk)["kind"], told(desk)["left"]) == ("count_ended_unlisted", "")
+    assert any("it has no image that updates could skip" in m for _, m in desk.logged)
+    pc.grubenv = {"boot_counter": "-1", "tgos_counted": "running:" + VLC}
+    assert desk.main(["x", "record"]) == 0 and (told(desk)["kind"], told(desk)["left"]) == ("start_count_ended", "")
+    pc.grubenv = {}
+    desk.logged.clear()
+    assert desk.main(["x", "record"]) == 0 and (told(desk)["kind"], told(desk)["left"]) == ("not_started", "")
+    assert not any("Nothing is put on the list" in m for _, m in desk.logged)
+
+
+def test_an_update_loaded_while_ostree_waited_moves_the_places_and_the_order_is_set_again(desk):
+    """Second review, 1: between reading the list and ostree's own look at it, an update is loaded, and place 1 is another version."""
+    pc = on(desk, PC([dep(v("0.1.9"), BAD), dep(v("0.1.8"), GOOD, booted=True)], journal=grub_says(BAD)))
+    real, late = pc.run, [True]
+
+    def run(cmd, timeout=30):
+        if cmd[:3] == FIRST:
+            assert timeout == 120                           # ostree waits for its lock while an update works
+            if late.pop() if late else False:
+                pc.update(NEXT, v("0.1.10"))
+        return real(cmd, timeout)
+    desk.run = run
+    assert desk.main(["x", "record"]) == 0 and pc.deps[0]["booted"] and [c for c in pc.calls if c[:3] == FIRST] == [[*FIRST, "1"], [*FIRST, "1"]]
+
+
+@pytest.mark.parametrize("exc", [OSError(2, "ostree"), ValueError("no JSON"), KeyError("deployments")])
+def test_an_error_while_the_order_is_set_changes_nothing_else(desk, monkeypatch, exc):
+    pc = on(desk, PC([dep(v("0.1.9"), BAD), dep(v("0.1.8"), GOOD, booted=True)], journal=grub_says(BAD)))
+    pc.grubenv = {"boot_counter": "-1", "tgos_counted": BAD}
+    real = desk.loaded
+
+    def loaded(deps):
+        raise exc
+    monkeypatch.setattr(desk, "loaded", loaded)
+    assert desk.main(["x", "record"]) == 0 and listed(desk) == [BAD] and real
+    assert any(prio == 4 and "could not be made the boot menu's first entry" in m for prio, m in desk.logged)
+
+
+def test_the_order_is_left_alone_without_greenboots_line_or_with_a_version_loaded(desk):
+    """A version chosen in the boot menu runs once only. And with a version loaded, set-default would drop that."""
+    pc = on(desk, PC([dep("0.1.9", BAD), dep("0.1.8", GOOD, booted=True)], journal=NORMAL))
+    desk.main(["x", "record"])
+    assert not [c for c in pc.calls if c[:3] == FIRST] and told(desk)["kind"] == "none"
+    pc = on(desk, PC([dep("0.1.10", NEXT, staged=True), dep("0.1.9", BAD), dep("0.1.8", GOOD, booted=True)], journal=grub_says(BAD)))
+    desk.main(["x", "record"])
+    assert not [c for c in pc.calls if c[:3] == FIRST] and (told(desk)["kind"], told(desk)["left"]) == ("not_started", "0.1.9")
+    pc = on(desk, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=grub_says(BAD)))      # greenboot's step worked
+    desk.main(["x", "record"])
+    assert not [c for c in pc.calls if c[:3] == FIRST]
+
+
+@pytest.mark.parametrize("how", ["fails", "does nothing"])
+def test_an_order_that_cannot_be_changed_is_said_and_the_rest_goes_on(desk, how):
+    pc = on(desk, PC([dep(v("0.1.9"), BAD, checksum=VLC), dep(v("0.1.8"), GOOD, booted=True)], journal=grub_says(VLC, after=REFUSED)))
+    pc.grubenv = {"boot_counter": "-1", "tgos_counted": VLC}
+    real = pc.run
+
+    def run(cmd, timeout=120):
+        if cmd[:3] == FIRST:
+            if how == "fails":
+                raise subprocess.CalledProcessError(1, cmd, "", "error: no")
+            return ""
+        return real(cmd, timeout)
+    desk.run = run
+    assert desk.main(["x", "record"]) == 0 and listed(desk) == [BAD] and told(desk)["kind"] == "count_ended"
+    assert any(prio == 4 and "first entry" in m and ("CalledProcessError" if how == "fails" else "the next start runs 45.20261207-tgos.0.1.9") in m
+               for prio, m in desk.logged)
+
+
+def test_a_version_that_greenboots_line_names_and_that_is_gone_is_not_guessed(desk):
+    for deps in ([], [dep("0.1.7", OLD)], [dep("0.1.9", BAD, staged=True)]):
+        on(desk, PC([d for d in deps if d["staged"]] + [dep("0.1.8", GOOD, booted=True)] + [d for d in deps if not d["staged"]], journal=grub_says(BAD)))
+        assert desk.main(["x", "record"]) == 0 and listed(desk) == [] and (told(desk)["kind"], told(desk)["left"]) == ("not_started", "")
+    on(desk, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=grub_says(GOOD)))           # the running one: greenboot never says so
+    assert desk.main(["x", "record"]) == 0 and told(desk)["left"] == ""
+
+
 @pytest.mark.parametrize("grubenv", [{"boot_counter": "-1"}, {"boot_counter": "-1", "tgos_counted": NEXT},
                                      {"boot_counter": "-1", "tgos_counted": ""}])
 def test_an_end_of_a_count_for_another_version_is_not_this_ones(desk, grubenv):
@@ -830,10 +974,10 @@ def test_status_says_when_the_next_start_is_the_same_build(fu, capsys):
     """`hold` moves to the version's own tag: the same image under another address. Other kernel parameters give the same image, too."""
     lines = looked(fu, capsys, [dep("45.20261214-tgos.0.1.8", GOOD, staged=True) | {"container-image-reference": ref("tgos:0.1.8")},
                                 dep("45.20261214-tgos.0.1.8", GOOD, booted=True)])
-    assert lines[3] == ("Loaded for the next start: the same build as now, with another address or other kernel parameters. A restart starts it. "
+    assert lines[3] == ("Loaded for the next start: the same build as now, with other packages, another address or other kernel parameters. A restart starts it. "
                         "Updates then follow: nothing newer: held on version 0.1.8 of the desktop image (`ujust tgos-updates hold`).")
     lines = looked(fu, capsys, [dep("45.20261214-tgos.0.1.8", GOOD, checksum="d" * 64), dep("45.20261214-tgos.0.1.8", GOOD, booted=True)])
-    assert lines[3] == ("The next start runs the same build as now, with another address or other kernel parameters. Updates then follow: "
+    assert lines[3] == ("The next start runs the same build as now, with other packages, another address or other kernel parameters. Updates then follow: "
                         "the tested versions of the desktop image.")
     lines = looked(fu, capsys, [dep("45.20261214-tgos.0.1.8", GOOD, booted=True), dep("45.20261214-tgos.0.1.8", GOOD, checksum="d" * 64)])
     assert lines[3] == "Nothing is loaded for the next start."
@@ -1002,9 +1146,84 @@ def test_the_page_gets_what_status_says_and_what_back_would_do(fu, capsys, monke
         "format": "tgos-updates-status/1", "source_error": "", "error": "", "running": "TGOS 0.1.9",
         "follows": "the tested versions of the desktop image", "loaded": None, "next": None, "updating": False, "skipped_list": "read",
         "skipped": [], "daily": "Daily update: on, next run Wed 2026-12-16 04:00:00 CST; last run ended Tue 2026-12-15 04:03:12 CST, successfully.",
-        "back": {"possible": True, "leave": "0.1.9", "keep": "0.1.8", "restart": True, "drop": False, "done": False, "failed": False, "digest": BAD,
-                 "checksum": "e" * 64}}
+        "back": {"possible": True, "leave": "0.1.9", "keep": "0.1.8", "restart": True, "drop": False, "missing": "", "instead": "", "done": False, "failed": False,
+                 "digest": BAD, "checksum": "e" * 64}}
     assert not fu.STATE.exists() and fu.logged == []
+
+
+def test_back_names_the_extra_packages_that_the_older_version_does_not_have(fu, capsys, monkeypatch):
+    """tgos-keep-version (D-157) keeps a version from before `rpm-ostree install`: going back to it leaves the package behind."""
+    newer = dep(v("0.1.9"), BAD, booted=True) | {"requested-packages": ["vlc", "htop"]}
+    older = dep(v("0.1.8"), GOOD, checksum="e" * 64) | {"requested-packages": ["htop"]}
+    assert page(fu, capsys, [newer, older])["back"]["missing"] == "package vlc"
+    monkeypatch.setattr(fu, "status", lambda: {"deployments": [newer, older]})
+    monkeypatch.setattr(fu, "reply", lambda q: False)
+    assert fu.back() == 1
+    assert "Not in 0.1.8: package vlc. Make such a change again there" in capsys.readouterr().out
+    newer["booted"], older["booted"] = False, True                    # the older one runs: nothing is left behind
+    assert page(fu, capsys, [newer, older])["back"]["missing"] == ""
+    assert fu.back() == 1
+    assert "Not in" not in capsys.readouterr().out
+
+
+def test_back_names_the_packages_of_a_loaded_copy_too(fu, capsys):
+    """Review L2: the loaded copy of the version to leave has the newest changes, and it is dropped."""
+    old = dep(v("0.1.8"), GOOD, checksum="e" * 64)
+    copy = dep(v("0.1.9"), BAD, staged=True, checksum="d" * 64) | {"requested-packages": ["vlc"]}
+    b = page(fu, capsys, [copy, dep(v("0.1.9"), BAD, booted=True), old])["back"]
+    assert (b["restart"], b["drop"], b["missing"]) == (True, True, "package vlc")
+    b = page(fu, capsys, [copy, old | {"booted": True}, dep(v("0.1.9"), BAD)])["back"]
+    assert (b["restart"], b["drop"], b["missing"]) == (False, True, "package vlc")
+
+
+def test_back_finds_the_third_entry_when_the_first_is_the_running_version_with_a_package(fu, capsys):
+    """Review M4: 0.1.9 with an extra package does not start, 0.1.9 without it was chosen in the boot menu (ostree:1), and 0.1.8 is ostree:2."""
+    deps = [dep(v("0.1.9"), BAD, checksum="d" * 64), dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD, checksum="e" * 64) | {"pinned": True}]
+    b = page(fu, capsys, deps)["back"]
+    assert (b["possible"], b["leave"], b["keep"], b["restart"]) == (True, "0.1.9", "0.1.8", True)
+    pc = on(fu, PC(deps))
+    assert fu.back_now(BAD, "e" * 64) == 0 and pc.deps[0]["checksum"] == "e" * 64 and listed(fu) == [BAD]
+    # ... and from ostree:2 the same version is kept, without a restart.
+    capsys.readouterr()
+    deps = [deps[0], deps[1] | {"booted": False}, deps[2] | {"booted": True}]
+    b = page(fu, capsys, deps)["back"]
+    assert (b["possible"], b["leave"], b["keep"], b["restart"]) == (True, "0.1.9", "0.1.8", False)
+
+
+def test_a_listed_version_does_not_hide_an_older_one_that_is_not(fu, capsys):
+    """Second review, 2: 0.1.9 was left, 0.1.10 came before the restart, and 0.1.8 is pinned by hand."""
+    fu.save([{"digest": BAD, "version": v("0.1.9"), "by": "user"}])
+    deps = [dep(v("0.1.10"), NEXT, booted=True), dep(v("0.1.9"), BAD), dep(v("0.1.8"), GOOD, checksum="e" * 64) | {"pinned": True}]
+    b = page(fu, capsys, deps)["back"]
+    assert (b["possible"], b["leave"], b["keep"]) == (True, "0.1.10", "0.1.8")
+    pc = on(fu, PC(deps))
+    # Asked by somebody who may not read the list: the question named 0.1.9.
+    assert fu.back_now(NEXT, BAD[7:]) == 1 and pc.deps[0]["booted"] and "is one that updates skip on this PC" in (out := capsys.readouterr().out)
+    assert "0.1.8" in out and f"sudo {fu.SELF} back" in out
+    assert fu.back_now(NEXT, "e" * 64) == 0 and pc.deps[0]["checksum"] == "e" * 64
+    capsys.readouterr()
+    b = page(fu, capsys, [dep(v("0.1.10"), NEXT), deps[2], dep(v("0.1.9"), BAD, booted=True)])["back"]       # 0.1.9 was started once more
+    assert not b["possible"] and "To go back to 0.1.8, start that one from the boot menu" in b["why"]
+    assert fu.back() == 1 and "Start version 45.20261207-tgos.0.1.8 (" in capsys.readouterr().out
+    b = page(fu, capsys, [dep(v("0.1.10"), NEXT, booted=True), dep(v("0.1.9"), BAD)])["back"]
+    assert not b["possible"] and "is itself one that updates skip" in b["why"]
+
+
+def test_back_says_how_to_keep_the_running_one_of_two_entries_of_one_version(fu, capsys, monkeypatch):
+    on(fu, PC([dep(v("0.1.9"), BAD, checksum="d" * 64), dep(v("0.1.9"), BAD, booted=True)]))
+    says = "The next start runs 0.1.9 with other packages or kernel parameters than now. If the one that runs now works, `sudo ostree admin set-default 1`"
+    assert fu.back() == 1 and says in capsys.readouterr().out
+    # ... and beside the question, when there is an older version too (second review, 3b): 0.1.9 without the package may well work.
+    monkeypatch.setattr(fu, "reply", lambda q: False)
+    deps = [dep(v("0.1.9"), BAD, checksum="d" * 64), dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD) | {"pinned": True}]
+    on(fu, PC(deps))
+    assert fu.back() == 1 and says in capsys.readouterr().out
+    assert says in page(fu, capsys, deps)["back"]["instead"]
+    # Something loaded: set-default would drop it, so nothing is offered, and the place in ostree's list would be another one.
+    on(fu, PC([dep(v("0.1.9"), BAD, staged=True, checksum="e" * 64), *deps]))
+    assert fu.back() == 1 and "set-default" not in capsys.readouterr().out
+    on(fu, PC([dep(v("0.1.10"), NEXT, staged=True), *deps[:2]]))
+    assert fu.back() == 1 and capsys.readouterr().out.startswith("There is no other version in the boot menu")
 
 
 def test_what_the_page_sends_to_back_now_is_what_back_now_accepts(fu, capsys, monkeypatch):
@@ -1060,7 +1279,7 @@ def test_the_page_hears_of_a_loaded_update_and_waits_for_it(fu, capsys):
 
 @pytest.mark.parametrize("deps, says", [
     ([dep(v("0.1.9"), BAD, booted=True)], "There is no other version on this PC to go back to. After the next update, 0.1.9 stays"),
-    ([dep(v("0.1.9"), BAD, checksum="d" * 64), dep(v("0.1.9"), BAD, booted=True)], "The next start runs this same version, 0.1.9, with other kernel"),
+    ([dep(v("0.1.9"), BAD, checksum="d" * 64), dep(v("0.1.9"), BAD, booted=True)], "`sudo ostree admin set-default 1` makes it the next start instead. There is no other version on this PC"),
     ([dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.9"), NEXT)], "cannot be told"),
     ([dep(v("0.1.9"), "", booted=True), dep(v("0.1.8"), GOOD)], "Updates cannot skip version 0.1.9"),
     ([dep(v("0.1.8"), GOOD, staged=True, checksum="d" * 64), dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)], "A change of 0.1.8 is loaded"),
@@ -1888,7 +2107,7 @@ def test_the_daily_update_after_back_without_a_restart_keeps_the_older_version(f
 @pytest.mark.parametrize("deps, says", [
     ([dep(v("0.1.9"), BAD, booted=True)], "no other version in the boot menu"),
     ([dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.9"), BAD, checksum="d" * 64)], "no other version in the boot menu"),
-    ([dep(v("0.1.9"), BAD, checksum="d" * 64), dep(v("0.1.9"), BAD, booted=True)], "the same version, 45.20261207-tgos.0.1.9"),
+    ([dep(v("0.1.9"), BAD, checksum="d" * 64), dep(v("0.1.9"), BAD, booted=True)], "The next start runs 0.1.9 with other packages or kernel parameters than now."),
     ([dep(v("0.1.10"), NEXT, staged=True), dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)], "An update is loaded for the next start: 45.20261207-tgos.0.1.10"),
     ([dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.9"), NEXT)], "cannot be told"),                 # two developer builds of one version
     ([dep(v("0.1.9"), BAD, booted=True), dep("45.20261207", NEXT)], "cannot be told"),                # stock Bazzite in the boot menu

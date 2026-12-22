@@ -150,11 +150,17 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-129](#d-129) | On protected starts TGOS's initramfs drops `CAP_SYS_RAWIO` from PID 1's bounding set before udev, dracut's hooks and the boot splash, and measures the deployment as pinned only where no process kept it, so K-11's pass shows the IOMMU domain type lock that an `/etc` mask could switch off unseen | accepted; UNIT, lab VM case to come | 2026-12-16 |
 | [D-130](#d-130) | From the initramfs until greenboot's check has passed, a kernel panic restarts the PC after 30 s instead of leaving it stopped, so GRUB's count of failed starts (D-135) goes on by itself; after a passed check the system's own setting comes back | accepted; UNIT, lab VM case to come | 2026-12-16 |
 | [D-131](#d-131) | `tgos verify-result --require-min-release VERSION` lets a relying party refuse a PC whose kernel and initrd (K-10's match) only releases older than VERSION shipped, a rollback to a known kernel, without waiting for every verifier's list to withdraw them | accepted; UNIT | 2026-12-16 |
+| [D-132](#d-132) | The image build and `tools/bootfiles.py` take a kernel's config file only when it is byte for byte the config the kernel carries inside (`CONFIG_IKCONFIG=y`), so the options D-125 and D-126 judge are that kernel's | accepted; UNIT, and both published 0.1.8 images read (their kernel passes) | 2026-12-22 |
 | [D-135](#d-135) | TGOS counts the next starts of the running version at every shutdown with nothing loaded, so that GRUB starts the previous version after four starts that stop before greenboot's check (a Protected Gaming Mode start that cannot check its files) | accepted; UNIT; a VM run pending | 2026-12-16 |
+| [D-145](#d-145) | On mains power TGOS keeps the PC's analog sound chip awake with a script that Bazzite's TuneD profiles include; no profile name of TGOS's own is saved in `/etc`, and HDMI chips are left out | accepted; UNIT, and the base's own TuneD on made-up chips | 2026-12-22 |
+| [D-146](#d-146) | A PlayStation controller's sound devices get a lower priority than every other one; they are not hidden or switched off | accepted; UNIT, and the base's own WirePlumber with made-up devices | 2026-12-22 |
+| [D-147](#d-147) | Mouse acceleration and push-to-talk outside the window stay as KDE sets them; the page says where the switches are, and there is no `ujust` tweak | accepted; the files read in the base | 2026-12-22 |
 | [D-150](#d-150) | A title that an anti-cheat opens only for Valve's SteamOS stays pending, is named as such, and TGOS never says it is SteamOS to get in | accepted; UNIT | 2026-12-22 |
 | [D-151](#d-151) | An open Linux path needs Valve's newest saved report on SteamOS and a second sign beyond SteamOS; "kernel-level" on a Steam page does not decide; the validator checks what a machine can check | accepted; UNIT | 2026-12-22 |
 | [D-155](#d-155) | The dashboard's page Updates shows what updates do on this PC and goes back to the version before with a button, through the same program and plan as `ujust tgos-updates back` | accepted; UNIT | 2026-12-22 |
 | [D-156](#d-156) | The first healthy start of a newer TGOS version is told in a login notice, and every update notice opens the page Updates | accepted; UNIT | 2026-12-22 |
+| [D-157](#d-157) | An older version is pinned at the shutdown when a change of the running one would push it out, and the pin goes at the next update | accepted; UNIT | 2026-12-22 |
+| [D-158](#d-158) | After GRUB's fallback TGOS itself makes the running version the boot menu's first entry, and takes the failed version's name from greenboot's line | accepted; UNIT | 2026-12-22 |
 | [D-160](#d-160) | A disk or partition gets 90 s to appear at the start, systemd's own default, instead of Fedora's 45 s | accepted; UNIT | 2026-12-22 |
 | [D-161](#d-161) | TGOS ships `/etc/default/grub` with one line, so that a boot menu written by Bazzite's own commands does not name `gfxterm` and keeps the verdict | accepted; UNIT | 2026-12-22 |
 | [D-162](#d-162) | When greenboot names no update at a shutdown although one is loaded, TGOS sets greenboot's trigger with the name that bootc gives | accepted; UNIT | 2026-12-22 |
@@ -1786,7 +1792,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Rejected alternatives and why:** (1) Defaults in the image, with a note on how to turn them off: the headset's microphone is what many people buy a headset for, and the cursor file helps only a few cards. (2) A `ujust` recipe that writes below
   `/etc` with `pkexec`: it would change the system for a trade-off of one person, and it would be a file that an image update has to carry. (3) Only a paragraph of instructions: the files are short, and people copy them wrongly
   (WirePlumber changed its file format between 0.4 and 0.5).
-- **Consequences:** The files live in the person's home, so a new image changes nothing there (KI-75). Whether WirePlumber and KWin read them is [UNTESTED].
+- **Consequences:** The files live in the person's home, so a new image changes nothing there (KI-75). Whether they help on a PC is [UNTESTED]. (Since E-291: the base's WirePlumber reads its two files; KWin has not been tried.)
 - **Evidence:** [docs/linux-annoyances.md](linux-annoyances.md), `tests/test_everyday_tweaks.py`, [record](../evidence/fixes/everyday-tweaks/README.md).
 
 ### D-065
@@ -3494,7 +3500,15 @@ Open decisions that only the project's owner can take are not recorded here unti
     step 8b). It runs at `Nice=19` with idle I/O priority and `MemoryHigh=512M`: above 512 MB the kernel reclaims the
     unit's own memory, page cache included (review RE263-7; the effect on a running game is not measured; its peak was
     512.6 MB in step 11). The idle I/O priority has no effect under the `none` I/O scheduler, which the lab VM's disk
-    uses (step 11); NVMe disks commonly use it too (not checked on a PC).
+    uses (step 11); NVMe disks commonly use it too (not checked on a PC). So since E-269 the walk syncs its own
+    filesystem (`syncfs`) whenever it has dirtied 64 MiB, when the system's Dirty reaches 128 MiB (at most once a second,
+    or once in four times as long as the last sync took), and once at its end, before post-copy. In a btrfs stand-in
+    without fs-verity (extended attributes in place of Merkle trees; UNIT, [record](../evidence/fixes/verity-pacing/README.md))
+    the peak Dirty fell from 692-727 MiB to 106-126 MiB and a remount during the walk from 0.38-0.48 s to 0.11-0.24 s, for
+    about 30 % more writes to the disk. A sync commits the whole filesystem, other programs' dirty data too (on Bazzite
+    `/var` shares it, a Steam download for example): each commit is smaller, but there are more of them, so other writers
+    meet more short commit waits during the walk (not measured). The 18.6 s wait was not reproduced there; a VM run is to
+    come **[UNTESTED]**.
   - The measurement and the shells' cap use `--graceful` only where the firmware has no TPM 2.0 (no ACPI TPM2 table). Where
     it has one, a failed measurement restarts the PC (`FailureAction=reboot-force`) and a failed cap keeps the shell from
     starting, so PCR 11 cannot stay zero for root to extend the whole sequence (review RV40-1). UNIT, in a sandbox: E-231 C
@@ -4043,7 +4057,8 @@ Open decisions that only the project's owner can take are not recorded here unti
      place where a kernel is accepted, and `tools/bootfiles.py add` now runs this gate before it names one. The two
      kernels the list names today (7.3.5 of 0.1.6 and 0.1.7, 7.3.6 of 0.1.8) pass it.
   3. Reading the options out of vmlinuz (`CONFIG_IKCONFIG=y`): it needs the kernel's zstd payload to be unpacked. The
-     config file and vmlinuz come from one kernel-core package, so this stays a later step (E-254's RG-3).
+     config file and vmlinuz come from one kernel-core package, so this stayed a later step (E-254's RG-3). Done since
+     E-371: the file is taken only when it equals the config inside the kernel ([D-132](#d-132)).
 - **Consequences:** a base whose kernel drops one of these options stops the image build, and the base cannot be
   published until the option is back or the check is changed with a new decision. A `CONFIG_` assumption written in
   the code without its name escapes the scan. The image's own `gen-kargs.py` keeps its two checks, so they now run
@@ -4194,7 +4209,7 @@ Open decisions that only the project's owner can take are not recorded here unti
   - Every start of a TGOS version on a PC whose greenboot check passes is counted. The cost of D-112 now applies to every version: four
     starts in a row that end before the check passes put the PC on the previous version. Examples are the power button pressed at the
     login screen four times, power cuts, or the firmware-settings entry. Every pass through GRUB counts, also a start of another
-    system from GRUB's menu. Windows started from the firmware's own boot menu, or with `ujust boot-windows` (UEFI BootNext), does not
+    system from GRUB's menu. Windows started from the firmware's own boot menu, or with the program `boot-windows` (UEFI BootNext), does not
     pass through GRUB and is not counted (**[UNTESTED]**: `boot-windows` itself is untested on TGOS,
     [install-and-recovery.md](install-and-recovery.md)). The person is told at the login.
   - Counted starts measure more GRUB commands into PCR 8 (`decrement boot_counter`, `save_env boot_counter`, the expanded
@@ -4409,6 +4424,113 @@ Open decisions that only the project's owner can take are not recorded here unti
 - **Evidence:** E-266, [tests/test_verify_result_release.py](../tests/test_verify_result_release.py),
   [record](../evidence/fixes/require-min-release/README.md).
 
+### D-132
+
+**A kernel's config file is taken only when it is the config the kernel carries inside (2026-12-22)**
+
+- **Status:** accepted. UNIT (`tests/test_kernel_embedded_config.py`, E-371). Both published 0.1.8 images were read from
+  the registry with `tools/bootfiles.py`'s own reader: their kernel (7.3.6-ogc4.1) carries its config file byte for byte,
+  through Python's zstd module and through the `zstd` program ([record](../evidence/fixes/kernel-embedded-config/README.md)).
+  No image build has run the gate yet; the pull request's two image builds are its first run.
+- **Context:** D-125 and D-126 judge a kernel by `usr/lib/modules/<version>/config`, the kernel package's record of its
+  build. Nothing tied that file to `vmlinuz` (E-254's review RG-3): a package, a base or a layer could ship a file that
+  passes beside a kernel built otherwise, and K-10's D-125 rule and the checks D-126 gates would then rest on another
+  kernel's options. TGOS's kernels are built with `CONFIG_IKCONFIG=y`, which puts the build's config, gzip-compressed,
+  between the markers `IKCFG_ST` and `IKCFG_ED` inside the kernel.
+- **Decision:** `embedded_kernel_config()` in `src/tgos/policy/bootfiles.py` reads that config out of `vmlinuz`, and the
+  file is taken only when it is the same bytes. `CONFIG_IKCONFIG=y` joins `KERNEL_CONFIG_REQUIRED`. The image build
+  (`check_image_root`, build step 8b) and both readers of `tools/bootfiles.py` (`--root`, `--registry`) compare; in a
+  registry image the kernel the image ends up with is compared (a TGOS layer may replace it). The reader follows the
+  x86 boot protocol and the kernel's own decompressor: the setup header names the compressed kernel, which must be one
+  gzip, xz or zstd stream (the first zstd frame, as the kernel reads only that one), followed by nothing (gzip) or by
+  the kernel's size (xz, zstd), and must unpack to that size; the config blob must be one gzip stream. Every read is
+  bounded (512 MiB for the kernel, 4 MiB for the config, 256 MiB of xz memory, 120 s for the `zstd` program). Anything
+  else is a named problem, never a pass.
+- **Why:** the comparison turns the file from the package's word into a statement about the kernel that is published
+  beside it, at the cost of unpacking about 78 MiB once per kernel (under a second for 0.1.8). The file stays the
+  thing that is judged, so the rules, their messages and their tests do not change.
+- **Rejected alternatives:**
+  1. Judging only the config inside the kernel and dropping the file: it gives the same result for an honest kernel,
+     but a kernel whose package ships a different file would then go unnoticed, and the file is what people and other
+     tools read.
+  2. Comparing only the options the rules read: equality is simpler, and a difference anywhere means the file is not
+     this kernel's record.
+  3. Keeping the `zstd` program out and requiring Python's zstd module: the image build is meant to use Python 3.14's
+     module, as E-268's initramfs check does, but a checkout with Python 3.13 and no `backports.zstd` would then not run
+     `tools/bootfiles.py` at all. The program is given the first frame alone, so both ways read the same bytes (review
+     RE371-2).
+- **Consequences:** a base whose kernel is built without `CONFIG_IKCONFIG=y` (or with it as a module) stops the image
+  build and cannot be published until the decision is changed. The image build needs Python's zstd module or the
+  `zstd` program. What is read is the payload that the setup header names; the boot code finds its kernel by its own
+  link-time addresses, so a `vmlinuz` crafted to name another payload is not caught by this rule. The kernel's digest
+  in `boot-files.json` (K-10) pins the file itself.
+- **Evidence:** E-371, [tests/test_kernel_embedded_config.py](../tests/test_kernel_embedded_config.py),
+  [record](../evidence/fixes/kernel-embedded-config/README.md).
+
+### D-145
+
+**On mains power the PC's analog sound chip stays awake, through a script that Bazzite's own TuneD profiles include (2026-12-22)**
+
+- **Status:** accepted. UNIT, and the base's own TuneD and tuned-ppd ran with the files on a made-up `/sys` in a cloud container (E-290). Not run on a PC: **[UNTESTED]**.
+- **Context:** the kernel powers an HD-audio chip down after 1 second without sound (the base's kernel configuration), TuneD's `balanced` profile sets 10 seconds, and the kernel's documentation says that a click or pop may be heard at each change.
+  People report it for TuneD's profiles behind "Balanced" and "Power Saver" ([linux-annoyances.md, item 18](linux-annoyances.md#18-a-pop-when-sound-starts-after-a-pause)). TuneD writes its value whenever a profile starts, so a setting made once at the
+  start of the PC does not last.
+- **Decision:** the build adds `tgos-sound-awake` to the `include` of Bazzite's `balanced-bazzite` and `throughput-performance-bazzite`, the profiles behind "Balanced" and "Performance" (`image/build/sound-profiles.py`). Its script does nothing on
+  battery (`systemd-ac-power`). On mains power it writes `on` to `power/control` of every chip `hdaudioC*` that has a `snd_hda_codec_*` driver, is no HDMI chip and is on `auto`. It notes these chips and puts only them back when the profile ends.
+  The build stops if the base maps the two settings to other profiles or builds these two another way.
+- **Rejected alternatives:**
+  1. TGOS's own profiles `tgos-balanced` and `tgos-performance`, chosen in `/etc/tuned/ppd.conf`. This was the first version. TuneD saves the running profile's name in `/etc/tuned/active_profile`, and a PC takes that file along to another image. On
+     stock Bazzite or an older TGOS the name does not exist: TuneD then applied no profile at any start, while the desktop showed its power setting as normal. The independent review found it and ran it with the base's TuneD.
+  2. TuneD's own option, `[audio] timeout=0`. It sets the module's parameter for every card. The HDMI chip of a graphics card would then stay awake too, except on cards that the kernel handles through vga_switcheroo, and the kernel ties the card's
+     power to it (`quirk_gpu_hda`, a device link). That could keep some desktop graphics cards powered while the monitor sleeps, which is the open question [KI-81](known-issues.md) and not to be settled by a sound fix.
+  3. A `modprobe.d` file or `snd_hda_intel.power_save=0` on the kernel's command line. TuneD overwrites the parameter when its profile starts, and the parameter has the fault of alternative 2.
+  4. `/etc/tuned/post_loaded_profile`, TuneD's own way to add a profile on top of every other. It would also act in "Power Saver", and it is one file of the PC's in `/etc`, which an owner may use for something else.
+  5. A udev rule that writes `on` when the chip appears. It does not know about batteries, and it would never give the chip back in "Power Saver".
+  6. An opt-in tweak, as [D-050](#d-050) made for WirePlumber's sleep (`sound-idle`). That tweak keeps every sound device busy. This change touches the analog chips only and only on mains power, and a person who hears the pops does not know
+     the cause.
+- **Consequences:**
+  - The chip draws power on mains power all the time. How much was not measured. It is not a change to make games faster, so [D-054](#d-054)'s rule does not ask for a measurement, and no gain in speed is claimed.
+  - The gaps are in [KI-170](known-issues.md): "Power Saver", other kinds of sound chips, "Performance" on a PC that is unplugged or plugged in later, a chip that appears late.
+  - Nothing in `/etc` changes. A `ppd.conf` or a TuneD profile that the owner made keeps working; the fix is there whenever one of the two profiles runs, also when it was chosen with `tuned-adm`.
+  - TGOS never gives TuneD a profile name of its own that the desktop could choose ([tests/test_everyday_sound.py](../tests/test_everyday_sound.py) checks it).
+- **Evidence:** E-290, [tests/test_everyday_sound.py](../tests/test_everyday_sound.py), [record](../evidence/fixes/everyday-sound/README.md) with the [review](../evidence/fixes/everyday-sound/review.md).
+
+### D-146
+
+**A PlayStation controller's sound devices get the lowest priority and stay usable (2026-12-22)**
+
+- **Status:** accepted. UNIT, and the base's own WirePlumber and PipeWire ran with the file and made-up devices in a cloud container (E-290). Not run on a PC or with a controller: **[UNTESTED]**.
+- **Context:** a DualSense or DualShock 4 on a USB cable is also a USB sound card, and WirePlumber prefers USB sound devices to the mainboard and the monitor. A person who never chose an output gets the game's sound on the controller, and voice chat gets
+  its microphone ([linux-annoyances.md, item 17](linux-annoyances.md#17-a-playstation-controller-that-takes-over-the-sound)).
+- **Decision:** a file in `/usr/share/wireplumber/wireplumber.conf.d` sets `priority.session` and `priority.driver` of these devices to 100, below every value that WirePlumber gives to other hardware. The base's ALSA profile splits a DualSense into
+  several devices on top of a hidden one (`alsa_output.hw_...`). The rule reaches the visible ones, which are those that can become the default; the hidden one keeps its `priority.driver`.
+- **Rejected alternatives:**
+  1. Switch the devices off (`node.disabled` or `device.disabled`), as guides do. A headset in the controller's socket would then not work, and games that play haptics through the controller's sound device would lose them.
+  2. Match every USB device whose name has "Controller". Other makers' controllers with a headset socket carry the person's headset (an Xbox controller, for example). No report of the same trouble with them was found.
+  3. Raise the mainboard's and the monitor's priority. That would also put them above a USB headset, which people expect to take over.
+- **Consequences:** a person who wants the sound on the controller chooses it once in the sound settings, and WirePlumber keeps that. A choice that was stored before the update stays, so a PC on which the controller was once chosen is not changed.
+- **Evidence:** E-290, [tests/test_everyday_sound.py](../tests/test_everyday_sound.py), [record](../evidence/fixes/everyday-sound/README.md).
+
+### D-147
+
+**Mouse acceleration and push-to-talk outside the window are explained, not changed (2026-12-22)**
+
+- **Status:** accepted. The names, the defaults and KDE's warnings were read in the base's Plasma 6.8.4 (E-291). Nobody has used the switches on a TGOS: **[UNTESTED]**.
+- **Context:** people who come from Windows ask why the mouse speeds up when it is moved fast, and why push-to-talk does not work, or takes its key away from the game. The first is a KDE default with a switch in System Settings. The second depends
+  on the voice program: one that runs on Wayland, as Discord does now, asks KDE for a global shortcut, and one that runs as an X11 program gets what KDE's page "Legacy X11 App Support" allows ([linux-annoyances.md](linux-annoyances.md#settings-that-kde-already-has)).
+- **Decision:** TGOS keeps KDE's defaults and adds no `ujust tgos-tweaks` entry. The annoyances page names the switches, what they cost, and the choice of key that needs no change (for a Wayland program a key that the game does not use, for an X11
+  program Ctrl, Alt or Shift).
+- **Rejected alternatives:**
+  1. A default of no acceleration in the image. KWin reads a default for mice alone (`[Libinput][Defaults][Pointer]` in `kcminputrc`, `src/backends/libinput/connection.cpp` of 6.8.4), so it could be done. But it is a matter of taste, many people are used to
+     the acceleration, and TGOS changes a default only where something is broken.
+  2. An opt-in tweak for either, as [D-050](#d-050) made three. Those are files of their own that one command puts there and takes away. These settings live in KDE's shared files (`kcminputrc`, `kwinrc`), which System Settings writes too, so the
+     tweak would have to edit a file that is not TGOS's and could not take back exactly what it did.
+  3. Taking the KDE change that lets a push-to-talk key reach the game too. There is none to take: by KDE's forum it is planned and needs a change in Discord as well.
+  4. Letting X11 programs hear all keys or the mouse buttons by default. KDE's own text says that listening to all keys can let malicious software steal passwords, and calls the mouse buttons "Moderate security". A system that is about trust does not
+     loosen that for everybody.
+- **Consequences:** a person has to find the page or the switch. If many ask, the login notice or the dashboard could link to it.
+- **Evidence:** E-291, [record](../evidence/fixes/everyday-on-the-base/README.md).
+
 ### D-150
 
 **A title that an anti-cheat opens only for Valve's SteamOS stays pending, is named as such, and TGOS never says it is SteamOS to get in**
@@ -4498,7 +4620,7 @@ Open decisions that only the project's owner can take are not recorded here unti
      wrong press there costs a player more than a missing button.
 - **Consequences:**
   - After going back, a newer version that the daily update loads before the restart takes the place of the version gone back to
-    ([KI-180](known-issues.md)). The page and the question say so.
+    ([KI-180](known-issues.md)). The page and the question say so. *Later: [D-157](#d-157) keeps that version on the PC too, and the texts say that.*
   - The page's help link names `main`, where the help page is only from the release on that brings it.
   - UNIT only. A real rpm-ostree, polkit's window and the page on the image's GTK are **[UNTESTED]**.
 - **Evidence:** E-310; `src/tgos/dashboard/updates.py`, `src/tgos/dashboard/app.py`,
@@ -4534,6 +4656,73 @@ Open decisions that only the project's owner can take are not recorded here unti
   - UNIT only. KDE Plasma's notice and a real first start after an update are **[UNTESTED]**.
 - **Evidence:** E-311; `image/files/usr/libexec/tgos/tgos-failed-updates` (`updated_from`), `src/tgos/dashboard/notice.py`,
   `tests/test_failed_updates.py`, `tests/test_login_notice.py`, [record](../evidence/fixes/updates-page/README.md).
+
+### D-157
+
+**An older version is pinned at the shutdown when a change of the running one would push it out**
+
+- **Status:** accepted. UNIT (E-314); the boot menus were made by the real ostree 2026.4 in a chroot.
+- **Context:** ostree keeps the running version, the loaded one and pinned ones, and removes the others when it writes the boot
+  menu at the shutdown. After an update that leaves the version before. A local change (`rpm-ostree install`, a kernel parameter)
+  loads the RUNNING version once more, and after the restart both entries are that version ([KI-181](known-issues.md), seen on the
+  development PC). The version gone back to is lost in the same way when an update is loaded before the restart
+  ([KI-180](known-issues.md)). A player then finds nothing to go back to when that version causes trouble.
+- **Decision:**
+  - `tgos-keep-version.service` runs `/usr/libexec/tgos/tgos-keep-version` at each shutdown, right before ostree's finalize step (the same
+    ordering as [D-135](#d-135)'s unit). It uses only the `ostree` command: rpm-ostree's service cannot be started during a
+    shutdown, and bootc names no image for a version with local changes.
+  - If neither the running version nor one that somebody pinned can be gone back to, it pins one that can: another image than
+    the loaded one, not on the list of skipped versions, and no newer than the running one. One version at most.
+  - At the next shutdown with something loaded it looks again, and removes its pin when the running version is enough.
+  - A pin that is not its own is never changed. Its own are in `/var/lib/tgos/kept-version.json`, with the time of the file that holds the pin,
+    so that a pin which a person removed and set again is the person's.
+  - Space comes first. ostree makes room on `/boot` by removing an old version early, but never a pinned one. So nothing is kept
+    when `/boot` has no room for the loaded version's kernel, or the disk has less than 10 GiB beside the 3 % that ostree leaves
+    free. With nothing loaded and less than 5 GiB, the version that TGOS keeps is removed.
+  - Any error is one line in the journal. The shutdown and the loaded version go on.
+- **Rejected alternatives and why:**
+  1. Only explain `sudo ostree admin pin` in the guide: who reads that before installing a package? The guide has it for 0.1.8.
+  2. Keep three versions always: about a gigabyte or more on every PC, and a `/boot` that is 2 GB, for a case that needs a local change.
+  3. Pin at the time of `rpm-ostree install`: there is no hook, and the pin must also go again.
+  4. Keep any other version, also a newer one: `ujust tgos-updates hold` is how a person leaves a bad newer version, and the first
+     version of this program would have kept that one (first review).
+- **Consequences:**
+  - The boot menu can have a third line, `(ostree:2)`. greenboot's way back was not made for three; [D-158](#d-158) is needed with this.
+  - The kept version is as old as the last update, with the security holes of its day, as the previous version always was.
+  - `ostree admin pin` on the version that TGOS keeps already changes nothing. To keep it for good: `--unpin` it, then pin it again.
+  - UNIT only: no real shutdown was seen. **[UNTESTED]** on a PC and in a VM.
+- **Evidence:** E-314; `image/files/usr/libexec/tgos/tgos-keep-version`, `image/files/usr/lib/systemd/system/tgos-keep-version.service`,
+  `tests/test_keep_version.py`, [record](../evidence/fixes/keep-version/README.md).
+
+### D-158
+
+**After GRUB's fallback TGOS itself makes the running version the boot menu's first entry**
+
+- **Status:** accepted. UNIT (E-315); the order was changed by the real ostree 2026.4.
+- **Context:** when a version does not start four times, GRUB starts the second entry, and greenboot is to make that the default
+  ([D-112](#d-112)). It runs `bootc rollback` or `rpm-ostree rollback`. bootc refuses if the failed version has local changes, so that version
+  stays first ([KI-192](known-issues.md)). rpm-ostree puts the entry after the running one first: right with two entries, an even older
+  version with three. `record` then took the second entry for the failed one, which can be the wrong one.
+- **Decision:**
+  - After a start in which greenboot logged GRUB's fallback and whose check passed, `tgos-failed-updates record` makes the running version the
+    first entry with `ostree admin set-default`, unless it is that already or a version is loaded (set-default would drop it). It reads the list
+    right before, and tries a second time if an update moved the entries meanwhile.
+  - The version that did not start is the one that greenboot's line names ("expected deployment ..."). Only without a name in that line is it the second entry.
+  - No version is listed while another entry on the PC has the same image: a package or a kernel parameter may be the fault, and
+    the list knows images only.
+  - `back` and the page Updates look for the first entry of another image that is not listed, also behind a second entry of the
+    running image, and say how to go on with the running one of two such entries.
+- **Rejected alternatives and why:**
+  1. Leave it to greenboot and send a patch: greenboot's missing trigger has one (E-334), bootc's refusal is bootc's, and a PC needs it now.
+  2. Do it before the check: a version that fails the check must not become the default.
+  3. Never have three entries: a person's own pin makes them too.
+- **Consequences:**
+  - A choice in the boot menu at the first start after an update becomes the default also on a PC with extra packages, as it did without them
+    (greenboot cannot tell it from a fallback).
+  - The next start after the fallback is the version that works, also if greenboot's own step failed.
+  - UNIT only. SELinux may see `ostree` started from greenboot's service for the first time: **[UNTESTED]**, a VM has to show it.
+- **Evidence:** E-315; `image/files/usr/libexec/tgos/tgos-failed-updates` (`put_first`, `not_started`, `record`, `plan`), `tests/test_failed_updates.py`,
+  [record](../evidence/fixes/keep-version/README.md), cases 12 and 13.
 
 ### D-160
 

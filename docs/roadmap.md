@@ -59,10 +59,12 @@ with its level today:
   the development PC (E-280, PHYSICAL, [record](../evidence/physical/first-start-0.1.8-2026-12-16/README.md)): exit 0, every checked row PASS, the start's check `met` after waiting 0.11 s
   for `plymouthd`, no warning, the event log 52,528 bytes against a LAML of 65,536. Not checked: the dashboard by eye; this PC's
   Windows was not installed from the 0.1.8 ISO.
-- **Suspend and resume on the real PC, with the monitor off** (needs the owner; THEORETICAL until then). The development PC has
-  never been suspended; its kernel's default sleep is `deep` (S3). After the resume the screen must come back, and the AMD card's
-  `power/control` must still read `on`. The rule of [D-055](decisions.md#d-055) is written for the card's runtime power-down; that it
-  also covers the resume path through ATPX is THEORETICAL ([known-issues.md](known-issues.md), KI-80).
+- **Suspend and resume on the real PC, with the monitor off** (needs the owner). The development PC's journal shows five
+  suspends and resumes on 0.1.8 without an amdgpu or drm error (PHYSICAL, E-340, [record](../evidence/physical/journal-starts-0.1.8-2026-12-22.md)).
+  It does not show whether the monitor was off, whether a picture came back, or what the AMD card's `power/control` read
+  afterwards. After a resume with the monitor off the screen must come back, and `power/control` must still read `on`. The
+  rule of [D-055](decisions.md#d-055) is written for the card's runtime power-down; that it also covers the resume path
+  through ATPX is THEORETICAL ([known-issues.md](known-issues.md), KI-80).
 - **Independent review of what the release run changed.** The final reviews ran up to candidate 3
   ([second review](../evidence/fixes/real-pc/final-review-2/README.md)); the lows KI-91, KI-92 and KI-93 are fixed on `dev` (E-212, E-172, E-171).
 - The status part's report keeps six broken links (its prover's F5): the report is kept word for word.
@@ -118,10 +120,11 @@ VM answered the [feasibility note](../research/deployment-pinning.md)'s five que
 `data/reference/deployments.json` with `tools/deployments.py` (E-259, UNIT); the release run's lab scripts record its `read` (E-284,
 UNIT), which ran in two lab VMs (E-231 steps 8b and 9, VIRTUAL). The first start that runs the fs-verity migration waits for it and
 ends `degraded` (E-231 steps 8b and 9); with the fix, E-263, the first start was usable in lab VMs (E-231 step 11, VIRTUAL: logins at 13 to 14 s,
-no `bootc` timeout), but the migration's write-back still delayed one power-profile switch by 18.6 s; bounding it is next. Left:
-listing the first release that way; a lab run of the first release build, then `pins_deployment`; a physical protected start; a lab run of a start that panics
-([D-130](decisions.md#d-130), E-265, UNIT; the stopped start with boot counting and the initrd's restart ran in a lab VM: E-273's lab case,
-VIRTUAL, [KI-151](known-issues.md)); what a choice of 0.1.8 in the boot menu during a count should do (it makes 0.1.8 the default, E-273's
+no `bootc` timeout), but the migration's write-back still delayed one power-profile switch by 18.6 s. Since E-269 the walk syncs its
+filesystem as it goes (UNIT, a btrfs stand-in: peak Dirty about six times lower, remounts about three times faster); a VM run is next. Left:
+listing the first release that way; a lab run of the first release build, then `pins_deployment`; a physical protected start (in lab VMs a stopped start ended in the previous version after four counted starts, E-273's lab case,
+[KI-151](known-issues.md), and a start that panics restarted after 30 s, E-265's, [D-130](decisions.md#d-130), both VIRTUAL); what a protected
+start should do when the system's init is missing (it stops at a shell prompt and does not restart, [KI-152](known-issues.md), VIRTUAL); what a choice of 0.1.8 in the boot menu during a count should do (it makes 0.1.8 the default, E-273's
 lab case, [D-135](decisions.md#d-135)); and the decision to count K-11 ([D-121](decisions.md#d-121)).
 
 ### 7. PCs with an incomplete firmware log
@@ -172,7 +175,6 @@ Decisions and actions only the owner can take. None of them blocks task 1, excep
 | Record a whole match of more titles: Goose Goose Duck, Enlisted (task 5; Fortnite is done, E-122); and run `sudo tgos status` before and after the next one | Needs accounts and a person | [games record](../evidence/physical/games-2026-12-11.md) |
 | Move the spare update-signing key offline, and both private keys off the development PC | A stolen key is a stolen update channel (threat-model R8) | [known-issues.md](known-issues.md#security-residual-risks), KI-13 |
 | How to protect the signing key on GitHub (for example an environment with a required reviewer) | A push to `dev` runs code from the pushed commit with the key | [known-issues.md](known-issues.md#security-residual-risks), KI-14 |
-| Let the monitor sleep once on the development PC, which runs 0.1.8 without the local workaround `amdgpu.runpm=0` since 2026-12-16 (E-148) | The rule ran at the first start of 0.1.8 ("switched off for this boot", E-280, PHYSICAL); that the screen comes back after a sleep with the rule alone is not seen yet, and the workaround would have hidden a fault of the rule | [known-issues.md](known-issues.md), KI-80; [record](../evidence/fixes/real-pc/display-wake/README.md) |
 | Fedora's and Bazzite's names and logos in the image | Must be settled before TGOS is given to other people | [known-issues.md](known-issues.md#open-decisions), KI-16 |
 | Whether to file the reports and fixes for other projects, and from which account | Drafts, not filed: fixes for Mesa and KWin, for which the owner must write the text (their rules forbid text by an AI); a kernel patch for Bluetooth gamepads, which needs a sign-off; a patch for greenboot, which needs a sign-off; comments on Xwayland and drm/amd issues for KI-80 and KI-82; a report to the board maker. Filing needs accounts | [upstream/README.md](upstream/README.md), E-126, E-330 to E-332, E-334 |
 | Whether to send the three kernel patches of task 8, under your name | Only the sender may add the `Signed-off-by` that certifies the patches, and must be able to answer the maintainers' questions; sending puts the name and address on public lists | [upstream/iommu-lockdown-and-measurement.md](upstream/iommu-lockdown-and-measurement.md), E-109 |

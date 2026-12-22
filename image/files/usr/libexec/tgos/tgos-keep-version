@@ -1,0 +1,253 @@
+#!/usr/bin/python3 -I
+"""Keep an older version on this PC when a change of the running one would push it out (KI-181, KI-180, E-314, D-157).
+
+ostree keeps the version that is loaded for the next start, the running one and the pinned ones, and removes every other one when it
+writes the loaded one into the boot menu at the shutdown. After an ordinary update that leaves the version before: it was running. But
+`rpm-ostree install PACKAGE`, a kernel parameter or any other local change loads the RUNNING version once more. After that restart the boot
+menu has two lines of one version, and nothing to go back to when that version causes trouble later. The same is lost when a person went
+back to an older version (`ujust tgos-updates back`) and another update is loaded before the restart.
+
+This runs at every shutdown, right before ostree writes the loaded version (tgos-keep-version.service, ExecStop=). If no other version that
+stays on the PC can be gone back to, it pins the next one in the boot menu (`ostree admin pin`), which ostree then keeps. "Can be gone back
+to": another image than the loaded one, not on the list of versions that updates skip on this PC, and no newer TGOS version than the running
+one: a version that a person left with `ujust tgos-updates hold`, or by starting an older one, is not kept. Of two builds with one number, the
+one that comes later in the boot menu counts as older, unless updates skip the running one. Only one version is kept this way. At the next shutdown with something loaded
+it looks again, and removes its own pin when the running version is enough, as after every ordinary update: ostree then removes the old
+version as always.
+
+A pin that somebody else set is never touched, and counts as kept. `ostree admin pin` changes nothing when this program pinned that version
+already: to keep it for good, remove the pin and set it again (the file ostree writes the pin into is then newer than the note says).
+
+A pin costs space, and ostree, which makes room on /boot for a new kernel by removing an old version early, does not remove a pinned one.
+So no version is kept this way, and an earlier pin of this program goes, when /boot has no room for the loaded version's kernel or the disk
+is short of space: an update that does not fit would be worse than no way back. For the same reason a version that this program pinned is
+removed at a shutdown with nothing loaded when the disk is nearly full: updates may not come any more then, and only an update would remove
+it. Whatever goes wrong here is only written to the journal: the shutdown and the loaded version go on, as without this program.
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+SKIPPED = Path("/var/lib/tgos/failed-updates.json")        # tgos-failed-updates' list
+NOTE = Path("/var/lib/tgos/kept-version.json")             # the pins this program set: "CHECKSUM.SERIAL", as ostree names a deployment
+FORMAT = "tgos-kept-version/1"
+REPO, ROOT, BOOT = "/ostree/repo", Path("/ostree/deploy"), Path("/boot")
+DIGEST = re.compile(r"sha256:[0-9a-f]{64}")
+BOOT_MARGIN = 64 << 20                                     # on /boot, beside the kernel and initramfs that are written next
+DISK = 10 << 30                                            # on the disk, for the next update, beside what ostree leaves free:
+RESERVE = 0.03                                             # it writes no file when less than this part would be free (min-free-space-percent)
+TGOS_VERSION = re.compile(r"-tgos\.(\d+)\.(\d+)\.(\d+)$")   # as tgos-failed-updates reads it
+
+
+def log(prio: int, msg: str) -> None:
+    print(f"<{prio}>{msg}", flush=True)
+
+
+def ostree(*args: str, timeout: int = 20) -> str:
+    return subprocess.run(["ostree", *args], check=True, capture_output=True, text=True, timeout=timeout).stdout
+
+
+def deployments() -> list[dict]:
+    """What `ostree admin status` lists for the running system, in the order of the boot menu, a loaded version first."""
+    deps = [d | {"id": f"{d['checksum']}.{d['serial']}"} for d in json.loads(ostree("admin", "status", "--json"))["deployments"]]
+    here = next((d["stateroot"] for d in deps if d["booted"]), None)
+    return [d for d in deps if d["stateroot"] == here]
+
+
+def image(d: dict) -> str:
+    """The digest of D's image, "" if it has none. With extra packages or other local changes D is a commit of its own on top of the
+    image's, which is its parent. (The version's number is in neither: only the image's commit has the digest.)"""
+    for ref in (d["checksum"], d["checksum"] + "^"):
+        try:
+            commit = ostree("rev-parse", f"--repo={REPO}", ref).strip()
+            found = DIGEST.search(ostree("show", f"--repo={REPO}", "--print-metadata-key=ostree.manifest-digest", commit))
+        except subprocess.CalledProcessError:              # no such key, or no parent
+            continue
+        if found:
+            return found[0]
+    return ""
+
+
+def files_of(d: dict) -> Path:
+    return ROOT / d["stateroot"] / "deploy" / d["id"]
+
+
+def version(d: dict) -> str:
+    """D's version from its own os-release, "" if it cannot be told."""
+    try:
+        found = re.search(r"^OSTREE_VERSION=[\"']?([\w.+-]+)", (files_of(d) / "usr/lib/os-release").read_text(), re.M)
+    except (OSError, ValueError):
+        return ""
+    return found[1] if found else ""
+
+
+def newer(d: dict, than: dict) -> bool:
+    """Whether D is a newer TGOS version. Developer builds of one version cannot be told apart: no."""
+    a, b = (TGOS_VERSION.search(version(x)) for x in (d, than))
+    return bool(a and b) and tuple(map(int, a.groups())) > tuple(map(int, b.groups()))
+
+
+def name(d: dict, digest: str) -> str:
+    return f"{version(d) or 'an unknown version'} ({digest[:19] or 'no image'})"
+
+
+def skipped() -> set[str]:
+    try:
+        return {e["digest"] for e in json.loads(SKIPPED.read_text())["entries"]}
+    except FileNotFoundError:
+        return set()
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        log(4, f"{SKIPPED} cannot be read ({exc}); no version counts as skipped")
+        return set()
+
+
+def written(d: dict) -> int:
+    """When ostree last wrote the file that holds D's pin; 0 if that cannot be told."""
+    try:
+        return os.stat(f"{files_of(d)}.origin").st_mtime_ns
+    except OSError:
+        return 0
+
+
+def noted() -> dict[str, int]:
+    try:
+        doc = json.loads(NOTE.read_text())
+        return {k: v for k, v in doc["kept"].items() if isinstance(v, int)} if doc["format"] == FORMAT else {}
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+        log(4, f"{NOTE} cannot be read ({exc}); a pin that TGOS set before now counts as somebody else's and stays")
+        return {}
+
+
+def note(kept: dict[str, int]) -> None:
+    if not kept:
+        NOTE.unlink(missing_ok=True)
+        return
+    NOTE.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=NOTE.parent, prefix=".kept-version.")
+    with os.fdopen(fd, "w") as f:
+        json.dump({"format": FORMAT, "kept": kept}, f)
+        f.write("\n")
+    os.chmod(tmp, 0o644)
+    os.replace(tmp, NOTE)
+
+
+def kernel(d: dict) -> list[Path]:
+    """D's files that ostree copies to /boot, where versions with the same ones share one copy."""
+    modules = files_of(d) / "usr/lib/modules"
+    return [p for n in ("vmlinuz", "initramfs.img") for p in sorted(modules.glob(f"*/{n}"))]
+
+
+def free(path) -> int:
+    s = os.statvfs(path)
+    return s.f_bavail * s.f_frsize
+
+
+def disk_short(need: int) -> str:
+    """Why the disk is short of space for an update, "" if NEED bytes are free beside what ostree leaves free."""
+    s = os.statvfs("/sysroot")
+    need += int(s.f_blocks * s.f_frsize * RESERVE)
+    have = free("/sysroot")
+    return "" if have >= need else f"the disk has {have >> 30} GiB free, and an update may need {-(-need >> 30)} GiB"
+
+
+def short_of_space(new: dict, others: list[dict]) -> str:
+    """Why no version may be kept, "" if there is room. NEW is written to /boot next, beside those of OTHERS."""
+    if why := disk_short(DISK):
+        return why
+    if os.stat(BOOT).st_dev == os.stat("/sysroot").st_dev:
+        return ""
+    files = kernel(new)
+    if not files:
+        return "the size of the loaded version's kernel cannot be told"
+    if any(len(have) == len(files) and all(map(os.path.samefile, have, files)) for have in map(kernel, others)):
+        return ""                                          # one object of ostree's: the running version with another package, for example
+    need = sum(p.stat().st_size for p in files) + BOOT_MARGIN
+    return "" if free(BOOT) >= need else f"/boot has {free(BOOT) >> 20} MiB free, and {need >> 20} MiB may be needed"
+
+
+def pin(d: dict, on: bool) -> bool:
+    """Set or remove D's pin; whether that is so now. ostree takes a place in its list, not a name, so the list is read before and after."""
+    is_now = lambda: next((x for x in deployments() if x["id"] == d["id"]), None)  # noqa: E731
+    at = is_now()
+    if at is None or at["staged"]:
+        return False
+    if at["pinned"] != on:
+        ostree("admin", "pin", *([] if on else ["--unpin"]), str(at["index"]))
+        at = is_now()
+    return at is not None and at["pinned"] == on
+
+
+def remove(d: dict) -> bool:
+    """Take D, which this program pinned, off the PC; whether that was done. Never the running version or the one that starts next."""
+    if d["booted"] or deployments()[0]["id"] == d["id"] or not pin(d, False):
+        return False
+    at = next(x for x in deployments() if x["id"] == d["id"])
+    ostree("admin", "undeploy", str(at["index"]), timeout=60)
+    return True
+
+
+def main() -> int:
+    deps = deployments()
+    new = next((d for d in deps if d["staged"]), None)
+    running = next((d for d in deps if d["booted"]), None)
+    others = [d for d in deps if not d["staged"]]
+    was, pins = noted(), {d["id"] for d in others if d["pinned"]}
+    noted_ = {k: v for k, v in was.items() if k in pins}
+    if noted_ != was:                                      # a pin that never came, or that a person removed: the next one there is the person's
+        note(noted_)
+    if running is None or (new is not None and new["finalization-locked"]):
+        return 0                                           # nothing is written into the boot menu, so nothing is removed
+    mine = [d for d in others if d["pinned"] and noted_.get(d["id"]) in (0, written(d))]
+    if new is None:
+        why = disk_short(DISK // 2) if mine else ""
+        for d in mine if why else []:
+            said = name(d, image(d))
+            if remove(d):
+                log(5, f"{said}, which TGOS kept to go back to, is removed from this PC to make room: {why}")
+                del noted_[d["id"]]
+                note(noted_)
+        return 0
+    digest = {d["id"]: image(d) for d in deps}
+    skip = skipped()
+    no = {"", digest[new["id"]], *skip}
+    good = lambda d: digest[d["id"]] not in no  # noqa: E731
+    stays = [d for d in others if d["booted"] or (d["pinned"] and d not in mine)]
+    keep = None
+    if not digest[new["id"]]:                              # no container image (a commit from another place): nothing can be compared
+        keep = next(iter(mine), None)
+    elif not any(map(good, stays)):
+        after = others if digest[running["id"]] in skip else others[others.index(running) + 1:]
+        keep = next((d for d in others if d not in stays and good(d) and not newer(d, running) and (d in after or newer(running, d))), None)
+    why = short_of_space(new, others) if keep is not None else ""
+    if why:
+        log(5, f"{name(keep, digest[keep['id']])} is not kept on this PC: {why}")
+        keep = None
+    if keep is not None and keep not in mine:
+        note({d["id"]: 0 for d in (*mine, keep)})          # first the note: a pin without one would stay for good
+        if pin(keep, True):
+            log(5, f"{name(keep, digest[keep['id']])} stays on this PC (pinned), because what is loaded is the running version once "
+                   "more, or the running version is one that updates skip here: there would be no version left to go back to")
+        else:
+            log(4, f"{name(keep, digest[keep['id']])} could not be pinned and leaves this PC with this restart")
+    for d in mine:
+        if d is not keep and pin(d, False) and not why:
+            log(5, f"{name(d, digest[d['id']])} " + ("runs now, and TGOS's pin is removed: ostree keeps the running version" if d["booted"] else
+                                                     "is not needed any more: it leaves this PC with this restart"))
+    ours = {d["id"] for d in (*mine, *([keep] if keep else []))}
+    note({d["id"]: written(d) for d in deployments() if d["pinned"] and d["id"] in ours})
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError) as exc:
+        said = str(getattr(exc, "stderr", "") or "").strip()
+        log(4, f"nothing (more) is changed: {exc}{': ' + said if said else ''}")
+    sys.exit(0)
