@@ -1,0 +1,15 @@
+2 turns A (desktop not protected), 2 turns B (desktop protected).
+
+| Per turn | A | B | p (permutation test, two-sided) |
+|---|---|---|---|
+| longest_still_s | 1.221, 1.226 | 0.036, 0.027 | 0.333 |
+| still_s | 1.221, 1.226 | 0, 0 | 0.333 |
+| still_over_1s | 1, 1 | 0, 0 | 0.333 |
+| pictures_per_s | 32.72, 32.71 | 38.68, 38.94 | 0.333 |
+| pin_failed | 0, 0 | 0, 0 | 1 |
+| commands_refused | 0, 0 | 0, 0 | 1 |
+| commit_failed | 0, 0 | 0, 0 | 1 |
+| kwin_least_mib | 5, 5 | 5, 5 | 1 |
+| load_frames_per_s | 32.37, 47.22 | 33.07, 38.83 | 1 |
+| vram_top_share | 0.9505, 0.9505 | 0.9505, 0.9505 | 1 |
+

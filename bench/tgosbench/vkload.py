@@ -1,7 +1,7 @@
 """Fill the graphics card's memory and keep it in use, as a large game does. Plain Python over libvulkan; nothing to install.
 
 It takes video memory in blocks of 64 MB up to the size it is told, and then submits "frames": each one writes to a part of its blocks, up to three frames ahead of the
-card. On RADV every such block belongs to the program's address space, so each submission locks all of them together, as a game's does (KI-82, E-441).
+card. RADV names all of a program's memory in every submission, and the kernel keeps all of it locked while it takes the submission in, as with a game (KI-82, E-441).
 It ends by itself after --seconds, also when the program that started it is gone, and gives everything back.
 
     python3 -m tgosbench.vkload --mib 16800 --seconds 45 --log OUT.csv
@@ -160,7 +160,7 @@ def run(card: Card, mib: int, seconds: float, touch: int, log: Path, churn: int 
             card.take()
             churned += 1
         card.frame(n, touch)
-        rows.append((time.clock_gettime(time.CLOCK_MONOTONIC), len(card.blocks) * BLOCK >> 20))
+        rows.append((time.monotonic(), len(card.blocks) * BLOCK >> 20))
         n += 1
     card.idle()
     held = len(card.blocks) * BLOCK >> 20

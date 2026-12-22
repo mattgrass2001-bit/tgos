@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 """Whose pictures may be pushed off a full graphics card? The kernel's rules, applied to a tree of video-memory cgroups (E-440).
 
-    python3 -I protection.py            the numbers read on the development PC (settings-2026-12-22.txt), and the same tree with a game that fills the card
+    python3 -I protection.py            the numbers read on the development PC (pc-reading-2026-12-22.txt), and the same tree with a game that fills the card
     python3 -I protection.py --check    the checks of this file against cases worked out by hand
 
 THEORETICAL: the arithmetic is copied by hand from Linux v7.3.6-ogc4 and runs here, not in a kernel. The functions keep the kernel's names:

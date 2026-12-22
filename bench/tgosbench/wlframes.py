@@ -76,6 +76,7 @@ class Window:
         self.shm = self.bind("wl_shm", 1)
         self.wm = self.bind("xdg_wm_base", 1)
         self.presentation = self.bind("wp_presentation", 1)
+        self.roundtrip()                                                     # its clock's number comes now
         self.surface, self.xdg, self.top = self.new(), self.new(), self.new()
         self.send(message(self.compositor, 0, self.surface) + message(self.wm, 2, self.xdg, self.surface) + message(self.xdg, 1, self.top)
                   + message(self.top, 2, "TGOS video memory test") + message(self.top, 3, "org.tgos.vramfull") + message(self.surface, 6))
@@ -172,19 +173,25 @@ class Window:
 
 
 def record(out: Path, seconds: float) -> dict:
+    """Each shown picture is written at once, so whoever started this can see from the file that the picture stands still."""
     w = Window()
-    end, count = time.monotonic() + seconds, 0
-    start = time.clock_gettime(time.CLOCK_MONOTONIC)
-    try:
-        while time.monotonic() < end and not w.closed:
-            if w.ready and w.frame is None and w.free:
-                w.draw(count)
-                count += 1
-            w.pump(min(0.1, end - time.monotonic()))
-    finally:
-        with open(out, "w") as f:
-            f.write(f"# clock={w.clock} start={start:.6f} end={time.clock_gettime(time.CLOCK_MONOTONIC):.6f} drawn={count} dropped={w.dropped} closed={int(w.closed)}\n")
-            f.writelines(f"{t:.6f}\n" for t in w.shown)
+    clock = time.CLOCK_MONOTONIC if w.clock is None else w.clock             # KWin says 1, the monotonic one; Weston may say 4 (the raw one)
+    ahead = time.clock_gettime(clock) - time.monotonic()
+    count = written = 0
+    start = time.monotonic()
+    with open(out, "w", buffering=1) as f:
+        f.write(f"# start={start:.6f}\n")
+        try:
+            while time.monotonic() < start + seconds and not w.closed:
+                if w.ready and w.frame is None and w.free:
+                    w.draw(count)
+                    count += 1
+                w.pump(min(0.1, start + seconds - time.monotonic()))
+                for t in w.shown[written:]:
+                    f.write(f"{t - ahead:.6f}\n")
+                written = len(w.shown)
+        finally:
+            f.write(f"# end={time.monotonic():.6f} drawn={count} dropped={w.dropped} closed={int(w.closed)}\n")
     return {"drawn": count, "shown": len(w.shown), "dropped": w.dropped}
 
 
