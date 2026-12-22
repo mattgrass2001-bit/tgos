@@ -1,0 +1,11 @@
+#!/bin/busybox sh
+/bin/busybox --install -s /bin
+mount -t devtmpfs dev /dev; mount -t proc proc /proc; mount -t sysfs sys /sys
+uname -r
+btvirt -l2 >/tmp/btvirt.log 2>&1 &
+sleep 3
+hidp 02fd
+
+echo "--- dmesg"
+dmesg | grep -iE "too short|hidp|Xbox|input:" | tail -12
+poweroff -f

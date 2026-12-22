@@ -269,6 +269,31 @@ if ! bash "$CTX/image/build/build-initramfs.sh" 2>/var/tmp/tgos-initramfs/dracut
 fi
 cat /var/tmp/tgos-initramfs/programs.txt
 echo "TGOS initramfs (D-115): $(cat "$REPORT_DIR/initramfs-tgos.txt")"
+# E-268: when dracut cannot install one of tgos-pin's files or links, it writes a line to its log and goes on. So the new
+# initramfs is read back: each of the module's files byte for byte, its start links and programs, that no other unit or
+# drop-in changes its units or the base's units it needs, and the crash restart as the initrd's systemd will read it
+# (tgos.policy.initramfs.pin_problems). Nothing in the initramfs is run.
+if ! python3 -I -B - "$(awk '{print $2}' "$REPORT_DIR/initramfs-tgos.txt")" <<'PY'
+import sys
+from pathlib import Path
+sys.path.insert(0, "/usr/lib/tgos/src")
+from tgos.policy import initramfs
+entries, parts = initramfs.read(Path(sys.argv[1]))
+problems = initramfs.pin_problems(entries, Path("/") / initramfs.MODULE)
+print(f"TGOS initramfs: {len(entries)} entries in {len(parts)} parts ({', '.join(parts)}); tgos-pin: {len(initramfs.FILES)}",
+      f"files, {len(initramfs.WANTS)} start links, {len(initramfs.PROGRAMS)} programs, {len(problems)} problems")
+for line in initramfs.manager_settings(entries)[1]:
+    print("TGOS initramfs, systemd reads:", line)
+for p in problems:
+    print("TGOS initramfs:", p, file=sys.stderr)
+sys.exit(1 if problems else 0)
+PY
+then
+  set +x
+  echo "## the TGOS initramfs could not be read, or lacks part of tgos-pin; dracut's errors and warnings:"
+  grep -E 'dracut\[(E|F|W)\]|rror|cannot|No such' /var/tmp/tgos-initramfs/dracut.log | head -n 20 | cut -c1-300
+  exit 1
+fi
 rm -rf /var/tmp/tgos-initramfs
 
 BOOT_AFTER=$(boot_path_digest)
