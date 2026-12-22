@@ -255,6 +255,10 @@ from the TPM to the verdict, not a judgement by a separate machine (§9). TGOS w
 - **Which operating system image ran.** `ostree=` and the verity parameters that select a deployment are not judged, and
   `/usr` and `/etc` are not measured. On `dev`, K-11 reads from PCR 11 which deployment the initrd mounted; it is shown,
   not counted, and no release measures it yet (D-121).
+- **Which kernel modules were loaded after boot.** IMA records each module file in PCR 10; 0.1.8's verifier does not judge
+  those entries. On `dev`, K-12 compares them with the modules the release published (`data/reference/kernel-modules.json`);
+  it is shown, not counted (D-133, E-374, UNIT on VIRTUAL vectors). A module loaded from memory (`init_module`) is recorded
+  only with `ima_policy=critical_data`, which no start sets yet.
 - **The IOMMU's actual state, and kernel build options** (§6, findings 10 and 11).
 - **Runtime enforcement.** A root user who masks a TGOS unit in `/etc` and then changes the attester can report that all
   is well.

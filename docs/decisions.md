@@ -151,7 +151,7 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-130](#d-130) | From the initramfs until greenboot's check has passed, a kernel panic restarts the PC after 30 s instead of leaving it stopped, so GRUB's count of failed starts (D-135) goes on by itself; after a passed check the system's own setting comes back | accepted; UNIT, lab VM VIRTUAL (four panics restarted after 30 s, on `cb3eb86`) | 2026-12-16 |
 | [D-131](#d-131) | `tgos verify-result --require-min-release VERSION` lets a relying party refuse a PC whose kernel and initrd (K-10's match) only releases older than VERSION shipped, a rollback to a known kernel, without waiting for every verifier's list to withdraw them | accepted; UNIT | 2026-12-16 |
 | [D-132](#d-132) | The image build and `tools/bootfiles.py` take a kernel's config file only when it is byte for byte the config the kernel carries inside (`CONFIG_IKCONFIG=y`), so the options D-125 and D-126 judge are that kernel's | accepted; UNIT, and both published 0.1.8 images read (their kernel passes) | 2026-12-22 |
-| [D-133](#d-133) | A verifier report, shown and not counted, names every kernel module that a protected boot read for loading that is not a file of a TGOS release (IMA's list against a reference list per kernel build), with `ima_policy=critical_data` on the protected entry for `init_module()` | proposed; E-373 research, nothing built | 2026-12-22 |
+| [D-133](#d-133) | Check K-12, shown and not counted, names every kernel module that a protected boot read for loading that is not a file of a TGOS release (IMA's list against a reference list per kernel build, `data/reference/kernel-modules.json`); `ima_policy=critical_data` on the protected entry for `init_module()` | parts 1-2 built (E-374, UNIT; `warn` on the recorded 0.1.8 boot, VIRTUAL); part 3 proposed | 2026-12-22 |
 | [D-135](#d-135) | TGOS counts the next starts of the running version at every shutdown with nothing loaded, so that GRUB starts the previous version after four starts that stop before greenboot's check (a Protected Gaming Mode start that cannot check its files) | accepted; UNIT; a VM run pending | 2026-12-16 |
 | [D-145](#d-145) | On mains power TGOS keeps the PC's analog sound chip awake with a script that Bazzite's TuneD profiles include; no profile name of TGOS's own is saved in `/etc`, and HDMI chips are left out | accepted; UNIT, and the base's own TuneD on made-up chips | 2026-12-22 |
 | [D-146](#d-146) | A PlayStation controller's sound devices get a lower priority than every other one; they are not hidden or switched off | accepted; UNIT, and the base's own WirePlumber with made-up devices | 2026-12-22 |
@@ -4495,43 +4495,63 @@ Open decisions that only the project's owner can take are not recorded here unti
 
 ### D-133
 
-**A verifier report names every kernel module that a protected boot read for loading that is not one of a TGOS release's own (2026-12-22)**
+**A verifier check names every kernel module that a protected boot read for loading that is not one of a TGOS release's own (2026-12-22)**
 
-- **Status:** proposed. The feasibility note is E-373 ([research](../research/ima-module-attestation.md)); nothing is built
-  yet. On the four recorded TGOS boots (VIRTUAL lab VMs) the IMA list held only module reads, and each one matched a
-  module file of the published image with the same kernel, and none of the other kernel's (UNIT,
-  [record](../evidence/ima-modules/README.md)).
+- **Status:** parts 1 and 2 accepted and built as check K-12 (E-374, UNIT): the list `data/reference/kernel-modules.json`
+  (7.3.6, read from both published 0.1.8 images) and the check, shown and not counted. Part 3 (`ima_policy=critical_data`
+  on the protected entry) is still proposed. On the recorded 0.1.8 protected boot (VIRTUAL lab VM) K-12 says `warn`: all
+  102 module entries are listed, and that start did not record modules loaded from memory. Not run on a PC. The
+  feasibility note is E-373 ([research](../research/ima-module-attestation.md)): on the four recorded TGOS boots the IMA
+  list held only module reads, and each one matched a module file of the published image with the same kernel, and none
+  of the other kernel's (UNIT, [record](../evidence/ima-modules/README.md)).
 - **Context:** EAC-1 asks that every loaded module be signed by a trusted key. K-2 shows the signature policy, and the
-  MOK list is shown, but no check says which modules ran: a module signed by an enrolled key, or an older module of the
+  MOK list is shown, but no check said which modules ran: a module signed by an enrolled key, or an older module of the
   same key with a known flaw, passes the policy (TGOS-IMA-1, WIN-17; rank 4 of the
   [trust-gap list](anti-cheat-trust-gap.md)). Under Secure Boot the kernel's IMA architecture policy already records
   every module file read for loading in PCR 10 (path and SHA-256 of the file as read), and the verifier binds that list
-  to the quote, but reads only its first entry, `boot_aggregate` ([D-007](#d-007)).
-- **Decision (proposed):**
+  to the quote, but read only its first entry, `boot_aggregate` ([D-007](#d-007)).
+- **Decision:**
   1. A reference list per kernel build: the SHA-256 of every module file of each published TGOS image with that kernel,
-     and for compressed files also of the unpacked module (what an `init_module()` buffer carries). A tool makes it from
-     the registry, as `tools/bootfiles.py` makes the boot-file list; it lives in `data/reference/`, never in what the
-     judged system reports.
-  2. A verifier report, shown and not counted (as K-11, [D-121](#d-121)), judges the TPM-bound part of the IMA list on a
-     protected boot: each entry after `boot_aggregate` whose digest is not in the list is named with its path. It passes
-     only when every module read and every `init_module()` buffer is in the list, the measured command line carries
-     `ima_policy=critical_data` and no other `ima_policy` word that the verifier has not read, and no IMA policy was
-     loaded (`ima_policy_loaded`).
-  3. The protected entry gains `ima_policy=critical_data`, so `init_module()` buffers are recorded too. An image change
-     (release thread), which changes the measured command line; its own record when it is made.
+     and for compressed files also of the unpacked module (what an `init_module()` buffer carries). `tools/kernelmodules.py`
+     makes it from a registry image (streamed, every layer checked against its digest) or a mounted build, as
+     `tools/bootfiles.py` makes the boot-file list. The images and releases of one kernel share one list: a start of
+     `tgos` passes with a module only `tgos-nvidia` holds. A withdrawal in any list wins.
+  2. Check K-12, shown and not counted (as K-11, [D-121](#d-121)), judges the TPM-bound part of the IMA list on a
+     protected boot whose kernel K-10 matched, and only with an intact `boot_aggregate` seal. Each entry is judged by its
+     template and digest, never by its name: a file entry must be a listed module file, an `init_module` buffer must
+     hold the digest of a listed module as the kernel received it. `fail` when an unlisted entry comes before anything
+     that leaves the result open, when entry 1 names another kernel, or when the kernel's list is withdrawn. `unknown`
+     when the measured command line carries an IMA word other than `ima_policy=critical_data` (`ima_policy`, `ima_tcb`
+     and every word it starts, `ima_template`, `ima_template_fmt`, `ima_hash`, `ima`), after a loaded policy
+     (`ima_policy_loaded`), a violation, an entry in another PCR or a digest that is not SHA-256: from there on a file
+     entry need not be a module (review RK12-1). `pass` only when every entry is listed and entry 1 is the kernel's own
+     `kernel_version` record, which ima_init writes only with a critical-data rule; otherwise `warn`. A result names at
+     most 20 entries, each by its file name only (RK12-2, RK12-7).
+  3. (Proposed) The protected entry gains `ima_policy=critical_data`, so `init_module()` buffers are recorded too, and
+     K-12 can say `pass`. An image change (release thread), which changes the measured command line; its own record when
+     it is made.
 - **Why:** the list already exists on every TGOS protected boot, and a digest names the module's exact bytes, which a
-  signature does not. Being shown first keeps a missed case from turning a good PC's verdict into `not_met`.
+  signature does not. Being shown first keeps a missed case from turning a good PC's verdict into `not_met`. Root on the
+  PC can extend PCR 10 after the kernel's entries, never remove or reorder them: what root appends can turn `fail` into
+  `unknown`, never into `pass` or `warn`.
 - **Rejected alternatives:**
   1. Blocking `init_module()` instead of measuring it: LoadPin would, but the kernel is built without it; IPE could, but
      its policy must be signed by a key in the secondary or platform keyring, which TGOS does not hold.
   2. The `ima-modsig` template with a signature check: it proves who signed a module, not which module, and it changes
      the template the seal reads.
-  3. A module list inside the image: the system being judged cannot vouch for itself.
-- **Consequences:** a new kernel in the base needs a new list (about 340 KB of digests for 0.1.8's two images), made
-  before the release build like the boot-file entries. What the report cannot see: modules loaded before IMA starts (a
-  `request_module()` between the initramfs unpacking and IMA's late start; whether TGOS's kernel does that is not known
-  **[UNTESTED]**), loads after the quote, and whether an entry was loaded or refused.
-- **Evidence:** E-373, [research](../research/ima-module-attestation.md), [record](../evidence/ima-modules/README.md).
+  3. A module list inside the image as the only list: the system being judged cannot vouch for itself. The list does
+     travel in the image, as every list in `data/reference/` does, for `tgos status`; a verifier uses its own copy.
+  4. Reading the measured command line for `ima_policy=critical_data` as the sign that `init_module()` is recorded: entry
+     1 shows the rule the kernel actually used; the command line is still read for words that change the policy.
+- **Consequences:** a new kernel in the base needs a new list (602 KB with paths for 0.1.8's two images), made before the
+  release build like the boot-file entries ([build-and-test.md](build-and-test.md#publishing-a-version)). Without one,
+  K-12 says `unknown`. What K-12 cannot see: modules loaded before IMA starts (a `request_module()` between the
+  initramfs unpacking and IMA's late start; whether TGOS's kernel does that is not known **[UNTESTED]**), loads after
+  the quote, whether an entry was loaded or refused, and loads after a signed IMA policy replaced the kernel's rules
+  without recording itself. Whether TGOS's own initramfs (D-115) keeps module files byte for byte is not shown: the
+  recorded boots used the base's initramfs **[UNTESTED]**; lab case G, queued with the release thread, will show it.
+- **Evidence:** E-373, E-374, [research](../research/ima-module-attestation.md), [record](../evidence/ima-modules/README.md),
+  [E-374 record](../evidence/ima-modules/e374/README.md).
 
 ### D-145
 
