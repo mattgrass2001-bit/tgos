@@ -1,0 +1,7 @@
+[dashboard] running: /usr/libexec/tgos/tgos-failed-updates status --json
+[dashboard] exit 0: /usr/libexec/tgos/tgos-failed-updates status --json
+{"pages": {"updates": {"window": true, "full": true, "full_size": [1280, 747]}}, "size": [1280, 720], "gtk": "4.24.2", "adw": "1.10.0", "renderer": "CairoRenderer", "display": "GdkWaylandDisplay"}
+Gdk-Message: 09:29:55.017: Lost connection to Wayland compositor.
+A connection to the bus can't be made
+/var/home/tgos/shots/updates-window.png
+/var/home/tgos/shots/updates-full.png

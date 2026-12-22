@@ -1,0 +1,11 @@
+before: sha256:7dc7df0037ab522caa04336a7cc4d683fbc7023d865b379a405d226266fe71c5
+layers already present: 257; layers needed: 1 (265.6 MB)
+Deploying...done (10 seconds)
+Pruned images: 1 (layers: 258, objsize: 3.4 GB)
+Queued for next boot: ostree-image-signed:docker://registry.tgos.lab:5000/tgos:devc0e5c10
+  Version: 45.20261207-tgos.0.1.9
+  Digest: sha256:10713deadc01dd6a1b7223a0e1261cc483f29c99c0bd8dcb0183f6577c8f32d8
+Total new layers: 258   Size: 4.7 GB
+Removed layers:   1     Size: 265.6 MB
+Added layers:     1     Size: 265.6 MB
+staged: sha256:10713deadc01dd6a1b7223a0e1261cc483f29c99c0bd8dcb0183f6577c8f32d8

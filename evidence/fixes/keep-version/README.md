@@ -43,14 +43,15 @@ two (which of two builds with one number is kept when updates skip the running o
 
 - A real shutdown. The unit has the same ordering as `tgos-count-next-starts.service` (a test compares them), which ran at this point of the
   shutdown in a lab VM ([E-273](../count-next-starts/README.md)), and `systemd-analyze verify` (systemd 255) finds nothing wrong with it.
-- Whether SELinux lets `ostree admin set-default` run from greenboot's service. If not, the journal says "could not be made the boot menu's first
-  entry", and the PC is where it was before this change.
+- On a PC: whether SELinux lets `ostree admin set-default` run from greenboot's service. If not, the journal says "could not be made the boot
+  menu's first entry", and the PC is where it was before this change. In a lab VM it ran under Enforcing without a recorded denial
+  ([vm/run-selinux/](vm/run-selinux/README.md), VIRTUAL).
 - A real GRUB fallback with three entries, and the third line in GRUB's menu.
 - A small `/boot` with three different kernels. The program's own check was tested with stand-ins for the sizes, and in case 8 with the real ostree.
 
 ## The case for a VM
 
-Run in a lab VM on 2026-12-22 (VIRTUAL): [vm/](vm/README.md). Steps 1 and 2 passed; step 3 passed except its SELinux part, which was not shown.
+Run in a lab VM on 2026-12-22 (VIRTUAL): [vm/](vm/README.md). Steps 1 and 2 passed; step 3 passed, and its SELinux part passed in a second run of the step ([vm/run-selinux/](vm/run-selinux/README.md)).
 
 1. TGOS's image with one older version. `sudo rpm-ostree install PACKAGE`, restart: `sudo ostree admin status` lists three entries, the third one
    is the older version and pinned, and `/var/lib/tgos/kept-version.json` names it.

@@ -1,0 +1,11 @@
+[lab 07:32:27] syncing build context to /srv/tgos-lab/build/ctx
+2026/12/22 07:32:27 INFO Not using native diff for overlay, this may cause degraded performance for building images: kernel has CONFIG_OVERLAY_FS_REDIRECT_DIR enabled
+[lab 07:32:29] building localhost/tgos:pin-c0e5c10-lab019 (45.20261207-tgos.0.1.9, build id dev-20261222, SOURCE_DATE_EPOCH=1796618635); log: /srv/tgos-lab/build/logs/image-build-20261222T073229Z.log
+[lab 07:33:36] WARNING: boot payload paths differ from the base: C /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64
+C /usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/initramfs.img
+# boot-path reference check (2026-12-22T07:33:37Z): Authenticode of the image's EFI payload vs data/reference
+OK      f29ae65741d350a1d73be8230dbfda62c6c63bcb00992f9b36931340ab5448be  efi/grub2/1:2.12-83.fc45/EFI/fedora/grubx64.efi  (grub-allowlist.json)
+OK      9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f  efi/shim/16.1-7/EFI/fedora/shimx64.efi  (shim-allowlist.json)
+missing: 0
+[lab 07:33:37] built localhost/tgos:pin-c0e5c10-lab019 id=ab99dc8d07812e2326d50e48e0277a3044f4b868acbabc3f1c2721d3eac4aef9 digest=sha256:0d642f7a2524e9d8490c405fa7f02c057daa7cf7917ec8f0166aa822d12d73ff in 58s; evidence in /srv/tgos-lab/work/dev-c0e5c10-evidence/caseD/build
+localhost/tgos:pin-c0e5c10-lab019 ab99dc8d07812e2326d50e48e0277a3044f4b868acbabc3f1c2721d3eac4aef9 sha256:0d642f7a2524e9d8490c405fa7f02c057daa7cf7917ec8f0166aa822d12d73ff
