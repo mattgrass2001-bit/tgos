@@ -6172,14 +6172,13 @@ does (2026-12-22)**
   - SB-5's advice names the version that carries this decision; older TGOS versions and other systems keep bootupd's refusal.
   - It does not settle KI-211 (a GRUB that a later SBAT level revokes): bootupd's check does not look at that either.
   - bootupd's own static GRUB config migration (`bootupctl migrate-static-grub-config`, which the base's
-    `migrate-static-grub-config.conf` runs in the same unit after the update) has never run on such a PC: the update before
-    it failed at every start. With this decision it runs at the first start of the version that carries it. On an install
-    still on the config that `grub2-mkconfig` wrote, that turns on bootupd's static GRUB config for the first time, which
-    changes what GRUB runs and measures: K-10's PCR 8 lines, the count of starts (D-176) and the lines of KI-250. Every lab
-    VM had the certificate, so all K-10 evidence so far comes after that migration. The lab case
-    `a-firmware-without-the-2023-certificate` on a build with this decision must show it **[UNTESTED]**: the image's newer GRUB on the
-    EFI partition, the migration's journal and `ostree config get sysroot.bootloader`, then K-10 and the count at the next
-    protected start. The release thread makes that case a gate before the 0.1.9 tag.
+    `migrate-static-grub-config.conf` runs in the same unit after the update) had never run on such a PC, since the update before
+    it failed at every start. With this decision it runs at the first start of the version that carries it. In a VM whose db lacks
+    the certificate it finds TGOS's own installation on the fixed menu already and changes nothing; the image's GRUB is on the
+    EFI partition, and the next protected start passes K-10 (E-419, VIRTUAL, [output](../evidence/edge-cases-1.0/vm/a-firmware-without-the-2023-certificate.txt)).
+    On an install still on the menu that `grub2-mkconfig` wrote, bootupd's update itself stops, with or without this decision
+    ([KI-233](known-issues.md)): GRUB stays old there and the menu is not moved, while starts, the count (D-176) and K-10 stay as
+    they are (E-420, VIRTUAL, [output](../evidence/edge-cases-1.0/vm/an-old-boot-menu-and-the-2011-certificates.txt)).
 - **Evidence:** E-472, [record](../evidence/boot-loaders/e472/README.md), `tests/test_boot_loader_update.py`; review RB472-1 to
   RB472-10 in the record.
 
