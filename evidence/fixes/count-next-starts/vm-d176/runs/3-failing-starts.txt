@@ -1,0 +1,82 @@
+######## journalctl -b -5
+[   28.748608] tgos greenboot[2566]:  INFO  greenboot::handler > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:devc49ddf4","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:612163aefddb1d9b9863002dbfb115fc0cf5f021add213791a182d47c1582f00","timestamp":"2026-12-15T00:00:00Z","version":"45.20261207-tgos.0.1.8"})
+[   28.923250] tgos greenboot[2566]:  INFO  greenboot::greenboot > Skipping disabled script: 01_repository_dns_check.sh
+[   28.923250] tgos greenboot[2566]:  INFO  greenboot::greenboot > running required check /usr/lib/greenboot/check/required.d/02_watchdog.sh
+[   28.943513] tgos greenboot[2566]:  INFO  greenboot::greenboot > required script /usr/lib/greenboot/check/required.d/02_watchdog.sh success!
+[   28.943513] tgos greenboot[2566]:  INFO  greenboot::greenboot > Device:        /dev/watchdog0
+[   28.943592] tgos greenboot[2566]:  INFO  greenboot::greenboot > Skipping disabled script: 01_update_platforms_check.sh
+[   28.943592] tgos greenboot[2566]:  INFO  greenboot            > greenboot health-check passed.
+[   28.943608] tgos greenboot[2566]:  INFO  greenboot::greenboot > running green check /usr/lib/greenboot/green.d/50-tgos-failed-updates
+[   29.317834] tgos greenboot[2566]:  INFO  greenboot::greenboot > green script /usr/lib/greenboot/green.d/50-tgos-failed-updates success!
+[   29.317974] tgos greenboot[2566]:  INFO  greenboot            > Initial /boot mount state: rw
+[   29.317974] tgos greenboot[2566]:  INFO  greenboot            > /boot is already rw; no remount needed
+[   29.404382] tgos greenboot[2566]:  INFO  greenboot::grub      > Set grubenv: boot_success=1
+[   29.612437] tgos greenboot[2566]:  INFO  greenboot::grub      > Clear grubenv: boot_counter
+[   29.710400] tgos greenboot[2566]:  INFO  greenboot            > Initial /boot mount state: rw
+[   29.710400] tgos greenboot[2566]:  INFO  greenboot            > /boot is already rw; no remount needed
+[   29.817464] tgos greenboot[2566]:  INFO  greenboot::grub      > Clear grubenv: greenboot_next_deployment_id
+######## journalctl -b -4
+[   10.611635] tgos greenboot[2574]:  INFO  greenboot::handler > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:devc49ddf4","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:612163aefddb1d9b9863002dbfb115fc0cf5f021add213791a182d47c1582f00","timestamp":"2026-12-15T00:00:00Z","version":"45.20261207-tgos.0.1.8"})
+[   10.756729] tgos greenboot[2574]:  INFO  greenboot::greenboot > Skipping disabled script: 01_repository_dns_check.sh
+[   10.756777] tgos greenboot[2574]:  INFO  greenboot::greenboot > running required check /usr/lib/greenboot/check/required.d/02_watchdog.sh
+[   10.776603] tgos greenboot[2574]:  INFO  greenboot::greenboot > required script /usr/lib/greenboot/check/required.d/02_watchdog.sh success!
+[   10.776603] tgos greenboot[2574]:  INFO  greenboot::greenboot > Device:        /dev/watchdog0
+[   10.776692] tgos greenboot[2574]:  INFO  greenboot::greenboot > running required check /etc/greenboot/check/required.d/99-lab-fail.sh
+[   10.777303] tgos greenboot[2574]:  ERROR greenboot::greenboot > required script error:
+[   10.777303] tgos greenboot[2574]:  ERROR greenboot::greenboot > required script /etc/greenboot/check/required.d/99-lab-fail.sh failed!
+[   10.777303] tgos greenboot[2574]:  ERROR greenboot            > Greenboot error: required health-check failed, skipping remaining scripts
+[   10.777406] tgos greenboot[2574]:  INFO  greenboot            > Initial /boot mount state: rw
+[   10.777406] tgos greenboot[2574]:  INFO  greenboot            > /boot is already rw; no remount needed
+[   10.948882] tgos greenboot[2574]:  INFO  greenboot::grub      > Set grubenv: boot_success=0
+[   11.082140] tgos greenboot[2574]:  INFO  greenboot            > Boot counter is 3, rebooting to try again
+[   11.181574] tgos greenboot[2574]:  INFO  greenboot::handler   > restarting the system
+[   12.452093] tgos tgos-failed-updates[2893]: greenboot's check has not passed in this start (no note of `record` for it): the next starts are not counted (D-135)
+######## journalctl -b -3
+[    9.732599] tgos greenboot[2606]:  INFO  greenboot::handler > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:devc49ddf4","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:612163aefddb1d9b9863002dbfb115fc0cf5f021add213791a182d47c1582f00","timestamp":"2026-12-15T00:00:00Z","version":"45.20261207-tgos.0.1.8"})
+[    9.898765] tgos greenboot[2606]:  INFO  greenboot::greenboot > Skipping disabled script: 01_repository_dns_check.sh
+[    9.898765] tgos greenboot[2606]:  INFO  greenboot::greenboot > running required check /usr/lib/greenboot/check/required.d/02_watchdog.sh
+[    9.921688] tgos greenboot[2606]:  INFO  greenboot::greenboot > required script /usr/lib/greenboot/check/required.d/02_watchdog.sh success!
+[    9.921688] tgos greenboot[2606]:  INFO  greenboot::greenboot > Device:        /dev/watchdog0
+[    9.921688] tgos greenboot[2606]:  INFO  greenboot::greenboot > running required check /etc/greenboot/check/required.d/99-lab-fail.sh
+[    9.922360] tgos greenboot[2606]:  ERROR greenboot::greenboot > required script error:
+[    9.922360] tgos greenboot[2606]:  ERROR greenboot::greenboot > required script /etc/greenboot/check/required.d/99-lab-fail.sh failed!
+[    9.922360] tgos greenboot[2606]:  ERROR greenboot            > Greenboot error: required health-check failed, skipping remaining scripts
+[    9.922360] tgos greenboot[2606]:  INFO  greenboot            > Initial /boot mount state: rw
+[    9.922360] tgos greenboot[2606]:  INFO  greenboot            > /boot is already rw; no remount needed
+[   10.097958] tgos greenboot[2606]:  INFO  greenboot::grub      > Set grubenv: boot_success=0
+[   10.210911] tgos greenboot[2606]:  INFO  greenboot            > Boot counter is 2, rebooting to try again
+[   10.377458] tgos greenboot[2606]:  INFO  greenboot::handler   > restarting the system
+[   11.570917] tgos tgos-failed-updates[2894]: greenboot's check has not passed in this start (no note of `record` for it): the next starts are not counted (D-135)
+######## journalctl -b -2
+[    9.878541] tgos greenboot[2600]:  INFO  greenboot::handler > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:devc49ddf4","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:612163aefddb1d9b9863002dbfb115fc0cf5f021add213791a182d47c1582f00","timestamp":"2026-12-15T00:00:00Z","version":"45.20261207-tgos.0.1.8"})
+[   10.016977] tgos greenboot[2600]:  INFO  greenboot::greenboot > Skipping disabled script: 01_repository_dns_check.sh
+[   10.016977] tgos greenboot[2600]:  INFO  greenboot::greenboot > running required check /usr/lib/greenboot/check/required.d/02_watchdog.sh
+[   10.037539] tgos greenboot[2600]:  INFO  greenboot::greenboot > required script /usr/lib/greenboot/check/required.d/02_watchdog.sh success!
+[   10.037539] tgos greenboot[2600]:  INFO  greenboot::greenboot > Device:        /dev/watchdog0
+[   10.037630] tgos greenboot[2600]:  INFO  greenboot::greenboot > running required check /etc/greenboot/check/required.d/99-lab-fail.sh
+[   10.038091] tgos greenboot[2600]:  ERROR greenboot::greenboot > required script error:
+[   10.038091] tgos greenboot[2600]:  ERROR greenboot::greenboot > required script /etc/greenboot/check/required.d/99-lab-fail.sh failed!
+[   10.038091] tgos greenboot[2600]:  ERROR greenboot            > Greenboot error: required health-check failed, skipping remaining scripts
+[   10.038201] tgos greenboot[2600]:  INFO  greenboot            > Initial /boot mount state: rw
+[   10.038201] tgos greenboot[2600]:  INFO  greenboot            > /boot is already rw; no remount needed
+[   10.158669] tgos greenboot[2600]:  INFO  greenboot::grub      > Set grubenv: boot_success=0
+[   10.257444] tgos greenboot[2600]:  INFO  greenboot            > Boot counter is 1, rebooting to try again
+[   10.368519] tgos greenboot[2600]:  INFO  greenboot::handler   > restarting the system
+[   11.680658] tgos tgos-failed-updates[2898]: greenboot's check has not passed in this start (no note of `record` for it): the next starts are not counted (D-135)
+######## journalctl -b -1
+[    9.046481] tgos greenboot[2598]:  INFO  greenboot::handler > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:devc49ddf4","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:612163aefddb1d9b9863002dbfb115fc0cf5f021add213791a182d47c1582f00","timestamp":"2026-12-15T00:00:00Z","version":"45.20261207-tgos.0.1.8"})
+[    9.183290] tgos greenboot[2598]:  INFO  greenboot::greenboot > Skipping disabled script: 01_repository_dns_check.sh
+[    9.183290] tgos greenboot[2598]:  INFO  greenboot::greenboot > running required check /usr/lib/greenboot/check/required.d/02_watchdog.sh
+[    9.203536] tgos greenboot[2598]:  INFO  greenboot::greenboot > required script /usr/lib/greenboot/check/required.d/02_watchdog.sh success!
+[    9.203536] tgos greenboot[2598]:  INFO  greenboot::greenboot > Device:        /dev/watchdog0
+[    9.203619] tgos greenboot[2598]:  INFO  greenboot::greenboot > running required check /etc/greenboot/check/required.d/99-lab-fail.sh
+[    9.204105] tgos greenboot[2598]:  ERROR greenboot::greenboot > required script error:
+[    9.204105] tgos greenboot[2598]:  ERROR greenboot::greenboot > required script /etc/greenboot/check/required.d/99-lab-fail.sh failed!
+[    9.204105] tgos greenboot[2598]:  ERROR greenboot            > Greenboot error: required health-check failed, skipping remaining scripts
+[    9.204217] tgos greenboot[2598]:  INFO  greenboot            > Initial /boot mount state: rw
+[    9.204217] tgos greenboot[2598]:  INFO  greenboot            > /boot is already rw; no remount needed
+[    9.378042] tgos greenboot[2598]:  INFO  greenboot::grub      > Set grubenv: boot_success=0
+[    9.694648] tgos greenboot[2598]:  INFO  greenboot            > Boot counter exhausted and next-deployment-id is set - initiating rollback
+[    9.778708] tgos greenboot[2598]:  INFO  greenboot::handler   > Greenboot will now attempt to rollback to a previous deployment.
+[    9.807990] tgos greenboot[2598]:  INFO  greenboot::handler   > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:devc49ddf4","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:612163aefddb1d9b9863002dbfb115fc0cf5f021add213791a182d47c1582f00","timestamp":"2026-12-15T00:00:00Z","version":"45.20261207-tgos.0.1.8"})
+[    9.807990] tgos greenboot[2598]:  INFO  greenboot::handler   > Deployment manager 'bootc' detected, attempting rollback.
