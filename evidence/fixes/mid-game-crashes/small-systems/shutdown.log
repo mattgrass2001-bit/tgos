@@ -1,0 +1,211 @@
+[=3h[=3h[    0.954598] virt/tdx: TDX not supported by the host platform
+[    7.146348] systemd[1]: Failed to initialize kmod context: Operation not supported
+[!ptgos-crash-report: automatic restart after a crash of this start: no: the crash of an earlier start could not be read
+tgos-crash-report: automatic restart after a crash of this start: yes
+tgos-panic-restart-end: the health check passed; kernel.panic is '0' again (the system's own setting)
+tgos-panic-restart-end: a kernel panic is kept in the firmware (242008 bytes free) and restarts the PC after 10 s
+LAB 18.69  start 1: tgos-crash-report active success 0 
+LAB 19.16  start 1: systemd-pstore inactive success 0 
+LAB 19.73  start 1: tgos-panic-restart-end active success 0 
+LAB 20.15  start 1: allow='yes' kernel.panic=10 store=efi_pstore kmsg_bytes=4096 room=242008*1
+LAB 20.30    /run/tgos-crash:
+LAB 20.35    total 8
+LAB 20.40    drwxr-xr-x 2 root root  80 Dec 22 22:28 .
+LAB 20.44    drwxr-xr-x 7 root root 140 Dec 22 22:28 ..
+LAB 20.48    -rw-r--r-- 1 root root   4 Dec 22 22:28 allow
+LAB 20.54    -rw-r--r-- 1 root root   3 Dec 22 22:28 restart
+LAB 20.59    
+LAB 20.63    /var/lib/tgos:
+LAB 20.67    total 0
+LAB 20.71    drwxr-xr-x 1 root root 26 Dec 22 22:28 .
+LAB 20.75    drwxr-xr-x 1 root root  8 Dec 22 22:28 ..
+LAB 20.79    drwxr-xr-x 1 root root 34 Dec 22 22:28 crash
+LAB 20.83    drwxr-xr-x 1 root root  0 Dec 22 22:28 problems
+LAB 20.87    
+LAB 20.92    /var/lib/tgos/crash:
+LAB 20.96    total 8
+LAB 21.00    drwxr-xr-x 1 root root  34 Dec 22 22:28 .
+LAB 21.05    drwxr-xr-x 1 root root  26 Dec 22 22:28 ..
+LAB 21.09    -rw------- 1 root root  37 Dec 22 22:28 armed
+LAB 21.13    -rw------- 1 root root 178 Dec 22 22:28 session.json
+LAB 21.17    
+LAB 21.21    /var/lib/tgos/problems:
+LAB 21.25    total 0
+LAB 21.30    drwxr-xr-x 1 root root  0 Dec 22 22:28 .
+LAB 21.34    drwxr-xr-x 1 root root 26 Dec 22 22:28 ..
+{"boot_id": "33024855-0c83-4c0c-a660-fb377372515a", "version": "0.1.99", "kernel": "7.3.6-ogc4.1.fc45.x86_64", "started": "2026-12-22T22:28:44Z", "state": "open", "open_ends": 0}
+Failed to connect to system scope bus via local transport: No such file or directory
+Failed to connect to system scope bus via local transport: No such file or directory
+tgos-panic-restart-end: the shutdown has begun: a kernel panic does not restart the PC any more
+LAB 30.95  start 1: shutdown, kernel.panic=0 store=efi_pstore
+LAB 31.03  start 1: panic
+[   31.088637] sysrq: Trigger a crash
+[   31.089076] Kernel panic - not syncing: sysrq triggered crash
+[   31.089895] CPU: 0 UID: 0 PID: 269 Comm: lab Not tainted 7.3.6-ogc4.1.fc45.x86_64 #1 PREEMPT(lazy) 
+[   31.090157] Hardware name: QEMU Standard PC (Q35 + ICH9, 2009), BIOS 2024.02-2ubuntu0.10 09/23/2026
+[   31.090597] Call Trace:
+[   31.090761]  <TASK>
+[   31.090939]  dump_stack_lvl+0x5d/0x80
+[   31.091409]  vpanic+0x164/0x370
+[   31.091482]  panic+0x6b/0x70
+[   31.091544]  sysrq_handle_crash+0x1a/0x20
+[   31.091617]  __handle_sysrq.cold+0xba/0x1b9
+[   31.091692]  write_sysrq_trigger+0x7b/0xe0
+[   31.091763]  proc_reg_write+0x5a/0xb0
+[   31.091831]  vfs_write+0xe6/0x570
+[   31.091892]  ? dput.part.0+0x27/0x1a0
+[   31.091964]  ksys_write+0x7b/0x110
+[   31.092021]  do_syscall_64+0xc2/0x4a0
+[   31.092083]  ? set_close_on_exec+0x33/0x70
+[   31.092177]  ? filp_flush+0x58/0x80
+[   31.092270]  ? __x64_sys_close+0x47/0xa0
+[   31.092337]  ? do_syscall_64+0xff/0x4a0
+[   31.092399]  ? __x64_sys_fcntl+0xb0/0x120
+[   31.092459]  ? __x64_sys_close+0x47/0xa0
+[   31.092523]  ? do_syscall_64+0xff/0x4a0
+[   31.092586]  ? do_syscall_64+0x37/0x4a0
+[   31.092642]  ? __irq_exit_rcu+0x4c/0x110
+[   31.092725]  entry_SYSCALL_64_after_hwframe+0x76/0x7e
+[   31.092933] RIP: 0033:0x7fb0adfd9078
+[   31.093463] Code: 86 dd 08 00 64 89 10 48 c7 c2 ff ff ff ff c9 48 89 d0 c3 0f 1f 80 00 00 00 00 45 31 c9 45 31 c0 45 31 d2 b8 01 00 00 00 0f 05 <48> 89 c2 48 3d 00 f0 ff ff 77 0d c9 48 89 d0 c3 0f 1f 84 00 00 00
+[   31.093792] RSP: 002b:00007ffe4420ade0 EFLAGS: 00000246 ORIG_RAX: 0000000000000001
+[   31.093950] RAX: ffffffffffffffda RBX: 00007fb0ae068580 RCX: 00007fb0adfd9078
+[   31.094036] RDX: 0000000000000002 RSI: 000055decd49ee80 RDI: 0000000000000001
+[   31.094122] RBP: 00007ffe4420adf0 R08: 0000000000000000 R09: 0000000000000000
+[   31.094214] R10: 0000000000000000 R11: 0000000000000246 R12: 0000000000000002
+[   31.094341] R13: 0000000000000002 R14: 000055decd49ee80 R15: 0000000000000000
+[   31.094508]  </TASK>
+[   31.095288] Kernel Offset: 0x2d000000 from 0xffffffff81000000 (relocation range: 0xffffffff80000000-0xffffffffbfffffff)
+[   31.358479] ---[ end Kernel panic - not syncing: sysrq triggered crash ]---
+LAB still not off after 400 s
+[=3h[=3h[    1.258288] virt/tdx: TDX not supported by the host platform
+[    7.895711] systemd[1]: Failed to initialize kmod context: Operation not supported
+[!ptgos-crash-report: automatic restart after a crash of this start: no: the crash of an earlier start could not be read
+tgos-crash-report: saved system-crash-20261222T222901Z (6 records, reason asked_for)
+tgos-crash-report: automatic restart after a crash of this start: yes
+tgos-panic-restart-end: the health check passed; kernel.panic is '0' again (the system's own setting)
+tgos-panic-restart-end: a kernel panic is kept in the firmware (233304 bytes free) and restarts the PC after 10 s
+LAB 21.69  start 2: tgos-crash-report active success 0 
+LAB 22.10  start 2: systemd-pstore inactive success 0 
+LAB 22.50  start 2: tgos-panic-restart-end active success 0 
+LAB 22.84  start 2: allow='yes' kernel.panic=10 store=efi_pstore kmsg_bytes=4096 room=233304*1
+LAB 22.97    /run/tgos-crash:
+LAB 23.02    total 8
+LAB 23.07    drwxr-xr-x 2 root root  80 Dec 22 22:35 .
+LAB 23.13    drwxr-xr-x 7 root root 140 Dec 22 22:35 ..
+LAB 23.23    -rw-r--r-- 1 root root   4 Dec 22 22:35 allow
+LAB 23.32    -rw-r--r-- 1 root root   3 Dec 22 22:35 restart
+LAB 23.38    
+LAB 23.45    /var/lib/tgos:
+LAB 23.52    total 0
+LAB 23.59    drwxr-xr-x 1 root root  26 Dec 22 22:28 .
+LAB 23.67    drwxr-xr-x 1 root root   8 Dec 22 22:28 ..
+LAB 23.74    drwxr-xr-x 1 root root  34 Dec 22 22:35 crash
+LAB 23.81    drwxr-xr-x 1 root root 200 Dec 22 22:35 problems
+LAB 23.88    
+LAB 23.95    /var/lib/tgos/crash:
+LAB 24.01    total 8
+LAB 24.05    drwxr-xr-x 1 root root  34 Dec 22 22:35 .
+LAB 24.10    drwxr-xr-x 1 root root  26 Dec 22 22:28 ..
+LAB 24.16    -rw------- 1 root root  37 Dec 22 22:35 armed
+LAB 24.21    -rw------- 1 root root 178 Dec 22 22:35 session.json
+LAB 24.26    
+LAB 24.31    /var/lib/tgos/problems:
+LAB 24.39    total 20
+LAB 24.50    drwxr-xr-x 1 root root    200 Dec 22 22:35 .
+LAB 24.59    drwxr-xr-x 1 root root     26 Dec 22 22:28 ..
+LAB 24.70    -rw-r--r-- 1 root root   1273 Dec 22 22:35 system-crash-20261222T222901Z.json
+LAB 24.80    -rw------- 1 root root  10250 Dec 22 22:35 system-crash-20261222T222901Z.raw
+LAB 24.91    -rw-r----- 1 root wheel  2388 Dec 22 22:35 system-crash-20261222T222901Z.txt
+{"boot_id": "e2d85cdc-aaf4-4f61-be51-7ddcdd99b23d", "version": "0.1.99", "kernel": "7.3.6-ogc4.1.fc45.x86_64", "started": "2026-12-22T22:35:26Z", "state": "open", "open_ends": 0}
+LAB 25.04  == /var/lib/tgos/problems/system-crash-20261222T222901Z.json
+{
+ "format": "tgos-problem/1",
+ "kind": "system_crash",
+ "id": "system-crash-20261222T222901Z",
+ "time": "2026-12-22T22:29:01Z",
+ "boot_id": "",
+ "title": "This PC crashed while it was shutting down",
+ "summary": "The core of the system (the kernel) stopped with an error during the shutdown.",
+ "sections": [
+  {
+   "heading": "What is known",
+   "lines": [
+    "The crash was asked for with the kernel's SysRq function, as a test does it.",
+    "The PC had been running for less than two minutes, sleep not counted.",
+    "TGOS 0.1.99 was running with kernel 7.3.6-ogc4.1.fc45.x86_64."
+   ]
+  },
+  {
+   "heading": "What you can do",
+   "lines": [
+    "One crash needs nothing from you. If it happens again and began with an update, the page Updates says whether this PC can go back. If not, look at heat and overclocking first, including memory profiles (XMP or EXPO).",
+    "An update that was waiting for a restart may not have been installed. The daily update, if it is on, loads it again.",
+    "The technical log is for people who look for the cause. TGOS takes out names of programs and people, but read it before you post it."
+   ]
+  }
+ ],
+ "crash": {
+  "notice": false,
+  "panic": true,
+  "reason": "asked_for",
+  "version": "0.1.99",
+  "last_restart": false
+ }
+}
+LAB 25.15  == /var/lib/tgos/problems/system-crash-20261222T222901Z.txt
+This PC crashed while it was shutting down
+2026-12-22T22:29:01Z
+
+The core of the system (the kernel) stopped with an error during the shutdown.
+
+What is known
+  The crash was asked for with the kernel's SysRq function, as a test does it.
+  The PC had been running for less than two minutes, sleep not counted.
+  TGOS 0.1.99 was running with kernel 7.3.6-ogc4.1.fc45.x86_64.
+
+What you can do
+  One crash needs nothing from you. If it happens again and began with an update, the page Updates says whether this PC can go back. If not, look at heat and overclocking first, including memory profiles (XMP or EXPO).
+  An update that was waiting for a restart may not have been installed. The daily update, if it is on, loads it again.
+  The technical log is for people who look for the cause. TGOS takes out names of programs and people, but read it before you post it.
+
+The kernel's log, shortened: the errors and what the hardware's drivers said. The whole log is in the file that ends with .raw (root only).
+
+Panic 1
+[112 lines left out]
+[   31.089076] Kernel panic - not syncing: sysrq triggered crash
+[   31.089895] CPU: 0 Not tainted 7.3.6-ogc4.1.fc45.x86_64 #1 PREEMPT(lazy) 
+[   31.090157] Hardware name: QEMU Standard PC (Q35 + ICH9, 2009), BIOS 2024.02-2ubuntu0.10 09/23/2026
+[   31.090597] Call Trace:
+[   31.090761]  <TASK>
+[   31.090939]  dump_stack_lvl+0x5d/0x80
+[   31.091409]  vpanic+0x164/0x370
+[   31.091482]  panic+0x6b/0x70
+[   31.091544]  sysrq_handle_crash+0x1a/0x20
+[   31.091617]  __handle_sysrq.cold+0xba/0x1b9
+[   31.091692]  write_sysrq_trigger+0x7b/0xe0
+[   31.091763]  proc_reg_write+0x5a/0xb0
+[   31.091831]  vfs_write+0xe6/0x570
+[   31.091892]  ? dput.part.0+0x27/0x1a0
+[   31.091964]  ksys_write+0x7b/0x110
+[   31.092021]  do_syscall_64+0xc2/0x4a0
+[   31.092083]  ? set_close_on_exec+0x33/0x70
+[   31.092177]  ? filp_flush+0x58/0x80
+[   31.092270]  ? __x64_sys_close+0x47/0xa0
+[   31.092337]  ? do_syscall_64+0xff/0x4a0
+[   31.092399]  ? __x64_sys_fcntl+0xb0/0x120
+[   31.092459]  ? __x64_sys_close+0x47/0xa0
+[   31.092523]  ? do_syscall_64+0xff/0x4a0
+[   31.092586]  ? do_syscall_64+0x37/0x4a0
+[   31.092642]  ? __irq_exit_rcu+0x4c/0x110
+[   31.092725]  entry_SYSCALL_64_after_hwframe+0x76/0x7e
+[8 lines left out]
+[   31.094508]  </TASK>
+[   31.095288] Kernel Offset: 0x2d000000 from 0xffffffff81000000 (relocation range: 0xffffffff80000000-0xffffffffbfffffff)
+LAB 28.33  start 2: power off
+Failed to connect to system scope bus via local transport: No such file or directory
+Failed to connect to system scope bus via local transport: No such file or directory
+tgos-panic-restart-end: the shutdown has begun: a kernel panic does not restart the PC any more
+LAB 35.54  start 2: shutdown, kernel.panic=0 store=efi_pstore
+[   36.090560] reboot: Power down
+LAB the machine is off

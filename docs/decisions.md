@@ -211,6 +211,8 @@ Open decisions that only the project's owner can take are not recorded here unti
 | [D-233](#d-233) | 0.1.10 is made on Bazzite 45.20261221 with kernel 7.3.9 now: without the driver for Fanatec wheels, and with a freeze on some ASUS boards named at the top of its notes | accepted | 2026-12-22 |
 | [D-234](#d-234) | greenboot's health check starts after TuneD, so that TuneD does not wait for the lock of greenboot's way back | accepted, for the version after 0.1.9 | 2026-12-22 |
 | [D-238](#d-238) | The walk that gives files fs-verity goes by inode, rests after each sync and fits its portions to the disk | accepted, for the version after 0.1.9; VIRTUAL | 2026-12-22 |
+| [D-250](#d-250) | After the health check a kernel panic restarts the PC after 10 s, and the end of its log is kept in the firmware and becomes a report; both or neither, and at most three times without a shutdown in between | accepted, for the version after 0.1.10; UNIT, VIRTUAL | 2026-12-22 |
+| [D-251](#d-251) | One notice after the login says what happened, once for each crash and user; a report for everyone holds fixed words, the log is for administrators | accepted, for the version after 0.1.10; UNIT, VIRTUAL | 2026-12-22 |
 | [D-255](#d-255) | One saved format and one page of the dashboard, Problems, for everything that went wrong: a game that closed, a crash of the PC | accepted, for the version after 0.1.10; UNIT | 2026-12-22 |
 | [D-256](#d-256) | Why a game closed is read from log files after its end; no process of a game or an anti-cheat is opened, watched or changed | accepted, for the version after 0.1.10; UNIT | 2026-12-22 |
 | [D-257](#d-257) | The explanation says how it knows: written down, known about the game, likely, or not known; TGOS's checks are never shown as the game's, and a likely reason gets a notice only in the first two minutes | accepted, for the version after 0.1.10; UNIT | 2026-12-22 |
@@ -4492,7 +4494,7 @@ Open decisions that only the project's owner can take are not recorded here unti
      word that K-6 reads on protected entries; a `kargs.d` change reaches PCs with layered packages only through
      `tgos-update-kargs` ([KI-08](known-issues.md)); and it holds for the whole session.
   2. `kernel.panic` for the whole session, without the end unit. A panic in a game would restart the PC after 30 s and
-     take its message with it, unlike Bazzite.
+     take its message with it, unlike Bazzite. ([D-250](#d-250) keeps the message, so this reason fell. Until the check nothing changed.)
   3. `CrashAction=reboot` in the real root as well. A crash of the system's PID 1 during a game would restart the PC.
   4. Checking every library of the system's init in the initramfs, as for the init itself (KI-152). The list is a dozen
      libraries that changes with systemd, and it would cover no other panic.
@@ -6665,6 +6667,56 @@ does (2026-12-22)**
   5. Walk only while nobody uses the PC. A gaming PC may have no such time, and its protected starts would stay unpinned.
 - **Consequences:** the walk keeps the names and inodes of all files in memory while it runs, about 53 MiB for 200,000 files; the unit's `MemoryHigh` is 512 MiB. Until it is done a protected start is not pinned (K-11), as before.
 - **Evidence:** E-487, [record](../evidence/fixes/verity-pacing/rests/README.md), `tests/test_verity_migrate.py`, the VM case `others-while-the-files-get-fs-verity`.
+
+### D-250
+
+**A crash while the PC is used restarts it, and a report of it is kept (2026-12-22)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-520). UNIT (`tests/test_crash_report.py`, `tests/test_panic_restart.py`), VIRTUAL ([record](../evidence/fixes/mid-game-crashes/README.md)). Not on a PC **[UNTESTED]**.
+  It changes what [D-130](#d-130) does after greenboot's check, and nothing before it.
+- **Context:** after a healthy start a kernel panic left the PC on the crash screen until somebody held the power button, and nothing of it was kept. The kernel can write the end of its log into the firmware's variables (`efi_pstore`). Fedora builds
+  that in and leaves it switched off (`CONFIG_EFI_VARS_PSTORE_DEFAULT_DISABLE=y`). systemd-pstore, which Fedora enables, copies such a dump at the next start and deletes it before the copy is safely on the disk (`pstore.c` of systemd 262, no fsync).
+- **Decision:**
+  1. **Two things together or not at all.** When greenboot's check has passed, `tgos-panic-restart-end` switches on the kernel's store and sets `kernel.panic` to 10. If one of the two cannot be had, both stay off, and a panic stops the PC as before. The
+     reasons are in the journal: another store or a setting of the owner (`pstore.`, `efi_pstore.`, `kernel.panic` in sysctl.d), less than 16 KB free in the firmware, no UEFI services, a full disk.
+  2. **Not before the check.** A dump needs the firmware's `SetVariable` inside a panic. If a firmware fails there, the PC stops. The way back to the older version ([D-135](#d-135)) must not depend on that, so nothing changes until the check has passed.
+  3. **At most three times.** Each start notes on the disk that it began, and that its shutdown began. After three starts in a row that ended without a shutdown, the next one arms nothing. A power cut and a held power button count like a crash. No clock and no
+     report is needed for the count. One normal shutdown or restart sets it back.
+  4. **The next start makes the report**, in `tgos-crash-report.service`, before systemd-pstore. It makes the dump readable for root only (efivarfs shows it to every user), writes the report with fsync, and only then deletes the dump. On a full disk the
+     dump stays in the firmware for a later start. A program that hangs is ended after 20 s; the PC starts all the same.
+  5. **A panic during the shutdown does not switch the PC on again.** The restart is taken back when the shutdown begins; the store stays on.
+  6. **GRUB's count is not touched.** A crash after a passed check counts nothing against a version, as before (D-135, [D-176](#d-176)). A loaded update that waits for a restart is lost with a crash; the daily update loads it again.
+- **Wear and room of the firmware:** nothing is written unless the kernel crashes. A dump is the last 12 to 15 KB of the log, packed into 7 to 9 variables, 5 to 9 KB. It is deleted at the next start. The kernel keeps 5 KB of the firmware free by itself, and TGOS asks for 16 KB more.
+- **Protected Gaming Mode:** kexec stays off, no kernel parameter changes, the kernel is the base's. The verdict does not look at `kernel.panic` or at the store.
+- **Rejected alternatives and why:**
+  1. kdump. It needs kexec, a second kernel and reserved memory. Protected Gaming Mode turns kexec off.
+  2. ramoops. It needs an address in memory that survives a restart, which differs from board to board.
+  3. The store on from the first moment of the start. See 2 above.
+  4. The dump left to systemd-pstore. It can lose the dump, and its copy is a raw log that no player reads.
+  5. `panic_on_oops` and `softlockup_panic`. The kernel survives many of these errors, and a match would end for nothing. An oops is kept and listed.
+  6. `hardlockup_panic`. The lab's virtual machines have no such detector to try it with. It needs a trial on a PC first.
+  7. Going back a version after repeated panics at the login. It changes what D-176 counts and needs a decision of its own ([KI-302](known-issues.md)).
+  8. Repairing a running kernel in memory. The owner dropped the idea on 2026-12-22, and it would be an unmeasured change of the kernel that anti-cheats rely on.
+- **Consequences:** a freeze, a hang of the graphics card and a power cut leave no dump. The next start then lists "This PC stopped without being shut down". Known limits: [KI-300 to KI-304](known-issues.md).
+- **Evidence:** E-520, E-521, [record](../evidence/fixes/mid-game-crashes/README.md).
+
+### D-251
+
+**What a player is told after a crash, and who may read what (2026-12-22)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-520). UNIT (`tests/test_crash_notice.py`, `tests/test_crash_report.py`), VIRTUAL.
+- **Context:** the end of a kernel log can hold names of programs and people, folder names, network addresses and serial numbers, and a program can write lines into it that look like the kernel's.
+- **Decision:**
+  1. **One notice for each crash and user.** The user unit `tgos-crash-notice.service` reads the saved reports after the login, also days later, and shows the newest crash that this user has not been told about, up to seven days old. It stays until it is closed,
+     with ordinary urgency, so it does not cover a game in full screen. A click opens the page Problems ([D-255](#d-255)). A second and later crash of the running version is told with their number, and what to look at.
+  2. **No notice** for an error that the kernel survived when the PC was shut down normally afterwards, for a crash during the shutdown, and for a start that ended without a trace. The page Problems lists them.
+  3. **The report for everyone** (`.json`, 0644) holds sentences written in TGOS and names that were checked against the list of this kernel's modules. Never a sentence of the kernel, a program's name, a number of a process, an address or the PC's name.
+  4. **The log for administrators** (`.txt`, 0640 root:wheel) is made from a list of allowed kinds of lines: the error, its trace, and what graphics, disk, PCIe, heat and firmware drivers said before it. Then names, addresses and folders are taken out once more. **The raw log**
+     (`.raw`, 0600) is for root.
+  5. **No cause is claimed.** The report says what the kernel said ("the error came up in the module amdgpu") and that this does not prove the cause.
+  6. The newest ten reports are kept, for 90 days at most.
+- **Rejected:** taking names out of the whole log and showing the rest. A list of what to remove is never complete; the reviews found lines with Bluetooth names, hex-coded paths and program names that such a list missed. Sending a report anywhere: nothing leaves the PC.
+- **Evidence:** E-520, [record](../evidence/fixes/mid-game-crashes/README.md).
 
 ### D-255
 
