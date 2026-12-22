@@ -1,0 +1,16 @@
+An experiment to understand the fault (KI-82), NOT a patch proposal. Against v7.3.6-ogc4.
+
+diff --git a/drivers/gpu/drm/ttm/ttm_bo_util.c b/drivers/gpu/drm/ttm/ttm_bo_util.c
+index f9458a4d5..ed2581970 100644
+--- a/drivers/gpu/drm/ttm/ttm_bo_util.c
++++ b/drivers/gpu/drm/ttm/ttm_bo_util.c
+@@ -865,9 +865,6 @@ static int ttm_lru_walk_ticketlock(struct ttm_bo_lru_cursor *curs,
+ 		 * trylocking for this walk.
+ 		 */
+ 		arg->ticket = NULL;
+-	} else if (ret == -EDEADLK) {
+-		/* Caller needs to exit the ww transaction. */
+-		ret = -ENOSPC;
+ 	}
+ 
+ 	return ret;

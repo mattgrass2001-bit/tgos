@@ -1,0 +1,8 @@
+# x86_64 compile, 2026-12-22, gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0
+# x86_64_defconfig plus DRM, DRM_AMDGPU, KUNIT, DRM_AMD_DC_KUNIT_TEST, DRM_KUNIT_TEST_HELPERS = m, DRM_AMD_DC, DEBUG_FS, WERROR = y
+# objects only: nothing was linked, no modpost, nothing was run
+## c912c0c963 with the full patch: make -j4 ARCH=x86_64 W=1 drivers/gpu/drm/amd/amdgpu/../display/amdgpu_dm/amdgpu_dm.o drivers/gpu/drm/amd/amdgpu/../display/amdgpu_dm/tests/amdgpu_dm_test.o
+amdgpu_dm.o: exit 0
+tests/amdgpu_dm_test.o: exit 0
+## v7.3.6-ogc4 with the backport (in a copy): make -j4 ARCH=x86_64 W=1 drivers/gpu/drm/amd/amdgpu/../display/amdgpu_dm/amdgpu_dm.o
+amdgpu_dm.o: exit 0

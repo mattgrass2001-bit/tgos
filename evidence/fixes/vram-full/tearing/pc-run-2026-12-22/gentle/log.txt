@@ -1,0 +1,51 @@
+19:22:20 preconditions passed; plan gentle; kwin_wayland 4401, Xwayland 4634
+trace.sh: not traceable on this kernel and left out: amdgpu_dm_crtc_mem_type_changed
+trace.sh: recording in /sys/kernel/tracing/instances/tgos-ki82
+trace.sh: tracer function_graph, return values: yes, functions: 9 of 10
+trace.sh: arguments of the calls: yes (funcgraph-args)
+trace.sh: threads of kwin_wayland: 103 recorded, 54 of Mesa left out
+trace.sh: tracepoints: amdgpu_dm/amdgpu_dm_atomic_check_finish; amdgpu_dm/amdgpu_dm_plane_atomic_check; amdgpu_dm/amdgpu_dm_crtc_atomic_check; amdgpu/amdgpu_bo_move (no filter, as asked with BO_SIZE=0: every buffer of every size is recorded)
+trace.sh: buffer: 16384 KiB for each of 24 CPUs, clock mono
+trace.sh: all CPUs: entries=52 overrun=0 dropped_events=0
+trace.sh: wrote /var/tmp/tgos-ki82-freeze/15-gentle/raw/idle/trace.txt.xz (1440 bytes) and /var/tmp/tgos-ki82-freeze/15-gentle/raw/idle/trace-setup.txt
+trace.sh: the instance is removed
+19:22:46 == main: the kernel trace and the watch of the compositor's buffers start
+trace.sh: not traceable on this kernel and left out: amdgpu_dm_crtc_mem_type_changed
+trace.sh: recording in /sys/kernel/tracing/instances/tgos-ki82
+trace.sh: tracer function_graph, return values: yes, functions: 9 of 10
+trace.sh: arguments of the calls: yes (funcgraph-args)
+trace.sh: threads of kwin_wayland: 103 recorded, 54 of Mesa left out
+trace.sh: tracepoints: amdgpu_dm/amdgpu_dm_atomic_check_finish; amdgpu_dm/amdgpu_dm_plane_atomic_check; amdgpu_dm/amdgpu_dm_crtc_atomic_check; amdgpu/amdgpu_bo_move (no filter, as asked with BO_SIZE=0: every buffer of every size is recorded)
+trace.sh: buffer: 16384 KiB for each of 24 CPUs, clock mono
+19:23:09 == main: vramgentle.py run  (its output: main.log)
+19:25:21 == main: vramgentle.py ended with 0
+trace.sh: all CPUs: entries=110552 overrun=0 dropped_events=0
+trace.sh: wrote /var/tmp/tgos-ki82-freeze/15-gentle/raw/main/trace.txt.xz (822428 bytes) and /var/tmp/tgos-ki82-freeze/15-gentle/raw/main/trace-setup.txt
+trace.sh: the instance is removed
+19:25:27 == through: the kernel trace and the watch of the compositor's buffers start
+trace.sh: not traceable on this kernel and left out: amdgpu_dm_crtc_mem_type_changed
+trace.sh: recording in /sys/kernel/tracing/instances/tgos-ki82
+trace.sh: tracer function_graph, return values: yes, functions: 9 of 10
+trace.sh: arguments of the calls: yes (funcgraph-args)
+trace.sh: threads of kwin_wayland: 104 recorded, 54 of Mesa left out
+trace.sh: tracepoints: amdgpu_dm/amdgpu_dm_atomic_check_finish; amdgpu_dm/amdgpu_dm_plane_atomic_check; amdgpu_dm/amdgpu_dm_crtc_atomic_check; amdgpu/amdgpu_bo_move (no filter, as asked with BO_SIZE=0: every buffer of every size is recorded)
+trace.sh: buffer: 16384 KiB for each of 24 CPUs, clock mono
+19:25:51 == through: vramgentle.py run --plan tearing:A,tearing:B --after-sign-mib 96 (its output: through.log)
+19:26:35 == through: vramgentle.py ended with 0
+trace.sh: all CPUs: entries=42989 overrun=0 dropped_events=0
+trace.sh: wrote /var/tmp/tgos-ki82-freeze/15-gentle/raw/through/trace.txt.xz (309272 bytes) and /var/tmp/tgos-ki82-freeze/15-gentle/raw/through/trace-setup.txt
+trace.sh: the instance is removed
+19:26:38 == debug: the kernel trace and the watch of the compositor's buffers start
+trace.sh: not traceable on this kernel and left out: amdgpu_dm_crtc_mem_type_changed
+trace.sh: recording in /sys/kernel/tracing/instances/tgos-ki82
+trace.sh: tracer function_graph, return values: yes, functions: 9 of 10
+trace.sh: arguments of the calls: yes (funcgraph-args)
+trace.sh: threads of kwin_wayland: 104 recorded, 54 of Mesa left out
+trace.sh: tracepoints: amdgpu_dm/amdgpu_dm_atomic_check_finish; amdgpu_dm/amdgpu_dm_plane_atomic_check; amdgpu_dm/amdgpu_dm_crtc_atomic_check; amdgpu/amdgpu_bo_move (no filter, as asked with BO_SIZE=0: every buffer of every size is recorded)
+trace.sh: buffer: 16384 KiB for each of 24 CPUs, clock mono
+19:27:01 == debug: vramgentle.py run --plan tearing:A --cap-mib 16086 --at-first-sign sudo -n env BO_SIZE=0 bash '/var/tmp/tgos-ki82-freeze/wt-ki82/evidence/fixes/vram-full/tearing/debugburst.sh' '/var/tmp/tgos-ki82-freeze/15-gentle/raw/debug' 3 (its output: debug.log)
+19:27:25 == debug: vramgentle.py ended with 0
+trace.sh: all CPUs: entries=22009 overrun=0 dropped_events=0
+trace.sh: wrote /var/tmp/tgos-ki82-freeze/15-gentle/raw/debug/trace.txt.xz (165012 bytes) and /var/tmp/tgos-ki82-freeze/15-gentle/raw/debug/trace-setup.txt
+trace.sh: the instance is removed
+19:27:29 done: /var/tmp/tgos-ki82-freeze/15-gentle/SUMMARY.txt; end: all steps ran

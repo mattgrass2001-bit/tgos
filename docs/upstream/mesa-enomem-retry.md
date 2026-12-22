@@ -36,6 +36,10 @@ The kernel's half of the problem is reported too:
 with measurements that the card was full (15.5 to 16.1 of 16.3 GB) while about 60 GB of system memory for graphics stayed
 free, and asks why the kernel refuses instead of moving the game's buffers out.
 
+**Added on 2026-12-22 (E-448), notes and not text to paste:** the refusal need not mean that memory is missing. In a user-mode kernel (UNIT) it came from a lock that another program held at that moment. There a stand-in that tried again as RADV does got
+through 20 of 20 times, after at most six tries; it was not radeonsi and not a card. The buffer most likely refused is radeonsi's own ring for vertex attributes (THEORETICAL; which one it was on the PC is not known). Details:
+[amdgpu-pin-full-card.md, part C](amdgpu-pin-full-card.md#c-ttm-a-programs-submission-is-refused-although-the-pcs-memory-has-room).
+
 ## The change
 
 [mesa-amdgpu-cs-retry.diff](patches/bugs-2026-12-21/mesa-amdgpu-cs-retry.diff), against main at `8b05313634e`: try again
