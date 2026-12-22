@@ -1,0 +1,57 @@
+cuts-with-a-good-update: cases 1.1, 1.7. VIRTUAL. 2026-12-22 19:08:56Z, seed 1797959016, d957b05f56178e7e2d790197a813a64083adeb7f
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | 0.1.9)
++++ ok: round 1, power cuts after 16.6, 40.6, 6.3 s: ['login'], good runs
++++ ok: round 1: no service is started again and again
+round 1: 2.466s greenboot-healthcheck.service 1.772s tuned.service
+round 1: KI-279, each start's kernel, its lines FILE CORRUPTED, and its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 1 (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:d763946648756149070e9d8c49211b6af6f36e0c9bed23f14515edb64fb59057 greenboot_next_deployment_id=sha256:d763946648756149070e9d8c49211b6af6f36e0c9bed23f14515edb64fb59057 boot_counter=4)
++++ ok: round 1, the next start: no service is started again and again
+round 1, the next start: 2.681s greenboot-healthcheck.service 1.783s tuned.service
+round 1, the next start: KI-279, each start's kernel, its lines FILE CORRUPTED, and its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 1, the next start (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:d763946648756149070e9d8c49211b6af6f36e0c9bed23f14515edb64fb59057 greenboot_next_deployment_id=sha256:d763946648756149070e9d8c49211b6af6f36e0c9bed23f14515edb64fb59057 boot_counter=4)
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | 0.1.9)
++++ ok: round 2, power cuts after 32.4 s: ['login'], good runs
++++ ok: round 2: no service is started again and again
+round 2: 2.823s greenboot-healthcheck.service 1.917s tuned.service
+round 2: KI-279, each start's kernel, its lines FILE CORRUPTED, and its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 2 (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:d763946648756149070e9d8c49211b6af6f36e0c9bed23f14515edb64fb59057 greenboot_next_deployment_id=sha256:d763946648756149070e9d8c49211b6af6f36e0c9bed23f14515edb64fb59057 boot_counter=4)
++++ ok: round 2, the next start: no service is started again and again
+round 2, the next start: 2.336s greenboot-healthcheck.service 1.606s tuned.service
+round 2, the next start: KI-279, each start's kernel, its lines FILE CORRUPTED, and its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 2, the next start (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:d763946648756149070e9d8c49211b6af6f36e0c9bed23f14515edb64fb59057 greenboot_next_deployment_id=sha256:d763946648756149070e9d8c49211b6af6f36e0c9bed23f14515edb64fb59057 boot_counter=4)
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | 0.1.9)
++++ ok: round 3, power cuts after 4.7, 32.6, 30 s: ['login'], older runs
++++ ok: round 3: no service is started again and again
+round 3: 2.364s greenboot-healthcheck.service 1.664s tuned.service
+round 3: KI-279, each start's kernel, its lines FILE CORRUPTED, and its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 3 (boot menu: *older | 0.1.9; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:36c266859b31693d32e52ced48fda3462b7bd6bcd350b4ffe932ed2c9d8f4534 greenboot_next_deployment_id=sha256:36c266859b31693d32e52ced48fda3462b7bd6bcd350b4ffe932ed2c9d8f4534 boot_counter=4)
++++ ok: round 3, the next start: no service is started again and again
+round 3, the next start: 2.583s greenboot-healthcheck.service 1.753s tuned.service
+round 3, the next start: KI-279, each start's kernel, its lines FILE CORRUPTED, and its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 3, the next start (boot menu: *older | 0.1.9; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:36c266859b31693d32e52ced48fda3462b7bd6bcd350b4ffe932ed2c9d8f4534 greenboot_next_deployment_id=sha256:36c266859b31693d32e52ced48fda3462b7bd6bcd350b4ffe932ed2c9d8f4534 boot_counter=4)
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | 0.1.9)
++++ ok: round 4, power cuts after 33.5, 15.1 s: ['login'], good runs
++++ ok: round 4: no service is started again and again
+round 4: 2.662s greenboot-healthcheck.service 1.607s tuned.service
+round 4: KI-279, each start's kernel, its lines FILE CORRUPTED, and its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 4 (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:d763946648756149070e9d8c49211b6af6f36e0c9bed23f14515edb64fb59057 greenboot_next_deployment_id=sha256:d763946648756149070e9d8c49211b6af6f36e0c9bed23f14515edb64fb59057 boot_counter=4)
++++ ok: round 4, the next start: no service is started again and again
+round 4, the next start: 2.428s greenboot-healthcheck.service 1.730s tuned.service
+round 4, the next start: KI-279, each start's kernel, its lines FILE CORRUPTED, and its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 4, the next start (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:d763946648756149070e9d8c49211b6af6f36e0c9bed23f14515edb64fb59057 greenboot_next_deployment_id=sha256:d763946648756149070e9d8c49211b6af6f36e0c9bed23f14515edb64fb59057 boot_counter=4)
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | 0.1.9)
++++ ok: round 5, power cuts after 21.8, 25.6 s: ['login'], good runs
++++ ok: round 5: no service is started again and again
+round 5: 2.530s greenboot-healthcheck.service 1.768s tuned.service
+round 5: KI-279, each start's kernel, its lines FILE CORRUPTED, and its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 5 (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:d763946648756149070e9d8c49211b6af6f36e0c9bed23f14515edb64fb59057 greenboot_next_deployment_id=sha256:d763946648756149070e9d8c49211b6af6f36e0c9bed23f14515edb64fb59057 boot_counter=4)
++++ ok: round 5, the next start: no service is started again and again
+round 5, the next start: 2.627s greenboot-healthcheck.service 1.824s tuned.service
+round 5, the next start: KI-279, each start's kernel, its lines FILE CORRUPTED, and its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 5, the next start (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:d763946648756149070e9d8c49211b6af6f36e0c9bed23f14515edb64fb59057 greenboot_next_deployment_id=sha256:d763946648756149070e9d8c49211b6af6f36e0c9bed23f14515edb64fb59057 boot_counter=4)
+RESULT: PASS (30 checks passed, 0 failed)
