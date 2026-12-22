@@ -7,6 +7,7 @@ takes a tag from the current tags only, and the uaccess helper asks every tag th
 """
 from __future__ import annotations
 
+import fnmatch
 import os
 import re
 import shutil
@@ -361,6 +362,22 @@ def test_the_rules_file_passes_udevadm_verify_where_there_is_one():
 
 
 # --- 3. the build's checks -----------------------------------------------------------------------------------------------------------------------------------------------
+HORI = REPO / "image/files/usr/lib/udev/rules.d/99-tgos-hori-keyboard.rules"
+
+
+@pytest.mark.parametrize("name, closed", [
+    ("HORI Truck Control System Wheel Keyboard", True), ("HORI Truck Control System Shifter Keyboard", True), ("HORI Truck Control System Virtual Mouse", True),
+    ("HORI Truck Control System Wheel", False), ("HORI CO.,LTD. HORI TRUCK CONTROL SYSTEM WHEEL", False), ("Another Keyboard", False)])
+def test_the_keyboard_and_mouse_of_horis_driver_are_closed_again(name, closed):
+    """hid-hori 1.1.3 (the base of 0.1.10) makes them below the wheel, whose rule opens every node below it to every account. The names stand in the driver's source
+    and in the base's module; the real udevadm gave both nodes mode 0660 with this rule (evidence/M4/0.1.10/base/hori-nodes.txt)."""
+    lines = [x for x in HORI.read_text().splitlines() if x and not x.startswith("#")]
+    assert len(lines) == 1 and 'MODE="0660"' in lines[0] and 'TAG-="uaccess"' in lines[0] and 'GROUP' not in lines[0]
+    names = re.search(r'ATTRS\{name\}=="([^"]+)"', lines[0])[1].split("|")
+    assert any(fnmatch.fnmatchcase(name, n) for n in names) == closed
+    assert HORI.name > "99-hori-wheel.rules"                         # udev reads the files of all folders in the order of their names
+
+
 def image_root(tmp_path: Path, **rules) -> Path:
     root = tmp_path / "image"
     d = root / "usr/lib/udev/rules.d"

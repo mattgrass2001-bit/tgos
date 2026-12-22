@@ -3,7 +3,8 @@
 # /ctx is a read-only bind mount of the build context (repo subset: image/, src/tgos, data/, packaging/).
 # Every step fails the build on error. Nothing here touches the kernel, modules, shim or GRUB: the Universal Blue-signed
 # kernel/akmods and Fedora-signed shim/GRUB stay byte-for-byte as in the base (D-002). The initramfs is TGOS's own since
-# D-115 (section 7c): the base's dracut procedure plus the dracut module tgos-pin.
+# D-115 (section 7c): the base's dracut procedure plus the dracut module tgos-pin. bootupd's two records of which shim and GRUB
+# the base carries are written again where the base has them wrong (section 0, D-230).
 set -xeuo pipefail
 
 CTX=${CTX:-/ctx}
@@ -14,6 +15,10 @@ BASE_IMAGE=${BASE_IMAGE:?}
 TGOS_VARIANT=${TGOS_VARIANT:?}
 REPORT_DIR=/usr/share/tgos/build
 install -d -m 0755 "$REPORT_DIR"
+
+# --- 0. bootupd's record of the boot loader (KI-275, D-230) ------------------------------------------------------------
+# bootupd compares this record, and never the files, with what is on the PC: with a record older than the files, a new GRUB reaches no PC.
+python3 "$CTX/image/build/bootupd-record.py"
 
 # Fingerprint of the protected boot path BEFORE our changes (compared again at the end). TGOS builds its own initramfs
 # (D-115, section 7c), so the fingerprint leaves out initramfs.img; the kernel, modules, shim and GRUB must stay the base's.
@@ -155,6 +160,8 @@ python3 "$CTX/image/build/polkit-check.py"
 # No program may make the kernel load the modules that TGOS closes: `tls`, whose flaw in kernel 7.3.6 makes any program root (CVE-2026-145930), and four protocols that no game
 # uses (KI-261, D-220).
 python3 "$CTX/image/build/modules-check.py"
+# Two programs of the base lose the right to run as root for everybody, and the build stops at any other one that nobody has read (D-231).
+python3 "$CTX/image/build/root-programs.py"
 
 # No start may hold an ordering cycle. systemd breaks one by leaving jobs out of the start, says so only in the journal, and chooses the jobs itself: with one wrong
 # After= planted in a TGOS unit it left out NetworkManager, tuned and greenboot's check (E-321). `systemd-analyze verify` names a cycle and still exits with 0. The

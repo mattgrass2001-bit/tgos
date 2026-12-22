@@ -225,6 +225,34 @@ def test_build_refuses_anything_but_the_recorded_initramfs(tmp_path, diff, evide
     assert _initramfs_build(tmp_path, diff, evidence) == [UNCHANGED]
 
 
+# D-230: bootupd's records may differ from the base's when they name the shim and GRUB that the image carries
+RECORDS = "C /usr/lib/bootupd/updates\nC /usr/lib/bootupd/updates/BIOS.json\nC /usr/lib/bootupd/updates/EFI.json\n"
+RIGHT = "bootupd-record: bootupd's records are right: {'grub2': '1:2.12-84.fc45', 'shim': '16.1-7'}\n"
+
+
+def test_build_accepts_bootupds_records_that_name_the_images_files(tmp_path):
+    (tmp_path / "bootupd-record.txt").write_text(RIGHT)
+    assert _initramfs_build(tmp_path, OWN + RECORDS, RECORDED) == []
+    assert "bootupd's records name the image's shim and GRUB (D-230)" in str([c for c in rj.judge_build(tmp_path, repro=False).rows])
+
+
+@pytest.mark.parametrize("diff, evidence", [
+    (RECORDS, None),
+    (RECORDS, ""),
+    (RECORDS, "bootupd-record: EFI.json says {'grub2': '1:2.12-83.fc45', 'shim': '16.1-7'}, the image carries {'grub2': '1:2.12-84.fc45', 'shim': '16.1-7'} (KI-275, D-230)\n"),
+    (RECORDS, RIGHT + RIGHT),
+    (RECORDS, RIGHT + "bootupd-record: something else\n"),
+    (RECORDS + "C /usr/lib/bootupd/grub2-static/configs.d/41_custom.cfg\n", RIGHT),           # GRUB's configuration is no record
+    (RECORDS + "A /usr/lib/bootupd/updates/EFI/fedora/grubx64.efi\n", RIGHT),                 # a boot loader in the old place
+    (RECORDS + "C /usr/lib/efi/grub2/1:2.12-84.fc45/EFI/fedora/grubx64.efi\n", RIGHT),
+    (RECORDS.replace("C ", "D "), RIGHT),
+])
+def test_build_refuses_other_changes_beside_bootupds_records(tmp_path, diff, evidence):
+    if evidence is not None:
+        (tmp_path / "bootupd-record.txt").write_text(evidence)
+    assert _initramfs_build(tmp_path, OWN + diff, RECORDED) == [UNCHANGED]
+
+
 def test_missing_evidence_never_passes(tmp_path, capsys):
     assert rj.main(["leave", str(tmp_path / "nope.txt")]) == 1
     assert "RESULT: FAIL" in capsys.readouterr().out

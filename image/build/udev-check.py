@@ -570,7 +570,8 @@ def found(root: Path) -> list[tuple[Path, int, str, str]]:
 # logitech-trueforce. The next six were added when owner, group, every program and every unit came to count (prover of 0.1.8, F1). The last seventeen were printed by the first
 # builds on GitHub, 2026-12-15, and the two of 80-gpu-reset.rules after them. Their text is systemd 262.2's as it stands in
 # systemd's source, and the package's as evidence/fixes/real-pc/base/wheel-package.txt shows it. Whether Fedora's text is the same shows at the next build of the image.
-WHEEL = "only a real racing wheel with this maker's USB number: its axes and buttons can be read and turned by other users' programs too"
+WHEEL = ("only a real racing wheel with this maker's USB number: its axes and buttons can be read and turned by other users' programs too. (hid-hori 1.1.3 also makes a "
+         "keyboard and a mouse below HORI's wheel; 99-tgos-hori-keyboard.rules, read later, closes those two.)")
 SETTINGS = " ".join("/sys/class/hidraw/%k/device/" + name for name in (
     "wheel_*", "range", "range_restore", "gain", "autocenter", "combine_pedals", "damper_level", "spring_level", "friction_level"))
 KNOWN = {

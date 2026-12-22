@@ -1,0 +1,46 @@
+# Hand-off: the release of 0.1.10
+
+Written on 2026-12-22, while 0.1.9 was in its release run. This file says what 0.1.10 is, what is done, and what is left, in order.
+The rules and commands are in [docs/build-and-test.md](docs/build-and-test.md#a-release); this file links to them and does not repeat
+them. Delete it when 0.1.10 is released.
+
+## What 0.1.10 is for
+
+0.1.9 keeps the Bazzite base of 0.1.8 ([D-225](docs/decisions.md#d-225)). 0.1.10 brings the newer one, for two security fixes:
+
+- **kernel 7.3.9**, which has the fix for CVE-2026-145930 ("Dirty Wrap", [KI-261](docs/known-issues.md)). 0.1.9 closes the way to the flaw,
+  but not on PCs whose network card needs the module `tls`;
+- **GRUB 2.12-84**, Fedora's update with 16 security fixes ([D-183](docs/decisions.md#d-183)). Check SB-5 warns on every PC until it has this GRUB.
+
+It should follow 0.1.9 soon, so nothing goes into it that does not need to be there.
+
+## Where it stands
+
+- **Pull request 260** into `dev` holds the base and what it needs. It is merged only after 0.1.9 is tagged and the release thread
+  says that `dev` need not stay still.
+- **Branches in it:** `wip/base-45.20261221` (E-479) and `wip/closed-rare-modules` (E-480, D-221).
+- **Waiting for the same moment, on their own:** `wip/lying-report-vm` (E-475 to E-477, D-219).
+
+## Steps, in order
+
+1. **After the tag of 0.1.9:** merge `dev` into the branch of pull request 260, run the unit tests, wait for the image checks of both
+   editions, merge. The push to `dev` gives the first developer builds on the new base.
+2. **The cases of the 1.0 list that touch the base again**, on GitHub's machines with that developer build, because a result counts for the
+   version that it was seen with ([release-criteria-1.0.md](docs/release-criteria-1.0.md)): the count of starts, power cuts, a full disk,
+   sleep, both updates across the base (from 0.1.8 and from 0.1.9), the installer.
+3. **The version:** raise it to 0.1.10 in the places that [the image and the ISOs](docs/build-and-test.md#the-image-and-the-isos), item 1, names.
+4. **The TPM makers' revocation lists** again ([before the run](docs/build-and-test.md#before-the-run)).
+5. **The version's boot files and kernel modules** from a lab build of both images
+   ([publishing a version](docs/build-and-test.md#publishing-a-version)). The base's kernels are listed for 0.1.10 already; TGOS's own initramfs is not.
+6. **The release run**, from the snapshot of 0.1.9: `bash lab/release-all.sh --from m6-protected-0.1.9`.
+7. **Checks that the run does not make:**
+   1. A VM that comes from the published 0.1.9, and one that comes from 0.1.8 without 0.1.9 between: after the first start
+      `sudo bootupctl status` names GRUB 2.12-84, and at the next protected start SB-5 and K-10 pass.
+   2. The case `what-a-program-can-make-the-kernel-load` on the release build.
+   3. `lsmod | grep -w tls` prints nothing after a start on a PC without one of the network cards that need it.
+8. **Publishing**, as for 0.1.9: the tag, the lists for K-10, K-11 and K-12, the start on the development PC ([D-140](docs/decisions.md#d-140)),
+   `stable`, the ISO, `main`.
+9. **After `stable` has moved:** the guide's way out for 0.1.8 ([install-and-recovery.md](docs/install-and-recovery.md), §7.4) says "until
+   0.1.10"; [KI-261](docs/known-issues.md) gets its last line; decide whether the kernels 7.3.5 and 7.3.6 are withdrawn from the lists
+   ([changing the base](docs/build-and-test.md#changing-the-base), last paragraph). A withdrawn kernel gives `not_met` to every PC that has
+   not updated yet, so not on the first day.

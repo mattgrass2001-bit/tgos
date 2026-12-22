@@ -1,0 +1,9 @@
+udevadm --version: 262
+--- without 99-tgos-hori-keyboard.rules
+HORI Truck Control System Wheel            exit 0  mode 0666  group 104  ID_INPUT=1 ID_INPUT_JOYSTICK=1
+HORI Truck Control System Virtual Mouse    exit 0  mode 0666  group 104  ID_INPUT=1 ID_INPUT_JOYSTICK=1 ID_INPUT_MOUSE=1
+HORI Truck Control System Wheel Keyboard   exit 0  mode 0666  group 104  ID_INPUT=1 ID_INPUT_JOYSTICK=1 ID_INPUT_KEY=1 ID_INPUT_KEYBOARD=1
+--- with 99-tgos-hori-keyboard.rules
+HORI Truck Control System Wheel            exit 0  mode 0666  group 104  ID_INPUT=1 ID_INPUT_JOYSTICK=1
+HORI Truck Control System Virtual Mouse    exit 0  mode 0660  group 104  ID_INPUT=1 ID_INPUT_JOYSTICK=1 ID_INPUT_MOUSE=1
+HORI Truck Control System Wheel Keyboard   exit 0  mode 0660  group 104  ID_INPUT=1 ID_INPUT_JOYSTICK=1 ID_INPUT_KEY=1 ID_INPUT_KEYBOARD=1
