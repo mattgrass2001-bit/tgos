@@ -1,0 +1,1 @@
+[    9.589991] tgos tgos-gpu-runtime-pm: 0000:03:00.0: runtime power management switched off for this boot: amdgpu uses ATPX, a laptop's power switch, on a PC that is not portable. The screen would not come back after the card powered down (KI-80)

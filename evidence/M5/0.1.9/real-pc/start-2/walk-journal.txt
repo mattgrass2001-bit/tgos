@@ -1,0 +1,4 @@
+[  121.381378] tgos systemd[1]: Starting tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+[  121.406356] tgos systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[  121.498290] tgos tgos-verity-migrate[8238]: tgos-verity-migrate: the files of every deployment have fs-verity already
+[  121.501460] tgos systemd[1]: tgos-verity-migrate.service: Deactivated successfully.

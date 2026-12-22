@@ -1,6 +1,6 @@
 # TGOS roadmap
 
-**As of 2026-12-15.** This is the list of what comes next, in order of priority. Each task says when it is done. A task
+**As of 2026-12-22.** This is the list of what comes next, in order of priority. Each task says when it is done. A task
 is done only when its acceptance criteria hold and the evidence is linked (see [CLAUDE.md](../CLAUDE.md)). When a task is
 done, record it in [DEVELOPMENT.md](../DEVELOPMENT.md) section 4, update [status.md](status.md), and remove the task
 here or move the next one up. Open problems without a task yet are in [known-issues.md](known-issues.md). Made
@@ -28,7 +28,7 @@ Done when:
   `/var/lib/tgos` were as before, apart from the results the tool writes (VIRTUAL, evidence linked);
 - `lab/suite/physical.py` (the tests without a restart) ran again on the real PC after its refactoring, with no restart
   and with the results of E-067 or an explanation of each difference (PHYSICAL);
-- the work has reached `main` (it is on `dev` since 2026-12-15), and the hand-off file is deleted with the E-070 record;
+- the work has reached `main` (on `dev` since 2026-12-15; *later:* on `main` with 0.1.9), and the hand-off file is deleted with the E-070 record;
 - **owner:** the owner ran the series on the real PC, and the results are recorded as E-070 (PHYSICAL).
 
 ### 2. What 0.1.8 left open
@@ -66,7 +66,7 @@ with its level today:
   rule of [D-055](decisions.md#d-055) is written for the card's runtime power-down; that it also covers the resume path
   through ATPX is THEORETICAL ([known-issues.md](known-issues.md), KI-80).
 - **Independent review of what the release run changed.** The final reviews ran up to candidate 3
-  ([second review](../evidence/fixes/real-pc/final-review-2/README.md)); the lows KI-91, KI-92 and KI-93 are fixed on `dev` (E-212, E-172, E-171).
+  ([second review](../evidence/fixes/real-pc/final-review-2/README.md)); the lows KI-91, KI-92 and KI-93 are fixed in 0.1.9 (E-212, E-172, E-171).
 - The status part's report keeps six broken links (its prover's F5): the report is kept word for word.
 
 ### 3. The first change of version on a real PC — owner
@@ -105,7 +105,7 @@ Threat-model risk R10: the deployment is not pinned, and an exchanged initrd is 
 release publishes reference digests for its kernel and initrd, the verifier can compare them, a test shows that an
 exchanged initrd fails, and [threat-model.md](threat-model.md) R10 is updated.
 
-**Done on `dev` on 2026-12-15 (0.1.9, unreleased; E-211, [D-106](decisions.md#d-106), UNIT on VIRTUAL vectors):**
+**Done on 2026-12-15, released with 0.1.9 (E-211, [D-106](decisions.md#d-106), UNIT on VIRTUAL vectors):**
 `data/reference/boot-files.json` lists the kernel and initrd of 0.1.6 to 0.1.8 for both images; check K-10 counts in the
 verdict on TGOS protected boots; an exchanged initrd gives `not_met`, also through the real verifier
 (`tests/test_boot_files.py`); the image build stops when its own files are not listed; R10 is updated. What is left: a
@@ -114,7 +114,7 @@ has run on a physical PC once (E-282: `dev`'s agent and verifier on an installed
 an installed 0.1.9 and an NVIDIA boot are not run), and the release steps must add each version (build-and-test.md, "Changing the base").
 
 **Pinning the deployment ([D-115](decisions.md#d-115), accepted 2026-12-16):** TGOS builds its own initramfs, which
-requires fs-verity on protected boots and measures the composefs digest into PCR 11. Built on `dev` (E-258, UNIT); the lab
+requires fs-verity on protected boots and measures the composefs digest into PCR 11. Built (E-258, UNIT) and released with 0.1.9; the lab
 VM answered the [feasibility note](../research/deployment-pinning.md)'s five questions (E-231, VIRTUAL; question 2: one
 `.ostree.cfs` digest per image, a fresh `bootc install-to-filesystem`, an ISO install and an updated VM alike). The release steps fill
 `data/reference/deployments.json` with `tools/deployments.py` (E-259, UNIT); the release run's lab scripts record its `read` (E-284,
@@ -134,7 +134,7 @@ Done when logs of real PCs have decided whether MB-1 may replay only PCRs 4, 7, 
 `boot_aggregate` with the TPM's own PCRs 0 to 9, the decision is recorded in [decisions.md](decisions.md), and the
 check and its tests follow it.
 
-**Done on `dev` on 2026-12-15 (0.1.9, unreleased; E-213, [D-107](decisions.md#d-107), UNIT):** the public logs answered
+**Done on 2026-12-15, released with 0.1.9 (E-213, [D-107](decisions.md#d-107), UNIT):** the public logs answered
 part of the question. The known PCR 5 case is a SHA-1 log that TGOS refuses anyway, twelve public SHA-256 logs and the
 development PC's replay completely, and the policy now reads PCR 2 too. So MB-1 stays strict (Epic's requirement 4), but
 a log that replays PCR 2, 4, 7, 8, 9 and 14 and whose seal holds against the TPM's own PCR 0 to 9 no longer hides the
@@ -157,7 +157,7 @@ each for Mesa (the abort behind KI-82), KWin (fullscreen games at fractional sca
 gamepads with short reports), tested without hardware: [upstream/README.md](upstream/README.md). Next for Mesa's: a run on the
 development PC's Radeon with full memory; `bench/vramfull.py` fills the card for such a run
 (E-442, E-444). The kernel's half of KI-82 is explained
-by reading and in a user-mode kernel (E-441, E-443, E-447, E-448), and its trigger is removed on `dev` ([D-206](decisions.md#d-206)). A full card
+by reading and in a user-mode kernel (E-441, E-443, E-447, E-448), and its trigger is removed in 0.1.9 ([D-206](decisions.md#d-206)). A full card
 with tearing on was tried on the development PC ([D-207](decisions.md#d-207), E-446, PHYSICAL, [record](../evidence/fixes/vram-full/tearing/pc-run-2026-12-22/README.md)): the refusal of KI-247 was seen once, in one of six turns. An
 observation that seemed to speak against the explanation is cleared up by a reading of the raw trace on the PC ([readings](../evidence/fixes/vram-full/tearing/pc-run-2026-12-22/raw-trace-readings.md); the trace is not published). Next for it: a test that reaches the refusal in most turns; a changed filler needs a review and the owner's leave before
 it runs there. A kernel patch for KI-247 is prepared (E-449, UNIT) and not sent. A fourth, for greenboot (KI-186, E-334), is tested without
@@ -218,7 +218,7 @@ Decisions and actions only the owner can take. None of them blocks task 1, excep
 | Confirm that K-6 counts `virtio_mmio.device` | The kernel part of 0.1.8 chose it; the owner has not confirmed | [E-071](../DEVELOPMENT.md), [kernel record](../evidence/fixes/real-pc/kernel/README.md) |
 | Confirm that `/dev/uhid` belongs to root only and that `quiet rhgb` stays; confirm that Universal Blue's backup key is not accepted, so that a change of their key stops the build until a person changes `lab/ublue-os.pub` and its hash | Done in 0.1.8; `logi-ffb` then works only as root | [known-issues.md](known-issues.md), KI-25, KI-26 |
 | Keep the status helper's wait while systemd still starts the system (after 180 s of uptime) and PM-2's count of zombies? | The brief did not ask for either | [known-issues.md](known-issues.md), KI-01 |
-| The installer's page: ask for the key check ("View key 0"), and say the page in more than English? For the next release, change KI-50 too (write nothing into the chip when its time is within 60 s of the network time)? KI-52 and KI-51 are fixed on `dev`, after 0.1.8 (E-174, E-226) | All are code under `image/installer/` that only an Anaconda VM can test | [known-issues.md](known-issues.md), KI-04, KI-50 to KI-52 |
+| The installer's page: ask for the key check ("View key 0"), and say the page in more than English? For the next release, change KI-50 too (write nothing into the chip when its time is within 60 s of the network time)? KI-52 and KI-51 are fixed in 0.1.9 (E-174, E-226) | All are code under `image/installer/` that only an Anaconda VM can test | [known-issues.md](known-issues.md), KI-04, KI-50 to KI-52 |
 | Keep the words of the key check, which a VM has shown since (E-144, E-451); keep the exit code 1 of `tgos bootentries status` for a missing or different key file | Chosen by the menu part | [known-issues.md](known-issues.md), KI-04, KI-46 |
 | Search every text file in `rollback-check.py` (KI-48), and accept a likely false stop of the stricter udev check at a new base | False stops on a whole image are unknown | [known-issues.md](known-issues.md), KI-48, KI-49 |
 | `docker.io/library/registry:2` from Docker Hub in two lab scripts: acceptable or another source? | A supply-chain question for the lab | [known-issues.md](known-issues.md), KI-27 |
