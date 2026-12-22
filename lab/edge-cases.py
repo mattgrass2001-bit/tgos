@@ -1537,7 +1537,7 @@ note = "/boot/bootupd-state.json"
 state = json.load(open(note))
 print("bootupd's note about a menu of its own:", state.get("static-configs"), "-> none")
 state["static-configs"] = None
-json.dump(state, open(note, "w"), separators=(",", ":"))   # ostree looks for these characters, not for the value
+json.dump(state, open(note, "w"), separators=(",", ":"))   # ostree looks for these characters ("static-configs":null), not for the value
 """
 OLDER_GRUB = """
 import hashlib, json, os, subprocess, sys, tempfile
@@ -1692,14 +1692,14 @@ def an_old_boot_menu_and_the_2011_certificates(v: Edge):
 @case("KI-233", 20)
 def an_old_boot_menu_and_new_kernel_arguments(v: Edge):
     """An update whose kernel arguments differ gets a new folder of entries, and the old menu's link leads into it. ostree has to write the menu there again."""
-    def change(what: str) -> None:
+    def change(what: str, menu: bool = True) -> None:
         v.r.say(v.out("sudo rpm-ostree kargs --append=lab.old=1 2>&1 | tail -3"))
         v.r.say("ostree-finalize-staged, as at the shutdown: " + v.out(
             "sudo systemctl stop ostree-finalize-staged.service; journalctl -b -o cat --no-pager -u ostree-finalize-staged.service | tail -25", 600))
         loader_folders(v, f"{what}, after ostree")
         v.out("sudo systemctl stop tgos-bootentries-finalize.service")
         loader_folders(v, f"{what}, after TGOS's own entries")
-        v.r.check(v.ssh("sudo test -s /boot/grub2/grub.cfg")[0] == 0, f"{what}: the link leads to a menu")
+        v.r.check((v.ssh("sudo test -s /boot/grub2/grub.cfg")[0] == 0) == menu, f"{what}: the link leads to " + ("a menu" if menu else "nothing: ostree wrote no menu"))
 
     def starts_again(what: str) -> None:
         v.console_from = v.console_length()
@@ -1718,6 +1718,12 @@ def an_old_boot_menu_and_new_kernel_arguments(v: Edge):
 
     menu_of_an_old_installation(v)
     loader_folders(v, "before")
+    # A note that some other program wrote back, with a space after the colon, says the same to a JSON reader, but not to ostree. That start would end at GRUB's prompt.
+    v.r.say(v.out(f"{WRITABLE.format('/boot')}; sudo sed -i 's/\"static-configs\":null/\"static-configs\": null/' /boot/bootupd-state.json; sudo grep -oE '\"static-configs\":.{{5}}' /boot/bootupd-state.json; {AS_BEFORE.format('/boot')}"))
+    change("a note with one space more", menu=False)
+    v.revert("edge-base")
+    v.start()
+    menu_of_an_old_installation(v)
     change("the old menu")
     starts_again("the old menu")
     v.revert("edge-base")

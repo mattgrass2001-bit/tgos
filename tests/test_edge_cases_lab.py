@@ -59,7 +59,7 @@ class Dry(ec.Edge):
         self.failing = []
         self.refused = 'avc:  denied  { read } for comm="other" name="x"'
         self.usb, self.lang, self.window, self.sb, self.package = 0, "en_US.UTF-8", False, "on", False
-        self.older_grub, self.old_menu, self.words = False, False, "1"
+        self.older_grub, self.old_menu, self.spaced, self.words = False, False, False, "1"
         (tmp / "vm.conf").write_text("NAME=x\nMEM=6144\nCPUS=4\n")
         (tmp / "disk.qcow2").write_text("")
         (tmp / "logs").mkdir()
@@ -154,9 +154,12 @@ class Dry(ec.Edge):
         if command.startswith("sudo cmp -s /boot/efi/EFI/fedora/grubx64.efi"):
             return int(self.older_grub), ""
         if "unset sysroot.bootloader" in command:
-            self.old_menu = True
+            self.old_menu, self.spaced = True, False
         if command.startswith("sudo bootupctl migrate-static-grub-config"):
             self.old_menu = False
+        self.spaced = self.spaced or '"static-configs": null/' in command
+        if command == "sudo test -s /boot/grub2/grub.cfg":
+            return int(self.spaced), ""
         if "kargs --append=lab.old=1" in command:
             self.words = "lab.old=1"
         if command == "cat /proc/cmdline":
