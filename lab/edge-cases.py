@@ -328,7 +328,9 @@ class Edge(Vm):
         at the latest by the clock chip. Whether the kernel says that it slept."""
         count = "cat /sys/power/suspend_stats/success"
         before = self.out(count)
-        if self.ssh(f"sudo rtcwake -m no -s {int((seconds + 60) * SLOWER)} && sudo systemctl suspend", 60)[0]:
+        rc, text = self.ssh(f"sudo rtcwake -m no -s {int((seconds + 60) * SLOWER)} && sudo systemctl suspend 2>&1", 60)
+        if rc:
+            self.r.say(f"systemctl suspend: exit {rc}: {text}\n" + self.out("systemd-inhibit --list --no-pager"))
             return False
         end, after = time.time() + (seconds + 120) * SLOWER, ""
         while self.ssh("true", 5)[0] == 0 and time.time() < end:                             # until it answers no more

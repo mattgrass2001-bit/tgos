@@ -2,3 +2,4 @@
 # "keys" for lab/key-cases.py, "on-0.1.8" or "installs-0.1.8" for a published version instead of today's developer build.
 # A push that changes this file starts them; an empty list starts nothing.
 tuesday updates the-worst-possible-tuesday
+clone updates the-cloned-disk-is-connected-too the-memory-changes
