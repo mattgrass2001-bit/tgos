@@ -97,15 +97,13 @@ installer() {
     (cd "$LAB_ROOT/images/tgos"; sha256sum -c "$REPO/release/$name")
     return
   fi
-  bash "$REPO/.github/scripts/make-room.sh" | tail -2
   step "what lab/image-iso.sh needs"
   # It checks every package of the installer with rpmkeys and reads what a new version of it says. Ubuntu's is too old: TGOS's own runs in TGOS's files.
   mkdir -p "$tools" "$W/tools-changes/upper" "$W/tools-changes/work" /usr/share/pki/rpm-gpg /var/lib/containers/storage
   mount -t overlay overlay -o "lowerdir=$root,upperdir=$W/tools-changes/upper,workdir=$W/tools-changes/work" "$tools"
   mkdir -p "$tools$W"; mount --bind "$W" "$tools$W"; mount --bind /dev "$tools/dev"; mount -t proc proc "$tools/proc"
   for name in rpm rpmkeys; do printf '#!/bin/sh\nexec chroot "%s" %s "$@"\n' "$tools" "$name" >"/usr/local/bin/$name"; chmod 755 "/usr/local/bin/$name"; done
-  cp -L "$tools/etc/pki/rpm-gpg/RPM-GPG-KEY-fedora-45-primary" /usr/share/pki/rpm-gpg/
-  mkdir -p "$tools/usr/share/pki/rpm-gpg"; cp /usr/share/pki/rpm-gpg/RPM-GPG-KEY-fedora-45-primary "$tools/usr/share/pki/rpm-gpg/"
+  cp "$tools/usr/share/pki/rpm-gpg/RPM-GPG-KEY-fedora-45-primary" /usr/share/pki/rpm-gpg/
   rpm --version
   mount --bind "$W/podman" /var/lib/containers/storage                  # where the builder's container looks for the image
   step "the installer"
