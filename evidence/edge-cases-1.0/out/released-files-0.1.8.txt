@@ -1,0 +1,33 @@
+mattgrass2001-bit/tgos:stable = 0.1.8, on ghcr.io/ublue-os/bazzite: 2 of 258 layers are TGOS's
+  634 files, 4 MB searched
+  a private key: 1
+      usr/lib64/python3.15/site-packages/cryptography/hazmat/primitives/serialization/__pycache__/ssh.cpython-315.pyc: -----BEGIN OPENSSH PRIVATE KEY
+  a token: none
+  a password's hash: none
+  a name of the lab: 3
+      usr/lib/tgos/data/reference/README.md: /srv/tgos-lab
+      usr/lib/tgos/data/reference/grub-allowlist.json: /srv/tgos-lab
+      usr/share/doc/tgos/image-README.md: /srv/tgos-lab
+  a private address: 1
+      usr/share/doc/tgos-dashboard/attestation.conf.example: 10.0.2.2
+  a person's folder: none
+  sudo without a password: none
+  files whose name says that they may hold a secret: usr/lib/tgos/data/wellknown-keys/almalinux-ev-codesign-sectigo-2022.pem, usr/lib/tgos/data/wellknown-keys/almalinux-ev-codesign-sslcom-2022.pem, usr/lib/tgos/data/wellknown-keys/almalinux-secure-boot-ca.pem, usr/lib/tgos/data/wellknown-keys/canonical-master-ca.pem, usr/lib/tgos/data/wellknown-keys/debian-secure-boot-ca.pem, usr/lib/tgos/data/wellknown-keys/fedora-secure-boot-ca-20200709.pem, usr/lib/tgos/data/wellknown-keys/microsoft-option-rom-uefi-ca-2023.pem, usr/lib/tgos/data/wellknown-keys/microsoft-uefi-ca-2011.pem, usr/lib/tgos/data/wellknown-keys/microsoft-uefi-ca-2023.pem, usr/lib/tgos/data/wellknown-keys/opensuse-secure-boot-ca.pem, usr/lib/tgos/data/wellknown-keys/rocky-secure-boot-root-ca.pem, usr/lib/tgos/data/wellknown-keys/suse-sle-secure-boot-ca.pem, usr/lib/tgos/data/wellknown-keys/universal-blue-ksign-20240711.pem
+mattgrass2001-bit/tgos-nvidia:stable = 0.1.8, on ghcr.io/ublue-os/bazzite-nvidia-open: 2 of 258 layers are TGOS's
+  634 files, 4 MB searched
+  a private key: 1
+      usr/lib64/python3.15/site-packages/cryptography/hazmat/primitives/serialization/__pycache__/ssh.cpython-315.pyc: -----BEGIN OPENSSH PRIVATE KEY
+  a token: none
+  a password's hash: none
+  a name of the lab: 3
+      usr/lib/tgos/data/reference/README.md: /srv/tgos-lab
+      usr/lib/tgos/data/reference/grub-allowlist.json: /srv/tgos-lab
+      usr/share/doc/tgos/image-README.md: /srv/tgos-lab
+  a private address: 1
+      usr/share/doc/tgos-dashboard/attestation.conf.example: 10.0.2.2
+  a person's folder: none
+  sudo without a password: none
+  files whose name says that they may hold a secret: usr/lib/tgos/data/wellknown-keys/almalinux-ev-codesign-sectigo-2022.pem, usr/lib/tgos/data/wellknown-keys/almalinux-ev-codesign-sslcom-2022.pem, usr/lib/tgos/data/wellknown-keys/almalinux-secure-boot-ca.pem, usr/lib/tgos/data/wellknown-keys/canonical-master-ca.pem, usr/lib/tgos/data/wellknown-keys/debian-secure-boot-ca.pem, usr/lib/tgos/data/wellknown-keys/fedora-secure-boot-ca-20200709.pem, usr/lib/tgos/data/wellknown-keys/microsoft-option-rom-uefi-ca-2023.pem, usr/lib/tgos/data/wellknown-keys/microsoft-uefi-ca-2011.pem, usr/lib/tgos/data/wellknown-keys/microsoft-uefi-ca-2023.pem, usr/lib/tgos/data/wellknown-keys/opensuse-secure-boot-ca.pem, usr/lib/tgos/data/wellknown-keys/rocky-secure-boot-root-ca.pem, usr/lib/tgos/data/wellknown-keys/suse-sle-secure-boot-ca.pem, usr/lib/tgos/data/wellknown-keys/universal-blue-ksign-20240711.pem
+
+Read by hand (2026-12-22): the one "private key" is a constant of Python's cryptography package, the text that such a file begins with. The lab's folder
+stands in three documents as text. 10.0.2.2 is in the comment of an example file. The .pem files are public certificates, which carry no secret.

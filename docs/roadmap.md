@@ -158,6 +158,18 @@ gamepads with short reports), tested without hardware: [upstream/README.md](upst
 development PC's Radeon with full memory. A fourth, for greenboot (KI-186, E-334), is tested without
 a real restart.
 
+## What version 1.0 needs
+
+The owner set a list of about 145 edge cases and ten release criteria on 2026-12-22: 1.0 is not released before they are met. The list, the
+state of each case and the criteria have their home in [release-criteria-1.0.md](release-criteria-1.0.md). The cases that need no VM were run
+(E-350 to E-354, UNIT). Next:
+
+- run the VM cases with [lab/edge-cases-test.sh](../lab/edge-cases-test.sh) in the lab's queue, the P0 cases first;
+- the changes of signing keys (cases 9.4 to 9.8) with lab keys and a local registry.
+
+Done when: every case that the project can run says **shown**, and every release criterion that the project can meet holds. Nobody is asked to
+run the cases that need a graphics card, a monitor, a game or hardware that would have to be broken; they are listed as left out.
+
 ## Housekeeping
 
 - Bring `dev` (and `next`) up to `main` after the release of 0.1.8 is merged.

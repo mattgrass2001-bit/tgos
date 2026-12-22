@@ -1,0 +1,118 @@
+arm-next after the check: no
+  states  stuck  starts  case
+     608     42       5  an update that dies, GRUB saves boot_success (1 s)
+          the shortest way to a state that the PC does not leave by itself:
+            start: A healthy; restart with N loaded 
+            start: power loss in GRUB before write 2
+            start: power loss in GRUB before write 2
+            start: N dies
+            start, the other version chosen in the menu: power loss in A before write 4
+            then: N dies, N dies, N dies, N dies, N dies, ... (16 starts)
+     476     42       5  an update that dies, GRUB does not save boot_success (1 s)
+          the shortest way to a state that the PC does not leave by itself:
+            start: A healthy; restart with N loaded 
+            start: N dies
+            start: N dies
+            start: N dies
+            start, the other version chosen in the menu: power loss in A before write 3
+            then: N dies, N dies, N dies, N dies, N dies, ... (16 starts)
+    1422     48       6  an update that fails, GRUB saves boot_success (2 s)
+          the shortest way to a state that the PC does not leave by itself:
+            start: A healthy; restart with N loaded 
+            start: power loss in GRUB before write 2
+            start: power loss in GRUB before write 2
+            start: N again
+            start, the other version chosen in the menu: power loss in A before write 5
+            then: N stays, N stays, N stays, N stays, N stays, ... (16 starts)
+    1306     48       6  an update that fails, GRUB does not save boot_success (2 s)
+          the shortest way to a state that the PC does not leave by itself:
+            start: A healthy; restart with N loaded 
+            start: power loss in N before write 2
+            start: power loss in N before write 2
+            start: N again
+            start, the other version chosen in the menu: power loss in A before write 4
+            then: N stays, N stays, N stays, N stays, N stays, ... (16 starts)
+     460      0       1  an update that noload, GRUB saves boot_success (1 s)
+     346      0       1  an update that noload, GRUB does not save boot_success (1 s)
+      81     10       5  the running version later dies, GRUB saves boot_success (0 s)
+          the shortest way to a state that the PC does not leave by itself:
+            start: N healthy; restart with None loaded 
+            N does not work any more (dies)
+            start, the other version chosen in the menu: power loss in A before write 4
+            then: N dies, N dies, N dies, N dies, N dies, ... (16 starts)
+      66     10       5  the running version later dies, GRUB does not save boot_success (0 s)
+          the shortest way to a state that the PC does not leave by itself:
+            start: N healthy; restart with None loaded 
+            N does not work any more (dies)
+            start, the other version chosen in the menu: power loss in A before write 3
+            then: N dies, N dies, N dies, N dies, N dies, ... (16 starts)
+     178      5       6  the running version later fails, GRUB saves boot_success (0 s)
+          the shortest way to a state that the PC does not leave by itself:
+            start: N healthy; restart with None loaded 
+            start: power loss in GRUB before write 2
+            N does not work any more (fails)
+            start: N again
+            start: N again
+            start: power loss in GRUB before write 2
+            start: power loss in A before write 5
+            then: N stays, N stays, N stays, N stays, N stays, ... (16 starts)
+     169      5       6  the running version later fails, GRUB does not save boot_success (0 s)
+          the shortest way to a state that the PC does not leave by itself:
+            start: N healthy; restart with None loaded 
+            start: power loss in N before write 2
+            N does not work any more (fails)
+            start: N again
+            start: N again
+            start: power loss in N before write 2
+            start: power loss in A before write 4
+            then: N stays, N stays, N stays, N stays, N stays, ... (16 starts)
+      81     10       5  the running version later noload, GRUB saves boot_success (0 s)
+          the shortest way to a state that the PC does not leave by itself:
+            start: N healthy; restart with None loaded 
+            N does not work any more (noload)
+            start, the other version chosen in the menu: power loss in A before write 4
+            then: - menu, - menu, - menu, - menu, - menu, ... (16 starts)
+      66     10       5  the running version later noload, GRUB does not save boot_success (0 s)
+          the shortest way to a state that the PC does not leave by itself:
+            start: N healthy; restart with None loaded 
+            N does not work any more (noload)
+            start, the other version chosen in the menu: power loss in A before write 3
+            then: - menu, - menu, - menu, - menu, - menu, ... (16 starts)
+     262     24       5  an update that dies, and /boot is full (0 s)
+          the shortest way to a state that the PC does not leave by itself:
+            start: A healthy; restart with N loaded 
+            start, the other version chosen in the menu: A healthy
+            then: N dies, N dies, N dies, N dies, N dies, ... (16 starts)
+     506      0       5  an update that fails, and /boot is full (1 s)
+     290     20       5  an update that noload, and /boot is full (1 s)
+          the shortest way to a state that the PC does not leave by itself:
+            start: A healthy; restart with N loaded 
+            start: A healthy
+            start: power loss in A before write 4
+            then: - menu, - menu, - menu, - menu, - menu, ... (16 starts)
+     981     21       5  an update that dies, then a good one, one cut (2 s)
+          the shortest way to a state that the PC does not leave by itself:
+            start: A healthy; restart with N loaded 
+            start: N dies
+            start: N dies
+            start: N dies
+            start, the other version chosen in the menu: power loss in A before write 4
+            then: N dies, N dies, N dies, N dies, N dies, ... (16 starts)
+    2849     47       6  an update that fails, then a good one, one cut (4 s)
+          the shortest way to a state that the PC does not leave by itself:
+            start: A healthy; restart with N loaded 
+            start: N again
+            start: N again
+            start: N again
+            start, the other version chosen in the menu: power loss in A before write 5
+            then: N stays, N stays, N stays, N stays, N stays, ... (16 starts)
+     690      0       1  an update that noload, then a good one, one cut (1 s)
+      51      3       1  a single version, six cuts in a row (0 s)
+          the shortest way to a state that the PC does not leave by itself:
+            start: A healthy; restart with None loaded 
+            start: power loss in GRUB before write 2
+            start: power loss in GRUB before write 2
+            start: power loss in GRUB before write 2
+            start: power loss in GRUB before write 2
+            then: - firmware, - firmware, - firmware, - firmware, - firmware, ... (16 starts)
+   10888    345          in all. stuck: from there 16 starts reach no version that passes the check; starts: the most that any other state needed

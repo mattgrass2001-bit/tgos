@@ -383,7 +383,9 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   exit code 1: stdout writes text it cannot encode as a backslash escape (`cli.main`). On `dev` an empty `--challenge`
   or `--expect-*` value is an error, not a check that is skipped (E-219), and `verify-result` can require what the
   signed result must hold: `--require-met`, `--require-pass CHECK` (only a pass that rests on the TPM counts) and
-  `--require-min-release` ([D-128](decisions.md#d-128), [D-131](decisions.md#d-131)).
+  `--require-min-release` ([D-128](decisions.md#d-128), [D-131](decisions.md#d-131)). Also on `dev` ([D-175](decisions.md#d-175)): a
+  result issued more than 300 s in the reader's future is not current; `tgos status` and the dashboard show no result as current while the
+  last status check heard nothing from the TPM ([KI-204](known-issues.md)); and a verifier that cannot record a result does not give it.
 - **Why:** [threat model §4.4](threat-model.md#44-attestation-agent-attester-root-and-local-status) and
   [§4.5](threat-model.md#45-development-verifier);
   [protocol §7b](attestation-protocol.md#7b-result-authentication-on-the-attester); requirement TGOS-ATT-1.
@@ -409,6 +411,8 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `tests/system/test_suite_regressions.py::test_resigned_forgery_is_rejected_only_with_a_pinned_key`,
   `tests/test_audit_verifier.py::test_ver3_*`, `test_ver4_*`, `test_rv1_*` and `test_rv3_*` (0.1.8),
   `tests/test_audit2_local.py::test_l1_*`, `test_l2_*` and `test_l5_*` (on `dev`),
+  `tests/test_edge_units.py::test_a_result_from_the_future_is_not_valid`, `::test_a_result_is_not_current_while_its_tpm_is_silent`,
+  `::test_a_result_whose_audit_line_cannot_be_written_is_not_given` and `tests/test_edge_attestation.py::test_8_5_clocks_that_differ_are_named` (on `dev`),
   `tests/test_fuzz_regression.py::test_verify_result_refuses_a_signed_result_out_of_date_or_for_another_party`,
   `tests/test_verify_result_require.py`, `tests/test_verify_result_release.py` (on `dev`).
 - **Level:** PHYSICAL: the real TPM's result verified with the pinned key

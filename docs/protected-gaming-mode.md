@@ -364,9 +364,9 @@ already hangs is never counted and starts again at every restart (KI-10, read in
 On `dev` TGOS starts greenboot's count at the shutdown that writes the update into the boot menu, so a first start that hangs is
 counted too, with four starts as before (E-224, [D-112](decisions.md#d-112), UNIT; seen in a lab VM with a first start that stops in the
 emergency shell, E-204, VIRTUAL, [record](../evidence/fixes/count-starts/vm-e204/README.md); **[UNTESTED]** on a PC).
-Also on `dev`, so that a version that ran well and then stops at every start is left too ([D-135](decisions.md#d-135), UNIT):
-after a start whose check passed, a shutdown with no update loaded starts the same count for the running version. After four
-starts that stop before the check, the previous version returns and becomes the default. A kernel panic restarts the PC
+Also on `dev`, so that a version that ran well and then stops at every start is left too ([D-135](decisions.md#d-135),
+[D-176](decisions.md#d-176), UNIT): once a start's check has passed, the same count begins for the running version, also when the
+session then ends with a power cut. After four starts that stop before the check, the previous version returns and becomes the default. A kernel panic restarts the PC
 after 30 s until the check has passed ([D-130](decisions.md#d-130), UNIT, **[UNTESTED]** in a VM), and a protected start
 that cannot check or measure the system's files restarts too ([D-115](decisions.md#d-115), UNIT), so these starts are
 counted.

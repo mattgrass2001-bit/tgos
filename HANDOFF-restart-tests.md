@@ -328,11 +328,11 @@ same deployments, nothing staged), `rpm-ostree kargs` (unchanged: `intel_iommu=o
 
 ## 7. Open doubts
 
-- **The count of next starts (E-273, D-135; builds after it):** every shutdown after a passing greenboot check starts greenboot's
-  count of the next starts. The series' unit therefore waits for greenboot's check (`After=greenboot-healthcheck.service`, UNIT), so
+- **The count of next starts (E-273, D-135; builds after it):** a passing greenboot check, and every shutdown after it, starts greenboot's
+  count of the next starts (right after the check since D-176). The series' unit therefore waits for greenboot's check (`After=greenboot-healthcheck.service`, UNIT), so
   that a series never restarts four times in a row before the check passes, which would end in the previous version. `grub2-editenv
   list` now also shows `greenboot_next_deployment_id`, `boot_counter`, `boot_success` and `tgos_counted`: compare it before and after
-  only once greenboot's check has passed in that start. `hang_old_name`'s loop ends after four hanging starts in the previous version,
+  only once `tgos-count-after-check.service` has run in that start. `hang_old_name`'s loop ends after four hanging starts in the previous version,
   which greenboot makes the default. Not run in a VM.
 - **The attestation race (S4)** has not been seen on the real PC. Whether drivers there still load after `settle()` is
   not known. Since the change of S4 a failed attestation is tried once more; two in a row mean a failed start, not a weak PC.
