@@ -108,8 +108,10 @@ usual. This program never stops a start or an update: whatever goes wrong in it 
                 held PC or one on the developer builds: before this there was no way to look without changing anything. With --json
                 the same facts for the dashboard's Updates page, with what `back` would do (E-310, D-155).
 """
+import errno
 import fcntl
 import json
+import locale
 import os
 import re
 import subprocess
@@ -175,7 +177,9 @@ NOTE_FORMAT = "tgos-update-notice/1"
 # ostree writes a loaded version into the boot menu at the very end of the shutdown. When that fails, the only trace is a stamp in /boot, and this
 # unit of ostree's reads it at the next start, removes it and fails with the reason (ot-admin-builtin-boot-complete.c; KI-250).
 BOOT_COMPLETE, NOT_WRITTEN = "ostree-boot-complete.service", re.compile(r"failed on previous boot: (.+)")
-FULL = {"/boot": "the boot partition (/boot)", "/sysroot": "the disk"}
+# ostree says these once the boot menu has the new version (ostree-sysroot-deploy.c and -cleanup.c): it runs now, and nothing is lost.
+WRITTEN = ("Cleaning ", "Generating deployment refs", "Reloading deployments after commit")
+FULL = {"/boot": "the boot partition (/boot) was full", "/sysroot": "the disk was full"}
 LITTLE = 1 << 29                                           # bytes: less room than a kernel and its initramfs need (288 MB in 0.1.8), with some to spare
 LAST_FORMAT = "tgos-last-start/1"                          # last_file()
 STATUS_FORMAT = "tgos-updates-status/1"                    # `status --json`, read by src/tgos/dashboard/updates.py
@@ -415,11 +419,16 @@ def record() -> int:
         kind, left = ("count_ended_unlisted" if ended else "went_back_unlisted"), other
     elif grub:
         kind, left = "not_started", another
+    before = ran_before()
     older = updated_from(deps, running)                     # also notes this start's version, whatever is told
     if kind == "none" and older is not None:
         kind, left = "updated", older
-    why = not_written()
-    if kind == "none" and why:
+    try:
+        why = not_written(running, before)
+    except Exception as exc:                                # noqa: BLE001  whatever it is: the rest of this program matters more
+        log(4, f"whether the last update was written into the boot menu could not be told ({exc!r})")
+        why = ""
+    if why and (kind == "none" or kind == "not_started" and left is None):                 # not_started names no version: this knows more
         kind = "not_written"
     try:
         tell(kind, left, running, why)
@@ -540,28 +549,62 @@ def tell(kind: str, left: dict | None, now: dict | None, why: str = "") -> None:
     write_json(note_file(), doc)
 
 
-def not_written() -> str:
+def no_space() -> tuple[str, str]:
+    """"No space left on device" as the C library says it, in English and in the system's language, which ostree speaks (systemd gives both the
+    same LANG)."""
+    try:
+        before = locale.setlocale(locale.LC_MESSAGES)
+        try:
+            locale.setlocale(locale.LC_MESSAGES, "")
+            return "No space left on device", os.strerror(errno.ENOSPC)
+        finally:
+            locale.setlocale(locale.LC_MESSAGES, before)
+    except locale.Error:
+        return "No space left on device", "No space left on device"
+
+
+def full() -> str:
+    """Which of /boot and the disk has too little room for a version: the one with less of it, in words, or ""."""
+    room = {}
+    for folder in FULL:
+        try:
+            s = os.statvfs(folder)
+            room[os.stat(folder).st_dev] = (s.f_bavail * s.f_frsize, FULL[folder])        # /boot may be a folder on the disk: then the disk is named
+        except OSError:
+            continue
+    least = min(room.values(), default=(LITTLE, ""))
+    return least[1] if least[0] < LITTLE else ""
+
+
+def ran_before() -> str:
+    """The digest of the version of the last healthy start (`updated_from`'s note), or ""."""
+    try:
+        return str(json.loads(last_file().read_text())["digest"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return ""
+
+
+def not_written(running: dict | None, before: str) -> str:
     """Why the version that was loaded at the last shutdown is not in the boot menu, in words for a person; "" when ostree does not say so
-    (KI-250). Without this, a PC with a full /boot loaded the same update every day, "successfully", and nobody was told that it never came."""
+    (KI-250). Without this, a PC with a full /boot loaded the same update every day, "successfully", and nobody was told that it never came.
+    BEFORE: `ran_before`. When another version runs now, the boot menu was written, and ostree stumbled over the clearing up after it."""
     if unit_says(BOOT_COMPLETE, "ActiveState").get("ActiveState") != "failed":
         return ""
     try:
-        said = NOT_WRITTEN.search(ask(["journalctl", "-q", "-b", "0", "-u", BOOT_COMPLETE, "-o", "cat", "--no-pager"]))
-    except (OSError, subprocess.SubprocessError):
+        said = NOT_WRITTEN.search(ask(["journalctl", "-q", "-b", "0", "-u", BOOT_COMPLETE, "-o", "cat", "--no-pager"], 30))
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:                       # ValueError: bytes that are no text
+        log(4, f"{BOOT_COMPLETE} failed, and its reason cannot be read ({exc!r}); nobody is told")
         return ""
     if said is None:
         return ""
+    if said[1].startswith(WRITTEN) or (before and digest(running) and before != digest(running)):
+        log(5, f"ostree reports an error of the last shutdown after the boot menu was written: {said[1]}. The version that runs is not affected")
+        return ""
     log(4, f"the version that was loaded at the last shutdown could not be written into the boot menu: {said[1]}. This PC keeps its version until that works")
-    if "No space left" in said[1]:
-        for folder, what in FULL.items():
-            try:
-                room = os.statvfs(folder)
-            except OSError:
-                continue
-            if room.f_bavail * room.f_frsize < LITTLE:
-                return f"{what} is full"
-        return "there was no room for it"
-    return "".join(c for c in said[1] if c.isprintable())[:200]
+    if any(words in said[1] for words in no_space()):
+        return full() or "there was no room for it"
+    why = "".join(c for c in said[1] if c.isprintable())
+    return why if len(why) <= 200 else why[:197] + "..."
 
 
 def loaded(deps: list[dict]) -> dict | None:
@@ -1681,8 +1724,8 @@ def show_status() -> int:
     else:
         print("Nothing is loaded for the next start.")
     if f["not_written"]:
-        print(f"The update that was loaded at the last shutdown did not get into the boot menu: {f['not_written']}. Until that works, this PC "
-              "stays on its version.")
+        print(f"The update that was loaded at the last shutdown did not get into the boot menu: {f['not_written']}. "
+              + ("The next restart tries it with what is loaded now." if f["loaded"] else "This PC stays on its version until that works."))
     if f["updating"]:
         print("An update is running right now.")
     elif f["updating"] is None:

@@ -625,8 +625,8 @@ def _key_entry(cert: bytes) -> list[str]:
         "}",
         'if [ -z "${fallback}" ]; then',
         f"  set fallback={KEY_ENTRY_ID}",
-        "else",                                             # greenboot's 1 while an update is pending (KI-251), or the owner's own: that first
-        f'  set fallback="${{fallback}} {KEY_ENTRY_ID}"',
+        'elif [ "${fallback}" = "1" ]; then',               # greenboot's, while an update is pending (KI-251); the owner's own words stay
+        f'  set fallback="1 {KEY_ENTRY_ID}"',
         "fi",
         "fi",
     ]

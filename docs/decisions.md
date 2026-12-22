@@ -5342,7 +5342,9 @@ names it (2026-12-22).**
   (KI-250). A PC could stay on an old version for months, and nobody would know.
 - **Decision:** `tgos-failed-updates record`, which runs at every healthy start, asks ostree's own unit for it: `ostree-boot-complete.service` fails at
   the first start after such a shutdown and names the reason in the journal. The note for the desktop gets the kind `not_written` and the
-  reason in plain words. The login notice, the dashboard's page Updates and `ujust tgos-updates status` show it until the next start.
+  reason in plain words. The login notice, the dashboard's page Updates and `ujust tgos-updates status` read that note, so they tell it from the healthy
+  start on until the next one. Nothing is told when another version runs than at the last healthy start, or when ostree's error is one of its clearing up:
+  then the boot menu was written, and the update runs.
   When something else is to be told at the same start (the way back from a failed update), the notice tells that, and the page and `status` tell both.
 - **Why:** the daily update cannot see the failure, because it happens after the update has ended. ostree's unit is the only place where the reason is
   kept, and it clears the mark when it has told it once.
@@ -5352,7 +5354,10 @@ names it (2026-12-22).**
   2. Refusing to load the update when `/boot` has too little room. How much is needed is known only when the new boot files are there, and ostree's own clearing up
      comes later.
   3. greenboot's trigger as the sign (`never_written`). It is also there after a power cut in the shutdown, which the next daily update repairs by itself.
-- **Consequences:** a power cut before the writing leaves no reason, and nothing is told; the next daily update loads the version again.
+- **Consequences:** nothing is told, and only the journal knows, when no reason is left: after a power cut before the writing (the next daily update loads the
+  version again), when `/boot` has no room even for ostree's mark, and when the first start after it does not pass greenboot's check (ostree tells
+  its reason once). When `/boot` or the disk has little room, the one with less of it is named; the C library's words for "no space" are known in the
+  system's language too.
 - **Evidence:** E-450, [record](../evidence/update-recovery-edges/README.md), `tests/test_update_not_written.py`.
 
 ### D-211
@@ -5363,14 +5368,15 @@ names it (2026-12-22).**
   in `custom.cfg` set it as `fallback` only when nothing else was set. While an update waits for its first good start, greenboot has set
   `fallback=1`, the other version. A BIOS update that forgets the keys and a loaded TGOS update can arrive with the same restart. Then GRUB
   tried both versions, said "Failed to boot both default and fallback entries." and stayed in the menu without a word of help (KI-251).
-- **Decision:** the block adds the entry to whatever is set: `fallback="1 tgos-enroll-key"`. GRUB tries the entries one after the other.
+- **Decision:** when `fallback` is greenboot's `1`, the block makes it `1 tgos-enroll-key`. GRUB tries the entries one after the other.
 - **Why:** the other version keeps its turn first. A new version whose kernel this PC cannot start, while the old one's is trusted, still starts
   the old one (KI-115).
 - **Rejected alternatives:**
   1. The help screen before the other version. It would hold up every PC whose update brings a kernel that does not start, although the
      version before works.
-  2. Leaving it to the entry's title in the menu, as before. A person who has just seen "bad shim signature" twice does not look at the last line.
-- **Consequences:** an ordinary start measures the same commands as before. A start with an update pending measures `set fallback=1
-  tgos-enroll-key` in PCR 8, and no check changes its result for that (`test_the_new_lines_change_no_verdict`). A `fallback` that the owner set
-  comes first, and the entry after it.
+  2. Adding the entry to any `fallback` that is set. An owner's own `fallback` can be a title with spaces, and GRUB would then find neither.
+  3. Leaving it to the entry's title in the menu, as before. A person who has just seen "bad shim signature" twice does not look at the last line.
+- **Consequences:** an ordinary start measures the same commands as before. A start with an update pending measures `[ 1 = 1 ]` and `set fallback=1
+  tgos-enroll-key` in PCR 8, and no check changes its result for that (`test_the_new_lines_change_no_verdict`). With a `fallback` of the owner's own the
+  entry does not open by itself, as before.
 - **Evidence:** E-451, [record](../evidence/update-recovery-edges/README.md): the real GRUB before and after (VIRTUAL).

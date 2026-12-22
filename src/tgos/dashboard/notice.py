@@ -97,8 +97,8 @@ def update_notice_for(note: dict) -> LoginNotice | None:
         why = why if isinstance(why, str) and 0 < len(why) <= 300 and why.isprintable() else "the journal says why"
         return LoginNotice("TGOS could not install the last update",
                            f"This PC still runs {now or 'the version before'}, and the update that was loaded at the last shutdown did not get into the boot "
-                           f"menu: {why}. Updates try it again every day. See section 7 of TGOS's guide \"Installing, updating and "
-                           "recovering TGOS\".", page="updates")
+                           f"menu: {why}. The daily update, if it is on, loads the next one; a change that you made yourself has to be made again. See section 7 "
+                           "of TGOS's guide \"Installing, updating and recovering TGOS\".", page="updates")
     if kind == "went_back":                                 # the version left is on the list of versions that updates skip
         return LoginNotice("TGOS went back to the previous version",
                            f"{went} Updates skip {left or 'that version'}; the next version comes as usual.", page="updates")

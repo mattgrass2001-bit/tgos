@@ -906,7 +906,8 @@ def test_the_guide_names_the_key_that_the_image_writes():
 @pytest.mark.parametrize("env, gone, offered, fallback", [
     ({"lockdown": "y", "fw_path": "ESP/EFI/fedora"}, None, "yes", KEY_ID),
     ({"lockdown": "y", "cmdpath": "ESP/EFI/fedora"}, None, "yes", KEY_ID),                  # upstream GRUB's name for it
-    ({"lockdown": "y", "fw_path": "ESP/EFI/fedora", "fallback": "1"}, None, "yes", f"1 {KEY_ID}"),    # greenboot's, or somebody's own: that first (KI-251)
+    ({"lockdown": "y", "fw_path": "ESP/EFI/fedora", "fallback": "1"}, None, "yes", f"1 {KEY_ID}"),    # greenboot's: that first (KI-251)
+    ({"lockdown": "y", "fw_path": "ESP/EFI/fedora", "fallback": "Windows Boot Manager"}, None, "yes", "Windows Boot Manager"),    # somebody's own stays
     ({"fw_path": "ESP/EFI/fedora"}, None, "no", ""),                                        # Secure Boot off
     ({"fw_path": "ESP/EFI/fedora", "fallback": "1"}, None, "no", "1"),
     ({"lockdown": "y", "fw_path": "ESP/EFI/fedora", "fallback": "1"}, KEY_FILE, "no", "1"),
@@ -1226,8 +1227,8 @@ def test_units_wait_for_the_efi_partition_but_do_not_need_it(unit):
 
 # --- what GRUB measures --------------------------------------------------------------------------------------------------
 def grub_measures(part: list[str], **env) -> list[str]:
-    """What GRUB puts into PCR 8 when it reads these lines and every condition is true, but for `[ -z ... ]`, which is worked
-    out: each command as its words joined by single spaces, without quotes and with variables replaced; a menuentry with its
+    """What GRUB puts into PCR 8 when it reads these lines and every condition is true, but for `[ -z X ]` and `[ X = Y ]`,
+    which are worked out: each command as its words joined by single spaces, without quotes and with variables replaced; a menuentry with its
     body as it stands."""
     out, n, true = [], 0, [True]
     while n < len(part):
@@ -1236,16 +1237,16 @@ def grub_measures(part: list[str], **env) -> list[str]:
             end = part.index("}", n)
             out.append(" ".join(shlex.split(line[:-1])) + " " + "\n".join(["{", *part[n + 1:end], "}"]))
             n = end
-        elif line == "else":
-            true[-1] = not true[-1]
         elif line == "fi":
             true.pop()
-        elif line and all(true) and not line.startswith("#"):
-            words = [re.sub(r"\$\{(\w+)\}", lambda m: env.get(m.group(1), ""), w)
-                     for w in shlex.split(line[3:].removesuffix("; then") if line.startswith("if ") else line)]
+        elif line.startswith("elif ") and true[-1]:
+            true[-1] = None                                      # the branch before it ran: nothing more of this `if` does
+        elif line and not line.startswith("#") and (all(true) or line.startswith("elif ") and true[-1] is False and all(true[:-1])):
+            test = re.match(r"(el)?if (.*); then$", line)
+            words = [re.sub(r"\$\{(\w+)\}", lambda m: env.get(m.group(1), ""), w) for w in shlex.split(test[2] if test else line)]
             out.append(" ".join(words))
-            if line.startswith("if "):
-                true.append(words[1] != "-z" or words[2] == "")
+            if test:
+                true[len(true) - bool(test[1]):] = [words[2] == "" if words[1] == "-z" else len(words) != 5 or words[1] == words[3]]
         n += 1
     return out
 
@@ -1262,7 +1263,7 @@ def test_what_the_key_entry_adds_to_pcr8(system):
     assert entry.startswith("menuentry TGOS does not start: bad shim signature? ") and f" --id {KEY_ID} {{\n\techo '" in entry
     assert entry.endswith("\n}") and (empty, fallback) == ("[ -z  ]", f"set fallback={KEY_ID}")
     # the first starts of an update: greenboot's fallback stands in GRUB's environment (KI-251)
-    assert grub_measures(key_part(system), **GRUB_ENV, fallback="1") == [test, entry, "[ -z 1 ]", f"set fallback=1 {KEY_ID}"]
+    assert grub_measures(key_part(system), **GRUB_ENV, fallback="1") == [test, entry, "[ -z 1 ]", "[ 1 = 1 ]", f"set fallback=1 {KEY_ID}"]
 
 
 def test_the_model_of_pcr8_is_what_grub_measured_in_0_1_8(system):

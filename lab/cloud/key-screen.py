@@ -8,6 +8,7 @@ blue screen this time:
   esc        a key, then Esc in the menu
   no         "Enroll key from disk", the file, Continue, then No
   enroll     "Enroll key from disk", the file, Continue, Yes, Reboot
+  view       as enroll, but looks at "View key 0" first
 After the last visit the program waits for GRUB's next start and ends. Everything the screens say is printed with the time (the firmware copies its text screen to the
 serial console); pictures go to the folder in SHOTS. Exit 0 when every visit went as planned."""
 import os
@@ -25,7 +26,7 @@ spec.loader.exec_module(mok)
 
 START = time.time()
 SAY = re.compile(r"GRUB version|Booting `|Falling back|error: |Failed to boot|Boot Option Restoration|loading Boot|Press Esc once|key management|Enroll the key|Select Key|"
-                 r"\.cer|View key|Continue|Reboot|^\*|CN=|Fingerprint")
+                 r"\.cer|View key|Continue|Reboot|^\*|CN=|Subject|Fingerprint|2b e9 91|80 bb 13")
 
 
 def plain(raw: bytes) -> str:
@@ -92,11 +93,15 @@ class Person:
             self.s.s.sendall(mok.ENTER)
         elif what == "esc":
             self.s.s.sendall(b"\x1b")
-        elif what in ("no", "enroll"):
+        elif what in ("no", "enroll", "view"):
             self.pick(1, "genuine key")
             self.pick(0, r"KERNEL-KEY\.cer")
             self.shot("files")
             self.pick(1, r"View key 0")
+            if what == "view":
+                self.pick(0, r"Fingerprint[\s\S]*78 0d")
+                self.shot("the-key")
+                self.key(b" ", r"View key 0")
             self.pick(1, r"Enroll the key")
             self.shot(what)
             if what == "no":
@@ -114,7 +119,7 @@ class Person:
 
 def main() -> int:
     vm, *visits = sys.argv[1:]
-    if not visits or set(visits) - {"nothing", "continue", "esc", "no", "enroll"}:
+    if not visits or set(visits) - {"nothing", "continue", "esc", "no", "enroll", "view"}:
         print(__doc__)
         return 2
     p = Person(vm)

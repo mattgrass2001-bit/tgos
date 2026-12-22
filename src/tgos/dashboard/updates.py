@@ -67,6 +67,11 @@ class UpdatesView:
     checksum: str = ""
     release_url: str = ""
 
+    def news(self) -> list[str]:
+        """What is loaded, what starts next, and what did not arrive (KI-250), for the top of the page: never "nothing is waiting" beside one of them."""
+        said = [t for t in (self.not_written, self.ready, self.next_start) if t]
+        return said if said or self.updating_text or self.restart else ["No newer version is waiting for a restart."]
+
 
 def _text(value) -> str:
     """One line of printable text, or "" (the program's own words; versions in them come from an image's metadata)."""
@@ -114,8 +119,8 @@ def view(res: CommandResult) -> UpdatesView:
                         "The next start runs this version with other packages, another address or other kernel parameters.")
         v.restart = f"{_sentence(what)} starts then." if what else "This version starts again then, with those changes."
     why = _text(doc.get("not_written"))
-    v.not_written = (f"The update that was loaded at the last shutdown did not get into the boot menu: {why}. Until that works, this PC stays on "
-                     "its version.") if why else ""
+    v.not_written = (f"The update that was loaded at the last shutdown did not get into the boot menu: {why}. "
+                     + ("The next restart tries it with what is loaded now." if v.ready else "This PC stays on its version until that works.")) if why else ""
     skipped = doc.get("skipped")
     v.skipped = [t for t in (_sentence(_text(e)).replace(LEFT, "left") for e in skipped) if t] if isinstance(skipped, list) else []
     v.skipped_note = {"read": "", "damaged": "The list of skipped versions is damaged; while it is, updates skip nothing."}.get(
