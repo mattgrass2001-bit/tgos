@@ -1,6 +1,6 @@
 # Hand-off: the release of 0.1.10
 
-Written on 2026-12-22, while 0.1.9 was in its release run. This file says what 0.1.10 is, what is done, and what is left, in order.
+Written on 2026-12-22, while 0.1.9 was in its release run, and brought up to date that evening, after its tag. This file says what 0.1.10 is, what is done, and what is left, in order.
 The rules and commands are in [docs/build-and-test.md](docs/build-and-test.md#a-release); this file links to them and does not repeat
 them. Delete it when 0.1.10 is released.
 
@@ -16,8 +16,8 @@ It should follow 0.1.9 soon, so nothing goes into it that does not need to be th
 
 ## Where it stands
 
-- **Pull request 260** into `dev` holds the base and what it needs. It is merged only after 0.1.9 is tagged and the release thread
-  says that `dev` need not stay still.
+- **Pull request 260** brings the base and what it needs into `dev`. 0.1.9 is tagged (`v0.1.9`), and its thread needs nothing more from
+  `dev` on the old base. If 0.1.9 cannot move `stable` (its first start on the development PC decides, [D-226](docs/decisions.md#d-226)), 0.1.10 is the next version for everybody.
 - **Branches in it:** `wip/base-45.20261221` (E-479) and `wip/closed-rare-modules` (E-480, D-221, and E-481, D-222: `io_uring` only for root; Steam and Windows programs through a Proton were
   seen to run with it in a VM).
 - **Its own work** (E-500): bootupd's record, the programs with root's rights, HORI's keyboard ([record](evidence/M4/0.1.10/base/reviews.md), [D-230](docs/decisions.md#d-230) to [D-234](docs/decisions.md#d-234)).
@@ -29,10 +29,9 @@ It should follow 0.1.9 soon, so nothing goes into it that does not need to be th
 
 ## Steps, in order
 
-1. **Look once more for a better base** ([D-233](docs/decisions.md#d-233)): the kernel that Bazzite's stable has on that day (`build.py` in its repository names it) against `b8aedefa151e`
+1. **Look once more for a better base** ([D-233](docs/decisions.md#d-233); last looked at 2026-12-22 21:27 UTC: 45.20261221 is still the newest stable one, and the testing one has 7.3.9 too): the kernel that Bazzite's stable has on that day (`build.py` in its repository names it) against `b8aedefa151e`
    ("usb: pci-quirks", the freeze of KI-276) and the fixes of 7.3.10 (KI-278). If a stable Bazzite has both, compare it and take it; otherwise go on with 45.20261221. At the same time look for `hid-fanatecff` in its packages (KI-277).
-2. **After the tag of 0.1.9:** merge `dev` into the branch of pull request 260, run the unit tests, wait for the image checks of both
-   editions, merge. The push to `dev` gives the first developer builds on the new base.
+2. **Pull request 260.** The push of its merge to `dev` gives the first developer builds on the new base. The gentler walk ([D-238](docs/decisions.md#d-238), E-487) is in `dev` already.
 3. **The cases of the 1.0 list that touch the base again**, on GitHub's machines with that developer build, because a result counts for the
    version that it was seen with ([release-criteria-1.0.md](docs/release-criteria-1.0.md)): the count of starts, power cuts, a full disk,
    sleep, both updates across the base (from 0.1.8 and from 0.1.9), the installer. The two cases `a-new-grub-with-the-update...` are in
