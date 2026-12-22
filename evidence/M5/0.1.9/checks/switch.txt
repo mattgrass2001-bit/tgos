@@ -1,0 +1,4 @@
+Deploying...done (57 seconds)
+Queued for next boot: ostree-image-signed:docker://registry.tgos.lab:5000/tgos:0.1.9
+  Version: 45.20261207-tgos.0.1.9
+  Digest: sha256:a63121e692636f915bf27a7bebe000b83ebd364da5170fabf267b54eb7a6e061

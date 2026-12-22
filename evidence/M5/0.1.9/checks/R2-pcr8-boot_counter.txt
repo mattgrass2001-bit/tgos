@@ -1,0 +1,2 @@
+915:    String: "grub_cmd: decrement boot_counter\0"
+927:    String: "grub_cmd: save_env boot_counter\0"

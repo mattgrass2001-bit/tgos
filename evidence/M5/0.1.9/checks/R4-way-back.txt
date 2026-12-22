@@ -1,0 +1,170 @@
+# 2026-12-22T14:57:13Z boot 4ca2a44b050843f28a27b56d37093b73 uptime 21.83 tgos.mode=protected
+## ostree admin status
+* default cba976f517d8fd7d0881da7165efc7adc410b387d0a6b6cbf29b51721730eead.0
+    origin: <unknown origin type>
+  default 20cd1b183ae7890448e6a951705a7f30bd946551022191b55ede144c052de0ed.0 (rollback)
+    origin: <unknown origin type>
+## rpm -q grub2-efi-x64 shim-x64
+grub2-efi-x64-2.12-83.fc45.x86_64
+shim-x64-16.1-7.x86_64
+## bootupctl status
+Running as unit: bootupd.service
+Component BIOS
+  Installed: grub2-tools-1:2.12-83.fc45.x86_64
+  Update: At latest version
+Component EFI
+  Installed: grub2-1:2.12-83.fc45,shim-16.1-7
+  Update: At latest version
+No components are adoptable.
+Aleph version: 45.20261125-tgos.0.1.7
+Boot method: EFI
+## findmnt /boot/efi
+TARGET    SOURCE    FSTYPE OPTIONS
+/boot/efi /dev/vda2 vfat   rw,relatime,fmask=0077,dmask=0077,codepage=437,iocharset=ascii,shortname=winnt,errors=remount-ro
+rc=0
+## journalctl -b -u bootloader-update.service
+[    7.936669] tgos systemd[1]: Starting bootloader-update.service - Update bootloader on boot...
+[    8.111958] tgos bootupctl[1982]: No update available for any component.
+[    8.722842] tgos bootupctl[2112]: Already using a static GRUB config
+[    8.724135] tgos systemd[1]: Finished bootloader-update.service - Update bootloader on boot.
+## grubenv (after greenboot's check)
+boot_success=1
+tgos_counted=running:sha256:a63121e692636f915bf27a7bebe000b83ebd364da5170fabf267b54eb7a6e061
+## tgos-count-next-starts: inactive; the start before:
+[    7.149170] tgos systemd[1]: Finished tgos-count-next-starts.service - TGOS: count the next starts of this version, so that GRUB starts the previous one after starts that stop.
+[   12.078657] tgos systemd[1]: Starting tgos-count-after-check.service - TGOS: count the next starts from now on, so that a power cut does not leave the next one uncounted...
+[   12.630320] tgos tgos-failed-updates[2824]: the next starts of sha256:a63121e69263 are counted (boot_counter=4): a start that passes greenboot's check ends the count; if none of 4 starts does (a Protected Gaming Mode start that stops, KI-151), GRUB starts the previous version (D-135)
+[   12.636407] tgos systemd[1]: tgos-count-after-check.service: Deactivated successfully.
+[   12.636852] tgos systemd[1]: Finished tgos-count-after-check.service - TGOS: count the next starts from now on, so that a power cut does not leave the next one uncounted.
+[   19.776571] tgos systemd[1]: Stopping tgos-count-next-starts.service - TGOS: count the next starts of this version, so that GRUB starts the previous one after starts that stop...
+[   20.205613] tgos systemd[1]: tgos-count-next-starts.service: Deactivated successfully.
+[   20.205740] tgos systemd[1]: Stopped tgos-count-next-starts.service - TGOS: count the next starts of this version, so that GRUB starts the previous one after starts that stop.
+## this start's count after the check
+## greenboot (this start)
+[   19.544631] tgos greenboot[2274]:  INFO  greenboot          > Initial /boot mount state: rw
+[   19.544631] tgos greenboot[2274]:  INFO  greenboot          > /boot is already rw; no remount needed
+[   19.741447] tgos greenboot[2274]:  INFO  greenboot::grub    > Clear grubenv: greenboot_next_deployment_id
+[   19.973105] tgos greenboot[2274]:  INFO  greenboot::grub    > Clear grubenv: fallback
+[   20.006311] tgos greenboot[2274]:  INFO  greenboot::handler > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:0.1.8","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:9a5aacfd78cf2a841f8342c0c31efd38d27112e08e313de96237e6bcc66eec74","timestamp":"2026-12-15T00:00:00Z","version":"45.20261207-tgos.0.1.8"})
+[   20.006476] tgos greenboot[2274]:  INFO  greenboot::greenboot > Skipping disabled script: 01_repository_dns_check.sh
+[   20.006476] tgos greenboot[2274]:  INFO  greenboot::greenboot > running required check /usr/lib/greenboot/check/required.d/02_watchdog.sh
+[   20.032757] tgos greenboot[2274]:  INFO  greenboot::greenboot > required script /usr/lib/greenboot/check/required.d/02_watchdog.sh success!
+[   20.032757] tgos greenboot[2274]:  INFO  greenboot::greenboot > Device:        /dev/watchdog0
+[   20.032836] tgos greenboot[2274]:  INFO  greenboot::greenboot > Skipping disabled script: 01_update_platforms_check.sh
+[   20.032875] tgos greenboot[2274]:  INFO  greenboot            > greenboot health-check passed.
+[   20.032875] tgos greenboot[2274]:  INFO  greenboot::greenboot > running green check /usr/lib/greenboot/green.d/50-tgos-failed-updates
+[   20.091513] tgos greenboot[2274]:  INFO  greenboot::greenboot > green script /usr/lib/greenboot/green.d/50-tgos-failed-updates success!
+[   20.091513] tgos greenboot[2274]:  INFO  greenboot::greenboot > greenboot kept the version that GRUB started instead of the loaded one (a version GRUB could not start, or a choice in the boot menu): not noted
+[   20.120104] tgos greenboot[2274]:  INFO  greenboot::handler   > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:0.1.8","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:9a5aacfd78cf2a841f8342c0c31efd38d27112e08e313de96237e6bcc66eec74","timestamp":"2026-12-15T00:00:00Z","version":"45.20261207-tgos.0.1.8"})
+[   20.120104] tgos greenboot[2274]:  INFO  greenboot            > Initial /boot mount state: rw
+[   20.120104] tgos greenboot[2274]:  INFO  greenboot            > /boot is already rw; no remount needed
+[   20.380514] tgos greenboot[2274]:  INFO  greenboot::grub      > Set grubenv: boot_success=1
+[   20.567072] tgos greenboot[2274]:  INFO  greenboot::grub      > Clear grubenv: boot_counter
+[   21.116193] tgos systemd[1]: Finished greenboot-healthcheck.service - Greenboot Health Checks Runner.
+## lsinitrd: amdgpu
+-rwxr--r--   1 root     root     51551714 Jan  1  1970 usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/gpu/drm/amd/amdgpu/amdgpu.ko
+lsinitrd rc=0
+## tgos-measure-deployment
+## PCR 11 in tpm2-measure.log
+Traceback (most recent call last):
+  File "<string>", line 3, in <module>
+    for l in open("/run/log/systemd/tpm2-measure.log", errors="replace"):
+             ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/run/log/systemd/tpm2-measure.log'
+## ls -l the running deployment's .ostree.cfs (cba976f517d8fd7d0881da7165efc7adc410b387d0a6b6cbf29b51721730eead.0)
+-rw-r--r-T. 1 root root 45416448 Dec 15 10:08 /sysroot/ostree/deploy/default/deploy/cba976f517d8fd7d0881da7165efc7adc410b387d0a6b6cbf29b51721730eead.0/.ostree.cfs
+## journalctl -u tgos-verity-migrate (all starts)
+[   11.651817] tgos systemd[1]: Started tgos-verity-migrate.path - TGOS: look at the files of an update as soon as it is loaded, so that its first start is pinned (D-115, D-214).
+[   11.654611] tgos systemd[1]: Started tgos-verity-migrate.timer - TGOS: give the deployment's files fs-verity once the start has finished (D-115, E-263).
+[  127.012730] tgos systemd[1]: Starting tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+[  127.030389] tgos systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[  127.394720] tgos tgos-verity-migrate[4936]: tgos-verity-migrate: ex-integrity.fsverity = maybe (was unset)
+[  288.715714] tgos tgos-verity-migrate[4936]: tgos-verity-migrate: fs-verity switched on for 187495 objects without the sysroot lock (0 had it, 17725 skipped, 0 left without)
+[  288.715714] tgos tgos-verity-migrate[4936]: tgos-verity-migrate: the walk synced its filesystem 73 times in 64.2 s (72 for its own 64 MiB, 0 for the system's Dirty, 1 at its end)
+[  288.715714] tgos tgos-verity-migrate[4936]: tgos-verity-migrate: ostree admin post-copy (fs-verity for any object still without it, then for each composefs image)
+[  294.583490] tgos tgos-verity-migrate[4936]: tgos-verity-migrate: every file of 20cd1b183ae7 has fs-verity: marked
+[  294.583490] tgos tgos-verity-migrate[4936]: tgos-verity-migrate: every file of cba976f517d8 has fs-verity: marked
+[  294.626318] tgos tgos-verity-migrate[4936]: tgos-verity-migrate: done; the next protected start mounts the deployment with fs-verity required
+[  294.631181] tgos systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[  294.631523] tgos systemd[1]: tgos-verity-migrate.service: Consumed 29.630s CPU time over 2min 47.618s wall clock time, 512.7M memory peak.
+[  301.283655] tgos systemd[1]: tgos-verity-migrate.timer: Deactivated successfully.
+[  301.283672] tgos systemd[1]: Stopped tgos-verity-migrate.timer - TGOS: give the deployment's files fs-verity once the start has finished (D-115, E-263).
+[  302.303573] tgos systemd[1]: tgos-verity-migrate.path: Deactivated successfully.
+[  302.303833] tgos systemd[1]: Stopped tgos-verity-migrate.path - TGOS: look at the files of an update as soon as it is loaded, so that its first start is pinned (D-115, D-214).
+[    7.897416] tgos systemd[1]: Started tgos-verity-migrate.path - TGOS: look at the files of an update as soon as it is loaded, so that its first start is pinned (D-115, D-214).
+[    7.898172] tgos systemd[1]: Started tgos-verity-migrate.timer - TGOS: give the deployment's files fs-verity once the start has finished (D-115, E-263).
+[   18.945431] tgos systemd[1]: tgos-verity-migrate.timer: Deactivated successfully.
+[   18.945481] tgos systemd[1]: Stopped tgos-verity-migrate.timer - TGOS: give the deployment's files fs-verity once the start has finished (D-115, E-263).
+[   19.986696] tgos systemd[1]: tgos-verity-migrate.path: Deactivated successfully.
+[   19.986902] tgos systemd[1]: Stopped tgos-verity-migrate.path - TGOS: look at the files of an update as soon as it is loaded, so that its first start is pinned (D-115, D-214).
+[    7.919540] tgos systemd[1]: Started tgos-verity-migrate.path - TGOS: look at the files of an update as soon as it is loaded, so that its first start is pinned (D-115, D-214).
+[    7.919886] tgos systemd[1]: Started tgos-verity-migrate.timer - TGOS: give the deployment's files fs-verity once the start has finished (D-115, E-263).
+[   18.721306] tgos systemd[1]: tgos-verity-migrate.timer: Deactivated successfully.
+[   18.721322] tgos systemd[1]: Stopped tgos-verity-migrate.timer - TGOS: give the deployment's files fs-verity once the start has finished (D-115, E-263).
+[   19.738217] tgos systemd[1]: tgos-verity-migrate.path: Deactivated successfully.
+[   19.738457] tgos systemd[1]: Stopped tgos-verity-migrate.path - TGOS: look at the files of an update as soon as it is loaded, so that its first start is pinned (D-115, D-214).
+## systemctl status tgos-verity-migrate.path
+Unit tgos-verity-migrate.path could not be found.
+## tgos status
+TGOS platform status (local measurements; kernel 7.3.6-ogc4.1.fc45.x86_64, virt=kvm)
+  [WARN] TPM-1  TPM 2.0 present  (runtime)
+           /dev/tpm0 present=True, TPM major version=2; running under kvm, so this TPM is virtual/emulated. Genuineness is only established by remote attestation (EK certificate).
+           -> Virtual TPM: validates the software path only.
+  [PASS] MB-1   Measured boot log bound to TPM  (measured)
+           Event log replay equals the TPM's PCR 0,1,2,3,4,5,6,7,8,9,14 (SHA-256).
+  [PASS] MB-2   Boot chain measurements present and consistent  (measured)
+           3 boot applications measured; boot loader: grub. Boot path: shim (PCR 4 #31) -> Fedora 45 grub2-efi-x64 2.12-83.fc45 (#37) -> kernel (#101). IMA boot_aggregate seal verified: PCRs 0-9 were not extended after the kernel started.
+  [PASS] SB-1   UEFI Secure Boot enabled  (measured)
+           SecureBoot=1, PK=set, KEK=set, db=set, dbx=set (PCR 7). Runtime efivar SecureBoot=1.
+  [PASS] SB-2   Boot chain verified only by well-known keys  (measured)
+           Authorities used (PCR 7): db: Microsoft Corporation UEFI CA 2011; MokListRT: Fedora Secure Boot CA (20200709); MokListRT: Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel)
+  [PASS] SB-3   All enrolled MOKs are well-known  (measured)
+           2 entries in MokListRT (bound to PCR 14): Fedora Secure Boot CA (20200709); Universal Blue kernel/akmods signing key (KSIGN_20240711, CN=ublue kernel)
+  [PASS] SB-4   SBAT revocation level current  (measured)
+           SbatLevel sbat,1,2024040900 (minimum 2024040900).
+  [PASS] K-1    Kernel signed with a well-known key  (measured)
+           Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corporation UEFI CA 2011 (PCR 7 #29, before shim's SbatLevel #34); boot path shim (PCR 4 #31) -> Fedora 45 grub2-efi-x64 2.12-83.fc45 (#37) -> kernel (#101), loaded by GRUB (kernel Authenticode b063c38eeef0b281...); every boot-path verifying authority is well-known.
+  [PASS] K-2    Kernel module signatures enforced  (measured)
+           Measured command line: effective lockdown=integrity, module.sig_enforce enabled (values ['1']; enable-only, kstrtobool); measured SecureBoot=1; runtime sig_enforce=True; unsigned-module taint=clear.
+  [PASS] K-3    Kernel lockdown (integrity) explicitly enabled at boot  (measured)
+           Measured command line: effective lockdown=integrity (values ['integrity']; the kernel takes the highest valid level and ignores others); runtime /sys/kernel/security/lockdown=[integrity].
+  [PASS] K-4    kexec explicitly disabled at boot  (measured)
+           Measured sysctl kernel.kexec_load_disabled values ['1'] (sysctl.kernel.kexec_load_disabled or the '/' form, exact name); runtime kernel.kexec_load_disabled=1.
+  [PASS] K-5    BPF LSM loaded and active  (measured+runtime)
+           Measured (TPM-bound): lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe requests bpf. Active LSMs lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm (reported by the running kernel) - the running kernel confirms the BPF LSM is active. A measured lsm= proves the request only: the kernel enables bpf only if it was built with CONFIG_BPF_LSM=y (lsm_order_parse() silently skips names that are not built in), and kernel build options are not measured (threat-model R14).
+  [PASS] IO-1   IOMMU enabled with passthrough disabled  (measured+runtime)
+           Measured (TPM-bound): the kernel command line requests DMA remapping with translation (intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1) and the firmware logged no 'DMA Protection Disabled' event in PCR 7. IOMMU state reported by this machine's running kernel: 6 IOMMU groups, domain types ['DMA'], DMAR/IVRS table present.
+  [PASS] IO-2   Strict IOTLB invalidation  (measured)
+           iommu.strict values ['1']: strict invalidation (lazy invalidation leaves a short window for stale DMA mappings).
+  [PASS] K-6    No integrity-weakening or boot-control kernel parameters  (measured)
+           None of the known weakening or boot-control parameters that count in the verdict are present.
+  [PASS] K-7    SELinux enforcing  (runtime)
+           SELinux mode: enforcing.
+  [PASS] K-8    Kernel and user address space randomisation  (measured+runtime)
+           nokaslr on measured command line: False; randomize_va_space=2 (runtime).
+  [PASS] K-9    Process memory access restricted  (runtime)
+           Running values (runtime): ptrace_scope=1, unprivileged_bpf_disabled=1, perf_event_paranoid=2, kptr_restrict=1, dmesg_restrict=1, dev.tty.ldisc_autoload=0. Measured boot parameters: sysctl.kernel.kexec_load_disabled=1, sysctl.kernel.yama.ptrace_scope=1, sysctl.kernel.kptr_restrict=1, sysctl.kernel.dmesg_restrict=1, sysctl.kernel.unprivileged_bpf_disabled=1, sysctl.kernel.perf_event_paranoid=2 (boot-time values; root can change them later). ptrace_scope 1 is sufficient: a non-root process can attach only to its own descendants or to a process that allowed it with PR_SET_PTRACER. Scope 2 (CAP_SYS_PTRACE for every attach) is not required because it also ignores PR_SET_PTRACER, which Wine's wineserver needs (D-006); protecting the game's memory beyond that is the anti-cheat's BPF LSM policy (EAC-8).
+  [PASS] CPU-1  CPU memory protections (SMEP/SMAP/UMIP)  (runtime)
+           SMEP, SMAP, UMIP active; CET: user_shstk, ibt
+  [PASS] PM-1   Protected Gaming Mode boot entry  (measured)
+           Measured boot entry marker tgos.mode=protected.
+  [PASS] PM-2   Protected Gaming Mode runtime enforcement  (runtime)
+           Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither masked nor failed, and the measured sysctl values are unchanged since boot (as measured; see K-9 for TGOS's baseline). Processes that held CAP_SYS_RAWIO when the capability was dropped have exited since: 471:plymouthd, 663:(systemd-resol).
+  [WARN] VIRT-1 Virtualization disclosed  (runtime)
+           Running under kvm. Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs.
+
+EAC Linux v2 platform requirements: MET_ON_VIRTUAL_TPM
+  Local/development verification of Epic's published EAC Linux v2 platform requirements (TPM-1, MB-1, MB-2, SB-1..SB-3, K-1..K-5, IO-1), plus the measured kernel command-line integrity (K-6: no integrity-weakening or boot-control parameter) and, on TGOS Protected Gaming Mode boots, its runtime enforcement (PM-2; attester-reported in remote attestation, n/a elsewhere). Not an Easy Anti-Cheat decision: Epic's service performs its own checks.
+
+This PC's TPM: a virtual TPM (inside a virtual machine: kvm), firmware 8228.293.18.0
+  [INFO] What a virtual TPM measures describes the virtual machine, not a PC. The local check TPM-1 warns about it.
+
+This PC's board: a board that the firmware does not name, BIOS edk2-20261117-3.fc45 from 2026-11-17 (inside a virtual machine: kvm; this is the virtual machine's board)
+  Kernel DMA Protection: the firmware does not offer it (ACPI DMAR flag not set)
+
+Last remote attestation (saved; FROM AN EARLIER BOOT (boot_id 9373bbe5-8266-4d33-a1f4-e363b05ca79e, this boot 4ca2a44b-0508-43f2-8a27-b56d37093b73)): met_on_virtual_tpm - UNAUTHENTICATED (no VERIFIER_PUBLIC_KEY pinned): not authoritative - valid until 2026-12-22 15:04:49 UTC (453 s left by this machine's clock) (TPM trust: virtual, verifier tgos-dev-verifier DEVELOPMENT, issued_at 1797951289)
+exit 3
+## K-10, K-11, K-13, SB-5 (tgos status --json)
+## systemctl --failed
+## Job dev-zram0.device (KI-232)
+0

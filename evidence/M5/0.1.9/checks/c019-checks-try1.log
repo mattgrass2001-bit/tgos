@@ -1,0 +1,16 @@
+
+=================== [14:37:38Z] waiting for registry.tgos.lab:5000/tgos:0.1.9 (the release run's step 1)
+published: sha256:a63121e692636f915bf27a7bebe000b83ebd364da5170fabf267b54eb7a6e061 45.20261207-tgos.0.1.9
+
+=================== [14:44:38Z] R0. c019-checks (0.1.8)
+/srv/tgos-lab/vms/c019-checks/vm.conf: line 11: syntax error near unexpected token `('
+/srv/tgos-lab/vms/c019-checks/vm.conf: line 11: syntax error near unexpected token `('
+
+=================== [14:44:38Z] the update: guest-trust, bootc switch to registry.tgos.lab:5000/tgos:0.1.9
+/srv/tgos-lab/vms/c019-checks/vm.conf: line 11: syntax error near unexpected token `('
+/srv/tgos-lab/vms/c019-checks/vm.conf: line 11: syntax error near unexpected token `('
+/srv/tgos-lab/vms/c019-checks/vm.conf: line 11: syntax error near unexpected token `('
+!! not queued
+
+STOPPED EARLY
+/srv/tgos-lab/vms/c019-checks/vm.conf: line 11: syntax error near unexpected token `('

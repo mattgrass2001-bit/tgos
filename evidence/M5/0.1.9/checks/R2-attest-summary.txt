@@ -1,0 +1,4 @@
+verdict: met_on_virtual_tpm | trust: virtual | agent_check: authenticated | mode: protected
+K-10 pass
+K-11 fail
+K-13 unknown

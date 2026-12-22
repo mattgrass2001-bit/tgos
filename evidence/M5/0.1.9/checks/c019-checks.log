@@ -1,0 +1,242 @@
+
+=================== [14:46:38Z] waiting for registry.tgos.lab:5000/tgos:0.1.9 (the release run's step 1)
+published: sha256:a63121e692636f915bf27a7bebe000b83ebd364da5170fabf267b54eb7a6e061 45.20261207-tgos.0.1.9
+
+=================== [14:46:38Z] R0. c019-checks (0.1.8)
+[lab 14:47:03] ssh is up after ~9s
+running
+# 2026-12-22T14:47:02Z boot 1f9c0551325944d19a27927990e0c9cd uptime 14.84 tgos.mode=protected
+## rpm -q grub2-efi-x64 shim-x64
+grub2-efi-x64-2.12-83.fc45.x86_64
+[   11.187811] tgos greenboot[2269]:  INFO  greenboot::grub      > Clear grubenv: boot_counter
+## lsinitrd: amdgpu
+-rwxr--r--   1 root     root     51551714 Jan  1  1970 usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/gpu/drm/amd/amdgpu/amdgpu.ko
+-rw-r--r--. 1 root root 45416448 Dec 15 10:08 /sysroot/ostree/deploy/default/deploy/cba976f517d8fd7d0881da7165efc7adc410b387d0a6b6cbf29b51721730eead.0/.ostree.cfs
+           3 boot applications measured; boot loader: grub. Boot path: shim (PCR 4 #31) -> Fedora 45 grub2-efi-x64 2.12-83.fc45 (#37) -> kernel (#97). IMA boot_aggregate seal verified: PCRs 0-9 were not extended after the kernel s
+           Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corporation UEFI CA 2011 (PCR 7 #29, before shim's Sb
+exit 3
+
+=================== [14:47:07Z] the update: guest-trust, bootc switch to registry.tgos.lab:5000/tgos:0.1.9
+policy for registry.tgos.lab:5000/tgos: [{"type": "sigstoreSigned", "keyPath": "/etc/pki/containers/tgos-lab-updates.pub", "signedIdentity": {"type": "matchRepository"}}]
+default: [{'type': 'reject'}] | docker catch-all: [{'type': 'insecureAcceptAnything'}]
+Deploying...done (57 seconds)
+Queued for next boot: ostree-image-signed:docker://registry.tgos.lab:5000/tgos:0.1.9
+  Version: 45.20261207-tgos.0.1.9
+  Digest: sha256:a63121e692636f915bf27a7bebe000b83ebd364da5170fabf267b54eb7a6e061
+R1: a new start answered: 18.28 s of uptime (boot 58cdd31f-e9fc-4447-a61d-0c19710228ba)
+running
+# 2026-12-22T14:49:36Z boot 58cdd31fe9fc4447a61d0c19710228ba uptime 18.97 tgos.mode=protected
+## rpm -q grub2-efi-x64 shim-x64
+grub2-efi-x64-2.12-83.fc45.x86_64
+boot_counter=4
+tgos_counted=running:sha256:a63121e692636f915bf27a7bebe000b83ebd364da5170fabf267b54eb7a6e061
+[   15.663861] tgos systemd[1]: Starting tgos-count-after-check.service - TGOS: count the next starts from now on, so that a power cut does not leave the next one uncounted...
+[   16.084631] tgos tgos-failed-updates[2765]: the next starts of sha256:a63121e69263 are counted (boot_counter=4): a start that passes greenboot's check ends the count; if none of 4 starts does (a Protected Gaming Mode start that
+[   16.088613] tgos systemd[1]: Finished tgos-count-after-check.service - TGOS: count the next starts from now on, so that a power cut does not leave the next one uncounted.
+[   15.231667] tgos greenboot[2479]:  INFO  greenboot::grub      > Clear grubenv: boot_counter
+## lsinitrd: amdgpu
+-rwxr--r--   1 root     root     51551714 Jan  1  1970 usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/gpu/drm/amd/amdgpu/amdgpu.ko
+[    3.442744] tgos tgos-measure-deployment[609]: tgos-measure-deployment: measuring 'tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;gr
+[    3.512370] tgos tgos-measure-deployment[609]: tgos-measure-deployment: measuring 'tgos-deployment:composefs:cfs-sha256:3149fc9fbec77c1fcf6791eba2289392c147d6207f51b8393012259f95b07cfa' into PCR 11
+pcr 11: tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;groups=DMA:6;no_group=none;kernel=7.3.6-ogc4.1.fc45.x86_64;mem_encrypt=0;identit
+pcr 11: tgos-deployment:composefs:cfs-sha256:3149fc9fbec77c1fcf6791eba2289392c147d6207f51b8393012259f95b07cfa
+-rw-r--r--. 1 root root 56381440 Dec 22 14:48 /sysroot/ostree/deploy/default/deploy/20cd1b183ae7890448e6a951705a7f30bd946551022191b55ede144c052de0ed.0/.ostree.cfs
+           3 boot applications measured; boot loader: grub. Boot path: shim (PCR 4 #31) -> Fedora 45 grub2-efi-x64 2.12-83.fc45 (#37) -> kernel (#96). IMA boot_aggregate seal verified: PCRs 0-9 were not extended after the kernel s
+  [WARN] SB-5   Boot loader has the published security fixes (shown, not counted)  (measured)
+           The boot path's GRUB, Fedora 45 grub2-efi-x64 2.12-83.fc45, lacks published security fixes (FEDORA-2026-42f7acc23b: 16 CVE(s) made public on 2026-12-08, fixed in 2.12-84.fc45). A GRUB flaw that runs code under Secure Bo
+           -> Nothing is needed for the verdict: SB-5 is not counted. Once an update of this system carries a GRUB with these fixes (the list names 2.12-84.fc45), install it, then make sure the EFI partition holds that GRUB: `sudo
+           Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corporation UEFI CA 2011 (PCR 7 #29, before shim's Sb
+  [FAIL] K-11   Deployment pinned in PCR 11 (shown, not counted)  (measured)
+           the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever g
+           -> Nothing to do for the verdict: K-11 is not counted. A TGOS release that pins its deployment (D-115) is needed first.
+  [PASS] K-12   Kernel modules are a release's own (shown, not counted)  (measured)
+           Of the 106 IMA entries after boot_aggregate that the TPM binds, 102 are module files and 0 modules loaded from memory that TGOS published for 7.3.6-ogc4.1.fc45.x86_64, and no entry is of another module. The start measur
+  [????] K-13   Security state measured by the initrd (shown, not counted)  (measured)
+           the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever g
+exit 3
+SB-5 warn :: The boot path's GRUB, Fedora 45 grub2-efi-x64 2.12-83.fc45, lacks published security fixes (FEDORA-2026-42f7acc23b: 16 CVE(s) made public on 2026-12-08, fixed in 2.12-84.fc45). A GRUB flaw that runs code under Secure 
+K-10 pass :: The kernel (PCR 4 Authenticode b063c38eeef0b281...) and its initrd (PCR 9, directly after the kernel file #95, nothing after them) are those of tgos 7.3.6-ogc4.1.fc45.x86_64 (0.1.9), as published in boot-files.json (6
+K-11 fail :: the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever
+K-13 unknown :: the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoe
+KI-232: dev-zram0 on the console of R1
+
+=================== [14:49:40Z] R1: up to 25 minutes for the mark (D-214): the end state, not a word
+R1: marked
+# 2026-12-22T14:54:14Z boot 58cdd31fe9fc4447a61d0c19710228ba uptime 297.45 tgos.mode=protected
+## rpm -q grub2-efi-x64 shim-x64
+grub2-efi-x64-2.12-83.fc45.x86_64
+boot_counter=4
+tgos_counted=running:sha256:a63121e692636f915bf27a7bebe000b83ebd364da5170fabf267b54eb7a6e061
+[   15.663861] tgos systemd[1]: Starting tgos-count-after-check.service - TGOS: count the next starts from now on, so that a power cut does not leave the next one uncounted...
+[   16.084631] tgos tgos-failed-updates[2765]: the next starts of sha256:a63121e69263 are counted (boot_counter=4): a start that passes greenboot's check ends the count; if none of 4 starts does (a Protected Gaming Mode start that
+[   16.088613] tgos systemd[1]: Finished tgos-count-after-check.service - TGOS: count the next starts from now on, so that a power cut does not leave the next one uncounted.
+[   15.231667] tgos greenboot[2479]:  INFO  greenboot::grub      > Clear grubenv: boot_counter
+## lsinitrd: amdgpu
+-rwxr--r--   1 root     root     51551714 Jan  1  1970 usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/gpu/drm/amd/amdgpu/amdgpu.ko
+[    3.442744] tgos tgos-measure-deployment[609]: tgos-measure-deployment: measuring 'tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;gr
+[    3.512370] tgos tgos-measure-deployment[609]: tgos-measure-deployment: measuring 'tgos-deployment:composefs:cfs-sha256:3149fc9fbec77c1fcf6791eba2289392c147d6207f51b8393012259f95b07cfa' into PCR 11
+pcr 11: tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;groups=DMA:6;no_group=none;kernel=7.3.6-ogc4.1.fc45.x86_64;mem_encrypt=0;identit
+pcr 11: tgos-deployment:composefs:cfs-sha256:3149fc9fbec77c1fcf6791eba2289392c147d6207f51b8393012259f95b07cfa
+-rw-r--r-T. 1 root root 56381440 Dec 22 14:48 /sysroot/ostree/deploy/default/deploy/20cd1b183ae7890448e6a951705a7f30bd946551022191b55ede144c052de0ed.0/.ostree.cfs
+[  294.583490] tgos tgos-verity-migrate[4936]: tgos-verity-migrate: every file of 20cd1b183ae7 has fs-verity: marked
+[  294.583490] tgos tgos-verity-migrate[4936]: tgos-verity-migrate: every file of cba976f517d8 has fs-verity: marked
+           3 boot applications measured; boot loader: grub. Boot path: shim (PCR 4 #31) -> Fedora 45 grub2-efi-x64 2.12-83.fc45 (#37) -> kernel (#96). IMA boot_aggregate seal verified: PCRs 0-9 were not extended after the kernel s
+  [WARN] SB-5   Boot loader has the published security fixes (shown, not counted)  (measured)
+           The boot path's GRUB, Fedora 45 grub2-efi-x64 2.12-83.fc45, lacks published security fixes (FEDORA-2026-42f7acc23b: 16 CVE(s) made public on 2026-12-08, fixed in 2.12-84.fc45). A GRUB flaw that runs code under Secure Bo
+           -> Nothing is needed for the verdict: SB-5 is not counted. Once an update of this system carries a GRUB with these fixes (the list names 2.12-84.fc45), install it, then make sure the EFI partition holds that GRUB: `sudo
+           Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corporation UEFI CA 2011 (PCR 7 #29, before shim's Sb
+  [FAIL] K-11   Deployment pinned in PCR 11 (shown, not counted)  (measured)
+           the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever g
+           -> Nothing to do for the verdict: K-11 is not counted. A TGOS release that pins its deployment (D-115) is needed first.
+  [PASS] K-12   Kernel modules are a release's own (shown, not counted)  (measured)
+           Of the 106 IMA entries after boot_aggregate that the TPM binds, 102 are module files and 0 modules loaded from memory that TGOS published for 7.3.6-ogc4.1.fc45.x86_64, and no entry is of another module. The start measur
+  [????] K-13   Security state measured by the initrd (shown, not counted)  (measured)
+           the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever g
+exit 3
+SB-5 warn :: The boot path's GRUB, Fedora 45 grub2-efi-x64 2.12-83.fc45, lacks published security fixes (FEDORA-2026-42f7acc23b: 16 CVE(s) made public on 2026-12-08, fixed in 2.12-84.fc45). A GRUB flaw that runs code under Secure 
+K-10 pass :: The kernel (PCR 4 Authenticode b063c38eeef0b281...) and its initrd (PCR 9, directly after the kernel file #95, nothing after them) are those of tgos 7.3.6-ogc4.1.fc45.x86_64 (0.1.9), as published in boot-files.json (6
+K-11 fail :: the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever
+K-13 unknown :: the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoe
+
+=================== [14:54:17Z] R2. the next protected start (counted)
+R2: a new start answered: 11.49 s of uptime (boot 9373bbe5-8266-4d33-a1f4-e363b05ca79e)
+running
+# 2026-12-22T14:54:43Z boot 9373bbe582664d33a1f4e363b05ca79e uptime 13.01 tgos.mode=protected
+## rpm -q grub2-efi-x64 shim-x64
+grub2-efi-x64-2.12-83.fc45.x86_64
+tgos_counted=running:sha256:a63121e692636f915bf27a7bebe000b83ebd364da5170fabf267b54eb7a6e061
+boot_counter=4
+[   15.663861] tgos systemd[1]: Starting tgos-count-after-check.service - TGOS: count the next starts from now on, so that a power cut does not leave the next one uncounted...
+[   16.084631] tgos tgos-failed-updates[2765]: the next starts of sha256:a63121e69263 are counted (boot_counter=4): a start that passes greenboot's check ends the count; if none of 4 starts does (a Protected Gaming Mode start that
+[   16.088613] tgos systemd[1]: Finished tgos-count-after-check.service - TGOS: count the next starts from now on, so that a power cut does not leave the next one uncounted.
+[   12.061791] tgos systemd[1]: Starting tgos-count-after-check.service - TGOS: count the next starts from now on, so that a power cut does not leave the next one uncounted...
+[   12.616163] tgos tgos-failed-updates[2892]: the next starts of sha256:a63121e69263 are counted (boot_counter=4): a start that passes greenboot's check ends the count; if none of 4 starts does (a Protected Gaming Mode start that
+[   12.625256] tgos systemd[1]: Finished tgos-count-after-check.service - TGOS: count the next starts from now on, so that a power cut does not leave the next one uncounted.
+[   11.433547] tgos greenboot[2413]:  INFO  greenboot::grub      > Clear grubenv: boot_counter
+## lsinitrd: amdgpu
+-rwxr--r--   1 root     root     51551714 Jan  1  1970 usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/gpu/drm/amd/amdgpu/amdgpu.ko
+[    3.424112] tgos tgos-measure-deployment[610]: tgos-measure-deployment: measuring 'tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;gr
+[    3.488357] tgos tgos-measure-deployment[610]: tgos-measure-deployment: measuring 'tgos-deployment:composefs-verity:cfs-sha256:3149fc9fbec77c1fcf6791eba2289392c147d6207f51b8393012259f95b07cfa' into PCR 11
+pcr 11: tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;groups=DMA:6;no_group=none;kernel=7.3.6-ogc4.1.fc45.x86_64;mem_encrypt=0;identit
+pcr 11: tgos-deployment:composefs-verity:cfs-sha256:3149fc9fbec77c1fcf6791eba2289392c147d6207f51b8393012259f95b07cfa
+-rw-r--r-T. 1 root root 56381440 Dec 22 14:48 /sysroot/ostree/deploy/default/deploy/20cd1b183ae7890448e6a951705a7f30bd946551022191b55ede144c052de0ed.0/.ostree.cfs
+[  294.583490] tgos tgos-verity-migrate[4936]: tgos-verity-migrate: every file of 20cd1b183ae7 has fs-verity: marked
+[  294.583490] tgos tgos-verity-migrate[4936]: tgos-verity-migrate: every file of cba976f517d8 has fs-verity: marked
+           3 boot applications measured; boot loader: grub. Boot path: shim (PCR 4 #31) -> Fedora 45 grub2-efi-x64 2.12-83.fc45 (#37) -> kernel (#100). IMA boot_aggregate seal verified: PCRs 0-9 were not extended after the kernel 
+  [WARN] SB-5   Boot loader has the published security fixes (shown, not counted)  (measured)
+           The boot path's GRUB, Fedora 45 grub2-efi-x64 2.12-83.fc45, lacks published security fixes (FEDORA-2026-42f7acc23b: 16 CVE(s) made public on 2026-12-08, fixed in 2.12-84.fc45). A GRUB flaw that runs code under Secure Bo
+           -> Nothing is needed for the verdict: SB-5 is not counted. Once an update of this system carries a GRUB with these fixes (the list names 2.12-84.fc45), install it, then make sure the EFI partition holds that GRUB: `sudo
+           Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corporation UEFI CA 2011 (PCR 7 #29, before shim's Sb
+  [FAIL] K-11   Deployment pinned in PCR 11 (shown, not counted)  (measured)
+           the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever g
+           -> Nothing to do for the verdict: K-11 is not counted. A TGOS release that pins its deployment (D-115) is needed first.
+  [PASS] K-12   Kernel modules are a release's own (shown, not counted)  (measured)
+           Of the 106 IMA entries after boot_aggregate that the TPM binds, 102 are module files and 0 modules loaded from memory that TGOS published for 7.3.6-ogc4.1.fc45.x86_64, and no entry is of another module. The start measur
+  [????] K-13   Security state measured by the initrd (shown, not counted)  (measured)
+           the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever g
+exit 3
+SB-5 warn :: The boot path's GRUB, Fedora 45 grub2-efi-x64 2.12-83.fc45, lacks published security fixes (FEDORA-2026-42f7acc23b: 16 CVE(s) made public on 2026-12-08, fixed in 2.12-84.fc45). A GRUB flaw that runs code under Secure 
+K-10 pass :: The kernel (PCR 4 Authenticode b063c38eeef0b281...) and its initrd (PCR 9, directly after the kernel file #99, nothing after them) are those of tgos 7.3.6-ogc4.1.fc45.x86_64 (0.1.9), as published in boot-files.json (6
+K-11 fail :: the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever
+K-13 unknown :: the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoe
+KI-232: dev-zram0 on the console of R2
+915:    String: "grub_cmd: decrement boot_counter\0"
+927:    String: "grub_cmd: save_env boot_counter\0"
+attest exit 3
+verdict: met_on_virtual_tpm | trust: virtual | agent_check: authenticated | mode: protected
+K-10 pass
+K-11 fail
+K-13 unknown
+
+=================== [14:54:49Z] R3. one more start
+R3: a new start answered: 11.88 s of uptime (boot a36d893c-acd1-4714-9d2b-988886a1d449)
+running
+# 2026-12-22T14:55:15Z boot a36d893cacd147149d2b988886a1d449 uptime 13.01 tgos.mode=protected
+## rpm -q grub2-efi-x64 shim-x64
+grub2-efi-x64-2.12-83.fc45.x86_64
+tgos_counted=running:sha256:a63121e692636f915bf27a7bebe000b83ebd364da5170fabf267b54eb7a6e061
+boot_counter=4
+[   12.061791] tgos systemd[1]: Starting tgos-count-after-check.service - TGOS: count the next starts from now on, so that a power cut does not leave the next one uncounted...
+[   12.616163] tgos tgos-failed-updates[2892]: the next starts of sha256:a63121e69263 are counted (boot_counter=4): a start that passes greenboot's check ends the count; if none of 4 starts does (a Protected Gaming Mode start that
+[   12.625256] tgos systemd[1]: Finished tgos-count-after-check.service - TGOS: count the next starts from now on, so that a power cut does not leave the next one uncounted.
+[   12.078657] tgos systemd[1]: Starting tgos-count-after-check.service - TGOS: count the next starts from now on, so that a power cut does not leave the next one uncounted...
+[   12.630320] tgos tgos-failed-updates[2824]: the next starts of sha256:a63121e69263 are counted (boot_counter=4): a start that passes greenboot's check ends the count; if none of 4 starts does (a Protected Gaming Mode start that
+[   12.636852] tgos systemd[1]: Finished tgos-count-after-check.service - TGOS: count the next starts from now on, so that a power cut does not leave the next one uncounted.
+[   11.360665] tgos greenboot[2429]:  INFO  greenboot::grub      > Clear grubenv: boot_counter
+## lsinitrd: amdgpu
+-rwxr--r--   1 root     root     51551714 Jan  1  1970 usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/gpu/drm/amd/amdgpu/amdgpu.ko
+[    3.392857] tgos tgos-measure-deployment[614]: tgos-measure-deployment: measuring 'tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;gr
+[    3.461276] tgos tgos-measure-deployment[614]: tgos-measure-deployment: measuring 'tgos-deployment:composefs-verity:cfs-sha256:3149fc9fbec77c1fcf6791eba2289392c147d6207f51b8393012259f95b07cfa' into PCR 11
+pcr 11: tgos-posture:v2;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;groups=DMA:6;no_group=none;kernel=7.3.6-ogc4.1.fc45.x86_64;mem_encrypt=0;identit
+pcr 11: tgos-deployment:composefs-verity:cfs-sha256:3149fc9fbec77c1fcf6791eba2289392c147d6207f51b8393012259f95b07cfa
+-rw-r--r-T. 1 root root 56381440 Dec 22 14:48 /sysroot/ostree/deploy/default/deploy/20cd1b183ae7890448e6a951705a7f30bd946551022191b55ede144c052de0ed.0/.ostree.cfs
+[  294.583490] tgos tgos-verity-migrate[4936]: tgos-verity-migrate: every file of 20cd1b183ae7 has fs-verity: marked
+[  294.583490] tgos tgos-verity-migrate[4936]: tgos-verity-migrate: every file of cba976f517d8 has fs-verity: marked
+           3 boot applications measured; boot loader: grub. Boot path: shim (PCR 4 #31) -> Fedora 45 grub2-efi-x64 2.12-83.fc45 (#37) -> kernel (#100). IMA boot_aggregate seal verified: PCRs 0-9 were not extended after the kernel 
+  [WARN] SB-5   Boot loader has the published security fixes (shown, not counted)  (measured)
+           The boot path's GRUB, Fedora 45 grub2-efi-x64 2.12-83.fc45, lacks published security fixes (FEDORA-2026-42f7acc23b: 16 CVE(s) made public on 2026-12-08, fixed in 2.12-84.fc45). A GRUB flaw that runs code under Secure Bo
+           -> Nothing is needed for the verdict: SB-5 is not counted. Once an update of this system carries a GRUB with these fixes (the list names 2.12-84.fc45), install it, then make sure the EFI partition holds that GRUB: `sudo
+           Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corporation UEFI CA 2011 (PCR 7 #29, before shim's Sb
+  [FAIL] K-11   Deployment pinned in PCR 11 (shown, not counted)  (measured)
+           the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever g
+           -> Nothing to do for the verdict: K-11 is not counted. A TGOS release that pins its deployment (D-115) is needed first.
+  [PASS] K-12   Kernel modules are a release's own (shown, not counted)  (measured)
+           Of the 106 IMA entries after boot_aggregate that the TPM binds, 102 are module files and 0 modules loaded from memory that TGOS published for 7.3.6-ogc4.1.fc45.x86_64, and no entry is of another module. The start measur
+  [????] K-13   Security state measured by the initrd (shown, not counted)  (measured)
+           the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever g
+exit 3
+SB-5 warn :: The boot path's GRUB, Fedora 45 grub2-efi-x64 2.12-83.fc45, lacks published security fixes (FEDORA-2026-42f7acc23b: 16 CVE(s) made public on 2026-12-08, fixed in 2.12-84.fc45). A GRUB flaw that runs code under Secure 
+K-10 pass :: The kernel (PCR 4 Authenticode b063c38eeef0b281...) and its initrd (PCR 9, directly after the kernel file #99, nothing after them) are those of tgos 7.3.6-ogc4.1.fc45.x86_64 (0.1.9), as published in boot-files.json (6
+K-11 fail :: the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever
+K-13 unknown :: the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json 'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoe
+KI-232: dev-zram0 on the console of R3
+
+=================== [14:55:19Z] R4. 6.7: the deployment changed; a protected start stops; the way back
+booted: /sysroot/ostree/deploy/default/deploy/20cd1b183ae7890448e6a951705a7f30bd946551022191b55ede144c052de0ed.0
+other: /sysroot/ostree/deploy/default/deploy/cba976f517d8fd7d0881da7165efc7adc410b387d0a6b6cbf29b51721730eead.0
+3149fc9fbec77c1fcf6791eba2289392c147d6207f51b8393012259f95b07cfa  /sysroot/ostree/deploy/default/deploy/20cd1b183ae7890448e6a951705a7f30bd946551022191b55ede144c052de0ed.0/.ostree.cfs
+c98ad545df683a88acd82a148b6c14c8d305c0363bb805e6a29a2bebb50b2665  /sysroot/ostree/deploy/default/deploy/cba976f517d8fd7d0881da7165efc7adc410b387d0a6b6cbf29b51721730eead.0/.ostree.cfs
+fs-verity switched on for /sysroot/ostree/deploy/default/deploy/20cd1b183ae7890448e6a951705a7f30bd946551022191b55ede144c052de0ed.0/.ostree.cfs
+c98ad545df683a88acd82a148b6c14c8d305c0363bb805e6a29a2bebb50b2665  /sysroot/ostree/deploy/default/deploy/20cd1b183ae7890448e6a951705a7f30bd946551022191b55ede144c052de0ed.0/.ostree.cfs
+-rw-r--r-T /sysroot/ostree/deploy/default/deploy/20cd1b183ae7890448e6a951705a7f30bd946551022191b55ede144c052de0ed.0/.ostree.cfs
+--------------------V- /sysroot/ostree/deploy/default/deploy/20cd1b183ae7890448e6a951705a7f30bd946551022191b55ede144c052de0ed.0/.ostree.cfs
+mark: set
+[14:57:12] a start answered: 4ca2a44b050843f28a27b56d37093b73 /ostree/boot.0/default/b243f38fecdd9ee49dd1794143763f8e499336252bbfc2af8ab23260e7e59610/0
+149:[   20.402877] reboot: Restarting system
+150:[=3hBdsDxe: loading Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+151:BdsDxe: starting Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+193:tgos-measure-deployment: the system's init /sysroot/usr/lib/systemd/systemd does not open; measuring 'tgos-deployment:unpinned:init' into PCR 11, then restarting
+197:[    8.595032] reboot: Restarting system
+198:[=3hBdsDxe: loading Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+199:BdsDxe: starting Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+241:tgos-measure-deployment: the system's init /sysroot/usr/lib/systemd/systemd does not open; measuring 'tgos-deployment:unpinned:init' into PCR 11, then restarting
+245:[    8.491408] reboot: Restarting system
+246:[=3hBdsDxe: loading Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+247:BdsDxe: starting Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+289:tgos-measure-deployment: the system's init /sysroot/usr/lib/systemd/systemd does not open; measuring 'tgos-deployment:unpinned:init' into PCR 11, then restarting
+293:[    8.488053] reboot: Restarting system
+294:[=3hBdsDxe: loading Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+295:BdsDxe: starting Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+337:tgos-measure-deployment: the system's init /sysroot/usr/lib/systemd/systemd does not open; measuring 'tgos-deployment:unpinned:init' into PCR 11, then restarting
+341:[    8.513650] reboot: Restarting system
+342:[=3hBdsDxe: loading Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+343:BdsDxe: starting Boot0003 "Fedora" from HD(2,GPT,69B39107-9D22-4E1D-9F36-869CAF04EB5F,0x1000,0xFA800)/\EFI\fedora\shimx64.efi
+running
+# 2026-12-22T14:57:13Z boot 4ca2a44b050843f28a27b56d37093b73 uptime 21.83 tgos.mode=protected
+## rpm -q grub2-efi-x64 shim-x64
+grub2-efi-x64-2.12-83.fc45.x86_64
+tgos_counted=running:sha256:a63121e692636f915bf27a7bebe000b83ebd364da5170fabf267b54eb7a6e061
+[   12.078657] tgos systemd[1]: Starting tgos-count-after-check.service - TGOS: count the next starts from now on, so that a power cut does not leave the next one uncounted...
+[   12.630320] tgos tgos-failed-updates[2824]: the next starts of sha256:a63121e69263 are counted (boot_counter=4): a start that passes greenboot's check ends the count; if none of 4 starts does (a Protected Gaming Mode start that
+[   12.636852] tgos systemd[1]: Finished tgos-count-after-check.service - TGOS: count the next starts from now on, so that a power cut does not leave the next one uncounted.
+[   20.567072] tgos greenboot[2274]:  INFO  greenboot::grub      > Clear grubenv: boot_counter
+## lsinitrd: amdgpu
+-rwxr--r--   1 root     root     51551714 Jan  1  1970 usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/kernel/drivers/gpu/drm/amd/amdgpu/amdgpu.ko
+-rw-r--r-T. 1 root root 45416448 Dec 15 10:08 /sysroot/ostree/deploy/default/deploy/cba976f517d8fd7d0881da7165efc7adc410b387d0a6b6cbf29b51721730eead.0/.ostree.cfs
+[  294.583490] tgos tgos-verity-migrate[4936]: tgos-verity-migrate: every file of 20cd1b183ae7 has fs-verity: marked
+[  294.583490] tgos tgos-verity-migrate[4936]: tgos-verity-migrate: every file of cba976f517d8 has fs-verity: marked
+           3 boot applications measured; boot loader: grub. Boot path: shim (PCR 4 #31) -> Fedora 45 grub2-efi-x64 2.12-83.fc45 (#37) -> kernel (#101). IMA boot_aggregate seal verified: PCRs 0-9 were not extended after the kernel 
+           Secure Boot on; first-stage loader Fedora 45 shim-x64 16.1-7 shim (PCR 4 #31, Authenticode 9d5c8223265f3119..., Microsoft-signed); firmware 'db' authority: Microsoft Corporation UEFI CA 2011 (PCR 7 #29, before shim's Sb
+exit 3
+[lab 14:57:19] c019-checks stopped
+##### c019-checks done 14:57:19
