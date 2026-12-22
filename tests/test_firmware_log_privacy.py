@@ -47,7 +47,7 @@ def test_the_sent_log_keeps_every_event_and_digest_and_drops_the_data_of_pcr_1_a
     for x, y in zip(a.events, b.events):
         assert (x.index, x.pcr, x.type, x.digests) == (y.index, y.pcr, y.type, y.digests)
         if _dropped(x):
-            assert y.data == b"", (vec.name, x.index)
+            assert y.data == tcg.withheld_data(x) and not y.data.strip(b"\0"), (vec.name, x.index)
             dropped += bool(x.data)
         elif x.type in tcg.IMAGE_LOAD_TYPES:
             assert len(y.data) == len(x.data) and y.data[:32] == x.data[:32], (vec.name, x.index)

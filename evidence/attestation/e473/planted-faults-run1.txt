@@ -1,0 +1,46 @@
+CAUGHT: a withheld boot variable has no header again  FAILED tests/test_evidence_files.py::test_a_genuine_bundle_passes_every_check[fc45-generic]
+MISSED: a withheld BOOT2 variable has no header  
+CAUGHT: a withheld firmware blob has no header  FAILED tests/test_evidence_files.py::test_tpm2_tools_reads_the_sent_log_whatever_event_was_withheld[1-EV_EFI_PLATFORM_FIRMWARE_BLOB]
+CAUGHT: a withheld image load event has no header  FAILED tests/test_evidence_files.py::test_tpm2_tools_reads_the_sent_log_whatever_event_was_withheld[1-EV_EFI_BOOT_SERVICES_APPLICATION]
+CAUGHT: a withheld H-CRTM event loses its text  FAILED tests/test_evidence_files.py::test_tpm2_tools_reads_the_sent_log_whatever_event_was_withheld[1-EV_EFI_HCRTM_EVENT]
+CAUGHT: the header keeps the boot variable's name  FAILED tests/test_evidence_files.py::test_a_genuine_bundle_passes_every_check[fc45-generic]
+CAUGHT: withheld data is sent whole  FAILED tests/test_evidence_files.py::test_tpm2_tools_reads_the_sent_log_whatever_event_was_withheld[1-EV_PREBOOT_CERT]
+CAUGHT: the PCR file is big-endian  FAILED tests/test_evidence_files.py::test_the_files_are_byte_for_byte_what_tpm2_tools_wrote[fc45-generic]
+CAUGHT: the PCR file lacks its padding  FAILED tests/test_evidence_files.py::test_the_files_are_byte_for_byte_what_tpm2_tools_wrote[fc45-generic]
+CAUGHT: the PCR file holds the 8 digests of a group unpadded  FAILED tests/test_evidence_files.py::test_the_files_are_byte_for_byte_what_tpm2_tools_wrote[fc45-generic]
+CAUGHT: the PCRs are written in another order  FAILED tests/test_evidence_files.py::test_the_files_are_byte_for_byte_what_tpm2_tools_wrote[fc45-generic]
+CAUGHT: a missing PCR is taken  FAILED tests/test_evidence_files.py::test_a_bundle_that_is_not_the_agents_kind_writes_nothing[<lambda>-exactly the sha256 values0]
+CAUGHT: another bank is taken  FAILED tests/test_evidence_files.py::test_a_bundle_that_is_not_the_agents_kind_writes_nothing[<lambda>-exactly the sha256 values1]
+CAUGHT: a short PCR value is taken  FAILED tests/test_evidence_files.py::test_a_bundle_that_is_not_the_agents_kind_writes_nothing[<lambda>-exactly the sha256 values2]
+CAUGHT: a quote over other PCRs is taken  FAILED tests/test_evidence_files.py::test_a_quote_over_other_pcrs_is_refused
+CAUGHT: a message that is no quote is taken  FAILED tests/test_evidence_files.py::test_a_bundle_that_is_not_the_agents_kind_writes_nothing[<lambda>-not a TPM quote]
+CAUGHT: any UEFI variable name is taken  FAILED tests/test_evidence_files.py::test_a_bundle_that_is_not_the_agents_kind_writes_nothing[<lambda>-names the agent never sends0]
+CAUGHT: a key that is no TPM2B_PUBLIC is taken  FAILED tests/test_evidence_files.py::test_a_bundle_that_is_not_the_agents_kind_writes_nothing[<lambda>-ak_public is not a TPM2B_PUBLIC]
+MISSED: an existing folder is written into  
+MISSED: a link is followed  
+MISSED: the bundle is not read as the verifier reads it  
+CAUGHT: the sums are not written  FAILED tests/test_evidence_files.py::test_the_files_are_byte_for_byte_what_tpm2_tools_wrote[fc45-generic]
+CAUGHT: the EK certificate is not written  FAILED tests/test_evidence_files.py::test_the_files_are_byte_for_byte_what_tpm2_tools_wrote[fc45-generic]
+CAUGHT: IMA's list is not written  FAILED tests/test_evidence_files.py::test_the_files_are_byte_for_byte_what_tpm2_tools_wrote[fc45-generic]
+MISSED: a key that may decrypt passes  
+MISSED: an unrestricted key passes  
+CAUGHT: the qualified signer is not compared  FAILED tests/test_evidence_files.py::test_a_changed_bundle_fails_where_it_was_changed[<lambda>-qualified signer]
+CAUGHT: the EK is not part of the qualified name  FAILED tests/test_evidence_files.py::test_a_genuine_bundle_passes_every_check[fc45-generic]
+CAUGHT: the given nonce is not used  FAILED tests/test_evidence_files.py::test_a_wrong_nonce_fails_the_quote - Ass...
+MISSED: checkquote's failure is not seen  
+CAUGHT: the firmware log is not compared  FAILED tests/test_evidence_files.py::test_a_changed_bundle_fails_where_it_was_changed[<lambda>-firmware log]
+MISSED: a PCR the log never extends is not compared  
+MISSED: PCR 14 is not compared  
+MISSED: tpm2_eventlog's failure is not seen  
+MISSED: an IMA violation is extended as zeros  
+MISSED: IMA's SHA-1 is not checked  
+CAUGHT: IMA's replay is taken without the quote  FAILED tests/test_evidence_files.py::test_a_changed_bundle_fails_where_it_was_changed[<lambda>-IMA list0]
+MISSED: boot_aggregate is not compared  
+MISSED: PCR 11's words are not hashed  
+CAUGHT: PCR 11 is not compared  FAILED tests/test_evidence_files.py::test_a_changed_bundle_fails_where_it_was_changed[<lambda>-PCR 11 records]
+CAUGHT: the EK certificate's key is not compared  FAILED tests/test_evidence_files.py::test_a_changed_bundle_fails_where_it_was_changed[<lambda>-EK certificate's key]
+CAUGHT: openssl's verdict is not used  FAILED tests/test_evidence_files.py::test_openssl_and_tgos_agree_on_each_ek_certificates_chain[tgos-0.1.8-general]
+CAUGHT: a changed file passes its sum  FAILED tests/test_evidence_files.py::test_a_file_changed_after_writing_fails_its_sum
+CAUGHT: stored evidence exits 0  FAILED tests/test_evidence_files.py::test_stored_evidence_without_its_nonce_says_freshness_is_not_checked
+CAUGHT: a failure exits 0  FAILED tests/test_evidence_files.py::test_a_changed_bundle_fails_where_it_was_changed[<lambda>-firmware log]
+31/45 planted faults caught

@@ -307,6 +307,23 @@ _PATH_NODES_SHOWN = frozenset({(1, 1), (2, 1), (4, 4), (4, 6), (4, 7)})
 _ALG_IDS = {name: alg for alg, name in HASH_ALGS.items()}
 
 
+# A withheld event keeps the smallest data that other verifiers' parsers take for its type, with nothing of the PC in it
+# (E-473, D-218). tpm2-tools' tpm2_eventlog 5.6 refuses the whole log when an event of these types has less than its header:
+# a boot variable gets an empty UEFI_VARIABLE_DATA (no GUID, no name, no data, which no firmware measures), a firmware blob
+# a UEFI_PLATFORM_FIRMWARE_BLOB of base 0 and length 0, an image load event a UEFI_IMAGE_LOAD_EVENT without a device path,
+# and an H-CRTM event its fixed text. check_event_data binds none of these to the digest, so MB-2 reads them as before.
+WITHHELD_DATA = {EV_EFI_VARIABLE_BOOT: bytes(32), EV_EFI_VARIABLE_BOOT2: bytes(32), EV_S_CRTM_CONTENTS: bytes(16),
+                 EV_EFI_PLATFORM_FIRMWARE_BLOB: bytes(16), **{t: bytes(32) for t in IMAGE_LOAD_TYPES}}
+HCRTM_TEXT = b"HCRTM"
+
+
+def withheld_data(ev: Event) -> bytes:
+    """What `tgos attest` sends in place of a withheld event's data (WITHHELD_DATA)."""
+    if ev.type == EV_EFI_HCRTM_EVENT and ev.data == HCRTM_TEXT:
+        return HCRTM_TEXT
+    return WITHHELD_DATA.get(ev.type, b"")
+
+
 def withheld(ev: Event, pcrs: tuple[int, ...] = PRIVATE_PCRS) -> bool:
     """Whether `tgos attest` sends this event without its data."""
     return ev.type in PRIVATE_TYPES or (ev.pcr in pcrs and ev.type not in DATA_KEPT)
@@ -342,7 +359,7 @@ def _without_device_ids(data: bytes) -> bytes:
 
 def without_private_data(raw: bytes, pcrs: tuple[int, ...] = PRIVATE_PCRS) -> bytes:
     """The firmware log as `tgos attest` sends it: every event with its PCR, type and digests, in the same order, with
-    no data where withheld() says so, and with an image load event's device identifiers set to zero
+    no data where withheld() says so (only the empty header of WITHHELD_DATA), and with an image load event's device identifiers set to zero
     (_without_device_ids). The Spec ID event is copied as it is; the
     padding some firmware leaves after the last event is not. It replays to the same PCRs. A log that parse() refuses
     raises EventLogError, so nothing of it is sent."""
@@ -351,7 +368,7 @@ def without_private_data(raw: bytes, pcrs: tuple[int, ...] = PRIVATE_PCRS) -> by
     out = bytearray(raw[:32 + struct.unpack_from("<I", raw, 28)[0]])
     for ev in log.events:
         if withheld(ev, pcrs):
-            data = b""
+            data = withheld_data(ev)
         elif ev.type in IMAGE_LOAD_TYPES:
             data = _without_device_ids(ev.data)
         else:

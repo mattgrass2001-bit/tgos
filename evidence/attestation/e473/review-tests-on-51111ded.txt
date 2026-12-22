@@ -1,0 +1,27 @@
+FAILED tests/test_evidence_files.py::test_a_genuine_bundle_passes_every_check[fc45-generic]
+FAILED tests/test_evidence_files.py::test_a_genuine_bundle_passes_every_check[fc45-mokmanager]
+FAILED tests/test_evidence_files.py::test_a_genuine_bundle_passes_every_check[fc45-mokpolicy]
+FAILED tests/test_evidence_files.py::test_a_genuine_bundle_passes_every_check[fc45-uki]
+FAILED tests/test_evidence_files.py::test_a_genuine_bundle_passes_every_check[tgos-0.1.8-general]
+FAILED tests/test_evidence_files.py::test_a_genuine_bundle_passes_every_check[tgos-0.1.8-protected]
+FAILED tests/test_evidence_files.py::test_a_genuine_bundle_passes_every_check[tgos-dev-general]
+FAILED tests/test_evidence_files.py::test_a_genuine_bundle_passes_every_check[tgos-dev-protected]
+FAILED tests/test_evidence_files.py::test_a_quote_of_other_pcrs_labelled_as_the_bound_ones_fails[other-pcrs-labelled-as-the-bound-ones]
+FAILED tests/test_evidence_files.py::test_a_file_named_after_the_nonce_does_not_stand_in_for_it
+FAILED tests/test_evidence_files.py::test_the_systems_own_ca_store_is_not_trusted
+FAILED tests/test_evidence_files.py::test_a_part_that_is_missing_or_does_not_fit_fails[no-certificate-but-roots]
+FAILED tests/test_evidence_files.py::test_a_part_that_is_missing_or_does_not_fit_fails[no-ima-list]
+FAILED tests/test_evidence_files.py::test_a_part_that_is_missing_or_does_not_fit_fails[no-sums]
+FAILED tests/test_evidence_files.py::test_a_part_that_is_missing_or_does_not_fit_fails[a-file-not-in-the-sums]
+FAILED tests/test_evidence_files.py::test_a_part_that_is_missing_or_does_not_fit_fails[der-and-pem-differ]
+FAILED tests/test_evidence_files.py::test_without_openssl_it_cannot_run - Ass...
+FAILED tests/test_evidence_files.py::test_an_ima_entry_for_another_pcr_fails
+FAILED tests/test_evidence_files.py::test_no_ima_entry_bound_to_the_quote_fails[0]
+FAILED tests/test_evidence_files.py::test_no_ima_entry_bound_to_the_quote_fails[2]
+FAILED tests/test_evidence_files.py::test_a_file_that_is_not_a_plain_file_of_a_sane_size_fails[link]
+FAILED tests/test_evidence_files.py::test_a_file_that_is_not_a_plain_file_of_a_sane_size_fails[fifo]
+FAILED tests/test_evidence_files.py::test_pcr11_records_with_their_words_pass
+FAILED tests/test_evidence_files.py::test_without_pcr11_records_only_an_unextended_pcr11_passes[\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00-PASS]
+FAILED tests/test_evidence_files.py::test_without_pcr11_records_only_an_unextended_pcr11_passes[\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01\x01-FAIL]
+FAILED tests/test_evidence_files.py::test_the_last_line_says_what_the_files_cannot_show
+26 failed, 3 passed, 126 deselected in 74.57s (0:01:14)
